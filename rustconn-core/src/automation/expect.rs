@@ -1048,6 +1048,10 @@ mod tests {
                 "root's password: ",
                 "Enter passphrase for key '/home/u/.ssh/id_ed25519': ",
                 "admin@bastion password:",
+                // `[sudo]` alone is not enough: a program that prints the tag
+                // must not receive the password.
+                "[sudo] enter the API key:",
+                "[sudo] Token: ",
             ] {
                 assert!(
                     engine.match_line(line).is_none(),
@@ -1062,6 +1066,13 @@ mod tests {
             for line in [
                 "[sudo] password for totoshko88: ",
                 "[sudo] password for domain\\user:",
+                // Localised sudo/su prompts; French puts a space before the colon.
+                "[sudo] Mot de passe de roms : ",
+                "[sudo] Mot de passe de roms :\u{a0}",
+                "[sudo] Passwort für roms: ",
+                "Mot de passe : ",
+                "Mot de passe :",
+                "Passwort:",
                 "Password:",
                 "Password: ",
                 "password:",

@@ -940,7 +940,24 @@ impl Default for ElevatedCredentials {
     }
 }
 
+/// The word for "password" in the languages whose `sudo` and `su` prompts RustConn
+/// answers, as a regex alternation (used inside a case-insensitive group).
+///
+/// A closed list on purpose: the elevated-credentials rules type a stored password
+/// at whatever line matches, so a pattern that accepted any text after `[sudo]`
+/// would hand the password to a program printing `[sudo] enter the API key:`.
+const PASSWORD_WORDS: &str =
+    "password|mot de passe|passwort|contraseña|senha|wachtwoord|пароль|hasło|heslo";
+
 impl ElevatedCredentials {
+    /// The pattern for a `sudo` password prompt in any of those languages.
+    ///
+    /// The `[sudo]` tag is never translated; the words after it are
+    /// (`[sudo] Mot de passe de user :`, `[sudo] Passwort für user:`). It must start
+    /// with the word for "password", and may carry a space before the colon.
+    pub(crate) fn sudo_prompt_pattern() -> String {
+        format!(r"^\[sudo\] (?i:{PASSWORD_WORDS})\b[^:]*:\s*$")
+    }
     /// Returns the default privilege-escalation prompt patterns.
     ///
     /// Every pattern is anchored to the whole line. See the type's security
@@ -948,11 +965,11 @@ impl ElevatedCredentials {
     #[must_use]
     pub fn default_prompts() -> Vec<String> {
         vec![
-            // sudo, including the localised `for` forms that keep the brackets.
-            r"^\[sudo\] password for [^:]+:\s*$".to_string(),
+            Self::sudo_prompt_pattern(),
             // su on most systems, and `sudo -S` with a bare prompt. Anchored, so
-            // `user@host's password:` does not match.
-            r"^[Pp]assword:\s*$".to_string(),
+            // `user@host's password:` does not match. French typography puts a
+            // space before the colon, hence `\s*:`.
+            format!(r"^(?i:{PASSWORD_WORDS})\s*:\s*$"),
             // doas prints `doas (user@host) password:`.
             r"^doas \([^)]+\) password:\s*$".to_string(),
             // Cisco-style enable prompt on network equipment.
