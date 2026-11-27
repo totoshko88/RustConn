@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.26.6] - Unreleased
 ### Fixed
+- **A dropped connection kept its selection highlight after the move** — dropping a saved connection reorders the list, but the tree state restored with the moved row still selected, so it stayed highlighted behind the reordering (and keyboard focus and the selection followed it). After a drop the selection is now cleared so the list reads clean once the drop lands; expanded groups and the scroll position are restored as before. (contributed by asgitcode-tech; `rustconn/src/window/sorting.rs`)
 
 ## [0.26.5] - 2026-11-27
 
