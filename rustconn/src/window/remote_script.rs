@@ -96,6 +96,7 @@ struct RunView {
     title: adw::WindowTitle,
     run_button: gtk4::Button,
     stop_button: gtk4::Button,
+    rerun_button: gtk4::Button,
     list: gtk4::ListBox,
     output_view: gtk4::TextView,
     rows: RefCell<Vec<HostRow>>,
@@ -110,6 +111,22 @@ struct RunView {
     /// Set when the user asked to close a running window: it closes once
     /// every host has stopped.
     close_when_done: Cell<bool>,
+    /// What the run ran — the script, its options and its targets — kept so
+    /// its not-succeeded hosts can be re-run with the same settings.
+    run: RefCell<Option<RunSpec>>,
+    /// The last outcome of each row, aligned with `rows`; `None` while a host
+    /// has not finished yet, and the fact `failed_subset` filters on.
+    outcomes: RefCell<Vec<Option<ScriptOutcome>>>,
+}
+
+/// What a run ran, kept after it finished so a re-run of its not-succeeded
+/// hosts reuses the very same script and options.
+struct RunSpec {
+    script: Vec<u8>,
+    options: RunOptions,
+    ids: Vec<Uuid>,
+    names: Vec<String>,
+    file_name: String,
 }
 
 /// Says why a host was not started; core's text is untranslated.
@@ -404,10 +421,16 @@ pub(super) fn open_dialog(
         .css_classes(["destructive-action"])
         .visible(false)
         .build();
+    let rerun_button = gtk4::Button::builder()
+        .label(i18n("Re-run Failed"))
+        .css_classes(["suggested-action"])
+        .visible(false)
+        .build();
     let header = adw::HeaderBar::new();
     header.set_title_widget(Some(&title));
     header.pack_start(&run_button);
     header.pack_start(&stop_button);
+    header.pack_start(&rerun_button);
     let toolbar = adw::ToolbarView::new();
     toolbar.add_top_bar(&header);
     toolbar.set_content(Some(&stack));
@@ -436,6 +459,7 @@ pub(super) fn open_dialog(
         title,
         run_button: run_button.clone(),
         stop_button: stop_button.clone(),
+        rerun_button: rerun_button.clone(),
         list: list.clone(),
         output_view,
         rows: RefCell::default(),
@@ -447,6 +471,8 @@ pub(super) fn open_dialog(
         failed: Cell::new(0),
         finished: Cell::new(0),
         close_when_done: Cell::new(false),
+        run: RefCell::default(),
+        outcomes: RefCell::default(),
     });
 
     // While a run is going `can_close` is false, so Escape and the close
@@ -575,10 +601,45 @@ pub(super) fn open_dialog(
                 &state,
                 host_ids.clone(),
                 host_names.clone(),
-                &path,
+                path.file_name()
+                    .map_or_else(String::new, |n| n.to_string_lossy().into_owned()),
                 script,
                 options,
                 entries,
+            );
+        }
+    });
+
+    rerun_button.connect_clicked({
+        let view = Rc::clone(&view);
+        let state = state.clone();
+        move |_| {
+            let (ids, names, script, options, file_name) = {
+                let run = view.run.borrow();
+                let Some(spec) = run.as_ref() else {
+                    return;
+                };
+                let (ids, names) = failed_subset(spec, &view.outcomes.borrow());
+                if ids.is_empty() {
+                    return;
+                }
+                (
+                    ids,
+                    names,
+                    spec.script.clone(),
+                    spec.options.clone(),
+                    spec.file_name.clone(),
+                )
+            };
+            confirm_and_start(
+                &view,
+                &state,
+                ids,
+                names,
+                file_name,
+                script,
+                options,
+                Vec::new(),
             );
         }
     });
@@ -601,16 +662,13 @@ fn confirm_and_start(
     state: &SharedAppState,
     host_ids: Vec<Uuid>,
     host_names: Vec<String>,
-    path: &std::path::Path,
+    file_name: String,
     script: Vec<u8>,
     options: RunOptions,
     password_rows: Vec<adw::PasswordEntryRow>,
 ) {
-    let file_name = path
-        .file_name()
-        .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
     let confirm = adw::AlertDialog::new(
-        Some(&i18n_f("Run ‘{}’?", &[&file_name])),
+        Some(&i18n_f("Run ‘{}’?", &[file_name.as_str()])),
         Some(&i18n_f(
             "It will run on these hosts as their login users, and its changes cannot be undone: {}",
             &[&host_names.join(", ")],
@@ -633,7 +691,7 @@ fn confirm_and_start(
             for row in &password_rows {
                 row.set_text("");
             }
-            begin_run(&view, &state, ids, &names, script, options);
+            begin_run(&view, &state, ids, &names, &file_name, script, options);
         }
     });
     confirm.present(Some(&parent));
@@ -645,9 +703,24 @@ fn begin_run(
     state: &SharedAppState,
     host_ids: Vec<Uuid>,
     host_names: &[String],
+    file_name: &str,
     script: Vec<u8>,
     options: RunOptions,
 ) {
+    // A re-run replaces the previous attempt's rows; on a first run the list
+    // is empty and the reset is a no-op.
+    reset_results(view);
+    // The stored options of a re-run carry the same cancel flag; a fresh run
+    // must not inherit a stop that never happened.
+    view.cancel.store(false, Ordering::Relaxed);
+    *view.run.borrow_mut() = Some(RunSpec {
+        script: script.clone(),
+        options: options.clone(),
+        ids: host_ids.clone(),
+        names: host_names.to_vec(),
+        file_name: file_name.to_string(),
+    });
+    *view.outcomes.borrow_mut() = vec![None; host_ids.len()];
     for name in host_names {
         let host_row = HostRow::new(name);
         view.list.append(&host_row.row);
@@ -657,6 +730,7 @@ fn begin_run(
     view.list.select_row(view.list.row_at_index(0).as_ref());
     view.stack.set_visible_child_name("results");
     view.run_button.set_visible(false);
+    view.rerun_button.set_visible(false);
     view.stop_button.set_visible(true);
     // Run had focus and is gone; Stop is what the keyboard needs next.
     view.stop_button.grab_focus();
@@ -918,7 +992,48 @@ fn append_output(view: &Rc<RunView>, row: usize, line: &str) {
     }
 }
 
+/// Drops a finished run's rows, output and counters, so a re-run starts with
+/// its own list. A first run finds everything empty and loses nothing.
+fn reset_results(view: &RunView) {
+    while let Some(child) = view.list.first_child() {
+        view.list.remove(&child);
+    }
+    view.rows.borrow_mut().clear();
+    view.output.borrow_mut().clear();
+    view.outcomes.borrow_mut().clear();
+    view.output_view.buffer().set_text("");
+    view.selected.set(0);
+    view.succeeded.set(0);
+    view.failed.set(0);
+    view.finished.set(0);
+    view.title.set_subtitle("");
+}
+
+/// The hosts of `spec` whose recorded outcome is not [`ScriptOutcome::Succeeded`],
+/// in run order: the re-run targets. `NotStarted` counts — the host never ran —
+/// and so does an unrecorded row: a host whose finish never arrived.
+#[must_use]
+fn failed_subset(spec: &RunSpec, outcomes: &[Option<ScriptOutcome>]) -> (Vec<Uuid>, Vec<String>) {
+    spec.ids
+        .iter()
+        .zip(&spec.names)
+        .enumerate()
+        .filter(|(row, _)| outcomes.get(*row).copied().flatten() != Some(ScriptOutcome::Succeeded))
+        .map(|(_, (id, name))| (*id, name.clone()))
+        .unzip()
+}
+
+/// Whether the finished run deserves the re-run offer: something ran, and
+/// something of it did not succeed.
+#[must_use]
+const fn offers_rerun(finished: usize, failed: usize) -> bool {
+    finished > 0 && failed > 0
+}
+
 fn record_outcome(view: &Rc<RunView>, row: usize, outcome: ScriptOutcome) {
+    if let Some(slot) = view.outcomes.borrow_mut().get_mut(row) {
+        *slot = Some(outcome);
+    }
     view.finished.set(view.finished.get() + 1);
     let succeeded = outcome == ScriptOutcome::Succeeded;
     if succeeded {
@@ -990,6 +1105,8 @@ fn stop_and_close(view: &RunView) {
 fn finish(view: &RunView) {
     show_progress(view);
     view.stop_button.set_visible(false);
+    view.rerun_button
+        .set_visible(offers_rerun(view.finished.get(), view.failed.get()));
     view.dialog.set_can_close(true);
     if view.close_when_done.get() {
         view.dialog.close();
@@ -1009,10 +1126,56 @@ mod tests {
     use secrecy::{ExposeSecret, SecretString};
     use uuid::Uuid;
 
-    use super::typed_passwords;
+    use super::{RunOptions, RunSpec, ScriptOutcome, failed_subset, offers_rerun, typed_passwords};
 
     fn secret(text: &str) -> SecretString {
         SecretString::from(text.to_string())
+    }
+
+    /// Three hosts, one succeeded, one failed with a status, one that never
+    /// recorded an outcome — the last two are the re-run targets.
+    #[test]
+    fn the_failed_subset_is_every_not_succeeded_host() {
+        let spec = RunSpec {
+            script: Vec::new(),
+            options: RunOptions::default(),
+            ids: vec![Uuid::new_v4(), Uuid::new_v4(), Uuid::new_v4()],
+            names: vec!["a".to_string(), "b".to_string(), "c".to_string()],
+            file_name: "collect.sh".to_string(),
+        };
+        let outcomes = vec![
+            Some(ScriptOutcome::Succeeded),
+            Some(ScriptOutcome::ScriptFailed { code: Some(1) }),
+            None,
+        ];
+        let (ids, names) = failed_subset(&spec, &outcomes);
+        assert_eq!(ids, spec.ids[1..3]);
+        assert_eq!(names, ["b".to_string(), "c".to_string()]);
+    }
+
+    #[test]
+    fn a_clean_run_offers_no_rerun() {
+        let spec = RunSpec {
+            script: Vec::new(),
+            options: RunOptions::default(),
+            ids: vec![Uuid::new_v4()],
+            names: vec!["a".to_string()],
+            file_name: "collect.sh".to_string(),
+        };
+        let (ids, names) = failed_subset(
+            &spec,
+            &[
+                Some(ScriptOutcome::Succeeded),
+                Some(ScriptOutcome::Succeeded),
+                Some(ScriptOutcome::Succeeded),
+            ],
+        );
+        assert!(ids.is_empty());
+        assert!(names.is_empty());
+        assert!(!offers_rerun(3, 0));
+        assert!(offers_rerun(3, 2));
+        // Nothing may be offered while the run is still going.
+        assert!(!offers_rerun(0, 1));
     }
 
     #[test]

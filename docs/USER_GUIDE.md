@@ -3761,6 +3761,7 @@ Runs a script from this computer on several hosts: a `.ps1` file in PowerShell o
 - **Connection failed** means SSH could not connect or log in, or the connection dropped. A script that exits with status 255 is reported as a failed script, like any other status.
 - **Stop**, the time limit and a lost connection all stop the script on the host: it gets SIGTERM, then SIGKILL two seconds later, along with the processes it started. A command running as another user, such as under `sudo`, can outlive it, and so can anything that moved to its own session with `setsid`.
 - Output is kept up to 4 MiB per host, and scripts can be up to 1 MiB.
+- When a run ends with hosts that did not succeed, the header offers **Re-run Failed**: it runs the same script with the same options on those hosts alone — including ones that never started — after the usual confirmation. The result list is replaced by the re-run's own. The offer lives in the open dialog only; close it and the run's record is gone.
 
 ### Read-only Network Tools
 

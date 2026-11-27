@@ -5,6 +5,11 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.26.9]
+
+### Added
+- **Remote scripts can be re-run on the hosts that did not succeed** — a finished run offers **Re-run Failed** in the dialog header: it runs the same script with the same options on the not-succeeded hosts alone (hosts that never started included), after the usual run confirmation, and replaces the result list with the re-run's own — a large run needs no second full pass to catch a few failures. The offer lives in the open dialog only; closing it drops the run's record. (`rustconn/src/window/remote_script.rs`, `.kiro/specs/remote-script-rerun-failed/`)
+
 ## [0.26.8] - 2026-11-30
 ### Added
 - **Choose where the compacted session-toolbar handle sits — [PR #468](https://github.com/totoshko88/RustConn/pull/468), contributed by @asgitcode-tech** — Settings ▸ Interface gains **Session toolbar position**: top centre (the default and the long-standing spot), top left, top right, bottom centre, bottom left or bottom right. The handle reveals the floating RDP, VNC and browser toolbar, and top centre is where the remote's own title bar and the embedded browser's tab row live, so a handle there swallows input meant for the remote. A bottom position moves the revealed strip to the bottom edge as well: the arrow points up, the strip's top corners are rounded and its shadow falls upwards. Left and right are physical sides and stay put in a right-to-left locale. The setting applies to sessions opened afterwards; terminal sessions, which have no floating toolbar, are unaffected. (`rustconn-core/src/config/settings.rs`, `rustconn/src/app.rs`, `rustconn/src/embedded_toolbar_overflow.rs`, `rustconn/src/dialogs/settings/`, `rustconn/assets/style.css`, `po/`)
