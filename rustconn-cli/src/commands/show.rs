@@ -156,6 +156,7 @@ fn print_json(
         "domain": connection.domain,
         "window_mode": format!("{:?}", connection.window_mode),
         "skip_port_check": connection.skip_port_check,
+        "offer_as_jump_host": connection.offer_as_jump_host,
         "session_recording_enabled": connection.session_recording_enabled,
         "is_dynamic": connection.is_dynamic,
     });
@@ -522,6 +523,7 @@ fn print_csv(connection: &Connection) -> Result<(), CliError> {
         "password_source,{}",
         crate::format::escape_csv_field(&format!("{:?}", connection.password_source))
     );
+    println!("offer_as_jump_host,{}", connection.offer_as_jump_host);
     for (key, value) in protocol_setting_rows(&protocol_settings(connection)?) {
         println!(
             "{},{}",
@@ -813,6 +815,13 @@ fn print_table(connection: &Connection, connections: &[Connection]) -> Result<()
     }
 
     println!("  Password Source: {:?}", connection.password_source);
+    // Only an SSH connection can be a gateway, and on is the default, so the
+    // line appears only for the opt-out (issue #465).
+    if connection.protocol == rustconn_core::models::ProtocolType::Ssh
+        && !connection.offer_as_jump_host
+    {
+        println!("  Offered as Jump Host: no");
+    }
     let rows = protocol_setting_rows(&protocol_settings(connection)?);
     if !rows.is_empty() {
         println!("  Protocol Settings:");

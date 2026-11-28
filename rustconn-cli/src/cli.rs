@@ -534,6 +534,16 @@ pub enum Commands {
         /// Custom serial client argument (repeatable)
         #[arg(long, value_name = "ARG")]
         serial_custom_arg: Vec<String>,
+        // --- Terminal keyboard flags (SSH, Telnet, MOSH, Serial) ---
+        /// What Backspace sends: automatic (default), backspace (^H), delete (^?)
+        #[arg(long, value_name = "MODE", value_parser = ["automatic", "backspace", "delete"])]
+        backspace_sends: Option<String>,
+        /// What Delete sends: automatic (default, \e[3~), backspace (^H), delete (^?)
+        #[arg(long, value_name = "MODE", value_parser = ["automatic", "backspace", "delete"])]
+        delete_sends: Option<String>,
+        /// List this SSH connection in the GUI's Jump Host pickers [default: true]
+        #[arg(long, value_name = "BOOL")]
+        offer_as_jump_host: Option<bool>,
 
         // --- RDP-specific flags ---
         /// How an external RDP window is sized: fit (default), fullscreen,
@@ -1195,6 +1205,16 @@ pub enum Commands {
         /// Custom serial client argument (repeatable)
         #[arg(long, value_name = "ARG")]
         serial_custom_arg: Vec<String>,
+        // --- Terminal keyboard flags (SSH, Telnet, MOSH, Serial) ---
+        /// What Backspace sends: automatic (default), backspace (^H), delete (^?)
+        #[arg(long, value_name = "MODE", value_parser = ["automatic", "backspace", "delete"])]
+        backspace_sends: Option<String>,
+        /// What Delete sends: automatic (default, \e[3~), backspace (^H), delete (^?)
+        #[arg(long, value_name = "MODE", value_parser = ["automatic", "backspace", "delete"])]
+        delete_sends: Option<String>,
+        /// List this SSH connection in the GUI's Jump Host pickers [default: true]
+        #[arg(long, value_name = "BOOL")]
+        offer_as_jump_host: Option<bool>,
 
         // --- RDP-specific flags ---
         /// How an external RDP window is sized: fit (default), fullscreen,
