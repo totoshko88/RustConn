@@ -21,8 +21,10 @@ pub struct TabMenuState {
     /// The session the tab is named after, when it has one. The session tools
     /// address it explicitly instead of the active tab.
     pub session: Option<Uuid>,
-    /// A script recording is in progress somewhere in the window; only one
-    /// runs at a time, so the menu offers Stop instead of Record.
+    /// This tab's session is the one being recorded, so the menu offers Stop
+    /// instead of Record. Only one recording runs at a time; on any other tab
+    /// Record stays and explains that, rather than offering a Stop that would
+    /// end a recording of another host.
     pub is_script_recording: bool,
     /// The session is being shared right now; the menu offers Stop instead of Share.
     pub is_shared: bool,
@@ -282,7 +284,12 @@ impl TerminalNotebook {
                         });
                     TabMenuState {
                         session: session_id,
-                        is_script_recording: recording_for_menu.borrow().is_some(),
+                        // Stop is offered on the tab being recorded only; any
+                        // other tab offers Record, which says one is running.
+                        is_script_recording: super::script_recorder::is_recording_session(
+                            &recording_for_menu,
+                            session_id,
+                        ),
                         is_shared: session_id
                             .is_some_and(|sid| shared_for_menu.borrow().contains(&sid)),
                         can_edit_remote: session_id

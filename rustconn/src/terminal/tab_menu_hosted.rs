@@ -44,8 +44,8 @@ pub(super) struct HostedTabMenuState {
     pub is_terminal: bool,
     /// Activity or silence monitoring mode of the session, if any.
     pub monitor_mode: Option<MonitorMode>,
-    /// A script recording is in progress somewhere; only one runs at a time, so
-    /// the menu offers Stop instead of Record.
+    /// This tab's session is the one being recorded, so the menu offers Stop
+    /// instead of Record (see `TabMenuState::is_script_recording`).
     pub is_script_recording: bool,
     /// The session is being shared right now; the menu offers Stop instead of Share.
     pub is_shared: bool,
@@ -127,7 +127,10 @@ impl TerminalNotebook {
                         .borrow()
                         .as_ref()
                         .and_then(|coordinator| coordinator.get_mode(sid)),
-                    is_script_recording: recording.borrow().is_some(),
+                    is_script_recording: super::script_recorder::is_recording_session(
+                        &recording,
+                        Some(sid),
+                    ),
                     is_shared: shared.borrow().contains(&sid),
                 }
             });
