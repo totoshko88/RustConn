@@ -66,5 +66,6 @@ pub use retry::{
 };
 pub use routing_memory::{Route, RouteVerdict, RoutingMemory, routing_memory_path};
 pub use spa::{SpaError, SpaResult, build_spa_packet, send_spa};
+pub(crate) use ssh_prompt::PASSWORD_CHANGE_FRAGMENTS;
 pub use ssh_prompt::looks_like_password_prompt;
 pub use virtual_scroll::SelectionState;
