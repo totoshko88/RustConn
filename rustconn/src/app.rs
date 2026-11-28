@@ -464,7 +464,7 @@ fn build_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
     });
 
     // Make application accelerators work under non-Latin keyboard layouts
-    // (Ukrainian, Russian, Greek, …) where GTK's keyval-based matching fails.
+    // (Ukrainian, Belarusian, Greek, …) where GTK's keyval-based matching fails.
     install_layout_independent_accels(window.gtk_window(), app);
 
     // Apply saved compact-UI preferences now that the window exists. The size
@@ -2528,7 +2528,7 @@ fn apply_saved_color_scheme(state: &SharedAppState) {
 }
 
 /// Installs a capture-phase key controller that makes application accelerators
-/// work under non-Latin keyboard layouts (e.g. Ukrainian, Russian, Greek).
+/// work under non-Latin keyboard layouts (e.g. Ukrainian, Belarusian, Greek).
 ///
 /// GTK matches the accelerators registered via `set_accels_for_action` against
 /// the keyval produced by the *active* layout. Under a Cyrillic layout the "N"

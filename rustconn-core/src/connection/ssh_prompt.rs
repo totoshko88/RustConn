@@ -33,11 +33,12 @@ pub fn looks_like_password_prompt(line: &str) -> bool {
         || l.contains("confirm password")
         || l.contains("verify password")
         || l.contains("repeat password")
-        // Ukrainian/Russian
+        // Ukrainian
         || l.contains("старий пароль")
-        || l.contains("старый пароль")
         || l.contains("новий пароль")
-        || l.contains("новый пароль")
+        // Belarusian
+        || l.contains("стары пароль")
+        || l.contains("новы пароль")
     {
         return false;
     }
@@ -210,5 +211,8 @@ mod tests {
         // Ukrainian
         assert!(!looks_like_password_prompt("Старий пароль:"));
         assert!(!looks_like_password_prompt("Новий пароль:"));
+        // Belarusian
+        assert!(!looks_like_password_prompt("Стары пароль:"));
+        assert!(!looks_like_password_prompt("Новы пароль:"));
     }
 }
