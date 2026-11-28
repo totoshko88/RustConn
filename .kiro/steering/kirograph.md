@@ -35,11 +35,24 @@ Typical loop: `kirograph_context` to orient → `kirograph_node` to read →
   `type_hierarchy`, `module_api`, `dead_code`, `circular_deps`, `hotspots`, `surprising`;
   `enableNavigation` exposes `status`, `files`, `impact`; `enableArchitecture` exposes
   `architecture`, `coupling`, `package`. Both are `true` here since 2026-11-27, with
-  `enableEmbeddings` + `semanticEngine: "turboquant"` and crate `architectureLayers`.
+  `enableEmbeddings` and crate `architectureLayers`. The semantic engine is `typesense`
+  (what `kirograph install` picked): it runs its own server process
+  (`~/.kirograph/bin/typesense-server-*`, data under `.kirograph/`, ~800 MB). `cosine` or
+  `turboquant` give the same search for ~17k symbols with no process, but switching
+  needs `kirograph index --force` again.
   Before 1.6 the defaults hid these, which is why this file once called `impact` and
   `files` nonexistent. If a tool in the table is missing from the tool list, check the
   flag first; changing one needs an MCP restart. The CLI `kirograph status` via
   `kirograph_exec` gives index health when the MCP server is unavailable.
+- **Never run `kirograph install` in this checkout.** It is written for a bare project
+  and, on 2026-11-28, it deleted `kirograph-mark-dirty-on-create`, `-on-save` and
+  `kirograph-sync-on-delete`, replaced the hardened `kirograph-sync-if-dirty` with a bare
+  `kirograph sync --background` (no lock check, no log, and `kirograph` is not on the hooks'
+  PATH), rewrote this file from its template, added a second `kirograph` agent next to
+  `agents/kirograph.md`, switched `enableArchitecture` off and changed the engine. Register
+  the MCP server by hand (above). `git checkout` the listed files if it was run. What it
+  did add and what stays: the manual workflow files `kirograph-review|debug|refactor|onboard.md`
+  (`/kirograph-review` etc.).
 - **Embeddings need the whole model, and a partial download poisons the cache.**
   `enableEmbeddings` makes kirograph fetch `nomic-embed-text-v1.5` into
   `~/.kirograph/models/`; the fp32 `onnx/model.onnx` is 547 MB (the "~130 MB" in its
