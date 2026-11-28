@@ -40,6 +40,16 @@ Typical loop: `kirograph_context` to orient → `kirograph_node` to read →
   `files` nonexistent. If a tool in the table is missing from the tool list, check the
   flag first; changing one needs an MCP restart. The CLI `kirograph status` via
   `kirograph_exec` gives index health when the MCP server is unavailable.
+- **Embeddings need the whole model, and a partial download poisons the cache.**
+  `enableEmbeddings` makes kirograph fetch `nomic-embed-text-v1.5` into
+  `~/.kirograph/models/`; the fp32 `onnx/model.onnx` is 547 MB (the "~130 MB" in its
+  docs is the quantized file). If that download aborts (`TypeError: terminated`) it
+  leaves `config.json` and the tokenizer behind, and the next run sees the folder,
+  turns remote access off and fails with "file was not found locally" — the index
+  still builds, silently without vectors. Fix: move `~/.kirograph/models/nomic-ai`
+  away and retry, or `curl --continue-at -` the file into `onnx/` and compare its
+  `shasum -a 256` with the `x-linked-etag` header. The line to look for in the
+  `kirograph index` output is `VectorManager: failed to load embedding model`.
 - `kirograph_context` matches words, not intent, unless embeddings are on: a task text
   like "ConnectionManager create connection" can return local variables named
   `connection`. Name the symbol and use `kirograph_search` / `kirograph_node` for it.
