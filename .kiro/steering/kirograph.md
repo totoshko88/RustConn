@@ -30,16 +30,31 @@ Typical loop: `kirograph_context` to orient → `kirograph_node` to read →
 
 ## Known gotchas
 
-- `kirograph_impact` and `kirograph_files` do **not** exist in this server version — use
-  `kirograph_rename_preview` for blast radius, and `kirograph_module_api` or
-  `kirograph_exec` + `ls` for file listings. `kirograph_status` **does** exist (verified
-  2026-09-28) and reports index health directly; the CLI `kirograph status` via
-  `kirograph_exec` gives the same when the MCP server is unavailable.
+- **Tools are gated by flags in `.kirograph/config.json`** (git-ignored, so a fresh
+  checkout has none): `enableCodeHealth` exposes `rename_preview`, `affected`, `path`,
+  `type_hierarchy`, `module_api`, `dead_code`, `circular_deps`, `hotspots`, `surprising`;
+  `enableNavigation` exposes `status`, `files`, `impact`; `enableArchitecture` exposes
+  `architecture`, `coupling`, `package`. Both are `true` here since 2026-11-27, with
+  `enableEmbeddings` + `semanticEngine: "turboquant"` and crate `architectureLayers`.
+  Before 1.6 the defaults hid these, which is why this file once called `impact` and
+  `files` nonexistent. If a tool in the table is missing from the tool list, check the
+  flag first; changing one needs an MCP restart. The CLI `kirograph status` via
+  `kirograph_exec` gives index health when the MCP server is unavailable.
+- `kirograph_context` matches words, not intent, unless embeddings are on: a task text
+  like "ConnectionManager create connection" can return local variables named
+  `connection`. Name the symbol and use `kirograph_search` / `kirograph_node` for it.
 - **"KiroGraph not initialized" is usually a lie.** It also appears when the DB is locked
   (a stale, empty `.kirograph/kirograph.db.lock` directory left by a killed sync) or when
   the MCP server resolved a different project root. Check with
   `kirograph_exec("cd <repo> && kirograph status")`; if it reports a lock and no sync is
   running, remove the empty lock directory and retry.
+- **Install and upgrade.** Built from a git clone (`~/Documents/kirograph`), not npm.
+  `~/.local/bin/kirograph` is a symlink to its `dist/bin/kirograph.js` (fnm's PATH is
+  absent in the hooks' shell, so the symlink is what lets them find it). To upgrade:
+  `git fetch --tags && git checkout v<x.y.z> && npm install && npm run build` (`npm ci`
+  fails when upstream's lock file is out of sync). The MCP server is registered by hand
+  in the git-ignored `.kiro/settings/mcp.json`: `kirograph serve --mcp --path <repo>`,
+  command given as the absolute symlink path. Restart the IDE after an upgrade.
 - A sync costs ~3-4 min even with nothing changed (full scan + global resolve) and ~20 min
   after a large branch. It runs on the `Stop` hook, so results appear after the turn ends;
   graph queries fail while it holds the lock.

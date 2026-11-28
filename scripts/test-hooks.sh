@@ -72,7 +72,7 @@ run_hook() {
     tmp=$(mktemp -d "$work/tmp.XXXXXX")
     out=$(printf '%s' "$2" | env PATH="$work/shim:$PATH" TMPDIR="$tmp" \
         FAKE_PGREP_PIDS="${3:-}" KIRO_EDIT_JOURNAL="$journal" \
-        KIRO_SESSION_REPORT="$work/report" \
+        KIRO_SESSION_REPORT="$work/report" KIRO_SUBAGENT_MARKERS="$work/subagent-markers" \
         "$bin/$1" 2>/dev/null)
     rc=$?
 }
@@ -346,6 +346,16 @@ else
     report FAIL "$g: short flush" "got '$out'"
 fi
 
+# ── subagent-report-guard ────────────────────────────────────────────────────
+g=subagent-report-guard.sh
+sub_payload() { jq -cn --arg id "$1" --arg m "$2" '{agent_id: $id, agent_name: "rust-implementer", last_assistant_message: $m}'; }
+: >"$journal"
+expect_exit 0 "$g" "empty journal: stays silent" "$(sub_payload a1 'Done.')"
+printf 'crates/foo/src/bar_widget.rs\n' >"$journal"
+expect_exit 1 "$g" "reply names no journal file: sent back" "$(sub_payload a2 'Done, all green.')"
+expect_exit 0 "$g" "second vague reply from the same agent: returns to parent" "$(sub_payload a2 'Done, all green.')"
+expect_exit 0 "$g" "reply names the file: passes" "$(sub_payload a3 'Changed bar_widget.rs; clippy clean.')"
+: >"$journal"
 # ── matchers in .kiro/hooks/*.json ───────────────────────────────────────────
 # Written anchored, so substring and full-match semantics agree.
 expect_match() { # expect_match <hook> yes|no <tool>...

@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Subagent Report Guard",
+      "trigger": "SubagentStop",
+      "description": "Sends rust-implementer back once when its final reply names none of the files in the edit journal (target/.kiro-session-edits). CLI V3 only (SubagentStop is not an IDE trigger), so it is inert in the IDE. Command-only, zero credits. Fails open. Logic: bin/subagent-report-guard.sh.",
+      "matcher": "^rust-implementer$",
+      "action": {
+        "type": "command",
+        "command": ".kiro/hooks/bin/subagent-report-guard.sh"
+      },
+      "timeout": 10
+    }
+  ]
+}
