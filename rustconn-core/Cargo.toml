@@ -60,7 +60,9 @@ quick-xml = { version = "0.42", features = ["serialize"] }
 argon2 = { workspace = true }
 hostname = "0.4"
 slug = "0.1"
-unicode-segmentation = { workspace = true }
+# Only the embedded RDP client types by grapheme (`rdp_client::client::commands`),
+# so it is pulled in by `rdp-embedded` alone.
+unicode-segmentation = { workspace = true, optional = true }
 # HTTP client and archive handling (for CLI download in Flatpak)
 reqwest = { workspace = true }
 zip = { workspace = true }
@@ -199,6 +201,7 @@ rdp-embedded = [
     "dep:ironrdp-tls",
     "dep:native-tls",
     "dep:x509-cert",
+    "dep:unicode-segmentation",
 ]
 # gfx-h264 enables EGFX pipeline with H.264/AVC decoding (requires rdp-embedded)
 gfx-h264 = ["dep:ironrdp-egfx", "rdp-embedded"]

@@ -314,15 +314,10 @@ impl SnippetManager {
                 }
 
                 // Match tags
-                if snippet
+                snippet
                     .tags
                     .iter()
                     .any(|tag| tag.to_lowercase().contains(&query_lower))
-                {
-                    return true;
-                }
-
-                false
             })
             .collect()
     }
