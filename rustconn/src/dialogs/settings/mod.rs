@@ -29,7 +29,7 @@ use libadwaita as adw;
 pub use logging_tab::*;
 pub use monitoring_tab::*;
 use rustconn_core::config::AppSettings;
-use rustconn_core::models::Connection;
+use rustconn_core::models::{Connection, ConnectionGroup};
 use rustconn_core::ssh_agent::SshAgentManager;
 pub use secrets_tab::*;
 pub use ssh_agent_tab::*;
@@ -209,6 +209,8 @@ pub struct SettingsDialog {
     was_restored: Rc<Cell<bool>>,
     // Connections list for startup action dropdown
     connections: Rc<RefCell<Vec<Connection>>>,
+    // Groups, so the global jump-host picker can name each entry's group
+    groups: Rc<RefCell<Vec<ConnectionGroup>>>,
     // Callback
     on_save: SettingsCallback,
 }
@@ -797,6 +799,7 @@ impl SettingsDialog {
             settings,
             was_restored,
             connections: Rc::new(RefCell::new(Vec::new())),
+            groups: Rc::new(RefCell::new(Vec::new())),
             on_save: None,
         }
     }
@@ -819,8 +822,11 @@ impl SettingsDialog {
     /// Call this **before** [`Self::set_settings`]: both the startup-action
     /// dropdown and the global jump-host picker are populated from this list
     /// while the settings are loaded, so a later call leaves them empty.
-    pub fn set_connections(&self, connections: Vec<Connection>) {
+    ///
+    /// `groups` lets the jump-host picker show the group of each entry.
+    pub fn set_connections(&self, connections: Vec<Connection>, groups: Vec<ConnectionGroup>) {
         *self.connections.borrow_mut() = connections;
+        *self.groups.borrow_mut() = groups;
     }
 
     /// Populates the Cloud Sync "Synced Groups" and "Available in Cloud" sections.
@@ -1405,6 +1411,7 @@ impl SettingsDialog {
             &self.network_widgets,
             &settings.network,
             &self.connections.borrow(),
+            &self.groups.borrow(),
         );
 
         // Load monitoring settings

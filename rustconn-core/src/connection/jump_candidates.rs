@@ -1,0 +1,249 @@
+//! Which saved connections a Jump Host picker offers, and how it names them
+//! (issue #465).
+//!
+//! Five places build the same list: the connection editor, the group editor,
+//! Settings ▸ Network, the new-connection wizard and the tunnel builder. Each had
+//! its own copy of "SSH connections, sorted by name, labelled `name (host)`", and
+//! the copies had drifted (one added the user, one skipped the host when it equals
+//! the name). One function here keeps them the same, and is where the two rules of
+//! the request live: a connection flagged `offer_as_jump_host = false` is left
+//! out, and every entry says which group it sits in.
+//!
+//! The functions are GUI-free so the rules can be tested without a display.
+use crate::models::{Connection, ConnectionGroup, ProtocolType};
+use std::collections::HashSet;
+use uuid::Uuid;
+/// Separator between the levels of a group path and the connection name in a label.
+///
+/// A single typographic character rather than `/`, which group names may contain.
+const PATH_SEPARATOR: &str = " › ";
+/// Groups nested deeper than this are cut off, as a guard against a parent cycle
+/// in a hand-edited file; real hierarchies are a handful of levels.
+const MAX_GROUP_DEPTH: usize = 16;
+/// A connection a Jump Host picker can offer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct JumpHostCandidate {
+    /// The connection to store as the gateway.
+    pub id: Uuid,
+    /// Connection name.
+    pub name: String,
+    /// Connection host.
+    pub host: String,
+    /// Names of the groups it sits in, outermost first; empty at the root.
+    pub group_path: Vec<String>,
+}
+impl JumpHostCandidate {
+    /// The label the picker shows: `Group › Subgroup › name (host)`.
+    ///
+    /// The host is left out when it is the name, and the label is cut to
+    /// `max_chars` characters with an ellipsis so a long entry cannot stretch the
+    /// dialog. The cut falls at the end, so the group and the name, which come
+    /// first, are what survives. Type-to-search matches this text, so typing a
+    /// group name narrows the list to it.
+    #[must_use]
+    pub fn label(&self, max_chars: usize) -> String {
+        let mut label = String::new();
+        for group in &self.group_path {
+            label.push_str(group);
+            label.push_str(PATH_SEPARATOR);
+        }
+        label.push_str(&self.name);
+        if self.name != self.host {
+            label.push_str(" (");
+            label.push_str(&self.host);
+            label.push(')');
+        }
+        if label.chars().count() > max_chars {
+            let mut cut: String = label.chars().take(max_chars.saturating_sub(1)).collect();
+            cut.push('…');
+            return cut;
+        }
+        label
+    }
+}
+/// The connections a Jump Host picker should offer, in the order to show them.
+///
+/// Only SSH connections qualify: a gateway is reached with `ssh -J`, so an RDP or
+/// VNC entry could not serve as one. A connection with `offer_as_jump_host`
+/// turned off is left out, unless its id is in `keep`: pass the gateways already
+/// stored on whatever the picker edits, so opening and saving it does not turn a
+/// working gateway into "(None)".
+///
+/// Ordered by group path and then name, both ignoring case, with connections at
+/// the root first, so the entries of one group sit together under the same prefix.
+#[must_use]
+pub fn jump_host_candidates(
+    connections: &[Connection],
+    groups: &[ConnectionGroup],
+    keep: &[Uuid],
+) -> Vec<JumpHostCandidate> {
+    let mut candidates: Vec<JumpHostCandidate> = connections
+        .iter()
+        .filter(|c| c.protocol == ProtocolType::Ssh)
+        .filter(|c| c.offer_as_jump_host || keep.contains(&c.id))
+        .map(|c| JumpHostCandidate {
+            id: c.id,
+            name: c.name.clone(),
+            host: c.host.clone(),
+            group_path: c
+                .group_id
+                .map(|group_id| group_names(group_id, groups))
+                .unwrap_or_default(),
+        })
+        .collect();
+    candidates.sort_by_cached_key(|c| {
+        (
+            c.group_path
+                .iter()
+                .map(|g| g.to_lowercase())
+                .collect::<Vec<_>>(),
+            c.name.to_lowercase(),
+            c.id,
+        )
+    });
+    candidates
+}
+/// Names of `group_id` and its ancestors, outermost first.
+///
+/// Stops at a group that is not in `groups` (a dangling parent) and at a
+/// repeated one (a cycle), keeping what was collected so far.
+fn group_names(group_id: Uuid, groups: &[ConnectionGroup]) -> Vec<String> {
+    let mut names = Vec::new();
+    let mut seen = HashSet::new();
+    let mut current = Some(group_id);
+    while let Some(id) = current {
+        if names.len() >= MAX_GROUP_DEPTH || !seen.insert(id) {
+            break;
+        }
+        let Some(group) = groups.iter().find(|g| g.id == id) else {
+            break;
+        };
+        names.push(group.name.clone());
+        current = group.parent_id;
+    }
+    names.reverse();
+    names
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn ssh(name: &str, host: &str, group: Option<Uuid>) -> Connection {
+        let mut conn = Connection::new_ssh(name.to_string(), host.to_string(), 22);
+        conn.group_id = group;
+        conn
+    }
+    fn group(name: &str, parent: Option<Uuid>) -> ConnectionGroup {
+        let mut group = ConnectionGroup::new(name.to_string());
+        group.parent_id = parent;
+        group
+    }
+    fn labels(candidates: &[JumpHostCandidate]) -> Vec<String> {
+        candidates.iter().map(|c| c.label(80)).collect()
+    }
+    /// Issue #465: the parent group is part of every entry.
+    #[test]
+    fn a_label_names_the_whole_group_path() {
+        let prod = group("Prod", None);
+        let eu = group("EU", Some(prod.id));
+        let conn = ssh("bastion", "10.0.0.1", Some(eu.id));
+        let candidates = jump_host_candidates(&[conn], &[prod, eu], &[]);
+        assert_eq!(labels(&candidates), ["Prod › EU › bastion (10.0.0.1)"]);
+    }
+    #[test]
+    fn a_root_connection_has_no_group_prefix() {
+        let candidates = jump_host_candidates(&[ssh("gw", "gw.example.com", None)], &[], &[]);
+        assert_eq!(labels(&candidates), ["gw (gw.example.com)"]);
+    }
+    /// The host is left out when it is the name, as the old labels did.
+    #[test]
+    fn the_host_is_not_repeated_when_it_is_the_name() {
+        let candidates =
+            jump_host_candidates(&[ssh("gw.example.com", "gw.example.com", None)], &[], &[]);
+        assert_eq!(labels(&candidates), ["gw.example.com"]);
+    }
+    /// Issue #465: a connection that opted out is not offered.
+    #[test]
+    fn an_opted_out_connection_is_left_out() {
+        let mut hidden = ssh("db-1", "10.0.0.9", None);
+        hidden.offer_as_jump_host = false;
+        let shown = ssh("gw", "10.0.0.1", None);
+        let candidates = jump_host_candidates(&[hidden, shown], &[], &[]);
+        assert_eq!(labels(&candidates), ["gw (10.0.0.1)"]);
+    }
+    /// A gateway already stored somewhere stays listed for the thing that stores
+    /// it, or opening and saving that would silently drop it.
+    #[test]
+    fn a_stored_gateway_stays_listed_even_when_opted_out() {
+        let mut hidden = ssh("db-1", "10.0.0.9", None);
+        hidden.offer_as_jump_host = false;
+        let id = hidden.id;
+        let candidates = jump_host_candidates(&[hidden], &[], &[id]);
+        assert_eq!(candidates.len(), 1);
+        assert_eq!(candidates[0].id, id);
+    }
+    /// Only SSH can be a gateway, whatever the flag says.
+    #[test]
+    fn only_ssh_connections_qualify() {
+        let rdp = Connection::new_rdp("desk".to_string(), "10.0.0.2".to_string(), 3389);
+        let candidates = jump_host_candidates(&[rdp, ssh("gw", "10.0.0.1", None)], &[], &[]);
+        assert_eq!(labels(&candidates), ["gw (10.0.0.1)"]);
+    }
+    /// Entries of one group sit together, roots first, all ignoring case.
+    #[test]
+    fn candidates_are_ordered_by_group_then_name() {
+        let prod = group("Prod", None);
+        let dev = group("dev", None);
+        let conns = [
+            ssh("zeta", "z", Some(prod.id)),
+            ssh("Alpha", "a", Some(prod.id)),
+            ssh("mid", "m", Some(dev.id)),
+            ssh("root-b", "rb", None),
+            ssh("Root-a", "ra", None),
+        ];
+        let candidates = jump_host_candidates(&conns, &[prod, dev], &[]);
+        assert_eq!(
+            labels(&candidates),
+            [
+                "Root-a (ra)",
+                "root-b (rb)",
+                "dev › mid (m)",
+                "Prod › Alpha (a)",
+                "Prod › zeta (z)",
+            ]
+        );
+    }
+    /// A hand-edited file with a parent loop must not hang the picker.
+    #[test]
+    fn a_group_cycle_terminates() {
+        let mut a = group("A", None);
+        let mut b = group("B", Some(a.id));
+        a.parent_id = Some(b.id);
+        b.parent_id = Some(a.id);
+        let conn = ssh("gw", "h", Some(a.id));
+        let candidates = jump_host_candidates(&[conn], &[a, b], &[]);
+        assert_eq!(candidates.len(), 1);
+        assert!(candidates[0].group_path.len() <= 2);
+    }
+    /// A group that no longer exists leaves the entry at the root.
+    #[test]
+    fn a_dangling_group_is_ignored() {
+        let conn = ssh("gw", "h", Some(Uuid::new_v4()));
+        let candidates = jump_host_candidates(&[conn], &[], &[]);
+        assert_eq!(labels(&candidates), ["gw (h)"]);
+    }
+    /// The cut keeps the group and the name, which come first, and marks itself.
+    #[test]
+    fn a_long_label_is_cut_at_the_end() {
+        let prod = group("Production", None);
+        let conn = ssh(
+            "bastion",
+            "a-very-long-host-name.internal.example.com",
+            Some(prod.id),
+        );
+        let candidates = jump_host_candidates(&[conn], &[prod], &[]);
+        let label = candidates[0].label(24);
+        assert_eq!(label.chars().count(), 24);
+        assert!(label.starts_with("Production › bastion"));
+        assert!(label.ends_with('…'));
+    }
+}

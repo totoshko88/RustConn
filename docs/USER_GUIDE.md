@@ -413,7 +413,9 @@ Three notes on scope:
 > **Tip:** The *Jump Host* dropdown (and the Web "Tunnel Through SSH" picker) is
 > type-to-search. With a long connection list, open it and start typing part of a
 > name or host to filter down to the one you want instead of scrolling.
-
+#### Choosing a jump host from a long list
+Every Jump Host picker (the connection editor, the group editor, Settings → Network, the new-connection wizard and the tunnel builder) lists the same entries: SSH connections only, each written as `Group › Subgroup › name (host)`, ordered by group and then name, with connections that sit in no group first. The group is part of the text the dropdown searches, so typing a group name narrows the list to its connections.
+To keep the list short, open the connection you do not want offered, go to **General** and turn off **Offer as Jump Host** (shown for SSH connections only). It stays in the sidebar and everywhere else; it only disappears from the pickers. Connections that already use it as a jump host keep working, and still show it in their own picker, so opening and saving them does not clear the setting. Turn the switch back on to list it again.
 #### QUIC (quicssh) ProxyCommand preset
 
 The SSH page's **ProxyCommand** row carries a small QUIC button in its suffix. Clicking it fills the field with the quicssh preset — nothing more. It is a convenience preset, not a new protocol: the connection stays a plain SSH connection with a user-visible ProxyCommand, so jump hosts, exports, vault keys, connection testing and reconnect all behave exactly as they would for any other proxy command.

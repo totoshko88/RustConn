@@ -29,7 +29,7 @@ impl MainWindow {
             // global jump-host dropdowns from this list, so it has to be there
             // already. The old order left both showing nothing to pick.
             let connections: Vec<_> = state_ref.list_connections_owned();
-            dialog.set_connections(connections);
+            dialog.set_connections(connections, state_ref.list_groups_owned());
             dialog.set_settings(state_ref.settings().clone());
 
             // Populate Cloud Sync sections

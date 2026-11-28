@@ -62,6 +62,7 @@ impl ConnectionDialog {
         ssh_agent_keys: &Rc<RefCell<Vec<rustconn_core::ssh_agent::AgentKey>>>,
         network_mode_row: &adw::ComboRow,
         fallback_jump_hosts: &crate::dialogs::widgets::FallbackJumpHostsEditor,
+        offer_as_jump_host_row: &adw::SwitchRow,
         ssh_jump_host_dropdown: &DropDown,
         ssh_proxy_entry: &Entry,
         ssh_proxy_command_entry: &Entry,
@@ -309,6 +310,7 @@ impl ConnectionDialog {
         let ssh_agent_keys = ssh_agent_keys.clone();
         let network_mode_row = network_mode_row.clone();
         let fallback_jump_hosts = fallback_jump_hosts.clone();
+        let offer_as_jump_host_row = offer_as_jump_host_row.clone();
         let ssh_jump_host_dropdown = ssh_jump_host_dropdown.clone();
         let ssh_proxy_entry = ssh_proxy_entry.clone();
         let ssh_proxy_command_entry = ssh_proxy_command_entry.clone();
@@ -575,6 +577,7 @@ impl ConnectionDialog {
                 ssh_agent_keys: &ssh_agent_keys,
                 network_mode_row: &network_mode_row,
                 fallback_jump_hosts: &fallback_jump_hosts,
+                offer_as_jump_host_row: &offer_as_jump_host_row,
                 ssh_jump_host_dropdown: &ssh_jump_host_dropdown,
                 ssh_proxy_entry: &ssh_proxy_entry,
                 ssh_proxy_command_entry: &ssh_proxy_command_entry,

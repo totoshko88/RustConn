@@ -559,6 +559,16 @@ pub struct Connection {
     /// [`crate::connection::gateway_failover`].
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub fallback_jump_host_ids: Vec<Uuid>,
+    /// Whether this connection is offered in the Jump Host pickers (issue #465).
+    ///
+    /// On by default, so every stored connection keeps appearing. Turning it off
+    /// only takes the connection out of the lists a gateway is chosen from, to
+    /// keep them short in a large inventory: a connection that already names this
+    /// one as its gateway keeps working, and keeps showing it in its own picker so
+    /// saving it does not drop the gateway. Only SSH connections can be gateways
+    /// at all, so the switch is only shown for them.
+    #[serde(default = "default_true", skip_serializing_if = "is_true")]
+    pub offer_as_jump_host: bool,
     /// Domain for RDP/Windows authentication
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub domain: Option<String>,
@@ -776,6 +786,7 @@ impl Connection {
             kdbx_path_override: None,
             network_mode: NetworkMode::default(),
             fallback_jump_host_ids: Vec::new(),
+            offer_as_jump_host: true,
             domain: None,
             custom_properties: Vec::new(),
             pre_connect_task: None,
@@ -1245,6 +1256,14 @@ impl Connection {
 /// Helper for serde defaults.
 const fn default_true() -> bool {
     true
+}
+/// `skip_serializing_if` helper: leaves the default (`true`) out of the file.
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "signature fixed by serde's skip_serializing_if"
+)]
+const fn is_true(value: &bool) -> bool {
+    *value
 }
 
 #[cfg(test)]
@@ -1915,5 +1934,36 @@ mod tests {
         // Unresolved placeholder is kept verbatim and reported, not silently dropped.
         assert!(out.text.contains("${missing}"));
         assert_eq!(out.unresolved, vec!["missing".to_string()]);
+    }
+
+    /// A connection stored before issue #465 has no `offer_as_jump_host` key and
+    /// must keep appearing in the Jump Host pickers.
+    #[test]
+    fn a_stored_connection_without_the_flag_is_offered_as_a_jump_host() {
+        let conn = Connection::new_ssh("gw".to_string(), "gw.example.com".to_string(), 22);
+        let mut value = serde_json::to_value(&conn).expect("serialise");
+        value
+            .as_object_mut()
+            .expect("a connection serialises to an object")
+            .remove("offer_as_jump_host");
+        let restored: Connection = serde_json::from_value(value).expect("legacy JSON parses");
+        assert!(restored.offer_as_jump_host);
+    }
+
+    /// The default stays out of the file, so nothing changes for the many
+    /// connections that never touch the switch; an opt-out is written and read back.
+    #[test]
+    fn the_jump_host_flag_is_written_only_when_it_is_off() {
+        let mut conn = Connection::new_ssh("gw".to_string(), "gw.example.com".to_string(), 22);
+        let on = serde_json::to_string(&conn).expect("serialise");
+        assert!(
+            !on.contains("offer_as_jump_host"),
+            "default leaked into {on}"
+        );
+        conn.offer_as_jump_host = false;
+        let off = serde_json::to_string(&conn).expect("serialise");
+        assert!(off.contains("\"offer_as_jump_host\":false"), "{off}");
+        let restored: Connection = serde_json::from_str(&off).expect("round trip");
+        assert!(!restored.offer_as_jump_host);
     }
 }

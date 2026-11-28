@@ -312,6 +312,7 @@ pub(super) struct ConnectionDialogData<'a> {
     /// see `general_tab::BasicTabWidgets::network_mode_row` (issue #301).
     pub network_mode_row: &'a adw::ComboRow,
     pub fallback_jump_hosts: &'a crate::dialogs::widgets::FallbackJumpHostsEditor,
+    pub offer_as_jump_host_row: &'a adw::SwitchRow,
     pub ssh_jump_host_dropdown: &'a DropDown,
     pub connections_data: &'a Rc<RefCell<Vec<(Option<Uuid>, String)>>>,
     // Script credential fields
@@ -722,7 +723,8 @@ impl ConnectionDialogData<'_> {
         } else {
             Vec::new()
         };
-
+        // Whether the Jump Host pickers list this connection (issue #465).
+        conn.offer_as_jump_host = self.offer_as_jump_host_row.is_active();
         // Set local variables
         conn.local_variables = self.local_variables.clone();
 

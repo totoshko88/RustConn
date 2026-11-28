@@ -407,7 +407,7 @@ impl StepConnectionPage {
         self.next_button.set_visible(!is_empty);
 
         self.populate_connections();
-        self.populate_jump_hosts();
+        self.populate_jump_hosts(&[]);
     }
 
     /// Populates the connection DropDown with all SSH connections
@@ -435,17 +435,18 @@ impl StepConnectionPage {
         *self.connection_ids.borrow_mut() = ids;
     }
 
-    /// Populates the jump host DropDown with "(None)" + all SSH connections
-    fn populate_jump_hosts(&self) {
+    /// Populates the jump host DropDown with "(None)" + the SSH connections that
+    /// can serve as a gateway, each named with its group (issue #465)
+    ///
+    /// `keep` names gateways to list even if their connection opted out of the
+    /// pickers: the one a tunnel being edited already routes through.
+    fn populate_jump_hosts(&self, keep: &[Uuid]) {
         let all_conns = self.all_ssh_connections.borrow();
-        let mut ids: Vec<Option<Uuid>> = vec![None];
-        let mut names: Vec<String> = vec![i18n("(None)")];
-
-        for conn in all_conns.iter() {
-            ids.push(Some(conn.id));
-            names.push(format!("{} ({})", conn.name, conn.host));
-        }
-
+        let groups = self.state.borrow().list_groups_owned();
+        let (ids, names): (Vec<Option<Uuid>>, Vec<String>) =
+            crate::dialogs::widgets::jump_host_choices(&all_conns, &groups, keep)
+                .into_iter()
+                .unzip();
         let strings: Vec<&str> = names.iter().map(String::as_str).collect();
         let model = StringList::new(&strings);
         self.jump_host_dropdown.set_model(Some(&model));
@@ -537,13 +538,23 @@ impl StepConnectionPage {
 
     /// Sets the jump host override to a specific connection ID
     pub fn set_jump_host(&self, connection_id: Option<Uuid>) {
-        let jump_ids = self.jump_host_ids.borrow();
-        if let Some(target_id) = connection_id {
-            if let Some(idx) = jump_ids.iter().position(|id| *id == Some(target_id)) {
-                self.jump_host_dropdown.set_selected(idx as u32);
-            }
-        } else {
+        let Some(target_id) = connection_id else {
             self.jump_host_dropdown.set_selected(0);
+            return;
+        };
+        let listed = self.jump_host_ids.borrow().contains(&Some(target_id));
+        if !listed {
+            // The gateway opted out of the pickers; list it anyway, or the tunnel
+            // would silently lose it.
+            self.populate_jump_hosts(&[target_id]);
+        }
+        let position = self
+            .jump_host_ids
+            .borrow()
+            .iter()
+            .position(|id| *id == Some(target_id));
+        if let Some(idx) = position {
+            self.jump_host_dropdown.set_selected(idx as u32);
         }
     }
 

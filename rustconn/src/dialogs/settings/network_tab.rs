@@ -17,16 +17,10 @@ use gtk4::prelude::*;
 use gtk4::{DropDown, StringList};
 use libadwaita as adw;
 use rustconn_core::config::NetworkSettings;
-use rustconn_core::models::{Connection, ProtocolType};
+use rustconn_core::models::{Connection, ConnectionGroup};
 use uuid::Uuid;
 
 use crate::i18n::i18n;
-
-/// Longest jump-host label shown in the dropdown before it is elided.
-///
-/// Matches the connection and group editors, so the same host reads the same way
-/// in all three; without a cap a long `name (host)` pair stretches the dialog.
-const MAX_LABEL_CHARS: usize = 50;
 
 /// The Network preferences group and the widgets its values are read from.
 pub struct NetworkPageWidgets {
@@ -114,36 +108,18 @@ pub fn create_network_group() -> NetworkPageWidgets {
 /// Loads `settings` into the group, rebuilding the jump-host picker from
 /// `connections`.
 ///
-/// Only SSH connections are offered: a bastion is reached by `ssh -J`, so an RDP
-/// or VNC entry could not serve as one. Matches the pickers in the connection and
-/// group editors.
+/// Only SSH connections are offered, each named with its group: a bastion is
+/// reached by `ssh -J`, so an RDP or VNC entry could not serve as one. The same
+/// rows as the pickers in the connection and group editors
+/// ([`crate::dialogs::widgets::jump_host_choices`]).
 pub fn load_network_settings(
     widgets: &NetworkPageWidgets,
     settings: &NetworkSettings,
     connections: &[Connection],
+    groups: &[ConnectionGroup],
 ) {
-    let mut data: Vec<(Option<Uuid>, String)> = vec![(None, i18n("(None)"))];
-
-    let mut ssh: Vec<&Connection> = connections
-        .iter()
-        .filter(|c| c.protocol == ProtocolType::Ssh)
-        .collect();
-    ssh.sort_by_key(|c| c.name.to_lowercase());
-
-    for conn in ssh {
-        let label = if conn.name == conn.host {
-            conn.name.clone()
-        } else {
-            format!("{} ({})", conn.name, conn.host)
-        };
-        let label = if label.chars().count() > MAX_LABEL_CHARS {
-            let truncated: String = label.chars().take(MAX_LABEL_CHARS - 1).collect();
-            format!("{truncated}\u{2026}")
-        } else {
-            label
-        };
-        data.push((Some(conn.id), label));
-    }
+    let kept: Vec<Uuid> = settings.jump_host_id.into_iter().collect();
+    let data = crate::dialogs::widgets::jump_host_choices(connections, groups, &kept);
 
     let labels: Vec<&str> = data.iter().map(|(_, label)| label.as_str()).collect();
     widgets

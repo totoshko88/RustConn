@@ -47,6 +47,7 @@ impl ConnectionDialog {
         let port_row = basic.port_row.clone();
         let network_mode_row = basic.network_mode_row.clone();
         let fallback_jump_hosts = basic.fallback_jump_hosts.clone();
+        let offer_as_jump_host_row = basic.offer_as_jump_host_row.clone();
         let username_entry = basic.username_entry.clone();
         let username_row = basic.username_row.clone();
         let domain_entry = basic.domain_entry.clone();
@@ -373,6 +374,7 @@ impl ConnectionDialog {
             ssh_keyboard_group,
             ssh_key_setup_row: ssh_key_setup_row.clone(),
             fallback_jump_hosts: fallback_jump_hosts.clone(),
+            offer_as_jump_host_row: offer_as_jump_host_row.clone(),
             jump_host_dropdowns: super::construction::JumpHostDropdowns {
                 ssh: ssh_jump_host_dropdown.clone(),
                 rdp: rdp_jump_host_dropdown.clone(),
@@ -623,6 +625,7 @@ impl ConnectionDialog {
             &ssh_agent_keys,
             &network_mode_row,
             &fallback_jump_hosts,
+            &offer_as_jump_host_row,
             &ssh_jump_host_dropdown,
             &ssh_proxy_entry,
             &ssh_proxy_command_entry,
@@ -897,6 +900,7 @@ impl ConnectionDialog {
             pending_agent_selection,
             network_mode_row,
             fallback_jump_hosts,
+            offer_as_jump_host_row,
             ssh_jump_host_dropdown,
             ssh_jump_host_row,
             ssh_proxy_entry,

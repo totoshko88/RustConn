@@ -152,6 +152,8 @@ pub struct ConnectionDialog {
     /// protocol stack only ever shows one page.
     network_mode_row: adw::ComboRow,
     fallback_jump_hosts: crate::dialogs::widgets::FallbackJumpHostsEditor,
+    /// Whether the connection is listed in the Jump Host pickers (issue #465).
+    offer_as_jump_host_row: adw::SwitchRow,
     ssh_jump_host_dropdown: DropDown,
     /// Row around `ssh_jump_host_dropdown`, so its subtitle can warn when the
     /// stored `jump_host_id` points at a deleted connection (issue #345).
