@@ -888,7 +888,11 @@ fn install_group_window_tab_menu(group: &Rc<SessionGroupWindow>, handles: &Detac
     duplicate.connect_activate(move |_, target| {
         if let Some(main_window) = main_window.upgrade() {
             main_window.present();
-            let _ = WidgetExt::activate_action(&main_window, "win.open-new-session-by-id", target);
+            if let Err(error) =
+                WidgetExt::activate_action(&main_window, "win.open-new-session-by-id", target)
+            {
+                tracing::warn!(%error, "Duplicate Tab could not reach the main window");
+            }
         }
     });
     group.window().add_action(&duplicate);

@@ -430,7 +430,9 @@ pub fn setup_list_item(
             // self" early return in `connect_drop` that skips
             // `hide-drop-indicator`), so a drop that leaves the list unchanged
             // no longer leaves the highlight band behind on the row.
-            let _ = list_view.activate_action("win.hide-drop-indicator", None);
+            if let Err(error) = list_view.activate_action("win.hide-drop-indicator", None) {
+                tracing::debug!(%error, "drag-end could not hide the drop indicator");
+            }
         }
     });
 
