@@ -224,8 +224,7 @@ pub fn create_serial_options() -> SerialOptionsWidgets {
     // The same group SSH and Telnet show: a console on a switch or an embedded
     // board is the usual place that expects `^H` where the default sends `^?`
     // (issue #464).
-    let (keyboard_group, backspace_dropdown, delete_dropdown) =
-        super::ssh::create_keyboard_group();
+    let (keyboard_group, backspace_dropdown, delete_dropdown) = super::ssh::create_keyboard_group();
     content.append(&keyboard_group);
 
     (
