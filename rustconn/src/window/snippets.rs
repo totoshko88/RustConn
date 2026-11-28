@@ -18,6 +18,7 @@ use crate::i18n::{i18n, i18n_f};
 use crate::state::SharedAppState;
 use crate::terminal::TerminalNotebook;
 use crate::window::types::SessionSplitBridges;
+use rustconn_core::models::SnippetSort;
 
 /// Type alias for shared terminal notebook
 pub type SharedNotebook = Rc<TerminalNotebook>;
@@ -207,6 +208,42 @@ pub(crate) fn truncate_command(command: &str) -> String {
     }
 }
 
+/// The two controls that decide what the Manage Snippets list shows.
+///
+/// Read when the list is rebuilt rather than passed as values, so a rebuild after
+/// an edit, a delete or a new snippet keeps the search and the order the user
+/// chose (they used to reset the list to every snippet, unfiltered, while the
+/// search text stayed in its entry).
+#[derive(Clone)]
+struct ListControls {
+    search: gtk4::SearchEntry,
+    sort: gtk4::DropDown,
+}
+impl ListControls {
+    fn query(&self) -> String {
+        self.search.text().to_string()
+    }
+    fn order(&self) -> SnippetSort {
+        SnippetSort::from_index(self.sort.selected())
+    }
+}
+/// The order dropdown for the snippet list (issue #466), on its default.
+///
+/// ponytail: the choice lives as long as the dialog; it is not saved between
+/// openings. Persist it in `UiSettings` if people ask for the order to stick.
+fn build_sort_dropdown() -> gtk4::DropDown {
+    let labels: Vec<String> = SnippetSort::all()
+        .iter()
+        .map(|sort| i18n(sort.display_name()))
+        .collect();
+    let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
+    let dropdown =
+        gtk4::DropDown::new(Some(gtk4::StringList::new(&labels)), gtk4::Expression::NONE);
+    dropdown.set_selected(SnippetSort::default().index());
+    dropdown.set_tooltip_text(Some(&i18n("Sort snippets by")));
+    dropdown.update_property(&[gtk4::accessible::Property::Label(&i18n("Sort snippets by"))]);
+    dropdown
+}
 /// Shows the snippets manager dialog
 pub fn show_snippets_manager(
     window: &gtk4::Window,
@@ -234,10 +271,19 @@ pub fn show_snippets_manager(
     content.set_margin_start(12);
     content.set_margin_end(12);
 
-    // Search entry
+    // Search entry and sort order, side by side
     let search_entry = gtk4::SearchEntry::new();
     search_entry.set_placeholder_text(Some(&i18n("Search snippets…")));
-    content.append(&search_entry);
+    search_entry.set_hexpand(true);
+    let sort_dropdown = build_sort_dropdown();
+    let controls = ListControls {
+        search: search_entry.clone(),
+        sort: sort_dropdown.clone(),
+    };
+    let filter_row = gtk4::Box::new(Orientation::Horizontal, 8);
+    filter_row.append(&search_entry);
+    filter_row.append(&sort_dropdown);
+    content.append(&filter_row);
 
     // Snippets list
     let scrolled = gtk4::ScrolledWindow::builder()
@@ -263,32 +309,30 @@ pub fn show_snippets_manager(
     populate_snippets_manager_list(
         &state,
         &snippets_list,
-        "",
+        &controls,
         window,
         &manager_dialog,
         &notebook,
         &session_bridges,
     );
-
-    // Connect search
-    let state_clone = state.clone();
-    let list_clone = snippets_list.clone();
-    let window_clone = window.clone();
-    let manager_clone = manager_dialog.clone();
-    let notebook_clone = notebook.clone();
-    let bridges_clone = session_bridges.clone();
-    search_entry.connect_search_changed(move |entry| {
-        let query = entry.text().to_string();
-        populate_snippets_manager_list(
-            &state_clone,
-            &list_clone,
-            &query,
-            &window_clone,
-            &manager_clone,
-            &notebook_clone,
-            &bridges_clone,
-        );
-    });
+    // Connect search and sort: both rebuild the list from the controls' own values
+    let rebuild: Rc<dyn Fn()> = {
+        let state = state.clone();
+        let list = snippets_list.clone();
+        let controls = controls.clone();
+        let window = window.clone();
+        let manager = manager_dialog.clone();
+        let notebook = notebook.clone();
+        let bridges = session_bridges.clone();
+        Rc::new(move || {
+            populate_snippets_manager_list(
+                &state, &list, &controls, &window, &manager, &notebook, &bridges,
+            );
+        })
+    };
+    let rebuild_on_search = Rc::clone(&rebuild);
+    search_entry.connect_search_changed(move |_| rebuild_on_search());
+    sort_dropdown.connect_selected_notify(move |_| rebuild());
 
     // Connect new button
     let state_clone = state.clone();
@@ -297,6 +341,7 @@ pub fn show_snippets_manager(
     let manager_clone = manager_dialog.clone();
     let notebook_clone = notebook;
     let bridges_clone = session_bridges;
+    let controls_clone = controls;
     new_btn.connect_clicked(move |_| {
         let dialog = SnippetDialog::new(Some(&window_clone));
         let state_inner = state_clone.clone();
@@ -305,6 +350,7 @@ pub fn show_snippets_manager(
         let manager_inner = manager_clone.clone();
         let notebook_inner = notebook_clone.clone();
         let bridges_inner = bridges_clone.clone();
+        let controls_inner = controls_clone.clone();
         dialog.run(move |result| {
             if let Some(snippet) = result
                 && let Ok(mut state_mut) = state_inner.try_borrow_mut()
@@ -317,7 +363,7 @@ pub fn show_snippets_manager(
                 populate_snippets_manager_list(
                     &state_inner,
                     &list_inner,
-                    "",
+                    &controls_inner,
                     &window_inner,
                     &manager_inner,
                     &notebook_inner,
@@ -334,7 +380,7 @@ pub fn show_snippets_manager(
 fn populate_snippets_manager_list(
     state: &SharedAppState,
     list: &gtk4::ListBox,
-    query: &str,
+    controls: &ListControls,
     parent_window: &gtk4::Window,
     manager_dialog: &adw::Dialog,
     notebook: &SharedNotebook,
@@ -346,12 +392,13 @@ fn populate_snippets_manager_list(
     }
 
     let state_ref = state.borrow();
-    let snippets = if query.is_empty() {
+    let query = controls.query();
+    let mut snippets = if query.is_empty() {
         state_ref.list_snippets()
     } else {
-        state_ref.search_snippets(query)
+        state_ref.search_snippets(&query)
     };
-
+    controls.order().sort(&mut snippets);
     for snippet in snippets {
         let row = gtk4::ListBoxRow::new();
         row.set_activatable(false);
@@ -443,6 +490,7 @@ fn populate_snippets_manager_list(
         // Connect edit
         let state_edit = state.clone();
         let list_edit = list.clone();
+        let controls_edit = controls.clone();
         let parent_edit = parent_window.clone();
         let manager_edit = manager_dialog.clone();
         let notebook_edit = notebook.clone();
@@ -459,6 +507,7 @@ fn populate_snippets_manager_list(
                 let manager_inner = manager_edit.clone();
                 let notebook_inner = notebook_edit.clone();
                 let bridges_inner = bridges_edit.clone();
+                let controls_inner = controls_edit.clone();
                 dialog.run(move |result| {
                     if let Some(updated) = result
                         && let Ok(mut state_mut) = state_inner.try_borrow_mut()
@@ -471,7 +520,7 @@ fn populate_snippets_manager_list(
                         populate_snippets_manager_list(
                             &state_inner,
                             &list_inner,
-                            "",
+                            &controls_inner,
                             &parent_inner,
                             &manager_inner,
                             &notebook_inner,
@@ -485,6 +534,7 @@ fn populate_snippets_manager_list(
         // Connect delete
         let state_del = state.clone();
         let list_del = list.clone();
+        let controls_del = controls.clone();
         let parent_del = parent_window.clone();
         let manager_del = manager_dialog.clone();
         let notebook_del = notebook.clone();
@@ -496,6 +546,7 @@ fn populate_snippets_manager_list(
             let manager_inner = manager_del.clone();
             let notebook_inner = notebook_del.clone();
             let bridges_inner = bridges_del.clone();
+            let controls_inner = controls_del.clone();
             alert::show_confirm(
                 &manager_del,
                 &i18n("Delete Snippet?"),
@@ -521,7 +572,7 @@ fn populate_snippets_manager_list(
                         populate_snippets_manager_list(
                             &state_inner,
                             &list_inner,
-                            "",
+                            &controls_inner,
                             &parent_inner,
                             &manager_inner,
                             &notebook_inner,

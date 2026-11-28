@@ -14,6 +14,7 @@
 //!   `DeleteSends`)
 //! - `rustconn-core/src/config/settings.rs` (`display_name()` of
 //!   `RendererPreference`)
+//! - `rustconn-core/src/models/snippet.rs` (`display_name()` of `SnippetSort`)
 
 #![allow(
     dead_code,
@@ -90,6 +91,15 @@ fn _never_called() {
     crate::i18n::i18n("Backspace (^H)");
     crate::i18n::i18n("Delete (^?)");
 
+    // === Snippet sort labels from `display_name()` ===
+    // The Manage Snippets order dropdown builds its rows with
+    // `i18n(sort.display_name())` (issue #466).
+    //
+    // Pinned by `snippet_sort_labels_are_stable` in
+    // `rustconn-core/src/models/snippet.rs` — change them there first.
+    crate::i18n::i18n("Name");
+    crate::i18n::i18n("Date created");
+    crate::i18n::i18n("Date modified");
     // === Renderer preference labels from `display_name()` ===
     // The Rendering combo in Settings ▸ Interface builds its rows with
     // `i18n(preference.display_name())`.

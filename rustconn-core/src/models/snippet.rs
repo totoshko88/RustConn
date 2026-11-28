@@ -56,6 +56,74 @@ impl ScriptDelivery {
     }
 }
 
+/// How a list of snippets is ordered (issue #466).
+///
+/// One key per variant, each with the direction a person expects from it: names
+/// run A to Z, dates run newest first. A toggle for the opposite direction would
+/// double the choices for little gain.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum SnippetSort {
+    /// By name, A to Z, ignoring case
+    #[default]
+    Name,
+    /// By creation date, newest first
+    Created,
+    /// By last modification, most recent first
+    Modified,
+}
+impl SnippetSort {
+    /// All variants for UI dropdowns, in dropdown order.
+    #[must_use]
+    pub const fn all() -> &'static [Self] {
+        &[Self::Name, Self::Created, Self::Modified]
+    }
+    /// Display name for UI (English, wrapped in i18n at call site).
+    #[must_use]
+    pub const fn display_name(self) -> &'static str {
+        match self {
+            Self::Name => "Name",
+            Self::Created => "Date created",
+            Self::Modified => "Date modified",
+        }
+    }
+    /// Index of this option in [`Self::all`].
+    #[must_use]
+    pub const fn index(self) -> u32 {
+        match self {
+            Self::Name => 0,
+            Self::Created => 1,
+            Self::Modified => 2,
+        }
+    }
+    /// The option at `index`, or the default for an index outside the list
+    /// (a dropdown with no selection reports one).
+    #[must_use]
+    pub const fn from_index(index: u32) -> Self {
+        match index {
+            1 => Self::Created,
+            2 => Self::Modified,
+            _ => Self::Name,
+        }
+    }
+    /// Orders `snippets` by this key.
+    ///
+    /// Always finishes on name and then id, so two snippets with the same date
+    /// (an import creates many in one instant) keep a stable, readable order
+    /// instead of the arbitrary one a hash map yields.
+    pub fn sort(self, snippets: &mut [&Snippet]) {
+        snippets.sort_by(|a, b| {
+            let primary = match self {
+                Self::Name => std::cmp::Ordering::Equal,
+                Self::Created => b.created_at.cmp(&a.created_at),
+                Self::Modified => b.updated_at.cmp(&a.updated_at),
+            };
+            primary
+                .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+                .then_with(|| a.id.cmp(&b.id))
+        });
+    }
+}
 impl SnippetTarget {
     /// Returns `true` if this snippet is available for VTE terminal sessions.
     #[must_use]
@@ -228,5 +296,29 @@ impl SnippetVariable {
     pub fn with_default(mut self, default_value: impl Into<String>) -> Self {
         self.default_value = Some(default_value.into());
         self
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    /// The labels are extracted for translation from `rustconn/src/i18n_markers.rs`
+    /// as literals, because the dropdown passes them through a variable. A rename
+    /// here without a matching change there would leave the dropdown untranslated
+    /// with no build error.
+    #[test]
+    fn snippet_sort_labels_are_stable() {
+        let labels: Vec<&str> = SnippetSort::all()
+            .iter()
+            .map(|sort| sort.display_name())
+            .collect();
+        assert_eq!(labels, ["Name", "Date created", "Date modified"]);
+    }
+    #[test]
+    fn snippet_sort_defaults_to_name_and_round_trips_its_index() {
+        assert_eq!(SnippetSort::default(), SnippetSort::Name);
+        for (position, sort) in SnippetSort::all().iter().enumerate() {
+            assert_eq!(sort.index() as usize, position);
+            assert_eq!(SnippetSort::from_index(sort.index()), *sort);
+        }
     }
 }
