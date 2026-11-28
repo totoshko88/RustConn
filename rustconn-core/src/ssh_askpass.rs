@@ -403,7 +403,8 @@ mod tests {
     use std::os::unix::fs::PermissionsExt;
 
     /// SHA-256 of the helper script, so any change to its bytes is deliberate.
-    /// First captured from 0.23.21 (`rustconn` crate, `askpass_script_contents`);
+    /// First captured from 0.23.21 (the `rustconn` crate's former
+    /// `askpass_script_contents`, before the helper moved here);
     /// re-captured in 0.26.6 when the password-change exclusion started being
     /// generated from `PASSWORD_CHANGE_FRAGMENTS`.
     const GOLDEN_TARGET: &str = "f08ac7fe3d0b897d4092d76de6b195c22401c865267f860c09ebe35a208b3a1c";
