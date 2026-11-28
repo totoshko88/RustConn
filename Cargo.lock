@@ -205,9 +205,9 @@ checksum = "76a2e8124351fda1ef8aaaa3bbd7ebbcb486bbcd4225aca0aa0d84bb2db8fecb"
 
 [[package]]
 name = "arrayvec"
-version = "0.7.8"
+version = "0.7.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d3fb67a6e08acf24fdeccbac2cb6ac4305825bd1f117462e0e6f2f193345ad56"
+checksum = "47a64a0fd06e123e9e3cf3ad01432af17dcab8185e8023edcf184fe696f9675d"
 
 [[package]]
 name = "ashpd"
@@ -633,9 +633,9 @@ dependencies = [
 
 [[package]]
 name = "cc"
-version = "1.11.3"
+version = "1.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "02f0e023adb368345ce0ca6cdfc0f24a06554468d0e8503e14a0841de79bfa69"
+checksum = "95e45cf2980b2d467be49a9ed942c9179b701063a7ca3d037de7ee9bd67f8d66"
 dependencies = [
  "find-msvc-tools",
  "jobserver",
@@ -1584,9 +1584,9 @@ dependencies = [
 
 [[package]]
 name = "find-msvc-tools"
-version = "0.1.15"
+version = "0.1.16"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1c66915cc5391097de7a2b0b972e8505aa33c0df401fd3a6811dbdb32881ba48"
+checksum = "3e44f110d1777dc6559a51e7d45083945ded4f1bf3305494350f693b6d20b9c8"
 
 [[package]]
 name = "flagset"
@@ -4983,7 +4983,7 @@ dependencies = [
 
 [[package]]
 name = "rustconn"
-version = "0.26.5"
+version = "0.26.6"
 dependencies = [
  "async-channel",
  "chrono",
@@ -5023,7 +5023,7 @@ dependencies = [
 
 [[package]]
 name = "rustconn-cli"
-version = "0.26.5"
+version = "0.26.6"
 dependencies = [
  "chrono",
  "clap",
@@ -5046,7 +5046,7 @@ dependencies = [
 
 [[package]]
 name = "rustconn-core"
-version = "0.26.5"
+version = "0.26.6"
 dependencies = [
  "aes 0.9.4",
  "ar",
@@ -5126,7 +5126,7 @@ dependencies = [
 
 [[package]]
 name = "rustconn-dock-sys"
-version = "0.26.5"
+version = "0.26.6"
 dependencies = [
  "objc2",
  "objc2-app-kit",
@@ -5135,18 +5135,18 @@ dependencies = [
 
 [[package]]
 name = "rustconn-env-sys"
-version = "0.26.5"
+version = "0.26.6"
 
 [[package]]
 name = "rustconn-locale-sys"
-version = "0.26.5"
+version = "0.26.6"
 dependencies = [
  "gettext-rs",
 ]
 
 [[package]]
 name = "rustconn-lock-sys"
-version = "0.26.5"
+version = "0.26.6"
 dependencies = [
  "objc2",
  "objc2-app-kit",
@@ -5155,7 +5155,7 @@ dependencies = [
 
 [[package]]
 name = "rustconn-pty-sys"
-version = "0.26.5"
+version = "0.26.6"
 dependencies = [
  "libc",
  "nix",
@@ -7513,9 +7513,9 @@ dependencies = [
 
 [[package]]
 name = "zip"
-version = "9.8.2"
+version = "9.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2d8dbe089cf6b0448b78f5fc50139ab5aaa40d08ac07cdc1baf2c13add35fcce"
+checksum = "07db37dec4a7c468df4723fba4cadb4822d1d0f10dbea367100b6a6881b2a9c9"
 dependencies = [
  "aes 0.9.4",
  "bzip2",

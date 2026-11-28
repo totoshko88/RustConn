@@ -6,7 +6,7 @@
 #
 
 Name:           rustconn
-Version:        0.26.5
+Version:        0.26.6
 Release:        0
 # rpmlint caps Summary at 79 characters (summary-too-long, badness 200); the
 # protocol list belongs in %%description, which has room for all of it. Kept in
@@ -395,6 +395,11 @@ done
 %{_datadir}/icons/hicolor/*/apps/io.github.totoshko88.RustConn.*
 
 %changelog
+* Sat Nov 28 2026 Anton Isaiev <totoshko88@gmail.com> - 0.26.6-0
+- Version bump to 0.26.6
+- Added: right-click menu on the tabs of a tabbed window (#460); Backspace and Delete key choice for Serial connections (#464); sort order for the snippets list, stable by default (#466); group names in Jump Host lists and an Offer as Jump Host switch on SSH connections (#465)
+- Fixed: automatic sudo and su passwords are answered on non-English systems, but never for an unrelated [sudo] line; Belarusian password-change prompts are left alone; sidebar drag-and-drop zones are larger and steadier, and a drop leaves no highlight or selection behind
+- Dependencies: arrayvec 0.7.8 -> 0.7.9, cc 1.11.3 -> 1.12.0, find-msvc-tools 0.1.15 -> 0.1.16, zip 9.8.2 -> 9.9.0
 * Fri Nov 27 2026 Anton Isaiev <totoshko88@gmail.com> - 0.26.5-0
 - Version bump to 0.26.5
 - Added: View Only toggle in the embedded VNC and RDP toolbars (#450, #454) with a tab marker, and one Rename Tab for local-shell and connection tabs (#455); Ctrl+click opens links in terminals (#458), asking before an OSC 8 link whose target differs; rustconn-cli Kubernetes flags for add and update, run-script --accept-new-host-keys, export --group and --tag, duplicate --name and a positional connection for tag add/remove
