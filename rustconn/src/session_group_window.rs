@@ -1174,6 +1174,12 @@ impl SessionGroupWindow {
         &self.window
     }
 
+    /// The tab bar of the window, for the tab menu's action group.
+    #[must_use]
+    pub fn tab_bar(&self) -> &adw::TabBar {
+        &self.tiling.tab_bar
+    }
+
     /// Returns the toast overlay, for session-scoped feedback.
     #[must_use]
     pub const fn toast_overlay(&self) -> &adw::ToastOverlay {

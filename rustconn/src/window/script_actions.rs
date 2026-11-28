@@ -106,6 +106,59 @@ pub(crate) fn setup_script_actions(
     window.add_action(&record_connection);
 }
 
+/// Registers the per-session script actions on a detached window (issue #460).
+///
+/// `record-script-for` is what the tab menu's **Record Script…** names, and
+/// `stop-record-script` is what its **Stop Script Recording** and the terminal's
+/// own right-click menu name, so both have to exist on a window that hosts
+/// terminals. `hosts` says whether the window shows a session, so a stray target
+/// cannot start recording on a terminal in another window.
+///
+/// The handles are weak and read per activation: a window's actions must not
+/// keep the notebook or the split layouts alive.
+pub(crate) fn setup_hosted_script_actions(
+    window: &adw::ApplicationWindow,
+    notebook: std::rc::Weak<TerminalNotebook>,
+    bridges: std::rc::Weak<RefCell<std::collections::HashMap<Uuid, Rc<SplitViewBridge>>>>,
+    hosts: impl Fn(Uuid) -> bool + 'static,
+) {
+    let record_for = gio::SimpleAction::new("record-script-for", Some(glib::VariantTy::STRING));
+    let window_weak = window.downgrade();
+    let notebook_weak = notebook.clone();
+    record_for.connect_activate(move |_, target| {
+        let Some(id) = target
+            .and_then(glib::Variant::get::<String>)
+            .and_then(|id| Uuid::parse_str(&id).ok())
+        else {
+            return;
+        };
+        if !hosts(id) {
+            tracing::debug!(session = %id, "record-script-for ignored a session this window does not host");
+            return;
+        }
+        let (Some(win), Some(notebook), Some(bridges)) = (
+            window_weak.upgrade(),
+            notebook_weak.upgrade(),
+            bridges.upgrade(),
+        ) else {
+            return;
+        };
+        if notebook.is_script_recording() {
+            show_already_recording(&win);
+            return;
+        }
+        begin_script_recording(&win, &notebook, &bridges, Some(id));
+    });
+    window.add_action(&record_for);
+    let stop_action = gio::SimpleAction::new("stop-record-script", None);
+    let window_weak = window.downgrade();
+    stop_action.connect_activate(move |_, _| {
+        if let (Some(win), Some(notebook)) = (window_weak.upgrade(), notebook.upgrade()) {
+            finish_script_recording(&win, &notebook);
+        }
+    });
+    window.add_action(&stop_action);
+}
 /// Only one recorder runs at a time, and it belongs to the terminal menu that
 /// started it; a second target must not silently replace it.
 fn show_already_recording(window: &adw::ApplicationWindow) {

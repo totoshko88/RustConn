@@ -55,6 +55,7 @@ pub mod tab_container;
 mod tab_labels;
 mod tab_lifecycle;
 mod tab_menu;
+mod tab_menu_hosted;
 mod tab_transfer;
 mod terminal_ops;
 pub mod termprops;
@@ -77,6 +78,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Instant;
+pub(crate) use tab_menu_hosted::HostedTabs;
 
 use gtk4::prelude::*;
 use gtk4::{Box as GtkBox, Orientation, Widget, gio, glib};
