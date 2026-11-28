@@ -40,7 +40,7 @@
 # The `done rc=` line used to print `$?` of the preceding printf, i.e. always 0;
 # it now records the sync's own status.
 #
-# Detached with setsid so it outlives the turn, and the JSON now sets
+# Detached with setsid (or perl's, see detach) so it outlives the turn, and the JSON now sets
 # `timeout: 0` (disables the cap) as defence in depth. Low priority, since it is
 # a background convenience, not on any critical path. Fails open and silent — a
 # graph that is one turn stale is a documented, tolerable state (kirograph.md);
@@ -75,10 +75,22 @@ if pgrep -f "kirograph.*sync-if-dirty" 2>/dev/null | grep -qv "^$$\$"; then
     exit 0
 fi
 
+# `setsid` is util-linux: macOS has none, and there the bare call died with
+# "command not found" under the ERR trap above — exit 0, no log line, no sync, on
+# every Stop (2026-11-27: not one "kirograph-sync: start" line in the log of a Mac
+# checkout). perl ships with macOS and calls the same setsid(2).
+detach() {
+    if command -v setsid >/dev/null 2>&1; then
+        setsid "$@"
+    else
+        perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV' -- "$@"
+    fi
+}
+
 # Do the work in the background so the turn is not held. setsid detaches it from
 # the hook's process group, so the engine reaping the hook does not kill the sync
 # (fault 1). Everything it prints is bracketed and dated in the log.
-setsid nohup sh -c '
+detach nohup sh -c '
     log=.kirograph/hook.log
     stamp() { date -Is 2>/dev/null || date; }
     printf "[%s] kirograph-sync: start\n" "$(stamp)" >>"$log" 2>&1

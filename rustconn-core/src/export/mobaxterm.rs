@@ -870,6 +870,7 @@ mod tests {
                 stop_bits: SerialStopBits::Two,
                 flow_control: SerialFlowControl::Software,
                 custom_args: Vec::new(),
+                ..SerialConfig::default()
             };
         }
         let line = MobaXtermExporter::export_connection_line(&conn).unwrap();
@@ -905,6 +906,7 @@ mod tests {
                 stop_bits: SerialStopBits::Two,
                 flow_control: SerialFlowControl::Software,
                 custom_args: Vec::new(),
+                ..SerialConfig::default()
             };
         }
 

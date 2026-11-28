@@ -63,6 +63,11 @@ pub struct ExpectRule {
     /// Unique identifier for this rule
     pub id: Uuid,
     /// Regex pattern to match against terminal output
+    ///
+    /// A pattern that a built-in template wrote in an earlier release is read
+    /// as that template's current pattern, so a fixed template reaches the
+    /// rules made from it.
+    #[serde(deserialize_with = "deserialize_pattern")]
     pub pattern: String,
     /// Response to send when pattern matches (supports variables)
     pub response: String,
@@ -88,6 +93,34 @@ pub struct ExpectRule {
 /// Default value for `one_shot` — true for backward compatibility
 const fn default_one_shot() -> bool {
     true
+}
+
+/// The "Sudo Password" template's pattern up to 0.26.5, which matched the
+/// English prompt only.
+const LEGACY_SUDO_TEMPLATE_PATTERN: &str = r"\[sudo\] password for \w+:";
+
+/// Replaces a pattern an earlier built-in template wrote with the template's
+/// current one.
+///
+/// Applying a template copies its pattern into the connection, so a fix to the
+/// template never reached the rules made from it: a "Sudo Password" rule
+/// created before 0.26.6 kept answering English prompts only. A stored pattern
+/// that is exactly an old template pattern was not typed by the user, so it is
+/// read as the current one, and the next save writes that. Any other pattern,
+/// an edited copy included, is the user's and stays as it is.
+fn upgrade_template_pattern(pattern: String) -> String {
+    if pattern == LEGACY_SUDO_TEMPLATE_PATTERN {
+        crate::models::ElevatedCredentials::sudo_prompt_pattern()
+    } else {
+        pattern
+    }
+}
+
+fn deserialize_pattern<'de, D>(deserializer: D) -> Result<String, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    String::deserialize(deserializer).map(upgrade_template_pattern)
 }
 
 impl ExpectRule {
@@ -601,6 +634,39 @@ pub fn elevated_credentials_rules(
 mod tests {
     use super::*;
 
+    /// A "Sudo Password" rule saved before 0.26.6 carries the English-only
+    /// pattern; read back, it answers the localised prompts too.
+    #[test]
+    fn a_stored_legacy_sudo_template_rule_reads_as_the_current_pattern() {
+        let mut stored = ExpectRule::new(LEGACY_SUDO_TEMPLATE_PATTERN, "${password}\n");
+        stored.priority = 10;
+        let json = serde_json::to_string(&stored).expect("serialise");
+        let restored: ExpectRule = serde_json::from_str(&json).expect("deserialise");
+        assert_eq!(
+            restored.pattern,
+            crate::models::ElevatedCredentials::sudo_prompt_pattern()
+        );
+        assert_eq!(restored.priority, 10);
+        let re = Regex::new(&restored.pattern).expect("current pattern compiles");
+        assert!(re.is_match("[sudo] Mot de passe de roms : "));
+        assert!(re.is_match("[sudo] password for alice: "));
+    }
+
+    /// Only the exact template text is upgraded: a pattern the user wrote or
+    /// edited is theirs.
+    #[test]
+    fn a_user_pattern_is_read_back_unchanged() {
+        for pattern in [
+            r"\[sudo\] password for \w+: ",
+            r"\[sudo\] password for admin:",
+            "password:",
+        ] {
+            let json = serde_json::to_string(&ExpectRule::new(pattern, "x")).expect("serialise");
+            let restored: ExpectRule = serde_json::from_str(&json).expect("deserialise");
+            assert_eq!(restored.pattern, pattern);
+        }
+    }
+
     #[test]
     fn test_expect_rule_creation() {
         let rule = ExpectRule::new("password:", "secret123");
@@ -1048,6 +1114,10 @@ mod tests {
                 "root's password: ",
                 "Enter passphrase for key '/home/u/.ssh/id_ed25519': ",
                 "admin@bastion password:",
+                // `[sudo]` alone is not enough: a program that prints the tag
+                // must not receive the password.
+                "[sudo] enter the API key:",
+                "[sudo] Token: ",
             ] {
                 assert!(
                     engine.match_line(line).is_none(),
@@ -1062,6 +1132,13 @@ mod tests {
             for line in [
                 "[sudo] password for totoshko88: ",
                 "[sudo] password for domain\\user:",
+                // Localised sudo/su prompts; French puts a space before the colon.
+                "[sudo] Mot de passe de roms : ",
+                "[sudo] Mot de passe de roms :\u{a0}",
+                "[sudo] Passwort für roms: ",
+                "Mot de passe : ",
+                "Mot de passe :",
+                "Passwort:",
                 "Password:",
                 "Password: ",
                 "password:",

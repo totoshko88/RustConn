@@ -4,6 +4,7 @@
 //! prompts encountered during SSH, Telnet, and Serial connections.
 
 use super::ExpectRule;
+use crate::models::ElevatedCredentials;
 
 /// An automation template with a name, description, and preset rules.
 #[derive(Debug, Clone)]
@@ -51,7 +52,7 @@ static TEMPLATES: [AutomationTemplate; 5] = [
         protocol_hint: "ssh",
         rules_fn: || {
             vec![
-                ExpectRule::new(r"\[sudo\] password for \w+:", "${password}\n")
+                ExpectRule::new(ElevatedCredentials::sudo_prompt_pattern(), "${password}\n")
                     .with_priority(10)
                     .with_timeout(30_000),
             ]
@@ -176,6 +177,27 @@ mod tests {
             .collect()
     }
 
+    #[test]
+    fn sudo_template_answers_localised_prompts_and_nothing_else() {
+        let rules = compiled_rules("sudo_password");
+        for line in [
+            "[sudo] password for totoshko88: ",
+            "[sudo] Mot de passe de roms : ",
+            "[sudo] Passwort für roms:",
+            "[sudo] пароль для roms:",
+        ] {
+            assert!(
+                rules.iter().any(|re| re.is_match(line)),
+                "sudo template should answer {line:?}"
+            );
+        }
+        for line in ["[sudo] enter the API key:", "user@host's password:"] {
+            assert!(
+                !rules.iter().any(|re| re.is_match(line)),
+                "sudo template must not answer {line:?}"
+            );
+        }
+    }
     #[test]
     fn host_key_template_matches_both_openssh_prompt_forms() {
         let rules = compiled_rules("ssh_host_key");

@@ -2243,7 +2243,12 @@ pub fn reconnect_generic_vte_in_place(
             notebook
                 .display_connect_banner(session_id, &format!("{conn_msg}\r\n{cmd_msg}\r\n\r\n"));
 
-            notebook.spawn_serial(session_id, &command);
+            notebook.spawn_serial(
+                session_id,
+                &command,
+                serial_config.backspace_sends,
+                serial_config.delete_sends,
+            );
         }
         rustconn_core::ProtocolConfig::Kubernetes(_) => {
             let k8s = KubernetesProtocol::new();
@@ -3151,8 +3156,9 @@ pub fn start_serial_connection(
     let feedback = format!("{conn_msg}\r\n{cmd_msg}\r\n\r\n");
     notebook.display_connect_banner(session_id, &feedback);
 
-    // Spawn picocom
-    notebook.spawn_serial(session_id, &command);
+    // Spawn picocom, with the Backspace/Delete bytes this device expects (#464)
+    let (backspace_sends, delete_sends) = conn.protocol_config.erase_modes();
+    notebook.spawn_serial(session_id, &command, backspace_sends, delete_sends);
     // --- Status detection: mark the sidebar "connected" once the client is
     // established, as the Telnet connect and every in-place reconnect already
     // did. Without it the row stayed on the connecting icon for the whole

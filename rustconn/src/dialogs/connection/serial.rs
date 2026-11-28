@@ -1,7 +1,8 @@
 //! Serial protocol options for the connection dialog
 //!
 //! UI panel for Serial connections with device path, baud rate,
-//! data bits, stop bits, parity, and flow control settings.
+//! data bits, stop bits, parity, flow control, and the Backspace/Delete
+//! bytes the device expects.
 //! Serial uses an external `picocom` CLI client via VTE terminal.
 
 use adw::prelude::*;
@@ -27,6 +28,8 @@ use crate::i18n::{i18n, i18n_f};
 /// - Parity dropdown
 /// - Flow control dropdown
 /// - Custom args entry
+/// - Backspace sends dropdown
+/// - Delete sends dropdown
 pub type SerialOptionsWidgets = (
     GtkBox,
     Entry,
@@ -36,6 +39,8 @@ pub type SerialOptionsWidgets = (
     DropDown,
     DropDown,
     Entry,
+    DropDown,
+    DropDown,
 );
 
 /// Creates the Serial options panel using libadwaita components.
@@ -215,6 +220,13 @@ pub fn create_serial_options() -> SerialOptionsWidgets {
 
     content.append(&line_group);
 
+    // === Keyboard Group ===
+    // The same group SSH and Telnet show: a console on a switch or an embedded
+    // board is the usual place that expects `^H` where the default sends `^?`
+    // (issue #464).
+    let (keyboard_group, backspace_dropdown, delete_dropdown) = super::ssh::create_keyboard_group();
+    content.append(&keyboard_group);
+
     (
         container,
         device_entry,
@@ -224,6 +236,8 @@ pub fn create_serial_options() -> SerialOptionsWidgets {
         parity_dropdown,
         flow_dropdown,
         custom_args_entry,
+        backspace_dropdown,
+        delete_dropdown,
     )
 }
 

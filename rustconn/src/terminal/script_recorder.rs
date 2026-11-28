@@ -115,6 +115,22 @@ pub struct ActiveScriptRecording {
     recorder: StepRecorder,
 }
 
+/// Whether `session` is the one being recorded.
+///
+/// The tab menus offer **Stop Script Recording** on that tab only: one
+/// recording runs at a time, and a Stop on every tab would end a recording of
+/// another host from a menu that names this one.
+#[must_use]
+pub(crate) fn is_recording_session(
+    recording: &RefCell<Option<ActiveScriptRecording>>,
+    session: Option<Uuid>,
+) -> bool {
+    recording
+        .borrow()
+        .as_ref()
+        .is_some_and(|active| Some(active.session_id) == session)
+}
+
 /// Outcome of stopping a recording.
 pub struct RecordedScript {
     /// File that was written.
@@ -402,6 +418,24 @@ fn available_script_path(dir: &std::path::Path, base: &str) -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Only the recorded session's tab offers Stop; another tab, a tab with no
+    /// session and an idle recorder offer Record.
+    #[test]
+    fn stop_is_offered_on_the_recorded_session_only() {
+        let recorded = Uuid::new_v4();
+        let idle: RefCell<Option<ActiveScriptRecording>> = RefCell::new(None);
+        assert!(!is_recording_session(&idle, Some(recorded)));
+
+        let running = RefCell::new(Some(ActiveScriptRecording {
+            session_id: recorded,
+            name: "rt".to_string(),
+            recorder: StepRecorder::new(),
+        }));
+        assert!(is_recording_session(&running, Some(recorded)));
+        assert!(!is_recording_session(&running, Some(Uuid::new_v4())));
+        assert!(!is_recording_session(&running, None));
+    }
 
     #[test]
     fn recording_names_do_not_overwrite() {

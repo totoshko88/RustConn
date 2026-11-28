@@ -77,6 +77,8 @@ pub(super) struct GeneralFields {
     pub ssh_key_setup_row: adw::ActionRow,
     /// Fallback Jump Hosts, shown only where failover applies.
     pub fallback_jump_hosts: crate::dialogs::widgets::FallbackJumpHostsEditor,
+    /// "Offer as Jump Host" switch, shown for SSH only.
+    pub offer_as_jump_host_row: adw::SwitchRow,
     /// The Jump Host dropdown of each protocol page that fails over.
     pub jump_host_dropdowns: JumpHostDropdowns,
     /// SPICE "Unix Socket" switch: a socket connection saves no Jump Host.
@@ -477,6 +479,11 @@ impl ConnectionDialog {
         // arguments, which key setup builds on (same test as
         // `sidebar_ui::offers_key_setup`).
         fields.ssh_key_setup_row.set_visible(protocol_id == "ssh");
+        // Only an SSH connection can serve as a gateway (`ssh -J`), so the switch
+        // that lists it in the pickers is meaningless for any other protocol.
+        fields
+            .offer_as_jump_host_row
+            .set_visible(protocol_id == "ssh");
         Self::apply_fallback_jump_hosts_visibility(fields, protocol_id);
     }
 

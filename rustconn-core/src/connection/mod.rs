@@ -19,6 +19,7 @@ mod dial;
 pub mod gateway_failover;
 pub mod group_copy;
 pub mod host_range;
+pub mod jump_candidates;
 pub mod jump_chain;
 pub mod keepalive;
 pub mod knock;
@@ -38,6 +39,7 @@ mod virtual_scroll;
 
 pub use copy_field::{CopyField, copy_fields, copy_text, format_address};
 pub use dial::connect_tcp;
+pub use jump_candidates::{JumpHostCandidate, jump_host_candidates};
 pub use jump_chain::{JumpChain, resolve_jump_chain, resolve_proxy_jump_value};
 pub use keepalive::{KeepaliveConfig, apply_interactive_keepalive, set_interactive_keepalive};
 pub use knock::{
@@ -64,5 +66,6 @@ pub use retry::{
 };
 pub use routing_memory::{Route, RouteVerdict, RoutingMemory, routing_memory_path};
 pub use spa::{SpaError, SpaResult, build_spa_packet, send_spa};
+pub(crate) use ssh_prompt::PASSWORD_CHANGE_FRAGMENTS;
 pub use ssh_prompt::looks_like_password_prompt;
 pub use virtual_scroll::SelectionState;

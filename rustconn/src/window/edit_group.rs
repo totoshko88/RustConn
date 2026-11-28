@@ -823,29 +823,17 @@ pub fn show_edit_group_dialog(
         );
     });
 
-    // SSH Jump Host dropdown — select from existing SSH connections
+    // SSH Jump Host dropdown — select from existing SSH connections, each named
+    // with its group. The group's own gateways stay listed even if the connection
+    // opted out of the pickers, or saving would store "(None)" (issue #465).
     let state_ref = state.borrow();
-    let mut jump_host_data: Vec<(Option<Uuid>, String)> = vec![(None, i18n("(None)"))];
-    let mut ssh_connections: Vec<&rustconn_core::Connection> = state_ref
-        .list_connections()
-        .into_iter()
-        .filter(|c| c.protocol == rustconn_core::models::ProtocolType::Ssh)
-        .collect();
-    ssh_connections.sort_by_key(|c| c.name.to_lowercase());
-    for conn in &ssh_connections {
-        let label = if conn.name == conn.host {
-            conn.name.clone()
-        } else {
-            format!("{} ({})", conn.name, conn.host)
-        };
-        let label = if label.chars().count() > 50 {
-            let truncated: String = label.chars().take(49).collect();
-            format!("{truncated}…")
-        } else {
-            label
-        };
-        jump_host_data.push((Some(conn.id), label));
-    }
+    let mut kept_gateways: Vec<Uuid> = group.ssh_fallback_jump_host_ids.clone();
+    kept_gateways.extend(group.ssh_jump_host_id);
+    let jump_host_data = crate::dialogs::widgets::jump_host_choices(
+        &state_ref.list_connections_owned(),
+        &state_ref.list_groups_owned(),
+        &kept_gateways,
+    );
     drop(state_ref);
 
     let jump_host_strings: Vec<&str> = jump_host_data.iter().map(|(_, s)| s.as_str()).collect();

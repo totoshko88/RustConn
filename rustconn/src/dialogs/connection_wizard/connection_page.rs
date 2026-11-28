@@ -717,22 +717,13 @@ impl ConnectionPage {
 
     fn populate_jump_hosts(&self) {
         let state_ref = self.state.borrow();
-        let mut ids: Vec<Option<Uuid>> = vec![None];
-        let mut names: Vec<String> = vec![i18n("(None)")];
-
-        let mut ssh_conns: Vec<_> = state_ref
-            .list_connections()
-            .iter()
-            .filter(|c| c.protocol == ProtocolType::Ssh)
-            .cloned()
-            .collect();
-        ssh_conns.sort_by_key(|c| c.name.to_lowercase());
-
-        for conn in &ssh_conns {
-            ids.push(Some(conn.id));
-            names.push(format!("{} ({})", conn.name, conn.host));
-        }
+        let choices = crate::dialogs::widgets::jump_host_choices(
+            &state_ref.list_connections_owned(),
+            &state_ref.list_groups_owned(),
+            &[],
+        );
         drop(state_ref);
+        let (ids, names): (Vec<Option<Uuid>>, Vec<String>) = choices.into_iter().unzip();
 
         let strings: Vec<&str> = names.iter().map(String::as_str).collect();
         let model = StringList::new(&strings);

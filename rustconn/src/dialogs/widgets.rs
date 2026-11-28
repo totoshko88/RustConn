@@ -82,6 +82,32 @@ pub fn dialog_pack_action(header: &adw::HeaderBar, button: &impl IsA<gtk4::Widge
     }
 }
 
+/// Longest label a Jump Host entry may have before it is cut with an ellipsis, so
+/// a long path and host cannot stretch the dialog the dropdown sits in.
+const JUMP_HOST_LABEL_MAX_CHARS: usize = 60;
+/// The rows of a Jump Host dropdown: `(None)` first, then every connection that
+/// can serve as a gateway, each labelled with its group (issue #465).
+///
+/// Every Jump Host picker builds its rows here, so they offer the same
+/// connections in the same order with the same labels. The first element of a
+/// pair is the id to store, `None` for the "(None)" row; the dropdown position
+/// indexes this list. `keep` names gateways to show even if they opted out, for
+/// whatever the picker edits already uses (see
+/// [`rustconn_core::connection::jump_host_candidates`]).
+#[must_use]
+pub fn jump_host_choices(
+    connections: &[rustconn_core::models::Connection],
+    groups: &[rustconn_core::models::ConnectionGroup],
+    keep: &[uuid::Uuid],
+) -> Vec<(Option<uuid::Uuid>, String)> {
+    let mut choices = vec![(None, i18n("(None)"))];
+    choices.extend(
+        rustconn_core::connection::jump_host_candidates(connections, groups, keep)
+            .into_iter()
+            .map(|c| (Some(c.id), c.label(JUMP_HOST_LABEL_MAX_CHARS))),
+    );
+    choices
+}
 /// Whether a Jump Host dropdown position names a saved connection rather than
 /// "(None)" (index 0 of every Jump Host dropdown) or no selection.
 #[must_use]

@@ -1353,7 +1353,7 @@ pub fn keyval_to_unicode(keyval: u32) -> Option<char> {
             0x06B7 => 0x0457, // ї (Ukrainian yi)
             0x06BD => 0x0491, // ґ (Ukrainian ghe with upturn)
 
-            // Russian/Common Cyrillic uppercase (0x6A0-0x6BF -> 0x410-0x42F)
+            // Common Cyrillic uppercase (0x6A0-0x6BF -> 0x410-0x42F)
             0x06E1 => 0x0410, // А
             0x06E2 => 0x0411, // Б
             0x06F7 => 0x0412, // В
@@ -1387,7 +1387,7 @@ pub fn keyval_to_unicode(keyval: u32) -> Option<char> {
             0x06E0 => 0x042E, // Ю
             0x06F1 => 0x042F, // Я
 
-            // Russian/Common Cyrillic lowercase (0x6C0-0x6DF -> 0x430-0x44F)
+            // Common Cyrillic lowercase (0x6C0-0x6DF -> 0x430-0x44F)
             0x06C1 => 0x0430, // а
             0x06C2 => 0x0431, // б
             0x06D7 => 0x0432, // в
@@ -1453,7 +1453,7 @@ mod unicode_tests {
     fn test_cyrillic_lowercase() {
         // Ukrainian і
         assert_eq!(keyval_to_unicode(0x06B6), Some('і'));
-        // Russian а
+        // Cyrillic а
         assert_eq!(keyval_to_unicode(0x06C1), Some('а'));
     }
 
@@ -1461,7 +1461,7 @@ mod unicode_tests {
     fn test_cyrillic_uppercase() {
         // Ukrainian І
         assert_eq!(keyval_to_unicode(0x06A6), Some('І'));
-        // Russian А
+        // Cyrillic А
         assert_eq!(keyval_to_unicode(0x06E1), Some('А'));
     }
 }

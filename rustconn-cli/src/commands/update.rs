@@ -234,6 +234,8 @@ pub(super) struct UpdateParams<'a> {
     pub serial_parity: Option<&'a str>,
     pub serial_flow_control: Option<&'a str>,
     pub serial_custom_arg: &'a [String],
+    /// `--backspace-sends`, `--delete-sends`, `--offer-as-jump-host`
+    pub terminal: crate::commands::add::TerminalOptions<'a>,
     // RDP
     pub rdp_display_mode: Option<&'a str>,
     pub rdp_resolution: Option<&'a str>,
@@ -788,6 +790,7 @@ pub(super) fn cmd_update(
         }
     }
 
+    crate::commands::add::apply_terminal_options(connection, params.terminal);
     // Apply RDP-specific settings
     crate::commands::add::apply_rdp_display_options(
         connection,

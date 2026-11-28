@@ -41,6 +41,59 @@ pub(super) enum Access {
     Internet,
 }
 
+/// Registers the per-session sharing actions on a detached window (issue #460).
+///
+/// The tab menu's **Share Session (read-only)** names `share-session-for` and
+/// its **Stop Sharing** names `stop-sharing`. `hosts` says whether the window
+/// shows a session, so a stray target cannot share a terminal from another
+/// window. The notebook is held weakly and read per activation.
+pub(crate) fn setup_hosted_share_actions(
+    window: &adw::ApplicationWindow,
+    notebook: std::rc::Weak<crate::terminal::TerminalNotebook>,
+    hosts: impl Fn(Uuid) -> bool + 'static,
+) {
+    let share_for = gio::SimpleAction::new("share-session-for", Some(glib::VariantTy::STRING));
+    let win = window.downgrade();
+    share_for.connect_activate(move |_, target| {
+        let Some(id) = target
+            .and_then(|v| v.get::<String>())
+            .and_then(|id| Uuid::parse_str(&id).ok())
+        else {
+            return;
+        };
+        if !hosts(id) {
+            tracing::debug!(session = %id, "share-session-for ignored a session this window does not host");
+            return;
+        }
+        if let (Some(win), Some(nb)) = (win.upgrade(), notebook.upgrade()) {
+            start_sharing(&win, &nb, Some(id));
+        }
+    });
+    window.add_action(&share_for);
+    window.add_action(&stop_sharing_action(window));
+}
+/// The `stop-sharing` action of a window.
+///
+/// One definition for the main window and for a detached one, so both answer
+/// the same way, including when nothing is being shared.
+fn stop_sharing_action(window: &adw::ApplicationWindow) -> gio::SimpleAction {
+    let stop_share = gio::SimpleAction::new("stop-sharing", None);
+    let win = window.downgrade();
+    stop_share.connect_activate(move |_, _| {
+        let stopped = stop_all_sharing();
+        if let Some(win) = win.upgrade() {
+            // Reachable from the command palette at any time, so "nothing to
+            // stop" gets an answer instead of silence.
+            let (message, kind) = if stopped {
+                (i18n("Sharing stopped"), ToastType::Success)
+            } else {
+                (i18n("Nothing is being shared"), ToastType::Info)
+            };
+            show_toast_on_window(&win, &message, kind);
+        }
+    });
+    stop_share
+}
 /// Registers the three window actions.
 pub(crate) fn setup_network_tools(
     window: &adw::ApplicationWindow,
@@ -74,22 +127,7 @@ pub(crate) fn setup_network_tools(
     });
     window.add_action(&share_for);
 
-    let stop_share = gio::SimpleAction::new("stop-sharing", None);
-    let win = window.downgrade();
-    stop_share.connect_activate(move |_, _| {
-        let stopped = stop_all_sharing();
-        if let Some(win) = win.upgrade() {
-            // Reachable from the command palette at any time, so "nothing to
-            // stop" gets an answer instead of silence.
-            let (message, kind) = if stopped {
-                (i18n("Sharing stopped"), ToastType::Success)
-            } else {
-                (i18n("Nothing is being shared"), ToastType::Info)
-            };
-            show_toast_on_window(&win, &message, kind);
-        }
-    });
-    window.add_action(&stop_share);
+    window.add_action(&stop_sharing_action(window));
 
     let share_connection =
         gio::SimpleAction::new("share-connection-session", Some(glib::VariantTy::STRING));

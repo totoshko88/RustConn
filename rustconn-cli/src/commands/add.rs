@@ -129,6 +129,8 @@ pub(super) struct AddParams<'a> {
     pub serial_parity: Option<&'a str>,
     pub serial_flow_control: Option<&'a str>,
     pub serial_custom_arg: &'a [String],
+    /// `--backspace-sends`, `--delete-sends`, `--offer-as-jump-host`
+    pub terminal: crate::commands::add::TerminalOptions<'a>,
     // RDP
     pub rdp_display_mode: Option<&'a str>,
     pub rdp_resolution: Option<&'a str>,
@@ -631,6 +633,7 @@ pub(super) fn cmd_add(config_path: Option<&Path>, params: AddParams<'_>) -> Resu
         }
     }
 
+    apply_terminal_options(&mut connection, params.terminal);
     // Apply RDP-specific settings
     apply_rdp_display_options(
         &mut connection,
@@ -1857,6 +1860,71 @@ pub(super) fn apply_rdp_display_options(
 }
 
 /// Apply Serial wave-2 fields (data-bits, stop-bits, parity, flow-control, custom-arg).
+/// The terminal keyboard and jump host options `add` and `update` share.
+///
+/// Each is `None` when its flag was not given, so `update` leaves the stored
+/// value alone.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct TerminalOptions<'a> {
+    /// `--backspace-sends`: `automatic`, `backspace` or `delete`
+    pub backspace_sends: Option<&'a str>,
+    /// `--delete-sends`: `automatic`, `backspace` or `delete`
+    pub delete_sends: Option<&'a str>,
+    /// `--offer-as-jump-host`
+    pub offer_as_jump_host: Option<bool>,
+}
+
+/// Applies [`TerminalOptions`] to `connection`.
+///
+/// The erase keys exist on the terminal protocols the GUI shows a Keyboard group
+/// for: SSH, Telnet, MOSH and Serial (issue #464). Only an SSH connection can be
+/// a jump host (issue #465). A flag for a protocol without the setting is
+/// reported and ignored, as the other protocol-specific flags are.
+pub(super) fn apply_terminal_options(
+    connection: &mut rustconn_core::models::Connection,
+    options: TerminalOptions<'_>,
+) {
+    use rustconn_core::models::{BackspaceSends, DeleteSends};
+
+    if options.backspace_sends.is_some() || options.delete_sends.is_some() {
+        let fields = match &mut connection.protocol_config {
+            ProtocolConfig::Ssh(cfg) => Some((&mut cfg.backspace_sends, &mut cfg.delete_sends)),
+            ProtocolConfig::Telnet(cfg) => Some((&mut cfg.backspace_sends, &mut cfg.delete_sends)),
+            ProtocolConfig::Mosh(cfg) => Some((&mut cfg.backspace_sends, &mut cfg.delete_sends)),
+            ProtocolConfig::Serial(cfg) => Some((&mut cfg.backspace_sends, &mut cfg.delete_sends)),
+            _ => None,
+        };
+        if let Some((backspace, delete)) = fields {
+            if let Some(mode) = options.backspace_sends {
+                *backspace = match mode {
+                    "backspace" => BackspaceSends::Backspace,
+                    "delete" => BackspaceSends::Delete,
+                    _ => BackspaceSends::Automatic,
+                };
+            }
+            if let Some(mode) = options.delete_sends {
+                *delete = match mode {
+                    "backspace" => DeleteSends::Backspace,
+                    "delete" => DeleteSends::Delete,
+                    _ => DeleteSends::Automatic,
+                };
+            }
+        } else {
+            tracing::warn!(
+                "--backspace-sends and --delete-sends are only applicable to SSH, Telnet, \
+                 MOSH and Serial connections"
+            );
+        }
+    }
+    if let Some(offer) = options.offer_as_jump_host {
+        if connection.protocol == ProtocolType::Ssh {
+            connection.offer_as_jump_host = offer;
+        } else {
+            tracing::warn!("--offer-as-jump-host is only applicable to SSH connections");
+        }
+    }
+}
+
 pub(super) fn apply_serial_wave2_fields(
     cfg: &mut rustconn_core::models::SerialConfig,
     params: &AddParams<'_>,

@@ -172,6 +172,7 @@ rustconn/src/terminal/split_title.rs
 rustconn/src/terminal/tab_labels.rs
 rustconn/src/terminal/tab_lifecycle.rs
 rustconn/src/terminal/tab_menu.rs
+rustconn/src/terminal/tab_menu_hosted.rs
 rustconn/src/validation.rs
 rustconn/src/vault_ops.rs
 rustconn/src/detached_window.rs

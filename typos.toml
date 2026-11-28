@@ -113,6 +113,13 @@ cliente = "cliente"
 # credit line, so a real typo elsewhere on that line is still caught.
 patronas = "patronas"
 
+# Portuguese "current" (`Senha atual:`) and Polish "new" (`Nowe hasło:`):
+# Linux-PAM's own password-change prompts, which the SSH login watcher refuses
+# (`rustconn-core/src/connection/ssh_prompt.rs`). They are server output the
+# matcher has to recognise verbatim; "correcting" them would stop the match.
+atual = "atual"
+nowe = "nowe"
+
 [default.extend-identifiers]
 # Field name in the vnc-rs crate's event struct. The source already flags it
 # (`bottons: buttons, // Note: typo in vnc-rs library`); it is upstream's

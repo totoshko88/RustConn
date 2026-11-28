@@ -1,6 +1,6 @@
 # RustConn CLI Reference
 
-**Version 0.26.5** | Command-line interface for RustConn connection management
+**Version 0.26.6** | Command-line interface for RustConn connection management
 
 The `rustconn-cli` binary provides headless connection management from the terminal. It shares the same configuration files as the GUI (`~/.config/rustconn/`), so changes made in either tool are immediately visible to the other. The default build is the minimal headless path; desktop/client-launch and secret-management commands are enabled with optional features.
 
@@ -221,6 +221,9 @@ Options:
 | `--serial-parity` | — | Serial parity: `none` (default), `odd`, `even` |
 | `--serial-flow-control` | — | Serial flow control: `none` (default), `hardware`, `software` |
 | `--serial-custom-arg` | — | Custom serial client argument (repeatable) |
+| `--backspace-sends` | — | What Backspace sends on an SSH, Telnet, MOSH or Serial terminal: `automatic` (default), `backspace` (`^H`), `delete` (`^?`) |
+| `--delete-sends` | — | What Delete sends on the same terminals: `automatic` (default, `\e[3~`), `backspace` (`^H`), `delete` (`^?`) |
+| `--offer-as-jump-host` | — | `true` (default) or `false`: whether the GUI's Jump Host pickers list this SSH connection. `false` only shortens the lists; connections that already use it keep working |
 | `--rdp-display-mode` | — | How an external RDP window is sized: `fit` (default, fills the monitor), `fullscreen`, `custom` (needs `--rdp-resolution`), `multimon` (span all monitors). Also governs the window an embedded session falls back to |
 | `--rdp-resolution` | — | Fixed RDP resolution as `WIDTHxHEIGHT`, e.g. `2560x1440`. Implies `--rdp-display-mode custom` |
 | `--rdp-no-dynamic-resolution` | — | Disable dynamic desktop resizing on the external client (RDP only, `add`). For legacy servers (e.g. Windows 2008 R2) that do not support MS-RDPEDISP |
@@ -550,6 +553,8 @@ rustconn-cli update "My Server" --new-name "Renamed Server"
 rustconn-cli update "My Server" --auth-method security-key --key ~/.ssh/id_ed25519_sk
 rustconn-cli update "My Server" --icon "⭐"
 rustconn-cli update "My Server" --jump-host "Bastion"
+rustconn-cli update "db-1" --offer-as-jump-host false
+rustconn-cli update "Router" --backspace-sends backspace
 rustconn-cli update "My Server" --keep-alive-interval 60 --keep-alive-count 3
 rustconn-cli update "My Server" --ssh-verbose
 rustconn-cli update "My Server" --mptcp

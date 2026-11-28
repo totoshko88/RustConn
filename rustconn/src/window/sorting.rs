@@ -415,8 +415,17 @@ pub fn handle_drag_drop(state: &SharedAppState, sidebar: &SharedSidebar, data: &
         _ => return,
     }
 
-    // Save tree state before rebuild
-    let tree_state = sidebar.save_state();
+    // Save tree state before rebuild, with the dropped item as the selection:
+    // the selection follows what was moved, at its new place, as in a file
+    // manager, so a keyboard user carries on from the item they moved. Keeping
+    // the old selection could leave a different row highlighted when the drag
+    // started on an unselected row, and clearing it lost the keyboard position
+    // (PR #459 cleared it). An item dropped
+    // into a collapsed group has no row, and then nothing is selected. Expanded
+    // groups and the scroll position are restored as before; the drop happened
+    // in view, so the moved row stays in view.
+    let mut tree_state = sidebar.save_state();
+    tree_state.selected_id = Some(item_uuid);
 
     // Rebuild sidebar to reflect changes
     rebuild_sidebar_sorted(state, sidebar);

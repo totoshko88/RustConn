@@ -72,7 +72,7 @@ run_hook() {
     tmp=$(mktemp -d "$work/tmp.XXXXXX")
     out=$(printf '%s' "$2" | env PATH="$work/shim:$PATH" TMPDIR="$tmp" \
         FAKE_PGREP_PIDS="${3:-}" KIRO_EDIT_JOURNAL="$journal" \
-        KIRO_SESSION_REPORT="$work/report" \
+        KIRO_SESSION_REPORT="$work/report" KIRO_SUBAGENT_MARKERS="$work/subagent-markers" \
         "$bin/$1" 2>/dev/null)
     rc=$?
 }
@@ -346,6 +346,16 @@ else
     report FAIL "$g: short flush" "got '$out'"
 fi
 
+# ── subagent-report-guard ────────────────────────────────────────────────────
+g=subagent-report-guard.sh
+sub_payload() { jq -cn --arg id "$1" --arg m "$2" '{agent_id: $id, agent_name: "rust-implementer", last_assistant_message: $m}'; }
+: >"$journal"
+expect_exit 0 "$g" "empty journal: stays silent" "$(sub_payload a1 'Done.')"
+printf 'crates/foo/src/bar_widget.rs\n' >"$journal"
+expect_exit 1 "$g" "reply names no journal file: sent back" "$(sub_payload a2 'Done, all green.')"
+expect_exit 0 "$g" "second vague reply from the same agent: returns to parent" "$(sub_payload a2 'Done, all green.')"
+expect_exit 0 "$g" "reply names the file: passes" "$(sub_payload a3 'Changed bar_widget.rs; clippy clean.')"
+: >"$journal"
 # ── matchers in .kiro/hooks/*.json ───────────────────────────────────────────
 # Written anchored, so substring and full-match semantics agree.
 expect_match() { # expect_match <hook> yes|no <tool>...
@@ -379,6 +389,42 @@ expect_match edit-journal no read_code read_file execute_bash mcp_kirograph_kiro
 expect_match crate-boundary-guard yes fs_write fs_append str_replace "${kg_writes[@]}"
 expect_match crate-boundary-guard no read_code execute_bash
 
+# ── kirograph-sync detaches on a host without setsid ─────────────────────────
+# macOS has no `setsid`. The bare call died "command not found" under the script's
+# ERR trap, which exits 0: no sync, no log line, on every Stop, and nothing to
+# show for it. Run it against a PATH that has every tool the script needs except
+# setsid, and expect the sync to start and finish through the perl fallback.
+g=kirograph-sync.sh
+nosetsid="$work/nosetsid"
+repo="$work/kg-repo"
+mkdir -p "$nosetsid" "$repo/.kirograph"
+for tool in git bash sh env nohup nice date grep perl mkdir; do
+    src=$(command -v "$tool") && ln -sf "$src" "$nosetsid/$tool"
+done
+printf '#!/bin/sh\nexit 0\n' >"$nosetsid/kirograph"
+printf '#!/bin/sh\nexit 1\n' >"$nosetsid/pgrep"
+chmod +x "$nosetsid/kirograph" "$nosetsid/pgrep"
+(cd "$repo" && git init -q) >/dev/null 2>&1
+: >"$repo/.kirograph/dirty"
+if PATH="$nosetsid" command -v setsid >/dev/null 2>&1; then
+    report ok "$g: skipped the no-setsid case, the isolated PATH still has setsid"
+else
+    root=$(pwd)
+    (cd "$repo" && PATH="$nosetsid" "$root/$bin/$g") >/dev/null 2>&1
+    seen=
+    for _ in $(seq 1 50); do
+        if grep -q 'kirograph-sync: done rc=0' "$repo/.kirograph/hook.log" 2>/dev/null; then
+            seen=yes
+            break
+        fi
+        sleep 0.1
+    done
+    if [ -n "$seen" ]; then
+        report ok "$g: syncs on a host without setsid"
+    else
+        report FAIL "$g: no sync without setsid" "no 'done rc=0' line in $(cat "$repo/.kirograph/hook.log" 2>/dev/null || echo 'an absent log')"
+    fi
+fi
 # ── hook file shape ──────────────────────────────────────────────────────────
 # `timeout` belongs on the hook entry, beside `action` (kiro.dev/docs/hooks.md).
 # Inside `action` it is ignored and the 60 s default applies instead.

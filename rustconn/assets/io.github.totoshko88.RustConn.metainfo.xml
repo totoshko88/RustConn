@@ -116,6 +116,20 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.26.6" date="2026-11-28">
+      <url>https://github.com/totoshko88/RustConn/releases/tag/v0.26.6</url>
+      <description>
+        <p>Version 0.26.6 - tab menus in detached windows, snippet sorting, jump host lists:</p>
+        <ul>
+          <li>Tabs in a tabbed window have a right-click menu with rename, activity monitor, save output, theme, script recording and sharing.</li>
+          <li>Serial connections can choose what the Backspace and Delete keys send.</li>
+          <li>The snippets list is sorted by name by default and can be sorted by date created or modified.</li>
+          <li>Jump Host lists show each connection's group, and a connection can opt out of them.</li>
+          <li>Automatic sudo and su passwords work on non-English systems, and drag-and-drop in the sidebar is easier to aim.</li>
+          <li>Dependencies updated.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.26.5" date="2026-11-27">
       <url>https://github.com/totoshko88/RustConn/releases/tag/v0.26.5</url>
       <description>

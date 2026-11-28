@@ -46,6 +46,10 @@ pub(super) struct BasicTabWidgets {
     pub network_mode_row: adw::ComboRow,
     /// Fallback jump hosts: per connection for the same reason as Network Mode.
     pub fallback_jump_hosts: crate::dialogs::widgets::FallbackJumpHostsEditor,
+    /// Whether this connection is listed in the Jump Host pickers (issue #465).
+    /// Connection-level like the two above, but only an SSH connection can be a
+    /// gateway, so it is shown for SSH alone.
+    pub offer_as_jump_host_row: adw::SwitchRow,
     pub username_entry: Entry,
     /// Row carrying the Username title — see [`Self::host_row`].
     pub username_row: adw::ActionRow,
@@ -204,7 +208,14 @@ pub(super) fn create_basic_tab() -> BasicTabWidgets {
 
     let fallback_jump_hosts = crate::dialogs::widgets::FallbackJumpHostsEditor::new();
     connection_group.add(fallback_jump_hosts.widget());
-
+    let offer_as_jump_host_row = adw::SwitchRow::builder()
+        .title(i18n("Offer as Jump Host"))
+        .subtitle(i18n(
+            "List this connection when choosing a jump host for other connections",
+        ))
+        .active(true)
+        .build();
+    connection_group.add(&offer_as_jump_host_row);
     // Update port description when port changes
     let port_desc_clone = port_desc.clone();
     port_spin.connect_value_changed(move |spin| {
@@ -497,6 +508,7 @@ pub(super) fn create_basic_tab() -> BasicTabWidgets {
         port_row,
         network_mode_row,
         fallback_jump_hosts,
+        offer_as_jump_host_row,
         username_entry,
         username_row,
         domain_entry,

@@ -21,8 +21,10 @@ pub struct TabMenuState {
     /// The session the tab is named after, when it has one. The session tools
     /// address it explicitly instead of the active tab.
     pub session: Option<Uuid>,
-    /// A script recording is in progress somewhere in the window; only one
-    /// runs at a time, so the menu offers Stop instead of Record.
+    /// This tab's session is the one being recorded, so the menu offers Stop
+    /// instead of Record. Only one recording runs at a time; on any other tab
+    /// Record stays and explains that, rather than offering a Stop that would
+    /// end a recording of another host.
     pub is_script_recording: bool,
     /// The session is being shared right now; the menu offers Stop instead of Share.
     pub is_shared: bool,
@@ -71,6 +73,13 @@ pub struct TabMenuState {
     pub show_directional_close: bool,
 }
 
+/// Names the session a tab-menu action was opened on, asked when the action
+/// runs. The main window's menu answers from the page it was opened on; the
+/// tabbed detached window answers from its own tabs.
+pub(super) type SessionOf = Rc<dyn Fn() -> Option<Uuid>>;
+/// Retitles the tab a detached window shows for a session, given the tab's
+/// session and its new label.
+pub(super) type RetitleHosted = Rc<dyn Fn(Uuid, &str)>;
 /// Reports whether a connection id names a saved connection, so the tab menu
 /// can offer **Edit Connection…** only when there is one to edit (issue #357).
 pub(crate) type TabConnectionMenuProvider = Rc<dyn Fn(Uuid) -> bool>;
@@ -208,7 +217,6 @@ impl TerminalNotebook {
         let detach_hooks_for_menu = self.detach_hooks();
         let broadcast_membership_for_menu = self.tab_broadcast_membership.clone();
         let connection_menu_for_menu = self.tab_connection_menu.clone();
-        let connection_name_for_menu = self.tab_connection_name.clone();
         let disconnected_for_menu = self.disconnected_sessions.clone();
         let directional_close_for_menu = self.show_directional_close.clone();
         let split_tab_titles_for_menu = self.split_tab_titles.clone();
@@ -220,38 +228,15 @@ impl TerminalNotebook {
         // the setup-menu closure can refresh the radio state to the
         // right-clicked tab's current mode before each show.
         let action_group = gio::SimpleActionGroup::new();
-        let set_monitor_action = gio::SimpleAction::new_stateful(
-            "set-monitor",
-            Some(glib::VariantTy::INT32),
-            &0i32.to_variant(),
-        );
-        {
-            let context_page_monitor = context_page.clone();
-            let sessions_for_monitor = self.sessions.clone();
-            let activity_for_action = self.activity_coordinator.clone();
-            set_monitor_action.connect_activate(move |action, target| {
-                let Some(index) = target.and_then(glib::Variant::get::<i32>) else {
-                    return;
-                };
-                let mode = crate::monitor_mode::from_index(u32::try_from(index).unwrap_or(0));
-                let Some(session_id) =
-                    Self::context_menu_session_id(&context_page_monitor, &sessions_for_monitor)
-                else {
-                    return;
-                };
-                let coordinator = activity_for_action.borrow();
-                let Some(coordinator) = coordinator.as_ref() else {
-                    return;
-                };
-                coordinator.set_mode(session_id, mode);
-                action.set_state(&index.to_variant());
-                tracing::debug!(
-                    session_id = %session_id,
-                    mode = ?mode,
-                    "Monitor mode set via context menu"
-                );
-            });
-        }
+        // One resolver for the three actions that also run in a detached window
+        // (monitor, rename, save output): the page the menu was opened on, mapped
+        // to its session through the main notebook's own table.
+        let session_of: SessionOf = {
+            let context_page = context_page.clone();
+            let sessions = self.sessions.clone();
+            Rc::new(move || Self::context_menu_session_id(&context_page, &sessions))
+        };
+        let set_monitor_action = self.set_monitor_action(Rc::clone(&session_of));
         action_group.add_action(&set_monitor_action);
         let set_monitor_for_setup = set_monitor_action.clone();
 
@@ -299,7 +284,12 @@ impl TerminalNotebook {
                         });
                     TabMenuState {
                         session: session_id,
-                        is_script_recording: recording_for_menu.borrow().is_some(),
+                        // Stop is offered on the tab being recorded only; any
+                        // other tab offers Record, which says one is running.
+                        is_script_recording: super::script_recorder::is_recording_session(
+                            &recording_for_menu,
+                            session_id,
+                        ),
                         is_shared: session_id
                             .is_some_and(|sid| shared_for_menu.borrow().contains(&sid)),
                         can_edit_remote: session_id
@@ -552,144 +542,11 @@ impl TerminalNotebook {
         // both local-shell tabs (which open untitled) and saved-connection tabs;
         // the label lives on the session, so it reaches the tab chrome, the
         // split pane header and the session-restore snapshot from one place.
-        let rename_label_action = gio::SimpleAction::new("rename-tab-label", None);
-        let context_page_rename = context_page.clone();
-        let chrome = self.tab_chrome();
-
-        rename_label_action.connect_activate(move |_, _| {
-            let session_info = &chrome.session_info;
-            let split_tab_titles = &chrome.split_tab_titles;
-            let Some(tab_session) =
-                Self::context_menu_session_id(&context_page_rename, &chrome.sessions)
-            else {
-                return;
-            };
-            // A split tab is named after its focused pane (issue #421), which
-            // may hold a guest rather than the tab's owner. The dialog edits the
-            // name the user reads in the tab bar, so it targets that session —
-            // through the same check the menu gate made. A local shell or a
-            // saved connection may be relabelled; the other tab kinds may not.
-            let Some(session_id) =
-                super::split_title::rename_tab_target(split_tab_titles, tab_session, |id| {
-                    session_info
-                        .borrow()
-                        .get(&id)
-                        .is_some_and(|i| {
-                            i.protocol == LOCAL_SHELL_PROTOCOL || i.connection_id != Uuid::nil()
-                        })
-                })
-            else {
-                return;
-            };
-
-            let current = session_info
-                .borrow()
-                .get(&session_id)
-                .map_or_else(String::new, |info| info.name.clone());
-            // The reset path reads the tab kind once, outside the commit closure:
-            // a local shell goes back to its default name, a saved connection to
-            // the connection's own name.
-            let (is_local_shell, connection_id) = session_info
-                .borrow()
-                .get(&session_id)
-                .map(|info| {
-                    (
-                        info.protocol == LOCAL_SHELL_PROTOCOL,
-                        info.connection_id,
-                    )
-                })
-                .unwrap_or((true, Uuid::nil()));
-
-            let dialog = adw::AlertDialog::builder()
-                .heading(i18n("Rename Tab"))
-                .body(i18n(
-                    "The label names this tab only. Leave it empty to go back to the tab's own name.",
-                ))
-                .build();
-
-            let entry = gtk4::Entry::builder()
-                .text(&current)
-                .placeholder_text(i18n("Tab name"))
-                .hexpand(true)
-                .max_length(64)
-                .build();
-            // The entry is the dialog's labelled control, so assistive technology
-            // announces it — the placeholder alone is not read when it is filled.
-            entry.update_property(&[gtk4::accessible::Property::Label(
-                &i18n("Tab name"),
-            )]);
-            dialog.set_extra_child(Some(&entry));
-            dialog.add_response("cancel", &i18n("Cancel"));
-            dialog.add_response("apply", &i18n("Apply"));
-            dialog.set_response_appearance("apply", adw::ResponseAppearance::Suggested);
-            dialog.set_default_response(Some("apply"));
-            dialog.set_close_response("cancel");
-
-            // The maps are cloned per activation: the action closure is `Fn`,
-            // so it may run again and cannot hand its own captures to the
-            // one-shot response handler.
-            let chrome_for_apply = chrome.clone();
-            let name_provider = connection_name_for_menu.clone();
-
-            // One commit path, reached by the "apply" response and by Enter in
-            // the entry alike. An empty entry resets the title to the tab's own
-            // name — the default for a local shell, the connection's saved name
-            // for a connection — rather than leaving the tab untitled, which the
-            // tab bar cannot show apart from a broken tab.
-            let commit_entry = entry.clone();
-            let commit: Rc<dyn Fn()> = Rc::new(move || {
-                let Some(label) = rename_tab_label(
-                    commit_entry.text().as_str(),
-                    is_local_shell,
-                    || {
-                        name_provider
-                            .borrow()
-                            .as_ref()
-                            .and_then(|p| p(connection_id))
-                    },
-                    &current,
-                ) else {
-                    return;
-                };
-                Self::apply_session_label(&chrome_for_apply, session_id, &label);
-                tracing::debug!(session_id = %session_id, label, "Tab relabelled");
-            });
-
-            let commit_for_response = commit.clone();
-
-            dialog.connect_response(None, move |_dialog, response| {
-                if response == "apply" {
-                    commit_for_response();
-                }
-            });
-
-            // Enter in the entry saves and closes, matching every other
-            // text-entry dialog in the app. `close()` alone would emit the
-            // close response ("cancel"), so the label would be discarded.
-            let commit_for_enter = commit.clone();
-            let dialog_for_enter = dialog.clone();
-            entry.connect_activate(move |_| {
-                commit_for_enter();
-                dialog_for_enter.close();
-            });
-
-            let Some(target_page) = context_page_rename.borrow().clone() else {
-                return;
-            };
-            if let Some(root) = target_page.child().root()
-                && let Some(window) = root.downcast_ref::<gtk4::Window>()
-            {
-                dialog.present(Some(window));
-            }
-
-            // Focus the entry once the dialog is mapped, so the user can type
-            // immediately without clicking. A grab_focus issued straight after
-            // `present()` lands on a dialog that has no focus yet and is
-            // dropped by GTK.
-            glib::idle_add_local_once(move || {
-                entry.grab_focus();
-            });
-        });
+        let rename_label_action = self.rename_label_action(
+            Rc::clone(&session_of),
+            self.tab_view.clone(),
+            Rc::new(|_, _| {}),
+        );
         action_group.add_action(&rename_label_action);
 
         // "Remove from Group" action
@@ -1122,17 +979,225 @@ impl TerminalNotebook {
         // gates on `is_terminal`), so the terminal lookup here should always
         // succeed; it still bails quietly if the tab closed between the menu
         // showing and the action firing.
+        let save_output_action =
+            self.save_output_action(Rc::clone(&session_of), self.tab_view.clone());
+        action_group.add_action(&save_output_action);
+
+        // "Set Monitor" is created up front (before the setup-menu closure) so
+        // the closure can refresh its radio state; see the top of this function.
+
+        // Attach action group to the TabView widget and TabBar
+        // The TabBar needs the action group because the context menu popover
+        // is parented to the TabBar, and GTK looks up actions by walking
+        // up the widget tree from the popover's parent.
+        self.tab_view
+            .insert_action_group("tab", Some(&action_group));
+        self.tab_bar.insert_action_group("tab", Some(&action_group));
+    }
+
+    /// The stateful `tab.set-monitor` action: sets the activity-monitor mode of
+    /// the session `session_of` names when the item is chosen.
+    ///
+    /// Shared by the main window's tab menu and the tabbed detached window's, so
+    /// both set a mode the same way. The caller refreshes the action's state to
+    /// the right-clicked tab's mode before each show.
+    pub(super) fn set_monitor_action(&self, session_of: SessionOf) -> gio::SimpleAction {
+        let action = gio::SimpleAction::new_stateful(
+            "set-monitor",
+            Some(glib::VariantTy::INT32),
+            &0i32.to_variant(),
+        );
+        let activity = self.activity_coordinator.clone();
+        action.connect_activate(move |action, target| {
+            let Some(index) = target.and_then(glib::Variant::get::<i32>) else {
+                return;
+            };
+            let mode = crate::monitor_mode::from_index(u32::try_from(index).unwrap_or(0));
+            let Some(session_id) = session_of() else {
+                return;
+            };
+            let coordinator = activity.borrow();
+            let Some(coordinator) = coordinator.as_ref() else {
+                return;
+            };
+            coordinator.set_mode(session_id, mode);
+            action.set_state(&index.to_variant());
+            tracing::debug!(
+                session_id = %session_id,
+                mode = ?mode,
+                "Monitor mode set via context menu"
+            );
+        });
+        action
+    }
+
+    /// The `tab.rename-tab-label` action: asks for a title for the tab
+    /// `session_of` names and stores it on the session.
+    ///
+    /// The dialog opens over the window `tab_view` sits in. `retitle` is told the
+    /// tab's session and the new label once it is stored, so a window that shows
+    /// the session in a tab of its own can retitle that tab; the main window,
+    /// whose tab the notebook retitles itself, passes a no-op.
+    pub(super) fn rename_label_action(
+        &self,
+        session_of: SessionOf,
+        tab_view: adw::TabView,
+        retitle: RetitleHosted,
+    ) -> gio::SimpleAction {
+        let rename_label_action = gio::SimpleAction::new("rename-tab-label", None);
+        let chrome = self.tab_chrome();
+        let connection_name = self.tab_connection_name.clone();
+
+        rename_label_action.connect_activate(move |_, _| {
+            let session_info = &chrome.session_info;
+            let split_tab_titles = &chrome.split_tab_titles;
+            let Some(tab_session) = session_of() else {
+                return;
+            };
+            // A split tab is named after its focused pane (issue #421), which
+            // may hold a guest rather than the tab's owner. The dialog edits the
+            // name the user reads in the tab bar, so it targets that session —
+            // through the same check the menu gate made. A local shell or a
+            // saved connection may be relabelled; the other tab kinds may not.
+            let Some(session_id) =
+                super::split_title::rename_tab_target(split_tab_titles, tab_session, |id| {
+                    session_info
+                        .borrow()
+                        .get(&id)
+                        .is_some_and(|i| {
+                            i.protocol == LOCAL_SHELL_PROTOCOL || i.connection_id != Uuid::nil()
+                        })
+                })
+            else {
+                return;
+            };
+
+            let current = session_info
+                .borrow()
+                .get(&session_id)
+                .map_or_else(String::new, |info| info.name.clone());
+            // The reset path reads the tab kind once, outside the commit closure:
+            // a local shell goes back to its default name, a saved connection to
+            // the connection's own name.
+            let (is_local_shell, connection_id) = session_info
+                .borrow()
+                .get(&session_id)
+                .map(|info| {
+                    (
+                        info.protocol == LOCAL_SHELL_PROTOCOL,
+                        info.connection_id,
+                    )
+                })
+                .unwrap_or((true, Uuid::nil()));
+
+            let dialog = adw::AlertDialog::builder()
+                .heading(i18n("Rename Tab"))
+                .body(i18n(
+                    "The label names this tab only. Leave it empty to go back to the tab's own name.",
+                ))
+                .build();
+
+            let entry = gtk4::Entry::builder()
+                .text(&current)
+                .placeholder_text(i18n("Tab name"))
+                .hexpand(true)
+                .max_length(64)
+                .build();
+            // The entry is the dialog's labelled control, so assistive technology
+            // announces it — the placeholder alone is not read when it is filled.
+            entry.update_property(&[gtk4::accessible::Property::Label(
+                &i18n("Tab name"),
+            )]);
+            dialog.set_extra_child(Some(&entry));
+            dialog.add_response("cancel", &i18n("Cancel"));
+            dialog.add_response("apply", &i18n("Apply"));
+            dialog.set_response_appearance("apply", adw::ResponseAppearance::Suggested);
+            dialog.set_default_response(Some("apply"));
+            dialog.set_close_response("cancel");
+
+            // The maps are cloned per activation: the action closure is `Fn`,
+            // so it may run again and cannot hand its own captures to the
+            // one-shot response handler.
+            let chrome_for_apply = chrome.clone();
+            let name_provider = connection_name.clone();
+            let retitle_for_apply = Rc::clone(&retitle);
+
+            // One commit path, reached by the "apply" response and by Enter in
+            // the entry alike. An empty entry resets the title to the tab's own
+            // name — the default for a local shell, the connection's saved name
+            // for a connection — rather than leaving the tab untitled, which the
+            // tab bar cannot show apart from a broken tab.
+            let commit_entry = entry.clone();
+            let commit: Rc<dyn Fn()> = Rc::new(move || {
+                let Some(label) = rename_tab_label(
+                    commit_entry.text().as_str(),
+                    is_local_shell,
+                    || {
+                        name_provider
+                            .borrow()
+                            .as_ref()
+                            .and_then(|p| p(connection_id))
+                    },
+                    &current,
+                ) else {
+                    return;
+                };
+                Self::apply_session_label(&chrome_for_apply, session_id, &label);
+                // A session shown in a detached window has its tab there, not in
+                // the notebook's own (parked) page.
+                retitle_for_apply(tab_session, &label);
+                tracing::debug!(session_id = %session_id, label, "Tab relabelled");
+            });
+
+            let commit_for_response = commit.clone();
+
+            dialog.connect_response(None, move |_dialog, response| {
+                if response == "apply" {
+                    commit_for_response();
+                }
+            });
+
+            // Enter in the entry saves and closes, matching every other
+            // text-entry dialog in the app. `close()` alone would emit the
+            // close response ("cancel"), so the label would be discarded.
+            let commit_for_enter = commit.clone();
+            let dialog_for_enter = dialog.clone();
+            entry.connect_activate(move |_| {
+                commit_for_enter();
+                dialog_for_enter.close();
+            });
+
+            if let Some(root) = tab_view.root()
+                && let Some(window) = root.downcast_ref::<gtk4::Window>()
+            {
+                dialog.present(Some(window));
+            }
+
+            // Focus the entry once the dialog is mapped, so the user can type
+            // immediately without clicking. A grab_focus issued straight after
+            // `present()` lands on a dialog that has no focus yet and is
+            // dropped by GTK.
+            glib::idle_add_local_once(move || {
+                entry.grab_focus();
+            });
+        });
+        rename_label_action
+    }
+
+    /// The `tab.save-output` action: dumps the scrollback of the terminal
+    /// `session_of` names to a text file chosen in a save dialog over the window
+    /// `tab_view` sits in.
+    pub(super) fn save_output_action(
+        &self,
+        session_of: SessionOf,
+        tab_view: adw::TabView,
+    ) -> gio::SimpleAction {
         let save_output_action = gio::SimpleAction::new("save-output", None);
-        let context_page_save = context_page.clone();
-        let sessions_for_save = self.sessions.clone();
         let terminals_for_save = self.terminals.clone();
         let session_info_for_save = self.session_info.clone();
         let focused_provider_for_save = self.focused_session_provider.clone();
-        let tab_view_for_save = self.tab_view.clone();
         save_output_action.connect_activate(move |_, _| {
-            let Some(owner_id) =
-                Self::context_menu_session_id(&context_page_save, &sessions_for_save)
-            else {
+            let Some(owner_id) = session_of() else {
                 return;
             };
             // In a split tab, save the focused pane's session rather than the
@@ -1154,7 +1219,7 @@ impl TerminalNotebook {
                     .get(&session_id)
                     .map(|info| info.name.as_str()),
             );
-            let window = tab_view_for_save
+            let window = tab_view
                 .root()
                 .and_then(|root| root.downcast::<gtk4::Window>().ok());
 
@@ -1209,18 +1274,7 @@ impl TerminalNotebook {
                 }
             });
         });
-        action_group.add_action(&save_output_action);
-
-        // "Set Monitor" is created up front (before the setup-menu closure) so
-        // the closure can refresh its radio state; see the top of this function.
-
-        // Attach action group to the TabView widget and TabBar
-        // The TabBar needs the action group because the context menu popover
-        // is parented to the TabBar, and GTK looks up actions by walking
-        // up the widget tree from the popover's parent.
-        self.tab_view
-            .insert_action_group("tab", Some(&action_group));
-        self.tab_bar.insert_action_group("tab", Some(&action_group));
+        save_output_action
     }
 
     /// Resolves the right-clicked page to its session id.
@@ -1300,7 +1354,7 @@ impl TerminalNotebook {
     /// change — only which radio bullet is lit, which the `tab.set-monitor`
     /// action's state drives (refreshed before each show in
     /// `setup_tab_context_menu`).
-    fn monitor_submenu() -> gio::Menu {
+    pub(super) fn monitor_submenu() -> gio::Menu {
         thread_local! {
             static MONITOR_SUBMENU: gio::Menu = {
                 let submenu = gio::Menu::new();

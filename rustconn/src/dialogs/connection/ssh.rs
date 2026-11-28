@@ -972,8 +972,9 @@ fn create_session_group() -> (
 /// older Unix systems commonly expect `^H` where the default sends `^?`, and
 /// cannot be reconfigured from their end (issue
 /// [#271](https://github.com/totoshko88/RustConn/issues/271)) — the same switch
-/// the Telnet panel already offers.
-fn create_keyboard_group() -> (adw::PreferencesGroup, DropDown, DropDown) {
+/// the Telnet panel already offers. Shared with the Serial panel (issue
+/// [#464](https://github.com/totoshko88/RustConn/issues/464)).
+pub(super) fn create_keyboard_group() -> (adw::PreferencesGroup, DropDown, DropDown) {
     let keyboard_group = adw::PreferencesGroup::builder()
         .title(i18n("Keyboard"))
         .description(i18n(

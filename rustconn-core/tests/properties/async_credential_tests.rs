@@ -71,6 +71,7 @@ fn create_test_connection(
         kdbx_path_override: None,
         network_mode: rustconn_core::models::NetworkMode::default(),
         fallback_jump_host_ids: Vec::new(),
+        offer_as_jump_host: true,
         domain: None,
         custom_properties: Vec::new(),
         pre_connect_task: None,

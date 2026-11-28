@@ -152,6 +152,8 @@ pub struct ConnectionDialog {
     /// protocol stack only ever shows one page.
     network_mode_row: adw::ComboRow,
     fallback_jump_hosts: crate::dialogs::widgets::FallbackJumpHostsEditor,
+    /// Whether the connection is listed in the Jump Host pickers (issue #465).
+    offer_as_jump_host_row: adw::SwitchRow,
     ssh_jump_host_dropdown: DropDown,
     /// Row around `ssh_jump_host_dropdown`, so its subtitle can warn when the
     /// stored `jump_host_id` points at a deleted connection (issue #345).
@@ -339,6 +341,8 @@ pub struct ConnectionDialog {
     serial_parity_dropdown: DropDown,
     serial_flow_control_dropdown: DropDown,
     serial_custom_args_entry: Entry,
+    serial_backspace_dropdown: DropDown,
+    serial_delete_dropdown: DropDown,
     // Kubernetes fields
     k8s_kubeconfig_entry: Entry,
     k8s_context_entry: Entry,

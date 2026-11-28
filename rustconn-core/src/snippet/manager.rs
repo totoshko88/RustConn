@@ -9,7 +9,7 @@ use uuid::Uuid;
 
 use crate::config::ConfigManager;
 use crate::error::{ConfigError, ConfigResult};
-use crate::models::{Snippet, SnippetVariable};
+use crate::models::{Snippet, SnippetSort, SnippetVariable};
 use crate::variables::VARIABLE_REGEX;
 
 /// Manager for snippet CRUD operations
@@ -158,10 +158,25 @@ impl SnippetManager {
         self.snippets.get_mut(&id)
     }
 
-    /// Lists all snippets
+    /// Lists all snippets, by name
+    ///
+    /// The snippets live in a hash map, whose iteration order changes from one
+    /// run to the next, so every list below is ordered here once instead of each
+    /// caller sorting (or forgetting to): the Manage Snippets list, the picker,
+    /// the terminal menu and `rustconn-cli snippet list` all read this order.
     #[must_use]
     pub fn list_snippets(&self) -> Vec<&Snippet> {
-        self.snippets.values().collect()
+        self.sorted(SnippetSort::Name)
+    }
+    /// Lists all snippets in the given order (issue #466).
+    #[must_use]
+    pub fn list_snippets_sorted(&self, sort: SnippetSort) -> Vec<&Snippet> {
+        self.sorted(sort)
+    }
+    fn sorted(&self, sort: SnippetSort) -> Vec<&Snippet> {
+        let mut all: Vec<&Snippet> = self.snippets.values().collect();
+        sort.sort(&mut all);
+        all
     }
 
     /// Returns the total number of snippets
@@ -176,8 +191,8 @@ impl SnippetManager {
     #[must_use]
     pub fn get_by_category(&self, category: &str) -> Vec<&Snippet> {
         let category_lower = category.to_lowercase();
-        self.snippets
-            .values()
+        self.list_snippets()
+            .into_iter()
             .filter(|s| {
                 s.category
                     .as_ref()
@@ -189,8 +204,8 @@ impl SnippetManager {
     /// Gets all snippets without a category
     #[must_use]
     pub fn get_uncategorized(&self) -> Vec<&Snippet> {
-        self.snippets
-            .values()
+        self.list_snippets()
+            .into_iter()
             .filter(|s| s.category.is_none())
             .collect()
     }
@@ -216,9 +231,8 @@ impl SnippetManager {
     #[must_use]
     pub fn filter_by_tag(&self, tag: &str) -> Vec<&Snippet> {
         let tag_lower = tag.to_lowercase();
-
-        self.snippets
-            .values()
+        self.list_snippets()
+            .into_iter()
             .filter(|s| s.tags.iter().any(|t| t.to_lowercase() == tag_lower))
             .collect()
     }
@@ -229,9 +243,8 @@ impl SnippetManager {
     #[must_use]
     pub fn filter_by_tags(&self, tags: &[String]) -> Vec<&Snippet> {
         let tags_lower: Vec<String> = tags.iter().map(|t| t.to_lowercase()).collect();
-
-        self.snippets
-            .values()
+        self.list_snippets()
+            .into_iter()
             .filter(|s| {
                 let snippet_tags_lower: Vec<String> =
                     s.tags.iter().map(|t| t.to_lowercase()).collect();
@@ -273,9 +286,8 @@ impl SnippetManager {
     #[must_use]
     pub fn search(&self, query: &str) -> Vec<&Snippet> {
         let query_lower = query.to_lowercase();
-
-        self.snippets
-            .values()
+        self.list_snippets()
+            .into_iter()
             .filter(|snippet| {
                 // Match name
                 if snippet.name.to_lowercase().contains(&query_lower) {
@@ -302,15 +314,10 @@ impl SnippetManager {
                 }
 
                 // Match tags
-                if snippet
+                snippet
                     .tags
                     .iter()
                     .any(|tag| tag.to_lowercase().contains(&query_lower))
-                {
-                    return true;
-                }
-
-                false
             })
             .collect()
     }
@@ -813,5 +820,98 @@ mod tests {
         assert_eq!(tags.len(), 2);
         assert!(tags.contains(&"tag1".to_string()));
         assert!(tags.contains(&"tag2".to_string()));
+    }
+
+    /// A snippet with fixed dates, so the order under test does not depend on the clock.
+    fn dated(name: &str, created_secs: i64, updated_secs: i64) -> Snippet {
+        let mut snippet = Snippet::new(name.to_string(), "true".to_string());
+        snippet.created_at = chrono::DateTime::from_timestamp(created_secs, 0).unwrap();
+        snippet.updated_at = chrono::DateTime::from_timestamp(updated_secs, 0).unwrap();
+        snippet
+    }
+
+    fn names(snippets: &[&Snippet]) -> Vec<String> {
+        snippets.iter().map(|s| s.name.clone()).collect()
+    }
+
+    /// Issue #466: the list came out of a hash map, so its order changed from one
+    /// run to the next. The default is now name, A to Z, ignoring case.
+    #[test]
+    fn test_list_snippets_is_ordered_by_name_ignoring_case() {
+        let (mut manager, _temp) = create_test_manager();
+        for name in ["pwd", "Disk usage", "alpha", "Zeta", "beta"] {
+            manager.create_snippet_from(dated(name, 1, 1)).unwrap();
+        }
+
+        assert_eq!(
+            names(&manager.list_snippets()),
+            ["alpha", "beta", "Disk usage", "pwd", "Zeta"]
+        );
+    }
+
+    #[test]
+    fn test_sort_by_created_is_newest_first() {
+        let (mut manager, _temp) = create_test_manager();
+        manager.create_snippet_from(dated("old", 100, 900)).unwrap();
+        manager.create_snippet_from(dated("new", 300, 200)).unwrap();
+        manager.create_snippet_from(dated("mid", 200, 500)).unwrap();
+
+        assert_eq!(
+            names(&manager.list_snippets_sorted(SnippetSort::Created)),
+            ["new", "mid", "old"]
+        );
+    }
+
+    #[test]
+    fn test_sort_by_modified_is_most_recent_first() {
+        let (mut manager, _temp) = create_test_manager();
+        manager.create_snippet_from(dated("old", 100, 900)).unwrap();
+        manager.create_snippet_from(dated("new", 300, 200)).unwrap();
+        manager.create_snippet_from(dated("mid", 200, 500)).unwrap();
+
+        assert_eq!(
+            names(&manager.list_snippets_sorted(SnippetSort::Modified)),
+            ["old", "mid", "new"]
+        );
+    }
+
+    /// An import creates many snippets in one instant; equal dates must still
+    /// come out in a readable, repeatable order.
+    #[test]
+    fn test_equal_dates_fall_back_to_name() {
+        let (mut manager, _temp) = create_test_manager();
+        for name in ["c", "a", "b"] {
+            manager.create_snippet_from(dated(name, 50, 50)).unwrap();
+        }
+
+        for sort in [SnippetSort::Created, SnippetSort::Modified] {
+            assert_eq!(names(&manager.list_snippets_sorted(sort)), ["a", "b", "c"]);
+        }
+    }
+
+    /// The filters hand back the same stable order, not the map's.
+    #[test]
+    fn test_search_and_category_results_are_ordered() {
+        let (mut manager, _temp) = create_test_manager();
+        for name in ["net-c", "net-a", "net-b"] {
+            let mut snippet = dated(name, 1, 1);
+            snippet.category = Some("net".to_string());
+            manager.create_snippet_from(snippet).unwrap();
+        }
+
+        assert_eq!(names(&manager.search("net")), ["net-a", "net-b", "net-c"]);
+        assert_eq!(
+            names(&manager.get_by_category("net")),
+            ["net-a", "net-b", "net-c"]
+        );
+    }
+
+    #[test]
+    fn test_snippet_sort_index_round_trips() {
+        for sort in SnippetSort::all() {
+            assert_eq!(SnippetSort::from_index(sort.index()), *sort);
+        }
+        // A dropdown with no selection reports GTK_INVALID_LIST_POSITION (u32::MAX).
+        assert_eq!(SnippetSort::from_index(u32::MAX), SnippetSort::Name);
     }
 }

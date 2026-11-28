@@ -88,6 +88,17 @@ impl ConnectionDialog {
         self.save_button.set_label(&i18n("Save"));
         *self.editing_id.borrow_mut() = Some(conn.id);
 
+        // A gateway this connection already uses stays pickable even if it opted
+        // out of the lists (issue #465); otherwise saving would store "(None)".
+        let mut used_gateways: Vec<Uuid> = conn.fallback_jump_host_ids.clone();
+        used_gateways.extend(conn.jump_host_id());
+        if let ProtocolConfig::Web(web) = &conn.protocol_config {
+            used_gateways.extend(web.tunnel_via);
+        }
+        if !used_gateways.is_empty() {
+            self.rebuild_jump_host_lists(&used_gateways);
+        }
+
         // Basic fields
         self.name_entry.set_text(&conn.name);
         self.icon_entry.set_text(conn.icon.as_deref().unwrap_or(""));
@@ -179,7 +190,8 @@ impl ConnectionDialog {
         self.update_inherited_proxy_subtitle(conn);
         self.fallback_jump_hosts
             .set_value(Some(conn.id), &conn.fallback_jump_host_ids);
-
+        self.offer_as_jump_host_row
+            .set_active(conn.offer_as_jump_host);
         // Protocol and protocol-specific fields
         match &conn.protocol_config {
             ProtocolConfig::Ssh(ssh) => {
@@ -253,6 +265,10 @@ impl ConnectionDialog {
                     .set_selected(serial_config.flow_control.index());
                 let args_text = serial_config.custom_args.join(" ");
                 self.serial_custom_args_entry.set_text(&args_text);
+                self.serial_backspace_dropdown
+                    .set_selected(serial_config.backspace_sends.index());
+                self.serial_delete_dropdown
+                    .set_selected(serial_config.delete_sends.index());
             }
             ProtocolConfig::Sftp(ssh) => {
                 self.protocol_dropdown.set_selected(7); // SFTP
@@ -512,38 +528,27 @@ impl ConnectionDialog {
     }
 
     /// Sets the available connections for the jump host dropdown
+    ///
+    /// The groups must already be set (`set_groups`): each entry names the group it
+    /// sits in. Connections that opted out of being a jump host are left out here;
+    /// [`Self::set_connection`] puts back the ones the connection being edited
+    /// already uses.
     pub fn set_connections(&self, connections: &[Connection]) {
-        use rustconn_core::models::ProtocolType;
-
         // Kept whole as well as as `(id, label)` pairs: resolving an inherited
         // bastion follows `jump_host_id` references through the list.
         *self.full_connections_data.borrow_mut() = connections.to_vec();
-
-        let mut connections_data: Vec<(Option<Uuid>, String)> = vec![(None, i18n("(None)"))];
-
-        let mut sorted_conns: Vec<&Connection> = connections
-            .iter()
-            .filter(|c| c.protocol == ProtocolType::Ssh)
-            .collect();
-        sorted_conns.sort_by_key(|a| a.name.to_lowercase());
-
-        for conn in sorted_conns {
-            // Avoid duplicating the host when the connection name IS the host
-            let label = if conn.name == conn.host {
-                conn.name.clone()
-            } else {
-                format!("{} ({})", conn.name, conn.host)
-            };
-            // Truncate long labels to prevent the dropdown from stretching the dialog
-            let label = if label.chars().count() > 50 {
-                let truncated: String = label.chars().take(49).collect();
-                format!("{truncated}…")
-            } else {
-                label
-            };
-            connections_data.push((Some(conn.id), label));
-        }
-
+        self.rebuild_jump_host_lists(&[]);
+    }
+    /// Rebuilds every jump host picker from the stored connections and groups.
+    ///
+    /// `keep` lists gateways to offer even though they opted out (see
+    /// [`rustconn_core::connection::jump_host_candidates`]).
+    fn rebuild_jump_host_lists(&self, keep: &[Uuid]) {
+        let connections = self.full_connections_data.borrow().clone();
+        let groups: Vec<rustconn_core::models::ConnectionGroup> =
+            self.full_groups_data.borrow().values().cloned().collect();
+        let connections_data =
+            crate::dialogs::widgets::jump_host_choices(&connections, &groups, keep);
         *self.connections_data.borrow_mut() = connections_data.clone();
         self.fallback_jump_hosts.set_options(
             connections_data

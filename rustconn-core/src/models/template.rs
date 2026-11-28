@@ -266,6 +266,7 @@ impl ConnectionTemplate {
             // settings provide.
             network_mode: super::NetworkMode::default(),
             fallback_jump_host_ids: Vec::new(),
+            offer_as_jump_host: true,
             domain: self.domain.clone(),
             custom_properties: self.custom_properties.clone(),
             pre_connect_task: self.pre_connect_task.clone(),

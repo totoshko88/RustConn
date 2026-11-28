@@ -42,7 +42,7 @@ pub use protocol::{
     parse_monitor_ids,
 };
 pub use smart_folder::SmartFolder;
-pub use snippet::{ScriptDelivery, Snippet, SnippetTarget, SnippetVariable};
+pub use snippet::{ScriptDelivery, Snippet, SnippetSort, SnippetTarget, SnippetVariable};
 pub use template::{ConnectionTemplate, TemplateError, group_templates_by_protocol};
 pub use tunnel::{StandaloneTunnel, TunnelStatus};
 pub use workspace::{WorkspaceEntry, WorkspaceProfile, WorkspaceSplitLayout};

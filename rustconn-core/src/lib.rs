@@ -199,9 +199,9 @@ pub use models::{
     MoshConfig, MoshPredictMode, NetworkMode, PasswordSource, PortForward, PortForwardDirection,
     PropertyType, ProtocolConfig, ProtocolType, RdpAudioMode, RdpConfig, RdpGateway, RdpServerOs,
     Resolution, ScaleOverride, SerialBaudRate, SerialConfig, SerialDataBits, SerialFlowControl,
-    SerialParity, SerialStopBits, Snippet, SnippetTarget, SnippetVariable, SpiceConfig,
-    SpiceImageCompression, SshAuthMethod, SshConfig, SshKeySource, StandaloneTunnel, TelnetConfig,
-    TemplateError, TunnelStatus, VncConfig, WinRmConfig, WindowGeometry, WindowMode,
+    SerialParity, SerialStopBits, Snippet, SnippetSort, SnippetTarget, SnippetVariable,
+    SpiceConfig, SpiceImageCompression, SshAuthMethod, SshConfig, SshKeySource, StandaloneTunnel,
+    TelnetConfig, TemplateError, TunnelStatus, VncConfig, WinRmConfig, WindowGeometry, WindowMode,
     WorkspaceEntry, WorkspaceProfile, WorkspaceSplitLayout, collect_descendant_group_ids,
     group_templates_by_protocol,
 };
