@@ -17,6 +17,8 @@ use uuid::Uuid;
 ///
 /// A single typographic character rather than `/`, which group names may contain.
 const PATH_SEPARATOR: &str = " › ";
+/// Stands in for the group levels a long label leaves out of its middle.
+const ELIDED_GROUPS: &str = "…";
 /// Groups nested deeper than this are cut off, as a guard against a parent cycle
 /// in a hand-edited file; real hierarchies are a handful of levels.
 const MAX_GROUP_DEPTH: usize = 16;
@@ -40,10 +42,45 @@ impl JumpHostCandidate {
     /// dialog. The cut falls at the end, so the group and the name, which come
     /// first, are what survives. Type-to-search matches this text, so typing a
     /// group name narrows the list to it.
+    ///
+    /// Before anything is cut, the middle of a deep group path gives way
+    /// (`Prod › … › EU › name (host)`): the outermost group, the innermost ones,
+    /// the name and the host survive, and type-to-search matches the label, so
+    /// typing the host still finds the entry. Only when that is still too long is
+    /// the end cut.
     #[must_use]
     pub fn label(&self, max_chars: usize) -> String {
+        let full = self.compose(self.group_path.iter().map(String::as_str));
+        if full.chars().count() <= max_chars {
+            return full;
+        }
+        let mut shortest = full;
+        if let [outermost, inner @ ..] = self.group_path.as_slice()
+            && !inner.is_empty()
+        {
+            // Keep as many innermost groups as fit, dropping from the middle.
+            for kept in (0..inner.len()).rev() {
+                let tail = &inner[inner.len() - kept..];
+                let elided = self.compose(
+                    std::iter::once(outermost.as_str())
+                        .chain(std::iter::once(ELIDED_GROUPS))
+                        .chain(tail.iter().map(String::as_str)),
+                );
+                if elided.chars().count() <= max_chars {
+                    return elided;
+                }
+                shortest = elided;
+            }
+        }
+        let mut cut: String = shortest.chars().take(max_chars.saturating_sub(1)).collect();
+        cut.push('…');
+        cut
+    }
+
+    /// `groups › name (host)`, the host left out when it is the name.
+    fn compose<'a>(&self, groups: impl Iterator<Item = &'a str>) -> String {
         let mut label = String::new();
-        for group in &self.group_path {
+        for group in groups {
             label.push_str(group);
             label.push_str(PATH_SEPARATOR);
         }
@@ -52,11 +89,6 @@ impl JumpHostCandidate {
             label.push_str(" (");
             label.push_str(&self.host);
             label.push(')');
-        }
-        if label.chars().count() > max_chars {
-            let mut cut: String = label.chars().take(max_chars.saturating_sub(1)).collect();
-            cut.push('…');
-            return cut;
         }
         label
     }
@@ -245,5 +277,47 @@ mod tests {
         assert_eq!(label.chars().count(), 24);
         assert!(label.starts_with("Production › bastion"));
         assert!(label.ends_with('…'));
+    }
+    /// A deep path gives up its middle first, so the name and the host, which
+    /// type-to-search matches, stay whole.
+    #[test]
+    fn a_deep_path_loses_its_middle_before_the_host() {
+        let top = group("Production", None);
+        let region = group("Europe-West", Some(top.id));
+        let site = group("Frankfurt-DC2", Some(region.id));
+        let rack = group("Rack-14", Some(site.id));
+        let conn = ssh("bastion", "10.20.30.40", Some(rack.id));
+        let candidates = jump_host_candidates(&[conn], &[top, region, site, rack], &[]);
+        let full = candidates[0].label(200);
+        assert_eq!(
+            full,
+            "Production › Europe-West › Frankfurt-DC2 › Rack-14 › bastion (10.20.30.40)"
+        );
+        // One level goes: the innermost groups are kept as long as they fit.
+        // (Keeping two inner levels would be 64 characters.)
+        assert_eq!(
+            candidates[0].label(60),
+            "Production › … › Rack-14 › bastion (10.20.30.40)"
+        );
+        // Tighter still: only the outermost group and the marker stay.
+        assert_eq!(
+            candidates[0].label(40),
+            "Production › … › bastion (10.20.30.40)"
+        );
+        // Below that the end is cut, as for a short path.
+        let tight = candidates[0].label(20);
+        assert_eq!(tight.chars().count(), 20);
+        assert!(tight.starts_with("Production › …"));
+        assert!(tight.ends_with('…'));
+    }
+    /// A label that fits is never elided, however deep its path.
+    #[test]
+    fn a_label_that_fits_keeps_every_level() {
+        let a = group("A", None);
+        let b = group("B", Some(a.id));
+        let c = group("C", Some(b.id));
+        let conn = ssh("gw", "h", Some(c.id));
+        let candidates = jump_host_candidates(&[conn], &[a, b, c], &[]);
+        assert_eq!(candidates[0].label(60), "A › B › C › gw (h)");
     }
 }
