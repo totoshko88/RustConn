@@ -888,7 +888,7 @@ Protocol-specific options are configured in the connection dialog's protocol tab
 | MOSH | Predict mode (Adaptive/Always/Never), SSH port, UDP port range, server binary path, backspace/delete key behavior, custom arguments |
 | Telnet | Custom arguments, backspace key behavior, delete key behavior |
 | WinRM | Use HTTPS, custom arguments |
-| Serial | Device path, baud rate, data bits, stop bits, parity, flow control, custom picocom arguments |
+| Serial | Device path, baud rate, data bits, stop bits, parity, flow control, custom picocom arguments, backspace/delete key behavior |
 | Kubernetes | Kubeconfig path, context, namespace, pod, container, shell, busybox mode, busybox image, custom kubectl arguments |
 | ZeroTrust | Provider-specific (AWS SSM, GCP IAP, Azure Bastion, Azure SSH, OCI Bastion, Cloudflare Access, Teleport, Tailscale SSH, HashiCorp Boundary, Hoop.dev, Generic Command), custom CLI arguments |
 | Web | URL, browser mode (Embedded/System/Custom), credential autofill, JavaScript toggle, accept invalid TLS certs, zoom level, tunnel through an SSH connection (embedded, SOCKS) |
@@ -974,7 +974,7 @@ Network appliances and older Unix systems often disagree with the code RustConn 
 
 The setting belongs to the terminal, not to the `ssh` command, so it takes effect from the next connect onwards without changing the arguments RustConn passes to SSH. It then stays in force for the life of the session: reconnecting in place keeps it, and so does saving Settings → Terminal, which reinstalls the global key bindings over open terminals and used to drop the per-connection choice back to Automatic. Existing connections keep the previous behavior — Automatic.
 
-Telnet and MOSH have the same **Keyboard** group in their own protocol tabs, since all three draw into the same terminal widget. SFTP does not: an SFTP connection opens a file manager or `mc` rather than a terminal, so there is nothing for the setting to apply to. An SFTP connection created from a converted SSH connection keeps whatever value it had stored, it is simply not shown or used.
+Telnet, MOSH and Serial have the same **Keyboard** group in their own protocol tabs, since all of them draw into the same terminal widget. SFTP does not: an SFTP connection opens a file manager or `mc` rather than a terminal, so there is nothing for the setting to apply to. An SFTP connection created from a converted SSH connection keeps whatever value it had stored, it is simply not shown or used.
 
 #### Custom Options
 
@@ -1932,6 +1932,7 @@ Connect to serial devices (routers, switches, embedded boards) via `picocom`.
 | Stop Bits | 1, 2 | 1 |
 | Parity | None, Odd, Even | None |
 | Flow Control | None, Hardware (RTS/CTS), Software (XON/XOFF) | None |
+| Backspace sends / Delete sends | Automatic, Backspace (^H), Delete (^?) — see [Backspace and Delete Behavior](#backspace-and-delete-behavior) | Automatic |
 
 **Device Access (Linux):**
 Serial devices require `dialout` group membership:

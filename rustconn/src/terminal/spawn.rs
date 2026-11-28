@@ -431,8 +431,18 @@ impl TerminalNotebook {
     /// Spawns a serial connection using picocom in the terminal tab.
     ///
     /// Builds the picocom command from the `SerialConfig` and spawns it
-    /// directly in the VTE terminal (no shell wrapper).
-    pub fn spawn_serial(&self, session_id: Uuid, command: &[String]) -> bool {
+    /// directly in the VTE terminal (no shell wrapper). The Backspace/Delete
+    /// bytes are applied to the widget first, as for Telnet, so a console that
+    /// expects `^H` gets it from the first keystroke and again after a
+    /// reconnect (issue #464).
+    pub fn spawn_serial(
+        &self,
+        session_id: Uuid,
+        command: &[String],
+        backspace_sends: BackspaceSends,
+        delete_sends: DeleteSends,
+    ) -> bool {
+        self.set_erase_mode(session_id, backspace_sends, delete_sends);
         let argv: Vec<&str> = command.iter().map(String::as_str).collect();
         self.spawn_command(session_id, &argv, None, None, None)
     }

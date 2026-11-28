@@ -712,6 +712,7 @@ impl MobaXtermImporter {
             parity: parity.unwrap_or_default(),
             flow_control: flow_control.unwrap_or_default(),
             custom_args: Vec::new(),
+            ..SerialConfig::default()
         };
 
         // Serial has no host/port; store a placeholder host and port 0 like the

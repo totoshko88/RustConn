@@ -253,6 +253,10 @@ impl ConnectionDialog {
                     .set_selected(serial_config.flow_control.index());
                 let args_text = serial_config.custom_args.join(" ");
                 self.serial_custom_args_entry.set_text(&args_text);
+                self.serial_backspace_dropdown
+                    .set_selected(serial_config.backspace_sends.index());
+                self.serial_delete_dropdown
+                    .set_selected(serial_config.delete_sends.index());
             }
             ProtocolConfig::Sftp(ssh) => {
                 self.protocol_dropdown.set_selected(7); // SFTP

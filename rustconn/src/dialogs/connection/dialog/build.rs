@@ -315,6 +315,8 @@ impl ConnectionDialog {
             serial_parity_dropdown,
             serial_flow_control_dropdown,
             serial_custom_args_entry,
+            serial_backspace_dropdown,
+            serial_delete_dropdown,
         ) = crate::dialogs::connection::serial::create_serial_options();
         protocol_stack.add_named(&serial_box, Some("serial"));
 
@@ -768,6 +770,8 @@ impl ConnectionDialog {
             &serial_parity_dropdown,
             &serial_flow_control_dropdown,
             &serial_custom_args_entry,
+            &serial_backspace_dropdown,
+            &serial_delete_dropdown,
             &k8s_kubeconfig_entry,
             &k8s_context_entry,
             &k8s_namespace_entry,
@@ -1051,6 +1055,8 @@ impl ConnectionDialog {
             serial_parity_dropdown,
             serial_flow_control_dropdown,
             serial_custom_args_entry,
+            serial_backspace_dropdown,
+            serial_delete_dropdown,
             k8s_kubeconfig_entry,
             k8s_context_entry,
             k8s_namespace_entry,

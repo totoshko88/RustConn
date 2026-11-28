@@ -238,6 +238,8 @@ pub(super) struct ConnectionDialogData<'a> {
     pub serial_parity_dropdown: &'a DropDown,
     pub serial_flow_control_dropdown: &'a DropDown,
     pub serial_custom_args_entry: &'a Entry,
+    pub serial_backspace_dropdown: &'a DropDown,
+    pub serial_delete_dropdown: &'a DropDown,
     // Kubernetes fields
     pub k8s_kubeconfig_entry: &'a Entry,
     pub k8s_context_entry: &'a Entry,
@@ -1337,6 +1339,8 @@ impl ConnectionDialogData<'_> {
                 self.serial_flow_control_dropdown.selected(),
             ),
             custom_args,
+            backspace_sends: BackspaceSends::from_index(self.serial_backspace_dropdown.selected()),
+            delete_sends: DeleteSends::from_index(self.serial_delete_dropdown.selected()),
         }
     }
 

@@ -209,6 +209,8 @@ impl ConnectionDialog {
         serial_parity_dropdown: &DropDown,
         serial_flow_control_dropdown: &DropDown,
         serial_custom_args_entry: &Entry,
+        serial_backspace_dropdown: &DropDown,
+        serial_delete_dropdown: &DropDown,
         k8s_kubeconfig_entry: &Entry,
         k8s_context_entry: &Entry,
         k8s_namespace_entry: &Entry,
@@ -454,6 +456,8 @@ impl ConnectionDialog {
         let serial_parity_dropdown = serial_parity_dropdown.clone();
         let serial_flow_control_dropdown = serial_flow_control_dropdown.clone();
         let serial_custom_args_entry = serial_custom_args_entry.clone();
+        let serial_backspace_dropdown = serial_backspace_dropdown.clone();
+        let serial_delete_dropdown = serial_delete_dropdown.clone();
         let k8s_kubeconfig_entry = k8s_kubeconfig_entry.clone();
         let k8s_context_entry = k8s_context_entry.clone();
         let k8s_namespace_entry = k8s_namespace_entry.clone();
@@ -716,6 +720,8 @@ impl ConnectionDialog {
                 serial_parity_dropdown: &serial_parity_dropdown,
                 serial_flow_control_dropdown: &serial_flow_control_dropdown,
                 serial_custom_args_entry: &serial_custom_args_entry,
+                serial_backspace_dropdown: &serial_backspace_dropdown,
+                serial_delete_dropdown: &serial_delete_dropdown,
                 k8s_kubeconfig_entry: &k8s_kubeconfig_entry,
                 k8s_context_entry: &k8s_context_entry,
                 k8s_namespace_entry: &k8s_namespace_entry,

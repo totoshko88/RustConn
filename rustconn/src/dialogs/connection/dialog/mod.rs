@@ -339,6 +339,8 @@ pub struct ConnectionDialog {
     serial_parity_dropdown: DropDown,
     serial_flow_control_dropdown: DropDown,
     serial_custom_args_entry: Entry,
+    serial_backspace_dropdown: DropDown,
+    serial_delete_dropdown: DropDown,
     // Kubernetes fields
     k8s_kubeconfig_entry: Entry,
     k8s_context_entry: Entry,

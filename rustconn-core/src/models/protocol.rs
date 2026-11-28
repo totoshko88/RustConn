@@ -163,6 +163,7 @@ impl ProtocolConfig {
             Self::Ssh(cfg) => (cfg.backspace_sends, cfg.delete_sends),
             Self::Telnet(cfg) => (cfg.backspace_sends, cfg.delete_sends),
             Self::Mosh(cfg) => (cfg.backspace_sends, cfg.delete_sends),
+            Self::Serial(cfg) => (cfg.backspace_sends, cfg.delete_sends),
             _ => (BackspaceSends::Automatic, DeleteSends::Automatic),
         }
     }
@@ -716,6 +717,26 @@ pub struct SerialConfig {
     /// Custom command-line arguments for the serial client
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub custom_args: Vec<String>,
+    /// What the Backspace key sends to the device.
+    ///
+    /// The console draws into the same VTE widget as SSH and Telnet, and the
+    /// devices people reach over a serial line (switches, routers, embedded
+    /// boards) are the ones that most often expect `^H` (`0x08`) where the
+    /// default sends DEL (`0x7f`) and that cannot be reconfigured from their end
+    /// (issue [#464](https://github.com/totoshko88/RustConn/issues/464), after
+    /// [#271](https://github.com/totoshko88/RustConn/issues/271)).
+    ///
+    /// `Automatic` is the pre-existing behaviour, so stored connections keep
+    /// working unchanged.
+    #[serde(default)]
+    pub backspace_sends: BackspaceSends,
+    /// What the Delete key sends to the device.
+    ///
+    /// Counterpart to [`SerialConfig::backspace_sends`]: `Automatic` sends the
+    /// VT220 sequence `\e[3~`, while a device that treats Delete as an erase key
+    /// needs `^H` or `^?` named explicitly.
+    #[serde(default)]
+    pub delete_sends: DeleteSends,
 }
 
 /// Direction of an SSH port forward
@@ -5000,6 +5021,37 @@ mod erase_mode_tests {
         assert_eq!(config.delete_sends, DeleteSends::Automatic);
     }
 
+    /// A serial connection saved before issue #464 has neither key either.
+    #[test]
+    fn serial_config_without_erase_fields_deserializes_to_automatic() {
+        let json = r#"{"device":"/dev/ttyUSB0","baud_rate":"b9600"}"#;
+        let config: SerialConfig =
+            serde_json::from_str(json).expect("legacy Serial JSON must still deserialize");
+        assert_eq!(config.backspace_sends, BackspaceSends::Automatic);
+        assert_eq!(config.delete_sends, DeleteSends::Automatic);
+    }
+    #[test]
+    fn serial_config_toml_without_erase_fields_deserializes_to_automatic() {
+        let config: SerialConfig = toml::from_str("device = \"/dev/ttyUSB0\"\n")
+            .expect("legacy Serial TOML must still deserialize");
+        assert_eq!(config.backspace_sends, BackspaceSends::Automatic);
+        assert_eq!(config.delete_sends, DeleteSends::Automatic);
+    }
+    /// The terminal reads the pair through `erase_modes`, so a serial console that
+    /// asks for `^H` must get it from there and not fall through to the defaults.
+    #[test]
+    fn serial_erase_modes_come_from_the_config() {
+        let config = ProtocolConfig::Serial(SerialConfig {
+            device: "/dev/ttyUSB0".to_string(),
+            backspace_sends: BackspaceSends::Backspace,
+            delete_sends: DeleteSends::Delete,
+            ..SerialConfig::default()
+        });
+        assert_eq!(
+            config.erase_modes(),
+            (BackspaceSends::Backspace, DeleteSends::Delete)
+        );
+    }
     /// The dropdown stores nothing but a row index, so `index()`/`from_index()`
     /// being inverse is what keeps the editor from saving a different value than
     /// the one on screen.

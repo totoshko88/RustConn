@@ -5,8 +5,8 @@
 
 use proptest::prelude::*;
 use rustconn_core::models::{
-    Connection, ProtocolConfig, SerialBaudRate, SerialConfig, SerialDataBits, SerialFlowControl,
-    SerialParity, SerialStopBits,
+    BackspaceSends, Connection, DeleteSends, ProtocolConfig, SerialBaudRate, SerialConfig,
+    SerialDataBits, SerialFlowControl, SerialParity, SerialStopBits,
 };
 use rustconn_core::protocol::{Protocol, SerialProtocol};
 
@@ -71,6 +71,12 @@ fn arb_custom_args() -> impl Strategy<Value = Vec<String>> {
     prop::collection::vec("[a-z0-9-]{1,10}", 0..3)
 }
 
+fn arb_backspace_sends() -> impl Strategy<Value = BackspaceSends> {
+    prop::sample::select(BackspaceSends::all())
+}
+fn arb_delete_sends() -> impl Strategy<Value = DeleteSends> {
+    prop::sample::select(DeleteSends::all())
+}
 fn arb_serial_config() -> impl Strategy<Value = SerialConfig> {
     (
         arb_device_path(),
@@ -80,9 +86,21 @@ fn arb_serial_config() -> impl Strategy<Value = SerialConfig> {
         arb_parity(),
         arb_flow_control(),
         arb_custom_args(),
+        arb_backspace_sends(),
+        arb_delete_sends(),
     )
         .prop_map(
-            |(device, baud_rate, data_bits, stop_bits, parity, flow_control, custom_args)| {
+            |(
+                device,
+                baud_rate,
+                data_bits,
+                stop_bits,
+                parity,
+                flow_control,
+                custom_args,
+                backspace_sends,
+                delete_sends,
+            )| {
                 SerialConfig {
                     device,
                     baud_rate,
@@ -91,6 +109,8 @@ fn arb_serial_config() -> impl Strategy<Value = SerialConfig> {
                     parity,
                     flow_control,
                     custom_args,
+                    backspace_sends,
+                    delete_sends,
                 }
             },
         )
@@ -128,6 +148,8 @@ proptest! {
         prop_assert_eq!(config.parity, SerialParity::None);
         prop_assert_eq!(config.flow_control, SerialFlowControl::None);
         prop_assert!(config.custom_args.is_empty());
+        prop_assert_eq!(config.backspace_sends, BackspaceSends::Automatic);
+        prop_assert_eq!(config.delete_sends, DeleteSends::Automatic);
     }
 
     /// SerialConfig serialization round-trip preserves all fields
@@ -142,6 +164,8 @@ proptest! {
         prop_assert_eq!(config.parity, deserialized.parity);
         prop_assert_eq!(config.flow_control, deserialized.flow_control);
         prop_assert_eq!(&config.custom_args, &deserialized.custom_args);
+        prop_assert_eq!(config.backspace_sends, deserialized.backspace_sends);
+        prop_assert_eq!(config.delete_sends, deserialized.delete_sends);
     }
 
     /// Serial connection round-trip preserves protocol config
@@ -162,6 +186,13 @@ proptest! {
             prop_assert_eq!(orig.stop_bits, deser.stop_bits);
             prop_assert_eq!(orig.parity, deser.parity);
             prop_assert_eq!(orig.flow_control, deser.flow_control);
+            prop_assert_eq!(orig.backspace_sends, deser.backspace_sends);
+            prop_assert_eq!(orig.delete_sends, deser.delete_sends);
+            // The mapping the terminal reads must agree with the stored fields.
+            prop_assert_eq!(
+                conn.protocol_config.erase_modes(),
+                (deser.backspace_sends, deser.delete_sends)
+            );
         } else {
             prop_assert!(false, "Expected Serial protocol config");
         }
