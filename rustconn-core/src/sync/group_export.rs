@@ -181,6 +181,12 @@ pub struct SyncGroup {
     /// SSH ProxyJump for inheritance (synced).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ssh_proxy_jump: Option<String>,
+
+    /// Whether the group's SSH connections are offered in Jump Host pickers
+    /// (issue #465); `None` inherits. Absent in files from 0.26.6 and earlier,
+    /// which load as `None`; those versions skip the key when reading.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offer_as_jump_host: Option<bool>,
 }
 
 /// A connection in the sync export.
@@ -276,6 +282,14 @@ pub struct SyncConnection {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub monitoring_config: Option<crate::monitoring::MonitoringConfig>,
 
+    /// Whether Jump Host pickers offer this connection (issue #465).
+    ///
+    /// Written only when it is off, as on [`Connection`]; a file from 0.26.6
+    /// or earlier has no key and loads as `true`, which is what those files
+    /// meant, because they never carried the flag.
+    #[serde(default = "default_true", skip_serializing_if = "is_true")]
+    pub offer_as_jump_host: bool,
+
     /// Last modification timestamp (used for conflict resolution).
     pub updated_at: DateTime<Utc>,
 }
@@ -311,9 +325,24 @@ impl SyncConnection {
             icon: conn.icon.clone(),
             highlight_rules: conn.highlight_rules.clone(),
             monitoring_config: conn.monitoring_config.clone(),
+            offer_as_jump_host: conn.offer_as_jump_host,
             updated_at: conn.updated_at,
         }
     }
+}
+
+/// Serde default for [`SyncConnection::offer_as_jump_host`].
+const fn default_true() -> bool {
+    true
+}
+
+/// Serde skip predicate for [`SyncConnection::offer_as_jump_host`].
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde's skip_serializing_if passes the field by reference"
+)]
+const fn is_true(value: &bool) -> bool {
+    *value
 }
 
 impl SyncGroup {
@@ -337,6 +366,7 @@ impl SyncGroup {
             domain: group.domain.clone(),
             ssh_auth_method: group.ssh_auth_method.clone(),
             ssh_proxy_jump: group.ssh_proxy_jump.clone(),
+            offer_as_jump_host: group.offer_as_jump_host,
         }
     }
 }
@@ -712,6 +742,7 @@ pub fn sync_connection_to_connection(sync_conn: &SyncConnection, group_id: Uuid)
     conn.highlight_rules.clone_from(&sync_conn.highlight_rules);
     conn.monitoring_config
         .clone_from(&sync_conn.monitoring_config);
+    conn.offer_as_jump_host = sync_conn.offer_as_jump_host;
     conn.updated_at = sync_conn.updated_at;
     conn.group_id = Some(group_id);
     conn
@@ -744,6 +775,7 @@ pub fn apply_sync_connection_update(conn: &mut Connection, sync_conn: &SyncConne
     conn.highlight_rules.clone_from(&sync_conn.highlight_rules);
     conn.monitoring_config
         .clone_from(&sync_conn.monitoring_config);
+    conn.offer_as_jump_host = sync_conn.offer_as_jump_host;
     conn.updated_at = sync_conn.updated_at;
 }
 
@@ -763,6 +795,7 @@ mod tests {
             domain: None,
             ssh_auth_method: Some(SshAuthMethod::PublicKey),
             ssh_proxy_jump: Some("bastion.example.com".to_owned()),
+            offer_as_jump_host: None,
         }
     }
 
@@ -787,6 +820,7 @@ mod tests {
             icon: None,
             highlight_rules: Vec::new(),
             monitoring_config: None,
+            offer_as_jump_host: true,
             updated_at: Utc::now(),
         }
     }
@@ -807,6 +841,7 @@ mod tests {
                 domain: None,
                 ssh_auth_method: None,
                 ssh_proxy_jump: None,
+                offer_as_jump_host: None,
             }],
             vec![sample_connection()],
             vec![VariableTemplate {
@@ -935,6 +970,7 @@ mod tests {
             domain: None,
             ssh_auth_method: None,
             ssh_proxy_jump: None,
+            offer_as_jump_host: None,
         };
         let json = serde_json::to_string(&group).unwrap();
         assert!(!json.contains("description"));
@@ -943,6 +979,7 @@ mod tests {
         assert!(!json.contains("domain"));
         assert!(!json.contains("ssh_auth_method"));
         assert!(!json.contains("ssh_proxy_jump"));
+        assert!(!json.contains("offer_as_jump_host"));
         let value = serde_json::to_value(&group).unwrap();
         assert!(value.get("id").is_none(), "an absent id was written");
     }
@@ -969,10 +1006,12 @@ mod tests {
             icon: None,
             highlight_rules: Vec::new(),
             monitoring_config: None,
+            offer_as_jump_host: true,
             updated_at: Utc::now(),
         };
         let json = serde_json::to_string(&conn).unwrap();
         assert!(!json.contains("\"tags\""));
+        assert!(!json.contains("\"offer_as_jump_host\""));
         assert!(!json.contains("\"custom_properties\""));
         assert!(!json.contains("\"highlight_rules\""));
         assert!(!json.contains("\"wol_config\""));
@@ -1131,6 +1170,73 @@ mod tests {
                 .unwrap()
                 .contains("monitoring")
         );
+    }
+
+    /// Issue #465: a connection opted out of Jump Host pickers stays opted out
+    /// on the Import side — through `from_connection`, the `.rcn` round trip,
+    /// and both the create and the update path. Before 0.26.7 the flag was not
+    /// carried, so every imported connection came back offered.
+    #[test]
+    fn jump_host_opt_out_survives_the_group_sync_round_trip() {
+        let mut conn = Connection::new_ssh("db-1".to_owned(), "10.0.1.20".to_owned(), 22);
+        conn.offer_as_jump_host = false;
+
+        let sync_conn = SyncConnection::from_connection(&conn, "Production");
+        assert!(!sync_conn.offer_as_jump_host);
+        let json = serde_json::to_string(&sync_conn).unwrap();
+        assert!(json.contains("\"offer_as_jump_host\":false"), "{json}");
+        let reparsed: SyncConnection = serde_json::from_str(&json).unwrap();
+        assert!(!reparsed.offer_as_jump_host);
+
+        let created = sync_connection_to_connection(&reparsed, Uuid::new_v4());
+        assert!(!created.offer_as_jump_host);
+
+        let mut existing = Connection::new_ssh("db-1".to_owned(), "10.0.1.20".to_owned(), 22);
+        apply_sync_connection_update(&mut existing, &reparsed);
+        assert!(!existing.offer_as_jump_host);
+
+        // Turning it back on on the Master turns it back on here.
+        let mut back_on = reparsed;
+        back_on.offer_as_jump_host = true;
+        apply_sync_connection_update(&mut existing, &back_on);
+        assert!(existing.offer_as_jump_host);
+    }
+
+    /// A `.rcn` written by 0.26.6 or earlier has no flag on its connections and
+    /// loads them as offered, which is what such a file meant.
+    #[test]
+    fn a_connection_without_the_jump_host_key_loads_as_offered() {
+        let mut value = serde_json::to_value(sample_connection()).unwrap();
+        let object = value.as_object_mut().unwrap();
+        assert!(!object.contains_key("offer_as_jump_host"));
+        object.remove("offer_as_jump_host");
+        let loaded: SyncConnection = serde_json::from_value(value).unwrap();
+        assert!(loaded.offer_as_jump_host);
+    }
+
+    /// The group-level choice rides along in `from_group` and the `.rcn` round
+    /// trip, all three values of it, and an old file without it inherits.
+    #[test]
+    fn group_jump_host_choice_survives_the_group_sync_round_trip() {
+        for choice in [None, Some(false), Some(true)] {
+            let mut group = ConnectionGroup::new("Bastions".to_owned());
+            group.offer_as_jump_host = choice;
+            let sync_group = SyncGroup::from_group(&group, "Prod/Bastions");
+            assert_eq!(sync_group.offer_as_jump_host, choice);
+            let json = serde_json::to_string(&sync_group).unwrap();
+            assert_eq!(
+                json.contains("offer_as_jump_host"),
+                choice.is_some(),
+                "{json}"
+            );
+            let reparsed: SyncGroup = serde_json::from_str(&json).unwrap();
+            assert_eq!(reparsed.offer_as_jump_host, choice);
+        }
+
+        let mut legacy = serde_json::to_value(sample_root_group()).unwrap();
+        legacy.as_object_mut().unwrap().remove("offer_as_jump_host");
+        let loaded: SyncGroup = serde_json::from_value(legacy).unwrap();
+        assert_eq!(loaded.offer_as_jump_host, None);
     }
 
     #[test]

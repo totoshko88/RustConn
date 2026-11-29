@@ -2356,3 +2356,64 @@ fn add_and_update_set_erase_keys_and_the_jump_host_opt_out() {
     let db = connections.iter().find(|c| c.name == "db-1").expect("db-1");
     assert!(db.offer_as_jump_host);
 }
+/// Issue #465: a group's Jump Host choice is set by `group create` and
+/// `group edit`, read by `group show`, and `inherit` clears it.
+#[test]
+fn group_create_edit_and_show_carry_the_jump_host_choice() {
+    use rustconn_core::config::ConfigManager;
+    let temp_dir = TempDir::new().expect("Failed to create temp dir");
+    let dir = temp_dir.path();
+    let load = |name: &str| {
+        ConfigManager::with_config_dir(dir.to_path_buf())
+            .load_groups()
+            .expect("load groups")
+            .into_iter()
+            .find(|g| g.name == name)
+            .expect("group exists")
+            .offer_as_jump_host
+    };
+    let show = |name: &str| {
+        let out = add_ok(&["group", "show", name, "--format", "json"], dir);
+        serde_json::from_str::<serde_json::Value>(&out).expect("group show prints JSON")
+            ["offer_as_jump_host"]
+            .clone()
+    };
+
+    add_ok(&["group", "create", "--name", "plain"], dir);
+    assert_eq!(load("plain"), None);
+    assert_eq!(show("plain"), serde_json::Value::Null);
+
+    add_ok(
+        &[
+            "group",
+            "create",
+            "--name",
+            "prod",
+            "--offer-as-jump-host",
+            "false",
+        ],
+        dir,
+    );
+    assert_eq!(load("prod"), Some(false));
+    assert_eq!(show("prod"), false);
+
+    add_ok(
+        &["group", "edit", "prod", "--offer-as-jump-host", "true"],
+        dir,
+    );
+    assert_eq!(load("prod"), Some(true));
+    assert_eq!(show("prod"), true);
+
+    add_ok(
+        &["group", "edit", "prod", "--offer-as-jump-host", "inherit"],
+        dir,
+    );
+    assert_eq!(load("prod"), None);
+    assert_eq!(show("prod"), serde_json::Value::Null);
+
+    let bad = run_cli(
+        &["group", "edit", "prod", "--offer-as-jump-host", "maybe"],
+        Some(dir),
+    );
+    assert!(!bad.status.success());
+}

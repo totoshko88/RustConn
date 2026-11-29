@@ -899,6 +899,7 @@ impl AppState {
                     updated.ssh_key_path = group.ssh_key_path.clone();
                     updated.ssh_proxy_jump = group.ssh_proxy_jump.clone();
                     updated.ssh_agent_socket = group.ssh_agent_socket.clone();
+                    updated.offer_as_jump_host = group.offer_as_jump_host;
                     updated.sort_order = group.sort_order;
                     updated.expect_rules = group.expect_rules.clone();
                     updated.post_login_scripts = group.post_login_scripts.clone();

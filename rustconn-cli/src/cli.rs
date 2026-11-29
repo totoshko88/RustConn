@@ -1941,6 +1941,11 @@ pub enum GroupCommands {
         /// "starred-symbolic")
         #[arg(long)]
         icon: Option<String>,
+
+        /// Whether the GUI's Jump Host pickers list this group's SSH
+        /// connections: true, false, or inherit from the parent [default: inherit]
+        #[arg(long, value_name = "CHOICE", value_parser = ["true", "false", "inherit"])]
+        offer_as_jump_host: Option<String>,
     },
 
     /// Delete a group
@@ -2012,6 +2017,13 @@ pub enum GroupCommands {
         /// SSH agent socket override for inheritance (local-only)
         #[arg(long)]
         ssh_agent_socket: Option<String>,
+
+        /// Whether the GUI's Jump Host pickers list this group's SSH
+        /// connections: true, false, or inherit from the parent group. The
+        /// nearest group that sets it decides; a connection's own
+        /// --offer-as-jump-host false still hides it
+        #[arg(long, value_name = "CHOICE", value_parser = ["true", "false", "inherit"])]
+        offer_as_jump_host: Option<String>,
 
         /// KeePass database (.kdbx) for the vault passwords of this group and
         /// the connections under it that set none of their own (local-only,

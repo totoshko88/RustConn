@@ -6,7 +6,7 @@
 #
 
 Name:           rustconn
-Version:        0.26.6
+Version:        0.26.7
 Release:        0
 # rpmlint caps Summary at 79 characters (summary-too-long, badness 200); the
 # protocol list belongs in %%description, which has room for all of it. Kept in
@@ -395,6 +395,11 @@ done
 %{_datadir}/icons/hicolor/*/apps/io.github.totoshko88.RustConn.*
 
 %changelog
+* Sun Nov 29 2026 Anton Isaiev <totoshko88@gmail.com> - 0.26.7-0
+- Version bump to 0.26.7
+- Added: a group decides whether its connections are offered as jump hosts (Inherit, Offer or Don't offer), with rustconn-cli group create and edit --offer-as-jump-host (#465)
+- Fixed: Group Sync carries the Offer as Jump Host switch and the group's choice, so imported connections keep their opt-out (#465)
+- Dependencies: curve25519-dalek 5.0.0 -> 5.1.0, gettext-sys 0.27.0 -> 0.27.1, ipnet 2.12.2 -> 2.12.3, zune-core 0.5.3 -> 0.5.4
 * Sat Nov 28 2026 Anton Isaiev <totoshko88@gmail.com> - 0.26.6-0
 - Version bump to 0.26.6
 - Added: right-click menu on the tabs of a tabbed window (#460); Backspace and Delete key choice for Serial connections (#464); sort order for the snippets list, stable by default (#466); group names in Jump Host lists and an Offer as Jump Host switch on SSH connections (#465)
