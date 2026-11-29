@@ -99,6 +99,7 @@ impl super::EmbeddedRdpWidget {
             #[cfg(feature = "rdp-embedded")]
             let ironrdp_tx = self.ironrdp_command_tx.clone();
             let container = self.container.clone();
+            let drawing_area = self.drawing_area.clone();
             let state = self.state.clone();
             let is_embedded = self.is_embedded.clone();
             #[cfg(feature = "rdp-embedded")]
@@ -131,6 +132,20 @@ impl super::EmbeddedRdpWidget {
                     );
                     return;
                 }
+
+                // Return focus to the session content as soon as the paste is
+                // accepted. Without this the Paste button keeps the keyboard focus
+                // it took on the click, so the operator's next Enter (aimed at the
+                // remote) re-activates the button and pastes a second time. It also
+                // lets the auto-hide controller see focus leave the toolbar and
+                // fold the pill back to its handle.
+                //
+                // Deliberately only when the paste is accepted: the early returns
+                // above (clipboard sharing off, not connected / View Only) leave
+                // focus on the button, which is fine — the toolbar is still revealed
+                // and the operator is mid-action, so a follow-up Enter re-pasting is
+                // at most harmless, and stealing focus there would just flicker.
+                drawing_area.grab_focus();
 
                 // Use the root widget's display for clipboard access —
                 // on Wayland the clipboard is tied to the focused surface.
