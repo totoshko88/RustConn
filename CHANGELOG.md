@@ -5,11 +5,14 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.26.7] - 2026-11-29
 ### Added
 - **A group decides whether its connections are offered as jump hosts — issue [#465](https://github.com/totoshko88/RustConn/issues/465), requested by @fp1us** — the group editor's **SSH** page has an **Offer as Jump Host** row with **Inherit**, **Offer** and **Don't offer**, outside the **SSH Settings** switch so turning that off does not reset it. The nearest group in the chain that sets **Offer** or **Don't offer** decides for the SSH connections beneath it, so a **Bastions** subgroup set to **Offer** stays listed inside a group set to **Don't offer**; with no group deciding, connections are offered as before. A connection's own **Offer as Jump Host** switch turned off still keeps it out of the lists whatever its groups say, and a gateway a connection or group already uses stays listed in that one's picker. All five Jump Host pickers follow the rule, which lives in `jump_host_candidates`. Groups saved earlier load as **Inherit**, and the choice travels with Simple Sync, Group Sync and file import. `rustconn-cli group create` and `group edit` take `--offer-as-jump-host true|false|inherit`, and `group show` reports it (`null` in JSON for inherit). (`rustconn-core/src/models/group.rs`, `rustconn-core/src/connection/jump_candidates.rs`, `rustconn/src/window/edit_group.rs`, `rustconn/src/state/sync.rs`, `rustconn-cli/src/cli.rs`, `rustconn-cli/src/commands/group.rs`, `po/`, `docs/USER_GUIDE.md`, `docs/CLI_REFERENCE.md`)
 ### Fixed
 - **Group Sync dropped the Jump Host opt-out — issue [#465](https://github.com/totoshko88/RustConn/issues/465)** — the `.rcn` file a Group Sync Master writes did not carry a connection's **Offer as Jump Host** switch, added in 0.26.6, so every connection the Import side created or updated came back offered in the Jump Host pickers. `SyncConnection` and `SyncGroup` now carry the connection's switch and the group's choice, and `from_connection`, `from_group`, `sync_connection_to_connection`, `apply_sync_connection_update` and the group creation in `GroupSyncPlan` apply them. A file written by 0.26.6 or earlier has neither key and loads as before (connections offered, groups inheriting), and older versions skip the new keys. A group's choice reaches the Import side when the group is created there; like the group's other inherited settings, a later change on the Master is not applied to a group that already exists. (`rustconn-core/src/sync/group_export.rs`, `rustconn-core/src/sync/group_apply.rs`)
+
+### Dependencies
+- **curve25519-dalek 5.0.0 → 5.1.0**, **gettext-sys 0.27.0 → 0.27.1**, **ipnet 2.12.2 → 2.12.3**, **zune-core 0.5.3 → 0.5.4**
 
 ## [0.26.6] - 2026-11-28
 ### Added
