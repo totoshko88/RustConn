@@ -967,6 +967,41 @@ pub fn show_edit_group_dialog(
         update_fn(row.selected());
     });
 
+    // Group-level "Offer as Jump Host" (issue #465). Outside the SSH expander on
+    // purpose: switching the expander off clears every field inside it, and
+    // this choice is about which connections the pickers list, not about the
+    // SSH settings the group hands down. 0 = inherit, 1 = offer, 2 = don't.
+    let parent_offers = {
+        let state_ref = state.borrow();
+        let all_groups = state_ref.list_groups_owned();
+        group.parent_id.is_none_or(|parent| {
+            rustconn_core::connection::group_offers_jump_hosts(parent, &all_groups)
+        })
+    };
+    let jump_offer_list =
+        gtk4::StringList::new(&[&i18n("Inherit"), &i18n("Offer"), &i18n("Don't offer")]);
+    let jump_offer_row = adw::ComboRow::builder()
+        .title(i18n("Offer as Jump Host"))
+        .model(&jump_offer_list)
+        .build();
+    jump_offer_row.set_selected(match group.offer_as_jump_host {
+        None => 0,
+        Some(true) => 1,
+        Some(false) => 2,
+    });
+    let jump_offer_subtitle = move |selected: u32| {
+        if selected == 0 && !parent_offers {
+            i18n("Inherited from a parent group: not offered")
+        } else {
+            i18n("Whether SSH connections in this group are listed when choosing a jump host")
+        }
+    };
+    jump_offer_row.set_subtitle(&jump_offer_subtitle(jump_offer_row.selected()));
+    jump_offer_row.connect_selected_notify(move |row| {
+        row.set_subtitle(&jump_offer_subtitle(row.selected()));
+    });
+    ssh_settings_group.add(&jump_offer_row);
+
     // === Cloud Sync Section (root groups only) ===
     let sync_content = make_page_content();
     let sync_mode_list =
@@ -1662,6 +1697,7 @@ pub fn show_edit_group_dialog(
     let credentials_expander_clone = credentials_expander;
     let ssh_expander_clone = ssh_expander;
     let ssh_jump_host_dropdown_clone = ssh_jump_host_dropdown;
+    let jump_offer_row_clone = jump_offer_row;
     let variable_dropdown_clone = variable_dropdown;
     let dynamic_expander_clone = dynamic_expander;
     let dynamic_script_row_clone = dynamic_script_row;
@@ -1855,6 +1891,13 @@ pub fn show_edit_group_dialog(
                     updated.ssh_fallback_jump_host_ids = Vec::new();
                     updated.ssh_agent_socket = None;
                 }
+
+                // Independent of the SSH expander, like the row itself.
+                updated.offer_as_jump_host = match jump_offer_row_clone.selected() {
+                    1 => Some(true),
+                    2 => Some(false),
+                    _ => None,
+                };
 
                 // Update Cloud Sync mode (only meaningful for root groups)
                 updated.sync_mode = match sync_mode_row_clone.selected() {

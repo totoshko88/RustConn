@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 08:17-0800\n"
+"POT-Creation-Date: 2026-11-28 20:26-0800\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Kazakh\n"
@@ -57,13 +57,13 @@ msgstr "OK"
 #: rustconn/src/terminal/safe_paste.rs:166
 #: rustconn/src/terminal/split_close.rs:272
 #: rustconn/src/terminal/split_close.rs:320
-#: rustconn/src/terminal/tab_menu.rs:431 rustconn/src/terminal/tab_menu.rs:722
-#: rustconn/src/terminal/tab_menu.rs:1105 rustconn/src/vault_ops.rs:315
+#: rustconn/src/terminal/tab_menu.rs:438 rustconn/src/terminal/tab_menu.rs:729
+#: rustconn/src/terminal/tab_menu.rs:1112 rustconn/src/vault_ops.rs:315
 #: rustconn/src/window/batch_edit.rs:69 rustconn/src/window/clusters.rs:379
 #: rustconn/src/window/clusters.rs:434
 #: rustconn/src/window/connection_dialogs.rs:993
-#: rustconn/src/window/edit_group.rs:2043
-#: rustconn/src/window/edit_group.rs:2092
+#: rustconn/src/window/edit_group.rs:2086
+#: rustconn/src/window/edit_group.rs:2135
 #: rustconn/src/window/group_broadcast.rs:267
 #: rustconn/src/window/key_setup.rs:1022 rustconn/src/window/mc_launch.rs:457
 #: rustconn/src/window/mod.rs:578
@@ -189,7 +189,7 @@ msgstr "Жөндеу журналы"
 #: rustconn/src/dialogs/terminal_search.rs:151
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:640
 #: rustconn/src/dialogs/widgets.rs:1116 rustconn/src/split_view/adapter.rs:1489
-#: rustconn/src/terminal/tab_menu.rs:723 rustconn/src/vault_ops.rs:65
+#: rustconn/src/terminal/tab_menu.rs:730 rustconn/src/vault_ops.rs:65
 #: rustconn/src/window/mod.rs:579
 #: rustconn/src/window/network_tools/share.rs:258
 #: rustconn/src/window/network_tools/share.rs:620
@@ -584,7 +584,8 @@ msgstr "Жылдам қосылу"
 #: rustconn/src/dialogs/import/mod.rs:62 rustconn/src/dialogs/import/mod.rs:63
 #: rustconn/src/dialogs/settings/cloud_sync_tab.rs:184
 #: rustconn/src/dialogs/shortcuts.rs:193 rustconn/src/dialogs/widgets.rs:1120
-#: rustconn/src/split_view/bridge.rs:2185 rustconn/src/window/edit_group.rs:973
+#: rustconn/src/split_view/bridge.rs:2185
+#: rustconn/src/window/edit_group.rs:1008
 msgid "Import"
 msgstr "Импорт"
 
@@ -620,7 +621,7 @@ msgstr "Оңға бөлу"
 #: rustconn/src/dialogs/shortcuts.rs:222 rustconn/src/sidebar_ui.rs:580
 #: rustconn/src/split_view/adapter.rs:212
 #: rustconn/src/terminal/split_close.rs:321
-#: rustconn/src/terminal/tab_menu.rs:1468
+#: rustconn/src/terminal/tab_menu.rs:1475
 msgid "Remove Split"
 msgstr "Бөлуді алып тастау"
 
@@ -645,28 +646,28 @@ msgid "Switch Tab"
 msgstr "Қойындыны ауыстыру"
 
 #: rustconn/src/dialogs/command_palette.rs:708 rustconn/src/sidebar_ui.rs:632
-#: rustconn/src/terminal/script_recorder.rs:186
-#: rustconn/src/terminal/tab_menu.rs:1588
-#: rustconn/src/terminal/tab_menu_hosted.rs:201
+#: rustconn/src/terminal/script_recorder.rs:202
+#: rustconn/src/terminal/tab_menu.rs:1595
+#: rustconn/src/terminal/tab_menu_hosted.rs:204
 msgid "Share Session (read-only)"
 msgstr "Сеансты бөлісу (тек оқу)"
 
 #: rustconn/src/dialogs/command_palette.rs:709
-#: rustconn/src/terminal/tab_menu.rs:1586
-#: rustconn/src/terminal/tab_menu_hosted.rs:199
+#: rustconn/src/terminal/tab_menu.rs:1593
+#: rustconn/src/terminal/tab_menu_hosted.rs:202
 msgid "Stop Sharing"
 msgstr "Бөлісуді тоқтату"
 
 #: rustconn/src/dialogs/command_palette.rs:710
-#: rustconn/src/terminal/script_recorder.rs:176
-#: rustconn/src/terminal/tab_menu.rs:1574
-#: rustconn/src/terminal/tab_menu_hosted.rs:187
+#: rustconn/src/terminal/script_recorder.rs:192
+#: rustconn/src/terminal/tab_menu.rs:1581
+#: rustconn/src/terminal/tab_menu_hosted.rs:190
 msgid "Stop Script Recording"
 msgstr "Скрипт жазуды тоқтату"
 
 #: rustconn/src/dialogs/command_palette.rs:711
-#: rustconn/src/terminal/script_recorder.rs:190
-#: rustconn/src/terminal/tab_menu.rs:1603
+#: rustconn/src/terminal/script_recorder.rs:206
+#: rustconn/src/terminal/tab_menu.rs:1610
 msgid "Start TFTP Server"
 msgstr "TFTP серверін іске қосу"
 
@@ -675,8 +676,8 @@ msgid "Edit Remote File"
 msgstr "Қашықтағы файлды өңдеу"
 
 #: rustconn/src/dialogs/command_palette.rs:713
-#: rustconn/src/terminal/tab_menu.rs:1554
-#: rustconn/src/terminal/tab_menu_hosted.rs:177
+#: rustconn/src/terminal/tab_menu.rs:1561
+#: rustconn/src/terminal/tab_menu_hosted.rs:180
 msgid "Terminal Theme…"
 msgstr "Терминал тақырыбы…"
 
@@ -790,8 +791,8 @@ msgstr "Терминал шығысын файлға сақтау"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:344
 #: rustconn/src/dialogs/settings/monitoring_tab.rs:172
-#: rustconn/src/terminal/tab_menu.rs:1452
-#: rustconn/src/terminal/tab_menu_hosted.rs:157
+#: rustconn/src/terminal/tab_menu.rs:1459
+#: rustconn/src/terminal/tab_menu_hosted.rs:160
 msgid "Activity Monitor"
 msgstr "Белсенділік мониторы"
 
@@ -970,7 +971,7 @@ msgstr "Бөлектеу ережелері жоқ"
 #: rustconn/src/dialogs/connection/advanced_tab.rs:638
 #: rustconn/src/dialogs/connection/automation_tab.rs:174
 #: rustconn/src/dialogs/settings/mod.rs:404
-#: rustconn/src/window/edit_group.rs:1334
+#: rustconn/src/window/edit_group.rs:1369
 msgid "Add Rule"
 msgstr "Ереже қосу"
 
@@ -1038,7 +1039,7 @@ msgstr "Жаһандық параметрді пайдалану"
 #: rustconn/src/dialogs/connection/advanced_tab.rs:827
 #: rustconn/src/dialogs/connection/dialog/rows.rs:450
 #: rustconn/src/dialogs/settings/ui_tab.rs:664
-#: rustconn/src/window/edit_group.rs:2374
+#: rustconn/src/window/edit_group.rs:2417
 msgid "Enabled"
 msgstr "Қосылған"
 
@@ -1082,8 +1083,8 @@ msgstr "Ережені қосу"
 #: rustconn/src/dialogs/connection/dialog/rows.rs:288
 #: rustconn/src/dialogs/connection/dialog/rows.rs:290
 #: rustconn/src/dialogs/settings/mod.rs:2039
-#: rustconn/src/window/edit_group.rs:2210
-#: rustconn/src/window/edit_group.rs:2212
+#: rustconn/src/window/edit_group.rs:2253
+#: rustconn/src/window/edit_group.rs:2255
 msgid "Delete rule"
 msgstr "Ережені жою"
 
@@ -1093,17 +1094,17 @@ msgid "Delete highlight rule"
 msgstr "Бөлектеу ережесін жою"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:103
-#: rustconn/src/window/edit_group.rs:1225
+#: rustconn/src/window/edit_group.rs:1260
 msgid "Expect Rules"
 msgstr "Күту ережелері"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:104
-#: rustconn/src/window/edit_group.rs:1226
+#: rustconn/src/window/edit_group.rs:1261
 msgid "Auto-respond to terminal patterns (priority order)"
 msgstr "Терминал үлгілеріне автоматты жауап беру (басымдық реті)"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:115
-#: rustconn/src/window/edit_group.rs:1235
+#: rustconn/src/window/edit_group.rs:1270
 msgid ""
 "Responses support ${password}, ${username}, and ${VARIABLE_NAME} "
 "placeholders resolved at connection time"
@@ -1112,22 +1113,22 @@ msgstr ""
 "{VARIABLE_NAME} толтырғыштарын қолдайды"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:128
-#: rustconn/src/window/edit_group.rs:1248
+#: rustconn/src/window/edit_group.rs:1283
 msgid "No expect rules"
 msgstr "Expect ережелері жоқ"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:139
-#: rustconn/src/window/edit_group.rs:1264
+#: rustconn/src/window/edit_group.rs:1299
 msgid "From Template"
 msgstr "Үлгіден"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:140
-#: rustconn/src/window/edit_group.rs:1265
+#: rustconn/src/window/edit_group.rs:1300
 msgid "Add rules from a built-in template"
 msgstr "Кірістірілген үлгіден ережелер қосу"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:185
-#: rustconn/src/window/edit_group.rs:1499
+#: rustconn/src/window/edit_group.rs:1534
 msgid "Auto-run Scripts"
 msgstr "Автоіске қосылатын скрипттер"
 
@@ -1138,13 +1139,13 @@ msgstr ""
 "Осы қосылымның сеансы басталғаннан кейін орындалатын кітапхана скрипттері"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:196
-#: rustconn/src/window/edit_group.rs:1509
+#: rustconn/src/window/edit_group.rs:1544
 msgid "No auto-run scripts"
 msgstr "Автоіске қосылатын скрипттер жоқ"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:202
-#: rustconn/src/window/edit_group.rs:1471
-#: rustconn/src/window/edit_group.rs:1514
+#: rustconn/src/window/edit_group.rs:1506
+#: rustconn/src/window/edit_group.rs:1549
 msgid "Add Script"
 msgstr "Скрипт қосу"
 
@@ -1169,7 +1170,7 @@ msgid "Add Macro"
 msgstr "Макрос қосу"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:246
-#: rustconn/src/window/edit_group.rs:1380
+#: rustconn/src/window/edit_group.rs:1415
 msgid "Pattern Tester"
 msgstr "Үлгі тексергіш"
 
@@ -1182,18 +1183,18 @@ msgid "Test text against patterns"
 msgstr "Мәтінді үлгілерге тексеру"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:257
-#: rustconn/src/window/edit_group.rs:1397
+#: rustconn/src/window/edit_group.rs:1432
 msgid "Test Input"
 msgstr "Тест енгізу"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:262
-#: rustconn/src/window/edit_group.rs:1391
-#: rustconn/src/window/edit_group.rs:1412
+#: rustconn/src/window/edit_group.rs:1426
+#: rustconn/src/window/edit_group.rs:1447
 msgid "Enter text to test"
 msgstr "Тексеру үшін мәтін енгізіңіз"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:268
-#: rustconn/src/window/edit_group.rs:1401
+#: rustconn/src/window/edit_group.rs:1436
 msgid "Result"
 msgstr "Нәтиже"
 
@@ -1325,7 +1326,7 @@ msgid "e.g., ChromaTerm for syntax highlighting"
 msgstr "мысалы, синтаксисті бөлектеу үшін ChromaTerm"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:545
-#: rustconn/src/window/edit_group.rs:2044
+#: rustconn/src/window/edit_group.rs:2087
 msgid "Enable"
 msgstr "Қосу"
 
@@ -1348,15 +1349,15 @@ msgstr "Пәрменге берілетін, бос орынмен ажырат�
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:622
 #: rustconn/src/dialogs/connection/automation_tab.rs:624
-#: rustconn/src/window/edit_group.rs:2679
-#: rustconn/src/window/edit_group.rs:2683
+#: rustconn/src/window/edit_group.rs:2722
+#: rustconn/src/window/edit_group.rs:2726
 msgid "Delete script from the library"
 msgstr "Скриптті кітапханадан жою"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:630
 #: rustconn/src/dialogs/connection/automation_tab.rs:632
-#: rustconn/src/window/edit_group.rs:2690
-#: rustconn/src/window/edit_group.rs:2694
+#: rustconn/src/window/edit_group.rs:2733
+#: rustconn/src/window/edit_group.rs:2737
 msgid "Remove from this list"
 msgstr "Осы тізімнен алып тастау"
 
@@ -1560,8 +1561,8 @@ msgid "Logging"
 msgstr "Журналдау"
 
 #: rustconn/src/dialogs/connection/dialog/build.rs:424
-#: rustconn/src/i18n_markers.rs:34 rustconn/src/window/edit_group.rs:1149
-#: rustconn/src/window/edit_group.rs:1640
+#: rustconn/src/i18n_markers.rs:34 rustconn/src/window/edit_group.rs:1184
+#: rustconn/src/window/edit_group.rs:1675
 msgid "Automation"
 msgstr "Автоматтандыру"
 
@@ -2090,54 +2091,54 @@ msgid "Protected value (masked)"
 msgstr "Қорғалған мән (маскаланған)"
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:275
-#: rustconn/src/window/edit_group.rs:2198
+#: rustconn/src/window/edit_group.rs:2241
 msgid "Move up (higher priority)"
 msgstr "Жоғары жылжыту (жоғары басымдық)"
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:277
-#: rustconn/src/window/edit_group.rs:2200
+#: rustconn/src/window/edit_group.rs:2243
 msgid "Move rule up"
 msgstr "Ережені жоғары жылжыту"
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:281
-#: rustconn/src/window/edit_group.rs:2204
+#: rustconn/src/window/edit_group.rs:2247
 msgid "Move down (lower priority)"
 msgstr "Төмен жылжыту (төмен басымдық)"
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:284
-#: rustconn/src/window/edit_group.rs:2206
+#: rustconn/src/window/edit_group.rs:2249
 msgid "Move rule down"
 msgstr "Ережені төмен жылжыту"
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:299
-#: rustconn/src/window/edit_group.rs:2221
+#: rustconn/src/window/edit_group.rs:2264
 msgid "Pattern:"
 msgstr "Үлгі:"
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:305
-#: rustconn/src/window/edit_group.rs:2227
+#: rustconn/src/window/edit_group.rs:2270
 msgid "Regex pattern (e.g., password:\\s*$)"
 msgstr "Regex үлгісі (мыс. password:\\s*$)"
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:306
-#: rustconn/src/window/edit_group.rs:2228
+#: rustconn/src/window/edit_group.rs:2271
 msgid "Regular expression to match against terminal output"
 msgstr "Терминал шығысымен салыстыру үшін тұрақты өрнек"
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:315
-#: rustconn/src/window/edit_group.rs:2237
+#: rustconn/src/window/edit_group.rs:2280
 msgid "Response:"
 msgstr "Жауап:"
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:321
-#: rustconn/src/window/edit_group.rs:2243
+#: rustconn/src/window/edit_group.rs:2286
 msgid "Text to send (e.g., ${password}\\n)"
 msgstr ""
 "Жіберілетін мәтін (мыс., ${password}\n"
 ")"
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:323
-#: rustconn/src/window/edit_group.rs:2245
+#: rustconn/src/window/edit_group.rs:2288
 msgid ""
 "Response to send when pattern matches. Use ${password}, ${username}, or $"
 "{VAR_NAME} for variables."
@@ -2146,78 +2147,78 @@ msgstr ""
 "{username} немесе ${VAR_NAME} пайдаланыңыз."
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:331
-#: rustconn/src/window/edit_group.rs:2253
+#: rustconn/src/window/edit_group.rs:2296
 msgid "Insert a variable placeholder"
 msgstr "Айнымалы толтырғышын кірістіру"
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:334
-#: rustconn/src/window/edit_group.rs:2255
+#: rustconn/src/window/edit_group.rs:2298
 msgid "Insert variable"
 msgstr "Айнымалыны кірістіру"
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:345
-#: rustconn/src/window/edit_group.rs:2267
+#: rustconn/src/window/edit_group.rs:2310
 msgid "Built-in"
 msgstr "Кірістірілген"
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:352
-#: rustconn/src/window/edit_group.rs:2274
+#: rustconn/src/window/edit_group.rs:2317
 msgid "Connection password"
 msgstr "Қосылым құпия сөзі"
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:353
-#: rustconn/src/window/edit_group.rs:2275
+#: rustconn/src/window/edit_group.rs:2318
 msgid "Connection username"
 msgstr "Қосылым пайдаланушы аты"
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:354
-#: rustconn/src/window/edit_group.rs:2276
+#: rustconn/src/window/edit_group.rs:2319
 msgid "Connection host"
 msgstr "Қосылым хосты"
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:355
-#: rustconn/src/window/edit_group.rs:2277
+#: rustconn/src/window/edit_group.rs:2320
 msgid "Connection port"
 msgstr "Қосылым порты"
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:383
 #: rustconn/src/dialogs/password_generator.rs:225
-#: rustconn/src/window/edit_group.rs:2307
+#: rustconn/src/window/edit_group.rs:2350
 msgid "Special"
 msgstr "Арнайы таңбалар"
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:393
-#: rustconn/src/window/edit_group.rs:2317
+#: rustconn/src/window/edit_group.rs:2360
 msgid "Newline (Enter key)"
 msgstr "Жаңа жол (Enter пернесі)"
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:424
-#: rustconn/src/window/edit_group.rs:2348
+#: rustconn/src/window/edit_group.rs:2391
 msgid "Priority:"
 msgstr "Басымдық:"
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:433
-#: rustconn/src/window/edit_group.rs:2357
+#: rustconn/src/window/edit_group.rs:2400
 msgid "Higher priority rules are checked first"
 msgstr "Жоғары басымдықты ережелер бірінші тексеріледі"
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:437
-#: rustconn/src/window/edit_group.rs:2361
+#: rustconn/src/window/edit_group.rs:2404
 msgid "Timeout:"
 msgstr "Уақыт шегі:"
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:446
-#: rustconn/src/window/edit_group.rs:2370
+#: rustconn/src/window/edit_group.rs:2413
 msgid "Timeout in milliseconds (0 = no timeout)"
 msgstr "Уақыт шегі миллисекундпен (0 = шексіз)"
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:455
-#: rustconn/src/window/edit_group.rs:2378
+#: rustconn/src/window/edit_group.rs:2421
 msgid "One-shot"
 msgstr "Бір рет"
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:457
-#: rustconn/src/window/edit_group.rs:2380
+#: rustconn/src/window/edit_group.rs:2423
 msgid "Fire only once, then remove the rule"
 msgstr "Тек бір рет іске қосу, содан кейін ережені жою"
 
@@ -2362,7 +2363,7 @@ msgid "Discard"
 msgstr "Бас тарту"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:98
-#: rustconn/src/window/edit_group.rs:1596
+#: rustconn/src/window/edit_group.rs:1631
 msgid "Identity"
 msgstr "Сәйкестік"
 
@@ -2449,6 +2450,7 @@ msgid "Direct ignores a jump host inherited from a group or globally"
 msgstr "Тікелей топтан немесе жаһандық түрде мұраланған аралық хостты елемейді"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:212
+#: rustconn/src/window/edit_group.rs:984
 msgid "Offer as Jump Host"
 msgstr "Аралық хост ретінде ұсыну"
 
@@ -2533,7 +2535,7 @@ msgstr "Айнымалы"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:299
 #: rustconn/src/window/connection_dialogs.rs:508
-#: rustconn/src/window/edit_group.rs:257
+#: rustconn/src/window/edit_group.rs:257 rustconn/src/window/edit_group.rs:982
 msgid "Inherit"
 msgstr "Мұралау"
 
@@ -2546,7 +2548,7 @@ msgid "None"
 msgstr "Жоқ"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:301
-#: rustconn/src/dialogs/script.rs:239 rustconn/src/window/edit_group.rs:1077
+#: rustconn/src/dialogs/script.rs:239 rustconn/src/window/edit_group.rs:1112
 msgid "Script"
 msgstr "Скрипт"
 
@@ -2629,7 +2631,7 @@ msgstr "Топ"
 #: rustconn/src/dialogs/export.rs:426 rustconn/src/dialogs/snippet.rs:200
 #: rustconn/src/dialogs/template.rs:535
 #: rustconn/src/window/connection_dialogs.rs:739
-#: rustconn/src/window/edit_group.rs:1563
+#: rustconn/src/window/edit_group.rs:1598
 msgid "Description"
 msgstr "Сипаттама"
 
@@ -2642,7 +2644,7 @@ msgid "Registered"
 msgstr "Тіркелген"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:570
-#: rustconn/src/window/edit_group.rs:1631
+#: rustconn/src/window/edit_group.rs:1666
 msgid "Dynamic"
 msgstr "Динамикалық"
 
@@ -5681,7 +5683,7 @@ msgstr "Барлық қосылым тарихы жазбалары біржол
 #: rustconn/src/dialogs/history.rs:200
 #: rustconn/src/embedded_web/navigation.rs:508
 #: rustconn/src/terminal/playback.rs:255 rustconn/src/window/edit_group.rs:703
-#: rustconn/src/window/edit_group.rs:1185
+#: rustconn/src/window/edit_group.rs:1220
 msgid "Clear"
 msgstr "Тазалау"
 
@@ -6175,8 +6177,9 @@ msgstr "RustConn файлын таңдау"
 
 #: rustconn/src/dialogs/import/sources.rs:680
 #: rustconn/src/dialogs/settings/cloud_sync_tab.rs:38
-#: rustconn/src/window/edit_group.rs:975 rustconn/src/window/edit_group.rs:1026
-#: rustconn/src/window/edit_group.rs:1615
+#: rustconn/src/window/edit_group.rs:1010
+#: rustconn/src/window/edit_group.rs:1061
+#: rustconn/src/window/edit_group.rs:1650
 msgid "Cloud Sync"
 msgstr "Бұлттық синхрондау"
 
@@ -7433,8 +7436,8 @@ msgstr "Бұл жазба файлдарын дискіден біржола ж�
 #: rustconn/src/smart_folder_ui.rs:416 rustconn/src/smart_folder_ui.rs:476
 #: rustconn/src/window/clusters.rs:631 rustconn/src/window/edit_actions.rs:581
 #: rustconn/src/window/key_setup.rs:1023 rustconn/src/window/operations.rs:174
-#: rustconn/src/window/smart_folders.rs:173 rustconn/src/window/snippets.rs:460
-#: rustconn/src/window/snippets.rs:554 rustconn/src/window/templates.rs:151
+#: rustconn/src/window/smart_folders.rs:173 rustconn/src/window/snippets.rs:449
+#: rustconn/src/window/snippets.rs:511 rustconn/src/window/templates.rs:151
 msgid "Delete"
 msgstr "Жою"
 
@@ -7485,7 +7488,7 @@ msgstr "Импорт сәтсіз"
 #: rustconn/src/window/connection_dialogs.rs:939
 #: rustconn/src/window/edit_dialogs.rs:422
 #: rustconn/src/window/edit_dialogs.rs:526
-#: rustconn/src/window/edit_group.rs:1968 rustconn/src/window/workspaces.rs:375
+#: rustconn/src/window/edit_group.rs:2011 rustconn/src/window/workspaces.rs:375
 #: rustconn/src/window/workspaces.rs:390
 msgid "Error"
 msgstr "Қате"
@@ -7815,7 +7818,7 @@ msgid "Choose sync directory"
 msgstr "Синхрондау каталогын таңдау"
 
 #: rustconn/src/dialogs/settings/cloud_sync_tab.rs:69
-#: rustconn/src/window/edit_group.rs:2111
+#: rustconn/src/window/edit_group.rs:2154
 msgid "Select Sync Directory"
 msgstr "Синхрондау каталогын таңдау"
 
@@ -9186,7 +9189,7 @@ msgstr "Тексерілуде… YubiKey жыпылықтағанда оған 
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:2909
 #: rustconn/src/embedded_rdp/ui.rs:176 rustconn/src/embedded_vnc/ui.rs:371
-#: rustconn/src/sidebar/view.rs:890
+#: rustconn/src/sidebar/view.rs:892
 msgid "Connected"
 msgstr "Қосылған"
 
@@ -10221,7 +10224,7 @@ msgid "Find in Terminal"
 msgstr "Терминалда іздеу"
 
 #: rustconn/src/dialogs/shortcuts.rs:209 rustconn/src/dialogs/shortcuts.rs:811
-#: rustconn/src/terminal/tab_menu.rs:139
+#: rustconn/src/terminal/tab_menu.rs:141
 msgid "Close Tab"
 msgstr "Қойындыны жабу"
 
@@ -10448,7 +10451,7 @@ msgstr "Әдепкі:"
 msgid "Default value"
 msgstr "Әдепкі мән"
 
-#: rustconn/src/dialogs/snippet.rs:419 rustconn/src/window/snippets.rs:455
+#: rustconn/src/dialogs/snippet.rs:419 rustconn/src/window/snippets.rs:444
 msgid "Edit Snippet"
 msgstr "Үзіндіні өңдеу"
 
@@ -10804,7 +10807,7 @@ msgid "All"
 msgstr "Барлығы"
 
 #: rustconn/src/dialogs/template_manager.rs:70 rustconn/src/sidebar/mod.rs:1053
-#: rustconn/src/window/edit_group.rs:1607
+#: rustconn/src/window/edit_group.rs:1642
 msgid "SSH"
 msgstr "SSH"
 
@@ -10835,7 +10838,7 @@ msgstr ""
 #: rustconn/src/sidebar_ui.rs:681 rustconn/src/smart_folder_ui.rs:414
 #: rustconn/src/smart_folder_ui.rs:453
 #: rustconn/src/window/network_tools/remote_edit.rs:97
-#: rustconn/src/window/snippets.rs:454
+#: rustconn/src/window/snippets.rs:443
 msgid "Edit"
 msgstr "Өңдеу"
 
@@ -12276,7 +12279,7 @@ msgstr "Қашықтағы алмасу буферінен файлдарды с
 #: rustconn/src/embedded_rdp/mod.rs:856 rustconn/src/embedded_vnc/ui.rs:162
 #: rustconn/src/split_view/adapter.rs:200 rustconn/src/terminal/config.rs:433
 #: rustconn/src/terminal/session_lifecycle.rs:816
-#: rustconn/src/terminal/spawn.rs:190 rustconn/src/terminal/tab_menu.rs:1381
+#: rustconn/src/terminal/spawn.rs:190 rustconn/src/terminal/tab_menu.rs:1388
 msgid "Reconnect"
 msgstr "Қайта қосылу"
 
@@ -12402,7 +12405,7 @@ msgid "RDP session running in external window"
 msgstr "RDP сеансы сыртқы терезеде жұмыс істеуде"
 
 #: rustconn/src/embedded_rdp/ui.rs:185 rustconn/src/session/vnc.rs:346
-#: rustconn/src/sidebar/view.rs:901 rustconn/src/window/remote_script.rs:209
+#: rustconn/src/sidebar/view.rs:903 rustconn/src/window/remote_script.rs:209
 #: rustconn/src/window/session_start.rs:546
 #: rustconn/src/window/session_start.rs:674
 msgid "Connection failed"
@@ -13015,27 +13018,27 @@ msgstr "Сыртқы терезеде жұмыс істеп тұр"
 msgid "Part of a split view"
 msgstr "Бөлінген көріністің бөлігі"
 
-#: rustconn/src/sidebar/view.rs:578
+#: rustconn/src/sidebar/view.rs:580
 msgid "Trash, {} deleted items"
 msgstr "Себет, жойылған элементтер: {}"
 
-#: rustconn/src/sidebar/view.rs:583
+#: rustconn/src/sidebar/view.rs:585
 msgid "{}, deleted"
 msgstr "{}, жойылған"
 
-#: rustconn/src/sidebar/view.rs:760
+#: rustconn/src/sidebar/view.rs:762
 msgid "Master — synced to cloud"
 msgstr "Негізгі — бұлтқа синхрондалған"
 
-#: rustconn/src/sidebar/view.rs:762
+#: rustconn/src/sidebar/view.rs:764
 msgid "Import — synced from cloud"
 msgstr "Импорт — бұлттан синхрондалған"
 
-#: rustconn/src/sidebar/view.rs:786
+#: rustconn/src/sidebar/view.rs:788
 msgid "Sync error: {}"
 msgstr "Синхрондау қатесі: {}"
 
-#: rustconn/src/sidebar/view.rs:895
+#: rustconn/src/sidebar/view.rs:897
 msgid "Connecting"
 msgstr "Қосылуда"
 
@@ -13096,7 +13099,7 @@ msgstr "Таңдаулыларға қосу"
 msgid "Duplicate as Range…"
 msgstr "Ауқым ретінде көшіру…"
 
-#: rustconn/src/sidebar_ui.rs:516 rustconn/src/terminal/tab_menu.rs:1520
+#: rustconn/src/sidebar_ui.rs:516 rustconn/src/terminal/tab_menu.rs:1527
 msgid "Duplicate via Wizard…"
 msgstr "Шебер арқылы көшіру…"
 
@@ -13106,7 +13109,7 @@ msgstr "Жаңа сеанс ашу"
 
 #: rustconn/src/sidebar_ui.rs:586 rustconn/src/split_view/adapter.rs:209
 #: rustconn/src/split_view/adapter.rs:1439
-#: rustconn/src/terminal/tab_menu.rs:1476
+#: rustconn/src/terminal/tab_menu.rs:1483
 msgid "Move to New Window"
 msgstr "Жаңа терезеге жылжыту"
 
@@ -13118,18 +13121,18 @@ msgstr "Үзіндіні орындау…"
 msgid "Session Log…"
 msgstr "Сеанс журналы…"
 
-#: rustconn/src/sidebar_ui.rs:620 rustconn/src/terminal/tab_menu.rs:1535
+#: rustconn/src/sidebar_ui.rs:620 rustconn/src/terminal/tab_menu.rs:1542
 msgid "Open SFTP"
 msgstr "SFTP ашу"
 
-#: rustconn/src/sidebar_ui.rs:622 rustconn/src/terminal/script_recorder.rs:194
-#: rustconn/src/terminal/tab_menu.rs:1596
+#: rustconn/src/sidebar_ui.rs:622 rustconn/src/terminal/script_recorder.rs:210
+#: rustconn/src/terminal/tab_menu.rs:1603
 msgid "Edit Remote File…"
 msgstr "Қашықтағы файлды өңдеу…"
 
-#: rustconn/src/sidebar_ui.rs:637 rustconn/src/terminal/script_recorder.rs:181
-#: rustconn/src/terminal/tab_menu.rs:1578
-#: rustconn/src/terminal/tab_menu_hosted.rs:191
+#: rustconn/src/sidebar_ui.rs:637 rustconn/src/terminal/script_recorder.rs:197
+#: rustconn/src/terminal/tab_menu.rs:1585
+#: rustconn/src/terminal/tab_menu_hosted.rs:194
 msgid "Record Script…"
 msgstr "Скриптті жазу…"
 
@@ -13618,48 +13621,48 @@ msgstr "Панельдер:"
 msgid "This session is shared read-only"
 msgstr "Бұл сеанс тек оқуға арналып бөлісілген"
 
-#: rustconn/src/terminal/tab_menu.rs:137
+#: rustconn/src/terminal/tab_menu.rs:139
 msgid "Close Tab…"
 msgstr "Қойындыны жабу…"
 
-#: rustconn/src/terminal/tab_menu.rs:370
+#: rustconn/src/terminal/tab_menu.rs:377
 msgid "Set Tab Group"
 msgstr "Қойынды тобын орнату"
 
-#: rustconn/src/terminal/tab_menu.rs:378
+#: rustconn/src/terminal/tab_menu.rs:385
 msgid "New group name…"
 msgstr "Жаңа топ атауы…"
 
-#: rustconn/src/terminal/tab_menu.rs:383
+#: rustconn/src/terminal/tab_menu.rs:390
 msgid "Enter a group name for this tab"
 msgstr "Бұл қойынды үшін топ атауын енгізіңіз"
 
-#: rustconn/src/terminal/tab_menu.rs:388
+#: rustconn/src/terminal/tab_menu.rs:395
 msgid "Existing groups:"
 msgstr "Бар топтар:"
 
-#: rustconn/src/terminal/tab_menu.rs:416
+#: rustconn/src/terminal/tab_menu.rs:423
 msgid "or enter a new name:"
 msgstr "немесе жаңа атау енгізіңіз:"
 
-#: rustconn/src/terminal/tab_menu.rs:432 rustconn/src/terminal/tab_menu.rs:1106
+#: rustconn/src/terminal/tab_menu.rs:439 rustconn/src/terminal/tab_menu.rs:1113
 #: rustconn/src/window/batch_edit.rs:71
 msgid "Apply"
 msgstr "Қолдану"
 
-#: rustconn/src/terminal/tab_menu.rs:711
+#: rustconn/src/terminal/tab_menu.rs:718
 msgid "Close all tabs in group “{}”?"
 msgstr "«{}» тобындағы барлық қойындыларды жабу керек пе?"
 
-#: rustconn/src/terminal/tab_menu.rs:719 rustconn/src/terminal/tab_menu.rs:1416
+#: rustconn/src/terminal/tab_menu.rs:726 rustconn/src/terminal/tab_menu.rs:1423
 msgid "Close All in Group"
 msgstr "Топтағы барлығын жабу"
 
-#: rustconn/src/terminal/tab_menu.rs:1087
+#: rustconn/src/terminal/tab_menu.rs:1094
 msgid "Rename Tab"
 msgstr "Қойындыны атауын өзгерту"
 
-#: rustconn/src/terminal/tab_menu.rs:1089
+#: rustconn/src/terminal/tab_menu.rs:1096
 msgid ""
 "The label names this tab only. Leave it empty to go back to the tab's own "
 "name."
@@ -13667,103 +13670,103 @@ msgstr ""
 "Белгі тек осы қойындыны атайды. Қойындының өз атауына оралу үшін оны бос "
 "қалдырыңыз."
 
-#: rustconn/src/terminal/tab_menu.rs:1095
 #: rustconn/src/terminal/tab_menu.rs:1102
+#: rustconn/src/terminal/tab_menu.rs:1109
 msgid "Tab name"
 msgstr "Қойынды атауы"
 
-#: rustconn/src/terminal/tab_menu.rs:1220
+#: rustconn/src/terminal/tab_menu.rs:1227
 msgid "Save Output"
 msgstr "Шығысты сақтау"
 
-#: rustconn/src/terminal/tab_menu.rs:1226
+#: rustconn/src/terminal/tab_menu.rs:1233
 msgid "Text files"
 msgstr "Мәтіндік файлдар"
 
-#: rustconn/src/terminal/tab_menu.rs:1252
+#: rustconn/src/terminal/tab_menu.rs:1259
 msgid "Output saved"
 msgstr "Шығыс сақталды"
 
-#: rustconn/src/terminal/tab_menu.rs:1262
+#: rustconn/src/terminal/tab_menu.rs:1269
 msgid "Could not save output"
 msgstr "Шығысты сақтау мүмкін болмады"
 
-#: rustconn/src/terminal/tab_menu.rs:1313
+#: rustconn/src/terminal/tab_menu.rs:1320
 msgid "Move to New Window on {}"
 msgstr "Мониторда жаңа терезеге жылжыту {}"
 
-#: rustconn/src/terminal/tab_menu.rs:1333
+#: rustconn/src/terminal/tab_menu.rs:1340
 msgid "Monitor {} ({})"
 msgstr "Монитор {} ({})"
 
-#: rustconn/src/terminal/tab_menu.rs:1334
+#: rustconn/src/terminal/tab_menu.rs:1341
 msgid "Monitor {}"
 msgstr "Монитор {}"
 
-#: rustconn/src/terminal/tab_menu.rs:1388
+#: rustconn/src/terminal/tab_menu.rs:1395
 msgid "Unpin Tab"
 msgstr "Қойындыны босату"
 
-#: rustconn/src/terminal/tab_menu.rs:1390
+#: rustconn/src/terminal/tab_menu.rs:1397
 msgid "Pin Tab"
 msgstr "Қойындыны бекіту"
 
-#: rustconn/src/terminal/tab_menu.rs:1402
-#: rustconn/src/terminal/tab_menu_hosted.rs:151
+#: rustconn/src/terminal/tab_menu.rs:1409
+#: rustconn/src/terminal/tab_menu_hosted.rs:154
 msgid "Rename Tab…"
 msgstr "Қойындыны атауын өзгерту…"
 
-#: rustconn/src/terminal/tab_menu.rs:1412
+#: rustconn/src/terminal/tab_menu.rs:1419
 msgid "Set Group…"
 msgstr "Топты орнату…"
 
-#: rustconn/src/terminal/tab_menu.rs:1414
+#: rustconn/src/terminal/tab_menu.rs:1421
 msgid "Remove from Group"
 msgstr "Топтан алып тастау"
 
-#: rustconn/src/terminal/tab_menu.rs:1426
+#: rustconn/src/terminal/tab_menu.rs:1433
 msgid "Remove from Tab Broadcast"
 msgstr "Таратудан алып тастау"
 
-#: rustconn/src/terminal/tab_menu.rs:1428
+#: rustconn/src/terminal/tab_menu.rs:1435
 msgid "Add to Tab Broadcast"
 msgstr "Таратуға қосу"
 
-#: rustconn/src/terminal/tab_menu.rs:1463
+#: rustconn/src/terminal/tab_menu.rs:1470
 msgid "Split with Other Tabs…"
 msgstr "Басқа қойындылармен бөлу…"
 
-#: rustconn/src/terminal/tab_menu.rs:1512
-#: rustconn/src/terminal/tab_menu_hosted.rs:161
+#: rustconn/src/terminal/tab_menu.rs:1519
+#: rustconn/src/terminal/tab_menu_hosted.rs:164
 msgid "Duplicate Tab"
 msgstr "Қойындыны көшірмелеу"
 
-#: rustconn/src/terminal/tab_menu.rs:1526
+#: rustconn/src/terminal/tab_menu.rs:1533
 msgid "Edit Connection…"
 msgstr "Қосылымды өңдеу…"
 
-#: rustconn/src/terminal/tab_menu.rs:1552
-#: rustconn/src/terminal/tab_menu_hosted.rs:176
+#: rustconn/src/terminal/tab_menu.rs:1559
+#: rustconn/src/terminal/tab_menu_hosted.rs:179
 msgid "Save Output…"
 msgstr "Шығысты сақтау…"
 
-#: rustconn/src/terminal/tab_menu.rs:1610
+#: rustconn/src/terminal/tab_menu.rs:1617
 msgid "Close Others"
 msgstr "Басқаларды жабу"
 
-#: rustconn/src/terminal/tab_menu.rs:1615
+#: rustconn/src/terminal/tab_menu.rs:1622
 msgid "Close to the Left"
 msgstr "Сол жақтағыларды жабу"
 
-#: rustconn/src/terminal/tab_menu.rs:1616
+#: rustconn/src/terminal/tab_menu.rs:1623
 msgid "Close to the Right"
 msgstr "Оң жақтағыларды жабу"
 
-#: rustconn/src/terminal/tab_menu.rs:1620
+#: rustconn/src/terminal/tab_menu.rs:1627
 msgid "Close All Ungrouped"
 msgstr "Барлық топталмағандарды жабу"
 
-#: rustconn/src/terminal/tab_menu.rs:1624
+#: rustconn/src/terminal/tab_menu.rs:1631
 msgid "Close All Tabs"
 msgstr "Барлық қойындыларды жабу"
 
@@ -14184,12 +14187,12 @@ msgid "Select Vault to load password"
 msgstr "Құпия сөзді жүктеу үшін қойманы таңдаңыз"
 
 #: rustconn/src/window/connection_dialogs.rs:740
-#: rustconn/src/window/edit_group.rs:1564
+#: rustconn/src/window/edit_group.rs:1599
 msgid "Notes, contacts, project info"
 msgstr "Жазбалар, байланыстар, жоба ақпараты"
 
 #: rustconn/src/window/connection_dialogs.rs:782
-#: rustconn/src/window/edit_group.rs:1683
+#: rustconn/src/window/edit_group.rs:1719
 msgid "Group name cannot be empty"
 msgstr "Топ атауы бос болмауы керек"
 
@@ -14355,13 +14358,13 @@ msgstr "Сеансты өз терезесіне жылжыту мүмкін б�
 msgid "Could not move the session back to the main window."
 msgstr "Сеансты негізгі терезеге қайта жылжыту мүмкін болмады."
 
-#: rustconn/src/window/detach_actions.rs:980
-#: rustconn/src/window/detach_actions.rs:1004
+#: rustconn/src/window/detach_actions.rs:984
+#: rustconn/src/window/detach_actions.rs:1008
 #: rustconn/src/window/group_broadcast.rs:464
 msgid "Tab Broadcast disabled — keystrokes go to the focused tab only"
 msgstr "Топтық тарату өшірілді — пернелер тек фокустелген қойындыға барады"
 
-#: rustconn/src/window/detach_actions.rs:1029
+#: rustconn/src/window/detach_actions.rs:1033
 msgid "Tab Broadcast needs two or more terminal tabs"
 msgstr "Топтық тарату үшін екі немесе одан көп терминал қойындысы қажет"
 
@@ -14661,7 +14664,7 @@ msgid "Name cannot be empty"
 msgstr "Атауы бос болмауы керек"
 
 #: rustconn/src/window/edit_dialogs.rs:401
-#: rustconn/src/window/edit_group.rs:1742
+#: rustconn/src/window/edit_group.rs:1778
 msgid "Group with name '{}' already exists"
 msgstr "'{}' атауымен топ бұрыннан бар"
 
@@ -14712,7 +14715,7 @@ msgstr ""
 "Өшіру осы топтың барлық SSH параметрлерін тазалайды. Бұл әрекетті қайтару "
 "мүмкін емес."
 
-#: rustconn/src/window/edit_group.rs:702 rustconn/src/window/edit_group.rs:1184
+#: rustconn/src/window/edit_group.rs:702 rustconn/src/window/edit_group.rs:1219
 msgid "Keep"
 msgstr "Сақтау"
 
@@ -14742,59 +14745,77 @@ msgstr "SSH Proxy Jump"
 msgid "Manual ProxyJump (-J) — used when Jump Host is (None)"
 msgstr "Қолмен ProxyJump (-J) — Jump Host (Жоқ) болғанда қолданылады"
 
-#: rustconn/src/window/edit_group.rs:973
+#: rustconn/src/window/edit_group.rs:982
+msgid "Offer"
+msgstr "Ұсыну"
+
+#: rustconn/src/window/edit_group.rs:982
+msgid "Don't offer"
+msgstr "Ұсынбау"
+
+#: rustconn/src/window/edit_group.rs:994
+msgid "Inherited from a parent group: not offered"
+msgstr "Аталық топтан мұраланған: ұсынылмайды"
+
+#: rustconn/src/window/edit_group.rs:996
+msgid ""
+"Whether SSH connections in this group are listed when choosing a jump host"
+msgstr ""
+"Аралық хостты таңдағанда осы топтағы SSH қосылымдары тізімде көрсетілсін бе"
+
+#: rustconn/src/window/edit_group.rs:1008
 msgid "Not synced"
 msgstr "Синхрондалмаған"
 
-#: rustconn/src/window/edit_group.rs:973
+#: rustconn/src/window/edit_group.rs:1008
 msgid "Master"
 msgstr "Негізгі"
 
-#: rustconn/src/window/edit_group.rs:1042
+#: rustconn/src/window/edit_group.rs:1077
 msgid "Sync File"
 msgstr "Синхрондау файлы"
 
-#: rustconn/src/window/edit_group.rs:1050
+#: rustconn/src/window/edit_group.rs:1085
 msgid "Last Synced"
 msgstr "Соңғы синхрондау"
 
-#: rustconn/src/window/edit_group.rs:1069
+#: rustconn/src/window/edit_group.rs:1104
 msgid "Dynamic Folder"
 msgstr "Динамикалық бума"
 
-#: rustconn/src/window/edit_group.rs:1070
+#: rustconn/src/window/edit_group.rs:1105
 msgid "Generate connections from a script"
 msgstr "Скрипттен қосылымдар жасау"
 
-#: rustconn/src/window/edit_group.rs:1085
+#: rustconn/src/window/edit_group.rs:1120
 msgid "Shell command executed via sh -c"
 msgstr "sh -c арқылы орындалатын shell пәрмені"
 
-#: rustconn/src/window/edit_group.rs:1089
+#: rustconn/src/window/edit_group.rs:1124
 msgid "Working Directory"
 msgstr "Жұмыс каталогы"
 
-#: rustconn/src/window/edit_group.rs:1101
+#: rustconn/src/window/edit_group.rs:1136
 msgid "Timeout (seconds)"
 msgstr "Күту уақыты (секунд)"
 
-#: rustconn/src/window/edit_group.rs:1117
+#: rustconn/src/window/edit_group.rs:1152
 msgid "Refresh Interval (seconds)"
 msgstr "Жаңарту аралығы (секунд)"
 
-#: rustconn/src/window/edit_group.rs:1118
+#: rustconn/src/window/edit_group.rs:1153
 msgid "0 = manual only"
 msgstr "0 = тек қолмен"
 
-#: rustconn/src/window/edit_group.rs:1151
+#: rustconn/src/window/edit_group.rs:1186
 msgid "Expect rules and post-login scripts inherited by connections"
 msgstr "Қосылымдар мұраланатын күту ережелері мен кіру кейінгі скрипттер"
 
-#: rustconn/src/window/edit_group.rs:1177
+#: rustconn/src/window/edit_group.rs:1212
 msgid "Clear Automation?"
 msgstr "Автоматтандыруды тазалау керек пе?"
 
-#: rustconn/src/window/edit_group.rs:1179
+#: rustconn/src/window/edit_group.rs:1214
 msgid ""
 "Disabling will clear all expect rules and post-login scripts for this group. "
 "This cannot be undone."
@@ -14802,43 +14823,43 @@ msgstr ""
 "Өшіру осы топтың барлық күту ережелері мен кіру кейінгі скрипттерін "
 "тазалайды. Бұл әрекетті қайтару мүмкін емес."
 
-#: rustconn/src/window/edit_group.rs:1346
+#: rustconn/src/window/edit_group.rs:1381
 msgid "Clear All"
 msgstr "Барлығын тазалау"
 
-#: rustconn/src/window/edit_group.rs:1348
+#: rustconn/src/window/edit_group.rs:1383
 msgid "Remove all expect rules"
 msgstr "Барлық күту ережелерін жою"
 
-#: rustconn/src/window/edit_group.rs:1381
+#: rustconn/src/window/edit_group.rs:1416
 msgid "Test text against your expect rules"
 msgstr "Мәтінді күту ережелеріңізге тексеру"
 
-#: rustconn/src/window/edit_group.rs:1388
+#: rustconn/src/window/edit_group.rs:1423
 msgid "Enter text to test against patterns"
 msgstr "Үлгілерге тексеру үшін мәтін енгізіңіз"
 
-#: rustconn/src/window/edit_group.rs:1425
+#: rustconn/src/window/edit_group.rs:1460
 msgid "Match: pattern '{}' → response '{}'"
 msgstr "Сәйкестік: үлгі '{}' → жауап '{}'"
 
-#: rustconn/src/window/edit_group.rs:1437
+#: rustconn/src/window/edit_group.rs:1472
 msgid "No match"
 msgstr "Сәйкестік жоқ"
 
-#: rustconn/src/window/edit_group.rs:1452
+#: rustconn/src/window/edit_group.rs:1487
 msgid "Post-login Scripts"
 msgstr "Кіру кейінгі скрипттер"
 
-#: rustconn/src/window/edit_group.rs:1454
+#: rustconn/src/window/edit_group.rs:1489
 msgid "Commands executed after login (inherited by connections)"
 msgstr "Кіргеннен кейін орындалатын командалар (қосылымдар мұралайды)"
 
-#: rustconn/src/window/edit_group.rs:1462
+#: rustconn/src/window/edit_group.rs:1497
 msgid "No post-login scripts"
 msgstr "Кіру кейінгі скрипттер жоқ"
 
-#: rustconn/src/window/edit_group.rs:1501
+#: rustconn/src/window/edit_group.rs:1536
 msgid ""
 "Script library ids run after a connection in this group starts (inherited by "
 "connections)"
@@ -14846,15 +14867,15 @@ msgstr ""
 "Осы топтағы қосылым басталғаннан кейін орындалатын скрипт кітапханасының "
 "идентификаторлары (қосылымдар мұраға алады)"
 
-#: rustconn/src/window/edit_group.rs:1716
+#: rustconn/src/window/edit_group.rs:1752
 msgid "Select a variable"
 msgstr "Айнымалыны таңдаңыз"
 
-#: rustconn/src/window/edit_group.rs:1879
+#: rustconn/src/window/edit_group.rs:1922
 msgid "Dynamic Folder script cannot be empty"
 msgstr "Динамикалық бума скрипті бос болмауы керек"
 
-#: rustconn/src/window/edit_group.rs:2038
+#: rustconn/src/window/edit_group.rs:2081
 msgid ""
 "This group will be exported to {}. Other team members with read access can "
 "import it."
@@ -14862,19 +14883,19 @@ msgstr ""
 "Бұл топ {} ішіне экспортталады. Оқу рұқсаты бар басқа топ мүшелері оны "
 "импорттай алады."
 
-#: rustconn/src/window/edit_group.rs:2042
+#: rustconn/src/window/edit_group.rs:2085
 msgid "Enable Cloud Sync?"
 msgstr "Бұлттық синхрондауды қосу?"
 
-#: rustconn/src/window/edit_group.rs:2076
+#: rustconn/src/window/edit_group.rs:2119
 msgid "Choose Directory"
 msgstr "Каталогты таңдау"
 
-#: rustconn/src/window/edit_group.rs:2083
+#: rustconn/src/window/edit_group.rs:2126
 msgid "Set Up Cloud Sync"
 msgstr "Бұлттық синхрондауды орнату"
 
-#: rustconn/src/window/edit_group.rs:2085
+#: rustconn/src/window/edit_group.rs:2128
 msgid ""
 "Choose a directory synced with your cloud service (Google Drive, Nextcloud, "
 "Syncthing, etc.)"
@@ -14882,16 +14903,16 @@ msgstr ""
 "Бұлттық қызметіңізбен синхрондалған каталогты таңдаңыз (Google Drive, "
 "Nextcloud, Syncthing, т.б.)"
 
-#: rustconn/src/window/edit_group.rs:2600
+#: rustconn/src/window/edit_group.rs:2643
 msgid "Shell command (e.g., export TERM=xterm-256color)"
 msgstr "Shell командасы (мыс., export TERM=xterm-256color)"
 
-#: rustconn/src/window/edit_group.rs:2601
+#: rustconn/src/window/edit_group.rs:2644
 msgid "Command to execute after login"
 msgstr "Кіргеннен кейін орындалатын команда"
 
-#: rustconn/src/window/edit_group.rs:2611
-#: rustconn/src/window/edit_group.rs:2614
+#: rustconn/src/window/edit_group.rs:2654
+#: rustconn/src/window/edit_group.rs:2657
 msgid "Delete script"
 msgstr "Скриптті жою"
 
@@ -16501,66 +16522,66 @@ msgstr "Үзіндіні сақтау мүмкін болмады"
 msgid "Sort snippets by"
 msgstr "Үзінділерді сұрыптау"
 
-#: rustconn/src/window/snippets.rs:276 rustconn/src/window/snippets.rs:681
+#: rustconn/src/window/snippets.rs:276 rustconn/src/window/snippets.rs:630
 msgid "Search snippets…"
 msgstr "Үзінділерді іздеу…"
 
-#: rustconn/src/window/snippets.rs:448
+#: rustconn/src/window/snippets.rs:437
 msgid "Execute"
 msgstr "Орындау"
 
-#: rustconn/src/window/snippets.rs:449 rustconn/src/window/snippets.rs:667
+#: rustconn/src/window/snippets.rs:438 rustconn/src/window/snippets.rs:616
 msgid "Execute Snippet"
 msgstr "Үзіндіні орындау"
 
-#: rustconn/src/window/snippets.rs:461
+#: rustconn/src/window/snippets.rs:450
 msgid "Delete snippet"
 msgstr "Фрагментті жою"
 
-#: rustconn/src/window/snippets.rs:552
+#: rustconn/src/window/snippets.rs:509
 msgid "Delete Snippet?"
 msgstr "Үзіндіні жою?"
 
-#: rustconn/src/window/snippets.rs:553
+#: rustconn/src/window/snippets.rs:510
 msgid "Are you sure you want to delete this snippet?"
 msgstr "Бұл үзіндіні жоюға сенімдісіз бе?"
 
-#: rustconn/src/window/snippets.rs:566
+#: rustconn/src/window/snippets.rs:523
 msgid "Could Not Delete Snippet"
 msgstr "Үзіндіні жою мүмкін болмады"
 
-#: rustconn/src/window/snippets.rs:567
+#: rustconn/src/window/snippets.rs:524
 msgid "Deleting the snippet failed: {}"
 msgstr "Үзіндіні жою сәтсіз аяқталды: {}"
 
-#: rustconn/src/window/snippets.rs:697
+#: rustconn/src/window/snippets.rs:646
 msgid "No snippets available"
 msgstr "Қолжетімді фрагменттер жоқ"
 
-#: rustconn/src/window/snippets.rs:698
+#: rustconn/src/window/snippets.rs:647
 msgid "Create snippets in the Manage Snippets dialog"
 msgstr "Фрагменттерді басқару диалогында фрагменттер жасаңыз"
 
-#: rustconn/src/window/snippets.rs:787
+#: rustconn/src/window/snippets.rs:736
 msgid "No Active Terminal"
 msgstr "Белсенді терминал жоқ"
 
-#: rustconn/src/window/snippets.rs:788 rustconn/src/window/snippets.rs:962
+#: rustconn/src/window/snippets.rs:737 rustconn/src/window/snippets.rs:911
 msgid "Open a terminal session first before executing a snippet."
 msgstr "Сниппетті орындамас бұрын алдымен терминал сессиясын ашыңыз."
 
-#: rustconn/src/window/snippets.rs:839
+#: rustconn/src/window/snippets.rs:788
 msgid "Enter Variable Values"
 msgstr "Айнымалы мәндерін енгізіңіз"
 
-#: rustconn/src/window/sorting.rs:493 rustconn/src/window/sorting.rs:514
+#: rustconn/src/window/sorting.rs:498 rustconn/src/window/sorting.rs:519
 msgid ""
 "Imported folders are managed by sync and their structure cannot be changed"
 msgstr ""
 "Импортталған қалталарды синхрондау басқарады, олардың құрылымын өзгертуге "
 "болмайды"
 
-#: rustconn/src/window/sorting.rs:525
+#: rustconn/src/window/sorting.rs:530
 msgid "Cannot move a folder into one of its own subfolders"
 msgstr "Қалтаны өзінің ішкі қалталарының біріне жылжытуға болмайды"
 

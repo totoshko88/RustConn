@@ -65,6 +65,7 @@ fn make_sync_conn(
         icon: None,
         highlight_rules: Vec::new(),
         monitoring_config: None,
+        offer_as_jump_host: true,
         updated_at,
     }
 }
@@ -81,6 +82,7 @@ fn make_sync_group(name: &str, path: &str) -> SyncGroup {
         domain: None,
         ssh_auth_method: None,
         ssh_proxy_jump: None,
+        offer_as_jump_host: None,
     }
 }
 

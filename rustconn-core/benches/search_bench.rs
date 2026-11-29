@@ -69,6 +69,7 @@ fn create_test_groups(count: usize) -> Vec<ConnectionGroup> {
             ssh_jump_host_id: None,
             ssh_fallback_jump_host_ids: Vec::new(),
             ssh_agent_socket: None,
+            offer_as_jump_host: None,
             sync_mode: SyncMode::None,
             dynamic_folder: None,
             sync_file: None,

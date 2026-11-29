@@ -39,7 +39,7 @@ mod virtual_scroll;
 
 pub use copy_field::{CopyField, copy_fields, copy_text, format_address};
 pub use dial::connect_tcp;
-pub use jump_candidates::{JumpHostCandidate, jump_host_candidates};
+pub use jump_candidates::{JumpHostCandidate, group_offers_jump_hosts, jump_host_candidates};
 pub use jump_chain::{JumpChain, resolve_jump_chain, resolve_proxy_jump_value};
 pub use keepalive::{KeepaliveConfig, apply_interactive_keepalive, set_interactive_keepalive};
 pub use knock::{

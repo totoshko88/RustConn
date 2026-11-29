@@ -85,6 +85,17 @@ pub struct ConnectionGroup {
     /// SSH agent socket override for inheritance (LOCAL-ONLY)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ssh_agent_socket: Option<String>,
+    /// Whether the SSH connections in this group are offered in Jump Host
+    /// pickers (issue #465).
+    ///
+    /// `None` (the default) inherits from the parent group; at the top of the
+    /// chain that means "offer". The nearest group with `Some(_)` decides, so a
+    /// "Bastions" subgroup set to `Some(true)` stays listed inside a group set
+    /// to `Some(false)`. A connection's own `offer_as_jump_host = false` still
+    /// hides it whatever its groups say. Synced: it describes the inventory,
+    /// not this device.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offer_as_jump_host: Option<bool>,
     /// Cloud Sync mode for this group (None, Master, or Import).
     #[serde(default)]
     pub sync_mode: SyncMode,
@@ -174,6 +185,7 @@ impl ConnectionGroup {
             ssh_jump_host_id: None,
             ssh_fallback_jump_host_ids: Vec::new(),
             ssh_agent_socket: None,
+            offer_as_jump_host: None,
             sync_mode: SyncMode::None,
             dynamic_folder: None,
             sync_file: None,
@@ -212,6 +224,7 @@ impl ConnectionGroup {
             ssh_jump_host_id: None,
             ssh_fallback_jump_host_ids: Vec::new(),
             ssh_agent_socket: None,
+            offer_as_jump_host: None,
             sync_mode: SyncMode::None,
             dynamic_folder: None,
             sync_file: None,
@@ -272,4 +285,44 @@ pub fn collect_descendant_group_ids(root_id: Uuid, groups: &[ConnectionGroup]) -
     }
 
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A group stored before the group-level Jump Host switch (issue #465) has
+    /// no key and inherits, so nothing changes for existing configurations.
+    #[test]
+    fn a_stored_group_without_the_jump_host_key_inherits() {
+        let group = ConnectionGroup::new("Prod".to_string());
+        let mut value = serde_json::to_value(&group).expect("serialise");
+        value
+            .as_object_mut()
+            .expect("a group serialises to an object")
+            .remove("offer_as_jump_host");
+        let restored: ConnectionGroup = serde_json::from_value(value).expect("legacy JSON parses");
+        assert_eq!(restored.offer_as_jump_host, None);
+    }
+
+    /// "Inherit" stays out of the file; an explicit choice is written and read back.
+    #[test]
+    fn the_group_jump_host_choice_is_written_only_when_set() {
+        let mut group = ConnectionGroup::new("Prod".to_string());
+        let inherit = serde_json::to_string(&group).expect("serialise");
+        assert!(
+            !inherit.contains("offer_as_jump_host"),
+            "default leaked into {inherit}"
+        );
+        for choice in [false, true] {
+            group.offer_as_jump_host = Some(choice);
+            let json = serde_json::to_string(&group).expect("serialise");
+            assert!(
+                json.contains(&format!("\"offer_as_jump_host\":{choice}")),
+                "{json}"
+            );
+            let restored: ConnectionGroup = serde_json::from_str(&json).expect("round trip");
+            assert_eq!(restored.offer_as_jump_host, Some(choice));
+        }
+    }
 }

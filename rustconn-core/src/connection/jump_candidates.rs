@@ -7,7 +7,10 @@
 //! the copies had drifted (one added the user, one skipped the host when it equals
 //! the name). One function here keeps them the same, and is where the two rules of
 //! the request live: a connection flagged `offer_as_jump_host = false` is left
-//! out, and every entry says which group it sits in.
+//! out, and every entry says which group it sits in. A group can decide for
+//! the connections beneath it (`ConnectionGroup::offer_as_jump_host`): the
+//! nearest group with an explicit choice wins, and a connection's own `false`
+//! still hides it.
 //!
 //! The functions are GUI-free so the rules can be tested without a display.
 use crate::models::{Connection, ConnectionGroup, ProtocolType};
@@ -97,7 +100,8 @@ impl JumpHostCandidate {
 ///
 /// Only SSH connections qualify: a gateway is reached with `ssh -J`, so an RDP or
 /// VNC entry could not serve as one. A connection with `offer_as_jump_host`
-/// turned off is left out, unless its id is in `keep`: pass the gateways already
+/// turned off is left out, and so is one whose groups decline to offer it (see
+/// [`group_offers_jump_hosts`]), unless its id is in `keep`: pass the gateways already
 /// stored on whatever the picker edits, so opening and saving it does not turn a
 /// working gateway into "(None)".
 ///
@@ -112,15 +116,17 @@ pub fn jump_host_candidates(
     let mut candidates: Vec<JumpHostCandidate> = connections
         .iter()
         .filter(|c| c.protocol == ProtocolType::Ssh)
-        .filter(|c| c.offer_as_jump_host || keep.contains(&c.id))
-        .map(|c| JumpHostCandidate {
-            id: c.id,
-            name: c.name.clone(),
-            host: c.host.clone(),
-            group_path: c
+        .filter_map(|c| {
+            let (group_path, group_offers) = c
                 .group_id
-                .map(|group_id| group_names(group_id, groups))
-                .unwrap_or_default(),
+                .map_or_else(|| (Vec::new(), true), |id| group_chain(id, groups));
+            let offered = c.offer_as_jump_host && group_offers;
+            (offered || keep.contains(&c.id)).then(|| JumpHostCandidate {
+                id: c.id,
+                name: c.name.clone(),
+                host: c.host.clone(),
+                group_path,
+            })
         })
         .collect();
     candidates.sort_by_cached_key(|c| {
@@ -135,12 +141,23 @@ pub fn jump_host_candidates(
     });
     candidates
 }
-/// Names of `group_id` and its ancestors, outermost first.
+/// Whether the connections in `group_id` are offered as jump hosts, as far as
+/// the groups decide (issue #465).
 ///
-/// Stops at a group that is not in `groups` (a dangling parent) and at a
-/// repeated one (a cycle), keeping what was collected so far.
-fn group_names(group_id: Uuid, groups: &[ConnectionGroup]) -> Vec<String> {
+/// The nearest group in the chain, starting with `group_id` itself, whose
+/// `offer_as_jump_host` is `Some(_)` decides; when none is set the answer is
+/// `true`. A connection's own `offer_as_jump_host = false` is applied on top
+/// of this by [`jump_host_candidates`]. A dangling parent or a cycle ends the
+/// walk, as for the label.
+#[must_use]
+pub fn group_offers_jump_hosts(group_id: Uuid, groups: &[ConnectionGroup]) -> bool {
+    group_chain(group_id, groups).1
+}
+
+/// The label path of `group_id` and whether its groups offer their connections.
+fn group_chain(group_id: Uuid, groups: &[ConnectionGroup]) -> (Vec<String>, bool) {
     let mut names = Vec::new();
+    let mut offers = None;
     let mut seen = HashSet::new();
     let mut current = Some(group_id);
     while let Some(id) = current {
@@ -151,10 +168,13 @@ fn group_names(group_id: Uuid, groups: &[ConnectionGroup]) -> Vec<String> {
             break;
         };
         names.push(group.name.clone());
+        if offers.is_none() {
+            offers = group.offer_as_jump_host;
+        }
         current = group.parent_id;
     }
     names.reverse();
-    names
+    (names, offers.unwrap_or(true))
 }
 #[cfg(test)]
 mod tests {
@@ -310,6 +330,108 @@ mod tests {
         assert!(tight.starts_with("Production › …"));
         assert!(tight.ends_with('…'));
     }
+    fn names(candidates: &[JumpHostCandidate]) -> Vec<&str> {
+        candidates.iter().map(|c| c.name.as_str()).collect()
+    }
+
+    /// Issue #465: a group set to "Don't offer" hides its connections, and
+    /// those of its subgroups that do not decide for themselves.
+    #[test]
+    fn a_declining_group_hides_its_connections() {
+        let mut prod = group("Prod", None);
+        prod.offer_as_jump_host = Some(false);
+        let web = group("Web", Some(prod.id));
+        let conns = [
+            ssh("db", "h1", Some(prod.id)),
+            ssh("web-1", "h2", Some(web.id)),
+            ssh("gw", "h3", None),
+        ];
+        let candidates = jump_host_candidates(&conns, &[prod, web], &[]);
+        assert_eq!(names(&candidates), ["gw"]);
+    }
+
+    /// The nearest explicit choice wins: a "Bastions" subgroup set to "Offer"
+    /// stays listed inside a group set to "Don't offer".
+    #[test]
+    fn a_nearer_group_overrides_an_outer_one() {
+        let mut prod = group("Prod", None);
+        prod.offer_as_jump_host = Some(false);
+        let mut bastions = group("Bastions", Some(prod.id));
+        bastions.offer_as_jump_host = Some(true);
+        let inner = group("EU", Some(bastions.id));
+        let conns = [
+            ssh("db", "h1", Some(prod.id)),
+            ssh("bastion", "h2", Some(bastions.id)),
+            ssh("eu-gw", "h3", Some(inner.id)),
+        ];
+        let candidates = jump_host_candidates(&conns, &[prod, bastions, inner], &[]);
+        assert_eq!(names(&candidates), ["bastion", "eu-gw"]);
+    }
+
+    /// A connection's own "off" is final, whatever its group says.
+    #[test]
+    fn an_opted_out_connection_stays_hidden_in_an_offering_group() {
+        let mut bastions = group("Bastions", None);
+        bastions.offer_as_jump_host = Some(true);
+        let mut hidden = ssh("db", "h1", Some(bastions.id));
+        hidden.offer_as_jump_host = false;
+        let conns = [hidden, ssh("gw", "h2", Some(bastions.id))];
+        let candidates = jump_host_candidates(&conns, &[bastions], &[]);
+        assert_eq!(names(&candidates), ["gw"]);
+    }
+
+    /// A gateway already stored stays listed even when its group hides it.
+    #[test]
+    fn a_stored_gateway_stays_listed_when_its_group_declines() {
+        let mut prod = group("Prod", None);
+        prod.offer_as_jump_host = Some(false);
+        let conn = ssh("db", "h1", Some(prod.id));
+        let id = conn.id;
+        let candidates = jump_host_candidates(&[conn], &[prod], &[id]);
+        assert_eq!(candidates.len(), 1);
+        assert_eq!(candidates[0].id, id);
+        assert_eq!(candidates[0].group_path, ["Prod"]);
+    }
+
+    /// No group decides: every SSH connection is offered, as before.
+    #[test]
+    fn groups_that_inherit_everywhere_change_nothing() {
+        let prod = group("Prod", None);
+        let web = group("Web", Some(prod.id));
+        assert!(group_offers_jump_hosts(
+            web.id,
+            &[prod.clone(), web.clone()]
+        ));
+        let conns = [ssh("a", "h1", Some(prod.id)), ssh("b", "h2", Some(web.id))];
+        let candidates = jump_host_candidates(&conns, &[prod, web], &[]);
+        assert_eq!(names(&candidates), ["a", "b"]);
+    }
+
+    /// A parent cycle or a dangling parent ends the walk without hiding the
+    /// connection, unless a group that was reached declines.
+    #[test]
+    fn a_cycle_or_dangling_parent_neither_hangs_nor_hides() {
+        let mut a = group("A", None);
+        let mut b = group("B", Some(a.id));
+        a.parent_id = Some(b.id);
+        b.parent_id = Some(a.id);
+        let orphan = group("Orphan", Some(Uuid::new_v4()));
+        let groups = [a.clone(), b.clone(), orphan.clone()];
+        assert!(group_offers_jump_hosts(a.id, &groups));
+        assert!(group_offers_jump_hosts(orphan.id, &groups));
+        assert!(group_offers_jump_hosts(Uuid::new_v4(), &groups));
+        let conns = [ssh("x", "h1", Some(a.id)), ssh("y", "h2", Some(orphan.id))];
+        assert_eq!(
+            names(&jump_host_candidates(&conns, &groups, &[])),
+            ["x", "y"]
+        );
+
+        b.offer_as_jump_host = Some(false);
+        let groups = [a.clone(), b, orphan];
+        assert!(!group_offers_jump_hosts(a.id, &groups));
+        assert_eq!(names(&jump_host_candidates(&conns, &groups, &[])), ["y"]);
+    }
+
     /// A label that fits is never elided, however deep its path.
     #[test]
     fn a_label_that_fits_keeps_every_level() {

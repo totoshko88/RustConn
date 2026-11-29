@@ -653,6 +653,7 @@ mod tests {
             icon: None,
             highlight_rules: Vec::new(),
             monitoring_config: None,
+            offer_as_jump_host: true,
             updated_at: Utc::now(),
         }
     }
@@ -669,6 +670,7 @@ mod tests {
             domain: None,
             ssh_auth_method: None,
             ssh_proxy_jump: None,
+            offer_as_jump_host: None,
         }
     }
 

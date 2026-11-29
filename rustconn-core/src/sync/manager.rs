@@ -1692,6 +1692,7 @@ mod tests {
             icon: None,
             highlight_rules: Vec::new(),
             monitoring_config: None,
+            offer_as_jump_host: true,
             updated_at: Utc::now(),
         };
 
@@ -1709,6 +1710,7 @@ mod tests {
                 domain: None,
                 ssh_auth_method: None,
                 ssh_proxy_jump: None,
+                offer_as_jump_host: None,
             }],
             groups_to_update: vec![(
                 Uuid::new_v4(),
@@ -1722,6 +1724,7 @@ mod tests {
                     domain: None,
                     ssh_auth_method: None,
                     ssh_proxy_jump: None,
+                    offer_as_jump_host: None,
                 },
             )],
             groups_to_delete: vec![],
@@ -1764,6 +1767,7 @@ mod tests {
                     domain: None,
                     ssh_auth_method: None,
                     ssh_proxy_jump: None,
+                    offer_as_jump_host: None,
                 },
             )],
             ..super::GroupMergeResult::default()
@@ -1830,6 +1834,7 @@ mod tests {
                 domain: None,
                 ssh_auth_method: None,
                 ssh_proxy_jump: None,
+                offer_as_jump_host: None,
             },
             vec![],
             vec![SyncConnection {
@@ -1852,6 +1857,7 @@ mod tests {
                 icon: None,
                 highlight_rules: Vec::new(),
                 monitoring_config: None,
+                offer_as_jump_host: true,
                 updated_at: Utc::now(),
             }],
             vec![],

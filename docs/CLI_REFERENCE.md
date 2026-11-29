@@ -966,8 +966,8 @@ With no terminal on stdin and no `--force`, `snippet run --execute` exits with a
 |------------|-------------|
 | `group list` | List all groups (`--format`) |
 | `group show <name>` | Show group details, child groups, and connections (`--format`) |
-| `group create` | Create a group (`--name`, `--parent`, `--description`, `--icon`) |
-| `group edit <name>` | Edit group properties (`--new-name`, `--parent`, `--description`, `--icon`, `--ssh-key-path`, `--ssh-auth-method`, `--ssh-proxy-jump`, `--ssh-agent-socket`, `--kdbx-path`, `--add-expect-rule`, `--clear-expect-rules`, `--add-post-login-script`, `--clear-post-login-scripts`, `--username-prompt`, `--password-prompt`). Passing an empty value to `--ssh-proxy-jump` or `--ssh-agent-socket` clears the setting. |
+| `group create` | Create a group (`--name`, `--parent`, `--description`, `--icon`, `--offer-as-jump-host`) |
+| `group edit <name>` | Edit group properties (`--new-name`, `--parent`, `--description`, `--icon`, `--ssh-key-path`, `--ssh-auth-method`, `--ssh-proxy-jump`, `--ssh-agent-socket`, `--offer-as-jump-host`, `--kdbx-path`, `--add-expect-rule`, `--clear-expect-rules`, `--add-post-login-script`, `--clear-post-login-scripts`, `--username-prompt`, `--password-prompt`). Passing an empty value to `--ssh-proxy-jump` or `--ssh-agent-socket` clears the setting. |
 | `group delete <name>` | Delete a group |
 | `group add-connection` | Add connection to group (`-g group -c connection`) |
 | `group remove-connection` | Remove connection from group (`-g group -c connection`) |
@@ -986,6 +986,10 @@ rustconn-cli group edit "Production" --clear-expect-rules --clear-post-login-scr
 # Automatic-login prompt wording for a folder of identical devices (issue #254).
 # Inherited by every connection in the group; pass "" to clear a field.
 rustconn-cli group edit "Huawei OLT" --username-prompt ">>User name:" --password-prompt ">>User password:"
+# Jump Host pickers (issue #465): true, false or inherit. The nearest group that
+# sets it decides; a connection's own --offer-as-jump-host false still hides it.
+rustconn-cli group edit "Production" --offer-as-jump-host false
+rustconn-cli group edit "Bastions" --offer-as-jump-host true
 rustconn-cli group add-connection -g "Production" -c "Web-01"
 rustconn-cli group remove-connection -g "Production" -c "Web-01"
 rustconn-cli group delete "Old Group"
