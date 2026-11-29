@@ -1128,6 +1128,20 @@ togglebutton.broadcasting image {
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
 }
 
+/* Bottom-anchored strip — ToolbarAutoHide stamps `session-toolbar-bottom` on
+ * the toolbar when the handle position is a bottom one. The flush side swaps:
+ * the square corners now meet the bottom edge, the rounding moves to the free
+ * top side, and the shadow is thrown upward so it does not paint over the row
+ * of content below a strip that sits on the viewer's last pixels. */
+.rdp-toolbar-overlay.session-toolbar-bottom,
+.web-toolbar-overlay.session-toolbar-bottom {
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    box-shadow: 0 -1px 4px rgba(0, 0, 0, 0.28);
+}
+
 /* Toolbar reveal handle — small arrow indicator along the top edge that
  * triggers the floating toolbar on hover/click. Kept unobtrusive so it
  * does not interfere with the remote desktop or window controls.
