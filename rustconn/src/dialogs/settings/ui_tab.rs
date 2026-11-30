@@ -312,7 +312,7 @@ pub fn create_ui_page() -> (
     let session_toolbar_handle_position = adw::ComboRow::builder()
         .title(i18n("Session toolbar position"))
         .subtitle(i18n(
-            "Compacted toolbar handle for RDP, VNC and browser sessions — top-centre sits over the remote title bar and the browser tab row. Applies to new sessions",
+            "Handle position in RDP, VNC and browser sessions opened afterwards",
         ))
         .model(&StringList::new(&handle_position_label_refs))
         .build();
@@ -1143,6 +1143,26 @@ fn index_to_handle_position(index: u32) -> SessionToolbarHandlePosition {
 #[cfg(test)]
 mod position_index_tests {
     use super::*;
+
+    const ALL_POSITIONS: [SessionToolbarHandlePosition; 6] = [
+        SessionToolbarHandlePosition::TopCentre,
+        SessionToolbarHandlePosition::TopLeft,
+        SessionToolbarHandlePosition::TopRight,
+        SessionToolbarHandlePosition::BottomCentre,
+        SessionToolbarHandlePosition::BottomLeft,
+        SessionToolbarHandlePosition::BottomRight,
+    ];
+
+    #[test]
+    fn handle_position_round_trips_every_variant() {
+        for position in ALL_POSITIONS {
+            assert_eq!(
+                index_to_handle_position(handle_position_to_index(position)),
+                position,
+                "{position:?} did not round-trip"
+            );
+        }
+    }
 
     #[test]
     fn handle_position_index_round_trips_every_variant() {
