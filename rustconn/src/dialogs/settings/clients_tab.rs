@@ -207,9 +207,10 @@ pub fn create_clients_page() -> adw::PreferencesPage {
     page
 }
 
-/// Swaps every tracked row for a "Checking…" placeholder.
 /// Rows in the Core Clients group: SSH, RDP, VNC, SPICE, Waypipe, WinRM.
 const CORE_CLIENT_ROWS: usize = 6;
+
+/// Swaps every tracked row for a "Checking…" placeholder.
 
 fn reset_to_loading(slots: &Rc<RefCell<Vec<(adw::PreferencesGroup, adw::ActionRow)>>>) {
     // Rows of one group are removed first, then re-added in order: adding
@@ -760,8 +761,8 @@ fn detect_core_clients(refresh: bool) -> Vec<ClientInfo> {
             .and_then(rustconn_core::which::find_in_path),
     };
     // Not probed for a host viewer: every `--version` run would be a
-    // `flatpak-spawn` round trip, and the Settings tab opens this on the main
-    // thread.
+    // `flatpak-spawn` round trip, and the whole row set waits for the slowest
+    // probe (detection runs on a worker thread, not the GTK main thread).
     let spice_version = if spice_on_host.is_some() {
         None
     } else {
