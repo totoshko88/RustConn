@@ -15903,9 +15903,19 @@ msgstr ""
 "istifadə edin"
 
 #: rustconn/src/window/protocols.rs:2454
-msgid "evil-winrm is not installed. Install it with: gem install evil-winrm"
+msgid ""
+"evil-winrm is not installed. Install your distribution's package, if "
+"it has one, or run: gem install --user-install evil-winrm. Add the "
+"bin folder of your Ruby user gem directory (ruby -e 'puts "
+"Gem.user_dir') to the PATH of your login shell. On macOS use "
+"Homebrew's Ruby (brew install ruby), not the system Ruby."
 msgstr ""
-"evil-winrm quraşdırılmayıb. Onu bu əmrlə quraşdırın: gem install evil-winrm"
+"evil-winrm quraşdırılmayıb. Əgər varsa, distributivinizin paketini "
+"quraşdırın və ya bunu icra edin: gem install --user-install "
+"evil-winrm. Ruby istifadəçi gem qovluğunun (ruby -e 'puts "
+"Gem.user_dir') bin qovluğunu giriş qabığınızın PATH dəyişəninə əlavə "
+"edin. macOS-da sistem Ruby-si əvəzinə Homebrew Ruby-sindən (brew "
+"install ruby) istifadə edin."
 
 #: rustconn/src/window/protocols.rs:2872
 msgid "Invalid config: {}"

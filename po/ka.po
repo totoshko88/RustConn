@@ -15974,9 +15974,18 @@ msgstr ""
 "დაუკავშირდით, ან გამოიყენეთ RustConn-ის Flatpak ან დისტრიბუტივის პაკეტი"
 
 #: rustconn/src/window/protocols.rs:2454
-msgid "evil-winrm is not installed. Install it with: gem install evil-winrm"
+msgid ""
+"evil-winrm is not installed. Install your distribution's package, if "
+"it has one, or run: gem install --user-install evil-winrm. Add the "
+"bin folder of your Ruby user gem directory (ruby -e 'puts "
+"Gem.user_dir') to the PATH of your login shell. On macOS use "
+"Homebrew's Ruby (brew install ruby), not the system Ruby."
 msgstr ""
-"evil-winrm დაყენებული არ არის. დააყენეთ ბრძანებით: gem install evil-winrm"
+"evil-winrm დაყენებული არ არის. დააყენე შენი დისტრიბუტივის პაკეტი, თუ "
+"ის არსებობს, ან გაუშვი: gem install --user-install evil-winrm. "
+"დაამატე Ruby-ის მომხმარებლის gem-დირექტორიის (ruby -e 'puts "
+"Gem.user_dir') bin საქაღალდე შენი login-გარსის PATH-ში. macOS-ზე "
+"გამოიყენე Homebrew-ის Ruby (brew install ruby), არა სისტემური."
 
 #: rustconn/src/window/protocols.rs:2872
 msgid "Invalid config: {}"

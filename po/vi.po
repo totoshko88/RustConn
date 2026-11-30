@@ -15859,9 +15859,18 @@ msgstr ""
 "hoặc dùng bản Flatpak hay gói RustConn của bản phân phối"
 
 #: rustconn/src/window/protocols.rs:2454
-msgid "evil-winrm is not installed. Install it with: gem install evil-winrm"
+msgid ""
+"evil-winrm is not installed. Install your distribution's package, if "
+"it has one, or run: gem install --user-install evil-winrm. Add the "
+"bin folder of your Ruby user gem directory (ruby -e 'puts "
+"Gem.user_dir') to the PATH of your login shell. On macOS use "
+"Homebrew's Ruby (brew install ruby), not the system Ruby."
 msgstr ""
-"evil-winrm chưa được cài đặt. Hãy cài đặt bằng lệnh: gem install evil-winrm"
+"evil-winrm chưa được cài đặt. Hãy cài gói của bản phân phối của bạn "
+"nếu có, hoặc chạy: gem install --user-install evil-winrm. Thêm thư "
+"mục bin của thư mục gem người dùng của Ruby (ruby -e 'puts "
+"Gem.user_dir') vào PATH của login shell. Trên macOS, hãy dùng Ruby "
+"của Homebrew (brew install ruby), không dùng Ruby hệ thống."
 
 #: rustconn/src/window/protocols.rs:2872
 msgid "Invalid config: {}"

@@ -15919,9 +15919,18 @@ msgstr ""
 "або користуйся Flatpak чи пакунком RustConn зі свого дистрибутива"
 
 #: rustconn/src/window/protocols.rs:2454
-msgid "evil-winrm is not installed. Install it with: gem install evil-winrm"
+msgid ""
+"evil-winrm is not installed. Install your distribution's package, if "
+"it has one, or run: gem install --user-install evil-winrm. Add the "
+"bin folder of your Ruby user gem directory (ruby -e 'puts "
+"Gem.user_dir') to the PATH of your login shell. On macOS use "
+"Homebrew's Ruby (brew install ruby), not the system Ruby."
 msgstr ""
-"evil-winrm не встановлено. Встанови його командою: gem install evil-winrm"
+"evil-winrm не встановлено. Встанови пакет зі свого дистрибутива, якщо "
+"він там є, або виконай: gem install --user-install evil-winrm. Додай "
+"теку bin із користувацького каталогу gem для Ruby (ruby -e 'puts "
+"Gem.user_dir') до PATH свого login-шелу. У macOS використовуй Ruby з "
+"Homebrew (brew install ruby), а не системний."
 
 #: rustconn/src/window/protocols.rs:2872
 msgid "Invalid config: {}"
