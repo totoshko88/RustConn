@@ -824,30 +824,28 @@ fn try_migrate_credentials(
     };
 
     let rt = secret_runtime()?;
-    for m in &moves {
+    let limit = vault_op_timeout(backend_type);
+    migrate_each(&moves, |m| {
         let from = vault_keys(m.before, old_groups, backend_type);
         let to = vault_keys(m.after, new_groups, backend_type);
-        let found = rt
-            .block_on(retrieve_connection_credentials(&*backend, &from, m.before))
-            .map_err(|e| CliError::Secret(e.to_string()))?;
+        let found = vault_call(
+            rt,
+            limit,
+            retrieve_connection_credentials(&*backend, &from, m.before),
+        )?;
         let Some(creds) = found else {
-            continue;
+            return Ok(());
         };
         // A credential already under the new key is kept. The old one is
         // deleted only when it holds the same credential.
-        let existing = rt
-            .block_on(backend.retrieve(&to.primary))
-            .map_err(|e| CliError::Secret(e.to_string()))?;
-        match existing {
-            None => rt
-                .block_on(backend.store(&to.primary, &creds))
-                .map_err(|e| CliError::Secret(e.to_string()))?,
+        match vault_call(rt, limit, backend.retrieve(&to.primary))? {
+            None => vault_call(rt, limit, backend.store(&to.primary, &creds))?,
             Some(ref e) if !same_credentials(e, &creds) => {
                 eprintln!(
                     "Warning: '{}' already has a different stored password under its new name or group; both exist and the old one was kept. Delete the one you do not need.",
                     m.after.name
                 );
-                continue;
+                return Ok(());
             }
             Some(_) => {}
         }
@@ -866,7 +864,8 @@ fn try_migrate_credentials(
                     .cloned()
                     .collect(),
             };
-            if let Err(e) = rt.block_on(delete_connection_credentials(&*backend, &stale)) {
+            if let Err(e) = vault_call(rt, limit, delete_connection_credentials(&*backend, &stale))
+            {
                 eprintln!(
                     "Warning: the old copy of the stored password of '{}' was not removed: {e}",
                     m.after.name
@@ -874,8 +873,73 @@ fn try_migrate_credentials(
             }
         }
         println!("Moved the stored password of '{}'", m.after.name);
-    }
+        Ok(())
+    });
     Ok(())
+}
+
+/// Moves each connection's credential with `move_one`. A failure is a warning
+/// naming the connection, and the rest still move, as [`move_each`] does for
+/// KeePass: the edit is already saved, so a re-run would not retry them.
+#[cfg(feature = "secret-management")]
+fn migrate_each<'a>(
+    moves: &[KeyMove<'a>],
+    mut move_one: impl FnMut(&KeyMove<'a>) -> Result<(), CliError>,
+) {
+    for m in moves {
+        if let Err(e) = move_one(m) {
+            eprintln!(
+                "Warning: the stored password of '{}' was not moved to its new name or group: {e}. \
+                 It is still stored under the old one; set it again with 'rustconn-cli secret set'.",
+                m.after.name
+            );
+        }
+    }
+}
+
+/// How long one vault store, retrieve or delete may take: 10 s for a backend
+/// that answers from this machine, 45 s for one that shells out to a CLI
+/// talking to a remote vault. The same budgets as the GUI's `vault_op_timeout`
+/// (`rustconn/src/vault_ops.rs`, measured in issue #312).
+#[cfg(feature = "secret-management")]
+const fn vault_op_timeout(
+    backend: rustconn_core::config::SecretBackendType,
+) -> std::time::Duration {
+    use rustconn_core::config::SecretBackendType;
+
+    match backend {
+        SecretBackendType::Bitwarden
+        | SecretBackendType::OnePassword
+        | SecretBackendType::Passbolt
+        | SecretBackendType::Pass
+        | SecretBackendType::ProtonPass => std::time::Duration::from_secs(45),
+        SecretBackendType::LibSecret
+        | SecretBackendType::MacOsKeychain
+        | SecretBackendType::KeePassXc
+        | SecretBackendType::KdbxFile
+        | SecretBackendType::EncryptedFile
+        | SecretBackendType::PortableEncryptedFile => std::time::Duration::from_secs(10),
+    }
+}
+
+/// Runs one vault call on `rt`, giving up after `limit`.
+///
+/// # Errors
+///
+/// [`CliError::Secret`] when the call fails or does not finish within `limit`.
+#[cfg(feature = "secret-management")]
+fn vault_call<T, E: std::fmt::Display>(
+    rt: &tokio::runtime::Runtime,
+    limit: std::time::Duration,
+    call: impl std::future::Future<Output = Result<T, E>>,
+) -> Result<T, CliError> {
+    match rt.block_on(async { tokio::time::timeout(limit, call).await }) {
+        Ok(result) => result.map_err(|e| CliError::Secret(e.to_string())),
+        Err(_elapsed) => Err(CliError::Secret(format!(
+            "the secret backend did not answer within {} s",
+            limit.as_secs()
+        ))),
+    }
 }
 
 /// Secret command handler
@@ -2522,6 +2586,57 @@ mod store_message_tests {
             ProtocolConfig::Web(WebConfig::default()),
         );
         assert_eq!(super::entry_url(&web), "https://203.0.113.10:9090");
+    }
+}
+
+#[cfg(all(test, feature = "secret-management"))]
+mod generic_move_tests {
+    use std::time::Duration;
+
+    use rustconn_core::models::Connection;
+
+    use super::{KeyMove, migrate_each, secret_runtime, vault_call};
+    use crate::error::CliError;
+
+    #[test]
+    fn a_hung_backend_call_ends_as_a_secret_error() {
+        let rt = secret_runtime().unwrap();
+        let hung = std::future::pending::<Result<(), String>>();
+        let err = vault_call(rt, Duration::from_millis(20), hung).unwrap_err();
+        assert!(matches!(err, CliError::Secret(ref m) if m.contains("did not answer")));
+    }
+
+    #[test]
+    fn a_failed_backend_call_keeps_its_message() {
+        let rt = secret_runtime().unwrap();
+        let failed = async { Err::<(), _>("locked") };
+        let err = vault_call(rt, Duration::from_secs(1), failed).unwrap_err();
+        assert!(matches!(err, CliError::Secret(ref m) if m == "locked"));
+    }
+
+    #[test]
+    fn one_failed_move_does_not_stop_the_next() {
+        let conns: Vec<Connection> = ["one", "two", "three"]
+            .into_iter()
+            .map(|n| Connection::new_ssh(n.to_string(), "10.0.0.1".to_string(), 22))
+            .collect();
+        let moves: Vec<KeyMove<'_>> = conns
+            .iter()
+            .map(|c| KeyMove {
+                before: c,
+                after: c,
+            })
+            .collect();
+        let mut attempted = Vec::new();
+        migrate_each(&moves, |m| {
+            attempted.push(m.after.name.clone());
+            if m.after.name == "one" {
+                Err(CliError::Secret("locked".into()))
+            } else {
+                Ok(())
+            }
+        });
+        assert_eq!(attempted, ["one", "two", "three"]);
     }
 }
 
