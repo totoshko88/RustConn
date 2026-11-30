@@ -8,7 +8,10 @@ updates:
       interval: weekly
       day: monday
     commit-message:
-      prefix: "deps"
+      # `build` is a conventional-commit type; `deps` is not and fails the
+      # Hygiene subject check. include: scope gives `build(deps): ...`.
+      prefix: "build"
+      include: scope
     labels:
       - dependencies
     # Group minor/patch updates into a single PR to reduce noise

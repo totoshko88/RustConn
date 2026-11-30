@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Dependencies
 - **Updated**: `taiki-e/install-action` 2.88.1 → 2.90.11 in the CI and release workflows (PR #471)
+- **Dependabot cargo PRs get a conventional subject** — `.github/dependabot.yml` uses the prefix `build` with `include: scope` (`build(deps): ...`); the old `deps` prefix failed the Hygiene commit-subject check
 
 ## [0.26.8] - 2026-11-30
 ### Added
