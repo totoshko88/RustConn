@@ -81,7 +81,7 @@ ar = "0.9"
 # File system notifications for RDPDR directory change monitoring
 # Linux-only application, no macOS features needed
 # macos_fsevent is needed for macOS dev builds (fsevent_sys dependency)
-notify = { version = "8.2", default-features = false, features = ["macos_fsevent"] }
+notify = { version = "9.0", default-features = false, features = ["macos_fsevent"] }
 # Tracing for structured logging and performance profiling.
 # NOTE: only `tracing` belongs here. `tracing-subscriber` was a direct dependency
 # of this crate until 2026-08-12 without a single reference in its source — the
