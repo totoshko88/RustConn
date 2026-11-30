@@ -166,8 +166,8 @@ impl TestResult {
     }
 
     /// A stable key for why a test was skipped, when one is known
-    /// (`jump_host_needs_password`, `jump_host_needs_passphrase`,
-    /// `jump_host_key_unconfirmed`).
+    /// (`jump_host_needs_password`, `jump_host_auth_failed`,
+    /// `jump_host_needs_passphrase`, `jump_host_key_unconfirmed`).
     #[must_use]
     pub fn skip_kind(&self) -> Option<&str> {
         self.details.get("skip_kind").map(String::as_str)
