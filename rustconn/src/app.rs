@@ -441,6 +441,12 @@ fn build_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
     // Prune stale agent key files left behind by a previous crash or kill.
     rustconn_core::ssh_agent::prune_stale_agent_keys();
 
+    // Remove stale VNC password files left behind by a previous crash or kill.
+    // These live in $XDG_RUNTIME_DIR (Linux) or $TMPDIR (macOS) and are normally
+    // removed on drop, but a SIGKILL leaves them behind. The dir is user-private
+    // so they are not a secret leak risk, but removing them on startup keeps it tidy.
+    rustconn_core::protocol::cleanup_stale_vnc_password_files();
+
     // Remove proxied browser profiles a crash, a kill or `rustconn-cli connect`
     // left behind. Deleting a large profile takes a moment, so off the main thread.
     std::thread::spawn(rustconn_core::protocol::remove_stale_browser_profiles);
