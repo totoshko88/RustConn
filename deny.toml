@@ -23,11 +23,11 @@ yanked = "warn"
 #   local-client context: no RSA decryption oracle is exposed.
 #   Upgrade path: picky/sspi/winscard move to rsa 0.10.0 and ironrdp-connector
 #   follows; then drop this ignore.
-#   Re-checked 2026-11-13: sspi 0.23.1, winscard 0.4.1 and picky 7.0.0-rc.29
+#   Re-checked 2026-11-30: sspi 0.23.1, winscard 0.4.1 and picky 7.0.0-rc.29
 #   still require rsa =0.10.0-rc.18, and ironrdp-connector 0.12.0 is still the
 #   latest. No newer release of any of them drops the pin.
 #   Mirrored in .cargo/audit.toml so cargo-audit and cargo-deny agree.
-# Last reviewed: 2026-11-13
+# Last reviewed: 2026-11-30
 # Next review: when picky, sspi or ironrdp-connector publishes a new version.
 # Enforced weekly by scripts/check-rsa-advisory.sh (.github/workflows/check-rsa-advisory.yml):
 # opens an issue on a new major, a fix in the advisory db, or a stale date above.
