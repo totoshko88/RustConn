@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 20:26-0800\n"
+"POT-Creation-Date: 2026-11-29 16:35-0800\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Spanish\n"
@@ -18,7 +18,7 @@ msgstr ""
 "Generated-By: Babel 2.10.3\n"
 
 #: rustconn/src/alert.rs:15 rustconn/src/alert.rs:55 rustconn/src/alert.rs:66
-#: rustconn/src/app.rs:2416 rustconn/src/script_runner.rs:829
+#: rustconn/src/app.rs:2422 rustconn/src/script_runner.rs:829
 #: rustconn/src/script_runner.rs:865 rustconn/src/toast.rs:266
 msgid "OK"
 msgstr "OK"
@@ -113,13 +113,13 @@ msgstr "Guardar"
 msgid "Initialization Error"
 msgstr "Error de inicialización"
 
-#: rustconn/src/app.rs:962
+#: rustconn/src/app.rs:968
 msgid "KeePass password not loaded from keyring — re-enter it in Settings"
 msgstr ""
 "La contraseña de KeePass no se cargó desde el llavero; vuelve a introducirla "
 "en Ajustes"
 
-#: rustconn/src/app.rs:967 rustconn/src/detached_window.rs:492
+#: rustconn/src/app.rs:973 rustconn/src/detached_window.rs:492
 #: rustconn/src/dialogs/command_palette.rs:697
 #: rustconn/src/dialogs/settings/mod.rs:247
 #: rustconn/src/dialogs/shortcuts.rs:204 rustconn/src/embedded_rdp/mod.rs:467
@@ -128,7 +128,7 @@ msgstr ""
 msgid "Settings"
 msgstr "Configuración"
 
-#: rustconn/src/app.rs:1804
+#: rustconn/src/app.rs:1810
 msgid ""
 "{} is selected, but the system keyring is not accessible. Run: sudo snap "
 "connect rustconn:password-manager-service — or open Settings, then Secrets, "
@@ -138,7 +138,7 @@ msgstr ""
 "sudo snap connect rustconn:password-manager-service — o abra Preferencias, "
 "luego Secretos, para elegir otro backend."
 
-#: rustconn/src/app.rs:1809
+#: rustconn/src/app.rs:1815
 msgid ""
 "{} is selected, but it cannot store passwords yet: {}. Open Settings, then "
 "Secrets."
@@ -146,13 +146,13 @@ msgstr ""
 "{} está seleccionado, pero aún no puede almacenar contraseñas: {}. Abra "
 "Configuración y luego Secretos."
 
-#: rustconn/src/app.rs:2209 rustconn/src/window/edit_actions.rs:1915
+#: rustconn/src/app.rs:2215 rustconn/src/window/edit_actions.rs:1915
 #: rustconn/src/window/edit_actions.rs:2054
 #: rustconn/src/window/edit_actions.rs:2082
 msgid "Failed to open URL: {}"
 msgstr "Error al abrir la URL: {}"
 
-#: rustconn/src/app.rs:2234
+#: rustconn/src/app.rs:2240
 msgid ""
 "Quit RustConn, then run this in a terminal and reproduce the problem:\n"
 "\n"
@@ -171,12 +171,12 @@ msgstr ""
 "contraseñas nunca se registran, pero el registro contiene nombres de host, "
 "nombres de usuario y rutas de archivos. Revíselo antes de compartirlo."
 
-#: rustconn/src/app.rs:2237 rustconn/src/detached_window.rs:496
+#: rustconn/src/app.rs:2243 rustconn/src/detached_window.rs:496
 #: rustconn/src/window/ui.rs:359
 msgid "Debug Logging"
 msgstr "Registro de depuración"
 
-#: rustconn/src/app.rs:2238 rustconn/src/dialogs/credential_transfer.rs:643
+#: rustconn/src/app.rs:2244 rustconn/src/dialogs/credential_transfer.rs:643
 #: rustconn/src/dialogs/credential_transfer.rs:652
 #: rustconn/src/dialogs/credential_transfer.rs:719
 #: rustconn/src/dialogs/export.rs:1164 rustconn/src/dialogs/history.rs:340
@@ -198,11 +198,11 @@ msgstr "Registro de depuración"
 msgid "Close"
 msgstr "Cerrar"
 
-#: rustconn/src/app.rs:2239 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
+#: rustconn/src/app.rs:2245 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
 msgid "Copy Command"
 msgstr "Copiar comando"
 
-#: rustconn/src/app.rs:2255
+#: rustconn/src/app.rs:2261
 msgid ""
 "Modern connection manager for Linux with a GTK4/Wayland-native interface. "
 "Manage SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes, and Zero Trust "
@@ -212,31 +212,31 @@ msgstr ""
 "Administre conexiones SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes y "
 "Zero Trust desde una sola aplicación."
 
-#: rustconn/src/app.rs:2334
+#: rustconn/src/app.rs:2340
 msgid "User Guide"
 msgstr "Guía del usuario"
 
-#: rustconn/src/app.rs:2336
+#: rustconn/src/app.rs:2342
 msgid "Installation"
 msgstr "Instalación"
 
-#: rustconn/src/app.rs:2340
+#: rustconn/src/app.rs:2346
 msgid "Releases"
 msgstr "Versiones"
 
-#: rustconn/src/app.rs:2344
+#: rustconn/src/app.rs:2350
 msgid "Changelog"
 msgstr "Registro de cambios"
 
-#: rustconn/src/app.rs:2354
+#: rustconn/src/app.rs:2360
 msgid "Special Thanks"
 msgstr "Agradecimientos especiales"
 
-#: rustconn/src/app.rs:2370
+#: rustconn/src/app.rs:2376
 msgid "Made in Ukraine"
 msgstr "Hecho en Ucrania"
 
-#: rustconn/src/app.rs:2371
+#: rustconn/src/app.rs:2377
 msgid "All contributors and supporters"
 msgstr "Todos los colaboradores y patrocinadores"
 
@@ -16420,7 +16420,7 @@ msgstr "Comando finalizado: {}"
 msgid "Command failed with status {}: {}"
 msgstr "El comando falló con estado {}: {}"
 
-#: rustconn/src/window/session_lifecycle.rs:1376
+#: rustconn/src/window/session_lifecycle.rs:1377
 msgid ""
 "Sign in again in the browser. The session reconnects when the login finishes."
 msgstr ""
@@ -16718,14 +16718,18 @@ msgstr "Abre primero una sesión de terminal antes de ejecutar un fragmento."
 msgid "Enter Variable Values"
 msgstr "Introducir valores de variables"
 
-#: rustconn/src/window/sorting.rs:498 rustconn/src/window/sorting.rs:519
+#: rustconn/src/window/sorting.rs:449
+msgid "Moved into the collapsed group “{}”"
+msgstr "Movido al grupo contraído “{}”"
+
+#: rustconn/src/window/sorting.rs:537 rustconn/src/window/sorting.rs:558
 msgid ""
 "Imported folders are managed by sync and their structure cannot be changed"
 msgstr ""
 "Las carpetas importadas las gestiona la sincronización y su estructura no se "
 "puede cambiar"
 
-#: rustconn/src/window/sorting.rs:530
+#: rustconn/src/window/sorting.rs:569
 msgid "Cannot move a folder into one of its own subfolders"
 msgstr "No se puede mover una carpeta a una de sus propias subcarpetas"
 

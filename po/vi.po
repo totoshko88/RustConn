@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.24.6\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 20:26-0800\n"
+"POT-Creation-Date: 2026-11-29 16:35-0800\n"
 "PO-Revision-Date: 2026-11-04 10:00+0700\n"
 "Last-Translator: dinhkarate <dinhkarat@gmail.com>\n"
 "Language-Team: Vietnamese\n"
@@ -18,7 +18,7 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 
 #: rustconn/src/alert.rs:15 rustconn/src/alert.rs:55 rustconn/src/alert.rs:66
-#: rustconn/src/app.rs:2416 rustconn/src/script_runner.rs:829
+#: rustconn/src/app.rs:2422 rustconn/src/script_runner.rs:829
 #: rustconn/src/script_runner.rs:865 rustconn/src/toast.rs:266
 msgid "OK"
 msgstr "OK"
@@ -113,12 +113,12 @@ msgstr "Lưu"
 msgid "Initialization Error"
 msgstr "Lỗi khởi tạo"
 
-#: rustconn/src/app.rs:962
+#: rustconn/src/app.rs:968
 msgid "KeePass password not loaded from keyring — re-enter it in Settings"
 msgstr ""
 "Chưa tải được mật khẩu KeePass từ chùm khóa — hãy nhập lại trong Cài đặt"
 
-#: rustconn/src/app.rs:967 rustconn/src/detached_window.rs:492
+#: rustconn/src/app.rs:973 rustconn/src/detached_window.rs:492
 #: rustconn/src/dialogs/command_palette.rs:697
 #: rustconn/src/dialogs/settings/mod.rs:247
 #: rustconn/src/dialogs/shortcuts.rs:204 rustconn/src/embedded_rdp/mod.rs:467
@@ -127,7 +127,7 @@ msgstr ""
 msgid "Settings"
 msgstr "Cài đặt"
 
-#: rustconn/src/app.rs:1804
+#: rustconn/src/app.rs:1810
 msgid ""
 "{} is selected, but the system keyring is not accessible. Run: sudo snap "
 "connect rustconn:password-manager-service — or open Settings, then Secrets, "
@@ -137,20 +137,20 @@ msgstr ""
 "snap connect rustconn:password-manager-service — hoặc mở Cài đặt, rồi Bí "
 "mật, để chọn trình lưu trữ khác."
 
-#: rustconn/src/app.rs:1809
+#: rustconn/src/app.rs:1815
 msgid ""
 "{} is selected, but it cannot store passwords yet: {}. Open Settings, then "
 "Secrets."
 msgstr ""
 "Đã chọn {}, nhưng nó chưa thể lưu mật khẩu: {}. Hãy mở Cài đặt, rồi Bí mật."
 
-#: rustconn/src/app.rs:2209 rustconn/src/window/edit_actions.rs:1915
+#: rustconn/src/app.rs:2215 rustconn/src/window/edit_actions.rs:1915
 #: rustconn/src/window/edit_actions.rs:2054
 #: rustconn/src/window/edit_actions.rs:2082
 msgid "Failed to open URL: {}"
 msgstr "Mở URL thất bại: {}"
 
-#: rustconn/src/app.rs:2234
+#: rustconn/src/app.rs:2240
 msgid ""
 "Quit RustConn, then run this in a terminal and reproduce the problem:\n"
 "\n"
@@ -168,12 +168,12 @@ msgstr ""
 "giờ được ghi, nhưng nhật ký có tên máy chủ, tên người dùng và đường dẫn tệp. "
 "Hãy xem lại trước khi chia sẻ."
 
-#: rustconn/src/app.rs:2237 rustconn/src/detached_window.rs:496
+#: rustconn/src/app.rs:2243 rustconn/src/detached_window.rs:496
 #: rustconn/src/window/ui.rs:359
 msgid "Debug Logging"
 msgstr "Nhật ký gỡ lỗi"
 
-#: rustconn/src/app.rs:2238 rustconn/src/dialogs/credential_transfer.rs:643
+#: rustconn/src/app.rs:2244 rustconn/src/dialogs/credential_transfer.rs:643
 #: rustconn/src/dialogs/credential_transfer.rs:652
 #: rustconn/src/dialogs/credential_transfer.rs:719
 #: rustconn/src/dialogs/export.rs:1164 rustconn/src/dialogs/history.rs:340
@@ -195,11 +195,11 @@ msgstr "Nhật ký gỡ lỗi"
 msgid "Close"
 msgstr "Đóng"
 
-#: rustconn/src/app.rs:2239 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
+#: rustconn/src/app.rs:2245 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
 msgid "Copy Command"
 msgstr "Sao chép lệnh"
 
-#: rustconn/src/app.rs:2255
+#: rustconn/src/app.rs:2261
 msgid ""
 "Modern connection manager for Linux with a GTK4/Wayland-native interface. "
 "Manage SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes, and Zero Trust "
@@ -209,31 +209,31 @@ msgstr ""
 "Quản lý các kết nối SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes và Zero "
 "Trust từ một ứng dụng duy nhất."
 
-#: rustconn/src/app.rs:2334
+#: rustconn/src/app.rs:2340
 msgid "User Guide"
 msgstr "Hướng dẫn sử dụng"
 
-#: rustconn/src/app.rs:2336
+#: rustconn/src/app.rs:2342
 msgid "Installation"
 msgstr "Hướng dẫn cài đặt"
 
-#: rustconn/src/app.rs:2340
+#: rustconn/src/app.rs:2346
 msgid "Releases"
 msgstr "Các bản phát hành"
 
-#: rustconn/src/app.rs:2344
+#: rustconn/src/app.rs:2350
 msgid "Changelog"
 msgstr "Nhật ký thay đổi"
 
-#: rustconn/src/app.rs:2354
+#: rustconn/src/app.rs:2360
 msgid "Special Thanks"
 msgstr "Lời cảm ơn đặc biệt"
 
-#: rustconn/src/app.rs:2370
+#: rustconn/src/app.rs:2376
 msgid "Made in Ukraine"
 msgstr "Sản xuất tại Ukraina"
 
-#: rustconn/src/app.rs:2371
+#: rustconn/src/app.rs:2377
 msgid "All contributors and supporters"
 msgstr "Tất cả những người đóng góp và ủng hộ"
 
@@ -16210,7 +16210,7 @@ msgstr "Lệnh hoàn tất: {}"
 msgid "Command failed with status {}: {}"
 msgstr "Lệnh thất bại với trạng thái {}: {}"
 
-#: rustconn/src/window/session_lifecycle.rs:1376
+#: rustconn/src/window/session_lifecycle.rs:1377
 msgid ""
 "Sign in again in the browser. The session reconnects when the login finishes."
 msgstr ""
@@ -16499,13 +16499,17 @@ msgstr "Hãy mở một phiên terminal trước khi thực thi đoạn lệnh."
 msgid "Enter Variable Values"
 msgstr "Nhập giá trị biến"
 
-#: rustconn/src/window/sorting.rs:498 rustconn/src/window/sorting.rs:519
+#: rustconn/src/window/sorting.rs:449
+msgid "Moved into the collapsed group “{}”"
+msgstr "Đã chuyển vào nhóm đã thu gọn “{}”"
+
+#: rustconn/src/window/sorting.rs:537 rustconn/src/window/sorting.rs:558
 msgid ""
 "Imported folders are managed by sync and their structure cannot be changed"
 msgstr ""
 "Các thư mục được nhập do đồng bộ quản lý và không thể thay đổi cấu trúc"
 
-#: rustconn/src/window/sorting.rs:530
+#: rustconn/src/window/sorting.rs:569
 msgid "Cannot move a folder into one of its own subfolders"
 msgstr "Không thể di chuyển một thư mục vào thư mục con của chính nó"
 

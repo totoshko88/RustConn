@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 20:26-0800\n"
+"POT-Creation-Date: 2026-11-29 16:35-0800\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Kazakh\n"
@@ -18,7 +18,7 @@ msgstr ""
 "Generated-By: Babel 2.10.3\n"
 
 #: rustconn/src/alert.rs:15 rustconn/src/alert.rs:55 rustconn/src/alert.rs:66
-#: rustconn/src/app.rs:2416 rustconn/src/script_runner.rs:829
+#: rustconn/src/app.rs:2422 rustconn/src/script_runner.rs:829
 #: rustconn/src/script_runner.rs:865 rustconn/src/toast.rs:266
 msgid "OK"
 msgstr "OK"
@@ -113,13 +113,13 @@ msgstr "Сақтау"
 msgid "Initialization Error"
 msgstr "Инициализация қатесі"
 
-#: rustconn/src/app.rs:962
+#: rustconn/src/app.rs:968
 msgid "KeePass password not loaded from keyring — re-enter it in Settings"
 msgstr ""
 "KeePass құпия сөзі кілттер тізбегінен жүктелмеді — оны Параметрлерде қайта "
 "енгізіңіз"
 
-#: rustconn/src/app.rs:967 rustconn/src/detached_window.rs:492
+#: rustconn/src/app.rs:973 rustconn/src/detached_window.rs:492
 #: rustconn/src/dialogs/command_palette.rs:697
 #: rustconn/src/dialogs/settings/mod.rs:247
 #: rustconn/src/dialogs/shortcuts.rs:204 rustconn/src/embedded_rdp/mod.rs:467
@@ -128,7 +128,7 @@ msgstr ""
 msgid "Settings"
 msgstr "Баптаулар"
 
-#: rustconn/src/app.rs:1804
+#: rustconn/src/app.rs:1810
 msgid ""
 "{} is selected, but the system keyring is not accessible. Run: sudo snap "
 "connect rustconn:password-manager-service — or open Settings, then Secrets, "
@@ -138,7 +138,7 @@ msgstr ""
 "connect rustconn:password-manager-service — немесе Баптаулар, содан кейін "
 "Құпиялар бөлімін ашып, басқа бэкендті таңдаңыз."
 
-#: rustconn/src/app.rs:1809
+#: rustconn/src/app.rs:1815
 msgid ""
 "{} is selected, but it cannot store passwords yet: {}. Open Settings, then "
 "Secrets."
@@ -146,13 +146,13 @@ msgstr ""
 "{} таңдалды, бірақ ол әзірге құпия сөздерді сақтай алмайды: {}. "
 "Параметрлерді, содан кейін Құпияларды ашыңыз."
 
-#: rustconn/src/app.rs:2209 rustconn/src/window/edit_actions.rs:1915
+#: rustconn/src/app.rs:2215 rustconn/src/window/edit_actions.rs:1915
 #: rustconn/src/window/edit_actions.rs:2054
 #: rustconn/src/window/edit_actions.rs:2082
 msgid "Failed to open URL: {}"
 msgstr "URL ашу сәтсіз: {}"
 
-#: rustconn/src/app.rs:2234
+#: rustconn/src/app.rs:2240
 msgid ""
 "Quit RustConn, then run this in a terminal and reproduce the problem:\n"
 "\n"
@@ -171,12 +171,12 @@ msgstr ""
 "журналға түспейді, бірақ онда хост атаулары, пайдаланушы аттары және файл "
 "жолдары болады. Бөлісер алдында оны қарап шығыңыз."
 
-#: rustconn/src/app.rs:2237 rustconn/src/detached_window.rs:496
+#: rustconn/src/app.rs:2243 rustconn/src/detached_window.rs:496
 #: rustconn/src/window/ui.rs:359
 msgid "Debug Logging"
 msgstr "Жөндеу журналы"
 
-#: rustconn/src/app.rs:2238 rustconn/src/dialogs/credential_transfer.rs:643
+#: rustconn/src/app.rs:2244 rustconn/src/dialogs/credential_transfer.rs:643
 #: rustconn/src/dialogs/credential_transfer.rs:652
 #: rustconn/src/dialogs/credential_transfer.rs:719
 #: rustconn/src/dialogs/export.rs:1164 rustconn/src/dialogs/history.rs:340
@@ -198,11 +198,11 @@ msgstr "Жөндеу журналы"
 msgid "Close"
 msgstr "Жабу"
 
-#: rustconn/src/app.rs:2239 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
+#: rustconn/src/app.rs:2245 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
 msgid "Copy Command"
 msgstr "Пәрменді көшіру"
 
-#: rustconn/src/app.rs:2255
+#: rustconn/src/app.rs:2261
 msgid ""
 "Modern connection manager for Linux with a GTK4/Wayland-native interface. "
 "Manage SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes, and Zero Trust "
@@ -212,31 +212,31 @@ msgstr ""
 "VNC, SPICE, Telnet, Serial, Kubernetes және Zero Trust қосылымдарын бір "
 "қолданбадан басқарыңыз."
 
-#: rustconn/src/app.rs:2334
+#: rustconn/src/app.rs:2340
 msgid "User Guide"
 msgstr "Пайдаланушы нұсқаулығы"
 
-#: rustconn/src/app.rs:2336
+#: rustconn/src/app.rs:2342
 msgid "Installation"
 msgstr "Орнату"
 
-#: rustconn/src/app.rs:2340
+#: rustconn/src/app.rs:2346
 msgid "Releases"
 msgstr "Шығарылымдар"
 
-#: rustconn/src/app.rs:2344
+#: rustconn/src/app.rs:2350
 msgid "Changelog"
 msgstr "Өзгерістер журналы"
 
-#: rustconn/src/app.rs:2354
+#: rustconn/src/app.rs:2360
 msgid "Special Thanks"
 msgstr "Ерекше алғыс"
 
-#: rustconn/src/app.rs:2370
+#: rustconn/src/app.rs:2376
 msgid "Made in Ukraine"
 msgstr "Украинада жасалған"
 
-#: rustconn/src/app.rs:2371
+#: rustconn/src/app.rs:2377
 msgid "All contributors and supporters"
 msgstr "Барлық қатысушылар мен қолдаушыларға"
 
@@ -16283,7 +16283,7 @@ msgstr "Команда аяқталды: {}"
 msgid "Command failed with status {}: {}"
 msgstr "Команда сәтсіз, күй {}: {}"
 
-#: rustconn/src/window/session_lifecycle.rs:1376
+#: rustconn/src/window/session_lifecycle.rs:1377
 msgid ""
 "Sign in again in the browser. The session reconnects when the login finishes."
 msgstr "Браузерде қайта кіріңіз. Кіру аяқталғанда сеанс қайта қосылады."
@@ -16574,14 +16574,18 @@ msgstr "Сниппетті орындамас бұрын алдымен терм
 msgid "Enter Variable Values"
 msgstr "Айнымалы мәндерін енгізіңіз"
 
-#: rustconn/src/window/sorting.rs:498 rustconn/src/window/sorting.rs:519
+#: rustconn/src/window/sorting.rs:449
+msgid "Moved into the collapsed group “{}”"
+msgstr "Жиналған “{}” тобына жылжытылды"
+
+#: rustconn/src/window/sorting.rs:537 rustconn/src/window/sorting.rs:558
 msgid ""
 "Imported folders are managed by sync and their structure cannot be changed"
 msgstr ""
 "Импортталған қалталарды синхрондау басқарады, олардың құрылымын өзгертуге "
 "болмайды"
 
-#: rustconn/src/window/sorting.rs:530
+#: rustconn/src/window/sorting.rs:569
 msgid "Cannot move a folder into one of its own subfolders"
 msgstr "Қалтаны өзінің ішкі қалталарының біріне жылжытуға болмайды"
 

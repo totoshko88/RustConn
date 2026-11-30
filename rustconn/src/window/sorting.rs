@@ -8,7 +8,7 @@ use std::rc::Rc;
 use uuid::Uuid;
 
 use super::types::get_protocol_string;
-use crate::i18n::i18n;
+use crate::i18n::{i18n, i18n_f};
 use crate::sidebar::{ConnectionItem, ConnectionSidebar, PINNED_GROUP_ID};
 use crate::state::SharedAppState;
 
@@ -432,6 +432,45 @@ pub fn handle_drag_drop(state: &SharedAppState, sidebar: &SharedSidebar, data: &
 
     // Restore tree state after rebuild
     sidebar.restore_state(&tree_state);
+
+    // An item dropped into a collapsed group has no visible row, so the drop
+    // looks like it did nothing. Say where it went.
+    if target_is_group && position == "into" {
+        let hidden_in = {
+            let state_ref = state.borrow();
+            hidden_target_name(target_uuid, &tree_state.expanded_groups, |id| {
+                state_ref
+                    .get_group(id)
+                    .map(|g| (g.name.clone(), g.parent_id))
+            })
+        };
+        if let Some(name) = hidden_in {
+            crate::toast::show_info_toast_on_active_window(&i18n_f(
+                "Moved into the collapsed group “{}”",
+                &[&name],
+            ));
+        }
+    }
+}
+
+/// The name of `target` when a drop into it leaves the item out of sight: the
+/// group, or one of its ancestors, is collapsed. `lookup` gives a group's name
+/// and parent. The walk is bounded so a parent cycle in a hand-edited file ends.
+fn hidden_target_name(
+    target: Uuid,
+    expanded: &std::collections::HashSet<Uuid>,
+    lookup: impl Fn(Uuid) -> Option<(String, Option<Uuid>)>,
+) -> Option<String> {
+    let (name, mut parent) = lookup(target)?;
+    let mut collapsed = !expanded.contains(&target);
+    for _ in 0..64 {
+        let Some(id) = parent else { break };
+        if !expanded.contains(&id) {
+            collapsed = true;
+        }
+        parent = lookup(id).and_then(|(_, p)| p);
+    }
+    collapsed.then_some(name)
 }
 
 /// Returns `true` when `group_id` is an Import folder or sits inside one.
@@ -565,4 +604,61 @@ fn move_dropped_group(
 pub fn refresh_trash_row(state: &SharedAppState, sidebar: &SharedSidebar) {
     let entries = state.borrow().trash_entries();
     sidebar.set_trash_row(&entries, sidebar.trash_expanded());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::{HashMap, HashSet};
+
+    fn tree() -> (HashMap<Uuid, (String, Option<Uuid>)>, Uuid, Uuid) {
+        let outer = Uuid::new_v4();
+        let inner = Uuid::new_v4();
+        let mut groups = HashMap::new();
+        groups.insert(outer, ("Prod".to_string(), None));
+        groups.insert(inner, ("EU".to_string(), Some(outer)));
+        (groups, outer, inner)
+    }
+
+    #[test]
+    fn a_collapsed_target_is_named() {
+        let (groups, outer, _) = tree();
+        let name = hidden_target_name(outer, &HashSet::new(), |id| groups.get(&id).cloned());
+        assert_eq!(name.as_deref(), Some("Prod"));
+    }
+
+    #[test]
+    fn an_expanded_target_says_nothing() {
+        let (groups, outer, inner) = tree();
+        let open = HashSet::from([outer, inner]);
+        assert_eq!(
+            hidden_target_name(inner, &open, |id| groups.get(&id).cloned()),
+            None
+        );
+    }
+
+    #[test]
+    fn a_collapsed_ancestor_hides_an_expanded_target() {
+        let (groups, _, inner) = tree();
+        let open = HashSet::from([inner]);
+        assert_eq!(
+            hidden_target_name(inner, &open, |id| groups.get(&id).cloned()).as_deref(),
+            Some("EU")
+        );
+    }
+
+    #[test]
+    fn a_parent_cycle_ends() {
+        let a = Uuid::new_v4();
+        let b = Uuid::new_v4();
+        let lookup = |id: Uuid| {
+            if id == a {
+                Some(("A".to_string(), Some(b)))
+            } else {
+                Some(("B".to_string(), Some(a)))
+            }
+        };
+        let open = HashSet::from([a, b]);
+        assert_eq!(hidden_target_name(a, &open, lookup), None);
+    }
 }
