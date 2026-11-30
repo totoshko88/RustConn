@@ -72,6 +72,16 @@ fn own_write(path: &Path) -> Option<Fingerprint> {
         .copied()
 }
 
+fn forget_own_write(path: &Path) {
+    if let Some(map) = OWN_WRITES
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .as_mut()
+    {
+        map.remove(path);
+    }
+}
+
 /// Events collected by the notify callback until the owner takes them.
 #[derive(Default)]
 struct Pending {
@@ -201,6 +211,10 @@ impl ConfigWatcher {
             } else if seen.get(&name) != Some(&now) {
                 seen.insert(name, now);
                 changed = true;
+                // The file no longer holds our last bytes. Forget them, so a
+                // later write of exactly those bytes (a revert, a restored
+                // backup) is reported instead of taken for our own save.
+                forget_own_write(&path);
             }
         }
         drop(seen);
@@ -323,6 +337,31 @@ mod tests {
         manager.save_connections(&[connection("c")]).unwrap();
         settle();
         assert!(!watcher.take_changed(Duration::ZERO));
+    }
+
+    #[test]
+    fn a_revert_to_our_own_last_bytes_is_reported() {
+        let dir = tempfile::tempdir().unwrap();
+        let manager = super::super::ConfigManager::with_config_dir(dir.path().to_path_buf());
+        let watcher = ConfigWatcher::new(dir.path()).unwrap();
+        let file = dir.path().join("connections.toml");
+        let write = |bytes: &[u8]| {
+            crate::fs_atomic::atomic_write(&file, bytes, crate::fs_atomic::MODE_PRIVATE).unwrap();
+        };
+
+        manager.save_connections(&[connection("a")]).unwrap();
+        let ours = std::fs::read(&file).unwrap();
+        settle();
+        assert!(!watcher.take_changed(Duration::ZERO));
+
+        write(b"connections = []\n");
+        settle();
+        assert!(watcher.take_changed(Duration::ZERO));
+
+        // Another process puts our old bytes back (revert, restored backup).
+        write(&ours);
+        settle();
+        assert!(watcher.take_changed(Duration::ZERO));
     }
 
     #[test]
