@@ -1108,7 +1108,14 @@ impl MainWindow {
                     "Skipping auto-reconnect: the session keeps closing right after each reconnect"
                 );
             }
-            let is_rapid_crash = is_rapid_crash || is_reconnect_loop;
+            let verdict = rustconn_core::connection::SessionEnd {
+                failure: is_failure,
+                auth_failure: is_ssh_auth_failure,
+                rapid_crash: is_rapid_crash,
+                reconnect_loop: is_reconnect_loop,
+                expired_credentials: is_expired_credentials,
+            }
+            .verdict();
 
             // Record the verdict for the unattended sweeps (network change,
             // resume from sleep) before acting on it. They can only see that a
@@ -1130,15 +1137,9 @@ impl MainWindow {
             // Expired cloud credentials are excluded from both: the host is
             // reachable, so every reconnect would fail the same way until the
             // user signs in again.
-            notebook_clone.set_auto_reconnect_eligible(
-                session_id,
-                is_failure && !is_rapid_crash && !is_expired_credentials,
-            );
+            notebook_clone.set_auto_reconnect_eligible(session_id, verdict.sweep);
 
-            if is_failure
-                && !is_ssh_auth_failure
-                && !is_rapid_crash
-                && !is_expired_credentials
+            if verdict.poll
                 && let Ok(state_ref) = state_clone.try_borrow()
                 && let Some(conn) = state_ref.get_connection(connection_id)
             {

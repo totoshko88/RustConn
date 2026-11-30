@@ -295,6 +295,56 @@ pub const fn next_short_lived_streak(
     }
 }
 
+/// What is known about a session that just ended, when deciding whether to
+/// reconnect it by itself.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "independent facts read off one ended session, not a state machine"
+)]
+pub struct SessionEnd {
+    /// The process ended abnormally (not a user's `exit`).
+    pub failure: bool,
+    /// The host refused the credentials (ssh, WinRM). Reconnecting at once
+    /// would repeat the refusal.
+    pub auth_failure: bool,
+    /// The session died within seconds of starting.
+    pub rapid_crash: bool,
+    /// Consecutive reconnects have each ended quickly (see
+    /// [`next_short_lived_streak`]).
+    pub reconnect_loop: bool,
+    /// A Zero Trust CLI reported expired cloud credentials.
+    pub expired_credentials: bool,
+}
+
+/// The one answer to "may this ended session be reconnected by itself?".
+///
+/// The two callers differ on purpose. The unattended sweeps (network change,
+/// resume from sleep) fire once on a discrete event, so a refused ssh login
+/// does not stop them: one more prompt costs far less than never recovering a
+/// dropped session (#217). The poll started when the session ends retries every
+/// few seconds, so it also stops on refused credentials.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ReconnectVerdict {
+    /// The sweeps may reconnect this session.
+    pub sweep: bool,
+    /// The poll that starts right after the session ended may run.
+    pub poll: bool,
+}
+
+impl SessionEnd {
+    /// Combines the facts into the verdict both callers read.
+    #[must_use]
+    pub const fn verdict(self) -> ReconnectVerdict {
+        let sweep =
+            self.failure && !(self.rapid_crash || self.reconnect_loop) && !self.expired_credentials;
+        ReconnectVerdict {
+            sweep,
+            poll: sweep && !self.auth_failure,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -307,6 +357,57 @@ mod tests {
         assert_eq!(next_short_lived_streak(u32::MAX, true, 1), u32::MAX);
     }
     use super::*;
+
+    fn ended() -> SessionEnd {
+        SessionEnd {
+            failure: true,
+            ..SessionEnd::default()
+        }
+    }
+
+    #[test]
+    fn a_plain_failure_is_reconnected_by_both() {
+        let v = ended().verdict();
+        assert!(v.sweep && v.poll);
+    }
+
+    #[test]
+    fn a_clean_exit_is_never_reconnected() {
+        let v = SessionEnd::default().verdict();
+        assert!(!v.sweep && !v.poll);
+    }
+
+    #[test]
+    fn refused_credentials_stop_the_poll_but_not_the_sweeps() {
+        let v = SessionEnd {
+            auth_failure: true,
+            ..ended()
+        }
+        .verdict();
+        assert!(v.sweep);
+        assert!(!v.poll);
+    }
+
+    #[test]
+    fn crashes_loops_and_expired_logins_stop_both() {
+        for end in [
+            SessionEnd {
+                rapid_crash: true,
+                ..ended()
+            },
+            SessionEnd {
+                reconnect_loop: true,
+                ..ended()
+            },
+            SessionEnd {
+                expired_credentials: true,
+                ..ended()
+            },
+        ] {
+            let v = end.verdict();
+            assert!(!v.sweep && !v.poll, "{end:?}");
+        }
+    }
 
     #[test]
     fn test_default_config() {

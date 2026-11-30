@@ -61,8 +61,8 @@ pub use port_check::{
     PortCheckError, PortCheckResult, check_port, check_port_async, check_ssh_banner,
 };
 pub use retry::{
-    DEFAULT_BACKOFF_MULTIPLIER, RetryConfig, RetryState, SHORT_LIVED_RECONNECT_SECS,
-    next_short_lived_streak,
+    DEFAULT_BACKOFF_MULTIPLIER, ReconnectVerdict, RetryConfig, RetryState,
+    SHORT_LIVED_RECONNECT_SECS, SessionEnd, next_short_lived_streak,
 };
 pub use routing_memory::{Route, RouteVerdict, RoutingMemory, routing_memory_path};
 pub use spa::{SpaError, SpaResult, build_spa_packet, send_spa};
