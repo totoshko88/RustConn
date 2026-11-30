@@ -15,7 +15,9 @@
 //! the rest, fetched from a "latest" URL with no published hash, use
 //! `SkipLatest` — the download
 //! proceeds over HTTPS but is **not** integrity-verified, and the skip is
-//! logged with a warning and surfaced in the UI. A component marked `None` is
+//! only logged with a warning: no UI code reads the policy, so the Components
+//! dialog does not mark those rows. The pip components (Azure CLI, OCI CLI,
+//! pywinrm) are not hash-checked either. A component marked `None` is
 //! not downloadable at all. The generic and cloud installers funnel their bytes
 //! through `enforce_checksum_policy`; the `Published` installers through
 //! `verify_published_sha256`.
