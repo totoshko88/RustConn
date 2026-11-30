@@ -29,12 +29,18 @@ pub(super) fn migrate_credentials_after_edit(
     );
     #[cfg(not(feature = "secret-management"))]
     {
-        let _ = (config_path, old_groups, new_groups);
+        let _ = config_path;
         let vault =
             |c: &Connection| c.password_source == rustconn_core::models::PasswordSource::Vault;
+        let group_vault = |g: &ConnectionGroup| {
+            g.password_source == Some(rustconn_core::models::PasswordSource::Vault)
+        };
         if new_conns
             .iter()
             .any(|c| vault(c) && old_conns.iter().any(|o| o.id == c.id && o != c))
+            || new_groups
+                .iter()
+                .any(|g| group_vault(g) && old_groups.iter().any(|o| o.id == g.id && o != g))
         {
             eprintln!(
                 "Warning: this build has no secret-management feature, so a stored password \

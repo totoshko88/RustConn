@@ -388,6 +388,68 @@ fn key_moves<'a>(
         .collect()
 }
 
+/// One group whose own KeePass entry an edit renamed.
+#[cfg(feature = "secret-management")]
+struct GroupKeyMove<'a> {
+    before: &'a rustconn_core::models::ConnectionGroup,
+    after: &'a rustconn_core::models::ConnectionGroup,
+}
+
+/// The `RustConn/Groups/{path}` entry of a group's own credential.
+#[cfg(feature = "secret-management")]
+fn group_entry_path(
+    group: &rustconn_core::models::ConnectionGroup,
+    groups: &[rustconn_core::models::ConnectionGroup],
+) -> String {
+    rustconn_core::secret::KeePassHierarchy::build_group_entry_path(group, groups)
+}
+
+/// The groups whose own credential an edit strands under an old KeePass entry:
+/// Vault-sourced, present before and after, with another entry path now. A
+/// rename or a re-parent changes the path of the group and of every group
+/// beneath it, so each descendant shows up here by itself.
+///
+/// Every other backend keys a group's credential by the group's UUID, which an
+/// edit never changes (the GUI's `transfer_key_for_group` says the same), so
+/// there is nothing to move off KeePass.
+#[cfg(feature = "secret-management")]
+fn group_key_moves<'a>(
+    backend_type: rustconn_core::config::SecretBackendType,
+    old_groups: &'a [rustconn_core::models::ConnectionGroup],
+    new_groups: &'a [rustconn_core::models::ConnectionGroup],
+) -> Vec<GroupKeyMove<'a>> {
+    use rustconn_core::config::SecretBackendType;
+    use rustconn_core::models::PasswordSource;
+    if !matches!(
+        backend_type,
+        SecretBackendType::KdbxFile | SecretBackendType::KeePassXc
+    ) {
+        return Vec::new();
+    }
+    new_groups
+        .iter()
+        .filter(|after| after.password_source == Some(PasswordSource::Vault))
+        .filter_map(|after| {
+            let before = old_groups.iter().find(|g| g.id == after.id)?;
+            (group_entry_path(before, old_groups) != group_entry_path(after, new_groups))
+                .then_some(GroupKeyMove { before, after })
+        })
+        .collect()
+}
+
+/// The `.kdbx` a group's own credential lives in: its own override, else an
+/// ancestor's, else the global database.
+#[cfg(feature = "secret-management")]
+fn group_database(
+    group: &rustconn_core::models::ConnectionGroup,
+    groups: &[rustconn_core::models::ConnectionGroup],
+    settings: &rustconn_core::config::AppSettings,
+) -> Result<std::path::PathBuf, CliError> {
+    rustconn_core::secret::resolve_group_kdbx_path_override(Some(group.id), groups)
+        .or_else(|| settings.secrets.kdbx_path.clone())
+        .ok_or_else(|| CliError::Secret("KeePass database not configured".into()))
+}
+
 /// Moves the stored credential of every connection whose vault key the edit
 /// changed, as the GUI does on Move to Group, a rename and a group rename.
 ///
@@ -412,6 +474,74 @@ pub(super) fn migrate_credentials_after_edit(
     }
 }
 
+/// Renames the KeePass entries of the moved connections and groups, each in
+/// its own database.
+#[cfg(feature = "secret-management")]
+fn migrate_keepass_entries(
+    settings: &rustconn_core::config::AppSettings,
+    moves: &[KeyMove<'_>],
+    group_moves: &[GroupKeyMove<'_>],
+    old_groups: &[rustconn_core::models::ConnectionGroup],
+    new_groups: &[rustconn_core::models::ConnectionGroup],
+) -> Result<(), CliError> {
+    use rustconn_core::secret::KeePassStatus;
+
+    if !settings.secrets.kdbx_enabled {
+        return Ok(());
+    }
+    let key_file = settings.secrets.kdbx_key_file.as_deref().map(Path::new);
+    for m in moves {
+        let from = KeePassTarget::new(m.before, old_groups);
+        let to = KeePassTarget::new(m.after, new_groups);
+        let (db_from, db_to) = (from.database(settings)?, to.database(settings)?);
+        if db_from != db_to {
+            eprintln!(
+                "Warning: '{}' now uses another KeePass database; its entry stays in '{}'.",
+                m.after.name,
+                db_from.display()
+            );
+            continue;
+        }
+        KeePassStatus::rename_entry_in_kdbx(
+            db_from,
+            settings.secrets.kdbx_password.as_ref(),
+            key_file,
+            &keepass_entry_path(m.before, old_groups),
+            &keepass_entry_path(m.after, new_groups),
+            settings.secrets.kdbx_yubikey_slot.as_deref(),
+            settings.secrets.kdbx_read_only,
+        )
+        .map_err(|e| CliError::Secret(format!("KeePass error: {e}")))?;
+        println!("Moved the stored password of '{}'", m.after.name);
+    }
+    for m in group_moves {
+        let (db_from, db_to) = (
+            group_database(m.before, old_groups, settings)?,
+            group_database(m.after, new_groups, settings)?,
+        );
+        if db_from != db_to {
+            eprintln!(
+                "Warning: group '{}' now uses another KeePass database; its entry stays in '{}'.",
+                m.after.name,
+                db_from.display()
+            );
+            continue;
+        }
+        KeePassStatus::rename_entry_in_kdbx(
+            &db_from,
+            settings.secrets.kdbx_password.as_ref(),
+            key_file,
+            &group_entry_path(m.before, old_groups),
+            &group_entry_path(m.after, new_groups),
+            settings.secrets.kdbx_yubikey_slot.as_deref(),
+            settings.secrets.kdbx_read_only,
+        )
+        .map_err(|e| CliError::Secret(format!("KeePass error: {e}")))?;
+        println!("Moved the stored password of group '{}'", m.after.name);
+    }
+    Ok(())
+}
+
 #[cfg(feature = "secret-management")]
 fn try_migrate_credentials(
     config_path: Option<&Path>,
@@ -420,12 +550,13 @@ fn try_migrate_credentials(
     new_conns: &[rustconn_core::models::Connection],
     new_groups: &[rustconn_core::models::ConnectionGroup],
 ) -> Result<(), CliError> {
-    use rustconn_core::secret::KeePassStatus;
-
     // Nothing Vault-sourced changed: no settings read, no backend opened.
     let settings_needed = new_conns.iter().any(|c| {
         c.password_source == rustconn_core::models::PasswordSource::Vault
             && old_conns.iter().any(|o| o.id == c.id)
+    }) || new_groups.iter().any(|g| {
+        g.password_source == Some(rustconn_core::models::PasswordSource::Vault)
+            && old_groups.iter().any(|o| o.id == g.id)
     });
     if !settings_needed {
         return Ok(());
@@ -435,40 +566,13 @@ fn try_migrate_credentials(
         .map_err(|e| CliError::Config(format!("Failed to load settings: {e}")))?;
     let backend_type = settings.secrets.preferred_backend;
     let moves = key_moves(backend_type, old_conns, old_groups, new_conns, new_groups);
-    if moves.is_empty() {
+    let group_moves = group_key_moves(backend_type, old_groups, new_groups);
+    if moves.is_empty() && group_moves.is_empty() {
         return Ok(());
     }
 
     let Some(backend) = open_generic_backend(&settings, backend_type)? else {
-        if !settings.secrets.kdbx_enabled {
-            return Ok(());
-        }
-        let key_file = settings.secrets.kdbx_key_file.as_deref().map(Path::new);
-        for m in &moves {
-            let from = KeePassTarget::new(m.before, old_groups);
-            let to = KeePassTarget::new(m.after, new_groups);
-            let (db_from, db_to) = (from.database(&settings)?, to.database(&settings)?);
-            if db_from != db_to {
-                eprintln!(
-                    "Warning: '{}' now uses another KeePass database; its entry stays in '{}'.",
-                    m.after.name,
-                    db_from.display()
-                );
-                continue;
-            }
-            KeePassStatus::rename_entry_in_kdbx(
-                db_from,
-                settings.secrets.kdbx_password.as_ref(),
-                key_file,
-                &keepass_entry_path(m.before, old_groups),
-                &keepass_entry_path(m.after, new_groups),
-                settings.secrets.kdbx_yubikey_slot.as_deref(),
-                settings.secrets.kdbx_read_only,
-            )
-            .map_err(|e| CliError::Secret(format!("KeePass error: {e}")))?;
-            println!("Moved the stored password of '{}'", m.after.name);
-        }
-        return Ok(());
+        return migrate_keepass_entries(&settings, &moves, &group_moves, old_groups, new_groups);
     };
 
     let rt = secret_runtime()?;
@@ -2305,5 +2409,113 @@ mod key_move_tests {
             ),
             0
         );
+    }
+}
+
+#[cfg(all(test, feature = "secret-management"))]
+mod group_key_move_tests {
+    use rustconn_core::config::SecretBackendType;
+    use rustconn_core::models::{ConnectionGroup, PasswordSource};
+
+    use super::group_key_moves;
+
+    /// Root -> Child -> Leaf, each with a Vault password.
+    fn tree() -> Vec<ConnectionGroup> {
+        let root = ConnectionGroup::new("Root".to_string());
+        let child = ConnectionGroup::with_parent("Child".to_string(), root.id);
+        let leaf = ConnectionGroup::with_parent("Leaf".to_string(), child.id);
+        let mut groups = vec![root, child, leaf];
+        for g in &mut groups {
+            g.password_source = Some(PasswordSource::Vault);
+        }
+        groups
+    }
+
+    fn names(
+        backend: SecretBackendType,
+        old: &[ConnectionGroup],
+        new: &[ConnectionGroup],
+    ) -> Vec<String> {
+        let mut v: Vec<_> = group_key_moves(backend, old, new)
+            .iter()
+            .map(|m| m.after.name.clone())
+            .collect();
+        v.sort();
+        v
+    }
+
+    /// Renaming the root changes the path of the root and of every group below.
+    #[test]
+    fn a_root_rename_moves_the_group_and_every_descendant() {
+        let old = tree();
+        let mut new = old.clone();
+        new[0].name = "Top".to_string();
+        assert_eq!(
+            names(SecretBackendType::KeePassXc, &old, &new),
+            ["Child", "Leaf", "Top"]
+        );
+    }
+
+    /// Renaming a middle group leaves the root alone.
+    #[test]
+    fn a_nested_rename_leaves_the_ancestors() {
+        let old = tree();
+        let mut new = old.clone();
+        new[1].name = "Kid".to_string();
+        assert_eq!(
+            names(SecretBackendType::KdbxFile, &old, &new),
+            ["Kid", "Leaf"]
+        );
+    }
+
+    /// Re-parenting a middle group to the top moves it and the group below it.
+    #[test]
+    fn a_reparent_moves_the_group_and_its_descendants() {
+        let old = tree();
+        let mut new = old.clone();
+        new[1].parent_id = None;
+        assert_eq!(
+            names(SecretBackendType::KeePassXc, &old, &new),
+            ["Child", "Leaf"]
+        );
+    }
+
+    /// A group without a Vault password has no entry to move.
+    #[test]
+    fn a_group_without_a_vault_password_is_skipped() {
+        let mut old = tree();
+        old[1].password_source = Some(PasswordSource::Prompt);
+        old[2].password_source = None;
+        let mut new = old.clone();
+        new[0].name = "Top".to_string();
+        assert_eq!(names(SecretBackendType::KeePassXc, &old, &new), ["Top"]);
+    }
+
+    /// Off KeePass a group credential is keyed by UUID: nothing moves.
+    #[test]
+    fn other_backends_key_groups_by_uuid_and_move_nothing() {
+        let old = tree();
+        let mut new = old.clone();
+        new[0].name = "Top".to_string();
+        for backend in [
+            SecretBackendType::LibSecret,
+            SecretBackendType::MacOsKeychain,
+            SecretBackendType::Bitwarden,
+            SecretBackendType::Pass,
+        ] {
+            assert!(names(backend, &old, &new).is_empty(), "{backend:?}");
+        }
+    }
+
+    /// No change, and a group that did not exist before, move nothing.
+    #[test]
+    fn unchanged_and_new_groups_are_skipped() {
+        let old = tree();
+        assert!(names(SecretBackendType::KeePassXc, &old, &old).is_empty());
+        let mut new = old.clone();
+        let mut fresh = ConnectionGroup::new("Fresh".to_string());
+        fresh.password_source = Some(PasswordSource::Vault);
+        new.push(fresh);
+        assert!(names(SecretBackendType::KeePassXc, &old, &new).is_empty());
     }
 }
