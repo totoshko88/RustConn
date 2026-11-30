@@ -5,6 +5,10 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Fixed
+- **Restoring a settings backup no longer loses the Secrets configuration and global variables (issue #470)** — a restore wrote `config.toml` correctly, but the running application kept the settings it had loaded before, and the next save of them (**Quit now** in the restore dialog, or expanding or collapsing any group) overwrote the restored `[secrets]` table and `[[global_variables]]`. `ConfigManager::save_settings` now does nothing, with a warning in the log, for a configuration directory that `restore_from_archive` wrote into during this run, until RustConn is restarted. Other directories are unaffected. (`rustconn-core/src/config/manager.rs`, `docs/USER_GUIDE.md`)
+
 ## [0.26.8] - 2026-11-30
 ### Added
 - **Choose where the compacted session-toolbar handle sits — [PR #468](https://github.com/totoshko88/RustConn/pull/468), contributed by @asgitcode-tech** — Settings ▸ Interface gains **Session toolbar position**: top centre (the default and the long-standing spot), top left, top right, bottom centre, bottom left or bottom right. The handle reveals the floating RDP, VNC and browser toolbar, and top centre is where the remote's own title bar and the embedded browser's tab row live, so a handle there swallows input meant for the remote. A bottom position moves the revealed strip to the bottom edge as well: the arrow points up, the strip's top corners are rounded and its shadow falls upwards. Left and right are physical sides and stay put in a right-to-left locale. The setting applies to sessions opened afterwards; terminal sessions, which have no floating toolbar, are unaffected. (`rustconn-core/src/config/settings.rs`, `rustconn/src/app.rs`, `rustconn/src/embedded_toolbar_overflow.rs`, `rustconn/src/dialogs/settings/`, `rustconn/assets/style.css`, `po/`)

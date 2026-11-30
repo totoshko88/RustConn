@@ -3,8 +3,10 @@
 //! This module provides the `ConfigManager` which handles loading and saving
 //! configuration files for connections, groups, snippets, and application settings.
 
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use super::merge::{Mergeable, SharedBase, merge_three_way};
@@ -1348,6 +1350,13 @@ impl ConfigManager {
     ///
     /// Returns an error if the file cannot be written.
     pub fn save_settings(&self, settings: &AppSettings) -> ConfigResult<()> {
+        if self.settings_frozen_by_restore() {
+            tracing::warn!(
+                dir = %self.config_dir.display(),
+                "Settings not saved: a backup was restored in this run, restart to apply it"
+            );
+            return Ok(());
+        }
         self.ensure_config_dir()?;
         let path = self.config_dir.join(CONFIG_FILE);
         // Stamped on a copy, never on `settings`: the caller's value keeps the
@@ -1358,6 +1367,16 @@ impl ConfigManager {
             ..settings.clone()
         };
         self.save_toml_file(&path, &stamped)
+    }
+
+    /// True when [`Self::restore_from_archive`] wrote files into this directory
+    /// during this process. The running application still holds the settings it
+    /// loaded before the restore, so saving them would overwrite the restored
+    /// `[secrets]` and `[[global_variables]]` (issue #470).
+    fn settings_frozen_by_restore(&self) -> bool {
+        RESTORED_DIRS
+            .lock()
+            .is_ok_and(|dirs| dirs.contains(&self.config_dir))
     }
 
     // ========== Global Variables ==========
@@ -1759,12 +1778,20 @@ impl ConfigManager {
             })?;
             self.write_locked(&dest_path, &text)?;
             count += 1;
+            // ponytail: frozen until restart, no live reload; see issue #470
+            if let Ok(mut dirs) = RESTORED_DIRS.lock() {
+                dirs.insert(self.config_dir.clone());
+            }
         }
 
         tracing::info!(path = %src.display(), files = count, "Settings restored from backup");
         Ok(count)
     }
 }
+
+/// Config directories restored from a backup in this process. Keyed by
+/// directory so unit tests, which share one process, do not freeze each other.
+static RESTORED_DIRS: Mutex<BTreeSet<PathBuf>> = Mutex::new(BTreeSet::new());
 
 /// Logs the entries a `validate_*` pass flagged. Warning only: the loaded data
 /// is never filtered, so a config that an older version wrote (an empty name, a
@@ -2222,6 +2249,42 @@ mod tests {
             !conn_file.with_extension("tmp").exists(),
             "atomic restore must not leave a .tmp file behind"
         );
+    }
+
+    #[test]
+    fn stale_settings_save_after_restore_keeps_restored_secrets() {
+        use crate::variables::Variable;
+        let (manager, temp) = create_test_manager();
+        let mut original = AppSettings::default();
+        original.secrets.kdbx_enabled = true;
+        original.global_variables = vec![Variable::new_secret("api", "")];
+        manager.save_settings(&original).unwrap();
+        let archive = temp.path().join("backup.zip");
+        manager.backup_to_archive(&archive).unwrap();
+
+        // Another device: empty directory, restore, then a stale save.
+        let (device_b, _temp_b) = create_test_manager();
+        device_b.restore_from_archive(&archive).unwrap();
+        device_b.save_settings(&AppSettings::default()).unwrap();
+
+        let loaded = device_b.load_settings().unwrap();
+        assert!(loaded.secrets.kdbx_enabled);
+        assert_eq!(loaded.global_variables.len(), 1);
+    }
+
+    #[test]
+    fn settings_save_in_a_directory_never_restored_still_works() {
+        let (restored, temp) = create_test_manager();
+        restored.save_settings(&AppSettings::default()).unwrap();
+        let archive = temp.path().join("backup.zip");
+        restored.backup_to_archive(&archive).unwrap();
+        restored.restore_from_archive(&archive).unwrap();
+
+        let (other, _t) = create_test_manager();
+        let mut settings = AppSettings::default();
+        settings.secrets.kdbx_enabled = true;
+        other.save_settings(&settings).unwrap();
+        assert!(other.load_settings().unwrap().secrets.kdbx_enabled);
     }
 
     // ========== Version skew ==========
