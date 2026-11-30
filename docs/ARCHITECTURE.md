@@ -771,6 +771,15 @@ pub struct Credentials {
 - *RDP gateway password without `Zeroizing`.* `ironrdp-mstsgu` needs an owned
   `String`; it is moved (not copied) into `ZeroizingGatewayTarget`, whose `Drop`
   wipes that one buffer (`rdp_client/client/connection.rs`).
+- *`rustconn-cli secret set --password`.* The flag is deprecated and prints a
+  warning when used; the value is on RustConn's own argv (`ps`, shell history).
+  `--password-stdin` and the interactive prompt do not have this.
+- *Secret variables in command templates and tasks.* `${password}` reaches a
+  Zero Trust Generic command as `"$RUSTCONN_PASSWORD"` plus an environment
+  value. Any other secret variable (for example `${AD_PASSWORD}`) used in that
+  command or in a pre-connect / post-disconnect task is substituted into the
+  `sh -c` argument, so it is visible in the process list while the command runs.
+  Only the echoed copy of the command is masked.
 
 ### Secret Backend Abstraction
 
