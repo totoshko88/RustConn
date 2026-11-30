@@ -440,7 +440,7 @@ For RDP, VNC and SPICE a bastion means an SSH tunnel to it, set up automatically
 
 ### WinRM (Windows PowerShell)
 
-A WinRM connection opens a PowerShell session on a Windows machine in a terminal tab. It runs the [evil-winrm](https://github.com/Hackplayers/evil-winrm) client, which you install yourself (`gem install evil-winrm`, or your distribution's package). The Flatpak does not bundle it: install it on the host and RustConn runs it there, in your login shell, so it has to be on that shell's `PATH` (for rbenv, rvm or a gem directory, set up in `~/.profile`, not only in `~/.bashrc`). The Snap cannot run it at all. See [WinRM or SSH for Windows](#winrm-or-ssh-for-windows).
+A WinRM connection opens a PowerShell session on a Windows machine in a terminal tab. It runs the [evil-winrm](https://github.com/Hackplayers/evil-winrm) client, which you install yourself (`gem install evil-winrm`, or your distribution's package). The Flatpak does not bundle it: install it on the host and RustConn runs it there, in your login shell, so it has to be on that shell's `PATH` (for rbenv, rvm or a gem directory, set up in `~/.profile`, not only in `~/.bashrc`). The Snap cannot run it at all. Without root, `gem install --user-install evil-winrm` puts the launcher in your Ruby user gem directory (`ruby -e 'puts Gem.user_dir'`, then `bin`); add that folder to `PATH`. Check with `command -v evil-winrm` in a login shell (`sh -lc 'command -v evil-winrm'`). On macOS use Homebrew's Ruby, not the system one, and link the launcher onto `PATH` as described in [macOS build notes](MACOS_BUILD.md); an application started from Finder does not read `~/.zshrc`, so a gem directory that is only on your interactive `PATH` is not found. See [WinRM or SSH for Windows](#winrm-or-ssh-for-windows).
 
 - Windows has to have WinRM enabled (`Enable-PSRemoting` on the machine). The default port is 5985. Turn on **Use HTTPS** for an encrypted connection, usually port 5986, and set the port to match.
 - Set **Username**, and **Domain** for a domain account. An account already written as `DOMAIN\user` or `user@domain` is left as it is.
@@ -460,7 +460,8 @@ Where each WinRM client comes from:
 
 | Package | Interactive session (`evil-winrm`) | Run Local Script `.ps1` (`pywinrm`) |
 |---------|-------------------------------------|-------------------------------------|
-| Native (.deb, .rpm, AppImage, source) | `gem install evil-winrm` or your distribution's package | `python3-winrm` from your distribution, or `pip install pywinrm` |
+| Native Linux (.deb, .rpm, AppImage, source) | `gem install --user-install evil-winrm` or your distribution's package | `python3-winrm` from your distribution, or `pip install pywinrm` |
+| macOS | Homebrew's Ruby, then `gem install --no-document evil-winrm` and a link onto `PATH` ([steps](MACOS_BUILD.md)); the system Ruby is not enough | `pip install pywinrm` |
 | Flatpak | Installed on the host (`gem install evil-winrm` or the distribution's package) and on the `PATH` of your login shell there; RustConn runs it through `flatpak-spawn --host` in that shell | Menu → **Components** → *Remote Scripts* → pywinrm |
 | Snap | Not available; use SSH, or the Flatpak or a native package | Menu → **Components** → *Remote Scripts* → pywinrm |
 
@@ -4067,9 +4068,19 @@ Download and install additional CLI tools directly within the sandbox:
 
 **Password Manager CLIs:** Bitwarden CLI, 1Password CLI, Proton Pass CLI
 
+**Container Orchestration:** kubectl
+
 **Remote Scripts:** pywinrm, for `.ps1` scripts on WinRM hosts with [Run Local Script](#run-local-script)
 
-**Features:** One-click Install/Remove/Update, progress indicators with cancel support, SHA256 checksum verification, automatic PATH configuration.
+**Features:** One-click Install/Remove/Update, progress indicators with cancel support, automatic PATH configuration.
+
+**Integrity checks:** every download is HTTPS-only, but not every component is verified against a hash.
+
+- Verified (pinned or vendor-published SHA256, the install fails on a mismatch): Teleport, Tailscale, HashiCorp Boundary, Hoop.dev, Bitwarden CLI, Proton Pass CLI, kubectl.
+- Not verified (no hash is published for the "latest" download): AWS CLI, AWS SSM Plugin, Google Cloud CLI, Cloudflare Tunnel, 1Password CLI. RustConn logs a warning; the dialog does not mark these rows.
+- Installed with `pip`, without hash pinning: Azure CLI, OCI CLI, pywinrm.
+
+Programs outside this list are not installed by RustConn: FreeRDP and TigerVNC are not offered as downloads, and `evil-winrm`, KeePassXC and `remote-viewer` come from your system (see [WinRM](#winrm-windows-powershell)).
 
 **Installation Location:** `~/.var/app/io.github.totoshko88.RustConn/cli/` in the Flatpak, `$SNAP_USER_DATA/cli/` in the Snap
 
@@ -4275,7 +4286,7 @@ Also in this group: **Auto-hide the sidebar on connect**, and **Open tunnelled b
 
 **Network group:** *Global Jump Host* (a saved SSH connection) and *Global ProxyJump* (free text, OpenSSH syntax). The outermost of the three bastion tiers — it applies to every connection that inherits, including ungrouped ones, which no group can reach. Set both and they chain: the Jump Host is contacted first and the ProxyJump value is reached through it. A connection set to *Direct* ignores both. See [Network Mode and Where a Jump Host Comes From](#network-mode-and-where-a-jump-host-comes-from).
 
-**Clients group:** Auto-detected CLI tools with versions — Protocol Clients (SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes) and Zero Trust (AWS, GCP, Azure, OCI, Cloudflare, Teleport, Tailscale, Boundary, Hoop.dev). Searches PATH and user directories.
+**Clients group:** Read-only list of the detected external programs, with path and version. The groups are Core Clients (SSH, RDP, VNC, SPICE, Waypipe, WinRM), Zero Trust (AWS CLI, AWS SSM Plugin, Google Cloud CLI, Azure CLI, OCI CLI, Cloudflare, Teleport, Tailscale, Boundary, Hoop.dev), Container Orchestration (kubectl) and, where the codec can be downloaded, Media Codecs (OpenH264). Searches PATH and user directories; **Refresh** runs the detection again. A missing client shows how to get it; the tab has no Install button. In the Flatpak and Snap use Menu → **Components…**. The password manager CLIs (Bitwarden, 1Password, KeePassXC and the others) are listed in **Settings → Secrets**, not here.
 
 **Media Codecs group:** **Use OpenH264** switches the downloaded codec on or off without deleting it; the choice is saved at once and stays off after a restart. **H.264 codec (Cisco OpenH264)** — a **Download** button enables hardware-style H.264 for the embedded RDP GFX pipeline on packaged installs. The embedded RDP client's H.264 decoder (OpenH264) only accepts Cisco's own published binary; the copy built into distribution packages is refused, so H.264 GFX otherwise falls back to the slower RemoteFX path. Clicking **Download** opens a confirm dialog naming exactly what will be downloaded, from where (`ciscobinary.openh264.org`), and under whose licence — because Cisco, not RustConn, provides the binary and holds the MPEG-LA patent licence for it, so the download is **user-initiated and opt-in** (nothing is fetched automatically, ever). On consent, RustConn downloads the official v2.6.0 blob, verifies its checksum, and caches it under `~/.cache/rustconn/openh264/`; the RDP GFX decoder picks it up on the **next RDP connection** — no application restart needed (already-open sessions keep their current path until reconnected). Once installed, the row shows **Installed ✓**. The same action is available headless as `rustconn-cli codec download-h264 --accept-cisco-license` (without the flag it only prints the licence and downloads nothing). Supported on x86_64/aarch64 Linux and x86_64/aarch64 macOS. You can also point `RUSTCONN_OPENH264` at a Cisco blob you downloaded yourself; that override still wins over the cached copy.
 

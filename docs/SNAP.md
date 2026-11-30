@@ -383,8 +383,11 @@ display access that strict confinement does not grant (`works_in_sandbox: false`
 that section is omitted inside a sandbox and only Zero Trust CLIs, Password Manager
 CLIs and Container Orchestration remain. This is expected: the embedded RDP (IronRDP)
 and VNC (vnc-rs) clients are the preferred path, and the external protocol-client
-downloads are only a fallback for non-sandboxed installs (issue
-[#342](https://github.com/totoshko88/RustConn/issues/342)). On ARM64 the Bitwarden CLI
+downloads are not a path of their own: the TigerVNC entry is in the component list,
+but it is hidden in a sandbox and RustConn refuses to install components outside
+one, so nothing can install it (issue
+[#342](https://github.com/totoshko88/RustConn/issues/342)). For VNC use the embedded
+client. The Snap cannot start a viewer installed on the host. On ARM64 the Bitwarden CLI
 is additionally not offered (it has no ARM64 build), so the Password Manager section
 lists 1Password only — the section count is still three.
 

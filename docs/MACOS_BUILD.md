@@ -335,13 +335,14 @@ The `xfreerdp` binary from Homebrew's `freerdp` needs XQuartz
 
 WinRM connections run `evil-winrm`, a Ruby gem with no Homebrew formula. Use
 Homebrew's Ruby, not the system one, and link the gem's launcher onto `PATH`
-(the gem directory follows the Ruby ABI version, `4.0.0` at the time of
-writing):
+(the gem directory follows the Ruby ABI version, so the commands ask Ruby for it
+instead of hard-coding it):
 
 ```bash
 brew install ruby
-/opt/homebrew/opt/ruby/bin/gem install --no-document evil-winrm
-ln -sf /opt/homebrew/lib/ruby/gems/4.0.0/bin/evil-winrm /opt/homebrew/bin/evil-winrm
+"$(brew --prefix ruby)/bin/gem" install --no-document evil-winrm
+ln -sf "$("$(brew --prefix ruby)/bin/gem" environment gemdir)/bin/evil-winrm" "$(brew --prefix)/bin/evil-winrm"
+command -v evil-winrm
 ```
 
 SPICE needs `remote-viewer` from virt-viewer. Homebrew core has no formula for

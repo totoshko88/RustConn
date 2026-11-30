@@ -67,7 +67,7 @@ The screenshots show a live demo lab: Windows Server over RDP and WinRM, Linux o
 | VNC | vnc-rs / vncviewer fallback | Embedded + external |
 | SPICE | remote-viewer / virt-viewer | External |
 | Telnet | VTE terminal | Embedded |
-| WinRM | evil-winrm via VTE | External |
+| WinRM | [evil-winrm](docs/USER_GUIDE.md#winrm-windows-powershell) via VTE | External |
 | Serial | picocom via VTE | External (bundled in Flatpak) |
 | Kubernetes | kubectl exec via VTE | External |
 | MOSH | mosh via VTE | External |

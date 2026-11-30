@@ -275,7 +275,7 @@ rustconn-cli add -n "VM" -H 10.0.0.1 -P spice
 # Telnet
 rustconn-cli add -n "Switch" -H 10.0.0.1 -P telnet
 
-# WinRM (needs the evil-winrm client)
+# WinRM (needs the evil-winrm client, see USER_GUIDE.md#winrm-windows-powershell)
 rustconn-cli add -n "Windows" -H 10.0.0.5 -P winrm -u alice --domain CORP
 
 # Serial

@@ -1408,7 +1408,7 @@ rustconn/src/
 │   │   └── zerotrust.rs   # Zero Trust provider options
 │   ├── command_palette.rs # Command palette dialog (Ctrl+P)
 │   ├── wol.rs             # Wake On LAN dialog (standalone + manual entry)
-│   ├── flatpak_components.rs  # Flatpak CLI download dialog
+│   ├── flatpak_components.rs  # Components dialog (Flatpak and Snap)
 │   ├── settings/          # Settings tabs (incl. keybindings_tab.rs)
 │   └── ...
 ├── embedded_rdp/          # Embedded RDP viewer (modular structure)
@@ -1499,7 +1499,7 @@ rustconn-core/src/
 │   ├── mod.rs             # Module exports
 │   ├── quick_actions.rs   # Windows admin quick actions (key sequences)
 │   └── ...
-├── cli_download/          # Flatpak CLI download manager
+├── cli_download/          # Sandbox CLI component manager (Flatpak, Snap)
 ├── dynamic_folder.rs      # Dynamic folder executor — script execution, JSON parsing, entry→Connection conversion
 ├── highlight.rs           # Text highlighting rules engine (CompiledHighlightRules, find_matches)
 ├── session_placement.rs   # detach_verdict() — GUI-free "can this session be detached" predicate

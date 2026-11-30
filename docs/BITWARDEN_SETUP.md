@@ -45,6 +45,8 @@ Verify installation:
 bw --version
 ```
 
+RustConn looks for `bw` on its `PATH` and in a few fixed places such as `/usr/local/bin` and `/snap/bin`. An application started from the desktop does not read `~/.bashrc`, so a `bw` that only your shell can see (a custom npm prefix, for example) may not be found. If **Settings → Secrets** reports it missing, put `bw` in `/usr/local/bin`.
+
 ## Where the CLI keeps its login state
 
 Read this before running any `bw` command in a terminal. Under Flatpak it is the difference between a login RustConn can see and one it cannot.
