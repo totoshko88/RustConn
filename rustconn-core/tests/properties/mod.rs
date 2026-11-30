@@ -57,6 +57,7 @@ mod quick_connect_tests;
 mod rdp_client_tests;
 mod recording_tests;
 mod retry_tests;
+mod script_recorder_tests;
 mod script_resolver_tests;
 mod search_tests;
 mod secret_fixes_tests;
