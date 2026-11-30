@@ -444,6 +444,14 @@ impl ConfigManager {
 
     /// The write itself, for a caller already inside [`Self::with_write_lock`].
     fn write_unlocked(&self, path: &Path, content: &str) -> ConfigResult<()> {
+        self.write_unlocked_as(path, content, true)
+    }
+
+    /// [`Self::write_unlocked`], saying whether `content` is purely this
+    /// process's own state. A merged save that took entries in from the file is
+    /// not: the config watcher must still report it, so the reload brings those
+    /// entries into memory.
+    fn write_unlocked_as(&self, path: &Path, content: &str, own: bool) -> ConfigResult<()> {
         // A file a newer RustConn wrote is copied aside before this process first
         // replaces it. Under both locks, so the copy holds exactly the bytes the
         // rename below replaces; a copy that fails fails this write.
@@ -451,7 +459,14 @@ impl ConfigManager {
 
         // Owner-only from creation, fsynced, temp removed on failure.
         crate::fs_atomic::atomic_write(path, content.as_bytes(), crate::fs_atomic::MODE_PRIVATE)
-            .map_err(|e| ConfigError::Write(format!("Failed to write {}: {}", path.display(), e)))
+            .map_err(|e| {
+                ConfigError::Write(format!("Failed to write {}: {}", path.display(), e))
+            })?;
+        // Lets the config watcher tell this save from another process's write.
+        if own {
+            super::watch::record_own_write(path, content.as_bytes());
+        }
+        Ok(())
     }
 
     // ========== Version Skew ==========
@@ -971,7 +986,7 @@ impl ConfigManager {
                 return Ok(());
             }
             let content = render(&merged)?;
-            manager.write_unlocked(path, &content)
+            manager.write_unlocked_as(path, &content, merged == mine)
         })?;
 
         *base_guard = mine;
@@ -1025,7 +1040,8 @@ impl ConfigManager {
                 connections: std::borrow::Cow::Borrowed(merged_connections.as_slice()),
                 groups: std::borrow::Cow::Borrowed(merged_groups.as_slice()),
             })?;
-            manager.write_unlocked(&path, &content)
+            let own = merged_connections == connections && merged_groups == groups;
+            manager.write_unlocked_as(&path, &content, own)
         })?;
 
         *base_conn_guard = connections;
