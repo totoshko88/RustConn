@@ -175,6 +175,26 @@ pub struct TerminalSettings {
     /// [`Self::confirm_multiline_paste`].
     #[serde(default)]
     pub right_click_pastes: bool,
+    /// Right-click shows the context menu even while the running program
+    /// captures mouse events, opt-in.
+    ///
+    /// When a program enables mouse reporting (tmux with `mouse on`, a TUI with
+    /// clickable areas), VTE forwards the right button to it, so a plain
+    /// right-click is swallowed by the program and the context menu is only
+    /// reachable through Shift+right-click or the Menu key — nothing a user
+    /// stuck in such a program can be expected to find. With `true`, RustConn
+    /// claims plain (unmodified) right-clicks and opens the context menu
+    /// itself; the program then never sees the right button, which costs the
+    /// program's own right-click interface (tmux's display-menu, for one).
+    /// Modified right-clicks (Shift, Ctrl, …) keep reaching VTE, whose own
+    /// menu path and key bindings are unchanged. Applies to sessions that are
+    /// already open, like the other mouse-behaviour settings.
+    ///
+    /// Off by default so a program's right-click interface keeps working, the
+    /// long-standing behaviour; and never honoured together with
+    /// [`Self::right_click_pastes`], which replaces the menu entirely.
+    #[serde(default)]
+    pub right_click_menu_when_captured: bool,
     /// Show a scrollbar next to the terminal
     #[serde(default = "default_show_scrollbar")]
     pub show_scrollbar: bool,
@@ -319,6 +339,7 @@ impl Default for TerminalSettings {
             copy_on_select: false,
             allow_osc52_clipboard: false,
             right_click_pastes: false,
+            right_click_menu_when_captured: false,
             show_scrollbar: default_show_scrollbar(),
             local_shell_command: String::new(),
             keep_history_on_reconnect: default_keep_history_on_reconnect(),
@@ -2454,6 +2475,28 @@ mod tests {
             toml::from_str(older_config).expect("a config predating the field must still parse");
 
         assert!(!settings.allow_osc52_clipboard);
+    }
+
+    /// The right-click menu override is off by default — a program that
+    /// captures the mouse keeps its own right-click interface — and a config
+    /// that predates the key loads as off.
+    #[test]
+    fn right_click_menu_when_captured_defaults_to_false() {
+        use super::TerminalSettings;
+
+        assert!(!TerminalSettings::default().right_click_menu_when_captured);
+
+        let older_config = r#"
+            font_family = "Monospace"
+            font_size = 12
+        "#;
+        let settings: TerminalSettings =
+            toml::from_str(older_config).expect("a config predating the field must still parse");
+        assert!(!settings.right_click_menu_when_captured);
+
+        let opt_in: TerminalSettings = toml::from_str("right_click_menu_when_captured = true")
+            .expect("an explicit opt-in must parse");
+        assert!(opt_in.right_click_menu_when_captured);
     }
 
     /// A config written before the renderer preference existed must still load,

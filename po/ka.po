@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.20.2\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 20:26-0800\n"
+"POT-Creation-Date: 2026-11-30 19:59+0700\n"
 "PO-Revision-Date: 2026-08-19 09:53+0200\n"
 "Last-Translator: Ekaterine Papava <papava.e@gtu.ge>\n"
 "Language-Team: Georgian <(nothing)>\n"
@@ -39,11 +39,11 @@ msgstr "დიახ"
 #: rustconn/src/dialogs/script.rs:818
 #: rustconn/src/dialogs/settings/clients_tab.rs:421
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:171
-#: rustconn/src/dialogs/settings/mod.rs:614
-#: rustconn/src/dialogs/settings/mod.rs:965
+#: rustconn/src/dialogs/settings/mod.rs:616
+#: rustconn/src/dialogs/settings/mod.rs:968
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:471
-#: rustconn/src/dialogs/settings/terminal_tab.rs:823
-#: rustconn/src/dialogs/settings/terminal_tab.rs:882
+#: rustconn/src/dialogs/settings/terminal_tab.rs:841
+#: rustconn/src/dialogs/settings/terminal_tab.rs:900
 #: rustconn/src/dialogs/split_tabs.rs:71 rustconn/src/dialogs/statistics.rs:86
 #: rustconn/src/dialogs/template_manager.rs:191
 #: rustconn/src/dialogs/tunnel.rs:738
@@ -98,7 +98,7 @@ msgstr "არ შეინახო"
 #: rustconn/src/dialogs/connection/dialog/populate.rs:88
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:177
 #: rustconn/src/dialogs/script.rs:261
-#: rustconn/src/dialogs/settings/terminal_tab.rs:883
+#: rustconn/src/dialogs/settings/terminal_tab.rs:901
 #: rustconn/src/dialogs/smart_folder.rs:83
 #: rustconn/src/dialogs/smart_folder.rs:84 rustconn/src/dialogs/snippet.rs:420
 #: rustconn/src/dialogs/template.rs:2839
@@ -122,7 +122,7 @@ msgstr ""
 
 #: rustconn/src/app.rs:967 rustconn/src/detached_window.rs:492
 #: rustconn/src/dialogs/command_palette.rs:697
-#: rustconn/src/dialogs/settings/mod.rs:247
+#: rustconn/src/dialogs/settings/mod.rs:248
 #: rustconn/src/dialogs/shortcuts.rs:204 rustconn/src/embedded_rdp/mod.rs:467
 #: rustconn/src/split_view/bridge.rs:2317 rustconn/src/window/ui.rs:97
 #: rustconn/src/window/ui.rs:99 rustconn/src/window/ui.rs:339
@@ -392,7 +392,7 @@ msgstr "ახალი კლასტერი"
 
 #: rustconn/src/dialogs/cluster.rs:70
 #: rustconn/src/dialogs/connection/dialog/construction.rs:214
-#: rustconn/src/dialogs/settings/terminal_tab.rs:824
+#: rustconn/src/dialogs/settings/terminal_tab.rs:842
 #: rustconn/src/dialogs/smart_folder.rs:88
 #: rustconn/src/dialogs/smart_folder.rs:89 rustconn/src/dialogs/snippet.rs:87
 #: rustconn/src/dialogs/snippet.rs:88 rustconn/src/dialogs/template.rs:147
@@ -413,7 +413,7 @@ msgstr "კლასტერის დეტალები"
 #: rustconn/src/dialogs/connection/advanced_tab.rs:916
 #: rustconn/src/dialogs/connection/general_tab.rs:108
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:107
-#: rustconn/src/dialogs/export.rs:384 rustconn/src/dialogs/settings/mod.rs:2058
+#: rustconn/src/dialogs/export.rs:384 rustconn/src/dialogs/settings/mod.rs:2065
 #: rustconn/src/dialogs/smart_folder.rs:122 rustconn/src/dialogs/snippet.rs:193
 #: rustconn/src/dialogs/template.rs:531
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:78
@@ -474,7 +474,7 @@ msgid "Filter connections…"
 msgstr "კავშირების გაფილტვრა…"
 
 #: rustconn/src/dialogs/cluster.rs:332 rustconn/src/sidebar_ui.rs:1336
-#: rustconn/src/terminal/config.rs:310
+#: rustconn/src/terminal/config.rs:341
 msgid "Select All"
 msgstr "ყველაფრის მონიშვნა"
 
@@ -565,7 +565,7 @@ msgid "New Group"
 msgstr "ახალი ჯგუფი"
 
 #: rustconn/src/dialogs/command_palette.rs:693
-#: rustconn/src/dialogs/settings/terminal_tab.rs:490
+#: rustconn/src/dialogs/settings/terminal_tab.rs:503
 #: rustconn/src/dialogs/settings/ui_tab.rs:606
 #: rustconn/src/dialogs/settings/ui_tab.rs:927
 #: rustconn/src/dialogs/shortcuts.rs:196
@@ -730,12 +730,12 @@ msgstr "სწრაფი ფერის პრესეტები გარ
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:121
 #: rustconn/src/dialogs/connection/advanced_tab.rs:962
-#: rustconn/src/dialogs/settings/terminal_tab.rs:906
+#: rustconn/src/dialogs/settings/terminal_tab.rs:924
 msgid "Background"
 msgstr "ფონი"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:129
-#: rustconn/src/dialogs/settings/terminal_tab.rs:907
+#: rustconn/src/dialogs/settings/terminal_tab.rs:925
 msgid "Foreground"
 msgstr "წინა პლანი"
 
@@ -752,7 +752,7 @@ msgid "Reset Theme"
 msgstr "თემის ჩამოყრა"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:291
-#: rustconn/src/dialogs/settings/mod.rs:966
+#: rustconn/src/dialogs/settings/mod.rs:969
 #: rustconn/src/dialogs/statistics.rs:87
 msgid "Reset"
 msgstr "ჩამოყრა"
@@ -963,7 +963,7 @@ msgid "IP address to authorize in the SPA packet"
 msgstr "IP მისამართი SPA პაკეტის ავტორიზაიციისთვის"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:611
-#: rustconn/src/dialogs/settings/mod.rs:399
+#: rustconn/src/dialogs/settings/mod.rs:401
 msgid "Highlight Rules"
 msgstr "გამოკვეთის წესები"
 
@@ -972,13 +972,13 @@ msgid "Regex-based text highlighting for this connection"
 msgstr "რეგგამოსზე ბაზირებული ტექსტის გამოკვეთა ამ კავშირისთვის"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:626
-#: rustconn/src/dialogs/settings/mod.rs:427
+#: rustconn/src/dialogs/settings/mod.rs:429
 msgid "No highlight rules"
 msgstr "გამოკვეთის წესების გარეშე"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:638
 #: rustconn/src/dialogs/connection/automation_tab.rs:174
-#: rustconn/src/dialogs/settings/mod.rs:404
+#: rustconn/src/dialogs/settings/mod.rs:406
 #: rustconn/src/window/edit_group.rs:1369
 msgid "Add Rule"
 msgstr "წესის დამატება"
@@ -1071,34 +1071,34 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:929
 #: rustconn/src/dialogs/connection/advanced_tab.rs:933
-#: rustconn/src/dialogs/settings/mod.rs:2078
+#: rustconn/src/dialogs/settings/mod.rs:2085
 msgid "Pattern (regex)"
 msgstr "ნიმუში (რეგგამოსი)"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:948
-#: rustconn/src/dialogs/settings/terminal_tab.rs:217
-#: rustconn/src/dialogs/settings/terminal_tab.rs:254
+#: rustconn/src/dialogs/settings/terminal_tab.rs:218
+#: rustconn/src/dialogs/settings/terminal_tab.rs:255
 msgid "Underline"
 msgstr "ხაზგასმული"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:977
 #: rustconn/src/dialogs/connection/advanced_tab.rs:980
-#: rustconn/src/dialogs/settings/mod.rs:2022
-#: rustconn/src/dialogs/settings/mod.rs:2024
+#: rustconn/src/dialogs/settings/mod.rs:2029
+#: rustconn/src/dialogs/settings/mod.rs:2031
 msgid "Enable rule"
 msgstr "წესის ჩართვა"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:985
 #: rustconn/src/dialogs/connection/dialog/rows.rs:288
 #: rustconn/src/dialogs/connection/dialog/rows.rs:290
-#: rustconn/src/dialogs/settings/mod.rs:2039
+#: rustconn/src/dialogs/settings/mod.rs:2046
 #: rustconn/src/window/edit_group.rs:2253
 #: rustconn/src/window/edit_group.rs:2255
 msgid "Delete rule"
 msgstr "წესის წაშლა"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:989
-#: rustconn/src/dialogs/settings/mod.rs:2043
+#: rustconn/src/dialogs/settings/mod.rs:2050
 msgid "Delete highlight rule"
 msgstr "გამოკვეთის წესის წაშლა"
 
@@ -1275,7 +1275,7 @@ msgstr "მაგ:, /path/to/script.sh ან vpn-connect ${host}"
 #: rustconn/src/dialogs/connection/automation_tab.rs:560
 #: rustconn/src/dialogs/connection/general_tab.rs:394
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:248
-#: rustconn/src/dialogs/settings/terminal_tab.rs:500
+#: rustconn/src/dialogs/settings/terminal_tab.rs:513
 #: rustconn/src/dialogs/snippet.rs:273 rustconn/src/dialogs/template.rs:1973
 msgid "Command"
 msgstr "ბრძანება"
@@ -2154,11 +2154,11 @@ msgstr "გასაგზავნი ტექსტი (მაგ: ${password
 #: rustconn/src/dialogs/connection/dialog/rows.rs:323
 #: rustconn/src/window/edit_group.rs:2288
 msgid ""
-"Response to send when pattern matches. Use ${password}, ${username}, or $"
-"{VAR_NAME} for variables."
+"Response to send when pattern matches. Use ${password}, ${username}, or "
+"${VAR_NAME} for variables."
 msgstr ""
-"გასაგზავნი პასუხი, როცა ნიმუში ემთხვევა. ცვლადებისთვის გამოიყენეთ $"
-"{password}, ${username}, ან ${VAR_NAME}."
+"გასაგზავნი პასუხი, როცა ნიმუში ემთხვევა. ცვლადებისთვის გამოიყენეთ "
+"${password}, ${username}, ან ${VAR_NAME}."
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:331
 #: rustconn/src/window/edit_group.rs:2296
@@ -2423,7 +2423,7 @@ msgstr "ნულოვანი ნდობა"
 #: rustconn/src/dialogs/connection/vnc.rs:338
 #: rustconn/src/dialogs/connection/winrm.rs:23
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:104
-#: rustconn/src/dialogs/settings/mod.rs:457
+#: rustconn/src/dialogs/settings/mod.rs:459
 #: rustconn/src/dialogs/template.rs:706
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:84
 #: rustconn/src/dialogs/wol.rs:65 rustconn/src/dialogs/wol.rs:71
@@ -2777,7 +2777,7 @@ msgid "Current context"
 msgstr "მიმდინარე კონტექსტი"
 
 #: rustconn/src/dialogs/connection/logging_tab.rs:65
-#: rustconn/src/dialogs/settings/mod.rs:365
+#: rustconn/src/dialogs/settings/mod.rs:367
 msgid "Session Logging"
 msgstr "სესიის ჩაწერა ჟურნალში"
 
@@ -3837,8 +3837,8 @@ msgid "Auto"
 msgstr "ავტო"
 
 #: rustconn/src/dialogs/connection/spice.rs:180 rustconn/src/dialogs/mod.rs:31
-#: rustconn/src/dialogs/settings/terminal_tab.rs:275
-#: rustconn/src/dialogs/settings/terminal_tab.rs:308
+#: rustconn/src/dialogs/settings/terminal_tab.rs:276
+#: rustconn/src/dialogs/settings/terminal_tab.rs:309
 #: rustconn/src/dialogs/template.rs:1301 rustconn/src/i18n_markers.rs:125
 msgid "Off"
 msgstr "გამორთ"
@@ -5110,7 +5110,7 @@ msgstr "პორტატული ფაილის პაროლი"
 #: rustconn/src/dialogs/credential_transfer.rs:458
 #: rustconn/src/dialogs/shortcuts.rs:206 rustconn/src/dialogs/widgets.rs:1121
 #: rustconn/src/embedded_rdp/mod.rs:651 rustconn/src/embedded_vnc/ui.rs:51
-#: rustconn/src/sidebar_ui.rs:306 rustconn/src/terminal/config.rs:307
+#: rustconn/src/sidebar_ui.rs:306 rustconn/src/terminal/config.rs:338
 msgid "Copy"
 msgstr "კოპირება"
 
@@ -8017,31 +8017,31 @@ msgstr "დროის შტამპები"
 msgid "Prepend [HH:MM:SS] to each line in session logs"
 msgstr "[HH:MM:SS]-ის თავში მიწერა სესიის ჟურნალის თითოეული ხაზისთვის"
 
-#: rustconn/src/dialogs/settings/mod.rs:366
+#: rustconn/src/dialogs/settings/mod.rs:368
 msgid "Configure session log persistence and content"
 msgstr "მოირგეთ სესიის ჟურნალის მდგრადობა და შემცველობა"
 
-#: rustconn/src/dialogs/settings/mod.rs:373
+#: rustconn/src/dialogs/settings/mod.rs:375
 msgid "Directory"
 msgstr "საქაღალდე"
 
-#: rustconn/src/dialogs/settings/mod.rs:379
+#: rustconn/src/dialogs/settings/mod.rs:381
 msgid "Retention"
 msgstr "შენარჩუნება"
 
-#: rustconn/src/dialogs/settings/mod.rs:380
+#: rustconn/src/dialogs/settings/mod.rs:382
 msgid "Days to keep logs"
 msgstr "დღეების რაოდენობა ჟურნალის შესანარჩუნებლად"
 
-#: rustconn/src/dialogs/settings/mod.rs:400
+#: rustconn/src/dialogs/settings/mod.rs:402
 msgid "Global regex-based text highlighting rules"
 msgstr "გლობალური რეგგამოსზე ბაზირებული ტექსტის გამოკვეთის წესები"
 
-#: rustconn/src/dialogs/settings/mod.rs:414
+#: rustconn/src/dialogs/settings/mod.rs:416
 msgid "Highlight ERROR, WARNING, CRITICAL and FATAL"
 msgstr "ERROR, WARNING, CRITICAL და FATAL-ის გამოკვეთა"
 
-#: rustconn/src/dialogs/settings/mod.rs:416
+#: rustconn/src/dialogs/settings/mod.rs:418
 msgid ""
 "Built-in rules that colour common log levels. Turn off to use only your own "
 "rules."
@@ -8049,116 +8049,116 @@ msgstr ""
 "ჩაშენებული წესები, რომლებიც ჟურნალის გავრცელებულ დონეებს აფერადებს. "
 "გამორთეთ, რომ მხოლოდ თქვენი წესები გამოიყენოთ."
 
-#: rustconn/src/dialogs/settings/mod.rs:487
+#: rustconn/src/dialogs/settings/mod.rs:489
 msgid "Backup & Restore"
 msgstr "მარქაფი და აღდგენა"
 
-#: rustconn/src/dialogs/settings/mod.rs:488
+#: rustconn/src/dialogs/settings/mod.rs:490
 msgid "Export or import all settings as a ZIP archive"
 msgstr "ყველა პარამეტრის გატანა, ან შემოტანა ZIP არქივის სახით"
 
-#: rustconn/src/dialogs/settings/mod.rs:492
+#: rustconn/src/dialogs/settings/mod.rs:494
 msgid "Backup Settings…"
 msgstr "მარქაფის მორგება…"
 
-#: rustconn/src/dialogs/settings/mod.rs:493
+#: rustconn/src/dialogs/settings/mod.rs:495
 msgid "Save all configuration files to a ZIP archive"
 msgstr "ყველა კონფიგურაციის ფაილის შენახვა ZIP არქივში"
 
-#: rustconn/src/dialogs/settings/mod.rs:496
+#: rustconn/src/dialogs/settings/mod.rs:498
 msgid "Restore Settings…"
 msgstr "პარამეტრების აღდგენა…"
 
-#: rustconn/src/dialogs/settings/mod.rs:498
+#: rustconn/src/dialogs/settings/mod.rs:500
 msgid "Load configuration from a ZIP archive (restart required)"
 msgstr "კონფიგურაციის ჩატვირთვა ZIP არქივიდან (საჭიროა გადატვირთვა)"
 
-#: rustconn/src/dialogs/settings/mod.rs:526
+#: rustconn/src/dialogs/settings/mod.rs:528
 msgid "Save Backup"
 msgstr "მარქაფის შენახვა"
 
-#: rustconn/src/dialogs/settings/mod.rs:531
-#: rustconn/src/dialogs/settings/mod.rs:595
+#: rustconn/src/dialogs/settings/mod.rs:533
+#: rustconn/src/dialogs/settings/mod.rs:597
 msgid "ZIP archives"
 msgstr "Zip არქივები"
 
-#: rustconn/src/dialogs/settings/mod.rs:544
+#: rustconn/src/dialogs/settings/mod.rs:546
 msgid "Backup saved ({} files)"
 msgstr "მარქაფი შენახულია ({} ფაილი)"
 
-#: rustconn/src/dialogs/settings/mod.rs:557
-#: rustconn/src/dialogs/settings/mod.rs:566
+#: rustconn/src/dialogs/settings/mod.rs:559
+#: rustconn/src/dialogs/settings/mod.rs:568
 msgid "Backup failed"
 msgstr "მარქაფის შეცდომა"
 
-#: rustconn/src/dialogs/settings/mod.rs:568
-#: rustconn/src/dialogs/settings/mod.rs:701
+#: rustconn/src/dialogs/settings/mod.rs:570
+#: rustconn/src/dialogs/settings/mod.rs:703
 msgid "Cannot access the configuration directory: {}"
 msgstr "კონფიგურაციის საქაღალდესთან წვდომა შეუძლებელია: {}"
 
-#: rustconn/src/dialogs/settings/mod.rs:591
+#: rustconn/src/dialogs/settings/mod.rs:593
 msgid "Open Backup"
 msgstr "მარქაფის გასნა"
 
-#: rustconn/src/dialogs/settings/mod.rs:609
+#: rustconn/src/dialogs/settings/mod.rs:611
 msgid "Restore Settings?"
 msgstr "აღდგეს პარამეტრები?"
 
-#: rustconn/src/dialogs/settings/mod.rs:611
+#: rustconn/src/dialogs/settings/mod.rs:613
 msgid ""
 "This will overwrite current settings. A restart is required to apply changes."
 msgstr ""
 "ეს გადაწერს მიმდინარე პარამეტრებს. ცვლილებების გამოსაყენებლად საჭიროა "
 "გადატვირთვა."
 
-#: rustconn/src/dialogs/settings/mod.rs:615 rustconn/src/sidebar_ui.rs:727
+#: rustconn/src/dialogs/settings/mod.rs:617 rustconn/src/sidebar_ui.rs:727
 #: rustconn/src/window/session_restore.rs:201
 msgid "Restore"
 msgstr "აღდგენა"
 
-#: rustconn/src/dialogs/settings/mod.rs:647
+#: rustconn/src/dialogs/settings/mod.rs:649
 msgid "Restored files but failed to reload settings. Please restart."
 msgstr ""
 "ფაილები აღდგენილია, მაგრამ პარამეტრების თავიდან ჩატვირთვა ჩავარდა. "
 "გადატვირთეთ."
 
-#: rustconn/src/dialogs/settings/mod.rs:662
+#: rustconn/src/dialogs/settings/mod.rs:664
 msgid "Settings restored"
 msgstr "პარამეტრები აღდგენილია"
 
-#: rustconn/src/dialogs/settings/mod.rs:664
+#: rustconn/src/dialogs/settings/mod.rs:666
 msgid "Restored {} files. Restart RustConn to apply the restored settings."
 msgstr ""
 "აღდგენილია {} ფაილი. აღდგენილი პარამეტრების ძალაში შესასვლელად გადატვირთეთ "
 "RustConn."
 
-#: rustconn/src/dialogs/settings/mod.rs:668
+#: rustconn/src/dialogs/settings/mod.rs:670
 msgid "Restart later"
 msgstr "მოგვიანებით გადატვირთვა"
 
-#: rustconn/src/dialogs/settings/mod.rs:669
+#: rustconn/src/dialogs/settings/mod.rs:671
 msgid "Quit now"
 msgstr "გასვლა ახლავე"
 
-#: rustconn/src/dialogs/settings/mod.rs:690
-#: rustconn/src/dialogs/settings/mod.rs:699
+#: rustconn/src/dialogs/settings/mod.rs:692
+#: rustconn/src/dialogs/settings/mod.rs:701
 #: rustconn/src/window/edit_actions.rs:389
 msgid "Restore failed"
 msgstr "აღდგენის შეცდომა"
 
-#: rustconn/src/dialogs/settings/mod.rs:951
+#: rustconn/src/dialogs/settings/mod.rs:954
 msgid "No Overrides to Reset"
 msgstr "ჩამოსაყრელი გადაფარვები არ არის"
 
-#: rustconn/src/dialogs/settings/mod.rs:952
+#: rustconn/src/dialogs/settings/mod.rs:955
 msgid "Every connection already follows the global monitoring switch."
 msgstr "ყველა კავშირი უკვე მიჰყვება გლობალურ მონიტორინგის გადამრთველს."
 
-#: rustconn/src/dialogs/settings/mod.rs:959
+#: rustconn/src/dialogs/settings/mod.rs:962
 msgid "Reset Per-Connection Overrides?"
 msgstr "ჩამოიყაროს კავშირზე მორგებული გადაფარვები?"
 
-#: rustconn/src/dialogs/settings/mod.rs:961
+#: rustconn/src/dialogs/settings/mod.rs:964
 msgid ""
 "Connections that switch monitoring on or off themselves: {}. After the reset "
 "they follow the global switch. Polling intervals set per connection are kept."
@@ -8167,15 +8167,15 @@ msgstr ""
 "ისინი მიჰყვებიან გლობალურ გადამრთველს. კავშირზე მორგებული გამოკითხვის "
 "ინტერვალები შენარჩუნდება."
 
-#: rustconn/src/dialogs/settings/mod.rs:984
+#: rustconn/src/dialogs/settings/mod.rs:987
 msgid "Connections reset to the global monitoring setting: {}"
 msgstr "გლობალურ მონიტორინგის პარამეტრზე ჩამოყრილი კავშირები: {}"
 
-#: rustconn/src/dialogs/settings/mod.rs:992
+#: rustconn/src/dialogs/settings/mod.rs:995
 msgid "Could Not Reset Overrides"
 msgstr "გადაფარვების ჩამოყრა ვერ მოხერხდა"
 
-#: rustconn/src/dialogs/settings/mod.rs:994
+#: rustconn/src/dialogs/settings/mod.rs:997
 msgid ""
 "The connections could not be saved. Check that the configuration folder is "
 "writable."
@@ -8183,23 +8183,23 @@ msgstr ""
 "კავშირების შენახვა ვერ მოხერხდა. შეამოწმეთ, რომ კონფიგურაციის საქაღალდეში "
 "ჩაწერა შესაძლებელია."
 
-#: rustconn/src/dialogs/settings/mod.rs:1031
+#: rustconn/src/dialogs/settings/mod.rs:1034
 msgid "There is no portable file at {}. Create it first, or correct the path."
 msgstr "{} არ არის პორტატული ფაილი. ჯერ შექმენით იგი, ან შეასწორეთ გზა."
 
-#: rustconn/src/dialogs/settings/mod.rs:1086
+#: rustconn/src/dialogs/settings/mod.rs:1089
 msgid "Passphrase changed. Passwords encrypted again: {}"
 msgstr "პაროლი შეიცვალა. პაროლები ისევ დაშიფრულია: {}"
 
-#: rustconn/src/dialogs/settings/mod.rs:1257
+#: rustconn/src/dialogs/settings/mod.rs:1260
 msgid "Failed to start"
 msgstr "გაშვების შეცდომა"
 
-#: rustconn/src/dialogs/settings/mod.rs:1772
+#: rustconn/src/dialogs/settings/mod.rs:1779
 msgid "Passphrase was not saved"
 msgstr "საიდუმლო ფრაზა არ შეინახა"
 
-#: rustconn/src/dialogs/settings/mod.rs:1774
+#: rustconn/src/dialogs/settings/mod.rs:1781
 msgid ""
 "The passphrase for the portable file was not confirmed, so it was not saved. "
 "Everything else you changed was. Open Secrets again and type the passphrase "
@@ -8209,11 +8209,11 @@ msgstr ""
 "ცვლილებები შეინახა. ხელახლა გახსენით საიდუმლოები და შეიყვანეთ საიდუმლო ფრაზა "
 "ორივე ველში."
 
-#: rustconn/src/dialogs/settings/mod.rs:2005
+#: rustconn/src/dialogs/settings/mod.rs:2012
 msgid "Untitled rule"
 msgstr "უსახელო წესი"
 
-#: rustconn/src/dialogs/settings/mod.rs:2085
+#: rustconn/src/dialogs/settings/mod.rs:2092
 msgid ""
 "Regular expression, for example (?i)\\bINFO\\b. Set the colour in the fields "
 "below."
@@ -9459,322 +9459,332 @@ msgstr "აგენტიდან წაშლა"
 msgid "Remove key from SSH agent"
 msgstr "გასაღების წაშლა SSH აგენტიდან"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:42
+#: rustconn/src/dialogs/settings/terminal_tab.rs:43
 #: rustconn/src/dialogs/shortcuts.rs:177
 msgid "Terminal"
 msgstr "ტერმინალი"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:47
+#: rustconn/src/dialogs/settings/terminal_tab.rs:48
 msgid "Font"
 msgstr "ფონტი"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:55
+#: rustconn/src/dialogs/settings/terminal_tab.rs:56
 msgid "Family"
 msgstr "ოჯახი"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:63
+#: rustconn/src/dialogs/settings/terminal_tab.rs:64
 msgid "Size"
 msgstr "ზომა"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:75
-#: rustconn/src/dialogs/settings/terminal_tab.rs:911
+#: rustconn/src/dialogs/settings/terminal_tab.rs:76
+#: rustconn/src/dialogs/settings/terminal_tab.rs:929
 msgid "Colors"
 msgstr "ფერები"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:82
+#: rustconn/src/dialogs/settings/terminal_tab.rs:83
 #: rustconn/src/dialogs/settings/ui_tab.rs:150
 #: rustconn/src/dialogs/settings/ui_tab.rs:205
 msgid "Theme"
 msgstr "თემა"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:98
-#: rustconn/src/dialogs/settings/terminal_tab.rs:101
+#: rustconn/src/dialogs/settings/terminal_tab.rs:99
+#: rustconn/src/dialogs/settings/terminal_tab.rs:102
 msgid "New custom theme"
 msgstr "ახალი მორგებული თემა"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:105
-#: rustconn/src/dialogs/settings/terminal_tab.rs:110
+#: rustconn/src/dialogs/settings/terminal_tab.rs:106
+#: rustconn/src/dialogs/settings/terminal_tab.rs:111
 msgid "Edit custom theme"
 msgstr "მორგებული თემის ჩასწორება"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:115
-#: rustconn/src/dialogs/settings/terminal_tab.rs:120
+#: rustconn/src/dialogs/settings/terminal_tab.rs:116
+#: rustconn/src/dialogs/settings/terminal_tab.rs:121
 msgid "Delete custom theme"
 msgstr "მორგებული თემის წაშლა"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:128
+#: rustconn/src/dialogs/settings/terminal_tab.rs:129
 msgid "Custom themes"
 msgstr "მომხმარებლის თემები"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:208
-#: rustconn/src/dialogs/settings/terminal_tab.rs:908
+#: rustconn/src/dialogs/settings/terminal_tab.rs:209
+#: rustconn/src/dialogs/settings/terminal_tab.rs:926
 msgid "Cursor"
 msgstr "კურსორი"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:215
-#: rustconn/src/dialogs/settings/terminal_tab.rs:244
+#: rustconn/src/dialogs/settings/terminal_tab.rs:216
+#: rustconn/src/dialogs/settings/terminal_tab.rs:245
 msgid "Block"
 msgstr "ბლოკი"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:216
-#: rustconn/src/dialogs/settings/terminal_tab.rs:249
+#: rustconn/src/dialogs/settings/terminal_tab.rs:217
+#: rustconn/src/dialogs/settings/terminal_tab.rs:250
 msgid "IBeam"
 msgstr "IBeam"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:226
-#: rustconn/src/dialogs/settings/terminal_tab.rs:263
+#: rustconn/src/dialogs/settings/terminal_tab.rs:227
+#: rustconn/src/dialogs/settings/terminal_tab.rs:264
 msgid "Shape"
 msgstr "მოხაზულობა"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:274
-#: rustconn/src/dialogs/settings/terminal_tab.rs:303
+#: rustconn/src/dialogs/settings/terminal_tab.rs:275
+#: rustconn/src/dialogs/settings/terminal_tab.rs:304
 msgid "On"
 msgstr "ჩართ"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:276
-#: rustconn/src/dialogs/settings/terminal_tab.rs:313
+#: rustconn/src/dialogs/settings/terminal_tab.rs:277
+#: rustconn/src/dialogs/settings/terminal_tab.rs:314
 #: rustconn/src/dialogs/settings/ui_tab.rs:126
 #: rustconn/src/dialogs/settings/ui_tab.rs:167
 msgid "System"
 msgstr "სისტემა"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:285
-#: rustconn/src/dialogs/settings/terminal_tab.rs:322
+#: rustconn/src/dialogs/settings/terminal_tab.rs:286
+#: rustconn/src/dialogs/settings/terminal_tab.rs:323
 msgid "Blink"
 msgstr "ციმციმი"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:333
+#: rustconn/src/dialogs/settings/terminal_tab.rs:334
 msgid "Scrolling"
 msgstr "აჩოჩება"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:339
+#: rustconn/src/dialogs/settings/terminal_tab.rs:340
 msgid "History"
 msgstr "ისტორია"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:340
+#: rustconn/src/dialogs/settings/terminal_tab.rs:341
 msgid "Number of lines to keep in scrollback"
 msgstr "აჩოჩების ხაზების მაქსიმალური რიცხვი"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:350
+#: rustconn/src/dialogs/settings/terminal_tab.rs:351
 msgid "Keep on reconnect"
 msgstr "ხელახლა დაკავშირების გაგრძელება"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:351
+#: rustconn/src/dialogs/settings/terminal_tab.rs:352
 msgid "Preserve terminal output when a session reconnects"
 msgstr "ტერმინალზე გამოტანის შენარჩუნება სესიის თავიდან დაკავშირებისას"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:357
+#: rustconn/src/dialogs/settings/terminal_tab.rs:358
 msgid "On output"
 msgstr "გამოტანისას"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:358
+#: rustconn/src/dialogs/settings/terminal_tab.rs:359
 msgid "Scroll to bottom when new output appears"
 msgstr "ბოლოში გადახვევა ახალი გამოტანის გამოჩენისას"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:364
+#: rustconn/src/dialogs/settings/terminal_tab.rs:365
 msgid "On keystroke"
 msgstr "ღილაკის დაჭერისას"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:365
+#: rustconn/src/dialogs/settings/terminal_tab.rs:366
 msgid "Scroll to bottom when typing"
 msgstr "ბოლოში გადახვევა კრეფისას"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:372
+#: rustconn/src/dialogs/settings/terminal_tab.rs:373
 msgid "Scrollbar"
 msgstr "ჩოჩია"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:373
+#: rustconn/src/dialogs/settings/terminal_tab.rs:374
 msgid "Show a scrollbar next to the terminal"
 msgstr "ჩოჩიას ჩვენება ტერმინალის გვერდით"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:382
+#: rustconn/src/dialogs/settings/terminal_tab.rs:383
 msgid "Behavior"
 msgstr "ქცევა"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:387
+#: rustconn/src/dialogs/settings/terminal_tab.rs:388
 msgid "Hyperlinks"
 msgstr "ჰიპერბმულები"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:388
+#: rustconn/src/dialogs/settings/terminal_tab.rs:389
 msgid "Allow clickable URLs in terminal"
 msgstr "დაწკაპუნებადი URL-ების ჩვენება ტერმინალში"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:395
+#: rustconn/src/dialogs/settings/terminal_tab.rs:396
 msgid "Hide pointer"
 msgstr "კურსორის დამალვა"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:396
+#: rustconn/src/dialogs/settings/terminal_tab.rs:397
 msgid "Hide mouse cursor when typing"
 msgstr "თაგუნას კურსორის დამალვა კრეფისას"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:403
+#: rustconn/src/dialogs/settings/terminal_tab.rs:404
 msgid "Bell"
 msgstr "ზარი"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:404
+#: rustconn/src/dialogs/settings/terminal_tab.rs:405
 msgid "Play sound on terminal bell"
 msgstr "ხმის დაკვრა ტერმინალის ზარზე"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:410
+#: rustconn/src/dialogs/settings/terminal_tab.rs:411
 msgid "SFTP via mc"
 msgstr "SFTP mc-ის საშუალებით"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:411
-#: rustconn/src/dialogs/settings/terminal_tab.rs:420
+#: rustconn/src/dialogs/settings/terminal_tab.rs:412
+#: rustconn/src/dialogs/settings/terminal_tab.rs:421
 msgid "Open SFTP in Midnight Commander (local shell tab)"
 msgstr "SFTP-ის გახსნა Midnight Commander-ში (ლოკალური გარსის ჩანართი)"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:423
+#: rustconn/src/dialogs/settings/terminal_tab.rs:424
 msgid "⚠ External file managers cannot access SSH agent in Flatpak sandbox"
 msgstr ""
 "⚠ გარე ფაილების მმაართველებს Flatpak-ის სენდბოქსში SSH აგენტზე წვდომა არ აქვს"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:433
+#: rustconn/src/dialogs/settings/terminal_tab.rs:434
 msgid "Copy on select"
 msgstr "კოპირება მონიშვნისას"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:434
+#: rustconn/src/dialogs/settings/terminal_tab.rs:435
 msgid "Automatically copy selected text to clipboard"
 msgstr "მონიშნული ტექსტის ავტომატური კოპირება ბუფერში"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:442
+#: rustconn/src/dialogs/settings/terminal_tab.rs:443
 msgid "Remote clipboard (OSC 52)"
 msgstr "დისტანციური ბუფერი (OSC 52)"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:443
+#: rustconn/src/dialogs/settings/terminal_tab.rs:444
 msgid "Let a remote program put text on the local clipboard"
 msgstr "დისტანციური პროგრამისთვის ტექსტის ლოკალურ ბუფერში ჩასმის უფლება"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:449
+#: rustconn/src/dialogs/settings/terminal_tab.rs:450
 msgid "Right-click pastes"
 msgstr "მარჯვენა დაწკაპუნება ჩასვამს"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:451
+#: rustconn/src/dialogs/settings/terminal_tab.rs:452
 msgid "Paste the clipboard on right-click instead of showing the menu"
 msgstr "მარჯვენა დაწკაპუნებით ბუფერის ჩასმა მენიუს ჩვენების ნაცვლად"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:458
+#: rustconn/src/dialogs/settings/terminal_tab.rs:462
+msgid "Right-click always shows the menu"
+msgstr "Right-click always shows the menu"
+
+#: rustconn/src/dialogs/settings/terminal_tab.rs:464
+msgid ""
+"Open the context menu on right-click even when the program captures mouse "
+"events"
+msgstr "Open the context menu on right-click even when the program captures mouse events"
+
+#: rustconn/src/dialogs/settings/terminal_tab.rs:471
 msgid "Confirm multi-line paste"
 msgstr "მრავალხაზიანი ჩასმის დადასტურება"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:460
+#: rustconn/src/dialogs/settings/terminal_tab.rs:473
 msgid "Show a preview and ask before pasting text that spans multiple lines"
 msgstr "ნახვა და დადასტურების კითხვა რამდენიმე ხაზის ტექსტის ჩასმამდე"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:467
+#: rustconn/src/dialogs/settings/terminal_tab.rs:480
 msgid "Close tab on clean exit"
 msgstr "ჩანართის დახურვა სუფთა გასვლისას"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:469
+#: rustconn/src/dialogs/settings/terminal_tab.rs:482
 msgid "Automatically close the tab when the session exits normally"
 msgstr "ჩანართის ავტომატური დახურვა, როცა სესია ნორმალურად სრულდება"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:476
+#: rustconn/src/dialogs/settings/terminal_tab.rs:489
 msgid "Option as Meta key"
 msgstr "Option როგორც ღილაკი Meta"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:478
+#: rustconn/src/dialogs/settings/terminal_tab.rs:491
 msgid "Send Escape prefix instead of composed characters (for vim/emacs)"
 msgstr ""
 "სპეციალური პრეფიქსის გაგზავნა შედგენილი სიმბოლოების მაგიერ (vin/emacs-ისთვის)"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:491
+#: rustconn/src/dialogs/settings/terminal_tab.rs:504
 msgid "Custom command for the local shell tab"
 msgstr "მორგებული ბრძანება ლოკალური გარსის ჩანართისტვის"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:495
+#: rustconn/src/dialogs/settings/terminal_tab.rs:508
 msgid "Default system shell"
 msgstr "სისტემის ნაგულისხმევი გარსი"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:501
+#: rustconn/src/dialogs/settings/terminal_tab.rs:514
 msgid "e.g. fish, bash --norc, neofetch &amp;&amp; bash"
 msgstr "მაგ: fish, bash --norc, neofetch &amp;&amp; bash"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:793
+#: rustconn/src/dialogs/settings/terminal_tab.rs:811
 msgid "Follow System"
 msgstr "სისტემის მიხედვით"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:817
+#: rustconn/src/dialogs/settings/terminal_tab.rs:835
 msgid "New Custom Theme"
 msgstr "ახალი მორგებული თემა"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:818
+#: rustconn/src/dialogs/settings/terminal_tab.rs:836
 msgid "Enter a name for the new theme"
 msgstr "შეიყვანეთ სახელი ახალი თემისთვის"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:832
+#: rustconn/src/dialogs/settings/terminal_tab.rs:850
 msgid "Theme name"
 msgstr "თემის სახელი"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:877
+#: rustconn/src/dialogs/settings/terminal_tab.rs:895
 msgid "{} — Theme Editor"
 msgstr "{} — თემის რედაქტორი"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:919
+#: rustconn/src/dialogs/settings/terminal_tab.rs:937
 msgid "Palette"
 msgstr "პალიტრა"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:923
+#: rustconn/src/dialogs/settings/terminal_tab.rs:941
 msgid "Black"
 msgstr "შავი"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:924
+#: rustconn/src/dialogs/settings/terminal_tab.rs:942
 msgid "Red"
 msgstr "წითელი"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:925
+#: rustconn/src/dialogs/settings/terminal_tab.rs:943
 msgid "Green"
 msgstr "მწვანე"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:926
+#: rustconn/src/dialogs/settings/terminal_tab.rs:944
 msgid "Yellow"
 msgstr "ყვითელი"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:927
+#: rustconn/src/dialogs/settings/terminal_tab.rs:945
 msgid "Blue"
 msgstr "ლურჯი"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:928
+#: rustconn/src/dialogs/settings/terminal_tab.rs:946
 msgid "Magenta"
 msgstr "ალისფერი"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:929
+#: rustconn/src/dialogs/settings/terminal_tab.rs:947
 msgid "Cyan"
 msgstr "ცისფერი"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:930
+#: rustconn/src/dialogs/settings/terminal_tab.rs:948
 msgid "White"
 msgstr "თეთრი"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:931
+#: rustconn/src/dialogs/settings/terminal_tab.rs:949
 msgid "Bright Black"
 msgstr "კაშკაშა შავი"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:932
+#: rustconn/src/dialogs/settings/terminal_tab.rs:950
 msgid "Bright Red"
 msgstr "კაშკაშა წითელი"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:933
+#: rustconn/src/dialogs/settings/terminal_tab.rs:951
 msgid "Bright Green"
 msgstr "კაშკაშა მწვანე"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:934
+#: rustconn/src/dialogs/settings/terminal_tab.rs:952
 msgid "Bright Yellow"
 msgstr "კაშკაშა ყვითელი"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:935
+#: rustconn/src/dialogs/settings/terminal_tab.rs:953
 msgid "Bright Blue"
 msgstr "კაშკაშკა ლურჯი"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:936
+#: rustconn/src/dialogs/settings/terminal_tab.rs:954
 msgid "Bright Magenta"
 msgstr "კაშკაშა იასამნისფერი"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:937
+#: rustconn/src/dialogs/settings/terminal_tab.rs:955
 msgid "Bright Cyan"
 msgstr "კაშკაშა ცისფერი"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:938
+#: rustconn/src/dialogs/settings/terminal_tab.rs:956
 msgid "Bright White"
 msgstr "კაშკაშა თეთრი"
 
@@ -10244,7 +10254,7 @@ msgid "Command Palette (Commands)"
 msgstr "ბრძანების პალიტრა (ბრძანებები)"
 
 #: rustconn/src/dialogs/shortcuts.rs:207 rustconn/src/embedded_rdp/mod.rs:659
-#: rustconn/src/embedded_vnc/ui.rs:62 rustconn/src/terminal/config.rs:308
+#: rustconn/src/embedded_vnc/ui.rs:62 rustconn/src/terminal/config.rs:339
 #: rustconn/src/terminal/safe_paste.rs:167
 msgid "Paste"
 msgstr "ჩასმა"
@@ -11353,8 +11363,8 @@ msgstr "გლობალური ცვლადები"
 
 #: rustconn/src/dialogs/variables.rs:171
 msgid ""
-"Define variables that can be used in connections                  with $"
-"{variable_name} syntax"
+"Define variables that can be used in connections                  with "
+"${variable_name} syntax"
 msgstr ""
 "განსაზღვრეთ ცვლადები, რომლებიც შეიძლება გამოყენებულ იქნას ${variable_name} "
 "სინტაქსის კავშირებში"
@@ -12093,8 +12103,8 @@ msgid ""
 "Kerberos needs the DNS domain. Enter it in the Domain field, for example "
 "EXAMPLE.COM."
 msgstr ""
-"Kerberos-ს სჭირდება DNS დომენი. შეიყვანეთ ის Domain ველში, მაგალითად "
-"EXAMPLE.COM."
+"Kerberos-ს სჭირდება DNS დომენი. შეიყვანეთ ის Domain ველში, მაგალითად EXAMPLE."
+"COM."
 
 #: rustconn/src/embedded_rdp/connection.rs:3304
 msgid ""
@@ -12302,7 +12312,7 @@ msgid "Save files from remote clipboard"
 msgstr "ფაილების შენახვა დაშორებული ბუფერიდან"
 
 #: rustconn/src/embedded_rdp/mod.rs:856 rustconn/src/embedded_vnc/ui.rs:162
-#: rustconn/src/split_view/adapter.rs:200 rustconn/src/terminal/config.rs:433
+#: rustconn/src/split_view/adapter.rs:200 rustconn/src/terminal/config.rs:531
 #: rustconn/src/terminal/session_lifecycle.rs:816
 #: rustconn/src/terminal/spawn.rs:190 rustconn/src/terminal/tab_menu.rs:1388
 msgid "Reconnect"
@@ -13137,7 +13147,7 @@ msgstr "ახალი სესიის გახსნა"
 msgid "Move to New Window"
 msgstr "ახალ ფანჯარაში გადატანა"
 
-#: rustconn/src/sidebar_ui.rs:603 rustconn/src/terminal/config.rs:479
+#: rustconn/src/sidebar_ui.rs:603 rustconn/src/terminal/config.rs:577
 msgid "Execute Snippet…"
 msgstr "ფრაგმენტის გაშვება…"
 
@@ -13375,7 +13385,7 @@ msgid "Basic Information"
 msgstr "Ძირითადი ინფორმაცია"
 
 #: rustconn/src/split_view/bridge.rs:2144
-#: rustconn/assets/io.github.totoshko88.RustConn.desktop:4
+#: rustconn/assets/io.github.totoshko88.RustConn.desktop:5
 msgid "Manage remote connections easily"
 msgstr "მართეთ დაშორებული კავშირები იოლად"
 
@@ -13467,7 +13477,7 @@ msgstr "ყველა ჩანართი უკვე ნაჩვენე
 msgid "Select a tab to display"
 msgstr "აირჩიეთ საჩვენებელი ჩანართი"
 
-#: rustconn/src/terminal/config.rs:314
+#: rustconn/src/terminal/config.rs:345
 msgid "Save Selection as Snippet…"
 msgstr "მონიშნულის შენახვა ფრაგმენტად…"
 
@@ -13880,13 +13890,13 @@ msgstr "{}-მა ეს პაროლი არ მიიღო"
 
 #: rustconn/src/vault_ops.rs:285
 msgid ""
-"The system keyring is not accessible. Run: sudo snap connect "
-"rustconn:password-manager-service — or open Settings, then Secrets, and "
-"choose another backend."
+"The system keyring is not accessible. Run: sudo snap connect rustconn:"
+"password-manager-service — or open Settings, then Secrets, and choose "
+"another backend."
 msgstr ""
-"სისტემის გასაღებები მიუწვდომელია. გაშვება: sudo snap Connect "
-"rustconn:password-manager-service — ან გახსენით Settings, შემდეგ Secrets და "
-"აირჩიეთ სხვა backend."
+"სისტემის გასაღებები მიუწვდომელია. გაშვება: sudo snap Connect rustconn:"
+"password-manager-service — ან გახსენით Settings, შემდეგ Secrets და აირჩიეთ "
+"სხვა backend."
 
 #: rustconn/src/vault_ops.rs:289
 msgid ""
@@ -14109,8 +14119,8 @@ msgstr "სინქრონიზებულია '{}': +{} კავში�
 #: rustconn/src/window/connection_actions.rs:216
 msgid ""
 "Sync directory is not configured. In Flatpak, grant filesystem access first: "
-"flatpak override --user --filesystem=/path/to/sync "
-"io.github.totoshko88.RustConn"
+"flatpak override --user --filesystem=/path/to/sync io.github.totoshko88."
+"RustConn"
 msgstr ""
 "სინქრონიზაციის დირექტორია არ არის კონფიგურირებული. Flatpak-ში ჯერ მიეცით "
 "ფაილურ სისტემაზე წვდომა: flatpak override --user --filesystem=/path/to/sync "
@@ -15490,16 +15500,16 @@ msgstr "მოიძებნოს თქვენი საჯარო მი
 #: rustconn/src/window/network_tools/share.rs:369
 msgid ""
 "To build a link that works over the internet, RustConn can ask public STUN "
-"servers run by Google (stun.l.google.com) and Cloudflare "
-"(stun.cloudflare.com) for this computer's public address and port. Those "
-"companies see this computer's IP address. No terminal data is sent to them. "
-"Without the lookup, the link works only on your local network."
+"servers run by Google (stun.l.google.com) and Cloudflare (stun.cloudflare."
+"com) for this computer's public address and port. Those companies see this "
+"computer's IP address. No terminal data is sent to them. Without the lookup, "
+"the link works only on your local network."
 msgstr ""
-"ინტერნეტში მომუშავე ბმულის შესაქმნელად RustConn-ს შეუძლია Google-ის "
-"(stun.l.google.com) და Cloudflare-ის (stun.cloudflare.com) საჯარო STUN "
-"სერვერებს ამ კომპიუტერის საჯარო მისამართი და პორტი ჰკითხოს. ეს კომპანიები "
-"ხედავენ ამ კომპიუტერის IP მისამართს. ტერმინალის მონაცემები მათ არ იგზავნება. "
-"ძიების გარეშე ბმული მხოლოდ თქვენს ლოკალურ ქსელში იმუშავებს."
+"ინტერნეტში მომუშავე ბმულის შესაქმნელად RustConn-ს შეუძლია Google-ის (stun.l."
+"google.com) და Cloudflare-ის (stun.cloudflare.com) საჯარო STUN სერვერებს ამ "
+"კომპიუტერის საჯარო მისამართი და პორტი ჰკითხოს. ეს კომპანიები ხედავენ ამ "
+"კომპიუტერის IP მისამართს. ტერმინალის მონაცემები მათ არ იგზავნება. ძიების "
+"გარეშე ბმული მხოლოდ თქვენს ლოკალურ ქსელში იმუშავებს."
 
 #: rustconn/src/window/network_tools/share.rs:375
 msgid "Local Network Only"
@@ -15957,8 +15967,8 @@ msgstr "არასწორი ცვლადი: {}"
 msgid ""
 "evil-winrm was not found on this computer. Install it outside the Flatpak, "
 "from your distribution or with: gem install evil-winrm. It must be on the "
-"PATH of your login shell on the host (set in ~/.profile, not only in "
-"~/.bashrc)."
+"PATH of your login shell on the host (set in ~/.profile, not only in ~/."
+"bashrc)."
 msgstr ""
 "evil-winrm ამ კომპიუტერზე ვერ მოიძებნა. დააინსტალირეთ ის Flatpak-ის გარეთ, "
 "თქვენი დისტრიბუტივიდან ან ბრძანებით: gem install evil-winrm. ის უნდა იყოს "
@@ -16835,17 +16845,21 @@ msgstr "სამუშაო სივრცე '{}' შენახული�
 msgid "Failed to save workspace"
 msgstr "სამუშაო სივრცის შენახვის შეცდომა"
 
-#: rustconn/assets/io.github.totoshko88.RustConn.desktop:2
+#: rustconn/assets/io.github.totoshko88.RustConn.desktop:3
 msgid "RustConn"
 msgstr "RustConn"
 
-#: rustconn/assets/io.github.totoshko88.RustConn.desktop:3
+#: rustconn/assets/io.github.totoshko88.RustConn.desktop:4
 msgid "Connection Manager"
 msgstr "კავშირების მმართველი"
 
-#: rustconn/assets/io.github.totoshko88.RustConn.desktop:11
-msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
-msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
+#: rustconn/assets/io.github.totoshko88.RustConn.desktop:12
+msgid ""
+"ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;"
+"kubernetes;k8s;serial;sftp;"
+msgstr ""
+"ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;"
+"kubernetes;k8s;serial;sftp;"
 
 #~ msgid "Authentication failed: password must be changed before first login."
 #~ msgstr "ავთენტიკაცია ჩავარდა: პაროლი პირველ შესვლამდე უნდა შეცვალოთ."
