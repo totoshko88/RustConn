@@ -1139,21 +1139,16 @@ fn run_session_script_with(
     Ok(())
 }
 
-/// One cached answer. A hidden answer is kept as a [`SecretString`] so it is
-/// zeroized when the run ends; a visible one is ordinary text.
-enum CachedAnswer {
-    Shown(Option<String>),
-    Hidden(Option<SecretString>),
-}
-
-/// The answer to each distinct question, shared by every host.
+/// The answer to each distinct **visible** question, shared by every host.
 ///
+/// Hidden answers are never cached: an enable password can differ per host,
+/// and sending one device's secret to another fails or locks the account.
 /// The lock is held while the dialog is open, so two hosts that reach the same
 /// question at once ask it once; a second question waits rather than opening a
 /// second dialog.
 #[derive(Default)]
 struct AskCache {
-    answers: Mutex<std::collections::HashMap<String, CachedAnswer>>,
+    answers: Mutex<std::collections::HashMap<String, Option<String>>>,
 }
 
 impl AskCache {
@@ -1171,13 +1166,8 @@ impl AskCache {
             .answers
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if let Some(answer) = answers.get(&key) {
-            return match answer {
-                CachedAnswer::Shown(value) => value.clone(),
-                CachedAnswer::Hidden(value) => {
-                    value.as_ref().map(|s| s.expose_secret().to_string())
-                }
-            };
+        if echo && let Some(answer) = answers.get(&key) {
+            return answer.clone();
         }
         let (reply, answer) = mpsc::channel();
         sink(AskRequest {
@@ -1190,12 +1180,7 @@ impl AskCache {
         });
         let value = answer.recv().ok().flatten();
         if echo {
-            answers.insert(key, CachedAnswer::Shown(value.clone()));
-        } else {
-            answers.insert(
-                key,
-                CachedAnswer::Hidden(value.as_ref().map(|v| SecretString::from(v.clone()))),
-            );
+            answers.insert(key, value.clone());
         }
         value
     }
@@ -2463,6 +2448,10 @@ class Protocol:
             "Configure this router now? Type yes or no:"
         ));
         assert!(!is_save_prompt("Type the hostname and ERASE to continue."));
+        // A write guard that happens to say "save" and "YES" must still ask.
+        assert!(!is_save_prompt(
+            "Save the running configuration to startup? Type YES to save:"
+        ));
     }
 
     #[test]
@@ -2506,16 +2495,41 @@ class Protocol:
     }
 
     #[test]
-    fn a_hidden_session_answer_is_cached_once() {
-        let (events, asked) = run_session(
+    fn a_hidden_session_answer_is_asked_per_host() {
+        let events = Arc::new(Mutex::new(Vec::new()));
+        let sink: ScriptEventSink = Arc::new({
+            let events = Arc::clone(&events);
+            move |event| events.lock().unwrap().push(event)
+        });
+        let asked = Arc::new(Mutex::new(Vec::new()));
+        let ask: AskSink = Arc::new({
+            let asked = Arc::clone(&asked);
+            move |request| {
+                asked.lock().unwrap().push(request.host);
+                let _ = request.reply.send(Some(format!("pw{}", request.host)));
+            }
+        });
+        run_session_script_with(
+            Some(stub()),
+            "ask \"Password:\" hide pw\nprint \"pw=$pw\"\n",
             &[host("shell"), host("shell")],
-            "ask \"Password:\" hide pw\nprint $pw\n",
-            Some("s3cret"),
-        );
-        assert_eq!(asked, ["Password:"]);
+            &RunOptions {
+                parallel: 2,
+                timeout: Duration::from_secs(10),
+                ..RunOptions::default()
+            },
+            &ask,
+            &sink,
+        )
+        .expect("the script parses");
+        let mut asked = asked.lock().unwrap().clone();
+        asked.sort_unstable();
+        assert_eq!(asked, [0, 1], "every host must be asked for its own secret");
+        let events = events.lock().unwrap().clone();
         assert_eq!(outcome(&events, 0), ScriptOutcome::Succeeded);
         assert_eq!(outcome(&events, 1), ScriptOutcome::Succeeded);
-        assert!(lines(&events, 0).contains(&"s3cret".to_string()));
+        assert!(lines(&events, 0).contains(&"pw=pw0".to_string()));
+        assert!(lines(&events, 1).contains(&"pw=pw1".to_string()));
     }
 
     #[test]

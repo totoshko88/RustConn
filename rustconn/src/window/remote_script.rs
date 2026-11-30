@@ -7,7 +7,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, mpsc};
@@ -1705,52 +1705,29 @@ fn show_session_ask(view: &Rc<RunView>, request: AskRequest) {
         reply,
         ..
     } = request;
-    let dialog = adw::AlertDialog::new(
-        Some(&prompt),
-        Some(&i18n_f(
+    // A visible answer is reused for every host that asks the same question;
+    // a hidden one (an enable password) belongs to this host alone.
+    let subtitle = if echo {
+        i18n_f(
             "Asked by {} — the answer is used for every host that asks it.",
             &[&host_name],
-        )),
-    );
-    let entry = if echo {
-        gtk4::Entry::new()
+        )
     } else {
-        gtk4::Entry::builder()
-            .visibility(false)
-            .input_purpose(gtk4::InputPurpose::Password)
-            .build()
+        i18n_f(
+            "Asked by {} — this answer is used for this host only.",
+            &[&host_name],
+        )
     };
-    entry.set_activates_default(true);
-    if let Some(default) = &default {
-        entry.set_text(default);
-        entry.select_region(0, -1);
-    }
-    dialog.set_extra_child(Some(&entry));
-    dialog.add_response("cancel", &i18n("Cancel"));
-    dialog.add_response("ok", &i18n("OK"));
-    dialog.set_default_response(Some("ok"));
-    dialog.set_close_response("cancel");
-
-    // Closing the run window closes this one too; the worker must not wait for
-    // an answer that can never arrive. A response always wins over the close.
-    let answered = Rc::new(Cell::new(false));
-    let answered_close = Rc::clone(&answered);
-    let reply_close = reply.clone();
-    dialog.connect_closed(move |_| {
-        if !answered_close.get() {
-            let _ = reply_close.send(None);
-        }
-    });
-    let entry_response = entry.clone();
-    dialog.connect_response(None, move |_, response| {
-        answered.set(true);
-        let value = (response == "ok").then(|| entry_response.text().to_string());
-        let _ = reply.send(value);
-    });
-    if default.is_some() {
-        entry.grab_focus();
-    }
-    dialog.present(Some(&view.dialog));
+    crate::script_runner::show_ask_dialog(
+        Some(view.dialog.upcast_ref()),
+        &prompt,
+        Some(&subtitle),
+        echo,
+        default.as_deref(),
+        move |answer| {
+            let _ = reply.send(answer);
+        },
+    );
 }
 
 fn apply_event(view: &Rc<RunView>, event: ScriptEvent, row_of_host: &[usize]) {
@@ -1831,24 +1808,58 @@ fn file_stem(name: &str) -> String {
     }
 }
 
+/// The next free run folder for `base`.
+///
+/// The timestamp is only second-resolution and two runs can start together;
+/// the counter keeps their rows and files apart.
+fn run_folder(runs: &Path, base: &str) -> PathBuf {
+    let mut dir = runs.join(base);
+    let mut n = 2;
+    while dir.exists() {
+        dir = runs.join(format!("{base}-{n}"));
+        n += 1;
+    }
+    dir
+}
+
+/// Creates a directory that only the user can list.
+///
+/// The run folder holds remote output, which can contain credentials; 0600
+/// files are not enough if another local user can read the host names and the
+/// file names from a 0755 directory.
+fn private_dir(path: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(path)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o700))?;
+    }
+    Ok(())
+}
+
+/// A host's log name: the sanitised title plus a short connection id, so two
+/// connections with the same name (allowed) cannot overwrite each other.
+fn host_log_name(name: &str, id: Option<Uuid>) -> String {
+    let stem = file_stem(name);
+    match id {
+        Some(id) => format!("{stem}-{}.log", &id.to_string()[..8]),
+        None => format!("{stem}.log"),
+    }
+}
+
 /// Creates this run's folder under the configuration directory and shows it
 /// under the output. A failure is shown in the same bar rather than logged
 /// only: a folder nobody can find is indistinguishable from no feature.
 fn start_output_folder(view: &RunView, state: &SharedAppState, file_name: &str) {
-    let dir = state
-        .borrow()
-        .config_manager()
-        .config_dir()
-        .join("script-runs")
-        // ponytail: one-second resolution, so two runs of the same script
-        // started within the same second share a folder and their per-host
-        // files merge. Upgrade to a counter or a UUID if that ever matters.
-        .join(format!(
-            "{}-{}",
-            file_stem(file_name),
-            chrono::Local::now().format("%Y%m%d-%H%M%S")
-        ));
-    match std::fs::create_dir_all(&dir) {
+    let config_dir = state.borrow().config_manager().config_dir().to_path_buf();
+    let runs = config_dir.join("script-runs");
+    let base = format!(
+        "{}-{}",
+        file_stem(file_name),
+        chrono::Local::now().format("%Y%m%d-%H%M%S")
+    );
+    let dir = run_folder(&runs, &base);
+    match private_dir(&runs).and_then(|()| private_dir(&dir)) {
         Ok(()) => {
             view.folder_icon.set_icon_name(Some("folder-symbolic"));
             view.folder_label.set_text(&dir.to_string_lossy());
@@ -1869,10 +1880,10 @@ fn start_output_folder(view: &RunView, state: &SharedAppState, file_name: &str) 
     }
 }
 
-/// Writes one finished host's collected output to `<folder>/<host>.log`, 0600
-/// because remote output can hold credentials. A host that produced nothing
-/// still gets its file: an empty file says "ran, printed nothing", a missing
-/// one says "unknown".
+/// Writes one finished host's collected output to `<folder>/<host>-<id>.log`,
+/// 0600 because remote output can hold credentials. A host that produced
+/// nothing still gets its file: an empty file says "ran, printed nothing", a
+/// missing one says "unknown".
 fn write_host_output(view: &RunView, row: usize) {
     let Some(dir) = view.output_dir.borrow().clone() else {
         return;
@@ -1888,7 +1899,13 @@ fn write_host_output(view: &RunView, row: usize) {
     else {
         return;
     };
-    let path = dir.join(format!("{}.log", file_stem(&name)));
+    let id = view
+        .run
+        .borrow()
+        .as_ref()
+        .and_then(|spec| spec.ids.get(row))
+        .copied();
+    let path = dir.join(host_log_name(&name, id));
     if let Err(error) = rustconn_core::fs_atomic::atomic_write(&path, output.as_bytes(), 0o600) {
         tracing::error!(%error, path = %path.display(), "could not write a host's script output");
         view.folder_icon
@@ -2149,6 +2166,51 @@ mod tests {
         assert_eq!(super::file_stem("collect.sh"), "collect");
         assert_eq!(super::file_stem(""), "script");
         assert_eq!(super::file_stem("Raypo 1 (switch)"), "Raypo_1__switch_");
+    }
+
+    #[test]
+    fn a_host_log_name_keeps_same_named_connections_apart() {
+        let first = Uuid::new_v4();
+        let second = Uuid::new_v4();
+        let first_name = super::host_log_name("Raypo 1", Some(first));
+        let second_name = super::host_log_name("Raypo 1", Some(second));
+        assert_ne!(first_name, second_name);
+        assert!(first_name.starts_with("Raypo_1-"), "{first_name}");
+        assert!(
+            std::path::Path::new(&first_name)
+                .extension()
+                .is_some_and(|extension| extension.eq_ignore_ascii_case("log"))
+        );
+        assert_eq!(super::host_log_name("Raypo 1", None), "Raypo_1.log");
+    }
+
+    #[test]
+    fn a_second_run_in_the_same_second_gets_another_folder() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        std::fs::create_dir_all(dir.path().join("base")).unwrap();
+        std::fs::create_dir_all(dir.path().join("base-2")).unwrap();
+        assert_eq!(
+            super::run_folder(dir.path(), "base"),
+            dir.path().join("base-3")
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_run_folder_is_private() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempfile::tempdir().expect("temp dir");
+        let runs = dir.path().join("script-runs");
+        super::private_dir(&runs).expect("runs dir");
+        super::private_dir(&runs.join("run")).expect("run dir");
+        for path in [&runs, &runs.join("run")] {
+            let mode = std::fs::metadata(path)
+                .expect("metadata")
+                .permissions()
+                .mode();
+            assert_eq!(mode & 0o777, 0o700, "{}", path.display());
+        }
     }
 
     #[test]

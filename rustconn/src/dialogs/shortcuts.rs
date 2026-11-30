@@ -665,7 +665,7 @@ mod tests {
         "<Control><Shift>e",
         "<Control><Shift>q",
         "<Control><Shift>t",
-        "<Control><Alt>r",
+        "<Control><Alt>l",
         "<Control><Alt>s",
         "<Control>m",
         "<Control>e",

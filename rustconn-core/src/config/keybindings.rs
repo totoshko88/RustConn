@@ -247,7 +247,7 @@ pub fn default_keybindings() -> Vec<KeybindingDef> {
         ),
         KeybindingDef::new(
             "win.run-local-script",
-            "<Control><Alt>r",
+            "<Control><Alt>l",
             "Run Local Script…",
             Connections,
         ),

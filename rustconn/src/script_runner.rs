@@ -189,12 +189,19 @@ impl ScriptHost for GuiHost {
         let engine = Rc::clone(&self.engine);
         let resume = Rc::clone(&self.resume);
         let parent = parent_widget(&self.runtime);
-        show_ask_dialog(parent.as_ref(), prompt, echo, default, move |answer| {
-            let mut engine = engine.borrow_mut();
-            engine.on_ask_result(answer);
-            drop(engine);
-            resume();
-        });
+        show_ask_dialog(
+            parent.as_ref(),
+            prompt,
+            None,
+            echo,
+            default,
+            move |answer| {
+                let mut engine = engine.borrow_mut();
+                engine.on_ask_result(answer);
+                drop(engine);
+                resume();
+            },
+        );
     }
 
     fn message(&mut self, text: &str, ok_button: bool) {
@@ -816,9 +823,15 @@ async fn run_sh(command: &str, timeout_ms: Option<u32>) -> Result<(i32, String),
 }
 
 /// Shows the script `ask` dialog.
-fn show_ask_dialog(
+///
+/// Shared by the single-session runner and the multi-host runner; `subtitle`
+/// carries the asker's host there and is `None` here. The callback runs on an
+/// idle so it can drive the script without holding a GTK signal open, and a
+/// dialog destroyed without a response still delivers `None`.
+pub(crate) fn show_ask_dialog(
     parent: Option<&gtk4::Widget>,
     prompt: &str,
+    subtitle: Option<&str>,
     echo: bool,
     default: Option<&str>,
     callback: impl FnOnce(Option<String>) + 'static,
@@ -826,7 +839,7 @@ fn show_ask_dialog(
     use adw::prelude::*;
     use gtk4::prelude::*;
 
-    let dialog = adw::AlertDialog::new(Some(prompt), None);
+    let dialog = adw::AlertDialog::new(Some(prompt), subtitle);
 
     // `echo` is true for a normal, visible answer and false for `ask ... hide`.
     // The masked branch also turns off the suggestion popover, which would
@@ -852,19 +865,28 @@ fn show_ask_dialog(
     dialog.set_default_response(Some("ok"));
     dialog.set_close_response("cancel");
 
-    let callback = std::cell::RefCell::new(Some(callback));
+    let callback = std::rc::Rc::new(std::cell::RefCell::new(Some(callback)));
+    let response_callback = std::rc::Rc::clone(&callback);
     let response_entry = entry.clone();
     dialog.connect_response(None, move |_, response| {
         // The borrow ends before the callback runs: holding it across the call
         // made a second response (or a callback that re-enters the dialog) a
         // `already borrowed` panic inside the GTK trampoline, which aborts.
-        let callback = callback.borrow_mut().take();
+        let callback = response_callback.borrow_mut().take();
         let Some(callback) = callback else {
             return;
         };
         let value = (response == "ok").then(|| response_entry.text().to_string());
         // `drive` can present the next question; run it outside the signal.
         glib::idle_add_local_once(move || callback(value));
+    });
+    // The run window closing destroys the child without a response; the
+    // worker waiting for the answer must not hang. A response wins.
+    dialog.connect_closed(move |_| {
+        let callback = callback.borrow_mut().take();
+        if let Some(callback) = callback {
+            glib::idle_add_local_once(move || callback(None));
+        }
     });
 
     if let Some(parent) = parent {
