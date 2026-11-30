@@ -29,6 +29,8 @@ yanked = "warn"
 #   Mirrored in .cargo/audit.toml so cargo-audit and cargo-deny agree.
 # Last reviewed: 2026-11-13
 # Next review: when picky, sspi or ironrdp-connector publishes a new version.
+# Enforced weekly by scripts/check-rsa-advisory.sh (.github/workflows/check-rsa-advisory.yml):
+# opens an issue on a new major, a fix in the advisory db, or a stale date above.
 #
 # - RUSTSEC-2026-0543: chrono 0.4.x is unmaintained (informational, not a
 #   vulnerability; published 2026-09-14). All versions are affected, so there is

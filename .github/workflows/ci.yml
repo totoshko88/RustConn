@@ -135,6 +135,13 @@ jobs:
       - name: AI development doc counts match .kiro/
         run: ./scripts/check-ai-docs.sh
 
+      # deny.toml keeps `[bans] multiple-versions = "warn"`, so a second version
+      # of a crate never fails cargo-deny. This ratchets instead: only a crate
+      # name outside scripts/dup-deps-baseline.txt fails. Reads Cargo.lock, so no
+      # toolchain. Refresh with `scripts/check-dup-deps.sh --update`.
+      - name: No new duplicate dependencies
+        run: ./scripts/check-dup-deps.sh
+
       # typos.toml has been in the repo, fully configured, since before this
       # job existed — with extend-ignore-re for UUIDs, hex salts and commit
       # hashes — but nothing ever ran it. A config without a runner is decoration.
