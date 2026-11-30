@@ -518,13 +518,17 @@ enum CopyOutcome {
     NothingToMove,
     /// Written, but the old entry could not be removed.
     CopiedOldKept(String),
+    /// The new database already held a different password: both stay.
+    DifferentKept,
 }
 
 /// Copies `old_name` in `from` to `new_name` in `to`, then deletes the old
 /// entry. The old entry is deleted only once the new one is known to exist, so
 /// a failure at any step leaves the credential readable where it was. An entry
-/// already in `to` is the newer one and is kept. Both lookups are exact: a
-/// legacy fallback hit must never stand in for the entry at the new path.
+/// already in `to` is kept; the old one is then deleted only when it holds the
+/// same password, otherwise both stay and [`CopyOutcome::DifferentKept`] says
+/// so. Both lookups are exact: a legacy fallback hit must never stand in for
+/// the entry at the new path.
 ///
 /// # Errors
 ///
@@ -537,13 +541,18 @@ fn copy_then_delete(
     old_name: &str,
     new_name: &str,
 ) -> Result<CopyOutcome, String> {
+    use secrecy::ExposeSecret;
     let Some(password) = store.read(from, old_name)? else {
         return Ok(CopyOutcome::NothingToMove);
     };
     // Reading the target first proves it can be opened with the settings'
     // unlock factors before anything is written.
-    if store.read(to, new_name)?.is_none() {
-        store.save(to, new_name, &password)?;
+    match store.read(to, new_name)? {
+        None => store.save(to, new_name, &password)?,
+        Some(existing) if existing.expose_secret() != password.expose_secret() => {
+            return Ok(CopyOutcome::DifferentKept);
+        }
+        Some(_) => {}
     }
     Ok(match store.delete(from, old_name) {
         Ok(()) => CopyOutcome::Moved,
@@ -662,6 +671,12 @@ fn move_kdbx_entry(m: &KdbxEntryMove<'_>, read_only: bool) -> Result<(), String>
                 m.db_to.display()
             ),
             Ok(CopyOutcome::NothingToMove) => {}
+            Ok(CopyOutcome::DifferentKept) => eprintln!(
+                "Warning: '{}' already holds a different password for {}; both passwords exist and the old entry in '{}' was kept. Delete the one you do not need.",
+                m.db_to.display(),
+                m.label,
+                m.db_from.display()
+            ),
             Ok(CopyOutcome::CopiedOldKept(e)) => eprintln!(
                 "Warning: the password of {} was copied to '{}' but the old entry in '{}' was not removed: {e}",
                 m.label,
@@ -765,6 +780,15 @@ fn migrate_keepass_entries(
     move_each(&entries, settings.secrets.kdbx_read_only);
 }
 
+/// Whether two stored credentials hold the same user name, password and domain.
+#[cfg(feature = "secret-management")]
+fn same_credentials(
+    a: &rustconn_core::models::Credentials,
+    b: &rustconn_core::models::Credentials,
+) -> bool {
+    a.username == b.username && a.domain == b.domain && a.expose_password() == b.expose_password()
+}
+
 #[cfg(feature = "secret-management")]
 fn try_migrate_credentials(
     config_path: Option<&Path>,
@@ -809,14 +833,23 @@ fn try_migrate_credentials(
         let Some(creds) = found else {
             continue;
         };
-        // A credential already under the new key is the newer one: keep it.
-        let present = rt
+        // A credential already under the new key is kept. The old one is
+        // deleted only when it holds the same credential.
+        let existing = rt
             .block_on(backend.retrieve(&to.primary))
-            .map_err(|e| CliError::Secret(e.to_string()))?
-            .is_some();
-        if !present {
-            rt.block_on(backend.store(&to.primary, &creds))
-                .map_err(|e| CliError::Secret(e.to_string()))?;
+            .map_err(|e| CliError::Secret(e.to_string()))?;
+        match existing {
+            None => rt
+                .block_on(backend.store(&to.primary, &creds))
+                .map_err(|e| CliError::Secret(e.to_string()))?,
+            Some(ref e) if !same_credentials(e, &creds) => {
+                eprintln!(
+                    "Warning: '{}' already has a different stored password under its new name or group; both exist and the old one was kept. Delete the one you do not need.",
+                    m.after.name
+                );
+                continue;
+            }
+            Some(_) => {}
         }
         let still_used = new_conns.iter().any(|c| {
             c.id != m.after.id
@@ -2933,14 +2966,27 @@ mod kdbx_copy_tests {
     }
 
     #[test]
-    fn a_password_already_in_the_new_database_is_kept() {
+    fn the_same_password_already_in_the_new_database_lets_the_old_entry_go() {
+        let fake = Fake::with(OLD, "A/db (ssh)", "pw");
+        fake.entries
+            .borrow_mut()
+            .push((NEW.into(), "B/db (ssh)".into(), "pw".into()));
+        assert_eq!(run(&fake), Ok(CopyOutcome::Moved));
+        assert_eq!(fake.has(NEW, "B/db (ssh)").as_deref(), Some("pw"));
+        assert_eq!(fake.has(OLD, "A/db (ssh)"), None);
+        assert!(!fake.calls.borrow().iter().any(|c| c.starts_with("save")));
+    }
+
+    #[test]
+    fn a_different_password_in_the_new_database_keeps_both_entries() {
         let fake = Fake::with(OLD, "A/db (ssh)", "old");
         fake.entries
             .borrow_mut()
-            .push((NEW.into(), "B/db (ssh)".into(), "newer".into()));
-        assert_eq!(run(&fake), Ok(CopyOutcome::Moved));
-        assert_eq!(fake.has(NEW, "B/db (ssh)").as_deref(), Some("newer"));
-        assert_eq!(fake.has(OLD, "A/db (ssh)"), None);
+            .push((NEW.into(), "B/db (ssh)".into(), "other".into()));
+        assert_eq!(run(&fake), Ok(CopyOutcome::DifferentKept));
+        assert_eq!(fake.has(NEW, "B/db (ssh)").as_deref(), Some("other"));
+        assert_eq!(fake.has(OLD, "A/db (ssh)").as_deref(), Some("old"));
+        assert!(!fake.calls.borrow().iter().any(|c| c.starts_with("delete")));
     }
 
     #[test]
@@ -2955,6 +3001,24 @@ mod kdbx_copy_tests {
         assert_eq!(fake.has(NEW, "B/db (ssh)").as_deref(), Some("pw"));
         assert_eq!(fake.has(NEW, "B/db").as_deref(), Some("someone else's"));
         assert_eq!(fake.has(OLD, "A/db (ssh)"), None);
+    }
+
+    #[test]
+    fn credentials_are_the_same_only_when_every_field_matches() {
+        use rustconn_core::models::Credentials;
+        let a = Credentials::with_password("u", "pw");
+        assert!(super::same_credentials(
+            &a,
+            &Credentials::with_password("u", "pw")
+        ));
+        assert!(!super::same_credentials(
+            &a,
+            &Credentials::with_password("u", "x")
+        ));
+        assert!(!super::same_credentials(
+            &a,
+            &Credentials::with_password("v", "pw")
+        ));
     }
 
     #[test]
