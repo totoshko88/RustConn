@@ -16317,6 +16317,16 @@ msgstr "会话工具栏位置"
 msgid "Handle position in RDP, VNC and browser sessions opened afterwards"
 msgstr "之后打开的 RDP、VNC 和浏览器会话中手柄的位置"
 
+#: rustconn/src/dialogs/settings/terminal_tab.rs:462
+msgid "Right-click always shows the menu"
+msgstr "右键始终显示菜单"
+
+#: rustconn/src/dialogs/settings/terminal_tab.rs:464
+msgid ""
+"Open the context menu on right-click even when the program captures mouse "
+"events"
+msgstr "即使程序捕获鼠标事件，也在右键单击时打开上下文菜单"
+
 #~ msgid "Authentication failed: password must be changed before first login."
 #~ msgstr "身份验证失败：首次登录前必须更改密码。"
 

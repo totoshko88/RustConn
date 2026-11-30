@@ -16834,6 +16834,16 @@ msgstr "Сеанс құралдар тақтасының орны"
 msgid "Handle position in RDP, VNC and browser sessions opened afterwards"
 msgstr "Кейін ашылған RDP, VNC және браузер сеанстарындағы тұтқаның орны"
 
+#: rustconn/src/dialogs/settings/terminal_tab.rs:462
+msgid "Right-click always shows the menu"
+msgstr "Тінтуірдің оң жақ батырмасы әрқашан мәзірді көрсетеді"
+
+#: rustconn/src/dialogs/settings/terminal_tab.rs:464
+msgid ""
+"Open the context menu on right-click even when the program captures mouse "
+"events"
+msgstr "Бағдарлама тінтуір оқиғаларын ұстағанда да оң жақ батырмамен контекстік мәзірді ашу"
+
 #~ msgid "Authentication failed: password must be changed before first login."
 #~ msgstr ""
 #~ "Аутентификация сәтсіз: алғашқы кіру алдында құпиясөзді өзгерту керек."

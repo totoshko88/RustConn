@@ -16862,6 +16862,16 @@ msgstr "Месца панэлі інструментаў сеанса"
 msgid "Handle position in RDP, VNC and browser sessions opened afterwards"
 msgstr "Месца маркера ў сеансах RDP, VNC і браўзера, адкрытых пасля змены"
 
+#: rustconn/src/dialogs/settings/terminal_tab.rs:462
+msgid "Right-click always shows the menu"
+msgstr "Правы клік заўсёды паказвае меню"
+
+#: rustconn/src/dialogs/settings/terminal_tab.rs:464
+msgid ""
+"Open the context menu on right-click even when the program captures mouse "
+"events"
+msgstr "Адкрываць кантэкстнае меню па правым кліку, нават калі праграма перахоплівае падзеі мышы"
+
 #~ msgid "Authentication failed: password must be changed before first login."
 #~ msgstr ""
 #~ "Аўтэнтыфікацыя не ўдалася: пароль трэба змяніць перад першым уваходам."

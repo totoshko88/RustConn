@@ -16979,6 +16979,16 @@ msgstr "Posición de la barra de herramientas de la sesión"
 msgid "Handle position in RDP, VNC and browser sessions opened afterwards"
 msgstr "Posición del tirador en las sesiones RDP, VNC y de navegador abiertas después"
 
+#: rustconn/src/dialogs/settings/terminal_tab.rs:462
+msgid "Right-click always shows the menu"
+msgstr "El clic derecho siempre muestra el menú"
+
+#: rustconn/src/dialogs/settings/terminal_tab.rs:464
+msgid ""
+"Open the context menu on right-click even when the program captures mouse "
+"events"
+msgstr "Abrir el menú contextual con el clic derecho aunque el programa capture los eventos del ratón"
+
 #~ msgid "Authentication failed: password must be changed before first login."
 #~ msgstr ""
 #~ "Autenticación fallida: la contraseña debe cambiarse antes del primer "

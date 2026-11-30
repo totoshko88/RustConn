@@ -16825,6 +16825,16 @@ msgstr "Placering af sessionsværktøjslinje"
 msgid "Handle position in RDP, VNC and browser sessions opened afterwards"
 msgstr "Placering af håndtaget i RDP-, VNC- og browsersessioner, der åbnes bagefter"
 
+#: rustconn/src/dialogs/settings/terminal_tab.rs:462
+msgid "Right-click always shows the menu"
+msgstr "Højreklik viser altid menuen"
+
+#: rustconn/src/dialogs/settings/terminal_tab.rs:464
+msgid ""
+"Open the context menu on right-click even when the program captures mouse "
+"events"
+msgstr "Åbn kontekstmenuen ved højreklik, selv når programmet opfanger musehændelser"
+
 #~ msgid "Authentication failed: password must be changed before first login."
 #~ msgstr "Godkendelse mislykkedes: adgangskoden skal ændres før første login."
 

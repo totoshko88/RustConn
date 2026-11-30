@@ -16757,6 +16757,16 @@ msgstr "Vị trí thanh công cụ phiên"
 msgid "Handle position in RDP, VNC and browser sessions opened afterwards"
 msgstr "Vị trí tay nắm trong các phiên RDP, VNC và trình duyệt mở sau đó"
 
+#: rustconn/src/dialogs/settings/terminal_tab.rs:462
+msgid "Right-click always shows the menu"
+msgstr "Nhấp chuột phải luôn hiện menu"
+
+#: rustconn/src/dialogs/settings/terminal_tab.rs:464
+msgid ""
+"Open the context menu on right-click even when the program captures mouse "
+"events"
+msgstr "Mở menu ngữ cảnh khi nhấp chuột phải, kể cả khi chương trình chiếm sự kiện chuột"
+
 #~ msgid "Authentication failed: password must be changed before first login."
 #~ msgstr "Xác thực thất bại: phải đổi mật khẩu trước lần đăng nhập đầu tiên."
 

@@ -16839,6 +16839,16 @@ msgstr "Sessionsverktygsfältets placering"
 msgid "Handle position in RDP, VNC and browser sessions opened afterwards"
 msgstr "Handtagets placering i RDP-, VNC- och webbläsarsessioner som öppnas efteråt"
 
+#: rustconn/src/dialogs/settings/terminal_tab.rs:462
+msgid "Right-click always shows the menu"
+msgstr "Högerklick visar alltid menyn"
+
+#: rustconn/src/dialogs/settings/terminal_tab.rs:464
+msgid ""
+"Open the context menu on right-click even when the program captures mouse "
+"events"
+msgstr "Öppna snabbmenyn vid högerklick även när programmet fångar musshändelser"
+
 #~ msgid "Authentication failed: password must be changed before first login."
 #~ msgstr ""
 #~ "Autentisering misslyckades: lösenordet måste ändras före första "

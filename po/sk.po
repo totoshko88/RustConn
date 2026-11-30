@@ -16870,6 +16870,16 @@ msgstr "Umiestnenie panela nástrojov relácie"
 msgid "Handle position in RDP, VNC and browser sessions opened afterwards"
 msgstr "Umiestnenie úchytu v reláciách RDP, VNC a prehliadača otvorených neskôr"
 
+#: rustconn/src/dialogs/settings/terminal_tab.rs:462
+msgid "Right-click always shows the menu"
+msgstr "Pravý klik vždy zobrazí ponuku"
+
+#: rustconn/src/dialogs/settings/terminal_tab.rs:464
+msgid ""
+"Open the context menu on right-click even when the program captures mouse "
+"events"
+msgstr "Otvoriť kontextovú ponuku pravým klikom, aj keď program zachytáva udalosti myši"
+
 #~ msgid "Authentication failed: password must be changed before first login."
 #~ msgstr "Overenie zlyhalo: heslo je potrebné zmeniť pred prvým prihlásením."
 

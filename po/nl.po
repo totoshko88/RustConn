@@ -16989,6 +16989,16 @@ msgstr "Positie van sessiewerkbalk"
 msgid "Handle position in RDP, VNC and browser sessions opened afterwards"
 msgstr "Positie van de greep in daarna geopende RDP-, VNC- en browsersessies"
 
+#: rustconn/src/dialogs/settings/terminal_tab.rs:462
+msgid "Right-click always shows the menu"
+msgstr "Rechtsklik toont altijd het menu"
+
+#: rustconn/src/dialogs/settings/terminal_tab.rs:464
+msgid ""
+"Open the context menu on right-click even when the program captures mouse "
+"events"
+msgstr "Open het contextmenu bij rechtsklik, ook als het programma muisgebeurtenissen onderschept"
+
 #~ msgid "Authentication failed: password must be changed before first login."
 #~ msgstr ""
 #~ "Verificatie mislukt: het wachtwoord moet worden gewijzigd vóór de eerste "

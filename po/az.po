@@ -16806,6 +16806,16 @@ msgstr "Sessiya panelinin mövqeyi"
 msgid "Handle position in RDP, VNC and browser sessions opened afterwards"
 msgstr "RDP, VNC və brauzer sessiyalarında tutacağın mövqeyi (sonradan açılan sessiyalara tətbiq olunur)"
 
+#: rustconn/src/dialogs/settings/terminal_tab.rs:462
+msgid "Right-click always shows the menu"
+msgstr "Sağ klik həmişə menyunu göstərir"
+
+#: rustconn/src/dialogs/settings/terminal_tab.rs:464
+msgid ""
+"Open the context menu on right-click even when the program captures mouse "
+"events"
+msgstr "Proqram siçan hadisələrini tutduqda belə sağ klikdə kontekst menyusunu aç"
+
 #~ msgid "Authentication failed: password must be changed before first login."
 #~ msgstr ""
 #~ "Autentifikasiya alınmadı: ilk girişdən əvvəl parol dəyişdirilməlidir."

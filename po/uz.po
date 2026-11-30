@@ -16931,6 +16931,16 @@ msgstr "Sessiya asboblar panelining joylashuvi"
 msgid "Handle position in RDP, VNC and browser sessions opened afterwards"
 msgstr "Keyin ochiladigan RDP, VNC va brauzer sessiyalarida tutqichning joylashuvi"
 
+#: rustconn/src/dialogs/settings/terminal_tab.rs:462
+msgid "Right-click always shows the menu"
+msgstr "Sichqonchaning o‘ng tugmasi doim menyuni ko‘rsatadi"
+
+#: rustconn/src/dialogs/settings/terminal_tab.rs:464
+msgid ""
+"Open the context menu on right-click even when the program captures mouse "
+"events"
+msgstr "Dastur sichqoncha hodisalarini ushlab turganda ham o‘ng tugma bilan kontekst menyusini ochish"
+
 #~ msgid "Authentication failed: password must be changed before first login."
 #~ msgstr ""
 #~ "Autentifikatsiya muvaffaqiyatsiz: birinchi kirishdan oldin parolni "
