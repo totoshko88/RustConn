@@ -42,11 +42,12 @@ pub fn show_edit_group_dialog(
         .content_width(600)
         .content_height(730)
         .build();
-    group_dialog.set_size_request(600, 500);
+    // Same floor as the connection dialog: the preferred 600 x 730 still applies,
+    // but the dialog can shrink to a narrow window instead of clipping.
+    group_dialog.set_width_request(360);
 
     let header = adw::HeaderBar::new();
-    let save_btn = gtk4::Button::from_icon_name("media-floppy-symbolic");
-    save_btn.set_tooltip_text(Some(&i18n("Save")));
+    let save_btn = gtk4::Button::with_label(&i18n("Save"));
     save_btn.update_property(&[gtk4::accessible::Property::Label(&i18n("Save"))]);
     save_btn.add_css_class("suggested-action");
     dialog_pack_action(&header, &save_btn);

@@ -96,10 +96,9 @@ impl ExportDialog {
             .content_height(650)
             .build();
 
-        // Header bar with Export icon button and standard window buttons (GNOME HIG)
+        // Header bar with a text Export button and standard window buttons (GNOME HIG)
         let header = adw::HeaderBar::new();
-        let export_button = Button::from_icon_name("media-floppy-symbolic");
-        export_button.set_tooltip_text(Some(&i18n("Export")));
+        let export_button = Button::with_label(&i18n("Export"));
         export_button.update_property(&[gtk4::accessible::Property::Label(&i18n("Export"))]);
         export_button.add_css_class("suggested-action");
         dialog_pack_action(&header, &export_button);

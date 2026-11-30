@@ -76,19 +76,15 @@ impl SmartFolderDialog {
         let parent_widget: Option<gtk4::Widget> =
             parent.map(|p| p.clone().upcast::<gtk4::Widget>());
 
-        // Header bar with Save/Create icon button (GNOME HIG)
+        // Header bar with a text Save/Create button (GNOME HIG)
         let header = adw::HeaderBar::new();
-        let save_btn = if is_edit {
-            let btn = Button::from_icon_name("media-floppy-symbolic");
-            btn.set_tooltip_text(Some(&i18n("Save")));
-            btn.update_property(&[gtk4::accessible::Property::Label(&i18n("Save"))]);
-            btn
+        let save_label = if is_edit {
+            i18n("Save")
         } else {
-            let btn = Button::from_icon_name("list-add-symbolic");
-            btn.set_tooltip_text(Some(&i18n("Create")));
-            btn.update_property(&[gtk4::accessible::Property::Label(&i18n("Create"))]);
-            btn
+            i18n("Create")
         };
+        let save_btn = Button::with_label(&save_label);
+        save_btn.update_property(&[gtk4::accessible::Property::Label(&save_label)]);
         save_btn.add_css_class("suggested-action");
         dialog_pack_action(&header, &save_btn);
 
