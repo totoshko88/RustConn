@@ -16573,7 +16573,7 @@ msgstr "Уведи значину змінниць"
 
 #: rustconn/src/window/sorting.rs:449
 msgid "Moved into the collapsed group “{}”"
-msgstr "Переміщено до згорнутої групи “{}”"
+msgstr "Переміщено до згорнутої групи «{}»"
 
 #: rustconn/src/window/sorting.rs:537 rustconn/src/window/sorting.rs:558
 msgid ""
@@ -16811,15 +16811,15 @@ msgstr "Угорі праворуч"
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:306
 msgid "Bottom centre"
-msgstr "Внизу посередині"
+msgstr "Унизу посередині"
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:307
 msgid "Bottom left"
-msgstr "Внизу ліворуч"
+msgstr "Унизу ліворуч"
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:308
 msgid "Bottom right"
-msgstr "Внизу праворуч"
+msgstr "Унизу праворуч"
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:313
 msgid "Session toolbar position"
@@ -16831,13 +16831,13 @@ msgstr "Розташування маркера в сеансах RDP, VNC і б
 
 #: rustconn/src/dialogs/settings/terminal_tab.rs:462
 msgid "Right-click always shows the menu"
-msgstr "Завжди показувати меню правою кнопкою"
+msgstr "Завжди показуй меню правою кнопкою"
 
 #: rustconn/src/dialogs/settings/terminal_tab.rs:464
 msgid ""
 "Open the context menu on right-click even when the program captures mouse "
 "events"
-msgstr "Відкривати контекстне меню правою кнопкою миші, навіть якщо програма перехоплює події миші"
+msgstr "Відкривай контекстне меню правою кнопкою миші, навіть якщо програма перехоплює події миші"
 
 #~ msgid "Authentication failed: password must be changed before first login."
 #~ msgstr ""
