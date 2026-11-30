@@ -1,12 +1,7 @@
 //! Connection management module
 //!
 //! This module provides the `ConnectionManager` for CRUD operations on connections
-//! and groups, with persistence through `ConfigManager`. It also provides
-//! `LazyGroupLoader` for lazy loading of connection groups to improve startup
-//! performance with large connection databases.
-//!
-//! The module also includes virtual scrolling helpers for efficient rendering of
-//! large connection lists.
+//! and groups, with persistence through `ConfigManager`.
 //!
 //! ## Retry Logic
 //!
@@ -23,7 +18,6 @@ pub mod jump_candidates;
 pub mod jump_chain;
 pub mod keepalive;
 pub mod knock;
-mod lazy_loader;
 mod login_prompt;
 mod manager;
 pub mod mdns;
@@ -35,7 +29,6 @@ pub mod spa;
 pub mod spa_vault;
 pub mod ssh_inheritance;
 mod ssh_prompt;
-mod virtual_scroll;
 
 pub use copy_field::{CopyField, copy_fields, copy_text, format_address};
 pub use dial::connect_tcp;
@@ -46,7 +39,6 @@ pub use knock::{
     Knock, KnockError, KnockProtocol, KnockResult, KnockSequence, SpaAllowIp, SpaConfig,
     execute_knock_sequence,
 };
-pub use lazy_loader::LazyGroupLoader;
 pub use login_prompt::{
     DEFAULT_USERNAME_PROMPTS, LoginAction, LoginPrompt, LoginPromptMatcher, LoginSequence,
     looks_like_username_prompt,
@@ -68,4 +60,3 @@ pub use routing_memory::{Route, RouteVerdict, RoutingMemory, routing_memory_path
 pub use spa::{SpaError, SpaResult, build_spa_packet, send_spa};
 pub(crate) use ssh_prompt::PASSWORD_CHANGE_FRAGMENTS;
 pub use ssh_prompt::looks_like_password_prompt;
-pub use virtual_scroll::SelectionState;

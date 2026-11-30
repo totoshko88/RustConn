@@ -1430,7 +1430,6 @@ rustconn-core/src/
 │   ├── manager.rs         # ConnectionManager with debounced persistence
 │   ├── retry.rs           # RetryConfig, RetryState, exponential backoff
 │   ├── port_check.rs      # TCP port reachability check
-│   ├── virtual_scroll.rs  # Virtual scrolling helpers
 │   └── ...
 ├── protocol/              # Protocol implementations
 ├── secret/                # Credential backends

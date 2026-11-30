@@ -41,7 +41,6 @@ mod key_sequence_tests;
 mod keybinding_tests;
 mod knock_tests;
 mod kubernetes_tests;
-mod lazy_loading_tests;
 mod log_config_tests;
 mod log_context_tests;
 mod log_sanitization_tests;
