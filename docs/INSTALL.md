@@ -116,9 +116,10 @@ The Flatpak includes all core protocol clients — no separate installation need
 
 Zero Trust provider CLIs, password manager CLIs and kubectl are **not** taken from the host:
 a copy installed on the host is not visible inside the sandbox. Install them from
-**Menu → Components…**. Only `evil-winrm` (WinRM), KeePassXC and `remote-viewer` (SPICE) are
-looked up and started on the host, through `flatpak-spawn --host`, so install those on the
-host system.
+**Menu → Components…**. A few programs are looked up and started on the host through
+`flatpak-spawn --host`, so install those on the host system: `evil-winrm` (WinRM), KeePassXC,
+`remote-viewer` (SPICE) and FreeRDP (`xfreerdp`, `sdl-freerdp`). Generic (custom command)
+connections and Local Shell also run on the host.
 
 ### Install from CI Bundle
 
