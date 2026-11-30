@@ -523,7 +523,8 @@ enum CopyOutcome {
 /// Copies `old_name` in `from` to `new_name` in `to`, then deletes the old
 /// entry. The old entry is deleted only once the new one is known to exist, so
 /// a failure at any step leaves the credential readable where it was. An entry
-/// already in `to` is the newer one and is kept.
+/// already in `to` is the newer one and is kept. Both lookups are exact: a
+/// legacy fallback hit must never stand in for the entry at the new path.
 ///
 /// # Errors
 ///
@@ -554,22 +555,21 @@ fn copy_then_delete(
 #[cfg(feature = "secret-management")]
 struct KdbxStore<'a> {
     settings: &'a rustconn_core::config::AppSettings,
-    /// Protocol hint for the reader; `None` for a group entry.
-    protocol: Option<&'a str>,
     username: &'a str,
     url: Option<String>,
 }
 
 #[cfg(feature = "secret-management")]
 impl EntryStore for KdbxStore<'_> {
+    /// Exact path only: the fallback reader also matches legacy names, which
+    /// may belong to another connection.
     fn read(&self, db: &Path, name: &str) -> Result<Option<secrecy::SecretString>, String> {
         let s = &self.settings.secrets;
-        rustconn_core::secret::KeePassStatus::get_password_from_kdbx_with_key(
+        rustconn_core::secret::KeePassStatus::get_password_from_kdbx_exact(
             db,
             s.kdbx_password.as_ref(),
             s.kdbx_key_file.as_deref().map(Path::new),
-            name,
-            self.protocol,
+            &format!("RustConn/{name}"),
             s.kdbx_yubikey_slot.as_deref(),
         )
         .map_err(|e| format!("KeePass error in '{}': {e}", db.display()))
@@ -732,7 +732,6 @@ fn migrate_keepass_entries(
             new_path: keepass_entry_path(m.after, new_groups),
             store: Box::new(KdbxStore {
                 settings,
-                protocol: Some(m.after.protocol.as_str()),
                 username: m.after.username.as_deref().unwrap_or_default(),
                 url: Some(url),
             }),
@@ -758,7 +757,6 @@ fn migrate_keepass_entries(
             new_path: group_entry_path(m.after, new_groups),
             store: Box::new(KdbxStore {
                 settings,
-                protocol: None,
                 username: m.after.username.as_deref().unwrap_or_default(),
                 url: None,
             }),
@@ -2942,6 +2940,20 @@ mod kdbx_copy_tests {
             .push((NEW.into(), "B/db (ssh)".into(), "newer".into()));
         assert_eq!(run(&fake), Ok(CopyOutcome::Moved));
         assert_eq!(fake.has(NEW, "B/db (ssh)").as_deref(), Some("newer"));
+        assert_eq!(fake.has(OLD, "A/db (ssh)"), None);
+    }
+
+    #[test]
+    fn a_legacy_entry_in_the_target_is_not_the_entry_at_the_new_path() {
+        // The real reader is exact; the fake models a database whose only
+        // match is a legacy name, which an exact read does not see.
+        let fake = Fake::with(OLD, "A/db (ssh)", "pw");
+        fake.entries
+            .borrow_mut()
+            .push((NEW.into(), "B/db".into(), "someone else's".into()));
+        assert_eq!(run(&fake), Ok(CopyOutcome::Moved));
+        assert_eq!(fake.has(NEW, "B/db (ssh)").as_deref(), Some("pw"));
+        assert_eq!(fake.has(NEW, "B/db").as_deref(), Some("someone else's"));
         assert_eq!(fake.has(OLD, "A/db (ssh)"), None);
     }
 
