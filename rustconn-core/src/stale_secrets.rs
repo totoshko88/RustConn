@@ -17,8 +17,10 @@
 //!   no longer exists. A name without an id (written before 0.26.8) has no
 //!   known owner and is removed only after a day.
 //! * [`sweep_gui_owned_files`] is for the GUI at start-up only. Its files are
-//!   made by the single GUI process, so any that exist before it has made one
-//!   belong to a run that ended.
+//!   made by the single GUI process, so any that were written before this run
+//!   started belong to a run that ended. The sweep takes the moment the run
+//!   started and leaves every newer file alone, so it may run on a background
+//!   thread while the first connection is already being made.
 
 use std::path::Path;
 use std::time::{Duration, SystemTime};
@@ -53,13 +55,22 @@ pub fn sweep_dead_owner_files() {
     }
 }
 
-/// Removes the GUI's own secret files left by an earlier run. Call once at GUI
-/// start-up, before the first of them is created. Best effort.
-pub fn sweep_gui_owned_files() {
+/// Removes the GUI's own secret files written before `started`. Best effort.
+///
+/// `started` is the moment this run began, so what it removes is what an earlier
+/// run left. A file made by this run is newer and stays, so the sweep needs no
+/// ordering against the first connect. Call once at GUI start-up.
+pub fn sweep_gui_owned_files(started: SystemTime) {
     if let Some(dir) = crate::secret_file_dir() {
-        sweep_gui_owned_in(&dir);
+        sweep_gui_owned_in(&dir, started);
     }
 }
+
+/// How far before `started` a file's mtime may be and still count as this run's.
+/// A file system stamps with a coarse clock (a few ms on Linux, 2 s on FAT), so
+/// a file made just after `started` can carry a slightly earlier time. A file an
+/// ended run left within this window is removed at the next start instead.
+const MTIME_SLACK: Duration = Duration::from_secs(2);
 
 /// Whether process `pid` exists. A pid that cannot be a process id counts as
 /// alive, so a malformed name never gets a file removed.
@@ -124,7 +135,8 @@ fn sweep_dead_owners_in(dir: &Path, alive: impl Fn(u32) -> bool, now: SystemTime
     }
 }
 
-fn sweep_gui_owned_in(dir: &Path) {
+fn sweep_gui_owned_in(dir: &Path, started: SystemTime) {
+    let cutoff = started.checked_sub(MTIME_SLACK).unwrap_or(started);
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
     };
@@ -134,6 +146,10 @@ fn sweep_gui_owned_in(dir: &Path) {
         if GUI_OWNED
             .iter()
             .any(|(prefix, suffix)| name.starts_with(prefix) && name.ends_with(suffix))
+            && entry
+                .metadata()
+                .and_then(|m| m.modified())
+                .is_ok_and(|mtime| mtime < cutoff)
         {
             remove_logged(&entry.path());
         }
@@ -234,7 +250,7 @@ mod tests {
             touch(dir.path(), &format!("rc-tun-secret-{}-{}", 1, id())),
         ];
 
-        sweep_gui_owned_in(dir.path());
+        sweep_gui_owned_in(dir.path(), SystemTime::now() + Duration::from_secs(60));
 
         assert!(!vnc.exists() && !spice.exists() && !rdp.exists());
         assert!(keep.iter().all(|p| p.exists()));
@@ -244,6 +260,31 @@ mod tests {
     fn a_missing_directory_is_not_an_error() {
         let gone = Path::new("/rustconn-no-such-dir-9d3f");
         sweep_dead_owners_in(gone, |_| false, SystemTime::now());
-        sweep_gui_owned_in(gone);
+        sweep_gui_owned_in(gone, SystemTime::now());
+    }
+
+    #[test]
+    fn the_gui_sweep_keeps_a_file_this_run_made() {
+        let dir = tempfile::tempdir().expect("dir");
+        let started = SystemTime::now();
+        let age = |path: &Path, back: Duration| {
+            std::fs::File::options()
+                .write(true)
+                .open(path)
+                .and_then(|f| f.set_modified(started - back))
+                .expect("set mtime");
+        };
+        let old = touch(dir.path(), "rustconn-vnc-old.passwd");
+        age(&old, Duration::from_hours(1));
+        // Made by this run: stamped at, and a little before, `started`.
+        let fresh = touch(dir.path(), "rustconn-spice-new.vv");
+        age(&fresh, Duration::ZERO);
+        let coarse = touch(dir.path(), "rustconn-rdp-new.args");
+        age(&coarse, Duration::from_secs(1));
+
+        sweep_gui_owned_in(dir.path(), started);
+
+        assert!(!old.exists());
+        assert!(fresh.exists() && coarse.exists());
     }
 }

@@ -438,18 +438,24 @@ fn build_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
     // background thread instead of inline in the connect/disconnect paths)
     setup_history_flush(&state);
 
-    // Prune stale agent key files left behind by a previous crash or kill.
-    rustconn_core::ssh_agent::prune_stale_agent_keys();
-
-    // Remove password files (VNC, SPICE, RDP args, SSH askpass and tunnel
-    // secrets) that a killed or crashed run left behind. On macOS the directory
-    // is `$TMPDIR`, which logout does not clear.
-    rustconn_core::sweep_gui_owned_files();
-    rustconn_core::sweep_dead_owner_files();
-
-    // Remove proxied browser profiles a crash, a kill or `rustconn-cli connect`
-    // left behind. Deleting a large profile takes a moment, so off the main thread.
-    std::thread::spawn(rustconn_core::protocol::remove_stale_browser_profiles);
+    // Housekeeping for what a killed or crashed run left behind, on one
+    // background thread so the directory scans do not delay the window:
+    // * stale agent key files;
+    // * password files (VNC, SPICE, RDP args, SSH askpass and tunnel secrets).
+    //   On macOS the directory is `$TMPDIR`, which logout does not clear;
+    // * proxied browser profiles a crash, a kill or `rustconn-cli connect` left
+    //   behind. Deleting a large profile takes a moment, so it goes last.
+    //
+    // Ordering: the sweep of GUI-owned files removes only files written before
+    // `started`, taken here before any connection can exist, so it cannot remove
+    // a file this run makes even if the first connect wins the race with it.
+    let started = std::time::SystemTime::now();
+    std::thread::spawn(move || {
+        rustconn_core::ssh_agent::prune_stale_agent_keys();
+        rustconn_core::sweep_gui_owned_files(started);
+        rustconn_core::sweep_dead_owner_files();
+        rustconn_core::protocol::remove_stale_browser_profiles();
+    });
 
     // Apply saved color scheme from settings
     apply_saved_color_scheme(&state);
