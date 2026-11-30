@@ -14,7 +14,16 @@
 #
 # Exit status: 0 = nothing to review, 1 = a review is due, 2 = could not check.
 #
-#   1. The advisory database lists a patched rsa release (`patched = []` today).
+#   1. The advisory database lists a patched rsa release AND that release can be
+#      adopted. It cannot while a crate that Cargo.lock locks and that depends on
+#      rsa (picky, sspi, winscard today) requires rsa with an exact `=` pin: an
+#      exact pin to a prerelease (`=0.10.0-rc.18`) never matches the stable fix and
+#      no `cargo update` lifts it. The requirement is read from crates.io for the
+#      locked version of each such crate. A listed fix with a pin in place is
+#      reported as "blocked" and is quiet; it becomes REVIEW DUE once no locked
+#      dependent pins rsa with `=` (after Cargo.lock moves to releases that do not).
+#      ponytail: any `=` requirement counts as a pin and the patched range itself
+#      is not evaluated; refine if a dependent pins to a patched exact version.
 #   2. sspi, picky or ironrdp-connector (the rsa path) has a newer major series
 #      on crates.io than Cargo.lock pins. "Series" is the major version, or the
 #      minor one while the major is 0, which is how Cargo treats compatibility.
@@ -25,12 +34,16 @@
 #      cannot be found in either file is exit 2.
 #
 # Usage: scripts/check-rsa-advisory.sh [--offline]   (--offline skips 1 and 2)
-# DENY_TOML and AUDIT_TOML override the two file paths (used to test the script).
+# DENY_TOML, AUDIT_TOML and LOCKFILE override the file paths, and RSA_FIXTURES
+# names a directory read instead of the network: advisory.md, crate-<name>.json
+# (crates.io crate document) and deps-<name>-<version>.json (crates.io
+# dependencies of one version). scripts/test-check-rsa-advisory.sh uses them.
 set -uo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 ID=RUSTSEC-2023-0071
 MAX_AGE_DAYS="${MAX_AGE_DAYS:-120}"
+LOCKFILE="${LOCKFILE:-Cargo.lock}"
 offline=0
 [[ "${1:-}" == "--offline" ]] && offline=1
 
@@ -38,6 +51,12 @@ due=0
 broken=0
 say_due() { echo "REVIEW DUE: $*"; due=1; }
 say_broken() { echo "could not check: $*" >&2; broken=1; }
+
+# fetch <url> <fixture-name>: the body of a URL, or of the fixture file.
+fetch() {
+  if [[ -n "${RSA_FIXTURES:-}" ]]; then cat "$RSA_FIXTURES/$2"; return; fi
+  curl -fsS -m 30 -A "rustconn-ci (github.com/totoshko88/RustConn)" "$1"
+}
 
 # --- 3. the recorded review dates (no network) ------------------------------
 # The same note sits in deny.toml and .cargo/audit.toml and both dates are
@@ -85,12 +104,31 @@ if (( offline )); then
 else
   # --- 1. does the advisory database know a fix? -----------------------------
   url="https://raw.githubusercontent.com/rustsec/advisory-db/main/crates/rsa/$ID.md"
-  if adv=$(curl -fsS -m 30 "$url"); then
+  if adv=$(fetch "$url" advisory.md); then
     patched=$(printf '%s\n' "$adv" | sed -n 's/^patched = \[\(.*\)\].*/\1/p' | head -1)
     if [[ -z "$patched" && "$adv" == *"patched = ["* ]]; then
       echo "advisory-db: $ID still has patched = []"
     elif [[ -n "$patched" ]]; then
-      say_due "advisory-db lists patched rsa versions for $ID: $patched"
+      # A fix exists. It is only actionable when nothing locked pins rsa.
+      pinned=()
+      # "name version" of every locked package whose dependencies include rsa.
+      while read -r dep ver; do
+        [[ -z "$dep" ]] && continue
+        if ! deps=$(fetch "https://crates.io/api/v1/crates/$dep/$ver/dependencies" "deps-$dep-$ver.json"); then
+          say_broken "cannot read the dependencies of $dep $ver"
+          continue
+        fi
+        req=$(printf '%s' "$deps" | grep -o '"crate_id":"rsa","req":"[^"]*"' | head -1 | sed 's/.*"req":"\(.*\)"/\1/')
+        [[ "$req" == =* ]] && pinned+=("$dep $ver (rsa $req)")
+      done < <(awk '
+        $1 == "name" { gsub(/"/, "", $3); name = $3 }
+        $1 == "version" { gsub(/"/, "", $3); ver = $3 }
+        $0 ~ /^ "rsa( [^"]*)?",?$/ { print name, ver }' "$LOCKFILE" | sort -u)
+      if (( ${#pinned[@]} )); then
+        echo "advisory-db lists patched rsa versions for $ID ($patched), blocked: ${pinned[*]}"
+      elif (( ! broken )); then
+        say_due "advisory-db lists patched rsa versions for $ID ($patched) and no locked crate pins rsa with '='"
+      fi
     else
       say_broken "no 'patched = [...]' line in $url"
     fi
@@ -106,8 +144,7 @@ else
   }
   for crate in sspi picky ironrdp-connector; do
     locked=$(awk -v c="$crate" '$0 == "name = \"" c "\"" { getline; gsub(/"/, "", $3); print $3; exit }' Cargo.lock)
-    latest=$(curl -fsS -m 30 -A "rustconn-ci (github.com/totoshko88/RustConn)" \
-      "https://crates.io/api/v1/crates/$crate" \
+    latest=$(fetch "https://crates.io/api/v1/crates/$crate" "crate-$crate.json" \
       | sed -n 's/.*"max_version":"\([^"]*\)".*/\1/p' | head -1)
     if [[ -z "$locked" || -z "$latest" ]]; then
       say_broken "$crate: locked='${locked:-?}' latest='${latest:-?}'"

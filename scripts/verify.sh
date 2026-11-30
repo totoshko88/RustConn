@@ -145,9 +145,10 @@ fi
 # hooks-map.md that stops being true fails here instead of at the next incident.
 #
 # `check-dup-deps` fails when a crate name newly appears twice in Cargo.lock; it
-# reads the lockfile only. (`check-rsa-advisory` is not here: it needs network.)
+# reads the lockfile only. (`check-rsa-advisory` itself is not here: it needs
+# network; its offline fixture suite `test-check-rsa-advisory` is.)
 for s in check-potfiles check-i18n-escapes check-po-complete check-ai-docs \
-    check-jump-host-wiring check-dup-deps test-hooks; do
+    check-jump-host-wiring check-dup-deps test-hooks test-check-rsa-advisory; do
     if [ -x "scripts/$s.sh" ]; then
         run_gate "$s" "scripts/$s.sh"
     else
