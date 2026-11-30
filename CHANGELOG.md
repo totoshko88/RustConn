@@ -11,12 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Internal
 - **One single-quote helper in `rustconn-core`** — `ssh_tunnel::shell_single_quote` now calls `shell_escape::escape_path`, and the test-only copy in `sftp.rs` is gone, so a quoting fix lands in one place. Output is unchanged, checked against the old implementation for empty, quote, newline, `$(...)` and Cyrillic input. The same quoting in `rustconn/src/window/protocols.rs` and `local_shell.rs` (Flatpak host-spawn path) is left as is. (`rustconn-core/src/shell_escape.rs`, `rustconn-core/src/ssh_tunnel.rs`, `rustconn-core/src/sftp.rs`)
+- **Dependabot cargo PRs get a conventional subject** — `.github/dependabot.yml` uses the prefix `build` with `include: scope` (`build(deps): ...`); the old `deps` prefix failed the Hygiene commit-subject check
 
 ### Dependencies
-- **Updated**: `taiki-e/install-action` 2.88.1 → 2.90.11 in the CI and release workflows (PR #471)
-- **Updated**: `muda` 0.21 → 0.22 and `tray-icon` 0.26 → 0.27 (macOS tray only; supersede PRs #472 and #474)
-- **Updated**: `notify` 8.2 → 9.0 (file watchers for the config files and the RDP shared-folder redirect; adds `xxhash-rust`)
-- **Dependabot cargo PRs get a conventional subject** — `.github/dependabot.yml` uses the prefix `build` with `include: scope` (`build(deps): ...`); the old `deps` prefix failed the Hygiene commit-subject check
+- **taiki-e/install-action 2.88.1 → 2.90.11** in the CI and release workflows (PR #471), **muda 0.21 → 0.22**, **tray-icon 0.26 → 0.27** (macOS tray only; supersede PRs #472 and #474), **notify 8.2 → 9.0** (used by the config-file watcher, the Cloud Sync directory watcher in `sync/watcher.rs` and the RDP shared-folder redirect; adds `xxhash-rust`)
+- **tempfile** keeps its version, but the lock re-resolved it to `getrandom 0.4.3` instead of 0.3.4 with the tray update; both `getrandom` versions were already in the graph
 
 ## [0.26.8] - 2026-11-30
 ### Added
