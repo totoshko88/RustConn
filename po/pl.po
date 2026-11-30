@@ -16864,6 +16864,38 @@ msgstr "Menedżer połączeń"
 msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;połączenie;terminal;zdalny;kubernetes;k8s;serial;sftp;"
 
+#: rustconn/src/dialogs/settings/ui_tab.rs:303
+msgid "Top centre"
+msgstr "U góry na środku"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:304
+msgid "Top left"
+msgstr "U góry po lewej"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:305
+msgid "Top right"
+msgstr "U góry po prawej"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:306
+msgid "Bottom centre"
+msgstr "Na dole na środku"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:307
+msgid "Bottom left"
+msgstr "Na dole po lewej"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:308
+msgid "Bottom right"
+msgstr "Na dole po prawej"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:313
+msgid "Session toolbar position"
+msgstr "Położenie paska narzędzi sesji"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:315
+msgid "Handle position in RDP, VNC and browser sessions opened afterwards"
+msgstr "Położenie uchwytu w sesjach RDP, VNC i przeglądarki otwieranych później"
+
 #~ msgid "Authentication failed: password must be changed before first login."
 #~ msgstr ""
 #~ "Uwierzytelnianie nie powiodło się: hasło musi zostać zmienione przed "

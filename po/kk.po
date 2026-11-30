@@ -16802,6 +16802,38 @@ msgstr "Қосылым менеджері"
 msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 
+#: rustconn/src/dialogs/settings/ui_tab.rs:303
+msgid "Top centre"
+msgstr "Жоғарыда ортасында"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:304
+msgid "Top left"
+msgstr "Жоғарыда сол жақта"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:305
+msgid "Top right"
+msgstr "Жоғарыда оң жақта"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:306
+msgid "Bottom centre"
+msgstr "Төменде ортасында"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:307
+msgid "Bottom left"
+msgstr "Төменде сол жақта"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:308
+msgid "Bottom right"
+msgstr "Төменде оң жақта"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:313
+msgid "Session toolbar position"
+msgstr "Сеанс құралдар тақтасының орны"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:315
+msgid "Handle position in RDP, VNC and browser sessions opened afterwards"
+msgstr "Кейін ашылған RDP, VNC және браузер сеанстарындағы тұтқаның орны"
+
 #~ msgid "Authentication failed: password must be changed before first login."
 #~ msgstr ""
 #~ "Аутентификация сәтсіз: алғашқы кіру алдында құпиясөзді өзгерту керек."

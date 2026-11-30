@@ -16774,6 +16774,38 @@ msgstr "Bağlantı meneceri"
 msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 
+#: rustconn/src/dialogs/settings/ui_tab.rs:303
+msgid "Top centre"
+msgstr "Yuxarı mərkəz"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:304
+msgid "Top left"
+msgstr "Yuxarı sol"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:305
+msgid "Top right"
+msgstr "Yuxarı sağ"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:306
+msgid "Bottom centre"
+msgstr "Aşağı mərkəz"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:307
+msgid "Bottom left"
+msgstr "Aşağı sol"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:308
+msgid "Bottom right"
+msgstr "Aşağı sağ"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:313
+msgid "Session toolbar position"
+msgstr "Sessiya panelinin mövqeyi"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:315
+msgid "Handle position in RDP, VNC and browser sessions opened afterwards"
+msgstr "RDP, VNC və brauzer sessiyalarında tutacağın mövqeyi (sonradan açılan sessiyalara tətbiq olunur)"
+
 #~ msgid "Authentication failed: password must be changed before first login."
 #~ msgstr ""
 #~ "Autentifikasiya alınmadı: ilk girişdən əvvəl parol dəyişdirilməlidir."
