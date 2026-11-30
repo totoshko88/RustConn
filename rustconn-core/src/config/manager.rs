@@ -1348,14 +1348,16 @@ impl ConfigManager {
     ///
     /// # Errors
     ///
-    /// Returns an error if the file cannot be written.
+    /// Returns an error if the file cannot be written, or
+    /// [`ConfigError::RestoredPendingRestart`] (nothing is written) when a backup
+    /// was restored in this process and the application has not restarted.
     pub fn save_settings(&self, settings: &AppSettings) -> ConfigResult<()> {
         if self.settings_frozen_by_restore() {
             tracing::warn!(
                 dir = %self.config_dir.display(),
                 "Settings not saved: a backup was restored in this run, restart to apply it"
             );
-            return Ok(());
+            return Err(ConfigError::RestoredPendingRestart);
         }
         self.ensure_config_dir()?;
         let path = self.config_dir.join(CONFIG_FILE);
@@ -2269,7 +2271,15 @@ mod tests {
         // Another device: empty directory, restore, then a stale save.
         let (device_b, _temp_b) = create_test_manager();
         device_b.restore_from_archive(&archive).unwrap();
-        device_b.save_settings(&AppSettings::default()).unwrap();
+        let refused = device_b.save_settings(&AppSettings::default());
+        assert!(
+            matches!(refused, Err(ConfigError::RestoredPendingRestart)),
+            "a refused save must be an error callers can show: {refused:?}"
+        );
+        assert!(matches!(
+            device_b.save_variables(&[]),
+            Err(ConfigError::RestoredPendingRestart)
+        ));
 
         let loaded = device_b.load_settings().unwrap();
         assert!(loaded.secrets.kdbx_enabled);

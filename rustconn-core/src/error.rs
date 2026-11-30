@@ -71,6 +71,12 @@ pub enum ConfigError {
     /// Failed to acquire advisory lock on configuration directory
     #[error("Failed to lock configuration directory: {0}")]
     Lock(String),
+
+    /// Settings were not saved because a backup was restored in this run
+    #[error(
+        "Settings are not saved until RustConn is restarted, because a restored backup must not be overwritten"
+    )]
+    RestoredPendingRestart,
 }
 
 /// Errors related to protocol operations (SSH, RDP, VNC)
