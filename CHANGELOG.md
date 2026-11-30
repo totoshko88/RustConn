@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Internal
 - **One single-quote helper in `rustconn-core`** — `ssh_tunnel::shell_single_quote` now calls `shell_escape::escape_path`, and the test-only copy in `sftp.rs` is gone, so a quoting fix lands in one place. Output is unchanged, checked against the old implementation for empty, quote, newline, `$(...)` and Cyrillic input. The same quoting in `rustconn/src/window/protocols.rs` and `local_shell.rs` (Flatpak host-spawn path) is left as is. (`rustconn-core/src/shell_escape.rs`, `rustconn-core/src/ssh_tunnel.rs`, `rustconn-core/src/sftp.rs`)
 
+### Dependencies
+- **Updated**: `taiki-e/install-action` 2.88.1 → 2.90.11 in the CI and release workflows (PR #471)
+
 ## [0.26.8] - 2026-11-30
 ### Added
 - **Choose where the compacted session-toolbar handle sits — [PR #468](https://github.com/totoshko88/RustConn/pull/468), contributed by @asgitcode-tech** — Settings ▸ Interface gains **Session toolbar position**: top centre (the default and the long-standing spot), top left, top right, bottom centre, bottom left or bottom right. The handle reveals the floating RDP, VNC and browser toolbar, and top centre is where the remote's own title bar and the embedded browser's tab row live, so a handle there swallows input meant for the remote. A bottom position moves the revealed strip to the bottom edge as well: the arrow points up, the strip's top corners are rounded and its shadow falls upwards. Left and right are physical sides and stay put in a right-to-left locale. The setting applies to sessions opened afterwards; terminal sessions, which have no floating toolbar, are unaffected. (`rustconn-core/src/config/settings.rs`, `rustconn/src/app.rs`, `rustconn/src/embedded_toolbar_overflow.rs`, `rustconn/src/dialogs/settings/`, `rustconn/assets/style.css`, `po/`)
