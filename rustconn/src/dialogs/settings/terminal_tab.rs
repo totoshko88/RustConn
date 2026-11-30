@@ -464,6 +464,13 @@ pub fn create_terminal_page() -> (
             "Open the context menu on right-click even when the program captures mouse events",
         ))
         .build();
+    // Insensitive while right-click pastes, so the dialog cannot offer a
+    // combination where this switch does nothing.
+    right_click_pastes_row
+        .bind_property("active", &right_click_menu_when_captured_row, "sensitive")
+        .invert_boolean()
+        .sync_create()
+        .build();
     behavior_group.add(&right_click_menu_when_captured_row);
 
     // Confirm multi-line paste (pastejacking guard; issue #399)

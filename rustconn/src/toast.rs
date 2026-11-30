@@ -105,7 +105,7 @@ impl ToastType {
     /// default (5 s). An error carries the reason a user may need to read or
     /// copy (a failed connection), so it stays twice as long.
     #[must_use]
-    pub const fn timeout_secs(&self) -> Option<u32> {
+    const fn timeout_secs(self) -> Option<u32> {
         match self {
             Self::Error => Some(ERROR_TOAST_TIMEOUT_SECS),
             Self::Info | Self::Success | Self::Warning => None,

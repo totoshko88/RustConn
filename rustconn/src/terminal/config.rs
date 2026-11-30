@@ -66,7 +66,7 @@ pub fn configure_terminal_with_settings(terminal: &Terminal, settings: &Terminal
     // Recorded as a global for the same reason as the flags above: the gesture
     // that reads it fires per press with no `TerminalSettings` at hand, so a
     // Preferences change applies to sessions that are already open.
-    set_right_click_menu_when_captured(settings.right_click_menu_when_captured);
+    RIGHT_CLICK_MENU_WHEN_CAPTURED.with(|flag| flag.set(settings.right_click_menu_when_captured));
 
     // Ctrl+click link opening follows the same hyperlinks setting; recorded as a
     // global so already-open sessions follow a change, like osc52 above, and
@@ -236,23 +236,11 @@ thread_local! {
     /// `TerminalSettings::right_click_menu_when_captured`; read per press, so
     /// a change in Preferences applies to sessions that are already open. GTK
     /// is single-threaded, so a thread-local is the whole-process value here —
-    /// the same reasoning as the safe-paste and OSC 52 flags.
+    /// the same reasoning as the safe-paste and OSC 52 flags. Written by
+    /// `configure_terminal_with_settings`, which the settings dialog re-runs on
+    /// save; read by the gesture in `setup_context_menu`.
     static RIGHT_CLICK_MENU_WHEN_CAPTURED: std::cell::Cell<bool> =
         const { std::cell::Cell::new(false) };
-}
-
-/// Records whether the plain right-click menu override is honoured.
-///
-/// Called from `configure_terminal_with_settings`, which the settings dialog
-/// re-runs on save, so the flag tracks the setting without threading it into
-/// every call site.
-fn set_right_click_menu_when_captured(enabled: bool) {
-    RIGHT_CLICK_MENU_WHEN_CAPTURED.with(|flag| flag.set(enabled));
-}
-
-/// Whether the plain right-click menu override is honoured.
-fn right_click_menu_when_captured() -> bool {
-    RIGHT_CLICK_MENU_WHEN_CAPTURED.with(std::cell::Cell::get)
 }
 
 /// Sets up context menu using VTE's native `set_context_menu_model` API.
@@ -440,30 +428,44 @@ pub(crate) fn setup_context_menu(
     // every program binding on a modified button keep working, and the flag is
     // read per press so a Preferences change applies to open sessions.
     let menu_for_gesture = menu;
-    let term_for_gesture = terminal.clone();
+    // Weak, so the controller the terminal owns does not own the terminal
+    // (the same reasoning as `selection_hold.rs`).
+    let term_for_gesture = terminal.downgrade();
     let popover_slot: Rc<RefCell<Option<gtk4::PopoverMenu>>> = Rc::new(RefCell::new(None));
+    // The cached popover is a child of the terminal: unparent it when the
+    // terminal goes away, so GTK does not finalize a widget with a child left
+    // (as `PlaybackToolbar`'s `Drop` does for its popover). Not on `closed`:
+    // the activated item's "terminal.*" action resolves through the popover's
+    // parent and runs after `closed`.
+    {
+        let popover_slot = Rc::clone(&popover_slot);
+        terminal.connect_destroy(move |_| {
+            if let Some(popover) = popover_slot.borrow_mut().take() {
+                popover.unparent();
+            }
+        });
+    }
     let gesture = gtk4::GestureClick::new();
     gesture.set_button(gdk::BUTTON_SECONDARY);
     gesture.set_propagation_phase(gtk4::PropagationPhase::Capture);
     {
         let popover_slot = Rc::clone(&popover_slot);
         gesture.connect_pressed(move |gesture, _n_press, x, y| {
-            if !right_click_menu_when_captured() {
+            if !RIGHT_CLICK_MENU_WHEN_CAPTURED.with(std::cell::Cell::get) {
                 return;
             }
             // Any modifier: leave the click to VTE. Shift+right-click is its
             // own context-menu path (the same model), and the other modifiers
-            // belong to the program or are unused.
-            let modifiers = gesture.current_event_state()
-                & (gdk::ModifierType::SHIFT_MASK
-                    | gdk::ModifierType::CONTROL_MASK
-                    | gdk::ModifierType::ALT_MASK
-                    | gdk::ModifierType::SUPER_MASK
-                    | gdk::ModifierType::HYPER_MASK
-                    | gdk::ModifierType::META_MASK);
+            // belong to the program or are unused. GTK 4's default accelerator
+            // mask is exactly Shift, Control, Alt, Super, Hyper and Meta.
+            let modifiers =
+                gesture.current_event_state() & gtk4::accelerator_get_default_mod_mask();
             if !modifiers.is_empty() {
                 return;
             }
+            let Some(term_for_gesture) = term_for_gesture.upgrade() else {
+                return;
+            };
             gesture.set_state(gtk4::EventSequenceState::Claimed);
             let mut slot = popover_slot.borrow_mut();
             // Built on first use and kept for the terminal's lifetime, the way
