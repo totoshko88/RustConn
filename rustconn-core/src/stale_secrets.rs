@@ -21,6 +21,11 @@
 //!   started belong to a run that ended. The sweep takes the moment the run
 //!   started and leaves every newer file alone, so it may run on a background
 //!   thread while the first connection is already being made.
+//!   It assumes one GUI per runtime directory: a second RustConn GUI that shares
+//!   `$XDG_RUNTIME_DIR` or `$TMPDIR` (another D-Bus session, a dev build with
+//!   another app id, Flatpak next to a native install) removes the first run's
+//!   files that are older than its own start. Those files are read at viewer
+//!   launch, so only a launch in flight is affected.
 
 use std::path::Path;
 use std::time::{Duration, SystemTime};
