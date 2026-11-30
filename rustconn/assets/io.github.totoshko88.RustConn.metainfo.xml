@@ -116,6 +116,23 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.26.8" date="2026-11-30">
+      <url>https://github.com/totoshko88/RustConn/releases/tag/v0.26.8</url>
+      <description>
+        <p>Version 0.26.8 - session toolbar position, right-click menu, password file cleanup:</p>
+        <ul>
+          <li>The compacted session toolbar handle can sit in any top or bottom corner or centre (contributed by @asgitcode-tech).</li>
+          <li>A terminal setting makes right-click always show the menu, even while the running program captures the mouse (contributed by @asgitcode-tech).</li>
+          <li>Password files left by a killed or crashed run are removed at the next start.</li>
+          <li>rustconn-cli moves stored passwords along when a connection or group is renamed or moved, including to another KeePass database.</li>
+          <li>The session toolbar's Paste button no longer pastes again on the next Enter (contributed by @asgitcode-tech).</li>
+          <li>Error toasts stay 10 seconds, saving large connection lists is much faster, and a save no longer reloads every connection file.</li>
+          <li>Text Save, Create and Export buttons in the group, smart-folder and export dialogs, and a narrower Edit Group dialog.</li>
+          <li>The remote file editor's size limit can be raised, rustconn-cli test names why a jump host stopped it, and a drop into a collapsed group shows where the item went.</li>
+          <li>Dependencies updated.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.26.7" date="2026-11-29">
       <url>https://github.com/totoshko88/RustConn/releases/tag/v0.26.7</url>
       <description>

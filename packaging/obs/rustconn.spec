@@ -6,7 +6,7 @@
 #
 
 Name:           rustconn
-Version:        0.26.7
+Version:        0.26.8
 Release:        0
 # rpmlint caps Summary at 79 characters (summary-too-long, badness 200); the
 # protocol list belongs in %%description, which has room for all of it. Kept in
@@ -395,6 +395,13 @@ done
 %{_datadir}/icons/hicolor/*/apps/io.github.totoshko88.RustConn.*
 
 %changelog
+* Mon Nov 30 2026 Anton Isaiev <totoshko88@gmail.com> - 0.26.8-0
+- Version bump to 0.26.8
+- Added: Session toolbar position setting for the compacted toolbar handle (PR #468); Right-click always shows the menu setting for terminals whose program captures the mouse (PR #475); both contributed by @asgitcode-tech
+- Fixed: password files left by a killed or crashed run are removed at the next start; rustconn-cli moves a stored password, and a group's own KeePass password, on a rename or group change, and copies a KeePass entry to the new .kdbx when the database changes; the session toolbar's Paste button no longer pastes again on the next Enter (PR #467, @asgitcode-tech)
+- Changed: error toasts stay 10 seconds; saving a large connection list is about 19 times faster, and a save no longer re-reads every connection file; Save, Create and Export are text buttons in the group, smart-folder and export dialogs; the Edit Group dialog can be narrower; RUSTCONN_REMOTE_EDIT_MAX_BYTES raises the remote file editor limit; rustconn-cli test reports a skip_kind for jump host skips; a drop into a collapsed group shows a toast; the unused rustconn-core LazyGroupLoader and SelectionState are removed
+- Internal: one place decides whether an ended session reconnects; start-up file sweeps run on a background thread; a weekly RUSTSEC-2023-0071 review check; CI and verify.sh fail on a new duplicate dependency; fix_all_po.py reads po/
+- Dependencies: sha2 0.11.2 -> 0.11.3
 * Sun Nov 29 2026 Anton Isaiev <totoshko88@gmail.com> - 0.26.7-0
 - Version bump to 0.26.7
 - Added: a group decides whether its connections are offered as jump hosts (Inherit, Offer or Don't offer), with rustconn-cli group create and edit --offer-as-jump-host (#465)
