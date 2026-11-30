@@ -60,12 +60,14 @@ pub fn create_clients_page() -> adw::PreferencesPage {
     let vnc_row = create_loading_row("VNC Client");
     let spice_row = create_loading_row("SPICE Client");
     let waypipe_row = create_loading_row("Waypipe");
+    let winrm_row = create_loading_row("WinRM Client");
 
     core_group.add(&ssh_row);
     core_group.add(&rdp_row);
     core_group.add(&vnc_row);
     core_group.add(&spice_row);
     core_group.add(&waypipe_row);
+    core_group.add(&winrm_row);
 
     page.add(&core_group);
 
@@ -164,7 +166,14 @@ pub fn create_clients_page() -> adw::PreferencesPage {
     // Every detectable row with its group, in detection order: core clients,
     // then Zero Trust, then kubectl. Refresh swaps the rows in place.
     let mut slots: Vec<(adw::PreferencesGroup, adw::ActionRow)> = Vec::new();
-    for row in [&ssh_row, &rdp_row, &vnc_row, &spice_row, &waypipe_row] {
+    for row in [
+        &ssh_row,
+        &rdp_row,
+        &vnc_row,
+        &spice_row,
+        &waypipe_row,
+        &winrm_row,
+    ] {
         slots.push((core_group.clone(), row.clone()));
     }
     for row in &zerotrust_rows {
@@ -199,6 +208,9 @@ pub fn create_clients_page() -> adw::PreferencesPage {
 }
 
 /// Swaps every tracked row for a "Checking…" placeholder.
+/// Rows in the Core Clients group: SSH, RDP, VNC, SPICE, Waypipe, WinRM.
+const CORE_CLIENT_ROWS: usize = 6;
+
 fn reset_to_loading(slots: &Rc<RefCell<Vec<(adw::PreferencesGroup, adw::ActionRow)>>>) {
     // Rows of one group are removed first, then re-added in order: adding
     // appends, so the order only holds when a whole group is redone together.
@@ -239,11 +251,11 @@ fn start_detection(
         match rx.try_recv() {
             Ok((core_clients, zerotrust_clients, k8s_clients)) => {
                 let mut slots = slots.borrow_mut();
-                // Core clients are slots 0..5, Zero Trust follows, kubectl is last.
-                let zerotrust_start = 5;
+                // Core clients are the first slots, Zero Trust follows, kubectl is last.
+                let zerotrust_start = CORE_CLIENT_ROWS;
                 let k8s_index = slots.len() - 1;
-                if core_clients.len() >= 5 {
-                    for (i, client) in core_clients.iter().take(5).enumerate() {
+                if core_clients.len() >= CORE_CLIENT_ROWS {
+                    for (i, client) in core_clients.iter().take(CORE_CLIENT_ROWS).enumerate() {
                         replace_slot(&mut slots[i], client);
                     }
                 }
@@ -659,7 +671,7 @@ fn detect_all_clients(refresh: bool) -> (Vec<ClientInfo>, Vec<ClientInfo>, Vec<C
     })
 }
 
-/// Detects core protocol clients (SSH, RDP, VNC, SPICE, Waypipe)
+/// Detects core protocol clients (SSH, RDP, VNC, SPICE, Waypipe, WinRM)
 fn detect_core_clients(refresh: bool) -> Vec<ClientInfo> {
     let detection_result = if refresh {
         ClientDetectionResult::refresh_cached()
@@ -667,7 +679,7 @@ fn detect_core_clients(refresh: bool) -> Vec<ClientInfo> {
         ClientDetectionResult::detect_cached()
     };
 
-    let mut core_clients = Vec::with_capacity(5);
+    let mut core_clients = Vec::with_capacity(CORE_CLIENT_ROWS);
 
     // SSH - always embedded via VTE terminal
     core_clients.push(ClientInfo {
@@ -700,7 +712,12 @@ fn detect_core_clients(refresh: bool) -> Vec<ClientInfo> {
             .path
             .as_ref()
             .map(|p| p.display().to_string()),
-        install_hint: "Optional: Install freerdp3-wayland (freerdp) package".to_string(),
+        // The core probe knows the platform: `brew install freerdp` on macOS.
+        install_hint: detection_result
+            .rdp
+            .install_hint
+            .clone()
+            .unwrap_or_default(),
         has_embedded: true,
         embedded_name: Some("IronRDP".to_string()),
     });
@@ -780,7 +797,37 @@ fn detect_core_clients(refresh: bool) -> Vec<ClientInfo> {
         embedded_name: None,
     });
 
+    // WinRM - external `evil-winrm` only. Looked up the way the launcher does it
+    // (PATH, then the Flatpak host), so the row agrees with what a session finds.
+    // The version is not probed: `evil-winrm` is a Ruby script and a host copy
+    // would cost a `flatpak-spawn` round trip.
+    let winrm = rustconn_core::protocol::locate_winrm_client();
+    core_clients.push(ClientInfo {
+        title: "WinRM Client".to_string(),
+        name: rustconn_core::protocol::WINRM_CLIENT.to_string(),
+        installed: winrm.is_some(),
+        version: None,
+        path: winrm.map(|client| match client {
+            rustconn_core::protocol::WinRmClient::Local(path)
+            | rustconn_core::protocol::WinRmClient::Host(path) => path.display().to_string(),
+        }),
+        install_hint: winrm_install_hint().to_string(),
+        has_embedded: false,
+        embedded_name: None,
+    });
+
     core_clients
+}
+
+/// The row text for a missing `evil-winrm`, short enough for one line; the full
+/// advice is `WinRmHint::text`, shown when a session fails to start.
+fn winrm_install_hint() -> &'static str {
+    use rustconn_core::protocol::WinRmHint;
+    match WinRmHint::current() {
+        WinRmHint::Flatpak => "Required for WinRM: install evil-winrm on the host",
+        WinRmHint::Snap => "Not available in the Snap",
+        WinRmHint::Native => "Required for WinRM: gem install --user-install evil-winrm",
+    }
 }
 
 /// Detects zero trust CLI clients in parallel
