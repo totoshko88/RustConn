@@ -62,8 +62,7 @@ pub fn viewer_reads_password_file(viewer: &str) -> bool {
 /// which removes the file. A file left behind by a crash lives in
 /// `$XDG_RUNTIME_DIR` (tmpfs, user-private) and disappears at logout.
 ///
-/// Call [`cleanup_stale`] at application startup to remove any files left by
-/// a previous run that crashed before it could drop its guards.
+/// [`crate::sweep_gui_owned_files`] removes a file a crashed run left behind.
 pub struct VncPasswordFile {
     path: PathBuf,
 }
@@ -153,56 +152,6 @@ impl std::fmt::Debug for VncPasswordFile {
         f.debug_struct("VncPasswordFile")
             .field("path", &self.path)
             .finish()
-    }
-}
-
-/// Removes stale `rustconn-vnc-*.passwd` files from the user-private runtime
-/// directory left by a previous run that crashed before dropping its guards.
-///
-/// Call once at application startup, before any new password files are created.
-/// Each file is removed best-effort: a failure is logged at `warn` level and the
-/// loop continues. Files that cannot be identified as VNC password files (wrong
-/// name pattern) are left alone.
-pub fn cleanup_stale_vnc_password_files() {
-    if let Some(dir) = crate::secret_file_dir() {
-        cleanup_stale_in(&dir);
-    }
-}
-
-/// Testable core of [`cleanup_stale_vnc_password_files`]: the directory is an
-/// argument so tests need not touch the process environment.
-fn cleanup_stale_in(dir: &Path) {
-    let entries = match std::fs::read_dir(dir) {
-        Ok(e) => e,
-        Err(error) => {
-            tracing::warn!(
-                dir = %dir.display(),
-                %error,
-                "Could not scan for stale VNC password files"
-            );
-            return;
-        }
-    };
-    for entry in entries.flatten() {
-        let name = entry.file_name();
-        let name = name.to_string_lossy();
-        if name.starts_with("rustconn-vnc-") && name.ends_with(".passwd") {
-            let path = entry.path();
-            if let Err(error) = std::fs::remove_file(&path) {
-                if error.kind() != std::io::ErrorKind::NotFound {
-                    tracing::warn!(
-                        path = %path.display(),
-                        %error,
-                        "Failed to remove stale VNC password file"
-                    );
-                }
-            } else {
-                tracing::info!(
-                    path = %path.display(),
-                    "Removed stale VNC password file from previous run"
-                );
-            }
-        }
     }
 }
 
@@ -532,31 +481,6 @@ impl Protocol for VncProtocol {
 mod tests {
     use super::*;
     use crate::models::ProtocolConfig;
-
-    /// Only files named like ours are removed; anything else in the shared
-    /// runtime directory is left alone.
-    #[test]
-    fn cleanup_removes_only_stale_vnc_password_files() {
-        let dir = tempfile::tempdir().expect("temp dir");
-        let stale = dir.path().join("rustconn-vnc-1234.passwd");
-        let other_prefix = dir.path().join("other-vnc-1234.passwd");
-        let other_suffix = dir.path().join("rustconn-vnc-1234.txt");
-        for path in [&stale, &other_prefix, &other_suffix] {
-            std::fs::write(path, b"x").expect("write");
-        }
-
-        cleanup_stale_in(dir.path());
-
-        assert!(!stale.exists());
-        assert!(other_prefix.exists());
-        assert!(other_suffix.exists());
-    }
-
-    /// A missing directory is not an error.
-    #[test]
-    fn cleanup_tolerates_a_missing_directory() {
-        cleanup_stale_in(Path::new("/rustconn-no-such-dir-9d3f"));
-    }
 
     fn create_vnc_connection(config: VncConfig) -> Connection {
         Connection::new(
