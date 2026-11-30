@@ -123,7 +123,9 @@ pub enum RemoteEditorError {
     #[error("the transfer did not finish within {0} seconds; check that the host is reachable")]
     Timeout(u64),
     /// The remote file is larger than the download limit.
-    #[error("the remote file is larger than the {limit} byte download limit (raise it with RUSTCONN_REMOTE_EDIT_MAX_BYTES)")]
+    #[error(
+        "the remote file is larger than the {limit} byte download limit (raise it with RUSTCONN_REMOTE_EDIT_MAX_BYTES)"
+    )]
     DownloadTooLarge {
         /// Maximum allowed size in bytes.
         limit: u64,
@@ -135,7 +137,9 @@ pub enum RemoteEditorError {
     #[error("failed to save a copy: {0}")]
     SaveCopy(std::io::Error),
     /// The local copy grew past the upload limit.
-    #[error("file is too large to upload ({size} bytes, limit {limit} bytes; raise it with RUSTCONN_REMOTE_EDIT_MAX_BYTES)")]
+    #[error(
+        "file is too large to upload ({size} bytes, limit {limit} bytes; raise it with RUSTCONN_REMOTE_EDIT_MAX_BYTES)"
+    )]
     FileTooLarge {
         /// Actual size in bytes.
         size: u64,
