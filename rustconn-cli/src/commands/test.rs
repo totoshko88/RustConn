@@ -149,22 +149,23 @@ fn print_csv_row(result: &rustconn_core::testing::TestResult) {
     println!("{}", csv_row(result));
 }
 
-/// The CSV columns. `status` and `skip_reason` come last so that scripts
+/// The CSV columns. `status`, `skip_reason` and `skip_kind` come last so that scripts
 /// reading the first four keep working.
-const CSV_HEADER: &str = "connection,success,latency_ms,error,status,skip_reason";
+const CSV_HEADER: &str = "connection,success,latency_ms,error,status,skip_reason,skip_kind";
 
 /// One CSV row for a test result.
 fn csv_row(result: &rustconn_core::testing::TestResult) -> String {
     let latency = result.latency_ms.map_or(String::new(), |l| l.to_string());
     let error = result.error.as_deref().unwrap_or("");
     format!(
-        "{},{},{},{},{},{}",
+        "{},{},{},{},{},{},{}",
         crate::format::escape_csv_field(&result.connection_name),
         result.success,
         latency,
         crate::format::escape_csv_field(error),
         status_word(result.status),
         crate::format::escape_csv_field(result.skip_reason().unwrap_or("")),
+        result.skip_kind().unwrap_or(""),
     )
 }
 
@@ -288,12 +289,18 @@ mod tests {
 
     #[test]
     fn csv_marks_a_skip_apart_from_a_pass_and_a_failure() {
-        assert_eq!(CSV_HEADER.split(',').count(), 6);
+        assert_eq!(CSV_HEADER.split(',').count(), 7);
         let skipped = TestResult::skipped(Uuid::nil(), "ssm".to_string(), "no aws, CLI");
-        assert_eq!(csv_row(&skipped), "ssm,false,,,skipped,\"no aws, CLI\"");
+        assert_eq!(csv_row(&skipped), "ssm,false,,,skipped,\"no aws, CLI\",");
         let ok = TestResult::success(Uuid::nil(), "web".to_string(), 12);
-        assert_eq!(csv_row(&ok), "web,true,12,,ok,");
+        assert_eq!(csv_row(&ok), "web,true,12,,ok,,");
         let failed = TestResult::failure(Uuid::nil(), "rdp".to_string(), "Connection refused");
-        assert_eq!(csv_row(&failed), "rdp,false,,Connection refused,failed,");
+        assert_eq!(csv_row(&failed), "rdp,false,,Connection refused,failed,,");
+        let jump = TestResult::skipped(Uuid::nil(), "db".to_string(), "jump")
+            .with_detail("skip_kind", "jump_host_needs_password");
+        assert_eq!(
+            csv_row(&jump),
+            "db,false,,,skipped,jump,jump_host_needs_password"
+        );
     }
 }

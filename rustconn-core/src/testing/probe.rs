@@ -530,6 +530,21 @@ pub enum JumpOutcome {
     },
 }
 
+/// Why a jump host needs interaction, as a stable key for scripts.
+///
+/// `reason` is the ssh line that [`classify_jump_probe`] matched.
+#[must_use]
+pub fn interaction_kind(reason: &str) -> &'static str {
+    if reason.contains("Permission denied") {
+        "jump_host_needs_password"
+    } else if reason.contains("passphrase") || reason.contains("Enter PIN") {
+        "jump_host_needs_passphrase"
+    } else {
+        // "Host key verification failed" and "host key is known".
+        "jump_host_key_unconfirmed"
+    }
+}
+
 /// Reads the outcome of a jump probe from its exit code (`None` when it was
 /// stopped at the timeout) and its standard error.
 #[must_use]
@@ -936,6 +951,28 @@ mod tests {
             plan_probe(&conn, &ctx(&[], &[], &network), 5),
             ProbePlan::Skip(_)
         ));
+    }
+
+    #[test]
+    fn interaction_kinds_are_stable_keys() {
+        assert_eq!(
+            interaction_kind("ubuntu@b: Permission denied (publickey)."),
+            "jump_host_needs_password"
+        );
+        assert_eq!(
+            interaction_kind("Enter passphrase for key '/home/u/.ssh/id'"),
+            "jump_host_needs_passphrase"
+        );
+        assert_eq!(
+            interaction_kind("Host key verification failed."),
+            "jump_host_key_unconfirmed"
+        );
+        assert_eq!(
+            interaction_kind(
+                "No ED25519 host key is known for b and you have requested strict checking."
+            ),
+            "jump_host_key_unconfirmed"
+        );
     }
 
     #[test]
