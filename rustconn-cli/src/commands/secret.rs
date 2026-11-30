@@ -287,6 +287,236 @@ async fn delete_connection_credentials(
     Ok(())
 }
 
+/// Opens the configured backend for the generic retrieve / store / delete
+/// path, or `None` for KeePass, which is addressed by entry path instead.
+#[cfg(feature = "secret-management")]
+fn open_generic_backend(
+    settings: &rustconn_core::config::AppSettings,
+    backend_type: rustconn_core::config::SecretBackendType,
+) -> Result<Option<Box<dyn rustconn_core::secret::SecretBackend>>, CliError> {
+    use rustconn_core::config::SecretBackendType;
+    use rustconn_core::secret::{
+        BitwardenBackend, EncryptedFileBackend, OnePasswordBackend, PassboltBackend,
+        ProtonPassBackend,
+    };
+    Ok(Some(match backend_type {
+        SecretBackendType::KdbxFile | SecretBackendType::KeePassXc => return Ok(None),
+        SecretBackendType::LibSecret | SecretBackendType::MacOsKeychain => {
+            #[cfg(target_os = "macos")]
+            let backend = rustconn_core::secret::MacOsKeychainBackend::new();
+            #[cfg(not(target_os = "macos"))]
+            let backend = rustconn_core::secret::LibSecretBackend::new("rustconn");
+            Box::new(backend)
+        }
+        SecretBackendType::Bitwarden => {
+            Box::new(BitwardenBackend::new().with_settings_toggles(&settings.secrets))
+        }
+        SecretBackendType::OnePassword => {
+            Box::new(OnePasswordBackend::from_secret_settings(&settings.secrets))
+        }
+        SecretBackendType::Passbolt => {
+            Box::new(PassboltBackend::from_secret_settings(&settings.secrets))
+        }
+        SecretBackendType::Pass => Box::new(create_pass_backend(settings)),
+        SecretBackendType::ProtonPass => {
+            Box::new(ProtonPassBackend::from_secret_settings(&settings.secrets))
+        }
+        SecretBackendType::EncryptedFile => Box::new(EncryptedFileBackend::new()),
+        SecretBackendType::PortableEncryptedFile => {
+            Box::new(open_portable_backend(&settings.secrets)?)
+        }
+    }))
+}
+
+/// The KeePass entry path the GUI renames when a connection moves:
+/// `RustConn/{group path}/{name} ({protocol})`, the same form `secret delete`
+/// addresses.
+#[cfg(feature = "secret-management")]
+fn keepass_entry_path(
+    connection: &rustconn_core::models::Connection,
+    groups: &[rustconn_core::models::ConnectionGroup],
+) -> String {
+    format!(
+        "{} ({})",
+        rustconn_core::secret::KeePassHierarchy::build_entry_path(connection, groups),
+        connection
+            .protocol_config
+            .protocol_type()
+            .as_str()
+            .to_lowercase()
+    )
+}
+
+/// One connection whose vault key an edit changed.
+#[cfg(feature = "secret-management")]
+struct KeyMove<'a> {
+    before: &'a rustconn_core::models::Connection,
+    after: &'a rustconn_core::models::Connection,
+}
+
+/// The connections whose stored credential an edit strands under an old key:
+/// Vault-sourced, present before and after, and keyed differently now. The
+/// key carries the name on every backend and the group path on the keyring,
+/// the Keychain and KeePass, so a rename, a move or a group rename can do it.
+#[cfg(feature = "secret-management")]
+fn key_moves<'a>(
+    backend_type: rustconn_core::config::SecretBackendType,
+    old_conns: &'a [rustconn_core::models::Connection],
+    old_groups: &[rustconn_core::models::ConnectionGroup],
+    new_conns: &'a [rustconn_core::models::Connection],
+    new_groups: &[rustconn_core::models::ConnectionGroup],
+) -> Vec<KeyMove<'a>> {
+    use rustconn_core::config::SecretBackendType;
+    use rustconn_core::models::PasswordSource;
+    let keepass = matches!(
+        backend_type,
+        SecretBackendType::KdbxFile | SecretBackendType::KeePassXc
+    );
+    new_conns
+        .iter()
+        .filter(|after| after.password_source == PasswordSource::Vault)
+        .filter_map(|after| {
+            let before = old_conns.iter().find(|c| c.id == after.id)?;
+            let moved = if keepass {
+                keepass_entry_path(before, old_groups) != keepass_entry_path(after, new_groups)
+            } else {
+                vault_keys(before, old_groups, backend_type).primary
+                    != vault_keys(after, new_groups, backend_type).primary
+            };
+            moved.then_some(KeyMove { before, after })
+        })
+        .collect()
+}
+
+/// Moves the stored credential of every connection whose vault key the edit
+/// changed, as the GUI does on Move to Group, a rename and a group rename.
+///
+/// Called after the edit was saved. A failure is a warning, never an error:
+/// the edit stands, and the credential stays readable under its old key.
+/// A key another connection still uses is copied, not moved.
+#[cfg(feature = "secret-management")]
+pub(super) fn migrate_credentials_after_edit(
+    config_path: Option<&Path>,
+    old_conns: &[rustconn_core::models::Connection],
+    old_groups: &[rustconn_core::models::ConnectionGroup],
+    new_conns: &[rustconn_core::models::Connection],
+    new_groups: &[rustconn_core::models::ConnectionGroup],
+) {
+    if let Err(e) =
+        try_migrate_credentials(config_path, old_conns, old_groups, new_conns, new_groups)
+    {
+        eprintln!(
+            "Warning: the stored password was not moved to the new name or group: {e}. \
+             It is still stored under the old one; set it again with 'rustconn-cli secret set'."
+        );
+    }
+}
+
+#[cfg(feature = "secret-management")]
+fn try_migrate_credentials(
+    config_path: Option<&Path>,
+    old_conns: &[rustconn_core::models::Connection],
+    old_groups: &[rustconn_core::models::ConnectionGroup],
+    new_conns: &[rustconn_core::models::Connection],
+    new_groups: &[rustconn_core::models::ConnectionGroup],
+) -> Result<(), CliError> {
+    use rustconn_core::secret::KeePassStatus;
+
+    // Nothing Vault-sourced changed: no settings read, no backend opened.
+    let settings_needed = new_conns.iter().any(|c| {
+        c.password_source == rustconn_core::models::PasswordSource::Vault
+            && old_conns.iter().any(|o| o.id == c.id)
+    });
+    if !settings_needed {
+        return Ok(());
+    }
+    let settings = create_config_manager(config_path)?
+        .load_settings()
+        .map_err(|e| CliError::Config(format!("Failed to load settings: {e}")))?;
+    let backend_type = settings.secrets.preferred_backend;
+    let moves = key_moves(backend_type, old_conns, old_groups, new_conns, new_groups);
+    if moves.is_empty() {
+        return Ok(());
+    }
+
+    let Some(backend) = open_generic_backend(&settings, backend_type)? else {
+        if !settings.secrets.kdbx_enabled {
+            return Ok(());
+        }
+        let key_file = settings.secrets.kdbx_key_file.as_deref().map(Path::new);
+        for m in &moves {
+            let from = KeePassTarget::new(m.before, old_groups);
+            let to = KeePassTarget::new(m.after, new_groups);
+            let (db_from, db_to) = (from.database(&settings)?, to.database(&settings)?);
+            if db_from != db_to {
+                eprintln!(
+                    "Warning: '{}' now uses another KeePass database; its entry stays in '{}'.",
+                    m.after.name,
+                    db_from.display()
+                );
+                continue;
+            }
+            KeePassStatus::rename_entry_in_kdbx(
+                db_from,
+                settings.secrets.kdbx_password.as_ref(),
+                key_file,
+                &keepass_entry_path(m.before, old_groups),
+                &keepass_entry_path(m.after, new_groups),
+                settings.secrets.kdbx_yubikey_slot.as_deref(),
+                settings.secrets.kdbx_read_only,
+            )
+            .map_err(|e| CliError::Secret(format!("KeePass error: {e}")))?;
+            println!("Moved the stored password of '{}'", m.after.name);
+        }
+        return Ok(());
+    };
+
+    let rt = secret_runtime()?;
+    for m in &moves {
+        let from = vault_keys(m.before, old_groups, backend_type);
+        let to = vault_keys(m.after, new_groups, backend_type);
+        let found = rt
+            .block_on(retrieve_connection_credentials(&*backend, &from, m.before))
+            .map_err(|e| CliError::Secret(e.to_string()))?;
+        let Some(creds) = found else {
+            continue;
+        };
+        // A credential already under the new key is the newer one: keep it.
+        let present = rt
+            .block_on(backend.retrieve(&to.primary))
+            .map_err(|e| CliError::Secret(e.to_string()))?
+            .is_some();
+        if !present {
+            rt.block_on(backend.store(&to.primary, &creds))
+                .map_err(|e| CliError::Secret(e.to_string()))?;
+        }
+        let still_used = new_conns.iter().any(|c| {
+            c.id != m.after.id
+                && c.password_source == rustconn_core::models::PasswordSource::Vault
+                && vault_keys(c, new_groups, backend_type).primary == from.primary
+        });
+        if !still_used {
+            let stale = VaultKeys {
+                primary: from.primary.clone(),
+                legacy: from
+                    .legacy
+                    .iter()
+                    .filter(|k| **k != to.primary)
+                    .cloned()
+                    .collect(),
+            };
+            if let Err(e) = rt.block_on(delete_connection_credentials(&*backend, &stale)) {
+                eprintln!(
+                    "Warning: the old copy of the stored password of '{}' was not removed: {e}",
+                    m.after.name
+                );
+            }
+        }
+        println!("Moved the stored password of '{}'", m.after.name);
+    }
+    Ok(())
+}
+
 /// Secret command handler
 ///
 /// # Errors
@@ -1931,5 +2161,149 @@ mod store_message_tests {
             ProtocolConfig::Web(WebConfig::default()),
         );
         assert_eq!(super::entry_url(&web), "https://203.0.113.10:9090");
+    }
+}
+
+#[cfg(all(test, feature = "secret-management"))]
+mod key_move_tests {
+    use rustconn_core::config::SecretBackendType;
+    use rustconn_core::models::{Connection, ConnectionGroup, PasswordSource};
+
+    use super::key_moves;
+
+    fn setup() -> (Connection, ConnectionGroup, ConnectionGroup) {
+        let prod = ConnectionGroup::new("Prod".to_string());
+        let dev = ConnectionGroup::new("Dev".to_string());
+        let mut conn = Connection::new_ssh("db".to_string(), "10.0.0.5".to_string(), 22);
+        conn.group_id = Some(prod.id);
+        conn.password_source = PasswordSource::Vault;
+        (conn, prod, dev)
+    }
+
+    fn moved(
+        backend: SecretBackendType,
+        before: &Connection,
+        old_groups: &[ConnectionGroup],
+        after: &Connection,
+        new_groups: &[ConnectionGroup],
+    ) -> usize {
+        key_moves(
+            backend,
+            std::slice::from_ref(before),
+            old_groups,
+            std::slice::from_ref(after),
+            new_groups,
+        )
+        .len()
+    }
+
+    /// A group move strands the password on the keyring, the Keychain and
+    /// KeePass, whose keys carry the group path, and on no flat backend.
+    #[test]
+    fn a_group_move_moves_only_path_keyed_backends() {
+        let (before, prod, dev) = setup();
+        let groups = [prod, dev.clone()];
+        let mut after = before.clone();
+        after.group_id = Some(dev.id);
+        for backend in [
+            SecretBackendType::LibSecret,
+            SecretBackendType::MacOsKeychain,
+            SecretBackendType::KeePassXc,
+            SecretBackendType::KdbxFile,
+        ] {
+            assert_eq!(
+                moved(backend, &before, &groups, &after, &groups),
+                1,
+                "{backend:?}"
+            );
+        }
+        for backend in [SecretBackendType::Bitwarden, SecretBackendType::Pass] {
+            assert_eq!(
+                moved(backend, &before, &groups, &after, &groups),
+                0,
+                "{backend:?}"
+            );
+        }
+    }
+
+    /// A rename changes the key on every backend.
+    #[test]
+    fn a_rename_moves_every_backend() {
+        let (before, prod, dev) = setup();
+        let groups = [prod, dev];
+        let mut after = before.clone();
+        after.name = "db-new".to_string();
+        for backend in [
+            SecretBackendType::LibSecret,
+            SecretBackendType::KeePassXc,
+            SecretBackendType::Bitwarden,
+            SecretBackendType::Pass,
+        ] {
+            assert_eq!(
+                moved(backend, &before, &groups, &after, &groups),
+                1,
+                "{backend:?}"
+            );
+        }
+    }
+
+    /// Renaming the group the connection sits in moves a path-keyed key.
+    #[test]
+    fn a_group_rename_moves_the_connections_beneath_it() {
+        let (conn, prod, dev) = setup();
+        let old_groups = [prod.clone(), dev.clone()];
+        let mut renamed = prod;
+        renamed.name = "Production".to_string();
+        let new_groups = [renamed, dev];
+        assert_eq!(
+            moved(
+                SecretBackendType::LibSecret,
+                &conn,
+                &old_groups,
+                &conn,
+                &new_groups
+            ),
+            1
+        );
+        assert_eq!(
+            moved(
+                SecretBackendType::Bitwarden,
+                &conn,
+                &old_groups,
+                &conn,
+                &new_groups
+            ),
+            0
+        );
+    }
+
+    /// No stored password, no unchanged key, no move.
+    #[test]
+    fn nothing_moves_without_a_vault_password_or_a_key_change() {
+        let (mut before, prod, dev) = setup();
+        let groups = [prod, dev.clone()];
+        assert_eq!(
+            moved(
+                SecretBackendType::LibSecret,
+                &before,
+                &groups,
+                &before,
+                &groups
+            ),
+            0
+        );
+        before.password_source = PasswordSource::Prompt;
+        let mut after = before.clone();
+        after.group_id = Some(dev.id);
+        assert_eq!(
+            moved(
+                SecretBackendType::LibSecret,
+                &before,
+                &groups,
+                &after,
+                &groups
+            ),
+            0
+        );
     }
 }

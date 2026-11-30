@@ -293,6 +293,11 @@ pub(super) fn cmd_update(
         .load_connections()
         .map_err(|e| CliError::Config(format!("Failed to load connections: {e}")))?;
 
+    let old_conns = connections.clone();
+    let old_groups = config_manager
+        .load_groups()
+        .map_err(|e| CliError::Config(format!("Failed to load groups: {e}")))?;
+
     let index = {
         let conn = find_connection(&connections, params.name)?;
         let conn_id = conn.id;
@@ -1048,6 +1053,17 @@ pub(super) fn cmd_update(
     println!(
         "Updated connection '{name}' (ID: {id}){}",
         group_feedback.as_deref().unwrap_or("")
+    );
+
+    let new_groups = group_outcome
+        .and_then(|o| o.groups)
+        .unwrap_or_else(|| old_groups.clone());
+    super::credential_move::migrate_credentials_after_edit(
+        config_path,
+        &old_conns,
+        &old_groups,
+        &connections,
+        &new_groups,
     );
 
     Ok(())
