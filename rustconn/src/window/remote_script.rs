@@ -16,7 +16,7 @@ use std::time::Duration;
 use adw::prelude::*;
 use gtk4::glib;
 use libadwaita as adw;
-use rustconn_core::models::PasswordSource;
+use rustconn_core::models::{Connection, ConnectionGroup, PasswordSource, ProtocolType};
 use rustconn_core::remote_script::{
     self, DEFAULT_HOST_TIMEOUT, DEFAULT_PARALLEL, LaunchError, MAX_PARALLEL, RemoteHost,
     RunOptions, ScriptEvent, ScriptEventSink, ScriptFileError, ScriptKind, ScriptOutcome,
@@ -117,6 +117,12 @@ struct RunView {
     /// The last outcome of each row, aligned with `rows`; `None` while a host
     /// has not finished yet, and the fact `failed_subset` filters on.
     outcomes: RefCell<Vec<Option<ScriptOutcome>>>,
+    /// The bar under the output that names this run's folder.
+    folder_bar: gtk4::Box,
+    folder_icon: gtk4::Image,
+    folder_label: gtk4::Label,
+    /// Where finished hosts' output is written, once the folder exists.
+    output_dir: RefCell<Option<PathBuf>>,
 }
 
 /// What a run ran, kept after it finished so a re-run of its not-succeeded
@@ -216,6 +222,309 @@ fn typed_passwords(
     }
 }
 
+/// One script kind's targets.
+#[derive(Default)]
+struct Plan {
+    ids: Vec<Uuid>,
+    names: Vec<String>,
+}
+
+impl Plan {
+    fn of(targets: &remote_script::ScriptTargets<'_>) -> Self {
+        Self {
+            ids: targets.hosts.iter().map(|c| c.id).collect(),
+            names: targets.hosts.iter().map(|c| c.name.clone()).collect(),
+        }
+    }
+}
+
+/// What the setup form's selection resolves to, for both script kinds.
+#[derive(Default)]
+struct Plans {
+    bash: Plan,
+    powershell: Plan,
+    /// Selected connections a script cannot reach at all.
+    left_out: usize,
+    /// Hosts that will ask for a password at connect.
+    asking: Vec<(Uuid, String)>,
+}
+
+impl Plans {
+    fn is_empty(&self) -> bool {
+        self.bash.ids.is_empty() && self.powershell.ids.is_empty()
+    }
+}
+
+/// Resolves a selection of connection and group ids to what each kind runs on.
+fn plans(ids: &[Uuid], connections: &[Connection], groups: &[ConnectionGroup]) -> Plans {
+    let bash = remote_script::script_targets(ids, connections, groups, ScriptKind::Bash);
+    let powershell =
+        remote_script::script_targets(ids, connections, groups, ScriptKind::PowerShell);
+    // `skipped` counts what is not SSH for bash and not WinRM for PowerShell;
+    // the difference is what neither can reach.
+    let left_out = bash.skipped.saturating_sub(powershell.hosts.len());
+    let asking = bash
+        .hosts
+        .iter()
+        .chain(&powershell.hosts)
+        .filter(|c| c.password_source == PasswordSource::Prompt)
+        .map(|c| (c.id, c.name.clone()))
+        .collect();
+    Plans {
+        bash: Plan::of(&bash),
+        powershell: Plan::of(&powershell),
+        left_out,
+        asking,
+    }
+}
+
+/// The connections the host picker offers, by name.
+fn pickable(connections: &[Connection]) -> Vec<&Connection> {
+    let mut list: Vec<&Connection> = connections
+        .iter()
+        .filter(|c| matches!(c.protocol, ProtocolType::Ssh | ProtocolType::WinRm))
+        .collect();
+    list.sort_by_key(|c| c.name.to_lowercase());
+    list
+}
+
+/// The setup page's target widgets, kept so the host picker can change the
+/// selection without closing the dialog.
+struct TargetForm {
+    connections: Rc<Vec<Connection>>,
+    groups: Rc<Vec<ConnectionGroup>>,
+    /// Connection ids chosen in the picker; a group id from the sidebar
+    /// resolves through `script_targets` until the picker replaces the list.
+    chosen: RefCell<Vec<Uuid>>,
+    hosts_row: adw::ActionRow,
+    passwords_group: adw::PreferencesGroup,
+    same_password_row: adw::SwitchRow,
+    shared_password_row: adw::PasswordEntryRow,
+    /// One field per host that asks for a password, kept when a host is
+    /// deselected so a typed answer survives re-checking it.
+    password_rows: RefCell<HashMap<Uuid, adw::PasswordEntryRow>>,
+}
+
+impl TargetForm {
+    fn new(
+        connections: Rc<Vec<Connection>>,
+        groups: Rc<Vec<ConnectionGroup>>,
+        chosen: Vec<Uuid>,
+    ) -> Self {
+        let hosts_row = adw::ActionRow::builder()
+            .title(i18n("Hosts"))
+            .subtitle_lines(3)
+            .use_markup(false)
+            .activatable(true)
+            .build();
+        let arrow = gtk4::Image::from_icon_name("go-next-symbolic");
+        arrow.set_accessible_role(gtk4::AccessibleRole::Presentation);
+        hosts_row.add_suffix(&arrow);
+
+        let passwords_group = adw::PreferencesGroup::builder()
+            .title(i18n("Passwords"))
+            .description(i18n(
+                "For hosts set to ask at connect. A host whose field is empty gets no password.",
+            ))
+            .build();
+        // One answer for every host only when asked for: an empty field used to
+        // reuse the one above it, which sent a password to hosts nobody typed it for.
+        let same_password_row = adw::SwitchRow::builder()
+            .title(i18n("Use One Password for All Hosts"))
+            .build();
+        let shared_password_row = adw::PasswordEntryRow::builder()
+            .title(i18n("Password for All Hosts"))
+            .visible(false)
+            .build();
+        passwords_group.add(&same_password_row);
+        passwords_group.add(&shared_password_row);
+
+        Self {
+            connections,
+            groups,
+            chosen: RefCell::new(chosen),
+            hosts_row,
+            passwords_group,
+            same_password_row,
+            shared_password_row,
+            password_rows: RefCell::default(),
+        }
+    }
+
+    fn plans(&self) -> Plans {
+        plans(&self.chosen.borrow(), &self.connections, &self.groups)
+    }
+
+    /// Re-resolves the selection and shows it; returns what it resolved to.
+    fn refresh(&self) -> Plans {
+        let plans = self.plans();
+        self.show(&plans);
+        plans
+    }
+
+    /// Shows the resolved targets, adding the field of a host picked for the
+    /// first time.
+    fn show(&self, plans: &Plans) {
+        let names: Vec<&str> = plans
+            .bash
+            .names
+            .iter()
+            .chain(&plans.powershell.names)
+            .map(String::as_str)
+            .collect();
+        self.hosts_row.set_subtitle(&names.join(", "));
+        if plans.left_out > 0 {
+            self.hosts_row.set_title(&i18n_f(
+                "Hosts (not using SSH or WinRM, left out: {})",
+                &[&plans.left_out.to_string()],
+            ));
+        } else {
+            self.hosts_row.set_title(&i18n("Hosts"));
+        }
+
+        let shared = self.same_password_row.is_active();
+        self.passwords_group.set_visible(!plans.asking.is_empty());
+        self.same_password_row.set_visible(plans.asking.len() > 1);
+        self.shared_password_row.set_visible(shared);
+        let mut rows = self.password_rows.borrow_mut();
+        for (id, name) in &plans.asking {
+            let row = rows.entry(*id).or_insert_with(|| {
+                let row = adw::PasswordEntryRow::builder().title(name).build();
+                self.passwords_group.add(&row);
+                row
+            });
+            row.set_visible(!shared);
+        }
+        for (id, row) in rows.iter() {
+            if !plans.asking.iter().any(|(asking, _)| asking == id) {
+                row.set_visible(false);
+            }
+        }
+    }
+}
+
+/// Shows the checklist of hosts a script can run on; the form takes the
+/// confirmed selection.
+fn open_picker(form: &Rc<TargetForm>, parent: &adw::Dialog) {
+    let list = gtk4::ListBox::builder()
+        .selection_mode(gtk4::SelectionMode::None)
+        .css_classes(["boxed-list"])
+        .build();
+    let checks: Vec<(Uuid, gtk4::CheckButton)> = {
+        let chosen = form.chosen.borrow();
+        pickable(&form.connections)
+            .into_iter()
+            .map(|connection| {
+                let check = gtk4::CheckButton::new();
+                check.set_active(chosen.contains(&connection.id));
+                let protocol = match connection.protocol {
+                    ProtocolType::WinRm => "WinRM",
+                    _ => "SSH",
+                };
+                let row = adw::ActionRow::builder()
+                    .title(&connection.name)
+                    .subtitle(&format!("{} · {protocol}", connection.host))
+                    .activatable(true)
+                    .build();
+                row.add_suffix(&check);
+                row.set_activatable_widget(Some(&check));
+                list.append(&row);
+                (connection.id, check)
+            })
+            .collect()
+    };
+
+    let search = gtk4::SearchEntry::new();
+    search.set_placeholder_text(Some(&i18n("Search")));
+    search.update_property(&[gtk4::accessible::Property::Label(&i18n("Search"))]);
+    {
+        let query = Rc::new(RefCell::new(String::new()));
+        let filter_query = Rc::clone(&query);
+        list.set_filter_func(move |row| {
+            row.downcast_ref::<adw::ActionRow>().is_some_and(|row| {
+                row.title()
+                    .to_lowercase()
+                    .contains(filter_query.borrow().as_str())
+            })
+        });
+        let list = list.clone();
+        search.connect_search_changed(move |entry| {
+            *query.borrow_mut() = entry.text().to_lowercase();
+            list.invalidate_filter();
+        });
+    }
+
+    let all = gtk4::Button::with_label(&i18n("All"));
+    let none = gtk4::Button::with_label(&i18n("None"));
+    for (button, active) in [(&all, true), (&none, false)] {
+        button.add_css_class("flat");
+        let checks = checks.clone();
+        button.connect_clicked(move |_| {
+            for (_, check) in &checks {
+                check.set_active(active);
+            }
+        });
+    }
+    let bar = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+    bar.append(&search);
+    bar.append(&all);
+    bar.append(&none);
+    search.set_hexpand(true);
+
+    let content = gtk4::Box::new(gtk4::Orientation::Vertical, 12);
+    content.set_margin_top(12);
+    content.set_margin_bottom(12);
+    content.set_margin_start(12);
+    content.set_margin_end(12);
+    content.append(&bar);
+    content.append(
+        &gtk4::ScrolledWindow::builder()
+            .hscrollbar_policy(gtk4::PolicyType::Never)
+            .child(&list)
+            .vexpand(true)
+            .build(),
+    );
+
+    let dialog = adw::Dialog::builder()
+        .title(i18n("Hosts"))
+        .content_width(520)
+        .content_height(560)
+        .build();
+    let cancel = gtk4::Button::with_label(&i18n("Cancel"));
+    let select = gtk4::Button::with_label(&i18n("OK"));
+    select.add_css_class("suggested-action");
+    let header = adw::HeaderBar::new();
+    header.pack_start(&cancel);
+    header.pack_end(&select);
+    let toolbar = adw::ToolbarView::new();
+    toolbar.add_top_bar(&header);
+    toolbar.set_content(Some(&content));
+    dialog.set_child(Some(&toolbar));
+
+    cancel.connect_clicked({
+        let dialog = dialog.clone();
+        move |_| {
+            dialog.close();
+        }
+    });
+    select.connect_clicked({
+        let dialog = dialog.clone();
+        let form = Rc::clone(form);
+        move |_| {
+            let picked = checks
+                .iter()
+                .filter(|(_, check)| check.is_active())
+                .map(|(id, _)| *id)
+                .collect();
+            *form.chosen.borrow_mut() = picked;
+            form.refresh();
+            dialog.close();
+        }
+    });
+
+    dialog.present(Some(parent));
+}
+
 fn outcome_text(outcome: ScriptOutcome) -> String {
     match outcome {
         ScriptOutcome::Succeeded => i18n("Succeeded"),
@@ -247,13 +556,14 @@ pub(super) fn open_dialog(
     let Ok(state_ref) = state.try_borrow() else {
         return;
     };
-    let connections = state_ref.list_connections_owned();
-    let groups = state_ref.list_groups_owned();
+    let connections = Rc::new(state_ref.list_connections_owned());
+    let groups = Rc::new(state_ref.list_groups_owned());
     drop(state_ref);
-    let bash = remote_script::script_targets(&selected, &connections, &groups, ScriptKind::Bash);
-    let powershell =
-        remote_script::script_targets(&selected, &connections, &groups, ScriptKind::PowerShell);
-    if bash.hosts.is_empty() && powershell.hosts.is_empty() {
+
+    // The sidebar selection only seeds the form; the host picker edits it.
+    let form = Rc::new(TargetForm::new(connections, groups, selected));
+    let initial = form.refresh();
+    if initial.is_empty() {
         crate::toast::show_toast_on_window(
             window.upcast_ref::<gtk4::Window>(),
             &i18n("No SSH or WinRM connections are selected"),
@@ -261,41 +571,7 @@ pub(super) fn open_dialog(
         );
         return;
     }
-    let plan = |targets: &remote_script::ScriptTargets<'_>| -> (Vec<Uuid>, Vec<String>) {
-        (
-            targets.hosts.iter().map(|c| c.id).collect(),
-            targets.hosts.iter().map(|c| c.name.clone()).collect(),
-        )
-    };
-    let bash_plan = plan(&bash);
-    let powershell_plan = plan(&powershell);
 
-    let all_names: Vec<String> = bash_plan
-        .1
-        .iter()
-        .chain(&powershell_plan.1)
-        .cloned()
-        .collect();
-    let left_out = bash.skipped.saturating_sub(powershell.hosts.len());
-    let hosts_row = adw::ActionRow::builder()
-        .title(i18n("Hosts"))
-        .subtitle(all_names.join(", "))
-        .subtitle_lines(3)
-        .use_markup(false)
-        .build();
-    if left_out > 0 {
-        hosts_row.set_title(&i18n_f(
-            "Hosts (not using SSH or WinRM, left out: {})",
-            &[&left_out.to_string()],
-        ));
-    }
-    let asking_hosts: Vec<(Uuid, String)> = bash
-        .hosts
-        .iter()
-        .chain(&powershell.hosts)
-        .filter(|c| c.password_source == PasswordSource::Prompt)
-        .map(|c| (c.id, c.name.clone()))
-        .collect();
     let path_row = adw::EntryRow::builder().title(i18n("Script File")).build();
     let browse_label = i18n("Choose File");
     let browse = gtk4::Button::builder()
@@ -318,49 +594,10 @@ pub(super) fn open_dialog(
             "A .ps1 file runs in PowerShell on WinRM hosts; any other file runs with bash on SSH hosts, as the login user. Nothing is saved on the hosts. An SSH host you have never connected to is refused until its key is known.",
         ))
         .build();
-    group.add(&hosts_row);
+    group.add(&form.hosts_row);
     group.add(&path_row);
     group.add(&parallel_row);
     group.add(&timeout_row);
-    let passwords_group = adw::PreferencesGroup::builder()
-        .title(i18n("Passwords"))
-        .description(i18n(
-            "For hosts set to ask at connect. A host whose field is empty gets no password.",
-        ))
-        .visible(!asking_hosts.is_empty())
-        .build();
-    // One answer for every host only when asked for: an empty field used to
-    // reuse the one above it, which sent a password to hosts nobody typed it for.
-    let same_password_row = adw::SwitchRow::builder()
-        .title(i18n("Use One Password for All Hosts"))
-        .visible(asking_hosts.len() > 1)
-        .build();
-    passwords_group.add(&same_password_row);
-    let shared_password_row = adw::PasswordEntryRow::builder()
-        .title(i18n("Password for All Hosts"))
-        .visible(false)
-        .build();
-    passwords_group.add(&shared_password_row);
-    let password_rows: Vec<(Uuid, adw::PasswordEntryRow)> = asking_hosts
-        .iter()
-        .map(|(id, name)| {
-            let row = adw::PasswordEntryRow::builder().title(name).build();
-            passwords_group.add(&row);
-            (*id, row)
-        })
-        .collect();
-    same_password_row.connect_active_notify({
-        let shared_password_row = shared_password_row.clone();
-        let host_rows: Vec<adw::PasswordEntryRow> =
-            password_rows.iter().map(|(_, row)| row.clone()).collect();
-        move |switch| {
-            let one = switch.is_active();
-            shared_password_row.set_visible(one);
-            for row in &host_rows {
-                row.set_visible(!one);
-            }
-        }
-    });
     let error_label = gtk4::Label::builder()
         .wrap(true)
         .xalign(0.0)
@@ -373,7 +610,7 @@ pub(super) fn open_dialog(
     setup.set_margin_start(12);
     setup.set_margin_end(12);
     setup.append(&group);
-    setup.append(&passwords_group);
+    setup.append(&form.passwords_group);
     setup.append(&error_label);
 
     let list = gtk4::ListBox::builder()
@@ -391,16 +628,47 @@ pub(super) fn open_dialog(
         .bottom_margin(8)
         .build();
     output_view.update_property(&[gtk4::accessible::Property::Label(&i18n("Script Output"))]);
-    let results = gtk4::Paned::builder()
-        .orientation(gtk4::Orientation::Horizontal)
-        .position(280)
-        .start_child(
+    let output_scroller = gtk4::ScrolledWindow::builder()
+        .child(&output_view)
+        .vexpand(true)
+        .build();
+    // Every finished host's output lands in this folder; the path stays on
+    // screen so a run does not end in files nobody can find.
+    let folder_icon = gtk4::Image::from_icon_name("folder-symbolic");
+    folder_icon.set_accessible_role(gtk4::AccessibleRole::Presentation);
+    let folder_label = gtk4::Label::builder()
+        .selectable(true)
+        .ellipsize(gtk4::pango::EllipsizeMode::Middle)
+        .xalign(0.0)
+        .hexpand(true)
+        .css_classes(["dim-label", "caption"])
+        .build();
+    let folder_bar = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+    folder_bar.set_margin_top(6);
+    folder_bar.set_margin_bottom(6);
+    folder_bar.set_margin_start(12);
+    folder_bar.set_margin_end(12);
+    folder_bar.append(&folder_icon);
+    folder_bar.append(&folder_label);
+    folder_bar.set_visible(false);
+    let output_page = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+    output_page.append(&output_scroller);
+    output_page.append(&gtk4::Separator::new(gtk4::Orientation::Horizontal));
+    output_page.append(&folder_bar);
+
+    // A split view, not a paned one: below 500sp the host list folds into an
+    // overlay behind the header toggle instead of squeezing the output.
+    let results = adw::OverlaySplitView::builder()
+        .min_sidebar_width(220.0)
+        .max_sidebar_width(300.0)
+        .sidebar_width_fraction(0.32)
+        .sidebar(
             &gtk4::ScrolledWindow::builder()
                 .hscrollbar_policy(gtk4::PolicyType::Never)
                 .child(&list)
                 .build(),
         )
-        .end_child(&gtk4::ScrolledWindow::builder().child(&output_view).build())
+        .content(&output_page)
         .build();
 
     let stack = gtk4::Stack::new();
@@ -426,8 +694,22 @@ pub(super) fn open_dialog(
         .css_classes(["suggested-action"])
         .visible(false)
         .build();
+    let sidebar_toggle = gtk4::ToggleButton::builder()
+        .icon_name("sidebar-show-symbolic")
+        .tooltip_text(i18n("Hosts"))
+        .visible(false)
+        .build();
+    sidebar_toggle.add_css_class("flat");
+    sidebar_toggle.update_property(&[gtk4::accessible::Property::Label(&i18n("Hosts"))]);
+    results
+        .bind_property("show-sidebar", &sidebar_toggle, "active")
+        .bidirectional()
+        .sync_create()
+        .build();
+
     let header = adw::HeaderBar::new();
     header.set_title_widget(Some(&title));
+    header.pack_start(&sidebar_toggle);
     header.pack_start(&run_button);
     header.pack_start(&stop_button);
     header.pack_start(&rerun_button);
@@ -440,17 +722,13 @@ pub(super) fn open_dialog(
         .content_height(540)
         .child(&toolbar)
         .build();
-    // On a narrow window the output goes below the host list.
+    // Below 500sp the host list folds behind the header toggle.
     let breakpoint = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
         adw::BreakpointConditionLengthType::MaxWidth,
         500.0,
         adw::LengthUnit::Sp,
     ));
-    breakpoint.add_setter(
-        &results,
-        "orientation",
-        Some(&gtk4::Orientation::Vertical.to_value()),
-    );
+    breakpoint.add_setter(&results, "collapsed", Some(&true.to_value()));
     dialog.add_breakpoint(breakpoint);
 
     let view = Rc::new(RunView {
@@ -471,8 +749,45 @@ pub(super) fn open_dialog(
         failed: Cell::new(0),
         finished: Cell::new(0),
         close_when_done: Cell::new(false),
+        folder_bar,
+        folder_icon,
+        folder_label,
+        output_dir: RefCell::default(),
         run: RefCell::default(),
         outcomes: RefCell::default(),
+    });
+
+    // The toggle belongs to the results page only, and only while the split is
+    // collapsed: on the setup page there is no host list to show.
+    {
+        let toggle = sidebar_toggle.clone();
+        let split = results.clone();
+        let stack = view.stack.clone();
+        let refresh = move || {
+            let results_page = stack
+                .visible_child_name()
+                .is_some_and(|name| name == "results");
+            toggle.set_visible(results_page && split.is_collapsed());
+        };
+        view.stack.connect_visible_child_name_notify({
+            let refresh = refresh.clone();
+            move |_| refresh()
+        });
+        results.connect_collapsed_notify(move |_| refresh());
+    }
+
+    // The host row opens the checklist; the switch redraws the password fields.
+    form.hosts_row.connect_activated({
+        let form = Rc::clone(&form);
+        let dialog = dialog.clone();
+        move |_| open_picker(&form, &dialog)
+    });
+    form.same_password_row.connect_active_notify({
+        let form = Rc::clone(&form);
+        move |_| {
+            let plans = form.plans();
+            form.show(&plans);
+        }
     });
 
     // While a run is going `can_close` is false, so Escape and the close
@@ -538,6 +853,7 @@ pub(super) fn open_dialog(
     });
     run_button.connect_clicked({
         let view = Rc::clone(&view);
+        let form = Rc::clone(&form);
         let state = state.clone();
         move |_| {
             let path = PathBuf::from(path_row.text().trim());
@@ -548,9 +864,10 @@ pub(super) fn open_dialog(
                     return;
                 }
             };
+            let plans = form.refresh();
             let (host_ids, host_names) = match ScriptKind::of_path(&path) {
-                ScriptKind::Bash => &bash_plan,
-                ScriptKind::PowerShell => &powershell_plan,
+                ScriptKind::Bash => (&plans.bash.ids, &plans.bash.names),
+                ScriptKind::PowerShell => (&plans.powershell.ids, &plans.powershell.names),
             };
             if host_ids.is_empty() {
                 show_setup_error(
@@ -567,20 +884,27 @@ pub(super) fn open_dialog(
             // copy left to drop unzeroed. The GTK entry buffer itself cannot be
             // zeroed from Rust (secrets-guide.md); the fields are emptied once the
             // run is confirmed.
-            let shared = same_password_row
+            let shared = form
+                .same_password_row
                 .is_active()
-                .then(|| SecretString::from(shared_password_row.text().to_string()));
+                .then(|| SecretString::from(form.shared_password_row.text().to_string()));
+            let fields = form.password_rows.borrow();
+            // Only the hosts in this run are read: a field kept for a host the
+            // user deselected must not send its password anywhere.
             *view.typed_passwords.borrow_mut() = typed_passwords(
-                password_rows
-                    .iter()
-                    .map(|(id, row)| (*id, SecretString::from(row.text().to_string()))),
+                plans.asking.iter().filter_map(|(id, _)| {
+                    fields
+                        .get(id)
+                        .map(|row| (*id, SecretString::from(row.text().to_string())))
+                }),
                 shared,
             );
-            let entries = password_rows
-                .iter()
-                .map(|(_, row)| row.clone())
-                .chain(std::iter::once(shared_password_row.clone()))
+            let entries = fields
+                .values()
+                .cloned()
+                .chain(std::iter::once(form.shared_password_row.clone()))
                 .collect();
+            drop(fields);
             #[expect(
                 clippy::cast_possible_truncation,
                 clippy::cast_sign_loss,
@@ -710,6 +1034,7 @@ fn begin_run(
     // A re-run replaces the previous attempt's rows; on a first run the list
     // is empty and the reset is a no-op.
     reset_results(view);
+    start_output_folder(view, state, file_name);
     // The stored options of a re-run carry the same cancel flag; a fresh run
     // must not inherit a stop that never happened.
     view.cancel.store(false, Ordering::Relaxed);
@@ -973,6 +1298,7 @@ fn apply_event(view: &Rc<RunView>, event: ScriptEvent, row_of_host: &[usize]) {
             append_output(view, row_of_host[host], &launch_error_text(&reason));
         }
         ScriptEvent::Finished { host, outcome } => {
+            write_host_output(view, row_of_host[host]);
             record_outcome(view, row_of_host[host], outcome);
         }
     }
@@ -1007,6 +1333,100 @@ fn reset_results(view: &RunView) {
     view.failed.set(0);
     view.finished.set(0);
     view.title.set_subtitle("");
+    view.folder_bar.set_visible(false);
+    view.folder_icon.set_icon_name(Some("folder-symbolic"));
+    view.folder_label.set_text("");
+    *view.output_dir.borrow_mut() = None;
+}
+
+/// A file-name piece safe on every platform: letters, digits, `-`, `_`. The
+/// script file name and the host name are both untrusted here (a host is a
+/// user-typed connection name and may hold `/` or `..`).
+fn file_stem(name: &str) -> String {
+    let stem = name.rsplit_once('.').map_or(name, |(stem, _)| stem);
+    let cleaned: String = stem
+        .chars()
+        .map(|c| {
+            if c.is_alphanumeric() || matches!(c, '-' | '_') {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    if cleaned.is_empty() {
+        "script".to_string()
+    } else {
+        cleaned
+    }
+}
+
+/// Creates this run's folder under the configuration directory and shows it
+/// under the output. A failure is shown in the same bar rather than logged
+/// only: a folder nobody can find is indistinguishable from no feature.
+fn start_output_folder(view: &RunView, state: &SharedAppState, file_name: &str) {
+    let dir = state
+        .borrow()
+        .config_manager()
+        .config_dir()
+        .join("script-runs")
+        // ponytail: one-second resolution, so two runs of the same script
+        // started within the same second share a folder and their per-host
+        // files merge. Upgrade to a counter or a UUID if that ever matters.
+        .join(format!(
+            "{}-{}",
+            file_stem(file_name),
+            chrono::Local::now().format("%Y%m%d-%H%M%S")
+        ));
+    match std::fs::create_dir_all(&dir) {
+        Ok(()) => {
+            view.folder_icon.set_icon_name(Some("folder-symbolic"));
+            view.folder_label.set_text(&dir.to_string_lossy());
+            view.folder_label
+                .set_tooltip_text(Some(&dir.to_string_lossy()));
+            view.folder_bar.set_visible(true);
+            *view.output_dir.borrow_mut() = Some(dir);
+        }
+        Err(error) => {
+            tracing::error!(%error, dir = %dir.display(), "could not create the script output folder");
+            view.folder_icon
+                .set_icon_name(Some("dialog-warning-symbolic"));
+            view.folder_label.set_text(&error.to_string());
+            view.folder_label
+                .set_tooltip_text(Some(&dir.to_string_lossy()));
+            view.folder_bar.set_visible(true);
+        }
+    }
+}
+
+/// Writes one finished host's collected output to `<folder>/<host>.log`, 0600
+/// because remote output can hold credentials. A host that produced nothing
+/// still gets its file: an empty file says "ran, printed nothing", a missing
+/// one says "unknown".
+fn write_host_output(view: &RunView, row: usize) {
+    let Some(dir) = view.output_dir.borrow().clone() else {
+        return;
+    };
+    let Some(output) = view.output.borrow().get(row).cloned() else {
+        return;
+    };
+    let Some(name) = view
+        .rows
+        .borrow()
+        .get(row)
+        .map(|host| host.row.title().to_string())
+    else {
+        return;
+    };
+    let path = dir.join(format!("{}.log", file_stem(&name)));
+    if let Err(error) = rustconn_core::fs_atomic::atomic_write(&path, output.as_bytes(), 0o600) {
+        tracing::error!(%error, path = %path.display(), "could not write a host's script output");
+        view.folder_icon
+            .set_icon_name(Some("dialog-warning-symbolic"));
+        view.folder_label.set_text(&error.to_string());
+        view.folder_label
+            .set_tooltip_text(Some(&path.to_string_lossy()));
+    }
 }
 
 /// The hosts of `spec` whose recorded outcome is not [`ScriptOutcome::Succeeded`],
@@ -1226,5 +1646,52 @@ mod tests {
             super::outcome_icon(ScriptOutcome::TimedOut),
             "dialog-warning-symbolic"
         );
+    }
+
+    #[test]
+    fn a_host_name_cannot_escape_the_output_folder() {
+        // A connection name is user input and ends up in a path.
+        let stem = super::file_stem("../../etc/passwd");
+        assert!(!stem.contains('/'), "{stem}");
+        assert!(!stem.contains('\\'), "{stem}");
+        assert!(!stem.contains(".."), "{stem}");
+        assert_eq!(super::file_stem("collect.sh"), "collect");
+        assert_eq!(super::file_stem(""), "script");
+        assert_eq!(super::file_stem("Raypo 1 (switch)"), "Raypo_1__switch_");
+    }
+
+    #[test]
+    fn a_selection_resolves_per_script_kind() {
+        use rustconn_core::models::{ProtocolConfig, RdpConfig, SshConfig, WinRmConfig};
+
+        fn connection(name: &str, config: ProtocolConfig) -> rustconn_core::models::Connection {
+            rustconn_core::models::Connection::new(
+                name.to_string(),
+                "192.0.2.1".to_string(),
+                22,
+                config,
+            )
+        }
+
+        let ssh = connection("a-ssh", ProtocolConfig::Ssh(SshConfig::default()));
+        let winrm = connection("b-winrm", ProtocolConfig::WinRm(WinRmConfig::default()));
+        let rdp = connection("c-rdp", ProtocolConfig::Rdp(RdpConfig::default()));
+        let all = vec![ssh, winrm, rdp];
+        let selected = vec![all[0].id, all[1].id, all[2].id];
+
+        let plans = super::plans(&selected, &all, &[]);
+        assert_eq!(plans.bash.ids, vec![all[0].id]);
+        assert_eq!(plans.powershell.ids, vec![all[1].id]);
+        assert_eq!(
+            plans.left_out, 1,
+            "the RDP host is reachable by neither kind"
+        );
+        assert!(plans.asking.is_empty(), "none of them asks for a password");
+
+        let names: Vec<&str> = super::pickable(&all)
+            .iter()
+            .map(|c| c.name.as_str())
+            .collect();
+        assert_eq!(names, ["a-ssh", "b-winrm"], "RDP is not a script host");
     }
 }

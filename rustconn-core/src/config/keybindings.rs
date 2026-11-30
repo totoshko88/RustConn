@@ -246,6 +246,12 @@ pub fn default_keybindings() -> Vec<KeybindingDef> {
             Connections,
         ),
         KeybindingDef::new(
+            "win.run-local-script",
+            "<Control><Alt>r",
+            "Run Local Script…",
+            Connections,
+        ),
+        KeybindingDef::new(
             "win.move-to-group",
             "<Control>m",
             "Move to Group",
