@@ -649,6 +649,56 @@ mod tests {
         assert!(import.merge(&master.export()).is_empty());
     }
 
+    /// The Import side must offer exactly the jump hosts the Master offers,
+    /// through nested groups where the nearest explicit choice wins and a
+    /// connection's own opt-out is final. Compared by label, because the two
+    /// sides have different ids.
+    #[test]
+    fn nested_jump_host_rules_give_the_same_candidates_after_sync() {
+        let mut master = Master::new("Production");
+        let prod = master.group("Prod", master.root_id);
+        let bastions = master.group("Bastions", prod);
+        let eu = master.group("EU", bastions);
+        let web = master.group("Web", prod);
+        master.connection("prod-db", prod);
+        master.connection("bastion-1", bastions);
+        let hidden = master.connection("bastion-hidden", bastions);
+        master.connection("eu-gw", eu);
+        master.connection("web-1", web);
+        for g in &mut master.groups {
+            if g.id == prod {
+                g.offer_as_jump_host = Some(false);
+            } else if g.id == bastions {
+                g.offer_as_jump_host = Some(true);
+            }
+        }
+        for c in &mut master.connections {
+            if c.id == hidden {
+                c.offer_as_jump_host = false;
+            }
+        }
+        // Master side: the same rules, applied to the Master's own tree.
+        let on_master = |m: &Master| {
+            crate::connection::jump_host_candidates(&m.connections, &m.groups, &[])
+                .iter()
+                .map(|c| c.name.clone())
+                .collect::<Vec<_>>()
+        };
+        let expected = vec!["bastion-1".to_owned(), "eu-gw".to_owned()];
+        assert_eq!(on_master(&master), expected);
+
+        let mut import = Import::new();
+        import.sync(&master.export());
+        let offered =
+            crate::connection::jump_host_candidates(&import.connections, &import.groups, &[]);
+        let mut names: Vec<_> = offered.iter().map(|c| c.name.clone()).collect();
+        names.sort();
+        assert_eq!(names, expected);
+
+        // A second sync changes nothing, so the rules stay put.
+        assert!(import.merge(&master.export()).is_empty());
+    }
+
     /// A group whose name contains `/` stays one group: its parent is found
     /// by removing the name from the end of the path, not by splitting at
     /// the last `/`.
