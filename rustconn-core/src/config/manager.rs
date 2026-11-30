@@ -1778,8 +1778,12 @@ impl ConfigManager {
             })?;
             self.write_locked(&dest_path, &text)?;
             count += 1;
-            // ponytail: frozen until restart, no live reload; see issue #470
-            if let Ok(mut dirs) = RESTORED_DIRS.lock() {
+            // ponytail: frozen until restart, no live reload; see issue #470.
+            // Only config.toml holds what the stale in-memory settings would
+            // overwrite; the other files are merged on save.
+            if name_str == CONFIG_FILE
+                && let Ok(mut dirs) = RESTORED_DIRS.lock()
+            {
                 dirs.insert(self.config_dir.clone());
             }
         }
@@ -2270,6 +2274,29 @@ mod tests {
         let loaded = device_b.load_settings().unwrap();
         assert!(loaded.secrets.kdbx_enabled);
         assert_eq!(loaded.global_variables.len(), 1);
+    }
+
+    #[test]
+    fn restoring_an_archive_without_config_toml_does_not_freeze_settings() {
+        let (source, temp) = create_test_manager();
+        source
+            .save_connections(&[Connection::new(
+                "Only".to_string(),
+                "only.example.com".to_string(),
+                22,
+                ProtocolConfig::Ssh(SshConfig::default()),
+            )])
+            .unwrap();
+        // No config.toml was ever saved in `source`, so the archive has none.
+        let archive = temp.path().join("backup.zip");
+        source.backup_to_archive(&archive).unwrap();
+
+        let (target, _t) = create_test_manager();
+        assert_eq!(target.restore_from_archive(&archive).unwrap(), 1);
+        let mut settings = AppSettings::default();
+        settings.secrets.kdbx_enabled = true;
+        target.save_settings(&settings).unwrap();
+        assert!(target.load_settings().unwrap().secrets.kdbx_enabled);
     }
 
     #[test]
