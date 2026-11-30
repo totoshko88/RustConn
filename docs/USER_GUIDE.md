@@ -3780,7 +3780,7 @@ The transfer uses the connection's own SSH settings: key file, jump host chain (
 
 - Key or agent authentication only (`BatchMode=yes`). A password is never put on a command line or in a batch file, and the tool never asks for one.
 - Host, user name and jump host entries that start with `-` or contain spaces or control characters are refused, so an imported connection cannot pass options to `sftp`.
-- Files larger than 16 MiB are refused on download and on upload.
+- Files larger than 16 MiB are refused on download and on upload. Set `RUSTCONN_REMOTE_EDIT_MAX_BYTES` (bytes, between 1 MiB and 256 MiB) before starting RustConn to change the limit; the whole file is held in memory, and one transfer still ends after 120 seconds.
 - Hosts without an SFTP subsystem (OpenWrt/Dropbear) fall back to legacy `scp -O`, but only when the server says it has no SFTP subsystem. A missing file or a refused login shows its own error. On the `scp` path the remote path may contain only letters, digits and `. _ / @ : + = , % -`; other paths are refused with an explanation.
 - Cisco IOS and other devices with neither `sftp` nor `scp` are not supported.
 - The temporary copy is private to you (mode 0600) and has a plain file name; the remote file name is not used as typed.

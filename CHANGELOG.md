@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.26.8] - Unreleased
 ### Fixed
 - **A VNC password file left by a killed RustConn is removed at the next start** — the `vncpasswd` file made for an external viewer (0.26.5) is removed when the viewer exits or the session ends, but a `SIGKILL` or a crash skipped that, and on macOS (`$TMPDIR`) the file was not cleared at logout either. RustConn now deletes `rustconn-vnc-*.passwd` from the private runtime directory at start; other files there are left alone. (`rustconn-core/src/protocol/vnc.rs`, `rustconn/src/app.rs`)
+### Changed
+- **The Remote file editor's size limit can be raised** — the fixed 16 MiB limit refused larger device dumps such as a long `show tech-support`. The environment variable `RUSTCONN_REMOTE_EDIT_MAX_BYTES` sets the limit in bytes, clamped to 1 MiB..256 MiB; an unparsable value keeps 16 MiB. The refusal message names the variable. The 120 second transfer limit is unchanged. (`rustconn-core/src/remote_editor.rs`, `docs/USER_GUIDE.md`)
 
 ## [0.26.7] - 2026-11-29
 ### Added
