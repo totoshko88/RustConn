@@ -505,6 +505,8 @@ trait EntryStore {
     fn read(&self, db: &Path, name: &str) -> Result<Option<secrecy::SecretString>, String>;
     fn save(&self, db: &Path, name: &str, password: &secrecy::SecretString) -> Result<(), String>;
     fn delete(&self, db: &Path, name: &str) -> Result<(), String>;
+    /// Renames `old_name` to `new_name` inside `db`.
+    fn rename(&self, db: &Path, old_name: &str, new_name: &str) -> Result<(), String>;
 }
 
 #[cfg(feature = "secret-management")]
@@ -555,7 +557,7 @@ struct KdbxStore<'a> {
     /// Protocol hint for the reader; `None` for a group entry.
     protocol: Option<&'a str>,
     username: &'a str,
-    url: Option<&'a str>,
+    url: Option<String>,
 }
 
 #[cfg(feature = "secret-management")]
@@ -582,7 +584,7 @@ impl EntryStore for KdbxStore<'_> {
             name,
             self.username,
             password,
-            self.url,
+            self.url.as_deref(),
             s.kdbx_yubikey_slot.as_deref(),
             s.kdbx_read_only,
         )
@@ -601,6 +603,20 @@ impl EntryStore for KdbxStore<'_> {
         )
         .map_err(|e| format!("KeePass error in '{}': {e}", db.display()))
     }
+
+    fn rename(&self, db: &Path, old_name: &str, new_name: &str) -> Result<(), String> {
+        let s = &self.settings.secrets;
+        rustconn_core::secret::KeePassStatus::rename_entry_in_kdbx(
+            db,
+            s.kdbx_password.as_ref(),
+            s.kdbx_key_file.as_deref().map(Path::new),
+            &format!("RustConn/{old_name}"),
+            &format!("RustConn/{new_name}"),
+            s.kdbx_yubikey_slot.as_deref(),
+            s.kdbx_read_only,
+        )
+        .map_err(|e| format!("KeePass error in '{}': {e}", db.display()))
+    }
 }
 
 /// One KeePass entry an edit renamed, with where it was and where it goes.
@@ -613,29 +629,25 @@ struct KdbxEntryMove<'a> {
     /// Full `RustConn/...` paths, as `rename_entry_in_kdbx` takes them.
     old_path: String,
     new_path: String,
-    store: KdbxStore<'a>,
+    store: Box<dyn EntryStore + 'a>,
 }
 
 /// Moves one entry: renames it in place, or copies it across databases.
+///
+/// A rename first looks for the old entry and does nothing when there is none:
+/// a Vault-sourced connection without a stored password is normal, and
+/// `keepassxc-cli mv` of a missing entry fails (and would create the empty
+/// destination groups).
 #[cfg(feature = "secret-management")]
-fn move_kdbx_entry(
-    settings: &rustconn_core::config::AppSettings,
-    m: &KdbxEntryMove<'_>,
-) -> Result<(), CliError> {
+fn move_kdbx_entry(m: &KdbxEntryMove<'_>, read_only: bool) -> Result<(), String> {
     let strip = |p: &str| p.strip_prefix("RustConn/").unwrap_or(p).to_string();
-    match kdbx_move_plan(&m.db_from, &m.db_to, settings.secrets.kdbx_read_only) {
+    let (old, new) = (strip(&m.old_path), strip(&m.new_path));
+    match kdbx_move_plan(&m.db_from, &m.db_to, read_only) {
         KdbxMovePlan::Rename => {
-            rustconn_core::secret::KeePassStatus::rename_entry_in_kdbx(
-                &m.db_from,
-                settings.secrets.kdbx_password.as_ref(),
-                settings.secrets.kdbx_key_file.as_deref().map(Path::new),
-                &m.old_path,
-                &m.new_path,
-                settings.secrets.kdbx_yubikey_slot.as_deref(),
-                settings.secrets.kdbx_read_only,
-            )
-            .map_err(|e| CliError::Secret(format!("KeePass error: {e}")))?;
-            println!("Moved the stored password of {}", m.label);
+            if m.store.read(&m.db_from, &old)?.is_some() {
+                m.store.rename(&m.db_from, &old, &new)?;
+                println!("Moved the stored password of {}", m.label);
+            }
         }
         KdbxMovePlan::KeepOld => eprintln!(
             "Warning: {} now uses the KeePass database '{}', which is read-only; its entry stays in '{}'.",
@@ -643,40 +655,48 @@ fn move_kdbx_entry(
             m.db_to.display(),
             m.db_from.display()
         ),
-        KdbxMovePlan::Copy => {
-            match copy_then_delete(
-                &m.store,
-                &m.db_from,
-                &m.db_to,
-                &strip(&m.old_path),
-                &strip(&m.new_path),
-            ) {
-                Ok(CopyOutcome::Moved) => println!(
-                    "Moved the stored password of {} to '{}'",
-                    m.label,
-                    m.db_to.display()
-                ),
-                Ok(CopyOutcome::NothingToMove) => {}
-                Ok(CopyOutcome::CopiedOldKept(e)) => eprintln!(
-                    "Warning: the password of {} was copied to '{}' but the old entry in '{}' was not removed: {e}",
-                    m.label,
-                    m.db_to.display(),
-                    m.db_from.display()
-                ),
-                Err(e) => eprintln!(
-                    "Warning: {} now uses the KeePass database '{}'; its entry stays in '{}': {e}",
-                    m.label,
-                    m.db_to.display(),
-                    m.db_from.display()
-                ),
-            }
-        }
+        KdbxMovePlan::Copy => match copy_then_delete(&*m.store, &m.db_from, &m.db_to, &old, &new) {
+            Ok(CopyOutcome::Moved) => println!(
+                "Moved the stored password of {} to '{}'",
+                m.label,
+                m.db_to.display()
+            ),
+            Ok(CopyOutcome::NothingToMove) => {}
+            Ok(CopyOutcome::CopiedOldKept(e)) => eprintln!(
+                "Warning: the password of {} was copied to '{}' but the old entry in '{}' was not removed: {e}",
+                m.label,
+                m.db_to.display(),
+                m.db_from.display()
+            ),
+            Err(e) => eprintln!(
+                "Warning: {} now uses the KeePass database '{}'; its entry stays in '{}': {e}",
+                m.label,
+                m.db_to.display(),
+                m.db_from.display()
+            ),
+        },
     }
     Ok(())
 }
 
+/// Moves every entry. A failure on one is a warning naming it; the rest still
+/// move, as in the GUI's `vault_ops`.
+#[cfg(feature = "secret-management")]
+fn move_each(moves: &[KdbxEntryMove<'_>], read_only: bool) {
+    for m in moves {
+        if let Err(e) = move_kdbx_entry(m, read_only) {
+            eprintln!(
+                "Warning: the stored password of {} was not moved: {e}. \
+                 It is still stored under the old name or group.",
+                m.label
+            );
+        }
+    }
+}
+
 /// Moves the KeePass entries of the moved connections and groups, each from
-/// the database it was in to the one it now belongs to.
+/// the database it was in to the one it now belongs to. An entry whose
+/// database cannot be resolved is skipped with a warning.
 #[cfg(feature = "secret-management")]
 fn migrate_keepass_entries(
     settings: &rustconn_core::config::AppSettings,
@@ -684,50 +704,67 @@ fn migrate_keepass_entries(
     group_moves: &[GroupKeyMove<'_>],
     old_groups: &[rustconn_core::models::ConnectionGroup],
     new_groups: &[rustconn_core::models::ConnectionGroup],
-) -> Result<(), CliError> {
+) {
     if !settings.secrets.kdbx_enabled {
-        return Ok(());
+        return;
     }
+    let mut entries = Vec::new();
+    let skipped = |label: &str, e: CliError| {
+        eprintln!("Warning: the stored password of {label} was not moved: {e}.");
+    };
     for m in moves {
         let from = KeePassTarget::new(m.before, old_groups);
         let to = KeePassTarget::new(m.after, new_groups);
         let url = entry_url(m.after);
-        move_kdbx_entry(
-            settings,
-            &KdbxEntryMove {
-                label: format!("'{}'", m.after.name),
-                db_from: from.database(settings)?.to_path_buf(),
-                db_to: to.database(settings)?.to_path_buf(),
-                old_path: keepass_entry_path(m.before, old_groups),
-                new_path: keepass_entry_path(m.after, new_groups),
-                store: KdbxStore {
-                    settings,
-                    protocol: Some(m.after.protocol.as_str()),
-                    username: m.after.username.as_deref().unwrap_or_default(),
-                    url: Some(&url),
-                },
-            },
-        )?;
+        let label = format!("'{}'", m.after.name);
+        let (db_from, db_to) = match (from.database(settings), to.database(settings)) {
+            (Ok(f), Ok(t)) => (f.to_path_buf(), t.to_path_buf()),
+            (Err(e), _) | (_, Err(e)) => {
+                skipped(&label, e);
+                continue;
+            }
+        };
+        entries.push(KdbxEntryMove {
+            label,
+            db_from,
+            db_to,
+            old_path: keepass_entry_path(m.before, old_groups),
+            new_path: keepass_entry_path(m.after, new_groups),
+            store: Box::new(KdbxStore {
+                settings,
+                protocol: Some(m.after.protocol.as_str()),
+                username: m.after.username.as_deref().unwrap_or_default(),
+                url: Some(url),
+            }),
+        });
     }
     for m in group_moves {
-        move_kdbx_entry(
-            settings,
-            &KdbxEntryMove {
-                label: format!("group '{}'", m.after.name),
-                db_from: group_database(m.before, old_groups, settings)?,
-                db_to: group_database(m.after, new_groups, settings)?,
-                old_path: group_entry_path(m.before, old_groups),
-                new_path: group_entry_path(m.after, new_groups),
-                store: KdbxStore {
-                    settings,
-                    protocol: None,
-                    username: m.after.username.as_deref().unwrap_or_default(),
-                    url: None,
-                },
-            },
-        )?;
+        let label = format!("group '{}'", m.after.name);
+        let (db_from, db_to) = match (
+            group_database(m.before, old_groups, settings),
+            group_database(m.after, new_groups, settings),
+        ) {
+            (Ok(f), Ok(t)) => (f, t),
+            (Err(e), _) | (_, Err(e)) => {
+                skipped(&label, e);
+                continue;
+            }
+        };
+        entries.push(KdbxEntryMove {
+            label,
+            db_from,
+            db_to,
+            old_path: group_entry_path(m.before, old_groups),
+            new_path: group_entry_path(m.after, new_groups),
+            store: Box::new(KdbxStore {
+                settings,
+                protocol: None,
+                username: m.after.username.as_deref().unwrap_or_default(),
+                url: None,
+            }),
+        });
     }
-    Ok(())
+    move_each(&entries, settings.secrets.kdbx_read_only);
 }
 
 #[cfg(feature = "secret-management")]
@@ -760,7 +797,8 @@ fn try_migrate_credentials(
     }
 
     let Some(backend) = open_generic_backend(&settings, backend_type)? else {
-        return migrate_keepass_entries(&settings, &moves, &group_moves, old_groups, new_groups);
+        migrate_keepass_entries(&settings, &moves, &group_moves, old_groups, new_groups);
+        return Ok(());
     };
 
     let rt = secret_runtime()?;
@@ -2715,7 +2753,10 @@ mod kdbx_copy_tests {
 
     use secrecy::{ExposeSecret, SecretString};
 
-    use super::{CopyOutcome, EntryStore, KdbxMovePlan, copy_then_delete, kdbx_move_plan};
+    use super::{
+        CopyOutcome, EntryStore, KdbxEntryMove, KdbxMovePlan, copy_then_delete, kdbx_move_plan,
+        move_each,
+    };
 
     const OLD: &str = "/vault/old.kdbx";
     const NEW: &str = "/vault/new.kdbx";
@@ -2728,6 +2769,8 @@ mod kdbx_copy_tests {
         fail_read_on: Option<&'static str>,
         fail_save: bool,
         fail_delete: bool,
+        /// Entry names whose rename fails, like `keepassxc-cli mv` of a missing one.
+        fail_rename_of: Vec<&'static str>,
     }
 
     impl Fake {
@@ -2785,6 +2828,49 @@ mod kdbx_copy_tests {
                 .borrow_mut()
                 .retain(|(d, n, _)| !(d == db && n == name));
             Ok(())
+        }
+
+        fn rename(&self, db: &Path, old: &str, new: &str) -> Result<(), String> {
+            let db = db.to_string_lossy();
+            self.calls.borrow_mut().push(format!("rename {old}"));
+            if self.fail_rename_of.contains(&old) {
+                return Err(format!("Could not find entry with path {old}"));
+            }
+            for e in self.entries.borrow_mut().iter_mut() {
+                if e.0 == db && e.1 == old {
+                    e.1 = new.to_string();
+                }
+            }
+            Ok(())
+        }
+    }
+
+    /// Lets several entry moves share one fake database.
+    struct Shared<'a>(&'a Fake);
+
+    impl EntryStore for Shared<'_> {
+        fn read(&self, db: &Path, name: &str) -> Result<Option<SecretString>, String> {
+            self.0.read(db, name)
+        }
+        fn save(&self, db: &Path, name: &str, pw: &SecretString) -> Result<(), String> {
+            self.0.save(db, name, pw)
+        }
+        fn delete(&self, db: &Path, name: &str) -> Result<(), String> {
+            self.0.delete(db, name)
+        }
+        fn rename(&self, db: &Path, old: &str, new: &str) -> Result<(), String> {
+            self.0.rename(db, old, new)
+        }
+    }
+
+    fn rename_move<'a>(fake: &'a Fake, from: &str, to: &str) -> KdbxEntryMove<'a> {
+        KdbxEntryMove {
+            label: format!("'{from}'"),
+            db_from: OLD.into(),
+            db_to: OLD.into(),
+            old_path: format!("RustConn/{from}"),
+            new_path: format!("RustConn/{to}"),
+            store: Box::new(Shared(fake)),
         }
     }
 
@@ -2873,5 +2959,29 @@ mod kdbx_copy_tests {
         assert_eq!(run(&fake), Ok(CopyOutcome::CopiedOldKept("locked".into())));
         assert_eq!(fake.has(NEW, "B/db (ssh)").as_deref(), Some("pw"));
         assert_eq!(fake.has(OLD, "A/db (ssh)").as_deref(), Some("pw"));
+    }
+
+    #[test]
+    fn a_rename_of_a_missing_entry_is_skipped_without_touching_the_database() {
+        let fake = Fake::default();
+        let moves = [rename_move(&fake, "A/none (ssh)", "B/none (ssh)")];
+        move_each(&moves, false);
+        assert_eq!(*fake.calls.borrow(), [format!("read {OLD}")]);
+    }
+
+    #[test]
+    fn one_failed_rename_does_not_stop_the_next() {
+        let mut fake = Fake::with(OLD, "A/one (ssh)", "p1");
+        fake.entries
+            .borrow_mut()
+            .push((OLD.into(), "A/two (ssh)".into(), "p2".into()));
+        fake.fail_rename_of = vec!["A/one (ssh)"];
+        let moves = [
+            rename_move(&fake, "A/one (ssh)", "B/one (ssh)"),
+            rename_move(&fake, "A/two (ssh)", "B/two (ssh)"),
+        ];
+        move_each(&moves, false);
+        assert_eq!(fake.has(OLD, "A/one (ssh)").as_deref(), Some("p1"));
+        assert_eq!(fake.has(OLD, "B/two (ssh)").as_deref(), Some("p2"));
     }
 }
