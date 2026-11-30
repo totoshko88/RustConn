@@ -1,9 +1,8 @@
 aes
 base64
+bit-vec
 bitflags
 block-buffer
-block-padding
-cbc
 cipher
 const-oid
 core-foundation
@@ -13,14 +12,12 @@ der
 digest
 dirs
 getrandom
-hkdf
 hmac
 inout
 jni-sys
 md-5
 miniz_oxide
 num-derive
-pbkdf2
 pkcs1
 pkcs8
 quick-error
@@ -41,3 +38,5 @@ thiserror
 thiserror-impl
 wide
 windows-sys
+zbus
+zbus_macros
