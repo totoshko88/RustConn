@@ -436,7 +436,8 @@ pub async fn detect_bitwarden() -> PasswordManagerInfo {
     }
 
     if !info.installed {
-        info.status_message = Some("Login with 'bw login' in terminal first".to_string());
+        info.status_message =
+            Some("Not installed. Install the Bitwarden CLI (bw), then run 'bw login'".to_string());
     }
 
     info
