@@ -31,6 +31,7 @@ pub fn create_terminal_page() -> (
     adw::SwitchRow, // copy_on_select
     adw::SwitchRow, // allow_osc52_clipboard
     adw::SwitchRow, // right_click_pastes
+    adw::SwitchRow, // right_click_menu_when_captured
     adw::SwitchRow, // show_scrollbar
     Entry,          // local_shell_command
     adw::SwitchRow, // close_on_clean_exit
@@ -453,6 +454,25 @@ pub fn create_terminal_page() -> (
         .build();
     behavior_group.add(&right_click_pastes_row);
 
+    // Plain right-click opens the menu even while the program captures mouse
+    // events (tmux with mouse on, clickable TUIs). Opt-in: the program then
+    // never sees the right button. Never honoured together with
+    // right-click-pastes above, which has no menu at all.
+    let right_click_menu_when_captured_row = adw::SwitchRow::builder()
+        .title(i18n("Right-click always shows the menu"))
+        .subtitle(i18n(
+            "Open the context menu on right-click even when the program captures mouse events",
+        ))
+        .build();
+    // Insensitive while right-click pastes, so the dialog cannot offer a
+    // combination where this switch does nothing.
+    right_click_pastes_row
+        .bind_property("active", &right_click_menu_when_captured_row, "sensitive")
+        .invert_boolean()
+        .sync_create()
+        .build();
+    behavior_group.add(&right_click_menu_when_captured_row);
+
     // Confirm multi-line paste (pastejacking guard; issue #399)
     let confirm_multiline_paste_row = adw::SwitchRow::builder()
         .title(i18n("Confirm multi-line paste"))
@@ -523,6 +543,7 @@ pub fn create_terminal_page() -> (
         copy_on_select_row,
         allow_osc52_clipboard_row,
         right_click_pastes_row,
+        right_click_menu_when_captured_row,
         show_scrollbar_row,
         local_shell_command_entry,
         close_on_clean_exit_row,
@@ -553,6 +574,7 @@ pub fn load_terminal_settings(
     copy_on_select_row: &adw::SwitchRow,
     allow_osc52_clipboard_row: &adw::SwitchRow,
     right_click_pastes_row: &adw::SwitchRow,
+    right_click_menu_when_captured_row: &adw::SwitchRow,
     show_scrollbar_row: &adw::SwitchRow,
     local_shell_command_entry: &Entry,
     close_on_clean_exit_row: &adw::SwitchRow,
@@ -601,6 +623,7 @@ pub fn load_terminal_settings(
     copy_on_select_row.set_active(settings.copy_on_select);
     allow_osc52_clipboard_row.set_active(settings.allow_osc52_clipboard);
     right_click_pastes_row.set_active(settings.right_click_pastes);
+    right_click_menu_when_captured_row.set_active(settings.right_click_menu_when_captured);
     show_scrollbar_row.set_active(settings.show_scrollbar);
     local_shell_command_entry.set_text(&settings.local_shell_command);
     close_on_clean_exit_row.set_active(settings.close_on_clean_exit);
@@ -708,6 +731,7 @@ pub fn collect_terminal_settings(
     copy_on_select_row: &adw::SwitchRow,
     allow_osc52_clipboard_row: &adw::SwitchRow,
     right_click_pastes_row: &adw::SwitchRow,
+    right_click_menu_when_captured_row: &adw::SwitchRow,
     show_scrollbar_row: &adw::SwitchRow,
     local_shell_command_entry: &Entry,
     close_on_clean_exit_row: &adw::SwitchRow,
@@ -761,6 +785,7 @@ pub fn collect_terminal_settings(
         copy_on_select: copy_on_select_row.is_active(),
         allow_osc52_clipboard: allow_osc52_clipboard_row.is_active(),
         right_click_pastes: right_click_pastes_row.is_active(),
+        right_click_menu_when_captured: right_click_menu_when_captured_row.is_active(),
         show_scrollbar: show_scrollbar_row.is_active(),
         local_shell_command: local_shell_command_entry.text().trim().to_string(),
         keep_history_on_reconnect: keep_history_on_reconnect_row.is_active(),

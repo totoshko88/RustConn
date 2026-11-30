@@ -287,6 +287,661 @@ async fn delete_connection_credentials(
     Ok(())
 }
 
+/// Opens the configured backend for the generic retrieve / store / delete
+/// path, or `None` for KeePass, which is addressed by entry path instead.
+#[cfg(feature = "secret-management")]
+fn open_generic_backend(
+    settings: &rustconn_core::config::AppSettings,
+    backend_type: rustconn_core::config::SecretBackendType,
+) -> Result<Option<Box<dyn rustconn_core::secret::SecretBackend>>, CliError> {
+    use rustconn_core::config::SecretBackendType;
+    use rustconn_core::secret::{
+        BitwardenBackend, EncryptedFileBackend, OnePasswordBackend, PassboltBackend,
+        ProtonPassBackend,
+    };
+    Ok(Some(match backend_type {
+        SecretBackendType::KdbxFile | SecretBackendType::KeePassXc => return Ok(None),
+        SecretBackendType::LibSecret | SecretBackendType::MacOsKeychain => {
+            #[cfg(target_os = "macos")]
+            let backend = rustconn_core::secret::MacOsKeychainBackend::new();
+            #[cfg(not(target_os = "macos"))]
+            let backend = rustconn_core::secret::LibSecretBackend::new("rustconn");
+            Box::new(backend)
+        }
+        SecretBackendType::Bitwarden => {
+            Box::new(BitwardenBackend::new().with_settings_toggles(&settings.secrets))
+        }
+        SecretBackendType::OnePassword => {
+            Box::new(OnePasswordBackend::from_secret_settings(&settings.secrets))
+        }
+        SecretBackendType::Passbolt => {
+            Box::new(PassboltBackend::from_secret_settings(&settings.secrets))
+        }
+        SecretBackendType::Pass => Box::new(create_pass_backend(settings)),
+        SecretBackendType::ProtonPass => {
+            Box::new(ProtonPassBackend::from_secret_settings(&settings.secrets))
+        }
+        SecretBackendType::EncryptedFile => Box::new(EncryptedFileBackend::new()),
+        SecretBackendType::PortableEncryptedFile => {
+            Box::new(open_portable_backend(&settings.secrets)?)
+        }
+    }))
+}
+
+/// The KeePass entry path the GUI renames when a connection moves:
+/// `RustConn/{group path}/{name} ({protocol})`, the same form `secret delete`
+/// addresses.
+#[cfg(feature = "secret-management")]
+fn keepass_entry_path(
+    connection: &rustconn_core::models::Connection,
+    groups: &[rustconn_core::models::ConnectionGroup],
+) -> String {
+    format!(
+        "{} ({})",
+        rustconn_core::secret::KeePassHierarchy::build_entry_path(connection, groups),
+        connection
+            .protocol_config
+            .protocol_type()
+            .as_str()
+            .to_lowercase()
+    )
+}
+
+/// One connection whose vault key an edit changed.
+#[cfg(feature = "secret-management")]
+struct KeyMove<'a> {
+    before: &'a rustconn_core::models::Connection,
+    after: &'a rustconn_core::models::Connection,
+}
+
+/// The connections whose stored credential an edit strands under an old key:
+/// Vault-sourced, present before and after, and keyed differently now. The
+/// key carries the name on every backend and the group path on the keyring,
+/// the Keychain and KeePass, so a rename, a move or a group rename can do it.
+#[cfg(feature = "secret-management")]
+fn key_moves<'a>(
+    backend_type: rustconn_core::config::SecretBackendType,
+    old_conns: &'a [rustconn_core::models::Connection],
+    old_groups: &[rustconn_core::models::ConnectionGroup],
+    new_conns: &'a [rustconn_core::models::Connection],
+    new_groups: &[rustconn_core::models::ConnectionGroup],
+) -> Vec<KeyMove<'a>> {
+    use rustconn_core::config::SecretBackendType;
+    use rustconn_core::models::PasswordSource;
+    let keepass = matches!(
+        backend_type,
+        SecretBackendType::KdbxFile | SecretBackendType::KeePassXc
+    );
+    new_conns
+        .iter()
+        .filter(|after| after.password_source == PasswordSource::Vault)
+        .filter_map(|after| {
+            let before = old_conns.iter().find(|c| c.id == after.id)?;
+            let moved = if keepass {
+                keepass_entry_path(before, old_groups) != keepass_entry_path(after, new_groups)
+            } else {
+                vault_keys(before, old_groups, backend_type).primary
+                    != vault_keys(after, new_groups, backend_type).primary
+            };
+            moved.then_some(KeyMove { before, after })
+        })
+        .collect()
+}
+
+/// One group whose own KeePass entry an edit renamed.
+#[cfg(feature = "secret-management")]
+struct GroupKeyMove<'a> {
+    before: &'a rustconn_core::models::ConnectionGroup,
+    after: &'a rustconn_core::models::ConnectionGroup,
+}
+
+/// The `RustConn/Groups/{path}` entry of a group's own credential.
+#[cfg(feature = "secret-management")]
+fn group_entry_path(
+    group: &rustconn_core::models::ConnectionGroup,
+    groups: &[rustconn_core::models::ConnectionGroup],
+) -> String {
+    rustconn_core::secret::KeePassHierarchy::build_group_entry_path(group, groups)
+}
+
+/// The groups whose own credential an edit strands under an old KeePass entry:
+/// Vault-sourced, present before and after, with another entry path now. A
+/// rename or a re-parent changes the path of the group and of every group
+/// beneath it, so each descendant shows up here by itself.
+///
+/// Every other backend keys a group's credential by the group's UUID, which an
+/// edit never changes (the GUI's `transfer_key_for_group` says the same), so
+/// there is nothing to move off KeePass.
+#[cfg(feature = "secret-management")]
+fn group_key_moves<'a>(
+    backend_type: rustconn_core::config::SecretBackendType,
+    old_groups: &'a [rustconn_core::models::ConnectionGroup],
+    new_groups: &'a [rustconn_core::models::ConnectionGroup],
+) -> Vec<GroupKeyMove<'a>> {
+    use rustconn_core::config::SecretBackendType;
+    use rustconn_core::models::PasswordSource;
+    if !matches!(
+        backend_type,
+        SecretBackendType::KdbxFile | SecretBackendType::KeePassXc
+    ) {
+        return Vec::new();
+    }
+    new_groups
+        .iter()
+        .filter(|after| after.password_source == Some(PasswordSource::Vault))
+        .filter_map(|after| {
+            let before = old_groups.iter().find(|g| g.id == after.id)?;
+            (group_entry_path(before, old_groups) != group_entry_path(after, new_groups))
+                .then_some(GroupKeyMove { before, after })
+        })
+        .collect()
+}
+
+/// The `.kdbx` a group's own credential lives in: its own override, else an
+/// ancestor's, else the global database.
+#[cfg(feature = "secret-management")]
+fn group_database(
+    group: &rustconn_core::models::ConnectionGroup,
+    groups: &[rustconn_core::models::ConnectionGroup],
+    settings: &rustconn_core::config::AppSettings,
+) -> Result<std::path::PathBuf, CliError> {
+    rustconn_core::secret::resolve_group_kdbx_path_override(Some(group.id), groups)
+        .or_else(|| settings.secrets.kdbx_path.clone())
+        .ok_or_else(|| CliError::Secret("KeePass database not configured".into()))
+}
+
+/// Moves the stored credential of every connection whose vault key the edit
+/// changed, as the GUI does on Move to Group, a rename and a group rename.
+///
+/// Called after the edit was saved. A failure is a warning, never an error:
+/// the edit stands, and the credential stays readable under its old key.
+/// A key another connection still uses is copied, not moved.
+#[cfg(feature = "secret-management")]
+pub(super) fn migrate_credentials_after_edit(
+    config_path: Option<&Path>,
+    old_conns: &[rustconn_core::models::Connection],
+    old_groups: &[rustconn_core::models::ConnectionGroup],
+    new_conns: &[rustconn_core::models::Connection],
+    new_groups: &[rustconn_core::models::ConnectionGroup],
+) {
+    if let Err(e) =
+        try_migrate_credentials(config_path, old_conns, old_groups, new_conns, new_groups)
+    {
+        eprintln!(
+            "Warning: the stored password was not moved to the new name or group: {e}. \
+             It is still stored under the old one; set it again with 'rustconn-cli secret set'."
+        );
+    }
+}
+
+/// What an edit does with a KeePass entry, given the database it was in and
+/// the one it now belongs to.
+#[cfg(feature = "secret-management")]
+#[derive(Debug, PartialEq, Eq)]
+enum KdbxMovePlan {
+    /// Same database: rename in place.
+    Rename,
+    /// Another database: copy, then delete the old entry.
+    Copy,
+    /// Another database that cannot be written: the entry stays.
+    KeepOld,
+}
+
+#[cfg(feature = "secret-management")]
+fn kdbx_move_plan(from: &Path, to: &Path, read_only: bool) -> KdbxMovePlan {
+    if from == to {
+        KdbxMovePlan::Rename
+    } else if read_only {
+        KdbxMovePlan::KeepOld
+    } else {
+        KdbxMovePlan::Copy
+    }
+}
+
+/// The three database operations a cross-database move needs, so the order
+/// they run in can be tested without a database.
+#[cfg(feature = "secret-management")]
+trait EntryStore {
+    fn read(&self, db: &Path, name: &str) -> Result<Option<secrecy::SecretString>, String>;
+    fn save(&self, db: &Path, name: &str, password: &secrecy::SecretString) -> Result<(), String>;
+    fn delete(&self, db: &Path, name: &str) -> Result<(), String>;
+    /// Renames `old_name` to `new_name` inside `db`.
+    fn rename(&self, db: &Path, old_name: &str, new_name: &str) -> Result<(), String>;
+}
+
+#[cfg(feature = "secret-management")]
+#[derive(Debug, PartialEq, Eq)]
+enum CopyOutcome {
+    /// Written to the new database and removed from the old one.
+    Moved,
+    /// The old entry had no password: nothing to move.
+    NothingToMove,
+    /// Written, but the old entry could not be removed.
+    CopiedOldKept(String),
+    /// The new database already held a different password: both stay.
+    DifferentKept,
+}
+
+/// Copies `old_name` in `from` to `new_name` in `to`, then deletes the old
+/// entry. The old entry is deleted only once the new one is known to exist, so
+/// a failure at any step leaves the credential readable where it was. An entry
+/// already in `to` is kept; the old one is then deleted only when it holds the
+/// same password, otherwise both stay and [`CopyOutcome::DifferentKept`] says
+/// so. Both lookups are exact: a legacy fallback hit must never stand in for
+/// the entry at the new path.
+///
+/// # Errors
+///
+/// The message of the first step that failed; nothing was deleted by then.
+#[cfg(feature = "secret-management")]
+fn copy_then_delete(
+    store: &dyn EntryStore,
+    from: &Path,
+    to: &Path,
+    old_name: &str,
+    new_name: &str,
+) -> Result<CopyOutcome, String> {
+    use secrecy::ExposeSecret;
+    let Some(password) = store.read(from, old_name)? else {
+        return Ok(CopyOutcome::NothingToMove);
+    };
+    // Reading the target first proves it can be opened with the settings'
+    // unlock factors before anything is written.
+    match store.read(to, new_name)? {
+        None => store.save(to, new_name, &password)?,
+        Some(existing) if existing.expose_secret() != password.expose_secret() => {
+            return Ok(CopyOutcome::DifferentKept);
+        }
+        Some(_) => {}
+    }
+    Ok(match store.delete(from, old_name) {
+        Ok(()) => CopyOutcome::Moved,
+        Err(e) => CopyOutcome::CopiedOldKept(e),
+    })
+}
+
+/// [`EntryStore`] over `keepassxc-cli`, with the global unlock factors.
+#[cfg(feature = "secret-management")]
+struct KdbxStore<'a> {
+    settings: &'a rustconn_core::config::AppSettings,
+    username: &'a str,
+    url: Option<String>,
+}
+
+#[cfg(feature = "secret-management")]
+impl EntryStore for KdbxStore<'_> {
+    /// Exact path only: the fallback reader also matches legacy names, which
+    /// may belong to another connection.
+    fn read(&self, db: &Path, name: &str) -> Result<Option<secrecy::SecretString>, String> {
+        let s = &self.settings.secrets;
+        rustconn_core::secret::KeePassStatus::get_password_from_kdbx_exact(
+            db,
+            s.kdbx_password.as_ref(),
+            s.kdbx_key_file.as_deref().map(Path::new),
+            &format!("RustConn/{name}"),
+            s.kdbx_yubikey_slot.as_deref(),
+        )
+        .map_err(|e| format!("KeePass error in '{}': {e}", db.display()))
+    }
+
+    fn save(&self, db: &Path, name: &str, password: &secrecy::SecretString) -> Result<(), String> {
+        let s = &self.settings.secrets;
+        rustconn_core::secret::KeePassStatus::save_password_to_kdbx(
+            db,
+            s.kdbx_password.as_ref(),
+            s.kdbx_key_file.as_deref().map(Path::new),
+            name,
+            self.username,
+            password,
+            self.url.as_deref(),
+            s.kdbx_yubikey_slot.as_deref(),
+            s.kdbx_read_only,
+        )
+        .map_err(|e| format!("KeePass error in '{}': {e}", db.display()))
+    }
+
+    fn delete(&self, db: &Path, name: &str) -> Result<(), String> {
+        let s = &self.settings.secrets;
+        rustconn_core::secret::KeePassStatus::delete_entry_from_kdbx(
+            db,
+            s.kdbx_password.as_ref(),
+            s.kdbx_key_file.as_deref().map(Path::new),
+            &format!("RustConn/{name}"),
+            s.kdbx_yubikey_slot.as_deref(),
+            s.kdbx_read_only,
+        )
+        .map_err(|e| format!("KeePass error in '{}': {e}", db.display()))
+    }
+
+    fn rename(&self, db: &Path, old_name: &str, new_name: &str) -> Result<(), String> {
+        let s = &self.settings.secrets;
+        rustconn_core::secret::KeePassStatus::rename_entry_in_kdbx(
+            db,
+            s.kdbx_password.as_ref(),
+            s.kdbx_key_file.as_deref().map(Path::new),
+            &format!("RustConn/{old_name}"),
+            &format!("RustConn/{new_name}"),
+            s.kdbx_yubikey_slot.as_deref(),
+            s.kdbx_read_only,
+        )
+        .map_err(|e| format!("KeePass error in '{}': {e}", db.display()))
+    }
+}
+
+/// One KeePass entry an edit renamed, with where it was and where it goes.
+#[cfg(feature = "secret-management")]
+struct KdbxEntryMove<'a> {
+    /// What the user sees in messages: `'name'` or `group 'name'`.
+    label: String,
+    db_from: std::path::PathBuf,
+    db_to: std::path::PathBuf,
+    /// Full `RustConn/...` paths, as `rename_entry_in_kdbx` takes them.
+    old_path: String,
+    new_path: String,
+    store: Box<dyn EntryStore + 'a>,
+}
+
+/// Moves one entry: renames it in place, or copies it across databases.
+///
+/// A rename first looks for the old entry and does nothing when there is none:
+/// a Vault-sourced connection without a stored password is normal, and
+/// `keepassxc-cli mv` of a missing entry fails (and would create the empty
+/// destination groups).
+#[cfg(feature = "secret-management")]
+fn move_kdbx_entry(m: &KdbxEntryMove<'_>, read_only: bool) -> Result<(), String> {
+    let strip = |p: &str| p.strip_prefix("RustConn/").unwrap_or(p).to_string();
+    let (old, new) = (strip(&m.old_path), strip(&m.new_path));
+    match kdbx_move_plan(&m.db_from, &m.db_to, read_only) {
+        KdbxMovePlan::Rename => {
+            if m.store.read(&m.db_from, &old)?.is_some() {
+                m.store.rename(&m.db_from, &old, &new)?;
+                println!("Moved the stored password of {}", m.label);
+            }
+        }
+        KdbxMovePlan::KeepOld => eprintln!(
+            "Warning: {} now uses the KeePass database '{}', which is read-only; its entry stays in '{}'.",
+            m.label,
+            m.db_to.display(),
+            m.db_from.display()
+        ),
+        KdbxMovePlan::Copy => match copy_then_delete(&*m.store, &m.db_from, &m.db_to, &old, &new) {
+            Ok(CopyOutcome::Moved) => println!(
+                "Moved the stored password of {} to '{}'",
+                m.label,
+                m.db_to.display()
+            ),
+            Ok(CopyOutcome::NothingToMove) => {}
+            Ok(CopyOutcome::DifferentKept) => eprintln!(
+                "Warning: '{}' already holds a different password for {}; both passwords exist and the old entry in '{}' was kept. Delete the one you do not need.",
+                m.db_to.display(),
+                m.label,
+                m.db_from.display()
+            ),
+            Ok(CopyOutcome::CopiedOldKept(e)) => eprintln!(
+                "Warning: the password of {} was copied to '{}' but the old entry in '{}' was not removed: {e}",
+                m.label,
+                m.db_to.display(),
+                m.db_from.display()
+            ),
+            Err(e) => eprintln!(
+                "Warning: {} now uses the KeePass database '{}'; its entry stays in '{}': {e}",
+                m.label,
+                m.db_to.display(),
+                m.db_from.display()
+            ),
+        },
+    }
+    Ok(())
+}
+
+/// Moves every entry. A failure on one is a warning naming it; the rest still
+/// move, as in the GUI's `vault_ops`.
+#[cfg(feature = "secret-management")]
+fn move_each(moves: &[KdbxEntryMove<'_>], read_only: bool) {
+    for m in moves {
+        if let Err(e) = move_kdbx_entry(m, read_only) {
+            eprintln!(
+                "Warning: the stored password of {} was not moved: {e}. \
+                 It is still stored under the old name or group.",
+                m.label
+            );
+        }
+    }
+}
+
+/// Moves the KeePass entries of the moved connections and groups, each from
+/// the database it was in to the one it now belongs to. An entry whose
+/// database cannot be resolved is skipped with a warning.
+#[cfg(feature = "secret-management")]
+fn migrate_keepass_entries(
+    settings: &rustconn_core::config::AppSettings,
+    moves: &[KeyMove<'_>],
+    group_moves: &[GroupKeyMove<'_>],
+    old_groups: &[rustconn_core::models::ConnectionGroup],
+    new_groups: &[rustconn_core::models::ConnectionGroup],
+) {
+    if !settings.secrets.kdbx_enabled {
+        return;
+    }
+    let mut entries = Vec::new();
+    let skipped = |label: &str, e: CliError| {
+        eprintln!("Warning: the stored password of {label} was not moved: {e}.");
+    };
+    for m in moves {
+        let from = KeePassTarget::new(m.before, old_groups);
+        let to = KeePassTarget::new(m.after, new_groups);
+        let url = entry_url(m.after);
+        let label = format!("'{}'", m.after.name);
+        let (db_from, db_to) = match (from.database(settings), to.database(settings)) {
+            (Ok(f), Ok(t)) => (f.to_path_buf(), t.to_path_buf()),
+            (Err(e), _) | (_, Err(e)) => {
+                skipped(&label, e);
+                continue;
+            }
+        };
+        entries.push(KdbxEntryMove {
+            label,
+            db_from,
+            db_to,
+            old_path: keepass_entry_path(m.before, old_groups),
+            new_path: keepass_entry_path(m.after, new_groups),
+            store: Box::new(KdbxStore {
+                settings,
+                username: m.after.username.as_deref().unwrap_or_default(),
+                url: Some(url),
+            }),
+        });
+    }
+    for m in group_moves {
+        let label = format!("group '{}'", m.after.name);
+        let (db_from, db_to) = match (
+            group_database(m.before, old_groups, settings),
+            group_database(m.after, new_groups, settings),
+        ) {
+            (Ok(f), Ok(t)) => (f, t),
+            (Err(e), _) | (_, Err(e)) => {
+                skipped(&label, e);
+                continue;
+            }
+        };
+        entries.push(KdbxEntryMove {
+            label,
+            db_from,
+            db_to,
+            old_path: group_entry_path(m.before, old_groups),
+            new_path: group_entry_path(m.after, new_groups),
+            store: Box::new(KdbxStore {
+                settings,
+                username: m.after.username.as_deref().unwrap_or_default(),
+                url: None,
+            }),
+        });
+    }
+    move_each(&entries, settings.secrets.kdbx_read_only);
+}
+
+/// Whether two stored credentials hold the same user name, password and domain.
+#[cfg(feature = "secret-management")]
+fn same_credentials(
+    a: &rustconn_core::models::Credentials,
+    b: &rustconn_core::models::Credentials,
+) -> bool {
+    a.username == b.username && a.domain == b.domain && a.expose_password() == b.expose_password()
+}
+
+#[cfg(feature = "secret-management")]
+fn try_migrate_credentials(
+    config_path: Option<&Path>,
+    old_conns: &[rustconn_core::models::Connection],
+    old_groups: &[rustconn_core::models::ConnectionGroup],
+    new_conns: &[rustconn_core::models::Connection],
+    new_groups: &[rustconn_core::models::ConnectionGroup],
+) -> Result<(), CliError> {
+    // Nothing Vault-sourced changed: no settings read, no backend opened.
+    let settings_needed = new_conns.iter().any(|c| {
+        c.password_source == rustconn_core::models::PasswordSource::Vault
+            && old_conns.iter().any(|o| o.id == c.id)
+    }) || new_groups.iter().any(|g| {
+        g.password_source == Some(rustconn_core::models::PasswordSource::Vault)
+            && old_groups.iter().any(|o| o.id == g.id)
+    });
+    if !settings_needed {
+        return Ok(());
+    }
+    let settings = create_config_manager(config_path)?
+        .load_settings()
+        .map_err(|e| CliError::Config(format!("Failed to load settings: {e}")))?;
+    let backend_type = settings.secrets.preferred_backend;
+    let moves = key_moves(backend_type, old_conns, old_groups, new_conns, new_groups);
+    let group_moves = group_key_moves(backend_type, old_groups, new_groups);
+    if moves.is_empty() && group_moves.is_empty() {
+        return Ok(());
+    }
+
+    let Some(backend) = open_generic_backend(&settings, backend_type)? else {
+        migrate_keepass_entries(&settings, &moves, &group_moves, old_groups, new_groups);
+        return Ok(());
+    };
+
+    let rt = secret_runtime()?;
+    let limit = vault_op_timeout(backend_type);
+    migrate_each(&moves, |m| {
+        let from = vault_keys(m.before, old_groups, backend_type);
+        let to = vault_keys(m.after, new_groups, backend_type);
+        let found = vault_call(
+            rt,
+            limit,
+            retrieve_connection_credentials(&*backend, &from, m.before),
+        )?;
+        let Some(creds) = found else {
+            return Ok(());
+        };
+        // A credential already under the new key is kept. The old one is
+        // deleted only when it holds the same credential.
+        match vault_call(rt, limit, backend.retrieve(&to.primary))? {
+            None => vault_call(rt, limit, backend.store(&to.primary, &creds))?,
+            Some(ref e) if !same_credentials(e, &creds) => {
+                eprintln!(
+                    "Warning: '{}' already has a different stored password under its new name or group; both exist and the old one was kept. Delete the one you do not need.",
+                    m.after.name
+                );
+                return Ok(());
+            }
+            Some(_) => {}
+        }
+        let still_used = new_conns.iter().any(|c| {
+            c.id != m.after.id
+                && c.password_source == rustconn_core::models::PasswordSource::Vault
+                && vault_keys(c, new_groups, backend_type).primary == from.primary
+        });
+        if !still_used {
+            let stale = VaultKeys {
+                primary: from.primary.clone(),
+                legacy: from
+                    .legacy
+                    .iter()
+                    .filter(|k| **k != to.primary)
+                    .cloned()
+                    .collect(),
+            };
+            if let Err(e) = vault_call(rt, limit, delete_connection_credentials(&*backend, &stale))
+            {
+                eprintln!(
+                    "Warning: the old copy of the stored password of '{}' was not removed: {e}",
+                    m.after.name
+                );
+            }
+        }
+        println!("Moved the stored password of '{}'", m.after.name);
+        Ok(())
+    });
+    Ok(())
+}
+
+/// Moves each connection's credential with `move_one`. A failure is a warning
+/// naming the connection, and the rest still move, as [`move_each`] does for
+/// KeePass: the edit is already saved, so a re-run would not retry them.
+#[cfg(feature = "secret-management")]
+fn migrate_each<'a>(
+    moves: &[KeyMove<'a>],
+    mut move_one: impl FnMut(&KeyMove<'a>) -> Result<(), CliError>,
+) {
+    for m in moves {
+        if let Err(e) = move_one(m) {
+            eprintln!(
+                "Warning: the stored password of '{}' was not moved to its new name or group: {e}. \
+                 It is still stored under the old one; set it again with 'rustconn-cli secret set'.",
+                m.after.name
+            );
+        }
+    }
+}
+
+/// How long one vault store, retrieve or delete may take: 10 s for a backend
+/// that answers from this machine, 45 s for one that shells out to a CLI
+/// talking to a remote vault. The same budgets as the GUI's `vault_op_timeout`
+/// (`rustconn/src/vault_ops.rs`, measured in issue #312).
+#[cfg(feature = "secret-management")]
+const fn vault_op_timeout(
+    backend: rustconn_core::config::SecretBackendType,
+) -> std::time::Duration {
+    use rustconn_core::config::SecretBackendType;
+
+    match backend {
+        SecretBackendType::Bitwarden
+        | SecretBackendType::OnePassword
+        | SecretBackendType::Passbolt
+        | SecretBackendType::Pass
+        | SecretBackendType::ProtonPass => std::time::Duration::from_secs(45),
+        SecretBackendType::LibSecret
+        | SecretBackendType::MacOsKeychain
+        | SecretBackendType::KeePassXc
+        | SecretBackendType::KdbxFile
+        | SecretBackendType::EncryptedFile
+        | SecretBackendType::PortableEncryptedFile => std::time::Duration::from_secs(10),
+    }
+}
+
+/// Runs one vault call on `rt`, giving up after `limit`.
+///
+/// # Errors
+///
+/// [`CliError::Secret`] when the call fails or does not finish within `limit`.
+#[cfg(feature = "secret-management")]
+fn vault_call<T, E: std::fmt::Display>(
+    rt: &tokio::runtime::Runtime,
+    limit: std::time::Duration,
+    call: impl std::future::Future<Output = Result<T, E>>,
+) -> Result<T, CliError> {
+    match rt.block_on(async { tokio::time::timeout(limit, call).await }) {
+        Ok(result) => result.map_err(|e| CliError::Secret(e.to_string())),
+        Err(_elapsed) => Err(CliError::Secret(format!(
+            "the secret backend did not answer within {} s",
+            limit.as_secs()
+        ))),
+    }
+}
+
 /// Secret command handler
 ///
 /// # Errors
@@ -1931,5 +2586,593 @@ mod store_message_tests {
             ProtocolConfig::Web(WebConfig::default()),
         );
         assert_eq!(super::entry_url(&web), "https://203.0.113.10:9090");
+    }
+}
+
+#[cfg(all(test, feature = "secret-management"))]
+mod generic_move_tests {
+    use std::time::Duration;
+
+    use rustconn_core::models::Connection;
+
+    use super::{KeyMove, migrate_each, secret_runtime, vault_call};
+    use crate::error::CliError;
+
+    #[test]
+    fn a_hung_backend_call_ends_as_a_secret_error() {
+        let rt = secret_runtime().unwrap();
+        let hung = std::future::pending::<Result<(), String>>();
+        let err = vault_call(rt, Duration::from_millis(20), hung).unwrap_err();
+        assert!(matches!(err, CliError::Secret(ref m) if m.contains("did not answer")));
+    }
+
+    #[test]
+    fn a_failed_backend_call_keeps_its_message() {
+        let rt = secret_runtime().unwrap();
+        let failed = async { Err::<(), _>("locked") };
+        let err = vault_call(rt, Duration::from_secs(1), failed).unwrap_err();
+        assert!(matches!(err, CliError::Secret(ref m) if m == "locked"));
+    }
+
+    #[test]
+    fn one_failed_move_does_not_stop_the_next() {
+        let conns: Vec<Connection> = ["one", "two", "three"]
+            .into_iter()
+            .map(|n| Connection::new_ssh(n.to_string(), "10.0.0.1".to_string(), 22))
+            .collect();
+        let moves: Vec<KeyMove<'_>> = conns
+            .iter()
+            .map(|c| KeyMove {
+                before: c,
+                after: c,
+            })
+            .collect();
+        let mut attempted = Vec::new();
+        migrate_each(&moves, |m| {
+            attempted.push(m.after.name.clone());
+            if m.after.name == "one" {
+                Err(CliError::Secret("locked".into()))
+            } else {
+                Ok(())
+            }
+        });
+        assert_eq!(attempted, ["one", "two", "three"]);
+    }
+}
+
+#[cfg(all(test, feature = "secret-management"))]
+mod key_move_tests {
+    use rustconn_core::config::SecretBackendType;
+    use rustconn_core::models::{Connection, ConnectionGroup, PasswordSource};
+
+    use super::key_moves;
+
+    fn setup() -> (Connection, ConnectionGroup, ConnectionGroup) {
+        let prod = ConnectionGroup::new("Prod".to_string());
+        let dev = ConnectionGroup::new("Dev".to_string());
+        let mut conn = Connection::new_ssh("db".to_string(), "10.0.0.5".to_string(), 22);
+        conn.group_id = Some(prod.id);
+        conn.password_source = PasswordSource::Vault;
+        (conn, prod, dev)
+    }
+
+    fn moved(
+        backend: SecretBackendType,
+        before: &Connection,
+        old_groups: &[ConnectionGroup],
+        after: &Connection,
+        new_groups: &[ConnectionGroup],
+    ) -> usize {
+        key_moves(
+            backend,
+            std::slice::from_ref(before),
+            old_groups,
+            std::slice::from_ref(after),
+            new_groups,
+        )
+        .len()
+    }
+
+    /// A group move strands the password on the keyring, the Keychain and
+    /// KeePass, whose keys carry the group path, and on no flat backend.
+    #[test]
+    fn a_group_move_moves_only_path_keyed_backends() {
+        let (before, prod, dev) = setup();
+        let groups = [prod, dev.clone()];
+        let mut after = before.clone();
+        after.group_id = Some(dev.id);
+        for backend in [
+            SecretBackendType::LibSecret,
+            SecretBackendType::MacOsKeychain,
+            SecretBackendType::KeePassXc,
+            SecretBackendType::KdbxFile,
+        ] {
+            assert_eq!(
+                moved(backend, &before, &groups, &after, &groups),
+                1,
+                "{backend:?}"
+            );
+        }
+        for backend in [SecretBackendType::Bitwarden, SecretBackendType::Pass] {
+            assert_eq!(
+                moved(backend, &before, &groups, &after, &groups),
+                0,
+                "{backend:?}"
+            );
+        }
+    }
+
+    /// A rename changes the key on every backend.
+    #[test]
+    fn a_rename_moves_every_backend() {
+        let (before, prod, dev) = setup();
+        let groups = [prod, dev];
+        let mut after = before.clone();
+        after.name = "db-new".to_string();
+        for backend in [
+            SecretBackendType::LibSecret,
+            SecretBackendType::KeePassXc,
+            SecretBackendType::Bitwarden,
+            SecretBackendType::Pass,
+        ] {
+            assert_eq!(
+                moved(backend, &before, &groups, &after, &groups),
+                1,
+                "{backend:?}"
+            );
+        }
+    }
+
+    /// Renaming the group the connection sits in moves a path-keyed key.
+    #[test]
+    fn a_group_rename_moves_the_connections_beneath_it() {
+        let (conn, prod, dev) = setup();
+        let old_groups = [prod.clone(), dev.clone()];
+        let mut renamed = prod;
+        renamed.name = "Production".to_string();
+        let new_groups = [renamed, dev];
+        assert_eq!(
+            moved(
+                SecretBackendType::LibSecret,
+                &conn,
+                &old_groups,
+                &conn,
+                &new_groups
+            ),
+            1
+        );
+        assert_eq!(
+            moved(
+                SecretBackendType::Bitwarden,
+                &conn,
+                &old_groups,
+                &conn,
+                &new_groups
+            ),
+            0
+        );
+    }
+
+    /// No stored password, no unchanged key, no move.
+    #[test]
+    fn nothing_moves_without_a_vault_password_or_a_key_change() {
+        let (mut before, prod, dev) = setup();
+        let groups = [prod, dev.clone()];
+        assert_eq!(
+            moved(
+                SecretBackendType::LibSecret,
+                &before,
+                &groups,
+                &before,
+                &groups
+            ),
+            0
+        );
+        before.password_source = PasswordSource::Prompt;
+        let mut after = before.clone();
+        after.group_id = Some(dev.id);
+        assert_eq!(
+            moved(
+                SecretBackendType::LibSecret,
+                &before,
+                &groups,
+                &after,
+                &groups
+            ),
+            0
+        );
+    }
+}
+
+#[cfg(all(test, feature = "secret-management"))]
+mod group_key_move_tests {
+    use rustconn_core::config::SecretBackendType;
+    use rustconn_core::models::{ConnectionGroup, PasswordSource};
+
+    use super::group_key_moves;
+
+    /// Root -> Child -> Leaf, each with a Vault password.
+    fn tree() -> Vec<ConnectionGroup> {
+        let root = ConnectionGroup::new("Root".to_string());
+        let child = ConnectionGroup::with_parent("Child".to_string(), root.id);
+        let leaf = ConnectionGroup::with_parent("Leaf".to_string(), child.id);
+        let mut groups = vec![root, child, leaf];
+        for g in &mut groups {
+            g.password_source = Some(PasswordSource::Vault);
+        }
+        groups
+    }
+
+    fn names(
+        backend: SecretBackendType,
+        old: &[ConnectionGroup],
+        new: &[ConnectionGroup],
+    ) -> Vec<String> {
+        let mut v: Vec<_> = group_key_moves(backend, old, new)
+            .iter()
+            .map(|m| m.after.name.clone())
+            .collect();
+        v.sort();
+        v
+    }
+
+    /// Renaming the root changes the path of the root and of every group below.
+    #[test]
+    fn a_root_rename_moves_the_group_and_every_descendant() {
+        let old = tree();
+        let mut new = old.clone();
+        new[0].name = "Top".to_string();
+        assert_eq!(
+            names(SecretBackendType::KeePassXc, &old, &new),
+            ["Child", "Leaf", "Top"]
+        );
+    }
+
+    /// Renaming a middle group leaves the root alone.
+    #[test]
+    fn a_nested_rename_leaves_the_ancestors() {
+        let old = tree();
+        let mut new = old.clone();
+        new[1].name = "Kid".to_string();
+        assert_eq!(
+            names(SecretBackendType::KdbxFile, &old, &new),
+            ["Kid", "Leaf"]
+        );
+    }
+
+    /// Re-parenting a middle group to the top moves it and the group below it.
+    #[test]
+    fn a_reparent_moves_the_group_and_its_descendants() {
+        let old = tree();
+        let mut new = old.clone();
+        new[1].parent_id = None;
+        assert_eq!(
+            names(SecretBackendType::KeePassXc, &old, &new),
+            ["Child", "Leaf"]
+        );
+    }
+
+    /// A group without a Vault password has no entry to move.
+    #[test]
+    fn a_group_without_a_vault_password_is_skipped() {
+        let mut old = tree();
+        old[1].password_source = Some(PasswordSource::Prompt);
+        old[2].password_source = None;
+        let mut new = old.clone();
+        new[0].name = "Top".to_string();
+        assert_eq!(names(SecretBackendType::KeePassXc, &old, &new), ["Top"]);
+    }
+
+    /// Off KeePass a group credential is keyed by UUID: nothing moves.
+    #[test]
+    fn other_backends_key_groups_by_uuid_and_move_nothing() {
+        let old = tree();
+        let mut new = old.clone();
+        new[0].name = "Top".to_string();
+        for backend in [
+            SecretBackendType::LibSecret,
+            SecretBackendType::MacOsKeychain,
+            SecretBackendType::Bitwarden,
+            SecretBackendType::Pass,
+        ] {
+            assert!(names(backend, &old, &new).is_empty(), "{backend:?}");
+        }
+    }
+
+    /// No change, and a group that did not exist before, move nothing.
+    #[test]
+    fn unchanged_and_new_groups_are_skipped() {
+        let old = tree();
+        assert!(names(SecretBackendType::KeePassXc, &old, &old).is_empty());
+        let mut new = old.clone();
+        let mut fresh = ConnectionGroup::new("Fresh".to_string());
+        fresh.password_source = Some(PasswordSource::Vault);
+        new.push(fresh);
+        assert!(names(SecretBackendType::KeePassXc, &old, &new).is_empty());
+    }
+}
+
+#[cfg(all(test, feature = "secret-management"))]
+mod kdbx_copy_tests {
+    use std::cell::RefCell;
+    use std::path::Path;
+
+    use secrecy::{ExposeSecret, SecretString};
+
+    use super::{
+        CopyOutcome, EntryStore, KdbxEntryMove, KdbxMovePlan, copy_then_delete, kdbx_move_plan,
+        move_each,
+    };
+
+    const OLD: &str = "/vault/old.kdbx";
+    const NEW: &str = "/vault/new.kdbx";
+
+    /// An in-memory pair of databases that records every call in order.
+    #[derive(Default)]
+    struct Fake {
+        entries: RefCell<Vec<(String, String, String)>>,
+        calls: RefCell<Vec<String>>,
+        fail_read_on: Option<&'static str>,
+        fail_save: bool,
+        fail_delete: bool,
+        /// Entry names whose rename fails, like `keepassxc-cli mv` of a missing one.
+        fail_rename_of: Vec<&'static str>,
+    }
+
+    impl Fake {
+        fn with(db: &str, name: &str, password: &str) -> Self {
+            let fake = Self::default();
+            fake.entries
+                .borrow_mut()
+                .push((db.into(), name.into(), password.into()));
+            fake
+        }
+
+        fn has(&self, db: &str, name: &str) -> Option<String> {
+            self.entries
+                .borrow()
+                .iter()
+                .find(|(d, n, _)| d == db && n == name)
+                .map(|(_, _, p)| p.clone())
+        }
+    }
+
+    impl EntryStore for Fake {
+        fn read(&self, db: &Path, name: &str) -> Result<Option<SecretString>, String> {
+            let db = db.to_string_lossy();
+            let db = db.as_ref();
+            self.calls.borrow_mut().push(format!("read {db}"));
+            if self.fail_read_on == Some(db) {
+                return Err("cannot unlock".into());
+            }
+            Ok(self.has(db, name).map(SecretString::from))
+        }
+
+        fn save(&self, db: &Path, name: &str, password: &SecretString) -> Result<(), String> {
+            let db = db.to_string_lossy();
+            let db = db.as_ref();
+            self.calls.borrow_mut().push(format!("save {db}"));
+            if self.fail_save {
+                return Err("disk full".into());
+            }
+            self.entries.borrow_mut().push((
+                db.into(),
+                name.into(),
+                password.expose_secret().to_string(),
+            ));
+            Ok(())
+        }
+
+        fn delete(&self, db: &Path, name: &str) -> Result<(), String> {
+            let db = db.to_string_lossy();
+            let db = db.as_ref();
+            self.calls.borrow_mut().push(format!("delete {db}"));
+            if self.fail_delete {
+                return Err("locked".into());
+            }
+            self.entries
+                .borrow_mut()
+                .retain(|(d, n, _)| !(d == db && n == name));
+            Ok(())
+        }
+
+        fn rename(&self, db: &Path, old: &str, new: &str) -> Result<(), String> {
+            let db = db.to_string_lossy();
+            self.calls.borrow_mut().push(format!("rename {old}"));
+            if self.fail_rename_of.contains(&old) {
+                return Err(format!("Could not find entry with path {old}"));
+            }
+            for e in self.entries.borrow_mut().iter_mut() {
+                if e.0 == db && e.1 == old {
+                    e.1 = new.to_string();
+                }
+            }
+            Ok(())
+        }
+    }
+
+    /// Lets several entry moves share one fake database.
+    struct Shared<'a>(&'a Fake);
+
+    impl EntryStore for Shared<'_> {
+        fn read(&self, db: &Path, name: &str) -> Result<Option<SecretString>, String> {
+            self.0.read(db, name)
+        }
+        fn save(&self, db: &Path, name: &str, pw: &SecretString) -> Result<(), String> {
+            self.0.save(db, name, pw)
+        }
+        fn delete(&self, db: &Path, name: &str) -> Result<(), String> {
+            self.0.delete(db, name)
+        }
+        fn rename(&self, db: &Path, old: &str, new: &str) -> Result<(), String> {
+            self.0.rename(db, old, new)
+        }
+    }
+
+    fn rename_move<'a>(fake: &'a Fake, from: &str, to: &str) -> KdbxEntryMove<'a> {
+        KdbxEntryMove {
+            label: format!("'{from}'"),
+            db_from: OLD.into(),
+            db_to: OLD.into(),
+            old_path: format!("RustConn/{from}"),
+            new_path: format!("RustConn/{to}"),
+            store: Box::new(Shared(fake)),
+        }
+    }
+
+    fn run(fake: &Fake) -> Result<CopyOutcome, String> {
+        copy_then_delete(
+            fake,
+            Path::new(OLD),
+            Path::new(NEW),
+            "A/db (ssh)",
+            "B/db (ssh)",
+        )
+    }
+
+    #[test]
+    fn plan_renames_in_the_same_database_and_copies_across() {
+        let (old, new) = (Path::new(OLD), Path::new(NEW));
+        assert_eq!(kdbx_move_plan(old, old, false), KdbxMovePlan::Rename);
+        assert_eq!(kdbx_move_plan(old, new, false), KdbxMovePlan::Copy);
+    }
+
+    #[test]
+    fn plan_keeps_the_entry_when_a_read_only_database_is_involved() {
+        let (old, new) = (Path::new(OLD), Path::new(NEW));
+        assert_eq!(kdbx_move_plan(old, new, true), KdbxMovePlan::KeepOld);
+        // Same database: the rename itself reports the read-only refusal.
+        assert_eq!(kdbx_move_plan(old, old, true), KdbxMovePlan::Rename);
+    }
+
+    #[test]
+    fn the_old_entry_goes_only_after_the_new_one_is_saved() {
+        let fake = Fake::with(OLD, "A/db (ssh)", "pw");
+        assert_eq!(run(&fake), Ok(CopyOutcome::Moved));
+        assert_eq!(
+            *fake.calls.borrow(),
+            [
+                format!("read {OLD}"),
+                format!("read {NEW}"),
+                format!("save {NEW}"),
+                format!("delete {OLD}")
+            ]
+        );
+        assert_eq!(fake.has(NEW, "B/db (ssh)").as_deref(), Some("pw"));
+        assert_eq!(fake.has(OLD, "A/db (ssh)"), None);
+    }
+
+    #[test]
+    fn a_failed_save_deletes_nothing() {
+        let mut fake = Fake::with(OLD, "A/db (ssh)", "pw");
+        fake.fail_save = true;
+        assert_eq!(run(&fake), Err("disk full".to_string()));
+        assert_eq!(fake.has(OLD, "A/db (ssh)").as_deref(), Some("pw"));
+        assert!(!fake.calls.borrow().iter().any(|c| c.starts_with("delete")));
+    }
+
+    #[test]
+    fn a_target_that_cannot_be_opened_is_not_written_and_keeps_the_old_entry() {
+        let mut fake = Fake::with(OLD, "A/db (ssh)", "pw");
+        fake.fail_read_on = Some(NEW);
+        assert_eq!(run(&fake), Err("cannot unlock".to_string()));
+        assert_eq!(fake.has(OLD, "A/db (ssh)").as_deref(), Some("pw"));
+        assert!(!fake.calls.borrow().iter().any(|c| c.starts_with("save")));
+    }
+
+    #[test]
+    fn the_same_password_already_in_the_new_database_lets_the_old_entry_go() {
+        let fake = Fake::with(OLD, "A/db (ssh)", "pw");
+        fake.entries
+            .borrow_mut()
+            .push((NEW.into(), "B/db (ssh)".into(), "pw".into()));
+        assert_eq!(run(&fake), Ok(CopyOutcome::Moved));
+        assert_eq!(fake.has(NEW, "B/db (ssh)").as_deref(), Some("pw"));
+        assert_eq!(fake.has(OLD, "A/db (ssh)"), None);
+        assert!(!fake.calls.borrow().iter().any(|c| c.starts_with("save")));
+    }
+
+    #[test]
+    fn a_different_password_in_the_new_database_keeps_both_entries() {
+        let fake = Fake::with(OLD, "A/db (ssh)", "old");
+        fake.entries
+            .borrow_mut()
+            .push((NEW.into(), "B/db (ssh)".into(), "other".into()));
+        assert_eq!(run(&fake), Ok(CopyOutcome::DifferentKept));
+        assert_eq!(fake.has(NEW, "B/db (ssh)").as_deref(), Some("other"));
+        assert_eq!(fake.has(OLD, "A/db (ssh)").as_deref(), Some("old"));
+        assert!(!fake.calls.borrow().iter().any(|c| c.starts_with("delete")));
+    }
+
+    #[test]
+    fn a_legacy_entry_in_the_target_is_not_the_entry_at_the_new_path() {
+        // The real reader is exact; the fake models a database whose only
+        // match is a legacy name, which an exact read does not see.
+        let fake = Fake::with(OLD, "A/db (ssh)", "pw");
+        fake.entries
+            .borrow_mut()
+            .push((NEW.into(), "B/db".into(), "someone else's".into()));
+        assert_eq!(run(&fake), Ok(CopyOutcome::Moved));
+        assert_eq!(fake.has(NEW, "B/db (ssh)").as_deref(), Some("pw"));
+        assert_eq!(fake.has(NEW, "B/db").as_deref(), Some("someone else's"));
+        assert_eq!(fake.has(OLD, "A/db (ssh)"), None);
+    }
+
+    #[test]
+    fn credentials_are_the_same_only_when_every_field_matches() {
+        use rustconn_core::models::Credentials;
+        let a = Credentials::with_password("u", "pw");
+        assert!(super::same_credentials(
+            &a,
+            &Credentials::with_password("u", "pw")
+        ));
+        assert!(!super::same_credentials(
+            &a,
+            &Credentials::with_password("u", "x")
+        ));
+        assert!(!super::same_credentials(
+            &a,
+            &Credentials::with_password("v", "pw")
+        ));
+    }
+
+    #[test]
+    fn an_entry_that_was_never_stored_moves_nothing() {
+        let fake = Fake::default();
+        assert_eq!(run(&fake), Ok(CopyOutcome::NothingToMove));
+        assert_eq!(*fake.calls.borrow(), [format!("read {OLD}")]);
+    }
+
+    #[test]
+    fn a_failed_delete_leaves_both_copies_and_says_so() {
+        let mut fake = Fake::with(OLD, "A/db (ssh)", "pw");
+        fake.fail_delete = true;
+        assert_eq!(run(&fake), Ok(CopyOutcome::CopiedOldKept("locked".into())));
+        assert_eq!(fake.has(NEW, "B/db (ssh)").as_deref(), Some("pw"));
+        assert_eq!(fake.has(OLD, "A/db (ssh)").as_deref(), Some("pw"));
+    }
+
+    #[test]
+    fn a_rename_of_a_missing_entry_is_skipped_without_touching_the_database() {
+        let fake = Fake::default();
+        let moves = [rename_move(&fake, "A/none (ssh)", "B/none (ssh)")];
+        move_each(&moves, false);
+        assert_eq!(*fake.calls.borrow(), [format!("read {OLD}")]);
+    }
+
+    #[test]
+    fn one_failed_rename_does_not_stop_the_next() {
+        let mut fake = Fake::with(OLD, "A/one (ssh)", "p1");
+        fake.entries
+            .borrow_mut()
+            .push((OLD.into(), "A/two (ssh)".into(), "p2".into()));
+        fake.fail_rename_of = vec!["A/one (ssh)"];
+        let moves = [
+            rename_move(&fake, "A/one (ssh)", "B/one (ssh)"),
+            rename_move(&fake, "A/two (ssh)", "B/two (ssh)"),
+        ];
+        move_each(&moves, false);
+        assert_eq!(fake.has(OLD, "A/one (ssh)").as_deref(), Some("p1"));
+        assert_eq!(fake.has(OLD, "B/two (ssh)").as_deref(), Some("p2"));
     }
 }

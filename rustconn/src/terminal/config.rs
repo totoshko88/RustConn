@@ -62,6 +62,12 @@ pub fn configure_terminal_with_settings(terminal: &Terminal, settings: &Terminal
     // the output stream, which has no `TerminalSettings` of its own.
     super::osc52::set_enabled(settings.allow_osc52_clipboard);
 
+    // Plain right-click menu override while a program captures mouse events.
+    // Recorded as a global for the same reason as the flags above: the gesture
+    // that reads it fires per press with no `TerminalSettings` at hand, so a
+    // Preferences change applies to sessions that are already open.
+    RIGHT_CLICK_MENU_WHEN_CAPTURED.with(|flag| flag.set(settings.right_click_menu_when_captured));
+
     // Ctrl+click link opening follows the same hyperlinks setting; recorded as a
     // global so already-open sessions follow a change, like osc52 above, and
     // this terminal's link regex is added or removed to match.
@@ -222,6 +228,19 @@ fn setup_keyboard_shortcuts(terminal: &Terminal) {
         glib::Propagation::Proceed
     });
     terminal.add_controller(controller);
+}
+
+thread_local! {
+    /// Whether a plain right-click opens the context menu even while the
+    /// running program captures mouse events. Mirrors
+    /// `TerminalSettings::right_click_menu_when_captured`; read per press, so
+    /// a change in Preferences applies to sessions that are already open. GTK
+    /// is single-threaded, so a thread-local is the whole-process value here —
+    /// the same reasoning as the safe-paste and OSC 52 flags. Written by
+    /// `configure_terminal_with_settings`, which the settings dialog re-runs on
+    /// save; read by the gesture in `setup_context_menu`.
+    static RIGHT_CLICK_MENU_WHEN_CAPTURED: std::cell::Cell<bool> =
+        const { std::cell::Cell::new(false) };
 }
 
 /// Sets up context menu using VTE's native `set_context_menu_model` API.
@@ -395,6 +414,89 @@ pub(crate) fn setup_context_menu(
 
     // Let VTE handle the right-click popover natively.
     terminal.set_context_menu_model(Some(&menu));
+
+    // Plain right-click while the program captures mouse events (tmux with
+    // `mouse on`, a TUI with clickable areas): opt-in override
+    // (`right_click_menu_when_captured`). VTE hands the right button to the
+    // program when the program reports the mouse, so its own menu paths —
+    // Shift+right-click and the Menu key — are all the plain-click user gets
+    // otherwise, and nothing points at them. Capture phase and a claim on the
+    // press: VTE's own click gesture would forward the press (and, claimed,
+    // never see the release), so the program loses this button for as long as
+    // the setting is on — the price the setting's documentation names.
+    // Modified right-clicks stay unclaimed so VTE's Shift+right-click menu and
+    // every program binding on a modified button keep working, and the flag is
+    // read per press so a Preferences change applies to open sessions.
+    let menu_for_gesture = menu;
+    // Weak, so the controller the terminal owns does not own the terminal
+    // (the same reasoning as `selection_hold.rs`).
+    let term_for_gesture = terminal.downgrade();
+    let popover_slot: Rc<RefCell<Option<gtk4::PopoverMenu>>> = Rc::new(RefCell::new(None));
+    // The cached popover is a child of the terminal: unparent it when the
+    // terminal goes away, so GTK does not finalize a widget with a child left
+    // (as `PlaybackToolbar`'s `Drop` does for its popover). Not on `closed`:
+    // the activated item's "terminal.*" action resolves through the popover's
+    // parent and runs after `closed`.
+    {
+        let popover_slot = Rc::clone(&popover_slot);
+        terminal.connect_destroy(move |_| {
+            if let Some(popover) = popover_slot.borrow_mut().take() {
+                popover.unparent();
+            }
+        });
+    }
+    let gesture = gtk4::GestureClick::new();
+    gesture.set_button(gdk::BUTTON_SECONDARY);
+    gesture.set_propagation_phase(gtk4::PropagationPhase::Capture);
+    {
+        let popover_slot = Rc::clone(&popover_slot);
+        gesture.connect_pressed(move |gesture, _n_press, x, y| {
+            if !RIGHT_CLICK_MENU_WHEN_CAPTURED.with(std::cell::Cell::get) {
+                return;
+            }
+            // Any modifier: leave the click to VTE. Shift+right-click is its
+            // own context-menu path (the same model), and the other modifiers
+            // belong to the program or are unused. GTK 4's default accelerator
+            // mask is exactly Shift, Control, Alt, Super, Hyper and Meta.
+            let modifiers =
+                gesture.current_event_state() & gtk4::accelerator_get_default_mod_mask();
+            if !modifiers.is_empty() {
+                return;
+            }
+            let Some(term_for_gesture) = term_for_gesture.upgrade() else {
+                return;
+            };
+            gesture.set_state(gtk4::EventSequenceState::Claimed);
+            let mut slot = popover_slot.borrow_mut();
+            // Built on first use and kept for the terminal's lifetime, the way
+            // VTE keeps the popover it builds from this same model: the
+            // "terminal.*" actions resolve through the action group above,
+            // which the popover sees by being parented to the terminal.
+            let popover = slot.get_or_insert_with(|| {
+                let popover = gtk4::PopoverMenu::from_model(Some(&menu_for_gesture));
+                popover.add_css_class("context-menu");
+                popover.set_has_arrow(false);
+                popover
+            });
+            if popover.parent().is_none() {
+                popover.set_parent(&term_for_gesture);
+            }
+            // The anchor and the side VTE's own menu uses (vte 0.76,
+            // `Widget::show_context_menu`): a point at the click, flipping to
+            // the trailing side in right-to-left locales.
+            popover.set_halign(
+                if term_for_gesture.direction() == gtk4::TextDirection::Rtl {
+                    gtk4::Align::End
+                } else {
+                    gtk4::Align::Start
+                },
+            );
+            popover.set_pointing_to(Some(&gdk::Rectangle::new(x as i32, y as i32, 1, 1)));
+            popover.popup();
+        });
+    }
+    terminal.add_controller(gesture);
+
     Some(reconnect_item)
 }
 

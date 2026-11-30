@@ -8,6 +8,7 @@ mod codec;
 mod completions;
 #[cfg(feature = "client-launch")]
 mod connect;
+mod credential_move;
 mod delete;
 mod duplicate;
 mod dynamic_folder;

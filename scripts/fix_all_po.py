@@ -7,7 +7,8 @@ import os
 import re
 import subprocess
 
-po_dir = os.path.dirname(os.path.abspath(__file__))
+# The catalogues live in po/, next to scripts/ (this file's directory).
+po_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'po')
 
 def parse_and_deduplicate(filepath):
     """Parse a .po file, remove duplicate msgid entries, return cleaned content."""

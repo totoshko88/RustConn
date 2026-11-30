@@ -19,8 +19,31 @@ use tokio::process::Command;
 use crate::config::NetworkSettings;
 use crate::models::{Connection, ConnectionGroup, PasswordSource, ProtocolConfig, SshConfig};
 
-/// Largest file we will download or upload.
-const MAX_FILE_BYTES: u64 = 16 * 1024 * 1024;
+/// Largest file we will download or upload, unless overridden.
+const DEFAULT_MAX_FILE_BYTES: u64 = 16 * 1024 * 1024;
+
+/// Smallest and largest value `RUSTCONN_REMOTE_EDIT_MAX_BYTES` may take. The
+/// whole file is held in memory while it is compared and uploaded, so the
+/// ceiling keeps a typo from asking for gigabytes.
+const MIN_FILE_BYTES: u64 = 1024 * 1024;
+const MAX_FILE_BYTES_CEILING: u64 = 256 * 1024 * 1024;
+
+/// Environment variable that raises or lowers the file size limit, in bytes.
+pub const MAX_BYTES_ENV: &str = "RUSTCONN_REMOTE_EDIT_MAX_BYTES";
+
+/// Largest file we will download or upload: 16 MiB, or the value of
+/// [`MAX_BYTES_ENV`] clamped to 1 MiB..256 MiB. An unparsable value is ignored.
+fn max_file_bytes() -> u64 {
+    limit_from(std::env::var(MAX_BYTES_ENV).ok().as_deref())
+}
+
+fn limit_from(value: Option<&str>) -> u64 {
+    value
+        .and_then(|v| v.trim().parse::<u64>().ok())
+        .map_or(DEFAULT_MAX_FILE_BYTES, |v| {
+            v.clamp(MIN_FILE_BYTES, MAX_FILE_BYTES_CEILING)
+        })
+}
 
 /// Upper bound for one `sftp`/`scp` run (connect, auth and the transfer).
 const TRANSFER_TIMEOUT: Duration = Duration::from_secs(120);
@@ -100,7 +123,9 @@ pub enum RemoteEditorError {
     #[error("the transfer did not finish within {0} seconds; check that the host is reachable")]
     Timeout(u64),
     /// The remote file is larger than the download limit.
-    #[error("the remote file is larger than the {limit} byte download limit")]
+    #[error(
+        "the remote file is larger than the {limit} byte download limit (raise it with RUSTCONN_REMOTE_EDIT_MAX_BYTES)"
+    )]
     DownloadTooLarge {
         /// Maximum allowed size in bytes.
         limit: u64,
@@ -112,7 +137,9 @@ pub enum RemoteEditorError {
     #[error("failed to save a copy: {0}")]
     SaveCopy(std::io::Error),
     /// The local copy grew past the upload limit.
-    #[error("file is too large to upload ({size} bytes, limit {limit} bytes)")]
+    #[error(
+        "file is too large to upload ({size} bytes, limit {limit} bytes; raise it with RUSTCONN_REMOTE_EDIT_MAX_BYTES)"
+    )]
     FileTooLarge {
         /// Actual size in bytes.
         size: u64,
@@ -265,7 +292,7 @@ impl RemoteEditor {
             &target,
             &batch_path,
             &err_path,
-            Some((&local_path, MAX_FILE_BYTES)),
+            Some((&local_path, max_file_bytes())),
             || scp_transfer(&target, remote_path, &local_path, false, &err_path),
         )
         .await?;
@@ -274,9 +301,9 @@ impl RemoteEditor {
         let bytes = tokio::fs::read(&local_path)
             .await
             .map_err(RemoteEditorError::ReadLocal)?;
-        if bytes.len() as u64 > MAX_FILE_BYTES {
+        if bytes.len() as u64 > max_file_bytes() {
             return Err(RemoteEditorError::DownloadTooLarge {
-                limit: MAX_FILE_BYTES,
+                limit: max_file_bytes(),
             });
         }
         let original_len = bytes.len() as u64;
@@ -315,10 +342,10 @@ impl RemoteEditor {
         }
 
         let size = bytes.len() as u64;
-        if size > MAX_FILE_BYTES {
+        if size > max_file_bytes() {
             return Err(RemoteEditorError::FileTooLarge {
                 size,
-                limit: MAX_FILE_BYTES,
+                limit: max_file_bytes(),
             });
         }
 
@@ -677,7 +704,7 @@ impl RunError {
             Self::Spawn(e) | Self::Wait(e) => RemoteEditorError::SftpSpawn(e),
             Self::Timeout => RemoteEditorError::Timeout(TRANSFER_TIMEOUT.as_secs()),
             Self::TooLarge => RemoteEditorError::DownloadTooLarge {
-                limit: MAX_FILE_BYTES,
+                limit: max_file_bytes(),
             },
         }
     }
@@ -726,7 +753,7 @@ async fn scp_transfer(
         return Err(RemoteEditorError::UnsafeScpPath);
     }
     let argv = scp_argv(target, remote_path, local, upload);
-    let watch = (!upload).then_some((local, MAX_FILE_BYTES));
+    let watch = (!upload).then_some((local, max_file_bytes()));
     match run(target.command("scp", &argv), err_path, watch).await {
         Ok(status) if status.success() => Ok(()),
         Ok(status) => Err(RemoteEditorError::ScpFailed {
@@ -755,6 +782,15 @@ fn is_unchanged(original_len: u64, original_hash: u64, bytes: &[u8]) -> bool {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn size_limit_defaults_and_clamps() {
+        assert_eq!(limit_from(None), DEFAULT_MAX_FILE_BYTES);
+        assert_eq!(limit_from(Some("junk")), DEFAULT_MAX_FILE_BYTES);
+        assert_eq!(limit_from(Some(" 33554432 ")), 32 * 1024 * 1024);
+        assert_eq!(limit_from(Some("1")), MIN_FILE_BYTES);
+        assert_eq!(limit_from(Some("99999999999")), MAX_FILE_BYTES_CEILING);
+    }
+
     use super::*;
     use crate::models::{SshAuthMethod, SshKeySource};
 

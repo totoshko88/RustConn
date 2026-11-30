@@ -1128,6 +1128,15 @@ togglebutton.broadcasting image {
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
 }
 
+/* A toolbar anchored to the bottom edge (Settings > Session toolbar position):
+ * round the top corners instead of the bottom ones and cast the shadow upwards.
+ * Same specificity as the rule above, so it must stay after it. */
+.rdp-toolbar-overlay.toolbar-anchor-bottom,
+.web-toolbar-overlay.toolbar-anchor-bottom {
+    border-radius: 8px 8px 0 0;
+    box-shadow: 0 -1px 4px rgba(0, 0, 0, 0.28);
+}
+
 /* Toolbar reveal handle — small arrow indicator along the top edge that
  * triggers the floating toolbar on hover/click. Kept unobtrusive so it
  * does not interfere with the remote desktop or window controls.

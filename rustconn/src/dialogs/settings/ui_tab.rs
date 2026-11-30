@@ -7,7 +7,7 @@ use libadwaita as adw;
 use rustconn_core::config::{
     ColorScheme, RendererPreference, SIDEBAR_ROW_MARGIN_MAX, SIDEBAR_ROW_MARGIN_MIN,
     SIDEBAR_WIDTH_DEFAULT, SIDEBAR_WIDTH_MAX, SIDEBAR_WIDTH_MIN, SessionRestoreSettings,
-    SidebarFontSize, StartupAction, UiSettings, clamp_sidebar_width,
+    SessionToolbarHandlePosition, SidebarFontSize, StartupAction, UiSettings, clamp_sidebar_width,
 };
 use rustconn_core::models::Connection;
 
@@ -95,6 +95,8 @@ pub fn create_ui_page() -> (
     // show_directional_tab_close
     adw::SwitchRow,
     adw::SwitchRow,
+    // session_toolbar_handle_position
+    adw::ComboRow,
     // open_tunnelled_browser_in_embedded
     adw::SwitchRow,
     // tunnel_browser_start_url
@@ -293,6 +295,28 @@ pub fn create_ui_page() -> (
         ))
         .build();
     appearance_group.add(&reveal_toolbar_on_hover);
+
+    // Where the compacted session-toolbar handle sits while auto-hidden. Top
+    // centre (the default) is where the remote's own title bar and the embedded
+    // browser's tab row live; the other positions move the handle off that spot.
+    let handle_position_labels = [
+        i18n("Top centre"),
+        i18n("Top left"),
+        i18n("Top right"),
+        i18n("Bottom centre"),
+        i18n("Bottom left"),
+        i18n("Bottom right"),
+    ];
+    let handle_position_label_refs: Vec<&str> =
+        handle_position_labels.iter().map(String::as_str).collect();
+    let session_toolbar_handle_position = adw::ComboRow::builder()
+        .title(i18n("Session toolbar position"))
+        .subtitle(i18n(
+            "Handle position in RDP, VNC and browser sessions opened afterwards",
+        ))
+        .model(&StringList::new(&handle_position_label_refs))
+        .build();
+    appearance_group.add(&session_toolbar_handle_position);
 
     // Live preview: both toggles feed the same recompute so the effect is
     // visible before the dialog is saved.
@@ -720,6 +744,7 @@ pub fn create_ui_page() -> (
         hide_split_pane_hover_controls,
         show_directional_tab_close,
         reveal_toolbar_on_hover,
+        session_toolbar_handle_position,
         open_tunnelled_browser_in_embedded,
         tunnel_start_url_row,
         tunnel_start_preset,
@@ -790,6 +815,7 @@ pub fn load_ui_settings(
     hide_split_pane_hover_controls: &adw::SwitchRow,
     show_directional_tab_close: &adw::SwitchRow,
     reveal_toolbar_on_hover: &adw::SwitchRow,
+    session_toolbar_handle_position: &adw::ComboRow,
     open_tunnelled_browser_in_embedded: &adw::SwitchRow,
     tunnel_start_url_row: &adw::EntryRow,
     tunnel_start_preset: &DropDown,
@@ -899,6 +925,10 @@ pub fn load_ui_settings(
     // the saved behaviour without waiting for the dialog to be saved.
     reveal_toolbar_on_hover.set_active(settings.reveal_session_toolbar_on_hover);
     crate::app::set_reveal_toolbar_on_hover(settings.reveal_session_toolbar_on_hover);
+    session_toolbar_handle_position.set_selected(handle_position_to_index(
+        settings.session_toolbar_handle_position,
+    ));
+    crate::app::set_session_toolbar_handle_position(settings.session_toolbar_handle_position);
     // Sync the Rendering combo with the saved preference. An unknown variant
     // (a config from a newer build) falls back to the first row, Automatic.
     let renderer_index = RENDERER_ORDER
@@ -977,6 +1007,7 @@ pub fn collect_ui_settings(
     hide_split_pane_hover_controls: &adw::SwitchRow,
     show_directional_tab_close: &adw::SwitchRow,
     reveal_toolbar_on_hover: &adw::SwitchRow,
+    session_toolbar_handle_position: &adw::ComboRow,
     open_tunnelled_browser_in_embedded: &adw::SwitchRow,
     tunnel_start_url_row: &adw::EntryRow,
     tunnel_browser_command_row: &adw::EntryRow,
@@ -1072,7 +1103,77 @@ pub fn collect_ui_settings(
         hide_split_pane_hover_controls: hide_split_pane_hover_controls.is_active(),
         show_directional_tab_close: show_directional_tab_close.is_active(),
         reveal_session_toolbar_on_hover: reveal_toolbar_on_hover.is_active(),
+        session_toolbar_handle_position: index_to_handle_position(
+            session_toolbar_handle_position.selected(),
+        ),
         keyboard_passthrough: keyboard_passthrough.is_active(),
         remote_desktop_auto_capture_shortcuts: remote_desktop_auto_capture_shortcuts.is_active(),
+    }
+}
+
+/// Maps a session-toolbar handle position to its index in the settings ComboRow.
+///
+/// The model order is the source of truth; both directions must agree with the
+/// option list built in `create_ui_page`.
+fn handle_position_to_index(position: SessionToolbarHandlePosition) -> u32 {
+    match position {
+        SessionToolbarHandlePosition::TopCentre => 0,
+        SessionToolbarHandlePosition::TopLeft => 1,
+        SessionToolbarHandlePosition::TopRight => 2,
+        SessionToolbarHandlePosition::BottomCentre => 3,
+        SessionToolbarHandlePosition::BottomLeft => 4,
+        SessionToolbarHandlePosition::BottomRight => 5,
+    }
+}
+
+/// Inverse of [`handle_position_to_index`]; an out-of-range index (an older
+/// build's saved value) falls back to the default top-centre.
+fn index_to_handle_position(index: u32) -> SessionToolbarHandlePosition {
+    match index {
+        0 => SessionToolbarHandlePosition::TopCentre,
+        1 => SessionToolbarHandlePosition::TopLeft,
+        2 => SessionToolbarHandlePosition::TopRight,
+        3 => SessionToolbarHandlePosition::BottomCentre,
+        4 => SessionToolbarHandlePosition::BottomLeft,
+        5 => SessionToolbarHandlePosition::BottomRight,
+        _ => SessionToolbarHandlePosition::TopCentre,
+    }
+}
+
+#[cfg(test)]
+mod position_index_tests {
+    use super::*;
+
+    const ALL_POSITIONS: [SessionToolbarHandlePosition; 6] = [
+        SessionToolbarHandlePosition::TopCentre,
+        SessionToolbarHandlePosition::TopLeft,
+        SessionToolbarHandlePosition::TopRight,
+        SessionToolbarHandlePosition::BottomCentre,
+        SessionToolbarHandlePosition::BottomLeft,
+        SessionToolbarHandlePosition::BottomRight,
+    ];
+
+    #[test]
+    fn handle_position_round_trips_every_variant() {
+        for position in ALL_POSITIONS {
+            assert_eq!(
+                index_to_handle_position(handle_position_to_index(position)),
+                position,
+                "{position:?} did not round-trip"
+            );
+        }
+    }
+
+    #[test]
+    fn handle_position_index_round_trips_every_variant() {
+        // Every stored variant survives the combo-row round trip: the index maps
+        // to a position that maps back to the same index.
+        for index in 0..6u32 {
+            assert_eq!(
+                handle_position_to_index(index_to_handle_position(index)),
+                index,
+                "index {index} did not round-trip"
+            );
+        }
     }
 }

@@ -50,6 +50,9 @@ pub fn plain_banner(title: &str) -> adw::Banner {
         .build()
 }
 
+/// Seconds an error toast stays up (same as the ad hoc 10 s toasts elsewhere).
+const ERROR_TOAST_TIMEOUT_SECS: u32 = 10;
+
 /// Toast message types for styling and semantic meaning
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ToastType {
@@ -95,6 +98,25 @@ impl ToastType {
             Self::Success => adw::ToastPriority::Normal,
             Self::Warning => adw::ToastPriority::High,
             Self::Error => adw::ToastPriority::High,
+        }
+    }
+
+    /// How long the toast stays up, in seconds. `None` keeps libadwaita's
+    /// default (5 s). An error carries the reason a user may need to read or
+    /// copy (a failed connection), so it stays twice as long.
+    #[must_use]
+    const fn timeout_secs(self) -> Option<u32> {
+        match self {
+            Self::Error => Some(ERROR_TOAST_TIMEOUT_SECS),
+            Self::Info | Self::Success | Self::Warning => None,
+        }
+    }
+
+    /// Applies this type's priority and timeout to `toast`.
+    fn apply_to(self, toast: &adw::Toast) {
+        toast.set_priority(self.priority());
+        if let Some(secs) = self.timeout_secs() {
+            toast.set_timeout(secs);
         }
     }
 
@@ -151,7 +173,7 @@ impl ToastOverlay {
     /// for error/warning toasts to improve scannability.
     pub fn show_toast_with_type(&self, message: &str, toast_type: ToastType) {
         let toast = plain_toast(message);
-        toast.set_priority(toast_type.priority());
+        toast_type.apply_to(&toast);
         if let Some(title) = toast_type.custom_title() {
             let title_text = format!("{title}: {message}");
             toast.set_custom_title(Some(&Self::build_toast_title_widget(
@@ -209,7 +231,7 @@ pub fn show_toast_with_action_on_window(
 ) {
     let build_toast = |overlay: &adw::ToastOverlay| {
         let toast = plain_toast(message);
-        toast.set_priority(toast_type.priority());
+        toast_type.apply_to(&toast);
         toast.set_button_label(Some(button_label));
         toast.set_action_name(Some(action_name));
         overlay.add_toast(toast);
@@ -242,7 +264,7 @@ pub fn show_toast_on_window(window: &impl IsA<gui::Window>, message: &str, toast
         && let Some(overlay) = find_toast_overlay(&child)
     {
         let toast = plain_toast(message);
-        toast.set_priority(toast_type.priority());
+        toast_type.apply_to(&toast);
         overlay.add_toast(toast);
         return;
     }
@@ -252,7 +274,7 @@ pub fn show_toast_on_window(window: &impl IsA<gui::Window>, message: &str, toast
     let widget = window.as_ref().upcast_ref::<gui::Widget>();
     if let Some(overlay) = find_toast_overlay(widget) {
         let toast = plain_toast(message);
-        toast.set_priority(toast_type.priority());
+        toast_type.apply_to(&toast);
         overlay.add_toast(toast);
         return;
     }
@@ -340,7 +362,7 @@ pub fn show_missing_cli_toast(window: &impl IsA<gui::Window>, message: &str) {
         && let Some(overlay) = find_toast_overlay(&child)
     {
         let toast = plain_toast(message);
-        toast.set_priority(adw::ToastPriority::High);
+        ToastType::Error.apply_to(&toast);
         let title_text = format!("{}: {}", crate::i18n::i18n("Error"), message);
         toast.set_custom_title(Some(&ToastOverlay::build_toast_title_widget(
             &title_text,
@@ -367,7 +389,7 @@ pub fn show_retry_toast_on_window(
         && let Some(overlay) = find_toast_overlay(&child)
     {
         let toast = plain_toast(message);
-        toast.set_priority(adw::ToastPriority::High);
+        ToastType::Error.apply_to(&toast);
         toast.set_button_label(Some(&crate::i18n::i18n("Retry")));
         toast.set_action_name(Some("win.retry-connect"));
         toast.set_action_target_value(Some(&glib::Variant::from(connection_id)));
@@ -475,4 +497,17 @@ pub fn show_warning_toast_with_action_on_active_window(
         action_name,
         ToastType::Warning,
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_errors_outlive_the_default_timeout() {
+        assert_eq!(ToastType::Error.timeout_secs(), Some(10));
+        assert_eq!(ToastType::Info.timeout_secs(), None);
+        assert_eq!(ToastType::Success.timeout_secs(), None);
+        assert_eq!(ToastType::Warning.timeout_secs(), None);
+    }
 }

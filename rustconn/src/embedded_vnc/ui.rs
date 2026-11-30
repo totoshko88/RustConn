@@ -806,6 +806,20 @@ impl EmbeddedVncWidget {
                     return;
                 }
 
+                // Return focus to the session content as soon as the paste is
+                // accepted. Without this the Paste button keeps the keyboard focus
+                // it took on the click, so the operator's next Enter (aimed at the
+                // remote) re-activates the button and pastes a second time. It also
+                // lets the auto-hide controller see focus leave the toolbar and
+                // fold the pill back to its handle.
+                //
+                // Deliberately only when the paste is accepted: the two early
+                // returns above (not connected / View Only) leave focus on the
+                // button, which is fine — the toolbar is still revealed and the
+                // operator is mid-action, so a follow-up Enter re-pasting is at
+                // most harmless, and stealing focus there would just flicker.
+                drawing_area.grab_focus();
+
                 // Get text from local clipboard and send to remote
                 let display = drawing_area.display();
                 let clipboard = display.clipboard();

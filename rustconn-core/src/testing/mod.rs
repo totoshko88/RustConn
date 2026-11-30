@@ -25,7 +25,8 @@ use crate::connection::gateway_failover::{gateway_probes_by, probe_gateways, use
 use crate::models::Connection;
 
 pub use probe::{
-    JumpOutcome, JumpProbe, ProbePlan, TestContext, classify_jump_probe, plan_probe, web_endpoint,
+    JumpOutcome, JumpProbe, ProbePlan, TestContext, classify_jump_probe, interaction_kind,
+    plan_probe, web_endpoint,
 };
 
 /// Default timeout for connection tests (10 seconds)
@@ -162,6 +163,14 @@ impl TestResult {
     #[must_use]
     pub const fn is_skipped(&self) -> bool {
         matches!(self.status, TestStatus::Skipped)
+    }
+
+    /// A stable key for why a test was skipped, when one is known
+    /// (`jump_host_needs_password`, `jump_host_auth_failed`,
+    /// `jump_host_needs_passphrase`, `jump_host_key_unconfirmed`).
+    #[must_use]
+    pub fn skip_kind(&self) -> Option<&str> {
+        self.details.get("skip_kind").map(String::as_str)
     }
 
     /// The reason a skipped test gives, if it was skipped.
@@ -504,7 +513,8 @@ impl ConnectionTester {
                      the test logs in with keys or the agent only"
                 ),
             )
-            .with_detail("jump_host_status", "skipped"),
+            .with_detail("jump_host_status", "skipped")
+            .with_detail("skip_kind", interaction_kind(&reason)),
             JumpOutcome::TimedOut { authenticated } => {
                 let secs = self.timeout.as_secs();
                 if authenticated {

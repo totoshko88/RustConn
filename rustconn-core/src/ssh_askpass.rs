@@ -39,7 +39,7 @@ use zeroize::Zeroizing;
 pub const TARGET_PASSWORD_ENV: &str = "_RC_TGT_PW_FILE";
 
 /// File-name prefix of the secret files written by [`create_secret_file`].
-const SECRET_FILE_PREFIX: &str = "rustconn-askpass-secret-";
+const SECRET_FILE_PREFIX: &str = crate::stale_secrets::ASKPASS_SECRET_PREFIX;
 
 /// Which credential an askpass helper releases.
 ///
@@ -370,14 +370,16 @@ fn open_new_owner_only(path: &Path) -> std::io::Result<std::fs::File> {
     options.open(path)
 }
 
-/// Creates `<dir>/<prefix><uuid>` with the password inside; see
+/// Creates `<dir>/<prefix><pid>-<uuid>` with the password inside; see
 /// [`create_secret_file`].
 fn create_secret_file_in(
     dir: &Path,
     prefix: &str,
     password: &SecretString,
 ) -> Result<PathBuf, AskpassError> {
-    let path = dir.join(format!("{prefix}{}", Uuid::new_v4()));
+    // The owner's process id is in the name so a later start can tell a
+    // file whose process died (a crash, a kill) from one still in use.
+    let path = dir.join(crate::stale_secrets::tagged_name(prefix));
     let mut file = open_new_owner_only(&path).map_err(AskpassError::CreateSecretFile)?;
     if let Err(error) = file.write_all(password.expose_secret().as_bytes()) {
         drop(file);

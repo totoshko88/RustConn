@@ -29,6 +29,7 @@ pub(super) fn cmd_move(
         .load_groups()
         .map_err(|e| CliError::Config(format!("Failed to load groups: {e}")))?;
 
+    let (old_conns, old_groups) = (connections.clone(), groups.clone());
     let conn = find_connection(&connections, name)?;
     let conn_id = conn.id;
     let conn_name = conn.name.clone();
@@ -64,6 +65,13 @@ pub(super) fn cmd_move(
         color::reset(),
         conn_name,
         resolved_group_name
+    );
+    super::credential_move::migrate_credentials_after_edit(
+        config_path,
+        &old_conns,
+        &old_groups,
+        &connections,
+        &groups,
     );
     Ok(())
 }

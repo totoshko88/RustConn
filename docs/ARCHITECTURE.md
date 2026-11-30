@@ -1,6 +1,6 @@
 # RustConn Architecture Guide
 
-**Version 0.26.7** | Last updated: November 2026
+**Version 0.26.8** | Last updated: November 2026
 
 This document describes the internal architecture of RustConn for contributors and maintainers.
 
@@ -1430,7 +1430,6 @@ rustconn-core/src/
 │   ├── manager.rs         # ConnectionManager with debounced persistence
 │   ├── retry.rs           # RetryConfig, RetryState, exponential backoff
 │   ├── port_check.rs      # TCP port reachability check
-│   ├── virtual_scroll.rs  # Virtual scrolling helpers
 │   └── ...
 ├── protocol/              # Protocol implementations
 ├── secret/                # Credential backends

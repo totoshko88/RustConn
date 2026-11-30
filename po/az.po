@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.24.8\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 20:26-0800\n"
+"POT-Creation-Date: 2026-11-29 16:35-0800\n"
 "PO-Revision-Date: 2026-11-08 19:05+0000\n"
 "Last-Translator: Naim Shafiev\n"
 "Language-Team: Azerbaijani\n"
@@ -17,7 +17,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: rustconn/src/alert.rs:15 rustconn/src/alert.rs:55 rustconn/src/alert.rs:66
-#: rustconn/src/app.rs:2416 rustconn/src/script_runner.rs:829
+#: rustconn/src/app.rs:2422 rustconn/src/script_runner.rs:829
 #: rustconn/src/script_runner.rs:865 rustconn/src/toast.rs:266
 msgid "OK"
 msgstr "OK"
@@ -112,13 +112,13 @@ msgstr "Saxla"
 msgid "Initialization Error"
 msgstr "İnisializasiya xətası"
 
-#: rustconn/src/app.rs:962
+#: rustconn/src/app.rs:968
 msgid "KeePass password not loaded from keyring — re-enter it in Settings"
 msgstr ""
 "KeePass parolu açar dəstindən yüklənmədi — onu Tənzimləmələrdə yenidən daxil "
 "edin"
 
-#: rustconn/src/app.rs:967 rustconn/src/detached_window.rs:492
+#: rustconn/src/app.rs:973 rustconn/src/detached_window.rs:492
 #: rustconn/src/dialogs/command_palette.rs:697
 #: rustconn/src/dialogs/settings/mod.rs:247
 #: rustconn/src/dialogs/shortcuts.rs:204 rustconn/src/embedded_rdp/mod.rs:467
@@ -127,7 +127,7 @@ msgstr ""
 msgid "Settings"
 msgstr "Tənzimləmələr"
 
-#: rustconn/src/app.rs:1804
+#: rustconn/src/app.rs:1810
 msgid ""
 "{} is selected, but the system keyring is not accessible. Run: sudo snap "
 "connect rustconn:password-manager-service — or open Settings, then Secrets, "
@@ -137,7 +137,7 @@ msgstr ""
 "connect rustconn:password-manager-service — və ya Tənzimləmələri, sonra "
 "Sirlər bölməsini açıb başqa backend seçin."
 
-#: rustconn/src/app.rs:1809
+#: rustconn/src/app.rs:1815
 msgid ""
 "{} is selected, but it cannot store passwords yet: {}. Open Settings, then "
 "Secrets."
@@ -145,13 +145,13 @@ msgstr ""
 "{} seçilib, lakin hələ parolları saxlaya bilmir: {}. Tənzimləmələri, sonra "
 "Sirlər bölməsini açın."
 
-#: rustconn/src/app.rs:2209 rustconn/src/window/edit_actions.rs:1915
+#: rustconn/src/app.rs:2215 rustconn/src/window/edit_actions.rs:1915
 #: rustconn/src/window/edit_actions.rs:2054
 #: rustconn/src/window/edit_actions.rs:2082
 msgid "Failed to open URL: {}"
 msgstr "URL açıla bilmədi: {}"
 
-#: rustconn/src/app.rs:2234
+#: rustconn/src/app.rs:2240
 msgid ""
 "Quit RustConn, then run this in a terminal and reproduce the problem:\n"
 "\n"
@@ -170,12 +170,12 @@ msgstr ""
 "jurnala yazılmır, lakin jurnalda host adları, istifadəçi adları və fayl "
 "yolları olur. Paylaşmazdan əvvəl onu nəzərdən keçirin."
 
-#: rustconn/src/app.rs:2237 rustconn/src/detached_window.rs:496
+#: rustconn/src/app.rs:2243 rustconn/src/detached_window.rs:496
 #: rustconn/src/window/ui.rs:359
 msgid "Debug Logging"
 msgstr "Sazlama jurnalı"
 
-#: rustconn/src/app.rs:2238 rustconn/src/dialogs/credential_transfer.rs:643
+#: rustconn/src/app.rs:2244 rustconn/src/dialogs/credential_transfer.rs:643
 #: rustconn/src/dialogs/credential_transfer.rs:652
 #: rustconn/src/dialogs/credential_transfer.rs:719
 #: rustconn/src/dialogs/export.rs:1164 rustconn/src/dialogs/history.rs:340
@@ -197,11 +197,11 @@ msgstr "Sazlama jurnalı"
 msgid "Close"
 msgstr "Bağla"
 
-#: rustconn/src/app.rs:2239 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
+#: rustconn/src/app.rs:2245 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
 msgid "Copy Command"
 msgstr "Əmri kopyala"
 
-#: rustconn/src/app.rs:2255
+#: rustconn/src/app.rs:2261
 msgid ""
 "Modern connection manager for Linux with a GTK4/Wayland-native interface. "
 "Manage SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes, and Zero Trust "
@@ -211,31 +211,31 @@ msgstr ""
 "RDP, VNC, SPICE, Telnet, Serial, Kubernetes və Zero Trust bağlantılarını tək "
 "tətbiqdən idarə edin."
 
-#: rustconn/src/app.rs:2334
+#: rustconn/src/app.rs:2340
 msgid "User Guide"
 msgstr "İstifadəçi bələdçisi"
 
-#: rustconn/src/app.rs:2336
+#: rustconn/src/app.rs:2342
 msgid "Installation"
 msgstr "Quraşdırma"
 
-#: rustconn/src/app.rs:2340
+#: rustconn/src/app.rs:2346
 msgid "Releases"
 msgstr "Buraxılışlar"
 
-#: rustconn/src/app.rs:2344
+#: rustconn/src/app.rs:2350
 msgid "Changelog"
 msgstr "Dəyişikliklər"
 
-#: rustconn/src/app.rs:2354
+#: rustconn/src/app.rs:2360
 msgid "Special Thanks"
 msgstr "Xüsusi təşəkkür"
 
-#: rustconn/src/app.rs:2370
+#: rustconn/src/app.rs:2376
 msgid "Made in Ukraine"
 msgstr "Ukraynada hazırlanıb"
 
-#: rustconn/src/app.rs:2371
+#: rustconn/src/app.rs:2377
 msgid "All contributors and supporters"
 msgstr "Bütün töhfə verənlər və dəstəkçilər"
 
@@ -16255,7 +16255,7 @@ msgstr "Əmr tamamlandı: {}"
 msgid "Command failed with status {}: {}"
 msgstr "Əmr {} statusu ilə alınmadı: {}"
 
-#: rustconn/src/window/session_lifecycle.rs:1376
+#: rustconn/src/window/session_lifecycle.rs:1377
 msgid ""
 "Sign in again in the browser. The session reconnects when the login finishes."
 msgstr ""
@@ -16547,14 +16547,18 @@ msgstr "Fraqmenti icra etməzdən əvvəl əvvəlcə terminal sessiyası açın.
 msgid "Enter Variable Values"
 msgstr "Dəyişən dəyərlərini daxil edin"
 
-#: rustconn/src/window/sorting.rs:498 rustconn/src/window/sorting.rs:519
+#: rustconn/src/window/sorting.rs:449
+msgid "Moved into the collapsed group “{}”"
+msgstr "Yığılmış “{}” qrupuna köçürüldü"
+
+#: rustconn/src/window/sorting.rs:537 rustconn/src/window/sorting.rs:558
 msgid ""
 "Imported folders are managed by sync and their structure cannot be changed"
 msgstr ""
 "İdxal edilmiş qovluqlar sinxronizasiya ilə idarə olunur və onların strukturu "
 "dəyişdirilə bilməz"
 
-#: rustconn/src/window/sorting.rs:530
+#: rustconn/src/window/sorting.rs:569
 msgid "Cannot move a folder into one of its own subfolders"
 msgstr "Qovluq öz alt qovluqlarından birinə köçürülə bilməz"
 
@@ -16769,6 +16773,48 @@ msgstr "Bağlantı meneceri"
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:11
 msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:303
+msgid "Top centre"
+msgstr "Yuxarı mərkəz"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:304
+msgid "Top left"
+msgstr "Yuxarı sol"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:305
+msgid "Top right"
+msgstr "Yuxarı sağ"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:306
+msgid "Bottom centre"
+msgstr "Aşağı mərkəz"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:307
+msgid "Bottom left"
+msgstr "Aşağı sol"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:308
+msgid "Bottom right"
+msgstr "Aşağı sağ"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:313
+msgid "Session toolbar position"
+msgstr "Sessiya panelinin mövqeyi"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:315
+msgid "Handle position in RDP, VNC and browser sessions opened afterwards"
+msgstr "RDP, VNC və brauzer sessiyalarında tutacağın mövqeyi (sonradan açılan sessiyalara tətbiq olunur)"
+
+#: rustconn/src/dialogs/settings/terminal_tab.rs:462
+msgid "Right-click always shows the menu"
+msgstr "Sağ klik həmişə menyunu göstərir"
+
+#: rustconn/src/dialogs/settings/terminal_tab.rs:464
+msgid ""
+"Open the context menu on right-click even when the program captures mouse "
+"events"
+msgstr "Proqram siçan hadisələrini tutduqda belə sağ klikdə kontekst menyusunu aç"
 
 #~ msgid "Authentication failed: password must be changed before first login."
 #~ msgstr ""

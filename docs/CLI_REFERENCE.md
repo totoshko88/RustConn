@@ -1,6 +1,6 @@
 # RustConn CLI Reference
 
-**Version 0.26.7** | Command-line interface for RustConn connection management
+**Version 0.26.8** | Command-line interface for RustConn connection management
 
 The `rustconn-cli` binary provides headless connection management from the terminal. It shares the same configuration files as the GUI (`~/.config/rustconn/`), so changes made in either tool are immediately visible to the other. The default build is the minimal headless path; desktop/client-launch and secret-management commands are enabled with optional features.
 
@@ -725,7 +725,7 @@ What `test` probes depends on the connection:
 
 The jump host probe never sends a password. It runs `ssh` with `BatchMode=yes` and `StrictHostKeyChecking=yes`, as `run-script` treats jump hosts: it logs in with an SSH key or the agent, and refuses a host key that is not in `known_hosts`. A jump host past the nearest one goes through the same `ProxyCommand` or `-J` route `run-script` builds. A failure names the part that failed, `Jump host … unreachable` or `Target … unreachable from jump host …`, with `jump_host_status` and `target_status` in the details. `--timeout` bounds the probe itself, the jump host login included. Choosing a reachable gateway among fallback jump hosts happens before it and can take up to about twice `--timeout` for each fallback that does not answer.
 
-A test that cannot run is **skipped**, which is neither a pass nor a failure. That happens for a serial device, a Zero Trust provider other than AWS Session Manager, a Kubernetes connection with no pod, a Web connection that browses through an SSH tunnel or a SOCKS proxy, an SSH connection routed by its own ProxyCommand or ProxyJump option, a jump host route that is not a plain `[user@]host[:port]` list, a jump host that wants a password, a passphrase, a PIN or a host key confirmation, and a missing `ssh`, `kubectl` or `aws`. The reason is printed: `SKIPPED: …` in the table, the `skipped` detail in JSON, the `skip_reason` column in CSV.
+A test that cannot run is **skipped**, which is neither a pass nor a failure. That happens for a serial device, a Zero Trust provider other than AWS Session Manager, a Kubernetes connection with no pod, a Web connection that browses through an SSH tunnel or a SOCKS proxy, an SSH connection routed by its own ProxyCommand or ProxyJump option, a jump host route that is not a plain `[user@]host[:port]` list, a jump host that wants a password, a passphrase, a PIN or a host key confirmation, and a missing `ssh`, `kubectl` or `aws`. The reason is printed: `SKIPPED: …` in the table, the `skipped` detail in JSON, the `skip_reason` column in CSV. When a jump host stops the test, `skip_kind` (a `details` key in JSON, the last CSV column) says which: `jump_host_needs_password` (the jump host also accepts a password or keyboard-interactive login, which a non-interactive test cannot give), `jump_host_auth_failed` (it rejected the key and offers nothing else), `jump_host_needs_passphrase` or `jump_host_key_unconfirmed`.
 
 Output shows colored pass/fail indicators with latency measurements. When testing all connections, a summary with pass rate is printed at the end; the pass rate counts only the tests that ran. Exit code is `2` if any test fails. A skipped test does not change it, so a run where nothing failed exits `0`.
 
@@ -747,7 +747,7 @@ Each result has a `status` field: `ok`, `failed` or `skipped`. `success` stays f
 }
 ```
 
-CSV columns: `connection,success,latency_ms,error,status,skip_reason`.
+CSV columns: `connection,success,latency_ms,error,status,skip_reason,skip_kind`.
 
 When piped (non-TTY stdout), output defaults to JSON automatically.
 
@@ -1379,6 +1379,8 @@ Moves a connection to the specified group. Creates the group if it doesn't exist
 rustconn-cli move "Old Server" --group "Archive"     # Move to existing group
 rustconn-cli move "New VM" --group "Cloud"           # Creates "Cloud" if missing
 ```
+
+A connection whose password is stored in the vault keeps it. The vault key holds the connection's name everywhere, and its group path on the system keyring, the macOS Keychain and KeePass, so `move`, `update --new-name` or `--group`, `group add-connection`, `group remove-connection` and `group edit --new-name` or `--parent` move the stored entry to the new key, as the GUI does. A key that another connection still uses is copied, not moved. If the move fails, the command still succeeds, prints a warning and leaves the password under its old key. When the change makes a connection (or a group's own password) use another `.kdbx`, the KeePass entry is copied to the new database and deleted from the old one only after the copy succeeded. A password already at the new path is kept: when it equals the old one the old entry is deleted, and when it differs both stay and a warning says two different passwords exist. The same holds for the other backends. If the new database cannot be opened with the global password, key file and YubiKey slot, or is read-only, the entry stays in the old database and a warning says so. The GUI still leaves the entry in the old file. `group edit --new-name` or `--parent` also renames the group's own KeePass password (`RustConn/Groups/...`), and those of its descendant groups, in the database the group uses; other backends key a group's password by UUID, so nothing moves there. Builds without `secret-management` only print a warning.
 
 ### monitor — Manage per-connection monitoring
 

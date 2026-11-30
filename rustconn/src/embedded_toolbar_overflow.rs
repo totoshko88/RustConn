@@ -34,6 +34,39 @@ use gtk4::{
 };
 
 use crate::i18n::i18n;
+use rustconn_core::config::SessionToolbarHandlePosition;
+
+/// Maps a handle position to the horizontal alignment of the compacted handle.
+///
+/// Logical `Start`/`End`; the handle's direction is pinned to LTR at attach time
+/// (see [`ToolbarAutoHide::attach`]) so "top left" stays on the left in a
+/// right-to-left locale, where a bare Start would swap to the right.
+fn handle_halign(position: SessionToolbarHandlePosition) -> gtk4::Align {
+    match position {
+        SessionToolbarHandlePosition::TopCentre | SessionToolbarHandlePosition::BottomCentre => {
+            gtk4::Align::Center
+        }
+        SessionToolbarHandlePosition::TopLeft | SessionToolbarHandlePosition::BottomLeft => {
+            gtk4::Align::Start
+        }
+        SessionToolbarHandlePosition::TopRight | SessionToolbarHandlePosition::BottomRight => {
+            gtk4::Align::End
+        }
+    }
+}
+
+/// Maps a handle position to the vertical alignment of its edge — the edge the
+/// handle and the toolbar it reveals both sit on.
+fn handle_valign(position: SessionToolbarHandlePosition) -> gtk4::Align {
+    match position {
+        SessionToolbarHandlePosition::TopCentre
+        | SessionToolbarHandlePosition::TopLeft
+        | SessionToolbarHandlePosition::TopRight => gtk4::Align::Start,
+        SessionToolbarHandlePosition::BottomCentre
+        | SessionToolbarHandlePosition::BottomLeft
+        | SessionToolbarHandlePosition::BottomRight => gtk4::Align::End,
+    }
+}
 
 /// Width margin above the fitting width required before expanding again.
 ///
@@ -301,17 +334,38 @@ impl ToolbarAutoHide {
         // The GNOME HIG minimum tap target, stated here rather than in CSS so
         // there is one number to find. The stylesheet only paints the handle.
         reveal_button.set_size_request(TOUCH_TARGET_PX, TOUCH_TARGET_PX);
-        // Top-CENTRE. The session toolbar reveals as a full-width strip across
-        // the top edge, so its handle belongs at the centre of that edge where
-        // users look for it. This is safe because the split adapter's pane
+        // Top-CENTRE is the default. The session toolbar reveals as a full-width
+        // strip across the top edge, so its handle belongs at the centre of that
+        // edge where users look for it. That is safe because the split adapter's pane
         // controls (close / detach / reconnect) no longer share the top edge —
         // they were moved to the vertical centre of the RIGHT edge (see
         // `panel_corner_buttons_autohide` in split_view/adapter.rs) precisely so
         // the top edge is the session toolbar's alone, in both split and
         // fullscreen. Do NOT move the pane controls back to the top-right: that
         // re-creates the pile-up on the toolbar's overflow menu.
-        reveal_button.set_halign(gtk4::Align::Center);
-        reveal_button.set_valign(gtk4::Align::Start);
+        // The handle's spot is the operator's choice (settings
+        // `session_toolbar_handle_position`); top-centre is the default and the
+        // long-standing placement. Read here so a change in Preferences applies
+        // to sessions opened afterwards, like the hover preference above.
+        let position = crate::app::session_toolbar_handle_position();
+        reveal_button.set_halign(handle_halign(position));
+        reveal_button.set_valign(handle_valign(position));
+        // Pin the handle to a left-to-right direction so Start/End are physical
+        // left/right: "top left" stays on the left in an RTL locale instead of
+        // swapping to the right.
+        reveal_button.set_direction(gtk4::TextDirection::Ltr);
+        // The toolbar itself hangs from the same edge as its handle, so a
+        // bottom-anchored handle reveals a strip across the bottom, not the top.
+        revealer.set_valign(handle_valign(position));
+        // Everything below that was drawn for a top edge flips with it: the
+        // arrow points into the view (up from the bottom edge), and the strip
+        // rounds its free corners and casts its shadow away from the edge it
+        // hangs from (`.toolbar-anchor-bottom` in style.css). The revealer
+        // fades rather than slides, so there is no slide direction to flip.
+        if handle_valign(position) == gtk4::Align::End {
+            reveal_button.set_icon_name("pan-up-symbolic");
+            toolbar.add_css_class("toolbar-anchor-bottom");
+        }
         reveal_button.set_tooltip_text(Some(&i18n("Show session toolbar")));
         reveal_button.update_property(&[gtk4::accessible::Property::Label(&i18n(
             "Show session toolbar",

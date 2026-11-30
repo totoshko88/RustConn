@@ -107,6 +107,7 @@ pub struct SettingsDialog {
     copy_on_select_check: adw::SwitchRow,
     allow_osc52_clipboard_check: adw::SwitchRow,
     right_click_pastes_check: adw::SwitchRow,
+    right_click_menu_when_captured_check: adw::SwitchRow,
     show_scrollbar_check: adw::SwitchRow,
     local_shell_command_entry: Entry,
     close_on_clean_exit_check: adw::SwitchRow,
@@ -144,6 +145,7 @@ pub struct SettingsDialog {
     // Automatic compact interface on small windows
     compact_auto: adw::SwitchRow,
     reveal_toolbar_on_hover: adw::SwitchRow,
+    session_toolbar_handle_position: adw::ComboRow,
     // Send terminal control shortcuts to the session toggle (focus-based suspend)
     terminal_passthrough_ctrl: adw::SwitchRow,
     // Remember keyboard passthrough state across restarts (issue #274)
@@ -267,6 +269,7 @@ impl SettingsDialog {
             copy_on_select_check,
             allow_osc52_clipboard_check,
             right_click_pastes_check,
+            right_click_menu_when_captured_check,
             show_scrollbar_check,
             local_shell_command_entry,
             close_on_clean_exit_check,
@@ -317,6 +320,7 @@ impl SettingsDialog {
             hide_split_pane_hover_controls,
             show_directional_tab_close,
             reveal_toolbar_on_hover,
+            session_toolbar_handle_position,
             open_tunnelled_browser_in_embedded,
             tunnel_start_url_row,
             tunnel_start_preset,
@@ -733,6 +737,7 @@ impl SettingsDialog {
             copy_on_select_check,
             allow_osc52_clipboard_check,
             right_click_pastes_check,
+            right_click_menu_when_captured_check,
             show_scrollbar_check,
             local_shell_command_entry,
             close_on_clean_exit_check,
@@ -775,6 +780,7 @@ impl SettingsDialog {
             hide_split_pane_hover_controls,
             show_directional_tab_close,
             reveal_toolbar_on_hover,
+            session_toolbar_handle_position,
             renderer_row,
             sidebar_row_margin_row,
             sidebar_font_size_row,
@@ -1308,6 +1314,7 @@ impl SettingsDialog {
             &self.copy_on_select_check,
             &self.allow_osc52_clipboard_check,
             &self.right_click_pastes_check,
+            &self.right_click_menu_when_captured_check,
             &self.show_scrollbar_check,
             &self.local_shell_command_entry,
             &self.close_on_clean_exit_check,
@@ -1361,6 +1368,7 @@ impl SettingsDialog {
             &self.hide_split_pane_hover_controls,
             &self.show_directional_tab_close,
             &self.reveal_toolbar_on_hover,
+            &self.session_toolbar_handle_position,
             &self.open_tunnelled_browser_in_embedded,
             &self.tunnel_start_url_row,
             &self.tunnel_start_preset,
@@ -1464,6 +1472,8 @@ impl SettingsDialog {
         let copy_on_select_check_clone = self.copy_on_select_check.clone();
         let allow_osc52_clipboard_check_clone = self.allow_osc52_clipboard_check.clone();
         let right_click_pastes_check_clone = self.right_click_pastes_check.clone();
+        let right_click_menu_when_captured_check_clone =
+            self.right_click_menu_when_captured_check.clone();
         let show_scrollbar_check_clone = self.show_scrollbar_check.clone();
         let local_shell_command_entry_clone = self.local_shell_command_entry.clone();
         let close_on_clean_exit_check_clone = self.close_on_clean_exit_check.clone();
@@ -1569,6 +1579,7 @@ impl SettingsDialog {
         let hide_split_pane_hover_controls_clone = self.hide_split_pane_hover_controls.clone();
         let show_directional_tab_close_clone = self.show_directional_tab_close.clone();
         let reveal_toolbar_on_hover_clone = self.reveal_toolbar_on_hover.clone();
+        let session_toolbar_handle_position_clone = self.session_toolbar_handle_position.clone();
         let renderer_row_clone = self.renderer_row.clone();
         let sidebar_row_margin_row_clone = self.sidebar_row_margin_row.clone();
         let sidebar_font_size_row_clone = self.sidebar_font_size_row.clone();
@@ -1637,6 +1648,7 @@ impl SettingsDialog {
                 &copy_on_select_check_clone,
                 &allow_osc52_clipboard_check_clone,
                 &right_click_pastes_check_clone,
+                &right_click_menu_when_captured_check_clone,
                 &show_scrollbar_check_clone,
                 &local_shell_command_entry_clone,
                 &close_on_clean_exit_check_clone,
@@ -1806,6 +1818,7 @@ impl SettingsDialog {
                 &hide_split_pane_hover_controls_clone,
                 &show_directional_tab_close_clone,
                 &reveal_toolbar_on_hover_clone,
+                &session_toolbar_handle_position_clone,
                 &open_tunnelled_browser_in_embedded_clone,
                 &tunnel_start_url_row_clone,
                 &tunnel_browser_command_row_clone,
@@ -1856,6 +1869,7 @@ impl SettingsDialog {
             // nothing and a cancelled dialog would leave the running process
             // disagreeing with what is on disk.
             crate::app::set_reveal_toolbar_on_hover(ui.reveal_session_toolbar_on_hover);
+            crate::app::set_session_toolbar_handle_position(ui.session_toolbar_handle_position);
 
             // Create new settings
             let new_settings = AppSettings {

@@ -530,6 +530,33 @@ pub enum JumpOutcome {
     },
 }
 
+/// Why a jump host needs interaction, as a stable key for scripts.
+///
+/// `reason` is the ssh line that [`classify_jump_probe`] matched. The two must
+/// agree: `classify_jump_probe` returns the first line that holds one of its
+/// needles, and this reads only that line, so every needle it matches has to be
+/// handled here. Add a needle there, add its kind here.
+///
+/// `Permission denied (publickey).` means the offered key was rejected and the
+/// host accepts no other method (`jump_host_auth_failed`). When the list in the
+/// parentheses also names `password` or `keyboard-interactive`, a password
+/// would be accepted, which `BatchMode` cannot give (`jump_host_needs_password`).
+#[must_use]
+pub fn interaction_kind(reason: &str) -> &'static str {
+    if reason.contains("Permission denied") {
+        if reason.contains("password") || reason.contains("keyboard-interactive") {
+            "jump_host_needs_password"
+        } else {
+            "jump_host_auth_failed"
+        }
+    } else if reason.contains("passphrase") || reason.contains("Enter PIN") {
+        "jump_host_needs_passphrase"
+    } else {
+        // "Host key verification failed" and "host key is known".
+        "jump_host_key_unconfirmed"
+    }
+}
+
 /// Reads the outcome of a jump probe from its exit code (`None` when it was
 /// stopped at the timeout) and its standard error.
 #[must_use]
@@ -571,6 +598,8 @@ pub fn classify_jump_probe(exit_code: Option<i32>, stderr: &str) -> JumpOutcome 
             "the jump host key has changed and does not match known_hosts".to_string(),
         );
     }
+    // Keep in step with `interaction_kind`, which names the kind of the line
+    // matched here: a new needle needs a kind there.
     for needle in [
         "Permission denied",
         "Host key verification failed",
@@ -936,6 +965,37 @@ mod tests {
             plan_probe(&conn, &ctx(&[], &[], &network), 5),
             ProbePlan::Skip(_)
         ));
+    }
+
+    #[test]
+    fn interaction_kinds_are_stable_keys() {
+        assert_eq!(
+            interaction_kind("ubuntu@b: Permission denied (publickey,password)."),
+            "jump_host_needs_password"
+        );
+        assert_eq!(
+            interaction_kind("ubuntu@b: Permission denied (publickey,keyboard-interactive)."),
+            "jump_host_needs_password"
+        );
+        // A rejected key on a host that offers nothing else is not a password prompt.
+        assert_eq!(
+            interaction_kind("ubuntu@b: Permission denied (publickey)."),
+            "jump_host_auth_failed"
+        );
+        assert_eq!(
+            interaction_kind("Enter passphrase for key '/home/u/.ssh/id'"),
+            "jump_host_needs_passphrase"
+        );
+        assert_eq!(
+            interaction_kind("Host key verification failed."),
+            "jump_host_key_unconfirmed"
+        );
+        assert_eq!(
+            interaction_kind(
+                "No ED25519 host key is known for b and you have requested strict checking."
+            ),
+            "jump_host_key_unconfirmed"
+        );
     }
 
     #[test]

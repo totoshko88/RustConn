@@ -82,6 +82,12 @@ struct ConnectionsFile<'a> {
     connections: std::borrow::Cow<'a, [Connection]>,
 }
 
+/// The `written_by` line of a connections file rendered on its own.
+#[derive(serde::Serialize)]
+struct ConnectionsHeader<'a> {
+    written_by: &'a str,
+}
+
 /// Wrapper for serializing a list of groups
 #[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
 struct GroupsFile<'a> {
@@ -438,6 +444,14 @@ impl ConfigManager {
 
     /// The write itself, for a caller already inside [`Self::with_write_lock`].
     fn write_unlocked(&self, path: &Path, content: &str) -> ConfigResult<()> {
+        self.write_unlocked_as(path, content, true)
+    }
+
+    /// [`Self::write_unlocked`], saying whether `content` is purely this
+    /// process's own state. A merged save that took entries in from the file is
+    /// not: the config watcher must still report it, so the reload brings those
+    /// entries into memory.
+    fn write_unlocked_as(&self, path: &Path, content: &str, own: bool) -> ConfigResult<()> {
         // A file a newer RustConn wrote is copied aside before this process first
         // replaces it. Under both locks, so the copy holds exactly the bytes the
         // rename below replaces; a copy that fails fails this write.
@@ -445,7 +459,14 @@ impl ConfigManager {
 
         // Owner-only from creation, fsynced, temp removed on failure.
         crate::fs_atomic::atomic_write(path, content.as_bytes(), crate::fs_atomic::MODE_PRIVATE)
-            .map_err(|e| ConfigError::Write(format!("Failed to write {}: {}", path.display(), e)))
+            .map_err(|e| {
+                ConfigError::Write(format!("Failed to write {}: {}", path.display(), e))
+            })?;
+        // Lets the config watcher tell this save from another process's write.
+        if own {
+            super::watch::record_own_write(path, content.as_bytes());
+        }
+        Ok(())
     }
 
     // ========== Version Skew ==========
@@ -729,11 +750,8 @@ impl ConfigManager {
     pub fn save_connections(&self, connections: &[Connection]) -> ConfigResult<()> {
         self.ensure_config_dir()?;
         let path = self.config_dir.join(CONNECTIONS_FILE);
-        let file = ConnectionsFile {
-            written_by: Some(RUNNING_VERSION.to_owned()),
-            connections: std::borrow::Cow::Borrowed(connections),
-        };
-        self.save_toml_file(&path, &file)
+        let content = Self::render_connections(connections)?;
+        self.write_locked(&path, &content)
     }
 
     /// Saves connections to the configuration file asynchronously
@@ -746,11 +764,11 @@ impl ConfigManager {
     pub async fn save_connections_async(&self, connections: &[Connection]) -> ConfigResult<()> {
         self.ensure_config_dir()?;
         let path = self.config_dir.join(CONNECTIONS_FILE);
-        let file = ConnectionsFile {
-            written_by: Some(RUNNING_VERSION.to_owned()),
-            connections: std::borrow::Cow::Borrowed(connections),
-        };
-        self.save_toml_file_async(&path, &file).await
+        let content = Self::render_connections(connections)?;
+        let manager = self.clone();
+        tokio::task::spawn_blocking(move || manager.write_locked(&path, &content))
+            .await
+            .map_err(|e| ConfigError::Write(format!("Config write task failed: {e}")))?
     }
 
     // ========== Groups ==========
@@ -833,10 +851,7 @@ impl ConfigManager {
         self.ensure_config_dir()?;
         let path = self.config_dir.join(CONNECTIONS_FILE);
         self.merge_save_list(&path, base, mine, Self::load_connections, |merged| {
-            Self::render_toml(&ConnectionsFile {
-                written_by: Some(RUNNING_VERSION.to_owned()),
-                connections: std::borrow::Cow::Borrowed(merged),
-            })
+            Self::render_connections(merged)
         })
     }
 
@@ -901,6 +916,34 @@ impl ConfigManager {
             .map_err(|e| ConfigError::Serialize(format!("Failed to serialize: {e}")))
     }
 
+    /// Renders the connections file: the version marker, then one
+    /// `[[connections]]` table per connection.
+    ///
+    /// `toml::to_string_pretty` takes time quadratic in the number of array
+    /// entries (about 300 ms at 5 000 connections, 1.4 s at 10 000), so each
+    /// connection is rendered on its own and the pieces are joined. The result
+    /// parses to the same value as rendering the whole file at once.
+    fn render_connections(connections: &[Connection]) -> ConfigResult<String> {
+        let file = |written_by: Option<&str>, connections: &[Connection]| {
+            Self::render_toml(&ConnectionsFile {
+                written_by: written_by.map(str::to_owned),
+                connections: std::borrow::Cow::Borrowed(connections),
+            })
+        };
+        if connections.is_empty() {
+            return file(Some(RUNNING_VERSION), connections);
+        }
+        // `written_by` alone, without the empty `connections = []` the wrapper adds.
+        let mut out = Self::render_toml(&ConnectionsHeader {
+            written_by: RUNNING_VERSION,
+        })?;
+        for connection in connections {
+            out.push('\n');
+            out.push_str(&file(None, std::slice::from_ref(connection))?);
+        }
+        Ok(out)
+    }
+
     /// The read-merge-write behind the `save_*_merged` methods.
     ///
     /// `base` stays locked from before `mine` runs to after the write, so a reload
@@ -943,7 +986,7 @@ impl ConfigManager {
                 return Ok(());
             }
             let content = render(&merged)?;
-            manager.write_unlocked(path, &content)
+            manager.write_unlocked_as(path, &content, merged == mine)
         })?;
 
         *base_guard = mine;
@@ -997,7 +1040,8 @@ impl ConfigManager {
                 connections: std::borrow::Cow::Borrowed(merged_connections.as_slice()),
                 groups: std::borrow::Cow::Borrowed(merged_groups.as_slice()),
             })?;
-            manager.write_unlocked(&path, &content)
+            let own = merged_connections == connections && merged_groups == groups;
+            manager.write_unlocked_as(&path, &content, own)
         })?;
 
         *base_conn_guard = connections;
@@ -1742,6 +1786,59 @@ mod tests {
         let temp_dir = TempDir::new().unwrap();
         let manager = ConfigManager::with_config_dir(temp_dir.path().to_path_buf());
         (manager, temp_dir)
+    }
+
+    fn many_connections(n: usize) -> Vec<Connection> {
+        (0..n)
+            .map(|i| {
+                let mut c = Connection::new(
+                    format!("host \"{i}\" \u{43f}\u{440}\u{438}\u{43a}\u{43b}\u{430}\u{434}\n#x"),
+                    format!("h{i}.example.com"),
+                    22,
+                    ProtocolConfig::Ssh(SshConfig::default()),
+                );
+                c.tags = vec![format!("t{}", i % 7), "common".to_owned()];
+                c
+            })
+            .collect()
+    }
+
+    #[test]
+    fn render_connections_parses_like_a_whole_file_render() {
+        for n in [0, 1, 2, 50, 3000] {
+            let conns = many_connections(n);
+            let whole = ConfigManager::render_toml(&ConnectionsFile {
+                written_by: Some(RUNNING_VERSION.to_owned()),
+                connections: std::borrow::Cow::Borrowed(&conns),
+            })
+            .unwrap();
+            let joined = ConfigManager::render_connections(&conns).unwrap();
+            let whole: toml::Value = toml::from_str(&whole).unwrap();
+            let joined: toml::Value = toml::from_str(&joined).unwrap();
+            assert_eq!(whole, joined, "n = {n}");
+        }
+    }
+
+    #[test]
+    fn saved_connections_keep_the_marker_and_round_trip() {
+        let (manager, temp) = create_test_manager();
+        let conns = many_connections(120);
+        manager.save_connections(&conns).unwrap();
+
+        let text = fs::read_to_string(temp.path().join(CONNECTIONS_FILE)).unwrap();
+        assert!(text.starts_with(&format!("written_by = \"{RUNNING_VERSION}\"\n")));
+        assert_eq!(text.matches("[[connections]]").count(), 120);
+
+        let loaded = manager.load_connections().unwrap();
+        assert_eq!(loaded.len(), conns.len());
+        for (a, b) in conns.iter().zip(&loaded) {
+            assert_eq!(a.id, b.id);
+            assert_eq!(a.name, b.name);
+            assert_eq!(a.host, b.host);
+            assert_eq!(a.tags, b.tags);
+        }
+        // The marker is read back, so a newer-version file is still detected.
+        assert!(manager.newer_version_files().is_empty());
     }
 
     #[test]

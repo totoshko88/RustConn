@@ -99,6 +99,15 @@ thread_local! {
     /// `ui.reveal_session_toolbar_on_hover`.
     static REVEAL_TOOLBAR_ON_HOVER: Cell<bool> = const { Cell::new(true) };
 
+    /// Position of the compacted session-toolbar handle while it is auto-hidden.
+    ///
+    /// Kept next to the hover preference for the same reason: an embedded RDP/VNC
+    /// view is built by a constructor that takes no settings, so the position is
+    /// read where the toolbar controller attaches rather than threaded through.
+    /// Mirrors `ui.session_toolbar_handle_position`.
+    static SESSION_TOOLBAR_HANDLE_POSITION: Cell<rustconn_core::config::SessionToolbarHandlePosition> =
+        const { Cell::new(rustconn_core::config::SessionToolbarHandlePosition::TopCentre) };
+
     /// Current sidebar row vertical margin (px) and font-size class.
     ///
     /// The row margin is applied as `.navigation-sidebar > row` padding through
@@ -290,6 +299,25 @@ pub fn reveal_toolbar_on_hover() -> bool {
     REVEAL_TOOLBAR_ON_HOVER.with(Cell::get)
 }
 
+/// Stores where the compacted session-toolbar handle sits while auto-hidden.
+///
+/// Call after the settings change. New embedded views read it when they attach
+/// their toolbar controller, so the placement applies to sessions opened after
+/// the change — mirroring the hover preference above.
+pub fn set_session_toolbar_handle_position(
+    position: rustconn_core::config::SessionToolbarHandlePosition,
+) {
+    SESSION_TOOLBAR_HANDLE_POSITION.with(|pref| pref.set(position));
+}
+
+/// The compacted session-toolbar handle's current position.
+///
+/// Read when an embedded RDP/VNC/Web view builds its toolbar controller.
+#[must_use]
+pub fn session_toolbar_handle_position() -> rustconn_core::config::SessionToolbarHandlePosition {
+    SESSION_TOOLBAR_HANDLE_POSITION.with(Cell::get)
+}
+
 /// Attaches a size watcher so auto-compact reacts live to window resizing.
 ///
 /// Call once per window at creation. GTK4 keeps `default-width`/`default-height`
@@ -438,12 +466,24 @@ fn build_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
     // background thread instead of inline in the connect/disconnect paths)
     setup_history_flush(&state);
 
-    // Prune stale agent key files left behind by a previous crash or kill.
-    rustconn_core::ssh_agent::prune_stale_agent_keys();
-
-    // Remove proxied browser profiles a crash, a kill or `rustconn-cli connect`
-    // left behind. Deleting a large profile takes a moment, so off the main thread.
-    std::thread::spawn(rustconn_core::protocol::remove_stale_browser_profiles);
+    // Housekeeping for what a killed or crashed run left behind, on one
+    // background thread so the directory scans do not delay the window:
+    // * stale agent key files;
+    // * password files (VNC, SPICE, RDP args, SSH askpass and tunnel secrets).
+    //   On macOS the directory is `$TMPDIR`, which logout does not clear;
+    // * proxied browser profiles a crash, a kill or `rustconn-cli connect` left
+    //   behind. Deleting a large profile takes a moment, so it goes last.
+    //
+    // Ordering: the sweep of GUI-owned files removes only files written before
+    // `started`, taken here before any connection can exist, so it cannot remove
+    // a file this run makes even if the first connect wins the race with it.
+    let started = std::time::SystemTime::now();
+    std::thread::spawn(move || {
+        rustconn_core::ssh_agent::prune_stale_agent_keys();
+        rustconn_core::sweep_gui_owned_files(started);
+        rustconn_core::sweep_dead_owner_files();
+        rustconn_core::protocol::remove_stale_browser_profiles();
+    });
 
     // Apply saved color scheme from settings
     apply_saved_color_scheme(&state);
@@ -478,6 +518,9 @@ fn build_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
     };
     set_compact_prefs(compact_manual, compact_auto);
     set_reveal_toolbar_on_hover(state.borrow().settings().ui.reveal_session_toolbar_on_hover);
+    set_session_toolbar_handle_position(
+        state.borrow().settings().ui.session_toolbar_handle_position,
+    );
 
     // Apply saved sidebar density (row spacing + text size, issue #379) so the
     // connection list honours the preference from the first frame, without the

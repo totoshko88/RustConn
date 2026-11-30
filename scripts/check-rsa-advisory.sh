@@ -18,11 +18,14 @@
 #   2. sspi, picky or ironrdp-connector (the rsa path) has a newer major series
 #      on crates.io than Cargo.lock pins. "Series" is the major version, or the
 #      minor one while the major is 0, which is how Cargo treats compatibility.
-#   3. The `Last reviewed:` date under the RUSTSEC-2023-0071 note in deny.toml is
-#      older than MAX_AGE_DAYS (default 120). After a review, bump that date (and
-#      the one in .cargo/audit.toml) even when the answer is "still accepted".
+#   3. The `Last reviewed:` dates under the RUSTSEC-2023-0071 note in deny.toml
+#      and in .cargo/audit.toml differ (they are bumped together), or the older
+#      of the two is more than MAX_AGE_DAYS (default 120) old. After a review,
+#      bump both dates even when the answer is "still accepted". A date that
+#      cannot be found in either file is exit 2.
 #
 # Usage: scripts/check-rsa-advisory.sh [--offline]   (--offline skips 1 and 2)
+# DENY_TOML and AUDIT_TOML override the two file paths (used to test the script).
 set -uo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -36,20 +39,43 @@ broken=0
 say_due() { echo "REVIEW DUE: $*"; due=1; }
 say_broken() { echo "could not check: $*" >&2; broken=1; }
 
-# --- 3. staleness of the recorded review date (no network) -------------------
-reviewed=$(awk -v id="$ID" '
-  index($0, id) { seen = 1 }
-  seen && /Last reviewed:/ { print $NF; exit }' deny.toml)
-if [[ ! "$reviewed" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
-  say_broken "no 'Last reviewed: YYYY-MM-DD' line after $ID in deny.toml"
-else
-  if then_s=$(date -d "$reviewed" +%s 2>/dev/null); then :; # GNU date
-  else then_s=$(date -j -f %Y-%m-%d "$reviewed" +%s 2>/dev/null); fi # BSD date
+# --- 3. the recorded review dates (no network) ------------------------------
+# The same note sits in deny.toml and .cargo/audit.toml and both dates are
+# bumped together. They must agree; staleness is judged from the older one.
+DENY_TOML="${DENY_TOML:-deny.toml}"
+AUDIT_TOML="${AUDIT_TOML:-.cargo/audit.toml}"
+
+# First `Last reviewed:` date after the first mention of $ID in file $1.
+review_date() {
+  awk -v id="$ID" '
+    index($0, id) { seen = 1 }
+    seen && /Last reviewed:/ { print $NF; exit }' "$1"
+}
+to_epoch() { # YYYY-MM-DD -> seconds; GNU date, then BSD date
+  date -d "$1" +%s 2>/dev/null || date -j -f %Y-%m-%d "$1" +%s 2>/dev/null
+}
+
+dates=()
+for f in "$DENY_TOML" "$AUDIT_TOML"; do
+  d=$(review_date "$f")
+  if [[ ! "$d" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+    say_broken "no 'Last reviewed: YYYY-MM-DD' line after $ID in $f"
+  else
+    dates+=("$d")
+  fi
+done
+
+if (( ${#dates[@]} == 2 )); then
+  if [[ "${dates[0]}" != "${dates[1]}" ]]; then
+    say_due "the 'Last reviewed' dates differ: $DENY_TOML ${dates[0]}, $AUDIT_TOML ${dates[1]} (bump both together)"
+  fi
+  oldest=$(printf '%s\n' "${dates[@]}" | sort | head -1)
+  then_s=$(to_epoch "$oldest")
   if [[ -z "${then_s:-}" ]]; then
-    say_broken "cannot parse review date '$reviewed'"
+    say_broken "cannot parse review date '$oldest'"
   else
     age=$(( ($(date +%s) - then_s) / 86400 ))
-    echo "deny.toml: $ID last reviewed $reviewed ($age days ago, limit $MAX_AGE_DAYS)"
+    echo "$ID last reviewed $oldest (older of ${dates[*]}; $age days ago, limit $MAX_AGE_DAYS)"
     (( age > MAX_AGE_DAYS )) && say_due "$ID was last reviewed $age days ago (limit $MAX_AGE_DAYS)"
   fi
 fi

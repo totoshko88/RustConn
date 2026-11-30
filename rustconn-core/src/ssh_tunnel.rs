@@ -402,14 +402,16 @@ pub(crate) fn create_tunnel_secret_file(
 ) -> Result<std::path::PathBuf, String> {
     use crate::ssh_askpass::AskpassError;
 
-    crate::ssh_askpass::create_prefixed_secret_file("rc-tun-secret-", password).map_err(|error| {
-        match error {
-            AskpassError::CreateSecretFile(e) => {
-                format!("Failed to create tunnel secret file: {e}")
-            }
-            AskpassError::WriteSecretFile(e) => format!("Failed to write tunnel secret file: {e}"),
-            other => other.to_string(),
+    crate::ssh_askpass::create_prefixed_secret_file(
+        crate::stale_secrets::TUNNEL_SECRET_PREFIX,
+        password,
+    )
+    .map_err(|error| match error {
+        AskpassError::CreateSecretFile(e) => {
+            format!("Failed to create tunnel secret file: {e}")
         }
+        AskpassError::WriteSecretFile(e) => format!("Failed to write tunnel secret file: {e}"),
+        other => other.to_string(),
     })
 }
 

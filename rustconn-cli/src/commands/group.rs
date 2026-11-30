@@ -468,6 +468,7 @@ fn cmd_group_add_connection(
         .load_connections()
         .map_err(|e| CliError::Config(format!("Failed to load connections: {e}")))?;
 
+    let old_conns = connections.clone();
     let group = find_group(&groups, group_name)?;
     let group_id = group.id;
     let grp_name = group.name.clone();
@@ -494,6 +495,13 @@ fn cmd_group_add_connection(
         .map_err(|e| CliError::Config(format!("Failed to save connections: {e}")))?;
 
     println!("Added connection '{conn_name}' to group '{grp_name}'");
+    super::credential_move::migrate_credentials_after_edit(
+        config_path,
+        &old_conns,
+        &groups,
+        &connections,
+        &groups,
+    );
 
     Ok(())
 }
@@ -513,6 +521,7 @@ fn cmd_group_remove_connection(
         .load_connections()
         .map_err(|e| CliError::Config(format!("Failed to load connections: {e}")))?;
 
+    let old_conns = connections.clone();
     let group = find_group(&groups, group_name)?;
     let group_id = group.id;
     let grp_name = group.name.clone();
@@ -539,6 +548,13 @@ fn cmd_group_remove_connection(
         .map_err(|e| CliError::Config(format!("Failed to save connections: {e}")))?;
 
     println!("Removed connection '{conn_name}' from group '{grp_name}'");
+    super::credential_move::migrate_credentials_after_edit(
+        config_path,
+        &old_conns,
+        &groups,
+        &connections,
+        &groups,
+    );
 
     Ok(())
 }
@@ -641,6 +657,7 @@ fn cmd_group_edit(
     let mut groups = config_manager
         .load_groups()
         .map_err(|e| CliError::Group(format!("Failed to load groups: {e}")))?;
+    let old_groups = groups.clone();
 
     let group = groups
         .iter_mut()
@@ -797,6 +814,21 @@ fn cmd_group_edit(
 
     let display_name = new_name.unwrap_or(&group_name);
     println!("Updated group '{display_name}': {}", updated.join(", "));
+
+    // A new name or parent changes the group path in the vault key of every
+    // connection beneath it.
+    if new_name.is_some() || parent.is_some() {
+        let connections = config_manager
+            .load_connections()
+            .map_err(|e| CliError::Config(format!("Failed to load connections: {e}")))?;
+        super::credential_move::migrate_credentials_after_edit(
+            config_path,
+            &connections,
+            &old_groups,
+            &connections,
+            &groups,
+        );
+    }
 
     Ok(())
 }

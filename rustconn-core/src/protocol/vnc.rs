@@ -61,6 +61,8 @@ pub fn viewer_reads_password_file(viewer: &str) -> bool {
 /// launch site keeps it until the viewer process has exited and then drops it,
 /// which removes the file. A file left behind by a crash lives in
 /// `$XDG_RUNTIME_DIR` (tmpfs, user-private) and disappears at logout.
+///
+/// [`crate::sweep_gui_owned_files`] removes a file a crashed run left behind.
 pub struct VncPasswordFile {
     path: PathBuf,
 }

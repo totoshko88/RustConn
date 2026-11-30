@@ -3,12 +3,7 @@
 //! This module provides the sidebar widget for displaying and managing
 //! the connection hierarchy with drag-and-drop support.
 //!
-//! ## Lazy Loading
-//!
-//! For large connection databases, the sidebar supports lazy loading of
-//! connection groups. When enabled, only root-level groups and ungrouped
-//! connections are loaded initially. Child groups and connections are
-//! loaded on demand when a group is expanded.
+//! The sidebar builds the whole tree at once; there is no lazy loading of groups.
 
 // Allow items_after_statements for const definitions inside functions
 #![allow(
@@ -43,7 +38,6 @@ use gtk4::{
 };
 use libadwaita as adw;
 use rustconn_core::Debouncer;
-use rustconn_core::connection::{LazyGroupLoader, SelectionState as CoreSelectionState};
 use rustconn_core::models::{Connection, SmartFolder};
 use rustconn_core::search::DebouncedSearchEngine;
 use uuid::Uuid;
@@ -98,7 +92,6 @@ fn selected_count_text(count: usize) -> String {
 }
 
 /// Sidebar widget for connection tree display
-#[expect(dead_code, reason = "Many fields kept for GTK widget lifecycle")]
 pub struct ConnectionSidebar {
     container: GtkBox,
     search_entry: SearchEntry,
@@ -123,6 +116,7 @@ pub struct ConnectionSidebar {
     /// Saved searches section of the Filter popover
     saved_searches: saved_searches::SavedSearchesSection,
     /// Search history popover
+    #[expect(dead_code, reason = "Kept alive for GTK widget lifecycle")]
     history_popover: gtk4::Popover,
     /// Drop indicator for drag-and-drop visual feedback
     drop_indicator: Rc<DropIndicator>,
@@ -137,9 +131,6 @@ pub struct ConnectionSidebar {
     /// the external-viewer emblem and the split marker — see [`RowIndicators`]
     /// for why they need to be readable back.
     row_indicators: Rc<RefCell<std::collections::HashMap<String, RowIndicators>>>,
-    /// Lazy group loader for on-demand loading of connection groups
-    lazy_loader: Rc<RefCell<LazyGroupLoader>>,
-    selection_state: Rc<RefCell<CoreSelectionState>>,
     /// Debouncer for rate-limiting search operations (100ms delay)
     search_debouncer: Rc<Debouncer>,
     /// Cached search engine with result caching for search-as-you-type performance
@@ -943,8 +934,6 @@ impl ConnectionSidebar {
             scrolled_window,
             connection_statuses: Rc::new(RefCell::new(std::collections::HashMap::new())),
             row_indicators: Rc::new(RefCell::new(std::collections::HashMap::new())),
-            lazy_loader: Rc::new(RefCell::new(LazyGroupLoader::new())),
-            selection_state: Rc::new(RefCell::new(CoreSelectionState::new())),
             search_debouncer,
             search_engine: Rc::new(DebouncedSearchEngine::for_search()),
             search_spinner,
