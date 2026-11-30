@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Dependencies
 - **Updated**: `taiki-e/install-action` 2.88.1 → 2.90.11 in the CI and release workflows (PR #471)
 - **Updated**: `muda` 0.21 → 0.22 and `tray-icon` 0.26 → 0.27 (macOS tray only; supersede PRs #472 and #474)
+- **Updated**: `notify` 8.2 → 9.0 (file watchers for the config files and the RDP shared-folder redirect; adds `xxhash-rust`)
 - **Dependabot cargo PRs get a conventional subject** — `.github/dependabot.yml` uses the prefix `build` with `include: scope` (`build(deps): ...`); the old `deps` prefix failed the Hygiene commit-subject check
 
 ## [0.26.8] - 2026-11-30
