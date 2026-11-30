@@ -1217,14 +1217,20 @@ pub(crate) fn deploy_remote_command() -> String {
 /// `-F` and every other option pass through unchanged and in order.
 #[must_use]
 pub(crate) fn control_channel_args(session_args: &[String]) -> Vec<String> {
-    channel_args(session_args, false)
+    channel_args(session_args, false, "no")
 }
 
-fn channel_args(session_args: &[String], strip_identity: bool) -> Vec<String> {
+fn channel_args(session_args: &[String], strip_identity: bool, request_tty: &str) -> Vec<String> {
     let mut args = Vec::with_capacity(OVERRIDE_OPTIONS.len() * 2 + session_args.len());
     for option in OVERRIDE_OPTIONS {
         args.push("-o".to_owned());
-        args.push(option.to_owned());
+        // The one prefix option a caller may change: a session script needs a
+        // remote PTY, while a control channel must never ask for one.
+        if option.starts_with("RequestTTY=") {
+            args.push(format!("RequestTTY={request_tty}"));
+        } else {
+            args.push(option.to_owned());
+        }
     }
     args.extend(strip_session_args(session_args, strip_identity));
     args
@@ -1417,6 +1423,31 @@ pub fn remote_command_args(
     Ok(args)
 }
 
+/// The `ssh` argument vector for an interactive session: a remote PTY and no
+/// remote command, so the server's shell or device CLI is the session.
+///
+/// `.rsc` scripts talk to that shell like a terminal. Everything else matches
+/// [`remote_command_args`]: the same strict host key checking, forwarding and
+/// multiplexing off, and one password prompt.
+///
+/// # Errors
+///
+/// Returns [`KeySetupError::InvalidTarget`] when the target cannot be passed to
+/// `ssh` safely.
+pub fn interactive_command_args(
+    target: &SshTarget,
+    has_password: bool,
+) -> Result<Vec<String>, KeySetupError> {
+    validate_target(target)?;
+    let mut args = channel_args(&target.session_args, false, "force");
+    if !has_password {
+        args.push("-o".to_owned());
+        args.push("BatchMode=yes".to_owned());
+    }
+    push_tail(&mut args, target)?;
+    Ok(args)
+}
+
 /// The full `ssh` argument vector (without the program name) for verification.
 ///
 /// Same prefix as the deploy, then public-key authentication with the new key
@@ -1440,7 +1471,7 @@ pub(crate) fn verify_args(
     let key_path = private_key_path
         .to_str()
         .ok_or(KeySetupError::InvalidTarget)?;
-    let mut args = channel_args(&target.session_args, true);
+    let mut args = channel_args(&target.session_args, true, "no");
     for option in [
         "PreferredAuthentications=publickey",
         "PubkeyAuthentication=yes",

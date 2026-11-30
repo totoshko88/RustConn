@@ -1413,7 +1413,8 @@ pub enum Commands {
     #[command(subcommand, about = "Manage connection templates")]
     Template(TemplateCommands),
 
-    /// Run a local script: bash on SSH connections, PowerShell (.ps1) on WinRM ones
+    /// Run a local script: bash on SSH connections, PowerShell (.ps1) on WinRM ones.
+    /// A .rsc session script is refused; run it from Run Local Script in the GUI.
     #[command(about = "Run a local script on SSH or WinRM connections")]
     RunScript {
         /// Path to the local script: bash for SSH connections, a .ps1 file for WinRM ones

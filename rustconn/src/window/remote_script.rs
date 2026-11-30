@@ -16,12 +16,15 @@ use std::time::Duration;
 use adw::prelude::*;
 use gtk4::glib;
 use libadwaita as adw;
+use rustconn_core::automation::ScriptEngine;
+use rustconn_core::config::ConfigManager;
 use rustconn_core::models::{Connection, ConnectionGroup, PasswordSource, ProtocolType};
 use rustconn_core::remote_script::{
-    self, DEFAULT_HOST_TIMEOUT, DEFAULT_PARALLEL, LaunchError, MAX_PARALLEL, RemoteHost,
-    RunOptions, ScriptEvent, ScriptEventSink, ScriptFileError, ScriptKind, ScriptOutcome,
-    ScriptTransport, WinRmTarget,
+    self, AskRequest, AskSink, DEFAULT_HOST_TIMEOUT, DEFAULT_PARALLEL, LaunchError, MAX_PARALLEL,
+    RemoteHost, RunOptions, ScriptEvent, ScriptEventSink, ScriptFileError, ScriptKind,
+    ScriptOutcome, ScriptTransport, WinRmTarget,
 };
+use rustconn_core::script::ScriptManager;
 use secrecy::{ExposeSecret, SecretString};
 use uuid::Uuid;
 
@@ -88,6 +91,16 @@ fn outcome_icon(outcome: ScriptOutcome) -> &'static str {
 
 /// The icon of a host whose script is running.
 const RUNNING_ICON: &str = "content-loading-symbolic";
+
+/// The read-only example a fresh dialog starts from. It only reads: running it
+/// changes nothing on a host.
+const EXAMPLE_SCRIPT: &str = r#"#!/usr/bin/env bash
+# Read-only inventory: RustConn pipes this to bash on every selected SSH host.
+echo "host: $(hostname 2>/dev/null || uname -n)"
+echo "user: $(id -un 2>/dev/null)"
+echo "kernel: $(uname -srm 2>/dev/null)"
+echo "uptime: $(uptime 2>/dev/null)"
+"#;
 
 /// The window of one run.
 struct RunView {
@@ -169,6 +182,7 @@ fn launch_error_text(error: &LaunchError) -> String {
         LaunchError::SpawnFailed { program, detail } => {
             i18n_f("{} could not be started: {}", &[program, detail])
         }
+        LaunchError::SessionNeedsSsh => i18n("A session script needs an SSH connection, not WinRM"),
     }
 }
 
@@ -296,6 +310,8 @@ struct TargetForm {
     /// Connection ids chosen in the picker; a group id from the sidebar
     /// resolves through `script_targets` until the picker replaces the list.
     chosen: RefCell<Vec<Uuid>>,
+    /// The chosen file's kind; a `.rsc` run reaches SSH hosts only.
+    kind: Cell<ScriptKind>,
     hosts_row: adw::ActionRow,
     passwords_group: adw::PreferencesGroup,
     same_password_row: adw::SwitchRow,
@@ -343,6 +359,7 @@ impl TargetForm {
             connections,
             groups,
             chosen: RefCell::new(chosen),
+            kind: Cell::new(ScriptKind::Bash),
             hosts_row,
             passwords_group,
             same_password_row,
@@ -365,29 +382,56 @@ impl TargetForm {
     /// Shows the resolved targets, adding the field of a host picked for the
     /// first time.
     fn show(&self, plans: &Plans) {
-        let names: Vec<&str> = plans
-            .bash
-            .names
-            .iter()
-            .chain(&plans.powershell.names)
-            .map(String::as_str)
-            .collect();
+        // A `.rsc` script runs in a session, so only SSH hosts can run it; a
+        // WinRM host is left out rather than silently given a bash script.
+        let ssh_only = self.kind.get() == ScriptKind::Rsc;
+        let names: Vec<&str> = if ssh_only {
+            plans.bash.names.iter().map(String::as_str).collect()
+        } else {
+            plans
+                .bash
+                .names
+                .iter()
+                .chain(&plans.powershell.names)
+                .map(String::as_str)
+                .collect()
+        };
+        let left_out = if ssh_only {
+            plans.left_out + plans.powershell.names.len()
+        } else {
+            plans.left_out
+        };
         self.hosts_row.set_subtitle(&names.join(", "));
-        if plans.left_out > 0 {
+        if left_out > 0 && ssh_only {
+            self.hosts_row.set_title(&i18n_f(
+                "Hosts (not using SSH, left out: {})",
+                &[&left_out.to_string()],
+            ));
+        } else if left_out > 0 {
             self.hosts_row.set_title(&i18n_f(
                 "Hosts (not using SSH or WinRM, left out: {})",
-                &[&plans.left_out.to_string()],
+                &[&left_out.to_string()],
             ));
         } else {
             self.hosts_row.set_title(&i18n("Hosts"));
         }
 
+        let asking: Vec<(Uuid, String)> = if ssh_only {
+            plans
+                .asking
+                .iter()
+                .filter(|(id, _)| plans.bash.ids.contains(id))
+                .cloned()
+                .collect()
+        } else {
+            plans.asking.clone()
+        };
         let shared = self.same_password_row.is_active();
-        self.passwords_group.set_visible(!plans.asking.is_empty());
-        self.same_password_row.set_visible(plans.asking.len() > 1);
+        self.passwords_group.set_visible(!asking.is_empty());
+        self.same_password_row.set_visible(asking.len() > 1);
         self.shared_password_row.set_visible(shared);
         let mut rows = self.password_rows.borrow_mut();
-        for (id, name) in &plans.asking {
+        for (id, name) in &asking {
             let row = rows.entry(*id).or_insert_with(|| {
                 let row = adw::PasswordEntryRow::builder().title(name).build();
                 self.passwords_group.add(&row);
@@ -396,7 +440,7 @@ impl TargetForm {
             row.set_visible(!shared);
         }
         for (id, row) in rows.iter() {
-            if !plans.asking.iter().any(|(asking, _)| asking == id) {
+            if !asking.iter().any(|(asking, _)| asking == id) {
                 row.set_visible(false);
             }
         }
@@ -539,6 +583,220 @@ fn outcome_text(outcome: ScriptOutcome) -> String {
     }
 }
 
+/// Writes the read-only example under `<config>/script-examples/` once and
+/// returns its path.
+///
+/// An existing file is never overwritten: the user may have edited it, and a
+/// dialog opening is no reason to lose that. A failure is logged and leaves
+/// the field empty, exactly as it was before the example existed.
+fn seed_example_script(config: &ConfigManager) -> Option<PathBuf> {
+    let dir = config.config_dir().join("script-examples");
+    let path = dir.join("multi-host-inventory.sh");
+    if path.exists() {
+        return Some(path);
+    }
+    if let Err(error) = std::fs::create_dir_all(&dir) {
+        tracing::warn!(%error, dir = %dir.display(), "could not create the script example folder");
+        return None;
+    }
+    if let Err(error) = std::fs::write(&path, EXAMPLE_SCRIPT) {
+        tracing::warn!(%error, path = %path.display(), "could not write the example script");
+        return None;
+    }
+    Some(path)
+}
+
+/// One file the Script dropdown offers.
+struct ScriptChoice {
+    label: String,
+    path: PathBuf,
+}
+
+/// The scripts this window can run, by file name.
+///
+/// The read-only example and any shell or PowerShell file kept beside it, then
+/// every `.rsc` in the script library. The library examples are seeded first,
+/// so a first open lists them even if Tools → Scripts has never run.
+fn script_choices(config: &ConfigManager) -> Vec<ScriptChoice> {
+    crate::dialogs::script::ensure_bundled_examples_for(config.clone());
+    let mut choices = Vec::new();
+    for dir in [
+        config.config_dir().join("script-examples"),
+        ScriptManager::new(config.clone()).scripts_dir(),
+    ] {
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_file() && runnable_script(&path) {
+                let label = path.file_name().map_or_else(
+                    || i18n("Script"),
+                    |name| name.to_string_lossy().into_owned(),
+                );
+                choices.push(ScriptChoice { label, path });
+            }
+        }
+    }
+    choices.sort_by_key(|choice| choice.label.to_lowercase());
+    choices.dedup_by(|a, b| a.path == b.path);
+    choices
+}
+
+/// The label the **Available Scripts** row shows for a path.
+fn chosen_script_label(choices: &[ScriptChoice], path: &str) -> String {
+    choices
+        .iter()
+        .find(|choice| choice.path.to_string_lossy().as_ref() == path)
+        .map_or_else(|| i18n("Choose File"), |choice| choice.label.clone())
+}
+
+/// Lets the user pick one of the scripts the window can run.
+///
+/// A list, not a `ComboRow`: sixty device scripts need search, and the
+/// selected row has to survive filtering. The path row stays editable, so a
+/// file outside these folders is still one browse away.
+fn open_script_picker(
+    parent: &adw::Dialog,
+    choices: &Rc<Vec<ScriptChoice>>,
+    path_row: &adw::EntryRow,
+) {
+    let list = gtk4::ListBox::builder()
+        .selection_mode(gtk4::SelectionMode::Single)
+        .css_classes(["boxed-list"])
+        .build();
+    let rows: Vec<(PathBuf, adw::ActionRow)> = choices
+        .iter()
+        .map(|choice| {
+            let row = adw::ActionRow::builder()
+                .title(&choice.label)
+                .subtitle(choice.path.to_string_lossy().as_ref())
+                .subtitle_lines(1)
+                .activatable(true)
+                .build();
+            list.append(&row);
+            (choice.path.clone(), row)
+        })
+        .collect();
+
+    let current = path_row.text();
+    if let Some((_, row)) = rows
+        .iter()
+        .find(|(path, _)| path.to_string_lossy().as_ref() == current.as_str())
+    {
+        list.select_row(Some(row));
+        row.grab_focus();
+    }
+
+    let search = gtk4::SearchEntry::new();
+    search.set_placeholder_text(Some(&i18n("Search")));
+    search.update_property(&[gtk4::accessible::Property::Label(&i18n("Search"))]);
+    {
+        let query = Rc::new(RefCell::new(String::new()));
+        let filter_query = Rc::clone(&query);
+        list.set_filter_func(move |row| {
+            row.downcast_ref::<adw::ActionRow>().is_some_and(|row| {
+                let title = row.title().to_lowercase();
+                let subtitle = row.subtitle().unwrap_or_default().to_lowercase();
+                let query = filter_query.borrow();
+                title.contains(query.as_str()) || subtitle.contains(query.as_str())
+            })
+        });
+        let list = list.clone();
+        search.connect_search_changed(move |entry| {
+            *query.borrow_mut() = entry.text().to_lowercase();
+            list.invalidate_filter();
+        });
+    }
+
+    let content = gtk4::Box::new(gtk4::Orientation::Vertical, 12);
+    content.set_margin_top(12);
+    content.set_margin_bottom(12);
+    content.set_margin_start(12);
+    content.set_margin_end(12);
+    content.append(&search);
+    content.append(
+        &gtk4::ScrolledWindow::builder()
+            .hscrollbar_policy(gtk4::PolicyType::Never)
+            .child(&list)
+            .vexpand(true)
+            .build(),
+    );
+
+    let dialog = adw::Dialog::builder()
+        .title(i18n("Available Scripts"))
+        .content_width(560)
+        .content_height(600)
+        .build();
+    let cancel = gtk4::Button::with_label(&i18n("Cancel"));
+    let select = gtk4::Button::with_label(&i18n("OK"));
+    select.add_css_class("suggested-action");
+    let header = adw::HeaderBar::new();
+    header.pack_start(&cancel);
+    header.pack_end(&select);
+    let toolbar = adw::ToolbarView::new();
+    toolbar.add_top_bar(&header);
+    toolbar.set_content(Some(&content));
+    dialog.set_child(Some(&toolbar));
+
+    cancel.connect_clicked({
+        let dialog = dialog.clone();
+        move |_| {
+            dialog.close();
+        }
+    });
+    let apply = Rc::new({
+        let dialog = dialog.clone();
+        let rows = rows.clone();
+        let list = list.clone();
+        let path_row = path_row.clone();
+        move || {
+            let Some(selected) = list.selected_row() else {
+                return;
+            };
+            let Ok(selected) = selected.downcast::<adw::ActionRow>() else {
+                return;
+            };
+            if let Some((path, _)) = rows.iter().find(|(_, row)| row == &selected) {
+                path_row.set_text(&path.to_string_lossy());
+            }
+            dialog.close();
+        }
+    });
+    select.connect_clicked({
+        let apply = Rc::clone(&apply);
+        move |_| apply()
+    });
+    list.connect_row_activated({
+        let apply = Rc::clone(&apply);
+        move |_, _| apply()
+    });
+    dialog.present(Some(parent));
+}
+
+/// Whether the run window can execute a file by extension.
+fn runnable_script(path: &std::path::Path) -> bool {
+    path.extension()
+        .and_then(|extension| extension.to_str())
+        .is_some_and(|extension| {
+            ["sh", "bash", "ps1", "rsc"]
+                .iter()
+                .any(|known| extension.eq_ignore_ascii_case(known))
+        })
+}
+
+/// What the setup page says about the chosen kind.
+fn script_description(kind: ScriptKind) -> String {
+    match kind {
+        ScriptKind::Rsc => i18n(
+            "A .rsc script runs like Tools → Scripts, in one session per SSH host. A question with the same text is asked once for every host, its own log files are not written (this run keeps each host's output), and WinRM hosts are left out.",
+        ),
+        ScriptKind::Bash | ScriptKind::PowerShell => i18n(
+            "A .ps1 file runs in PowerShell on WinRM hosts; any other file runs with bash on SSH hosts, as the login user. Nothing is saved on the hosts. An SSH host you have never connected to is refused until its key is known.",
+        ),
+    }
+}
+
 /// Opens the dialog for the connections and groups selected in the sidebar.
 pub(super) fn open_dialog(
     window: &adw::ApplicationWindow,
@@ -556,23 +814,37 @@ pub(super) fn open_dialog(
     let Ok(state_ref) = state.try_borrow() else {
         return;
     };
+    let config_manager = state_ref.config_manager().clone();
     let connections = Rc::new(state_ref.list_connections_owned());
     let groups = Rc::new(state_ref.list_groups_owned());
     drop(state_ref);
 
     // The sidebar selection only seeds the form; the host picker edits it.
+    // With nothing selected the window still opens and the picker starts, so
+    // choosing hosts never needs Ctrl+click in the sidebar first.
     let form = Rc::new(TargetForm::new(connections, groups, selected));
-    let initial = form.refresh();
-    if initial.is_empty() {
-        crate::toast::show_toast_on_window(
-            window.upcast_ref::<gtk4::Window>(),
-            &i18n("No SSH or WinRM connections are selected"),
-            crate::toast::ToastType::Warning,
-        );
-        return;
-    }
+    let picker_first = form.refresh().is_empty();
 
     let path_row = adw::EntryRow::builder().title(i18n("Script File")).build();
+    // A fresh dialog has no file to remember; start from the read-only example
+    // so the window is usable without hunting for a script. It stays editable,
+    // and choosing another file replaces it.
+    if let Some(example) = seed_example_script(&config_manager) {
+        path_row.set_text(&example.to_string_lossy());
+    }
+    // One picker for everything this window can run: the example, any shell
+    // or PowerShell file beside it, and the `.rsc` library. Filling the path
+    // row from a pick keeps the field editable, so a file outside these
+    // folders is still one browse away.
+    let choices = Rc::new(script_choices(&config_manager));
+    let script_row = adw::ActionRow::builder()
+        .title(i18n("Available Scripts"))
+        .subtitle(chosen_script_label(&choices, &path_row.text()))
+        .activatable(true)
+        .build();
+    let script_arrow = gtk4::Image::from_icon_name("go-next-symbolic");
+    script_arrow.set_accessible_role(gtk4::AccessibleRole::Presentation);
+    script_row.add_suffix(&script_arrow);
     let browse_label = i18n("Choose File");
     let browse = gtk4::Button::builder()
         .icon_name("document-open-symbolic")
@@ -590,11 +862,10 @@ pub(super) fn open_dialog(
     timeout_row.set_value((DEFAULT_HOST_TIMEOUT.as_secs() / 60) as f64);
 
     let group = adw::PreferencesGroup::builder()
-        .description(i18n(
-            "A .ps1 file runs in PowerShell on WinRM hosts; any other file runs with bash on SSH hosts, as the login user. Nothing is saved on the hosts. An SSH host you have never connected to is refused until its key is known.",
-        ))
+        .description(script_description(ScriptKind::Bash))
         .build();
     group.add(&form.hosts_row);
+    group.add(&script_row);
     group.add(&path_row);
     group.add(&parallel_row);
     group.add(&timeout_row);
@@ -847,10 +1118,29 @@ pub(super) fn open_dialog(
             );
         }
     });
-    path_row.connect_changed({
-        let error_label = error_label.clone();
-        move |row| show_setup_error(&error_label, row, None)
+    script_row.connect_activated({
+        let dialog = dialog.clone();
+        let choices = Rc::clone(&choices);
+        let path_row = path_row.clone();
+        move |_| open_script_picker(&dialog, &choices, &path_row)
     });
+    {
+        let error_label = error_label.clone();
+        let form = Rc::clone(&form);
+        let group = group.clone();
+        let script_row = script_row.clone();
+        let choices = Rc::clone(&choices);
+        path_row.connect_changed(move |row| {
+            show_setup_error(&error_label, row, None);
+            script_row.set_subtitle(&chosen_script_label(&choices, row.text().as_str()));
+            let kind = ScriptKind::of_path(&PathBuf::from(row.text().trim()));
+            if form.kind.get() != kind {
+                form.kind.set(kind);
+                group.set_description(Some(&script_description(kind)));
+                form.refresh();
+            }
+        });
+    }
     run_button.connect_clicked({
         let view = Rc::clone(&view);
         let form = Rc::clone(&form);
@@ -864,9 +1154,45 @@ pub(super) fn open_dialog(
                     return;
                 }
             };
+            let kind = ScriptKind::of_path(&path);
+            if kind == ScriptKind::Rsc {
+                let Ok(source) = std::str::from_utf8(&script) else {
+                    show_setup_error(
+                        &error_label,
+                        &path_row,
+                        Some(&i18n("This session script is not valid text")),
+                    );
+                    return;
+                };
+                match ScriptEngine::parse(source) {
+                    Ok(engine) if engine.uses_session_control() => {
+                        show_setup_error(
+                            &error_label,
+                            &path_row,
+                            Some(&i18n(
+                                "This script starts or manages sessions; it cannot run on several hosts",
+                            )),
+                        );
+                        return;
+                    }
+                    Ok(_) => {}
+                    Err(error) => {
+                        show_setup_error(
+                            &error_label,
+                            &path_row,
+                            Some(&i18n_f(
+                                "This session script does not parse: {}",
+                                &[&error.to_string()],
+                            )),
+                        );
+                        return;
+                    }
+                }
+            }
+            form.kind.set(kind);
             let plans = form.refresh();
-            let (host_ids, host_names) = match ScriptKind::of_path(&path) {
-                ScriptKind::Bash => (&plans.bash.ids, &plans.bash.names),
+            let (host_ids, host_names) = match kind {
+                ScriptKind::Bash | ScriptKind::Rsc => (&plans.bash.ids, &plans.bash.names),
                 ScriptKind::PowerShell => (&plans.powershell.ids, &plans.powershell.names),
             };
             if host_ids.is_empty() {
@@ -969,6 +1295,9 @@ pub(super) fn open_dialog(
     });
 
     dialog.present(Some(window));
+    if picker_first {
+        open_picker(&form, &dialog);
+    }
 }
 
 /// Running code on many machines at once deserves one explicit question.
@@ -1061,6 +1390,7 @@ fn begin_run(
     view.stop_button.grab_focus();
     view.dialog.set_can_close(false);
 
+    let kind = ScriptKind::of_path(std::path::Path::new(file_name));
     let outstanding = Rc::new(Cell::new(host_ids.len()));
     let next = Rc::new(Cell::new(Some((host_ids.clone(), script, options))));
     let on_probed: Rc<dyn Fn()> = Rc::new({
@@ -1071,7 +1401,7 @@ fn begin_run(
             if outstanding.get() == 0
                 && let Some((ids, script, options)) = next.take()
             {
-                prepare_hosts(&view, &state, ids, script, options);
+                prepare_hosts(&view, &state, ids, script, options, kind);
             }
         }
     });
@@ -1090,6 +1420,7 @@ fn prepare_hosts(
     ids: Vec<Uuid>,
     script: Vec<u8>,
     options: RunOptions,
+    kind: ScriptKind,
 ) {
     let lookups: Vec<(String, u16, Option<String>)> = {
         let state_ref = state.borrow();
@@ -1127,7 +1458,7 @@ fn prepare_hosts(
                 })
                 .collect::<Vec<bool>>()
         },
-        move |declares| build_hosts(view, state, ids, declares, script, options),
+        move |declares| build_hosts(view, state, ids, declares, script, options, kind),
     );
 }
 
@@ -1144,6 +1475,7 @@ fn build_hosts(
     declares: Vec<bool>,
     script: Vec<u8>,
     options: RunOptions,
+    kind: ScriptKind,
 ) {
     let mut queue = ids.into_iter().zip(declares).enumerate();
     let mut hosts = Vec::new();
@@ -1168,6 +1500,7 @@ fn build_hosts(
                     std::mem::take(&mut row_of_host),
                     script,
                     options,
+                    kind,
                 );
             }
             return glib::ControlFlow::Break;
@@ -1248,10 +1581,15 @@ fn start_workers(
     row_of_host: Vec<usize>,
     script: Vec<u8>,
     options: RunOptions,
+    kind: ScriptKind,
 ) {
     view.typed_passwords.borrow_mut().clear();
     if hosts.is_empty() {
         finish(view);
+        return;
+    }
+    if kind == ScriptKind::Rsc {
+        start_session_workers(view, hosts, row_of_host, script, options);
         return;
     }
     let total = hosts.len();
@@ -1281,6 +1619,138 @@ fn start_workers(
         }
         glib::ControlFlow::Continue
     });
+}
+
+/// Runs a `.rsc` session script on each host, off the main thread.
+///
+/// Its `ask` questions arrive on a second channel, so the dialog is shown by
+/// the same poll that paints the results.
+fn start_session_workers(
+    view: &Rc<RunView>,
+    hosts: Vec<RemoteHost>,
+    row_of_host: Vec<usize>,
+    script: Vec<u8>,
+    options: RunOptions,
+) {
+    let Ok(source) = String::from_utf8(script) else {
+        for row in row_of_host {
+            record_outcome(view, row, ScriptOutcome::NotStarted);
+        }
+        finish(view);
+        return;
+    };
+    let total = hosts.len();
+    let (sender, receiver) = mpsc::channel();
+    let sink: ScriptEventSink = Arc::new(move |event| {
+        let _ = sender.send(event);
+    });
+    let (ask_sender, ask_receiver) = mpsc::channel::<AskRequest>();
+    let ask: AskSink = Arc::new(move |request| {
+        let _ = ask_sender.send(request);
+    });
+    let host_count = hosts.len();
+    std::thread::spawn(move || {
+        if let Err(error) =
+            remote_script::run_session_script(&source, &hosts, &options, &ask, &sink)
+        {
+            // The setup page already parsed the file; this is the race where
+            // the file changed between choosing it and confirming the run.
+            tracing::warn!(%error, "the session script could not start");
+            for host in 0..host_count {
+                sink(ScriptEvent::NotStarted {
+                    host,
+                    reason: LaunchError::SpawnFailed {
+                        program: "script".to_string(),
+                        detail: error.to_string(),
+                    },
+                });
+                sink(ScriptEvent::Finished {
+                    host,
+                    outcome: ScriptOutcome::NotStarted,
+                });
+            }
+        }
+    });
+
+    let view = Rc::clone(view);
+    let mut done = 0;
+    glib::timeout_add_local(EVENT_POLL, move || {
+        while let Ok(request) = ask_receiver.try_recv() {
+            show_session_ask(&view, request);
+        }
+        for _ in 0..EVENTS_PER_POLL {
+            let Ok(event) = receiver.try_recv() else {
+                break;
+            };
+            if matches!(event, ScriptEvent::Finished { .. }) {
+                done += 1;
+            }
+            apply_event(&view, event, &row_of_host);
+        }
+        if done == total {
+            finish(&view);
+            return glib::ControlFlow::Break;
+        }
+        glib::ControlFlow::Continue
+    });
+}
+
+/// Asks one of a session script's questions, once for the whole run.
+fn show_session_ask(view: &Rc<RunView>, request: AskRequest) {
+    let AskRequest {
+        prompt,
+        host_name,
+        echo,
+        default,
+        reply,
+        ..
+    } = request;
+    let dialog = adw::AlertDialog::new(
+        Some(&prompt),
+        Some(&i18n_f(
+            "Asked by {} — the answer is used for every host that asks it.",
+            &[&host_name],
+        )),
+    );
+    let entry = if echo {
+        gtk4::Entry::new()
+    } else {
+        gtk4::Entry::builder()
+            .visibility(false)
+            .input_purpose(gtk4::InputPurpose::Password)
+            .build()
+    };
+    entry.set_activates_default(true);
+    if let Some(default) = &default {
+        entry.set_text(default);
+        entry.select_region(0, -1);
+    }
+    dialog.set_extra_child(Some(&entry));
+    dialog.add_response("cancel", &i18n("Cancel"));
+    dialog.add_response("ok", &i18n("OK"));
+    dialog.set_default_response(Some("ok"));
+    dialog.set_close_response("cancel");
+
+    // Closing the run window closes this one too; the worker must not wait for
+    // an answer that can never arrive. A response always wins over the close.
+    let answered = Rc::new(Cell::new(false));
+    let answered_close = Rc::clone(&answered);
+    let reply_close = reply.clone();
+    dialog.connect_closed(move |_| {
+        if !answered_close.get() {
+            let _ = reply_close.send(None);
+        }
+    });
+    let entry_response = entry.clone();
+    dialog.connect_response(None, move |_, response| {
+        answered.set(true);
+        let value = (response == "ok").then(|| entry_response.text().to_string());
+        let _ = reply.send(value);
+    });
+    if default.is_some() {
+        entry.grab_focus();
+    }
+    dialog.present(Some(&view.dialog));
 }
 
 fn apply_event(view: &Rc<RunView>, event: ScriptEvent, row_of_host: &[usize]) {
@@ -1546,7 +2016,10 @@ mod tests {
     use secrecy::{ExposeSecret, SecretString};
     use uuid::Uuid;
 
-    use super::{RunOptions, RunSpec, ScriptOutcome, failed_subset, offers_rerun, typed_passwords};
+    use super::{
+        RunOptions, RunSpec, ScriptOutcome, failed_subset, offers_rerun, runnable_script,
+        script_choices, typed_passwords,
+    };
 
     fn secret(text: &str) -> SecretString {
         SecretString::from(text.to_string())
@@ -1649,6 +2122,24 @@ mod tests {
     }
 
     #[test]
+    fn an_edited_example_script_is_not_overwritten() {
+        use rustconn_core::config::ConfigManager;
+
+        let dir = tempfile::tempdir().expect("temp dir");
+        let config = ConfigManager::with_config_dir(dir.path().to_path_buf());
+        let path = super::seed_example_script(&config).expect("the example is written");
+        assert!(path.exists());
+
+        std::fs::write(&path, "# my own\n").expect("edit the example");
+        let again = super::seed_example_script(&config).expect("the example path");
+        assert_eq!(again, path);
+        assert_eq!(
+            std::fs::read_to_string(&path).expect("read the example"),
+            "# my own\n"
+        );
+    }
+
+    #[test]
     fn a_host_name_cannot_escape_the_output_folder() {
         // A connection name is user input and ends up in a path.
         let stem = super::file_stem("../../etc/passwd");
@@ -1658,6 +2149,60 @@ mod tests {
         assert_eq!(super::file_stem("collect.sh"), "collect");
         assert_eq!(super::file_stem(""), "script");
         assert_eq!(super::file_stem("Raypo 1 (switch)"), "Raypo_1__switch_");
+    }
+
+    #[test]
+    fn only_runnable_extensions_enter_the_picker() {
+        use std::path::Path;
+
+        assert!(runnable_script(Path::new("a.sh")));
+        assert!(runnable_script(Path::new("a.BASH")));
+        assert!(runnable_script(Path::new("a.ps1")));
+        assert!(runnable_script(Path::new("a.rsc")));
+        assert!(!runnable_script(Path::new("a.txt")));
+        assert!(!runnable_script(Path::new("a")));
+    }
+
+    #[test]
+    fn the_picker_unites_shell_and_session_examples() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let config =
+            rustconn_core::config::ConfigManager::with_config_dir(dir.path().to_path_buf());
+        std::fs::create_dir_all(config.config_dir().join("script-examples")).unwrap();
+        std::fs::write(
+            config.config_dir().join("script-examples/check.sh"),
+            "true\n",
+        )
+        .unwrap();
+        std::fs::write(config.config_dir().join("script-examples/notes.txt"), "x\n").unwrap();
+        std::fs::create_dir_all(config.config_dir().join("scripts")).unwrap();
+        std::fs::write(
+            config.config_dir().join("scripts/housekeeping.rsc"),
+            "print ok\n",
+        )
+        .unwrap();
+
+        let choices = script_choices(&config);
+        let labels: Vec<&str> = choices.iter().map(|choice| choice.label.as_str()).collect();
+        assert!(labels.contains(&"check.sh"), "{labels:?}");
+        assert!(labels.contains(&"housekeeping.rsc"), "{labels:?}");
+        assert!(!labels.contains(&"notes.txt"), "{labels:?}");
+        // The bundled `.rsc` examples are seeded into the same list, so the
+        // picker holds both kinds rather than only the one shell example.
+        assert!(
+            labels.iter().any(|label| {
+                std::path::Path::new(label)
+                    .extension()
+                    .is_some_and(|extension| extension.eq_ignore_ascii_case("rsc"))
+                    && *label != "housekeeping.rsc"
+            }),
+            "{labels:?}"
+        );
+        assert_eq!(
+            labels.iter().filter(|label| **label == "check.sh").count(),
+            1,
+            "no duplicate entries: {labels:?}"
+        );
     }
 
     #[test]

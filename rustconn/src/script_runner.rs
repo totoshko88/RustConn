@@ -515,7 +515,18 @@ impl ScriptRunner {
                     engine.on_output(chunk)
                 };
                 if run && let Some(runner) = this.upgrade() {
-                    runner.borrow_mut().drive();
+                    // The observer can fire while a `drive` that wrote to the
+                    // terminal is still on the stack; a second mutable borrow
+                    // would panic inside the VTE callback and abort.
+                    if let Ok(mut runner) = runner.try_borrow_mut() {
+                        runner.drive();
+                    } else {
+                        glib::idle_add_local_once(move || {
+                            if let Ok(mut runner) = runner.try_borrow_mut() {
+                                runner.drive();
+                            }
+                        });
+                    }
                 }
             });
     }
@@ -550,7 +561,18 @@ impl ScriptRunner {
                 let this = self.this.clone();
                 move || {
                     if let Some(runner) = this.upgrade() {
-                        runner.borrow_mut().drive();
+                        // A response can arrive while a `drive` that presented
+                        // the dialog is still on the stack; borrowing the
+                        // runner again would panic inside the GTK signal.
+                        if let Ok(mut runner) = runner.try_borrow_mut() {
+                            runner.drive();
+                        } else {
+                            glib::idle_add_local_once(move || {
+                                if let Ok(mut runner) = runner.try_borrow_mut() {
+                                    runner.drive();
+                                }
+                            });
+                        }
                     }
                 }
             }),
@@ -833,14 +855,16 @@ fn show_ask_dialog(
     let callback = std::cell::RefCell::new(Some(callback));
     let response_entry = entry.clone();
     dialog.connect_response(None, move |_, response| {
-        if let Some(callback) = callback.borrow_mut().take() {
-            if response == "ok" {
-                let value = response_entry.text().to_string();
-                callback(Some(value));
-            } else {
-                callback(None);
-            }
-        }
+        // The borrow ends before the callback runs: holding it across the call
+        // made a second response (or a callback that re-enters the dialog) a
+        // `already borrowed` panic inside the GTK trampoline, which aborts.
+        let callback = callback.borrow_mut().take();
+        let Some(callback) = callback else {
+            return;
+        };
+        let value = (response == "ok").then(|| response_entry.text().to_string());
+        // `drive` can present the next question; run it outside the signal.
+        glib::idle_add_local_once(move || callback(value));
     });
 
     if let Some(parent) = parent {

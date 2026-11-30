@@ -12,6 +12,7 @@ use gtk4::{
     SearchEntry, TextView,
 };
 use libadwaita as adw;
+use rustconn_core::config::ConfigManager;
 use rustconn_core::script::ScriptManager;
 
 use super::script_examples::BUNDLED_EXAMPLES;
@@ -759,6 +760,15 @@ pub fn library_script_manager() -> ScriptManager {
 /// `<id>.rsc.bak` before it is replaced.
 pub fn ensure_bundled_examples() {
     seed_bundled_examples(&library_script_manager());
+}
+
+/// Like [`ensure_bundled_examples`], for a caller that holds the configuration
+/// it should write to.
+///
+/// The run dialog uses this before listing the library, so its script picker
+/// shows the examples even if the Scripts manager has never been opened.
+pub fn ensure_bundled_examples_for(config: ConfigManager) {
+    seed_bundled_examples(&ScriptManager::new(config));
 }
 
 /// Returns the ids of all scripts currently in the library, sorted.
