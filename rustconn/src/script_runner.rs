@@ -881,12 +881,18 @@ pub(crate) fn show_ask_dialog(
         glib::idle_add_local_once(move || callback(value));
     });
     // The run window closing destroys the child without a response; the
-    // worker waiting for the answer must not hang. A response wins.
+    // worker waiting for the answer must not hang. A response wins: GTK can
+    // emit `closed` before `response` when a button is clicked, so the
+    // cancellation is deferred one idle and the response handler takes the
+    // callback first. This was the “answered yes, still cancelled” failure.
     dialog.connect_closed(move |_| {
-        let callback = callback.borrow_mut().take();
-        if let Some(callback) = callback {
-            glib::idle_add_local_once(move || callback(None));
-        }
+        let callback = std::rc::Rc::clone(&callback);
+        glib::idle_add_local_once(move || {
+            let callback = callback.borrow_mut().take();
+            if let Some(callback) = callback {
+                callback(None);
+            }
+        });
     });
 
     if let Some(parent) = parent {
