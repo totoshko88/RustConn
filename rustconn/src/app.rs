@@ -612,6 +612,7 @@ fn build_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
 
     // Set up application actions
     setup_app_actions(app, &window, &state, tray_manager.clone());
+    rustconn_core::tracing::perf::startup_phase("app-actions-done");
 
     // Set up tray message handling and state sync (skipped entirely when
     // the tray is disabled — no tray will ever be created in that case)
