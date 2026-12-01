@@ -1464,7 +1464,7 @@ rustconn-core/src/
 │   ├── local_crypto.rs    # AES-256-GCM + Argon2id primitives
 │   ├── detection.rs       # Password manager detection
 │   ├── status.rs          # KeePass status detection
-│   ├── async_resolver.rs  # Non-blocking credential resolution for the UI
+│   ├── cancellation.rs    # CancellationToken for pending credential dialogs
 │   ├── bitwarden_serve.rs # Persistent `bw serve` transport (feature bitwarden-serve)
 │   ├── kdbx_backend.rs    # KDBX SecretBackend wrapper
 │   ├── passphrase_strength.rs # Portable store passphrase strength estimate
