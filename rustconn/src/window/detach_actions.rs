@@ -454,7 +454,21 @@ fn move_session_to_group_window(
         &targets.notebook.connection_icon_for(info.connection_id),
         &content,
     );
+    rederive_group_eye(&targets.notebook, &group, session_id);
     group.present();
+}
+
+/// Re-applies the View Only eye to a tab that just moved into a group window.
+///
+/// A moved tab is titled from its name, which drops the eye its previous tab
+/// carried; the notebook's state set is the source of truth its own tabs
+/// re-derive from, so this window's tab reads the same.
+fn rederive_group_eye(
+    notebook: &TerminalNotebook,
+    group: &Rc<SessionGroupWindow>,
+    session_id: Uuid,
+) {
+    group.set_session_view_only(session_id, notebook.is_view_only_session(session_id));
 }
 
 /// How long a window opened for a dropped tab may stay empty before it closes.
@@ -617,6 +631,7 @@ fn move_main_tab_to_group_window(
         &targets.notebook.connection_icon_for(info.connection_id),
         &content,
     );
+    rederive_group_eye(&targets.notebook, &group, session_id);
     group.place_session(session_id, position);
     group.present();
     tracing::info!(session = %session_id, whole_split, "tab dragged into another window");
@@ -669,6 +684,7 @@ fn move_between_group_windows(
         &targets.notebook.connection_icon_for(info.connection_id),
         &content,
     );
+    rederive_group_eye(&targets.notebook, &group, session_id);
     group.place_session(session_id, position);
     group.present();
     tracing::info!(session = %session_id, "tab dragged between two windows");
@@ -847,6 +863,7 @@ fn install_group_window_tab_menu(group: &Rc<SessionGroupWindow>, handles: &Detac
     if let Some(notebook) = handles.notebook.upgrade() {
         let for_page = Rc::downgrade(group);
         let for_title = Rc::downgrade(group);
+        let notebook_for_title = handles.notebook.clone();
         notebook.install_hosted_tab_menu(
             group.tab_view(),
             group.tab_bar(),
@@ -855,6 +872,15 @@ fn install_group_window_tab_menu(group: &Rc<SessionGroupWindow>, handles: &Detac
                 retitle: Rc::new(move |session, label| {
                     if let Some(group) = for_title.upgrade() {
                         group.set_session_title(session, label);
+                        // A bare relabel would drop the eye the notebook's own
+                        // tabs keep through a rename, so re-derive it from the
+                        // same state set the notebook reads.
+                        if let Some(notebook) = notebook_for_title.upgrade() {
+                            group.set_session_view_only(
+                                session,
+                                notebook.is_view_only_session(session),
+                            );
+                        }
                     }
                 }),
             },

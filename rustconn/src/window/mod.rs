@@ -123,6 +123,16 @@ thread_local! {
         const { RefCell::new(None) };
 }
 
+/// Publishes a detached-window registry for a GUI test, standing in for the
+/// [`MainWindow::new`] publication so a test can exercise a path that reaches
+/// the registry.
+#[cfg(test)]
+pub fn publish_detached_window_registry_for_test(
+    registry: &Rc<crate::detached_window::DetachedWindowRegistry>,
+) {
+    DETACHED_WINDOWS.with(|cell| *cell.borrow_mut() = Some(Rc::clone(registry)));
+}
+
 /// Acquires a busy guard from the thread-local [`rustconn_core::BusyStack`].
 ///
 /// Returns `None` if the stack has not been initialised yet (before
