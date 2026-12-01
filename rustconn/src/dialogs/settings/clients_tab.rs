@@ -211,7 +211,6 @@ pub fn create_clients_page() -> adw::PreferencesPage {
 const CORE_CLIENT_ROWS: usize = 6;
 
 /// Swaps every tracked row for a "Checking…" placeholder.
-
 fn reset_to_loading(slots: &Rc<RefCell<Vec<(adw::PreferencesGroup, adw::ActionRow)>>>) {
     // Rows of one group are removed first, then re-added in order: adding
     // appends, so the order only holds when a whole group is redone together.
