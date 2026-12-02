@@ -1695,6 +1695,15 @@ fn launch_vnc_connection(
             }
         });
 
+        // Mirror the View Only toggle onto the tab (eye marker + indicator),
+        // the same way the credential-resolution start path does. Without this
+        // a password-less connection opened from here gates input on toggle
+        // but never marks its tab, so the state has no visible sign.
+        let notebook_for_view_only = notebook.clone();
+        vnc_widget.connect_view_only_changed(move |view_only| {
+            notebook_for_view_only.set_view_only_marker(session_id, view_only);
+        });
+
         // Initiate connection with VNC config (respects client_mode setting)
         if let Err(e) = vnc_widget.connect_with_config(
             host,

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.26.9\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 17:59+0700\n"
+"POT-Creation-Date: 2026-12-02 19:09+0700\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -318,8 +318,8 @@ msgstr ""
 #: rustconn/src/dialogs/ask_prompt.rs:73 rustconn/src/dialogs/history.rs:105
 #: rustconn/src/dialogs/key_setup.rs:592 rustconn/src/dialogs/widgets.rs:1122
 #: rustconn/src/sidebar_ui.rs:493 rustconn/src/smart_folder_ui.rs:448
-#: rustconn/src/window/edit_dialogs.rs:800
-#: rustconn/src/window/edit_dialogs.rs:801
+#: rustconn/src/window/edit_dialogs.rs:806
+#: rustconn/src/window/edit_dialogs.rs:807
 #: rustconn/src/window/network_tools/share.rs:648
 #: rustconn/src/window/startup.rs:398
 msgid "Connect"
@@ -546,7 +546,7 @@ msgstr ""
 #: rustconn/src/dialogs/shortcuts.rs:195 rustconn/src/sidebar_ui.rs:783
 #: rustconn/src/sidebar_ui.rs:1529 rustconn/src/split_view/bridge.rs:2178
 #: rustconn/src/split_view/bridge.rs:2309
-#: rustconn/src/window/edit_dialogs.rs:793
+#: rustconn/src/window/edit_dialogs.rs:799
 msgid "Quick Connect"
 msgstr ""
 
@@ -1574,7 +1574,7 @@ msgstr ""
 #: rustconn/src/dialogs/settings/network_tab.rs:58
 #: rustconn/src/dialogs/tunnel_builder/step_connection.rs:111
 #: rustconn/src/dialogs/widgets.rs:103 rustconn/src/dialogs/widgets.rs:496
-#: rustconn/src/window/edit_dialogs.rs:824
+#: rustconn/src/window/edit_dialogs.rs:830
 msgid "(None)"
 msgstr ""
 
@@ -1735,7 +1735,7 @@ msgstr ""
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:72
 #: rustconn/src/dialogs/export.rs:401 rustconn/src/dialogs/template.rs:197
 #: rustconn/src/dialogs/template.rs:551 rustconn/src/split_view/bridge.rs:1917
-#: rustconn/src/window/edit_dialogs.rs:849
+#: rustconn/src/window/edit_dialogs.rs:855
 msgid "Protocol"
 msgstr ""
 
@@ -1758,7 +1758,7 @@ msgstr ""
 #: rustconn/src/dialogs/export.rs:389 rustconn/src/dialogs/template.rs:568
 #: rustconn/src/dialogs/template.rs:1824 rustconn/src/split_view/bridge.rs:1924
 #: rustconn/src/window/copy_field_actions.rs:79
-#: rustconn/src/window/edit_dialogs.rs:857
+#: rustconn/src/window/edit_dialogs.rs:863
 msgid "Host"
 msgstr ""
 
@@ -2318,7 +2318,7 @@ msgstr ""
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:78
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:116
 #: rustconn/src/dialogs/export.rs:395 rustconn/src/dialogs/template.rs:577
-#: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/edit_dialogs.rs:868
+#: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/edit_dialogs.rs:874
 #: rustconn/src/window/network_tools/tftp.rs:82
 #: rustconn/src/window/network_tools/tftp.rs:85
 msgid "Port"
@@ -2367,7 +2367,7 @@ msgstr ""
 #: rustconn/src/split_view/bridge.rs:1932
 #: rustconn/src/window/connection_dialogs.rs:500
 #: rustconn/src/window/copy_field_actions.rs:82
-#: rustconn/src/window/edit_dialogs.rs:877
+#: rustconn/src/window/edit_dialogs.rs:883
 #: rustconn/src/window/edit_group.rs:248
 msgid "Username"
 msgstr ""
@@ -3813,7 +3813,7 @@ msgstr ""
 #: rustconn/src/dialogs/template.rs:650
 #: rustconn/src/window/connection_dialogs.rs:519
 #: rustconn/src/window/copy_field_actions.rs:83
-#: rustconn/src/window/edit_dialogs.rs:884
+#: rustconn/src/window/edit_dialogs.rs:890
 #: rustconn/src/window/edit_group.rs:276 rustconn/src/window/edit_group.rs:724
 #: rustconn/src/window/edit_group.rs:747 rustconn/src/window/mc_launch.rs:451
 msgid "Password"
@@ -13881,7 +13881,7 @@ msgstr ""
 #: rustconn/src/window/edit_actions.rs:1843
 #: rustconn/src/window/edit_actions.rs:1952
 #: rustconn/src/window/protocols.rs:1469 rustconn/src/window/protocols.rs:1538
-#: rustconn/src/window/protocols.rs:2523
+#: rustconn/src/window/protocols.rs:2532
 msgid "Could not open the SSH tunnel: {}"
 msgstr ""
 
@@ -14032,15 +14032,15 @@ msgstr ""
 msgid "Failed to rename vault entry: {}"
 msgstr ""
 
-#: rustconn/src/window/edit_dialogs.rs:813
+#: rustconn/src/window/edit_dialogs.rs:819
 msgid "⚠ This connection will not be saved"
 msgstr ""
 
-#: rustconn/src/window/edit_dialogs.rs:835
+#: rustconn/src/window/edit_dialogs.rs:841
 msgid "Template"
 msgstr ""
 
-#: rustconn/src/window/edit_dialogs.rs:893
+#: rustconn/src/window/edit_dialogs.rs:899
 msgid "Recent"
 msgstr ""
 
@@ -15169,15 +15169,15 @@ msgstr ""
 msgid "No VNC viewer found. Install TigerVNC or Remmina."
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:1947
+#: rustconn/src/window/protocols.rs:1956
 msgid "No SPICE viewer found. Install virt-viewer."
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:2182 rustconn/src/window/protocols.rs:2953
+#: rustconn/src/window/protocols.rs:2191 rustconn/src/window/protocols.rs:2962
 msgid "Invalid variable: {}"
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:2448
+#: rustconn/src/window/protocols.rs:2457
 msgid ""
 "evil-winrm was not found on this computer. Install it outside the Flatpak, "
 "from your distribution or with: gem install evil-winrm. It must be on the "
@@ -15185,13 +15185,13 @@ msgid ""
 "bashrc)."
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:2451
+#: rustconn/src/window/protocols.rs:2460
 msgid ""
 "evil-winrm cannot run inside the Snap. Connect to Windows over SSH instead, "
 "or use the Flatpak or a distribution package of RustConn"
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:2454
+#: rustconn/src/window/protocols.rs:2463
 msgid ""
 "evil-winrm is not installed. Install your distribution's package, if it has "
 "one, or run: gem install --user-install evil-winrm. Add the bin folder of "
@@ -15200,23 +15200,23 @@ msgid ""
 "system Ruby."
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:2873
+#: rustconn/src/window/protocols.rs:2882
 msgid "Invalid config: {}"
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:3059
+#: rustconn/src/window/protocols.rs:3068
 msgid "Install picocom for Serial connections"
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:3246
+#: rustconn/src/window/protocols.rs:3255
 msgid "Install kubectl for Kubernetes connections"
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:3264
+#: rustconn/src/window/protocols.rs:3273
 msgid "Configure pod and container for Kubernetes"
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:3504
+#: rustconn/src/window/protocols.rs:3513
 msgid "Install mosh for MOSH connections"
 msgstr ""
 
