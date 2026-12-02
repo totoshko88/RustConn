@@ -31,8 +31,8 @@ pub use cli::{format_command_message, format_connection_message};
 pub use cloud_login::{CloudLogin, expired_credentials_login};
 pub use component_spec::{
     BW_CLI, Binary, COMPONENT_SPECS, ComponentSpec, ComponentStatus, InstallOption,
-    InstallPlatform, OP_CLI, PASS_CLI_CLI, PackageCommand, PackageManager, Probe, component_spec,
-    component_status, install_advice, is_unverified,
+    InstallPlatform, MissingClient, OP_CLI, PASS_CLI_CLI, PackageCommand, PackageManager, Probe,
+    component_spec, component_status, install_advice, is_unverified, missing_client,
 };
 pub use detection::{
     ClientDetectionResult, ClientInfo, FREERDP_WAYLAND_FIRST, FREERDP_X11_FIRST,

@@ -260,6 +260,39 @@ pub struct Probe {
     pub version: Option<String>,
 }
 
+/// The identity a missing-client prompt needs, looked up from the registry.
+///
+/// Pure data: the launcher has already found the client missing, so this does
+/// not probe the machine. It carries no translated text; the GUI passes
+/// [`MissingClient::name`] through `i18n` and builds the prompt around it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MissingClient {
+    /// Registry id.
+    pub id: &'static str,
+    /// Display name, for the prompt and as a binary fallback.
+    pub name: &'static str,
+    /// The program to look for, when the component has one.
+    pub binary: Option<&'static str>,
+    /// Features that use it, so a launcher can check it is asking for the
+    /// component it means.
+    pub protocols: &'static [&'static str],
+    /// The documentation section, as `docs/FILE.md#slug`.
+    pub doc_anchor: Option<&'static str>,
+}
+
+/// The missing-client identity of `id`. `None` for an unknown id.
+#[must_use]
+pub fn missing_client(id: &str) -> Option<MissingClient> {
+    let spec = component_spec(id)?;
+    Some(MissingClient {
+        id: spec.id,
+        name: spec.name,
+        binary: spec.binaries.first().map(|binary| binary.name),
+        protocols: spec.protocols,
+        doc_anchor: spec.doc_anchor,
+    })
+}
+
 /// What [`component_status`] concluded.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ComponentStatus {
@@ -937,6 +970,34 @@ mod tests {
             }
         }
         assert!(count > 40, "the table has commands ({count})");
+    }
+
+    #[test]
+    fn missing_client_is_the_registry_identity() {
+        let winrm = missing_client("evil-winrm").expect("evil-winrm");
+        assert_eq!(winrm.id, "evil-winrm");
+        assert_eq!(winrm.name, "evil-winrm");
+        assert_eq!(winrm.binary, Some("evil-winrm"));
+        assert_eq!(winrm.protocols, ["winrm"]);
+        assert_eq!(
+            winrm.doc_anchor,
+            Some("docs/USER_GUIDE.md#winrm-windows-powershell")
+        );
+
+        // A library has no binary to look for.
+        let pywinrm = missing_client("pywinrm").expect("pywinrm");
+        assert_eq!(pywinrm.binary, None);
+        assert!(missing_client("no-such-component").is_none());
+
+        // Every prompt can carry a doc link or start a plan from the id.
+        for spec in COMPONENT_SPECS {
+            let client = missing_client(spec.id).expect("listed spec");
+            assert_eq!(client.id, spec.id);
+            assert_eq!(client.name, spec.name);
+            assert!(!client.name.is_empty());
+            assert_eq!(client.doc_anchor, spec.doc_anchor);
+            assert_eq!(client.protocols, spec.protocols);
+        }
     }
 
     #[test]
