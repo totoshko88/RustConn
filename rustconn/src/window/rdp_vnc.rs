@@ -550,6 +550,9 @@ fn start_embedded_rdp_session(
     // ran with audio disabled (issue #245).
     embedded_config = embedded_config.with_audio_mode(rdp_config.effective_audio_mode());
     embedded_config = embedded_config.with_server_os(rdp_config.server_os);
+    // Start in the saved View Only mode (input gated, toolbar toggle on,
+    // tab marked with the eye).
+    embedded_config = embedded_config.with_view_only(rdp_config.view_only);
 
     // Pass keyboard layout override if configured
     embedded_config.keyboard_layout = rdp_config.keyboard_layout;

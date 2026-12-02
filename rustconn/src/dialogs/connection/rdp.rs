@@ -64,6 +64,7 @@ pub(super) fn create_rdp_options() -> (
     adw::SwitchRow,
     adw::SwitchRow,
     adw::SwitchRow,
+    adw::SwitchRow,
     adw::EntryRow,
     DropDown,
     Rc<RefCell<Vec<SharedFolder>>>,
@@ -634,6 +635,19 @@ pub(super) fn create_rdp_options() -> (
     )));
     features_group.add(&rdp_admin_session_check);
 
+    // View Only: start the session observing, input gated (mirrors the VNC
+    // page's View Only switch). The embedded viewer's toolbar toggle can take
+    // the session back mid-flight; this row is the saved starting state.
+    let rdp_view_only_check = adw::SwitchRow::builder()
+        .title(i18n("View Only"))
+        .subtitle(i18n("Disable keyboard and mouse input"))
+        .active(false)
+        .build();
+    rdp_view_only_check.set_tooltip_text(Some(&i18n(
+        "Start the session with keyboard and mouse input gated. The toolbar's View Only toggle can switch it back mid-session, and the tab carries the View Only eye while it is on.",
+    )));
+    features_group.add(&rdp_view_only_check);
+
     // Kerberos authentication for NLA (issue #351). Needed for accounts in AD
     // "Protected Users", which may not use NTLM. Embedded client: sspi signs in
     // with the saved password — a `kinit` ticket is not used — and fails rather
@@ -1088,6 +1102,7 @@ pub(super) fn create_rdp_options() -> (
         rdp_mptcp_check,
         rdp_fido2_check,
         rdp_admin_session_check,
+        rdp_view_only_check,
         rdp_kerberos_check,
         rdp_kdc_address_entry,
         rdp_jump_host_dropdown,

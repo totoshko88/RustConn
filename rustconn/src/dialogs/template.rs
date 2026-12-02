@@ -2577,6 +2577,10 @@ impl TemplateDialog {
             scale_override: ScaleOverride::default(),
             disable_nla: false,
             admin_session: false,
+            // Templates do not expose View Only; it defaults to off and is
+            // set per-connection (the viewer's toolbar toggle can switch it
+            // mid-session either way).
+            view_only: false,
             security_layer: RdpSecurityLayer::default(),
             tls_security_level: None,
             ignore_certificate: false,

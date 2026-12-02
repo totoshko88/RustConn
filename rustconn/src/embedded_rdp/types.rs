@@ -218,6 +218,10 @@ pub struct RdpConfig {
     pub tls_security_level: Option<u8>,
     /// Enable mouse jiggler to prevent idle disconnect
     pub jiggler_enabled: bool,
+    /// Start the session observing only (input gated, toolbar toggle on, tab
+    /// carries the View Only eye). Mirrors the saved View Only switch; the
+    /// toolbar toggle can take the session back mid-flight.
+    pub view_only: bool,
     /// Mouse jiggler interval in seconds (10–600, default: 60)
     pub jiggler_interval_secs: u32,
     /// Inter-character delay for autotype in milliseconds (default: 20ms)
@@ -334,6 +338,7 @@ impl Default for RdpConfig {
             disable_nla: false,
             admin_session: false,
             jiggler_enabled: false,
+            view_only: false,
             jiggler_interval_secs: 60,
             autotype_delay_ms: 20,
             autotype_initial_delay_ms: 0,
@@ -464,6 +469,14 @@ impl RdpConfig {
     #[must_use]
     pub const fn with_printer(mut self, enabled: bool) -> Self {
         self.printer_enabled = enabled;
+        self
+    }
+
+    /// Starts the session in the saved View Only mode (input gated, toolbar
+    /// toggle on, tab marked with the eye).
+    #[must_use]
+    pub const fn with_view_only(mut self, on: bool) -> Self {
+        self.view_only = on;
         self
     }
 

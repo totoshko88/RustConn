@@ -210,6 +210,7 @@ fn arb_rdp_config() -> impl Strategy<Value = RdpConfig> {
                 scale_override: Default::default(),
                 disable_nla: false,
                 admin_session: false,
+                view_only: false,
                 security_layer: Default::default(),
                 tls_security_level: None,
                 ignore_certificate: false,
@@ -3220,4 +3221,26 @@ fn move_to_group_then_sort_all_reapplies() {
         alphabetical,
         "sort_all after move_connection_to_group must re-impose alphabetical order"
     );
+}
+
+#[test]
+fn rdp_view_only_defaults_off_and_roundtrips() {
+    // Default: interactive, like every profile written before the switch.
+    assert!(!rustconn_core::models::RdpConfig::default().view_only);
+
+    // A saved View Only connection round-trips through the profile file.
+    let config = rustconn_core::models::RdpConfig {
+        view_only: true,
+        ..rustconn_core::models::RdpConfig::default()
+    };
+    let toml_str = toml::to_string(&config).expect("serialize RdpConfig");
+    assert!(toml_str.contains("view_only = true"));
+    let back: rustconn_core::models::RdpConfig =
+        toml::from_str(&toml_str).expect("deserialize RdpConfig");
+    assert!(back.view_only);
+
+    // An empty (pre-switch) protocol config loads interactive: the serde
+    // default keeps older profile files valid.
+    let legacy: rustconn_core::models::RdpConfig = toml::from_str("").expect("deserialize empty");
+    assert!(!legacy.view_only);
 }

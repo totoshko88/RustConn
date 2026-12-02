@@ -225,6 +225,7 @@ pub struct ConnectionDialog {
     rdp_mptcp_check: adw::SwitchRow,
     rdp_fido2_check: adw::SwitchRow,
     rdp_admin_session_check: adw::SwitchRow,
+    rdp_view_only_check: adw::SwitchRow,
     rdp_microphone_check: adw::SwitchRow,
     rdp_smartcard_check: adw::SwitchRow,
     rdp_load_balance_entry: Entry,

@@ -1414,6 +1414,7 @@ impl ConnectionDialog {
         self.rdp_mptcp_check.set_active(rdp.mptcp);
         self.rdp_fido2_check.set_active(rdp.fido2_enabled);
         self.rdp_admin_session_check.set_active(rdp.admin_session);
+        self.rdp_view_only_check.set_active(rdp.view_only);
         self.rdp_microphone_check.set_active(rdp.microphone_enabled);
         self.rdp_smartcard_check.set_active(rdp.smartcard_enabled);
         self.rdp_auto_reconnect_check.set_active(rdp.auto_reconnect);
