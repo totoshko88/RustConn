@@ -15,10 +15,12 @@
 # It does NOT do git. No add, no commit — same contract as bump-version.sh. The
 # merge/tag/push is scripts/release.sh, run by the maintainer.
 #
-# Needs python3 and network (the generator fetches per-crate checksums). On a
-# box without either — a macOS release host, say — this cannot run, which is why
-# `release.sh`'s check degrades to a warning there rather than a hard failure;
-# regenerate on Linux before handing the release over.
+# Needs network (the generator fetches per-crate checksums) and the generator's
+# Python packages, which it declares inline (PEP 723: aiohttp, PyYAML, tomlkit).
+# With `uv` on the PATH it runs as `uv run --script`, which installs them into
+# uv's cache; otherwise plain python3 must already have them
+# (`python3 -m pip install --user aiohttp PyYAML tomlkit`). Without network,
+# `release.sh`'s check degrades to a warning rather than a hard failure.
 #
 # Usage:
 #   scripts/sync-cargo-sources.sh            regenerate + copy
@@ -34,7 +36,7 @@ for arg in "$@"; do
     case "$arg" in
     --check) CHECK=1 ;;
     -h | --help)
-        sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'
+        sed -n '2,28p' "$0" | sed 's/^# \{0,1\}//'
         exit 0
         ;;
     *)
@@ -58,15 +60,27 @@ FLATHUB_SOURCES="packaging/flathub/cargo-sources.json"
     printf 'FAIL: Cargo.lock not found — run from a checked-out workspace\n' >&2
     exit 1
 }
-command -v python3 >/dev/null 2>&1 || {
-    printf 'FAIL: python3 is not installed — cannot run the generator\n' >&2
+# The generator's inline metadata is the dependency list; uv reads it, so the
+# packages are not repeated here. Plain python3 is the fallback, checked up
+# front so a missing package is not reported as a network failure.
+if command -v uv >/dev/null 2>&1; then
+    run_generator() { uv run --quiet --script "$FCG" "$@"; }
+elif command -v python3 >/dev/null 2>&1; then
+    if ! python3 -c 'import aiohttp, yaml, tomlkit' >/dev/null 2>&1; then
+        printf 'FAIL: the generator needs aiohttp, PyYAML and tomlkit. Install uv, or run:\n' >&2
+        printf '  python3 -m pip install --user aiohttp PyYAML tomlkit\n' >&2
+        exit 1
+    fi
+    run_generator() { python3 "$FCG" "$@"; }
+else
+    printf 'FAIL: neither uv nor python3 is installed — cannot run the generator\n' >&2
     exit 1
-}
+fi
 
 if [ "$CHECK" -eq 1 ]; then
     tmp=$(mktemp) || exit 1
     trap 'rm -f "$tmp"' EXIT
-    if ! python3 "$FCG" Cargo.lock -o "$tmp" >/dev/null 2>&1; then
+    if ! run_generator Cargo.lock -o "$tmp" >/dev/null 2>&1; then
         printf 'WARN: generator failed (most likely no network) — cannot verify\n' >&2
         exit 0
     fi
@@ -88,7 +102,7 @@ if [ "$CHECK" -eq 1 ]; then
 fi
 
 printf 'Regenerating %s from Cargo.lock...\n' "$FLATPAK_SOURCES"
-if ! python3 "$FCG" Cargo.lock -o "$FLATPAK_SOURCES"; then
+if ! run_generator Cargo.lock -o "$FLATPAK_SOURCES"; then
     printf 'FAIL: generator failed (network? python deps?)\n' >&2
     exit 1
 fi

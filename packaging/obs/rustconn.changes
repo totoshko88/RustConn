@@ -1,4 +1,29 @@
 -------------------------------------------------------------------
+Tue Dec 01 2026 Anton Isaiev <totoshko88@gmail.com> - 0.26.9
+- Version bump to 0.26.9
+- Added: Run Local Script runs .rsc session scripts on many hosts, picks hosts
+  and scripts in the window, keeps one output file per host and re-runs the
+  hosts that did not succeed (PR #476, @shafiev); an RDP connection can be
+  saved as View Only (PR #481, @asgitcode-tech); Settings > Clients lists
+  evil-winrm; Ctrl+Alt+S opens Tools > Scripts
+- Fixed: restoring a settings backup no longer loses the Secrets settings and
+  global variables (#470); the View Only eye reaches a tab in a separate
+  window (PR #480) and the VNC connecting screen shows one status (PR #479),
+  both by @asgitcode-tech; answering a script question can no longer abort
+  RustConn; the Clients tab is translated; kubectl 1.28 and later is detected;
+  a missing Bitwarden CLI is reported as missing
+- Changed: one missing-evil-winrm message for the session banner and
+  rustconn-cli, with the user gem route and a macOS note; the script question
+  dialog and the restore dialog follow the GNOME HIG
+- Removed: the unused rustconn-core async credential resolver and nine span
+  names
+- Security: Passbolt error text no longer shows a short or re-encoded
+  password; a hidden script answer that nobody takes is wiped
+- Dependencies: byteorder 1.5.0 -> 1.5.1, gettext-rs 0.8.0 -> 0.9.0, http
+  1.5.0 -> 1.6.0, image-webp 0.2.4 -> 0.2.5, muda 0.21 -> 0.22, notify 8.2 ->
+  9.0, picky-asn1-der 0.5.7 -> 0.5.8, tray-icon 0.26 -> 0.27, zbus 6.5.0 ->
+  6.6.0; Flatpak FreeRDP 3.33.1 -> 3.34.1
+-------------------------------------------------------------------
 Mon Nov 30 2026 Anton Isaiev <totoshko88@gmail.com> - 0.26.8
 - Version bump to 0.26.8
 - Added: Session toolbar position setting for the compacted toolbar handle

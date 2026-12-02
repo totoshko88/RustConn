@@ -16046,9 +16046,9 @@ msgid ""
 msgstr ""
 "evil-winrm не встановлено. Встанови пакет зі свого дистрибутива, якщо він "
 "там є, або виконай: gem install --user-install evil-winrm. Додай теку bin із "
-"користувацького каталогу gem для Ruby (ruby -e 'puts Gem.user_dir') до PATH "
-"свого login-шелу. У macOS використовуй Ruby з Homebrew (brew install ruby), "
-"а не системний."
+"користувацької теки gem для Ruby (ruby -e 'puts Gem.user_dir') до PATH "
+"своєї оболонки входу. У macOS використовуй Ruby з Homebrew (brew install "
+"ruby), а не системний."
 
 #: rustconn/src/window/protocols.rs:2873
 msgid "Invalid config: {}"
@@ -16159,7 +16159,7 @@ msgstr "Не вдалося запустити {}: {}"
 
 #: rustconn/src/window/remote_script.rs:186
 msgid "A session script needs an SSH connection, not WinRM"
-msgstr "Скрипту сеансу потрібне з'єднання SSH, а не WinRM"
+msgstr "Скрипту сеансу потрібен з'єднок SSH, а не WinRM"
 
 #: rustconn/src/window/remote_script.rs:206
 msgid "The script could not be read"
@@ -16269,9 +16269,9 @@ msgid ""
 "are not written (this run keeps each host's output), and WinRM hosts are "
 "left out."
 msgstr ""
-"Скрипт `.rsc` виконується як в Інструменти → Скрипти, в одному сеансі на "
+"Скрипт .rsc виконується як в Інструменти → Скрипти, в одному сеансі на "
 "кожен гост SSH. Запитання з однаковим текстом ставиться один раз для всіх "
-"гостів, власні файли журналу не створюються (цей запуск зберігає вивід "
+"гостів, власні файли журналу не створюються (цей запуск зберігає виведення "
 "кожного госта), а гости WinRM пропускаються."
 
 #: rustconn/src/window/remote_script.rs:807
@@ -16303,7 +16303,7 @@ msgstr "Виведення скрипту"
 
 #: rustconn/src/window/remote_script.rs:976
 msgid "Re-run Failed"
-msgstr "Повторити невдалі"
+msgstr "Повтори невдалі"
 
 #: rustconn/src/window/remote_script.rs:1104
 msgid "Output of {}"
@@ -16320,8 +16320,8 @@ msgstr "Цей скрипт сеансу не є коректним тексто
 #: rustconn/src/window/remote_script.rs:1185
 msgid "This script starts or manages sessions; it cannot run on several hosts"
 msgstr ""
-"Цей скрипт запускає або керує сеансами; його не можна виконати на кількох "
-"гостах"
+"Цей скрипт запускає сеанси або керує ними; його не можна виконати на "
+"кількох гостах"
 
 #: rustconn/src/window/remote_script.rs:1196
 msgid "This session script does not parse: {}"

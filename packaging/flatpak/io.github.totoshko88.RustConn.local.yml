@@ -264,8 +264,8 @@ modules:
       - -DWITH_RDTK=OFF
     sources:
       - type: archive
-        url: https://pub.freerdp.com/releases/freerdp-3.33.1.tar.xz
-        sha256: 0248c0d70cba3c2d2e1203eefff39c1bda369518d4cd1006c074461a9b9f7c49
+        url: https://pub.freerdp.com/releases/freerdp-3.34.1.tar.xz
+        sha256: 147b51777d32ba3ca6ced850b859b15db5582af97cd25b54d638d03216dc5216
         x-checker-data:
           type: anitya
           project-id: 10442
