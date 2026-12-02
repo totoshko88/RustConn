@@ -5562,13 +5562,19 @@ msgstr "Кампаненты"
 msgid "Update All"
 msgstr "Абнавіць усё"
 
-#: rustconn/src/dialogs/flatpak_components.rs:148
+#: rustconn/src/dialogs/flatpak_components.rs:149
 msgid ""
-"Showing sandbox-compatible components only.              Downloads are "
-"verified with SHA256 checksums."
-msgstr ""
-"Паказаны толькі sandbox-сумяшчальныя кампаненты.              Спампоўкі "
-"правяраюцца кантрольнымі сумамі SHA256."
+"Showing sandbox-compatible components only. Rows marked Unverified are "
+"installed without a SHA256 hash check."
+msgstr "Паказаны толькі sandbox-сумяшчальныя кампаненты. Радкі з пазнакай «Неправераны» ўсталёўваюцца без праверкі хэша SHA256."
+
+#: rustconn/src/dialogs/flatpak_components.rs:276
+msgid "Unverified"
+msgstr "Неправераны"
+
+#: rustconn/src/dialogs/flatpak_components.rs:278
+msgid "Installed without a SHA256 hash check"
+msgstr "Усталявана без праверкі хэша SHA256"
 
 #: rustconn/src/dialogs/flatpak_components.rs:157
 msgid "Protocol Clients"

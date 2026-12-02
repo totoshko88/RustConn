@@ -5580,13 +5580,19 @@ msgstr "Componentes"
 msgid "Update All"
 msgstr "Atualizar tudo"
 
-#: rustconn/src/dialogs/flatpak_components.rs:148
+#: rustconn/src/dialogs/flatpak_components.rs:149
 msgid ""
-"Showing sandbox-compatible components only.              Downloads are "
-"verified with SHA256 checksums."
-msgstr ""
-"A mostrar apenas componentes compatíveis com sandbox.              As "
-"transferências são verificadas com somas de verificação SHA256."
+"Showing sandbox-compatible components only. Rows marked Unverified are "
+"installed without a SHA256 hash check."
+msgstr "A mostrar apenas componentes compatíveis com sandbox. As linhas marcadas como «Não verificado» são instaladas sem verificação do hash SHA256."
+
+#: rustconn/src/dialogs/flatpak_components.rs:276
+msgid "Unverified"
+msgstr "Não verificado"
+
+#: rustconn/src/dialogs/flatpak_components.rs:278
+msgid "Installed without a SHA256 hash check"
+msgstr "Instalado sem verificação do hash SHA256"
 
 #: rustconn/src/dialogs/flatpak_components.rs:157
 msgid "Protocol Clients"

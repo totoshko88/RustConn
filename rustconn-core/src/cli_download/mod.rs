@@ -13,12 +13,12 @@
 //! and whose vendor publishes a per-release SHA256 (kubectl, tsh, tailscale,
 //! boundary, hoop, bw) use `Published` and also fail on a missing or wrong hash;
 //! the rest, fetched from a "latest" URL with no published hash, use
-//! `SkipLatest` — the download
-//! proceeds over HTTPS but is **not** integrity-verified, and the skip is
-//! only logged with a warning: no UI code reads the policy, so the Components
-//! dialog does not mark those rows. The pip components (Azure CLI, OCI CLI,
-//! pywinrm) are not hash-checked either. A component marked `None` is
-//! not downloadable at all. The generic and cloud installers funnel their bytes
+//! `SkipLatest`: the download proceeds over HTTPS but is **not**
+//! integrity-verified, and the skip is logged with a warning. The pip
+//! components (Azure CLI, OCI CLI, pywinrm) are not hash-checked either.
+//! `crate::protocol::is_unverified` names exactly these components, and the
+//! Components dialog marks their rows "Unverified". A component marked `None`
+//! outside pip is not downloadable at all. The generic and cloud installers funnel their bytes
 //! through `enforce_checksum_policy`; the `Published` installers through
 //! `verify_published_sha256`.
 
@@ -202,7 +202,7 @@ pub enum ComponentCategory {
 ///
 /// Components with stable release URLs should use `Static` checksums.
 /// Components using "latest" URLs where the binary changes frequently
-/// should use `SkipLatest` — the UI will warn the user.
+/// should use `SkipLatest`; the Components dialog marks those rows Unverified.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ChecksumPolicy {
     /// Verified against a known SHA256 hash.

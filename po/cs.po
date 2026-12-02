@@ -5550,13 +5550,19 @@ msgstr "Součásti"
 msgid "Update All"
 msgstr "Aktualizovat vše"
 
-#: rustconn/src/dialogs/flatpak_components.rs:148
+#: rustconn/src/dialogs/flatpak_components.rs:149
 msgid ""
-"Showing sandbox-compatible components only.              Downloads are "
-"verified with SHA256 checksums."
-msgstr ""
-"Zobrazeny pouze komponenty kompatibilní se sandboxem.              Stahování "
-"jsou ověřena kontrolními součty SHA256."
+"Showing sandbox-compatible components only. Rows marked Unverified are "
+"installed without a SHA256 hash check."
+msgstr "Zobrazeny pouze komponenty kompatibilní se sandboxem. Řádky označené „Neověřeno“ se instalují bez kontroly hashe SHA256."
+
+#: rustconn/src/dialogs/flatpak_components.rs:276
+msgid "Unverified"
+msgstr "Neověřeno"
+
+#: rustconn/src/dialogs/flatpak_components.rs:278
+msgid "Installed without a SHA256 hash check"
+msgstr "Nainstalováno bez kontroly hashe SHA256"
 
 #: rustconn/src/dialogs/flatpak_components.rs:157
 msgid "Protocol Clients"

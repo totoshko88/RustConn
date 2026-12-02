@@ -5551,13 +5551,19 @@ msgstr "Komponentlər"
 msgid "Update All"
 msgstr "Hamısını yenilə"
 
-#: rustconn/src/dialogs/flatpak_components.rs:148
+#: rustconn/src/dialogs/flatpak_components.rs:149
 msgid ""
-"Showing sandbox-compatible components only.              Downloads are "
-"verified with SHA256 checksums."
-msgstr ""
-"Yalnız sandbox uyğun komponentlər göstərilir.              Yükləmələr SHA256 "
-"yoxlama məbləğləri ilə təsdiqlənir."
+"Showing sandbox-compatible components only. Rows marked Unverified are "
+"installed without a SHA256 hash check."
+msgstr "Yalnız sandbox uyğun komponentlər göstərilir. «Təsdiqlənməmiş» işarəli sətirlər SHA256 heş yoxlaması olmadan quraşdırılır."
+
+#: rustconn/src/dialogs/flatpak_components.rs:276
+msgid "Unverified"
+msgstr "Təsdiqlənməmiş"
+
+#: rustconn/src/dialogs/flatpak_components.rs:278
+msgid "Installed without a SHA256 hash check"
+msgstr "SHA256 heş yoxlaması olmadan quraşdırılıb"
 
 #: rustconn/src/dialogs/flatpak_components.rs:157
 msgid "Protocol Clients"

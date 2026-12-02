@@ -4083,8 +4083,8 @@ Download and install additional CLI tools directly within the sandbox:
 **Integrity checks:** every download is HTTPS-only, but not every component is verified against a hash.
 
 - Verified (pinned or vendor-published SHA256, the install fails on a mismatch): Teleport, Tailscale, HashiCorp Boundary, Hoop.dev, Bitwarden CLI, Proton Pass CLI, kubectl.
-- Not verified (no hash is published for the "latest" download): AWS CLI, AWS SSM Plugin, Google Cloud CLI, Cloudflare Tunnel, 1Password CLI. RustConn logs a warning; the dialog does not mark these rows.
-- Installed with `pip`, without hash pinning: Azure CLI, OCI CLI, pywinrm.
+- Not verified (no hash is published for the "latest" download): AWS CLI, AWS SSM Plugin, Google Cloud CLI, Cloudflare Tunnel, 1Password CLI. RustConn logs a warning and the dialog marks these rows **Unverified**.
+- Installed with `pip`, without hash pinning (also marked **Unverified**): Azure CLI, OCI CLI, pywinrm.
 
 Programs outside this list are not installed by RustConn: FreeRDP and TigerVNC are not offered as downloads, and `evil-winrm`, KeePassXC and `remote-viewer` come from your system (see [WinRM](#winrm-windows-powershell)).
 

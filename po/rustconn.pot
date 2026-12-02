@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.26.9\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 03:52-0800\n"
+"POT-Creation-Date: 2026-12-02 08:12-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -29,7 +29,7 @@ msgstr ""
 #: rustconn/src/dialogs/connection/dialog/construction.rs:204
 #: rustconn/src/dialogs/credential_transfer.rs:144
 #: rustconn/src/dialogs/credential_transfer.rs:457
-#: rustconn/src/dialogs/flatpak_components.rs:310
+#: rustconn/src/dialogs/flatpak_components.rs:320
 #: rustconn/src/dialogs/history.rs:199 rustconn/src/dialogs/kdbx_unlock.rs:112
 #: rustconn/src/dialogs/key_setup.rs:625 rustconn/src/dialogs/key_unlock.rs:70
 #: rustconn/src/dialogs/portable_migration.rs:58
@@ -3272,10 +3272,10 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection/rdp.rs:895
 #: rustconn/src/dialogs/connection/spice.rs:266
-#: rustconn/src/dialogs/flatpak_components.rs:117
-#: rustconn/src/dialogs/flatpak_components.rs:336
-#: rustconn/src/dialogs/flatpak_components.rs:372
-#: rustconn/src/dialogs/flatpak_components.rs:512
+#: rustconn/src/dialogs/flatpak_components.rs:118
+#: rustconn/src/dialogs/flatpak_components.rs:346
+#: rustconn/src/dialogs/flatpak_components.rs:382
+#: rustconn/src/dialogs/flatpak_components.rs:522
 #: rustconn/src/dialogs/settings/clients_tab.rs:417
 #: rustconn/src/dialogs/widgets.rs:411
 msgid "Remove"
@@ -5323,19 +5323,19 @@ msgid ""
 "disk space."
 msgstr ""
 
-#: rustconn/src/dialogs/flatpak_components.rs:73 rustconn/src/window/ui.rs:345
+#: rustconn/src/dialogs/flatpak_components.rs:74 rustconn/src/window/ui.rs:345
 msgid "Components"
 msgstr ""
 
-#: rustconn/src/dialogs/flatpak_components.rs:106
 #: rustconn/src/dialogs/flatpak_components.rs:107
+#: rustconn/src/dialogs/flatpak_components.rs:108
 msgid "Update All"
 msgstr ""
 
-#: rustconn/src/dialogs/flatpak_components.rs:148
+#: rustconn/src/dialogs/flatpak_components.rs:149
 msgid ""
-"Showing sandbox-compatible components only.              Downloads are "
-"verified with SHA256 checksums."
+"Showing sandbox-compatible components only. Rows marked Unverified are "
+"installed without a SHA256 hash check."
 msgstr ""
 
 #: rustconn/src/dialogs/flatpak_components.rs:157
@@ -5382,42 +5382,50 @@ msgstr ""
 msgid "Required to run PowerShell scripts on WinRM hosts with Run Local Script"
 msgstr ""
 
-#: rustconn/src/dialogs/flatpak_components.rs:283
-#: rustconn/src/dialogs/flatpak_components.rs:285
-#: rustconn/src/dialogs/flatpak_components.rs:500
-#: rustconn/src/dialogs/flatpak_components.rs:502
+#: rustconn/src/dialogs/flatpak_components.rs:276
+msgid "Unverified"
+msgstr ""
+
+#: rustconn/src/dialogs/flatpak_components.rs:278
+msgid "Installed without a SHA256 hash check"
+msgstr ""
+
+#: rustconn/src/dialogs/flatpak_components.rs:293
+#: rustconn/src/dialogs/flatpak_components.rs:295
+#: rustconn/src/dialogs/flatpak_components.rs:510
+#: rustconn/src/dialogs/flatpak_components.rs:512
 #: rustconn/src/dialogs/settings/clients_tab.rs:614
 #: rustconn/src/dialogs/settings/clients_tab.rs:619
 msgid "Installed"
 msgstr ""
 
-#: rustconn/src/dialogs/flatpak_components.rs:316
+#: rustconn/src/dialogs/flatpak_components.rs:326
 msgid "Cancel component operation"
 msgstr ""
 
-#: rustconn/src/dialogs/flatpak_components.rs:323
+#: rustconn/src/dialogs/flatpak_components.rs:333
 msgid "Update"
 msgstr ""
 
-#: rustconn/src/dialogs/flatpak_components.rs:329
+#: rustconn/src/dialogs/flatpak_components.rs:339
 msgid "Update component"
 msgstr ""
 
-#: rustconn/src/dialogs/flatpak_components.rs:339
-#: rustconn/src/dialogs/flatpak_components.rs:520 rustconn/src/toast.rs:372
+#: rustconn/src/dialogs/flatpak_components.rs:349
+#: rustconn/src/dialogs/flatpak_components.rs:530 rustconn/src/toast.rs:372
 msgid "Install"
 msgstr ""
 
-#: rustconn/src/dialogs/flatpak_components.rs:342
+#: rustconn/src/dialogs/flatpak_components.rs:352
 #: rustconn/src/dialogs/password_generator.rs:381
 msgid "N/A"
 msgstr ""
 
-#: rustconn/src/dialogs/flatpak_components.rs:344
+#: rustconn/src/dialogs/flatpak_components.rs:354
 msgid "Not available for download"
 msgstr ""
 
-#: rustconn/src/dialogs/flatpak_components.rs:533
+#: rustconn/src/dialogs/flatpak_components.rs:543
 #: rustconn/src/dialogs/statistics.rs:170
 #: rustconn/src/dialogs/statistics.rs:270
 msgid "Failed"
@@ -5897,7 +5905,7 @@ msgid "RDP File"
 msgstr ""
 
 #: rustconn/src/dialogs/import/sources.rs:269
-#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:774
+#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:793
 msgid "Unknown"
 msgstr ""
 
@@ -8041,76 +8049,76 @@ msgstr ""
 msgid "Enter the file's passphrase below"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:608
+#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:626
 msgid "Initialized at {}"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:615
+#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:633
 msgid "Not initialized (run 'pass init <gpg-id>')"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:620
+#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:638
 msgid "Cannot determine store directory"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:662
-#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:887
+#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:681
+#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:906
 msgid "Signed in: {}"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:663
-#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:889
+#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:682
+#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:908
 msgid "Signed in"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:667
-#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:894
-#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:898
+#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:686
+#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:913
+#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:917
 msgid "Not signed in"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:668
-#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:775
-#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:901
-#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:924
+#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:687
+#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:794
+#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:920
+#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:943
 #: rustconn/src/dialogs/settings/secrets_tab/proton_login.rs:195
 msgid "Error checking status"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:770
+#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:789
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1313
 msgid "Unlocked"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:771
+#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:790
 msgid "Locked"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:772
+#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:791
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1322
 msgid "Not logged in"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:773
+#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:792
 msgid "Status: {}"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:896
+#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:915
 msgid "Session expired"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:913
+#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:932
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3470
 msgid "Configured"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:917
-#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:921
+#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:936
+#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:940
 #: rustconn/src/embedded_vnc/ui.rs:351
 msgid "Not configured"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:919
+#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:938
 msgid "Authentication failed"
 msgstr ""
 

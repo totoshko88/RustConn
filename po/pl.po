@@ -5563,13 +5563,19 @@ msgstr "Komponenty"
 msgid "Update All"
 msgstr "Aktualizuj wszystko"
 
-#: rustconn/src/dialogs/flatpak_components.rs:148
+#: rustconn/src/dialogs/flatpak_components.rs:149
 msgid ""
-"Showing sandbox-compatible components only.              Downloads are "
-"verified with SHA256 checksums."
-msgstr ""
-"Wyświetlane są tylko komponenty zgodne z piaskownicą.              "
-"Pobierania są weryfikowane sumami kontrolnymi SHA256."
+"Showing sandbox-compatible components only. Rows marked Unverified are "
+"installed without a SHA256 hash check."
+msgstr "Wyświetlane są tylko komponenty zgodne z piaskownicą. Wiersze oznaczone jako „Niezweryfikowano” są instalowane bez sprawdzania skrótu SHA256."
+
+#: rustconn/src/dialogs/flatpak_components.rs:276
+msgid "Unverified"
+msgstr "Niezweryfikowano"
+
+#: rustconn/src/dialogs/flatpak_components.rs:278
+msgid "Installed without a SHA256 hash check"
+msgstr "Zainstalowano bez sprawdzania skrótu SHA256"
 
 #: rustconn/src/dialogs/flatpak_components.rs:157
 msgid "Protocol Clients"

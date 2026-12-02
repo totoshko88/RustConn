@@ -7,7 +7,8 @@
 //! - Download progress with percentage
 //! - Cancel button for long downloads
 //! - User-friendly error messages via toast
-//! - SHA256 checksum verification for security
+//! - SHA256 verification where a hash exists; components installed without a
+//!   hash check carry an "Unverified" badge (`rustconn_core::protocol::is_unverified`)
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -145,8 +146,7 @@ impl FlatpakComponentsDialog {
 
         // Info banner
         let info_banner = crate::toast::plain_banner(&i18n(
-            "Showing sandbox-compatible components only. \
-             Downloads are verified with SHA256 checksums.",
+            "Showing sandbox-compatible components only. Rows marked Unverified are installed without a SHA256 hash check.",
         ));
         info_banner.set_revealed(true);
         inner.append(&info_banner);
@@ -269,6 +269,16 @@ impl FlatpakComponentsDialog {
             .title(component.name)
             .subtitle(component.description)
             .build();
+
+        // Installed without a hash check: say so, in words and not only in colour.
+        if rustconn_core::protocol::is_unverified(component) {
+            let badge = Label::builder()
+                .label(i18n("Unverified"))
+                .css_classes(["warning", "caption"])
+                .tooltip_text(i18n("Installed without a SHA256 hash check"))
+                .build();
+            row.add_suffix(&badge);
+        }
 
         // Size hint label
         let size_label = Label::builder()

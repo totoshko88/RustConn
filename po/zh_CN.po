@@ -5419,11 +5419,19 @@ msgstr "组件"
 msgid "Update All"
 msgstr "全部更新"
 
-#: rustconn/src/dialogs/flatpak_components.rs:148
+#: rustconn/src/dialogs/flatpak_components.rs:149
 msgid ""
-"Showing sandbox-compatible components only.              Downloads are "
-"verified with SHA256 checksums."
-msgstr "仅显示沙箱兼容的组件。              下载经过 SHA256 校验和验证。"
+"Showing sandbox-compatible components only. Rows marked Unverified are "
+"installed without a SHA256 hash check."
+msgstr "仅显示沙箱兼容的组件。 标记为“未验证”的行在安装时不检查 SHA256 哈希。"
+
+#: rustconn/src/dialogs/flatpak_components.rs:276
+msgid "Unverified"
+msgstr "未验证"
+
+#: rustconn/src/dialogs/flatpak_components.rs:278
+msgid "Installed without a SHA256 hash check"
+msgstr "安装时未检查 SHA256 哈希"
 
 #: rustconn/src/dialogs/flatpak_components.rs:157
 msgid "Protocol Clients"

@@ -5557,13 +5557,19 @@ msgstr "komponenter"
 msgid "Update All"
 msgstr "Uppdatera alla"
 
-#: rustconn/src/dialogs/flatpak_components.rs:148
+#: rustconn/src/dialogs/flatpak_components.rs:149
 msgid ""
-"Showing sandbox-compatible components only.              Downloads are "
-"verified with SHA256 checksums."
-msgstr ""
-"Visar endast sandbox-kompatibla komponenter.              Nedladdningar "
-"verifieras med SHA256-kontrollsummor."
+"Showing sandbox-compatible components only. Rows marked Unverified are "
+"installed without a SHA256 hash check."
+msgstr "Visar endast sandbox-kompatibla komponenter. Rader markerade ”Overifierad” installeras utan SHA256-hashkontroll."
+
+#: rustconn/src/dialogs/flatpak_components.rs:276
+msgid "Unverified"
+msgstr "Overifierad"
+
+#: rustconn/src/dialogs/flatpak_components.rs:278
+msgid "Installed without a SHA256 hash check"
+msgstr "Installerad utan SHA256-hashkontroll"
 
 #: rustconn/src/dialogs/flatpak_components.rs:157
 msgid "Protocol Clients"
