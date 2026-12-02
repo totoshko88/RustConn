@@ -1182,18 +1182,10 @@ pub fn show_move_selected_to_group_dialog(
     }
 
     // Create dialog
-    let move_window = adw::Window::builder()
+    let move_window = adw::Dialog::builder()
         .title(i18n("Move"))
-        .transient_for(window)
-        .modal(true)
-        .default_width(450)
+        .content_width(450)
         .build();
-
-    // A separate top-level does not inherit the main window's CSS classes, so
-    // the macOS overrides have to be tagged here too or this dialog keeps the
-    // unscaled Adwaita font while the rest of the app is scaled up.
-    #[cfg(target_os = "macos")]
-    move_window.add_css_class("macos");
 
     let header = adw::HeaderBar::new();
     let cancel_btn = gtk4::Button::builder().label(i18n("Cancel")).build();
@@ -1302,11 +1294,10 @@ pub fn show_move_selected_to_group_dialog(
 
     content.append(&group_dropdown);
 
-    // Use ToolbarView for proper adw::Window layout
     let toolbar_view = adw::ToolbarView::new();
     toolbar_view.add_top_bar(&header);
     toolbar_view.set_content(Some(&content));
-    move_window.set_content(Some(&toolbar_view));
+    move_window.set_child(Some(&toolbar_view));
 
     // Connect cancel
     let window_clone = move_window.clone();
@@ -1386,7 +1377,7 @@ pub fn show_move_selected_to_group_dialog(
         });
     });
 
-    move_window.present();
+    move_window.present(Some(window));
 }
 
 /// Checks if a group is a descendant of another group

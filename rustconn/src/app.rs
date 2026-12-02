@@ -358,8 +358,8 @@ pub fn passthrough_active() -> bool {
 /// Returns the focused visible application window, for parenting a dialog.
 ///
 /// `GtkApplication::active_window` is deliberately not used: it returns any
-/// registered window, which includes a modal `adw::Window` put up by a dialog and
-/// the main window while it sits hidden in the tray. Only a visible
+/// registered window, which includes a modal `adw::Window` (network tools share,
+/// remote script, session group window) and the main window while it sits hidden in the tray. Only a visible
 /// `adw::ApplicationWindow` — the main window or a detached session window — is a
 /// sensible parent, and the focused one is where the user just pressed the
 /// shortcut (issue #236). The caller falls back to the main window.
