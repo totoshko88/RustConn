@@ -382,6 +382,7 @@ mod tests {
         ("Kubernetes", "kubectl", "kubernetes"),
         ("Telnet", "telnet", "telnet"),
         ("Midnight Commander", "mc", "sftp"),
+        ("WinRM", "evil-winrm", "winrm"),
     ];
 
     #[test]

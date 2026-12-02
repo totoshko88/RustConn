@@ -2728,6 +2728,31 @@ fn start_telnet_connection_internal(
         }
     }
 
+    // WinRM's client is a host program (or missing); ask before creating a
+    // tab that would only carry the failure banner. The old banner stays the
+    // fallback when no dialog can be shown.
+    if matches!(
+        conn.protocol_config,
+        rustconn_core::ProtocolConfig::WinRm(_)
+    ) && rustconn_core::protocol::locate_winrm_client().is_none()
+    {
+        tracing::warn!(
+            connection = %conn_name,
+            "evil-winrm not found for WinRM connection"
+        );
+        let window = notebook
+            .widget()
+            .root()
+            .and_then(|root| root.downcast::<gtk4::Window>().ok());
+        let prompted = window
+            .as_ref()
+            .is_some_and(|window| crate::dialogs::present_missing_client(window, "evil-winrm"));
+        if prompted {
+            sidebar.update_connection_status(&connection_id.to_string(), "failed");
+            return None;
+        }
+    }
+
     // Get terminal settings from state
     let terminal_settings = state
         .try_borrow()
