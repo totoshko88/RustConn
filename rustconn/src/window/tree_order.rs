@@ -7,8 +7,10 @@
 //! the ungrouped connections, are returned. A group whose parent no longer
 //! exists and a connection whose group no longer exists are never visited, so
 //! they stay out of the sidebar.
+//!
+//! The tests keep the earlier one-scan-per-group version (`scan`) as the
+//! reference and compare it with the indexed one on the same input.
 
-use std::cmp::Ordering;
 use std::collections::HashMap;
 
 use rustconn_core::models::{Connection, ConnectionGroup};
@@ -30,104 +32,11 @@ pub(super) struct TreeOrder<G, C> {
     pub ungrouped: Vec<C>,
 }
 
-fn group_order(a: &ConnectionGroup, b: &ConnectionGroup) -> Ordering {
-    match a.sort_order.cmp(&b.sort_order) {
-        Ordering::Equal => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
-        other => other,
-    }
-}
-
-fn connection_order(a: &Connection, b: &Connection) -> Ordering {
-    match a.sort_order.cmp(&b.sort_order) {
-        Ordering::Equal => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
-        other => other,
-    }
-}
-
-fn pin_order(a: &Connection, b: &Connection) -> Ordering {
-    match a.pin_order.cmp(&b.pin_order) {
-        Ordering::Equal => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
-        other => other,
-    }
-}
-
-/// Orders the tree by scanning every group and connection once per group.
-///
-/// `sort_order` first, then the lowercase name; ties keep the order of the
-/// input slices. This is the algorithm the sidebar used before the index was
-/// added, and it clones what it returns.
-// ponytail: O(groups x (groups + connections)) scans; fine below a few hundred groups
-pub(super) fn order_by_scan(
-    groups: &[&ConnectionGroup],
-    conns: &[&Connection],
-) -> TreeOrder<ConnectionGroup, Connection> {
-    fn children(
-        groups: &[&ConnectionGroup],
-        conns: &[&Connection],
-        group: &ConnectionGroup,
-    ) -> GroupNode<ConnectionGroup, Connection> {
-        let mut child_groups: Vec<ConnectionGroup> = groups
-            .iter()
-            .filter(|g| g.parent_id == Some(group.id))
-            .map(|g| (*g).clone())
-            .collect();
-        child_groups.sort_by(group_order);
-        let mut connections: Vec<Connection> = conns
-            .iter()
-            .filter(|c| c.group_id == Some(group.id))
-            .map(|c| (*c).clone())
-            .collect();
-        connections.sort_by(connection_order);
-        GroupNode {
-            group: group.clone(),
-            groups: child_groups
-                .iter()
-                .map(|g| children(groups, conns, g))
-                .collect(),
-            conns: connections,
-        }
-    }
-
-    let mut root_groups: Vec<ConnectionGroup> = groups
-        .iter()
-        .filter(|g| g.parent_id.is_none())
-        .map(|g| (*g).clone())
-        .collect();
-    root_groups.sort_by(group_order);
-
-    let mut ungrouped: Vec<Connection> = conns
-        .iter()
-        .filter(|c| c.group_id.is_none())
-        .map(|c| (*c).clone())
-        .collect();
-    ungrouped.sort_by(connection_order);
-
-    let mut favorites: Vec<Connection> = conns
-        .iter()
-        .filter(|c| c.is_pinned)
-        .map(|c| (*c).clone())
-        .collect();
-    favorites.sort_by(pin_order);
-
-    TreeOrder {
-        favorites,
-        roots: root_groups
-            .iter()
-            .map(|g| children(groups, conns, g))
-            .collect(),
-        ungrouped,
-    }
-}
-
 /// Orders the tree with one index over the groups and one over the connections.
 ///
-/// Same result as [`order_by_scan`]: `sort_order` first, then the lowercase name,
+/// `sort_order` first, then the lowercase name,
 /// ties in input order, and anything not reachable from a root group left out.
 /// Nothing is cloned; the result borrows from the input slices.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "the sidebar switches to it in the next commit")
-)]
 pub(super) fn order_by_index<'a>(
     groups: &[&'a ConnectionGroup],
     conns: &[&'a Connection],
@@ -175,6 +84,105 @@ pub(super) fn order_by_index<'a>(
             .map(|g| node(g, &mut groups_by_parent, &mut conns_by_group))
             .collect(),
         ungrouped,
+    }
+}
+
+#[cfg(test)]
+mod scan {
+    use std::cmp::Ordering;
+
+    use rustconn_core::models::{Connection, ConnectionGroup};
+
+    use super::{GroupNode, TreeOrder};
+
+    /// The reference ordering, kept to check the indexed one against.
+    fn group_order(a: &ConnectionGroup, b: &ConnectionGroup) -> Ordering {
+        match a.sort_order.cmp(&b.sort_order) {
+            Ordering::Equal => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
+            other => other,
+        }
+    }
+
+    fn connection_order(a: &Connection, b: &Connection) -> Ordering {
+        match a.sort_order.cmp(&b.sort_order) {
+            Ordering::Equal => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
+            other => other,
+        }
+    }
+
+    fn pin_order(a: &Connection, b: &Connection) -> Ordering {
+        match a.pin_order.cmp(&b.pin_order) {
+            Ordering::Equal => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
+            other => other,
+        }
+    }
+
+    /// Orders the tree by scanning every group and connection once per group.
+    ///
+    /// `sort_order` first, then the lowercase name; ties keep the order of the
+    /// input slices. This is the algorithm the sidebar used before the index was
+    /// added, and it clones what it returns.
+    // ponytail: O(groups x (groups + connections)) scans; fine below a few hundred groups
+    pub(super) fn order_by_scan(
+        groups: &[&ConnectionGroup],
+        conns: &[&Connection],
+    ) -> TreeOrder<ConnectionGroup, Connection> {
+        fn children(
+            groups: &[&ConnectionGroup],
+            conns: &[&Connection],
+            group: &ConnectionGroup,
+        ) -> GroupNode<ConnectionGroup, Connection> {
+            let mut child_groups: Vec<ConnectionGroup> = groups
+                .iter()
+                .filter(|g| g.parent_id == Some(group.id))
+                .map(|g| (*g).clone())
+                .collect();
+            child_groups.sort_by(group_order);
+            let mut connections: Vec<Connection> = conns
+                .iter()
+                .filter(|c| c.group_id == Some(group.id))
+                .map(|c| (*c).clone())
+                .collect();
+            connections.sort_by(connection_order);
+            GroupNode {
+                group: group.clone(),
+                groups: child_groups
+                    .iter()
+                    .map(|g| children(groups, conns, g))
+                    .collect(),
+                conns: connections,
+            }
+        }
+
+        let mut root_groups: Vec<ConnectionGroup> = groups
+            .iter()
+            .filter(|g| g.parent_id.is_none())
+            .map(|g| (*g).clone())
+            .collect();
+        root_groups.sort_by(group_order);
+
+        let mut ungrouped: Vec<Connection> = conns
+            .iter()
+            .filter(|c| c.group_id.is_none())
+            .map(|c| (*c).clone())
+            .collect();
+        ungrouped.sort_by(connection_order);
+
+        let mut favorites: Vec<Connection> = conns
+            .iter()
+            .filter(|c| c.is_pinned)
+            .map(|c| (*c).clone())
+            .collect();
+        favorites.sort_by(pin_order);
+
+        TreeOrder {
+            favorites,
+            roots: root_groups
+                .iter()
+                .map(|g| children(groups, conns, g))
+                .collect(),
+            ungrouped,
+        }
     }
 }
 
@@ -296,6 +304,7 @@ mod tests {
     use std::borrow::Borrow;
 
     use super::fixture::{Fixture, build};
+    use super::scan::order_by_scan;
     use super::*;
 
     /// One line per group or connection, indented by depth.

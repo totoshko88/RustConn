@@ -136,34 +136,25 @@ pub fn rebuild_sidebar_sorted(state: &SharedAppState, sidebar: &SharedSidebar) {
 
     let store = sidebar.store();
 
-    // The order is computed on owned copies because the borrow of the state is
-    // released before the store is rebuilt below.
-    let (order, total_connections) = {
-        let state_ref = state.borrow();
-        let groups = state_ref.list_groups();
-        let connections = state_ref.list_connections();
-        (
-            tree_order::order_by_scan(&groups, &connections),
-            connections.len(),
-        )
-    };
-
-    // Rebuild store with sorted items (groups first, then ungrouped)
+    // Rebuild store with sorted items (groups first, then ungrouped). The store
+    // is emptied before the state is borrowed: its listeners run right away.
     let trash_expanded = sidebar.trash_expanded();
     store.remove_all();
 
+    let state_ref = state.borrow();
+    let groups = state_ref.list_groups();
+    let connections = state_ref.list_connections();
+    let order = tree_order::order_by_index(&groups, &connections);
+
     // If no connections exist, the list will be empty
     // The empty state is shown via CSS/placeholder in the list view
-    if total_connections == 0 && order.roots.is_empty() {
+    if connections.is_empty() && order.roots.is_empty() {
         // Store is empty - list view will show nothing
         // Empty state is handled by the main window layout. The Trash row still
         // shows: deleting the last connection is when Undo is most needed.
-        let trash = state.borrow().trash_entries();
-        sidebar.set_trash_row(&trash, trash_expanded);
+        sidebar.set_trash_row(&state_ref.trash_entries(), trash_expanded);
         return;
     }
-
-    let state_ref = state.borrow();
 
     // Add pinned connections as a virtual "Favorites" group at the top.
     // The same connection is also added below at its real place, so a pinned row
@@ -233,7 +224,7 @@ pub fn rebuild_sidebar_sorted(state: &SharedAppState, sidebar: &SharedSidebar) {
 fn add_sorted_group_children(
     sidebar: &SharedSidebar,
     parent_item: &ConnectionItem,
-    node: &GroupNode<ConnectionGroup, Connection>,
+    node: &GroupNode<&ConnectionGroup, &Connection>,
 ) {
     for child in &node.groups {
         let child_group = &child.group;
