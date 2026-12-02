@@ -4240,6 +4240,8 @@ set -g allow-passthrough on     # let wrapped sequences through untouched
 
 **Session Logging group:** Persist logs (global toggle), Directory, Retention (days), and what to record: Activity, User Input, Terminal Output, Timestamps. User Input records keystrokes, so a password typed at a prompt can end up in the log.
 
+**Diagnostics group:** Debug Logging opens a dialog with the command that starts RustConn with a debug log, and copies it. It is a shortcut, not a setting: logging is fixed at startup, so quit and start RustConn with that command.
+
 ### Interface page
 
 **Appearance group:** Theme (System, Light, Dark), Language (UI language selector, restart required), Rendering (see below, restart required), Sidebar width (180–500 pixels, default 320), Resize sidebar by dragging (off by default; when on, drag the sidebar's inner edge to change the same Sidebar width within the same range, saved when you let go; hidden on narrow windows), Compact interface, Compact automatically on small windows, Open session toolbar on hover, Sidebar row spacing, Sidebar text size, Send terminal control shortcuts to the session, Remember keyboard passthrough, and Auto-capture shortcuts in remote desktop.
@@ -5240,7 +5242,7 @@ RUST_LOG=rustconn_core::secret=debug rustconn
 
 **Before attaching a log to a bug report, skim it.** RustConn does not log passwords, and the one dependency that did — `sspi`, which printed the encoded CredSSP request containing the RDP password in clear — is filtered out and cannot be re-enabled through `RUST_LOG`. A debug log still describes your setup in detail, though: hostnames and ports, usernames, key file paths, vault entry names, and share paths. Prefer the narrowest filter that shows the problem, which is what the module-specific forms above are for.
 
-**Menu shortcut.** **Main menu → Debug Logging…** shows the command below for your install (native or Flatpak) and copies it to the clipboard. Logging is configured once at startup, so quit RustConn first and start it from a terminal with that command.
+**Settings shortcut.** **Settings → Terminal → Diagnostics → Debug Logging** shows the command below for your install (native or Flatpak) and copies it to the clipboard. Logging is configured once at startup, so quit RustConn first and start it from a terminal with that command.
 
 #### RDP troubleshooting log
 
