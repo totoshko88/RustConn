@@ -460,6 +460,10 @@ impl MainWindow {
                         let Some(notebook) = notebook_for_sub.upgrade() else {
                             return;
                         };
+                        // Re-derive the View Only indicator on selection: the
+                        // slot is shared, and whatever touched it while another
+                        // tab was up, the eye follows the state set.
+                        notebook.refresh_view_only_indicators();
                         Self::refresh_header_subtitle(
                             &header_title_for_sub,
                             &notebook,

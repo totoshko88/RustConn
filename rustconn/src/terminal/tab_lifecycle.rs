@@ -547,6 +547,7 @@ impl TerminalNotebook {
         title: &str,
         host: &str,
     ) -> Uuid {
+        tracing::debug!("CREATE-VNC-SESSION-TAB ENTERED title={}", title);
         let session_id = Uuid::new_v4();
 
         let vnc_widget = Rc::new(VncSessionWidget::new());
@@ -887,6 +888,7 @@ impl TerminalNotebook {
     /// The fresh tab starts with an empty single-mode container; the caller's
     /// subsequent [`Self::reparent_terminal_to_tab`] moves the live widget in.
     pub(crate) fn restore_session_tab(&self, session_id: Uuid) -> bool {
+        tracing::debug!("RESTORE-SESSION-TAB ENTERED");
         if !self.is_parked(session_id) {
             return false;
         }
@@ -920,14 +922,10 @@ impl TerminalNotebook {
         // name, so a tab that came back from a split pane silently lost its group
         // label — visible only in the tooltip — while still being a member of the
         // group for every operation. Nothing else re-applies it on this path.
-        // The eye marker is rebuilt from the session's state, not the title text:
-        // a view-only tab that detaches and comes back keeps it.
+        // The View Only eye is not part of the title any more: the tab's
+        // indicator icon carries it (restored below), legible on every font
+        // setup. The grouped `[group] ` prefix stays.
         let title = tab_title(&title, group.as_deref());
-        let title = if self.is_view_only_session(session_id) {
-            with_title_marker(&title, VIEW_ONLY_TITLE_MARKER, true, &all_title_markers())
-        } else {
-            title
-        };
         page.set_title(&title);
         page.set_icon(Some(&crate::icon_render::tab_icon(
             &self.connection_icon_for(connection_id),

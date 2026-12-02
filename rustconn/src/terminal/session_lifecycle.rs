@@ -443,6 +443,7 @@ impl TerminalNotebook {
 
         // Clear disconnected indicator (a detached session has no tab to clear)
         if let Some(ref page) = page {
+            tracing::debug!(session = %session_id, "INDICATOR WRITE: prepare_for_reconnect clears");
             page.set_indicator_icon(gio::Icon::NONE);
             page.set_indicator_tooltip("");
         }

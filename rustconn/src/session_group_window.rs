@@ -1228,8 +1228,8 @@ impl SessionGroupWindow {
         })
     }
 
-    /// Marks or unmarks one session's tab as View Only — the same 👁 title
-    /// prefix the main window's tabs carry, from the same state the notebook
+    /// Marks or unmarks one session's tab as View Only — the same theme eye
+    /// indicator the main window's tabs carry, from the same state the notebook
     /// keeps, so a session reads the same in either placement. Returns whether
     /// the session is hosted here.
     pub fn set_session_view_only(&self, session_id: Uuid, on: bool) -> bool {
@@ -1239,13 +1239,15 @@ impl SessionGroupWindow {
             .get(&session_id)
             .map(|member| member.page.clone());
         page.is_some_and(|page| {
-            let title = page.title().to_string();
-            page.set_title(&crate::terminal::with_title_marker(
-                &title,
-                crate::terminal::VIEW_ONLY_TITLE_MARKER,
-                on,
-                &crate::terminal::all_title_markers(),
-            ));
+            // A theme icon rather than the 👁 title emoji: emoji fonts vary,
+            // and a monochrome Segoe UI Emoji draws the eye invisibly small.
+            if on {
+                page.set_indicator_icon(Some(&gtk4::gio::ThemedIcon::new("view-reveal-symbolic")));
+                page.set_indicator_tooltip(&crate::i18n::i18n("View Only"));
+            } else {
+                page.set_indicator_icon(gtk4::gio::Icon::NONE);
+                page.set_indicator_tooltip("");
+            }
             true
         })
     }
@@ -1258,6 +1260,18 @@ impl SessionGroupWindow {
             .borrow()
             .get(&session_id)
             .map(|member| member.page.title().to_string())
+    }
+    /// The indicator icon names of one hosted session's tab — test-only, so a
+    /// test reads the View Only eye without reaching into the members map.
+    #[cfg(test)]
+    pub fn session_indicator_names(&self, session_id: Uuid) -> Option<Vec<gtk4::glib::GString>> {
+        self.members.borrow().get(&session_id).and_then(|member| {
+            member
+                .page
+                .indicator_icon()
+                .and_downcast_ref::<gtk4::gio::ThemedIcon>()
+                .map(|icon| icon.names())
+        })
     }
 
     /// Sets the callback that moves a session back to the main window.
@@ -1455,17 +1469,23 @@ mod tests {
         registry.insert_group(Uuid::from_u128(81), Rc::clone(&group));
 
         notebook.set_view_only_marker(session, true);
-        assert_eq!(
-            group.session_page_title(session).as_deref(),
-            Some("\u{1F441}\u{FE0F} Eye Test VNC"),
-            "the eye must reach the group window's tab"
+        let names = group
+            .session_indicator_names(session)
+            .expect("the View Only eye must set the group window's tab indicator");
+        assert!(
+            names.iter().any(|n| n == "view-reveal-symbolic"),
+            "expected the eye indicator, got {names:?}"
         );
 
         notebook.set_view_only_marker(session, false);
+        assert!(
+            group.session_indicator_names(session).is_none(),
+            "toggling off must clear the indicator again"
+        );
+        // The title itself stays clean: the emoji prefix is retired.
         assert_eq!(
             group.session_page_title(session).as_deref(),
-            Some("Eye Test VNC"),
-            "toggling off strips the eye again"
+            Some("Eye Test VNC")
         );
     }
 }

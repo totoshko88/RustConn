@@ -149,16 +149,12 @@ impl TerminalNotebook {
             tracing::debug!(session = %session_id, on, "view-only marker: handled on the split title path");
             return;
         }
-        let page = self.sessions.borrow().get(&session_id).cloned();
-        if let Some(page) = page {
-            let title = page.title().to_string();
-            let marked =
-                with_title_marker(&title, VIEW_ONLY_TITLE_MARKER, on, &all_title_markers());
-            page.set_title(&marked);
-            // The eye emoji in the title depends on the user's emoji fonts; the
-            // indicator icon does not, so a legible marker survives any setup.
+        if self.sessions.borrow().contains_key(&session_id) {
+            // The visible eye is the tab's indicator icon (a theme symbolic
+            // icon, legible on every font setup) — never a title emoji, which
+            // monochrome emoji fonts render invisibly small.
             self.refresh_tab_indicator(session_id);
-            tracing::debug!(session = %session_id, on, %marked, "view-only marker: applied to the notebook tab");
+            tracing::debug!(session = %session_id, on, "view-only marker: applied to the notebook tab");
             return;
         }
         tracing::debug!(session = %session_id, on, "view-only marker: no page in this notebook");
@@ -181,8 +177,22 @@ impl TerminalNotebook {
     /// the pane), then the offline mark, then the View Only eye. Everything
     /// that changes one of the three states calls this instead of writing the
     /// slot directly, so no writer can clobber another.
+    /// Re-derives the indicator of every View Only session that has a tab.
+    ///
+    /// Called on tab selection: whatever else touched the indicator slot in
+    /// the meantime, the next look at the tab shows the state that the state
+    /// set actually holds.
+    pub(crate) fn refresh_view_only_indicators(&self) {
+        let sessions: Vec<Uuid> = self.view_only_sessions.borrow().iter().copied().collect();
+        for session_id in sessions {
+            self.refresh_tab_indicator(session_id);
+        }
+    }
+
     pub(crate) fn refresh_tab_indicator(&self, session_id: Uuid) {
+        tracing::debug!(session = %session_id, "indicator refresh entered");
         let Some(page) = self.sessions.borrow().get(&session_id).cloned() else {
+            tracing::debug!(session = %session_id, "indicator refresh: no page");
             return;
         };
         if let Some(&color_index) = self.split_session_colors.borrow().get(&session_id)
