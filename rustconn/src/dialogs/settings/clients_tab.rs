@@ -814,7 +814,7 @@ fn detect_core_clients(refresh: bool) -> Vec<ClientInfo> {
     } else {
         spice_path
             .as_deref()
-            .and_then(|p| get_version(p, "--version"))
+            .and_then(|p| get_version(p, &["--version"]))
     };
 
     core_clients.push(ClientInfo {
@@ -879,67 +879,35 @@ fn winrm_install_hint() -> &'static str {
 
 /// Detects zero trust CLI clients in parallel
 fn detect_zerotrust_clients() -> Vec<ClientInfo> {
-    let zerotrust_configs: [(&str, &str, &str, InstallHint); 10] = [
-        (
-            "AWS CLI",
-            "aws",
-            "--version",
-            InstallHint::Package("awscli"),
-        ),
+    // Titles and hints stay here (they are translated); the program name and its
+    // version arguments come from the component registry by id.
+    let zerotrust_configs: [(&str, &str, InstallHint); 10] = [
+        ("AWS CLI", "aws", InstallHint::Package("awscli")),
         (
             "AWS SSM Plugin",
             "session-manager-plugin",
-            "--version",
             InstallHint::text("Required for AWS SSM sessions"),
         ),
         (
             "Google Cloud CLI",
             "gcloud",
-            "--version",
             InstallHint::Package("google-cloud-cli"),
         ),
-        (
-            "Azure CLI",
-            "az",
-            "--version",
-            InstallHint::Package("azure-cli"),
-        ),
-        (
-            "OCI CLI",
-            "oci",
-            "--version",
-            InstallHint::Package("oci-cli"),
-        ),
+        ("Azure CLI", "az", InstallHint::Package("azure-cli")),
+        ("OCI CLI", "oci", InstallHint::Package("oci-cli")),
         (
             "Cloudflare CLI",
             "cloudflared",
-            "--version",
             InstallHint::Package("cloudflared"),
         ),
-        (
-            "Teleport CLI",
-            "tsh",
-            "version",
-            InstallHint::Package("teleport"),
-        ),
+        ("Teleport CLI", "tsh", InstallHint::Package("teleport")),
         (
             "Tailscale CLI",
             "tailscale",
-            "--version",
             InstallHint::Package("tailscale"),
         ),
-        (
-            "Boundary CLI",
-            "boundary",
-            "-v",
-            InstallHint::Package("boundary"),
-        ),
-        (
-            "Hoop.dev CLI",
-            "hoop",
-            "version",
-            InstallHint::Package("hoop"),
-        ),
+        ("Boundary CLI", "boundary", InstallHint::Package("boundary")),
+        ("Hoop.dev CLI", "hoop", InstallHint::Package("hoop")),
     ];
 
     // Run all zero trust detections in parallel.
@@ -951,8 +919,21 @@ fn detect_zerotrust_clients() -> Vec<ClientInfo> {
     std::thread::scope(|s| {
         let handles: Vec<_> = zerotrust_configs
             .iter()
-            .map(|(title, command, version_arg, install_hint)| {
+            .map(|(title, id, install_hint)| {
                 s.spawn(move || {
+                    let Some(binary) = registry_binary(id) else {
+                        return ClientInfo {
+                            title: (*title).to_string(),
+                            name: (*id).to_string(),
+                            installed: false,
+                            version: None,
+                            path: None,
+                            install_hint: install_hint.clone(),
+                            has_embedded: false,
+                            embedded_name: None,
+                        };
+                    };
+                    let (command, version_arg) = (binary.name, binary.version_args);
                     let mut command_path = find_command(command);
                     let version = command_path
                         .as_ref()
@@ -971,7 +952,7 @@ fn detect_zerotrust_clients() -> Vec<ClientInfo> {
 
                     ClientInfo {
                         title: (*title).to_string(),
-                        name: (*command).to_string(),
+                        name: command.to_string(),
                         installed,
                         version,
                         path: path_str,
@@ -1003,14 +984,17 @@ fn detect_zerotrust_clients() -> Vec<ClientInfo> {
 
 /// Detects Kubernetes / container orchestration CLI clients
 fn detect_k8s_clients() -> Vec<ClientInfo> {
-    let command_path = find_command("kubectl");
+    let Some(binary) = registry_binary("kubectl") else {
+        return Vec::new();
+    };
+    let command_path = find_command(binary.name);
     let installed = command_path.is_some();
     let version = command_path.as_ref().and_then(|p| {
         let extended_path = rustconn_core::cli_download::get_extended_path();
-        // `--short` was removed in kubectl v1.28; use `--client` only.
-        // Output format: "Client Version: v1.36.0"
+        // The registry's arguments: `version --client` (`--short` was removed
+        // in kubectl v1.28). Output format: "Client Version: v1.36.0"
         let output = std::process::Command::new(p)
-            .args(["version", "--client"])
+            .args(binary.version_args)
             .env("PATH", &extended_path)
             .stdout(std::process::Stdio::piped())
             .stderr(std::process::Stdio::piped())
@@ -1028,7 +1012,7 @@ fn detect_k8s_clients() -> Vec<ClientInfo> {
 
     vec![ClientInfo {
         title: "kubectl".to_string(),
-        name: "kubectl".to_string(),
+        name: binary.name.to_string(),
         installed,
         version,
         path: path_str,
@@ -1038,7 +1022,15 @@ fn detect_k8s_clients() -> Vec<ClientInfo> {
     }]
 }
 
-/// Finds a command in PATH, common user directories, or Flatpak CLI directory
+/// The registry's first binary for component `id`.
+fn registry_binary(id: &str) -> Option<&'static rustconn_core::protocol::Binary> {
+    rustconn_core::protocol::component_spec(id)?
+        .binaries
+        .first()
+}
+
+/// Finds a command in the Flatpak CLI directory or the shared resolver's search
+/// path, which ends with `~/bin`, `~/.local/bin` and `~/.cargo/bin`.
 fn find_command(command: &str) -> Option<PathBuf> {
     // First check Flatpak CLI directory (for components installed via Flatpak Components dialog)
     if let Some(path) = find_in_flatpak_cli_dir(command) {
@@ -1047,26 +1039,7 @@ fn find_command(command: &str) -> Option<PathBuf> {
 
     // PATH, plus the sandbox and Homebrew directories the shared resolver knows
     // about. Resolved in process rather than by spawning `which` (#303).
-    if let Some(path) = rustconn_core::which::find_in_path(command) {
-        return Some(path);
-    }
-
-    // Check common user directories
-    if let Some(home) = dirs::home_dir() {
-        let user_paths = [
-            home.join("bin").join(command),
-            home.join(".local/bin").join(command),
-            home.join(".cargo/bin").join(command),
-        ];
-
-        for path in &user_paths {
-            if path.exists() {
-                return Some(path.clone());
-            }
-        }
-    }
-
-    None
+    rustconn_core::which::find_in_path(command)
 }
 
 /// Finds a command in Flatpak CLI installation directory
@@ -1116,8 +1089,8 @@ fn find_in_flatpak_cli_dir(command: &str) -> Option<PathBuf> {
 }
 
 /// Gets version output from a command and parses it
-fn get_version(command_path: &std::path::Path, version_arg: &str) -> Option<String> {
-    get_version_with_env(command_path, version_arg, "")
+fn get_version(command_path: &std::path::Path, version_args: &[&str]) -> Option<String> {
+    get_version_with_env(command_path, version_args, "")
 }
 
 /// CLI version check timeout (6 seconds)
@@ -1129,14 +1102,14 @@ const VERSION_CHECK_TIMEOUT: std::time::Duration = std::time::Duration::from_sec
 /// Gets version output from a command with proper environment setup and timeout
 fn get_version_with_env(
     command_path: &std::path::Path,
-    version_arg: &str,
+    version_args: &[&str],
     command_name: &str,
 ) -> Option<String> {
     // Build command with extended PATH for Flatpak CLI tools
     let extended_path = rustconn_core::cli_download::get_extended_path();
 
     let mut cmd = std::process::Command::new(command_path);
-    cmd.arg(version_arg)
+    cmd.args(version_args)
         .env("PATH", &extended_path)
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped());
@@ -1235,9 +1208,9 @@ const fn is_unrunnable_exit(code: Option<i32>) -> bool {
 /// A path on disk is not proof of a working install: a wrapper script can
 /// outlive the program it launches. Used to mark such a client "Not found"
 /// instead of installed with an error message for a version.
-fn is_runnable(command_path: &std::path::Path, version_arg: &str) -> bool {
+fn is_runnable(command_path: &std::path::Path, version_args: &[&str]) -> bool {
     let Ok(child) = std::process::Command::new(command_path)
-        .arg(version_arg)
+        .args(version_args)
         .env("PATH", rustconn_core::cli_download::get_extended_path())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
@@ -1465,17 +1438,59 @@ mod tests {
     #[test]
     fn a_wrapper_whose_target_is_gone_is_not_installed() {
         let (_dir, path) = script("/nonexistent/Tailscale \"$@\"");
-        assert_eq!(get_version_with_env(&path, "--version", "tailscale"), None);
-        assert!(!is_runnable(&path, "--version"));
+        assert_eq!(
+            get_version_with_env(&path, &["--version"], "tailscale"),
+            None
+        );
+        assert!(!is_runnable(&path, &["--version"]));
     }
 
     #[test]
     fn a_working_cli_reports_its_version() {
         let (_dir, path) = script("echo 1.90.0");
         assert_eq!(
-            get_version_with_env(&path, "--version", "tailscale").as_deref(),
+            get_version_with_env(&path, &["--version"], "tailscale").as_deref(),
             Some("1.90.0")
         );
-        assert!(is_runnable(&path, "--version"));
+        assert!(is_runnable(&path, &["--version"]));
+    }
+
+    /// Every zero-trust and Kubernetes row finds its program in the registry,
+    /// and Boundary is asked with `version`, whose output the row's parser reads.
+    #[test]
+    fn rows_resolve_in_the_registry() {
+        for id in [
+            "aws",
+            "session-manager-plugin",
+            "gcloud",
+            "az",
+            "oci",
+            "cloudflared",
+            "tsh",
+            "tailscale",
+            "boundary",
+            "hoop",
+            "kubectl",
+        ] {
+            assert!(registry_binary(id).is_some(), "{id}");
+        }
+        assert_eq!(
+            registry_binary("boundary").map(|b| b.version_args),
+            Some(&["version"][..])
+        );
+        assert_eq!(
+            registry_binary("kubectl").map(|b| b.version_args),
+            Some(&["version", "--client"][..])
+        );
+    }
+
+    /// Boundary's `version` output carries the line the row's parser looks for.
+    #[test]
+    fn boundary_version_output_is_parsed() {
+        let output = "Version information:\n  Git Revision:   abc\n  Version Number: 0.15.0\n";
+        assert_eq!(
+            parse_version_output("boundary", output).as_deref(),
+            Some("0.15.0")
+        );
     }
 }
