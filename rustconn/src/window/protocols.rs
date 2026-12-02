@@ -1989,9 +1989,18 @@ fn start_spice_connection_internal(
     // truth); `spawn_and_register_external_viewer` records the history start.
     let Some(viewer) = detect_spice_viewer() else {
         tracing::error!(connection = %conn_name, "No SPICE viewer installed");
-        crate::toast::show_error_toast_on_active_window(&i18n(
-            "No SPICE viewer found. Install virt-viewer.",
-        ));
+        // The prompt is the whole answer: nothing starts after it, so Cancel
+        // or Esc leaves no session. If it cannot be shown, keep the old toast.
+        let prompted = notebook
+            .widget()
+            .root()
+            .and_then(|root| root.downcast::<gtk4::Window>().ok())
+            .is_some_and(|window| crate::dialogs::present_missing_client(&window, "spice"));
+        if !prompted {
+            crate::toast::show_error_toast_on_active_window(&i18n(
+                "No SPICE viewer found. Install virt-viewer.",
+            ));
+        }
         sidebar.update_connection_status(&connection_id.to_string(), "failed");
         return None;
     };
