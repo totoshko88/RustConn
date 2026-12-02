@@ -1245,7 +1245,7 @@ mod tests {
             &["remote-viewer"],
             "SPICE Client",
             mac_or(
-                "Install virt-viewer: brew install --cask virt-viewer",
+                "Install virt-viewer from the virt-manager project (no Homebrew package)",
                 "Install virt-viewer package",
             ),
         ),

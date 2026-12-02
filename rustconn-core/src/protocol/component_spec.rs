@@ -411,7 +411,8 @@ pub(super) static FREERDP: ComponentSpec = ComponentSpec {
         .with(&[brew!("freerdp")]),
         InstallOption::new(
             InstallPlatform::Any,
-            "Install freerdp3-wayland (freerdp) package",
+            "Install your release's FreeRDP package (freerdp3-wayland, freerdp2-x11 or \
+             freerdp)",
         )
         .with(&[dnf!("freerdp"), pacman!("freerdp"), zypper!("freerdp")]),
     ],
@@ -424,12 +425,15 @@ pub(super) static RDESKTOP: ComponentSpec = ComponentSpec {
     binaries: &[Binary::new("rdesktop", "rdesktop", &["--version"])],
     protocols: &["rdp"],
     install: &[
+        InstallOption::new(
+            InstallPlatform::MacOs,
+            "rdesktop has no Homebrew package; use FreeRDP instead",
+        ),
         InstallOption::new(InstallPlatform::Any, "Install rdesktop package").with(&[
             apt!("rdesktop"),
             dnf!("rdesktop"),
             pacman!("rdesktop"),
             zypper!("rdesktop"),
-            brew!("rdesktop"),
         ]),
     ],
     doc_anchor: None,
@@ -478,11 +482,12 @@ pub(super) static SPICE: ComponentSpec = ComponentSpec {
     )],
     protocols: &["spice"],
     install: &[
+        // There is no Homebrew cask: virt-viewer is only in a third-party tap,
+        // which is the user's choice to add, not ours to hand out.
         InstallOption::new(
             InstallPlatform::MacOs,
-            "Install virt-viewer: brew install --cask virt-viewer",
-        )
-        .with(&[brew_cask!("virt-viewer")]),
+            "Install virt-viewer from the virt-manager project (no Homebrew package)",
+        ),
         InstallOption::new(InstallPlatform::Any, "Install virt-viewer package").with(&[
             apt!("virt-viewer"),
             dnf!("virt-viewer"),
@@ -587,7 +592,7 @@ static VNCVIEWER: ComponentSpec = ComponentSpec {
     binaries: &[Binary::new("vncviewer", "TigerVNC Viewer", &["-h"])],
     protocols: &["vnc"],
     install: &[],
-    doc_anchor: None,
+    doc_anchor: Some("docs/USER_GUIDE.md#choosing-the-vnc-viewer"),
 };
 
 pub(super) static AWS: ComponentSpec = ComponentSpec {
@@ -758,7 +763,7 @@ static OP: ComponentSpec = ComponentSpec {
         "Install the 1Password CLI: brew install --cask 1password-cli",
     )
     .with(&[brew_cask!("1password-cli")])],
-    doc_anchor: None,
+    doc_anchor: Some("docs/USER_GUIDE.md#1password-not-working"),
 };
 
 static PASS_CLI: ComponentSpec = ComponentSpec {
@@ -767,7 +772,7 @@ static PASS_CLI: ComponentSpec = ComponentSpec {
     binaries: &[PASS_CLI_CLI],
     protocols: &["secrets"],
     install: &[],
-    doc_anchor: None,
+    doc_anchor: Some("docs/USER_GUIDE.md#proton-pass-not-working"),
 };
 
 /// The WinRM client. Runs on the host in a Flatpak and not at all in a Snap,
@@ -1062,13 +1067,16 @@ mod tests {
         assert_eq!(mac.len(), 2);
         assert_eq!(mac[0].hint, "Install FreeRDP: brew install freerdp");
         assert_eq!(linux.len(), 1);
-        assert_eq!(linux[0].hint, "Install freerdp3-wayland (freerdp) package");
+        assert_eq!(
+            linux[0].hint,
+            "Install your release's FreeRDP package (freerdp3-wayland, freerdp2-x11 or freerdp)"
+        );
         assert!(install_advice("no-such-component", InstallPlatform::Linux).is_empty());
         assert!(install_advice("vncviewer", InstallPlatform::Linux).is_empty());
 
         assert_eq!(
             component_spec("spice").and_then(|s| s.install_hint(InstallPlatform::MacOs)),
-            Some("Install virt-viewer: brew install --cask virt-viewer")
+            Some("Install virt-viewer from the virt-manager project (no Homebrew package)")
         );
         assert_eq!(
             component_spec("spice").and_then(|s| s.install_hint(InstallPlatform::Linux)),
@@ -1328,6 +1336,6 @@ mod tests {
             .map(|spec| spec.id)
             .collect();
         without.sort_unstable();
-        assert_eq!(without, ["op", "pass-cli", "rdesktop", "vncviewer"]);
+        assert_eq!(without, ["rdesktop"]);
     }
 }

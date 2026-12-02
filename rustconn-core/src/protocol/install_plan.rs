@@ -47,6 +47,10 @@ pub struct HostInfo {
     pub package_manager: Option<PackageManager>,
     /// Confinement of the running application.
     pub sandbox: SandboxKind,
+    /// Whether the host is RHEL or a rebuild of it (CentOS, Rocky, Alma).
+    /// Those distributions lack Fedora's packages, so a plan gives notes
+    /// rather than Fedora commands.
+    pub rhel_family: bool,
 }
 
 impl HostInfo {
@@ -65,24 +69,50 @@ impl HostInfo {
         } else {
             HostOs::Linux
         };
+        let os_release = (sandbox == SandboxKind::None && os == HostOs::Linux)
+            .then(|| {
+                ["/etc/os-release", "/usr/lib/os-release"]
+                    .iter()
+                    .find_map(|path| std::fs::read_to_string(path).ok())
+            })
+            .flatten();
         let package_manager = match (sandbox, os) {
             (SandboxKind::None, HostOs::MacOs) => ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"]
                 .iter()
                 .any(|path| Path::new(path).is_file())
                 .then_some(PackageManager::Brew),
-            (SandboxKind::None, HostOs::Linux) => ["/etc/os-release", "/usr/lib/os-release"]
-                .iter()
-                .find_map(|path| std::fs::read_to_string(path).ok())
-                .and_then(|text| package_manager_from_os_release(&text)),
             // The sandbox's own os-release describes the runtime, not the host.
+            (SandboxKind::None, HostOs::Linux) => os_release
+                .as_deref()
+                .and_then(package_manager_from_os_release),
             _ => None,
         };
+        let rhel_family = os_release
+            .as_deref()
+            .is_some_and(rhel_family_from_os_release);
         Self {
             os,
             package_manager,
             sandbox,
+            rhel_family,
         }
     }
+}
+
+/// `ID` and every `ID_LIKE` word of an `os-release` file, lower-cased.
+fn os_release_ids(text: &str) -> Vec<String> {
+    let value = |key: &str| {
+        text.lines()
+            .filter_map(|line| line.trim().split_once('='))
+            .find(|(name, _)| *name == key)
+            .map(|(_, value)| value.trim().trim_matches(['"', '\'']).to_ascii_lowercase())
+            .unwrap_or_default()
+    };
+    let like = value("ID_LIKE");
+    std::iter::once(value("ID"))
+        .chain(like.split_whitespace().map(str::to_string))
+        .filter(|word| !word.is_empty())
+        .collect()
 }
 
 /// The package manager of the distribution an `os-release` file describes.
@@ -91,18 +121,9 @@ impl HostInfo {
 /// without a known package manager.
 #[must_use]
 pub fn package_manager_from_os_release(text: &str) -> Option<PackageManager> {
-    let value = |key: &str| {
-        text.lines()
-            .filter_map(|line| line.trim().split_once('='))
-            .find(|(name, _)| *name == key)
-            .map(|(_, value)| value.trim().trim_matches(['"', '\'']).to_ascii_lowercase())
-            .unwrap_or_default()
-    };
-    let id = value("ID");
-    let like = value("ID_LIKE");
-    std::iter::once(id.as_str())
-        .chain(like.split_whitespace())
-        .find_map(|word| match word {
+    os_release_ids(text)
+        .iter()
+        .find_map(|word| match word.as_str() {
             "debian" | "ubuntu" => Some(PackageManager::Apt),
             "fedora" | "rhel" | "centos" | "rocky" | "almalinux" => Some(PackageManager::Dnf),
             "arch" | "manjaro" | "endeavouros" => Some(PackageManager::Pacman),
@@ -111,6 +132,16 @@ pub fn package_manager_from_os_release(text: &str) -> Option<PackageManager> {
             }
             _ => None,
         })
+}
+
+/// Whether an `os-release` file describes RHEL or one of its rebuilds.
+///
+/// Fedora is not one of them: it carries the packages the registry's dnf
+/// commands name. RHEL-family hosts get notes instead.
+fn rhel_family_from_os_release(text: &str) -> bool {
+    os_release_ids(text)
+        .iter()
+        .any(|word| matches!(word.as_str(), "rhel" | "centos" | "rocky" | "almalinux"))
 }
 
 /// What to show for one missing component on one host.
@@ -127,6 +158,18 @@ pub struct InstallPlan {
     /// Whether RustConn can install it itself. Always `false` until managed
     /// installs exist outside the Flatpak and Snap Components dialog.
     pub managed: bool,
+    /// Whether the Components dialog can download it inside this sandbox.
+    /// Always `false` on a native host, where the installer refuses.
+    pub in_app_download: bool,
+}
+
+/// Whether component `id` can be downloaded by the Components dialog on
+/// `host`: only inside a sandbox, and only for components that work there.
+fn in_app_download(id: &str, host: HostInfo) -> bool {
+    host.sandbox != SandboxKind::None
+        && DOWNLOADABLE_COMPONENTS
+            .iter()
+            .any(|component| component.id == id && component.works_in_sandbox)
 }
 
 /// The install plan of component `id` on `host`. `None` for an unknown id.
@@ -139,7 +182,7 @@ pub struct InstallPlan {
 )]
 pub fn install_plan(id: &str, host: &HostInfo) -> Option<InstallPlan> {
     let spec = component_spec(id)?;
-    let commands = if host.sandbox == SandboxKind::None {
+    let commands = if host.sandbox == SandboxKind::None && !host.rhel_family {
         commands_for(spec, *host)
     } else {
         Vec::new()
@@ -154,6 +197,7 @@ pub fn install_plan(id: &str, host: &HostInfo) -> Option<InstallPlan> {
         docs: spec.doc_anchor,
         note,
         managed: false,
+        in_app_download: in_app_download(id, *host),
     })
 }
 
@@ -186,10 +230,7 @@ fn note_for(spec: &ComponentSpec, host: HostInfo) -> String {
     let name = spec.name;
     match host.sandbox {
         SandboxKind::Flatpak | SandboxKind::Snap => {
-            let in_sandbox = DOWNLOADABLE_COMPONENTS
-                .iter()
-                .any(|component| component.id == spec.id && component.works_in_sandbox);
-            if in_sandbox {
+            if in_app_download(spec.id, host) {
                 return format!("{name} can be downloaded from inside the app (Components).");
             }
             if host.sandbox == SandboxKind::Snap {
@@ -197,26 +238,58 @@ fn note_for(spec: &ComponentSpec, host: HostInfo) -> String {
                     "evil-winrm cannot run inside the Snap. Connect to Windows over SSH instead."
                         .to_string()
                 } else {
-                    format!(
-                        "{name} cannot be installed from inside the Snap. See the documentation \
-                         for what the Snap supports."
-                    )
+                    let docs = if spec.doc_anchor.is_some() {
+                        " See the documentation for what the Snap supports."
+                    } else {
+                        ""
+                    };
+                    format!("{name} cannot be installed from inside the Snap.{docs}")
                 };
             }
+            if spec.id == "evil-winrm" {
+                // It is a Ruby gem, not a distro package. The host advice that
+                // works is a user gem in a host terminal, so it stays text.
+                return "Install Ruby and RubyGems on the host, then run in a host terminal: \
+                        gem install --user-install evil-winrm. Put the launcher on the login \
+                        shell's PATH."
+                    .to_string();
+            }
+            let docs = if spec.doc_anchor.is_some() {
+                " See the documentation for how the Flatpak uses it."
+            } else {
+                ""
+            };
             format!(
                 "Install {name} on the host system with its package manager. The Flatpak \
-                 sandbox cannot do it; see the documentation for how the Flatpak uses it."
+                 sandbox cannot do it.{docs}"
             )
         }
-        SandboxKind::None => spec.install_hint(platform_of(host)).map_or_else(
-            || {
+        SandboxKind::None => {
+            let base = spec.install_hint(platform_of(host)).map_or_else(
+                || {
+                    if spec.doc_anchor.is_some() {
+                        format!(
+                            "No package-manager command is known for {name}. See the \
+                             documentation or the vendor's website."
+                        )
+                    } else {
+                        format!(
+                            "No package-manager command is known for {name}. Install it from \
+                             your distribution or the vendor's website."
+                        )
+                    }
+                },
+                str::to_string,
+            );
+            if host.rhel_family {
                 format!(
-                    "No package-manager command is known for {name}. See the documentation \
-                         or the vendor's website."
+                    "{base} On RHEL-family systems this package may be in EPEL or a vendor \
+                     repository, not the base repositories."
                 )
-            },
-            str::to_string,
-        ),
+            } else {
+                base
+            }
+        }
     }
 }
 
@@ -238,11 +311,21 @@ mod tests {
             os,
             package_manager,
             sandbox,
+            rhel_family: false,
+        }
+    }
+
+    /// The same host on a RHEL rebuild (Rocky, Alma, CentOS).
+    const fn rhel(host: HostInfo) -> HostInfo {
+        HostInfo {
+            rhel_family: true,
+            ..host
         }
     }
 
     const DEBIAN: HostInfo = host(HostOs::Linux, Some(PackageManager::Apt), SandboxKind::None);
     const FEDORA: HostInfo = host(HostOs::Linux, Some(PackageManager::Dnf), SandboxKind::None);
+    const RHEL: HostInfo = rhel(FEDORA);
     const ARCH: HostInfo = host(
         HostOs::Linux,
         Some(PackageManager::Pacman),
@@ -306,6 +389,25 @@ mod tests {
         );
     }
 
+    /// RHEL and its rebuilds get notes, never Fedora's commands.
+    #[test]
+    fn install_plan_rhel_family_gets_notes_not_fedora_commands() {
+        every_spec_has_a_plan(&RHEL);
+        for spec in COMPONENT_SPECS {
+            let plan = install_plan(spec.id, &RHEL).unwrap();
+            assert!(plan.commands.is_empty(), "{} on RHEL", spec.id);
+            assert!(
+                plan.note
+                    .as_deref()
+                    .is_some_and(|note| note.contains("EPEL")),
+                "{} on RHEL",
+                spec.id
+            );
+        }
+        // Fedora keeps its commands.
+        assert_eq!(commands("mosh", &FEDORA), ["sudo dnf install mosh"]);
+    }
+
     #[test]
     fn install_plan_arch_and_suse_cover_every_spec() {
         every_spec_has_a_plan(&ARCH);
@@ -322,9 +424,25 @@ mod tests {
         every_spec_has_a_plan(&MACOS);
         every_spec_has_a_plan(&MACOS_NO_BREW);
         assert_eq!(commands("freerdp", &MACOS), ["brew install freerdp"]);
-        assert_eq!(
-            commands("spice", &MACOS),
-            ["brew install --cask virt-viewer"]
+        // No Homebrew cask or formula exists for these, so macOS gets a note.
+        for id in ["spice", "rdesktop"] {
+            let plan = install_plan(id, &MACOS).unwrap();
+            assert!(plan.commands.is_empty(), "{id}");
+            assert!(plan.note.is_some(), "{id}");
+        }
+        assert!(
+            install_plan("spice", &MACOS)
+                .unwrap()
+                .note
+                .unwrap()
+                .contains("no Homebrew package")
+        );
+        assert!(
+            install_plan("rdesktop", &MACOS)
+                .unwrap()
+                .note
+                .unwrap()
+                .contains("use FreeRDP")
         );
         assert!(commands("freerdp", &MACOS_NO_BREW).is_empty());
         // A Linux package manager never shows up on macOS and vice versa.
@@ -421,7 +539,21 @@ mod tests {
                 .unwrap()
                 .contains("cannot run inside the Snap")
         );
-        assert!(commands("evil-winrm", &FLATPAK).is_empty());
+        let flatpak = install_plan("evil-winrm", &FLATPAK).unwrap();
+        assert!(flatpak.commands.is_empty());
+        let note = flatpak.note.unwrap();
+        assert!(
+            note.contains("gem install --user-install evil-winrm"),
+            "{note}"
+        );
+        assert!(note.contains("Ruby"), "{note}");
+        // The same sentence stays out of the command list.
+        assert!(
+            flatpak
+                .commands
+                .iter()
+                .all(|c| !c.command.contains("evil-winrm"))
+        );
     }
 
     #[test]
@@ -443,6 +575,51 @@ mod tests {
                 assert!(commands(id, h).is_empty(), "{id} on {h:?}");
             }
         }
+    }
+
+    /// Notes that say "see the documentation" have a doc link, and the
+    /// Debian FreeRDP note names the release-dependent packages.
+    #[test]
+    fn install_plan_notes_are_not_dead_ends() {
+        for id in ["op", "pass-cli"] {
+            for h in [&DEBIAN, &FEDORA, &UNKNOWN_LINUX] {
+                let plan = install_plan(id, h).unwrap();
+                assert!(plan.commands.is_empty(), "{id} on {h:?}");
+                assert!(plan.docs.is_some(), "{id} on {h:?}");
+                assert!(plan.note.is_some(), "{id} on {h:?}");
+            }
+        }
+        assert_eq!(
+            install_plan("op", &DEBIAN).unwrap().docs,
+            Some("docs/USER_GUIDE.md#1password-not-working")
+        );
+        assert_eq!(
+            install_plan("pass-cli", &DEBIAN).unwrap().docs,
+            Some("docs/USER_GUIDE.md#proton-pass-not-working")
+        );
+        let freerdp = install_plan("freerdp", &DEBIAN).unwrap();
+        assert!(freerdp.commands.is_empty());
+        let note = freerdp.note.unwrap();
+        assert!(note.contains("freerdp2-x11"), "{note}");
+        assert!(note.contains("freerdp3-wayland"), "{note}");
+    }
+
+    /// The Components dialog flag follows the downloadable registry and the
+    /// sandbox, not the text of the note.
+    #[test]
+    fn install_plan_in_app_download_only_in_a_sandbox_for_sandbox_components() {
+        assert!(install_plan("kubectl", &FLATPAK).unwrap().in_app_download);
+        assert!(install_plan("kubectl", &SNAP).unwrap().in_app_download);
+        assert!(!install_plan("kubectl", &DEBIAN).unwrap().in_app_download);
+        assert!(!install_plan("kubectl", &MACOS).unwrap().in_app_download);
+        // evil-winrm is not a downloaded component and vncviewer is host-only.
+        assert!(
+            !install_plan("evil-winrm", &FLATPAK)
+                .unwrap()
+                .in_app_download
+        );
+        assert!(!install_plan("vncviewer", &FLATPAK).unwrap().in_app_download);
+        assert!(!install_plan("mosh", &FLATPAK).unwrap().in_app_download);
     }
 
     #[test]
@@ -474,6 +651,26 @@ mod tests {
         ];
         for (text, expected) in table {
             assert_eq!(package_manager_from_os_release(text), expected, "{text:?}");
+        }
+    }
+
+    #[test]
+    fn os_release_rhel_family() {
+        for text in [
+            "ID=rhel\n",
+            "ID=centos\nID_LIKE=rhel fedora\n",
+            "ID=rocky\nID_LIKE=\"rhel centos fedora\"\n",
+            "ID=almalinux\nID_LIKE=\"rhel centos fedora\"\n",
+        ] {
+            assert!(rhel_family_from_os_release(text), "{text:?}");
+        }
+        for text in [
+            "ID=fedora\n",
+            "ID=ubuntu\nID_LIKE=debian\n",
+            "ID=arch\n",
+            "",
+        ] {
+            assert!(!rhel_family_from_os_release(text), "{text:?}");
         }
     }
 
