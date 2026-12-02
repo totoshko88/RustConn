@@ -634,29 +634,49 @@ fn build_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
         // any widget references held by tray state callbacks.
         tray_shutdown.borrow_mut().take();
 
-        // Close SSH ControlMaster sockets to prevent stale sockets lingering
-        // after app exit. Uses filesystem scan instead of session state because
-        // GTK destroys widgets (and terminates sessions) before shutdown fires.
-        let rt = tokio::runtime::Runtime::new().ok();
-        if let Some(rt) = rt {
-            rt.block_on(rustconn_core::close_all_control_sockets());
-        }
-
+        // The SSH ControlMaster sockets and the agent keys are closed on their
+        // own threads (both can hang on something outside the process and touch
+        // no application state) while the persistence flush runs here at once,
+        // so a hung step never delays or cancels it. See `crate::shutdown`.
+        // The sockets are found by scanning the filesystem, not from session
+        // state, because GTK destroys widgets (and terminates sessions) before
+        // shutdown fires. The thread needs only a small runtime of its own.
+        let close_sockets = || match tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+        {
+            Ok(rt) => rt.block_on(rustconn_core::close_all_control_sockets()),
+            Err(e) => tracing::warn!(%e, "No runtime to close the ControlMaster sockets"),
+        };
         // Take the SSH keys RustConn added to the agent back out (on every
         // platform); keys the user added stay.
-        let removed = rustconn_core::ssh_agent::evict_own_keys();
-        if removed > 0 {
-            tracing::info!(removed, "removed the SSH keys RustConn added");
+        let evict_keys = || {
+            let removed = rustconn_core::ssh_agent::evict_own_keys();
+            if removed > 0 {
+                tracing::info!(removed, "removed the SSH keys RustConn added");
+            }
+        };
+        let flush = || {
+            if let Some(Err(e)) = try_with_state(&state_shutdown, |s| s.flush_persistence()) {
+                tracing::error!(%e, "Failed to flush persistence on shutdown");
+            }
+        };
+        let outcome = crate::shutdown::run(
+            close_sockets,
+            evict_keys,
+            flush,
+            // A run that reaches a clean shutdown survived any panic it hit (a
+            // caught one, or one that only ended a worker thread), so its
+            // crash logs are not a crash for the next launch to report. A
+            // panic in a shutdown step itself is not clean.
+            rustconn_core::crash_report::discard_this_run_reports,
+            crate::shutdown::STEP_BUDGET,
+        );
+        if outcome.sockets != crate::shutdown::StepEnd::Done
+            || outcome.keys != crate::shutdown::StepEnd::Done
+        {
+            tracing::warn!(?outcome, "A shutdown step did not finish cleanly");
         }
-
-        if let Some(Err(e)) = try_with_state(&state_shutdown, |s| s.flush_persistence()) {
-            tracing::error!(%e, "Failed to flush persistence on shutdown");
-        }
-
-        // A run that reaches a clean shutdown survived any panic it hit (a
-        // caught one, or one that only ended a worker thread), so its crash
-        // logs are not a crash for the next launch to report.
-        rustconn_core::crash_report::discard_this_run_reports();
     });
 
     // Present window immediately — no waiting for secret backends

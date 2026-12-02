@@ -89,6 +89,7 @@ mod renderer;
 pub mod script_runner;
 pub mod session;
 pub mod session_group_window;
+mod shutdown;
 mod sidebar;
 mod sidebar_types;
 mod sidebar_ui;
