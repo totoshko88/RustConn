@@ -3550,9 +3550,14 @@ fn start_mosh_connection_internal(
             connection = %conn_name,
             "mosh not found for MOSH connection"
         );
-        if let Some(root) = notebook.widget().root()
-            && let Some(window) = root.downcast_ref::<gtk4::Window>()
-        {
+        let window = notebook
+            .widget()
+            .root()
+            .and_then(|root| root.downcast::<gtk4::Window>().ok());
+        let prompted = window
+            .as_ref()
+            .is_some_and(|window| crate::dialogs::present_missing_client(window, "mosh"));
+        if !prompted && let Some(window) = window.as_ref() {
             crate::toast::show_missing_cli_toast(
                 window,
                 &i18n("Install mosh for MOSH connections"),
