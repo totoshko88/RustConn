@@ -12,6 +12,7 @@ mod exit_cause;
 pub mod freerdp;
 mod freerdp_version;
 pub mod icons;
+mod install_plan;
 mod kubernetes;
 mod mosh;
 mod rdp;
@@ -61,6 +62,9 @@ pub use icons::{
     CloudProvider, PROTOCOL_TAB_CSS_CLASSES, ProviderIconCache, all_protocol_icons,
     detect_provider, get_protocol_color_rgb, get_protocol_icon, get_protocol_icon_by_name,
     get_protocol_tab_css_class, get_zero_trust_provider_icon,
+};
+pub use install_plan::{
+    HostInfo, HostOs, InstallPlan, SandboxKind, install_plan, package_manager_from_os_release,
 };
 pub use kubernetes::{
     KubeconfigContexts, KubernetesProtocol, read_kubeconfig_contexts, resolve_kubeconfig_path,
