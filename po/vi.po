@@ -17202,3 +17202,11 @@ msgstr ""
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Đã lưu cụm thành công."
+
+#: rustconn/src/dialogs/install_client.rs:65
+msgid "Run this command in a terminal:"
+msgstr "Chạy lệnh này trong terminal:"
+
+#: rustconn/src/dialogs/install_client.rs:68
+msgid "{} is required"
+msgstr "Cần có {}"

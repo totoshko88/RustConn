@@ -17404,3 +17404,11 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;ligação;terminal;remoto;kubern
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "O cluster foi salvo com sucesso."
+
+#: rustconn/src/dialogs/install_client.rs:65
+msgid "Run this command in a terminal:"
+msgstr "Execute este comando num terminal:"
+
+#: rustconn/src/dialogs/install_client.rs:68
+msgid "{} is required"
+msgstr "{} é necessário"

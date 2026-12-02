@@ -17322,3 +17322,11 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kuber
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Кластар паспяхова захаваны."
+
+#: rustconn/src/dialogs/install_client.rs:65
+msgid "Run this command in a terminal:"
+msgstr "Выканайце гэтую каманду ў тэрмінале:"
+
+#: rustconn/src/dialogs/install_client.rs:68
+msgid "{} is required"
+msgstr "Патрабуецца {}"

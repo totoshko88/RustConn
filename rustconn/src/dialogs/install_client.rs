@@ -1,0 +1,334 @@
+//! The "Install..." dialog for a client the launcher needs.
+//!
+//! The dialog is copy-only: commands come from the registry through
+//! [`rustconn_core::protocol::install_plan`] and are put on the clipboard, never
+//! run. The text builder is pure so the empty-command and documentation rules
+//! are tested without GTK.
+
+use adw::prelude::*;
+use gtk4::prelude::*;
+use gtk4::{Align, Box as GtkBox, Button, Label, Orientation, glib};
+use libadwaita as adw;
+use rustconn_core::protocol::{
+    HostInfo, InstallPlan, MissingClient, SandboxKind, install_plan, missing_client,
+};
+
+use crate::i18n::{i18n, i18n_f};
+
+/// Base of the repository's documentation on GitHub.
+const DOCS_BASE: &str = "https://github.com/totoshko88/RustConn/blob";
+
+/// The URL of a `docs/FILE.md#slug` anchor.
+///
+/// `release_tag` is the tag the build was made for (the app passes
+/// `option_env!("RUSTCONN_DOCS_TAG")`). Development and CI builds have none,
+/// so they read `main`; a released build reads its own tag, where the anchors
+/// exist.
+#[must_use]
+pub(crate) fn docs_url(anchor: &str, release_tag: Option<&str>) -> String {
+    let reference = release_tag.filter(|tag| !tag.is_empty()).unwrap_or("main");
+    format!("{DOCS_BASE}/{reference}/{anchor}")
+}
+
+/// What the dialog shows, built from registry data.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct InstallClientText {
+    /// "X is required".
+    pub heading: String,
+    /// The instruction above a command, or the plan's note.
+    pub body: String,
+    /// Commands to copy. Empty in a sandbox and for docs-only components.
+    pub commands: Vec<&'static str>,
+    /// The documentation link, when the component has an anchor.
+    pub docs_url: Option<String>,
+}
+
+/// Builds the dialog text from a missing client, its plan and the sandbox.
+///
+/// A sandbox never shows a command, even if a plan somehow carried one. A
+/// component without a documentation anchor gets no documentation line.
+#[must_use]
+pub(crate) fn install_client_text(
+    client: &MissingClient,
+    plan: &InstallPlan,
+    sandbox: SandboxKind,
+    release_tag: Option<&str>,
+) -> InstallClientText {
+    let commands: Vec<&'static str> = if sandbox == SandboxKind::None {
+        plan.commands
+            .iter()
+            .map(|command| command.command)
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let body = if commands.is_empty() {
+        plan.note.clone().unwrap_or_default()
+    } else {
+        i18n("Run this command in a terminal:")
+    };
+    InstallClientText {
+        heading: i18n_f("{} is required", &[client.name]),
+        body,
+        commands,
+        docs_url: plan.docs.map(|anchor| docs_url(anchor, release_tag)),
+    }
+}
+
+/// Shows the install dialog for component `id`.
+///
+/// Detects the host for this one call. The Clients tab, which already has a
+/// [`HostInfo`], uses [`present_missing_client_with_host`] instead.
+pub fn present_missing_client(parent: &impl IsA<gtk4::Widget>, id: &str) {
+    present_missing_client_with_host(parent, id, HostInfo::detect());
+}
+
+/// Shows the install dialog for component `id` on a known `host`.
+pub(crate) fn present_missing_client_with_host(
+    parent: &impl IsA<gtk4::Widget>,
+    id: &str,
+    host: HostInfo,
+) {
+    let (Some(client), Some(plan)) = (missing_client(id), install_plan(id, &host)) else {
+        return;
+    };
+    let text = install_client_text(
+        &client,
+        &plan,
+        host.sandbox,
+        option_env!("RUSTCONN_DOCS_TAG"),
+    );
+
+    let dialog = adw::Dialog::builder()
+        .title(i18n("Install"))
+        .content_width(520)
+        .build();
+
+    let toolbar = adw::ToolbarView::new();
+    toolbar.add_top_bar(&adw::HeaderBar::new());
+
+    let content = GtkBox::new(Orientation::Vertical, 12);
+    content.set_margin_top(18);
+    content.set_margin_bottom(18);
+    content.set_margin_start(18);
+    content.set_margin_end(18);
+
+    let heading = Label::builder()
+        .label(&text.heading)
+        .xalign(0.0)
+        .wrap(true)
+        .css_classes(["title-2"])
+        .build();
+    content.append(&heading);
+
+    if !text.body.is_empty() {
+        let body = Label::builder()
+            .label(&text.body)
+            .xalign(0.0)
+            .wrap(true)
+            .selectable(true)
+            .build();
+        content.append(&body);
+    }
+
+    if !text.commands.is_empty() {
+        let commands_box = GtkBox::new(Orientation::Vertical, 6);
+        commands_box.add_css_class("card");
+        commands_box.set_margin_top(6);
+        commands_box.set_margin_bottom(6);
+        for command in &text.commands {
+            let command_label = Label::builder()
+                .label(*command)
+                .xalign(0.0)
+                .selectable(true)
+                .css_classes(["monospace"])
+                .margin_top(8)
+                .margin_bottom(8)
+                .margin_start(12)
+                .margin_end(12)
+                .build();
+            commands_box.append(&command_label);
+        }
+        content.append(&commands_box);
+    }
+
+    let buttons = GtkBox::new(Orientation::Horizontal, 8);
+    buttons.set_halign(Align::End);
+    buttons.set_margin_top(6);
+
+    let cancel = Button::builder().label(i18n("Cancel")).build();
+    let dialog_weak = dialog.downgrade();
+    cancel.connect_clicked(move |_| {
+        if let Some(dialog) = dialog_weak.upgrade() {
+            dialog.close();
+        }
+    });
+    buttons.append(&cancel);
+
+    if let Some(url) = text.docs_url.clone() {
+        let open = Button::builder().label(i18n("Open")).build();
+        let window = parent.root().and_downcast::<gtk4::Window>();
+        open.connect_clicked(move |_| {
+            gtk4::UriLauncher::new(&url).launch(
+                window.as_ref(),
+                gtk4::gio::Cancellable::NONE,
+                |result| {
+                    if let Err(error) = result
+                        && !error.matches(gtk4::DialogError::Dismissed)
+                    {
+                        tracing::warn!(%error, "could not open the install documentation");
+                    }
+                },
+            );
+        });
+        buttons.append(&open);
+    }
+
+    if !text.commands.is_empty() {
+        let copy_text = text.commands.join("\n");
+        let copy = Button::builder()
+            .label(i18n("Copy"))
+            .css_classes(["suggested-action"])
+            .build();
+        let copy_weak = copy.downgrade();
+        copy.connect_clicked(move |button| {
+            button.display().clipboard().set_text(&copy_text);
+            button.set_label(&i18n("Copied"));
+            let copy_weak = copy_weak.clone();
+            glib::timeout_add_local_once(std::time::Duration::from_millis(1500), move || {
+                if let Some(button) = copy_weak.upgrade() {
+                    button.set_label(&i18n("Copy"));
+                }
+            });
+        });
+        buttons.append(&copy);
+    }
+
+    content.append(&buttons);
+    toolbar.set_content(Some(&content));
+    dialog.set_child(Some(&toolbar));
+    dialog.present(Some(parent));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn client(name: &'static str) -> MissingClient {
+        MissingClient {
+            id: "test",
+            name,
+            binary: Some("test"),
+            protocols: &["ssh"],
+            doc_anchor: None,
+        }
+    }
+
+    fn plan(
+        commands: Vec<&'static str>,
+        docs: Option<&'static str>,
+        note: Option<&str>,
+    ) -> InstallPlan {
+        InstallPlan {
+            commands: commands
+                .into_iter()
+                .map(|command| rustconn_core::protocol::PackageCommand {
+                    manager: rustconn_core::protocol::PackageManager::Apt,
+                    command,
+                })
+                .collect(),
+            docs,
+            note: note.map(str::to_string),
+            managed: false,
+            in_app_download: false,
+        }
+    }
+
+    #[test]
+    fn docs_url_uses_the_release_tag_then_main() {
+        assert_eq!(
+            docs_url("docs/USER_GUIDE.md#spice", Some("v0.27.0")),
+            "https://github.com/totoshko88/RustConn/blob/v0.27.0/docs/USER_GUIDE.md#spice"
+        );
+        assert_eq!(
+            docs_url("docs/USER_GUIDE.md#spice", None),
+            "https://github.com/totoshko88/RustConn/blob/main/docs/USER_GUIDE.md#spice"
+        );
+        assert_eq!(
+            docs_url("docs/USER_GUIDE.md#spice", Some("")),
+            "https://github.com/totoshko88/RustConn/blob/main/docs/USER_GUIDE.md#spice"
+        );
+    }
+
+    #[test]
+    fn text_with_a_command_has_the_instruction_and_docs() {
+        let text = install_client_text(
+            &client("mosh"),
+            &plan(
+                vec!["sudo apt install mosh"],
+                Some("docs/USER_GUIDE.md#mosh-protocol"),
+                None,
+            ),
+            SandboxKind::None,
+            Some("v0.27.0"),
+        );
+        assert_eq!(text.heading, "mosh is required");
+        assert_eq!(text.body, "Run this command in a terminal:");
+        assert_eq!(text.commands, ["sudo apt install mosh"]);
+        assert_eq!(
+            text.docs_url.as_deref(),
+            Some(
+                "https://github.com/totoshko88/RustConn/blob/v0.27.0/docs/USER_GUIDE.md#mosh-protocol"
+            )
+        );
+    }
+
+    #[test]
+    fn text_without_commands_uses_the_note_and_may_have_no_docs_line() {
+        let text = install_client_text(
+            &client("Proton Pass CLI"),
+            &plan(vec![], None, Some("Install it from the vendor's website.")),
+            SandboxKind::None,
+            None,
+        );
+        assert_eq!(text.body, "Install it from the vendor's website.");
+        assert!(text.commands.is_empty());
+        assert_eq!(text.docs_url, None);
+    }
+
+    #[test]
+    fn text_with_no_command_and_no_note_still_has_a_heading() {
+        let text = install_client_text(
+            &client("rdesktop"),
+            &plan(
+                vec![],
+                Some("docs/USER_GUIDE.md#choosing-the-freerdp-client"),
+                None,
+            ),
+            SandboxKind::None,
+            None,
+        );
+        assert_eq!(text.heading, "rdesktop is required");
+        assert!(text.body.is_empty());
+        assert!(text.docs_url.is_some());
+    }
+
+    /// A sandbox never shows a command, even if a plan carried one, and the
+    /// body falls back to the plan's note.
+    #[test]
+    fn text_in_a_sandbox_drops_commands() {
+        let text = install_client_text(
+            &client("mosh"),
+            &plan(
+                vec!["sudo apt install mosh"],
+                None,
+                Some("Install mosh on the host system."),
+            ),
+            SandboxKind::Flatpak,
+            None,
+        );
+        assert!(text.commands.is_empty());
+        assert_eq!(text.body, "Install mosh on the host system.");
+        assert_eq!(text.docs_url, None);
+    }
+}

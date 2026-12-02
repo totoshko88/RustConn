@@ -16751,3 +16751,11 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kuber
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "集群已成功保存。"
+
+#: rustconn/src/dialogs/install_client.rs:65
+msgid "Run this command in a terminal:"
+msgstr "在终端中运行此命令："
+
+#: rustconn/src/dialogs/install_client.rs:68
+msgid "{} is required"
+msgstr "需要 {}"

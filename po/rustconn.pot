@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.26.9\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 08:12-0800\n"
+"POT-Creation-Date: 2026-12-02 14:47-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -30,7 +30,9 @@ msgstr ""
 #: rustconn/src/dialogs/credential_transfer.rs:144
 #: rustconn/src/dialogs/credential_transfer.rs:457
 #: rustconn/src/dialogs/flatpak_components.rs:320
-#: rustconn/src/dialogs/history.rs:199 rustconn/src/dialogs/kdbx_unlock.rs:112
+#: rustconn/src/dialogs/history.rs:199
+#: rustconn/src/dialogs/install_client.rs:159
+#: rustconn/src/dialogs/kdbx_unlock.rs:112
 #: rustconn/src/dialogs/key_setup.rs:625 rustconn/src/dialogs/key_unlock.rs:70
 #: rustconn/src/dialogs/portable_migration.rs:58
 #: rustconn/src/dialogs/portable_passphrase_change.rs:93
@@ -4894,6 +4896,8 @@ msgstr ""
 
 #: rustconn/src/dialogs/credential_transfer.rs:142
 #: rustconn/src/dialogs/credential_transfer.rs:458
+#: rustconn/src/dialogs/install_client.rs:190
+#: rustconn/src/dialogs/install_client.rs:200
 #: rustconn/src/dialogs/shortcuts.rs:208 rustconn/src/dialogs/widgets.rs:1121
 #: rustconn/src/embedded_rdp/mod.rs:651 rustconn/src/embedded_vnc/ui.rs:51
 #: rustconn/src/sidebar_ui.rs:306 rustconn/src/terminal/config.rs:326
@@ -5412,7 +5416,8 @@ msgid "Update component"
 msgstr ""
 
 #: rustconn/src/dialogs/flatpak_components.rs:349
-#: rustconn/src/dialogs/flatpak_components.rs:530 rustconn/src/toast.rs:372
+#: rustconn/src/dialogs/flatpak_components.rs:530
+#: rustconn/src/dialogs/install_client.rs:103 rustconn/src/toast.rs:372
 msgid "Install"
 msgstr ""
 
@@ -6058,6 +6063,26 @@ msgstr ""
 msgid ""
 "Imported {} connection(s) and {} group(s) from {} files.\n"
 "Connections will be added to 'Multiple Files Import' group."
+msgstr ""
+
+#: rustconn/src/dialogs/install_client.rs:68
+msgid "Run this command in a terminal:"
+msgstr ""
+
+#: rustconn/src/dialogs/install_client.rs:71
+msgid "{} is required"
+msgstr ""
+
+#: rustconn/src/dialogs/install_client.rs:169
+#: rustconn/src/dialogs/workspace.rs:134 rustconn/src/terminal/link_open.rs:327
+#: rustconn/src/window/mc_launch.rs:458
+msgid "Open"
+msgstr ""
+
+#: rustconn/src/dialogs/install_client.rs:196
+#: rustconn/src/dialogs/tunnel_builder/step_review.rs:228
+#: rustconn/src/window/copy_field_actions.rs:202
+msgid "Copied"
 msgstr ""
 
 #: rustconn/src/dialogs/kdbx_unlock.rs:60
@@ -10887,11 +10912,6 @@ msgstr ""
 msgid "Review"
 msgstr ""
 
-#: rustconn/src/dialogs/tunnel_builder/step_review.rs:228
-#: rustconn/src/window/copy_field_actions.rs:202
-msgid "Copied"
-msgstr ""
-
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:286
 msgid "Yes"
 msgstr ""
@@ -11134,11 +11154,6 @@ msgstr ""
 
 #: rustconn/src/dialogs/workspace.rs:129 rustconn/src/dialogs/workspace.rs:131
 msgid "Rename selected workspace"
-msgstr ""
-
-#: rustconn/src/dialogs/workspace.rs:134 rustconn/src/terminal/link_open.rs:327
-#: rustconn/src/window/mc_launch.rs:458
-msgid "Open"
 msgstr ""
 
 #: rustconn/src/dialogs/workspace.rs:137 rustconn/src/dialogs/workspace.rs:139
