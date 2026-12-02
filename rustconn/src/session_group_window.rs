@@ -1416,6 +1416,7 @@ mod tests {
         assert_eq!(content_b.parent().as_ref(), Some(slot_b.upcast_ref()));
         assert_eq!(view.tiles.first_child(), None);
     }
+
     /// The notebook's View Only marker reaches a session hosted in a group
     /// window: the toolbar toggle is wired to the notebook at session start,
     /// whatever placement the session later lives in, and the group window's

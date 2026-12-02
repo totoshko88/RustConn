@@ -1265,6 +1265,7 @@ mod moved_split_focus_tests {
         }
         assert!(!unrelated.window().is_visible());
     }
+
     /// A split guest's View Only toggle lands on the notebook like any other,
     /// and the split path must feed that guest to the pane headers — the only
     /// place its eye is visible, since a split hides the tab strip.
