@@ -3292,9 +3292,14 @@ pub fn start_kubernetes_connection(
             sandboxed = rustconn_core::is_sandboxed(),
             "kubectl not found for Kubernetes connection"
         );
-        if let Some(root) = notebook.widget().root()
-            && let Some(window) = root.downcast_ref::<gtk4::Window>()
-        {
+        let window = notebook
+            .widget()
+            .root()
+            .and_then(|root| root.downcast::<gtk4::Window>().ok());
+        let prompted = window
+            .as_ref()
+            .is_some_and(|window| crate::dialogs::present_missing_client(window, "kubectl"));
+        if !prompted && let Some(window) = window.as_ref() {
             crate::toast::show_missing_cli_toast(
                 window,
                 &i18n("Install kubectl for Kubernetes connections"),
