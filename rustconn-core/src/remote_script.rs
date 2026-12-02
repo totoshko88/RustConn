@@ -476,9 +476,6 @@ pub enum LaunchError {
     /// A WinRM host has no password; the helper cannot log in without one.
     #[error("WinRM needs a password; none is saved for this host")]
     NoWinRmPassword,
-    /// A `.rsc` session script needs an interactive SSH shell, not WinRM.
-    #[error("a session script needs an SSH connection")]
-    SessionNeedsSsh,
     /// The host's `ssh` arguments were refused.
     #[error("the host cannot be reached with ssh: {detail}")]
     InvalidTarget {
@@ -511,6 +508,9 @@ pub enum LaunchError {
         /// Why, untranslated.
         detail: String,
     },
+    /// A `.rsc` session script needs an interactive SSH shell, not WinRM.
+    #[error("a session script needs an SSH connection")]
+    SessionNeedsSsh,
 }
 
 /// Which pipe an output line came from.
