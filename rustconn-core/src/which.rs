@@ -106,20 +106,24 @@ pub fn find_in_path(binary: &str) -> Option<PathBuf> {
     // sandbox CLI directories, and the Homebrew prefixes missing from the
     // environment a macOS `.app` inherits from Finder.
     let search_path = crate::cli_download::get_extended_path();
-    search_path
+    let path_dirs = search_path
         .split(':')
         .filter(|dir| !dir.is_empty())
-        .map(|dir| Path::new(dir).join(binary))
+        .map(PathBuf::from);
+    // Last, the per-user install directories a GUI session's `PATH` often
+    // lacks (`pip --user`, `cargo install`, a hand-copied script).
+    let user_dirs = dirs::home_dir()
+        .map(|home| user_bin_dirs(&home))
+        .into_iter()
+        .flatten();
+    find_in_dirs(binary, path_dirs.chain(user_dirs))
+}
+
+/// The first executable file called `binary` in `dirs`, searched in order.
+fn find_in_dirs(binary: &str, dirs: impl IntoIterator<Item = PathBuf>) -> Option<PathBuf> {
+    dirs.into_iter()
+        .map(|dir| dir.join(binary))
         .find(|candidate| is_executable_file(candidate))
-        // Last, the per-user install directories a GUI session's `PATH` often
-        // lacks (`pip --user`, `cargo install`, a hand-copied script).
-        .or_else(|| {
-            let home = dirs::home_dir()?;
-            user_bin_dirs(&home)
-                .into_iter()
-                .map(|dir| dir.join(binary))
-                .find(|candidate| is_executable_file(candidate))
-        })
 }
 
 /// The per-user directories searched after `PATH`, in order.
@@ -280,6 +284,43 @@ mod tests {
                 PathBuf::from("/home/u/.cargo/bin"),
             ]
         );
+    }
+
+    #[test]
+    fn path_hits_win_over_the_user_directories() {
+        let path_dir = tempfile::tempdir().expect("tempdir");
+        let home = tempfile::tempdir().expect("tempdir");
+        for sub in ["bin", ".local/bin", ".cargo/bin"] {
+            std::fs::create_dir_all(home.path().join(sub)).expect("mkdir");
+        }
+        let user_dirs = user_bin_dirs(home.path());
+        let chain = |binary: &str| {
+            find_in_dirs(
+                binary,
+                std::iter::once(path_dir.path().to_path_buf()).chain(user_dirs.clone()),
+            )
+        };
+
+        // Present in PATH and in every user directory: the PATH one wins.
+        let on_path = executable(path_dir.path(), "both");
+        for dir in &user_dirs {
+            executable(dir, "both");
+        }
+        assert_eq!(chain("both"), Some(on_path));
+
+        // Only in user directories: the earlier directory wins.
+        executable(&user_dirs[1], "user-only");
+        executable(&user_dirs[2], "user-only");
+        assert_eq!(chain("user-only"), Some(user_dirs[1].join("user-only")));
+        executable(&user_dirs[2], "cargo-only");
+        assert_eq!(chain("cargo-only"), Some(user_dirs[2].join("cargo-only")));
+
+        // A file without the execute bit is not a hit, and the search goes on.
+        let plain = user_dirs[0].join("plain");
+        std::fs::write(&plain, "x").expect("write");
+        executable(&user_dirs[1], "plain");
+        assert_eq!(chain("plain"), Some(user_dirs[1].join("plain")));
+        assert_eq!(chain("absent"), None);
     }
 
     fn executable(dir: &Path, name: &str) -> PathBuf {

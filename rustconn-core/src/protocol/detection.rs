@@ -8,7 +8,7 @@ use std::process::Command;
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-use super::component_spec::{self as spec, ComponentSpec, InstallPlatform};
+use super::component_spec::{self as spec, ComponentSpec, ComponentStatus, InstallPlatform, Probe};
 
 /// Information about a detected protocol client
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -310,7 +310,7 @@ pub fn resolve_freerdp_client(pinned: Option<&str>) -> Option<String> {
 pub fn detect_rdp_client() -> ClientInfo {
     for binary in freerdp_launch_order() {
         if let Some(candidate) = spec::FREERDP.binary(binary)
-            && let Some(info) = detect_binary(candidate)
+            && let Some(info) = detect_binary(&spec::FREERDP, candidate)
         {
             return info;
         }
@@ -570,27 +570,53 @@ pub fn detect_waypipe() -> ClientInfo {
 }
 
 /// Probes one registry candidate: found on the search path, its version read
-/// with the candidate's own arguments, checked against its minimum.
-fn detect_binary(binary: &spec::Binary) -> Option<ClientInfo> {
-    let info = try_detect_client(binary.label, binary.name, binary.version_args)?;
-    Some(match binary.min_version {
-        Some(min) => info.with_min_version(min),
-        None => info,
-    })
+/// with the candidate's own arguments, then judged by `component_status`.
+fn detect_binary(spec: &ComponentSpec, binary: &spec::Binary) -> Option<ClientInfo> {
+    let path = which_binary(binary.name)?;
+    // The full resolved path, so the probe runs the binary that was found.
+    let version = get_version(path.to_str().unwrap_or(binary.name), binary.version_args);
+    let probe = Probe {
+        binary: binary.name.to_string(),
+        path,
+        version,
+    };
+    match spec::component_status(spec.id, &[probe])? {
+        ComponentStatus::Installed {
+            label,
+            path,
+            version,
+            min_version,
+            compatible,
+        } => Some(ClientInfo {
+            name: label.to_string(),
+            path: Some(path),
+            version,
+            installed: true,
+            install_hint: None,
+            min_version,
+            version_compatible: compatible,
+        }),
+        ComponentStatus::Missing => None,
+    }
 }
 
-/// The first of the spec's candidates that is installed.
+/// The first of the spec's candidates that is installed. Candidates are probed
+/// one at a time, in spec order, so a found one spares the version probes of
+/// the rest.
 fn detect_binaries(spec: &ComponentSpec) -> Option<ClientInfo> {
-    spec.binaries.iter().find_map(detect_binary)
+    spec.binaries
+        .iter()
+        .find_map(|binary| detect_binary(spec, binary))
 }
 
-/// The "not installed" result for a spec, with the hint for this platform.
+/// The "not installed" result for a spec. The hint is the one for this
+/// platform, and `None` when the spec has no advice for it.
 fn not_installed(spec: &ComponentSpec) -> ClientInfo {
-    ClientInfo::not_installed(
-        spec.name,
-        spec.install_hint(InstallPlatform::current())
-            .unwrap_or_default(),
-    )
+    let mut info = ClientInfo::not_installed(spec.name, "");
+    info.install_hint = spec
+        .install_hint(InstallPlatform::current())
+        .map(str::to_string);
+    info
 }
 
 /// Detects a component from its registry entry.
@@ -598,20 +624,20 @@ fn detect_spec(spec: &ComponentSpec) -> ClientInfo {
     detect_binaries(spec).unwrap_or_else(|| not_installed(spec))
 }
 
-/// Attempts to detect a specific client binary
-fn try_detect_client(name: &str, binary: &str, version_args: &[&str]) -> Option<ClientInfo> {
-    // First check if the binary exists in PATH
-    let path = which_binary(binary)?;
-
-    // Try to get version information using the full resolved path
-    let version = get_version(path.to_str().unwrap_or(binary), version_args);
-
-    Some(ClientInfo::installed(name, path, version))
+/// Detects the component with registry id `id`.
+///
+/// Returns the first of its binaries that is installed, or a "not installed"
+/// result with this platform's install advice (`None` when there is none).
+/// `None` for an id the registry does not know. Each call probes afresh: the
+/// 5-minute cache belongs to [`ClientDetectionResult::detect_cached`].
+#[must_use]
+pub fn detect_component(id: &str) -> Option<ClientInfo> {
+    spec::component_spec(id).map(detect_spec)
 }
 
 /// Attempts to detect a client installed as a macOS `.app` bundle.
 ///
-/// The PATH-based [`try_detect_client`] never finds a macOS GUI viewer (RealVNC,
+/// The PATH-based probe ([`detect_binary`]) never finds a macOS GUI viewer (RealVNC,
 /// virt-viewer, …) because those are `.app` bundles, not binaries on `PATH`.
 /// This probes the bundle locations via [`crate::which::find_macos_app`] and, on
 /// success, reports the client as installed with the in-bundle executable path.
@@ -873,6 +899,42 @@ mod tests {
         assert_eq!(label("xfreerdp3"), Some(("FreeRDP 3", Some("3.0.0"))));
         assert_eq!(label("wlfreerdp"), Some(("FreeRDP 2", Some("2.0.0"))));
         assert_eq!(label("xfreerdp"), Some(("FreeRDP 2", Some("2.0.0"))));
+    }
+
+    /// `detect_rdp_client` skips a launch-order name the registry does not
+    /// list, so every name in both orders must be a FreeRDP candidate.
+    #[test]
+    fn every_freerdp_launch_name_is_a_registry_candidate() {
+        for list in [FREERDP_WAYLAND_FIRST, FREERDP_X11_FIRST] {
+            for name in list {
+                assert!(spec::FREERDP.binary(name).is_some(), "{name} not in spec");
+            }
+        }
+        for binary in spec::FREERDP.binaries {
+            assert!(
+                FREERDP_WAYLAND_FIRST.contains(&binary.name),
+                "{}",
+                binary.name
+            );
+            assert!(FREERDP_X11_FIRST.contains(&binary.name), "{}", binary.name);
+        }
+    }
+
+    /// A spec with no advice for this platform reports no hint, not an empty one.
+    #[test]
+    fn a_spec_without_advice_has_no_install_hint() {
+        let info = not_installed(&spec::RDESKTOP);
+        assert!(!info.installed);
+        assert_eq!(info.install_hint, None);
+        assert_eq!(
+            not_installed(&spec::SSH).install_hint.as_deref(),
+            Some("Install openssh-client (openssh-clients) package")
+        );
+        assert!(detect_component("no-such-component").is_none());
+        assert_eq!(
+            detect_component("ssh").map(|i| i.installed),
+            Some(detect_ssh_client().installed)
+        );
     }
 
     /// The pinned client wins when it is installed; `sh` stands in for one,

@@ -156,6 +156,8 @@ pub enum ComponentStatus {
         path: PathBuf,
         /// Parsed version, when known.
         version: Option<String>,
+        /// The binary's minimum version, when it has one.
+        min_version: Option<&'static str>,
         /// Whether the version meets the binary's minimum.
         compatible: bool,
     },
@@ -179,6 +181,7 @@ pub fn component_status(id: &str, probes: &[Probe]) -> Option<ComponentStatus> {
             label: binary.label,
             path: probe.path.clone(),
             version: probe.version.clone(),
+            min_version: binary.min_version,
             compatible: version_meets_minimum(probe.version.as_deref(), binary.min_version),
         },
     })
