@@ -1041,7 +1041,7 @@ jobs:
 
       - name: Install Nix
         if: steps.scope.outputs.run == 'true'
-        uses: cachix/install-nix-action@v31
+        uses: cachix/install-nix-action@v32
 
       - name: nix flake check
         if: steps.scope.outputs.run == 'true'
