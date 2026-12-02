@@ -8,6 +8,8 @@ use std::process::Command;
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
+use super::component_spec::{self as spec, ComponentSpec, InstallPlatform};
+
 /// Information about a detected protocol client
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ClientInfo {
@@ -218,12 +220,7 @@ impl ZeroTrustDetectionResult {
 /// Checks for the `ssh` binary and extracts version information using `ssh -V`.
 #[must_use]
 pub fn detect_ssh_client() -> ClientInfo {
-    detect_client(
-        "OpenSSH",
-        &["ssh"],
-        &["-V"],
-        "Install openssh-client (openssh-clients) package",
-    )
+    detect_spec(&spec::SSH)
 }
 
 /// External FreeRDP clients in the order they are tried in a Wayland session.
@@ -303,19 +300,6 @@ pub fn resolve_freerdp_client(pinned: Option<&str>) -> Option<String> {
         .map(str::to_string)
 }
 
-/// Display name and minimum version for a FreeRDP client binary.
-///
-/// The `3`-suffixed binaries and the SDL client only ship with FreeRDP 3. The
-/// unsuffixed `wlfreerdp`/`xfreerdp` are what FreeRDP 2 installs, and some
-/// FreeRDP 3 packages too — the version probe then reports the real version.
-fn freerdp_generation(binary: &str) -> (&'static str, &'static str) {
-    if binary.ends_with('3') || binary == "sdl-freerdp" {
-        ("FreeRDP 3", "3.0.0")
-    } else {
-        ("FreeRDP 2", "2.0.0")
-    }
-}
-
 /// Detects the RDP client on the system
 ///
 /// Checks the FreeRDP clients in [`freerdp_launch_order`], then rdesktop, and
@@ -325,14 +309,15 @@ fn freerdp_generation(binary: &str) -> (&'static str, &'static str) {
 #[must_use]
 pub fn detect_rdp_client() -> ClientInfo {
     for binary in freerdp_launch_order() {
-        let (name, min_version) = freerdp_generation(binary);
-        if let Some(info) = try_detect_client(name, binary, &["--version"]) {
-            return info.with_min_version(min_version);
+        if let Some(candidate) = spec::FREERDP.binary(binary)
+            && let Some(info) = detect_binary(candidate)
+        {
+            return info;
         }
     }
 
     // Try rdesktop as legacy fallback
-    if let Some(info) = try_detect_client("rdesktop", "rdesktop", &["--version"]) {
+    if let Some(info) = detect_binaries(&spec::RDESKTOP) {
         return info;
     }
 
@@ -342,7 +327,7 @@ pub fn detect_rdp_client() -> ClientInfo {
         return info.with_min_version("3.0.0");
     }
 
-    ClientInfo::not_installed("RDP Client", rdp_install_hint())
+    not_installed(&spec::FREERDP)
 }
 
 /// RDP clients installed as macOS `.app` bundles.
@@ -355,56 +340,13 @@ const RDP_CLIENT_BUNDLES: &[(&str, &str)] = &[
     ("wlfreerdp.app", "wlfreerdp"),
 ];
 
-/// Platform-specific install hint for a missing RDP client.
-fn rdp_install_hint() -> &'static str {
-    #[cfg(target_os = "macos")]
-    {
-        "Install FreeRDP: brew install freerdp"
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        "Install freerdp3-wayland (freerdp) package"
-    }
-}
-
 /// Detects the VNC client on the system
 ///
 /// Checks for various VNC viewer binaries and extracts version information.
 /// Supported viewers: vncviewer (TigerVNC/TightVNC), gvncviewer, xvnc4viewer, vinagre, remmina, krdc
 #[must_use]
 pub fn detect_vnc_client() -> ClientInfo {
-    // Try vncviewer (TigerVNC/TightVNC) - most common
-    if let Some(info) = try_detect_client("VNC Viewer", "vncviewer", &["-h"]) {
-        return info;
-    }
-
-    // Try tigervnc specifically
-    if let Some(info) = try_detect_client("TigerVNC", "tigervnc", &["-h"]) {
-        return info;
-    }
-
-    // Try gvncviewer (GTK-VNC viewer)
-    if let Some(info) = try_detect_client("GTK-VNC Viewer", "gvncviewer", &["--help"]) {
-        return info;
-    }
-
-    // Try xvnc4viewer (RealVNC)
-    if let Some(info) = try_detect_client("RealVNC Viewer", "xvnc4viewer", &["-h"]) {
-        return info;
-    }
-
-    // Try vinagre (GNOME Remote Desktop Viewer - deprecated but still available)
-    if let Some(info) = try_detect_client("Vinagre", "vinagre", &["--version"]) {
-        return info;
-    }
-
-    // Try remmina (supports VNC among other protocols)
-    if let Some(info) = try_detect_client("Remmina", "remmina", &["--version"]) {
-        return info;
-    }
-
-    // Try krdc (KDE Remote Desktop Client)
-    if let Some(info) = try_detect_client("KRDC", "krdc", &["--version"]) {
+    if let Some(info) = detect_binaries(&spec::VNC_VIEWER) {
         return info;
     }
 
@@ -413,7 +355,7 @@ pub fn detect_vnc_client() -> ClientInfo {
         return info;
     }
 
-    ClientInfo::not_installed("VNC Client", vnc_install_hint())
+    not_installed(&spec::VNC_VIEWER)
 }
 
 /// VNC viewers installed as macOS `.app` bundles.
@@ -427,24 +369,12 @@ const VNC_VIEWER_BUNDLES: &[(&str, &str)] = &[
     ("Screen Sharing.app", "Screen Sharing"),
 ];
 
-/// Platform-specific install hint for a missing VNC viewer.
-fn vnc_install_hint() -> &'static str {
-    #[cfg(target_os = "macos")]
-    {
-        "Install a VNC viewer (RealVNC or TigerVNC), or use macOS Screen Sharing"
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        "Install tigervnc-viewer (tigervnc) package. Alternatives: gvncviewer, remmina, krdc"
-    }
-}
-
 /// Detects the SPICE client on the system
 ///
 /// Checks for `remote-viewer` binary (from virt-viewer package).
 #[must_use]
 pub fn detect_spice_client() -> ClientInfo {
-    if let Some(info) = try_detect_client("remote-viewer", "remote-viewer", &["--version"]) {
+    if let Some(info) = detect_binaries(&spec::SPICE) {
         return info;
     }
     // macOS: virt-viewer ships as `RemoteViewer.app`, not a PATH binary.
@@ -452,7 +382,7 @@ pub fn detect_spice_client() -> ClientInfo {
     {
         return info;
     }
-    ClientInfo::not_installed("SPICE Client", spice_install_hint())
+    not_installed(&spec::SPICE)
 }
 
 /// SPICE viewers installed as macOS `.app` bundles (virt-viewer's macOS build).
@@ -461,38 +391,10 @@ const SPICE_CLIENT_BUNDLES: &[(&str, &str)] = &[
     ("virt-viewer.app", "remote-viewer"),
 ];
 
-/// Platform-specific install hint for a missing SPICE viewer.
-fn spice_install_hint() -> &'static str {
-    #[cfg(target_os = "macos")]
-    {
-        "Install virt-viewer: brew install --cask virt-viewer"
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        "Install virt-viewer package"
-    }
-}
-
 /// Detects the installed Telnet client
 pub fn detect_telnet_client() -> ClientInfo {
-    if let Some(info) = try_detect_client("Telnet", "telnet", &[]) {
-        return info;
-    }
-    ClientInfo::not_installed("Telnet", "Install telnet (inetutils-telnet) package")
+    detect_spec(&spec::TELNET)
 }
-
-/// Returns the path to the first available VNC viewer binary
-///
-/// VNC viewer binaries in order of preference.
-const VNC_VIEWERS: &[&str] = &[
-    "vncviewer",   // TigerVNC, TightVNC - most common and feature-rich
-    "tigervnc",    // TigerVNC specific binary name
-    "gvncviewer",  // GTK-VNC viewer
-    "xvnc4viewer", // RealVNC
-    "vinagre",     // GNOME Vinagre (deprecated but still available)
-    "remmina",     // Remmina (supports VNC)
-    "krdc",        // KDE Remote Desktop Client
-];
 
 /// Returns the path to the first available VNC viewer
 ///
@@ -503,9 +405,10 @@ const VNC_VIEWERS: &[&str] = &[
 /// `Some(PathBuf)` with the path to the VNC viewer binary, or `None` if not found
 #[must_use]
 pub fn detect_vnc_viewer_path() -> Option<PathBuf> {
-    VNC_VIEWERS
+    spec::VNC_VIEWER
+        .binaries
         .iter()
-        .find_map(|viewer| which_binary(viewer))
+        .find_map(|viewer| which_binary(viewer.name))
         // macOS: RealVNC/TigerVNC are `.app` bundles, not PATH binaries.
         .or_else(|| crate::which::find_macos_app(VNC_VIEWER_BUNDLES))
 }
@@ -519,10 +422,11 @@ pub fn detect_vnc_viewer_path() -> Option<PathBuf> {
 /// `Some(String)` with the VNC viewer binary name, or `None` if not found
 #[must_use]
 pub fn detect_vnc_viewer_name() -> Option<String> {
-    VNC_VIEWERS
+    spec::VNC_VIEWER
+        .binaries
         .iter()
-        .find(|viewer| which_binary(viewer).is_some())
-        .map(|viewer| (*viewer).to_string())
+        .find(|viewer| which_binary(viewer.name).is_some())
+        .map(|viewer| viewer.name.to_string())
         // macOS: fall back to the `.app` bundle's full executable path, which
         // the launcher runs directly (a bare name would not resolve there).
         .or_else(|| {
@@ -538,10 +442,11 @@ pub fn detect_vnc_viewer_name() -> Option<String> {
 /// `.app` bundles are resolved by name at launch, not enumerated here.
 #[must_use]
 pub fn available_vnc_viewers() -> Vec<String> {
-    VNC_VIEWERS
+    spec::VNC_VIEWER
+        .binaries
         .iter()
-        .filter(|viewer| which_binary(viewer).is_some())
-        .map(|viewer| (*viewer).to_string())
+        .filter(|viewer| which_binary(viewer.name).is_some())
+        .map(|viewer| viewer.name.to_string())
         .collect()
 }
 
@@ -573,118 +478,76 @@ pub fn resolve_vnc_viewer(override_name: Option<&str>) -> Option<String> {
 /// Detects AWS CLI v2 for SSM Session Manager
 #[must_use]
 pub fn detect_aws_cli() -> ClientInfo {
-    if let Some(info) = try_detect_client("AWS CLI (SSM)", "aws", &["--version"]) {
-        return info;
-    }
-    ClientInfo::not_installed("AWS CLI (SSM)", "Install awscli package")
+    detect_spec(&spec::AWS)
 }
 
 /// Detects Google Cloud CLI for IAP tunneling
 #[must_use]
 pub fn detect_gcloud_cli() -> ClientInfo {
-    if let Some(info) = try_detect_client("Google Cloud CLI", "gcloud", &["--version"]) {
-        return info;
-    }
-    ClientInfo::not_installed("Google Cloud CLI", "Install google-cloud-cli package")
+    detect_spec(&spec::GCLOUD)
 }
 
 /// Detects Azure CLI for Bastion and SSH
 #[must_use]
 pub fn detect_azure_cli() -> ClientInfo {
-    if let Some(info) = try_detect_client("Azure CLI", "az", &["--version"]) {
-        return info;
-    }
-    ClientInfo::not_installed("Azure CLI", "Install azure-cli package")
+    detect_spec(&spec::AZ)
 }
 
 /// Detects OCI CLI for Oracle Cloud Bastion
 #[must_use]
 pub fn detect_oci_cli() -> ClientInfo {
-    if let Some(info) = try_detect_client("OCI CLI", "oci", &["--version"]) {
-        return info;
-    }
-    ClientInfo::not_installed("OCI CLI", "Install oci-cli package")
+    detect_spec(&spec::OCI)
 }
 
 /// Detects Cloudflare Access tunnel client
 #[must_use]
 pub fn detect_cloudflared() -> ClientInfo {
-    if let Some(info) = try_detect_client("Cloudflare CLI", "cloudflared", &["--version"]) {
-        return info;
-    }
-    ClientInfo::not_installed("Cloudflare CLI", "Install cloudflared package")
+    detect_spec(&spec::CLOUDFLARED)
 }
 
 /// Detects Teleport SSH client
 #[must_use]
 pub fn detect_teleport() -> ClientInfo {
-    if let Some(info) = try_detect_client("Teleport CLI", "tsh", &["version"]) {
-        return info;
-    }
-    ClientInfo::not_installed("Teleport CLI", "Install teleport package")
+    detect_spec(&spec::TSH)
 }
 
 /// Detects Tailscale CLI
 #[must_use]
 pub fn detect_tailscale() -> ClientInfo {
-    if let Some(info) = try_detect_client("Tailscale CLI", "tailscale", &["--version"]) {
-        return info;
-    }
-    ClientInfo::not_installed("Tailscale CLI", "Install tailscale package")
+    detect_spec(&spec::TAILSCALE)
 }
 
 /// Detects `HashiCorp` Boundary client
 #[must_use]
 pub fn detect_boundary() -> ClientInfo {
-    if let Some(info) = try_detect_client("Boundary CLI", "boundary", &["version"]) {
-        return info;
-    }
-    ClientInfo::not_installed("Boundary CLI", "Install boundary package")
+    detect_spec(&spec::BOUNDARY)
 }
 
 /// Detects Hoop.dev CLI
 #[must_use]
 pub fn detect_hoop() -> ClientInfo {
-    if let Some(info) = try_detect_client("Hoop.dev", "hoop", &["version"]) {
-        return info;
-    }
-    ClientInfo::not_installed("Hoop.dev", "Install: https://hoop.dev/docs/installing")
+    detect_spec(&spec::HOOP)
 }
 
 /// Detects kubectl (Kubernetes CLI)
 #[must_use]
 pub fn detect_kubectl() -> ClientInfo {
-    if let Some(info) = try_detect_client("kubectl", "kubectl", &["version", "--client"]) {
-        return info;
-    }
-    ClientInfo::not_installed("kubectl", "Install kubectl package")
+    detect_spec(&spec::KUBECTL)
 }
 
 /// Detects picocom (serial terminal client)
 ///
-/// picocom 3.x returns exit code 1 for `--help`, so `try_detect_client` may
-/// fail even when the binary is present.  Falls back to `which_binary` to
-/// confirm the binary exists without relying on exit code.
+/// picocom 3.x returns a non-zero exit code for `--help`; the probe reads the
+/// output whatever the exit code, so the binary is still reported.
 #[must_use]
 pub fn detect_picocom() -> ClientInfo {
-    if let Some(info) = try_detect_client("picocom", "picocom", &["--help"]) {
-        return info;
-    }
-    // Fallback: picocom --help returns exit code 1 on some versions.
-    // Check if the binary exists in PATH without running it.
-    if let Some(path) = which_binary("picocom") {
-        return ClientInfo::installed("picocom", path, None);
-    }
-    ClientInfo::not_installed("picocom", "Install picocom package")
+    detect_spec(&spec::PICOCOM)
 }
 
 /// Detects the MOSH client on the system
 #[must_use]
 pub fn detect_mosh() -> ClientInfo {
-    if let Some(info) = try_detect_client("mosh", "mosh", &["--version"]) {
-        return info;
-    }
-    ClientInfo::not_installed("mosh", "Install mosh package")
+    detect_spec(&spec::MOSH)
 }
 
 /// Detects the quicssh client ([moul/quicssh](https://github.com/moul/quicssh),
@@ -694,30 +557,45 @@ pub fn detect_mosh() -> ClientInfo {
 /// Flatpak and Snap builds, reachable from inside the sandbox.
 #[must_use]
 pub fn detect_quicssh() -> ClientInfo {
-    if let Some(info) = try_detect_client("quicssh", "quicssh", &["--version"]) {
-        return info;
-    }
-    ClientInfo::not_installed(
-        "quicssh",
-        "Install quicssh (github.com/moul/quicssh) and make sure it is on PATH",
-    )
+    detect_spec(&spec::QUICSSH)
 }
 
 /// Detects waypipe (Wayland application forwarding proxy)
 ///
 /// Waypipe forwards Wayland clients over SSH, similar to `ssh -X` for X11.
-/// It wraps the SSH command: `waypipe ssh user@host`.
+/// It wraps the SSH command: `waypipe ssh user@host`. The C-only build installs
+/// as `waypipe-c` and is reported under that name.
 pub fn detect_waypipe() -> ClientInfo {
-    // Try "waypipe" first (standard name, also symlinked in Flatpak)
-    if let Some(info) = try_detect_client("waypipe", "waypipe", &["--version"]) {
-        return info;
-    }
-    // C-only build of waypipe installs as "waypipe-c"
-    if let Some(mut info) = try_detect_client("waypipe", "waypipe-c", &["--version"]) {
-        info.name = "waypipe-c".to_string();
-        return info;
-    }
-    ClientInfo::not_installed("waypipe", "Install waypipe package")
+    detect_spec(&spec::WAYPIPE)
+}
+
+/// Probes one registry candidate: found on the search path, its version read
+/// with the candidate's own arguments, checked against its minimum.
+fn detect_binary(binary: &spec::Binary) -> Option<ClientInfo> {
+    let info = try_detect_client(binary.label, binary.name, binary.version_args)?;
+    Some(match binary.min_version {
+        Some(min) => info.with_min_version(min),
+        None => info,
+    })
+}
+
+/// The first of the spec's candidates that is installed.
+fn detect_binaries(spec: &ComponentSpec) -> Option<ClientInfo> {
+    spec.binaries.iter().find_map(detect_binary)
+}
+
+/// The "not installed" result for a spec, with the hint for this platform.
+fn not_installed(spec: &ComponentSpec) -> ClientInfo {
+    ClientInfo::not_installed(
+        spec.name,
+        spec.install_hint(InstallPlatform::current())
+            .unwrap_or_default(),
+    )
+}
+
+/// Detects a component from its registry entry.
+fn detect_spec(spec: &ComponentSpec) -> ClientInfo {
+    detect_binaries(spec).unwrap_or_else(|| not_installed(spec))
 }
 
 /// Attempts to detect a specific client binary
@@ -746,22 +624,6 @@ fn try_detect_macos_app(
     let path = crate::which::find_macos_app(bundles)?;
     let version = get_version(path.to_str().unwrap_or(name), version_args);
     Some(ClientInfo::installed(name, path, version))
-}
-
-/// Generic client detection with fallback
-fn detect_client(
-    name: &str,
-    binaries: &[&str],
-    version_args: &[&str],
-    install_hint: &str,
-) -> ClientInfo {
-    for binary in binaries {
-        if let Some(info) = try_detect_client(name, binary, version_args) {
-            return info;
-        }
-    }
-
-    ClientInfo::not_installed(name, install_hint)
 }
 
 /// Finds a binary in PATH.
@@ -1005,11 +867,12 @@ mod tests {
 
     #[test]
     fn freerdp_generation_follows_the_binary_name() {
-        assert_eq!(freerdp_generation("sdl-freerdp3").0, "FreeRDP 3");
-        assert_eq!(freerdp_generation("sdl-freerdp").0, "FreeRDP 3");
-        assert_eq!(freerdp_generation("xfreerdp3").0, "FreeRDP 3");
-        assert_eq!(freerdp_generation("wlfreerdp").0, "FreeRDP 2");
-        assert_eq!(freerdp_generation("xfreerdp").0, "FreeRDP 2");
+        let label = |name: &str| spec::FREERDP.binary(name).map(|b| (b.label, b.min_version));
+        assert_eq!(label("sdl-freerdp3"), Some(("FreeRDP 3", Some("3.0.0"))));
+        assert_eq!(label("sdl-freerdp"), Some(("FreeRDP 3", Some("3.0.0"))));
+        assert_eq!(label("xfreerdp3"), Some(("FreeRDP 3", Some("3.0.0"))));
+        assert_eq!(label("wlfreerdp"), Some(("FreeRDP 2", Some("2.0.0"))));
+        assert_eq!(label("xfreerdp"), Some(("FreeRDP 2", Some("2.0.0"))));
     }
 
     /// The pinned client wins when it is installed; `sh` stands in for one,
@@ -1427,27 +1290,50 @@ mod tests {
         }
     }
 
+    /// The registry holds exactly the probes the detection functions ran
+    /// before the migration: same binaries, labels, version arguments and
+    /// minimums, and the VNC viewers in the same order.
     #[test]
-    fn golden_probe_table_matches_the_pinned_lists() {
-        let names: Vec<&str> = GOLDEN_PROBES.iter().map(|probe| probe.0).collect();
-        let position = |name: &str| names.iter().position(|n| *n == name);
-        // The VNC viewers appear in preference order.
-        let vnc: Vec<&str> = names
+    fn registry_matches_the_golden_probe_table() {
+        let used: [&ComponentSpec; 17] = [
+            &spec::SSH,
+            &spec::FREERDP,
+            &spec::RDESKTOP,
+            &spec::VNC_VIEWER,
+            &spec::SPICE,
+            &spec::TELNET,
+            &spec::AWS,
+            &spec::GCLOUD,
+            &spec::AZ,
+            &spec::OCI,
+            &spec::CLOUDFLARED,
+            &spec::TSH,
+            &spec::TAILSCALE,
+            &spec::BOUNDARY,
+            &spec::HOOP,
+            &spec::KUBECTL,
+            &spec::WAYPIPE,
+        ];
+        let mut registry: Vec<_> = used
             .iter()
-            .copied()
-            .filter(|n| GOLDEN_VNC_VIEWERS.contains(n))
+            .flat_map(|spec| spec.binaries.iter())
+            .map(|b| (b.name, b.label, b.version_args, b.min_version))
             .collect();
-        assert_eq!(vnc, GOLDEN_VNC_VIEWERS);
-        assert_eq!(VNC_VIEWERS, GOLDEN_VNC_VIEWERS);
-        // Every FreeRDP launch candidate has a probe, with the generation
-        // `freerdp_generation` derives from its name.
-        for binary in FREERDP_WAYLAND_FIRST {
-            let (_, label, _, min) = GOLDEN_PROBES[position(binary).expect("probe listed")];
-            assert_eq!((label, min.expect("freerdp has a minimum")), {
-                let (name, min) = freerdp_generation(binary);
-                (name, min)
-            });
+        // PICOCOM, MOSH and QUICSSH complete the table.
+        for spec in [&spec::PICOCOM, &spec::MOSH, &spec::QUICSSH] {
+            registry.extend(
+                spec.binaries
+                    .iter()
+                    .map(|b| (b.name, b.label, b.version_args, b.min_version)),
+            );
         }
+        let mut golden = GOLDEN_PROBES.to_vec();
+        registry.sort_unstable();
+        golden.sort_unstable();
+        assert_eq!(registry, golden);
+
+        let vnc: Vec<&str> = spec::VNC_VIEWER.binaries.iter().map(|b| b.name).collect();
+        assert_eq!(vnc, GOLDEN_VNC_VIEWERS);
     }
 
     /// Parser results for the sample output of the programs the Clients tab

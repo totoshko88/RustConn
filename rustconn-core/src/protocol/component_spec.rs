@@ -5,7 +5,7 @@
 //! and how to get it on each platform. It describes programs that are never
 //! downloaded (`ssh`, FreeRDP, `telnet`) as well as the ones
 //! [`crate::cli_download`] installs; a spec shares its `id` with the matching
-//! [`DownloadableComponent`](crate::cli_download::DownloadableComponent), which
+//! [`DownloadableComponent`], which
 //! stays the owner of the download data.
 //!
 //! The registry is data plus pure functions. [`component_status`] and

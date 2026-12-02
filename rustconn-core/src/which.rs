@@ -21,7 +21,8 @@
 //!   [`crate::cli_download`] installs tools on demand;
 //! * everything in [`crate::cli_download::get_extended_path`], which is `PATH`
 //!   plus those directories plus the Homebrew paths a macOS `.app` launched from
-//!   Finder does not inherit.
+//!   Finder does not inherit;
+//! * `~/bin`, `~/.local/bin` and `~/.cargo/bin`, after everything else.
 //!
 //! For a binary that only exists outside the sandbox — a host GUI application
 //! such as `virt-viewer` or KeePassXC, which cannot be bundled — see
@@ -110,6 +111,27 @@ pub fn find_in_path(binary: &str) -> Option<PathBuf> {
         .filter(|dir| !dir.is_empty())
         .map(|dir| Path::new(dir).join(binary))
         .find(|candidate| is_executable_file(candidate))
+        // Last, the per-user install directories a GUI session's `PATH` often
+        // lacks (`pip --user`, `cargo install`, a hand-copied script).
+        .or_else(|| {
+            let home = dirs::home_dir()?;
+            user_bin_dirs(&home)
+                .into_iter()
+                .map(|dir| dir.join(binary))
+                .find(|candidate| is_executable_file(candidate))
+        })
+}
+
+/// The per-user directories searched after `PATH`, in order.
+///
+/// The Settings > Clients tab looked here already, so it reported programs the
+/// launcher could not find; both now share this list.
+fn user_bin_dirs(home: &Path) -> [PathBuf; 3] {
+    [
+        home.join("bin"),
+        home.join(".local/bin"),
+        home.join(".cargo/bin"),
+    ]
 }
 
 /// Returns whether `binary` is installed and executable.
@@ -246,6 +268,19 @@ mod tests {
     use std::os::unix::fs::PermissionsExt;
 
     use super::*;
+
+    #[test]
+    fn user_bin_dirs_come_in_the_documented_order() {
+        let dirs = user_bin_dirs(Path::new("/home/u"));
+        assert_eq!(
+            dirs,
+            [
+                PathBuf::from("/home/u/bin"),
+                PathBuf::from("/home/u/.local/bin"),
+                PathBuf::from("/home/u/.cargo/bin"),
+            ]
+        );
+    }
 
     fn executable(dir: &Path, name: &str) -> PathBuf {
         let path = dir.join(name);
