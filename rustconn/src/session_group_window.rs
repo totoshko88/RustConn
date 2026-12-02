@@ -1228,6 +1228,38 @@ impl SessionGroupWindow {
         })
     }
 
+    /// Marks or unmarks one session's tab as View Only — the same 👁 title
+    /// prefix the main window's tabs carry, from the same state the notebook
+    /// keeps, so a session reads the same in either placement. Returns whether
+    /// the session is hosted here.
+    pub fn set_session_view_only(&self, session_id: Uuid, on: bool) -> bool {
+        let page = self
+            .members
+            .borrow()
+            .get(&session_id)
+            .map(|member| member.page.clone());
+        page.is_some_and(|page| {
+            let title = page.title().to_string();
+            page.set_title(&crate::terminal::with_title_marker(
+                &title,
+                crate::terminal::VIEW_ONLY_TITLE_MARKER,
+                on,
+                &crate::terminal::all_title_markers(),
+            ));
+            true
+        })
+    }
+
+    /// The tab title of one hosted session — test-only, so a test reads what
+    /// the marker machinery wrote without reaching into the members map.
+    #[cfg(test)]
+    pub fn session_page_title(&self, session_id: Uuid) -> Option<String> {
+        self.members
+            .borrow()
+            .get(&session_id)
+            .map(|member| member.page.title().to_string())
+    }
+
     /// Sets the callback that moves a session back to the main window.
     pub fn set_on_attach<F>(&self, callback: F)
     where
@@ -1383,5 +1415,56 @@ mod tests {
         assert!(!view.tiled.get());
         assert_eq!(content_b.parent().as_ref(), Some(slot_b.upcast_ref()));
         assert_eq!(view.tiles.first_child(), None);
+    }
+    /// The notebook's View Only marker reaches a session hosted in a group
+    /// window: the toolbar toggle is wired to the notebook at session start,
+    /// whatever placement the session later lives in, and the group window's
+    /// tab must carry the same eye the notebook's own tabs do — on and off.
+    #[test]
+    #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
+    fn the_notebooks_view_only_marker_reaches_a_group_window_tab() {
+        if adw::init().is_err() {
+            return;
+        }
+        let app = adw::Application::builder()
+            .application_id("io.github.totoshko88.RustConn.Test.GroupWindowEye")
+            .flags(gio::ApplicationFlags::NON_UNIQUE)
+            .build();
+        let _ = app.register(None::<&gio::Cancellable>);
+
+        let notebook = Rc::new(crate::terminal::TerminalNotebook::new(false));
+        let session = Uuid::from_u128(31);
+        let content = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        notebook.add_embedded_session_tab(session, Uuid::from_u128(9), "s", "vnc", &content, None);
+
+        // The placement under test: the session's tab moved into a group
+        // window, so the notebook no longer holds its page.
+        notebook.park_session_tab(session);
+        let registry = Rc::new(crate::detached_window::DetachedWindowRegistry::new());
+        crate::window::publish_detached_window_registry_for_test(&registry);
+        let group = SessionGroupWindow::new(&app, "");
+        group.add_session(
+            session,
+            Uuid::from_u128(9),
+            "Eye Test VNC",
+            "vnc",
+            "",
+            &gtk4::Box::new(gtk4::Orientation::Vertical, 0),
+        );
+        registry.insert_group(Uuid::from_u128(81), Rc::clone(&group));
+
+        notebook.set_view_only_marker(session, true);
+        assert_eq!(
+            group.session_page_title(session).as_deref(),
+            Some("\u{1F441}\u{FE0F} Eye Test VNC"),
+            "the eye must reach the group window's tab"
+        );
+
+        notebook.set_view_only_marker(session, false);
+        assert_eq!(
+            group.session_page_title(session).as_deref(),
+            Some("Eye Test VNC"),
+            "toggling off strips the eye again"
+        );
     }
 }

@@ -166,13 +166,26 @@ impl TerminalNotebook {
                 on,
                 &all_title_markers(),
             ));
+            return;
+        }
+        // The session's tab lives in a session group window — its page carries
+        // the same eye there, from this same state set. The toolbar toggle that
+        // lands here was wired to this notebook at session start, whatever
+        // placement the session moved into afterwards. Whether a group window
+        // hosts the session is informational: a session in its own detached
+        // window has no tab, and the state set above is what its restore and
+        // re-derive paths read either way.
+        if let Some(registry) = crate::window::detached_window_registry() {
+            let _ = registry.set_session_view_only(session_id, on);
         }
     }
 
     /// Whether a session is currently View Only, from the notebook's state set
     /// rather than the tab title, so a rebuilt title can re-derive the eye.
+    /// Readable across crates' modules: a session group window re-applies the
+    /// eye from here when one of its tabs is relabelled.
     #[must_use]
-    pub(super) fn is_view_only_session(&self, session_id: Uuid) -> bool {
+    pub(crate) fn is_view_only_session(&self, session_id: Uuid) -> bool {
         self.view_only_sessions.borrow().contains(&session_id)
     }
 
