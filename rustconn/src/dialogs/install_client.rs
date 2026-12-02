@@ -381,6 +381,7 @@ mod tests {
         ("MOSH", "mosh", "mosh"),
         ("Kubernetes", "kubectl", "kubernetes"),
         ("Telnet", "telnet", "telnet"),
+        ("Midnight Commander", "mc", "sftp"),
     ];
 
     #[test]
