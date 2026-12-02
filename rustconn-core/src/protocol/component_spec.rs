@@ -526,13 +526,22 @@ pub(super) static KUBECTL: ComponentSpec = ComponentSpec {
     doc_anchor: None,
 };
 
+/// The Bitwarden CLI. A `const` of its own because the Secrets detection
+/// (core and GUI) looks this program up itself and reads its name and version
+/// arguments from here.
+pub const BW_CLI: Binary = Binary::new("bw", "Bitwarden CLI", &["--version"]);
+/// The 1Password CLI, shared with the Secrets detection like [`BW_CLI`].
+pub const OP_CLI: Binary = Binary::new("op", "1Password CLI", &["--version"]);
+/// The Proton Pass CLI, shared with the Secrets detection like [`BW_CLI`].
+pub const PASS_CLI_CLI: Binary = Binary::new("pass-cli", "Proton Pass CLI", &["--version"]);
+
 // The three password-manager CLIs are probed by `secret::detection`, which this
 // registry does not replace yet; they are listed so every downloadable
 // component has a spec. Version flags are the vendors' and were not run here.
 static BW: ComponentSpec = ComponentSpec {
     id: "bw",
     name: "Bitwarden CLI",
-    binaries: &[Binary::new("bw", "Bitwarden CLI", &["--version"])],
+    binaries: &[BW_CLI],
     protocols: &["secrets"],
     install: &[],
     doc_anchor: None,
@@ -541,7 +550,7 @@ static BW: ComponentSpec = ComponentSpec {
 static OP: ComponentSpec = ComponentSpec {
     id: "op",
     name: "1Password CLI",
-    binaries: &[Binary::new("op", "1Password CLI", &["--version"])],
+    binaries: &[OP_CLI],
     protocols: &["secrets"],
     install: &[],
     doc_anchor: None,
@@ -550,7 +559,7 @@ static OP: ComponentSpec = ComponentSpec {
 static PASS_CLI: ComponentSpec = ComponentSpec {
     id: "pass-cli",
     name: "Proton Pass CLI",
-    binaries: &[Binary::new("pass-cli", "Proton Pass CLI", &["--version"])],
+    binaries: &[PASS_CLI_CLI],
     protocols: &["secrets"],
     install: &[],
     doc_anchor: None,
@@ -601,6 +610,19 @@ mod tests {
     use super::*;
     use crate::cli_download::DOWNLOADABLE_COMPONENTS;
     use std::collections::HashSet;
+
+    /// The Secrets detection reads these three; pin what it relies on.
+    #[test]
+    fn secret_cli_binaries_keep_their_names_and_version_flag() {
+        for (binary, name) in [(BW_CLI, "bw"), (OP_CLI, "op"), (PASS_CLI_CLI, "pass-cli")] {
+            assert_eq!(binary.name, name);
+            assert_eq!(binary.version_args, ["--version"]);
+            assert_eq!(
+                component_spec(name).and_then(|s| s.binary(name)),
+                Some(&binary)
+            );
+        }
+    }
 
     #[test]
     fn spec_ids_are_unique() {

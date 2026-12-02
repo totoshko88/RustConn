@@ -311,13 +311,24 @@ fn run_detection(pass_store_dir: Option<&str>) -> SecretCliDetection {
         let keyring_avail = scope.spawn(detect_system_keyring_availability);
 
         let keepassxc_version = keepassxc.join().unwrap_or_default();
-        let (bitwarden_installed, bitwarden_cmd, bitwarden_version, bitwarden_status) = bitwarden
-            .join()
-            .unwrap_or_else(|_| (false, "bw".to_string(), None, None));
+        let (bitwarden_installed, bitwarden_cmd, bitwarden_version, bitwarden_status) =
+            bitwarden.join().unwrap_or_else(|_| {
+                (
+                    false,
+                    rustconn_core::protocol::BW_CLI.name.to_string(),
+                    None,
+                    None,
+                )
+            });
         let (onepassword_installed, onepassword_cmd, onepassword_version, onepassword_status) =
-            onepassword
-                .join()
-                .unwrap_or_else(|_| (false, "op".to_string(), None, None));
+            onepassword.join().unwrap_or_else(|_| {
+                (
+                    false,
+                    rustconn_core::protocol::OP_CLI.name.to_string(),
+                    None,
+                    None,
+                )
+            });
         let (passbolt_installed, passbolt_version, passbolt_status, passbolt_server_url) =
             passbolt.join().unwrap_or_default();
         let (pass_version, pass_status) = pass.join().unwrap_or_default();
@@ -399,21 +410,26 @@ fn detect_keepassxc() -> Option<String> {
 
 /// Detects the Bitwarden CLI: `(installed, cmd, version, status)`
 fn detect_bitwarden() -> (bool, String, Option<String>, Option<(String, &'static str)>) {
-    let mut bw_paths: Vec<String> = vec!["bw".to_string()];
+    let bw = rustconn_core::protocol::BW_CLI;
+    let name = bw.name;
+    let mut bw_paths: Vec<String> = vec![name.to_string()];
     if !rustconn_core::flatpak::is_flatpak() {
-        bw_paths.extend(["/snap/bin/bw".to_string(), "/usr/local/bin/bw".to_string()]);
+        bw_paths.extend([
+            format!("/snap/bin/{name}"),
+            format!("/usr/local/bin/{name}"),
+        ]);
     }
     if let Some(cli_dir) = rustconn_core::cli_download::get_cli_install_dir() {
-        let flatpak_bw = cli_dir.join("bitwarden").join("bw");
+        let flatpak_bw = cli_dir.join("bitwarden").join(name);
         if flatpak_bw.exists() {
             bw_paths.push(flatpak_bw.to_string_lossy().to_string());
         }
     }
     let mut bitwarden_installed = false;
-    let mut bitwarden_cmd = "bw".to_string();
+    let mut bitwarden_cmd = name.to_string();
     for path in &bw_paths {
         if probe(
-            std::process::Command::new(path).arg("--version"),
+            std::process::Command::new(path).args(bw.version_args),
             "bw --version",
         )
         .is_some_and(|output| output.status.success())
@@ -423,12 +439,12 @@ fn detect_bitwarden() -> (bool, String, Option<String>, Option<(String, &'static
             break;
         }
     }
-    if !bitwarden_installed && let Some(path) = rustconn_core::which::find_in_path("bw") {
+    if !bitwarden_installed && let Some(path) = rustconn_core::which::find_in_path(name) {
         bitwarden_installed = true;
         bitwarden_cmd = path.display().to_string();
     }
     let bitwarden_version = if bitwarden_installed {
-        get_cli_version(&bitwarden_cmd, &["--version"])
+        get_cli_version(&bitwarden_cmd, bw.version_args)
     } else {
         None
     };
@@ -448,21 +464,23 @@ fn detect_bitwarden() -> (bool, String, Option<String>, Option<(String, &'static
 
 /// Detects the 1Password CLI: `(installed, cmd, version, status)`
 fn detect_onepassword() -> (bool, String, Option<String>, Option<(String, &'static str)>) {
-    let mut op_paths: Vec<String> = vec!["op".to_string()];
+    let op = rustconn_core::protocol::OP_CLI;
+    let name = op.name;
+    let mut op_paths: Vec<String> = vec![name.to_string()];
     if !rustconn_core::flatpak::is_flatpak() {
-        op_paths.push("/usr/local/bin/op".to_string());
+        op_paths.push(format!("/usr/local/bin/{name}"));
     }
     if let Some(cli_dir) = rustconn_core::cli_download::get_cli_install_dir() {
-        let flatpak_op = cli_dir.join("1password").join("op");
+        let flatpak_op = cli_dir.join("1password").join(name);
         if flatpak_op.exists() {
             op_paths.push(flatpak_op.to_string_lossy().to_string());
         }
     }
     let mut onepassword_installed = false;
-    let mut onepassword_cmd = "op".to_string();
+    let mut onepassword_cmd = name.to_string();
     for path in &op_paths {
         if probe(
-            std::process::Command::new(path).arg("--version"),
+            std::process::Command::new(path).args(op.version_args),
             "op --version",
         )
         .is_some_and(|output| output.status.success())
@@ -472,12 +490,12 @@ fn detect_onepassword() -> (bool, String, Option<String>, Option<(String, &'stat
             break;
         }
     }
-    if !onepassword_installed && let Some(path) = rustconn_core::which::find_in_path("op") {
+    if !onepassword_installed && let Some(path) = rustconn_core::which::find_in_path(name) {
         onepassword_installed = true;
         onepassword_cmd = path.display().to_string();
     }
     let onepassword_version = if onepassword_installed {
-        get_cli_version(&onepassword_cmd, &["--version"])
+        get_cli_version(&onepassword_cmd, op.version_args)
     } else {
         None
     };
@@ -635,11 +653,12 @@ fn detect_pass(
 /// `find_in_path` also searches the sandbox CLI directory, where the Flatpak
 /// Components dialog installs `pass-cli`.
 pub(super) fn detect_proton_pass() -> (Option<String>, Option<(String, &'static str)>) {
-    let Some(pass_cli) = rustconn_core::which::find_in_path("pass-cli") else {
+    let pass = rustconn_core::protocol::PASS_CLI_CLI;
+    let Some(pass_cli) = rustconn_core::which::find_in_path(pass.name) else {
         return (None, None);
     };
     let pass_cli = pass_cli.to_string_lossy();
-    let Some(version) = get_cli_version(&pass_cli, &["--version"]) else {
+    let Some(version) = get_cli_version(&pass_cli, pass.version_args) else {
         return (None, None);
     };
     let mut cmd = std::process::Command::new(&*pass_cli);

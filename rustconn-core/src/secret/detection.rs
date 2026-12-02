@@ -339,30 +339,42 @@ pub async fn detect_bitwarden() -> PasswordManagerInfo {
         formats: vec!["Cloud or self-hosted vault"],
     };
 
-    // Try common paths for bw CLI
-    let bw_paths = ["bw", "/usr/bin/bw", "/usr/local/bin/bw", "/snap/bin/bw"];
+    // Try common paths for bw CLI. Name and version arguments come from the
+    // component registry; the paths around the name stay specific to this probe.
+    let bw = crate::protocol::BW_CLI;
+    let name = bw.name;
+    let bw_paths = [
+        name.to_string(),
+        format!("/usr/bin/{name}"),
+        format!("/usr/local/bin/{name}"),
+        format!("/snap/bin/{name}"),
+    ];
 
     let home = dirs::home_dir()
         .map(|p| p.to_string_lossy().to_string())
         .unwrap_or_default();
     let extra_paths = [
-        format!("{home}/.local/bin/bw"),
-        format!("{home}/.npm-global/bin/bw"),
-        format!("{home}/bin/bw"),
-        format!("{home}/.nvm/versions/node/*/bin/bw"),
+        format!("{home}/.local/bin/{name}"),
+        format!("{home}/.npm-global/bin/{name}"),
+        format!("{home}/bin/{name}"),
+        format!("{home}/.nvm/versions/node/*/bin/{name}"),
     ];
 
     let mut bw_cmd: Option<String> = None;
 
     // Try standard paths first
     for path in &bw_paths {
-        if let Some(output) = probe(detection_command(path).arg("--version"), "cli --version").await
+        if let Some(output) = probe(
+            detection_command(path).args(bw.version_args),
+            "cli --version",
+        )
+        .await
             && output.status.success()
         {
             let version_str = String::from_utf8_lossy(&output.stdout);
             info.version = Some(version_str.trim().to_string());
             info.installed = true;
-            bw_cmd = Some((*path).to_string());
+            bw_cmd = Some(path.clone());
             break;
         }
     }
@@ -374,8 +386,11 @@ pub async fn detect_bitwarden() -> PasswordManagerInfo {
             if path.contains('*') {
                 continue;
             }
-            if let Some(output) =
-                probe(detection_command(path).arg("--version"), "cli --version").await
+            if let Some(output) = probe(
+                detection_command(path).args(bw.version_args),
+                "cli --version",
+            )
+            .await
                 && output.status.success()
             {
                 let version_str = String::from_utf8_lossy(&output.stdout);
@@ -418,12 +433,12 @@ pub async fn detect_bitwarden() -> PasswordManagerInfo {
 
     // If still not found, look it up on PATH
     if !info.installed
-        && let Some(path) = crate::which::find_in_path("bw")
+        && let Some(path) = crate::which::find_in_path(name)
     {
         info.path = Some(path.clone());
         // Try to get version from found path
         if let Some(ver_output) = probe(
-            detection_command(&path.to_string_lossy()).arg("--version"),
+            detection_command(&path.to_string_lossy()).args(bw.version_args),
             "resolved CLI --version",
         )
         .await
@@ -495,42 +510,36 @@ pub async fn detect_onepassword() -> PasswordManagerInfo {
         formats: vec!["Cloud or self-hosted vault"],
     };
 
-    // Try common paths for op CLI
-    let op_paths = ["op", "/usr/bin/op", "/usr/local/bin/op"];
-
+    // Try common paths for op CLI: the standard ones, then the home-relative
+    // ones. Name and version arguments come from the component registry.
+    let op = crate::protocol::OP_CLI;
+    let name = op.name;
     let home = dirs::home_dir()
         .map(|p| p.to_string_lossy().to_string())
         .unwrap_or_default();
-    let extra_paths = [format!("{home}/.local/bin/op"), format!("{home}/bin/op")];
+    let op_paths = [
+        name.to_string(),
+        format!("/usr/bin/{name}"),
+        format!("/usr/local/bin/{name}"),
+        format!("{home}/.local/bin/{name}"),
+        format!("{home}/bin/{name}"),
+    ];
 
     let mut op_cmd: Option<String> = None;
 
-    // Try standard paths first
     for path in &op_paths {
-        if let Some(output) = probe(detection_command(path).arg("--version"), "cli --version").await
+        if let Some(output) = probe(
+            detection_command(path).args(op.version_args),
+            "cli --version",
+        )
+        .await
             && output.status.success()
         {
             let version_str = String::from_utf8_lossy(&output.stdout);
             info.version = Some(version_str.trim().to_string());
             info.installed = true;
-            op_cmd = Some((*path).to_string());
+            op_cmd = Some(path.clone());
             break;
-        }
-    }
-
-    // Try home-relative paths
-    if !info.installed {
-        for path in &extra_paths {
-            if let Some(output) =
-                probe(detection_command(path).arg("--version"), "cli --version").await
-                && output.status.success()
-            {
-                let version_str = String::from_utf8_lossy(&output.stdout);
-                info.version = Some(version_str.trim().to_string());
-                info.installed = true;
-                op_cmd = Some(path.clone());
-                break;
-            }
         }
     }
 
@@ -570,12 +579,12 @@ pub async fn detect_onepassword() -> PasswordManagerInfo {
 
     // If still not found, look it up on PATH
     if !info.installed
-        && let Some(path) = crate::which::find_in_path("op")
+        && let Some(path) = crate::which::find_in_path(name)
     {
         info.path = Some(path.clone());
         // Try to get version from found path
         if let Some(ver_output) = probe(
-            detection_command(&path.to_string_lossy()).arg("--version"),
+            detection_command(&path.to_string_lossy()).args(op.version_args),
             "resolved CLI --version",
         )
         .await
