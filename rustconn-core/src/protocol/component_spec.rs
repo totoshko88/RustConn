@@ -573,6 +573,25 @@ pub(super) static MOSH: ComponentSpec = ComponentSpec {
     doc_anchor: Some("docs/USER_GUIDE.md#mosh-protocol"),
 };
 
+pub(super) static MC: ComponentSpec = ComponentSpec {
+    id: "mc",
+    name: "Midnight Commander",
+    binaries: &[Binary::new("mc", "Midnight Commander", &["--version"])],
+    protocols: &["sftp"],
+    install: &[InstallOption::new(
+        InstallPlatform::Any,
+        "Install Midnight Commander (mc) package",
+    )
+    .with(&[
+        apt!("mc"),
+        dnf!("mc"),
+        pacman!("mc"),
+        zypper!("mc"),
+        brew!("mc"),
+    ])],
+    doc_anchor: Some("docs/USER_GUIDE.md#sftp-file-browser"),
+};
+
 pub(super) static QUICSSH: ComponentSpec = ComponentSpec {
     id: "quicssh",
     name: "quicssh",
@@ -888,6 +907,7 @@ pub static COMPONENT_SPECS: &[&ComponentSpec] = &[
     &WAYPIPE,
     &PICOCOM,
     &MOSH,
+    &MC,
     &QUICSSH,
     &VNCVIEWER,
     &AWS,

@@ -164,6 +164,7 @@ UNCHECKED_COMPONENTS=(
     "waypipe|system package, not installed by RustConn"
     "picocom|system package, not installed by RustConn"
     "mosh|system package, not installed by RustConn"
+    "mc|system package, not installed by RustConn"
     "quicssh|installed by the user, not by RustConn"
     "aws|installer resolves the latest download itself, no version endpoint to compare"
     "session-manager-plugin|installer resolves the latest download itself, no version endpoint to compare"
