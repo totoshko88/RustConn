@@ -2495,6 +2495,39 @@ class Protocol:
     }
 
     #[test]
+    fn a_question_that_is_not_a_save_prompt_reaches_the_dialog() {
+        let events = Arc::new(Mutex::new(Vec::new()));
+        let sink: ScriptEventSink = Arc::new({
+            let events = Arc::clone(&events);
+            move |event| events.lock().unwrap().push(event)
+        });
+        let asked = Arc::new(Mutex::new(Vec::new()));
+        let ask: AskSink = Arc::new({
+            let asked = Arc::clone(&asked);
+            move |request| {
+                asked.lock().unwrap().push(request.prompt.clone());
+                let _ = request.reply.send(Some("no".to_string()));
+            }
+        });
+        run_session_script_with(
+            Some(stub()),
+            "ask \"Configure this router now? Type yes or no:\" answer\nprint \"answer=$answer\"\n",
+            &[host("shell")],
+            &RunOptions::default(),
+            &ask,
+            &sink,
+        )
+        .expect("the script parses");
+        assert_eq!(
+            *asked.lock().unwrap(),
+            ["Configure this router now? Type yes or no:"],
+            "a question that is not a file-save prompt must be asked, not answered"
+        );
+        let events = events.lock().unwrap().clone();
+        assert!(lines(&events, 0).contains(&"answer=no".to_string()));
+    }
+
+    #[test]
     fn a_hidden_session_answer_is_asked_per_host() {
         let events = Arc::new(Mutex::new(Vec::new()));
         let sink: ScriptEventSink = Arc::new({
