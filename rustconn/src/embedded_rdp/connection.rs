@@ -3599,11 +3599,16 @@ Open Settings → Connection → Media Codecs to re-download it.",
                         super::with_callback(&on_state_changed, |callback| {
                             callback(RdpConnectionState::Connected);
                         });
-                        // The View Only toggle is per-session, not per-connection:
-                        // a fresh connection starts observing normally, so reset
-                        // it to off (the toggle's handler keeps the jiggler and the
-                        // input gate in step).
-                        view_only_button.set_active(false);
+                        // The View Only toggle follows the connection's
+                        // configured mode, as in the IronRDP handler (the
+                        // toggle's handler keeps the jiggler and the input
+                        // gate in step).
+                        view_only_button.set_active(
+                            jiggler_config
+                                .borrow()
+                                .as_ref()
+                                .is_some_and(|c| c.view_only),
+                        );
                         // A new connection resets to normal input (below), so only
                         // arm when view-only is off — otherwise a reconnect would
                         // re-move the cursor while we observe.
