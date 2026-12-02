@@ -59,6 +59,7 @@ mod startup;
 mod templates;
 mod terminal_actions;
 mod theme_actions;
+mod tree_order;
 pub mod types;
 mod ui;
 mod wizard;
