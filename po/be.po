@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 16:32-0800\n"
+"POT-Creation-Date: 2026-12-01 21:47-0800\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Belarusian\n"
@@ -19,10 +19,8 @@ msgstr ""
 "Generated-By: Babel 2.10.3\n"
 
 #: rustconn/src/alert.rs:15 rustconn/src/alert.rs:55 rustconn/src/alert.rs:66
-#: rustconn/src/app.rs:2460 rustconn/src/script_runner.rs:864
-#: rustconn/src/script_runner.rs:917 rustconn/src/toast.rs:288
-#: rustconn/src/window/remote_script.rs:538
-#: rustconn/src/window/remote_script.rs:732
+#: rustconn/src/app.rs:2460 rustconn/src/script_runner.rs:923
+#: rustconn/src/toast.rs:288
 msgid "OK"
 msgstr "OK"
 
@@ -39,7 +37,7 @@ msgstr "OK"
 #: rustconn/src/dialogs/portable_unlock.rs:93
 #: rustconn/src/dialogs/recording.rs:523 rustconn/src/dialogs/recording.rs:599
 #: rustconn/src/dialogs/script.rs:828
-#: rustconn/src/dialogs/settings/clients_tab.rs:433
+#: rustconn/src/dialogs/settings/clients_tab.rs:476
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:171
 #: rustconn/src/dialogs/settings/mod.rs:618
 #: rustconn/src/dialogs/settings/mod.rs:971
@@ -52,7 +50,7 @@ msgstr "OK"
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:571
 #: rustconn/src/dialogs/variable_setup.rs:85
 #: rustconn/src/dialogs/workspace.rs:237 rustconn/src/dialogs/workspace.rs:303
-#: rustconn/src/embedded_rdp/autotype.rs:177 rustconn/src/script_runner.rs:863
+#: rustconn/src/embedded_rdp/autotype.rs:177 rustconn/src/script_runner.rs:868
 #: rustconn/src/session_group_window.rs:429
 #: rustconn/src/sidebar/saved_searches.rs:179
 #: rustconn/src/split_view/adapter.rs:1488
@@ -79,9 +77,9 @@ msgstr "OK"
 #: rustconn/src/window/network_tools/tftp.rs:119
 #: rustconn/src/window/operations.rs:119 rustconn/src/window/operations.rs:604
 #: rustconn/src/window/operations.rs:998 rustconn/src/window/operations.rs:1199
-#: rustconn/src/window/remote_script.rs:537
-#: rustconn/src/window/remote_script.rs:731
-#: rustconn/src/window/remote_script.rs:1330
+#: rustconn/src/window/remote_script.rs:538
+#: rustconn/src/window/remote_script.rs:738
+#: rustconn/src/window/remote_script.rs:1372
 #: rustconn/src/window/session_start.rs:1078
 #: rustconn/src/window/session_start.rs:1142
 #: rustconn/src/window/sessions.rs:335 rustconn/src/window/startup.rs:397
@@ -283,8 +281,8 @@ msgid "{} — RustConn"
 msgstr "{} — RustConn"
 
 #: rustconn/src/detached_window.rs:157
-#: rustconn/src/embedded_rdp/connection.rs:1794
-#: rustconn/src/embedded_rdp/connection.rs:2790
+#: rustconn/src/embedded_rdp/connection.rs:1806
+#: rustconn/src/embedded_rdp/connection.rs:2802
 #: rustconn/src/embedded_rdp/mod.rs:853 rustconn/src/embedded_rdp/mod.rs:2363
 #: rustconn/src/embedded_rdp/polling_handlers.rs:75
 #: rustconn/src/embedded_vnc/ui.rs:159
@@ -382,7 +380,7 @@ msgid "Enter Password Manually"
 msgstr "Увесці пароль уручную"
 
 #: rustconn/src/dialogs/backend_missing.rs:56
-#: rustconn/src/embedded_rdp/connection.rs:2512 rustconn/src/vault_ops.rs:66
+#: rustconn/src/embedded_rdp/connection.rs:2524 rustconn/src/vault_ops.rs:66
 #: rustconn/src/vault_ops.rs:316 rustconn/src/window/construct.rs:829
 msgid "Open Settings"
 msgstr "Адкрыць налады"
@@ -476,11 +474,11 @@ msgid "Filter connections…"
 msgstr "Фільтр злучэнняў…"
 
 #: rustconn/src/dialogs/cluster.rs:332 rustconn/src/sidebar_ui.rs:1336
-#: rustconn/src/terminal/config.rs:329
+#: rustconn/src/terminal/config.rs:329 rustconn/src/window/remote_script.rs:502
 msgid "Select All"
 msgstr "Абраць усё"
 
-#: rustconn/src/dialogs/cluster.rs:333
+#: rustconn/src/dialogs/cluster.rs:333 rustconn/src/window/remote_script.rs:503
 msgid "Deselect All"
 msgstr "Зняць выбар"
 
@@ -1049,6 +1047,7 @@ msgid "Enabled"
 msgstr "Уключана"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:828
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:463
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3475
 msgid "Disabled"
 msgstr "Адключана"
@@ -1346,7 +1345,7 @@ msgid "Executable name or path (e.g., chromaterm, pv, ccze)"
 msgstr "Назва выканальнага файла або шлях (напрыклад, chromaterm, pv, ccze)"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:575
-#: rustconn/src/dialogs/connection/rdp.rs:951
+#: rustconn/src/dialogs/connection/rdp.rs:952
 msgid "Arguments"
 msgstr "Аргументы"
 
@@ -1576,7 +1575,7 @@ msgstr "Аўтаматызацыя"
 
 #: rustconn/src/dialogs/connection/dialog/build.rs:469
 #: rustconn/src/dialogs/connection/kubernetes.rs:141
-#: rustconn/src/dialogs/connection/rdp.rs:1000
+#: rustconn/src/dialogs/connection/rdp.rs:1001
 #: rustconn/src/dialogs/connection/vnc.rs:318
 #: rustconn/src/dialogs/connection/zerotrust.rs:189
 #: rustconn/src/dialogs/template.rs:980 rustconn/src/dialogs/template.rs:1160
@@ -1632,7 +1631,7 @@ msgstr "(Корань)"
 #: rustconn/src/dialogs/connection/dialog/build.rs:590
 #: rustconn/src/dialogs/connection/dialog/build.rs:595
 #: rustconn/src/dialogs/connection/dialog/build.rs:597
-#: rustconn/src/dialogs/connection/rdp.rs:829
+#: rustconn/src/dialogs/connection/rdp.rs:830
 #: rustconn/src/dialogs/connection/spice.rs:336
 #: rustconn/src/dialogs/connection/ssh.rs:668
 #: rustconn/src/dialogs/connection/vnc.rs:341
@@ -2014,7 +2013,7 @@ msgid "Direct — an inherited jump host is ignored"
 msgstr "Напрамую — успадкаваны прамежкавы гост ігнаруецца"
 
 #: rustconn/src/dialogs/connection/dialog/populate.rs:1536
-#: rustconn/src/dialogs/connection/rdp.rs:843
+#: rustconn/src/dialogs/connection/rdp.rs:844
 msgid "Tunnel RDP through an SSH connection"
 msgstr "Тунэляваць RDP праз SSH-злучэнне"
 
@@ -2407,7 +2406,7 @@ msgid "Zero Trust"
 msgstr "Zero Trust"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:157
-#: rustconn/src/dialogs/connection/rdp.rs:826
+#: rustconn/src/dialogs/connection/rdp.rs:827
 #: rustconn/src/dialogs/connection/spice.rs:299
 #: rustconn/src/dialogs/connection/ssh.rs:659
 #: rustconn/src/dialogs/connection/telnet.rs:36
@@ -2547,13 +2546,12 @@ msgstr "Наследаваць"
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:276
 #: rustconn/src/window/connection_dialogs.rs:509
 #: rustconn/src/window/edit_group.rs:259 rustconn/src/window/edit_group.rs:723
-#: rustconn/src/window/remote_script.rs:502
 msgid "None"
 msgstr "Няма"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:301
 #: rustconn/src/dialogs/script.rs:240 rustconn/src/window/edit_group.rs:1113
-#: rustconn/src/window/remote_script.rs:634
+#: rustconn/src/window/remote_script.rs:641
 msgid "Script"
 msgstr "Скрыпт"
 
@@ -2740,7 +2738,7 @@ msgid "Container image for temporary pod"
 msgstr "Вобраз кантэйнера для часовага pod"
 
 #: rustconn/src/dialogs/connection/kubernetes.rs:144
-#: rustconn/src/dialogs/connection/rdp.rs:1059
+#: rustconn/src/dialogs/connection/rdp.rs:1060
 #: rustconn/src/dialogs/connection/serial.rs:104
 #: rustconn/src/dialogs/connection/telnet.rs:42
 #: rustconn/src/dialogs/connection/vnc.rs:328
@@ -2889,7 +2887,7 @@ msgid "Quality/speed tradeoff for image rendering and visual effects"
 msgstr "Баланс якасці і хуткасці адлюстравання малюнкаў і візуальных эфектаў"
 
 #: rustconn/src/dialogs/connection/rdp.rs:154
-#: rustconn/src/dialogs/connection/rdp.rs:717
+#: rustconn/src/dialogs/connection/rdp.rs:718
 #: rustconn/src/dialogs/connection/vnc.rs:89 rustconn/src/i18n_markers.rs:109
 msgid "Automatic"
 msgstr "Аўтаматычна"
@@ -3257,37 +3255,23 @@ msgstr ""
 "абыходзіць ліцэнзаванне RDS CAL. Толькі знешні кліент; убудаваны кліент "
 "пакуль не можа гэтага запытаць."
 
-#: rustconn/src/dialogs/connection/rdp.rs:642
+#: rustconn/src/dialogs/connection/rdp.rs:644
 #: rustconn/src/dialogs/template.rs:1142 rustconn/src/embedded_rdp/mod.rs:686
 #: rustconn/src/embedded_rdp/mod.rs:692 rustconn/src/embedded_vnc/ui.rs:86
 #: rustconn/src/embedded_vnc/ui.rs:92 rustconn/src/split_view/adapter.rs:1078
 msgid "View Only"
 msgstr "Толькі прагляд"
 
-#: rustconn/src/dialogs/connection/rdp.rs:643
-#: rustconn/src/dialogs/connection/vnc.rs:242
-#: rustconn/src/dialogs/template.rs:1143
-msgid "Disable keyboard and mouse input"
-msgstr "Адключыць увод з клавіятуры і мышы"
-
-#: rustconn/src/dialogs/connection/rdp.rs:647
-msgid ""
-"Start the session with keyboard and mouse input gated. Applies to the "
-"embedded RDP client only; an external client (xfreerdp) is not affected. The "
-"toolbar's View Only toggle can switch it back mid-session, and the tab "
-"carries the View Only eye while it is on."
+#: rustconn/src/dialogs/connection/rdp.rs:646
+msgid "Start with keyboard and mouse input disabled. Embedded client only"
 msgstr ""
-"Пачаць сеанс з заблакаваным уводам з клавіятуры і мышы. Датычыць толькі "
-"ўбудаванага RDP-кліента; вонкавы кліент (xfreerdp) не закранаецца. "
-"Пераключальнік «Толькі прагляд» на панэлі інструментаў можа вярнуць увод "
-"падчас сеанса, а пакуль рэжым уключаны, на ўкладцы бачны значок вока "
-"«Толькі прагляд»."
+"Пачынаць з адключаным уводам з клавіятуры і мышы. Толькі ўбудаваны кліент"
 
-#: rustconn/src/dialogs/connection/rdp.rs:658
+#: rustconn/src/dialogs/connection/rdp.rs:659
 msgid "Kerberos Authentication"
 msgstr "Аўтэнтыфікацыя Kerberos"
 
-#: rustconn/src/dialogs/connection/rdp.rs:660
+#: rustconn/src/dialogs/connection/rdp.rs:661
 msgid ""
 "Required for AD \"Protected Users\"; Host must be the server's DNS name. "
 "Embedded client: Kerberos only, with the saved password. External client: "
@@ -3297,11 +3281,11 @@ msgstr ""
 "Убудаваны кліент: толькі Kerberos, са захаваным паролем. Знешні кліент: "
 "FreeRDP сам спрабуе Kerberos, а RemoteApp больш не абмежаваны NTLM"
 
-#: rustconn/src/dialogs/connection/rdp.rs:672
+#: rustconn/src/dialogs/connection/rdp.rs:673
 msgid "KDC Address"
 msgstr "Адрас KDC"
 
-#: rustconn/src/dialogs/connection/rdp.rs:674
+#: rustconn/src/dialogs/connection/rdp.rs:675
 msgid ""
 "Optional. A domain controller name or IP address, a tcp:// or udp:// "
 "address, or an https:// KDC proxy URL. Leave empty to find it automatically. "
@@ -3313,86 +3297,86 @@ msgstr ""
 "кліент выкарыстоўвае толькі проксі https://…/KdcProxy, інакш ідзе за "
 "сістэмнай канфігурацыяй Kerberos."
 
-#: rustconn/src/dialogs/connection/rdp.rs:689
+#: rustconn/src/dialogs/connection/rdp.rs:690
 msgid "Disable NLA"
 msgstr "Адключыць NLA"
 
-#: rustconn/src/dialogs/connection/rdp.rs:690
+#: rustconn/src/dialogs/connection/rdp.rs:691
 msgid "Skip Network Level Authentication (less secure)"
 msgstr "Прапусціць сеткавую аўтэнтыфікацыю (менш бяспечна)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:706
-#: rustconn/src/dialogs/connection/rdp.rs:708
+#: rustconn/src/dialogs/connection/rdp.rs:707
+#: rustconn/src/dialogs/connection/rdp.rs:709
 msgid "Security Layer"
 msgstr "Узровень бяспекі"
 
-#: rustconn/src/dialogs/connection/rdp.rs:709
+#: rustconn/src/dialogs/connection/rdp.rs:710
 msgid "RDP/TLS for legacy servers (forces external FreeRDP)"
 msgstr "RDP/TLS для старых сервераў (прымусовы знешні FreeRDP)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:725
-#: rustconn/src/dialogs/connection/rdp.rs:727
+#: rustconn/src/dialogs/connection/rdp.rs:726
+#: rustconn/src/dialogs/connection/rdp.rs:728
 msgid "FreeRDP client"
 msgstr "Кліент FreeRDP"
 
-#: rustconn/src/dialogs/connection/rdp.rs:729
+#: rustconn/src/dialogs/connection/rdp.rs:730
 msgid "External client binary. Automatic picks the best available"
 msgstr ""
 "Выканальны файл знешняга кліента. «Аўтаматычна» выбірае найлепшы даступны"
 
-#: rustconn/src/dialogs/connection/rdp.rs:744
+#: rustconn/src/dialogs/connection/rdp.rs:745
 msgid "TLS Security Level"
 msgstr "Узровень бяспекі TLS"
 
-#: rustconn/src/dialogs/connection/rdp.rs:745
+#: rustconn/src/dialogs/connection/rdp.rs:746
 msgid "0 = legacy (Win7/2012), 2 = default, 5 = strict"
 msgstr "0 = старыя (Win7/2012), 2 = стандартна, 5 = строга"
 
-#: rustconn/src/dialogs/connection/rdp.rs:761
+#: rustconn/src/dialogs/connection/rdp.rs:762
 #: rustconn/src/dialogs/connection/vnc.rs:284
 msgid "Accept Certificate"
 msgstr "Прыняць сертыфікат"
 
-#: rustconn/src/dialogs/connection/rdp.rs:763
+#: rustconn/src/dialogs/connection/rdp.rs:764
 msgid "Accept changed/self-signed certificates (removes stored fingerprint)"
 msgstr "Прымаць зменёныя/самападпісаныя сертыфікаты (выдаляе захаваны адбітак)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:772
+#: rustconn/src/dialogs/connection/rdp.rs:773
 msgid "gateway.example.com"
 msgstr "gateway.example.com"
 
-#: rustconn/src/dialogs/connection/rdp.rs:777
+#: rustconn/src/dialogs/connection/rdp.rs:778
 #: rustconn/src/dialogs/template.rs:968
 msgid "RDP Gateway"
 msgstr "Шлюз RDP"
 
-#: rustconn/src/dialogs/connection/rdp.rs:778
+#: rustconn/src/dialogs/connection/rdp.rs:779
 #: rustconn/src/dialogs/template.rs:969
 msgid "Remote Desktop Gateway server"
 msgstr "Сервер шлюзу аддаленага працоўнага стала"
 
-#: rustconn/src/dialogs/connection/rdp.rs:792
+#: rustconn/src/dialogs/connection/rdp.rs:793
 msgid "Gateway Port"
 msgstr "Порт шлюза"
 
-#: rustconn/src/dialogs/connection/rdp.rs:793
+#: rustconn/src/dialogs/connection/rdp.rs:794
 msgid "Default: 443"
 msgstr "Па змаўчанні: 443"
 
-#: rustconn/src/dialogs/connection/rdp.rs:801
+#: rustconn/src/dialogs/connection/rdp.rs:802
 msgid "Same as connection username"
 msgstr "Такое ж як імя карыстальніка злучэння"
 
-#: rustconn/src/dialogs/connection/rdp.rs:805
+#: rustconn/src/dialogs/connection/rdp.rs:806
 msgid "Gateway Username"
 msgstr "Імя карыстальніка шлюза"
 
-#: rustconn/src/dialogs/connection/rdp.rs:806
+#: rustconn/src/dialogs/connection/rdp.rs:807
 msgid "If different from connection username"
 msgstr "Калі адрозніваецца ад імя карыстальніка злучэння"
 
-#: rustconn/src/dialogs/connection/rdp.rs:839
-#: rustconn/src/dialogs/connection/rdp.rs:842
+#: rustconn/src/dialogs/connection/rdp.rs:840
+#: rustconn/src/dialogs/connection/rdp.rs:843
 #: rustconn/src/dialogs/connection/spice.rs:347
 #: rustconn/src/dialogs/connection/spice.rs:350
 #: rustconn/src/dialogs/connection/ssh.rs:678
@@ -3410,235 +3394,235 @@ msgstr "Калі адрозніваецца ад імя карыстальнік
 msgid "Jump Host"
 msgstr "Прамежкавы гост"
 
-#: rustconn/src/dialogs/connection/rdp.rs:855
+#: rustconn/src/dialogs/connection/rdp.rs:856
 msgid "Broker Routing Value"
 msgstr "Значэнне маршрутызацыі брокера"
 
-#: rustconn/src/dialogs/connection/rdp.rs:857
+#: rustconn/src/dialogs/connection/rdp.rs:858
 msgid "Connection broker routing value (loadbalanceinfo) from an .rdp file"
 msgstr ""
 "Значэнне маршрутызацыі брокера падключэнняў (loadbalanceinfo) з файла .rdp"
 
-#: rustconn/src/dialogs/connection/rdp.rs:867
+#: rustconn/src/dialogs/connection/rdp.rs:868
 #: rustconn/src/dialogs/connection/spice.rs:239
 msgid "Shared Folders"
 msgstr "Агульныя тэчкі"
 
-#: rustconn/src/dialogs/connection/rdp.rs:868
+#: rustconn/src/dialogs/connection/rdp.rs:869
 #: rustconn/src/dialogs/connection/spice.rs:240
 msgid "Local folders accessible from remote session"
 msgstr "Лакальныя тэчкі, даступныя з аддаленага сеансу"
 
-#: rustconn/src/dialogs/connection/rdp.rs:875
+#: rustconn/src/dialogs/connection/rdp.rs:876
 #: rustconn/src/dialogs/connection/spice.rs:247
 msgid "No shared folders"
 msgstr "Няма агульных тэчак"
 
-#: rustconn/src/dialogs/connection/rdp.rs:890
+#: rustconn/src/dialogs/connection/rdp.rs:891
 #: rustconn/src/dialogs/connection/spice.rs:262
 msgid "Add"
 msgstr "Дадаць"
 
-#: rustconn/src/dialogs/connection/rdp.rs:894
+#: rustconn/src/dialogs/connection/rdp.rs:895
 #: rustconn/src/dialogs/connection/spice.rs:266
 #: rustconn/src/dialogs/flatpak_components.rs:117
 #: rustconn/src/dialogs/flatpak_components.rs:336
 #: rustconn/src/dialogs/flatpak_components.rs:372
 #: rustconn/src/dialogs/flatpak_components.rs:512
-#: rustconn/src/dialogs/settings/clients_tab.rs:374
+#: rustconn/src/dialogs/settings/clients_tab.rs:417
 #: rustconn/src/dialogs/widgets.rs:411
 msgid "Remove"
 msgstr "Выдаліць"
 
-#: rustconn/src/dialogs/connection/rdp.rs:927
+#: rustconn/src/dialogs/connection/rdp.rs:928
 msgid "RemoteApp"
 msgstr "RemoteApp"
 
-#: rustconn/src/dialogs/connection/rdp.rs:929
+#: rustconn/src/dialogs/connection/rdp.rs:930
 msgid "Launch a single application instead of full desktop (requires FreeRDP)"
 msgstr ""
 "Запусціць адну праграму замест поўнага працоўнага стала (патрабуе FreeRDP)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:935
+#: rustconn/src/dialogs/connection/rdp.rs:936
 msgid "||notepad or C:\\Program Files\\app.exe"
 msgstr "||notepad або C:\\Program Files\\app.exe"
 
-#: rustconn/src/dialogs/connection/rdp.rs:939
+#: rustconn/src/dialogs/connection/rdp.rs:940
 msgid "Program"
 msgstr "Праграма"
 
-#: rustconn/src/dialogs/connection/rdp.rs:940
+#: rustconn/src/dialogs/connection/rdp.rs:941
 msgid "Application alias (||name) or full path"
 msgstr "Псеўданім праграмы (||назва) або поўны шлях"
 
-#: rustconn/src/dialogs/connection/rdp.rs:947
+#: rustconn/src/dialogs/connection/rdp.rs:948
 msgid "Command-line arguments"
 msgstr "Аргументы каманднага радка"
 
-#: rustconn/src/dialogs/connection/rdp.rs:952
+#: rustconn/src/dialogs/connection/rdp.rs:953
 msgid "Arguments passed to the remote application"
 msgstr "Аргументы, якія перадаюцца аддаленай праграме"
 
-#: rustconn/src/dialogs/connection/rdp.rs:959
+#: rustconn/src/dialogs/connection/rdp.rs:960
 msgid "Display name (optional)"
 msgstr "Адлюстроўваная назва (неабавязкова)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:963
+#: rustconn/src/dialogs/connection/rdp.rs:964
 #: rustconn/src/dialogs/recording.rs:531
 msgid "Display Name"
 msgstr "Назва"
 
-#: rustconn/src/dialogs/connection/rdp.rs:964
+#: rustconn/src/dialogs/connection/rdp.rs:965
 msgid "Shown in taskbar and window title"
 msgstr "Паказваецца на панэлі задач і ў загалоўку акна"
 
-#: rustconn/src/dialogs/connection/rdp.rs:977
+#: rustconn/src/dialogs/connection/rdp.rs:978
 msgid "⚠ FreeRDP not found"
 msgstr "⚠ FreeRDP не знойдзены"
 
-#: rustconn/src/dialogs/connection/rdp.rs:979
+#: rustconn/src/dialogs/connection/rdp.rs:980
 msgid ""
 "RemoteApp requires FreeRDP. Install sdl-freerdp3, xfreerdp, or wlfreerdp."
 msgstr ""
 "RemoteApp патрабуе FreeRDP. Усталюйце sdl-freerdp3, xfreerdp або wlfreerdp."
 
-#: rustconn/src/dialogs/connection/rdp.rs:1005
+#: rustconn/src/dialogs/connection/rdp.rs:1006
 msgid "Auto (detect)"
 msgstr "Auto (detect)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1006
+#: rustconn/src/dialogs/connection/rdp.rs:1007
 msgid "US English"
 msgstr "US English"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1007
+#: rustconn/src/dialogs/connection/rdp.rs:1008
 msgid "German (de)"
 msgstr "German (de)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1008
+#: rustconn/src/dialogs/connection/rdp.rs:1009
 msgid "French (fr)"
 msgstr "French (fr)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1009
+#: rustconn/src/dialogs/connection/rdp.rs:1010
 msgid "Spanish (es)"
 msgstr "Spanish (es)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1010
+#: rustconn/src/dialogs/connection/rdp.rs:1011
 msgid "Italian (it)"
 msgstr "Italian (it)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1011
+#: rustconn/src/dialogs/connection/rdp.rs:1012
 msgid "Portuguese (pt)"
 msgstr "Portuguese (pt)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1012
+#: rustconn/src/dialogs/connection/rdp.rs:1013
 msgid "Portuguese - Brazil (br)"
 msgstr "Партугальская - Бразілія (br)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1013
+#: rustconn/src/dialogs/connection/rdp.rs:1014
 msgid "English - UK (gb)"
 msgstr "Англійская - Вялікабрытанія (gb)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1014
+#: rustconn/src/dialogs/connection/rdp.rs:1015
 msgid "German - Switzerland (ch)"
 msgstr "Нямецкая - Швейцарыя (ch)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1015
+#: rustconn/src/dialogs/connection/rdp.rs:1016
 msgid "German - Austria (at)"
 msgstr "Нямецкая - Аўстрыя (at)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1016
+#: rustconn/src/dialogs/connection/rdp.rs:1017
 msgid "French - Belgium (be)"
 msgstr "Французская - Бельгія (be)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1017
+#: rustconn/src/dialogs/connection/rdp.rs:1018
 msgid "Dutch (nl)"
 msgstr "Dutch (nl)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1018
+#: rustconn/src/dialogs/connection/rdp.rs:1019
 msgid "Swedish (se)"
 msgstr "Swedish (se)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1019
+#: rustconn/src/dialogs/connection/rdp.rs:1020
 msgid "Norwegian (no)"
 msgstr "Norwegian (no)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1020
+#: rustconn/src/dialogs/connection/rdp.rs:1021
 msgid "Danish (dk)"
 msgstr "Danish (dk)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1021
+#: rustconn/src/dialogs/connection/rdp.rs:1022
 msgid "Finnish (fi)"
 msgstr "Finnish (fi)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1022
+#: rustconn/src/dialogs/connection/rdp.rs:1023
 msgid "Polish (pl)"
 msgstr "Polish (pl)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1023
+#: rustconn/src/dialogs/connection/rdp.rs:1024
 msgid "Czech (cz)"
 msgstr "Czech (cz)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1024
+#: rustconn/src/dialogs/connection/rdp.rs:1025
 msgid "Slovak (sk)"
 msgstr "Slovak (sk)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1025
+#: rustconn/src/dialogs/connection/rdp.rs:1026
 msgid "Hungarian (hu)"
 msgstr "Hungarian (hu)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1026
+#: rustconn/src/dialogs/connection/rdp.rs:1027
 msgid "Romanian (ro)"
 msgstr "Romanian (ro)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1027
+#: rustconn/src/dialogs/connection/rdp.rs:1028
 msgid "Croatian (hr)"
 msgstr "Croatian (hr)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1028
+#: rustconn/src/dialogs/connection/rdp.rs:1029
 msgid "Slovenian (si)"
 msgstr "Slovenian (si)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1029
+#: rustconn/src/dialogs/connection/rdp.rs:1030
 msgid "Serbian (rs)"
 msgstr "Serbian (rs)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1030
+#: rustconn/src/dialogs/connection/rdp.rs:1031
 msgid "Bulgarian (bg)"
 msgstr "Bulgarian (bg)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1031
+#: rustconn/src/dialogs/connection/rdp.rs:1032
 msgid "Russian (ru)"
 msgstr "Russian (ru)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1032
+#: rustconn/src/dialogs/connection/rdp.rs:1033
 msgid "Ukrainian (ua)"
 msgstr "Ukrainian (ua)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1033
+#: rustconn/src/dialogs/connection/rdp.rs:1034
 msgid "Turkish (tr)"
 msgstr "Turkish (tr)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1034
+#: rustconn/src/dialogs/connection/rdp.rs:1035
 msgid "Greek (gr)"
 msgstr "Greek (gr)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1035
+#: rustconn/src/dialogs/connection/rdp.rs:1036
 msgid "Japanese (jp)"
 msgstr "Japanese (jp)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1036
+#: rustconn/src/dialogs/connection/rdp.rs:1037
 msgid "Korean (kr)"
 msgstr "Korean (kr)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1037
+#: rustconn/src/dialogs/connection/rdp.rs:1038
 msgid "United States - Dvorak"
 msgstr "Англійская - ЗША (Dvorak)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1046
+#: rustconn/src/dialogs/connection/rdp.rs:1047
 msgid "Keyboard Layout"
 msgstr "Раскладка клавіятуры"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1047
+#: rustconn/src/dialogs/connection/rdp.rs:1048
 msgid "Layout sent to RDP server (Auto uses system setting)"
 msgstr ""
 "Раскладка адпраўлена на RDP-сервер (Аўта выкарыстоўвае сістэмную "
@@ -3646,7 +3630,7 @@ msgstr ""
 "наладу)Раскладка, адпраўленая на RDP-сервер (Auto выкарыстоўвае сістэмную "
 "наладу)"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1054
+#: rustconn/src/dialogs/connection/rdp.rs:1055
 #: rustconn/src/dialogs/connection/telnet.rs:43
 #: rustconn/src/dialogs/connection/winrm.rs:64
 #: rustconn/src/dialogs/connection/zerotrust.rs:194
@@ -3654,18 +3638,18 @@ msgstr ""
 msgid "Additional command-line arguments"
 msgstr "Дадатковыя аргументы каманднага радка"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1060
+#: rustconn/src/dialogs/connection/rdp.rs:1061
 #: rustconn/src/dialogs/template.rs:991
 msgid "Extra FreeRDP command-line options"
 msgstr "Дадатковыя параметры каманднага радка FreeRDP"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1137
+#: rustconn/src/dialogs/connection/rdp.rs:1138
 msgid ""
 "Numbers for the external client, comma-separated; empty uses the current "
 "monitor"
 msgstr "Нумары для вонкавага кліента праз коску; пуста — бягучы манітор"
 
-#: rustconn/src/dialogs/connection/rdp.rs:1163
+#: rustconn/src/dialogs/connection/rdp.rs:1164
 msgid "unknown"
 msgstr "невядома"
 
@@ -4486,6 +4470,11 @@ msgstr "0 (найніжэйшая) да 9 (найвышэйшая)"
 msgid "View-Only Mode"
 msgstr "Рэжым прагляду"
 
+#: rustconn/src/dialogs/connection/vnc.rs:242
+#: rustconn/src/dialogs/template.rs:1143
+msgid "Disable keyboard and mouse input"
+msgstr "Адключыць увод з клавіятуры і мышы"
+
 #: rustconn/src/dialogs/connection/vnc.rs:249
 #: rustconn/src/dialogs/template.rs:1074
 msgid "Scale Display"
@@ -5124,7 +5113,7 @@ msgstr "Капіяваць"
 #: rustconn/src/dialogs/network_scan.rs:268 rustconn/src/dialogs/script.rs:266
 #: rustconn/src/session_group_window.rs:522
 #: rustconn/src/terminal/playback.rs:264 rustconn/src/window/construct.rs:941
-#: rustconn/src/window/remote_script.rs:959
+#: rustconn/src/window/remote_script.rs:971
 msgid "Stop"
 msgstr "Спыніць"
 
@@ -5613,7 +5602,7 @@ msgid "Required for Bitwarden, 1Password and Proton Pass integration"
 msgstr "Патрабуецца для інтэграцыі з Bitwarden, 1Password і Proton Pass"
 
 #: rustconn/src/dialogs/flatpak_components.rs:193
-#: rustconn/src/dialogs/settings/clients_tab.rs:104
+#: rustconn/src/dialogs/settings/clients_tab.rs:147
 msgid "Container Orchestration"
 msgstr "Аркестрацыя кантэйнераў"
 
@@ -5635,8 +5624,8 @@ msgstr ""
 #: rustconn/src/dialogs/flatpak_components.rs:285
 #: rustconn/src/dialogs/flatpak_components.rs:500
 #: rustconn/src/dialogs/flatpak_components.rs:502
-#: rustconn/src/dialogs/settings/clients_tab.rs:571
-#: rustconn/src/dialogs/settings/clients_tab.rs:576
+#: rustconn/src/dialogs/settings/clients_tab.rs:614
+#: rustconn/src/dialogs/settings/clients_tab.rs:619
 msgid "Installed"
 msgstr "Усталявана"
 
@@ -7555,10 +7544,10 @@ msgstr "Скрыпты захоўваюцца ў папцы бібліятэкі
 #: rustconn/src/dialogs/script.rs:195 rustconn/src/dialogs/script.rs:196
 #: rustconn/src/dialogs/shortcuts.rs:201 rustconn/src/sidebar_ui.rs:1484
 #: rustconn/src/split_view/bridge.rs:2312
-#: rustconn/src/window/remote_script.rs:482
 #: rustconn/src/window/remote_script.rs:483
-#: rustconn/src/window/remote_script.rs:692
-#: rustconn/src/window/remote_script.rs:693
+#: rustconn/src/window/remote_script.rs:484
+#: rustconn/src/window/remote_script.rs:699
+#: rustconn/src/window/remote_script.rs:700
 msgid "Search"
 msgstr "Пошук"
 
@@ -7575,8 +7564,8 @@ msgid "Select or create a script."
 msgstr "Выберыце або стварыце скрыпт."
 
 #: rustconn/src/dialogs/script.rs:257 rustconn/src/embedded_rdp/mod.rs:1469
-#: rustconn/src/window/remote_script.rs:955
-#: rustconn/src/window/remote_script.rs:1331
+#: rustconn/src/window/remote_script.rs:967
+#: rustconn/src/window/remote_script.rs:1373
 #: rustconn/src/window/snippets.rs:114
 msgid "Run"
 msgstr "Запусціць"
@@ -7685,35 +7674,83 @@ msgstr "Скрыпт «{}» выдалены"
 msgid "Could not delete script"
 msgstr "Не ўдалося выдаліць скрыпт"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:47
+#: rustconn/src/dialogs/settings/clients_tab.rs:53
+msgid "Install the {} package"
+msgstr "Усталюйце пакет {}"
+
+#: rustconn/src/dialogs/settings/clients_tab.rs:63
+msgid "SSH Client"
+msgstr "Кліент SSH"
+
+#: rustconn/src/dialogs/settings/clients_tab.rs:64
+msgid "RDP Client"
+msgstr "Кліент RDP"
+
+#: rustconn/src/dialogs/settings/clients_tab.rs:65
+msgid "VNC Client"
+msgstr "Кліент VNC"
+
+#: rustconn/src/dialogs/settings/clients_tab.rs:66
+msgid "SPICE Client"
+msgstr "Кліент SPICE"
+
+#: rustconn/src/dialogs/settings/clients_tab.rs:67
+msgid "WinRM Client"
+msgstr "Кліент WinRM"
+
+#: rustconn/src/dialogs/settings/clients_tab.rs:68
+msgid "Optional: Install virt-viewer package"
+msgstr "Неабавязкова: усталюйце пакет virt-viewer"
+
+#: rustconn/src/dialogs/settings/clients_tab.rs:69
+msgid "Optional: Install waypipe package for Wayland forwarding"
+msgstr "Неабавязкова: усталюйце пакет waypipe для перанакіравання Wayland"
+
+#: rustconn/src/dialogs/settings/clients_tab.rs:70
+msgid "Required for WinRM: install evil-winrm on the host"
+msgstr "Патрэбны для WinRM: усталюйце evil-winrm у асноўнай сістэме"
+
+#: rustconn/src/dialogs/settings/clients_tab.rs:71
+msgid "Not available in the Snap"
+msgstr "Недаступна ў Snap"
+
+#: rustconn/src/dialogs/settings/clients_tab.rs:72
+msgid "Required for WinRM: gem install --user-install evil-winrm"
+msgstr "Патрэбны для WinRM: gem install --user-install evil-winrm"
+
+#: rustconn/src/dialogs/settings/clients_tab.rs:73
+msgid "Required for AWS SSM sessions"
+msgstr "Патрэбны для сеансаў AWS SSM"
+
+#: rustconn/src/dialogs/settings/clients_tab.rs:90
 msgid "Clients"
 msgstr "Кліенты"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:53
+#: rustconn/src/dialogs/settings/clients_tab.rs:96
 msgid "Core Clients"
 msgstr "Асноўныя кліенты"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:54
+#: rustconn/src/dialogs/settings/clients_tab.rs:97
 msgid "Essential connection clients"
 msgstr "Асноўныя кліенты злучэнняў"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:76
+#: rustconn/src/dialogs/settings/clients_tab.rs:119
 msgid "Zero Trust Clients"
 msgstr "Кліенты Zero Trust"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:77
+#: rustconn/src/dialogs/settings/clients_tab.rs:120
 msgid "Cloud provider CLI tools"
 msgstr "CLI-інструменты хмарных правайдараў"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:105
+#: rustconn/src/dialogs/settings/clients_tab.rs:148
 msgid "Kubernetes CLI tools"
 msgstr "Інструменты CLI Kubernetes"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:122
+#: rustconn/src/dialogs/settings/clients_tab.rs:165
 msgid "Media Codecs"
 msgstr "Медыякодэкі"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:124
+#: rustconn/src/dialogs/settings/clients_tab.rs:167
 msgid ""
 "OpenH264 Video Codec provided by Cisco Systems, Inc. — optional H.264 "
 "decoder for RDP graphics (GFX) sessions."
@@ -7721,24 +7758,24 @@ msgstr ""
 "OpenH264 Video Codec provided by Cisco Systems, Inc. — неабавязковы дэкодэр "
 "H.264 для сеансаў графікі RDP (GFX)."
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:138
+#: rustconn/src/dialogs/settings/clients_tab.rs:181
 msgid "Use OpenH264"
 msgstr "Выкарыстоўваць OpenH264"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:140
+#: rustconn/src/dialogs/settings/clients_tab.rs:183
 msgid ""
 "Decode H.264 in RDP GFX sessions with the Cisco codec when it is installed."
 msgstr "Дэкадаваць H.264 у сеансах RDP GFX кодэкам Cisco, калі ён усталяваны."
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:153
+#: rustconn/src/dialogs/settings/clients_tab.rs:196
 msgid "Could not save the hardware acceleration setting: {}"
 msgstr "Не ўдалося захаваць налады апаратнага паскарэння: {}"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:187
+#: rustconn/src/dialogs/settings/clients_tab.rs:230
 msgid "Refresh client detection"
 msgstr "Абнавіць выяўленне кліентаў"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:290
+#: rustconn/src/dialogs/settings/clients_tab.rs:333
 #: rustconn/src/dialogs/settings/secrets_tab/detection.rs:79
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:772
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1016
@@ -7748,11 +7785,11 @@ msgstr "Абнавіць выяўленне кліентаў"
 msgid "Checking…"
 msgstr "Праверка…"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:320
+#: rustconn/src/dialogs/settings/clients_tab.rs:363
 msgid "H.264 codec (Cisco OpenH264)"
 msgstr "Кодэк H.264 (Cisco OpenH264)"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:322
+#: rustconn/src/dialogs/settings/clients_tab.rs:365
 msgid ""
 "Enables H.264 in RDP graphics (GFX) sessions. Fetched on demand from "
 "openh264.org under Cisco's binary licence."
@@ -7760,21 +7797,21 @@ msgstr ""
 "Уключае H.264 у сеансах графікі RDP (GFX). Спампоўваецца пры патрэбе з "
 "openh264.org паводле бінарнай ліцэнзіі Cisco."
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:337
-#: rustconn/src/dialogs/settings/clients_tab.rs:485
+#: rustconn/src/dialogs/settings/clients_tab.rs:380
+#: rustconn/src/dialogs/settings/clients_tab.rs:528
 msgid "Installed ✓"
 msgstr "Усталявана ✓"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:352
-#: rustconn/src/dialogs/settings/clients_tab.rs:434
+#: rustconn/src/dialogs/settings/clients_tab.rs:395
+#: rustconn/src/dialogs/settings/clients_tab.rs:477
 msgid "Download"
 msgstr "Спампаваць"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:397
+#: rustconn/src/dialogs/settings/clients_tab.rs:440
 msgid "Remove failed"
 msgstr "Не ўдалося выдаліць"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:425
+#: rustconn/src/dialogs/settings/clients_tab.rs:468
 msgid ""
 "This downloads the OpenH264 Video Codec provided by Cisco Systems, Inc. "
 "from:\n"
@@ -7801,17 +7838,17 @@ msgstr ""
 "\n"
 "Спампаваць?"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:432
+#: rustconn/src/dialogs/settings/clients_tab.rs:475
 msgid "Download H.264 codec?"
 msgstr "Спампаваць кодэк H.264?"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:463
+#: rustconn/src/dialogs/settings/clients_tab.rs:506
 #: rustconn/src/embedded_rdp/mod.rs:1933
 #: rustconn/src/window/network_tools/remote_edit.rs:137
 msgid "Downloading…"
 msgstr "Спампоўка…"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:487
+#: rustconn/src/dialogs/settings/clients_tab.rs:530
 msgid ""
 "H.264 is active for new RDP connections. Open sessions keep their current "
 "path until reconnected."
@@ -7819,27 +7856,27 @@ msgstr ""
 "H.264 актыўны для новых злучэнняў RDP. Адкрытыя сеансы захоўваюць бягучы "
 "шлях да перазлучэння."
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:495
+#: rustconn/src/dialogs/settings/clients_tab.rs:538
 msgid "Download failed"
 msgstr "Не ўдалося спампаваць"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:506
+#: rustconn/src/dialogs/settings/clients_tab.rs:549
 msgid "Download failed: {}"
 msgstr "Не ўдалося спампаваць: {}"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:540
+#: rustconn/src/dialogs/settings/clients_tab.rs:583
 msgid "Using embedded {} (external not found)"
 msgstr "Выкарыстоўваю ўбудаваны {} (знешні не знойдзены)"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:573
+#: rustconn/src/dialogs/settings/clients_tab.rs:616
 msgid "Using embedded client"
 msgstr "Выкарыстоўваю ўбудаваны кліент"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:578
+#: rustconn/src/dialogs/settings/clients_tab.rs:621
 msgid "Not found"
 msgstr "Не знойдзена"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:608
+#: rustconn/src/dialogs/settings/clients_tab.rs:651
 msgid "Embedded"
 msgstr "Убудаваны"
 
@@ -8132,12 +8169,15 @@ msgid "Restore"
 msgstr "Аднавіць"
 
 #: rustconn/src/dialogs/settings/mod.rs:651
-msgid "Restored files but failed to reload settings. Please restart."
+msgid ""
+"The files were restored, but the settings could not be reloaded. Restart "
+"RustConn to apply them."
 msgstr ""
-"Файлы адноўлены, але не ўдалося перазагрузіць налады. Перазапусціце праграму."
+"Файлы адноўлены, але налады не ўдалося перазагрузіць. Перазапусціце "
+"RustConn, каб ужыць іх."
 
 #: rustconn/src/dialogs/settings/mod.rs:666
-msgid "Settings restored"
+msgid "Settings Restored"
 msgstr "Налады адноўлены"
 
 #: rustconn/src/dialogs/settings/mod.rs:668
@@ -8146,11 +8186,11 @@ msgstr ""
 "Адноўлена {} файлаў. Перазапусці RustConn, каб прымяніць адноўленыя налады."
 
 #: rustconn/src/dialogs/settings/mod.rs:672
-msgid "Restart later"
+msgid "Restart Later"
 msgstr "Перазапусціць пазней"
 
 #: rustconn/src/dialogs/settings/mod.rs:673
-msgid "Quit now"
+msgid "Quit Now"
 msgstr "Выйсці зараз"
 
 #: rustconn/src/dialogs/settings/mod.rs:694
@@ -9363,7 +9403,7 @@ msgid "Not available"
 msgstr "Недаступна"
 
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:269
-#: rustconn/src/dialogs/tunnel.rs:415 rustconn/src/window/remote_script.rs:1737
+#: rustconn/src/dialogs/tunnel.rs:415 rustconn/src/window/remote_script.rs:1783
 msgid "Running"
 msgstr "Працуе"
 
@@ -10279,10 +10319,11 @@ msgstr "Статыстыка"
 msgid "SSH Tunnel Manager"
 msgstr "Кіраўнік тунэляў SSH"
 
-#: rustconn/src/dialogs/shortcuts.rs:197 rustconn/src/sidebar_ui.rs:424
-#: rustconn/src/sidebar_ui.rs:615 rustconn/src/sidebar_ui.rs:765
-msgid "Run Local Script…"
-msgstr "Запусціць лакальны скрыпт…"
+#: rustconn/src/dialogs/shortcuts.rs:197
+#: rustconn/src/window/remote_script.rs:965
+#: rustconn/src/window/remote_script.rs:1003
+msgid "Run Local Script"
+msgstr "Запусціць лакальны скрыпт"
 
 #: rustconn/src/dialogs/shortcuts.rs:199 rustconn/src/sidebar_ui.rs:766
 #: rustconn/src/sidebar_ui.rs:1316
@@ -10311,7 +10352,7 @@ msgstr "Уставіць"
 msgid "Find in Terminal"
 msgstr "Знайсці ў тэрмінале"
 
-#: rustconn/src/dialogs/shortcuts.rs:211 rustconn/src/dialogs/shortcuts.rs:815
+#: rustconn/src/dialogs/shortcuts.rs:211 rustconn/src/dialogs/shortcuts.rs:814
 #: rustconn/src/terminal/tab_menu.rs:141
 msgid "Close Tab"
 msgstr "Закрыць укладку"
@@ -10885,7 +10926,6 @@ msgid "Filter by protocol:"
 msgstr "Фільтр па пратаколе:"
 
 #: rustconn/src/dialogs/template_manager.rs:69
-#: rustconn/src/window/remote_script.rs:501
 msgid "All"
 msgstr "Усе"
 
@@ -11672,7 +11712,7 @@ msgid "{} connections"
 msgstr "{} злучэнняў"
 
 #: rustconn/src/embedded.rs:66 rustconn/src/embedded_vnc/ui.rs:367
-#: rustconn/src/session/vnc.rs:188 rustconn/src/session/vnc.rs:250
+#: rustconn/src/session/vnc.rs:243
 msgid "Connecting…"
 msgstr "Злучэнне…"
 
@@ -11981,11 +12021,11 @@ msgstr ""
 "выкарыстоўваецца FreeRDP."
 
 #: rustconn/src/embedded_rdp/connection.rs:867
-#: rustconn/src/embedded_rdp/connection.rs:3052
+#: rustconn/src/embedded_rdp/connection.rs:3064
 msgid "Connection cancelled because the server requires legacy RDP security."
 msgstr "Злучэнне скасавана, бо сервер патрабуе састарэлы механізм бяспекі RDP."
 
-#: rustconn/src/embedded_rdp/connection.rs:982
+#: rustconn/src/embedded_rdp/connection.rs:994
 msgid ""
 "Custom FreeRDP arguments are ignored by the embedded "
 "client.                          Set the RDP client mode to External to "
@@ -11994,11 +12034,11 @@ msgstr ""
 "Убудаваны кліент ігнаруе ўласныя аргументы FreeRDP. Каб іх ужыць, "
 "пераключыце рэжым кліента RDP на «Знешні»."
 
-#: rustconn/src/embedded_rdp/connection.rs:2423
+#: rustconn/src/embedded_rdp/connection.rs:2435
 msgid "The server refused the shared folder “{}”"
 msgstr "Сервер адхіліў агульную тэчку «{}»"
 
-#: rustconn/src/embedded_rdp/connection.rs:2489
+#: rustconn/src/embedded_rdp/connection.rs:2501
 msgid ""
 "H.264 is off — the installed OpenH264 isn't a Cisco build. Open Settings → "
 "Connection → Media Codecs to download it."
@@ -12006,7 +12046,7 @@ msgstr ""
 "H.264 выключана — усталяваны OpenH264 не з'яўляецца зборкай Cisco. Адкрыйце "
 "Налады → Злучэнне → Медыякодэкі, каб спампаваць яго."
 
-#: rustconn/src/embedded_rdp/connection.rs:2493
+#: rustconn/src/embedded_rdp/connection.rs:2505
 msgid ""
 "H.264 is off — no OpenH264 codec is installed. Open Settings → Connection → "
 "Media Codecs to download it."
@@ -12014,7 +12054,7 @@ msgstr ""
 "H.264 выключана — кодэк OpenH264 не ўсталяваны. Адкрыйце Налады → Злучэнне → "
 "Медыякодэкі, каб спампаваць яго."
 
-#: rustconn/src/embedded_rdp/connection.rs:2497
+#: rustconn/src/embedded_rdp/connection.rs:2509
 msgid ""
 "H.264 is off — the OpenH264 codec could not be loaded. Open Settings → "
 "Connection → Media Codecs to re-download it."
@@ -12022,15 +12062,15 @@ msgstr ""
 "H.264 выключана — не ўдалося загрузіць кодэк OpenH264. Адкрыйце Налады → "
 "Злучэнне → Медыякодэкі, каб спампаваць яго паўторна."
 
-#: rustconn/src/embedded_rdp/connection.rs:2707
+#: rustconn/src/embedded_rdp/connection.rs:2719
 msgid "Connection lost. Reconnecting (attempt {} of {})…"
 msgstr "Злучэнне страчана. Перазлучэнне (спроба {} з {})…"
 
-#: rustconn/src/embedded_rdp/connection.rs:3089
+#: rustconn/src/embedded_rdp/connection.rs:3101
 msgid "Could not prepare the external RDP compatibility client."
 msgstr "Не ўдалося падрыхтаваць знешні RDP-кліент для сумяшчальнасці."
 
-#: rustconn/src/embedded_rdp/connection.rs:3103
+#: rustconn/src/embedded_rdp/connection.rs:3115
 msgid ""
 "The server offers only legacy RDP security, so the session opened in the "
 "external RDP client. To open it here, turn on TLS on the server, for example "
@@ -12040,40 +12080,40 @@ msgstr ""
 "RDP-кліенце. Каб адкрываць яго тут, уключыце TLS на серверы, напрыклад "
 "security_layer=tls у xrdp.ini."
 
-#: rustconn/src/embedded_rdp/connection.rs:3106
+#: rustconn/src/embedded_rdp/connection.rs:3118
 msgid "Using external RDP client (server requires RDS licensing)"
 msgstr "Выкарыстоўваецца знешні RDP-кліент (сервер патрабуе ліцэнзаванне RDS)"
 
-#: rustconn/src/embedded_rdp/connection.rs:3108
+#: rustconn/src/embedded_rdp/connection.rs:3120
 msgid "Using external RDP client (server incompatible)"
 msgstr "Выкарыстоўваецца знешні RDP-кліент (сервер несумяшчальны)"
 
-#: rustconn/src/embedded_rdp/connection.rs:3126
-#: rustconn/src/embedded_rdp/connection.rs:3736
+#: rustconn/src/embedded_rdp/connection.rs:3138
+#: rustconn/src/embedded_rdp/connection.rs:3748
 msgid "The external RDP client could not be started."
 msgstr "Не ўдалося запусціць знешні RDP-кліент."
 
-#: rustconn/src/embedded_rdp/connection.rs:3164
+#: rustconn/src/embedded_rdp/connection.rs:3176
 msgid ""
 "Could not start the external RDP client. Install FreeRDP 3 and try again."
 msgstr ""
 "Не ўдалося запусціць знешні RDP-кліент. Усталюйце FreeRDP 3 і паспрабуйце "
 "зноў."
 
-#: rustconn/src/embedded_rdp/connection.rs:3246
+#: rustconn/src/embedded_rdp/connection.rs:3258
 msgid "TLS connection failed. The server may not support this security level."
 msgstr "Збой TLS-злучэння. Сервер можа не падтрымліваць гэты ўзровень бяспекі."
 
-#: rustconn/src/embedded_rdp/connection.rs:3250
+#: rustconn/src/embedded_rdp/connection.rs:3262
 msgid "Connection refused. Check host and port."
 msgstr "Злучэнне адхілена. Праверце хост і порт."
 
-#: rustconn/src/embedded_rdp/connection.rs:3253
+#: rustconn/src/embedded_rdp/connection.rs:3265
 #: rustconn/src/embedded_web/mod.rs:653
 msgid "Connection timed out. Check that the host is reachable."
 msgstr "Час злучэння выйшаў. Праверце, ці даступны хост."
 
-#: rustconn/src/embedded_rdp/connection.rs:3280
+#: rustconn/src/embedded_rdp/connection.rs:3292
 msgid ""
 "Account restrictions refused this sign-in. Protected Users members cannot "
 "use NTLM: turn on Kerberos Authentication in the connection's RDP settings."
@@ -12082,13 +12122,13 @@ msgstr ""
 "Protected Users не могуць выкарыстоўваць NTLM: уключыце аўтэнтыфікацыю "
 "Kerberos у наладах RDP гэтага злучэння."
 
-#: rustconn/src/embedded_rdp/connection.rs:3283
+#: rustconn/src/embedded_rdp/connection.rs:3295
 msgid "Authentication failed: account restrictions prevent this login."
 msgstr ""
 "Аўтэнтыфікацыя не ўдалася: абмежаванні ўліковага запісу перашкаджаюць "
 "уваходу."
 
-#: rustconn/src/embedded_rdp/connection.rs:3286
+#: rustconn/src/embedded_rdp/connection.rs:3298
 msgid ""
 "The password must be changed before the first sign-in. Change it or ask the "
 "server administrator to reset it, then connect again."
@@ -12096,12 +12136,12 @@ msgstr ""
 "Пароль трэба змяніць перад першым уваходам. Змяніце яго або папрасіце "
 "адміністратара сервера скінуць яго, а потым падключыцеся зноў."
 
-#: rustconn/src/embedded_rdp/connection.rs:3289
+#: rustconn/src/embedded_rdp/connection.rs:3301
 msgid "The account is disabled. Ask the server administrator to enable it."
 msgstr ""
 "Уліковы запіс адключаны. Папрасіце адміністратара сервера ўключыць яго."
 
-#: rustconn/src/embedded_rdp/connection.rs:3292
+#: rustconn/src/embedded_rdp/connection.rs:3304
 msgid ""
 "The account is locked out after too many failed sign-ins. Wait for the "
 "lockout to end or ask the server administrator to unlock it."
@@ -12110,7 +12150,7 @@ msgstr ""
 "Пачакайце, пакуль блакаванне скончыцца, або папрасіце адміністратара сервера "
 "разблакаваць яго."
 
-#: rustconn/src/embedded_rdp/connection.rs:3295
+#: rustconn/src/embedded_rdp/connection.rs:3307
 msgid ""
 "The password has expired. Change it or ask the server administrator to reset "
 "it, then connect again."
@@ -12118,23 +12158,23 @@ msgstr ""
 "Тэрмін дзеяння пароля скончыўся. Змяніце яго або папрасіце адміністратара "
 "сервера скінуць яго, а потым падключыцеся зноў."
 
-#: rustconn/src/embedded_rdp/connection.rs:3297
+#: rustconn/src/embedded_rdp/connection.rs:3309
 msgid "Authentication failed: account has expired."
 msgstr "Памылка аўтэнтыфікацыі: тэрмін дзеяння ўліковага запісу скончыўся."
 
-#: rustconn/src/embedded_rdp/connection.rs:3299
+#: rustconn/src/embedded_rdp/connection.rs:3311
 msgid "Authentication failed: account is disabled, locked out or expired."
 msgstr ""
 "Збой аўтэнтыфікацыі: уліковы запіс адключаны, заблакіраваны або "
 "пратэрмінаваны."
 
-#: rustconn/src/embedded_rdp/connection.rs:3302
+#: rustconn/src/embedded_rdp/connection.rs:3314
 msgid "Authentication failed: user is not allowed to log on to this computer."
 msgstr ""
 "Памылка аўтэнтыфікацыі: карыстальніку не дазволена ўваходзіць на гэты "
 "камп'ютар."
 
-#: rustconn/src/embedded_rdp/connection.rs:3306
+#: rustconn/src/embedded_rdp/connection.rs:3318
 msgid ""
 "No Kerberos KDC was found for the {} realm. Enter a KDC Address in the "
 "connection's RDP settings or add the realm to /etc/krb5.conf."
@@ -12142,8 +12182,8 @@ msgstr ""
 "Не знойдзены Kerberos KDC для вобласці {}. Увядзіце адрас KDC у наладах RDP "
 "гэтага злучэння або дадайце вобласць у /etc/krb5.conf."
 
-#: rustconn/src/embedded_rdp/connection.rs:3310
-#: rustconn/src/embedded_rdp/connection.rs:3350
+#: rustconn/src/embedded_rdp/connection.rs:3322
+#: rustconn/src/embedded_rdp/connection.rs:3362
 msgid ""
 "Kerberos needs the DNS domain. Enter it in the Domain field, for example "
 "EXAMPLE.COM."
@@ -12151,7 +12191,7 @@ msgstr ""
 "Для Kerberos патрэбны DNS-дамен. Увядзіце яго ў поле «Дамен», напрыклад "
 "EXAMPLE.COM."
 
-#: rustconn/src/embedded_rdp/connection.rs:3314
+#: rustconn/src/embedded_rdp/connection.rs:3326
 msgid ""
 "Could not reach the Kerberos KDC. Enter a domain controller's name or IP "
 "address as the KDC Address in the connection's RDP settings."
@@ -12159,7 +12199,7 @@ msgstr ""
 "Не ўдалося звязацца з Kerberos KDC. Увядзіце імя або IP-адрас кантролера "
 "дамена ў якасці адраса KDC у наладах RDP гэтага злучэння."
 
-#: rustconn/src/embedded_rdp/connection.rs:3317
+#: rustconn/src/embedded_rdp/connection.rs:3329
 msgid ""
 "Kerberos sign-in failed: this computer's clock differs from the domain's by "
 "more than five minutes. Synchronize the clock and try again."
@@ -12168,7 +12208,7 @@ msgstr ""
 "гадзінніка дамена больш чым на пяць хвілін. Сінхранізуйце гадзіннік і "
 "паўтарыце спробу."
 
-#: rustconn/src/embedded_rdp/connection.rs:3320
+#: rustconn/src/embedded_rdp/connection.rs:3332
 msgid ""
 "The domain does not know this server by the name in Host. Connect by the "
 "server's DNS name, as registered in the domain."
@@ -12176,11 +12216,11 @@ msgstr ""
 "Дамен не распазнае гэты сервер пад імем, указаным у полі «Вузел». "
 "Падключыцеся па DNS-імені сервера, як яно зарэгістравана ў дамене."
 
-#: rustconn/src/embedded_rdp/connection.rs:3322
+#: rustconn/src/embedded_rdp/connection.rs:3334
 msgid "NLA authentication failed. Check username and password."
 msgstr "Памылка аўтэнтыфікацыі NLA. Праверце імя карыстальніка і пароль."
 
-#: rustconn/src/embedded_rdp/connection.rs:3344
+#: rustconn/src/embedded_rdp/connection.rs:3356
 msgid ""
 "Kerberos needs the server's DNS name. Connecting by IP address or through an "
 "SSH tunnel fails."
@@ -12188,7 +12228,7 @@ msgstr ""
 "Для Kerberos патрэбна DNS-імя сервера. Падключэнне па IP-адрасе або праз "
 "тунэль SSH завяршаецца збоем."
 
-#: rustconn/src/embedded_rdp/connection.rs:3347
+#: rustconn/src/embedded_rdp/connection.rs:3359
 msgid ""
 "Kerberos needs the DNS domain, for example EXAMPLE.COM, not the short domain "
 "name."
@@ -12196,11 +12236,11 @@ msgstr ""
 "Для Kerberos патрэбны DNS-дамен, напрыклад EXAMPLE.COM, а не кароткае імя "
 "дамена."
 
-#: rustconn/src/embedded_rdp/connection.rs:3763
+#: rustconn/src/embedded_rdp/connection.rs:3775
 msgid "RDP session will open in an external window"
 msgstr "Сеанс RDP адкрыецца ў знешнім акне"
 
-#: rustconn/src/embedded_rdp/connection.rs:3792
+#: rustconn/src/embedded_rdp/connection.rs:3804
 msgid "Failed to start FreeRDP: {}"
 msgstr "Не ўдалося запусціць FreeRDP: {}"
 
@@ -12487,8 +12527,8 @@ msgstr "Запуск RDP…"
 msgid "RDP session running in external window"
 msgstr "Сеанс RDP працуе ў знешнім акне"
 
-#: rustconn/src/embedded_rdp/ui.rs:185 rustconn/src/session/vnc.rs:352
-#: rustconn/src/sidebar/view.rs:903 rustconn/src/window/remote_script.rs:579
+#: rustconn/src/embedded_rdp/ui.rs:185 rustconn/src/session/vnc.rs:345
+#: rustconn/src/sidebar/view.rs:903 rustconn/src/window/remote_script.rs:586
 #: rustconn/src/window/session_start.rs:546
 #: rustconn/src/window/session_start.rs:674
 msgid "Connection failed"
@@ -12522,16 +12562,15 @@ msgstr "Выкарыстоўваецца знешні праглядальнік
 
 #: rustconn/src/embedded_vnc/ui.rs:366 rustconn/src/embedded_web/mod.rs:373
 #: rustconn/src/embedded_web/mod.rs:596 rustconn/src/session/vnc.rs:102
-#: rustconn/src/session/vnc.rs:187 rustconn/src/session/vnc.rs:448
+#: rustconn/src/session/vnc.rs:441
 msgid "Disconnected"
 msgstr "Адлучана"
 
-#: rustconn/src/embedded_vnc/ui.rs:369 rustconn/src/session/vnc.rs:337
+#: rustconn/src/embedded_vnc/ui.rs:369 rustconn/src/session/vnc.rs:330
 msgid "Session running in external window"
 msgstr "Сеанс працуе ў знешнім акне"
 
-#: rustconn/src/embedded_vnc/ui.rs:372 rustconn/src/session/vnc.rs:190
-#: rustconn/src/session/vnc.rs:209
+#: rustconn/src/embedded_vnc/ui.rs:372 rustconn/src/session/vnc.rs:202
 msgid "Connection error"
 msgstr "Памылка злучэння"
 
@@ -12861,11 +12900,15 @@ msgstr ""
 msgid "Script error: {}"
 msgstr "Памылка скрыпту: {}"
 
-#: rustconn/src/script_runner.rs:1023
+#: rustconn/src/script_runner.rs:869
+msgid "Continue"
+msgstr "Працягнуць"
+
+#: rustconn/src/script_runner.rs:1029
 msgid "Could not start script “{}”: {}"
 msgstr "Не ўдалося запусціць скрыпт «{}»: {}"
 
-#: rustconn/src/script_runner.rs:1031
+#: rustconn/src/script_runner.rs:1037
 msgid "Auto-run script “{}” could not be loaded: {}"
 msgstr "Не ўдалося загрузіць скрыпт аўтазапуску «{}»: {}"
 
@@ -13129,6 +13172,11 @@ msgstr "Злучэнне"
 #: rustconn/src/sidebar_ui.rs:420 rustconn/src/window/clusters.rs:380
 msgid "Connect All"
 msgstr "Злучыць усё"
+
+#: rustconn/src/sidebar_ui.rs:424 rustconn/src/sidebar_ui.rs:615
+#: rustconn/src/sidebar_ui.rs:765
+msgid "Run Local Script…"
+msgstr "Запусціць лакальны скрыпт…"
 
 #: rustconn/src/sidebar_ui.rs:433
 msgid "New Connection in Group"
@@ -16088,12 +16136,12 @@ msgstr "Прыняць новы сертыфікат"
 msgid "Waiting"
 msgstr "Чакае"
 
-#: rustconn/src/window/remote_script.rs:155
+#: rustconn/src/window/remote_script.rs:156
 msgid "ssh was not found. Install OpenSSH to run scripts on SSH hosts."
 msgstr ""
 "ssh не знойдзены. Усталюйце OpenSSH, каб запускаць скрыпты на SSH-вузлах."
 
-#: rustconn/src/window/remote_script.rs:158
+#: rustconn/src/window/remote_script.rs:159
 msgid ""
 "python3 was not found. Install Python 3 with the pywinrm library to run "
 "scripts on WinRM hosts."
@@ -16101,7 +16149,7 @@ msgstr ""
 "python3 не знойдзены. Усталюйце Python 3 з бібліятэкай pywinrm, каб "
 "запускаць скрыпты на WinRM-вузлах."
 
-#: rustconn/src/window/remote_script.rs:161
+#: rustconn/src/window/remote_script.rs:162
 msgid ""
 "The pywinrm library is not installed. Install pywinrm in Menu → Components "
 "to run scripts on WinRM hosts."
@@ -16109,7 +16157,7 @@ msgstr ""
 "Бібліятэка pywinrm не ўсталяваная. Усталюйце pywinrm у Меню → Кампаненты, "
 "каб запускаць скрыпты на WinRM-вузлах."
 
-#: rustconn/src/window/remote_script.rs:164
+#: rustconn/src/window/remote_script.rs:165
 msgid ""
 "The pywinrm library is not installed. Install python3-winrm from your "
 "distribution, or run: pip install pywinrm"
@@ -16117,67 +16165,68 @@ msgstr ""
 "Бібліятэка pywinrm не ўсталяваная. Усталюйце python3-winrm з вашага "
 "дыстрыбутыва або выканайце: pip install pywinrm"
 
-#: rustconn/src/window/remote_script.rs:167
+#: rustconn/src/window/remote_script.rs:168
 msgid "WinRM needs a password, and none is saved or entered for this host"
 msgstr "WinRM патрабуе пароль, а для гэтага вузла ён не захаваны і не ўведзены"
 
-#: rustconn/src/window/remote_script.rs:170
+#: rustconn/src/window/remote_script.rs:171
 msgid "This host cannot be reached with ssh: {}"
 msgstr "Да гэтага вузла нельга дабрацца праз ssh: {}"
 
-#: rustconn/src/window/remote_script.rs:173
+#: rustconn/src/window/remote_script.rs:174
 msgid "The password could not be handed to ssh: {}"
 msgstr "Не ўдалося перадаць пароль ssh: {}"
 
-#: rustconn/src/window/remote_script.rs:176
+#: rustconn/src/window/remote_script.rs:177
 msgid "The SSH tunnel through the jump host could not be opened: {}"
 msgstr "Не ўдалося адкрыць SSH-тунэль праз прамежкавы вузел: {}"
 
-#: rustconn/src/window/remote_script.rs:180
+#: rustconn/src/window/remote_script.rs:181
 msgid "The WinRM request could not be prepared: {}"
 msgstr "Не ўдалося падрыхтаваць запыт WinRM: {}"
 
-#: rustconn/src/window/remote_script.rs:183
+#: rustconn/src/window/remote_script.rs:184
 msgid "{} could not be started: {}"
 msgstr "Не ўдалося запусціць {}: {}"
 
-#: rustconn/src/window/remote_script.rs:185
+#: rustconn/src/window/remote_script.rs:186
 msgid "A session script needs an SSH connection, not WinRM"
 msgstr "Скрыпту сеанса патрэбна злучэнне SSH, а не WinRM"
 
-#: rustconn/src/window/remote_script.rs:205
+#: rustconn/src/window/remote_script.rs:206
 msgid "The script could not be read"
 msgstr "Не ўдалося прачытаць скрыпт"
 
-#: rustconn/src/window/remote_script.rs:206
+#: rustconn/src/window/remote_script.rs:207
 msgid "Choose a script file, not a folder"
 msgstr "Выберыце файл скрыпту, а не папку"
 
-#: rustconn/src/window/remote_script.rs:207
+#: rustconn/src/window/remote_script.rs:208
 msgid "The script is empty"
 msgstr "Скрыпт пусты"
 
-#: rustconn/src/window/remote_script.rs:209
+#: rustconn/src/window/remote_script.rs:210
 msgid "The script is larger than {}"
 msgstr "Скрыпт большы за {}"
 
-#: rustconn/src/window/remote_script.rs:212
+#: rustconn/src/window/remote_script.rs:213
 msgid "This is a binary file, not a script"
 msgstr "Гэта двайковы файл, а не скрыпт"
 
-#: rustconn/src/window/remote_script.rs:331
-#: rustconn/src/window/remote_script.rs:416
-#: rustconn/src/window/remote_script.rs:533
-#: rustconn/src/window/remote_script.rs:970
-#: rustconn/src/window/remote_script.rs:974
+#: rustconn/src/window/remote_script.rs:332
+#: rustconn/src/window/remote_script.rs:417
+#: rustconn/src/window/remote_script.rs:534
+#: rustconn/src/window/remote_script.rs:982
+#: rustconn/src/window/remote_script.rs:986
+#: rustconn/src/window/remote_script.rs:1360
 msgid "Hosts"
 msgstr "Вузлы"
 
-#: rustconn/src/window/remote_script.rs:341
+#: rustconn/src/window/remote_script.rs:342
 msgid "Passwords"
 msgstr "Паролі"
 
-#: rustconn/src/window/remote_script.rs:343
+#: rustconn/src/window/remote_script.rs:344
 msgid ""
 "For hosts set to ask at connect. A host whose field is empty gets no "
 "password."
@@ -16185,58 +16234,67 @@ msgstr ""
 "Для вузлоў, якія пытаюць пароль пры падключэнні. Вузел з пустым полем не "
 "атрымае пароля."
 
-#: rustconn/src/window/remote_script.rs:349
+#: rustconn/src/window/remote_script.rs:350
 msgid "Use One Password for All Hosts"
 msgstr "Адзін пароль для ўсіх вузлоў"
 
-#: rustconn/src/window/remote_script.rs:352
+#: rustconn/src/window/remote_script.rs:353
 msgid "Password for All Hosts"
 msgstr "Пароль для ўсіх вузлоў"
 
-#: rustconn/src/window/remote_script.rs:407
+#: rustconn/src/window/remote_script.rs:408
 msgid "Hosts (not using SSH, left out: {})"
 msgstr "Хосты (не праз SSH, прапушчаны: {})"
 
-#: rustconn/src/window/remote_script.rs:412
+#: rustconn/src/window/remote_script.rs:413
 msgid "Hosts (not using SSH or WinRM, left out: {})"
 msgstr "Вузлы (без SSH або WinRM, прапушчана: {})"
 
-#: rustconn/src/window/remote_script.rs:574
+#: rustconn/src/window/remote_script.rs:539
+#: rustconn/src/window/remote_script.rs:739
+msgid "Select"
+msgstr "Абраць"
+
+#: rustconn/src/window/remote_script.rs:580
 msgid "Succeeded"
 msgstr "Паспяхова"
 
-#: rustconn/src/window/remote_script.rs:576
+#: rustconn/src/window/remote_script.rs:582
 msgid "Failed with exit code {}"
 msgstr "Памылка, код выхаду {}"
 
-#: rustconn/src/window/remote_script.rs:578
+#: rustconn/src/window/remote_script.rs:584
 msgid "Stopped by a signal"
 msgstr "Спынена сігналам"
 
-#: rustconn/src/window/remote_script.rs:580
+#: rustconn/src/window/remote_script.rs:585
+msgid "Stopped on a script error"
+msgstr "Спынена з-за памылкі скрыпту"
+
+#: rustconn/src/window/remote_script.rs:587
 msgid "Timed out"
 msgstr "Час скончыўся"
 
-#: rustconn/src/window/remote_script.rs:581
-#: rustconn/src/window/remote_script.rs:1488
+#: rustconn/src/window/remote_script.rs:588
+#: rustconn/src/window/remote_script.rs:1530
 msgid "Cancelled"
 msgstr "Скасавана"
 
-#: rustconn/src/window/remote_script.rs:582
+#: rustconn/src/window/remote_script.rs:589
 msgid "Could not start"
 msgstr "Не ўдалося запусціць"
 
-#: rustconn/src/window/remote_script.rs:651
-#: rustconn/src/window/remote_script.rs:848
+#: rustconn/src/window/remote_script.rs:658
+#: rustconn/src/window/remote_script.rs:860
 msgid "Choose File"
 msgstr "Выбраць файл"
 
-#: rustconn/src/window/remote_script.rs:727
-#: rustconn/src/window/remote_script.rs:841
+#: rustconn/src/window/remote_script.rs:734
+#: rustconn/src/window/remote_script.rs:853
 msgid "Available Scripts"
 msgstr "Даступныя скрыпты"
 
-#: rustconn/src/window/remote_script.rs:792
+#: rustconn/src/window/remote_script.rs:804
 msgid ""
 "A .rsc script runs like Tools → Scripts, in one session per SSH host. A "
 "question with the same text is asked once for every host, its own log files "
@@ -16248,7 +16306,7 @@ msgstr ""
 "хостаў, уласныя файлы журнала не ствараюцца (гэты запуск захоўвае вывад "
 "кожнага хоста), а хасты WinRM прапускаюцца."
 
-#: rustconn/src/window/remote_script.rs:795
+#: rustconn/src/window/remote_script.rs:807
 msgid ""
 "A .ps1 file runs in PowerShell on WinRM hosts; any other file runs with bash "
 "on SSH hosts, as the login user. Nothing is saved on the hosts. An SSH host "
@@ -16259,90 +16317,101 @@ msgstr ""
 "нічога не захоўваецца. Вузел SSH, да якога вы ніколі не падключаліся, "
 "адхіляецца, пакуль яго ключ невядомы."
 
-#: rustconn/src/window/remote_script.rs:828
+#: rustconn/src/window/remote_script.rs:840
 msgid "Script File"
 msgstr "Файл скрыпту"
 
-#: rustconn/src/window/remote_script.rs:858
+#: rustconn/src/window/remote_script.rs:870
 msgid "Hosts at Once"
 msgstr "Вузлоў адначасова"
 
-#: rustconn/src/window/remote_script.rs:861
+#: rustconn/src/window/remote_script.rs:873
 msgid "Time Limit per Host (minutes)"
 msgstr "Абмежаванне часу на вузел (хвіліны)"
 
-#: rustconn/src/window/remote_script.rs:901
+#: rustconn/src/window/remote_script.rs:913
 msgid "Script Output"
 msgstr "Вывад скрыпту"
 
-#: rustconn/src/window/remote_script.rs:953
-#: rustconn/src/window/remote_script.rs:991
-msgid "Run Local Script"
-msgstr "Запусціць лакальны скрыпт"
-
-#: rustconn/src/window/remote_script.rs:964
+#: rustconn/src/window/remote_script.rs:976
 msgid "Re-run Failed"
 msgstr "Паўтарыць няўдалыя"
 
-#: rustconn/src/window/remote_script.rs:1092
+#: rustconn/src/window/remote_script.rs:1104
 msgid "Output of {}"
 msgstr "Вывад {}"
 
-#: rustconn/src/window/remote_script.rs:1103
+#: rustconn/src/window/remote_script.rs:1115
 msgid "Choose Script"
 msgstr "Выбраць скрыпт"
 
-#: rustconn/src/window/remote_script.rs:1163
+#: rustconn/src/window/remote_script.rs:1175
 msgid "This session script is not valid text"
 msgstr "Гэты скрыпт сеанса не з'яўляецца карэктным тэкстам"
 
-#: rustconn/src/window/remote_script.rs:1173
+#: rustconn/src/window/remote_script.rs:1185
 msgid "This script starts or manages sessions; it cannot run on several hosts"
 msgstr ""
 "Гэты скрыпт запускае або кіруе сеансамі; ён не можа выконвацца на некалькіх "
 "хостах"
 
-#: rustconn/src/window/remote_script.rs:1184
+#: rustconn/src/window/remote_script.rs:1196
 msgid "This session script does not parse: {}"
 msgstr "Гэты скрыпт сеанса не разбіраецца: {}"
 
-#: rustconn/src/window/remote_script.rs:1203
+#: rustconn/src/window/remote_script.rs:1215
 msgid "None of the selected hosts can run this type of script"
 msgstr "Ніводзін з выбраных вузлоў не можа выканаць скрыпт такога тыпу"
 
-#: rustconn/src/window/remote_script.rs:1324
+#: rustconn/src/window/remote_script.rs:1337
 msgid "Run ‘{}’?"
 msgstr "Запусціць «{}»?"
 
-#: rustconn/src/window/remote_script.rs:1326
+#: rustconn/src/window/remote_script.rs:1339
 msgid ""
-"It will run on these hosts as their login users, and its changes cannot be "
-"undone: {}"
-msgstr ""
-"Скрыпт запусціцца на гэтых вузлах ад імя карыстальнікаў уваходу, і яго змены "
-"нельга адмяніць: {}"
+"It will run on {} host as its login user, and its changes cannot be undone."
+msgid_plural ""
+"It will run on {} hosts as their login users, and its changes cannot be "
+"undone."
+msgstr[0] ""
+"Скрыпт запусціцца на {} вузле ад імя карыстальніка ўваходу, і яго змены "
+"нельга адмяніць."
+msgstr[1] ""
+"Скрыпт запусціцца на {} вузлах ад імя карыстальнікаў уваходу, і яго змены "
+"нельга адмяніць."
+msgstr[2] ""
+"Скрыпт запусціцца на {} вузлах ад імя карыстальнікаў уваходу, і яго змены "
+"нельга адмяніць."
 
-#: rustconn/src/window/remote_script.rs:1712
+#: rustconn/src/window/remote_script.rs:1754
 msgid "Asked by {} — the answer is used for every host that asks it."
 msgstr "Запытаў {} — адказ выкарыстоўваецца для кожнага хоста, які яго задае."
 
-#: rustconn/src/window/remote_script.rs:1717
+#: rustconn/src/window/remote_script.rs:1759
 msgid "Asked by {} — this answer is used for this host only."
 msgstr "Запытаў {} — гэты адказ выкарыстоўваецца толькі для гэтага хоста."
 
-#: rustconn/src/window/remote_script.rs:1742
+#: rustconn/src/window/remote_script.rs:1788
 msgid "[further output dropped]"
 msgstr "[далейшы вывад адкінуты]"
 
-#: rustconn/src/window/remote_script.rs:1959
+#: rustconn/src/window/remote_script.rs:1922
+msgid "The output folder could not be created, so host output is not saved: {}"
+msgstr "Не ўдалося стварыць папку вываду, таму вывад вузлоў не захоўваецца: {}"
+
+#: rustconn/src/window/remote_script.rs:1963
+msgid "The output of {} could not be saved: {}"
+msgstr "Не ўдалося захаваць вывад {}: {}"
+
+#: rustconn/src/window/remote_script.rs:2011
 msgid "Succeeded: {}, not succeeded: {}"
 msgstr "Паспяхова: {}, няўдала: {}"
 
-#: rustconn/src/window/remote_script.rs:1979
+#: rustconn/src/window/remote_script.rs:2031
 msgid "Stop the Script?"
 msgstr "Спыніць скрыпт?"
 
-#: rustconn/src/window/remote_script.rs:1981
+#: rustconn/src/window/remote_script.rs:2033
 msgid ""
 "It is stopped on every host still running it, and the window closes. Changes "
 "it has already made stay in place."
@@ -16350,15 +16419,15 @@ msgstr ""
 "Скрыпт спыняецца на ўсіх вузлах, дзе ён яшчэ выконваецца, і акно "
 "закрываецца. Змены, якія ён ужо зрабіў, застаюцца."
 
-#: rustconn/src/window/remote_script.rs:1984
+#: rustconn/src/window/remote_script.rs:2036
 msgid "Keep Running"
 msgstr "Працягнуць выкананне"
 
-#: rustconn/src/window/remote_script.rs:1985
+#: rustconn/src/window/remote_script.rs:2037
 msgid "Stop and Close"
 msgstr "Спыніць і закрыць"
 
-#: rustconn/src/window/remote_script.rs:2026
+#: rustconn/src/window/remote_script.rs:2078
 msgid "Script finished. {}"
 msgstr "Скрыпт завершаны. {}"
 
@@ -16959,6 +17028,23 @@ msgstr "Менеджар злучэнняў"
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:11
 msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
+
+#~ msgid ""
+#~ "Start the session with keyboard and mouse input gated. Applies to the "
+#~ "embedded RDP client only; an external client (xfreerdp) is not affected. "
+#~ "The toolbar's View Only toggle can switch it back mid-session, and the "
+#~ "tab carries the View Only eye while it is on."
+#~ msgstr ""
+#~ "Пачаць сеанс з заблакаваным уводам з клавіятуры і мышы. Датычыць толькі "
+#~ "ўбудаванага RDP-кліента; вонкавы кліент (xfreerdp) не закранаецца. "
+#~ "Пераключальнік «Толькі прагляд» на панэлі інструментаў можа вярнуць увод "
+#~ "падчас сеанса, а пакуль рэжым уключаны, на ўкладцы бачны значок вока "
+#~ "«Толькі прагляд»."
+
+#~ msgid "Restored files but failed to reload settings. Please restart."
+#~ msgstr ""
+#~ "Файлы адноўлены, але не ўдалося перазагрузіць налады. Перазапусціце "
+#~ "праграму."
 
 #~ msgid "No SSH or WinRM connections are selected"
 #~ msgstr "Не выбрана ніводнага злучэння SSH або WinRM"

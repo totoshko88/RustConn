@@ -982,6 +982,12 @@ impl ScriptEngine {
     /// Delivers an `ask` dialog result.
     pub fn on_ask_result(&mut self, value: Option<String>) {
         if self.pending != PendingKind::Ask || self.finished {
+            // An answer nobody waits for any more (the run was stopped while
+            // the dialog was open) may be a hidden one: wipe it like the
+            // values the engine keeps.
+            if let Some(mut value) = value {
+                value.zeroize();
+            }
             return;
         }
         match value {

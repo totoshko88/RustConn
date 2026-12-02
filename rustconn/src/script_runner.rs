@@ -842,17 +842,22 @@ pub(crate) fn show_ask_dialog(
     let dialog = adw::AlertDialog::new(Some(prompt), subtitle);
 
     // `echo` is true for a normal, visible answer and false for `ask ... hide`.
-    // The masked branch also turns off the suggestion popover, which would
-    // otherwise offer completions of a value the user cannot see.
-    let entry = if echo {
-        gtk4::Entry::new()
-    } else {
+    // A hidden answer gets GTK's password entry: masked, with the peek icon
+    // and the Caps Lock warning, and no input hints for a value nobody sees.
+    let entry: gtk4::Editable = if echo {
         gtk4::Entry::builder()
-            .visibility(false)
-            .input_purpose(gtk4::InputPurpose::Password)
+            .activates_default(true)
             .build()
+            .upcast()
+    } else {
+        gtk4::PasswordEntry::builder()
+            .show_peek_icon(true)
+            .activates_default(true)
+            .build()
+            .upcast()
     };
-    entry.set_activates_default(true);
+    // The heading is the question; a screen reader reads it for the field too.
+    entry.update_property(&[gtk4::accessible::Property::Label(prompt)]);
     // A pre-filled answer is selected so typing replaces it and Enter keeps it.
     if let Some(default) = default {
         entry.set_text(default);
@@ -861,7 +866,8 @@ pub(crate) fn show_ask_dialog(
     dialog.set_extra_child(Some(&entry));
 
     dialog.add_response("cancel", &crate::i18n::i18n("Cancel"));
-    dialog.add_response("ok", &crate::i18n::i18n("OK"));
+    dialog.add_response("ok", &crate::i18n::i18n("Continue"));
+    dialog.set_response_appearance("ok", adw::ResponseAppearance::Suggested);
     dialog.set_default_response(Some("ok"));
     dialog.set_close_response("cancel");
 

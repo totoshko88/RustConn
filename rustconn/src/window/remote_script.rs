@@ -34,7 +34,7 @@ use super::protocols::{
 };
 use super::protocols_ssh::build_key_setup_launch;
 use super::types::SharedSidebar;
-use crate::i18n::{i18n, i18n_f};
+use crate::i18n::{i18n, i18n_f, ni18n_f};
 use crate::state::SharedAppState;
 use crate::utils::spawn_blocking_with_callback;
 
@@ -84,6 +84,7 @@ fn outcome_icon(outcome: ScriptOutcome) -> &'static str {
         ScriptOutcome::Succeeded => "object-select-symbolic",
         ScriptOutcome::TimedOut | ScriptOutcome::Cancelled => "dialog-warning-symbolic",
         ScriptOutcome::ScriptFailed { .. }
+        | ScriptOutcome::StepFailed
         | ScriptOutcome::ConnectionFailed
         | ScriptOutcome::NotStarted => "dialog-error-symbolic",
     }
@@ -498,8 +499,8 @@ fn open_picker(form: &Rc<TargetForm>, parent: &adw::Dialog) {
         });
     }
 
-    let all = gtk4::Button::with_label(&i18n("All"));
-    let none = gtk4::Button::with_label(&i18n("None"));
+    let all = gtk4::Button::with_label(&i18n("Select All"));
+    let none = gtk4::Button::with_label(&i18n("Deselect All"));
     for (button, active) in [(&all, true), (&none, false)] {
         button.add_css_class("flat");
         let checks = checks.clone();
@@ -535,9 +536,14 @@ fn open_picker(form: &Rc<TargetForm>, parent: &adw::Dialog) {
         .content_height(560)
         .build();
     let cancel = gtk4::Button::with_label(&i18n("Cancel"));
-    let select = gtk4::Button::with_label(&i18n("OK"));
+    let select = gtk4::Button::with_label(&i18n("Select"));
     select.add_css_class("suggested-action");
-    let header = adw::HeaderBar::new();
+    // Cancel is the way out, so the header carries no close button of its
+    // own: a ✕ beside Select would be a second, unlabelled Cancel.
+    let header = adw::HeaderBar::builder()
+        .show_start_title_buttons(false)
+        .show_end_title_buttons(false)
+        .build();
     header.pack_start(&cancel);
     header.pack_end(&select);
     let toolbar = adw::ToolbarView::new();
@@ -576,6 +582,7 @@ fn outcome_text(outcome: ScriptOutcome) -> String {
             i18n_f("Failed with exit code {}", &[&code.to_string()])
         }
         ScriptOutcome::ScriptFailed { code: None } => i18n("Stopped by a signal"),
+        ScriptOutcome::StepFailed => i18n("Stopped on a script error"),
         ScriptOutcome::ConnectionFailed => i18n("Connection failed"),
         ScriptOutcome::TimedOut => i18n("Timed out"),
         ScriptOutcome::Cancelled => i18n("Cancelled"),
@@ -729,9 +736,14 @@ fn open_script_picker(
         .content_height(600)
         .build();
     let cancel = gtk4::Button::with_label(&i18n("Cancel"));
-    let select = gtk4::Button::with_label(&i18n("OK"));
+    let select = gtk4::Button::with_label(&i18n("Select"));
     select.add_css_class("suggested-action");
-    let header = adw::HeaderBar::new();
+    // Cancel is the way out, so the header carries no close button of its
+    // own: a ✕ beside Select would be a second, unlabelled Cancel.
+    let header = adw::HeaderBar::builder()
+        .show_start_title_buttons(false)
+        .show_end_title_buttons(false)
+        .build();
     header.pack_start(&cancel);
     header.pack_end(&select);
     let toolbar = adw::ToolbarView::new();
@@ -1320,13 +1332,43 @@ fn confirm_and_start(
     options: RunOptions,
     password_rows: Vec<adw::PasswordEntryRow>,
 ) {
+    let count = u32::try_from(host_names.len()).unwrap_or(u32::MAX);
     let confirm = adw::AlertDialog::new(
         Some(&i18n_f("Run ‘{}’?", &[file_name.as_str()])),
-        Some(&i18n_f(
-            "It will run on these hosts as their login users, and its changes cannot be undone: {}",
-            &[&host_names.join(", ")],
+        Some(&ni18n_f(
+            "It will run on {} host as its login user, and its changes cannot be undone.",
+            "It will run on {} hosts as their login users, and its changes cannot be undone.",
+            count,
+            &[&count.to_string()],
         )),
     );
+    // The names go in a scrolled list, not the body: sixty of them joined
+    // with commas made the alert taller than the screen. Widened through the
+    // child, as gnome-hig.md describes for an AlertDialog that is read.
+    let names = gtk4::Label::builder()
+        .label(host_names.join("\n"))
+        .xalign(0.0)
+        .yalign(0.0)
+        .selectable(true)
+        .wrap(true)
+        .wrap_mode(gtk4::pango::WrapMode::WordChar)
+        .margin_top(6)
+        .margin_bottom(6)
+        .margin_start(12)
+        .margin_end(12)
+        .build();
+    names.update_property(&[gtk4::accessible::Property::Label(&i18n("Hosts"))]);
+    confirm.set_extra_child(Some(
+        &gtk4::ScrolledWindow::builder()
+            .hscrollbar_policy(gtk4::PolicyType::Never)
+            .min_content_width(320)
+            .max_content_width(520)
+            .propagate_natural_height(true)
+            .max_content_height(240)
+            .child(&names)
+            .css_classes(["card"])
+            .build(),
+    ));
     confirm.add_response("cancel", &i18n("Cancel"));
     confirm.add_response("run", &i18n("Run"));
     confirm.set_response_appearance("run", adw::ResponseAppearance::Destructive);
@@ -1725,7 +1767,11 @@ fn show_session_ask(view: &Rc<RunView>, request: AskRequest) {
         echo,
         default.as_deref(),
         move |answer| {
-            let _ = reply.send(answer);
+            // The host thread is gone (the run stopped): the answer, possibly
+            // a hidden one, comes back in the error and is wiped here.
+            if let Err(std::sync::mpsc::SendError(Some(mut unsent))) = reply.send(answer) {
+                zeroize::Zeroize::zeroize(&mut unsent);
+            }
         },
     );
 }
@@ -1872,7 +1918,10 @@ fn start_output_folder(view: &RunView, state: &SharedAppState, file_name: &str) 
             tracing::error!(%error, dir = %dir.display(), "could not create the script output folder");
             view.folder_icon
                 .set_icon_name(Some("dialog-warning-symbolic"));
-            view.folder_label.set_text(&error.to_string());
+            view.folder_label.set_text(&i18n_f(
+                "The output folder could not be created, so host output is not saved: {}",
+                &[&error.to_string()],
+            ));
             view.folder_label
                 .set_tooltip_text(Some(&dir.to_string_lossy()));
             view.folder_bar.set_visible(true);
@@ -1910,7 +1959,10 @@ fn write_host_output(view: &RunView, row: usize) {
         tracing::error!(%error, path = %path.display(), "could not write a host's script output");
         view.folder_icon
             .set_icon_name(Some("dialog-warning-symbolic"));
-        view.folder_label.set_text(&error.to_string());
+        view.folder_label.set_text(&i18n_f(
+            "The output of {} could not be saved: {}",
+            &[&name, &error.to_string()],
+        ));
         view.folder_label
             .set_tooltip_text(Some(&path.to_string_lossy()));
     }
@@ -2118,6 +2170,7 @@ mod tests {
         for outcome in [
             ScriptOutcome::ScriptFailed { code: Some(1) },
             ScriptOutcome::ScriptFailed { code: None },
+            ScriptOutcome::StepFailed,
             ScriptOutcome::ConnectionFailed,
             ScriptOutcome::TimedOut,
             ScriptOutcome::Cancelled,

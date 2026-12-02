@@ -347,6 +347,7 @@ fn outcome_text(outcome: ScriptOutcome) -> String {
         ScriptOutcome::Succeeded => "succeeded".to_string(),
         ScriptOutcome::ScriptFailed { code: Some(code) } => format!("failed with exit code {code}"),
         ScriptOutcome::ScriptFailed { code: None } => "stopped by a signal".to_string(),
+        ScriptOutcome::StepFailed => "stopped on a script error".to_string(),
         ScriptOutcome::ConnectionFailed => "connection failed".to_string(),
         ScriptOutcome::TimedOut => "timed out".to_string(),
         ScriptOutcome::Cancelled => "cancelled".to_string(),

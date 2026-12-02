@@ -194,7 +194,7 @@ fn i18n_markers() -> Vec<String> {
         i18n("Export"),
         i18n("Quick Connect"),
         i18n("Local Shell"),
-        i18n("Run Local Script…"),
+        i18n("Run Local Script"),
         i18n("Scripts"),
         i18n("Move to Group"),
         // Navigation
@@ -665,7 +665,6 @@ mod tests {
         "<Control><Shift>e",
         "<Control><Shift>q",
         "<Control><Shift>t",
-        "<Control><Alt>l",
         "<Control><Alt>s",
         "<Control>m",
         "<Control>e",

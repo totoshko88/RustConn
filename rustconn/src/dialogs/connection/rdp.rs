@@ -638,14 +638,15 @@ pub(super) fn create_rdp_options() -> (
     // View Only: start the session observing, input gated (mirrors the VNC
     // page's View Only switch). The embedded viewer's toolbar toggle can take
     // the session back mid-flight; this row is the saved starting state.
+    // The embedded-only limit is in the subtitle, not a tooltip: a tooltip
+    // needs a hover that touch screens do not have (GNOME HIG).
     let rdp_view_only_check = adw::SwitchRow::builder()
         .title(i18n("View Only"))
-        .subtitle(i18n("Disable keyboard and mouse input"))
+        .subtitle(i18n(
+            "Start with keyboard and mouse input disabled. Embedded client only",
+        ))
         .active(false)
         .build();
-    rdp_view_only_check.set_tooltip_text(Some(&i18n(
-        "Start the session with keyboard and mouse input gated. Applies to the embedded RDP client only; an external client (xfreerdp) is not affected. The toolbar's View Only toggle can switch it back mid-session, and the tab carries the View Only eye while it is on.",
-    )));
     features_group.add(&rdp_view_only_check);
 
     // Kerberos authentication for NLA (issue #351). Needed for accounts in AD

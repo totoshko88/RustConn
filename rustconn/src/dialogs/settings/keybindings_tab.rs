@@ -456,8 +456,12 @@ fn refresh_accel_labels(accel_labels: &AccelLabels) {
 
 /// Renders GTK accelerator strings the way the shortcuts dialog does
 /// (`<Control><Shift>q` becomes `Ctrl+Shift+Q`); alternatives join with " / ".
-/// A string GTK cannot parse is shown as written.
+/// A string GTK cannot parse is shown as written; an action with no shortcut
+/// (`win.run-local-script` ships unbound) reads **Disabled**, not a blank.
 fn display_accels(accels: &str) -> String {
+    if accels.trim().is_empty() {
+        return i18n("Disabled");
+    }
     accels
         .split('|')
         .map(|a| match gtk4::accelerator_parse(a) {

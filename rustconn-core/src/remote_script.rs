@@ -445,6 +445,10 @@ pub enum ScriptOutcome {
         /// The exit status.
         code: Option<i32>,
     },
+    /// A `.rsc` session script stopped on an error of its own, such as an
+    /// `expect` that timed out; the host's output names the step. It has no
+    /// exit status, so it is not reported as one.
+    StepFailed,
     /// `ssh` exited with 255 on its own account: it could not connect or log in,
     /// or the connection dropped.
     ConnectionFailed,
@@ -1053,6 +1057,12 @@ pub struct AskRequest {
     /// A pre-filled answer, if the script offers one.
     pub default: Option<String>,
     /// Where the answer goes.
+    ///
+    /// A plain `String`, not a `SecretString`, because it ends as a script
+    /// variable: the answer is moved, never copied, from the dialog into
+    /// [`ScriptEngine::on_ask_result`], which zeroizes every value when it is
+    /// replaced or dropped. Only a visible answer is cached for other hosts. A
+    /// receiver that sends an answer nobody takes wipes it itself.
     pub reply: mpsc::Sender<Option<String>>,
 }
 
@@ -1524,7 +1534,7 @@ fn run_session_host(
     if outcome.is_none() {
         if let Some(error) = engine.error() {
             shell.emit(&format!("Script stopped: {error}"));
-            outcome = Some(ScriptOutcome::ScriptFailed { code: Some(1) });
+            outcome = Some(ScriptOutcome::StepFailed);
         } else {
             outcome = Some(ScriptOutcome::Succeeded);
         }
@@ -1643,7 +1653,13 @@ impl ScriptHost for SessionHost<'_> {
                     std::thread::sleep(Duration::from_millis(u64::from(*ms)));
                 }
                 KeyElement::Variable(name) => {
-                    let _ = self.stdin.write_all(name.as_bytes());
+                    // `ScriptEngine::substitute_sequence` replaces every
+                    // variable before a sequence gets here and drops one with
+                    // no value, so this is a guard, not a path: typing the
+                    // variable's *name* into a device CLI is never the intent.
+                    self.emit(&format!(
+                        "Variable ${{{name}}} has no value; nothing was sent for it."
+                    ));
                 }
             }
         }
@@ -2396,6 +2412,34 @@ class Protocol:
         let text = lines(&events, 0);
         assert!(text.iter().any(|line| line.contains("hello")), "{text:?}");
         assert!(text.contains(&"done".to_string()), "{text:?}");
+    }
+
+    #[test]
+    fn a_failed_step_is_a_script_error_not_an_exit_status() {
+        let (events, _) = run_session(&[host("shell")], "expect \"never\" 1\n", None);
+        assert_eq!(outcome(&events, 0), ScriptOutcome::StepFailed, "{events:?}");
+        assert!(
+            lines(&events, 0)
+                .iter()
+                .any(|line| line.starts_with("Script stopped:")),
+            "{events:?}"
+        );
+    }
+
+    #[test]
+    fn an_unresolved_variable_is_not_typed_by_name() {
+        let (events, _) = run_session(
+            &[host("shell")],
+            "expect \"shell#\" 5\nsend \"${nosuchvar}marker{ENTER}\"\nexpect \"marker\" 5\n",
+            None,
+        );
+        assert_eq!(outcome(&events, 0), ScriptOutcome::Succeeded, "{events:?}");
+        let text = lines(&events, 0);
+        assert!(
+            text.iter()
+                .any(|line| line.contains("marker") && !line.contains("nosuchvar")),
+            "the marker reached the shell without the variable's name: {text:?}"
+        );
     }
 
     #[test]

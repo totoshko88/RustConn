@@ -182,14 +182,7 @@ impl VncSessionWidget {
                 // status presentations at different centers, so for the
                 // embedded path the wrapper box stays hidden and the embedded
                 // status is the single one. The external viewer has no such
-                // overlay and keeps the box.
-                let status_text = match vnc_state {
-                    VncConnectionState::Disconnected => i18n("Disconnected"),
-                    VncConnectionState::Connecting => i18n("Connecting…"),
-                    VncConnectionState::Connected => String::new(), // Won't be shown
-                    VncConnectionState::Error => i18n("Connection error"),
-                };
-                status_label.set_text(&status_text);
+                // overlay and sets the label itself.
                 status_label.set_visible(false);
                 spinner.set_visible(false);
 

@@ -23,11 +23,54 @@ struct ClientInfo {
     installed: bool,
     version: Option<String>,
     path: Option<String>,
-    install_hint: String,
+    install_hint: InstallHint,
     /// For protocols with embedded support, show as available even without external client
     has_embedded: bool,
     /// Name of the embedded implementation
     embedded_name: Option<String>,
+}
+
+/// What a row says when its client is missing, kept in English until the row
+/// is drawn: detection runs on a worker thread, translation on the GTK one.
+#[derive(Clone)]
+enum InstallHint {
+    /// A sentence, translated with `i18n()` when shown. Each one shown has a
+    /// marker in [`_install_hint_markers`] so `xgettext` sees it.
+    Text(String),
+    /// "Install the {} package", for a distribution package name.
+    Package(&'static str),
+}
+
+impl InstallHint {
+    fn text(hint: &str) -> Self {
+        Self::Text(hint.to_owned())
+    }
+
+    fn translated(&self) -> String {
+        match self {
+            Self::Text(text) if text.is_empty() => String::new(),
+            Self::Text(text) => i18n(text),
+            Self::Package(package) => i18n_f("Install the {} package", &[package]),
+        }
+    }
+}
+
+/// Never called: makes the row titles and hints that reach `i18n()` through a
+/// variable visible to `xgettext`. The SSH, RDP and VNC hints are left out on
+/// purpose: those rows show the embedded client instead, so their hint is never
+/// drawn.
+fn _install_hint_markers() {
+    i18n("SSH Client");
+    i18n("RDP Client");
+    i18n("VNC Client");
+    i18n("SPICE Client");
+    i18n("WinRM Client");
+    i18n("Optional: Install virt-viewer package");
+    i18n("Optional: Install waypipe package for Wayland forwarding");
+    i18n("Required for WinRM: install evil-winrm on the host");
+    i18n("Not available in the Snap");
+    i18n("Required for WinRM: gem install --user-install evil-winrm");
+    i18n("Required for AWS SSM sessions");
 }
 
 /// The `use_openh264` value currently on disk (the Media Codecs switch writes
@@ -544,7 +587,7 @@ fn update_client_row(
     } else if client.installed {
         client.path.clone().unwrap_or_else(|| client.name.clone())
     } else {
-        i18n(&client.install_hint)
+        client.install_hint.translated()
     };
     row.set_subtitle(&subtitle);
 
@@ -692,11 +735,13 @@ fn detect_core_clients(refresh: bool) -> Vec<ClientInfo> {
             .path
             .as_ref()
             .map(|p| p.display().to_string()),
-        install_hint: detection_result
-            .ssh
-            .install_hint
-            .clone()
-            .unwrap_or_default(),
+        install_hint: InstallHint::Text(
+            detection_result
+                .ssh
+                .install_hint
+                .clone()
+                .unwrap_or_default(),
+        ),
         has_embedded: true,
         embedded_name: Some("VTE Terminal".to_string()),
     });
@@ -713,11 +758,13 @@ fn detect_core_clients(refresh: bool) -> Vec<ClientInfo> {
             .as_ref()
             .map(|p| p.display().to_string()),
         // The core probe knows the platform: `brew install freerdp` on macOS.
-        install_hint: detection_result
-            .rdp
-            .install_hint
-            .clone()
-            .unwrap_or_default(),
+        install_hint: InstallHint::Text(
+            detection_result
+                .rdp
+                .install_hint
+                .clone()
+                .unwrap_or_default(),
+        ),
         has_embedded: true,
         embedded_name: Some("IronRDP".to_string()),
     });
@@ -733,7 +780,7 @@ fn detect_core_clients(refresh: bool) -> Vec<ClientInfo> {
             .path
             .as_ref()
             .map(|p| p.display().to_string()),
-        install_hint: "Optional: Install tigervnc-viewer (tigervnc) package".to_string(),
+        install_hint: InstallHint::text("Optional: Install tigervnc-viewer (tigervnc) package"),
         has_embedded: true,
         embedded_name: Some("vnc-rs".to_string()),
     });
@@ -776,7 +823,7 @@ fn detect_core_clients(refresh: bool) -> Vec<ClientInfo> {
         installed: spice_viewer.is_some(),
         version: spice_version,
         path: spice_path.map(|p| p.display().to_string()),
-        install_hint: "Optional: Install virt-viewer package".to_string(),
+        install_hint: InstallHint::text("Optional: Install virt-viewer package"),
         has_embedded: false,
         embedded_name: None,
     });
@@ -792,7 +839,7 @@ fn detect_core_clients(refresh: bool) -> Vec<ClientInfo> {
             .path
             .as_ref()
             .map(|p| p.display().to_string()),
-        install_hint: "Optional: Install waypipe package for Wayland forwarding".to_string(),
+        install_hint: InstallHint::text("Optional: Install waypipe package for Wayland forwarding"),
         has_embedded: false,
         embedded_name: None,
     });
@@ -811,7 +858,7 @@ fn detect_core_clients(refresh: bool) -> Vec<ClientInfo> {
             rustconn_core::protocol::WinRmClient::Local(path)
             | rustconn_core::protocol::WinRmClient::Host(path) => path.display().to_string(),
         }),
-        install_hint: winrm_install_hint().to_string(),
+        install_hint: InstallHint::text(winrm_install_hint()),
         has_embedded: false,
         embedded_name: None,
     });
@@ -832,37 +879,67 @@ fn winrm_install_hint() -> &'static str {
 
 /// Detects zero trust CLI clients in parallel
 fn detect_zerotrust_clients() -> Vec<ClientInfo> {
-    let zerotrust_configs: &[(&str, &str, &str, &str)] = &[
-        ("AWS CLI", "aws", "--version", "Install awscli package"),
+    let zerotrust_configs: [(&str, &str, &str, InstallHint); 10] = [
+        (
+            "AWS CLI",
+            "aws",
+            "--version",
+            InstallHint::Package("awscli"),
+        ),
         (
             "AWS SSM Plugin",
             "session-manager-plugin",
             "--version",
-            "Required for AWS SSM sessions",
+            InstallHint::text("Required for AWS SSM sessions"),
         ),
         (
             "Google Cloud CLI",
             "gcloud",
             "--version",
-            "Install google-cloud-cli package",
+            InstallHint::Package("google-cloud-cli"),
         ),
-        ("Azure CLI", "az", "--version", "Install azure-cli package"),
-        ("OCI CLI", "oci", "--version", "Install oci-cli package"),
+        (
+            "Azure CLI",
+            "az",
+            "--version",
+            InstallHint::Package("azure-cli"),
+        ),
+        (
+            "OCI CLI",
+            "oci",
+            "--version",
+            InstallHint::Package("oci-cli"),
+        ),
         (
             "Cloudflare CLI",
             "cloudflared",
             "--version",
-            "Install cloudflared package",
+            InstallHint::Package("cloudflared"),
         ),
-        ("Teleport CLI", "tsh", "version", "Install teleport package"),
+        (
+            "Teleport CLI",
+            "tsh",
+            "version",
+            InstallHint::Package("teleport"),
+        ),
         (
             "Tailscale CLI",
             "tailscale",
             "--version",
-            "Install tailscale package",
+            InstallHint::Package("tailscale"),
         ),
-        ("Boundary CLI", "boundary", "-v", "Install boundary package"),
-        ("Hoop.dev CLI", "hoop", "version", "Install hoop package"),
+        (
+            "Boundary CLI",
+            "boundary",
+            "-v",
+            InstallHint::Package("boundary"),
+        ),
+        (
+            "Hoop.dev CLI",
+            "hoop",
+            "version",
+            InstallHint::Package("hoop"),
+        ),
     ];
 
     // Run all zero trust detections in parallel.
@@ -898,7 +975,7 @@ fn detect_zerotrust_clients() -> Vec<ClientInfo> {
                         installed,
                         version,
                         path: path_str,
-                        install_hint: (*install_hint).to_string(),
+                        install_hint: install_hint.clone(),
                         has_embedded: false,
                         embedded_name: None,
                     }
@@ -915,7 +992,7 @@ fn detect_zerotrust_clients() -> Vec<ClientInfo> {
                     installed: false,
                     version: None,
                     path: None,
-                    install_hint: String::new(),
+                    install_hint: InstallHint::text(""),
                     has_embedded: false,
                     embedded_name: None,
                 })
@@ -955,7 +1032,7 @@ fn detect_k8s_clients() -> Vec<ClientInfo> {
         installed,
         version,
         path: path_str,
-        install_hint: "Install kubectl package".to_string(),
+        install_hint: InstallHint::Package("kubectl"),
         has_embedded: false,
         embedded_name: None,
     }]
