@@ -1202,4 +1202,322 @@ mod tests {
         .with_min_version("3.0.0");
         assert!(info.version_compatible);
     }
+
+    // ------------------------------------------------------------------
+    // Golden tables: the behaviour of the public `detect_*` functions as it
+    // shipped before they were moved onto the component registry.
+    // ------------------------------------------------------------------
+
+    /// (binary, display name, version args, minimum version) for every probe
+    /// the detection functions run, in the order they run it.
+    pub(super) const GOLDEN_PROBES: &[(&str, &str, &[&str], Option<&str>)] = &[
+        ("ssh", "OpenSSH", &["-V"], None),
+        ("sdl-freerdp3", "FreeRDP 3", &["--version"], Some("3.0.0")),
+        ("sdl-freerdp", "FreeRDP 3", &["--version"], Some("3.0.0")),
+        ("xfreerdp3", "FreeRDP 3", &["--version"], Some("3.0.0")),
+        ("xfreerdp", "FreeRDP 2", &["--version"], Some("2.0.0")),
+        ("wlfreerdp3", "FreeRDP 3", &["--version"], Some("3.0.0")),
+        ("wlfreerdp", "FreeRDP 2", &["--version"], Some("2.0.0")),
+        ("rdesktop", "rdesktop", &["--version"], None),
+        ("vncviewer", "VNC Viewer", &["-h"], None),
+        ("tigervnc", "TigerVNC", &["-h"], None),
+        ("gvncviewer", "GTK-VNC Viewer", &["--help"], None),
+        ("xvnc4viewer", "RealVNC Viewer", &["-h"], None),
+        ("vinagre", "Vinagre", &["--version"], None),
+        ("remmina", "Remmina", &["--version"], None),
+        ("krdc", "KRDC", &["--version"], None),
+        ("remote-viewer", "remote-viewer", &["--version"], None),
+        ("telnet", "Telnet", &[], None),
+        ("aws", "AWS CLI (SSM)", &["--version"], None),
+        ("gcloud", "Google Cloud CLI", &["--version"], None),
+        ("az", "Azure CLI", &["--version"], None),
+        ("oci", "OCI CLI", &["--version"], None),
+        ("cloudflared", "Cloudflare CLI", &["--version"], None),
+        ("tsh", "Teleport CLI", &["version"], None),
+        ("tailscale", "Tailscale CLI", &["--version"], None),
+        ("boundary", "Boundary CLI", &["version"], None),
+        ("hoop", "Hoop.dev", &["version"], None),
+        ("kubectl", "kubectl", &["version", "--client"], None),
+        ("picocom", "picocom", &["--help"], None),
+        ("mosh", "mosh", &["--version"], None),
+        ("quicssh", "quicssh", &["--version"], None),
+        ("waypipe", "waypipe", &["--version"], None),
+        ("waypipe-c", "waypipe-c", &["--version"], None),
+    ];
+
+    /// The VNC viewers in preference order, as the launcher walks them.
+    const GOLDEN_VNC_VIEWERS: &[&str] = &[
+        "vncviewer",
+        "tigervnc",
+        "gvncviewer",
+        "xvnc4viewer",
+        "vinagre",
+        "remmina",
+        "krdc",
+    ];
+
+    const fn mac_or(mac: &'static str, other: &'static str) -> &'static str {
+        if cfg!(target_os = "macos") {
+            mac
+        } else {
+            other
+        }
+    }
+
+    /// Name and install hint of every client that is not installed, and the
+    /// names an installed one may report. The environment decides which of
+    /// the two a machine gets, so each branch is checked when it applies.
+    type GoldenCase = (
+        fn() -> ClientInfo,
+        &'static [&'static str],
+        &'static str,
+        &'static str,
+    );
+
+    const GOLDEN_CASES: &[GoldenCase] = &[
+        (
+            detect_ssh_client,
+            &["OpenSSH"],
+            "OpenSSH",
+            "Install openssh-client (openssh-clients) package",
+        ),
+        (
+            detect_rdp_client,
+            &["FreeRDP 3", "FreeRDP 2", "rdesktop"],
+            "RDP Client",
+            mac_or(
+                "Install FreeRDP: brew install freerdp",
+                "Install freerdp3-wayland (freerdp) package",
+            ),
+        ),
+        (
+            detect_vnc_client,
+            &[
+                "VNC Viewer",
+                "TigerVNC",
+                "GTK-VNC Viewer",
+                "RealVNC Viewer",
+                "Vinagre",
+                "Remmina",
+                "KRDC",
+            ],
+            "VNC Client",
+            mac_or(
+                "Install a VNC viewer (RealVNC or TigerVNC), or use macOS Screen Sharing",
+                "Install tigervnc-viewer (tigervnc) package. Alternatives: gvncviewer, remmina, krdc",
+            ),
+        ),
+        (
+            detect_spice_client,
+            &["remote-viewer"],
+            "SPICE Client",
+            mac_or(
+                "Install virt-viewer: brew install --cask virt-viewer",
+                "Install virt-viewer package",
+            ),
+        ),
+        (
+            detect_telnet_client,
+            &["Telnet"],
+            "Telnet",
+            "Install telnet (inetutils-telnet) package",
+        ),
+        (
+            detect_aws_cli,
+            &["AWS CLI (SSM)"],
+            "AWS CLI (SSM)",
+            "Install awscli package",
+        ),
+        (
+            detect_gcloud_cli,
+            &["Google Cloud CLI"],
+            "Google Cloud CLI",
+            "Install google-cloud-cli package",
+        ),
+        (
+            detect_azure_cli,
+            &["Azure CLI"],
+            "Azure CLI",
+            "Install azure-cli package",
+        ),
+        (
+            detect_oci_cli,
+            &["OCI CLI"],
+            "OCI CLI",
+            "Install oci-cli package",
+        ),
+        (
+            detect_cloudflared,
+            &["Cloudflare CLI"],
+            "Cloudflare CLI",
+            "Install cloudflared package",
+        ),
+        (
+            detect_teleport,
+            &["Teleport CLI"],
+            "Teleport CLI",
+            "Install teleport package",
+        ),
+        (
+            detect_tailscale,
+            &["Tailscale CLI"],
+            "Tailscale CLI",
+            "Install tailscale package",
+        ),
+        (
+            detect_boundary,
+            &["Boundary CLI"],
+            "Boundary CLI",
+            "Install boundary package",
+        ),
+        (
+            detect_hoop,
+            &["Hoop.dev"],
+            "Hoop.dev",
+            "Install: https://hoop.dev/docs/installing",
+        ),
+        (
+            detect_kubectl,
+            &["kubectl"],
+            "kubectl",
+            "Install kubectl package",
+        ),
+        (
+            detect_picocom,
+            &["picocom"],
+            "picocom",
+            "Install picocom package",
+        ),
+        (detect_mosh, &["mosh"], "mosh", "Install mosh package"),
+        (
+            detect_quicssh,
+            &["quicssh"],
+            "quicssh",
+            "Install quicssh (github.com/moul/quicssh) and make sure it is on PATH",
+        ),
+        (
+            detect_waypipe,
+            &["waypipe", "waypipe-c"],
+            "waypipe",
+            "Install waypipe package",
+        ),
+    ];
+
+    #[test]
+    fn detect_functions_report_the_shipped_names_and_hints() {
+        for (detect, installed_names, missing_name, missing_hint) in GOLDEN_CASES {
+            let info = detect();
+            if info.installed {
+                // A macOS `.app` bundle reports the bundle's label.
+                assert!(
+                    installed_names.contains(&info.name.as_str())
+                        || info
+                            .path
+                            .as_ref()
+                            .is_some_and(|p| p.to_string_lossy().contains(".app/")),
+                    "installed name {:?} for {missing_name}",
+                    info.name
+                );
+                assert!(info.install_hint.is_none());
+            } else {
+                assert_eq!(info.name, *missing_name);
+                assert_eq!(info.install_hint.as_deref(), Some(*missing_hint));
+                assert!(info.path.is_none() && info.version.is_none());
+            }
+        }
+    }
+
+    #[test]
+    fn golden_probe_table_matches_the_pinned_lists() {
+        let names: Vec<&str> = GOLDEN_PROBES.iter().map(|probe| probe.0).collect();
+        let position = |name: &str| names.iter().position(|n| *n == name);
+        // The VNC viewers appear in preference order.
+        let vnc: Vec<&str> = names
+            .iter()
+            .copied()
+            .filter(|n| GOLDEN_VNC_VIEWERS.contains(n))
+            .collect();
+        assert_eq!(vnc, GOLDEN_VNC_VIEWERS);
+        assert_eq!(VNC_VIEWERS, GOLDEN_VNC_VIEWERS);
+        // Every FreeRDP launch candidate has a probe, with the generation
+        // `freerdp_generation` derives from its name.
+        for binary in FREERDP_WAYLAND_FIRST {
+            let (_, label, _, min) = GOLDEN_PROBES[position(binary).expect("probe listed")];
+            assert_eq!((label, min.expect("freerdp has a minimum")), {
+                let (name, min) = freerdp_generation(binary);
+                (name, min)
+            });
+        }
+    }
+
+    /// Parser results for the sample output of the programs the Clients tab
+    /// and the launcher probe. Pinned as shipped.
+    #[test]
+    fn golden_version_outputs() {
+        let table: &[(&str, Option<&str>)] = &[
+            (
+                "OpenSSH_9.6p1 Ubuntu-3ubuntu13, OpenSSL 3.0.13 30 Jan 2024",
+                Some("OpenSSH_9.6p1"),
+            ),
+            ("This is FreeRDP version 3.26.0 (3.26.0)", Some("3.26.0")),
+            ("rdesktop 1.9.0", Some("rdesktop 1.9.0")),
+            (
+                "remote-viewer version 11.0",
+                Some("remote-viewer version 11.0"),
+            ),
+            (
+                "aws-cli/2.15.17 Python/3.11.6 Linux/6.5.0",
+                Some("aws-cli/2.15.17 Python/3.11.6 Linux/6.5.0"),
+            ),
+            (
+                "Google Cloud SDK 480.0.0\nbq 2.0.101",
+                Some("Google Cloud SDK 480.0.0"),
+            ),
+            ("azure-cli                         2.82.0 *", Some("2.82.0")),
+            (
+                "Teleport v18.6.5 git:v18.6.5-0-g4bc3277 go1.24.12",
+                Some("v18.6.5"),
+            ),
+            (
+                "{\"version\":\"1.59.3\",\"git_commit\":\"x\"}",
+                Some("1.59.3"),
+            ),
+            (
+                "Client Version: v1.30.0\nKustomize Version: v5.0.4",
+                Some("Client Version: v1.30.0"),
+            ),
+            // Pinned quirk: the first line has no keyword, so the scan goes on
+            // to the `go version` line instead of returning `1.58.2`.
+            (
+                "1.58.2\n  tailscale commit: abc\n  go version: go1.22.0",
+                Some("go version: go1.22.0"),
+            ),
+            // Boundary's `version` prints a banner whose first line is returned.
+            (
+                "Version information:\n  Git Revision: abc\n  Version Number: 0.15.0",
+                Some("Version information:"),
+            ),
+        ];
+        for (output, expected) in table {
+            assert_eq!(parse_version(output).as_deref(), *expected, "{output}");
+        }
+    }
+
+    /// `version_compatible` for the FreeRDP generations: a `3`-named binary
+    /// that reports 2.x is flagged, an unparsable version is flagged.
+    #[test]
+    fn golden_freerdp_minimums() {
+        for (version, min, expected) in [
+            (Some("3.26.0"), "3.0.0", true),
+            (Some("2.11.7"), "3.0.0", false),
+            (Some("2.0.0"), "2.0.0", true),
+            (None, "2.0.0", false),
+            (Some("installed (timeout)"), "2.0.0", false),
+        ] {
+            let info =
+                ClientInfo::installed("FreeRDP", PathBuf::from("/x"), version.map(str::to_string))
+                    .with_min_version(min);
+            assert_eq!(info.version_compatible, expected, "{version:?} vs {min}");
+        }
+    }
 }
