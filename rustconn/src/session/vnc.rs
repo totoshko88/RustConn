@@ -335,6 +335,9 @@ impl VncSessionWidget {
                 *self.state.borrow_mut() = SessionState::Connected;
                 self.status_label
                     .set_text(&i18n("Session running in external window"));
+                // The label starts hidden (the embedded widget has its own
+                // overlay); an external viewer has none, so show it here.
+                self.status_label.set_visible(true);
                 self.spinner.set_visible(false);
 
                 // Notify state change
@@ -347,6 +350,7 @@ impl VncSessionWidget {
             Err(e) => {
                 *self.state.borrow_mut() = SessionState::Disconnected;
                 self.status_label.set_text(&i18n("Connection failed"));
+                self.status_label.set_visible(true);
                 self.spinner.set_visible(false);
                 Err(e)
             }
