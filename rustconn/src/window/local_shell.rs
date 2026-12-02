@@ -164,15 +164,6 @@ impl MainWindow {
                 })
                 .unwrap_or_else(|| "/bin/bash".to_string());
 
-            // If a custom command is set, run it via the host shell.
-            // Otherwise use the default login shell behavior.
-            let inner = if let Some(ref cmd) = custom_command {
-                let escaped_cmd = cmd.replace('\'', "'\\''");
-                format!("{host_shell} -c '{escaped_cmd}'")
-            } else {
-                format!("{host_shell} --login")
-            };
-
             // `script` (util-linux) allocates a real PTY on the host, which is
             // what gives the shell job control — Ctrl-Z, fg, bg. It is not
             // present on every host, and calling it unconditionally is issue
@@ -208,11 +199,7 @@ impl MainWindow {
             // in one place, and both branches run the command unchanged.
             //
             // [#306]: https://github.com/totoshko88/RustConn/issues/306
-            let inner_escaped = inner.replace('\'', "'\\''");
-            let host_runner = "if command -v script >/dev/null 2>&1; then exec script -qfc \"$1\" /dev/null; else exec sh -c \"$1\"; fi";
-            let spawn_cmd = format!(
-                "flatpak-spawn --host --env=TERM=xterm-256color -- sh -c '{host_runner}' rustconn '{inner_escaped}'"
-            );
+            let spawn_cmd = flatpak_host_shell_spawn_cmd(&host_shell, custom_command.as_deref());
             Self::spawn_host_shell_when_allocated(notebook, session_id, spawn_cmd);
         } else if let Some(ref cmd) = custom_command {
             // Custom command: run via user's shell with -c
@@ -329,5 +316,73 @@ impl MainWindow {
             notebook.spawn_command(session_id, &["/bin/sh", "-c", &spawn_cmd], None, None, None);
             glib::ControlFlow::Break
         });
+    }
+}
+
+/// Builds the `sh -c` script that starts the host shell through `flatpak-spawn`.
+///
+/// `host_shell` is the host's `$SHELL`; `custom_command`, when set, runs under
+/// it with `-c`, otherwise the shell starts as a login shell. The result is one
+/// `sh -c` script, so the command crosses two quoting layers and arrives as the
+/// positional parameter `$1` of the host runner. Pure, so the quoting can be
+/// tested without GTK or a Flatpak.
+fn flatpak_host_shell_spawn_cmd(host_shell: &str, custom_command: Option<&str>) -> String {
+    // If a custom command is set, run it via the host shell.
+    // Otherwise use the default login shell behavior.
+    let inner = if let Some(cmd) = custom_command {
+        let escaped_cmd = cmd.replace('\'', "'\\''");
+        format!("{host_shell} -c '{escaped_cmd}'")
+    } else {
+        format!("{host_shell} --login")
+    };
+    let inner_escaped = inner.replace('\'', "'\\''");
+    let host_runner = "if command -v script >/dev/null 2>&1; then exec script -qfc \"$1\" /dev/null; else exec sh -c \"$1\"; fi";
+    format!(
+        "flatpak-spawn --host --env=TERM=xterm-256color -- sh -c '{host_runner}' rustconn '{inner_escaped}'"
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    //! Pins the exact script `flatpak_host_shell_spawn_cmd` produces, so the
+    //! quoting can be changed without changing a byte of it.
+
+    use super::flatpak_host_shell_spawn_cmd;
+
+    const PREFIX: &str = "flatpak-spawn --host --env=TERM=xterm-256color -- sh -c 'if command -v script >/dev/null 2>&1; then exec script -qfc \"$1\" /dev/null; else exec sh -c \"$1\"; fi' rustconn '";
+
+    /// (custom command, expected text after `PREFIX`) for host shell `/bin/bash`.
+    const CUSTOM: &[(&str, &str)] = &[
+        ("", "/bin/bash -c '\\'''\\'''"),
+        ("it's", "/bin/bash -c '\\''it'\\''\\'\\'''\\''s'\\'''"),
+        ("'", "/bin/bash -c '\\'''\\''\\'\\'''\\'''\\'''"),
+        (
+            "''",
+            "/bin/bash -c '\\'''\\''\\'\\'''\\'''\\''\\'\\'''\\'''\\'''",
+        ),
+        ("a\nb", "/bin/bash -c '\\''a\nb'\\'''"),
+        ("$(x)", "/bin/bash -c '\\''$(x)'\\'''"),
+        ("`x`", "/bin/bash -c '\\''`x`'\\'''"),
+        ("say \"hi\"", "/bin/bash -c '\\''say \"hi\"'\\'''"),
+        ("héllo ✓", "/bin/bash -c '\\''héllo ✓'\\'''"),
+    ];
+
+    #[test]
+    fn custom_command_script_is_pinned() {
+        for (cmd, tail) in CUSTOM {
+            assert_eq!(
+                flatpak_host_shell_spawn_cmd("/bin/bash", Some(cmd)),
+                format!("{PREFIX}{tail}"),
+                "custom command {cmd:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn login_shell_script_is_pinned() {
+        assert_eq!(
+            flatpak_host_shell_spawn_cmd("/bin/zsh", None),
+            format!("{PREFIX}/bin/zsh --login'")
+        );
     }
 }

@@ -581,31 +581,18 @@ pub(super) fn build_zerotrust_launch(
         // ponytail: single login-shell probe per launch; fine for one-shot
         // command spawn (not in a hot path).
         let template = args.last().map_or("", String::as_str);
-        // Escape single quotes for safe embedding in '...' shell string:
-        // replace ' with '\'' (end quote, escaped quote, start quote)
-        let escaped = template.replace('\'', "'\\''");
-        let host_runner = "if command -v script >/dev/null 2>&1; then exec script -qfc \"$1\" /dev/null; else exec sh -c \"$1\"; fi";
         // `flatpak-spawn` does not forward the sandbox environment to the host,
         // and its `--env=` option would put the password back into an argv. The
-        // secret therefore travels through `--env-fd`: the sandbox shell opens a
-        // mode-0600 runtime file as fd 3, unlinks it immediately (the descriptor
-        // stays valid), and only then execs `flatpak-spawn`.
-        let env_fd_prefix = password_entry
-            .and_then(|(name, value)| {
-                let file = super::command_env::EphemeralCommandEnv::write(&[(name, value)])?;
-                let path = file.path().to_string_lossy().replace('\'', "'\\''");
-                env_file = Some(file);
-                Some(format!("exec 3<'{path}'; rm -f '{path}'; "))
-            })
-            .unwrap_or_default();
-        let env_fd_flag = if env_file.is_some() {
-            " --env-fd=3"
-        } else {
-            ""
-        };
-        let spawn_cmd = format!(
-            "{env_fd_prefix}exec flatpak-spawn --host{env_fd_flag} --env=TERM=xterm-256color -- sh -lc '{host_runner}' rustconn '{escaped}'"
-        );
+        // secret therefore travels through `--env-fd`: see
+        // `flatpak_generic_spawn_cmd`, which opens the mode-0600 runtime file
+        // written here as fd 3 and unlinks it before `flatpak-spawn` runs.
+        let env_file_path = password_entry.and_then(|(name, value)| {
+            let file = super::command_env::EphemeralCommandEnv::write(&[(name, value)])?;
+            let path = file.path().to_string_lossy().into_owned();
+            env_file = Some(file);
+            Some(path)
+        });
+        let spawn_cmd = flatpak_generic_spawn_cmd(template, env_file_path.as_deref());
         vec!["/bin/sh".to_string(), "-c".to_string(), spawn_cmd]
     } else if is_generic {
         // build_command already returns a complete shell invocation
@@ -637,6 +624,33 @@ pub(super) fn build_zerotrust_launch(
         env,
         _env_file: env_file,
     })
+}
+
+/// Builds the `sh -c` script that runs a Generic command on the Flatpak host.
+///
+/// `env_file_path` is the mode-0600 file holding the password variable, already
+/// written by the caller; the script opens it as fd 3, unlinks it at once (the
+/// descriptor stays valid) and passes `--env-fd=3`. Pure, so the quoting can be
+/// tested without GTK or a Flatpak.
+fn flatpak_generic_spawn_cmd(template: &str, env_file_path: Option<&str>) -> String {
+    // Escape single quotes for safe embedding in '...' shell string:
+    // replace ' with '\'' (end quote, escaped quote, start quote)
+    let escaped = template.replace('\'', "'\\''");
+    let host_runner = "if command -v script >/dev/null 2>&1; then exec script -qfc \"$1\" /dev/null; else exec sh -c \"$1\"; fi";
+    let env_fd_prefix = env_file_path
+        .map(|path| {
+            let path = path.replace('\'', "'\\''");
+            format!("exec 3<'{path}'; rm -f '{path}'; ")
+        })
+        .unwrap_or_default();
+    let env_fd_flag = if env_file_path.is_some() {
+        " --env-fd=3"
+    } else {
+        ""
+    };
+    format!(
+        "{env_fd_prefix}exec flatpak-spawn --host{env_fd_flag} --env=TERM=xterm-256color -- sh -lc '{host_runner}' rustconn '{escaped}'"
+    )
 }
 
 /// Known external viewers that hand control to a daemon or a separate process
@@ -4298,5 +4312,59 @@ mod client_output_established_tests {
                 "treated as established: {output}"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod flatpak_spawn_tests {
+    //! Pins the exact script `flatpak_generic_spawn_cmd` produces, so the
+    //! quoting can be changed without changing a byte of it.
+
+    use super::flatpak_generic_spawn_cmd;
+
+    const PREFIX: &str = "exec flatpak-spawn --host --env=TERM=xterm-256color -- sh -lc 'if command -v script >/dev/null 2>&1; then exec script -qfc \"$1\" /dev/null; else exec sh -c \"$1\"; fi' rustconn '";
+
+    /// (template, expected text after `PREFIX`).
+    const TEMPLATES: &[(&str, &str)] = &[
+        ("", "'"),
+        ("it's", "it'\\''s'"),
+        ("'", "'\\'''"),
+        ("''", "'\\'''\\'''"),
+        ("a\nb", "a\nb'"),
+        ("$(x)", "$(x)'"),
+        ("`x`", "`x`'"),
+        ("say \"hi\"", "say \"hi\"'"),
+        ("héllo ✓", "héllo ✓'"),
+    ];
+
+    #[test]
+    fn template_script_is_pinned() {
+        for (template, tail) in TEMPLATES {
+            assert_eq!(
+                flatpak_generic_spawn_cmd(template, None),
+                format!("{PREFIX}{tail}"),
+                "template {template:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn env_file_prefix_is_pinned() {
+        let script = flatpak_generic_spawn_cmd("x", Some("/run/user/1000/rc-env"));
+        assert_eq!(
+            script,
+            format!(
+                "exec 3<'/run/user/1000/rc-env'; rm -f '/run/user/1000/rc-env'; exec flatpak-spawn --host --env-fd=3{}x'",
+                &PREFIX["exec flatpak-spawn --host".len()..]
+            )
+        );
+    }
+
+    #[test]
+    fn env_file_path_with_a_quote_is_escaped_in_both_places() {
+        let script = flatpak_generic_spawn_cmd("x", Some("/tmp/it's here"));
+        assert!(script.starts_with(
+            "exec 3<'/tmp/it'\\''s here'; rm -f '/tmp/it'\\''s here'; exec flatpak-spawn --host --env-fd=3 "
+        ));
     }
 }
