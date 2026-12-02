@@ -80,6 +80,100 @@ impl InstallPlatform {
     }
 }
 
+/// A package manager whose command RustConn can show the user to copy. The
+/// application never runs one itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PackageManager {
+    /// Debian, Ubuntu and derivatives.
+    Apt,
+    /// Fedora, RHEL and derivatives.
+    Dnf,
+    /// Arch Linux and derivatives.
+    Pacman,
+    /// openSUSE and SUSE Linux Enterprise.
+    Zypper,
+    /// Homebrew, on macOS (and Linux).
+    Brew,
+    /// RubyGems.
+    Gem,
+}
+
+impl PackageManager {
+    /// The program the command starts with, after an optional `sudo`.
+    #[must_use]
+    pub const fn program(self) -> &'static str {
+        match self {
+            Self::Apt => "apt",
+            Self::Dnf => "dnf",
+            Self::Pacman => "pacman",
+            Self::Zypper => "zypper",
+            Self::Brew => "brew",
+            Self::Gem => "gem",
+        }
+    }
+}
+
+/// One command to copy and run in a terminal.
+///
+/// A static string written by hand next to a package name that was checked
+/// against the distribution's package list. Nothing is interpolated into it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PackageCommand {
+    /// The package manager the command belongs to.
+    pub manager: PackageManager,
+    /// The complete command line.
+    pub command: &'static str,
+}
+
+macro_rules! apt {
+    ($package:literal) => {
+        PackageCommand {
+            manager: PackageManager::Apt,
+            command: concat!("sudo apt install ", $package),
+        }
+    };
+}
+macro_rules! dnf {
+    ($package:literal) => {
+        PackageCommand {
+            manager: PackageManager::Dnf,
+            command: concat!("sudo dnf install ", $package),
+        }
+    };
+}
+macro_rules! pacman {
+    ($package:literal) => {
+        PackageCommand {
+            manager: PackageManager::Pacman,
+            command: concat!("sudo pacman -S --needed ", $package),
+        }
+    };
+}
+macro_rules! zypper {
+    ($package:literal) => {
+        PackageCommand {
+            manager: PackageManager::Zypper,
+            command: concat!("sudo zypper install ", $package),
+        }
+    };
+}
+macro_rules! brew {
+    ($package:literal) => {
+        PackageCommand {
+            manager: PackageManager::Brew,
+            command: concat!("brew install ", $package),
+        }
+    };
+}
+macro_rules! brew_cask {
+    ($package:literal) => {
+        PackageCommand {
+            manager: PackageManager::Brew,
+            command: concat!("brew install --cask ", $package),
+        }
+    };
+}
+
 /// How to get a component on one platform.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct InstallOption {
@@ -88,11 +182,24 @@ pub struct InstallOption {
     /// Text shown to the user. Not translated here: callers pass it through
     /// `i18n`, as they do for the hints of the detection functions.
     pub hint: &'static str,
+    /// Verified package-manager commands for this option. Empty when the
+    /// package name is not known for a distribution: the option then stays
+    /// prose, and a documentation link or note is all the user gets.
+    pub commands: &'static [PackageCommand],
 }
 
 impl InstallOption {
     const fn new(platform: InstallPlatform, hint: &'static str) -> Self {
-        Self { platform, hint }
+        Self {
+            platform,
+            hint,
+            commands: &[],
+        }
+    }
+
+    const fn with(mut self, commands: &'static [PackageCommand]) -> Self {
+        self.commands = commands;
+        self
     }
 }
 
@@ -229,7 +336,13 @@ pub(super) static SSH: ComponentSpec = ComponentSpec {
     install: &[InstallOption::new(
         InstallPlatform::Any,
         "Install openssh-client (openssh-clients) package",
-    )],
+    )
+    .with(&[
+        apt!("openssh-client"),
+        dnf!("openssh-clients"),
+        pacman!("openssh"),
+        zypper!("openssh"),
+    ])],
     doc_anchor: Some("docs/USER_GUIDE.md#ssh"),
 };
 
@@ -253,11 +366,13 @@ pub(super) static FREERDP: ComponentSpec = ComponentSpec {
         InstallOption::new(
             InstallPlatform::MacOs,
             "Install FreeRDP: brew install freerdp",
-        ),
+        )
+        .with(&[brew!("freerdp")]),
         InstallOption::new(
             InstallPlatform::Any,
             "Install freerdp3-wayland (freerdp) package",
-        ),
+        )
+        .with(&[dnf!("freerdp"), pacman!("freerdp"), zypper!("freerdp")]),
     ],
     doc_anchor: Some("docs/USER_GUIDE.md#choosing-the-freerdp-client"),
 };
@@ -267,7 +382,15 @@ pub(super) static RDESKTOP: ComponentSpec = ComponentSpec {
     name: "rdesktop",
     binaries: &[Binary::new("rdesktop", "rdesktop", &["--version"])],
     protocols: &["rdp"],
-    install: &[],
+    install: &[
+        InstallOption::new(InstallPlatform::Any, "Install rdesktop package").with(&[
+            apt!("rdesktop"),
+            dnf!("rdesktop"),
+            pacman!("rdesktop"),
+            zypper!("rdesktop"),
+            brew!("rdesktop"),
+        ]),
+    ],
     doc_anchor: None,
 };
 
@@ -293,7 +416,13 @@ pub(super) static VNC_VIEWER: ComponentSpec = ComponentSpec {
         InstallOption::new(
             InstallPlatform::Any,
             "Install tigervnc-viewer (tigervnc) package. Alternatives: gvncviewer, remmina, krdc",
-        ),
+        )
+        .with(&[
+            apt!("tigervnc-viewer"),
+            dnf!("tigervnc"),
+            pacman!("tigervnc"),
+            zypper!("tigervnc"),
+        ]),
     ],
     doc_anchor: Some("docs/USER_GUIDE.md#choosing-the-vnc-viewer"),
 };
@@ -311,8 +440,14 @@ pub(super) static SPICE: ComponentSpec = ComponentSpec {
         InstallOption::new(
             InstallPlatform::MacOs,
             "Install virt-viewer: brew install --cask virt-viewer",
-        ),
-        InstallOption::new(InstallPlatform::Any, "Install virt-viewer package"),
+        )
+        .with(&[brew_cask!("virt-viewer")]),
+        InstallOption::new(InstallPlatform::Any, "Install virt-viewer package").with(&[
+            apt!("virt-viewer"),
+            dnf!("virt-viewer"),
+            pacman!("virt-viewer"),
+            zypper!("virt-viewer"),
+        ]),
     ],
     doc_anchor: Some("docs/USER_GUIDE.md#spice"),
 };
@@ -327,7 +462,14 @@ pub(super) static TELNET: ComponentSpec = ComponentSpec {
     install: &[InstallOption::new(
         InstallPlatform::Any,
         "Install telnet (inetutils-telnet) package",
-    )],
+    )
+    .with(&[
+        apt!("telnet"),
+        dnf!("telnet"),
+        pacman!("inetutils"),
+        zypper!("telnet"),
+        brew!("telnet"),
+    ])],
     doc_anchor: Some("docs/USER_GUIDE.md#telnet"),
 };
 
@@ -340,10 +482,14 @@ pub(super) static WAYPIPE: ComponentSpec = ComponentSpec {
         Binary::new("waypipe-c", "waypipe-c", &["--version"]),
     ],
     protocols: &["ssh"],
-    install: &[InstallOption::new(
-        InstallPlatform::Any,
-        "Install waypipe package",
-    )],
+    install: &[
+        InstallOption::new(InstallPlatform::Any, "Install waypipe package").with(&[
+            apt!("waypipe"),
+            dnf!("waypipe"),
+            pacman!("waypipe"),
+            zypper!("waypipe"),
+        ]),
+    ],
     doc_anchor: Some("docs/USER_GUIDE.md#waypipe-wayland-forwarding"),
 };
 
@@ -352,10 +498,15 @@ pub(super) static PICOCOM: ComponentSpec = ComponentSpec {
     name: "picocom",
     binaries: &[Binary::new("picocom", "picocom", &["--help"])],
     protocols: &["serial"],
-    install: &[InstallOption::new(
-        InstallPlatform::Any,
-        "Install picocom package",
-    )],
+    install: &[
+        InstallOption::new(InstallPlatform::Any, "Install picocom package").with(&[
+            apt!("picocom"),
+            dnf!("picocom"),
+            pacman!("picocom"),
+            zypper!("picocom"),
+            brew!("picocom"),
+        ]),
+    ],
     doc_anchor: Some("docs/USER_GUIDE.md#serial-console"),
 };
 
@@ -364,10 +515,15 @@ pub(super) static MOSH: ComponentSpec = ComponentSpec {
     name: "mosh",
     binaries: &[Binary::new("mosh", "mosh", &["--version"])],
     protocols: &["mosh"],
-    install: &[InstallOption::new(
-        InstallPlatform::Any,
-        "Install mosh package",
-    )],
+    install: &[
+        InstallOption::new(InstallPlatform::Any, "Install mosh package").with(&[
+            apt!("mosh"),
+            dnf!("mosh"),
+            pacman!("mosh"),
+            zypper!("mosh"),
+            brew!("mosh"),
+        ]),
+    ],
     doc_anchor: Some("docs/USER_GUIDE.md#mosh-protocol"),
 };
 
@@ -398,10 +554,9 @@ pub(super) static AWS: ComponentSpec = ComponentSpec {
     name: "AWS CLI (SSM)",
     binaries: &[Binary::new("aws", "AWS CLI (SSM)", &["--version"])],
     protocols: &["zerotrust"],
-    install: &[InstallOption::new(
-        InstallPlatform::Any,
-        "Install awscli package",
-    )],
+    install: &[
+        InstallOption::new(InstallPlatform::Any, "Install awscli package").with(&[brew!("awscli")]),
+    ],
     doc_anchor: Some("docs/ZERO_TRUST.md#aws-session-manager"),
 };
 
@@ -437,10 +592,10 @@ pub(super) static AZ: ComponentSpec = ComponentSpec {
     name: "Azure CLI",
     binaries: &[Binary::new("az", "Azure CLI", &["--version"])],
     protocols: &["zerotrust"],
-    install: &[InstallOption::new(
-        InstallPlatform::Any,
-        "Install azure-cli package",
-    )],
+    install: &[
+        InstallOption::new(InstallPlatform::Any, "Install azure-cli package")
+            .with(&[brew!("azure-cli")]),
+    ],
     doc_anchor: Some("docs/ZERO_TRUST.md#azure-bastion"),
 };
 
@@ -449,10 +604,10 @@ pub(super) static OCI: ComponentSpec = ComponentSpec {
     name: "OCI CLI",
     binaries: &[Binary::new("oci", "OCI CLI", &["--version"])],
     protocols: &["zerotrust"],
-    install: &[InstallOption::new(
-        InstallPlatform::Any,
-        "Install oci-cli package",
-    )],
+    install: &[
+        InstallOption::new(InstallPlatform::Any, "Install oci-cli package")
+            .with(&[brew!("oci-cli")]),
+    ],
     doc_anchor: Some("docs/ZERO_TRUST.md#oci-bastion"),
 };
 
@@ -461,10 +616,10 @@ pub(super) static CLOUDFLARED: ComponentSpec = ComponentSpec {
     name: "Cloudflare CLI",
     binaries: &[Binary::new("cloudflared", "Cloudflare CLI", &["--version"])],
     protocols: &["zerotrust"],
-    install: &[InstallOption::new(
-        InstallPlatform::Any,
-        "Install cloudflared package",
-    )],
+    install: &[
+        InstallOption::new(InstallPlatform::Any, "Install cloudflared package")
+            .with(&[pacman!("cloudflared"), brew!("cloudflared")]),
+    ],
     doc_anchor: Some("docs/ZERO_TRUST.md#cloudflare-access"),
 };
 
@@ -485,10 +640,10 @@ pub(super) static TAILSCALE: ComponentSpec = ComponentSpec {
     name: "Tailscale CLI",
     binaries: &[Binary::new("tailscale", "Tailscale CLI", &["--version"])],
     protocols: &["zerotrust"],
-    install: &[InstallOption::new(
-        InstallPlatform::Any,
-        "Install tailscale package",
-    )],
+    install: &[
+        InstallOption::new(InstallPlatform::Any, "Install tailscale package")
+            .with(&[pacman!("tailscale"), brew!("tailscale")]),
+    ],
     doc_anchor: Some("docs/ZERO_TRUST.md#tailscale-ssh"),
 };
 
@@ -521,10 +676,10 @@ pub(super) static KUBECTL: ComponentSpec = ComponentSpec {
     name: "kubectl",
     binaries: &[Binary::new("kubectl", "kubectl", &["version", "--client"])],
     protocols: &["kubernetes"],
-    install: &[InstallOption::new(
-        InstallPlatform::Any,
-        "Install kubectl package",
-    )],
+    install: &[
+        InstallOption::new(InstallPlatform::Any, "Install kubectl package")
+            .with(&[pacman!("kubectl"), brew!("kubectl")]),
+    ],
     doc_anchor: Some("docs/USER_GUIDE.md#kubernetes-shell"),
 };
 
@@ -545,7 +700,10 @@ static BW: ComponentSpec = ComponentSpec {
     name: "Bitwarden CLI",
     binaries: &[BW_CLI],
     protocols: &["secrets"],
-    install: &[],
+    install: &[
+        InstallOption::new(InstallPlatform::Any, "Install the Bitwarden CLI (bw)")
+            .with(&[pacman!("bitwarden-cli"), brew!("bitwarden-cli")]),
+    ],
     doc_anchor: Some("docs/BITWARDEN_SETUP.md#bitwarden-secret-backend-setup-guide"),
 };
 
@@ -554,7 +712,11 @@ static OP: ComponentSpec = ComponentSpec {
     name: "1Password CLI",
     binaries: &[OP_CLI],
     protocols: &["secrets"],
-    install: &[],
+    install: &[InstallOption::new(
+        InstallPlatform::MacOs,
+        "Install the 1Password CLI: brew install --cask 1password-cli",
+    )
+    .with(&[brew_cask!("1password-cli")])],
     doc_anchor: None,
 };
 
@@ -626,6 +788,53 @@ mod tests {
         }
     }
 
+    /// Commands are static strings the user copies. Shape rules: plain ASCII
+    /// words, no shell metacharacters or newlines, the first word is `sudo`
+    /// (only in front of the command's own package manager), `brew` or `gem`.
+    #[test]
+    fn install_commands_have_a_safe_shape() {
+        let mut count = 0;
+        for spec in COMPONENT_SPECS {
+            for option in spec.install {
+                for command in option.commands {
+                    count += 1;
+                    let text = command.command;
+                    let context = format!("{}: {text}", spec.id);
+                    assert!(
+                        text.chars().all(
+                            |c| c.is_ascii_alphanumeric() || matches!(c, ' ' | '-' | '.' | '_')
+                        ),
+                        "{context}: only words, spaces, `-`, `.` and `_`"
+                    );
+                    let words: Vec<&str> = text.split(' ').collect();
+                    assert!(words.iter().all(|word| !word.is_empty()), "{context}");
+                    let program = if words[0] == "sudo" {
+                        assert!(
+                            matches!(
+                                command.manager,
+                                PackageManager::Apt
+                                    | PackageManager::Dnf
+                                    | PackageManager::Pacman
+                                    | PackageManager::Zypper
+                            ),
+                            "{context}: sudo only with a system package manager"
+                        );
+                        words[1]
+                    } else {
+                        assert!(
+                            matches!(command.manager, PackageManager::Brew | PackageManager::Gem),
+                            "{context}: a system package manager needs sudo"
+                        );
+                        words[0]
+                    };
+                    assert_eq!(program, command.manager.program(), "{context}");
+                    assert!(words.len() >= 3, "{context}: names a package");
+                }
+            }
+        }
+        assert!(count > 40, "the table has commands ({count})");
+    }
+
     #[test]
     fn spec_ids_are_unique() {
         let mut seen = HashSet::new();
@@ -669,7 +878,7 @@ mod tests {
         assert_eq!(linux.len(), 1);
         assert_eq!(linux[0].hint, "Install freerdp3-wayland (freerdp) package");
         assert!(install_advice("no-such-component", InstallPlatform::Linux).is_empty());
-        assert!(install_advice("rdesktop", InstallPlatform::Linux).is_empty());
+        assert!(install_advice("vncviewer", InstallPlatform::Linux).is_empty());
 
         assert_eq!(
             component_spec("spice").and_then(|s| s.install_hint(InstallPlatform::MacOs)),
