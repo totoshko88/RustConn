@@ -2703,6 +2703,31 @@ fn start_telnet_connection_internal(
     let conn_name = conn.name.clone();
     let port = conn.port;
 
+    // Telnet had no pre-check: a missing client created the tab and then
+    // failed with "command not found". Prompt first; when no dialog can be
+    // shown, keep that old spawn failure as the fallback.
+    if matches!(
+        conn.protocol_config,
+        rustconn_core::ProtocolConfig::Telnet(_)
+    ) && !rustconn_core::which::is_available("telnet")
+    {
+        tracing::warn!(
+            connection = %conn_name,
+            "telnet not found for Telnet connection"
+        );
+        let window = notebook
+            .widget()
+            .root()
+            .and_then(|root| root.downcast::<gtk4::Window>().ok());
+        let prompted = window
+            .as_ref()
+            .is_some_and(|window| crate::dialogs::present_missing_client(window, "telnet"));
+        if prompted {
+            sidebar.update_connection_status(&connection_id.to_string(), "failed");
+            return None;
+        }
+    }
+
     // Get terminal settings from state
     let terminal_settings = state
         .try_borrow()

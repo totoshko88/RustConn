@@ -380,6 +380,7 @@ mod tests {
         ("Serial", "picocom", "serial"),
         ("MOSH", "mosh", "mosh"),
         ("Kubernetes", "kubectl", "kubernetes"),
+        ("Telnet", "telnet", "telnet"),
     ];
 
     #[test]

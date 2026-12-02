@@ -254,6 +254,15 @@ fn note_for(spec: &ComponentSpec, host: HostInfo) -> String {
                         shell's PATH."
                     .to_string();
             }
+            if spec.id == "telnet" {
+                // The Flatpak manifest ships no telnet client, and a host
+                // binary cannot run inside the sandbox, so host-install
+                // advice would be a dead end.
+                return "This Flatpak does not include a telnet client, and one installed on \
+                        the host cannot run inside the sandbox. Use a native package of RustConn \
+                        for Telnet connections."
+                    .to_string();
+            }
             let docs = if spec.doc_anchor.is_some() {
                 " See the documentation for how the Flatpak uses it."
             } else {
@@ -493,6 +502,17 @@ mod tests {
                 .unwrap()
                 .contains("host")
         );
+    }
+
+    /// The Flatpak has no telnet client and cannot run the host's, so the
+    /// note must not send the user to a host package manager.
+    #[test]
+    fn install_plan_flatpak_telnet_does_not_send_to_the_host() {
+        let plan = install_plan("telnet", &FLATPAK).unwrap();
+        assert!(plan.commands.is_empty());
+        let note = plan.note.unwrap();
+        assert!(note.contains("does not include a telnet client"), "{note}");
+        assert!(!note.contains("with its package manager"), "{note}");
     }
 
     #[test]
