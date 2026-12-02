@@ -172,6 +172,10 @@ UNCHECKED_COMPONENTS=(
     "az|installed with pip, which picks the version"
     "oci|installed with pip, which picks the version"
     "pywinrm|installed with pip, which picks the version"
+    "evil-winrm|installed with gem, which picks the version"
+    "keepassxc|system package, not installed by RustConn"
+    "pass|system package, not installed by RustConn"
+    "passbolt|installed by the user (Homebrew or a GitHub release), not by RustConn"
     "pass-cli|installer reads the vendor version list; no endpoint check written yet"
 )
 

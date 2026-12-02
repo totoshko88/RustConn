@@ -923,7 +923,15 @@ mod tests {
     /// A spec with no advice for this platform reports no hint, not an empty one.
     #[test]
     fn a_spec_without_advice_has_no_install_hint() {
-        let info = not_installed(&spec::RDESKTOP);
+        let no_advice = spec::ComponentSpec {
+            id: "no-advice",
+            name: "No Advice",
+            binaries: &[],
+            protocols: &[],
+            install: &[],
+            doc_anchor: None,
+        };
+        let info = not_installed(&no_advice);
         assert!(!info.installed);
         assert_eq!(info.install_hint, None);
         assert_eq!(

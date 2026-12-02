@@ -165,6 +165,14 @@ macro_rules! brew {
         }
     };
 }
+macro_rules! gem_user {
+    ($package:literal) => {
+        PackageCommand {
+            manager: PackageManager::Gem,
+            command: concat!("gem install --user-install ", $package),
+        }
+    };
+}
 macro_rules! brew_cask {
     ($package:literal) => {
         PackageCommand {
@@ -729,13 +737,105 @@ static PASS_CLI: ComponentSpec = ComponentSpec {
     doc_anchor: None,
 };
 
+/// The WinRM client. Runs on the host in a Flatpak and not at all in a Snap,
+/// so a probe here finds only a native install.
+static EVIL_WINRM: ComponentSpec = ComponentSpec {
+    id: "evil-winrm",
+    name: "evil-winrm",
+    // shortcut: `-h` is the flag the client is known to accept; whether it has
+    // a version flag was not checked, so the version shows only if the help
+    // text carries one. Replace with the real flag when someone runs it.
+    binaries: &[Binary::new(
+        super::winrm::WINRM_CLIENT,
+        "evil-winrm",
+        &["-h"],
+    )],
+    protocols: &["winrm"],
+    install: &[
+        InstallOption::new(
+            InstallPlatform::MacOs,
+            "Install Homebrew's Ruby (brew install ruby), then gem install --user-install \
+             evil-winrm, and put the launcher on PATH",
+        ),
+        InstallOption::new(
+            InstallPlatform::Any,
+            "Install evil-winrm: gem install --user-install evil-winrm (needs Ruby), or your \
+             distribution's package",
+        )
+        .with(&[gem_user!("evil-winrm")]),
+    ],
+    doc_anchor: Some("docs/USER_GUIDE.md#winrm-windows-powershell"),
+};
+
+/// The KeePassXC command-line helper the KeePass backend runs.
+// shortcut: on macOS the helper sits inside KeePassXC.app, not on PATH, so a
+// plain probe misses it; the Secrets detection knows the bundle path.
+static KEEPASSXC: ComponentSpec = ComponentSpec {
+    id: "keepassxc",
+    name: "KeePassXC",
+    binaries: &[Binary::new("keepassxc-cli", "KeePassXC", &["--version"])],
+    protocols: &["secrets"],
+    install: &[
+        InstallOption::new(
+            InstallPlatform::MacOs,
+            "Install KeePassXC: brew install --cask keepassxc",
+        )
+        .with(&[brew_cask!("keepassxc")]),
+        InstallOption::new(InstallPlatform::Any, "Install keepassxc package").with(&[
+            apt!("keepassxc"),
+            dnf!("keepassxc"),
+            pacman!("keepassxc"),
+            zypper!("keepassxc"),
+        ]),
+    ],
+    doc_anchor: Some("docs/USER_GUIDE.md#keepass-not-working"),
+};
+
+/// passwordstore.org. The openSUSE package is called `password-store`.
+static PASS: ComponentSpec = ComponentSpec {
+    id: "pass",
+    name: "pass",
+    binaries: &[Binary::new("pass", "pass", &["--version"])],
+    protocols: &["secrets"],
+    install: &[
+        InstallOption::new(InstallPlatform::Any, "Install pass package").with(&[
+            apt!("pass"),
+            dnf!("pass"),
+            pacman!("pass"),
+            zypper!("password-store"),
+            brew!("pass"),
+        ]),
+    ],
+    doc_anchor: Some("docs/USER_GUIDE.md#pass-passwordstoreorg-not-working"),
+};
+
+/// The Passbolt command line (`go-passbolt-cli`). Only Homebrew packages it;
+/// other systems download a release from GitHub.
+static PASSBOLT: ComponentSpec = ComponentSpec {
+    id: "passbolt",
+    name: "Passbolt CLI",
+    // shortcut: `--version` was not run against a real build; if it is not
+    // accepted the row shows installed with no version.
+    binaries: &[Binary::new("passbolt", "Passbolt CLI", &["--version"])],
+    protocols: &["secrets"],
+    install: &[InstallOption::new(
+        InstallPlatform::Any,
+        "Install go-passbolt-cli: github.com/passbolt/go-passbolt-cli",
+    )
+    .with(&[brew!("go-passbolt-cli")])],
+    doc_anchor: Some("docs/USER_GUIDE.md#passbolt-not-working"),
+};
+
 /// A Python library, not a program: nothing to look up on the search path.
 static PYWINRM: ComponentSpec = ComponentSpec {
     id: "pywinrm",
     name: "pywinrm",
     binaries: &[],
     protocols: &["winrm"],
-    install: &[],
+    install: &[InstallOption::new(
+        InstallPlatform::Any,
+        "Install the Python package pywinrm (pip install pywinrm)",
+    )],
     doc_anchor: Some("docs/USER_GUIDE.md#winrm-windows-powershell"),
 };
 
@@ -767,6 +867,10 @@ pub static COMPONENT_SPECS: &[&ComponentSpec] = &[
     &OP,
     &PASS_CLI,
     &PYWINRM,
+    &EVIL_WINRM,
+    &KEEPASSXC,
+    &PASS,
+    &PASSBOLT,
 ];
 
 #[cfg(test)]
@@ -833,6 +937,27 @@ mod tests {
             }
         }
         assert!(count > 40, "the table has commands ({count})");
+    }
+
+    #[test]
+    fn secret_and_winrm_clients_are_in_the_registry() {
+        for (id, binary, protocol) in [
+            ("evil-winrm", "evil-winrm", "winrm"),
+            ("keepassxc", "keepassxc-cli", "secrets"),
+            ("pass", "pass", "secrets"),
+            ("passbolt", "passbolt", "secrets"),
+        ] {
+            let spec = component_spec(id).unwrap_or_else(|| panic!("no spec `{id}`"));
+            assert_eq!(spec.binaries.first().map(|b| b.name), Some(binary));
+            assert_eq!(spec.protocols, [protocol]);
+            assert!(spec.doc_anchor.is_some(), "{id}");
+            assert!(!spec.install.is_empty(), "{id}");
+        }
+        assert_eq!(
+            super::super::winrm::WINRM_CLIENT,
+            "evil-winrm",
+            "the spec reads the launcher's name"
+        );
     }
 
     #[test]

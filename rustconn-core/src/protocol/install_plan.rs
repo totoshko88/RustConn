@@ -378,6 +378,53 @@ mod tests {
     }
 
     #[test]
+    fn install_plan_secret_clients_and_winrm() {
+        assert_eq!(
+            commands("pass", &SUSE),
+            ["sudo zypper install password-store"]
+        );
+        assert_eq!(commands("pass", &DEBIAN), ["sudo apt install pass"]);
+        assert_eq!(
+            commands("keepassxc", &ARCH),
+            ["sudo pacman -S --needed keepassxc"]
+        );
+        assert_eq!(
+            commands("keepassxc", &MACOS),
+            ["brew install --cask keepassxc"]
+        );
+        assert_eq!(
+            commands("passbolt", &MACOS),
+            ["brew install go-passbolt-cli"]
+        );
+        assert!(commands("passbolt", &DEBIAN).is_empty());
+        // evil-winrm: a user gem on Linux, a note about Homebrew's Ruby on macOS.
+        assert_eq!(
+            commands("evil-winrm", &DEBIAN),
+            ["gem install --user-install evil-winrm"]
+        );
+        assert_eq!(
+            commands("evil-winrm", &UNKNOWN_LINUX),
+            ["gem install --user-install evil-winrm"]
+        );
+        assert!(commands("evil-winrm", &MACOS).is_empty());
+        assert!(
+            install_plan("evil-winrm", &MACOS)
+                .unwrap()
+                .note
+                .unwrap()
+                .contains("Homebrew's Ruby")
+        );
+        assert!(
+            install_plan("evil-winrm", &SNAP)
+                .unwrap()
+                .note
+                .unwrap()
+                .contains("cannot run inside the Snap")
+        );
+        assert!(commands("evil-winrm", &FLATPAK).is_empty());
+    }
+
+    #[test]
     fn install_plan_unknown_id_is_none() {
         assert_eq!(install_plan("no-such-component", &DEBIAN), None);
     }
