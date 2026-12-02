@@ -870,4 +870,43 @@ mod tests {
             );
         }
     }
+
+    /// `scripts/check-cli-versions.sh` lists every registry component, either as
+    /// a checked one or in UNCHECKED_COMPONENTS with a reason, so a new
+    /// component cannot be added without someone deciding how it is checked.
+    #[test]
+    fn every_registry_id_is_in_check_cli_versions() {
+        let script = include_str!("../../../scripts/check-cli-versions.sh");
+        let rows = |array: &str| -> Vec<(String, String)> {
+            let start = script
+                .find(&format!("\n{array}=("))
+                .unwrap_or_else(|| panic!("{array} array missing"));
+            script[start..]
+                .lines()
+                .skip(1)
+                .take_while(|line| line.trim() != ")")
+                .filter_map(|line| line.trim().trim_matches('"').split_once('|'))
+                .map(|(id, rest)| (id.to_string(), rest.to_string()))
+                .collect()
+        };
+        let checked = rows("COMPONENTS");
+        let unchecked = rows("UNCHECKED_COMPONENTS");
+
+        let mut listed: Vec<&str> = checked
+            .iter()
+            .chain(&unchecked)
+            .map(|(id, _)| id.as_str())
+            .collect();
+        listed.sort_unstable();
+        let mut expected: Vec<&str> = COMPONENT_SPECS.iter().map(|spec| spec.id).collect();
+        expected.sort_unstable();
+        assert_eq!(
+            listed, expected,
+            "script and registry must list the same ids once each"
+        );
+
+        for (id, reason) in &unchecked {
+            assert!(!reason.trim().is_empty(), "{id} needs a reason");
+        }
+    }
 }
