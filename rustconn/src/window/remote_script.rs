@@ -122,6 +122,9 @@ struct RunView {
     succeeded: Cell<usize>,
     failed: Cell<usize>,
     finished: Cell<usize>,
+    /// Whether this run already offered the pywinrm install prompt. Every
+    /// WinRM host fails on the same missing library, so one prompt per run.
+    pywinrm_prompted: Cell<bool>,
     /// Set when the user asked to close a running window: it closes once
     /// every host has stopped.
     close_when_done: Cell<bool>,
@@ -1031,6 +1034,7 @@ pub(super) fn open_dialog(
         succeeded: Cell::new(0),
         failed: Cell::new(0),
         finished: Cell::new(0),
+        pywinrm_prompted: Cell::new(false),
         close_when_done: Cell::new(false),
         folder_bar,
         folder_icon,
@@ -1788,12 +1792,31 @@ fn apply_event(view: &Rc<RunView>, event: ScriptEvent, row_of_host: &[usize]) {
             append_output(view, row_of_host[host], &i18n("[further output dropped]"));
         }
         ScriptEvent::NotStarted { host, reason } => {
+            if matches!(reason, LaunchError::PyWinRmNotInstalled) {
+                prompt_pywinrm_once(view);
+            }
             append_output(view, row_of_host[host], &launch_error_text(&reason));
         }
         ScriptEvent::Finished { host, outcome } => {
             write_host_output(view, row_of_host[host]);
             record_outcome(view, row_of_host[host], outcome);
         }
+    }
+}
+
+/// Offers the pywinrm install dialog once per run.
+///
+/// Every WinRM host of a PowerShell run fails on the same missing library,
+/// so the per-host rows keep their text and the prompt appears only for the
+/// first one. A dialog that cannot be shown (no window) leaves the rows as
+/// they were.
+fn prompt_pywinrm_once(view: &Rc<RunView>) {
+    if view.pywinrm_prompted.replace(true) {
+        return;
+    }
+    let parent: &gtk4::Widget = view.dialog.upcast_ref();
+    if !crate::dialogs::present_missing_client(parent, "pywinrm") {
+        tracing::debug!("the pywinrm prompt could not be shown; the row text stays");
     }
 }
 
@@ -1825,6 +1848,7 @@ fn reset_results(view: &RunView) {
     view.succeeded.set(0);
     view.failed.set(0);
     view.finished.set(0);
+    view.pywinrm_prompted.set(false);
     view.title.set_subtitle("");
     view.folder_bar.set_visible(false);
     view.folder_icon.set_icon_name(Some("folder-symbolic"));

@@ -383,6 +383,7 @@ mod tests {
         ("Telnet", "telnet", "telnet"),
         ("Midnight Commander", "mc", "sftp"),
         ("WinRM", "evil-winrm", "winrm"),
+        ("Run Local Script", "pywinrm", "winrm"),
     ];
 
     #[test]
