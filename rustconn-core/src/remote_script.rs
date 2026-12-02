@@ -1996,12 +1996,13 @@ mod tests {
 case "${!#}" in
 shell)
   # No PTY here, so the `\r` an ENTER key sends must be read as a line end
-  # the way a remote PTY would translate it.
+  # the way a remote PTY would translate it. `read` splits on the CR itself:
+  # BSD `tr` buffers its output to a pipe, so a `tr` filter never echoes.
   printf 'shell# '
-  while IFS= read -r line; do
+  while IFS= read -r -d $'\r' line; do
     printf '%s\r\n' "$line"
     printf 'shell# '
-  done < <(tr '\r' '\n')
+  done
   exit 0
   ;;
 esac
