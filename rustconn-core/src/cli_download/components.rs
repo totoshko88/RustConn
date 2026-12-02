@@ -7,6 +7,14 @@ use super::{ChecksumPolicy, ComponentCategory, DownloadableComponent, InstallMet
 /// FreeRDP does not provide pre-built Linux binaries - users should install via system package.
 pub static DOWNLOADABLE_COMPONENTS: &[DownloadableComponent] = &[
     // Protocol clients (optional for external fallback)
+    //
+    // TigerVNC is unreachable today: `install_component` only runs inside a
+    // snap or Flatpak (`NotSandboxed` otherwise), and `works_in_sandbox: false`
+    // keeps it out of the Components dialog and `get_available_components`
+    // there. It is kept because it is the one pinned, `Static`-checksum entry
+    // that `scripts/check-cli-versions.sh` compares; the test
+    // `tigervnc_has_no_install_path` pins this, and any change that makes it
+    // installable has to revisit both.
     DownloadableComponent {
         id: "vncviewer",
         name: "TigerVNC Viewer",

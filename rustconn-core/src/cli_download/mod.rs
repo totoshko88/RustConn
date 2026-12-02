@@ -778,6 +778,32 @@ mod tests {
         }
     }
 
+    /// TigerVNC (`vncviewer`) has no install path: it is the only component
+    /// that does not work in a sandbox, so the Components dialog never lists it,
+    /// and outside a sandbox the installer refuses before anything is fetched.
+    #[test]
+    fn tigervnc_has_no_install_path() {
+        let hidden: Vec<&str> = DOWNLOADABLE_COMPONENTS
+            .iter()
+            .filter(|c| !c.works_in_sandbox)
+            .map(|c| c.id)
+            .collect();
+        assert_eq!(hidden, ["vncviewer"]);
+
+        if !crate::is_sandboxed() {
+            let component = get_component("vncviewer").expect("vncviewer entry");
+            let runtime = tokio::runtime::Builder::new_current_thread()
+                .build()
+                .expect("runtime");
+            let result = runtime.block_on(install_component(
+                component,
+                None,
+                DownloadCancellation::new(),
+            ));
+            assert!(matches!(result, Err(CliDownloadError::NotSandboxed)));
+        }
+    }
+
     #[test]
     fn test_cli_install_dir_not_flatpak() {
         if !crate::flatpak::is_flatpak() {
