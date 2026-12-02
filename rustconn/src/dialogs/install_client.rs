@@ -18,6 +18,26 @@ use crate::i18n::{i18n, i18n_f};
 /// Base of the repository's documentation on GitHub.
 const DOCS_BASE: &str = "https://github.com/totoshko88/RustConn/blob";
 
+thread_local! {
+    /// Components with an install dialog open. A group connect can launch
+    /// several connections at once; one dialog per component is enough, and
+    /// the caller treats an already-open prompt as shown.
+    static OPEN_PROMPTS: std::cell::RefCell<std::collections::HashSet<&'static str>> =
+        std::cell::RefCell::new(std::collections::HashSet::new());
+}
+
+/// Claims the one open prompt for `id`. `false` when it is already open.
+fn claim_prompt(id: &'static str) -> bool {
+    OPEN_PROMPTS.with(|open| open.borrow_mut().insert(id))
+}
+
+/// Lets the next launch prompt for `id` again.
+fn release_prompt(id: &'static str) {
+    OPEN_PROMPTS.with(|open| {
+        open.borrow_mut().remove(id);
+    });
+}
+
 /// The URL of a `docs/FILE.md#slug` anchor.
 ///
 /// `release_tag` is the tag the build was made for (the app passes
@@ -104,6 +124,11 @@ pub(crate) fn present_missing_client_with_host(
     let Some(window) = parent.root().and_downcast::<gtk4::Window>() else {
         return false;
     };
+    // Several launches at once (a group connect) must not stack copies of
+    // the same prompt. An already-open dialog is the prompt.
+    if !claim_prompt(client.id) {
+        return true;
+    }
     let text = install_client_text(
         &client,
         &plan,
@@ -115,6 +140,8 @@ pub(crate) fn present_missing_client_with_host(
         .title(i18n("Install"))
         .content_width(520)
         .build();
+    let prompt_id = client.id;
+    dialog.connect_closed(move |_| release_prompt(prompt_id));
 
     let toolbar = adw::ToolbarView::new();
     toolbar.add_top_bar(&adw::HeaderBar::new());
@@ -420,5 +447,18 @@ mod tests {
         assert!(text.commands.is_empty());
         assert_eq!(text.body, "Install mosh on the host system.");
         assert_eq!(text.docs_url, None);
+    }
+
+    /// A group connect launches several sessions at once; only one dialog
+    /// per component may be open.
+    #[test]
+    fn one_open_prompt_per_component() {
+        assert!(claim_prompt("test-mc"));
+        assert!(!claim_prompt("test-mc"));
+        assert!(claim_prompt("test-telnet"));
+        release_prompt("test-mc");
+        assert!(claim_prompt("test-mc"));
+        release_prompt("test-mc");
+        release_prompt("test-telnet");
     }
 }
