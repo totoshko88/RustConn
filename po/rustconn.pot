@@ -39,7 +39,7 @@ msgstr ""
 #: rustconn/src/dialogs/portable_unlock.rs:93
 #: rustconn/src/dialogs/recording.rs:523 rustconn/src/dialogs/recording.rs:599
 #: rustconn/src/dialogs/script.rs:828
-#: rustconn/src/dialogs/settings/clients_tab.rs:476
+#: rustconn/src/dialogs/settings/clients_tab.rs:486
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:171
 #: rustconn/src/dialogs/settings/mod.rs:636
 #: rustconn/src/dialogs/settings/mod.rs:989
@@ -3278,7 +3278,7 @@ msgstr ""
 #: rustconn/src/dialogs/flatpak_components.rs:346
 #: rustconn/src/dialogs/flatpak_components.rs:382
 #: rustconn/src/dialogs/flatpak_components.rs:522
-#: rustconn/src/dialogs/settings/clients_tab.rs:417
+#: rustconn/src/dialogs/settings/clients_tab.rs:427
 #: rustconn/src/dialogs/widgets.rs:411
 msgid "Remove"
 msgstr ""
@@ -5370,7 +5370,7 @@ msgid "Required for Bitwarden, 1Password and Proton Pass integration"
 msgstr ""
 
 #: rustconn/src/dialogs/flatpak_components.rs:193
-#: rustconn/src/dialogs/settings/clients_tab.rs:147
+#: rustconn/src/dialogs/settings/clients_tab.rs:152
 msgid "Container Orchestration"
 msgstr ""
 
@@ -5398,8 +5398,8 @@ msgstr ""
 #: rustconn/src/dialogs/flatpak_components.rs:295
 #: rustconn/src/dialogs/flatpak_components.rs:510
 #: rustconn/src/dialogs/flatpak_components.rs:512
-#: rustconn/src/dialogs/settings/clients_tab.rs:614
-#: rustconn/src/dialogs/settings/clients_tab.rs:619
+#: rustconn/src/dialogs/settings/clients_tab.rs:627
+#: rustconn/src/dialogs/settings/clients_tab.rs:632
 msgid "Installed"
 msgstr ""
 
@@ -5417,7 +5417,8 @@ msgstr ""
 
 #: rustconn/src/dialogs/flatpak_components.rs:349
 #: rustconn/src/dialogs/flatpak_components.rs:530
-#: rustconn/src/dialogs/install_client.rs:103 rustconn/src/toast.rs:372
+#: rustconn/src/dialogs/install_client.rs:103
+#: rustconn/src/dialogs/settings/clients_tab.rs:681 rustconn/src/toast.rs:372
 msgid "Install"
 msgstr ""
 
@@ -7343,106 +7344,82 @@ msgstr ""
 msgid "Could not delete script"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:53
-msgid "Install the {} package"
-msgstr ""
-
-#: rustconn/src/dialogs/settings/clients_tab.rs:63
+#: rustconn/src/dialogs/settings/clients_tab.rs:69
 msgid "SSH Client"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:64
+#: rustconn/src/dialogs/settings/clients_tab.rs:70
 msgid "RDP Client"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:65
+#: rustconn/src/dialogs/settings/clients_tab.rs:71
 msgid "VNC Client"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:66
+#: rustconn/src/dialogs/settings/clients_tab.rs:72
 msgid "SPICE Client"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:67
+#: rustconn/src/dialogs/settings/clients_tab.rs:73
 msgid "WinRM Client"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:68
-msgid "Optional: Install virt-viewer package"
-msgstr ""
-
-#: rustconn/src/dialogs/settings/clients_tab.rs:69
-msgid "Optional: Install waypipe package for Wayland forwarding"
-msgstr ""
-
-#: rustconn/src/dialogs/settings/clients_tab.rs:70
-msgid "Required for WinRM: install evil-winrm on the host"
-msgstr ""
-
-#: rustconn/src/dialogs/settings/clients_tab.rs:71
-msgid "Not available in the Snap"
-msgstr ""
-
-#: rustconn/src/dialogs/settings/clients_tab.rs:72
-msgid "Required for WinRM: gem install --user-install evil-winrm"
-msgstr ""
-
-#: rustconn/src/dialogs/settings/clients_tab.rs:73
+#: rustconn/src/dialogs/settings/clients_tab.rs:74
 msgid "Required for AWS SSM sessions"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:90
+#: rustconn/src/dialogs/settings/clients_tab.rs:95
 msgid "Clients"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:96
+#: rustconn/src/dialogs/settings/clients_tab.rs:101
 msgid "Core Clients"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:97
+#: rustconn/src/dialogs/settings/clients_tab.rs:102
 msgid "Essential connection clients"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:119
+#: rustconn/src/dialogs/settings/clients_tab.rs:124
 msgid "Zero Trust Clients"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:120
+#: rustconn/src/dialogs/settings/clients_tab.rs:125
 msgid "Cloud provider CLI tools"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:148
+#: rustconn/src/dialogs/settings/clients_tab.rs:153
 msgid "Kubernetes CLI tools"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:165
+#: rustconn/src/dialogs/settings/clients_tab.rs:170
 msgid "Media Codecs"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:167
+#: rustconn/src/dialogs/settings/clients_tab.rs:172
 msgid ""
 "OpenH264 Video Codec provided by Cisco Systems, Inc. — optional H.264 "
 "decoder for RDP graphics (GFX) sessions."
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:181
+#: rustconn/src/dialogs/settings/clients_tab.rs:186
 msgid "Use OpenH264"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:183
+#: rustconn/src/dialogs/settings/clients_tab.rs:188
 msgid ""
 "Decode H.264 in RDP GFX sessions with the Cisco codec when it is installed."
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:196
+#: rustconn/src/dialogs/settings/clients_tab.rs:201
 msgid "Could not save the hardware acceleration setting: {}"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:230
+#: rustconn/src/dialogs/settings/clients_tab.rs:235
 msgid "Refresh client detection"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:333
+#: rustconn/src/dialogs/settings/clients_tab.rs:343
 #: rustconn/src/dialogs/settings/secrets_tab/detection.rs:79
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:772
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1016
@@ -7452,31 +7429,31 @@ msgstr ""
 msgid "Checking…"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:363
+#: rustconn/src/dialogs/settings/clients_tab.rs:373
 msgid "H.264 codec (Cisco OpenH264)"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:365
+#: rustconn/src/dialogs/settings/clients_tab.rs:375
 msgid ""
 "Enables H.264 in RDP graphics (GFX) sessions. Fetched on demand from "
 "openh264.org under Cisco's binary licence."
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:380
-#: rustconn/src/dialogs/settings/clients_tab.rs:528
+#: rustconn/src/dialogs/settings/clients_tab.rs:390
+#: rustconn/src/dialogs/settings/clients_tab.rs:538
 msgid "Installed ✓"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:395
-#: rustconn/src/dialogs/settings/clients_tab.rs:477
+#: rustconn/src/dialogs/settings/clients_tab.rs:405
+#: rustconn/src/dialogs/settings/clients_tab.rs:487
 msgid "Download"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:440
+#: rustconn/src/dialogs/settings/clients_tab.rs:450
 msgid "Remove failed"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:468
+#: rustconn/src/dialogs/settings/clients_tab.rs:478
 msgid ""
 "This downloads the OpenH264 Video Codec provided by Cisco Systems, Inc. "
 "from:\n"
@@ -7492,43 +7469,56 @@ msgid ""
 "Download it?"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:475
+#: rustconn/src/dialogs/settings/clients_tab.rs:485
 msgid "Download H.264 codec?"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:506
+#: rustconn/src/dialogs/settings/clients_tab.rs:516
 #: rustconn/src/embedded_rdp/mod.rs:1933
 #: rustconn/src/window/network_tools/remote_edit.rs:137
 msgid "Downloading…"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:530
+#: rustconn/src/dialogs/settings/clients_tab.rs:540
 msgid ""
 "H.264 is active for new RDP connections. Open sessions keep their current "
 "path until reconnected."
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:538
+#: rustconn/src/dialogs/settings/clients_tab.rs:548
 msgid "Download failed"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:549
+#: rustconn/src/dialogs/settings/clients_tab.rs:559
 msgid "Download failed: {}"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:583
+#: rustconn/src/dialogs/settings/clients_tab.rs:594
 msgid "Using embedded {} (external not found)"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:616
+#: rustconn/src/dialogs/settings/clients_tab.rs:603
+#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:78
+#: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1736
+#: rustconn/src/dialogs/settings/secrets_tab/mod.rs:2611
+#: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3066
+#: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3075
+#: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3083
+#: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3100
+#: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3107
+#: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3113
+msgid "Not installed"
+msgstr ""
+
+#: rustconn/src/dialogs/settings/clients_tab.rs:629
 msgid "Using embedded client"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:621
+#: rustconn/src/dialogs/settings/clients_tab.rs:634
 msgid "Not found"
 msgstr ""
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:651
+#: rustconn/src/dialogs/settings/clients_tab.rs:664
 msgid "Embedded"
 msgstr ""
 
@@ -8040,18 +8030,6 @@ msgstr ""
 
 #: rustconn/src/dialogs/settings/secrets_tab/detection.rs:76
 msgid "Ready"
-msgstr ""
-
-#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:78
-#: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1736
-#: rustconn/src/dialogs/settings/secrets_tab/mod.rs:2611
-#: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3066
-#: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3075
-#: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3083
-#: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3100
-#: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3107
-#: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3113
-msgid "Not installed"
 msgstr ""
 
 #: rustconn/src/dialogs/settings/secrets_tab/detection.rs:191

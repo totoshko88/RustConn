@@ -10,7 +10,7 @@ use adw::prelude::*;
 use gtk4::prelude::*;
 use gtk4::{Align, Button, Label, Spinner, glib};
 use libadwaita as adw;
-use rustconn_core::protocol::ClientDetectionResult;
+use rustconn_core::protocol::{ClientDetectionResult, HostInfo, install_plan};
 
 use crate::async_utils::spawn_async;
 use crate::i18n::{i18n, i18n_f};
@@ -28,6 +28,8 @@ struct ClientInfo {
     has_embedded: bool,
     /// Name of the embedded implementation
     embedded_name: Option<String>,
+    /// Registry id for the Install... action, when the row has one.
+    component_id: Option<&'static str>,
 }
 
 /// What a row says when its client is missing, kept in English until the row
@@ -35,10 +37,9 @@ struct ClientInfo {
 #[derive(Clone)]
 enum InstallHint {
     /// A sentence, translated with `i18n()` when shown. Each one shown has a
-    /// marker in [`_install_hint_markers`] so `xgettext` sees it.
+    /// marker in [`_install_hint_markers`] so `xgettext` sees it. Rows that
+    /// have an Install... button leave it empty: the dialog carries the advice.
     Text(String),
-    /// "Install the {} package", for a distribution package name.
-    Package(&'static str),
 }
 
 impl InstallHint {
@@ -46,11 +47,16 @@ impl InstallHint {
         Self::Text(hint.to_owned())
     }
 
+    fn is_empty(&self) -> bool {
+        match self {
+            Self::Text(text) => text.is_empty(),
+        }
+    }
+
     fn translated(&self) -> String {
         match self {
             Self::Text(text) if text.is_empty() => String::new(),
             Self::Text(text) => i18n(text),
-            Self::Package(package) => i18n_f("Install the {} package", &[package]),
         }
     }
 }
@@ -65,11 +71,6 @@ fn _install_hint_markers() {
     i18n("VNC Client");
     i18n("SPICE Client");
     i18n("WinRM Client");
-    i18n("Optional: Install virt-viewer package");
-    i18n("Optional: Install waypipe package for Wayland forwarding");
-    i18n("Required for WinRM: install evil-winrm on the host");
-    i18n("Not available in the Snap");
-    i18n("Required for WinRM: gem install --user-install evil-winrm");
     i18n("Required for AWS SSM sessions");
 }
 
@@ -86,6 +87,10 @@ pub fn persisted_use_openh264() -> Option<bool> {
 /// Creates the clients detection page using AdwPreferencesPage
 /// Client detection is performed asynchronously after the page is shown.
 pub fn create_clients_page() -> adw::PreferencesPage {
+    // One host reading for the whole page: every row's Install... action uses
+    // it, so a refresh does not re-read os-release per row.
+    let host = HostInfo::detect();
+
     let page = adw::PreferencesPage::builder()
         .title(i18n("Clients"))
         .icon_name("preferences-system-symbolic")
@@ -241,11 +246,11 @@ pub fn create_clients_page() -> adw::PreferencesPage {
         refresh_button.connect_clicked(move |button| {
             button.set_sensitive(false);
             reset_to_loading(&slots);
-            start_detection(&slots, true, button.clone());
+            start_detection(&slots, true, button.clone(), host);
         });
     }
 
-    start_detection(&slots, false, refresh_button);
+    start_detection(&slots, false, refresh_button, host);
 
     page
 }
@@ -276,6 +281,7 @@ fn start_detection(
     slots: &Rc<RefCell<Vec<(adw::PreferencesGroup, adw::ActionRow)>>>,
     refresh: bool,
     button: Button,
+    host: HostInfo,
 ) {
     // Run detection on a real OS thread so the GTK main loop stays idle
     // and can render frames while detection runs in the background.
@@ -299,16 +305,16 @@ fn start_detection(
                 let k8s_index = slots.len() - 1;
                 if core_clients.len() >= CORE_CLIENT_ROWS {
                     for (i, client) in core_clients.iter().take(CORE_CLIENT_ROWS).enumerate() {
-                        replace_slot(&mut slots[i], client);
+                        replace_slot(&mut slots[i], client, host);
                     }
                 }
                 for (i, client) in zerotrust_clients.iter().enumerate() {
                     if zerotrust_start + i < k8s_index {
-                        replace_slot(&mut slots[zerotrust_start + i], client);
+                        replace_slot(&mut slots[zerotrust_start + i], client, host);
                     }
                 }
                 if let Some(kubectl_info) = k8s_clients.first() {
-                    replace_slot(&mut slots[k8s_index], kubectl_info);
+                    replace_slot(&mut slots[k8s_index], kubectl_info, host);
                 }
                 button.set_sensitive(true);
                 glib::ControlFlow::Break
@@ -322,8 +328,12 @@ fn start_detection(
     });
 }
 
-fn replace_slot(slot: &mut (adw::PreferencesGroup, adw::ActionRow), client: &ClientInfo) {
-    slot.1 = update_client_row(&slot.0, &slot.1, client);
+fn replace_slot(
+    slot: &mut (adw::PreferencesGroup, adw::ActionRow),
+    client: &ClientInfo,
+    host: HostInfo,
+) {
+    slot.1 = update_client_row(&slot.0, &slot.1, client, host);
 }
 
 /// Creates a loading placeholder row with spinner
@@ -561,6 +571,7 @@ fn update_client_row(
     group: &adw::PreferencesGroup,
     row: &adw::ActionRow,
     client: &ClientInfo,
+    host: HostInfo,
 ) -> adw::ActionRow {
     // Remove spinner prefix
     if let Some(prefix) = row.first_child()
@@ -586,8 +597,10 @@ fn update_client_row(
         }
     } else if client.installed {
         client.path.clone().unwrap_or_else(|| client.name.clone())
-    } else {
+    } else if !client.install_hint.is_empty() {
         client.install_hint.translated()
+    } else {
+        i18n("Not installed")
     };
     row.set_subtitle(&subtitle);
 
@@ -653,6 +666,34 @@ fn update_client_row(
             .css_classes(["dim-label"])
             .build();
         new_row.add_suffix(&embedded_label);
+    }
+
+    // Install... only where the existing detection reports a missing client
+    // that has no embedded fallback. The button uses the row's own detection,
+    // never the registry probe (F5: on macOS keepassxc-cli lives in the .app,
+    // not on PATH), and the host read once for the page.
+    if !client.installed
+        && !client.has_embedded
+        && let Some(id) = client.component_id
+        && let Some(plan) = install_plan(id, &host)
+    {
+        let install_button = Button::builder()
+            .label(format!("{}…", i18n("Install")))
+            .valign(Align::Center)
+            .build();
+        install_button.connect_clicked(move |button| {
+            let Some(window) = button.root().and_downcast::<gtk4::Window>() else {
+                return;
+            };
+            if plan.in_app_download {
+                if let Some(dialog) = crate::dialogs::FlatpakComponentsDialog::new(Some(&window)) {
+                    dialog.present();
+                }
+            } else {
+                crate::dialogs::install_client::present_missing_client_with_host(&window, id, host);
+            }
+        });
+        new_row.add_suffix(&install_button);
     }
 
     // Replace old row with new one
@@ -744,6 +785,7 @@ fn detect_core_clients(refresh: bool) -> Vec<ClientInfo> {
         ),
         has_embedded: true,
         embedded_name: Some("VTE Terminal".to_string()),
+        component_id: Some("ssh"),
     });
 
     // RDP - embedded via IronRDP, external fallback to xfreerdp
@@ -767,6 +809,7 @@ fn detect_core_clients(refresh: bool) -> Vec<ClientInfo> {
         ),
         has_embedded: true,
         embedded_name: Some("IronRDP".to_string()),
+        component_id: Some("freerdp"),
     });
 
     // VNC - embedded via vnc-rs, external fallback to vncviewer
@@ -783,6 +826,7 @@ fn detect_core_clients(refresh: bool) -> Vec<ClientInfo> {
         install_hint: InstallHint::text("Optional: Install tigervnc-viewer (tigervnc) package"),
         has_embedded: true,
         embedded_name: Some("vnc-rs".to_string()),
+        component_id: Some("vnc-viewer"),
     });
 
     // SPICE — external viewer only; the embedded spice-gtk client was removed in
@@ -823,9 +867,10 @@ fn detect_core_clients(refresh: bool) -> Vec<ClientInfo> {
         installed: spice_viewer.is_some(),
         version: spice_version,
         path: spice_path.map(|p| p.display().to_string()),
-        install_hint: InstallHint::text("Optional: Install virt-viewer package"),
+        install_hint: InstallHint::text(""),
         has_embedded: false,
         embedded_name: None,
+        component_id: Some("spice"),
     });
 
     // Waypipe - Wayland application forwarding for SSH
@@ -839,9 +884,10 @@ fn detect_core_clients(refresh: bool) -> Vec<ClientInfo> {
             .path
             .as_ref()
             .map(|p| p.display().to_string()),
-        install_hint: InstallHint::text("Optional: Install waypipe package for Wayland forwarding"),
+        install_hint: InstallHint::text(""),
         has_embedded: false,
         embedded_name: None,
+        component_id: Some("waypipe"),
     });
 
     // WinRM - external `evil-winrm` only. Looked up the way the launcher does it
@@ -858,23 +904,13 @@ fn detect_core_clients(refresh: bool) -> Vec<ClientInfo> {
             rustconn_core::protocol::WinRmClient::Local(path)
             | rustconn_core::protocol::WinRmClient::Host(path) => path.display().to_string(),
         }),
-        install_hint: InstallHint::text(winrm_install_hint()),
+        install_hint: InstallHint::text(""),
         has_embedded: false,
         embedded_name: None,
+        component_id: Some("evil-winrm"),
     });
 
     core_clients
-}
-
-/// The row text for a missing `evil-winrm`, short enough for one line; the full
-/// advice is `WinRmHint::text`, shown when a session fails to start.
-fn winrm_install_hint() -> &'static str {
-    use rustconn_core::protocol::WinRmHint;
-    match WinRmHint::current() {
-        WinRmHint::Flatpak => "Required for WinRM: install evil-winrm on the host",
-        WinRmHint::Snap => "Not available in the Snap",
-        WinRmHint::Native => "Required for WinRM: gem install --user-install evil-winrm",
-    }
 }
 
 /// Detects zero trust CLI clients in parallel
@@ -882,32 +918,20 @@ fn detect_zerotrust_clients() -> Vec<ClientInfo> {
     // Titles and hints stay here (they are translated); the program name and its
     // version arguments come from the component registry by id.
     let zerotrust_configs: [(&str, &str, InstallHint); 10] = [
-        ("AWS CLI", "aws", InstallHint::Package("awscli")),
+        ("AWS CLI", "aws", InstallHint::text("")),
         (
             "AWS SSM Plugin",
             "session-manager-plugin",
             InstallHint::text("Required for AWS SSM sessions"),
         ),
-        (
-            "Google Cloud CLI",
-            "gcloud",
-            InstallHint::Package("google-cloud-cli"),
-        ),
-        ("Azure CLI", "az", InstallHint::Package("azure-cli")),
-        ("OCI CLI", "oci", InstallHint::Package("oci-cli")),
-        (
-            "Cloudflare CLI",
-            "cloudflared",
-            InstallHint::Package("cloudflared"),
-        ),
-        ("Teleport CLI", "tsh", InstallHint::Package("teleport")),
-        (
-            "Tailscale CLI",
-            "tailscale",
-            InstallHint::Package("tailscale"),
-        ),
-        ("Boundary CLI", "boundary", InstallHint::Package("boundary")),
-        ("Hoop.dev CLI", "hoop", InstallHint::Package("hoop")),
+        ("Google Cloud CLI", "gcloud", InstallHint::text("")),
+        ("Azure CLI", "az", InstallHint::text("")),
+        ("OCI CLI", "oci", InstallHint::text("")),
+        ("Cloudflare CLI", "cloudflared", InstallHint::text("")),
+        ("Teleport CLI", "tsh", InstallHint::text("")),
+        ("Tailscale CLI", "tailscale", InstallHint::text("")),
+        ("Boundary CLI", "boundary", InstallHint::text("")),
+        ("Hoop.dev CLI", "hoop", InstallHint::text("")),
     ];
 
     // Run all zero trust detections in parallel.
@@ -931,6 +955,7 @@ fn detect_zerotrust_clients() -> Vec<ClientInfo> {
                             install_hint: install_hint.clone(),
                             has_embedded: false,
                             embedded_name: None,
+                            component_id: Some(*id),
                         };
                     };
                     let (command, version_arg) = (binary.name, binary.version_args);
@@ -959,6 +984,7 @@ fn detect_zerotrust_clients() -> Vec<ClientInfo> {
                         install_hint: install_hint.clone(),
                         has_embedded: false,
                         embedded_name: None,
+                        component_id: Some(*id),
                     }
                 })
             })
@@ -976,6 +1002,7 @@ fn detect_zerotrust_clients() -> Vec<ClientInfo> {
                     install_hint: InstallHint::text(""),
                     has_embedded: false,
                     embedded_name: None,
+                    component_id: None,
                 })
             })
             .collect()
@@ -1016,9 +1043,10 @@ fn detect_k8s_clients() -> Vec<ClientInfo> {
         installed,
         version,
         path: path_str,
-        install_hint: InstallHint::Package("kubectl"),
+        install_hint: InstallHint::text(""),
         has_embedded: false,
         embedded_name: None,
+        component_id: Some("kubectl"),
     }]
 }
 
