@@ -101,6 +101,10 @@ impl VncSessionWidget {
 
         let status_label = Label::new(Some(&i18n("Disconnected")));
         status_label.add_css_class("dim-label");
+        // Start hidden: the embedded widget draws its own status (and the
+        // external path shows the box once a viewer launches), so the wrapper
+        // box is not the default presentation.
+        status_label.set_visible(false);
 
         status_container.append(&spinner);
         status_container.append(&status_label);
@@ -170,25 +174,24 @@ impl VncSessionWidget {
 
                 *state.borrow_mut() = session_state.clone();
 
-                // Hide status label when connected to avoid obstructing the view
-                if vnc_state == VncConnectionState::Connected {
-                    status_label.set_visible(false);
-                } else {
-                    let status_text = match vnc_state {
-                        VncConnectionState::Disconnected => i18n("Disconnected"),
-                        VncConnectionState::Connecting => i18n("Connecting…"),
-                        VncConnectionState::Connected => String::new(), // Won't be shown
-                        VncConnectionState::Error => i18n("Connection error"),
-                    };
-                    status_label.set_text(&status_text);
-                    status_label.set_visible(true);
-                }
-
-                if vnc_state == VncConnectionState::Connecting {
-                    spinner.set_visible(true);
-                } else {
-                    spinner.set_visible(false);
-                }
+                // The embedded widget already draws the connection status —
+                // the protocol disc, the host and a state line, the same
+                // composition RDP presents (see
+                // `embedded_rdp::ui::draw_status_overlay`). Showing the
+                // wrapper's own spinner + label on top of it stacked two
+                // status presentations at different centers, so for the
+                // embedded path the wrapper box stays hidden and the embedded
+                // status is the single one. The external viewer has no such
+                // overlay and keeps the box.
+                let status_text = match vnc_state {
+                    VncConnectionState::Disconnected => i18n("Disconnected"),
+                    VncConnectionState::Connecting => i18n("Connecting…"),
+                    VncConnectionState::Connected => String::new(), // Won't be shown
+                    VncConnectionState::Error => i18n("Connection error"),
+                };
+                status_label.set_text(&status_text);
+                status_label.set_visible(false);
+                spinner.set_visible(false);
 
                 if let Some(ref callback) = *state_callback.borrow() {
                     callback(session_state);
