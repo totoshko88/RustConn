@@ -17,6 +17,8 @@ mod edit_actions;
 mod edit_dialogs;
 mod edit_group;
 mod entry_dialogs;
+#[cfg(all(test, unix))]
+mod flatpak_stub;
 mod fullscreen_header;
 mod group_broadcast;
 mod groups;

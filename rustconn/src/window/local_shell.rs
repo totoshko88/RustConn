@@ -330,15 +330,15 @@ fn flatpak_host_shell_spawn_cmd(host_shell: &str, custom_command: Option<&str>) 
     // If a custom command is set, run it via the host shell.
     // Otherwise use the default login shell behavior.
     let inner = if let Some(cmd) = custom_command {
-        let escaped_cmd = cmd.replace('\'', "'\\''");
-        format!("{host_shell} -c '{escaped_cmd}'")
+        let escaped_cmd = rustconn_core::shell_escape::escape_path(cmd);
+        format!("{host_shell} -c {escaped_cmd}")
     } else {
         format!("{host_shell} --login")
     };
-    let inner_escaped = inner.replace('\'', "'\\''");
+    let inner_escaped = rustconn_core::shell_escape::escape_path(&inner);
     let host_runner = "if command -v script >/dev/null 2>&1; then exec script -qfc \"$1\" /dev/null; else exec sh -c \"$1\"; fi";
     format!(
-        "flatpak-spawn --host --env=TERM=xterm-256color -- sh -c '{host_runner}' rustconn '{inner_escaped}'"
+        "flatpak-spawn --host --env=TERM=xterm-256color -- sh -c '{host_runner}' rustconn {inner_escaped}"
     )
 }
 
@@ -384,5 +384,49 @@ mod tests {
             flatpak_host_shell_spawn_cmd("/bin/zsh", None),
             format!("{PREFIX}/bin/zsh --login'")
         );
+    }
+
+    /// The command that reaches the host shell's `-c` must be the configured one,
+    /// byte for byte, after both quoting layers: the script goes through
+    /// `sh -c` to `flatpak-spawn` (layer one), and the argument it receives is a
+    /// command line the host shell parses again (layer two).
+    #[cfg(unix)]
+    #[test]
+    fn custom_command_survives_both_quoting_layers() {
+        use super::super::flatpak_stub::{
+            ADVERSARIAL, last_argument_reaching_flatpak_spawn, write_stub,
+        };
+        for cmd in ADVERSARIAL {
+            let dir = tempfile::tempdir().expect("tempdir");
+            // A stand-in host shell that records the argument after `-c`.
+            let host_shell = dir.path().join("hostsh");
+            write_stub(
+                dir.path(),
+                "hostsh",
+                "printf '%s' \"$2\" > \"$(dirname \"$0\")/host-arg\"",
+            );
+            let script =
+                flatpak_host_shell_spawn_cmd(host_shell.to_str().expect("utf-8"), Some(cmd));
+            let inner = last_argument_reaching_flatpak_spawn(dir.path(), &script);
+            let inner = String::from_utf8(inner).expect("utf-8");
+            let status = std::process::Command::new("/bin/sh")
+                .args(["-c", &inner])
+                .status()
+                .expect("run inner command");
+            assert!(status.success(), "inner command failed for {cmd:?}");
+            let got = std::fs::read(dir.path().join("host-arg")).expect("host shell ran");
+            assert_eq!(got, cmd.as_bytes(), "custom command {cmd:?}");
+            assert!(!std::path::Path::new("/tmp/rustconn-must-not-exist").exists());
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn login_shell_command_line_reaches_flatpak_spawn_unchanged() {
+        use super::super::flatpak_stub::last_argument_reaching_flatpak_spawn;
+        let dir = tempfile::tempdir().expect("tempdir");
+        let script = flatpak_host_shell_spawn_cmd("/bin/zsh", None);
+        let got = last_argument_reaching_flatpak_spawn(dir.path(), &script);
+        assert_eq!(got, b"/bin/zsh --login");
     }
 }

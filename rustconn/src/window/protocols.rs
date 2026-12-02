@@ -633,14 +633,12 @@ pub(super) fn build_zerotrust_launch(
 /// descriptor stays valid) and passes `--env-fd=3`. Pure, so the quoting can be
 /// tested without GTK or a Flatpak.
 fn flatpak_generic_spawn_cmd(template: &str, env_file_path: Option<&str>) -> String {
-    // Escape single quotes for safe embedding in '...' shell string:
-    // replace ' with '\'' (end quote, escaped quote, start quote)
-    let escaped = template.replace('\'', "'\\''");
+    let escaped = rustconn_core::shell_escape::escape_path(template);
     let host_runner = "if command -v script >/dev/null 2>&1; then exec script -qfc \"$1\" /dev/null; else exec sh -c \"$1\"; fi";
     let env_fd_prefix = env_file_path
         .map(|path| {
-            let path = path.replace('\'', "'\\''");
-            format!("exec 3<'{path}'; rm -f '{path}'; ")
+            let path = rustconn_core::shell_escape::escape_path(path);
+            format!("exec 3<{path}; rm -f {path}; ")
         })
         .unwrap_or_default();
     let env_fd_flag = if env_file_path.is_some() {
@@ -649,7 +647,7 @@ fn flatpak_generic_spawn_cmd(template: &str, env_file_path: Option<&str>) -> Str
         ""
     };
     format!(
-        "{env_fd_prefix}exec flatpak-spawn --host{env_fd_flag} --env=TERM=xterm-256color -- sh -lc '{host_runner}' rustconn '{escaped}'"
+        "{env_fd_prefix}exec flatpak-spawn --host{env_fd_flag} --env=TERM=xterm-256color -- sh -lc '{host_runner}' rustconn {escaped}"
     )
 }
 
@@ -4366,5 +4364,35 @@ mod flatpak_spawn_tests {
         assert!(script.starts_with(
             "exec 3<'/tmp/it'\\''s here'; rm -f '/tmp/it'\\''s here'; exec flatpak-spawn --host --env-fd=3 "
         ));
+    }
+
+    /// The template that reaches `flatpak-spawn` as its last argument is the
+    /// configured one, byte for byte.
+    #[cfg(unix)]
+    #[test]
+    fn template_reaches_flatpak_spawn_unchanged() {
+        use super::super::flatpak_stub::{ADVERSARIAL, last_argument_reaching_flatpak_spawn};
+        for template in ADVERSARIAL {
+            let dir = tempfile::tempdir().expect("tempdir");
+            let script = flatpak_generic_spawn_cmd(template, None);
+            let got = last_argument_reaching_flatpak_spawn(dir.path(), &script);
+            assert_eq!(got, template.as_bytes(), "template {template:?}");
+            assert!(!std::path::Path::new("/tmp/rustconn-must-not-exist").exists());
+        }
+    }
+
+    /// The env file is opened as fd 3 and unlinked even when its path needs
+    /// quoting, and the template still arrives intact.
+    #[cfg(unix)]
+    #[test]
+    fn env_file_is_consumed_and_template_unchanged() {
+        use super::super::flatpak_stub::last_argument_reaching_flatpak_spawn;
+        let dir = tempfile::tempdir().expect("tempdir");
+        let env_file = dir.path().join("it's an env file");
+        std::fs::write(&env_file, "X=1").expect("write env file");
+        let script = flatpak_generic_spawn_cmd("run it's", env_file.to_str());
+        let got = last_argument_reaching_flatpak_spawn(dir.path(), &script);
+        assert_eq!(got, b"run it's");
+        assert!(!env_file.exists(), "env file must be unlinked");
     }
 }
