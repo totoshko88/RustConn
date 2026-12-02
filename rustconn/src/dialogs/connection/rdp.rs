@@ -644,7 +644,7 @@ pub(super) fn create_rdp_options() -> (
         .active(false)
         .build();
     rdp_view_only_check.set_tooltip_text(Some(&i18n(
-        "Start the session with keyboard and mouse input gated. The toolbar's View Only toggle can switch it back mid-session, and the tab carries the View Only eye while it is on.",
+        "Start the session with keyboard and mouse input gated. Applies to the embedded RDP client only; an external client (xfreerdp) is not affected. The toolbar's View Only toggle can switch it back mid-session, and the tab carries the View Only eye while it is on.",
     )));
     features_group.add(&rdp_view_only_check);
 
