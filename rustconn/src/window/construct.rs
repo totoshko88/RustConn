@@ -73,34 +73,26 @@ impl MainWindow {
             .build();
 
         // Create BusyStack that shows/hides the header bar spinner.
-        // GTK widgets are !Send, so we bridge via std::sync::mpsc channel.
-        // The BusyStack callback (Send+Sync) sends a bool, and a
-        // glib::idle_add_local receiver dispatches it on the main thread.
-        let (busy_tx, busy_rx) = std::sync::mpsc::channel::<bool>();
+        // GTK widgets are !Send, so we bridge via an async channel: the
+        // BusyStack callback (Send+Sync) sends a bool, and a future on the main
+        // loop applies it. Nothing wakes the loop while the app is idle.
+        let (busy_tx, busy_rx) = async_channel::unbounded::<bool>();
         let busy_stack = rustconn_core::BusyStack::new(move |busy| {
-            let _ = busy_tx.send(busy);
-            // Wake the main loop so it processes the message promptly
-            let ctx = glib::MainContext::ref_thread_default();
-            ctx.wakeup();
+            let _ = busy_tx.try_send(busy);
         });
         {
             let spinner = busy_spinner;
-            let rx = std::sync::Mutex::new(busy_rx);
-            glib::timeout_add_local(std::time::Duration::from_millis(50), move || {
-                if let Ok(guard) = rx.lock() {
-                    // Drain all pending messages, apply the latest state
-                    let mut latest = None;
-                    while let Ok(busy) = guard.try_recv() {
-                        latest = Some(busy);
+            glib::spawn_future_local(async move {
+                while let Ok(mut busy) = busy_rx.recv().await {
+                    // Apply the latest state of everything already queued
+                    while let Ok(newer) = busy_rx.try_recv() {
+                        busy = newer;
                     }
-                    if let Some(busy) = latest {
-                        // The spinner animates whenever it is shown, on both
-                        // the libadwaita 1.6 and the 1.5 path — see
-                        // `crate::spinner`.
-                        spinner.set_visible(busy);
-                    }
+                    // The spinner animates whenever it is shown, on both
+                    // the libadwaita 1.6 and the 1.5 path — see
+                    // `crate::spinner`.
+                    spinner.set_visible(busy);
                 }
-                glib::ControlFlow::Continue
             });
         }
 
@@ -898,8 +890,8 @@ impl MainWindow {
         // Persistent banner shown while a `keepassxc-cli` run blocks on a
         // hardware-key touch (issue #350). GTK widgets are !Send, so the
         // worker-thread touch observer bridges to the main thread the same way
-        // BusyStack does: it sends a +1/-1 delta over an mpsc channel, and a
-        // glib::timeout_add_local drain tracks the in-flight count and reveals
+        // BusyStack does: it sends a +1/-1 delta over an async channel, and a
+        // future on the main loop tracks the in-flight count and reveals
         // the banner whenever it is above zero. Informational — no button.
         let touch_banner = crate::toast::plain_banner(&crate::i18n::i18n(
             "Touch your hardware key to unlock the password database",
@@ -909,26 +901,24 @@ impl MainWindow {
             // true = a touch-waiting run started, false = it ended. One run can
             // be challenged twice (open + save), and several may overlap, so we
             // net the deltas into a count rather than treating each as a toggle.
-            let (touch_tx, touch_rx) = std::sync::mpsc::channel::<bool>();
+            let (touch_tx, touch_rx) = async_channel::unbounded::<bool>();
             rustconn_core::secret::set_touch_observer(Some(std::sync::Arc::new(
                 BannerTouchObserver { tx: touch_tx },
             )));
             let banner = touch_banner.clone();
-            let rx = std::sync::Mutex::new(touch_rx);
-            let in_flight = std::cell::Cell::new(0_i32);
-            glib::timeout_add_local(std::time::Duration::from_millis(50), move || {
-                if let Ok(guard) = rx.lock() {
-                    let mut count = in_flight.get();
-                    while let Ok(started) = guard.try_recv() {
+            glib::spawn_future_local(async move {
+                let mut count = 0_i32;
+                while let Ok(started) = touch_rx.recv().await {
+                    count += if started { 1 } else { -1 };
+                    // Net everything already queued before touching the widget
+                    while let Ok(started) = touch_rx.try_recv() {
                         count += if started { 1 } else { -1 };
                     }
                     // Deltas are matched one-to-one by the TouchGuard, but clamp
                     // defensively so a dropped message can never pin the banner on.
                     count = count.max(0);
-                    in_flight.set(count);
                     banner.set_revealed(count > 0);
                 }
-                glib::ControlFlow::Continue
             });
         }
 

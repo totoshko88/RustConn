@@ -297,23 +297,20 @@ pub fn shutdown_sessions_for_exit(notebook: &SharedNotebook) {
 /// a `true` when a touch-waiting run starts and a `false` when it ends over an
 /// `mpsc` channel; a `glib::timeout_add_local` drain on the main thread nets
 /// the deltas into an in-flight count and reveals the banner while it is above
-/// zero. `mpsc::Sender<bool>` is `Send + Sync` (Rust ≥ 1.72), which the
-/// [`TouchObserver`](rustconn_core::secret::TouchObserver) bound requires.
+/// zero. `async_channel::Sender<bool>` is `Send + Sync`, which the
+/// [`TouchObserver`](rustconn_core::secret::TouchObserver) bound requires, and
+/// sending wakes the receiving future on the main loop.
 struct BannerTouchObserver {
-    tx: std::sync::mpsc::Sender<bool>,
+    tx: async_channel::Sender<bool>,
 }
 
 impl rustconn_core::secret::TouchObserver for BannerTouchObserver {
     fn touch_started(&self) {
-        let _ = self.tx.send(true);
-        // Wake the main loop so the drain reveals the banner promptly rather
-        // than on the next 50 ms tick.
-        glib::MainContext::ref_thread_default().wakeup();
+        let _ = self.tx.try_send(true);
     }
 
     fn touch_finished(&self) {
-        let _ = self.tx.send(false);
-        glib::MainContext::ref_thread_default().wakeup();
+        let _ = self.tx.try_send(false);
     }
 }
 
