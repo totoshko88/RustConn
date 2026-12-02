@@ -41,6 +41,9 @@ pub(crate) struct InstallClientText {
     pub commands: Vec<&'static str>,
     /// The documentation link, when the component has an anchor.
     pub docs_url: Option<String>,
+    /// Whether the sandbox can download the component from the app, which
+    /// adds the Open Components button.
+    pub in_app_download: bool,
 }
 
 /// Builds the dialog text from a missing client, its plan and the sandbox.
@@ -72,25 +75,34 @@ pub(crate) fn install_client_text(
         body,
         commands,
         docs_url: plan.docs.map(|anchor| docs_url(anchor, release_tag)),
+        in_app_download: plan.in_app_download,
     }
 }
 
 /// Shows the install dialog for component `id`.
 ///
 /// Detects the host for this one call. The Clients tab, which already has a
-/// [`HostInfo`], uses [`present_missing_client_with_host`] instead.
-pub fn present_missing_client(parent: &impl IsA<gtk4::Widget>, id: &str) {
-    present_missing_client_with_host(parent, id, HostInfo::detect());
+/// [`HostInfo`], uses [`present_missing_client_with_host`] instead. Returns
+/// `false` when the component is unknown or there is no window to present on,
+/// so the caller can keep its old toast.
+pub fn present_missing_client(parent: &impl IsA<gtk4::Widget>, id: &str) -> bool {
+    present_missing_client_with_host(parent, id, HostInfo::detect())
 }
 
 /// Shows the install dialog for component `id` on a known `host`.
+///
+/// Returns `false` when the component is unknown or the parent has no root
+/// window; the caller then falls back to its own message.
 pub(crate) fn present_missing_client_with_host(
     parent: &impl IsA<gtk4::Widget>,
     id: &str,
     host: HostInfo,
-) {
+) -> bool {
     let (Some(client), Some(plan)) = (missing_client(id), install_plan(id, &host)) else {
-        return;
+        return false;
+    };
+    let Some(window) = parent.root().and_downcast::<gtk4::Window>() else {
+        return false;
     };
     let text = install_client_text(
         &client,
@@ -167,10 +179,10 @@ pub(crate) fn present_missing_client_with_host(
 
     if let Some(url) = text.docs_url.clone() {
         let open = Button::builder().label(i18n("Open")).build();
-        let window = parent.root().and_downcast::<gtk4::Window>();
+        let docs_window = window.clone();
         open.connect_clicked(move |_| {
             gtk4::UriLauncher::new(&url).launch(
-                window.as_ref(),
+                Some(&docs_window),
                 gtk4::gio::Cancellable::NONE,
                 |result| {
                     if let Err(error) = result
@@ -182,6 +194,26 @@ pub(crate) fn present_missing_client_with_host(
             );
         });
         buttons.append(&open);
+    }
+
+    // In a sandbox the registry cannot give a command; when the component can
+    // be downloaded in the app, offer the Components dialog instead of a dead
+    // end. The dialog closes first, so there is no stacked dialog.
+    if text.in_app_download {
+        let components = Button::builder().label(i18n("Components")).build();
+        let dialog_weak = dialog.downgrade();
+        let components_window = window.clone();
+        components.connect_clicked(move |_| {
+            if let Some(dialog) = dialog_weak.upgrade() {
+                dialog.close();
+            }
+            if let Some(components) =
+                crate::dialogs::FlatpakComponentsDialog::new(Some(&components_window))
+            {
+                components.present();
+            }
+        });
+        buttons.append(&components);
     }
 
     if !text.commands.is_empty() {
@@ -208,6 +240,7 @@ pub(crate) fn present_missing_client_with_host(
     toolbar.set_content(Some(&content));
     dialog.set_child(Some(&toolbar));
     dialog.present(Some(parent));
+    true
 }
 
 #[cfg(test)]
@@ -311,6 +344,63 @@ mod tests {
         assert_eq!(text.heading, "rdesktop is required");
         assert!(text.body.is_empty());
         assert!(text.docs_url.is_some());
+    }
+
+    /// The launchers wired to this dialog. Each row is a call site, its
+    /// registry id and the protocol that call site serves.
+    const WIRED_LAUNCHERS: &[(&str, &str, &str)] = &[
+        ("SPICE viewer", "spice", "spice"),
+        ("Serial", "picocom", "serial"),
+        ("MOSH", "mosh", "mosh"),
+        ("Kubernetes", "kubectl", "kubernetes"),
+    ];
+
+    #[test]
+    fn wired_launchers_resolve_in_the_registry_with_their_protocol() {
+        use rustconn_core::protocol::{HostOs, PackageManager};
+
+        let host = HostInfo {
+            os: HostOs::Linux,
+            package_manager: Some(PackageManager::Apt),
+            sandbox: SandboxKind::None,
+            rhel_family: false,
+        };
+        for (site, id, protocol) in WIRED_LAUNCHERS {
+            let client =
+                missing_client(id).unwrap_or_else(|| panic!("{site}: no registry id `{id}`"));
+            assert!(
+                client.protocols.contains(protocol),
+                "{site}: `{id}` protocols are {:?}",
+                client.protocols
+            );
+            assert!(
+                install_plan(id, &host).is_some(),
+                "{site}: `{id}` has no install plan"
+            );
+        }
+    }
+
+    #[test]
+    fn text_flags_an_in_app_download_for_the_components_button() {
+        let mut downloadable = plan(
+            vec![],
+            Some("docs/USER_GUIDE.md#kubernetes-shell"),
+            Some("kubectl can be downloaded from inside the app (Components)."),
+        );
+        downloadable.in_app_download = true;
+        let text = install_client_text(
+            &client("kubectl"),
+            &downloadable,
+            SandboxKind::Flatpak,
+            None,
+        );
+        assert!(text.in_app_download);
+        assert!(text.commands.is_empty());
+        assert_eq!(
+            text.body,
+            "kubectl can be downloaded from inside the app (Components)."
+        );
+        assert!(!plan(vec!["sudo apt install mosh"], None, None).in_app_download);
     }
 
     /// A sandbox never shows a command, even if a plan carried one, and the
