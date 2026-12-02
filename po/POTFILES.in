@@ -22,6 +22,7 @@ rustconn/src/window/startup.rs
 rustconn/src/window/wizard.rs
 rustconn/src/window/macro_dispatch.rs
 rustconn/src/window/protocols.rs
+rustconn/src/window/local_shell.rs
 rustconn/src/window/rdp_vnc.rs
 rustconn/src/window/session_lifecycle.rs
 rustconn/src/window/session_restore.rs

@@ -1,6 +1,9 @@
 //! Local shell tab creation
 
+use rustconn_core::shell_escape::{ShellQuoteError, try_escape_path};
+
 use super::*;
+use crate::i18n::i18n;
 
 impl MainWindow {
     /// Opens a local shell terminal with split view integration
@@ -199,8 +202,25 @@ impl MainWindow {
             // in one place, and both branches run the command unchanged.
             //
             // [#306]: https://github.com/totoshko88/RustConn/issues/306
-            let spawn_cmd = flatpak_host_shell_spawn_cmd(&host_shell, custom_command.as_deref());
-            Self::spawn_host_shell_when_allocated(notebook, session_id, spawn_cmd);
+            match flatpak_host_shell_spawn_cmd(&host_shell, custom_command.as_deref()) {
+                Ok(spawn_cmd) => {
+                    Self::spawn_host_shell_when_allocated(notebook, session_id, spawn_cmd);
+                }
+                Err(e) => {
+                    tracing::error!(%e, %session_id, "Local shell command cannot be quoted");
+                    let message = i18n("The command contains a NUL character and cannot be run");
+                    notebook.display_output(session_id, &format!("\r\n{message}\r\n"));
+                    if let Some(root) = notebook.widget().root()
+                        && let Some(window) = root.downcast_ref::<gtk4::Window>()
+                    {
+                        crate::toast::show_toast_on_window(
+                            window,
+                            &message,
+                            crate::toast::ToastType::Error,
+                        );
+                    }
+                }
+            }
         } else if let Some(ref cmd) = custom_command {
             // Custom command: run via user's shell with -c
             notebook.spawn_command(session_id, &[&shell, "-c", cmd], None, None, None);
@@ -326,26 +346,36 @@ impl MainWindow {
 /// `sh -c` script, so the command crosses two quoting layers and arrives as the
 /// positional parameter `$1` of the host runner. Pure, so the quoting can be
 /// tested without GTK or a Flatpak.
-fn flatpak_host_shell_spawn_cmd(host_shell: &str, custom_command: Option<&str>) -> String {
+///
+/// # Errors
+///
+/// Returns `ShellQuoteError::Nul` when the shell path or the custom command holds
+/// a NUL character; the command is never cut off at it.
+fn flatpak_host_shell_spawn_cmd(
+    host_shell: &str,
+    custom_command: Option<&str>,
+) -> Result<String, ShellQuoteError> {
     // If a custom command is set, run it via the host shell.
     // Otherwise use the default login shell behavior.
     let inner = if let Some(cmd) = custom_command {
-        let escaped_cmd = rustconn_core::shell_escape::escape_path(cmd);
+        let escaped_cmd = try_escape_path(cmd)?;
         format!("{host_shell} -c {escaped_cmd}")
     } else {
         format!("{host_shell} --login")
     };
-    let inner_escaped = rustconn_core::shell_escape::escape_path(&inner);
+    let inner_escaped = try_escape_path(&inner)?;
     let host_runner = "if command -v script >/dev/null 2>&1; then exec script -qfc \"$1\" /dev/null; else exec sh -c \"$1\"; fi";
-    format!(
+    Ok(format!(
         "flatpak-spawn --host --env=TERM=xterm-256color -- sh -c '{host_runner}' rustconn {inner_escaped}"
-    )
+    ))
 }
 
 #[cfg(test)]
 mod tests {
     //! Pins the exact script `flatpak_host_shell_spawn_cmd` produces, so the
     //! quoting can be changed without changing a byte of it.
+
+    use rustconn_core::shell_escape::ShellQuoteError;
 
     use super::flatpak_host_shell_spawn_cmd;
 
@@ -371,7 +401,7 @@ mod tests {
     fn custom_command_script_is_pinned() {
         for (cmd, tail) in CUSTOM {
             assert_eq!(
-                flatpak_host_shell_spawn_cmd("/bin/bash", Some(cmd)),
+                flatpak_host_shell_spawn_cmd("/bin/bash", Some(cmd)).expect("no NUL"),
                 format!("{PREFIX}{tail}"),
                 "custom command {cmd:?}"
             );
@@ -381,7 +411,7 @@ mod tests {
     #[test]
     fn login_shell_script_is_pinned() {
         assert_eq!(
-            flatpak_host_shell_spawn_cmd("/bin/zsh", None),
+            flatpak_host_shell_spawn_cmd("/bin/zsh", None).expect("no NUL"),
             format!("{PREFIX}/bin/zsh --login'")
         );
     }
@@ -406,7 +436,8 @@ mod tests {
                 "printf '%s' \"$2\" > \"$(dirname \"$0\")/host-arg\"",
             );
             let script =
-                flatpak_host_shell_spawn_cmd(host_shell.to_str().expect("utf-8"), Some(cmd));
+                flatpak_host_shell_spawn_cmd(host_shell.to_str().expect("utf-8"), Some(cmd))
+                    .expect("no NUL");
             let inner = last_argument_reaching_flatpak_spawn(dir.path(), &script);
             let inner = String::from_utf8(inner).expect("utf-8");
             let status = std::process::Command::new("/bin/sh")
@@ -425,8 +456,21 @@ mod tests {
     fn login_shell_command_line_reaches_flatpak_spawn_unchanged() {
         use super::super::flatpak_stub::last_argument_reaching_flatpak_spawn;
         let dir = tempfile::tempdir().expect("tempdir");
-        let script = flatpak_host_shell_spawn_cmd("/bin/zsh", None);
+        let script = flatpak_host_shell_spawn_cmd("/bin/zsh", None).expect("no NUL");
         let got = last_argument_reaching_flatpak_spawn(dir.path(), &script);
         assert_eq!(got, b"/bin/zsh --login");
+    }
+
+    /// A NUL in the custom command or the host shell is refused, never cut off.
+    #[test]
+    fn nul_is_rejected_not_truncated() {
+        assert_eq!(
+            flatpak_host_shell_spawn_cmd("/bin/bash", Some("echo a\0b")),
+            Err(ShellQuoteError::Nul)
+        );
+        assert_eq!(
+            flatpak_host_shell_spawn_cmd("/bin/ba\0sh", None),
+            Err(ShellQuoteError::Nul)
+        );
     }
 }

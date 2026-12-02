@@ -16069,3 +16069,7 @@ msgstr ""
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:11
 msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 msgstr ""
+
+#: rustconn/src/window/local_shell.rs:211 rustconn/src/window/protocols.rs:382
+msgid "The command contains a NUL character and cannot be run"
+msgstr ""

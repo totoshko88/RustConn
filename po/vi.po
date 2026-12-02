@@ -16918,6 +16918,10 @@ msgstr ""
 "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;kết "
 "nối;terminal;remote;từ xa;kubernetes;k8s;serial;sftp;"
 
+#: rustconn/src/window/local_shell.rs:211 rustconn/src/window/protocols.rs:382
+msgid "The command contains a NUL character and cannot be run"
+msgstr "Lệnh chứa ký tự NUL nên không thể chạy"
+
 #~ msgid ""
 #~ "Start the session with keyboard and mouse input gated. Applies to the "
 #~ "embedded RDP client only; an external client (xfreerdp) is not affected. "

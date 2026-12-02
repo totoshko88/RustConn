@@ -17000,6 +17000,10 @@ msgstr "Менеджер підключень"
 msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;з'єднок;термінал;віддалений;kubernetes;k8s;послідовний;sftp;"
 
+#: rustconn/src/window/local_shell.rs:211 rustconn/src/window/protocols.rs:382
+msgid "The command contains a NUL character and cannot be run"
+msgstr "Команда містить символ NUL і не може бути виконана"
+
 #~ msgid ""
 #~ "Start the session with keyboard and mouse input gated. Applies to the "
 #~ "embedded RDP client only; an external client (xfreerdp) is not affected. "

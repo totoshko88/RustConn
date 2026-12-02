@@ -16994,6 +16994,10 @@ msgstr "Správce připojení"
 msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 
+#: rustconn/src/window/local_shell.rs:211 rustconn/src/window/protocols.rs:382
+msgid "The command contains a NUL character and cannot be run"
+msgstr "Příkaz obsahuje znak NUL a nelze jej spustit"
+
 #~ msgid ""
 #~ "Start the session with keyboard and mouse input gated. Applies to the "
 #~ "embedded RDP client only; an external client (xfreerdp) is not affected. "

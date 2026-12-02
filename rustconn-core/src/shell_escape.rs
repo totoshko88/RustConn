@@ -18,6 +18,10 @@
 /// assert_eq!(escape_path("/tmp/my file"), "'/tmp/my file'");
 /// assert_eq!(escape_path("/tmp/it's here"), "'/tmp/it'\\''s here'");
 /// ```
+///
+/// A NUL character is passed through unchanged. Quoting cannot make it safe in
+/// a process argument or a C string, so a caller that builds a command line
+/// from untrusted text uses [`try_escape_path`] instead.
 #[must_use]
 pub fn escape_path(path: &str) -> String {
     // Single-quote wrapping is the safest POSIX shell escaping method.
@@ -35,6 +39,41 @@ pub fn escape_path(path: &str) -> String {
     }
     escaped.push('\'');
     escaped
+}
+
+/// Error returned by [`try_escape_path`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[non_exhaustive]
+pub enum ShellQuoteError {
+    /// The text contains a NUL character, which no shell command line can carry.
+    #[error("the text contains a NUL character")]
+    Nul,
+}
+
+/// Like [`escape_path`], but rejects text that contains a NUL character.
+///
+/// A NUL cannot appear in a real process argument, so it can only come from
+/// imported or hand-edited data, and a command line holding one is cut short or
+/// refused by whatever consumes it. This returns the error instead of passing it
+/// on. For every other input the result equals [`escape_path`].
+///
+/// # Errors
+///
+/// Returns [`ShellQuoteError::Nul`] when `path` contains `'\0'`.
+///
+/// # Examples
+///
+/// ```
+/// use rustconn_core::shell_escape::{ShellQuoteError, try_escape_path};
+///
+/// assert_eq!(try_escape_path("it's").as_deref(), Ok("'it'\\''s'"));
+/// assert_eq!(try_escape_path("a\0b"), Err(ShellQuoteError::Nul));
+/// ```
+pub fn try_escape_path(path: &str) -> Result<String, ShellQuoteError> {
+    if path.contains('\0') {
+        return Err(ShellQuoteError::Nul);
+    }
+    Ok(escape_path(path))
 }
 
 /// Escapes multiple file paths and joins them with spaces.
@@ -112,6 +151,19 @@ mod tests {
             assert_eq!(crate::ssh_tunnel::shell_single_quote(s), replace_based(s));
         }
         assert_eq!(escape_path(""), "''");
+    }
+
+    #[test]
+    fn try_escape_path_rejects_nul_anywhere() {
+        for s in ["\0", "a\0", "\0a", "a\0b", "it's\0'"] {
+            assert_eq!(try_escape_path(s), Err(ShellQuoteError::Nul), "{s:?}");
+        }
+    }
+
+    #[test]
+    fn try_escape_path_accepts_the_rest() {
+        assert_eq!(try_escape_path("").as_deref(), Ok("''"));
+        assert_eq!(try_escape_path("it's").as_deref(), Ok("'it'\\''s'"));
     }
 
     #[test]

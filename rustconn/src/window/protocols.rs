@@ -9,6 +9,7 @@ use gtk4::glib;
 use gtk4::prelude::*;
 use rustconn_core::connection::{automation_inheritance, check_port, ssh_inheritance};
 use rustconn_core::models::AutomationConfig;
+use rustconn_core::shell_escape::try_escape_path;
 use rustconn_core::variables::{Variable, VariableManager, VariableScope};
 use uuid::Uuid;
 
@@ -362,6 +363,27 @@ const PASSWORD_ENV_VAR: &str = "RUSTCONN_PASSWORD";
 /// colliding with it.
 const PASSWORD_TOKEN: &str = "__RUSTCONN_PASSWORD_REF_8f21c4d7__";
 
+/// Why a Zero Trust command could not be prepared.
+#[derive(Debug, thiserror::Error)]
+pub(super) enum ZeroTrustLaunchError {
+    /// A `${var}` in the template could not be expanded safely.
+    #[error(transparent)]
+    Variable(#[from] rustconn_core::variables::VariableError),
+    /// The command holds a NUL character, which the Flatpak host command cannot carry.
+    #[error(transparent)]
+    Quote(#[from] rustconn_core::shell_escape::ShellQuoteError),
+}
+
+impl ZeroTrustLaunchError {
+    /// The text shown to the user, translated.
+    fn user_message(&self) -> String {
+        match self {
+            Self::Variable(e) => i18n_f("Invalid variable: {}", &[&e.to_string()]),
+            Self::Quote(_) => i18n("The command contains a NUL character and cannot be run"),
+        }
+    }
+}
+
 /// A Zero Trust command ready to be spawned in a terminal.
 pub(super) struct ZeroTrustLaunch {
     /// argv handed to VTE, already wrapped for Flatpak / login shell
@@ -509,13 +531,14 @@ fn effective_password(
 ///
 /// Returns `VariableError::UnsafeValue` when a resolved value contains shell
 /// metacharacters or control characters — substituting it into `sh -c` would
-/// be a command injection.
+/// be a command injection. On the Flatpak path a NUL character in the command
+/// is refused with `ShellQuoteError::Nul`.
 pub(super) fn build_zerotrust_launch(
     conn: &rustconn_core::Connection,
     zt_config: &rustconn_core::models::ZeroTrustConfig,
     global_variables: &[Variable],
     password: Option<&secrecy::SecretString>,
-) -> Result<ZeroTrustLaunch, rustconn_core::variables::VariableError> {
+) -> Result<ZeroTrustLaunch, ZeroTrustLaunchError> {
     let (program, mut args) = zt_config.build_command(conn.username.as_deref());
     let is_generic = matches!(
         zt_config.provider,
@@ -586,13 +609,16 @@ pub(super) fn build_zerotrust_launch(
         // secret therefore travels through `--env-fd`: see
         // `flatpak_generic_spawn_cmd`, which opens the mode-0600 runtime file
         // written here as fd 3 and unlinks it before `flatpak-spawn` runs.
+        // Refuse a NUL before the env file is written: that file has no `Drop`,
+        // so a launch that fails afterwards would leave the password behind.
+        try_escape_path(template)?;
         let env_file_path = password_entry.and_then(|(name, value)| {
             let file = super::command_env::EphemeralCommandEnv::write(&[(name, value)])?;
             let path = file.path().to_string_lossy().into_owned();
             env_file = Some(file);
             Some(path)
         });
-        let spawn_cmd = flatpak_generic_spawn_cmd(template, env_file_path.as_deref());
+        let spawn_cmd = flatpak_generic_spawn_cmd(template, env_file_path.as_deref())?;
         vec!["/bin/sh".to_string(), "-c".to_string(), spawn_cmd]
     } else if is_generic {
         // build_command already returns a complete shell invocation
@@ -632,23 +658,31 @@ pub(super) fn build_zerotrust_launch(
 /// written by the caller; the script opens it as fd 3, unlinks it at once (the
 /// descriptor stays valid) and passes `--env-fd=3`. Pure, so the quoting can be
 /// tested without GTK or a Flatpak.
-fn flatpak_generic_spawn_cmd(template: &str, env_file_path: Option<&str>) -> String {
-    let escaped = rustconn_core::shell_escape::escape_path(template);
+///
+/// # Errors
+///
+/// Returns `ShellQuoteError::Nul` when the template or the path holds a NUL.
+fn flatpak_generic_spawn_cmd(
+    template: &str,
+    env_file_path: Option<&str>,
+) -> Result<String, rustconn_core::shell_escape::ShellQuoteError> {
+    let escaped = try_escape_path(template)?;
     let host_runner = "if command -v script >/dev/null 2>&1; then exec script -qfc \"$1\" /dev/null; else exec sh -c \"$1\"; fi";
-    let env_fd_prefix = env_file_path
-        .map(|path| {
-            let path = rustconn_core::shell_escape::escape_path(path);
+    let env_fd_prefix = match env_file_path {
+        Some(path) => {
+            let path = try_escape_path(path)?;
             format!("exec 3<{path}; rm -f {path}; ")
-        })
-        .unwrap_or_default();
+        }
+        None => String::new(),
+    };
     let env_fd_flag = if env_file_path.is_some() {
         " --env-fd=3"
     } else {
         ""
     };
-    format!(
+    Ok(format!(
         "{env_fd_prefix}exec flatpak-spawn --host{env_fd_flag} --env=TERM=xterm-256color -- sh -lc '{host_runner}' rustconn {escaped}"
-    )
+    ))
 }
 
 /// Known external viewers that hand control to a daemon or a separate process
@@ -2187,13 +2221,7 @@ pub fn reconnect_generic_vte_in_place(
                 Ok(launch) => launch,
                 Err(e) => {
                     tracing::error!(?e, connection = %conn.name, "Failed to expand custom command");
-                    notebook.display_output(
-                        session_id,
-                        &format!(
-                            "\r\n{}\r\n",
-                            i18n_f("Invalid variable: {}", &[&e.to_string()])
-                        ),
-                    );
+                    notebook.display_output(session_id, &format!("\r\n{}\r\n", e.user_message()));
                     return false;
                 }
             };
@@ -2962,7 +2990,7 @@ pub fn start_zerotrust_connection(
             {
                 crate::toast::show_toast_on_window(
                     window,
-                    &i18n_f("Invalid variable: {}", &[&e.to_string()]),
+                    &e.user_message(),
                     crate::toast::ToastType::Error,
                 );
             }
@@ -4318,7 +4346,9 @@ mod flatpak_spawn_tests {
     //! Pins the exact script `flatpak_generic_spawn_cmd` produces, so the
     //! quoting can be changed without changing a byte of it.
 
-    use super::flatpak_generic_spawn_cmd;
+    use rustconn_core::shell_escape::ShellQuoteError;
+
+    use super::{ZeroTrustLaunchError, flatpak_generic_spawn_cmd};
 
     const PREFIX: &str = "exec flatpak-spawn --host --env=TERM=xterm-256color -- sh -lc 'if command -v script >/dev/null 2>&1; then exec script -qfc \"$1\" /dev/null; else exec sh -c \"$1\"; fi' rustconn '";
 
@@ -4339,7 +4369,7 @@ mod flatpak_spawn_tests {
     fn template_script_is_pinned() {
         for (template, tail) in TEMPLATES {
             assert_eq!(
-                flatpak_generic_spawn_cmd(template, None),
+                flatpak_generic_spawn_cmd(template, None).expect("no NUL"),
                 format!("{PREFIX}{tail}"),
                 "template {template:?}"
             );
@@ -4348,7 +4378,7 @@ mod flatpak_spawn_tests {
 
     #[test]
     fn env_file_prefix_is_pinned() {
-        let script = flatpak_generic_spawn_cmd("x", Some("/run/user/1000/rc-env"));
+        let script = flatpak_generic_spawn_cmd("x", Some("/run/user/1000/rc-env")).expect("no NUL");
         assert_eq!(
             script,
             format!(
@@ -4360,7 +4390,7 @@ mod flatpak_spawn_tests {
 
     #[test]
     fn env_file_path_with_a_quote_is_escaped_in_both_places() {
-        let script = flatpak_generic_spawn_cmd("x", Some("/tmp/it's here"));
+        let script = flatpak_generic_spawn_cmd("x", Some("/tmp/it's here")).expect("no NUL");
         assert!(script.starts_with(
             "exec 3<'/tmp/it'\\''s here'; rm -f '/tmp/it'\\''s here'; exec flatpak-spawn --host --env-fd=3 "
         ));
@@ -4374,7 +4404,7 @@ mod flatpak_spawn_tests {
         use super::super::flatpak_stub::{ADVERSARIAL, last_argument_reaching_flatpak_spawn};
         for template in ADVERSARIAL {
             let dir = tempfile::tempdir().expect("tempdir");
-            let script = flatpak_generic_spawn_cmd(template, None);
+            let script = flatpak_generic_spawn_cmd(template, None).expect("no NUL");
             let got = last_argument_reaching_flatpak_spawn(dir.path(), &script);
             assert_eq!(got, template.as_bytes(), "template {template:?}");
             assert!(!std::path::Path::new("/tmp/rustconn-must-not-exist").exists());
@@ -4390,9 +4420,32 @@ mod flatpak_spawn_tests {
         let dir = tempfile::tempdir().expect("tempdir");
         let env_file = dir.path().join("it's an env file");
         std::fs::write(&env_file, "X=1").expect("write env file");
-        let script = flatpak_generic_spawn_cmd("run it's", env_file.to_str());
+        let script = flatpak_generic_spawn_cmd("run it's", env_file.to_str()).expect("no NUL");
         let got = last_argument_reaching_flatpak_spawn(dir.path(), &script);
         assert_eq!(got, b"run it's");
         assert!(!env_file.exists(), "env file must be unlinked");
+    }
+
+    /// A NUL in the template or in the env-file path is refused, never cut off.
+    #[test]
+    fn nul_is_rejected_not_truncated() {
+        for template in ["a\0b", "\0", "ok\0"] {
+            assert_eq!(
+                flatpak_generic_spawn_cmd(template, None),
+                Err(ShellQuoteError::Nul),
+                "template {template:?}"
+            );
+        }
+        assert_eq!(
+            flatpak_generic_spawn_cmd("x", Some("/tmp/a\0b")),
+            Err(ShellQuoteError::Nul)
+        );
+    }
+
+    /// The user sees a message that names the NUL, not a variable error.
+    #[test]
+    fn nul_error_has_its_own_user_message() {
+        let message = ZeroTrustLaunchError::from(ShellQuoteError::Nul).user_message();
+        assert!(message.contains("NUL"), "{message}");
     }
 }
