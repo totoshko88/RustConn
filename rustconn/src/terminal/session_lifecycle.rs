@@ -627,6 +627,7 @@ impl TerminalNotebook {
     /// reconnect in place, which leaves an embedded RDP/VNC session with no
     /// signal at all otherwise (issue #236).
     pub fn mark_tab_disconnected(&self, session_id: Uuid) {
+        tracing::debug!(session = %session_id, "MARK TAB DISCONNECTED");
         self.disconnected_sessions.borrow_mut().insert(session_id);
         self.sync_vte_reconnect_item(session_id);
         if self.is_detached(session_id) {
@@ -655,6 +656,7 @@ impl TerminalNotebook {
     /// "connected" on every resolution change) must not wipe it — and shows a
     /// View Only eye otherwise.
     pub fn mark_tab_connected(&self, session_id: Uuid) {
+        tracing::debug!(session = %session_id, "MARK TAB CONNECTED");
         self.disconnected_sessions.borrow_mut().remove(&session_id);
         self.sync_vte_reconnect_item(session_id);
         if self.is_detached(session_id) {

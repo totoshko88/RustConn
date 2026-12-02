@@ -61,6 +61,67 @@ pub fn get_tab_color_class(color_index: usize) -> &'static str {
 /// `split-color-*`, `tab-split-*`, pane headers) and in the sidebar markers in
 /// `sidebar_types.rs`. The order is the `ColorId` index of saved layouts: do
 /// not reorder.
+/// Builds the View Only eye indicator: a fixed-colour eye glyph.
+///
+/// Generated pixels rather than a theme icon on purpose — the state must
+/// read the same whether the tab is selected or not, and symbolic icons
+/// recolour per state while emoji fonts render differently per setup. A
+/// fixed bright yellow-amber eye is unmistakable in both tab states.
+#[must_use]
+pub fn create_view_only_icon(size: u32) -> Option<gtk4::gio::Icon> {
+    let (r, g, b) = (0xf5, 0xc2, 0x11u8); // Yellow 2 (#f5c211)
+
+    let mut rgba_data = vec![0u8; (size * size * 4) as usize];
+    let cx = size as f32 / 2.0;
+    let cy = size as f32 / 2.0;
+    let (rx, ry) = (size as f32 * 0.44, size as f32 * 0.29);
+    let pupil = size as f32 * 0.15;
+
+    for y in 0..size {
+        for x in 0..size {
+            let dx = x as f32 + 0.5 - cx;
+            let dy = y as f32 + 0.5 - cy;
+            let d = (dx / rx).hypot(dy / ry);
+            let pupil_d = dx.hypot(dy);
+
+            let idx = ((y * size + x) * 4) as usize;
+            let alpha = if pupil_d <= pupil {
+                255u8
+            } else if (0.62..=1.25).contains(&d) {
+                // Anti-alias the outline edges
+                if d > 1.1 {
+                    (((1.25 - d) / 0.15) * 255.0) as u8
+                } else {
+                    255
+                }
+            } else {
+                0
+            };
+            rgba_data[idx] = r;
+            rgba_data[idx + 1] = g;
+            rgba_data[idx + 2] = b;
+            rgba_data[idx + 3] = alpha;
+        }
+    }
+
+    let pixbuf = gtk4::gdk_pixbuf::Pixbuf::from_bytes(
+        &gtk4::glib::Bytes::from(&rgba_data),
+        gtk4::gdk_pixbuf::Colorspace::Rgb,
+        true,              // has_alpha
+        8,                 // bits_per_sample
+        size as i32,       // width
+        size as i32,       // height
+        (size * 4) as i32, // rowstride
+    );
+
+    // Save pixbuf to PNG bytes
+    let png_bytes = pixbuf.save_to_bufferv("png", &[]).ok()?;
+
+    // Create a BytesIcon from the PNG data
+    let bytes = gtk4::glib::Bytes::from(&png_bytes);
+    Some(gtk4::gio::BytesIcon::new(&bytes).upcast())
+}
+
 pub const SPLIT_COLOR_VALUES: &[(u8, u8, u8)] = &[
     (0x35, 0x84, 0xe4), // Blue 3 (#3584e4)
     (0x26, 0xa2, 0x69), // Green 5 (#26a269)

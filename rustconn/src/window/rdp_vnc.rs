@@ -1725,6 +1725,7 @@ fn start_vnc_session_internal(
         let state_for_callback = state.clone();
         let was_ever_connected = std::cell::Cell::new(false);
         vnc_widget.connect_state_changed(move |vnc_state| {
+            tracing::debug!(session = ?vnc_state, "VNC STATE CALLBACK fired");
             if matches!(vnc_state, crate::session::SessionState::Error(_))
                 && !was_ever_connected.get()
             {

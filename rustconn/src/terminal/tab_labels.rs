@@ -198,28 +198,35 @@ impl TerminalNotebook {
         if let Some(&color_index) = self.split_session_colors.borrow().get(&session_id)
             && let Some(icon) = crate::split_view::create_colored_circle_icon(color_index, 16)
         {
+            tracing::debug!(session = %session_id, "indicator refresh -> SPLIT COLOR");
             page.set_indicator_icon(Some(&icon));
             page.set_indicator_tooltip("");
             page.set_indicator_activatable(false);
             return;
         }
         if self.disconnected_sessions.borrow().contains(&session_id) {
+            tracing::debug!(session = %session_id, "indicator refresh -> OFFLINE");
             page.set_indicator_icon(Some(&gio::ThemedIcon::new("network-offline-symbolic")));
             page.set_indicator_tooltip(&i18n("Session disconnected"));
             page.set_indicator_activatable(false);
             return;
         }
         if self.view_only_sessions.borrow().contains(&session_id) {
-            // A theme icon rather than the 👁 title emoji: emoji fonts vary,
-            // and a monochrome Segoe UI Emoji — which some setups prefer over
-            // Noto Color Emoji — draws the eye as a few faint pixels at tab
-            // size, invisible on the tab bar. A symbolic icon comes from the
-            // icon theme and is always legible.
-            page.set_indicator_icon(Some(&gio::ThemedIcon::new("view-reveal-symbolic")));
+            tracing::debug!(session = %session_id, "indicator refresh -> EYE");
+            // Generated pixels rather than a theme icon: symbolic icons
+            // recolour per tab state, and on the selected tab's lighter pill
+            // the dim eye lost its contrast entirely. A fixed bright amber
+            // eye reads identically on every tab, in every theme.
+            if let Some(icon) = crate::split_view::create_view_only_icon(16) {
+                page.set_indicator_icon(Some(&icon));
+            } else {
+                page.set_indicator_icon(Some(&gio::ThemedIcon::new("view-reveal-symbolic")));
+            }
             page.set_indicator_tooltip(&i18n("View Only"));
             page.set_indicator_activatable(false);
             return;
         }
+        tracing::debug!(session = %session_id, "indicator refresh -> NONE");
         page.set_indicator_icon(gio::Icon::NONE);
         page.set_indicator_tooltip("");
     }

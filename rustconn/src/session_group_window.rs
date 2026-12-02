@@ -1239,10 +1239,16 @@ impl SessionGroupWindow {
             .get(&session_id)
             .map(|member| member.page.clone());
         page.is_some_and(|page| {
-            // A theme icon rather than the 👁 title emoji: emoji fonts vary,
-            // and a monochrome Segoe UI Emoji draws the eye invisibly small.
+            // Generated pixels (like the split-colour circles): the same eye
+            // on selected and unselected tabs, in every theme.
             if on {
-                page.set_indicator_icon(Some(&gtk4::gio::ThemedIcon::new("view-reveal-symbolic")));
+                if let Some(icon) = crate::split_view::create_view_only_icon(16) {
+                    page.set_indicator_icon(Some(&icon));
+                } else {
+                    page.set_indicator_icon(Some(&gtk4::gio::ThemedIcon::new(
+                        "view-reveal-symbolic",
+                    )));
+                }
                 page.set_indicator_tooltip(&crate::i18n::i18n("View Only"));
             } else {
                 page.set_indicator_icon(gtk4::gio::Icon::NONE);
@@ -1261,16 +1267,21 @@ impl SessionGroupWindow {
             .get(&session_id)
             .map(|member| member.page.title().to_string())
     }
-    /// The indicator icon names of one hosted session's tab — test-only, so a
-    /// test reads the View Only eye without reaching into the members map.
+    /// The kind of indicator icon on one hosted session's tab — test-only, so
+    /// a test reads the View Only eye without reaching into the members map.
+    /// The generated eye arrives as a bytes icon; theme icons report a name.
     #[cfg(test)]
-    pub fn session_indicator_names(&self, session_id: Uuid) -> Option<Vec<gtk4::glib::GString>> {
+    pub fn session_indicator_kind(&self, session_id: Uuid) -> Option<String> {
         self.members.borrow().get(&session_id).and_then(|member| {
-            member
-                .page
-                .indicator_icon()
-                .and_downcast_ref::<gtk4::gio::ThemedIcon>()
-                .map(|icon| icon.names())
+            member.page.indicator_icon().and_then(|icon| {
+                if let Some(themed) = icon.downcast_ref::<gtk4::gio::ThemedIcon>() {
+                    themed.names().first().map(|n| n.to_string())
+                } else if icon.downcast_ref::<gtk4::gio::BytesIcon>().is_some() {
+                    Some("bytes-icon".to_string())
+                } else {
+                    Some("other".to_string())
+                }
+            })
         })
     }
 
@@ -1469,17 +1480,15 @@ mod tests {
         registry.insert_group(Uuid::from_u128(81), Rc::clone(&group));
 
         notebook.set_view_only_marker(session, true);
-        let names = group
-            .session_indicator_names(session)
-            .expect("the View Only eye must set the group window's tab indicator");
-        assert!(
-            names.iter().any(|n| n == "view-reveal-symbolic"),
-            "expected the eye indicator, got {names:?}"
+        assert_eq!(
+            group.session_indicator_kind(session).as_deref(),
+            Some("bytes-icon"),
+            "the View Only eye must set the group window's tab indicator"
         );
 
         notebook.set_view_only_marker(session, false);
         assert!(
-            group.session_indicator_names(session).is_none(),
+            group.session_indicator_kind(session).is_none(),
             "toggling off must clear the indicator again"
         );
         // The title itself stays clean: the emoji prefix is retired.
