@@ -6,6 +6,7 @@
 
 mod cli;
 mod cloud_login;
+mod component_spec;
 mod detection;
 mod exit_cause;
 pub mod freerdp;
@@ -27,6 +28,10 @@ mod zerotrust;
 
 pub use cli::{format_command_message, format_connection_message};
 pub use cloud_login::{CloudLogin, expired_credentials_login};
+pub use component_spec::{
+    Binary, COMPONENT_SPECS, ComponentSpec, ComponentStatus, InstallOption, InstallPlatform, Probe,
+    component_spec, component_status, install_advice, is_unverified,
+};
 pub use detection::{
     ClientDetectionResult, ClientInfo, FREERDP_WAYLAND_FIRST, FREERDP_X11_FIRST,
     ZeroTrustDetectionResult, available_vnc_viewers, detect_aws_cli, detect_azure_cli,

@@ -62,19 +62,7 @@ impl ClientInfo {
     /// version is greater than or equal to the minimum.
     #[must_use]
     pub fn check_version_compatible(&self) -> bool {
-        let Some(min_str) = self.min_version else {
-            return true;
-        };
-        let Some(ref detected) = self.version else {
-            return false;
-        };
-        let Some(min_ver) = parse_semver(min_str) else {
-            return true;
-        };
-        let Some(det_ver) = parse_semver(detected) else {
-            return false;
-        };
-        det_ver >= min_ver
+        version_meets_minimum(self.version.as_deref(), self.min_version)
     }
 
     /// Sets the minimum version requirement and updates compatibility.
@@ -84,6 +72,24 @@ impl ClientInfo {
         self.version_compatible = self.check_version_compatible();
         self
     }
+}
+
+/// Whether `version` meets `min`: true without a minimum or with an unparsable
+/// minimum, false when the detected version is missing or unparsable.
+pub(super) fn version_meets_minimum(version: Option<&str>, min: Option<&str>) -> bool {
+    let Some(min_str) = min else {
+        return true;
+    };
+    let Some(detected) = version else {
+        return false;
+    };
+    let Some(min_ver) = parse_semver(min_str) else {
+        return true;
+    };
+    let Some(det_ver) = parse_semver(detected) else {
+        return false;
+    };
+    det_ver >= min_ver
 }
 
 /// Result of detecting all protocol clients
@@ -812,7 +818,7 @@ fn get_version(binary: &str, args: &[&str]) -> Option<String> {
 }
 
 /// Parses version string from command output
-fn parse_version(output: &str) -> Option<String> {
+pub(super) fn parse_version(output: &str) -> Option<String> {
     // Get the first non-empty line that contains version-like information
     for line in output.lines() {
         let line = line.trim();
