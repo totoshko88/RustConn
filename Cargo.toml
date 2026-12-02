@@ -12,7 +12,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.26.8"
+version = "0.26.9"
 edition = "2024"
 authors = ["Anton Isaiev <totoshko88@gmail.com>"]
 license = "GPL-3.0-or-later"
@@ -116,7 +116,9 @@ unicode-segmentation = "1.13"
 # they must resolve to the same version: `LocaleCategory` crosses the boundary
 # between them. `setlocale` is `unsafe` as of 0.8 (RUSTSEC-2026-0244) and is
 # therefore called only from rustconn-locale-sys; rustconn uses the safe rest.
-gettext-rs = { version = "0.8", features = ["gettext-system"] }
+# 0.9 maps `LocaleCategory` to the platform's values and hides the categories a
+# platform lacks; `LcAll` and `LcMessages`, the two used, exist on Linux and macOS.
+gettext-rs = { version = "0.9", features = ["gettext-system"] }
 
 # POSIX bindings. nix features are additive: each crate adds the ones it uses
 # (core: fs/signal/process/user, gui: signal/process, pty-sys: term).

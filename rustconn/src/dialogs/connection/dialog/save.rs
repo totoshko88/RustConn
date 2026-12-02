@@ -119,6 +119,7 @@ impl ConnectionDialog {
         rdp_mptcp_check: &adw::SwitchRow,
         rdp_fido2_check: &adw::SwitchRow,
         rdp_admin_session_check: &adw::SwitchRow,
+        rdp_view_only_check: &adw::SwitchRow,
         rdp_microphone_check: &adw::SwitchRow,
         rdp_smartcard_check: &adw::SwitchRow,
         rdp_load_balance_entry: &Entry,
@@ -366,6 +367,7 @@ impl ConnectionDialog {
         let rdp_mptcp_check = rdp_mptcp_check.clone();
         let rdp_fido2_check = rdp_fido2_check.clone();
         let rdp_admin_session_check = rdp_admin_session_check.clone();
+        let rdp_view_only_check = rdp_view_only_check.clone();
         let rdp_microphone_check = rdp_microphone_check.clone();
         let rdp_smartcard_check = rdp_smartcard_check.clone();
         let rdp_load_balance_entry = rdp_load_balance_entry.clone();
@@ -633,6 +635,7 @@ impl ConnectionDialog {
                 rdp_mptcp_check: &rdp_mptcp_check,
                 rdp_fido2_check: &rdp_fido2_check,
                 rdp_admin_session_check: &rdp_admin_session_check,
+                rdp_view_only_check: &rdp_view_only_check,
                 rdp_microphone_check: &rdp_microphone_check,
                 rdp_smartcard_check: &rdp_smartcard_check,
                 rdp_load_balance_entry: &rdp_load_balance_entry,

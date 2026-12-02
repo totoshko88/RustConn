@@ -1265,4 +1265,63 @@ mod moved_split_focus_tests {
         }
         assert!(!unrelated.window().is_visible());
     }
+
+    /// A split guest's View Only toggle lands on the notebook like any other,
+    /// and the split path must feed that guest to the pane headers — the only
+    /// place its eye is visible, since a split hides the tab strip.
+    #[test]
+    #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
+    fn the_view_only_marker_of_a_split_guest_reaches_the_pane_headers() {
+        if adw::init().is_err() {
+            return;
+        }
+        let app = adw::Application::builder()
+            .application_id("io.github.totoshko88.RustConn.Test.SplitGuestEye")
+            .flags(gtk4::gio::ApplicationFlags::NON_UNIQUE)
+            .build();
+        let _ = app.register(None::<&gtk4::gio::Cancellable>);
+
+        let notebook = Rc::new(TerminalNotebook::new(false));
+        let (owner, guest) = (Uuid::from_u128(51), Uuid::from_u128(52));
+        for id in [owner, guest] {
+            let widget = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+            notebook.add_embedded_session_tab(id, Uuid::from_u128(9), "s", "vnc", &widget, None);
+        }
+
+        // The split, through the same listener the bridge drives on every
+        // layout change: the guest parks into the owner's layout and the split
+        // title is recorded, so the tab knows its panes.
+        notebook.park_session_tab(guest);
+        let bridge = Rc::new(SplitViewBridge::new());
+        bridge.set_owner_session(owner);
+        bridge
+            .show_session(guest)
+            .expect("guest shows in the split");
+        let bridges: SessionSplitBridges = Rc::new(RefCell::new(HashMap::new()));
+        bridges.borrow_mut().insert(owner, Rc::clone(&bridge));
+        bridges.borrow_mut().insert(guest, Rc::clone(&bridge));
+        notebook.update_split_tab_title(&crate::split_view::SplitTitleSource {
+            is_split: true,
+            owner,
+            focused: Some(guest),
+            displayed: vec![owner, guest],
+        });
+
+        // The pane-header feed, wired the same way the window wires it.
+        let seen: Rc<RefCell<Vec<(Uuid, Vec<Uuid>)>>> = Rc::new(RefCell::new(Vec::new()));
+        {
+            let seen = Rc::clone(&seen);
+            notebook.set_on_split_view_only(move |owner, view_only| {
+                seen.borrow_mut().push((owner, view_only.to_vec()));
+            });
+        }
+
+        notebook.set_view_only_marker(guest, true);
+        let calls = seen.borrow();
+        assert!(
+            calls.iter().any(|(o, v)| *o == owner && v.contains(&guest)),
+            "the guest's View Only state must reach the pane-header hook, got {:?}",
+            *calls
+        );
+    }
 }

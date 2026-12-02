@@ -114,8 +114,12 @@ The Flatpak includes all core protocol clients — no separate installation need
 | libsecret | GNOME Keyring / KWallet integration |
 | openssh | SSH client |
 
-External CLIs (Zero Trust providers, password managers, kubectl) are executed on the host
-via `flatpak-spawn --host`. Install them on the host system if needed.
+Zero Trust provider CLIs, password manager CLIs and kubectl are **not** taken from the host:
+a copy installed on the host is not visible inside the sandbox. Install them from
+**Menu → Components…**. A few programs are looked up and started on the host through
+`flatpak-spawn --host`, so install those on the host system: `evil-winrm` (WinRM), KeePassXC,
+`remote-viewer` (SPICE) and FreeRDP (`xfreerdp`, `sdl-freerdp`). Generic (custom command)
+connections and Local Shell also run on the host.
 
 ### Install from CI Bundle
 
@@ -510,6 +514,8 @@ RustConn needs **FreeRDP 3**. It hands FreeRDP its whole command line through an
 | Wayland forwarding | waypipe | `waypipe` |
 | Kubernetes | kubectl | `kubectl` |
 | MOSH | mosh | `mosh` |
+| WinRM (terminal session) | `evil-winrm` | Ruby gem: `gem install --user-install evil-winrm`, or a distribution package where one exists. Its `bin` folder (`ruby -e 'puts Gem.user_dir'`) must be on the `PATH` of your login shell. Flatpak: install it on the host. Snap: not available. See [WinRM](USER_GUIDE.md#winrm-windows-powershell) |
+| WinRM (Run Local Script) | `pywinrm` | `python3-winrm` or `pip install pywinrm`. Flatpak and Snap: Menu → Components |
 
 ### H.264 in the Embedded RDP Client
 

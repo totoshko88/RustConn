@@ -2682,6 +2682,13 @@ pub struct RdpConfig {
     /// written before this option load unchanged.
     #[serde(default)]
     pub admin_session: bool,
+    /// Start the session observing only: the viewer gates keyboard and mouse
+    /// input, the toolbar's View Only toggle starts on, and the tab carries the
+    /// View Only eye. Mirrors [`VncConfig::view_only`]; the operator can still
+    /// take over mid-session from the toolbar. Off by default, and stored with
+    /// a serde default so profiles written before this option load unchanged.
+    #[serde(default)]
+    pub view_only: bool,
     /// Security layer selection (Negotiate/RDP/TLS/NLA).
     /// Legacy servers (Windows 2012/Win7) may need `Rdp` or `Tls`.
     /// `Rdp` and `Tls` force FreeRDP fallback (incompatible with IronRDP).
@@ -2918,6 +2925,7 @@ impl Default for RdpConfig {
             color_depth: None,
             audio_redirect: false,
             audio_mode: None,
+            view_only: false,
             server_os: RdpServerOs::default(),
             clipboard_direction: None,
             printer_enabled: false,

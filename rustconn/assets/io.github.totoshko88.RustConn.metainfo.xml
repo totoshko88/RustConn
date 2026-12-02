@@ -116,6 +116,22 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.26.9" date="2026-12-01">
+      <url>https://github.com/totoshko88/RustConn/releases/tag/v0.26.9</url>
+      <description>
+        <p>Version 0.26.9 - multi-host session scripts, RDP View Only, settings restore:</p>
+        <ul>
+          <li>Run Local Script runs .rsc session scripts on many hosts, picks hosts and scripts in the window, keeps one output file per host and re-runs the hosts that did not succeed (contributed by @shafiev).</li>
+          <li>An RDP connection can be saved as View Only, and a reconnect keeps the mode (contributed by @asgitcode-tech).</li>
+          <li>The View Only eye reaches a tab in a separate window, and the VNC connecting screen shows one status (contributed by @asgitcode-tech).</li>
+          <li>Restoring a settings backup no longer loses the Secrets settings and global variables.</li>
+          <li>Settings &gt; Clients lists evil-winrm and is translated, and current kubectl is detected.</li>
+          <li>Ctrl+Alt+S opens Tools &gt; Scripts.</li>
+          <li>Passbolt error text no longer shows a short or re-encoded password.</li>
+          <li>Dependencies updated, and FreeRDP 3.34.1 in the Flatpak.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.26.8" date="2026-11-30">
       <url>https://github.com/totoshko88/RustConn/releases/tag/v0.26.8</url>
       <description>

@@ -2,7 +2,8 @@ name: Check RUSTSEC-2023-0071 review
 
 # deny.toml accepts RUSTSEC-2023-0071 (rsa Marvin Attack, via ironrdp -> sspi/picky)
 # with a review trigger written in a comment. This workflow makes the trigger
-# fire: scripts/check-rsa-advisory.sh exits 1 when a fix is listed, when the
+# fire: scripts/check-rsa-advisory.sh exits 1 when a fix is listed and no locked
+# crate pins rsa with `=` (so it can be adopted), when the
 # sspi/picky/ironrdp-connector series moved, when the recorded review dates in
 # deny.toml and .cargo/audit.toml differ, or when the older one is stale, and
 # this opens (or updates) an issue.

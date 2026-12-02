@@ -124,6 +124,10 @@ case "$out" in
 *'Next: ./scripts/release.sh --dry-run'*) report ok 'prints the next command' ;;
 *) report FAIL 'prints the next command' "$out" ;;
 esac
+case "$out" in
+*'Next: ./scripts/sync-cargo-sources.sh'*) report ok 'names the cargo-sources step' ;;
+*) report FAIL 'names the cargo-sources step' "$out" ;;
+esac
 pat=$(gate_pat "$cur") || pat=""
 if [ -n "$pat" ] && grep -qE -- "$pat" "$m"; then
     report ok "release.sh gate pattern ($pat) matches the written line"

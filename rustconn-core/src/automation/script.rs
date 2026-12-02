@@ -546,6 +546,26 @@ impl ScriptEngine {
         }
     }
 
+    /// Whether the script starts, selects, splits or moves sessions.
+    ///
+    /// Such a script drives the window's session management; a run that has no
+    /// window to drive (the multi-host runner) cannot execute it.
+    #[must_use]
+    pub fn uses_session_control(&self) -> bool {
+        self.program.steps.iter().any(|step| {
+            matches!(
+                step,
+                ScriptStep::StartSession { .. }
+                    | ScriptStep::SelectSession { .. }
+                    | ScriptStep::StopSession { .. }
+                    | ScriptStep::Split { .. }
+                    | ScriptStep::Unsplit { .. }
+                    | ScriptStep::ToWindow { .. }
+                    | ScriptStep::ToTab { .. }
+            )
+        })
+    }
+
     /// A value from the script's variable map.
     #[must_use]
     pub fn variable(&self, name: &str) -> Option<&str> {
@@ -962,6 +982,12 @@ impl ScriptEngine {
     /// Delivers an `ask` dialog result.
     pub fn on_ask_result(&mut self, value: Option<String>) {
         if self.pending != PendingKind::Ask || self.finished {
+            // An answer nobody waits for any more (the run was stopped while
+            // the dialog was open) may be a hidden one: wipe it like the
+            // values the engine keeps.
+            if let Some(mut value) = value {
+                value.zeroize();
+            }
             return;
         }
         match value {
@@ -2260,6 +2286,16 @@ mod tests {
         let mut engine = ScriptEngine::parse(source).expect("script should parse");
         engine.pump(host);
         engine
+    }
+
+    #[test]
+    fn session_control_steps_are_reported() {
+        let plain = ScriptEngine::parse("send hi{ENTER}\n").unwrap();
+        assert!(!plain.uses_session_control());
+        let managing = ScriptEngine::parse("start web1\nsend hi{ENTER}\n").unwrap();
+        assert!(managing.uses_session_control());
+        let split = ScriptEngine::parse("split $a $b\n").unwrap();
+        assert!(split.uses_session_control());
     }
 
     /// A `pager` pattern answers the device's pager prompt with a space and

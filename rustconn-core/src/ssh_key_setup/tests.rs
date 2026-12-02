@@ -779,6 +779,22 @@ fn deploy_args_tail_and_batchmode() {
 }
 
 #[test]
+fn interactive_args_force_a_pty_and_add_no_command() {
+    let mut t = target();
+    t.session_args = strs(&["-tt", "-o", "RequestTTY=no", "-o", "RemoteCommand=top"]);
+    let args = interactive_command_args(&t, false).unwrap();
+    assert_eq!(values_of(&args, "RequestTTY"), ["RequestTTY=force"]);
+    // The prefix's `RemoteCommand=none` is what keeps the session a shell even
+    // when the saved connection asked for a command.
+    assert_eq!(values_of(&args, "RemoteCommand"), ["RemoteCommand=none"]);
+    assert_eq!(values_of(&args, "BatchMode"), ["BatchMode=yes"]);
+    assert_eq!(args.last().map(String::as_str), Some("user@example.com"));
+
+    let with_password = interactive_command_args(&t, true).unwrap();
+    assert!(values_of(&with_password, "BatchMode").is_empty());
+}
+
+#[test]
 fn deploy_args_keep_a_known_hosts_option_the_session_already_has() {
     let mut t = target();
     t.session_args = strs(&["-o", "UserKnownHostsFile=/x"]);

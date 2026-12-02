@@ -10,8 +10,9 @@
 use std::collections::HashSet;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::Arc;
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
@@ -22,6 +23,10 @@ use uuid::Uuid;
 use secrecy::{ExposeSecret, SecretString};
 use zeroize::Zeroizing;
 
+use crate::automation::{
+    KeyElement, KeySequence, PendingKind, RUN_TIMEOUT_CEILING_MS, SCRUBBED_ENV_VARS, ScriptEngine,
+    ScriptHost, ScriptProgram, ScriptStep,
+};
 use crate::models::{
     Connection, ConnectionGroup, ProtocolConfig, ProtocolType, collect_descendant_group_ids,
 };
@@ -243,25 +248,24 @@ pub enum ScriptKind {
     Bash,
     /// A PowerShell script (`.ps1`), for WinRM hosts.
     PowerShell,
+    /// A `.rsc` session script, which needs an interactive SSH shell.
+    Rsc,
 }
 
 impl ScriptKind {
     /// Tells the kind from a file name.
     #[must_use]
     pub fn of_path(path: &Path) -> Self {
-        let powershell = path
-            .extension()
-            .is_some_and(|e| e.eq_ignore_ascii_case("ps1"));
-        if powershell {
-            Self::PowerShell
-        } else {
-            Self::Bash
+        match path.extension().and_then(|e| e.to_str()) {
+            Some(ext) if ext.eq_ignore_ascii_case("ps1") => Self::PowerShell,
+            Some(ext) if ext.eq_ignore_ascii_case("rsc") => Self::Rsc,
+            _ => Self::Bash,
         }
     }
 
     const fn protocol(self) -> ProtocolType {
         match self {
-            Self::Bash => ProtocolType::Ssh,
+            Self::Bash | Self::Rsc => ProtocolType::Ssh,
             Self::PowerShell => ProtocolType::WinRm,
         }
     }
@@ -441,6 +445,10 @@ pub enum ScriptOutcome {
         /// The exit status.
         code: Option<i32>,
     },
+    /// A `.rsc` session script stopped on an error of its own, such as an
+    /// `expect` that timed out; the host's output names the step. It has no
+    /// exit status, so it is not reported as one.
+    StepFailed,
     /// `ssh` exited with 255 on its own account: it could not connect or log in,
     /// or the connection dropped.
     ConnectionFailed,
@@ -504,6 +512,9 @@ pub enum LaunchError {
         /// Why, untranslated.
         detail: String,
     },
+    /// A `.rsc` session script needs an interactive SSH shell, not WinRM.
+    #[error("a session script needs an SSH connection")]
+    SessionNeedsSsh,
 }
 
 /// Which pipe an output line came from.
@@ -1029,6 +1040,956 @@ fn clean_line(raw: &[u8]) -> String {
         .collect()
 }
 
+/// A question a `.rsc` session script asks while it runs.
+///
+/// The GUI answers it on the main thread and sends the value back. `None` means
+/// the user cancelled, which stops the script on every host that asked.
+#[derive(Debug)]
+pub struct AskRequest {
+    /// The host index in the run.
+    pub host: usize,
+    /// The host's display name.
+    pub host_name: String,
+    /// The question, after variable substitution.
+    pub prompt: String,
+    /// Whether the answer is shown; `false` for `ask … hide`.
+    pub echo: bool,
+    /// A pre-filled answer, if the script offers one.
+    pub default: Option<String>,
+    /// Where the answer goes.
+    ///
+    /// A plain `String`, not a `SecretString`, because it ends as a script
+    /// variable: the answer is moved, never copied, from the dialog into
+    /// [`ScriptEngine::on_ask_result`], which zeroizes every value when it is
+    /// replaced or dropped. Only a visible answer is cached for other hosts. A
+    /// receiver that sends an answer nobody takes wipes it itself.
+    pub reply: mpsc::Sender<Option<String>>,
+}
+
+/// Receives [`AskRequest`]s from the session-script threads.
+///
+/// The callback must not block for long: it only hands the request to the
+/// main thread, which shows the dialog and replies.
+pub type AskSink = Arc<dyn Fn(AskRequest) + Send + Sync>;
+
+/// Why a session script could not start.
+#[derive(Debug, Error)]
+pub enum SessionScriptError {
+    /// The source did not parse.
+    #[error("{0}")]
+    Parse(#[from] crate::automation::ScriptParseError),
+    /// The script drives the window's sessions, which this runner cannot do.
+    #[error("the script starts or manages sessions, which a multi-host run cannot do")]
+    NeedsSessionControl,
+}
+
+/// Runs a `.rsc` session script on every host and returns when all have
+/// finished.
+///
+/// Each host gets its own interactive `ssh` shell and its own engine, driven
+/// by a worker thread. `ask` questions are answered once and the answer is
+/// reused for every host, so a fleet run shows one dialog per question rather
+/// than one per host. The script's own `log` files are not written: the caller
+/// receives every line through `on_event` and decides where it goes.
+///
+/// Blocks, so keep it off the GTK main thread.
+///
+/// # Errors
+///
+/// Returns [`SessionScriptError`] when the source does not parse or uses
+/// session-management steps.
+pub fn run_session_script(
+    source: &str,
+    hosts: &[RemoteHost],
+    options: &RunOptions,
+    ask: &AskSink,
+    on_event: &ScriptEventSink,
+) -> Result<(), SessionScriptError> {
+    let ssh = crate::which::find_in_path("ssh");
+    run_session_script_with(ssh.as_deref(), source, hosts, options, ask, on_event)
+}
+
+fn run_session_script_with(
+    ssh: Option<&Path>,
+    source: &str,
+    hosts: &[RemoteHost],
+    options: &RunOptions,
+    ask: &AskSink,
+    on_event: &ScriptEventSink,
+) -> Result<(), SessionScriptError> {
+    let program = crate::automation::parse_program(source)?;
+    if ScriptEngine::new(program.clone()).uses_session_control() {
+        return Err(SessionScriptError::NeedsSessionControl);
+    }
+    let cache = AskCache::default();
+    let workers = options.parallel.clamp(1, MAX_PARALLEL).min(hosts.len());
+    let next = AtomicUsize::new(0);
+    std::thread::scope(|scope| {
+        for _ in 0..workers {
+            scope.spawn(|| {
+                loop {
+                    let index = next.fetch_add(1, Ordering::Relaxed);
+                    let Some(host) = hosts.get(index) else {
+                        break;
+                    };
+                    let outcome = if options.cancel.load(Ordering::Relaxed) {
+                        ScriptOutcome::Cancelled
+                    } else {
+                        on_event(ScriptEvent::Started { host: index });
+                        run_session_host(ssh, &program, index, host, options, &cache, ask, on_event)
+                    };
+                    on_event(ScriptEvent::Finished {
+                        host: index,
+                        outcome,
+                    });
+                }
+            });
+        }
+    });
+    Ok(())
+}
+
+/// The answer to each distinct **visible** question, shared by every host.
+///
+/// Hidden answers are never cached: an enable password can differ per host,
+/// and sending one device's secret to another fails or locks the account.
+/// The lock is held while the dialog is open, so two hosts that reach the same
+/// question at once ask it once; a second question waits rather than opening a
+/// second dialog.
+#[derive(Default)]
+struct AskCache {
+    answers: Mutex<std::collections::HashMap<String, Option<String>>>,
+}
+
+impl AskCache {
+    fn ask(
+        &self,
+        sink: &AskSink,
+        host: usize,
+        host_name: &str,
+        prompt: &str,
+        echo: bool,
+        default: Option<&str>,
+    ) -> Option<String> {
+        let key = format!("{echo}\u{1f}{prompt}");
+        let mut answers = self
+            .answers
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if echo && let Some(answer) = answers.get(&key) {
+            return answer.clone();
+        }
+        let (reply, answer) = mpsc::channel();
+        sink(AskRequest {
+            host,
+            host_name: host_name.to_string(),
+            prompt: prompt.to_string(),
+            echo,
+            default: default.map(str::to_string),
+            reply,
+        });
+        let value = answer.recv().ok().flatten();
+        if echo {
+            answers.insert(key, value.clone());
+        }
+        value
+    }
+}
+
+/// The `ssh` client of one `.rsc` host, ready to start.
+fn session_ssh_launch(
+    ssh: Option<&Path>,
+    target: &SshTarget,
+    credentials: &DeployCredentials,
+    accept_new: bool,
+) -> Result<Launch, LaunchError> {
+    let program = ssh.map(Path::to_path_buf).ok_or(LaunchError::SshNotFound)?;
+    let mut args = ssh_key_setup::interactive_command_args(target, credentials.password.is_some())
+        .map_err(|error| LaunchError::InvalidTarget {
+            detail: error.to_string(),
+        })?;
+    if accept_new {
+        accept_new_host_keys(&mut args);
+    }
+    let mut files = SecretFiles::default();
+    let mut env = ssh_key_setup::stage_password_env(
+        &credentials.jump_host_passwords,
+        credentials.password.as_ref(),
+        &mut files,
+    )
+    .map_err(|error| LaunchError::PasswordNotStaged {
+        detail: error.to_string(),
+    })?;
+    ssh_key_setup::ensure_askpass_display(&mut env);
+    Ok(Launch {
+        program,
+        args,
+        env,
+        preamble: Zeroizing::default(),
+        // Closing stdin ends the remote shell; two seconds is the same grace
+        // an interactive client gets to say goodbye.
+        stop_grace: Duration::from_secs(2),
+        _files: files,
+        _tunnel: None,
+    })
+}
+
+/// What a reader thread saw.
+enum ReadEvent {
+    Data(Vec<u8>),
+    Closed,
+}
+
+/// One host of a `.rsc` run: an interactive `ssh` shell and its engine.
+#[expect(
+    clippy::too_many_lines,
+    reason = "one event loop over the engine's pending kinds; splitting it would only move the loop"
+)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "one worker call site; each argument is a distinct piece of the run"
+)]
+fn run_session_host(
+    ssh: Option<&Path>,
+    program: &ScriptProgram,
+    index: usize,
+    host: &RemoteHost,
+    options: &RunOptions,
+    cache: &AskCache,
+    ask: &AskSink,
+    on_event: &ScriptEventSink,
+) -> ScriptOutcome {
+    let launched = match &host.transport {
+        ScriptTransport::Ssh {
+            target,
+            credentials,
+        } => session_ssh_launch(ssh, target, credentials, options.accept_new_host_keys),
+        ScriptTransport::WinRm(_) => Err(LaunchError::SessionNeedsSsh),
+    };
+    let mut launch = match launched {
+        Ok(launch) => launch,
+        Err(error) => return not_started(index, error, on_event),
+    };
+
+    let mut child = match Command::new(&launch.program)
+        .args(&launch.args)
+        .envs(std::mem::take(&mut launch.env))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+    {
+        Ok(child) => child,
+        Err(error) => {
+            let reason = LaunchError::SpawnFailed {
+                program: launch.program.display().to_string(),
+                detail: error.to_string(),
+            };
+            return not_started(index, reason, on_event);
+        }
+    };
+
+    let Some(stdin) = child.stdin.take() else {
+        let _ = child.kill();
+        let _ = child.wait();
+        return not_started(
+            index,
+            LaunchError::SpawnFailed {
+                program: launch.program.display().to_string(),
+                detail: "stdin was not captured".to_string(),
+            },
+            on_event,
+        );
+    };
+
+    // Bounded, so a chatty host blocks its reader (and then ssh's pipe)
+    // instead of queueing output the engine is not consuming.
+    let (reader, chunks) = mpsc::sync_channel(256);
+    if let Some(pipe) = child.stdout.take() {
+        spawn_session_reader(pipe, reader.clone());
+    }
+    if let Some(pipe) = child.stderr.take() {
+        spawn_session_reader(pipe, reader);
+    }
+
+    let budget = AtomicUsize::new(0);
+    let truncated = AtomicBool::new(false);
+    let mut engine = ScriptEngine::new(program.clone());
+    let mut shell = SessionHost {
+        stdin,
+        last_line: String::new(),
+        terminal: Terminal::new(),
+        ask_result: AskOutcome::NotAsked,
+        run: None,
+        sink: on_event,
+        host: index,
+        budget: &budget,
+        truncated: &truncated,
+        cache,
+        ask,
+        host_name: &host.name,
+    };
+    let deadline = Instant::now() + options.timeout;
+    let mut outcome = None;
+    let mut line = String::new();
+    let mut ansi_carry = String::new();
+    let mut closed = 0usize;
+    let mut engine_bytes = 0usize;
+
+    // Let the login banner and the first prompt settle before the first step.
+    // `getprompt` is answered from the last line received, and Cisco guard
+    // steps (`if_goto $prompt /(config/`) are meaningless against an empty
+    // buffer. A connection that closes here never reaches the script.
+    let settle_until = (Instant::now() + Duration::from_secs(5)).min(deadline);
+    let mut quiet_until = None;
+    let mut connection_closed = false;
+    loop {
+        let now = Instant::now();
+        if now >= settle_until || options.cancel.load(Ordering::Relaxed) {
+            break;
+        }
+        match chunks.recv_timeout(Duration::from_millis(100)) {
+            Ok(ReadEvent::Data(bytes)) => {
+                if let Err(error) = feed_session_output(
+                    &mut shell,
+                    &mut engine,
+                    &bytes,
+                    &mut ansi_carry,
+                    &mut line,
+                    &mut engine_bytes,
+                ) {
+                    engine.finish(Some(error));
+                    break;
+                }
+                quiet_until = Some(Instant::now() + Duration::from_millis(200));
+            }
+            Ok(ReadEvent::Closed) => {
+                closed += 1;
+                if closed == 2 {
+                    connection_closed = true;
+                    break;
+                }
+            }
+            Err(mpsc::RecvTimeoutError::Timeout) => {
+                if quiet_until.is_some_and(|quiet| now >= quiet) {
+                    break;
+                }
+            }
+            Err(mpsc::RecvTimeoutError::Disconnected) => {
+                connection_closed = true;
+                break;
+            }
+        }
+    }
+    if connection_closed {
+        engine.finish(Some(
+            "the connection closed before the script started".to_string(),
+        ));
+        outcome = Some(ScriptOutcome::ConnectionFailed);
+    }
+
+    'run: loop {
+        engine.pump(&mut shell);
+        if engine.is_finished() {
+            break;
+        }
+        if options.cancel.load(Ordering::Relaxed) {
+            outcome = Some(ScriptOutcome::Cancelled);
+            engine.cancel();
+            break;
+        }
+        if Instant::now() >= deadline {
+            outcome = Some(ScriptOutcome::TimedOut);
+            engine.cancel();
+            break;
+        }
+        match engine.pending() {
+            PendingKind::None => {}
+            PendingKind::Ask => {
+                let value = match std::mem::replace(&mut shell.ask_result, AskOutcome::NotAsked) {
+                    AskOutcome::Answer(value) => value,
+                    AskOutcome::NotAsked => None,
+                };
+                engine.on_ask_result(value);
+            }
+            PendingKind::Run => {
+                let (command, timeout) = shell.run.take().unwrap_or_default();
+                match run_local_command(&command, timeout) {
+                    Ok((code, stdout)) => engine.on_run_result(code, stdout),
+                    Err(error) => engine.finish(Some(error)),
+                }
+            }
+            PendingKind::Wait => {
+                let wait = match engine.current_step() {
+                    Some(ScriptStep::Wait(ms)) => Duration::from_millis(u64::from(*ms)),
+                    _ => Duration::ZERO,
+                };
+                if !sleep_unless_stopped(wait, options, deadline) {
+                    outcome = Some(if options.cancel.load(Ordering::Relaxed) {
+                        ScriptOutcome::Cancelled
+                    } else {
+                        ScriptOutcome::TimedOut
+                    });
+                    engine.cancel();
+                    break;
+                }
+                engine.on_timer();
+            }
+            PendingKind::Expect | PendingKind::Capture | PendingKind::ReadLine => {
+                let step_timeout = match engine.current_step() {
+                    Some(
+                        ScriptStep::Expect { timeout_ms, .. }
+                        | ScriptStep::Capture { timeout_ms, .. }
+                        | ScriptStep::ReadLine { timeout_ms, .. },
+                    ) => Duration::from_millis(u64::from(
+                        timeout_ms.unwrap_or(crate::automation::DEFAULT_TIMEOUT_MS),
+                    )),
+                    _ => Duration::from_millis(u64::from(crate::automation::DEFAULT_TIMEOUT_MS)),
+                };
+                let until = (Instant::now() + step_timeout).min(deadline);
+                loop {
+                    if options.cancel.load(Ordering::Relaxed) {
+                        outcome = Some(ScriptOutcome::Cancelled);
+                        engine.cancel();
+                        break 'run;
+                    }
+                    let now = Instant::now();
+                    if now >= deadline {
+                        outcome = Some(ScriptOutcome::TimedOut);
+                        engine.cancel();
+                        break 'run;
+                    }
+                    if now >= until {
+                        engine.on_timer();
+                        break;
+                    }
+                    match chunks.recv_timeout(until - now) {
+                        Ok(ReadEvent::Data(bytes)) => {
+                            match feed_session_output(
+                                &mut shell,
+                                &mut engine,
+                                &bytes,
+                                &mut ansi_carry,
+                                &mut line,
+                                &mut engine_bytes,
+                            ) {
+                                Ok(true) => break,
+                                Ok(false) => {}
+                                Err(error) => {
+                                    engine.finish(Some(error));
+                                    break 'run;
+                                }
+                            }
+                        }
+                        Ok(ReadEvent::Closed) => {
+                            closed += 1;
+                            if closed == 2 {
+                                if !engine.is_finished() {
+                                    engine.finish(Some(
+                                        "the connection closed before the script finished"
+                                            .to_string(),
+                                    ));
+                                }
+                                outcome = Some(ScriptOutcome::ConnectionFailed);
+                                break 'run;
+                            }
+                        }
+                        Err(mpsc::RecvTimeoutError::Timeout) => {
+                            // The step and the host can reach their deadlines
+                            // together; the host's limit is the one the user
+                            // set, so it must say Timed out, not a step error.
+                            if options.cancel.load(Ordering::Relaxed) {
+                                outcome = Some(ScriptOutcome::Cancelled);
+                                engine.cancel();
+                                break 'run;
+                            }
+                            if Instant::now() >= deadline {
+                                outcome = Some(ScriptOutcome::TimedOut);
+                                engine.cancel();
+                                break 'run;
+                            }
+                            engine.on_timer();
+                            break;
+                        }
+                        Err(mpsc::RecvTimeoutError::Disconnected) => {
+                            if !engine.is_finished() {
+                                engine.finish(Some(
+                                    "the connection closed before the script finished".to_string(),
+                                ));
+                            }
+                            outcome = Some(ScriptOutcome::ConnectionFailed);
+                            break 'run;
+                        }
+                    }
+                }
+            }
+            PendingKind::StartSession | PendingKind::SelectSession => {
+                engine.finish(Some(
+                    "the script manages sessions, which a multi-host run cannot do".to_string(),
+                ));
+            }
+        }
+    }
+
+    if outcome.is_none() {
+        if let Some(error) = engine.error() {
+            shell.emit(&format!("Script stopped: {error}"));
+            outcome = Some(ScriptOutcome::StepFailed);
+        } else {
+            outcome = Some(ScriptOutcome::Succeeded);
+        }
+    }
+    if !line.is_empty() {
+        shell.emit(&line);
+    }
+    drop(shell);
+    stop_session_child(&mut child, launch.stop_grace);
+    // The client's own exit status is not the script's: closing its stdin after
+    // a finished script makes `ssh` leave with a signal or 255. A connection
+    // that dropped before the script finished is the path that reports
+    // `ConnectionFailed`.
+    outcome.unwrap_or(ScriptOutcome::NotStarted)
+}
+
+/// Reads one of the session's pipes into the driver.
+fn spawn_session_reader(mut pipe: impl Read + Send + 'static, tx: mpsc::SyncSender<ReadEvent>) {
+    std::thread::spawn(move || {
+        let mut buffer = [0u8; 8192];
+        loop {
+            match pipe.read(&mut buffer) {
+                Ok(0) | Err(_) => break,
+                Ok(count) => {
+                    if tx.send(ReadEvent::Data(buffer[..count].to_vec())).is_err() {
+                        return;
+                    }
+                }
+            }
+        }
+        let _ = tx.send(ReadEvent::Closed);
+    });
+}
+
+/// Whether an `ask` is the bundled "save this transcript to a local file"
+/// confirmation.
+///
+/// The phrasing is deliberately specific: the file-save questions say both
+/// “save” and “another path”, while the write guards say APPLY/ERASE and the
+/// hidden enable-password question says neither.
+fn is_save_prompt(prompt: &str) -> bool {
+    let prompt = prompt.to_lowercase();
+    prompt.contains("save") && prompt.contains("another path")
+}
+
+/// What a host's `ask` produced; `Answer(None)` is a cancelled dialog.
+enum AskOutcome {
+    NotAsked,
+    Answer(Option<String>),
+}
+
+/// One host's engine host: writes to the shell and reports output.
+struct SessionHost<'a> {
+    stdin: ChildStdin,
+    /// The last non-empty output line, for `getprompt`.
+    last_line: String,
+    /// Tracks the cursor so a device's terminal queries get a real answer.
+    terminal: Terminal,
+    ask_result: AskOutcome,
+    run: Option<(String, Option<u32>)>,
+    sink: &'a ScriptEventSink,
+    host: usize,
+    budget: &'a AtomicUsize,
+    truncated: &'a AtomicBool,
+    cache: &'a AskCache,
+    ask: &'a AskSink,
+    host_name: &'a str,
+}
+
+impl SessionHost<'_> {
+    /// Writes bytes to the shell and flushes them.
+    fn write(&mut self, bytes: &[u8]) {
+        let _ = self.stdin.write_all(bytes);
+        let _ = self.stdin.flush();
+    }
+
+    /// Remembers the last non-empty line, which `getprompt` returns.
+    fn note(&mut self, text: &str) {
+        if let Some(last) = text
+            .rsplit('\n')
+            .map(str::trim)
+            .find(|line| !line.is_empty())
+        {
+            self.last_line = last.to_string();
+        }
+    }
+
+    /// Sends one line to the results view, within the per-host budget.
+    fn emit(&self, line: &str) {
+        let used = self.budget.fetch_add(line.len() + 1, Ordering::Relaxed) + line.len() + 1;
+        if used <= MAX_OUTPUT_BYTES_PER_HOST {
+            (self.sink)(ScriptEvent::Output {
+                host: self.host,
+                stream: OutputStream::Stdout,
+                line: line.to_string(),
+            });
+        } else if used - line.len() - 1 <= MAX_OUTPUT_BYTES_PER_HOST
+            && !self.truncated.swap(true, Ordering::Relaxed)
+        {
+            (self.sink)(ScriptEvent::OutputTruncated { host: self.host });
+        }
+    }
+}
+
+impl ScriptHost for SessionHost<'_> {
+    fn send(&mut self, sequence: &KeySequence) {
+        for element in &sequence.elements {
+            match element {
+                KeyElement::Text(text) => {
+                    let _ = self.stdin.write_all(text.as_bytes());
+                }
+                KeyElement::SpecialKey(key) => {
+                    let _ = self.stdin.write_all(key.to_vte_bytes());
+                }
+                KeyElement::Wait(ms) => {
+                    std::thread::sleep(Duration::from_millis(u64::from(*ms)));
+                }
+                KeyElement::Variable(name) => {
+                    // `ScriptEngine::substitute_sequence` replaces every
+                    // variable before a sequence gets here and drops one with
+                    // no value, so this is a guard, not a path: typing the
+                    // variable's *name* into a device CLI is never the intent.
+                    self.emit(&format!(
+                        "Variable ${{{name}}} has no value; nothing was sent for it."
+                    ));
+                }
+            }
+        }
+        let _ = self.stdin.flush();
+    }
+
+    fn print_message(&mut self, text: &str) {
+        for line in text.lines() {
+            self.emit(line);
+        }
+    }
+
+    fn set_log(&mut self, _path: Option<&str>, _tail: &[u8]) -> bool {
+        // The run already writes every line to its own per-host file; a second
+        // log written by the script would duplicate it and could land anywhere.
+        true
+    }
+
+    fn get_prompt(&mut self) -> Option<String> {
+        let line = self.last_line.trim();
+        (!line.is_empty()).then(|| line.to_string())
+    }
+
+    fn set_caption(&mut self, _title: &str) {}
+
+    fn ask(&mut self, prompt: &str, echo: bool, default: Option<&str>) {
+        // The bundled save scripts ask for a local log file. This run writes
+        // its own per-host log and ignores that file, so the question only
+        // gates the read; answer it and say where the output really goes.
+        // Hidden questions (enable passwords) and APPLY/ERASE guards do not
+        // match the save wording and are still asked.
+        if echo && is_save_prompt(prompt) {
+            self.emit("Save prompt answered yes; this run writes its own per-host log.");
+            self.ask_result = AskOutcome::Answer(Some("yes".to_string()));
+            return;
+        }
+        // Blocking here is what keeps the engine's `pump` honest: the answer is
+        // handed back after `pump` returns, because the engine is borrowed.
+        self.ask_result = AskOutcome::Answer(self.cache.ask(
+            self.ask,
+            self.host,
+            self.host_name,
+            prompt,
+            echo,
+            default,
+        ));
+    }
+
+    fn message(&mut self, text: &str, _ok_button: bool) {
+        for line in text.lines() {
+            self.emit(line);
+        }
+    }
+
+    fn start_session(&mut self, _selector: &str, _manual_login: bool, _cluster: Option<&str>) {}
+    fn select_session(&mut self, _selector: &str) {}
+    fn stop_session(&mut self, _session: &str) {}
+    fn split(&mut self, _first: &str, _second: &str, _vertical: bool) {}
+    fn unsplit(&mut self, _session: &str) {}
+    fn to_window(&mut self, _session: &str) {}
+    fn to_tab(&mut self, _session: &str) {}
+
+    fn run_command(&mut self, command: &str, timeout_ms: Option<u32>) {
+        self.run = Some((command.to_string(), timeout_ms));
+    }
+}
+
+/// Splits a cleaned chunk into lines and sends each complete line.
+fn emit_lines(host: &SessionHost<'_>, text: &str, line: &mut String) {
+    for ch in text.chars() {
+        if ch == '\n' {
+            host.emit(line);
+            line.clear();
+        } else {
+            line.push(ch);
+        }
+    }
+}
+
+/// Strips and feeds one output chunk; returns `true` when the pending step was
+/// satisfied, and an error when the host printed more than this run keeps.
+fn feed_session_output(
+    shell: &mut SessionHost<'_>,
+    engine: &mut ScriptEngine,
+    bytes: &[u8],
+    ansi_carry: &mut String,
+    line: &mut String,
+    engine_bytes: &mut usize,
+) -> Result<bool, String> {
+    let raw = format!("{ansi_carry}{}", String::from_utf8_lossy(bytes));
+    let (complete, carry) = split_incomplete_escape(&raw);
+    *ansi_carry = carry.to_string();
+    let reply = shell.terminal.feed(complete);
+    if !reply.is_empty() {
+        shell.write(&reply);
+    }
+    let text = strip_controls(complete);
+    *engine_bytes += text.len();
+    if *engine_bytes > MAX_OUTPUT_BYTES_PER_HOST {
+        return Err("the host printed more output than this run keeps".to_string());
+    }
+    shell.note(&text);
+    emit_lines(shell, &text, line);
+    Ok(engine.on_output(text.as_bytes()))
+}
+
+/// Splits at a trailing escape sequence that continues in the next read, so
+/// both stripping and cursor tracking see whole sequences only.
+fn split_incomplete_escape(text: &str) -> (&str, &str) {
+    let Some(start) = text.rfind('\x1b') else {
+        return (text, "");
+    };
+    if escape_complete(&text[start..]) {
+        (text, "")
+    } else {
+        (&text[..start], &text[start..])
+    }
+}
+
+/// A cursor-only terminal model, enough to answer the queries a device CLI
+/// uses to learn the screen size.
+///
+/// A real VTE answers a cursor position report; without one, MikroTik's login
+/// prints `ESC Z … ESC[6n`, waits for the terminal, and never shows a prompt.
+struct Terminal {
+    rows: u16,
+    cols: u16,
+    row: u16,
+    col: u16,
+}
+
+impl Terminal {
+    fn new() -> Self {
+        Self {
+            rows: 24,
+            cols: 80,
+            row: 1,
+            col: 1,
+        }
+    }
+
+    /// Feeds a whole output chunk and returns the replies to write back.
+    fn feed(&mut self, text: &str) -> Vec<u8> {
+        let mut reply = Vec::new();
+        let mut chars = text.chars().peekable();
+        while let Some(ch) = chars.next() {
+            match ch {
+                '\x1b' => match chars.next() {
+                    Some('[') => {
+                        let mut params = String::new();
+                        let mut final_char = None;
+                        while let Some(&c) = chars.peek() {
+                            chars.next();
+                            if ('@'..='~').contains(&c) {
+                                final_char = Some(c);
+                                break;
+                            }
+                            params.push(c);
+                        }
+                        if let Some(final_char) = final_char {
+                            self.csi(&params, final_char, &mut reply);
+                        }
+                    }
+                    Some('Z') => reply.extend_from_slice(b"\x1b[?1;2c"),
+                    Some(']') => {
+                        let mut previous = '\0';
+                        for c in chars.by_ref() {
+                            if c == '\x07' || (previous == '\x1b' && c == '\\') {
+                                break;
+                            }
+                            previous = c;
+                        }
+                    }
+                    Some('P' | '^' | '_' | 'X') => {
+                        let mut previous = '\0';
+                        for c in chars.by_ref() {
+                            if previous == '\x1b' && c == '\\' {
+                                break;
+                            }
+                            previous = c;
+                        }
+                    }
+                    Some(_) | None => {}
+                },
+                '\r' => self.col = 1,
+                '\n' => self.row = (self.row + 1).min(self.rows),
+                '\x08' => self.col = self.col.saturating_sub(1).max(1),
+                c if !c.is_control() => {
+                    self.col += 1;
+                    if self.col > self.cols {
+                        self.col = 1;
+                        self.row = (self.row + 1).min(self.rows);
+                    }
+                }
+                _ => {}
+            }
+        }
+        reply
+    }
+
+    fn csi(&mut self, params: &str, final_char: char, reply: &mut Vec<u8>) {
+        let private = params.starts_with('?');
+        let numbers: Vec<u16> = params
+            .trim_start_matches('?')
+            .split(';')
+            .filter_map(|part| part.parse().ok())
+            .collect();
+        let count = numbers.first().copied().unwrap_or(1).max(1);
+        match final_char {
+            'A' => self.row = self.row.saturating_sub(count).max(1),
+            'B' => self.row = (self.row + count).min(self.rows),
+            'C' => self.col = (self.col + count).min(self.cols),
+            'D' => self.col = self.col.saturating_sub(count).max(1),
+            'H' | 'f' => {
+                self.row = numbers.first().copied().unwrap_or(1).clamp(1, self.rows);
+                self.col = numbers.get(1).copied().unwrap_or(1).clamp(1, self.cols);
+            }
+            'n' if count == 6 => {
+                let private = if private { "?" } else { "" };
+                reply.extend_from_slice(
+                    format!("\x1b[{private}{};{}R", self.row, self.col).as_bytes(),
+                );
+            }
+            'n' if count == 5 => reply.extend_from_slice(b"\x1b[0n"),
+            // Device attributes (DA1), as a VT100 with advanced video.
+            'c' => reply.extend_from_slice(b"\x1b[?1;2c"),
+            _ => {}
+        }
+    }
+}
+
+/// Whether the escape sequence beginning at the start of `sequence` is whole.
+fn escape_complete(sequence: &str) -> bool {
+    let mut chars = sequence.chars();
+    if chars.next() != Some('\x1b') {
+        return true;
+    }
+    match chars.next() {
+        None => false,
+        Some('[') => chars.any(|c| ('@'..='~').contains(&c)),
+        Some(']') => {
+            let mut previous = '\0';
+            for c in chars {
+                if c == '\x07' || (previous == '\x1b' && c == '\\') {
+                    return true;
+                }
+                previous = c;
+            }
+            false
+        }
+        Some('P' | '^' | '_' | 'X') => {
+            let mut previous = '\0';
+            for c in chars {
+                if previous == '\x1b' && c == '\\' {
+                    return true;
+                }
+                previous = c;
+            }
+            false
+        }
+        Some(_) => true,
+    }
+}
+
+/// Strips complete escape sequences and every control character a terminal
+/// would not show.
+fn strip_controls(text: &str) -> String {
+    crate::session::strip_ansi_escapes(text)
+        .chars()
+        .filter(|c| *c == '\n' || *c == '\t' || !c.is_control())
+        .collect()
+}
+
+/// Sleeps `wait`, returning `false` when the run was stopped first.
+fn sleep_unless_stopped(wait: Duration, options: &RunOptions, deadline: Instant) -> bool {
+    let mut left = wait;
+    while !left.is_zero() {
+        if options.cancel.load(Ordering::Relaxed) || Instant::now() >= deadline {
+            return false;
+        }
+        let step = left.min(Duration::from_millis(50));
+        std::thread::sleep(step);
+        left = left.saturating_sub(step);
+    }
+    true
+}
+
+/// Runs a `.rsc` `run` command locally, as the session runner does.
+fn run_local_command(command: &str, timeout_ms: Option<u32>) -> Result<(i32, String), String> {
+    let mut process = Command::new("sh");
+    process
+        .arg("-c")
+        .arg(command)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    for var in SCRUBBED_ENV_VARS {
+        process.env_remove(var);
+    }
+    let child = process
+        .spawn()
+        .map_err(|error| format!("Command failed: {error}"))?;
+    // ponytail: a command that fills a pipe before exiting stalls until the
+    // timeout; the GUI session runner drains on an async task. Fine for the
+    // short `run` commands the bundled scripts use.
+    let budget = Duration::from_millis(u64::from(timeout_ms.unwrap_or(RUN_TIMEOUT_CEILING_MS)));
+    match proc::wait_bounded(child, budget, "script run") {
+        Ok(crate::proc::Waited::Exited(output)) => Ok((
+            output.status.code().unwrap_or(-1),
+            String::from_utf8_lossy(&output.stdout).into_owned(),
+        )),
+        Ok(crate::proc::Waited::TimedOut) => {
+            Err(format!("Command timed out after {}ms", budget.as_millis()))
+        }
+        Err(error) => Err(format!("Command failed: {error}")),
+    }
+}
+
+/// Closes the shell, gives it a moment to leave, then kills it.
+fn stop_session_child(child: &mut Child, grace: Duration) {
+    let never = AtomicBool::new(false);
+    if !matches!(
+        proc::poll_until(child, grace, &never),
+        Ok(Polled::Exited(_))
+    ) {
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::os::unix::fs::PermissionsExt;
@@ -1046,6 +2007,21 @@ mod tests {
             let dir = tempfile::tempdir().unwrap();
             let path = dir.path().join("ssh");
             let body = r#"#!/bin/bash
+# A session-script run has no remote command, so its destination is the last
+# argument; `shell` is the interactive stand-in used by those tests.
+case "${!#}" in
+shell)
+  # No PTY here, so the `\r` an ENTER key sends must be read as a line end
+  # the way a remote PTY would translate it. `read` splits on the CR itself:
+  # BSD `tr` buffers its output to a pipe, so a `tr` filter never echoes.
+  printf 'shell# '
+  while IFS= read -r -d $'\r' line; do
+    printf '%s\r\n' "$line"
+    printf 'shell# '
+  done
+  exit 0
+  ;;
+esac
 for last in "$@"; do dest="$prev"; prev="$last"; done
 case "$dest" in
   down) echo "ssh: connect failed" >&2; exit 255 ;;
@@ -1284,6 +2260,7 @@ class Protocol:
             ScriptKind::of_path(Path::new("a.PS1")),
             ScriptKind::PowerShell
         );
+        assert_eq!(ScriptKind::of_path(Path::new("a.RSC")), ScriptKind::Rsc);
         assert_eq!(ScriptKind::of_path(Path::new("a.sh")), ScriptKind::Bash);
         assert_eq!(ScriptKind::of_path(Path::new("a")), ScriptKind::Bash);
     }
@@ -1353,6 +2330,40 @@ class Protocol:
         lines
     }
 
+    /// Runs a `.rsc` script against the interactive `shell` stand-in.
+    fn run_session(
+        hosts: &[RemoteHost],
+        script: &str,
+        answer: Option<&str>,
+    ) -> (Vec<ScriptEvent>, Vec<String>) {
+        let events = Arc::new(Mutex::new(Vec::new()));
+        let collected = Arc::clone(&events);
+        let sink: ScriptEventSink = Arc::new(move |e| collected.lock().unwrap().push(e));
+        let asked = Arc::new(Mutex::new(Vec::new()));
+        let asked_seen = Arc::clone(&asked);
+        let answer = answer.map(str::to_string);
+        let ask: AskSink = Arc::new(move |request| {
+            asked_seen.lock().unwrap().push(request.prompt.clone());
+            let _ = request.reply.send(answer.clone());
+        });
+        run_session_script_with(
+            Some(stub()),
+            script,
+            hosts,
+            &RunOptions {
+                parallel: 2,
+                timeout: Duration::from_secs(10),
+                ..RunOptions::default()
+            },
+            &ask,
+            &sink,
+        )
+        .expect("the script parses");
+        let events = events.lock().unwrap().clone();
+        let asked = asked.lock().unwrap().clone();
+        (events, asked)
+    }
+
     #[test]
     fn the_script_reaches_the_host_on_stdin() {
         let events = run(
@@ -1368,6 +2379,254 @@ class Protocol:
     fn both_streams_are_reported() {
         let events = run(&[host("both")], &RunOptions::default(), "x");
         assert_eq!(lines(&events, 0), ["err", "out"]);
+    }
+
+    #[test]
+    fn the_terminal_answers_a_router_os_size_probe() {
+        let mut terminal = Terminal::new();
+        let reply = terminal.feed("\r\x1b[9999B\x1bZ  \x1b[6n");
+        let reply = String::from_utf8_lossy(&reply);
+        assert!(reply.contains("\x1b[?1;2c"), "{reply:?}");
+        assert!(reply.contains("\x1b[24;3R"), "{reply:?}");
+        let reply = terminal.feed("\x1b[H\x1b[9999C\x1b[6n");
+        assert_eq!(String::from_utf8_lossy(&reply), "\x1b[1;80R");
+        let reply = terminal.feed("\x1b[?6n");
+        assert_eq!(String::from_utf8_lossy(&reply), "\x1b[?1;80R");
+    }
+
+    #[test]
+    fn an_escape_split_between_reads_is_held_back() {
+        assert_eq!(split_incomplete_escape("a\x1b[31"), ("a", "\x1b[31"));
+        assert_eq!(split_incomplete_escape("a\x1b[31m"), ("a\x1b[31m", ""));
+        assert_eq!(split_incomplete_escape("a\x1b]0;ti"), ("a", "\x1b]0;ti"));
+    }
+
+    #[test]
+    fn a_session_script_talks_to_an_interactive_shell() {
+        let (events, _) = run_session(
+            &[host("shell")],
+            "expect \"shell#\" 5\nsend \"hello{ENTER}\"\nexpect \"hello\" 5\nprint done\n",
+            None,
+        );
+        assert_eq!(outcome(&events, 0), ScriptOutcome::Succeeded, "{events:?}");
+        let text = lines(&events, 0);
+        assert!(text.iter().any(|line| line.contains("hello")), "{text:?}");
+        assert!(text.contains(&"done".to_string()), "{text:?}");
+    }
+
+    #[test]
+    fn a_failed_step_is_a_script_error_not_an_exit_status() {
+        let (events, _) = run_session(&[host("shell")], "expect \"never\" 1\n", None);
+        assert_eq!(outcome(&events, 0), ScriptOutcome::StepFailed, "{events:?}");
+        assert!(
+            lines(&events, 0)
+                .iter()
+                .any(|line| line.starts_with("Script stopped:")),
+            "{events:?}"
+        );
+    }
+
+    #[test]
+    fn an_unresolved_variable_is_not_typed_by_name() {
+        let (events, _) = run_session(
+            &[host("shell")],
+            "expect \"shell#\" 5\nsend \"${nosuchvar}marker{ENTER}\"\nexpect \"marker\" 5\n",
+            None,
+        );
+        assert_eq!(outcome(&events, 0), ScriptOutcome::Succeeded, "{events:?}");
+        let text = lines(&events, 0);
+        assert!(
+            text.iter()
+                .any(|line| line.contains("marker") && !line.contains("nosuchvar")),
+            "the marker reached the shell without the variable's name: {text:?}"
+        );
+    }
+
+    #[test]
+    fn a_session_script_asks_once_for_every_host() {
+        let (events, asked) = run_session(
+            &[host("shell"), host("shell")],
+            "ask \"Name:\" name\nprint $name\n",
+            Some("Ada"),
+        );
+        assert_eq!(asked, ["Name:"]);
+        assert_eq!(outcome(&events, 0), ScriptOutcome::Succeeded);
+        assert_eq!(outcome(&events, 1), ScriptOutcome::Succeeded);
+        assert!(lines(&events, 0).contains(&"Ada".to_string()));
+    }
+
+    #[test]
+    fn a_session_script_over_its_time_limit_is_stopped() {
+        let events = Arc::new(Mutex::new(Vec::new()));
+        let sink: ScriptEventSink = Arc::new({
+            let events = Arc::clone(&events);
+            move |event| events.lock().unwrap().push(event)
+        });
+        let ask: AskSink = Arc::new(|request| {
+            let _ = request.reply.send(None);
+        });
+        let options = RunOptions {
+            parallel: 1,
+            timeout: Duration::from_secs(1),
+            ..RunOptions::default()
+        };
+        run_session_script_with(
+            Some(stub()),
+            "expect \"never\" 30\n",
+            &[host("shell")],
+            &options,
+            &ask,
+            &sink,
+        )
+        .expect("the script parses");
+        let events = events.lock().unwrap().clone();
+        assert_eq!(outcome(&events, 0), ScriptOutcome::TimedOut);
+    }
+
+    #[test]
+    fn only_file_save_prompts_are_auto_answered() {
+        assert!(is_save_prompt(
+            "Save the BGP peer summary to 'x'? Type yes, no, another path, or nothing to cancel:"
+        ));
+        assert!(!is_save_prompt("Enable password:"));
+        assert!(!is_save_prompt(
+            "Configure this router now? Type yes or no:"
+        ));
+        assert!(!is_save_prompt("Type the hostname and ERASE to continue."));
+        // A write guard that happens to say "save" and "YES" must still ask.
+        assert!(!is_save_prompt(
+            "Save the running configuration to startup? Type YES to save:"
+        ));
+    }
+
+    #[test]
+    fn a_save_prompt_is_answered_without_a_dialog() {
+        let events = Arc::new(Mutex::new(Vec::new()));
+        let sink: ScriptEventSink = Arc::new({
+            let events = Arc::clone(&events);
+            move |event| events.lock().unwrap().push(event)
+        });
+        let asked = Arc::new(AtomicUsize::new(0));
+        let ask: AskSink = Arc::new({
+            let asked = Arc::clone(&asked);
+            move |request| {
+                asked.fetch_add(1, Ordering::Relaxed);
+                let _ = request.reply.send(None);
+            }
+        });
+        run_session_script_with(
+            Some(stub()),
+            "ask \"Save the output to '/tmp/x.log'? Type yes, no, another path, or nothing to cancel:\" answer\nprint \"answer=$answer\"\n",
+            &[host("shell")],
+            &RunOptions::default(),
+            &ask,
+            &sink,
+        )
+        .expect("the script parses");
+        assert_eq!(
+            asked.load(Ordering::Relaxed),
+            0,
+            "a file-save question must not open a dialog"
+        );
+        let events = events.lock().unwrap().clone();
+        assert_eq!(outcome(&events, 0), ScriptOutcome::Succeeded);
+        let text = lines(&events, 0);
+        assert!(text.iter().any(|line| line == "answer=yes"), "{text:?}");
+        assert!(
+            text.iter()
+                .any(|line| line.contains("Save prompt answered yes")),
+            "{text:?}"
+        );
+    }
+
+    #[test]
+    fn a_question_that_is_not_a_save_prompt_reaches_the_dialog() {
+        let events = Arc::new(Mutex::new(Vec::new()));
+        let sink: ScriptEventSink = Arc::new({
+            let events = Arc::clone(&events);
+            move |event| events.lock().unwrap().push(event)
+        });
+        let asked = Arc::new(Mutex::new(Vec::new()));
+        let ask: AskSink = Arc::new({
+            let asked = Arc::clone(&asked);
+            move |request| {
+                asked.lock().unwrap().push(request.prompt.clone());
+                let _ = request.reply.send(Some("no".to_string()));
+            }
+        });
+        run_session_script_with(
+            Some(stub()),
+            "ask \"Configure this router now? Type yes or no:\" answer\nprint \"answer=$answer\"\n",
+            &[host("shell")],
+            &RunOptions::default(),
+            &ask,
+            &sink,
+        )
+        .expect("the script parses");
+        assert_eq!(
+            *asked.lock().unwrap(),
+            ["Configure this router now? Type yes or no:"],
+            "a question that is not a file-save prompt must be asked, not answered"
+        );
+        let events = events.lock().unwrap().clone();
+        assert!(lines(&events, 0).contains(&"answer=no".to_string()));
+    }
+
+    #[test]
+    fn a_hidden_session_answer_is_asked_per_host() {
+        let events = Arc::new(Mutex::new(Vec::new()));
+        let sink: ScriptEventSink = Arc::new({
+            let events = Arc::clone(&events);
+            move |event| events.lock().unwrap().push(event)
+        });
+        let asked = Arc::new(Mutex::new(Vec::new()));
+        let ask: AskSink = Arc::new({
+            let asked = Arc::clone(&asked);
+            move |request| {
+                asked.lock().unwrap().push(request.host);
+                let _ = request.reply.send(Some(format!("pw{}", request.host)));
+            }
+        });
+        run_session_script_with(
+            Some(stub()),
+            "ask \"Password:\" hide pw\nprint \"pw=$pw\"\n",
+            &[host("shell"), host("shell")],
+            &RunOptions {
+                parallel: 2,
+                timeout: Duration::from_secs(10),
+                ..RunOptions::default()
+            },
+            &ask,
+            &sink,
+        )
+        .expect("the script parses");
+        let mut asked = asked.lock().unwrap().clone();
+        asked.sort_unstable();
+        assert_eq!(asked, [0, 1], "every host must be asked for its own secret");
+        let events = events.lock().unwrap().clone();
+        assert_eq!(outcome(&events, 0), ScriptOutcome::Succeeded);
+        assert_eq!(outcome(&events, 1), ScriptOutcome::Succeeded);
+        assert!(lines(&events, 0).contains(&"pw=pw0".to_string()));
+        assert!(lines(&events, 1).contains(&"pw=pw1".to_string()));
+    }
+
+    #[test]
+    fn a_session_script_that_manages_sessions_is_refused() {
+        let events = Arc::new(Mutex::new(Vec::new()));
+        let sink: ScriptEventSink = Arc::new(move |e| events.lock().unwrap().push(e));
+        let ask: AskSink = Arc::new(|request| {
+            let _ = request.reply.send(None);
+        });
+        let error = run_session_script_with(
+            Some(stub()),
+            "start web1\n",
+            &[host("shell")],
+            &RunOptions::default(),
+            &ask,
+            &sink,
+        )
+        .expect_err("session management is refused");
+        assert!(matches!(error, SessionScriptError::NeedsSessionControl));
     }
 
     #[test]
@@ -1643,6 +2902,8 @@ class Protocol:
         let connections = [conn];
         let targets = script_targets(&[id], &connections, &[], ScriptKind::Bash);
         assert_eq!(targets.hosts.len(), 1);
+        let targets = script_targets(&[id], &connections, &[], ScriptKind::Rsc);
+        assert_eq!(targets.hosts.len(), 1, "a session script uses SSH");
         let targets = script_targets(&[id], &connections, &[], ScriptKind::PowerShell);
         assert_eq!((targets.hosts.len(), targets.skipped), (0, 1));
     }

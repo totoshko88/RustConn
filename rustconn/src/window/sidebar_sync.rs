@@ -12,6 +12,7 @@ impl MainWindow {
 
         // Apply expanded state after populating
         self.sidebar.apply_expanded_groups(&expanded_groups);
+        rustconn_core::tracing::perf::startup_phase("sidebar-populated");
     }
 
     /// Updates the password vault button status in the sidebar based on current settings

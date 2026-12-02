@@ -1089,15 +1089,6 @@ pub fn build_mc_sftp_command(connection: &Connection) -> Option<Vec<String>> {
 // (issue #255) — unreachable from mc. `crate::mc_ssh` generalises the same trick:
 // it generates a full `ssh_config` per session and applies on every platform.
 
-/// Wraps a string in single quotes for safe use in `sh -c` commands.
-///
-/// Single quotes inside the value are escaped as `'\''` (end quote,
-/// escaped literal quote, start quote).
-#[cfg(test)]
-fn shell_escape(s: &str) -> String {
-    format!("'{}'", s.replace('\'', "'\\''"))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1285,16 +1276,6 @@ mod tests {
     fn test_build_mc_sftp_command_non_ssh() {
         let conn = Connection::new_rdp("Test".to_string(), "server.example.com".to_string(), 3389);
         assert!(build_mc_sftp_command(&conn).is_none());
-    }
-
-    #[test]
-    fn test_shell_escape_simple() {
-        assert_eq!(shell_escape("hello"), "'hello'");
-    }
-
-    #[test]
-    fn test_shell_escape_with_single_quote() {
-        assert_eq!(shell_escape("it's"), "'it'\\''s'");
     }
 
     // --- Task 2.4: validate_socket_path tests ---

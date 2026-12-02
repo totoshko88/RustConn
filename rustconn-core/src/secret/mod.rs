@@ -10,12 +10,12 @@
 //! The `SecretManager` provides a unified interface with automatic fallback
 //! when the primary backend is unavailable.
 
-mod async_resolver;
 mod backend;
 mod bitwarden;
 /// Persistent `bw serve` HTTP transport (feature `bitwarden-serve`, W2).
 #[cfg(feature = "bitwarden-serve")]
 pub mod bitwarden_serve;
+mod cancellation;
 mod detection;
 mod encrypted_file;
 pub mod hierarchy;
@@ -45,10 +45,6 @@ mod touch;
 mod vault_identity;
 mod verification;
 
-pub use async_resolver::{
-    AsyncCredentialResolver, AsyncCredentialResult, CancellationToken, PendingCredentialResolution,
-    resolve_with_callback, spawn_credential_resolution,
-};
 pub use backend::{BackendAvailability, LookupIdentity, SecretBackend};
 pub use bitwarden::{
     BitwardenBackend, BitwardenVersion, auto_unlock, clear_bitwarden_session_state,
@@ -60,6 +56,7 @@ pub use bitwarden::{
     store_api_credentials_in_keyring, store_master_password_in_keyring, sync_on_next_unlock,
     unlock_vault, unlock_vault_blocking,
 };
+pub use cancellation::CancellationToken;
 pub use detection::{
     PasswordManagerInfo, VERSION_REGEX, detect_bitwarden, detect_gnome_secrets, detect_keepass,
     detect_keepassxc, detect_libsecret, detect_onepassword, detect_pass, detect_passbolt,

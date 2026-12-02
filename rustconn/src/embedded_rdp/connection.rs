@@ -896,6 +896,26 @@ impl super::EmbeddedRdpWidget {
         }
     }
 
+    /// Resets the View Only toggle and stores the configuration of a new attempt.
+    ///
+    /// Every attempt starts with normal input and no View Only eye. The
+    /// configured mode is applied only when an embedded client reports
+    /// Connected (both handlers in [`Self::connect`]): View Only gates the
+    /// embedded input path alone, so a session that falls back to or runs as
+    /// the external client must not show the toggle or the tab eye.
+    /// `set_active` emits only on change, and the toggle's handler keeps the
+    /// input gate, the jiggler and the eye-marker callback in step.
+    ///
+    /// The reset comes **before** the store: the toggle's handler writes its
+    /// state into the stored configuration, so resetting afterwards turned the
+    /// `view_only` of a reconnect (including the automatic resolution
+    /// reconnect) into `false` and gave input back to an observer.
+    fn begin_attempt(&self, config: &RdpConfig) {
+        self.view_only.set(false);
+        self.view_only_button.set_active(false);
+        *self.config.borrow_mut() = Some(config.clone());
+    }
+
     /// Connects to an RDP server
     ///
     /// This method attempts to use wlfreerdp for embedded mode first.
@@ -923,8 +943,7 @@ impl super::EmbeddedRdpWidget {
             "connect() called"
         );
 
-        // Store configuration
-        *self.config.borrow_mut() = Some(config.clone());
+        self.begin_attempt(config);
 
         // Tailor the toolbar to the server OS: a Linux server hides the
         // Windows-only admin tools and shell launchers (issue #366).
@@ -1948,11 +1967,14 @@ impl super::EmbeddedRdpWidget {
                                     callback(RdpConnectionState::Connected);
                                 }
 
-                                // The View Only toggle is per-session, not per-connection:
-                                // a fresh connection starts observing normally, so
-                                // reset it to off (the toggle's handler keeps the
-                                // jiggler and the input gate in step).
-                                view_only_button.set_active(false);
+                                // The View Only toggle follows the connection's
+                                // configured mode: a fresh connection starts the
+                                // way the saved View Only switch asks, not
+                                // blindly observing (the toggle's handler keeps
+                                // the jiggler and the input gate in step).
+                                view_only_button.set_active(
+                                    config.borrow().as_ref().is_some_and(|c| c.view_only),
+                                );
 
                                 // Arm the mouse jiggler now: embedded mode never
                                 // routes a Connected transition through set_state,
@@ -3589,11 +3611,16 @@ Open Settings → Connection → Media Codecs to re-download it.",
                         super::with_callback(&on_state_changed, |callback| {
                             callback(RdpConnectionState::Connected);
                         });
-                        // The View Only toggle is per-session, not per-connection:
-                        // a fresh connection starts observing normally, so reset
-                        // it to off (the toggle's handler keeps the jiggler and the
-                        // input gate in step).
-                        view_only_button.set_active(false);
+                        // The View Only toggle follows the connection's
+                        // configured mode, as in the IronRDP handler (the
+                        // toggle's handler keeps the jiggler and the input
+                        // gate in step).
+                        view_only_button.set_active(
+                            jiggler_config
+                                .borrow()
+                                .as_ref()
+                                .is_some_and(|c| c.view_only),
+                        );
                         // A new connection resets to normal input (below), so only
                         // arm when view-only is off — otherwise a reconnect would
                         // re-move the cursor while we observe.
@@ -4347,5 +4374,37 @@ mod tests {
             certificate_thumbprints(&lines).expect("two non-empty thumbprints remain");
         assert_eq!(new_thumbprint, "aa:bb:cc:dd");
         assert_eq!(old_thumbprint, "11:22:33:44");
+    }
+
+    /// A reconnect of a View Only session passes the stored configuration
+    /// (`view_only: true`) back into `connect`. Resetting the toggle for the
+    /// new attempt must not rewrite that configuration, or the session comes
+    /// back accepting input — silently so on the automatic resolution
+    /// reconnect.
+    #[test]
+    #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
+    fn a_new_attempt_keeps_the_view_only_mode_it_was_given() {
+        use gtk4::prelude::*;
+
+        if libadwaita::init().is_err() {
+            return;
+        }
+        let widget = crate::embedded_rdp::EmbeddedRdpWidget::new();
+        let observing = config_with(|c| c.view_only = true);
+        // The previous attempt is connected and observing.
+        *widget.config.borrow_mut() = Some(observing.clone());
+        widget.view_only_button.set_active(true);
+
+        widget.begin_attempt(&observing);
+
+        assert!(
+            !widget.view_only_button.is_active(),
+            "every attempt starts with the toggle off"
+        );
+        assert!(!widget.view_only.get());
+        assert!(
+            widget.config.borrow().as_ref().is_some_and(|c| c.view_only),
+            "the stored configuration keeps the mode the Connected handlers apply"
+        );
     }
 }

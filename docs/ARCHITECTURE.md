@@ -1,6 +1,6 @@
 # RustConn Architecture Guide
 
-**Version 0.26.8** | Last updated: November 2026
+**Version 0.26.9** | Last updated: December 2026
 
 This document describes the internal architecture of RustConn for contributors and maintainers.
 
@@ -771,6 +771,15 @@ pub struct Credentials {
 - *RDP gateway password without `Zeroizing`.* `ironrdp-mstsgu` needs an owned
   `String`; it is moved (not copied) into `ZeroizingGatewayTarget`, whose `Drop`
   wipes that one buffer (`rdp_client/client/connection.rs`).
+- *`rustconn-cli secret set --password`.* The flag is deprecated and prints a
+  warning when used; the value is on RustConn's own argv (`ps`, shell history).
+  `--password-stdin` and the interactive prompt do not have this.
+- *Secret variables in command templates and tasks.* `${password}` reaches a
+  Zero Trust Generic command as `"$RUSTCONN_PASSWORD"` plus an environment
+  value. Any other secret variable (for example `${AD_PASSWORD}`) used in that
+  command or in a pre-connect / post-disconnect task is substituted into the
+  `sh -c` argument, so it is visible in the process list while the command runs.
+  Only the echoed copy of the command is masked.
 
 ### Secret Backend Abstraction
 
@@ -1399,7 +1408,7 @@ rustconn/src/
 │   │   └── zerotrust.rs   # Zero Trust provider options
 │   ├── command_palette.rs # Command palette dialog (Ctrl+P)
 │   ├── wol.rs             # Wake On LAN dialog (standalone + manual entry)
-│   ├── flatpak_components.rs  # Flatpak CLI download dialog
+│   ├── flatpak_components.rs  # Components dialog (Flatpak and Snap)
 │   ├── settings/          # Settings tabs (incl. keybindings_tab.rs)
 │   └── ...
 ├── embedded_rdp/          # Embedded RDP viewer (modular structure)
@@ -1455,7 +1464,7 @@ rustconn-core/src/
 │   ├── local_crypto.rs    # AES-256-GCM + Argon2id primitives
 │   ├── detection.rs       # Password manager detection
 │   ├── status.rs          # KeePass status detection
-│   ├── async_resolver.rs  # Non-blocking credential resolution for the UI
+│   ├── cancellation.rs    # CancellationToken for pending credential dialogs
 │   ├── bitwarden_serve.rs # Persistent `bw serve` transport (feature bitwarden-serve)
 │   ├── kdbx_backend.rs    # KDBX SecretBackend wrapper
 │   ├── passphrase_strength.rs # Portable store passphrase strength estimate
@@ -1490,7 +1499,7 @@ rustconn-core/src/
 │   ├── mod.rs             # Module exports
 │   ├── quick_actions.rs   # Windows admin quick actions (key sequences)
 │   └── ...
-├── cli_download/          # Flatpak CLI download manager
+├── cli_download/          # Sandbox CLI component manager (Flatpak, Snap)
 ├── dynamic_folder.rs      # Dynamic folder executor — script execution, JSON parsing, entry→Connection conversion
 ├── highlight.rs           # Text highlighting rules engine (CompiledHighlightRules, find_matches)
 ├── session_placement.rs   # detach_verdict() — GUI-free "can this session be detached" predicate

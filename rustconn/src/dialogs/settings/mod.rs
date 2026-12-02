@@ -648,7 +648,7 @@ impl SettingsDialog {
                                         crate::toast::show_toast_on_window(
                                             &win_inner,
                                             &crate::i18n::i18n(
-                                                "Restored files but failed to reload settings. Please restart.",
+                                                "The files were restored, but the settings could not be reloaded. Restart RustConn to apply them.",
                                             ),
                                             crate::toast::ToastType::Warning,
                                         );
@@ -663,14 +663,14 @@ impl SettingsDialog {
                                 // transient result — a toast would vanish before
                                 // the user reads it (GNOME HIG: toast vs dialog).
                                 let done = adw::AlertDialog::new(
-                                    Some(&crate::i18n::i18n("Settings restored")),
+                                    Some(&crate::i18n::i18n("Settings Restored")),
                                     Some(&crate::i18n::i18n_f(
                                         "Restored {} files. Restart RustConn to apply the restored settings.",
                                         &[&count.to_string()],
                                     )),
                                 );
-                                done.add_response("later", &crate::i18n::i18n("Restart later"));
-                                done.add_response("quit", &crate::i18n::i18n("Quit now"));
+                                done.add_response("later", &crate::i18n::i18n("Restart Later"));
+                                done.add_response("quit", &crate::i18n::i18n("Quit Now"));
                                 done.set_response_appearance(
                                     "quit",
                                     adw::ResponseAppearance::Suggested,

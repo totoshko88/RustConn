@@ -82,6 +82,11 @@ never a macOS-only crate. A pre-write hook blocks both violations; do not rely o
   `String`; a VNC password written as a mode-0600 `vncpasswd` file (DES
   obfuscation, not encryption) in `secret_file_dir()` for TigerVNC-family
   external viewers, removed when `VncPasswordFile` drops (`protocol/vnc.rs`)
+  `rustconn-cli secret set --password <value>`, a deprecated flag that puts the
+  password on RustConn's own argv and warns at run time (`--password-stdin` is the
+  safe form); secret variables other than `${password}` used in a Zero Trust
+  Generic command or a connection task, which are expanded into the `sh -c`
+  argument the user wrote
 - Errors → `thiserror::Error`. No `unwrap()`/`expect()` outside tests
 - Logging → `tracing`, never `println!`/`eprintln!`
 - Every user-facing string in `rustconn` → `i18n()` / `i18n_f()` with `{}`

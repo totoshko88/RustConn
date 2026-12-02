@@ -1,6 +1,6 @@
 # RustConn User Guide
 
-**Version 0.26.8** | GTK4/libadwaita Connection Manager for Linux
+**Version 0.26.9** | GTK4/libadwaita Connection Manager for Linux
 
 RustConn is a modern connection manager designed for Linux with Wayland-first approach. It supports SSH, RDP, VNC, SPICE, MOSH, SFTP, Telnet, Serial, Kubernetes, Web protocols and Zero Trust integrations through a native GTK4/libadwaita interface.
 
@@ -440,7 +440,7 @@ For RDP, VNC and SPICE a bastion means an SSH tunnel to it, set up automatically
 
 ### WinRM (Windows PowerShell)
 
-A WinRM connection opens a PowerShell session on a Windows machine in a terminal tab. It runs the [evil-winrm](https://github.com/Hackplayers/evil-winrm) client, which you install yourself (`gem install evil-winrm`, or your distribution's package). The Flatpak does not bundle it: install it on the host and RustConn runs it there, in your login shell, so it has to be on that shell's `PATH` (for rbenv, rvm or a gem directory, set up in `~/.profile`, not only in `~/.bashrc`). The Snap cannot run it at all. See [WinRM or SSH for Windows](#winrm-or-ssh-for-windows).
+A WinRM connection opens a PowerShell session on a Windows machine in a terminal tab. It runs the [evil-winrm](https://github.com/Hackplayers/evil-winrm) client, which you install yourself (`gem install evil-winrm`, or your distribution's package). The Flatpak does not bundle it: install it on the host and RustConn runs it there, in your login shell, so it has to be on that shell's `PATH` (for rbenv, rvm or a gem directory, set up in `~/.profile`, not only in `~/.bashrc`). The Snap cannot run it at all. Without root, `gem install --user-install evil-winrm` puts the launcher in your Ruby user gem directory (`ruby -e 'puts Gem.user_dir'`, then `bin`); add that folder to `PATH`. Check with `command -v evil-winrm` in a login shell (`sh -lc 'command -v evil-winrm'`). On macOS use Homebrew's Ruby, not the system one, and link the launcher onto `PATH` as described in [macOS build notes](MACOS_BUILD.md); an application started from Finder does not read `~/.zshrc`, so a gem directory that is only on your interactive `PATH` is not found. See [WinRM or SSH for Windows](#winrm-or-ssh-for-windows).
 
 - Windows has to have WinRM enabled (`Enable-PSRemoting` on the machine). The default port is 5985. Turn on **Use HTTPS** for an encrypted connection, usually port 5986, and set the port to match.
 - Set **Username**, and **Domain** for a domain account. An account already written as `DOMAIN\user` or `user@domain` is left as it is.
@@ -460,7 +460,8 @@ Where each WinRM client comes from:
 
 | Package | Interactive session (`evil-winrm`) | Run Local Script `.ps1` (`pywinrm`) |
 |---------|-------------------------------------|-------------------------------------|
-| Native (.deb, .rpm, AppImage, source) | `gem install evil-winrm` or your distribution's package | `python3-winrm` from your distribution, or `pip install pywinrm` |
+| Native Linux (.deb, .rpm, AppImage, source) | `gem install --user-install evil-winrm` or your distribution's package | `python3-winrm` from your distribution, or `pip install pywinrm` |
+| macOS | Homebrew's Ruby, then `gem install --no-document evil-winrm` and a link onto `PATH` ([steps](MACOS_BUILD.md)); the system Ruby is not enough | `pip install pywinrm` |
 | Flatpak | Installed on the host (`gem install evil-winrm` or the distribution's package) and on the `PATH` of your login shell there; RustConn runs it through `flatpak-spawn --host` in that shell | Menu → **Components** → *Remote Scripts* → pywinrm |
 | Snap | Not available; use SSH, or the Flatpak or a native package | Menu → **Components** → *Remote Scripts* → pywinrm |
 
@@ -577,6 +578,7 @@ Set a connection's Host to `${target}` and define a local variable `target` = `@
 Behaviour worth knowing:
 
 - Undefined variables remain as literal text (e.g. `${UNKNOWN}` is sent as-is), and a warning naming them goes to the log. A `${password}` that stays literal means the connection has no Password Source configured.
+- A secret variable other than `${password}` (for example `${AD_PASSWORD}`) written into a Custom Command, a Zero Trust Generic command or a pre-connect / post-disconnect task is substituted into the shell command line, so other users on the same machine can read it in the process list while the command runs. `${password}` in a Zero Trust Generic command is passed through the environment instead. For anything else, have the command read the value from a file or prompt for it.
 - Unlike a Custom Command, the response is typed straight into the session rather than passed to a shell, so a password containing `$`, `!`, `;` or any other shell metacharacter is sent unchanged.
 - A value containing a line break is rejected and the rule is skipped, because the newline would submit the answer before the rest of it was typed.
 - Escape sequences in the rule (`\n`, `\t`, `\\`) are expanded before substitution, so a backslash inside a resolved password is left alone.
@@ -1273,7 +1275,7 @@ The embedded RDP session provides a floating toolbar with actions like Copy, Pas
 
 The toolbar is fully transparent and pass-through when hidden — it does not block interaction with the remote desktop or window controls. In narrow panels (split view or small windows), secondary actions collapse into an overflow "⋯" menu while Fit Resolution and Ctrl+Alt+Del stay directly visible.
 
-**View Only** — a **View Only** toggle on the toolbar (and the equivalent embedded VNC toolbar) switches your own input off for the running session so you can observe without touching it. While on, it blocks the keyboard, mouse and wheel, Paste and Ctrl+Alt+Del, RDP Autotype / Quick Actions / Scripts, the outbound clipboard and file drag-and-drop, and pauses the mouse jiggler; the input buttons dim to show the state, and held keys and mouse buttons are released as it turns on. Inbound clipboard sync still flows in, so the session keeps mirroring the remote. The toggle is per session — a new connection starts with it off — and it is never written back to the connection.
+**View Only** — a **View Only** toggle on the toolbar (and the equivalent embedded VNC toolbar) switches your own input off for the running session so you can observe without touching it. While on, it blocks the keyboard, mouse and wheel, Paste and Ctrl+Alt+Del, RDP Autotype / Quick Actions / Scripts, the outbound clipboard and file drag-and-drop, and pauses the mouse jiggler; the input buttons dim to show the state, and held keys and mouse buttons are released as it turns on. Inbound clipboard sync still flows in, so the session keeps mirroring the remote. The VNC toggle is per session — a new connection starts with it off — and is never written back to the connection. For RDP, the connection's **View Only** switch (Features) sets the starting mode, and a reconnect of the open tab keeps the mode you last chose; it applies to the embedded RDP client only, not to an external `xfreerdp` session.
 
 **Turning the toolbar off completely:** switch off **Session Toolbar** in the connection dialog's Features section. The toolbar and its arrow indicator are then absent for that connection — there is nothing left to reveal and nothing to hit by accident, which matters when the window behind the session has controls of its own near the top edge. In a split pane the panel's own corner buttons are suppressed for that session too (see [Split View](#split-view)).
 
@@ -3751,16 +3753,22 @@ Where a knock *sequence* can be replayed or observed by anyone watching the wire
 
 ### Run Local Script
 
-Runs a script from this computer on several hosts: a `.ps1` file in PowerShell on WinRM hosts, any other file with bash on SSH hosts, and shows a result for each one. Right-click a connection, a group or a multi-selection (keep Ctrl/Shift+click selected rows; right-clicking one of them keeps the selection) → **Run Local Script…**, choose the file, and confirm. A group includes its subgroups; connections that do not use SSH are left out. The same feature is available as [`rustconn-cli run-script`](CLI_REFERENCE.md).
+Runs a script from this computer on several hosts: a `.ps1` file in PowerShell on WinRM hosts, a `.rsc` session script in an interactive SSH session, any other file with bash on SSH hosts, and shows a result for each one. Right-click a connection, a group or a multi-selection (keep Ctrl/Shift+click selected rows; right-clicking one of them keeps the selection) → **Run Local Script…**, choose the file, and confirm. The **Hosts** row opens a checklist (**Select All**, **Deselect All**, then **Select**) to change the hosts without closing the window. The confirmation names how many hosts the script runs on and lists them under the question. The action has no default shortcut; bind one in **Settings → Keybindings**. A group includes its subgroups; connections that do not use SSH are left out. The same feature is available as [`rustconn-cli run-script`](CLI_REFERENCE.md).
 
-- The script reaches each host over stdin and runs under `bash`, as the login user. Nothing is saved on the host, and `bash` must be installed there.
+**Available Scripts** opens a searchable list of everything the window can run: the read-only `multi-host-inventory.sh` example, any `.sh` or `.ps1` kept beside it, and every `.rsc` in the [script library](#scripting-rsc), the bundled examples included. Choosing one fills **Script File**; the field stays editable, and **Choose File** opens a file outside those folders. A `.rsc` file is parsed before the run, and a parse error appears under the field.
+
+A `.rsc` script runs exactly as in [Tools → Scripts](#scripting-rsc), in one interactive SSH session per host, with the same login, jump hosts and password handling as a session. WinRM hosts are left out. A save question that names a local file (`Save … to …? Type yes, no, another path…`) is answered **yes** automatically: the run writes its own per-host log and the script's file is not used, so that question only gates the read. Every other visible `ask` question with the same text is answered once and that answer goes to every host that asks it, so one dialog can cover a fleet (the dialog names the host that asked first). A hidden question such as an enable password is asked for **each host**, so hosts with different privileged passwords work and one host's answer is never sent to another. The script's own `log` files are not written: each host's whole output goes to the run's output file and result list. A script that starts, selects, splits or moves sessions is refused, because a run has no window to drive. `.sh` and `.ps1` files behave as described below.
+
+- The script reaches each host over stdin and runs under `bash`, as the login user. Nothing is saved on the host, and `bash` must be installed there. A `.rsc` script instead talks to the host's own CLI and needs whatever shell that device gives an SSH login.
 - It is syntax-checked on the host first, so a script with a syntax error runs nothing. Commands inside it read an empty stdin, so a `read` prompt gets no answer. There is no terminal, so `sudo` needs passwordless rules.
 - Each host connects like a session does: its options, jump hosts (including [fallback jump hosts](#fallback-jump-hosts)) and saved passwords. Hosts set to ask for a password at connect get a field each, and a host whose field is empty gets no password. With several such hosts, **Use One Password for All Hosts** replaces the fields with one that every one of them uses.
 - WinRM hosts need the `pywinrm` Python library on this computer (`python3-winrm`, or `pip install pywinrm`; in Flatpak and Snap install `pywinrm` from [Components](#flatpak-components)) and a password, which is sent over NTLM. Through a jump host, or with a self-signed HTTPS certificate, turn on **Accept Invalid Certificates**. Stopping a run closes the remote shell, which can take up to 25 seconds. A table printed just before an explicit `exit N` can be lost; pipe it through `Out-String` first.
 - A host whose key is not yet known is refused. Connect to it once normally and accept the key. A run never accepts a jump host's new key either: every jump host of a run must already be known, including the one closest to a WinRM host, and the ones past it when the WinRM tunnel sends that jump host's password. A jump host with no key of its own still offers `~/.ssh/id_*` and the agent's keys, unless a password is sent along the route. Three cases go through `ProxyJump` instead and follow your ssh configuration: a chain of several jump hosts whose first one has an SSH key of its own and that sends no password and uses no PKCS#11 provider, because only `ProxyJump` carries that key past the first jump host; a jump host address with anything but letters, digits and `.-_:@[]`, such as a comma-separated chain in the ProxyJump or SSH Proxy Jump field, which `ProxyJump` parses itself; and the jump hosts past the first of a WinRM tunnel that sends no password. In the GUI such an address takes `ProxyJump` only while the route needs no `ProxyCommand` of RustConn's own for another reason. With a password, a PKCS#11 provider or the first jump host's own key on the route, and always in the Flatpak, where every jump host is given RustConn's writable `known_hosts`, the address goes into that `ProxyCommand`, which a shell runs. The CLI keeps `ProxyJump` for it and sends no password along that route.
 - **Connection failed** means SSH could not connect or log in, or the connection dropped. A script that exits with status 255 is reported as a failed script, like any other status.
 - **Stop**, the time limit and a lost connection all stop the script on the host: it gets SIGTERM, then SIGKILL two seconds later, along with the processes it started. A command running as another user, such as under `sudo`, can outlive it, and so can anything that moved to its own session with `setsid`.
+- Each finished host's output is written to `<config>/script-runs/<script>-<timestamp>/<host>-<short connection id>.log`, mode 0600; the folder and `script-runs/` are mode 0700, and the logs stay there until you remove them. The folder path is shown under the output.
 - Output is kept up to 4 MiB per host, and scripts can be up to 1 MiB.
+- When a run ends with hosts that did not succeed, the header offers **Re-run Failed**: it runs the same script with the same options on those hosts alone — including ones that never started — after the usual confirmation. The result list is replaced by the re-run's own. The offer lives in the open dialog only; close it and the run's record is gone.
 
 ### Read-only Network Tools
 
@@ -4066,9 +4074,19 @@ Download and install additional CLI tools directly within the sandbox:
 
 **Password Manager CLIs:** Bitwarden CLI, 1Password CLI, Proton Pass CLI
 
+**Container Orchestration:** kubectl
+
 **Remote Scripts:** pywinrm, for `.ps1` scripts on WinRM hosts with [Run Local Script](#run-local-script)
 
-**Features:** One-click Install/Remove/Update, progress indicators with cancel support, SHA256 checksum verification, automatic PATH configuration.
+**Features:** One-click Install/Remove/Update, progress indicators with cancel support, automatic PATH configuration.
+
+**Integrity checks:** every download is HTTPS-only, but not every component is verified against a hash.
+
+- Verified (pinned or vendor-published SHA256, the install fails on a mismatch): Teleport, Tailscale, HashiCorp Boundary, Hoop.dev, Bitwarden CLI, Proton Pass CLI, kubectl.
+- Not verified (no hash is published for the "latest" download): AWS CLI, AWS SSM Plugin, Google Cloud CLI, Cloudflare Tunnel, 1Password CLI. RustConn logs a warning; the dialog does not mark these rows.
+- Installed with `pip`, without hash pinning: Azure CLI, OCI CLI, pywinrm.
+
+Programs outside this list are not installed by RustConn: FreeRDP and TigerVNC are not offered as downloads, and `evil-winrm`, KeePassXC and `remote-viewer` come from your system (see [WinRM](#winrm-windows-powershell)).
 
 **Installation Location:** `~/.var/app/io.github.totoshko88.RustConn/cli/` in the Flatpak, `$SNAP_USER_DATA/cli/` in the Snap
 
@@ -4274,7 +4292,7 @@ Also in this group: **Auto-hide the sidebar on connect**, and **Open tunnelled b
 
 **Network group:** *Global Jump Host* (a saved SSH connection) and *Global ProxyJump* (free text, OpenSSH syntax). The outermost of the three bastion tiers — it applies to every connection that inherits, including ungrouped ones, which no group can reach. Set both and they chain: the Jump Host is contacted first and the ProxyJump value is reached through it. A connection set to *Direct* ignores both. See [Network Mode and Where a Jump Host Comes From](#network-mode-and-where-a-jump-host-comes-from).
 
-**Clients group:** Auto-detected CLI tools with versions — Protocol Clients (SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes) and Zero Trust (AWS, GCP, Azure, OCI, Cloudflare, Teleport, Tailscale, Boundary, Hoop.dev). Searches PATH and user directories.
+**Clients group:** Read-only list of the detected external programs, with path and version. The groups are Core Clients (SSH, RDP, VNC, SPICE, Waypipe, WinRM), Zero Trust (AWS CLI, AWS SSM Plugin, Google Cloud CLI, Azure CLI, OCI CLI, Cloudflare, Teleport, Tailscale, Boundary, Hoop.dev), Container Orchestration (kubectl) and, where the codec can be downloaded, Media Codecs (OpenH264). Searches PATH and user directories; **Refresh** runs the detection again. A missing client shows how to get it; the tab has no Install button. In the Flatpak and Snap use Menu → **Components…**. The password manager CLIs (Bitwarden, 1Password, KeePassXC and the others) are listed in **Settings → Secrets**, not here.
 
 **Media Codecs group:** **Use OpenH264** switches the downloaded codec on or off without deleting it; the choice is saved at once and stays off after a restart. **H.264 codec (Cisco OpenH264)** — a **Download** button enables hardware-style H.264 for the embedded RDP GFX pipeline on packaged installs. The embedded RDP client's H.264 decoder (OpenH264) only accepts Cisco's own published binary; the copy built into distribution packages is refused, so H.264 GFX otherwise falls back to the slower RemoteFX path. Clicking **Download** opens a confirm dialog naming exactly what will be downloaded, from where (`ciscobinary.openh264.org`), and under whose licence — because Cisco, not RustConn, provides the binary and holds the MPEG-LA patent licence for it, so the download is **user-initiated and opt-in** (nothing is fetched automatically, ever). On consent, RustConn downloads the official v2.6.0 blob, verifies its checksum, and caches it under `~/.cache/rustconn/openh264/`; the RDP GFX decoder picks it up on the **next RDP connection** — no application restart needed (already-open sessions keep their current path until reconnected). Once installed, the row shows **Installed ✓**. The same action is available headless as `rustconn-cli codec download-h264 --accept-cisco-license` (without the flag it only prints the licence and downloads nothing). Supported on x86_64/aarch64 Linux and x86_64/aarch64 macOS. You can also point `RUSTCONN_OPENH264` at a Cisco blob you downloaded yourself; that override still wins over the cached copy.
 
@@ -4364,7 +4382,7 @@ Back up your entire RustConn configuration as a single ZIP archive.
 
 **Restore from Backup:** Settings → Interface → Backup & Restore → **Restore** → select ZIP → confirm → restart RustConn.
 
-> **Note:** After restoring, any changes made in the Settings dialog before closing it will be discarded. Close the dialog and restart RustConn to apply the restored configuration.
+> **Note:** After restoring, any changes made in the Settings dialog before closing it will be discarded. Close the dialog and restart RustConn to apply the restored configuration. Until you restart, RustConn does not save its settings (window state, expanded groups, history), so the restored file is not overwritten by the old in-memory values.
 
 **What's Included:**
 

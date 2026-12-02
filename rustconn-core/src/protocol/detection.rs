@@ -648,8 +648,7 @@ pub fn detect_hoop() -> ClientInfo {
 /// Detects kubectl (Kubernetes CLI)
 #[must_use]
 pub fn detect_kubectl() -> ClientInfo {
-    if let Some(info) = try_detect_client("kubectl", "kubectl", &["version", "--client", "--short"])
-    {
+    if let Some(info) = try_detect_client("kubectl", "kubectl", &["version", "--client"]) {
         return info;
     }
     ClientInfo::not_installed("kubectl", "Install kubectl package")
@@ -1147,6 +1146,17 @@ mod tests {
         let output = "Teleport v18.6.5 git:v18.6.5-0-g4bc3277 go1.24.12";
         let version = parse_version(output);
         assert_eq!(version, Some("v18.6.5".to_string()));
+    }
+
+    #[test]
+    fn kubectl_client_output_reports_the_client_version() {
+        // `kubectl version --client` (the `--short` flag is gone since 1.28)
+        let output =
+            "Client Version: v1.30.0\nKustomize Version: v5.0.4-0.20230601165947-6ce0bf390ce3\n";
+        assert_eq!(
+            parse_version(output),
+            Some("Client Version: v1.30.0".to_string())
+        );
     }
 
     #[test]

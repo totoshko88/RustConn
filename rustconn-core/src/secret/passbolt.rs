@@ -233,15 +233,22 @@ impl PassboltBackend {
     /// transfer would have multiplied it by the number of stored passwords.
     ///
     /// Redacting at the point the error is built covers every caller, rather than
-    /// asking each one to remember. Short values are left alone: a two-character
-    /// password would otherwise turn every occurrence of those characters in a
-    /// legitimate diagnostic into `***`, destroying the message to protect
-    /// something already trivially guessable.
+    /// asking each one to remember. Three passes, from the most to the least
+    /// structural:
+    ///
+    /// 1. The token after a password flag in `text` is masked whatever its length
+    ///    or encoding, so a quoted, escaped or one-character value is covered
+    ///    without knowing it.
+    /// 2. A secret of 4 or more characters is replaced wherever it appears, in
+    ///    its raw and its JSON-escaped form.
+    /// 3. A shorter secret is replaced only as a whole token, because as a
+    ///    substring it would turn every occurrence of those characters in an
+    ///    ordinary diagnostic into `***`.
     fn redact_secrets(&self, text: &str, args: &[&str]) -> String {
-        /// Below this length, redaction destroys more than it protects.
-        const MIN_REDACTED_LEN: usize = 4;
+        /// Below this length a secret is replaced only as a whole token.
+        const MIN_SUBSTRING_LEN: usize = 4;
 
-        let mut redacted = text.to_owned();
+        let mut redacted = mask_after_password_flags(text);
         // Wiped on drop: this is a function whose whole purpose is handling secret
         // values, so the copies it makes of them are the last place to be casual
         // about it.
@@ -256,14 +263,30 @@ impl PassboltBackend {
         // call actually built, so a new flag added to `store` is covered as soon
         // as it is named here rather than silently leaking.
         for pair in args.windows(2) {
-            if matches!(pair[0], "--password" | "--userPassword") {
+            if PASSWORD_FLAGS.contains(&pair[0]) {
                 secrets.push(zeroize::Zeroizing::new(pair[1].to_owned()));
             }
         }
 
         for secret in &secrets {
-            if secret.len() >= MIN_REDACTED_LEN {
+            if secret.is_empty() {
+                continue;
+            }
+            if secret.len() >= MIN_SUBSTRING_LEN {
                 redacted = redacted.replace(secret.as_str(), "***");
+                // The form a JSON or Go `%q` dump would print (`\"`, `\\`, `\n`).
+                if let Ok(json) = serde_json::to_string(secret.as_str()) {
+                    let escaped = zeroize::Zeroizing::new(json);
+                    if let Some(inner) = escaped
+                        .strip_prefix('"')
+                        .and_then(|j| j.strip_suffix('"'))
+                        .filter(|inner| *inner != secret.as_str())
+                    {
+                        redacted = redacted.replace(inner, "***");
+                    }
+                }
+            } else {
+                redacted = replace_whole_token(&redacted, secret);
             }
         }
         redacted
@@ -793,6 +816,100 @@ impl std::fmt::Debug for PassboltBackend {
     }
 }
 
+/// Flags `go-passbolt-cli` takes a credential on.
+const PASSWORD_FLAGS: [&str; 2] = ["--password", "--userPassword"];
+
+/// Masks the value after each password flag in `text`: `--flag value`,
+/// `--flag=value`, and a single- or double-quoted value (a backslash escapes a
+/// quote). The value ends at whitespace, or at the closing quote.
+fn mask_after_password_flags(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    loop {
+        let next = PASSWORD_FLAGS
+            .iter()
+            .filter_map(|flag| rest.find(flag).map(|at| (at, flag.len())))
+            .min_by_key(|(at, _)| *at);
+        let Some((at, len)) = next else {
+            out.push_str(rest);
+            return out;
+        };
+        let after_flag = &rest[at + len..];
+        out.push_str(&rest[..at + len]);
+        // `--passwordFile` and the like are other flags: leave them alone.
+        let value = if let Some(v) = after_flag.strip_prefix('=') {
+            out.push('=');
+            v
+        } else if after_flag.starts_with(' ') {
+            let v = after_flag.trim_start_matches(' ');
+            out.push_str(&after_flag[..after_flag.len() - v.len()]);
+            v
+        } else {
+            rest = after_flag;
+            continue;
+        };
+        let quote = value.chars().next().filter(|c| matches!(c, '"' | '\''));
+        let body = if quote.is_some() { &value[1..] } else { value };
+        let mut end = body.len();
+        let mut escaped = false;
+        for (i, c) in body.char_indices() {
+            let stop = match quote {
+                Some(q) => !escaped && c == q,
+                None => c.is_whitespace(),
+            };
+            if stop {
+                end = i;
+                break;
+            }
+            escaped = quote.is_some() && !escaped && c == '\\';
+        }
+        if let Some(q) = quote {
+            out.push(q);
+            out.push_str("***");
+            // Keep the closing quote when there is one.
+            if end < body.len() {
+                out.push(q);
+                rest = &body[end + q.len_utf8()..];
+            } else {
+                rest = "";
+            }
+        } else {
+            out.push_str("***");
+            rest = &body[end..];
+        }
+    }
+}
+
+/// Replaces `secret` with `***` only where it stands as a whole token, so a
+/// short secret inside a longer word (`ab` in `cab`) is left alone.
+fn replace_whole_token(text: &str, secret: &str) -> String {
+    let is_boundary = |c: Option<char>| {
+        c.is_none_or(|c| {
+            c.is_whitespace()
+                || matches!(
+                    c,
+                    '"' | '\'' | '`' | '[' | ']' | ',' | '=' | ':' | ';' | '(' | ')'
+                )
+        })
+    };
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0;
+    while i < text.len() {
+        let tail = &text[i..];
+        if tail.starts_with(secret)
+            && is_boundary(text[..i].chars().next_back())
+            && is_boundary(tail[secret.len()..].chars().next())
+        {
+            out.push_str("***");
+            i += secret.len();
+        } else if let Some(c) = tail.chars().next() {
+            out.push(c);
+            i += c.len_utf8();
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod debug_tests {
     use super::*;
@@ -877,16 +994,76 @@ mod debug_tests {
         );
     }
 
-    /// A very short secret appears inside ordinary words, so replacing it would
-    /// shred the diagnostic to protect something already trivially guessable.
+    /// A very short secret appears inside ordinary words, so replacing it as a
+    /// substring would shred the diagnostic to protect something trivially
+    /// guessable.
     #[test]
-    fn redaction_leaves_a_too_short_secret_alone() {
+    fn redaction_leaves_a_short_secret_inside_a_word_alone() {
         let backend = PassboltBackend::new();
         let args = ["create", "resource", "--password", "ab"];
 
-        let redacted = backend.redact_secrets("unable to reach the server", &args);
+        let redacted = backend.redact_secrets("unable to reach the server (cab)", &args);
 
-        assert_eq!(redacted, "unable to reach the server");
+        assert_eq!(redacted, "unable to reach the server (cab)");
+    }
+
+    #[test]
+    fn redaction_masks_a_short_secret_as_a_whole_token() {
+        let backend = PassboltBackend::new();
+        let args = ["create", "resource", "--password", "ab"];
+
+        let redacted = backend.redact_secrets("value ab rejected, got [x ab]", &args);
+
+        assert_eq!(redacted, "value *** rejected, got [x ***]");
+    }
+
+    #[test]
+    fn redaction_masks_the_value_after_the_flag_at_any_length() {
+        let backend = PassboltBackend::new();
+        for (text, want) in [
+            (
+                "Usage: --password a --name x",
+                "Usage: --password *** --name x",
+            ),
+            ("--password ab", "--password ***"),
+            ("--password=abc tail", "--password=*** tail"),
+            ("--userPassword=q tail", "--userPassword=*** tail"),
+            (r#"--password "p w" tail"#, r#"--password "***" tail"#),
+            ("--password='p w' tail", "--password='***' tail"),
+            (r#"--password "a\"b c" tail"#, r#"--password "***" tail"#),
+            (r#"--password "unterminated"#, r#"--password "***"#),
+            ("--password пароль next", "--password *** next"),
+        ] {
+            assert_eq!(backend.redact_secrets(text, &[]), want, "input: {text}");
+        }
+    }
+
+    #[test]
+    fn redaction_leaves_other_flags_and_plain_text_alone() {
+        let backend = PassboltBackend::new();
+        for text in [
+            "unknown flag --passwordFile x",
+            "the password is wrong",
+            "--name resource --json",
+        ] {
+            assert_eq!(backend.redact_secrets(text, &[]), text);
+        }
+    }
+
+    #[test]
+    fn redaction_covers_the_escaped_and_unicode_forms_of_a_secret() {
+        let backend = PassboltBackend::new();
+        let args = ["create", "resource", "--password", "pa\"ss\\word"];
+        let redacted =
+            backend.redact_secrets(r#"dump: {"p":"pa\"ss\\word"} raw pa"ss\word"#, &args);
+        assert!(
+            !redacted.contains("ss"),
+            "escaped form survived: {redacted}"
+        );
+
+        let args = ["create", "resource", "--password", "пароль-é"];
+        let redacted = backend.redact_secrets("failed: пароль-é in input", &args);
+        assert_eq!(redacted, "failed: *** in input");
     }
 }
 

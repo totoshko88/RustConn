@@ -29,6 +29,10 @@
 #   scripts/flathub-tag.sh X.Y.Z --manifest PATH   edit another copy (tests)
 #
 # Idempotent: a manifest already at vX.Y.Z is left untouched.
+#
+# It ends by naming the next two maintainer steps: scripts/sync-cargo-sources.sh
+# (the Flathub copy of cargo-sources.json, also maintainer-only) and
+# scripts/release.sh --dry-run.
 # No network. No git command that changes state: no add, commit, tag or push.
 #
 # Exit codes:
@@ -192,4 +196,9 @@ else
     printf '\nflathub-tag: wrote tag: v%s to %s\n' "$NEW" "$MANIFEST"
 fi
 
+# The other Flathub-side release step: both cargo-sources.json copies follow
+# Cargo.lock, and release.sh section 11b fails on a stale one after any
+# dependency update. Printed every time; on an unchanged lock it rewrites
+# nothing.
+printf 'Next: ./scripts/sync-cargo-sources.sh   (regenerate both cargo-sources.json copies from Cargo.lock; network)\n'
 printf 'Next: ./scripts/release.sh --dry-run\n'

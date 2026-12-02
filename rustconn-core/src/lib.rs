@@ -289,11 +289,10 @@ pub use search::{
 #[cfg(all(feature = "system-keyring", not(target_os = "macos")))]
 pub use secret::LibSecretBackend;
 pub use secret::{
-    AsyncCredentialResolver, AsyncCredentialResult, CACHE_TTL_SECONDS, CancellationToken,
-    CredentialResolver, CredentialStatus, CredentialVerificationManager, DialogPreFillData,
-    GroupCreationResult, KEEPASS_ROOT_GROUP, KdbxExporter, KeePassHierarchy, KeePassStatus,
-    PassBackend, PendingCredentialResolution, SecretBackend, SecretManager, VerifiedCredentials,
-    parse_keepassxc_version, resolve_with_callback, spawn_credential_resolution,
+    CACHE_TTL_SECONDS, CancellationToken, CredentialResolver, CredentialStatus,
+    CredentialVerificationManager, DialogPreFillData, GroupCreationResult, KEEPASS_ROOT_GROUP,
+    KdbxExporter, KeePassHierarchy, KeePassStatus, PassBackend, SecretBackend, SecretManager,
+    VerifiedCredentials, parse_keepassxc_version,
 };
 pub use session::{LogConfig, LogContext, LogError, LogResult, SessionLogger, SessionType};
 // Session placement (tab / split / detached window) decisions

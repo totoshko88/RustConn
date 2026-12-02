@@ -189,12 +189,19 @@ impl ScriptHost for GuiHost {
         let engine = Rc::clone(&self.engine);
         let resume = Rc::clone(&self.resume);
         let parent = parent_widget(&self.runtime);
-        show_ask_dialog(parent.as_ref(), prompt, echo, default, move |answer| {
-            let mut engine = engine.borrow_mut();
-            engine.on_ask_result(answer);
-            drop(engine);
-            resume();
-        });
+        show_ask_dialog(
+            parent.as_ref(),
+            prompt,
+            None,
+            echo,
+            default,
+            move |answer| {
+                let mut engine = engine.borrow_mut();
+                engine.on_ask_result(answer);
+                drop(engine);
+                resume();
+            },
+        );
     }
 
     fn message(&mut self, text: &str, ok_button: bool) {
@@ -515,7 +522,18 @@ impl ScriptRunner {
                     engine.on_output(chunk)
                 };
                 if run && let Some(runner) = this.upgrade() {
-                    runner.borrow_mut().drive();
+                    // The observer can fire while a `drive` that wrote to the
+                    // terminal is still on the stack; a second mutable borrow
+                    // would panic inside the VTE callback and abort.
+                    if let Ok(mut runner) = runner.try_borrow_mut() {
+                        runner.drive();
+                    } else {
+                        glib::idle_add_local_once(move || {
+                            if let Ok(mut runner) = runner.try_borrow_mut() {
+                                runner.drive();
+                            }
+                        });
+                    }
                 }
             });
     }
@@ -550,7 +568,18 @@ impl ScriptRunner {
                 let this = self.this.clone();
                 move || {
                     if let Some(runner) = this.upgrade() {
-                        runner.borrow_mut().drive();
+                        // A response can arrive while a `drive` that presented
+                        // the dialog is still on the stack; borrowing the
+                        // runner again would panic inside the GTK signal.
+                        if let Ok(mut runner) = runner.try_borrow_mut() {
+                            runner.drive();
+                        } else {
+                            glib::idle_add_local_once(move || {
+                                if let Ok(mut runner) = runner.try_borrow_mut() {
+                                    runner.drive();
+                                }
+                            });
+                        }
                     }
                 }
             }),
@@ -794,9 +823,15 @@ async fn run_sh(command: &str, timeout_ms: Option<u32>) -> Result<(i32, String),
 }
 
 /// Shows the script `ask` dialog.
-fn show_ask_dialog(
+///
+/// Shared by the single-session runner and the multi-host runner; `subtitle`
+/// carries the asker's host there and is `None` here. The callback runs on an
+/// idle so it can drive the script without holding a GTK signal open, and a
+/// dialog destroyed without a response still delivers `None`.
+pub(crate) fn show_ask_dialog(
     parent: Option<&gtk4::Widget>,
     prompt: &str,
+    subtitle: Option<&str>,
     echo: bool,
     default: Option<&str>,
     callback: impl FnOnce(Option<String>) + 'static,
@@ -804,20 +839,25 @@ fn show_ask_dialog(
     use adw::prelude::*;
     use gtk4::prelude::*;
 
-    let dialog = adw::AlertDialog::new(Some(prompt), None);
+    let dialog = adw::AlertDialog::new(Some(prompt), subtitle);
 
     // `echo` is true for a normal, visible answer and false for `ask ... hide`.
-    // The masked branch also turns off the suggestion popover, which would
-    // otherwise offer completions of a value the user cannot see.
-    let entry = if echo {
-        gtk4::Entry::new()
-    } else {
+    // A hidden answer gets GTK's password entry: masked, with the peek icon
+    // and the Caps Lock warning, and no input hints for a value nobody sees.
+    let entry: gtk4::Editable = if echo {
         gtk4::Entry::builder()
-            .visibility(false)
-            .input_purpose(gtk4::InputPurpose::Password)
+            .activates_default(true)
             .build()
+            .upcast()
+    } else {
+        gtk4::PasswordEntry::builder()
+            .show_peek_icon(true)
+            .activates_default(true)
+            .build()
+            .upcast()
     };
-    entry.set_activates_default(true);
+    // The heading is the question; a screen reader reads it for the field too.
+    entry.update_property(&[gtk4::accessible::Property::Label(prompt)]);
     // A pre-filled answer is selected so typing replaces it and Enter keeps it.
     if let Some(default) = default {
         entry.set_text(default);
@@ -826,21 +866,39 @@ fn show_ask_dialog(
     dialog.set_extra_child(Some(&entry));
 
     dialog.add_response("cancel", &crate::i18n::i18n("Cancel"));
-    dialog.add_response("ok", &crate::i18n::i18n("OK"));
+    dialog.add_response("ok", &crate::i18n::i18n("Continue"));
+    dialog.set_response_appearance("ok", adw::ResponseAppearance::Suggested);
     dialog.set_default_response(Some("ok"));
     dialog.set_close_response("cancel");
 
-    let callback = std::cell::RefCell::new(Some(callback));
+    let callback = std::rc::Rc::new(std::cell::RefCell::new(Some(callback)));
+    let response_callback = std::rc::Rc::clone(&callback);
     let response_entry = entry.clone();
     dialog.connect_response(None, move |_, response| {
-        if let Some(callback) = callback.borrow_mut().take() {
-            if response == "ok" {
-                let value = response_entry.text().to_string();
-                callback(Some(value));
-            } else {
+        // The borrow ends before the callback runs: holding it across the call
+        // made a second response (or a callback that re-enters the dialog) a
+        // `already borrowed` panic inside the GTK trampoline, which aborts.
+        let callback = response_callback.borrow_mut().take();
+        let Some(callback) = callback else {
+            return;
+        };
+        let value = (response == "ok").then(|| response_entry.text().to_string());
+        // `drive` can present the next question; run it outside the signal.
+        glib::idle_add_local_once(move || callback(value));
+    });
+    // The run window closing destroys the child without a response; the
+    // worker waiting for the answer must not hang. A response wins: GTK can
+    // emit `closed` before `response` when a button is clicked, so the
+    // cancellation is deferred one idle and the response handler takes the
+    // callback first. This was the “answered yes, still cancelled” failure.
+    dialog.connect_closed(move |_| {
+        let callback = std::rc::Rc::clone(&callback);
+        glib::idle_add_local_once(move || {
+            let callback = callback.borrow_mut().take();
+            if let Some(callback) = callback {
                 callback(None);
             }
-        }
+        });
     });
 
     if let Some(parent) = parent {

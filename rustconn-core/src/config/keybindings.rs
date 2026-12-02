@@ -128,10 +128,14 @@ impl KeybindingDef {
         }
     }
 
-    /// Splits the default accelerators into a list.
+    /// Splits the default accelerators into a list; empty for an action that
+    /// ships unbound.
     #[must_use]
     pub fn default_accel_list(&self) -> Vec<&str> {
-        self.default_accels.split('|').collect()
+        self.default_accels
+            .split('|')
+            .filter(|accel| !accel.is_empty())
+            .collect()
     }
 }
 
@@ -243,6 +247,17 @@ pub fn default_keybindings() -> Vec<KeybindingDef> {
             "win.local-shell",
             "<Control><Shift>t",
             "Local Shell",
+            Connections,
+        ),
+        // Unbound by default: Ctrl+Alt+L locks the screen on Cinnamon, MATE,
+        // Xfce and (as an alternative) KDE, so the compositor would swallow it.
+        // Users bind it in Settings ▸ Keybindings; the label has no ellipsis
+        // because it names the action, not a menu item.
+        KeybindingDef::new("win.run-local-script", "", "Run Local Script", Connections),
+        KeybindingDef::new(
+            "win.manage-scripts",
+            "<Control><Alt>s",
+            "Scripts",
             Connections,
         ),
         KeybindingDef::new(

@@ -90,6 +90,30 @@ pub fn pipe_argv_through(argv: &[&str], filter: &[&str]) -> String {
 mod tests {
     use super::*;
 
+    /// The quoting the removed `shell_single_quote` and `sftp::shell_escape`
+    /// copies did; `escape_path` must stay byte-identical to it.
+    fn replace_based(s: &str) -> String {
+        format!("'{}'", s.replace('\'', "'\\''"))
+    }
+
+    #[test]
+    fn matches_the_replace_based_quoting_and_shell_single_quote() {
+        for s in [
+            "",
+            "plain",
+            "it's",
+            "'",
+            "''",
+            "a\nb",
+            "$(rm -rf ~) `x` \"q\"",
+            "\u{43f}\u{440}\u{438}\u{43a}\u{43b}\u{430}\u{434}'\u{1F600}",
+        ] {
+            assert_eq!(escape_path(s), replace_based(s), "{s:?}");
+            assert_eq!(crate::ssh_tunnel::shell_single_quote(s), replace_based(s));
+        }
+        assert_eq!(escape_path(""), "''");
+    }
+
     #[test]
     fn test_simple_path() {
         assert_eq!(escape_path("/home/user/file.txt"), "'/home/user/file.txt'");

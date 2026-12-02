@@ -1212,7 +1212,7 @@ pub fn shell_word(s: &str) -> String {
 /// shell word.
 #[must_use]
 pub fn shell_single_quote(s: &str) -> String {
-    format!("'{}'", s.replace('\'', "'\\''"))
+    crate::shell_escape::escape_path(s)
 }
 
 /// Joins an `argv` array into one shell-safe line for a human-readable echo.

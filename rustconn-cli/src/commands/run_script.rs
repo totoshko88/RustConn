@@ -91,8 +91,17 @@ pub(super) fn cmd_run_script(
         selected.push(find_group(&groups, reference)?.id);
     }
     let kind = ScriptKind::of_path(params.script);
+    if kind == ScriptKind::Rsc {
+        // A session script waits for prompts and answers questions; that is a
+        // GUI run, where each host gets an interactive shell and one dialog
+        // answers a question for the whole fleet.
+        return Err(CliError::Config(format!(
+            "{}: run-script does not run .rsc session scripts; use Run Local Script in the GUI",
+            params.script.display()
+        )));
+    }
     let protocol = match kind {
-        ScriptKind::Bash => "SSH",
+        ScriptKind::Bash | ScriptKind::Rsc => "SSH",
         ScriptKind::PowerShell => "WinRM",
     };
     let targets = remote_script::script_targets(&selected, &connections, &groups, kind);
@@ -338,6 +347,7 @@ fn outcome_text(outcome: ScriptOutcome) -> String {
         ScriptOutcome::Succeeded => "succeeded".to_string(),
         ScriptOutcome::ScriptFailed { code: Some(code) } => format!("failed with exit code {code}"),
         ScriptOutcome::ScriptFailed { code: None } => "stopped by a signal".to_string(),
+        ScriptOutcome::StepFailed => "stopped on a script error".to_string(),
         ScriptOutcome::ConnectionFailed => "connection failed".to_string(),
         ScriptOutcome::TimedOut => "timed out".to_string(),
         ScriptOutcome::Cancelled => "cancelled".to_string(),

@@ -1561,6 +1561,11 @@ impl EmbeddedRdpWidget {
         button.connect_toggled(move |toggle| {
             let active = toggle.is_active();
             view_only.set(active);
+            // Keep the stored config in step, so a reconnect starts the way
+            // the operator last left the session (the VNC viewer does the same).
+            if let Some(cfg) = config.borrow_mut().as_mut() {
+                cfg.view_only = active;
+            }
             for widget in &input_buttons {
                 widget.set_sensitive(!active);
             }

@@ -37,6 +37,55 @@ pub fn locate_winrm_client() -> Option<WinRmClient> {
         .or_else(|| crate::which::find_on_host(WINRM_CLIENT).map(WinRmClient::Host))
 }
 
+/// Where RustConn runs, as far as the missing-client advice is concerned.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WinRmHint {
+    /// Flatpak: the client has to live on the host.
+    Flatpak,
+    /// Snap: the client cannot run at all.
+    Snap,
+    /// Any other package, Linux or macOS.
+    Native,
+}
+
+impl WinRmHint {
+    /// The advice that fits the package this process runs from.
+    #[must_use]
+    pub fn current() -> Self {
+        if crate::flatpak::is_flatpak() {
+            Self::Flatpak
+        } else if crate::snap::is_snap() {
+            Self::Snap
+        } else {
+            Self::Native
+        }
+    }
+
+    /// The untranslated advice, for callers without a locale (the CLI). The GUI
+    /// matches on `self` and keeps its own `i18n()` literals so the catalogues
+    /// translate them; keep the two in step.
+    #[must_use]
+    pub const fn text(self) -> &'static str {
+        match self {
+            Self::Flatpak => {
+                "Required program 'evil-winrm' not found on this computer. Install it outside the \
+                 Flatpak, from your distribution or with: gem install evil-winrm. It must be on the \
+                 PATH of your login shell on the host (set in ~/.profile, not only in ~/.bashrc)"
+            }
+            Self::Snap => {
+                "evil-winrm cannot run inside the Snap. Connect to Windows over SSH instead, or use \
+                 the Flatpak or a distribution package of RustConn"
+            }
+            Self::Native => {
+                "Required program 'evil-winrm' not found. Install your distribution's package, if \
+                 it has one, or run: gem install --user-install evil-winrm. Add the bin folder of \
+                 your Ruby user gem directory (ruby -e 'puts Gem.user_dir') to the PATH of your \
+                 login shell. On macOS use Homebrew's Ruby (brew install ruby), not the system Ruby"
+            }
+        }
+    }
+}
+
 /// The host shell command a [`WinRmClient::Host`] runs: `exec` its `$0` (the
 /// client's path) with its `"$@"` (the arguments), each passed as its own
 /// argument, so none of them is parsed by the shell.
@@ -277,6 +326,16 @@ mod tests {
         );
         conn.username = Some("alice".to_string());
         conn
+    }
+
+    #[test]
+    fn every_hint_names_the_client_and_only_native_names_the_user_gem_route() {
+        for hint in [WinRmHint::Flatpak, WinRmHint::Snap, WinRmHint::Native] {
+            assert!(hint.text().contains(WINRM_CLIENT), "{hint:?}");
+        }
+        assert!(WinRmHint::Native.text().contains("--user-install"));
+        assert!(WinRmHint::Native.text().contains("macOS"));
+        assert!(!WinRmHint::Snap.text().contains("gem install"));
     }
 
     #[test]

@@ -1765,7 +1765,12 @@ mod tests {
     fn command_macro_keybind_requires_ctrl_alt_or_super() {
         use crate::config::{KeybindingSettings, MacroKeybindError, validate_macro_keybind};
         let kb = KeybindingSettings::default();
+        // `<Control><Alt>s` is the `win.manage-scripts` app shortcut, so the
+        // registry rejects it as a macro binding; `k` and `l` are free
+        // (`win.run-local-script` ships unbound).
         for ok in [
+            "<Control><Alt>k",
+            "<Control><Alt>l",
             "<Control><Alt>r",
             "<Alt>F3",
             "<Super>m",

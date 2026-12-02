@@ -23,11 +23,54 @@ struct ClientInfo {
     installed: bool,
     version: Option<String>,
     path: Option<String>,
-    install_hint: String,
+    install_hint: InstallHint,
     /// For protocols with embedded support, show as available even without external client
     has_embedded: bool,
     /// Name of the embedded implementation
     embedded_name: Option<String>,
+}
+
+/// What a row says when its client is missing, kept in English until the row
+/// is drawn: detection runs on a worker thread, translation on the GTK one.
+#[derive(Clone)]
+enum InstallHint {
+    /// A sentence, translated with `i18n()` when shown. Each one shown has a
+    /// marker in [`_install_hint_markers`] so `xgettext` sees it.
+    Text(String),
+    /// "Install the {} package", for a distribution package name.
+    Package(&'static str),
+}
+
+impl InstallHint {
+    fn text(hint: &str) -> Self {
+        Self::Text(hint.to_owned())
+    }
+
+    fn translated(&self) -> String {
+        match self {
+            Self::Text(text) if text.is_empty() => String::new(),
+            Self::Text(text) => i18n(text),
+            Self::Package(package) => i18n_f("Install the {} package", &[package]),
+        }
+    }
+}
+
+/// Never called: makes the row titles and hints that reach `i18n()` through a
+/// variable visible to `xgettext`. The SSH, RDP and VNC hints are left out on
+/// purpose: those rows show the embedded client instead, so their hint is never
+/// drawn.
+fn _install_hint_markers() {
+    i18n("SSH Client");
+    i18n("RDP Client");
+    i18n("VNC Client");
+    i18n("SPICE Client");
+    i18n("WinRM Client");
+    i18n("Optional: Install virt-viewer package");
+    i18n("Optional: Install waypipe package for Wayland forwarding");
+    i18n("Required for WinRM: install evil-winrm on the host");
+    i18n("Not available in the Snap");
+    i18n("Required for WinRM: gem install --user-install evil-winrm");
+    i18n("Required for AWS SSM sessions");
 }
 
 /// The `use_openh264` value currently on disk (the Media Codecs switch writes
@@ -60,12 +103,14 @@ pub fn create_clients_page() -> adw::PreferencesPage {
     let vnc_row = create_loading_row("VNC Client");
     let spice_row = create_loading_row("SPICE Client");
     let waypipe_row = create_loading_row("Waypipe");
+    let winrm_row = create_loading_row("WinRM Client");
 
     core_group.add(&ssh_row);
     core_group.add(&rdp_row);
     core_group.add(&vnc_row);
     core_group.add(&spice_row);
     core_group.add(&waypipe_row);
+    core_group.add(&winrm_row);
 
     page.add(&core_group);
 
@@ -164,7 +209,14 @@ pub fn create_clients_page() -> adw::PreferencesPage {
     // Every detectable row with its group, in detection order: core clients,
     // then Zero Trust, then kubectl. Refresh swaps the rows in place.
     let mut slots: Vec<(adw::PreferencesGroup, adw::ActionRow)> = Vec::new();
-    for row in [&ssh_row, &rdp_row, &vnc_row, &spice_row, &waypipe_row] {
+    for row in [
+        &ssh_row,
+        &rdp_row,
+        &vnc_row,
+        &spice_row,
+        &waypipe_row,
+        &winrm_row,
+    ] {
         slots.push((core_group.clone(), row.clone()));
     }
     for row in &zerotrust_rows {
@@ -197,6 +249,9 @@ pub fn create_clients_page() -> adw::PreferencesPage {
 
     page
 }
+
+/// Rows in the Core Clients group: SSH, RDP, VNC, SPICE, Waypipe, WinRM.
+const CORE_CLIENT_ROWS: usize = 6;
 
 /// Swaps every tracked row for a "Checking…" placeholder.
 fn reset_to_loading(slots: &Rc<RefCell<Vec<(adw::PreferencesGroup, adw::ActionRow)>>>) {
@@ -239,11 +294,11 @@ fn start_detection(
         match rx.try_recv() {
             Ok((core_clients, zerotrust_clients, k8s_clients)) => {
                 let mut slots = slots.borrow_mut();
-                // Core clients are slots 0..5, Zero Trust follows, kubectl is last.
-                let zerotrust_start = 5;
+                // Core clients are the first slots, Zero Trust follows, kubectl is last.
+                let zerotrust_start = CORE_CLIENT_ROWS;
                 let k8s_index = slots.len() - 1;
-                if core_clients.len() >= 5 {
-                    for (i, client) in core_clients.iter().take(5).enumerate() {
+                if core_clients.len() >= CORE_CLIENT_ROWS {
+                    for (i, client) in core_clients.iter().take(CORE_CLIENT_ROWS).enumerate() {
                         replace_slot(&mut slots[i], client);
                     }
                 }
@@ -532,7 +587,7 @@ fn update_client_row(
     } else if client.installed {
         client.path.clone().unwrap_or_else(|| client.name.clone())
     } else {
-        i18n(&client.install_hint)
+        client.install_hint.translated()
     };
     row.set_subtitle(&subtitle);
 
@@ -659,7 +714,7 @@ fn detect_all_clients(refresh: bool) -> (Vec<ClientInfo>, Vec<ClientInfo>, Vec<C
     })
 }
 
-/// Detects core protocol clients (SSH, RDP, VNC, SPICE, Waypipe)
+/// Detects core protocol clients (SSH, RDP, VNC, SPICE, Waypipe, WinRM)
 fn detect_core_clients(refresh: bool) -> Vec<ClientInfo> {
     let detection_result = if refresh {
         ClientDetectionResult::refresh_cached()
@@ -667,7 +722,7 @@ fn detect_core_clients(refresh: bool) -> Vec<ClientInfo> {
         ClientDetectionResult::detect_cached()
     };
 
-    let mut core_clients = Vec::with_capacity(5);
+    let mut core_clients = Vec::with_capacity(CORE_CLIENT_ROWS);
 
     // SSH - always embedded via VTE terminal
     core_clients.push(ClientInfo {
@@ -680,11 +735,13 @@ fn detect_core_clients(refresh: bool) -> Vec<ClientInfo> {
             .path
             .as_ref()
             .map(|p| p.display().to_string()),
-        install_hint: detection_result
-            .ssh
-            .install_hint
-            .clone()
-            .unwrap_or_default(),
+        install_hint: InstallHint::Text(
+            detection_result
+                .ssh
+                .install_hint
+                .clone()
+                .unwrap_or_default(),
+        ),
         has_embedded: true,
         embedded_name: Some("VTE Terminal".to_string()),
     });
@@ -700,7 +757,14 @@ fn detect_core_clients(refresh: bool) -> Vec<ClientInfo> {
             .path
             .as_ref()
             .map(|p| p.display().to_string()),
-        install_hint: "Optional: Install freerdp3-wayland (freerdp) package".to_string(),
+        // The core probe knows the platform: `brew install freerdp` on macOS.
+        install_hint: InstallHint::Text(
+            detection_result
+                .rdp
+                .install_hint
+                .clone()
+                .unwrap_or_default(),
+        ),
         has_embedded: true,
         embedded_name: Some("IronRDP".to_string()),
     });
@@ -716,7 +780,7 @@ fn detect_core_clients(refresh: bool) -> Vec<ClientInfo> {
             .path
             .as_ref()
             .map(|p| p.display().to_string()),
-        install_hint: "Optional: Install tigervnc-viewer (tigervnc) package".to_string(),
+        install_hint: InstallHint::text("Optional: Install tigervnc-viewer (tigervnc) package"),
         has_embedded: true,
         embedded_name: Some("vnc-rs".to_string()),
     });
@@ -743,8 +807,8 @@ fn detect_core_clients(refresh: bool) -> Vec<ClientInfo> {
             .and_then(rustconn_core::which::find_in_path),
     };
     // Not probed for a host viewer: every `--version` run would be a
-    // `flatpak-spawn` round trip, and the Settings tab opens this on the main
-    // thread.
+    // `flatpak-spawn` round trip, and the whole row set waits for the slowest
+    // probe (detection runs on a worker thread, not the GTK main thread).
     let spice_version = if spice_on_host.is_some() {
         None
     } else {
@@ -759,7 +823,7 @@ fn detect_core_clients(refresh: bool) -> Vec<ClientInfo> {
         installed: spice_viewer.is_some(),
         version: spice_version,
         path: spice_path.map(|p| p.display().to_string()),
-        install_hint: "Optional: Install virt-viewer package".to_string(),
+        install_hint: InstallHint::text("Optional: Install virt-viewer package"),
         has_embedded: false,
         embedded_name: None,
     });
@@ -775,7 +839,26 @@ fn detect_core_clients(refresh: bool) -> Vec<ClientInfo> {
             .path
             .as_ref()
             .map(|p| p.display().to_string()),
-        install_hint: "Optional: Install waypipe package for Wayland forwarding".to_string(),
+        install_hint: InstallHint::text("Optional: Install waypipe package for Wayland forwarding"),
+        has_embedded: false,
+        embedded_name: None,
+    });
+
+    // WinRM - external `evil-winrm` only. Looked up the way the launcher does it
+    // (PATH, then the Flatpak host), so the row agrees with what a session finds.
+    // The version is not probed: `evil-winrm` is a Ruby script and a host copy
+    // would cost a `flatpak-spawn` round trip.
+    let winrm = rustconn_core::protocol::locate_winrm_client();
+    core_clients.push(ClientInfo {
+        title: "WinRM Client".to_string(),
+        name: rustconn_core::protocol::WINRM_CLIENT.to_string(),
+        installed: winrm.is_some(),
+        version: None,
+        path: winrm.map(|client| match client {
+            rustconn_core::protocol::WinRmClient::Local(path)
+            | rustconn_core::protocol::WinRmClient::Host(path) => path.display().to_string(),
+        }),
+        install_hint: InstallHint::text(winrm_install_hint()),
         has_embedded: false,
         embedded_name: None,
     });
@@ -783,39 +866,80 @@ fn detect_core_clients(refresh: bool) -> Vec<ClientInfo> {
     core_clients
 }
 
+/// The row text for a missing `evil-winrm`, short enough for one line; the full
+/// advice is `WinRmHint::text`, shown when a session fails to start.
+fn winrm_install_hint() -> &'static str {
+    use rustconn_core::protocol::WinRmHint;
+    match WinRmHint::current() {
+        WinRmHint::Flatpak => "Required for WinRM: install evil-winrm on the host",
+        WinRmHint::Snap => "Not available in the Snap",
+        WinRmHint::Native => "Required for WinRM: gem install --user-install evil-winrm",
+    }
+}
+
 /// Detects zero trust CLI clients in parallel
 fn detect_zerotrust_clients() -> Vec<ClientInfo> {
-    let zerotrust_configs: &[(&str, &str, &str, &str)] = &[
-        ("AWS CLI", "aws", "--version", "Install awscli package"),
+    let zerotrust_configs: [(&str, &str, &str, InstallHint); 10] = [
+        (
+            "AWS CLI",
+            "aws",
+            "--version",
+            InstallHint::Package("awscli"),
+        ),
         (
             "AWS SSM Plugin",
             "session-manager-plugin",
             "--version",
-            "Required for AWS SSM sessions",
+            InstallHint::text("Required for AWS SSM sessions"),
         ),
         (
             "Google Cloud CLI",
             "gcloud",
             "--version",
-            "Install google-cloud-cli package",
+            InstallHint::Package("google-cloud-cli"),
         ),
-        ("Azure CLI", "az", "--version", "Install azure-cli package"),
-        ("OCI CLI", "oci", "--version", "Install oci-cli package"),
+        (
+            "Azure CLI",
+            "az",
+            "--version",
+            InstallHint::Package("azure-cli"),
+        ),
+        (
+            "OCI CLI",
+            "oci",
+            "--version",
+            InstallHint::Package("oci-cli"),
+        ),
         (
             "Cloudflare CLI",
             "cloudflared",
             "--version",
-            "Install cloudflared package",
+            InstallHint::Package("cloudflared"),
         ),
-        ("Teleport CLI", "tsh", "version", "Install teleport package"),
+        (
+            "Teleport CLI",
+            "tsh",
+            "version",
+            InstallHint::Package("teleport"),
+        ),
         (
             "Tailscale CLI",
             "tailscale",
             "--version",
-            "Install tailscale package",
+            InstallHint::Package("tailscale"),
         ),
-        ("Boundary CLI", "boundary", "-v", "Install boundary package"),
-        ("Hoop.dev CLI", "hoop", "version", "Install hoop package"),
+        (
+            "Boundary CLI",
+            "boundary",
+            "-v",
+            InstallHint::Package("boundary"),
+        ),
+        (
+            "Hoop.dev CLI",
+            "hoop",
+            "version",
+            InstallHint::Package("hoop"),
+        ),
     ];
 
     // Run all zero trust detections in parallel.
@@ -851,7 +975,7 @@ fn detect_zerotrust_clients() -> Vec<ClientInfo> {
                         installed,
                         version,
                         path: path_str,
-                        install_hint: (*install_hint).to_string(),
+                        install_hint: install_hint.clone(),
                         has_embedded: false,
                         embedded_name: None,
                     }
@@ -868,7 +992,7 @@ fn detect_zerotrust_clients() -> Vec<ClientInfo> {
                     installed: false,
                     version: None,
                     path: None,
-                    install_hint: String::new(),
+                    install_hint: InstallHint::text(""),
                     has_embedded: false,
                     embedded_name: None,
                 })
@@ -908,7 +1032,7 @@ fn detect_k8s_clients() -> Vec<ClientInfo> {
         installed,
         version,
         path: path_str,
-        install_hint: "Install kubectl package".to_string(),
+        install_hint: InstallHint::Package("kubectl"),
         has_embedded: false,
         embedded_name: None,
     }]
