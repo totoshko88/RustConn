@@ -926,12 +926,15 @@ impl super::EmbeddedRdpWidget {
         // Store configuration
         *self.config.borrow_mut() = Some(config.clone());
 
-        // Bring the toolbar toggle in step with the config's mode, like the
-        // VNC viewer: the toggle's handler keeps the input gate, the jiggler
-        // and the eye-marker callback in step, and `set_active` emits only on
-        // change. The client's own input gating reads the same cell.
-        self.view_only.set(config.view_only);
-        self.view_only_button.set_active(config.view_only);
+        // Every attempt starts with normal input and no View Only eye. The
+        // configured mode is applied only when an embedded client reports
+        // Connected (both handlers below): View Only gates the embedded input
+        // path alone, so a session that falls back to or runs as the external
+        // client must not show the toggle or the tab eye. `set_active` emits
+        // only on change, and the toggle's handler keeps the input gate, the
+        // jiggler and the eye-marker callback in step.
+        self.view_only.set(false);
+        self.view_only_button.set_active(false);
 
         // Tailor the toolbar to the server OS: a Linux server hides the
         // Windows-only admin tools and shell launchers (issue #366).
