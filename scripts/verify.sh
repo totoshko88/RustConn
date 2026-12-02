@@ -144,11 +144,14 @@ fi
 # the release, push, crate-boundary and cargo-serialisation rules — so a claim in
 # hooks-map.md that stops being true fails here instead of at the next incident.
 #
+# `check-doc-anchors` fails when a `doc_anchor` in the component registry names a
+# file or heading that does not exist (it reads two text files, and python3).
+#
 # `check-dup-deps` fails when a crate name newly appears twice in Cargo.lock; it
 # reads the lockfile only. (`check-rsa-advisory` itself is not here: it needs
 # network; its offline fixture suite `test-check-rsa-advisory` is.)
 for s in check-potfiles check-i18n-escapes check-po-complete check-ai-docs \
-    check-jump-host-wiring check-dup-deps test-hooks test-check-rsa-advisory; do
+    check-jump-host-wiring check-doc-anchors check-dup-deps test-hooks test-check-rsa-advisory; do
     if [ -x "scripts/$s.sh" ]; then
         run_gate "$s" "scripts/$s.sh"
     else

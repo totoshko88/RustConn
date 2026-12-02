@@ -111,7 +111,9 @@ pub struct ComponentSpec {
     pub protocols: &'static [&'static str],
     /// Install options, most specific platform first.
     pub install: &'static [InstallOption],
-    /// Anchor of the documentation section that covers it, when there is one.
+    /// The documentation section that covers it, as `docs/FILE.md#heading-slug`
+    /// (GitHub's slug of the heading), when a suitable heading exists.
+    /// `scripts/check-doc-anchors.sh` checks that it resolves.
     pub doc_anchor: Option<&'static str>,
 }
 
@@ -228,7 +230,7 @@ pub(super) static SSH: ComponentSpec = ComponentSpec {
         InstallPlatform::Any,
         "Install openssh-client (openssh-clients) package",
     )],
-    doc_anchor: None,
+    doc_anchor: Some("docs/USER_GUIDE.md#ssh"),
 };
 
 pub(super) static FREERDP: ComponentSpec = ComponentSpec {
@@ -257,7 +259,7 @@ pub(super) static FREERDP: ComponentSpec = ComponentSpec {
             "Install freerdp3-wayland (freerdp) package",
         ),
     ],
-    doc_anchor: None,
+    doc_anchor: Some("docs/USER_GUIDE.md#choosing-the-freerdp-client"),
 };
 
 pub(super) static RDESKTOP: ComponentSpec = ComponentSpec {
@@ -293,7 +295,7 @@ pub(super) static VNC_VIEWER: ComponentSpec = ComponentSpec {
             "Install tigervnc-viewer (tigervnc) package. Alternatives: gvncviewer, remmina, krdc",
         ),
     ],
-    doc_anchor: None,
+    doc_anchor: Some("docs/USER_GUIDE.md#choosing-the-vnc-viewer"),
 };
 
 pub(super) static SPICE: ComponentSpec = ComponentSpec {
@@ -312,7 +314,7 @@ pub(super) static SPICE: ComponentSpec = ComponentSpec {
         ),
         InstallOption::new(InstallPlatform::Any, "Install virt-viewer package"),
     ],
-    doc_anchor: None,
+    doc_anchor: Some("docs/USER_GUIDE.md#spice"),
 };
 
 pub(super) static TELNET: ComponentSpec = ComponentSpec {
@@ -326,7 +328,7 @@ pub(super) static TELNET: ComponentSpec = ComponentSpec {
         InstallPlatform::Any,
         "Install telnet (inetutils-telnet) package",
     )],
-    doc_anchor: None,
+    doc_anchor: Some("docs/USER_GUIDE.md#telnet"),
 };
 
 pub(super) static WAYPIPE: ComponentSpec = ComponentSpec {
@@ -342,7 +344,7 @@ pub(super) static WAYPIPE: ComponentSpec = ComponentSpec {
         InstallPlatform::Any,
         "Install waypipe package",
     )],
-    doc_anchor: None,
+    doc_anchor: Some("docs/USER_GUIDE.md#waypipe-wayland-forwarding"),
 };
 
 pub(super) static PICOCOM: ComponentSpec = ComponentSpec {
@@ -354,7 +356,7 @@ pub(super) static PICOCOM: ComponentSpec = ComponentSpec {
         InstallPlatform::Any,
         "Install picocom package",
     )],
-    doc_anchor: None,
+    doc_anchor: Some("docs/USER_GUIDE.md#serial-console"),
 };
 
 pub(super) static MOSH: ComponentSpec = ComponentSpec {
@@ -366,7 +368,7 @@ pub(super) static MOSH: ComponentSpec = ComponentSpec {
         InstallPlatform::Any,
         "Install mosh package",
     )],
-    doc_anchor: None,
+    doc_anchor: Some("docs/USER_GUIDE.md#mosh-protocol"),
 };
 
 pub(super) static QUICSSH: ComponentSpec = ComponentSpec {
@@ -378,7 +380,7 @@ pub(super) static QUICSSH: ComponentSpec = ComponentSpec {
         InstallPlatform::Any,
         "Install quicssh (github.com/moul/quicssh) and make sure it is on PATH",
     )],
-    doc_anchor: None,
+    doc_anchor: Some("docs/USER_GUIDE.md#quic-quicssh-proxycommand-preset"),
 };
 
 /// TigerVNC's own viewer, the one `DownloadableComponent` `vncviewer` installs.
@@ -400,7 +402,7 @@ pub(super) static AWS: ComponentSpec = ComponentSpec {
         InstallPlatform::Any,
         "Install awscli package",
     )],
-    doc_anchor: None,
+    doc_anchor: Some("docs/ZERO_TRUST.md#aws-session-manager"),
 };
 
 /// Needs the Session Manager plugin next to the AWS CLI. Not probed by core
@@ -415,7 +417,7 @@ static SESSION_MANAGER_PLUGIN: ComponentSpec = ComponentSpec {
     )],
     protocols: &["zerotrust"],
     install: &[],
-    doc_anchor: None,
+    doc_anchor: Some("docs/ZERO_TRUST.md#aws-session-manager"),
 };
 
 pub(super) static GCLOUD: ComponentSpec = ComponentSpec {
@@ -427,7 +429,7 @@ pub(super) static GCLOUD: ComponentSpec = ComponentSpec {
         InstallPlatform::Any,
         "Install google-cloud-cli package",
     )],
-    doc_anchor: None,
+    doc_anchor: Some("docs/ZERO_TRUST.md#gcp-iap-tunnel"),
 };
 
 pub(super) static AZ: ComponentSpec = ComponentSpec {
@@ -439,7 +441,7 @@ pub(super) static AZ: ComponentSpec = ComponentSpec {
         InstallPlatform::Any,
         "Install azure-cli package",
     )],
-    doc_anchor: None,
+    doc_anchor: Some("docs/ZERO_TRUST.md#azure-bastion"),
 };
 
 pub(super) static OCI: ComponentSpec = ComponentSpec {
@@ -451,7 +453,7 @@ pub(super) static OCI: ComponentSpec = ComponentSpec {
         InstallPlatform::Any,
         "Install oci-cli package",
     )],
-    doc_anchor: None,
+    doc_anchor: Some("docs/ZERO_TRUST.md#oci-bastion"),
 };
 
 pub(super) static CLOUDFLARED: ComponentSpec = ComponentSpec {
@@ -463,7 +465,7 @@ pub(super) static CLOUDFLARED: ComponentSpec = ComponentSpec {
         InstallPlatform::Any,
         "Install cloudflared package",
     )],
-    doc_anchor: None,
+    doc_anchor: Some("docs/ZERO_TRUST.md#cloudflare-access"),
 };
 
 pub(super) static TSH: ComponentSpec = ComponentSpec {
@@ -475,7 +477,7 @@ pub(super) static TSH: ComponentSpec = ComponentSpec {
         InstallPlatform::Any,
         "Install teleport package",
     )],
-    doc_anchor: None,
+    doc_anchor: Some("docs/ZERO_TRUST.md#teleport"),
 };
 
 pub(super) static TAILSCALE: ComponentSpec = ComponentSpec {
@@ -487,7 +489,7 @@ pub(super) static TAILSCALE: ComponentSpec = ComponentSpec {
         InstallPlatform::Any,
         "Install tailscale package",
     )],
-    doc_anchor: None,
+    doc_anchor: Some("docs/ZERO_TRUST.md#tailscale-ssh"),
 };
 
 pub(super) static BOUNDARY: ComponentSpec = ComponentSpec {
@@ -499,7 +501,7 @@ pub(super) static BOUNDARY: ComponentSpec = ComponentSpec {
         InstallPlatform::Any,
         "Install boundary package",
     )],
-    doc_anchor: None,
+    doc_anchor: Some("docs/ZERO_TRUST.md#hashicorp-boundary"),
 };
 
 pub(super) static HOOP: ComponentSpec = ComponentSpec {
@@ -511,7 +513,7 @@ pub(super) static HOOP: ComponentSpec = ComponentSpec {
         InstallPlatform::Any,
         "Install: https://hoop.dev/docs/installing",
     )],
-    doc_anchor: None,
+    doc_anchor: Some("docs/ZERO_TRUST.md#hoopdev"),
 };
 
 pub(super) static KUBECTL: ComponentSpec = ComponentSpec {
@@ -523,7 +525,7 @@ pub(super) static KUBECTL: ComponentSpec = ComponentSpec {
         InstallPlatform::Any,
         "Install kubectl package",
     )],
-    doc_anchor: None,
+    doc_anchor: Some("docs/USER_GUIDE.md#kubernetes-shell"),
 };
 
 /// The Bitwarden CLI. A `const` of its own because the Secrets detection
@@ -544,7 +546,7 @@ static BW: ComponentSpec = ComponentSpec {
     binaries: &[BW_CLI],
     protocols: &["secrets"],
     install: &[],
-    doc_anchor: None,
+    doc_anchor: Some("docs/BITWARDEN_SETUP.md#bitwarden-secret-backend-setup-guide"),
 };
 
 static OP: ComponentSpec = ComponentSpec {
@@ -572,7 +574,7 @@ static PYWINRM: ComponentSpec = ComponentSpec {
     binaries: &[],
     protocols: &["winrm"],
     install: &[],
-    doc_anchor: None,
+    doc_anchor: Some("docs/USER_GUIDE.md#winrm-windows-powershell"),
 };
 
 /// Every component RustConn knows about.
@@ -908,5 +910,29 @@ mod tests {
         for (id, reason) in &unchecked {
             assert!(!reason.trim().is_empty(), "{id} needs a reason");
         }
+    }
+
+    /// Anchors are `docs/FILE.md#slug`; the components without one are the ones
+    /// with no suitable heading yet. `scripts/check-doc-anchors.sh` checks that
+    /// each anchor resolves.
+    #[test]
+    fn doc_anchors_have_a_file_and_a_slug() {
+        for spec in COMPONENT_SPECS {
+            if let Some(anchor) = spec.doc_anchor {
+                let (path, slug) = anchor.split_once('#').expect("anchor has a #slug");
+                assert!(
+                    path.starts_with("docs/") && path.to_ascii_lowercase().ends_with(".md"),
+                    "{anchor}"
+                );
+                assert!(!slug.is_empty() && !slug.contains(['#', ' ']), "{anchor}");
+            }
+        }
+        let mut without: Vec<&str> = COMPONENT_SPECS
+            .iter()
+            .filter(|spec| spec.doc_anchor.is_none())
+            .map(|spec| spec.id)
+            .collect();
+        without.sort_unstable();
+        assert_eq!(without, ["op", "pass-cli", "rdesktop", "vncviewer"]);
     }
 }
