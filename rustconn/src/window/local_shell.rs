@@ -151,21 +151,9 @@ impl MainWindow {
         // `spawn_host_shell_when_allocated`.
         //
         // $SHELL inside the sandbox is /bin/sh, not the user's host shell.
-        // Query the host $SHELL first, then exec into it.
+        // Query the host $SHELL first (once per process), then exec into it.
         if rustconn_core::flatpak::is_flatpak() {
-            let host_shell = std::process::Command::new("flatpak-spawn")
-                .args(["--host", "sh", "-c", "echo $SHELL"])
-                .output()
-                .ok()
-                .and_then(|out| {
-                    if out.status.success() {
-                        let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
-                        if s.is_empty() { None } else { Some(s) }
-                    } else {
-                        None
-                    }
-                })
-                .unwrap_or_else(|| "/bin/bash".to_string());
+            let host_shell = flatpak_host_shell();
 
             // `script` (util-linux) allocates a real PTY on the host, which is
             // what gives the shell job control — Ctrl-Z, fg, bg. It is not
@@ -337,6 +325,58 @@ impl MainWindow {
             glib::ControlFlow::Break
         });
     }
+}
+
+/// How long the Flatpak host gets to report its `$SHELL`.
+const HOST_SHELL_PROBE_BUDGET: std::time::Duration = std::time::Duration::from_secs(2);
+
+/// The shell a Flatpak local shell starts when the host does not name one.
+const FALLBACK_HOST_SHELL: &str = "/bin/bash";
+
+/// The host's `$SHELL`, for a local shell in a Flatpak build.
+///
+/// Asked through `flatpak-spawn --host` on the GTK thread while the tab opens.
+/// That used to happen for every new local shell, with no limit on the wait.
+/// The host's login shell does not change under a running RustConn, so an
+/// answer is kept for the life of the process, and the question is bounded by
+/// [`HOST_SHELL_PROBE_BUDGET`]. No answer in time, a failure or an empty answer
+/// gives [`FALLBACK_HOST_SHELL`] and is not kept, so the next tab asks again.
+fn flatpak_host_shell() -> String {
+    static HOST_SHELL: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    if let Some(shell) = HOST_SHELL.get() {
+        return shell.clone();
+    }
+    match ask_host_shell() {
+        Some(shell) => HOST_SHELL.get_or_init(|| shell).clone(),
+        None => FALLBACK_HOST_SHELL.to_string(),
+    }
+}
+
+/// Runs `echo $SHELL` on the Flatpak host within [`HOST_SHELL_PROBE_BUDGET`].
+fn ask_host_shell() -> Option<String> {
+    let child = std::process::Command::new("flatpak-spawn")
+        .args(["--host", "sh", "-c", "echo $SHELL"])
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null())
+        .spawn();
+    let waited = child.and_then(|child| {
+        rustconn_core::proc::wait_bounded(child, HOST_SHELL_PROBE_BUDGET, "host $SHELL")
+    });
+    // A timeout is logged by `wait_bounded`; the child is killed and reaped.
+    let output = match waited {
+        Ok(waited) => waited.output()?,
+        Err(e) => {
+            tracing::warn!(%e, "Could not ask the Flatpak host for its $SHELL");
+            return None;
+        }
+    };
+    if !output.status.success() {
+        tracing::debug!(status = %output.status, "The Flatpak host did not report its $SHELL");
+        return None;
+    }
+    let shell = String::from_utf8_lossy(&output.stdout).trim().to_string();
+    (!shell.is_empty()).then_some(shell)
 }
 
 /// Builds the `sh -c` script that starts the host shell through `flatpak-spawn`.
