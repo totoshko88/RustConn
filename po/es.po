@@ -526,9 +526,7 @@ msgstr "Eliminar clúster"
 #: rustconn/src/dialogs/cluster.rs:772
 msgid "No clusters defined. Click 'New Cluster' to create one."
 msgstr ""
-"No hay clústeres definidos. Haga clic en 'Nuevo clúster' para crear uno.No "
-"hay clusters definidos. Haga clic en 'Nuevo Cluster' para crear uno.No hay "
-"clústeres definidos. Haga clic en «Nuevo clúster» para crear uno."
+"No hay clústeres definidos. Haga clic en «Nuevo clúster» para crear uno."
 
 #: rustconn/src/dialogs/command_palette.rs:82
 #: rustconn/src/dialogs/command_palette.rs:101
@@ -2021,8 +2019,7 @@ msgstr "Heredado del grupo padre"
 #: rustconn/src/dialogs/connection/ssh.rs:418
 msgid "Default tries ~/.ssh/id_rsa, id_ed25519, id_ecdsa automatically"
 msgstr ""
-"Por defecto prueba ~/.ssh/id_rsa, id_ed25519, id_ecdsa automáticamentePor "
-"defecto intenta ~/.ssh/id_rsa, id_ed25519, id_ecdsa automáticamente"
+"Por defecto intenta ~/.ssh/id_rsa, id_ed25519, id_ecdsa automáticamente"
 
 #: rustconn/src/dialogs/connection/dialog/populate.rs:1290
 #: rustconn/src/dialogs/connection/dialog/populate.rs:1307
@@ -2400,10 +2397,7 @@ msgstr "Emoji o nombre de icono"
 #: rustconn/src/window/edit_group.rs:123
 msgid "Enter an emoji (e.g. 🇺🇦) or GTK icon name (e.g. starred-symbolic)"
 msgstr ""
-"Introduzca un emoji (ej. 🇺🇦) o nombre de icono GTK (ej. starred-"
-"symbolic)Ingrese un emoji (ej. 🇪🇸) o nombre de icono GTK (ej. starred-"
-"symbolic)Introduzca un emoji (ej. 🇺🇦) o nombre de icono GTK (ej. starred-"
-"symbolic)"
+"Introduzca un emoji (ej. 🇺🇦) o nombre de icono GTK (ej. starred-symbolic)"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:123
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:151
@@ -3649,10 +3643,7 @@ msgstr "Distribución del teclado"
 #: rustconn/src/dialogs/connection/rdp.rs:1048
 msgid "Layout sent to RDP server (Auto uses system setting)"
 msgstr ""
-"Disposición enviada al servidor RDP (Auto usa la configuración del "
-"sistema)Disposición enviada al servidor RDP (Auto usa configuración del "
-"sistema)Distribución enviada al servidor RDP (Auto usa configuración del "
-"sistema)"
+"Distribución enviada al servidor RDP (Auto usa configuración del sistema)"
 
 #: rustconn/src/dialogs/connection/rdp.rs:1055
 #: rustconn/src/dialogs/connection/telnet.rs:43
@@ -4309,8 +4300,7 @@ msgstr "Socket del agente SSH"
 msgid "Overrides global setting and auto-detected socket for this connection"
 msgstr ""
 "Anula la configuración global y el socket detectado automáticamente para "
-"esta conexiónAnula la configuración global y el socket detectado "
-"automáticamente para esta conexión"
+"esta conexión"
 
 #: rustconn/src/dialogs/connection/ssh.rs:917
 msgid "PKCS#11 Provider"
@@ -4447,8 +4437,7 @@ msgstr "Eliminar reenvío de puerto"
 #: rustconn/src/dialogs/connection/telnet.rs:38
 msgid "⚠ Telnet transmits data in plain text. Use SSH for secure connections."
 msgstr ""
-"⚠ Telnet transmite datos en texto plano. Use SSH para conexiones seguras.⚠ "
-"Telnet transmite datos en texto plano. Use SSH para conexiones seguras."
+"⚠ Telnet transmite datos en texto plano. Use SSH para conexiones seguras."
 
 #: rustconn/src/dialogs/connection/vnc.rs:98
 #: rustconn/src/dialogs/connection/vnc.rs:100
@@ -5725,10 +5714,7 @@ msgstr "¿Borrar historial?"
 #: rustconn/src/dialogs/history.rs:196
 msgid "All connection history entries will be permanently removed."
 msgstr ""
-"Todas las entradas del historial de conexiones se eliminarán "
-"permanentemente.Todas las entradas del historial de conexión se eliminarán "
-"permanentemente.Todas las entradas del historial de conexiones se eliminarán "
-"permanentemente."
+"Todas las entradas del historial de conexiones se eliminarán permanentemente."
 
 #: rustconn/src/dialogs/history.rs:200
 #: rustconn/src/embedded_web/navigation.rs:508
@@ -8421,8 +8407,7 @@ msgstr "Distribución, versión del kernel, tiempo de actividad"
 msgid "Default settings for terminal activity and silence detection"
 msgstr ""
 "Configuración predeterminada para detección de actividad y silencio del "
-"terminalConfiguración predeterminada para detección de actividad y silencio "
-"del terminal"
+"terminal"
 
 #: rustconn/src/dialogs/settings/monitoring_tab.rs:182
 msgid "Default Mode"
@@ -8925,10 +8910,7 @@ msgstr "Estado de la cuenta"
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1412
 msgid "Sign in with 'op signin' in terminal or use biometric unlock"
 msgstr ""
-"Inicie sesión con 'op signin' en el terminal o use desbloqueo "
-"biométricoInicie sesión con 'op signin' en terminal o use desbloqueo "
-"biométricoInicie sesión con 'op signin' en la terminal o use desbloqueo "
-"biométrico"
+"Inicie sesión con 'op signin' en la terminal o use desbloqueo biométrico"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1424
 msgid "Opening terminal…"
@@ -11520,9 +11502,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/variable_setup.rs:62
 msgid "Connection ‘{}’ requires variable ‘{}’"
-msgstr ""
-"La conexión ‘{}’ requiere la variable ‘{}’La conexión ‘{}’ requiere la "
-"variable ‘{}’"
+msgstr "La conexión ‘{}’ requiere la variable ‘{}’"
 
 #: rustconn/src/dialogs/variable_setup.rs:78
 msgid "Store in"

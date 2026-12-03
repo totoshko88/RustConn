@@ -1277,11 +1277,7 @@ msgstr "Buyruq"
 #: rustconn/src/dialogs/connection/automation_tab.rs:442
 msgid "Shell command to execute (supports ${variable} syntax)"
 msgstr ""
-"Bajariladigan shell buyruq (${ozgaruvchi} sintaksisini "
-"qollaydi)Bajariladigan shell buyrug'i (${variable} sintaksisini qo'llab-"
-"quvvatlaydi)Bajariladigan shell buyrug'i (${variable} sintaksisini qo'llab-"
-"quvvatlaydi)Bajariladigan qobiq buyrug'i (${variable} sintaksisini qo'llab-"
-"quvvatlaydi)"
+"Bajariladigan qobiq buyrug'i (${variable} sintaksisini qo'llab-quvvatlaydi)"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:459
 msgid "Timeout (ms)"
@@ -3146,10 +3142,8 @@ msgstr "Sichqoncha harakatlantiruvchi"
 #: rustconn/src/dialogs/connection/rdp.rs:503
 msgid "Prevent idle disconnect by simulating mouse movement"
 msgstr ""
-"Sichqoncha harakatini simulyatsiya qilib boshqarmasdan uzilishni oldini "
-"olishSichqoncha harakatini simulyatsiya qilib, bo'sh turgan uzilishning "
-"oldini olishSichqoncha harakatini simulyatsiya qilib, bo'sh turish "
-"uzilishini oldini oladi"
+"Sichqoncha harakatini simulyatsiya qilib, bo'sh turish uzilishini oldini "
+"oladi"
 
 #: rustconn/src/dialogs/connection/rdp.rs:516
 msgid "Jiggler Interval"
@@ -3322,10 +3316,7 @@ msgstr "NLA o'chirish"
 #: rustconn/src/dialogs/connection/rdp.rs:691
 msgid "Skip Network Level Authentication (less secure)"
 msgstr ""
-"Tarmoq darajasidagi autentifikatsiyani otkazib yuborish (kamroq "
-"xavfsiz)Tarmoq darajasidagi autentifikatsiyani o'tkazib yuborish (kamroq "
-"xavfsiz)Tarmoq darajasidagi autentifikatsiyani o'tkazib yuborish (kamroq "
-"xavfsiz)"
+"Tarmoq darajasidagi autentifikatsiyani o'tkazib yuborish (kamroq xavfsiz)"
 
 #: rustconn/src/dialogs/connection/rdp.rs:707
 #: rustconn/src/dialogs/connection/rdp.rs:709
@@ -4256,8 +4247,7 @@ msgstr ""
 msgid "Use multiple network paths for mobility and aggregation (mptcpize run)"
 msgstr ""
 "Mobillik va agregatsiya uchun bir nechta tarmoq yoʻllaridan foydalanish "
-"(mptcpize run)Mobillik va agregatsiya uchun bir nechta tarmoq yo'llarini "
-"ishlatish (-o mptcpize run)"
+"(mptcpize run)"
 
 #: rustconn/src/dialogs/connection/ssh.rs:862
 msgid ""
@@ -4308,10 +4298,8 @@ msgstr "SSH Agent soketi"
 #: rustconn/src/dialogs/connection/ssh.rs:909
 msgid "Overrides global setting and auto-detected socket for this connection"
 msgstr ""
-"Bu ulanish uchun global sozlama va avtomatik aniqlangan soketni bekor "
-"qiladiUshbu ulanish uchun global sozlama va avtomatik aniqlangan soketni "
-"bekor qiladiUshbu ulanish uchun global sozlama va avtomatik aniqlangan "
-"soketni bekor qiladi"
+"Ushbu ulanish uchun global sozlama va avtomatik aniqlangan soketni bekor "
+"qiladi"
 
 #: rustconn/src/dialogs/connection/ssh.rs:917
 msgid "PKCS#11 Provider"
@@ -4450,9 +4438,7 @@ msgstr "Port yo'naltirishni olib tashlash"
 msgid "⚠ Telnet transmits data in plain text. Use SSH for secure connections."
 msgstr ""
 "⚠ Telnet ma'lumotlarni ochiq matn sifatida uzatadi. Xavfsiz ulanishlar uchun "
-"SSH dan foydalaning.⚠ Telnet ma'lumotlarni ochiq matn sifatida uzatadi. "
-"Xavfsiz ulanishlar uchun SSH dan foydalaning.⚠ Telnet ma'lumotlarni ochiq "
-"matn sifatida uzatadi. Xavfsiz ulanish uchun SSH foydalaning."
+"SSH dan foydalaning."
 
 #: rustconn/src/dialogs/connection/vnc.rs:98
 #: rustconn/src/dialogs/connection/vnc.rs:100
@@ -8774,11 +8760,8 @@ msgstr "API kalit autentifikatsiyasini ishlatish"
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1150
 msgid "For automation or 2FA methods not supported by CLI (FIDO2, Duo)"
 msgstr ""
-"CLI tomonidan qollab-quvvatlanmaydigan avtomatlashtirish yoki 2FA usullari "
-"uchun (FIDO2, Duo)CLI tomonidan qo'llab-quvvatlanmaydigan avtomatlashtirish "
-"yoki 2FA usullari uchun (FIDO2, Duo)CLI tomonidan qo'llab-quvvatlanmaydigan "
-"avtomatlashtirish yoki 2FA usullari uchun (FIDO2, Duo)CLI tomonidan qo'llab-"
-"quvvatlanmaydigan avtomatlashtirish yoki 2FA usullari uchun (FIDO2, Duo)"
+"CLI tomonidan qo'llab-quvvatlanmaydigan avtomatlashtirish yoki 2FA usullari "
+"uchun (FIDO2, Duo)"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1157
 msgid "client_id"
@@ -11495,9 +11478,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/variable_setup.rs:62
 msgid "Connection ‘{}’ requires variable ‘{}’"
-msgstr ""
-"‘{}’ ulanishi ‘{}’ ozgaruvchisini talab qiladi‘{}’ ulanishi ‘{}’ "
-"o'zgaruvchisini talab qiladi"
+msgstr "‘{}’ ulanishi ‘{}’ o'zgaruvchisini talab qiladi"
 
 #: rustconn/src/dialogs/variable_setup.rs:78
 msgid "Store in"
@@ -11578,10 +11559,7 @@ msgstr "Sirni yuklash imkonsiz"
 #: rustconn/src/dialogs/variables.rs:507
 msgid "Failed to load secret. Check secret backend in Settings."
 msgstr ""
-"Sirni yuklash imkoni bolmadi. Sozlamalarda sir backendini tekshiring.Sirni "
-"yuklash muvaffaqiyatsiz. Sozlamalardagi maxfiy backendni tekshiring.Sirni "
-"yuklash muvaffaqiyatsiz. Sozlamalardagi backendni tekshiring.Maxfiy "
-"ma'lumotni yuklash muvaffaqiyatsiz. Sozlamalarda backendni tekshiring."
+"Maxfiy ma'lumotni yuklash muvaffaqiyatsiz. Sozlamalarda backendni tekshiring."
 
 #: rustconn/src/dialogs/variables.rs:606
 msgid "Fetched from vault at connect time"
@@ -12418,11 +12396,8 @@ msgstr "Masofaviy ish stolini oyna hajmiga moslashtirish"
 #: rustconn/src/embedded_rdp/mod.rs:653 rustconn/src/embedded_vnc/ui.rs:53
 msgid "Copy remote clipboard to local (waiting for remote data…)"
 msgstr ""
-"Masofaviy almashish buferini lokalga nusxalash (masofaviy malumotlarni "
-"kutish…)Masofaviy almashish buferini mahalliyga nusxalash (masofaviy "
-"ma'lumotlar kutilmoqda…)Masofaviy almashish buferini mahalliyga nusxalash "
-"(ma'lumotlarni kutish…)Masofaviy almashish buferini mahalliyga nusxalash "
-"(masofaviy ma'lumotlar kutilmoqda…)"
+"Masofaviy almashish buferini mahalliyga nusxalash (masofaviy ma'lumotlar "
+"kutilmoqda…)"
 
 #: rustconn/src/embedded_rdp/mod.rs:660 rustconn/src/embedded_vnc/ui.rs:63
 msgid "Paste from local clipboard to remote session"
@@ -14659,9 +14634,8 @@ msgstr "{} WoL dan keyin onlayn bo’lmadi"
 #: rustconn/src/window/edit_actions.rs:806
 msgid "Failed to send Wake-on-LAN packet. Check network permissions."
 msgstr ""
-"Wake-on-LAN paketini yuborib bolmadi. Tarmoq ruxsatlarini tekshiring.Wake On "
-"LAN paketini yuborish muvaffaqiyatsiz. Tarmoq ruxsatlarini tekshiring.Wake "
-"On LAN paketini yuborish muvaffaqiyatsiz. Tarmoq ruxsatlarini tekshiring."
+"Wake On LAN paketini yuborish muvaffaqiyatsiz. Tarmoq ruxsatlarini "
+"tekshiring."
 
 #: rustconn/src/window/edit_actions.rs:841
 msgid "Checking if {} is online…"

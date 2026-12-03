@@ -2380,10 +2380,7 @@ msgstr "Эмодзі або назва значка"
 #: rustconn/src/window/edit_group.rs:123
 msgid "Enter an emoji (e.g. 🇺🇦) or GTK icon name (e.g. starred-symbolic)"
 msgstr ""
-"Увядзіце эмодзі (напр. 🇺🇦) або назву GTK-іконкі (напр. starred-"
-"symbolic)Увядзіце эмодзі (напр. 🇧🇾) або назву іконкі GTK (напр. starred-"
-"symbolic)Увядзіце эмодзі (напр. 🇺🇦) або назву значка GTK (напр. starred-"
-"symbolic)"
+"Увядзіце эмодзі (напр. 🇺🇦) або назву значка GTK (напр. starred-symbolic)"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:123
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:151
@@ -3624,10 +3621,7 @@ msgstr "Раскладка клавіятуры"
 #: rustconn/src/dialogs/connection/rdp.rs:1048
 msgid "Layout sent to RDP server (Auto uses system setting)"
 msgstr ""
-"Раскладка адпраўлена на RDP-сервер (Аўта выкарыстоўвае сістэмную "
-"наладу)Раскладка адпраўлена на RDP сервер (Аўта выкарыстоўвае сістэмную "
-"наладу)Раскладка, адпраўленая на RDP-сервер (Auto выкарыстоўвае сістэмную "
-"наладу)"
+"Раскладка, адпраўленая на RDP-сервер (Auto выкарыстоўвае сістэмную наладу)"
 
 #: rustconn/src/dialogs/connection/rdp.rs:1055
 #: rustconn/src/dialogs/connection/telnet.rs:43
@@ -4228,8 +4222,7 @@ msgstr "Паказваць адладачны вывад SSH для дыягно
 msgid "Use multiple network paths for mobility and aggregation (mptcpize run)"
 msgstr ""
 "Выкарыстоўваць некалькі сеткавых шляхоў для мабільнасці і аґрэгацыі "
-"(mptcpize run)Выкарыстоўваць некалькі сеткавых шляхоў для мабільнасці і "
-"агрэгацыі (-o mptcpize run)"
+"(mptcpize run)"
 
 #: rustconn/src/dialogs/connection/ssh.rs:862
 msgid ""
@@ -4280,9 +4273,7 @@ msgstr "Сокет SSH-агента"
 #: rustconn/src/dialogs/connection/ssh.rs:909
 msgid "Overrides global setting and auto-detected socket for this connection"
 msgstr ""
-"Перавызначае глабальную наладу і аўтавызначаны сокет для гэтага "
-"злучэнняПеравызначае глабальную наладу і аўтавызначаны сокет для гэтага "
-"злучэння"
+"Перавызначае глабальную наладу і аўтавызначаны сокет для гэтага злучэння"
 
 #: rustconn/src/dialogs/connection/ssh.rs:917
 msgid "PKCS#11 Provider"
@@ -4421,8 +4412,7 @@ msgstr "Выдаліць перанакіраванне порта"
 msgid "⚠ Telnet transmits data in plain text. Use SSH for secure connections."
 msgstr ""
 "⚠ Telnet перадае даныя адкрытым тэкстам. Выкарыстоўвайце SSH для бяспечных "
-"злучэнняў.⚠ Telnet перадае даныя адкрытым тэкстам. Выкарыстоўвайце SSH для "
-"бяспечных злучэнняў."
+"злучэнняў."
 
 #: rustconn/src/dialogs/connection/vnc.rs:98
 #: rustconn/src/dialogs/connection/vnc.rs:100
@@ -8876,9 +8866,7 @@ msgstr "Стан уліковага запісу"
 msgid "Sign in with 'op signin' in terminal or use biometric unlock"
 msgstr ""
 "Увайдзіце з дапамогай 'op signin' у тэрмінале або выкарыстоўвайце "
-"біяметрычную разблакіроўкуУвайдзіце праз 'op signin' у тэрмінале або "
-"выкарыстайце біяметрычную разблакіроўкуУвайдзіце з дапамогай 'op signin' у "
-"тэрмінале або выкарыстоўвайце біяметрычную разблакіроўку"
+"біяметрычную разблакіроўку"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1424
 msgid "Opening terminal…"
@@ -12354,10 +12342,7 @@ msgstr "Падагнаць аддалены працоўны стол да па�
 
 #: rustconn/src/embedded_rdp/mod.rs:653 rustconn/src/embedded_vnc/ui.rs:53
 msgid "Copy remote clipboard to local (waiting for remote data…)"
-msgstr ""
-"Капіяваць аддалены буфер абмену ў лакальны (чаканне аддаленых "
-"даных…)Капіраваць аддалены буфер абмену ў лакальны (чаканне даных…)Капіяваць "
-"аддалены буфер абмену ў лакальны (чаканне аддаленых даных…)"
+msgstr "Капіяваць аддалены буфер абмену ў лакальны (чаканне аддаленых даных…)"
 
 #: rustconn/src/embedded_rdp/mod.rs:660 rustconn/src/embedded_vnc/ui.rs:63
 msgid "Paste from local clipboard to remote session"

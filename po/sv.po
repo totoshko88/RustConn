@@ -4226,9 +4226,7 @@ msgstr "Visa SSH-felsökningsutdata för felsökning (-v)"
 #: rustconn/src/dialogs/connection/ssh.rs:859
 msgid "Use multiple network paths for mobility and aggregation (mptcpize run)"
 msgstr ""
-"Använd flera nätverksvägar för mobilitet och aggregering (mptcpize "
-"run)Använd flera nätverksvägar för mobilitet och aggregering (-o mptcpize "
-"run)"
+"Använd flera nätverksvägar för mobilitet och aggregering (mptcpize run)"
 
 #: rustconn/src/dialogs/connection/ssh.rs:862
 msgid ""
@@ -4280,8 +4278,7 @@ msgstr "SSH Agent-socket"
 msgid "Overrides global setting and auto-detected socket for this connection"
 msgstr ""
 "Åsidosätter global inställning och automatiskt detekterad socket för denna "
-"anslutningÅsidosätter global inställning och automatiskt detekterad socket "
-"för denna anslutning"
+"anslutning"
 
 #: rustconn/src/dialogs/connection/ssh.rs:917
 msgid "PKCS#11 Provider"
@@ -8725,9 +8722,7 @@ msgstr "Använd API-nyckelautentisering"
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1150
 msgid "For automation or 2FA methods not supported by CLI (FIDO2, Duo)"
 msgstr ""
-"För automatisering eller 2FA-metoder som inte stöds av CLI (FIDO2, Duo)För "
-"automatisering eller 2FA-metoder som inte stöds av CLI (FIDO2, Duo)För "
-"automatisering eller 2FA-metoder som inte stöds av CLI (FIDO2, Duo)"
+"För automatisering eller 2FA-metoder som inte stöds av CLI (FIDO2, Duo)"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1157
 msgid "client_id"
@@ -8863,10 +8858,7 @@ msgstr "Kontostatus"
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1412
 msgid "Sign in with 'op signin' in terminal or use biometric unlock"
 msgstr ""
-"Logga in med 'op signin' i terminalen eller använd biometrisk "
-"upplåsningLogga in med 'op signin' i terminalen eller använd biometrisk "
-"upplåsningLogga in med 'op signin' i terminalen eller använd biometrisk "
-"upplåsning"
+"Logga in med 'op signin' i terminalen eller använd biometrisk upplåsning"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1424
 msgid "Opening terminal…"

@@ -1892,8 +1892,7 @@ msgstr "Configure um backend de segredos em Definições → Segredos."
 #: rustconn/src/dialogs/connection/dialog/passwords.rs:523
 msgid "Password loading is only available for Vault source."
 msgstr ""
-"O carregamento de palavra-passe só está disponível para a fonte Cofre.O "
-"carregamento de palavra-passe está disponível apenas para a fonte Cofre."
+"O carregamento de palavra-passe está disponível apenas para a fonte Cofre."
 
 #: rustconn/src/dialogs/connection/dialog/passwords.rs:564
 msgid "Test Not Available"
@@ -2391,10 +2390,7 @@ msgstr "Emoji ou nome do ícone"
 #: rustconn/src/window/connection_dialogs.rs:431
 #: rustconn/src/window/edit_group.rs:123
 msgid "Enter an emoji (e.g. 🇺🇦) or GTK icon name (e.g. starred-symbolic)"
-msgstr ""
-"Insira um emoji (ex. 🇺🇦) ou nome de ícone GTK (ex. starred-"
-"symbolic)Introduza um emoji (ex. 🇵🇹) ou nome de ícone GTK (ex. starred-"
-"symbolic)"
+msgstr "Insira um emoji (ex. 🇺🇦) ou nome de ícone GTK (ex. starred-symbolic)"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:123
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:151
@@ -4246,9 +4242,7 @@ msgstr "Mostrar saída de depuração SSH para resolução de problemas (-v)"
 #: rustconn/src/dialogs/connection/ssh.rs:859
 msgid "Use multiple network paths for mobility and aggregation (mptcpize run)"
 msgstr ""
-"Usar múltiplos caminhos de rede para mobilidade e agregação (mptcpize "
-"run)Usar múltiplos caminhos de rede para mobilidade e agregação (-o mptcpize "
-"run)"
+"Usar múltiplos caminhos de rede para mobilidade e agregação (mptcpize run)"
 
 #: rustconn/src/dialogs/connection/ssh.rs:862
 msgid ""
@@ -4438,8 +4432,7 @@ msgstr "Remover reencaminhamento de porta"
 #: rustconn/src/dialogs/connection/telnet.rs:38
 msgid "⚠ Telnet transmits data in plain text. Use SSH for secure connections."
 msgstr ""
-"⚠ Telnet transmite dados em texto simples. Use SSH para conexões seguras.⚠ "
-"Telnet transmite dados em texto simples. Use SSH para ligações seguras."
+"⚠ Telnet transmite dados em texto simples. Use SSH para ligações seguras."
 
 #: rustconn/src/dialogs/connection/vnc.rs:98
 #: rustconn/src/dialogs/connection/vnc.rs:100
@@ -8912,9 +8905,7 @@ msgstr "Estado da Conta"
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1412
 msgid "Sign in with 'op signin' in terminal or use biometric unlock"
 msgstr ""
-"Inicie sessão com 'op signin' no terminal ou use desbloqueio "
-"biométricoInicie sessão com 'op signin' no terminal ou use desbloqueio "
-"biométrico"
+"Inicie sessão com 'op signin' no terminal ou use desbloqueio biométrico"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1424
 msgid "Opening terminal…"
@@ -9736,9 +9727,7 @@ msgstr "Copiar ao selecionar"
 #: rustconn/src/dialogs/settings/terminal_tab.rs:435
 msgid "Automatically copy selected text to clipboard"
 msgstr ""
-"Copiar automaticamente o texto selecionado para a área de "
-"transferênciaCopiar automaticamente o texto selecionado para a área de "
-"transferência"
+"Copiar automaticamente o texto selecionado para a área de transferência"
 
 #: rustconn/src/dialogs/settings/terminal_tab.rs:443
 msgid "Remote clipboard (OSC 52)"
@@ -12410,9 +12399,7 @@ msgstr "Ajustar área de trabalho remota ao tamanho da janela"
 #: rustconn/src/embedded_rdp/mod.rs:653 rustconn/src/embedded_vnc/ui.rs:53
 msgid "Copy remote clipboard to local (waiting for remote data…)"
 msgstr ""
-"Copiar área de transferência remota para local (aguardando dados "
-"remotos…)Copiar área de transferência remota para local (a aguardar dados "
-"remotos…)"
+"Copiar área de transferência remota para local (a aguardar dados remotos…)"
 
 #: rustconn/src/embedded_rdp/mod.rs:660 rustconn/src/embedded_vnc/ui.rs:63
 msgid "Paste from local clipboard to remote session"

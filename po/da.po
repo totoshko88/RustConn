@@ -2379,10 +2379,7 @@ msgstr "Emoji eller ikonnavn"
 #: rustconn/src/window/edit_group.rs:123
 msgid "Enter an emoji (e.g. 🇺🇦) or GTK icon name (e.g. starred-symbolic)"
 msgstr ""
-"Indtast en emoji (f.eks. 🇺🇦) eller GTK-ikonnavn (f.eks. starred-"
-"symbolic)Indtast en emoji (f.eks. 🇩🇰) eller GTK-ikonnavn (f.eks. starred-"
-"symbolic)Indtast en emoji (f.eks. 🇺🇦) eller GTK-ikonnavn (f.eks. starred-"
-"symbolic)"
+"Indtast en emoji (f.eks. 🇺🇦) eller GTK-ikonnavn (f.eks. starred-symbolic)"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:123
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:151
@@ -4280,9 +4277,8 @@ msgstr "SSH-agent-socket"
 #: rustconn/src/dialogs/connection/ssh.rs:909
 msgid "Overrides global setting and auto-detected socket for this connection"
 msgstr ""
-"Tilsidesætter global indstilling og automatisk detekteret socket for denne "
-"forbindelseTilsidesætter global indstilling og automatisk fundet socket for "
-"denne forbindelse"
+"Tilsidesætter global indstilling og automatisk fundet socket for denne "
+"forbindelse"
 
 #: rustconn/src/dialogs/connection/ssh.rs:917
 msgid "PKCS#11 Provider"
@@ -8722,10 +8718,8 @@ msgstr "Brug API-nøglegodkendelse"
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1150
 msgid "For automation or 2FA methods not supported by CLI (FIDO2, Duo)"
 msgstr ""
-"Til automatisering eller 2FA-metoder der ikke understøttes af CLI (FIDO2, "
-"Duo)Til automatisering eller 2FA-metoder ikke understøttet af CLI (FIDO2, "
-"Duo)Til automatisering eller 2FA-metoder, der ikke understøttes af CLI "
-"(FIDO2, Duo)"
+"Til automatisering eller 2FA-metoder, der ikke understøttes af CLI (FIDO2, "
+"Duo)"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1157
 msgid "client_id"

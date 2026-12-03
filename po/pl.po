@@ -4228,8 +4228,7 @@ msgstr "Pokaż dane debugowania SSH do rozwiązywania problemów (-v)"
 #: rustconn/src/dialogs/connection/ssh.rs:859
 msgid "Use multiple network paths for mobility and aggregation (mptcpize run)"
 msgstr ""
-"Użyj wielu ścieżek sieciowych dla mobilności i agregacji (mptcpize run)Użyj "
-"wielu ścieżek sieciowych dla mobilności i agregacji (-o mptcpize run)"
+"Użyj wielu ścieżek sieciowych dla mobilności i agregacji (mptcpize run)"
 
 #: rustconn/src/dialogs/connection/ssh.rs:862
 msgid ""
@@ -4280,9 +4279,8 @@ msgstr "Gniazdo SSH Agent"
 #: rustconn/src/dialogs/connection/ssh.rs:909
 msgid "Overrides global setting and auto-detected socket for this connection"
 msgstr ""
-"Nadpisuje globalne ustawienie i automatycznie wykryty gniazdo dla tego "
-"połączeniaNadpisuje ustawienie globalne i automatycznie wykryte gniazdo dla "
-"tego połączenia"
+"Nadpisuje ustawienie globalne i automatycznie wykryte gniazdo dla tego "
+"połączenia"
 
 #: rustconn/src/dialogs/connection/ssh.rs:917
 msgid "PKCS#11 Provider"
@@ -4420,9 +4418,7 @@ msgstr "Usuń przekierowanie portu"
 #: rustconn/src/dialogs/connection/telnet.rs:38
 msgid "⚠ Telnet transmits data in plain text. Use SSH for secure connections."
 msgstr ""
-"⚠ Telnet przesyła dane jako zwykły tekst. Użyj SSH dla bezpiecznych "
-"połączeń.⚠ Telnet przesyła dane tekstem jawnym. Użyj SSH dla bezpiecznych "
-"połączeń."
+"⚠ Telnet przesyła dane tekstem jawnym. Użyj SSH dla bezpiecznych połączeń."
 
 #: rustconn/src/dialogs/connection/vnc.rs:98
 #: rustconn/src/dialogs/connection/vnc.rs:100
@@ -8876,9 +8872,7 @@ msgstr "Status konta"
 msgid "Sign in with 'op signin' in terminal or use biometric unlock"
 msgstr ""
 "Zaloguj się za pomocą 'op signin' w terminalu lub użyj odblokowania "
-"biometrycznegoZaloguj się przez 'op signin' w terminalu lub użyj "
-"odblokowania biometrycznegoZaloguj się za pomocą 'op signin' w terminalu lub "
-"użyj odblokowania biometrycznego"
+"biometrycznego"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1424
 msgid "Opening terminal…"
@@ -14235,9 +14229,7 @@ msgstr "Nie udało się usunąć klastra: {}"
 #: rustconn/src/window/connection_actions.rs:195
 msgid "Synced '{}': +{} connections, ~{} updated, -{} removed"
 msgstr ""
-"Zsynchronizowano '{}': +{} połączeń, ~{} zaktualizowanych, -{} "
-"usuniętychZsynchronizowano '{}': +{} połączeń, ~{} zaktualizowanych, -{} "
-"usuniętych"
+"Zsynchronizowano '{}': +{} połączeń, ~{} zaktualizowanych, -{} usuniętych"
 
 #: rustconn/src/window/connection_actions.rs:216
 msgid ""
@@ -14612,8 +14604,7 @@ msgstr "{} nie uruchomił się po WoL"
 #: rustconn/src/window/edit_actions.rs:806
 msgid "Failed to send Wake-on-LAN packet. Check network permissions."
 msgstr ""
-"Nie udało się wysłać pakietu Wake-on-LAN. Sprawdź uprawnienia sieciowe.Nie "
-"udało się wysłać pakietu Wake-on-LAN. Sprawdź uprawnienia sieciowe."
+"Nie udało się wysłać pakietu Wake-on-LAN. Sprawdź uprawnienia sieciowe."
 
 #: rustconn/src/window/edit_actions.rs:841
 msgid "Checking if {} is online…"

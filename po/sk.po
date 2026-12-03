@@ -524,10 +524,7 @@ msgstr "Odstrániť klaster"
 #: rustconn/src/dialogs/cluster.rs:772
 msgid "No clusters defined. Click 'New Cluster' to create one."
 msgstr ""
-"Žiadne klastre nie sú definované. Kliknite na 'Nový klaster' pre "
-"vytvorenie.Žiadne clustery nie sú definované. Kliknite na 'Nový Cluster' pre "
-"vytvorenie.Žiadne klastre nie sú definované. Kliknite na 'Nový klaster' pre "
-"vytvorenie."
+"Žiadne klastre nie sú definované. Kliknite na 'Nový klaster' pre vytvorenie."
 
 #: rustconn/src/dialogs/command_palette.rs:82
 #: rustconn/src/dialogs/command_palette.rs:101
@@ -2384,10 +2381,7 @@ msgstr "Emoji alebo názov ikony"
 #: rustconn/src/window/edit_group.rs:123
 msgid "Enter an emoji (e.g. 🇺🇦) or GTK icon name (e.g. starred-symbolic)"
 msgstr ""
-"Zadajte emoji (napr. 🇺🇦) alebo názov GTK ikony (napr. starred-"
-"symbolic)Zadajte emoji (napr. 🇸🇰) alebo názov ikony GTK (napr. starred-"
-"symbolic)Zadajte emoji (napr. 🇺🇦) alebo názov ikony GTK (napr. starred-"
-"symbolic)"
+"Zadajte emoji (napr. 🇺🇦) alebo názov ikony GTK (napr. starred-symbolic)"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:123
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:151
@@ -3633,10 +3627,7 @@ msgstr "Rozloženie klávesnice"
 #: rustconn/src/dialogs/connection/rdp.rs:1048
 msgid "Layout sent to RDP server (Auto uses system setting)"
 msgstr ""
-"Rozloženie odoslané na RDP server (Auto používa systémové "
-"nastavenie)Rozloženie odoslané na RDP server (Auto používa systémové "
-"nastavenie)Rozloženie odosielané na RDP server (Auto používa systémové "
-"nastavenie)"
+"Rozloženie odosielané na RDP server (Auto používa systémové nastavenie)"
 
 #: rustconn/src/dialogs/connection/rdp.rs:1055
 #: rustconn/src/dialogs/connection/telnet.rs:43
@@ -4236,9 +4227,7 @@ msgstr "Zobraziť ladiaci výstup SSH na riešenie problémov (-v)"
 #: rustconn/src/dialogs/connection/ssh.rs:859
 msgid "Use multiple network paths for mobility and aggregation (mptcpize run)"
 msgstr ""
-"Používať viacero sieťových ciest pre mobilitu a agregáciu (mptcpize "
-"run)Používať viacero sieťových ciest pre mobilitu a agregáciu (-o mptcpize "
-"run)"
+"Používať viacero sieťových ciest pre mobilitu a agregáciu (mptcpize run)"
 
 #: rustconn/src/dialogs/connection/ssh.rs:862
 msgid ""
@@ -4289,9 +4278,8 @@ msgstr "Socket SSH Agent"
 #: rustconn/src/dialogs/connection/ssh.rs:909
 msgid "Overrides global setting and auto-detected socket for this connection"
 msgstr ""
-"Prepíše globálne nastavenie a automaticky detekovaný soket pre toto "
-"pripojeniePrepíše globálne nastavenie a automaticky detegovaný socket pre "
-"toto pripojenie"
+"Prepíše globálne nastavenie a automaticky detegovaný socket pre toto "
+"pripojenie"
 
 #: rustconn/src/dialogs/connection/ssh.rs:917
 msgid "PKCS#11 Provider"
@@ -4429,9 +4417,7 @@ msgstr "Odstrániť presmerovanie portu"
 #: rustconn/src/dialogs/connection/telnet.rs:38
 msgid "⚠ Telnet transmits data in plain text. Use SSH for secure connections."
 msgstr ""
-"⚠ Telnet prenáša dáta ako obyčajný text. Pre bezpečné pripojenie použite "
-"SSH.⚠ Telnet prenáša dáta v otvorenom texte. Použite SSH pre bezpečné "
-"pripojenia."
+"⚠ Telnet prenáša dáta v otvorenom texte. Použite SSH pre bezpečné pripojenia."
 
 #: rustconn/src/dialogs/connection/vnc.rs:98
 #: rustconn/src/dialogs/connection/vnc.rs:100
@@ -8874,9 +8860,7 @@ msgstr "Stav účtu"
 msgid "Sign in with 'op signin' in terminal or use biometric unlock"
 msgstr ""
 "Prihláste sa pomocou 'op signin' v termináli alebo použite biometrické "
-"odomknutiePrihláste sa pomocou 'op signin' v termináli alebo použite "
-"biometrické odomknutiePrihláste sa pomocou 'op signin' v termináli alebo "
-"použite biometrické odomknutie"
+"odomknutie"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1424
 msgid "Opening terminal…"
@@ -12350,10 +12334,7 @@ msgstr "Prispôsobiť vzdialenú plochu veľkosti okna"
 
 #: rustconn/src/embedded_rdp/mod.rs:653 rustconn/src/embedded_vnc/ui.rs:53
 msgid "Copy remote clipboard to local (waiting for remote data…)"
-msgstr ""
-"Kopírovať vzdialenú schránku do lokálnej (čakanie na vzdialené "
-"dáta…)Kopírovať vzdialenú schránku do miestnej (čakanie na dáta…)Kopírovať "
-"vzdialenú schránku do miestnej (čakanie na vzdialené dáta…)"
+msgstr "Kopírovať vzdialenú schránku do miestnej (čakanie na vzdialené dáta…)"
 
 #: rustconn/src/embedded_rdp/mod.rs:660 rustconn/src/embedded_vnc/ui.rs:63
 msgid "Paste from local clipboard to remote session"
@@ -14220,9 +14201,7 @@ msgstr "Nepodarilo sa odstrániť klaster: {}"
 #: rustconn/src/window/connection_actions.rs:195
 msgid "Synced '{}': +{} connections, ~{} updated, -{} removed"
 msgstr ""
-"Synchronizované '{}': +{} pripojení, ~{} aktualizovaných, -{} "
-"odstránenýchSynchronizované '{}': +{} pripojení, ~{} aktualizovaných, -{} "
-"odstránených"
+"Synchronizované '{}': +{} pripojení, ~{} aktualizovaných, -{} odstránených"
 
 #: rustconn/src/window/connection_actions.rs:216
 msgid ""
@@ -14596,9 +14575,7 @@ msgstr "{} sa nespustil po WoL"
 #: rustconn/src/window/edit_actions.rs:806
 msgid "Failed to send Wake-on-LAN packet. Check network permissions."
 msgstr ""
-"Nepodarilo sa odoslať paket Wake-on-LAN. Skontrolujte sieťové "
-"oprávnenia.Nepodarilo sa odoslať paket Wake-on-LAN. Skontrolujte sieťové "
-"oprávnenia."
+"Nepodarilo sa odoslať paket Wake-on-LAN. Skontrolujte sieťové oprávnenia."
 
 #: rustconn/src/window/edit_actions.rs:841
 msgid "Checking if {} is online…"

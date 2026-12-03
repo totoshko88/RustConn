@@ -526,9 +526,8 @@ msgstr "Cluster löschen"
 #: rustconn/src/dialogs/cluster.rs:772
 msgid "No clusters defined. Click 'New Cluster' to create one."
 msgstr ""
-"Keine Cluster definiert. Klicken Sie auf 'Neuer Cluster' um einen zu "
-"erstellen.Keine Cluster definiert. Klicken Sie auf „Neuer Cluster“, um einen "
-"zu erstellen."
+"Keine Cluster definiert. Klicken Sie auf „Neuer Cluster“, um einen zu "
+"erstellen."
 
 #: rustconn/src/dialogs/command_palette.rs:82
 #: rustconn/src/dialogs/command_palette.rs:101
@@ -4262,9 +4261,7 @@ msgstr "SSH-Debug-Ausgabe zur Fehlerbehebung anzeigen (-v)"
 #: rustconn/src/dialogs/connection/ssh.rs:859
 msgid "Use multiple network paths for mobility and aggregation (mptcpize run)"
 msgstr ""
-"Mehrere Netzwerkpfade für Mobilität und Aggregation verwenden (mptcpize "
-"run)Mehrere Netzwerkpfade für Mobilität und Aggregation verwenden (-o "
-"mptcpize run)"
+"Mehrere Netzwerkpfade für Mobilität und Aggregation verwenden (mptcpize run)"
 
 #: rustconn/src/dialogs/connection/ssh.rs:862
 msgid ""
@@ -4315,9 +4312,8 @@ msgstr "SSH-Agent-Socket"
 #: rustconn/src/dialogs/connection/ssh.rs:909
 msgid "Overrides global setting and auto-detected socket for this connection"
 msgstr ""
-"Überschreibt globale Einstellung und automatisch erkannten Socket für diese "
-"VerbindungÜberschreibt die globale Einstellung und den automatisch erkannten "
-"Socket für diese Verbindung"
+"Überschreibt die globale Einstellung und den automatisch erkannten Socket "
+"für diese Verbindung"
 
 #: rustconn/src/dialogs/connection/ssh.rs:917
 msgid "PKCS#11 Provider"
@@ -4456,8 +4452,7 @@ msgstr "Portweiterleitung entfernen"
 msgid "⚠ Telnet transmits data in plain text. Use SSH for secure connections."
 msgstr ""
 "⚠ Telnet überträgt Daten im Klartext. Verwenden Sie SSH für sichere "
-"Verbindungen.⚠ Telnet überträgt Daten im Klartext. Verwenden Sie SSH für "
-"sichere Verbindungen."
+"Verbindungen."
 
 #: rustconn/src/dialogs/connection/vnc.rs:98
 #: rustconn/src/dialogs/connection/vnc.rs:100
@@ -8822,10 +8817,7 @@ msgstr "API-Schlüssel-Authentifizierung verwenden"
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1150
 msgid "For automation or 2FA methods not supported by CLI (FIDO2, Duo)"
 msgstr ""
-"Für Automatisierung oder 2FA-Methoden die von CLI nicht unterstützt werden "
-"(FIDO2, Duo)Für Automatisierung oder 2FA-Methoden, die nicht von CLI "
-"unterstützt werden (FIDO2, Duo)Für Automatisierung oder nicht von CLI "
-"unterstützte 2FA-Methoden (FIDO2, Duo)"
+"Für Automatisierung oder nicht von CLI unterstützte 2FA-Methoden (FIDO2, Duo)"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1157
 msgid "client_id"
@@ -8961,10 +8953,7 @@ msgstr "Kontostatus"
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1412
 msgid "Sign in with 'op signin' in terminal or use biometric unlock"
 msgstr ""
-"Melden Sie sich mit 'op signin' im Terminal an oder verwenden Sie "
-"biometrische EntsperrungMelden Sie sich mit 'op signin' im Terminal an oder "
-"verwenden Sie biometrische EntsperrungMit 'op signin' im Terminal anmelden "
-"oder biometrische Entsperrung nutzen"
+"Mit 'op signin' im Terminal anmelden oder biometrische Entsperrung nutzen"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1424
 msgid "Opening terminal…"
@@ -11553,8 +11542,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/variable_setup.rs:62
 msgid "Connection ‘{}’ requires variable ‘{}’"
-msgstr ""
-"Verbindung ‘{}’ benötigt Variable ‘{}’Verbindung ‘{}’ erfordert Variable ‘{}’"
+msgstr "Verbindung ‘{}’ erfordert Variable ‘{}’"
 
 #: rustconn/src/dialogs/variable_setup.rs:78
 msgid "Store in"
@@ -11636,10 +11624,8 @@ msgstr "Geheimnis konnte nicht geladen werden"
 #: rustconn/src/dialogs/variables.rs:507
 msgid "Failed to load secret. Check secret backend in Settings."
 msgstr ""
-"Geheimnis konnte nicht geladen werden. Überprüfen Sie das Geheimnis-Backend "
-"in den Einstellungen.Geheimnis konnte nicht geladen werden. Prüfen Sie das "
-"Backend in den Einstellungen.Geheimnis konnte nicht geladen werden. Prüfen "
-"Sie das Backend in den Einstellungen."
+"Geheimnis konnte nicht geladen werden. Prüfen Sie das Backend in den "
+"Einstellungen."
 
 #: rustconn/src/dialogs/variables.rs:606
 msgid "Fetched from vault at connect time"
@@ -14754,9 +14740,8 @@ msgstr "{} ist nach WoL nicht online gegangen"
 #: rustconn/src/window/edit_actions.rs:806
 msgid "Failed to send Wake-on-LAN packet. Check network permissions."
 msgstr ""
-"Wake-on-LAN-Paket konnte nicht gesendet werden. Überprüfen Sie die "
-"Netzwerkberechtigungen.Wake-on-LAN-Paket konnte nicht gesendet werden. "
-"Prüfen Sie die Netzwerkberechtigungen."
+"Wake-on-LAN-Paket konnte nicht gesendet werden. Prüfen Sie die "
+"Netzwerkberechtigungen."
 
 #: rustconn/src/window/edit_actions.rs:841
 msgid "Checking if {} is online…"

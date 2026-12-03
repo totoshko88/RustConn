@@ -24,6 +24,11 @@ if ! command -v msgfmt >/dev/null 2>&1; then
     exit 1
 fi
 
+if ! command -v python3 >/dev/null 2>&1; then
+    printf 'FAIL: python3 not found (scripts/check-po-placeholders.py needs it)\n' >&2
+    exit 1
+fi
+
 catalogues=()
 if [ "$#" -gt 0 ]; then
     for lang in "$@"; do
@@ -34,6 +39,8 @@ else
 fi
 
 status=0
+incomplete=0
+present=()
 
 for po in "${catalogues[@]}"; do
     if [ ! -f "$po" ]; then
@@ -41,12 +48,14 @@ for po in "${catalogues[@]}"; do
         status=1
         continue
     fi
+    present+=("$po")
 
     # LC_ALL=C forces the summary into English so it can be parsed; msgfmt
     # otherwise translates it according to the ambient locale.
     #
-    # --check also catches malformed catalogues and placeholder mismatches
-    # between msgid and msgstr, so this one call covers both concerns.
+    # --check also catches malformed catalogues. It does not see our `{}`
+    # placeholders, which are not a format gettext knows; the placeholder
+    # check after this loop covers those.
     if ! stats=$(LC_ALL=C msgfmt --check --check-format --statistics -o /dev/null "$po" 2>&1); then
         printf 'FAIL: %s does not pass msgfmt --check\n' "$po" >&2
         printf '%s\n' "$stats" | sed 's/^/  /' >&2
@@ -62,12 +71,20 @@ for po in "${catalogues[@]}"; do
     if printf '%s' "$stats" | grep -qE 'fuzzy|untranslated'; then
         printf 'FAIL: %s is incomplete — %s\n' "$po" "$stats" >&2
         status=1
+        incomplete=1
     fi
 done
 
+# A msgstr that drops or adds a `{}`, or holds its translation twice, is a valid
+# catalogue to msgfmt. 0.27.0 found 111 glued entries in 14 catalogues that every
+# gate above had passed.
+if [ "${#present[@]}" -gt 0 ] && ! python3 scripts/check-po-placeholders.py "${present[@]}"; then
+    status=1
+fi
+
 if [ "$status" -eq 0 ]; then
     printf 'OK: %d catalogue(s) complete — no fuzzy, no untranslated\n' "${#catalogues[@]}"
-else
+elif [ "$incomplete" -eq 1 ]; then
     printf '\nFuzzy entries render as English at runtime even though the catalogue\n' >&2
     printf 'reports them as present. Review them with:\n' >&2
     printf '  msgattrib --only-fuzzy --no-obsolete po/<lang>.po\n' >&2

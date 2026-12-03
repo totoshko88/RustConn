@@ -529,9 +529,7 @@ msgstr "Cluster verwijderen"
 #: rustconn/src/dialogs/cluster.rs:772
 msgid "No clusters defined. Click 'New Cluster' to create one."
 msgstr ""
-"Geen clusters gedefinieerd. Klik op 'Nieuw cluster' om er een te maken.Geen "
-"clusters gedefinieerd. Klik op 'Nieuw Cluster' om er een te maken.Geen "
-"clusters gedefinieerd. Klik op 'Nieuw cluster' om er een aan te maken."
+"Geen clusters gedefinieerd. Klik op 'Nieuw cluster' om er een aan te maken."
 
 #: rustconn/src/dialogs/command_palette.rs:82
 #: rustconn/src/dialogs/command_palette.rs:101
@@ -2393,10 +2391,7 @@ msgstr "Emoji of pictogramnaam"
 #: rustconn/src/window/edit_group.rs:123
 msgid "Enter an emoji (e.g. 🇺🇦) or GTK icon name (e.g. starred-symbolic)"
 msgstr ""
-"Voer een emoji in (bijv. 🇺🇦) of GTK-pictogramnaam (bijv. starred-"
-"symbolic)Voer een emoji in (bijv. 🇳🇱) of GTK-pictogramnaam (bijv. starred-"
-"symbolic)Voer een emoji in (bijv. 🇺🇦) of GTK-pictogramnaam (bijv. starred-"
-"symbolic)"
+"Voer een emoji in (bijv. 🇺🇦) of GTK-pictogramnaam (bijv. starred-symbolic)"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:123
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:151
@@ -4255,9 +4250,7 @@ msgstr "SSH-debuguitvoer tonen voor probleemoplossing (-v)"
 #: rustconn/src/dialogs/connection/ssh.rs:859
 msgid "Use multiple network paths for mobility and aggregation (mptcpize run)"
 msgstr ""
-"Gebruik meerdere netwerkpaden voor mobiliteit en aggregatie (mptcpize "
-"run)Gebruik meerdere netwerkpaden voor mobiliteit en aggregatie (-o mptcpize "
-"run)"
+"Gebruik meerdere netwerkpaden voor mobiliteit en aggregatie (mptcpize run)"
 
 #: rustconn/src/dialogs/connection/ssh.rs:862
 msgid ""
@@ -4446,9 +4439,8 @@ msgstr "Poortdoorschakeling verwijderen"
 #: rustconn/src/dialogs/connection/telnet.rs:38
 msgid "⚠ Telnet transmits data in plain text. Use SSH for secure connections."
 msgstr ""
-"⚠ Telnet verzendt gegevens als platte tekst. Gebruik SSH voor beveiligde "
-"verbindingen.⚠ Telnet verzendt gegevens in platte tekst. Gebruik SSH voor "
-"veilige verbindingen."
+"⚠ Telnet verzendt gegevens in platte tekst. Gebruik SSH voor veilige "
+"verbindingen."
 
 #: rustconn/src/dialogs/connection/vnc.rs:98
 #: rustconn/src/dialogs/connection/vnc.rs:100
@@ -8796,9 +8788,7 @@ msgstr "API-sleutelauthenticatie gebruiken"
 msgid "For automation or 2FA methods not supported by CLI (FIDO2, Duo)"
 msgstr ""
 "Voor automatisering of 2FA-methoden die niet door CLI worden ondersteund "
-"(FIDO2, Duo)Voor automatisering of 2FA-methoden niet ondersteund door CLI "
-"(FIDO2, Duo)Voor automatisering of 2FA-methoden die niet door CLI worden "
-"ondersteund (FIDO2, Duo)"
+"(FIDO2, Duo)"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1157
 msgid "client_id"
@@ -8934,10 +8924,7 @@ msgstr "Accountstatus"
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1412
 msgid "Sign in with 'op signin' in terminal or use biometric unlock"
 msgstr ""
-"Log in met 'op signin' in de terminal of gebruik biometrische "
-"ontgrendelingLog in met 'op signin' in terminal of gebruik biometrische "
-"ontgrendelingLog in met 'op signin' in de terminal of gebruik biometrische "
-"ontgrendeling"
+"Log in met 'op signin' in de terminal of gebruik biometrische ontgrendeling"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1424
 msgid "Opening terminal…"
@@ -9531,10 +9518,7 @@ msgstr "Sleutel toevoegen: {}"
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:489
 msgid "Enter passphrase (leave empty if key has no passphrase)"
 msgstr ""
-"Voer wachtwoordzin in (laat leeg als de sleutel geen wachtwoordzin "
-"heeft)Voer wachtwoordzin in (laat leeg als sleutel geen wachtwoordzin "
-"heeft)Voer de wachtwoordzin in (laat leeg als de sleutel geen wachtwoordzin "
-"heeft)"
+"Voer de wachtwoordzin in (laat leeg als de sleutel geen wachtwoordzin heeft)"
 
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:496
 msgid "Passphrase (optional)"
@@ -14313,9 +14297,7 @@ msgstr "Kan cluster niet verwijderen: {}"
 #: rustconn/src/window/connection_actions.rs:195
 msgid "Synced '{}': +{} connections, ~{} updated, -{} removed"
 msgstr ""
-"Gesynchroniseerd '{}': +{} verbindingen, ~{} bijgewerkt, -{} "
-"verwijderdGesynchroniseerd '{}': +{} verbindingen, ~{} bijgewerkt, -{} "
-"verwijderd"
+"Gesynchroniseerd '{}': +{} verbindingen, ~{} bijgewerkt, -{} verwijderd"
 
 #: rustconn/src/window/connection_actions.rs:216
 msgid ""

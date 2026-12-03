@@ -2000,8 +2000,7 @@ msgstr "Ата-аналық топтан мұраланған"
 #: rustconn/src/dialogs/connection/ssh.rs:418
 msgid "Default tries ~/.ssh/id_rsa, id_ed25519, id_ecdsa automatically"
 msgstr ""
-"Әдепкі бойынша ~/.ssh/id_rsa, id_ed25519, id_ecdsa автоматты тексередіӘдепкі "
-"бойынша ~/.ssh/id_rsa, id_ed25519, id_ecdsa автоматты түрде сынайды"
+"Әдепкі бойынша ~/.ssh/id_rsa, id_ed25519, id_ecdsa автоматты түрде сынайды"
 
 #: rustconn/src/dialogs/connection/dialog/populate.rs:1290
 #: rustconn/src/dialogs/connection/dialog/populate.rs:1307
@@ -2380,10 +2379,7 @@ msgstr "Эмодзи немесе белгіше атауы"
 #: rustconn/src/window/edit_group.rs:123
 msgid "Enter an emoji (e.g. 🇺🇦) or GTK icon name (e.g. starred-symbolic)"
 msgstr ""
-"Эмодзи (мыс. 🇺🇦) немесе GTK белгіше атауын (мыс. starred-symbolic) "
-"енгізіңізЭмодзи енгізіңіз (мыс. 🇰🇿) немесе GTK белгіше атауы (мыс. starred-"
-"symbolic)Эмодзи (мыс. 🇺🇦) немесе GTK белгіше атауын (мыс. starred-symbolic) "
-"енгізіңіз"
+"Эмодзи (мыс. 🇺🇦) немесе GTK белгіше атауын (мыс. starred-symbolic) енгізіңіз"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:123
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:151
@@ -3135,9 +3131,7 @@ msgstr "Тінтуір қозғалтқыш"
 #: rustconn/src/dialogs/connection/rdp.rs:503
 msgid "Prevent idle disconnect by simulating mouse movement"
 msgstr ""
-"Тінтуір қозғалысын имитациялау арқылы бос тұрғанда ажыратуды "
-"болдырмауТінтуір қозғалысын имитациялау арқылы бос тұру кезінде ажыратуды "
-"болдырмайды"
+"Тінтуір қозғалысын имитациялау арқылы бос тұру кезінде ажыратуды болдырмайды"
 
 #: rustconn/src/dialogs/connection/rdp.rs:516
 msgid "Jiggler Interval"
@@ -4231,9 +4225,7 @@ msgstr "Ақаулықтарды жою үшін SSH жөндеу шығысын
 #: rustconn/src/dialogs/connection/ssh.rs:859
 msgid "Use multiple network paths for mobility and aggregation (mptcpize run)"
 msgstr ""
-"Мобильділік пен жинақтау үшін бірнеше желі жолын пайдалану (mptcpize "
-"run)Ұтқырлық және біріктіру үшін бірнеше желі жолдарын пайдалану (-o "
-"mptcpize run)"
+"Мобильділік пен жинақтау үшін бірнеше желі жолын пайдалану (mptcpize run)"
 
 #: rustconn/src/dialogs/connection/ssh.rs:862
 msgid ""
@@ -4284,9 +4276,8 @@ msgstr "SSH агент сокеті"
 #: rustconn/src/dialogs/connection/ssh.rs:909
 msgid "Overrides global setting and auto-detected socket for this connection"
 msgstr ""
-"Осы қосылым үшін жаһандық параметрді және автоматты анықталған сокетті қайта "
-"анықтайдыОсы қосылым үшін глобал параметрді және автоанықталған сокетті "
-"қайта анықтайды"
+"Осы қосылым үшін глобал параметрді және автоанықталған сокетті қайта "
+"анықтайды"
 
 #: rustconn/src/dialogs/connection/ssh.rs:917
 msgid "PKCS#11 Provider"
@@ -4424,9 +4415,8 @@ msgstr "Порт бағыттауды жою"
 #: rustconn/src/dialogs/connection/telnet.rs:38
 msgid "⚠ Telnet transmits data in plain text. Use SSH for secure connections."
 msgstr ""
-"⚠ Telnet деректерді ашық мәтінмен жібереді. Қауіпсіз қосылымдар үшін SSH "
-"пайдаланыңыз.⚠ Telnet деректерді ашық мәтінмен жібереді. Қауіпсіз қосылу "
-"үшін SSH пайдаланыңыз."
+"⚠ Telnet деректерді ашық мәтінмен жібереді. Қауіпсіз қосылу үшін SSH "
+"пайдаланыңыз."
 
 #: rustconn/src/dialogs/connection/vnc.rs:98
 #: rustconn/src/dialogs/connection/vnc.rs:100
@@ -8863,10 +8853,7 @@ msgstr "Тіркелгі күйі"
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1412
 msgid "Sign in with 'op signin' in terminal or use biometric unlock"
 msgstr ""
-"Терминалда 'op signin' арқылы кіріңіз немесе биометриялық құлыпты ашуды "
-"пайдаланыңызТерминалда 'op signin' арқылы кіріңіз немесе биометриялық "
-"құлыпты ашуды пайдаланыңызТерминалда 'op signin' арқылы кіріңіз немесе "
-"биометриялық ашуды қолданыңыз"
+"Терминалда 'op signin' арқылы кіріңіз немесе биометриялық ашуды қолданыңыз"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1424
 msgid "Opening terminal…"
@@ -11437,9 +11424,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/variable_setup.rs:62
 msgid "Connection ‘{}’ requires variable ‘{}’"
-msgstr ""
-"‘{}’ қосылымы ‘{}’ айнымалысын қажет етеді‘{}’ қосылымы ‘{}’ айнымалысын "
-"қажет етеді"
+msgstr "‘{}’ қосылымы ‘{}’ айнымалысын қажет етеді"
 
 #: rustconn/src/dialogs/variable_setup.rs:78
 msgid "Store in"
@@ -12346,10 +12331,7 @@ msgstr "Қашықтағы жұмыс үстелін терезе өлшемін
 #: rustconn/src/embedded_rdp/mod.rs:653 rustconn/src/embedded_vnc/ui.rs:53
 msgid "Copy remote clipboard to local (waiting for remote data…)"
 msgstr ""
-"Қашықтағы алмасу буферін жергіліктіге көшіру (қашықтағы деректерді "
-"күту…)Қашықтағы алмасу буферін жергіліктіге көшіру (деректерді "
-"күту…)Қашықтағы алмасу буферін жергіліктіге көшіру (қашықтағы деректер "
-"күтілуде…)"
+"Қашықтағы алмасу буферін жергіліктіге көшіру (қашықтағы деректер күтілуде…)"
 
 #: rustconn/src/embedded_rdp/mod.rs:660 rustconn/src/embedded_vnc/ui.rs:63
 msgid "Paste from local clipboard to remote session"

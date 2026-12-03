@@ -529,9 +529,7 @@ msgstr "Supprimer le cluster"
 #: rustconn/src/dialogs/cluster.rs:772
 msgid "No clusters defined. Click 'New Cluster' to create one."
 msgstr ""
-"Aucun cluster défini. Cliquez sur 'Nouveau cluster' pour en créer un.Aucun "
-"cluster défini. Cliquez sur 'Nouveau cluster' pour en créer un.Aucun cluster "
-"défini. Cliquez sur « Nouveau cluster » pour en créer un."
+"Aucun cluster défini. Cliquez sur « Nouveau cluster » pour en créer un."
 
 #: rustconn/src/dialogs/command_palette.rs:82
 #: rustconn/src/dialogs/command_palette.rs:101
@@ -732,8 +730,7 @@ msgstr "Préréglage"
 #: rustconn/src/dialogs/connection/advanced_tab.rs:106
 msgid "Quick color presets for environment identification"
 msgstr ""
-"Préréglages de couleur rapides pour identifier l'environnementPréréglages de "
-"couleurs rapides pour l'identification de l'environnement"
+"Préréglages de couleurs rapides pour l'identification de l'environnement"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:121
 #: rustconn/src/dialogs/connection/advanced_tab.rs:962
@@ -1911,10 +1908,8 @@ msgstr "Configurez un backend de secrets dans Paramètres → Secrets."
 #: rustconn/src/dialogs/connection/dialog/passwords.rs:523
 msgid "Password loading is only available for Vault source."
 msgstr ""
-"Le chargement du mot de passe n'est disponible que pour la source Coffre.Le "
-"chargement du mot de passe est disponible uniquement pour la source "
-"Coffre.Le chargement du mot de passe est disponible uniquement pour la "
-"source Coffre."
+"Le chargement du mot de passe est disponible uniquement pour la source "
+"Coffre."
 
 #: rustconn/src/dialogs/connection/dialog/passwords.rs:564
 msgid "Test Not Available"
@@ -3169,8 +3164,7 @@ msgstr "Simulateur de souris"
 #: rustconn/src/dialogs/connection/rdp.rs:503
 msgid "Prevent idle disconnect by simulating mouse movement"
 msgstr ""
-"Empêcher la déconnexion inactive en simulant un mouvement de sourisEmpêche "
-"la déconnexion par inactivité en simulant un mouvement de souris"
+"Empêche la déconnexion par inactivité en simulant un mouvement de souris"
 
 #: rustconn/src/dialogs/connection/rdp.rs:516
 msgid "Jiggler Interval"
@@ -4272,8 +4266,7 @@ msgstr "Afficher la sortie de débogage SSH pour le dépannage (-v)"
 msgid "Use multiple network paths for mobility and aggregation (mptcpize run)"
 msgstr ""
 "Utiliser plusieurs chemins réseau pour la mobilité et l’agrégation (mptcpize "
-"run)Utiliser plusieurs chemins réseau pour la mobilité et l'agrégation (-o "
-"mptcpize run)"
+"run)"
 
 #: rustconn/src/dialogs/connection/ssh.rs:862
 msgid ""
@@ -4325,8 +4318,7 @@ msgstr "Socket SSH Agent"
 msgid "Overrides global setting and auto-detected socket for this connection"
 msgstr ""
 "Remplace le paramètre global et le socket détecté automatiquement pour cette "
-"connexionRemplace le paramètre global et le socket détecté automatiquement "
-"pour cette connexion"
+"connexion"
 
 #: rustconn/src/dialogs/connection/ssh.rs:917
 msgid "PKCS#11 Provider"
@@ -4464,9 +4456,8 @@ msgstr "Supprimer la redirection de port"
 #: rustconn/src/dialogs/connection/telnet.rs:38
 msgid "⚠ Telnet transmits data in plain text. Use SSH for secure connections."
 msgstr ""
-"⚠ Telnet transmet les données en texte clair. Utilisez SSH pour des "
-"connexions sécurisées.⚠ Telnet transmet les données en clair. Utilisez SSH "
-"pour des connexions sécurisées."
+"⚠ Telnet transmet les données en clair. Utilisez SSH pour des connexions "
+"sécurisées."
 
 #: rustconn/src/dialogs/connection/vnc.rs:98
 #: rustconn/src/dialogs/connection/vnc.rs:100
@@ -5749,10 +5740,8 @@ msgstr "Effacer l'historique ?"
 #: rustconn/src/dialogs/history.rs:196
 msgid "All connection history entries will be permanently removed."
 msgstr ""
-"Toutes les entrées de l'historique des connexions seront définitivement "
-"supprimées.Tous les entrées de l'historique de connexion seront "
-"définitivement supprimées.Toutes les entrées de l'historique de connexion "
-"seront définitivement supprimées."
+"Toutes les entrées de l'historique de connexion seront définitivement "
+"supprimées."
 
 #: rustconn/src/dialogs/history.rs:200
 #: rustconn/src/embedded_web/navigation.rs:508
@@ -7533,8 +7522,7 @@ msgstr "Supprimer l'enregistrement ?"
 #: rustconn/src/dialogs/recording.rs:595
 msgid "This will permanently remove the recording files from disk."
 msgstr ""
-"Cela supprimera définitivement les fichiers d'enregistrement du disque.Cela "
-"supprimera définitivement les fichiers d'enregistrement du disque."
+"Cela supprimera définitivement les fichiers d'enregistrement du disque."
 
 #: rustconn/src/dialogs/recording.rs:600 rustconn/src/dialogs/script.rs:270
 #: rustconn/src/dialogs/script.rs:829
@@ -8076,10 +8064,7 @@ msgstr "Enregistrer"
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:99
 msgid "Press a key combination to set a new shortcut"
 msgstr ""
-"Appuyez sur une combinaison de touches pour définir un nouveau "
-"raccourciAppuyez sur une combinaison de touches pour définir un nouveau "
-"raccourciAppuyez sur une combinaison de touches pour définir un nouveau "
-"raccourci"
+"Appuyez sur une combinaison de touches pour définir un nouveau raccourci"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:106
 msgid "Reset to default"
@@ -8468,9 +8453,7 @@ msgstr "Distribution, version du noyau, durée de fonctionnement"
 #: rustconn/src/dialogs/settings/monitoring_tab.rs:174
 msgid "Default settings for terminal activity and silence detection"
 msgstr ""
-"Paramètres par défaut pour la détection d'activité et de silence du "
-"terminalParamètres par défaut pour la détection d'activité et de silence du "
-"terminal"
+"Paramètres par défaut pour la détection d'activité et de silence du terminal"
 
 #: rustconn/src/dialogs/settings/monitoring_tab.rs:182
 msgid "Default Mode"
@@ -8835,10 +8818,8 @@ msgstr "Utiliser l'authentification par clé API"
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1150
 msgid "For automation or 2FA methods not supported by CLI (FIDO2, Duo)"
 msgstr ""
-"Pour l'automatisation ou les méthodes 2FA non prises en charge par CLI "
-"(FIDO2, Duo)Pour l'automatisation ou les méthodes 2FA non prises en charge "
-"par CLI (FIDO2, Duo)Pour l'automatisation ou les méthodes 2FA non prises en "
-"charge par le CLI (FIDO2, Duo)"
+"Pour l'automatisation ou les méthodes 2FA non prises en charge par le CLI "
+"(FIDO2, Duo)"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1157
 msgid "client_id"
@@ -8974,10 +8955,8 @@ msgstr "État du compte"
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1412
 msgid "Sign in with 'op signin' in terminal or use biometric unlock"
 msgstr ""
-"Connectez-vous avec 'op signin' dans le terminal ou utilisez le "
-"déverrouillage biométriqueConnectez-vous avec 'op signin' dans le terminal "
-"ou utilisez le déverrouillage biométriqueSe connecter avec 'op signin' dans "
-"le terminal ou utiliser le déverrouillage biométrique"
+"Se connecter avec 'op signin' dans le terminal ou utiliser le déverrouillage "
+"biométrique"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1424
 msgid "Opening terminal…"
@@ -10323,10 +10302,8 @@ msgstr ""
 #: rustconn/src/dialogs/settings/ui_tab.rs:651
 msgid "Requires desktop environment with tray support"
 msgstr ""
-"Nécessite un environnement de bureau avec support de la zone de "
-"notificationNécessite un environnement de bureau avec support de la zone de "
-"notificationNécessite un environnement de bureau avec prise en charge de la "
-"zone de notification"
+"Nécessite un environnement de bureau avec prise en charge de la zone de "
+"notification"
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:657
 msgid "System Tray"
@@ -11578,9 +11555,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/variable_setup.rs:62
 msgid "Connection ‘{}’ requires variable ‘{}’"
-msgstr ""
-"La connexion ‘{}’ nécessite la variable ‘{}’La connexion ‘{}’ nécessite la "
-"variable ‘{}’"
+msgstr "La connexion ‘{}’ nécessite la variable ‘{}’"
 
 #: rustconn/src/dialogs/variable_setup.rs:78
 msgid "Store in"
@@ -11662,10 +11637,7 @@ msgstr "Impossible de charger le secret"
 #: rustconn/src/dialogs/variables.rs:507
 msgid "Failed to load secret. Check secret backend in Settings."
 msgstr ""
-"Impossible de charger le secret. Vérifiez le backend de secrets dans les "
-"Paramètres.Échec du chargement du secret. Vérifiez le backend dans les "
-"Paramètres.Impossible de charger le secret. Vérifiez le backend dans les "
-"Paramètres."
+"Impossible de charger le secret. Vérifiez le backend dans les Paramètres."
 
 #: rustconn/src/dialogs/variables.rs:606
 msgid "Fetched from vault at connect time"
@@ -14763,9 +14735,7 @@ msgstr "{} n'est pas passé en ligne après WoL"
 #: rustconn/src/window/edit_actions.rs:806
 msgid "Failed to send Wake-on-LAN packet. Check network permissions."
 msgstr ""
-"Impossible d'envoyer le paquet Wake-on-LAN. Vérifiez les permissions "
-"réseau.Échec de l'envoi du paquet Wake-on-LAN. Vérifiez les permissions "
-"réseau."
+"Échec de l'envoi du paquet Wake-on-LAN. Vérifiez les permissions réseau."
 
 #: rustconn/src/window/edit_actions.rs:841
 msgid "Checking if {} is online…"

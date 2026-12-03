@@ -522,10 +522,8 @@ msgstr "Smazat cluster"
 #: rustconn/src/dialogs/cluster.rs:772
 msgid "No clusters defined. Click 'New Cluster' to create one."
 msgstr ""
-"Žádné clustery nejsou definovány. Klikněte na 'Nový cluster' pro "
-"vytvoření.Žádné clustery nejsou definovány. Klikněte na 'Nový Cluster' pro "
-"vytvoření.Nejsou definovány žádné clustery. Klikněte na „Nový cluster“ a "
-"nějaký vytvořte."
+"Nejsou definovány žádné clustery. Klikněte na „Nový cluster“ a nějaký "
+"vytvořte."
 
 #: rustconn/src/dialogs/command_palette.rs:82
 #: rustconn/src/dialogs/command_palette.rs:101
@@ -4269,9 +4267,7 @@ msgstr "Socket SSH agenta"
 #: rustconn/src/dialogs/connection/ssh.rs:909
 msgid "Overrides global setting and auto-detected socket for this connection"
 msgstr ""
-"Přepíše globální nastavení a automaticky detekovaný soket pro toto "
-"připojeníPřepíše globální nastavení a automaticky detekovaný socket pro toto "
-"připojení"
+"Přepíše globální nastavení a automaticky detekovaný socket pro toto připojení"
 
 #: rustconn/src/dialogs/connection/ssh.rs:917
 msgid "PKCS#11 Provider"
@@ -4409,9 +4405,7 @@ msgstr "Odebrat přesměrování portu"
 #: rustconn/src/dialogs/connection/telnet.rs:38
 msgid "⚠ Telnet transmits data in plain text. Use SSH for secure connections."
 msgstr ""
-"⚠ Telnet přenáší data jako prostý text. Pro bezpečné připojení použijte "
-"SSH.⚠ Telnet přenáší data v otevřeném textu. Použijte SSH pro bezpečná "
-"připojení."
+"⚠ Telnet přenáší data v otevřeném textu. Použijte SSH pro bezpečná připojení."
 
 #: rustconn/src/dialogs/connection/vnc.rs:98
 #: rustconn/src/dialogs/connection/vnc.rs:100
@@ -8853,10 +8847,7 @@ msgstr "Stav účtu"
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1412
 msgid "Sign in with 'op signin' in terminal or use biometric unlock"
 msgstr ""
-"Přihlaste se pomocí 'op signin' v terminálu nebo použijte biometrické "
-"odemknutíPřihlaste se pomocí 'op signin' v terminálu nebo použijte "
-"biometrické odemknutíPřihlaste se pomocí „op signin“ v terminálu nebo "
-"biometrickým odemknutím"
+"Přihlaste se pomocí „op signin“ v terminálu nebo biometrickým odemknutím"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1424
 msgid "Opening terminal…"
@@ -10181,9 +10172,7 @@ msgstr "Zobrazit kartu Vítejte, když se při spuštění neotevře žádná re
 #: rustconn/src/dialogs/settings/ui_tab.rs:651
 msgid "Requires desktop environment with tray support"
 msgstr ""
-"Vyžaduje desktopové prostředí s podporou systémové lištyVyžaduje desktopové "
-"prostředí s podporou systémové lištyVyžaduje desktopové prostředí, které má "
-"oznamovací oblast systémového panelu"
+"Vyžaduje desktopové prostředí, které má oznamovací oblast systémového panelu"
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:657
 msgid "System Tray"
@@ -14563,9 +14552,7 @@ msgstr "{} se nespustil po WoL"
 #: rustconn/src/window/edit_actions.rs:806
 msgid "Failed to send Wake-on-LAN packet. Check network permissions."
 msgstr ""
-"Nepodařilo se odeslat paket Wake-on-LAN. Zkontrolujte síťová "
-"oprávnění.Nepodařilo se odeslat paket Wake-on-LAN. Zkontrolujte síťová "
-"oprávnění."
+"Nepodařilo se odeslat paket Wake-on-LAN. Zkontrolujte síťová oprávnění."
 
 #: rustconn/src/window/edit_actions.rs:841
 msgid "Checking if {} is online…"

@@ -3017,8 +3017,8 @@ msgstr "Risoluzione dinamica"
 #: rustconn/src/dialogs/connection/rdp.rs:309
 msgid "Embedded mode automatically matches window size"
 msgstr ""
-"La modalità integrata adatta automaticamente le dimensioni della finestraLa "
-"modalità integrata si adatta automaticamente alla dimensione della finestra"
+"La modalità integrata si adatta automaticamente alla dimensione della "
+"finestra"
 
 #: rustconn/src/dialogs/connection/rdp.rs:333
 #: rustconn/src/dialogs/connection/spice.rs:158
@@ -3158,9 +3158,7 @@ msgstr "Simulatore mouse"
 #: rustconn/src/dialogs/connection/rdp.rs:503
 msgid "Prevent idle disconnect by simulating mouse movement"
 msgstr ""
-"Previeni disconnessione per inattività simulando movimento del "
-"mouseImpedisce la disconnessione per inattività simulando il movimento del "
-"mouse"
+"Impedisce la disconnessione per inattività simulando il movimento del mouse"
 
 #: rustconn/src/dialogs/connection/rdp.rs:516
 msgid "Jiggler Interval"
@@ -4259,8 +4257,7 @@ msgstr "Mostra output di debug SSH per la risoluzione dei problemi (-v)"
 #: rustconn/src/dialogs/connection/ssh.rs:859
 msgid "Use multiple network paths for mobility and aggregation (mptcpize run)"
 msgstr ""
-"Usa percorsi di rete multipli per mobilità e aggregazione (mptcpize run)Usa "
-"percorsi di rete multipli per mobilità e aggregazione (-o mptcpize run)"
+"Usa percorsi di rete multipli per mobilità e aggregazione (mptcpize run)"
 
 #: rustconn/src/dialogs/connection/ssh.rs:862
 msgid ""
@@ -4478,10 +4475,7 @@ msgstr "Metodo di codifica preferito (sovrascrive la modalità prestazioni)"
 #: rustconn/src/dialogs/connection/vnc.rs:167
 msgid "Override HiDPI scaling for embedded viewer"
 msgstr ""
-"Sovrascrivi il ridimensionamento HiDPI per il visualizzatore "
-"integratoSovrascrivi scalatura HiDPI per il visualizzatore "
-"integratoSovrascrivere il ridimensionamento HiDPI per il visualizzatore "
-"integrato"
+"Sovrascrivere il ridimensionamento HiDPI per il visualizzatore integrato"
 
 #: rustconn/src/dialogs/connection/vnc.rs:184
 #: rustconn/src/dialogs/connection/vnc.rs:213
