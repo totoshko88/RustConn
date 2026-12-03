@@ -211,6 +211,36 @@ fn safe_unpack_tar<R: std::io::Read>(
 /// Gzip member magic (RFC 1952, ID1 and ID2).
 const GZIP_MAGIC: [u8; 2] = [0x1f, 0x8b];
 
+/// Largest `data.tar` the zstd and xz paths unpack into memory.
+///
+/// The component registry has no size limit to take this from (`size_hint` is
+/// display text). The one `.deb` component, the AWS Session Manager plugin,
+/// unpacks to about 11 MB; 512 MiB is the ceiling `MAX_DOWNLOAD_BYTES` puts on
+/// a download, and bounds the memory a decompression bomb can take.
+const MAX_DECOMPRESSED_BYTES: u64 = 512 * 1024 * 1024;
+
+/// Why a decoder produced no `data.tar`.
+#[derive(Debug)]
+enum DecodeError {
+    /// The output passed the size limit. Final: a fallback decoder would only
+    /// unpack the same bomb.
+    TooLarge(u64),
+    /// The decoder rejected the data, for the reason given.
+    Rejected(String),
+}
+
+impl DecodeError {
+    /// The extraction error for data in the `codec` format (`"xz"`, `"zstd"`).
+    fn into_extraction_error(self, codec: &str) -> CliDownloadError {
+        CliDownloadError::ExtractionFailed(match self {
+            Self::TooLarge(limit) => {
+                format!("{codec} data unpacks to more than the {limit} byte limit")
+            }
+            Self::Rejected(reason) => format!("{codec} decompression failed: {reason}"),
+        })
+    }
+}
+
 /// Extract tar.xz archive
 pub(super) fn extract_tar_xz(data: &[u8], dest: &Path) -> CliDownloadResult<()> {
     extract_tar(&decompress_xz(data, "xz")?, dest)
@@ -223,24 +253,56 @@ pub(super) fn extract_tar_xz(data: &[u8], dest: &Path) -> CliDownloadResult<()> 
 /// magic: some files named `.xz` are really gzip, and anything else run through
 /// a gzip decoder can only fail with an error that hides the real one.
 fn decompress_xz(data: &[u8], tool: &str) -> CliDownloadResult<Vec<u8>> {
-    match run_decompressor(tool, data) {
+    match run_decompressor(tool, data, MAX_DECOMPRESSED_BYTES) {
         Ok(tar) => Ok(tar),
-        Err(reason) if data.starts_with(&GZIP_MAGIC) => {
+        Err(DecodeError::Rejected(reason)) if data.starts_with(&GZIP_MAGIC) => {
             tracing::debug!(%reason, "xz rejected gzip data, decoding it as gzip");
             gunzip(data)
         }
-        Err(reason) => Err(CliDownloadError::ExtractionFailed(format!(
-            "xz decompression failed: {reason}"
-        ))),
+        Err(e) => Err(e.into_extraction_error("xz")),
     }
 }
 
 /// Extract tar.zst archive
 pub(super) fn extract_tar_zst(data: &[u8], dest: &Path) -> CliDownloadResult<()> {
-    let tar = run_decompressor("zstd", data).map_err(|reason| {
-        CliDownloadError::ExtractionFailed(format!("zstd decompression failed: {reason}"))
-    })?;
-    extract_tar(&tar, dest)
+    extract_tar(&decompress_zst(data, "zstd", MAX_DECOMPRESSED_BYTES)?, dest)
+}
+
+/// Decompresses `.zst` data in process. The external `tool` (`zstd`; tests name
+/// one that does not exist) runs only on data the library rejects, so output
+/// past `limit` fails without it.
+fn decompress_zst(data: &[u8], tool: &str, limit: u64) -> CliDownloadResult<Vec<u8>> {
+    let decoded = zstd::stream::read::Decoder::with_buffer(data)
+        .map_err(|e| DecodeError::Rejected(e.to_string()))
+        .and_then(|decoder| read_capped(decoder, limit));
+    match decoded {
+        Err(DecodeError::Rejected(native)) => {
+            tracing::debug!(%native, "the zstd library rejected the data, running {tool}");
+            run_decompressor(tool, data, limit).map_err(|e| match e {
+                DecodeError::Rejected(external) => {
+                    DecodeError::Rejected(format!("{native}; {external}"))
+                }
+                too_large @ DecodeError::TooLarge(_) => too_large,
+            })
+        }
+        decoded => decoded,
+    }
+    .map_err(|e| e.into_extraction_error("zstd"))
+}
+
+/// Reads `reader` into memory, failing once it yields more than `limit` bytes.
+fn read_capped(reader: impl std::io::Read, limit: u64) -> Result<Vec<u8>, DecodeError> {
+    use std::io::Read;
+
+    let mut out = Vec::new();
+    reader
+        .take(limit.saturating_add(1))
+        .read_to_end(&mut out)
+        .map_err(|e| DecodeError::Rejected(e.to_string()))?;
+    if out.len() as u64 > limit {
+        return Err(DecodeError::TooLarge(limit));
+    }
+    Ok(out)
 }
 
 /// Decodes gzip data in memory.
@@ -257,33 +319,56 @@ fn gunzip(data: &[u8]) -> CliDownloadResult<Vec<u8>> {
 }
 
 /// Runs `tool -d -c` (`xz` and `zstd` share the flags) with `data` on stdin and
-/// returns what it writes to stdout, or why it failed.
+/// returns what it writes to stdout, failing once that passes `limit` bytes.
 ///
-/// stdin is an anonymous temporary file, which the OS deletes when its last
-/// handle closes, so no exit path leaves a file behind in the install directory.
-fn run_decompressor(tool: &str, data: &[u8]) -> Result<Vec<u8>, String> {
-    use std::io::{Seek, Write};
+/// stdin and stderr are anonymous temporary files, which the OS deletes when
+/// their last handle closes, so no exit path leaves a file behind in the install
+/// directory. With stdout the only pipe, the tool cannot stall on a full stderr
+/// pipe while stdout is being read.
+fn run_decompressor(tool: &str, data: &[u8], limit: u64) -> Result<Vec<u8>, DecodeError> {
+    use std::io::{Read, Seek, Write};
+    use std::process::{Command, Stdio};
 
-    let mut input = tempfile::tempfile().map_err(|e| format!("cannot stage the input: {e}"))?;
+    let staging =
+        |e: std::io::Error| DecodeError::Rejected(format!("cannot stage the {tool} input: {e}"));
+    let mut input = tempfile::tempfile().map_err(staging)?;
     input
         .write_all(data)
         .and_then(|()| input.rewind())
-        .map_err(|e| format!("cannot stage the input: {e}"))?;
+        .map_err(staging)?;
+    let mut errors = tempfile::tempfile().map_err(staging)?;
 
-    let output = std::process::Command::new(tool)
+    let mut child = Command::new(tool)
         .args(["-d", "-c"])
         .stdin(input)
-        .output()
-        .map_err(|e| format!("{tool} command not available: {e}"))?;
-    if output.status.success() {
-        return Ok(output.stdout);
+        .stdout(Stdio::piped())
+        .stderr(errors.try_clone().map_err(staging)?)
+        .spawn()
+        .map_err(|e| DecodeError::Rejected(format!("{tool} command not available: {e}")))?;
+    let output = match child.stdout.take() {
+        Some(stdout) => read_capped(stdout, limit),
+        None => Err(DecodeError::Rejected(format!("no stdout from {tool}"))),
+    };
+    if output.is_err() {
+        // Past the limit, or stdout broke: stop the tool instead of waiting it out.
+        let _ = child.kill();
     }
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    Err(format!(
-        "{tool} failed ({}): {}",
-        output.status,
-        stderr.trim()
-    ))
+    let status = child
+        .wait()
+        .map_err(|e| DecodeError::Rejected(format!("{tool} did not finish: {e}")))?;
+    let output = output?;
+    if status.success() {
+        return Ok(output);
+    }
+    let mut message = String::new();
+    // Best effort: the exit status alone still says the tool failed.
+    let _ = errors
+        .rewind()
+        .and_then(|()| errors.take(4096).read_to_string(&mut message));
+    Err(DecodeError::Rejected(format!(
+        "{tool} failed ({status}): {}",
+        message.trim()
+    )))
 }
 
 pub(super) fn extract_tar_gz(data: &[u8], dest: &Path) -> CliDownloadResult<()> {
@@ -412,6 +497,35 @@ mod tests {
         0x00, 0x00, 0x00, 0x00, 0x04, 0x59, 0x5a,
     ];
 
+    /// The tar inside [`HELLO_TAR_XZ`], compressed by Zstandard 1.6.0 with
+    /// `zstd -19`.
+    const HELLO_TAR_ZST: [u8; 83] = [
+        0x28, 0xb5, 0x2f, 0xfd, 0x64, 0x00, 0x27, 0x2d, 0x02, 0x00, 0xe2, 0x42, 0x0a, 0x10, 0xa0,
+        0x1d, 0x0e, 0xf4, 0x27, 0xf5, 0x0b, 0x55, 0x63, 0xf3, 0x68, 0x8b, 0xa8, 0x71, 0x46, 0x0a,
+        0x83, 0xdb, 0x21, 0x92, 0x71, 0x7e, 0xc3, 0xa4, 0x90, 0x8e, 0xde, 0x4d, 0x2f, 0xe5, 0xf4,
+        0xd7, 0x9a, 0x5a, 0xc2, 0xb1, 0x24, 0x60, 0x9c, 0x01, 0x0a, 0x20, 0x90, 0xdb, 0x1e, 0xf6,
+        0x05, 0x38, 0xee, 0x0b, 0x61, 0x9e, 0x3a, 0x3f, 0xd3, 0x1e, 0x0f, 0xe0, 0x01, 0x83, 0x02,
+        0xd8, 0x99, 0x8a, 0x12, 0x8e, 0xd5, 0x16, 0x9f,
+    ];
+
+    /// Size of the tar inside the fixtures: one file, padded to 10 KiB.
+    const HELLO_TAR_LEN: usize = 10 * 1024;
+
+    /// Unpacks `tar` and returns the contents of its `usr/bin/hello`.
+    fn hello_from(tar: &[u8]) -> Vec<u8> {
+        let dest = tempfile::tempdir().unwrap();
+        extract_tar(tar, dest.path()).unwrap();
+        std::fs::read(dest.path().join("usr/bin/hello")).unwrap()
+    }
+
+    /// Whether `tool` runs on this machine.
+    fn installed(tool: &str) -> bool {
+        std::process::Command::new(tool)
+            .arg("--version")
+            .output()
+            .is_ok_and(|output| output.status.success())
+    }
+
     /// A tar archive of `(path, mode, contents)` regular files.
     fn tar_of(files: &[(&str, u32, &[u8])]) -> Vec<u8> {
         let mut builder = tar::Builder::new(Vec::new());
@@ -449,6 +563,49 @@ mod tests {
     fn gzip_data_named_xz_is_decoded_as_gzip() {
         let tar = hello_tar();
         assert_eq!(decompress_xz(&gzip(&tar), MISSING_TOOL).unwrap(), tar);
+    }
+
+    #[test]
+    fn zstd_is_decoded_in_process() {
+        let tar = decompress_zst(&HELLO_TAR_ZST, MISSING_TOOL, MAX_DECOMPRESSED_BYTES).unwrap();
+        assert_eq!(tar.len(), HELLO_TAR_LEN);
+        assert_eq!(hello_from(&tar), b"hello\n");
+    }
+
+    #[test]
+    fn zstd_past_the_limit_fails_without_the_fallback() {
+        let error = decompress_zst(&HELLO_TAR_ZST, MISSING_TOOL, 100)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("more than the 100 byte limit"), "{error}");
+        assert!(!error.contains(MISSING_TOOL), "{error}");
+    }
+
+    #[test]
+    fn zstd_the_library_rejects_goes_to_the_tool() {
+        let error = decompress_zst(b"not zstd", MISSING_TOOL, MAX_DECOMPRESSED_BYTES)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("zstd decompression failed"), "{error}");
+        assert!(error.contains(MISSING_TOOL), "{error}");
+    }
+
+    /// The fallback against the real tools. Skips a tool that is not installed
+    /// (CI's Ubuntu image and Homebrew have both).
+    #[test]
+    fn external_tools_decode_and_stop_at_the_limit() {
+        for (tool, fixture) in [("xz", &HELLO_TAR_XZ[..]), ("zstd", &HELLO_TAR_ZST[..])] {
+            if !installed(tool) {
+                continue;
+            }
+            let tar = run_decompressor(tool, fixture, MAX_DECOMPRESSED_BYTES).unwrap();
+            assert_eq!(hello_from(&tar), b"hello\n", "{tool}");
+            let capped = run_decompressor(tool, fixture, 100);
+            assert!(
+                matches!(capped, Err(DecodeError::TooLarge(100))),
+                "{tool}: {capped:?}"
+            );
+        }
     }
 
     #[test]

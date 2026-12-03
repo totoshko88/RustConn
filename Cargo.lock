@@ -5123,6 +5123,7 @@ dependencies = [
  "zbus 6.6.0",
  "zeroize",
  "zip",
+ "zstd",
  "zune-jpeg",
 ]
 
