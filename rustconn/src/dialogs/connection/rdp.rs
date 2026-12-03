@@ -30,8 +30,13 @@ use crate::i18n::i18n;
 
 /// Creates the RDP options panel with all protocol-specific widgets.
 ///
+/// `freerdp_clients` fills the FreeRDP client dropdown after "Automatic". The
+/// dialog detects them once and maps the selection back through the same list.
+///
 /// Returns a 47-element tuple matching the fields expected by `ConnectionDialog`.
-pub(super) fn create_rdp_options() -> (
+pub(super) fn create_rdp_options(
+    freerdp_clients: &[String],
+) -> (
     GtkBox,
     DropDown,
     DropDown,
@@ -714,7 +719,6 @@ pub(super) fn create_rdp_options() -> (
 
     // FreeRDP client selection (issue #340). "Automatic" plus every installed
     // client; only the external client reads this.
-    let freerdp_clients = crate::embedded_rdp::detect::available_freerdp_clients();
     let mut freerdp_client_labels: Vec<String> = vec![i18n("Automatic")];
     freerdp_client_labels.extend(freerdp_clients.iter().cloned());
     let freerdp_client_strs: Vec<&str> = freerdp_client_labels.iter().map(String::as_str).collect();

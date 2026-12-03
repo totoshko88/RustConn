@@ -245,6 +245,9 @@ pub fn create_clients_page() -> adw::PreferencesPage {
         let slots = slots.clone();
         refresh_button.connect_clicked(move |button| {
             button.set_sensitive(false);
+            // The connection editor's FreeRDP list remembers host misses for
+            // a minute; a refresh is the user saying something was installed.
+            crate::embedded_rdp::detect::forget_missing_clients();
             reset_to_loading(&slots);
             start_detection(&slots, true, button.clone(), host);
         });
