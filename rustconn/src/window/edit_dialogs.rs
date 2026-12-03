@@ -585,17 +585,10 @@ fn start_quick_telnet(
     // creating a tab that would only carry the spawn failure. The dialog is
     // parented to the main window, not the quick-connect dialog, which closes
     // right after this returns. No dialog means the old spawn failure.
-    if !rustconn_core::which::is_available("telnet") {
-        let window = notebook
-            .widget()
-            .root()
-            .and_then(|root| root.downcast::<gtk4::Window>().ok());
-        if window
-            .as_ref()
-            .is_some_and(|window| crate::dialogs::present_missing_client(window, "telnet"))
-        {
-            return;
-        }
+    if !rustconn_core::which::is_available("telnet")
+        && crate::dialogs::present_missing_client(notebook.widget(), "telnet")
+    {
+        return;
     }
 
     let session_id = notebook.create_terminal_tab_with_settings(

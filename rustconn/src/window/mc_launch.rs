@@ -67,14 +67,7 @@ pub(super) fn open_mc_tab(
     if !rustconn_core::which::is_available("mc") {
         // The prompt is the whole answer: nothing opens after it. Keep the
         // toast when no dialog can be shown (no window, unknown id).
-        let window = notebook
-            .widget()
-            .root()
-            .and_then(|root| root.downcast::<gtk4::Window>().ok());
-        let prompted = window
-            .as_ref()
-            .is_some_and(|window| crate::dialogs::present_missing_client(window, "mc"));
-        if !prompted {
+        if !crate::dialogs::present_missing_client(notebook.widget(), "mc") {
             toast(
                 notebook,
                 &i18n("Midnight Commander (mc) is not installed."),

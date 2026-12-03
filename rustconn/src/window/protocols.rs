@@ -1991,12 +1991,7 @@ fn start_spice_connection_internal(
         tracing::error!(connection = %conn_name, "No SPICE viewer installed");
         // The prompt is the whole answer: nothing starts after it, so Cancel
         // or Esc leaves no session. If it cannot be shown, keep the old toast.
-        let prompted = notebook
-            .widget()
-            .root()
-            .and_then(|root| root.downcast::<gtk4::Window>().ok())
-            .is_some_and(|window| crate::dialogs::present_missing_client(&window, "spice"));
-        if !prompted {
+        if !crate::dialogs::present_missing_client(notebook.widget(), "spice") {
             crate::toast::show_error_toast_on_active_window(&i18n(
                 "No SPICE viewer found. Install virt-viewer.",
             ));
@@ -2732,14 +2727,7 @@ fn start_telnet_connection_internal(
             connection = %conn_name,
             "telnet not found for Telnet connection"
         );
-        let window = notebook
-            .widget()
-            .root()
-            .and_then(|root| root.downcast::<gtk4::Window>().ok());
-        let prompted = window
-            .as_ref()
-            .is_some_and(|window| crate::dialogs::present_missing_client(window, "telnet"));
-        if prompted {
+        if crate::dialogs::present_missing_client(notebook.widget(), "telnet") {
             sidebar.update_connection_status(&connection_id.to_string(), "failed");
             return None;
         }
@@ -2757,14 +2745,7 @@ fn start_telnet_connection_internal(
             connection = %conn_name,
             "evil-winrm not found for WinRM connection"
         );
-        let window = notebook
-            .widget()
-            .root()
-            .and_then(|root| root.downcast::<gtk4::Window>().ok());
-        let prompted = window
-            .as_ref()
-            .is_some_and(|window| crate::dialogs::present_missing_client(window, "evil-winrm"));
-        if prompted {
+        if crate::dialogs::present_missing_client(notebook.widget(), "evil-winrm") {
             sidebar.update_connection_status(&connection_id.to_string(), "failed");
             return None;
         }
@@ -3142,6 +3123,19 @@ pub fn start_zerotrust_connection(
     Some(session_id)
 }
 
+/// Shows the install dialog for client `id`, or `fallback` as a missing-CLI
+/// toast on the notebook's window when no dialog can be shown.
+fn prompt_missing_cli(notebook: &SharedNotebook, id: &str, fallback: &str) {
+    if !crate::dialogs::present_missing_client(notebook.widget(), id)
+        && let Some(window) = notebook
+            .widget()
+            .root()
+            .and_then(|root| root.downcast::<gtk4::Window>().ok())
+    {
+        crate::toast::show_missing_cli_toast(&window, fallback);
+    }
+}
+
 /// Starts a Serial connection
 ///
 /// Creates a terminal tab and spawns picocom with the serial configuration.
@@ -3167,19 +3161,11 @@ pub fn start_serial_connection(
             connection = %conn_name,
             "picocom not found for Serial connection"
         );
-        let window = notebook
-            .widget()
-            .root()
-            .and_then(|root| root.downcast::<gtk4::Window>().ok());
-        let prompted = window
-            .as_ref()
-            .is_some_and(|window| crate::dialogs::present_missing_client(window, "picocom"));
-        if !prompted && let Some(window) = window.as_ref() {
-            crate::toast::show_missing_cli_toast(
-                window,
-                &i18n("Install picocom for Serial connections"),
-            );
-        }
+        prompt_missing_cli(
+            notebook,
+            "picocom",
+            &i18n("Install picocom for Serial connections"),
+        );
         return None;
     }
 
@@ -3359,19 +3345,11 @@ pub fn start_kubernetes_connection(
             sandboxed = rustconn_core::is_sandboxed(),
             "kubectl not found for Kubernetes connection"
         );
-        let window = notebook
-            .widget()
-            .root()
-            .and_then(|root| root.downcast::<gtk4::Window>().ok());
-        let prompted = window
-            .as_ref()
-            .is_some_and(|window| crate::dialogs::present_missing_client(window, "kubectl"));
-        if !prompted && let Some(window) = window.as_ref() {
-            crate::toast::show_missing_cli_toast(
-                window,
-                &i18n("Install kubectl for Kubernetes connections"),
-            );
-        }
+        prompt_missing_cli(
+            notebook,
+            "kubectl",
+            &i18n("Install kubectl for Kubernetes connections"),
+        );
         return None;
     }
 
@@ -3622,19 +3600,7 @@ fn start_mosh_connection_internal(
             connection = %conn_name,
             "mosh not found for MOSH connection"
         );
-        let window = notebook
-            .widget()
-            .root()
-            .and_then(|root| root.downcast::<gtk4::Window>().ok());
-        let prompted = window
-            .as_ref()
-            .is_some_and(|window| crate::dialogs::present_missing_client(window, "mosh"));
-        if !prompted && let Some(window) = window.as_ref() {
-            crate::toast::show_missing_cli_toast(
-                window,
-                &i18n("Install mosh for MOSH connections"),
-            );
-        }
+        prompt_missing_cli(notebook, "mosh", &i18n("Install mosh for MOSH connections"));
         return None;
     }
 
