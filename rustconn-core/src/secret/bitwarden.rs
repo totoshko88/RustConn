@@ -700,6 +700,9 @@ impl<'a> RootSelection<'a> {
 }
 
 /// Bitwarden item template for creation
+///
+/// The derived `Debug` is safe: the password sits in [`BitwardenLoginTemplate`],
+/// whose own `Debug` redacts it.
 #[derive(Debug, Serialize)]
 struct BitwardenItemTemplate {
     #[serde(rename = "type")]
@@ -712,7 +715,7 @@ struct BitwardenItemTemplate {
 }
 
 /// Bitwarden login template for creation
-#[derive(Debug, Serialize)]
+#[derive(Serialize)]
 struct BitwardenLoginTemplate {
     username: Option<String>,
     // Plain String: serde `Serialize` cannot derive over `Zeroizing`/`SecretString`
@@ -728,6 +731,18 @@ impl Drop for BitwardenLoginTemplate {
     fn drop(&mut self) {
         use zeroize::Zeroize;
         self.password.zeroize();
+    }
+}
+
+/// Written by hand so a `{:?}` of the template, or of the item holding it,
+/// shows whether a password is set and never the password.
+impl std::fmt::Debug for BitwardenLoginTemplate {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("BitwardenLoginTemplate")
+            .field("username", &self.username)
+            .field("password", &self.password.as_ref().map(|_| "<redacted>"))
+            .field("uris", &self.uris)
+            .finish()
     }
 }
 
@@ -2792,6 +2807,34 @@ mod debug_tests {
         );
         assert!(rendered.contains("BitwardenBackend"));
         assert!(rendered.contains("session_present"));
+    }
+
+    /// The templates sent to `bw create`/`bw edit` carry the plaintext password;
+    /// their `Debug` must not.
+    #[test]
+    fn item_template_debug_does_not_leak_password() {
+        let template = BitwardenItemTemplate {
+            item_type: 1,
+            name: "RustConn: web-01".to_string(),
+            notes: None,
+            login: BitwardenLoginTemplate {
+                username: Some("admin".to_string()),
+                password: Some("hunter2-template-password".to_string()),
+                uris: vec![BitwardenUri {
+                    uri: "rustconn://connection/web-01".to_string(),
+                    match_type: Some(3),
+                }],
+            },
+            folder_id: None,
+        };
+        for rendered in [format!("{template:?}"), format!("{:?}", template.login)] {
+            assert!(
+                !rendered.contains("hunter2-template-password"),
+                "Debug leaked the password: {rendered}"
+            );
+            assert!(rendered.contains("<redacted>"), "{rendered}");
+            assert!(rendered.contains("admin"), "{rendered}");
+        }
     }
 }
 
