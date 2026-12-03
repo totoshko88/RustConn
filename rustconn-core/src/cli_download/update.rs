@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
+use super::download::SchemePolicy;
 use super::install::install_download_component;
 use super::install_pip::{create_pip_wrapper_script, ensure_pip_available};
 use super::{
@@ -95,7 +96,14 @@ async fn install_managed_component(
 ) -> CliDownloadResult<PathBuf> {
     match component.install_method {
         InstallMethod::Download => {
-            install_download_component(component, cli_dir, progress_callback, cancel_token).await
+            install_download_component(
+                component,
+                cli_dir,
+                SchemePolicy::HttpsOnly,
+                progress_callback,
+                cancel_token,
+            )
+            .await
         }
         InstallMethod::CustomScript => {
             install_custom::install_custom_component(
@@ -480,6 +488,28 @@ mod tests {
         assert!(leftovers.is_empty(), "staging left behind: {leftovers:?}");
     }
 
+    /// The update a `Download` component gets, with the download allowed
+    /// plain HTTP to reach [`serve_once`].
+    fn update_over_plain_http(
+        component: &DownloadableComponent,
+        cli_dir: &Path,
+    ) -> CliDownloadResult<PathBuf> {
+        runtime().block_on(update_managed_component_with(
+            component,
+            cli_dir,
+            |dir| async move {
+                install_download_component(
+                    component,
+                    &dir,
+                    SchemePolicy::AllowPlainHttp,
+                    None,
+                    DownloadCancellation::new(),
+                )
+                .await
+            },
+        ))
+    }
+
     #[test]
     fn update_swaps_the_new_install_in_after_verification() {
         let cli = tempfile::tempdir().expect("tempdir");
@@ -487,14 +517,7 @@ mod tests {
         let url = Box::leak(serve_once("200 OK", b"hello").into_boxed_str());
         let component = component(url, ChecksumPolicy::Static(HELLO_SHA256));
 
-        let path = runtime()
-            .block_on(update_managed_component(
-                &component,
-                cli.path(),
-                None,
-                DownloadCancellation::new(),
-            ))
-            .expect("update");
+        let path = update_over_plain_http(&component, cli.path()).expect("update");
 
         assert_eq!(path, cli.path().join("test-tool/test-tool"));
         assert_eq!(std::fs::read(&path).expect("new binary"), b"hello");
@@ -509,12 +532,7 @@ mod tests {
         let url = Box::leak(serve_once("200 OK", b"goodbye").into_boxed_str());
         let component = component(url, ChecksumPolicy::Static(HELLO_SHA256));
 
-        let result = runtime().block_on(update_managed_component(
-            &component,
-            cli.path(),
-            None,
-            DownloadCancellation::new(),
-        ));
+        let result = update_over_plain_http(&component, cli.path());
 
         assert!(matches!(
             result,
@@ -531,12 +549,7 @@ mod tests {
         let url = Box::leak(serve_once("500 Internal Server Error", b"").into_boxed_str());
         let component = component(url, ChecksumPolicy::Static(HELLO_SHA256));
 
-        let result = runtime().block_on(update_managed_component(
-            &component,
-            cli.path(),
-            None,
-            DownloadCancellation::new(),
-        ));
+        let result = update_over_plain_http(&component, cli.path());
 
         assert!(matches!(result, Err(CliDownloadError::DownloadFailed(_))));
         assert_old_install_intact(cli.path(), &install);

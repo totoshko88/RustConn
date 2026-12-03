@@ -1,15 +1,22 @@
 use std::path::{Path, PathBuf};
 
-use super::download::{download_with_progress, enforce_checksum_policy};
+use super::download::{
+    MAX_DOWNLOAD_BYTES, SchemePolicy, download_with_progress_capped, enforce_checksum_policy,
+};
 use super::extract::{extract_deb, extract_tar_gz, extract_zip, find_binary_in_dir};
 use super::{
     CliDownloadError, CliDownloadResult, DownloadCancellation, DownloadProgress,
     DownloadableComponent, ProgressCallback,
 };
 
+/// Downloads, verifies and extracts a `Download` component into `cli_dir`.
+///
+/// Production callers pass [`SchemePolicy::HttpsOnly`], the only policy a
+/// non-test build has.
 pub(super) async fn install_download_component(
     component: &DownloadableComponent,
     cli_dir: &Path,
+    scheme: SchemePolicy,
     progress_callback: ProgressCallback,
     cancel_token: DownloadCancellation,
 ) -> CliDownloadResult<PathBuf> {
@@ -26,9 +33,15 @@ pub(super) async fn install_download_component(
     }
 
     // Download with progress
-    let bytes = download_with_progress(url, &progress_callback, &cancel_token)
-        .await?
-        .into_bytes()?;
+    let bytes = download_with_progress_capped(
+        url,
+        scheme,
+        MAX_DOWNLOAD_BYTES,
+        &progress_callback,
+        &cancel_token,
+    )
+    .await?
+    .into_bytes()?;
 
     // Check cancellation before verification
     if cancel_token.is_cancelled() {

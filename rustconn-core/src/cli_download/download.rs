@@ -26,7 +26,20 @@ impl DownloadedFile {
     }
 }
 
-/// Download file with progress reporting.
+/// Which URL schemes a download accepts, redirects included.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum SchemePolicy {
+    /// `https://` only, the policy of every production download: a redirect
+    /// to `http://` would let a network attacker swap a download whose
+    /// checksum is not published (the `SkipLatest` components).
+    HttpsOnly,
+    /// Plain `http://` as well, for a test's local server. It exists only in
+    /// test builds, so no production path can choose it.
+    #[cfg(test)]
+    AllowPlainHttp,
+}
+
+/// Download file with progress reporting, over HTTPS only.
 ///
 /// The body is streamed to a temporary file. The server's `Content-Length` is
 /// never used to size an allocation: a value above [`MAX_DOWNLOAD_BYTES`] is
@@ -37,29 +50,33 @@ pub(super) async fn download_with_progress(
     progress_callback: &ProgressCallback,
     cancel_token: &DownloadCancellation,
 ) -> CliDownloadResult<DownloadedFile> {
-    download_with_progress_capped(url, MAX_DOWNLOAD_BYTES, progress_callback, cancel_token).await
+    download_with_progress_capped(
+        url,
+        SchemePolicy::HttpsOnly,
+        MAX_DOWNLOAD_BYTES,
+        progress_callback,
+        cancel_token,
+    )
+    .await
 }
 
-async fn download_with_progress_capped(
+/// [`download_with_progress`] with the scheme policy and the size cap given.
+pub(super) async fn download_with_progress_capped(
     url: &str,
+    scheme: SchemePolicy,
     max_bytes: u64,
     progress_callback: &ProgressCallback,
     cancel_token: &DownloadCancellation,
 ) -> CliDownloadResult<DownloadedFile> {
     use futures::StreamExt;
 
-    // HTTPS only, redirects included: a redirect to http:// would let a network
-    // attacker swap a download whose checksum is not published (the
-    // `SkipLatest` components). The read timeout is per chunk, so a large
-    // archive on a slow link still completes while a stalled one fails.
-    // Unit tests use a local plain-HTTP server.
-    let builder = reqwest::Client::builder()
+    // The read timeout is per chunk, so a large archive on a slow link still
+    // completes while a stalled one fails.
+    let client = reqwest::Client::builder()
+        .https_only(scheme == SchemePolicy::HttpsOnly)
         .redirect(reqwest::redirect::Policy::limited(10))
         .connect_timeout(std::time::Duration::from_secs(30))
-        .read_timeout(std::time::Duration::from_secs(60));
-    #[cfg(not(test))]
-    let builder = builder.https_only(true);
-    let client = builder
+        .read_timeout(std::time::Duration::from_secs(60))
         .build()
         .map_err(|e| CliDownloadError::DownloadFailed(e.to_string()))?;
 
@@ -331,9 +348,9 @@ mod tests {
         ));
     }
 
-    /// Serves one HTTP response on a local port. The test client allows plain
-    /// HTTP (production is HTTPS-only); the server thread ends after one
-    /// request.
+    /// Serves one HTTP response on a local port. A test reaches it with
+    /// [`SchemePolicy::AllowPlainHttp`] (production is HTTPS-only); the server
+    /// thread ends after one request.
     fn serve_once(response: Vec<u8>) -> String {
         use std::io::{Read, Write};
 
@@ -349,16 +366,43 @@ mod tests {
         format!("http://{addr}/artifact")
     }
 
-    fn download(url: &str, max_bytes: u64) -> CliDownloadResult<Vec<u8>> {
-        let runtime = tokio::runtime::Builder::new_current_thread()
+    fn runtime() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()
-            .expect("runtime");
-        runtime.block_on(async {
-            download_with_progress_capped(url, max_bytes, &None, &DownloadCancellation::new())
-                .await
-                .and_then(DownloadedFile::into_bytes)
+            .expect("runtime")
+    }
+
+    fn download(url: &str, max_bytes: u64) -> CliDownloadResult<Vec<u8>> {
+        runtime().block_on(async {
+            download_with_progress_capped(
+                url,
+                SchemePolicy::AllowPlainHttp,
+                max_bytes,
+                &None,
+                &DownloadCancellation::new(),
+            )
+            .await
+            .and_then(DownloadedFile::into_bytes)
         })
+    }
+
+    /// The entry point every production download goes through refuses an
+    /// `http://` URL, though the server there would answer 200.
+    #[test]
+    fn the_production_download_refuses_plain_http() {
+        let url = serve_once(
+            b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\nhello".to_vec(),
+        );
+        let result = runtime().block_on(download_with_progress(
+            &url,
+            &None,
+            &DownloadCancellation::new(),
+        ));
+        assert!(
+            matches!(result, Err(CliDownloadError::DownloadFailed(_))),
+            "a plain-HTTP download was not refused"
+        );
     }
 
     #[test]

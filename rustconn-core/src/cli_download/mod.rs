@@ -53,6 +53,7 @@ pub use self::components::{
     get_pinned_versions,
 };
 pub use self::detection::{PackageManager, detect_package_manager, get_system_install_command};
+use self::download::SchemePolicy;
 pub use self::extract::find_binary_recursive;
 use self::install::install_download_component;
 use self::install_pip::install_pip_component;
@@ -678,7 +679,14 @@ pub async fn install_component(
 
     match component.install_method {
         InstallMethod::Download => {
-            install_download_component(component, &cli_dir, progress_callback, cancel_token).await
+            install_download_component(
+                component,
+                &cli_dir,
+                SchemePolicy::HttpsOnly,
+                progress_callback,
+                cancel_token,
+            )
+            .await
         }
         InstallMethod::Pip => {
             install_pip_component(component, &cli_dir, progress_callback, cancel_token).await
