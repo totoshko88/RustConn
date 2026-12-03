@@ -522,7 +522,7 @@ pub fn get_available_components() -> Vec<&'static DownloadableComponent> {
 /// have a build for this architecture. Kept as one function so the sandbox
 /// list can be regression-tested against the pre-EC-3a behaviour.
 #[must_use]
-pub fn sandbox_components() -> Vec<&'static DownloadableComponent> {
+pub(super) fn sandbox_components() -> Vec<&'static DownloadableComponent> {
     DOWNLOADABLE_COMPONENTS
         .iter()
         .filter(|c| c.works_in_sandbox && c.is_available_for_current_arch())

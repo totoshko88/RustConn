@@ -606,9 +606,9 @@ impl MainWindow {
                 dialog.present();
             }
         });
-        // Only enable inside a sandbox (snap or Flatpak), where CLI tools are
-        // downloaded into the app's writable data dir.
-        flatpak_components_action.set_enabled(rustconn_core::is_sandboxed());
+        // Only enable where managed installs are available: a sandbox (snap or
+        // Flatpak) or native Linux (EC-3a).
+        flatpak_components_action.set_enabled(rustconn_core::can_install_here());
         window.add_action(&flatpak_components_action);
 
         // SSH Tunnels action — opens the standalone tunnel manager window

@@ -132,16 +132,12 @@ fn find_in_path_with(
     user_dirs: impl IntoIterator<Item = PathBuf>,
     managed_dirs: Vec<PathBuf>,
 ) -> Option<PathBuf> {
-    let path_dirs: Vec<PathBuf> = path
+    let path_dirs = path
         .split(':')
         .filter(|dir| !dir.is_empty())
         .map(PathBuf::from)
-        .filter(|dir| !managed_dirs.contains(dir))
-        .collect();
-    find_in_dirs(
-        binary,
-        path_dirs.into_iter().chain(user_dirs).chain(managed_dirs),
-    )
+        .filter(|dir| !managed_dirs.contains(dir));
+    find_in_dirs(binary, path_dirs.chain(user_dirs)).or_else(|| find_in_dirs(binary, managed_dirs))
 }
 
 /// The first executable file called `binary` in `dirs`, searched in order.

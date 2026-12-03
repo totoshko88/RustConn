@@ -17345,3 +17345,19 @@ msgstr "შეასრულეთ ეს ბრძანება ტერმ
 #: rustconn/src/dialogs/install_client.rs:68
 msgid "{} is required"
 msgstr "საჭიროა {}"
+
+#: rustconn/src/dialogs/flatpak_components.rs
+msgid "Managed components are installed in your user data directory and used only when the system tool is missing."
+msgstr "მართული კომპონენტები ყენდება მომხმარებლის მონაცემთა საქაღალდეში და გამოიყენება მხოლოდ მაშინ, երբ სისტემური ინსტრუმენტი არ არის."
+
+#: rustconn/src/dialogs/flatpak_components.rs
+msgid "Verified against a pinned SHA256 checksum."
+msgstr "დამოწმებულია მიმაგრებული SHA256 საკონტროლო ჯამით."
+
+#: rustconn/src/dialogs/flatpak_components.rs
+msgid "Checksum fetched from the vendor at install time; this catches corruption, not a compromised vendor."
+msgstr "საკონტროლო ჯამი ინსტალაციისას მწარმოებლისგან მოდის; ის ავლენს დაზიანებას და არაскомპრომეტირებულ მწარმოებელს."
+
+#: rustconn/src/dialogs/install_client.rs
+msgid "Install in RustConn"
+msgstr "RustConn-ში დაყენება"

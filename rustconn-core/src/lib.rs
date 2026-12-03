@@ -152,7 +152,7 @@ pub use cli_download::{
     InstallMethod, NativeArch, NativeBuild, NativeOs, PYWINRM_COMPONENT, can_install_here,
     get_arch, get_available_components, get_cli_install_dir, get_component,
     get_components_by_category, get_installation_status, get_pinned_versions,
-    get_user_friendly_error, install_component, uninstall_component,
+    get_user_friendly_error, install_component, is_managed_path, uninstall_component,
 };
 pub use cluster::{Cluster, ClusterError, ClusterManager, ClusterResult};
 pub use config::{

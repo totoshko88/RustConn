@@ -17412,3 +17412,19 @@ msgstr "Execute este comando num terminal:"
 #: rustconn/src/dialogs/install_client.rs:68
 msgid "{} is required"
 msgstr "{} é necessário"
+
+#: rustconn/src/dialogs/flatpak_components.rs
+msgid "Managed components are installed in your user data directory and used only when the system tool is missing."
+msgstr "Os componentes geridos são instalados no diretório de dados do utilizador e usados apenas quando a ferramenta do sistema está em falta."
+
+#: rustconn/src/dialogs/flatpak_components.rs
+msgid "Verified against a pinned SHA256 checksum."
+msgstr "Verificado com uma soma de verificação SHA256 fixada."
+
+#: rustconn/src/dialogs/flatpak_components.rs
+msgid "Checksum fetched from the vendor at install time; this catches corruption, not a compromised vendor."
+msgstr "A soma de verificação é obtida do fornecedor durante a instalação; deteta corrupção, não um fornecedor comprometido."
+
+#: rustconn/src/dialogs/install_client.rs
+msgid "Install in RustConn"
+msgstr "Instalar no RustConn"

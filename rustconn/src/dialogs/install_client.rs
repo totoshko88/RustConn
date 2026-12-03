@@ -62,8 +62,11 @@ pub(crate) struct InstallClientText {
     /// The documentation link, when the component has an anchor.
     pub docs_url: Option<String>,
     /// Whether the sandbox can download the component from the app, which
-    /// adds the Open Components button.
+    /// adds the Components button.
     pub in_app_download: bool,
+    /// Whether a native managed install is available, which adds the
+    /// "Install in RustConn" button.
+    pub managed: bool,
 }
 
 /// Builds the dialog text from a missing client, its plan and the sandbox.
@@ -96,6 +99,7 @@ pub(crate) fn install_client_text(
         commands,
         docs_url: plan.docs.map(|anchor| docs_url(anchor, release_tag)),
         in_app_download: plan.in_app_download,
+        managed: plan.managed,
     }
 }
 
@@ -225,9 +229,17 @@ pub(crate) fn present_missing_client_with_host(
 
     // In a sandbox the registry cannot give a command; when the component can
     // be downloaded in the app, offer the Components dialog instead of a dead
-    // end. The dialog closes first, so there is no stacked dialog.
-    if text.in_app_download {
-        let components = Button::builder().label(i18n("Components")).build();
+    // end. On a native host the allow-list offers the managed install. The
+    // dialog closes first, so there is no stacked dialog.
+    let components_label = if text.managed {
+        Some(i18n("Install in RustConn"))
+    } else if text.in_app_download {
+        Some(i18n("Components"))
+    } else {
+        None
+    };
+    if let Some(label) = components_label {
+        let components = Button::builder().label(label).build();
         let dialog_weak = dialog.downgrade();
         let components_window = window.clone();
         components.connect_clicked(move |_| {
@@ -433,6 +445,18 @@ mod tests {
             "kubectl can be downloaded from inside the app (Components)."
         );
         assert!(!plan(vec!["sudo apt install mosh"], None, None).in_app_download);
+    }
+
+    #[test]
+    fn text_flags_a_native_managed_install() {
+        let mut managed = plan(
+            vec![],
+            Some("docs/USER_GUIDE.md#kubernetes-shell"),
+            Some("No package-manager command is known for kubectl."),
+        );
+        managed.managed = true;
+        let text = install_client_text(&client("kubectl"), &managed, SandboxKind::None, None);
+        assert!(text.managed);
     }
 
     /// A sandbox never shows a command, even if a plan carried one, and the

@@ -17298,3 +17298,19 @@ msgstr "Бұл команданы терминалда орындаңыз:"
 #: rustconn/src/dialogs/install_client.rs:68
 msgid "{} is required"
 msgstr "{} қажет"
+
+#: rustconn/src/dialogs/flatpak_components.rs
+msgid "Managed components are installed in your user data directory and used only when the system tool is missing."
+msgstr "Басқарылатын компоненттер пайдаланушының деректер қалтасына орнатылады және тек жүйелік құрал болмаған кезде қолданылады."
+
+#: rustconn/src/dialogs/flatpak_components.rs
+msgid "Verified against a pinned SHA256 checksum."
+msgstr "Бекітілген SHA256 бақылау сомасымен расталды."
+
+#: rustconn/src/dialogs/flatpak_components.rs
+msgid "Checksum fetched from the vendor at install time; this catches corruption, not a compromised vendor."
+msgstr "Бақылау сомасы орнату кезінде жеткізушіден алынады; ол бүлінуді анықтайды, жеткізушінің бұзылуын емес."
+
+#: rustconn/src/dialogs/install_client.rs
+msgid "Install in RustConn"
+msgstr "RustConn-ға орнату"

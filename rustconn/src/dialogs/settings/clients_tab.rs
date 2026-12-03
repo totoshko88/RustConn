@@ -668,6 +668,25 @@ fn update_client_row(
         new_row.add_suffix(&embedded_label);
     }
 
+    // Which copy is in use: the managed dir or a system install. Native only;
+    // a sandbox has no system copy to distinguish.
+    if client.installed
+        && !rustconn_core::is_sandboxed()
+        && let Some(path) = client.path.as_deref()
+    {
+        let managed = rustconn_core::cli_download::is_managed_path(std::path::Path::new(path));
+        let copy_label = Label::builder()
+            .label(if managed {
+                i18n("RustConn")
+            } else {
+                i18n("System")
+            })
+            .valign(Align::Center)
+            .css_classes(["dim-label"])
+            .build();
+        new_row.add_suffix(&copy_label);
+    }
+
     // Install... only where the existing detection reports a missing client
     // that has no embedded fallback. The button uses the row's own detection,
     // never the registry probe (F5: on macOS keepassxc-cli lives in the .app,
@@ -1057,17 +1076,28 @@ fn registry_binary(id: &str) -> Option<&'static rustconn_core::protocol::Binary>
         .first()
 }
 
-/// Finds a command in the Flatpak CLI directory or the shared resolver's search
-/// path, which ends with `~/bin`, `~/.local/bin` and `~/.cargo/bin`.
+/// Finds a command in the managed CLI directory or the shared resolver's
+/// search path, which ends with `~/bin`, `~/.local/bin` and `~/.cargo/bin`.
+///
+/// A sandbox has no system copy, so the managed dir stays first there.
+/// Natively the shared resolver is system-first and falls back to the managed
+/// dir only when the system has no such tool.
 fn find_command(command: &str) -> Option<PathBuf> {
-    // First check Flatpak CLI directory (for components installed via Flatpak Components dialog)
-    if let Some(path) = find_in_flatpak_cli_dir(command) {
+    if rustconn_core::is_sandboxed()
+        && let Some(path) = find_in_flatpak_cli_dir(command)
+    {
         return Some(path);
     }
 
     // PATH, plus the sandbox and Homebrew directories the shared resolver knows
     // about. Resolved in process rather than by spawning `which` (#303).
-    rustconn_core::which::find_in_path(command)
+    if let Some(path) = rustconn_core::which::find_in_path(command) {
+        return Some(path);
+    }
+
+    // Component-specific layouts (custom installers) that are not on the
+    // managed search path.
+    find_in_flatpak_cli_dir(command)
 }
 
 /// Finds a command in Flatpak CLI installation directory
