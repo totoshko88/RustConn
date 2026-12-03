@@ -634,6 +634,15 @@ fn build_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
         // any widget references held by tray state callbacks.
         tray_shutdown.borrow_mut().take();
 
+        // The persistent Bitwarden CLI ("Keep the CLI running") serves the
+        // unlocked vault on a loopback port. Its child is `kill_on_drop`, but
+        // it lives in a static, which is never dropped, so without this it
+        // outlived RustConn. Never blocks; a child busy with a vault op at
+        // this moment is left to that op, as on screen lock.
+        if rustconn_core::secret::stop_serve_on_lock() {
+            tracing::info!("stopped the persistent Bitwarden CLI");
+        }
+
         // The SSH ControlMaster sockets and the agent keys are closed on their
         // own threads (both can hang on something outside the process and touch
         // no application state) while the persistence flush runs here at once,
@@ -678,6 +687,19 @@ fn build_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
             tracing::warn!(?outcome, "A shutdown step did not finish cleanly");
         }
     });
+
+    // Logout, `kill` and Ctrl+C in the launching terminal leave the way a
+    // confirmed Quit does, so the handler above runs for them too. Nobody is
+    // there to answer the open-sessions question, so it is not asked.
+    {
+        let app_weak = app.downgrade();
+        let state = state.clone();
+        let sidebar = window.sidebar_rc();
+        let notebook = window.notebook_rc();
+        crate::shutdown::quit_on_termination_signals(move || {
+            quit_now(&app_weak, &state, &sidebar, &notebook);
+        });
+    }
 
     // Present window immediately — no waiting for secret backends
     window.present();
@@ -1930,6 +1952,31 @@ fn follow_reduced_motion() {
     crate::utils::add_css_provider(&provider, gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
 }
 
+/// Quits without asking: saves the expanded groups, ends every session, then
+/// `app.quit()` runs `connect_shutdown`. The Quit action calls it once the user
+/// has confirmed; a termination signal calls it directly.
+fn quit_now(
+    app: &glib::WeakRef<adw::Application>,
+    state: &SharedAppState,
+    sidebar: &Rc<crate::sidebar::ConnectionSidebar>,
+    notebook: &crate::window::types::SharedNotebook,
+) {
+    // Save expanded groups state
+    let expanded = sidebar.get_expanded_groups();
+    if let Ok(mut state_ref) = state.try_borrow_mut() {
+        let _ = state_ref.update_expanded_groups(expanded);
+    }
+    // Ctrl+Q and a termination signal bypass the window's close_request
+    // entirely, so the whole session teardown has to run here too: external
+    // viewers (#209), session children (#304) and detached windows (#236).
+    // Shared with close_request and idempotent, so both firing for one quit
+    // is fine.
+    crate::window::shutdown_sessions_for_exit(notebook);
+    if let Some(app) = app.upgrade() {
+        app.quit();
+    }
+}
+
 /// Sets up application-level actions
 fn setup_app_actions(
     app: &adw::Application,
@@ -1953,21 +2000,7 @@ fn setup_app_actions(
         let sidebar_rc = sidebar_rc.clone();
         let notebook_for_do_quit = std::rc::Rc::clone(&notebook_for_quit);
 
-        let do_quit = move || {
-            // Save expanded groups state
-            let expanded = sidebar_rc.get_expanded_groups();
-            if let Ok(mut state_ref) = state_clone.try_borrow_mut() {
-                let _ = state_ref.update_expanded_groups(expanded);
-            }
-            // Ctrl+Q bypasses the window's close_request entirely, so the whole
-            // session teardown has to run here too: external viewers (#209),
-            // session children (#304) and detached windows (#236). Shared with
-            // close_request and idempotent, so both firing for one quit is fine.
-            crate::window::shutdown_sessions_for_exit(&notebook_for_do_quit);
-            if let Some(app) = app_weak.upgrade() {
-                app.quit();
-            }
-        };
+        let do_quit = move || quit_now(&app_weak, &state_clone, &sidebar_rc, &notebook_for_do_quit);
 
         // Confirm before quitting with open sessions (GNOME HIG) — Ctrl+Q goes
         // through app.quit() and bypasses close_request, so the same

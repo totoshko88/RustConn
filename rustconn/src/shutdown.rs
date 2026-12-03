@@ -8,14 +8,105 @@
 //! neither delay nor cancel the flush; the caller only waits for the two steps
 //! afterwards, up to a shared budget, and then leaves them behind: the process
 //! is exiting.
+//!
+//! [`quit_on_termination_signals`] makes SIGTERM, SIGINT and SIGHUP reach the
+//! same shutdown instead of ending the process on the spot.
 
 use std::sync::mpsc::{self, Receiver};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use gtk4::glib;
+
 /// How long [`run`] waits, in total, for the two background steps once the
 /// flush is done. A socket step with many hung masters needs 3 s per batch of 10.
 pub(crate) const STEP_BUDGET: Duration = Duration::from_secs(10);
+
+/// How long a quit started by a termination signal may take before the
+/// watchdog ends the process anyway. Longer than [`STEP_BUDGET`], so a slow
+/// shutdown that is still within its own bounds gets to finish.
+const SIGNAL_QUIT_BUDGET: Duration = Duration::from_secs(15);
+
+/// The watchdog's exit status: 128 + SIGTERM, what the default action reports.
+const WATCHDOG_EXIT_STATUS: i32 = 143;
+
+/// Turns SIGTERM, SIGINT and SIGHUP into `quit`, run on the GTK main loop.
+///
+/// Logout (systemd stops the application's scope with SIGTERM), `kill`, Ctrl+C
+/// in the launching terminal and closing that terminal used to end the process
+/// with the default action, so `connect_shutdown` never ran: the last changes
+/// were not written, and the SSH keys RustConn added stayed in the agent. Each
+/// signal is now logged, and the first one calls `quit`.
+///
+/// Tokio's handler stays installed for the life of the process, so a second
+/// signal no longer ends it. The first one therefore also starts a watchdog
+/// thread that exits with status 143 if the process is still alive
+/// [`SIGNAL_QUIT_BUDGET`] later, whether the shutdown hangs or the main loop
+/// is blocked and never runs `quit` at all.
+///
+/// Call it on the GTK thread, inside the runtime `main` builds and enters.
+pub(crate) fn quit_on_termination_signals(quit: impl FnOnce() + 'static) {
+    use tokio::signal::unix::{SignalKind, signal};
+
+    // `signal()` and `spawn` panic outside a runtime; refuse instead.
+    let Ok(runtime) = tokio::runtime::Handle::try_current() else {
+        tracing::warn!("no async runtime: termination signals will skip the shutdown steps");
+        return;
+    };
+    let (tx, rx) = async_channel::bounded::<()>(1);
+    for (kind, name) in [
+        (SignalKind::terminate(), "SIGTERM"),
+        (SignalKind::interrupt(), "SIGINT"),
+        (SignalKind::hangup(), "SIGHUP"),
+    ] {
+        let mut stream = match signal(kind) {
+            Ok(stream) => stream,
+            Err(e) => {
+                tracing::warn!(%e, signal = name, "cannot handle a termination signal");
+                continue;
+            }
+        };
+        let tx = tx.clone();
+        runtime.spawn(async move {
+            if stream.recv().await.is_some() {
+                tracing::info!(
+                    signal = name,
+                    "termination signal: quitting through the shutdown path"
+                );
+                start_quit_watchdog();
+                // Full or closed: an earlier signal has already asked to quit.
+                let _ = tx.try_send(());
+            }
+        });
+    }
+    glib::spawn_future_local(async move {
+        // An error means no signal could be handled, so none will arrive.
+        if rx.recv().await.is_ok() {
+            quit();
+        }
+    });
+}
+
+/// Starts the thread that ends a signal-started quit after
+/// [`SIGNAL_QUIT_BUDGET`]. Only the first call starts one.
+fn start_quit_watchdog() {
+    static STARTED: std::sync::Once = std::sync::Once::new();
+    STARTED.call_once(|| {
+        let started = thread::Builder::new()
+            .name("quit-watchdog".into())
+            .spawn(|| {
+                thread::sleep(SIGNAL_QUIT_BUDGET);
+                tracing::warn!(
+                    budget = ?SIGNAL_QUIT_BUDGET,
+                    "the quit after a termination signal did not finish; exiting"
+                );
+                std::process::exit(WATCHDOG_EXIT_STATUS);
+            });
+        if let Err(e) = started {
+            tracing::warn!(%e, "no quit watchdog: a hung shutdown will not be cut short");
+        }
+    });
+}
 
 /// How a background step ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
