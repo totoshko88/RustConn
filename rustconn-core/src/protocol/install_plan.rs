@@ -26,6 +26,17 @@ pub enum HostOs {
     MacOs,
 }
 
+/// CPU architecture of the host, for native managed-install availability.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HostArch {
+    /// 64-bit x86.
+    X86_64,
+    /// 64-bit ARM.
+    Aarch64,
+    /// An architecture EC-3a does not target.
+    Other,
+}
+
 /// Confinement the application runs in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SandboxKind {
@@ -51,6 +62,8 @@ pub struct HostInfo {
     /// Those distributions lack Fedora's packages, so a plan gives notes
     /// rather than Fedora commands.
     pub rhel_family: bool,
+    /// CPU architecture, used for native managed-install availability.
+    pub arch: HostArch,
 }
 
 impl HostInfo {
@@ -90,11 +103,19 @@ impl HostInfo {
         let rhel_family = os_release
             .as_deref()
             .is_some_and(rhel_family_from_os_release);
+        let arch = if cfg!(target_arch = "x86_64") {
+            HostArch::X86_64
+        } else if cfg!(target_arch = "aarch64") {
+            HostArch::Aarch64
+        } else {
+            HostArch::Other
+        };
         Self {
             os,
             package_manager,
             sandbox,
             rhel_family,
+            arch,
         }
     }
 }
@@ -155,21 +176,43 @@ pub struct InstallPlan {
     pub docs: Option<&'static str>,
     /// Untranslated explanation, present whenever `commands` is empty.
     pub note: Option<String>,
-    /// Whether RustConn can install it itself. Always `false` until managed
-    /// installs exist outside the Flatpak and Snap Components dialog.
+    /// Whether RustConn can install a managed copy of it on this native host.
+    /// False in a sandbox and on hosts without native managed installs.
     pub managed: bool,
-    /// Whether the Components dialog can download it inside this sandbox.
-    /// Always `false` on a native host, where the installer refuses.
+    /// Whether the Components dialog can download it here: inside a sandbox
+    /// for components that work there, or natively for the allow-list.
     pub in_app_download: bool,
 }
 
+/// Whether component `id` is on the native managed allow-list for `host`.
+fn native_managed(id: &str, host: HostInfo) -> bool {
+    if host.sandbox != SandboxKind::None {
+        return false;
+    }
+    let os = match host.os {
+        HostOs::Linux => crate::cli_download::NativeOs::Linux,
+        HostOs::MacOs => return false,
+    };
+    let arch = match host.arch {
+        HostArch::X86_64 => crate::cli_download::NativeArch::X86_64,
+        HostArch::Aarch64 => crate::cli_download::NativeArch::Aarch64,
+        HostArch::Other => return false,
+    };
+    DOWNLOADABLE_COMPONENTS
+        .iter()
+        .any(|component| component.id == id && component.is_natively_installable_for(os, arch))
+}
+
 /// Whether component `id` can be downloaded by the Components dialog on
-/// `host`: only inside a sandbox, and only for components that work there.
+/// `host`: in a sandbox for components that work there, or natively for the
+/// allow-list.
 fn in_app_download(id: &str, host: HostInfo) -> bool {
-    host.sandbox != SandboxKind::None
-        && DOWNLOADABLE_COMPONENTS
-            .iter()
-            .any(|component| component.id == id && component.works_in_sandbox)
+    if host.sandbox == SandboxKind::None {
+        return native_managed(id, host);
+    }
+    DOWNLOADABLE_COMPONENTS
+        .iter()
+        .any(|component| component.id == id && component.works_in_sandbox)
 }
 
 /// The install plan of component `id` on `host`. `None` for an unknown id.
@@ -196,7 +239,7 @@ pub fn install_plan(id: &str, host: &HostInfo) -> Option<InstallPlan> {
         commands,
         docs: spec.doc_anchor,
         note,
-        managed: false,
+        managed: native_managed(id, *host),
         in_app_download: in_app_download(id, *host),
     })
 }
@@ -321,6 +364,7 @@ mod tests {
             package_manager,
             sandbox,
             rhel_family: false,
+            arch: HostArch::X86_64,
         }
     }
 
@@ -375,7 +419,7 @@ mod tests {
                 "`{}`: a plan with commands needs no note",
                 spec.id
             );
-            assert!(!plan.managed);
+            assert_eq!(plan.managed, native_managed(spec.id, *host));
         }
     }
 
@@ -627,10 +671,12 @@ mod tests {
     /// The Components dialog flag follows the downloadable registry and the
     /// sandbox, not the text of the note.
     #[test]
-    fn install_plan_in_app_download_only_in_a_sandbox_for_sandbox_components() {
+    fn install_plan_in_app_download_in_a_sandbox_and_on_the_native_allow_list() {
         assert!(install_plan("kubectl", &FLATPAK).unwrap().in_app_download);
         assert!(install_plan("kubectl", &SNAP).unwrap().in_app_download);
-        assert!(!install_plan("kubectl", &DEBIAN).unwrap().in_app_download);
+        // Native Linux: the allow-list is downloadable in the app too.
+        assert!(install_plan("kubectl", &DEBIAN).unwrap().in_app_download);
+        // macOS managed installs are EC-3b.
         assert!(!install_plan("kubectl", &MACOS).unwrap().in_app_download);
         // evil-winrm is not a downloaded component and vncviewer is host-only.
         assert!(
@@ -640,6 +686,53 @@ mod tests {
         );
         assert!(!install_plan("vncviewer", &FLATPAK).unwrap().in_app_download);
         assert!(!install_plan("mosh", &FLATPAK).unwrap().in_app_download);
+    }
+
+    /// `managed` is the native allow-list only; the sandbox uses
+    /// `in_app_download` and keeps `managed` false.
+    #[test]
+    fn install_plan_managed_is_the_native_allow_list() {
+        for id in [
+            "vncviewer",
+            "tsh",
+            "boundary",
+            "hoop",
+            "bw",
+            "pass-cli",
+            "kubectl",
+        ] {
+            let plan = install_plan(id, &DEBIAN).unwrap();
+            assert!(plan.managed, "{id}");
+            assert!(plan.in_app_download, "{id}");
+        }
+        for id in [
+            "aws",
+            "session-manager-plugin",
+            "gcloud",
+            "cloudflared",
+            "op",
+            "az",
+            "oci",
+            "pywinrm",
+            "tailscale",
+            "evil-winrm",
+            "mosh",
+            "ssh",
+        ] {
+            let plan = install_plan(id, &DEBIAN).unwrap();
+            assert!(!plan.managed, "{id}");
+            assert!(!plan.in_app_download, "{id}");
+        }
+        assert!(!install_plan("kubectl", &FLATPAK).unwrap().managed);
+        assert!(!install_plan("kubectl", &MACOS).unwrap().managed);
+        // aarch64 has no bw or vncviewer build.
+        let arm = HostInfo {
+            arch: HostArch::Aarch64,
+            ..DEBIAN
+        };
+        assert!(!install_plan("bw", &arm).unwrap().managed);
+        assert!(!install_plan("vncviewer", &arm).unwrap().managed);
+        assert!(install_plan("kubectl", &arm).unwrap().managed);
     }
 
     #[test]

@@ -395,6 +395,7 @@ mod tests {
             package_manager: Some(PackageManager::Apt),
             sandbox: SandboxKind::None,
             rhel_family: false,
+            arch: rustconn_core::protocol::HostArch::X86_64,
         };
         for (site, id, protocol) in WIRED_LAUNCHERS {
             let client =
