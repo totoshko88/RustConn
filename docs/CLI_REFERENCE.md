@@ -23,9 +23,9 @@ For Flatpak, create a shell alias to save typing (see [Flatpak Usage](#flatpak-u
 |-------------|----------|
 | `--no-default-features` | Headless management commands only: config, list/show, add/update/delete, import/export, groups, tags, templates, clusters, variables, sync metadata, stats, shell completions |
 | Default (`keepass-verify`) | The headless commands above **plus** `secret verify-keepass` (including `--yubikey`), which only shells out to `keepassxc-cli` and needs no system keyring |
-| `client-launch` | Optional launch paths such as `connect` and desktop file-manager integration |
+| `client-launch` | Optional launch paths: `connect`, `report`, and the desktop file-manager mode of `sftp` |
 | `secret-management` | The keyring-backed `secret` commands (`get`/`set`/`delete`/`status`) and system keyring support (`oo7` / Keychain); implies `keepass-verify` |
-| `full` | `client-launch` + `secret-management` |
+| `full` (same as `desktop-integration`) | `client-launch` + `secret-management`; what the packaged builds use |
 
 ---
 
@@ -99,7 +99,7 @@ Commands that list or display data support three output formats:
 
 When stdout is not a terminal (piped or redirected) **and no `--format` was given**, the format automatically switches from `table` to `json` for scripting convenience. An **explicit** `--format` value is always honoured verbatim: `--format table` stays a table even in a pipe (so `rustconn-cli list --format table | grep` keeps working), and `--format json`/`--format csv` are emitted as asked. Long table output is paged through `less` when available.
 
-Commands supporting `--format`: `list`, `show`, `test`, `stats`, `group list`, `group show`, `snippet list`, `template list`, `cluster list`, `var list`, `smart-folder list`, `dynamic-folder list`, `recording list`, `sync list`, `history list`, `tag list`, `monitor metrics`.
+Commands supporting `--format`: `list`, `show`, `test`, `report`, `stats`, `group list`, `group show`, `snippet list`, `template list`, `cluster list`, `var list`, `smart-folder list`, `dynamic-folder list`, `recording list`, `sync list`, `history list`, `tag list`, `monitor metrics`. (`export` and `import` take `--format` too, but there it names the file format.)
 
 ---
 
@@ -187,6 +187,8 @@ Options:
 | `--resolution` | — | RDP resolution (e.g. `1920x1080`) |
 | `--color-depth` | — | RDP color depth: 8, 15, 16, 24, or 32 |
 | `--disable-nla` | — | Disable Network Level Authentication (RDP only) |
+| `--kerberos` | — | Sign in to NLA (CredSSP) with Kerberos instead of NTLM, as Active Directory *Protected Users* accounts require (RDP only). Needs NLA and the server's DNS name, not an IP address; see [Kerberos Authentication](USER_GUIDE.md#kerberos-authentication-protected-users) |
+| `--kdc-address` | — | KDC for `--kerberos`: a domain controller or an MS-KKDCP proxy, e.g. `dc1.example.com`, `tcp://dc1.example.com:88` or `https://gw.example.com/KdcProxy`. Empty leaves it to the KDC discovery order. Checked when the connection is saved |
 | `--keyboard-layout` | — | RDP keyboard layout override (Windows KLID) |
 | `--audio-redirect` | — | Enable audio redirection (RDP only; shorthand for `--audio-mode local`) |
 | `--audio-mode` | — | Where RDP session audio is played: `local`, `remote`, or `none` (RDP only). Preferred over `--audio-redirect` |
@@ -334,7 +336,7 @@ host stays empty. The rules are the GUI editor's: without `--busybox` a pod is
 required, and `--busybox` cannot be combined with `--pod`, `-H` or `--container`.
 A Kubernetes flag on any other protocol is an error.
 
-**Zero Trust examples:**
+#### Zero Trust examples
 
 ```bash
 # AWS SSM (the --host must be an EC2 instance ID, validated at add time)
@@ -400,7 +402,7 @@ Zero Trust provider flags:
 echo "s3cret" | rustconn-cli add -n "Prod" -H prod.example.com -u admin --password-stdin
 ```
 
-The connection's password source is set to `Vault`, so a later connect reads the credential back. This flag requires a build with the `secret-management` feature (the `full`/`desktop-integration` feature sets enable it); without it the command fails and names the feature rather than dropping the password. To set or change a password on an existing connection, use [`secret set`](#secret--manage-credentials).
+The connection's password source is set to `Vault`, so a later connect reads the credential back. This flag requires a build with the `secret-management` feature (the `full`/`desktop-integration` feature sets enable it); without it the command fails and names the feature rather than dropping the password. To set or change a password on an existing connection, use [`secret set`](#secret--manage-secret-backends).
 
 #### Bulk add from a file
 
@@ -811,7 +813,7 @@ A format that cannot hold some connections skips them and prints one line,
 | `ssh-config` | OpenSSH config format |
 | `remmina` | Remmina `.remmina` files |
 | `asbru` | Asbru-CM YAML |
-| `royal-ts` | Royal TS JSON (`.rtsz`) |
+| `royal-ts` | Royal TS XML document (`.rtsz`) — SSH, RDP and VNC; other protocols are skipped |
 | `moba-xterm` | MobaXterm sessions (`.mxtsessions`) — exports SSH, SFTP, RDP, VNC, Telnet, Serial, MOSH and Web (as a Browser session); SPICE, Zero Trust and Kubernetes are skipped |
 | `secure-crt` | SecureCRT session format (`.ini` directory) |
 | `rdp-file` | Microsoft Remote Desktop files (`.rdp` directory, one file per connection) — RDP connections only, everything else is skipped |
@@ -1419,14 +1421,17 @@ rustconn-cli monitor metrics "Server"                # Show current config
 rustconn-cli monitor metrics "Server" --format json  # JSON output
 ```
 
----
+### report — Collect a read-only device report over SSH
 
-## Device Reports
+Available only when `rustconn-cli` is built with `--features client-launch` or
+`--features full`.
 
 `rustconn-cli report <kind> [CONNECTION…] [--tag TAG] [--group GROUP] [--format table|json|csv]`
 runs one read-only `show` command on every selected SSH connection, parses
 each host's output into rows and prints all hosts as one document. The first
-column is always `connection`. Available kinds:
+column is always `connection`. Name the connections (names, UUIDs or name
+prefixes; duplicates collapse), or give `--tag` or `--group` instead, which
+are used only when no names are given. Available kinds:
 
 | Kind | Command | Rows |
 |------|---------|------|
