@@ -119,7 +119,9 @@ pub(super) async fn install_kubectl(
         });
     }
 
-    let bytes = download_with_progress(&download_url, &progress_callback, &cancel_token).await?;
+    let bytes = download_with_progress(&download_url, &progress_callback, &cancel_token)
+        .await?
+        .into_bytes()?;
 
     if cancel_token.is_cancelled() {
         return Err(CliDownloadError::Cancelled);
@@ -221,7 +223,9 @@ pub(super) async fn install_teleport(
         });
     }
 
-    let bytes = download_with_progress(&download_url, &progress_callback, &cancel_token).await?;
+    let bytes = download_with_progress(&download_url, &progress_callback, &cancel_token)
+        .await?
+        .into_bytes()?;
 
     if cancel_token.is_cancelled() {
         return Err(CliDownloadError::Cancelled);
@@ -335,7 +339,9 @@ pub(super) async fn install_tailscale(
         });
     }
 
-    let bytes = download_with_progress(&download_url, &progress_callback, &cancel_token).await?;
+    let bytes = download_with_progress(&download_url, &progress_callback, &cancel_token)
+        .await?
+        .into_bytes()?;
 
     if cancel_token.is_cancelled() {
         return Err(CliDownloadError::Cancelled);
@@ -448,7 +454,9 @@ pub(super) async fn install_boundary(
         });
     }
 
-    let bytes = download_with_progress(&download_url, &progress_callback, &cancel_token).await?;
+    let bytes = download_with_progress(&download_url, &progress_callback, &cancel_token)
+        .await?
+        .into_bytes()?;
 
     if cancel_token.is_cancelled() {
         return Err(CliDownloadError::Cancelled);
@@ -555,7 +563,9 @@ pub(super) async fn install_hoop(
         });
     }
 
-    let bytes = download_with_progress(&download_url, &progress_callback, &cancel_token).await?;
+    let bytes = download_with_progress(&download_url, &progress_callback, &cancel_token)
+        .await?
+        .into_bytes()?;
 
     if cancel_token.is_cancelled() {
         return Err(CliDownloadError::Cancelled);
@@ -725,7 +735,9 @@ pub(super) async fn install_proton_pass(
         });
     }
 
-    let bytes = download_with_progress(&release.url, &progress_callback, &cancel_token).await?;
+    let bytes = download_with_progress(&release.url, &progress_callback, &cancel_token)
+        .await?
+        .into_bytes()?;
 
     if cancel_token.is_cancelled() {
         return Err(CliDownloadError::Cancelled);

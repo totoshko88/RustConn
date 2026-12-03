@@ -155,6 +155,13 @@ pub enum CliDownloadError {
     /// Component not available for download
     #[error("Component not available for download: {0}")]
     NotAvailable(String),
+
+    /// Download larger than the size ceiling
+    #[error("Download exceeds the {limit} byte size limit")]
+    TooLarge {
+        /// Maximum accepted size in bytes
+        limit: u64,
+    },
 }
 
 /// Result type for CLI download operations
@@ -621,6 +628,9 @@ pub fn get_user_friendly_error(error: &CliDownloadError) -> String {
         CliDownloadError::Cancelled => "Installation was cancelled.".to_string(),
         CliDownloadError::NotAvailable(name) => {
             format!("{name} is not available for download.")
+        }
+        CliDownloadError::TooLarge { .. } => {
+            "The download is larger than the allowed size limit.".to_string()
         }
     }
 }

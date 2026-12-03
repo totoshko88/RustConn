@@ -26,7 +26,9 @@ pub(super) async fn install_download_component(
     }
 
     // Download with progress
-    let bytes = download_with_progress(url, &progress_callback, &cancel_token).await?;
+    let bytes = download_with_progress(url, &progress_callback, &cancel_token)
+        .await?
+        .into_bytes()?;
 
     // Check cancellation before verification
     if cancel_token.is_cancelled() {

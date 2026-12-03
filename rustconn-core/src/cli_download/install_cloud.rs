@@ -25,7 +25,9 @@ pub(super) async fn install_gcloud(
         });
     }
 
-    let bytes = download_with_progress(url, &progress_callback, &cancel_token).await?;
+    let bytes = download_with_progress(url, &progress_callback, &cancel_token)
+        .await?
+        .into_bytes()?;
 
     if cancel_token.is_cancelled() {
         return Err(CliDownloadError::Cancelled);
@@ -141,7 +143,9 @@ pub(super) async fn install_aws_cli(
         });
     }
 
-    let bytes = download_with_progress(url, &progress_callback, &cancel_token).await?;
+    let bytes = download_with_progress(url, &progress_callback, &cancel_token)
+        .await?
+        .into_bytes()?;
 
     if cancel_token.is_cancelled() {
         return Err(CliDownloadError::Cancelled);
@@ -312,7 +316,9 @@ pub(super) async fn install_bitwarden(
         });
     }
 
-    let bytes = download_with_progress(&download_url, &progress_callback, &cancel_token).await?;
+    let bytes = download_with_progress(&download_url, &progress_callback, &cancel_token)
+        .await?
+        .into_bytes()?;
 
     if cancel_token.is_cancelled() {
         return Err(CliDownloadError::Cancelled);
@@ -420,7 +426,9 @@ pub(super) async fn install_1password(
         });
     }
 
-    let bytes = download_with_progress(&download_url, &progress_callback, &cancel_token).await?;
+    let bytes = download_with_progress(&download_url, &progress_callback, &cancel_token)
+        .await?
+        .into_bytes()?;
 
     if cancel_token.is_cancelled() {
         return Err(CliDownloadError::Cancelled);
