@@ -2176,7 +2176,7 @@ pub fn reconnect_generic_vte_in_place(
     // false makes the caller close and recreate it through the normal start
     // path, which prompts once. Prompting here would show a second dialog,
     // and returning true would reactivate monitoring on a dead session.
-    let telnet_missing = state.try_borrow().ok().is_some_and(|state_ref| {
+    let telnet_missing = state.try_borrow().is_ok_and(|state_ref| {
         state_ref.get_connection(connection_id).is_some_and(|conn| {
             matches!(
                 conn.protocol_config,

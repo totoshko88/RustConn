@@ -443,7 +443,7 @@ mod tests {
             std::fs::write(install_dir.join("stale"), b"old").expect("stale");
             let component = custom_component(id, subdir);
             let seen = std::rc::Rc::new(std::cell::RefCell::new(None));
-            let seen_by_installer = seen.clone();
+            let seen_by_installer = std::rc::Rc::clone(&seen);
             let root = subdir.split('/').next().unwrap();
 
             let path = runtime()
@@ -451,9 +451,9 @@ mod tests {
                     &component,
                     cli.path(),
                     move |dir| {
-                        let seen = seen_by_installer.clone();
+                        let seen = seen_by_installer;
                         async move {
-                            *seen.borrow_mut() = Some(dir.to_path_buf());
+                            *seen.borrow_mut() = Some(dir.clone());
                             let root = dir.join(root);
                             std::fs::create_dir_all(&root)?;
                             let binary = root.join("tool");
@@ -485,16 +485,16 @@ mod tests {
         let cli = tempfile::tempdir().expect("tempdir");
         let component = custom_component("kubectl", "kubectl");
         let seen = std::rc::Rc::new(std::cell::RefCell::new(None));
-        let seen_by_installer = seen.clone();
+        let seen_by_installer = std::rc::Rc::clone(&seen);
 
         let path = runtime()
             .block_on(update_managed_component_with(
                 &component,
                 cli.path(),
                 move |dir| {
-                    let seen = seen_by_installer.clone();
+                    let seen = seen_by_installer;
                     async move {
-                        *seen.borrow_mut() = Some(dir.to_path_buf());
+                        *seen.borrow_mut() = Some(dir.clone());
                         let root = dir.join("kubectl");
                         std::fs::create_dir_all(&root)?;
                         let binary = root.join("kubectl");
