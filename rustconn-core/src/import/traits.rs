@@ -288,16 +288,13 @@ impl ImportWarning {
 impl fmt::Display for ImportWarning {
     /// Renders the untranslated English message.
     ///
-    /// Placeholder substitution matches the GUI's `i18n_f` exactly, so a
-    /// warning reads the same in a log as it does in the dialog.
+    /// Placeholders are filled by [`crate::placeholders::fill`], the function the
+    /// GUI's `i18n_f` uses, so a warning reads the same in a log as it does in
+    /// the dialog.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let mut rendered = self.message().to_string();
-        for argument in self.arguments() {
-            if let Some(position) = rendered.find("{}") {
-                rendered.replace_range(position..position + 2, &argument);
-            }
-        }
-        f.write_str(&rendered)
+        let arguments = self.arguments();
+        let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();
+        f.write_str(&crate::placeholders::fill(self.message(), &arguments))
     }
 }
 

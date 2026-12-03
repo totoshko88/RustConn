@@ -353,7 +353,9 @@ pub fn i18n(msgid: &str) -> String {
 
 /// Translates a string with format arguments.
 ///
-/// Replaces `{}` placeholders left-to-right with the provided arguments.
+/// Replaces `{}` placeholders left-to-right with the provided arguments, through
+/// [`rustconn_core::placeholders::fill`]: an argument that contains `{}` is kept
+/// as it is.
 ///
 /// # Example
 ///
@@ -361,13 +363,7 @@ pub fn i18n(msgid: &str) -> String {
 /// let msg = i18n_f("Deleted '{}'", &[&connection_name]);
 /// ```
 pub fn i18n_f(msgid: &str, args: &[&str]) -> String {
-    let mut result = gettext(msgid);
-    for arg in args {
-        if let Some(pos) = result.find("{}") {
-            result.replace_range(pos..pos + 2, arg);
-        }
-    }
-    result
+    rustconn_core::placeholders::fill(&gettext(msgid), args)
 }
 
 /// Returns `text` followed by ` (key combination)`, or `text` alone without one.
@@ -416,15 +412,10 @@ pub fn ni18n(singular: &str, plural: &str, n: u32) -> String {
     ngettext(singular, plural, n)
 }
 
-/// Translates a string with singular/plural forms and format arguments.
+/// Translates a string with singular/plural forms and format arguments, filled
+/// like [`i18n_f`].
 pub fn ni18n_f(singular: &str, plural: &str, n: u32, args: &[&str]) -> String {
-    let mut result = ngettext(singular, plural, n);
-    for arg in args {
-        if let Some(pos) = result.find("{}") {
-            result.replace_range(pos..pos + 2, arg);
-        }
-    }
-    result
+    rustconn_core::placeholders::fill(&ngettext(singular, plural, n), args)
 }
 
 /// Available languages with their display names.

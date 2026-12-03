@@ -197,11 +197,10 @@ mod tray_impl {
                 Err(e) => e.into_inner(),
             };
             let description = if state.active_sessions > 0 {
-                let mut msg = gettext("{} active session(s)");
-                if let Some(pos) = msg.find("{}") {
-                    msg.replace_range(pos..pos + 2, &state.active_sessions.to_string());
-                }
-                msg
+                rustconn_core::placeholders::fill(
+                    &gettext("{} active session(s)"),
+                    &[&state.active_sessions.to_string()],
+                )
             } else {
                 gettext("No active sessions")
             };
@@ -315,10 +314,10 @@ mod tray_impl {
             items.push(MenuItem::Separator);
 
             if active_sessions > 0 {
-                let mut label = gettext("{} Active Session(s)");
-                if let Some(pos) = label.find("{}") {
-                    label.replace_range(pos..pos + 2, &active_sessions.to_string());
-                }
+                let label = rustconn_core::placeholders::fill(
+                    &gettext("{} Active Session(s)"),
+                    &[&active_sessions.to_string()],
+                );
                 items.push(MenuItem::Standard(StandardItem {
                     label,
                     enabled: false,
@@ -674,10 +673,10 @@ mod tray_macos_impl {
             {
                 let s = state.lock().unwrap_or_else(|e| e.into_inner());
                 if s.active_sessions > 0 {
-                    let mut label = gettext("{} Active Session(s)");
-                    if let Some(pos) = label.find("{}") {
-                        label.replace_range(pos..pos + 2, &s.active_sessions.to_string());
-                    }
+                    let label = rustconn_core::placeholders::fill(
+                        &gettext("{} Active Session(s)"),
+                        &[&s.active_sessions.to_string()],
+                    );
                     let _ = menu.append(&MenuItem::with_id(
                         muda::MenuId("active-sessions".into()),
                         &label,
