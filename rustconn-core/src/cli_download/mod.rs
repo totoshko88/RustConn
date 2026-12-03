@@ -33,7 +33,7 @@ mod install_pip;
 mod uninstall;
 mod update;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -419,8 +419,11 @@ pub fn get_arch() -> &'static str {
 ///
 /// - Flatpak: `~/.var/app/io.github.totoshko88.RustConn/cli/`
 /// - snap: `$SNAP_USER_DATA/cli/`
+/// - native Linux: `$XDG_DATA_HOME/rustconn/cli/` (usually
+///   `~/.local/share/rustconn/cli/`)
 ///
-/// Returns `None` outside a sandbox.
+/// Returns `None` on native systems without managed installs (macOS is
+/// EC-3b).
 #[must_use]
 pub fn get_cli_install_dir() -> Option<PathBuf> {
     if crate::flatpak::is_flatpak() {
@@ -435,7 +438,36 @@ pub fn get_cli_install_dir() -> Option<PathBuf> {
     }
 
     // In a snap, use the writable per-user data directory.
-    crate::snap::get_cli_install_dir()
+    if let Some(dir) = crate::snap::get_cli_install_dir() {
+        return Some(dir);
+    }
+
+    native_cli_install_dir()
+}
+
+/// Native Linux managed CLI directory.
+fn native_cli_install_dir() -> Option<PathBuf> {
+    if !cfg!(target_os = "linux") {
+        return None;
+    }
+    native_cli_dir_from(
+        std::env::var_os("XDG_DATA_HOME").map(PathBuf::from),
+        dirs::home_dir(),
+    )
+}
+
+/// Pure form of [`native_cli_install_dir`] for tests.
+fn native_cli_dir_from(xdg_data_home: Option<PathBuf>, home: Option<PathBuf>) -> Option<PathBuf> {
+    let base = xdg_data_home
+        .filter(|path| path.is_absolute())
+        .or_else(|| home.map(|home| home.join(".local/share")))?;
+    Some(base.join("rustconn").join("cli"))
+}
+
+/// Whether `path` is a managed copy inside the CLI install directory.
+#[must_use]
+pub fn is_managed_path(path: &Path) -> bool {
+    get_cli_install_dir().is_some_and(|dir| path.starts_with(dir))
 }
 
 /// Get all CLI directories that should be added to PATH
@@ -463,6 +495,7 @@ pub fn get_cli_path_dirs() -> Vec<PathBuf> {
         "bitwarden",
         "1password",
         "proton-pass",
+        "tigervnc",
         "tigervnc/usr/bin",
         "kubectl",
         "hoop",
@@ -530,12 +563,21 @@ pub fn get_extended_path() -> String {
         .collect::<Vec<_>>()
         .join(":");
 
+    join_extended_path(&cli_path, &current_path, crate::is_sandboxed())
+}
+
+/// Joins managed CLI dirs into `PATH` for child processes.
+///
+/// Sandbox prepends them; native appends them so the system tool wins.
+fn join_extended_path(cli_path: &str, current_path: &str, sandboxed: bool) -> String {
     if cli_path.is_empty() {
-        current_path
+        current_path.to_string()
     } else if current_path.is_empty() {
-        cli_path
-    } else {
+        cli_path.to_string()
+    } else if sandboxed {
         format!("{cli_path}:{current_path}")
+    } else {
+        format!("{current_path}:{cli_path}")
     }
 }
 
@@ -958,10 +1000,45 @@ mod tests {
     }
 
     #[test]
-    fn test_cli_install_dir_not_flatpak() {
-        if !crate::flatpak::is_flatpak() {
-            assert!(get_cli_install_dir().is_none());
+    fn test_cli_install_dir_outside_a_sandbox() {
+        if !crate::is_sandboxed() {
+            if cfg!(target_os = "linux") {
+                assert!(get_cli_install_dir().is_some());
+            } else {
+                assert!(get_cli_install_dir().is_none());
+            }
         }
+    }
+
+    #[test]
+    fn native_cli_dir_uses_xdg_then_home() {
+        assert_eq!(
+            native_cli_dir_from(Some(PathBuf::from("/xdg")), Some(PathBuf::from("/home/u"))),
+            Some(PathBuf::from("/xdg/rustconn/cli"))
+        );
+        // A relative XDG_DATA_HOME is invalid per the XDG spec.
+        assert_eq!(
+            native_cli_dir_from(
+                Some(PathBuf::from("relative/xdg")),
+                Some(PathBuf::from("/home/u"))
+            ),
+            Some(PathBuf::from("/home/u/.local/share/rustconn/cli"))
+        );
+        assert_eq!(native_cli_dir_from(None, None), None);
+    }
+
+    #[test]
+    fn extended_path_is_system_first_natively() {
+        assert_eq!(
+            join_extended_path("/managed", "/usr/bin", false),
+            "/usr/bin:/managed"
+        );
+        assert_eq!(
+            join_extended_path("/managed", "/usr/bin", true),
+            "/managed:/usr/bin"
+        );
+        assert_eq!(join_extended_path("", "/usr/bin", false), "/usr/bin");
+        assert_eq!(join_extended_path("/managed", "", false), "/managed");
     }
 
     #[test]

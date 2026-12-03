@@ -503,12 +503,18 @@ pub fn resolve_bw_cmd() -> String {
 
     let mut candidates: Vec<String> = vec![];
 
-    // Flatpak CLI directory
-    if let Some(cli_dir) = crate::cli_download::get_cli_install_dir() {
-        let flatpak_bw = cli_dir.join("bitwarden").join("bw");
-        if flatpak_bw.exists() {
-            candidates.push(flatpak_bw.to_string_lossy().to_string());
-        }
+    // Managed CLI directory. In a sandbox it is the only copy, so it stays
+    // first. Natively it is a fallback: the system tool wins.
+    let managed = crate::cli_download::get_cli_install_dir().and_then(|cli_dir| {
+        let managed = cli_dir.join("bitwarden").join("bw");
+        managed
+            .exists()
+            .then(|| managed.to_string_lossy().into_owned())
+    });
+    if crate::is_sandboxed()
+        && let Some(managed) = managed.clone()
+    {
+        candidates.push(managed);
     }
 
     // Non-Flatpak system paths
@@ -518,6 +524,12 @@ pub fn resolve_bw_cmd() -> String {
 
     // Default bare command (relies on PATH)
     candidates.push("bw".to_string());
+
+    if !crate::is_sandboxed()
+        && let Some(managed) = managed
+    {
+        candidates.push(managed);
+    }
 
     for candidate in &candidates {
         if std::process::Command::new(candidate)

@@ -92,6 +92,7 @@ pub fn find_in_path(binary: &str) -> Option<PathBuf> {
         }
     }
 
+    let mut managed_dirs = Vec::new();
     if crate::is_sandboxed() {
         for dir in crate::cli_download::get_cli_path_dirs() {
             let downloaded = dir.join(binary);
@@ -99,24 +100,48 @@ pub fn find_in_path(binary: &str) -> Option<PathBuf> {
                 return Some(downloaded);
             }
         }
+    } else {
+        // Native: remember the managed dirs so they are searched last.
+        managed_dirs = crate::cli_download::get_cli_path_dirs();
     }
 
     // `get_extended_path` rather than `PATH`: it is a superset, and the two
     // additions are exactly the cases where a bare `PATH` lookup was wrong — the
     // sandbox CLI directories, and the Homebrew prefixes missing from the
-    // environment a macOS `.app` inherits from Finder.
+    // environment a macOS `.app` inherits from Finder. `find_in_path_with`
+    // moves the native managed dirs behind the system locations.
     let search_path = crate::cli_download::get_extended_path();
-    let path_dirs = search_path
-        .split(':')
-        .filter(|dir| !dir.is_empty())
-        .map(PathBuf::from);
     // Last, the per-user install directories a GUI session's `PATH` often
     // lacks (`pip --user`, `cargo install`, a hand-copied script).
     let user_dirs = dirs::home_dir()
         .map(|home| user_bin_dirs(&home))
         .into_iter()
         .flatten();
-    find_in_dirs(binary, path_dirs.chain(user_dirs))
+    find_in_path_with(binary, &search_path, user_dirs, managed_dirs)
+}
+
+/// Searches `path`, then `user_dirs`, then `managed_dirs`, in that order.
+///
+/// `managed_dirs` are removed from `path` first: [`crate::cli_download::get_extended_path`]
+/// appends them for child processes, but a lookup must try every system
+/// location before a managed copy. That is the system-first rule: a managed
+/// tool is used only when the system has none.
+fn find_in_path_with(
+    binary: &str,
+    path: &str,
+    user_dirs: impl IntoIterator<Item = PathBuf>,
+    managed_dirs: Vec<PathBuf>,
+) -> Option<PathBuf> {
+    let path_dirs: Vec<PathBuf> = path
+        .split(':')
+        .filter(|dir| !dir.is_empty())
+        .map(PathBuf::from)
+        .filter(|dir| !managed_dirs.contains(dir))
+        .collect();
+    find_in_dirs(
+        binary,
+        path_dirs.into_iter().chain(user_dirs).chain(managed_dirs),
+    )
 }
 
 /// The first executable file called `binary` in `dirs`, searched in order.
@@ -378,6 +403,53 @@ mod tests {
     fn a_directory_is_not_a_binary() {
         // `/usr/bin` has every execute bit set and is emphatically not a program.
         assert!(find_in_path("/usr/bin").is_none());
+    }
+
+    #[test]
+    fn a_managed_copy_is_a_fallback_after_system_and_user_dirs() {
+        let system = tempfile::tempdir().expect("tempdir");
+        let user = tempfile::tempdir().expect("tempdir");
+        let managed = tempfile::tempdir().expect("tempdir");
+        let managed_dirs = vec![managed.path().to_path_buf()];
+
+        // In the system dir and managed: the system copy wins.
+        let on_path = executable(system.path(), "system-tool");
+        executable(managed.path(), "system-tool");
+        let path = format!("{}:{}", system.path().display(), managed.path().display());
+        assert_eq!(
+            find_in_path_with(
+                "system-tool",
+                &path,
+                [user.path().to_path_buf()],
+                managed_dirs.clone()
+            ),
+            Some(on_path)
+        );
+
+        // In a user dir and managed: the user copy wins.
+        let user_tool = executable(user.path(), "user-tool");
+        executable(managed.path(), "user-tool");
+        assert_eq!(
+            find_in_path_with(
+                "user-tool",
+                "",
+                [user.path().to_path_buf()],
+                managed_dirs.clone()
+            ),
+            Some(user_tool)
+        );
+
+        // Only managed: it is still found.
+        let managed_tool = executable(managed.path(), "managed-tool");
+        assert_eq!(
+            find_in_path_with(
+                "managed-tool",
+                "",
+                [user.path().to_path_buf()],
+                managed_dirs
+            ),
+            Some(managed_tool)
+        );
     }
 
     #[test]
