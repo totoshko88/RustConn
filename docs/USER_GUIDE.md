@@ -63,6 +63,7 @@ RustConn is a modern connection manager designed for Linux with Wayland-first ap
    - [Connection History & Statistics](#connection-history)
    - [Remote Monitoring](#remote-monitoring)
    - [Flatpak Components](#flatpak-components)
+   - [Native Linux managed installs](#native-linux-managed-installs)
    - [SSH Tunnel Manager](#ssh-tunnel-manager)
 8. [Settings](#settings)
    - [Custom Keybindings](#custom-keybindings)
@@ -4064,7 +4065,7 @@ Before 0.22.13 this was an on/off switch, and saving a connection in the editor 
 
 ### Flatpak Components
 
-**Available in the Flatpak and the Snap**
+**Available in the Flatpak and the Snap, and on native Linux (x86_64 and aarch64)**
 
 Menu → **Components…**
 
@@ -4086,9 +4087,18 @@ Download and install additional CLI tools directly within the sandbox:
 - Not verified (no hash is published for the "latest" download): AWS CLI, AWS SSM Plugin, Google Cloud CLI, Cloudflare Tunnel, 1Password CLI. RustConn logs a warning and the dialog marks these rows **Unverified**.
 - Installed with `pip`, without hash pinning (also marked **Unverified**): Azure CLI, OCI CLI, pywinrm.
 
-Programs outside this list are not installed by RustConn: FreeRDP and TigerVNC are not offered as downloads, and `evil-winrm`, KeePassXC and `remote-viewer` come from your system (see [WinRM](#winrm-windows-powershell)).
+Programs outside this list are not installed by RustConn: FreeRDP is not offered as a download, and `evil-winrm`, KeePassXC and `remote-viewer` come from your system (see [WinRM](#winrm-windows-powershell)). TigerVNC is the one protocol client in the native Linux allow-list (x86_64 only).
 
-**Installation Location:** `~/.var/app/io.github.totoshko88.RustConn/cli/` in the Flatpak, `$SNAP_USER_DATA/cli/` in the Snap
+**Installation Location:** `~/.var/app/io.github.totoshko88.RustConn/cli/` in the Flatpak, `$SNAP_USER_DATA/cli/` in the Snap, `~/.local/share/rustconn/cli/` (or `$XDG_DATA_HOME/rustconn/cli/`) on native Linux
+
+#### Native Linux managed installs
+
+On a native Linux package the Components dialog offers a smaller allow-list: Teleport, HashiCorp Boundary, Hoop.dev, Bitwarden CLI, Proton Pass CLI, kubectl, and TigerVNC on x86_64. These are the components whose download has a pinned or vendor-published SHA256. Everything else stays out: the `SkipLatest`/`None` components (AWS CLI, AWS SSM Plugin, Google Cloud CLI, Cloudflare Tunnel, 1Password CLI, Azure CLI, OCI CLI, pywinrm), Tailscale (it needs its system daemon), the SSM plugin `.deb`, and `evil-winrm`.
+
+- **System first.** A managed copy is used only when the system has no such tool. Settings → **Clients** labels each row **System** or **RustConn**, so you can see which copy a session will run.
+- **Consent before download.** Install and Update show the URL, version, size and checksum status. A version or size that is not known before the download is shown as **unknown**. A vendor-published checksum is fetched from the vendor at install time: it catches a corrupted or truncated download, not a compromised vendor.
+- **Safe updates and removal.** Update downloads and verifies the new version before replacing the old one, so a failed download or a bad checksum leaves the installed version untouched. **Remove** works for every managed install.
+- **No package manager.** RustConn never runs `sudo`, `pkexec`, `apt`, `dnf` or any other package manager; it only writes inside its own user data directory.
 
 ### SSH Tunnel Manager
 
