@@ -53,45 +53,90 @@ pub(super) async fn update_component_impl(
     }
 }
 
-/// Installs the new version into a staging directory, then swaps it over the
-/// live install only after the download, checksum and extraction succeeded.
+/// Installs the new version, then swaps it over the live install only after
+/// the download, checksum and extraction succeeded.
 ///
-/// The staging directory is inside `cli_dir`, so the final rename is on one
-/// filesystem and atomic. Any failure before the swap leaves the previous
-/// install untouched; a failure during the swap restores it.
+/// Most layouts are relocatable, so they are staged inside `cli_dir` and
+/// renamed into place atomically. AWS CLI and gcloud are the exception: their
+/// installers record absolute paths, so they are removed and reinstalled in
+/// place, as before managed updates existed. Any failure before the swap
+/// leaves the previous install untouched.
 async fn update_managed_component(
     component: &DownloadableComponent,
     cli_dir: &Path,
     progress_callback: ProgressCallback,
     cancel_token: DownloadCancellation,
 ) -> CliDownloadResult<PathBuf> {
+    update_managed_component_with(component, cli_dir, move |target_dir| {
+        let component = component;
+        async move {
+            install_managed_component(component, &target_dir, progress_callback, cancel_token).await
+        }
+    })
+    .await
+}
+
+/// Runs the installer for `component` into `cli_dir`.
+async fn install_managed_component(
+    component: &DownloadableComponent,
+    cli_dir: &Path,
+    progress_callback: ProgressCallback,
+    cancel_token: DownloadCancellation,
+) -> CliDownloadResult<PathBuf> {
+    match component.install_method {
+        InstallMethod::Download => {
+            install_download_component(component, cli_dir, progress_callback, cancel_token).await
+        }
+        InstallMethod::CustomScript => {
+            install_custom::install_custom_component(
+                component,
+                cli_dir,
+                progress_callback,
+                cancel_token,
+            )
+            .await
+        }
+        InstallMethod::Pip | InstallMethod::SystemPackage { .. } => {
+            Err(CliDownloadError::NotAvailable(format!(
+                "{} cannot be updated as a managed download",
+                component.name
+            )))
+        }
+    }
+}
+
+/// Whether a component's installed layout can be moved after it is written.
+///
+/// `aws/install` writes absolute symlinks (`bin/aws`, `v2/current`) into the
+/// install dir, so a staged install would point into the deleted staging dir
+/// after the rename. gcloud's `install.sh` has the same shape and is not
+/// proven relocatable either. Both keep the old remove + reinstall in place.
+fn has_relocatable_layout(component: &DownloadableComponent) -> bool {
+    !matches!(component.id, "aws" | "gcloud")
+}
+
+/// The update flow with the installer injected, so tests can record which
+/// directory the installer receives.
+async fn update_managed_component_with<F, Fut>(
+    component: &DownloadableComponent,
+    cli_dir: &Path,
+    installer: F,
+) -> CliDownloadResult<PathBuf>
+where
+    F: FnOnce(PathBuf) -> Fut,
+    Fut: std::future::Future<Output = CliDownloadResult<PathBuf>>,
+{
+    if !has_relocatable_layout(component) {
+        return reinstall_in_place_with(component, cli_dir, installer).await;
+    }
+
     tokio::fs::create_dir_all(cli_dir).await?;
     let staging = tempfile::Builder::new()
         .prefix(".update-")
         .tempdir_in(cli_dir)?;
     let staged_cli_dir = staging.path();
 
-    let staged_binary = match component.install_method {
-        InstallMethod::Download => {
-            install_download_component(component, staged_cli_dir, progress_callback, cancel_token)
-                .await?
-        }
-        InstallMethod::CustomScript => {
-            install_custom::install_custom_component(
-                component,
-                staged_cli_dir,
-                progress_callback,
-                cancel_token,
-            )
-            .await?
-        }
-        InstallMethod::Pip | InstallMethod::SystemPackage { .. } => {
-            return Err(CliDownloadError::NotAvailable(format!(
-                "{} cannot be updated as a managed download",
-                component.name
-            )));
-        }
-    };
+    let staged_binary = installer(staged_cli_dir.to_path_buf()).await?;
 
     let relative = staged_binary
         .strip_prefix(staged_cli_dir)
@@ -126,6 +171,24 @@ async fn update_managed_component(
     }
 
     Ok(cli_dir.join(relative))
+}
+
+/// The pre-EC-3a update for installers that record absolute paths: remove the
+/// old install, then run the installer against the final directory.
+async fn reinstall_in_place_with<F, Fut>(
+    component: &DownloadableComponent,
+    cli_dir: &Path,
+    installer: F,
+) -> CliDownloadResult<PathBuf>
+where
+    F: FnOnce(PathBuf) -> Fut,
+    Fut: std::future::Future<Output = CliDownloadResult<PathBuf>>,
+{
+    let install_dir = cli_dir.join(component.install_subdir);
+    if install_dir.exists() {
+        tokio::fs::remove_dir_all(&install_dir).await?;
+    }
+    installer(cli_dir.to_path_buf()).await
 }
 
 /// Update a pip-based component using pip install --upgrade
@@ -346,5 +409,110 @@ mod tests {
 
         assert!(matches!(result, Err(CliDownloadError::DownloadFailed(_))));
         assert_old_install_intact(cli.path(), &install);
+    }
+
+    fn custom_component(id: &'static str, install_subdir: &'static str) -> DownloadableComponent {
+        DownloadableComponent {
+            id,
+            name: "Custom",
+            description: "test",
+            category: ComponentCategory::ZeroTrust,
+            install_method: InstallMethod::CustomScript,
+            download_url: Some("https://example.invalid/latest"),
+            aarch64_url: Some("https://example.invalid/latest"),
+            native_builds: &[],
+            checksum: ChecksumPolicy::Published,
+            pip_package: None,
+            size_hint: "1 KB",
+            binary_name: "custom",
+            install_subdir,
+            pinned_version: None,
+            works_in_sandbox: true,
+        }
+    }
+
+    /// AWS CLI and gcloud record absolute paths in their installs, so their
+    /// update must run the installer against the final directory, not a
+    /// staging dir that is renamed afterwards.
+    #[test]
+    fn aws_and_gcloud_update_in_place_not_through_staging() {
+        for (id, subdir) in [("aws", "aws-cli"), ("gcloud", "google-cloud-sdk/bin")] {
+            let cli = tempfile::tempdir().expect("tempdir");
+            let install_dir = cli.path().join(subdir);
+            std::fs::create_dir_all(&install_dir).expect("mkdir");
+            std::fs::write(install_dir.join("stale"), b"old").expect("stale");
+            let component = custom_component(id, subdir);
+            let seen = std::rc::Rc::new(std::cell::RefCell::new(None));
+            let seen_by_installer = seen.clone();
+            let root = subdir.split('/').next().unwrap();
+
+            let path = runtime()
+                .block_on(update_managed_component_with(
+                    &component,
+                    cli.path(),
+                    move |dir| {
+                        let seen = seen_by_installer.clone();
+                        async move {
+                            *seen.borrow_mut() = Some(dir.to_path_buf());
+                            let root = dir.join(root);
+                            std::fs::create_dir_all(&root)?;
+                            let binary = root.join("tool");
+                            std::fs::write(&binary, b"new")?;
+                            Ok(binary)
+                        }
+                    },
+                ))
+                .expect("update");
+
+            assert_eq!(
+                seen.borrow().as_deref(),
+                Some(cli.path()),
+                "{id} must be installed in place"
+            );
+            assert_eq!(path, cli.path().join(root).join("tool"));
+            assert!(
+                !install_dir.join("stale").exists(),
+                "{id} old install removed"
+            );
+            assert_eq!(std::fs::read(&path).expect("new"), b"new");
+        }
+    }
+
+    /// The contrast: a relocatable component is installed into a staging dir
+    /// and moved, so the installer sees the staging path.
+    #[test]
+    fn relocatable_components_update_through_staging() {
+        let cli = tempfile::tempdir().expect("tempdir");
+        let component = custom_component("kubectl", "kubectl");
+        let seen = std::rc::Rc::new(std::cell::RefCell::new(None));
+        let seen_by_installer = seen.clone();
+
+        let path = runtime()
+            .block_on(update_managed_component_with(
+                &component,
+                cli.path(),
+                move |dir| {
+                    let seen = seen_by_installer.clone();
+                    async move {
+                        *seen.borrow_mut() = Some(dir.to_path_buf());
+                        let root = dir.join("kubectl");
+                        std::fs::create_dir_all(&root)?;
+                        let binary = root.join("kubectl");
+                        std::fs::write(&binary, b"new")?;
+                        Ok(binary)
+                    }
+                },
+            ))
+            .expect("update");
+
+        let seen = seen.borrow().clone().expect("installer ran");
+        let relative = seen.strip_prefix(cli.path()).expect("inside the cli dir");
+        assert!(
+            relative.to_string_lossy().starts_with(".update-"),
+            "installer saw {} instead of a staging dir",
+            seen.display()
+        );
+        assert_eq!(path, cli.path().join("kubectl/kubectl"));
+        assert_eq!(std::fs::read(&path).expect("new"), b"new");
     }
 }
