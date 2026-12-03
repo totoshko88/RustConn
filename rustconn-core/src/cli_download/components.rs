@@ -328,17 +328,31 @@ pub fn get_components_by_category(
 ///
 /// In a sandbox (snap or Flatpak), excludes components that require host
 /// display access (e.g. xfreerdp, vncviewer). On ARM64, excludes components
-/// without an ARM64 download URL. Outside a sandbox on x86_64, returns all.
+/// without an ARM64 download URL. Outside a sandbox, managed installs are
+/// available only where [`super::can_install_here`] says so; the native
+/// allow-list narrows this further.
 #[must_use]
 pub fn get_available_components() -> Vec<&'static DownloadableComponent> {
+    if crate::is_sandboxed() {
+        return sandbox_components();
+    }
+    if !super::can_install_here() {
+        return Vec::new();
+    }
     DOWNLOADABLE_COMPONENTS
         .iter()
-        .filter(|c| {
-            if crate::is_sandboxed() && !c.works_in_sandbox {
-                return false;
-            }
-            c.is_available_for_current_arch()
-        })
+        .filter(|c| c.is_available_for_current_arch())
+        .collect()
+}
+
+/// The components a confined sandbox can install: those that work there and
+/// have a build for this architecture. Kept as one function so the sandbox
+/// list can be regression-tested against the pre-EC-3a behaviour.
+#[must_use]
+pub fn sandbox_components() -> Vec<&'static DownloadableComponent> {
+    DOWNLOADABLE_COMPONENTS
+        .iter()
+        .filter(|c| c.works_in_sandbox && c.is_available_for_current_arch())
         .collect()
 }
 

@@ -529,6 +529,20 @@ pub fn get_extended_path() -> String {
     }
 }
 
+/// Whether this process may install a managed component.
+///
+/// This is the install-capability question, separate from
+/// [`crate::is_sandboxed`], which answers "am I confined". The two used to be
+/// the same check, so a native managed install could not be expressed without
+/// also changing launch-time sandbox behaviour.
+///
+/// Today this is still sandbox-only: it is the seam the EC-3a native Linux
+/// allow-list opens. macOS managed installs are EC-3b.
+#[must_use]
+pub fn can_install_here() -> bool {
+    crate::is_sandboxed()
+}
+
 /// Download and install a component
 ///
 /// # Errors
@@ -539,7 +553,7 @@ pub async fn install_component(
     progress_callback: ProgressCallback,
     cancel_token: DownloadCancellation,
 ) -> CliDownloadResult<PathBuf> {
-    if !crate::is_sandboxed() {
+    if !can_install_here() {
         return Err(CliDownloadError::NotSandboxed);
     }
 
@@ -777,15 +791,47 @@ mod tests {
     }
 
     #[test]
-    fn test_get_available_components_outside_flatpak() {
-        if !crate::flatpak::is_flatpak() {
-            let all = get_available_components();
-            let expected = DOWNLOADABLE_COMPONENTS
+    fn test_get_available_components_matches_environment() {
+        let ids = |components: Vec<&DownloadableComponent>| {
+            components.into_iter().map(|c| c.id).collect::<Vec<_>>()
+        };
+        let expected = if crate::is_sandboxed() {
+            components::sandbox_components()
+        } else if !can_install_here() {
+            Vec::new()
+        } else {
+            DOWNLOADABLE_COMPONENTS
                 .iter()
                 .filter(|c| c.is_available_for_current_arch())
-                .count();
-            assert_eq!(all.len(), expected);
-        }
+                .collect()
+        };
+        assert_eq!(ids(get_available_components()), ids(expected));
+    }
+
+    /// The sandbox list is the pre-EC-3a filter, unchanged: the install gate
+    /// split must not move a component into or out of a sandbox.
+    #[test]
+    fn sandbox_component_list_is_unchanged_by_the_gate_split() {
+        let ids: Vec<_> = components::sandbox_components()
+            .into_iter()
+            .map(|c| c.id)
+            .collect();
+        let expected: Vec<_> = DOWNLOADABLE_COMPONENTS
+            .iter()
+            .filter(|c| c.works_in_sandbox && c.is_available_for_current_arch())
+            .map(|c| c.id)
+            .collect();
+        assert_eq!(ids, expected);
+        assert!(!ids.contains(&"vncviewer"));
+    }
+
+    #[test]
+    fn install_capability_is_separate_from_confinement() {
+        assert_eq!(can_install_here(), crate::is_sandboxed());
+        assert_eq!(
+            crate::is_sandboxed(),
+            crate::snap::is_snap() || crate::flatpak::is_flatpak()
+        );
     }
 
     /// TigerVNC (`vncviewer`) has no install path: it is the only component

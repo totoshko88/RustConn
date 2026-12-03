@@ -4,7 +4,8 @@ use super::install::install_download_component;
 use super::install_pip::{create_pip_wrapper_script, ensure_pip_available};
 use super::{
     CliDownloadError, CliDownloadResult, DownloadCancellation, DownloadProgress,
-    DownloadableComponent, InstallMethod, ProgressCallback, get_cli_install_dir, install_custom,
+    DownloadableComponent, InstallMethod, ProgressCallback, can_install_here, get_cli_install_dir,
+    install_custom,
 };
 
 /// Update a component (uninstall and reinstall)
@@ -13,7 +14,7 @@ pub(super) async fn update_component_impl(
     progress_callback: ProgressCallback,
     cancel_token: DownloadCancellation,
 ) -> CliDownloadResult<PathBuf> {
-    if !crate::is_sandboxed() {
+    if !can_install_here() {
         return Err(CliDownloadError::NotSandboxed);
     }
 

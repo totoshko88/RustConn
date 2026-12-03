@@ -1,12 +1,13 @@
 use super::{
-    CliDownloadError, CliDownloadResult, DownloadableComponent, InstallMethod, get_cli_install_dir,
+    CliDownloadError, CliDownloadResult, DownloadableComponent, InstallMethod, can_install_here,
+    get_cli_install_dir,
 };
 
 /// Uninstall a component
 pub(super) async fn uninstall_component_impl(
     component: &DownloadableComponent,
 ) -> CliDownloadResult<()> {
-    if !crate::is_sandboxed() {
+    if !can_install_here() {
         return Err(CliDownloadError::NotSandboxed);
     }
 
