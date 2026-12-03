@@ -146,7 +146,13 @@ pub fn has_cli_startup_override() -> bool {
 /// before any window opens. This is the one place the M-LOG-STRUCTURED
 /// "use tracing, not println!" rule does not apply — a terminal user expects
 /// output on the terminal, not in a tracing sink. The GUI crate's lint table
-/// deliberately omits `clippy::print_stdout`/`print_stderr` for this reason.
+/// warns on `clippy::print_stdout`/`print_stderr`, so these functions carry an
+/// `#[expect]` for them.
+#[expect(
+    clippy::print_stdout,
+    clippy::print_stderr,
+    reason = "--version and argument errors are the terminal interface of a CLI invocation, printed before any window opens"
+)]
 fn parse_cli_args() -> Option<rustconn_core::config::StartupAction> {
     use rustconn_core::config::StartupAction;
 
@@ -231,6 +237,10 @@ pub fn take_cli_connect_name() -> Option<String> {
     CLI_CONNECT_NAME.with(|cell| cell.borrow_mut().take())
 }
 
+#[expect(
+    clippy::print_stdout,
+    reason = "--help is the terminal interface of a CLI invocation, printed before any window opens"
+)]
 fn print_usage() {
     println!(
         "Usage: rustconn [OPTIONS] [FILE.rdp|FILE.vv]\n\n\
@@ -531,6 +541,10 @@ fn install_glib_css_warning_filter() {
     });
 }
 
+#[expect(
+    clippy::print_stderr,
+    reason = "a runtime that cannot start leaves no window to report in; the terminal gets the reason and a hint"
+)]
 fn main() -> gtk4::glib::ExitCode {
     // Starts the clock for the `op="startup"` lines (logged once tracing is up).
     rustconn_core::tracing::perf::startup_phase("main");

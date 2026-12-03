@@ -283,6 +283,14 @@ redundant_closure = "allow"
 # used by window::edit_group) and suggests `pub`, which unreachable_pub then
 # rejects. Mirrors the same allow in [workspace.lints.clippy].
 redundant_pub_crate = "allow"
+# Development leftovers, as in [workspace.lints.clippy]. Until 0.27.0 this table
+# lacked them, so a stray unwrap()/dbg!/todo!/println! in the GUI passed clippy.
+# The terminal output in main.rs before the window opens carries its own #[expect].
+unwrap_used = "warn"
+dbg_macro = "warn"
+todo = "warn"
+print_stdout = "warn"
+print_stderr = "warn"
 
 [dev-dependencies]
 proptest = { workspace = true }

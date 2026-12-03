@@ -166,7 +166,10 @@ impl MainWindow {
         let notebook_for_welcome = terminal_notebook.clone();
         show_welcome_action.connect_activate(move |action, _| {
             let new_dont_show = {
-                let current: bool = action.state().unwrap().get::<bool>().unwrap_or(false);
+                let current = action
+                    .state()
+                    .and_then(|state| state.get::<bool>())
+                    .unwrap_or(false);
                 !current
             };
             action.set_state(&new_dont_show.to_variant());

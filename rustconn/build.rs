@@ -7,6 +7,10 @@
 use std::path::Path;
 use std::process::Command;
 
+#[expect(
+    clippy::print_stderr,
+    reason = "a build script reports through stdout and stderr; the locale count is read with cargo -vv"
+)]
 fn main() {
     let out_dir = std::env::var("OUT_DIR").expect("OUT_DIR must be set by Cargo");
     let locale_out = Path::new(&out_dir).join("locale");

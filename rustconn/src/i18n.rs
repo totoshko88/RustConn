@@ -637,8 +637,8 @@ mod tests {
     /// Creates `<root>/usr/share/locale/uk/LC_MESSAGES/rustconn.mo`.
     fn fake_catalogue(root: &std::path::Path) {
         let messages = root.join("usr/share/locale/uk/LC_MESSAGES");
-        std::fs::create_dir_all(&messages).unwrap();
-        std::fs::write(messages.join("rustconn.mo"), b"").unwrap();
+        std::fs::create_dir_all(&messages).expect("create the catalogue directory");
+        std::fs::write(messages.join("rustconn.mo"), b"").expect("write the catalogue");
     }
 
     #[test]

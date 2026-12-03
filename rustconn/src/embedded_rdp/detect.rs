@@ -810,6 +810,10 @@ mod tests {
     }
 
     #[test]
+    #[expect(
+        clippy::print_stderr,
+        reason = "says why the cache assertion was skipped on a machine too loaded to probe"
+    )]
     fn version_is_cached_per_original_target() {
         let counter_dir = tempfile::tempdir().expect("create counter directory");
         let counter = counter_dir.path().join("count");

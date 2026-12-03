@@ -2901,6 +2901,10 @@ mod tests {
         /// `cargo test -p rustconn --bin rustconn -- --ignored --test-threads=1 --exact sidebar::tests::expand::expanded_state_walk`
         #[test]
         #[ignore = "initialises GTK: needs a display and the main thread; run alone with `cargo test -p rustconn --bin rustconn -- --ignored --test-threads=1 --exact sidebar::tests::expand::expanded_state_walk`"]
+        #[expect(
+            clippy::print_stderr,
+            reason = "names each case before it runs, so a panic shows which one failed"
+        )]
         fn expanded_state_walk() {
             assert!(gtk4::init().is_ok(), "GTK did not initialise");
             let cases: &[(&str, fn())] = &[

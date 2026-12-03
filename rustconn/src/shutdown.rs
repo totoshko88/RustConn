@@ -211,6 +211,10 @@ mod tests {
     #[cfg(unix)]
     #[test]
     #[ignore = "measurement; needs XDG_RUNTIME_DIR set to an empty private directory"]
+    #[expect(
+        clippy::print_stdout,
+        reason = "a measurement: the timings are its output, read with --nocapture"
+    )]
     fn hung_socket_and_silent_agent_quit_time() {
         use std::io::Read as _;
         use std::os::unix::net::{UnixListener, UnixStream};
