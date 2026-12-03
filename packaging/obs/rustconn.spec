@@ -260,7 +260,9 @@ VTE_VERSION=$(pkg-config --modversion vte-2.91-gtk4 2>/dev/null)
 # Everything from `default` except web-embedded, which is detected below.
 FEATURES="tray,system-keyring,vnc-embedded,rdp-embedded,gfx-h264,rdp-audio,rd-gateway,wayland-native"
 
-if pkg-config --atleast-version=1.8 libadwaita-1 2>/dev/null; then
+if pkg-config --atleast-version=1.10 libadwaita-1 2>/dev/null; then
+    FEATURES="$FEATURES,adw-1-10"
+elif pkg-config --atleast-version=1.8 libadwaita-1 2>/dev/null; then
     FEATURES="$FEATURES,adw-1-8"
 elif pkg-config --atleast-version=1.7 libadwaita-1 2>/dev/null; then
     FEATURES="$FEATURES,adw-1-7"
@@ -271,7 +273,9 @@ fi
 # GTK: a newer library's runtime behaviour arrives with the link and needs no
 # feature at all. What the feature buys is access to API added in that version,
 # and deprecation warnings for what it retired.
-if pkg-config --atleast-version=4.22 gtk4 2>/dev/null; then
+if pkg-config --atleast-version=4.24 gtk4 2>/dev/null; then
+    FEATURES="$FEATURES,gtk-4-24"
+elif pkg-config --atleast-version=4.22 gtk4 2>/dev/null; then
     FEATURES="$FEATURES,gtk-4-22"
 elif pkg-config --atleast-version=4.20 gtk4 2>/dev/null; then
     FEATURES="$FEATURES,gtk-4-20"
@@ -282,7 +286,9 @@ fi
 # VTE termprops, and with them the Command monitoring mode. Below 0.78
 # system-deps fails inside the build script rather than in the dependency
 # solver, which is a much less obvious error than a resolver conflict.
-if pkg-config --atleast-version=0.78 vte-2.91-gtk4 2>/dev/null; then
+if pkg-config --atleast-version=0.84 vte-2.91-gtk4 2>/dev/null; then
+    FEATURES="$FEATURES,vte-0-84"
+elif pkg-config --atleast-version=0.78 vte-2.91-gtk4 2>/dev/null; then
     FEATURES="$FEATURES,vte-0-78"
 fi
 
