@@ -623,19 +623,15 @@ impl MainWindow {
                     if let Some(page) = sessions_for_tab.borrow().get(&session_id) {
                         // libadwaita does not clear `needs-attention` on selection,
                         // and looking at the tab is the acknowledgement — so it is
-                        // cleared here, unconditionally. Unlike `indicator-icon`
-                        // below there is nothing else competing for it, so there is
-                        // no state to preserve.
+                        // cleared here, unconditionally.
                         page.set_needs_attention(false);
 
-                        if !notebook_clone
-                            .split_colors()
-                            .borrow()
-                            .contains_key(&session_id)
-                        {
-                            page.set_indicator_icon(gio::Icon::NONE);
-                            page.set_indicator_tooltip("");
-                        }
+                        // The indicator slot is shared (split colour, offline,
+                        // View Only eye), so the tab-switch acknowledgement
+                        // recomputes it from state instead of clearing it —
+                        // clearing here erased a View Only eye the moment its
+                        // tab was selected.
+                        notebook_clone.refresh_tab_indicator(session_id);
                     }
 
                     // If session has a split bridge, focus the correct pane
