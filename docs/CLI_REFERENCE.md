@@ -14,6 +14,8 @@ For the main user guide, see [USER_GUIDE.md](USER_GUIDE.md).
 |----------------|------------|
 | Native (deb/rpm/AUR) | `rustconn-cli` is installed alongside `rustconn` |
 | Flatpak | `flatpak run --command=rustconn-cli io.github.totoshko88.RustConn [command]` |
+| Snap | `rustconn.rustconn-cli [command]` |
+| macOS (Homebrew) | `rustconn-cli` is installed alongside `rustconn` |
 
 For Flatpak, create a shell alias to save typing (see [Flatpak Usage](#flatpak-usage) below).
 
@@ -77,12 +79,12 @@ Most commands accept a connection by name or UUID. The lookup order is:
 1. Exact name match
 2. UUID match
 3. Case-insensitive name match
-4. Prefix match (e.g. `"Prod"` matches `"Production DB"`)
-5. If no match is found, fuzzy substring suggestions are shown
+4. Prefix match, case-insensitive (e.g. `"Prod"` matches `"Production DB"`). A prefix that matches more than one connection is an error that lists the matches
+5. If nothing matches, up to five connections whose names contain the text are suggested. The text must appear in the name as typed (case aside), so a misspelling gets no suggestion
 
 ```
-$ rustconn-cli show "prodction"
-Error: Connection not found: 'prodction'. Did you mean: Production DB, Production Web?
+$ rustconn-cli show "db"
+Error: Connection not found: 'db'. Did you mean: Production DB, Staging DB?
 ```
 
 ---
@@ -857,9 +859,9 @@ rustconn-cli import -f ssh-config --dry-run file     # Preview without saving
 
 An entry that fails validation (no name or host, port 0, a jump host missing from the import, a group with no name, a snippet with no name or command) is still imported unchanged and printed as a warning. The warnings carry no host, user or password.
 
-The `--auto` flag scans default locations (`~/.config/asbru-cm/`, `~/.local/share/remmina/`, `~/.ssh/config`) and imports from all detected sources. Duplicates (same name + host) are skipped.
+The `--auto` flag scans default locations (`~/.config/asbru/` and the older `~/.config/pac/`, `~/.local/share/remmina/`, `~/.ssh/config` and `~/.ssh/config.d/`) and imports from all detected sources. `-f` is still required with `--auto`, but its value is not used. Duplicates (same name + host) are skipped, with or without `--auto`.
 
-Additional import formats: `rdp` (Microsoft RDP files), `rdm` (Remote Desktop Manager), `virt-viewer` (`.vv` files), `libvirt` (GNOME Boxes / virsh XML), `secure-crt` (SecureCRT `.ini` session directory), `putty` (PuTTY / KiTTY sessions exported from the Windows Registry as `.reg`), `mremoteng` (mRemoteNG `confCons.xml`; a fully encrypted file is refused with an error). Passwords are never included in import/export files — re-enter them after importing.
+Additional import formats: `rdp` (Microsoft RDP files), `rdm` (Remote Desktop Manager), `virt-viewer` (`.vv` files), `libvirt` (GNOME Boxes / virsh XML), `secure-crt` (SecureCRT `.ini` session directory), `putty` (PuTTY / KiTTY sessions exported from the Windows Registry as `.reg`), `mremoteng` (mRemoteNG `confCons.xml`; a fully encrypted file is refused with an error), `asbru` (an Asbru-CM YAML file). `rustconn-cli import` stores no passwords, even from the files that carry them (a Remote Desktop Manager export with credentials, `.vv` and libvirt files): re-enter them after importing, or import such a file in the GUI, which puts them in the secret backend. Exports never contain a password.
 
 MobaXterm import maps SSH, SFTP, RDP, VNC, Telnet, Serial, MOSH and Browser (→ Web) session types. Rsh/Rlogin is imported as Telnet, and FTP as SFTP (RustConn has no FTP client, so check the port — SFTP uses 22 — and credentials before connecting). Session types with no RustConn equivalent (XDMCP, file browser, local shell, AWS S3, WSL) are reported as skipped. A Serial session keeps its baud rate and framing but carries the Windows COM port name verbatim, so retarget it to a `/dev/tty*` path before connecting.
 
@@ -1249,14 +1251,16 @@ Supported shells: `bash`, `zsh`, `fish`, `elvish`, `powershell`.
 
 ```bash
 rustconn-cli codec download-h264                          # Prints URL, target path and licence; downloads nothing
-rustconn-cli codec download-h264 --accept-cisco-license   # Downloads, verifies SHA-256, caches
+rustconn-cli codec download-h264 --accept-cisco-license   # Downloads, verifies SHA-256, stores it
 ```
 
 The embedded RDP client only accepts Cisco's own published OpenH264 binary, so a
 distribution's `libopenh264` is refused. Without `--accept-cisco-license` the
 command only explains what it would do. With it, the pinned binary is downloaded
 from `ciscobinary.openh264.org`, checked against its SHA-256 and stored in the
-user cache (`~/.cache/rustconn/openh264/`). If a valid copy is already there,
+user data directory (`~/.local/share/rustconn/openh264/`, on macOS
+`~/Library/Application Support/rustconn/openh264/`), where a cache cleaner does
+not remove it. If a valid copy is already there,
 nothing is downloaded. Supported on x86_64, aarch64 and armv7 Linux and on
 x86_64 and aarch64 macOS; other platforms exit with an error. The GUI has the
 same action under **Settings → Connection → Media Codecs**.
