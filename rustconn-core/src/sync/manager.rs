@@ -939,14 +939,18 @@ impl SyncManager {
 ///
 /// Performs a breadth-first traversal of the group hierarchy starting from
 /// `root_id`, returning all descendant groups (not including the root itself).
+/// A cycle of parents, which merging two processes' group lists can leave
+/// behind, ends the walk: no group is collected twice, and a cycle back to
+/// `root_id` does not add it.
 fn collect_subgroups(root_id: Uuid, groups: &[ConnectionGroup]) -> Vec<ConnectionGroup> {
     let mut result = Vec::new();
+    let mut seen = HashSet::from([root_id]);
     let mut queue = std::collections::VecDeque::new();
     queue.push_back(root_id);
 
     while let Some(parent_id) = queue.pop_front() {
         for group in groups {
-            if group.parent_id == Some(parent_id) {
+            if group.parent_id == Some(parent_id) && seen.insert(group.id) {
                 result.push(group.clone());
                 queue.push_back(group.id);
             }
@@ -1497,6 +1501,25 @@ mod tests {
         let result = collect_subgroups(root.id, &groups);
         assert_eq!(result.len(), 1);
         assert_eq!(result[0].id, child.id);
+    }
+
+    /// An Import group on a cycle of parents, which merging two processes'
+    /// group lists can leave behind and the sidebar shows, is synced from the
+    /// startup import and from Sync Now; collecting its tree must end.
+    #[test]
+    fn collect_subgroups_stops_at_a_parent_cycle() {
+        let mut root = ConnectionGroup::new("Root".to_owned());
+        let child = ConnectionGroup::with_parent("Child".to_owned(), root.id);
+        root.parent_id = Some(child.id);
+        let below = ConnectionGroup::with_parent("Below".to_owned(), child.id);
+        let groups = vec![root.clone(), child.clone(), below.clone()];
+
+        let ids: Vec<Uuid> = collect_subgroups(root.id, &groups)
+            .iter()
+            .map(|g| g.id)
+            .collect();
+        assert_eq!(ids, vec![child.id, below.id]);
+        assert_eq!(collect_group_tree(root.id, &groups).len(), 3);
     }
 
     // --- validate_sync_dir tests ---

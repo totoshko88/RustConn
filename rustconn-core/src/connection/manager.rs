@@ -1471,10 +1471,15 @@ impl ConnectionManager {
     #[must_use]
     pub fn get_group_path(&self, group_id: Uuid) -> Option<String> {
         let mut path_parts = Vec::new();
+        let mut seen = std::collections::HashSet::new();
         let mut current_id = Some(group_id);
 
-        // Walk up the hierarchy
+        // Walk up the hierarchy. A cycle of parents, which merging two
+        // processes' group lists can leave behind, ends the walk.
         while let Some(id) = current_id {
+            if !seen.insert(id) {
+                break;
+            }
             if let Some(group) = self.groups.get(&id) {
                 path_parts.push(group.name.clone());
                 current_id = group.parent_id;
@@ -1499,10 +1504,16 @@ impl ConnectionManager {
             return true;
         }
 
+        let mut seen = std::collections::HashSet::new();
         let mut current_id = Some(new_parent_id);
         while let Some(id) = current_id {
             if id == group_id {
                 return true;
+            }
+            // A cycle the data already has, without `group_id` on it, ends
+            // the walk (see `get_group_path`).
+            if !seen.insert(id) {
+                return false;
             }
             current_id = self.groups.get(&id).and_then(|g| g.parent_id);
         }
@@ -3200,6 +3211,24 @@ mod tests {
 
         let path = manager.get_group_path(grandchild_id).unwrap();
         assert_eq!(path, "Production/Web Servers/Frontend");
+    }
+
+    /// A cycle of parents, which merging two processes' group lists can
+    /// produce and the sidebar shows, must not hang a walk up the hierarchy.
+    #[tokio::test]
+    async fn group_walks_stop_at_a_parent_cycle() {
+        let (mut manager, _temp) = create_test_manager();
+        let a = manager.create_group("A".to_string()).unwrap();
+        let b = manager
+            .create_group_with_parent("B".to_string(), a)
+            .unwrap();
+        let other = manager.create_group("Other".to_string()).unwrap();
+        // A under B under A, which no move through the manager allows.
+        manager.groups.get_mut(&a).unwrap().parent_id = Some(b);
+
+        assert_eq!(manager.get_group_path(b).as_deref(), Some("A/B"));
+        assert!(!manager.would_create_cycle(other, b));
+        assert!(manager.would_create_cycle(a, b));
     }
 
     #[tokio::test]

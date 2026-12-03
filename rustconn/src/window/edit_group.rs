@@ -151,17 +151,19 @@ pub fn show_edit_group_dialog(
         false
     };
 
-    // Helper to calculate depth of a group
+    // Helper to calculate depth of a group. A cycle of parents, which the
+    // sidebar shows (see `tree_order`), ends the walk at the first group seen
+    // twice, as in `get_group_path`.
     let get_depth = |gid: Uuid| -> u32 {
         let mut depth = 0u32;
         let mut current = gid;
-        while let Some(g) = state_ref.get_group(current) {
-            if let Some(p) = g.parent_id {
-                depth += 1;
-                current = p;
-            } else {
+        let mut visited = std::collections::HashSet::from([gid]);
+        while let Some(p) = state_ref.get_group(current).and_then(|g| g.parent_id) {
+            if !visited.insert(p) {
                 break;
             }
+            depth += 1;
+            current = p;
         }
         depth
     };

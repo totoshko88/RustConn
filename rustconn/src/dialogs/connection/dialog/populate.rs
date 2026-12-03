@@ -468,10 +468,9 @@ impl ConnectionDialog {
     ///
     /// Groups are displayed in a flat list with hierarchy indicated by indentation.
     /// The first item is always "(Root)" for connections without a group.
-    #[expect(
-        clippy::items_after_statements,
-        reason = "local helper introduced inline next to its only call site; hoisting would scatter related logic"
-    )]
+    /// Groups are placed as in the sidebar, so a group whose parent is gone, or
+    /// that is in a cycle of parents, has an entry too: without one, Save would
+    /// move a connection in that group to "(Root)".
     pub fn set_groups(&self, groups: &[rustconn_core::models::ConnectionGroup]) {
         use rustconn_core::models::ConnectionGroup;
 
@@ -486,31 +485,10 @@ impl ConnectionDialog {
 
         // Build hierarchical group list
         let mut groups_data: Vec<(Option<Uuid>, String)> = vec![(None, i18n("(Root)"))];
-
-        // Helper to add groups recursively with indentation
-        fn add_group_recursive(
-            group: &ConnectionGroup,
-            all_groups: &[ConnectionGroup],
-            groups_data: &mut Vec<(Option<Uuid>, String)>,
-            depth: usize,
-        ) {
+        let groups: Vec<&ConnectionGroup> = groups.iter().collect();
+        for (group, depth) in crate::window::tree_order::groups_by_depth(&groups) {
             let indent = "  ".repeat(depth);
             groups_data.push((Some(group.id), format!("{}{}", indent, group.name)));
-
-            // Find and add children
-            let children: Vec<_> = all_groups
-                .iter()
-                .filter(|g| g.parent_id == Some(group.id))
-                .collect();
-            for child in children {
-                add_group_recursive(child, all_groups, groups_data, depth + 1);
-            }
-        }
-
-        // Start with root groups (no parent)
-        let root_groups: Vec<_> = groups.iter().filter(|g| g.parent_id.is_none()).collect();
-        for group in root_groups {
-            add_group_recursive(group, groups, &mut groups_data, 0);
         }
 
         self.set_groups_list(&groups_data);

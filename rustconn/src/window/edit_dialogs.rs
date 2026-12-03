@@ -135,9 +135,15 @@ pub fn edit_connection_by_id(
     {
         let state_ref = state.borrow();
         if let Some(group_id) = conn.group_id {
-            // Walk up to root group to check sync_mode
+            // Walk up to root group to check sync_mode. A cycle of parents,
+            // which the sidebar shows (see `tree_order`), has no root and ends
+            // the walk at the first group seen twice.
+            let mut seen = std::collections::HashSet::new();
             let mut current_id = Some(group_id);
             while let Some(gid) = current_id {
+                if !seen.insert(gid) {
+                    break;
+                }
                 if let Some(group) = state_ref.get_group(gid) {
                     if group.parent_id.is_none() {
                         // Root group found — check sync_mode

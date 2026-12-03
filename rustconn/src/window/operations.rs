@@ -1387,9 +1387,15 @@ fn is_descendant_of_group(
     potential_ancestor: Uuid,
 ) -> bool {
     let mut current_id = state.get_group(group_id).and_then(|g| g.parent_id);
+    // A cycle of parents, which the sidebar shows (see `tree_order`), ends the
+    // walk instead of looping on the GTK thread.
+    let mut seen = std::collections::HashSet::new();
     while let Some(parent_id) = current_id {
         if parent_id == potential_ancestor {
             return true;
+        }
+        if !seen.insert(parent_id) {
+            return false;
         }
         current_id = state.get_group(parent_id).and_then(|g| g.parent_id);
     }
