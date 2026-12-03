@@ -62,16 +62,17 @@ The screenshots show a live demo lab: Windows Server over RDP and WinRM, Linux o
 
 | Protocol | Client | Type |
 |----------|--------|------|
-| SSH | VTE terminal (port forwarding: -L/-R/-D) | Embedded |
-| RDP | IronRDP / FreeRDP fallback (bundled in Flatpak) | Embedded + external |
+| SSH | OpenSSH `ssh` via VTE (port forwarding: -L/-R/-D) | External |
+| SFTP | System file manager (sftp:// URI) or Midnight Commander in a tab | External (`mc` bundled in Flatpak and Snap) |
+| RDP | IronRDP / FreeRDP fallback (bundled in Flatpak and Snap) | Embedded + external |
 | VNC | vnc-rs / vncviewer fallback | Embedded + external |
 | SPICE | remote-viewer / virt-viewer | External |
-| Telnet | VTE terminal | Embedded |
+| Telnet | telnet via VTE | External (bundled in Flatpak and Snap) |
 | WinRM | [evil-winrm](docs/USER_GUIDE.md#winrm-windows-powershell) via VTE | External |
-| Serial | picocom via VTE | External (bundled in Flatpak) |
+| Serial | picocom via VTE | External (bundled in Flatpak and Snap) |
 | Kubernetes | kubectl exec via VTE | External |
 | MOSH | mosh via VTE | External |
-| Zero Trust | AWS SSM, GCP IAP, Azure Bastion, Azure SSH (AAD), OCI, Cloudflare, Teleport, Tailscale, Boundary, Hoop.dev | External |
+| Zero Trust | AWS SSM, GCP IAP, Azure Bastion, Azure SSH (AAD), OCI, Cloudflare, Teleport, Tailscale, Boundary, Hoop.dev, or a custom command | External |
 | Web | Embedded WebKitGTK 6.0 browser (Linux) / System browser / Custom browser command | Embedded + external |
 
 ## Installation
@@ -112,7 +113,7 @@ verify a download with
 `gh attestation verify <file> --repo totoshko88/RustConn`
 ([details](docs/INSTALL.md#verifying-a-file-downloaded-from-a-github-release)).
 
-Keyboard shortcuts are customizable in Settings → Keybindings; press `Ctrl+?`
+Keyboard shortcuts are customizable in Settings → Interface → Keyboard Shortcuts; press `Ctrl+?`
 in the app for the complete, always-current list.
 
 ### Official sources
@@ -145,6 +146,8 @@ forks.
 | [Build Guide](docs/BUILD.md) | Building from source, feature flags, per-distro prerequisites |
 | [macOS Build](docs/MACOS_BUILD.md) | Building and running on macOS, Homebrew, DMG packaging |
 | [Windows / WSL2](docs/WSL.md) | Running RustConn on Windows via WSLg |
+| [Snap](docs/SNAP.md) | Snap interfaces to connect, bundled components and known limits |
+| [Bitwarden Setup](docs/BITWARDEN_SETUP.md) | Using the Bitwarden CLI as the secret backend |
 | [CLI Reference](docs/CLI_REFERENCE.md) | `rustconn-cli` commands and examples |
 | [Architecture](docs/ARCHITECTURE.md) | Crate structure and design decisions |
 | [CI & Build Flow](docs/CI_BUILD_FLOW.md) | CI pipelines, OBS packaging, Flathub release process |
