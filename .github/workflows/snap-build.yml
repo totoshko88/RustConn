@@ -76,6 +76,14 @@ jobs:
 
       - name: Build Snap
         id: build
+        env:
+          # Embeds snap/manifest.yaml, the exact stage-packages versions. The
+          # Snap Store checks a revision for Ubuntu security notices (USNs) only
+          # when it carries that file. snapcraft.io build-service builds (edge)
+          # set it automatically; this workflow builds candidate and stable,
+          # which were therefore never checked. Snapcraft for core24 and later
+          # reads only the variable (the --enable-manifest flag was removed).
+          SNAPCRAFT_BUILD_INFO: "1"
         run: |
           # The `gnome` extension pulls build-snaps (mesa-2604, gnome-core26-sdk)
           # from the store during "Installing build-snaps". On the arm64 runner
@@ -109,6 +117,16 @@ jobs:
           }
           sudo snap install core26 gnome-core26 mesa-2604
           ./scripts/check-snap-runtime-libs.sh "${{ steps.build.outputs.snap }}"
+      - name: Check the build manifest is embedded
+        # A warning, not a failure: without the manifest the snap still works,
+        # only the store's security-notice check skips this revision. `grep -c`
+        # reads the whole listing, so `pipefail` sees no SIGPIPE from unsquashfs.
+        run: |
+          if unsquashfs -l "${{ steps.build.outputs.snap }}" | grep -c 'snap/manifest\.yaml$' > /dev/null; then
+            echo "snap/manifest.yaml is embedded"
+          else
+            echo "::warning::snap/manifest.yaml is missing, so the Snap Store will not check this revision for Ubuntu security notices"
+          fi
 
       - name: Upload Snap artifact
         uses: actions/upload-artifact@v7
