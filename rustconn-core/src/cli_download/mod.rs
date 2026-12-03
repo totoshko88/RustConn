@@ -527,9 +527,14 @@ pub fn get_cli_path_dirs() -> Vec<PathBuf> {
     dirs
 }
 
-/// Get PATH string with CLI directories prepended
+/// The `PATH` for child processes: `PATH` plus the managed CLI directories
+/// and, on macOS, the Homebrew directories a Finder launch lacks.
 ///
-/// Returns the current PATH with CLI directories added at the beginning.
+/// Natively the order is `PATH`, the Homebrew directories, the per-user
+/// directories that exist (`~/bin`, `~/.local/bin`, `~/.cargo/bin`), then the
+/// managed directories: the order [`crate::which::find_in_path`] searches. In
+/// a sandbox the managed directories come first and no user directory is
+/// added.
 #[must_use]
 pub fn get_extended_path() -> String {
     let cli_dirs = get_cli_path_dirs();
@@ -553,32 +558,70 @@ pub fn get_extended_path() -> String {
             .collect()
     };
 
+    // A Vec like the macOS arm, so `&extra_paths` below is a needed borrow on
+    // every target.
     #[cfg(not(target_os = "macos"))]
-    let extra_paths: &[&str] = &[];
+    let extra_paths: Vec<&str> = Vec::new();
 
-    let cli_path: String = cli_dirs
-        .iter()
-        .filter_map(|p| p.to_str())
-        .chain(extra_paths.iter().copied())
-        .collect::<Vec<_>>()
-        .join(":");
+    let managed: Vec<&str> = cli_dirs.iter().filter_map(|p| p.to_str()).collect();
 
-    join_extended_path(&cli_path, &current_path, crate::is_sandboxed())
+    // Only the ones that exist, like the managed and Homebrew dirs above.
+    let user_dirs: Vec<PathBuf> = dirs::home_dir()
+        .map(|home| crate::which::user_bin_dirs(&home))
+        .into_iter()
+        .flatten()
+        .filter(|dir| dir.is_dir())
+        .collect();
+
+    join_extended_path(
+        &current_path,
+        &extra_paths,
+        &user_dirs,
+        &managed,
+        crate::is_sandboxed(),
+    )
 }
 
-/// Joins managed CLI dirs into `PATH` for child processes.
+/// Joins `PATH`, the Homebrew extras, the per-user dirs and the managed CLI
+/// dirs for child processes.
 ///
-/// Sandbox prepends them; native appends them so the system tool wins.
-fn join_extended_path(cli_path: &str, current_path: &str, sandboxed: bool) -> String {
-    if cli_path.is_empty() {
-        current_path.to_string()
-    } else if current_path.is_empty() {
-        cli_path.to_string()
-    } else if sandboxed {
-        format!("{cli_path}:{current_path}")
+/// Natively: `PATH`, the extras, each user dir not listed yet, then the managed
+/// dirs, so the system tool wins and the order is the one
+/// [`crate::which::find_in_path`] searches. A client found in a user dir then
+/// finds the programs next to it (`mosh` starts `mosh-client`). A sandbox gets
+/// the managed dirs and extras first and no user dirs, as before.
+fn join_extended_path(
+    current_path: &str,
+    extras: &[&str],
+    user_dirs: &[PathBuf],
+    managed: &[&str],
+    sandboxed: bool,
+) -> String {
+    let mut parts: Vec<&str> = Vec::new();
+    if sandboxed {
+        parts.extend(managed);
+        parts.extend(extras);
+        parts.push(current_path);
     } else {
-        format!("{current_path}:{cli_path}")
+        let listed = |dir: &Path| {
+            current_path
+                .split(':')
+                .chain(extras.iter().copied())
+                .chain(managed.iter().copied())
+                .any(|entry| Path::new(entry) == dir)
+        };
+        parts.push(current_path);
+        parts.extend(extras);
+        parts.extend(
+            user_dirs
+                .iter()
+                .filter(|dir| !listed(dir))
+                .filter_map(|dir| dir.to_str()),
+        );
+        parts.extend(managed);
     }
+    parts.retain(|part| !part.is_empty());
+    parts.join(":")
 }
 
 /// Whether this process may install a managed component.
@@ -1029,16 +1072,59 @@ mod tests {
 
     #[test]
     fn extended_path_is_system_first_natively() {
+        let managed = ["/managed"];
         assert_eq!(
-            join_extended_path("/managed", "/usr/bin", false),
+            join_extended_path("/usr/bin", &[], &[], &managed, false),
             "/usr/bin:/managed"
         );
         assert_eq!(
-            join_extended_path("/managed", "/usr/bin", true),
+            join_extended_path("/usr/bin", &[], &[], &managed, true),
             "/managed:/usr/bin"
         );
-        assert_eq!(join_extended_path("", "/usr/bin", false), "/usr/bin");
-        assert_eq!(join_extended_path("/managed", "", false), "/managed");
+        assert_eq!(
+            join_extended_path("/usr/bin", &[], &[], &[], false),
+            "/usr/bin"
+        );
+        assert_eq!(
+            join_extended_path("", &[], &[], &managed, false),
+            "/managed"
+        );
+        assert_eq!(join_extended_path("", &[], &[], &[], false), "");
+    }
+
+    /// `find_in_path` searches `PATH` (with the Homebrew extras), then the user
+    /// dirs, then the managed dirs. A native child gets them in that order, so
+    /// a client found in a user dir finds the programs next to it (`mosh` and
+    /// `mosh-client`).
+    #[test]
+    fn native_child_path_lists_user_dirs_between_system_and_managed() {
+        let user = crate::which::user_bin_dirs(Path::new("/home/u"));
+        let managed = ["/cli/kubectl", "/cli/teleport"];
+        assert_eq!(
+            join_extended_path("/usr/bin", &[], &user, &managed, false),
+            "/usr/bin:/home/u/bin:/home/u/.local/bin:/home/u/.cargo/bin:/cli/kubectl:/cli/teleport"
+        );
+        // macOS: the Homebrew extras are searched with PATH, before the user dirs.
+        assert_eq!(
+            join_extended_path("/usr/bin", &["/opt/homebrew/bin"], &user[..1], &[], false),
+            "/usr/bin:/opt/homebrew/bin:/home/u/bin"
+        );
+        // A user dir PATH already lists, with or without a trailing slash, is
+        // not added again, and PATH itself is passed through as it was.
+        assert_eq!(
+            join_extended_path("/home/u/.local/bin/:/usr/bin", &[], &user, &managed, false),
+            "/home/u/.local/bin/:/usr/bin:/home/u/bin:/home/u/.cargo/bin:/cli/kubectl:/cli/teleport"
+        );
+        assert_eq!(
+            join_extended_path("", &[], &user[..1], &[], false),
+            "/home/u/bin"
+        );
+        // The sandbox order is unchanged: managed dirs first, then the extras
+        // and PATH, and no user dirs.
+        assert_eq!(
+            join_extended_path("/usr/bin", &["/extra"], &user, &managed, true),
+            "/cli/kubectl:/cli/teleport:/extra:/usr/bin"
+        );
     }
 
     #[test]

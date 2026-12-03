@@ -112,7 +112,9 @@ pub fn find_in_path(binary: &str) -> Option<PathBuf> {
     // moves the native managed dirs behind the system locations.
     let search_path = crate::cli_download::get_extended_path();
     // Last, the per-user install directories a GUI session's `PATH` often
-    // lacks (`pip --user`, `cargo install`, a hand-copied script).
+    // lacks (`pip --user`, `cargo install`, a hand-copied script). Natively
+    // the extended path lists the existing ones in the same place already;
+    // in a sandbox it does not.
     let user_dirs = dirs::home_dir()
         .map(|home| user_bin_dirs(&home))
         .into_iter()
@@ -150,8 +152,10 @@ fn find_in_dirs(binary: &str, dirs: impl IntoIterator<Item = PathBuf>) -> Option
 /// The per-user directories searched after `PATH`, in order.
 ///
 /// The Settings > Clients tab looked here already, so it reported programs the
-/// launcher could not find; both now share this list.
-fn user_bin_dirs(home: &Path) -> [PathBuf; 3] {
+/// launcher could not find; both now share this list. Natively,
+/// [`crate::cli_download::get_extended_path`] lists them in the same place for
+/// child processes.
+pub(crate) fn user_bin_dirs(home: &Path) -> [PathBuf; 3] {
     [
         home.join("bin"),
         home.join(".local/bin"),
