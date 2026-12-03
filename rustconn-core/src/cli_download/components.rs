@@ -1,5 +1,69 @@
 use super::{ChecksumPolicy, ComponentCategory, DownloadableComponent, InstallMethod};
 
+/// Operating system a native managed build targets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NativeOs {
+    /// Linux, x86_64 or aarch64.
+    Linux,
+}
+
+impl NativeOs {
+    /// The operating system this process runs on, when it has native builds.
+    #[must_use]
+    pub fn current() -> Option<Self> {
+        cfg!(target_os = "linux").then_some(Self::Linux)
+    }
+}
+
+/// CPU architecture a native managed build targets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NativeArch {
+    /// 64-bit x86.
+    X86_64,
+    /// 64-bit ARM.
+    Aarch64,
+}
+
+impl NativeArch {
+    /// The architecture this process runs on, when it is a supported one.
+    #[must_use]
+    pub fn current() -> Option<Self> {
+        if cfg!(target_arch = "x86_64") {
+            Some(Self::X86_64)
+        } else if cfg!(target_arch = "aarch64") {
+            Some(Self::Aarch64)
+        } else {
+            None
+        }
+    }
+}
+
+/// One native build of a component.
+///
+/// `url` is the artifact for a `Download` component, or the vendor lookup /
+/// manifest URL for a `CustomScript` installer that resolves the release
+/// itself. It exists so native availability is explicit instead of reusing
+/// `aarch64_url`, which for several custom installers is a manifest URL, not
+/// an ARM binary.
+#[derive(Debug, Clone, Copy)]
+pub struct NativeBuild {
+    /// Operating system.
+    pub os: NativeOs,
+    /// CPU architecture.
+    pub arch: NativeArch,
+    /// Artifact or release-lookup URL.
+    pub url: &'static str,
+}
+
+/// Builds a Linux [`NativeBuild`] entry.
+const fn nb(arch: NativeArch, url: &'static str) -> NativeBuild {
+    NativeBuild {
+        os: NativeOs::Linux,
+        arch,
+        url,
+    }
+}
+
 /// All downloadable components
 ///
 /// Note: Components without SHA256 checksums are marked as not downloadable.
@@ -26,6 +90,11 @@ pub static DOWNLOADABLE_COMPONENTS: &[DownloadableComponent] = &[
              tigervnc-1.16.2.x86_64.tar.gz/download",
         ),
         aarch64_url: None,
+        native_builds: &[nb(
+            NativeArch::X86_64,
+            "https://sourceforge.net/projects/tigervnc/files/stable/1.16.2/\
+             tigervnc-1.16.2.x86_64.tar.gz/download",
+        )],
         checksum: ChecksumPolicy::Static(
             "5b70c84baefc09a030cfc78315c34ccb55b2a0dde4092b7da67a1962c5f0dea6",
         ),
@@ -45,6 +114,8 @@ pub static DOWNLOADABLE_COMPONENTS: &[DownloadableComponent] = &[
         install_method: InstallMethod::CustomScript,
         download_url: Some("https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip"),
         aarch64_url: Some("https://awscli.amazonaws.com/awscli-exe-linux-aarch64.zip"),
+        // SkipLatest: not on the native allow-list.
+        native_builds: &[],
         checksum: ChecksumPolicy::SkipLatest,
         pip_package: None,
         size_hint: "~50 MB",
@@ -67,6 +138,8 @@ pub static DOWNLOADABLE_COMPONENTS: &[DownloadableComponent] = &[
             "https://s3.amazonaws.com/session-manager-downloads/plugin/latest/\
              ubuntu_arm64/session-manager-plugin.deb",
         ),
+        // A .deb, not a user-dir artifact: never a native managed install.
+        native_builds: &[],
         checksum: ChecksumPolicy::SkipLatest,
         pip_package: None,
         size_hint: "~5 MB",
@@ -89,6 +162,8 @@ pub static DOWNLOADABLE_COMPONENTS: &[DownloadableComponent] = &[
             "https://dl.google.com/dl/cloudsdk/channels/rapid/downloads/\
              google-cloud-cli-linux-arm.tar.gz",
         ),
+        // SkipLatest: not on the native allow-list.
+        native_builds: &[],
         checksum: ChecksumPolicy::SkipLatest,
         pip_package: None,
         size_hint: "~500 MB",
@@ -105,6 +180,7 @@ pub static DOWNLOADABLE_COMPONENTS: &[DownloadableComponent] = &[
         install_method: InstallMethod::Pip,
         download_url: None,
         aarch64_url: None,
+        native_builds: &[],
         checksum: ChecksumPolicy::None,
         pip_package: Some("azure-cli"),
         size_hint: "~200 MB",
@@ -121,6 +197,7 @@ pub static DOWNLOADABLE_COMPONENTS: &[DownloadableComponent] = &[
         install_method: InstallMethod::Pip,
         download_url: None,
         aarch64_url: None,
+        native_builds: &[],
         checksum: ChecksumPolicy::None,
         pip_package: Some("oci-cli"),
         size_hint: "~50 MB",
@@ -137,6 +214,16 @@ pub static DOWNLOADABLE_COMPONENTS: &[DownloadableComponent] = &[
         install_method: InstallMethod::CustomScript,
         download_url: Some("https://api.github.com/repos/gravitational/teleport/releases/latest"),
         aarch64_url: Some("https://api.github.com/repos/gravitational/teleport/releases/latest"),
+        native_builds: &[
+            nb(
+                NativeArch::X86_64,
+                "https://api.github.com/repos/gravitational/teleport/releases/latest",
+            ),
+            nb(
+                NativeArch::Aarch64,
+                "https://api.github.com/repos/gravitational/teleport/releases/latest",
+            ),
+        ],
         checksum: ChecksumPolicy::Published,
         pip_package: None,
         size_hint: "~100 MB",
@@ -153,6 +240,9 @@ pub static DOWNLOADABLE_COMPONENTS: &[DownloadableComponent] = &[
         install_method: InstallMethod::CustomScript,
         download_url: Some("https://pkgs.tailscale.com/stable/"),
         aarch64_url: Some("https://pkgs.tailscale.com/stable/"),
+        // Needs tailscaled and a privileged socket: a user-dir binary is not
+        // a usable install, so it is not on the native allow-list.
+        native_builds: &[],
         checksum: ChecksumPolicy::Published,
         pip_package: None,
         size_hint: "~25 MB",
@@ -175,6 +265,8 @@ pub static DOWNLOADABLE_COMPONENTS: &[DownloadableComponent] = &[
             "https://github.com/cloudflare/cloudflared/releases/latest/download/\
              cloudflared-linux-arm64",
         ),
+        // SkipLatest: not on the native allow-list.
+        native_builds: &[],
         checksum: ChecksumPolicy::SkipLatest,
         pip_package: None,
         size_hint: "~30 MB",
@@ -191,6 +283,16 @@ pub static DOWNLOADABLE_COMPONENTS: &[DownloadableComponent] = &[
         install_method: InstallMethod::CustomScript,
         download_url: Some("https://checkpoint-api.hashicorp.com/v1/check/boundary"),
         aarch64_url: Some("https://checkpoint-api.hashicorp.com/v1/check/boundary"),
+        native_builds: &[
+            nb(
+                NativeArch::X86_64,
+                "https://checkpoint-api.hashicorp.com/v1/check/boundary",
+            ),
+            nb(
+                NativeArch::Aarch64,
+                "https://checkpoint-api.hashicorp.com/v1/check/boundary",
+            ),
+        ],
         checksum: ChecksumPolicy::Published,
         pip_package: None,
         size_hint: "~50 MB",
@@ -207,6 +309,16 @@ pub static DOWNLOADABLE_COMPONENTS: &[DownloadableComponent] = &[
         install_method: InstallMethod::CustomScript,
         download_url: Some("https://releases.hoop.dev/release/latest.txt"),
         aarch64_url: Some("https://releases.hoop.dev/release/latest.txt"),
+        native_builds: &[
+            nb(
+                NativeArch::X86_64,
+                "https://releases.hoop.dev/release/latest.txt",
+            ),
+            nb(
+                NativeArch::Aarch64,
+                "https://releases.hoop.dev/release/latest.txt",
+            ),
+        ],
         checksum: ChecksumPolicy::Published,
         pip_package: None,
         size_hint: "~30 MB",
@@ -224,6 +336,10 @@ pub static DOWNLOADABLE_COMPONENTS: &[DownloadableComponent] = &[
         install_method: InstallMethod::CustomScript,
         download_url: Some("https://api.github.com/repos/bitwarden/clients/releases"),
         aarch64_url: None,
+        native_builds: &[nb(
+            NativeArch::X86_64,
+            "https://api.github.com/repos/bitwarden/clients/releases",
+        )],
         checksum: ChecksumPolicy::Published,
         pip_package: None,
         size_hint: "~50 MB",
@@ -240,6 +356,8 @@ pub static DOWNLOADABLE_COMPONENTS: &[DownloadableComponent] = &[
         install_method: InstallMethod::CustomScript,
         download_url: Some("https://app-updates.agilebits.com/check/1/0/CLI2/en/2.0.0/N"),
         aarch64_url: Some("https://app-updates.agilebits.com/check/1/0/CLI2/en/2.0.0/N"),
+        // SkipLatest: not on the native allow-list.
+        native_builds: &[],
         checksum: ChecksumPolicy::SkipLatest,
         pip_package: None,
         size_hint: "~15 MB",
@@ -256,6 +374,16 @@ pub static DOWNLOADABLE_COMPONENTS: &[DownloadableComponent] = &[
         install_method: InstallMethod::CustomScript,
         download_url: Some(super::install_custom::PROTON_PASS_MANIFEST_URL),
         aarch64_url: Some(super::install_custom::PROTON_PASS_MANIFEST_URL),
+        native_builds: &[
+            nb(
+                NativeArch::X86_64,
+                super::install_custom::PROTON_PASS_MANIFEST_URL,
+            ),
+            nb(
+                NativeArch::Aarch64,
+                super::install_custom::PROTON_PASS_MANIFEST_URL,
+            ),
+        ],
         checksum: ChecksumPolicy::Published,
         pip_package: None,
         size_hint: "~55 MB",
@@ -273,6 +401,10 @@ pub static DOWNLOADABLE_COMPONENTS: &[DownloadableComponent] = &[
         install_method: InstallMethod::CustomScript,
         download_url: Some("https://dl.k8s.io/release/stable.txt"),
         aarch64_url: Some("https://dl.k8s.io/release/stable.txt"),
+        native_builds: &[
+            nb(NativeArch::X86_64, "https://dl.k8s.io/release/stable.txt"),
+            nb(NativeArch::Aarch64, "https://dl.k8s.io/release/stable.txt"),
+        ],
         checksum: ChecksumPolicy::Published,
         pip_package: None,
         size_hint: "~50 MB",
@@ -290,6 +422,7 @@ pub static DOWNLOADABLE_COMPONENTS: &[DownloadableComponent] = &[
         install_method: InstallMethod::Pip,
         download_url: None,
         aarch64_url: None,
+        native_builds: &[],
         checksum: ChecksumPolicy::None,
         pip_package: Some("pywinrm"),
         size_hint: "~10 MB",
@@ -306,6 +439,46 @@ pub static DOWNLOADABLE_COMPONENTS: &[DownloadableComponent] = &[
 /// The id of the `pywinrm` component, which Run Local Script needs for `.ps1`
 /// scripts on WinRM hosts inside a sandbox.
 pub const PYWINRM_COMPONENT: &str = "pywinrm";
+
+impl DownloadableComponent {
+    /// The native build for `os`/`arch`, when this component has one.
+    #[must_use]
+    pub fn native_build_for(&self, os: NativeOs, arch: NativeArch) -> Option<&'static NativeBuild> {
+        self.native_builds
+            .iter()
+            .find(|build| build.os == os && build.arch == arch)
+    }
+
+    /// Whether a managed native install of this component is allowed for
+    /// `os`/`arch`.
+    ///
+    /// The allow-list is the checksum policy: only `Static` or `Published`
+    /// components are offered natively, and only when they have an explicit
+    /// build for the target. `SkipLatest` and `None` stay unreachable.
+    #[must_use]
+    pub fn is_natively_installable_for(&self, os: NativeOs, arch: NativeArch) -> bool {
+        matches!(
+            self.checksum,
+            ChecksumPolicy::Static(_) | ChecksumPolicy::Published
+        ) && matches!(
+            self.install_method,
+            InstallMethod::Download | InstallMethod::CustomScript
+        ) && self.native_build_for(os, arch).is_some()
+    }
+
+    /// Whether this component can be installed as a managed native copy on
+    /// this machine. False inside a sandbox, which uses the sandbox list.
+    #[must_use]
+    pub fn is_natively_installable(&self) -> bool {
+        if crate::is_sandboxed() {
+            return false;
+        }
+        let (Some(os), Some(arch)) = (NativeOs::current(), NativeArch::current()) else {
+            return false;
+        };
+        self.is_natively_installable_for(os, arch)
+    }
+}
 
 /// Get component by ID
 #[must_use]
@@ -341,7 +514,7 @@ pub fn get_available_components() -> Vec<&'static DownloadableComponent> {
     }
     DOWNLOADABLE_COMPONENTS
         .iter()
-        .filter(|c| c.is_available_for_current_arch())
+        .filter(|c| c.is_natively_installable())
         .collect()
 }
 

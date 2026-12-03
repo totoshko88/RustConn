@@ -48,8 +48,9 @@ use thiserror::Error;
 pub(crate) const HTTP_DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(15);
 
 pub use self::components::{
-    DOWNLOADABLE_COMPONENTS, PYWINRM_COMPONENT, get_available_components, get_component,
-    get_components_by_category, get_installation_status, get_pinned_versions,
+    DOWNLOADABLE_COMPONENTS, NativeArch, NativeBuild, NativeOs, PYWINRM_COMPONENT,
+    get_available_components, get_component, get_components_by_category, get_installation_status,
+    get_pinned_versions,
 };
 pub use self::detection::{PackageManager, detect_package_manager, get_system_install_command};
 pub use self::extract::find_binary_recursive;
@@ -241,8 +242,17 @@ pub struct DownloadableComponent {
     pub install_method: InstallMethod,
     /// Download URL (for Download method)
     pub download_url: Option<&'static str>,
-    /// Download URL for aarch64/arm64 architecture (if available)
+    /// Download URL for aarch64/arm64 architecture (if available).
+    ///
+    /// Sandbox availability only. For several custom installers this is a
+    /// release-manifest URL, not an ARM binary; native resolution uses
+    /// [`Self::native_builds`] instead.
     pub aarch64_url: Option<&'static str>,
+    /// Explicit per-OS/arch native builds for managed installs.
+    ///
+    /// Empty for components that are not natively installable (sandbox-only
+    /// tools, `SkipLatest`/`None` policies, daemons, pip packages).
+    pub native_builds: &'static [components::NativeBuild],
     /// Checksum verification policy for downloads
     pub checksum: ChecksumPolicy,
     /// pip package name (for Pip method)
@@ -532,15 +542,14 @@ pub fn get_extended_path() -> String {
 /// Whether this process may install a managed component.
 ///
 /// This is the install-capability question, separate from
-/// [`crate::is_sandboxed`], which answers "am I confined". The two used to be
-/// the same check, so a native managed install could not be expressed without
-/// also changing launch-time sandbox behaviour.
-///
-/// Today this is still sandbox-only: it is the seam the EC-3a native Linux
-/// allow-list opens. macOS managed installs are EC-3b.
+/// [`crate::is_sandboxed`], which answers "am I confined". True inside a
+/// confined sandbox (Flatpak/Snap), where downloads are the only way to get a
+/// CLI, and on native Linux (EC-3a), where managed installs go to
+/// `~/.local/share/rustconn/cli`. Native macOS managed installs are EC-3b and
+/// stay false until that item ships.
 #[must_use]
 pub fn can_install_here() -> bool {
-    crate::is_sandboxed()
+    crate::is_sandboxed() || cfg!(target_os = "linux")
 }
 
 /// Download and install a component
@@ -555,6 +564,16 @@ pub async fn install_component(
 ) -> CliDownloadResult<PathBuf> {
     if !can_install_here() {
         return Err(CliDownloadError::NotSandboxed);
+    }
+
+    // Native installs are allow-listed by checksum policy and target; a
+    // SkipLatest/None component must not become reachable just because the
+    // host is native.
+    if !crate::is_sandboxed() && !component.is_natively_installable() {
+        return Err(CliDownloadError::NotAvailable(format!(
+            "{} is not available as a managed install on this system",
+            component.name
+        )));
     }
 
     if component.is_installed() {
@@ -802,7 +821,7 @@ mod tests {
         } else {
             DOWNLOADABLE_COMPONENTS
                 .iter()
-                .filter(|c| c.is_available_for_current_arch())
+                .filter(|c| c.is_natively_installable())
                 .collect()
         };
         assert_eq!(ids(get_available_components()), ids(expected));
@@ -834,11 +853,13 @@ mod tests {
         );
     }
 
-    /// TigerVNC (`vncviewer`) has no install path: it is the only component
-    /// that does not work in a sandbox, so the Components dialog never lists it,
-    /// and outside a sandbox the installer refuses before anything is fetched.
+    /// TigerVNC (`vncviewer`) is the only component that does not work in a
+    /// sandbox, so the sandbox Components list never shows it. It has a
+    /// `Static` checksum, so native Linux x86_64 offers it as a managed
+    /// install; where managed installs are not available at all, the
+    /// installer still refuses.
     #[test]
-    fn tigervnc_has_no_install_path() {
+    fn tigervnc_has_no_sandbox_install_path() {
         let hidden: Vec<&str> = DOWNLOADABLE_COMPONENTS
             .iter()
             .filter(|c| !c.works_in_sandbox)
@@ -846,7 +867,7 @@ mod tests {
             .collect();
         assert_eq!(hidden, ["vncviewer"]);
 
-        if !crate::is_sandboxed() {
+        if !can_install_here() {
             let component = get_component("vncviewer").expect("vncviewer entry");
             let runtime = tokio::runtime::Builder::new_current_thread()
                 .build()
@@ -858,6 +879,82 @@ mod tests {
             ));
             assert!(matches!(result, Err(CliDownloadError::NotSandboxed)));
         }
+    }
+
+    /// The native allow-list is exactly `Static`/`Published` with a build for
+    /// the target. `SkipLatest` and `None` must stay unreachable natively.
+    #[test]
+    fn native_allow_list_is_checksum_policy_and_target() {
+        for component in DOWNLOADABLE_COMPONENTS {
+            for (os, arch) in [
+                (NativeOs::Linux, NativeArch::X86_64),
+                (NativeOs::Linux, NativeArch::Aarch64),
+            ] {
+                if component.is_natively_installable_for(os, arch) {
+                    assert!(
+                        matches!(
+                            component.checksum,
+                            ChecksumPolicy::Static(_) | ChecksumPolicy::Published
+                        ),
+                        "{} is natively installable with {:?}",
+                        component.id,
+                        component.checksum
+                    );
+                    assert!(
+                        matches!(
+                            component.install_method,
+                            InstallMethod::Download | InstallMethod::CustomScript
+                        ),
+                        "{} is natively installable with {:?}",
+                        component.id,
+                        component.install_method
+                    );
+                }
+            }
+            if matches!(
+                component.checksum,
+                ChecksumPolicy::SkipLatest | ChecksumPolicy::None
+            ) {
+                assert!(
+                    !component.is_natively_installable_for(NativeOs::Linux, NativeArch::X86_64),
+                    "{} must not be natively installable",
+                    component.id
+                );
+                assert!(
+                    !component.is_natively_installable_for(NativeOs::Linux, NativeArch::Aarch64),
+                    "{} must not be natively installable",
+                    component.id
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn native_allow_list_has_the_expected_components() {
+        let ids = |arch| {
+            DOWNLOADABLE_COMPONENTS
+                .iter()
+                .filter(|c| c.is_natively_installable_for(NativeOs::Linux, arch))
+                .map(|c| c.id)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            ids(NativeArch::X86_64),
+            [
+                "vncviewer",
+                "tsh",
+                "boundary",
+                "hoop",
+                "bw",
+                "pass-cli",
+                "kubectl"
+            ]
+        );
+        // bw has no aarch64 build and vncviewer is x86_64-only.
+        assert_eq!(
+            ids(NativeArch::Aarch64),
+            ["tsh", "boundary", "hoop", "pass-cli", "kubectl"]
+        );
     }
 
     #[test]
@@ -1063,6 +1160,7 @@ mod tests {
             },
             download_url: None,
             aarch64_url: None,
+            native_builds: &[],
             checksum: ChecksumPolicy::None,
             pip_package: None,
             size_hint: "1 MB",

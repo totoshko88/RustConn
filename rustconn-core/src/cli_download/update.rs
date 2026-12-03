@@ -18,6 +18,13 @@ pub(super) async fn update_component_impl(
         return Err(CliDownloadError::NotSandboxed);
     }
 
+    if !crate::is_sandboxed() && !component.is_natively_installable() {
+        return Err(CliDownloadError::NotAvailable(format!(
+            "{} is not available as a managed install on this system",
+            component.name
+        )));
+    }
+
     if !component.is_downloadable() {
         return Err(CliDownloadError::NotAvailable(component.name.to_string()));
     }
@@ -247,6 +254,7 @@ mod tests {
             install_method: InstallMethod::Download,
             download_url: Some(url),
             aarch64_url: Some(url),
+            native_builds: &[],
             checksum,
             pip_package: None,
             size_hint: "1 KB",
