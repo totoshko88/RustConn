@@ -383,11 +383,16 @@ impl MainWindow {
                     if let Err(e) = &result {
                         drop(state_mut);
                         tracing::warn!(%e, item_type, %id, "Failed to restore deleted item");
+                        // The restore the user asked for did not happen: say why
+                        // in a dialog; the toast here gave no reason.
                         if let Some(win) = window_weak.upgrade() {
-                            crate::toast::show_toast_on_window(
+                            crate::alert::show_error(
                                 &win,
-                                &crate::i18n::i18n("Restore failed"),
-                                crate::toast::ToastType::Error,
+                                &crate::i18n::i18n("Item Not Restored"),
+                                &crate::i18n::i18n_f(
+                                    "The item could not be restored: {}. It may have been restored already, or removed when the Trash was emptied.",
+                                    &[&e.to_string()],
+                                ),
                             );
                         }
                     } else {

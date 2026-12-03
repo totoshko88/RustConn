@@ -1142,10 +1142,16 @@ fn store_imported_credentials_in_background(
             }
             Err(e) => {
                 tracing::warn!(error = %e, "Could not store imported credentials");
-                crate::toast::show_toast_on_window(
+                // Data-loss risk: the passwords now exist only in the import
+                // file, so this is a dialog the user acknowledges, not a toast
+                // that can be missed (gnome-hig.md, error feedback).
+                alert::show_error(
                     &window,
-                    &i18n("Could not store imported credentials in the secret backend"),
-                    crate::toast::ToastType::Error,
+                    &i18n("Passwords Not Saved"),
+                    &i18n_f(
+                        "The connections were imported, but their passwords could not be stored in the secret backend: {}. Check the backend in Settings, then delete the imported connections and import the file again.",
+                        &[&e],
+                    ),
                 );
             }
         },
