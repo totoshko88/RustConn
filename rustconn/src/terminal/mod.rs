@@ -514,6 +514,10 @@ pub struct TerminalNotebook {
     /// Sessions in View Only; the tab's eye marker is derived from this set
     /// rather than from the title text, so a rebuilt title keeps the eye.
     view_only_sessions: Rc<RefCell<HashSet<Uuid>>>,
+    /// Transient command-result markers (icon name + tooltip) per session.
+    /// One `indicator-icon` writer among several: read only by
+    /// `refresh_tab_indicator`, which owns the slot's priority order.
+    notification_indicators: Rc<RefCell<HashMap<Uuid, (String, String)>>>,
     /// Shared script section for terminal context menus. One live model shared
     /// by every terminal, rebuilt when recording starts or stops so the single
     /// item's label can flip between Record and Stop.
@@ -761,6 +765,7 @@ impl TerminalNotebook {
             script_recording: Rc::new(RefCell::new(None)),
             shared_sessions: Rc::new(RefCell::new(HashSet::new())),
             view_only_sessions: Rc::new(RefCell::new(HashSet::new())),
+            notification_indicators: Rc::new(RefCell::new(HashMap::new())),
             script_menu_section: Rc::new(gio::Menu::new()),
             highlight_overlays: Rc::new(RefCell::new(HashMap::new())),
             session_themes: Rc::new(RefCell::new(HashMap::new())),

@@ -452,6 +452,10 @@ pub struct SessionGroupWindow {
     confirmed: Rc<RefCell<HashSet<Uuid>>>,
     /// Split tabs with a close question open, so a second click asks nothing.
     asking: Rc<RefCell<HashSet<Uuid>>>,
+    /// The two indicator states of a member's tab, so the shared slot can be
+    /// recomputed instead of having its writers clobber each other.
+    disconnected_members: RefCell<HashSet<Uuid>>,
+    view_only_members: RefCell<HashSet<Uuid>>,
     /// Set once the window itself is closing, so emptying it does not ask it to
     /// close a second time.
     closing: Rc<Cell<bool>>,
@@ -584,6 +588,8 @@ impl SessionGroupWindow {
             leaving: Rc::new(RefCell::new(Vec::new())),
             confirmed: Rc::new(RefCell::new(HashSet::new())),
             asking: Rc::new(RefCell::new(HashSet::new())),
+            disconnected_members: RefCell::new(HashSet::new()),
+            view_only_members: RefCell::new(HashSet::new()),
             closing: Rc::new(Cell::new(false)),
             attach_button,
             broadcast_toggle,
@@ -1125,22 +1131,45 @@ impl SessionGroupWindow {
 
     /// Marks a session's tab as disconnected, or clears the mark.
     pub fn set_session_disconnected(&self, session_id: Uuid, disconnected: bool) -> bool {
-        let page = self
+        if !self.members.borrow().contains_key(&session_id) {
+            return false;
+        }
+        if disconnected {
+            self.disconnected_members.borrow_mut().insert(session_id);
+        } else {
+            self.disconnected_members.borrow_mut().remove(&session_id);
+        }
+        self.refresh_session_indicator(session_id);
+        true
+    }
+
+    /// Recomputes a member tab's indicator from its states: the offline mark
+    /// outranks the View Only eye, plain clears to none.
+    fn refresh_session_indicator(&self, session_id: Uuid) {
+        let Some(page) = self
             .members
             .borrow()
             .get(&session_id)
-            .map(|member| member.page.clone());
-        let Some(page) = page else {
-            return false;
+            .map(|member| member.page.clone())
+        else {
+            return;
         };
-        if disconnected {
+        if self.disconnected_members.borrow().contains(&session_id) {
             page.set_indicator_icon(Some(&gio::ThemedIcon::new("network-offline-symbolic")));
             page.set_indicator_tooltip(&i18n("Session disconnected"));
-        } else {
-            page.set_indicator_icon(gio::Icon::NONE);
-            page.set_indicator_tooltip("");
+            return;
         }
-        true
+        if self.view_only_members.borrow().contains(&session_id) {
+            if let Some(icon) = crate::split_view::create_view_only_icon(16) {
+                page.set_indicator_icon(Some(&icon));
+            } else {
+                page.set_indicator_icon(Some(&gio::ThemedIcon::new("view-reveal-symbolic")));
+            }
+            page.set_indicator_tooltip(&i18n("View Only"));
+            return;
+        }
+        page.set_indicator_icon(gio::Icon::NONE);
+        page.set_indicator_tooltip("");
     }
 
     /// Closes the selected tab, ending its session.
@@ -1233,29 +1262,16 @@ impl SessionGroupWindow {
     /// keeps, so a session reads the same in either placement. Returns whether
     /// the session is hosted here.
     pub fn set_session_view_only(&self, session_id: Uuid, on: bool) -> bool {
-        let page = self
-            .members
-            .borrow()
-            .get(&session_id)
-            .map(|member| member.page.clone());
-        page.is_some_and(|page| {
-            // Generated pixels (like the split-colour circles): the same eye
-            // on selected and unselected tabs, in every theme.
-            if on {
-                if let Some(icon) = crate::split_view::create_view_only_icon(16) {
-                    page.set_indicator_icon(Some(&icon));
-                } else {
-                    page.set_indicator_icon(Some(&gtk4::gio::ThemedIcon::new(
-                        "view-reveal-symbolic",
-                    )));
-                }
-                page.set_indicator_tooltip(&crate::i18n::i18n("View Only"));
-            } else {
-                page.set_indicator_icon(gtk4::gio::Icon::NONE);
-                page.set_indicator_tooltip("");
-            }
-            true
-        })
+        if !self.members.borrow().contains_key(&session_id) {
+            return false;
+        }
+        if on {
+            self.view_only_members.borrow_mut().insert(session_id);
+        } else {
+            self.view_only_members.borrow_mut().remove(&session_id);
+        }
+        self.refresh_session_indicator(session_id);
+        true
     }
 
     /// The tab title of one hosted session — test-only, so a test reads what

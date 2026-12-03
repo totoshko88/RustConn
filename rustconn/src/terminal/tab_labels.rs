@@ -146,7 +146,6 @@ impl TerminalNotebook {
         // the pane headers with them. Only a tab that shows no split is written
         // directly here.
         if Self::refresh_split_tabs_for(&self.tab_chrome(), session_id, None) {
-            tracing::debug!(session = %session_id, on, "view-only marker: handled on the split title path");
             return;
         }
         if self.sessions.borrow().contains_key(&session_id) {
@@ -154,7 +153,6 @@ impl TerminalNotebook {
             // icon, legible on every font setup) — never a title emoji, which
             // monochrome emoji fonts render invisibly small.
             self.refresh_tab_indicator(session_id);
-            tracing::debug!(session = %session_id, on, "view-only marker: applied to the notebook tab");
             return;
         }
         tracing::debug!(session = %session_id, on, "view-only marker: no page in this notebook");
@@ -172,47 +170,60 @@ impl TerminalNotebook {
 
     /// Recomputes a tab's indicator icon from the session's state.
     ///
-    /// One `indicator-icon` slot serves three signals, so this is the single
+    /// One `indicator-icon` slot serves several signals, so this is the single
     /// place that decides what it shows: the split colour first (it identifies
-    /// the pane), then the offline mark, then the View Only eye. Everything
-    /// that changes one of the three states calls this instead of writing the
-    /// slot directly, so no writer can clobber another.
-    /// Re-derives the indicator of every View Only session that has a tab.
+    /// the pane), then the offline mark, then a command notification, then the
+    /// View Only eye. Everything that changes one of these states calls this
+    /// instead of writing the slot directly, so no writer can clobber another.
+    /// Records a transient command-result marker for a session's tab.
     ///
-    /// Called on tab selection: whatever else touched the indicator slot in
-    /// the meantime, the next look at the tab shows the state that the state
-    /// set actually holds.
-    pub(crate) fn refresh_view_only_indicators(&self) {
-        let sessions: Vec<Uuid> = self.view_only_sessions.borrow().iter().copied().collect();
-        for session_id in sessions {
-            self.refresh_tab_indicator(session_id);
-        }
+    /// One writer among several of the indicator slot: `refresh_tab_indicator`
+    /// decides whether it shows, with the offline mark outranking it.
+    pub fn set_tab_notification(&self, session_id: Uuid, icon_name: &str, tooltip: &str) {
+        self.notification_indicators
+            .borrow_mut()
+            .insert(session_id, (icon_name.to_string(), tooltip.to_string()));
+        self.refresh_tab_indicator(session_id);
+    }
+
+    /// Removes a session's transient command-result marker.
+    pub fn clear_tab_notification(&self, session_id: Uuid) {
+        self.notification_indicators
+            .borrow_mut()
+            .remove(&session_id);
+        self.refresh_tab_indicator(session_id);
     }
 
     pub(crate) fn refresh_tab_indicator(&self, session_id: Uuid) {
-        tracing::debug!(session = %session_id, "indicator refresh entered");
         let Some(page) = self.sessions.borrow().get(&session_id).cloned() else {
-            tracing::debug!(session = %session_id, "indicator refresh: no page");
             return;
         };
         if let Some(&color_index) = self.split_session_colors.borrow().get(&session_id)
             && let Some(icon) = crate::split_view::create_colored_circle_icon(color_index, 16)
         {
-            tracing::debug!(session = %session_id, "indicator refresh -> SPLIT COLOR");
             page.set_indicator_icon(Some(&icon));
             page.set_indicator_tooltip("");
             page.set_indicator_activatable(false);
             return;
         }
         if self.disconnected_sessions.borrow().contains(&session_id) {
-            tracing::debug!(session = %session_id, "indicator refresh -> OFFLINE");
             page.set_indicator_icon(Some(&gio::ThemedIcon::new("network-offline-symbolic")));
             page.set_indicator_tooltip(&i18n("Session disconnected"));
             page.set_indicator_activatable(false);
             return;
         }
+        if let Some((icon_name, tooltip)) = self
+            .notification_indicators
+            .borrow()
+            .get(&session_id)
+            .cloned()
+        {
+            page.set_indicator_icon(Some(&gio::ThemedIcon::new(&icon_name)));
+            page.set_indicator_tooltip(&tooltip);
+            page.set_indicator_activatable(false);
+            return;
+        }
         if self.view_only_sessions.borrow().contains(&session_id) {
-            tracing::debug!(session = %session_id, "indicator refresh -> EYE");
             // Generated pixels rather than a theme icon: symbolic icons
             // recolour per tab state, and on the selected tab's lighter pill
             // the dim eye lost its contrast entirely. A fixed bright amber
@@ -226,7 +237,6 @@ impl TerminalNotebook {
             page.set_indicator_activatable(false);
             return;
         }
-        tracing::debug!(session = %session_id, "indicator refresh -> NONE");
         page.set_indicator_icon(gio::Icon::NONE);
         page.set_indicator_tooltip("");
     }

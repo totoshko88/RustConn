@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.26.9\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 19:09+0700\n"
+"POT-Creation-Date: 2026-12-01 21:47-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -266,8 +266,9 @@ msgstr ""
 #: rustconn/src/embedded_rdp/polling_handlers.rs:75
 #: rustconn/src/embedded_vnc/ui.rs:159
 #: rustconn/src/session_group_window.rs:1138
-#: rustconn/src/terminal/session_lifecycle.rs:765
-#: rustconn/src/terminal/spawn.rs:162 rustconn/src/terminal/tab_labels.rs:198
+#: rustconn/src/terminal/session_lifecycle.rs:636
+#: rustconn/src/terminal/session_lifecycle.rs:781
+#: rustconn/src/terminal/spawn.rs:162
 msgid "Session disconnected"
 msgstr ""
 
@@ -318,8 +319,8 @@ msgstr ""
 #: rustconn/src/dialogs/ask_prompt.rs:73 rustconn/src/dialogs/history.rs:105
 #: rustconn/src/dialogs/key_setup.rs:592 rustconn/src/dialogs/widgets.rs:1122
 #: rustconn/src/sidebar_ui.rs:493 rustconn/src/smart_folder_ui.rs:448
-#: rustconn/src/window/edit_dialogs.rs:806
-#: rustconn/src/window/edit_dialogs.rs:807
+#: rustconn/src/window/edit_dialogs.rs:800
+#: rustconn/src/window/edit_dialogs.rs:801
 #: rustconn/src/window/network_tools/share.rs:648
 #: rustconn/src/window/startup.rs:398
 msgid "Connect"
@@ -546,7 +547,7 @@ msgstr ""
 #: rustconn/src/dialogs/shortcuts.rs:195 rustconn/src/sidebar_ui.rs:783
 #: rustconn/src/sidebar_ui.rs:1529 rustconn/src/split_view/bridge.rs:2178
 #: rustconn/src/split_view/bridge.rs:2309
-#: rustconn/src/window/edit_dialogs.rs:799
+#: rustconn/src/window/edit_dialogs.rs:793
 msgid "Quick Connect"
 msgstr ""
 
@@ -1574,7 +1575,7 @@ msgstr ""
 #: rustconn/src/dialogs/settings/network_tab.rs:58
 #: rustconn/src/dialogs/tunnel_builder/step_connection.rs:111
 #: rustconn/src/dialogs/widgets.rs:103 rustconn/src/dialogs/widgets.rs:496
-#: rustconn/src/window/edit_dialogs.rs:830
+#: rustconn/src/window/edit_dialogs.rs:824
 msgid "(None)"
 msgstr ""
 
@@ -1735,7 +1736,7 @@ msgstr ""
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:72
 #: rustconn/src/dialogs/export.rs:401 rustconn/src/dialogs/template.rs:197
 #: rustconn/src/dialogs/template.rs:551 rustconn/src/split_view/bridge.rs:1917
-#: rustconn/src/window/edit_dialogs.rs:855
+#: rustconn/src/window/edit_dialogs.rs:849
 msgid "Protocol"
 msgstr ""
 
@@ -1758,7 +1759,7 @@ msgstr ""
 #: rustconn/src/dialogs/export.rs:389 rustconn/src/dialogs/template.rs:568
 #: rustconn/src/dialogs/template.rs:1824 rustconn/src/split_view/bridge.rs:1924
 #: rustconn/src/window/copy_field_actions.rs:79
-#: rustconn/src/window/edit_dialogs.rs:863
+#: rustconn/src/window/edit_dialogs.rs:857
 msgid "Host"
 msgstr ""
 
@@ -2047,8 +2048,8 @@ msgstr ""
 #: rustconn/src/dialogs/connection/dialog/rows.rs:323
 #: rustconn/src/window/edit_group.rs:2289
 msgid ""
-"Response to send when pattern matches. Use ${password}, ${username}, or "
-"${VAR_NAME} for variables."
+"Response to send when pattern matches. Use ${password}, ${username}, or $"
+"{VAR_NAME} for variables."
 msgstr ""
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:331
@@ -2318,7 +2319,7 @@ msgstr ""
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:78
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:116
 #: rustconn/src/dialogs/export.rs:395 rustconn/src/dialogs/template.rs:577
-#: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/edit_dialogs.rs:874
+#: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/edit_dialogs.rs:868
 #: rustconn/src/window/network_tools/tftp.rs:82
 #: rustconn/src/window/network_tools/tftp.rs:85
 msgid "Port"
@@ -2367,7 +2368,7 @@ msgstr ""
 #: rustconn/src/split_view/bridge.rs:1932
 #: rustconn/src/window/connection_dialogs.rs:500
 #: rustconn/src/window/copy_field_actions.rs:82
-#: rustconn/src/window/edit_dialogs.rs:883
+#: rustconn/src/window/edit_dialogs.rs:877
 #: rustconn/src/window/edit_group.rs:248
 msgid "Username"
 msgstr ""
@@ -3116,7 +3117,6 @@ msgstr ""
 #: rustconn/src/dialogs/template.rs:1142 rustconn/src/embedded_rdp/mod.rs:686
 #: rustconn/src/embedded_rdp/mod.rs:692 rustconn/src/embedded_vnc/ui.rs:86
 #: rustconn/src/embedded_vnc/ui.rs:92 rustconn/src/split_view/adapter.rs:1078
-#: rustconn/src/terminal/tab_labels.rs:209
 msgid "View Only"
 msgstr ""
 
@@ -3813,7 +3813,7 @@ msgstr ""
 #: rustconn/src/dialogs/template.rs:650
 #: rustconn/src/window/connection_dialogs.rs:519
 #: rustconn/src/window/copy_field_actions.rs:83
-#: rustconn/src/window/edit_dialogs.rs:890
+#: rustconn/src/window/edit_dialogs.rs:884
 #: rustconn/src/window/edit_group.rs:276 rustconn/src/window/edit_group.rs:724
 #: rustconn/src/window/edit_group.rs:747 rustconn/src/window/mc_launch.rs:451
 msgid "Password"
@@ -10909,8 +10909,8 @@ msgstr ""
 
 #: rustconn/src/dialogs/variables.rs:171
 msgid ""
-"Define variables that can be used in connections                  with "
-"${variable_name} syntax"
+"Define variables that can be used in connections                  with $"
+"{variable_name} syntax"
 msgstr ""
 
 #: rustconn/src/dialogs/variables.rs:233
@@ -11745,13 +11745,13 @@ msgstr ""
 
 #: rustconn/src/embedded_rdp/mod.rs:856 rustconn/src/embedded_vnc/ui.rs:162
 #: rustconn/src/split_view/adapter.rs:200 rustconn/src/terminal/config.rs:535
-#: rustconn/src/terminal/session_lifecycle.rs:800
+#: rustconn/src/terminal/session_lifecycle.rs:816
 #: rustconn/src/terminal/spawn.rs:190 rustconn/src/terminal/tab_menu.rs:1388
 msgid "Reconnect"
 msgstr ""
 
 #: rustconn/src/embedded_rdp/mod.rs:858 rustconn/src/embedded_vnc/ui.rs:164
-#: rustconn/src/terminal/session_lifecycle.rs:802
+#: rustconn/src/terminal/session_lifecycle.rs:818
 #: rustconn/src/terminal/spawn.rs:192
 msgid "Reconnect to this session"
 msgstr ""
@@ -12810,7 +12810,7 @@ msgid "Basic Information"
 msgstr ""
 
 #: rustconn/src/split_view/bridge.rs:2144
-#: rustconn/assets/io.github.totoshko88.RustConn.desktop:5
+#: rustconn/assets/io.github.totoshko88.RustConn.desktop:4
 msgid "Manage remote connections easily"
 msgstr ""
 
@@ -12985,7 +12985,7 @@ msgid "Press Enter again to reconnect"
 msgstr ""
 
 #: rustconn/src/terminal/session_lifecycle.rs:331
-#: rustconn/src/terminal/session_lifecycle.rs:789
+#: rustconn/src/terminal/session_lifecycle.rs:805
 msgid "Press R to reconnect, Q to close"
 msgstr ""
 
@@ -12993,30 +12993,30 @@ msgstr ""
 msgid "Reconnected at {}"
 msgstr ""
 
-#: rustconn/src/terminal/session_lifecycle.rs:775
+#: rustconn/src/terminal/session_lifecycle.rs:791
 msgid ""
 "Press R to reconnect, Q to close, or Enter twice for the suggested action"
 msgstr ""
 
-#: rustconn/src/terminal/session_lifecycle.rs:794
-#: rustconn/src/terminal/session_lifecycle.rs:949
+#: rustconn/src/terminal/session_lifecycle.rs:810
+#: rustconn/src/terminal/session_lifecycle.rs:965
 msgid "Auto-reconnecting…"
 msgstr ""
 
-#: rustconn/src/terminal/session_lifecycle.rs:989
-#: rustconn/src/terminal/session_lifecycle.rs:999
+#: rustconn/src/terminal/session_lifecycle.rs:1005
+#: rustconn/src/terminal/session_lifecycle.rs:1015
 msgid "Auto-reconnecting (attempt {}/{})"
 msgstr ""
 
-#: rustconn/src/terminal/session_lifecycle.rs:1167
+#: rustconn/src/terminal/session_lifecycle.rs:1183
 msgid "Sign-in expired"
 msgstr ""
 
-#: rustconn/src/terminal/session_lifecycle.rs:1176
+#: rustconn/src/terminal/session_lifecycle.rs:1192
 msgid "Log In to {}"
 msgstr ""
 
-#: rustconn/src/terminal/session_lifecycle.rs:1180
+#: rustconn/src/terminal/session_lifecycle.rs:1196
 msgid "Run “{}” to sign in again in the browser"
 msgstr ""
 
@@ -13064,7 +13064,7 @@ msgstr ""
 msgid "Panes:"
 msgstr ""
 
-#: rustconn/src/terminal/tab_labels.rs:119
+#: rustconn/src/terminal/tab_labels.rs:128
 msgid "This session is shared read-only"
 msgstr ""
 
@@ -13295,9 +13295,9 @@ msgstr ""
 
 #: rustconn/src/vault_ops.rs:285
 msgid ""
-"The system keyring is not accessible. Run: sudo snap connect rustconn:"
-"password-manager-service — or open Settings, then Secrets, and choose "
-"another backend."
+"The system keyring is not accessible. Run: sudo snap connect "
+"rustconn:password-manager-service — or open Settings, then Secrets, and "
+"choose another backend."
 msgstr ""
 
 #: rustconn/src/vault_ops.rs:289
@@ -13489,8 +13489,8 @@ msgstr ""
 #: rustconn/src/window/connection_actions.rs:216
 msgid ""
 "Sync directory is not configured. In Flatpak, grant filesystem access first: "
-"flatpak override --user --filesystem=/path/to/sync io.github.totoshko88."
-"RustConn"
+"flatpak override --user --filesystem=/path/to/sync "
+"io.github.totoshko88.RustConn"
 msgstr ""
 
 #: rustconn/src/window/connection_actions.rs:222
@@ -13881,7 +13881,7 @@ msgstr ""
 #: rustconn/src/window/edit_actions.rs:1843
 #: rustconn/src/window/edit_actions.rs:1952
 #: rustconn/src/window/protocols.rs:1469 rustconn/src/window/protocols.rs:1538
-#: rustconn/src/window/protocols.rs:2532
+#: rustconn/src/window/protocols.rs:2523
 msgid "Could not open the SSH tunnel: {}"
 msgstr ""
 
@@ -14032,15 +14032,15 @@ msgstr ""
 msgid "Failed to rename vault entry: {}"
 msgstr ""
 
-#: rustconn/src/window/edit_dialogs.rs:819
+#: rustconn/src/window/edit_dialogs.rs:813
 msgid "⚠ This connection will not be saved"
 msgstr ""
 
-#: rustconn/src/window/edit_dialogs.rs:841
+#: rustconn/src/window/edit_dialogs.rs:835
 msgid "Template"
 msgstr ""
 
-#: rustconn/src/window/edit_dialogs.rs:899
+#: rustconn/src/window/edit_dialogs.rs:893
 msgid "Recent"
 msgstr ""
 
@@ -14747,10 +14747,10 @@ msgstr ""
 #: rustconn/src/window/network_tools/share.rs:369
 msgid ""
 "To build a link that works over the internet, RustConn can ask public STUN "
-"servers run by Google (stun.l.google.com) and Cloudflare (stun.cloudflare."
-"com) for this computer's public address and port. Those companies see this "
-"computer's IP address. No terminal data is sent to them. Without the lookup, "
-"the link works only on your local network."
+"servers run by Google (stun.l.google.com) and Cloudflare "
+"(stun.cloudflare.com) for this computer's public address and port. Those "
+"companies see this computer's IP address. No terminal data is sent to them. "
+"Without the lookup, the link works only on your local network."
 msgstr ""
 
 #: rustconn/src/window/network_tools/share.rs:375
@@ -15169,29 +15169,29 @@ msgstr ""
 msgid "No VNC viewer found. Install TigerVNC or Remmina."
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:1956
+#: rustconn/src/window/protocols.rs:1947
 msgid "No SPICE viewer found. Install virt-viewer."
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:2191 rustconn/src/window/protocols.rs:2962
+#: rustconn/src/window/protocols.rs:2182 rustconn/src/window/protocols.rs:2953
 msgid "Invalid variable: {}"
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:2457
+#: rustconn/src/window/protocols.rs:2448
 msgid ""
 "evil-winrm was not found on this computer. Install it outside the Flatpak, "
 "from your distribution or with: gem install evil-winrm. It must be on the "
-"PATH of your login shell on the host (set in ~/.profile, not only in ~/."
-"bashrc)."
+"PATH of your login shell on the host (set in ~/.profile, not only in "
+"~/.bashrc)."
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:2460
+#: rustconn/src/window/protocols.rs:2451
 msgid ""
 "evil-winrm cannot run inside the Snap. Connect to Windows over SSH instead, "
 "or use the Flatpak or a distribution package of RustConn"
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:2463
+#: rustconn/src/window/protocols.rs:2454
 msgid ""
 "evil-winrm is not installed. Install your distribution's package, if it has "
 "one, or run: gem install --user-install evil-winrm. Add the bin folder of "
@@ -15200,23 +15200,23 @@ msgid ""
 "system Ruby."
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:2882
+#: rustconn/src/window/protocols.rs:2873
 msgid "Invalid config: {}"
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:3068
+#: rustconn/src/window/protocols.rs:3059
 msgid "Install picocom for Serial connections"
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:3255
+#: rustconn/src/window/protocols.rs:3246
 msgid "Install kubectl for Kubernetes connections"
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:3273
+#: rustconn/src/window/protocols.rs:3264
 msgid "Configure pod and container for Kubernetes"
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:3513
+#: rustconn/src/window/protocols.rs:3504
 msgid "Install mosh for MOSH connections"
 msgstr ""
 
@@ -16058,16 +16058,14 @@ msgstr ""
 msgid "Failed to save workspace"
 msgstr ""
 
-#: rustconn/assets/io.github.totoshko88.RustConn.desktop:3
+#: rustconn/assets/io.github.totoshko88.RustConn.desktop:2
 msgid "RustConn"
 msgstr ""
 
-#: rustconn/assets/io.github.totoshko88.RustConn.desktop:4
+#: rustconn/assets/io.github.totoshko88.RustConn.desktop:3
 msgid "Connection Manager"
 msgstr ""
 
-#: rustconn/assets/io.github.totoshko88.RustConn.desktop:12
-msgid ""
-"ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;"
-"kubernetes;k8s;serial;sftp;"
+#: rustconn/assets/io.github.totoshko88.RustConn.desktop:11
+msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 msgstr ""

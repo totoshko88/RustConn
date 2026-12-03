@@ -721,12 +721,6 @@ fn start_quick_vnc(
 
     // Get the VNC widget and initiate connection
     if let Some(vnc_widget) = notebook.get_vnc_widget(session_id) {
-        // Mirror the View Only toggle onto the tab (eye marker + indicator),
-        // like every other VNC start path.
-        let notebook_for_view_only = notebook.clone();
-        vnc_widget.connect_view_only_changed(move |view_only| {
-            notebook_for_view_only.set_view_only_marker(session_id, view_only);
-        });
         let vnc_config = rustconn_core::models::VncConfig::default();
 
         // Connect state change callback

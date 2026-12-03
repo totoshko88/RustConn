@@ -627,10 +627,11 @@ impl MainWindow {
                         page.set_needs_attention(false);
 
                         // The indicator slot is shared (split colour, offline,
-                        // View Only eye), so the tab-switch acknowledgement
-                        // recomputes it from state instead of clearing it —
-                        // clearing here erased a View Only eye the moment its
-                        // tab was selected.
+                        // a command notification, the View Only eye), so the
+                        // tab-switch acknowledgement — looking at the tab —
+                        // clears the transient notification state and
+                        // recomputes the rest instead of clearing the slot.
+                        notebook_clone.clear_tab_notification(session_id);
                         notebook_clone.refresh_tab_indicator(session_id);
                     }
 

@@ -441,16 +441,13 @@ impl TerminalNotebook {
             }
         }
 
-        // Clear disconnected indicator (a detached session has no tab to clear)
-        if let Some(ref page) = page {
-            tracing::debug!(session = %session_id, "INDICATOR WRITE: prepare_for_reconnect clears");
-            page.set_indicator_icon(gio::Icon::NONE);
-            page.set_indicator_tooltip("");
-        }
-
         // The session is live again, so it becomes focusable by the smart
         // double-click once more (issue #242).
         self.disconnected_sessions.borrow_mut().remove(&session_id);
+        // The indicator follows the state: offline clears, a View Only eye
+        // survives the reconnect.
+        self.refresh_tab_indicator(session_id);
+        let _ = page;
 
         // A new process starts in this session now; the expired-sign-in check
         // measures its age from here, not from when the tab was opened.
@@ -627,7 +624,6 @@ impl TerminalNotebook {
     /// reconnect in place, which leaves an embedded RDP/VNC session with no
     /// signal at all otherwise (issue #236).
     pub fn mark_tab_disconnected(&self, session_id: Uuid) {
-        tracing::debug!(session = %session_id, "MARK TAB DISCONNECTED");
         self.disconnected_sessions.borrow_mut().insert(session_id);
         self.sync_vte_reconnect_item(session_id);
         if self.is_detached(session_id) {
@@ -656,7 +652,6 @@ impl TerminalNotebook {
     /// "connected" on every resolution change) must not wipe it — and shows a
     /// View Only eye otherwise.
     pub fn mark_tab_connected(&self, session_id: Uuid) {
-        tracing::debug!(session = %session_id, "MARK TAB CONNECTED");
         self.disconnected_sessions.borrow_mut().remove(&session_id);
         self.sync_vte_reconnect_item(session_id);
         if self.is_detached(session_id) {

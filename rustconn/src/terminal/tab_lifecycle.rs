@@ -536,21 +536,30 @@ impl TerminalNotebook {
     // ========================================================================
 
     /// Creates a new VNC session tab
-    pub fn create_vnc_session_tab(&self, connection_id: Uuid, title: &str) -> Uuid {
+    pub fn create_vnc_session_tab(self: &Rc<Self>, connection_id: Uuid, title: &str) -> Uuid {
         self.create_vnc_session_tab_with_host(connection_id, title, "")
     }
 
     /// Creates a new VNC session tab with host information
     pub fn create_vnc_session_tab_with_host(
-        &self,
+        self: &Rc<Self>,
         connection_id: Uuid,
         title: &str,
         host: &str,
     ) -> Uuid {
-        tracing::debug!("CREATE-VNC-SESSION-TAB ENTERED title={}", title);
         let session_id = Uuid::new_v4();
 
         let vnc_widget = Rc::new(VncSessionWidget::new());
+        // Mirror the View Only toggle onto the tab (eye marker + indicator).
+        // Wired here, once at creation: every VNC start path — credential
+        // resolution, the sidebar Connect action, Quick Connect — goes through
+        // this method, so none of them carries its own copy of the wiring.
+        let notebook = Rc::downgrade(self);
+        vnc_widget.connect_view_only_changed(move |view_only| {
+            if let Some(notebook) = notebook.upgrade() {
+                notebook.set_view_only_marker(session_id, view_only);
+            }
+        });
 
         // #197: suspend single-Ctrl accelerators while the viewer has focus.
         self.attach_focus_passthrough(vnc_widget.widget());
@@ -617,12 +626,22 @@ impl TerminalNotebook {
 
     /// Adds an embedded RDP tab with the EmbeddedRdpWidget
     pub fn add_embedded_rdp_tab(
-        &self,
+        self: &Rc<Self>,
         session_id: Uuid,
         connection_id: Uuid,
         title: &str,
         widget: Rc<EmbeddedRdpWidget>,
     ) {
+        // Mirror the View Only toggle onto the tab (eye marker + indicator).
+        // Wired here, once at creation, so both start paths that use this
+        // method — credential resolution and Quick Connect — behave the same
+        // without each carrying its own copy of the wiring.
+        let notebook = Rc::downgrade(self);
+        widget.connect_view_only_changed(move |view_only| {
+            if let Some(notebook) = notebook.upgrade() {
+                notebook.set_view_only_marker(session_id, view_only);
+            }
+        });
         // #197: suspend single-Ctrl accelerators while the viewer has focus.
         self.attach_focus_passthrough(widget.widget());
         // #356: in passthrough, desktop shortcuts go to the remote desktop too.
@@ -888,7 +907,6 @@ impl TerminalNotebook {
     /// The fresh tab starts with an empty single-mode container; the caller's
     /// subsequent [`Self::reparent_terminal_to_tab`] moves the live widget in.
     pub(crate) fn restore_session_tab(&self, session_id: Uuid) -> bool {
-        tracing::debug!("RESTORE-SESSION-TAB ENTERED");
         if !self.is_parked(session_id) {
             return false;
         }
