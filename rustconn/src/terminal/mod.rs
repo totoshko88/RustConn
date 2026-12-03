@@ -34,6 +34,7 @@ pub use split_title::title_session;
 mod failed_marker;
 pub mod file_drop;
 pub mod highlight_overlay;
+mod im_focus;
 mod link_open;
 mod mark_registry;
 mod notebook_output;
@@ -70,6 +71,7 @@ pub(crate) use tab_transfer::{
 
 pub(crate) use child_env::ChildCleanup;
 use child_env::{build_child_env, filter_program_is_runnable, reap_child, watch_child_exit};
+pub(crate) use im_focus::keep_input_method_focused;
 use notebook_output::grid_size;
 #[cfg(test)]
 use notebook_output::read_connection_output;

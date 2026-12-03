@@ -317,6 +317,12 @@ impl TerminalNotebook {
         // terminal between a tab, a split pane and a detached window keeps it.
         super::link_open::setup_link_opening(&terminal);
 
+        // A terminal that takes the focus before it is realized keeps an
+        // unfocused input method in VTE: no dead keys, IBus or Fcitx on
+        // Wayland. Installed once here, it follows the widget like the link
+        // handler above.
+        super::im_focus::keep_input_method_focused(&terminal);
+
         // Apply per-connection theme override (if present) on top of the global theme
         if let Some(override_colors) = theme_override {
             let base_theme =

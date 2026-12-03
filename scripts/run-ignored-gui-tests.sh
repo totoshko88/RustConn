@@ -16,6 +16,9 @@ cd "$(dirname "$0")/.." || exit 1
 
 # A11y bus lookups only add noise and a startup delay without a session bus.
 export GTK_A11Y="${GTK_A11Y:-none}"
+# The terminal::im_focus tests select their own input method, which a
+# GTK_IM_MODULE from the desktop session would override.
+unset GTK_IM_MODULE
 
 run=(cargo test -p rustconn --bin rustconn --)
 mapfile -t tests < <("${run[@]}" --ignored --list 2>/dev/null | sed -n 's/: test$//p')
