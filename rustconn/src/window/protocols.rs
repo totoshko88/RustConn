@@ -2172,6 +2172,23 @@ pub fn reconnect_generic_vte_in_place(
         format_connection_message,
     };
 
+    // A Telnet reconnect with no client must not clear the tab here: returning
+    // false makes the caller close and recreate it through the normal start
+    // path, which prompts once. Prompting here would show a second dialog,
+    // and returning true would reactivate monitoring on a dead session.
+    let telnet_missing = state.try_borrow().ok().is_some_and(|state_ref| {
+        state_ref.get_connection(connection_id).is_some_and(|conn| {
+            matches!(
+                conn.protocol_config,
+                rustconn_core::ProtocolConfig::Telnet(_)
+            ) && !rustconn_core::which::is_available("telnet")
+        })
+    });
+    if telnet_missing {
+        tracing::warn!(%session_id, "telnet not found for reconnect; using the fallback prompt");
+        return false;
+    }
+
     if !notebook.prepare_for_reconnect(session_id) {
         tracing::warn!(%session_id, "Tab no longer exists, cannot reconnect in-place");
         return false;
