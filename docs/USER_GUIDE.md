@@ -527,7 +527,7 @@ Expect rules automate interactive prompts during connection. Each rule matches a
 | `Select option:` | `2\n` | Menu navigation |
 | `Enter token:` | `${MFA_TOKEN}\n` | Use a global variable for MFA |
 
-Rules execute in priority order, highest number first. The response is typed exactly as written: end it with `\n` to press Enter, as the built-in templates do.
+Rules execute in priority order, highest number first. The response is typed as written, except for four escapes: `\n` (a newline, which presses Enter; end a response with it, as the built-in templates do), `\r` (carriage return), `\t` (tab) and `\\` (one backslash). The escapes are read before variables are filled in, so a `${VAR}` value is sent unchanged, backslashes included.
 
 **Built-in templates:** the **From Template** button next to **Add Rule** offers
 ready-made rule sets you can drop in — Sudo Password, SSH Host Key Confirmation,
@@ -808,7 +808,7 @@ In connection dialog, click **Test** to verify connectivity before saving.
 
 ### Pre-connect Port Check
 
-For SSH, Telnet, MOSH, RDP, VNC and SPICE connections that reach the host directly (no jump host), RustConn performs a fast TCP port check before connecting:
+For SSH, SFTP, Telnet, MOSH, RDP, VNC and SPICE connections, RustConn performs a fast TCP port check before connecting. The check is skipped when the connection does not reach the host directly: a jump host, a ProxyJump or ProxyCommand, an RDP Gateway or a SPICE proxy. An SSH session also skips it when its group supplies a ProxyJump, or when a ControlMaster connection to the host is already open.
 - Provides faster feedback (2-3s vs 30-60s timeout) when hosts are unreachable
 - On by default. The Settings dialog has no switch for it: set `pre_connect_port_check = false` in the `[connection]` table of `config.toml` to turn it off everywhere, and `port_check_timeout_secs` (default 3) to change the timeout
 - Per-connection **Skip port check before connecting** (Edit connection → **Advanced** → **Connection Behavior**) for special cases (firewalls, port knocking, VPN)
@@ -2488,10 +2488,10 @@ Detached sessions are not listed in Tab Overview, the Tab Switcher, or the split
 
 ### Status Indicators
 
-The sidebar marks a connection's state with a small icon after its name, so the state reads by shape and not only by colour:
+The sidebar marks a connection's state with a small icon between the protocol icon and the name, so the state reads by shape and not only by colour:
 - ✓ check mark — connected
-- ⇅ transfer arrows — connecting
-- ⚠ error sign — the last attempt failed
+- ⇄ two opposite arrows — connecting
+- ⛔ filled circle with a bar across it — the last attempt failed
 - no icon — not connected
 
 Other marks on a row: a star for a favorite, a note icon when the connection has a description (the tooltip shows it), a red record dot while a session is recorded, a window emblem when the session runs in an external viewer, and a small filled square, in the pane's colour, when it is part of a split view. Each has a screen-reader label.
@@ -2951,7 +2951,7 @@ Scripts are small instruction files that drive a live session the same way Ásbr
 
 **Recording a script**
 
-Right-click inside a terminal tab → **Record Script…**, type the commands you want in the script, then right-click → **Stop Script Recording**. The toast reports the step count and the file path: `~/.config/rustconn/scripts/<connection>-<YYYYMMDD-HHMMSS>.rsc` on Linux (a `-1`, `-2` suffix is added rather than overwriting an existing file). The file is an ordinary `.rsc` script and opens in **Tools → Scripts…**.
+Right-click inside a terminal tab → **Record Script…**, type the commands you want in the script, then right-click → **Stop Script Recording**. The toast reports the step count and the file path: `~/.config/rustconn/scripts/<connection>-<YYYYMMDD-HHMMSS>.rsc` on Linux (a `-1`, `-2` suffix is added rather than overwriting an existing file). The file is an ordinary `.rsc` script and opens in **Tools → Scripts**.
 
 - Enter is recorded as its own `send {ENTER}` step, and text that merely looks like key syntax (`awk '{print $1}'`) stays literal — the recorder does not reinterpret what you typed.
 - Input typed while the terminal does not echo (a password prompt from `sudo`, `ssh` or `passwd`) is not stored: the script gets `send ${password}` and `{ENTER}`, and the replay asks for a `password` variable. A password typed at a prompt that does echo is still saved as typed.
@@ -3262,7 +3262,7 @@ Validated against OpenWrt 25.12.5 (aarch64) on the router named
 
 **Full language reference**
 
-The same reference is available in the application: **Tools → Scripts… → ⓘ** opens it. It covers the terminal primitives (`send`, `wait`, `expect`, `capture`, `readline`, `getprompt`, `log`, `print`), user interaction (`ask`, `msg`), session management (`start`, `select`, `stop`, `split`, `unsplit`, `totab`, `towindow`), local commands (`run`), control flow (`set`, `goto`, `if_goto`), variable substitution, and the error rules.
+The same reference is available in the application: **Tools → Scripts → ⓘ** opens it. It covers the terminal primitives (`send`, `wait`, `expect`, `capture`, `readline`, `getprompt`, `log`, `print`), user interaction (`ask`, `msg`), session management (`start`, `select`, `stop`, `split`, `unsplit`, `totab`, `towindow`), local commands (`run`), control flow (`set`, `goto`, `if_goto`), variable substitution, and the error rules.
 
 **SecureCRT-inspired network examples**
 
@@ -3750,8 +3750,8 @@ Port knocking allows you to open firewall ports by sending a specific sequence o
 Where a knock *sequence* can be replayed or observed by anyone watching the wire, SPA opens the firewall with a **single encrypted, authenticated UDP packet**. This is the same scheme `fwknopd` expects on the server side, implemented natively in RustConn — no `fwknop` client binary is needed, and it works inside the Flatpak sandbox.
 
 **Configure per-connection:**
-1. Edit Connection → **Advanced** tab → **Connection Behavior** section → expand **SPA (fwknop)**
-2. Enable **SPA** and fill in the fields below
+1. Edit Connection → **Advanced** tab → expand **Single Packet Authorization (fwknop)**, the row below the **Connection Behavior** section
+2. Turn on **Enable SPA** and fill in the fields below
 
 | Field | Meaning | Default |
 |-------|---------|---------|
@@ -4085,7 +4085,7 @@ Several protocols run an external program: `telnet` for Telnet, `picocom` for Se
 - **Native Linux:** the dialog names the missing program and the command that installs it with your distribution's package manager (`apt`, `dnf`, `pacman` or `zypper`, read from `/etc/os-release`; `gem install --user-install` for `evil-winrm`). **Copy** puts the command on the clipboard: RustConn never runs it. On RHEL and its rebuilds (Rocky, AlmaLinux, CentOS) the package may be in EPEL or a vendor repository rather than the base repositories, so the dialog names the package in a note instead of giving a command. A program on the [native managed allow-list](#native-linux-managed-installs) gets an **Install in RustConn** button, which opens Components.
 - **macOS:** with Homebrew installed, the `brew install` command where Homebrew has the program (for example `telnet`, `picocom`, `mosh` and `mc`), otherwise a note.
 - **Flatpak and Snap:** the package manager of the host cannot be reached from the sandbox, so the dialog shows a note, for example to install the program on the host. A program that Components can download gets a **Components** button. Both packages already include `telnet`, `picocom` and `mc`; `evil-winrm` is installed on the host for the Flatpak (see [WinRM](#winrm-windows-powershell)), and the Snap cannot run it at all. Neither package includes `mosh`, see [MOSH](#mosh-protocol).
-- **Open** opens the section of this guide about the program in your browser, in the guide of the release you run (a development build opens the `main` branch).
+- **Open** opens the section of this guide about the program in your browser. It opens the guide on the `main` branch, which can already describe a newer release than the one you run.
 
 Cancel, then connect again once the program is installed. When a group connect starts several connections that need the same program, one dialog is shown. In **Settings → Connection → Clients** a missing program has an **Install…** button that opens the same dialog, or Components where it can download the program.
 
@@ -4399,8 +4399,8 @@ Independently from manual passthrough mode, RustConn automatically suspends sing
 RustConn adapts to different window sizes using `adw::Breakpoint` and responsive dialog sizing.
 
 **Main window breakpoints:**
-- 820sp wide or narrower: the sidebar is hidden (F9 or the edge swipe brings it back as an overlay), and the split view buttons leave the header bar (still accessible via keyboard shortcuts or menu)
-- 600sp or narrower: the Settings button leaves the header bar as well (Ctrl+, and the primary menu still open Settings), and the Local Shell button shrinks to its icon
+- 820sp wide or narrower: the sidebar is hidden (F9 or the edge swipe brings it back as an overlay), the split view buttons leave the header bar (still accessible via keyboard shortcuts or menu), and the header's centre title (the active connection's name, and its group path when that is shown) is hidden too
+- 600sp or narrower: the Settings button leaves the header bar as well (Ctrl+, and the primary menu still open Settings), and the Local Shell button shrinks to its icon; the centre title stays hidden
 
 **Dialogs:** All dialogs have minimum size constraints and scroll their content. They can be resized down to ~350px width without clipping.
 
@@ -4480,7 +4480,7 @@ gtk-enable-animations=false
 - Ansible inventory (INI/YAML)
 - Royal TS / Royal TSX (`.rtsz`, `.rtsx` — passwords stay in Royal TS, see below)
 - MobaXterm sessions (.mxtsessions)
-- SecureCRT sessions (.ini directory)
+- SecureCRT sessions (`.ini` files through **Multiple Files (batch)**; a whole `Sessions` directory with `rustconn-cli`, see [From SecureCRT](#from-securecrt))
 - PuTTY / KiTTY sessions (`.reg` registry export)
 - mRemoteNG connections (`confCons.xml`)
 - Remote Desktop Manager (JSON)
@@ -4488,6 +4488,8 @@ gtk-enable-animations=false
 - Virt-Viewer (.vv files — SPICE/VNC from libvirt, Proxmox VE)
 - Libvirt / GNOME Boxes (domain XML — VNC, SPICE, RDP from QEMU/KVM VMs)
 - RustConn Native (.rcn)
+- CSV (see [CSV Import/Export](#csv-importexport))
+- **Multiple Files (batch)**: several files at once, each read by the importer its extension names: `.csv`/`.tsv`, `.rdp`, `.vv`, `.rcn`, `.json` (Remote Desktop Manager), `.rtsz`/`.rtsx`, `.mxtsessions`, `.xml` (libvirt), `.yaml`/`.yml` (Asbru-CM, otherwise Ansible) and `.ini` (SecureCRT)
 
 **Warnings.** An entry that fails validation (a connection with no name or host, port 0, or a jump host that is not part of the import; a group with no name; a snippet with no name or command) is still imported unchanged and listed in the result's **Warnings**. The warnings carry no host, user or password.
 
@@ -4501,13 +4503,13 @@ Double-click source to start import immediately.
 
 | Source | Auto-scan | File picker | Protocols | Notes |
 |--------|:---------:|:-----------:|-----------|-------|
-| SSH Config | `~/.ssh/config` | Any file | SSH | Host blocks → connections |
+| SSH Config | `~/.ssh/config` and `~/.ssh/config.d/` | Any file (**SSH Config File**) | SSH | Host blocks → connections |
 | Remmina | `~/.local/share/remmina/` | — | SSH, RDP, VNC, SFTP | One `.remmina` per connection |
-| Asbru-CM | `~/.config/pac/` | YAML file | SSH, VNC, RDP | Variables converted to `${VAR}` |
-| Ansible | `/etc/ansible/hosts` | INI/YAML file | SSH | Groups preserved |
+| Asbru-CM | `~/.config/asbru/`, `~/.config/pac/` | YAML file (**Asbru-CM YAML File**) | SSH, VNC, RDP | Variables converted to `${VAR}` |
+| Ansible | `/etc/ansible/hosts`, `~/.ansible/hosts`, `~/.ansible/inventory`, `~/.ansible/inventory.yml` | INI/YAML file (**Ansible Inventory File**) | SSH | Groups preserved |
 | Royal TS / Royal TSX | — | `.rtsz` (compressed) or `.rtsx` file | SSH, Telnet, RDP, VNC | Folder hierarchy → groups; usernames inherited from folder credentials; passwords cannot be imported (encrypted in the document) |
 | MobaXterm | — | `.mxtsessions` | SSH, SFTP, RDP, VNC, Telnet, Serial, MOSH, Browser (→ Web), Rsh/Rlogin (→ Telnet), FTP (→ SFTP) | INI-based sessions; session types with no RustConn equivalent (XDMCP, file browser, local shell, AWS S3, WSL) are listed as skipped |
-| SecureCRT | `~/.vandyke/Config/Sessions/` | Directory or `.ini` | SSH, Telnet, RDP, VNC | Folder hierarchy → groups |
+| SecureCRT | — | `.ini` files through **Multiple Files (batch)** | SSH, Telnet, RDP, VNC | The import dialog has no SecureCRT source of its own and reads each file alone, without groups; `rustconn-cli import -f secure-crt <Sessions directory>` keeps the folder hierarchy as groups |
 | PuTTY / KiTTY | — | `.reg` registry export | SSH, Telnet (Raw, Rlogin → Telnet) | Key file, agent/X11 forwarding, compression imported; passwords are not stored in the export |
 | mRemoteNG | — | `confCons.xml` | SSH, RDP, VNC, Telnet, Web (Raw, Rlogin → Telnet; HTTP/HTTPS → Web) | Container nodes → nested groups; unencrypted documents only; passwords are not imported |
 | Remote Desktop Manager | — | JSON file | SSH, RDP, VNC, Telnet | Devolutions JSON export; `Group` paths → groups |
@@ -4608,9 +4610,9 @@ xdg-mime default io.github.totoshko88.RustConn.desktop application/x-virt-viewer
 
 #### From Remmina
 
-1. Menu → **Import Connections…** (Ctrl+I) → **Remmina** → select data directory
-2. Pick the source → Import → check the result page → **Done** (if names already exist, choose **Skip Duplicates** or **Import All**)
-3. Re-enter passwords and verify SSH key paths after import
+1. Menu → **Import Connections…** (Ctrl+I) → **Remmina**. The source reads every `.remmina` file in `~/.local/share/remmina/` and asks for no file: double-click it, or select it and press **Import** (the open-document button in the header)
+2. Check the result page → **Done** (if names already exist, choose **Skip Duplicates** or **Import All**)
+3. Check passwords and SSH key paths after import. A password Remmina keeps in the GNOME keyring is read with `secret-tool` and stored in your secret backend; any other password has to be entered again
 
 **SSH tunnel:** an RDP, VNC or SPICE profile with *Enable SSH tunnel* turned on is imported with a **Jump Host**. RustConn creates one SSH connection named `user@host (SSH tunnel)` from the tunnel server, user name and private key file (an empty tunnel server means the profile's own host, port 22) and links the profile to it. Profiles that use the same server, user and port share one SSH connection. The tunnel password is never imported: the SSH connection asks for it on connect. If a tunnel cannot be mapped, for example because the tunnel server has no valid port, the profile is imported without it and the import summary lists a warning.
 
@@ -4626,8 +4628,10 @@ SSH, SFTP, RDP, VNC, Telnet, Serial, MOSH and Browser sessions are imported (a B
 #### From SecureCRT
 
 1. Locate SecureCRT sessions directory (`~/.vandyke/Config/Sessions/` on Linux, or `%APPDATA%\VanDyke\Config\Sessions\` on Windows — copy to Linux)
-2. Menu → **Import Connections…** (Ctrl+I) → **SecureCRT** → select the `Sessions` directory → Import
-3. Folder hierarchy is preserved as connection groups; SSH keys, usernames, ports, X11/agent forwarding settings are imported
+2. Import the whole directory from a terminal: `rustconn-cli import -f secure-crt ~/.vandyke/Config/Sessions/`. Each folder becomes a connection group, and each session `.ini` a connection with its SSH key, username, port and X11/agent forwarding settings
+3. The import dialog has no SecureCRT source of its own. **Multiple Files (batch)** reads selected `.ini` session files one by one, without the folder groups
+
+A RustConn window that is already open shows the imported connections a moment later, without a restart.
 
 #### From PuTTY / KiTTY
 
@@ -4700,12 +4704,12 @@ connections.
 
 #### From SSH Config
 
-1. Menu → **Import Connections…** (Ctrl+I) → **SSH Config** → select `~/.ssh/config`
+1. Menu → **Import Connections…** (Ctrl+I) → **SSH Config** reads `~/.ssh/config` and the files in `~/.ssh/config.d/` without asking. To import another file, choose **SSH Config File** and select it
 2. Each `Host` block becomes an SSH connection
 
 #### From Ansible Inventory
 
-1. Menu → **Import Connections…** (Ctrl+I) → **Ansible** → select inventory file
+1. Menu → **Import Connections…** (Ctrl+I) → **Ansible Inventory** reads `/etc/ansible/hosts` and the inventories in `~/.ansible/` without asking. To import another inventory, choose **Ansible Inventory File** and select it
 2. Host groups become RustConn groups; hosts become SSH connections
 
 #### From Libvirt / GNOME Boxes
@@ -4715,7 +4719,7 @@ connections.
 
 #### Post-Migration Checklist
 
-- [ ] Re-enter passwords (no import format includes plaintext credentials)
+- [ ] Re-enter passwords. Only a few sources carry them: Remmina (from the GNOME keyring), Remote Desktop Manager (a JSON export with credentials), Virt-Viewer and libvirt files. The import dialog stores those in your secret backend; `rustconn-cli import` does not store any password
 - [ ] Verify SSH key paths (may differ between Windows and Linux)
 - [ ] Test a connection from each protocol type
 - [ ] Organize imported connections into groups
@@ -5335,7 +5339,7 @@ alias clear='printf "\033[H\033[2J\033[3J"'
 1. **File access:** `flatpak override --user --filesystem=home io.github.totoshko88.RustConn`
 2. **SSH agent:** Forwarded via `--socket=ssh-auth`; alternative agent sockets need manual override
 3. **Serial devices:** `--device=all` permission
-4. **CLI tools:** Host binaries not visible — use Menu → **Components**. The exceptions run on the host through `flatpak-spawn --host`: `evil-winrm`, the SPICE viewer, `keepassxc-cli`, and a Zero Trust Custom Command or Local Shell command
+4. **CLI tools:** Host binaries not visible — use Menu → **Components**. The exceptions run on the host through `flatpak-spawn --host`: `evil-winrm`, the SPICE viewer, `keepassxc-cli`, the X11 FreeRDP client (`xfreerdp3` or `xfreerdp`) that a [RemoteApp](#remoteapp-rail) session needs, and a Zero Trust Custom Command or Local Shell command
 5. **Secret Service:** Works via D-Bus portal
 6. **KeePassXC:** Detected via `flatpak-spawn --host`
 7. **Zero Trust / Kubernetes:** the cloud CLIs and `kubectl` come from Components; their configuration directories are mounted: `~/.aws` read-write, `~/.config/gcloud`, `~/.azure` and `~/.kube` read-only
