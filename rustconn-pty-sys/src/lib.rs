@@ -8,7 +8,8 @@
 //! was the first, hence the wording it used to carry. It provides:
 //!
 //! - [`set_controlling_terminal`] — `pre_exec` hook for `setsid` + `TIOCSCTTY`
-//! - [`open_pty_pair`] — creates a PTY master/slave pair via `openpty(2)`
+//! - [`open_pty_pair`] — creates a PTY master/slave pair via `openpty(2)`, with
+//!   `IUTF8` on (Linux and macOS)
 //! - [`pty_set_winsize`] — sends `TIOCSWINSZ` to size the terminal
 //! - [`pty_wait_readable`] — `poll(2)` with a timeout, so a reader thread can stop
 //! - [`dup_fd`] — close-on-exec duplicate of a descriptor
@@ -156,12 +157,30 @@ pub struct PtyPair {
     pub slave: OwnedFd,
 }
 
-/// Creates a new PTY master/slave pair via `openpty(2)`.
+/// Creates a new PTY master/slave pair via `openpty(2)`, with `IUTF8` set on
+/// Linux and macOS.
+///
+/// `IUTF8` tells the line discipline that input is UTF-8, so while a program
+/// reads in canonical mode (a password prompt, `read`, `cat`) the erase key
+/// removes a whole character rather than its last byte, which would leave
+/// broken UTF-8 in the line. `openpty` leaves the flag off on Linux and macOS.
+/// VTE sets it only on a PTY it owns, and RustConn owns every session PTY.
+/// Other Unix targets keep `openpty`'s settings, because `nix` defines `IUTF8`
+/// only for Linux, Android and Apple targets. FreeBSD 14.1 and later turn the
+/// flag on for every new terminal anyway.
+///
+/// The flag goes on the slave before the pair is returned, so before any child
+/// exists. That matters because `ssh` and `script` read the settings once, at
+/// startup: OpenSSH forwards `IUTF8` to the remote PTY, and `script` copies it
+/// into the PTY it creates. The flag does not follow the locale. The bytes the
+/// line discipline edits are the ones VTE sends, and VTE sends UTF-8 because
+/// RustConn gives it no legacy encoding.
 ///
 /// # Errors
 ///
-/// Returns `io::Error` if `openpty` fails (e.g. out of PTY devices). The error
-/// keeps the OS `errno`, so `kind()` and `raw_os_error()` stay meaningful.
+/// Returns `io::Error` if `openpty` fails (e.g. out of PTY devices), or if the
+/// new descriptors' flags or terminal settings cannot be read or written. The
+/// error keeps the OS `errno`, so `kind()` and `raw_os_error()` stay meaningful.
 ///
 /// `openpty` does not set `FD_CLOEXEC`, so both descriptors are marked
 /// close-on-exec here; otherwise any child spawned meanwhile (from any session)
@@ -182,7 +201,22 @@ pub fn open_pty_pair() -> io::Result<PtyPair> {
     };
     set_cloexec(&pair.master)?;
     set_cloexec(&pair.slave)?;
+    #[cfg(any(target_os = "linux", target_os = "android", target_vendor = "apple"))]
+    set_iutf8(&pair.slave)?;
     Ok(pair)
+}
+
+/// Turns on `IUTF8` and leaves every other terminal setting as it was.
+///
+/// The `cfg` is the one `nix` puts on `InputFlags::IUTF8`
+/// (`any(linux_android, apple_targets)`). The constant does not exist on other
+/// targets, FreeBSD among them, so this would not compile there.
+#[cfg(any(target_os = "linux", target_os = "android", target_vendor = "apple"))]
+fn set_iutf8(fd: &OwnedFd) -> io::Result<()> {
+    use nix::sys::termios::{InputFlags, SetArg, tcgetattr, tcsetattr};
+    let mut attrs = tcgetattr(fd).map_err(|e| io::Error::from_raw_os_error(e as i32))?;
+    attrs.input_flags.insert(InputFlags::IUTF8);
+    tcsetattr(fd, SetArg::TCSANOW, &attrs).map_err(|e| io::Error::from_raw_os_error(e as i32))
 }
 
 /// Sets `FD_CLOEXEC` on an open descriptor.
@@ -503,6 +537,66 @@ mod tests {
             let flags = unsafe { libc::fcntl(fd.as_raw_fd(), libc::F_GETFD) };
             assert_ne!(flags & libc::FD_CLOEXEC, 0, "FD_CLOEXEC must be set");
         }
+    }
+
+    /// Contract test: in canonical mode the erase key removes a whole UTF-8
+    /// character, which is what `open_pty_pair` sets `IUTF8` for.
+    ///
+    /// Types `a`, `é` (`c3 a9`), the terminal's erase byte and Enter, then
+    /// reads the line a program such as `read` or a password prompt receives.
+    /// Without `IUTF8` the erase takes only the `a9` and the line is `a\xc3\n`.
+    #[cfg(any(target_os = "linux", target_os = "android", target_vendor = "apple"))]
+    #[test]
+    fn erase_removes_a_whole_utf8_character() {
+        use nix::sys::termios::{SpecialCharacterIndices, tcgetattr};
+        use std::io::{Read, Write};
+
+        let pair = open_pty_pair().expect("openpty");
+        let erase = tcgetattr(&pair.slave).expect("tcgetattr").control_chars
+            [SpecialCharacterIndices::VERASE as usize];
+        let mut master = std::fs::File::from(pair.master);
+        master
+            .write_all(&[b'a', 0xc3, 0xa9, erase, b'\n'])
+            .expect("type into the terminal");
+
+        assert!(
+            pty_wait_readable(&pair.slave, std::time::Duration::from_secs(2))
+                .expect("poll should succeed"),
+            "Enter must hand the line to the reader"
+        );
+        let mut slave = std::fs::File::from(pair.slave);
+        let mut line = [0_u8; 16];
+        let n = slave.read(&mut line).expect("read the line");
+        assert_eq!(
+            &line[..n],
+            b"a\n",
+            "the erase must remove all of the two-byte character, not its last byte"
+        );
+    }
+
+    /// `IUTF8` is the only setting `open_pty_pair` changes: echo, canonical
+    /// mode, the signal keys and output processing stay as `openpty` makes
+    /// them. Password-prompt detection reads `ECHO`, and shells rely on the rest.
+    #[cfg(any(target_os = "linux", target_os = "android", target_vendor = "apple"))]
+    #[test]
+    fn iutf8_is_the_only_setting_added_to_a_plain_openpty() {
+        use nix::sys::termios::{InputFlags, tcgetattr};
+
+        let pair = open_pty_pair().expect("openpty");
+        let ours = tcgetattr(&pair.slave).expect("tcgetattr");
+        let plain_pair = nix::pty::openpty(None, None).expect("plain openpty");
+        let mut plain = tcgetattr(&plain_pair.slave).expect("tcgetattr");
+
+        assert!(
+            ours.input_flags.contains(InputFlags::IUTF8),
+            "IUTF8 must be on"
+        );
+        plain.input_flags.insert(InputFlags::IUTF8);
+        assert_eq!(ours.input_flags, plain.input_flags);
+        assert_eq!(ours.output_flags, plain.output_flags);
+        assert_eq!(ours.control_flags, plain.control_flags);
+        assert_eq!(ours.local_flags, plain.local_flags);
+        assert_eq!(ours.control_chars, plain.control_chars);
     }
 
     /// A closed descriptor is an error, not "not ready" (which would busy-loop).

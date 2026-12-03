@@ -141,11 +141,17 @@ forwards those bytes to a writer thread. Both directions use bounded or
 off-thread I/O so that a flood of output or a paste into a process that is not
 reading cannot block the window.
 
-Owning the PTY also means taking over one thing VTE does for its own: it stops
+Owning the PTY also means taking over two things VTE does for its own. It stops
 reading while the user drags out a mouse selection, because any output that
 arrives before the drag ends deselects. `terminal::selection_hold` restores that
 pause on the main-thread side of the channel, so a remote that redraws on a timer
-(a byobu or tmux status clock) does not cancel the selection.
+(a byobu or tmux status clock) does not cancel the selection. VTE also sets the
+`IUTF8` terminal flag on its own PTYs, without which Backspace in a
+canonical-mode read (a password prompt, `read`, `cat`) removes only the last
+byte of a non-ASCII character. On Linux and macOS,
+`rustconn_pty_sys::open_pty_pair` sets it on every PTY RustConn opens, before
+the child starts. FreeBSD 14.1 and later turn it on for every new terminal
+themselves.
 
 This arrangement exists because a session transcript has to be a copy of what
 the child wrote, and that cannot be recovered from the widget: VTE rewraps its
