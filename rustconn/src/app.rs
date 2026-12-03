@@ -471,17 +471,21 @@ fn build_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
     // * stale agent key files;
     // * password files (VNC, SPICE, RDP args, SSH askpass and tunnel secrets).
     //   On macOS the directory is `$TMPDIR`, which logout does not clear;
+    // * a managed CLI update stopped between its two renames: the install it
+    //   moved aside goes back, and its staging dir is removed;
     // * proxied browser profiles a crash, a kill or `rustconn-cli connect` left
     //   behind. Deleting a large profile takes a moment, so it goes last.
     //
-    // Ordering: the sweep of GUI-owned files removes only files written before
-    // `started`, taken here before any connection can exist, so it cannot remove
-    // a file this run makes even if the first connect wins the race with it.
+    // Ordering: the sweeps of GUI-owned files and of update staging dirs touch
+    // only what was written before `started`, taken here before any connection
+    // or update can exist, so they cannot remove what this run makes even if
+    // the first connect or update wins the race with them.
     let started = std::time::SystemTime::now();
     std::thread::spawn(move || {
         rustconn_core::ssh_agent::prune_stale_agent_keys();
         rustconn_core::sweep_gui_owned_files(started);
         rustconn_core::sweep_dead_owner_files();
+        rustconn_core::cli_download::recover_interrupted_updates(started);
         rustconn_core::protocol::remove_stale_browser_profiles();
     });
 

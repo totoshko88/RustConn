@@ -56,6 +56,7 @@ pub use self::detection::{PackageManager, detect_package_manager, get_system_ins
 pub use self::extract::find_binary_recursive;
 use self::install::install_download_component;
 use self::install_pip::install_pip_component;
+pub use self::update::recover_interrupted_updates;
 
 /// Cancellation token for download operations
 #[derive(Debug, Clone, Default)]

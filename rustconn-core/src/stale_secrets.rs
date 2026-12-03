@@ -75,7 +75,8 @@ pub fn sweep_gui_owned_files(started: SystemTime) {
 /// A file system stamps with a coarse clock (a few ms on Linux, 2 s on FAT), so
 /// a file made just after `started` can carry a slightly earlier time. A file an
 /// ended run left within this window is removed at the next start instead.
-const MTIME_SLACK: Duration = Duration::from_secs(2);
+/// The managed-update sweep uses the same rule.
+pub(crate) const MTIME_SLACK: Duration = Duration::from_secs(2);
 
 /// Whether process `pid` exists. A pid that cannot be a process id counts as
 /// alive, so a malformed name never gets a file removed.

@@ -1,4 +1,5 @@
 use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 use super::install::install_download_component;
 use super::install_pip::{create_pip_wrapper_script, ensure_pip_available};
@@ -7,6 +8,15 @@ use super::{
     DownloadableComponent, InstallMethod, ProgressCallback, can_install_here, get_cli_install_dir,
     install_custom,
 };
+
+/// Name prefix of an update's staging dir inside the CLI install dir.
+const STAGING_PREFIX: &str = ".update-";
+
+/// Where an update keeps the install it replaces: `<staging>/backup/<root>`.
+///
+/// The path records which install root the backup belongs to, so the sweep
+/// after a crash knows where it goes back ([`recover_interrupted_updates`]).
+const BACKUP_DIR: &str = "backup";
 
 /// Update a component (uninstall and reinstall)
 pub(super) async fn update_component_impl(
@@ -132,7 +142,7 @@ where
 
     tokio::fs::create_dir_all(cli_dir).await?;
     let staging = tempfile::Builder::new()
-        .prefix(".update-")
+        .prefix(STAGING_PREFIX)
         .tempdir_in(cli_dir)?;
     let staged_cli_dir = staging.path();
 
@@ -148,29 +158,43 @@ where
         })?
         .to_path_buf();
 
-    // Move the top-level install directory: install_subdir can be
-    // "google-cloud-sdk/bin", whose payload lives in the parent.
-    let install_root = component
-        .install_subdir
-        .split('/')
-        .next()
-        .unwrap_or(component.install_subdir);
+    let install_root = install_root(component);
     let staged_root = staged_cli_dir.join(install_root);
     let target_root = cli_dir.join(install_root);
-    let backup = staged_cli_dir.join("previous");
+    let backup_dir = staged_cli_dir.join(BACKUP_DIR);
+    let backup = backup_dir.join(install_root);
 
     let had_previous = target_root.exists();
     if had_previous {
+        tokio::fs::create_dir(&backup_dir).await?;
         tokio::fs::rename(&target_root, &backup).await?;
     }
     if let Err(error) = tokio::fs::rename(&staged_root, &target_root).await {
-        if had_previous {
-            let _ = tokio::fs::rename(&backup, &target_root).await;
+        if had_previous && let Err(rollback) = tokio::fs::rename(&backup, &target_root).await {
+            // Dropping `staging` would delete the only copy of the old
+            // install. Keep it for the next start to put back.
+            tracing::warn!(
+                path = %backup.display(),
+                %rollback,
+                "Could not put the previous install back after a failed update"
+            );
+            let _ = staging.keep();
         }
         return Err(error.into());
     }
 
     Ok(cli_dir.join(relative))
+}
+
+/// The top-level directory of `component`'s install, which an update swaps
+/// as a whole: `install_subdir` can be "google-cloud-sdk/bin", whose payload
+/// lives in the parent.
+fn install_root(component: &DownloadableComponent) -> &'static str {
+    component
+        .install_subdir
+        .split('/')
+        .next()
+        .unwrap_or(component.install_subdir)
 }
 
 /// The pre-EC-3a update for installers that record absolute paths: remove the
@@ -273,6 +297,113 @@ async fn update_pip_component(
 
     Ok(binary_path)
 }
+
+/// Puts back what a managed update left when RustConn stopped in the middle.
+///
+/// An update builds the new version in `<cli dir>/.update-*`, moves the live
+/// install to `backup/<install root>` there, then moves the new version into
+/// place. A crash, a kill or a power cut between the two moves leaves the
+/// component uninstalled, and any stop leaves the staging dir. For each staging
+/// dir written before `started`, the backup goes back when its install root is
+/// missing, and the staging dir is then removed. One whose backup could not be
+/// moved back stays for the next start.
+///
+/// A staging dir this run makes is newer than `started` and is left alone, so
+/// this may run on a background thread while an update starts. Like
+/// [`crate::sweep_gui_owned_files`], it assumes one GUI per CLI dir. Best
+/// effort; call once at GUI start-up, off the GTK thread.
+pub fn recover_interrupted_updates(started: SystemTime) {
+    if let Some(cli_dir) = get_cli_install_dir() {
+        recover_interrupted_updates_in(&cli_dir, started);
+    }
+}
+
+fn recover_interrupted_updates_in(cli_dir: &Path, started: SystemTime) {
+    let cutoff = started
+        .checked_sub(crate::stale_secrets::MTIME_SLACK)
+        .unwrap_or(started);
+    let Ok(entries) = std::fs::read_dir(cli_dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        // `DirEntry::metadata` does not follow a symlink, so only a real
+        // directory in the CLI dir is touched.
+        let stale = entry
+            .file_name()
+            .to_string_lossy()
+            .starts_with(STAGING_PREFIX)
+            && entry.metadata().is_ok_and(|meta| {
+                meta.is_dir() && meta.modified().is_ok_and(|mtime| mtime < cutoff)
+            });
+        if !stale {
+            continue;
+        }
+        let staging = entry.path();
+        if !restore_backup(cli_dir, &staging) {
+            continue;
+        }
+        match std::fs::remove_dir_all(&staging) {
+            Ok(()) => tracing::info!(
+                path = %staging.display(),
+                "Removed the staging dir of an interrupted update"
+            ),
+            Err(error) => tracing::warn!(
+                path = %staging.display(),
+                %error,
+                "Failed to remove the staging dir of an interrupted update"
+            ),
+        }
+    }
+}
+
+/// Moves the backup in `staging` back to its install root if that root is
+/// missing. `false` when the staging dir must stay: a backup that should go
+/// back did not, or the backup could not be read.
+fn restore_backup(cli_dir: &Path, staging: &Path) -> bool {
+    let entries = match std::fs::read_dir(staging.join(BACKUP_DIR)) {
+        Ok(entries) => entries,
+        // The update stopped before it moved the old install.
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return true,
+        Err(error) => {
+            tracing::warn!(path = %staging.display(), %error, "Cannot read an interrupted update's backup");
+            return false;
+        }
+    };
+    let mut removable = true;
+    for entry in entries {
+        let Ok(entry) = entry else {
+            removable = false;
+            continue;
+        };
+        // An entry name is one plain path component, so the target stays
+        // inside the CLI dir.
+        let target = cli_dir.join(entry.file_name());
+        let restored = match std::fs::symlink_metadata(&target) {
+            // The new version is in place; the backup is not needed.
+            Ok(_) => continue,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                std::fs::rename(entry.path(), &target)
+            }
+            Err(error) => Err(error),
+        };
+        match restored {
+            Ok(()) => tracing::info!(
+                path = %target.display(),
+                "Restored the install an interrupted update had moved aside"
+            ),
+            Err(error) => {
+                tracing::warn!(
+                    path = %target.display(),
+                    %error,
+                    "Could not restore the install an interrupted update had moved aside"
+                );
+                removable = false;
+            }
+        }
+    }
+    removable
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -367,7 +498,7 @@ mod tests {
 
         assert_eq!(path, cli.path().join("test-tool/test-tool"));
         assert_eq!(std::fs::read(&path).expect("new binary"), b"hello");
-        assert!(!install.join("previous").exists());
+        assert!(!install.join(BACKUP_DIR).exists());
     }
 
     /// A bad checksum must not remove the working install.
@@ -514,5 +645,120 @@ mod tests {
         );
         assert_eq!(path, cli.path().join("kubectl/kubectl"));
         assert_eq!(std::fs::read(&path).expect("new"), b"new");
+    }
+
+    /// The swap moves a component's whole top-level dir, so no other
+    /// component may live in it.
+    #[test]
+    fn no_two_components_share_a_swapped_install_root() {
+        use crate::cli_download::DOWNLOADABLE_COMPONENTS;
+
+        for component in DOWNLOADABLE_COMPONENTS
+            .iter()
+            .filter(|c| !matches!(c.install_method, InstallMethod::Pip))
+        {
+            let root = install_root(component);
+            let sharing: Vec<_> = DOWNLOADABLE_COMPONENTS
+                .iter()
+                .filter(|other| other.id != component.id && install_root(other) == root)
+                .map(|other| other.id)
+                .collect();
+            assert!(
+                sharing.is_empty(),
+                "{} swaps `{root}`, which {sharing:?} also use",
+                component.id
+            );
+        }
+    }
+
+    /// A staging dir as an update leaves it: the new version staged under
+    /// `root` and, when `backup` is set, the old one in `backup/<root>`.
+    fn staging_dir(cli_dir: &Path, root: &str, backup: bool) -> PathBuf {
+        let staging = cli_dir.join(format!("{STAGING_PREFIX}test"));
+        std::fs::create_dir_all(staging.join(root)).expect("staged root");
+        std::fs::write(staging.join(root).join("tool"), b"new").expect("staged");
+        if backup {
+            let old = staging.join(BACKUP_DIR).join(root);
+            std::fs::create_dir_all(&old).expect("backup root");
+            std::fs::write(old.join("tool"), b"old").expect("backup");
+        }
+        staging
+    }
+
+    /// A moment after everything a test wrote, so all of it reads as left by
+    /// an earlier run.
+    fn later_start() -> SystemTime {
+        SystemTime::now() + std::time::Duration::from_secs(60)
+    }
+
+    /// Killed between the two renames: no install, the old one in the backup.
+    #[test]
+    fn an_interrupted_swap_puts_the_old_install_back() {
+        let cli = tempfile::tempdir().expect("tempdir");
+        let staging = staging_dir(cli.path(), "kubectl", true);
+
+        recover_interrupted_updates_in(cli.path(), later_start());
+
+        assert_eq!(
+            std::fs::read(cli.path().join("kubectl/tool")).expect("restored"),
+            b"old"
+        );
+        assert!(!staging.exists(), "staging dir left behind");
+    }
+
+    /// Killed after the swap: the new install stays, the backup goes.
+    #[test]
+    fn a_finished_swap_keeps_the_new_install() {
+        let cli = tempfile::tempdir().expect("tempdir");
+        let staging = staging_dir(cli.path(), "kubectl", true);
+        std::fs::create_dir(cli.path().join("kubectl")).expect("mkdir");
+        std::fs::write(cli.path().join("kubectl/tool"), b"newer").expect("install");
+
+        recover_interrupted_updates_in(cli.path(), later_start());
+
+        assert_eq!(
+            std::fs::read(cli.path().join("kubectl/tool")).expect("install"),
+            b"newer"
+        );
+        assert!(!staging.exists(), "staging dir left behind");
+    }
+
+    /// Killed before the swap: only the staging dir goes. Other entries of
+    /// the CLI dir are not touched.
+    #[test]
+    fn a_staging_dir_without_a_backup_is_removed() {
+        let cli = tempfile::tempdir().expect("tempdir");
+        let staging = staging_dir(cli.path(), "kubectl", false);
+        let other = cli.path().join(".other");
+        std::fs::create_dir(&other).expect("mkdir");
+        let file = cli.path().join(format!("{STAGING_PREFIX}file"));
+        std::fs::write(&file, b"x").expect("file");
+
+        recover_interrupted_updates_in(cli.path(), later_start());
+
+        assert!(!staging.exists(), "staging dir left behind");
+        assert!(!cli.path().join("kubectl").exists(), "nothing to restore");
+        assert!(other.exists() && file.exists(), "unrelated entries removed");
+    }
+
+    /// An update this run started is left alone: its staging dir is newer
+    /// than `started`, or within the clock slack before it.
+    #[test]
+    fn a_staging_dir_from_this_run_is_left_alone() {
+        for back in [
+            std::time::Duration::from_secs(60),
+            std::time::Duration::ZERO,
+        ] {
+            let cli = tempfile::tempdir().expect("tempdir");
+            let staging = staging_dir(cli.path(), "kubectl", true);
+            // Taken after the dir was written, so with no `back` its mtime is
+            // just before `started`, inside the slack.
+            let started = SystemTime::now() - back;
+
+            recover_interrupted_updates_in(cli.path(), started);
+
+            assert!(staging.join(BACKUP_DIR).join("kubectl/tool").exists());
+            assert!(!cli.path().join("kubectl").exists());
+        }
     }
 }
