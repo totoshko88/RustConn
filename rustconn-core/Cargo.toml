@@ -82,6 +82,10 @@ ar = "0.9"
 # Already in Cargo.lock through `zip`, which turns the default features off;
 # matching it keeps the `legacy` and `zdict_builder` C code out of the build.
 zstd = { version = "0.14", default-features = false }
+# Decodes a `data.tar.xz` member of a .deb in process (cli_download::extract).
+# Pure Rust, already in Cargo.lock through `zip`, which enables std, encoder,
+# optimization and xz; the decoder needs only `std` and `xz`.
+lzma-rust2 = { version = "0.25", default-features = false, features = ["std", "xz"] }
 # File system notifications for RDPDR directory change monitoring
 # Linux-only application, no macOS features needed
 # macos_fsevent is needed for macOS dev builds (fsevent_sys dependency)

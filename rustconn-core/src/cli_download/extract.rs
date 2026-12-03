@@ -230,7 +230,8 @@ enum DecodeError {
 }
 
 impl DecodeError {
-    /// The extraction error for data in the `codec` format (`"xz"`, `"zstd"`).
+    /// The extraction error for data in the `codec` format (`"xz"`, `"zstd"`,
+    /// `"gzip"`).
     fn into_extraction_error(self, codec: &str) -> CliDownloadError {
         CliDownloadError::ExtractionFailed(match self {
             Self::TooLarge(limit) => {
@@ -243,23 +244,26 @@ impl DecodeError {
 
 /// Extract tar.xz archive
 pub(super) fn extract_tar_xz(data: &[u8], dest: &Path) -> CliDownloadResult<()> {
-    extract_tar(&decompress_xz(data, "xz")?, dest)
+    extract_tar(&decompress_xz(data, "xz", MAX_DECOMPRESSED_BYTES)?, dest)
 }
 
-/// Decompresses `.xz` data with the external `tool` (`xz`; tests name one that
-/// does not exist).
+/// Decompresses `.xz` data in process. The external `tool` (`xz`; tests name
+/// one that does not exist) runs only on data the library rejects, so output
+/// past `limit` fails without it.
 ///
-/// Data the tool rejects is decoded as gzip only when it starts with the gzip
+/// Data both reject is decoded as gzip only when it starts with the gzip
 /// magic: some files named `.xz` are really gzip, and anything else run through
 /// a gzip decoder can only fail with an error that hides the real one.
-fn decompress_xz(data: &[u8], tool: &str) -> CliDownloadResult<Vec<u8>> {
-    match run_decompressor(tool, data, MAX_DECOMPRESSED_BYTES) {
-        Ok(tar) => Ok(tar),
+fn decompress_xz(data: &[u8], tool: &str, limit: u64) -> CliDownloadResult<Vec<u8>> {
+    // Concatenated streams are valid .xz, and `xz -d` reads them as well.
+    let native = read_capped(lzma_rust2::XzReader::new(data, true), limit);
+    match or_run_tool(native, tool, data, limit) {
         Err(DecodeError::Rejected(reason)) if data.starts_with(&GZIP_MAGIC) => {
             tracing::debug!(%reason, "xz rejected gzip data, decoding it as gzip");
-            gunzip(data)
+            read_capped(flate2::read::GzDecoder::new(data), limit)
+                .map_err(|e| e.into_extraction_error("gzip"))
         }
-        Err(e) => Err(e.into_extraction_error("xz")),
+        decoded => decoded.map_err(|e| e.into_extraction_error("xz")),
     }
 }
 
@@ -272,22 +276,33 @@ pub(super) fn extract_tar_zst(data: &[u8], dest: &Path) -> CliDownloadResult<()>
 /// one that does not exist) runs only on data the library rejects, so output
 /// past `limit` fails without it.
 fn decompress_zst(data: &[u8], tool: &str, limit: u64) -> CliDownloadResult<Vec<u8>> {
-    let decoded = zstd::stream::read::Decoder::with_buffer(data)
+    let native = zstd::stream::read::Decoder::with_buffer(data)
         .map_err(|e| DecodeError::Rejected(e.to_string()))
         .and_then(|decoder| read_capped(decoder, limit));
-    match decoded {
-        Err(DecodeError::Rejected(native)) => {
-            tracing::debug!(%native, "the zstd library rejected the data, running {tool}");
+    or_run_tool(native, tool, data, limit).map_err(|e| e.into_extraction_error("zstd"))
+}
+
+/// Runs the external `tool` on `data` when the in-process decoder rejected it,
+/// and keeps both reasons if the tool fails too. A result past `limit` is
+/// final: the tool would only unpack the same bomb.
+fn or_run_tool(
+    native: Result<Vec<u8>, DecodeError>,
+    tool: &str,
+    data: &[u8],
+    limit: u64,
+) -> Result<Vec<u8>, DecodeError> {
+    match native {
+        Err(DecodeError::Rejected(reason)) => {
+            tracing::debug!(%reason, "in-process decoding failed, running {tool}");
             run_decompressor(tool, data, limit).map_err(|e| match e {
                 DecodeError::Rejected(external) => {
-                    DecodeError::Rejected(format!("{native}; {external}"))
+                    DecodeError::Rejected(format!("{reason}; {external}"))
                 }
                 too_large @ DecodeError::TooLarge(_) => too_large,
             })
         }
         decoded => decoded,
     }
-    .map_err(|e| e.into_extraction_error("zstd"))
 }
 
 /// Reads `reader` into memory, failing once it yields more than `limit` bytes.
@@ -303,19 +318,6 @@ fn read_capped(reader: impl std::io::Read, limit: u64) -> Result<Vec<u8>, Decode
         return Err(DecodeError::TooLarge(limit));
     }
     Ok(out)
-}
-
-/// Decodes gzip data in memory.
-fn gunzip(data: &[u8]) -> CliDownloadResult<Vec<u8>> {
-    use std::io::Read;
-
-    let mut tar = Vec::new();
-    flate2::read::GzDecoder::new(data)
-        .read_to_end(&mut tar)
-        .map_err(|e| {
-            CliDownloadError::ExtractionFailed(format!("gzip decompression failed: {e}"))
-        })?;
-    Ok(tar)
 }
 
 /// Runs `tool -d -c` (`xz` and `zstd` share the flags) with `data` on stdin and
@@ -550,8 +552,28 @@ mod tests {
     }
 
     #[test]
+    fn xz_is_decoded_in_process() {
+        let tar = decompress_xz(&HELLO_TAR_XZ, MISSING_TOOL, MAX_DECOMPRESSED_BYTES).unwrap();
+        assert_eq!(tar.len(), HELLO_TAR_LEN);
+        assert_eq!(hello_from(&tar), b"hello\n");
+    }
+
+    #[test]
+    fn xz_past_the_limit_fails_without_the_fallback() {
+        let error = decompress_xz(&HELLO_TAR_XZ, MISSING_TOOL, 100)
+            .unwrap_err()
+            .to_string();
+        assert!(
+            error.contains("xz data unpacks to more than the 100 byte limit"),
+            "{error}"
+        );
+        assert!(!error.contains(MISSING_TOOL), "{error}");
+    }
+
+    #[test]
     fn xz_data_is_never_decoded_as_gzip() {
-        let error = decompress_xz(&HELLO_TAR_XZ, MISSING_TOOL)
+        // Cut short, so the library and the tool both reject it.
+        let error = decompress_xz(&HELLO_TAR_XZ[..100], MISSING_TOOL, MAX_DECOMPRESSED_BYTES)
             .unwrap_err()
             .to_string();
         assert!(error.contains("xz decompression failed"), "{error}");
@@ -562,7 +584,16 @@ mod tests {
     #[test]
     fn gzip_data_named_xz_is_decoded_as_gzip() {
         let tar = hello_tar();
-        assert_eq!(decompress_xz(&gzip(&tar), MISSING_TOOL).unwrap(), tar);
+        let gzipped = gzip(&tar);
+        let decoded = decompress_xz(&gzipped, MISSING_TOOL, MAX_DECOMPRESSED_BYTES).unwrap();
+        assert_eq!(decoded, tar);
+        let error = decompress_xz(&gzipped, MISSING_TOOL, 100)
+            .unwrap_err()
+            .to_string();
+        assert!(
+            error.contains("gzip data unpacks to more than the 100 byte limit"),
+            "{error}"
+        );
     }
 
     #[test]
