@@ -208,73 +208,81 @@ fn safe_unpack_tar<R: std::io::Read>(
     Ok(())
 }
 
+/// Gzip member magic (RFC 1952, ID1 and ID2).
+const GZIP_MAGIC: [u8; 2] = [0x1f, 0x8b];
+
 /// Extract tar.xz archive
 pub(super) fn extract_tar_xz(data: &[u8], dest: &Path) -> CliDownloadResult<()> {
-    use std::io::Read;
+    extract_tar(&decompress_xz(data, "xz")?, dest)
+}
 
-    let temp_file = dest.join("_temp_data.tar.xz");
-    std::fs::write(&temp_file, data)?;
-
-    let output = std::process::Command::new("xz")
-        .args(["-d", "-k", "-f"])
-        .arg(&temp_file)
-        .output();
-
-    match output {
-        Ok(result) if result.status.success() => {
-            let tar_file = dest.join("_temp_data.tar");
-            if tar_file.exists() {
-                let tar_data = std::fs::read(&tar_file)?;
-                let _ = std::fs::remove_file(&tar_file);
-                let _ = std::fs::remove_file(&temp_file);
-                return extract_tar(&tar_data, dest);
-            }
+/// Decompresses `.xz` data with the external `tool` (`xz`; tests name one that
+/// does not exist).
+///
+/// Data the tool rejects is decoded as gzip only when it starts with the gzip
+/// magic: some files named `.xz` are really gzip, and anything else run through
+/// a gzip decoder can only fail with an error that hides the real one.
+fn decompress_xz(data: &[u8], tool: &str) -> CliDownloadResult<Vec<u8>> {
+    match run_decompressor(tool, data) {
+        Ok(tar) => Ok(tar),
+        Err(reason) if data.starts_with(&GZIP_MAGIC) => {
+            tracing::debug!(%reason, "xz rejected gzip data, decoding it as gzip");
+            gunzip(data)
         }
-        _ => {}
+        Err(reason) => Err(CliDownloadError::ExtractionFailed(format!(
+            "xz decompression failed: {reason}"
+        ))),
     }
-
-    let _ = std::fs::remove_file(&temp_file);
-
-    // Fallback: try reading as gzip (some .xz files are actually gzip)
-    let cursor = std::io::Cursor::new(data);
-    let mut decoder = flate2::read::GzDecoder::new(cursor);
-    let mut decompressed = Vec::new();
-    if decoder.read_to_end(&mut decompressed).is_ok() {
-        return extract_tar(&decompressed, dest);
-    }
-
-    Err(CliDownloadError::ExtractionFailed(
-        "xz decompression failed - xz command not available".to_string(),
-    ))
 }
 
 /// Extract tar.zst archive
 pub(super) fn extract_tar_zst(data: &[u8], dest: &Path) -> CliDownloadResult<()> {
-    let temp_file = dest.join("_temp_data.tar.zst");
-    std::fs::write(&temp_file, data)?;
+    let tar = run_decompressor("zstd", data).map_err(|reason| {
+        CliDownloadError::ExtractionFailed(format!("zstd decompression failed: {reason}"))
+    })?;
+    extract_tar(&tar, dest)
+}
 
-    let output = std::process::Command::new("zstd")
-        .args(["-d", "-f"])
-        .arg(&temp_file)
-        .output();
+/// Decodes gzip data in memory.
+fn gunzip(data: &[u8]) -> CliDownloadResult<Vec<u8>> {
+    use std::io::Read;
 
-    match output {
-        Ok(result) if result.status.success() => {
-            let tar_file = dest.join("_temp_data.tar");
-            if tar_file.exists() {
-                let tar_data = std::fs::read(&tar_file)?;
-                let _ = std::fs::remove_file(&tar_file);
-                let _ = std::fs::remove_file(&temp_file);
-                return extract_tar(&tar_data, dest);
-            }
-        }
-        _ => {}
+    let mut tar = Vec::new();
+    flate2::read::GzDecoder::new(data)
+        .read_to_end(&mut tar)
+        .map_err(|e| {
+            CliDownloadError::ExtractionFailed(format!("gzip decompression failed: {e}"))
+        })?;
+    Ok(tar)
+}
+
+/// Runs `tool -d -c` (`xz` and `zstd` share the flags) with `data` on stdin and
+/// returns what it writes to stdout, or why it failed.
+///
+/// stdin is an anonymous temporary file, which the OS deletes when its last
+/// handle closes, so no exit path leaves a file behind in the install directory.
+fn run_decompressor(tool: &str, data: &[u8]) -> Result<Vec<u8>, String> {
+    use std::io::{Seek, Write};
+
+    let mut input = tempfile::tempfile().map_err(|e| format!("cannot stage the input: {e}"))?;
+    input
+        .write_all(data)
+        .and_then(|()| input.rewind())
+        .map_err(|e| format!("cannot stage the input: {e}"))?;
+
+    let output = std::process::Command::new(tool)
+        .args(["-d", "-c"])
+        .stdin(input)
+        .output()
+        .map_err(|e| format!("{tool} command not available: {e}"))?;
+    if output.status.success() {
+        return Ok(output.stdout);
     }
-
-    let _ = std::fs::remove_file(&temp_file);
-
-    Err(CliDownloadError::ExtractionFailed(
-        "zstd decompression failed - zstd command not available".to_string(),
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    Err(format!(
+        "{tool} failed ({}): {}",
+        output.status,
+        stderr.trim()
     ))
 }
 
@@ -375,4 +383,122 @@ pub(super) fn copy_dir_recursive(src: &Path, dst: &Path) -> CliDownloadResult<()
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::Write;
+
+    use super::*;
+
+    /// A program on no `PATH`: stands in for a missing `xz` or `zstd`.
+    const MISSING_TOOL: &str = "rustconn-test-no-such-decompressor";
+
+    /// `usr/bin/hello` (mode 755, `hello\n`) in a ustar archive written by
+    /// Python's `tarfile` (padded to 10 KiB), compressed by XZ Utils 5.8.4 with
+    /// `xz --check=crc64 -6`.
+    const HELLO_TAR_XZ: [u8; 172] = [
+        0xfd, 0x37, 0x7a, 0x58, 0x5a, 0x00, 0x00, 0x04, 0xe6, 0xd6, 0xb4, 0x46, 0x04, 0xc0, 0x6b,
+        0x80, 0x50, 0x21, 0x01, 0x16, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x19, 0x47,
+        0x08, 0x94, 0xe0, 0x27, 0xff, 0x00, 0x63, 0x5d, 0x00, 0x3a, 0x9c, 0xca, 0x8b, 0x09, 0x1e,
+        0x01, 0x5e, 0x50, 0xd7, 0x29, 0x1c, 0x07, 0xc6, 0x5e, 0xd8, 0xa1, 0x26, 0x81, 0xf2, 0x7a,
+        0xf0, 0x5d, 0x15, 0x63, 0x9f, 0xb1, 0x71, 0x87, 0x8b, 0x1e, 0x9d, 0xdc, 0xe0, 0x52, 0x29,
+        0xc2, 0x9c, 0xb0, 0xb3, 0x10, 0x7e, 0x7c, 0x15, 0x5e, 0x41, 0x32, 0x24, 0x61, 0x56, 0x2b,
+        0x78, 0x2d, 0xff, 0x76, 0x47, 0xc1, 0xf8, 0x2c, 0x18, 0x61, 0x00, 0x10, 0x64, 0x13, 0x2c,
+        0xd3, 0xc2, 0xdc, 0x83, 0x7f, 0x2a, 0x9c, 0x6f, 0xa0, 0x1e, 0xcb, 0x5f, 0xb1, 0x5c, 0x2e,
+        0x24, 0xe9, 0x7e, 0x65, 0xe1, 0xd0, 0x65, 0x61, 0xd3, 0xa3, 0x04, 0x99, 0xed, 0x38, 0xbb,
+        0x32, 0x2d, 0x00, 0x00, 0x00, 0xac, 0x9c, 0xd8, 0x6c, 0xc7, 0xeb, 0x6a, 0x0e, 0x00, 0x01,
+        0x87, 0x01, 0x80, 0x50, 0x00, 0x00, 0x86, 0x41, 0x65, 0x7c, 0xb1, 0xc4, 0x67, 0xfb, 0x02,
+        0x00, 0x00, 0x00, 0x00, 0x04, 0x59, 0x5a,
+    ];
+
+    /// A tar archive of `(path, mode, contents)` regular files.
+    fn tar_of(files: &[(&str, u32, &[u8])]) -> Vec<u8> {
+        let mut builder = tar::Builder::new(Vec::new());
+        for &(path, mode, contents) in files {
+            let mut header = tar::Header::new_ustar();
+            header.set_size(contents.len() as u64);
+            header.set_mode(mode);
+            builder.append_data(&mut header, path, contents).unwrap();
+        }
+        builder.into_inner().unwrap()
+    }
+
+    /// `usr/bin/hello`, mode 755, holding `hello\n`.
+    fn hello_tar() -> Vec<u8> {
+        tar_of(&[("usr/bin/hello", 0o755, b"hello\n")])
+    }
+
+    fn gzip(data: &[u8]) -> Vec<u8> {
+        let mut encoder = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+        encoder.write_all(data).unwrap();
+        encoder.finish().unwrap()
+    }
+
+    #[test]
+    fn xz_data_is_never_decoded_as_gzip() {
+        let error = decompress_xz(&HELLO_TAR_XZ, MISSING_TOOL)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("xz decompression failed"), "{error}");
+        assert!(error.contains(MISSING_TOOL), "{error}");
+        assert!(!error.contains("gzip"), "{error}");
+    }
+
+    #[test]
+    fn gzip_data_named_xz_is_decoded_as_gzip() {
+        let tar = hello_tar();
+        assert_eq!(decompress_xz(&gzip(&tar), MISSING_TOOL).unwrap(), tar);
+    }
+
+    #[test]
+    fn failed_extraction_leaves_no_temporary_file() {
+        let dest = tempfile::tempdir().unwrap();
+        // The real tool names: installed or not, neither input is their format.
+        assert!(extract_tar_xz(b"neither xz nor gzip", dest.path()).is_err());
+        assert!(extract_tar_zst(b"not zstd either", dest.path()).is_err());
+        assert_eq!(std::fs::read_dir(dest.path()).unwrap().count(), 0);
+    }
+
+    /// Same shape as the real AWS `session-manager-plugin` .deb (both arches,
+    /// checked 2026-12-03): a GNU ar archive of `debian-binary`,
+    /// `control.tar.gz` and a gzip `data.tar.gz` with several top-level dirs.
+    #[test]
+    fn deb_with_gzip_data_member_unpacks_the_plugin() {
+        let data_tar = tar_of(&[
+            (
+                "usr/local/sessionmanagerplugin/bin/session-manager-plugin",
+                0o755,
+                b"#!/bin/sh\n",
+            ),
+            ("etc/init/session-manager-plugin.conf", 0o644, b"\n"),
+        ]);
+        let members: [(&[u8], Vec<u8>); 3] = [
+            (b"debian-binary", b"2.0\n".to_vec()),
+            (b"control.tar.gz", gzip(&tar_of(&[("control", 0o644, b"")]))),
+            (b"data.tar.gz", gzip(&data_tar)),
+        ];
+        let names = members.iter().map(|(name, _)| name.to_vec()).collect();
+        let mut deb = ar::GnuBuilder::new(Vec::new(), names);
+        for (name, body) in &members {
+            let header = ar::Header::new(name.to_vec(), body.len() as u64);
+            deb.append(&header, body.as_slice()).unwrap();
+        }
+        let deb = deb.into_inner().unwrap();
+
+        let dest = tempfile::tempdir().unwrap();
+        extract_deb(&deb, dest.path()).unwrap();
+        let binary = find_binary_in_dir(dest.path(), "session-manager-plugin").unwrap();
+        assert_eq!(
+            binary,
+            dest.path()
+                .join("usr/local/sessionmanagerplugin/bin/session-manager-plugin")
+        );
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(&binary).unwrap().permissions().mode();
+            assert_eq!(mode & 0o111, 0o111, "mode {mode:o}");
+        }
+    }
 }
