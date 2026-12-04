@@ -57,7 +57,7 @@ fn confirm_sensitive_folder(window: &adw::ApplicationWindow, root: PathBuf) {
         .close_response("cancel")
         .build();
     dialog.add_response("cancel", &i18n("Cancel"));
-    dialog.add_response("share", &i18n("Share anyway"));
+    dialog.add_response("share", &i18n("Share Anyway"));
     dialog.set_response_appearance("share", adw::ResponseAppearance::Destructive);
     let win = window.downgrade();
     dialog.connect_response(None, move |_, response| {
@@ -117,7 +117,7 @@ fn choose_tftp_bind(window: &adw::ApplicationWindow, root: PathBuf) {
         .close_response("cancel")
         .build();
     dialog.add_response("cancel", &i18n("Cancel"));
-    dialog.add_response("start", &i18n("Start server"));
+    dialog.add_response("start", &i18n("Start Server"));
     dialog.set_response_appearance("start", adw::ResponseAppearance::Suggested);
 
     let win = window.downgrade();
@@ -168,8 +168,8 @@ fn start_tftp(window: &adw::ApplicationWindow, root: PathBuf, bind: SocketAddr) 
         .default_response("close")
         .close_response("close")
         .build();
-    dialog.add_response("copy", &i18n("Copy address"));
-    dialog.add_response("stop", &i18n("Stop server"));
+    dialog.add_response("copy", &i18n("Copy Address"));
+    dialog.add_response("stop", &i18n("Stop Server"));
     dialog.add_response("close", &i18n("Close"));
     let win2 = window.downgrade();
     let address_for_copy = address.clone();

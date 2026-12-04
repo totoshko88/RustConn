@@ -1154,7 +1154,7 @@ pub fn show_move_selected_to_group_dialog(
         alert::show_alert(
             window,
             &i18n("No Selection"),
-            &i18n("Please select one or more items to move."),
+            &i18n("Select one or more items to move."),
         );
         return;
     }

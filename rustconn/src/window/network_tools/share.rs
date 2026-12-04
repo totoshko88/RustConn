@@ -94,7 +94,7 @@ pub(super) fn start_sharing(
         .close_response("cancel")
         .build();
     dialog.add_response("cancel", &i18n("Cancel"));
-    dialog.add_response("start", &i18n("Start sharing"));
+    dialog.add_response("start", &i18n("Start Sharing"));
     dialog.set_response_appearance("start", adw::ResponseAppearance::Suggested);
 
     let win = window.downgrade();
@@ -252,8 +252,8 @@ fn present_http_share(
         .default_response("close")
         .close_response("close")
         .build();
-    dialog.add_response("copy", &i18n("Copy link"));
-    dialog.add_response("stop", &i18n("Stop sharing"));
+    dialog.add_response("copy", &i18n("Copy Link"));
+    dialog.add_response("stop", &i18n("Stop Sharing"));
     dialog.set_response_appearance("stop", adw::ResponseAppearance::Destructive);
     dialog.add_response("close", &i18n("Close"));
     let win = window.downgrade();
@@ -615,8 +615,8 @@ fn build_quic_share_dialog(
         .default_response("close")
         .close_response("close")
         .build();
-    dialog.add_response("copy", &i18n("Copy link"));
-    dialog.add_response("stop", &i18n("Stop sharing"));
+    dialog.add_response("copy", &i18n("Copy Link"));
+    dialog.add_response("stop", &i18n("Stop Sharing"));
     dialog.add_response("close", &i18n("Close"));
     dialog.set_response_appearance("copy", adw::ResponseAppearance::Suggested);
     dialog.set_response_appearance("stop", adw::ResponseAppearance::Destructive);
