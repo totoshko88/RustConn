@@ -29,55 +29,39 @@ Recommends: freerdp3-x11 | freerdp3-wayland,
             picocom,
             libopenh264-8 | libopenh264-7
 Description: Modern connection manager for Linux (SSH, RDP, VNC, SPICE, MOSH, SFTP, Telnet, Serial, Kubernetes, Zero Trust)
- RustConn is a modern connection manager for Linux with a GTK4/Wayland-native
- interface. Manage SSH, RDP, VNC, SPICE, MOSH, Telnet, Serial, Kubernetes, and
- Zero Trust connections from a single application. Terminals and RDP and VNC
- sessions open inside the window; SPICE sessions open in an external viewer
- (remote-viewer). Some features use other command-line tools, such as a cloud
- provider's CLI for Zero Trust connections or a password manager's client.
+ RustConn is a modern connection manager for Linux. Manage SSH, SFTP, RDP,
+ VNC, SPICE, MOSH, Telnet, Serial, WinRM, Web, Kubernetes, and Zero Trust
+ connections from a single application. Terminals, RDP and VNC sessions and
+ web pages open inside the window; SPICE sessions open in an external viewer
+ (remote-viewer). Some features use other command-line tools, such as a
+ cloud provider's CLI for Zero Trust connections or a password manager's
+ client.
  .
- Protocols (embedded Rust implementations):
-  - SSH with embedded VTE terminal, split view, and scrollbar
-  - RDP via IronRDP (embedded, with FreeRDP fallback)
-  - VNC via vnc-rs (embedded, with TigerVNC fallback)
-  - SPICE via spice-client (embedded, with remote-viewer fallback)
-  - MOSH with predict mode and UDP port range
-  - Telnet via external telnet client
-  - Serial via picocom (RS-232/USB serial consoles)
-  - Kubernetes via kubectl exec (shell access to pods)
-  - Zero Trust: AWS SSM, GCP IAP, Azure Bastion, OCI Bastion,
-    Cloudflare, Teleport, Tailscale, Boundary, Hoop.dev
+ Organize connections into groups and tags, split terminals side by side,
+ automate tasks with expect rules, session scripts and command snippets, and
+ synchronize configurations across devices via Cloud Sync. Import from
+ Remmina, Asbru-CM, MobaXterm, PuTTY, mRemoteNG, Remote Desktop Manager,
+ Royal TS, SSH config, Ansible inventory, CSV, RDP and Virt-Viewer files, or
+ libvirt.
  .
- Cloud Sync:
-  - Synchronize connections via shared directories (Google Drive,
-    Syncthing, Nextcloud, Dropbox, USB)
-  - Group Sync with Master/Import access model
-  - Simple Sync with UUID-based merge and tombstone deletion
- .
- File Transfer:
-  - SFTP file browser via Midnight Commander with split-panel navigation
- .
- Organization:
-  - Groups, tags, templates, and smart folders
-  - Connection history and statistics
-  - Session logging and recording
-  - Tab Overview, Tab Pinning, and Tab Switcher
- .
- Import/Export:
-  - Asbru-CM, Remmina, SSH config, Ansible inventory, CSV
-  - Royal TS, MobaXterm, RDP files, libvirt, native format (.rcn)
- .
- Security:
-  - KeePassXC (KDBX files and proxy)
-  - System keyring (GNOME Keyring / KDE Wallet)
-  - Bitwarden CLI
-  - 1Password CLI
-  - Passbolt CLI
-  - Pass (passwordstore.org)
- .
- Productivity:
-  - Split terminals with multi-panel layouts
-  - Command snippets and cluster broadcast
-  - Custom terminal themes and per-connection color overrides
-  - Remote host monitoring (CPU, memory, disk, network)
-  - Wake-on-LAN with auto-connect
+  - SSH, MOSH, Telnet, Serial, and Kubernetes terminals with scrollbar and
+    font zoom
+  - Embedded RDP and VNC sessions with external client fallback, and SPICE
+    through remote-viewer
+  - Zero Trust tunnels: AWS SSM, GCP IAP, Azure Bastion, Cloudflare,
+    Teleport, Tailscale, and more
+  - Cloud Sync via shared directories (Google Drive, Syncthing, Nextcloud,
+    Dropbox)
+  - Tab Overview, Tab Pinning, Split View, and cluster commands for managing
+    many sessions
+  - Credential storage via KeePassXC, the system keyring (GNOME Keyring, KDE
+    Wallet), Bitwarden, 1Password, Proton Pass, Passbolt, Pass, or an
+    encrypted file
+  - SFTP in your file manager or in Midnight Commander, and remote host
+    monitoring
+  - Embedded web browser connections, with an optional SOCKS5 proxy or SSH
+    tunnel
+  - WinRM sessions, and Run Local Script to run a script from your computer
+    on several SSH and WinRM hosts
+  - Session recording, text highlighting, Wake-on-LAN, and custom terminal
+    themes
