@@ -721,7 +721,9 @@ pub enum RdpClientEvent {
     /// The server refused a shared folder in its device announce response
     /// (MS-RDPEFS 2.2.2.1); the session continues without it (issue #407).
     SharedFolderRejected {
-        /// Share name as configured on the connection
+        /// Share name as announced to the server: the configured name, with
+        /// the characters Windows refuses as `_` and a numbered suffix when
+        /// another shared folder of the connection has the same name
         name: String,
     },
 
