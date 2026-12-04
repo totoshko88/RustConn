@@ -11,7 +11,7 @@
   <update_contact>totoshko88@gmail.com</update_contact>
   <description>
     <p>
-      RustConn is a modern connection manager for Linux. Manage SSH, RDP, VNC,
+      RustConn is a modern connection manager for Linux. Manage SSH, SFTP, RDP, VNC,
       SPICE, MOSH, Telnet, Serial, WinRM, Web, Kubernetes, and Zero Trust connections
       from a single application. Terminals, RDP and VNC sessions and web pages open
       inside the window; SPICE sessions open in an external viewer (remote-viewer). Some
@@ -20,9 +20,10 @@
     </p>
     <p>
       Organize connections into groups and tags, split terminals side by side, automate
-      tasks with expect scripts and command snippets, and synchronize configurations
-      across devices via Cloud Sync. Import from Remmina, Asbru-CM, MobaXterm,
-      Royal TS, SSH config, Ansible inventory, CSV, RDP files, or libvirt.
+      tasks with expect rules, session scripts and command snippets, and synchronize
+      configurations across devices via Cloud Sync. Import from Remmina, Asbru-CM,
+      MobaXterm, PuTTY, mRemoteNG, Remote Desktop Manager, Royal TS, SSH config,
+      Ansible inventory, CSV, RDP and Virt-Viewer files, or libvirt.
     </p>
     <ul>
       <li>SSH, MOSH, Telnet, Serial, and Kubernetes terminals with scrollbar and font zoom</li>
@@ -30,10 +31,10 @@
       <li>Zero Trust tunnels: AWS SSM, GCP IAP, Azure Bastion, Cloudflare, Teleport, Tailscale, and more</li>
       <li>Cloud Sync via shared directories (Google Drive, Syncthing, Nextcloud, Dropbox)</li>
       <li>Tab Overview, Tab Pinning, Split View, and cluster commands for managing many sessions</li>
-      <li>Credential storage via KeePassXC, GNOME Keyring, Bitwarden, 1Password, Passbolt, or Pass</li>
-      <li>SFTP file browser with split-panel navigation and remote host monitoring</li>
+      <li>Credential storage via KeePassXC, the system keyring (GNOME Keyring, KDE Wallet), Bitwarden, 1Password, Proton Pass, Passbolt, Pass, or an encrypted file</li>
+      <li>SFTP in your file manager or in Midnight Commander, and remote host monitoring</li>
       <li>Embedded web browser connections, with an optional SOCKS5 proxy or SSH tunnel</li>
-      <li>WinRM sessions, and Run Local Script to run a script from your computer on a remote host</li>
+      <li>WinRM sessions, and Run Local Script to run a script from your computer on several SSH and WinRM hosts</li>
       <li>Session recording, text highlighting, Wake-on-LAN, and custom terminal themes</li>
     </ul>
   </description>
