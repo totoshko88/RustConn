@@ -393,9 +393,11 @@ sudo zypper ref
 sudo zypper in rustconn
 ```
 
-OBS packages use tiered feature flags based on the distro's libadwaita version:
-`adw-1-8` for Tumbleweed/Slowroll/Fedora 43+/Ubuntu 26.04, `adw-1-7` for Leap 16.0/Debian 13,
-baseline for Ubuntu 24.04 LTS.
+OBS packages choose their libadwaita, GTK and VTE features when they are built:
+`rustconn.spec` and `debian.rules` enable the newest feature that the distribution's
+library allows (`pkg-config --atleast-version`), so a distribution that moves to a newer
+library gets the newer feature on its next rebuild. The features and their conditions are
+listed in [packaging/obs/README.md](../packaging/obs/README.md#feature-flags).
 
 All OBS packages: https://build.opensuse.org/package/show/home:totoshko88:rustconn/rustconn
 
