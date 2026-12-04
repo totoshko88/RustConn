@@ -22,7 +22,14 @@ pub const GETTEXT_DOMAIN: &str = "rustconn";
 ///
 /// Must be called once at startup before any translatable strings are used.
 /// Sets up the locale, text domain, and locale directory.
-pub fn init() {
+///
+/// # Errors
+///
+/// Returns the error of the first gettext call that failed. It is not a
+/// reason to stop: the application then runs untranslated. The caller reports
+/// it, because this runs before the tracing subscriber exists and a `warn!`
+/// from here would be lost.
+pub fn init() -> std::io::Result<()> {
     // Set locale from environment.
     //
     // Routed through `rustconn-locale-sys` because `setlocale` is `unsafe` and
@@ -52,9 +59,10 @@ pub fn init() {
     // Development: OUT_DIR/locale (compiled by build.rs)
     let locale_dir = locale_dir();
     tracing::debug!(locale_dir, "gettext locale directory");
-    gettextrs::bindtextdomain(GETTEXT_DOMAIN, locale_dir).expect("bindtextdomain");
-    gettextrs::bind_textdomain_codeset(GETTEXT_DOMAIN, "UTF-8").expect("bind_textdomain_codeset");
-    gettextrs::textdomain(GETTEXT_DOMAIN).expect("textdomain");
+    gettextrs::bindtextdomain(GETTEXT_DOMAIN, locale_dir)?;
+    gettextrs::bind_textdomain_codeset(GETTEXT_DOMAIN, "UTF-8")?;
+    gettextrs::textdomain(GETTEXT_DOMAIN)?;
+    Ok(())
 }
 
 /// Reads the saved language from `config.toml` and applies it at startup.

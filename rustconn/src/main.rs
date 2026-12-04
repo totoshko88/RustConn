@@ -557,8 +557,9 @@ fn main() -> gtk4::glib::ExitCode {
     #[cfg(target_os = "macos")]
     configure_macos_bundle();
 
-    // Initialize internationalization (gettext)
-    i18n::init();
+    // Initialize internationalization (gettext). A failure is reported once
+    // logging is up, below; the app then runs untranslated.
+    let gettext_init = i18n::init();
 
     // Apply saved language from config BEFORE GTK starts.
     // This must happen early so that all gettext() calls during UI construction
@@ -616,6 +617,13 @@ fn main() -> gtk4::glib::ExitCode {
         );
 
     tracing_subscriber::fmt().with_env_filter(filter).init();
+
+    if let Err(error) = gettext_init {
+        tracing::warn!(
+            %error,
+            "gettext could not be initialised; the interface stays untranslated"
+        );
+    }
 
     // Record a Rust panic to a local crash log the next launch can surface.
     // Installed right after the subscriber so the hook can also log through it,

@@ -1339,7 +1339,7 @@ impl AppState {
             // Check if the KDBX database needs to be unlocked before we can
             // resolve the variable. This covers the "Don't save" mode where
             // kdbx_password is None at runtime (#273).
-            let needs_kdbx_unlock = kdbx_enabled
+            if kdbx_enabled
                 && matches!(
                     secret_settings.preferred_backend,
                     rustconn_core::config::SecretBackendType::KeePassXc
@@ -1347,15 +1347,14 @@ impl AppState {
                 )
                 && secret_settings.kdbx_use_password
                 && kdbx_password.is_none()
-                && kdbx_path.is_some();
-
-            if needs_kdbx_unlock {
+                && let Some(ref kdbx_path) = kdbx_path
+            {
                 tracing::debug!(
                     var_name,
                     "[resolve_credentials_blocking] KDBX password unavailable, requesting unlock"
                 );
                 return Ok(CredentialResolutionResult::KdbxLocked {
-                    kdbx_path: kdbx_path.clone().expect("checked is_some above"),
+                    kdbx_path: kdbx_path.clone(),
                     connection_id: connection.id,
                 });
             }
