@@ -15,26 +15,30 @@ System dependencies:
 ```bash
 sudo apt install build-essential libgtk-4-dev libvte-2.91-gtk4-dev \
     libadwaita-1-dev libdbus-1-dev libssl-dev pkg-config libasound2-dev \
-    clang cmake gettext
+    libwebkitgtk-6.0-dev clang cmake gettext
 ```
 
 **Fedora:**
 ```bash
 sudo dnf install gcc gtk4-devel vte291-gtk4-devel libadwaita-devel \
-    dbus-devel openssl-devel alsa-lib-devel clang cmake gettext
+    webkitgtk6.0-devel dbus-devel openssl-devel alsa-lib-devel clang cmake gettext
 ```
 
 **openSUSE:**
 ```bash
-sudo zypper install gcc gtk4-devel vte-devel libadwaita-devel \
+sudo zypper install gcc gtk4-devel vte-devel libadwaita-devel webkitgtk4-devel \
     dbus-1-devel libopenssl-devel alsa-devel clang cmake gettext-tools
 ```
 
 **Arch Linux:**
 ```bash
-sudo pacman -S base-devel gtk4 vte4 libadwaita dbus openssl alsa-lib \
+sudo pacman -S base-devel gtk4 vte4 libadwaita webkitgtk-6.0 dbus openssl alsa-lib \
     clang cmake gettext
 ```
+
+The WebKitGTK 6.0 package is for the default `web-embedded` feature. openSUSE
+Leap 16.0 has no WebKitGTK 6.0: leave `webkitgtk4-devel` out there and build
+without that feature (see [Feature Flags](#feature-flags)).
 
 ---
 
