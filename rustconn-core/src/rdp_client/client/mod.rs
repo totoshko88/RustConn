@@ -11,12 +11,6 @@
 //! - Produces events for framebuffer updates, resolution changes, etc.
 //! - Accepts commands for keyboard/mouse input, disconnect, etc.
 
-// Allow clippy warnings for this file - RDP protocol uses various integer sizes
-// #![allow(clippy::cast_possible_truncation)]
-// #![allow(clippy::cast_sign_loss)]
-// #![allow(clippy::missing_panics_doc)]
-// #![allow(clippy::default_trait_access)]
-
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::JoinHandle;

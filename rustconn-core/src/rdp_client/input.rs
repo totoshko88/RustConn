@@ -9,28 +9,6 @@
 //! scaled and centered to maintain aspect ratio. Mouse coordinates from the
 //! widget must be transformed to RDP server coordinates.
 
-// cast_possible_truncation allowed at workspace level
-#![allow(
-    clippy::cast_sign_loss,
-    reason = "module-wide override for legacy code; refactored case by case"
-)]
-#![allow(
-    clippy::match_same_arms,
-    reason = "module-wide override for legacy code; refactored case by case"
-)]
-#![allow(
-    clippy::float_cmp,
-    reason = "module-wide override for legacy code; refactored case by case"
-)]
-#![allow(
-    clippy::missing_panics_doc,
-    reason = "module-wide override for legacy code; refactored case by case"
-)]
-#![allow(
-    clippy::unreadable_literal,
-    reason = "module-wide override for legacy code; refactored case by case"
-)]
-
 use serde::{Deserialize, Serialize};
 
 /// Represents the transformation parameters for coordinate conversion

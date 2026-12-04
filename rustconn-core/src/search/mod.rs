@@ -16,20 +16,6 @@
 //! - **Optimized Fuzzy Matching**: The fuzzy matching algorithm uses early termination
 //!   and avoids unnecessary allocations
 
-// cast_possible_truncation, cast_precision_loss, unused_self allowed at workspace level
-#![allow(
-    clippy::cast_sign_loss,
-    reason = "module-wide override for legacy code; refactored case by case"
-)]
-#![allow(
-    clippy::uninlined_format_args,
-    reason = "module-wide override for legacy code; refactored case by case"
-)]
-#![allow(
-    clippy::missing_panics_doc,
-    reason = "module-wide override for legacy code; refactored case by case"
-)]
-
 pub mod cache;
 pub mod command_palette;
 pub mod saved;
