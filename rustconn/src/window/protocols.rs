@@ -2990,7 +2990,7 @@ pub fn start_zerotrust_connection(
             {
                 crate::toast::show_missing_cli_toast(
                     window,
-                    &format!("{provider} requires '{cli}' CLI tool"),
+                    &i18n_f("{} requires '{}' CLI tool", &[&i18n(provider), cli]),
                 );
             }
             return None;
