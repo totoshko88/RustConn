@@ -2,7 +2,8 @@
 //!
 //! English by design: it is the language's own specification (instruction
 //! names, argument syntax, the host API), not a piece of application UI, and
-//! the same text is shipped in the user guide so the two cannot drift.
+//! the same text is shipped in the user guide so the two cannot drift. The
+//! title of the window that shows it is application UI and is translated.
 
 /// The full English reference for the `.rsc` scripting language.
 pub const SCRIPT_LANGUAGE_REFERENCE: &str = r#"RUSTCONN SCRIPT LANGUAGE (.rsc) — REFERENCE
@@ -246,8 +247,10 @@ pub fn show_script_reference(parent: Option<&gtk4::Widget>) {
     use gtk4::prelude::*;
     use libadwaita as adw;
 
+    use crate::i18n::i18n;
+
     let dialog = adw::Dialog::builder()
-        .title("RustConn Script Language")
+        .title(i18n("RustConn Script Language"))
         .content_width(760)
         .content_height(640)
         .build();
