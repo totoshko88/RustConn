@@ -27,7 +27,7 @@ The canonical feature profile needs libadwaita 1.10 and GTK 4.24 or newer (its `
 `scripts/macos-build.sh`, and with it the DMG and `scripts/macos-ci.sh`, builds with this feature set:
 
 ```text
-tray-macos,system-keyring,vnc-embedded,rdp-embedded,gfx-h264,rdp-audio,rd-gateway,adw-1-10,gtk-4-24
+tray-macos,system-keyring,vnc-embedded,rdp-embedded,gfx-h264,rdp-audio,rd-gateway,bitwarden-serve,adw-1-10,gtk-4-24
 ```
 
 Print the authoritative value directly from the producer script:
@@ -38,9 +38,8 @@ Print the authoritative value directly from the producer script:
 
 Linux-only `tray`, `wayland-native`, and `web-embedded` are intentionally excluded. SPICE continues to use an external viewer; the removed `spice-embedded` feature must not be added to macOS commands.
 
-The Homebrew formula builds the same set without the two version features and picks its `adw-1-*`, `gtk-4-*` and `vte-0-*` features itself, with `pkg-config --atleast-version` against the installed libraries. Two differences from a default Linux build follow from these lists:
+The Homebrew formula builds the same set without the two version features and picks its `adw-1-*`, `gtk-4-*` and `vte-0-*` features itself, with `pkg-config --atleast-version` against the installed libraries. Both lists are written out by hand, so a feature added to `default` in `rustconn/Cargo.toml` has to be added to both: `bitwarden-serve`, which makes the Settings ▸ Secrets switch **Keep the CLI running (faster)** work, reached them only in 0.27.0. One difference from a default Linux build follows from these lists:
 
-- Neither macOS set enables `bitwarden-serve`, so the Settings ▸ Secrets switch **Keep the CLI running (faster)** has no effect on macOS: every Bitwarden lookup starts its own `bw` process.
 - The canonical profile names no `vte-0-*` feature, so the Command monitoring mode, which needs VTE 0.78, is not built into the `.app`. The formula enables it when Homebrew's VTE is 0.78 or newer.
 
 ## Canonical Application Build

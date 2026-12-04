@@ -257,8 +257,12 @@ GTK_VERSION=$(pkg-config --modversion gtk4 2>/dev/null)
 ADW_VERSION=$(pkg-config --modversion libadwaita-1 2>/dev/null)
 VTE_VERSION=$(pkg-config --modversion vte-2.91-gtk4 2>/dev/null)
 
-# Everything from `default` except web-embedded, which is detected below.
-FEATURES="tray,system-keyring,vnc-embedded,rdp-embedded,gfx-h264,rdp-audio,rd-gateway,wayland-native"
+# Everything from `default` in rustconn/Cargo.toml except web-embedded, which is
+# detected below. Written out by hand, as is BASE_FEATURES in debian.rules, so a
+# feature added to `default` has to be added to both: bitwarden-serve joined
+# `default` in 0.24.5 and was missing here until 0.27.0, so the Settings >
+# Secrets switch "Keep the CLI running" did nothing in any OBS package.
+FEATURES="tray,system-keyring,vnc-embedded,rdp-embedded,gfx-h264,rdp-audio,rd-gateway,wayland-native,bitwarden-serve"
 
 if pkg-config --atleast-version=1.10 libadwaita-1 2>/dev/null; then
     FEATURES="$FEATURES,adw-1-10"

@@ -237,7 +237,7 @@ With **Keep the CLI running (faster)** on, RustConn instead starts one `bw serve
 | Unlock | ~13 s | ~1 s |
 | Retrieve a password from the vault root (56-item vault) | a full vault load per call | under a second |
 
-The macOS builds, the `.app` and the Homebrew formula, leave this transport out, so on macOS the switch has no effect and every lookup starts its own `bw` ([MACOS_BUILD.md](MACOS_BUILD.md#canonical-macos-feature-profile)).
+Every RustConn package is built with this transport, the `bitwarden-serve` feature. A build of your own without it still shows the switch, but every lookup then starts its own `bw` ([BUILD.md](BUILD.md#rustconn-gui)).
 
 The switch is **off by default** because of what makes it fast. That one `bw serve` process holds the unlocked vault in its memory for as long as the vault stays unlocked, and it answers requests over a local loopback socket on this computer. With the switch off, the decrypted vault exists only for the few seconds a single `bw` call runs. Turn it on if you trust the local machine and want the speed; leave it off if you would rather not have an unlocked vault resident in a long-lived process.
 

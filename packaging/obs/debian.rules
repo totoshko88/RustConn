@@ -64,6 +64,13 @@ override_dh_auto_build:
 	# 0.100 right for free, and is the comparison pkg-config exists to do.
 	#
 	# Highest match wins, so each ladder is ordered newest-first.
+	#
+	# BASE_FEATURES is `default` from rustconn/Cargo.toml without web-embedded,
+	# which is detected. It is written out by hand, as is the base list in
+	# rustconn.spec, so a feature added to `default` has to be added to both:
+	# bitwarden-serve joined `default` in 0.24.5 and was missing here until
+	# 0.27.0, so "Keep the CLI running" did nothing in the Debian and Ubuntu
+	# packages.
 	ADW_VERSION=$$(pkg-config --modversion libadwaita-1 2>/dev/null); \
 	ADW_FEATURES=""; \
 	if pkg-config --atleast-version=1.10 libadwaita-1 2>/dev/null; then \
@@ -97,7 +104,7 @@ override_dh_auto_build:
 	elif pkg-config --atleast-version=4.18 gtk4 2>/dev/null; then \
 		GTK_FEATURES=",gtk-4-18"; \
 	fi; \
-	BASE_FEATURES="tray,system-keyring,vnc-embedded,rdp-embedded,gfx-h264,rdp-audio,rd-gateway,wayland-native"; \
+	BASE_FEATURES="tray,system-keyring,vnc-embedded,rdp-embedded,gfx-h264,rdp-audio,rd-gateway,wayland-native,bitwarden-serve"; \
 	echo "=== gtk4 $$GTK_VERSION =>$$GTK_FEATURES | libadwaita $$ADW_VERSION => $$ADW_FEATURES | vte $$VTE_VERSION =>$$VTE_FEATURES | web:$$WEB_FEATURES ==="; \
 	export PATH="$(CURDIR)/rust-toolchain/bin:$$PATH"; \
 	cargo build --release --offline -p rustconn --no-default-features --features $${BASE_FEATURES}$${WEB_FEATURES}$${VTE_FEATURES}$${GTK_FEATURES} $$ADW_FEATURES; \
