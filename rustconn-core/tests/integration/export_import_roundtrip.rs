@@ -333,7 +333,7 @@ fn test_remmina_ssh_roundtrip() {
         ssh.key_path = Some(PathBuf::from("/home/user/.ssh/id_ed25519"));
     }
 
-    let importer = RemminaImporter::new();
+    let importer = RemminaImporter::new().with_password_import(false);
 
     // Export to Remmina format
     let exported = RemminaExporter::export_connection(&conn).expect("Export should succeed");
@@ -373,7 +373,7 @@ fn test_remmina_rdp_roundtrip() {
     conn.username = Some("rdpuser".to_string());
     conn.domain = Some("WORKGROUP".to_string());
 
-    let importer = RemminaImporter::new();
+    let importer = RemminaImporter::new().with_password_import(false);
 
     // Export to Remmina format
     let exported = RemminaExporter::export_connection(&conn).expect("Export should succeed");
@@ -410,7 +410,7 @@ fn test_remmina_vnc_roundtrip() {
         5901,
     );
 
-    let importer = RemminaImporter::new();
+    let importer = RemminaImporter::new().with_password_import(false);
 
     // Export to Remmina format
     let exported = RemminaExporter::export_connection(&conn).expect("Export should succeed");

@@ -917,7 +917,7 @@ proptest! {
     fn prop_import_remmina_field_preservation(conn in arb_import_test_connection()) {
         use rustconn_core::import::RemminaImporter;
 
-        let importer = RemminaImporter::new();
+        let importer = RemminaImporter::new().with_password_import(false);
         let remmina_content = conn.to_remmina();
 
         // Parse the file
@@ -1064,7 +1064,7 @@ proptest! {
     ) {
         use rustconn_core::import::RemminaImporter;
 
-        let importer = RemminaImporter::new();
+        let importer = RemminaImporter::new().with_password_import(false);
 
         // Create Remmina RDP content
         let mut lines = vec!["[remmina]".to_string()];

@@ -845,7 +845,7 @@ proptest! {
     /// with correctly mapped protocol type, server, port, and protocol-specific settings.
     #[test]
     fn prop_remmina_import_extracts_connection(entry in arb_remmina_entry()) {
-        let importer = RemminaImporter::new();
+        let importer = RemminaImporter::new().with_password_import(false);
 
         // Generate Remmina file content
         let remmina_content = entry.to_remmina_string();
