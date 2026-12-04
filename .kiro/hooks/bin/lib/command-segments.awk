@@ -2,8 +2,10 @@
 # the hook guards care about, however they are wrapped.
 #
 # Input:  the command line on stdin (it may span several lines).
-# Output: one line per simple command whose program is release.sh or git:
+# Output: one line per simple command whose program is release.sh, verify.sh or
+# git:
 #     RELEASE<TAB> arg arg ...       a release.sh invocation
+#     VERIFY<TAB> arg arg ...        a verify.sh invocation
 #     GIT<TAB>verb<TAB> arg arg ...  a git invocation; verb = first non-option word
 # Args are the words after the program (after the verb for git), quotes removed,
 # each preceded by one space, so a caller can test " --yes " as a whole word.
@@ -167,6 +169,10 @@ function analyse(s,    j, i, t, a, noexec) {
         if (i > nw) continue
         if (w[i] ~ /(^|\/)release\.sh$/) {
             printf "RELEASE\t%s\n", join_from(i + 1)
+            continue
+        }
+        if (w[i] ~ /(^|\/)verify\.sh$/) {
+            printf "VERIFY\t%s\n", join_from(i + 1)
             continue
         }
         if (w[i] ~ /(^|\/)git$/) {

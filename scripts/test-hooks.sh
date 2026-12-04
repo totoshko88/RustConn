@@ -165,6 +165,22 @@ expect_exit 2 "$g" 'deny   R4 cargo test with the default timeout' \
     "$(shell_payload 'cargo test --workspace > target/t.log 2>&1')"
 expect_exit 2 "$g" 'deny   R5 a second verify.sh while one runs' \
     "$(shell_payload './scripts/verify.sh --quick > target/v.log 2>&1' 900000)" 4242
+expect_exit 2 "$g" 'deny   R5 verify.sh started inside nohup sh -c behind a PATH prefix' \
+    "$(shell_payload "nohup sh -c 'PATH=\"\$HOME/.cargo/bin:\$PATH\" scripts/verify.sh --tests > target/v.log 2>&1; echo \$? > target/v.rc' >/dev/null 2>&1 &" 900000)" 4242
+expect_exit 2 "$g" 'deny   R5 verify.sh behind a quoted repo-root path' \
+    "$(shell_payload '"$(git rev-parse --show-toplevel)"/scripts/verify.sh --quick > target/v.log 2>&1' 900000)" 4242
+expect_exit 2 "$g" 'deny   R5 release.sh --dry-run after a cd while a runner is alive' \
+    "$(shell_payload 'cd "$(git rev-parse --show-toplevel)" || exit 1; PATH="$HOME/.cargo/bin:$PATH" ./scripts/release.sh --dry-run' 900000)" 4242
+# R5 refuses a start, not a mention: reading the scripts while a runner is alive
+# was refused until 2026-12-04.
+expect_exit 0 "$g" 'allow  R5 a grep that names both runner scripts while one runs' \
+    "$(shell_payload "grep -n 'rustup\\|PATH=' scripts/verify.sh scripts/release.sh | head -20")" 4242
+expect_exit 0 "$g" 'allow  R5 sed reading release.sh while a runner is alive' \
+    "$(shell_payload "sed -n '1,40p' scripts/release.sh")" 4242
+expect_exit 0 "$g" 'allow  R5 verify.sh --help while a runner is alive' \
+    "$(shell_payload './scripts/verify.sh --help')" 4242
+expect_exit 0 "$g" 'allow  R5 bash -n syntax check of verify.sh while a runner is alive' \
+    "$(shell_payload 'bash -n scripts/verify.sh')" 4242
 expect_exit 2 "$g" 'deny   R1 through the kirograph_exec spelling' \
     "$(shell_payload 'sleep 30' 0 mcp_kirograph_kirograph_exec)"
 
