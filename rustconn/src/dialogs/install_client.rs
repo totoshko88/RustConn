@@ -40,14 +40,36 @@ fn release_prompt(id: &'static str) {
 
 /// The URL of a `docs/FILE.md#slug` anchor.
 ///
-/// `release_tag` is the tag the build was made for (the app passes
-/// `option_env!("RUSTCONN_DOCS_TAG")`). Development and CI builds have none,
-/// so they read `main`; a released build reads its own tag, where the anchors
-/// exist.
+/// `release_tag` is the tag the build was made from ([`release_tag`]); `None`
+/// reads `main`.
 #[must_use]
 pub(crate) fn docs_url(anchor: &str, release_tag: Option<&str>) -> String {
     let reference = release_tag.filter(|tag| !tag.is_empty()).unwrap_or("main");
     format!("{DOCS_BASE}/{reference}/{anchor}")
+}
+
+/// The tag the documentation links of this build read, or `None` for `main`.
+///
+/// `release_build` is whether the build is optimised without debug assertions,
+/// which is how every package is built: `cargo build --release` in the OBS
+/// spec, `debian.rules`, the release workflow, the Flatpak and Flathub
+/// manifests, the Snap, the Homebrew formula and the Nix package. Each is built
+/// from its release tag, `v` and the crate version, so that tag exists and has
+/// the docs the registry's anchors were checked against. A development build
+/// reads `main`: its version is the last release's until the bump, and after
+/// the bump a tag that does not exist yet.
+///
+/// Derived here rather than set by the packages: the `RUSTCONN_DOCS_TAG` this
+/// replaced was read with `option_env!`, no build ever set it, and every build
+/// opened `main`. Setting it per channel would also need the Flathub manifest,
+/// which only the maintainer edits.
+#[must_use]
+pub(crate) const fn release_tag(release_build: bool) -> Option<&'static str> {
+    if release_build {
+        Some(concat!("v", env!("CARGO_PKG_VERSION")))
+    } else {
+        None
+    }
 }
 
 /// What the dialog shows, built from registry data.
@@ -137,7 +159,7 @@ pub(crate) fn present_missing_client_with_host(
         &client,
         &plan,
         host.sandbox,
-        option_env!("RUSTCONN_DOCS_TAG"),
+        release_tag(!cfg!(debug_assertions)),
     );
 
     let dialog = adw::Dialog::builder()
@@ -329,6 +351,27 @@ mod tests {
         assert_eq!(
             docs_url("docs/USER_GUIDE.md#spice", Some("")),
             "https://github.com/totoshko88/RustConn/blob/main/docs/USER_GUIDE.md#spice"
+        );
+    }
+
+    /// A release build links to the tag `release.sh` creates for its version
+    /// (`v` and the version), a development build to `main`. `cargo test`
+    /// builds with debug assertions, so the release case is only reachable
+    /// through the argument.
+    #[test]
+    fn release_builds_link_to_their_tag_and_development_builds_to_main() {
+        let version = env!("CARGO_PKG_VERSION");
+        assert_eq!(release_tag(true), Some(format!("v{version}").as_str()));
+        assert_eq!(
+            docs_url("docs/USER_GUIDE.md#telnet", release_tag(true)),
+            format!(
+                "https://github.com/totoshko88/RustConn/blob/v{version}/docs/USER_GUIDE.md#telnet"
+            )
+        );
+        assert_eq!(release_tag(false), None);
+        assert_eq!(
+            docs_url("docs/USER_GUIDE.md#telnet", release_tag(false)),
+            "https://github.com/totoshko88/RustConn/blob/main/docs/USER_GUIDE.md#telnet"
         );
     }
 
