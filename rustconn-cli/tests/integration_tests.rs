@@ -13,14 +13,119 @@ use std::process::{Command, Output};
 use tempfile::TempDir;
 
 /// Helper to run the CLI with given arguments
+///
+/// Without `config_dir` the run gets an empty configuration directory of its
+/// own, so it reads nothing of the user's either.
 fn run_cli(args: &[&str], config_dir: Option<&std::path::Path>) -> Output {
+    let output = if let Some(dir) = config_dir {
+        cli_command(args, dir).output()
+    } else {
+        let scratch = TempDir::new().expect("Failed to create temp dir");
+        cli_command(args, scratch.path()).output()
+    };
+    output.expect("Failed to execute CLI")
+}
+
+/// Runs the CLI with `input` on its stdin.
+fn run_cli_with_stdin(args: &[&str], config_dir: &std::path::Path, input: &str) -> Output {
+    use std::io::Write;
+    use std::process::Stdio;
+
+    let mut child = cli_command(args, config_dir)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn CLI");
+    child
+        .stdin
+        .take()
+        .expect("stdin")
+        .write_all(input.as_bytes())
+        .expect("write stdin");
+    child.wait_with_output().expect("CLI output")
+}
+
+/// The CLI with `args`, kept away from the user's keyring and RustConn data.
+///
+/// Every test starts the CLI through here, which
+/// `the_cli_is_started_only_through_cli_command` holds. `config_dir` is the
+/// configuration directory, and the process gets a home of its own under it,
+/// so what the CLI writes outside the configuration (the encrypted credential
+/// file and its machine key) stays in the test's temporary directory too.
+///
+/// A configuration that names no secret backend gets the platform default, the
+/// system keyring. On macOS that is the user's login Keychain: the
+/// `add --password-stdin` test stored a real item there, and the Keychain asks
+/// again for every newly built binary, so a later run waited at a permission
+/// dialog until someone answered it. So a configuration that selects the
+/// keyring is switched to the encrypted file before the CLI starts, and a
+/// `--backend` naming the keyring fails the test. The session bus address names
+/// a socket that does not exist, which keeps the Secret Service out of reach on
+/// Linux whatever the CLI selects.
+fn cli_command(args: &[&str], config_dir: &std::path::Path) -> Command {
+    assert!(
+        !names_the_keyring(args),
+        "{args:?}: a test must not use the system keyring backend"
+    );
+    keep_secrets_off_the_keyring(config_dir);
+
+    let home = isolated_home(config_dir);
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_rustconn-cli"));
+    cmd.args(args)
+        .env("RUSTCONN_CONFIG_DIR", config_dir)
+        .env("HOME", &home)
+        .env("XDG_DATA_HOME", home.join(".local").join("share"))
+        .env(
+            "DBUS_SESSION_BUS_ADDRESS",
+            format!("unix:path={}", home.join("no-session-bus").display()),
+        );
+    cmd
+}
 
-    if let Some(dir) = config_dir {
-        cmd.env("RUSTCONN_CONFIG_DIR", dir);
+/// Switches the settings in `config_dir` to the encrypted file when they
+/// select the system keyring, as the platform default does.
+fn keep_secrets_off_the_keyring(config_dir: &std::path::Path) {
+    use rustconn_core::config::{ConfigManager, SecretBackendType};
+
+    let manager = ConfigManager::with_config_dir(config_dir.to_path_buf());
+    let mut settings = manager.load_settings().expect("load the test's settings");
+    if matches!(
+        settings.secrets.preferred_backend,
+        SecretBackendType::LibSecret | SecretBackendType::MacOsKeychain
+    ) {
+        settings.secrets.preferred_backend = SecretBackendType::EncryptedFile;
+        manager
+            .save_settings(&settings)
+            .expect("save the test's settings");
     }
+}
 
-    cmd.args(args).output().expect("Failed to execute CLI")
+/// Whether `args` select the system keyring with `--backend` or `-b`.
+fn names_the_keyring(args: &[&str]) -> bool {
+    let keyring = |value: &str| {
+        value.eq_ignore_ascii_case("keyring") || value.eq_ignore_ascii_case("libsecret")
+    };
+    args.iter().enumerate().any(|(i, arg)| match *arg {
+        "--backend" | "-b" => args.get(i + 1).copied().is_some_and(keyring),
+        _ => arg.strip_prefix("--backend=").is_some_and(keyring),
+    })
+}
+
+/// The home directory `cli_command` gives the CLI.
+fn isolated_home(config_dir: &std::path::Path) -> std::path::PathBuf {
+    config_dir.join("home")
+}
+
+/// The CLI's data directory under [`isolated_home`], where the encrypted
+/// credential file lives: `dirs::data_dir()` of that home.
+fn isolated_data_dir(config_dir: &std::path::Path) -> std::path::PathBuf {
+    let home = isolated_home(config_dir);
+    if cfg!(target_os = "macos") {
+        home.join("Library").join("Application Support")
+    } else {
+        home.join(".local").join("share")
+    }
 }
 
 /// Helper to get stdout as string
@@ -31,6 +136,20 @@ fn stdout_str(output: &Output) -> String {
 /// Helper to get stderr as string
 fn stderr_str(output: &Output) -> String {
     String::from_utf8_lossy(&output.stderr).to_string()
+}
+
+/// The binary is named in one place, `cli_command`. A test that started it any
+/// other way would get the platform's secret backend, the system keyring, and
+/// on macOS wait at a Keychain dialog instead of failing.
+#[test]
+fn the_cli_is_started_only_through_cli_command() {
+    let source = include_str!("integration_tests.rs");
+    let binary = concat!("CARGO_BIN_EXE", "_rustconn-cli");
+    assert_eq!(
+        source.matches(binary).count(),
+        1,
+        "start the CLI with cli_command(), which keeps it off the system keyring"
+    );
 }
 
 // ============================================================================
@@ -1362,24 +1481,7 @@ fn bulk_add_doc_example(kind: &str) -> String {
 
 /// Runs `add --from-file -` with `input` on stdin.
 fn run_add_from_stdin(input: &str, config_dir: &std::path::Path) -> Output {
-    use std::io::Write;
-    use std::process::Stdio;
-
-    let mut child = Command::new(env!("CARGO_BIN_EXE_rustconn-cli"))
-        .env("RUSTCONN_CONFIG_DIR", config_dir)
-        .args(["add", "--from-file", "-"])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("spawn CLI");
-    child
-        .stdin
-        .take()
-        .expect("stdin")
-        .write_all(input.as_bytes())
-        .expect("write stdin");
-    child.wait_with_output().expect("CLI output")
+    run_cli_with_stdin(&["add", "--from-file", "-"], config_dir, input)
 }
 
 /// The documented examples add all four connections: no ids or timestamps,
@@ -1509,39 +1611,27 @@ fn add_from_file_reassigns_a_colliding_id() {
 
 /// #3 — `--password-stdin` never echoes the password, regardless of build. On a
 /// build without `secret-management` it fails before writing anything and names
-/// the feature; on a build with it, the password is stored (keyring permitting)
-/// and still never appears in the output.
+/// the feature; on a build with it, the password is stored and still never
+/// appears in the output. It is stored in the encrypted file that `cli_command`
+/// puts in place of the system keyring, under the test's own home.
 #[test]
 fn add_password_stdin_never_echoes_the_secret() {
-    use std::io::Write;
-    use std::process::Stdio;
-
     let temp_dir = TempDir::new().expect("Failed to create temp dir");
     let config_dir = temp_dir.path();
 
     let secret = "sup3r-s3cret-value";
-    let mut child = Command::new(env!("CARGO_BIN_EXE_rustconn-cli"))
-        .env("RUSTCONN_CONFIG_DIR", config_dir)
-        .args([
+    let output = run_cli_with_stdin(
+        &[
             "add",
             "--name",
             "pw1",
             "--host",
             "pw.example.com",
             "--password-stdin",
-        ])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("spawn CLI");
-    child
-        .stdin
-        .as_mut()
-        .expect("stdin")
-        .write_all(format!("{secret}\n").as_bytes())
-        .expect("write password");
-    let output = child.wait_with_output().expect("wait CLI");
+        ],
+        config_dir,
+        &format!("{secret}\n"),
+    );
 
     let combined = format!("{}{}", stdout_str(&output), stderr_str(&output));
     assert!(
@@ -1550,9 +1640,32 @@ fn add_password_stdin_never_echoes_the_secret() {
     );
 
     if cfg!(feature = "secret-management") {
-        // With a backend the add succeeds (or fails only because the test
-        // environment has no Secret Service); either way the secret stays out
-        // of the output, which is asserted above.
+        assert!(
+            output.status.success(),
+            "the password must be stored. stderr: {}",
+            stderr_str(&output)
+        );
+        let store = isolated_data_dir(config_dir)
+            .join("rustconn")
+            .join("credentials.enc");
+        let stored = std::fs::read_to_string(&store)
+            .unwrap_or_else(|e| panic!("no credential file at {}: {e}", store.display()));
+        assert!(
+            !stored.contains(secret),
+            "the file must hold ciphertext only"
+        );
+
+        let get = run_cli(&["secret", "get", "pw1"], Some(config_dir));
+        let get_out = format!("{}{}", stdout_str(&get), stderr_str(&get));
+        assert!(
+            get.status.success(),
+            "secret get must find it. Got: {get_out}"
+        );
+        assert!(get_out.contains("********"), "Got: {get_out}");
+        assert!(
+            !get_out.contains(secret),
+            "secret get must not print the password. Got: {get_out}"
+        );
     } else {
         assert!(
             !output.status.success(),
