@@ -4489,7 +4489,7 @@ gtk-enable-animations=false
 - Libvirt / GNOME Boxes (domain XML — VNC, SPICE, RDP from QEMU/KVM VMs)
 - RustConn Native (.rcn)
 - CSV (see [CSV Import/Export](#csv-importexport))
-- **Multiple Files (batch)**: several files at once, each read by the importer its extension names: `.csv`/`.tsv`, `.rdp`, `.vv`, `.rcn`, `.json` (Remote Desktop Manager), `.rtsz`/`.rtsx`, `.mxtsessions`, `.xml` (libvirt), `.yaml`/`.yml` (Asbru-CM, otherwise Ansible) and `.ini` (SecureCRT)
+- **Multiple Files (batch)**: several files at once, each read by the importer its extension names: `.csv`/`.tsv`, `.rdp`, `.vv`, `.rcn`, `.json` (Remote Desktop Manager), `.rtsz`/`.rtsx`, `.mxtsessions`, `.xml` (libvirt), `.yaml`/`.yml` (Asbru-CM, otherwise Ansible) and `.ini` (SecureCRT). It also reads a `.reg` file as a PuTTY export and a file with any other extension as an SSH config, but its file picker lists only the extensions above, so choose those files through **PuTTY (.reg)** and **SSH Config File**
 
 **Warnings.** An entry that fails validation (a connection with no name or host, port 0, or a jump host that is not part of the import; a group with no name; a snippet with no name or command) is still imported unchanged and listed in the result's **Warnings**. The warnings carry no host, user or password.
 
@@ -4506,7 +4506,7 @@ Double-click source to start import immediately.
 | SSH Config | `~/.ssh/config` and `~/.ssh/config.d/` | Any file (**SSH Config File**) | SSH | Host blocks → connections |
 | Remmina | `~/.local/share/remmina/` | — | SSH, RDP, VNC, SFTP | One `.remmina` per connection |
 | Asbru-CM | `~/.config/asbru/`, `~/.config/pac/` | YAML file (**Asbru-CM YAML File**) | SSH, VNC, RDP | Variables converted to `${VAR}` |
-| Ansible | `/etc/ansible/hosts`, `~/.ansible/hosts`, `~/.ansible/inventory`, `~/.ansible/inventory.yml` | INI/YAML file (**Ansible Inventory File**) | SSH | Groups preserved |
+| Ansible | `/etc/ansible/hosts`; `inventory`, `inventory.yml`, `inventory.yaml`, `inventory.ini`, `hosts`, `hosts.yml`, `hosts.yaml` in the working directory; `~/.ansible/hosts`, `~/.ansible/inventory`, `~/.ansible/inventory.yml` | INI/YAML file (**Ansible Inventory File**) | SSH | Groups preserved |
 | Royal TS / Royal TSX | — | `.rtsz` (compressed) or `.rtsx` file | SSH, Telnet, RDP, VNC | Folder hierarchy → groups; usernames inherited from folder credentials; passwords cannot be imported (encrypted in the document) |
 | MobaXterm | — | `.mxtsessions` | SSH, SFTP, RDP, VNC, Telnet, Serial, MOSH, Browser (→ Web), Rsh/Rlogin (→ Telnet), FTP (→ SFTP) | INI-based sessions; session types with no RustConn equivalent (XDMCP, file browser, local shell, AWS S3, WSL) are listed as skipped |
 | SecureCRT | — | `.ini` files through **Multiple Files (batch)** | SSH, Telnet, RDP, VNC | The import dialog has no SecureCRT source of its own and reads each file alone, without groups; `rustconn-cli import -f secure-crt <Sessions directory>` keeps the folder hierarchy as groups |
@@ -4711,7 +4711,7 @@ connections.
 
 #### From Ansible Inventory
 
-1. Menu → **Import Connections…** (Ctrl+I) → **Ansible Inventory** reads `/etc/ansible/hosts` and the inventories in `~/.ansible/` without asking. To import another inventory, choose **Ansible Inventory File** and select it
+1. Menu → **Import Connections…** (Ctrl+I) → **Ansible Inventory** reads, without asking, `/etc/ansible/hosts`, the inventories in `~/.ansible/` and any `inventory`, `inventory.yml`, `inventory.yaml`, `inventory.ini`, `hosts`, `hosts.yml` or `hosts.yaml` file in the directory RustConn was started from (usually your home directory when you start it from the desktop). To import another inventory, choose **Ansible Inventory File** and select it
 2. Host groups become RustConn groups; hosts become SSH connections
 
 #### From Libvirt / GNOME Boxes
