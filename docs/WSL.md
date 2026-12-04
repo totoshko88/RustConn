@@ -122,12 +122,15 @@ flatpak run io.github.totoshko88.RustConn
 > flatpak override --user --filesystem=~/.ssh:ro io.github.totoshko88.RustConn
 > ```
 >
-> Portal integration (file chooser, secrets) requires
+> The file chooser goes through the desktop portal, which needs
 > `xdg-desktop-portal-gtk`:
 >
 > ```bash
 > sudo apt install xdg-desktop-portal-gtk
 > ```
+>
+> Saved passwords do not use a portal: the Flatpak talks to the Secret Service
+> directly, so it needs the same `gnome-keyring` as Step 4.
 
 ---
 
