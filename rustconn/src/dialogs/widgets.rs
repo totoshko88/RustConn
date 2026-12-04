@@ -504,10 +504,16 @@ pub mod labels {
 
 /// Builder for creating `adw::ActionRow` with a `CheckButton` suffix.
 ///
+/// # i18n
+///
+/// `title` and `subtitle` are shown **verbatim**, as for [`EntryRowBuilder`]:
+/// wrap them in `i18n()` / `i18n_f()` at the call site so `xgettext` extracts
+/// the literal.
+///
 /// # Example
 /// ```ignore
-/// let (row, checkbox) = CheckboxRowBuilder::new("Enable Feature")
-///     .subtitle("Description of the feature")
+/// let (row, checkbox) = CheckboxRowBuilder::new(i18n("Enable Feature"))
+///     .subtitle(i18n("Description of the feature"))
 ///     .active(true)
 ///     .build();
 /// group.add(&row);
@@ -520,7 +526,7 @@ pub struct CheckboxRowBuilder {
 }
 
 impl CheckboxRowBuilder {
-    /// Creates a new builder with the given title.
+    /// Creates a new builder with the given **already-translated** title.
     #[must_use]
     pub fn new(title: impl Into<String>) -> Self {
         Self {
@@ -530,7 +536,7 @@ impl CheckboxRowBuilder {
         }
     }
 
-    /// Sets the subtitle (description) for the row.
+    /// Sets the **already-translated** subtitle (description) for the row.
     #[must_use]
     pub fn subtitle(mut self, subtitle: impl Into<String>) -> Self {
         self.subtitle = Some(subtitle.into());
@@ -554,11 +560,11 @@ impl CheckboxRowBuilder {
         checkbox.set_active(self.active);
 
         let mut row_builder = adw::ActionRow::builder()
-            .title(i18n(&self.title))
+            .title(&self.title)
             .activatable_widget(&checkbox);
 
         if let Some(subtitle) = &self.subtitle {
-            row_builder = row_builder.subtitle(i18n(subtitle));
+            row_builder = row_builder.subtitle(subtitle);
         }
 
         let row = row_builder.build();
@@ -662,10 +668,16 @@ impl EntryRowBuilder {
 
 /// Builder for creating `adw::ActionRow` with a `SpinButton` suffix.
 ///
+/// # i18n
+///
+/// `title` and `subtitle` are shown **verbatim**, as for [`EntryRowBuilder`]:
+/// wrap them in `i18n()` / `i18n_f()` at the call site so `xgettext` extracts
+/// the literal.
+///
 /// # Example
 /// ```ignore
-/// let (row, spin) = SpinRowBuilder::new("Port")
-///     .subtitle("Connection port")
+/// let (row, spin) = SpinRowBuilder::new(i18n("Port"))
+///     .subtitle(i18n("Connection port"))
 ///     .range(1.0, 65535.0)
 ///     .value(22.0)
 ///     .build();
@@ -683,7 +695,7 @@ pub struct SpinRowBuilder {
 }
 
 impl SpinRowBuilder {
-    /// Creates a new builder with the given title.
+    /// Creates a new builder with the given **already-translated** title.
     #[must_use]
     pub fn new(title: impl Into<String>) -> Self {
         Self {
@@ -697,7 +709,7 @@ impl SpinRowBuilder {
         }
     }
 
-    /// Sets the subtitle (description) for the row.
+    /// Sets the **already-translated** subtitle (description) for the row.
     #[must_use]
     pub fn subtitle(mut self, subtitle: impl Into<String>) -> Self {
         self.subtitle = Some(subtitle.into());
@@ -748,10 +760,10 @@ impl SpinRowBuilder {
             .valign(gtk4::Align::Center)
             .build();
 
-        let mut row_builder = adw::ActionRow::builder().title(i18n(&self.title));
+        let mut row_builder = adw::ActionRow::builder().title(&self.title);
 
         if let Some(subtitle) = &self.subtitle {
-            row_builder = row_builder.subtitle(i18n(subtitle));
+            row_builder = row_builder.subtitle(subtitle);
         }
 
         let row = row_builder.build();
@@ -808,10 +820,16 @@ fn string_object_expression() -> gtk4::PropertyExpression {
 
 /// Builder for creating `adw::ActionRow` with a `DropDown` suffix.
 ///
+/// # i18n
+///
+/// `title`, `subtitle` and the items are shown **verbatim**, as for
+/// [`EntryRowBuilder`]: wrap user-facing text in `i18n()` / `i18n_f()` at the
+/// call site so `xgettext` extracts the literal.
+///
 /// # Example
 /// ```ignore
-/// let (row, dropdown) = DropdownRowBuilder::new("Protocol")
-///     .subtitle("Connection protocol")
+/// let (row, dropdown) = DropdownRowBuilder::new(i18n("Protocol"))
+///     .subtitle(i18n("Connection protocol"))
 ///     .items(&["SSH", "RDP", "VNC"])
 ///     .selected(0)
 ///     .build();
@@ -826,7 +844,7 @@ pub struct DropdownRowBuilder {
 }
 
 impl DropdownRowBuilder {
-    /// Creates a new builder with the given title.
+    /// Creates a new builder with the given **already-translated** title.
     #[must_use]
     pub fn new(title: impl Into<String>) -> Self {
         Self {
@@ -837,7 +855,7 @@ impl DropdownRowBuilder {
         }
     }
 
-    /// Sets the subtitle (description) for the row.
+    /// Sets the **already-translated** subtitle (description) for the row.
     #[must_use]
     pub fn subtitle(mut self, subtitle: impl Into<String>) -> Self {
         self.subtitle = Some(subtitle.into());
@@ -869,10 +887,10 @@ impl DropdownRowBuilder {
         let dropdown = DropDown::new(Some(string_list), gtk4::Expression::NONE);
         dropdown.set_selected(self.selected);
 
-        let mut row_builder = adw::ActionRow::builder().title(i18n(&self.title));
+        let mut row_builder = adw::ActionRow::builder().title(&self.title);
 
         if let Some(subtitle) = &self.subtitle {
-            row_builder = row_builder.subtitle(i18n(subtitle));
+            row_builder = row_builder.subtitle(subtitle);
         }
 
         let row = row_builder.build();
@@ -884,10 +902,16 @@ impl DropdownRowBuilder {
 
 /// Builder for creating `adw::SwitchRow`.
 ///
+/// # i18n
+///
+/// `title` and `subtitle` are shown **verbatim**, as for [`EntryRowBuilder`]:
+/// wrap them in `i18n()` / `i18n_f()` at the call site so `xgettext` extracts
+/// the literal.
+///
 /// # Example
 /// ```ignore
-/// let switch_row = SwitchRowBuilder::new("Enable Feature")
-///     .subtitle("Description of the feature")
+/// let switch_row = SwitchRowBuilder::new(i18n("Enable Feature"))
+///     .subtitle(i18n("Description of the feature"))
 ///     .active(true)
 ///     .build();
 /// group.add(&switch_row);
@@ -900,7 +924,7 @@ pub struct SwitchRowBuilder {
 }
 
 impl SwitchRowBuilder {
-    /// Creates a new builder with the given title.
+    /// Creates a new builder with the given **already-translated** title.
     #[must_use]
     pub fn new(title: impl Into<String>) -> Self {
         Self {
@@ -910,7 +934,7 @@ impl SwitchRowBuilder {
         }
     }
 
-    /// Sets the subtitle (description) for the row.
+    /// Sets the **already-translated** subtitle (description) for the row.
     #[must_use]
     pub fn subtitle(mut self, subtitle: impl Into<String>) -> Self {
         self.subtitle = Some(subtitle.into());
@@ -930,11 +954,11 @@ impl SwitchRowBuilder {
     #[must_use]
     pub fn build(self) -> adw::SwitchRow {
         let mut builder = adw::SwitchRow::builder()
-            .title(i18n(&self.title))
+            .title(&self.title)
             .active(self.active);
 
         if let Some(subtitle) = &self.subtitle {
-            builder = builder.subtitle(i18n(subtitle));
+            builder = builder.subtitle(subtitle);
         }
 
         builder.build()
@@ -1123,24 +1147,6 @@ fn _i18n_markers() {
     i18n("Send");
     i18n("Use Template");
     i18n("Done");
-
-    // Rows built through `SwitchRowBuilder`, whose `build()` calls `i18n()` on a
-    // *variable* — so `xgettext` sees nothing at the call site and these msgids
-    // were absent from all 16 catalogues while rendering through gettext at
-    // runtime, which is to say rendering in English forever. Same class of rot
-    // as the seven strings 0.20.0 recovered, and `check-potfiles.sh` cannot
-    // catch it: the file is listed, it is the string that is invisible.
-    //
-    // The Web connection panel is the builder's only caller. Adding the
-    // floating-toolbar row (issue #260) is what surfaced it.
-    i18n("JavaScript");
-    i18n("Enable or disable JavaScript execution in the embedded browser");
-    i18n("Navigation Toolbar");
-    i18n(
-        "Turn off to remove the floating toolbar and its reveal arrow. Keyboard shortcuts for back, forward, reload and zoom still work.",
-    );
-    i18n("Private / Incognito Mode");
-    i18n("Open URL in a private browsing window (Firefox, Chrome, Brave)");
 }
 
 #[cfg(test)]
