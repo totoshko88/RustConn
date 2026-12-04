@@ -394,12 +394,13 @@ category currently holds only the external TigerVNC `vncviewer`, which needs hos
 display access that strict confinement does not grant (`works_in_sandbox: false`), so
 that section is omitted inside a sandbox and only Zero Trust CLIs, Password Manager
 CLIs, Container Orchestration and Remote Scripts (`pywinrm`) remain. This is expected: the embedded RDP (IronRDP)
-and VNC (vnc-rs) clients are the preferred path, and the external protocol-client
-downloads are not a path of their own: the TigerVNC entry is in the component list,
-but it is hidden in a sandbox and RustConn refuses to install components outside
-one, so nothing can install it (issue
-[#342](https://github.com/totoshko88/RustConn/issues/342)). For VNC use the embedded
-client. The Snap cannot start a viewer installed on the host. On ARM64 the Bitwarden CLI
+and VNC (vnc-rs) clients are the preferred path, and the snap does not download an
+external TigerVNC (issue
+[#342](https://github.com/totoshko88/RustConn/issues/342)). The **Protocol Clients**
+section appears only on a native x86_64 package, where Components can install
+TigerVNC (see [Native Linux managed installs](USER_GUIDE.md#native-linux-managed-installs)).
+In the snap, use the embedded client for VNC: the Snap cannot start a viewer
+installed on the host. On ARM64 the Bitwarden CLI
 is additionally not offered (RustConn has no ARM64 download for it), so the Password
 Manager section lists 1Password and Proton Pass — the section count is still four.
 
