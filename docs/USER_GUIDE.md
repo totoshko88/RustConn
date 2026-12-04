@@ -5256,7 +5256,7 @@ RustConn opens the KeePass database directly by file (`.kdbx`); it does not use 
 
 1. Enable in Settings → Interface → Session Restore
 2. Check maximum age setting
-3. Ensure normal app close (not killed)
+3. RustConn saves the open sessions whenever it quits (closing the window, Ctrl+Q, **Quit** in the main menu or the tray, a logout, `kill` or Ctrl+C) and when it hides to the tray. After `kill -9`, a crash or a power cut, the next start reopens the sessions saved at the last of these
 
 ### Tray Icon Missing
 
