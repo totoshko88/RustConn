@@ -316,8 +316,15 @@ sequenceDiagram
 5. Create a PR — Flathub CI will build and test automatically
 6. After CI passes, merge the PR — the update is published to Flathub
 
-Note: Flathub Bot PRs, which update the bundled modules that `x-checker-data` in the
-manifest tracks, are merged by hand. `packaging/flathub/flathub.json` sets
+Note: Flathub Bot opens PRs for the modules whose sources carry `x-checker-data` in
+the manifest, and the `rustconn` module is one of them: a new `v*` tag in this
+repository gets a bot PR that moves the module to it. Those PRs change only the
+manifest and do not regenerate `cargo-sources.json`, so a bot PR that moves the
+`rustconn` module fails to build once the new tag's `Cargo.lock` needs a crate the
+previous release's `cargo-sources.json` does not carry. Open the update PR from the
+`flathub-update-vX.Y.Z` artifact instead (the steps above), or regenerate
+`cargo-sources.json` on the bot's branch before merging. Bot PRs are not merged
+automatically: `packaging/flathub/flathub.json` sets
 `automerge-flathubbot-prs: true`, but Flathub reads `flathub.json` only from the
 app's Flathub repository, which holds just the manifest and `cargo-sources.json`, so
 the setting has no effect.
