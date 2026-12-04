@@ -107,11 +107,12 @@ platforms:
 # extension, so the snap is on core26 again (Ubuntu 26.04 LTS archive for
 # build-packages/stage-packages, GTK 4.24 + libadwaita 1.10 from the platform).
 #
-# libadwaita: the platform ships libadwaita 1.10, so the GUI is built WITH
-# `--features adw-1-8` (which implies adw-1-6 and adw-1-7), the same libadwaita
-# widget tier as the Flatpak: AdwSpinner, AdwToggleGroup, AdwShortcutsDialog and
-# friends. The Flatpak builds `adw-1-10,vte-0-84,gtk-4-24`; the snap does not
-# enable the vte and gtk rungs. The
+# libadwaita: the platform ships libadwaita 1.10, and the GUI is built with
+# `--features adw-1-8` (which implies adw-1-6 and adw-1-7): AdwSpinner,
+# AdwToggleGroup, AdwShortcutsDialog and friends. That is one rung below the
+# Flatpak, which builds `adw-1-10,vte-0-84,gtk-4-24`; the snap has the same
+# `vte-0-84` and no `gtk-4-*` rung. No RustConn code depends on `adw-1-10` or a
+# `gtk-4-*` feature for its behaviour yet, so both show the same widgets. The
 # default (no-feature) build keeps the 1.5 fallbacks for Ubuntu 24.04 deb/AppImage
 # targets; the snap simply no longer needs them.
 #
@@ -377,11 +378,12 @@ parts:
       SDK_LIB="${SNAPCRAFT_GNOME_SDK:-/snap/gnome-core26-sdk/current}/usr/lib/${CRAFT_ARCH_TRIPLET_BUILD_FOR}"
       export RUSTFLAGS="-L native=${SDK_LIB} ${RUSTFLAGS:-}"
       # Single workspace build: the crate's default features plus adw-1-8 and
-      # vte-0-84, the same libadwaita/VTE tiers as packaging/flatpak, which
-      # builds `adw-1-10,vte-0-84,gtk-4-24` (the gnome-core26 platform provides
-      # libadwaita 1.10 and VTE 0.84; adw-1-8 implies adw-1-7 and adw-1-6,
-      # vte-0-84 implies vte-0-78). Global LTO via --config keeps the binary
-      # small (equivalent to the plugin's rust-use-global-lto).
+      # vte-0-84. That is the VTE tier of packaging/flatpak, which builds
+      # `adw-1-10,vte-0-84,gtk-4-24`, and one libadwaita rung below it (the
+      # gnome-core26 platform provides libadwaita 1.10 and VTE 0.84; adw-1-8
+      # implies adw-1-7 and adw-1-6, vte-0-84 implies vte-0-78). Global LTO via
+      # --config keeps the binary small (equivalent to the plugin's
+      # rust-use-global-lto).
       #
       # vte-0-84 is REQUIRED, not optional: it gates the OSC 133 shell
       # integration (prompt navigation + failed-command marker) added in 0.24.3,
