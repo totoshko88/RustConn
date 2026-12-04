@@ -1698,6 +1698,69 @@ fn test_import_mremoteng_xml() {
     );
 }
 
+/// SecureCRT names each group after its folder alone, so `SiteA/Routers` and
+/// `SiteB/Routers` are two groups called `Routers`. Both must be saved, each
+/// session in its own one; a second import of the same tree adds no group.
+#[test]
+fn import_secure_crt_keeps_same_named_folders_apart() {
+    let temp_dir = TempDir::new().expect("Failed to create temp dir");
+    let config_dir = temp_dir.path().join("config");
+    std::fs::create_dir_all(&config_dir).expect("config dir");
+    let sessions = temp_dir.path().join("Sessions");
+    for (site, host) in [("SiteA", "r1"), ("SiteB", "r2")] {
+        let folder = sessions.join(site).join("Routers");
+        std::fs::create_dir_all(&folder).expect("session folder");
+        std::fs::write(
+            folder.join(format!("{host}.ini")),
+            format!(
+                "S:\"Protocol Name\"=SSH2\nS:\"Hostname\"={host}.example.com\n\
+                 D:\"[SSH2] Port\"=00000016\n"
+            ),
+        )
+        .expect("write session");
+    }
+    let import = || {
+        let output = run_cli(
+            &[
+                "import",
+                "-f",
+                "secure-crt",
+                sessions.to_str().expect("utf8"),
+            ],
+            Some(config_dir.as_path()),
+        );
+        assert!(output.status.success(), "stderr: {}", stderr_str(&output));
+        stdout_str(&output)
+    };
+
+    let first = import();
+    assert!(first.contains("New groups added: 4"), "Got: {first}");
+    let manager = rustconn_core::config::ConfigManager::with_config_dir(config_dir.clone());
+    let groups = manager.load_groups().expect("load groups");
+    let connections = manager.load_connections().expect("load connections");
+    assert_eq!(groups.len(), 4, "{groups:?}");
+    for (host, site) in [("r1", "SiteA"), ("r2", "SiteB")] {
+        let conn = connections
+            .iter()
+            .find(|c| c.name == host)
+            .unwrap_or_else(|| panic!("{host} was imported"));
+        let group = groups
+            .iter()
+            .find(|g| Some(g.id) == conn.group_id)
+            .unwrap_or_else(|| panic!("{host} is in a saved group"));
+        assert_eq!(group.name, "Routers");
+        let parent = groups
+            .iter()
+            .find(|g| Some(g.id) == group.parent_id)
+            .unwrap_or_else(|| panic!("{host}'s group has a saved parent"));
+        assert_eq!(parent.name, site, "{host}");
+    }
+
+    let second = import();
+    assert!(second.contains("New groups added: 0"), "Got: {second}");
+    assert_eq!(manager.load_groups().expect("load groups").len(), 4);
+}
+
 // ============================================================================
 // Kubernetes flags, complete `show`, switches that turn off (0.26.5)
 // ============================================================================
