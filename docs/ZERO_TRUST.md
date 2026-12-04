@@ -11,20 +11,20 @@ For the main user guide, see [USER_GUIDE.md](USER_GUIDE.md). For CLI usage, see 
 ## Setup
 
 1. Create or edit a connection (Ctrl+N or Ctrl+E)
-2. Go to the **Zero Trust** tab
-3. Select your provider from the dropdown
+2. On the **Basic** tab, set **Protocol** to **Zero Trust**
+3. On the **Protocol** tab, select your provider in **Provider**
 4. Fill in the provider-specific fields
-5. Optionally add custom CLI arguments in the **Advanced** section
+5. Optionally add extra CLI options in **Custom Arguments** (the **Advanced** group of the same tab)
 
-The Zero Trust tab is available for SSH connections. RustConn constructs the appropriate CLI command and runs it in a VTE terminal.
+Zero Trust is a protocol of its own (`--protocol zt` in `rustconn-cli`). RustConn constructs the provider's CLI command and runs it in a terminal tab.
 
-When selecting a provider, RustConn checks if the required CLI tool is available on PATH. If not found, a warning is displayed with instructions to install the tool via the **Components** dialog (Menu → Components…).
+The editor does not check whether the provider's CLI is installed. When you connect and it is missing, RustConn shows a toast such as *Teleport requires 'tsh' CLI tool*. In the Flatpak and the Snap the toast has an **Install** button that opens the **Components** dialog; outside a sandbox install the CLI with your package manager or the vendor's installer (Teleport, Boundary and Hoop.dev are also in **Components** on a native Linux package).
 
-> **Sandbox note (Flatpak & Snap):** In both sandboxed distributions, host binaries are not directly accessible. CLI tools are downloaded on demand into the app's writable data directory via the Components dialog. Cloud credential directories (`~/.aws`, `~/.config/gcloud`, `~/.azure`, `~/.oci`, `~/.kube`) are accessed read-only through sandbox permissions:
-> - **Flatpak:** `--filesystem=home/.aws` etc. in the manifest (granted at install).
-> - **Snap:** `personal-files` plugs (manual connection required): `sudo snap connect rustconn:aws-credentials`, `sudo snap connect rustconn:gcloud-credentials`, etc.
+> **Sandbox note (Flatpak & Snap):** In both sandboxed distributions, host binaries are not directly accessible. CLI tools are downloaded on demand into the app's writable data directory via the Components dialog. Cloud credential directories are reached through sandbox permissions:
+> - **Flatpak:** the manifest mounts `~/.aws` (read-write, for the SSO token cache) and `~/.config/gcloud`, `~/.azure` and `~/.kube` read-only. `~/.oci`, `~/.tsh` and `~/.hoop` are not mounted.
+> - **Snap:** `personal-files` plugs, connected by hand: `sudo snap connect rustconn:aws-credentials` (`~/.aws`, writable `~/.aws/sso/cache`), and `gcloud-credentials`, `azure-credentials`, `oci-credentials`, `kube-credentials` (read-only).
 >
-> RustConn automatically redirects writable config to a sandbox-internal directory and bootstraps credentials from the host mount on first use.
+> Both sandboxes point gcloud (`CLOUDSDK_CONFIG`), the Azure CLI (`AZURE_CONFIG_DIR`), Teleport (`TELEPORT_HOME`) and the OCI CLI (`OCI_CLI_CONFIG_FILE`) at a writable directory of their own: `~/.var/app/io.github.totoshko88.RustConn/config/<tool>/` in the Flatpak and `~/snap/rustconn/current/.config/<tool>/` in the Snap. In the Flatpak, the gcloud and Azure credential files are copied from the host mount when that directory is first created.
 
 When a session fails because the provider CLI's sign-in has expired, the bar under the terminal offers a **Log In to …** button that runs the provider's login command in the tab and reconnects afterwards. The commands per provider and the limitations are in the User Guide: [Signing In Again When Cloud Credentials Expire](USER_GUIDE.md#signing-in-again-when-cloud-credentials-expire).
 
@@ -229,7 +229,7 @@ For providers not listed above. Enter a custom command template that RustConn wi
 |-------|-------------|---------|
 | Command Template | Full command to execute | `my-proxy connect my-host` |
 
-The command template is run through a shell (`sh -c`), so standard shell syntax works (pipes, environment variables, quoting). Any **Additional CLI arguments** from the Advanced section are appended to the template before execution.
+The command template is run through a shell (`sh -c`), so standard shell syntax works (pipes, environment variables, quoting). Anything in **Custom Arguments** (the **Advanced** group) is appended to the template before execution.
 
 #### Variable Placeholders
 
@@ -239,7 +239,7 @@ The command template is run through a shell (`sh -c`), so standard shell syntax 
 |-------------|--------|
 | `${host}`, `${port}`, `${username}`, `${name}` | The connection's own fields |
 | `${password}` | The connection's password (see below) |
-| `${anything_else}` | Local variables of the connection (**Data** tab), then global variables (Settings → Variables) |
+| `${anything_else}` | Local variables of the connection (**Data** tab), then global variables (**Tools → Variables**) |
 
 Local variables win over the connection fields and the global ones, so a local variable named `host` overrides the Host field. A reference with no matching variable is left untouched, which keeps genuine shell expansion (`${HOME}`, `${1}`) working.
 
@@ -247,7 +247,7 @@ Host, Port, Username and the password source are editable for Custom Command (th
 
 **Example — RustDesk by ID:** add a local variable `id` = `123456789` on the Data tab, then use `rustdesk --connect ${id}` as the template.
 
-Resolved values are validated: a value carrying shell metacharacters (`;`, `|`, `&`, backticks, `$(`) or control characters is refused with an "Invalid variable" error instead of being spliced into the shell command. Variables marked as secret are masked as `********` in the command line echoed into the terminal.
+Resolved values are validated: a value carrying shell metacharacters (`;`, `|`, `&`, backticks, `$(`) or control characters is refused with an "Invalid variable" error instead of being spliced into the shell command. Variables marked as secret are masked as `********` in the command line echoed into the terminal, but only there: apart from `${password}` (below), a secret variable's value is part of the `sh -c` argument, which other processes of your user can read through `/proc/<pid>/cmdline`. Use `${password}` for the secret that matters; [SECURITY.md](../SECURITY.md#known-issues) lists this among the known issues.
 
 ##### `${password}` and the command line
 
@@ -255,7 +255,7 @@ Resolved values are validated: a value carrying shell metacharacters (`;`, `|`, 
 
 The value comes from a local variable named `password` if you defined one, otherwise from the connection's password source (vault, variable or script). Write the placeholder unquoted or quoted — `--password ${password}` and `--password "${password}"` behave the same, because RustConn supplies the quoting itself.
 
-**Example — RustDesk with a password:** set the password source on the **General** tab, then use `rustdesk --connect ${id} --password ${password}`.
+**Example — RustDesk with a password:** set the password source on the **Basic** tab, then use `rustdesk --connect ${id} --password ${password}`.
 
 Two limits are worth knowing:
 
@@ -295,17 +295,19 @@ When RustConn runs as a Flatpak, Generic commands are **automatically executed o
 
 This means any program installed on your system (e.g., `kiro-cli`, `docker`, `tmux`, `htop`) works transparently regardless of whether RustConn is installed as a native package or Flatpak.
 
+The Snap has no such route: there the command runs inside the snap's strict confinement and finds only the programs the snap contains and the CLIs installed through **Components**, not the ones installed on the host.
+
 ---
 
 ## Custom Arguments
 
-All providers support an **Additional CLI arguments** field in the Advanced section. These arguments are appended to the generated command. Use this for provider-specific flags not covered by the UI fields.
+All providers have a **Custom Arguments** field in the **Advanced** group of their settings. These arguments are appended to the generated command. Use this for provider-specific flags not covered by the UI fields.
 
 ---
 
 ## Secret Storage: Encrypted-File Backend (Threat Model)
 
-RustConn stores connection credentials in a system keyring whenever one is available — GNOME Keyring / KDE Wallet via the Secret Service on Linux, or the Keychain on macOS. When no working keyring is present (headless servers, minimal desktops, some sandboxed environments), RustConn falls back to an **application-managed encrypted file** so that credentials still work everywhere. This section documents how that fallback stores data at rest and, importantly, how its security compares to a real keyring.
+The default secret backend is the system keyring: GNOME Keyring / KDE Wallet via the Secret Service on Linux, or the Keychain on macOS. For machines without a working keyring (headless servers, minimal desktops, some sandboxed environments) RustConn offers an **application-managed encrypted file**. You can choose it as the **Encrypted file** backend in Settings ▸ Secrets; with **Also read from the encrypted file** on, passwords stored there are still found while another backend is selected; and when a backend refuses a save, RustConn asks whether to keep the password there instead (**Save to This Computer**). It never moves a save there on its own. This section documents how that file stores data at rest and, importantly, how its security compares to a real keyring.
 
 ### Where credentials live
 
@@ -323,13 +325,13 @@ The salt and nonce are unique per entry, and the GCM tag provides authenticated 
 
 ### Where the at-rest key lives
 
-The machine-specific key comes from an app-specific key file at `dirs::data_dir()/rustconn/.machine-key`, created with mode `0600`. This path works inside Flatpak and Snap sandboxes, where `/etc/machine-id` is not always reachable. When a host machine ID is available, it is mixed in via HKDF-SHA256. In all cases the resulting key material lives **on the same disk as `credentials.enc`**, readable by any process running as the same user.
+The machine-specific key is a random value that RustConn writes, on first use, to an app-specific key file at `dirs::data_dir()/rustconn/.machine-key`, with mode `0600`. This path works inside Flatpak and Snap sandboxes, where `/etc/machine-id` is not always reachable. Only when that file can be neither read nor created does RustConn derive the key from `/etc/machine-id` with HKDF-SHA256 instead — a file every local user can read, so in that case the encryption does not stop another account on the same machine. In all cases the resulting key material lives **on the same disk as `credentials.enc`**, readable by any process running as the same user. [SECURITY.md](../SECURITY.md) describes the same machine key and the other store that uses it, the `*_encrypted` fields of `config.toml`.
 
 ### The trade-off versus a system keyring
 
 This is the key point, and we want to be honest about it:
 
 - A **system keyring** (GNOME Keyring, KDE Wallet, macOS Keychain) can keep the master key tied to your login session and protected in a separately-encrypted store, so the secrets are not trivially readable just because someone can read your files.
-- The **encrypted-file backend** keeps its key on the same disk as the data it protects. It defends against **casual at-rest disclosure** — a stolen disk image, a leaked backup, a copied config directory, or another user account on the same machine — because without the key file the ciphertext is useless. It does **not** defend against a **compromised user account or malware running as you**: anything that can read your data directory can read both `credentials.enc` and `.machine-key` and decrypt your secrets.
+- The **encrypted-file backend** keeps its key on the same disk as the data it protects. It defends against **casual at-rest disclosure** — a backup, sync or copy that carries `credentials.enc` (or `config.toml`) but not `.machine-key`, or another user account on the same machine (unless the key came from `/etc/machine-id`, see above) — because without the key file the ciphertext is useless. A full image of the disk holds both files, so it is not protected. It does **not** defend against a **compromised user account or malware running as you**: anything that can read your data directory can read both `credentials.enc` and `.machine-key` and decrypt your secrets.
 
 In short, the encrypted-file backend is the resilient fallback that guarantees credentials work on systems with no usable keyring. It is **not** a stronger alternative to a keyring — where a working keyring (or KeePassXC with its own master password) is available, prefer it.
