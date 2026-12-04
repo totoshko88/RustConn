@@ -131,9 +131,12 @@ flatpak run io.github.totoshko88.RustConn
 
 ---
 
-All paths pull in the GTK4/libadwaita/VTE runtime automatically. Optional
-external clients (`freerdp3-x11`, `tigervnc-viewer`, `virt-viewer`,
-`picocom`) are Recommends — install the ones you need.
+All paths pull in the GTK4/libadwaita/VTE runtime automatically. The OBS and
+GitHub `.deb` packages recommend the external clients `freerdp3-x11` (or
+`freerdp3-wayland`), `tigervnc-viewer`, `virt-viewer`, `picocom` and
+`libopenh264`, so `apt` installs them unless you pass
+`--no-install-recommends`. The Flatpak brings its own FreeRDP, picocom, Telnet
+and Midnight Commander.
 
 ## Step 4 — Secret storage
 
@@ -144,9 +147,18 @@ sudo apt install gnome-keyring
 ```
 
 On first password save, the keyring prompts you to set (or confirm) a keyring
-password. If you prefer not to run a keyring daemon under WSL, pick a CLI
-backend instead in **Settings → Secrets** (KeePassXC, Bitwarden, 1Password,
-pass) — see [USER_GUIDE.md](USER_GUIDE.md).
+password. If you prefer not to run a keyring daemon under WSL, pick another
+backend in **Settings → Secrets**: **Encrypted file** needs neither a daemon nor
+a CLI, and KeePassXC, Bitwarden, 1Password, Passbolt, Proton Pass and pass each
+use their own CLI — see [USER_GUIDE.md](USER_GUIDE.md).
+
+To keep the master password of one of those CLI backends in the keyring,
+Settings ▸ Secrets also wants the `secret-tool` program and refuses the
+**System keyring** choice without it:
+
+```bash
+sudo apt install libsecret-tools
+```
 
 ## Step 5 — Launch
 
@@ -173,7 +185,8 @@ like a native Windows app (Alt-Tab, taskbar pinning, clipboard sharing).
   fails, RustConn automatically falls back to FreeRDP. Install it:
   `sudo apt install freerdp3-x11`. RustConn needs FreeRDP 3; a FreeRDP 2
   client (`freerdp2-x11`) is detected and not used.
-  Alternatively, use an external RDP session (right-click → Connect External).
+  Alternatively, set the connection's **Client Mode** (in its RDP settings) to
+  **External RDP client**, so it always opens in FreeRDP.
 - **Embedded RDP/VNC rendering is slower than on native Linux** — WSLg adds
   a compositing hop (RDP-over-vsock). For heavy remote-desktop work prefer
   the Windows native clients, or accept the overhead.
@@ -202,8 +215,12 @@ like a native Windows app (Alt-Tab, taskbar pinning, clipboard sharing).
 - **Passwords are not saved / Secret Service errors** — systemd is not
   enabled (Step 2) or `gnome-keyring` is missing (Step 4). Verify with
   `systemctl is-system-running` and `busctl --user list | grep secrets`.
-- **SFTP "Open in file manager" does nothing** — install a file manager
-  (`sudo apt install nautilus`) and the GVFS SFTP backend
-  (`sudo apt install gvfs-backends`); requires the session bus from Step 2.
+- **Open SFTP does nothing** — outside the Flatpak, RustConn opens
+  an `sftp://` address in Dolphin, then Nautilus, then whatever `xdg-open`
+  picks. Install a file manager (`sudo apt install nautilus`) and the GVFS
+  SFTP backend (`sudo apt install gvfs-backends`); this needs the session bus
+  from Step 2. Or turn on **Settings → Terminal → SFTP via mc** and install
+  Midnight Commander (`sudo apt install mc`), which opens SFTP in a terminal
+  tab instead and needs no file manager.
 - **Fonts look wrong / tofu glyphs** — `sudo apt install fonts-dejavu
   fonts-noto-color-emoji` inside the distro.
