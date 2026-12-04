@@ -698,11 +698,22 @@ impl ConfigManager {
     ///
     /// Returns an error if the file exists but cannot be parsed.
     pub fn load_connections(&self) -> ConfigResult<Vec<Connection>> {
-        let path = self.config_dir.join(CONNECTIONS_FILE);
-        let file: ConnectionsFile = self.load_marked_toml_file(&path)?;
-        let connections = file.connections.into_owned();
+        let connections = self.read_connections()?;
         warn_invalid("connection", &Self::validate_connections(&connections));
         Ok(connections)
+    }
+
+    /// Reads the connections file without the validation warnings
+    /// [`Self::load_connections`] logs.
+    ///
+    /// For the read inside [`Self::save_connections_merged`], which only looks
+    /// for what another process wrote. The load before it has warned about
+    /// the file already, and a `rustconn-cli` command, which loads and then
+    /// saves, would otherwise print each warning twice.
+    fn read_connections(&self) -> ConfigResult<Vec<Connection>> {
+        let path = self.config_dir.join(CONNECTIONS_FILE);
+        let file: ConnectionsFile = self.load_marked_toml_file(&path)?;
+        Ok(file.connections.into_owned())
     }
 
     /// Copies `connections.toml` to `connections.toml.<tag>.bak` (owner-only)
@@ -783,11 +794,17 @@ impl ConfigManager {
     ///
     /// Returns an error if the file exists but cannot be parsed.
     pub fn load_groups(&self) -> ConfigResult<Vec<ConnectionGroup>> {
-        let path = self.config_dir.join(GROUPS_FILE);
-        let file: GroupsFile = self.load_marked_toml_file(&path)?;
-        let groups = file.groups.into_owned();
+        let groups = self.read_groups()?;
         warn_invalid("group", &Self::validate_groups(&groups));
         Ok(groups)
+    }
+
+    /// Reads the groups file without the validation warnings
+    /// [`Self::load_groups`] logs; see [`Self::read_connections`].
+    fn read_groups(&self) -> ConfigResult<Vec<ConnectionGroup>> {
+        let path = self.config_dir.join(GROUPS_FILE);
+        let file: GroupsFile = self.load_marked_toml_file(&path)?;
+        Ok(file.groups.into_owned())
     }
 
     /// Saves connection groups to the configuration file
@@ -852,7 +869,7 @@ impl ConfigManager {
     ) -> ConfigResult<()> {
         self.ensure_config_dir()?;
         let path = self.config_dir.join(CONNECTIONS_FILE);
-        self.merge_save_list(&path, base, mine, Self::load_connections, |merged| {
+        self.merge_save_list(&path, base, mine, Self::read_connections, |merged| {
             Self::render_connections(merged)
         })
     }
@@ -887,7 +904,7 @@ impl ConfigManager {
     ) -> ConfigResult<()> {
         self.ensure_config_dir()?;
         let path = self.config_dir.join(GROUPS_FILE);
-        self.merge_save_list(&path, base, mine, Self::load_groups, |merged| {
+        self.merge_save_list(&path, base, mine, Self::read_groups, |merged| {
             Self::render_toml(&GroupsFile {
                 written_by: Some(RUNNING_VERSION.to_owned()),
                 groups: std::borrow::Cow::Borrowed(merged),

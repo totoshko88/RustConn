@@ -8,7 +8,7 @@ use uuid::Uuid;
 
 use crate::cli::{ExportFormatArg, ImportFormatArg};
 use crate::error::CliError;
-use crate::util::create_config_manager;
+use crate::util::{connections_to_edit, create_config_manager, groups_to_edit};
 
 /// Which connections `export` writes: all of them, or those in a group (with
 /// its subgroups) and/or with a tag. Both given means both must hold.
@@ -340,13 +340,8 @@ pub(super) fn cmd_import(
 
     let config_manager = create_config_manager(config_path)?;
 
-    let mut existing_connections = config_manager
-        .load_connections()
-        .map_err(|e| CliError::Config(format!("Failed to load existing connections: {e}")))?;
-
-    let mut existing_groups = config_manager
-        .load_groups()
-        .map_err(|e| CliError::Config(format!("Failed to load existing groups: {e}")))?;
+    let (mut existing_connections, loaded_connections) = connections_to_edit(&config_manager)?;
+    let (mut existing_groups, loaded_groups) = groups_to_edit(&config_manager)?;
 
     let import_result = import_connections(format, file)?;
 
@@ -452,13 +447,8 @@ pub(super) fn cmd_import(
             .map_err(|e| CliError::Config(format!("Failed to save snippets: {e}")))?;
     }
 
-    config_manager
-        .save_connections(&existing_connections)
-        .map_err(|e| CliError::Config(format!("Failed to save connections: {e}")))?;
-
-    config_manager
-        .save_groups(&existing_groups)
-        .map_err(|e| CliError::Config(format!("Failed to save groups: {e}")))?;
+    loaded_connections.save(&config_manager, &existing_connections)?;
+    loaded_groups.save(&config_manager, &existing_groups)?;
 
     println!("\nMerge results:");
     println!("  New connections added: {new_connections}");
@@ -633,13 +623,8 @@ fn cmd_import_auto(config_path: Option<&Path>, dry_run: bool) -> Result<(), CliE
 
     let config_manager = create_config_manager(config_path)?;
 
-    let mut existing_connections = config_manager
-        .load_connections()
-        .map_err(|e| CliError::Config(format!("Failed to load existing connections: {e}")))?;
-
-    let mut existing_groups = config_manager
-        .load_groups()
-        .map_err(|e| CliError::Config(format!("Failed to load existing groups: {e}")))?;
+    let (mut existing_connections, loaded_connections) = connections_to_edit(&config_manager)?;
+    let (mut existing_groups, loaded_groups) = groups_to_edit(&config_manager)?;
 
     let initial_count = existing_connections.len();
     let initial_group_count = existing_groups.len();
@@ -708,13 +693,8 @@ fn cmd_import_auto(config_path: Option<&Path>, dry_run: bool) -> Result<(), CliE
     if dry_run {
         println!("\n[dry-run] No changes saved.");
     } else {
-        config_manager
-            .save_connections(&existing_connections)
-            .map_err(|e| CliError::Config(format!("Failed to save connections: {e}")))?;
-
-        config_manager
-            .save_groups(&existing_groups)
-            .map_err(|e| CliError::Config(format!("Failed to save groups: {e}")))?;
+        loaded_connections.save(&config_manager, &existing_connections)?;
+        loaded_groups.save(&config_manager, &existing_groups)?;
 
         let new_connections = existing_connections.len() - initial_count;
         let new_groups = existing_groups.len() - initial_group_count;

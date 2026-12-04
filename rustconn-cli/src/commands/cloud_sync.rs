@@ -17,7 +17,7 @@ use crate::cli::{OutputFormat, SyncCommands};
 use crate::color;
 use crate::error::CliError;
 use crate::format::escape_csv_field;
-use crate::util::create_config_manager;
+use crate::util::{Loaded, connections_to_edit, create_config_manager, groups_to_edit};
 
 /// Dispatches a `sync` subcommand to the appropriate handler.
 ///
@@ -294,12 +294,8 @@ fn cmd_sync_import(config_path: Option<&Path>, file_path: &str) -> Result<(), Cl
     let settings = config_manager
         .load_settings()
         .map_err(|e| CliError::Config(format!("Failed to load settings: {e}")))?;
-    let groups = config_manager
-        .load_groups()
-        .map_err(|e| CliError::Config(format!("Failed to load groups: {e}")))?;
-    let connections = config_manager
-        .load_connections()
-        .map_err(|e| CliError::Config(format!("Failed to load connections: {e}")))?;
+    let (groups, loaded_groups) = groups_to_edit(&config_manager)?;
+    let (connections, loaded_connections) = connections_to_edit(&config_manager)?;
     let variables = config_manager
         .load_variables()
         .map_err(|e| CliError::Config(format!("Failed to load variables: {e}")))?;
@@ -357,7 +353,13 @@ fn cmd_sync_import(config_path: Option<&Path>, file_path: &str) -> Result<(), Cl
     let plan = GroupSyncPlan::build(import_group_id, &groups, &connections, &merge_result);
     if !plan.is_empty() {
         plan.apply_to(&mut groups, &mut connections);
-        save_tree(&config_manager, &groups, &connections)?;
+        save_tree(
+            &config_manager,
+            loaded_groups,
+            &groups,
+            loaded_connections,
+            &connections,
+        )?;
     }
 
     if report.has_changes() {
@@ -369,18 +371,17 @@ fn cmd_sync_import(config_path: Option<&Path>, file_path: &str) -> Result<(), Cl
     Ok(())
 }
 
-/// Saves the groups and connections a Group Sync import changed.
+/// Saves the groups and connections a Group Sync import changed, each merged
+/// against the list it was loaded as.
 fn save_tree(
     config_manager: &ConfigManager,
+    loaded_groups: Loaded<ConnectionGroup>,
     groups: &[ConnectionGroup],
+    loaded_connections: Loaded<Connection>,
     connections: &[Connection],
 ) -> Result<(), CliError> {
-    config_manager
-        .save_connections(connections)
-        .map_err(|e| CliError::Config(format!("Failed to save connections: {e}")))?;
-    config_manager
-        .save_groups(groups)
-        .map_err(|e| CliError::Config(format!("Failed to save groups: {e}")))
+    loaded_connections.save(config_manager, connections)?;
+    loaded_groups.save(config_manager, groups)
 }
 
 /// `sync now` — exports all Master groups and imports all Import groups.
@@ -389,12 +390,8 @@ fn cmd_sync_now(config_path: Option<&Path>) -> Result<(), CliError> {
     let settings = config_manager
         .load_settings()
         .map_err(|e| CliError::Config(format!("Failed to load settings: {e}")))?;
-    let groups = config_manager
-        .load_groups()
-        .map_err(|e| CliError::Config(format!("Failed to load groups: {e}")))?;
-    let connections = config_manager
-        .load_connections()
-        .map_err(|e| CliError::Config(format!("Failed to load connections: {e}")))?;
+    let (groups, loaded_groups) = groups_to_edit(&config_manager)?;
+    let (connections, loaded_connections) = connections_to_edit(&config_manager)?;
     let variables = config_manager
         .load_variables()
         .map_err(|e| CliError::Config(format!("Failed to load variables: {e}")))?;
@@ -485,7 +482,13 @@ fn cmd_sync_now(config_path: Option<&Path>) -> Result<(), CliError> {
             }
         }
         if changed {
-            save_tree(&config_manager, &groups, &connections)?;
+            save_tree(
+                &config_manager,
+                loaded_groups,
+                &groups,
+                loaded_connections,
+                &connections,
+            )?;
         }
     }
 

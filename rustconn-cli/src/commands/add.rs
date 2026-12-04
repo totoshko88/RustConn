@@ -746,9 +746,7 @@ pub(super) fn cmd_add(config_path: Option<&Path>, params: AddParams<'_>) -> Resu
     // argument, so a case-insensitive match to an existing group shows the
     // group's real spelling.
     let group_feedback: Option<String> = if let Some(group_name) = params.group {
-        let mut groups = config_manager
-            .load_groups()
-            .map_err(|e| CliError::Config(format!("Failed to load groups: {e}")))?;
+        let (mut groups, loaded_groups) = crate::util::groups_to_edit(&config_manager)?;
         let groups_before = groups.len();
         let group_id = crate::util::find_or_create_group_id(&mut groups, group_name)?;
         let created = groups.len() > groups_before;
@@ -759,9 +757,7 @@ pub(super) fn cmd_add(config_path: Option<&Path>, params: AddParams<'_>) -> Resu
             .find(|g| g.id == group_id)
             .map_or_else(|| group_name.to_string(), |g| g.name.clone());
         if created {
-            config_manager
-                .save_groups(&groups)
-                .map_err(|e| CliError::Config(format!("Failed to save groups: {e}")))?;
+            loaded_groups.save(&config_manager, &groups)?;
             println!("Created group '{resolved_name}' with ID {group_id}");
         }
         connection.group_id = Some(group_id);
@@ -773,9 +769,7 @@ pub(super) fn cmd_add(config_path: Option<&Path>, params: AddParams<'_>) -> Resu
         None
     };
 
-    let mut connections = config_manager
-        .load_connections()
-        .map_err(|e| CliError::Config(format!("Failed to load connections: {e}")))?;
+    let (mut connections, loaded) = crate::util::connections_to_edit(&config_manager)?;
 
     // Resolve --jump-host to a UUID by looking up existing connections
     if let Some(jump_host_ref) = params.jump_host {
@@ -868,9 +862,7 @@ pub(super) fn cmd_add(config_path: Option<&Path>, params: AddParams<'_>) -> Resu
 
     connections.push(connection.clone());
 
-    config_manager
-        .save_connections(&connections)
-        .map_err(|e| CliError::Config(format!("Failed to save connections: {e}")))?;
+    loaded.save(&config_manager, &connections)?;
 
     // --password-stdin: read one line from stdin and store it in the secret
     // backend (the same vault path the GUI uses), then promote the connection's

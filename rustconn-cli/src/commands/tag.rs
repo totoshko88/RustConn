@@ -6,7 +6,7 @@ use std::path::Path;
 use crate::cli::{OutputFormat, TagCommands};
 use crate::color;
 use crate::error::CliError;
-use crate::util::{create_config_manager, find_connection};
+use crate::util::{connections_to_edit, create_config_manager, find_connection};
 
 /// Tag command dispatcher
 ///
@@ -103,9 +103,7 @@ fn cmd_tag_add(
 
     let config_manager = create_config_manager(config_path)?;
 
-    let mut connections = config_manager
-        .load_connections()
-        .map_err(|e| CliError::Config(format!("Failed to load connections: {e}")))?;
+    let (mut connections, loaded) = connections_to_edit(&config_manager)?;
 
     let conn = find_connection(&connections, connection_name)?;
     let conn_id = conn.id;
@@ -124,9 +122,7 @@ fn cmd_tag_add(
     target.tags.push(tag.clone());
     target.touch();
 
-    config_manager
-        .save_connections(&connections)
-        .map_err(|e| CliError::Config(format!("Failed to save connections: {e}")))?;
+    loaded.save(&config_manager, &connections)?;
 
     println!(
         "{}Added{} tag '{}' to connection '{}'.",
@@ -151,9 +147,7 @@ fn cmd_tag_remove(
 
     let config_manager = create_config_manager(config_path)?;
 
-    let mut connections = config_manager
-        .load_connections()
-        .map_err(|e| CliError::Config(format!("Failed to load connections: {e}")))?;
+    let (mut connections, loaded) = connections_to_edit(&config_manager)?;
 
     let conn = find_connection(&connections, connection_name)?;
     let conn_id = conn.id;
@@ -172,9 +166,7 @@ fn cmd_tag_remove(
     target.tags.retain(|t| t != tag);
     target.touch();
 
-    config_manager
-        .save_connections(&connections)
-        .map_err(|e| CliError::Config(format!("Failed to save connections: {e}")))?;
+    loaded.save(&config_manager, &connections)?;
 
     println!(
         "{}Removed{} tag '{}' from connection '{}'.",

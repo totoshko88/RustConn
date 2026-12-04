@@ -24,8 +24,8 @@ use uuid::Uuid;
 use super::add::apply_jump_host_id;
 use crate::error::CliError;
 use crate::util::{
-    create_config_manager, default_port_for_protocol, find_connection, find_or_create_group_id,
-    parse_protocol_type,
+    connections_to_edit, create_config_manager, default_port_for_protocol, find_connection,
+    find_or_create_group_id, groups_to_edit, parse_protocol_type,
 };
 
 /// Bulk-adds connections from a YAML or JSON file, or from stdin when `path`
@@ -65,12 +65,8 @@ pub(super) fn cmd_add_from_file(config_path: Option<&Path>, path: &str) -> Resul
     }
 
     let config_manager = create_config_manager(config_path)?;
-    let mut groups = config_manager
-        .load_groups()
-        .map_err(|e| CliError::Config(format!("Failed to load groups: {e}")))?;
-    let mut connections = config_manager
-        .load_connections()
-        .map_err(|e| CliError::Config(format!("Failed to load connections: {e}")))?;
+    let (mut groups, loaded_groups) = groups_to_edit(&config_manager)?;
+    let (mut connections, loaded_connections) = connections_to_edit(&config_manager)?;
     let initial_group_count = groups.len();
 
     let mut reassigned: Vec<String> = Vec::new();
@@ -90,14 +86,10 @@ pub(super) fn cmd_add_from_file(config_path: Option<&Path>, path: &str) -> Resul
 
     let new_groups = groups.len() - initial_group_count;
     if new_groups > 0 {
-        config_manager
-            .save_groups(&groups)
-            .map_err(|e| CliError::Config(format!("Failed to save groups: {e}")))?;
+        loaded_groups.save(&config_manager, &groups)?;
     }
     if added > 0 {
-        config_manager
-            .save_connections(&connections)
-            .map_err(|e| CliError::Config(format!("Failed to save connections: {e}")))?;
+        loaded_connections.save(&config_manager, &connections)?;
     }
 
     println!("Added {added} connection(s) from {path}.");

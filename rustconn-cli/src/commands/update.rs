@@ -11,14 +11,16 @@ use crate::commands::add::{
     parse_shared_folder, parse_spice_image_compression, resolve_fallback_jump_hosts,
 };
 use crate::error::CliError;
-use crate::util::{create_config_manager, find_connection};
+use crate::util::{Loaded, connections_to_edit, create_config_manager, find_connection};
 
 /// The result of resolving `--group` on an update: whether the group was newly
 /// created (and so the group list needs saving), its resolved name and ID. Keeps
 /// the `--group` branch out of a tuple that would trip `clippy::type_complexity`.
 struct GroupResolution {
-    /// The updated group list to persist — `Some` only when a group was created.
-    groups: Option<Vec<rustconn_core::models::ConnectionGroup>>,
+    /// The group list after the lookup, with a created group appended.
+    groups: Vec<rustconn_core::models::ConnectionGroup>,
+    /// The group list as loaded, to save `groups` with.
+    loaded: Loaded<rustconn_core::models::ConnectionGroup>,
     resolved_name: String,
     group_id: uuid::Uuid,
     created: bool,
@@ -289,9 +291,7 @@ pub(super) fn cmd_update(
 ) -> Result<(), CliError> {
     let config_manager = create_config_manager(config_path)?;
 
-    let mut connections = config_manager
-        .load_connections()
-        .map_err(|e| CliError::Config(format!("Failed to load connections: {e}")))?;
+    let (mut connections, loaded) = connections_to_edit(&config_manager)?;
 
     let old_conns = connections.clone();
     let old_groups = config_manager
@@ -994,9 +994,7 @@ pub(super) fn cmd_update(
     // resolved name and ID, so a typo does not silently move the connection
     // into a new near-identical group (matching `add --group`).
     let group_outcome = if let Some(group_name) = params.group {
-        let mut groups = config_manager
-            .load_groups()
-            .map_err(|e| CliError::Config(format!("Failed to load groups: {e}")))?;
+        let (mut groups, loaded_groups) = crate::util::groups_to_edit(&config_manager)?;
         let groups_before = groups.len();
         let group_id = crate::util::find_or_create_group_id(&mut groups, group_name)?;
         connection.group_id = Some(group_id);
@@ -1006,7 +1004,8 @@ pub(super) fn cmd_update(
             .find(|g| g.id == group_id)
             .map_or_else(|| group_name.to_string(), |g| g.name.clone());
         Some(GroupResolution {
-            groups: created.then_some(groups),
+            groups,
+            loaded: loaded_groups,
             resolved_name,
             group_id,
             created,
@@ -1034,30 +1033,28 @@ pub(super) fn cmd_update(
         )
     });
 
-    if let Some(outcome) = &group_outcome
-        && let Some(groups) = &outcome.groups
-    {
-        config_manager
-            .save_groups(groups)
-            .map_err(|e| CliError::Config(format!("Failed to save groups: {e}")))?;
-        println!(
-            "Created group '{}' with ID {}",
-            outcome.resolved_name, outcome.group_id
-        );
-    }
+    // Writes the groups only when a group was created.
+    let new_groups = match group_outcome {
+        Some(outcome) => {
+            outcome.loaded.save(&config_manager, &outcome.groups)?;
+            if outcome.created {
+                println!(
+                    "Created group '{}' with ID {}",
+                    outcome.resolved_name, outcome.group_id
+                );
+            }
+            outcome.groups
+        }
+        None => old_groups.clone(),
+    };
 
-    config_manager
-        .save_connections(&connections)
-        .map_err(|e| CliError::Config(format!("Failed to save connections: {e}")))?;
+    loaded.save(&config_manager, &connections)?;
 
     println!(
         "Updated connection '{name}' (ID: {id}){}",
         group_feedback.as_deref().unwrap_or("")
     );
 
-    let new_groups = group_outcome
-        .and_then(|o| o.groups)
-        .unwrap_or_else(|| old_groups.clone());
     super::credential_move::migrate_credentials_after_edit(
         config_path,
         &old_conns,

@@ -8,7 +8,7 @@ use rustconn_core::models::{ConnectionGroup, SshAuthMethod};
 use crate::cli::{GroupCommands, OutputFormat};
 use crate::error::CliError;
 use crate::format::escape_csv_field;
-use crate::util::create_config_manager;
+use crate::util::{connections_to_edit, create_config_manager, groups_to_edit};
 
 /// Group command handler
 ///
@@ -368,9 +368,7 @@ fn cmd_group_create(
         .flatten();
     let config_manager = create_config_manager(config_path)?;
 
-    let mut groups = config_manager
-        .load_groups()
-        .map_err(|e| CliError::Group(format!("Failed to load groups: {e}")))?;
+    let (mut groups, loaded) = groups_to_edit(&config_manager)?;
 
     let parent_id = if let Some(parent_name) = parent {
         Some(find_group(&groups, parent_name)?.id)
@@ -405,9 +403,7 @@ fn cmd_group_create(
     let id = group.id;
     groups.push(group);
 
-    config_manager
-        .save_groups(&groups)
-        .map_err(|e| CliError::Group(format!("Failed to save groups: {e}")))?;
+    loaded.save(&config_manager, &groups)?;
 
     println!("Created group '{name}' with ID {id}");
 
@@ -464,9 +460,7 @@ fn cmd_group_add_connection(
         .load_groups()
         .map_err(|e| CliError::Group(format!("Failed to load groups: {e}")))?;
 
-    let mut connections = config_manager
-        .load_connections()
-        .map_err(|e| CliError::Config(format!("Failed to load connections: {e}")))?;
+    let (mut connections, loaded) = connections_to_edit(&config_manager)?;
 
     let old_conns = connections.clone();
     let group = find_group(&groups, group_name)?;
@@ -489,10 +483,11 @@ fn cmd_group_add_connection(
 
     let conn_name = connection.name.clone();
     connection.group_id = Some(group_id);
+    // As the GUI's move does: when another process edited this connection
+    // meanwhile, the merged save keeps the edit with the later `updated_at`.
+    connection.touch();
 
-    config_manager
-        .save_connections(&connections)
-        .map_err(|e| CliError::Config(format!("Failed to save connections: {e}")))?;
+    loaded.save(&config_manager, &connections)?;
 
     println!("Added connection '{conn_name}' to group '{grp_name}'");
     super::credential_move::migrate_credentials_after_edit(
@@ -517,9 +512,7 @@ fn cmd_group_remove_connection(
         .load_groups()
         .map_err(|e| CliError::Group(format!("Failed to load groups: {e}")))?;
 
-    let mut connections = config_manager
-        .load_connections()
-        .map_err(|e| CliError::Config(format!("Failed to load connections: {e}")))?;
+    let (mut connections, loaded) = connections_to_edit(&config_manager)?;
 
     let old_conns = connections.clone();
     let group = find_group(&groups, group_name)?;
@@ -542,10 +535,10 @@ fn cmd_group_remove_connection(
 
     let conn_name = connection.name.clone();
     connection.group_id = None;
+    // See `cmd_group_add_connection`.
+    connection.touch();
 
-    config_manager
-        .save_connections(&connections)
-        .map_err(|e| CliError::Config(format!("Failed to save connections: {e}")))?;
+    loaded.save(&config_manager, &connections)?;
 
     println!("Removed connection '{conn_name}' from group '{grp_name}'");
     super::credential_move::migrate_credentials_after_edit(
@@ -654,9 +647,7 @@ fn cmd_group_edit(
 
     let config_manager = create_config_manager(config_path)?;
 
-    let mut groups = config_manager
-        .load_groups()
-        .map_err(|e| CliError::Group(format!("Failed to load groups: {e}")))?;
+    let (mut groups, loaded) = groups_to_edit(&config_manager)?;
     let old_groups = groups.clone();
 
     let group = groups
@@ -664,6 +655,7 @@ fn cmd_group_edit(
         .find(|g| g.name.eq_ignore_ascii_case(name) || g.id.to_string() == name)
         .ok_or_else(|| CliError::Group(format!("Group not found: {name}")))?;
 
+    let group_id = group.id;
     let group_name = group.name.clone();
     let mut updated = Vec::new();
 
@@ -808,9 +800,15 @@ fn cmd_group_edit(
         }
     }
 
-    config_manager
-        .save_groups(&groups)
-        .map_err(|e| CliError::Group(format!("Failed to save groups: {e}")))?;
+    // As the GUI's group editor does: when another process edited this group
+    // meanwhile, the merged save keeps the edit with the later `updated_at`.
+    if !updated.is_empty()
+        && let Some(group) = groups.iter_mut().find(|g| g.id == group_id)
+    {
+        group.touch();
+    }
+
+    loaded.save(&config_manager, &groups)?;
 
     let display_name = new_name.unwrap_or(&group_name);
     println!("Updated group '{display_name}': {}", updated.join(", "));

@@ -1781,16 +1781,15 @@ pub(super) fn promote_password_source_to_vault(
     config_manager: &rustconn_core::config::ConfigManager,
     connection_id: uuid::Uuid,
 ) -> Result<bool, CliError> {
-    let mut connections = config_manager
-        .load_connections()
-        .map_err(|e| CliError::Config(format!("Failed to load connections: {e}")))?;
+    let (mut connections, loaded) = crate::util::connections_to_edit(config_manager)?;
     if let Some(conn) = connections.iter_mut().find(|c| c.id == connection_id)
         && conn.password_source == rustconn_core::models::PasswordSource::None
     {
         conn.password_source = rustconn_core::models::PasswordSource::Vault;
-        config_manager
-            .save_connections(&connections)
-            .map_err(|e| CliError::Config(format!("Failed to save connection: {e}")))?;
+        // When another process edited this connection meanwhile, the merged
+        // save keeps the edit with the later `updated_at`.
+        conn.touch();
+        loaded.save(config_manager, &connections)?;
         return Ok(true);
     }
     Ok(false)

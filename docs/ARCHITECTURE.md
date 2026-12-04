@@ -445,7 +445,9 @@ This is particularly useful during:
 
 `ConnectionManager::reload_from_disk()` applies the same merge to memory. The GUI calls it from `config::watch::ConfigWatcher` (`notify` file events: inotify on Linux, FSEvents on macOS; polled once a second from the GTK main loop, 700 ms of quiet) so a `rustconn-cli add` shows up in the sidebar without a restart. It takes the bases with `try_lock`, so it never waits for a disk write; a busy reload is retried on the next tick. The snapshot is read *after* the base is held, on both sides, because a snapshot taken earlier can predate a reload and would otherwise delete what the reload just added.
 
-Not covered: `rustconn-cli` still reads, edits and writes the whole file itself, so two CLI commands racing each other, or a CLI command racing a GUI save in the few milliseconds between its read and its write, can still lose one change.
+`rustconn-cli` saves the same way. A command that changes connections or groups keeps the list it loaded as the base (`util::Loaded`, which only `connections_to_edit` and `groups_to_edit` make) and saves through `save_connections_merged` or `save_groups_merged`, so whatever another process saved between the command's read and its write is kept, also while `delete` waits for its confirmation. A command that changed nothing writes nothing. The commands that edit an entry bump its `updated_at`, as the GUI's edits do, so when both sides changed the same entry the later edit wins; `sync import` and `sync now` apply the same `GroupSyncPlan` as the GUI. `group delete` goes through `ConnectionManager`, whose `flush_persistence` saves merged too.
+
+Not covered: a check that a command makes against the list it loaded, such as `add` refusing a name that is taken or `import` skipping a duplicate, does not see an entry another process adds before the save, so the file can end up with both. The other files that the GUI and `rustconn-cli` both write (snippets, templates, clusters, variables and the settings) are still replaced whole.
 
 ## Thread Safety Patterns
 

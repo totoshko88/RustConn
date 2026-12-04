@@ -4,7 +4,10 @@ use std::path::Path;
 
 use crate::color;
 use crate::error::CliError;
-use crate::util::{create_config_manager, find_connection, find_or_create_group_id};
+use crate::util::{
+    connections_to_edit, create_config_manager, find_connection, find_or_create_group_id,
+    groups_to_edit,
+};
 
 /// Move a connection to a different group
 ///
@@ -21,13 +24,8 @@ pub(super) fn cmd_move(
 ) -> Result<(), CliError> {
     let config_manager = create_config_manager(config_path)?;
 
-    let mut connections = config_manager
-        .load_connections()
-        .map_err(|e| CliError::Config(format!("Failed to load connections: {e}")))?;
-
-    let mut groups = config_manager
-        .load_groups()
-        .map_err(|e| CliError::Config(format!("Failed to load groups: {e}")))?;
+    let (mut connections, loaded_connections) = connections_to_edit(&config_manager)?;
+    let (mut groups, loaded_groups) = groups_to_edit(&config_manager)?;
 
     let (old_conns, old_groups) = (connections.clone(), groups.clone());
     let conn = find_connection(&connections, name)?;
@@ -51,13 +49,8 @@ pub(super) fn cmd_move(
     target.group_id = Some(group_id);
     target.touch();
 
-    config_manager
-        .save_connections(&connections)
-        .map_err(|e| CliError::Config(format!("Failed to save connections: {e}")))?;
-
-    config_manager
-        .save_groups(&groups)
-        .map_err(|e| CliError::Config(format!("Failed to save groups: {e}")))?;
+    loaded_connections.save(&config_manager, &connections)?;
+    loaded_groups.save(&config_manager, &groups)?;
 
     println!(
         "{}Moved{} connection '{}' to group '{}'.",
