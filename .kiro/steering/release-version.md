@@ -52,8 +52,9 @@ Then perform ALL of the following steps:
    maintainer-only"). Do not run it yourself.
 
    It takes the file list from `PKG_FILES` in `scripts/release.sh` at runtime, so
-   the two cannot drift, and it writes the workspace `Cargo.toml` plus all 16
-   version-only files — including **every** sibling path dependency in
+   the two cannot drift, and it writes the workspace `Cargo.toml` plus the 19
+   version-only files (every `PKG_FILES` entry but the three changelogs) —
+   including **every** sibling path dependency in
    `rustconn/Cargo.toml`, which is five of them and the thing release.sh's own gate
    cannot catch. Every rule is line-anchored: a global replace would corrupt
    `rustconn.spec` (it records a dependency bump `cfg-expr 0.20.8→0.20.9`) and
