@@ -4489,7 +4489,7 @@ gtk-enable-animations=false
 - Libvirt / GNOME Boxes (domain XML — VNC, SPICE, RDP from QEMU/KVM VMs)
 - RustConn Native (.rcn)
 - CSV (see [CSV Import/Export](#csv-importexport))
-- **Multiple Files (batch)**: several files at once, each read by the importer its extension names: `.csv`/`.tsv`, `.rdp`, `.vv`, `.rcn`, `.json` (Remote Desktop Manager), `.rtsz`/`.rtsx`, `.mxtsessions`, `.xml` (libvirt), `.yaml`/`.yml` (Asbru-CM, otherwise Ansible) and `.ini` (SecureCRT). It also reads a `.reg` file as a PuTTY export and a file with any other extension as an SSH config, but its file picker lists only the extensions above, so choose those files through **PuTTY (.reg)** and **SSH Config File**
+- **Multiple Files (batch)**: several files at once, each read by the importer its extension names: `.csv`/`.tsv`, `.rdp`, `.vv`, `.rcn`, `.json` (Remote Desktop Manager), `.rtsz`/`.rtsx`, `.mxtsessions`, `.reg` (PuTTY or KiTTY export), `.xml` (libvirt), `.yaml`/`.yml` (Asbru-CM, otherwise Ansible) and `.ini` (SecureCRT). It also reads a file with any other extension as an SSH config, but its file picker lists only the extensions above, so choose an SSH config file through **SSH Config File**
 
 **Warnings.** An entry that fails validation (a connection with no name or host, port 0, or a jump host that is not part of the import; a group with no name; a snippet with no name or command) is still imported unchanged and listed in the result's **Warnings**. The warnings carry no host, user or password.
 
