@@ -53,6 +53,17 @@ set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 1
 
+# The rustup toolchain first, so cargo, rustc and every tool a gate calls
+# (typos, cargo-machete, the scripts below) resolve the way rust-toolchain.toml
+# intends. On the Linux box ~/.cargo/bin is not on PATH at all, so typos was
+# skipped as "not installed"; on the macOS box it comes after /opt/homebrew/bin,
+# whose cargo and rustc ignore the pinned toolchain. Callers used to have to
+# remember the prefix.
+if [ -d "$HOME/.cargo/bin" ]; then
+    PATH="$HOME/.cargo/bin:$PATH"
+    export PATH
+fi
+
 quick=0
 tests=0
 fresh=1

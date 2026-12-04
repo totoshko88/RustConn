@@ -29,6 +29,16 @@
 
 set -euo pipefail
 
+# The rustup toolchain first, so the cargo gates below build with the compiler
+# rust-toolchain.toml pins. On the Linux box ~/.cargo/bin is not on PATH at all;
+# on the macOS box, where releases are prepared, it comes after
+# /opt/homebrew/bin, whose cargo and rustc ignore the pin. The documented
+# `PATH="$HOME/.cargo/bin:$PATH" ./scripts/release.sh --dry-run` keeps working.
+if [[ -d "$HOME/.cargo/bin" ]]; then
+    PATH="$HOME/.cargo/bin:$PATH"
+    export PATH
+fi
+
 # ──────────────────────────────────────────────────────────────────────────────
 # Colors (only when stdout is a TTY)
 # ──────────────────────────────────────────────────────────────────────────────
