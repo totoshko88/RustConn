@@ -541,9 +541,11 @@ the library from Cisco rather than building or packaging it. `libopenh264-8`,
 Fedora's `libopenh264` and a local build from the Cisco *source* tarball are all
 refused for the same reason.
 
-The simplest way to enable it is **Settings → Connection → Media Codecs → Download**, or
-`rustconn-cli codec download-h264 --accept-cisco-license` without a window: either one asks
-first, downloads Cisco's binary, checks its SHA-256 and keeps it in
+The simplest way to enable it is **Settings → Connection → Media Codecs → Download**, which
+asks for your consent to Cisco's licence first. Without a window, run
+`rustconn-cli codec download-h264 --accept-cisco-license`: the flag is your consent, and
+without it the command only prints what it would download and the licence. Either one
+downloads Cisco's binary, checks its SHA-256 and keeps it in
 `~/.local/share/rustconn/openh264/` (see the
 [Media Codecs group](USER_GUIDE.md#connection-page)). To use a copy you downloaded yourself,
 fetch a matching binary from
