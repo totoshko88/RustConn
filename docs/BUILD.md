@@ -358,8 +358,11 @@ cargo fmt
 ### Prerequisites
 
 ```bash
+# The Flathub remote in your per-user installation: the build below runs with
+# --user, so it installs the app and its dependencies there
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 # Flatpak SDK and runtime
-flatpak install flathub org.gnome.Sdk//51 org.gnome.Platform//51
+flatpak install --user flathub org.gnome.Sdk//51 org.gnome.Platform//51
 # The Rust SDK extension must be the branch of the SDK's freedesktop base;
 # --install-deps-from=flathub in the build command below installs that one.
 ```
