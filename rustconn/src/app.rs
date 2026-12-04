@@ -1956,9 +1956,10 @@ fn follow_reduced_motion() {
     crate::utils::add_css_provider(&provider, gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
 }
 
-/// Quits without asking: saves the expanded groups, ends every session, then
-/// `app.quit()` runs `connect_shutdown`. The Quit action calls it once the user
-/// has confirmed; a termination signal calls it directly.
+/// Quits without asking: saves the expanded groups and the session-restore
+/// snapshot, ends every session, then `app.quit()` runs `connect_shutdown`. The
+/// Quit action calls it once the user has confirmed; a termination signal calls
+/// it directly.
 fn quit_now(
     app: &glib::WeakRef<adw::Application>,
     state: &SharedAppState,
@@ -1970,6 +1971,11 @@ fn quit_now(
     if let Ok(mut state_ref) = state.try_borrow_mut() {
         let _ = state_ref.update_expanded_groups(expanded);
     }
+    // The session set for "Restore sessions on startup", while the notebook
+    // still knows what is live. Only the window's close_request wrote it, so
+    // Ctrl+Q, the menu and tray Quit and a logout or `kill` left the snapshot of
+    // the last window close (or none) for the next start to reopen.
+    crate::window::session_restore::save_snapshot(state, notebook);
     // Ctrl+Q and a termination signal bypass the window's close_request
     // entirely, so the whole session teardown has to run here too: external
     // viewers (#209), session children (#304) and detached windows (#236).

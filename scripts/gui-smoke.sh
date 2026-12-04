@@ -9,6 +9,11 @@
 # reports the app's own status instead of timeout's 124; `--kill-after` stops a
 # quit that hangs (status 137). Any exit before the deadline means the app died
 # on startup.
+#
+# The launch runs with "Restore sessions on startup" on, so that quit must also
+# leave `session_restore.json` behind (an empty one: no session is open). Before
+# 0.27.0 only closing the main window wrote it, and Quit, Ctrl+Q and the signals
+# left the next start to reopen an older set or nothing.
 
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
@@ -21,6 +26,9 @@ export GDK_BACKEND=x11 GTK_A11Y=none
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export XDG_CONFIG_HOME="$tmp/config" XDG_DATA_HOME="$tmp/data" XDG_CACHE_HOME="$tmp/cache"
+mkdir -p "$XDG_CONFIG_HOME/rustconn"
+printf '[ui.session_restore]\nenabled = true\n' >"$XDG_CONFIG_HOME/rustconn/config.toml"
+snapshot="$XDG_CONFIG_HOME/rustconn/session_restore.json"
 
 "$bin" --version || { printf 'FAIL: --version\n' >&2; exit 1; }
 
@@ -48,4 +56,8 @@ if [ "$code" -ne 0 ]; then
     printf 'FAIL: the quit after SIGTERM ended with status %d, not 0\n' "$code" >&2
     exit 1
 fi
-printf 'ok: launched for 10 s, no panic; SIGTERM quit through the shutdown path\n'
+if [ ! -s "$snapshot" ]; then
+    printf 'FAIL: the quit after SIGTERM saved no session snapshot (%s)\n' "$snapshot" >&2
+    exit 1
+fi
+printf 'ok: launched for 10 s, no panic; SIGTERM quit through the shutdown path and saved the session snapshot\n'

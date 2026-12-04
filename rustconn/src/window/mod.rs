@@ -259,7 +259,9 @@ pub fn present_close_confirmation(
 ///
 /// Idempotent in every part, so two exit paths firing for one quit is harmless.
 /// Must be called *after* `flush_active_recordings` — see
-/// [`crate::terminal::TerminalNotebook::shutdown_sessions`].
+/// [`crate::terminal::TerminalNotebook::shutdown_sessions`] — and after
+/// [`session_restore::save_snapshot`], which has to see the sessions before
+/// this ends them and writes nothing once this has started.
 pub fn shutdown_sessions_for_exit(notebook: &SharedNotebook) {
     // First, before anything is signalled. Every session child is about to exit
     // because this function is about to kill it, and the exit callbacks decide
