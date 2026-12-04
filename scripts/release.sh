@@ -905,14 +905,19 @@ else
 
     info "Running: cargo clippy --all-targets --quiet -- -D warnings"
     # On macOS, gdk4-wayland cannot build (no Wayland). Exclude it via --no-default-features
-    # for the GUI crate and re-enable all other defaults.
+    # for the GUI crate and use the .app's own feature set instead, read from the
+    # script that builds the bundle. This gate used to keep a copy of that set,
+    # which fell behind it: `adw-1-8`, and no `bitwarden-serve`, `gtk-4-24` or
+    # `vte-0-84`, so the release checked a GUI build the .app is not.
     if [[ "$(uname -s)" == "Darwin" ]]; then
+        MACOS_FEATURES="$(./scripts/macos-build.sh --print-features)" \
+            || fail "could not read the macOS feature set from scripts/macos-build.sh"
         cargo clippy --all-targets --quiet \
             -p rustconn-core -p rustconn-cli \
             -- -D warnings || fail "cargo clippy reported warnings"
         cargo clippy --all-targets --quiet \
             -p rustconn --no-default-features \
-            --features "tray-macos,system-keyring,vnc-embedded,rdp-embedded,gfx-h264,rdp-audio,rd-gateway,adw-1-8" \
+            --features "$MACOS_FEATURES" \
             -- -D warnings || fail "cargo clippy reported warnings (rustconn)"
     else
         cargo clippy --all-targets --quiet -- -D warnings || fail "cargo clippy reported warnings"
@@ -927,8 +932,9 @@ else
         # with macOS-compatible features for the GUI crate.
         if [[ "$(uname -s)" == "Darwin" ]]; then
             cargo test -p rustconn-core -p rustconn-cli || fail "cargo test failed"
+            # MACOS_FEATURES was read from macos-build.sh by the clippy step above.
             cargo test -p rustconn --no-default-features \
-                --features "tray-macos,system-keyring,vnc-embedded,rdp-embedded,gfx-h264,rdp-audio,rd-gateway,adw-1-8" \
+                --features "$MACOS_FEATURES" \
                 || fail "cargo test failed (rustconn)"
         else
             cargo test --workspace || fail "cargo test failed"

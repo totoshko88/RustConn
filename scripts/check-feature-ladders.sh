@@ -22,6 +22,13 @@
 #   * packaging/flatpak/io.github.totoshko88.RustConn.local.yml
 #   * packaging/flathub/io.github.totoshko88.RustConn.yml
 #
+# A ninth hardcodes it too: MACOS_FEATURES in scripts/macos-build.sh, the
+# canonical profile of the .app, which names the Homebrew versions it needs. It
+# was not checked until 0.27.0 and named no VTE rung at all, so the .app lacked
+# the Command finished monitoring mode that the formula, which detects VTE, had.
+# Its value is read from `--print-features`, which every macOS build and gate
+# uses, rather than grepped out of the file.
+#
 # There is no shared implementation because the build systems share no language,
 # so the guard is this text check instead. When a new rung is added (e.g.
 # libadwaita 1.10 -> adw-1-10), it must land everywhere, and this catches the copy
@@ -58,12 +65,23 @@ packaging/flatpak/io.github.totoshko88.RustConn.local.yml
 packaging/flathub/io.github.totoshko88.RustConn.yml
 "
 
-for f in "$formula" "$rpm_workflow" "$debian_rules" "$rpm_spec" "$obs_readme" $flatpak_manifests; do
+# The .app's hardcoded list, as the script that builds it prints it.
+macos_build="scripts/macos-build.sh"
+
+for f in "$formula" "$rpm_workflow" "$debian_rules" "$rpm_spec" "$obs_readme" $flatpak_manifests "$macos_build"; do
     if [ ! -f "$f" ]; then
         printf 'FAIL: expected ladder source not found: %s\n' "$f" >&2
         exit 1
     fi
 done
+
+# `--print-features` exits before the script's macOS-only checks, so this works
+# on the Linux CI runner too.
+macos_features="$("./$macos_build" --print-features 2>/dev/null)"
+if [ -z "$macos_features" ]; then
+    printf 'FAIL: %s --print-features printed nothing\n' "$macos_build" >&2
+    exit 1
+fi
 
 # Extract the sorted, unique set of thresholds a file tests for a given library.
 # Matches both `--atleast-version=1.8 libadwaita-1` (bash/make/ruby) and the
@@ -146,6 +164,18 @@ compare_library() {
             status=1
         fi
     done
+
+    # The .app's list must name the same top rung, as an exact list entry.
+    if printf ',%s,' "$macos_features" | grep -q -- ",$feature,"; then
+        printf 'OK: %s names %s\n' "$macos_build" "$feature"
+    else
+        printf 'FAIL: %s does not enable %s\n' "$macos_build" "$feature" >&2
+        printf '  MACOS_FEATURES is written out by hand, so a new rung has to be\n' >&2
+        printf '  added there too. Without it the .app ships an older baseline than\n' >&2
+        printf '  the Homebrew formula builds from the same libraries.\n' >&2
+        printf '  Current list: %s\n' "$macos_features" >&2
+        status=1
+    fi
 }
 
 compare_library "libadwaita" "libadwaita-1" "adw"

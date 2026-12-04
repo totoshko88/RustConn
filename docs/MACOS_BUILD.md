@@ -20,14 +20,14 @@ pkg-config --modversion libadwaita-1
 pkg-config --modversion vte-2.91-gtk4
 ```
 
-The canonical feature profile needs libadwaita 1.10 and GTK 4.24 or newer (its `adw-1-10` and `gtk-4-24` features).
+The canonical feature profile needs libadwaita 1.10, GTK 4.24 and VTE 0.84 or newer (its `adw-1-10`, `gtk-4-24` and `vte-0-84` features).
 
 ## Canonical macOS Feature Profile
 
 `scripts/macos-build.sh`, and with it the DMG and `scripts/macos-ci.sh`, builds with this feature set:
 
 ```text
-tray-macos,system-keyring,vnc-embedded,rdp-embedded,gfx-h264,rdp-audio,rd-gateway,bitwarden-serve,adw-1-10,gtk-4-24
+tray-macos,system-keyring,vnc-embedded,rdp-embedded,gfx-h264,rdp-audio,rd-gateway,bitwarden-serve,adw-1-10,gtk-4-24,vte-0-84
 ```
 
 Print the authoritative value directly from the producer script:
@@ -38,9 +38,7 @@ Print the authoritative value directly from the producer script:
 
 Linux-only `tray`, `wayland-native`, and `web-embedded` are intentionally excluded. SPICE continues to use an external viewer; the removed `spice-embedded` feature must not be added to macOS commands.
 
-The Homebrew formula builds the same set without the two version features and picks its `adw-1-*`, `gtk-4-*` and `vte-0-*` features itself, with `pkg-config --atleast-version` against the installed libraries. Both lists are written out by hand, so a feature added to `default` in `rustconn/Cargo.toml` has to be added to both: `bitwarden-serve`, which makes the Settings ▸ Secrets switch **Keep the CLI running (faster)** work, reached them only in 0.27.0. One difference from a default Linux build follows from these lists:
-
-- The canonical profile names no `vte-0-*` feature, so the Command monitoring mode, which needs VTE 0.78, is not built into the `.app`. The formula enables it when Homebrew's VTE is 0.78 or newer.
+The Homebrew formula builds the same set without the three version features and picks its `adw-1-*`, `gtk-4-*` and `vte-0-*` features itself, with `pkg-config --atleast-version` against the installed libraries. Both lists are written out by hand, so a feature added to `default` in `rustconn/Cargo.toml` has to be added to both: `bitwarden-serve`, which makes the Settings ▸ Secrets switch **Keep the CLI running (faster)** work, reached them only in 0.27.0. The canonical profile gained `vte-0-84` in the same release; the **Command finished** monitoring mode needs it, and the formula already detected it. `scripts/check-feature-ladders.sh` fails when a ladder gains a rung that the canonical profile does not name.
 
 ## Canonical Application Build
 
@@ -242,7 +240,7 @@ RUST_LOG=debug \
 cargo run -p rustconn --no-default-features --features "$FEATURES"
 ```
 
-If the installed libadwaita is older than 1.10 or GTK older than 4.24 (`pkg-config --modversion libadwaita-1 gtk4`), remove `adw-1-10` or `gtk-4-24` from `FEATURES`. Arguments for the app go after a trailing `--`.
+If the installed libadwaita is older than 1.10, GTK older than 4.24 or VTE older than 0.84 (`pkg-config --modversion libadwaita-1 gtk4 vte-2.91-gtk4`), remove `adw-1-10`, `gtk-4-24` or `vte-0-84` from `FEATURES`; with VTE 0.78 to 0.83, use `vte-0-78` instead of `vte-0-84`. Arguments for the app go after a trailing `--`.
 
 For realistic runtime and Dock behavior, use the bundle:
 
