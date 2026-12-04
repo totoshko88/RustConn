@@ -298,12 +298,24 @@ fn note_for(spec: &ComponentSpec, host: HostInfo) -> String {
                     .to_string();
             }
             if spec.id == "telnet" {
-                // The Flatpak manifest ships no telnet client, and a host
-                // binary cannot run inside the sandbox, so host-install
-                // advice would be a dead end.
-                return "This Flatpak does not include a telnet client, and one installed on \
-                        the host cannot run inside the sandbox. Use a native package of RustConn \
-                        for Telnet connections."
+                // Both Flatpak manifests build GNU inetutils with its telnet
+                // client, so this note shows only when `/app/bin/telnet` is
+                // missing from the installation. A host binary cannot run
+                // inside the sandbox, so host-install advice would be a dead
+                // end.
+                return "The RustConn Flatpak includes a telnet client, but this installation \
+                        has none, and one installed on the host cannot run inside the sandbox. \
+                        Reinstall the Flatpak, or use a native package of RustConn for Telnet \
+                        connections."
+                    .to_string();
+            }
+            if spec.id == "mosh" {
+                // Neither Flatpak manifest builds mosh, and RustConn looks it
+                // up and starts it inside the sandbox only, so a mosh
+                // installed on the host is never used.
+                return "This Flatpak does not include mosh, and one installed on the host \
+                        cannot run inside the sandbox. Use a native package of RustConn for \
+                        MOSH connections."
                     .to_string();
             }
             let docs = if spec.doc_anchor.is_some() {
@@ -539,24 +551,94 @@ mod tests {
                 .unwrap()
                 .contains("Components")
         );
+        // The Flatpak runs `remote-viewer` on the host, so its note sends the
+        // user to the host's package manager.
         assert!(
-            install_plan("mosh", &FLATPAK)
+            install_plan("spice", &FLATPAK)
                 .unwrap()
                 .note
                 .unwrap()
-                .contains("host")
+                .contains("on the host system with its package manager")
         );
     }
 
-    /// The Flatpak has no telnet client and cannot run the host's, so the
-    /// note must not send the user to a host package manager.
+    /// Both Flatpak manifests bundle a telnet client (GNU inetutils), so the
+    /// note, which shows only when it is missing, must not deny it, and must
+    /// not send the user to a host package manager whose telnet the sandbox
+    /// cannot run.
     #[test]
-    fn install_plan_flatpak_telnet_does_not_send_to_the_host() {
+    fn install_plan_flatpak_telnet_names_the_bundled_client() {
         let plan = install_plan("telnet", &FLATPAK).unwrap();
         assert!(plan.commands.is_empty());
         let note = plan.note.unwrap();
-        assert!(note.contains("does not include a telnet client"), "{note}");
+        assert!(note.contains("includes a telnet client"), "{note}");
+        assert!(!note.contains("does not include"), "{note}");
         assert!(!note.contains("with its package manager"), "{note}");
+    }
+
+    /// Neither Flatpak manifest bundles mosh, and a mosh on the host is never
+    /// used, so the note points at a native package instead of the host.
+    #[test]
+    fn install_plan_flatpak_mosh_points_at_a_native_package() {
+        let plan = install_plan("mosh", &FLATPAK).unwrap();
+        assert!(plan.commands.is_empty());
+        assert!(!plan.in_app_download);
+        let note = plan.note.unwrap();
+        assert!(note.contains("does not include mosh"), "{note}");
+        assert!(note.contains("native package of RustConn"), "{note}");
+        assert!(!note.contains("with its package manager"), "{note}");
+    }
+
+    /// The two Flatpak notes above describe the manifests: both build GNU
+    /// inetutils with its telnet client, and neither builds mosh. A manifest
+    /// change that breaks either has to change `note_for` as well.
+    #[test]
+    fn flatpak_telnet_and_mosh_notes_match_the_manifests() {
+        /// Every module of a manifest, nested modules included.
+        fn collect_modules<'a>(value: &'a serde_yaml::Value, out: &mut Vec<&'a serde_yaml::Value>) {
+            let Some(modules) = value
+                .get("modules")
+                .and_then(serde_yaml::Value::as_sequence)
+            else {
+                return;
+            };
+            for module in modules {
+                if module.get("name").is_some() {
+                    out.push(module);
+                }
+                collect_modules(module, out);
+            }
+        }
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        for manifest in [
+            "packaging/flatpak/io.github.totoshko88.RustConn.yml",
+            "packaging/flathub/io.github.totoshko88.RustConn.yml",
+        ] {
+            let text = std::fs::read_to_string(root.join(manifest)).expect("readable manifest");
+            let yaml: serde_yaml::Value = serde_yaml::from_str(&text).expect("valid YAML");
+            let mut modules = Vec::new();
+            collect_modules(&yaml, &mut modules);
+            let named = |name: &str| {
+                modules
+                    .iter()
+                    .copied()
+                    .find(|m| m.get("name").and_then(serde_yaml::Value::as_str) == Some(name))
+            };
+            let inetutils =
+                named("inetutils").unwrap_or_else(|| panic!("{manifest} builds no inetutils"));
+            let opts: Vec<&str> = inetutils
+                .get("config-opts")
+                .and_then(serde_yaml::Value::as_sequence)
+                .map(|opts| opts.iter().filter_map(serde_yaml::Value::as_str).collect())
+                .unwrap_or_default();
+            for off in ["--disable-telnet", "--disable-clients"] {
+                assert!(
+                    !opts.contains(&off),
+                    "{manifest}: inetutils is built with {off}"
+                );
+            }
+            assert!(named("mosh").is_none(), "{manifest} builds mosh");
+        }
     }
 
     #[test]
