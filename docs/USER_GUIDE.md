@@ -4633,6 +4633,8 @@ SSH, SFTP, RDP, VNC, Telnet, Serial, MOSH and Browser sessions are imported (a B
 
 A RustConn window that is already open shows the imported connections a moment later, without a restart.
 
+> **Flatpak and Snap:** the sandboxed `rustconn-cli` cannot read the hidden `~/.vandyke/` folder. In the Flatpak, grant it for one run: `flatpak run --filesystem=home/.vandyke:ro --command=rustconn-cli io.github.totoshko88.RustConn import -f secure-crt ~/.vandyke/Config/Sessions/`. Put a `Sessions` folder copied from Windows into your Downloads folder, which the Flatpak can read, or grant its folder the same way. The Snap's `home` access leaves out hidden folders, so copy the sessions first, for example `cp -r ~/.vandyke/Config/Sessions ~/securecrt-sessions`, then run `rustconn.rustconn-cli import -f secure-crt ~/securecrt-sessions`.
+
 #### From PuTTY / KiTTY
 
 PuTTY (and the compatible KiTTY fork) store sessions in the Windows Registry, not in files, so the import works from a registry export:
