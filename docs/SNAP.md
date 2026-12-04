@@ -6,7 +6,9 @@ Both `rustconn` (GUI) and `rustconn-cli` are included.
 > **Build platform:** the snap is built on **core26** (Ubuntu 26.04 base) via the
 > snapcraft `gnome` extension, which provides the `gnome-core26` platform (GTK 4.24,
 > libadwaita 1.10) and takes GPU drivers from `mesa-2604`. The snap is built with
-> `adw-1-8`, so it gets the same libadwaita 1.8 widget tier the Flatpak ships.
+> the default features plus `adw-1-8` and `vte-0-84`; the Flatpak builds
+> `adw-1-10`, `vte-0-84` and `gtk-4-24`. No RustConn code depends on `adw-1-10` or
+> a `gtk-4-*` feature for its behaviour yet, so both show the same widgets.
 > Building needs Snapcraft 9.2 or newer, the first release whose `gnome` extension
 > accepts core26 (an earlier 0.23.2 attempt was reverted for exactly that reason;
 > issue #174). On first update, snapd downloads the `gnome-core26` and `mesa-2604`
@@ -51,6 +53,7 @@ These interfaces are connected automatically:
 |-----------|---------|
 | `network` | Network access for connections |
 | `network-bind` | Listening on network ports |
+| `network-status` | Network state from the desktop portal (`NetworkMonitor`), which RustConn uses to react to a network change |
 | `audio-playback` | RDP audio playback |
 | `desktop`, `wayland`, `x11` | GUI access |
 | `gsettings` | GNOME settings |
@@ -109,6 +112,7 @@ The snap includes all core protocol clients — no separate installation needed:
 | picocom | Serial console (RS-232/USB) |
 | Midnight Commander | SFTP file browser |
 | waypipe | Wayland application forwarding over SSH |
+| freerdp3-x11 (`xfreerdp3`) | External RDP client and fallback (see [below](#external-rdp-client-bundled-freerdp)) |
 
 ## Embedded Protocol Clients
 
@@ -236,6 +240,7 @@ those connections could not be made.
 | CLI | Purpose |
 |-----|---------|
 | `aws` | AWS SSM connections |
+| `session-manager-plugin` | AWS SSM plugin, used by `aws` |
 | `gcloud` | GCP IAP connections |
 | `az` | Azure Bastion connections |
 | `oci` | OCI Bastion connections |
@@ -243,13 +248,15 @@ those connections could not be made.
 | `tsh` | Teleport |
 | `tailscale` | Tailscale |
 | `boundary` | HashiCorp Boundary |
+| `hoop` | Hoop.dev |
 | `kubectl` | Kubernetes |
 | `pywinrm` | Run Local Script `.ps1` files on WinRM hosts |
-| `bw` | Bitwarden CLI |
+| `bw` | Bitwarden CLI (x86_64 only) |
 | `op` | 1Password CLI |
-| `passbolt` | Passbolt CLI |
 | `pass-cli` | Proton Pass CLI (untested in the Snap) |
-| `keepassxc-proxy` | KeePassXC proxy |
+
+`az`, `oci` and `pywinrm` are installed with pip, using the Python of the
+`gnome-core26` platform.
 
 ### Zero Trust CLIs
 
@@ -277,15 +284,19 @@ For CLI installation instructions, see [INSTALL.md — Zero Trust CLI Tools](INS
 ### Password Manager CLIs
 
 Download the CLI from the Components dialog. No additional interface connections
-are needed for password manager CLIs (they run inside the sandbox).
+are needed for password manager CLIs (they run inside the sandbox). A CLI
+installed on the host is not visible inside strict confinement, so only the
+Components copies count.
 
-| Manager | Host package | Notes |
-|---------|-------------|-------|
-| Bitwarden | `bw` | `npm install -g @bitwarden/cli` or snap: `sudo snap install bw` |
-| 1Password | `op` | [1password.com/downloads/command-line](https://1password.com/downloads/command-line/) |
-| Passbolt | `go-passbolt-cli` | [passbolt.com](https://www.passbolt.com/) |
-| Proton Pass | `pass-cli` | [protonpass.github.io/pass-cli](https://protonpass.github.io/pass-cli/) |
-| KeePassXC | `keepassxc-proxy` | `keepassxc` package |
+| Manager | In the snap |
+|---------|-------------|
+| Bitwarden | `bw` from Components, x86_64 only. See [BITWARDEN_SETUP.md](BITWARDEN_SETUP.md) |
+| 1Password | `op` from Components |
+| Proton Pass | `pass-cli` from Components (untested in the Snap) |
+| KeePassXC | Not available: the backend runs `keepassxc-cli`, which the snap neither bundles nor downloads |
+| Passbolt | Not available: the backend runs the `passbolt` CLI, which the snap neither bundles nor downloads |
+
+The system keyring and the encrypted-file backends need no CLI.
 
 ## Quick Setup
 
@@ -294,6 +305,7 @@ Connect all commonly used interfaces at once:
 ```bash
 # Essential
 sudo snap connect rustconn:ssh-keys
+sudo snap connect rustconn:password-manager-service   # system keyring
 
 # Serial console
 sudo snap connect rustconn:serial-port
@@ -312,9 +324,9 @@ Due to snap confinement, RustConn stores data in snap-specific locations:
 
 | Data | Path |
 |------|------|
-| Connections | `~/snap/rustconn/current/.local/share/rustconn/` |
-| Config | `~/snap/rustconn/current/.config/rustconn/` |
-| Session logs | `~/snap/rustconn/current/.local/share/rustconn/logs/` |
+| Connections, groups and settings | `~/snap/rustconn/current/.config/rustconn/` |
+| Session logs | `~/snap/rustconn/current/.config/rustconn/logs/` |
+| CLIs from the Components dialog | `~/snap/rustconn/current/cli/` |
 | Embedded browser data | `~/snap/rustconn/current/.local/share/rustconn/webkit/` (cache: `~/snap/rustconn/common/.cache/rustconn/webkit/`) |
 
 ## Troubleshooting
@@ -364,11 +376,11 @@ snap connections rustconn
 | Serial | Bundled | Bundled | Host CLI |
 | Waypipe | Bundled | Bundled | Host CLI |
 | Embedded web browser | Yes, but no WebKit sandbox (snap confinement only) | Yes, WebKit sandbox (`flatpak-spawn --sandbox`) | Yes, WebKit sandbox (bubblewrap) |
-| Kubernetes | Components kubectl | Components kubectl (flatpak-spawn) | Host kubectl |
+| Kubernetes | Components kubectl | Components kubectl, run inside the sandbox | Host kubectl, or Components kubectl |
 | WinRM | Not available, use SSH; Components pywinrm for Run Local Script | Host `evil-winrm` (flatpak-spawn); Components pywinrm | Host `evil-winrm` and `python3-winrm` |
-| Zero Trust | Components CLIs | Components CLIs (flatpak-spawn) | Host CLIs |
-| Password CLIs | Components CLIs | Components CLIs (flatpak-spawn) | Host CLIs |
-| CLI downloads | Components dialog | Components dialog | — |
+| Zero Trust | Components CLIs | Components CLIs, run inside the sandbox | Host CLIs; Teleport, Boundary and Hoop.dev also from Components |
+| Password CLIs | Components `bw`, `op`, `pass-cli`; no KeePassXC or Passbolt | Components CLIs; `keepassxc-cli` from the host (flatpak-spawn) | Host CLIs; `bw` and `pass-cli` also from Components |
+| CLI downloads | Components dialog | Components dialog | Components dialog, for a short list of CLIs with a pinned or published checksum |
 
 **Flatpak Components** — Flatpak users can download additional CLI tools (Zero Trust,
 password managers, kubectl) directly within the sandbox via Menu → Components. Both
@@ -376,20 +388,20 @@ sandboxed builds bundle a FreeRDP client for the external RDP path: the Flatpak 
 SDL3 client, the snap the X11 client (`xfreerdp3`).
 See [User Guide — Flatpak Components](USER_GUIDE.md#flatpak-components) for details.
 
-**Why the Components dialog shows three sections, not four** — the dialog hides any
+**Why the Components dialog shows four sections, not five** — the dialog hides any
 category with no sandbox-compatible, downloadable component. The **Protocol Clients**
 category currently holds only the external TigerVNC `vncviewer`, which needs host
 display access that strict confinement does not grant (`works_in_sandbox: false`), so
 that section is omitted inside a sandbox and only Zero Trust CLIs, Password Manager
-CLIs and Container Orchestration remain. This is expected: the embedded RDP (IronRDP)
+CLIs, Container Orchestration and Remote Scripts (`pywinrm`) remain. This is expected: the embedded RDP (IronRDP)
 and VNC (vnc-rs) clients are the preferred path, and the external protocol-client
 downloads are not a path of their own: the TigerVNC entry is in the component list,
 but it is hidden in a sandbox and RustConn refuses to install components outside
 one, so nothing can install it (issue
 [#342](https://github.com/totoshko88/RustConn/issues/342)). For VNC use the embedded
 client. The Snap cannot start a viewer installed on the host. On ARM64 the Bitwarden CLI
-is additionally not offered (it has no ARM64 build), so the Password Manager section
-lists 1Password only — the section count is still three.
+is additionally not offered (RustConn has no ARM64 download for it), so the Password
+Manager section lists 1Password and Proton Pass — the section count is still four.
 
 **Recommendation:**
 - **Flatpak:** Recommended for most users. Full functionality with on-demand CLI downloads.
