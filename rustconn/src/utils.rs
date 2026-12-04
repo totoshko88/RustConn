@@ -165,6 +165,9 @@ pub fn extract_variables(template: &str) -> Vec<String> {
 /// This is the standard pattern for running blocking operations (like KeePass access,
 /// file I/O, or network requests) without freezing the GTK UI.
 ///
+/// If `operation` panics, `callback` is not called: the panic is logged and the
+/// active window shows an error toast.
+///
 /// # Type Parameters
 ///
 /// * `T` - The result type from the operation (must be `Send + 'static`)
@@ -201,20 +204,32 @@ where
     C: FnOnce(T) + 'static,
 {
     // A oneshot future instead of a 16 ms polling timer: the main loop wakes
-    // only when the worker finishes. shortcut: if the worker panics the
-    // callback is not called (its signature takes `T`, not `Option<T>`), same as
-    // before; upgrade by moving callers to `spawn_blocking_with_timeout`.
+    // only when the worker finishes.
+    // ponytail: a panicking worker still never calls `callback` (it takes `T`,
+    // not a `Result`), so a caller waiting on it keeps its waiting state; the
+    // user gets an error toast instead of silence. Upgrade: a variant that hands
+    // the callback `Result<T, WorkerPanicked>`, so callers can recover.
     let (tx, rx) = tokio::sync::oneshot::channel();
 
     std::thread::spawn(move || {
-        let _ = tx.send(operation());
+        // The panic hook has already reported the panic (a crash log and a log
+        // line) by the time this returns, so the payload is not kept.
+        let _ = tx.send(std::panic::catch_unwind(std::panic::AssertUnwindSafe(
+            operation,
+        )));
     });
 
     gtk4::glib::spawn_future_local(async move {
-        if let Ok(result) = rx.await {
+        // `Ok(Err(_))` is a caught panic. `Err(_)` (the worker ended without
+        // sending) cannot happen while `catch_unwind` catches every panic, and
+        // is treated the same way.
+        if let Ok(Ok(result)) = rx.await {
             callback(result);
         } else {
-            tracing::warn!("Background operation ended without a result (panic?)");
+            tracing::error!("Background operation panicked; its result is lost");
+            crate::toast::show_error_toast_on_active_window(&crate::i18n::i18n(
+                "An internal error interrupted the operation",
+            ));
         }
     });
 }
