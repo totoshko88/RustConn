@@ -8,10 +8,10 @@ GitHub Actions workflows, OBS (Open Build Service) packaging, and Flathub releas
 ```mermaid
 graph LR
     Push[git push main] --> CI[CI Checks]
+    Push --> CodeQL[CodeQL]
     Push --> LP[snapcraft.io Builds]
     LP --> SnapEdge[Snap Store edge]
-    Tag[git push v*] --> CI
-    Tag --> Release[Release Workflow]
+    Tag[git push v*] --> Release[Release Workflow]
     Tag --> Flathub[Flathub Update]
     Release --> GHRelease[GitHub Release]
     Release --> SnapCand[Snap Store candidate]
@@ -24,45 +24,63 @@ graph LR
 
 ## CI Checks (`ci.yml`)
 
-Runs on every push to `main`/`develop` and on pull requests.
+Runs on every push to `main` and `develop`, on pull requests to `main`, and on
+demand (`workflow_dispatch`). Pushing a tag does not start it, because its `push`
+trigger lists branches only. A newer run on the same ref cancels the one still in
+progress.
 
 ```mermaid
 graph TD
-    Push[Push / PR] --> fmt[Format Check]
-    Push --> clippy[Clippy Lint]
-    Push --> check[cargo check]
-    Push --> test[Test - workspace]
-    Push --> core[Test Core - no GUI]
-    Push --> prop[Property Tests]
-    Push --> msrv[MSRV 1.95]
-    Push --> deny[cargo-deny]
-    Push --> audit[Security Audit]
+    Push[Push / PR] --> Build[check, clippy + rustdoc, msrv, feature-powerset]
+    Push --> Tests[test, test-core, property-tests, gui-tests, gui-smoke]
+    Push --> Gates[fmt, hygiene, i18n, cargo-deny]
+    Push --> Pack[rpm-spec, packaging-metadata, macos-sys, macos-formula, nix]
+    Push --> Semver[semver-core, advisory]
+    Build --> Gate[ci-success]
+    Tests --> Gate
+    Gates --> Gate
+    Pack --> Gate
 ```
 
 | Job | What it does |
 |-----|-------------|
-| Format | `cargo fmt --all -- --check` |
-| Clippy | `cargo clippy --all-targets -- -D warnings` |
-| Check | `cargo check --all-targets` |
-| Test | `cargo test --workspace` + `cargo test -p rustconn-cli --features full` |
-| Test Core | `cargo test -p rustconn-core --all-features` (no GUI deps) |
-| Property Tests | `cargo test -p rustconn-core --test property_tests` (10 min timeout) |
-| MSRV | `cargo check` with Rust 1.95 |
-| cargo-deny | License + RustSec advisory checks (advisory ignore list in `deny.toml`) |
+| `check` | `cargo check --all-targets` |
+| `fmt` | `cargo fmt --all -- --check` |
+| `hygiene` | The toolchain in `rust-toolchain.toml` equals `RUST_TOOLCHAIN` in `ci.yml` and `release.yml`; `scripts/check-ai-docs.sh`; `scripts/check-dup-deps.sh`; `typos`; `cargo-machete`; on a pull request, Conventional Commit subjects for the commits it adds |
+| `i18n` | `scripts/check-i18n-escapes.sh`, `check-potfiles.sh`, `check-jump-host-wiring.sh`, `check-feature-ladders.sh`, `check-css.sh`, `check-pot-current.sh` and `check-po-complete.sh` |
+| `clippy` | Cleans the workspace crates, runs `cargo clippy --all-targets -- -D warnings`, fails if the log shows nothing was compiled, then runs `cargo doc --no-deps --document-private-items` with `RUSTDOCFLAGS=-D warnings` |
+| `test` | `cargo nextest run --workspace`, `cargo test --workspace --doc`, `cargo nextest run -p rustconn-cli --features full` |
+| `test-core` | `cargo nextest run -p rustconn-core --all-features` and its doctests, without the GUI dependencies |
+| `property-tests` | `cargo nextest run -p rustconn-core --all-features --test property_tests` (25-minute timeout) |
+| `gui-tests` | The ignored GUI tests under Xvfb (`scripts/run-ignored-gui-tests.sh`) |
+| `gui-smoke` | Builds `rustconn` and starts it under Xvfb (`scripts/gui-smoke.sh`) |
+| `rpm-spec` | `rpmspec -P` and `rpmlint` on `packaging/obs/rustconn.spec` |
+| `msrv` | `cargo check --all-targets` on Rust 1.95; `RUSTUP_TOOLCHAIN=1.95.0` overrides `rust-toolchain.toml`, and the job fails if another compiler runs |
+| `cargo-deny` | Advisories, bans, licences and sources per `deny.toml`, which holds the advisory ignore list. It replaced the separate cargo-audit job |
+| `macos-sys` | Clippy and tests of the five `rustconn-*-sys` crates on macOS |
+| `macos-formula` | `ruby -c` and `brew style` on `packaging/macos/rustconn.rb` and a check of the committed icon; the build from source is informational (`continue-on-error`) |
+| `semver-core` | `cargo semver-checks` of `rustconn-core` against the latest tag. Advisory: `continue-on-error`, and not part of `ci-success` |
+| `feature-powerset` | `cargo hack --feature-powerset --depth 2 check` for `rustconn-core` and `rustconn-cli` |
+| `packaging-metadata` | `desktop-file-validate` on the desktop entry, also after merging its translations, and `appstreamcli validate --strict` on the metainfo |
+| `nix` | `nix flake check --no-build` and `nix build`. On a pull request it runs only when the flake, a `Cargo.toml`, `Cargo.lock` or `packaging/nixpkgs/` changed |
+| `ci-success` | Fails when any job except `semver-core` failed or was cancelled |
 
 ### Caching
 
-Every cargo job caches `~/.cargo/registry`, `~/.cargo/git`, and `target/`
-under a job-specific key (`-cargo-`, `-cargo-clippy-`, …), and all jobs share
-a `restore-keys: <os>-cargo-` fallback. On a key miss (new `Cargo.lock`, new
-job) the runner seeds from whichever sibling cache exists instead of
-rebuilding the dependency graph from scratch.
+Each cargo job caches through `Swatinem/rust-cache` under a prefix of its own
+(`<os>-cargo`, `<os>-cargo-clippy`, `<os>-cargo-test`, …). The cache is keyed on
+the toolchain, `Cargo.lock` and the job, and rust-cache prunes stale entries
+itself. A restored `target/` cannot hide a clippy warning, because the `clippy`
+job cleans the workspace crates before it runs and fails when nothing was
+compiled.
 
 ## Release Workflow (`release.yml`)
 
 Triggered by pushing a version tag (`v*`). This is the **single unified release workflow**
 that builds all package formats, publishes to Snap Store, creates the GitHub Release,
-and updates OBS.
+and updates OBS and the Homebrew tap. It can also be started by hand
+(`workflow_dispatch`); on a branch that run only builds the four packages, because
+the release, Snap, OBS and Homebrew jobs run for a tag ref only.
 
 ```mermaid
 graph TD
@@ -74,7 +92,7 @@ graph TD
     BuildDeb --> |ubuntu-24.04| DebArtifact[rustconn_X.Y.Z_amd64.deb]
     BuildRPM --> |fedora:44 container| RPMArtifact[rustconn-X.Y.Z-1.fc44.x86_64.rpm]
     BuildAppImage --> |ubuntu-24.04| AppImageArtifact[RustConn-X.Y.Z-x86_64.AppImage]
-    BuildFlatpak --> |GNOME 51 container| FlatpakArtifact[RustConn-X.Y.Z.flatpak]
+    BuildFlatpak --> |gnome-50 container| FlatpakArtifact[RustConn-X.Y.Z.flatpak]
 
     DebArtifact --> Release[Create GitHub Release]
     RPMArtifact --> Release
@@ -111,8 +129,13 @@ graph TD
 | `build-deb` | ubuntu-24.04 | `rustconn_X.Y.Z_amd64.deb` |
 | `build-rpm` | fedora:44 container | `rustconn-X.Y.Z-1.fc44.x86_64.rpm` |
 | `build-appimage` | ubuntu-24.04 + linuxdeploy | `RustConn-X.Y.Z-x86_64.AppImage` |
-| `build-snap` | matrix: ubuntu-24.04 (amd64) + ubuntu-24.04-arm (arm64), each with LXD + snapcraft | `rustconn_X.Y.Z_amd64.snap` + `rustconn_X.Y.Z_arm64.snap` |
-| `build-flatpak` | GNOME 51 Flatpak container | `RustConn-X.Y.Z.flatpak` |
+| `build-snap` | the reusable `snap-build.yml`: matrix ubuntu-24.04 (amd64) + ubuntu-24.04-arm (arm64), each with LXD + snapcraft | `rustconn_X.Y.Z_amd64.snap` + `rustconn_X.Y.Z_arm64.snap` |
+| `build-flatpak` | ubuntu-26.04, container `ghcr.io/flathub-infra/flatpak-github-actions:gnome-50`; the manifest names the GNOME 51 runtime | `RustConn-X.Y.Z.flatpak` |
+
+The deb, RPM and AppImage binaries are built with `cargo auditable`, which embeds
+the dependency list in the binary. The RPM is built on Rust 1.95, the MSRV, and
+picks its `adw-1-*`, `gtk-4-*` and `vte-0-*` features with
+`pkg-config --atleast-version` inside the container.
 
 ### Snap Store Channels
 
@@ -149,11 +172,19 @@ The `release` job collects artifacts from the four blocking build jobs
 appear on the release a few minutes later (or be absent if snapcraft failed —
 without blocking the release).
 
+The same job signs SLSA build provenance for the four files
+(`actions/attest-build-provenance`; check a download with
+`gh attestation verify <file> --repo totoshko88/RustConn`) and attaches a
+`SHA256SUMS` file for them. Neither covers the `.snap`, which the Snap Store
+signs.
+
 ### Homebrew Tap (macOS)
 
 After the GitHub Release is created, the `update-homebrew` job downloads the
 source tarball of the tag (with retry + `tar -tzf` integrity check), computes
 its SHA-256, and pushes an updated formula to `totoshko88/homebrew-rustconn`.
+The formula is `packaging/macos/rustconn.rb` from the tagged tree with only its
+`url` and `sha256` replaced, and a re-run for the same version commits nothing.
 
 ### Supply-Chain Hygiene for Downloaded Tools
 
@@ -172,31 +203,35 @@ and update both values together.
 ## OBS Update Flow
 
 The `update-obs` job runs after the GitHub Release is created. OBS VMs have no internet
-access, so all dependencies must be bundled as tarballs.
+access, so all dependencies must be bundled as tarballs. The job runs
+`scripts/obs-publish.sh X.Y.Z`; `obs-update.yml` runs the same script by hand for
+a tag you name. A re-run for the same version prepends no second changelog entry.
 
 ```mermaid
 sequenceDiagram
     participant CI as GitHub Actions
     participant OBS as build.opensuse.org
 
-    CI->>CI: cargo vendor → vendor.tar.zst (109 MB)
-    CI->>CI: Rust sysroot → rust-toolchain.tar.zst (172 MB)
-    CI->>CI: Extract changelog from CHANGELOG.md
-    CI->>OBS: osc checkout package
-    CI->>OBS: Update _service (tag revision)
-    CI->>OBS: Update rustconn.spec (Version)
-    CI->>OBS: Update debian.dsc (Version, DEBTRANSFORM-TAR)
-    CI->>OBS: Update AppImageBuilder.yml (version)
-    CI->>OBS: Update debian.changelog (prepend entry)
-    CI->>OBS: Update rustconn.changes (prepend entry)
-    CI->>OBS: Upload vendor.tar.zst
-    CI->>OBS: Upload rust-toolchain.tar.zst
-    CI->>OBS: osc commit
+    CI->>CI: cargo vendor --locked → vendor.tar.zst
+    CI->>CI: Rust sysroot → rust-toolchain.tar.zst
+    CI->>OBS: Delete the old tarballs, osc checkout package
+    CI->>CI: Extract this version's entries from CHANGELOG.md
+    CI->>OBS: Prepend the rustconn.changes entry
+    CI->>OBS: Copy rustconn.spec, debian.control, debian.rules, debian.copyright, debian.dsc, AppImageBuilder.yml, _service, cargo_config from the repo
+    CI->>OBS: Re-apply the version fields (safety net for a manual run)
+    CI->>OBS: Prepend the debian.changelog entry
+    CI->>OBS: Upload vendor.tar.zst and rust-toolchain.tar.zst
+    CI->>OBS: osc addremove, osc commit when something changed
     CI->>OBS: osc rebuild (all targets)
 
-    OBS->>OBS: Source service: git clone → rustconn-X.Y.Z.tar.xz
+    OBS->>OBS: Source service: git clone of the tag → rustconn-X.Y.Z.tar.xz
     OBS->>OBS: Build 8 targets in parallel
 ```
+
+The OBS package is a copy, not a checkout: a file the script does not copy keeps
+whatever was last uploaded. The repository is the source of truth for the copied
+files, and OBS keeps the accumulated history of `rustconn.changes` and
+`debian.changelog`.
 
 ### OBS Build Targets
 
@@ -212,7 +247,7 @@ graph TD
     OBS --> U26[Ubuntu 26.04 LTS]
 
     TW --> |rustconn.spec| RPM1[.rpm]
-    SR --> |rustconn.spec| RPM2[.rpm]
+    SR --> |rustconn.spec + rust-toolchain| RPM2[.rpm]
     Leap --> |rustconn.spec| RPM3[.rpm]
     Fed44 --> |rustconn.spec + rust-toolchain| RPM4[.rpm]
     Fed43 --> |rustconn.spec + rust-toolchain| RPM5[.rpm]
@@ -226,31 +261,32 @@ graph TD
 | Target | Rust source | Why |
 |--------|------------|-----|
 | openSUSE Tumbleweed | `devel:languages:rust` repo | System Rust may lag behind MSRV |
-| openSUSE Slowroll | `devel:languages:rust` repo | Same as Tumbleweed |
+| openSUSE Slowroll | `rust-toolchain.tar.zst` | `devel:languages:rust` builds Rust against Factory's newer glibc, which Slowroll cannot satisfy |
 | openSUSE Leap 16.0 | `devel:languages:rust` repo | System Rust too old |
-| Fedora 44 | `rust-toolchain.tar.zst` | No BuildRequires for Rust; bundled for consistency |
-| Fedora 43 | `rust-toolchain.tar.zst` | No BuildRequires for Rust; bundled for consistency |
+| Fedora 44 | `rust-toolchain.tar.zst` | System Rust has been below the MSRV |
+| Fedora 43 | `rust-toolchain.tar.zst` | System Rust has been below the MSRV |
 | Debian 13 | `rust-toolchain.tar.zst` | No Rust in repos >= 1.95, no internet |
 | Ubuntu 24.04 | `rust-toolchain.tar.zst` | System Rust is only 1.75 (MSRV requires 1.95), no internet for rustup |
 | Ubuntu 26.04 | `rust-toolchain.tar.zst` | May have Rust 1.95+, but bundled for consistency |
 
-### libadwaita Feature Flags
+### Version Feature Flags
 
-OBS builds auto-detect the libadwaita version and enable appropriate features:
-
-| libadwaita | Feature flag | Distros |
-|-----------|-------------|---------|
-| 1.8+ | `adw-1-8` | Tumbleweed, Slowroll, Fedora 43, Ubuntu 26.04 |
-| 1.7 | `adw-1-7` | Leap 16.0, Fedora 44, Debian 13 |
-| 1.5 | (baseline) | Ubuntu 24.04 |
-
-For RPM builds (`rustconn.spec`), feature flags are set via `%if` macros based on distro version.
-For DEB builds (`debian.rules`), `pkg-config --modversion libadwaita-1` detects the version at build time.
+`rustconn.spec` and `debian.rules` pick the `adw-1-*`, `gtk-4-*` and `vte-0-*`
+features at build time with `pkg-config --atleast-version`, newest rung first, and
+add `web-embedded` when `webkitgtk-6.0` is present. There is no distro table to
+keep in step: a distro that moves to a newer libadwaita, GTK or VTE gets the newer
+feature on its next rebuild. The rungs are listed in
+[packaging/obs/README.md](../packaging/obs/README.md#feature-flags).
+`scripts/check-feature-ladders.sh` (CI `i18n` job) compares the ladders of the
+packaging channels and fails when they disagree; the files it reads are listed
+at its top.
 
 ## Flathub Release (Semi-automated)
 
 Flathub updates are semi-automated. The `flathub-update.yml` workflow generates the
-necessary files, but the PR to Flathub must be created manually.
+necessary files, but the PR to Flathub must be created manually, by the
+maintainer: Flathub's generative AI policy keeps AI tools away from its manifests
+and pull requests ([packaging/AGENTS.md](../packaging/AGENTS.md#flathub-is-maintainer-only)).
 
 ```mermaid
 sequenceDiagram
@@ -260,7 +296,7 @@ sequenceDiagram
 
     Dev->>GH: Push tag vX.Y.Z
     GH->>GH: Generate cargo-sources.json
-    GH->>GH: Update manifest tag
+    GH->>GH: Set the manifest's tag and pin the tag's commit
     GH->>GH: Upload artifact: flathub-update-vX.Y.Z
 
     Dev->>Dev: Download artifact
@@ -292,6 +328,7 @@ These workflows are triggered only via `workflow_dispatch` for manual testing:
 |----------|---------|
 | `flatpak.yml` | Test Flatpak build without creating a release |
 | `snap.yml` | Test Snap build without publishing (dual-arch matrix: amd64 + arm64) |
+| `obs-update.yml` | Publish a given tag to OBS again with `scripts/obs-publish.sh`, for example after a failed `update-obs` |
 
 The snap build/verify steps live once in the reusable `snap-build.yml`
 (`workflow_call`). `snap.yml` calls it build-only; `release.yml`'s `build-snap`
@@ -300,21 +337,37 @@ release-attach. Edit the shared steps there, not in either caller.
 
 ## CLI Version Check (`check-cli-versions.yml`)
 
-Runs weekly (Monday 06:00 UTC) to check for updates to bundled CLI tools
-(kubectl, Tailscale, Cloudflare, Boundary, Teleport, Bitwarden, 1Password, Hoop.dev, TigerVNC).
+Runs weekly (Monday 06:00 UTC) and on demand. `scripts/check-cli-versions.sh`
+checks that the endpoints from which kubectl, Tailscale, Teleport, Boundary,
+Hoop.dev, the Bitwarden CLI and the 1Password CLI resolve their latest version at
+install time still answer, and whether TigerVNC, the one pinned component, has a
+newer release. The other components, cloudflared among them, are listed in the
+script with the reason they are not checked. When something needs attention, the
+workflow opens or updates a "CLI version updates available" issue.
+
+## Other Scheduled Workflows
+
+| Workflow | When | What it does |
+|----------|------|--------------|
+| `check-rsa-advisory.yml` | Mondays 06:00 UTC, on demand | `scripts/check-rsa-advisory.sh` re-checks the accepted RUSTSEC-2023-0071 (`rsa`, via IronRDP) and opens or updates an issue when its review is due |
+| `codeql.yml` | Pushes to `main`/`develop`, pull requests to `main`, Mondays 03:17 UTC | CodeQL analysis of the Rust code and the workflows |
 
 ## Files That Need Manual Updates at Release Time
 
-| File | What to update | Automated? |
-|------|---------------|-----------|
-| `Cargo.toml` | workspace version | Release Version hook |
-| `CHANGELOG.md` | Release notes | Manual |
-| `debian/changelog` | Debian changelog entry | Release Version hook |
-| `packaging/obs/debian.changelog` | OBS Debian changelog | CI (release.yml) |
-| `packaging/obs/rustconn.changes` | OBS RPM changelog | CI (release.yml) |
-| `packaging/obs/rustconn.spec` | Version field | CI (release.yml) |
-| `packaging/obs/debian.dsc` | Version + tarball name | CI (release.yml) |
-| `packaging/obs/_service` | Tag revision | CI (release.yml) |
-| `packaging/obs/AppImageBuilder.yml` | version field | CI (release.yml / obs-update.yml) |
-| `snap/snapcraft.yaml` | version field | Release Version hook |
-| `metainfo.xml` | `<release>` entry | Release Version hook |
+`PKG_FILES` in `scripts/release.sh` is the list of files that must carry the
+release version, and the release gate checks every one of them. No hook writes
+them.
+
+| File | What to update | How |
+|------|---------------|-----|
+| `CHANGELOG.md` | Release notes | By hand |
+| `Cargo.toml` | workspace version | `scripts/bump-version.sh X.Y.Z --write` |
+| Every file in `PKG_FILES` except the three changelogs below | the version string (for example the spec's `Version:`, `_service`'s revision, the Snap and Flatpak manifests, the version line of five docs) | `scripts/bump-version.sh X.Y.Z --write`. It writes the Flathub manifest too, so it is the maintainer's command; an agent runs it without `--write` |
+| `debian/changelog`, `packaging/obs/debian.changelog`, `packaging/obs/rustconn.changes` | a new entry | By hand, from `CHANGELOG.md` |
+| `packaging/obs/rustconn.spec` | a `%changelog` entry | By hand |
+| `rustconn/assets/io.github.totoshko88.RustConn.metainfo.xml` | a `<release>` entry | By hand |
+| `packaging/flathub/io.github.totoshko88.RustConn.yml` | `tag: vX.Y.Z` | The maintainer: `scripts/flathub-tag.sh X.Y.Z`, or the `--write` run above |
+| `packaging/flatpak/cargo-sources.json`, `packaging/flathub/cargo-sources.json` | regenerated after any `cargo update` | The maintainer: `scripts/sync-cargo-sources.sh` (`--check` only verifies) |
+
+The OBS copies are updated by `scripts/obs-publish.sh` after the tag, from these
+files (see [OBS Update Flow](#obs-update-flow)).
