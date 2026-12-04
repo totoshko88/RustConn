@@ -192,11 +192,46 @@ impl ServeManager {
 
 /// Turns the preferred serve transport on or off (Settings → Secrets toggle).
 ///
-/// Turning it off also shuts any running child down on the next lock/rebuild;
-/// turning it on lets the next vault op start one lazily.
+/// Turning it off also stops a running child, because the child holds the
+/// unlocked vault in its memory and keeping the vault out of a long-lived
+/// process is what switching the toggle off is for. It goes the way a screen
+/// lock stops it ([`stop_serve_on_lock`]): at once when idle, or by the vault op
+/// holding it as soon as that op returns. The session key stays, so nothing asks
+/// for the master password again. Turning it on lets the next vault op start a
+/// child lazily.
+///
+/// Called by [`auto_unlock`] with the toggle in force, and by the GUI when
+/// Settings is saved with the toggle off.
 #[cfg(feature = "bitwarden-serve")]
 pub fn set_serve_preferred(preferred: bool) {
-    BW_SERVE_PREFERRED.store(preferred, std::sync::atomic::Ordering::Relaxed);
+    if apply_serve_preference(
+        preferred,
+        &BW_SERVE_PREFERRED,
+        &BW_SERVE,
+        &BW_SERVE_STOP_PENDING,
+    ) {
+        tracing::info!("Bitwarden serve: stopped, the persistent CLI was switched off");
+    }
+}
+
+/// [`set_serve_preferred`] with the preference, the serve slot and the pending
+/// flag passed in, so tests do not share the process-wide child. Returns whether
+/// a child was stopped now.
+///
+/// The preference is stored before the stop, and that order is what keeps a new
+/// child from appearing behind the stop: an op that takes the slot after the
+/// stop's `try_lock` reads the preference again under the slot and falls back to
+/// a spawn (`try_serve_locked`), and an op that held the slot during the
+/// `try_lock` finds the pending flag when it lets go.
+#[cfg(feature = "bitwarden-serve")]
+fn apply_serve_preference(
+    preferred: bool,
+    preference: &std::sync::atomic::AtomicBool,
+    serve: &tokio::sync::Mutex<ServeManager>,
+    pending: &std::sync::atomic::AtomicBool,
+) -> bool {
+    preference.store(preferred, std::sync::atomic::Ordering::Relaxed);
+    !preferred && stop_serve_now_or_after_op(serve, pending)
 }
 
 /// Whether the serve transport is currently preferred.
@@ -208,8 +243,10 @@ pub fn is_serve_preferred() -> bool {
 
 /// Shuts down any running serve child and clears the session fallback latch.
 ///
-/// Called on lock, logout, backend rebuild and settings changes: the next vault
-/// op then starts a fresh child (if still preferred) with the current session.
+/// Called by [`lock_vault`] and [`logout`]: the next vault op then starts a
+/// fresh child (if still preferred) with the current session. Switching the
+/// toggle off goes through [`set_serve_preferred`] instead, which keeps the
+/// latch; so do the screen-lock and suspend stops ([`stop_serve_on_lock`]).
 #[cfg(feature = "bitwarden-serve")]
 pub async fn shutdown_serve() {
     let mut guard = BW_SERVE.lock().await;
@@ -1038,7 +1075,11 @@ impl BitwardenBackend {
         input: Option<&[u8]>,
         verb: &str,
     ) -> Option<SecretResult<String>> {
-        if manager.disabled {
+        // The preference is read again under the slot: the toggle may have gone
+        // off since the caller looked, and the stop in `set_serve_preferred`
+        // counts on no op starting a child once it has the slot
+        // (`apply_serve_preference`).
+        if manager.disabled || !is_serve_preferred() {
             return None;
         }
 
@@ -2584,9 +2625,10 @@ pub async fn auto_unlock(
 
     // Apply the persistent-CLI preference from the current settings. This is the
     // one choke point every startup and connect unlock passes through, so saving
-    // the Settings → Secrets toggle and reconnecting is enough to switch the
-    // transport; a toggle turned off also means the next lock/rebuild tears the
-    // serve child down (see `set_serve_preferred` / `shutdown_serve`).
+    // the Settings → Secrets toggle on and reconnecting is enough to switch the
+    // transport. Saving it off takes effect at once: the GUI calls
+    // `set_serve_preferred(false)` on save, which also stops a running serve
+    // child.
     set_serve_preferred(settings.bitwarden_persistent_cli);
 
     // One unlock at a time, process-wide. The GUI's startup unlock runs on a
@@ -3255,7 +3297,9 @@ Invalid master password.";
 mod serve_lock_tests {
     use std::sync::atomic::{AtomicBool, Ordering};
 
-    use super::{ServeManager, finish_pending_serve_stop, stop_serve_now_or_after_op};
+    use super::{
+        ServeManager, apply_serve_preference, finish_pending_serve_stop, stop_serve_now_or_after_op,
+    };
     use crate::secret::bitwarden_serve::ServeProcess;
 
     /// A slot holding a long-lived stand-in child, killed when the test drops it.
@@ -3329,6 +3373,58 @@ mod serve_lock_tests {
 
         assert!(stop_serve_now_or_after_op(&slot, &pending));
         assert!(slot.lock().await.disabled);
+    }
+
+    /// Switching **Keep the CLI running** off stops an idle child at once. It
+    /// used to run on, holding the unlocked vault, until RustConn quit, the
+    /// screen locked or the computer suspended.
+    #[tokio::test]
+    async fn switching_the_toggle_off_stops_an_idle_child() {
+        let slot = running_slot();
+        let preference = AtomicBool::new(true);
+        let pending = AtomicBool::new(false);
+
+        assert!(apply_serve_preference(false, &preference, &slot, &pending));
+        assert!(!preference.load(Ordering::Relaxed));
+        assert!(slot.lock().await.process.is_none());
+        assert!(
+            !pending.load(Ordering::SeqCst),
+            "nothing left for an op to do"
+        );
+    }
+
+    /// A child busy with a vault op when the toggle goes off is stopped by that
+    /// op as soon as it lets go of the slot, as on a screen lock.
+    #[tokio::test]
+    async fn switching_the_toggle_off_mid_op_leaves_the_stop_to_the_op() {
+        let slot = running_slot();
+        let preference = AtomicBool::new(true);
+        let pending = AtomicBool::new(false);
+
+        let held = slot.lock().await;
+        assert!(!apply_serve_preference(false, &preference, &slot, &pending));
+        assert!(!preference.load(Ordering::Relaxed));
+        assert!(
+            held.process.is_some(),
+            "the op's child is not pulled from under it"
+        );
+        drop(held);
+
+        assert!(finish_pending_serve_stop(&slot, &pending).await);
+        assert!(slot.lock().await.process.is_none());
+    }
+
+    /// Saving the toggle on, or on again, leaves a running child alone.
+    #[tokio::test]
+    async fn keeping_the_toggle_on_leaves_the_child_running() {
+        let slot = running_slot();
+        let preference = AtomicBool::new(true);
+        let pending = AtomicBool::new(false);
+
+        assert!(!apply_serve_preference(true, &preference, &slot, &pending));
+        assert!(preference.load(Ordering::Relaxed));
+        assert!(slot.lock().await.process.is_some());
+        assert!(!pending.load(Ordering::SeqCst));
     }
 }
 

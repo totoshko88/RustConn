@@ -2283,6 +2283,14 @@ impl AppState {
                 rustconn_core::secret::clear_bitwarden_session_state();
                 crate::vault_ops::invalidate_global_secret_cache();
             }
+            // "Keep the CLI running" saved off takes effect now, not at the next
+            // unlock: a `bw serve` started while it was on holds the unlocked
+            // vault in its memory, which is what the user switched it off to
+            // avoid, and this stops it. Saved on, it is still applied by the next
+            // unlock (`auto_unlock`), as before.
+            if !settings.secrets.bitwarden_persistent_cli {
+                rustconn_core::secret::set_serve_preferred(false);
+            }
         }
 
         // Keep the sync manager's settings copy in step (sync_dir, device
