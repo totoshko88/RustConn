@@ -12,11 +12,13 @@ use std::rc::Rc;
 use gtk4::prelude::*;
 use gtk4::{Align, Box as GtkBox, Label, Orientation, Overlay};
 use rustconn_core::models::{VncClientMode, VncConfig};
-use rustconn_core::protocol::{VncProtocol, detect_vnc_client, detect_vnc_viewer_name};
+use rustconn_core::protocol::{
+    HostInfo, VncProtocol, detect_vnc_client, detect_vnc_viewer_name, install_plan,
+};
 
 use super::{SessionError, SessionState};
 use crate::embedded_vnc::{EmbeddedVncWidget, VncConfig as EmbeddedVncConfig, VncConnectionState};
-use crate::i18n::i18n;
+use crate::i18n::{i18n, i18n_f};
 
 /// Callback type for state change notifications
 type StateCallback = Box<dyn Fn(SessionState) + 'static>;
@@ -311,18 +313,20 @@ impl VncSessionWidget {
         password: Option<&str>,
         config: &VncConfig,
     ) -> Result<(), SessionError> {
-        let viewer =
+        let launched = if let Some(viewer) =
             rustconn_core::protocol::resolve_vnc_viewer(config.vnc_viewer_override.as_deref())
-                .ok_or_else(|| {
-                    let client_info = Self::get_vnc_client_info();
-                    let hint = client_info.install_hint.unwrap_or_else(|| {
-                        "Install TigerVNC: sudo apt install tigervnc-viewer".to_string()
-                    });
-                    SessionError::connection_failed(format!("No VNC viewer installed. {hint}"))
-                })?;
+        {
+            self.spawn_external_viewer_with_config(&viewer, host, port, password, config)
+        } else {
+            // The callers only log the error, so the advice also goes out as a
+            // toast. It comes from the component registry, which knows this
+            // host's package manager.
+            let message = missing_viewer_message(HostInfo::detect());
+            crate::toast::show_error_toast_on_active_window(&message);
+            Err(SessionError::connection_failed(message))
+        };
 
-        // Try to spawn external VNC viewer with config
-        match self.spawn_external_viewer_with_config(&viewer, host, port, password, config) {
+        match launched {
             Ok(()) => {
                 *self.is_external.borrow_mut() = true;
                 *self.state.borrow_mut() = SessionState::Connected;
@@ -539,6 +543,44 @@ impl std::fmt::Debug for VncSessionWidget {
     }
 }
 
+/// Registry id of the viewers `resolve_vnc_viewer` picks from.
+const VNC_VIEWER_COMPONENT: &str = "vnc-viewer";
+
+/// What a session that has no external VNC viewer to fall back to tells the
+/// user, in the interface language.
+///
+/// The advice is the component registry's install plan for `host`: the command
+/// for its package manager, or the plan's note where there is none (macOS, an
+/// unknown distribution, a sandbox, a RHEL-family host).
+fn missing_viewer_message(host: HostInfo) -> String {
+    let Some(plan) = install_plan(VNC_VIEWER_COMPONENT, &host) else {
+        return i18n("No VNC viewer found. Install TigerVNC or Remmina.");
+    };
+    let commands: Vec<&str> = plan
+        .commands
+        .iter()
+        .map(|command| command.command)
+        .collect();
+    if commands.is_empty() {
+        let note = plan.note.as_deref().map(i18n).unwrap_or_default();
+        i18n_f("No VNC viewer found. {}", &[&note])
+    } else {
+        i18n_f(
+            "No VNC viewer found. Install one with: {}",
+            &[&commands.join("; ")],
+        )
+    }
+}
+
+/// Never called: makes the registry notes [`missing_viewer_message`] passes to
+/// `i18n()` visible to `xgettext`. These are the notes a native host gets; the
+/// ones the registry composes for a sandbox or a RHEL-family host have no msgid
+/// and are shown in English.
+fn _install_note_markers() {
+    i18n("Install tigervnc-viewer (tigervnc) package. Alternatives: gvncviewer, remmina, krdc");
+    i18n("Install a VNC viewer (RealVNC or TigerVNC), or use macOS Screen Sharing");
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -562,5 +604,42 @@ mod tests {
         let connected = SessionState::Connected;
         assert!(connected.can_transition_to(&SessionState::Disconnected));
         assert!(!connected.can_transition_to(&SessionState::Connecting));
+    }
+
+    /// The advice follows the host: the message used to say
+    /// `sudo apt install tigervnc-viewer` on every system, macOS included. The
+    /// two notes are the strings `_install_note_markers` gives a msgid.
+    #[test]
+    fn missing_viewer_message_follows_the_host() {
+        use rustconn_core::protocol::{HostArch, HostOs, PackageManager, SandboxKind};
+
+        let host = |os, package_manager, sandbox| HostInfo {
+            os,
+            package_manager,
+            sandbox,
+            rhel_family: false,
+            arch: HostArch::X86_64,
+        };
+        let native = SandboxKind::None;
+
+        assert_eq!(
+            missing_viewer_message(host(HostOs::Linux, Some(PackageManager::Apt), native)),
+            "No VNC viewer found. Install one with: sudo apt install tigervnc-viewer"
+        );
+        assert_eq!(
+            missing_viewer_message(host(HostOs::Linux, Some(PackageManager::Dnf), native)),
+            "No VNC viewer found. Install one with: sudo dnf install tigervnc"
+        );
+        assert_eq!(
+            missing_viewer_message(host(HostOs::Linux, None, native)),
+            "No VNC viewer found. Install tigervnc-viewer (tigervnc) package. Alternatives: gvncviewer, remmina, krdc"
+        );
+        assert_eq!(
+            missing_viewer_message(host(HostOs::MacOs, Some(PackageManager::Brew), native)),
+            "No VNC viewer found. Install a VNC viewer (RealVNC or TigerVNC), or use macOS Screen Sharing"
+        );
+        let flatpak = missing_viewer_message(host(HostOs::Linux, None, SandboxKind::Flatpak));
+        assert!(flatpak.starts_with("No VNC viewer found. "), "{flatpak}");
+        assert!(!flatpak.contains("sudo"), "{flatpak}");
     }
 }
