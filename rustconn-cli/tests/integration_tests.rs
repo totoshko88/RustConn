@@ -1874,6 +1874,107 @@ fn import_secure_crt_keeps_same_named_folders_apart() {
     assert_eq!(manager.load_groups().expect("load groups").len(), 4);
 }
 
+/// An imported folder with the name and place of a saved group goes into
+/// that group, which the import does not change, so its settings, its jump
+/// host included, apply to the sessions it takes in. The summary names each
+/// such group with the number of connections it received, also through a
+/// subgroup the import added. Imported again, the file adds nothing, so no
+/// group is named and neither file is written.
+#[test]
+fn import_names_the_saved_groups_that_received_connections() {
+    let temp_dir = TempDir::new().expect("Failed to create temp dir");
+    let config_dir = temp_dir.path().join("config");
+    std::fs::create_dir_all(&config_dir).expect("config dir");
+    let setup: [&[&str]; 2] = [
+        &["group", "create", "--name", "SiteA"],
+        &[
+            "group",
+            "edit",
+            "SiteA",
+            "--ssh-proxy-jump",
+            "bastion.example.com",
+        ],
+    ];
+    for args in setup {
+        let output = run_cli(args, Some(config_dir.as_path()));
+        assert!(output.status.success(), "{args:?}: {}", stderr_str(&output));
+    }
+    let sessions = temp_dir.path().join("Sessions");
+    for (folder, host) in [("SiteA", "a1"), ("SiteA/Routers", "r1"), ("SiteB", "b1")] {
+        let folder = sessions.join(folder);
+        std::fs::create_dir_all(&folder).expect("session folder");
+        std::fs::write(
+            folder.join(format!("{host}.ini")),
+            format!(
+                "S:\"Protocol Name\"=SSH2\nS:\"Hostname\"={host}.example.com\n\
+                 D:\"[SSH2] Port\"=00000016\n"
+            ),
+        )
+        .expect("write session");
+    }
+    let import = || {
+        let output = run_cli(
+            &[
+                "import",
+                "-f",
+                "secure-crt",
+                sessions.to_str().expect("utf8"),
+            ],
+            Some(config_dir.as_path()),
+        );
+        assert!(output.status.success(), "stderr: {}", stderr_str(&output));
+        stdout_str(&output)
+    };
+
+    // a1 lands in SiteA, r1 in the Routers group the import adds inside it;
+    // SiteB is new.
+    let first = import();
+    assert!(first.contains("New groups added: 2"), "Got: {first}");
+    assert!(
+        first.contains(
+            "Saved groups that received imported connections: 1\n    - SiteA: 2 connections\n"
+        ),
+        "Got: {first}"
+    );
+    assert!(first.contains("its jump host included"), "Got: {first}");
+    let site = rustconn_core::config::ConfigManager::with_config_dir(config_dir.clone())
+        .load_groups()
+        .expect("load groups")
+        .into_iter()
+        .find(|g| g.name == "SiteA" && g.parent_id.is_none())
+        .expect("SiteA is saved");
+    assert_eq!(site.ssh_proxy_jump.as_deref(), Some("bastion.example.com"));
+    assert_eq!(load_connection(&config_dir, "a1").group_id, Some(site.id));
+
+    // Every save replaces its file through a rename, which gives the file a
+    // new inode: the same inodes mean that nothing was written.
+    #[cfg(unix)]
+    let inodes = || {
+        use std::os::unix::fs::MetadataExt;
+        ["connections.toml", "groups.toml"].map(|file| {
+            std::fs::metadata(config_dir.join(file))
+                .expect("saved")
+                .ino()
+        })
+    };
+    #[cfg(unix)]
+    let before = inodes();
+    let second = import();
+    assert!(second.contains("New connections added: 0"), "Got: {second}");
+    assert!(second.contains("New groups added: 0"), "Got: {second}");
+    assert!(
+        second.contains("Saved groups that received imported connections: 0\n"),
+        "Got: {second}"
+    );
+    assert!(!second.contains("its jump host included"), "Got: {second}");
+    #[cfg(unix)]
+    assert_eq!(
+        inodes(),
+        before,
+        "an import that added nothing rewrote a file"
+    );
+}
+
 // ============================================================================
 // Kubernetes flags, complete `show`, switches that turn off (0.26.5)
 // ============================================================================

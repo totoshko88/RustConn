@@ -409,6 +409,7 @@ pub(super) fn cmd_import(
 
     let initial_count = existing_connections.len();
     let initial_group_count = existing_groups.len();
+    let saved_groups: HashSet<Uuid> = existing_groups.iter().map(|g| g.id).collect();
 
     let mut connections = import_result.connections;
     merge_imported_groups(&mut existing_groups, import_result.groups, &mut connections);
@@ -425,6 +426,11 @@ pub(super) fn cmd_import(
 
     let new_connections = existing_connections.len() - initial_count;
     let new_groups = existing_groups.len() - initial_group_count;
+    let received = saved_groups_receiving(
+        &existing_connections[initial_count..],
+        &existing_groups,
+        &saved_groups,
+    );
 
     // Merge snippets (native format only)
     let mut new_snippets = 0;
@@ -456,8 +462,73 @@ pub(super) fn cmd_import(
     println!("  New snippets added: {new_snippets}");
     println!("  Total connections: {}", existing_connections.len());
     println!("  Total groups: {}", existing_groups.len());
+    print_saved_groups_receiving(&received, &existing_groups);
 
     Ok(())
+}
+
+/// The saved groups that imported connections went to, each with how many,
+/// in the order they first appear.
+///
+/// `saved` holds the ids of the groups there were before the import. A
+/// connection counts for the first saved group up its chain of groups: its
+/// own group, or the saved group that a group the import added sits in. That
+/// group's settings, a jump host included, apply to the connection, since
+/// [`merge_imported_groups`] changes no saved group.
+// ponytail: a linear search of `received` per connection, fine for the few
+// groups an import reaches; a map if that ever grows.
+fn saved_groups_receiving(
+    added: &[Connection],
+    groups: &[ConnectionGroup],
+    saved: &HashSet<Uuid>,
+) -> Vec<(Uuid, usize)> {
+    let parents: HashMap<Uuid, Option<Uuid>> = groups.iter().map(|g| (g.id, g.parent_id)).collect();
+    let mut received: Vec<(Uuid, usize)> = Vec::new();
+    for conn in added {
+        // Up to the first saved group. A missing group or a parent loop ends
+        // the walk.
+        let mut seen = HashSet::new();
+        let mut current = conn.group_id;
+        let target = loop {
+            match current {
+                Some(id) if saved.contains(&id) => break Some(id),
+                Some(id) if seen.insert(id) => current = parents.get(&id).copied().flatten(),
+                _ => break None,
+            }
+        };
+        let Some(target) = target else {
+            continue;
+        };
+        match received.iter_mut().find(|(id, _)| *id == target) {
+            Some((_, count)) => *count += 1,
+            None => received.push((target, 1)),
+        }
+    }
+    received
+}
+
+/// Prints the result of [`saved_groups_receiving`], each group by its path.
+fn print_saved_groups_receiving(received: &[(Uuid, usize)], groups: &[ConnectionGroup]) {
+    println!(
+        "  Saved groups that received imported connections: {}",
+        received.len()
+    );
+    for (id, count) in received {
+        let noun = if *count == 1 {
+            "connection"
+        } else {
+            "connections"
+        };
+        println!(
+            "    - {}: {count} {noun}",
+            rustconn_core::sync::compute_group_path(*id, groups)
+        );
+    }
+    if !received.is_empty() {
+        println!(
+            "  A saved group's settings, its jump host included, apply to the connections it received."
+        );
+    }
 }
 
 /// Adds the imported groups to the saved ones and points the imported
@@ -628,6 +699,7 @@ fn cmd_import_auto(config_path: Option<&Path>, dry_run: bool) -> Result<(), CliE
 
     let initial_count = existing_connections.len();
     let initial_group_count = existing_groups.len();
+    let saved_groups: HashSet<Uuid> = existing_groups.iter().map(|g| g.id).collect();
 
     for source in &available {
         println!("Importing from {}...", source.display_name());
@@ -698,12 +770,18 @@ fn cmd_import_auto(config_path: Option<&Path>, dry_run: bool) -> Result<(), CliE
 
         let new_connections = existing_connections.len() - initial_count;
         let new_groups = existing_groups.len() - initial_group_count;
+        let received = saved_groups_receiving(
+            &existing_connections[initial_count..],
+            &existing_groups,
+            &saved_groups,
+        );
 
         println!("\nAuto-import results:");
         println!("  New connections added: {new_connections}");
         println!("  New groups added: {new_groups}");
         println!("  Total connections: {}", existing_connections.len());
         println!("  Total groups: {}", existing_groups.len());
+        print_saved_groups_receiving(&received, &existing_groups);
     }
 
     Ok(())
@@ -711,9 +789,12 @@ fn cmd_import_auto(config_path: Option<&Path>, dry_run: bool) -> Result<(), CliE
 
 #[cfg(test)]
 mod tests {
-    use rustconn_core::models::{Connection, ConnectionGroup};
+    use std::collections::HashSet;
 
-    use super::merge_imported_groups;
+    use rustconn_core::models::{Connection, ConnectionGroup};
+    use uuid::Uuid;
+
+    use super::{merge_imported_groups, saved_groups_receiving};
 
     fn conn_in(name: &str, group: &ConnectionGroup) -> Connection {
         let mut conn = Connection::new_ssh(name.to_string(), format!("{name}.example.com"), 22);
@@ -804,6 +885,39 @@ mod tests {
         assert_eq!(saved.len(), 2);
         assert_eq!(conns[0].group_id, Some(web.id));
         assert_eq!(conns[1].group_id, Some(prod.id));
+    }
+
+    /// The summary names each saved group that took in imported connections,
+    /// directly or through a group the import added inside it, since the
+    /// group's settings, a jump host included, apply to them.
+    #[test]
+    fn the_saved_groups_that_received_connections_are_counted() {
+        let site = ConnectionGroup::new("SiteA".into());
+        let lab = ConnectionGroup::new("Lab".into());
+        let imported_site = ConnectionGroup::new("SiteA".into());
+        let routers = ConnectionGroup::with_parent("Routers".into(), imported_site.id);
+        let new_top = ConnectionGroup::new("Spare".into());
+        let mut conns = vec![
+            conn_in("a1", &imported_site),
+            conn_in("r1", &routers),
+            conn_in("s1", &new_top),
+            Connection::new_ssh("loose".into(), "loose.example.com".into(), 22),
+            // A connection can name a saved group that the file does not carry.
+            conn_in("l1", &lab),
+        ];
+        let mut saved = vec![site.clone(), lab.clone()];
+        let before: HashSet<Uuid> = saved.iter().map(|g| g.id).collect();
+
+        merge_imported_groups(
+            &mut saved,
+            vec![imported_site, routers, new_top],
+            &mut conns,
+        );
+
+        assert_eq!(
+            saved_groups_receiving(&conns, &saved, &before),
+            [(site.id, 2), (lab.id, 1)]
+        );
     }
 
     /// Two imported groups that name each other as parent still end.
