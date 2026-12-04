@@ -316,9 +316,11 @@ sequenceDiagram
 5. Create a PR — Flathub CI will build and test automatically
 6. After CI passes, merge the PR — the update is published to Flathub
 
-Note: `flathub.json` has `automerge-flathubbot-prs: true`, so Flathub Bot PRs
-(triggered by `x-checker-data` in the manifest) are auto-merged after CI passes.
-However, `cargo-sources.json` still needs manual regeneration.
+Note: Flathub Bot PRs, which update the bundled modules that `x-checker-data` in the
+manifest tracks, are merged by hand. `packaging/flathub/flathub.json` sets
+`automerge-flathubbot-prs: true`, but Flathub reads `flathub.json` only from the
+app's Flathub repository, which holds just the manifest and `cargo-sources.json`, so
+the setting has no effect.
 
 ## Standalone Workflows (Manual Testing)
 
