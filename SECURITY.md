@@ -63,8 +63,9 @@ RustConn's data directory (`~/.local/share/rustconn/.machine-key` on a native
 install, file mode `0600`):
 
 - the **Encrypted file** backend (`credentials.enc`), which holds connection
-  passwords when you select it, when **Also read from the encrypted file** is
-  on, or when you answer **Save to This Computer** after a vault refused a save;
+  passwords when you select it or when you answer **Save to This Computer**
+  after a vault refused a save, and which RustConn also reads while **Also read
+  from the encrypted file** is on;
 - the `*_encrypted` fields in `config.toml`, which hold a vault's master
   password, token or passphrase when you choose **Encrypted file
   (machine-specific)** to remember it.
