@@ -218,8 +218,9 @@ pub struct SecretsPageWidgets {
     pub onepassword_token_entry: adw::PasswordEntryRow,
     /// 3-state credential storage selector for 1Password service account token.
     pub onepassword_storage_combo: adw::ComboRow,
-    /// Cached result of `which secret-tool` (populated by background detection)
-    pub secret_tool_available: Rc<RefCell<Option<bool>>>,
+    /// Whether the system keyring answered its probe (populated by background
+    /// detection; see [`SecretCliDetection::keyring_available`])
+    pub keyring_available: Rc<RefCell<Option<bool>>>,
     /// Backends whose keyring lookup came back empty at dialog-open time.
     ///
     /// Seeded by [`load_secret_settings`] and cleared per backend by the async
@@ -314,16 +315,16 @@ const fn index_to_storage(idx: u32) -> CredentialStorage {
 /// choice: "Don't save" / "Encrypted file (machine-specific)" /
 /// "System keyring (recommended)".
 ///
-/// The combo enforces availability of `secret-tool` for the keyring option:
-/// if the user picks "System keyring" while `secret_tool_available` is
-/// **confirmed false** (`Some(false)`), the selection is reverted to the
-/// previous one and `status_label` shows a warning. While detection is still
-/// pending (`None`), the selection is allowed — this prevents corruption of
-/// previously-saved config values loaded before async detection completes
-/// (issue #259).
+/// The combo enforces availability of the system keyring for the keyring
+/// option: if the user picks "System keyring" while `keyring_available` is
+/// **confirmed false** (`Some(false)`, the keyring did not answer its probe),
+/// the selection is reverted to the previous one and `status_label` shows a
+/// warning. While detection is still pending (`None`), the selection is
+/// allowed — this prevents corruption of previously-saved config values loaded
+/// before async detection completes (issue #259).
 fn make_storage_combo(
     title: &str,
-    secret_tool_available: Rc<RefCell<Option<bool>>>,
+    keyring_available: Rc<RefCell<Option<bool>>>,
     status_label: Label,
 ) -> adw::ComboRow {
     let model = StringList::new(&[
@@ -339,7 +340,7 @@ fn make_storage_combo(
         .build();
 
     // Track previous selection so we can revert if the user picks keyring
-    // while secret-tool is unavailable.
+    // while the keyring is unavailable.
     let previous: Rc<RefCell<u32>> = Rc::new(RefCell::new(STORAGE_NONE_INDEX));
     {
         let combo_clone = combo.clone();
@@ -347,17 +348,17 @@ fn make_storage_combo(
         combo.connect_selected_notify(move |c| {
             let new_sel = c.selected();
             // Only revert when detection has COMPLETED and confirmed that
-            // secret-tool is absent. While detection is pending (None) we
+            // the keyring did not answer. While detection is pending (None) we
             // allow the selection — the value came from a previously-saved
             // config that was already working (#259).
-            if new_sel == STORAGE_KEYRING_INDEX && *secret_tool_available.borrow() == Some(false) {
+            if new_sel == STORAGE_KEYRING_INDEX && *keyring_available.borrow() == Some(false) {
                 let revert_to = *previous_clone.borrow();
                 update_status_label(
                     &status_label,
-                    &i18n("System keyring unavailable — install libsecret (secret-tool)"),
+                    &i18n("No keyring service responding"),
                     "warning",
                 );
-                tracing::warn!("secret-tool not found, cannot use system keyring");
+                tracing::warn!("system keyring did not answer, cannot store the secret there");
                 // Revert without re-triggering this handler infinitely:
                 // selected_notify will still fire but the guard above is a
                 // no-op for non-keyring indices.
@@ -388,7 +389,7 @@ fn set_storage_combo_value(combo: &adw::ComboRow, storage: CredentialStorage) {
 
 /// Warns about keyring selections the machine turns out not to support.
 ///
-/// Runs once background detection reports that `secret-tool` is missing. The
+/// Runs once background detection reports that the keyring did not answer. The
 /// selections are deliberately left as they are: they came from a saved
 /// configuration, and rewriting them behind the user's back is exactly what
 /// destroyed the KeePassXC setting in issue
@@ -400,7 +401,7 @@ fn warn_about_unavailable_keyring(combos: &[(&adw::ComboRow, &Label)]) {
         if combo.selected() == STORAGE_KEYRING_INDEX {
             update_status_label(
                 status_label,
-                &i18n("System keyring unavailable — install libsecret (secret-tool)"),
+                &i18n("No keyring service responding"),
                 "warning",
             );
         }
@@ -1081,9 +1082,9 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
     let pass_version: Rc<RefCell<Option<String>>> = Rc::new(RefCell::new(None));
     let proton_pass_version: Rc<RefCell<Option<String>>> = Rc::new(RefCell::new(None));
 
-    // Cached secret-tool availability — populated by background detection thread.
-    // `None` = not yet checked, `Some(true/false)` = result known.
-    let secret_tool_available: Rc<RefCell<Option<bool>>> = Rc::new(RefCell::new(None));
+    // Whether the system keyring answered its probe — populated by the background
+    // detection thread. `None` = not yet checked, `Some(true/false)` = result known.
+    let keyring_available: Rc<RefCell<Option<bool>>> = Rc::new(RefCell::new(None));
 
     // Which backends the keyring could not supply a secret for. Seeded from the
     // saved configuration by `load_secret_settings` and cleared below whenever a
@@ -1136,7 +1137,7 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
     // exclusion logic). See `make_storage_combo` for behaviour.
     let bitwarden_storage_combo = make_storage_combo(
         &i18n("Save master password"),
-        secret_tool_available.clone(),
+        keyring_available.clone(),
         bitwarden_status_label.clone(),
     );
     bitwarden_group.add(&bitwarden_storage_combo);
@@ -1386,7 +1387,7 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
     // CheckButton pair plus mutual-exclusion logic).
     let onepassword_storage_combo = make_storage_combo(
         &i18n("Save token"),
-        secret_tool_available.clone(),
+        keyring_available.clone(),
         onepassword_status_label.clone(),
     );
     onepassword_group.add(&onepassword_storage_combo);
@@ -1503,7 +1504,7 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
     // (replaces the previous pair of CheckButtons + mutual-exclusion logic).
     let passbolt_storage_combo = make_storage_combo(
         &i18n("Save passphrase"),
-        secret_tool_available.clone(),
+        keyring_available.clone(),
         passbolt_status_label.clone(),
     );
     passbolt_group.add(&passbolt_storage_combo);
@@ -2071,7 +2072,7 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
     // then revert the user's choice with no explanation.
     let portable_storage_combo = make_storage_combo(
         &i18n("Save passphrase"),
-        Rc::clone(&secret_tool_available),
+        Rc::clone(&keyring_available),
         portable_status_label.clone(),
     );
     portable_group.add(&portable_storage_combo);
@@ -2424,7 +2425,7 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
     // logic).
     let kdbx_storage_combo = make_storage_combo(
         &i18n("Save password"),
-        secret_tool_available.clone(),
+        keyring_available.clone(),
         kdbx_status_label.clone(),
     );
     auth_group.add(&kdbx_storage_combo);
@@ -2944,7 +2945,7 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
         let pass_ver = pass_version.clone();
         let proton_ver = proton_pass_version.clone();
         let det_complete = detection_complete.clone();
-        let st_avail = secret_tool_available.clone();
+        let keyring_avail = keyring_available.clone();
         // Storage combos and their status labels, so a keyring selection loaded
         // from config can be flagged once detection lands (#259).
         let storage_combos_det = [
@@ -3006,8 +3007,9 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
                     *pass_ver.borrow_mut() = det.pass_version.clone();
                     *proton_ver.borrow_mut() = det.proton_pass_version.clone();
                     *det_complete.borrow_mut() = true;
-                    *st_avail.borrow_mut() = Some(det.secret_tool_available);
-                    if !det.secret_tool_available {
+                    let keyring_answered = det.keyring_available();
+                    *keyring_avail.borrow_mut() = Some(keyring_answered);
+                    if !keyring_answered {
                         // Until now the guard could not tell "no keyring" from
                         // "not asked yet", so a keyring selection restored from
                         // config was allowed through unremarked (#259).
@@ -3017,8 +3019,8 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
                             .collect();
                         warn_about_unavailable_keyring(&pairs);
                         tracing::warn!(
-                            "secret-tool not found; existing keyring selections were left \
-                             untouched and flagged in the Secrets tab"
+                            "system keyring did not answer; existing keyring selections were \
+                             left untouched and flagged in the Secrets tab"
                         );
                     }
                     // Keep the whole result: the Status row is recomputed from it
@@ -3181,7 +3183,7 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
         passbolt_root_search_row,
         onepassword_token_entry,
         onepassword_storage_combo,
-        secret_tool_available,
+        keyring_available,
         keyring_gaps,
         onepassword_cmd,
         pass_group,

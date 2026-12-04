@@ -7,10 +7,6 @@ use crate::i18n::{i18n, i18n_f};
 
 /// Results of background CLI detection for all secret backends
 #[derive(Clone)]
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "settings/flags struct mirrors persisted config 1:1; bools represent independent toggles, not a state machine"
-)]
 pub(crate) struct SecretCliDetection {
     pub keepassxc_version: Option<String>,
     pub bitwarden_installed: bool,
@@ -29,13 +25,25 @@ pub(crate) struct SecretCliDetection {
     pub pass_status: Option<(String, &'static str)>,
     pub proton_pass_version: Option<String>,
     pub proton_pass_status: Option<(String, &'static str)>,
-    /// Whether `secret-tool` binary is available (for keyring operations)
-    pub secret_tool_available: bool,
     /// Fine-grained availability of the platform system-keyring backend
     /// (libsecret/Secret Service on Linux/BSD, Keychain on macOS). Lets the
     /// Secrets tab show whether the keyring is genuinely usable, not just
     /// whether the client binary exists (#201).
     pub system_keyring_availability: rustconn_core::secret::BackendAvailability,
+}
+
+impl SecretCliDetection {
+    /// Whether a "System keyring" storage choice can be accepted.
+    ///
+    /// The answer is the keyring backend's own probe, the one the Status row
+    /// shows. The storage combos used to ask whether the `secret-tool` program
+    /// was installed, which the backend has not needed since it reached the
+    /// Secret Service in process through `oo7`: a working keyring was refused on
+    /// a system without the program (Debian and Ubuntu ship it separately, as
+    /// `libsecret-tools`), and macOS needed its own exception.
+    pub(crate) fn keyring_available(&self) -> bool {
+        self.system_keyring_availability == rustconn_core::secret::BackendAvailability::Available
+    }
 }
 
 /// Whether the selected backend can actually store and read a password.
@@ -307,7 +315,6 @@ fn run_detection(pass_store_dir: Option<&str>) -> SecretCliDetection {
         let passbolt = scope.spawn(detect_passbolt);
         let pass = scope.spawn(move || detect_pass(pass_store_dir));
         let proton_pass = scope.spawn(detect_proton_pass);
-        let secret_tool = scope.spawn(detect_secret_tool);
         let keyring_avail = scope.spawn(detect_system_keyring_availability);
 
         let keepassxc_version = keepassxc.join().unwrap_or_default();
@@ -333,16 +340,9 @@ fn run_detection(pass_store_dir: Option<&str>) -> SecretCliDetection {
             passbolt.join().unwrap_or_default();
         let (pass_version, pass_status) = pass.join().unwrap_or_default();
         let (proton_pass_version, proton_pass_status) = proton_pass.join().unwrap_or_default();
-        let secret_tool_available = secret_tool.join().unwrap_or_default();
         let system_keyring_availability = keyring_avail
             .join()
             .unwrap_or(rustconn_core::secret::BackendAvailability::ServiceUnavailable);
-        // macOS has no `secret-tool`: "System keyring" is the Keychain, reached
-        // through Security.framework. Gating the keyring choice on the binary
-        // reverted every such selection there and logged a false warning.
-        #[cfg(target_os = "macos")]
-        let secret_tool_available = secret_tool_available
-            || system_keyring_availability == rustconn_core::secret::BackendAvailability::Available;
 
         SecretCliDetection {
             keepassxc_version,
@@ -362,7 +362,6 @@ fn run_detection(pass_store_dir: Option<&str>) -> SecretCliDetection {
             pass_status,
             proton_pass_version,
             proton_pass_status,
-            secret_tool_available,
             system_keyring_availability,
         }
     })
@@ -687,11 +686,6 @@ pub(super) fn detect_proton_pass() -> (Option<String>, Option<(String, &'static 
         None => (i18n("Error checking status"), "error"),
     };
     (Some(version), Some(status))
-}
-
-/// Checks `secret-tool` availability (for system keyring operations)
-fn detect_secret_tool() -> bool {
-    rustconn_core::which::is_available("secret-tool")
 }
 
 /// Probes the platform system-keyring backend for fine-grained availability.
@@ -1030,6 +1024,47 @@ mod readiness_tests {
                 );
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod keyring_choice_tests {
+    use rustconn_core::secret::BackendAvailability;
+
+    use super::SecretCliDetection;
+
+    /// A detection in which only the system keyring probe says anything.
+    fn keyring_probe(system_keyring_availability: BackendAvailability) -> SecretCliDetection {
+        SecretCliDetection {
+            keepassxc_version: None,
+            bitwarden_installed: false,
+            bitwarden_cmd: String::new(),
+            bitwarden_version: None,
+            bitwarden_status: None,
+            onepassword_installed: false,
+            onepassword_cmd: String::new(),
+            onepassword_version: None,
+            onepassword_status: None,
+            passbolt_installed: false,
+            passbolt_version: None,
+            passbolt_status: None,
+            passbolt_server_url: None,
+            pass_version: None,
+            pass_status: None,
+            proton_pass_version: None,
+            proton_pass_status: None,
+            system_keyring_availability,
+        }
+    }
+
+    /// The storage combos accept "System keyring" when the keyring answered its
+    /// probe, and refuse it only when it did not. The detection has no
+    /// `secret-tool` field to consult any more, so nothing on `PATH` takes part.
+    #[test]
+    fn the_keyring_choice_follows_the_keyring_probe() {
+        assert!(keyring_probe(BackendAvailability::Available).keyring_available());
+        assert!(!keyring_probe(BackendAvailability::ServiceUnavailable).keyring_available());
+        assert!(!keyring_probe(BackendAvailability::ClientMissing).keyring_available());
     }
 }
 

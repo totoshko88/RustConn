@@ -4323,7 +4323,7 @@ Also in this group: **Auto-hide the sidebar on connect**, and **Open tunnelled b
 - **Proton Pass Settings:** account status and a sign-in button that runs `pass-cli login` in a terminal. Items live in a vault named **RustConn**, created on the first save. In the Flatpak and the Snap the button opens a terminal inside RustConn instead, see [Proton Pass Not Working](#proton-pass-not-working)
 - **Pass Settings:** CLI detection, custom `PASSWORD_STORE_DIR`, GPG-encrypted files
 - **KeePassXC KDBX Settings:** Database path, key file, password/key file authentication. The KeePass group also carries its own **Read-only mode** and **Search from vault root** switches: *Search from vault root* widens a lookup to the whole database when a credential is not found at RustConn's scoped `RustConn/` path (reading only — saves stay scoped, so this can never reintroduce a doubled-prefix write), which is how it reaches entries you created by hand or imported from another tool. *Read-only mode* is recorded and honoured where KeePass is written through the backend chain; note the main credential-resolution path that runs on connect only ever reads a KeePass entry, so there is nothing for read-only to block there — it is a safeguard for the write paths, not the connect path. **YubiKey / Challenge-Response:** when the database is secured with a hardware key, RustConn shows a "touch your key" banner while `keepassxc-cli` waits for the touch — on connect and password load as well as on save (0.23.0).
-- **System Keyring Requirements:** Requires `libsecret-tools` (`secret-tool` binary)
+- **System Keyring Requirements:** a running Secret Service (GNOME Keyring, KDE Wallet), which RustConn reaches itself over D-Bus, so the `secret-tool` program is not needed; on macOS, the Keychain. A **System keyring** choice in a backend's save setting is refused while no keyring answers
 - **Installed Password Managers** — Auto-detected managers with versions
 
 **SSH Agent group:** Status (running/stopped with socket path), Loaded Keys (with remove option), Available Keys (keys in `~/.ssh/` with add option). A key added here has no lifetime and stays off RustConn's list of keys to remove, so RustConn does not remove it on exit, lock or suspend.
@@ -5200,10 +5200,10 @@ Quick checklist:
 
 ### System Keyring Not Working
 
-1. Install `libsecret-tools`: `sudo apt install libsecret-tools` or `sudo dnf install libsecret`
-2. Verify: `secret-tool --version`
-3. Ensure a Secret Service provider is running (GNOME Keyring, KDE Wallet)
-4. Flatpak: `secret-tool` is bundled — ensure desktop has a Secret Service provider
+1. Ensure a Secret Service provider is running and unlocked (GNOME Keyring, KDE Wallet). RustConn talks to it over D-Bus itself and does not need the `secret-tool` program
+2. Flatpak: the provider has to run in your desktop session on the host
+3. Snap: `sudo snap connect rustconn:password-manager-service`
+4. Settings → Secrets reports "No keyring service responding" while no provider answers. To look at the stored items yourself, `secret-tool search application rustconn` lists them (`libsecret-tools` on Debian and Ubuntu)
 
 ### Passbolt Not Working
 

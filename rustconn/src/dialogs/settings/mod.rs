@@ -1742,7 +1742,7 @@ impl SettingsDialog {
                 passbolt_root_search_row: passbolt_root_search_row_clone.clone(),
                 onepassword_token_entry: onepassword_token_entry_clone.clone(),
                 onepassword_storage_combo: onepassword_storage_combo_clone.clone(),
-                secret_tool_available: Rc::new(RefCell::new(None)), // dummy, не використовується при збиранні
+                keyring_available: Rc::new(RefCell::new(None)), // dummy, не використовується при збиранні
                 keyring_gaps: keyring_gaps_clone.clone(), // not read by collect; kept truthful
                 pass_group: adw::PreferencesGroup::new(), // dummy, не використовується при збиранні
                 pass_store_dir_entry: pass_store_dir_entry_clone.clone(),

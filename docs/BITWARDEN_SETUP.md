@@ -199,7 +199,7 @@ Unlocking happens here too — that is [Step 3](#step-3-unlock-the-vault). The s
 
 To unlock the vault automatically on startup, set **Save master password** in the Bitwarden group to one of:
 
-- **System keyring (recommended)** — stores the master password in the Secret Service (GNOME Keyring, KDE Wallet), which RustConn reaches itself, without `secret-tool`; on macOS, in the login Keychain. On Linux this choice is accepted only when the `secret-tool` program is installed (the `libsecret-tools` package on Debian and Ubuntu); without it the row goes back to the previous choice — see [Troubleshooting](#system-keyring-unavailable--install-libsecret-secret-tool).
+- **System keyring (recommended)** — stores the master password in the Secret Service (GNOME Keyring, KDE Wallet), which RustConn reaches itself, without `secret-tool`; on macOS, in the login Keychain. The choice is accepted when the keyring answers RustConn's check; when it does not, the row goes back to the previous choice — see [Troubleshooting](#no-keyring-service-responding).
 - **Encrypted file (machine-specific)** — stores the master password in RustConn's settings, encrypted with AES-256-GCM under a key derived (Argon2id) from a key tied to this machine.
 - **Don't save** — the default. Enter the master password and press **Unlock** after each start.
 
@@ -292,14 +292,16 @@ The vault needs to be unlocked before RustConn can access passwords.
 
 If **Unlock** reports `Not logged in` rather than `Invalid password`, the vault is not locked — nothing is logged in to it. See the entry above.
 
-### "System keyring unavailable — install libsecret (secret-tool)"
+### "No keyring service responding"
 
-Settings → Secrets shows this next to **Unlock** when you set **Save master password** to **System keyring (recommended)** and the `secret-tool` program is not installed, and it puts the previous choice back. The log line is `secret-tool not found, cannot use system keyring`. RustConn stores the password without `secret-tool`, but on Linux this setting checks for the program before it accepts the choice.
+Settings → Secrets shows this next to **Unlock** when you set **Save master password** to **System keyring (recommended)** and no keyring answered RustConn's check — on Linux the Secret Service, on macOS the Keychain — and it puts the previous choice back. A keyring choice saved earlier stays as it is and shows the same warning. The log line is `system keyring did not answer, cannot store the secret there`. The `secret-tool` program plays no part: RustConn talks to the Secret Service itself.
 
-- **Debian/Ubuntu:** `sudo apt install libsecret-tools`
-- **Fedora:** `sudo dnf install libsecret`
-- **Arch:** `sudo pacman -S libsecret`
-- **Flatpak:** RustConn no longer bundles `secret-tool`, and a copy installed on the host is not visible inside the sandbox. Choose **Encrypted file (machine-specific)** instead.
+- **Linux:** start a Secret Service provider and unlock it — GNOME Keyring (`gnome-keyring`), or KDE Wallet with its Secret Service integration enabled.
+- **Flatpak:** the sandbox reaches the Secret Service of your desktop session, so the provider has to run on the host.
+- **Snap:** connect the interface: `sudo snap connect rustconn:password-manager-service`.
+- Without a keyring, choose **Encrypted file (machine-specific)** instead.
+
+Close Settings and open it again to repeat the check; for up to 30 seconds after the last check, Settings shows the earlier answer.
 
 ### Vault shows "unlocked" in UI but operations fail
 

@@ -155,14 +155,6 @@ backend in **Settings → Secrets**: **Encrypted file** needs neither a daemon n
 a CLI, and KeePassXC, Bitwarden, 1Password, Passbolt, Proton Pass and pass each
 use their own CLI — see [USER_GUIDE.md](USER_GUIDE.md).
 
-To keep the master password of one of those CLI backends in the keyring,
-Settings ▸ Secrets also wants the `secret-tool` program and refuses the
-**System keyring** choice without it:
-
-```bash
-sudo apt install libsecret-tools
-```
-
 ## Step 5 — Launch
 
 From the Ubuntu terminal:
