@@ -104,7 +104,9 @@ BuildRequires:  gettext-devel
 # package name (the shared library lives in `libadwaita-1-0`).
 %if 0%{?suse_version}
 Requires:       gtk4 >= 4.14
-Requires:       vte >= 0.74
+# The build floor above, pkgconfig(vte-2.91-gtk4) >= 0.76: a binary built
+# against VTE 0.76 needs at least that at run time.
+Requires:       vte >= 0.76
 Requires:       openssh-clients
 %endif
 
