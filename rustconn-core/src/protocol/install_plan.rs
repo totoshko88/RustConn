@@ -589,9 +589,11 @@ mod tests {
         assert!(!note.contains("with its package manager"), "{note}");
     }
 
-    /// The two Flatpak notes above describe the manifests: both build GNU
-    /// inetutils with its telnet client, and neither builds mosh. A manifest
-    /// change that breaks either has to change `note_for` as well.
+    /// The two Flatpak notes above describe the manifests: each of them (the
+    /// Flathub one, and the release and local-build ones in
+    /// `packaging/flatpak/`) builds GNU inetutils with its telnet client, and
+    /// none builds mosh. A manifest change that breaks either has to change
+    /// `note_for` as well.
     #[test]
     fn flatpak_telnet_and_mosh_notes_match_the_manifests() {
         /// Every module of a manifest, nested modules included.
@@ -612,6 +614,7 @@ mod tests {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         for manifest in [
             "packaging/flatpak/io.github.totoshko88.RustConn.yml",
+            "packaging/flatpak/io.github.totoshko88.RustConn.local.yml",
             "packaging/flathub/io.github.totoshko88.RustConn.yml",
         ] {
             let text = std::fs::read_to_string(root.join(manifest)).expect("readable manifest");
