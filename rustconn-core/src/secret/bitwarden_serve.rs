@@ -175,6 +175,12 @@ impl ServeProcess {
             .arg(port.to_string());
         // Never --disable-origin-protection: the CSRF guard is what keeps a
         // malicious local page from driving the vault through this port.
+        //
+        // The session key goes in the environment, never as `--session`: argv is
+        // world-readable through /proc/PID/cmdline, and `bw` has no stdin channel
+        // for the key. A documented exception to the stdin rule (AGENTS.md): only
+        // this user and root can read the child's environment, but whatever
+        // `bw serve` starts inherits the variable.
         if let Some(session) = session_key {
             cmd.env("BW_SESSION", session.expose_secret());
         }

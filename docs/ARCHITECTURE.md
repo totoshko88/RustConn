@@ -794,6 +794,15 @@ pub struct Credentials {
   command or in a pre-connect / post-disconnect task is substituted into the
   `sh -c` argument, so it is visible in the process list while the command runs.
   Only the echoed copy of the command is masked.
+- *Secrets in a child's environment.* `bw unlock` gets the master password as
+  `BW_PASSWORD` (named by `--passwordenv`), every `bw` call and `bw serve` get
+  the session key as `BW_SESSION`, `bw login --apikey` gets the API key as
+  `BW_CLIENTID` and `BW_CLIENTSECRET`, and `op` gets a service account token as
+  `OP_SERVICE_ACCOUNT_TOKEN`. None of these CLIs reads the value from stdin
+  except at an interactive prompt, and argv is readable by every user. Only the
+  same user and root can read a process's environment (`/proc/<pid>/environ` on
+  Linux), but the CLI's own children inherit it. `${password}` reaches a Zero
+  Trust Generic command the same way, as `RUSTCONN_PASSWORD` (above).
 
 ### Secret Backend Abstraction
 

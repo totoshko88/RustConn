@@ -81,12 +81,18 @@ never a macOS-only crate. A pre-write hook blocks both violations; do not rely o
   (`rdp_client/client/connection.rs`), because `ironrdp-mstsgu` needs an owned
   `String`; a VNC password written as a mode-0600 `vncpasswd` file (DES
   obfuscation, not encryption) in `secret_file_dir()` for TigerVNC-family
-  external viewers, removed when `VncPasswordFile` drops (`protocol/vnc.rs`)
+  external viewers, removed when `VncPasswordFile` drops (`protocol/vnc.rs`);
   `rustconn-cli secret set --password <value>`, a deprecated flag that puts the
   password on RustConn's own argv and warns at run time (`--password-stdin` is the
   safe form); secret variables other than `${password}` used in a Zero Trust
   Generic command or a connection task, which are expanded into the `sh -c`
-  argument the user wrote
+  argument the user wrote; secrets handed to a child in its environment, which
+  only the same user and root can read but the child's own children inherit:
+  `BW_PASSWORD` (`bw unlock --passwordenv`), `BW_SESSION` (each `bw` call and
+  `bw serve`), `BW_CLIENTID`/`BW_CLIENTSECRET` (`bw login --apikey`) and
+  `OP_SERVICE_ACCOUNT_TOKEN` (`op`), none of which the CLI reads from stdin
+  except at an interactive prompt, and `RUSTCONN_PASSWORD` (`${password}` in a
+  Zero Trust Generic command)
 - Errors → `thiserror::Error`. No `unwrap()`/`expect()` outside tests
 - Logging → `tracing`, never `println!`/`eprintln!`
 - Every user-facing string in `rustconn` → `i18n()` / `i18n_f()` with `{}`

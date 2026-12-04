@@ -909,6 +909,10 @@ impl BitwardenBackend {
     ///
     /// The session key is passed via `BW_SESSION` environment variable instead
     /// of `--session` CLI argument to avoid exposure in `/proc/PID/cmdline`.
+    /// `bw` takes the key from nowhere else: it has no stdin channel for it. A
+    /// documented exception to the stdin rule (AGENTS.md): only this user and
+    /// root can read the child's environment, but whatever `bw` starts inherits
+    /// the variable.
     fn build_command(&self, args: &[&str]) -> Command {
         let mut cmd = Command::new(&self.bw_cmd);
         cmd.env("PATH", crate::cli_download::get_extended_path());
@@ -2055,7 +2059,11 @@ fn redact_session_keys(stderr: &str) -> String {
 ///
 /// The password travels as `BW_PASSWORD` and is named to `bw` with
 /// `--passwordenv`, never as an argument: argv is world-readable through
-/// `/proc/PID/cmdline`.
+/// `/proc/PID/cmdline`. Not on stdin either, which `bw unlock` reads only by
+/// answering its interactive prompt; that is the third strategy in
+/// [`unlock_vault_sync`], kept for a CLI without `--passwordenv`. A documented
+/// exception to the stdin rule (AGENTS.md): only this user and root can read
+/// the child's environment, but whatever `bw` starts inherits the variable.
 ///
 /// `--nointeraction` is passed here but deliberately *not* by the stdin strategy
 /// in [`unlock_vault_sync`], which needs `bw` to read the interactive password
@@ -2287,6 +2295,11 @@ pub async fn lock_vault() -> SecretResult<()> {
 ///
 /// This is the recommended method for automated workflows and CI/CD pipelines.
 /// Uses `BW_CLIENTID` and `BW_CLIENTSECRET` environment variables as documented.
+/// `bw login --apikey` reads the key from these two variables or asks for it at
+/// an interactive prompt, and argv is world-readable through
+/// `/proc/PID/cmdline`. A documented exception to the stdin rule (AGENTS.md):
+/// only this user and root can read the child's environment, but whatever `bw`
+/// starts inherits the variables.
 ///
 /// After login, you must still call `unlock_vault()` to access vault data.
 ///
