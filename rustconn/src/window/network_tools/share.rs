@@ -55,7 +55,9 @@ struct ActiveQuic {
 /// the GUI thread's thread-local runtime; this one lives for the process.
 static QUIC_RUNTIME: OnceLock<Result<tokio::runtime::Runtime, String>> = OnceLock::new();
 
-fn quic_runtime() -> Result<&'static tokio::runtime::Runtime, String> {
+/// The process-wide runtime of [`QUIC_RUNTIME`]. The HTTP relay and the TFTP
+/// server run on it too, since they also outlive the call that starts them.
+pub(super) fn quic_runtime() -> Result<&'static tokio::runtime::Runtime, String> {
     QUIC_RUNTIME
         .get_or_init(|| tokio::runtime::Runtime::new().map_err(|e| e.to_string()))
         .as_ref()

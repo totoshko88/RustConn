@@ -6,13 +6,13 @@ use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 
 use adw::prelude::*;
-use gtk4::gio;
 use gtk4::prelude::*;
+use gtk4::{gio, glib};
 use libadwaita as adw;
 use rustconn_core::transfer::tftp::{TftpError, TftpServer};
 
+use super::share::quic_runtime;
 use super::{Access, access_widgets, show_error};
-use crate::async_utils::with_runtime;
 use crate::i18n::{i18n, i18n_f};
 
 thread_local! {
@@ -140,30 +140,61 @@ fn choose_tftp_bind(window: &adw::ApplicationWindow, root: PathBuf) {
 }
 
 /// Starts the server and shows its address, or explains why port 69 failed.
+///
+/// The bind runs on the network tools' process-wide runtime and is awaited on
+/// the main loop, so the window never blocks on it. That runtime, not the GTK
+/// thread's `with_runtime` one, because the serve loop the bind spawns has to
+/// outlive this call.
 fn start_tftp(window: &adw::ApplicationWindow, root: PathBuf, bind: SocketAddr) {
-    let server = match with_runtime(|rt| rt.block_on(TftpServer::start(bind, root))) {
-        Ok(Ok(server)) => server,
-        Ok(Err(e)) => {
-            let body = tftp_bind_error(&e, bind.port());
-            show_error(window, &i18n("Could not start TFTP server"), &body);
-            return;
-        }
+    let started = match quic_runtime() {
+        Ok(runtime) => runtime.spawn(TftpServer::start(bind, root)),
         Err(e) => {
             show_error(window, &i18n("Could not start TFTP server"), &e);
             return;
         }
     };
-    let address = server.local_addr().to_string();
-    ACTIVE_TFTP.with(|cell| {
-        if let Some(old) = cell.borrow_mut().replace(server) {
-            let _ = with_runtime(|rt| rt.block_on(old.stop()));
+    let win = window.downgrade();
+    glib::spawn_future_local(async move {
+        let body = match started.await {
+            Ok(Ok(server)) => {
+                let address = server.local_addr().to_string();
+                ACTIVE_TFTP.with(|cell| {
+                    if let Some(old) = cell.borrow_mut().replace(server) {
+                        stop_tftp_server(old);
+                    }
+                });
+                if let Some(win) = win.upgrade() {
+                    show_tftp_running(&win, &address);
+                }
+                return;
+            }
+            Ok(Err(e)) => tftp_bind_error(&e, bind.port()),
+            // The start task panicked or was cancelled.
+            Err(e) => e.to_string(),
+        };
+        if let Some(win) = win.upgrade() {
+            show_error(&win, &i18n("Could not start TFTP server"), &body);
         }
     });
+}
+
+/// Stops `server` on the runtime it runs on, without blocking the caller.
+fn stop_tftp_server(server: TftpServer) {
+    match quic_runtime() {
+        Ok(runtime) => {
+            runtime.spawn(server.stop());
+        }
+        Err(error) => tracing::warn!(%error, "tftp: no runtime to stop the server"),
+    }
+}
+
+/// Shows the address the server listens on, with Copy Address and Stop Server.
+fn show_tftp_running(window: &adw::ApplicationWindow, address: &str) {
     let dialog = adw::AlertDialog::builder()
         .heading(i18n("TFTP server running"))
         .body(&i18n_f(
             "Read-only TFTP is listening on {} for the chosen folder.",
-            &[&address],
+            &[address],
         ))
         .default_response("close")
         .close_response("close")
@@ -172,7 +203,7 @@ fn start_tftp(window: &adw::ApplicationWindow, root: PathBuf, bind: SocketAddr) 
     dialog.add_response("stop", &i18n("Stop Server"));
     dialog.add_response("close", &i18n("Close"));
     let win2 = window.downgrade();
-    let address_for_copy = address.clone();
+    let address_for_copy = address.to_owned();
     dialog.connect_response(None, move |_, response| match response {
         "copy" => {
             if let Some(win) = win2.upgrade() {
@@ -182,7 +213,7 @@ fn start_tftp(window: &adw::ApplicationWindow, root: PathBuf, bind: SocketAddr) 
         }
         "stop" => {
             if let Some(server) = ACTIVE_TFTP.with(|cell| cell.borrow_mut().take()) {
-                let _ = with_runtime(|rt| rt.block_on(server.stop()));
+                stop_tftp_server(server);
             }
         }
         _ => {}
