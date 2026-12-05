@@ -3175,3 +3175,35 @@ mod kdbx_copy_tests {
         assert_eq!(fake.has(OLD, "B/two (ssh)").as_deref(), Some("p2"));
     }
 }
+
+#[cfg(all(test, feature = "secret-management"))]
+mod promotion_tests {
+    use rustconn_core::config::ConfigManager;
+    use rustconn_core::models::{Connection, PasswordSource};
+
+    use super::promote_password_source_to_vault;
+
+    /// The promotion that `secret set` and `add --password-stdin` make bumps
+    /// the connection's `updated_at`. The merged save gives a connection that
+    /// another process changed meanwhile to the newer stamp, so without the
+    /// bump the promotion would be lost to that edit and the stored password
+    /// never read.
+    #[test]
+    fn a_promotion_to_the_vault_bumps_updated_at() {
+        let dir = tempfile::tempdir().unwrap();
+        let config = ConfigManager::with_config_dir(dir.path().to_path_buf());
+        let mut conn = Connection::new_ssh("db".into(), "db.example.com".into(), 22);
+        conn.updated_at = chrono::DateTime::UNIX_EPOCH;
+        // Saved through `Loaded`, not a plain save: the source scan in `util`
+        // reads all of this file, whose test modules name the feature in
+        // their `cfg`.
+        let (_, loaded) = crate::util::connections_to_edit(&config).unwrap();
+        loaded.save(&config, std::slice::from_ref(&conn)).unwrap();
+
+        assert!(promote_password_source_to_vault(&config, conn.id).unwrap());
+
+        let saved = config.load_connections().unwrap();
+        assert_eq!(saved[0].password_source, PasswordSource::Vault);
+        assert!(saved[0].updated_at > conn.updated_at, "the stamp was kept");
+    }
+}

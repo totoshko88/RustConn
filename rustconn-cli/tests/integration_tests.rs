@@ -2694,3 +2694,51 @@ fn group_create_edit_and_show_carry_the_jump_host_choice() {
     );
     assert!(!bad.status.success());
 }
+
+/// `group add-connection`, `group remove-connection` and `group edit` bump
+/// the `updated_at` of what they change. The merged save gives a connection
+/// or group that another process changed meanwhile to the newer stamp, so
+/// without the bump the command would lose its change to that edit and still
+/// report success.
+#[test]
+fn group_commands_bump_the_updated_at_of_what_they_change() {
+    use rustconn_core::config::ConfigManager;
+    let temp_dir = TempDir::new().expect("Failed to create temp dir");
+    let dir = temp_dir.path();
+    let group_stamp = || {
+        ConfigManager::with_config_dir(dir.to_path_buf())
+            .load_groups()
+            .expect("load groups")
+            .into_iter()
+            .find(|g| g.name == "prod")
+            .expect("prod is saved")
+            .updated_at
+    };
+    let membership = |command: &str| {
+        add_ok(
+            &["group", command, "--group", "prod", "--connection", "web"],
+            dir,
+        );
+    };
+    add_ok(&["group", "create", "--name", "prod"], dir);
+    add_ok(&["add", "--name", "web", "--host", "web.example.com"], dir);
+
+    let created = load_connection(dir, "web").updated_at;
+    membership("add-connection");
+    let added = load_connection(dir, "web");
+    assert!(added.group_id.is_some(), "web was not added to prod");
+    assert!(added.updated_at > created, "add-connection kept {created}");
+
+    membership("remove-connection");
+    let removed = load_connection(dir, "web");
+    assert_eq!(removed.group_id, None);
+    assert!(
+        removed.updated_at > added.updated_at,
+        "remove-connection kept {}",
+        added.updated_at
+    );
+
+    let before = group_stamp();
+    add_ok(&["group", "edit", "prod", "--description", "web tier"], dir);
+    assert!(group_stamp() > before, "group edit kept {before}");
+}
