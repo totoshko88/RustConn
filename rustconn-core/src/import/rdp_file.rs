@@ -249,19 +249,19 @@ impl RdpFileImporter {
     /// connection it was taken from, so a caller tells a reopen (the id is
     /// saved) from a first open (it is not).
     ///
-    /// Taken from the file: the domain and the RDP settings the importer
-    /// reads (the fields in the module notes) except the gateway, NLA and
-    /// RemoteApp ones. A setting the file leaves out gets the value a first
-    /// import gives it. So the session and the question before a file shares
-    /// a device both follow the file, and an edit to the file applies on the
+    /// Taken from the file: the RDP settings the importer reads (the fields in
+    /// the module notes) except the domain and the gateway, NLA and RemoteApp
+    /// ones. A setting the file leaves out gets the value a first import
+    /// gives it. So the session and the question before a file shares a
+    /// device both follow the file, and an edit to the file applies on the
     /// next open, while a change made in RustConn to one of these settings is
     /// overwritten.
     ///
     /// Kept as saved: the name, group, tags, credentials and every setting no
     /// `.rdp` file holds, such as the client, the performance and certificate
-    /// options, shared folders and the jump host. The gateway, NLA and
-    /// RemoteApp settings are kept too, so a file sets them on its first open
-    /// only and cannot redirect the saved password to another gateway. A
+    /// options, shared folders and the jump host. The domain and the gateway,
+    /// NLA and RemoteApp settings are kept too, so a file sets them on its
+    /// first open only and cannot redirect the saved password's sign-in. A
     /// file whose settings the saved connection already has gives it back as
     /// it is.
     #[must_use]
@@ -311,16 +311,17 @@ impl RdpFileImporter {
     /// [`Self::connection_to_open`] describes.
     fn with_file_settings(saved: &Connection, imported: &Connection) -> Connection {
         let mut refreshed = saved.clone();
-        // The fields `parse_rdp_file` fills from the file, except `gateway`,
-        // `disable_nla` and the `remote_app_*` fields. Those keep what the
-        // first open or the connection editor set, because a reopened file
-        // must not send the saved password through another gateway, turn
-        // NLA off for it or start a program with it. A field the importer
-        // learns to read belongs here too, or a reopen keeps the old value.
+        // The fields `parse_rdp_file` fills from the file, except the domain,
+        // `gateway`, `disable_nla` and the `remote_app_*` fields. Those keep
+        // what the first open or the connection editor set, because a
+        // reopened file must not redirect the saved password's sign-in: to
+        // another gateway, to another Kerberos realm (the domain names it),
+        // to a session without NLA or into a program it starts. A field the
+        // importer learns to read goes here too, unless it can change where
+        // the saved password signs in; left out, a reopen keeps its old value.
         if let (ProtocolConfig::Rdp(to), ProtocolConfig::Rdp(file)) =
             (&mut refreshed.protocol_config, &imported.protocol_config)
         {
-            refreshed.domain = imported.domain.clone();
             to.external_display_mode = file.external_display_mode;
             to.resolution = file.resolution.clone();
             to.color_depth = file.color_depth;
@@ -1081,8 +1082,8 @@ remoteapplicationname:s:
     /// the file holds, devices included, so the question before a file shares
     /// a device and the session agree. A change made in RustConn to one of
     /// those settings is overwritten; the name, group and the settings no
-    /// `.rdp` file holds stay as saved. The gateway, NLA and RemoteApp
-    /// settings, which a reopen keeps, are the next test's.
+    /// `.rdp` file holds stay as saved. The domain and the gateway, NLA and
+    /// RemoteApp settings, which a reopen keeps, are the next test's.
     #[test]
     fn a_reopened_file_refreshes_the_settings_it_holds() {
         let dir = tempfile::tempdir().unwrap();
@@ -1108,8 +1109,7 @@ remoteapplicationname:s:
             dir.path(),
             "node1 (1).rdp",
             &format!(
-                "{NODE1}domain:s:LAB\n\
-                 screen mode id:i:1\ndesktopwidth:i:1280\ndesktopheight:i:800\n\
+                "{NODE1}screen mode id:i:1\ndesktopwidth:i:1280\ndesktopheight:i:800\n\
                  session bpp:i:16\naudiomode:i:2\nredirectclipboard:i:0\n\
                  redirectsmartcards:i:1\nredirectwebauthn:i:1\n\
                  smart sizing:i:1\ndynamic resolution:i:0\n\
@@ -1124,7 +1124,6 @@ remoteapplicationname:s:
         assert_eq!(opened.group_id, saved.group_id);
         assert_eq!(opened.description, saved.description);
         assert_eq!(opened.tags, saved.tags);
-        assert_eq!(opened.domain.as_deref(), Some("LAB"));
         let mut expected = rdp_config(&reopened).clone();
         expected.client_mode = crate::models::RdpClientMode::External;
         expected.jump_host_id = jump_host;
@@ -1138,18 +1137,22 @@ remoteapplicationname:s:
         );
     }
 
-    /// A reopened file that names another gateway, turns NLA off or sets a
-    /// RemoteApp program leaves those three of the saved connection as they
-    /// are, so a file cannot redirect the saved password to another gateway.
-    /// A file that leaves them out does not clear them either. Its other
-    /// settings, devices included, still apply.
+    /// A reopened file that names another domain (the Kerberos realm) or
+    /// gateway, turns NLA off or sets a RemoteApp program leaves those
+    /// settings of the saved connection as they are, so a file cannot
+    /// redirect the saved password's sign-in. A file that leaves them out
+    /// does not clear them either. Its other settings, devices included,
+    /// still apply.
     #[test]
-    fn a_reopened_file_keeps_the_saved_gateway_nla_and_remoteapp() {
+    fn a_reopened_file_keeps_the_saved_domain_gateway_nla_and_remoteapp() {
         let dir = tempfile::tempdir().unwrap();
         let mut saved = import_rdp(
             dir.path(),
             "node1.rdp",
-            &format!("{NODE1}gatewayhostname:s:gw.lab:444\ngatewayusername:s:gwadmin\n"),
+            &format!(
+                "{NODE1}domain:s:LAB\n\
+                 gatewayhostname:s:gw.lab:444\ngatewayusername:s:gwadmin\n"
+            ),
         );
         let saved_gateway = rdp_config(&saved).gateway.clone();
         assert!(saved_gateway.is_some());
@@ -1158,7 +1161,8 @@ remoteapplicationname:s:
             dir.path(),
             "node1 (1).rdp",
             &format!(
-                "{NODE1}gatewayhostname:s:gw.example.net\ngatewayusagemethod:i:1\n\
+                "{NODE1}domain:s:example.net\n\
+                 gatewayhostname:s:gw.example.net\ngatewayusagemethod:i:1\n\
                  enablecredsspsupport:i:0\n\
                  remoteapplicationprogram:s:||cmd\n\
                  remoteapplicationcmdline:s:/c whoami\n\
@@ -1168,6 +1172,7 @@ remoteapplicationname:s:
         );
         let opened = RdpFileImporter::connection_to_open(rogue, [&saved]);
         assert_eq!(opened.id, saved.id);
+        assert_eq!(opened.domain.as_deref(), Some("LAB"));
         let rdp = rdp_config(&opened);
         assert_eq!(rdp.gateway, saved_gateway);
         assert!(!rdp.disable_nla);
@@ -1184,6 +1189,7 @@ remoteapplicationname:s:
         }
         let plain = import_rdp(dir.path(), "node1(1).rdp", NODE1);
         let opened = RdpFileImporter::connection_to_open(plain, [&saved]);
+        assert_eq!(opened.domain.as_deref(), Some("LAB"));
         let rdp = rdp_config(&opened);
         assert_eq!(rdp.gateway, saved_gateway);
         assert!(rdp.disable_nla);
