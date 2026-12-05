@@ -261,13 +261,18 @@ const MAX_DECOMPRESSED_BYTES: u64 = 512 * 1024 * 1024;
 /// | AWS SSM plugin `.deb`, its `data.tar.gz` | 10 and 9 MiB |
 ///
 /// 2 GiB leaves Teleport room to grow and bounds what a decompression bomb
-/// can write.
-///
-/// It is also a memory ceiling: `tar` 0.4 reads a GNU long-name, long-link or
-/// PAX header whole into memory, and on the gzip paths the 2 GiB stream cap
-/// is the only bound on that read, so a hostile `.tar.gz` can make RustConn
-/// hold close to 2 GiB before it is refused.
+/// can write. What `tar` itself holds in memory on the gzip paths is bounded
+/// by [`MAX_TAR_EXTENSION_BYTES`] instead.
 const MAX_EXTRACTED_BYTES: u64 = 2 * 1024 * 1024 * 1024;
+
+/// Largest GNU long-name, long-link or PAX extended header a tar may carry.
+///
+/// `tar` 0.4 reads each of these whole into memory before it yields the entry
+/// it describes, and on the gzip paths, which read from the stream, only
+/// [`MAX_EXTRACTED_BYTES`] would bound that read. A Linux path stops at 4096
+/// bytes, so this is sixteen times what a long name or link can use, and room
+/// for a PAX header's path, link, times and owner names.
+const MAX_TAR_EXTENSION_BYTES: u64 = 64 * 1024;
 
 /// Reads `inner`, failing once it yields more than `limit` bytes.
 ///
@@ -473,32 +478,17 @@ pub(super) fn extract_tar_gz(data: &[u8], dest: &Path) -> CliDownloadResult<()> 
 
 /// [`extract_tar_gz`], refusing a tar of more than `limit` bytes.
 fn untar_gz(data: &[u8], dest: &Path, limit: u64) -> CliDownloadResult<()> {
-    // Check if archive has a single top-level directory. This pass decodes the
-    // whole stream too, so it is capped like the unpacking one.
-    let top_dirs = with_gzip_tar(data, limit, |archive| {
-        let entries = archive.entries().map_err(|e| {
-            CliDownloadError::ExtractionFailed(format!("failed to read archive: {e}"))
-        })?;
+    // Each pass is capped, and the header check, which decodes the whole
+    // stream, comes first.
+    with_gzip_tar(data, limit, check_tar_headers)?;
 
-        let mut top_dirs: std::collections::HashSet<String> = std::collections::HashSet::new();
-        for entry in entries {
-            let entry =
-                entry.map_err(|e| CliDownloadError::ExtractionFailed(format!("bad entry: {e}")))?;
-            if let Ok(path) = entry.path()
-                && let Some(std::path::Component::Normal(name)) = path.components().next()
-            {
-                top_dirs.insert(name.to_string_lossy().to_string());
-            }
-        }
-        Ok(top_dirs)
-    })?;
+    let top_dir = with_gzip_tar(data, limit, single_top_dir)?;
 
     // Extract to destination with path traversal validation
-    unpack_tar_gz(data, dest, limit)?;
+    with_gzip_tar(data, limit, |archive| safe_unpack_tar(archive, dest, limit))?;
 
     // If there's exactly one top-level directory, move its contents up
-    if top_dirs.len() == 1 {
-        let top_dir_name = top_dirs.into_iter().next().unwrap_or_default();
+    if let Some(top_dir_name) = top_dir {
         let top_dir = dest.join(&top_dir_name);
         if top_dir.is_dir() {
             if let Ok(dir_entries) = std::fs::read_dir(&top_dir) {
@@ -530,6 +520,37 @@ fn untar_gz(data: &[u8], dest: &Path, limit: u64) -> CliDownloadResult<()> {
     Ok(())
 }
 
+/// The first path component that every entry of `archive` starts with, if
+/// they all start with the same one.
+///
+/// Stops at the second distinct name, so it holds one name, however many
+/// entries follow: names of up to [`MAX_TAR_EXTENSION_BYTES`] each would
+/// otherwise add up to what the stream cap lets through. The header pass
+/// before it has decoded the whole stream, so stopping skips no check.
+fn single_top_dir<R: std::io::Read>(
+    archive: &mut tar::Archive<R>,
+) -> CliDownloadResult<Option<String>> {
+    let entries = archive
+        .entries()
+        .map_err(|e| CliDownloadError::ExtractionFailed(format!("failed to read archive: {e}")))?;
+    let mut top_dir: Option<String> = None;
+    for entry in entries {
+        let entry =
+            entry.map_err(|e| CliDownloadError::ExtractionFailed(format!("bad entry: {e}")))?;
+        if let Ok(path) = entry.path()
+            && let Some(std::path::Component::Normal(name)) = path.components().next()
+        {
+            let name = name.to_string_lossy();
+            match top_dir.as_deref() {
+                Some(first) if first == name => {}
+                Some(_) => return Ok(None),
+                None => top_dir = Some(name.into_owned()),
+            }
+        }
+    }
+    Ok(top_dir)
+}
+
 /// Extract tar.gz archive preserving directory structure (no flattening)
 pub(super) fn extract_tar_gz_preserve(data: &[u8], dest: &Path) -> CliDownloadResult<()> {
     unpack_tar_gz(data, dest, MAX_EXTRACTED_BYTES)
@@ -538,20 +559,84 @@ pub(super) fn extract_tar_gz_preserve(data: &[u8], dest: &Path) -> CliDownloadRe
 /// Unpacks the gzip tar `data` into `dest` as it is, refusing a tar of more
 /// than `limit` bytes.
 fn unpack_tar_gz(data: &[u8], dest: &Path, limit: u64) -> CliDownloadResult<()> {
+    with_gzip_tar(data, limit, check_tar_headers)?;
     with_gzip_tar(data, limit, |archive| safe_unpack_tar(archive, dest, limit))
+}
+
+/// Refuses a tar with a GNU long-name, long-link or PAX extended header over
+/// [`MAX_TAR_EXTENSION_BYTES`], so a later pass never has `tar` read one into
+/// memory.
+///
+/// The walk is raw, which reads no header data into memory. It visits the
+/// headers `tar`'s own walk visits unless a header moves where the next one
+/// starts: a PAX `size` record resizes the entry it describes, and a GNU
+/// sparse entry can be followed by extension blocks. Both are refused too, or
+/// a header could sit where only `tar`'s own walk finds it (checked against
+/// `tar` 0.4.46).
+fn check_tar_headers<R: std::io::Read>(archive: &mut tar::Archive<R>) -> CliDownloadResult<()> {
+    use std::io::Read;
+
+    let entries = archive
+        .entries()
+        .map_err(|e| CliDownloadError::ExtractionFailed(format!("failed to read tar: {e}")))?
+        .raw(true);
+    for entry in entries {
+        let mut entry =
+            entry.map_err(|e| CliDownloadError::ExtractionFailed(format!("bad entry: {e}")))?;
+        let header = entry.header();
+        let kind = header.entry_type();
+        let extension = match kind {
+            tar::EntryType::GNULongName => "long-name",
+            tar::EntryType::GNULongLink => "long-link",
+            tar::EntryType::XHeader => "PAX",
+            tar::EntryType::GNUSparse
+                if header.as_gnu().is_some_and(tar::GnuHeader::is_extended) =>
+            {
+                return Err(CliDownloadError::ExtractionFailed(
+                    "tar sparse entry continues in extension headers, which is not supported"
+                        .to_string(),
+                ));
+            }
+            _ => continue,
+        };
+        if entry.size() > MAX_TAR_EXTENSION_BYTES {
+            return Err(CliDownloadError::ExtractionFailed(format!(
+                "tar {extension} header of {} bytes is over the {MAX_TAR_EXTENSION_BYTES} byte limit",
+                entry.size()
+            )));
+        }
+        if kind == tar::EntryType::XHeader {
+            // Within the limit just checked.
+            let mut records = Vec::new();
+            entry
+                .read_to_end(&mut records)
+                .map_err(|e| CliDownloadError::ExtractionFailed(format!("bad PAX header: {e}")))?;
+            // `tar` stops at the first malformed record too.
+            if tar::PaxExtensions::new(&records)
+                .map_while(Result::ok)
+                .any(|record| record.key_bytes() == b"size")
+            {
+                return Err(CliDownloadError::ExtractionFailed(
+                    "tar PAX header sets an entry size, which is not supported".to_string(),
+                ));
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Runs `read` on the tar that the gzip `data` decodes to, and fails with the
 /// size error once that tar passes `limit` bytes, whatever error `tar` made of
-/// the refused read. The cap also bounds what `tar` buffers in memory itself:
-/// `tar` 0.4 reads a GNU long-name, long-link or PAX header whole into memory,
-/// and here `limit` is the only bound on that read, so such a header may take
-/// up to `limit` bytes of RAM before it is refused.
-fn with_gzip_tar<T>(
-    data: &[u8],
+/// the refused read.
+///
+/// Callers run [`check_tar_headers`] in a pass of its own first, so the passes
+/// after it never have `tar` read a long-name, long-link or PAX header past
+/// [`MAX_TAR_EXTENSION_BYTES`] into memory.
+fn with_gzip_tar<'a, T>(
+    data: &'a [u8],
     limit: u64,
     read: impl FnOnce(
-        &mut tar::Archive<CappedReader<flate2::read::GzDecoder<&[u8]>>>,
+        &mut tar::Archive<CappedReader<flate2::read::GzDecoder<&'a [u8]>>>,
     ) -> CliDownloadResult<T>,
 ) -> CliDownloadResult<T> {
     let decoder = CappedReader::new(flate2::read::GzDecoder::new(data), limit);
@@ -853,6 +938,162 @@ mod tests {
         builder.into_inner().unwrap()
     }
 
+    /// A GNU tar of a symlink `link` to `target`. A target over 100 bytes goes
+    /// in a long-link entry of its own.
+    fn long_link_tar(target: &str) -> Vec<u8> {
+        let mut header = tar::Header::new_gnu();
+        header.set_entry_type(tar::EntryType::Symlink);
+        header.set_size(0);
+        let mut builder = tar::Builder::new(Vec::new());
+        builder.append_link(&mut header, "link", target).unwrap();
+        builder.into_inner().unwrap()
+    }
+
+    /// One PAX record: its length, which counts its own digits, then
+    /// `key=value`.
+    fn pax_record(key: &str, value: &str) -> Vec<u8> {
+        let body = format!(" {key}={value}\n");
+        let mut len = body.len();
+        while body.len() + len.to_string().len() != len {
+            len = body.len() + len.to_string().len();
+        }
+        format!("{len}{body}").into_bytes()
+    }
+
+    /// A GNU header of `kind` for `path`, declaring `size` bytes.
+    fn gnu_header(kind: tar::EntryType, path: &str, size: u64) -> tar::Header {
+        let mut header = tar::Header::new_gnu();
+        header.set_entry_type(kind);
+        header.set_path(path).unwrap();
+        header.set_mode(0o644);
+        header.set_size(size);
+        header.set_cksum();
+        header
+    }
+
+    /// A tar of an empty file `name` whose PAX header holds `records`.
+    fn pax_tar(records: &[u8], name: &str) -> Vec<u8> {
+        let mut builder = tar::Builder::new(Vec::new());
+        let pax = gnu_header(
+            tar::EntryType::XHeader,
+            "PaxHeaders/file",
+            records.len() as u64,
+        );
+        builder.append(&pax, records).unwrap();
+        builder
+            .append(&gnu_header(tar::EntryType::Regular, name, 0), &b""[..])
+            .unwrap();
+        builder.into_inner().unwrap()
+    }
+
+    /// A tar with a long-name header of `name_len` bytes that only `tar`'s own
+    /// walk reaches. Its PAX `size` record makes the empty file `a` one block
+    /// long, so `tar` takes the header after it for `a`'s data. The raw walk
+    /// reads that header as a file `b` whose data covers the long name.
+    fn hidden_long_name_tar(name_len: usize) -> Vec<u8> {
+        let records = pax_record("size", "512");
+        let mut name = vec![b'n'; name_len];
+        name.push(0);
+        let covered = 512 + (name.len() as u64).next_multiple_of(512) + 512;
+        let mut builder = tar::Builder::new(Vec::new());
+        let entries = [
+            (
+                gnu_header(
+                    tar::EntryType::XHeader,
+                    "PaxHeaders/a",
+                    records.len() as u64,
+                ),
+                records.as_slice(),
+            ),
+            (gnu_header(tar::EntryType::Regular, "a", 0), &b""[..]),
+            (gnu_header(tar::EntryType::Regular, "b", covered), &b""[..]),
+            (
+                gnu_header(
+                    tar::EntryType::GNULongName,
+                    "././@LongLink",
+                    name.len() as u64,
+                ),
+                name.as_slice(),
+            ),
+            (gnu_header(tar::EntryType::Regular, "c", 0), &b""[..]),
+        ];
+        for (header, data) in entries {
+            builder.append(&header, data).unwrap();
+        }
+        builder.into_inner().unwrap()
+    }
+
+    /// A tar with a long-name header of `name_len` bytes that only `tar`'s own
+    /// walk reaches. The sparse file `s` goes on with its map in an extension
+    /// block, which `tar` reads between the header and the data, so it finds
+    /// the next header one block later than the raw walk. The raw walk reads
+    /// the last block of `s`'s data as a file `b` whose data covers the long
+    /// name.
+    fn sparse_hidden_long_name_tar(name_len: usize) -> Vec<u8> {
+        let mut name = vec![b'n'; name_len];
+        name.push(0);
+        let covered = 512 + (name.len() as u64).next_multiple_of(512) + 512;
+        let mut sparse = tar::Header::new_gnu();
+        sparse.set_path("s").unwrap();
+        sparse.set_entry_type(tar::EntryType::GNUSparse);
+        sparse.set_mode(0o644);
+        sparse.set_size(1024);
+        let gnu = sparse.as_gnu_mut().unwrap();
+        gnu.sparse[0].set_offset(0);
+        gnu.sparse[0].set_length(512);
+        gnu.set_is_extended(true);
+        gnu.set_real_size(4608);
+        sparse.set_cksum();
+        let mut extension = tar::GnuExtSparseHeader::new();
+        extension.sparse_mut()[0].set_offset(4096);
+        extension.sparse_mut()[0].set_length(512);
+        let mut data = extension.as_bytes().to_vec();
+        data.extend_from_slice(&[0x55; 512]);
+        data.extend_from_slice(gnu_header(tar::EntryType::Regular, "b", covered).as_bytes());
+        let long_name = gnu_header(
+            tar::EntryType::GNULongName,
+            "././@LongLink",
+            name.len() as u64,
+        );
+        let mut builder = tar::Builder::new(Vec::new());
+        builder.append(&sparse, data.as_slice()).unwrap();
+        builder.append(&long_name, name.as_slice()).unwrap();
+        builder
+            .append(&gnu_header(tar::EntryType::Regular, "c", 0), &b""[..])
+            .unwrap();
+        builder.into_inner().unwrap()
+    }
+
+    /// A gzip entry point.
+    type Unpack = fn(&[u8], &Path) -> CliDownloadResult<()>;
+
+    /// The two gzip entry points, by name.
+    const GZIP_UNPACKERS: [(&str, Unpack); 2] = [
+        ("extract_tar_gz", extract_tar_gz),
+        ("extract_tar_gz_preserve", extract_tar_gz_preserve),
+    ];
+
+    /// Unpacks `tgz` with each gzip entry point, and describes each run that
+    /// did not fail with a message containing `expected` or that wrote
+    /// anything.
+    fn gzip_runs_not_refused(case: &str, tgz: &[u8], expected: &str) -> Vec<String> {
+        let mut not_refused = Vec::new();
+        for (unpacker, unpack) in GZIP_UNPACKERS {
+            let dest = tempfile::tempdir().unwrap();
+            let result = unpack(tgz, dest.path()).map_err(|e| e.to_string());
+            let written = std::fs::read_dir(dest.path()).unwrap().count();
+            if !result.as_ref().is_err_and(|e| e.contains(expected)) || written > 0 {
+                // An error can quote a path of a megabyte.
+                let result = format!("{result:?}");
+                not_refused.push(format!(
+                    "{case} via {unpacker}: {:.300}, {written} entries written",
+                    result
+                ));
+            }
+        }
+        not_refused
+    }
+
     /// A `.deb` in the shape of the AWS plugin package, with `data` as the
     /// member called `name`.
     fn deb_of(name: &[u8], data: &[u8]) -> Vec<u8> {
@@ -889,8 +1130,8 @@ mod tests {
     }
 
     /// A tarball in the Teleport shape, one top-level directory that is
-    /// flattened. The first pass, which looks for that directory, already
-    /// stops at the limit, so nothing reaches the disk.
+    /// flattened. The passes before the unpacking one already stop at the
+    /// limit, so nothing reaches the disk.
     #[test]
     fn gzip_tarball_past_the_limit_is_refused() {
         let zeros = vec![0_u8; 1 << 20];
@@ -913,13 +1154,21 @@ mod tests {
         assert_executable(&tsh);
     }
 
-    /// The gcloud path, which keeps the top-level directory. What passes the
-    /// limit is a file name, which `tar` buffers before any size check here
-    /// can see it, so only the cap on the decoded stream stops it.
+    /// The gcloud path, which keeps the top-level directory and unpacks in one
+    /// pass. Empty files declare no size, so only the cap on the decoded
+    /// stream stops their headers, and the header check before the unpacking
+    /// pass decodes the whole stream, so nothing reaches the disk.
     #[test]
-    fn gzip_long_name_past_the_limit_is_refused() {
-        let tgz = gzip(&long_name_tar(&"a".repeat(1 << 20)));
-        assert!(tgz.len() < 8 * 1024, "{} bytes", tgz.len());
+    fn gzip_preserve_past_the_limit_is_refused() {
+        let names: Vec<_> = (0..256)
+            .map(|i| format!("google-cloud-sdk/lib/{i}"))
+            .collect();
+        let files: Vec<_> = names
+            .iter()
+            .map(|name| (name.as_str(), 0o644, &b""[..]))
+            .collect();
+        let tgz = gzip(&tar_of(&files));
+        assert!(tgz.len() < 16 * 1024, "{} bytes", tgz.len());
 
         let dest = tempfile::tempdir().unwrap();
         let error = unpack_tar_gz(&tgz, dest.path(), TEST_LIMIT)
@@ -929,6 +1178,7 @@ mod tests {
             error.contains("gzip data unpacks to more than the 65536 byte limit"),
             "{error}"
         );
+        assert_eq!(std::fs::read_dir(dest.path()).unwrap().count(), 0);
 
         let sdk = gzip(&tar_of(&[(
             "google-cloud-sdk/bin/gcloud",
@@ -937,6 +1187,103 @@ mod tests {
         )]));
         extract_tar_gz_preserve(&sdk, dest.path()).unwrap();
         assert_executable(&dest.path().join("google-cloud-sdk/bin/gcloud"));
+    }
+
+    /// `tar` reads a long-name, long-link or PAX header into memory whole, so
+    /// one over 64 KiB is refused before any pass reads it: at the real limits
+    /// on both gzip paths, and before the stream reaches 64 KiB. Headers that
+    /// fit still unpack. Every case is tried before the assertion, so a
+    /// failure names each one that got through.
+    #[test]
+    fn tar_extension_header_past_the_limit_is_refused() {
+        let big = 1 << 20;
+        let comment = pax_record("comment", &"c".repeat(big));
+        // With the size each header declares: a GNU long name or link counts
+        // its terminating NUL.
+        let cases = [
+            ("long-name", big + 1, long_name_tar(&"n".repeat(big))),
+            ("long-link", big + 1, long_link_tar(&"t".repeat(big))),
+            ("PAX", comment.len(), pax_tar(&comment, "file")),
+        ];
+        let mut not_refused = Vec::new();
+        for (kind, size, tar) in &cases {
+            let tgz = gzip(tar);
+            assert!(tgz.len() < 8 * 1024, "{kind}: {} bytes", tgz.len());
+            let expected =
+                format!("tar {kind} header of {size} bytes is over the 65536 byte limit");
+            not_refused.extend(gzip_runs_not_refused(kind, &tgz, &expected));
+        }
+        assert!(not_refused.is_empty(), "{not_refused:#?}");
+
+        // A stream cap below the header: the check fires on the header, not
+        // on reading what it holds.
+        let dest = tempfile::tempdir().unwrap();
+        let error = unpack_tar_gz(&gzip(&cases[0].2), dest.path(), TEST_LIMIT)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("tar long-name header of "), "{error:.300}");
+
+        let deep = format!("sdk/{}hello", "lib/".repeat(70));
+        let path = pax_record("path", "usr/bin/hello");
+        let fits = [
+            (long_name_tar(&deep), deep.as_str()),
+            (pax_tar(&path, "placeholder"), "usr/bin/hello"),
+        ];
+        for (tar, unpacked) in &fits {
+            let tgz = gzip(tar);
+            extract_tar_gz(&tgz, tempfile::tempdir().unwrap().path()).unwrap();
+            let dest = tempfile::tempdir().unwrap();
+            extract_tar_gz_preserve(&tgz, dest.path()).unwrap();
+            assert!(dest.path().join(unpacked).is_file(), "{unpacked}");
+        }
+    }
+
+    /// The raw walk reaches the headers `tar` reads only while no header moves
+    /// the next one. A long name of 1 MiB hidden from it by a PAX `size`
+    /// record, or by a sparse entry's extension block, is refused with the
+    /// header that would hide it, before `tar` reads the name.
+    #[test]
+    fn tar_header_the_raw_walk_would_miss_is_refused() {
+        let cases = [
+            (
+                "PAX size",
+                hidden_long_name_tar(1 << 20),
+                "tar PAX header sets an entry size",
+            ),
+            (
+                "sparse extension",
+                sparse_hidden_long_name_tar(1 << 20),
+                "tar sparse entry continues in extension headers",
+            ),
+        ];
+        let mut not_refused = Vec::new();
+        for (case, tar, expected) in &cases {
+            not_refused.extend(gzip_runs_not_refused(case, &gzip(tar), expected));
+        }
+        assert!(not_refused.is_empty(), "{not_refused:#?}");
+    }
+
+    /// The top-level-dir pass stops at the second distinct name, so it holds
+    /// one name at most: here it never reaches the header after `b/2`, which
+    /// `tar` rejects, and a pass that read on would fail there. One shared
+    /// name, as in the Teleport tarball, is still found.
+    #[test]
+    fn the_top_dir_pass_stops_at_the_second_name() {
+        let mut tar = tar_of(&[
+            ("a/1", 0o644, b""),
+            ("a/2", 0o644, b""),
+            ("b/2", 0o644, b""),
+        ]);
+        // The two zero blocks that end the archive give way to a block of
+        // junk, whose checksum is wrong.
+        tar.truncate(tar.len() - 1024);
+        tar.extend_from_slice(&[0x55; 512]);
+        let result = single_top_dir(&mut tar::Archive::new(tar.as_slice()));
+        assert!(matches!(result, Ok(None)), "{result:?}");
+
+        let shared = tar_of(&[("teleport/tsh", 0o755, b""), ("teleport/tctl", 0o755, b"")]);
+        let result = single_top_dir(&mut tar::Archive::new(shared.as_slice()));
+        assert_eq!(result.unwrap().as_deref(), Some("teleport"));
     }
 
     /// One budget covers every entry: two that each fit are refused together.

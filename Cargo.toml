@@ -99,6 +99,9 @@ oo7 = { version = "0.7", default-features = false, features = ["tokio", "native_
 reqwest = { version = "0.13", features = ["native-tls", "stream"], default-features = false }
 zip = "9"
 flate2 = "1.1"
+# check_tar_headers (rustconn-core/src/cli_download/extract.rs) is sound for the
+# way tar 0.4.46 walks an archive: Archive::next_entry and parse_sparse_header
+# in its archive.rs. Re-check it against both before taking a newer tar.
 tar = "0.4.45"
 # bzip2 decompression for the on-demand Cisco OpenH264 blob. Default feature is
 # the pure-Rust `libbz2-rs-sys` backend, so no C/system dependency is added.
