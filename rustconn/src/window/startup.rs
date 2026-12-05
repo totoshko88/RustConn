@@ -61,41 +61,84 @@ impl MainWindow {
     ///
     /// A session already open on the link's protocol, host and port gets the
     /// focus: a second client on a lab's serial console would type into the
-    /// same line. Otherwise Quick Connect opens, filled in from the link, and
-    /// nothing connects until the user presses Connect, because any web page
-    /// can hand out a link. The log gets the protocol, host and port, never the
-    /// user name or the link itself.
+    /// same line. A saved connection on that endpoint that runs only in an
+    /// external viewer gets the notice a double-click on it gets, because the
+    /// viewer's window cannot be raised from here. Otherwise Quick Connect
+    /// opens, filled in from the link, and nothing connects until the user
+    /// presses Connect, because any web page can hand out a link. The log gets
+    /// the protocol, host and port, never the user name or the link itself.
     fn open_link(&self, link: &rustconn_core::connection_link::ConnectionLink) {
-        if let Some(session_id) = self.session_for_link(link)
-            && Self::focus_embedded_session(
-                &self.terminal_notebook,
-                &self.session_split_bridges,
-                session_id,
-            )
-        {
-            tracing::info!(
-                protocol = %link.protocol(),
-                host = link.host(),
-                port = link.port(),
-                "Link: switched to the session already open"
-            );
-            return;
+        let route = open_route(self.session_for_link(link), || {
+            self.link_runs_in_external_viewer(link)
+        });
+        match route {
+            OpenRoute::Focus(session_id)
+                if Self::focus_embedded_session(
+                    &self.terminal_notebook,
+                    &self.session_split_bridges,
+                    session_id,
+                ) =>
+            {
+                tracing::info!(
+                    protocol = %link.protocol(),
+                    host = link.host(),
+                    port = link.port(),
+                    "Link: switched to the session already open"
+                );
+            }
+            OpenRoute::AlreadyExternal => {
+                tracing::info!(
+                    protocol = %link.protocol(),
+                    host = link.host(),
+                    port = link.port(),
+                    "Link: the connection already runs in an external viewer"
+                );
+                self.toast_overlay.show_toast_with_type(
+                    &crate::i18n::i18n("Already running in an external window"),
+                    crate::toast::ToastType::Info,
+                );
+            }
+            // A session that closed before it could be focused (R7.6) is
+            // treated as none, as for a double-click.
+            OpenRoute::Focus(_) | OpenRoute::Launch => {
+                tracing::info!(
+                    protocol = %link.protocol(),
+                    host = link.host(),
+                    port = link.port(),
+                    "Link: opening Quick Connect"
+                );
+                edit_dialogs::show_quick_connect_dialog_with_state(
+                    self.window.upcast_ref(),
+                    self.terminal_notebook.clone(),
+                    self.split_view.clone(),
+                    Rc::clone(&self.sidebar),
+                    Some(&self.state),
+                    self.quick_connect_history.clone(),
+                    Some(link),
+                );
+            }
         }
-        tracing::info!(
-            protocol = %link.protocol(),
-            host = link.host(),
-            port = link.port(),
-            "Link: opening Quick Connect"
-        );
-        edit_dialogs::show_quick_connect_dialog_with_state(
-            self.window.upcast_ref(),
-            self.terminal_notebook.clone(),
-            self.split_view.clone(),
-            Rc::clone(&self.sidebar),
-            Some(&self.state),
-            self.quick_connect_history.clone(),
-            Some(link),
-        );
+    }
+
+    /// Whether a saved connection on the link's protocol, host and port runs
+    /// in an external viewer.
+    ///
+    /// Only viewers RustConn owns count, as for a double-click: the entry of a
+    /// detaching viewer outlives its window (issue #242). Quick Connect
+    /// sessions always have a tab, so [`Self::session_for_link`] covers them.
+    fn link_runs_in_external_viewer(
+        &self,
+        link: &rustconn_core::connection_link::ConnectionLink,
+    ) -> bool {
+        let Some(registry) = external_session_registry() else {
+            return false;
+        };
+        let Ok(state) = self.state.try_borrow() else {
+            return false;
+        };
+        link_names_external_session(link, state.list_connections(), |id| {
+            registry.has_verifiable_active_session(id)
+        })
     }
 
     /// The newest live session a link names: a saved connection's or a Quick
@@ -515,6 +558,26 @@ impl MainWindow {
             tracing::warn!(?e, "Failed to update expanded groups");
         }
     }
+}
+
+/// Whether one of `connections` is on the protocol, host and port `link`
+/// names and, as `runs_externally` answers for its id, runs in an external
+/// viewer.
+///
+/// The lookup behind `MainWindow::link_runs_in_external_viewer`, kept apart
+/// from the registry so a test can reach it without GTK.
+pub(super) fn link_names_external_session<'a>(
+    link: &rustconn_core::connection_link::ConnectionLink,
+    connections: impl IntoIterator<Item = &'a rustconn_core::models::Connection>,
+    runs_externally: impl Fn(Uuid) -> bool,
+) -> bool {
+    connections.into_iter().any(|connection| {
+        link.is_for(
+            connection.protocol_config.protocol_type(),
+            &connection.host,
+            connection.port,
+        ) && runs_externally(connection.id)
+    })
 }
 
 /// The local devices an imported `.rdp` file asks to redirect into the

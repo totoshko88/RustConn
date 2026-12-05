@@ -813,7 +813,7 @@ fn open_route(newest_live: Option<Uuid>, external_running: impl FnOnce() -> bool
 
 #[cfg(test)]
 mod tests {
-    use super::startup::rdp_file_requested_devices;
+    use super::startup::{link_names_external_session, rdp_file_requested_devices};
     use super::{OpenRoute, open_route, open_session_count};
 
     #[test]
@@ -823,6 +823,43 @@ mod tests {
         assert_eq!(open_route(Some(live), || false), OpenRoute::Focus(live));
         assert_eq!(open_route(None, || true), OpenRoute::AlreadyExternal);
         assert_eq!(open_route(None, || false), OpenRoute::Launch);
+    }
+
+    /// A link to the endpoint of a saved connection that runs in an external
+    /// viewer is reported as running, as a double-click on that connection
+    /// is, instead of opening Quick Connect for a second client. Another port,
+    /// another protocol or no external viewer is not that connection.
+    #[test]
+    fn a_link_to_a_connection_in_an_external_viewer_is_not_duplicated() {
+        use rustconn_core::models::Connection;
+
+        let link = rustconn_core::connection_link::parse("vnc://EVE.lab:5901").expect("vnc link");
+        let in_viewer = Connection::new_vnc("node1".into(), "eve.lab".into(), 5901);
+        let other_port = Connection::new_vnc("node2".into(), "eve.lab".into(), 5902);
+        let other_protocol = Connection::new_rdp("node3".into(), "eve.lab".into(), 5901);
+        let not_running = Connection::new_vnc("node1 copy".into(), "eve.lab".into(), 5901);
+        let external = [in_viewer.id, other_port.id, other_protocol.id];
+        let runs_externally = |id| external.contains(&id);
+
+        assert!(link_names_external_session(
+            &link,
+            [&not_running, &in_viewer],
+            runs_externally
+        ));
+        assert!(!link_names_external_session(
+            &link,
+            [&other_port, &other_protocol, &not_running],
+            runs_externally
+        ));
+
+        let route = open_route(None, || {
+            link_names_external_session(&link, [&in_viewer], runs_externally)
+        });
+        assert_eq!(route, OpenRoute::AlreadyExternal);
+        let route = open_route(None, || {
+            link_names_external_session(&link, [&not_running], runs_externally)
+        });
+        assert_eq!(route, OpenRoute::Launch);
     }
 
     #[test]
