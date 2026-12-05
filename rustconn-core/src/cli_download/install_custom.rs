@@ -258,8 +258,7 @@ pub(super) async fn install_teleport(
         ));
     }
 
-    let version_file = install_dir.join(".version");
-    tokio::fs::write(&version_file, &version).await?;
+    write_version_file(&install_dir, &version).await?;
 
     if let Some(ref cb) = progress_callback {
         cb(DownloadProgress {
@@ -374,8 +373,7 @@ pub(super) async fn install_tailscale(
         ));
     }
 
-    let version_file = install_dir.join(".version");
-    tokio::fs::write(&version_file, &version).await?;
+    write_version_file(&install_dir, &version).await?;
 
     if let Some(ref cb) = progress_callback {
         cb(DownloadProgress {
@@ -598,8 +596,7 @@ pub(super) async fn install_hoop(
         ));
     }
 
-    let version_file = install_dir.join(".version");
-    tokio::fs::write(&version_file, &version).await?;
+    write_version_file(&install_dir, &version).await?;
 
     if let Some(ref cb) = progress_callback {
         cb(DownloadProgress {
@@ -610,6 +607,25 @@ pub(super) async fn install_hoop(
     }
 
     Ok(binary_path)
+}
+
+/// Writes `version` to `.version` in `install_dir`, which a tarball has just
+/// been unpacked into.
+///
+/// What the tarball put at that name is replaced, not written through: a
+/// symlink there could point the write at any file of the user's. The
+/// installers that unpack a zip write `.version` directly, since
+/// `extract_zip` writes every entry as a file, and so do kubectl and Proton
+/// Pass, which unpack nothing.
+async fn write_version_file(install_dir: &Path, version: &str) -> CliDownloadResult<()> {
+    let path = install_dir.join(".version");
+    if let Err(error) = tokio::fs::remove_file(&path).await
+        && error.kind() != std::io::ErrorKind::NotFound
+    {
+        return Err(error.into());
+    }
+    tokio::fs::write(&path, version).await?;
+    Ok(())
 }
 
 /// Proton's release manifest for `pass-cli`, the one its own `install.sh` reads.
@@ -785,6 +801,40 @@ mod tests {
                 "macos": {{"aarch64": {{"url": "https://proton.me/m", "hash": "{HASH}"}}}}
             }}}}}}"#
         )
+    }
+
+    /// A tarball unpacks into the dir the version file goes in, so `.version`
+    /// can be a link it put there, to any file of the user's. The version
+    /// replaces the link, and the file it pointed at keeps its contents.
+    #[cfg(unix)]
+    #[test]
+    fn the_version_file_replaces_a_link_from_the_archive() {
+        let home = tempfile::tempdir().unwrap();
+        let bashrc = home.path().join(".bashrc");
+        std::fs::write(&bashrc, b"keep").unwrap();
+        let linked = tempfile::tempdir().unwrap();
+        std::os::unix::fs::symlink(&bashrc, linked.path().join(".version")).unwrap();
+        let fresh = tempfile::tempdir().unwrap();
+
+        for install in [&linked, &fresh] {
+            tokio::runtime::Builder::new_current_thread()
+                .build()
+                .unwrap()
+                .block_on(write_version_file(install.path(), "18.11.10"))
+                .unwrap();
+        }
+
+        assert_eq!(
+            std::fs::read(&bashrc).unwrap(),
+            b"keep",
+            "written through the link"
+        );
+        for install in [&linked, &fresh] {
+            let version_file = install.path().join(".version");
+            let meta = std::fs::symlink_metadata(&version_file).unwrap();
+            assert!(meta.is_file(), "{meta:?}");
+            assert_eq!(std::fs::read(&version_file).unwrap(), b"18.11.10");
+        }
     }
 
     #[test]
