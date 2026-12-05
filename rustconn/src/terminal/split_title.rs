@@ -9,10 +9,12 @@
 //!
 //! The title is changed by swapping the session name at its end. Everything in
 //! front of the name — the `[group] ` label, the `●REC` and `⇄ ` markers — is
-//! owned by other features that edit the title in place, so it is kept as is.
-//! The one exception is the View Only eye: it describes a session, so it is
-//! recomputed here for the named session together with the name, and the
-//! split pane headers are told the same state ([`SplitViewOnlyHook`]).
+//! owned by other features that edit the title in place, so it is kept as is,
+//! except a leading 👁 View Only prefix, which is dropped. A split tab's
+//! indicator icon carries its split colour, so the View Only state of the
+//! sessions in it shows on the split pane headers alone, while they are shown;
+//! the headers are told the View Only sessions of the panes from here
+//! ([`SplitViewOnlyHook`]).
 //! The tooltip gains one line listing the panes; it is lifted out and put back
 //! by every tooltip mutator, the same way the working-directory line is. Its
 //! header (name and host) and directory line describe the same session as the
@@ -65,7 +67,8 @@ pub(crate) struct TabChrome {
     /// The session views, renamed for screen readers along with the tab.
     pub(super) terminals: Rc<RefCell<HashMap<Uuid, vte4::Terminal>>>,
     pub(super) session_widgets: Rc<RefCell<HashMap<Uuid, super::SessionWidgetStorage>>>,
-    /// Sessions in View Only, which decide the eye of the named session.
+    /// Sessions in View Only, told to the split pane headers
+    /// ([`SplitViewOnlyHook`]).
     pub(super) view_only_sessions: Rc<RefCell<HashSet<Uuid>>>,
     /// Told the View Only sessions of a split tab's panes, see
     /// [`SplitViewOnlyHook`].
@@ -77,9 +80,9 @@ pub(crate) struct TabChrome {
 pub(crate) type SessionRelabelHook = Rc<RefCell<Option<Rc<dyn Fn(Uuid, &str)>>>>;
 
 /// Told, for the split tab of an owner session, which of its displayed
-/// sessions are View Only, every time the tab's title is re-derived — so the
-/// pane headers draw the same eye the tab title does for the focused pane.
-/// An empty list clears every pane's eye.
+/// sessions are View Only, every time the tab's title is re-derived, so each
+/// pane header draws the eye of the session it shows. An empty list clears
+/// every pane's eye.
 pub(crate) type SplitViewOnlyHook = Rc<RefCell<Option<Rc<dyn Fn(Uuid, &[Uuid])>>>>;
 
 /// Picks the session a split tab is named after.
@@ -110,11 +113,10 @@ pub fn replace_title_name(title: &str, shown: &str, name: &str) -> Option<String
 /// The title of a split tab once it names `name`, the named session.
 ///
 /// The name at the end replaces `shown`; a title rebuilt elsewhere, which no
-/// longer ends with `shown`, is recomposed from the name and group. The View
-/// The View Only state shows on the pane headers, not in the title, so the
-/// eye always describe the same session: it appears when focus moves to a
-/// View Only pane and goes when focus moves away. Every other leading marker
-/// is kept as it is.
+/// longer ends with `shown`, is recomposed from the name and group. A leading
+/// 👁 View Only prefix is dropped: a split tab shows the View Only state on its
+/// pane headers, while they are shown, and not in the title (its indicator icon
+/// carries the split colour). Every other leading marker is kept as it is.
 #[must_use]
 pub fn split_tab_title(title: &str, shown: &str, name: &str, group: Option<&str>) -> String {
     let swapped = replace_title_name(title, shown, name).unwrap_or_else(|| {
@@ -576,9 +578,9 @@ impl TerminalNotebook {
         Self::notify_split_view_only(chrome, owner, &entry.displayed);
     }
 
-    /// Puts `name` at the end of a tab title in place of `shown`, gives the
-    /// title the named session's View Only eye ([`split_tab_title`]) and
-    /// rebuilds the session-describing parts of its tooltip from `tooltip`.
+    /// Puts `name` at the end of a tab title in place of `shown`
+    /// ([`split_tab_title`]) and rebuilds the session-describing parts of its
+    /// tooltip from `tooltip`.
     fn set_split_tab_chrome(
         page: &adw::TabPage,
         shown: &str,
@@ -615,8 +617,8 @@ mod tests {
     use crate::terminal::TerminalNotebook;
 
     /// The split tab title swaps the focused pane's name in place, and stays
-    /// free of marker emoji: the View Only state lives on the pane headers and
-    /// the tab indicator, not in the title (the 👁 prefix is retired).
+    /// free of marker emoji: in a split the View Only state lives on the pane
+    /// headers, not in the title (the 👁 prefix is retired).
     #[test]
     fn the_split_tab_title_swaps_the_name_without_marker_emoji() {
         let owner = Uuid::new_v4();
@@ -650,8 +652,8 @@ mod tests {
         assert_eq!(title, "⇄ [Prod] server_A");
     }
 
-    /// A rebuilt title drops a legacy 👁 prefix too — the View Only state
-    /// shows on the pane headers and the tab indicator, never the title.
+    /// A rebuilt title drops a legacy 👁 prefix too: in a split the View Only
+    /// state shows on the pane headers, never in the title.
     #[test]
     fn rebuilt_titles_strip_a_legacy_view_only_emoji() {
         let title = split_tab_title("\u{1F441}\u{FE0F} web", "web", "db", None);

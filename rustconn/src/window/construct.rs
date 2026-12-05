@@ -385,8 +385,8 @@ impl MainWindow {
         }
 
         // The split pane headers draw the View Only eye of their own session,
-        // told from the same split title path that gives the tab title the
-        // focused session's eye. Held weakly for the same reason as above.
+        // told from the split title path whenever a split tab's title is
+        // re-derived. Held weakly for the same reason as above.
         {
             let bridges_weak = Rc::downgrade(&session_split_bridges);
             terminal_notebook.set_on_split_view_only(move |owner, view_only| {
@@ -452,9 +452,6 @@ impl MainWindow {
                         let Some(notebook) = notebook_for_sub.upgrade() else {
                             return;
                         };
-                        // Re-derive the View Only indicator on selection: the
-                        // slot is shared, and whatever touched it while another
-                        // tab was up, the eye follows the state set.
                         Self::refresh_header_subtitle(
                             &header_title_for_sub,
                             &notebook,

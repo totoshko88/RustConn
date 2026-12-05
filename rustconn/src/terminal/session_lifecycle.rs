@@ -420,7 +420,6 @@ impl TerminalNotebook {
         if !self.has_reconnect_home(session_id) {
             return false;
         }
-        let page = self.sessions.borrow().get(&session_id).cloned();
 
         // Cancel any background polling (auto-reconnect)
         self.cancel_poll(session_id);
@@ -447,7 +446,6 @@ impl TerminalNotebook {
         // The indicator follows the state: offline clears, a View Only eye
         // survives the reconnect.
         self.refresh_tab_indicator(session_id);
-        let _ = page;
 
         // A new process starts in this session now; the expired-sign-in check
         // measures its age from here, not from when the tab was opened.

@@ -106,6 +106,11 @@ impl EmbeddedVncWidget {
         toolbar_revealer.set_can_target(false);
         toolbar_revealer.set_valign(gtk4::Align::Start);
         toolbar_revealer.set_hexpand(true);
+        // End-aligned like the toolbar, so it is only as wide as the toolbar.
+        // While the toolbar is shown the revealer is targetable and takes every
+        // click inside its allocation that misses a button, so at the full
+        // width it kept the clicks beside the buttons from the remote desktop.
+        toolbar_revealer.set_halign(gtk4::Align::End);
         toolbar.add_css_class("rdp-toolbar-overlay");
         toolbar_revealer.set_child(Some(&toolbar));
 

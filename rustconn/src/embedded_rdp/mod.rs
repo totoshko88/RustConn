@@ -623,7 +623,7 @@ impl EmbeddedRdpWidget {
         // sits with the rest of them instead of alone in the left corner.
         toolbar.set_halign(gtk4::Align::End);
 
-        // Fit-resolution button — left-aligned. Re-requests the RDP resolution
+        // Fit-resolution button, first in the toolbar. Re-requests the RDP resolution
         // to match the current window size (same effect as resizing the window),
         // covering servers without dynamic resolution where the session did not
         // fill the window after connecting.
@@ -634,11 +634,6 @@ impl EmbeddedRdpWidget {
             "Fit resolution to window",
         ))]);
         toolbar.append(&fit_resolution_button);
-
-        // Expanding spacer pushes the remaining buttons to the right edge
-        let toolbar_spacer = GtkBox::new(Orientation::Horizontal, 0);
-        toolbar_spacer.set_hexpand(true);
-        toolbar.append(&toolbar_spacer);
 
         // Status label for reconnect indicator (hidden by default)
         let status_label = Label::new(None);
@@ -788,6 +783,11 @@ impl EmbeddedRdpWidget {
         toolbar_revealer.set_can_target(false);
         toolbar_revealer.set_valign(gtk4::Align::Start);
         toolbar_revealer.set_hexpand(true);
+        // End-aligned like the toolbar, so it is only as wide as the toolbar.
+        // While the toolbar is shown the revealer is targetable and takes every
+        // click inside its allocation that misses a button, so at the full
+        // width it kept the clicks beside the buttons from the remote desktop.
+        toolbar_revealer.set_halign(gtk4::Align::End);
         // The background class goes on the toolbar itself (the revealer's child),
         // not the revealer — so no visible background remains when the toolbar is hidden.
         toolbar.add_css_class("rdp-toolbar-overlay");

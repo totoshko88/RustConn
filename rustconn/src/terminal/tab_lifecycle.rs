@@ -556,7 +556,7 @@ impl TerminalNotebook {
         let session_id = Uuid::new_v4();
 
         let vnc_widget = Rc::new(VncSessionWidget::new());
-        // Mirror the View Only toggle onto the tab (eye marker + indicator).
+        // Mirror the View Only toggle onto the tab (the eye on its indicator).
         // Wired here, once at creation: every VNC start path — credential
         // resolution, the sidebar Connect action, Quick Connect — goes through
         // this method, so none of them carries its own copy of the wiring.
@@ -638,7 +638,7 @@ impl TerminalNotebook {
         title: &str,
         widget: Rc<EmbeddedRdpWidget>,
     ) {
-        // Mirror the View Only toggle onto the tab (eye marker + indicator).
+        // Mirror the View Only toggle onto the tab (the eye on its indicator).
         // Wired here, once at creation, so both start paths that use this
         // method — credential resolution and Quick Connect — behave the same
         // without each carrying its own copy of the wiring.
@@ -969,6 +969,9 @@ impl TerminalNotebook {
             .insert(session_id, tab_container);
         // The session has a home again, so the park mark may go.
         self.clear_park_marks(session_id);
+        // A fresh page has an empty indicator: put back what the session's
+        // state holds (the split colour, the offline mark or the View Only eye).
+        self.refresh_tab_indicator(session_id);
         true
     }
 

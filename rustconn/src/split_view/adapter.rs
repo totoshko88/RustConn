@@ -1065,9 +1065,10 @@ impl SplitViewAdapter {
         protocol_label.set_widget_name("pane-header-protocol");
         header.append(&protocol_label);
 
-        // The View Only eye of the session in this pane: the tab title shows
-        // only the focused pane's, so each header carries its own. Appended
-        // after the two labels, which `set_panel_label` finds by position.
+        // The View Only eye of the session in this pane: the split tab itself
+        // shows its split colour rather than an eye, so each header carries its
+        // own. Appended after the two labels, which `set_panel_label` finds by
+        // position.
         let view_only_icon = Image::from_icon_name("view-reveal-symbolic");
         view_only_icon.set_halign(Align::End);
         view_only_icon.set_visible(false);
@@ -1219,9 +1220,9 @@ impl SplitViewAdapter {
     /// eye in every pane header.
     ///
     /// Told by the notebook whenever the tab title is re-derived, from the
-    /// same state the tab title's eye comes from, so a pane header and the tab
-    /// never disagree about a session. A pane whose header is hidden keeps the
-    /// icon hidden with it.
+    /// same View Only state the tab indicators read, so a pane header and a
+    /// tab never disagree about a session. A pane whose header is hidden keeps
+    /// the icon hidden with it.
     pub fn set_view_only_sessions(&self, sessions: &[uuid::Uuid]) {
         {
             let mut stored = self.view_only_sessions.borrow_mut();
@@ -1235,6 +1236,13 @@ impl SplitViewAdapter {
     }
 
     /// Shows a panel's eye when the session it holds is View Only.
+    // ponytail: the eye lives in the header, so with "Show connection name in
+    // split panes" off a View Only pane shows none, and its split tab has no
+    // other mark (0.26.9 put the focused pane's eye in the tab title). Showing
+    // the header for it, as `header_wanted` does for a Broadcast check box,
+    // would resize the RDP/VNC view on every toggle, and an RDP resize can
+    // reconnect (`RdpConfig::resize_needs_reconnect`). An eye overlaid on the
+    // pane is the upgrade path.
     fn sync_view_only_icon(&self, panel_id: PanelId) {
         let on = self.get_panel_session(panel_id).is_some_and(|session| {
             self.view_only_sessions

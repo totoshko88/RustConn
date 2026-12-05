@@ -458,16 +458,20 @@ fn move_session_to_group_window(
     group.present();
 }
 
-/// Re-applies the View Only eye to a tab that just moved into a group window.
+/// Re-applies the View Only eye, and the offline mark that outranks it, to a
+/// tab that just moved into a group window.
 ///
-/// A moved tab is titled from its name, which drops the eye its previous tab
-/// carried; the notebook's state set is the source of truth its own tabs
-/// re-derive from, so this window's tab reads the same.
+/// A moved tab is a new page whose indicator starts empty, and the group
+/// window keeps no state for a session that is not one of its tabs. The
+/// notebook's state sets are the source of truth its own tabs re-derive from,
+/// so this window's tab reads the same, even for a session that moved while
+/// it was offline.
 fn rederive_group_eye(
     notebook: &TerminalNotebook,
     group: &Rc<SessionGroupWindow>,
     session_id: Uuid,
 ) {
+    group.set_session_disconnected(session_id, notebook.is_session_disconnected(session_id));
     group.set_session_view_only(session_id, notebook.is_view_only_session(session_id));
 }
 
@@ -872,9 +876,10 @@ fn install_group_window_tab_menu(group: &Rc<SessionGroupWindow>, handles: &Detac
                 retitle: Rc::new(move |session, label| {
                     if let Some(group) = for_title.upgrade() {
                         group.set_session_title(session, label);
-                        // A bare relabel would drop the eye the notebook's own
-                        // tabs keep through a rename, so re-derive it from the
-                        // same state set the notebook reads.
+                        // The eye lives on the tab's indicator, which a relabel
+                        // leaves alone; it is re-derived here from the state set
+                        // the notebook reads, as after a move, so this tab
+                        // cannot drift from it.
                         if let Some(notebook) = notebook_for_title.upgrade() {
                             group.set_session_view_only(
                                 session,
@@ -1535,9 +1540,18 @@ impl MainWindow {
 
 #[cfg(test)]
 mod tests {
+    use gtk4::gio;
+    use gtk4::prelude::*;
+    use libadwaita as adw;
     use rustconn_core::DetachVerdict;
+    use uuid::Uuid;
 
-    use super::{DETACH_TO_MONITOR_TYPE, moved_tab_title, session_id_from, verdict_explanation};
+    use super::{
+        DETACH_TO_MONITOR_TYPE, moved_tab_title, rederive_group_eye, session_id_from,
+        verdict_explanation,
+    };
+    use crate::session_group_window::SessionGroupWindow;
+    use crate::terminal::TerminalNotebook;
 
     #[test]
     fn a_moved_split_is_titled_after_its_focused_pane() {
@@ -1576,5 +1590,72 @@ mod tests {
     #[test]
     fn monitor_action_type_is_a_valid_variant_type() {
         assert!(gtk4::glib::VariantTy::new(DETACH_TO_MONITOR_TYPE).is_ok());
+    }
+
+    /// A session that moves into a group window while it is offline shows its
+    /// offline mark there at once. The group window hears of the offline state
+    /// only from connection events while the session is one of its tabs, and
+    /// forgets it when the tab leaves, so [`rederive_group_eye`] brings it
+    /// along: on a first move, and when the session comes back still offline.
+    /// One that comes back connected shows its View Only eye instead.
+    #[test]
+    #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
+    fn a_session_entering_a_group_window_offline_shows_its_offline_mark() {
+        if adw::init().is_err() {
+            return;
+        }
+        let app = adw::Application::builder()
+            .application_id("io.github.totoshko88.RustConn.Test.GroupWindowOffline")
+            .flags(gio::ApplicationFlags::NON_UNIQUE)
+            .build();
+        let _ = app.register(None::<&gio::Cancellable>);
+
+        let notebook = TerminalNotebook::new(false);
+        let (session, other) = (Uuid::from_u128(71), Uuid::from_u128(72));
+        let content = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        notebook.add_embedded_session_tab(session, Uuid::from_u128(9), "s", "vnc", &content, None);
+        notebook.set_view_only_marker(session, true);
+        notebook.mark_tab_disconnected(session);
+        // The session's tab leaves the main window, as a move takes it.
+        notebook.park_session_tab(session);
+
+        let group = SessionGroupWindow::new(&app, "");
+        let enter = |id: Uuid| {
+            group.add_session(
+                id,
+                Uuid::from_u128(9),
+                "s",
+                "vnc",
+                "",
+                &gtk4::Box::new(gtk4::Orientation::Vertical, 0),
+            );
+            rederive_group_eye(&notebook, &group, id);
+        };
+        // A second tab keeps the window open while the session is away.
+        enter(other);
+
+        enter(session);
+        assert_eq!(
+            group.session_indicator_kind(session).as_deref(),
+            Some("network-offline-symbolic"),
+            "a session that moves in offline must show its offline mark"
+        );
+
+        assert!(group.remove_session(session));
+        enter(session);
+        assert_eq!(
+            group.session_indicator_kind(session).as_deref(),
+            Some("network-offline-symbolic"),
+            "a session that comes back still offline must show its offline mark"
+        );
+
+        assert!(group.remove_session(session));
+        notebook.mark_tab_connected(session);
+        enter(session);
+        assert_eq!(
+            group.session_indicator_kind(session).as_deref(),
+            Some("bytes-icon"),
+            "a session that comes back connected must show its View Only eye"
+        );
     }
 }

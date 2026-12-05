@@ -53,12 +53,19 @@ pub fn get_tab_color_class(color_index: usize) -> &'static str {
         .map_or("tab-split-blue", |(_, tab_class)| tab_class)
 }
 
+/// The colour of the View Only eye, `#c06838`.
+///
+/// It follows the rule on `SPLIT_COLOR_VALUES` below, at least 3:1 contrast
+/// against both white and `#222226`, so the eye reads on selected and
+/// unselected tabs in both themes. The contrast test reads it from here.
+const VIEW_ONLY_EYE_COLOR: (u8, u8, u8) = (0xc0, 0x68, 0x38);
+
 /// Builds the View Only eye indicator: a fixed-colour eye glyph.
 ///
 /// Generated pixels rather than a theme icon on purpose — the state must
 /// read the same whether the tab is selected or not, and symbolic icons
-/// recolour per state while emoji fonts render differently per setup. A
-/// fixed bright yellow-amber eye is unmistakable in both tab states.
+/// recolour per state while emoji fonts render differently per setup. One
+/// fixed colour (`VIEW_ONLY_EYE_COLOR`) reads the same in both tab states.
 #[must_use]
 pub fn create_view_only_icon(size: u32) -> Option<gtk4::gio::Icon> {
     // The refresh runs on every tab switch and every resolution change, and
@@ -70,10 +77,7 @@ pub fn create_view_only_icon(size: u32) -> Option<gtk4::gio::Icon> {
         return Some(cached);
     }
 
-    // #c06838: at least 3:1 contrast on white AND #222226 (the rule on
-    // SPLIT_COLOR_VALUES below), so the eye reads on selected and
-    // unselected tabs in both themes.
-    let (r, g, b) = (0xc0, 0x68, 0x38u8);
+    let (r, g, b) = VIEW_ONLY_EYE_COLOR;
 
     let mut rgba_data = vec![0u8; (size * size * 4) as usize];
     let cx = size as f32 / 2.0;
@@ -1347,9 +1351,9 @@ impl SplitViewBridge {
     /// Draws the View Only eye in the header of each pane whose session is in
     /// `sessions`, and clears it everywhere else.
     ///
-    /// Called from the notebook's split title path, so a pane header and the
-    /// tab title read the same View Only state. A layout that is busy (borrowed
-    /// mutably) is skipped; the next title refresh catches up.
+    /// Called from the notebook's split title path with the notebook's View
+    /// Only state, the one the tab indicators read too. A layout that is busy
+    /// (borrowed mutably) is skipped; the next title refresh catches up.
     pub fn set_view_only_sessions(&self, sessions: &[Uuid]) {
         let Ok(adapter) = self.adapter.try_borrow() else {
             tracing::debug!("split view: layout busy, view-only headers not refreshed");
@@ -3376,7 +3380,7 @@ mod generated_icon_contrast_tests {
                 "split colour {index} {colour:?}: {on_white:.2} on white, {on_dark:.2} on dark"
             );
         }
-        let eye = (0xc0, 0x68, 0x38);
+        let eye = VIEW_ONLY_EYE_COLOR;
         let on_white = contrast(eye, WHITE);
         let on_dark = contrast(eye, DARK);
         assert!(
