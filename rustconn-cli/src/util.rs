@@ -538,9 +538,10 @@ mod merged_save_tests {
     }
 
     /// Every command saves connections and groups through `Loaded::save`. A
-    /// plain `save_connections` or `save_groups` writes the whole file and
-    /// drops what another process saved after the command loaded it. Test
-    /// code may still set up its files with one.
+    /// plain `save_connections` or `save_groups`, or its `_async` twin,
+    /// writes the whole file and drops what another process saved after the
+    /// command loaded it. Test code below a file's first `#[cfg(test)]` may
+    /// still set up its files with one.
     #[test]
     fn no_command_writes_the_connection_or_group_file_whole() {
         fn rust_files(dir: &Path, found: &mut Vec<PathBuf>) {
@@ -566,7 +567,12 @@ mod merged_save_tests {
         for file in &files {
             let source = std::fs::read_to_string(file).unwrap();
             let code = source.split("#[cfg(test)]").next().unwrap_or_default();
-            for call in [".save_connections(", ".save_groups("] {
+            for call in [
+                ".save_connections(",
+                ".save_connections_async(",
+                ".save_groups(",
+                ".save_groups_async(",
+            ] {
                 assert!(
                     !code.contains(call),
                     "{} calls {call}…), which replaces the file; save through util::Loaded",
