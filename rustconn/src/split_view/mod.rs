@@ -50,8 +50,8 @@ pub use adapter::SplitViewAdapter;
 pub use bridge::{
     MIN_PANES_FOR_BROADCAST_CHECKS, SPLIT_COLOR_VALUES, SPLIT_PANE_COLORS, SessionColorMap,
     SharedSessions, SharedTerminals, SplitDirection, SplitTitleSource, SplitViewBridge,
-    create_colored_circle_icon, get_split_color_class, get_split_indicator_class,
-    get_tab_color_class,
+    create_colored_circle_icon, create_view_only_icon, get_split_color_class,
+    get_split_indicator_class, get_tab_color_class,
 };
 use gtk4::prelude::*;
 use rustconn_core::models::WorkspaceSplitLayout;
