@@ -72,13 +72,13 @@ const fn nb(arch: NativeArch, url: &'static str) -> NativeBuild {
 pub static DOWNLOADABLE_COMPONENTS: &[DownloadableComponent] = &[
     // Protocol clients (optional for external fallback)
     //
-    // TigerVNC is unreachable today: `install_component` only runs inside a
-    // snap or Flatpak (`NotSandboxed` otherwise), and `works_in_sandbox: false`
-    // keeps it out of the Components dialog and `get_available_components`
-    // there. It is kept because it is the one pinned, `Static`-checksum entry
-    // that `scripts/check-cli-versions.sh` compares; the test
-    // `tigervnc_has_no_install_path` pins this, and any change that makes it
-    // installable has to revisit both.
+    // TigerVNC installs only as a native managed copy on x86_64 (its
+    // `native_builds` entry): `works_in_sandbox: false` keeps it out of the
+    // Components dialog and `get_available_components` in a snap or Flatpak.
+    // It is the one pinned, `Static`-checksum entry that
+    // `scripts/check-cli-versions.sh` compares. SourceForge serves the tarball
+    // at `<file>/download`, and the installer reads the archive type from the
+    // name before that segment.
     DownloadableComponent {
         id: "vncviewer",
         name: "TigerVNC Viewer",
