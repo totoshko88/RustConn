@@ -32,18 +32,9 @@ impl TerminalNotebook {
             let indicator_class = format!("split-indicator-{}", color_index);
             page.child().add_css_class(&indicator_class);
 
-            // Create a colored circle icon for the indicator
-            // This provides a visible colored indicator in the tab header
-            if let Some(icon) = crate::split_view::create_colored_circle_icon(color_index, 16) {
-                page.set_indicator_icon(Some(&icon));
-                page.set_indicator_tooltip("");
-            } else {
-                // Fallback to symbolic icon if colored icon creation fails
-                let icon = gio::ThemedIcon::new("media-record-symbolic");
-                page.set_indicator_icon(Some(&icon));
-                page.set_indicator_tooltip("");
-            }
-            page.set_indicator_activatable(false);
+            // The indicator itself is (re)computed by refresh_tab_indicator,
+            // which owns the slot's priority order.
+            self.refresh_tab_indicator(session_id);
         }
 
         // R6.2: reflect the new split membership in the sidebar marker. The
@@ -58,9 +49,6 @@ impl TerminalNotebook {
         self.split_session_colors.borrow_mut().remove(&session_id);
 
         if let Some(page) = self.sessions.borrow().get(&session_id) {
-            page.set_indicator_icon(gio::Icon::NONE);
-            page.set_indicator_tooltip("");
-
             // Remove all tab color classes and indicator classes from the page's child
             let child = page.child();
             for (_, tab_class) in crate::split_view::SPLIT_PANE_COLORS {
@@ -71,6 +59,9 @@ impl TerminalNotebook {
                 child.remove_css_class(&format!("split-indicator-{}", i));
             }
         }
+        // The indicator itself is recomputed by refresh_tab_indicator — which
+        // also restores a View Only eye the split colour had been covering.
+        self.refresh_tab_indicator(session_id);
 
         // R6.2: a session left the split — clear/refresh its sidebar marker.
         self.notify_split_colors_changed();
@@ -157,17 +148,14 @@ impl TerminalNotebook {
         if Self::refresh_split_tabs_for(&self.tab_chrome(), session_id, None) {
             return;
         }
-        let page = self.sessions.borrow().get(&session_id).cloned();
-        if let Some(page) = page {
-            let title = page.title().to_string();
-            page.set_title(&with_title_marker(
-                &title,
-                VIEW_ONLY_TITLE_MARKER,
-                on,
-                &all_title_markers(),
-            ));
+        if self.sessions.borrow().contains_key(&session_id) {
+            // The visible eye is the tab's indicator icon (a theme symbolic
+            // icon, legible on every font setup) — never a title emoji, which
+            // monochrome emoji fonts render invisibly small.
+            self.refresh_tab_indicator(session_id);
             return;
         }
+        tracing::debug!(session = %session_id, on, "view-only marker: no page in this notebook");
         // The session's tab lives in a session group window — its page carries
         // the same eye there, from this same state set. The toolbar toggle that
         // lands here was wired to this notebook at session start, whatever
@@ -178,6 +166,79 @@ impl TerminalNotebook {
         if let Some(registry) = crate::window::detached_window_registry() {
             let _ = registry.set_session_view_only(session_id, on);
         }
+    }
+
+    /// Recomputes a tab's indicator icon from the session's state.
+    ///
+    /// One `indicator-icon` slot serves several signals, so this is the single
+    /// place that decides what it shows: the split colour first (it identifies
+    /// the pane), then the offline mark, then a command notification, then the
+    /// View Only eye. Everything that changes one of these states calls this
+    /// instead of writing the slot directly, so no writer can clobber another.
+    /// Records a transient command-result marker for a session's tab.
+    ///
+    /// One writer among several of the indicator slot: `refresh_tab_indicator`
+    /// decides whether it shows, with the offline mark outranking it.
+    pub fn set_tab_notification(&self, session_id: Uuid, icon_name: &str, tooltip: &str) {
+        self.notification_indicators
+            .borrow_mut()
+            .insert(session_id, (icon_name.to_string(), tooltip.to_string()));
+        self.refresh_tab_indicator(session_id);
+    }
+
+    /// Removes a session's transient command-result marker.
+    pub fn clear_tab_notification(&self, session_id: Uuid) {
+        self.notification_indicators
+            .borrow_mut()
+            .remove(&session_id);
+        self.refresh_tab_indicator(session_id);
+    }
+
+    pub(crate) fn refresh_tab_indicator(&self, session_id: Uuid) {
+        let Some(page) = self.sessions.borrow().get(&session_id).cloned() else {
+            return;
+        };
+        if let Some(&color_index) = self.split_session_colors.borrow().get(&session_id)
+            && let Some(icon) = crate::split_view::create_colored_circle_icon(color_index, 16)
+        {
+            page.set_indicator_icon(Some(&icon));
+            page.set_indicator_tooltip("");
+            page.set_indicator_activatable(false);
+            return;
+        }
+        if self.disconnected_sessions.borrow().contains(&session_id) {
+            page.set_indicator_icon(Some(&gio::ThemedIcon::new("network-offline-symbolic")));
+            page.set_indicator_tooltip(&i18n("Session disconnected"));
+            page.set_indicator_activatable(false);
+            return;
+        }
+        if let Some((icon_name, tooltip)) = self
+            .notification_indicators
+            .borrow()
+            .get(&session_id)
+            .cloned()
+        {
+            page.set_indicator_icon(Some(&gio::ThemedIcon::new(&icon_name)));
+            page.set_indicator_tooltip(&tooltip);
+            page.set_indicator_activatable(false);
+            return;
+        }
+        if self.view_only_sessions.borrow().contains(&session_id) {
+            // Generated pixels rather than a theme icon: symbolic icons
+            // recolour per tab state, and on the selected tab's lighter pill
+            // the dim eye lost its contrast entirely. A fixed bright amber
+            // eye reads identically on every tab, in every theme.
+            if let Some(icon) = crate::split_view::create_view_only_icon(16) {
+                page.set_indicator_icon(Some(&icon));
+            } else {
+                page.set_indicator_icon(Some(&gio::ThemedIcon::new("view-reveal-symbolic")));
+            }
+            page.set_indicator_tooltip(&i18n("View Only"));
+            page.set_indicator_activatable(false);
+            return;
+        }
+        page.set_indicator_icon(gio::Icon::NONE);
+        page.set_indicator_tooltip("");
     }
 
     /// Whether a session is currently View Only, from the notebook's state set

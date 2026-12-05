@@ -452,6 +452,10 @@ pub struct SessionGroupWindow {
     confirmed: Rc<RefCell<HashSet<Uuid>>>,
     /// Split tabs with a close question open, so a second click asks nothing.
     asking: Rc<RefCell<HashSet<Uuid>>>,
+    /// The two indicator states of a member's tab, so the shared slot can be
+    /// recomputed instead of having its writers clobber each other.
+    disconnected_members: RefCell<HashSet<Uuid>>,
+    view_only_members: RefCell<HashSet<Uuid>>,
     /// Set once the window itself is closing, so emptying it does not ask it to
     /// close a second time.
     closing: Rc<Cell<bool>>,
@@ -584,6 +588,8 @@ impl SessionGroupWindow {
             leaving: Rc::new(RefCell::new(Vec::new())),
             confirmed: Rc::new(RefCell::new(HashSet::new())),
             asking: Rc::new(RefCell::new(HashSet::new())),
+            disconnected_members: RefCell::new(HashSet::new()),
+            view_only_members: RefCell::new(HashSet::new()),
             closing: Rc::new(Cell::new(false)),
             attach_button,
             broadcast_toggle,
@@ -1125,22 +1131,45 @@ impl SessionGroupWindow {
 
     /// Marks a session's tab as disconnected, or clears the mark.
     pub fn set_session_disconnected(&self, session_id: Uuid, disconnected: bool) -> bool {
-        let page = self
+        if !self.members.borrow().contains_key(&session_id) {
+            return false;
+        }
+        if disconnected {
+            self.disconnected_members.borrow_mut().insert(session_id);
+        } else {
+            self.disconnected_members.borrow_mut().remove(&session_id);
+        }
+        self.refresh_session_indicator(session_id);
+        true
+    }
+
+    /// Recomputes a member tab's indicator from its states: the offline mark
+    /// outranks the View Only eye, plain clears to none.
+    fn refresh_session_indicator(&self, session_id: Uuid) {
+        let Some(page) = self
             .members
             .borrow()
             .get(&session_id)
-            .map(|member| member.page.clone());
-        let Some(page) = page else {
-            return false;
+            .map(|member| member.page.clone())
+        else {
+            return;
         };
-        if disconnected {
+        if self.disconnected_members.borrow().contains(&session_id) {
             page.set_indicator_icon(Some(&gio::ThemedIcon::new("network-offline-symbolic")));
             page.set_indicator_tooltip(&i18n("Session disconnected"));
-        } else {
-            page.set_indicator_icon(gio::Icon::NONE);
-            page.set_indicator_tooltip("");
+            return;
         }
-        true
+        if self.view_only_members.borrow().contains(&session_id) {
+            if let Some(icon) = crate::split_view::create_view_only_icon(16) {
+                page.set_indicator_icon(Some(&icon));
+            } else {
+                page.set_indicator_icon(Some(&gio::ThemedIcon::new("view-reveal-symbolic")));
+            }
+            page.set_indicator_tooltip(&i18n("View Only"));
+            return;
+        }
+        page.set_indicator_icon(gio::Icon::NONE);
+        page.set_indicator_tooltip("");
     }
 
     /// Closes the selected tab, ending its session.
@@ -1228,26 +1257,21 @@ impl SessionGroupWindow {
         })
     }
 
-    /// Marks or unmarks one session's tab as View Only — the same 👁 title
-    /// prefix the main window's tabs carry, from the same state the notebook
+    /// Marks or unmarks one session's tab as View Only — the same theme eye
+    /// indicator the main window's tabs carry, from the same state the notebook
     /// keeps, so a session reads the same in either placement. Returns whether
     /// the session is hosted here.
     pub fn set_session_view_only(&self, session_id: Uuid, on: bool) -> bool {
-        let page = self
-            .members
-            .borrow()
-            .get(&session_id)
-            .map(|member| member.page.clone());
-        page.is_some_and(|page| {
-            let title = page.title().to_string();
-            page.set_title(&crate::terminal::with_title_marker(
-                &title,
-                crate::terminal::VIEW_ONLY_TITLE_MARKER,
-                on,
-                &crate::terminal::all_title_markers(),
-            ));
-            true
-        })
+        if !self.members.borrow().contains_key(&session_id) {
+            return false;
+        }
+        if on {
+            self.view_only_members.borrow_mut().insert(session_id);
+        } else {
+            self.view_only_members.borrow_mut().remove(&session_id);
+        }
+        self.refresh_session_indicator(session_id);
+        true
     }
 
     /// The tab title of one hosted session — test-only, so a test reads what
@@ -1258,6 +1282,23 @@ impl SessionGroupWindow {
             .borrow()
             .get(&session_id)
             .map(|member| member.page.title().to_string())
+    }
+    /// The kind of indicator icon on one hosted session's tab — test-only, so
+    /// a test reads the View Only eye without reaching into the members map.
+    /// The generated eye arrives as a bytes icon; theme icons report a name.
+    #[cfg(test)]
+    pub fn session_indicator_kind(&self, session_id: Uuid) -> Option<String> {
+        self.members.borrow().get(&session_id).and_then(|member| {
+            member.page.indicator_icon().and_then(|icon| {
+                if let Some(themed) = icon.downcast_ref::<gtk4::gio::ThemedIcon>() {
+                    themed.names().first().map(|n| n.to_string())
+                } else if icon.downcast_ref::<gtk4::gio::BytesIcon>().is_some() {
+                    Some("bytes-icon".to_string())
+                } else {
+                    Some("other".to_string())
+                }
+            })
+        })
     }
 
     /// Sets the callback that moves a session back to the main window.
@@ -1456,16 +1497,20 @@ mod tests {
 
         notebook.set_view_only_marker(session, true);
         assert_eq!(
-            group.session_page_title(session).as_deref(),
-            Some("\u{1F441}\u{FE0F} Eye Test VNC"),
-            "the eye must reach the group window's tab"
+            group.session_indicator_kind(session).as_deref(),
+            Some("bytes-icon"),
+            "the View Only eye must set the group window's tab indicator"
         );
 
         notebook.set_view_only_marker(session, false);
+        assert!(
+            group.session_indicator_kind(session).is_none(),
+            "toggling off must clear the indicator again"
+        );
+        // The title itself stays clean: the emoji prefix is retired.
         assert_eq!(
             group.session_page_title(session).as_deref(),
-            Some("Eye Test VNC"),
-            "toggling off strips the eye again"
+            Some("Eye Test VNC")
         );
     }
 }

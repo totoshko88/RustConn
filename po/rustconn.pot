@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.26.9\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 09:41-0800\n"
+"POT-Creation-Date: 2026-12-05 10:17-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -36,7 +36,7 @@ msgstr ""
 #: rustconn/src/window/mod.rs:591
 #: rustconn/src/window/network_tools/share.rs:260
 #: rustconn/src/window/network_tools/share.rs:622
-#: rustconn/src/window/network_tools/tftp.rs:218
+#: rustconn/src/window/network_tools/tftp.rs:245
 #: rustconn/src/window/theme_actions.rs:200
 msgid "Close"
 msgstr ""
@@ -92,8 +92,8 @@ msgstr ""
 #: rustconn/src/window/network_tools/share.rs:98
 #: rustconn/src/window/network_tools/share.rs:376
 #: rustconn/src/window/network_tools/share.rs:649
-#: rustconn/src/window/network_tools/tftp.rs:73
-#: rustconn/src/window/network_tools/tftp.rs:133
+#: rustconn/src/window/network_tools/tftp.rs:100
+#: rustconn/src/window/network_tools/tftp.rs:160
 #: rustconn/src/window/operations.rs:119 rustconn/src/window/operations.rs:604
 #: rustconn/src/window/operations.rs:998 rustconn/src/window/operations.rs:1191
 #: rustconn/src/window/remote_script.rs:541
@@ -147,7 +147,7 @@ msgstr ""
 #: rustconn/src/dialogs/command_palette.rs:697
 #: rustconn/src/dialogs/settings/mod.rs:249
 #: rustconn/src/dialogs/shortcuts.rs:206 rustconn/src/embedded_rdp/mod.rs:467
-#: rustconn/src/split_view/bridge.rs:2317 rustconn/src/window/ui.rs:97
+#: rustconn/src/split_view/bridge.rs:2392 rustconn/src/window/ui.rs:97
 #: rustconn/src/window/ui.rs:99 rustconn/src/window/ui.rs:339
 msgid "Settings"
 msgstr ""
@@ -256,7 +256,7 @@ msgstr ""
 msgid "Command macro “{}”: {}"
 msgstr ""
 
-#: rustconn/src/detached_window.rs:62 rustconn/src/session_group_window.rs:493
+#: rustconn/src/detached_window.rs:62 rustconn/src/session_group_window.rs:497
 msgid "{} — RustConn"
 msgstr ""
 
@@ -266,10 +266,9 @@ msgstr ""
 #: rustconn/src/embedded_rdp/mod.rs:853 rustconn/src/embedded_rdp/mod.rs:2363
 #: rustconn/src/embedded_rdp/polling_handlers.rs:75
 #: rustconn/src/embedded_vnc/ui.rs:159
-#: rustconn/src/session_group_window.rs:1138
-#: rustconn/src/terminal/session_lifecycle.rs:636
-#: rustconn/src/terminal/session_lifecycle.rs:781
-#: rustconn/src/terminal/spawn.rs:162
+#: rustconn/src/session_group_window.rs:1159
+#: rustconn/src/terminal/session_lifecycle.rs:763
+#: rustconn/src/terminal/tab_labels.rs:211
 msgid "Session disconnected"
 msgstr ""
 
@@ -277,7 +276,7 @@ msgstr ""
 msgid "Press F11 to leave fullscreen"
 msgstr ""
 
-#: rustconn/src/detached_window.rs:477 rustconn/src/session_group_window.rs:516
+#: rustconn/src/detached_window.rs:477 rustconn/src/session_group_window.rs:520
 msgid "Move to Main Window"
 msgstr ""
 
@@ -285,7 +284,7 @@ msgstr ""
 #: rustconn/src/dialogs/command_palette.rs:705
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:58
 #: rustconn/src/dialogs/shortcuts.rs:182 rustconn/src/dialogs/shortcuts.rs:338
-#: rustconn/src/split_view/bridge.rs:2302 rustconn/src/window/ui.rs:356
+#: rustconn/src/split_view/bridge.rs:2377 rustconn/src/window/ui.rs:356
 msgid "Keyboard Shortcuts"
 msgstr ""
 
@@ -358,7 +357,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/backend_missing.rs:56
 #: rustconn/src/embedded_rdp/connection.rs:2524 rustconn/src/vault_ops.rs:66
-#: rustconn/src/vault_ops.rs:316 rustconn/src/window/construct.rs:821
+#: rustconn/src/vault_ops.rs:316 rustconn/src/window/construct.rs:824
 msgid "Open Settings"
 msgstr ""
 
@@ -500,7 +499,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/command_palette.rs:82
 #: rustconn/src/dialogs/command_palette.rs:101
-#: rustconn/src/dialogs/shortcuts.rs:204 rustconn/src/split_view/bridge.rs:2310
+#: rustconn/src/dialogs/shortcuts.rs:204 rustconn/src/split_view/bridge.rs:2385
 msgid "Command Palette"
 msgstr ""
 
@@ -521,7 +520,7 @@ msgstr ""
 #: rustconn/src/dialogs/connection_wizard/protocol_page.rs:231
 #: rustconn/src/dialogs/shortcuts.rs:190 rustconn/src/sidebar_ui.rs:678
 #: rustconn/src/sidebar_ui.rs:784 rustconn/src/sidebar_ui.rs:1506
-#: rustconn/src/split_view/bridge.rs:2171 rustconn/src/window/ui.rs:265
+#: rustconn/src/split_view/bridge.rs:2246 rustconn/src/window/ui.rs:265
 msgid "New Connection"
 msgstr ""
 
@@ -538,7 +537,7 @@ msgstr ""
 #: rustconn/src/dialogs/settings/ui_tab.rs:957
 #: rustconn/src/dialogs/shortcuts.rs:196
 #: rustconn/src/split_view/adapter.rs:2147
-#: rustconn/src/split_view/bridge.rs:2311 rustconn/src/tray.rs:308
+#: rustconn/src/split_view/bridge.rs:2386 rustconn/src/tray.rs:308
 #: rustconn/src/tray.rs:698 rustconn/src/window/ui.rs:139
 #: rustconn/src/window/ui.rs:274
 msgid "Local Shell"
@@ -546,8 +545,8 @@ msgstr ""
 
 #: rustconn/src/dialogs/command_palette.rs:694
 #: rustconn/src/dialogs/shortcuts.rs:195 rustconn/src/sidebar_ui.rs:783
-#: rustconn/src/sidebar_ui.rs:1529 rustconn/src/split_view/bridge.rs:2178
-#: rustconn/src/split_view/bridge.rs:2309
+#: rustconn/src/sidebar_ui.rs:1529 rustconn/src/split_view/bridge.rs:2253
+#: rustconn/src/split_view/bridge.rs:2384
 #: rustconn/src/window/edit_dialogs.rs:828
 msgid "Quick Connect"
 msgstr ""
@@ -556,7 +555,7 @@ msgstr ""
 #: rustconn/src/dialogs/import/mod.rs:62 rustconn/src/dialogs/import/mod.rs:63
 #: rustconn/src/dialogs/settings/cloud_sync_tab.rs:184
 #: rustconn/src/dialogs/shortcuts.rs:193 rustconn/src/dialogs/widgets.rs:1144
-#: rustconn/src/split_view/bridge.rs:2185
+#: rustconn/src/split_view/bridge.rs:2260
 #: rustconn/src/window/edit_group.rs:1011
 msgid "Import"
 msgstr ""
@@ -578,13 +577,13 @@ msgid "Toggle Keyboard Passthrough"
 msgstr ""
 
 #: rustconn/src/dialogs/command_palette.rs:700
-#: rustconn/src/dialogs/shortcuts.rs:220 rustconn/src/split_view/bridge.rs:2313
+#: rustconn/src/dialogs/shortcuts.rs:220 rustconn/src/split_view/bridge.rs:2388
 #: rustconn/src/window/ui.rs:107 rustconn/src/window/ui.rs:112
 msgid "Split Down"
 msgstr ""
 
 #: rustconn/src/dialogs/command_palette.rs:701
-#: rustconn/src/dialogs/shortcuts.rs:221 rustconn/src/split_view/bridge.rs:2314
+#: rustconn/src/dialogs/shortcuts.rs:221 rustconn/src/split_view/bridge.rs:2389
 #: rustconn/src/window/ui.rs:117 rustconn/src/window/ui.rs:122
 msgid "Split Right"
 msgstr ""
@@ -607,8 +606,8 @@ msgid "Join Shared Session…"
 msgstr ""
 
 #: rustconn/src/dialogs/command_palette.rs:706
-#: rustconn/src/dialogs/shortcuts.rs:214 rustconn/src/terminal/mod.rs:679
-#: rustconn/src/terminal/mod.rs:685
+#: rustconn/src/dialogs/shortcuts.rs:214 rustconn/src/terminal/mod.rs:683
+#: rustconn/src/terminal/mod.rs:689
 msgid "Tab Overview"
 msgstr ""
 
@@ -1738,7 +1737,7 @@ msgstr ""
 #: rustconn/src/dialogs/connection/general_tab.rs:149
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:72
 #: rustconn/src/dialogs/export.rs:401 rustconn/src/dialogs/template.rs:197
-#: rustconn/src/dialogs/template.rs:551 rustconn/src/split_view/bridge.rs:1917
+#: rustconn/src/dialogs/template.rs:551 rustconn/src/split_view/bridge.rs:1992
 #: rustconn/src/window/edit_dialogs.rs:884
 msgid "Protocol"
 msgstr ""
@@ -1761,7 +1760,7 @@ msgstr ""
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:785
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:791
 #: rustconn/src/dialogs/export.rs:389 rustconn/src/dialogs/template.rs:568
-#: rustconn/src/dialogs/template.rs:1824 rustconn/src/split_view/bridge.rs:1924
+#: rustconn/src/dialogs/template.rs:1824 rustconn/src/split_view/bridge.rs:1999
 #: rustconn/src/window/copy_field_actions.rs:79
 #: rustconn/src/window/edit_dialogs.rs:892
 msgid "Host"
@@ -2324,8 +2323,8 @@ msgstr ""
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:116
 #: rustconn/src/dialogs/export.rs:395 rustconn/src/dialogs/template.rs:577
 #: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/edit_dialogs.rs:903
-#: rustconn/src/window/network_tools/tftp.rs:96
-#: rustconn/src/window/network_tools/tftp.rs:99
+#: rustconn/src/window/network_tools/tftp.rs:123
+#: rustconn/src/window/network_tools/tftp.rs:126
 msgid "Port"
 msgstr ""
 
@@ -2369,7 +2368,7 @@ msgstr ""
 #: rustconn/src/dialogs/connection/web.rs:150
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:124
 #: rustconn/src/dialogs/export.rs:407 rustconn/src/dialogs/template.rs:584
-#: rustconn/src/split_view/bridge.rs:1932
+#: rustconn/src/split_view/bridge.rs:2007
 #: rustconn/src/window/connection_dialogs.rs:500
 #: rustconn/src/window/copy_field_actions.rs:82
 #: rustconn/src/window/edit_dialogs.rs:912
@@ -2892,7 +2891,7 @@ msgstr ""
 #: rustconn/src/dialogs/connection/spice.rs:158
 #: rustconn/src/dialogs/connection/vnc.rs:236
 #: rustconn/src/dialogs/template.rs:938 rustconn/src/dialogs/template.rs:1137
-#: rustconn/src/dialogs/template.rs:1273 rustconn/src/split_view/bridge.rs:2257
+#: rustconn/src/dialogs/template.rs:1273 rustconn/src/split_view/bridge.rs:2332
 msgid "Features"
 msgstr ""
 
@@ -3120,7 +3119,9 @@ msgstr ""
 #: rustconn/src/dialogs/connection/rdp.rs:649
 #: rustconn/src/dialogs/template.rs:1142 rustconn/src/embedded_rdp/mod.rs:686
 #: rustconn/src/embedded_rdp/mod.rs:692 rustconn/src/embedded_vnc/ui.rs:86
-#: rustconn/src/embedded_vnc/ui.rs:92 rustconn/src/split_view/adapter.rs:1078
+#: rustconn/src/embedded_vnc/ui.rs:92 rustconn/src/session_group_window.rs:1168
+#: rustconn/src/split_view/adapter.rs:1078
+#: rustconn/src/terminal/tab_labels.rs:236
 msgid "View Only"
 msgstr ""
 
@@ -4936,8 +4937,8 @@ msgstr ""
 #: rustconn/src/dialogs/credential_transfer.rs:152
 #: rustconn/src/dialogs/key_setup.rs:628
 #: rustconn/src/dialogs/network_scan.rs:268 rustconn/src/dialogs/script.rs:266
-#: rustconn/src/session_group_window.rs:522
-#: rustconn/src/terminal/playback.rs:264 rustconn/src/window/construct.rs:931
+#: rustconn/src/session_group_window.rs:526
+#: rustconn/src/terminal/playback.rs:264 rustconn/src/window/construct.rs:934
 #: rustconn/src/window/remote_script.rs:974
 msgid "Stop"
 msgstr ""
@@ -7278,7 +7279,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/script.rs:195 rustconn/src/dialogs/script.rs:196
 #: rustconn/src/dialogs/shortcuts.rs:201 rustconn/src/sidebar_ui.rs:1484
-#: rustconn/src/split_view/bridge.rs:2312
+#: rustconn/src/split_view/bridge.rs:2387
 #: rustconn/src/window/remote_script.rs:486
 #: rustconn/src/window/remote_script.rs:487
 #: rustconn/src/window/remote_script.rs:702
@@ -9976,7 +9977,7 @@ msgid "Toggle Split Broadcast"
 msgstr ""
 
 #: rustconn/src/dialogs/shortcuts.rs:234
-#: rustconn/src/session_group_window.rs:659 rustconn/src/window/ui.rs:186
+#: rustconn/src/session_group_window.rs:665 rustconn/src/window/ui.rs:186
 msgid "Toggle Tab Broadcast"
 msgstr ""
 
@@ -11788,14 +11789,14 @@ msgstr ""
 
 #: rustconn/src/embedded_rdp/mod.rs:856 rustconn/src/embedded_vnc/ui.rs:162
 #: rustconn/src/split_view/adapter.rs:200 rustconn/src/terminal/config.rs:535
-#: rustconn/src/terminal/session_lifecycle.rs:816
-#: rustconn/src/terminal/spawn.rs:190 rustconn/src/terminal/tab_menu.rs:1388
+#: rustconn/src/terminal/session_lifecycle.rs:798
+#: rustconn/src/terminal/spawn.rs:189 rustconn/src/terminal/tab_menu.rs:1388
 msgid "Reconnect"
 msgstr ""
 
 #: rustconn/src/embedded_rdp/mod.rs:858 rustconn/src/embedded_vnc/ui.rs:164
-#: rustconn/src/terminal/session_lifecycle.rs:818
-#: rustconn/src/terminal/spawn.rs:192
+#: rustconn/src/terminal/session_lifecycle.rs:800
+#: rustconn/src/terminal/spawn.rs:191
 msgid "Reconnect to this session"
 msgstr ""
 
@@ -12289,7 +12290,7 @@ msgid "Auto-run script “{}” could not be loaded: {}"
 msgstr ""
 
 #: rustconn/src/session/vnc.rs:546 rustconn/src/window/protocols.rs:1641
-#: rustconn/src/window/rdp_vnc.rs:1663
+#: rustconn/src/window/rdp_vnc.rs:1656
 msgid "No VNC viewer found. Install TigerVNC or Remmina."
 msgstr ""
 
@@ -12320,13 +12321,13 @@ msgid "Go back to one tab at a time"
 msgstr ""
 
 #: rustconn/src/session_group_window.rs:189
-#: rustconn/src/session_group_window.rs:617
 #: rustconn/src/session_group_window.rs:623
+#: rustconn/src/session_group_window.rs:629
 msgid "Tile Tabs"
 msgstr ""
 
 #: rustconn/src/session_group_window.rs:190
-#: rustconn/src/session_group_window.rs:622
+#: rustconn/src/session_group_window.rs:628
 msgid "Show all tabs of this window side by side"
 msgstr ""
 
@@ -12347,34 +12348,34 @@ msgstr ""
 msgid "Close All Sessions"
 msgstr ""
 
-#: rustconn/src/session_group_window.rs:649 rustconn/src/window/ui.rs:176
+#: rustconn/src/session_group_window.rs:655 rustconn/src/window/ui.rs:176
 msgid "Tab Broadcast"
 msgstr ""
 
-#: rustconn/src/session_group_window.rs:655
+#: rustconn/src/session_group_window.rs:661
 msgid "Mirror keystrokes to all tabs in this window"
 msgstr ""
 
-#: rustconn/src/session_group_window.rs:732
-#: rustconn/src/session_group_window.rs:812
+#: rustconn/src/session_group_window.rs:738
+#: rustconn/src/session_group_window.rs:818
 msgid "Close this window?"
 msgstr ""
 
-#: rustconn/src/session_group_window.rs:734
-#: rustconn/src/session_group_window.rs:814
+#: rustconn/src/session_group_window.rs:740
+#: rustconn/src/session_group_window.rs:820
 msgid "This ends all {} sessions in this window."
 msgstr ""
 
-#: rustconn/src/session_group_window.rs:740
+#: rustconn/src/session_group_window.rs:746
 #: rustconn/src/terminal/split_close.rs:314
 msgid "Close Split Tab?"
 msgstr ""
 
-#: rustconn/src/session_group_window.rs:742
+#: rustconn/src/session_group_window.rs:748
 msgid "This ends all {} sessions in this split."
 msgstr ""
 
-#: rustconn/src/session_group_window.rs:1007
+#: rustconn/src/session_group_window.rs:1013
 msgid "Tab Broadcast active — keystrokes mirrored to {} tabs in this window"
 msgstr ""
 
@@ -12871,100 +12872,100 @@ msgstr ""
 msgid "Open a new local shell in this pane"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:1912
+#: rustconn/src/split_view/bridge.rs:1987
 msgid "Basic Information"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2144
+#: rustconn/src/split_view/bridge.rs:2219
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:4
 msgid "Manage remote connections easily"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2224
+#: rustconn/src/split_view/bridge.rs:2299
 msgid "Double-click a connection in the sidebar to get started"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2238
+#: rustconn/src/split_view/bridge.rs:2313
 msgid "Don't show this page at startup"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2263
+#: rustconn/src/split_view/bridge.rs:2338
 msgid "Embedded SSH, RDP, VNC, SPICE"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2265
+#: rustconn/src/split_view/bridge.rs:2340
 msgid "Secure credential storage"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2268
+#: rustconn/src/split_view/bridge.rs:2343
 msgid "Remote host monitoring"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2270
+#: rustconn/src/split_view/bridge.rs:2345
 msgid "Cloud Sync across devices"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2271
+#: rustconn/src/split_view/bridge.rs:2346
 msgid "Expect automation & tasks"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2272
+#: rustconn/src/split_view/bridge.rs:2347
 msgid "Groups, tags, and templates"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2273
+#: rustconn/src/split_view/bridge.rs:2348
 msgid "Zero Trust tunnels"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2274
+#: rustconn/src/split_view/bridge.rs:2349
 msgid "Command snippets & clusters"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2277
+#: rustconn/src/split_view/bridge.rs:2352
 msgid "Drag & drop files to sessions"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2308
+#: rustconn/src/split_view/bridge.rs:2383
 msgid "New connection"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2315
+#: rustconn/src/split_view/bridge.rs:2390
 msgid "Disable shortcuts"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2316
+#: rustconn/src/split_view/bridge.rs:2391
 msgid "Import connections"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2349
+#: rustconn/src/split_view/bridge.rs:2424
 msgid "Quick Access"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2353
+#: rustconn/src/split_view/bridge.rs:2428
 msgid "Fuzzy search & command palette"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2354
+#: rustconn/src/split_view/bridge.rs:2429
 msgid "Pin favorites to sidebar"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2355
+#: rustconn/src/split_view/bridge.rs:2430
 msgid "Split view for terminals"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2358
+#: rustconn/src/split_view/bridge.rs:2433
 msgid "Tab Overview grid"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2378
+#: rustconn/src/split_view/bridge.rs:2453
 msgid "Import Formats"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2618
+#: rustconn/src/split_view/bridge.rs:2693
 msgid "All tabs are already displayed in this split view"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2665
+#: rustconn/src/split_view/bridge.rs:2740
 msgid "Select a tab to display"
 msgstr ""
 
@@ -12980,7 +12981,7 @@ msgstr ""
 msgid "Open link?"
 msgstr ""
 
-#: rustconn/src/terminal/mod.rs:698 rustconn/src/terminal/tab_lifecycle.rs:35
+#: rustconn/src/terminal/mod.rs:702 rustconn/src/terminal/tab_lifecycle.rs:35
 msgid "Welcome"
 msgstr ""
 
@@ -13051,54 +13052,54 @@ msgid "Press Enter again to reconnect"
 msgstr ""
 
 #: rustconn/src/terminal/session_lifecycle.rs:331
-#: rustconn/src/terminal/session_lifecycle.rs:805
+#: rustconn/src/terminal/session_lifecycle.rs:787
 msgid "Press R to reconnect, Q to close"
 msgstr ""
 
-#: rustconn/src/terminal/session_lifecycle.rs:537
+#: rustconn/src/terminal/session_lifecycle.rs:535
 msgid "Reconnected at {}"
 msgstr ""
 
-#: rustconn/src/terminal/session_lifecycle.rs:791
+#: rustconn/src/terminal/session_lifecycle.rs:773
 msgid ""
 "Press R to reconnect, Q to close, or Enter twice for the suggested action"
 msgstr ""
 
-#: rustconn/src/terminal/session_lifecycle.rs:810
-#: rustconn/src/terminal/session_lifecycle.rs:965
+#: rustconn/src/terminal/session_lifecycle.rs:792
+#: rustconn/src/terminal/session_lifecycle.rs:947
 msgid "Auto-reconnecting…"
 msgstr ""
 
-#: rustconn/src/terminal/session_lifecycle.rs:1005
-#: rustconn/src/terminal/session_lifecycle.rs:1015
+#: rustconn/src/terminal/session_lifecycle.rs:987
+#: rustconn/src/terminal/session_lifecycle.rs:997
 msgid "Auto-reconnecting (attempt {}/{})"
 msgstr ""
 
-#: rustconn/src/terminal/session_lifecycle.rs:1183
+#: rustconn/src/terminal/session_lifecycle.rs:1165
 msgid "Sign-in expired"
 msgstr ""
 
-#: rustconn/src/terminal/session_lifecycle.rs:1192
+#: rustconn/src/terminal/session_lifecycle.rs:1174
 msgid "Log In to {}"
 msgstr ""
 
-#: rustconn/src/terminal/session_lifecycle.rs:1196
+#: rustconn/src/terminal/session_lifecycle.rs:1178
 msgid "Run “{}” to sign in again in the browser"
 msgstr ""
 
-#: rustconn/src/terminal/spawn.rs:184
+#: rustconn/src/terminal/spawn.rs:183
 msgid "Command not found: {}"
 msgstr ""
 
-#: rustconn/src/terminal/spawn.rs:186
+#: rustconn/src/terminal/spawn.rs:185
 msgid "Failed to start '{}'"
 msgstr ""
 
-#: rustconn/src/terminal/spawn.rs:208
+#: rustconn/src/terminal/spawn.rs:206
 msgid "'{}' is not installed"
 msgstr ""
 
-#: rustconn/src/terminal/spawn.rs:211
+#: rustconn/src/terminal/spawn.rs:209
 msgid "Failed to start '{}': {}"
 msgstr ""
 
@@ -13126,11 +13127,11 @@ msgstr ""
 
 #. Translators: starts the tab tooltip line listing the sessions shown in a
 #. split view, e.g. "Panes: server_A, server_B". Keep it on one line.
-#: rustconn/src/terminal/split_title.rs:183
+#: rustconn/src/terminal/split_title.rs:175
 msgid "Panes:"
 msgstr ""
 
-#: rustconn/src/terminal/tab_labels.rs:128
+#: rustconn/src/terminal/tab_labels.rs:119
 msgid "This session is shared read-only"
 msgstr ""
 
@@ -13520,7 +13521,7 @@ msgstr ""
 msgid "Jump Host Unavailable"
 msgstr ""
 
-#: rustconn/src/window/clusters.rs:435 rustconn/src/window/rdp_vnc.rs:857
+#: rustconn/src/window/clusters.rs:435 rustconn/src/window/rdp_vnc.rs:850
 #: rustconn/src/window/session_start.rs:1079
 #: rustconn/src/window/session_start.rs:1145
 msgid "Connect Anyway"
@@ -13728,25 +13729,25 @@ msgid ""
 "imported connections and import the file again."
 msgstr ""
 
-#: rustconn/src/window/construct.rs:797 rustconn/src/window/construct.rs:808
+#: rustconn/src/window/construct.rs:800 rustconn/src/window/construct.rs:811
 msgid "Dismiss"
 msgstr ""
 
-#: rustconn/src/window/construct.rs:840
+#: rustconn/src/window/construct.rs:843
 msgid "Open Log"
 msgstr ""
 
-#: rustconn/src/window/construct.rs:843
+#: rustconn/src/window/construct.rs:846
 msgid ""
 "RustConn closed unexpectedly the last time it ran. A crash log was saved "
 "locally."
 msgstr ""
 
-#: rustconn/src/window/construct.rs:868
+#: rustconn/src/window/construct.rs:871
 msgid "Could not open the crash log. It is saved at {}"
 msgstr ""
 
-#: rustconn/src/window/construct.rs:897
+#: rustconn/src/window/construct.rs:900
 msgid "Touch your hardware key to unlock the password database"
 msgstr ""
 
@@ -14932,74 +14933,74 @@ msgstr ""
 msgid "Read-only from {}"
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:65
+#: rustconn/src/window/network_tools/tftp.rs:92
 msgid "Share this folder?"
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:67
+#: rustconn/src/window/network_tools/tftp.rs:94
 msgid ""
 "{} is your home folder or holds your SSH keys. Anyone who can reach the "
 "server could read private files in it. Choose a folder that has only the "
 "files you want to share."
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:74
+#: rustconn/src/window/network_tools/tftp.rs:101
 msgid "Share Anyway"
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:90
+#: rustconn/src/window/network_tools/tftp.rs:117
 msgid "6969 — unprivileged"
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:91
+#: rustconn/src/window/network_tools/tftp.rs:118
 msgid "69 — standard TFTP (needs privileges)"
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:105
+#: rustconn/src/window/network_tools/tftp.rs:132
 msgid ""
 "Port 69 is the standard; Linux, macOS and FreeBSD require elevated rights "
 "for it."
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:116
+#: rustconn/src/window/network_tools/tftp.rs:143
 msgid "Bind loopback or the interface a device connects to."
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:124
+#: rustconn/src/window/network_tools/tftp.rs:151
 msgid "TFTP server"
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:126
+#: rustconn/src/window/network_tools/tftp.rs:153
 msgid ""
 "Serve {} read-only. Choose the port and the interface a device will reach."
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:134
+#: rustconn/src/window/network_tools/tftp.rs:161
 msgid "Start Server"
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:166
-#: rustconn/src/window/network_tools/tftp.rs:190
+#: rustconn/src/window/network_tools/tftp.rs:193
+#: rustconn/src/window/network_tools/tftp.rs:217
 msgid "Could not start TFTP server"
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:208
+#: rustconn/src/window/network_tools/tftp.rs:235
 msgid "TFTP server running"
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:210
+#: rustconn/src/window/network_tools/tftp.rs:237
 msgid "Read-only TFTP is listening on {} for the chosen folder."
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:216
+#: rustconn/src/window/network_tools/tftp.rs:243
 msgid "Copy Address"
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:217
+#: rustconn/src/window/network_tools/tftp.rs:244
 msgid "Stop Server"
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:245
+#: rustconn/src/window/network_tools/tftp.rs:272
 msgid ""
 "Port 69 needs elevated rights. Start RustConn as root/administrator, grant "
 "CAP_NET_BIND_SERVICE on Linux, or choose port 6969."
@@ -15320,21 +15321,21 @@ msgstr ""
 msgid "SSH tunnel failed: {}"
 msgstr ""
 
-#: rustconn/src/window/rdp_vnc.rs:853
+#: rustconn/src/window/rdp_vnc.rs:846
 msgid "Use Legacy RDP Security?"
 msgstr ""
 
-#: rustconn/src/window/rdp_vnc.rs:855
+#: rustconn/src/window/rdp_vnc.rs:848
 msgid ""
 "This server only supports Standard RDP Security, which is weaker than TLS or "
 "Network Level Authentication. Continue with the external RDP client?"
 msgstr ""
 
-#: rustconn/src/window/rdp_vnc.rs:886 rustconn/src/window/rdp_vnc.rs:1194
+#: rustconn/src/window/rdp_vnc.rs:879 rustconn/src/window/rdp_vnc.rs:1187
 msgid "Certificate changed"
 msgstr ""
 
-#: rustconn/src/window/rdp_vnc.rs:888 rustconn/src/window/rdp_vnc.rs:1196
+#: rustconn/src/window/rdp_vnc.rs:881 rustconn/src/window/rdp_vnc.rs:1189
 msgid "Accept new certificate"
 msgstr ""
 
@@ -15680,7 +15681,7 @@ msgstr ""
 msgid "Command failed with status {}: {}"
 msgstr ""
 
-#: rustconn/src/window/session_lifecycle.rs:1377
+#: rustconn/src/window/session_lifecycle.rs:1375
 msgid ""
 "Sign in again in the browser. The session reconnects when the login finishes."
 msgstr ""
