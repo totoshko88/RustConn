@@ -259,8 +259,9 @@ pub async fn shutdown_serve() {
     }
 }
 
-/// Set by [`stop_serve_on_lock`] when a vault op held the serve child at that
-/// moment; the op stops the child as soon as it has finished.
+/// Set by [`stop_serve_on_lock`] and [`set_serve_preferred`] when a vault op
+/// held the serve child at that moment; the op stops the child as soon as it
+/// has finished.
 #[cfg(feature = "bitwarden-serve")]
 static BW_SERVE_STOP_PENDING: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
@@ -306,8 +307,8 @@ fn stop_serve_now_or_after_op(
         .is_some()
 }
 
-/// Stops the serve child if a lock event found it busy. Called by every serve op
-/// after it has released the slot.
+/// Stops the serve child if a stop request found it busy. Called by every serve
+/// op after it has released the slot.
 #[cfg(feature = "bitwarden-serve")]
 async fn finish_pending_serve_stop(
     serve: &tokio::sync::Mutex<ServeManager>,
@@ -1062,10 +1063,12 @@ impl BitwardenBackend {
             let mut manager = BW_SERVE.lock().await;
             self.try_serve_locked(&mut manager, args, input, verb).await
         };
-        // The slot is released: stop the child if a screen lock or suspend found
-        // it busy with this op (see `stop_serve_on_lock`).
+        // The slot is released: stop the child if a stop asked for while this op
+        // held it was left to the op (`stop_serve_now_or_after_op`). A screen
+        // lock or suspend, a quit, or settings that no longer keep the CLI running
+        // can each ask, and the flag does not say which, so the line names none.
         if finish_pending_serve_stop(&BW_SERVE, &BW_SERVE_STOP_PENDING).await {
-            tracing::info!(%verb, "Bitwarden serve: stopped after the op, on screen lock or suspend");
+            tracing::info!(%verb, "Bitwarden serve: stopped after the op it was busy with when the stop was asked for");
         }
         result
     }
