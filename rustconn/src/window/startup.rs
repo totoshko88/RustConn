@@ -119,12 +119,28 @@ impl MainWindow {
                         let monitoring = Rc::clone(&self.monitoring);
                         let activity = self.activity_coordinator.clone();
                         let connect = move |connection: rustconn_core::models::Connection| {
-                            let conn_id = connection.id;
-                            if let Ok(mut state_mut) = state.try_borrow_mut()
-                                && let Err(e) = state_mut.create_connection(connection)
-                            {
-                                tracing::error!(%e, "Failed to add imported .rdp connection");
-                            }
+                            // Opening the same file again connects with the
+                            // connection its first open saved, instead of
+                            // saving another copy each time.
+                            let previous = state.try_borrow().ok().and_then(|state_ref| {
+                                rustconn_core::import::RdpFileImporter::previous_import(
+                                    &connection,
+                                    state_ref.list_connections(),
+                                )
+                                .map(|saved| saved.id)
+                            });
+                            let conn_id = if let Some(id) = previous {
+                                tracing::info!(%id, "Startup .rdp file: reusing the connection an earlier open saved");
+                                id
+                            } else {
+                                let id = connection.id;
+                                if let Ok(mut state_mut) = state.try_borrow_mut()
+                                    && let Err(e) = state_mut.create_connection(connection)
+                                {
+                                    tracing::error!(%e, "Failed to add imported .rdp connection");
+                                }
+                                id
+                            };
                             Self::start_connection_with_split(
                                 &state,
                                 &notebook,

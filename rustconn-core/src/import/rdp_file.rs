@@ -234,11 +234,36 @@ impl RdpFileImporter {
         }
 
         // Tag with import source
-        connection.tags.push("imported:rdp-file".to_string());
+        connection.tags.push(IMPORT_TAG.to_string());
 
         Ok(connection)
     }
+
+    /// The saved connection an earlier open of the same `.rdp` file created:
+    /// one with the name, host, port and user name of `imported`, tagged
+    /// `imported:rdp-file`.
+    ///
+    /// Opening a file from a file manager connects with that connection
+    /// instead of saving another copy, which used to add one per open for a
+    /// lab that hands out `.rdp` files (EVE-NG).
+    #[must_use]
+    pub fn previous_import<'a>(
+        imported: &Connection,
+        saved: impl IntoIterator<Item = &'a Connection>,
+    ) -> Option<&'a Connection> {
+        saved.into_iter().find(|connection| {
+            connection.tags.iter().any(|tag| tag == IMPORT_TAG)
+                && matches!(connection.protocol_config, ProtocolConfig::Rdp(_))
+                && connection.name == imported.name
+                && connection.host.eq_ignore_ascii_case(&imported.host)
+                && connection.port == imported.port
+                && connection.username == imported.username
+        })
+    }
 }
+
+/// The tag a connection imported from an `.rdp` file carries.
+const IMPORT_TAG: &str = "imported:rdp-file";
 
 impl Default for RdpFileImporter {
     fn default() -> Self {
@@ -900,6 +925,39 @@ remoteapplicationname:s:
             assert_eq!(rdp.keyboard_hook, expected, "keyboardhook {value}");
             assert!(!rdp.auto_reconnect);
         }
+    }
+
+    /// Opening the same file again finds the connection its first open saved.
+    /// A connection for another port or user, or one with the same name that
+    /// no `.rdp` file created, is not it.
+    #[test]
+    fn a_second_open_finds_the_first_import() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("node1.rdp");
+        fs::write(&path, "full address:s:eve.lab:32770\nusername:s:admin\n").unwrap();
+        let first = RdpFileImporter::parse_rdp_file(&path).unwrap();
+        let again = RdpFileImporter::parse_rdp_file(&path).unwrap();
+        assert_ne!(first.id, again.id, "each parse is a new connection");
+
+        let mut hand_made = first.clone();
+        hand_made.id = uuid::Uuid::new_v4();
+        hand_made.tags.clear();
+        let mut other_port = first.clone();
+        other_port.id = uuid::Uuid::new_v4();
+        other_port.port = 32771;
+        let mut other_user = first.clone();
+        other_user.id = uuid::Uuid::new_v4();
+        other_user.username = Some("guest".to_string());
+        let saved = [hand_made.clone(), other_port, other_user];
+        assert!(RdpFileImporter::previous_import(&again, &saved).is_none());
+
+        let mut upper_host = first.clone();
+        upper_host.host = "EVE.LAB".to_string();
+        let saved = [hand_made, upper_host];
+        assert_eq!(
+            RdpFileImporter::previous_import(&again, &saved).map(|c| c.id),
+            Some(first.id)
+        );
     }
 
     /// A profile as Remote Desktop Connection saves it by default must stay on

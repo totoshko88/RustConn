@@ -4570,9 +4570,10 @@ From the command line, `rustconn-cli import -f csv` imports a CSV file, and `rus
 RustConn registers as a handler for `.rdp` files. Double-clicking an `.rdp` file opens RustConn and connects automatically.
 
 **How It Works:**
-1. Double-click an `.rdp` file (or run `rustconn file.rdp`)
-2. RustConn parses the file and creates a temporary connection
-3. The connection starts immediately
+1. Double-click an `.rdp` file (or run `rustconn file.rdp`). If RustConn is already running, the file opens in its window
+2. RustConn reads the file. If the file asks to share a microphone, smart cards or a security key with the remote computer, RustConn asks before it connects
+3. The first open saves a connection named after the file and tagged `imported:rdp-file`. Opening the same file again uses that connection (same name, host, port and user name) instead of saving another
+4. The connection starts
 
 **Supported .rdp Fields:** `full address`, `username`, `domain`, `gatewayhostname`, `gatewayusagemethod`, `gatewayusername`, `desktopwidth`/`desktopheight`, `screen mode id`, `use multimon`, `session bpp`, `audiomode`, `audiocapturemode`, `redirectclipboard`, `redirectprinters`, `redirectsmartcards`, `redirectwebauthn`, `smart sizing`, `dynamic resolution`, `enablecredsspsupport`, `autoreconnection enabled`, `keyboardhook`, `loadbalanceinfo`, `remoteapplicationmode`, `remoteapplicationprogram`, `remoteapplicationcmdline`, `remoteapplicationname`.
 
