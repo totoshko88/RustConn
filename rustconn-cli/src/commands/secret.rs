@@ -1018,28 +1018,40 @@ fn print_cli_version(label: &str, program: &str, first_line_only: bool) {
     }
 }
 
+/// The `secret status` text for an answer of the keyring's availability probe.
+#[cfg(feature = "secret-management")]
+fn keyring_status(availability: &rustconn_core::secret::BackendAvailability) -> &'static str {
+    use rustconn_core::secret::BackendAvailability;
+    match availability {
+        BackendAvailability::Available => "Available ✓",
+        BackendAvailability::ServiceUnavailable => "Not available (no keyring service responding)",
+        BackendAvailability::ClientMissing => "Not installed",
+    }
+}
+
 #[cfg(feature = "secret-management")]
 fn cmd_secret_status(config_path: Option<&Path>) -> Result<(), CliError> {
-    use rustconn_core::secret::KeePassStatus;
+    use rustconn_core::secret::{KeePassStatus, SecretBackend};
 
     println!("Secret Backend Status");
     println!("=====================\n");
 
-    // On macOS the keyring backend is the system Keychain (Security.framework),
-    // which is always present; `secret-tool` is the Linux libsecret client.
-    if cfg!(target_os = "macos") {
-        println!("Keyring (Keychain):   Available ✓");
-    } else {
-        let libsecret_available = rustconn_core::which::is_available("secret-tool");
-        println!(
-            "Keyring (libsecret):  {}",
-            if libsecret_available {
-                "Available ✓"
-            } else {
-                "Not available (secret-tool not found)"
-            }
-        );
-    }
+    // The keyring backend's own availability probe, the check Settings ▸
+    // Secrets makes: the system Keychain on macOS, elsewhere a Secret Service
+    // answering on D-Bus. RustConn reaches that service in process through
+    // oo7, so whether `secret-tool` is installed says nothing about it.
+    #[cfg(target_os = "macos")]
+    let (label, keyring) = (
+        "Keyring (Keychain):   ",
+        rustconn_core::secret::MacOsKeychainBackend::new(),
+    );
+    #[cfg(not(target_os = "macos"))]
+    let (label, keyring) = (
+        "Keyring (libsecret):  ",
+        rustconn_core::secret::LibSecretBackend::new("rustconn"),
+    );
+    let availability = secret_runtime()?.block_on(keyring.availability());
+    println!("{label}{}", keyring_status(&availability));
 
     let keepass_status = KeePassStatus::detect();
     if keepass_status.keepassxc_installed {
@@ -2585,6 +2597,33 @@ mod store_message_tests {
             ProtocolConfig::Web(WebConfig::default()),
         );
         assert_eq!(super::entry_url(&web), "https://203.0.113.10:9090");
+    }
+}
+
+#[cfg(all(test, feature = "secret-management"))]
+mod keyring_status_tests {
+    use rustconn_core::secret::BackendAvailability;
+
+    use super::keyring_status;
+
+    /// The keyring line reports the keyring's own availability probe, as
+    /// Settings ▸ Secrets does. It used to look for `secret-tool` on `PATH` and
+    /// print "Not available (secret-tool not found)" on Linux without that
+    /// program, although RustConn reaches the keyring without it.
+    #[test]
+    fn the_keyring_line_follows_the_keyring_probe() {
+        assert_eq!(
+            keyring_status(&BackendAvailability::Available),
+            "Available ✓"
+        );
+        assert_eq!(
+            keyring_status(&BackendAvailability::ServiceUnavailable),
+            "Not available (no keyring service responding)"
+        );
+        assert_eq!(
+            keyring_status(&BackendAvailability::ClientMissing),
+            "Not installed"
+        );
     }
 }
 
