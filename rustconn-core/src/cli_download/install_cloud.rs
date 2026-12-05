@@ -1,8 +1,11 @@
 use std::path::{Path, PathBuf};
 
 use super::download::{download_with_progress, enforce_checksum_policy, verify_checksum};
-use super::extract::{extract_tar_gz_preserve, extract_zip, find_binary_recursive};
-use super::update::UNPACK_PREFIX;
+use super::extract::{
+    extract_tar_gz_preserve, extract_zip, find_binary_recursive, in_background,
+    unpack_in_background,
+};
+use super::update::{UNPACK_PREFIX, remove_in_background};
 use super::{
     CliDownloadError, CliDownloadResult, DownloadCancellation, DownloadProgress,
     DownloadableComponent, ProgressCallback,
@@ -44,7 +47,7 @@ pub(super) async fn install_gcloud(
         });
     }
 
-    unpack_gcloud(&bytes, cli_dir)?;
+    let bytes = unpack_in_background(unpack_gcloud, bytes, cli_dir).await?;
 
     if cancel_token.is_cancelled() {
         return Err(CliDownloadError::Cancelled);
@@ -182,68 +185,33 @@ pub(super) async fn install_aws_cli(
         });
     }
 
-    // Removed on every way out, a refused archive and a failed installer
-    // included.
-    let staging = tempfile::Builder::new()
-        .prefix(UNPACK_PREFIX)
-        .tempdir_in(cli_dir)?;
+    // Unpacked and removed on the blocking pool, on every way out: a refused
+    // archive, a cancel and a failed installer included.
+    let unpack_in = cli_dir.to_path_buf();
+    let (bytes, unpacked) = in_background(move || {
+        let unpacked = tempfile::Builder::new()
+            .prefix(UNPACK_PREFIX)
+            .tempdir_in(&unpack_in)?;
+        extract_zip(&bytes, unpacked.path())?;
+        Ok((bytes, unpacked))
+    })
+    .await?;
 
-    extract_zip(&bytes, staging.path())?;
-
-    if cancel_token.is_cancelled() {
-        return Err(CliDownloadError::Cancelled);
-    }
-
-    if let Some(ref cb) = progress_callback {
-        cb(DownloadProgress {
-            downloaded: bytes.len() as u64,
-            total: Some(bytes.len() as u64),
-            status: "Running installer...".to_string(),
-        });
-    }
-
-    let install_script = staging.path().join("aws/install");
     let install_dir = cli_dir.join("aws-cli");
-
-    if install_script.exists() {
-        let output = tokio::process::Command::new(&install_script)
-            .args([
-                "--install-dir",
-                install_dir.to_str().unwrap_or("aws-cli"),
-                "--bin-dir",
-                install_dir.join("bin").to_str().unwrap_or("bin"),
-                "--update",
-            ])
-            .output()
-            .await?;
-
-        if !output.status.success() {
-            let stderr = String::from_utf8_lossy(&output.stderr);
-            tracing::warn!("AWS CLI installer returned non-zero: {}", stderr);
-        }
+    let installed = if cancel_token.is_cancelled() {
+        Err(CliDownloadError::Cancelled)
     } else {
-        tracing::warn!("AWS CLI installer not found at {:?}", install_script);
-        if let Some(found) = find_binary_recursive(staging.path(), "install", 3) {
-            tracing::info!("Found installer at {:?}", found);
-            let output = tokio::process::Command::new(&found)
-                .args([
-                    "--install-dir",
-                    install_dir.to_str().unwrap_or("aws-cli"),
-                    "--bin-dir",
-                    install_dir.join("bin").to_str().unwrap_or("bin"),
-                    "--update",
-                ])
-                .output()
-                .await?;
-
-            if !output.status.success() {
-                let stderr = String::from_utf8_lossy(&output.stderr);
-                tracing::warn!("AWS CLI installer returned non-zero: {}", stderr);
-            }
+        if let Some(ref cb) = progress_callback {
+            cb(DownloadProgress {
+                downloaded: bytes.len() as u64,
+                total: Some(bytes.len() as u64),
+                status: "Running installer...".to_string(),
+            });
         }
-    }
-
-    drop(staging);
+        run_aws_installer(unpacked.path(), &install_dir).await
+    };
+    remove_in_background(unpacked).await;
+    installed?;
 
     if let Some(ref cb) = progress_callback {
         cb(DownloadProgress {
@@ -271,6 +239,51 @@ pub(super) async fn install_aws_cli(
     Err(CliDownloadError::ExtractionFailed(
         "AWS CLI binary not found. Check logs for details.".to_string(),
     ))
+}
+
+/// Runs the AWS CLI installer that the zip put in `unpacked`, installing into
+/// `install_dir`.
+async fn run_aws_installer(unpacked: &Path, install_dir: &Path) -> CliDownloadResult<()> {
+    let install_script = unpacked.join("aws/install");
+
+    if install_script.exists() {
+        let output = tokio::process::Command::new(&install_script)
+            .args([
+                "--install-dir",
+                install_dir.to_str().unwrap_or("aws-cli"),
+                "--bin-dir",
+                install_dir.join("bin").to_str().unwrap_or("bin"),
+                "--update",
+            ])
+            .output()
+            .await?;
+
+        if !output.status.success() {
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            tracing::warn!("AWS CLI installer returned non-zero: {}", stderr);
+        }
+    } else {
+        tracing::warn!("AWS CLI installer not found at {:?}", install_script);
+        if let Some(found) = find_binary_recursive(unpacked, "install", 3) {
+            tracing::info!("Found installer at {:?}", found);
+            let output = tokio::process::Command::new(&found)
+                .args([
+                    "--install-dir",
+                    install_dir.to_str().unwrap_or("aws-cli"),
+                    "--bin-dir",
+                    install_dir.join("bin").to_str().unwrap_or("bin"),
+                    "--update",
+                ])
+                .output()
+                .await?;
+
+            if !output.status.success() {
+                let stderr = String::from_utf8_lossy(&output.stderr);
+                tracing::warn!("AWS CLI installer returned non-zero: {}", stderr);
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Installs Bitwarden CLI by auto-detecting the latest version from GitHub.
@@ -360,7 +373,7 @@ pub(super) async fn install_bitwarden(
     let install_dir = cli_dir.join(component.install_subdir);
     tokio::fs::create_dir_all(&install_dir).await?;
 
-    extract_zip(&bytes, &install_dir)?;
+    let bytes = unpack_in_background(extract_zip, bytes, &install_dir).await?;
 
     let binary_path = install_dir.join(component.binary_name);
     if !binary_path.exists() {
@@ -470,7 +483,7 @@ pub(super) async fn install_1password(
     let install_dir = cli_dir.join(component.install_subdir);
     tokio::fs::create_dir_all(&install_dir).await?;
 
-    extract_zip(&bytes, &install_dir)?;
+    let bytes = unpack_in_background(extract_zip, bytes, &install_dir).await?;
 
     let binary_path = install_dir.join(component.binary_name);
     if !binary_path.exists() {

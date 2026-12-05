@@ -3,7 +3,9 @@ use std::path::{Path, PathBuf};
 use super::download::{
     MAX_DOWNLOAD_BYTES, SchemePolicy, download_with_progress_capped, enforce_checksum_policy,
 };
-use super::extract::{extract_deb, extract_tar_gz, extract_zip, find_binary_in_dir};
+use super::extract::{
+    extract_deb, extract_tar_gz, extract_zip, find_binary_in_dir, unpack_in_background,
+};
 use super::{
     CliDownloadError, CliDownloadResult, DownloadCancellation, DownloadProgress,
     DownloadableComponent, ProgressCallback,
@@ -71,10 +73,10 @@ pub(super) async fn install_download_component(
     tokio::fs::create_dir_all(&install_dir).await?;
 
     // Determine file type and extract
-    match ArtifactKind::of_url(url) {
-        ArtifactKind::Zip => extract_zip(&bytes, &install_dir)?,
-        ArtifactKind::TarGz => extract_tar_gz(&bytes, &install_dir)?,
-        ArtifactKind::Deb => extract_deb(&bytes, &install_dir)?,
+    let bytes = match ArtifactKind::of_url(url) {
+        ArtifactKind::Zip => unpack_in_background(extract_zip, bytes, &install_dir).await?,
+        ArtifactKind::TarGz => unpack_in_background(extract_tar_gz, bytes, &install_dir).await?,
+        ArtifactKind::Deb => unpack_in_background(extract_deb, bytes, &install_dir).await?,
         ArtifactKind::Binary => {
             let binary_path = install_dir.join(component.binary_name);
             tokio::fs::write(&binary_path, &bytes).await?;
@@ -85,8 +87,9 @@ pub(super) async fn install_download_component(
                 perms.set_mode(0o755);
                 tokio::fs::set_permissions(&binary_path, perms).await?;
             }
+            bytes
         }
-    }
+    };
 
     if let Some(ref cb) = progress_callback {
         cb(DownloadProgress {

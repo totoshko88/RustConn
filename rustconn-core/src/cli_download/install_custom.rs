@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use super::download::{download_with_progress, verify_checksum, verify_published_sha256};
-use super::extract::{extract_tar_gz, extract_zip};
+use super::extract::{extract_tar_gz, extract_zip, unpack_in_background};
 use super::{
     CliDownloadError, CliDownloadResult, DownloadCancellation, DownloadProgress,
     DownloadableComponent, ProgressCallback,
@@ -249,7 +249,7 @@ pub(super) async fn install_teleport(
     let install_dir = cli_dir.join(component.install_subdir);
     tokio::fs::create_dir_all(&install_dir).await?;
 
-    extract_tar_gz(&bytes, &install_dir)?;
+    let bytes = unpack_in_background(extract_tar_gz, bytes, &install_dir).await?;
 
     let binary_path = install_dir.join(component.binary_name);
     if !binary_path.exists() {
@@ -365,7 +365,7 @@ pub(super) async fn install_tailscale(
     let install_dir = cli_dir.join(component.install_subdir);
     tokio::fs::create_dir_all(&install_dir).await?;
 
-    extract_tar_gz(&bytes, &install_dir)?;
+    let bytes = unpack_in_background(extract_tar_gz, bytes, &install_dir).await?;
 
     let binary_path = install_dir.join(component.binary_name);
     if !binary_path.exists() {
@@ -480,7 +480,7 @@ pub(super) async fn install_boundary(
     let install_dir = cli_dir.join(component.install_subdir);
     tokio::fs::create_dir_all(&install_dir).await?;
 
-    extract_zip(&bytes, &install_dir)?;
+    let bytes = unpack_in_background(extract_zip, bytes, &install_dir).await?;
 
     let binary_path = install_dir.join(component.binary_name);
     if !binary_path.exists() {
@@ -589,7 +589,7 @@ pub(super) async fn install_hoop(
     let install_dir = cli_dir.join(component.install_subdir);
     tokio::fs::create_dir_all(&install_dir).await?;
 
-    extract_tar_gz(&bytes, &install_dir)?;
+    let bytes = unpack_in_background(extract_tar_gz, bytes, &install_dir).await?;
 
     let binary_path = install_dir.join(component.binary_name);
     if !binary_path.exists() {

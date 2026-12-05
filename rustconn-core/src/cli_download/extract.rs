@@ -62,6 +62,38 @@ pub fn find_binary_recursive(dir: &Path, binary_name: &str, max_depth: u32) -> O
     None
 }
 
+/// An archive unpacker: [`extract_zip`], [`extract_tar_gz`] and the like.
+pub(super) type Unpack = fn(&[u8], &Path) -> CliDownloadResult<()>;
+
+/// Runs `unpack` on `data` into `dest` on tokio's blocking pool, and gives
+/// `data` back.
+///
+/// The installers are async, and the GUI runs them on the GTK main thread,
+/// where unpacking a download of hundreds of MiB, in three passes for a
+/// `.tar.gz`, would stop the window for seconds.
+pub(super) async fn unpack_in_background(
+    unpack: Unpack,
+    data: Vec<u8>,
+    dest: &Path,
+) -> CliDownloadResult<Vec<u8>> {
+    let dest = dest.to_path_buf();
+    in_background(move || unpack(&data, &dest).map(|()| data)).await
+}
+
+/// Runs `work` on tokio's blocking pool, for the reason
+/// [`unpack_in_background`] gives.
+pub(super) async fn in_background<T: Send + 'static>(
+    work: impl FnOnce() -> CliDownloadResult<T> + Send + 'static,
+) -> CliDownloadResult<T> {
+    match tokio::task::spawn_blocking(work).await {
+        Ok(result) => result,
+        // As if `work` had run on this thread.
+        Err(error) if error.is_panic() => std::panic::resume_unwind(error.into_panic()),
+        // Only a runtime that shuts down cancels a blocking task.
+        Err(error) => Err(std::io::Error::other(error).into()),
+    }
+}
+
 pub(super) fn extract_zip(data: &[u8], dest: &Path) -> CliDownloadResult<()> {
     unzip(data, dest, MAX_EXTRACTED_BYTES)
 }
@@ -1078,9 +1110,6 @@ mod tests {
         builder.into_inner().unwrap()
     }
 
-    /// A gzip entry point.
-    type Unpack = fn(&[u8], &Path) -> CliDownloadResult<()>;
-
     /// The two gzip entry points, by name.
     const GZIP_UNPACKERS: [(&str, Unpack); 2] = [
         ("extract_tar_gz", extract_tar_gz),
@@ -1123,6 +1152,35 @@ mod tests {
             deb.append(&header, body.as_slice()).unwrap();
         }
         deb.into_inner().unwrap()
+    }
+
+    /// The unpacker runs on tokio's blocking pool, not on the thread that
+    /// awaits it, which in the GUI is the GTK main thread, and the download
+    /// comes back.
+    #[test]
+    fn unpacking_leaves_the_awaiting_thread() {
+        static UNPACKED_ON: std::sync::Mutex<Option<std::thread::ThreadId>> =
+            std::sync::Mutex::new(None);
+        fn record(data: &[u8], _: &Path) -> CliDownloadResult<()> {
+            assert_eq!(data, b"archive");
+            *UNPACKED_ON.lock().unwrap() = Some(std::thread::current().id());
+            Ok(())
+        }
+
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap();
+        let data = runtime
+            .block_on(unpack_in_background(
+                record,
+                b"archive".to_vec(),
+                Path::new("unused"),
+            ))
+            .unwrap();
+
+        assert_eq!(data, b"archive");
+        let unpacked_on = UNPACKED_ON.lock().unwrap().expect("the unpacker ran");
+        assert_ne!(unpacked_on, std::thread::current().id());
     }
 
     /// The cap fails the read that passes it. `take` would end the stream

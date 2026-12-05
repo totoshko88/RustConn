@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use super::download::SchemePolicy;
+use super::extract::in_background;
 use super::install::install_download_component;
 use super::install_pip::{create_pip_wrapper_script, ensure_pip_available};
 use super::{
@@ -175,46 +176,76 @@ where
     let staging = tempfile::Builder::new()
         .prefix(STAGING_PREFIX)
         .tempdir_in(cli_dir)?;
-    let staged_cli_dir = staging.path();
+    // Set when the old install could not be put back: `staging` then holds
+    // its only copy.
+    let mut keep_staging = false;
+    let result: CliDownloadResult<PathBuf> = async {
+        let staged_cli_dir = staging.path();
 
-    let staged_binary = installer(staged_cli_dir.to_path_buf()).await?;
+        let staged_binary = installer(staged_cli_dir.to_path_buf()).await?;
 
-    let relative = staged_binary
-        .strip_prefix(staged_cli_dir)
-        .map_err(|_| {
-            CliDownloadError::ExtractionFailed(format!(
-                "{} installed outside its staging directory",
-                component.name
-            ))
-        })?
-        .to_path_buf();
+        let relative = staged_binary
+            .strip_prefix(staged_cli_dir)
+            .map_err(|_| {
+                CliDownloadError::ExtractionFailed(format!(
+                    "{} installed outside its staging directory",
+                    component.name
+                ))
+            })?
+            .to_path_buf();
 
-    let install_root = install_root(component);
-    let staged_root = staged_cli_dir.join(install_root);
-    let target_root = cli_dir.join(install_root);
-    let backup_dir = staged_cli_dir.join(BACKUP_DIR);
-    let backup = backup_dir.join(install_root);
+        let install_root = install_root(component);
+        let staged_root = staged_cli_dir.join(install_root);
+        let target_root = cli_dir.join(install_root);
+        let backup_dir = staged_cli_dir.join(BACKUP_DIR);
+        let backup = backup_dir.join(install_root);
 
-    let had_previous = target_root.exists();
-    if had_previous {
-        tokio::fs::create_dir(&backup_dir).await?;
-        tokio::fs::rename(&target_root, &backup).await?;
-    }
-    if let Err(error) = tokio::fs::rename(&staged_root, &target_root).await {
-        if had_previous && let Err(rollback) = tokio::fs::rename(&backup, &target_root).await {
-            // Dropping `staging` would delete the only copy of the old
-            // install. Keep it for the next start to put back.
-            tracing::warn!(
-                path = %backup.display(),
-                %rollback,
-                "Could not put the previous install back after a failed update"
-            );
-            let _ = staging.keep();
+        let had_previous = target_root.exists();
+        if had_previous {
+            tokio::fs::create_dir(&backup_dir).await?;
+            tokio::fs::rename(&target_root, &backup).await?;
         }
-        return Err(error.into());
-    }
+        if let Err(error) = tokio::fs::rename(&staged_root, &target_root).await {
+            if had_previous && let Err(rollback) = tokio::fs::rename(&backup, &target_root).await {
+                tracing::warn!(
+                    path = %backup.display(),
+                    %rollback,
+                    "Could not put the previous install back after a failed update"
+                );
+                keep_staging = true;
+            }
+            return Err(error.into());
+        }
 
-    Ok(cli_dir.join(relative))
+        Ok(cli_dir.join(relative))
+    }
+    .await;
+    if keep_staging {
+        // Dropping it would delete the only copy of the old install. Keep it
+        // for the next start to put back.
+        let _ = staging.keep();
+    } else {
+        // What the installer wrote after a failure, the old install after an
+        // update.
+        remove_in_background(staging).await;
+    }
+    result
+}
+
+/// Deletes `dir`, a staging or unpack dir in the CLI dir, on tokio's blocking
+/// pool, for the reason
+/// [`unpack_in_background`](super::extract::unpack_in_background) gives: it
+/// can hold a whole install. One that cannot be deleted is left to the sweep
+/// at the next start.
+pub(super) async fn remove_in_background(dir: tempfile::TempDir) {
+    let path = dir.path().to_path_buf();
+    if let Err(error) = in_background(move || Ok(dir.close()?)).await {
+        tracing::warn!(
+            path = %path.display(),
+            %error,
+            "Could not remove a staging dir; the next start tries again"
+        );
+    }
 }
 
 /// The top-level directory of `component`'s install, which an update swaps
@@ -287,8 +318,12 @@ where
                 "Could not put the previous install back after a failed install"
             );
             let _ = staging.keep();
+            return result;
         }
     }
+    // The old root after an install, what the installer wrote after a
+    // failure.
+    remove_in_background(staging).await;
     result
 }
 
