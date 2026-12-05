@@ -63,11 +63,19 @@ pub fn find_binary_recursive(dir: &Path, binary_name: &str, max_depth: u32) -> O
 }
 
 pub(super) fn extract_zip(data: &[u8], dest: &Path) -> CliDownloadResult<()> {
+    unzip(data, dest, MAX_EXTRACTED_BYTES)
+}
+
+/// [`extract_zip`], refusing entries that unpack to more than `limit` bytes
+/// together.
+fn unzip(data: &[u8], dest: &Path, limit: u64) -> CliDownloadResult<()> {
     use std::io::Cursor;
 
     let cursor = Cursor::new(data);
     let mut archive = zip::ZipArchive::new(cursor)
         .map_err(|e| CliDownloadError::ExtractionFailed(e.to_string()))?;
+    // What the entries still to come may unpack to.
+    let mut room = limit;
 
     for i in 0..archive.len() {
         let mut file = archive
@@ -90,7 +98,12 @@ pub(super) fn extract_zip(data: &[u8], dest: &Path) -> CliDownloadResult<()> {
                 std::fs::create_dir_all(parent)?;
             }
             let mut outfile = std::fs::File::create(&outpath)?;
-            std::io::copy(&mut file, &mut outfile)?;
+            let mut entry = CappedReader::new(&mut file, room);
+            let copied = std::io::copy(&mut entry, &mut outfile);
+            if entry.passed_limit() {
+                return Err(DecodeError::TooLarge(limit).into_extraction_error("zip"));
+            }
+            room -= copied?;
 
             // Set executable permission on Unix
             #[cfg(unix)]
@@ -161,17 +174,22 @@ pub(super) fn extract_tar(data: &[u8], dest: &Path) -> CliDownloadResult<()> {
     let cursor = Cursor::new(data);
     let mut archive = Archive::new(cursor);
 
-    safe_unpack_tar(&mut archive, dest)
+    safe_unpack_tar(&mut archive, dest, MAX_EXTRACTED_BYTES)
 }
 
-/// Safely unpacks a tar archive with manual path traversal validation.
+/// Safely unpacks a tar archive with manual path traversal validation,
+/// refusing entries whose sizes add up to more than `limit` bytes.
 fn safe_unpack_tar<R: std::io::Read>(
     archive: &mut tar::Archive<R>,
     dest: &Path,
+    limit: u64,
 ) -> CliDownloadResult<()> {
     let entries = archive
         .entries()
         .map_err(|e| CliDownloadError::ExtractionFailed(format!("failed to read tar: {e}")))?;
+    // The size of a sparse entry is the whole file, of which the archive holds
+    // only the data blocks, so a cap on the tar stream does not bound it.
+    let mut unpacked: u64 = 0;
 
     for entry in entries {
         let mut entry =
@@ -200,6 +218,10 @@ fn safe_unpack_tar<R: std::io::Read>(
             }
         }
 
+        unpacked = unpacked.saturating_add(entry.size());
+        if unpacked > limit {
+            return Err(DecodeError::TooLarge(limit).into_extraction_error("tar"));
+        }
         entry
             .unpack_in(dest)
             .map_err(|e| CliDownloadError::ExtractionFailed(format!("unpack failed: {e}")))?;
@@ -219,6 +241,73 @@ const GZIP_MAGIC: [u8; 2] = [0x1f, 0x8b];
 /// a download, and bounds the memory a decompression bomb can take.
 const MAX_DECOMPRESSED_BYTES: u64 = 512 * 1024 * 1024;
 
+/// Most an archive may unpack to disk: what a gzip stream decodes to, all the
+/// entries of a zip together, and the sizes the entries of a tar declare.
+///
+/// Above [`MAX_DECOMPRESSED_BYTES`] because these paths stream to disk rather
+/// than into memory, and because the registry's archives are larger. What the
+/// current releases unpack to, amd64 and arm64, read from the gzip size
+/// trailer or the zip central directory on 2026-12-03:
+///
+/// | Archive | Unpacked |
+/// |---|---|
+/// | Teleport 18.11.10 `.tar.gz` | 799 and 741 MiB |
+/// | Google Cloud CLI `.tar.gz` | 471 and 461 MiB |
+/// | AWS CLI v2 `.zip` | 265 and 258 MiB |
+/// | HashiCorp Boundary 0.21.3 `.zip` | 238 and 223 MiB |
+/// | Hoop.dev 1.336.0 `.tar.gz` | 214 and 201 MiB |
+/// | Tailscale 1.106.3 `.tgz` | 75 and 70 MiB |
+/// | 1Password CLI 2.43.0 `.zip` | 46 and 44 MiB |
+/// | AWS SSM plugin `.deb`, its `data.tar.gz` | 10 and 9 MiB |
+///
+/// 2 GiB leaves Teleport room to grow and bounds what a decompression bomb
+/// can write.
+const MAX_EXTRACTED_BYTES: u64 = 2 * 1024 * 1024 * 1024;
+
+/// Reads `inner`, failing once it yields more than `limit` bytes.
+///
+/// `Read::take` would end the stream there instead, and `tar` reads a stream
+/// that ends at an entry boundary as a complete archive.
+struct CappedReader<R> {
+    inner: R,
+    limit: u64,
+    read: u64,
+}
+
+impl<R> CappedReader<R> {
+    fn new(inner: R, limit: u64) -> Self {
+        Self {
+            inner,
+            limit,
+            read: 0,
+        }
+    }
+
+    /// Whether `inner` went past the limit. The code reading this reader
+    /// wraps the failed read in an error of its own, so this is how its
+    /// caller tells that error from the others.
+    fn passed_limit(&self) -> bool {
+        self.read > self.limit
+    }
+}
+
+impl<R: std::io::Read> std::io::Read for CappedReader<R> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        // One byte past the limit is enough to know it is passed.
+        let room = self.limit.saturating_sub(self.read).saturating_add(1);
+        let len = buf.len().min(usize::try_from(room).unwrap_or(usize::MAX));
+        let n = self.inner.read(&mut buf[..len])?;
+        self.read = self.read.saturating_add(n as u64);
+        if self.passed_limit() {
+            return Err(std::io::Error::other(format!(
+                "more than the {} byte limit",
+                self.limit
+            )));
+        }
+        Ok(n)
+    }
+}
+
 /// Why a decoder produced no `data.tar`.
 #[derive(Debug)]
 enum DecodeError {
@@ -231,7 +320,7 @@ enum DecodeError {
 
 impl DecodeError {
     /// The extraction error for data in the `codec` format (`"xz"`, `"zstd"`,
-    /// `"gzip"`).
+    /// `"gzip"`, `"zip"`, `"tar"`).
     fn into_extraction_error(self, codec: &str) -> CliDownloadError {
         CliDownloadError::ExtractionFailed(match self {
             Self::TooLarge(limit) => {
@@ -374,38 +463,33 @@ fn run_decompressor(tool: &str, data: &[u8], limit: u64) -> Result<Vec<u8>, Deco
 }
 
 pub(super) fn extract_tar_gz(data: &[u8], dest: &Path) -> CliDownloadResult<()> {
-    use std::io::Cursor;
+    untar_gz(data, dest, MAX_EXTRACTED_BYTES)
+}
 
-    use flate2::read::GzDecoder;
-    use tar::Archive;
+/// [`extract_tar_gz`], refusing a tar of more than `limit` bytes.
+fn untar_gz(data: &[u8], dest: &Path, limit: u64) -> CliDownloadResult<()> {
+    // Check if archive has a single top-level directory. This pass decodes the
+    // whole stream too, so it is capped like the unpacking one.
+    let top_dirs = with_gzip_tar(data, limit, |archive| {
+        let entries = archive.entries().map_err(|e| {
+            CliDownloadError::ExtractionFailed(format!("failed to read archive: {e}"))
+        })?;
 
-    let cursor = Cursor::new(data);
-    let decoder = GzDecoder::new(cursor);
-    let mut archive = Archive::new(decoder);
-
-    // First, try to get entries to check the archive structure
-    let cursor2 = Cursor::new(data);
-    let decoder2 = GzDecoder::new(cursor2);
-    let mut archive2 = Archive::new(decoder2);
-
-    // Check if archive has a single top-level directory
-    let entries = archive2
-        .entries()
-        .map_err(|e| CliDownloadError::ExtractionFailed(format!("failed to read archive: {e}")))?;
-
-    let mut top_dirs: std::collections::HashSet<String> = std::collections::HashSet::new();
-    for entry in entries {
-        let entry =
-            entry.map_err(|e| CliDownloadError::ExtractionFailed(format!("bad entry: {e}")))?;
-        if let Ok(path) = entry.path()
-            && let Some(std::path::Component::Normal(name)) = path.components().next()
-        {
-            top_dirs.insert(name.to_string_lossy().to_string());
+        let mut top_dirs: std::collections::HashSet<String> = std::collections::HashSet::new();
+        for entry in entries {
+            let entry =
+                entry.map_err(|e| CliDownloadError::ExtractionFailed(format!("bad entry: {e}")))?;
+            if let Ok(path) = entry.path()
+                && let Some(std::path::Component::Normal(name)) = path.components().next()
+            {
+                top_dirs.insert(name.to_string_lossy().to_string());
+            }
         }
-    }
+        Ok(top_dirs)
+    })?;
 
     // Extract to destination with path traversal validation
-    safe_unpack_tar(&mut archive, dest)?;
+    unpack_tar_gz(data, dest, limit)?;
 
     // If there's exactly one top-level directory, move its contents up
     if top_dirs.len() == 1 {
@@ -443,18 +527,33 @@ pub(super) fn extract_tar_gz(data: &[u8], dest: &Path) -> CliDownloadResult<()> 
 
 /// Extract tar.gz archive preserving directory structure (no flattening)
 pub(super) fn extract_tar_gz_preserve(data: &[u8], dest: &Path) -> CliDownloadResult<()> {
-    use std::io::Cursor;
+    unpack_tar_gz(data, dest, MAX_EXTRACTED_BYTES)
+}
 
-    use flate2::read::GzDecoder;
-    use tar::Archive;
+/// Unpacks the gzip tar `data` into `dest` as it is, refusing a tar of more
+/// than `limit` bytes.
+fn unpack_tar_gz(data: &[u8], dest: &Path, limit: u64) -> CliDownloadResult<()> {
+    with_gzip_tar(data, limit, |archive| safe_unpack_tar(archive, dest, limit))
+}
 
-    let cursor = Cursor::new(data);
-    let decoder = GzDecoder::new(cursor);
-    let mut archive = Archive::new(decoder);
-
-    safe_unpack_tar(&mut archive, dest)?;
-
-    Ok(())
+/// Runs `read` on the tar that the gzip `data` decodes to, and fails with the
+/// size error once that tar passes `limit` bytes, whatever error `tar` made of
+/// the refused read. The cap also bounds what `tar` buffers in memory itself:
+/// the data of a GNU long name or a PAX header.
+fn with_gzip_tar<T>(
+    data: &[u8],
+    limit: u64,
+    read: impl FnOnce(
+        &mut tar::Archive<CappedReader<flate2::read::GzDecoder<&[u8]>>>,
+    ) -> CliDownloadResult<T>,
+) -> CliDownloadResult<T> {
+    let decoder = CappedReader::new(flate2::read::GzDecoder::new(data), limit);
+    let mut archive = tar::Archive::new(decoder);
+    let result = read(&mut archive);
+    if archive.into_inner().passed_limit() {
+        return Err(DecodeError::TooLarge(limit).into_extraction_error("gzip"));
+    }
+    result
 }
 
 pub(super) fn copy_dir_recursive(src: &Path, dst: &Path) -> CliDownloadResult<()> {
@@ -688,5 +787,229 @@ mod tests {
             let mode = std::fs::metadata(&binary).unwrap().permissions().mode();
             assert_eq!(mode & 0o111, 0o111, "mode {mode:o}");
         }
+    }
+
+    /// A limit the size checks below use: far under the 1 MiB their fixtures
+    /// unpack to, far over what those fixtures take compressed.
+    const TEST_LIMIT: u64 = 64 * 1024;
+
+    /// Panics unless everyone may run `path`.
+    fn assert_executable(path: &Path) {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(path).unwrap().permissions().mode();
+            assert_eq!(mode & 0o111, 0o111, "{}: mode {mode:o}", path.display());
+        }
+    }
+
+    /// A deflated zip of `(path, mode, contents)` files.
+    fn zip_of(files: &[(&str, u32, &[u8])]) -> Vec<u8> {
+        let mut writer = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        for &(path, mode, contents) in files {
+            let options = zip::write::SimpleFileOptions::default()
+                .compression_method(zip::CompressionMethod::Deflated)
+                .unix_permissions(mode);
+            writer.start_file(path, options).unwrap();
+            writer.write_all(contents).unwrap();
+        }
+        writer.finish().unwrap().into_inner()
+    }
+
+    /// A GNU tar with one sparse file, `usr/bin/sparse`, that unpacks to
+    /// `real_size` bytes from a single 512-byte data block at its end.
+    fn sparse_tar(real_size: u64) -> Vec<u8> {
+        let mut header = tar::Header::new_gnu();
+        header.set_path("usr/bin/sparse").unwrap();
+        header.set_entry_type(tar::EntryType::GNUSparse);
+        header.set_mode(0o644);
+        header.set_size(512);
+        let gnu = header.as_gnu_mut().unwrap();
+        gnu.sparse[0].set_offset(real_size - 512);
+        gnu.sparse[0].set_length(512);
+        gnu.set_real_size(real_size);
+        header.set_cksum();
+        let mut builder = tar::Builder::new(Vec::new());
+        builder.append(&header, &[0x55_u8; 512][..]).unwrap();
+        builder.into_inner().unwrap()
+    }
+
+    /// A GNU tar of an empty file called `name`. A name over 100 bytes goes in
+    /// a long-name entry of its own, which `tar` reads into memory before it
+    /// yields the file.
+    fn long_name_tar(name: &str) -> Vec<u8> {
+        let mut header = tar::Header::new_gnu();
+        header.set_size(0);
+        header.set_mode(0o644);
+        let mut builder = tar::Builder::new(Vec::new());
+        builder.append_data(&mut header, name, &b""[..]).unwrap();
+        builder.into_inner().unwrap()
+    }
+
+    /// A `.deb` in the shape of the AWS plugin package, with `data` as the
+    /// member called `name`.
+    fn deb_of(name: &[u8], data: &[u8]) -> Vec<u8> {
+        let members: [(&[u8], Vec<u8>); 3] = [
+            (b"debian-binary", b"2.0\n".to_vec()),
+            (b"control.tar.gz", gzip(&tar_of(&[("control", 0o644, b"")]))),
+            (name, data.to_vec()),
+        ];
+        let ids = members.iter().map(|(id, _)| id.to_vec()).collect();
+        let mut deb = ar::GnuBuilder::new(Vec::new(), ids);
+        for (id, body) in &members {
+            let header = ar::Header::new(id.to_vec(), body.len() as u64);
+            deb.append(&header, body.as_slice()).unwrap();
+        }
+        deb.into_inner().unwrap()
+    }
+
+    /// The cap fails the read that passes it. `take` would end the stream
+    /// there, and `tar` reads a stream that ends between entries as a whole
+    /// archive.
+    #[test]
+    fn capped_reader_fails_the_read_past_the_limit() {
+        use std::io::Read;
+
+        let mut exact = CappedReader::new(&b"0123456789"[..], 10);
+        let mut out = Vec::new();
+        exact.read_to_end(&mut out).unwrap();
+        assert_eq!(out, b"0123456789");
+        assert!(!exact.passed_limit());
+
+        let mut short = CappedReader::new(&b"0123456789"[..], 9);
+        assert!(short.read_to_end(&mut Vec::new()).is_err());
+        assert!(short.passed_limit());
+    }
+
+    /// A tarball in the Teleport shape, one top-level directory that is
+    /// flattened. The first pass, which looks for that directory, already
+    /// stops at the limit, so nothing reaches the disk.
+    #[test]
+    fn gzip_tarball_past_the_limit_is_refused() {
+        let zeros = vec![0_u8; 1 << 20];
+        let tgz = gzip(&tar_of(&[("teleport/tsh", 0o755, zeros.as_slice())]));
+        assert!(tgz.len() < 8 * 1024, "{} bytes", tgz.len());
+
+        let dest = tempfile::tempdir().unwrap();
+        let error = untar_gz(&tgz, dest.path(), TEST_LIMIT)
+            .unwrap_err()
+            .to_string();
+        assert!(
+            error.contains("gzip data unpacks to more than the 65536 byte limit"),
+            "{error}"
+        );
+        assert_eq!(std::fs::read_dir(dest.path()).unwrap().count(), 0);
+
+        extract_tar_gz(&tgz, dest.path()).unwrap();
+        let tsh = dest.path().join("tsh");
+        assert_eq!(std::fs::metadata(&tsh).unwrap().len(), 1 << 20);
+        assert_executable(&tsh);
+    }
+
+    /// The gcloud path, which keeps the top-level directory. What passes the
+    /// limit is a file name, which `tar` buffers before any size check here
+    /// can see it, so only the cap on the decoded stream stops it.
+    #[test]
+    fn gzip_long_name_past_the_limit_is_refused() {
+        let tgz = gzip(&long_name_tar(&"a".repeat(1 << 20)));
+        assert!(tgz.len() < 8 * 1024, "{} bytes", tgz.len());
+
+        let dest = tempfile::tempdir().unwrap();
+        let error = unpack_tar_gz(&tgz, dest.path(), TEST_LIMIT)
+            .unwrap_err()
+            .to_string();
+        assert!(
+            error.contains("gzip data unpacks to more than the 65536 byte limit"),
+            "{error}"
+        );
+
+        let sdk = gzip(&tar_of(&[(
+            "google-cloud-sdk/bin/gcloud",
+            0o755,
+            b"#!/bin/sh\n",
+        )]));
+        extract_tar_gz_preserve(&sdk, dest.path()).unwrap();
+        assert_executable(&dest.path().join("google-cloud-sdk/bin/gcloud"));
+    }
+
+    /// One budget covers every entry: two that each fit are refused together.
+    #[test]
+    fn zip_past_the_limit_is_refused() {
+        let zeros = vec![0_u8; 1 << 20];
+        let bomb = zip_of(&[("bw", 0o755, zeros.as_slice())]);
+        assert!(bomb.len() < 8 * 1024, "{} bytes", bomb.len());
+        let half = vec![0_u8; 40 * 1024];
+        let pair = zip_of(&[("a", 0o644, half.as_slice()), ("b", 0o644, half.as_slice())]);
+
+        for archive in [&bomb, &pair] {
+            let dest = tempfile::tempdir().unwrap();
+            let error = unzip(archive, dest.path(), TEST_LIMIT)
+                .unwrap_err()
+                .to_string();
+            assert!(
+                error.contains("zip data unpacks to more than the 65536 byte limit"),
+                "{error}"
+            );
+        }
+
+        let dest = tempfile::tempdir().unwrap();
+        extract_zip(&bomb, dest.path()).unwrap();
+        extract_zip(&pair, dest.path()).unwrap();
+        let bw = dest.path().join("bw");
+        assert_eq!(std::fs::metadata(&bw).unwrap().len(), 1 << 20);
+        assert_executable(&bw);
+    }
+
+    /// A sparse file takes one data block in the archive, so only the size it
+    /// declares bounds what it unpacks to: the stream cap cannot see it. The
+    /// fixture is 2 KiB and declares just over the real limit.
+    #[test]
+    fn sparse_tar_entry_past_the_limit_is_refused() {
+        let tar = sparse_tar(MAX_EXTRACTED_BYTES + 1024);
+        assert!(tar.len() <= 2048, "{} bytes", tar.len());
+
+        let dest = tempfile::tempdir().unwrap();
+        let error = extract_tar(&tar, dest.path()).unwrap_err().to_string();
+        assert!(
+            error.contains(&format!(
+                "tar data unpacks to more than the {MAX_EXTRACTED_BYTES} byte limit"
+            )),
+            "{error}"
+        );
+        assert_eq!(std::fs::read_dir(dest.path()).unwrap().count(), 0);
+
+        extract_tar(&sparse_tar(1 << 20), dest.path()).unwrap();
+        let sparse = dest.path().join("usr/bin/sparse");
+        assert_eq!(std::fs::metadata(sparse).unwrap().len(), 1 << 20);
+    }
+
+    /// The plugin's gzip `data.tar.gz` member, a zstd `data.tar.zst` and an
+    /// uncompressed `data.tar`, each holding the sparse file above, are refused
+    /// at the real limit with nothing written. Every member kind is tried
+    /// before the assertion, so a failure names each one that got through.
+    #[test]
+    fn deb_data_member_past_the_limit_is_refused() {
+        let tar = sparse_tar(MAX_EXTRACTED_BYTES + 1024);
+        let members = [
+            ("data.tar.gz", gzip(&tar)),
+            (
+                "data.tar.zst",
+                zstd::stream::encode_all(tar.as_slice(), 3).unwrap(),
+            ),
+            ("data.tar", tar),
+        ];
+        let mut not_refused = Vec::new();
+        for (name, member) in &members {
+            let dest = tempfile::tempdir().unwrap();
+            let result = extract_deb(&deb_of(name.as_bytes(), member), dest.path());
+            let refused = result
+                .as_ref()
+                .is_err_and(|e| e.to_string().contains("tar data unpacks to more than"));
+            let written = std::fs::read_dir(dest.path()).unwrap().count();
+            if !refused || written > 0 {
+                not_refused.push(format!("{name}: {result:?}, {written} entries written"));
+            }
+        }
+        assert!(not_refused.is_empty(), "{not_refused:#?}");
     }
 }
