@@ -1878,8 +1878,9 @@ fn import_secure_crt_keeps_same_named_folders_apart() {
 /// that group, which the import does not change, so its settings, its jump
 /// host included, apply to the sessions it takes in. The summary names each
 /// such group with the number of connections it received, also through a
-/// subgroup the import added. Imported again, the file adds nothing, so no
-/// group is named and neither file is written.
+/// subgroup the import added. A dry run names the same groups and writes
+/// nothing. Imported again, the file adds nothing, so no group is named and
+/// neither file is written.
 #[test]
 fn import_names_the_saved_groups_that_received_connections() {
     let temp_dir = TempDir::new().expect("Failed to create temp dir");
@@ -1912,30 +1913,31 @@ fn import_names_the_saved_groups_that_received_connections() {
         )
         .expect("write session");
     }
-    let import = || {
-        let output = run_cli(
-            &[
-                "import",
-                "-f",
-                "secure-crt",
-                sessions.to_str().expect("utf8"),
-            ],
-            Some(config_dir.as_path()),
-        );
+    let import = |extra: &[&str]| {
+        let mut args = vec!["import", "-f", "secure-crt"];
+        args.extend_from_slice(extra);
+        args.push(sessions.to_str().expect("utf8"));
+        let output = run_cli(&args, Some(config_dir.as_path()));
         assert!(output.status.success(), "stderr: {}", stderr_str(&output));
         stdout_str(&output)
     };
+    let received =
+        "Saved groups that received imported connections: 1\n    - SiteA: 2 connections\n";
 
-    // a1 lands in SiteA, r1 in the Routers group the import adds inside it;
-    // SiteB is new.
-    let first = import();
+    // a1 would land in SiteA, r1 in the Routers group the import adds inside
+    // it; SiteB is new.
+    let files = || {
+        ["connections.toml", "groups.toml"].map(|file| std::fs::read(config_dir.join(file)).ok())
+    };
+    let on_disk = files();
+    let preview = import(&["--dry-run"]);
+    assert!(preview.contains(received), "Got: {preview}");
+    assert!(preview.contains("its jump host included"), "Got: {preview}");
+    assert_eq!(files(), on_disk, "a dry run wrote a file");
+
+    let first = import(&[]);
     assert!(first.contains("New groups added: 2"), "Got: {first}");
-    assert!(
-        first.contains(
-            "Saved groups that received imported connections: 1\n    - SiteA: 2 connections\n"
-        ),
-        "Got: {first}"
-    );
+    assert!(first.contains(received), "Got: {first}");
     assert!(first.contains("its jump host included"), "Got: {first}");
     let site = rustconn_core::config::ConfigManager::with_config_dir(config_dir.clone())
         .load_groups()
@@ -1959,7 +1961,7 @@ fn import_names_the_saved_groups_that_received_connections() {
     };
     #[cfg(unix)]
     let before = inodes();
-    let second = import();
+    let second = import(&[]);
     assert!(second.contains("New connections added: 0"), "Got: {second}");
     assert!(second.contains("New groups added: 0"), "Got: {second}");
     assert!(

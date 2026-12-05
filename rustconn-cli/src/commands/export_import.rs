@@ -404,9 +404,11 @@ pub(super) fn cmd_import(
                 );
             }
         }
-        return Ok(());
     }
 
+    // A dry run merges too, so that it names the saved groups, and with them
+    // the jump hosts, that the sessions would join. The lists are this
+    // command's copies, and a dry run returns before anything is saved.
     let initial_count = existing_connections.len();
     let initial_group_count = existing_groups.len();
     let saved_groups: HashSet<Uuid> = existing_groups.iter().map(|g| g.id).collect();
@@ -431,6 +433,12 @@ pub(super) fn cmd_import(
         &existing_groups,
         &saved_groups,
     );
+
+    if dry_run {
+        println!();
+        print_saved_groups_receiving(&received, &existing_groups);
+        return Ok(());
+    }
 
     // Merge snippets (native format only)
     let mut new_snippets = 0;
@@ -736,17 +744,20 @@ fn cmd_import_auto(config_path: Option<&Path>, dry_run: bool) -> Result<(), CliE
                             status
                         );
                     }
-                } else {
-                    let mut connections = result.connections;
-                    merge_imported_groups(&mut existing_groups, result.groups, &mut connections);
+                }
 
-                    for conn in connections {
-                        let is_duplicate = existing_connections
-                            .iter()
-                            .any(|c| c.name == conn.name && c.host == conn.host);
-                        if !is_duplicate {
-                            existing_connections.push(conn);
-                        }
+                // A dry run merges too, into this command's copies (see
+                // `cmd_import`), so it marks a connection that an earlier
+                // source supplies as a duplicate, as the import skips it.
+                let mut connections = result.connections;
+                merge_imported_groups(&mut existing_groups, result.groups, &mut connections);
+
+                for conn in connections {
+                    let is_duplicate = existing_connections
+                        .iter()
+                        .any(|c| c.name == conn.name && c.host == conn.host);
+                    if !is_duplicate {
+                        existing_connections.push(conn);
                     }
                 }
 
@@ -762,19 +773,21 @@ fn cmd_import_auto(config_path: Option<&Path>, dry_run: bool) -> Result<(), CliE
         }
     }
 
+    let received = saved_groups_receiving(
+        &existing_connections[initial_count..],
+        &existing_groups,
+        &saved_groups,
+    );
+
     if dry_run {
         println!("\n[dry-run] No changes saved.");
+        print_saved_groups_receiving(&received, &existing_groups);
     } else {
         loaded_connections.save(&config_manager, &existing_connections)?;
         loaded_groups.save(&config_manager, &existing_groups)?;
 
         let new_connections = existing_connections.len() - initial_count;
         let new_groups = existing_groups.len() - initial_group_count;
-        let received = saved_groups_receiving(
-            &existing_connections[initial_count..],
-            &existing_groups,
-            &saved_groups,
-        );
 
         println!("\nAuto-import results:");
         println!("  New connections added: {new_connections}");
