@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.24.8\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 08:35-0800\n"
+"POT-Creation-Date: 2026-12-05 09:41-0800\n"
 "PO-Revision-Date: 2026-11-08 19:05+0000\n"
 "Last-Translator: Naim Shafiev\n"
 "Language-Team: Azerbaijani\n"
@@ -16,7 +16,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2345
+#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2407
 #: rustconn/src/dialogs/credential_transfer.rs:643
 #: rustconn/src/dialogs/credential_transfer.rs:652
 #: rustconn/src/dialogs/credential_transfer.rs:719
@@ -99,12 +99,12 @@ msgstr "Bağla"
 #: rustconn/src/window/remote_script.rs:1376
 #: rustconn/src/window/session_start.rs:1078
 #: rustconn/src/window/session_start.rs:1142
-#: rustconn/src/window/sessions.rs:335 rustconn/src/window/startup.rs:397
+#: rustconn/src/window/sessions.rs:335 rustconn/src/window/startup.rs:562
 #: rustconn/src/window/workspaces.rs:560
 msgid "Cancel"
 msgstr "Ləğv et"
 
-#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2523
+#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2585
 #: rustconn/src/script_runner.rs:923 rustconn/src/toast.rs:288
 msgid "OK"
 msgstr "OK"
@@ -133,17 +133,17 @@ msgstr "Saxlama"
 msgid "Save"
 msgstr "Saxla"
 
-#: rustconn/src/app.rs:458
+#: rustconn/src/app.rs:531
 msgid "Initialization Error"
 msgstr "İnisializasiya xətası"
 
-#: rustconn/src/app.rs:1052
+#: rustconn/src/app.rs:1114
 msgid "KeePass password not loaded from keyring — re-enter it in Settings"
 msgstr ""
 "KeePass parolu açar dəstindən yüklənmədi — onu Tənzimləmələrdə yenidən daxil "
 "edin"
 
-#: rustconn/src/app.rs:1057 rustconn/src/detached_window.rs:492
+#: rustconn/src/app.rs:1119 rustconn/src/detached_window.rs:492
 #: rustconn/src/dialogs/command_palette.rs:697
 #: rustconn/src/dialogs/settings/mod.rs:249
 #: rustconn/src/dialogs/shortcuts.rs:206 rustconn/src/embedded_rdp/mod.rs:467
@@ -152,7 +152,7 @@ msgstr ""
 msgid "Settings"
 msgstr "Tənzimləmələr"
 
-#: rustconn/src/app.rs:1894
+#: rustconn/src/app.rs:1956
 msgid ""
 "{} is selected, but the system keyring is not accessible. Run: sudo snap "
 "connect rustconn:password-manager-service — or open Settings, then Secrets, "
@@ -162,7 +162,7 @@ msgstr ""
 "connect rustconn:password-manager-service — və ya Tənzimləmələri, sonra "
 "Sirlər bölməsini açıb başqa backend seçin."
 
-#: rustconn/src/app.rs:1899
+#: rustconn/src/app.rs:1961
 msgid ""
 "{} is selected, but it cannot store passwords yet: {}. Open Settings, then "
 "Secrets."
@@ -170,13 +170,13 @@ msgstr ""
 "{} seçilib, lakin hələ parolları saxlaya bilmir: {}. Tənzimləmələri, sonra "
 "Sirlər bölməsini açın."
 
-#: rustconn/src/app.rs:2316 rustconn/src/window/edit_actions.rs:1981
+#: rustconn/src/app.rs:2378 rustconn/src/window/edit_actions.rs:1981
 #: rustconn/src/window/edit_actions.rs:2120
 #: rustconn/src/window/edit_actions.rs:2148
 msgid "Failed to open URL: {}"
 msgstr "URL açıla bilmədi: {}"
 
-#: rustconn/src/app.rs:2341
+#: rustconn/src/app.rs:2403
 msgid ""
 "Quit RustConn, then run this in a terminal and reproduce the problem:\n"
 "\n"
@@ -195,15 +195,15 @@ msgstr ""
 "jurnala yazılmır, lakin jurnalda host adları, istifadəçi adları və fayl "
 "yolları olur. Paylaşmazdan əvvəl onu nəzərdən keçirin."
 
-#: rustconn/src/app.rs:2344 rustconn/src/dialogs/settings/mod.rs:405
+#: rustconn/src/app.rs:2406 rustconn/src/dialogs/settings/mod.rs:405
 msgid "Debug Logging"
 msgstr "Sazlama jurnalı"
 
-#: rustconn/src/app.rs:2346 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
+#: rustconn/src/app.rs:2408 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
 msgid "Copy Command"
 msgstr "Əmri kopyala"
 
-#: rustconn/src/app.rs:2362
+#: rustconn/src/app.rs:2424
 msgid ""
 "Modern connection manager for Linux with a GTK4/Wayland-native interface. "
 "Manage SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes, and Zero Trust "
@@ -213,31 +213,31 @@ msgstr ""
 "RDP, VNC, SPICE, Telnet, Serial, Kubernetes və Zero Trust bağlantılarını tək "
 "tətbiqdən idarə edin."
 
-#: rustconn/src/app.rs:2441
+#: rustconn/src/app.rs:2503
 msgid "User Guide"
 msgstr "İstifadəçi bələdçisi"
 
-#: rustconn/src/app.rs:2443
+#: rustconn/src/app.rs:2505
 msgid "Installation"
 msgstr "Quraşdırma"
 
-#: rustconn/src/app.rs:2447
+#: rustconn/src/app.rs:2509
 msgid "Releases"
 msgstr "Buraxılışlar"
 
-#: rustconn/src/app.rs:2451
+#: rustconn/src/app.rs:2513
 msgid "Changelog"
 msgstr "Dəyişikliklər"
 
-#: rustconn/src/app.rs:2461
+#: rustconn/src/app.rs:2523
 msgid "Special Thanks"
 msgstr "Xüsusi təşəkkür"
 
-#: rustconn/src/app.rs:2477
+#: rustconn/src/app.rs:2539
 msgid "Made in Ukraine"
 msgstr "Ukraynada hazırlanıb"
 
-#: rustconn/src/app.rs:2478
+#: rustconn/src/app.rs:2540
 msgid "All contributors and supporters"
 msgstr "Bütün töhfə verənlər və dəstəkçilər"
 
@@ -340,10 +340,10 @@ msgstr "‘{}’ bağlanmazdan əvvəl aşağıdakılar lazımdır."
 #: rustconn/src/dialogs/ask_prompt.rs:73 rustconn/src/dialogs/history.rs:105
 #: rustconn/src/dialogs/key_setup.rs:592 rustconn/src/dialogs/widgets.rs:1146
 #: rustconn/src/sidebar_ui.rs:493 rustconn/src/smart_folder_ui.rs:448
-#: rustconn/src/window/edit_dialogs.rs:817
-#: rustconn/src/window/edit_dialogs.rs:818
+#: rustconn/src/window/edit_dialogs.rs:835
+#: rustconn/src/window/edit_dialogs.rs:836
 #: rustconn/src/window/network_tools/share.rs:650
-#: rustconn/src/window/startup.rs:398
+#: rustconn/src/window/startup.rs:563
 msgid "Connect"
 msgstr "Qoşul"
 
@@ -581,7 +581,7 @@ msgstr "Lokal shell"
 #: rustconn/src/dialogs/shortcuts.rs:195 rustconn/src/sidebar_ui.rs:783
 #: rustconn/src/sidebar_ui.rs:1529 rustconn/src/split_view/bridge.rs:2178
 #: rustconn/src/split_view/bridge.rs:2309
-#: rustconn/src/window/edit_dialogs.rs:810
+#: rustconn/src/window/edit_dialogs.rs:828
 msgid "Quick Connect"
 msgstr "Sürətli qoşulma"
 
@@ -1645,7 +1645,7 @@ msgstr "(Kök)"
 #: rustconn/src/dialogs/settings/network_tab.rs:58
 #: rustconn/src/dialogs/tunnel_builder/step_connection.rs:111
 #: rustconn/src/dialogs/widgets.rs:103 rustconn/src/dialogs/widgets.rs:496
-#: rustconn/src/window/edit_dialogs.rs:841
+#: rustconn/src/window/edit_dialogs.rs:859
 msgid "(None)"
 msgstr "(Yoxdur)"
 
@@ -1814,7 +1814,7 @@ msgstr "Bağlantını yoxla"
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:72
 #: rustconn/src/dialogs/export.rs:401 rustconn/src/dialogs/template.rs:197
 #: rustconn/src/dialogs/template.rs:551 rustconn/src/split_view/bridge.rs:1917
-#: rustconn/src/window/edit_dialogs.rs:866
+#: rustconn/src/window/edit_dialogs.rs:884
 msgid "Protocol"
 msgstr "Protokol"
 
@@ -1838,7 +1838,7 @@ msgstr "https://example.com"
 #: rustconn/src/dialogs/export.rs:389 rustconn/src/dialogs/template.rs:568
 #: rustconn/src/dialogs/template.rs:1824 rustconn/src/split_view/bridge.rs:1924
 #: rustconn/src/window/copy_field_actions.rs:79
-#: rustconn/src/window/edit_dialogs.rs:874
+#: rustconn/src/window/edit_dialogs.rs:892
 msgid "Host"
 msgstr "Host"
 
@@ -2428,7 +2428,7 @@ msgstr "SSH, Well-Known"
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:78
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:116
 #: rustconn/src/dialogs/export.rs:395 rustconn/src/dialogs/template.rs:577
-#: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/edit_dialogs.rs:885
+#: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/edit_dialogs.rs:903
 #: rustconn/src/window/network_tools/tftp.rs:96
 #: rustconn/src/window/network_tools/tftp.rs:99
 msgid "Port"
@@ -2477,7 +2477,7 @@ msgstr "Autentifikasiya"
 #: rustconn/src/split_view/bridge.rs:1932
 #: rustconn/src/window/connection_dialogs.rs:500
 #: rustconn/src/window/copy_field_actions.rs:82
-#: rustconn/src/window/edit_dialogs.rs:894
+#: rustconn/src/window/edit_dialogs.rs:912
 #: rustconn/src/window/edit_group.rs:250
 msgid "Username"
 msgstr "İstifadəçi adı"
@@ -3038,7 +3038,7 @@ msgid "Share your local printer with the remote session"
 msgstr "Lokal printerinizi uzaq sessiya ilə paylaşın"
 
 #: rustconn/src/dialogs/connection/rdp.rs:395
-#: rustconn/src/window/startup.rs:367
+#: rustconn/src/window/startup.rs:532
 msgid "Microphone"
 msgstr "Mikrofon"
 
@@ -3047,7 +3047,7 @@ msgid "Send the local microphone to the remote session"
 msgstr "Lokal mikrofonu uzaq sessiyaya göndər"
 
 #: rustconn/src/dialogs/connection/rdp.rs:405
-#: rustconn/src/window/startup.rs:370
+#: rustconn/src/window/startup.rs:535
 msgid "Smart Cards"
 msgstr "Smart kartlar"
 
@@ -3981,7 +3981,7 @@ msgstr "Hər sətirdə bir regex; boş = daxili nümunələr"
 #: rustconn/src/dialogs/template.rs:650
 #: rustconn/src/window/connection_dialogs.rs:519
 #: rustconn/src/window/copy_field_actions.rs:83
-#: rustconn/src/window/edit_dialogs.rs:901
+#: rustconn/src/window/edit_dialogs.rs:919
 #: rustconn/src/window/edit_group.rs:278 rustconn/src/window/edit_group.rs:726
 #: rustconn/src/window/edit_group.rs:749 rustconn/src/window/mc_launch.rs:455
 msgid "Password"
@@ -4008,7 +4008,7 @@ msgstr "SSH agenti"
 
 #: rustconn/src/dialogs/connection/ssh.rs:389
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:340
-#: rustconn/src/dialogs/template.rs:654 rustconn/src/window/startup.rs:373
+#: rustconn/src/dialogs/template.rs:654 rustconn/src/window/startup.rs:538
 msgid "Security Key (FIDO2)"
 msgstr "Təhlükəsizlik açarı (FIDO2)"
 
@@ -14872,15 +14872,15 @@ msgstr "'{}' adlı qrup artıq mövcuddur"
 msgid "Failed to rename vault entry: {}"
 msgstr "Anbar qeydinin adı dəyişdirilə bilmədi: {}"
 
-#: rustconn/src/window/edit_dialogs.rs:830
+#: rustconn/src/window/edit_dialogs.rs:848
 msgid "⚠ This connection will not be saved"
 msgstr "⚠ Bu bağlantı saxlanılmayacaq"
 
-#: rustconn/src/window/edit_dialogs.rs:852
+#: rustconn/src/window/edit_dialogs.rs:870
 msgid "Template"
 msgstr "Şablon"
 
-#: rustconn/src/window/edit_dialogs.rs:910
+#: rustconn/src/window/edit_dialogs.rs:928
 msgid "Recent"
 msgstr "Son"
 
@@ -16900,31 +16900,50 @@ msgstr ""
 msgid "There are no other tabs that can be shown in a split."
 msgstr "Bölünmüş görünüşdə göstərilə bilən başqa tab yoxdur."
 
-#: rustconn/src/window/startup.rs:65
+#: rustconn/src/window/startup.rs:40 rustconn/src/window/startup.rs:206
 msgid "Startup connection not found"
 msgstr "Başlanğıc bağlantısı tapılmadı"
 
-#: rustconn/src/window/startup.rs:138
+#: rustconn/src/window/startup.rs:142
+msgid ""
+"RustConn cannot open “{}” links. It opens telnet://, vnc:// and rdp:// links."
+msgstr ""
+"RustConn “{}” keçidlərini aça bilmir. O, telnet://, vnc:// və rdp:// "
+"keçidlərini açır."
+
+#: rustconn/src/window/startup.rs:146
+msgid ""
+"The host, port or user name in this link is not valid, so RustConn did not "
+"open it."
+msgstr ""
+"Bu keçiddəki host, port və ya istifadəçi adı etibarlı deyil, ona görə də "
+"RustConn onu açmadı."
+
+#: rustconn/src/window/startup.rs:149
+msgid "Cannot Open Link"
+msgstr "Keçidi açmaq mümkün deyil"
+
+#: rustconn/src/window/startup.rs:295
 msgid "Failed to open .rdp file"
 msgstr ".rdp faylı açıla bilmədi"
 
-#: rustconn/src/window/startup.rs:174
+#: rustconn/src/window/startup.rs:331
 msgid "Failed to open .vv file"
 msgstr ".vv faylı açıla bilmədi"
 
-#: rustconn/src/window/startup.rs:211
+#: rustconn/src/window/startup.rs:376
 msgid "Tunnel “{}” stopped: {}"
 msgstr "“{}” tuneli dayandı: {}"
 
-#: rustconn/src/window/startup.rs:227
+#: rustconn/src/window/startup.rs:392
 msgid "Gave up reconnecting tunnel “{}”: {}"
 msgstr "“{}” tunelinə yenidən qoşulmadan əl çəkildi: {}"
 
-#: rustconn/src/window/startup.rs:391
+#: rustconn/src/window/startup.rs:556
 msgid "Share Local Devices?"
 msgstr "Lokal cihazlar paylaşılsın?"
 
-#: rustconn/src/window/startup.rs:393
+#: rustconn/src/window/startup.rs:558
 msgid ""
 "The file {} asks to share these devices with {}:\n"
 "\n"

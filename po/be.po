@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 08:35-0800\n"
+"POT-Creation-Date: 2026-12-05 09:41-0800\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Belarusian\n"
@@ -18,7 +18,7 @@ msgstr ""
 "n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 "Generated-By: Babel 2.10.3\n"
 
-#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2345
+#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2407
 #: rustconn/src/dialogs/credential_transfer.rs:643
 #: rustconn/src/dialogs/credential_transfer.rs:652
 #: rustconn/src/dialogs/credential_transfer.rs:719
@@ -101,12 +101,12 @@ msgstr "Закрыць"
 #: rustconn/src/window/remote_script.rs:1376
 #: rustconn/src/window/session_start.rs:1078
 #: rustconn/src/window/session_start.rs:1142
-#: rustconn/src/window/sessions.rs:335 rustconn/src/window/startup.rs:397
+#: rustconn/src/window/sessions.rs:335 rustconn/src/window/startup.rs:562
 #: rustconn/src/window/workspaces.rs:560
 msgid "Cancel"
 msgstr "Скасаваць"
 
-#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2523
+#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2585
 #: rustconn/src/script_runner.rs:923 rustconn/src/toast.rs:288
 msgid "OK"
 msgstr "OK"
@@ -135,16 +135,16 @@ msgstr "Не захоўваць"
 msgid "Save"
 msgstr "Захаваць"
 
-#: rustconn/src/app.rs:458
+#: rustconn/src/app.rs:531
 msgid "Initialization Error"
 msgstr "Памылка ініцыялізацыі"
 
-#: rustconn/src/app.rs:1052
+#: rustconn/src/app.rs:1114
 msgid "KeePass password not loaded from keyring — re-enter it in Settings"
 msgstr ""
 "Пароль KeePass не загружаны з вязкі ключоў — увядзіце яго зноў у Наладах"
 
-#: rustconn/src/app.rs:1057 rustconn/src/detached_window.rs:492
+#: rustconn/src/app.rs:1119 rustconn/src/detached_window.rs:492
 #: rustconn/src/dialogs/command_palette.rs:697
 #: rustconn/src/dialogs/settings/mod.rs:249
 #: rustconn/src/dialogs/shortcuts.rs:206 rustconn/src/embedded_rdp/mod.rs:467
@@ -153,7 +153,7 @@ msgstr ""
 msgid "Settings"
 msgstr "Налады"
 
-#: rustconn/src/app.rs:1894
+#: rustconn/src/app.rs:1956
 msgid ""
 "{} is selected, but the system keyring is not accessible. Run: sudo snap "
 "connect rustconn:password-manager-service — or open Settings, then Secrets, "
@@ -163,7 +163,7 @@ msgstr ""
 "connect rustconn:password-manager-service — або адкрыйце Налады, потым "
 "Сакрэты, каб выбраць іншы бэкенд."
 
-#: rustconn/src/app.rs:1899
+#: rustconn/src/app.rs:1961
 msgid ""
 "{} is selected, but it cannot store passwords yet: {}. Open Settings, then "
 "Secrets."
@@ -171,13 +171,13 @@ msgstr ""
 "{} выбрана, але яно яшчэ не можа захоўваць паролі: {}. Адкрыйце Налады, "
 "потым Сакрэты."
 
-#: rustconn/src/app.rs:2316 rustconn/src/window/edit_actions.rs:1981
+#: rustconn/src/app.rs:2378 rustconn/src/window/edit_actions.rs:1981
 #: rustconn/src/window/edit_actions.rs:2120
 #: rustconn/src/window/edit_actions.rs:2148
 msgid "Failed to open URL: {}"
 msgstr "Не ўдалося адкрыць URL: {}"
 
-#: rustconn/src/app.rs:2341
+#: rustconn/src/app.rs:2403
 msgid ""
 "Quit RustConn, then run this in a terminal and reproduce the problem:\n"
 "\n"
@@ -196,15 +196,15 @@ msgstr ""
 "не трапляюць, але ён змяшчае імёны хастоў, імёны карыстальнікаў і шляхі да "
 "файлаў. Прагледзьце яго, перш чым дзяліцца."
 
-#: rustconn/src/app.rs:2344 rustconn/src/dialogs/settings/mod.rs:405
+#: rustconn/src/app.rs:2406 rustconn/src/dialogs/settings/mod.rs:405
 msgid "Debug Logging"
 msgstr "Журнал адладкі"
 
-#: rustconn/src/app.rs:2346 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
+#: rustconn/src/app.rs:2408 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
 msgid "Copy Command"
 msgstr "Капіяваць каманду"
 
-#: rustconn/src/app.rs:2362
+#: rustconn/src/app.rs:2424
 msgid ""
 "Modern connection manager for Linux with a GTK4/Wayland-native interface. "
 "Manage SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes, and Zero Trust "
@@ -214,31 +214,31 @@ msgstr ""
 "злучэннямі SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes і Zero Trust з "
 "адной праграмы."
 
-#: rustconn/src/app.rs:2441
+#: rustconn/src/app.rs:2503
 msgid "User Guide"
 msgstr "Кіраўніцтва карыстальніка"
 
-#: rustconn/src/app.rs:2443
+#: rustconn/src/app.rs:2505
 msgid "Installation"
 msgstr "Усталяванне"
 
-#: rustconn/src/app.rs:2447
+#: rustconn/src/app.rs:2509
 msgid "Releases"
 msgstr "Выпускі"
 
-#: rustconn/src/app.rs:2451
+#: rustconn/src/app.rs:2513
 msgid "Changelog"
 msgstr "Спіс змяненняў"
 
-#: rustconn/src/app.rs:2461
+#: rustconn/src/app.rs:2523
 msgid "Special Thanks"
 msgstr "Асаблівая падзяка"
 
-#: rustconn/src/app.rs:2477
+#: rustconn/src/app.rs:2539
 msgid "Made in Ukraine"
 msgstr "Зроблена ва Украіне"
 
-#: rustconn/src/app.rs:2478
+#: rustconn/src/app.rs:2540
 msgid "All contributors and supporters"
 msgstr "Усім удзельнікам і падтрымліваючым"
 
@@ -341,10 +341,10 @@ msgstr "«{}» перад злучэннем патрабуе наступнае
 #: rustconn/src/dialogs/ask_prompt.rs:73 rustconn/src/dialogs/history.rs:105
 #: rustconn/src/dialogs/key_setup.rs:592 rustconn/src/dialogs/widgets.rs:1146
 #: rustconn/src/sidebar_ui.rs:493 rustconn/src/smart_folder_ui.rs:448
-#: rustconn/src/window/edit_dialogs.rs:817
-#: rustconn/src/window/edit_dialogs.rs:818
+#: rustconn/src/window/edit_dialogs.rs:835
+#: rustconn/src/window/edit_dialogs.rs:836
 #: rustconn/src/window/network_tools/share.rs:650
-#: rustconn/src/window/startup.rs:398
+#: rustconn/src/window/startup.rs:563
 msgid "Connect"
 msgstr "Злучыцца"
 
@@ -579,7 +579,7 @@ msgstr "Лакальная абалонка"
 #: rustconn/src/dialogs/shortcuts.rs:195 rustconn/src/sidebar_ui.rs:783
 #: rustconn/src/sidebar_ui.rs:1529 rustconn/src/split_view/bridge.rs:2178
 #: rustconn/src/split_view/bridge.rs:2309
-#: rustconn/src/window/edit_dialogs.rs:810
+#: rustconn/src/window/edit_dialogs.rs:828
 msgid "Quick Connect"
 msgstr "Хуткае злучэнне"
 
@@ -1644,7 +1644,7 @@ msgstr "(Корань)"
 #: rustconn/src/dialogs/settings/network_tab.rs:58
 #: rustconn/src/dialogs/tunnel_builder/step_connection.rs:111
 #: rustconn/src/dialogs/widgets.rs:103 rustconn/src/dialogs/widgets.rs:496
-#: rustconn/src/window/edit_dialogs.rs:841
+#: rustconn/src/window/edit_dialogs.rs:859
 msgid "(None)"
 msgstr "(Няма)"
 
@@ -1813,7 +1813,7 @@ msgstr "Тэставаць злучэнне"
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:72
 #: rustconn/src/dialogs/export.rs:401 rustconn/src/dialogs/template.rs:197
 #: rustconn/src/dialogs/template.rs:551 rustconn/src/split_view/bridge.rs:1917
-#: rustconn/src/window/edit_dialogs.rs:866
+#: rustconn/src/window/edit_dialogs.rs:884
 msgid "Protocol"
 msgstr "Пратакол"
 
@@ -1837,7 +1837,7 @@ msgstr "https://example.com"
 #: rustconn/src/dialogs/export.rs:389 rustconn/src/dialogs/template.rs:568
 #: rustconn/src/dialogs/template.rs:1824 rustconn/src/split_view/bridge.rs:1924
 #: rustconn/src/window/copy_field_actions.rs:79
-#: rustconn/src/window/edit_dialogs.rs:874
+#: rustconn/src/window/edit_dialogs.rs:892
 msgid "Host"
 msgstr "Хост"
 
@@ -2429,7 +2429,7 @@ msgstr "SSH, вядомыя парты"
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:78
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:116
 #: rustconn/src/dialogs/export.rs:395 rustconn/src/dialogs/template.rs:577
-#: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/edit_dialogs.rs:885
+#: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/edit_dialogs.rs:903
 #: rustconn/src/window/network_tools/tftp.rs:96
 #: rustconn/src/window/network_tools/tftp.rs:99
 msgid "Port"
@@ -2479,7 +2479,7 @@ msgstr "Аўтэнтыфікацыя"
 #: rustconn/src/split_view/bridge.rs:1932
 #: rustconn/src/window/connection_dialogs.rs:500
 #: rustconn/src/window/copy_field_actions.rs:82
-#: rustconn/src/window/edit_dialogs.rs:894
+#: rustconn/src/window/edit_dialogs.rs:912
 #: rustconn/src/window/edit_group.rs:250
 msgid "Username"
 msgstr "Імя карыстальніка"
@@ -3039,7 +3039,7 @@ msgid "Share your local printer with the remote session"
 msgstr "Абагуліць лакальны прынтар з аддаленым сеансам"
 
 #: rustconn/src/dialogs/connection/rdp.rs:395
-#: rustconn/src/window/startup.rs:367
+#: rustconn/src/window/startup.rs:532
 msgid "Microphone"
 msgstr "Мікрафон"
 
@@ -3048,7 +3048,7 @@ msgid "Send the local microphone to the remote session"
 msgstr "Перадаваць лакальны мікрафон у аддалены сеанс"
 
 #: rustconn/src/dialogs/connection/rdp.rs:405
-#: rustconn/src/window/startup.rs:370
+#: rustconn/src/window/startup.rs:535
 msgid "Smart Cards"
 msgstr "Смарт-карты"
 
@@ -3978,7 +3978,7 @@ msgstr "Адзін рэгулярны выраз на радок; пусты —
 #: rustconn/src/dialogs/template.rs:650
 #: rustconn/src/window/connection_dialogs.rs:519
 #: rustconn/src/window/copy_field_actions.rs:83
-#: rustconn/src/window/edit_dialogs.rs:901
+#: rustconn/src/window/edit_dialogs.rs:919
 #: rustconn/src/window/edit_group.rs:278 rustconn/src/window/edit_group.rs:726
 #: rustconn/src/window/edit_group.rs:749 rustconn/src/window/mc_launch.rs:455
 msgid "Password"
@@ -4005,7 +4005,7 @@ msgstr "SSH-агент"
 
 #: rustconn/src/dialogs/connection/ssh.rs:389
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:340
-#: rustconn/src/dialogs/template.rs:654 rustconn/src/window/startup.rs:373
+#: rustconn/src/dialogs/template.rs:654 rustconn/src/window/startup.rs:538
 msgid "Security Key (FIDO2)"
 msgstr "Ключ бяспекі (FIDO2)"
 
@@ -14901,15 +14901,15 @@ msgstr "Група з назвай '{}' ужо існуе"
 msgid "Failed to rename vault entry: {}"
 msgstr "Не ўдалося перайменаваць запіс у сховішчы: {}"
 
-#: rustconn/src/window/edit_dialogs.rs:830
+#: rustconn/src/window/edit_dialogs.rs:848
 msgid "⚠ This connection will not be saved"
 msgstr "⚠ Гэта злучэнне не будзе захавана"
 
-#: rustconn/src/window/edit_dialogs.rs:852
+#: rustconn/src/window/edit_dialogs.rs:870
 msgid "Template"
 msgstr "Шаблон"
 
-#: rustconn/src/window/edit_dialogs.rs:910
+#: rustconn/src/window/edit_dialogs.rs:928
 msgid "Recent"
 msgstr "Нядаўнія"
 
@@ -16942,31 +16942,50 @@ msgstr ""
 msgid "There are no other tabs that can be shown in a split."
 msgstr "Няма іншых укладак, якія можна паказаць у падзеле."
 
-#: rustconn/src/window/startup.rs:65
+#: rustconn/src/window/startup.rs:40 rustconn/src/window/startup.rs:206
 msgid "Startup connection not found"
 msgstr "Злучэнне для запуску не знойдзена"
 
-#: rustconn/src/window/startup.rs:138
+#: rustconn/src/window/startup.rs:142
+msgid ""
+"RustConn cannot open “{}” links. It opens telnet://, vnc:// and rdp:// links."
+msgstr ""
+"RustConn не можа адкрываць спасылкі «{}». Ён адкрывае спасылкі telnet://, "
+"vnc:// і rdp://."
+
+#: rustconn/src/window/startup.rs:146
+msgid ""
+"The host, port or user name in this link is not valid, so RustConn did not "
+"open it."
+msgstr ""
+"Хост, порт або імя карыстальніка ў гэтай спасылцы несапраўдныя, таму "
+"RustConn яе не адкрыў."
+
+#: rustconn/src/window/startup.rs:149
+msgid "Cannot Open Link"
+msgstr "Немагчыма адкрыць спасылку"
+
+#: rustconn/src/window/startup.rs:295
 msgid "Failed to open .rdp file"
 msgstr "Не ўдалося адкрыць файл .rdp"
 
-#: rustconn/src/window/startup.rs:174
+#: rustconn/src/window/startup.rs:331
 msgid "Failed to open .vv file"
 msgstr "Не ўдалося адкрыць файл .vv"
 
-#: rustconn/src/window/startup.rs:211
+#: rustconn/src/window/startup.rs:376
 msgid "Tunnel “{}” stopped: {}"
 msgstr "Тунель “{}” спынены: {}"
 
-#: rustconn/src/window/startup.rs:227
+#: rustconn/src/window/startup.rs:392
 msgid "Gave up reconnecting tunnel “{}”: {}"
 msgstr "Спынены спробы перазлучыць тунель “{}”: {}"
 
-#: rustconn/src/window/startup.rs:391
+#: rustconn/src/window/startup.rs:556
 msgid "Share Local Devices?"
 msgstr "Падзяліцца лакальнымі прыладамі?"
 
-#: rustconn/src/window/startup.rs:393
+#: rustconn/src/window/startup.rs:558
 msgid ""
 "The file {} asks to share these devices with {}:\n"
 "\n"
