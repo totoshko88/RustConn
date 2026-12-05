@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 05:31-0800\n"
+"POT-Creation-Date: 2026-12-05 08:35-0800\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Belarusian\n"
@@ -36,7 +36,7 @@ msgstr ""
 #: rustconn/src/window/mod.rs:591
 #: rustconn/src/window/network_tools/share.rs:260
 #: rustconn/src/window/network_tools/share.rs:622
-#: rustconn/src/window/network_tools/tftp.rs:204
+#: rustconn/src/window/network_tools/tftp.rs:218
 #: rustconn/src/window/theme_actions.rs:200
 msgid "Close"
 msgstr "Закрыць"
@@ -92,8 +92,8 @@ msgstr "Закрыць"
 #: rustconn/src/window/network_tools/share.rs:98
 #: rustconn/src/window/network_tools/share.rs:376
 #: rustconn/src/window/network_tools/share.rs:649
-#: rustconn/src/window/network_tools/tftp.rs:59
-#: rustconn/src/window/network_tools/tftp.rs:119
+#: rustconn/src/window/network_tools/tftp.rs:73
+#: rustconn/src/window/network_tools/tftp.rs:133
 #: rustconn/src/window/operations.rs:119 rustconn/src/window/operations.rs:604
 #: rustconn/src/window/operations.rs:998 rustconn/src/window/operations.rs:1191
 #: rustconn/src/window/remote_script.rs:541
@@ -2430,8 +2430,8 @@ msgstr "SSH, вядомыя парты"
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:116
 #: rustconn/src/dialogs/export.rs:395 rustconn/src/dialogs/template.rs:577
 #: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/edit_dialogs.rs:885
-#: rustconn/src/window/network_tools/tftp.rs:82
-#: rustconn/src/window/network_tools/tftp.rs:85
+#: rustconn/src/window/network_tools/tftp.rs:96
+#: rustconn/src/window/network_tools/tftp.rs:99
 msgid "Port"
 msgstr "Порт"
 
@@ -11746,7 +11746,7 @@ msgid "{} connections"
 msgstr "{} злучэнняў"
 
 #: rustconn/src/embedded.rs:66 rustconn/src/embedded_vnc/ui.rs:367
-#: rustconn/src/session/vnc.rs:245
+#: rustconn/src/session/vnc.rs:234
 msgid "Connecting…"
 msgstr "Злучэнне…"
 
@@ -12558,7 +12558,7 @@ msgstr "Запуск RDP…"
 msgid "RDP session running in external window"
 msgstr "Сеанс RDP працуе ў знешнім акне"
 
-#: rustconn/src/embedded_rdp/ui.rs:185 rustconn/src/session/vnc.rs:349
+#: rustconn/src/embedded_rdp/ui.rs:185 rustconn/src/session/vnc.rs:338
 #: rustconn/src/sidebar/view.rs:903 rustconn/src/window/remote_script.rs:589
 #: rustconn/src/window/session_start.rs:546
 #: rustconn/src/window/session_start.rs:674
@@ -12592,16 +12592,16 @@ msgid "Using external viewer (unsupported encryption)"
 msgstr "Выкарыстоўваецца знешні праглядальнік (непадтрымліванае шыфраванне)"
 
 #: rustconn/src/embedded_vnc/ui.rs:366 rustconn/src/embedded_web/mod.rs:373
-#: rustconn/src/embedded_web/mod.rs:596 rustconn/src/session/vnc.rs:104
-#: rustconn/src/session/vnc.rs:445
+#: rustconn/src/embedded_web/mod.rs:596 rustconn/src/session/vnc.rs:102
+#: rustconn/src/session/vnc.rs:434
 msgid "Disconnected"
 msgstr "Адлучана"
 
-#: rustconn/src/embedded_vnc/ui.rs:369 rustconn/src/session/vnc.rs:334
+#: rustconn/src/embedded_vnc/ui.rs:369 rustconn/src/session/vnc.rs:323
 msgid "Session running in external window"
 msgstr "Сеанс працуе ў знешнім акне"
 
-#: rustconn/src/embedded_vnc/ui.rs:372 rustconn/src/session/vnc.rs:204
+#: rustconn/src/embedded_vnc/ui.rs:372 rustconn/src/session/vnc.rs:193
 msgid "Connection error"
 msgstr "Памылка злучэння"
 
@@ -12943,20 +12943,20 @@ msgstr "Не ўдалося запусціць скрыпт «{}»: {}"
 msgid "Auto-run script “{}” could not be loaded: {}"
 msgstr "Не ўдалося загрузіць скрыпт аўтазапуску «{}»: {}"
 
-#: rustconn/src/session/vnc.rs:557 rustconn/src/window/protocols.rs:1641
+#: rustconn/src/session/vnc.rs:546 rustconn/src/window/protocols.rs:1641
 #: rustconn/src/window/rdp_vnc.rs:1663
 msgid "No VNC viewer found. Install TigerVNC or Remmina."
 msgstr "VNC-праглядальнік не знойдзены. Усталюйце TigerVNC або Remmina."
 
-#: rustconn/src/session/vnc.rs:566
+#: rustconn/src/session/vnc.rs:555
 msgid "No VNC viewer found. {}"
 msgstr "VNC-праглядальнік не знойдзены. {}"
 
-#: rustconn/src/session/vnc.rs:569
+#: rustconn/src/session/vnc.rs:558
 msgid "No VNC viewer found. Install one with: {}"
 msgstr "VNC-праглядальнік не знойдзены. Каб усталяваць яго, выканайце: {}"
 
-#: rustconn/src/session/vnc.rs:580
+#: rustconn/src/session/vnc.rs:569
 msgid ""
 "Install tigervnc-viewer (tigervnc) package. Alternatives: gvncviewer, "
 "remmina, krdc"
@@ -12964,7 +12964,7 @@ msgstr ""
 "Усталюйце пакет tigervnc-viewer (tigervnc). Альтэрнатывы: gvncviewer, "
 "remmina, krdc"
 
-#: rustconn/src/session/vnc.rs:581
+#: rustconn/src/session/vnc.rs:570
 msgid "Install a VNC viewer (RealVNC or TigerVNC), or use macOS Screen Sharing"
 msgstr ""
 "Усталюйце VNC-праглядальнік (RealVNC або TigerVNC) або скарыстайцеся абменам "
@@ -15791,11 +15791,11 @@ msgstr "Агульны сеанс"
 msgid "Read-only from {}"
 msgstr "Толькі для чытання ад {}"
 
-#: rustconn/src/window/network_tools/tftp.rs:51
+#: rustconn/src/window/network_tools/tftp.rs:65
 msgid "Share this folder?"
 msgstr "Падзяліцца гэтай папкай?"
 
-#: rustconn/src/window/network_tools/tftp.rs:53
+#: rustconn/src/window/network_tools/tftp.rs:67
 msgid ""
 "{} is your home folder or holds your SSH keys. Anyone who can reach the "
 "server could read private files in it. Choose a folder that has only the "
@@ -15805,19 +15805,19 @@ msgstr ""
 "доступ да сервера, зможа чытаць у ёй прыватныя файлы. Выберыце папку, дзе "
 "ёсць толькі файлы, якімі вы хочаце падзяліцца."
 
-#: rustconn/src/window/network_tools/tftp.rs:60
+#: rustconn/src/window/network_tools/tftp.rs:74
 msgid "Share Anyway"
 msgstr "Усё роўна падзяліцца"
 
-#: rustconn/src/window/network_tools/tftp.rs:76
+#: rustconn/src/window/network_tools/tftp.rs:90
 msgid "6969 — unprivileged"
 msgstr "6969 — без прывілеяў"
 
-#: rustconn/src/window/network_tools/tftp.rs:77
+#: rustconn/src/window/network_tools/tftp.rs:91
 msgid "69 — standard TFTP (needs privileges)"
 msgstr "69 — стандартны TFTP (патрэбны прывілеі)"
 
-#: rustconn/src/window/network_tools/tftp.rs:91
+#: rustconn/src/window/network_tools/tftp.rs:105
 msgid ""
 "Port 69 is the standard; Linux, macOS and FreeBSD require elevated rights "
 "for it."
@@ -15825,48 +15825,48 @@ msgstr ""
 "Порт 69 стандартны; Linux, macOS і FreeBSD патрабуюць для яго павышаных "
 "правоў."
 
-#: rustconn/src/window/network_tools/tftp.rs:102
+#: rustconn/src/window/network_tools/tftp.rs:116
 msgid "Bind loopback or the interface a device connects to."
 msgstr ""
 "Прывяжыце да loopback або да інтэрфейса, да якога падключаецца прылада."
 
-#: rustconn/src/window/network_tools/tftp.rs:110
+#: rustconn/src/window/network_tools/tftp.rs:124
 msgid "TFTP server"
 msgstr "Сервер TFTP"
 
-#: rustconn/src/window/network_tools/tftp.rs:112
+#: rustconn/src/window/network_tools/tftp.rs:126
 msgid ""
 "Serve {} read-only. Choose the port and the interface a device will reach."
 msgstr ""
 "Даступны {} толькі для чытання. Выберыце порт і інтэрфейс, да якога будзе "
 "падключацца прылада."
 
-#: rustconn/src/window/network_tools/tftp.rs:120
+#: rustconn/src/window/network_tools/tftp.rs:134
 msgid "Start Server"
 msgstr "Запусціць сервер"
 
-#: rustconn/src/window/network_tools/tftp.rs:152
-#: rustconn/src/window/network_tools/tftp.rs:176
+#: rustconn/src/window/network_tools/tftp.rs:166
+#: rustconn/src/window/network_tools/tftp.rs:190
 msgid "Could not start TFTP server"
 msgstr "Не ўдалося запусціць сервер TFTP"
 
-#: rustconn/src/window/network_tools/tftp.rs:194
+#: rustconn/src/window/network_tools/tftp.rs:208
 msgid "TFTP server running"
 msgstr "Сервер TFTP працуе"
 
-#: rustconn/src/window/network_tools/tftp.rs:196
+#: rustconn/src/window/network_tools/tftp.rs:210
 msgid "Read-only TFTP is listening on {} for the chosen folder."
 msgstr "TFTP толькі для чытання слухае на {} для выбранай папкі."
 
-#: rustconn/src/window/network_tools/tftp.rs:202
+#: rustconn/src/window/network_tools/tftp.rs:216
 msgid "Copy Address"
 msgstr "Капіяваць адрас"
 
-#: rustconn/src/window/network_tools/tftp.rs:203
+#: rustconn/src/window/network_tools/tftp.rs:217
 msgid "Stop Server"
 msgstr "Спыніць сервер"
 
-#: rustconn/src/window/network_tools/tftp.rs:231
+#: rustconn/src/window/network_tools/tftp.rs:245
 msgid ""
 "Port 69 needs elevated rights. Start RustConn as root/administrator, grant "
 "CAP_NET_BIND_SERVICE on Linux, or choose port 6969."

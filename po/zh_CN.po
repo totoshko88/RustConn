@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 05:31-0800\n"
+"POT-Creation-Date: 2026-12-05 08:35-0800\n"
 "PO-Revision-Date: 2026-04-30 14:42+0800\n"
 "Last-Translator: GaaChun <zeonsinsang@163.com>\n"
 "Language-Team: Chinese(Simplified)\n"
@@ -36,7 +36,7 @@ msgstr ""
 #: rustconn/src/window/mod.rs:591
 #: rustconn/src/window/network_tools/share.rs:260
 #: rustconn/src/window/network_tools/share.rs:622
-#: rustconn/src/window/network_tools/tftp.rs:204
+#: rustconn/src/window/network_tools/tftp.rs:218
 #: rustconn/src/window/theme_actions.rs:200
 msgid "Close"
 msgstr "关闭"
@@ -92,8 +92,8 @@ msgstr "关闭"
 #: rustconn/src/window/network_tools/share.rs:98
 #: rustconn/src/window/network_tools/share.rs:376
 #: rustconn/src/window/network_tools/share.rs:649
-#: rustconn/src/window/network_tools/tftp.rs:59
-#: rustconn/src/window/network_tools/tftp.rs:119
+#: rustconn/src/window/network_tools/tftp.rs:73
+#: rustconn/src/window/network_tools/tftp.rs:133
 #: rustconn/src/window/operations.rs:119 rustconn/src/window/operations.rs:604
 #: rustconn/src/window/operations.rs:998 rustconn/src/window/operations.rs:1191
 #: rustconn/src/window/remote_script.rs:541
@@ -2375,8 +2375,8 @@ msgstr "SSH，知名端口"
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:116
 #: rustconn/src/dialogs/export.rs:395 rustconn/src/dialogs/template.rs:577
 #: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/edit_dialogs.rs:885
-#: rustconn/src/window/network_tools/tftp.rs:82
-#: rustconn/src/window/network_tools/tftp.rs:85
+#: rustconn/src/window/network_tools/tftp.rs:96
+#: rustconn/src/window/network_tools/tftp.rs:99
 msgid "Port"
 msgstr "端口"
 
@@ -11423,7 +11423,7 @@ msgid "{} connections"
 msgstr "{} 个连接"
 
 #: rustconn/src/embedded.rs:66 rustconn/src/embedded_vnc/ui.rs:367
-#: rustconn/src/session/vnc.rs:245
+#: rustconn/src/session/vnc.rs:234
 msgid "Connecting…"
 msgstr "连接中…"
 
@@ -12177,7 +12177,7 @@ msgstr "正在启动 RDP…"
 msgid "RDP session running in external window"
 msgstr "RDP 会话正在外部窗口中运行"
 
-#: rustconn/src/embedded_rdp/ui.rs:185 rustconn/src/session/vnc.rs:349
+#: rustconn/src/embedded_rdp/ui.rs:185 rustconn/src/session/vnc.rs:338
 #: rustconn/src/sidebar/view.rs:903 rustconn/src/window/remote_script.rs:589
 #: rustconn/src/window/session_start.rs:546
 #: rustconn/src/window/session_start.rs:674
@@ -12209,16 +12209,16 @@ msgid "Using external viewer (unsupported encryption)"
 msgstr "使用外部查看器（不支持的加密）"
 
 #: rustconn/src/embedded_vnc/ui.rs:366 rustconn/src/embedded_web/mod.rs:373
-#: rustconn/src/embedded_web/mod.rs:596 rustconn/src/session/vnc.rs:104
-#: rustconn/src/session/vnc.rs:445
+#: rustconn/src/embedded_web/mod.rs:596 rustconn/src/session/vnc.rs:102
+#: rustconn/src/session/vnc.rs:434
 msgid "Disconnected"
 msgstr "已断开"
 
-#: rustconn/src/embedded_vnc/ui.rs:369 rustconn/src/session/vnc.rs:334
+#: rustconn/src/embedded_vnc/ui.rs:369 rustconn/src/session/vnc.rs:323
 msgid "Session running in external window"
 msgstr "会话正在外部窗口中运行"
 
-#: rustconn/src/embedded_vnc/ui.rs:372 rustconn/src/session/vnc.rs:204
+#: rustconn/src/embedded_vnc/ui.rs:372 rustconn/src/session/vnc.rs:193
 msgid "Connection error"
 msgstr "连接错误"
 
@@ -12558,27 +12558,27 @@ msgstr "无法启动脚本“{}”：{}"
 msgid "Auto-run script “{}” could not be loaded: {}"
 msgstr "无法加载自动运行脚本“{}”：{}"
 
-#: rustconn/src/session/vnc.rs:557 rustconn/src/window/protocols.rs:1641
+#: rustconn/src/session/vnc.rs:546 rustconn/src/window/protocols.rs:1641
 #: rustconn/src/window/rdp_vnc.rs:1663
 msgid "No VNC viewer found. Install TigerVNC or Remmina."
 msgstr "未找到 VNC 查看器。请安装 TigerVNC 或 Remmina。"
 
-#: rustconn/src/session/vnc.rs:566
+#: rustconn/src/session/vnc.rs:555
 msgid "No VNC viewer found. {}"
 msgstr "未找到 VNC 查看器。{}"
 
-#: rustconn/src/session/vnc.rs:569
+#: rustconn/src/session/vnc.rs:558
 msgid "No VNC viewer found. Install one with: {}"
 msgstr "未找到 VNC 查看器。可用以下命令安装：{}"
 
-#: rustconn/src/session/vnc.rs:580
+#: rustconn/src/session/vnc.rs:569
 msgid ""
 "Install tigervnc-viewer (tigervnc) package. Alternatives: gvncviewer, "
 "remmina, krdc"
 msgstr ""
 "请安装 tigervnc-viewer（tigervnc）软件包。替代方案：gvncviewer、remmina、krdc"
 
-#: rustconn/src/session/vnc.rs:581
+#: rustconn/src/session/vnc.rs:570
 msgid "Install a VNC viewer (RealVNC or TigerVNC), or use macOS Screen Sharing"
 msgstr "请安装 VNC 查看器（RealVNC 或 TigerVNC），或使用 macOS 的“屏幕共享”"
 
@@ -15293,11 +15293,11 @@ msgstr "共享会话"
 msgid "Read-only from {}"
 msgstr "来自 {} 的只读"
 
-#: rustconn/src/window/network_tools/tftp.rs:51
+#: rustconn/src/window/network_tools/tftp.rs:65
 msgid "Share this folder?"
 msgstr "共享此文件夹？"
 
-#: rustconn/src/window/network_tools/tftp.rs:53
+#: rustconn/src/window/network_tools/tftp.rs:67
 msgid ""
 "{} is your home folder or holds your SSH keys. Anyone who can reach the "
 "server could read private files in it. Choose a folder that has only the "
@@ -15306,63 +15306,63 @@ msgstr ""
 "{} 是您的主文件夹，或其中存放着您的 SSH 密钥。任何能访问该服务器的人都可能读"
 "取其中的私有文件。请选择只包含您想共享的文件的文件夹。"
 
-#: rustconn/src/window/network_tools/tftp.rs:60
+#: rustconn/src/window/network_tools/tftp.rs:74
 msgid "Share Anyway"
 msgstr "仍然共享"
 
-#: rustconn/src/window/network_tools/tftp.rs:76
+#: rustconn/src/window/network_tools/tftp.rs:90
 msgid "6969 — unprivileged"
 msgstr "6969 — 无需特权"
 
-#: rustconn/src/window/network_tools/tftp.rs:77
+#: rustconn/src/window/network_tools/tftp.rs:91
 msgid "69 — standard TFTP (needs privileges)"
 msgstr "69 — 标准 TFTP（需要特权）"
 
-#: rustconn/src/window/network_tools/tftp.rs:91
+#: rustconn/src/window/network_tools/tftp.rs:105
 msgid ""
 "Port 69 is the standard; Linux, macOS and FreeBSD require elevated rights "
 "for it."
 msgstr "69 是标准端口；Linux、macOS 和 FreeBSD 使用它需要提升权限。"
 
-#: rustconn/src/window/network_tools/tftp.rs:102
+#: rustconn/src/window/network_tools/tftp.rs:116
 msgid "Bind loopback or the interface a device connects to."
 msgstr "绑定回环地址，或设备所连接的接口。"
 
-#: rustconn/src/window/network_tools/tftp.rs:110
+#: rustconn/src/window/network_tools/tftp.rs:124
 msgid "TFTP server"
 msgstr "TFTP 服务器"
 
-#: rustconn/src/window/network_tools/tftp.rs:112
+#: rustconn/src/window/network_tools/tftp.rs:126
 msgid ""
 "Serve {} read-only. Choose the port and the interface a device will reach."
 msgstr "以只读方式提供 {}。请选择端口和设备将访问的接口。"
 
-#: rustconn/src/window/network_tools/tftp.rs:120
+#: rustconn/src/window/network_tools/tftp.rs:134
 msgid "Start Server"
 msgstr "启动服务器"
 
-#: rustconn/src/window/network_tools/tftp.rs:152
-#: rustconn/src/window/network_tools/tftp.rs:176
+#: rustconn/src/window/network_tools/tftp.rs:166
+#: rustconn/src/window/network_tools/tftp.rs:190
 msgid "Could not start TFTP server"
 msgstr "无法启动 TFTP 服务器"
 
-#: rustconn/src/window/network_tools/tftp.rs:194
+#: rustconn/src/window/network_tools/tftp.rs:208
 msgid "TFTP server running"
 msgstr "TFTP 服务器正在运行"
 
-#: rustconn/src/window/network_tools/tftp.rs:196
+#: rustconn/src/window/network_tools/tftp.rs:210
 msgid "Read-only TFTP is listening on {} for the chosen folder."
 msgstr "只读 TFTP 正在 {} 上监听所选文件夹。"
 
-#: rustconn/src/window/network_tools/tftp.rs:202
+#: rustconn/src/window/network_tools/tftp.rs:216
 msgid "Copy Address"
 msgstr "复制地址"
 
-#: rustconn/src/window/network_tools/tftp.rs:203
+#: rustconn/src/window/network_tools/tftp.rs:217
 msgid "Stop Server"
 msgstr "停止服务器"
 
-#: rustconn/src/window/network_tools/tftp.rs:231
+#: rustconn/src/window/network_tools/tftp.rs:245
 msgid ""
 "Port 69 needs elevated rights. Start RustConn as root/administrator, grant "
 "CAP_NET_BIND_SERVICE on Linux, or choose port 6969."

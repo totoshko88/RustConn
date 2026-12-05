@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 05:31-0800\n"
+"POT-Creation-Date: 2026-12-05 08:35-0800\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Swedish\n"
@@ -35,7 +35,7 @@ msgstr ""
 #: rustconn/src/window/mod.rs:591
 #: rustconn/src/window/network_tools/share.rs:260
 #: rustconn/src/window/network_tools/share.rs:622
-#: rustconn/src/window/network_tools/tftp.rs:204
+#: rustconn/src/window/network_tools/tftp.rs:218
 #: rustconn/src/window/theme_actions.rs:200
 msgid "Close"
 msgstr "Stäng"
@@ -91,8 +91,8 @@ msgstr "Stäng"
 #: rustconn/src/window/network_tools/share.rs:98
 #: rustconn/src/window/network_tools/share.rs:376
 #: rustconn/src/window/network_tools/share.rs:649
-#: rustconn/src/window/network_tools/tftp.rs:59
-#: rustconn/src/window/network_tools/tftp.rs:119
+#: rustconn/src/window/network_tools/tftp.rs:73
+#: rustconn/src/window/network_tools/tftp.rs:133
 #: rustconn/src/window/operations.rs:119 rustconn/src/window/operations.rs:604
 #: rustconn/src/window/operations.rs:998 rustconn/src/window/operations.rs:1191
 #: rustconn/src/window/remote_script.rs:541
@@ -2432,8 +2432,8 @@ msgstr "SSH, kända portar"
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:116
 #: rustconn/src/dialogs/export.rs:395 rustconn/src/dialogs/template.rs:577
 #: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/edit_dialogs.rs:885
-#: rustconn/src/window/network_tools/tftp.rs:82
-#: rustconn/src/window/network_tools/tftp.rs:85
+#: rustconn/src/window/network_tools/tftp.rs:96
+#: rustconn/src/window/network_tools/tftp.rs:99
 msgid "Port"
 msgstr "Port"
 
@@ -11740,7 +11740,7 @@ msgid "{} connections"
 msgstr "{} anslutningar"
 
 #: rustconn/src/embedded.rs:66 rustconn/src/embedded_vnc/ui.rs:367
-#: rustconn/src/session/vnc.rs:245
+#: rustconn/src/session/vnc.rs:234
 msgid "Connecting…"
 msgstr "Ansluter…"
 
@@ -12550,7 +12550,7 @@ msgstr "Startar RDP…"
 msgid "RDP session running in external window"
 msgstr "RDP-session körs i externt fönster"
 
-#: rustconn/src/embedded_rdp/ui.rs:185 rustconn/src/session/vnc.rs:349
+#: rustconn/src/embedded_rdp/ui.rs:185 rustconn/src/session/vnc.rs:338
 #: rustconn/src/sidebar/view.rs:903 rustconn/src/window/remote_script.rs:589
 #: rustconn/src/window/session_start.rs:546
 #: rustconn/src/window/session_start.rs:674
@@ -12584,16 +12584,16 @@ msgid "Using external viewer (unsupported encryption)"
 msgstr "Använder extern visare (kryptering stöds inte)"
 
 #: rustconn/src/embedded_vnc/ui.rs:366 rustconn/src/embedded_web/mod.rs:373
-#: rustconn/src/embedded_web/mod.rs:596 rustconn/src/session/vnc.rs:104
-#: rustconn/src/session/vnc.rs:445
+#: rustconn/src/embedded_web/mod.rs:596 rustconn/src/session/vnc.rs:102
+#: rustconn/src/session/vnc.rs:434
 msgid "Disconnected"
 msgstr "Frånkopplad"
 
-#: rustconn/src/embedded_vnc/ui.rs:369 rustconn/src/session/vnc.rs:334
+#: rustconn/src/embedded_vnc/ui.rs:369 rustconn/src/session/vnc.rs:323
 msgid "Session running in external window"
 msgstr "Session körs i externt fönster"
 
-#: rustconn/src/embedded_vnc/ui.rs:372 rustconn/src/session/vnc.rs:204
+#: rustconn/src/embedded_vnc/ui.rs:372 rustconn/src/session/vnc.rs:193
 msgid "Connection error"
 msgstr "Anslutningsfel"
 
@@ -12935,20 +12935,20 @@ msgstr "Kunde inte starta skriptet ”{}”: {}"
 msgid "Auto-run script “{}” could not be loaded: {}"
 msgstr "Det automatiskt körda skriptet ”{}” kunde inte läsas in: {}"
 
-#: rustconn/src/session/vnc.rs:557 rustconn/src/window/protocols.rs:1641
+#: rustconn/src/session/vnc.rs:546 rustconn/src/window/protocols.rs:1641
 #: rustconn/src/window/rdp_vnc.rs:1663
 msgid "No VNC viewer found. Install TigerVNC or Remmina."
 msgstr "Ingen VNC-visare hittades. Installera TigerVNC eller Remmina."
 
-#: rustconn/src/session/vnc.rs:566
+#: rustconn/src/session/vnc.rs:555
 msgid "No VNC viewer found. {}"
 msgstr "Ingen VNC-visare hittades. {}"
 
-#: rustconn/src/session/vnc.rs:569
+#: rustconn/src/session/vnc.rs:558
 msgid "No VNC viewer found. Install one with: {}"
 msgstr "Ingen VNC-visare hittades. Installera en med: {}"
 
-#: rustconn/src/session/vnc.rs:580
+#: rustconn/src/session/vnc.rs:569
 msgid ""
 "Install tigervnc-viewer (tigervnc) package. Alternatives: gvncviewer, "
 "remmina, krdc"
@@ -12956,7 +12956,7 @@ msgstr ""
 "Installera paketet tigervnc-viewer (tigervnc). Alternativ: gvncviewer, "
 "remmina, krdc"
 
-#: rustconn/src/session/vnc.rs:581
+#: rustconn/src/session/vnc.rs:570
 msgid "Install a VNC viewer (RealVNC or TigerVNC), or use macOS Screen Sharing"
 msgstr ""
 "Installera en VNC-visare (RealVNC eller TigerVNC), eller använd Skärmdelning "
@@ -15781,11 +15781,11 @@ msgstr "Delad session"
 msgid "Read-only from {}"
 msgstr "Skrivskyddad från {}"
 
-#: rustconn/src/window/network_tools/tftp.rs:51
+#: rustconn/src/window/network_tools/tftp.rs:65
 msgid "Share this folder?"
 msgstr "Dela den här mappen?"
 
-#: rustconn/src/window/network_tools/tftp.rs:53
+#: rustconn/src/window/network_tools/tftp.rs:67
 msgid ""
 "{} is your home folder or holds your SSH keys. Anyone who can reach the "
 "server could read private files in it. Choose a folder that has only the "
@@ -15795,19 +15795,19 @@ msgstr ""
 "skulle kunna läsa privata filer i den. Välj en mapp som bara innehåller de "
 "filer du vill dela."
 
-#: rustconn/src/window/network_tools/tftp.rs:60
+#: rustconn/src/window/network_tools/tftp.rs:74
 msgid "Share Anyway"
 msgstr "Dela ändå"
 
-#: rustconn/src/window/network_tools/tftp.rs:76
+#: rustconn/src/window/network_tools/tftp.rs:90
 msgid "6969 — unprivileged"
 msgstr "6969 — oprivilegierad"
 
-#: rustconn/src/window/network_tools/tftp.rs:77
+#: rustconn/src/window/network_tools/tftp.rs:91
 msgid "69 — standard TFTP (needs privileges)"
 msgstr "69 — standard-TFTP (kräver behörighet)"
 
-#: rustconn/src/window/network_tools/tftp.rs:91
+#: rustconn/src/window/network_tools/tftp.rs:105
 msgid ""
 "Port 69 is the standard; Linux, macOS and FreeBSD require elevated rights "
 "for it."
@@ -15815,46 +15815,46 @@ msgstr ""
 "Port 69 är standard; Linux, macOS och FreeBSD kräver förhöjda rättigheter "
 "för den."
 
-#: rustconn/src/window/network_tools/tftp.rs:102
+#: rustconn/src/window/network_tools/tftp.rs:116
 msgid "Bind loopback or the interface a device connects to."
 msgstr "Bind till loopback eller det gränssnitt som en enhet ansluter till."
 
-#: rustconn/src/window/network_tools/tftp.rs:110
+#: rustconn/src/window/network_tools/tftp.rs:124
 msgid "TFTP server"
 msgstr "TFTP-server"
 
-#: rustconn/src/window/network_tools/tftp.rs:112
+#: rustconn/src/window/network_tools/tftp.rs:126
 msgid ""
 "Serve {} read-only. Choose the port and the interface a device will reach."
 msgstr ""
 "Servera {} skrivskyddat. Välj port och det gränssnitt som en enhet ska nå."
 
-#: rustconn/src/window/network_tools/tftp.rs:120
+#: rustconn/src/window/network_tools/tftp.rs:134
 msgid "Start Server"
 msgstr "Starta server"
 
-#: rustconn/src/window/network_tools/tftp.rs:152
-#: rustconn/src/window/network_tools/tftp.rs:176
+#: rustconn/src/window/network_tools/tftp.rs:166
+#: rustconn/src/window/network_tools/tftp.rs:190
 msgid "Could not start TFTP server"
 msgstr "Det gick inte att starta TFTP-servern"
 
-#: rustconn/src/window/network_tools/tftp.rs:194
+#: rustconn/src/window/network_tools/tftp.rs:208
 msgid "TFTP server running"
 msgstr "TFTP-servern körs"
 
-#: rustconn/src/window/network_tools/tftp.rs:196
+#: rustconn/src/window/network_tools/tftp.rs:210
 msgid "Read-only TFTP is listening on {} for the chosen folder."
 msgstr "Skrivskyddad TFTP lyssnar på {} för den valda mappen."
 
-#: rustconn/src/window/network_tools/tftp.rs:202
+#: rustconn/src/window/network_tools/tftp.rs:216
 msgid "Copy Address"
 msgstr "Kopiera adress"
 
-#: rustconn/src/window/network_tools/tftp.rs:203
+#: rustconn/src/window/network_tools/tftp.rs:217
 msgid "Stop Server"
 msgstr "Stoppa server"
 
-#: rustconn/src/window/network_tools/tftp.rs:231
+#: rustconn/src/window/network_tools/tftp.rs:245
 msgid ""
 "Port 69 needs elevated rights. Start RustConn as root/administrator, grant "
 "CAP_NET_BIND_SERVICE on Linux, or choose port 6969."

@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.24.8\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 05:31-0800\n"
+"POT-Creation-Date: 2026-12-05 08:35-0800\n"
 "PO-Revision-Date: 2026-11-08 19:05+0000\n"
 "Last-Translator: Naim Shafiev\n"
 "Language-Team: Azerbaijani\n"
@@ -34,7 +34,7 @@ msgstr ""
 #: rustconn/src/window/mod.rs:591
 #: rustconn/src/window/network_tools/share.rs:260
 #: rustconn/src/window/network_tools/share.rs:622
-#: rustconn/src/window/network_tools/tftp.rs:204
+#: rustconn/src/window/network_tools/tftp.rs:218
 #: rustconn/src/window/theme_actions.rs:200
 msgid "Close"
 msgstr "Bağla"
@@ -90,8 +90,8 @@ msgstr "Bağla"
 #: rustconn/src/window/network_tools/share.rs:98
 #: rustconn/src/window/network_tools/share.rs:376
 #: rustconn/src/window/network_tools/share.rs:649
-#: rustconn/src/window/network_tools/tftp.rs:59
-#: rustconn/src/window/network_tools/tftp.rs:119
+#: rustconn/src/window/network_tools/tftp.rs:73
+#: rustconn/src/window/network_tools/tftp.rs:133
 #: rustconn/src/window/operations.rs:119 rustconn/src/window/operations.rs:604
 #: rustconn/src/window/operations.rs:998 rustconn/src/window/operations.rs:1191
 #: rustconn/src/window/remote_script.rs:541
@@ -2429,8 +2429,8 @@ msgstr "SSH, Well-Known"
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:116
 #: rustconn/src/dialogs/export.rs:395 rustconn/src/dialogs/template.rs:577
 #: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/edit_dialogs.rs:885
-#: rustconn/src/window/network_tools/tftp.rs:82
-#: rustconn/src/window/network_tools/tftp.rs:85
+#: rustconn/src/window/network_tools/tftp.rs:96
+#: rustconn/src/window/network_tools/tftp.rs:99
 msgid "Port"
 msgstr "Port"
 
@@ -11731,7 +11731,7 @@ msgid "{} connections"
 msgstr "{} bağlantı"
 
 #: rustconn/src/embedded.rs:66 rustconn/src/embedded_vnc/ui.rs:367
-#: rustconn/src/session/vnc.rs:245
+#: rustconn/src/session/vnc.rs:234
 msgid "Connecting…"
 msgstr "Qoşulur…"
 
@@ -12543,7 +12543,7 @@ msgstr "RDP başladılır…"
 msgid "RDP session running in external window"
 msgstr "RDP sessiyası xarici pəncərədə işləyir"
 
-#: rustconn/src/embedded_rdp/ui.rs:185 rustconn/src/session/vnc.rs:349
+#: rustconn/src/embedded_rdp/ui.rs:185 rustconn/src/session/vnc.rs:338
 #: rustconn/src/sidebar/view.rs:903 rustconn/src/window/remote_script.rs:589
 #: rustconn/src/window/session_start.rs:546
 #: rustconn/src/window/session_start.rs:674
@@ -12577,16 +12577,16 @@ msgid "Using external viewer (unsupported encryption)"
 msgstr "Xarici görüntüləyici istifadə olunur (dəstəklənməyən şifrələmə)"
 
 #: rustconn/src/embedded_vnc/ui.rs:366 rustconn/src/embedded_web/mod.rs:373
-#: rustconn/src/embedded_web/mod.rs:596 rustconn/src/session/vnc.rs:104
-#: rustconn/src/session/vnc.rs:445
+#: rustconn/src/embedded_web/mod.rs:596 rustconn/src/session/vnc.rs:102
+#: rustconn/src/session/vnc.rs:434
 msgid "Disconnected"
 msgstr "Bağlantı kəsildi"
 
-#: rustconn/src/embedded_vnc/ui.rs:369 rustconn/src/session/vnc.rs:334
+#: rustconn/src/embedded_vnc/ui.rs:369 rustconn/src/session/vnc.rs:323
 msgid "Session running in external window"
 msgstr "Sessiya xarici pəncərədə işləyir"
 
-#: rustconn/src/embedded_vnc/ui.rs:372 rustconn/src/session/vnc.rs:204
+#: rustconn/src/embedded_vnc/ui.rs:372 rustconn/src/session/vnc.rs:193
 msgid "Connection error"
 msgstr "Bağlantı xətası"
 
@@ -12929,20 +12929,20 @@ msgstr "“{}” skriptini işə salmaq mümkün olmadı: {}"
 msgid "Auto-run script “{}” could not be loaded: {}"
 msgstr "“{}” avtomatik işə salınan skripti yükləmək mümkün olmadı: {}"
 
-#: rustconn/src/session/vnc.rs:557 rustconn/src/window/protocols.rs:1641
+#: rustconn/src/session/vnc.rs:546 rustconn/src/window/protocols.rs:1641
 #: rustconn/src/window/rdp_vnc.rs:1663
 msgid "No VNC viewer found. Install TigerVNC or Remmina."
 msgstr "VNC görüntüləyicisi tapılmadı. TigerVNC və ya Remmina quraşdırın."
 
-#: rustconn/src/session/vnc.rs:566
+#: rustconn/src/session/vnc.rs:555
 msgid "No VNC viewer found. {}"
 msgstr "VNC görüntüləyicisi tapılmadı. {}"
 
-#: rustconn/src/session/vnc.rs:569
+#: rustconn/src/session/vnc.rs:558
 msgid "No VNC viewer found. Install one with: {}"
 msgstr "VNC görüntüləyicisi tapılmadı. Quraşdırmaq üçün bu əmri işlədin: {}"
 
-#: rustconn/src/session/vnc.rs:580
+#: rustconn/src/session/vnc.rs:569
 msgid ""
 "Install tigervnc-viewer (tigervnc) package. Alternatives: gvncviewer, "
 "remmina, krdc"
@@ -12950,7 +12950,7 @@ msgstr ""
 "tigervnc-viewer (tigervnc) paketini quraşdırın. Alternativlər: gvncviewer, "
 "remmina, krdc"
 
-#: rustconn/src/session/vnc.rs:581
+#: rustconn/src/session/vnc.rs:570
 msgid "Install a VNC viewer (RealVNC or TigerVNC), or use macOS Screen Sharing"
 msgstr ""
 "VNC görüntüləyicisi (RealVNC və ya TigerVNC) quraşdırın və ya macOS-un ekran "
@@ -15757,11 +15757,11 @@ msgstr "Paylaşılan sessiya"
 msgid "Read-only from {}"
 msgstr "{} tərəfindən yalnız oxumaq üçün"
 
-#: rustconn/src/window/network_tools/tftp.rs:51
+#: rustconn/src/window/network_tools/tftp.rs:65
 msgid "Share this folder?"
 msgstr "Bu qovluq paylaşılsın?"
 
-#: rustconn/src/window/network_tools/tftp.rs:53
+#: rustconn/src/window/network_tools/tftp.rs:67
 msgid ""
 "{} is your home folder or holds your SSH keys. Anyone who can reach the "
 "server could read private files in it. Choose a folder that has only the "
@@ -15771,19 +15771,19 @@ msgstr ""
 "kəs içindəki məxfi faylları oxuya bilər. Yalnız paylaşmaq istədiyiniz "
 "faylları olan qovluq seçin."
 
-#: rustconn/src/window/network_tools/tftp.rs:60
+#: rustconn/src/window/network_tools/tftp.rs:74
 msgid "Share Anyway"
 msgstr "Yenə də paylaş"
 
-#: rustconn/src/window/network_tools/tftp.rs:76
+#: rustconn/src/window/network_tools/tftp.rs:90
 msgid "6969 — unprivileged"
 msgstr "6969 — imtiyazsız"
 
-#: rustconn/src/window/network_tools/tftp.rs:77
+#: rustconn/src/window/network_tools/tftp.rs:91
 msgid "69 — standard TFTP (needs privileges)"
 msgstr "69 — standart TFTP (imtiyaz tələb edir)"
 
-#: rustconn/src/window/network_tools/tftp.rs:91
+#: rustconn/src/window/network_tools/tftp.rs:105
 msgid ""
 "Port 69 is the standard; Linux, macOS and FreeBSD require elevated rights "
 "for it."
@@ -15791,47 +15791,47 @@ msgstr ""
 "69 standart portdur; Linux, macOS və FreeBSD bunun üçün yüksək hüquqlar "
 "tələb edir."
 
-#: rustconn/src/window/network_tools/tftp.rs:102
+#: rustconn/src/window/network_tools/tftp.rs:116
 msgid "Bind loopback or the interface a device connects to."
 msgstr "Loopback-ə və ya cihazın qoşulduğu interfeysə bağlayın."
 
-#: rustconn/src/window/network_tools/tftp.rs:110
+#: rustconn/src/window/network_tools/tftp.rs:124
 msgid "TFTP server"
 msgstr "TFTP serveri"
 
-#: rustconn/src/window/network_tools/tftp.rs:112
+#: rustconn/src/window/network_tools/tftp.rs:126
 msgid ""
 "Serve {} read-only. Choose the port and the interface a device will reach."
 msgstr ""
 "{} qovluğunu yalnız oxumaq üçün təqdim et. Portu və cihazın çatacağı "
 "interfeysi seçin."
 
-#: rustconn/src/window/network_tools/tftp.rs:120
+#: rustconn/src/window/network_tools/tftp.rs:134
 msgid "Start Server"
 msgstr "Serveri işə sal"
 
-#: rustconn/src/window/network_tools/tftp.rs:152
-#: rustconn/src/window/network_tools/tftp.rs:176
+#: rustconn/src/window/network_tools/tftp.rs:166
+#: rustconn/src/window/network_tools/tftp.rs:190
 msgid "Could not start TFTP server"
 msgstr "TFTP serverini işə salmaq mümkün olmadı"
 
-#: rustconn/src/window/network_tools/tftp.rs:194
+#: rustconn/src/window/network_tools/tftp.rs:208
 msgid "TFTP server running"
 msgstr "TFTP serveri işləyir"
 
-#: rustconn/src/window/network_tools/tftp.rs:196
+#: rustconn/src/window/network_tools/tftp.rs:210
 msgid "Read-only TFTP is listening on {} for the chosen folder."
 msgstr "Yalnız oxumaq üçün TFTP seçilmiş qovluq üçün {} ünvanında dinləyir."
 
-#: rustconn/src/window/network_tools/tftp.rs:202
+#: rustconn/src/window/network_tools/tftp.rs:216
 msgid "Copy Address"
 msgstr "Ünvanı kopyala"
 
-#: rustconn/src/window/network_tools/tftp.rs:203
+#: rustconn/src/window/network_tools/tftp.rs:217
 msgid "Stop Server"
 msgstr "Serveri dayandır"
 
-#: rustconn/src/window/network_tools/tftp.rs:231
+#: rustconn/src/window/network_tools/tftp.rs:245
 msgid ""
 "Port 69 needs elevated rights. Start RustConn as root/administrator, grant "
 "CAP_NET_BIND_SERVICE on Linux, or choose port 6969."
