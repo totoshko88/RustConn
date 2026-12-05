@@ -5611,8 +5611,8 @@ msgid ""
 "Managed components are installed in your user data directory and used only "
 "when the system tool is missing."
 msgstr ""
-"Керовані компоненти встановлюються в каталог даних користувача і "
-"використовуються, лише якщо немає системного інструмента."
+"Керовані складники встановлюються в теку даних користувача і "
+"використовуються, лише якщо нема системного інструмента."
 
 #: rustconn/src/dialogs/flatpak_components.rs:164
 msgid "Protocol Clients"
@@ -6397,7 +6397,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/install_client.rs:116
 msgid "Run this command in a terminal:"
-msgstr "Виконайте цю команду в терміналі:"
+msgstr "Виконай цю команду в терміналі:"
 
 #: rustconn/src/dialogs/install_client.rs:119
 msgid "{} is required"
@@ -6411,7 +6411,7 @@ msgstr "Відкрий"
 
 #: rustconn/src/dialogs/install_client.rs:257
 msgid "Install in RustConn"
-msgstr "Встановити в RustConn"
+msgstr "Встанови в RustConn"
 
 #: rustconn/src/dialogs/install_client.rs:289
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:228
@@ -15793,7 +15793,7 @@ msgstr ""
 
 #: rustconn/src/window/network_tools/tftp.rs:101
 msgid "Share Anyway"
-msgstr "Усе одно надай"
+msgstr "Усе одно надай доступ"
 
 #: rustconn/src/window/network_tools/tftp.rs:117
 msgid "6969 — unprivileged"
