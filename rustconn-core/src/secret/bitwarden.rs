@@ -201,7 +201,7 @@ impl ServeManager {
 /// child lazily.
 ///
 /// Called by [`auto_unlock`] with the toggle in force, and by the GUI when
-/// Settings is saved with the toggle off.
+/// Settings is saved with the toggle off or with another backend preferred.
 #[cfg(feature = "bitwarden-serve")]
 pub fn set_serve_preferred(preferred: bool) {
     if apply_serve_preference(
@@ -210,7 +210,7 @@ pub fn set_serve_preferred(preferred: bool) {
         &BW_SERVE,
         &BW_SERVE_STOP_PENDING,
     ) {
-        tracing::info!("Bitwarden serve: stopped, the persistent CLI was switched off");
+        tracing::info!("Bitwarden serve: stopped, the settings no longer keep the CLI running");
     }
 }
 
