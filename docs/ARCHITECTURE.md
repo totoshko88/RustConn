@@ -510,21 +510,31 @@ where
     // only when the worker finishes
     let (tx, rx) = tokio::sync::oneshot::channel();
 
-    // Run operation in background thread
+    // Run operation in background thread; a panic is caught there
     std::thread::spawn(move || {
-        let _ = tx.send(operation());
+        let _ = tx.send(std::panic::catch_unwind(std::panic::AssertUnwindSafe(
+            operation,
+        )));
     });
 
     // Await the result on the GTK main thread
     glib::spawn_future_local(async move {
-        if let Ok(result) = rx.await {
+        if let Ok(Ok(result)) = rx.await {
             callback(result);
         } else {
-            tracing::warn!("Background operation ended without a result (panic?)");
+            tracing::error!("Background operation panicked; its result is lost");
+            crate::toast::show_error_toast_on_active_window(&i18n(
+                "An internal error interrupted the operation",
+            ));
         }
     });
 }
 ```
+
+If `operation` panics, the callback does not run: the panic is logged and the
+active window shows an error toast. A caller whose UI waits for the callback (a
+"Testing…" button, for example) keeps that state until the user closes the
+dialog or starts the action again.
 
 **Usage:**
 ```rust
