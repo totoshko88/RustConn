@@ -606,9 +606,9 @@ mod tests {
         assert!(!connected.can_transition_to(&SessionState::Connecting));
     }
 
-    /// The advice follows the host: the message used to say
-    /// `sudo apt install tigervnc-viewer` on every system, macOS included. The
-    /// two notes are the strings `_install_note_markers` gives a msgid.
+    /// The advice follows the host: it used to be one English hint per
+    /// platform, with no install command, and it went only to the log. The two
+    /// notes are the strings `_install_note_markers` gives a msgid.
     #[test]
     fn missing_viewer_message_follows_the_host() {
         use rustconn_core::protocol::{HostArch, HostOs, PackageManager, SandboxKind};
