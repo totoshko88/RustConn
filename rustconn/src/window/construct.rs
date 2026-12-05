@@ -173,8 +173,8 @@ impl MainWindow {
         // Create terminal notebook for tab management (using adw::TabView)
         // Show Welcome tab only when the user hasn't disabled it AND no startup
         // action will immediately open a session (issue #232).
-        let show_welcome = if crate::has_cli_startup_override() {
-            // CLI --shell / --connect will open a session immediately
+        let show_welcome = if crate::launch::pending_opens_session() {
+            // The launch's --shell, --connect or file opens a session at once
             false
         } else {
             state

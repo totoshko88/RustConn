@@ -345,6 +345,57 @@ fn main_window() -> Option<adw::ApplicationWindow> {
     MAIN_WINDOW.with(|cell| cell.borrow().as_ref().and_then(glib::WeakRef::upgrade))
 }
 
+thread_local! {
+    /// The main window, for the launches that arrive once it is built: a
+    /// second `rustconn --shell`, a file opened from a file manager while
+    /// RustConn runs (issue #64). Dropped when the window leaves the
+    /// application and on shutdown, so like `MAIN_WINDOW` it never keeps the
+    /// window alive past its close.
+    static LAUNCH_WINDOW: RefCell<Option<Rc<MainWindow>>> = const { RefCell::new(None) };
+}
+
+/// Returns the main window a launch opens its requests on, once it is built.
+fn launch_window() -> Option<Rc<MainWindow>> {
+    LAUNCH_WINDOW.with_borrow(Clone::clone)
+}
+
+/// Opens what one launch asks for, in the primary instance (issue #64).
+///
+/// Runs for this process's own command line on the first launch, and for the
+/// command line of every later `rustconn …`, which GApplication forwards over
+/// D-Bus while RustConn runs. The launching process has already printed
+/// `--help` and `--version` and refused the errors a terminal user has to see
+/// (`answer_command_line` in `main.rs`), so what arrives here is what to open.
+/// Before the window exists the requests wait for `build_ui`; after, they open
+/// in the window at once. The window is presented inside the handler because
+/// GTK applies the activation token a launch sends only while the handler
+/// runs, and a compositor that guards focus needs it to raise the window.
+fn handle_command_line(
+    app: &adw::Application,
+    command_line: &gio::ApplicationCommandLine,
+) -> glib::ExitCode {
+    use crate::launch::Invocation;
+
+    let requests =
+        match crate::launch::parse(&command_line.arguments(), command_line.cwd().as_deref()) {
+            Ok(Invocation::Open(requests)) => requests,
+            // Answered by the launching process before its command line got here.
+            Ok(Invocation::Help | Invocation::Version) => Vec::new(),
+            Err(e) => {
+                tracing::warn!(%e, "Ignored a command line RustConn could not parse");
+                return glib::ExitCode::FAILURE;
+            }
+        };
+    if let Some(window) = launch_window() {
+        window.present();
+        window.open_launch_requests(requests);
+    } else {
+        crate::launch::set_pending(requests);
+        app.activate();
+    }
+    glib::ExitCode::SUCCESS
+}
+
 /// Whether keyboard passthrough mode is currently on (the main window's
 /// `toggle-passthrough` action state).
 pub fn passthrough_active() -> bool {
@@ -392,9 +443,16 @@ type SharedTrayManager = Rc<RefCell<Option<TrayManager>>>;
 /// connects the activate signal to create the main window.
 #[must_use]
 pub fn create_application() -> adw::Application {
+    // The primary instance handles the arguments of every launch. With the
+    // default flags GApplication parsed them itself, knew none of them and
+    // ended the process — "Unknown option --shell", "This application can not
+    // open files." — so only `--help` and `--version`, answered in `main()`
+    // before it runs, ever worked (issue #64). With no options registered and
+    // this flag, GLib leaves the arguments alone and a second launch forwards
+    // its command line to the running instance instead of only activating it.
     let app = adw::Application::builder()
         .application_id(APP_ID)
-        .flags(gio::ApplicationFlags::default())
+        .flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE)
         .build();
 
     // Create shared tray manager (will be initialized in build_ui)
@@ -403,6 +461,21 @@ pub fn create_application() -> adw::Application {
     app.connect_activate(move |app| {
         build_ui(app, tray_manager.clone());
     });
+    app.connect_command_line(handle_command_line);
+
+    // Let go of the main window once it has left the application, so
+    // `LAUNCH_WINDOW` does not keep it alive past its close, and at shutdown,
+    // before GTK tears the widgets down.
+    app.connect_window_removed(|_, removed| {
+        let is_main = LAUNCH_WINDOW.with_borrow(|main| {
+            main.as_ref()
+                .is_some_and(|main| main.gtk_window().upcast_ref::<gtk4::Window>() == removed)
+        });
+        if is_main {
+            drop(LAUNCH_WINDOW.take());
+        }
+    });
+    app.connect_shutdown(|_| drop(LAUNCH_WINDOW.take()));
 
     // Keep the application running even when all windows are closed (for tray icon)
     app.set_accels_for_action("app.quit", &["<Control>q"]);
@@ -499,13 +572,15 @@ fn build_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
     // thread exists and already cover every case this call used to.
 
     // Create main window with state
-    let window = MainWindow::new(app, state.clone());
+    let window = Rc::new(MainWindow::new(app, state.clone()));
     rustconn_core::tracing::perf::startup_phase("window-built");
 
-    // Track it for the re-activation guard above.
+    // Track it for the re-activation guard above, and for the launches that
+    // arrive once it exists (`handle_command_line`).
     MAIN_WINDOW.with(|cell| {
         *cell.borrow_mut() = Some(window.gtk_window().downgrade());
     });
+    LAUNCH_WINDOW.set(Some(Rc::clone(&window)));
 
     // Make application accelerators work under non-Latin keyboard layouts
     // (Ukrainian, Belarusian, Greek, …) where GTK's keyval-based matching fails.
@@ -745,31 +820,18 @@ fn build_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
         });
     }
 
-    // Execute startup action (CLI override takes precedence over settings)
+    // Open what this launch's arguments ask for (`--shell`, `--connect`, a
+    // file), or else the startup action from Settings: arguments override the
+    // persisted setting for one launch.
     {
-        use rustconn_core::config::StartupAction;
-
-        // 1. Check CLI override (--shell or --connect <uuid>)
-        let cli_action = crate::take_cli_startup_override();
-
-        // 2. Check CLI --connect <name> (deferred name resolution)
-        let cli_name_action = crate::take_cli_connect_name().and_then(|name| {
-            let state_ref = state.borrow();
-            state_ref
-                .find_connection_by_name(&name)
-                .map(|conn| StartupAction::Connection(conn.id))
-                .or_else(|| {
-                    tracing::warn!(name, "CLI --connect: connection not found by name");
-                    None
-                })
-        });
-
-        // CLI args override persisted setting
-        let action = cli_action
-            .or(cli_name_action)
-            .unwrap_or_else(|| state.borrow().settings().ui.startup_action.clone());
-
-        window.execute_startup_action(&action);
+        let requests = crate::launch::take_pending();
+        if requests.is_empty() {
+            let action = state.borrow().settings().ui.startup_action.clone();
+            window.execute_startup_action(&action);
+        } else {
+            window.open_launch_requests(requests);
+        }
+        window.start_standalone_tunnels();
 
         // Reopen the previous session set (issue #243). After the startup
         // action, so an explicit startup connection lands first. A no-op when

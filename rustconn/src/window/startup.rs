@@ -22,10 +22,50 @@ impl MainWindow {
         );
     }
 
+    /// Opens what a launch asked for (issue #64): the first launch's
+    /// arguments, from `build_ui`, and those of every later `rustconn …`,
+    /// which GApplication forwards to this instance while it runs.
+    pub fn open_launch_requests(&self, requests: Vec<crate::launch::LaunchRequest>) {
+        use crate::launch::LaunchRequest;
+        use rustconn_core::config::StartupAction;
+
+        for request in requests {
+            let action = match request {
+                LaunchRequest::LocalShell => StartupAction::LocalShell,
+                LaunchRequest::Connect(target) => {
+                    let Some(id) = self.connection_for_target(&target) else {
+                        tracing::warn!(connection = %target, "--connect: no connection by that name");
+                        self.toast_overlay
+                            .show_warning(&crate::i18n::i18n("Startup connection not found"));
+                        continue;
+                    };
+                    StartupAction::Connection(id)
+                }
+                LaunchRequest::RdpFile(path) => StartupAction::RdpFile(path),
+                LaunchRequest::VvFile(path) => StartupAction::VvFile(path),
+            };
+            self.execute_startup_action(&action);
+        }
+    }
+
+    /// The connection `--connect` names: a UUID as given, or else the first
+    /// connection with that name, compared without regard to case.
+    fn connection_for_target(&self, target: &str) -> Option<Uuid> {
+        if let Ok(id) = Uuid::parse_str(target) {
+            return Some(id);
+        }
+        self.state
+            .try_borrow()
+            .ok()?
+            .find_connection_by_name(target)
+            .map(|connection| connection.id)
+    }
+
     /// Executes a startup action (open local shell or connect to a saved connection)
     ///
-    /// Called from `build_ui` after the window is presented. CLI args override
-    /// the persisted setting.
+    /// Called from `build_ui` for the startup action in Settings, and from
+    /// [`Self::open_launch_requests`] for what a launch asked for, which
+    /// overrides the setting.
     pub fn execute_startup_action(&self, action: &rustconn_core::config::StartupAction) {
         use rustconn_core::config::StartupAction;
         match action {
@@ -176,7 +216,15 @@ impl MainWindow {
                 }
             }
         }
+    }
 
+    /// Starts the standalone tunnels set to start on their own, and the health
+    /// check that reconnects them.
+    ///
+    /// Once per window, from `build_ui` after the startup action. It used to be
+    /// the tail of [`Self::execute_startup_action`], which now also runs for
+    /// every later launch and must not start the tunnels or the timer again.
+    pub fn start_standalone_tunnels(&self) {
         // Auto-start standalone tunnels (runs regardless of startup action)
         Self::auto_start_tunnels(&self.state, &self.tunnel_manager);
 

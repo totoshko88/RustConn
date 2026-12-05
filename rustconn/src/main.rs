@@ -81,6 +81,7 @@ pub mod external_session;
 pub mod i18n;
 mod i18n_markers;
 pub mod icon_render;
+mod launch;
 pub mod monitor_mode;
 pub mod monitoring;
 #[cfg(not(target_os = "macos"))]
@@ -107,38 +108,14 @@ mod vault_miss_cache;
 mod vault_ops;
 mod window;
 
-// CLI startup override, set in `main()` and consumed in `build_ui()`.
-// Uses `RefCell` because GTK is single-threaded and the value
-// is written once before `app.run()` and read once inside `connect_activate`.
-std::thread_local! {
-    static CLI_STARTUP_OVERRIDE: std::cell::RefCell<Option<rustconn_core::config::StartupAction>> =
-        const { std::cell::RefCell::new(None) };
-}
-
-/// Stores a CLI-provided startup action for `build_ui` to consume.
-pub fn set_cli_startup_override(action: rustconn_core::config::StartupAction) {
-    CLI_STARTUP_OVERRIDE.with(|cell| {
-        *cell.borrow_mut() = Some(action);
-    });
-}
-
-/// Takes the CLI startup override (if any), leaving `None` behind.
-pub fn take_cli_startup_override() -> Option<rustconn_core::config::StartupAction> {
-    CLI_STARTUP_OVERRIDE.with(|cell| cell.borrow_mut().take())
-}
-
-/// Returns `true` if a CLI startup override is pending (non-destructive peek).
-pub fn has_cli_startup_override() -> bool {
-    CLI_STARTUP_OVERRIDE.with(|cell| cell.borrow().is_some())
-}
-
-/// Parses CLI arguments for the GUI binary.
+/// Answers `--help` and `--version` and refuses argument errors, in the
+/// process that was launched and before any window opens.
 ///
-/// Supported flags:
-/// - `--shell` — open a local shell on startup
-/// - `--connect <name-or-uuid>` — connect to a saved connection
-/// - `--help` / `-h` — print usage and exit
-/// - `--version` / `-V` — print version and exit
+/// What to open is not decided here. GApplication hands the same arguments to
+/// the primary instance — this process, or the RustConn already running — and
+/// its `command-line` handler parses them again and opens them (`app.rs`).
+/// Only what a terminal user has to see happens here: the usage text and the
+/// version on stdout, an argument error on stderr with exit status 1.
 ///
 /// The `println!`/`eprintln!` calls here (and in [`print_usage`]) are the
 /// intended terminal interface of a CLI invocation: `--version` and `--help`
@@ -153,88 +130,25 @@ pub fn has_cli_startup_override() -> bool {
     clippy::print_stderr,
     reason = "--version and argument errors are the terminal interface of a CLI invocation, printed before any window opens"
 )]
-fn parse_cli_args() -> Option<rustconn_core::config::StartupAction> {
-    use rustconn_core::config::StartupAction;
-
-    let args: Vec<String> = std::env::args().collect();
-    let mut i = 1; // skip binary name
-    while i < args.len() {
-        match args[i].as_str() {
-            "--shell" => return Some(StartupAction::LocalShell),
-            "--connect" => {
-                i += 1;
-                if i >= args.len() {
-                    eprintln!("Error: --connect requires a connection name or UUID");
-                    std::process::exit(1);
-                }
-                let value = &args[i];
-                // Try UUID first, then search by name
-                if let Ok(uuid) = uuid::Uuid::parse_str(value) {
-                    return Some(StartupAction::Connection(uuid));
-                }
-                // Defer name lookup — config isn't loaded yet. Store the name
-                // and resolve in build_ui after state is created.
-                // We use a special marker: store name in a second thread-local.
-                set_cli_connect_name(value.clone());
-                return None; // Signal that name resolution is needed
-            }
-            "--help" | "-h" => {
-                print_usage();
-                std::process::exit(0);
-            }
-            "--version" | "-V" => {
-                println!("RustConn {}", env!("CARGO_PKG_VERSION"));
-                std::process::exit(0);
-            }
-            _ => {
-                // Check if argument is an .rdp file path
-                if std::path::Path::new(&args[i])
-                    .extension()
-                    .is_some_and(|ext| ext.eq_ignore_ascii_case("rdp"))
-                {
-                    let path = std::path::PathBuf::from(&args[i]);
-                    if path.exists() {
-                        return Some(StartupAction::RdpFile(path));
-                    }
-                    eprintln!("Error: RDP file not found: {}", args[i]);
-                    std::process::exit(1);
-                }
-                // Check if argument is a .vv file path (virt-viewer)
-                if std::path::Path::new(&args[i])
-                    .extension()
-                    .is_some_and(|ext| ext.eq_ignore_ascii_case("vv"))
-                {
-                    let path = std::path::PathBuf::from(&args[i]);
-                    if path.exists() {
-                        return Some(StartupAction::VvFile(path));
-                    }
-                    eprintln!("Error: Virt-viewer file not found: {}", args[i]);
-                    std::process::exit(1);
-                }
-                // Ignore unknown args (GTK may pass its own)
-            }
+fn answer_command_line() {
+    let args: Vec<std::ffi::OsString> = std::env::args_os().collect();
+    let cwd = std::env::current_dir().ok();
+    let checked = match launch::parse(&args, cwd.as_deref()) {
+        Ok(launch::Invocation::Help) => {
+            print_usage();
+            std::process::exit(0);
         }
-        i += 1;
+        Ok(launch::Invocation::Version) => {
+            println!("RustConn {}", env!("CARGO_PKG_VERSION"));
+            std::process::exit(0);
+        }
+        Ok(launch::Invocation::Open(requests)) => launch::check_files(&requests),
+        Err(e) => Err(e),
+    };
+    if let Err(e) = checked {
+        eprintln!("Error: {e}");
+        std::process::exit(1);
     }
-    None
-}
-
-// Thread-local for `--connect <name>` that needs deferred resolution.
-std::thread_local! {
-    static CLI_CONNECT_NAME: std::cell::RefCell<Option<String>> =
-        const { std::cell::RefCell::new(None) };
-}
-
-/// Stores a connection name from `--connect` for deferred resolution.
-pub fn set_cli_connect_name(name: String) {
-    CLI_CONNECT_NAME.with(|cell| {
-        *cell.borrow_mut() = Some(name);
-    });
-}
-
-/// Takes the CLI connect name (if any).
-pub fn take_cli_connect_name() -> Option<String> {
-    CLI_CONNECT_NAME.with(|cell| cell.borrow_mut().take())
 }
 
 #[expect(
@@ -243,7 +157,7 @@ pub fn take_cli_connect_name() -> Option<String> {
 )]
 fn print_usage() {
     println!(
-        "Usage: rustconn [OPTIONS] [FILE.rdp|FILE.vv]\n\n\
+        "Usage: rustconn [OPTIONS] [FILE.rdp|FILE.vv]...\n\n\
          Options:\n  \
            --shell              Open a local shell on startup\n  \
            --connect <NAME|UUID> Connect to a saved connection\n  \
@@ -251,7 +165,8 @@ fn print_usage() {
            -V, --version        Print version\n\n\
          Arguments:\n  \
            FILE.rdp             Open and connect from an .rdp file\n  \
-           FILE.vv              Open and connect from a virt-viewer .vv file"
+           FILE.vv              Open and connect from a virt-viewer .vv file\n\n\
+         If RustConn is already running, these open in its window."
     );
 }
 
@@ -672,10 +587,11 @@ fn main() -> gtk4::glib::ExitCode {
     };
     let _guard = runtime.enter();
 
-    // Parse CLI arguments for startup overrides (--shell, --connect)
-    if let Some(action) = parse_cli_args() {
-        set_cli_startup_override(action);
-    }
+    // `--help`, `--version` and argument errors are answered on this terminal.
+    // What the arguments ask to open is opened by the primary instance's
+    // `command-line` handler (app.rs), which may be this process or one
+    // already running.
+    answer_command_line();
 
     app::run()
 }
