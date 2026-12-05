@@ -262,6 +262,11 @@ const MAX_DECOMPRESSED_BYTES: u64 = 512 * 1024 * 1024;
 ///
 /// 2 GiB leaves Teleport room to grow and bounds what a decompression bomb
 /// can write.
+///
+/// It is also a memory ceiling: `tar` 0.4 reads a GNU long-name, long-link or
+/// PAX header whole into memory, and on the gzip paths the 2 GiB stream cap
+/// is the only bound on that read, so a hostile `.tar.gz` can make RustConn
+/// hold close to 2 GiB before it is refused.
 const MAX_EXTRACTED_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 
 /// Reads `inner`, failing once it yields more than `limit` bytes.
@@ -539,7 +544,9 @@ fn unpack_tar_gz(data: &[u8], dest: &Path, limit: u64) -> CliDownloadResult<()> 
 /// Runs `read` on the tar that the gzip `data` decodes to, and fails with the
 /// size error once that tar passes `limit` bytes, whatever error `tar` made of
 /// the refused read. The cap also bounds what `tar` buffers in memory itself:
-/// the data of a GNU long name or a PAX header.
+/// `tar` 0.4 reads a GNU long-name, long-link or PAX header whole into memory,
+/// and here `limit` is the only bound on that read, so such a header may take
+/// up to `limit` bytes of RAM before it is refused.
 fn with_gzip_tar<T>(
     data: &[u8],
     limit: u64,
