@@ -2067,9 +2067,12 @@ mod drive_io_tests {
             !dir.path().join("probe.txt").exists(),
             "old name must be gone"
         );
-        // Follow-up IRPs reuse the same file_id, so the tracked path must move too.
-        let expected = dir
-            .path()
+        // Follow-up IRPs reuse the same file_id, so the tracked path must move
+        // too. It lies under the canonical share root (`resolve_share_path`),
+        // which differs from `dir.path()` on macOS: the temp dir is under
+        // `/var`, a symlink to `/private/var`.
+        let expected = std::fs::canonicalize(dir.path())
+            .expect("canonical temp dir")
             .join("renamed.txt")
             .to_string_lossy()
             .into_owned();
@@ -2171,11 +2174,16 @@ mod drive_io_tests {
             backend.resolve_share_path(1, "\\escape\\outside.txt"),
             Err(NtStatus::ACCESS_DENIED)
         ));
+        // Resolved paths lie under the canonical share root, which differs from
+        // `share.path()` on macOS: the temp dir is under `/var`, a symlink to
+        // `/private/var`.
         assert_eq!(
             backend
                 .resolve_share_path(1, "\\safe\\file.txt")
                 .expect("safe path"),
-            share.path().join("safe/file.txt")
+            std::fs::canonicalize(share.path())
+                .expect("canonical share")
+                .join("safe/file.txt")
         );
     }
 
