@@ -618,10 +618,10 @@ impl EmbeddedRdpWidget {
         toolbar.set_margin_end(6);
         toolbar.set_margin_top(6);
         toolbar.set_margin_bottom(6);
-        // Fill the width so the leading "fit resolution" button can sit in the
-        // left corner while the clipboard/admin buttons stay right-aligned.
-        toolbar.set_hexpand(true);
-        toolbar.set_halign(gtk4::Align::Fill);
+        // Hug the buttons: a full-width toolbar ate clicks across the whole
+        // top edge of the remote desktop, and the fit-resolution button now
+        // sits with the rest of them instead of alone in the left corner.
+        toolbar.set_halign(gtk4::Align::End);
 
         // Fit-resolution button — left-aligned. Re-requests the RDP resolution
         // to match the current window size (same effect as resizing the window),
