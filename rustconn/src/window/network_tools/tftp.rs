@@ -1,6 +1,6 @@
 //! TFTP server: pick a directory, then expose it read-only.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::io::ErrorKind;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
@@ -17,24 +17,36 @@ use crate::i18n::{i18n, i18n_f};
 
 thread_local! {
     static ACTIVE_TFTP: RefCell<Option<TftpServer>> = const { RefCell::new(None) };
+    /// The number of the latest folder pick; see [`start_folder_pick`].
+    static LATEST_FOLDER_PICK: Cell<u64> = const { Cell::new(0) };
 }
 
 /// Lets the user pick a directory, then the port and interface to expose.
 ///
 /// The folder check runs on a worker thread, because resolving a folder on a
-/// slow network mount can take seconds; the next dialog appears once it is done.
+/// slow network mount can take seconds. The header-bar spinner shows while it
+/// runs, and the next dialog appears once it is done, unless the folder
+/// chooser was opened again meanwhile: that makes this pick stale.
 pub(super) fn choose_tftp_directory(window: &adw::ApplicationWindow) {
+    let pick = start_folder_pick();
     let win = window.downgrade();
     gtk4::FileDialog::new().select_folder(Some(window), None::<&gio::Cancellable>, move |result| {
         let Ok(file) = result else { return };
         let Some(path) = file.path() else { return };
         let checked = path.clone();
+        let busy = crate::window::acquire_busy_guard();
         // ponytail: no time limit, so a mount that never answers shows no dialog
-        // (the window stays usable). Upgrade: spawn_blocking_with_timeout and a
-        // message that the folder did not answer.
+        // and keeps the spinner on. The window stays usable, and a new pick drops
+        // this pick's result but not its spinner. Upgrade:
+        // spawn_blocking_with_timeout and a message that the folder did not answer.
         crate::utils::spawn_blocking_with_callback(
             move || is_sensitive_folder(&checked),
             move |sensitive| {
+                drop(busy);
+                if !is_current_folder_pick(pick) {
+                    tracing::debug!("tftp: dropped the folder check of a superseded pick");
+                    return;
+                }
                 let Some(win) = win.upgrade() else { return };
                 if sensitive {
                     confirm_sensitive_folder(&win, path);
@@ -44,6 +56,21 @@ pub(super) fn choose_tftp_directory(window: &adw::ApplicationWindow) {
             },
         );
     });
+}
+
+/// Starts a folder pick and returns its number. Every earlier pick is stale
+/// from now on, so its folder check opens no dialog.
+fn start_folder_pick() -> u64 {
+    LATEST_FOLDER_PICK.with(|latest| {
+        let pick = latest.get() + 1;
+        latest.set(pick);
+        pick
+    })
+}
+
+/// True while `pick` is the latest folder pick, so its check may open a dialog.
+fn is_current_folder_pick(pick: u64) -> bool {
+    LATEST_FOLDER_PICK.with(|latest| latest.get() == pick)
 }
 
 /// True for the home folder itself or a folder that holds or sits inside `.ssh`.
@@ -246,4 +273,23 @@ fn tftp_bind_error(error: &TftpError, port: u16) -> String {
         );
     }
     error.to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn opening_the_chooser_again_makes_the_earlier_pick_stale() {
+        let first = start_folder_pick();
+        assert!(is_current_folder_pick(first));
+
+        // The chooser opens again while the first folder is still checked.
+        let second = start_folder_pick();
+        assert!(
+            !is_current_folder_pick(first),
+            "a late check of the first pick must open no dialog"
+        );
+        assert!(is_current_folder_pick(second));
+    }
 }
