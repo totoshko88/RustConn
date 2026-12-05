@@ -12,9 +12,7 @@ use std::rc::Rc;
 use gtk4::prelude::*;
 use gtk4::{Align, Box as GtkBox, Label, Orientation, Overlay};
 use rustconn_core::models::{VncClientMode, VncConfig};
-use rustconn_core::protocol::{
-    HostInfo, VncProtocol, detect_vnc_client, detect_vnc_viewer_name, install_plan,
-};
+use rustconn_core::protocol::{HostInfo, VncProtocol, detect_vnc_viewer_name, install_plan};
 
 use super::{SessionError, SessionState};
 use crate::embedded_vnc::{EmbeddedVncWidget, VncConfig as EmbeddedVncConfig, VncConnectionState};
@@ -144,15 +142,6 @@ impl VncSessionWidget {
     #[must_use]
     pub fn detect_vnc_viewer() -> Option<String> {
         detect_vnc_viewer_name()
-    }
-
-    /// Returns information about the installed VNC client
-    ///
-    /// This provides detailed information including the path and version
-    /// of the detected VNC viewer.
-    #[must_use]
-    pub fn get_vnc_client_info() -> rustconn_core::protocol::ClientInfo {
-        detect_vnc_client()
     }
 
     /// Sets up callbacks for the embedded VNC widget
