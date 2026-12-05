@@ -20,21 +20,35 @@ thread_local! {
 }
 
 /// Lets the user pick a directory, then the port and interface to expose.
+///
+/// The folder check runs on a worker thread, because resolving a folder on a
+/// slow network mount can take seconds; the next dialog appears once it is done.
 pub(super) fn choose_tftp_directory(window: &adw::ApplicationWindow) {
     let win = window.downgrade();
     gtk4::FileDialog::new().select_folder(Some(window), None::<&gio::Cancellable>, move |result| {
         let Ok(file) = result else { return };
         let Some(path) = file.path() else { return };
-        let Some(win) = win.upgrade() else { return };
-        if is_sensitive_folder(&path) {
-            confirm_sensitive_folder(&win, path);
-        } else {
-            choose_tftp_bind(&win, path);
-        }
+        let checked = path.clone();
+        // ponytail: no time limit, so a mount that never answers shows no dialog
+        // (the window stays usable). Upgrade: spawn_blocking_with_timeout and a
+        // message that the folder did not answer.
+        crate::utils::spawn_blocking_with_callback(
+            move || is_sensitive_folder(&checked),
+            move |sensitive| {
+                let Some(win) = win.upgrade() else { return };
+                if sensitive {
+                    confirm_sensitive_folder(&win, path);
+                } else {
+                    choose_tftp_bind(&win, path);
+                }
+            },
+        );
     });
 }
 
 /// True for the home folder itself or a folder that holds or sits inside `.ssh`.
+///
+/// Blocks on the file system; keep it off the GTK thread.
 fn is_sensitive_folder(path: &Path) -> bool {
     let canonical = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
     let is_home = dirs::home_dir()
