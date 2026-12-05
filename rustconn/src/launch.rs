@@ -8,11 +8,15 @@
 //! this process's own on the first launch, or those of a later `rustconn …`,
 //! which GApplication forwards over D-Bus while RustConn runs (issue #64).
 //!
-//! Nothing here touches GTK, so the parse is tested on its own.
+//! Nothing here touches GTK (GLib decodes `file://` URLs, which needs no
+//! display), so the parse is tested on its own.
 
 use std::cell::RefCell;
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
+
+use gtk4::glib;
+use rustconn_core::connection_link::{self, ConnectionLink, LinkError};
 
 /// One thing a launch asks RustConn to open.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -26,6 +30,19 @@ pub enum LaunchRequest {
     RdpFile(PathBuf),
     /// A virt-viewer `.vv` file to import and connect.
     VvFile(PathBuf),
+    /// A `telnet://`, `vnc://` or `rdp://` link, for Quick Connect to be
+    /// filled in from (issue #487).
+    Link(ConnectionLink),
+    /// A link RustConn does not open, for the user to be told why.
+    BadLink(LinkError),
+}
+
+impl LaunchRequest {
+    /// Whether the request opens a session by itself. A link only opens Quick
+    /// Connect, and the Welcome tab behind it is still worth having.
+    const fn opens_session(&self) -> bool {
+        !matches!(self, Self::Link(_) | Self::BadLink(_))
+    }
 }
 
 /// What a command line asks for as a whole.
@@ -58,8 +75,9 @@ pub enum ArgsError {
 /// `--help` and `--version` end the parse where they stand. A relative file
 /// name is resolved against `cwd`, the directory of the process that was
 /// launched, which for a forwarded command line is not the primary instance's.
-/// An argument that is neither an option nor an `.rdp` or `.vv` file is
-/// ignored.
+/// Every `scheme://` argument but a `file://` URL is a link, opened or
+/// refused by the window. An argument that is none of these, nor an `.rdp` or
+/// `.vv` file, is ignored.
 pub fn parse(args: &[OsString], cwd: Option<&Path>) -> Result<Invocation, ArgsError> {
     let mut requests = Vec::new();
     let mut args = args.iter().skip(1);
@@ -75,11 +93,11 @@ pub fn parse(args: &[OsString], cwd: Option<&Path>) -> Result<Invocation, ArgsEr
             Some("--help" | "-h") => return Ok(Invocation::Help),
             Some("--version" | "-V") => return Ok(Invocation::Version),
             _ => {
-                if let Some(request) = file_request(Path::new(arg), cwd) {
+                if let Some(request) = classify(arg, cwd) {
                     requests.push(request);
                 } else {
-                    // Without the argument, which may be a link that carries a
-                    // user name and password.
+                    // Without the argument: a `file://` URL on another host
+                    // lands here and could carry a user name.
                     tracing::debug!("Ignored a command-line argument RustConn does not open");
                 }
             }
@@ -106,6 +124,31 @@ pub fn check_files(requests: &[LaunchRequest]) -> Result<(), ArgsError> {
         }
     }
     Ok(())
+}
+
+/// The request for an argument that is not an option: a link, a `file://`
+/// URL or a file name.
+fn classify(arg: &OsStr, cwd: Option<&Path>) -> Option<LaunchRequest> {
+    // A link is text; an argument that is not UTF-8 can only be a file name.
+    let Some(text) = arg.to_str() else {
+        return file_request(Path::new(arg), cwd);
+    };
+    match connection_link::scheme(text) {
+        None => file_request(Path::new(text), cwd),
+        // `Exec=rustconn %U` hands a file manager's files over as `file://`
+        // URLs. One that names another host is not a file here.
+        Some(scheme) if scheme.eq_ignore_ascii_case("file") => {
+            let (path, host) = glib::filename_from_uri(text).ok()?;
+            if host.is_some_and(|host| host.as_str() != "localhost") {
+                return None;
+            }
+            file_request(&path, None)
+        }
+        Some(_) => Some(match connection_link::parse(text) {
+            Ok(link) => LaunchRequest::Link(link),
+            Err(error) => LaunchRequest::BadLink(error),
+        }),
+    }
 }
 
 /// The request for a file argument RustConn opens, chosen by extension:
@@ -146,12 +189,13 @@ pub fn take_pending() -> Vec<LaunchRequest> {
 /// Whether a pending request opens a session as soon as the window exists,
 /// which makes the Welcome tab pointless (issue #232).
 pub fn pending_opens_session() -> bool {
-    PENDING.with_borrow(|requests| !requests.is_empty())
+    PENDING.with_borrow(|requests| requests.iter().any(LaunchRequest::opens_session))
 }
 
 #[cfg(test)]
 mod tests {
     use super::{ArgsError, Invocation, LaunchRequest, check_files, parse};
+    use rustconn_core::connection_link::LinkError;
     use std::ffi::OsString;
     use std::path::{Path, PathBuf};
 
@@ -253,6 +297,47 @@ mod tests {
                 LaunchRequest::VvFile(PathBuf::from("/tmp/b.Vv")),
             ]
         );
+    }
+
+    /// A link is a request for Quick Connect, a link RustConn does not open is
+    /// a request to say why, and neither opens a session by itself.
+    #[test]
+    fn links_become_requests_and_refused_links_errors() {
+        let requests = open(&["telnet://eve.lab:32769", "ssh://eve.lab", "--shell"]);
+        let link = rustconn_core::connection_link::parse("telnet://eve.lab:32769").expect("link");
+        assert_eq!(
+            requests,
+            vec![
+                LaunchRequest::Link(link),
+                LaunchRequest::BadLink(LinkError::UnsupportedScheme("ssh".to_owned())),
+                LaunchRequest::LocalShell,
+            ]
+        );
+        assert!(!requests[0].opens_session());
+        assert!(!requests[1].opens_session());
+        assert!(requests[2].opens_session());
+        // A host that could be an option never gets past the parse.
+        assert_eq!(
+            open(&["telnet://-oProxyCommand=x"]),
+            vec![LaunchRequest::BadLink(LinkError::InvalidHost)]
+        );
+    }
+
+    /// `Exec=rustconn %U` passes a file manager's files as `file://` URLs.
+    #[test]
+    fn a_file_url_is_the_file_it_names() {
+        assert_eq!(
+            open(&[
+                "file:///home/me/My%20Lab/node%201.rdp",
+                "file://localhost/tmp/b.vv"
+            ]),
+            vec![
+                LaunchRequest::RdpFile(PathBuf::from("/home/me/My Lab/node 1.rdp")),
+                LaunchRequest::VvFile(PathBuf::from("/tmp/b.vv")),
+            ]
+        );
+        // On another host, or of a type RustConn does not open: ignored.
+        assert!(open(&["file://fileserver/share/node.rdp", "file:///tmp/notes.txt"]).is_empty());
     }
 
     #[test]

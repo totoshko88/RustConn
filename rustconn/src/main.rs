@@ -157,7 +157,7 @@ fn answer_command_line() {
 )]
 fn print_usage() {
     println!(
-        "Usage: rustconn [OPTIONS] [FILE.rdp|FILE.vv]...\n\n\
+        "Usage: rustconn [OPTIONS] [FILE.rdp|FILE.vv|URL]...\n\n\
          Options:\n  \
            --shell              Open a local shell on startup\n  \
            --connect <NAME|UUID> Connect to a saved connection\n  \
@@ -165,7 +165,8 @@ fn print_usage() {
            -V, --version        Print version\n\n\
          Arguments:\n  \
            FILE.rdp             Open and connect from an .rdp file\n  \
-           FILE.vv              Open and connect from a virt-viewer .vv file\n\n\
+           FILE.vv              Open and connect from a virt-viewer .vv file\n  \
+           URL                  Open a telnet://, vnc:// or rdp:// link in Quick Connect\n\n\
          If RustConn is already running, these open in its window."
     );
 }

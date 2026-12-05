@@ -23,8 +23,9 @@ impl MainWindow {
     }
 
     /// Opens what a launch asked for (issue #64): the first launch's
-    /// arguments, from `build_ui`, and those of every later `rustconn …`,
-    /// which GApplication forwards to this instance while it runs.
+    /// arguments, from `build_ui`, and those of every later `rustconn …` or
+    /// clicked link, which GApplication forwards to this instance while it
+    /// runs.
     pub fn open_launch_requests(&self, requests: Vec<crate::launch::LaunchRequest>) {
         use crate::launch::LaunchRequest;
         use rustconn_core::config::StartupAction;
@@ -43,9 +44,109 @@ impl MainWindow {
                 }
                 LaunchRequest::RdpFile(path) => StartupAction::RdpFile(path),
                 LaunchRequest::VvFile(path) => StartupAction::VvFile(path),
+                LaunchRequest::Link(link) => {
+                    self.open_link(&link);
+                    continue;
+                }
+                LaunchRequest::BadLink(error) => {
+                    self.show_link_error(&error);
+                    continue;
+                }
             };
             self.execute_startup_action(&action);
         }
+    }
+
+    /// Opens a `telnet://`, `vnc://` or `rdp://` link (issue #487).
+    ///
+    /// A session already open on the link's protocol, host and port gets the
+    /// focus: a second client on a lab's serial console would type into the
+    /// same line. Otherwise Quick Connect opens, filled in from the link, and
+    /// nothing connects until the user presses Connect, because any web page
+    /// can hand out a link. The log gets the protocol, host and port, never the
+    /// user name or the link itself.
+    fn open_link(&self, link: &rustconn_core::connection_link::ConnectionLink) {
+        if let Some(session_id) = self.session_for_link(link)
+            && Self::focus_embedded_session(
+                &self.terminal_notebook,
+                &self.session_split_bridges,
+                session_id,
+            )
+        {
+            tracing::info!(
+                protocol = %link.protocol(),
+                host = link.host(),
+                port = link.port(),
+                "Link: switched to the session already open"
+            );
+            return;
+        }
+        tracing::info!(
+            protocol = %link.protocol(),
+            host = link.host(),
+            port = link.port(),
+            "Link: opening Quick Connect"
+        );
+        edit_dialogs::show_quick_connect_dialog_with_state(
+            self.window.upcast_ref(),
+            self.terminal_notebook.clone(),
+            self.split_view.clone(),
+            Rc::clone(&self.sidebar),
+            Some(&self.state),
+            self.quick_connect_history.clone(),
+            Some(link),
+        );
+    }
+
+    /// The newest live session a link names: a saved connection's or a Quick
+    /// Connect session on the same protocol, host and port.
+    ///
+    /// Live as for a double-click on a connection (issue #242): a tab whose
+    /// connection has ended keeps its transcript and Reconnect button, and is
+    /// not a session to send the user to.
+    fn session_for_link(
+        &self,
+        link: &rustconn_core::connection_link::ConnectionLink,
+    ) -> Option<Uuid> {
+        let notebook = &self.terminal_notebook;
+        types::forget_closed_quick_sessions(|id| notebook.get_session_info(id).is_some());
+        let state = self.state.try_borrow().ok()?;
+        notebook
+            .live_sessions()
+            .into_iter()
+            .filter(
+                |session| match state.get_connection(session.connection_id) {
+                    Some(connection) => link.is_for(
+                        connection.protocol_config.protocol_type(),
+                        &connection.host,
+                        connection.port,
+                    ),
+                    None => types::quick_session_is_for(session.id, link),
+                },
+            )
+            .max_by_key(|session| session.connected_at)
+            .map(|session| session.id)
+    }
+
+    /// Tells the user why a link was not opened.
+    ///
+    /// A dialog rather than a toast: the click was the user's own and nothing
+    /// else happens, so a message that fades could be missed (gnome-hig.md).
+    /// The log gets the reason, which holds nothing of the link but its scheme.
+    fn show_link_error(&self, error: &rustconn_core::connection_link::LinkError) {
+        use rustconn_core::connection_link::LinkError;
+
+        tracing::warn!(%error, "Link not opened");
+        let body = match error {
+            LinkError::UnsupportedScheme(scheme) => crate::i18n::i18n_f(
+                "RustConn cannot open “{}” links. It opens telnet://, vnc:// and rdp:// links.",
+                &[&format!("{scheme}://")],
+            ),
+            _ => crate::i18n::i18n(
+                "The host, port or user name in this link is not valid, so RustConn did not open it.",
+            ),
+        };
+        crate::alert::show_error(&self.window, &crate::i18n::i18n("Cannot Open Link"), &body);
     }
 
     /// The connection `--connect` names: a UUID as given, or else the first

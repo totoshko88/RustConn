@@ -2,11 +2,11 @@
 Name=RustConn
 GenericName=Connection Manager
 Comment=Manage remote connections easily
-Exec=rustconn %f
+Exec=rustconn %U
 Icon=io.github.totoshko88.RustConn
 Terminal=false
 Type=Application
 Categories=Network;RemoteAccess;
-MimeType=application/x-rdp;application/x-virt-viewer;
+MimeType=application/x-rdp;application/x-virt-viewer;x-scheme-handler/telnet;x-scheme-handler/vnc;x-scheme-handler/rdp;
 Keywords=ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;
 StartupWMClass=io.github.totoshko88.RustConn

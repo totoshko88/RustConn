@@ -175,6 +175,61 @@ pub fn persist_quick_connect_history(history: &SharedQuickConnectHistory, state:
     }
 }
 
+/// A Quick Connect session and the endpoint it was started for.
+struct QuickSession {
+    session_id: Uuid,
+    protocol: rustconn_core::models::ProtocolType,
+    host: String,
+    port: u16,
+}
+
+thread_local! {
+    /// Quick Connect sessions by endpoint, so a link to the same protocol,
+    /// host and port focuses the open tab instead of starting a second client
+    /// (issue #487). The notebook does not keep a session's port, which is why
+    /// this list exists. An entry whose session has closed goes at the next
+    /// lookup.
+    static QUICK_SESSIONS: RefCell<Vec<QuickSession>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Remembers the endpoint a Quick Connect session was started for.
+pub fn record_quick_session(
+    session_id: Uuid,
+    protocol: rustconn_core::models::ProtocolType,
+    host: &str,
+    port: u16,
+) {
+    QUICK_SESSIONS.with_borrow_mut(|sessions| {
+        sessions.push(QuickSession {
+            session_id,
+            protocol,
+            host: host.to_owned(),
+            port,
+        });
+    });
+}
+
+/// Forgets the Quick Connect sessions for which `exists` is false.
+pub fn forget_closed_quick_sessions(exists: impl Fn(Uuid) -> bool) {
+    QUICK_SESSIONS.with_borrow_mut(|sessions| {
+        sessions.retain(|session| exists(session.session_id));
+    });
+}
+
+/// Whether `session_id` is a Quick Connect session started for the protocol,
+/// host and port `link` names.
+pub fn quick_session_is_for(
+    session_id: Uuid,
+    link: &rustconn_core::connection_link::ConnectionLink,
+) -> bool {
+    QUICK_SESSIONS.with_borrow(|sessions| {
+        sessions.iter().any(|session| {
+            session.session_id == session_id
+                && link.is_for(session.protocol, &session.host, session.port)
+        })
+    })
+}
+
 /// Shared sidebar type
 ///
 /// Uses `Rc` because GTK is single-threaded; no need for `Arc`.
@@ -311,6 +366,33 @@ pub fn protocol_matches_filter(protocol: &str, filter_names: &[&str]) -> bool {
                     .strip_prefix(name.as_str())
                     .is_some_and(|rest| rest.starts_with(':')))
     })
+}
+
+#[cfg(test)]
+mod quick_session_tests {
+    use rustconn_core::models::ProtocolType;
+    use uuid::Uuid;
+
+    use super::{forget_closed_quick_sessions, quick_session_is_for, record_quick_session};
+
+    /// A link names the Quick Connect session started for its endpoint, and
+    /// an entry is gone once its session has closed.
+    #[test]
+    fn a_link_names_the_quick_session_of_its_endpoint_until_it_closes() {
+        let link =
+            rustconn_core::connection_link::parse("telnet://eve.lab:32769").expect("telnet link");
+        let console = Uuid::new_v4();
+        let other_port = Uuid::new_v4();
+        record_quick_session(console, ProtocolType::Telnet, "EVE.lab", 32769);
+        record_quick_session(other_port, ProtocolType::Telnet, "eve.lab", 32770);
+
+        assert!(quick_session_is_for(console, &link));
+        assert!(!quick_session_is_for(other_port, &link));
+        assert!(!quick_session_is_for(Uuid::new_v4(), &link));
+
+        forget_closed_quick_sessions(|id| id != console);
+        assert!(!quick_session_is_for(console, &link));
+    }
 }
 
 #[cfg(test)]

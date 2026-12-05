@@ -59,6 +59,7 @@ pub mod cli_download;
 pub mod cluster;
 pub mod config;
 pub mod connection;
+pub mod connection_link;
 pub mod crash_report;
 pub mod dialog_utils;
 pub mod display_geometry;

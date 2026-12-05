@@ -78,6 +78,7 @@ RustConn is a modern connection manager designed for Linux with Wayland-first ap
    - [Export](#export-ctrlshifte)
    - [CSV Import/Export](#csv-importexport)
    - [RDP File Association](#rdp-file-association)
+   - [Opening Links](#opening-links)
    - [Migration Guide](#migration-guide)
    - [Configuration Sync Between Machines](#configuration-sync-between-machines)
 10. [Cloud Sync](#cloud-sync)
@@ -764,6 +765,7 @@ Temporary connection without saving:
 - Password field for RDP/VNC
 - **Recent history** — the last 15 Quick Connect sessions are remembered and persist across restarts (stored in settings; host, port, protocol and username only — never a password); shown as a "Recent" section with type-ahead filtering by host/username; clicking an entry fills protocol, host, port, and username fields instantly
 - **Keyboard** — the Host field is focused the moment the dialog opens, and pressing Enter in any field connects (with a host filled in), so a quick connection can be made without touching the mouse
+- **Links** — a `telnet://`, `vnc://` or `rdp://` link opens this dialog filled in, for you to confirm (see [Opening Links](#opening-links))
 
 ### Connection Actions
 
@@ -4606,6 +4608,35 @@ Proxmox VE generates short-lived `.vv` files ("SPICE tickets") valid for 30–40
 ```bash
 xdg-mime default io.github.totoshko88.RustConn.desktop application/x-virt-viewer
 ```
+
+### Opening Links
+
+RustConn opens `telnet://`, `vnc://` and `rdp://` links: clicked in a web page or another program, or given on the command line (`rustconn telnet://192.0.2.10:32769`).
+
+| Link | Default port | Notes |
+|------|--------------|-------|
+| `telnet://[user@]host[:port]` | 23 | RFC 4248 |
+| `vnc://[user@]host[:port]` | 5900 | RFC 7869. The port is a TCP port, not a display number: display `:1` is `vnc://host:5901` |
+| `rdp://[user@]host[:port]` | 3389 | |
+| `rdp://full%20address=s:host:port&username=s:user` | 3389 | The form of Microsoft's Remote Desktop clients; only the address, port and user name are read |
+
+An IPv6 address goes in brackets: `telnet://[2001:db8::1]:2323`.
+
+**What happens:** the link opens [Quick Connect](#quick-connect-ctrlshiftq) with the protocol, host, port and user name filled in. Nothing connects until you press **Connect**, because any web page can hand out a link. A password in the link (`telnet://user:secret@host`) is ignored; type it into the dialog. The connection is not saved, and Quick Connect's Recent list keeps its host, port, protocol and user name, as for any quick connection. If a session on the same protocol, host and port is still connected, the link switches to its tab instead; a tab whose connection has ended does not count. If RustConn is already running, the link opens in its window.
+
+A link RustConn does not open, such as `ssh://`, or one whose host is empty, starts with `-` or holds spaces, or whose port is not 1-65535, shows a message saying so.
+
+**Make RustConn the handler:**
+```bash
+xdg-mime default io.github.totoshko88.RustConn.desktop x-scheme-handler/telnet
+xdg-mime default io.github.totoshko88.RustConn.desktop x-scheme-handler/vnc
+xdg-mime default io.github.totoshko88.RustConn.desktop x-scheme-handler/rdp
+xdg-mime query default x-scheme-handler/telnet   # check
+```
+
+A browser may ask once before it hands a link to RustConn. On macOS the app bundle does not register for links yet, so they reach RustConn only from the command line.
+
+**EVE-NG:** the nodes of an [EVE-NG](https://www.eve-ng.net/) lab hand out `telnet://host:port` links for their consoles and `vnc://host:port` links for VNC nodes. With RustConn as the handler, clicking a node opens Quick Connect for it, and clicking it again while its session is connected switches to that tab. RDP nodes hand out `.rdp` files instead: open them with RustConn (see [RDP File Association](#rdp-file-association)), and opening a node's file again reuses the connection its first open saved.
 
 ### Migration Guide
 
