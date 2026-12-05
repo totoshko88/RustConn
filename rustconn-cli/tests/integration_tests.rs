@@ -1977,6 +1977,125 @@ fn import_names_the_saved_groups_that_received_connections() {
     );
 }
 
+/// `import --auto` takes a connection once, from the first source that
+/// supplies it. Remmina, probed before the SSH config, supplies `web` in
+/// `Lab/Routers`; the SSH config supplies `web` again and `gw`. The dry run
+/// marks the SSH config's `web` as a duplicate, names the saved group Lab,
+/// which `web` would reach through the Routers group the import adds inside
+/// it, and writes neither file. The import then saves Remmina's `web` in
+/// that new group and `gw` in none.
+///
+/// The sources are Asbru-CM in `dirs::config_dir()`, Remmina in
+/// `dirs::data_local_dir()`, which is [`isolated_data_dir`] on Linux and
+/// macOS, and the SSH config in `~/.ssh`, all under the home `cli_command`
+/// gives the CLI. On Linux `dirs::config_dir()` is `XDG_CONFIG_HOME` when
+/// that is set, and `cli_command` passes it through, so the test points it
+/// into the home; otherwise a developer's own Asbru-CM configuration would be
+/// detected. No source reads an absolute system path except the
+/// `/.flatpak-info` probe, and with or without that file every path they scan
+/// is under the home, so nothing below depends on it. Remmina's password
+/// lookup, which runs `secret-tool`, reaches no keyring: the session bus
+/// `cli_command` names does not exist.
+#[test]
+fn import_auto_takes_a_connection_from_the_first_source_that_supplies_it() {
+    let temp_dir = TempDir::new().expect("Failed to create temp dir");
+    let config_dir = temp_dir.path().join("config");
+    std::fs::create_dir_all(&config_dir).expect("config dir");
+    let output = run_cli(
+        &["group", "create", "--name", "Lab"],
+        Some(config_dir.as_path()),
+    );
+    assert!(output.status.success(), "stderr: {}", stderr_str(&output));
+    let manager = rustconn_core::config::ConfigManager::with_config_dir(config_dir.clone());
+    let lab = manager
+        .load_groups()
+        .expect("load groups")
+        .into_iter()
+        .find(|g| g.name == "Lab")
+        .expect("Lab is saved")
+        .id;
+
+    let home = isolated_home(&config_dir);
+    let profiles = isolated_data_dir(&config_dir).join("remmina");
+    std::fs::create_dir_all(&profiles).expect("Remmina dir");
+    std::fs::write(
+        profiles.join("web.remmina"),
+        "[remmina]\nname=web\nserver=web.example.com\nprotocol=SSH\ngroup=Lab/Routers\n",
+    )
+    .expect("write Remmina profile");
+    let ssh_dir = home.join(".ssh");
+    std::fs::create_dir_all(&ssh_dir).expect("ssh dir");
+    std::fs::write(
+        ssh_dir.join("config"),
+        "Host web\n  HostName web.example.com\n\
+         Host gw\n  HostName gw.example.com\n  Port 2222\n",
+    )
+    .expect("write SSH config");
+
+    let import = |extra: &[&str]| {
+        // `-f` is required, and `--auto` does not use it.
+        let mut args = vec!["import", "-f", "ssh-config", "--auto"];
+        args.extend_from_slice(extra);
+        let output = cli_command(&args, &config_dir)
+            .env("XDG_CONFIG_HOME", home.join(".config"))
+            .output()
+            .expect("Failed to execute CLI");
+        assert!(output.status.success(), "stderr: {}", stderr_str(&output));
+        stdout_str(&output)
+    };
+    let detected = "Detected import sources:\n  ✓ Remmina\n  ✓ SSH Config\n";
+    let received = "Saved groups that received imported connections: 1\n    - Lab: 1 connection\n";
+    let files = || {
+        ["connections.toml", "groups.toml"].map(|file| std::fs::read(config_dir.join(file)).ok())
+    };
+
+    let on_disk = files();
+    let preview = import(&["--dry-run"]);
+    assert!(preview.contains(detected), "Got: {preview}");
+    let (from_remmina, from_ssh_config) = preview
+        .split_once("Importing from SSH Config...")
+        .unwrap_or_else(|| panic!("Got: {preview}"));
+    assert!(
+        from_remmina.contains("    - web (ssh://web.example.com:22)\n"),
+        "Got: {preview}"
+    );
+    assert!(
+        from_ssh_config.contains("    - web (ssh://web.example.com:22) (duplicate, skip)\n"),
+        "Got: {preview}"
+    );
+    assert!(
+        from_ssh_config.contains("    - gw (ssh://gw.example.com:2222)\n"),
+        "Got: {preview}"
+    );
+    assert!(preview.contains(received), "Got: {preview}");
+    assert_eq!(files(), on_disk, "a dry run wrote a file");
+
+    let imported = import(&[]);
+    let summary = "New connections added: 2\n  New groups added: 1\n";
+    assert!(imported.contains(summary), "Got: {imported}");
+    assert!(imported.contains(received), "Got: {imported}");
+    let groups = manager.load_groups().expect("load groups");
+    assert_eq!(groups.len(), 2, "{groups:?}");
+    let routers = groups
+        .iter()
+        .find(|g| g.name == "Routers")
+        .unwrap_or_else(|| panic!("Routers is saved: {groups:?}"));
+    assert_eq!(routers.parent_id, Some(lab), "{groups:?}");
+    let connections = manager.load_connections().expect("load connections");
+    let mut saved: Vec<_> = connections
+        .iter()
+        .map(|c| (c.name.as_str(), c.host.as_str(), c.port, c.group_id))
+        .collect();
+    saved.sort_unstable();
+    assert_eq!(
+        saved,
+        [
+            ("gw", "gw.example.com", 2222, None),
+            ("web", "web.example.com", 22, Some(routers.id)),
+        ]
+    );
+}
+
 // ============================================================================
 // Kubernetes flags, complete `show`, switches that turn off (0.26.5)
 // ============================================================================
