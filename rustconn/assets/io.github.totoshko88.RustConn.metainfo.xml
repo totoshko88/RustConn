@@ -13,10 +13,11 @@
     <p>
       RustConn is a modern connection manager for Linux. Manage SSH, SFTP, RDP, VNC,
       SPICE, MOSH, Telnet, Serial, WinRM, Web, Kubernetes, and Zero Trust connections
-      from a single application. Terminals, RDP and VNC sessions and web pages open
-      inside the window; SPICE sessions open in an external viewer (remote-viewer). Some
-      features use other command-line tools, such as a cloud provider's CLI for
-      Zero Trust connections or a password manager's client.
+      from a single application. Terminals, RDP and VNC sessions open inside the
+      window. Web pages open there too in packages built with the embedded browser,
+      and in your web browser otherwise. SPICE sessions open in an external viewer
+      (remote-viewer). Some features use other command-line tools, such as a cloud
+      provider's CLI for Zero Trust connections or a password manager's client.
     </p>
     <p>
       Organize connections into groups and tags, split terminals side by side, automate
@@ -33,7 +34,7 @@
       <li>Tab Overview, Tab Pinning, Split View, and cluster commands for managing many sessions</li>
       <li>Credential storage via KeePassXC, the system keyring (GNOME Keyring, KDE Wallet), Bitwarden, 1Password, Proton Pass, Passbolt, Pass, or an encrypted file</li>
       <li>SFTP in your file manager or in Midnight Commander, and remote host monitoring</li>
-      <li>Embedded web browser connections, with an optional SOCKS5 proxy or SSH tunnel</li>
+      <li>Web connections, with an optional SOCKS5 proxy or SSH tunnel</li>
       <li>WinRM sessions, and Run Local Script to run a script from your computer on several SSH and WinRM hosts</li>
       <li>Session recording, text highlighting, Wake-on-LAN, and custom terminal themes</li>
     </ul>

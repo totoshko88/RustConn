@@ -133,13 +133,19 @@ Recommends:     kubectl
 # See docs/INSTALL.md.
 Recommends:     libopenh264
 
+# This text is the metainfo <description>, also used in debian.control. It has
+# to hold for every build of this spec: Leap 16.0 has no WebKitGTK 6.0, so its
+# package is built without web-embedded (the detection in %%build) and opens
+# web pages in the user's web browser.
 %description
 RustConn is a modern connection manager for Linux. Manage SSH, SFTP, RDP,
 VNC, SPICE, MOSH, Telnet, Serial, WinRM, Web, Kubernetes, and Zero Trust
-connections from a single application. Terminals, RDP and VNC sessions and
-web pages open inside the window; SPICE sessions open in an external viewer
-(remote-viewer). Some features use other command-line tools, such as a cloud
-provider's CLI for Zero Trust connections or a password manager's client.
+connections from a single application. Terminals, RDP and VNC sessions open
+inside the window. Web pages open there too in packages built with the
+embedded browser, and in your web browser otherwise. SPICE sessions open in
+an external viewer (remote-viewer). Some features use other command-line
+tools, such as a cloud provider's CLI for Zero Trust connections or a
+password manager's client.
 
 Organize connections into groups and tags, split terminals side by side,
 automate tasks with expect rules, session scripts and command snippets, and
@@ -163,8 +169,7 @@ libvirt.
   encrypted file
 - SFTP in your file manager or in Midnight Commander, and remote host
   monitoring
-- Embedded web browser connections, with an optional SOCKS5 proxy or SSH
-  tunnel
+- Web connections, with an optional SOCKS5 proxy or SSH tunnel
 - WinRM sessions, and Run Local Script to run a script from your computer on
   several SSH and WinRM hosts
 - Session recording, text highlighting, Wake-on-LAN, and custom terminal
