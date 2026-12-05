@@ -662,4 +662,46 @@ mod tests {
         })
         .expect("set thread-default context");
     }
+
+    /// Sets its flag when dropped. A callback that owns one shows when the
+    /// main-loop future has let go of it, whether the callback ran or not.
+    struct SetOnDrop(std::rc::Rc<std::cell::Cell<bool>>);
+
+    impl Drop for SetOnDrop {
+        fn drop(&mut self) {
+            self.0.set(true);
+        }
+    }
+
+    /// Runs `operation` through `spawn_blocking_with_callback` on `ctx`. Returns
+    /// how often the callback ran, and whether the main-loop future finished
+    /// (dropped the callback) before `run_until`'s deadline.
+    fn callback_calls(
+        ctx: &gtk4::glib::MainContext,
+        operation: impl FnOnce() -> i32 + Send + 'static,
+    ) -> (u32, bool) {
+        let calls = std::rc::Rc::new(std::cell::Cell::new(0_u32));
+        let finished = std::rc::Rc::new(std::cell::Cell::new(false));
+        let (counter, guard) = (calls.clone(), SetOnDrop(finished.clone()));
+        spawn_blocking_with_callback(operation, move |_: i32| {
+            counter.set(counter.get() + 1);
+            drop(guard);
+        });
+        run_until(ctx, &finished);
+        (calls.get(), finished.get())
+    }
+
+    #[test]
+    fn spawn_blocking_with_callback_calls_back_once_or_not_at_all() {
+        let ctx = gtk4::glib::MainContext::new();
+        ctx.with_thread_default(|| {
+            assert_eq!(callback_calls(&ctx, || 42), (1, true));
+            // A panic drops the callback without calling it. The branch that
+            // does so also shows the error toast, which finds no application
+            // here and only logs.
+            let panicking = || -> i32 { panic!("worker panic (expected in test)") };
+            assert_eq!(callback_calls(&ctx, panicking), (0, true));
+        })
+        .expect("set thread-default context");
+    }
 }
