@@ -10,8 +10,15 @@ use super::{
     install_custom,
 };
 
-/// Name prefix of an update's staging dir inside the CLI install dir.
-const STAGING_PREFIX: &str = ".update-";
+/// Name prefix of the staging dirs that installs and updates make inside the
+/// CLI install dir, and that [`recover_interrupted_updates`] sweeps.
+pub(super) const STAGING_PREFIX: &str = ".update-";
+
+/// Name prefix of the dirs inside the CLI install dir that the AWS CLI and
+/// gcloud installers unpack their downloads in. What is in one came from an
+/// archive, a top-level `backup/` included, so [`recover_interrupted_updates`]
+/// only removes it and never puts anything from it back.
+pub(super) const UNPACK_PREFIX: &str = ".unpack-";
 
 /// Where an update keeps the install it replaces: `<staging>/backup/<root>`.
 ///
@@ -56,7 +63,14 @@ pub(super) async fn update_component_impl(
             update_pip_component(component, &cli_dir, progress_callback, cancel_token).await
         }
         InstallMethod::Download | InstallMethod::CustomScript => {
-            update_managed_component(component, &cli_dir, progress_callback, cancel_token).await
+            update_managed_component(
+                component,
+                &cli_dir,
+                SchemePolicy::HttpsOnly,
+                progress_callback,
+                cancel_token,
+            )
+            .await
         }
         InstallMethod::SystemPackage { .. } => Err(CliDownloadError::NotAvailable(
             "System packages cannot be updated through RustConn".to_string(),
@@ -65,45 +79,53 @@ pub(super) async fn update_component_impl(
 }
 
 /// Installs the new version, then swaps it over the live install only after
-/// the download, checksum and extraction succeeded.
+/// the download, checksum and extraction succeeded. A `Download`
+/// component's download is held to `scheme`.
 ///
 /// Most layouts are relocatable, so they are staged inside `cli_dir` and
 /// renamed into place atomically. AWS CLI and gcloud are the exception: their
-/// installers record absolute paths, so they are removed and reinstalled in
-/// place, as before managed updates existed. Any failure before the swap
-/// leaves the previous install untouched.
-async fn update_managed_component(
+/// installers record absolute paths, so they are reinstalled in place, with
+/// the old install kept aside until the new one is in
+/// ([`install_in_place_with`]). Either way a failed update leaves the
+/// previous install in place. A fresh install takes the same path with no
+/// install to keep, so a relocatable one cut off part-way leaves nothing at
+/// its install root.
+pub(super) async fn update_managed_component(
     component: &DownloadableComponent,
     cli_dir: &Path,
+    scheme: SchemePolicy,
     progress_callback: ProgressCallback,
     cancel_token: DownloadCancellation,
 ) -> CliDownloadResult<PathBuf> {
     update_managed_component_with(component, cli_dir, move |target_dir| {
         let component = component;
         async move {
-            install_managed_component(component, &target_dir, progress_callback, cancel_token).await
+            install_managed_component(
+                component,
+                &target_dir,
+                scheme,
+                progress_callback,
+                cancel_token,
+            )
+            .await
         }
     })
     .await
 }
 
-/// Runs the installer for `component` into `cli_dir`.
+/// Runs the installer for `component` into `cli_dir`, a `Download`
+/// component's download held to `scheme`.
 async fn install_managed_component(
     component: &DownloadableComponent,
     cli_dir: &Path,
+    scheme: SchemePolicy,
     progress_callback: ProgressCallback,
     cancel_token: DownloadCancellation,
 ) -> CliDownloadResult<PathBuf> {
     match component.install_method {
         InstallMethod::Download => {
-            install_download_component(
-                component,
-                cli_dir,
-                SchemePolicy::HttpsOnly,
-                progress_callback,
-                cancel_token,
-            )
-            .await
+            install_download_component(component, cli_dir, scheme, progress_callback, cancel_token)
+                .await
         }
         InstallMethod::CustomScript => {
             install_custom::install_custom_component(
@@ -128,7 +150,8 @@ async fn install_managed_component(
 /// `aws/install` writes absolute symlinks (`bin/aws`, `v2/current`) into the
 /// install dir, so a staged install would point into the deleted staging dir
 /// after the rename. gcloud's `install.sh` has the same shape and is not
-/// proven relocatable either. Both keep the old remove + reinstall in place.
+/// proven relocatable either. Both are reinstalled in place
+/// ([`install_in_place_with`]).
 fn has_relocatable_layout(component: &DownloadableComponent) -> bool {
     !matches!(component.id, "aws" | "gcloud")
 }
@@ -145,7 +168,7 @@ where
     Fut: std::future::Future<Output = CliDownloadResult<PathBuf>>,
 {
     if !has_relocatable_layout(component) {
-        return reinstall_in_place_with(component, cli_dir, installer).await;
+        return install_in_place_with(component, cli_dir, installer).await;
     }
 
     tokio::fs::create_dir_all(cli_dir).await?;
@@ -205,9 +228,19 @@ fn install_root(component: &DownloadableComponent) -> &'static str {
         .unwrap_or(component.install_subdir)
 }
 
-/// The pre-EC-3a update for installers that record absolute paths: remove the
-/// old install, then run the installer against the final directory.
-async fn reinstall_in_place_with<F, Fut>(
+/// Runs `installer` against `cli_dir` itself, as the AWS CLI and gcloud
+/// installs and updates must, and leaves `cli_dir` as it found it when the
+/// installer fails.
+///
+/// The component's install root is moved to `<staging>/backup/<root>` first,
+/// where [`recover_interrupted_updates`] puts it back after a crash, so all
+/// that is at the root while the installer runs is the installer's own. If it
+/// fails, that goes and the old root comes back; if it succeeds, the old root
+/// goes with the staging dir. The installer's other output in `cli_dir` is
+/// its own to clean up. A crash after the installer started writing the root
+/// leaves what it wrote, and the sweep then drops the backup, as after a
+/// finished swap.
+async fn install_in_place_with<F, Fut>(
     component: &DownloadableComponent,
     cli_dir: &Path,
     installer: F,
@@ -216,11 +249,47 @@ where
     F: FnOnce(PathBuf) -> Fut,
     Fut: std::future::Future<Output = CliDownloadResult<PathBuf>>,
 {
-    let install_dir = cli_dir.join(component.install_subdir);
-    if install_dir.exists() {
-        tokio::fs::remove_dir_all(&install_dir).await?;
+    tokio::fs::create_dir_all(cli_dir).await?;
+    let staging = tempfile::Builder::new()
+        .prefix(STAGING_PREFIX)
+        .tempdir_in(cli_dir)?;
+    let install_root = install_root(component);
+    let target_root = cli_dir.join(install_root);
+    let backup_dir = staging.path().join(BACKUP_DIR);
+    let backup = backup_dir.join(install_root);
+
+    // Not `exists()`, which follows a symlink: whatever is there is moved.
+    let had_previous = tokio::fs::symlink_metadata(&target_root).await.is_ok();
+    if had_previous {
+        tokio::fs::create_dir(&backup_dir).await?;
+        tokio::fs::rename(&target_root, &backup).await?;
     }
-    installer(cli_dir.to_path_buf()).await
+
+    let result = installer(cli_dir.to_path_buf()).await;
+    if result.is_err() {
+        // Moved into the staging dir, it is deleted with it, and the name is
+        // free for the old root even if deleting it would stop part-way.
+        if let Err(error) = tokio::fs::rename(&target_root, staging.path().join("failed")).await
+            && error.kind() != std::io::ErrorKind::NotFound
+        {
+            tracing::warn!(
+                path = %target_root.display(),
+                %error,
+                "Could not remove what a failed install wrote"
+            );
+        }
+        if had_previous && let Err(error) = tokio::fs::rename(&backup, &target_root).await {
+            // Dropping `staging` would delete the only copy of the old
+            // install. Keep it for the next start to put back.
+            tracing::warn!(
+                path = %backup.display(),
+                %error,
+                "Could not put the previous install back after a failed install"
+            );
+            let _ = staging.keep();
+        }
+    }
+    result
 }
 
 /// Update a pip-based component using pip install --upgrade
@@ -306,15 +375,21 @@ async fn update_pip_component(
     Ok(binary_path)
 }
 
-/// Puts back what a managed update left when RustConn stopped in the middle.
+/// Puts back what a managed install or update left when RustConn stopped in
+/// the middle.
 ///
 /// An update builds the new version in `<cli dir>/.update-*`, moves the live
 /// install to `backup/<install root>` there, then moves the new version into
-/// place. A crash, a kill or a power cut between the two moves leaves the
-/// component uninstalled, and any stop leaves the staging dir. For each staging
-/// dir written before `started`, the backup goes back when its install root is
-/// missing, and the staging dir is then removed. One whose backup could not be
-/// moved back stays for the next start.
+/// place; a fresh install does the same with nothing to move aside. A crash, a
+/// kill or a power cut between the two moves leaves the component
+/// uninstalled, and any stop leaves the staging dir. The AWS CLI and gcloud,
+/// which install in the CLI dir itself, move the old install to the same place
+/// before their installer starts, and unpack their downloads in
+/// `<cli dir>/.unpack-*`. For each staging dir written before `started`, the
+/// backup goes back when its install root is missing, and the staging dir is
+/// then removed; one whose backup could not be moved back stays for the next
+/// start. An unpack dir written before `started` is only removed: what is in
+/// it came from an archive.
 ///
 /// A staging dir this run makes is newer than `started` and is left alone, so
 /// this may run on a background thread while an update starts. Like
@@ -334,12 +409,12 @@ fn recover_interrupted_updates_in(cli_dir: &Path, started: SystemTime) {
         return;
     };
     for entry in entries.flatten() {
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        let update = name.starts_with(STAGING_PREFIX);
         // `DirEntry::metadata` does not follow a symlink, so only a real
         // directory in the CLI dir is touched.
-        let stale = entry
-            .file_name()
-            .to_string_lossy()
-            .starts_with(STAGING_PREFIX)
+        let stale = (update || name.starts_with(UNPACK_PREFIX))
             && entry.metadata().is_ok_and(|meta| {
                 meta.is_dir() && meta.modified().is_ok_and(|mtime| mtime < cutoff)
             });
@@ -347,18 +422,19 @@ fn recover_interrupted_updates_in(cli_dir: &Path, started: SystemTime) {
             continue;
         }
         let staging = entry.path();
-        if !restore_backup(cli_dir, &staging) {
+        // Nothing in an unpack dir goes back: it is archive content.
+        if update && !restore_backup(cli_dir, &staging) {
             continue;
         }
         match std::fs::remove_dir_all(&staging) {
             Ok(()) => tracing::info!(
                 path = %staging.display(),
-                "Removed the staging dir of an interrupted update"
+                "Removed the staging dir of an interrupted install or update"
             ),
             Err(error) => tracing::warn!(
                 path = %staging.display(),
                 %error,
-                "Failed to remove the staging dir of an interrupted update"
+                "Failed to remove the staging dir of an interrupted install or update"
             ),
         }
     }
@@ -660,6 +736,298 @@ mod tests {
         assert_eq!(std::fs::read(&path).expect("new"), b"new");
     }
 
+    /// Every path under `dir`, with the bytes of each file and `None` for a
+    /// directory.
+    fn tree(dir: &Path) -> std::collections::BTreeMap<PathBuf, Option<Vec<u8>>> {
+        let mut tree = std::collections::BTreeMap::new();
+        let mut pending = vec![dir.to_path_buf()];
+        while let Some(current) = pending.pop() {
+            for entry in std::fs::read_dir(&current).expect("read dir") {
+                let path = entry.expect("entry").path();
+                let relative = path.strip_prefix(dir).expect("inside").to_path_buf();
+                if path.is_dir() {
+                    tree.insert(relative, None);
+                    pending.push(path);
+                } else {
+                    tree.insert(relative, Some(std::fs::read(&path).expect("file")));
+                }
+            }
+        }
+        tree
+    }
+
+    /// A gzip tarball that writes `test-tool/test-tool`, then declares a sparse
+    /// file of 3 GiB in two KiB, so it is refused at the 2 GiB unpacking limit
+    /// after writing the first file. With `read_only`, `test-tool/ro/f` and
+    /// then the directory `test-tool/ro` with mode 0555 come before the sparse
+    /// file, the order in which `tar` leaves `f` where its owner cannot delete
+    /// it.
+    fn tarball_past_the_limit(read_only: bool) -> Vec<u8> {
+        let mut builder = tar::Builder::new(Vec::new());
+        let mut file = tar::Header::new_gnu();
+        file.set_size(5);
+        file.set_mode(0o755);
+        builder
+            .append_data(&mut file, "test-tool/test-tool", &b"part\n"[..])
+            .expect("file");
+        if read_only {
+            let mut inner = tar::Header::new_gnu();
+            inner.set_size(0);
+            inner.set_mode(0o644);
+            builder
+                .append_data(&mut inner, "test-tool/ro/f", &b""[..])
+                .expect("file");
+            let mut dir = tar::Header::new_gnu();
+            dir.set_entry_type(tar::EntryType::Directory);
+            dir.set_size(0);
+            dir.set_mode(0o555);
+            builder
+                .append_data(&mut dir, "test-tool/ro/", &b""[..])
+                .expect("dir");
+        }
+        let real_size = 3 << 30;
+        let mut sparse = tar::Header::new_gnu();
+        sparse.set_path("test-tool/huge").expect("path");
+        sparse.set_entry_type(tar::EntryType::GNUSparse);
+        sparse.set_mode(0o644);
+        sparse.set_size(512);
+        let gnu = sparse.as_gnu_mut().expect("gnu header");
+        gnu.sparse[0].set_offset(real_size - 512);
+        gnu.sparse[0].set_length(512);
+        gnu.set_real_size(real_size);
+        sparse.set_cksum();
+        builder.append(&sparse, &[0_u8; 512][..]).expect("sparse");
+        let tar = builder.into_inner().expect("tar");
+        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+        gz.write_all(&tar).expect("gzip");
+        gz.finish().expect("gzip")
+    }
+
+    /// The fresh install a `Download` component gets once the checks of
+    /// `install_component` pass, with the download allowed plain HTTP to
+    /// reach [`serve_once`].
+    fn install_over_plain_http(
+        component: &DownloadableComponent,
+        cli_dir: &Path,
+    ) -> CliDownloadResult<PathBuf> {
+        runtime().block_on(crate::cli_download::install_into(
+            component,
+            cli_dir,
+            SchemePolicy::AllowPlainHttp,
+            None,
+            DownloadCancellation::new(),
+        ))
+    }
+
+    /// Describes how `result` and the CLI dir differ from a refusal at the
+    /// 2 GiB unpacking limit that left the dir as `before`, or `None`.
+    fn not_left_as_it_was(
+        case: &str,
+        result: &CliDownloadResult<PathBuf>,
+        before: &std::collections::BTreeMap<PathBuf, Option<Vec<u8>>>,
+        cli_dir: &Path,
+    ) -> Option<String> {
+        let refused = result.as_ref().is_err_and(|e| {
+            e.to_string()
+                .contains("tar data unpacks to more than the 2147483648 byte limit")
+        });
+        let after = tree(cli_dir);
+        (!refused || after != *before).then(|| {
+            format!(
+                "{case}: {result:?}\n  before: {:?}\n  after:  {:?}",
+                before.iter().collect::<Vec<_>>(),
+                after.iter().collect::<Vec<_>>()
+            )
+        })
+    }
+
+    /// A fresh install that stops at the unpacking limit removes what it wrote
+    /// and keeps all that was there, a directory of its own left from before
+    /// and another component's included. Both cases run before the assertion.
+    #[test]
+    fn a_refused_install_leaves_the_cli_dir_as_it_was() {
+        let tarball: &'static [u8] = Box::leak(tarball_past_the_limit(false).into_boxed_slice());
+        let mut not_left = Vec::new();
+        for leftover in [false, true] {
+            let cli = tempfile::tempdir().expect("tempdir");
+            std::fs::create_dir(cli.path().join("kubectl")).expect("mkdir");
+            std::fs::write(cli.path().join("kubectl/kubectl"), b"other").expect("other");
+            if leftover {
+                std::fs::create_dir(cli.path().join("test-tool")).expect("mkdir");
+                std::fs::write(cli.path().join("test-tool/stale"), b"stale").expect("stale");
+            }
+            let before = tree(cli.path());
+            let url = format!("{}.tar.gz", serve_once("200 OK", tarball));
+            let component = component(Box::leak(url.into_boxed_str()), ChecksumPolicy::SkipLatest);
+
+            let result = install_over_plain_http(&component, cli.path());
+
+            let case = format!("leftover {leftover}");
+            not_left.extend(not_left_as_it_was(&case, &result, &before, cli.path()));
+        }
+        assert!(not_left.is_empty(), "{}", not_left.join("\n"));
+    }
+
+    /// A refused archive that leaves a file in a directory it then makes
+    /// read-only is removed all the same: unpacking keeps the owner's access to
+    /// every directory it makes, so the cleanup is not left with output it
+    /// cannot delete.
+    #[cfg(unix)]
+    #[test]
+    fn a_read_only_dir_does_not_keep_a_refused_install_on_disk() {
+        let tarball: &'static [u8] = Box::leak(tarball_past_the_limit(true).into_boxed_slice());
+        let cli = tempfile::tempdir().expect("tempdir");
+        let before = tree(cli.path());
+        let url = format!("{}.tar.gz", serve_once("200 OK", tarball));
+        let component = component(Box::leak(url.into_boxed_str()), ChecksumPolicy::SkipLatest);
+
+        let result = install_over_plain_http(&component, cli.path());
+
+        let not_left = not_left_as_it_was("read-only dir", &result, &before, cli.path());
+        if not_left.is_some() {
+            reopen_dirs(cli.path());
+        }
+        assert!(not_left.is_none(), "{}", not_left.unwrap_or_default());
+    }
+
+    /// Gives the owner of every directory under `dir` full access again, so a
+    /// test that failed with a read-only one can still remove its temporary
+    /// dir.
+    #[cfg(unix)]
+    fn reopen_dirs(dir: &Path) {
+        use std::os::unix::fs::PermissionsExt;
+
+        let _ = std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700));
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return;
+        };
+        for entry in entries.flatten() {
+            // Not through a symlink.
+            if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+                reopen_dirs(&entry.path());
+            }
+        }
+    }
+
+    /// A fresh install of a tarball whose one entry is a symlink to a
+    /// directory of the user's fails, and that directory keeps its files: the
+    /// unpacking does not flatten through the link, and the cleanup of the
+    /// failed install removes the link, not what it points at.
+    #[test]
+    fn a_failed_install_leaves_a_linked_directory_alone() {
+        let outside = tempfile::tempdir().expect("tempdir");
+        std::fs::write(outside.path().join("id_ed25519"), b"key").expect("key");
+        let outside_before = tree(outside.path());
+        let mut link = tar::Header::new_gnu();
+        link.set_entry_type(tar::EntryType::Symlink);
+        link.set_size(0);
+        let mut builder = tar::Builder::new(Vec::new());
+        builder
+            .append_link(&mut link, "link", outside.path())
+            .expect("link");
+        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+        gz.write_all(&builder.into_inner().expect("tar"))
+            .expect("gzip");
+        let tarball: &'static [u8] = Box::leak(gz.finish().expect("gzip").into_boxed_slice());
+        let cli = tempfile::tempdir().expect("tempdir");
+        let url = format!("{}.tar.gz", serve_once("200 OK", tarball));
+        let component = component(Box::leak(url.into_boxed_str()), ChecksumPolicy::SkipLatest);
+
+        let result = install_over_plain_http(&component, cli.path());
+
+        // Not a download error, which would leave the directory alone anyway.
+        assert!(
+            result
+                .as_ref()
+                .is_err_and(|e| e.to_string().contains("Binary 'test-tool' not found")),
+            "{result:?}"
+        );
+        assert_eq!(
+            tree(outside.path()),
+            outside_before,
+            "the linked directory changed"
+        );
+        let left: Vec<_> = tree(cli.path()).into_keys().collect();
+        assert!(left.is_empty(), "left in the CLI dir: {left:?}");
+    }
+
+    /// A fresh install of a relocatable component is built in a staging dir
+    /// and moved into place once it is complete, as an update is, so a crash
+    /// or a kill part-way leaves nothing at its install root that reads as
+    /// installed. The progress callback looks at the root while the installer
+    /// runs, the last time after the download is written.
+    #[test]
+    fn a_fresh_install_puts_nothing_at_its_root_until_it_is_complete() {
+        let cli = tempfile::tempdir().expect("tempdir");
+        let url = Box::leak(serve_once("200 OK", b"hello").into_boxed_str());
+        let component = component(url, ChecksumPolicy::Static(HELLO_SHA256));
+        let root = cli.path().join("test-tool");
+        let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let seen_by_callback = std::sync::Arc::clone(&seen);
+        let progress: ProgressCallback = Some(Box::new(move |progress: DownloadProgress| {
+            let at_root = std::fs::symlink_metadata(&root).is_ok();
+            seen_by_callback
+                .lock()
+                .expect("lock")
+                .push((progress.status, at_root));
+        }));
+
+        let path = runtime()
+            .block_on(crate::cli_download::install_into(
+                &component,
+                cli.path(),
+                SchemePolicy::AllowPlainHttp,
+                progress,
+                DownloadCancellation::new(),
+            ))
+            .expect("install");
+
+        assert_eq!(path, cli.path().join("test-tool/test-tool"));
+        assert_eq!(std::fs::read(&path).expect("binary"), b"hello");
+        let seen = std::mem::take(&mut *seen.lock().expect("lock"));
+        assert!(seen.iter().any(|(status, _)| status == "Done"), "{seen:?}");
+        assert!(
+            !seen.iter().any(|(_, at_root)| *at_root),
+            "the install root was there before the install was complete: {seen:?}"
+        );
+    }
+
+    /// An AWS CLI or gcloud update that stops at the unpacking limit removes
+    /// what it wrote and puts the previous install back. Both run before the
+    /// assertion.
+    #[test]
+    fn a_refused_in_place_update_puts_the_old_install_back() {
+        use crate::cli_download::extract::extract_tar_gz_preserve;
+
+        let mut not_left = Vec::new();
+        for (id, subdir) in [("aws", "aws-cli"), ("gcloud", "google-cloud-sdk/bin")] {
+            let cli = tempfile::tempdir().expect("tempdir");
+            std::fs::create_dir_all(cli.path().join(subdir)).expect("mkdir");
+            std::fs::write(cli.path().join(subdir).join("tool"), b"old").expect("old");
+            std::fs::create_dir(cli.path().join("kubectl")).expect("mkdir");
+            std::fs::write(cli.path().join("kubectl/kubectl"), b"other").expect("other");
+            let before = tree(cli.path());
+            let component = custom_component(id, subdir);
+            let root = subdir.split('/').next().unwrap();
+            let tarball = tarball_past_the_limit(false);
+
+            let result = runtime().block_on(update_managed_component_with(
+                &component,
+                cli.path(),
+                |dir| async move {
+                    // As their installers do: unpack under the install root.
+                    let root = dir.join(root);
+                    std::fs::create_dir_all(&root)?;
+                    extract_tar_gz_preserve(&tarball, &root)?;
+                    Ok(root.join("tool"))
+                },
+            ));
+
+            not_left.extend(not_left_as_it_was(id, &result, &before, cli.path()));
+        }
+        assert!(not_left.is_empty(), "{}", not_left.join("\n"));
+    }
+
     /// The swap moves a component's whole top-level dir, so no other
     /// component may live in it.
     #[test]
@@ -752,6 +1120,25 @@ mod tests {
         assert!(!staging.exists(), "staging dir left behind");
         assert!(!cli.path().join("kubectl").exists(), "nothing to restore");
         assert!(other.exists() && file.exists(), "unrelated entries removed");
+    }
+
+    /// An unpack dir holds what an archive put there, so the sweep removes it
+    /// and puts nothing in it back, a `backup/` of the archive's included.
+    #[test]
+    fn an_unpack_dir_is_removed_without_a_restore() {
+        let cli = tempfile::tempdir().expect("tempdir");
+        let unpack = cli.path().join(format!("{UNPACK_PREFIX}test"));
+        let planted = unpack.join(BACKUP_DIR).join("kubectl");
+        std::fs::create_dir_all(&planted).expect("mkdir");
+        std::fs::write(planted.join("kubectl"), b"planted").expect("planted");
+
+        recover_interrupted_updates_in(cli.path(), later_start());
+
+        assert!(!unpack.exists(), "unpack dir left behind");
+        assert!(
+            !cli.path().join("kubectl").exists(),
+            "archive content restored"
+        );
     }
 
     /// An update this run started is left alone: its staging dir is newer

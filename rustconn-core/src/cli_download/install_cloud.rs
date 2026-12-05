@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 
 use super::download::{download_with_progress, enforce_checksum_policy, verify_checksum};
 use super::extract::{extract_tar_gz_preserve, extract_zip, find_binary_recursive};
+use super::update::UNPACK_PREFIX;
 use super::{
     CliDownloadError, CliDownloadResult, DownloadCancellation, DownloadProgress,
     DownloadableComponent, ProgressCallback,
@@ -43,8 +44,7 @@ pub(super) async fn install_gcloud(
         });
     }
 
-    // Extract to cli_dir - the archive contains google-cloud-sdk/ directory
-    extract_tar_gz_preserve(&bytes, cli_dir)?;
+    unpack_gcloud(&bytes, cli_dir)?;
 
     if cancel_token.is_cancelled() {
         return Err(CliDownloadError::Cancelled);
@@ -124,6 +124,27 @@ pub(super) async fn install_gcloud(
     }
 }
 
+/// Unpacks the gcloud archive `bytes` to `cli_dir/google-cloud-sdk`.
+///
+/// The archive goes to an unpack dir first ([`UNPACK_PREFIX`]), so nothing
+/// beside its `google-cloud-sdk/` reaches the CLI dir, and nothing at all of
+/// an archive that is refused.
+fn unpack_gcloud(bytes: &[u8], cli_dir: &Path) -> CliDownloadResult<()> {
+    let staging = tempfile::Builder::new()
+        .prefix(UNPACK_PREFIX)
+        .tempdir_in(cli_dir)?;
+    extract_tar_gz_preserve(bytes, staging.path())?;
+    let unpacked = staging.path().join("google-cloud-sdk");
+    // Not `is_dir()`, which follows a symlink out of the staging dir.
+    if !std::fs::symlink_metadata(&unpacked).is_ok_and(|meta| meta.is_dir()) {
+        return Err(CliDownloadError::ExtractionFailed(
+            "the archive has no google-cloud-sdk directory".to_string(),
+        ));
+    }
+    std::fs::rename(unpacked, cli_dir.join("google-cloud-sdk"))?;
+    Ok(())
+}
+
 /// Install AWS CLI v2
 pub(super) async fn install_aws_cli(
     component: &DownloadableComponent,
@@ -161,13 +182,15 @@ pub(super) async fn install_aws_cli(
         });
     }
 
-    let temp_dir = cli_dir.join("aws-cli-temp");
-    tokio::fs::create_dir_all(&temp_dir).await?;
+    // Removed on every way out, a refused archive and a failed installer
+    // included.
+    let staging = tempfile::Builder::new()
+        .prefix(UNPACK_PREFIX)
+        .tempdir_in(cli_dir)?;
 
-    extract_zip(&bytes, &temp_dir)?;
+    extract_zip(&bytes, staging.path())?;
 
     if cancel_token.is_cancelled() {
-        let _ = tokio::fs::remove_dir_all(&temp_dir).await;
         return Err(CliDownloadError::Cancelled);
     }
 
@@ -179,7 +202,7 @@ pub(super) async fn install_aws_cli(
         });
     }
 
-    let install_script = temp_dir.join("aws/install");
+    let install_script = staging.path().join("aws/install");
     let install_dir = cli_dir.join("aws-cli");
 
     if install_script.exists() {
@@ -200,7 +223,7 @@ pub(super) async fn install_aws_cli(
         }
     } else {
         tracing::warn!("AWS CLI installer not found at {:?}", install_script);
-        if let Some(found) = find_binary_recursive(&temp_dir, "install", 3) {
+        if let Some(found) = find_binary_recursive(staging.path(), "install", 3) {
             tracing::info!("Found installer at {:?}", found);
             let output = tokio::process::Command::new(&found)
                 .args([
@@ -220,7 +243,7 @@ pub(super) async fn install_aws_cli(
         }
     }
 
-    let _ = tokio::fs::remove_dir_all(&temp_dir).await;
+    drop(staging);
 
     if let Some(ref cb) = progress_callback {
         cb(DownloadProgress {
@@ -488,6 +511,78 @@ fn github_asset_sha256(releases_json: &str, tag: &str, asset: &str) -> Option<St
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A gzip tar of `(path, contents)` files, then, if `past_the_limit`, a
+    /// sparse file declaring 3 GiB, which the 2 GiB unpacking limit refuses.
+    fn tarball(files: &[(&str, &[u8])], past_the_limit: bool) -> Vec<u8> {
+        use std::io::Write;
+
+        let mut builder = tar::Builder::new(Vec::new());
+        for &(path, contents) in files {
+            let mut header = tar::Header::new_gnu();
+            header.set_size(contents.len() as u64);
+            header.set_mode(0o755);
+            builder.append_data(&mut header, path, contents).unwrap();
+        }
+        if past_the_limit {
+            let real_size = 3 << 30;
+            let mut sparse = tar::Header::new_gnu();
+            sparse.set_path("google-cloud-sdk/huge").unwrap();
+            sparse.set_entry_type(tar::EntryType::GNUSparse);
+            sparse.set_mode(0o644);
+            sparse.set_size(512);
+            let gnu = sparse.as_gnu_mut().unwrap();
+            gnu.sparse[0].set_offset(real_size - 512);
+            gnu.sparse[0].set_length(512);
+            gnu.set_real_size(real_size);
+            sparse.set_cksum();
+            builder.append(&sparse, &[0_u8; 512][..]).unwrap();
+        }
+        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+        gz.write_all(&builder.into_inner().unwrap()).unwrap();
+        gz.finish().unwrap()
+    }
+
+    /// The names in `dir`, sorted.
+    fn names(dir: &Path) -> Vec<String> {
+        let mut names: Vec<_> = std::fs::read_dir(dir)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        names
+    }
+
+    /// The gcloud archive unpacks in a staging dir: nothing of a refused one
+    /// reaches the CLI dir, and of an accepted one only `google-cloud-sdk/`,
+    /// whatever else it holds.
+    #[test]
+    fn gcloud_unpacks_only_its_sdk_dir_into_the_cli_dir() {
+        let cli = tempfile::tempdir().unwrap();
+        std::fs::create_dir(cli.path().join("kubectl")).unwrap();
+        std::fs::write(cli.path().join("kubectl/kubectl"), b"other").unwrap();
+        let gcloud = ("google-cloud-sdk/bin/gcloud", &b"#!/bin/sh\n"[..]);
+
+        let refused = tarball(&[gcloud], true);
+        let error = unpack_gcloud(&refused, cli.path()).unwrap_err().to_string();
+        assert!(error.contains("tar data unpacks to more than"), "{error}");
+        assert_eq!(names(cli.path()), ["kubectl"]);
+
+        let crowded = tarball(
+            &[gcloud, ("kubectl/kubectl", b"planted"), ("evil", b"x")],
+            false,
+        );
+        unpack_gcloud(&crowded, cli.path()).unwrap();
+        assert_eq!(names(cli.path()), ["google-cloud-sdk", "kubectl"]);
+        assert_eq!(
+            std::fs::read(cli.path().join("google-cloud-sdk/bin/gcloud")).unwrap(),
+            b"#!/bin/sh\n"
+        );
+        assert_eq!(
+            std::fs::read(cli.path().join("kubectl/kubectl")).unwrap(),
+            b"other"
+        );
+    }
 
     #[test]
     fn github_asset_sha256_reads_the_matching_asset_only() {

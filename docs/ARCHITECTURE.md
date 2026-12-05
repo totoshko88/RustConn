@@ -1184,9 +1184,13 @@ streamed to a temporary file and refused above 512 MiB (`MAX_DOWNLOAD_BYTES`).
 An update is built in a `.update-*` staging directory and swapped in only after
 it succeeded; the copy it moved aside is kept as `backup/<install directory>`, and
 `recover_interrupted_updates` puts it back at the next start if the update was cut
-off. The AWS CLI and gcloud installers record absolute paths, so they are still
-removed and reinstalled in place. On a native install the managed directories
-come last in a session's `PATH`, so a system copy wins.
+off. The AWS CLI and gcloud installers record absolute paths, so they are
+reinstalled in place, with the old install moved aside the same way until the new
+one is in; they unpack their downloads in `.unpack-*` directories, which the
+start-up sweep only removes. A fresh install takes the same path as an update, so
+a failed install or update, pip ones aside, leaves the CLI directory as it found
+it. On a native install the managed directories come last in a session's `PATH`,
+so a system copy wins.
 
 ### RDP Backend Selection
 

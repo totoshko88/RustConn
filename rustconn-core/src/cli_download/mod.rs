@@ -55,7 +55,6 @@ pub use self::components::{
 pub use self::detection::{PackageManager, detect_package_manager, get_system_install_command};
 use self::download::SchemePolicy;
 pub use self::extract::find_binary_recursive;
-use self::install::install_download_component;
 use self::install_pip::install_pip_component;
 pub use self::update::recover_interrupted_updates;
 
@@ -672,33 +671,41 @@ pub async fn install_component(
     }
 
     let cli_dir = get_cli_install_dir().ok_or(CliDownloadError::NotSandboxed)?;
+    install_into(
+        component,
+        &cli_dir,
+        SchemePolicy::HttpsOnly,
+        progress_callback,
+        cancel_token,
+    )
+    .await
+}
 
-    // Create installation directory
-    let install_dir = cli_dir.join(component.install_subdir);
-    tokio::fs::create_dir_all(&install_dir).await?;
-
+/// [`install_component`] past its checks: installs `component` into
+/// `cli_dir`, a `Download` component's download held to `scheme`.
+async fn install_into(
+    component: &DownloadableComponent,
+    cli_dir: &Path,
+    scheme: SchemePolicy,
+    progress_callback: ProgressCallback,
+    cancel_token: DownloadCancellation,
+) -> CliDownloadResult<PathBuf> {
     match component.install_method {
-        InstallMethod::Download => {
-            install_download_component(
+        // The path an update takes, so a failed install leaves the CLI dir as
+        // it found it.
+        InstallMethod::Download | InstallMethod::CustomScript => {
+            update::update_managed_component(
                 component,
-                &cli_dir,
-                SchemePolicy::HttpsOnly,
+                cli_dir,
+                scheme,
                 progress_callback,
                 cancel_token,
             )
             .await
         }
         InstallMethod::Pip => {
-            install_pip_component(component, &cli_dir, progress_callback, cancel_token).await
-        }
-        InstallMethod::CustomScript => {
-            install_custom::install_custom_component(
-                component,
-                &cli_dir,
-                progress_callback,
-                cancel_token,
-            )
-            .await
+            tokio::fs::create_dir_all(cli_dir.join(component.install_subdir)).await?;
+            install_pip_component(component, cli_dir, progress_callback, cancel_token).await
         }
         InstallMethod::SystemPackage { .. } => Err(CliDownloadError::NotAvailable(
             "System packages must be installed via the system \

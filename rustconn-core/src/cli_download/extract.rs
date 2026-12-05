@@ -218,6 +218,11 @@ fn safe_unpack_tar<R: std::io::Read>(
             }
         }
 
+        // Where `unpack_in` puts the entry, without the trailing `/` of a
+        // directory entry, through which `symlink_metadata` would follow a
+        // link.
+        let target = dest.join(path.components().collect::<PathBuf>());
+
         unpacked = unpacked.saturating_add(entry.size());
         if unpacked > limit {
             return Err(DecodeError::TooLarge(limit).into_extraction_error("tar"));
@@ -225,8 +230,39 @@ fn safe_unpack_tar<R: std::io::Read>(
         entry
             .unpack_in(dest)
             .map_err(|e| CliDownloadError::ExtractionFailed(format!("unpack failed: {e}")))?;
+        owner_keeps_access(&target)
+            .map_err(|e| CliDownloadError::ExtractionFailed(format!("unpack failed: {e}")))?;
     }
 
+    Ok(())
+}
+
+/// Gives the owner read, write and search on `path` if it is a directory.
+///
+/// `tar` applies a directory entry's mode as it unpacks it, so an archive
+/// that lists a directory after its contents with mode 0555 would keep them
+/// where nothing can delete them: not the cleanup of a failed install, and not
+/// the sweep at the next start. A symlink is left alone, and so is its
+/// target; an entry that wrote nothing, such as a PAX global header, has
+/// nothing to change.
+#[cfg(unix)]
+fn owner_keeps_access(path: &Path) -> std::io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+
+    if let Ok(meta) = std::fs::symlink_metadata(path)
+        && meta.is_dir()
+    {
+        let mode = meta.permissions().mode() & 0o7777;
+        if mode & 0o700 != 0o700 {
+            std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode | 0o700))?;
+        }
+    }
+    Ok(())
+}
+
+/// Off Unix a directory's mode does not keep its owner out of it.
+#[cfg(not(unix))]
+fn owner_keeps_access(_path: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
@@ -490,26 +526,19 @@ fn untar_gz(data: &[u8], dest: &Path, limit: u64) -> CliDownloadResult<()> {
     // If there's exactly one top-level directory, move its contents up
     if let Some(top_dir_name) = top_dir {
         let top_dir = dest.join(&top_dir_name);
-        if top_dir.is_dir() {
+        // Not `is_dir()`, which follows a symlink: an archive whose one entry
+        // links to a directory of the user's would have that directory's
+        // files moved into `dest`, and a failed install deletes `dest`.
+        if std::fs::symlink_metadata(&top_dir).is_ok_and(|meta| meta.is_dir()) {
             if let Ok(dir_entries) = std::fs::read_dir(&top_dir) {
                 for entry in dir_entries.flatten() {
-                    let src = entry.path();
-                    let file_name = entry.file_name();
-                    let target = dest.join(&file_name);
-                    if !target.exists()
-                        && let Err(e) = std::fs::rename(&src, &target)
-                    {
-                        tracing::debug!(
-                            "Could not move {:?} to {:?}: {}, trying copy",
-                            src,
-                            target,
-                            e
-                        );
-                        if src.is_dir() {
-                            copy_dir_recursive(&src, &target)?;
-                        } else {
-                            std::fs::copy(&src, &target)?;
-                        }
+                    let target = dest.join(entry.file_name());
+                    // Both paths are in `dest`, on one filesystem and in
+                    // directories the owner can write (`owner_keeps_access`),
+                    // so this needs no copy fallback, which would follow a
+                    // link that the rename moves as it is.
+                    if !target.exists() {
+                        std::fs::rename(entry.path(), &target)?;
                     }
                 }
             }
@@ -646,21 +675,6 @@ fn with_gzip_tar<'a, T>(
         return Err(DecodeError::TooLarge(limit).into_extraction_error("gzip"));
     }
     result
-}
-
-pub(super) fn copy_dir_recursive(src: &Path, dst: &Path) -> CliDownloadResult<()> {
-    std::fs::create_dir_all(dst)?;
-    for entry in std::fs::read_dir(src)? {
-        let entry = entry?;
-        let src_path = entry.path();
-        let dst_path = dst.join(entry.file_name());
-        if src_path.is_dir() {
-            copy_dir_recursive(&src_path, &dst_path)?;
-        } else {
-            std::fs::copy(&src_path, &dst_path)?;
-        }
-    }
-    Ok(())
 }
 
 #[cfg(test)]
@@ -1284,6 +1298,62 @@ mod tests {
         let shared = tar_of(&[("teleport/tsh", 0o755, b""), ("teleport/tctl", 0o755, b"")]);
         let result = single_top_dir(&mut tar::Archive::new(shared.as_slice()));
         assert_eq!(result.unwrap().as_deref(), Some("teleport"));
+    }
+
+    /// An archive whose one entry is a symlink has that entry's name for its
+    /// top-level directory. Flattening through the link would move the files
+    /// of the directory it points at into the destination, where the cleanup
+    /// of a failed install deletes them; the link stays a link instead.
+    #[test]
+    fn a_top_level_symlink_is_not_flattened() {
+        let outside = tempfile::tempdir().unwrap();
+        std::fs::write(outside.path().join("id_ed25519"), b"key").unwrap();
+        let tgz = gzip(&long_link_tar(outside.path().to_str().unwrap()));
+
+        let dest = tempfile::tempdir().unwrap();
+        extract_tar_gz(&tgz, dest.path()).unwrap();
+
+        assert_eq!(
+            std::fs::read(outside.path().join("id_ed25519")).ok(),
+            Some(b"key".to_vec()),
+            "the linked directory lost its file"
+        );
+        let link = std::fs::symlink_metadata(dest.path().join("link")).unwrap();
+        assert!(link.file_type().is_symlink(), "{link:?}");
+    }
+
+    /// `tar` gives a directory its archive mode when it unpacks the entry, so
+    /// one listed after its contents with mode 0555 would hold them where its
+    /// owner cannot delete them. The owner keeps read, write and search.
+    #[cfg(unix)]
+    #[test]
+    fn an_unpacked_directory_stays_open_to_its_owner() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let mut builder = tar::Builder::new(Vec::new());
+        let mut file = tar::Header::new_ustar();
+        file.set_size(0);
+        file.set_mode(0o644);
+        builder.append_data(&mut file, "d/f", &b""[..]).unwrap();
+        let mut dir = tar::Header::new_ustar();
+        dir.set_entry_type(tar::EntryType::Directory);
+        dir.set_size(0);
+        dir.set_mode(0o555);
+        builder.append_data(&mut dir, "d/", &b""[..]).unwrap();
+        let tar = builder.into_inner().unwrap();
+
+        let dest = tempfile::tempdir().unwrap();
+        extract_tar(&tar, dest.path()).unwrap();
+
+        let unpacked = dest.path().join("d");
+        let mode = std::fs::metadata(&unpacked).unwrap().permissions().mode() & 0o777;
+        let removed = std::fs::remove_dir_all(&unpacked);
+        if removed.is_err() {
+            // So the temporary dir can still be removed when this fails.
+            std::fs::set_permissions(&unpacked, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        assert_eq!(mode, 0o755, "mode {mode:o}");
+        removed.unwrap();
     }
 
     /// One budget covers every entry: two that each fit are refused together.
