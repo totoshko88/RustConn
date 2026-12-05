@@ -4573,9 +4573,10 @@ RustConn registers as a handler for `.rdp` files. Double-clicking an `.rdp` file
 
 **How It Works:**
 1. Double-click an `.rdp` file (or run `rustconn file.rdp`). If RustConn is already running, the file opens in its window
-2. RustConn reads the file. If the file asks to share a microphone, smart cards or a security key with the remote computer, RustConn asks before it connects
-3. The first open saves a connection named after the file and tagged `imported:rdp-file`. Opening the same file again uses that connection (same name, host, port and user name) instead of saving another
-4. The connection starts
+2. RustConn reads the file. If the file asks to share a microphone, smart cards or a security key with the remote computer, RustConn asks before it connects, on every open. **Cancel** connects nothing and saves nothing
+3. The first open saves a connection named after the file and tagged `imported:rdp-file`. A later open of a file for the same host, port and user name uses that connection instead of saving another, whatever the file is called: a second download that a browser saved as `node1 (1).rdp` or `node1(1).rdp` uses it too. When several saved connections match, the one named after the file is used, otherwise the oldest
+4. Each later open gives that connection the settings in the file, those of every field listed under **Supported .rdp Fields**; a field the file leaves out gets the value a first open gives it. So an edit to the file applies the next time you open it, and a change you made to one of those settings in RustConn is overwritten. The name, group, password and the settings an `.rdp` file cannot hold, such as the RDP client, shared folders or the jump host, stay as you set them
+5. The connection starts
 
 **Supported .rdp Fields:** `full address`, `username`, `domain`, `gatewayhostname`, `gatewayusagemethod`, `gatewayusername`, `desktopwidth`/`desktopheight`, `screen mode id`, `use multimon`, `session bpp`, `audiomode`, `audiocapturemode`, `redirectclipboard`, `redirectprinters`, `redirectsmartcards`, `redirectwebauthn`, `smart sizing`, `dynamic resolution`, `enablecredsspsupport`, `autoreconnection enabled`, `keyboardhook`, `loadbalanceinfo`, `remoteapplicationmode`, `remoteapplicationprogram`, `remoteapplicationcmdline`, `remoteapplicationname`.
 
@@ -4636,7 +4637,7 @@ xdg-mime query default x-scheme-handler/telnet   # check
 
 A browser may ask once before it hands a link to RustConn. On macOS the app bundle does not register for links yet, so they reach RustConn only from the command line.
 
-**EVE-NG:** the nodes of an [EVE-NG](https://www.eve-ng.net/) lab hand out `telnet://host:port` links for their consoles and `vnc://host:port` links for VNC nodes. With RustConn as the handler, clicking a node opens Quick Connect for it, and clicking it again while its session is connected switches to that tab. RDP nodes hand out `.rdp` files instead: open them with RustConn (see [RDP File Association](#rdp-file-association)), and opening a node's file again reuses the connection its first open saved.
+**EVE-NG:** the nodes of an [EVE-NG](https://www.eve-ng.net/) lab hand out `telnet://host:port` links for their consoles and `vnc://host:port` links for VNC nodes. With RustConn as the handler, clicking a node opens Quick Connect for it, and clicking it again while its session is connected switches to that tab. RDP nodes hand out `.rdp` files instead: open them with RustConn (see [RDP File Association](#rdp-file-association)). Opening a node's file again, also the `node1 (1).rdp` a browser saves for a second download, reuses the connection its first open saved and gives it the settings of the file, which overwrites changes made to those settings in RustConn.
 
 ### Migration Guide
 

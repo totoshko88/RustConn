@@ -239,26 +239,105 @@ impl RdpFileImporter {
         Ok(connection)
     }
 
-    /// The saved connection an earlier open of the same `.rdp` file created:
-    /// one with the name, host, port and user name of `imported`, tagged
-    /// `imported:rdp-file`.
+    /// The connection opening an `.rdp` file connects with: the one an
+    /// earlier open saved for the same endpoint, found by
+    /// [`Self::previous_import`] and given the settings the file holds now,
+    /// or else `imported`, the file's own connection.
     ///
-    /// Opening a file from a file manager connects with that connection
-    /// instead of saving another copy, which used to add one per open for a
-    /// lab that hands out `.rdp` files (EVE-NG).
+    /// `imported` is what [`Self::parse_rdp_file`] read from the file, and
+    /// `saved` the saved connections. The result keeps the id of the
+    /// connection it was taken from, so a caller tells a reopen (the id is
+    /// saved) from a first open (it is not).
+    ///
+    /// Taken from the file: the domain and every RDP setting the importer
+    /// reads (the fields in the module notes). A setting the file leaves out
+    /// gets the value a first import gives it. So the session and the
+    /// question before a file shares a device both follow the file, and an
+    /// edit to the file applies on the next open, while a change made in
+    /// RustConn to one of these settings is overwritten. Kept as saved: the
+    /// name, group, tags, credentials and every setting no `.rdp` file holds,
+    /// such as the client, the performance and certificate options, shared
+    /// folders and the jump host. An unchanged file gives back the saved
+    /// connection as it is.
+    #[must_use]
+    pub fn connection_to_open<'a>(
+        imported: Connection,
+        saved: impl IntoIterator<Item = &'a Connection>,
+    ) -> Connection {
+        match Self::previous_import(&imported, saved) {
+            Some(previous) => Self::with_file_settings(previous, &imported),
+            None => imported,
+        }
+    }
+
+    /// The saved connection an earlier open of an `.rdp` file for the same
+    /// endpoint created: one tagged `imported:rdp-file` with the host, port
+    /// and user name of `imported`.
+    ///
+    /// The name is not compared: a browser saves a second download of
+    /// `node1.rdp` as `node1 (1).rdp` or `node1(1).rdp`, and that file is for
+    /// the same lab node (EVE-NG). When several saved connections match, the
+    /// one with the name of `imported` wins, then the oldest, so every open
+    /// picks the same one.
     #[must_use]
     pub fn previous_import<'a>(
         imported: &Connection,
         saved: impl IntoIterator<Item = &'a Connection>,
     ) -> Option<&'a Connection> {
-        saved.into_iter().find(|connection| {
-            connection.tags.iter().any(|tag| tag == IMPORT_TAG)
-                && matches!(connection.protocol_config, ProtocolConfig::Rdp(_))
-                && connection.name == imported.name
-                && connection.host.eq_ignore_ascii_case(&imported.host)
-                && connection.port == imported.port
-                && connection.username == imported.username
-        })
+        saved
+            .into_iter()
+            .filter(|connection| {
+                connection.tags.iter().any(|tag| tag == IMPORT_TAG)
+                    && matches!(connection.protocol_config, ProtocolConfig::Rdp(_))
+                    && connection.host.eq_ignore_ascii_case(&imported.host)
+                    && connection.port == imported.port
+                    && connection.username == imported.username
+            })
+            .min_by_key(|connection| {
+                (
+                    connection.name != imported.name,
+                    connection.created_at,
+                    connection.id,
+                )
+            })
+    }
+
+    /// `saved` with the settings `imported` read from its `.rdp` file, as
+    /// [`Self::connection_to_open`] describes.
+    fn with_file_settings(saved: &Connection, imported: &Connection) -> Connection {
+        let mut refreshed = saved.clone();
+        // The fields `parse_rdp_file` fills from the file. One it learns to
+        // read belongs here too, or a reopen keeps the old value.
+        if let (ProtocolConfig::Rdp(to), ProtocolConfig::Rdp(file)) =
+            (&mut refreshed.protocol_config, &imported.protocol_config)
+        {
+            refreshed.domain = imported.domain.clone();
+            to.external_display_mode = file.external_display_mode;
+            to.resolution = file.resolution.clone();
+            to.color_depth = file.color_depth;
+            to.audio_redirect = file.audio_redirect;
+            to.audio_mode = file.audio_mode;
+            to.gateway = file.gateway.clone();
+            // `clipboard_direction` outranks `clipboard_enabled`, so a
+            // direction chosen in RustConn has to go for the file's
+            // `redirectclipboard` to apply.
+            to.clipboard_enabled = file.clipboard_enabled;
+            to.clipboard_direction = file.clipboard_direction;
+            to.printer_enabled = file.printer_enabled;
+            to.dynamic_resolution = file.dynamic_resolution;
+            to.smart_sizing = file.smart_sizing;
+            to.disable_nla = file.disable_nla;
+            to.microphone_enabled = file.microphone_enabled;
+            to.smartcard_enabled = file.smartcard_enabled;
+            to.fido2_enabled = file.fido2_enabled;
+            to.load_balance_info = file.load_balance_info.clone();
+            to.auto_reconnect = file.auto_reconnect;
+            to.keyboard_hook = file.keyboard_hook;
+            to.remote_app_program = file.remote_app_program.clone();
+            to.remote_app_args = file.remote_app_args.clone();
+            to.remote_app_name = file.remote_app_name.clone();
+        }
+        refreshed
     }
 }
 
@@ -927,17 +1006,19 @@ remoteapplicationname:s:
         }
     }
 
-    /// Opening the same file again finds the connection its first open saved.
-    /// A connection for another port or user, or one with the same name that
-    /// no `.rdp` file created, is not it.
+    /// What a lab node's `.rdp` file holds when only its address and user
+    /// are set.
+    const NODE1: &str = "full address:s:eve.lab:32770\nusername:s:admin\n";
+
+    /// Opening a file for the same endpoint again finds the connection the
+    /// first open saved, whatever the file is called: a browser saves a
+    /// second download of `node1.rdp` as `node1 (1).rdp` or `node1(1).rdp`.
+    /// A connection for another port or user, or one no `.rdp` file created,
+    /// is not it.
     #[test]
-    fn a_second_open_finds_the_first_import() {
+    fn a_reopened_file_finds_the_first_import_whatever_its_name() {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("node1.rdp");
-        fs::write(&path, "full address:s:eve.lab:32770\nusername:s:admin\n").unwrap();
-        let first = RdpFileImporter::parse_rdp_file(&path).unwrap();
-        let again = RdpFileImporter::parse_rdp_file(&path).unwrap();
-        assert_ne!(first.id, again.id, "each parse is a new connection");
+        let first = import_rdp(dir.path(), "node1.rdp", NODE1);
 
         let mut hand_made = first.clone();
         hand_made.id = uuid::Uuid::new_v4();
@@ -948,15 +1029,134 @@ remoteapplicationname:s:
         let mut other_user = first.clone();
         other_user.id = uuid::Uuid::new_v4();
         other_user.username = Some("guest".to_string());
-        let saved = [hand_made.clone(), other_port, other_user];
-        assert!(RdpFileImporter::previous_import(&again, &saved).is_none());
-
         let mut upper_host = first.clone();
         upper_host.host = "EVE.LAB".to_string();
-        let saved = [hand_made, upper_host];
+        let unrelated = [hand_made.clone(), other_port, other_user];
+        let with_first = [hand_made, upper_host];
+
+        for name in ["node1.rdp", "node1 (1).rdp", "node1(1).rdp"] {
+            let again = import_rdp(dir.path(), name, NODE1);
+            assert_ne!(first.id, again.id, "each parse is a new connection");
+            assert!(
+                RdpFileImporter::previous_import(&again, &unrelated).is_none(),
+                "{name}"
+            );
+            assert_eq!(
+                RdpFileImporter::previous_import(&again, &with_first).map(|c| c.id),
+                Some(first.id),
+                "{name}"
+            );
+        }
+    }
+
+    /// When several saved imports match, every open picks the same one: the
+    /// one named after the file, otherwise the oldest.
+    #[test]
+    fn several_matching_imports_resolve_to_the_same_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let node1 = import_rdp(dir.path(), "node1.rdp", NODE1);
+        let mut older = import_rdp(dir.path(), "lab.rdp", NODE1);
+        older.created_at = node1.created_at - chrono::Duration::days(1);
+        let mut newer = import_rdp(dir.path(), "copy.rdp", NODE1);
+        newer.created_at = node1.created_at + chrono::Duration::days(1);
+        let saved = [newer, node1.clone(), older.clone()];
+
+        let same_name = import_rdp(dir.path(), "node1.rdp", NODE1);
         assert_eq!(
-            RdpFileImporter::previous_import(&again, &saved).map(|c| c.id),
-            Some(first.id)
+            RdpFileImporter::previous_import(&same_name, &saved).map(|c| c.id),
+            Some(node1.id)
+        );
+        let renamed = import_rdp(dir.path(), "node1 (1).rdp", NODE1);
+        assert_eq!(
+            RdpFileImporter::previous_import(&renamed, &saved).map(|c| c.id),
+            Some(older.id)
+        );
+    }
+
+    /// A reopened file gives the connection its first open saved every
+    /// setting the file holds, devices included, so the question before a
+    /// file shares a device and the session agree. A change made in RustConn
+    /// to one of those settings is overwritten; the name, group and the
+    /// settings no `.rdp` file holds stay as saved.
+    #[test]
+    fn a_reopened_file_refreshes_the_settings_it_holds() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut saved = import_rdp(
+            dir.path(),
+            "node1.rdp",
+            &format!("{NODE1}audiomode:i:0\naudiocapturemode:i:1\n"),
+        );
+        saved.name = "Lab node 1".to_string();
+        saved.group_id = Some(uuid::Uuid::new_v4());
+        saved.description = Some("edited in RustConn".to_string());
+        let jump_host = Some(uuid::Uuid::new_v4());
+        if let ProtocolConfig::Rdp(rdp) = &mut saved.protocol_config {
+            // Settings no .rdp file holds.
+            rdp.client_mode = crate::models::RdpClientMode::External;
+            rdp.jump_host_id = jump_host;
+            // Settings a file holds, changed in RustConn.
+            rdp.printer_enabled = true;
+            rdp.set_clipboard_direction(crate::models::RdpClipboardDirection::Both);
+        }
+
+        let reopened = import_rdp(
+            dir.path(),
+            "node1 (1).rdp",
+            &format!(
+                "{NODE1}domain:s:LAB\n\
+                 screen mode id:i:1\ndesktopwidth:i:1280\ndesktopheight:i:800\n\
+                 session bpp:i:16\naudiomode:i:2\nredirectclipboard:i:0\n\
+                 redirectsmartcards:i:1\nredirectwebauthn:i:1\n\
+                 smart sizing:i:1\ndynamic resolution:i:0\n\
+                 enablecredsspsupport:i:0\nautoreconnection enabled:i:0\n\
+                 keyboardhook:i:1\ngatewayhostname:s:gw.lab:444\n\
+                 gatewayusername:s:gwadmin\nloadbalanceinfo:s:tsv://lab\n\
+                 remoteapplicationprogram:s:||notepad\n\
+                 remoteapplicationcmdline:s:/p readme.txt\n\
+                 remoteapplicationname:s:Notepad\n"
+            ),
+        );
+        let opened = RdpFileImporter::connection_to_open(reopened.clone(), [&saved]);
+
+        assert_eq!(opened.id, saved.id);
+        assert_eq!(opened.name, "Lab node 1");
+        assert_eq!(opened.group_id, saved.group_id);
+        assert_eq!(opened.description, saved.description);
+        assert_eq!(opened.tags, saved.tags);
+        assert_eq!(opened.domain.as_deref(), Some("LAB"));
+        let mut expected = rdp_config(&reopened).clone();
+        expected.client_mode = crate::models::RdpClientMode::External;
+        expected.jump_host_id = jump_host;
+        let rdp = rdp_config(&opened);
+        assert_eq!(rdp, &expected);
+        assert!(!rdp.microphone_enabled && rdp.smartcard_enabled && rdp.fido2_enabled);
+        assert!(!rdp.printer_enabled);
+        assert_eq!(
+            rdp.effective_clipboard_direction(),
+            crate::models::RdpClipboardDirection::Off
+        );
+    }
+
+    /// An unchanged file gives back the saved connection as it is, so a
+    /// reopen has nothing to save; a file for another endpoint is a new
+    /// connection.
+    #[test]
+    fn an_unchanged_file_opens_its_connection_as_saved() {
+        let dir = tempfile::tempdir().unwrap();
+        let content = format!("{NODE1}redirectsmartcards:i:1\ngatewayhostname:s:gw.lab\n");
+        let mut saved = import_rdp(dir.path(), "node1.rdp", &content);
+        saved.name = "Lab node 1".to_string();
+        if let ProtocolConfig::Rdp(rdp) = &mut saved.protocol_config {
+            rdp.client_mode = crate::models::RdpClientMode::External;
+        }
+
+        let again = import_rdp(dir.path(), "node1(1).rdp", &content);
+        assert_eq!(RdpFileImporter::connection_to_open(again, [&saved]), saved);
+
+        let other = import_rdp(dir.path(), "node2.rdp", "full address:s:eve.lab:32771\n");
+        assert_eq!(
+            RdpFileImporter::connection_to_open(other.clone(), [&saved]),
+            other
         );
     }
 

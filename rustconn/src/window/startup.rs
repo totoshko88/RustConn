@@ -252,38 +252,28 @@ impl MainWindow {
             StartupAction::RdpFile(path) => {
                 tracing::info!(path = %path.display(), "Startup action: opening .rdp file");
                 match rustconn_core::import::RdpFileImporter::parse_rdp_file(path) {
-                    Ok(connection) => {
+                    Ok(imported) => {
+                        // Opening a file again connects with the connection an
+                        // earlier open saved, given the settings of this file,
+                        // so the question below lists the devices of the
+                        // connection that connects.
+                        let connection = rdp_file_connection(&self.state, imported);
                         let devices = rdp_file_requested_devices(&connection);
                         let host = connection.host.clone();
-                        // Add the imported connection to state and connect
                         let state = self.state.clone();
                         let notebook = self.terminal_notebook.clone();
                         let split_view = self.split_view.clone();
                         let sidebar = Rc::clone(&self.sidebar);
                         let monitoring = Rc::clone(&self.monitoring);
                         let activity = self.activity_coordinator.clone();
+                        let toast_overlay = Rc::clone(&self.toast_overlay);
                         let connect = move |connection: rustconn_core::models::Connection| {
-                            // Opening the same file again connects with the
-                            // connection its first open saved, instead of
-                            // saving another copy each time.
-                            let previous = state.try_borrow().ok().and_then(|state_ref| {
-                                rustconn_core::import::RdpFileImporter::previous_import(
-                                    &connection,
-                                    state_ref.list_connections(),
-                                )
-                                .map(|saved| saved.id)
-                            });
-                            let conn_id = if let Some(id) = previous {
-                                tracing::info!(%id, "Startup .rdp file: reusing the connection an earlier open saved");
-                                id
-                            } else {
-                                let id = connection.id;
-                                if let Ok(mut state_mut) = state.try_borrow_mut()
-                                    && let Err(e) = state_mut.create_connection(connection)
-                                {
-                                    tracing::error!(%e, "Failed to add imported .rdp connection");
-                                }
-                                id
+                            // Saved only here, after the question, so a
+                            // declined one changes nothing.
+                            let Some(conn_id) = save_rdp_file_connection(&state, connection) else {
+                                toast_overlay
+                                    .show_warning(&crate::i18n::i18n("Failed to open .rdp file"));
+                                return;
                             };
                             Self::start_connection_with_split(
                                 &state,
@@ -580,9 +570,68 @@ pub(super) fn link_names_external_session<'a>(
     })
 }
 
-/// The local devices an imported `.rdp` file asks to redirect into the
-/// session, as translated labels for the confirmation dialog. Empty when the
-/// file requests none of them.
+/// The connection an opened `.rdp` file connects with: the one an earlier
+/// open saved for the same endpoint, given the settings of the file, or else
+/// the file's own (`RdpFileImporter::connection_to_open`).
+fn rdp_file_connection(
+    state: &SharedAppState,
+    imported: rustconn_core::models::Connection,
+) -> rustconn_core::models::Connection {
+    let Ok(state_ref) = state.try_borrow() else {
+        tracing::warn!("Startup .rdp file: connection list busy, not looking for an earlier open");
+        return imported;
+    };
+    rustconn_core::import::RdpFileImporter::connection_to_open(
+        imported,
+        state_ref.list_connections(),
+    )
+}
+
+/// Saves the connection an opened `.rdp` file connects with and returns its
+/// id. A first open's connection is added and a reopened one is updated when
+/// the file changed it. One the file did not change is left alone, so nothing
+/// is written and a password cached for it is kept.
+///
+/// `None` when it could not be saved. The caller must not connect then: the
+/// saved record may still share devices the question before connecting did
+/// not list.
+fn save_rdp_file_connection(
+    state: &SharedAppState,
+    connection: rustconn_core::models::Connection,
+) -> Option<Uuid> {
+    let Ok(mut state_mut) = state.try_borrow_mut() else {
+        tracing::error!("Startup .rdp file: connection list busy, not connecting");
+        return None;
+    };
+    let id = connection.id;
+    let unchanged = state_mut
+        .get_connection(id)
+        .map(|saved| *saved == connection);
+    let result = match unchanged {
+        None => state_mut.create_connection(connection),
+        Some(true) => {
+            tracing::info!(%id, "Startup .rdp file: reusing the connection an earlier open saved");
+            Ok(id)
+        }
+        Some(false) => {
+            tracing::info!(
+                %id,
+                "Startup .rdp file: reusing the connection an earlier open saved, with the settings of the file"
+            );
+            state_mut.update_connection(id, connection).map(|()| id)
+        }
+    };
+    drop(state_mut);
+    result
+        .inspect_err(
+            |e| tracing::error!(%e, "Failed to save the connection of an opened .rdp file"),
+        )
+        .ok()
+}
+
+/// The local devices `connection` shares with the remote computer, as
+/// translated labels for the question an opened `.rdp` file asks before it
+/// connects. Empty when it shares none of them.
 pub(super) fn rdp_file_requested_devices(
     connection: &rustconn_core::models::Connection,
 ) -> Vec<String> {
