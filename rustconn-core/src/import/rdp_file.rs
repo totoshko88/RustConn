@@ -249,16 +249,21 @@ impl RdpFileImporter {
     /// connection it was taken from, so a caller tells a reopen (the id is
     /// saved) from a first open (it is not).
     ///
-    /// Taken from the file: the domain and every RDP setting the importer
-    /// reads (the fields in the module notes). A setting the file leaves out
-    /// gets the value a first import gives it. So the session and the
-    /// question before a file shares a device both follow the file, and an
-    /// edit to the file applies on the next open, while a change made in
-    /// RustConn to one of these settings is overwritten. Kept as saved: the
-    /// name, group, tags, credentials and every setting no `.rdp` file holds,
-    /// such as the client, the performance and certificate options, shared
-    /// folders and the jump host. An unchanged file gives back the saved
-    /// connection as it is.
+    /// Taken from the file: the domain and the RDP settings the importer
+    /// reads (the fields in the module notes) except the gateway, NLA and
+    /// RemoteApp ones. A setting the file leaves out gets the value a first
+    /// import gives it. So the session and the question before a file shares
+    /// a device both follow the file, and an edit to the file applies on the
+    /// next open, while a change made in RustConn to one of these settings is
+    /// overwritten.
+    ///
+    /// Kept as saved: the name, group, tags, credentials and every setting no
+    /// `.rdp` file holds, such as the client, the performance and certificate
+    /// options, shared folders and the jump host. The gateway, NLA and
+    /// RemoteApp settings are kept too, so a file sets them on its first open
+    /// only and cannot redirect the saved password to another gateway. A
+    /// file whose settings the saved connection already has gives it back as
+    /// it is.
     #[must_use]
     pub fn connection_to_open<'a>(
         imported: Connection,
@@ -306,8 +311,12 @@ impl RdpFileImporter {
     /// [`Self::connection_to_open`] describes.
     fn with_file_settings(saved: &Connection, imported: &Connection) -> Connection {
         let mut refreshed = saved.clone();
-        // The fields `parse_rdp_file` fills from the file. One it learns to
-        // read belongs here too, or a reopen keeps the old value.
+        // The fields `parse_rdp_file` fills from the file, except `gateway`,
+        // `disable_nla` and the `remote_app_*` fields. Those keep what the
+        // first open or the connection editor set, because a reopened file
+        // must not send the saved password through another gateway, turn
+        // NLA off for it or start a program with it. A field the importer
+        // learns to read belongs here too, or a reopen keeps the old value.
         if let (ProtocolConfig::Rdp(to), ProtocolConfig::Rdp(file)) =
             (&mut refreshed.protocol_config, &imported.protocol_config)
         {
@@ -317,7 +326,6 @@ impl RdpFileImporter {
             to.color_depth = file.color_depth;
             to.audio_redirect = file.audio_redirect;
             to.audio_mode = file.audio_mode;
-            to.gateway = file.gateway.clone();
             // `clipboard_direction` outranks `clipboard_enabled`, so a
             // direction chosen in RustConn has to go for the file's
             // `redirectclipboard` to apply.
@@ -326,16 +334,12 @@ impl RdpFileImporter {
             to.printer_enabled = file.printer_enabled;
             to.dynamic_resolution = file.dynamic_resolution;
             to.smart_sizing = file.smart_sizing;
-            to.disable_nla = file.disable_nla;
             to.microphone_enabled = file.microphone_enabled;
             to.smartcard_enabled = file.smartcard_enabled;
             to.fido2_enabled = file.fido2_enabled;
             to.load_balance_info = file.load_balance_info.clone();
             to.auto_reconnect = file.auto_reconnect;
             to.keyboard_hook = file.keyboard_hook;
-            to.remote_app_program = file.remote_app_program.clone();
-            to.remote_app_args = file.remote_app_args.clone();
-            to.remote_app_name = file.remote_app_name.clone();
         }
         refreshed
     }
@@ -1073,11 +1077,12 @@ remoteapplicationname:s:
         );
     }
 
-    /// A reopened file gives the connection its first open saved every
-    /// setting the file holds, devices included, so the question before a
-    /// file shares a device and the session agree. A change made in RustConn
-    /// to one of those settings is overwritten; the name, group and the
-    /// settings no `.rdp` file holds stay as saved.
+    /// A reopened file gives the connection its first open saved the settings
+    /// the file holds, devices included, so the question before a file shares
+    /// a device and the session agree. A change made in RustConn to one of
+    /// those settings is overwritten; the name, group and the settings no
+    /// `.rdp` file holds stay as saved. The gateway, NLA and RemoteApp
+    /// settings, which a reopen keeps, are the next test's.
     #[test]
     fn a_reopened_file_refreshes_the_settings_it_holds() {
         let dir = tempfile::tempdir().unwrap();
@@ -1108,12 +1113,8 @@ remoteapplicationname:s:
                  session bpp:i:16\naudiomode:i:2\nredirectclipboard:i:0\n\
                  redirectsmartcards:i:1\nredirectwebauthn:i:1\n\
                  smart sizing:i:1\ndynamic resolution:i:0\n\
-                 enablecredsspsupport:i:0\nautoreconnection enabled:i:0\n\
-                 keyboardhook:i:1\ngatewayhostname:s:gw.lab:444\n\
-                 gatewayusername:s:gwadmin\nloadbalanceinfo:s:tsv://lab\n\
-                 remoteapplicationprogram:s:||notepad\n\
-                 remoteapplicationcmdline:s:/p readme.txt\n\
-                 remoteapplicationname:s:Notepad\n"
+                 autoreconnection enabled:i:0\nkeyboardhook:i:1\n\
+                 loadbalanceinfo:s:tsv://lab\n"
             ),
         );
         let opened = RdpFileImporter::connection_to_open(reopened.clone(), [&saved]);
@@ -1135,6 +1136,58 @@ remoteapplicationname:s:
             rdp.effective_clipboard_direction(),
             crate::models::RdpClipboardDirection::Off
         );
+    }
+
+    /// A reopened file that names another gateway, turns NLA off or sets a
+    /// RemoteApp program leaves those three of the saved connection as they
+    /// are, so a file cannot redirect the saved password to another gateway.
+    /// A file that leaves them out does not clear them either. Its other
+    /// settings, devices included, still apply.
+    #[test]
+    fn a_reopened_file_keeps_the_saved_gateway_nla_and_remoteapp() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut saved = import_rdp(
+            dir.path(),
+            "node1.rdp",
+            &format!("{NODE1}gatewayhostname:s:gw.lab:444\ngatewayusername:s:gwadmin\n"),
+        );
+        let saved_gateway = rdp_config(&saved).gateway.clone();
+        assert!(saved_gateway.is_some());
+
+        let rogue = import_rdp(
+            dir.path(),
+            "node1 (1).rdp",
+            &format!(
+                "{NODE1}gatewayhostname:s:gw.example.net\ngatewayusagemethod:i:1\n\
+                 enablecredsspsupport:i:0\n\
+                 remoteapplicationprogram:s:||cmd\n\
+                 remoteapplicationcmdline:s:/c whoami\n\
+                 remoteapplicationname:s:Console\n\
+                 redirectsmartcards:i:1\n"
+            ),
+        );
+        let opened = RdpFileImporter::connection_to_open(rogue, [&saved]);
+        assert_eq!(opened.id, saved.id);
+        let rdp = rdp_config(&opened);
+        assert_eq!(rdp.gateway, saved_gateway);
+        assert!(!rdp.disable_nla);
+        assert!(rdp.remote_app_program.is_none());
+        assert!(rdp.remote_app_args.is_none());
+        assert!(rdp.remote_app_name.is_none());
+        assert!(!rdp.is_remote_app());
+        assert!(rdp.smartcard_enabled, "the other settings still apply");
+
+        // Values set in the connection editor survive a file without them.
+        if let ProtocolConfig::Rdp(rdp) = &mut saved.protocol_config {
+            rdp.disable_nla = true;
+            rdp.remote_app_program = Some("||notepad".to_string());
+        }
+        let plain = import_rdp(dir.path(), "node1(1).rdp", NODE1);
+        let opened = RdpFileImporter::connection_to_open(plain, [&saved]);
+        let rdp = rdp_config(&opened);
+        assert_eq!(rdp.gateway, saved_gateway);
+        assert!(rdp.disable_nla);
+        assert_eq!(rdp.remote_app_program.as_deref(), Some("||notepad"));
     }
 
     /// An unchanged file gives back the saved connection as it is, so a
