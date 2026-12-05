@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 01:31-0800\n"
+"POT-Creation-Date: 2026-12-05 05:31-0800\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Kazakh\n"
@@ -17,11 +17,28 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Generated-By: Babel 2.10.3\n"
 
-#: rustconn/src/alert.rs:15 rustconn/src/alert.rs:55 rustconn/src/alert.rs:66
-#: rustconn/src/app.rs:2523 rustconn/src/script_runner.rs:923
-#: rustconn/src/toast.rs:288
-msgid "OK"
-msgstr "OK"
+#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2345
+#: rustconn/src/dialogs/credential_transfer.rs:643
+#: rustconn/src/dialogs/credential_transfer.rs:652
+#: rustconn/src/dialogs/credential_transfer.rs:719
+#: rustconn/src/dialogs/export.rs:1163 rustconn/src/dialogs/history.rs:340
+#: rustconn/src/dialogs/import/sources.rs:710
+#: rustconn/src/dialogs/key_setup.rs:1037
+#: rustconn/src/dialogs/portable_passphrase_change.rs:376
+#: rustconn/src/dialogs/recording.rs:831 rustconn/src/dialogs/recording.rs:843
+#: rustconn/src/dialogs/settings/cloud_sync_tab.rs:238
+#: rustconn/src/dialogs/terminal_search.rs:149
+#: rustconn/src/dialogs/terminal_search.rs:151
+#: rustconn/src/dialogs/tunnel_builder/mod.rs:640
+#: rustconn/src/dialogs/widgets.rs:1140 rustconn/src/split_view/adapter.rs:1489
+#: rustconn/src/terminal/tab_menu.rs:730 rustconn/src/vault_ops.rs:65
+#: rustconn/src/window/mod.rs:591
+#: rustconn/src/window/network_tools/share.rs:260
+#: rustconn/src/window/network_tools/share.rs:622
+#: rustconn/src/window/network_tools/tftp.rs:204
+#: rustconn/src/window/theme_actions.rs:200
+msgid "Close"
+msgstr "Жабу"
 
 #: rustconn/src/alert.rs:34 rustconn/src/alert.rs:96
 #: rustconn/src/dialogs/ask_prompt.rs:150
@@ -71,9 +88,9 @@ msgstr "OK"
 #: rustconn/src/window/mod.rs:590
 #: rustconn/src/window/network_tools/remote_edit.rs:96
 #: rustconn/src/window/network_tools/remote_edit.rs:195
-#: rustconn/src/window/network_tools/share.rs:96
-#: rustconn/src/window/network_tools/share.rs:374
-#: rustconn/src/window/network_tools/share.rs:647
+#: rustconn/src/window/network_tools/share.rs:98
+#: rustconn/src/window/network_tools/share.rs:376
+#: rustconn/src/window/network_tools/share.rs:649
 #: rustconn/src/window/network_tools/tftp.rs:59
 #: rustconn/src/window/network_tools/tftp.rs:119
 #: rustconn/src/window/operations.rs:119 rustconn/src/window/operations.rs:604
@@ -87,6 +104,11 @@ msgstr "OK"
 #: rustconn/src/window/workspaces.rs:560
 msgid "Cancel"
 msgstr "Болдырмау"
+
+#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2523
+#: rustconn/src/script_runner.rs:923 rustconn/src/toast.rs:288
+msgid "OK"
+msgstr "OK"
 
 #: rustconn/src/alert.rs:74 rustconn/src/dialogs/connection/dialog/save.rs:828
 #: rustconn/src/dialogs/connection/dialog/save.rs:841
@@ -105,7 +127,7 @@ msgstr "Сақтамау"
 #: rustconn/src/dialogs/smart_folder.rs:82 rustconn/src/dialogs/snippet.rs:420
 #: rustconn/src/dialogs/template.rs:2843
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:194
-#: rustconn/src/dialogs/variables.rs:132 rustconn/src/dialogs/widgets.rs:1117
+#: rustconn/src/dialogs/variables.rs:132 rustconn/src/dialogs/widgets.rs:1141
 #: rustconn/src/sidebar/saved_searches.rs:221
 #: rustconn/src/window/edit_group.rs:50 rustconn/src/window/edit_group.rs:51
 #: rustconn/src/window/workspaces.rs:561
@@ -149,9 +171,9 @@ msgstr ""
 "{} таңдалды, бірақ ол әзірге құпия сөздерді сақтай алмайды: {}. "
 "Параметрлерді, содан кейін Құпияларды ашыңыз."
 
-#: rustconn/src/app.rs:2316 rustconn/src/window/edit_actions.rs:1920
-#: rustconn/src/window/edit_actions.rs:2059
-#: rustconn/src/window/edit_actions.rs:2087
+#: rustconn/src/app.rs:2316 rustconn/src/window/edit_actions.rs:1981
+#: rustconn/src/window/edit_actions.rs:2120
+#: rustconn/src/window/edit_actions.rs:2148
 msgid "Failed to open URL: {}"
 msgstr "URL ашу сәтсіз: {}"
 
@@ -177,28 +199,6 @@ msgstr ""
 #: rustconn/src/app.rs:2344 rustconn/src/dialogs/settings/mod.rs:405
 msgid "Debug Logging"
 msgstr "Жөндеу журналы"
-
-#: rustconn/src/app.rs:2345 rustconn/src/dialogs/credential_transfer.rs:643
-#: rustconn/src/dialogs/credential_transfer.rs:652
-#: rustconn/src/dialogs/credential_transfer.rs:719
-#: rustconn/src/dialogs/export.rs:1163 rustconn/src/dialogs/history.rs:340
-#: rustconn/src/dialogs/import/sources.rs:710
-#: rustconn/src/dialogs/key_setup.rs:1037
-#: rustconn/src/dialogs/portable_passphrase_change.rs:376
-#: rustconn/src/dialogs/recording.rs:831 rustconn/src/dialogs/recording.rs:843
-#: rustconn/src/dialogs/settings/cloud_sync_tab.rs:238
-#: rustconn/src/dialogs/terminal_search.rs:149
-#: rustconn/src/dialogs/terminal_search.rs:151
-#: rustconn/src/dialogs/tunnel_builder/mod.rs:640
-#: rustconn/src/dialogs/widgets.rs:1116 rustconn/src/split_view/adapter.rs:1489
-#: rustconn/src/terminal/tab_menu.rs:730 rustconn/src/vault_ops.rs:65
-#: rustconn/src/window/mod.rs:591
-#: rustconn/src/window/network_tools/share.rs:258
-#: rustconn/src/window/network_tools/share.rs:620
-#: rustconn/src/window/network_tools/tftp.rs:173
-#: rustconn/src/window/theme_actions.rs:200
-msgid "Close"
-msgstr "Жабу"
 
 #: rustconn/src/app.rs:2346 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
 msgid "Copy Command"
@@ -338,11 +338,11 @@ msgid "‘{}’ needs the following before it can connect."
 msgstr "«{}» қосылмастан бұрын келесіні қажет етеді."
 
 #: rustconn/src/dialogs/ask_prompt.rs:73 rustconn/src/dialogs/history.rs:105
-#: rustconn/src/dialogs/key_setup.rs:592 rustconn/src/dialogs/widgets.rs:1122
+#: rustconn/src/dialogs/key_setup.rs:592 rustconn/src/dialogs/widgets.rs:1146
 #: rustconn/src/sidebar_ui.rs:493 rustconn/src/smart_folder_ui.rs:448
 #: rustconn/src/window/edit_dialogs.rs:817
 #: rustconn/src/window/edit_dialogs.rs:818
-#: rustconn/src/window/network_tools/share.rs:648
+#: rustconn/src/window/network_tools/share.rs:650
 #: rustconn/src/window/startup.rs:398
 msgid "Connect"
 msgstr "Қосылу"
@@ -355,7 +355,7 @@ msgstr "Макрос мәліметтерін енгізіңіз"
 msgid "The command macro ‘{}’ needs the following before it can be sent."
 msgstr "«{}» пәрмен макросын жіберу алдында келесі қажет."
 
-#: rustconn/src/dialogs/ask_prompt.rs:95 rustconn/src/dialogs/widgets.rs:1123
+#: rustconn/src/dialogs/ask_prompt.rs:95 rustconn/src/dialogs/widgets.rs:1147
 #: rustconn/src/dialogs/wol.rs:45 rustconn/src/dialogs/wol.rs:46
 #: rustconn/src/window/sessions.rs:337
 msgid "Send"
@@ -397,7 +397,7 @@ msgstr "Жаңа кластер"
 #: rustconn/src/dialogs/snippet.rs:88 rustconn/src/dialogs/template.rs:147
 #: rustconn/src/dialogs/template.rs:148
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:191
-#: rustconn/src/dialogs/widgets.rs:1118
+#: rustconn/src/dialogs/widgets.rs:1142
 #: rustconn/src/window/connection_dialogs.rs:388
 #: rustconn/src/window/connection_dialogs.rs:389
 #: rustconn/src/window/operations.rs:605
@@ -584,7 +584,7 @@ msgstr "Жылдам қосылу"
 #: rustconn/src/dialogs/command_palette.rs:695
 #: rustconn/src/dialogs/import/mod.rs:62 rustconn/src/dialogs/import/mod.rs:63
 #: rustconn/src/dialogs/settings/cloud_sync_tab.rs:184
-#: rustconn/src/dialogs/shortcuts.rs:193 rustconn/src/dialogs/widgets.rs:1120
+#: rustconn/src/dialogs/shortcuts.rs:193 rustconn/src/dialogs/widgets.rs:1144
 #: rustconn/src/split_view/bridge.rs:2185
 #: rustconn/src/window/edit_group.rs:1011
 msgid "Import"
@@ -592,7 +592,7 @@ msgstr "Импорт"
 
 #: rustconn/src/dialogs/command_palette.rs:696
 #: rustconn/src/dialogs/export.rs:101 rustconn/src/dialogs/export.rs:102
-#: rustconn/src/dialogs/shortcuts.rs:194 rustconn/src/dialogs/widgets.rs:1119
+#: rustconn/src/dialogs/shortcuts.rs:194 rustconn/src/dialogs/widgets.rs:1143
 msgid "Export"
 msgstr "Экспорт"
 
@@ -656,6 +656,8 @@ msgstr "Сеансты бөлісу (тек оқу)"
 #: rustconn/src/dialogs/command_palette.rs:709
 #: rustconn/src/terminal/tab_menu.rs:1593
 #: rustconn/src/terminal/tab_menu_hosted.rs:202
+#: rustconn/src/window/network_tools/share.rs:258
+#: rustconn/src/window/network_tools/share.rs:621
 msgid "Stop Sharing"
 msgstr "Бөлісуді тоқтату"
 
@@ -802,7 +804,7 @@ msgid "Detect terminal output activity or silence"
 msgstr "Терминал шығысының белсенділігін немесе тыныштығын анықтау"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:352
-#: rustconn/src/dialogs/connection/web.rs:225
+#: rustconn/src/dialogs/connection/web.rs:229
 msgid "Mode"
 msgstr "Режим"
 
@@ -2469,7 +2471,7 @@ msgstr "Аутентификация"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:242
 #: rustconn/src/dialogs/connection/general_tab.rs:263
-#: rustconn/src/dialogs/connection/web.rs:148
+#: rustconn/src/dialogs/connection/web.rs:150
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:124
 #: rustconn/src/dialogs/export.rs:407 rustconn/src/dialogs/template.rs:584
 #: rustconn/src/split_view/bridge.rs:1932
@@ -4533,15 +4535,36 @@ msgstr "Ендірілген браузер баптаулары"
 msgid "Settings applied when using the embedded browser"
 msgstr "Ендірілген браузерді пайдаланғанда қолданылатын баптаулар"
 
-#: rustconn/src/dialogs/connection/web.rs:97
+#: rustconn/src/dialogs/connection/web.rs:91
+msgid "JavaScript"
+msgstr "JavaScript"
+
+#: rustconn/src/dialogs/connection/web.rs:93
+msgid "Enable or disable JavaScript execution in the embedded browser"
+msgstr "Ендірілген браузерде JavaScript орындалуын қосу немесе өшіру"
+
+#: rustconn/src/dialogs/connection/web.rs:99
 msgid "User Agent"
 msgstr "User Agent"
 
-#: rustconn/src/dialogs/connection/web.rs:120
+#: rustconn/src/dialogs/connection/web.rs:107
+msgid "Navigation Toolbar"
+msgstr "Навигация тақтасы"
+
+#: rustconn/src/dialogs/connection/web.rs:109
+msgid ""
+"Turn off to remove the floating toolbar and its reveal arrow. Keyboard "
+"shortcuts for back, forward, reload and zoom still work."
+msgstr ""
+"Қалқымалы құралдар тақтасын және оның ашу көрсеткісін алып тастау үшін "
+"өшіріңіз. Артқа, алға, қайта жүктеу және масштаб пернетақта тіркесімдері "
+"бұрынғыдай жұмыс істейді."
+
+#: rustconn/src/dialogs/connection/web.rs:122
 msgid "SOCKS5 Proxy"
 msgstr "SOCKS5 прокси"
 
-#: rustconn/src/dialogs/connection/web.rs:122
+#: rustconn/src/dialogs/connection/web.rs:124
 msgid ""
 "Browse through a SOCKS5 proxy: one RustConn opens over an SSH connection, or "
 "an existing one, not both. Enter an existing proxy's address as host:port. "
@@ -4553,31 +4576,39 @@ msgstr ""
 "енгізіңіз. Кіруді талап етсе, пайдаланушы атын және құпия сөз сақталған "
 "құпия айнымалыны енгізіңіз."
 
-#: rustconn/src/dialogs/connection/web.rs:137
+#: rustconn/src/dialogs/connection/web.rs:139
 msgid "Tunnel Through SSH"
 msgstr "SSH арқылы тунель"
 
-#: rustconn/src/dialogs/connection/web.rs:139
+#: rustconn/src/dialogs/connection/web.rs:141
 msgid "Browse via a SOCKS proxy over the chosen SSH connection"
 msgstr "Таңдалған SSH қосылымы арқылы SOCKS проксимен шолу"
 
-#: rustconn/src/dialogs/connection/web.rs:146
+#: rustconn/src/dialogs/connection/web.rs:148
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:797
 #: rustconn/src/window/copy_field_actions.rs:81
 msgid "Address"
 msgstr "Мекенжай"
 
-#: rustconn/src/dialogs/connection/web.rs:151
+#: rustconn/src/dialogs/connection/web.rs:153
 msgid "Password Variable"
 msgstr "Құпия сөз айнымалысы"
 
-#: rustconn/src/dialogs/connection/web.rs:158
+#: rustconn/src/dialogs/connection/web.rs:160
 #: rustconn/src/dialogs/settings/monitoring_tab.rs:58
 #: rustconn/src/dialogs/tunnel_builder/step_connection.rs:71
 msgid "General"
 msgstr "Жалпы"
 
-#: rustconn/src/dialogs/connection/web.rs:226
+#: rustconn/src/dialogs/connection/web.rs:163
+msgid "Private / Incognito Mode"
+msgstr "Жеке / Инкогнито режимі"
+
+#: rustconn/src/dialogs/connection/web.rs:165
+msgid "Open URL in a private browsing window (Firefox, Chrome, Brave)"
+msgstr "URL-ді жеке шолу терезесінде ашу (Firefox, Chrome, Brave)"
+
+#: rustconn/src/dialogs/connection/web.rs:230
 msgid "How the URL is opened"
 msgstr "URL қалай ашылады"
 
@@ -5100,7 +5131,7 @@ msgstr "Тасымалды файлдың құпия тіркесі"
 #: rustconn/src/dialogs/credential_transfer.rs:458
 #: rustconn/src/dialogs/install_client.rs:283
 #: rustconn/src/dialogs/install_client.rs:293
-#: rustconn/src/dialogs/shortcuts.rs:208 rustconn/src/dialogs/widgets.rs:1121
+#: rustconn/src/dialogs/shortcuts.rs:208 rustconn/src/dialogs/widgets.rs:1145
 #: rustconn/src/embedded_rdp/mod.rs:651 rustconn/src/embedded_vnc/ui.rs:51
 #: rustconn/src/sidebar_ui.rs:306 rustconn/src/terminal/config.rs:326
 msgid "Copy"
@@ -5528,8 +5559,8 @@ msgstr "Экспорт аяқталды"
 #: rustconn/src/dialogs/import/sources.rs:1343
 #: rustconn/src/dialogs/import/sources.rs:1429
 #: rustconn/src/dialogs/import/sources.rs:1545
-#: rustconn/src/dialogs/import/sources.rs:1699
-#: rustconn/src/dialogs/widgets.rs:1125
+#: rustconn/src/dialogs/import/sources.rs:1700
+#: rustconn/src/dialogs/widgets.rs:1149
 msgid "Done"
 msgstr "Дайын"
 
@@ -6177,7 +6208,7 @@ msgid "Virt-Viewer"
 msgstr "Virt-Viewer"
 
 #: rustconn/src/dialogs/import/sources.rs:263
-#: rustconn/src/dialogs/import/sources.rs:1665
+#: rustconn/src/dialogs/import/sources.rs:1666
 msgid "Multiple Files"
 msgstr "Бірнеше файл"
 
@@ -6329,19 +6360,19 @@ msgstr "CSV файлдары (*.csv, *.tsv)"
 msgid "Select Files to Import"
 msgstr "Импорттау үшін файлдарды таңдаңыз"
 
-#: rustconn/src/dialogs/import/sources.rs:1596
+#: rustconn/src/dialogs/import/sources.rs:1597
 msgid "All supported formats"
 msgstr "Барлық қолдау көрсетілетін пішімдер"
 
-#: rustconn/src/dialogs/import/sources.rs:1635
+#: rustconn/src/dialogs/import/sources.rs:1636
 msgid "Importing from {} files…"
 msgstr "{} файлдан импорттау…"
 
-#: rustconn/src/dialogs/import/sources.rs:1653
+#: rustconn/src/dialogs/import/sources.rs:1654
 msgid "Importing {}…"
 msgstr "{} импорттау…"
 
-#: rustconn/src/dialogs/import/sources.rs:1674
+#: rustconn/src/dialogs/import/sources.rs:1675
 msgid ""
 "Imported {} connection(s) and {} group(s) from {} files ({} errors).\n"
 "Connections will be added to 'Multiple Files Import' group."
@@ -6349,7 +6380,7 @@ msgstr ""
 "Импортталды: {} қосылым және {} топ, {} файлдан ({} қате).\n"
 "Қосылымдар 'Multiple Files Import' тобына қосылады."
 
-#: rustconn/src/dialogs/import/sources.rs:1684
+#: rustconn/src/dialogs/import/sources.rs:1685
 msgid ""
 "Imported {} connection(s) and {} group(s) from {} files.\n"
 "Connections will be added to 'Multiple Files Import' group."
@@ -7511,7 +7542,7 @@ msgstr "Бұл жазба файлдарын дискіден біржола ж�
 #: rustconn/src/dialogs/workspace.rs:304
 #: rustconn/src/sidebar/saved_searches.rs:265 rustconn/src/sidebar_ui.rs:700
 #: rustconn/src/smart_folder_ui.rs:416 rustconn/src/smart_folder_ui.rs:476
-#: rustconn/src/window/clusters.rs:631 rustconn/src/window/edit_actions.rs:586
+#: rustconn/src/window/clusters.rs:631 rustconn/src/window/edit_actions.rs:591
 #: rustconn/src/window/key_setup.rs:1023 rustconn/src/window/operations.rs:174
 #: rustconn/src/window/smart_folders.rs:173 rustconn/src/window/snippets.rs:449
 #: rustconn/src/window/snippets.rs:511 rustconn/src/window/templates.rs:151
@@ -7726,6 +7757,10 @@ msgstr "«{}» скрипті жойылды"
 #: rustconn/src/dialogs/script.rs:854
 msgid "Could not delete script"
 msgstr "Скриптті жою мүмкін болмады"
+
+#: rustconn/src/dialogs/script_reference.rs:253
+msgid "RustConn Script Language"
+msgstr "RustConn скрипт тілі"
 
 #: rustconn/src/dialogs/settings/clients_tab.rs:69
 msgid "SSH Client"
@@ -9274,13 +9309,13 @@ msgid "Token loaded from keyring"
 msgstr "Токен кілт тізбегінен жүктелді"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:2763
-#: rustconn/src/dialogs/widgets.rs:1062 rustconn/src/dialogs/widgets.rs:1067
-#: rustconn/src/dialogs/widgets.rs:1079
+#: rustconn/src/dialogs/widgets.rs:1086 rustconn/src/dialogs/widgets.rs:1091
+#: rustconn/src/dialogs/widgets.rs:1103
 msgid "Select KeePass Database"
 msgstr "KeePass дерекқорын таңдау"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:2769
-#: rustconn/src/dialogs/widgets.rs:1075
+#: rustconn/src/dialogs/widgets.rs:1099
 msgid "KeePass Database (*.kdbx)"
 msgstr "KeePass дерекқоры (*.kdbx)"
 
@@ -10994,7 +11029,7 @@ msgid "Edit"
 msgstr "Өңдеу"
 
 #: rustconn/src/dialogs/template_manager.rs:118
-#: rustconn/src/dialogs/widgets.rs:1124
+#: rustconn/src/dialogs/widgets.rs:1148
 msgid "Use Template"
 msgstr "Үлгіні пайдалану"
 
@@ -11582,15 +11617,15 @@ msgstr "{} төмен жылжыту"
 msgid "Remove {}"
 msgstr "{} жою"
 
-#: rustconn/src/dialogs/widgets.rs:983
+#: rustconn/src/dialogs/widgets.rs:1007
 msgid "Underline colour (#RRGGBB)"
 msgstr "Асты сызу түсі (#RRGGBB)"
 
-#: rustconn/src/dialogs/widgets.rs:989
+#: rustconn/src/dialogs/widgets.rs:1013
 msgid "Background colour (#RRGGBB)"
 msgstr "Фон түсі (#RRGGBB)"
 
-#: rustconn/src/dialogs/widgets.rs:996
+#: rustconn/src/dialogs/widgets.rs:1020
 msgid ""
 "Hexadecimal colour such as #00AAFF, drawn as an underline under the match. "
 "Leave empty for none. To recolour the text itself, give the connection an "
@@ -11600,38 +11635,9 @@ msgstr ""
 "сызбау үшін бос қалдырыңыз. Мәтіннің өз түсін өзгерту үшін қосылымға "
 "ChromaTerm сияқты шығыс сүзгісін тағайындаңыз."
 
-#: rustconn/src/dialogs/widgets.rs:1003
+#: rustconn/src/dialogs/widgets.rs:1027
 msgid "Hexadecimal colour such as #402020. Leave empty for no background."
 msgstr "Он алтылық түс, мысалы #402020. Фонды қоспау үшін бос қалдырыңыз."
-
-#: rustconn/src/dialogs/widgets.rs:1136
-msgid "JavaScript"
-msgstr "JavaScript"
-
-#: rustconn/src/dialogs/widgets.rs:1137
-msgid "Enable or disable JavaScript execution in the embedded browser"
-msgstr "Ендірілген браузерде JavaScript орындалуын қосу немесе өшіру"
-
-#: rustconn/src/dialogs/widgets.rs:1138
-msgid "Navigation Toolbar"
-msgstr "Навигация тақтасы"
-
-#: rustconn/src/dialogs/widgets.rs:1140
-msgid ""
-"Turn off to remove the floating toolbar and its reveal arrow. Keyboard "
-"shortcuts for back, forward, reload and zoom still work."
-msgstr ""
-"Қалқымалы құралдар тақтасын және оның ашу көрсеткісін алып тастау үшін "
-"өшіріңіз. Артқа, алға, қайта жүктеу және масштаб пернетақта тіркесімдері "
-"бұрынғыдай жұмыс істейді."
-
-#: rustconn/src/dialogs/widgets.rs:1142
-msgid "Private / Incognito Mode"
-msgstr "Жеке / Инкогнито режимі"
-
-#: rustconn/src/dialogs/widgets.rs:1143
-msgid "Open URL in a private browsing window (Firefox, Chrome, Brave)"
-msgstr "URL-ді жеке шолу терезесінде ашу (Firefox, Chrome, Brave)"
 
 #: rustconn/src/dialogs/wol.rs:66
 msgid "Pick a connection with WoL configured"
@@ -11728,7 +11734,7 @@ msgid "{} connections"
 msgstr "{} қосылым"
 
 #: rustconn/src/embedded.rs:66 rustconn/src/embedded_vnc/ui.rs:367
-#: rustconn/src/session/vnc.rs:243
+#: rustconn/src/session/vnc.rs:245
 msgid "Connecting…"
 msgstr "Қосылуда…"
 
@@ -12540,7 +12546,7 @@ msgstr "RDP іске қосылуда…"
 msgid "RDP session running in external window"
 msgstr "RDP сеансы сыртқы терезеде жұмыс істеуде"
 
-#: rustconn/src/embedded_rdp/ui.rs:185 rustconn/src/session/vnc.rs:345
+#: rustconn/src/embedded_rdp/ui.rs:185 rustconn/src/session/vnc.rs:349
 #: rustconn/src/sidebar/view.rs:903 rustconn/src/window/remote_script.rs:589
 #: rustconn/src/window/session_start.rs:546
 #: rustconn/src/window/session_start.rs:674
@@ -12574,16 +12580,16 @@ msgid "Using external viewer (unsupported encryption)"
 msgstr "Сыртқы көрсеткіш қолданылуда (қолдау көрсетілмейтін шифрлау)"
 
 #: rustconn/src/embedded_vnc/ui.rs:366 rustconn/src/embedded_web/mod.rs:373
-#: rustconn/src/embedded_web/mod.rs:596 rustconn/src/session/vnc.rs:102
-#: rustconn/src/session/vnc.rs:441
+#: rustconn/src/embedded_web/mod.rs:596 rustconn/src/session/vnc.rs:104
+#: rustconn/src/session/vnc.rs:445
 msgid "Disconnected"
 msgstr "Ажыратылған"
 
-#: rustconn/src/embedded_vnc/ui.rs:369 rustconn/src/session/vnc.rs:330
+#: rustconn/src/embedded_vnc/ui.rs:369 rustconn/src/session/vnc.rs:334
 msgid "Session running in external window"
 msgstr "Сеанс сыртқы терезеде жұмыс істеуде"
 
-#: rustconn/src/embedded_vnc/ui.rs:372 rustconn/src/session/vnc.rs:202
+#: rustconn/src/embedded_vnc/ui.rs:372 rustconn/src/session/vnc.rs:204
 msgid "Connection error"
 msgstr "Қосылу қатесі"
 
@@ -12925,6 +12931,33 @@ msgstr "«{}» скриптін іске қосу мүмкін болмады: {
 msgid "Auto-run script “{}” could not be loaded: {}"
 msgstr "«{}» автоіске қосу скриптін жүктеу мүмкін болмады: {}"
 
+#: rustconn/src/session/vnc.rs:557 rustconn/src/window/protocols.rs:1641
+#: rustconn/src/window/rdp_vnc.rs:1663
+msgid "No VNC viewer found. Install TigerVNC or Remmina."
+msgstr "VNC көрушісі табылмады. TigerVNC немесе Remmina орнатыңыз."
+
+#: rustconn/src/session/vnc.rs:566
+msgid "No VNC viewer found. {}"
+msgstr "VNC көрушісі табылмады. {}"
+
+#: rustconn/src/session/vnc.rs:569
+msgid "No VNC viewer found. Install one with: {}"
+msgstr "VNC көрушісі табылмады. Оны орнату үшін мынаны орындаңыз: {}"
+
+#: rustconn/src/session/vnc.rs:580
+msgid ""
+"Install tigervnc-viewer (tigervnc) package. Alternatives: gvncviewer, "
+"remmina, krdc"
+msgstr ""
+"tigervnc-viewer (tigervnc) дестесін орнатыңыз. Баламалары: gvncviewer, "
+"remmina, krdc"
+
+#: rustconn/src/session/vnc.rs:581
+msgid "Install a VNC viewer (RealVNC or TigerVNC), or use macOS Screen Sharing"
+msgstr ""
+"VNC көрушісін (RealVNC немесе TigerVNC) орнатыңыз немесе macOS экранын "
+"бөлісу құралын (Screen Sharing) пайдаланыңыз"
+
 #: rustconn/src/session_group_window.rs:186
 msgid "Show Tabs"
 msgstr "Қойындыларды көрсету"
@@ -13073,7 +13106,7 @@ msgid "Saved searches"
 msgstr "Сақталған іздеулер"
 
 #: rustconn/src/sidebar/saved_searches.rs:49
-msgid "Save current search…"
+msgid "Save Current Search…"
 msgstr "Ағымдағы іздеуді сақтау…"
 
 #: rustconn/src/sidebar/saved_searches.rs:109
@@ -13299,7 +13332,7 @@ msgstr "Бақылауды тоқтату"
 msgid "Delete Permanently…"
 msgstr "Біржола жою…"
 
-#: rustconn/src/sidebar_ui.rs:743 rustconn/src/window/edit_actions.rs:498
+#: rustconn/src/sidebar_ui.rs:743 rustconn/src/window/edit_actions.rs:503
 msgid "Empty Trash"
 msgstr "Себетті босату"
 
@@ -13957,6 +13990,10 @@ msgstr "Жылдам қосылу…"
 msgid "{} Active Session(s)"
 msgstr "{} белсенді сеанс"
 
+#: rustconn/src/utils.rs:231
+msgid "An internal error interrupted the operation"
+msgstr "Ішкі қате әрекетті үзіп тастады"
+
 #: rustconn/src/vault_ops.rs:50 rustconn/src/window/settings_glue.rs:400
 msgid "Passphrase Does Not Open the Portable File"
 msgstr "Құпия фраза тасымалды файлды ашпайды"
@@ -14474,7 +14511,7 @@ msgstr "'{}' үшін қойма жазбасы табылмады. Сізден
 
 #: rustconn/src/window/credentials.rs:1078
 #: rustconn/src/window/credentials.rs:1314
-#: rustconn/src/window/edit_actions.rs:2521
+#: rustconn/src/window/edit_actions.rs:2582
 msgid "Connection failed. Host unreachable."
 msgstr "Қосылу сәтсіз. Хост қолжетімсіз."
 
@@ -14525,11 +14562,11 @@ msgstr "Топтық тарату өшірілді — пернелер тек �
 msgid "Tab Broadcast needs two or more terminal tabs"
 msgstr "Топтық тарату үшін екі немесе одан көп терминал қойындысы қажет"
 
-#: rustconn/src/window/edit_actions.rs:391
+#: rustconn/src/window/edit_actions.rs:396
 msgid "Item Not Restored"
 msgstr "Элемент қалпына келтірілмеді"
 
-#: rustconn/src/window/edit_actions.rs:393
+#: rustconn/src/window/edit_actions.rs:398
 msgid ""
 "The item could not be restored: {}. It may have been restored already, or "
 "removed when the Trash was emptied."
@@ -14537,36 +14574,36 @@ msgstr ""
 "Элементті қалпына келтіру мүмкін болмады: {}. Ол бұрын қалпына келтірілген "
 "немесе себет босатылғанда жойылған болуы мүмкін."
 
-#: rustconn/src/window/edit_actions.rs:412
+#: rustconn/src/window/edit_actions.rs:417
 msgid "Item restored"
 msgstr "Элемент қалпына келтірілді"
 
-#: rustconn/src/window/edit_actions.rs:460
+#: rustconn/src/window/edit_actions.rs:465
 msgid "Restored {} item(s)"
 msgstr "{} элемент қалпына келтірілді"
 
-#: rustconn/src/window/edit_actions.rs:466
+#: rustconn/src/window/edit_actions.rs:471
 msgid "Restored {} of {} item(s)"
 msgstr "{} / {} элемент қалпына келтірілді"
 
-#: rustconn/src/window/edit_actions.rs:494
+#: rustconn/src/window/edit_actions.rs:499
 msgid "Empty trash?"
 msgstr "Себетті босату керек пе?"
 
-#: rustconn/src/window/edit_actions.rs:496
+#: rustconn/src/window/edit_actions.rs:501
 msgid "Deleted items will be removed permanently. This cannot be undone."
 msgstr ""
 "Жойылған элементтер біржола өшіріледі. Бұл әрекетті болдырмау мүмкін емес."
 
-#: rustconn/src/window/edit_actions.rs:520
+#: rustconn/src/window/edit_actions.rs:525
 msgid "Trash emptied"
 msgstr "Себет босатылды"
 
-#: rustconn/src/window/edit_actions.rs:528
+#: rustconn/src/window/edit_actions.rs:533
 msgid "Failed to empty trash: {}"
 msgstr "Себетті босату мүмкін болмады: {}"
 
-#: rustconn/src/window/edit_actions.rs:571
+#: rustconn/src/window/edit_actions.rs:576
 msgid ""
 "“{}” will be removed together with its saved password, if any. This cannot "
 "be undone."
@@ -14574,7 +14611,7 @@ msgstr ""
 "«{}» сақталған құпиясөзімен (бар болса) бірге жойылады. Бұл әрекетті "
 "болдырмау мүмкін емес."
 
-#: rustconn/src/window/edit_actions.rs:575
+#: rustconn/src/window/edit_actions.rs:580
 msgid ""
 "The group “{}” will be removed together with its saved password, if any. Its "
 "connections stay in the trash. This cannot be undone."
@@ -14582,67 +14619,67 @@ msgstr ""
 "«{}» тобы сақталған құпиясөзімен (бар болса) бірге жойылады. Оның "
 "қосылымдары себетте қалады. Бұл әрекетті болдырмау мүмкін емес."
 
-#: rustconn/src/window/edit_actions.rs:584
+#: rustconn/src/window/edit_actions.rs:589
 msgid "Delete permanently?"
 msgstr "Біржола жою керек пе?"
 
-#: rustconn/src/window/edit_actions.rs:606
+#: rustconn/src/window/edit_actions.rs:611
 msgid "Deleted permanently"
 msgstr "Біржола жойылды"
 
-#: rustconn/src/window/edit_actions.rs:616
+#: rustconn/src/window/edit_actions.rs:621
 msgid "Failed to delete permanently: {}"
 msgstr "Біржола жою мүмкін болмады: {}"
 
-#: rustconn/src/window/edit_actions.rs:715
+#: rustconn/src/window/edit_actions.rs:720
 msgid "No Wake-on-LAN configured. Edit the connection to set a MAC address."
 msgstr "Wake-on-LAN бапталмаған. MAC-мекенжайын орнату үшін қосылымды өңдеңіз."
 
-#: rustconn/src/window/edit_actions.rs:743
+#: rustconn/src/window/edit_actions.rs:748
 msgid "Wake-on-LAN sent to {} — waiting for host to come online…"
 msgstr "Wake-on-LAN {} адресіне жіберілді — хосттың желіге шығуын күтуде…"
 
-#: rustconn/src/window/edit_actions.rs:784
+#: rustconn/src/window/edit_actions.rs:789
 msgid "{} is online — connecting…"
 msgstr "{} желіде — қосылуда…"
 
-#: rustconn/src/window/edit_actions.rs:799
+#: rustconn/src/window/edit_actions.rs:804
 msgid "{} did not come online after WoL"
 msgstr "{} WoL кейін желіге шықпады"
 
-#: rustconn/src/window/edit_actions.rs:811
+#: rustconn/src/window/edit_actions.rs:816
 msgid "Failed to send Wake-on-LAN packet. Check network permissions."
 msgstr "Wake-on-LAN пакетін жіберу сәтсіз. Желі рұқсаттарын тексеріңіз."
 
-#: rustconn/src/window/edit_actions.rs:846
+#: rustconn/src/window/edit_actions.rs:851
 msgid "Checking if {} is online…"
 msgstr "{} желіде ме тексерілуде…"
 
-#: rustconn/src/window/edit_actions.rs:877
+#: rustconn/src/window/edit_actions.rs:882
 msgid "{} is online"
 msgstr "{} желіде"
 
-#: rustconn/src/window/edit_actions.rs:892
+#: rustconn/src/window/edit_actions.rs:897
 msgid "{} did not come online within timeout"
 msgstr "{} уақыт шегінде желіге шықпады"
 
-#: rustconn/src/window/edit_actions.rs:899
+#: rustconn/src/window/edit_actions.rs:904
 msgid "Host check failed: {}"
 msgstr "Хост тексеруі сәтсіз: {}"
 
-#: rustconn/src/window/edit_actions.rs:1031
+#: rustconn/src/window/edit_actions.rs:1036
 msgid "This connection type cannot host a SOCKS tunnel"
 msgstr "Бұл қосылым түрі SOCKS туннелін қолдамайды"
 
-#: rustconn/src/window/edit_actions.rs:1052
+#: rustconn/src/window/edit_actions.rs:1057
 msgid "application is busy"
 msgstr "қолданба бос емес"
 
-#: rustconn/src/window/edit_actions.rs:1055
+#: rustconn/src/window/edit_actions.rs:1060
 msgid "the SSH connection it tunnels through is gone"
 msgstr "тунель өтетін SSH қосылымы жоқ"
 
-#: rustconn/src/window/edit_actions.rs:1189
+#: rustconn/src/window/edit_actions.rs:1194
 msgid ""
 "The SOCKS proxy password variable ‘{}’ is not secret, so it was not used. "
 "Mark it as secret in Global Variables."
@@ -14650,29 +14687,29 @@ msgstr ""
 "SOCKS прокси құпия сөзінің ‘{}’ айнымалысы құпия емес, сондықтан ол "
 "пайдаланылмады. Оны Жаһандық айнымалыларда құпия деп белгілеңіз."
 
-#: rustconn/src/window/edit_actions.rs:1195
+#: rustconn/src/window/edit_actions.rs:1200
 msgid "The SOCKS proxy password variable ‘{}’ has no value"
 msgstr "SOCKS прокси құпия сөзінің ‘{}’ айнымалысында мән жоқ"
 
-#: rustconn/src/window/edit_actions.rs:1202
+#: rustconn/src/window/edit_actions.rs:1207
 msgid "Could not start the SOCKS relay: {}"
 msgstr "SOCKS релесін іске қосу мүмкін болмады: {}"
 
-#: rustconn/src/window/edit_actions.rs:1455
-#: rustconn/src/window/edit_actions.rs:1589
-#: rustconn/src/window/edit_actions.rs:1848
-#: rustconn/src/window/edit_actions.rs:1957
+#: rustconn/src/window/edit_actions.rs:1476
+#: rustconn/src/window/edit_actions.rs:1650
+#: rustconn/src/window/edit_actions.rs:1909
+#: rustconn/src/window/edit_actions.rs:2018
 #: rustconn/src/window/protocols.rs:1515 rustconn/src/window/protocols.rs:1584
 #: rustconn/src/window/protocols.rs:2584
 msgid "Could not open the SSH tunnel: {}"
 msgstr "SSH тунелін ашу мүмкін болмады: {}"
 
-#: rustconn/src/window/edit_actions.rs:1468
-#: rustconn/src/window/edit_actions.rs:1568
+#: rustconn/src/window/edit_actions.rs:1489
+#: rustconn/src/window/edit_actions.rs:1629
 msgid "Starting the tunnel…"
 msgstr "Тунель іске қосылуда…"
 
-#: rustconn/src/window/edit_actions.rs:1528
+#: rustconn/src/window/edit_actions.rs:1577
 msgid ""
 "The tunnelled browser command ‘{}’ can't use a proxy; opening the embedded "
 "browser instead. Set a Chromium-based browser or Firefox in Settings to use "
@@ -14682,7 +14719,7 @@ msgstr ""
 "ендірілген браузер ашылады. Сыртқы браузер үшін Параметрлерде Chromium "
 "негізіндегі браузерді немесе Firefox-ты орнатыңыз."
 
-#: rustconn/src/window/edit_actions.rs:1532
+#: rustconn/src/window/edit_actions.rs:1581
 msgid ""
 "The tunnelled browser command ‘{}’ is not a Chromium-based browser. Only "
 "Chromium-family browsers can be proxied through the tunnel; set a chromium/"
@@ -14692,7 +14729,7 @@ msgstr ""
 "арқылы тек Chromium тобының браузерлерін проксилеуге болады; Баптауларда "
 "chromium/chrome/brave/vivaldi/edge пәрменін көрсетіңіз."
 
-#: rustconn/src/window/edit_actions.rs:1538
+#: rustconn/src/window/edit_actions.rs:1587
 msgid ""
 "The tunnelled browser command ‘{}’ was not found on PATH; opening the "
 "embedded browser instead. Check the command in Settings, or clear it to auto-"
@@ -14702,7 +14739,7 @@ msgstr ""
 "браузер ашылуда. Баптаулардағы пәрменді тексеріңіз немесе браузерді "
 "автоанықтау үшін оны тазалаңыз."
 
-#: rustconn/src/window/edit_actions.rs:1542
+#: rustconn/src/window/edit_actions.rs:1591
 msgid ""
 "The tunnelled browser command ‘{}’ was not found on PATH. Check the command "
 "in Settings, or clear it to auto-detect a browser."
@@ -14710,7 +14747,7 @@ msgstr ""
 "Туннельдік браузер пәрмені ‘{}’ PATH ішінен табылмады. Баптаулардағы "
 "пәрменді тексеріңіз немесе браузерді автоанықтау үшін оны тазалаңыз."
 
-#: rustconn/src/window/edit_actions.rs:1548
+#: rustconn/src/window/edit_actions.rs:1597
 msgid ""
 "No Chromium-based browser found; opening the embedded browser instead. "
 "Install a Chromium-based browser to tunnel an external one."
@@ -14719,7 +14756,7 @@ msgstr ""
 "ашылуда. Сыртқы браузерді туннельдеу үшін Chromium негізіндегі браузерді "
 "орнатыңыз."
 
-#: rustconn/src/window/edit_actions.rs:1551
+#: rustconn/src/window/edit_actions.rs:1600
 msgid ""
 "No Chromium-based browser found. Install a Chromium-based browser, or use a "
 "build with the embedded browser, to open a tunnelled browser."
@@ -14728,26 +14765,26 @@ msgstr ""
 "Chromium негізіндегі браузерді орнатыңыз немесе кірістірілген браузері бар "
 "құрастырманы пайдаланыңыз."
 
-#: rustconn/src/window/edit_actions.rs:1659
-#: rustconn/src/window/edit_actions.rs:1682
-#: rustconn/src/window/edit_actions.rs:1735
+#: rustconn/src/window/edit_actions.rs:1720
+#: rustconn/src/window/edit_actions.rs:1743
+#: rustconn/src/window/edit_actions.rs:1796
 msgid "Failed to open browser: {}"
 msgstr "Браузерді ашу мүмкін болмады: {}"
 
-#: rustconn/src/window/edit_actions.rs:1677
+#: rustconn/src/window/edit_actions.rs:1738
 msgid "Opened a tunnelled browser"
 msgstr "Тунельделген браузер ашылды"
 
-#: rustconn/src/window/edit_actions.rs:1712
+#: rustconn/src/window/edit_actions.rs:1773
 msgid "{} (tunnel)"
 msgstr "{} (тунель)"
 
-#: rustconn/src/window/edit_actions.rs:1726
-#: rustconn/src/window/edit_actions.rs:1888
+#: rustconn/src/window/edit_actions.rs:1787
+#: rustconn/src/window/edit_actions.rs:1949
 msgid "Could not open the page: {}"
 msgstr "Бетті ашу мүмкін болмады: {}"
 
-#: rustconn/src/window/edit_actions.rs:1982
+#: rustconn/src/window/edit_actions.rs:2043
 msgid ""
 "This browser can't use a proxy, so the page was not opened. Use a Chromium-"
 "based browser, Firefox or the embedded browser."
@@ -14755,12 +14792,12 @@ msgstr ""
 "Бұл браузер проксиді пайдалана алмайды, сондықтан бет ашылмады. Chromium "
 "негізіндегі браузерді, Firefox-ты немесе ендірілген браузерді пайдаланыңыз."
 
-#: rustconn/src/window/edit_actions.rs:2048
-#: rustconn/src/window/edit_actions.rs:2101
+#: rustconn/src/window/edit_actions.rs:2109
+#: rustconn/src/window/edit_actions.rs:2162
 msgid "Opened in browser"
 msgstr "Браузерде ашылды"
 
-#: rustconn/src/window/edit_actions.rs:2073
+#: rustconn/src/window/edit_actions.rs:2134
 msgid ""
 "No browser that can use a proxy was found, so the page was not opened. "
 "Install Chromium or Firefox, or use the embedded browser."
@@ -14768,26 +14805,26 @@ msgstr ""
 "Проксиді пайдалана алатын браузер табылмады, сондықтан бет ашылмады. "
 "Chromium немесе Firefox орнатыңыз, не ендірілген браузерді пайдаланыңыз."
 
-#: rustconn/src/window/edit_actions.rs:2254
+#: rustconn/src/window/edit_actions.rs:2315
 msgid "SSH agent not running. Run 'eval $(ssh-agent)' and retry."
 msgstr "SSH агенті іске қосылмаған. «eval $(ssh-agent)» орындап, қайталаңыз."
 
-#: rustconn/src/window/edit_actions.rs:2265
-#: rustconn/src/window/edit_actions.rs:2589
+#: rustconn/src/window/edit_actions.rs:2326
+#: rustconn/src/window/edit_actions.rs:2650
 msgid "Could not check whether the SSH agent holds the key. Opening mc anyway."
 msgstr ""
 "SSH агентінде кілт бар-жоғын тексеру мүмкін болмады. mc бәрібір ашылады."
 
-#: rustconn/src/window/edit_actions.rs:2271
+#: rustconn/src/window/edit_actions.rs:2332
 msgid "SSH key not available"
 msgstr "SSH кілті қолжетімсіз"
 
-#: rustconn/src/window/edit_actions.rs:2292 rustconn/src/window/mc_launch.rs:62
+#: rustconn/src/window/edit_actions.rs:2353 rustconn/src/window/mc_launch.rs:62
 msgid "SFTP is only available for SSH connections."
 msgstr "SFTP тек SSH қосылымдары үшін қолжетімді."
 
-#: rustconn/src/window/edit_actions.rs:2321
-#: rustconn/src/window/edit_actions.rs:2634
+#: rustconn/src/window/edit_actions.rs:2382
+#: rustconn/src/window/edit_actions.rs:2695
 msgid ""
 "External file managers cannot access SSH agent in "
 "Flatpak.                          Enable \"SFTP via mc\" in Settings for "
@@ -14797,17 +14834,17 @@ msgstr ""
 "алмайды.                          Сенімді қол жеткізу үшін Параметрлерде "
 "\"SFTP via mc\" қосыңыз."
 
-#: rustconn/src/window/edit_actions.rs:2337
-#: rustconn/src/window/edit_actions.rs:2652
+#: rustconn/src/window/edit_actions.rs:2398
+#: rustconn/src/window/edit_actions.rs:2713
 msgid "Jump host detected. Opening SFTP via mc instead of the file manager."
 msgstr ""
 "Аралық хост анықталды. SFTP файл басқарушысының орнына mc арқылы ашылады."
 
-#: rustconn/src/window/edit_actions.rs:2364
+#: rustconn/src/window/edit_actions.rs:2425
 msgid "Opening SFTP…"
 msgstr "SFTP ашылуда…"
 
-#: rustconn/src/window/edit_actions.rs:2415
+#: rustconn/src/window/edit_actions.rs:2476
 msgid "SSH agent not running — file manager may not authenticate."
 msgstr ""
 "SSH агенті іске қосылмаған — файл менеджері аутентификациядан өтпеуі мүмкін."
@@ -15515,11 +15552,11 @@ msgstr "Көшірме мына жерге сақталды: {}"
 msgid "Could not save the copy"
 msgstr "Көшірмені сақтау мүмкін болмады"
 
-#: rustconn/src/window/network_tools/share.rs:74
+#: rustconn/src/window/network_tools/share.rs:76
 msgid "Select a terminal before sharing a session"
 msgstr "Сеансты бөлісу алдында терминалды таңдаңыз"
 
-#: rustconn/src/window/network_tools/share.rs:82
+#: rustconn/src/window/network_tools/share.rs:84
 msgid ""
 "Choose this computer only, the interface whose address the link should use, "
 "or the internet over WebTransport."
@@ -15527,11 +15564,11 @@ msgstr ""
 "Тек осы компьютерді, сілтеме мекенжайы қолданатын интерфейсті немесе "
 "WebTransport арқылы интернетті таңдаңыз."
 
-#: rustconn/src/window/network_tools/share.rs:88
+#: rustconn/src/window/network_tools/share.rs:90
 msgid "Share this session"
 msgstr "Осы сеансты бөлісу"
 
-#: rustconn/src/window/network_tools/share.rs:90
+#: rustconn/src/window/network_tools/share.rs:92
 msgid ""
 "The viewer gets the live terminal output read-only. Local and LAN links are "
 "unencrypted. The internet link opens in a browser over WebTransport (QUIC); "
@@ -15544,16 +15581,16 @@ msgstr ""
 "келген серверге хабарласар алдында RustConn сұрайды. Қойындыда ◉ "
 "көрсетіледі, ал оның мәзірінде «Бөлісуді тоқтату» бар."
 
-#: rustconn/src/window/network_tools/share.rs:97
-msgid "Start sharing"
+#: rustconn/src/window/network_tools/share.rs:99
+msgid "Start Sharing"
 msgstr "Бөлісуді бастау"
 
-#: rustconn/src/window/network_tools/share.rs:153
-#: rustconn/src/window/network_tools/share.rs:433
+#: rustconn/src/window/network_tools/share.rs:155
+#: rustconn/src/window/network_tools/share.rs:435
 msgid "Could not start session sharing"
 msgstr "Сеансты бөлісуді бастау мүмкін болмады"
 
-#: rustconn/src/window/network_tools/share.rs:240
+#: rustconn/src/window/network_tools/share.rs:242
 msgid ""
 "Anyone who has this link can watch the session read-only, any number of "
 "times, until you stop sharing. The link uses plain HTTP, so other computers "
@@ -15565,7 +15602,7 @@ msgstr ""
 "сондықтан желідегі басқа компьютерлер көрсетілген мәліметті оқи алады. "
 "Бөлісіліп тұрғанда қойынды ◉ белгісімен белгіленеді. {}"
 
-#: rustconn/src/window/network_tools/share.rs:245
+#: rustconn/src/window/network_tools/share.rs:247
 msgid ""
 "Anyone on this computer who has this link can watch the session read-only, "
 "any number of times, until you stop sharing. The tab is marked ◉ while it is "
@@ -15575,46 +15612,41 @@ msgstr ""
 "тек оқу режимінде, шектеусіз рет бақылай алады. Бөлісіліп тұрғанда қойынды ◉ "
 "белгісімен белгіленеді. {}"
 
-#: rustconn/src/window/network_tools/share.rs:250
-#: rustconn/src/window/network_tools/share.rs:612
-#: rustconn/src/window/network_tools/share.rs:812
+#: rustconn/src/window/network_tools/share.rs:252
+#: rustconn/src/window/network_tools/share.rs:614
+#: rustconn/src/window/network_tools/share.rs:814
 msgid "Session shared"
 msgstr "Сеанс бөлісілді"
 
-#: rustconn/src/window/network_tools/share.rs:255
-#: rustconn/src/window/network_tools/share.rs:618
-msgid "Copy link"
+#: rustconn/src/window/network_tools/share.rs:257
+#: rustconn/src/window/network_tools/share.rs:620
+msgid "Copy Link"
 msgstr "Сілтемені көшіру"
 
-#: rustconn/src/window/network_tools/share.rs:256
-#: rustconn/src/window/network_tools/share.rs:619
-msgid "Stop sharing"
-msgstr "Бөлісуді тоқтату"
-
-#: rustconn/src/window/network_tools/share.rs:265
-#: rustconn/src/window/network_tools/share.rs:529
+#: rustconn/src/window/network_tools/share.rs:267
+#: rustconn/src/window/network_tools/share.rs:531
 msgid "Link copied to clipboard"
 msgstr "Сілтеме буферге көшірілді"
 
-#: rustconn/src/window/network_tools/share.rs:318
+#: rustconn/src/window/network_tools/share.rs:320
 msgid "Session sharing stopped after one hour. Share again to continue"
 msgstr ""
 "Сеансты бөлісу бір сағаттан кейін тоқтатылды. Жалғастыру үшін қайта бөлісіңіз"
 
-#: rustconn/src/window/network_tools/share.rs:325
+#: rustconn/src/window/network_tools/share.rs:327
 msgid "Session sharing stops in 5 minutes. Share again afterwards to continue"
 msgstr ""
 "Сеансты бөлісу 5 минуттан кейін тоқтайды. Жалғастыру үшін қайта бөлісіңіз"
 
-#: rustconn/src/window/network_tools/share.rs:332
+#: rustconn/src/window/network_tools/share.rs:334
 msgid "Viewers watching the shared session: {}"
 msgstr "Ортақ сеансты көрушілер: {}"
 
-#: rustconn/src/window/network_tools/share.rs:367
+#: rustconn/src/window/network_tools/share.rs:369
 msgid "Look Up Your Public Address?"
 msgstr "Жария мекенжайды анықтау керек пе?"
 
-#: rustconn/src/window/network_tools/share.rs:369
+#: rustconn/src/window/network_tools/share.rs:371
 msgid ""
 "To build a link that works over the internet, RustConn can ask public STUN "
 "servers run by Google (stun.l.google.com) and Cloudflare "
@@ -15628,23 +15660,23 @@ msgstr ""
 "компаниялар осы компьютердің IP мекенжайын көреді. Оларға терминал деректері "
 "жіберілмейді. Анықтаусыз сілтеме тек жергілікті желіде жұмыс істейді."
 
-#: rustconn/src/window/network_tools/share.rs:375
+#: rustconn/src/window/network_tools/share.rs:377
 msgid "Local Network Only"
 msgstr "Тек жергілікті желі"
 
-#: rustconn/src/window/network_tools/share.rs:376
+#: rustconn/src/window/network_tools/share.rs:378
 msgid "Look Up Public Address"
 msgstr "Жария мекенжайды анықтау"
 
-#: rustconn/src/window/network_tools/share.rs:476
+#: rustconn/src/window/network_tools/share.rs:478
 msgid "Public endpoint (STUN)"
 msgstr "Жария endpoint (STUN)"
 
-#: rustconn/src/window/network_tools/share.rs:478
+#: rustconn/src/window/network_tools/share.rs:480
 msgid "Endpoint (local network)"
 msgstr "Endpoint (жергілікті желі)"
 
-#: rustconn/src/window/network_tools/share.rs:484
+#: rustconn/src/window/network_tools/share.rs:486
 msgid ""
 "If the viewer times out, forward TCP and UDP port {} to this computer on the "
 "router. Another RustConn needs only UDP."
@@ -15652,7 +15684,7 @@ msgstr ""
 "Егер қарап отырушының уақыты бітсе, маршрутизаторда {} TCP және UDP портын "
 "осы компьютерге бағыттаңыз. Басқа RustConn үшін тек UDP жеткілікті."
 
-#: rustconn/src/window/network_tools/share.rs:489
+#: rustconn/src/window/network_tools/share.rs:491
 msgid ""
 "If the viewer times out, forward TCP port {} and UDP port {} to this "
 "computer on the router. Another RustConn needs only UDP."
@@ -15661,7 +15693,7 @@ msgstr ""
 "UDP портын осы компьютерге бағыттаңыз. Басқа RustConn үшін тек UDP "
 "жеткілікті."
 
-#: rustconn/src/window/network_tools/share.rs:495
+#: rustconn/src/window/network_tools/share.rs:497
 msgid ""
 "Anyone who has this link can watch read-only until you stop sharing. Send it "
 "only over a channel you trust. Another RustConn checks the certificate by "
@@ -15675,7 +15707,7 @@ msgstr ""
 "жалғастырар алдында сертификаттың SHA-256 саусақ ізін сілтемедегі fp= "
 "бөлігімен салыстырыңыз. Бөлісіліп тұрғанда қойынды ◉ белгісімен белгіленеді."
 
-#: rustconn/src/window/network_tools/share.rs:499
+#: rustconn/src/window/network_tools/share.rs:501
 msgid ""
 "This link only reaches viewers on the local network. Anyone who has it can "
 "watch read-only until you stop sharing. Another RustConn checks the "
@@ -15689,23 +15721,23 @@ msgstr ""
 "жалғастырар алдында сертификаттың SHA-256 саусақ ізін сілтемедегі fp= "
 "бөлігімен салыстырыңыз. Бөлісіліп тұрғанда қойынды ◉ белгісімен белгіленеді."
 
-#: rustconn/src/window/network_tools/share.rs:576
+#: rustconn/src/window/network_tools/share.rs:578
 msgid "Read-only link"
 msgstr "Тек оқуға арналған сілтеме"
 
-#: rustconn/src/window/network_tools/share.rs:634
+#: rustconn/src/window/network_tools/share.rs:636
 msgid "Paste an https:// share link"
 msgstr "https:// бөлісу сілтемесін қойыңыз"
 
-#: rustconn/src/window/network_tools/share.rs:636
+#: rustconn/src/window/network_tools/share.rs:638
 msgid "Share link"
 msgstr "Бөлісу сілтемесі"
 
-#: rustconn/src/window/network_tools/share.rs:639
+#: rustconn/src/window/network_tools/share.rs:641
 msgid "Join a shared session"
 msgstr "Бөлісілген сеансқа қосылу"
 
-#: rustconn/src/window/network_tools/share.rs:641
+#: rustconn/src/window/network_tools/share.rs:643
 msgid ""
 "Paste the link the host sent you. RustConn connects directly over QUIC "
 "(UDP); the host's UDP port must be reachable."
@@ -15713,22 +15745,22 @@ msgstr ""
 "Хост жіберген сілтемені қойыңыз. RustConn QUIC (UDP) арқылы тікелей "
 "қосылады; хосттың UDP порты қолжетімді болуы керек."
 
-#: rustconn/src/window/network_tools/share.rs:661
-#: rustconn/src/window/network_tools/share.rs:690
+#: rustconn/src/window/network_tools/share.rs:663
+#: rustconn/src/window/network_tools/share.rs:692
 msgid "Could not join the shared session"
 msgstr "Бөлісілген сеансқа қосылу мүмкін болмады"
 
-#: rustconn/src/window/network_tools/share.rs:730
+#: rustconn/src/window/network_tools/share.rs:732
 msgid "Read-only shared session from {}"
 msgstr "{} бөлісілген сеансы, тек оқу"
 
-#: rustconn/src/window/network_tools/share.rs:736
-#: rustconn/src/window/network_tools/share.rs:745
-#: rustconn/src/window/network_tools/share.rs:837
+#: rustconn/src/window/network_tools/share.rs:738
+#: rustconn/src/window/network_tools/share.rs:747
+#: rustconn/src/window/network_tools/share.rs:839
 msgid "Shared session"
 msgstr "Бөлісілген сеанс"
 
-#: rustconn/src/window/network_tools/share.rs:737
+#: rustconn/src/window/network_tools/share.rs:739
 msgid "Read-only from {}"
 msgstr "{} көзінен, тек оқу"
 
@@ -15747,7 +15779,7 @@ msgstr ""
 "бөліскіңіз келетін файлдар бар қалтаны таңдаңыз."
 
 #: rustconn/src/window/network_tools/tftp.rs:60
-msgid "Share anyway"
+msgid "Share Anyway"
 msgstr "Бәрібір бөлісу"
 
 #: rustconn/src/window/network_tools/tftp.rs:76
@@ -15783,31 +15815,31 @@ msgstr ""
 "таңдаңыз."
 
 #: rustconn/src/window/network_tools/tftp.rs:120
-msgid "Start server"
+msgid "Start Server"
 msgstr "Серверді іске қосу"
 
-#: rustconn/src/window/network_tools/tftp.rs:148
 #: rustconn/src/window/network_tools/tftp.rs:152
+#: rustconn/src/window/network_tools/tftp.rs:176
 msgid "Could not start TFTP server"
 msgstr "TFTP серверін іске қосу мүмкін болмады"
 
-#: rustconn/src/window/network_tools/tftp.rs:163
+#: rustconn/src/window/network_tools/tftp.rs:194
 msgid "TFTP server running"
 msgstr "TFTP сервері жұмыс істеп тұр"
 
-#: rustconn/src/window/network_tools/tftp.rs:165
+#: rustconn/src/window/network_tools/tftp.rs:196
 msgid "Read-only TFTP is listening on {} for the chosen folder."
 msgstr "Тек оқуға арналған TFTP таңдалған қалта үшін {} бойынша тыңдап тұр."
 
-#: rustconn/src/window/network_tools/tftp.rs:171
-msgid "Copy address"
+#: rustconn/src/window/network_tools/tftp.rs:202
+msgid "Copy Address"
 msgstr "Мекенжайды көшіру"
 
-#: rustconn/src/window/network_tools/tftp.rs:172
-msgid "Stop server"
+#: rustconn/src/window/network_tools/tftp.rs:203
+msgid "Stop Server"
 msgstr "Серверді тоқтату"
 
-#: rustconn/src/window/network_tools/tftp.rs:200
+#: rustconn/src/window/network_tools/tftp.rs:231
 msgid ""
 "Port 69 needs elevated rights. Start RustConn as root/administrator, grant "
 "CAP_NET_BIND_SERVICE on Linux, or choose port 6969."
@@ -16030,7 +16062,7 @@ msgid "{} connection(s) and {} group(s)"
 msgstr "{} қосылым және {} топ"
 
 #: rustconn/src/window/operations.rs:1157
-msgid "Please select one or more items to move."
+msgid "Select one or more items to move."
 msgstr "Жылжыту үшін бір немесе бірнеше элементті таңдаңыз."
 
 #: rustconn/src/window/operations.rs:1207
@@ -16072,10 +16104,6 @@ msgstr "Аралық хост қолжетімсіз, «{}» арқылы қос
 #: rustconn/src/window/protocols.rs:1379
 msgid "No jump host responded, trying ‘{}’"
 msgstr "Ешбір аралық хост жауап бермеді, «{}» қолданылуда"
-
-#: rustconn/src/window/protocols.rs:1641 rustconn/src/window/rdp_vnc.rs:1663
-msgid "No VNC viewer found. Install TigerVNC or Remmina."
-msgstr "VNC көрушісі табылмады. TigerVNC немесе Remmina орнатыңыз."
 
 #: rustconn/src/window/protocols.rs:1996
 msgid "No SPICE viewer found. Install virt-viewer."
@@ -16119,6 +16147,10 @@ msgstr ""
 #: rustconn/src/window/protocols.rs:2970
 msgid "Invalid config: {}"
 msgstr "Жарамсыз конфигурация: {}"
+
+#: rustconn/src/window/protocols.rs:2993
+msgid "{} requires '{}' CLI tool"
+msgstr "{} үшін ‘{}’ CLI құралы қажет"
 
 #: rustconn/src/window/protocols.rs:3167
 msgid "Install picocom for Serial connections"
@@ -17051,6 +17083,33 @@ msgstr "Қосылым менеджері"
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:11
 msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
+
+#~ msgid "Save current search…"
+#~ msgstr "Ағымдағы іздеуді сақтау…"
+
+#~ msgid "Start sharing"
+#~ msgstr "Бөлісуді бастау"
+
+#~ msgid "Copy link"
+#~ msgstr "Сілтемені көшіру"
+
+#~ msgid "Stop sharing"
+#~ msgstr "Бөлісуді тоқтату"
+
+#~ msgid "Share anyway"
+#~ msgstr "Бәрібір бөлісу"
+
+#~ msgid "Start server"
+#~ msgstr "Серверді іске қосу"
+
+#~ msgid "Copy address"
+#~ msgstr "Мекенжайды көшіру"
+
+#~ msgid "Stop server"
+#~ msgstr "Серверді тоқтату"
+
+#~ msgid "Please select one or more items to move."
+#~ msgstr "Жылжыту үшін бір немесе бірнеше элементті таңдаңыз."
 
 #~ msgid "System keyring unavailable — install libsecret (secret-tool)"
 #~ msgstr ""

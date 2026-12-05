@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.24.6\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 01:31-0800\n"
+"POT-Creation-Date: 2026-12-05 05:31-0800\n"
 "PO-Revision-Date: 2026-11-04 10:00+0700\n"
 "Last-Translator: dinhkarate <dinhkarat@gmail.com>\n"
 "Language-Team: Vietnamese\n"
@@ -17,11 +17,28 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: rustconn/src/alert.rs:15 rustconn/src/alert.rs:55 rustconn/src/alert.rs:66
-#: rustconn/src/app.rs:2523 rustconn/src/script_runner.rs:923
-#: rustconn/src/toast.rs:288
-msgid "OK"
-msgstr "OK"
+#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2345
+#: rustconn/src/dialogs/credential_transfer.rs:643
+#: rustconn/src/dialogs/credential_transfer.rs:652
+#: rustconn/src/dialogs/credential_transfer.rs:719
+#: rustconn/src/dialogs/export.rs:1163 rustconn/src/dialogs/history.rs:340
+#: rustconn/src/dialogs/import/sources.rs:710
+#: rustconn/src/dialogs/key_setup.rs:1037
+#: rustconn/src/dialogs/portable_passphrase_change.rs:376
+#: rustconn/src/dialogs/recording.rs:831 rustconn/src/dialogs/recording.rs:843
+#: rustconn/src/dialogs/settings/cloud_sync_tab.rs:238
+#: rustconn/src/dialogs/terminal_search.rs:149
+#: rustconn/src/dialogs/terminal_search.rs:151
+#: rustconn/src/dialogs/tunnel_builder/mod.rs:640
+#: rustconn/src/dialogs/widgets.rs:1140 rustconn/src/split_view/adapter.rs:1489
+#: rustconn/src/terminal/tab_menu.rs:730 rustconn/src/vault_ops.rs:65
+#: rustconn/src/window/mod.rs:591
+#: rustconn/src/window/network_tools/share.rs:260
+#: rustconn/src/window/network_tools/share.rs:622
+#: rustconn/src/window/network_tools/tftp.rs:204
+#: rustconn/src/window/theme_actions.rs:200
+msgid "Close"
+msgstr "Đóng"
 
 #: rustconn/src/alert.rs:34 rustconn/src/alert.rs:96
 #: rustconn/src/dialogs/ask_prompt.rs:150
@@ -71,9 +88,9 @@ msgstr "OK"
 #: rustconn/src/window/mod.rs:590
 #: rustconn/src/window/network_tools/remote_edit.rs:96
 #: rustconn/src/window/network_tools/remote_edit.rs:195
-#: rustconn/src/window/network_tools/share.rs:96
-#: rustconn/src/window/network_tools/share.rs:374
-#: rustconn/src/window/network_tools/share.rs:647
+#: rustconn/src/window/network_tools/share.rs:98
+#: rustconn/src/window/network_tools/share.rs:376
+#: rustconn/src/window/network_tools/share.rs:649
 #: rustconn/src/window/network_tools/tftp.rs:59
 #: rustconn/src/window/network_tools/tftp.rs:119
 #: rustconn/src/window/operations.rs:119 rustconn/src/window/operations.rs:604
@@ -87,6 +104,11 @@ msgstr "OK"
 #: rustconn/src/window/workspaces.rs:560
 msgid "Cancel"
 msgstr "Hủy"
+
+#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2523
+#: rustconn/src/script_runner.rs:923 rustconn/src/toast.rs:288
+msgid "OK"
+msgstr "OK"
 
 #: rustconn/src/alert.rs:74 rustconn/src/dialogs/connection/dialog/save.rs:828
 #: rustconn/src/dialogs/connection/dialog/save.rs:841
@@ -105,7 +127,7 @@ msgstr "Không lưu"
 #: rustconn/src/dialogs/smart_folder.rs:82 rustconn/src/dialogs/snippet.rs:420
 #: rustconn/src/dialogs/template.rs:2843
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:194
-#: rustconn/src/dialogs/variables.rs:132 rustconn/src/dialogs/widgets.rs:1117
+#: rustconn/src/dialogs/variables.rs:132 rustconn/src/dialogs/widgets.rs:1141
 #: rustconn/src/sidebar/saved_searches.rs:221
 #: rustconn/src/window/edit_group.rs:50 rustconn/src/window/edit_group.rs:51
 #: rustconn/src/window/workspaces.rs:561
@@ -147,9 +169,9 @@ msgid ""
 msgstr ""
 "Đã chọn {}, nhưng nó chưa thể lưu mật khẩu: {}. Hãy mở Cài đặt, rồi Bí mật."
 
-#: rustconn/src/app.rs:2316 rustconn/src/window/edit_actions.rs:1920
-#: rustconn/src/window/edit_actions.rs:2059
-#: rustconn/src/window/edit_actions.rs:2087
+#: rustconn/src/app.rs:2316 rustconn/src/window/edit_actions.rs:1981
+#: rustconn/src/window/edit_actions.rs:2120
+#: rustconn/src/window/edit_actions.rs:2148
 msgid "Failed to open URL: {}"
 msgstr "Mở URL thất bại: {}"
 
@@ -174,28 +196,6 @@ msgstr ""
 #: rustconn/src/app.rs:2344 rustconn/src/dialogs/settings/mod.rs:405
 msgid "Debug Logging"
 msgstr "Nhật ký gỡ lỗi"
-
-#: rustconn/src/app.rs:2345 rustconn/src/dialogs/credential_transfer.rs:643
-#: rustconn/src/dialogs/credential_transfer.rs:652
-#: rustconn/src/dialogs/credential_transfer.rs:719
-#: rustconn/src/dialogs/export.rs:1163 rustconn/src/dialogs/history.rs:340
-#: rustconn/src/dialogs/import/sources.rs:710
-#: rustconn/src/dialogs/key_setup.rs:1037
-#: rustconn/src/dialogs/portable_passphrase_change.rs:376
-#: rustconn/src/dialogs/recording.rs:831 rustconn/src/dialogs/recording.rs:843
-#: rustconn/src/dialogs/settings/cloud_sync_tab.rs:238
-#: rustconn/src/dialogs/terminal_search.rs:149
-#: rustconn/src/dialogs/terminal_search.rs:151
-#: rustconn/src/dialogs/tunnel_builder/mod.rs:640
-#: rustconn/src/dialogs/widgets.rs:1116 rustconn/src/split_view/adapter.rs:1489
-#: rustconn/src/terminal/tab_menu.rs:730 rustconn/src/vault_ops.rs:65
-#: rustconn/src/window/mod.rs:591
-#: rustconn/src/window/network_tools/share.rs:258
-#: rustconn/src/window/network_tools/share.rs:620
-#: rustconn/src/window/network_tools/tftp.rs:173
-#: rustconn/src/window/theme_actions.rs:200
-msgid "Close"
-msgstr "Đóng"
 
 #: rustconn/src/app.rs:2346 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
 msgid "Copy Command"
@@ -336,11 +336,11 @@ msgid "‘{}’ needs the following before it can connect."
 msgstr "‘{}’ cần những thông tin sau trước khi có thể kết nối."
 
 #: rustconn/src/dialogs/ask_prompt.rs:73 rustconn/src/dialogs/history.rs:105
-#: rustconn/src/dialogs/key_setup.rs:592 rustconn/src/dialogs/widgets.rs:1122
+#: rustconn/src/dialogs/key_setup.rs:592 rustconn/src/dialogs/widgets.rs:1146
 #: rustconn/src/sidebar_ui.rs:493 rustconn/src/smart_folder_ui.rs:448
 #: rustconn/src/window/edit_dialogs.rs:817
 #: rustconn/src/window/edit_dialogs.rs:818
-#: rustconn/src/window/network_tools/share.rs:648
+#: rustconn/src/window/network_tools/share.rs:650
 #: rustconn/src/window/startup.rs:398
 msgid "Connect"
 msgstr "Kết nối"
@@ -353,7 +353,7 @@ msgstr "Nhập thông tin macro"
 msgid "The command macro ‘{}’ needs the following before it can be sent."
 msgstr "Macro lệnh ‘{}’ cần những thông tin sau trước khi có thể gửi."
 
-#: rustconn/src/dialogs/ask_prompt.rs:95 rustconn/src/dialogs/widgets.rs:1123
+#: rustconn/src/dialogs/ask_prompt.rs:95 rustconn/src/dialogs/widgets.rs:1147
 #: rustconn/src/dialogs/wol.rs:45 rustconn/src/dialogs/wol.rs:46
 #: rustconn/src/window/sessions.rs:337
 msgid "Send"
@@ -395,7 +395,7 @@ msgstr "Cụm mới"
 #: rustconn/src/dialogs/snippet.rs:88 rustconn/src/dialogs/template.rs:147
 #: rustconn/src/dialogs/template.rs:148
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:191
-#: rustconn/src/dialogs/widgets.rs:1118
+#: rustconn/src/dialogs/widgets.rs:1142
 #: rustconn/src/window/connection_dialogs.rs:388
 #: rustconn/src/window/connection_dialogs.rs:389
 #: rustconn/src/window/operations.rs:605
@@ -578,7 +578,7 @@ msgstr "Kết nối nhanh"
 #: rustconn/src/dialogs/command_palette.rs:695
 #: rustconn/src/dialogs/import/mod.rs:62 rustconn/src/dialogs/import/mod.rs:63
 #: rustconn/src/dialogs/settings/cloud_sync_tab.rs:184
-#: rustconn/src/dialogs/shortcuts.rs:193 rustconn/src/dialogs/widgets.rs:1120
+#: rustconn/src/dialogs/shortcuts.rs:193 rustconn/src/dialogs/widgets.rs:1144
 #: rustconn/src/split_view/bridge.rs:2185
 #: rustconn/src/window/edit_group.rs:1011
 msgid "Import"
@@ -586,7 +586,7 @@ msgstr "Nhập"
 
 #: rustconn/src/dialogs/command_palette.rs:696
 #: rustconn/src/dialogs/export.rs:101 rustconn/src/dialogs/export.rs:102
-#: rustconn/src/dialogs/shortcuts.rs:194 rustconn/src/dialogs/widgets.rs:1119
+#: rustconn/src/dialogs/shortcuts.rs:194 rustconn/src/dialogs/widgets.rs:1143
 msgid "Export"
 msgstr "Xuất"
 
@@ -650,6 +650,8 @@ msgstr "Chia sẻ phiên (chỉ xem)"
 #: rustconn/src/dialogs/command_palette.rs:709
 #: rustconn/src/terminal/tab_menu.rs:1593
 #: rustconn/src/terminal/tab_menu_hosted.rs:202
+#: rustconn/src/window/network_tools/share.rs:258
+#: rustconn/src/window/network_tools/share.rs:621
 msgid "Stop Sharing"
 msgstr "Dừng chia sẻ"
 
@@ -796,7 +798,7 @@ msgid "Detect terminal output activity or silence"
 msgstr "Phát hiện hoạt động hoặc im lặng trong đầu ra terminal"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:352
-#: rustconn/src/dialogs/connection/web.rs:225
+#: rustconn/src/dialogs/connection/web.rs:229
 msgid "Mode"
 msgstr "Chế độ"
 
@@ -2463,7 +2465,7 @@ msgstr "Xác thực"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:242
 #: rustconn/src/dialogs/connection/general_tab.rs:263
-#: rustconn/src/dialogs/connection/web.rs:148
+#: rustconn/src/dialogs/connection/web.rs:150
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:124
 #: rustconn/src/dialogs/export.rs:407 rustconn/src/dialogs/template.rs:584
 #: rustconn/src/split_view/bridge.rs:1932
@@ -4516,15 +4518,35 @@ msgstr "Cài đặt trình duyệt nhúng"
 msgid "Settings applied when using the embedded browser"
 msgstr "Các cài đặt áp dụng khi dùng trình duyệt nhúng"
 
-#: rustconn/src/dialogs/connection/web.rs:97
+#: rustconn/src/dialogs/connection/web.rs:91
+msgid "JavaScript"
+msgstr "JavaScript"
+
+#: rustconn/src/dialogs/connection/web.rs:93
+msgid "Enable or disable JavaScript execution in the embedded browser"
+msgstr "Bật hoặc tắt việc thực thi JavaScript trong trình duyệt nhúng"
+
+#: rustconn/src/dialogs/connection/web.rs:99
 msgid "User Agent"
 msgstr "User Agent"
 
-#: rustconn/src/dialogs/connection/web.rs:120
+#: rustconn/src/dialogs/connection/web.rs:107
+msgid "Navigation Toolbar"
+msgstr "Thanh công cụ điều hướng"
+
+#: rustconn/src/dialogs/connection/web.rs:109
+msgid ""
+"Turn off to remove the floating toolbar and its reveal arrow. Keyboard "
+"shortcuts for back, forward, reload and zoom still work."
+msgstr ""
+"Tắt để gỡ bỏ thanh công cụ nổi và mũi tên hiện thanh. Các phím tắt quay lại, "
+"tiến tới, tải lại và thu phóng vẫn hoạt động."
+
+#: rustconn/src/dialogs/connection/web.rs:122
 msgid "SOCKS5 Proxy"
 msgstr "Proxy SOCKS5"
 
-#: rustconn/src/dialogs/connection/web.rs:122
+#: rustconn/src/dialogs/connection/web.rs:124
 msgid ""
 "Browse through a SOCKS5 proxy: one RustConn opens over an SSH connection, or "
 "an existing one, not both. Enter an existing proxy's address as host:port. "
@@ -4536,31 +4558,39 @@ msgstr ""
 "chủ:cổng. Nếu cần đăng nhập, hãy nhập tên người dùng và biến bí mật chứa mật "
 "khẩu."
 
-#: rustconn/src/dialogs/connection/web.rs:137
+#: rustconn/src/dialogs/connection/web.rs:139
 msgid "Tunnel Through SSH"
 msgstr "Đi qua đường hầm SSH"
 
-#: rustconn/src/dialogs/connection/web.rs:139
+#: rustconn/src/dialogs/connection/web.rs:141
 msgid "Browse via a SOCKS proxy over the chosen SSH connection"
 msgstr "Duyệt web qua proxy SOCKS trên kết nối SSH đã chọn"
 
-#: rustconn/src/dialogs/connection/web.rs:146
+#: rustconn/src/dialogs/connection/web.rs:148
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:797
 #: rustconn/src/window/copy_field_actions.rs:81
 msgid "Address"
 msgstr "Địa chỉ"
 
-#: rustconn/src/dialogs/connection/web.rs:151
+#: rustconn/src/dialogs/connection/web.rs:153
 msgid "Password Variable"
 msgstr "Biến mật khẩu"
 
-#: rustconn/src/dialogs/connection/web.rs:158
+#: rustconn/src/dialogs/connection/web.rs:160
 #: rustconn/src/dialogs/settings/monitoring_tab.rs:58
 #: rustconn/src/dialogs/tunnel_builder/step_connection.rs:71
 msgid "General"
 msgstr "Chung"
 
-#: rustconn/src/dialogs/connection/web.rs:226
+#: rustconn/src/dialogs/connection/web.rs:163
+msgid "Private / Incognito Mode"
+msgstr "Chế độ riêng tư / ẩn danh"
+
+#: rustconn/src/dialogs/connection/web.rs:165
+msgid "Open URL in a private browsing window (Firefox, Chrome, Brave)"
+msgstr "Mở URL trong cửa sổ duyệt web riêng tư (Firefox, Chrome, Brave)"
+
+#: rustconn/src/dialogs/connection/web.rs:230
 msgid "How the URL is opened"
 msgstr "Cách mở URL"
 
@@ -5083,7 +5113,7 @@ msgstr "Cụm mật khẩu của tệp di động"
 #: rustconn/src/dialogs/credential_transfer.rs:458
 #: rustconn/src/dialogs/install_client.rs:283
 #: rustconn/src/dialogs/install_client.rs:293
-#: rustconn/src/dialogs/shortcuts.rs:208 rustconn/src/dialogs/widgets.rs:1121
+#: rustconn/src/dialogs/shortcuts.rs:208 rustconn/src/dialogs/widgets.rs:1145
 #: rustconn/src/embedded_rdp/mod.rs:651 rustconn/src/embedded_vnc/ui.rs:51
 #: rustconn/src/sidebar_ui.rs:306 rustconn/src/terminal/config.rs:326
 msgid "Copy"
@@ -5511,8 +5541,8 @@ msgstr "Xuất hoàn tất"
 #: rustconn/src/dialogs/import/sources.rs:1343
 #: rustconn/src/dialogs/import/sources.rs:1429
 #: rustconn/src/dialogs/import/sources.rs:1545
-#: rustconn/src/dialogs/import/sources.rs:1699
-#: rustconn/src/dialogs/widgets.rs:1125
+#: rustconn/src/dialogs/import/sources.rs:1700
+#: rustconn/src/dialogs/widgets.rs:1149
 msgid "Done"
 msgstr "Xong"
 
@@ -6162,7 +6192,7 @@ msgid "Virt-Viewer"
 msgstr "Virt-Viewer"
 
 #: rustconn/src/dialogs/import/sources.rs:263
-#: rustconn/src/dialogs/import/sources.rs:1665
+#: rustconn/src/dialogs/import/sources.rs:1666
 msgid "Multiple Files"
 msgstr "Nhiều tệp"
 
@@ -6314,19 +6344,19 @@ msgstr "Tệp CSV (*.csv, *.tsv)"
 msgid "Select Files to Import"
 msgstr "Chọn các tệp cần nhập"
 
-#: rustconn/src/dialogs/import/sources.rs:1596
+#: rustconn/src/dialogs/import/sources.rs:1597
 msgid "All supported formats"
 msgstr "Tất cả định dạng được hỗ trợ"
 
-#: rustconn/src/dialogs/import/sources.rs:1635
+#: rustconn/src/dialogs/import/sources.rs:1636
 msgid "Importing from {} files…"
 msgstr "Đang nhập từ {} tệp…"
 
-#: rustconn/src/dialogs/import/sources.rs:1653
+#: rustconn/src/dialogs/import/sources.rs:1654
 msgid "Importing {}…"
 msgstr "Đang nhập {}…"
 
-#: rustconn/src/dialogs/import/sources.rs:1674
+#: rustconn/src/dialogs/import/sources.rs:1675
 msgid ""
 "Imported {} connection(s) and {} group(s) from {} files ({} errors).\n"
 "Connections will be added to 'Multiple Files Import' group."
@@ -6334,7 +6364,7 @@ msgstr ""
 "Đã nhập {} kết nối và {} nhóm từ {} tệp ({} lỗi).\n"
 "Các kết nối sẽ được thêm vào nhóm “Multiple Files Import”."
 
-#: rustconn/src/dialogs/import/sources.rs:1684
+#: rustconn/src/dialogs/import/sources.rs:1685
 msgid ""
 "Imported {} connection(s) and {} group(s) from {} files.\n"
 "Connections will be added to 'Multiple Files Import' group."
@@ -7484,7 +7514,7 @@ msgstr "Thao tác này sẽ xóa vĩnh viễn các tệp bản ghi khỏi đĩa.
 #: rustconn/src/dialogs/workspace.rs:304
 #: rustconn/src/sidebar/saved_searches.rs:265 rustconn/src/sidebar_ui.rs:700
 #: rustconn/src/smart_folder_ui.rs:416 rustconn/src/smart_folder_ui.rs:476
-#: rustconn/src/window/clusters.rs:631 rustconn/src/window/edit_actions.rs:586
+#: rustconn/src/window/clusters.rs:631 rustconn/src/window/edit_actions.rs:591
 #: rustconn/src/window/key_setup.rs:1023 rustconn/src/window/operations.rs:174
 #: rustconn/src/window/smart_folders.rs:173 rustconn/src/window/snippets.rs:449
 #: rustconn/src/window/snippets.rs:511 rustconn/src/window/templates.rs:151
@@ -7699,6 +7729,10 @@ msgstr "Đã xóa tập lệnh “{}”"
 #: rustconn/src/dialogs/script.rs:854
 msgid "Could not delete script"
 msgstr "Không thể xóa tập lệnh"
+
+#: rustconn/src/dialogs/script_reference.rs:253
+msgid "RustConn Script Language"
+msgstr "Ngôn ngữ tập lệnh RustConn"
 
 #: rustconn/src/dialogs/settings/clients_tab.rs:69
 msgid "SSH Client"
@@ -9247,13 +9281,13 @@ msgid "Token loaded from keyring"
 msgstr "Đã tải token từ chùm khóa"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:2763
-#: rustconn/src/dialogs/widgets.rs:1062 rustconn/src/dialogs/widgets.rs:1067
-#: rustconn/src/dialogs/widgets.rs:1079
+#: rustconn/src/dialogs/widgets.rs:1086 rustconn/src/dialogs/widgets.rs:1091
+#: rustconn/src/dialogs/widgets.rs:1103
 msgid "Select KeePass Database"
 msgstr "Chọn cơ sở dữ liệu KeePass"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:2769
-#: rustconn/src/dialogs/widgets.rs:1075
+#: rustconn/src/dialogs/widgets.rs:1099
 msgid "KeePass Database (*.kdbx)"
 msgstr "Cơ sở dữ liệu KeePass (*.kdbx)"
 
@@ -10962,7 +10996,7 @@ msgid "Edit"
 msgstr "Sửa"
 
 #: rustconn/src/dialogs/template_manager.rs:118
-#: rustconn/src/dialogs/widgets.rs:1124
+#: rustconn/src/dialogs/widgets.rs:1148
 msgid "Use Template"
 msgstr "Dùng mẫu"
 
@@ -11551,15 +11585,15 @@ msgstr "Chuyển {} xuống"
 msgid "Remove {}"
 msgstr "Gỡ bỏ {}"
 
-#: rustconn/src/dialogs/widgets.rs:983
+#: rustconn/src/dialogs/widgets.rs:1007
 msgid "Underline colour (#RRGGBB)"
 msgstr "Màu gạch chân (#RRGGBB)"
 
-#: rustconn/src/dialogs/widgets.rs:989
+#: rustconn/src/dialogs/widgets.rs:1013
 msgid "Background colour (#RRGGBB)"
 msgstr "Màu nền (#RRGGBB)"
 
-#: rustconn/src/dialogs/widgets.rs:996
+#: rustconn/src/dialogs/widgets.rs:1020
 msgid ""
 "Hexadecimal colour such as #00AAFF, drawn as an underline under the match. "
 "Leave empty for none. To recolour the text itself, give the connection an "
@@ -11569,37 +11603,9 @@ msgstr ""
 "khớp. Để trống nếu không cần. Để đổi màu chính văn bản, hãy đặt cho kết nối "
 "một Bộ lọc đầu ra như ChromaTerm."
 
-#: rustconn/src/dialogs/widgets.rs:1003
+#: rustconn/src/dialogs/widgets.rs:1027
 msgid "Hexadecimal colour such as #402020. Leave empty for no background."
 msgstr "Màu dạng thập lục phân như #402020. Để trống nếu không cần màu nền."
-
-#: rustconn/src/dialogs/widgets.rs:1136
-msgid "JavaScript"
-msgstr "JavaScript"
-
-#: rustconn/src/dialogs/widgets.rs:1137
-msgid "Enable or disable JavaScript execution in the embedded browser"
-msgstr "Bật hoặc tắt việc thực thi JavaScript trong trình duyệt nhúng"
-
-#: rustconn/src/dialogs/widgets.rs:1138
-msgid "Navigation Toolbar"
-msgstr "Thanh công cụ điều hướng"
-
-#: rustconn/src/dialogs/widgets.rs:1140
-msgid ""
-"Turn off to remove the floating toolbar and its reveal arrow. Keyboard "
-"shortcuts for back, forward, reload and zoom still work."
-msgstr ""
-"Tắt để gỡ bỏ thanh công cụ nổi và mũi tên hiện thanh. Các phím tắt quay lại, "
-"tiến tới, tải lại và thu phóng vẫn hoạt động."
-
-#: rustconn/src/dialogs/widgets.rs:1142
-msgid "Private / Incognito Mode"
-msgstr "Chế độ riêng tư / ẩn danh"
-
-#: rustconn/src/dialogs/widgets.rs:1143
-msgid "Open URL in a private browsing window (Firefox, Chrome, Brave)"
-msgstr "Mở URL trong cửa sổ duyệt web riêng tư (Firefox, Chrome, Brave)"
 
 #: rustconn/src/dialogs/wol.rs:66
 msgid "Pick a connection with WoL configured"
@@ -11696,7 +11702,7 @@ msgid "{} connections"
 msgstr "{} kết nối"
 
 #: rustconn/src/embedded.rs:66 rustconn/src/embedded_vnc/ui.rs:367
-#: rustconn/src/session/vnc.rs:243
+#: rustconn/src/session/vnc.rs:245
 msgid "Connecting…"
 msgstr "Đang kết nối…"
 
@@ -12491,7 +12497,7 @@ msgstr "Đang khởi chạy RDP…"
 msgid "RDP session running in external window"
 msgstr "Phiên RDP đang chạy trong cửa sổ bên ngoài"
 
-#: rustconn/src/embedded_rdp/ui.rs:185 rustconn/src/session/vnc.rs:345
+#: rustconn/src/embedded_rdp/ui.rs:185 rustconn/src/session/vnc.rs:349
 #: rustconn/src/sidebar/view.rs:903 rustconn/src/window/remote_script.rs:589
 #: rustconn/src/window/session_start.rs:546
 #: rustconn/src/window/session_start.rs:674
@@ -12524,16 +12530,16 @@ msgid "Using external viewer (unsupported encryption)"
 msgstr "Đang dùng trình xem bên ngoài (mã hóa không được hỗ trợ)"
 
 #: rustconn/src/embedded_vnc/ui.rs:366 rustconn/src/embedded_web/mod.rs:373
-#: rustconn/src/embedded_web/mod.rs:596 rustconn/src/session/vnc.rs:102
-#: rustconn/src/session/vnc.rs:441
+#: rustconn/src/embedded_web/mod.rs:596 rustconn/src/session/vnc.rs:104
+#: rustconn/src/session/vnc.rs:445
 msgid "Disconnected"
 msgstr "Đã ngắt kết nối"
 
-#: rustconn/src/embedded_vnc/ui.rs:369 rustconn/src/session/vnc.rs:330
+#: rustconn/src/embedded_vnc/ui.rs:369 rustconn/src/session/vnc.rs:334
 msgid "Session running in external window"
 msgstr "Phiên đang chạy trong cửa sổ bên ngoài"
 
-#: rustconn/src/embedded_vnc/ui.rs:372 rustconn/src/session/vnc.rs:202
+#: rustconn/src/embedded_vnc/ui.rs:372 rustconn/src/session/vnc.rs:204
 msgid "Connection error"
 msgstr "Lỗi kết nối"
 
@@ -12875,6 +12881,33 @@ msgstr "Không thể khởi chạy tập lệnh “{}”: {}"
 msgid "Auto-run script “{}” could not be loaded: {}"
 msgstr "Không thể nạp tập lệnh tự chạy “{}”: {}"
 
+#: rustconn/src/session/vnc.rs:557 rustconn/src/window/protocols.rs:1641
+#: rustconn/src/window/rdp_vnc.rs:1663
+msgid "No VNC viewer found. Install TigerVNC or Remmina."
+msgstr "Không tìm thấy trình xem VNC. Hãy cài đặt TigerVNC hoặc Remmina."
+
+#: rustconn/src/session/vnc.rs:566
+msgid "No VNC viewer found. {}"
+msgstr "Không tìm thấy trình xem VNC. {}"
+
+#: rustconn/src/session/vnc.rs:569
+msgid "No VNC viewer found. Install one with: {}"
+msgstr "Không tìm thấy trình xem VNC. Hãy cài đặt bằng lệnh: {}"
+
+#: rustconn/src/session/vnc.rs:580
+msgid ""
+"Install tigervnc-viewer (tigervnc) package. Alternatives: gvncviewer, "
+"remmina, krdc"
+msgstr ""
+"Hãy cài đặt gói tigervnc-viewer (tigervnc). Lựa chọn khác: gvncviewer, "
+"remmina, krdc"
+
+#: rustconn/src/session/vnc.rs:581
+msgid "Install a VNC viewer (RealVNC or TigerVNC), or use macOS Screen Sharing"
+msgstr ""
+"Hãy cài đặt một trình xem VNC (RealVNC hoặc TigerVNC), hoặc dùng Chia sẻ màn "
+"hình của macOS"
+
 #: rustconn/src/session_group_window.rs:186
 msgid "Show Tabs"
 msgstr "Hiện các thẻ"
@@ -13025,7 +13058,7 @@ msgid "Saved searches"
 msgstr "Tìm kiếm đã lưu"
 
 #: rustconn/src/sidebar/saved_searches.rs:49
-msgid "Save current search…"
+msgid "Save Current Search…"
 msgstr "Lưu tìm kiếm hiện tại…"
 
 #: rustconn/src/sidebar/saved_searches.rs:109
@@ -13251,7 +13284,7 @@ msgstr "Ngừng theo dõi"
 msgid "Delete Permanently…"
 msgstr "Xóa vĩnh viễn…"
 
-#: rustconn/src/sidebar_ui.rs:743 rustconn/src/window/edit_actions.rs:498
+#: rustconn/src/sidebar_ui.rs:743 rustconn/src/window/edit_actions.rs:503
 msgid "Empty Trash"
 msgstr "Dọn sạch thùng rác"
 
@@ -13906,6 +13939,10 @@ msgstr "Kết nối nhanh…"
 msgid "{} Active Session(s)"
 msgstr "{} phiên đang hoạt động"
 
+#: rustconn/src/utils.rs:231
+msgid "An internal error interrupted the operation"
+msgstr "Một lỗi nội bộ đã làm gián đoạn thao tác"
+
 #: rustconn/src/vault_ops.rs:50 rustconn/src/window/settings_glue.rs:400
 msgid "Passphrase Does Not Open the Portable File"
 msgstr "Cụm mật khẩu không mở được tệp di động"
@@ -14423,7 +14460,7 @@ msgstr ""
 
 #: rustconn/src/window/credentials.rs:1078
 #: rustconn/src/window/credentials.rs:1314
-#: rustconn/src/window/edit_actions.rs:2521
+#: rustconn/src/window/edit_actions.rs:2582
 msgid "Connection failed. Host unreachable."
 msgstr "Kết nối thất bại. Không thể truy cập máy chủ."
 
@@ -14475,11 +14512,11 @@ msgstr ""
 msgid "Tab Broadcast needs two or more terminal tabs"
 msgstr "Phát đồng loạt theo nhóm cần ít nhất hai thẻ terminal"
 
-#: rustconn/src/window/edit_actions.rs:391
+#: rustconn/src/window/edit_actions.rs:396
 msgid "Item Not Restored"
 msgstr "Chưa khôi phục mục"
 
-#: rustconn/src/window/edit_actions.rs:393
+#: rustconn/src/window/edit_actions.rs:398
 msgid ""
 "The item could not be restored: {}. It may have been restored already, or "
 "removed when the Trash was emptied."
@@ -14487,35 +14524,35 @@ msgstr ""
 "Không thể khôi phục mục: {}. Có thể mục đã được khôi phục trước đó, hoặc đã "
 "bị xóa khi dọn sạch thùng rác."
 
-#: rustconn/src/window/edit_actions.rs:412
+#: rustconn/src/window/edit_actions.rs:417
 msgid "Item restored"
 msgstr "Đã khôi phục mục"
 
-#: rustconn/src/window/edit_actions.rs:460
+#: rustconn/src/window/edit_actions.rs:465
 msgid "Restored {} item(s)"
 msgstr "Đã khôi phục {} mục"
 
-#: rustconn/src/window/edit_actions.rs:466
+#: rustconn/src/window/edit_actions.rs:471
 msgid "Restored {} of {} item(s)"
 msgstr "Đã khôi phục {} trong {} mục"
 
-#: rustconn/src/window/edit_actions.rs:494
+#: rustconn/src/window/edit_actions.rs:499
 msgid "Empty trash?"
 msgstr "Dọn sạch thùng rác?"
 
-#: rustconn/src/window/edit_actions.rs:496
+#: rustconn/src/window/edit_actions.rs:501
 msgid "Deleted items will be removed permanently. This cannot be undone."
 msgstr "Các mục đã xóa sẽ bị xóa vĩnh viễn. Không thể hoàn tác thao tác này."
 
-#: rustconn/src/window/edit_actions.rs:520
+#: rustconn/src/window/edit_actions.rs:525
 msgid "Trash emptied"
 msgstr "Đã dọn sạch thùng rác"
 
-#: rustconn/src/window/edit_actions.rs:528
+#: rustconn/src/window/edit_actions.rs:533
 msgid "Failed to empty trash: {}"
 msgstr "Không thể dọn sạch thùng rác: {}"
 
-#: rustconn/src/window/edit_actions.rs:571
+#: rustconn/src/window/edit_actions.rs:576
 msgid ""
 "“{}” will be removed together with its saved password, if any. This cannot "
 "be undone."
@@ -14523,7 +14560,7 @@ msgstr ""
 "“{}” sẽ bị xóa cùng với mật khẩu đã lưu (nếu có). Không thể hoàn tác thao "
 "tác này."
 
-#: rustconn/src/window/edit_actions.rs:575
+#: rustconn/src/window/edit_actions.rs:580
 msgid ""
 "The group “{}” will be removed together with its saved password, if any. Its "
 "connections stay in the trash. This cannot be undone."
@@ -14531,67 +14568,67 @@ msgstr ""
 "Nhóm “{}” sẽ bị xóa cùng với mật khẩu đã lưu (nếu có). Các kết nối của nhóm "
 "vẫn ở trong thùng rác. Không thể hoàn tác thao tác này."
 
-#: rustconn/src/window/edit_actions.rs:584
+#: rustconn/src/window/edit_actions.rs:589
 msgid "Delete permanently?"
 msgstr "Xóa vĩnh viễn?"
 
-#: rustconn/src/window/edit_actions.rs:606
+#: rustconn/src/window/edit_actions.rs:611
 msgid "Deleted permanently"
 msgstr "Đã xóa vĩnh viễn"
 
-#: rustconn/src/window/edit_actions.rs:616
+#: rustconn/src/window/edit_actions.rs:621
 msgid "Failed to delete permanently: {}"
 msgstr "Không thể xóa vĩnh viễn: {}"
 
-#: rustconn/src/window/edit_actions.rs:715
+#: rustconn/src/window/edit_actions.rs:720
 msgid "No Wake-on-LAN configured. Edit the connection to set a MAC address."
 msgstr "Chưa cấu hình Wake-on-LAN. Hãy sửa kết nối để đặt địa chỉ MAC."
 
-#: rustconn/src/window/edit_actions.rs:743
+#: rustconn/src/window/edit_actions.rs:748
 msgid "Wake-on-LAN sent to {} — waiting for host to come online…"
 msgstr "Đã gửi Wake-on-LAN tới {} — đang chờ máy chủ trực tuyến…"
 
-#: rustconn/src/window/edit_actions.rs:784
+#: rustconn/src/window/edit_actions.rs:789
 msgid "{} is online — connecting…"
 msgstr "{} đã trực tuyến — đang kết nối…"
 
-#: rustconn/src/window/edit_actions.rs:799
+#: rustconn/src/window/edit_actions.rs:804
 msgid "{} did not come online after WoL"
 msgstr "{} không trực tuyến sau khi gửi WoL"
 
-#: rustconn/src/window/edit_actions.rs:811
+#: rustconn/src/window/edit_actions.rs:816
 msgid "Failed to send Wake-on-LAN packet. Check network permissions."
 msgstr "Gửi gói Wake-on-LAN thất bại. Hãy kiểm tra quyền mạng."
 
-#: rustconn/src/window/edit_actions.rs:846
+#: rustconn/src/window/edit_actions.rs:851
 msgid "Checking if {} is online…"
 msgstr "Đang kiểm tra {} có trực tuyến không…"
 
-#: rustconn/src/window/edit_actions.rs:877
+#: rustconn/src/window/edit_actions.rs:882
 msgid "{} is online"
 msgstr "{} đang trực tuyến"
 
-#: rustconn/src/window/edit_actions.rs:892
+#: rustconn/src/window/edit_actions.rs:897
 msgid "{} did not come online within timeout"
 msgstr "{} không trực tuyến trong thời gian chờ"
 
-#: rustconn/src/window/edit_actions.rs:899
+#: rustconn/src/window/edit_actions.rs:904
 msgid "Host check failed: {}"
 msgstr "Kiểm tra máy chủ thất bại: {}"
 
-#: rustconn/src/window/edit_actions.rs:1031
+#: rustconn/src/window/edit_actions.rs:1036
 msgid "This connection type cannot host a SOCKS tunnel"
 msgstr "Loại kết nối này không thể chứa đường hầm SOCKS"
 
-#: rustconn/src/window/edit_actions.rs:1052
+#: rustconn/src/window/edit_actions.rs:1057
 msgid "application is busy"
 msgstr "ứng dụng đang bận"
 
-#: rustconn/src/window/edit_actions.rs:1055
+#: rustconn/src/window/edit_actions.rs:1060
 msgid "the SSH connection it tunnels through is gone"
 msgstr "kết nối SSH mà nó đi qua không còn nữa"
 
-#: rustconn/src/window/edit_actions.rs:1189
+#: rustconn/src/window/edit_actions.rs:1194
 msgid ""
 "The SOCKS proxy password variable ‘{}’ is not secret, so it was not used. "
 "Mark it as secret in Global Variables."
@@ -14599,29 +14636,29 @@ msgstr ""
 "Biến mật khẩu proxy SOCKS ‘{}’ không phải là bí mật nên đã không được dùng. "
 "Hãy đánh dấu biến này là bí mật trong Biến toàn cục."
 
-#: rustconn/src/window/edit_actions.rs:1195
+#: rustconn/src/window/edit_actions.rs:1200
 msgid "The SOCKS proxy password variable ‘{}’ has no value"
 msgstr "Biến mật khẩu proxy SOCKS ‘{}’ không có giá trị"
 
-#: rustconn/src/window/edit_actions.rs:1202
+#: rustconn/src/window/edit_actions.rs:1207
 msgid "Could not start the SOCKS relay: {}"
 msgstr "Không thể khởi động bộ chuyển tiếp SOCKS: {}"
 
-#: rustconn/src/window/edit_actions.rs:1455
-#: rustconn/src/window/edit_actions.rs:1589
-#: rustconn/src/window/edit_actions.rs:1848
-#: rustconn/src/window/edit_actions.rs:1957
+#: rustconn/src/window/edit_actions.rs:1476
+#: rustconn/src/window/edit_actions.rs:1650
+#: rustconn/src/window/edit_actions.rs:1909
+#: rustconn/src/window/edit_actions.rs:2018
 #: rustconn/src/window/protocols.rs:1515 rustconn/src/window/protocols.rs:1584
 #: rustconn/src/window/protocols.rs:2584
 msgid "Could not open the SSH tunnel: {}"
 msgstr "Không thể mở đường hầm SSH: {}"
 
-#: rustconn/src/window/edit_actions.rs:1468
-#: rustconn/src/window/edit_actions.rs:1568
+#: rustconn/src/window/edit_actions.rs:1489
+#: rustconn/src/window/edit_actions.rs:1629
 msgid "Starting the tunnel…"
 msgstr "Đang khởi chạy đường hầm…"
 
-#: rustconn/src/window/edit_actions.rs:1528
+#: rustconn/src/window/edit_actions.rs:1577
 msgid ""
 "The tunnelled browser command ‘{}’ can't use a proxy; opening the embedded "
 "browser instead. Set a Chromium-based browser or Firefox in Settings to use "
@@ -14631,7 +14668,7 @@ msgstr ""
 "sẽ được mở thay thế. Hãy đặt trình duyệt dựa trên Chromium hoặc Firefox "
 "trong Cài đặt để dùng trình duyệt ngoài."
 
-#: rustconn/src/window/edit_actions.rs:1532
+#: rustconn/src/window/edit_actions.rs:1581
 msgid ""
 "The tunnelled browser command ‘{}’ is not a Chromium-based browser. Only "
 "Chromium-family browsers can be proxied through the tunnel; set a chromium/"
@@ -14641,7 +14678,7 @@ msgstr ""
 "Chromium. Chỉ các trình duyệt họ Chromium mới có thể đi qua proxy của đường "
 "hầm; hãy đặt lệnh chromium/chrome/brave/vivaldi/edge trong Cài đặt."
 
-#: rustconn/src/window/edit_actions.rs:1538
+#: rustconn/src/window/edit_actions.rs:1587
 msgid ""
 "The tunnelled browser command ‘{}’ was not found on PATH; opening the "
 "embedded browser instead. Check the command in Settings, or clear it to auto-"
@@ -14651,7 +14688,7 @@ msgstr ""
 "duyệt nhúng thay thế. Hãy kiểm tra lệnh trong Cài đặt, hoặc xóa nó để tự "
 "động phát hiện trình duyệt."
 
-#: rustconn/src/window/edit_actions.rs:1542
+#: rustconn/src/window/edit_actions.rs:1591
 msgid ""
 "The tunnelled browser command ‘{}’ was not found on PATH. Check the command "
 "in Settings, or clear it to auto-detect a browser."
@@ -14659,7 +14696,7 @@ msgstr ""
 "Không tìm thấy lệnh trình duyệt qua đường hầm ‘{}’ trong PATH. Hãy kiểm tra "
 "lệnh trong Cài đặt, hoặc xóa nó để tự động phát hiện trình duyệt."
 
-#: rustconn/src/window/edit_actions.rs:1548
+#: rustconn/src/window/edit_actions.rs:1597
 msgid ""
 "No Chromium-based browser found; opening the embedded browser instead. "
 "Install a Chromium-based browser to tunnel an external one."
@@ -14668,7 +14705,7 @@ msgstr ""
 "thế. Hãy cài đặt một trình duyệt dựa trên Chromium để dùng trình duyệt bên "
 "ngoài qua đường hầm."
 
-#: rustconn/src/window/edit_actions.rs:1551
+#: rustconn/src/window/edit_actions.rs:1600
 msgid ""
 "No Chromium-based browser found. Install a Chromium-based browser, or use a "
 "build with the embedded browser, to open a tunnelled browser."
@@ -14677,26 +14714,26 @@ msgstr ""
 "dựa trên Chromium, hoặc dùng bản dựng có trình duyệt nhúng, để mở trình "
 "duyệt qua đường hầm."
 
-#: rustconn/src/window/edit_actions.rs:1659
-#: rustconn/src/window/edit_actions.rs:1682
-#: rustconn/src/window/edit_actions.rs:1735
+#: rustconn/src/window/edit_actions.rs:1720
+#: rustconn/src/window/edit_actions.rs:1743
+#: rustconn/src/window/edit_actions.rs:1796
 msgid "Failed to open browser: {}"
 msgstr "Mở trình duyệt thất bại: {}"
 
-#: rustconn/src/window/edit_actions.rs:1677
+#: rustconn/src/window/edit_actions.rs:1738
 msgid "Opened a tunnelled browser"
 msgstr "Đã mở trình duyệt qua đường hầm"
 
-#: rustconn/src/window/edit_actions.rs:1712
+#: rustconn/src/window/edit_actions.rs:1773
 msgid "{} (tunnel)"
 msgstr "{} (đường hầm)"
 
-#: rustconn/src/window/edit_actions.rs:1726
-#: rustconn/src/window/edit_actions.rs:1888
+#: rustconn/src/window/edit_actions.rs:1787
+#: rustconn/src/window/edit_actions.rs:1949
 msgid "Could not open the page: {}"
 msgstr "Không thể mở trang: {}"
 
-#: rustconn/src/window/edit_actions.rs:1982
+#: rustconn/src/window/edit_actions.rs:2043
 msgid ""
 "This browser can't use a proxy, so the page was not opened. Use a Chromium-"
 "based browser, Firefox or the embedded browser."
@@ -14704,12 +14741,12 @@ msgstr ""
 "Trình duyệt này không thể dùng proxy nên trang chưa được mở. Hãy dùng trình "
 "duyệt dựa trên Chromium, Firefox hoặc trình duyệt nhúng."
 
-#: rustconn/src/window/edit_actions.rs:2048
-#: rustconn/src/window/edit_actions.rs:2101
+#: rustconn/src/window/edit_actions.rs:2109
+#: rustconn/src/window/edit_actions.rs:2162
 msgid "Opened in browser"
 msgstr "Đã mở trong trình duyệt"
 
-#: rustconn/src/window/edit_actions.rs:2073
+#: rustconn/src/window/edit_actions.rs:2134
 msgid ""
 "No browser that can use a proxy was found, so the page was not opened. "
 "Install Chromium or Firefox, or use the embedded browser."
@@ -14717,25 +14754,25 @@ msgstr ""
 "Không tìm thấy trình duyệt có thể dùng proxy nên trang chưa được mở. Hãy cài "
 "Chromium hoặc Firefox, hoặc dùng trình duyệt nhúng."
 
-#: rustconn/src/window/edit_actions.rs:2254
+#: rustconn/src/window/edit_actions.rs:2315
 msgid "SSH agent not running. Run 'eval $(ssh-agent)' and retry."
 msgstr "SSH agent không chạy. Hãy chạy 'eval $(ssh-agent)' rồi thử lại."
 
-#: rustconn/src/window/edit_actions.rs:2265
-#: rustconn/src/window/edit_actions.rs:2589
+#: rustconn/src/window/edit_actions.rs:2326
+#: rustconn/src/window/edit_actions.rs:2650
 msgid "Could not check whether the SSH agent holds the key. Opening mc anyway."
 msgstr "Không thể kiểm tra SSH agent có giữ khóa hay không. Vẫn mở mc."
 
-#: rustconn/src/window/edit_actions.rs:2271
+#: rustconn/src/window/edit_actions.rs:2332
 msgid "SSH key not available"
 msgstr "Không có khóa SSH"
 
-#: rustconn/src/window/edit_actions.rs:2292 rustconn/src/window/mc_launch.rs:62
+#: rustconn/src/window/edit_actions.rs:2353 rustconn/src/window/mc_launch.rs:62
 msgid "SFTP is only available for SSH connections."
 msgstr "SFTP chỉ khả dụng cho kết nối SSH."
 
-#: rustconn/src/window/edit_actions.rs:2321
-#: rustconn/src/window/edit_actions.rs:2634
+#: rustconn/src/window/edit_actions.rs:2382
+#: rustconn/src/window/edit_actions.rs:2695
 msgid ""
 "External file managers cannot access SSH agent in "
 "Flatpak.                          Enable \"SFTP via mc\" in Settings for "
@@ -14744,17 +14781,17 @@ msgstr ""
 "Trình quản lý tệp bên ngoài không thể truy cập SSH agent trong Flatpak. Hãy "
 "bật “SFTP qua mc” trong Cài đặt để truy cập ổn định."
 
-#: rustconn/src/window/edit_actions.rs:2337
-#: rustconn/src/window/edit_actions.rs:2652
+#: rustconn/src/window/edit_actions.rs:2398
+#: rustconn/src/window/edit_actions.rs:2713
 msgid "Jump host detected. Opening SFTP via mc instead of the file manager."
 msgstr ""
 "Phát hiện máy chủ trung gian. Đang mở SFTP qua mc thay vì trình quản lý tệp."
 
-#: rustconn/src/window/edit_actions.rs:2364
+#: rustconn/src/window/edit_actions.rs:2425
 msgid "Opening SFTP…"
 msgstr "Đang mở SFTP…"
 
-#: rustconn/src/window/edit_actions.rs:2415
+#: rustconn/src/window/edit_actions.rs:2476
 msgid "SSH agent not running — file manager may not authenticate."
 msgstr "SSH agent không chạy — trình quản lý tệp có thể không xác thực được."
 
@@ -15465,11 +15502,11 @@ msgstr "Đã lưu bản sao vào {}"
 msgid "Could not save the copy"
 msgstr "Không thể lưu bản sao"
 
-#: rustconn/src/window/network_tools/share.rs:74
+#: rustconn/src/window/network_tools/share.rs:76
 msgid "Select a terminal before sharing a session"
 msgstr "Hãy chọn một terminal trước khi chia sẻ phiên"
 
-#: rustconn/src/window/network_tools/share.rs:82
+#: rustconn/src/window/network_tools/share.rs:84
 msgid ""
 "Choose this computer only, the interface whose address the link should use, "
 "or the internet over WebTransport."
@@ -15477,11 +15514,11 @@ msgstr ""
 "Chọn chỉ máy tính này, giao diện mạng có địa chỉ dùng cho liên kết, hoặc "
 "internet qua WebTransport."
 
-#: rustconn/src/window/network_tools/share.rs:88
+#: rustconn/src/window/network_tools/share.rs:90
 msgid "Share this session"
 msgstr "Chia sẻ phiên này"
 
-#: rustconn/src/window/network_tools/share.rs:90
+#: rustconn/src/window/network_tools/share.rs:92
 msgid ""
 "The viewer gets the live terminal output read-only. Local and LAN links are "
 "unencrypted. The internet link opens in a browser over WebTransport (QUIC); "
@@ -15494,16 +15531,16 @@ msgstr ""
 "tìm địa chỉ công khai của bạn. Thẻ hiển thị ◉ và menu của thẻ có mục “Dừng "
 "chia sẻ”."
 
-#: rustconn/src/window/network_tools/share.rs:97
-msgid "Start sharing"
+#: rustconn/src/window/network_tools/share.rs:99
+msgid "Start Sharing"
 msgstr "Bắt đầu chia sẻ"
 
-#: rustconn/src/window/network_tools/share.rs:153
-#: rustconn/src/window/network_tools/share.rs:433
+#: rustconn/src/window/network_tools/share.rs:155
+#: rustconn/src/window/network_tools/share.rs:435
 msgid "Could not start session sharing"
 msgstr "Không thể bắt đầu chia sẻ phiên"
 
-#: rustconn/src/window/network_tools/share.rs:240
+#: rustconn/src/window/network_tools/share.rs:242
 msgid ""
 "Anyone who has this link can watch the session read-only, any number of "
 "times, until you stop sharing. The link uses plain HTTP, so other computers "
@@ -15515,7 +15552,7 @@ msgstr ""
 "máy tính khác trong mạng của bạn có thể đọc nội dung được hiển thị. Thẻ được "
 "đánh dấu ◉ khi đang chia sẻ. {}"
 
-#: rustconn/src/window/network_tools/share.rs:245
+#: rustconn/src/window/network_tools/share.rs:247
 msgid ""
 "Anyone on this computer who has this link can watch the session read-only, "
 "any number of times, until you stop sharing. The tab is marked ◉ while it is "
@@ -15525,45 +15562,40 @@ msgstr ""
 "chỉ xem, không giới hạn số lần, cho đến khi bạn dừng chia sẻ. Thẻ được đánh "
 "dấu ◉ khi đang chia sẻ. {}"
 
-#: rustconn/src/window/network_tools/share.rs:250
-#: rustconn/src/window/network_tools/share.rs:612
-#: rustconn/src/window/network_tools/share.rs:812
+#: rustconn/src/window/network_tools/share.rs:252
+#: rustconn/src/window/network_tools/share.rs:614
+#: rustconn/src/window/network_tools/share.rs:814
 msgid "Session shared"
 msgstr "Đã chia sẻ phiên"
 
-#: rustconn/src/window/network_tools/share.rs:255
-#: rustconn/src/window/network_tools/share.rs:618
-msgid "Copy link"
+#: rustconn/src/window/network_tools/share.rs:257
+#: rustconn/src/window/network_tools/share.rs:620
+msgid "Copy Link"
 msgstr "Sao chép liên kết"
 
-#: rustconn/src/window/network_tools/share.rs:256
-#: rustconn/src/window/network_tools/share.rs:619
-msgid "Stop sharing"
-msgstr "Dừng chia sẻ"
-
-#: rustconn/src/window/network_tools/share.rs:265
-#: rustconn/src/window/network_tools/share.rs:529
+#: rustconn/src/window/network_tools/share.rs:267
+#: rustconn/src/window/network_tools/share.rs:531
 msgid "Link copied to clipboard"
 msgstr "Đã sao chép liên kết vào bảng nhớ tạm"
 
-#: rustconn/src/window/network_tools/share.rs:318
+#: rustconn/src/window/network_tools/share.rs:320
 msgid "Session sharing stopped after one hour. Share again to continue"
 msgstr "Việc chia sẻ phiên đã dừng sau một giờ. Hãy chia sẻ lại để tiếp tục"
 
-#: rustconn/src/window/network_tools/share.rs:325
+#: rustconn/src/window/network_tools/share.rs:327
 msgid "Session sharing stops in 5 minutes. Share again afterwards to continue"
 msgstr ""
 "Việc chia sẻ phiên sẽ dừng sau 5 phút. Hãy chia sẻ lại sau đó để tiếp tục"
 
-#: rustconn/src/window/network_tools/share.rs:332
+#: rustconn/src/window/network_tools/share.rs:334
 msgid "Viewers watching the shared session: {}"
 msgstr "Số người đang xem phiên được chia sẻ: {}"
 
-#: rustconn/src/window/network_tools/share.rs:367
+#: rustconn/src/window/network_tools/share.rs:369
 msgid "Look Up Your Public Address?"
 msgstr "Tra cứu địa chỉ công khai của bạn?"
 
-#: rustconn/src/window/network_tools/share.rs:369
+#: rustconn/src/window/network_tools/share.rs:371
 msgid ""
 "To build a link that works over the internet, RustConn can ask public STUN "
 "servers run by Google (stun.l.google.com) and Cloudflare "
@@ -15577,23 +15609,23 @@ msgstr ""
 "thấy địa chỉ IP của máy tính này. Không có dữ liệu terminal nào được gửi cho "
 "họ. Nếu không tra cứu, liên kết chỉ hoạt động trong mạng cục bộ của bạn."
 
-#: rustconn/src/window/network_tools/share.rs:375
+#: rustconn/src/window/network_tools/share.rs:377
 msgid "Local Network Only"
 msgstr "Chỉ mạng cục bộ"
 
-#: rustconn/src/window/network_tools/share.rs:376
+#: rustconn/src/window/network_tools/share.rs:378
 msgid "Look Up Public Address"
 msgstr "Tra cứu địa chỉ công khai"
 
-#: rustconn/src/window/network_tools/share.rs:476
+#: rustconn/src/window/network_tools/share.rs:478
 msgid "Public endpoint (STUN)"
 msgstr "Điểm cuối công khai (STUN)"
 
-#: rustconn/src/window/network_tools/share.rs:478
+#: rustconn/src/window/network_tools/share.rs:480
 msgid "Endpoint (local network)"
 msgstr "Điểm cuối (mạng cục bộ)"
 
-#: rustconn/src/window/network_tools/share.rs:484
+#: rustconn/src/window/network_tools/share.rs:486
 msgid ""
 "If the viewer times out, forward TCP and UDP port {} to this computer on the "
 "router. Another RustConn needs only UDP."
@@ -15601,7 +15633,7 @@ msgstr ""
 "Nếu người xem bị hết thời gian chờ, hãy chuyển tiếp cổng TCP và UDP {} tới "
 "máy tính này trên bộ định tuyến. RustConn khác chỉ cần UDP."
 
-#: rustconn/src/window/network_tools/share.rs:489
+#: rustconn/src/window/network_tools/share.rs:491
 msgid ""
 "If the viewer times out, forward TCP port {} and UDP port {} to this "
 "computer on the router. Another RustConn needs only UDP."
@@ -15609,7 +15641,7 @@ msgstr ""
 "Nếu người xem bị hết thời gian chờ, hãy chuyển tiếp cổng TCP {} và cổng UDP "
 "{} tới máy tính này trên bộ định tuyến. RustConn khác chỉ cần UDP."
 
-#: rustconn/src/window/network_tools/share.rs:495
+#: rustconn/src/window/network_tools/share.rs:497
 msgid ""
 "Anyone who has this link can watch read-only until you stop sharing. Send it "
 "only over a channel you trust. Another RustConn checks the certificate by "
@@ -15623,7 +15655,7 @@ msgstr ""
 "tục, hãy so sánh dấu vân tay SHA-256 của chứng chỉ với phần fp= trong liên "
 "kết. Thẻ được đánh dấu ◉ khi đang chia sẻ."
 
-#: rustconn/src/window/network_tools/share.rs:499
+#: rustconn/src/window/network_tools/share.rs:501
 msgid ""
 "This link only reaches viewers on the local network. Anyone who has it can "
 "watch read-only until you stop sharing. Another RustConn checks the "
@@ -15637,23 +15669,23 @@ msgstr ""
 "chỉ: trước khi tiếp tục, hãy so sánh dấu vân tay SHA-256 của chứng chỉ với "
 "phần fp= trong liên kết. Thẻ được đánh dấu ◉ khi đang chia sẻ."
 
-#: rustconn/src/window/network_tools/share.rs:576
+#: rustconn/src/window/network_tools/share.rs:578
 msgid "Read-only link"
 msgstr "Liên kết chỉ xem"
 
-#: rustconn/src/window/network_tools/share.rs:634
+#: rustconn/src/window/network_tools/share.rs:636
 msgid "Paste an https:// share link"
 msgstr "Dán liên kết chia sẻ https://"
 
-#: rustconn/src/window/network_tools/share.rs:636
+#: rustconn/src/window/network_tools/share.rs:638
 msgid "Share link"
 msgstr "Liên kết chia sẻ"
 
-#: rustconn/src/window/network_tools/share.rs:639
+#: rustconn/src/window/network_tools/share.rs:641
 msgid "Join a shared session"
 msgstr "Tham gia phiên được chia sẻ"
 
-#: rustconn/src/window/network_tools/share.rs:641
+#: rustconn/src/window/network_tools/share.rs:643
 msgid ""
 "Paste the link the host sent you. RustConn connects directly over QUIC "
 "(UDP); the host's UDP port must be reachable."
@@ -15661,22 +15693,22 @@ msgstr ""
 "Dán liên kết mà người chủ phiên đã gửi cho bạn. RustConn kết nối trực tiếp "
 "qua QUIC (UDP); cổng UDP của máy chủ phải truy cập được."
 
-#: rustconn/src/window/network_tools/share.rs:661
-#: rustconn/src/window/network_tools/share.rs:690
+#: rustconn/src/window/network_tools/share.rs:663
+#: rustconn/src/window/network_tools/share.rs:692
 msgid "Could not join the shared session"
 msgstr "Không thể tham gia phiên được chia sẻ"
 
-#: rustconn/src/window/network_tools/share.rs:730
+#: rustconn/src/window/network_tools/share.rs:732
 msgid "Read-only shared session from {}"
 msgstr "Phiên được chia sẻ chỉ xem từ {}"
 
-#: rustconn/src/window/network_tools/share.rs:736
-#: rustconn/src/window/network_tools/share.rs:745
-#: rustconn/src/window/network_tools/share.rs:837
+#: rustconn/src/window/network_tools/share.rs:738
+#: rustconn/src/window/network_tools/share.rs:747
+#: rustconn/src/window/network_tools/share.rs:839
 msgid "Shared session"
 msgstr "Phiên được chia sẻ"
 
-#: rustconn/src/window/network_tools/share.rs:737
+#: rustconn/src/window/network_tools/share.rs:739
 msgid "Read-only from {}"
 msgstr "Chỉ xem từ {}"
 
@@ -15695,7 +15727,7 @@ msgstr ""
 "chứa những tệp bạn muốn chia sẻ."
 
 #: rustconn/src/window/network_tools/tftp.rs:60
-msgid "Share anyway"
+msgid "Share Anyway"
 msgstr "Vẫn chia sẻ"
 
 #: rustconn/src/window/network_tools/tftp.rs:76
@@ -15730,31 +15762,31 @@ msgstr ""
 "truy cập."
 
 #: rustconn/src/window/network_tools/tftp.rs:120
-msgid "Start server"
+msgid "Start Server"
 msgstr "Khởi động máy chủ"
 
-#: rustconn/src/window/network_tools/tftp.rs:148
 #: rustconn/src/window/network_tools/tftp.rs:152
+#: rustconn/src/window/network_tools/tftp.rs:176
 msgid "Could not start TFTP server"
 msgstr "Không thể khởi động máy chủ TFTP"
 
-#: rustconn/src/window/network_tools/tftp.rs:163
+#: rustconn/src/window/network_tools/tftp.rs:194
 msgid "TFTP server running"
 msgstr "Máy chủ TFTP đang chạy"
 
-#: rustconn/src/window/network_tools/tftp.rs:165
+#: rustconn/src/window/network_tools/tftp.rs:196
 msgid "Read-only TFTP is listening on {} for the chosen folder."
 msgstr "TFTP chỉ đọc đang lắng nghe tại {} cho thư mục đã chọn."
 
-#: rustconn/src/window/network_tools/tftp.rs:171
-msgid "Copy address"
+#: rustconn/src/window/network_tools/tftp.rs:202
+msgid "Copy Address"
 msgstr "Sao chép địa chỉ"
 
-#: rustconn/src/window/network_tools/tftp.rs:172
-msgid "Stop server"
+#: rustconn/src/window/network_tools/tftp.rs:203
+msgid "Stop Server"
 msgstr "Dừng máy chủ"
 
-#: rustconn/src/window/network_tools/tftp.rs:200
+#: rustconn/src/window/network_tools/tftp.rs:231
 msgid ""
 "Port 69 needs elevated rights. Start RustConn as root/administrator, grant "
 "CAP_NET_BIND_SERVICE on Linux, or choose port 6969."
@@ -15977,8 +16009,8 @@ msgid "{} connection(s) and {} group(s)"
 msgstr "{} kết nối và {} nhóm"
 
 #: rustconn/src/window/operations.rs:1157
-msgid "Please select one or more items to move."
-msgstr "Vui lòng chọn một hoặc nhiều mục để di chuyển."
+msgid "Select one or more items to move."
+msgstr "Hãy chọn một hoặc nhiều mục để di chuyển."
 
 #: rustconn/src/window/operations.rs:1207
 msgid "Select destination for {} connection(s) and {} group(s):"
@@ -16019,10 +16051,6 @@ msgstr "Không truy cập được máy chủ trung gian, đang kết nối qua 
 #: rustconn/src/window/protocols.rs:1379
 msgid "No jump host responded, trying ‘{}’"
 msgstr "Không có máy chủ trung gian nào phản hồi, đang thử ‘{}’"
-
-#: rustconn/src/window/protocols.rs:1641 rustconn/src/window/rdp_vnc.rs:1663
-msgid "No VNC viewer found. Install TigerVNC or Remmina."
-msgstr "Không tìm thấy trình xem VNC. Hãy cài đặt TigerVNC hoặc Remmina."
 
 #: rustconn/src/window/protocols.rs:1996
 msgid "No SPICE viewer found. Install virt-viewer."
@@ -16065,6 +16093,10 @@ msgstr ""
 #: rustconn/src/window/protocols.rs:2970
 msgid "Invalid config: {}"
 msgstr "Cấu hình không hợp lệ: {}"
+
+#: rustconn/src/window/protocols.rs:2993
+msgid "{} requires '{}' CLI tool"
+msgstr "{} cần công cụ CLI ‘{}’"
 
 #: rustconn/src/window/protocols.rs:3167
 msgid "Install picocom for Serial connections"
@@ -16987,6 +17019,33 @@ msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubern
 msgstr ""
 "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;kết "
 "nối;terminal;remote;từ xa;kubernetes;k8s;serial;sftp;"
+
+#~ msgid "Save current search…"
+#~ msgstr "Lưu tìm kiếm hiện tại…"
+
+#~ msgid "Start sharing"
+#~ msgstr "Bắt đầu chia sẻ"
+
+#~ msgid "Copy link"
+#~ msgstr "Sao chép liên kết"
+
+#~ msgid "Stop sharing"
+#~ msgstr "Dừng chia sẻ"
+
+#~ msgid "Share anyway"
+#~ msgstr "Vẫn chia sẻ"
+
+#~ msgid "Start server"
+#~ msgstr "Khởi động máy chủ"
+
+#~ msgid "Copy address"
+#~ msgstr "Sao chép địa chỉ"
+
+#~ msgid "Stop server"
+#~ msgstr "Dừng máy chủ"
+
+#~ msgid "Please select one or more items to move."
+#~ msgstr "Vui lòng chọn một hoặc nhiều mục để di chuyển."
 
 #~ msgid "System keyring unavailable — install libsecret (secret-tool)"
 #~ msgstr ""
