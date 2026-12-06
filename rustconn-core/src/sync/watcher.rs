@@ -227,11 +227,11 @@ mod tests {
     #[test]
     fn master_file_filtering() {
         let dir = tempfile::TempDir::new().unwrap();
-        let counter = Arc::new(AtomicUsize::new(0));
-        let counter_clone = Arc::clone(&counter);
+        let (tx, rx) = std::sync::mpsc::channel::<PathBuf>();
+        let tx = Mutex::new(tx);
 
-        let watcher = SyncFileWatcher::new(dir.path(), move |_path| {
-            counter_clone.fetch_add(1, Ordering::SeqCst);
+        let watcher = SyncFileWatcher::new(dir.path(), move |path| {
+            let _ = tx.lock().unwrap().send(path);
         })
         .unwrap();
 
@@ -243,11 +243,20 @@ mod tests {
         // Write a non-master file — should trigger callback after debounce
         std::fs::write(dir.path().join("staging.rcn"), "{}").unwrap();
 
-        // Wait for debounce (3s) + some margin
-        std::thread::sleep(Duration::from_secs(4));
+        // Wait for the staging callback itself instead of sleeping a fixed
+        // time. The deadline is only a hang guard, far above the 3 s debounce.
+        let mut seen = Vec::new();
+        let deadline = Instant::now() + Duration::from_secs(60);
+        while !seen.iter().any(|p: &PathBuf| p.ends_with("staging.rcn")) {
+            let left = deadline.saturating_duration_since(Instant::now());
+            seen.push(rx.recv_timeout(left).expect("staging.rcn callback"));
+        }
+        // The master event was recorded before the staging one, so it would
+        // have been delivered by now if it had not been filtered.
+        seen.extend(rx.try_iter());
 
-        // Only the non-master file should have triggered
-        assert_eq!(counter.load(Ordering::SeqCst), 1);
+        assert_eq!(seen.len(), 1, "unexpected callbacks: {seen:?}");
+        assert!(seen[0].ends_with("staging.rcn"));
     }
 
     #[test]
