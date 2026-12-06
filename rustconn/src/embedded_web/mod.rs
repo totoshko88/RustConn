@@ -399,7 +399,11 @@ impl EmbeddedWebWidget {
         // to true when revealing and back to false when hiding.
         toolbar_revealer.set_can_target(false);
         toolbar_revealer.set_valign(gtk4::Align::Start);
-        toolbar_revealer.set_hexpand(true);
+        // Hug the navigation toolbar instead of stretching: an expanding
+        // revealer made the revealed bar span the full viewer width, and its
+        // background swallowed clicks over the whole strip.
+        toolbar_revealer.set_hexpand(false);
+        toolbar_revealer.set_halign(gtk4::Align::End);
         toolbar_revealer.set_child(Some(toolbar.widget()));
 
         // Make web_view expand to fill available space
