@@ -18,61 +18,49 @@
 //! are realized before RustConn focuses them (the tab view maps the page in
 //! `set_selected_page`), so for them this guards every other route: GTK or
 //! libadwaita handing the focus to a terminal, and focus code added later.
-//! The fix belongs in VTE: `realize` should focus the new context when the
-//! widget already has the focus. The first test below also pins VTE's side;
-//! once VTE does that, its control case fails and this module can go.
+//!
+//! The repair is the one VTE's maintainers suggested in vte#2977: switch the
+//! terminal's input off and on again. `Terminal::set_input_enabled` focuses the
+//! input-method context (`im_focus_in`) when VTE considers the widget focused,
+//! and runs no focus handler, so the window's focus does not move. The first
+//! test below also pins VTE's side; once `realize` focuses the new context
+//! itself, its control case fails and this module can go.
 
-use gtk4::glib;
 use gtk4::prelude::*;
 use vte4::Terminal;
+use vte4::prelude::*;
 
-/// Refocuses `terminal` once when it is realized while it already has the
-/// focus, so that VTE focuses the input-method context it has just created.
+/// Switches `terminal`'s input off and on once when it is realized while it
+/// already has the focus, so that VTE focuses the input-method context it has
+/// just created.
 ///
 /// Installed once per terminal where it is created: for a session next to
 /// [`super::link_open::setup_link_opening`], and in the Proton Pass sign-in
 /// dialog. The handler belongs to the widget, so moving it between a tab, a
 /// split pane and a detached window keeps it.
+///
+/// What VTE does inside the toggle: disabling resets the input method
+/// (`im_reset`) and drops pending input, of which a terminal realized a moment
+/// ago has none; enabling focuses the context. No focus handler runs, so an
+/// application that asked for focus reports (DECSET 1004) gets no report from
+/// it, and the focus-in report VTE skipped while the widget was unrealized is
+/// not replayed. A terminal whose input is off (read-only) is left as it is.
 pub(crate) fn keep_input_method_focused(terminal: &Terminal) {
     terminal.connect_realize(|terminal| {
         // Runs after VTE's own realize handler, so the new context exists and
         // is unfocused. `is_focus`, not `has_focus`: VTE focuses the context
         // on every focus change, whether or not the window has the input
-        // focus, so the refocus restores the state the terminal would be in
+        // focus, so the toggle restores the state the terminal would be in
         // had it been realized first.
-        if !terminal.is_focus() {
+        if !terminal.is_focus() || !terminal.is_input_enabled() {
             return;
         }
-        // Deferred: `realize` runs inside an ancestor's map, and inside
-        // RustConn's own reparenting, where a focus change would re-enter the
-        // focus handlers (`attach_focus_passthrough`) mid-operation.
-        let terminal = terminal.clone();
-        glib::idle_add_local_once(move || {
-            if terminal.is_realized() && terminal.is_focus() {
-                refocus(&terminal);
-            }
-        });
+        tracing::debug!(
+            "terminal took the focus before it was realized; toggling its input for the input method"
+        );
+        terminal.set_input_enabled(false);
+        terminal.set_input_enabled(true);
     });
-}
-
-/// Takes the window's focus off `terminal` and gives it back, so VTE's
-/// focus-out and focus-in handlers run on the realized widget and focus-in
-/// focuses the input method.
-///
-/// An application in the terminal that asked for focus reports (DECSET 1004)
-/// gets a focus-out report followed by the focus-in report VTE skipped while
-/// the widget was unrealized.
-fn refocus(terminal: &Terminal) {
-    let Some(root) = terminal.root() else {
-        return;
-    };
-    tracing::debug!(
-        "terminal took the focus before it was realized; refocusing it for the input method"
-    );
-    root.set_focus(None::<&gtk4::Widget>);
-    if !terminal.grab_focus() {
-        tracing::warn!("terminal did not take the focus back after a refocus for the input method");
-    }
 }
 
 /// These tests register a recording input method as GTK's IM module, so the
@@ -99,6 +87,7 @@ mod tests {
     use gtk4::subclass::prelude::*;
     use gtk4::{gio, glib};
     use vte4::Terminal;
+    use vte4::prelude::*;
 
     use super::keep_input_method_focused;
 
@@ -296,9 +285,53 @@ mod tests {
             "the input method of a terminal focused before it was realized never \
              got the focus ({OPT_IN})"
         );
+        // Give a second focus-in every chance to show up.
+        pump_until(Duration::from_secs(1), || {
+            guarded_im.imp().focus_in.get() > 1
+        });
+        assert_eq!(
+            guarded_im.imp().focus_in.get(),
+            1,
+            "the toggle focuses the input method exactly once"
+        );
         assert!(
             guarded.is_focus(),
-            "the refocus left the focus on the terminal"
+            "the toggle left the focus on the terminal"
+        );
+        assert!(
+            guarded.is_input_enabled(),
+            "the toggle leaves input enabled"
+        );
+    }
+
+    /// A read-only terminal focused before it is realized stays read-only:
+    /// the guard does not switch its input on.
+    #[test]
+    #[ignore = "initialises GTK: needs a display and its own process"]
+    fn a_read_only_terminal_stays_read_only_after_realize() {
+        let Some((_window, column)) = shown_window() else {
+            return;
+        };
+        let hidden = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        hidden.set_visible(false);
+        column.append(&hidden);
+        let terminal = Terminal::new();
+        terminal.set_input_enabled(false);
+        keep_input_method_focused(&terminal);
+        hidden.append(&terminal);
+        assert!(
+            terminal.grab_focus(),
+            "GTK focuses a terminal that is not realized yet"
+        );
+        hidden.set_visible(true);
+        assert!(
+            terminal.is_realized(),
+            "showing the box realizes the terminal"
+        );
+        pump_until(Duration::from_secs(1), || terminal.is_input_enabled());
+        assert!(
+            !terminal.is_input_enabled(),
+            "the guard switched a read-only terminal's input on"
         );
     }
 
