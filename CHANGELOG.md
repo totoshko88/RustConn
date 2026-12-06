@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Fixed
+- **Leaving View Only restores each RDP/VNC input action to the state it had** — turning View Only off enabled every action of the Scripts, Windows Admin Tools and autotype groups at once, including one that was disabled for another reason. The toolbar now remembers each action's enabled state when View Only turns on and puts exactly that back when it turns off. (`rustconn/src/embedded_session_toolbar.rs`)
 - **The embedded Web viewer's revealed toolbar no longer blocks clicks beside its buttons — contributed by @asgitcode-tech (PR #489)** — the revealer hosting the floating Web navigation toolbar expanded to the full viewer width, and GtkRevealer allocates its child across that width, so the revealed bar spanned the whole viewer and its background swallowed clicks over the entire strip. The revealer now hugs the toolbar and sits on the side of the session toolbar position setting (top centre by default), like the RDP and VNC session toolbars since 0.27.0: clicks on the empty parts of the top edge reach the web content. (`rustconn/src/embedded_web/mod.rs`, `rustconn/src/embedded_toolbar_overflow.rs`, `rustconn/src/embedded_session_toolbar.rs`)
 
 ## [0.27.0] - 2026-12-06
