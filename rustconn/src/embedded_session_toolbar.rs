@@ -396,9 +396,9 @@ impl SessionToolbar {
         // buttons from the remote desktop (PR #488). They sit on the side the
         // reveal handle does, top centre by default, away from the remote
         // window's minimise/maximise/close in its top corners.
-        let halign = physical_halign(crate::embedded_toolbar_overflow::handle_halign(
+        let halign = crate::embedded_toolbar_overflow::toolbar_halign(
             crate::app::session_toolbar_handle_position(),
-        ));
+        );
         revealer.set_halign(halign);
         bar.set_halign(halign);
         revealer.set_child(Some(&bar));
@@ -779,21 +779,6 @@ fn natural_width(widget: &Widget) -> i32 {
     }
     let (_, natural, _, _) = widget.measure(Orientation::Horizontal, -1);
     natural
-}
-
-/// Turns the handle's logical side into the physical one, as the handle
-/// itself does by pinning its direction to left-to-right: "top left" stays on
-/// the left in a right-to-left locale. The bar keeps the locale's direction
-/// for its buttons, so only its side is swapped here.
-fn physical_halign(align: gtk4::Align) -> gtk4::Align {
-    if Widget::default_direction() != gtk4::TextDirection::Rtl {
-        return align;
-    }
-    match align {
-        gtk4::Align::Start => gtk4::Align::End,
-        gtk4::Align::End => gtk4::Align::Start,
-        other => other,
-    }
 }
 
 #[cfg(test)]

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 ### Fixed
 - **The embedded Web toolbar's menu button matches the RDP and VNC one** — it showed the hamburger icon and the tooltip "Menu"; it now shows the same "more" icon with the tooltip "More actions" as the session toolbar, and the bar uses the same spacing and margin (6 px). (`rustconn/src/embedded_web/navigation.rs`)
+- **The embedded Web viewer's revealed toolbar no longer blocks clicks beside its buttons — contributed by @asgitcode-tech (PR #489)** — the revealer hosting the floating Web navigation toolbar expanded to the full viewer width, and GtkRevealer allocates its child across that width, so the revealed bar spanned the whole viewer and its background swallowed clicks over the entire strip. The revealer now hugs the toolbar and sits on the side of the session toolbar position setting (top centre by default), like the RDP and VNC session toolbars since 0.27.0: clicks on the empty parts of the top edge reach the web content. (`rustconn/src/embedded_web/mod.rs`, `rustconn/src/embedded_toolbar_overflow.rs`, `rustconn/src/embedded_session_toolbar.rs`)
 
 ## [0.27.0] - 2026-12-06
 ### Added
