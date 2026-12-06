@@ -1248,7 +1248,8 @@ mod tests {
             "RDP Client",
             mac_or(
                 "Install FreeRDP: brew install freerdp",
-                "Install freerdp3-wayland (freerdp) package",
+                "Install your release's FreeRDP package (freerdp3-wayland, freerdp2-x11 or \
+                 freerdp)",
             ),
         ),
         (
