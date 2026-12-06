@@ -401,9 +401,13 @@ impl EmbeddedWebWidget {
         toolbar_revealer.set_valign(gtk4::Align::Start);
         // Hug the navigation toolbar instead of stretching: an expanding
         // revealer made the revealed bar span the full viewer width, and its
-        // background swallowed clicks over the whole strip.
+        // background swallowed clicks over the whole strip. It sits on the
+        // side the reveal handle does (the "Session toolbar position" setting,
+        // top centre by default), like the RDP and VNC toolbars.
         toolbar_revealer.set_hexpand(false);
-        toolbar_revealer.set_halign(gtk4::Align::End);
+        toolbar_revealer.set_halign(crate::embedded_toolbar_overflow::toolbar_halign(
+            crate::app::session_toolbar_handle_position(),
+        ));
         toolbar_revealer.set_child(Some(toolbar.widget()));
 
         // Make web_view expand to fill available space
