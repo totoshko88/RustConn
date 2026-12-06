@@ -947,7 +947,12 @@ mod tests {
 
     #[test]
     fn install_capability_is_separate_from_confinement() {
-        assert_eq!(can_install_here(), crate::is_sandboxed());
+        // A sandbox can always install; native Linux can too since EC-3a, and
+        // native macOS cannot until EC-3b.
+        assert_eq!(
+            can_install_here(),
+            crate::is_sandboxed() || cfg!(target_os = "linux")
+        );
         assert_eq!(
             crate::is_sandboxed(),
             crate::snap::is_snap() || crate::flatpak::is_flatpak()

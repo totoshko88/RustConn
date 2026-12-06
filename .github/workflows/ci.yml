@@ -553,7 +553,7 @@ jobs:
         uses: ./.github/actions/install-deps
 
       - name: Install Xvfb
-        run: sudo apt-get install -y --no-install-recommends xvfb
+        run: sudo apt-get install -y --no-install-recommends xvfb gdb
 
       - name: Cache cargo (rust-cache)
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2

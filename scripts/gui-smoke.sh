@@ -22,6 +22,12 @@ bin="${1:-${CARGO_TARGET_DIR:-target}/debug/rustconn}"
 [ -x "$bin" ] || { printf 'FAIL: %s not found or not executable\n' "$bin" >&2; exit 1; }
 
 export GDK_BACKEND=x11 GTK_A11Y=none
+# No session bus. A headless runner can have one whose xdg-desktop-portal never
+# finishes starting (it has no desktop backend); adw_init() and GApplication's
+# registration then each wait out the 25 s D-Bus timeout on it, so the window is
+# not up before the deadline and the SIGTERM handler is never installed. That
+# is the runner, not RustConn: a desktop session answers at once.
+export DBUS_SESSION_BUS_ADDRESS=disabled:
 # Never touch the real profile of whoever runs this.
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -35,10 +41,33 @@ snapshot="$XDG_CONFIG_HOME/rustconn/session_restore.json"
 log="$tmp/launch.log"
 start=$SECONDS
 # info: the signal line is logged at that level.
-RUST_LOG=info timeout --preserve-status --kill-after=20 10 "$bin" >"$log" 2>&1
+RUST_LOG=info timeout --preserve-status --kill-after=20 10 "$bin" >"$log" 2>&1 &
+tpid=$!
+# A launch that hangs before its window shows never installs the signal
+# handler, so the SIGTERM check below fails with nothing to go on. When the
+# window is not presented after 8 s, record every thread's stack (gdb, if the
+# runner has it; ptrace of a non-child needs root on Ubuntu, hence sudo -n).
+probe_log="$tmp/probe.log"
+(
+    sleep 8
+    # The log may carry ANSI colour codes between a field name and its value.
+    grep -qE 'transport.{0,24}presented' "$log" && exit 0
+    app=$(pgrep -P "$tpid" | head -n 1)
+    printf 'probe: no window after 8 s; stacks of pid %s:\n' "${app:-?}" >"$probe_log"
+    if [ -n "$app" ] && command -v gdb >/dev/null; then
+        sudo -n gdb -p "$app" -batch -ex 'thread apply all bt' >>"$probe_log" 2>&1 \
+            || gdb -p "$app" -batch -ex 'thread apply all bt' >>"$probe_log" 2>&1
+    fi
+) &
+probe=$!
+wait "$tpid"
 code=$?
+wait "$probe"
 elapsed=$((SECONDS - start))
 cat "$log"
+if [ -s "$probe_log" ]; then
+    cat "$probe_log"
+fi
 
 if grep -qE "panicked at" "$log"; then
     printf 'FAIL: panic during launch\n' >&2
