@@ -57,6 +57,27 @@ pub(crate) fn handle_halign(position: SessionToolbarHandlePosition) -> gtk4::Ali
     }
 }
 
+/// Turns the handle's logical side into the physical one, as the handle
+/// itself does by pinning its direction to left-to-right: "top left" stays on
+/// the left in a right-to-left locale. The bar keeps the locale's direction
+/// for its buttons, so only its side is swapped here.
+fn physical_halign(align: gtk4::Align) -> gtk4::Align {
+    if Widget::default_direction() != gtk4::TextDirection::Rtl {
+        return align;
+    }
+    match align {
+        gtk4::Align::Start => gtk4::Align::End,
+        gtk4::Align::End => gtk4::Align::Start,
+        other => other,
+    }
+}
+
+/// The horizontal side a hugging toolbar revealer takes: the side its handle
+/// sits on (see [`handle_halign`]), as a physical left, centre or right.
+pub(crate) fn toolbar_halign(position: SessionToolbarHandlePosition) -> gtk4::Align {
+    physical_halign(handle_halign(position))
+}
+
 /// Maps a handle position to the vertical alignment of its edge — the edge the
 /// handle and the toolbar it reveals both sit on.
 fn handle_valign(position: SessionToolbarHandlePosition) -> gtk4::Align {
@@ -337,8 +358,7 @@ impl ToolbarAutoHide {
         // there is one number to find. The stylesheet only paints the handle.
         reveal_button.set_size_request(TOUCH_TARGET_PX, TOUCH_TARGET_PX);
         // Top-CENTRE is the default. The session toolbar reveals along the top
-        // edge (across all of it in the Web viewer, on the handle's side in RDP
-        // and VNC),
+        // edge (on the handle's side in all three viewers),
         // and users look for its handle at the centre of that edge. That is safe
         // because the split adapter's pane controls (close / detach / reconnect)
         // no longer share the top edge —
