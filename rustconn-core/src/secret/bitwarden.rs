@@ -327,6 +327,19 @@ async fn finish_pending_serve_stop(
     }
 }
 
+/// Whether saved secret settings keep the persistent `bw serve` child running:
+/// Bitwarden is the preferred backend and **Keep the CLI running** is on.
+///
+/// The one rule for both places that apply the preference: [`auto_unlock`],
+/// which is also reached for a connection whose password source is Bitwarden
+/// while another backend is preferred, and the GUI's settings save, which stops
+/// the child when this is `false`.
+#[must_use]
+pub fn keeps_bitwarden_cli_running(secrets: &crate::config::SecretSettings) -> bool {
+    secrets.preferred_backend == crate::config::SecretBackendType::Bitwarden
+        && secrets.bitwarden_persistent_cli
+}
+
 /// No-op stand-ins so call sites do not need `#[cfg]` around every use.
 #[cfg(not(feature = "bitwarden-serve"))]
 pub fn set_serve_preferred(_preferred: bool) {}
@@ -2655,8 +2668,10 @@ pub async fn auto_unlock(
     // the Settings → Secrets toggle on and reconnecting is enough to switch the
     // transport. Saving it off takes effect at once: the GUI calls
     // `set_serve_preferred(false)` on save, which also stops a running serve
-    // child.
-    set_serve_preferred(settings.bitwarden_persistent_cli);
+    // child. With another backend preferred the toggle does not count, so a
+    // lookup for a Bitwarden-sourced password does not start the child again
+    // after the save stopped it.
+    set_serve_preferred(keeps_bitwarden_cli_running(settings));
 
     // One unlock at a time, process-wide. The GUI's startup unlock runs on a
     // thread of its own, outside the vault-op lock, so a connect made while it
@@ -3980,5 +3995,56 @@ mod root_search_tests {
 
         let (chosen, _, _) = select_root_item(vec![vec![], vec![], vec![]], &candidates, &own);
         assert_eq!(chosen, Chosen::Nothing);
+    }
+}
+
+#[cfg(test)]
+mod keeps_cli_running_tests {
+    use super::keeps_bitwarden_cli_running;
+    use crate::config::{SecretBackendType, SecretSettings};
+
+    fn saved(
+        preferred_backend: SecretBackendType,
+        bitwarden_persistent_cli: bool,
+    ) -> SecretSettings {
+        SecretSettings {
+            preferred_backend,
+            bitwarden_persistent_cli,
+            ..SecretSettings::default()
+        }
+    }
+
+    /// Choosing another backend with **Keep the CLI running** left on used to
+    /// leave `bw serve`, and the unlocked vault in its memory, running until
+    /// RustConn quit, the screen locked or the computer suspended. Settings saved
+    /// that way now stop it, as settings saved with the switch off do, and
+    /// `auto_unlock` does not start it again.
+    #[test]
+    fn the_bitwarden_cli_keeps_running_only_while_bitwarden_is_preferred() {
+        assert!(keeps_bitwarden_cli_running(&saved(
+            SecretBackendType::Bitwarden,
+            true
+        )));
+        assert!(!keeps_bitwarden_cli_running(&saved(
+            SecretBackendType::Bitwarden,
+            false
+        )));
+        for other in [
+            SecretBackendType::KeePassXc,
+            SecretBackendType::KdbxFile,
+            SecretBackendType::LibSecret,
+            SecretBackendType::OnePassword,
+            SecretBackendType::Passbolt,
+            SecretBackendType::Pass,
+            SecretBackendType::MacOsKeychain,
+            SecretBackendType::EncryptedFile,
+            SecretBackendType::PortableEncryptedFile,
+            SecretBackendType::ProtonPass,
+        ] {
+            assert!(
+                !keeps_bitwarden_cli_running(&saved(other, true)),
+                "{other:?} preferred, switch on"
+            );
+        }
     }
 }

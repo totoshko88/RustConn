@@ -2287,7 +2287,7 @@ impl AppState {
             // next unlock: "Keep the CLI running" saved off, or a backend other
             // than Bitwarden preferred. Saved on with Bitwarden preferred, the
             // toggle is still applied by the next unlock (`auto_unlock`).
-            if !keeps_bitwarden_cli_running(&settings.secrets) {
+            if !rustconn_core::secret::keeps_bitwarden_cli_running(&settings.secrets) {
                 rustconn_core::secret::set_serve_preferred(false);
             }
         }
@@ -2344,14 +2344,6 @@ impl AppState {
     }
 
     // ========== Cluster Operations ==========
-}
-
-/// Whether saved secret settings keep the persistent `bw serve` child running:
-/// Bitwarden is the preferred backend and **Keep the CLI running** is on.
-/// [`AppState::update_settings`] stops the child when they do not.
-fn keeps_bitwarden_cli_running(secrets: &rustconn_core::config::SecretSettings) -> bool {
-    secrets.preferred_backend == rustconn_core::config::SecretBackendType::Bitwarden
-        && secrets.bitwarden_persistent_cli
 }
 
 /// Whether a password source warrants a vault lookup on a cache miss.
@@ -2829,57 +2821,6 @@ mod cacheable_credentials_tests {
                     );
                 }
             }
-        }
-    }
-}
-
-#[cfg(test)]
-mod bitwarden_cli_tests {
-    use rustconn_core::config::{SecretBackendType, SecretSettings};
-
-    use super::keeps_bitwarden_cli_running;
-
-    fn saved(
-        preferred_backend: SecretBackendType,
-        bitwarden_persistent_cli: bool,
-    ) -> SecretSettings {
-        SecretSettings {
-            preferred_backend,
-            bitwarden_persistent_cli,
-            ..SecretSettings::default()
-        }
-    }
-
-    /// Choosing another backend with **Keep the CLI running** left on used to
-    /// leave `bw serve`, and the unlocked vault in its memory, running until
-    /// RustConn quit, the screen locked or the computer suspended. Settings saved
-    /// that way now stop it, as settings saved with the switch off do.
-    #[test]
-    fn the_bitwarden_cli_keeps_running_only_while_bitwarden_is_preferred() {
-        assert!(keeps_bitwarden_cli_running(&saved(
-            SecretBackendType::Bitwarden,
-            true
-        )));
-        assert!(!keeps_bitwarden_cli_running(&saved(
-            SecretBackendType::Bitwarden,
-            false
-        )));
-        for other in [
-            SecretBackendType::KeePassXc,
-            SecretBackendType::KdbxFile,
-            SecretBackendType::LibSecret,
-            SecretBackendType::OnePassword,
-            SecretBackendType::Passbolt,
-            SecretBackendType::Pass,
-            SecretBackendType::MacOsKeychain,
-            SecretBackendType::EncryptedFile,
-            SecretBackendType::PortableEncryptedFile,
-            SecretBackendType::ProtonPass,
-        ] {
-            assert!(
-                !keeps_bitwarden_cli_running(&saved(other, true)),
-                "{other:?} preferred, switch on"
-            );
         }
     }
 }
