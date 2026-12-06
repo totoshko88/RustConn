@@ -522,6 +522,9 @@ fn bw_command(bw_cmd: &str) -> Command {
     cmd
 }
 
+/// How long [`resolve_bw_cmd`] waits for one candidate's `bw --version`.
+const BW_VERSION_PROBE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
+
 /// Resolves the `bw` CLI command path by probing known locations.
 ///
 /// Checks (in order):
@@ -529,7 +532,9 @@ fn bw_command(bw_cmd: &str) -> Command {
 /// 2. Flatpak CLI install directory (`~/.var/app/<app-id>/cli/bitwarden/bw`)
 /// 3. Bare `"bw"` on PATH
 ///
-/// Stores and returns the first working path.
+/// Stores and returns the first working path. Each probe is bounded by
+/// [`BW_VERSION_PROBE_TIMEOUT`]; a candidate that does not answer in time is
+/// skipped. Blocking, so a GUI caller runs it off the GTK thread.
 #[must_use]
 pub fn resolve_bw_cmd() -> String {
     // If already resolved, return cached value
@@ -570,14 +575,20 @@ pub fn resolve_bw_cmd() -> String {
     }
 
     for candidate in &candidates {
-        if std::process::Command::new(candidate)
+        // Bounded and with no stdin: a `bw` that hangs or waits for input is
+        // not this candidate, and must not block the caller's thread forever.
+        let answered = std::process::Command::new(candidate)
             .env("PATH", crate::cli_download::get_extended_path())
             .arg("--version")
+            .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
-            .status()
-            .is_ok_and(|s| s.success())
-        {
+            .spawn()
+            .is_ok_and(|child| {
+                crate::proc::wait_bounded(child, BW_VERSION_PROBE_TIMEOUT, "bw --version")
+                    .is_ok_and(|waited| waited.succeeded())
+            });
+        if answered {
             set_bw_cmd(candidate);
             return candidate.clone();
         }
