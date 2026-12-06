@@ -94,6 +94,18 @@ pub struct ExternalSessionRegistry {
     sessions: Rc<RefCell<HashMap<Uuid /* session_id */, ExternalSession>>>,
     callbacks: Rc<ExternalSessionCallbacks>,
     timer_running: Rc<Cell<bool>>,
+    /// The poll timer's source, so dropping the registry removes it. GLib attaches
+    /// `timeout_add_local` to the global default context, and a source left there
+    /// panics when another thread dispatches it (seen as a test-process abort).
+    timer: RefCell<Option<glib::SourceId>>,
+}
+
+impl Drop for ExternalSessionRegistry {
+    fn drop(&mut self) {
+        if let Some(id) = self.timer.take() {
+            id.remove();
+        }
+    }
 }
 
 impl ExternalSessionRegistry {
@@ -104,6 +116,7 @@ impl ExternalSessionRegistry {
             sessions: Rc::new(RefCell::new(HashMap::new())),
             callbacks: Rc::new(callbacks),
             timer_running: Rc::new(Cell::new(false)),
+            timer: RefCell::new(None),
         })
     }
 
@@ -344,8 +357,14 @@ impl ExternalSessionRegistry {
             return;
         }
         self.timer_running.set(true);
-        let this = Rc::clone(self);
-        glib::timeout_add_local(POLL_INTERVAL, move || this.poll_once());
+        // A weak handle: the source must not keep the registry alive, or `Drop`
+        // could never remove it.
+        let this = Rc::downgrade(self);
+        let id = glib::timeout_add_local(POLL_INTERVAL, move || match this.upgrade() {
+            Some(registry) => registry.poll_once(),
+            None => glib::ControlFlow::Break,
+        });
+        *self.timer.borrow_mut() = Some(id);
     }
 
     /// One poll cycle: reap exited owned children, fire `on_ended` for each, and
@@ -384,6 +403,9 @@ impl ExternalSessionRegistry {
             glib::ControlFlow::Continue
         } else {
             self.timer_running.set(false);
+            // Returning `Break` removes the source; forget the id so `Drop` does not
+            // remove it a second time.
+            self.timer.borrow_mut().take();
             glib::ControlFlow::Break
         }
     }
