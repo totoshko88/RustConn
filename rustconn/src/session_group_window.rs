@@ -1154,8 +1154,10 @@ impl SessionGroupWindow {
         true
     }
 
-    /// Recomputes a member tab's indicator from its states: the offline mark
-    /// outranks the View Only eye, plain clears to none.
+    /// Recomputes a member tab's indicator from its states, with the same
+    /// priority and icons as the main window's tabs
+    /// ([`crate::terminal::apply_tab_indicator`]). A group window has no split
+    /// colour or command notification.
     fn refresh_session_indicator(&self, session_id: Uuid) {
         let Some(page) = self
             .members
@@ -1165,22 +1167,15 @@ impl SessionGroupWindow {
         else {
             return;
         };
-        if self.disconnected_members.borrow().contains(&session_id) {
-            page.set_indicator_icon(Some(&gio::ThemedIcon::new("network-offline-symbolic")));
-            page.set_indicator_tooltip(&i18n("Session disconnected"));
-            return;
-        }
-        if self.view_only_members.borrow().contains(&session_id) {
-            if let Some(icon) = crate::split_view::create_view_only_icon(16) {
-                page.set_indicator_icon(Some(&icon));
-            } else {
-                page.set_indicator_icon(Some(&gio::ThemedIcon::new("view-reveal-symbolic")));
-            }
-            page.set_indicator_tooltip(&i18n("View Only"));
-            return;
-        }
-        page.set_indicator_icon(gio::Icon::NONE);
-        page.set_indicator_tooltip("");
+        crate::terminal::apply_tab_indicator(
+            &page,
+            crate::terminal::TabIndicatorState {
+                split_color: None,
+                disconnected: self.disconnected_members.borrow().contains(&session_id),
+                notification: None,
+                view_only: self.view_only_members.borrow().contains(&session_id),
+            },
+        );
     }
 
     /// Closes the selected tab, ending its session.

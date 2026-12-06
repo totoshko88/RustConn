@@ -80,6 +80,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Instant;
+pub(crate) use tab_labels::{TabIndicatorState, apply_tab_indicator};
 pub(crate) use tab_menu_hosted::HostedTabs;
 
 use gtk4::prelude::*;

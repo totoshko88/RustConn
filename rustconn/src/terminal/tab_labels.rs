@@ -212,59 +212,29 @@ impl TerminalNotebook {
 
     /// Recomputes a tab's indicator icon from the session's state.
     ///
-    /// One `indicator-icon` slot serves several signals, so this is the single
-    /// place that decides what it shows: the split colour first (it identifies
-    /// the pane), then the offline mark, then a command notification, then the
-    /// View Only eye. Everything that changes one of these states calls this
-    /// instead of writing the slot directly, so no writer can clobber another.
+    /// Gathers the session's states and hands them to [`apply_tab_indicator`],
+    /// whose [`indicator_for`] is the single place that decides what the slot
+    /// shows. Everything that changes one of these states calls this instead
+    /// of writing the slot directly, so no writer can clobber another.
     pub(crate) fn refresh_tab_indicator(&self, session_id: Uuid) {
         let Some(page) = self.sessions.borrow().get(&session_id).cloned() else {
             return;
         };
-        if let Some(&color_index) = self.split_session_colors.borrow().get(&session_id)
-            && let Some(icon) = crate::split_view::create_colored_circle_icon(color_index, 16)
-        {
-            page.set_indicator_icon(Some(&icon));
-            page.set_indicator_tooltip("");
-            page.set_indicator_activatable(false);
-            return;
-        }
-        if self.disconnected_sessions.borrow().contains(&session_id) {
-            page.set_indicator_icon(Some(&gio::ThemedIcon::new("network-offline-symbolic")));
-            page.set_indicator_tooltip(&i18n("Session disconnected"));
-            page.set_indicator_activatable(false);
-            return;
-        }
-        if let Some((icon_name, tooltip)) = self
+        let notification = self
             .notification_indicators
             .borrow()
             .get(&session_id)
-            .cloned()
-        {
-            page.set_indicator_icon(Some(&gio::ThemedIcon::new(&icon_name)));
-            page.set_indicator_tooltip(&tooltip);
-            page.set_indicator_activatable(false);
-            return;
-        }
-        if self.view_only_sessions.borrow().contains(&session_id) {
-            // Generated pixels rather than a theme icon: symbolic icons
-            // recolour per tab state, and on the selected tab's lighter pill
-            // the dim eye lost its contrast entirely. One fixed colour with at
-            // least 3:1 contrast on both tab backgrounds reads the same on
-            // every tab, in every theme.
-            if let Some(icon) = crate::split_view::create_view_only_icon(16) {
-                page.set_indicator_icon(Some(&icon));
-            } else {
-                page.set_indicator_icon(Some(&gio::ThemedIcon::new("view-reveal-symbolic")));
-            }
-            page.set_indicator_tooltip(&i18n("View Only"));
-            page.set_indicator_activatable(false);
-            return;
-        }
-        page.set_indicator_icon(gio::Icon::NONE);
-        page.set_indicator_tooltip("");
+            .cloned();
+        let state = TabIndicatorState {
+            split_color: self.split_session_colors.borrow().get(&session_id).copied(),
+            disconnected: self.disconnected_sessions.borrow().contains(&session_id),
+            notification: notification
+                .as_ref()
+                .map(|(icon_name, tooltip)| (icon_name.as_str(), tooltip.as_str())),
+            view_only: self.view_only_sessions.borrow().contains(&session_id),
+        };
+        apply_tab_indicator(&page, state);
     }
-
     /// Whether a session is currently View Only, from the notebook's state set.
     /// Readable across the crate's modules: a session group window re-applies
     /// the eye from here when a tab moves in or is relabelled.
@@ -608,6 +578,145 @@ impl TerminalNotebook {
                 .unwrap_or_else(|| info.name.clone());
             page.set_title(&tab_title(&name, Some(group_name)));
         }
+    }
+}
+
+/// The states that compete for a tab's one `indicator-icon` slot.
+///
+/// A session group window has no split colour or command notification, so it
+/// passes `None` for both.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct TabIndicatorState<'a> {
+    /// The split pane colour index, when the session is in a split.
+    pub(crate) split_color: Option<usize>,
+    /// The session's connection is gone.
+    pub(crate) disconnected: bool,
+    /// A transient command-result marker: icon name and tooltip.
+    pub(crate) notification: Option<(&'a str, &'a str)>,
+    /// The session is View Only.
+    pub(crate) view_only: bool,
+}
+
+/// What a tab's indicator slot shows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum TabIndicator<'a> {
+    /// The split colour circle, by colour index.
+    SplitColor(usize),
+    /// The offline mark.
+    Disconnected,
+    /// A command notification: icon name and tooltip.
+    Notification(&'a str, &'a str),
+    /// The View Only eye.
+    ViewOnly,
+    /// Nothing.
+    None,
+}
+
+/// The single place that decides what a tab's indicator shows: the split
+/// colour first (it identifies the pane), then the offline mark, then a
+/// command notification, then the View Only eye.
+#[must_use]
+pub(crate) fn indicator_for(state: TabIndicatorState<'_>) -> TabIndicator<'_> {
+    if let Some(color_index) = state.split_color {
+        TabIndicator::SplitColor(color_index)
+    } else if state.disconnected {
+        TabIndicator::Disconnected
+    } else if let Some((icon_name, tooltip)) = state.notification {
+        TabIndicator::Notification(icon_name, tooltip)
+    } else if state.view_only {
+        TabIndicator::ViewOnly
+    } else {
+        TabIndicator::None
+    }
+}
+
+/// Writes [`indicator_for`]'s choice into `page`'s indicator slot.
+///
+/// Used by the main window's notebook and by a session group window, so the
+/// two show the same icon and tooltip for the same state.
+pub(crate) fn apply_tab_indicator(page: &adw::TabPage, state: TabIndicatorState<'_>) {
+    page.set_indicator_activatable(false);
+    match indicator_for(state) {
+        TabIndicator::SplitColor(color_index) => {
+            if let Some(icon) = crate::split_view::create_colored_circle_icon(color_index, 16) {
+                page.set_indicator_icon(Some(&icon));
+                page.set_indicator_tooltip("");
+            } else {
+                // No circle could be drawn: show what ranks next instead.
+                apply_tab_indicator(
+                    page,
+                    TabIndicatorState {
+                        split_color: None,
+                        ..state
+                    },
+                );
+            }
+        }
+        TabIndicator::Disconnected => {
+            page.set_indicator_icon(Some(&gio::ThemedIcon::new("network-offline-symbolic")));
+            page.set_indicator_tooltip(&i18n("Session disconnected"));
+        }
+        TabIndicator::Notification(icon_name, tooltip) => {
+            page.set_indicator_icon(Some(&gio::ThemedIcon::new(icon_name)));
+            page.set_indicator_tooltip(tooltip);
+        }
+        TabIndicator::ViewOnly => {
+            // Generated pixels rather than a theme icon: symbolic icons
+            // recolour per tab state, and on the selected tab's lighter pill
+            // the dim eye lost its contrast entirely. One fixed colour with at
+            // least 3:1 contrast on both tab backgrounds reads the same on
+            // every tab, in every theme.
+            if let Some(icon) = crate::split_view::create_view_only_icon(16) {
+                page.set_indicator_icon(Some(&icon));
+            } else {
+                page.set_indicator_icon(Some(&gio::ThemedIcon::new("view-reveal-symbolic")));
+            }
+            page.set_indicator_tooltip(&i18n("View Only"));
+        }
+        TabIndicator::None => {
+            page.set_indicator_icon(gio::Icon::NONE);
+            page.set_indicator_tooltip("");
+        }
+    }
+}
+
+#[cfg(test)]
+mod indicator_priority_tests {
+    use super::{TabIndicator, TabIndicatorState, indicator_for};
+
+    const ALL: TabIndicatorState<'static> = TabIndicatorState {
+        split_color: Some(2),
+        disconnected: true,
+        notification: Some(("dialog-information-symbolic", "done")),
+        view_only: true,
+    };
+
+    #[test]
+    fn each_state_outranks_the_ones_after_it() {
+        assert_eq!(indicator_for(ALL), TabIndicator::SplitColor(2));
+        let no_split = TabIndicatorState {
+            split_color: None,
+            ..ALL
+        };
+        assert_eq!(indicator_for(no_split), TabIndicator::Disconnected);
+        let online = TabIndicatorState {
+            disconnected: false,
+            ..no_split
+        };
+        assert_eq!(
+            indicator_for(online),
+            TabIndicator::Notification("dialog-information-symbolic", "done")
+        );
+        let quiet = TabIndicatorState {
+            notification: None,
+            ..online
+        };
+        assert_eq!(indicator_for(quiet), TabIndicator::ViewOnly);
+        let plain = TabIndicatorState {
+            view_only: false,
+            ..quiet
+        };
+        assert_eq!(indicator_for(plain), TabIndicator::None);
     }
 }
 
