@@ -105,7 +105,12 @@ impl EmbeddedVncWidget {
         // Start non-targetable so the overlay does not block input when hidden.
         toolbar_revealer.set_can_target(false);
         toolbar_revealer.set_valign(gtk4::Align::Start);
-        toolbar_revealer.set_hexpand(true);
+        // Hug the toolbar instead of stretching: an expanding revealer made
+        // the revealed bar span the full viewer width, and its background
+        // swallowed clicks over the whole strip. Right-aligned, where the
+        // toolbar's own buttons sit.
+        toolbar_revealer.set_hexpand(false);
+        toolbar_revealer.set_halign(gtk4::Align::End);
         toolbar.add_css_class("rdp-toolbar-overlay");
         toolbar_revealer.set_child(Some(&toolbar));
 
