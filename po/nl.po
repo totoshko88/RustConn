@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 15:15-0800\n"
+"POT-Creation-Date: 2026-12-05 15:56-0800\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Dutch\n"
@@ -287,9 +287,8 @@ msgstr "{} — RustConn"
 #: rustconn/src/embedded_rdp/mod.rs:853 rustconn/src/embedded_rdp/mod.rs:2363
 #: rustconn/src/embedded_rdp/polling_handlers.rs:75
 #: rustconn/src/embedded_vnc/ui.rs:164
-#: rustconn/src/session_group_window.rs:1170
 #: rustconn/src/terminal/session_lifecycle.rs:761
-#: rustconn/src/terminal/tab_labels.rs:234
+#: rustconn/src/terminal/tab_labels.rs:657
 msgid "Session disconnected"
 msgstr "Sessie verbroken"
 
@@ -642,8 +641,8 @@ msgid "Join Shared Session…"
 msgstr "Deelnemen aan gedeelde sessie…"
 
 #: rustconn/src/dialogs/command_palette.rs:706
-#: rustconn/src/dialogs/shortcuts.rs:214 rustconn/src/terminal/mod.rs:685
-#: rustconn/src/terminal/mod.rs:691
+#: rustconn/src/dialogs/shortcuts.rs:214 rustconn/src/terminal/mod.rs:686
+#: rustconn/src/terminal/mod.rs:692
 msgid "Tab Overview"
 msgstr "Tabbladoverzicht"
 
@@ -3276,10 +3275,9 @@ msgstr ""
 #: rustconn/src/dialogs/connection/rdp.rs:649
 #: rustconn/src/dialogs/template.rs:1142 rustconn/src/embedded_rdp/mod.rs:681
 #: rustconn/src/embedded_rdp/mod.rs:687 rustconn/src/embedded_vnc/ui.rs:86
-#: rustconn/src/embedded_vnc/ui.rs:92 rustconn/src/session_group_window.rs:1179
-#: rustconn/src/split_view/adapter.rs:1079
-#: rustconn/src/terminal/tab_labels.rs:260
-#: rustconn/src/terminal/tab_labels.rs:873
+#: rustconn/src/embedded_vnc/ui.rs:92 rustconn/src/split_view/adapter.rs:1079
+#: rustconn/src/terminal/tab_labels.rs:674
+#: rustconn/src/terminal/tab_labels.rs:982
 msgid "View Only"
 msgstr "Alleen bekijken"
 
@@ -13733,7 +13731,7 @@ msgstr ""
 msgid "Open link?"
 msgstr "Link openen?"
 
-#: rustconn/src/terminal/mod.rs:704 rustconn/src/terminal/tab_lifecycle.rs:35
+#: rustconn/src/terminal/mod.rs:705 rustconn/src/terminal/tab_lifecycle.rs:35
 msgid "Welcome"
 msgstr "Welkom"
 

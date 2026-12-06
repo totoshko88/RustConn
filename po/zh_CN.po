@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 15:15-0800\n"
+"POT-Creation-Date: 2026-12-05 15:56-0800\n"
 "PO-Revision-Date: 2026-04-30 14:42+0800\n"
 "Last-Translator: GaaChun <zeonsinsang@163.com>\n"
 "Language-Team: Chinese(Simplified)\n"
@@ -276,9 +276,8 @@ msgstr "{} — RustConn"
 #: rustconn/src/embedded_rdp/mod.rs:853 rustconn/src/embedded_rdp/mod.rs:2363
 #: rustconn/src/embedded_rdp/polling_handlers.rs:75
 #: rustconn/src/embedded_vnc/ui.rs:164
-#: rustconn/src/session_group_window.rs:1170
 #: rustconn/src/terminal/session_lifecycle.rs:761
-#: rustconn/src/terminal/tab_labels.rs:234
+#: rustconn/src/terminal/tab_labels.rs:657
 msgid "Session disconnected"
 msgstr "会话已断开"
 
@@ -620,8 +619,8 @@ msgid "Join Shared Session…"
 msgstr "加入共享会话…"
 
 #: rustconn/src/dialogs/command_palette.rs:706
-#: rustconn/src/dialogs/shortcuts.rs:214 rustconn/src/terminal/mod.rs:685
-#: rustconn/src/terminal/mod.rs:691
+#: rustconn/src/dialogs/shortcuts.rs:214 rustconn/src/terminal/mod.rs:686
+#: rustconn/src/terminal/mod.rs:692
 msgid "Tab Overview"
 msgstr "标签页概览"
 
@@ -3178,10 +3177,9 @@ msgstr ""
 #: rustconn/src/dialogs/connection/rdp.rs:649
 #: rustconn/src/dialogs/template.rs:1142 rustconn/src/embedded_rdp/mod.rs:681
 #: rustconn/src/embedded_rdp/mod.rs:687 rustconn/src/embedded_vnc/ui.rs:86
-#: rustconn/src/embedded_vnc/ui.rs:92 rustconn/src/session_group_window.rs:1179
-#: rustconn/src/split_view/adapter.rs:1079
-#: rustconn/src/terminal/tab_labels.rs:260
-#: rustconn/src/terminal/tab_labels.rs:873
+#: rustconn/src/embedded_vnc/ui.rs:92 rustconn/src/split_view/adapter.rs:1079
+#: rustconn/src/terminal/tab_labels.rs:674
+#: rustconn/src/terminal/tab_labels.rs:982
 msgid "View Only"
 msgstr "仅查看"
 
@@ -13253,7 +13251,7 @@ msgstr "未打开链接：只能打开普通的 http 和 https 链接"
 msgid "Open link?"
 msgstr "打开链接？"
 
-#: rustconn/src/terminal/mod.rs:704 rustconn/src/terminal/tab_lifecycle.rs:35
+#: rustconn/src/terminal/mod.rs:705 rustconn/src/terminal/tab_lifecycle.rs:35
 msgid "Welcome"
 msgstr "欢迎"
 

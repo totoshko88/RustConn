@@ -78,7 +78,7 @@ pub use normalize::{
 pub use preview::{DuplicateAction, ImportPreview, MergeStrategy, PreviewConnection, PreviewGroup};
 pub use putty::PuttyImporter;
 pub use rdm::RdmImporter;
-pub use rdp_file::RdpFileImporter;
+pub use rdp_file::{OpenedRdpFile, RdpFileImporter};
 pub use remmina::RemminaImporter;
 pub use royalts::RoyalTsImporter;
 pub use securecrt::SecureCrtImporter;

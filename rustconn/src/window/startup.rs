@@ -251,13 +251,13 @@ impl MainWindow {
             }
             StartupAction::RdpFile(path) => {
                 tracing::info!(path = %path.display(), "Startup action: opening .rdp file");
-                match rustconn_core::import::RdpFileImporter::parse_rdp_file(path) {
-                    Ok(imported) => {
+                match rustconn_core::import::RdpFileImporter::open_rdp_file(path) {
+                    Ok(file) => {
                         // Opening a file again connects with the connection an
                         // earlier open saved, given the settings of this file,
                         // so the question below lists the devices of the
                         // connection that connects.
-                        let connection = rdp_file_connection(&self.state, imported);
+                        let connection = rdp_file_connection(&self.state, file);
                         let devices = rdp_file_requested_devices(&connection);
                         let host = connection.host.clone();
                         let state = self.state.clone();
@@ -571,20 +571,17 @@ pub(super) fn link_names_external_session<'a>(
 }
 
 /// The connection an opened `.rdp` file connects with: the one an earlier
-/// open saved for the same endpoint, given the settings of the file, or else
-/// the file's own (`RdpFileImporter::connection_to_open`).
+/// open saved for the same endpoint, given the settings the file names, or
+/// else the file's own (`RdpFileImporter::connection_to_open`).
 fn rdp_file_connection(
     state: &SharedAppState,
-    imported: rustconn_core::models::Connection,
+    file: rustconn_core::import::OpenedRdpFile,
 ) -> rustconn_core::models::Connection {
     let Ok(state_ref) = state.try_borrow() else {
         tracing::warn!("Startup .rdp file: connection list busy, not looking for an earlier open");
-        return imported;
+        return file.into_connection();
     };
-    rustconn_core::import::RdpFileImporter::connection_to_open(
-        imported,
-        state_ref.list_connections(),
-    )
+    rustconn_core::import::RdpFileImporter::connection_to_open(file, state_ref.list_connections())
 }
 
 /// Saves the connection an opened `.rdp` file connects with and returns its
