@@ -232,3 +232,21 @@ proptest! {
         );
     }
 }
+
+/// A parent cycle between two groups must not hang the export; each group
+/// appears once in the resolved path.
+#[test]
+fn csv_export_terminates_on_group_cycle() {
+    let mut a = ConnectionGroup::new("A".to_string());
+    let b = ConnectionGroup::with_parent("B".to_string(), a.id);
+    a.parent_id = Some(b.id);
+    let mut conn = Connection::new(
+        "host".to_string(),
+        "example.com".to_string(),
+        22,
+        default_config(ProtocolType::Ssh),
+    );
+    conn.group_id = Some(a.id);
+    let csv = CsvExporter::new().export_to_string(&[conn], &[a, b]);
+    assert!(csv.contains("B/A"), "unexpected group path in {csv}");
+}
