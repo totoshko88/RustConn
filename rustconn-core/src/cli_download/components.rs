@@ -99,7 +99,8 @@ pub static DOWNLOADABLE_COMPONENTS: &[DownloadableComponent] = &[
             "5b70c84baefc09a030cfc78315c34ccb55b2a0dde4092b7da67a1962c5f0dea6",
         ),
         pip_package: None,
-        size_hint: "~5 MB",
+        // 15,042,988 bytes (Content-Length of the pinned 1.16.2 tarball).
+        size_hint: "~15 MB",
         binary_name: "vncviewer",
         install_subdir: "tigervnc",
         pinned_version: Some("1.16.2"),
