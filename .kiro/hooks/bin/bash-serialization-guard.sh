@@ -120,11 +120,33 @@ fi
 # --- R5: one verify.sh / release.sh runner at a time -----------------------
 # These wrappers each drive their own cargo, so R3 alone cannot catch two of
 # them starting together — it sees the cargo binary only once the inner run
-# begins. Match the script names on the command line, and refuse a start when
+# begins. Find a start of either script on the command line, and refuse it when
 # one is already running. `pgrep -f` is scoped to the two script names so it
 # cannot match this guard or a bare `cargo`; the `[v]`/`[r]` bracket keeps
 # pgrep from matching its own argument line.
-if printf '%s' "$cmd" | grep -qE '(verify|release)\.sh([[:space:]]|$)'; then
+#
+# A start is an invocation of the script, found by lib/command-segments.awk,
+# the parser release-manual-only-guard uses: it sees through NAME=value
+# assignments, wrappers, `sh -c` bodies and `eval`. `--help` is not a start.
+# Until 2026-12-04 this rule matched the two names anywhere on the line, so
+# while a runner was alive it also refused `grep … scripts/verify.sh` and
+# `sed -n … scripts/release.sh`, which only read the scripts. Without awk the
+# rule stands down, which is failing open.
+starts_runner=0
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd) || here=""
+if [ -n "$here" ] && command -v awk >/dev/null 2>&1; then
+    segments=$(printf '%s' "$cmd" | awk -f "$here/lib/command-segments.awk" 2>/dev/null) || segments=""
+    while IFS=$'\t' read -r kind args; do
+        case "$kind" in
+        VERIFY | RELEASE)
+            case " $args " in *" --help "* | *" -h "*) continue ;; esac
+            starts_runner=1
+            break
+            ;;
+        esac
+    done <<<"$segments"
+fi
+if [ "$starts_runner" -eq 1 ]; then
     # `pgrep -f` matches against the full argument line, so the bracket idiom
     # (`[v]erify`) keeps it from matching its own `pgrep -f …` invocation. The
     # guard's own shell does not run either script, so there is no self-match to

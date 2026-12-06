@@ -46,7 +46,7 @@ impl SavedSearchesSection {
         let rows = GtkBox::new(Orientation::Vertical, 2);
         widget.append(&rows);
 
-        let save = Button::with_label(&i18n("Save current search…"));
+        let save = Button::with_label(&i18n("Save Current Search…"));
         save.add_css_class("flat");
         widget.append(&save);
 

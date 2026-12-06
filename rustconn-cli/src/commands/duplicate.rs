@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use crate::error::CliError;
-use crate::util::{create_config_manager, find_connection};
+use crate::util::{connections_to_edit, create_config_manager, find_connection};
 
 /// Duplicate a connection
 ///
@@ -19,9 +19,7 @@ pub(super) fn cmd_duplicate(
 ) -> Result<(), CliError> {
     let config_manager = create_config_manager(config_path)?;
 
-    let mut connections = config_manager
-        .load_connections()
-        .map_err(|e| CliError::Config(format!("Failed to load connections: {e}")))?;
+    let (mut connections, loaded) = connections_to_edit(&config_manager)?;
 
     let source = find_connection(&connections, name)?;
 
@@ -35,9 +33,7 @@ pub(super) fn cmd_duplicate(
     let dup_name = duplicate.name.clone();
     connections.push(duplicate);
 
-    config_manager
-        .save_connections(&connections)
-        .map_err(|e| CliError::Config(format!("Failed to save connections: {e}")))?;
+    loaded.save(&config_manager, &connections)?;
 
     println!("Created duplicate connection '{dup_name}' (ID: {id})");
 
@@ -61,9 +57,7 @@ pub(super) fn cmd_duplicate_range(
 
     let config_manager = create_config_manager(config_path)?;
 
-    let mut connections = config_manager
-        .load_connections()
-        .map_err(|e| CliError::Config(format!("Failed to load connections: {e}")))?;
+    let (mut connections, loaded) = connections_to_edit(&config_manager)?;
 
     let source = find_connection(&connections, name)?;
     let host_pattern = host_pattern
@@ -92,9 +86,7 @@ pub(super) fn cmd_duplicate_range(
 
     if !plan.created.is_empty() {
         connections.extend(plan.created);
-        config_manager
-            .save_connections(&connections)
-            .map_err(|e| CliError::Config(format!("Failed to save connections: {e}")))?;
+        loaded.save(&config_manager, &connections)?;
     }
 
     Ok(())

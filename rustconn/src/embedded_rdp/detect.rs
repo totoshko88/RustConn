@@ -7,11 +7,11 @@
 //! `/args-from:` command line RustConn hands it, so a name alone is not enough
 //! to launch a client (issue #351).
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::io::Read;
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Mutex, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
 use rustconn_core::protocol::{
@@ -250,15 +250,18 @@ pub fn args_from_argument_for_form(form: ArgsFromForm, path: &std::path::Path) -
     }
 }
 
-fn command_succeeds_with_timeout(
+/// Whether `program` exited successfully, or `None` when it gave no answer: it
+/// could not be started, did not exit within `timeout`, was cancelled, or could
+/// not be waited for.
+fn command_exit_with_timeout(
     program: &str,
     args: &[&str],
     target: &str,
     timeout: Duration,
     cancellation: Option<&AtomicBool>,
-) -> bool {
+) -> Option<bool> {
     if is_cancelled(cancellation) {
-        return false;
+        return None;
     }
     let Ok(mut child) = Command::new(program)
         .args(args)
@@ -267,16 +270,16 @@ fn command_succeeds_with_timeout(
         .stderr(Stdio::null())
         .spawn()
     else {
-        return false;
+        return None;
     };
     let deadline = Instant::now() + timeout;
     loop {
         if is_cancelled(cancellation) {
             terminate_and_reap_probe(child, target, "binary detection");
-            return false;
+            return None;
         }
         match child.try_wait() {
-            Ok(Some(status)) => return status.success(),
+            Ok(Some(status)) => return Some(status.success()),
             Ok(None) if Instant::now() < deadline => std::thread::sleep(PROBE_POLL_INTERVAL),
             Ok(None) => {
                 tracing::debug!(
@@ -286,12 +289,12 @@ fn command_succeeds_with_timeout(
                     "FreeRDP binary detection timed out"
                 );
                 terminate_and_reap_probe(child, target, "binary detection");
-                return false;
+                return None;
             }
             Err(error) => {
                 tracing::debug!(protocol = "rdp", target, %error, "Binary detection failed");
                 terminate_and_reap_probe(child, target, "binary detection");
-                return false;
+                return None;
             }
         }
     }
@@ -317,7 +320,7 @@ fn probe_freerdp_candidate(binary: &str, cancellation: Option<&AtomicBool>) -> F
         return FreeRdpProbe::Missing;
     }
     let installed = match binary.strip_prefix("host:") {
-        Some(host_binary) => host_binary_exists(host_binary, cancellation),
+        Some(host_binary) => host_binary_exists(host_binary, cancellation) == Some(true),
         None => binary_exists(binary),
     };
     if installed {
@@ -432,22 +435,103 @@ pub const KNOWN_FREERDP_CLIENTS: &[&str] = &[
 
 /// Returns the known FreeRDP clients RustConn can launch, for the UI.
 ///
-/// Probes the local `PATH` and, under Flatpak, the host. Order follows
-/// [`KNOWN_FREERDP_CLIENTS`] (newest-first). The result seeds the connection
-/// editor's client dropdown, so neither an unavailable client nor a FreeRDP 2
-/// one the launcher would refuse is offered (issue #351).
+/// Probes the local `PATH` and, under Flatpak, the host; a client the host was
+/// found not to have is not asked about again for [`MISSING_CLIENT_TTL`]. Order
+/// follows [`KNOWN_FREERDP_CLIENTS`] (newest-first). The result seeds the
+/// connection editor's client dropdown, so neither an unavailable client nor a
+/// FreeRDP 2 one the launcher would refuse is offered (issue #351).
 #[must_use]
 pub fn available_freerdp_clients() -> Vec<String> {
     let flatpak = rustconn_core::flatpak::is_flatpak();
     rustconn_core::protocol::launchable_freerdp_clients(KNOWN_FREERDP_CLIENTS, |name| {
         if binary_exists(name) {
             FreeRdpProbe::Installed(freerdp_version(name))
-        } else if flatpak && host_binary_exists(name, None) {
+        } else if flatpak && host_has_listed_client(name) {
             FreeRdpProbe::Installed(freerdp_version(&format!("host:{name}")))
         } else {
             FreeRdpProbe::Missing
         }
     })
+}
+
+/// How long [`available_freerdp_clients`] remembers a client the Flatpak host
+/// does not have.
+const MISSING_CLIENT_TTL: Duration = Duration::from_secs(60);
+
+/// The clients the Flatpak host was found not to have, for the editor's list.
+///
+/// Asking the host costs a `flatpak-spawn --host` round trip of up to
+/// [`BINARY_DETECTION_TIMEOUT`] per client, on the GTK thread when the
+/// connection editor opens, and a host usually lacks most of the seven, so
+/// every reopening asked about the same missing clients again. Only the list
+/// reads this: a launch always asks the host, so a client installed a moment
+/// ago is found when a session starts. Settings ▸ Clients ▸ Refresh forgets it
+/// all ([`forget_missing_clients`]).
+// ponytail: one fixed TTL and no eviction; seven names at most, and an expired
+// entry is only a stale timestamp. Make the TTL a setting if 60 s is wrong.
+static MISSING_ON_HOST: Mutex<MissingClients> = Mutex::new(MissingClients::new());
+
+/// Client names, each with the moment it was last found missing.
+#[derive(Debug)]
+struct MissingClients(BTreeMap<String, Instant>);
+
+impl MissingClients {
+    const fn new() -> Self {
+        Self(BTreeMap::new())
+    }
+
+    /// Whether `name` was found missing less than [`MISSING_CLIENT_TTL`]
+    /// before `now`.
+    fn remembers(&self, name: &str, now: Instant) -> bool {
+        self.0
+            .get(name)
+            .is_some_and(|&found| now.saturating_duration_since(found) < MISSING_CLIENT_TTL)
+    }
+
+    fn record(&mut self, name: &str, found: Instant) {
+        self.0.insert(name.to_owned(), found);
+    }
+
+    fn clear(&mut self) {
+        self.0.clear();
+    }
+}
+
+/// [`host_binary_exists`] through [`MISSING_ON_HOST`]: a client found missing
+/// within [`MISSING_CLIENT_TTL`] is reported missing without asking the host.
+///
+/// Only the host's "no" is remembered. A lookup that timed out or could not run
+/// says nothing about the client; remembering it would hide an installed
+/// client for the whole TTL, and saving the editor meanwhile would reset a
+/// connection's choice of that client to Automatic.
+fn host_has_listed_client(name: &str) -> bool {
+    let remembered = MISSING_ON_HOST
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .remembers(name, Instant::now());
+    if remembered {
+        return false;
+    }
+    // The lock is not held across the probe: it can take its full timeout.
+    let answer = host_binary_exists(name, None);
+    if answer == Some(false) {
+        MISSING_ON_HOST
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .record(name, Instant::now());
+    }
+    answer == Some(true)
+}
+
+/// Forgets which FreeRDP clients the Flatpak host was found not to have, so
+/// the next [`available_freerdp_clients`] asks the host about each again.
+///
+/// Called by the Refresh button in Settings ▸ Clients.
+pub fn forget_missing_clients() {
+    MISSING_ON_HOST
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .clear();
 }
 
 /// Warms [`VERSION_CACHE`] for every known FreeRDP client, off the main thread.
@@ -462,9 +546,11 @@ pub fn available_freerdp_clients() -> Vec<String> {
 /// It is a strict warm-up: it probes the same binaries by the same cache keys
 /// the launch path uses (local `PATH`, and the Flatpak host's `host:` form),
 /// discarding the list [`available_freerdp_clients`] returns and keeping only
-/// its cache side effect. A binary that is missing, times out or prints no
+/// its cache side effects. A binary that is missing, times out or prints no
 /// banner is simply not cached (same policy as every probe), so a cold connect
-/// still works — it just re-probes that one. Safe to call more than once.
+/// still works — it just re-probes that one. (Under Flatpak a client missing on
+/// the host is also remembered for the editor's list, see [`MISSING_ON_HOST`];
+/// the connect path does not read that.) Safe to call more than once.
 ///
 /// Must not run on the GTK main thread; spawn it (see the startup caller).
 pub fn warm_version_cache() {
@@ -547,7 +633,7 @@ fn pinned_freerdp_candidate(
     }
     if rustconn_core::flatpak::is_flatpak()
         && is_plain_binary_name(name)
-        && host_binary_exists(name, cancellation)
+        && host_binary_exists(name, cancellation) == Some(true)
     {
         return Some(format!("host:{name}"));
     }
@@ -581,7 +667,8 @@ fn is_remoteapp_capable_client(name: &str) -> bool {
     !(stem.starts_with("wl") || stem.starts_with("sdl"))
 }
 
-/// Whether the *host* has `name`, asked from inside a Flatpak sandbox.
+/// Whether the *host* has `name`, asked from inside a Flatpak sandbox: `None`
+/// when the host gave no answer (see [`command_exit_with_timeout`]).
 ///
 /// `sh -lc 'command -v …'` rather than `which`: a login shell honours the user's
 /// own `PATH`, and `command -v` is a shell builtin, so the answer no longer
@@ -591,8 +678,8 @@ fn is_remoteapp_capable_client(name: &str) -> bool {
 /// stop the detection thread. `name` is one of the hardcoded FreeRDP candidates
 /// or a configured client that passed [`is_plain_binary_name`], so nothing that
 /// could change the command reaches the shell.
-fn host_binary_exists(name: &str, cancellation: Option<&AtomicBool>) -> bool {
-    command_succeeds_with_timeout(
+fn host_binary_exists(name: &str, cancellation: Option<&AtomicBool>) -> Option<bool> {
+    command_exit_with_timeout(
         "flatpak-spawn",
         &[
             "--host",
@@ -779,14 +866,34 @@ mod tests {
     fn binary_detection_is_bounded() {
         let (_dir, binary) = executable_script("exec sleep 5");
         let started = Instant::now();
-        assert!(!command_succeeds_with_timeout(
-            &binary,
-            &[],
-            "test-probe",
-            Duration::from_millis(50),
+        assert_eq!(
+            command_exit_with_timeout(&binary, &[], "test-probe", Duration::from_millis(50), None),
             None
-        ));
+        );
         assert!(started.elapsed() < Duration::from_secs(1));
+    }
+
+    /// Only an exit status answers the lookup, so only the host's "no" can be
+    /// remembered as a missing client (see `host_has_listed_client`).
+    #[test]
+    fn binary_detection_tells_a_miss_from_no_answer() {
+        let exit = |body: &str| {
+            let (_dir, binary) = executable_script(body);
+            command_exit_with_timeout(&binary, &[], "test-probe", Duration::from_secs(5), None)
+        };
+        assert_eq!(exit("exit 0"), Some(true));
+        assert_eq!(exit("exit 1"), Some(false), "the host says no");
+        assert_eq!(
+            command_exit_with_timeout(
+                "/nonexistent/rustconn-probe",
+                &[],
+                "test-probe",
+                Duration::from_secs(5),
+                None
+            ),
+            None,
+            "could not run"
+        );
     }
 
     #[test]
@@ -799,17 +906,50 @@ mod tests {
             trigger.store(true, Ordering::Release);
         });
         let started = Instant::now();
-        assert!(!command_succeeds_with_timeout(
-            &binary,
-            &[],
-            "test-probe",
-            Duration::from_secs(5),
-            Some(&cancellation)
-        ));
+        assert_eq!(
+            command_exit_with_timeout(
+                &binary,
+                &[],
+                "test-probe",
+                Duration::from_secs(5),
+                Some(&cancellation)
+            ),
+            None
+        );
         assert!(started.elapsed() < Duration::from_secs(1));
     }
 
+    /// A client found missing on the host is remembered for the TTL and asked
+    /// about again from then on; a later miss restarts the TTL, and the
+    /// Settings refresh forgets it at once.
     #[test]
+    fn a_missing_client_is_remembered_for_the_ttl_only() {
+        let found = Instant::now();
+        let mut missing = MissingClients::new();
+        missing.record("xfreerdp", found);
+
+        assert!(missing.remembers("xfreerdp", found));
+        let just_before = found + MISSING_CLIENT_TTL.saturating_sub(Duration::from_millis(1));
+        assert!(missing.remembers("xfreerdp", just_before));
+        let expired = found + MISSING_CLIENT_TTL;
+        assert!(!missing.remembers("xfreerdp", expired));
+        assert!(
+            !missing.remembers("sdl-freerdp3", found),
+            "only the recorded name"
+        );
+
+        missing.record("xfreerdp", expired);
+        assert!(missing.remembers("xfreerdp", expired + Duration::from_secs(1)));
+
+        missing.clear();
+        assert!(!missing.remembers("xfreerdp", expired));
+    }
+
+    #[test]
+    #[expect(
+        clippy::print_stderr,
+        reason = "says why the cache assertion was skipped on a machine too loaded to probe"
+    )]
     fn version_is_cached_per_original_target() {
         let counter_dir = tempfile::tempdir().expect("create counter directory");
         let counter = counter_dir.path().join("count");

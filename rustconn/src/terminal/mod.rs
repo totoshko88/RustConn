@@ -34,6 +34,7 @@ pub use split_title::title_session;
 mod failed_marker;
 pub mod file_drop;
 pub mod highlight_overlay;
+mod im_focus;
 mod link_open;
 mod mark_registry;
 mod notebook_output;
@@ -70,6 +71,7 @@ pub(crate) use tab_transfer::{
 
 pub(crate) use child_env::ChildCleanup;
 use child_env::{build_child_env, filter_program_is_runnable, reap_child, watch_child_exit};
+pub(crate) use im_focus::keep_input_method_focused;
 use notebook_output::grid_size;
 #[cfg(test)]
 use notebook_output::read_connection_output;
@@ -78,6 +80,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Instant;
+pub(crate) use tab_labels::{TabIndicatorState, apply_tab_indicator};
 pub(crate) use tab_menu_hosted::HostedTabs;
 
 use gtk4::prelude::*;
@@ -430,8 +433,8 @@ pub struct TerminalNotebook {
     /// (issue #421); see `set_on_session_relabelled`.
     on_session_relabelled: split_title::SessionRelabelHook,
     /// Told which displayed sessions of a split tab are View Only whenever its
-    /// title is re-derived, so the split pane headers draw the same eye the
-    /// tab title does; see `set_on_split_view_only`.
+    /// title is re-derived, so each split pane header draws the eye of its own
+    /// session; see `set_on_split_view_only`.
     on_split_view_only: split_title::SplitViewOnlyHook,
     /// Told after a split tab's title source changes, so the header subtitle
     /// follows the focused pane (issue #421); see `set_on_split_title_changed`.
@@ -511,9 +514,15 @@ pub struct TerminalNotebook {
     script_recording: Rc<RefCell<Option<script_recorder::ActiveScriptRecording>>>,
     /// Sessions whose output is being shared read-only; drives the tab menu.
     shared_sessions: Rc<RefCell<HashSet<Uuid>>>,
-    /// Sessions in View Only; the tab's eye marker is derived from this set
-    /// rather than from the title text, so a rebuilt title keeps the eye.
+    /// Sessions in View Only. The eye on the tab's indicator icon and on the
+    /// split pane headers is derived from this set, so a rebuilt tab keeps it.
     view_only_sessions: Rc<RefCell<HashSet<Uuid>>>,
+    /// Transient command-result markers (icon name + tooltip) per session.
+    /// One of the states the `indicator-icon` slot shows, read only by
+    /// `refresh_tab_indicator`, which owns the slot's priority order. Kept
+    /// only while the session has a tab page: the close-page handler drops it
+    /// with the page.
+    notification_indicators: Rc<RefCell<HashMap<Uuid, (String, String)>>>,
     /// Shared script section for terminal context menus. One live model shared
     /// by every terminal, rebuilt when recording starts or stops so the single
     /// item's label can flip between Record and Stop.
@@ -761,6 +770,7 @@ impl TerminalNotebook {
             script_recording: Rc::new(RefCell::new(None)),
             shared_sessions: Rc::new(RefCell::new(HashSet::new())),
             view_only_sessions: Rc::new(RefCell::new(HashSet::new())),
+            notification_indicators: Rc::new(RefCell::new(HashMap::new())),
             script_menu_section: Rc::new(gio::Menu::new()),
             highlight_overlays: Rc::new(RefCell::new(HashMap::new())),
             session_themes: Rc::new(RefCell::new(HashMap::new())),
@@ -836,6 +846,7 @@ impl TerminalNotebook {
         let session_cwd_on_close = Rc::clone(&self.session_cwd);
         let split_tab_titles_on_close = Rc::clone(&self.split_tab_titles);
         let view_only_on_close = Rc::clone(&self.view_only_sessions);
+        let notifications_on_close = Rc::clone(&self.notification_indicators);
         let pty_relays_on_close = Rc::clone(&self.pty_relays);
         let output_observers_on_close = Rc::clone(&self.output_observers);
         let output_filters_on_close = Rc::clone(&self.output_filters);
@@ -897,6 +908,9 @@ impl TerminalNotebook {
             if is_parked {
                 sessions.borrow_mut().remove(&session_id);
                 tab_containers.borrow_mut().remove(&session_id);
+                // A command notification belongs to the page and goes with it,
+                // so a tab restored later shows only the lasting states.
+                notifications_on_close.borrow_mut().remove(&session_id);
                 view.close_page_finish(page, true);
                 // Parking the *last* tab leaves the content area empty, which
                 // only detaching can do — a split guest's owner tab always
@@ -1014,11 +1028,13 @@ impl TerminalNotebook {
                 failed_markers_on_close.borrow_mut().remove(&session_id);
                 session_cwd_on_close.borrow_mut().remove(&session_id);
                 split_tab_titles_on_close.borrow_mut().remove(&session_id);
-                // The View Only state ends with the session. Every close —
-                // a tab's own button, `close_tab`, `close_session` for a split
-                // guest or a detached window — reaches this handler; a detach
-                // or a move into a split does not, so the eye survives those.
+                // The View Only state and a command notification end with the
+                // session. Every close — a tab's own button, `close_tab`,
+                // `close_session` for a split guest or a detached window —
+                // reaches this handler; a detach or a move into a split takes
+                // the parked branch above, so the eye survives those.
                 view_only_on_close.borrow_mut().remove(&session_id);
+                notifications_on_close.borrow_mut().remove(&session_id);
 
                 // A recording running against this session cannot outlive it:
                 // write the steps out rather than dropping them on the floor.

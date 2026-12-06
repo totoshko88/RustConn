@@ -10,24 +10,29 @@ sub-agents unchanged — they share this terminal.
 
 ## Terminal profile
 
-`bash --noprofile --norc`: no `.bashrc`/`.profile`, no `direnv`. `~/.local/bin`
-is on PATH (`uv`, `pipx`, `kiro-cli`, `kirograph`). **`~/.cargo/bin` is not** — in
-bash, `sh -c` and `nohup` alike, main agent and sub-agent alike — so a bare
-`cargo`, `rustfmt` or `typos` is `command not found`. A missing `typos` is worse:
-it looks like a gate that ran and found nothing.
+The terminal differs per machine (`echo $0` tells you which):
+
+| | Linux box | macOS box (measured 2026-12-04) |
+|---|---|---|
+| Shell | `bash --noprofile --norc`: no `.bashrc`/`.profile`, no `direnv` | zsh with the user's aliases (`ls` is eza, `cat` is bat); an unmatched glob aborts the whole line |
+| `~/.cargo/bin` | not on PATH: a bare `cargo`, `rustfmt` or `typos` is `command not found` | on PATH after `/opt/homebrew/bin`: a bare `cargo` or `rustc` is Homebrew's (1.100.0), which ignores `rust-toolchain.toml` |
+
+So **prefix every cargo call with `PATH="$HOME/.cargo/bin:$PATH"`**: in the
+shell, `sh -c` and `nohup` alike, main agent and sub-agent alike. A missing
+prefix fails loudly on Linux and builds with the wrong compiler on macOS (E0463
+in the 0.27.0 cycle). A missing `typos` looks like a gate that ran and found
+nothing. `~/.local/bin` is on PATH on both (`uv`, `pipx`, `kiro-cli`,
+`kirograph`). On macOS use `/bin/ls`, `/bin/cat` and quoted globs.
 
 | Tool | Path |
 |------|------|
 | cargo / typos | `~/.cargo/bin/cargo`, `~/.cargo/bin/typos` |
-| gh, flatpak-builder | system (gh is authenticated) |
+| gh | system (authenticated) |
+| flatpak-builder | system, Linux only |
 | kirograph | `~/.local/bin/kirograph` |
 
-A script that runs cargo itself needs the PATH prepended; `release.sh` fails its
-first gate without it, and that refusal is correct:
-
-```bash
-PATH="$HOME/.cargo/bin:$PATH" ./scripts/release.sh --dry-run
-```
+`scripts/verify.sh` and `scripts/release.sh` put `~/.cargo/bin` first on PATH
+themselves; any other cargo command needs the prefix.
 
 ## Terminal discipline
 

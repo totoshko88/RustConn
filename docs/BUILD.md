@@ -15,26 +15,30 @@ System dependencies:
 ```bash
 sudo apt install build-essential libgtk-4-dev libvte-2.91-gtk4-dev \
     libadwaita-1-dev libdbus-1-dev libssl-dev pkg-config libasound2-dev \
-    clang cmake gettext
+    libwebkitgtk-6.0-dev clang cmake gettext
 ```
 
 **Fedora:**
 ```bash
 sudo dnf install gcc gtk4-devel vte291-gtk4-devel libadwaita-devel \
-    dbus-devel openssl-devel alsa-lib-devel clang cmake gettext
+    webkitgtk6.0-devel dbus-devel openssl-devel alsa-lib-devel clang cmake gettext
 ```
 
 **openSUSE:**
 ```bash
-sudo zypper install gcc gtk4-devel vte-devel libadwaita-devel \
+sudo zypper install gcc gtk4-devel vte-devel libadwaita-devel webkitgtk4-devel \
     dbus-1-devel libopenssl-devel alsa-devel clang cmake gettext-tools
 ```
 
 **Arch Linux:**
 ```bash
-sudo pacman -S base-devel gtk4 vte4 libadwaita dbus openssl alsa-lib \
+sudo pacman -S base-devel gtk4 vte4 libadwaita webkitgtk-6.0 dbus openssl alsa-lib \
     clang cmake gettext
 ```
+
+The WebKitGTK 6.0 package is for the default `web-embedded` feature. openSUSE
+Leap 16.0 has no WebKitGTK 6.0: leave `webkitgtk4-devel` out there and build
+without that feature (see [Feature Flags](#feature-flags)).
 
 ---
 
@@ -45,6 +49,7 @@ sudo pacman -S base-devel gtk4 vte4 libadwaita dbus openssl alsa-lib \
 | `rustconn` | GTK4 GUI | `target/*/rustconn` |
 | `rustconn-cli` | CLI | `target/*/rustconn-cli` |
 | `rustconn-core` | Library | — (used by both binaries) |
+| `rustconn-pty-sys`, `rustconn-locale-sys`, `rustconn-env-sys`, `rustconn-dock-sys`, `rustconn-lock-sys` | Library | — (isolated FFI helpers, the only crates with `unsafe`; see [ARCHITECTURE.md](ARCHITECTURE.md)) |
 
 ---
 
@@ -111,6 +116,9 @@ cargo build --release      # release, all crates
 | `adw-1-7` | — | libadwaita 1.7+ (AdwWrapBox); enables `adw-1-6` |
 | `adw-1-8` | — | libadwaita 1.8+ (AdwShortcutsDialog); enables `adw-1-7` |
 | `adw-1-10` | — | libadwaita 1.10+ bindings (no 1.10 API used yet); enables `adw-1-8` |
+| `gtk-4-18`, `gtk-4-20`, `gtk-4-22`, `gtk-4-24` | — | GTK 4.18+ … 4.24+ bindings: newer API and its deprecation warnings; each enables the one below it. A newer GTK's runtime behaviour comes with the linked library and needs no flag |
+| `vte-0-78` | — | VTE 0.78+ termprops: shell integration (OSC 133) for the Command finished monitor mode and prompt navigation |
+| `vte-0-80`, `vte-0-82`, `vte-0-84` | — | Later VTE bindings; each enables the one below it. Nothing uses their extra API yet |
 
 The default build targets **libadwaita 1.5** (the workspace floor, e.g.
 Ubuntu 24.04 LTS). The snap builds on **core26** (the gnome-core26 platform ships
@@ -171,13 +179,14 @@ cargo build -p rustconn-core --no-default-features \
 
 ### rustconn-cli
 
-`rustconn-cli` defaults to the minimal headless management path. Desktop-adjacent
-commands are opt-in.
+`rustconn-cli` defaults to the headless management commands plus
+`secret verify-keepass`. Desktop-adjacent commands are opt-in.
 
 | Flag | Default | Description |
 |------|:-------:|-------------|
-| `client-launch` | — | External client/file-manager launch commands such as `connect` |
-| `secret-management` | — | `secret` subcommands and `rustconn-core/system-keyring` |
+| `keepass-verify` | ✓ | `secret verify-keepass` (including `--yubikey`); only runs `keepassxc-cli`, needs no keyring |
+| `client-launch` | — | Commands that start clients: `connect`, `report` and the file-manager mode of `sftp` |
+| `secret-management` | — | The keyring-backed `secret` subcommands and `rustconn-core/system-keyring`; enables `keepass-verify` |
 | `desktop-integration` | — | Convenience group: `client-launch` + `secret-management` |
 | `full` | — | Full CLI feature set; currently enables `desktop-integration` |
 
@@ -353,9 +362,13 @@ cargo fmt
 ### Prerequisites
 
 ```bash
+# The Flathub remote in your per-user installation: the build below runs with
+# --user, so it installs the app and its dependencies there
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 # Flatpak SDK and runtime
-flatpak install flathub org.gnome.Sdk//51 org.gnome.Platform//51
-flatpak install flathub org.freedesktop.Sdk.Extension.rust-stable//24.08
+flatpak install --user flathub org.gnome.Sdk//51 org.gnome.Platform//51
+# The Rust SDK extension must be the branch of the SDK's freedesktop base;
+# --install-deps-from=flathub in the build command below installs that one.
 ```
 
 ### Generate cargo-sources.json
@@ -383,6 +396,7 @@ python3 packaging/flatpak/flatpak-cargo-generator.py \
 
 ```bash
 flatpak-builder --user --install --force-clean \
+    --install-deps-from=flathub \
     build-dir \
     packaging/flatpak/io.github.totoshko88.RustConn.local.yml
 ```
@@ -478,6 +492,13 @@ cargo build --release
 That is sufficient. Do **not** add `cargo test` to your `check()` / build phase
 unless you specifically want to re-verify the test suite locally.
 
+The packages built from this repository pass two more things. `rustconn-cli` is
+built with `--features full`; without it the CLI has no `connect`, `report`,
+file-manager `sftp` or keyring `secret` commands. The GUI gets the newest
+`adw-1-*`, `gtk-4-*` and `vte-0-*` features the distribution's libraries allow,
+chosen with `pkg-config --atleast-version`; `packaging/obs/rustconn.spec` and
+`packaging/obs/debian.rules` show how.
+
 ### Why tests are slow
 
 | Test group | Time | Reason |
@@ -488,13 +509,14 @@ unless you specifically want to re-verify the test suite locally.
 
 ### CI guarantees
 
-Every release tag published on GitHub has passed the full matrix:
+Every release tag published on GitHub has passed the CI workflow, among other jobs:
 - `cargo fmt --check`
 - `cargo clippy --all-targets` (zero warnings)
-- `cargo test --workspace`
+- the workspace tests (`cargo nextest run --workspace`, the doctests, and the
+  CLI tests with `--features full`)
 
-on Ubuntu (latest), Fedora, and Arch runners. There is no benefit in repeating
-this during downstream packaging.
+on Ubuntu 26.04 runners, with macOS jobs for the `-sys` crates and the Homebrew
+formula. There is no benefit in repeating this during downstream packaging.
 
 ---
 

@@ -602,7 +602,6 @@ impl MainWindow {
         let split_container_for_tab = self.split_container.clone();
         let notebook_clone = terminal_notebook.clone();
         let activity_for_tab = self.activity_coordinator.clone();
-        let sessions_for_tab = terminal_notebook.sessions_map();
         terminal_notebook.tab_view().connect_notify_local(
             Some("selected-page"),
             move |tab_view, _| {
@@ -617,26 +616,12 @@ impl MainWindow {
 
                 // Get session ID for this page
                 if let Some(session_id) = notebook_clone.get_session_id_for_page(page_num) {
-                    // Clear activity monitor indicator and reset notification state
-                    // but preserve split color indicators
+                    // Looking at the tab acknowledges it: the activity monitor's
+                    // notification state, `needs-attention` and the command
+                    // notification go, while the indicator keeps what still holds
+                    // (split colour, offline, the View Only eye).
                     activity_for_tab.on_tab_switched(session_id);
-                    if let Some(page) = sessions_for_tab.borrow().get(&session_id) {
-                        // libadwaita does not clear `needs-attention` on selection,
-                        // and looking at the tab is the acknowledgement — so it is
-                        // cleared here, unconditionally. Unlike `indicator-icon`
-                        // below there is nothing else competing for it, so there is
-                        // no state to preserve.
-                        page.set_needs_attention(false);
-
-                        if !notebook_clone
-                            .split_colors()
-                            .borrow()
-                            .contains_key(&session_id)
-                        {
-                            page.set_indicator_icon(gio::Icon::NONE);
-                            page.set_indicator_tooltip("");
-                        }
-                    }
+                    notebook_clone.acknowledge_tab(session_id);
 
                     // If session has a split bridge, focus the correct pane
                     let bridges = session_bridges_for_tab.borrow();

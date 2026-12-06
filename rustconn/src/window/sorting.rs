@@ -5,8 +5,10 @@
 
 use std::rc::Rc;
 
+use rustconn_core::models::{Connection, ConnectionGroup};
 use uuid::Uuid;
 
+use super::tree_order::{self, GroupNode};
 use super::types::get_protocol_string;
 use crate::i18n::{i18n, i18n_f};
 use crate::sidebar::{ConnectionItem, ConnectionSidebar, PINNED_GROUP_ID};
@@ -133,64 +135,26 @@ pub fn rebuild_sidebar_sorted(state: &SharedAppState, sidebar: &SharedSidebar) {
     sidebar.invalidate_search_cache();
 
     let store = sidebar.store();
-    let state_ref = state.borrow();
 
-    // Get and sort groups by sort_order, then by name. Owned clones are
-    // required: state_ref is dropped before the store is rebuilt below.
-    let mut groups: Vec<_> = state_ref
-        .get_root_groups()
-        .iter()
-        .map(|g| (*g).clone())
-        .collect();
-    groups.sort_by(|a, b| match a.sort_order.cmp(&b.sort_order) {
-        std::cmp::Ordering::Equal => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
-        other => other,
-    });
-
-    // Get and sort ungrouped connections by sort_order, then by name
-    let mut ungrouped: Vec<_> = state_ref
-        .get_ungrouped_connections()
-        .iter()
-        .map(|c| (*c).clone())
-        .collect();
-    ungrouped.sort_by(|a, b| match a.sort_order.cmp(&b.sort_order) {
-        std::cmp::Ordering::Equal => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
-        other => other,
-    });
-
-    // Check if there are any connections at all
-    let total_connections = state_ref.list_connections().len();
-
-    drop(state_ref);
-
-    // Rebuild store with sorted items (groups first, then ungrouped)
+    // Rebuild store with sorted items (groups first, then ungrouped). The store
+    // is emptied before the state is borrowed: its listeners run right away.
     let trash_expanded = sidebar.trash_expanded();
     store.remove_all();
 
+    let state_ref = state.borrow();
+    let groups = state_ref.list_groups();
+    let connections = state_ref.list_connections();
+    let order = tree_order::order_by_index(&groups, &connections);
+
     // If no connections exist, the list will be empty
     // The empty state is shown via CSS/placeholder in the list view
-    if total_connections == 0 && groups.is_empty() {
+    if connections.is_empty() && order.roots.is_empty() {
         // Store is empty - list view will show nothing
         // Empty state is handled by the main window layout. The Trash row still
         // shows: deleting the last connection is when Undo is most needed.
-        let trash = state.borrow().trash_entries();
-        sidebar.set_trash_row(&trash, trash_expanded);
+        sidebar.set_trash_row(&state_ref.trash_entries(), trash_expanded);
         return;
     }
-
-    let state_ref = state.borrow();
-
-    // Collect pinned connections from ALL connections (including grouped)
-    let mut pinned: Vec<_> = state_ref
-        .list_connections()
-        .iter()
-        .filter(|c| c.is_pinned)
-        .map(|c| (*c).clone())
-        .collect();
-    pinned.sort_by(|a, b| match a.pin_order.cmp(&b.pin_order) {
-        std::cmp::Ordering::Equal => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
-        other => other,
-    });
 
     // Add pinned connections as a virtual "Favorites" group at the top.
     // The same connection is also added below at its real place, so a pinned row
@@ -201,17 +165,18 @@ pub fn rebuild_sidebar_sorted(state: &SharedAppState, sidebar: &SharedSidebar) {
     // so the star emblem does not repeat on every row inside a group that is, by
     // definition, entirely favorites — the emblem's job is to mark a favorite at
     // its real place elsewhere in the tree.
-    if !pinned.is_empty() {
+    if !order.favorites.is_empty() {
         let favorites_item =
             ConnectionItem::new_group_with_icon(PINNED_GROUP_ID, &i18n("Favorites"), "⭐");
-        for conn in &pinned {
+        for conn in &order.favorites {
             favorites_item.add_child(&build_connection_item(sidebar, conn, true));
         }
         store.append(&favorites_item);
     }
 
     // Add sorted groups with their sorted children
-    for group in &groups {
+    for node in &order.roots {
+        let group = &node.group;
         let icon = group.icon.as_deref().unwrap_or("");
         let sync_mode_str = match group.sync_mode {
             rustconn_core::sync::SyncMode::None => "none",
@@ -234,12 +199,12 @@ pub fn rebuild_sidebar_sorted(state: &SharedAppState, sidebar: &SharedSidebar) {
             true, // root groups
             group.dynamic_folder.is_some(),
         );
-        add_sorted_group_children(&state_ref, sidebar, &group_item, group.id);
+        add_sorted_group_children(sidebar, &group_item, node);
         store.append(&group_item);
     }
 
     // Add sorted ungrouped connections
-    for conn in &ungrouped {
+    for conn in &order.ungrouped {
         store.append(&build_connection_item(sidebar, conn, false));
     }
 
@@ -254,25 +219,15 @@ pub fn rebuild_sidebar_sorted(state: &SharedAppState, sidebar: &SharedSidebar) {
     sidebar.refresh_smart_folders(&smart_folders, &all_connections);
 }
 
-/// Recursively adds sorted group children
-pub fn add_sorted_group_children(
-    state: &std::cell::Ref<crate::state::AppState>,
+/// Recursively adds the ordered children of a group: child groups first, then
+/// connections.
+fn add_sorted_group_children(
     sidebar: &SharedSidebar,
     parent_item: &ConnectionItem,
-    group_id: Uuid,
+    node: &GroupNode<&ConnectionGroup, &Connection>,
 ) {
-    // Get and sort child groups by sort_order, then by name
-    let mut child_groups: Vec<_> = state
-        .get_child_groups(group_id)
-        .iter()
-        .map(|g| (*g).clone())
-        .collect();
-    child_groups.sort_by(|a, b| match a.sort_order.cmp(&b.sort_order) {
-        std::cmp::Ordering::Equal => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
-        other => other,
-    });
-
-    for child_group in &child_groups {
+    for child in &node.groups {
+        let child_group = &child.group;
         let icon = child_group.icon.as_deref().unwrap_or("");
         let child_item = ConnectionItem::new_group_full_with_dynamic(
             &child_group.id.to_string(),
@@ -283,22 +238,11 @@ pub fn add_sorted_group_children(
             false,
             child_group.dynamic_folder.is_some(),
         );
-        add_sorted_group_children(state, sidebar, &child_item, child_group.id);
+        add_sorted_group_children(sidebar, &child_item, child);
         parent_item.add_child(&child_item);
     }
 
-    // Get and sort connections in this group by sort_order, then by name
-    let mut connections: Vec<_> = state
-        .get_connections_by_group(group_id)
-        .iter()
-        .map(|c| (*c).clone())
-        .collect();
-    connections.sort_by(|a, b| match a.sort_order.cmp(&b.sort_order) {
-        std::cmp::Ordering::Equal => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
-        other => other,
-    });
-
-    for conn in &connections {
+    for conn in &node.conns {
         parent_item.add_child(&build_connection_item(sidebar, conn, false));
     }
 }

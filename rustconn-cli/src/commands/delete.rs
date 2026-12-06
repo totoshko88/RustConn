@@ -3,7 +3,9 @@
 use std::path::Path;
 
 use crate::error::CliError;
-use crate::util::{confirm_on_terminal, create_config_manager, find_connection};
+use crate::util::{
+    confirm_on_terminal, connections_to_edit, create_config_manager, find_connection,
+};
 
 /// Delete connection command handler
 ///
@@ -26,9 +28,9 @@ pub(super) fn cmd_delete(
 ) -> Result<(), CliError> {
     let config_manager = create_config_manager(config_path)?;
 
-    let connections = config_manager
-        .load_connections()
-        .map_err(|e| CliError::Config(format!("Failed to load connections: {e}")))?;
+    // The confirmation below may wait a long time for an answer; the merged
+    // save keeps what the GUI saves meanwhile.
+    let (connections, loaded) = connections_to_edit(&config_manager)?;
 
     let connection = find_connection(&connections, name)?;
     let id = connection.id;
@@ -64,9 +66,7 @@ pub(super) fn cmd_delete(
     let mut connections = connections;
     connections.retain(|c| c.id != id);
 
-    config_manager
-        .save_connections(&connections)
-        .map_err(|e| CliError::Config(format!("Failed to save connections: {e}")))?;
+    loaded.save(&config_manager, &connections)?;
 
     println!("Deleted connection '{conn_name}' (ID: {id})");
 

@@ -1,8 +1,8 @@
 # RustConn User Guide
 
-**Version 0.26.9** | GTK4/libadwaita Connection Manager for Linux
+**Version 0.27.0** | GTK4/libadwaita Connection Manager for Linux and macOS
 
-RustConn is a modern connection manager designed for Linux with Wayland-first approach. It supports SSH, RDP, VNC, SPICE, MOSH, SFTP, Telnet, Serial, Kubernetes, Web protocols and Zero Trust integrations through a native GTK4/libadwaita interface.
+RustConn is a modern connection manager designed for Linux with Wayland-first approach, and it also runs on macOS. It supports SSH, RDP, VNC, SPICE, MOSH, SFTP, Telnet, WinRM, Serial, Kubernetes, Web protocols and Zero Trust integrations through a native GTK4/libadwaita interface.
 
 ## Table of Contents
 
@@ -62,7 +62,9 @@ RustConn is a modern connection manager designed for Linux with Wayland-first ap
    - [Network Scan](#network-scan)
    - [Connection History & Statistics](#connection-history)
    - [Remote Monitoring](#remote-monitoring)
+   - [Missing Client Programs](#missing-client-programs)
    - [Flatpak Components](#flatpak-components)
+   - [Native Linux managed installs](#native-linux-managed-installs)
    - [SSH Tunnel Manager](#ssh-tunnel-manager)
 8. [Settings](#settings)
    - [Custom Keybindings](#custom-keybindings)
@@ -76,6 +78,7 @@ RustConn is a modern connection manager designed for Linux with Wayland-first ap
    - [Export](#export-ctrlshifte)
    - [CSV Import/Export](#csv-importexport)
    - [RDP File Association](#rdp-file-association)
+   - [Opening Links](#opening-links)
    - [Migration Guide](#migration-guide)
    - [Configuration Sync Between Machines](#configuration-sync-between-machines)
 10. [Cloud Sync](#cloud-sync)
@@ -104,8 +107,8 @@ RustConn is a modern connection manager designed for Linux with Wayland-first ap
 
 ### First Connection
 
-1. Press **Ctrl+N** or click **+** in header bar — the **Connection Wizard** opens
-2. Select a protocol (SSH, RDP, VNC, SPICE, MOSH, SFTP, Telnet, WinRM, Serial, Kubernetes, Zero Trust, Web)
+1. Press **Ctrl+N**, or choose **New Connection** in the sidebar's list menu (⋯) or the primary menu (☰) — the **Connection Wizard** opens
+2. Select a protocol (SSH, RDP, VNC, SPICE, MOSH, SFTP, Telnet, WinRM, Serial, Custom Command, Kubernetes, Zero Trust, Web)
 3. Enter host and connection details
 4. Configure authentication (password, SSH key, or SSH Agent) and terminal theme
 5. Click **Save & Connect**
@@ -155,10 +158,13 @@ the sidebar is shown or hidden. Add, New, Refresh and the primary button of sing
   **Manage Clusters**, **Manage Workspaces** and **Manage Snippets** managers,
   **Quick Connect**, **Import…**, **Export…**, **Sort Alphabetically** and
   **Sort by Recent Use**.
-- **Content header** — connection name (and optional group-path subtitle), plus
-  the terminal/shell, split-view and primary-menu (☰) buttons on the right. The
-  primary menu holds everything else: New Connection, New Group, Quick Connect,
-  the Tools and Sessions managers, Import/Export, Settings.
+- **Content header** — the sidebar toggle on the left; connection name (and
+  optional group-path subtitle); the Local Shell, split-view, Settings and
+  primary-menu (☰) buttons on the right, plus the broadcast toggles and the
+  keyboard-passthrough indicator when they apply. The primary menu holds
+  everything else: New Connection, New Group, Quick Connect, the Tools and
+  Sessions managers, Import/Export, Settings, and Components where managed
+  installs are available (see [Flatpak Components](#flatpak-components)).
 - **Sidebar** — Connection tree with groups (alphabetically sorted, collapsible
   via F9 or on narrow windows)
 - **Sidebar bottom toolbar** — History, Select Connections (toggle), Sort A–Z,
@@ -195,7 +201,7 @@ the exact text of the search field, so it includes the protocols you ticked, any
 `#tag`, `group:` or free text.
 
 - **Save** — type or tick what you want, open the **Filter** menu and choose
-  **Save current search…**, then enter a name. The button is greyed out while the
+  **Save Current Search…**, then enter a name. The button is greyed out while the
   search field is empty. Names are unique (case is ignored), up to 64 characters;
   you can keep up to 50.
 - **Apply** — click its name. The text goes back into the search field, so the
@@ -394,7 +400,7 @@ The *ProxyJump* field's subtitle names the bastion a connection has inherited �
 
 #### Fallback Jump Hosts
 
-A connection or a group can list **Fallback Jump Hosts** behind its *Jump Host* (connection: Edit connection → **General** → *Connection*; group: Edit group → **SSH Settings**). This works for SSH, SFTP, RDP, VNC, SPICE and WinRM. The list appears once a *Jump Host* is picked on that connection or group, and only for those protocols; removing the *Jump Host* hides it, and saving then drops it. A SPICE connection with *Unix Socket* on and a socket path set uses no *Jump Host*, so it shows no list either.
+A connection or a group can list **Fallback Jump Hosts** behind its *Jump Host* (connection: Edit connection → **Basic** → *Connection*; group: Edit group → **SSH Settings**). This works for SSH, SFTP, RDP, VNC, SPICE and WinRM. The list appears once a *Jump Host* is picked on that connection or group, and only for those protocols; removing the *Jump Host* hides it, and saving then drops it. A SPICE connection with *Unix Socket* on and a socket path set uses no *Jump Host*, so it shows no list either.
 
 Before each new connection or reconnect, RustConn checks the gateways in order and uses the first one that accepts a TCP connection and identifies itself as an SSH server within the *port check timeout*. A toast names the fallback when one is used, and the next connection tries the primary again.
 
@@ -415,7 +421,7 @@ Three notes on scope:
 > name or host to filter down to the one you want instead of scrolling.
 #### Choosing a jump host from a long list
 Every Jump Host picker (the connection editor, the group editor, Settings → Network, the new-connection wizard and the tunnel builder) lists the same entries: SSH connections only, each written as `Group › Subgroup › name (host)`, ordered by group and then name, with connections that sit in no group first. The group is part of the text the dropdown searches, so typing a group name narrows the list to its connections. A very long entry leaves out the middle of its group path (`Prod › … › Rack-14 › name (host)`) before anything else, so the name and the host stay readable and searchable.
-To keep the list short, open the connection you do not want offered, go to **General** and turn off **Offer as Jump Host** (shown for SSH connections only). It stays in the sidebar and everywhere else; it only disappears from the pickers. Connections that already use it as a jump host keep working, and still show it in their own picker, so opening and saving them does not clear the setting. Turn the switch back on to list it again.
+To keep the list short, open the connection you do not want offered, go to **Basic** and turn off **Offer as Jump Host** (shown for SSH connections only). It stays in the sidebar and everywhere else; it only disappears from the pickers. Connections that already use it as a jump host keep working, and still show it in their own picker, so opening and saving them does not clear the setting. Turn the switch back on to list it again.
 To decide for a whole group, open the group, go to **SSH** and set **Offer as Jump Host** to **Don't offer** (or **Offer**); **Inherit**, the default, takes the choice of the parent group, and a group no ancestor decides for offers its connections. The nearest group that sets a choice wins, so a *Bastions* subgroup set to **Offer** stays listed inside a *Prod* group set to **Don't offer**. A connection whose own switch is off stays out of the pickers whatever its groups say, and a gateway something already uses stays listed in its picker, as above. The row sits outside the **SSH Settings** switch, so turning SSH Settings off does not reset it. From the CLI: `rustconn-cli group edit Prod --offer-as-jump-host false` (`true`, `false` or `inherit`).
 #### QUIC (quicssh) ProxyCommand preset
 
@@ -505,28 +511,28 @@ Set the fields only when a device words its prompt differently, for example `Ent
 Expect rules automate interactive prompts during connection. Each rule matches a pattern in terminal output and sends a response.
 
 **Configure Expect Rules:**
-1. Edit connection → **Automation** tab
-2. Click **Add Rule**
-3. Enter pattern (text or regex) and response
-4. Set priority (lower number = higher priority)
-5. Use the **Test** button to verify pattern matching
+1. Edit connection → **Automation** tab → **Expect Rules**
+2. Click **Add Rule**, or **From Template** for a ready-made rule set
+3. Enter pattern (a regular expression) and response
+4. Set priority (a higher number is checked first; the ↑ ↓ buttons move a rule)
+5. Use the **Pattern Tester** below the rules to check what a line of output matches
 
 > **Tip:** You can also configure Expect Rules at the group level (Edit Group → **Automation** tab). Connections with empty automation config automatically inherit rules from their parent group chain. See [Group Automation](#group-automation-expect-rules--post-login-scripts) for details.
 
 **Examples:**
 | Pattern | Response | Use Case |
 |---------|----------|----------|
-| `password:` | `${password}` | Auto-login with vault password |
-| `\[sudo\] password` | `${password}` | Sudo password prompt |
-| `Are you sure.*continue` | `yes` | SSH host key confirmation (first connection) |
-| `Select option:` | `2` | Menu navigation |
-| `Enter token:` | `${MFA_TOKEN}` | Use a global variable for MFA |
+| `password:` | `${password}\n` | Auto-login with vault password |
+| `\[sudo\] password` | `${password}\n` | Sudo password prompt |
+| `Are you sure.*continue` | `yes\n` | SSH host key confirmation (first connection) |
+| `Select option:` | `2\n` | Menu navigation |
+| `Enter token:` | `${MFA_TOKEN}\n` | Use a global variable for MFA |
 
-Rules execute in priority order. After matching, the response is sent followed by Enter.
+Rules execute in priority order, highest number first. The response is typed as written, except for four escapes: `\n` (a newline, which presses Enter; end a response with it, as the built-in templates do), `\r` (carriage return), `\t` (tab) and `\\` (one backslash). The escapes are read before variables are filled in, so a `${VAR}` value is sent unchanged, backslashes included.
 
-**Built-in templates:** the **Test** dialog offers ready-made rule sets you can drop
-in — Sudo Password, SSH Host Key Confirmation, Login Prompt, Press Enter to
-Continue, and a pager (`--More--`) dismisser. The SSH Host Key Confirmation
+**Built-in templates:** the **From Template** button next to **Add Rule** offers
+ready-made rule sets you can drop in — Sudo Password, SSH Host Key Confirmation,
+Login Prompt, Press Enter to Continue, and MOTD Pager (`--More--`). The SSH Host Key Confirmation
 template answers both prompt forms OpenSSH uses on a *first* connection: the
 single-line `Are you sure you want to continue connecting (yes/no/[fingerprint])?`
 and the separate follow-up line newer versions print,
@@ -577,7 +583,7 @@ Set a connection's Host to `${target}` and define a local variable `target` = `@
 
 Behaviour worth knowing:
 
-- Undefined variables remain as literal text (e.g. `${UNKNOWN}` is sent as-is), and a warning naming them goes to the log. A `${password}` that stays literal means the connection has no Password Source configured.
+- A rule whose response names a variable that cannot be resolved (e.g. `${UNKNOWN}`) is skipped: nothing is typed, the prompt is left to you, and a warning naming the variable goes to the log. A `${password}` that cannot be resolved means the connection has no Password Source configured.
 - A secret variable other than `${password}` (for example `${AD_PASSWORD}`) written into a Custom Command, a Zero Trust Generic command or a pre-connect / post-disconnect task is substituted into the shell command line, so other users on the same machine can read it in the process list while the command runs. `${password}` in a Zero Trust Generic command is passed through the environment instead. For anything else, have the command read the value from a file or prompt for it.
 - Unlike a Custom Command, the response is typed straight into the session rather than passed to a shell, so a password containing `$`, `!`, `;` or any other shell metacharacter is sent unchanged.
 - A value containing a line break is rejected and the rule is skipped, because the newline would submit the answer before the rest of it was typed.
@@ -588,10 +594,10 @@ Behaviour worth knowing:
 
 | Pattern | Response | Description |
 |---------|----------|-------------|
-| `Username:` | `${PROD_USER}` | Global variable with username |
-| `Password:` | `${password}` | Password from vault |
-| `Verification code:` | `${OTP_CODE}` | Global variable (set before connecting) |
-| `Select environment` | `production` | Static text, no variable needed |
+| `Username:` | `${PROD_USER}\n` | Global variable with username |
+| `Password:` | `${password}\n` | Password from vault |
+| `Verification code:` | `${OTP_CODE}\n` | Global variable (set before connecting) |
+| `Select environment` | `production\n` | Static text, no variable needed |
 
 ### Command Macros
 
@@ -613,10 +619,10 @@ Macro shortcuts do nothing in RDP, VNC, SPICE and web sessions, while [keyboard 
 Run commands automatically before connecting or after disconnecting.
 
 **Configure Tasks:**
-1. Edit connection → **Tasks** tab
-2. Add a **Pre-connect** task (runs before the connection is established)
-3. Add a **Post-disconnect** task (runs after the session ends)
-4. Set the command and optional working directory
+1. Edit connection → **Automation** tab
+2. Expand **Pre-Connect Task** (runs before the connection is established) or **Post-Disconnect Task** (runs after the session ends) and switch on **Enable Task**
+3. Enter the **Command** (a shell command; `${variable}` references are filled in)
+4. Optionally set **Timeout (ms)** (`0` = no timeout), **Abort on Failure** (pre-connect only: a failed task cancels the connection) and **First Connection Only** / **Last Connection Only** (run only for the first connection opened, or the last one closed, in a folder)
 
 **Examples:**
 - Pre-connect: `nmcli con up VPN-Work` (connect VPN before SSH)
@@ -713,7 +719,7 @@ rustconn-cli update "server" --postpend-command ""
 
 Add arbitrary key-value metadata to connections for organization and scripting.
 
-1. Edit connection → **Advanced** tab → **Custom Properties** section
+1. Edit connection → **Data** tab → **Custom Properties** section
 2. Click **Add Property**
 3. Enter key and value (e.g., `environment` = `production`, `team` = `backend`)
 4. Properties are searchable and visible in connection details
@@ -723,7 +729,7 @@ Add arbitrary key-value metadata to connections for organization and scripting.
 Resolve passwords dynamically by running an external script or command. The script's stdout is used as the password. This is useful for integrating with custom secret management tools, HashiCorp Vault, or any command-line credential source.
 
 **Configure:**
-1. Edit connection → **Authentication** tab
+1. Edit connection → **Basic** tab → **Authentication** group
 2. Set **Password Source** to **Script**
 3. Enter the command in the script field (e.g., `vault kv get -field=password secret/myserver`)
 4. Click **Test** to verify the script returns a password
@@ -759,6 +765,7 @@ Temporary connection without saving:
 - Password field for RDP/VNC
 - **Recent history** — the last 15 Quick Connect sessions are remembered and persist across restarts (stored in settings; host, port, protocol and username only — never a password); shown as a "Recent" section with type-ahead filtering by host/username; clicking an entry fills protocol, host, port, and username fields instantly
 - **Keyboard** — the Host field is focused the moment the dialog opens, and pressing Enter in any field connects (with a host filled in), so a quick connection can be made without touching the mouse
+- **Links** — a `telnet://`, `vnc://` or `rdp://` link opens this dialog filled in, for you to confirm (see [Opening Links](#opening-links))
 
 ### Connection Actions
 
@@ -774,7 +781,6 @@ Temporary connection without saving:
 | Delete | Delete key or right-click → Delete (moves to Trash) |
 | Move to Group | Drag-drop or right-click → Move to Group |
 | Open New Session | Right-click → Open New Session (a second session of a connection that already runs) |
-| Duplicate via Wizard | Right-click → Duplicate via Wizard… |
 | Disconnect | Right-click a connected row → Disconnect |
 | Set Up Key Authentication | Right-click an SSH row → Set Up Key Authentication… |
 | Execute Snippet | Right-click → Execute Snippet... (sends snippet to active session) |
@@ -804,10 +810,10 @@ In connection dialog, click **Test** to verify connectivity before saving.
 
 ### Pre-connect Port Check
 
-For RDP, VNC, and SPICE connections, RustConn performs a fast TCP port check before connecting:
+For SSH, SFTP, Telnet, MOSH, RDP, VNC and SPICE connections, RustConn performs a fast TCP port check before connecting. The check is skipped when the connection does not reach the host directly: a jump host, a ProxyJump or ProxyCommand, an RDP Gateway or a SPICE proxy. An SSH session also skips it when its group supplies a ProxyJump, or when a ControlMaster connection to the host is already open.
 - Provides faster feedback (2-3s vs 30-60s timeout) when hosts are unreachable
-- Configurable globally in Settings → Connection page
-- Per-connection "Skip port check" option for special cases (firewalls, port knocking, VPN)
+- On by default. The Settings dialog has no switch for it: set `pre_connect_port_check = false` in the `[connection]` table of `config.toml` to turn it off everywhere, and `port_check_timeout_secs` (default 3) to change the timeout
+- Per-connection **Skip port check before connecting** (Edit connection → **Advanced** → **Connection Behavior**) for special cases (firewalls, port knocking, VPN)
 
 ### Copy Menu
 
@@ -842,7 +848,7 @@ Right-click a group in the sidebar → **Connect All** to open all connections i
 
 ### Auto-reconnect on Session Failure
 
-When an SSH session disconnects unexpectedly (server reboot, network failure), RustConn automatically starts polling the host (every 5s for up to 5 minutes) and reconnects when the server comes back online. The reconnect banner is still shown for manual reconnect if auto-reconnect times out.
+When a terminal session such as SSH disconnects unexpectedly (server reboot, network failure), RustConn automatically probes the host with exponential backoff and reconnects when the server comes back online. The connection's **Automatic Reconnection** settings (Edit connection → **Advanced**) set the number of attempts and the first and largest delay; without them RustConn makes 3 attempts, waiting 1 s and doubling up to 30 s. The reconnect banner is still shown for manual reconnect if auto-reconnect gives up. When reconnecting would be wrong (a refused SSH login, a session that crashed right after starting, expired cloud credentials) it is skipped, see [Session Reconnect](#session-reconnect).
 
 ### After the Computer Wakes from Sleep
 
@@ -1013,7 +1019,7 @@ You can also paste options in the `-o Key=Value` format directly from the comman
 Run a command automatically after the SSH connection is established.
 
 **Configure:**
-1. Edit an SSH connection → **SSH** tab → **Session** group
+1. Edit an SSH connection → **Protocol** tab → **Session** group
 2. Enter the command in the **Startup Command** field
 
 The command is appended to the SSH invocation and executes in the remote shell immediately after login.
@@ -1116,23 +1122,23 @@ the prompt and types the credential for you.
 
 **Setup:**
 
-1. Edit an SSH connection → **SSH** options
+1. Edit an SSH connection → **Protocol** tab
 2. Scroll to **Elevated Credentials**
 3. Enable **Inject Password at Escalation Prompts**
-4. Set an optional **Delay** (0–5000 ms to wait after the prompt appears before answering — raise it for network equipment that prints its prompt before it is ready to read)
+4. Set an optional **Delay Before Sending** (0–5000 ms to wait after the prompt appears before answering — raise it for network equipment that prints its prompt before it is ready to read)
 5. Optionally add **Custom Prompt Patterns**, one regex per line, to replace the built-in set
 6. Click **Save**
 
 **Default prompt patterns:**
 
 ```
-^\[sudo\] password for [^:]+:\s*$
-^[Pp]assword:\s*$
+^\[sudo\] (?i:password|mot de passe|passwort|contraseña|senha|wachtwoord|пароль|hasło|heslo)\b[^:]*:\s*$
+^(?i:password|mot de passe|passwort|contraseña|senha|wachtwoord|пароль|hasło|heslo)\s*:\s*$
 ^doas \([^)]+\) password:\s*$
 ^[Ee]nable [Pp]assword:\s*$
 ```
 
-These cover sudo, su, doas and Cisco-style enable prompts. Add your own if the remote
+These cover sudo, su, doas and Cisco-style enable prompts; the first two also match the word "password" in French, German, Spanish, Portuguese, Dutch, Ukrainian/Russian, Polish and Czech/Slovak. Add your own if the remote
 system uses a non-standard one, and **anchor it** — see the security note below.
 
 The patterns field is one regex per line rather than a comma-separated list because a
@@ -1235,7 +1241,7 @@ When MPTCP is enabled on an embedded RDP or VNC session, the toolbar status labe
 
 **SSH config import/export:**
 
-- The MPTCP setting is stored in RustConn's own JSON config only. There is no standard `ssh_config` directive for MPTCP, so it is neither imported from nor exported to `~/.ssh/config`.
+- The MPTCP setting is stored only in RustConn's own connection file (`connections.toml`). There is no standard `ssh_config` directive for MPTCP, so it is neither imported from nor exported to `~/.ssh/config`.
 
 **Known limitations:**
 
@@ -1266,22 +1272,31 @@ can override what the client asks for.
 
 #### Session Toolbar
 
-The embedded RDP session provides a floating toolbar with actions like Copy, Paste, Autotype, Ctrl+Alt+Del, Quick Actions, and Scripts. The toolbar auto-hides to keep the full remote desktop visible:
+Embedded RDP and VNC sessions share one floating toolbar of icon buttons. It sits on the same side of the edge as its arrow indicator: at the top centre by default, clear of the minimise, maximise and close buttons in the remote window's top corners. **Settings ▸ Interface ▸ Session toolbar position** moves the indicator and the toolbar together (see [Settings](#settings)). From left to right:
+
+- **Copy** (remote clipboard to local) — insensitive until the remote side has sent clipboard data; its tooltip says so while it waits
+- **Paste** (local clipboard to remote)
+- **Save Files** — RDP only, shown while files from the remote clipboard are waiting (see below)
+- **Fit Resolution to Window** — RDP only
+- **View Only** (eye icon) — a toggle; the button looks pressed while View Only is on
+- **More actions** (⋮) — **Send Ctrl+Alt+Del**; for RDP also **Type Clipboard** and **Type Text…** under an **Autotype** heading, **Scripts ▸** and **Windows Admin Tools ▸**
+
+Every button has a tooltip and a screen-reader label. The toolbar auto-hides to keep the full remote desktop visible:
 
 - **Reveal** — hover or click the small arrow indicator (▼) at the top center of the remote desktop view
 - **Hide** — the toolbar hides automatically after 2 seconds of inactivity (pointer and keyboard focus have left)
 - **Keyboard access** — Tab into the arrow indicator, then press Enter to show the toolbar; focus moves into the toolbar actions
 - **Touch** — tap the arrow indicator to toggle the toolbar
 
-The toolbar is fully transparent and pass-through when hidden — it does not block interaction with the remote desktop or window controls. In narrow panels (split view or small windows), secondary actions collapse into an overflow "⋯" menu while Fit Resolution and Ctrl+Alt+Del stay directly visible.
+The toolbar is fully transparent and pass-through when hidden — it does not block interaction with the remote desktop or window controls. While shown, it is only as wide as its buttons, so a click beside them reaches the remote desktop. It is never wider than the session: in narrow panels (split view or small windows) the buttons move into the top of the **More actions** menu, Fit Resolution first, then Save Files, Paste and Copy, as the toolbar runs out of room. View Only and More actions always stay on the toolbar.
 
-**View Only** — a **View Only** toggle on the toolbar (and the equivalent embedded VNC toolbar) switches your own input off for the running session so you can observe without touching it. While on, it blocks the keyboard, mouse and wheel, Paste and Ctrl+Alt+Del, RDP Autotype / Quick Actions / Scripts, the outbound clipboard and file drag-and-drop, and pauses the mouse jiggler; the input buttons dim to show the state, and held keys and mouse buttons are released as it turns on. Inbound clipboard sync still flows in, so the session keeps mirroring the remote. The VNC toggle is per session — a new connection starts with it off — and is never written back to the connection. For RDP, the connection's **View Only** switch (Features) sets the starting mode, and a reconnect of the open tab keeps the mode you last chose; it applies to the embedded RDP client only, not to an external `xfreerdp` session.
+**View Only** — a **View Only** toggle on the toolbar (and the equivalent embedded VNC toolbar) switches your own input off for the running session so you can observe without touching it. While on, it blocks the keyboard, mouse and wheel, Paste and Ctrl+Alt+Del, RDP Autotype / Quick Actions / Scripts, the outbound clipboard and file drag-and-drop, and pauses the mouse jiggler; Paste and those menu items turn insensitive to show the state (the Paste tooltip says it is unavailable while View Only is on), and held keys and mouse buttons are released as it turns on. Inbound clipboard sync still flows in, so the session keeps mirroring the remote. The VNC toggle is per session — a new connection starts with it off — and is never written back to the connection. For RDP, the connection's **View Only** switch (Features) sets the starting mode, and a reconnect of the open tab keeps the mode you last chose; it applies to the embedded RDP client only, not to an external `xfreerdp` session.
 
 **Turning the toolbar off completely:** switch off **Session Toolbar** in the connection dialog's Features section. The toolbar and its arrow indicator are then absent for that connection — there is nothing left to reveal and nothing to hit by accident, which matters when the window behind the session has controls of its own near the top edge. In a split pane the panel's own corner buttons are suppressed for that session too (see [Split View](#split-view)).
 
-Know what goes with it. **Ctrl+Alt+Del has no keyboard route of its own**, and neither do Fit Resolution, Autotype, Scripts, Quick Actions or Save Files — all of those live only on the toolbar. Copy and Paste survive, because Ctrl+C / Ctrl+V reach the remote session directly, as does clipboard sync. Leave the toolbar on if you ever need to unlock a Windows login screen from inside the session.
+Know what goes with it. **Ctrl+Alt+Del has no keyboard route of its own**, and neither do Fit Resolution, Autotype, Scripts, Quick Actions or Save Files — all of those live only on the toolbar and its **More actions** menu. Copy and Paste survive, because Ctrl+C / Ctrl+V reach the remote session directly, as does clipboard sync. Leave the toolbar on if you ever need to unlock a Windows login screen from inside the session.
 
-The setting is per connection and defaults to on, so existing connections are unaffected. Quick Connect, which has no saved profile, always keeps the toolbar. It can also be set from the CLI for VNC and Web connections (`--vnc-toolbar false`, `--web-toolbar false`); the RDP toolbar has no CLI flag, so use the connection editor for it. RDP's only CLI protocol options are `--rdp-display-mode` and `--rdp-resolution`.
+The setting is per connection and defaults to on, so existing connections are unaffected. Quick Connect, which has no saved profile, always keeps the toolbar. It can also be set from the CLI for VNC and Web connections (`--vnc-toolbar false`, `--web-toolbar false`); the RDP toolbar has no CLI flag, so use the connection editor for it.
 
 #### Mouse Jiggler
 
@@ -1677,7 +1692,7 @@ When server-side paste is blocked (GPO, Citrix policy, UAC dialogs, password fie
 
 #### Quick Actions
 
-The embedded RDP toolbar includes a Quick Actions dropdown menu for launching common Windows administration tools on the remote desktop. Actions send scancode key sequences directly through the RDP session with a 30ms inter-key delay for reliability.
+The embedded RDP toolbar's **More actions** menu includes a **Windows Admin Tools** submenu (Quick Actions) for launching common Windows administration tools on the remote desktop. Actions send scancode key sequences directly through the RDP session with a 30ms inter-key delay for reliability.
 
 The menu is split into two sections separated by a divider:
 
@@ -1701,13 +1716,13 @@ The menu is split into two sections separated by a divider:
 | Server Manager | Win+R → `servermanager` | Opens Windows Server Manager |
 | Services | Win+R → `services.msc` | Opens Services console |
 
-The Quick Actions menu is accessible via the dropdown button (arrow icon) on the RDP toolbar. All labels are translatable.
+The Quick Actions are under **More actions ▸ Windows Admin Tools** on the RDP toolbar. All labels are translatable.
 
-These tools are Windows-only: each one opens the Run dialog and types a Windows command, so against a Linux RDP server (GNOME Remote Desktop, KDE's KRdp, xrdp) they do nothing. Set **Server OS** to **Linux** in the connection's RDP settings (Features) to hide both the Quick Actions menu and the Scripts (PowerShell/CMD) menu for that connection; Copy, Paste, Ctrl+Alt+Del and Autotype stay, since they work on any server. **Auto** (the default) and **Windows** keep the tools shown, so existing Windows profiles are unchanged.
+These tools are Windows-only: each one opens the Run dialog and types a Windows command, so against a Linux RDP server (GNOME Remote Desktop, KDE's KRdp, xrdp) they do nothing. Set **Server OS** to **Linux** in the connection's RDP settings (Features) to hide both the **Windows Admin Tools** and the **Scripts** (PowerShell/CMD) submenus for that connection; Copy, Paste, Ctrl+Alt+Del and Autotype stay, since they work on any server. **Auto** (the default) and **Windows** keep the tools shown, so existing Windows profiles are unchanged.
 
 #### RDP Scripts
 
-The Scripts dropdown (terminal icon) in the RDP toolbar provides two sections:
+The **More actions ▸ Scripts** submenu of the RDP toolbar provides two sections:
 
 **Shell Launchers:**
 
@@ -1843,7 +1858,7 @@ Create the `freerdp` directory first if it does not exist, make sure the JSON is
 
 VNC connections support embedded (vnc-rs) or external (TigerVNC) client modes. Configure the external VNC viewer, encoding (Auto/Tight/ZRLE/Hextile/Raw/CopyRect), compression level, quality level, display scale override, view-only mode, scaling, and clipboard sharing in the VNC protocol tab.
 
-An embedded VNC session carries the same floating toolbar as RDP — Copy, Paste and Ctrl+Alt+Del behind an arrow indicator at the top centre — with the same **Session Toolbar** switch in the Features section to remove it entirely. See [Session Toolbar](#session-toolbar) under RDP for how the reveal works and what becomes unreachable when it is off.
+An embedded VNC session carries the same floating toolbar as RDP — Copy, Paste, View Only and **More actions ▸ Send Ctrl+Alt+Del** behind an arrow indicator at the top centre — with the same **Session Toolbar** switch in the Features section to remove it entirely. See [Session Toolbar](#session-toolbar) under RDP for how the reveal works and what becomes unreachable when it is off.
 
 #### Choosing the VNC Viewer
 
@@ -1863,6 +1878,8 @@ warning in the log rather than failing the connection. From the CLI:
 ### SPICE
 
 SPICE connections support TLS encryption, CA certificate validation, USB redirection, clipboard sharing, image compression (Auto/Off/GLZ/LZ/QUIC), proxy URL, and shared folders. SPICE opens in an external viewer (remote-viewer / virt-viewer).
+
+**Requirements:** `remote-viewer`, from the `virt-viewer` package (`sudo apt install virt-viewer`, `sudo dnf install virt-viewer`, `sudo pacman -S --needed virt-viewer`, `sudo zypper install virt-viewer`). Without it, connecting shows the [install dialog](#missing-client-programs). The Flatpak runs the viewer installed on the host, so install it there. The Snap cannot start a SPICE viewer (see [SNAP.md](SNAP.md)). On macOS there is no Homebrew package; [MACOS_BUILD.md](MACOS_BUILD.md) describes how to build `remote-viewer`.
 
 > **Note — clipboard sharing and image compression.** These two settings are
 > stored on the connection, but `remote-viewer` (Spice-GTK) exposes no
@@ -1904,9 +1921,11 @@ MOSH (Mobile Shell) provides a roaming, always-on terminal session that survives
 | Custom Arguments | Additional arguments passed to `mosh` | — |
 
 **Requirements:**
-- `mosh` installed on the local machine (`sudo apt install mosh` / `sudo dnf install mosh`)
+- `mosh` installed on the local machine (`sudo apt install mosh` / `sudo dnf install mosh` / `sudo pacman -S --needed mosh` / `sudo zypper install mosh`, or `brew install mosh` on macOS). Without it, connecting shows the [install dialog](#missing-client-programs)
 - `mosh-server` installed on the remote host
 - UDP ports open between client and server (default: 60000–61000)
+
+The Flatpak and the Snap do not include `mosh`, and RustConn cannot use a `mosh` installed on the host from inside the sandbox, so MOSH connections need a native package.
 
 **Predict Modes:**
 - **Adaptive** (default) — enables local echo prediction when latency is detected
@@ -1915,11 +1934,15 @@ MOSH (Mobile Shell) provides a roaming, always-on terminal session that survives
 
 ### Telnet
 
-Telnet connections run in an embedded VTE terminal tab using the external `telnet` client. Configure custom arguments, backspace key behavior, and delete key behavior in the Telnet protocol tab.
+Telnet connections run in an embedded VTE terminal tab using the external `telnet` client. Configure custom arguments, backspace key behavior, and delete key behavior in the Telnet protocol tab. For devices that log in at their own prompts, see [Automatic Login](#automatic-login-telnet--serial).
+
+**Requirements:** the `telnet` client on this computer: `sudo apt install telnet`, `sudo dnf install telnet`, `sudo pacman -S --needed inetutils`, `sudo zypper install telnet`, or `brew install telnet` on macOS. Without it, connecting shows the [install dialog](#missing-client-programs) instead of opening a tab. The Flatpak and the Snap include a `telnet` client.
 
 ### Serial Console
 
 Connect to serial devices (routers, switches, embedded boards) via `picocom`.
+
+**Requirements:** `picocom` on this computer (`sudo apt install picocom`, `sudo dnf install picocom`, `sudo pacman -S --needed picocom`, `sudo zypper install picocom`, or `brew install picocom` on macOS); the Flatpak and the Snap include it. Without it, connecting shows the [install dialog](#missing-client-programs).
 
 **Create a Serial Connection:**
 1. Press **Ctrl+N** → select **Serial** protocol
@@ -1978,9 +2001,9 @@ Connect to Kubernetes pods via `kubectl exec -it`. Two modes: exec into an exist
 | Shell | Shell to use | `/bin/sh` |
 | Busybox | Launch temporary busybox pod | Off |
 
-**Requirements:** `kubectl` must be installed and configured.
+**Requirements:** `kubectl` must be installed and configured. Without it, connecting shows the [install dialog](#missing-client-programs).
 
-**Flatpak:** kubectl is available as a downloadable component in Flatpak Components dialog.
+**Flatpak, Snap and native Linux:** kubectl is available as a downloadable component in the [Components](#flatpak-components) dialog (Menu → **Components**); on native Linux a `kubectl` from your system is used first.
 
 ### SFTP File Browser
 
@@ -2401,12 +2424,12 @@ A connection's **window mode** controls how its RDP and VNC session is displayed
 ```bash
 rustconn-cli update "My RDP" --window-mode external
 ```
-`remember_window_position` (save the external window's geometry between sessions, RDP only) is read from `connections.json` and has no field in the dialog or the CLI.
+`remember_window_position` (save the external window's geometry between sessions, RDP only) is read from `connections.toml` and has no field in the dialog or the CLI.
 
 **Notes:**
 - Fullscreen mode maximizes the RustConn window, not the remote desktop. Use F11 to toggle true fullscreen of the entire application. In fullscreen the application header bar and the tab bar are hidden, for every kind of session, so the session gets the space they took; they reappear when you leave fullscreen, however you entered it — the F11 shortcut, the menu toggle, or a window-manager fullscreen. To reach them without leaving fullscreen, move the pointer to the very top edge of the screen: the header and the tab bar slide in together over the session, without resizing it, and slide away a moment after the pointer moves back down. They stay while a header menu or a tab's context menu is open, or while you drag a tab. Switching tabs (for example with Ctrl+Page Up/Down) shows them for about a second and a half, and F10 opens the main menu. The sidebar stays as it is — hide it with F9 for more room. Banners that need your attention, such as an active group broadcast or a request to touch your hardware key, remain visible in fullscreen. While fullscreen the header also carries a **Leave Fullscreen** button at its right end — the counterpart of the Restore button on Remote Desktop Connection's connection bar. On a touch screen without a keyboard there is no hover, so leaving fullscreen needs F11.
 - External Window mode for VNC requires an external VNC viewer installed (TigerVNC, vncviewer, gvncviewer, or similar). If no viewer is found, a toast notification shows the install hint.
-- External Window mode for RDP uses FreeRDP. The Flatpak bundles the SDL3 client and the snap the X11 client (`xfreerdp3`) — no separate installation needed. On native installs, RustConn auto-detects the installed FreeRDP clients in priority order: on a Wayland session `sdl-freerdp3` > `sdl-freerdp` > `wlfreerdp3` > `wlfreerdp` > `xfreerdp3` > `xfreerdp`, on an X11 session the `xfreerdp*` clients first. `rustconn-cli connect` uses the same order and the connection's pinned client.
+- External Window mode for RDP uses FreeRDP. The Flatpak bundles the SDL3 client and the snap the X11 client (`xfreerdp3`) — no separate installation needed. On native installs, RustConn auto-detects the installed FreeRDP clients in priority order: on a Wayland session `sdl-freerdp3` > `sdl-freerdp` > `xfreerdp3` > `xfreerdp` > `wlfreerdp3` > `wlfreerdp` (the deprecated `wlfreerdp` last), on an X11 session the `xfreerdp*` clients first. `rustconn-cli connect` uses the same order and the connection's pinned client.
 - The VNC protocol tab also has its own **Client Mode** (Embedded/External) setting. When the window mode is External, it takes precedence over the protocol-level Client Mode.
 
 **External-session tracking:** an external-viewer session gets no notebook tab. Instead it is surfaced in the sidebar with a window emblem next to the connected status, and its right-click menu adds **Disconnect** (closes a RustConn-owned viewer such as TigerVNC/FreeRDP/remote-viewer) and **Stop Tracking** (deregisters without closing the viewer). Owned viewers are closed automatically when you quit RustConn. Detaching viewers that RustConn cannot control (Remmina, KRDC, Vinagre) keep running independently: if you close such a viewer window yourself, the sidebar keeps showing the session as connected until you select **Stop Tracking**. A double-click on a connection that already runs in an external window shows an "Already running in an external window" hint instead of opening a duplicate — use **Open New Session** to force a second one.
@@ -2435,13 +2458,13 @@ Sessions shown through an external viewer (xfreerdp, vncviewer, or an external S
 - **Remove Split** — Ctrl+Shift+J, **Remove Split** in the split tab's context menu or in a pane header's menu, or **Remove Split** in the command palette, returns every session of the split to its own tab without closing any of them. On a tab that is not split it does nothing
 - **Closing a split tab** — a split lives in the tab of its first (owner) session; the other sessions have no tab of their own while they are in the split. The tab's title names the focused pane, which is not always the owner. Closing a tab whose split shows two or more sessions (X, middle-click, **Close Tab…** in the tab menu, or Ctrl+Shift+W) asks first. The dialog says which session the tab belongs to and lists the other sessions it shows (the first three, then how many more), and offers three answers: **Remove Split** (the default, Enter) returns every session to its own tab and closes none of them, the same as Ctrl+Shift+J; **Close All Sessions** disconnects the owner and every other session of the split; **Cancel** (Escape) keeps the tab as it was. Ctrl+Shift+W always acts on the tab, so it asks about the whole split even when another pane has focus (while a terminal has focus Ctrl+W goes to the shell and does not close the tab). **Close Others**, **Close to the Left**, **Close to the Right**, **Close All Tabs** and **Close All Ungrouped** ask once for the whole batch when it includes a split tab, and confirming closes the other sessions of those splits too; **Close All in Group** says so in its own confirmation. Closing one pane's session never asks: use **Close Pane** in the pane header's menu or Ctrl+Shift+X, or **Disconnect** in the sidebar. Scripts, clusters, a session that ends by itself and closing the window do not show this dialog either. To take one session out of the split, use **Move to Own Tab**
 - **Focus Next Pane** — Ctrl+` cycles focus between panes
-- **Split with Other Tabs** — right-click a tab and choose **Split with Other Tabs…** or press **Ctrl+Shift+K** while that tab is active (rebind it in **Settings ▸ Interface ▸ Keybindings**). A dialog lists every other tab that can join; tick the ones you want — with the keyboard use Tab to move and Space to tick — and press **Split**. That tab becomes the split's tab and the ticked tabs fill a balanced grid around it (2 tabs side by side or stacked to suit the window's shape, 4 tabs as 2×2, and so on), the same grid a restored workspace uses. The sessions are moved, not reconnected, and each one's own tab disappears while it is in the split. Tabs that cannot be split (external-viewer sessions, tabs in another window) are not listed. The item is hidden on a tab that already hosts a split; use **Remove Split** first, or **Select Tab…** in an empty pane to add one more session. To change the arrangement afterwards, drag the pane headers.
+- **Split with Other Tabs** — right-click a tab and choose **Split with Other Tabs…** or press **Ctrl+Shift+K** while that tab is active (rebind it in **Settings ▸ Interface ▸ Keyboard Shortcuts**). A dialog lists every other tab that can join; tick the ones you want — with the keyboard use Tab to move and Space to tick — and press **Split**. That tab becomes the split's tab and the ticked tabs fill a balanced grid around it (2 tabs side by side or stacked to suit the window's shape, 4 tabs as 2×2, and so on), the same grid a restored workspace uses. The sessions are moved, not reconnected, and each one's own tab disappears while it is in the split. Tabs that cannot be split (external-viewer sessions, tabs in another window) are not listed. The item is hidden on a tab that already hosts a split; use **Remove Split** first, or **Select Tab…** in an empty pane to add one more session. To change the arrangement afterwards, drag the pane headers.
 - **Select Tab** — click the "Select Tab..." button in an empty pane to pick which session to display; sessions already in other split views show a colored indicator
 - **Move between splits** — a session can be moved from one split to another via "Select Tab"; the original split keeps a placeholder in the vacated panel, and the session's own tab shows a "Displayed in Split View" page with a "Go to Split View" button. You can also **drag a pane by its connection-name header** onto another panel or tab to move it there (the pointer turns into a grab hand over the header, and its tooltip shows the full connection name and a "Drag to move…" hint). Because the drag handle is the header, this needs the connection-name labels to be visible. They are on by default for new installations; a configuration saved by an earlier version keeps the setting it had, which was off, so if your panes show no header, turn on **Settings ▸ Interface ▸ Window ▸ Show connection name in split panes**.
 - **Tab Overview** — split-view tabs render correctly in Tab Overview (Ctrl+Shift+O) with live thumbnails showing the split layout
 - **Divider ratio is remembered** — when a split layout is saved in a [workspace profile](#workspace-profiles), the position of the divider (for example a 30/70 split) is saved with it and restored, not reset to an even 50/50. Multi-panel grids restore their shape; the balanced sub-panels open evenly.
 
-Embedded viewers adapt to narrow panels: the toolbar collapses its secondary actions into an overflow ("⋯") menu (Ctrl+Alt+Del stays visible, and so does Fit resolution in an RDP session; the VNC toolbar has no Fit button), and the remote desktop rescales to fully fill a small or oddly-shaped panel. The same adaptation applies to a single embedded tab in a small or narrow application window. Keystroke broadcast (Ctrl+Shift+B) applies only to terminals — its toggle appears when a split holds at least two terminal sessions and a terminal panel is focused, and mirroring never targets an embedded remote desktop.
+Embedded viewers adapt to narrow panels: the RDP and VNC toolbar moves its buttons into its **More actions** (⋮) menu as it runs out of room (View Only and the menu itself stay visible), and the remote desktop rescales to fully fill a small or oddly-shaped panel. The same adaptation applies to a single embedded tab in a small or narrow application window. Keystroke broadcast (Ctrl+Shift+B) applies only to terminals — its toggle appears when a split holds at least two terminal sessions and a terminal panel is focused, and mirroring never targets an embedded remote desktop.
 
 Each occupied pane can be acted on in two ways. First, when the connection-name **headers** are shown (the default), right-click the pane's **header** for a context menu — **Reconnect** (only once the session has ended), **Move to Own Tab** (returns the session to its own tab without closing it; not on the pane of the split's owner, where it would do what **Remove Split** does), **Move to New Window**, **Remove Split**, and **Close Pane** — and on a touchscreen, long-press the header for the same menu. Closing this way takes two deliberate steps (open the menu, pick Close), so it is not second-guessed with a confirmation. The menu lives on the header rather than the pane body on purpose: a terminal or remote-desktop pane handles its own right-click (a terminal's Copy/Paste menu, for example), so putting the pane menu on the body would either fight that menu or suppress it. Second — independently of the headers — each occupied pane shows a small arrow indicator (◂) at the top-right corner; hovering or clicking it reveals **Move to Own Tab** and **Close**, and the buttons hide after a short delay. Because this hover reveal is a single easy-to-mis-click gesture, **Close** here first asks for confirmation before disconnecting a live session. The header labels and the hover corner buttons each have their own switch and do not hide one another — the small arrow stays available whether or not the names are shown. If you find the hover arrow distracting, turn it off entirely with **Settings ▸ Interface ▸ Window ▸ Hide hover controls in split panes** (off by default); with it hidden, the header context menu and the sidebar connection menu still provide close and detach.
 
@@ -2476,9 +2499,13 @@ Detached sessions are not listed in Tab Overview, the Tab Switcher, or the split
 
 ### Status Indicators
 
-Sidebar shows connection status:
-- 🟢 Green dot — Connected
-- 🔴 Red dot — Disconnected
+The sidebar marks a connection's state with a small icon between the protocol icon and the name, so the state reads by shape and not only by colour:
+- ✓ check mark — connected
+- ⇄ two opposite arrows — connecting
+- ⛔ filled circle with a bar across it — the last attempt failed
+- no icon — not connected
+
+Other marks on a row: a star for a favorite, a note icon when the connection has a description (the tooltip shows it), a red record dot while a session is recorded, a window emblem when the session runs in an external viewer, and a small filled square, in the pane's colour, when it is part of a split view. Each has a screen-reader label.
 
 ### Session Restore
 
@@ -2529,9 +2556,9 @@ connection reset or a broken pipe is reconnected.
 Logging is armed by either of two switches, and the per-connection one wins when
 both are set:
 
-- **Globally** — Settings → Terminal page → Logging → "Persist logs". Applies to
+- **Globally** — Settings → Terminal page → Session Logging → "Persist logs". Applies to
   every session and writes into the log directory configured next to it.
-- **Per connection** — Connection dialog → Logs tab → "Enable Logging". Applies
+- **Per connection** — Connection dialog → Logging tab → "Enable Logging". Applies
   to that connection only, with its own path, timestamp format, size limit and
   retention.
 
@@ -2543,7 +2570,7 @@ Three logging modes:
 Optional timestamps:
 - Enable "Timestamps" to prepend a bracketed timestamp to each line in log files. The default format is `[YYYY-MM-DD HH:MM:SS]`; the per-connection **Timestamp Format** dropdown offers other presets (time-only, milliseconds, `DD/MM/YYYY`, and a plain form without brackets).
 
-Per-connection logging options (Connection dialog → Logs tab → Content Options):
+Per-connection logging options (Connection dialog → Logging tab → Content Options):
 - **Log Activity** — Record connection and disconnection events
 - **Log Input** — Record keyboard input sent to remote
 - **Log Output** — Record terminal output from remote
@@ -2551,7 +2578,7 @@ Per-connection logging options (Connection dialog → Logs tab → Content Optio
 
 #### Where the log files go
 
-The **Log Directory** in Settings is the default destination. A relative value is
+The **Directory** row of Session Logging in Settings is the default destination. A relative value is
 resolved against the configuration directory, so the out-of-the-box location is
 `~/.config/rustconn/logs/`. In Flatpak that is
 `~/.var/app/io.github.totoshko88.RustConn/config/rustconn/logs/`.
@@ -2613,8 +2640,8 @@ Note: Terminal search is a GUI-only feature (VTE widget). Not available in CLI m
 Record terminal sessions in scriptreplay-compatible format for later playback. Recordings capture terminal output with timing information and automatically sanitize sensitive data (passwords, API keys, tokens).
 
 **Enable Recording (per-connection):**
-1. Edit connection → **Advanced** tab
-2. Enable **Session Recording**
+1. Edit connection → **Advanced** tab → **Session Recording**
+2. Enable **Record Session**
 3. Save
 
 When recording is active, the tab title shows a **●REC** indicator. A red `media-record-symbolic` dot also appears next to the connection in the sidebar (with tooltip and screen-reader label) while any of its sessions is being recorded, so an active recording is visible at a glance.
@@ -2661,8 +2688,8 @@ Per-session activity and silence detection for terminal tabs, inspired by KDE Ko
 The tab indicator and notification are cleared automatically when you switch to that tab.
 
 **Configure Global Defaults:**
-1. Open **Settings** (Ctrl+,) → **Monitoring** tab
-2. Set **Default Mode** (Off / Activity / Silence)
+1. Open **Settings** (Ctrl+,) → **Monitoring** page → **Activity Monitor** group
+2. Set **Default Mode** (Off / Activity / Silence / Command finished)
 3. Set **Default Quiet Period** (1–300 seconds, default: 10)
 4. Set **Default Silence Timeout** (1–600 seconds, default: 30)
 
@@ -2803,19 +2830,19 @@ Groups can store default credentials (Username, Password, Domain) that are inher
 **Configure Group Credentials:**
 1. Right-click a group → **Edit Group** → **Identity** tab
 2. Expand the **Default Credentials** section (toggle the switch to enable)
-2. Select **Password Source**:
+3. Select **Password Source**:
    - **Prompt** — Ask for password on each connection
    - **Vault** — Store in the configured secret backend (see [Choosing a Secret Backend](#choosing-a-secret-backend)); click the **folder icon** to load an existing password from the vault
    - **Variable** — Use a named secret global variable (dropdown shows only variables marked as secret in Tools → Variables)
    - **Inherit** — Inherit from parent group
    - **None** — No password
-3. Password source determines which UI is shown: Vault shows a password field with load button, Variable shows a dropdown of secret variables
+4. Password source determines which UI is shown: Vault shows a password field with load button, Variable shows a dropdown of secret variables
 
 **Inherit Credentials:**
 1. Create a connection inside the group
-2. In **Authentication** tab, set **Password Source** to **Inherit from Group**
+2. On the **Basic** tab's **Authentication** group, set **Password Source** to **Inherit**
 3. Connection will use group's stored credentials
-4. Use **"Load from Group"** buttons to auto-fill Username and Domain from parent group
+4. Use the **Load from selected group** buttons next to Username and Domain to fill them in from the parent group
 
 #### A KeePass Database per Connection or Group (0.24.8+)
 
@@ -2919,7 +2946,7 @@ rustconn-cli group show "Production"
 **Example — Sudo password for all servers in a group:**
 1. Edit the "Production Servers" group
 2. Enable Automation → click **From Template** → select **Sudo Password (SSH)**
-3. The template adds a rule: pattern `\[sudo\] password for \w+:` → response `${password}\n`
+3. The template adds a rule: the anchored sudo pattern shown under [Elevated Credentials](#elevated-credentials-sudosu-injection) (`^\[sudo\] (?i:password|…)\b[^:]*:\s*$`) → response `${password}\n`
 4. Save the group
 5. All SSH connections in "Production Servers" now auto-respond to sudo prompts, each with its own password — `${password}` resolves per connection from that connection's Password Source, so one group rule covers the whole folder
 
@@ -2930,12 +2957,12 @@ Scripts are small instruction files that drive a live session the same way Ásbr
 **The script library**
 
 - Scripts live in the script library folder (`<config_dir>/scripts/`), one file per script, named by **script id** (alphanumeric, `-`, `_`).
-- Open **Tools → Scripts…** to create, edit, validate, delete and run scripts. The editor validates on save — a script with a syntax error never reaches disk.
+- Open Menu → **Tools → Scripts** (**Ctrl+Alt+S**) to create, edit, validate, delete and run scripts. The editor validates on save — a script with a syntax error never reaches disk.
 - A script runs against the **active session**. Start one from the Scripts dialog, or attach it to a connection/group to run automatically after the session starts.
 
 **Recording a script**
 
-Right-click inside a terminal tab → **Record Script…**, type the commands you want in the script, then right-click → **Stop Script Recording**. The toast reports the step count and the file path: `<config_dir>/rustconn/scripts/<connection>-<YYYYMMDD-HHMMSS>.rsc` on Linux (a `-1`, `-2` suffix is added rather than overwriting an existing file). The file is an ordinary `.rsc` script and opens in **Tools → Scripts…**.
+Right-click inside a terminal tab → **Record Script…**, type the commands you want in the script, then right-click → **Stop Script Recording**. The toast reports the step count and the file path: `~/.config/rustconn/scripts/<connection>-<YYYYMMDD-HHMMSS>.rsc` on Linux (a `-1`, `-2` suffix is added rather than overwriting an existing file). The file is an ordinary `.rsc` script and opens in **Tools → Scripts**.
 
 - Enter is recorded as its own `send {ENTER}` step, and text that merely looks like key syntax (`awk '{print $1}'`) stays literal — the recorder does not reinterpret what you typed.
 - Input typed while the terminal does not echo (a password prompt from `sudo`, `ssh` or `passwd`) is not stored: the script gets `send ${password}` and `{ENTER}`, and the replay asks for a `password` variable. A password typed at a prompt that does echo is still saved as typed.
@@ -3246,7 +3273,7 @@ Validated against OpenWrt 25.12.5 (aarch64) on the router named
 
 **Full language reference**
 
-The same reference is available in the application: **Tools → Scripts… → ⓘ** opens it. It covers the terminal primitives (`send`, `wait`, `expect`, `capture`, `readline`, `getprompt`, `log`, `print`), user interaction (`ask`, `msg`), session management (`start`, `select`, `stop`, `split`, `unsplit`, `totab`, `towindow`), local commands (`run`), control flow (`set`, `goto`, `if_goto`), variable substitution, and the error rules.
+The same reference is available in the application: **Tools → Scripts → ⓘ** opens it. It covers the terminal primitives (`send`, `wait`, `expect`, `capture`, `readline`, `getprompt`, `log`, `print`), user interaction (`ask`, `msg`), session management (`start`, `select`, `stop`, `split`, `unsplit`, `totab`, `towindow`), local commands (`run`), control flow (`set`, `goto`, `if_goto`), variable substitution, and the error rules.
 
 **SecureCRT-inspired network examples**
 
@@ -3355,7 +3382,7 @@ Dynamic Folders generate connections automatically by executing a user-defined s
 
 **Configure a Dynamic Folder:**
 1. Create or edit a group
-2. In the group settings, expand **Dynamic Folder** section
+2. On the group dialog's **Dynamic** tab, switch on and expand **Dynamic Folder**
 3. Enter the script command (executed via `sh -c`)
 4. Optionally set:
    - **Working Directory** — where the script runs
@@ -3544,7 +3571,7 @@ The item is offered on Local Shell tabs only. A tab with a saved connection is r
 
 Templates are connection presets that store protocol settings, authentication defaults, tags, custom properties, and automation tasks. When you create a connection from a template, all configured fields are copied into the new connection — including the template's icon.
 
-**Manage Templates:** Menu → Tools → **Templates...** (or `rustconn-cli template list`)
+**Manage Templates:** Menu → Tools → **Templates** (or `rustconn-cli template list`)
 
 **Create Template:**
 - **From scratch:** Open Manage Templates → click the **New Template** button (the plus in the header) → configure name, icon (emoji or GTK icon name), protocol, default settings
@@ -3587,12 +3614,12 @@ pg_dump -h ${host} -U ${user} -d ${database} > /tmp/${database}_backup.sql
 
 **Variable Features:** Each variable can have a Name, Description (shown as hint), and Default Value (pre-filled when executing).
 
-**Manage Snippets:** Menu → Tools → **Snippets...** (or `rustconn-cli snippet list`). The list is ordered by name, A to Z, ignoring case. The drop-down next to the search field changes the order to **Date created** or **Date modified**, newest first; snippets with the same date fall back to name order. The search text and the chosen order are kept when you add, edit or delete a snippet. The choice lasts while the window is open and starts on **Name** next time. The terminal's right-click menu, the picker and `rustconn-cli snippet list` use the name order.
+**Manage Snippets:** Menu → Tools → **Snippets** (or `rustconn-cli snippet list`). The list is ordered by name, A to Z, ignoring case. The drop-down next to the search field changes the order to **Date created** or **Date modified**, newest first; snippets with the same date fall back to name order. The search text and the chosen order are kept when you add, edit or delete a snippet. The choice lasts while the window is open and starts on **Name** next time. The terminal's right-click menu, the picker and `rustconn-cli snippet list` use the name order.
 **Execute Snippet:** running a snippet is always started from the thing you want it to run *on*, never from the app menu. The menu belongs to the main window, so an entry there would fire against whatever session happened to be current — not necessarily the one you are looking at, and not a detached session window at all. Pick whichever of these matches what you have in front of you:
 
 1. **Right-click inside the terminal** — up to five snippets appear inline for one-click use; beyond that the list becomes **Execute Snippet…**, which opens the picker
 2. **Right-click a connection in the sidebar** → **Execute Snippet...** — connects first if needed, then opens the picker
-3. **Menu → Tools → Snippets...** → the ▶ button on a snippet's row
+3. **Menu → Tools → Snippets** → the ▶ button on a snippet's row
 4. **Command Palette** (**Ctrl+P**) with the `!` prefix — type `!` to list snippets and run the one you pick. Because the palette belongs to the main window, it cannot be sure which terminal has your focus (a detached window or a split pane may), so a palette-launched snippet **always asks for confirmation first**, naming the snippet and that it goes to the focused terminal.
 
 Any of them fills in variable values first if the snippet needs them and they cannot be resolved from [Global Variables](#global-variables).
@@ -3693,11 +3720,11 @@ Workspace profiles save your current set of open connections (with tab order) as
 
 **Save a workspace:**
 1. Open the connections you want in the workspace
-2. Menu → Tools → **Workspaces...**
+2. Menu → Tools → **Workspaces**
 3. Click **Save Current** → enter a name → Save
 
 **Open a workspace:**
-1. Menu → Tools → **Workspaces...**
+1. Menu → Tools → **Workspaces**
 2. Select the workspace → click **Open**
 3. All connections from the workspace are connected simultaneously
 
@@ -3734,8 +3761,8 @@ Port knocking allows you to open firewall ports by sending a specific sequence o
 Where a knock *sequence* can be replayed or observed by anyone watching the wire, SPA opens the firewall with a **single encrypted, authenticated UDP packet**. This is the same scheme `fwknopd` expects on the server side, implemented natively in RustConn — no `fwknop` client binary is needed, and it works inside the Flatpak sandbox.
 
 **Configure per-connection:**
-1. Edit Connection → **Advanced** tab → **Connection Behavior** section → expand **SPA (fwknop)**
-2. Enable **SPA** and fill in the fields below
+1. Edit Connection → **Advanced** tab → expand **Single Packet Authorization (fwknop)**, the row below the **Connection Behavior** section
+2. Turn on **Enable SPA** and fill in the fields below
 
 | Field | Meaning | Default |
 |-------|---------|---------|
@@ -3753,7 +3780,7 @@ Where a knock *sequence* can be replayed or observed by anyone watching the wire
 
 ### Run Local Script
 
-Runs a script from this computer on several hosts: a `.ps1` file in PowerShell on WinRM hosts, a `.rsc` session script in an interactive SSH session, any other file with bash on SSH hosts, and shows a result for each one. Right-click a connection, a group or a multi-selection (keep Ctrl/Shift+click selected rows; right-clicking one of them keeps the selection) → **Run Local Script…**, choose the file, and confirm. The **Hosts** row opens a checklist (**Select All**, **Deselect All**, then **Select**) to change the hosts without closing the window. The confirmation names how many hosts the script runs on and lists them under the question. The action has no default shortcut; bind one in **Settings → Keybindings**. A group includes its subgroups; connections that do not use SSH are left out. The same feature is available as [`rustconn-cli run-script`](CLI_REFERENCE.md).
+Runs a script from this computer on several hosts: a `.ps1` file in PowerShell on WinRM hosts, a `.rsc` session script in an interactive SSH session, any other file with bash on SSH hosts, and shows a result for each one. Right-click a connection, a group or a multi-selection (keep Ctrl/Shift+click selected rows; right-clicking one of them keeps the selection) → **Run Local Script…**, choose the file, and confirm. The **Hosts** row opens a checklist (**Select All**, **Deselect All**, then **Select**) to change the hosts without closing the window. The confirmation names how many hosts the script runs on and lists them under the question. The action has no default shortcut; bind one in **Settings → Interface → Keyboard Shortcuts**. A group includes its subgroups; connections that do not use SSH are left out. The same feature is available as [`rustconn-cli run-script`](CLI_REFERENCE.md).
 
 **Available Scripts** opens a searchable list of everything the window can run: the read-only `multi-host-inventory.sh` example, any `.sh` or `.ps1` kept beside it, and every `.rsc` in the [script library](#scripting-rsc), the bundled examples included. Choosing one fills **Script File**; the field stays editable, and **Choose File** opens a file outside those folders. A `.rsc` file is parsed before the run, and a parse error appears under the field.
 
@@ -3774,11 +3801,11 @@ A `.rsc` script runs exactly as in [Tools → Scripts](#scripting-rsc), in one i
 
 Four tools for working with a live session or a remote host without giving anyone a way to write back: read-only sharing, a read-only TFTP server, a remote file editor and script recording. They are in the terminal's right-click menu, the tab's right-click menu (addressed to that tab's session), the connection's context menu, and the command palette (**Ctrl+Shift+P**). In the connection menu, **Edit Remote File…** is available for any SSH connection (no live session needed), while **Share Session** and **Record Script…** appear when exactly one session of that connection is running. None is in the application menu, because each acts on a terminal and the app menu cannot promise which one. **Record Script…** is only in the terminal, tab and connection menus, not in the command palette: a palette command that targets "the focused session" could record the wrong host's commands into a file.
 
-**Share Session (read-only).** Select a terminal tab, open the terminal or tab menu, and choose **Share Session (read-only)**. Before starting, the **Access** list offers **This computer only** (the default), one of the machine's IPv4 or IPv6 addresses, or **Internet — WebTransport in a browser**. A LAN link uses that interface's address and the relay binds only to it. The link is not one-time: it works for any number of viewers, as often as they like, until you stop sharing. A LAN link is plain HTTP, so other computers on the network can read what is shown, and the random token is its only protection. The token sits in the part of the link after `#`, which a browser does not send to the server, keep in a log or pass on in a `Referer` header; the page removes it from the address bar and sends it in a header. While a tab is shared its title starts with **◉** and its right-click menu offers **Stop Sharing**; closing the tab also stops the relay. Limits: 64 open connections, 8 live viewers (more get 503), 10 seconds to send a request. A viewer that falls behind gets a cleared screen and a short notice instead of a half-drawn one. **Copy link** puts it on the clipboard; **Stop sharing** ends the relay. The page is a real terminal (the vendored xterm.js), so colours, cursor addressing and full-screen programs such as `atop` render correctly instead of showing escape sequences. There is no input path and no upload; the token is compared in constant time, never logged and never written into the page. Asking for the stream without the token, or with a wrong one, returns 403; a token in the query string is not accepted. A share stops by itself after one hour (a toast says so; share again to continue), and a toast reports how many viewers are watching whenever that number changes. One relay runs at a time; starting another replaces the first.
+**Share Session (read-only).** Select a terminal tab, open the terminal or tab menu, and choose **Share Session (read-only)**. Before starting, the **Access** list offers **This computer only** (the default), one of the machine's IPv4 or IPv6 addresses, or **Internet — WebTransport in a browser**. A LAN link uses that interface's address and the relay binds only to it. The link is not one-time: it works for any number of viewers, as often as they like, until you stop sharing. A LAN link is plain HTTP, so other computers on the network can read what is shown, and the random token is its only protection. The token sits in the part of the link after `#`, which a browser does not send to the server, keep in a log or pass on in a `Referer` header; the page removes it from the address bar and sends it in a header. While a tab is shared its title starts with **◉** and its right-click menu offers **Stop Sharing**; closing the tab also stops the relay. Limits: 64 open connections, 8 live viewers (more get 503), 10 seconds to send a request. A viewer that falls behind gets a cleared screen and a short notice instead of a half-drawn one. **Copy Link** puts it on the clipboard; **Stop Sharing** ends the relay. The page is a real terminal (the vendored xterm.js), so colours, cursor addressing and full-screen programs such as `atop` render correctly instead of showing escape sequences. There is no input path and no upload; the token is compared in constant time, never logged and never written into the page. Asking for the stream without the token, or with a wrong one, returns 403; a token in the query string is not accepted. A share stops by itself after one hour (a toast says so; share again to continue), and a toast reports how many viewers are watching whenever that number changes. One relay runs at a time; starting another replaces the first.
 
 *Internet mode.* **Internet — WebTransport in a browser** first asks whether it may contact public STUN servers (Google, `stun.l.google.com`, and Cloudflare, `stun.cloudflare.com`) for the address and port the internet sees. Those companies see this computer's IP address; no terminal data goes to them. Nothing is sent before you choose: **Look Up Public Address** contacts them, **Local Network Only** shares without any lookup (the link then reaches only the local network), and Cancel starts nothing. RustConn then serves a small HTTPS page over TCP-TLS and carries the terminal over WebTransport (HTTP/3 on QUIC/UDP). The dialog lists the discovered endpoints and builds an `https://…` link for the selected one; the token and the certificate pin live in the URL fragment. Open the link in a current browser (Chrome or Edge 100+, Firefox 125+, Safari 26.4+). *Trust model for a browser:* the page itself loads over TCP-TLS with the share's self-signed certificate, so the browser shows a certificate warning, and nothing can be checked until you accept it (trust on first use). After that, the WebTransport connection is pinned to the certificate by the SHA-256 in the link. Someone who sits between you and the sharer on that first load can serve a forged page. Its script can read the token and the pin from the link, join the real share as a viewer, and show you fake output. Before you accept, compare the certificate fingerprint the browser shows with the `fp=` value of the link, and send the link only over a channel you trust. The warning goes away only with a certificate from a public authority, which this share does not obtain. *Trust model for another RustConn:* **Join Shared Session…** never loads the page; it checks the pin from the link and sends the token only to a peer that holds that certificate. The link is then the one secret to protect. Another RustConn can open the same link instead: command palette → **Join Shared Session…**, paste it, and a read-only terminal window opens. That native viewer talks WebTransport directly and needs only the UDP port, not the page or its TCP port. Only output produced while connected is shown; there is no scrollback beyond the viewer window, input or upload. Closing the tab or window ends the view. Internet mode uses IPv4 and the public IPv4 STUN servers. Reachability depends on the router: an endpoint-independent (full-cone) UDP mapping or a forwarded UDP port works, and the browser page's TCP port must be reachable too. A restricted or symmetric NAT, CGNAT, and a local firewall that drops inbound traffic need a relay or firewall rules, which this mode does not configure. If the viewer times out, forward the TCP and UDP ports shown in the dialog on the router and allow them locally. The share has the same limits as the relay: 64 open connections, 8 live viewers, 10 seconds for the TLS handshake and request, 15 seconds per write, and a viewer that falls behind gets a terminal reset and a short notice. While the tab is shared its title starts with **◉**, its right-click menu offers **Stop Sharing**, and closing the tab stops the share.
 
-**TFTP Server.** Command palette → **Start TFTP Server** → choose a folder, then the **Port** (6969, unprivileged, or 69, the standard) and the **Access** interface (loopback or one local IPv4/IPv6 address). The dialog reports the resulting address and offers **Copy address** and **Stop server**. Port 69 is privileged on Linux, macOS and FreeBSD: a normal user gets an explanatory error instead of a server, so run RustConn with the needed rights, grant `CAP_NET_BIND_SERVICE` on Linux, or keep 6969. It answers TFTP RRQ only, in octet mode, with `blksize`/`tsize` OACK and retransmission. Names resolve inside the chosen folder: a leading `/` means the folder itself (RouterOS requests `/file`), while `..`, NUL bytes and symlinks escaping the folder are refused. The chosen interface is the one a device must reach; with **This computer only** the server binds loopback. One server runs at a time and serves up to eight transfers at once; files over 32 MiB are refused. Choosing your home folder or a folder with `.ssh` in it shows a warning first, because the server gives any device that can reach it read access to everything inside. From a local terminal: `curl -sS tftp://127.0.0.1:<port>/<file> -o copy` (curl must be built with TFTP).
+**TFTP Server.** Command palette → **Start TFTP Server** → choose a folder, then the **Port** (6969, unprivileged, or 69, the standard) and the **Access** interface (loopback or one local IPv4/IPv6 address). The dialog reports the resulting address and offers **Copy Address** and **Stop Server**. Port 69 is privileged on Linux, macOS and FreeBSD: a normal user gets an explanatory error instead of a server, so run RustConn with the needed rights, grant `CAP_NET_BIND_SERVICE` on Linux, or keep 6969. It answers TFTP RRQ only, in octet mode, with `blksize`/`tsize` OACK and retransmission. Names resolve inside the chosen folder: a leading `/` means the folder itself (RouterOS requests `/file`), while `..`, NUL bytes and symlinks escaping the folder are refused. The chosen interface is the one a device must reach; with **This computer only** the server binds loopback. One server runs at a time and serves up to eight transfers at once; files over 32 MiB are refused. Choosing your home folder or a folder with `.ssh` in it shows a warning first, because the server gives any device that can reach it read access to everything inside. From a local terminal: `curl -sS tftp://127.0.0.1:<port>/<file> -o copy` (curl must be built with TFTP).
 
 **Edit Remote File.** Select an SSH terminal tab → command palette → **Edit Remote File** → enter an absolute remote path → **Edit**. RustConn downloads the file into a temporary copy over `sftp` and opens it in your default text editor. Save it there, then press **Upload** in the RustConn dialog; **Cancel** discards the copy. Download and upload run in the background, so the window stays usable, and each transfer stops after 120 seconds.
 
@@ -3865,7 +3892,7 @@ Global variables allow you to use placeholders in connection fields that are res
 **Supported Fields:** Host, Username, Domain (RDP)
 
 **Define Variables:**
-1. Menu → Tools → **Variables...**
+1. Menu → Tools → **Variables**
 2. Click **+** (Add Variable) in the header bar → a new expanded row appears with focus on the name field
 3. Enter name and value
 4. Optionally mark as **Secret** (value hidden, stored in vault)
@@ -3977,9 +4004,9 @@ Features: Length (4-128 characters), character sets (lowercase, uppercase, digit
 Wake sleeping machines before connecting by sending WoL magic packets.
 
 **Configure WoL for a connection:**
-1. Edit connection → **WOL** tab
-2. Enter MAC address (e.g., `AA:BB:CC:DD:EE:FF`)
-3. Optionally set broadcast address and port
+1. Edit connection → **Advanced** tab → **Wake-on-LAN** → switch on **Enable WOL**
+2. Enter the **MAC Address** (e.g., `AA:BB:CC:DD:EE:FF`), or fill it from the local ARP cache with the button beside it
+3. Optionally set the broadcast address, UDP port (default 9) and **Wait Time** before connecting
 4. Save
 
 **Send WoL from sidebar:** Right-click connection → **Wake-on-LAN**. After sending, RustConn polls the host (every 5s for up to 5 minutes) and auto-connects when online.
@@ -3992,7 +4019,7 @@ All GUI sends use 3 retries at 500 ms intervals for reliability.
 
 ### Network Scan
 
-Menu → Tools → **Network Scan…** (also in the command palette) finds the hosts of an IPv4 range that answer on the ports RustConn connects to: SSH (22), RDP (3389), VNC (5900), Telnet (23), plus HTTP (80) and HTTPS (443).
+Menu → Tools → **Network Scan** (also in the command palette) finds the hosts of an IPv4 range that answer on the ports RustConn connects to: SSH (22), RDP (3389), VNC (5900), Telnet (23), plus HTTP (80) and HTTPS (443).
 
 Enter the range in any of these forms and press **Scan** (or Enter):
 
@@ -4012,7 +4039,7 @@ The scan is a plain TCP connection attempt, so it needs no special permission. A
 
 ### Connection History
 
-Menu → Tools → **Connection History**
+Menu → Sessions → **Connection History** (or **Ctrl+H**, or the clock button in the sidebar's bottom toolbar)
 
 - Search and filter past connections by name, host, protocol, or username
 - Connect directly from history
@@ -4020,7 +4047,7 @@ Menu → Tools → **Connection History**
 
 ### Connection Statistics
 
-Menu → Tools → **Connection Statistics**
+Menu → Sessions → **Statistics** (or **Ctrl+Shift+I**)
 
 Tracks: total connections, success rate, connection duration (average/total), most used connections, protocol breakdown, last connected timestamps. Use **Reset** to clear all statistics.
 
@@ -4062,13 +4089,24 @@ Before 0.22.13 this was an on/off switch, and saving a connection in the editor 
 
 **Host keys:** the monitoring connection trusts only a host key that is already in `known_hosts` (`StrictHostKeyChecking=yes`, on every jump host too), and it starts only once the session's terminal is connected, never while `ssh` is still asking whether to trust a new host. It therefore never records a key you have not accepted. When it finds no known key (for example, the session's own custom options point `ssh` at another `known_hosts` file), monitoring fails without asking and the failure goes to the log.
 
+### Missing Client Programs
+
+Several protocols run an external program: `telnet` for Telnet, `picocom` for Serial, `mosh` for MOSH, `kubectl` for Kubernetes, `remote-viewer` for SPICE, `evil-winrm` for WinRM, Midnight Commander (`mc`) for SFTP in mc mode, and the `pywinrm` Python library for `.ps1` scripts in [Run Local Script](#run-local-script). When the program is not installed, RustConn shows an **Install** dialog instead of opening a tab that fails at once.
+
+- **Native Linux:** the dialog names the missing program and the command that installs it with your distribution's package manager (`apt`, `dnf`, `pacman` or `zypper`, read from `/etc/os-release`; `gem install --user-install` for `evil-winrm`). **Copy** puts the command on the clipboard: RustConn never runs it. On RHEL and its rebuilds (Rocky, AlmaLinux, CentOS) the package may be in EPEL or a vendor repository rather than the base repositories, so the dialog names the package in a note instead of giving a command. A program on the [native managed allow-list](#native-linux-managed-installs) gets an **Install in RustConn** button, which opens Components.
+- **macOS:** with Homebrew installed, the `brew install` command where Homebrew has the program (for example `telnet`, `picocom`, `mosh` and `mc`), otherwise a note.
+- **Flatpak and Snap:** the package manager of the host cannot be reached from the sandbox, so the dialog shows a note, for example to install the program on the host. A program that Components can download gets a **Components** button. Both packages already include `telnet`, `picocom` and `mc`; `evil-winrm` is installed on the host for the Flatpak (see [WinRM](#winrm-windows-powershell)), and the Snap cannot run it at all. Neither package includes `mosh`, see [MOSH](#mosh-protocol).
+- **Open** opens the section of this guide about the program in your browser. A release build, which every package is, opens the guide at the tag of its version (for example `v0.27.0`), so the section describes the release you run; a debug build opens the guide on the `main` branch, which can already describe a newer release. **F1** (Menu → **Help**) and the **User Guide** link of the About dialog always open the guide on `main`.
+
+Cancel, then connect again once the program is installed. When a group connect starts several connections that need the same program, one dialog is shown. In **Settings → Connection → Clients** a missing program has an **Install…** button that opens the same dialog, or Components where it can download the program.
+
 ### Flatpak Components
 
-**Available in the Flatpak and the Snap**
+**Available in the Flatpak and the Snap, and on native Linux (x86_64 and aarch64)**
 
-Menu → **Components…**
+Menu → **Components**. The entry is not shown where managed installs are not available (macOS).
 
-Download and install additional CLI tools directly within the sandbox:
+Download and install additional CLI tools from inside RustConn (in the Flatpak and the Snap this is the only way to get them; on native Linux see [Native Linux managed installs](#native-linux-managed-installs) for the shorter list):
 
 **Zero Trust CLIs:** AWS CLI, AWS SSM Plugin, Google Cloud CLI, Azure CLI, OCI CLI, Teleport, Tailscale, Cloudflare Tunnel, HashiCorp Boundary, Hoop.dev
 
@@ -4083,18 +4121,27 @@ Download and install additional CLI tools directly within the sandbox:
 **Integrity checks:** every download is HTTPS-only, but not every component is verified against a hash.
 
 - Verified (pinned or vendor-published SHA256, the install fails on a mismatch): Teleport, Tailscale, HashiCorp Boundary, Hoop.dev, Bitwarden CLI, Proton Pass CLI, kubectl.
-- Not verified (no hash is published for the "latest" download): AWS CLI, AWS SSM Plugin, Google Cloud CLI, Cloudflare Tunnel, 1Password CLI. RustConn logs a warning; the dialog does not mark these rows.
-- Installed with `pip`, without hash pinning: Azure CLI, OCI CLI, pywinrm.
+- Not verified (no hash is published for the "latest" download): AWS CLI, AWS SSM Plugin, Google Cloud CLI, Cloudflare Tunnel, 1Password CLI. RustConn logs a warning and the dialog marks these rows **Unverified**.
+- Installed with `pip`, without hash pinning (also marked **Unverified**): Azure CLI, OCI CLI, pywinrm.
 
-Programs outside this list are not installed by RustConn: FreeRDP and TigerVNC are not offered as downloads, and `evil-winrm`, KeePassXC and `remote-viewer` come from your system (see [WinRM](#winrm-windows-powershell)).
+Programs outside this list are not installed by RustConn: FreeRDP is not offered as a download, and `evil-winrm`, KeePassXC and `remote-viewer` come from your system (see [WinRM](#winrm-windows-powershell)). TigerVNC is the one protocol client in the native Linux allow-list (x86_64 only).
 
-**Installation Location:** `~/.var/app/io.github.totoshko88.RustConn/cli/` in the Flatpak, `$SNAP_USER_DATA/cli/` in the Snap
+**Installation Location:** `~/.var/app/io.github.totoshko88.RustConn/cli/` in the Flatpak, `$SNAP_USER_DATA/cli/` in the Snap, `~/.local/share/rustconn/cli/` (or `$XDG_DATA_HOME/rustconn/cli/`) on native Linux
+
+#### Native Linux managed installs
+
+On a native Linux package the Components dialog offers a smaller allow-list: Teleport, HashiCorp Boundary, Hoop.dev, Bitwarden CLI, Proton Pass CLI, kubectl, and TigerVNC on x86_64. These are the components whose download has a pinned or vendor-published SHA256. Everything else stays out: the `SkipLatest`/`None` components (AWS CLI, AWS SSM Plugin, Google Cloud CLI, Cloudflare Tunnel, 1Password CLI, Azure CLI, OCI CLI, pywinrm), Tailscale (it needs its system daemon), the SSM plugin `.deb`, and `evil-winrm`.
+
+- **System first.** A managed copy is used only when the system has no such tool. Settings → **Clients** labels each row **System** or **RustConn**, so you can see which copy a session will run.
+- **Consent before download.** Install and Update show the URL, version, size and checksum status. A version or size that is not known before the download is shown as **unknown**. A vendor-published checksum is fetched from the vendor at install time: it catches a corrupted or truncated download, not a compromised vendor.
+- **Safe updates and removal.** Update downloads and verifies the new version before replacing the old one, so a failed download or a bad checksum leaves the installed version untouched. **Remove** works for every managed install.
+- **No package manager.** RustConn never runs `sudo`, `pkexec`, `apt`, `dnf` or any other package manager; it only writes inside its own user data directory.
 
 ### SSH Tunnel Manager
 
 Standalone window for managing SSH port-forwarding tunnels that run independently of terminal sessions. Unlike per-connection port forwarding (which requires an active SSH terminal tab), standalone tunnels run in the background as headless `ssh -N` processes.
 
-**Open:** Menu → **SSH Tunnels** or **Ctrl+T**
+**Open:** Menu → Tools → **SSH Tunnels** or **Ctrl+T**
 
 **Create a Tunnel:**
 1. Open SSH Tunnel Manager (Ctrl+T)
@@ -4204,8 +4251,8 @@ The settings dialog uses `adw::PreferencesDialog` with built-in search. Settings
 
 | Page | Icon | Contents |
 |------|------|----------|
-| Terminal | `utilities-terminal-symbolic` | Terminal + Logging |
-| Interface | `applications-graphics-symbolic` | Appearance, Window, Startup, System Tray, Session Restore, Keybindings + Backup & Restore |
+| Terminal | `utilities-terminal-symbolic` | Terminal, Local Shell, Session Logging, Diagnostics, Highlight Rules |
+| Interface | `applications-graphics-symbolic` | Appearance, Window, Connections, Startup, System Tray, Session Restore, Keyboard Shortcuts + Backup & Restore |
 | Secrets | `channel-secure-symbolic` | Secret backends + SSH Agent |
 | Connection | `network-server-symbolic` | Network (global jump host) + Clients |
 | Monitoring | `power-profile-performance-symbolic` | Remote host metrics (General + Visible Metrics) + Terminal Activity Monitor defaults |
@@ -4213,7 +4260,9 @@ The settings dialog uses `adw::PreferencesDialog` with built-in search. Settings
 
 ### Terminal page
 
-**Terminal group:** Font (family and size), Scrollback (history buffer lines, keep on reconnect, show scrollbar), Color Theme (Dark, Light, Solarized, Monokai, Dracula, plus user-created custom themes), Cursor (shape and blink mode), Behavior (scroll on output/keystroke, hyperlinks (see **Opening links** below), mouse autohide, bell, SFTP via mc, copy on select, right-click pastes, Option as Meta key (macOS), confirm multi-line paste, remote clipboard (OSC 52), close tab on clean exit).
+**Terminal groups:** Font (family and size), Colors (theme: Dark, Light, Solarized, Monokai, Dracula, plus user-created custom themes), Cursor (shape and blink mode), Scrolling (history buffer lines, keep on reconnect, scroll on output, scroll on keystroke, show scrollbar), Behavior (hyperlinks (see **Opening links** below), hide pointer while typing, bell, SFTP via mc, copy on select, remote clipboard (OSC 52), right-click pastes, right-click always shows the menu, confirm multi-line paste, close tab on clean exit, Option as Meta key (macOS only)).
+
+**Right-click always shows the menu:** Off by default. A program that captures the mouse (tmux with `mouse on`, mc, clickable TUIs) normally receives the right button itself; with this on, a right-click opens RustConn's terminal menu instead, and the program never sees that button. The switch is greyed out while **Right-click pastes** is on, which replaces the menu.
 
 **Opening links:** With **Allow hyperlinks** on, a printed `http` or `https` URL underlines on hover, and **Ctrl+click** (⌘+click on macOS, where Ctrl+click works too) opens it in your default browser. This works in tabs, split panes and detached windows; the read-only playback of a recording does not open links. Only `http` and `https` links with a host open. Other schemes (`ftp:`, `ssh:`, `file:`, `javascript:`, …), links with a user name or password before the host, and links with a backslash are refused, and a notification says so. Sentence punctuation right after a URL (`https://example.com/page).`) is left out. Filesystem paths do not open: a path printed by an SSH, Telnet, serial or Kubernetes session names a file on the remote machine, not on yours. Turning **Allow hyperlinks** off removes the underline and the click handling from open sessions too.
 
@@ -4240,9 +4289,13 @@ set -g allow-passthrough on     # let wrapped sequences through untouched
 
 **Session Logging group:** Persist logs (global toggle), Directory, Retention (days), and what to record: Activity, User Input, Terminal Output, Timestamps. User Input records keystrokes, so a password typed at a prompt can end up in the log.
 
+**Diagnostics group:** Debug Logging opens a dialog with the command that starts RustConn with a debug log, and copies it. It is a shortcut, not a setting: logging is fixed at startup, so quit and start RustConn with that command.
+
 ### Interface page
 
-**Appearance group:** Theme (System, Light, Dark), Language (UI language selector, restart required), Rendering (see below, restart required), Sidebar width (180–500 pixels, default 320), Resize sidebar by dragging (off by default; when on, drag the sidebar's inner edge to change the same Sidebar width within the same range, saved when you let go; hidden on narrow windows), Compact interface, Compact automatically on small windows, Open session toolbar on hover, Sidebar row spacing, Sidebar text size, Send terminal control shortcuts to the session, Remember keyboard passthrough, and Auto-capture shortcuts in remote desktop.
+**Appearance group:** Theme (System, Light, Dark), Language (UI language selector, restart required), Rendering (see below, restart required), Sidebar width (180–500 pixels, default 320), Resize sidebar by dragging (off by default; when on, drag the sidebar's inner edge to change the same Sidebar width within the same range, saved when you let go; hidden on narrow windows), Compact interface, Compact automatically on small windows, Open session toolbar on hover, Session toolbar position, Sidebar row spacing, Sidebar text size, Send terminal control shortcuts to the session, Remember keyboard passthrough, and Auto-capture shortcuts in remote desktop.
+
+**Session toolbar position** chooses where the handle of the floating RDP, VNC and embedded-browser toolbar sits while the toolbar is hidden: Top centre (the default), Top left, Top right, Bottom centre, Bottom left or Bottom right. Move it off the top centre when the remote window's own title bar or the page's tab row lives there. It applies to sessions opened afterwards.
 
 **Send terminal control shortcuts to the session** lets single-Ctrl chords (Ctrl+F, P, N, W, H, M, I, G, T) reach a focused terminal instead of triggering the application shortcut. **Remember keyboard passthrough** restores the passthrough mode of the last session at startup. **Open session toolbar on hover** reveals the floating RDP/VNC toolbar when the pointer touches the top edge. **Auto-capture shortcuts in remote desktop** hands desktop shortcuts (Alt+Tab, Super) to a focused embedded remote desktop while passthrough is on.
 
@@ -4256,13 +4309,13 @@ set -g allow-passthrough on     # let wrapped sequences through untouched
 
 Also in this group: **Auto-hide the sidebar on connect**, and **Open tunnelled browser in the embedded browser** with a start page and, when the embedded browser is off, an external browser command.
 
-**Startup group:** On startup — Do nothing, Local Shell, or connect to a specific saved connection.
+**Startup group:** On startup — Do Nothing, Local Shell, or connect to a specific saved connection (the list is type-to-search). **Show Welcome tab** (on by default) shows the Welcome tab when no session opens at startup.
 
-**System Tray group:** Show icon (restart required), Minimize to tray (hide the window instead of closing it). The window is only hidden when a tray icon actually exists; on a desktop without tray support, closing the window closes it as usual.
+**System Tray group:** the switch on the **System Tray** row turns the tray icon on or off (restart required); inside it, **Minimize to tray** hides the window instead of closing it. The window is only hidden when a tray icon actually exists; on a desktop without tray support, closing the window closes it as usual.
 
 **Session Restore group:** Enabled, Ask first, Max age (1–168 hours).
 
-**Keybindings group:** Customizable keyboard shortcuts for 50+ actions across 6 categories. Record button to capture key combinations. Per-shortcut Reset and Reset All to Defaults.
+**Keyboard Shortcuts group:** Customizable keyboard shortcuts for 49 actions across 6 categories (Application, Connections, Navigation, Terminal, Split View, View). Record button to capture key combinations. Per-shortcut Reset and Reset All to Defaults.
 
 ### Secrets page
 
@@ -4281,7 +4334,7 @@ Also in this group: **Auto-hide the sidebar on connect**, and **Open tunnelled b
 - **Proton Pass Settings:** account status and a sign-in button that runs `pass-cli login` in a terminal. Items live in a vault named **RustConn**, created on the first save. In the Flatpak and the Snap the button opens a terminal inside RustConn instead, see [Proton Pass Not Working](#proton-pass-not-working)
 - **Pass Settings:** CLI detection, custom `PASSWORD_STORE_DIR`, GPG-encrypted files
 - **KeePassXC KDBX Settings:** Database path, key file, password/key file authentication. The KeePass group also carries its own **Read-only mode** and **Search from vault root** switches: *Search from vault root* widens a lookup to the whole database when a credential is not found at RustConn's scoped `RustConn/` path (reading only — saves stay scoped, so this can never reintroduce a doubled-prefix write), which is how it reaches entries you created by hand or imported from another tool. *Read-only mode* is recorded and honoured where KeePass is written through the backend chain; note the main credential-resolution path that runs on connect only ever reads a KeePass entry, so there is nothing for read-only to block there — it is a safeguard for the write paths, not the connect path. **YubiKey / Challenge-Response:** when the database is secured with a hardware key, RustConn shows a "touch your key" banner while `keepassxc-cli` waits for the touch — on connect and password load as well as on save (0.23.0).
-- **System Keyring Requirements:** Requires `libsecret-tools` (`secret-tool` binary)
+- **System Keyring Requirements:** a running Secret Service (GNOME Keyring, KDE Wallet), which RustConn reaches itself over D-Bus, so the `secret-tool` program is not needed; on macOS, the Keychain. A **System keyring** choice in a backend's save setting is refused while no keyring answers
 - **Installed Password Managers** — Auto-detected managers with versions
 
 **SSH Agent group:** Status (running/stopped with socket path), Loaded Keys (with remove option), Available Keys (keys in `~/.ssh/` with add option). A key added here has no lifetime and stays off RustConn's list of keys to remove, so RustConn does not remove it on exit, lock or suspend.
@@ -4292,9 +4345,9 @@ Also in this group: **Auto-hide the sidebar on connect**, and **Open tunnelled b
 
 **Network group:** *Global Jump Host* (a saved SSH connection) and *Global ProxyJump* (free text, OpenSSH syntax). The outermost of the three bastion tiers — it applies to every connection that inherits, including ungrouped ones, which no group can reach. Set both and they chain: the Jump Host is contacted first and the ProxyJump value is reached through it. A connection set to *Direct* ignores both. See [Network Mode and Where a Jump Host Comes From](#network-mode-and-where-a-jump-host-comes-from).
 
-**Clients group:** Read-only list of the detected external programs, with path and version. The groups are Core Clients (SSH, RDP, VNC, SPICE, Waypipe, WinRM), Zero Trust (AWS CLI, AWS SSM Plugin, Google Cloud CLI, Azure CLI, OCI CLI, Cloudflare, Teleport, Tailscale, Boundary, Hoop.dev), Container Orchestration (kubectl) and, where the codec can be downloaded, Media Codecs (OpenH264). Searches PATH and user directories; **Refresh** runs the detection again. A missing client shows how to get it; the tab has no Install button. In the Flatpak and Snap use Menu → **Components…**. The password manager CLIs (Bitwarden, 1Password, KeePassXC and the others) are listed in **Settings → Secrets**, not here.
+**Clients group:** List of the detected external programs, with path and version. The groups are Core Clients (SSH, RDP, VNC, SPICE, Waypipe, WinRM), Zero Trust Clients (AWS CLI, AWS SSM Plugin, Google Cloud CLI, Azure CLI, OCI CLI, Cloudflare, Teleport, Tailscale, Boundary, Hoop.dev), Container Orchestration (kubectl) and, where the codec can be downloaded, Media Codecs (OpenH264). Searches the bundled and managed directories, PATH, and `~/bin`, `~/.local/bin` and `~/.cargo/bin`; **Refresh** runs the detection again. On native Linux each installed row says whether the copy in use is the **System** one or a **RustConn** managed install. A missing client with no embedded fallback has an **Install…** button: it opens Components where RustConn can download the program, and otherwise the install dialog described in [Missing Client Programs](#missing-client-programs). The password manager CLIs (Bitwarden, 1Password, KeePassXC and the others) are listed in **Settings → Secrets**, not here.
 
-**Media Codecs group:** **Use OpenH264** switches the downloaded codec on or off without deleting it; the choice is saved at once and stays off after a restart. **H.264 codec (Cisco OpenH264)** — a **Download** button enables hardware-style H.264 for the embedded RDP GFX pipeline on packaged installs. The embedded RDP client's H.264 decoder (OpenH264) only accepts Cisco's own published binary; the copy built into distribution packages is refused, so H.264 GFX otherwise falls back to the slower RemoteFX path. Clicking **Download** opens a confirm dialog naming exactly what will be downloaded, from where (`ciscobinary.openh264.org`), and under whose licence — because Cisco, not RustConn, provides the binary and holds the MPEG-LA patent licence for it, so the download is **user-initiated and opt-in** (nothing is fetched automatically, ever). On consent, RustConn downloads the official v2.6.0 blob, verifies its checksum, and caches it under `~/.cache/rustconn/openh264/`; the RDP GFX decoder picks it up on the **next RDP connection** — no application restart needed (already-open sessions keep their current path until reconnected). Once installed, the row shows **Installed ✓**. The same action is available headless as `rustconn-cli codec download-h264 --accept-cisco-license` (without the flag it only prints the licence and downloads nothing). Supported on x86_64/aarch64 Linux and x86_64/aarch64 macOS. You can also point `RUSTCONN_OPENH264` at a Cisco blob you downloaded yourself; that override still wins over the cached copy.
+**Media Codecs group:** **Use OpenH264** switches the downloaded codec on or off without deleting it; the choice is saved at once and stays off after a restart. **H.264 codec (Cisco OpenH264)** — a **Download** button enables hardware-style H.264 for the embedded RDP GFX pipeline on packaged installs. The embedded RDP client's H.264 decoder (OpenH264) only accepts Cisco's own published binary; the copy built into distribution packages is refused, so H.264 GFX otherwise falls back to the slower RemoteFX path. Clicking **Download** opens a confirm dialog naming exactly what will be downloaded, from where (`ciscobinary.openh264.org`), and under whose licence — because Cisco, not RustConn, provides the binary and holds the MPEG-LA patent licence for it, so the download is **user-initiated and opt-in** (nothing is fetched automatically, ever). On consent, RustConn downloads the official v2.6.0 blob, verifies its checksum, and stores it in `~/.local/share/rustconn/openh264/` (`~/Library/Application Support/rustconn/openh264/` on macOS), where a cache cleaner does not remove it; the RDP GFX decoder picks it up on the **next RDP connection** — no application restart needed (already-open sessions keep their current path until reconnected). Once installed, the row shows **Installed ✓**. The same action is available headless as `rustconn-cli codec download-h264 --accept-cisco-license` (without the flag it only prints the licence and downloads nothing). Supported on x86_64, aarch64 and armv7 Linux and on x86_64 and aarch64 macOS. You can also point `RUSTCONN_OPENH264` at a Cisco blob you downloaded yourself; that override still wins over the cached copy.
 
 ### Monitoring page
 
@@ -4302,9 +4355,9 @@ Also in this group: **Auto-hide the sidebar on connect**, and **Open tunnelled b
 
 ### Custom Keybindings
 
-Customize all keyboard shortcuts via Settings → Interface page → Keybindings.
+Customize all keyboard shortcuts via Settings → Interface page → Keyboard Shortcuts.
 
-1. Open **Settings** (Ctrl+,) → **Interface** page → **Keybindings** group
+1. Open **Settings** (Ctrl+,) → **Interface** page → **Keyboard Shortcuts** group
 2. Find the action you want to change
 3. Click **Record** next to it
 4. Press the desired key combination
@@ -4357,8 +4410,8 @@ Independently from manual passthrough mode, RustConn automatically suspends sing
 RustConn adapts to different window sizes using `adw::Breakpoint` and responsive dialog sizing.
 
 **Main window breakpoints:**
-- Below 600sp: split view buttons hidden from header bar (still accessible via keyboard shortcuts or menu)
-- Below 400sp: sidebar collapses to overlay mode (toggle with F9 or swipe gesture)
+- 820sp wide or narrower: the sidebar is hidden (F9 or the edge swipe brings it back as an overlay), the split view buttons leave the header bar (still accessible via keyboard shortcuts or menu), and the header's centre title (the active connection's name, and its group path when that is shown) is hidden too
+- 600sp or narrower: the Settings button leaves the header bar as well (Ctrl+, and the primary menu still open Settings), and the Local Shell button shrinks to its icon; the centre title stays hidden
 
 **Dialogs:** All dialogs have minimum size constraints and scroll their content. They can be resized down to ~350px width without clipping.
 
@@ -4368,7 +4421,8 @@ Configure which session opens automatically when RustConn starts.
 
 **Settings (GUI):**
 1. Open **Settings** (Ctrl+,) → **Interface** page → **Startup** group
-2. Select: **Do nothing**, **Local Shell**, or **\<Connection Name\> (Protocol)**
+2. Select: **Do Nothing**, **Local Shell**, or **\<Connection Name\> (Protocol)**
+3. **Show Welcome tab** decides whether the Welcome tab appears when nothing opens at startup
 
 **CLI Override:** `rustconn --shell` or `rustconn --connect "Production Server"` (overrides persisted setting for a single launch).
 
@@ -4378,9 +4432,9 @@ Configure which session opens automatically when RustConn starts.
 
 Back up your entire RustConn configuration as a single ZIP archive.
 
-**Create a Backup:** Settings → Interface → Backup & Restore → **Backup** → choose save location.
+**Create a Backup:** Settings → Interface → Backup & Restore → **Backup Settings…** → choose save location.
 
-**Restore from Backup:** Settings → Interface → Backup & Restore → **Restore** → select ZIP → confirm → restart RustConn.
+**Restore from Backup:** Settings → Interface → Backup & Restore → **Restore Settings…** → select ZIP → confirm → restart RustConn.
 
 > **Note:** After restoring, any changes made in the Settings dialog before closing it will be discarded. Close the dialog and restart RustConn to apply the restored configuration. Until you restart, RustConn does not save its settings (window state, expanded groups, history), so the restored file is not overwritten by the old in-memory values.
 
@@ -4400,7 +4454,7 @@ Back up your entire RustConn configuration as a single ZIP archive.
 
 ### Accessibility
 
-**Keyboard only.** Every dialog and the main window can be driven without a mouse: Tab and the arrow keys move focus, **F10** opens the main menu, **Menu** or **Shift+F10** opens the context menu of the selected row, **Ctrl+P** opens the command palette. The full list is in [Keyboard Shortcuts](#keyboard-shortcuts); all of them can be changed in Settings → Interface → Keybindings.
+**Keyboard only.** Every dialog and the main window can be driven without a mouse: Tab and the arrow keys move focus, **F10** opens the main menu, **Menu** or **Shift+F10** opens the context menu of the selected row, **Ctrl+P** opens the command palette. The full list is in [Keyboard Shortcuts](#keyboard-shortcuts); all of them can be changed in Settings → Interface → Keyboard Shortcuts.
 
 **Screen readers (Orca).** Icon-only buttons carry an accessible label as well as a tooltip, and toast messages are announced. Terminal tabs rely on VTE's own accessibility support. An embedded RDP or VNC session is a bitmap, so a screen reader only hears its label ("session view"), not the remote desktop; use the remote machine's own screen reader, or open the connection in an external viewer.
 
@@ -4437,7 +4491,7 @@ gtk-enable-animations=false
 - Ansible inventory (INI/YAML)
 - Royal TS / Royal TSX (`.rtsz`, `.rtsx` — passwords stay in Royal TS, see below)
 - MobaXterm sessions (.mxtsessions)
-- SecureCRT sessions (.ini directory)
+- SecureCRT sessions (`.ini` files through **Multiple Files (batch)**; a whole `Sessions` directory with `rustconn-cli`, see [From SecureCRT](#from-securecrt))
 - PuTTY / KiTTY sessions (`.reg` registry export)
 - mRemoteNG connections (`confCons.xml`)
 - Remote Desktop Manager (JSON)
@@ -4445,6 +4499,8 @@ gtk-enable-animations=false
 - Virt-Viewer (.vv files — SPICE/VNC from libvirt, Proxmox VE)
 - Libvirt / GNOME Boxes (domain XML — VNC, SPICE, RDP from QEMU/KVM VMs)
 - RustConn Native (.rcn)
+- CSV (see [CSV Import/Export](#csv-importexport))
+- **Multiple Files (batch)**: several files at once, each read by the importer its extension names: `.csv`/`.tsv`, `.rdp`, `.vv`, `.rcn`, `.json` (Remote Desktop Manager), `.rtsz`/`.rtsx`, `.mxtsessions`, `.reg` (PuTTY or KiTTY export), `.xml` (libvirt), `.yaml`/`.yml` (Asbru-CM, otherwise Ansible) and `.ini` (SecureCRT). It also reads a file with any other extension as an SSH config, but its file picker lists only the extensions above, so choose an SSH config file through **SSH Config File**
 
 **Warnings.** An entry that fails validation (a connection with no name or host, port 0, or a jump host that is not part of the import; a group with no name; a snippet with no name or command) is still imported unchanged and listed in the result's **Warnings**. The warnings carry no host, user or password.
 
@@ -4458,13 +4514,13 @@ Double-click source to start import immediately.
 
 | Source | Auto-scan | File picker | Protocols | Notes |
 |--------|:---------:|:-----------:|-----------|-------|
-| SSH Config | `~/.ssh/config` | Any file | SSH | Host blocks → connections |
+| SSH Config | `~/.ssh/config` and `~/.ssh/config.d/` | Any file (**SSH Config File**) | SSH | Host blocks → connections |
 | Remmina | `~/.local/share/remmina/` | — | SSH, RDP, VNC, SFTP | One `.remmina` per connection |
-| Asbru-CM | `~/.config/pac/` | YAML file | SSH, VNC, RDP | Variables converted to `${VAR}` |
-| Ansible | `/etc/ansible/hosts` | INI/YAML file | SSH | Groups preserved |
+| Asbru-CM | `~/.config/asbru/`, `~/.config/pac/` | YAML file (**Asbru-CM YAML File**) | SSH, VNC, RDP | Variables converted to `${VAR}` |
+| Ansible | `/etc/ansible/hosts`; `inventory`, `inventory.yml`, `inventory.yaml`, `inventory.ini`, `hosts`, `hosts.yml`, `hosts.yaml` in the working directory; `~/.ansible/hosts`, `~/.ansible/inventory`, `~/.ansible/inventory.yml` | INI/YAML file (**Ansible Inventory File**) | SSH | Groups preserved |
 | Royal TS / Royal TSX | — | `.rtsz` (compressed) or `.rtsx` file | SSH, Telnet, RDP, VNC | Folder hierarchy → groups; usernames inherited from folder credentials; passwords cannot be imported (encrypted in the document) |
 | MobaXterm | — | `.mxtsessions` | SSH, SFTP, RDP, VNC, Telnet, Serial, MOSH, Browser (→ Web), Rsh/Rlogin (→ Telnet), FTP (→ SFTP) | INI-based sessions; session types with no RustConn equivalent (XDMCP, file browser, local shell, AWS S3, WSL) are listed as skipped |
-| SecureCRT | `~/.vandyke/Config/Sessions/` | Directory or `.ini` | SSH, Telnet, RDP, VNC | Folder hierarchy → groups |
+| SecureCRT | — | `.ini` files through **Multiple Files (batch)** | SSH, Telnet, RDP, VNC | The import dialog has no SecureCRT source of its own and reads each file alone, without groups; `rustconn-cli import -f secure-crt <Sessions directory>` keeps the folder hierarchy as groups |
 | PuTTY / KiTTY | — | `.reg` registry export | SSH, Telnet (Raw, Rlogin → Telnet) | Key file, agent/X11 forwarding, compression imported; passwords are not stored in the export |
 | mRemoteNG | — | `confCons.xml` | SSH, RDP, VNC, Telnet, Web (Raw, Rlogin → Telnet; HTTP/HTTPS → Web) | Container nodes → nested groups; unencrypted documents only; passwords are not imported |
 | Remote Desktop Manager | — | JSON file | SSH, RDP, VNC, Telnet | Devolutions JSON export; `Group` paths → groups |
@@ -4476,7 +4532,7 @@ Double-click source to start import immediately.
 
 ### Export (Ctrl+Shift+E)
 
-**Supported formats:** SSH Config, Remmina profiles, Asbru-CM, Ansible inventory, Royal TS (.rtsz), MobaXterm (.mxtsessions), SecureCRT (.ini), RDP files (.rdp), RustConn Native (.rcn).
+**Supported formats:** SSH Config, Remmina profiles, Asbru-CM, Ansible inventory, Royal TS (.rtsz), MobaXterm (.mxtsessions), SecureCRT (.ini), RDP files (.rdp), CSV (see [CSV Import/Export](#csv-importexport)), RustConn Native (.rcn).
 
 Options: filter by group.
 
@@ -4498,7 +4554,7 @@ Options: filter by group.
 | Remmina | SSH, RDP, VNC, SFTP | Never | No | One `.remmina` file per connection |
 | Asbru-CM | SSH, VNC, RDP | Never | Yes | YAML-based, supports variables |
 | Ansible | SSH only | Never | Yes (groups) | INI or YAML inventory format |
-| Royal TS | All | Never | Yes | XML `.rtsz` archive |
+| Royal TS | SSH, RDP, VNC | Never | Yes | XML `.rtsz` document; other protocols are skipped |
 | MobaXterm | SSH, SFTP, RDP, VNC, Telnet, Serial, MOSH, Web (→ Browser) | Never | Yes | INI-based `.mxtsessions`; SPICE, Zero Trust and Kubernetes are reported as skipped |
 | SecureCRT | SSH, Telnet, RDP, VNC | Never | Yes | Directory of `.ini` files |
 | RDP File | RDP only | Never | No | Directory of standard Microsoft `.rdp` files, one per connection |
@@ -4509,11 +4565,12 @@ Options: filter by group.
 Import connections from CSV files or export to CSV format. Follows RFC 4180.
 
 **CSV Import:**
-1. Menu → Import or Ctrl+I → select CSV format
-2. Choose the CSV file
-3. RustConn auto-detects column mapping from headers (`name`, `host`, `port`, `protocol`, `username`, `group`, `tags`, `description`)
-4. Review mapping, select delimiter (comma, semicolon, tab)
-5. Click Import
+1. Menu → **Import Connections…** (Ctrl+I) → **CSV**
+2. Choose the `.csv` or `.tsv` file
+3. RustConn maps the columns from the header row (`name`, `host`, `port`, `protocol`, `username`, `group`, `tags`, `description`) and picks the delimiter itself: tab for a `.tsv` file, otherwise whichever of comma, semicolon or tab the header line uses most
+4. Check the result page and click **Done**
+
+From the command line, `rustconn-cli import -f csv` imports a CSV file, and `rustconn-cli export -f csv` takes `--csv-delimiter` and `--csv-fields` to choose the delimiter and the columns (see the [CLI Reference](CLI_REFERENCE.md#export--export-connections)).
 
 **Tags:** Semicolon-separated in the `tags` column: `web;production;eu`
 
@@ -4524,9 +4581,11 @@ Import connections from CSV files or export to CSV format. Follows RFC 4180.
 RustConn registers as a handler for `.rdp` files. Double-clicking an `.rdp` file opens RustConn and connects automatically.
 
 **How It Works:**
-1. Double-click an `.rdp` file (or run `rustconn file.rdp`)
-2. RustConn parses the file and creates a temporary connection
-3. The connection starts immediately
+1. Double-click an `.rdp` file (or run `rustconn file.rdp`). If RustConn is already running, the file opens in its window
+2. RustConn reads the file. If the file asks to share a microphone, smart cards or a security key with the remote computer, RustConn asks before it connects, on every open. **Cancel** connects nothing and saves nothing
+3. The first open saves a connection named after the file and tagged `imported:rdp-file`. A later open of a file for the same host, port and user name uses that connection instead of saving another, whatever the file is called: a second download that a browser saved as `node1 (1).rdp` or `node1(1).rdp` uses it too. When several saved connections match, the one named after the file is used, otherwise the oldest
+4. Each later open gives that connection the settings the file names, those of the fields listed under **Supported .rdp Fields** except the domain, gateway, NLA and RemoteApp ones; a field the file leaves out keeps the value the connection has. So an edit to the file applies the next time you open it, and a change you made in RustConn to a setting the file names is overwritten. Clipboard and printer sharing are the exception: a later open can switch them off (`redirectclipboard:i:0`, `redirectprinters:i:0`) but never on, so a clipboard or printer you turned off in RustConn stays off. The microphone, smart cards and security key follow the file, behind the question in step 2. A file's domain, gateway, NLA and RemoteApp settings (`domain`, `gatewayhostname`, `gatewayusagemethod`, `gatewayusername`, `enablecredsspsupport`, `remoteapplicationmode`, `remoteapplicationprogram`, `remoteapplicationcmdline` and `remoteapplicationname`) apply to its first open only, and later changes to them belong in the connection editor, so that a file cannot redirect where a saved password signs in. The name, group, password and the settings an `.rdp` file cannot hold, such as the RDP client, shared folders or the jump host, stay as you set them
+5. The connection starts
 
 **Supported .rdp Fields:** `full address`, `username`, `domain`, `gatewayhostname`, `gatewayusagemethod`, `gatewayusername`, `desktopwidth`/`desktopheight`, `screen mode id`, `use multimon`, `session bpp`, `audiomode`, `audiocapturemode`, `redirectclipboard`, `redirectprinters`, `redirectsmartcards`, `redirectwebauthn`, `smart sizing`, `dynamic resolution`, `enablecredsspsupport`, `autoreconnection enabled`, `keyboardhook`, `loadbalanceinfo`, `remoteapplicationmode`, `remoteapplicationprogram`, `remoteapplicationcmdline`, `remoteapplicationname`.
 
@@ -4560,13 +4619,42 @@ Proxmox VE generates short-lived `.vv` files ("SPICE tickets") valid for 30–40
 xdg-mime default io.github.totoshko88.RustConn.desktop application/x-virt-viewer
 ```
 
+### Opening Links
+
+RustConn opens `telnet://`, `vnc://` and `rdp://` links: clicked in a web page or another program, or given on the command line (`rustconn telnet://192.0.2.10:32769`).
+
+| Link | Default port | Notes |
+|------|--------------|-------|
+| `telnet://[user@]host[:port]` | 23 | RFC 4248 |
+| `vnc://[user@]host[:port]` | 5900 | RFC 7869. The port is a TCP port, not a display number: display `:1` is `vnc://host:5901` |
+| `rdp://[user@]host[:port]` | 3389 | |
+| `rdp://full%20address=s:host:port&username=s:user` | 3389 | The form of Microsoft's Remote Desktop clients; only the address, port and user name are read |
+
+An IPv6 address goes in brackets: `telnet://[2001:db8::1]:2323`.
+
+**What happens:** the link opens [Quick Connect](#quick-connect-ctrlshiftq) with the protocol, host, port and user name filled in. Nothing connects until you press **Connect**, because any web page can hand out a link. A password in the link (`telnet://user:secret@host`) is ignored; type it into the dialog. The connection is not saved, and Quick Connect's Recent list keeps its host, port, protocol and user name, as for any quick connection. If a session on the same protocol, host and port is still connected, the link switches to its tab instead; a tab whose connection has ended does not count. If a saved connection on that protocol, host and port runs in an external viewer, the link opens nothing and RustConn says the connection is already running in an external window, as a double-click on it does. If RustConn is already running, the link opens in its window.
+
+A link RustConn does not open, such as `ssh://`, or one whose host is empty, starts with `-` or holds spaces, or whose port is not 1-65535, shows a message saying so.
+
+**Make RustConn the handler:**
+```bash
+xdg-mime default io.github.totoshko88.RustConn.desktop x-scheme-handler/telnet
+xdg-mime default io.github.totoshko88.RustConn.desktop x-scheme-handler/vnc
+xdg-mime default io.github.totoshko88.RustConn.desktop x-scheme-handler/rdp
+xdg-mime query default x-scheme-handler/telnet   # check
+```
+
+A browser may ask once before it hands a link to RustConn. On macOS the app bundle does not register for links yet, so they reach RustConn only from the command line.
+
+**EVE-NG:** the nodes of an [EVE-NG](https://www.eve-ng.net/) lab hand out `telnet://host:port` links for their consoles and `vnc://host:port` links for VNC nodes. With RustConn as the handler, clicking a node opens Quick Connect for it, and clicking it again while its session is connected switches to that tab. RDP nodes hand out `.rdp` files instead: open them with RustConn (see [RDP File Association](#rdp-file-association)). Opening a node's file again, also the `node1 (1).rdp` a browser saves for a second download, reuses the connection its first open saved and gives it the settings of the file except the domain, gateway, NLA and RemoteApp ones, which overwrites changes made to those settings in RustConn.
+
 ### Migration Guide
 
 #### From Remmina
 
-1. **File > Import > Remmina** → select data directory
-2. Pick the source → Import → check the result page → **Done** (if names already exist, choose **Skip Duplicates** or **Import All**)
-3. Re-enter passwords and verify SSH key paths after import
+1. Menu → **Import Connections…** (Ctrl+I) → **Remmina**. The source reads every `.remmina` file in `~/.local/share/remmina/` and asks for no file: double-click it, or select it and press **Import** (the open-document button in the header)
+2. Check the result page → **Done** (if names already exist, choose **Skip Duplicates** or **Import All**)
+3. Check passwords and SSH key paths after import. A password Remmina keeps in the GNOME keyring is read with `secret-tool` and stored in your secret backend; any other password has to be entered again
 
 **SSH tunnel:** an RDP, VNC or SPICE profile with *Enable SSH tunnel* turned on is imported with a **Jump Host**. RustConn creates one SSH connection named `user@host (SSH tunnel)` from the tunnel server, user name and private key file (an empty tunnel server means the profile's own host, port 22) and links the profile to it. Profiles that use the same server, user and port share one SSH connection. The tunnel password is never imported: the SSH connection asks for it on connect. If a tunnel cannot be mapped, for example because the tunnel server has no valid port, the profile is imported without it and the import summary lists a warning.
 
@@ -4575,15 +4663,19 @@ xdg-mime default io.github.totoshko88.RustConn.desktop application/x-virt-viewer
 #### From MobaXterm
 
 1. Export sessions from MobaXterm → copy `.mxtsessions` file to Linux
-2. **File > Import > MobaXterm** → select file → Import
+2. Menu → **Import Connections…** (Ctrl+I) → **MobaXterm** → select file → Import
 
 SSH, SFTP, RDP, VNC, Telnet, Serial, MOSH and Browser sessions are imported (a Browser session becomes a Web connection, and a MOSH session keeps its SSH host, port and username). A Serial session carries its baud rate, data bits, parity, stop bits and flow control, but its Windows COM port name (for example `COM3`) has no Linux equivalent, so it is kept verbatim in the device field for you to change to a `/dev/tty*` path before connecting. Rsh/Rlogin sessions are imported as Telnet, the same line-protocol mapping the mRemoteNG and PuTTY importers use. FTP sessions are imported as SFTP — RustConn has no FTP client — with a warning in the import summary, because SFTP uses a different transport, port (22) and authentication; check the port and credentials and confirm the server speaks SFTP before connecting. Session types RustConn has no equivalent for — XDMCP, the file browser, the local shell, AWS S3 and WSL — are reported in the import summary as skipped rather than dropped silently.
 
 #### From SecureCRT
 
 1. Locate SecureCRT sessions directory (`~/.vandyke/Config/Sessions/` on Linux, or `%APPDATA%\VanDyke\Config\Sessions\` on Windows — copy to Linux)
-2. **File > Import > SecureCRT** → select the `Sessions` directory → Import
-3. Folder hierarchy is preserved as connection groups; SSH keys, usernames, ports, X11/agent forwarding settings are imported
+2. Import the whole directory from a terminal: `rustconn-cli import -f secure-crt ~/.vandyke/Config/Sessions/`. Each folder becomes a connection group, and each session `.ini` a connection with its SSH key, username, port and X11/agent forwarding settings
+3. The import dialog has no SecureCRT source of its own. **Multiple Files (batch)** reads selected `.ini` session files one by one, without the folder groups
+
+A RustConn window that is already open shows the imported connections a moment later, without a restart.
+
+> **Flatpak and Snap:** the sandboxed `rustconn-cli` cannot read the hidden `~/.vandyke/` folder. In the Flatpak, grant it for one run: `flatpak run --filesystem=home/.vandyke:ro --command=rustconn-cli io.github.totoshko88.RustConn import -f secure-crt ~/.vandyke/Config/Sessions/`. Put a `Sessions` folder copied from Windows into your Downloads folder, which the Flatpak can read, or grant its folder the same way. The Snap's `home` access leaves out hidden folders, so copy the sessions first, for example `cp -r ~/.vandyke/Config/Sessions ~/securecrt-sessions`, then run `rustconn.rustconn-cli import -f secure-crt ~/securecrt-sessions`.
 
 #### From PuTTY / KiTTY
 
@@ -4592,7 +4684,7 @@ PuTTY (and the compatible KiTTY fork) store sessions in the Windows Registry, no
 1. On Windows, export the sessions key to a file:
    `reg export "HKCU\Software\SimonTatham\PuTTY\Sessions" putty.reg`
    Copy `putty.reg` to Linux.
-2. **File > Import > PuTTY** → select the `.reg` file → Import.
+2. Menu → **Import Connections…** (Ctrl+I) → **PuTTY** → select the `.reg` file → Import.
 
 Each saved session becomes a connection. SSH sessions carry over their private key file, agent forwarding, X11 forwarding and compression; the host, port and username are imported for every protocol. Telnet, Raw and Rlogin sessions are imported as RustConn Telnet connections (Rlogin keeps its own default port 513). The "Default Settings" template and any session without a host name are skipped, as are Serial and other protocols RustConn does not serve. Passwords are never present in a PuTTY export, so none are imported — enter them on first connect and let RustConn store them in your vault.
 
@@ -4601,14 +4693,14 @@ Each saved session becomes a connection. SSH sessions carry over their private k
 mRemoteNG stores its connection tree in a `confCons.xml` file (on Windows, `%APPDATA%\mRemoteNG\confCons.xml`):
 
 1. Copy `confCons.xml` to Linux — or use **Tools > Export** in mRemoteNG to write one.
-2. **File > Import > mRemoteNG** → select the file → Import.
+2. Menu → **Import Connections…** (Ctrl+I) → **mRemoteNG** → select the file → Import.
 
 Container nodes become nested connection groups, and each connection node becomes a connection with its host, port, username and (for RDP) domain. SSH1/SSH2 import as SSH; RDP, VNC and Telnet keep their protocol; Raw and Rlogin become Telnet connections (Rlogin on port 513); HTTP and HTTPS become Web bookmarks (the host is turned into a URL, keeping an explicit scheme or a non-default port). Protocols with no RustConn equivalent (Citrix ICA, PowerShell, Winbox, external apps) and host-less nodes are reported as skipped. Only unencrypted documents are read: a file saved with **full-file encryption** is reported with a message asking you to export it without encryption first, and per-connection encrypted passwords are never decoded — so, as with every other importer, no password is carried across.
 
 #### From Royal TS / Royal TSX
 
 1. In Royal TS: **File > Export > Royal TS Document (.rtsz)** — `.rtsx` works as well
-2. **File > Import > Royal TS** → select file → Import (folder structure preserved as groups)
+2. Menu → **Import Connections…** (Ctrl+I) → **Royal TS** → select file → Import (folder structure preserved as groups)
 
 SSH, Telnet, RDP (`RoyalRDSConnection`) and VNC connections are imported; every other object
 type (web page, file transfer, TeamViewer, ...) is listed as skipped. A Royal TS Terminal
@@ -4629,7 +4721,7 @@ your vault, or copy the passwords across through your password manager.
 
 1. In RDM: **File > Export** → JSON. Include credentials if you want the passwords to come
    across; otherwise they stay encrypted and unusable.
-2. **File > Import > Remote Desktop Manager** → select the file → Import
+2. Menu → **Import Connections…** (Ctrl+I) → **Remote Desktop Manager** → select the file → Import
 
 Folders are taken from the `Group` path of each entry, credentials from the entry itself or
 from a linked `Credential` entry, and any entry type RustConn does not support is listed as
@@ -4656,22 +4748,22 @@ connections.
 
 #### From SSH Config
 
-1. **File > Import > SSH Config** → select `~/.ssh/config`
+1. Menu → **Import Connections…** (Ctrl+I) → **SSH Config** reads `~/.ssh/config` and the files in `~/.ssh/config.d/` without asking. To import another file, choose **SSH Config File** and select it
 2. Each `Host` block becomes an SSH connection
 
 #### From Ansible Inventory
 
-1. **File > Import > Ansible** → select inventory file
+1. Menu → **Import Connections…** (Ctrl+I) → **Ansible Inventory** reads, without asking, `/etc/ansible/hosts`, the inventories in `~/.ansible/` and any `inventory`, `inventory.yml`, `inventory.yaml`, `inventory.ini`, `hosts`, `hosts.yml` or `hosts.yaml` file in the directory RustConn was started from (usually your home directory when you start it from the desktop). To import another inventory, choose **Ansible Inventory File** and select it
 2. Host groups become RustConn groups; hosts become SSH connections
 
 #### From Libvirt / GNOME Boxes
 
-1. **File > Import > Libvirt / GNOME Boxes** (auto-scan) or select individual XML files
+1. Menu → **Import Connections…** (Ctrl+I) → **Libvirt / GNOME Boxes** (auto-scan) or select individual XML files
 2. Each `<graphics>` element becomes a VNC, SPICE, or RDP connection
 
 #### Post-Migration Checklist
 
-- [ ] Re-enter passwords (no import format includes plaintext credentials)
+- [ ] Re-enter passwords. Only a few sources carry them: Remmina (from the GNOME keyring), Remote Desktop Manager (a JSON export with credentials), Virt-Viewer and libvirt files. The import dialog stores those in your secret backend; `rustconn-cli import` does not store any password
 - [ ] Verify SSH key paths (may differ between Windows and Linux)
 - [ ] Test a connection from each protocol type
 - [ ] Organize imported connections into groups
@@ -4690,7 +4782,11 @@ RustConn stores all configuration in `~/.config/rustconn/`:
 ├── snippets.toml         # Command snippets
 ├── clusters.toml         # Broadcast clusters
 ├── templates.toml        # Connection templates
+├── workspace_profiles.toml # Saved workspaces
+├── custom_themes.json    # Custom terminal themes
+├── scripts/              # Script library (.rsc files)
 ├── history.toml          # Connection history (local)
+├── tombstones.toml       # Simple Sync deletion records (written once Simple Sync is used)
 └── trash.toml            # Trash (local)
 ```
 
@@ -4853,8 +4949,8 @@ RustConn can automatically fill SSH password prompts using credentials stored in
 4. **How it works at connect time**:
    - RustConn resolves credentials from the vault asynchronously
    - The resolved password is cached in memory for the session
-   - When the SSH terminal shows a `password:` prompt, the password is automatically sent
-   - The prompt is detected in 15+ languages (English, German, French, Spanish, Ukrainian, Chinese, Japanese, Korean, etc.)
+   - Most SSH connections hand the password to OpenSSH itself, so no prompt appears in the terminal (see [How an SSH password reaches the server](#how-an-ssh-password-reaches-the-server))
+   - For the SSH connections listed there, and for Telnet and Serial, the password is typed when the terminal shows a password prompt. The prompt is detected in 15+ languages (English, German, French, Spanish, Ukrainian, Chinese, Japanese, Korean, etc.)
    - Passphrase prompts ("Enter passphrase for key…") are excluded to avoid sending the wrong secret
 
 #### Using Variables for Auto-Login
@@ -4916,7 +5012,7 @@ Instead of storing passwords directly per-connection, you can use **Global Varia
 | Encrypted-file fallback | Systems with no usable keyring (headless, minimal desktops) | Medium — AES-256-GCM, but key sits on the same disk (obfuscation at rest, not a boundary) |
 | Portable encrypted file | Sharing one password set across your own machines, including Linux ↔ macOS | High — AES-256-GCM under an Argon2id passphrase; the key is never written to disk |
 
-Configure your preferred backend in Settings → Secrets. RustConn falls back to the system keyring if the preferred backend is unavailable.
+Configure your preferred backend in Settings → Secrets. A connection password is saved only to the selected backend: when it refuses a write, RustConn reports it instead of moving the password elsewhere. Reading can also look in this computer's encrypted file (**Also read from the encrypted file**). Secret variables have their own fallback to the system keyring, described under **Fallback Behavior** below.
 
 Most backends (Bitwarden, 1Password, Passbolt, Pass, Proton Pass and KeePassXC) also carry two per-backend options on their Secrets-page group: **Read-only mode**, so RustConn reads but never writes to a vault another tool owns, and **Search from vault root**, so a lookup that misses RustConn's own scoped path falls back to searching the whole vault. Both widen or restrict *reading* only — saves always target RustConn's scoped path. See [Settings → Secrets](#secrets-page).
 
@@ -5085,7 +5181,7 @@ Use [Backup & Restore](#backup--restore): Backup on old machine → copy ZIP →
 Yes. libsecret (desktop keyring) is used by default. If unavailable, use a local KDBX file as a fully offline backend.
 
 **How do I share connections with my team?**
-Export (File > Export) in Native `.rcn`, SSH Config, or CSV format → send to colleagues → they import via File > Import. Passwords are never included.
+Export (Menu → **Export Connections…**, Ctrl+Shift+E) in Native `.rcn`, SSH Config, or CSV format → send to colleagues → they import via Menu → **Import Connections…** (Ctrl+I). For a group the whole team keeps in step, see [Group Sync](#group-sync). Passwords are never included.
 
 **Why does RustConn ask for my keyring password on startup?**
 Your desktop keyring may be locked. Configure it to unlock automatically on login, or switch to a different secret backend.
@@ -5136,7 +5232,7 @@ Add `libvirt libvirt_guest` to the `hosts` line in `/etc/nsswitch.conf`.
 See [BITWARDEN_SETUP.md](BITWARDEN_SETUP.md) for a detailed guide.
 
 Quick checklist:
-1. Install Bitwarden CLI (Flatpak: via Flatpak Components; Native: `npm install -g @bitwarden/cli`)
+1. Install Bitwarden CLI (Flatpak, Snap and native Linux: Menu → **Components**; or natively `npm install -g @bitwarden/cli`)
 2. **Flatpak only, and the usual cause of "Not logged in":** run `bw` so that it uses the same state directory as the application. A Local Shell tab is a *host* shell, so `bw login` there writes somewhere RustConn does not read. See [BITWARDEN_SETUP.md](BITWARDEN_SETUP.md#where-the-cli-keeps-its-login-state).
 3. For self-hosted: `bw config server https://your-server` before logging in — same directory caveat applies
 4. Login: `bw login` → Unlock from Settings → Secrets
@@ -5146,10 +5242,10 @@ Quick checklist:
 
 ### System Keyring Not Working
 
-1. Install `libsecret-tools`: `sudo apt install libsecret-tools` or `sudo dnf install libsecret`
-2. Verify: `secret-tool --version`
-3. Ensure a Secret Service provider is running (GNOME Keyring, KDE Wallet)
-4. Flatpak: `secret-tool` is bundled — ensure desktop has a Secret Service provider
+1. Ensure a Secret Service provider is running and unlocked (GNOME Keyring, KDE Wallet). RustConn talks to it over D-Bus itself and does not need the `secret-tool` program
+2. Flatpak: the provider has to run in your desktop session on the host
+3. Snap: `sudo snap connect rustconn:password-manager-service`
+4. Settings → Secrets reports "No keyring service responding" while no provider answers. To look at the stored items yourself, `secret-tool search application rustconn` lists them (`libsecret-tools` on Debian and Ubuntu)
 
 ### Passbolt Not Working
 
@@ -5174,7 +5270,7 @@ RustConn opens the KeePass database directly by file (`.kdbx`); it does not use 
 
 ### Proton Pass Not Working
 
-1. Install the Proton Pass CLI (`pass-cli`) as described at protonpass.github.io/pass-cli and check that `pass-cli --version` runs. Flatpak: install it from Menu → **Components…** instead (a `pass-cli` on the host is not visible in the sandbox); RustConn downloads the build listed in Proton's release manifest and refuses it unless its SHA-256 matches
+1. Install the Proton Pass CLI (`pass-cli`) as described at protonpass.github.io/pass-cli and check that `pass-cli --version` runs. Flatpak: install it from Menu → **Components** instead (a `pass-cli` on the host is not visible in the sandbox; a native Linux package can install it there too); RustConn downloads the build listed in Proton's release manifest and refuses it unless its SHA-256 matches
 2. Sign in: `pass-cli login` (web login, including SSO and security keys) or `pass-cli login --personal-access-token …`. `pass-cli info` shows the account. A personal access token session ends after 2 hours
 3. Select Proton Pass in Settings → Secrets. "Not signed in" there or "Not logged in to Proton Pass" on connect means the CLI has no session: sign in again
 4. A session locked with `pass-cli session lock` refuses every lookup until `pass-cli session unlock`
@@ -5202,14 +5298,14 @@ RustConn opens the KeePass database directly by file (`.kdbx`); it does not use 
 
 1. Enable in Settings → Interface → Session Restore
 2. Check maximum age setting
-3. Ensure normal app close (not killed)
+3. RustConn saves the open sessions whenever it quits (closing the window, Ctrl+Q, **Quit** in the main menu or the tray, a logout, `kill` or Ctrl+C) and when it hides to the tray. After `kill -9`, a crash or a power cut, the next start reopens the sessions saved at the last of these
 
 ### Tray Icon Missing
 
-1. Requires `tray-icon` feature
+1. Requires the `tray` build feature (`tray-macos` on macOS); the packaged builds have it
 2. Check DE tray support
 3. Some DEs need extensions
-4. Turning on **Show icon** takes effect after a restart
+4. Turning on the **System Tray** switch (Settings → Interface) takes effect after a restart
 5. Without a tray icon, **Minimize to tray** does nothing: closing the window closes it
 
 ### KDE Plasma and Wayland
@@ -5240,7 +5336,7 @@ RUST_LOG=rustconn_core::secret=debug rustconn
 
 **Before attaching a log to a bug report, skim it.** RustConn does not log passwords, and the one dependency that did — `sspi`, which printed the encoded CredSSP request containing the RDP password in clear — is filtered out and cannot be re-enabled through `RUST_LOG`. A debug log still describes your setup in detail, though: hostnames and ports, usernames, key file paths, vault entry names, and share paths. Prefer the narrowest filter that shows the problem, which is what the module-specific forms above are for.
 
-**Menu shortcut.** **Main menu → Debug Logging…** shows the command below for your install (native or Flatpak) and copies it to the clipboard. Logging is configured once at startup, so quit RustConn first and start it from a terminal with that command.
+**Settings shortcut.** **Settings → Terminal → Diagnostics → Debug Logging** shows the command below for your install (native or Flatpak) and copies it to the clipboard. Logging is configured once at startup, so quit RustConn first and start it from a terminal with that command.
 
 #### RDP troubleshooting log
 
@@ -5271,7 +5367,7 @@ Reproduce the failed connection, close RustConn, and attach `rustconn.log`. The 
 1. Verify `kubectl` is installed and in PATH
 2. Check cluster access: `kubectl cluster-info`
 3. Verify pod exists: `kubectl get pods -n <namespace>`
-4. Flatpak: install `kubectl` via Flatpak Components
+4. Flatpak, Snap and native Linux: install `kubectl` from Menu → **Components** if it is missing
 
 ### Terminal Clear Not Working (Ctrl+L / `clear` command)
 
@@ -5287,10 +5383,10 @@ alias clear='printf "\033[H\033[2J\033[3J"'
 1. **File access:** `flatpak override --user --filesystem=home io.github.totoshko88.RustConn`
 2. **SSH agent:** Forwarded via `--socket=ssh-auth`; alternative agent sockets need manual override
 3. **Serial devices:** `--device=all` permission
-4. **CLI tools:** Host binaries not visible — use Flatpak Components
+4. **CLI tools:** Host binaries not visible — use Menu → **Components**. The exceptions run on the host through `flatpak-spawn --host`: `evil-winrm`, the SPICE viewer, `keepassxc-cli`, the X11 FreeRDP client (`xfreerdp3` or `xfreerdp`) that a [RemoteApp](#remoteapp-rail) session needs, and a Zero Trust Custom Command or Local Shell command
 5. **Secret Service:** Works via D-Bus portal
 6. **KeePassXC:** Detected via `flatpak-spawn --host`
-7. **Zero Trust / Kubernetes:** Cloud CLIs detected via `flatpak-spawn --host`; config dirs mounted
+7. **Zero Trust / Kubernetes:** the cloud CLIs and `kubectl` come from Components; their configuration directories are mounted: `~/.aws` read-write, `~/.config/gcloud`, `~/.azure` and `~/.kube` read-only
 8. **FreeRDP:** Bundled (SDL3 client)
 
 ### Monitoring Issues
@@ -5376,6 +5472,8 @@ Note: Sidebar-scoped shortcuts (F2, Delete, Ctrl+E, Ctrl+D, Ctrl+C, Ctrl+V, Left
 | Ctrl+D | Duplicate |
 | Ctrl+C / Ctrl+V | Copy / Paste |
 | Ctrl+M | Move to Group |
+| Ctrl+Alt+S | Scripts (the `.rsc` script library) |
+| *(unbound)* | Run Local Script — bind it in Settings → Interface → Keyboard Shortcuts |
 | Enter | Connect to selected |
 | Right | Expand selected group (sidebar) |
 | Left | Collapse group, or move to parent group (sidebar) |
@@ -5418,7 +5516,7 @@ where each prompt is and lets you move between them:
 
 - **Previous / Next Prompt** (Ctrl+Shift+[ and Ctrl+Shift+]) scroll the terminal to
   the prompt above or below the current view, so you can jump between commands
-  without hand-scrolling. Both are remappable in Settings → Keybindings.
+  without hand-scrolling. Both are remappable in Settings → Interface → Keyboard Shortcuts.
 - **Failed-command marker** — a short red bar in the left margin marks the prompt
   of any command that exited non-zero, so failures stand out as you scroll.
 
@@ -5437,7 +5535,7 @@ markers appear; nothing else changes.
 | Ctrl+Shift+S | Split Right |
 | Ctrl+Shift+X | Close Pane |
 | Ctrl+Shift+R | Move to Own Tab (keeps the session, returns it to its own tab) |
-| Ctrl+Shift+J | Unsplit (return every session to its own tab) |
+| Ctrl+Shift+J | Remove Split (return every session to its own tab) |
 | Ctrl+Shift+K | Split with Other Tabs… (pick tabs to bring into a split with the active tab) |
 | Ctrl+` | Focus Next Pane |
 | Ctrl+Shift+Y | Reconnect Session (focused pane, or the active tab when not split) |

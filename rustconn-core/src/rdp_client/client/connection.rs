@@ -28,7 +28,9 @@ use super::super::clipboard::RustConnClipboardBackend;
 #[cfg(feature = "gfx-h264")]
 use super::super::gfx_handler::{RustConnGfxHandler, try_load_openh264};
 use super::super::kerberos::{KerberosSettings, kerberos_settings_for};
-use super::super::rdpdr::{RustConnRdpdrBackend, cups_default_printer, list_cups_printers};
+use super::super::rdpdr::{
+    RustConnRdpdrBackend, announced_drive_names, cups_default_printer, list_cups_printers,
+};
 use super::super::{RdpClientConfig, RdpClientError, RdpClientEvent};
 
 /// Turns an `ironrdp` connector failure into a typed [`RdpClientError`].
@@ -662,20 +664,24 @@ async fn connect_once(
             |h| h.to_string_lossy().into_owned(),
         );
 
-        // Create initial drives list from shared folders config
+        // Create initial drives list from shared folders config, each under its
+        // announced name: characters Windows refuses become `_`, and a folder
+        // whose name an earlier folder already has gets a numbered suffix
+        // (`announced_drive_names`).
         let initial_drives: Vec<(u32, String)> = config
             .shared_folders
             .iter()
+            .zip(announced_drive_names(&config.shared_folders))
             .enumerate()
-            .map(|(idx, folder)| {
+            .map(|(idx, (folder, name))| {
                 let device_id = idx as u32 + 1;
                 tracing::debug!(
                     "RDPDR: registering drive {} '{}' -> {:?}",
                     device_id,
-                    folder.name,
+                    name,
                     folder.path
                 );
-                (device_id, folder.name.clone())
+                (device_id, name)
             })
             .collect();
 
@@ -723,6 +729,8 @@ async fn connect_once(
             }
         }
 
+        // The announced names, which no two folders share, so a refusal
+        // notice names the folder the server refused.
         let share_names = initial_drives.iter().cloned().collect();
         let rdpdr_backend =
             RustConnRdpdrBackend::new(drive_paths, printer_queues.clone().into_iter().collect())

@@ -95,10 +95,11 @@ pub use event::{
     create_frame_update_with_conversion,
 };
 pub use failure::{
-    AUTO_RECONNECT_MAX_ATTEMPTS, AuthFailureKind, RdpFailureClass, auto_reconnect_delay,
-    classify_auth_failure, classify_rdp_failure, is_authentication_failure,
-    is_license_exchange_failure, is_standard_security_only, server_requires_nla, split_error_cause,
-    warrants_nla_external_fallback, warrants_tls_only_fallback, warrants_tls_only_stall_fallback,
+    AUTO_RECONNECT_MAX_ATTEMPTS, AuthFailureKind, FirstFrameWatchdog, RdpFailureClass,
+    auto_reconnect_delay, classify_auth_failure, classify_rdp_failure, first_frame_watchdog_action,
+    is_authentication_failure, is_license_exchange_failure, is_standard_security_only,
+    server_requires_nla, split_error_cause, warrants_nla_external_fallback,
+    warrants_tls_only_fallback, warrants_tls_only_stall_fallback,
 };
 pub use gateway::{
     GatewayAuthMethod, GatewayConfig, GatewayError, GatewayState, resolve_gateway_user,

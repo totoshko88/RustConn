@@ -317,6 +317,12 @@ impl TerminalNotebook {
         // terminal between a tab, a split pane and a detached window keeps it.
         super::link_open::setup_link_opening(&terminal);
 
+        // A terminal that takes the focus before it is realized keeps an
+        // unfocused input method in VTE: no dead keys, IBus or Fcitx on
+        // Wayland. Installed once here, it follows the widget like the link
+        // handler above.
+        super::im_focus::keep_input_method_focused(&terminal);
+
         // Apply per-connection theme override (if present) on top of the global theme
         if let Some(override_colors) = theme_override {
             let base_theme =
@@ -536,13 +542,13 @@ impl TerminalNotebook {
     // ========================================================================
 
     /// Creates a new VNC session tab
-    pub fn create_vnc_session_tab(&self, connection_id: Uuid, title: &str) -> Uuid {
+    pub fn create_vnc_session_tab(self: &Rc<Self>, connection_id: Uuid, title: &str) -> Uuid {
         self.create_vnc_session_tab_with_host(connection_id, title, "")
     }
 
     /// Creates a new VNC session tab with host information
     pub fn create_vnc_session_tab_with_host(
-        &self,
+        self: &Rc<Self>,
         connection_id: Uuid,
         title: &str,
         host: &str,
@@ -550,6 +556,16 @@ impl TerminalNotebook {
         let session_id = Uuid::new_v4();
 
         let vnc_widget = Rc::new(VncSessionWidget::new());
+        // Mirror the View Only toggle onto the tab (the eye on its indicator).
+        // Wired here, once at creation: every VNC start path — credential
+        // resolution, the sidebar Connect action, Quick Connect — goes through
+        // this method, so none of them carries its own copy of the wiring.
+        let notebook = Rc::downgrade(self);
+        vnc_widget.connect_view_only_changed(move |view_only| {
+            if let Some(notebook) = notebook.upgrade() {
+                notebook.set_view_only_marker(session_id, view_only);
+            }
+        });
 
         // #197: suspend single-Ctrl accelerators while the viewer has focus.
         self.attach_focus_passthrough(vnc_widget.widget());
@@ -616,12 +632,22 @@ impl TerminalNotebook {
 
     /// Adds an embedded RDP tab with the EmbeddedRdpWidget
     pub fn add_embedded_rdp_tab(
-        &self,
+        self: &Rc<Self>,
         session_id: Uuid,
         connection_id: Uuid,
         title: &str,
         widget: Rc<EmbeddedRdpWidget>,
     ) {
+        // Mirror the View Only toggle onto the tab (the eye on its indicator).
+        // Wired here, once at creation, so both start paths that use this
+        // method — credential resolution and Quick Connect — behave the same
+        // without each carrying its own copy of the wiring.
+        let notebook = Rc::downgrade(self);
+        widget.connect_view_only_changed(move |view_only| {
+            if let Some(notebook) = notebook.upgrade() {
+                notebook.set_view_only_marker(session_id, view_only);
+            }
+        });
         // #197: suspend single-Ctrl accelerators while the viewer has focus.
         self.attach_focus_passthrough(widget.widget());
         // #356: in passthrough, desktop shortcuts go to the remote desktop too.
@@ -920,14 +946,10 @@ impl TerminalNotebook {
         // name, so a tab that came back from a split pane silently lost its group
         // label — visible only in the tooltip — while still being a member of the
         // group for every operation. Nothing else re-applies it on this path.
-        // The eye marker is rebuilt from the session's state, not the title text:
-        // a view-only tab that detaches and comes back keeps it.
+        // The View Only eye is not part of the title any more: the tab's
+        // indicator icon carries it (restored below), legible on every font
+        // setup. The grouped `[group] ` prefix stays.
         let title = tab_title(&title, group.as_deref());
-        let title = if self.is_view_only_session(session_id) {
-            with_title_marker(&title, VIEW_ONLY_TITLE_MARKER, true, &all_title_markers())
-        } else {
-            title
-        };
         page.set_title(&title);
         page.set_icon(Some(&crate::icon_render::tab_icon(
             &self.connection_icon_for(connection_id),
@@ -947,6 +969,9 @@ impl TerminalNotebook {
             .insert(session_id, tab_container);
         // The session has a home again, so the park mark may go.
         self.clear_park_marks(session_id);
+        // A fresh page has an empty indicator: put back what the session's
+        // state holds (the split colour, the offline mark or the View Only eye).
+        self.refresh_tab_indicator(session_id);
         true
     }
 

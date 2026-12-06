@@ -4,6 +4,11 @@
   <person userid="totoshko88" role="maintainer"/>
   <person userid="totoshko88" role="bugowner"/>
   
+  <!-- No library versions here: rustconn.spec and debian.rules pick the
+       libadwaita, GTK and VTE features with pkg-config at build time
+       (packaging/obs/README.md, Feature Flags). Which Rust each target
+       uses is decided by bundled_rust in rustconn.spec and by debian.rules;
+       the comments below follow them. -->
   <!-- openSUSE Tumbleweed — devel:languages:rust provides Rust 1.95+ when Factory lags -->
   <repository name="openSUSE_Tumbleweed">
     <path project="devel:languages:rust" repository="openSUSE_Tumbleweed"/>
@@ -11,7 +16,9 @@
     <arch>x86_64</arch>
   </repository>
   
-  <!-- openSUSE Slowroll — uses devel:languages:rust Tumbleweed repo for Rust 1.95+ -->
+  <!-- openSUSE Slowroll — the bundled Rust toolchain (rust-toolchain.tar.zst):
+       the Rust in devel:languages:rust is built against Factory's glibc,
+       which Slowroll lags behind (see bundled_rust in rustconn.spec) -->
   <repository name="openSUSE_Slowroll">
     <path project="devel:languages:rust" repository="openSUSE_Tumbleweed"/>
     <path project="openSUSE:Slowroll" repository="standard"/>
@@ -25,36 +32,33 @@
     <arch>x86_64</arch>
   </repository>
   
-  <!-- Fedora 44 — Rust 1.95+ in system repos -->
+  <!-- Fedora 44 — the bundled Rust toolchain (rust-toolchain.tar.zst) -->
   <repository name="Fedora_44">
     <path project="Fedora:44" repository="standard"/>
     <arch>x86_64</arch>
   </repository>
   
-  <!-- Fedora 43 — GNOME 49, libadwaita 1.8, Rust 1.95+ in system repos -->
+  <!-- Fedora 43 — the bundled Rust toolchain (rust-toolchain.tar.zst) -->
   <repository name="Fedora_43">
     <path project="Fedora:43" repository="standard"/>
     <arch>x86_64</arch>
   </repository>
   
-  <!-- Debian 13 (Trixie) — GTK4 4.18, libadwaita 1.7
-       Rust 1.95 provided via standalone toolchain in rust-toolchain.tar.zst -->
+  <!-- Debian 13 (Trixie) — the bundled Rust toolchain (rust-toolchain.tar.zst) -->
   <repository name="Debian_13">
     <path project="openSUSE:Tools" repository="Debian_13"/>
     <path project="Debian:13" repository="standard"/>
     <arch>x86_64</arch>
   </repository>
   
-  <!-- Ubuntu 24.04 LTS (Noble) — GTK4 4.14, libadwaita 1.5
-       Rust 1.95 provided via standalone toolchain in rust-toolchain.tar.zst -->
+  <!-- Ubuntu 24.04 LTS (Noble) — the bundled Rust toolchain (rust-toolchain.tar.zst) -->
   <repository name="xUbuntu_24.04">
     <path project="openSUSE:Tools" repository="xUbuntu_24.04"/>
     <path project="Ubuntu:24.04" repository="universe"/>
     <arch>x86_64</arch>
   </repository>
   
-  <!-- Ubuntu 26.04 LTS (Resolute) — GNOME 50, GTK4 4.18, libadwaita 1.9
-       Rust 1.95 provided via standalone toolchain in rust-toolchain.tar.zst -->
+  <!-- Ubuntu 26.04 LTS (Resolute) — the bundled Rust toolchain (rust-toolchain.tar.zst) -->
   <repository name="xUbuntu_26.04">
     <path project="openSUSE:Tools" repository="xUbuntu_26.04"/>
     <path project="Ubuntu:26.04" repository="universe"/>

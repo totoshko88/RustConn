@@ -53,6 +53,85 @@ pub fn get_tab_color_class(color_index: usize) -> &'static str {
         .map_or("tab-split-blue", |(_, tab_class)| tab_class)
 }
 
+/// The colour of the View Only eye, `#c06838`.
+///
+/// It follows the rule on `SPLIT_COLOR_VALUES` below, at least 3:1 contrast
+/// against both white and `#222226`, so the eye reads on selected and
+/// unselected tabs in both themes. The contrast test reads it from here.
+const VIEW_ONLY_EYE_COLOR: (u8, u8, u8) = (0xc0, 0x68, 0x38);
+
+/// Builds the View Only eye indicator: a fixed-colour eye glyph.
+///
+/// Generated pixels rather than a theme icon on purpose — the state must
+/// read the same whether the tab is selected or not, and symbolic icons
+/// recolour per state while emoji fonts render differently per setup. One
+/// fixed colour (`VIEW_ONLY_EYE_COLOR`) reads the same in both tab states.
+#[must_use]
+pub fn create_view_only_icon(size: u32) -> Option<gtk4::gio::Icon> {
+    // The refresh runs on every tab switch and every resolution change, and
+    // the pixels never change for a given size — encode once, reuse after.
+    thread_local! {
+        static EYE_BY_SIZE: RefCell<HashMap<u32, gtk4::gio::Icon>> = RefCell::new(HashMap::new());
+    }
+    if let Some(cached) = EYE_BY_SIZE.with(|cell| cell.borrow().get(&size).cloned()) {
+        return Some(cached);
+    }
+
+    let (r, g, b) = VIEW_ONLY_EYE_COLOR;
+
+    let mut rgba_data = vec![0u8; (size * size * 4) as usize];
+    let cx = size as f32 / 2.0;
+    let cy = size as f32 / 2.0;
+    let (rx, ry) = (size as f32 * 0.44, size as f32 * 0.29);
+    let pupil = size as f32 * 0.15;
+
+    for y in 0..size {
+        for x in 0..size {
+            let dx = x as f32 + 0.5 - cx;
+            let dy = y as f32 + 0.5 - cy;
+            let d = (dx / rx).hypot(dy / ry);
+            let pupil_d = dx.hypot(dy);
+
+            let idx = ((y * size + x) * 4) as usize;
+            let alpha = if pupil_d <= pupil {
+                255u8
+            } else if (0.62..=1.25).contains(&d) {
+                // Anti-alias the outline edges
+                if d > 1.1 {
+                    (((1.25 - d) / 0.15) * 255.0) as u8
+                } else {
+                    255
+                }
+            } else {
+                0
+            };
+            rgba_data[idx] = r;
+            rgba_data[idx + 1] = g;
+            rgba_data[idx + 2] = b;
+            rgba_data[idx + 3] = alpha;
+        }
+    }
+
+    let pixbuf = gtk4::gdk_pixbuf::Pixbuf::from_bytes(
+        &gtk4::glib::Bytes::from(&rgba_data),
+        gtk4::gdk_pixbuf::Colorspace::Rgb,
+        true,              // has_alpha
+        8,                 // bits_per_sample
+        size as i32,       // width
+        size as i32,       // height
+        (size * 4) as i32, // rowstride
+    );
+
+    // Save pixbuf to PNG bytes
+    let png_bytes = pixbuf.save_to_bufferv("png", &[]).ok()?;
+
+    // Create a BytesIcon from the PNG data
+    let bytes = gtk4::glib::Bytes::from(&png_bytes);
+    let icon = gtk4::gio::BytesIcon::new(&bytes).upcast::<gtk4::gio::Icon>();
+    EYE_BY_SIZE.with(|cell| cell.borrow_mut().insert(size, icon.clone()));
+    Some(icon)
+}
+
 /// Color values for split pane indicators (RGB)
 ///
 /// GNOME palette shades with at least 3:1 contrast against both white and
@@ -1272,9 +1351,9 @@ impl SplitViewBridge {
     /// Draws the View Only eye in the header of each pane whose session is in
     /// `sessions`, and clears it everywhere else.
     ///
-    /// Called from the notebook's split title path, so a pane header and the
-    /// tab title read the same View Only state. A layout that is busy (borrowed
-    /// mutably) is skipped; the next title refresh catches up.
+    /// Called from the notebook's split title path with the notebook's View
+    /// Only state, the one the tab indicators read too. A layout that is busy
+    /// (borrowed mutably) is skipped; the next title refresh catches up.
     pub fn set_view_only_sessions(&self, sessions: &[Uuid]) {
         let Ok(adapter) = self.adapter.try_borrow() else {
             tracing::debug!("split view: layout busy, view-only headers not refreshed");
@@ -3250,6 +3329,63 @@ mod broadcast_gating_tests {
             bridge.pane_count(),
             1,
             "reset() leaves exactly one pane behind"
+        );
+    }
+}
+
+#[cfg(test)]
+mod generated_icon_contrast_tests {
+    use super::*;
+
+    fn relative_luminance(colour: (u8, u8, u8)) -> f64 {
+        let channels = [
+            f64::from(colour.0) / 255.0,
+            f64::from(colour.1) / 255.0,
+            f64::from(colour.2) / 255.0,
+        ];
+        let linear: Vec<f64> = channels
+            .iter()
+            .map(|v| {
+                if *v <= 0.04045 {
+                    v / 12.92
+                } else {
+                    ((v + 0.055) / 1.055).powf(2.4)
+                }
+            })
+            .collect();
+        0.2126_f64.mul_add(
+            linear[0],
+            0.7152_f64.mul_add(linear[1], 0.0722_f64 * linear[2]),
+        )
+    }
+
+    fn contrast(a: (u8, u8, u8), b: (u8, u8, u8)) -> f64 {
+        let (la, lb) = (relative_luminance(a), relative_luminance(b));
+        let (hi, lo) = if la >= lb { (la, lb) } else { (lb, la) };
+        (hi + 0.05) / (lo + 0.05)
+    }
+
+    /// The rule on `SPLIT_COLOR_VALUES`: generated tab markers need at least
+    /// 3:1 contrast against white and `#222226`, so they read on selected and
+    /// unselected tabs in both themes. The View Only eye obeys it too.
+    #[test]
+    fn generated_marker_colors_hold_three_to_one_on_both_tab_backgrounds() {
+        const WHITE: (u8, u8, u8) = (0xff, 0xff, 0xff);
+        const DARK: (u8, u8, u8) = (0x22, 0x22, 0x26);
+        for (index, colour) in SPLIT_COLOR_VALUES.iter().enumerate() {
+            let on_white = contrast(*colour, WHITE);
+            let on_dark = contrast(*colour, DARK);
+            assert!(
+                on_white >= 3.0 && on_dark >= 3.0,
+                "split colour {index} {colour:?}: {on_white:.2} on white, {on_dark:.2} on dark"
+            );
+        }
+        let eye = VIEW_ONLY_EYE_COLOR;
+        let on_white = contrast(eye, WHITE);
+        let on_dark = contrast(eye, DARK);
+        assert!(
+            on_white >= 3.0 && on_dark >= 3.0,
+            "the View Only eye {eye:?}: {on_white:.2} on white, {on_dark:.2} on dark"
         );
     }
 }

@@ -192,11 +192,46 @@ impl ServeManager {
 
 /// Turns the preferred serve transport on or off (Settings → Secrets toggle).
 ///
-/// Turning it off also shuts any running child down on the next lock/rebuild;
-/// turning it on lets the next vault op start one lazily.
+/// Turning it off also stops a running child, because the child holds the
+/// unlocked vault in its memory and keeping the vault out of a long-lived
+/// process is what switching the toggle off is for. It goes the way a screen
+/// lock stops it ([`stop_serve_on_lock`]): at once when idle, or by the vault op
+/// holding it as soon as that op returns. The session key stays, so nothing asks
+/// for the master password again. Turning it on lets the next vault op start a
+/// child lazily.
+///
+/// Called by [`auto_unlock`] with the toggle in force, and by the GUI when
+/// Settings is saved with the toggle off or with another backend preferred.
 #[cfg(feature = "bitwarden-serve")]
 pub fn set_serve_preferred(preferred: bool) {
-    BW_SERVE_PREFERRED.store(preferred, std::sync::atomic::Ordering::Relaxed);
+    if apply_serve_preference(
+        preferred,
+        &BW_SERVE_PREFERRED,
+        &BW_SERVE,
+        &BW_SERVE_STOP_PENDING,
+    ) {
+        tracing::info!("Bitwarden serve: stopped, the settings no longer keep the CLI running");
+    }
+}
+
+/// [`set_serve_preferred`] with the preference, the serve slot and the pending
+/// flag passed in, so tests do not share the process-wide child. Returns whether
+/// a child was stopped now.
+///
+/// The preference is stored before the stop, and that order is what keeps a new
+/// child from appearing behind the stop: an op that takes the slot after the
+/// stop's `try_lock` reads the preference again under the slot and falls back to
+/// a spawn (`try_serve_locked`), and an op that held the slot during the
+/// `try_lock` finds the pending flag when it lets go.
+#[cfg(feature = "bitwarden-serve")]
+fn apply_serve_preference(
+    preferred: bool,
+    preference: &std::sync::atomic::AtomicBool,
+    serve: &tokio::sync::Mutex<ServeManager>,
+    pending: &std::sync::atomic::AtomicBool,
+) -> bool {
+    preference.store(preferred, std::sync::atomic::Ordering::Relaxed);
+    !preferred && stop_serve_now_or_after_op(serve, pending)
 }
 
 /// Whether the serve transport is currently preferred.
@@ -208,8 +243,10 @@ pub fn is_serve_preferred() -> bool {
 
 /// Shuts down any running serve child and clears the session fallback latch.
 ///
-/// Called on lock, logout, backend rebuild and settings changes: the next vault
-/// op then starts a fresh child (if still preferred) with the current session.
+/// Called by [`lock_vault`] and [`logout`]: the next vault op then starts a
+/// fresh child (if still preferred) with the current session. Switching the
+/// toggle off goes through [`set_serve_preferred`] instead, which keeps the
+/// latch; so do the screen-lock and suspend stops ([`stop_serve_on_lock`]).
 #[cfg(feature = "bitwarden-serve")]
 pub async fn shutdown_serve() {
     let mut guard = BW_SERVE.lock().await;
@@ -222,8 +259,9 @@ pub async fn shutdown_serve() {
     }
 }
 
-/// Set by [`stop_serve_on_lock`] when a vault op held the serve child at that
-/// moment; the op stops the child as soon as it has finished.
+/// Set by [`stop_serve_on_lock`] and [`set_serve_preferred`] when a vault op
+/// held the serve child at that moment; the op stops the child as soon as it
+/// has finished.
 #[cfg(feature = "bitwarden-serve")]
 static BW_SERVE_STOP_PENDING: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
@@ -269,8 +307,8 @@ fn stop_serve_now_or_after_op(
         .is_some()
 }
 
-/// Stops the serve child if a lock event found it busy. Called by every serve op
-/// after it has released the slot.
+/// Stops the serve child if a stop request found it busy. Called by every serve
+/// op after it has released the slot.
 #[cfg(feature = "bitwarden-serve")]
 async fn finish_pending_serve_stop(
     serve: &tokio::sync::Mutex<ServeManager>,
@@ -287,6 +325,19 @@ async fn finish_pending_serve_stop(
         }
         None => false,
     }
+}
+
+/// Whether saved secret settings keep the persistent `bw serve` child running:
+/// Bitwarden is the preferred backend and **Keep the CLI running** is on.
+///
+/// The one rule for both places that apply the preference: [`auto_unlock`],
+/// which is also reached for a connection whose password source is Bitwarden
+/// while another backend is preferred, and the GUI's settings save, which stops
+/// the child when this is `false`.
+#[must_use]
+pub fn keeps_bitwarden_cli_running(secrets: &crate::config::SecretSettings) -> bool {
+    secrets.preferred_backend == crate::config::SecretBackendType::Bitwarden
+        && secrets.bitwarden_persistent_cli
 }
 
 /// No-op stand-ins so call sites do not need `#[cfg]` around every use.
@@ -484,6 +535,9 @@ fn bw_command(bw_cmd: &str) -> Command {
     cmd
 }
 
+/// How long [`resolve_bw_cmd`] waits for one candidate's `bw --version`.
+const BW_VERSION_PROBE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
+
 /// Resolves the `bw` CLI command path by probing known locations.
 ///
 /// Checks (in order):
@@ -491,7 +545,9 @@ fn bw_command(bw_cmd: &str) -> Command {
 /// 2. Flatpak CLI install directory (`~/.var/app/<app-id>/cli/bitwarden/bw`)
 /// 3. Bare `"bw"` on PATH
 ///
-/// Stores and returns the first working path.
+/// Stores and returns the first working path. Each probe is bounded by
+/// [`BW_VERSION_PROBE_TIMEOUT`]; a candidate that does not answer in time is
+/// skipped. Blocking, so a GUI caller runs it off the GTK thread.
 #[must_use]
 pub fn resolve_bw_cmd() -> String {
     // If already resolved, return cached value
@@ -503,12 +559,18 @@ pub fn resolve_bw_cmd() -> String {
 
     let mut candidates: Vec<String> = vec![];
 
-    // Flatpak CLI directory
-    if let Some(cli_dir) = crate::cli_download::get_cli_install_dir() {
-        let flatpak_bw = cli_dir.join("bitwarden").join("bw");
-        if flatpak_bw.exists() {
-            candidates.push(flatpak_bw.to_string_lossy().to_string());
-        }
+    // Managed CLI directory. In a sandbox it is the only copy, so it stays
+    // first. Natively it is a fallback: the system tool wins.
+    let managed = crate::cli_download::get_cli_install_dir().and_then(|cli_dir| {
+        let managed = cli_dir.join("bitwarden").join("bw");
+        managed
+            .exists()
+            .then(|| managed.to_string_lossy().into_owned())
+    });
+    if crate::is_sandboxed()
+        && let Some(managed) = managed.clone()
+    {
+        candidates.push(managed);
     }
 
     // Non-Flatpak system paths
@@ -519,15 +581,27 @@ pub fn resolve_bw_cmd() -> String {
     // Default bare command (relies on PATH)
     candidates.push("bw".to_string());
 
+    if !crate::is_sandboxed()
+        && let Some(managed) = managed
+    {
+        candidates.push(managed);
+    }
+
     for candidate in &candidates {
-        if std::process::Command::new(candidate)
+        // Bounded and with no stdin: a `bw` that hangs or waits for input is
+        // not this candidate, and must not block the caller's thread forever.
+        let answered = std::process::Command::new(candidate)
             .env("PATH", crate::cli_download::get_extended_path())
             .arg("--version")
+            .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
-            .status()
-            .is_ok_and(|s| s.success())
-        {
+            .spawn()
+            .is_ok_and(|child| {
+                crate::proc::wait_bounded(child, BW_VERSION_PROBE_TIMEOUT, "bw --version")
+                    .is_ok_and(|waited| waited.succeeded())
+            });
+        if answered {
             set_bw_cmd(candidate);
             return candidate.clone();
         }
@@ -688,6 +762,9 @@ impl<'a> RootSelection<'a> {
 }
 
 /// Bitwarden item template for creation
+///
+/// The derived `Debug` is safe: the password sits in [`BitwardenLoginTemplate`],
+/// whose own `Debug` redacts it.
 #[derive(Debug, Serialize)]
 struct BitwardenItemTemplate {
     #[serde(rename = "type")]
@@ -700,7 +777,7 @@ struct BitwardenItemTemplate {
 }
 
 /// Bitwarden login template for creation
-#[derive(Debug, Serialize)]
+#[derive(Serialize)]
 struct BitwardenLoginTemplate {
     username: Option<String>,
     // Plain String: serde `Serialize` cannot derive over `Zeroizing`/`SecretString`
@@ -716,6 +793,18 @@ impl Drop for BitwardenLoginTemplate {
     fn drop(&mut self) {
         use zeroize::Zeroize;
         self.password.zeroize();
+    }
+}
+
+/// Written by hand so a `{:?}` of the template, or of the item holding it,
+/// shows whether a password is set and never the password.
+impl std::fmt::Debug for BitwardenLoginTemplate {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("BitwardenLoginTemplate")
+            .field("username", &self.username)
+            .field("password", &self.password.as_ref().map(|_| "<redacted>"))
+            .field("uris", &self.uris)
+            .finish()
     }
 }
 
@@ -845,6 +934,10 @@ impl BitwardenBackend {
     ///
     /// The session key is passed via `BW_SESSION` environment variable instead
     /// of `--session` CLI argument to avoid exposure in `/proc/PID/cmdline`.
+    /// `bw` takes the key from nowhere else: it has no stdin channel for it. A
+    /// documented exception to the stdin rule (AGENTS.md): only this user and
+    /// root can read the child's environment, but whatever `bw` starts inherits
+    /// the variable.
     fn build_command(&self, args: &[&str]) -> Command {
         let mut cmd = Command::new(&self.bw_cmd);
         cmd.env("PATH", crate::cli_download::get_extended_path());
@@ -994,10 +1087,12 @@ impl BitwardenBackend {
             let mut manager = BW_SERVE.lock().await;
             self.try_serve_locked(&mut manager, args, input, verb).await
         };
-        // The slot is released: stop the child if a screen lock or suspend found
-        // it busy with this op (see `stop_serve_on_lock`).
+        // The slot is released: stop the child if a stop asked for while this op
+        // held it was left to the op (`stop_serve_now_or_after_op`). A screen
+        // lock or suspend, a quit, or settings that no longer keep the CLI running
+        // can each ask, and the flag does not say which, so the line names none.
         if finish_pending_serve_stop(&BW_SERVE, &BW_SERVE_STOP_PENDING).await {
-            tracing::info!(%verb, "Bitwarden serve: stopped after the op, on screen lock or suspend");
+            tracing::info!(%verb, "Bitwarden serve: stopped after the op it was busy with when the stop was asked for");
         }
         result
     }
@@ -1011,7 +1106,11 @@ impl BitwardenBackend {
         input: Option<&[u8]>,
         verb: &str,
     ) -> Option<SecretResult<String>> {
-        if manager.disabled {
+        // The preference is read again under the slot: the toggle may have gone
+        // off since the caller looked, and the stop in `set_serve_preferred`
+        // counts on no op starting a child once it has the slot
+        // (`apply_serve_preference`).
+        if manager.disabled || !is_serve_preferred() {
             return None;
         }
 
@@ -1987,7 +2086,11 @@ fn redact_session_keys(stderr: &str) -> String {
 ///
 /// The password travels as `BW_PASSWORD` and is named to `bw` with
 /// `--passwordenv`, never as an argument: argv is world-readable through
-/// `/proc/PID/cmdline`.
+/// `/proc/PID/cmdline`. Not on stdin either, which `bw unlock` reads only by
+/// answering its interactive prompt; that is the third strategy in
+/// [`unlock_vault_sync`], kept for a CLI without `--passwordenv`. A documented
+/// exception to the stdin rule (AGENTS.md): only this user and root can read
+/// the child's environment, but whatever `bw` starts inherits the variable.
 ///
 /// `--nointeraction` is passed here but deliberately *not* by the stdin strategy
 /// in [`unlock_vault_sync`], which needs `bw` to read the interactive password
@@ -2219,6 +2322,11 @@ pub async fn lock_vault() -> SecretResult<()> {
 ///
 /// This is the recommended method for automated workflows and CI/CD pipelines.
 /// Uses `BW_CLIENTID` and `BW_CLIENTSECRET` environment variables as documented.
+/// `bw login --apikey` reads the key from these two variables or asks for it at
+/// an interactive prompt, and argv is world-readable through
+/// `/proc/PID/cmdline`. A documented exception to the stdin rule (AGENTS.md):
+/// only this user and root can read the child's environment, but whatever `bw`
+/// starts inherits the variables.
 ///
 /// After login, you must still call `unlock_vault()` to access vault data.
 ///
@@ -2557,10 +2665,13 @@ pub async fn auto_unlock(
 
     // Apply the persistent-CLI preference from the current settings. This is the
     // one choke point every startup and connect unlock passes through, so saving
-    // the Settings → Secrets toggle and reconnecting is enough to switch the
-    // transport; a toggle turned off also means the next lock/rebuild tears the
-    // serve child down (see `set_serve_preferred` / `shutdown_serve`).
-    set_serve_preferred(settings.bitwarden_persistent_cli);
+    // the Settings → Secrets toggle on and reconnecting is enough to switch the
+    // transport. Saving it off takes effect at once: the GUI calls
+    // `set_serve_preferred(false)` on save, which also stops a running serve
+    // child. With another backend preferred the toggle does not count, so a
+    // lookup for a Bitwarden-sourced password does not start the child again
+    // after the save stopped it.
+    set_serve_preferred(keeps_bitwarden_cli_running(settings));
 
     // One unlock at a time, process-wide. The GUI's startup unlock runs on a
     // thread of its own, outside the vault-op lock, so a connect made while it
@@ -2780,6 +2891,34 @@ mod debug_tests {
         );
         assert!(rendered.contains("BitwardenBackend"));
         assert!(rendered.contains("session_present"));
+    }
+
+    /// The templates sent to `bw create`/`bw edit` carry the plaintext password;
+    /// their `Debug` must not.
+    #[test]
+    fn item_template_debug_does_not_leak_password() {
+        let template = BitwardenItemTemplate {
+            item_type: 1,
+            name: "RustConn: web-01".to_string(),
+            notes: None,
+            login: BitwardenLoginTemplate {
+                username: Some("admin".to_string()),
+                password: Some("hunter2-template-password".to_string()),
+                uris: vec![BitwardenUri {
+                    uri: "rustconn://connection/web-01".to_string(),
+                    match_type: Some(3),
+                }],
+            },
+            folder_id: None,
+        };
+        for rendered in [format!("{template:?}"), format!("{:?}", template.login)] {
+            assert!(
+                !rendered.contains("hunter2-template-password"),
+                "Debug leaked the password: {rendered}"
+            );
+            assert!(rendered.contains("<redacted>"), "{rendered}");
+            assert!(rendered.contains("admin"), "{rendered}");
+        }
     }
 }
 
@@ -3200,7 +3339,9 @@ Invalid master password.";
 mod serve_lock_tests {
     use std::sync::atomic::{AtomicBool, Ordering};
 
-    use super::{ServeManager, finish_pending_serve_stop, stop_serve_now_or_after_op};
+    use super::{
+        ServeManager, apply_serve_preference, finish_pending_serve_stop, stop_serve_now_or_after_op,
+    };
     use crate::secret::bitwarden_serve::ServeProcess;
 
     /// A slot holding a long-lived stand-in child, killed when the test drops it.
@@ -3274,6 +3415,58 @@ mod serve_lock_tests {
 
         assert!(stop_serve_now_or_after_op(&slot, &pending));
         assert!(slot.lock().await.disabled);
+    }
+
+    /// Switching **Keep the CLI running** off stops an idle child at once. It
+    /// used to run on, holding the unlocked vault, until RustConn quit, the
+    /// screen locked or the computer suspended.
+    #[tokio::test]
+    async fn switching_the_toggle_off_stops_an_idle_child() {
+        let slot = running_slot();
+        let preference = AtomicBool::new(true);
+        let pending = AtomicBool::new(false);
+
+        assert!(apply_serve_preference(false, &preference, &slot, &pending));
+        assert!(!preference.load(Ordering::Relaxed));
+        assert!(slot.lock().await.process.is_none());
+        assert!(
+            !pending.load(Ordering::SeqCst),
+            "nothing left for an op to do"
+        );
+    }
+
+    /// A child busy with a vault op when the toggle goes off is stopped by that
+    /// op as soon as it lets go of the slot, as on a screen lock.
+    #[tokio::test]
+    async fn switching_the_toggle_off_mid_op_leaves_the_stop_to_the_op() {
+        let slot = running_slot();
+        let preference = AtomicBool::new(true);
+        let pending = AtomicBool::new(false);
+
+        let held = slot.lock().await;
+        assert!(!apply_serve_preference(false, &preference, &slot, &pending));
+        assert!(!preference.load(Ordering::Relaxed));
+        assert!(
+            held.process.is_some(),
+            "the op's child is not pulled from under it"
+        );
+        drop(held);
+
+        assert!(finish_pending_serve_stop(&slot, &pending).await);
+        assert!(slot.lock().await.process.is_none());
+    }
+
+    /// Saving the toggle on, or on again, leaves a running child alone.
+    #[tokio::test]
+    async fn keeping_the_toggle_on_leaves_the_child_running() {
+        let slot = running_slot();
+        let preference = AtomicBool::new(true);
+        let pending = AtomicBool::new(false);
+
+        assert!(!apply_serve_preference(true, &preference, &slot, &pending));
+        assert!(preference.load(Ordering::Relaxed));
+        assert!(slot.lock().await.process.is_some());
+        assert!(!pending.load(Ordering::SeqCst));
     }
 }
 
@@ -3802,5 +3995,56 @@ mod root_search_tests {
 
         let (chosen, _, _) = select_root_item(vec![vec![], vec![], vec![]], &candidates, &own);
         assert_eq!(chosen, Chosen::Nothing);
+    }
+}
+
+#[cfg(test)]
+mod keeps_cli_running_tests {
+    use super::keeps_bitwarden_cli_running;
+    use crate::config::{SecretBackendType, SecretSettings};
+
+    fn saved(
+        preferred_backend: SecretBackendType,
+        bitwarden_persistent_cli: bool,
+    ) -> SecretSettings {
+        SecretSettings {
+            preferred_backend,
+            bitwarden_persistent_cli,
+            ..SecretSettings::default()
+        }
+    }
+
+    /// Choosing another backend with **Keep the CLI running** left on used to
+    /// leave `bw serve`, and the unlocked vault in its memory, running until
+    /// RustConn quit, the screen locked or the computer suspended. Settings saved
+    /// that way now stop it, as settings saved with the switch off do, and
+    /// `auto_unlock` does not start it again.
+    #[test]
+    fn the_bitwarden_cli_keeps_running_only_while_bitwarden_is_preferred() {
+        assert!(keeps_bitwarden_cli_running(&saved(
+            SecretBackendType::Bitwarden,
+            true
+        )));
+        assert!(!keeps_bitwarden_cli_running(&saved(
+            SecretBackendType::Bitwarden,
+            false
+        )));
+        for other in [
+            SecretBackendType::KeePassXc,
+            SecretBackendType::KdbxFile,
+            SecretBackendType::LibSecret,
+            SecretBackendType::OnePassword,
+            SecretBackendType::Passbolt,
+            SecretBackendType::Pass,
+            SecretBackendType::MacOsKeychain,
+            SecretBackendType::EncryptedFile,
+            SecretBackendType::PortableEncryptedFile,
+            SecretBackendType::ProtonPass,
+        ] {
+            assert!(
+                !keeps_bitwarden_cli_running(&saved(other, true)),
+                "{other:?} preferred, switch on"
+            );
+        }
     }
 }

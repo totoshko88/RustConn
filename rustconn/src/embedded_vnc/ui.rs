@@ -28,86 +28,14 @@ impl EmbeddedVncWidget {
         container.set_hexpand(true);
         container.set_vexpand(true);
 
-        // Create toolbar with clipboard and Ctrl+Alt+Del buttons (right-aligned)
-        let toolbar = GtkBox::new(Orientation::Horizontal, 4);
-        toolbar.add_css_class("embedded-toolbar");
-        toolbar.set_margin_start(6);
-        toolbar.set_margin_end(6);
-        toolbar.set_margin_top(6);
-        toolbar.set_margin_bottom(6);
-        toolbar.set_halign(gtk4::Align::End);
-
-        // Status label for clipboard feedback (hidden by default)
-        let status_label = Label::new(None);
-        status_label.set_visible(false);
-        status_label.set_margin_end(12);
-        status_label.add_css_class("dim-label");
-        toolbar.append(&status_label);
-
-        // Copy button — re-applies the last clipboard text the server pushed.
-        // Insensitive until the server has pushed something, because RFB gives
-        // the client no way to ask for the remote clipboard (see
-        // `EmbeddedVncWidget::remote_clipboard_text`).
-        let copy_button = Button::with_label(&i18n("Copy"));
-        copy_button.set_tooltip_text(Some(&i18n(
-            "Copy remote clipboard to local (waiting for remote data…)",
-        )));
-        copy_button.update_property(&[gtk4::accessible::Property::Label(&i18n(
-            "Copy remote clipboard to local",
-        ))]);
-        copy_button.set_sensitive(false);
-        toolbar.append(&copy_button);
-
-        // Paste button - pastes from local clipboard to remote
-        let paste_button = Button::with_label(&i18n("Paste"));
-        paste_button.set_tooltip_text(Some(&i18n("Paste from local clipboard to remote session")));
-        toolbar.append(&paste_button);
-
-        // Separator
-        let separator = gtk4::Separator::new(Orientation::Vertical);
-        separator.set_margin_start(6);
-        separator.set_margin_end(6);
-        toolbar.append(&separator);
-
-        // Ctrl+Alt+Del button
-        let ctrl_alt_del_button = Button::with_label(&i18n("Ctrl+Alt+Del"));
-        // Flat + accent-coloured text (matches the header Shell button and the RDP
-        // toolbar), not a filled `suggested-action` block that would be the only
-        // filled control in a row of flat buttons.
-        ctrl_alt_del_button.add_css_class("flat");
-        ctrl_alt_del_button.add_css_class("accent");
-        ctrl_alt_del_button.set_tooltip_text(Some(&i18n("Send Ctrl+Alt+Del to remote session")));
-        toolbar.append(&ctrl_alt_del_button);
-
-        // View Only toggle — flips keyboard and pointer forwarding for the live
-        // session. Every input path reads `VncConfig::view_only` at event time,
-        // so the mode takes effect without a reconnect; `connect()` mirrors the
-        // config's flag into the button's active state.
-        let view_only_button = ToggleButton::with_label(&i18n("View Only"));
-        view_only_button.add_css_class("flat");
-        view_only_button.add_css_class("accent");
-        view_only_button.set_tooltip_text(Some(&i18n(
-            "Observe only: block all input to the remote session",
-        )));
-        view_only_button.update_property(&[gtk4::accessible::Property::Label(&i18n("View Only"))]);
-        toolbar.append(&view_only_button);
-
-        // The toolbar is placed in a Revealer inside a GTK Overlay so it
-        // floats over the DrawingArea without consuming vertical space. This
-        // keeps the VNC resolution equal to the full widget size.
-        toolbar.set_visible(true); // visibility controlled by revealer
-        let toolbar_revealer = gtk4::Revealer::new();
-        // Crossfade avoids geometry changes during the transition — SlideDown
-        // causes overlay re-clip and expensive DrawingArea redraws.
-        toolbar_revealer.set_transition_type(gtk4::RevealerTransitionType::Crossfade);
-        toolbar_revealer.set_transition_duration(150);
-        toolbar_revealer.set_reveal_child(false);
-        // Start non-targetable so the overlay does not block input when hidden.
-        toolbar_revealer.set_can_target(false);
-        toolbar_revealer.set_valign(gtk4::Align::Start);
-        toolbar_revealer.set_hexpand(true);
-        toolbar.add_css_class("rdp-toolbar-overlay");
-        toolbar_revealer.set_child(Some(&toolbar));
+        // The floating session toolbar shared with the RDP viewer: Copy,
+        // Paste, View Only and the More menu (Send Ctrl+Alt+Del).
+        let session_toolbar = crate::embedded_session_toolbar::SessionToolbar::vnc();
+        let status_label = session_toolbar.status_label().clone();
+        let copy_button = session_toolbar.copy_button().clone();
+        let paste_button = session_toolbar.paste_button().clone();
+        let ctrl_alt_del_button = session_toolbar.ctrl_alt_del_button().clone();
+        let view_only_button = session_toolbar.view_only_button().clone();
 
         let drawing_area = DrawingArea::new();
         drawing_area.set_hexpand(true);
@@ -125,25 +53,19 @@ impl EmbeddedVncWidget {
         // Overlay: drawing_area fills the space, toolbar floats on top
         let overlay = gtk4::Overlay::new();
         overlay.set_child(Some(&drawing_area));
-        overlay.add_overlay(&toolbar_revealer);
+        overlay.add_overlay(session_toolbar.revealer());
         overlay.set_hexpand(true);
         overlay.set_vexpand(true);
 
         container.append(&overlay);
 
-        // Adaptive toolbar overflow: fold Copy/Paste into a "⋯" popover on
-        // narrow panels/windows, keeping Ctrl+Alt+Del directly visible. The
-        // separator stays in the toolbar as a primary layout element.
-        crate::embedded_toolbar_overflow::ToolbarOverflow::new(
-            &toolbar,
-            vec![copy_button.clone().upcast(), paste_button.clone().upcast()],
-        )
-        .attach(&drawing_area);
+        // Fold Copy and Paste into the More menu once the bar stops fitting.
+        session_toolbar.attach_width_source(&drawing_area);
 
         let toolbar_auto_hide = crate::embedded_toolbar_overflow::ToolbarAutoHide::attach(
             &overlay,
-            &toolbar,
-            &toolbar_revealer,
+            session_toolbar.bar(),
+            session_toolbar.revealer(),
         );
 
         // Reconnect banner (shown when disconnected, at bottom like VTE sessions)
@@ -183,9 +105,8 @@ impl EmbeddedVncWidget {
             status_label,
             copy_button: copy_button.clone(),
             paste_button: paste_button.clone(),
-            ctrl_alt_del_button: ctrl_alt_del_button.clone(),
             view_only_button: view_only_button.clone(),
-            separator,
+            session_toolbar,
             drawing_area,
             cairo_buffer,
             state,
@@ -920,12 +841,10 @@ impl EmbeddedVncWidget {
     /// again would just re-enter this handler.
     fn setup_view_only_button(&self, button: &ToggleButton) {
         let config = self.config.clone();
-        // The input buttons reflect the mode (disabled while View Only is on), so
-        // the operator can see at a glance what the toggle is holding.
-        let input_buttons = [
-            self.paste_button.clone().upcast::<gtk4::Widget>(),
-            self.ctrl_alt_del_button.clone().upcast::<gtk4::Widget>(),
-        ];
+        // The input actions reflect the mode (insensitive while View Only is
+        // on), so the operator can see at a glance what the toggle is holding.
+        // Weak: the toolbar owns this button, and so this closure.
+        let session_toolbar = Rc::downgrade(&self.session_toolbar);
         let on_view_only_changed = self.on_view_only_changed.clone();
 
         button.connect_toggled(move |toggle| {
@@ -933,8 +852,8 @@ impl EmbeddedVncWidget {
             if let Some(cfg) = config.borrow_mut().as_mut() {
                 cfg.view_only = view_only;
             }
-            for widget in &input_buttons {
-                widget.set_sensitive(!view_only);
+            if let Some(toolbar) = session_toolbar.upgrade() {
+                toolbar.set_view_only(view_only);
             }
             if let Some(callback) = on_view_only_changed.borrow().as_ref() {
                 callback(view_only);
@@ -1034,5 +953,27 @@ mod tests {
         assert_eq!(gtk_button_to_vnc_mask(2), 0x02); // Middle
         assert_eq!(gtk_button_to_vnc_mask(3), 0x04); // Right
         assert_eq!(gtk_button_to_vnc_mask(4), 0x00); // Unknown
+    }
+
+    /// The viewer's own View Only button, not the toolbar API, drives the
+    /// More menu: toggling it disables Send Ctrl+Alt+Del and Paste, and
+    /// toggling it back enables them again.
+    #[test]
+    #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
+    fn the_view_only_button_disables_the_menu_input_actions() {
+        if libadwaita::init().is_err() {
+            return;
+        }
+        let widget = EmbeddedVncWidget::new();
+        let toolbar = &widget.session_toolbar;
+        assert!(toolbar.menu_action_enabled("session-toolbar.ctrl-alt-del"));
+
+        widget.view_only_button.set_active(true);
+        assert!(!toolbar.menu_action_enabled("session-toolbar.ctrl-alt-del"));
+        assert!(!toolbar.paste_button().is_sensitive());
+
+        widget.view_only_button.set_active(false);
+        assert!(toolbar.menu_action_enabled("session-toolbar.ctrl-alt-del"));
+        assert!(toolbar.paste_button().is_sensitive());
     }
 }

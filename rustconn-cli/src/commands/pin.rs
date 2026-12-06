@@ -4,7 +4,7 @@ use std::path::Path;
 
 use crate::color;
 use crate::error::CliError;
-use crate::util::{create_config_manager, find_connection};
+use crate::util::{connections_to_edit, create_config_manager, find_connection};
 
 /// Pin a connection to favorites
 ///
@@ -16,9 +16,7 @@ use crate::util::{create_config_manager, find_connection};
 pub(super) fn cmd_pin(config_path: Option<&Path>, name: &str) -> Result<(), CliError> {
     let config_manager = create_config_manager(config_path)?;
 
-    let mut connections = config_manager
-        .load_connections()
-        .map_err(|e| CliError::Config(format!("Failed to load connections: {e}")))?;
+    let (mut connections, loaded) = connections_to_edit(&config_manager)?;
 
     let conn = find_connection(&connections, name)?;
     let conn_id = conn.id;
@@ -44,9 +42,7 @@ pub(super) fn cmd_pin(config_path: Option<&Path>, name: &str) -> Result<(), CliE
 
     target.set_pinned(true, max_order + 1);
 
-    config_manager
-        .save_connections(&connections)
-        .map_err(|e| CliError::Config(format!("Failed to save connections: {e}")))?;
+    loaded.save(&config_manager, &connections)?;
 
     println!(
         "{}Pinned{} connection '{}'.",
@@ -67,9 +63,7 @@ pub(super) fn cmd_pin(config_path: Option<&Path>, name: &str) -> Result<(), CliE
 pub(super) fn cmd_unpin(config_path: Option<&Path>, name: &str) -> Result<(), CliError> {
     let config_manager = create_config_manager(config_path)?;
 
-    let mut connections = config_manager
-        .load_connections()
-        .map_err(|e| CliError::Config(format!("Failed to load connections: {e}")))?;
+    let (mut connections, loaded) = connections_to_edit(&config_manager)?;
 
     let conn = find_connection(&connections, name)?;
     let conn_id = conn.id;
@@ -87,9 +81,7 @@ pub(super) fn cmd_unpin(config_path: Option<&Path>, name: &str) -> Result<(), Cl
 
     target.set_pinned(false, 0);
 
-    config_manager
-        .save_connections(&connections)
-        .map_err(|e| CliError::Config(format!("Failed to save connections: {e}")))?;
+    loaded.save(&config_manager, &connections)?;
 
     println!(
         "{}Unpinned{} connection '{}'.",

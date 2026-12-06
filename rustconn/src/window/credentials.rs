@@ -476,17 +476,22 @@ impl MainWindow {
                                                         error = %e,
                                                         "Failed to save variable to vault"
                                                     );
+                                                    // The value just typed is gone and the
+                                                    // connection did not start: a dialog,
+                                                    // not a toast (gnome-hig.md).
                                                     if let Some(root) = notebook_var.widget().root()
                                                         && let Some(window) =
                                                             root.downcast_ref::<gtk4::Window>()
                                                     {
-                                                        crate::toast::show_toast_on_window(
+                                                        crate::alert::show_error(
                                                             window,
-                                                            &crate::i18n::i18n_f(
-                                                                "Failed to save variable to vault: {}",
-                                                                &[&e],
+                                                            &crate::i18n::i18n(
+                                                                "Variable Not Saved",
                                                             ),
-                                                            crate::toast::ToastType::Error,
+                                                            &crate::i18n::i18n_f(
+                                                                "The value of variable “{}” could not be saved, so the connection was not started: {}. Check the secret backend in Settings, then connect again.",
+                                                                &[&variable_name_owned, &e],
+                                                            ),
                                                         );
                                                     }
                                                     false

@@ -626,25 +626,23 @@ impl MainWindow {
         };
 
         // 4.3: Set tab indicator icon
+        notebook.set_tab_notification(session_id, &icon_name, "");
         if let Some(page) = sessions.borrow().get(&session_id) {
-            page.set_indicator_icon(Some(&gio::ThemedIcon::new(icon_name)));
-            page.set_indicator_tooltip("");
-
             // And `needs-attention`, which is what actually survives.
             //
-            // `indicator-icon` above is one slot that several meanings write
-            // to — split-pane colour, offline, pinned, and this — with a
-            // priority guard between only two of them. So a notification's
-            // icon can be overwritten moments later and the user never learns
-            // anything happened. `needs-attention` is a
-            // separate property nothing else touches, and libadwaita surfaces it in
-            // all three places this UI has: a line under the tab in AdwTabBar (or a
-            // highlighted edge when the tab is scrolled out of view), a dot on the
-            // AdwTabOverview thumbnail, and a dot on the AdwTabButton.
+            // `indicator-icon` above is one slot shared with the split-pane
+            // colour, the offline mark and the View Only eye, and the first two
+            // outrank a notification (`refresh_tab_indicator`), so its icon may
+            // not show at all and the user never learns anything happened.
+            // `needs-attention` is a separate property nothing else touches,
+            // and libadwaita surfaces it in all three places this UI has: a
+            // line under the tab in AdwTabBar (or a highlighted edge when the
+            // tab is scrolled out of view), a dot on the AdwTabOverview
+            // thumbnail, and a dot on the AdwTabButton.
             //
-            // Cleared in the notebook's selected-page handler, not here: libadwaita
-            // does not clear it on selection, and the point is that it outlives the
-            // moment.
+            // Cleared by `TerminalNotebook::acknowledge_tab` when the tab is
+            // selected, not here: libadwaita does not clear it on selection,
+            // and the point is that it outlives the moment.
             page.set_needs_attention(true);
         }
 

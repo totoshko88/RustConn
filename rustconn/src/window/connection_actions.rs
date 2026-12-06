@@ -164,14 +164,20 @@ impl MainWindow {
                 return;
             };
 
-            // Walk up to root group to find the sync-enabled ancestor
+            // Walk up to root group to find the sync-enabled ancestor. A cycle
+            // of parents, which the sidebar shows (see `tree_order`), has no
+            // root: the selected group is used, as when a parent is missing.
             let root_group_id = {
                 let Ok(state_ref) = state_clone.try_borrow() else {
                     return;
                 };
                 let groups = state_ref.list_groups();
+                let mut seen = std::collections::HashSet::new();
                 let mut current_id = group_id;
                 loop {
+                    if !seen.insert(current_id) {
+                        break group_id;
+                    }
                     if let Some(group) = groups.iter().find(|g| g.id == current_id) {
                         if group.parent_id.is_none() {
                             break current_id;
@@ -606,9 +612,9 @@ impl MainWindow {
                 dialog.present();
             }
         });
-        // Only enable inside a sandbox (snap or Flatpak), where CLI tools are
-        // downloaded into the app's writable data dir.
-        flatpak_components_action.set_enabled(rustconn_core::is_sandboxed());
+        // Only enable where managed installs are available: a sandbox (snap or
+        // Flatpak) or native Linux (EC-3a).
+        flatpak_components_action.set_enabled(rustconn_core::can_install_here());
         window.add_action(&flatpak_components_action);
 
         // SSH Tunnels action — opens the standalone tunnel manager window

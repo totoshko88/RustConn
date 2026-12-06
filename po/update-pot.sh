@@ -64,10 +64,29 @@ xgettext \
     --output="${POTFILE}" \
     rustconn/assets/io.github.totoshko88.RustConn.desktop
 
-# Extract from metainfo XML (AppStream)
-if command -v itstool &> /dev/null; then
-    itstool -i /usr/share/its/appdata.its -o "${POTFILE}" \
-        rustconn/assets/io.github.totoshko88.RustConn.metainfo.xml 2>/dev/null || true
+# Extract from metainfo XML (AppStream) into a template of its own, then merge.
+#
+# `itstool -o` writes a whole template and has no mode that adds to one, so
+# pointing it at "${POTFILE}" replaced every string the two xgettext runs above
+# had extracted with the metainfo ones alone, and the next msgmerge would have
+# marked every code string obsolete in every catalogue. That never happened
+# only because no machine that regenerates the template has both itstool and
+# these ITS rules. `--use-first` keeps the xgettext header, which carries the
+# package name and version.
+ITS_RULES=/usr/share/its/appdata.its
+if command -v itstool &> /dev/null && [ -f "${ITS_RULES}" ]; then
+    METAINFO_POT="${POTFILE}.metainfo"
+    if itstool -i "${ITS_RULES}" -o "${METAINFO_POT}" \
+        rustconn/assets/io.github.totoshko88.RustConn.metainfo.xml 2>/dev/null; then
+        if msgcat --use-first -o "${POTFILE}.merged" "${POTFILE}" "${METAINFO_POT}"; then
+            mv "${POTFILE}.merged" "${POTFILE}"
+        else
+            echo "Warning: msgcat failed; the metainfo strings were not merged" >&2
+        fi
+    else
+        echo "Warning: itstool failed; the metainfo strings were not extracted" >&2
+    fi
+    rm -f "${METAINFO_POT}" "${POTFILE}.merged"
 fi
 
 echo "Generated ${POTFILE}"

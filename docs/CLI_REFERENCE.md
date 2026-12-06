@@ -1,6 +1,6 @@
 # RustConn CLI Reference
 
-**Version 0.26.9** | Command-line interface for RustConn connection management
+**Version 0.27.0** | Command-line interface for RustConn connection management
 
 The `rustconn-cli` binary provides headless connection management from the terminal. It shares the same configuration files as the GUI (`~/.config/rustconn/`), so changes made in either tool are immediately visible to the other. The default build is the minimal headless path; desktop/client-launch and secret-management commands are enabled with optional features.
 
@@ -14,6 +14,8 @@ For the main user guide, see [USER_GUIDE.md](USER_GUIDE.md).
 |----------------|------------|
 | Native (deb/rpm/AUR) | `rustconn-cli` is installed alongside `rustconn` |
 | Flatpak | `flatpak run --command=rustconn-cli io.github.totoshko88.RustConn [command]` |
+| Snap | `rustconn.rustconn-cli [command]` |
+| macOS (Homebrew) | `rustconn-cli` is installed alongside `rustconn` |
 
 For Flatpak, create a shell alias to save typing (see [Flatpak Usage](#flatpak-usage) below).
 
@@ -23,15 +25,15 @@ For Flatpak, create a shell alias to save typing (see [Flatpak Usage](#flatpak-u
 |-------------|----------|
 | `--no-default-features` | Headless management commands only: config, list/show, add/update/delete, import/export, groups, tags, templates, clusters, variables, sync metadata, stats, shell completions |
 | Default (`keepass-verify`) | The headless commands above **plus** `secret verify-keepass` (including `--yubikey`), which only shells out to `keepassxc-cli` and needs no system keyring |
-| `client-launch` | Optional launch paths such as `connect` and desktop file-manager integration |
+| `client-launch` | Optional launch paths: `connect`, `report`, and the desktop file-manager mode of `sftp` |
 | `secret-management` | The keyring-backed `secret` commands (`get`/`set`/`delete`/`status`) and system keyring support (`oo7` / Keychain); implies `keepass-verify` |
-| `full` | `client-launch` + `secret-management` |
+| `full` (same as `desktop-integration`) | `client-launch` + `secret-management`; what the packaged builds use |
 
 ---
 
 ## GUI Startup Flags
 
-The GUI binary (`rustconn`) accepts startup flags:
+The GUI binary (`rustconn`) accepts startup flags, files and links:
 
 ```bash
 rustconn --shell                        # Open local shell on startup
@@ -39,11 +41,14 @@ rustconn --connect "My Server"          # Connect by name (case-insensitive)
 rustconn --connect 550e8400-...         # Connect by UUID
 rustconn file.rdp                       # Open and connect from an .rdp file
 rustconn file.vv                        # Open a virt-viewer .vv file
+rustconn telnet://192.0.2.10:32769      # Open a link in Quick Connect (also vnc://, rdp://)
 rustconn --version                      # Print version (also -V)
 rustconn --help                         # Print usage (also -h)
 ```
 
-These flags override the startup action configured in Settings.
+These flags override the startup action configured in Settings. If RustConn is already running, `--shell`, `--connect`, files and links open in its window instead of starting a second instance; `--version`, `--help` and argument errors (a missing file, `--connect` without a name) still print in the terminal that ran the command, the errors with exit status 1.
+
+A link opens Quick Connect with the protocol, host, port and user name filled in and connects only when you press **Connect**. The link forms, default ports and how to make RustConn the handler for them are in the User Guide's [Opening Links](USER_GUIDE.md#opening-links).
 
 ---
 
@@ -77,12 +82,12 @@ Most commands accept a connection by name or UUID. The lookup order is:
 1. Exact name match
 2. UUID match
 3. Case-insensitive name match
-4. Prefix match (e.g. `"Prod"` matches `"Production DB"`)
-5. If no match is found, fuzzy substring suggestions are shown
+4. Prefix match, case-insensitive (e.g. `"Prod"` matches `"Production DB"`). A prefix that matches more than one connection is an error that lists the matches
+5. If nothing matches, up to five connections whose names contain the text are suggested. The text must appear in the name as typed (case aside), so a misspelling gets no suggestion
 
 ```
-$ rustconn-cli show "prodction"
-Error: Connection not found: 'prodction'. Did you mean: Production DB, Production Web?
+$ rustconn-cli show "db"
+Error: Connection not found: 'db'. Did you mean: Production DB, Staging DB?
 ```
 
 ---
@@ -99,7 +104,7 @@ Commands that list or display data support three output formats:
 
 When stdout is not a terminal (piped or redirected) **and no `--format` was given**, the format automatically switches from `table` to `json` for scripting convenience. An **explicit** `--format` value is always honoured verbatim: `--format table` stays a table even in a pipe (so `rustconn-cli list --format table | grep` keeps working), and `--format json`/`--format csv` are emitted as asked. Long table output is paged through `less` when available.
 
-Commands supporting `--format`: `list`, `show`, `test`, `stats`, `group list`, `group show`, `snippet list`, `template list`, `cluster list`, `var list`, `smart-folder list`, `dynamic-folder list`, `recording list`, `sync list`, `history list`, `tag list`, `monitor metrics`.
+Commands supporting `--format`: `list`, `show`, `test`, `report`, `stats`, `group list`, `group show`, `snippet list`, `template list`, `cluster list`, `var list`, `smart-folder list`, `dynamic-folder list`, `recording list`, `sync list`, `history list`, `tag list`, `monitor metrics`. (`export` and `import` take `--format` too, but there it names the file format.)
 
 ---
 
@@ -109,7 +114,7 @@ Commands supporting `--format`: `list`, `show`, `test`, `stats`, `group list`, `
 |------|---------|
 | `0` | Success |
 | `1` | General error (configuration, validation, I/O, export, import) |
-| `2` | Connection failure (test failed, connection not found, connection error) |
+| `2` | Connection failure (test failed, connection not found, connection error, nothing to test in `test --group`) |
 
 ---
 
@@ -144,6 +149,7 @@ Options:
 | `--name` | `-n` | Connection name (required, unless `--from-file`) |
 | `--host` | `-H` | Hostname, IP, or device path; for `-P k8s` the pod name (required, unless `--from-file`, `--pod` or `--busybox`) |
 | `--from-file` | — | Bulk-add connections from a YAML or JSON file, or `-` for stdin (see [Bulk add](#bulk-add-from-a-file)). Mutually exclusive with `--name`/`--host` |
+| `--print-id` | — | Print only the new connection's UUID and a newline on stdout, for scripts (`id=$(rustconn-cli add … --print-id)`); the confirmation and the group feedback go to stderr. Not with `--from-file` |
 | `--port` | `-p` | Port number (defaults: SSH=22, RDP=3389, VNC=5900, Telnet=23, WinRM=5985). A Web connection takes its port from the URL (`http` 80, `https` 443 unless the URL names one); `--port` only counts for a URL without a scheme or port. A Zero Trust connection has no port: the provider's CLI reaches the resource |
 | `--protocol` | `-P` | Protocol: `ssh`, `rdp`, `vnc`, `spice`, `sftp`, `telnet`, `winrm`, `serial`, `mosh`, `kubernetes`/`k8s`, `zerotrust`/`zt`, `web` (default: `ssh`) |
 | `--user` | `-u` | Username |
@@ -187,6 +193,8 @@ Options:
 | `--resolution` | — | RDP resolution (e.g. `1920x1080`) |
 | `--color-depth` | — | RDP color depth: 8, 15, 16, 24, or 32 |
 | `--disable-nla` | — | Disable Network Level Authentication (RDP only) |
+| `--kerberos` | — | Sign in to NLA (CredSSP) with Kerberos instead of NTLM, as Active Directory *Protected Users* accounts require (RDP only). Needs NLA and the server's DNS name, not an IP address; see [Kerberos Authentication](USER_GUIDE.md#kerberos-authentication-protected-users) |
+| `--kdc-address` | — | KDC for `--kerberos`: a domain controller or an MS-KKDCP proxy, e.g. `dc1.example.com`, `tcp://dc1.example.com:88` or `https://gw.example.com/KdcProxy`. Empty leaves it to the KDC discovery order. Checked when the connection is saved |
 | `--keyboard-layout` | — | RDP keyboard layout override (Windows KLID) |
 | `--audio-redirect` | — | Enable audio redirection (RDP only; shorthand for `--audio-mode local`) |
 | `--audio-mode` | — | Where RDP session audio is played: `local`, `remote`, or `none` (RDP only). Preferred over `--audio-redirect` |
@@ -334,7 +342,7 @@ host stays empty. The rules are the GUI editor's: without `--busybox` a pod is
 required, and `--busybox` cannot be combined with `--pod`, `-H` or `--container`.
 A Kubernetes flag on any other protocol is an error.
 
-**Zero Trust examples:**
+#### Zero Trust examples
 
 ```bash
 # AWS SSM (the --host must be an EC2 instance ID, validated at add time)
@@ -400,7 +408,7 @@ Zero Trust provider flags:
 echo "s3cret" | rustconn-cli add -n "Prod" -H prod.example.com -u admin --password-stdin
 ```
 
-The connection's password source is set to `Vault`, so a later connect reads the credential back. This flag requires a build with the `secret-management` feature (the `full`/`desktop-integration` feature sets enable it); without it the command fails and names the feature rather than dropping the password. To set or change a password on an existing connection, use [`secret set`](#secret--manage-credentials).
+The connection's password source is set to `Vault`, so a later connect reads the credential back. This flag requires a build with the `secret-management` feature (the `full`/`desktop-integration` feature sets enable it); without it the command fails and names the feature rather than dropping the password. To set or change a password on an existing connection, use [`secret set`](#secret--manage-secret-backends).
 
 #### Bulk add from a file
 
@@ -702,6 +710,7 @@ Output is prefixed with `[connection name]`. The exit status is non-zero unless 
 ```bash
 rustconn-cli test "Server" [--timeout 10] [-f table|json|csv]
 rustconn-cli test all [--timeout 10] [-f table|json|csv]
+rustconn-cli test --group "Group" [--timeout 10] [-f table|json|csv]
 ```
 
 ```bash
@@ -710,7 +719,10 @@ rustconn-cli test all                        # Test all connections
 rustconn-cli test all --timeout 5            # Custom timeout (seconds, default: 10)
 rustconn-cli test all --format json          # Structured JSON with pass_rate and latency
 rustconn-cli test "My Server" --format csv   # CSV output
+rustconn-cli test --group "Production"       # Test the connections of one group
 ```
+
+`--group` (`-g`) takes the place of the connection name; give one or the other. It selects the connections the way `list --group` does: the first group whose name matches, case-insensitively, and the connections directly in it, not those of its sub-groups. The output, `--timeout`, `--format` and the exit codes are those of `test all`. A group that does not exist, or that has no connections of its own, is an error with exit code `2`, as for an unknown connection.
 
 What `test` probes depends on the connection:
 
@@ -811,7 +823,7 @@ A format that cannot hold some connections skips them and prints one line,
 | `ssh-config` | OpenSSH config format |
 | `remmina` | Remmina `.remmina` files |
 | `asbru` | Asbru-CM YAML |
-| `royal-ts` | Royal TS JSON (`.rtsz`) |
+| `royal-ts` | Royal TS XML document (`.rtsz`) — SSH, RDP and VNC; other protocols are skipped |
 | `moba-xterm` | MobaXterm sessions (`.mxtsessions`) — exports SSH, SFTP, RDP, VNC, Telnet, Serial, MOSH and Web (as a Browser session); SPICE, Zero Trust and Kubernetes are skipped |
 | `secure-crt` | SecureCRT session format (`.ini` directory) |
 | `rdp-file` | Microsoft Remote Desktop files (`.rdp` directory, one file per connection) — RDP connections only, everything else is skipped |
@@ -855,9 +867,13 @@ rustconn-cli import -f ssh-config --dry-run file     # Preview without saving
 
 An entry that fails validation (no name or host, port 0, a jump host missing from the import, a group with no name, a snippet with no name or command) is still imported unchanged and printed as a warning. The warnings carry no host, user or password.
 
-The `--auto` flag scans default locations (`~/.config/asbru-cm/`, `~/.local/share/remmina/`, `~/.ssh/config`) and imports from all detected sources. Duplicates (same name + host) are skipped.
+The `--auto` flag scans default locations (`~/.config/asbru/` and the older `~/.config/pac/`, `~/.local/share/remmina/`, `~/.ssh/config` and `~/.ssh/config.d/`) and imports from all detected sources. `-f` is still required with `--auto`, but its value is not used. Duplicates (same name + host) are skipped, with or without `--auto`.
 
-Additional import formats: `rdp` (Microsoft RDP files), `rdm` (Remote Desktop Manager), `virt-viewer` (`.vv` files), `libvirt` (GNOME Boxes / virsh XML), `secure-crt` (SecureCRT `.ini` session directory), `putty` (PuTTY / KiTTY sessions exported from the Windows Registry as `.reg`), `mremoteng` (mRemoteNG `confCons.xml`; a fully encrypted file is refused with an error). Passwords are never included in import/export files — re-enter them after importing.
+Imported groups are merged into the saved ones, with or without `--auto`. An imported group becomes the saved group with the same id (a native export imported again) or, failing that, the saved group with the same name under the same parent: two top-level groups match by name, two subgroups only inside the same group, so the SecureCRT folders `SiteA/Routers` and `SiteB/Routers` stay two groups. Any other group is added; `New groups added` counts only these. A matched group is not changed, and its settings apply to the imported connections placed in it as to its other members: an imported connection with no jump host of its own goes through the group's jump host unless its **Network Mode** is *Direct* (see [Network Mode and Where a Jump Host Comes From](USER_GUIDE.md#network-mode-and-where-a-jump-host-comes-from) and [SSH Key Inheritance](USER_GUIDE.md#ssh-key-inheritance)). The summary lists, under `Saved groups that received imported connections`, each saved group that imported connections went to, by its path and with how many it received. A connection placed in a group that the import added inside a saved group counts for that saved group, since it inherits from it too. `--dry-run` prints the same list and saves nothing, so you can see which saved groups, and so which jump hosts, the sessions of a file would join before you import it.
+
+Before 0.27.0, `rustconn-cli import` skipped an imported group whenever a group with the same name was already saved or imported, wherever it was. The connections of a skipped group then show as ungrouped and its subgroups as top-level groups, and importing the same file again does not repair this: the connections are skipped as duplicates, and the missing groups are added empty. Delete the groups and connections of the old import, then import the file again.
+
+Additional import formats: `rdp` (Microsoft RDP files), `rdm` (Remote Desktop Manager), `virt-viewer` (`.vv` files), `libvirt` (GNOME Boxes / virsh XML), `secure-crt` (SecureCRT `.ini` session directory), `putty` (PuTTY / KiTTY sessions exported from the Windows Registry as `.reg`), `mremoteng` (mRemoteNG `confCons.xml`; a fully encrypted file is refused with an error), `asbru` (an Asbru-CM YAML file). `rustconn-cli import` stores no passwords, even from the files that carry them (a Remote Desktop Manager export with credentials, `.vv` and libvirt files): re-enter them after importing, or import such a file in the GUI, which puts them in the secret backend. Exports never contain a password.
 
 MobaXterm import maps SSH, SFTP, RDP, VNC, Telnet, Serial, MOSH and Browser (→ Web) session types. Rsh/Rlogin is imported as Telnet, and FTP as SFTP (RustConn has no FTP client, so check the port — SFTP uses 22 — and credentials before connecting). Session types with no RustConn equivalent (XDMCP, file browser, local shell, AWS S3, WSL) are reported as skipped. A Serial session keeps its baud rate and framing but carries the Windows COM port name verbatim, so retarget it to a `/dev/tty*` path before connecting.
 
@@ -968,7 +984,7 @@ With no terminal on stdin and no `--force`, `snippet run --execute` exits with a
 | `group show <name>` | Show group details, child groups, and connections (`--format`) |
 | `group create` | Create a group (`--name`, `--parent`, `--description`, `--icon`, `--offer-as-jump-host`) |
 | `group edit <name>` | Edit group properties (`--new-name`, `--parent`, `--description`, `--icon`, `--ssh-key-path`, `--ssh-auth-method`, `--ssh-proxy-jump`, `--ssh-agent-socket`, `--offer-as-jump-host`, `--kdbx-path`, `--add-expect-rule`, `--clear-expect-rules`, `--add-post-login-script`, `--clear-post-login-scripts`, `--username-prompt`, `--password-prompt`). Passing an empty value to `--ssh-proxy-jump` or `--ssh-agent-socket` clears the setting. |
-| `group delete <name>` | Delete a group |
+| `group delete <name>` | Delete a group (`--cascade`, `--force`); see below |
 | `group add-connection` | Add connection to group (`-g group -c connection`) |
 | `group remove-connection` | Remove connection from group (`-g group -c connection`) |
 
@@ -993,9 +1009,13 @@ rustconn-cli group edit "Bastions" --offer-as-jump-host true
 rustconn-cli group add-connection -g "Production" -c "Web-01"
 rustconn-cli group remove-connection -g "Production" -c "Web-01"
 rustconn-cli group delete "Old Group"
+rustconn-cli group delete "Old Group" --cascade           # Asks, then trashes the whole tree
+rustconn-cli group delete "Old Group" --cascade --force   # No prompt, for scripts
 ```
 
 Groups support hierarchical nesting via `--parent`.
+
+`group delete <name>` moves the group to the trash. Its connections stay and become ungrouped, and its child groups move up to the group's parent (to the top level when it has none). With `--cascade` the group, every group beneath it and every connection in those groups go to the trash. The command first prints how many sub-groups and connections that is and asks for confirmation; `--force` skips the question. Without a terminal and without `--force`, `--cascade` refuses with an error and deletes nothing. `--force` is accepted only together with `--cascade`.
 
 ### template — Manage connection templates
 
@@ -1247,14 +1267,16 @@ Supported shells: `bash`, `zsh`, `fish`, `elvish`, `powershell`.
 
 ```bash
 rustconn-cli codec download-h264                          # Prints URL, target path and licence; downloads nothing
-rustconn-cli codec download-h264 --accept-cisco-license   # Downloads, verifies SHA-256, caches
+rustconn-cli codec download-h264 --accept-cisco-license   # Downloads, verifies SHA-256, stores it
 ```
 
 The embedded RDP client only accepts Cisco's own published OpenH264 binary, so a
 distribution's `libopenh264` is refused. Without `--accept-cisco-license` the
 command only explains what it would do. With it, the pinned binary is downloaded
 from `ciscobinary.openh264.org`, checked against its SHA-256 and stored in the
-user cache (`~/.cache/rustconn/openh264/`). If a valid copy is already there,
+user data directory (`~/.local/share/rustconn/openh264/`, on macOS
+`~/Library/Application Support/rustconn/openh264/`), where a cache cleaner does
+not remove it. If a valid copy is already there,
 nothing is downloaded. Supported on x86_64, aarch64 and armv7 Linux and on
 x86_64 and aarch64 macOS; other platforms exit with an error. The GUI has the
 same action under **Settings → Connection → Media Codecs**.
@@ -1419,14 +1441,17 @@ rustconn-cli monitor metrics "Server"                # Show current config
 rustconn-cli monitor metrics "Server" --format json  # JSON output
 ```
 
----
+### report — Collect a read-only device report over SSH
 
-## Device Reports
+Available only when `rustconn-cli` is built with `--features client-launch` or
+`--features full`.
 
 `rustconn-cli report <kind> [CONNECTION…] [--tag TAG] [--group GROUP] [--format table|json|csv]`
 runs one read-only `show` command on every selected SSH connection, parses
 each host's output into rows and prints all hosts as one document. The first
-column is always `connection`. Available kinds:
+column is always `connection`. Name the connections (names, UUIDs or name
+prefixes; duplicates collapse), or give `--tag` or `--group` instead, which
+are used only when no names are given. Available kinds:
 
 | Kind | Command | Rows |
 |------|---------|------|

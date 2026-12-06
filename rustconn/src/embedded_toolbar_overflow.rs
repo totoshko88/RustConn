@@ -1,13 +1,15 @@
-//! Adaptive toolbar overflow for embedded protocol viewers.
+//! Adaptive toolbar overflow and auto-hide for embedded protocol viewers.
 //!
-//! Embedded RDP/VNC/SPICE widgets build a horizontal `embedded-toolbar`
-//! [`gtk4::Box`]; the embedded Web viewer builds an equivalent navigation
-//! toolbar. In a narrow split panel — or a small/narrow application window —
-//! that toolbar clips. [`ToolbarOverflow`] watches the viewer's width and, once
-//! the toolbar no longer fits, folds the *secondary* actions into a "⋯" overflow
-//! [`gtk4::MenuButton`] popover while the *primary* actions (Fit resolution,
-//! Ctrl+Alt+Del; Back/Forward/Reload and the URL bar for Web) stay directly
-//! reachable.
+//! [`ToolbarAutoHide`] reveals and hides the floating toolbar of every embedded
+//! viewer — RDP, VNC and Web. The RDP and VNC bar itself, with its own folding
+//! into the More menu, is [`SessionToolbar`](crate::embedded_session_toolbar::SessionToolbar).
+//!
+//! [`ToolbarOverflow`] serves the embedded Web viewer's navigation toolbar. In
+//! a narrow split panel — or a small/narrow application window — that toolbar
+//! clips. [`ToolbarOverflow`] watches the viewer's width and, once the toolbar
+//! no longer fits, folds the *secondary* actions into a "⋯" overflow
+//! [`gtk4::MenuButton`] popover while the *primary* actions
+//! (Back/Forward/Reload and the URL bar) stay directly reachable.
 //!
 //! "No longer fits" is *measured*, not guessed. Each viewer used to pass a
 //! hand-tuned pixel breakpoint, and all three were stale: `ToolbarAutoHide`
@@ -41,7 +43,7 @@ use rustconn_core::config::SessionToolbarHandlePosition;
 /// Logical `Start`/`End`; the handle's direction is pinned to LTR at attach time
 /// (see [`ToolbarAutoHide::attach`]) so "top left" stays on the left in a
 /// right-to-left locale, where a bare Start would swap to the right.
-fn handle_halign(position: SessionToolbarHandlePosition) -> gtk4::Align {
+pub(crate) fn handle_halign(position: SessionToolbarHandlePosition) -> gtk4::Align {
     match position {
         SessionToolbarHandlePosition::TopCentre | SessionToolbarHandlePosition::BottomCentre => {
             gtk4::Align::Center
@@ -189,7 +191,7 @@ impl ToolbarOverflow {
             return;
         }
 
-        // `width` is the viewer's width, which the toolbar spans; its own
+        // `width` is the viewer's width, the most the toolbar can take; its own
         // margins are inside that number and unavailable to the children.
         let available_px = width - self.toolbar.margin_start() - self.toolbar.margin_end();
         let needed_px = self.expanded_natural_px();
@@ -334,10 +336,12 @@ impl ToolbarAutoHide {
         // The GNOME HIG minimum tap target, stated here rather than in CSS so
         // there is one number to find. The stylesheet only paints the handle.
         reveal_button.set_size_request(TOUCH_TARGET_PX, TOUCH_TARGET_PX);
-        // Top-CENTRE is the default. The session toolbar reveals as a full-width
-        // strip across the top edge, so its handle belongs at the centre of that
-        // edge where users look for it. That is safe because the split adapter's pane
-        // controls (close / detach / reconnect) no longer share the top edge —
+        // Top-CENTRE is the default. The session toolbar reveals along the top
+        // edge (across all of it in the Web viewer, on the handle's side in RDP
+        // and VNC),
+        // and users look for its handle at the centre of that edge. That is safe
+        // because the split adapter's pane controls (close / detach / reconnect)
+        // no longer share the top edge —
         // they were moved to the vertical centre of the RIGHT edge (see
         // `panel_corner_buttons_autohide` in split_view/adapter.rs) precisely so
         // the top edge is the session toolbar's alone, in both split and
@@ -558,8 +562,8 @@ impl ToolbarAutoHide {
     /// place means a new reveal path cannot reintroduce that.
     ///
     /// While hidden the revealer must be pass-through: it is an overlay child
-    /// spanning the top of the viewer, and otherwise it would swallow input
-    /// meant for the remote desktop or the web page beneath it.
+    /// on an edge of the viewer, and otherwise it would swallow input meant
+    /// for the remote desktop or the web page beneath it.
     fn update_reveal_button(&self) {
         let toolbar_visible = self.revealer.reveals_child();
         self.reveal_button
@@ -640,4 +644,78 @@ pub(crate) fn contains_active_menu(widget: &Widget) -> bool {
         }
     }
     false
+}
+
+#[cfg(test)]
+mod tests {
+    use gtk4::prelude::*;
+
+    /// The overlay a viewer's floating toolbar sits in, and the toolbar's revealer.
+    fn floating_toolbar(viewer: &gtk4::Box) -> (gtk4::Overlay, gtk4::Revealer) {
+        let overlay = viewer
+            .first_child()
+            .and_downcast::<gtk4::Overlay>()
+            .expect("a viewer's first child is the overlay over its drawing area");
+        let mut child = overlay.first_child();
+        while let Some(widget) = child {
+            child = widget.next_sibling();
+            if let Ok(revealer) = widget.downcast::<gtk4::Revealer>() {
+                return (overlay, revealer);
+            }
+        }
+        panic!("the viewer's overlay holds no toolbar revealer");
+    }
+
+    /// A click beside the session toolbar's buttons belongs to the remote
+    /// desktop. While the toolbar is shown its revealer is targetable, and GTK
+    /// hands it every click inside its allocation that misses a button, so the
+    /// revealer must be no wider than the toolbar needs, in the RDP and the VNC
+    /// viewer alike. Only a manual click shows the click itself reaching the
+    /// session; this pins the geometry that decides where it goes.
+    #[test]
+    #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
+    fn the_session_toolbar_leaves_the_rest_of_its_edge_to_the_remote_desktop() {
+        const WIDTH: i32 = 1600;
+        const HEIGHT: i32 = 900;
+        if libadwaita::init().is_err() {
+            return;
+        }
+        let rdp = crate::embedded_rdp::EmbeddedRdpWidget::new();
+        let vnc = crate::embedded_vnc::EmbeddedVncWidget::new();
+        let mut too_wide = Vec::new();
+        for (name, viewer) in [("RDP", rdp.widget()), ("VNC", vnc.widget())] {
+            let (overlay, revealer) = floating_toolbar(viewer);
+            let toolbar = revealer.child().expect("the revealer holds the toolbar");
+            // Shown, as when a click beside it can go astray. An unmapped
+            // revealer skips the crossfade and reveals its child at once.
+            revealer.set_reveal_child(true);
+            viewer.measure(gtk4::Orientation::Horizontal, -1);
+            viewer.measure(gtk4::Orientation::Vertical, WIDTH);
+            viewer.allocate(WIDTH, HEIGHT, -1, None);
+            assert_eq!(
+                overlay.width(),
+                WIDTH,
+                "{name}: the viewer is laid out at the test width"
+            );
+            // What the toolbar needs, its margins included.
+            let (_, needed, _, _) = toolbar.measure(gtk4::Orientation::Horizontal, -1);
+            assert!(
+                (1..WIDTH).contains(&needed),
+                "{name}: the test width leaves room beside the toolbar ({needed} px)"
+            );
+            let strip = revealer
+                .compute_bounds(&overlay)
+                .expect("the revealer is laid out in the overlay");
+            if f64::from(strip.width()) > f64::from(needed) + 0.5 {
+                too_wide.push(format!(
+                    "{name}: {} px for a {needed} px toolbar",
+                    strip.width()
+                ));
+            }
+        }
+        assert!(
+            too_wide.is_empty(),
+            "the toolbar's strip must not reach past the toolbar into the remote desktop: {too_wide:?}"
+        );
+    }
 }

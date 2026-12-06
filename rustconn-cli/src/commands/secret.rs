@@ -997,15 +997,31 @@ pub fn cmd_secret(config_path: Option<&Path>, subcmd: SecretCommands) -> Result<
     }
 }
 
+/// How long `secret status` waits for one CLI's `--version`.
+#[cfg(feature = "secret-management")]
+const CLI_VERSION_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
+
 /// Prints one `secret status` line for a CLI: its `--version` output, or "Not
 /// installed" when it cannot be run. `label` carries the column padding.
+///
+/// `program` is looked up on the GUI's extended PATH, so a CLI RustConn
+/// installed itself is found too. A CLI that does not answer within
+/// [`CLI_VERSION_TIMEOUT`] is reported as not installed rather than hanging
+/// the command.
 #[cfg(feature = "secret-management")]
 fn print_cli_version(label: &str, program: &str, first_line_only: bool) {
-    match std::process::Command::new(program)
+    let waited = std::process::Command::new(program)
+        .env("PATH", rustconn_core::cli_download::get_extended_path())
         .arg("--version")
-        .output()
-    {
-        Ok(output) if output.status.success() => {
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .and_then(|child| {
+            rustconn_core::proc::wait_bounded(child, CLI_VERSION_TIMEOUT, "secret status --version")
+        });
+    match waited {
+        Ok(rustconn_core::proc::Waited::Exited(output)) if output.status.success() => {
             let stdout = String::from_utf8_lossy(&output.stdout);
             let version = if first_line_only {
                 stdout.lines().next().unwrap_or("")
@@ -1018,28 +1034,40 @@ fn print_cli_version(label: &str, program: &str, first_line_only: bool) {
     }
 }
 
+/// The `secret status` text for an answer of the keyring's availability probe.
+#[cfg(feature = "secret-management")]
+fn keyring_status(availability: &rustconn_core::secret::BackendAvailability) -> &'static str {
+    use rustconn_core::secret::BackendAvailability;
+    match availability {
+        BackendAvailability::Available => "Available ✓",
+        BackendAvailability::ServiceUnavailable => "Not available (no keyring service responding)",
+        BackendAvailability::ClientMissing => "Not installed",
+    }
+}
+
 #[cfg(feature = "secret-management")]
 fn cmd_secret_status(config_path: Option<&Path>) -> Result<(), CliError> {
-    use rustconn_core::secret::KeePassStatus;
+    use rustconn_core::secret::{KeePassStatus, SecretBackend};
 
     println!("Secret Backend Status");
     println!("=====================\n");
 
-    // On macOS the keyring backend is the system Keychain (Security.framework),
-    // which is always present; `secret-tool` is the Linux libsecret client.
-    if cfg!(target_os = "macos") {
-        println!("Keyring (Keychain):   Available ✓");
-    } else {
-        let libsecret_available = rustconn_core::which::is_available("secret-tool");
-        println!(
-            "Keyring (libsecret):  {}",
-            if libsecret_available {
-                "Available ✓"
-            } else {
-                "Not available (secret-tool not found)"
-            }
-        );
-    }
+    // The keyring backend's own availability probe, the check Settings ▸
+    // Secrets makes: the system Keychain on macOS, elsewhere a Secret Service
+    // answering on D-Bus. RustConn reaches that service in process through
+    // oo7, so whether `secret-tool` is installed says nothing about it.
+    #[cfg(target_os = "macos")]
+    let (label, keyring) = (
+        "Keyring (Keychain):   ",
+        rustconn_core::secret::MacOsKeychainBackend::new(),
+    );
+    #[cfg(not(target_os = "macos"))]
+    let (label, keyring) = (
+        "Keyring (libsecret):  ",
+        rustconn_core::secret::LibSecretBackend::new("rustconn"),
+    );
+    let availability = secret_runtime()?.block_on(keyring.availability());
+    println!("{label}{}", keyring_status(&availability));
 
     let keepass_status = KeePassStatus::detect();
     if keepass_status.keepassxc_installed {
@@ -1483,7 +1511,8 @@ fn cmd_secret_get(
 }
 
 /// Stores a connection's credential in the resolved backend, under the GUI's
-/// vault key, and prints the one-line confirmation.
+/// vault key, and returns the one-line confirmation for the caller to print
+/// (`add --print-id` sends it to stderr).
 ///
 /// This is the single store path shared by `secret set` and `add
 /// --password-stdin`, so a password provisioned at `add` time lands exactly
@@ -1509,7 +1538,7 @@ pub(super) fn store_connection_credentials_in_backend(
     connection: &rustconn_core::models::Connection,
     username_value: &str,
     password_value: secrecy::SecretString,
-) -> Result<(), CliError> {
+) -> Result<String, CliError> {
     use rustconn_core::config::SecretBackendType;
     use rustconn_core::secret::KeePassStatus;
     let user_note = user_note(username_value);
@@ -1536,11 +1565,10 @@ pub(super) fn store_connection_credentials_in_backend(
             rt.block_on(backend.store(&keys.primary, &creds))
                 .map_err(|e| CliError::Secret(format!("Keyring error: {e}")))?;
 
-            println!(
+            Ok(format!(
                 "Stored credentials for '{}' in Keyring{user_note}",
                 connection.name
-            );
-            Ok(())
+            ))
         }
         SecretBackendType::KdbxFile | SecretBackendType::KeePassXc => {
             if !settings.secrets.kdbx_enabled {
@@ -1571,12 +1599,11 @@ pub(super) fn store_connection_credentials_in_backend(
                 CliError::Secret(format!("KeePass error in '{}': {e}", kdbx_path.display()))
             })?;
 
-            println!(
+            Ok(format!(
                 "Stored credentials for '{}' in KeePass database '{}'{user_note}",
                 connection.name,
                 kdbx_path.display()
-            );
-            Ok(())
+            ))
         }
         SecretBackendType::Bitwarden => {
             use rustconn_core::models::Credentials;
@@ -1594,11 +1621,10 @@ pub(super) fn store_connection_credentials_in_backend(
             rt.block_on(backend.store(&keys.primary, &creds))
                 .map_err(|e| CliError::Secret(format!("Bitwarden error: {e}")))?;
 
-            println!(
+            Ok(format!(
                 "Stored credentials for '{}' in Bitwarden{user_note}",
                 connection.name
-            );
-            Ok(())
+            ))
         }
         SecretBackendType::OnePassword => {
             use rustconn_core::models::Credentials;
@@ -1617,11 +1643,10 @@ pub(super) fn store_connection_credentials_in_backend(
             rt.block_on(backend.store(&keys.primary, &creds))
                 .map_err(|e| CliError::Secret(format!("1Password error: {e}")))?;
 
-            println!(
+            Ok(format!(
                 "Stored credentials for '{}' in 1Password{user_note}",
                 connection.name
-            );
-            Ok(())
+            ))
         }
         SecretBackendType::Passbolt => {
             use rustconn_core::models::Credentials;
@@ -1640,11 +1665,10 @@ pub(super) fn store_connection_credentials_in_backend(
             rt.block_on(backend.store(&keys.primary, &creds))
                 .map_err(|e| CliError::Secret(format!("Passbolt error: {e}")))?;
 
-            println!(
+            Ok(format!(
                 "Stored credentials for '{}' in Passbolt{user_note}",
                 connection.name
-            );
-            Ok(())
+            ))
         }
         SecretBackendType::Pass => {
             use rustconn_core::models::Credentials;
@@ -1662,11 +1686,10 @@ pub(super) fn store_connection_credentials_in_backend(
             rt.block_on(backend.store(&keys.primary, &creds))
                 .map_err(|e| CliError::Secret(format!("Pass error: {e}")))?;
 
-            println!(
+            Ok(format!(
                 "Stored credentials for '{}' in Pass{user_note}",
                 connection.name
-            );
-            Ok(())
+            ))
         }
         SecretBackendType::ProtonPass => {
             use rustconn_core::models::Credentials;
@@ -1684,11 +1707,10 @@ pub(super) fn store_connection_credentials_in_backend(
             rt.block_on(backend.store(&keys.primary, &creds))
                 .map_err(|e| CliError::Secret(format!("Proton Pass error: {e}")))?;
 
-            println!(
+            Ok(format!(
                 "Stored credentials for '{}' in Proton Pass{user_note}",
                 connection.name
-            );
-            Ok(())
+            ))
         }
         SecretBackendType::EncryptedFile => {
             use rustconn_core::models::Credentials;
@@ -1706,11 +1728,10 @@ pub(super) fn store_connection_credentials_in_backend(
             rt.block_on(backend.store(&keys.primary, &creds))
                 .map_err(|e| CliError::Secret(format!("Encrypted file error: {e}")))?;
 
-            println!(
+            Ok(format!(
                 "Stored credentials for '{}' in encrypted file{user_note}",
                 connection.name
-            );
-            Ok(())
+            ))
         }
         SecretBackendType::PortableEncryptedFile => {
             use rustconn_core::models::Credentials;
@@ -1728,11 +1749,10 @@ pub(super) fn store_connection_credentials_in_backend(
             rt.block_on(backend.store(&keys.primary, &creds))
                 .map_err(|e| CliError::Secret(format!("Portable file error: {e}")))?;
 
-            println!(
+            Ok(format!(
                 "Stored credentials for '{}' in the portable encrypted file{user_note}",
                 connection.name
-            );
-            Ok(())
+            ))
         }
     }
 }
@@ -1781,16 +1801,15 @@ pub(super) fn promote_password_source_to_vault(
     config_manager: &rustconn_core::config::ConfigManager,
     connection_id: uuid::Uuid,
 ) -> Result<bool, CliError> {
-    let mut connections = config_manager
-        .load_connections()
-        .map_err(|e| CliError::Config(format!("Failed to load connections: {e}")))?;
+    let (mut connections, loaded) = crate::util::connections_to_edit(config_manager)?;
     if let Some(conn) = connections.iter_mut().find(|c| c.id == connection_id)
         && conn.password_source == rustconn_core::models::PasswordSource::None
     {
         conn.password_source = rustconn_core::models::PasswordSource::Vault;
-        config_manager
-            .save_connections(&connections)
-            .map_err(|e| CliError::Config(format!("Failed to save connection: {e}")))?;
+        // When another process edited this connection meanwhile, the merged
+        // save keeps the edit with the later `updated_at`.
+        conn.touch();
+        loaded.save(config_manager, &connections)?;
         return Ok(true);
     }
     Ok(false)
@@ -1913,7 +1932,7 @@ fn cmd_secret_set(
     // Needed after the store to mark the connection as vault-backed.
     let connection_id = connection.id;
 
-    store_connection_credentials_in_backend(
+    let stored = store_connection_credentials_in_backend(
         &settings,
         backend_type,
         &keys,
@@ -1922,6 +1941,7 @@ fn cmd_secret_set(
         &username_value,
         password_value,
     )?;
+    println!("{stored}");
 
     if promote_password_source_to_vault(&config_manager, connection_id)? {
         println!("Set password source to Vault for this connection.");
@@ -2590,6 +2610,33 @@ mod store_message_tests {
 }
 
 #[cfg(all(test, feature = "secret-management"))]
+mod keyring_status_tests {
+    use rustconn_core::secret::BackendAvailability;
+
+    use super::keyring_status;
+
+    /// The keyring line reports the keyring's own availability probe, as
+    /// Settings ▸ Secrets does. It used to look for `secret-tool` on `PATH` and
+    /// print "Not available (secret-tool not found)" on Linux without that
+    /// program, although RustConn reaches the keyring without it.
+    #[test]
+    fn the_keyring_line_follows_the_keyring_probe() {
+        assert_eq!(
+            keyring_status(&BackendAvailability::Available),
+            "Available ✓"
+        );
+        assert_eq!(
+            keyring_status(&BackendAvailability::ServiceUnavailable),
+            "Not available (no keyring service responding)"
+        );
+        assert_eq!(
+            keyring_status(&BackendAvailability::ClientMissing),
+            "Not installed"
+        );
+    }
+}
+
+#[cfg(all(test, feature = "secret-management"))]
 mod generic_move_tests {
     use std::time::Duration;
 
@@ -3174,5 +3221,37 @@ mod kdbx_copy_tests {
         move_each(&moves, false);
         assert_eq!(fake.has(OLD, "A/one (ssh)").as_deref(), Some("p1"));
         assert_eq!(fake.has(OLD, "B/two (ssh)").as_deref(), Some("p2"));
+    }
+}
+
+#[cfg(all(test, feature = "secret-management"))]
+mod promotion_tests {
+    use rustconn_core::config::ConfigManager;
+    use rustconn_core::models::{Connection, PasswordSource};
+
+    use super::promote_password_source_to_vault;
+
+    /// The promotion that `secret set` and `add --password-stdin` make bumps
+    /// the connection's `updated_at`. The merged save gives a connection that
+    /// another process changed meanwhile to the newer stamp, so without the
+    /// bump the promotion would be lost to that edit and the stored password
+    /// never read.
+    #[test]
+    fn a_promotion_to_the_vault_bumps_updated_at() {
+        let dir = tempfile::tempdir().unwrap();
+        let config = ConfigManager::with_config_dir(dir.path().to_path_buf());
+        let mut conn = Connection::new_ssh("db".into(), "db.example.com".into(), 22);
+        conn.updated_at = chrono::DateTime::UNIX_EPOCH;
+        // Saved through `Loaded`, not a plain save: the source scan in `util`
+        // reads all of this file, whose test modules name the feature in
+        // their `cfg`.
+        let (_, loaded) = crate::util::connections_to_edit(&config).unwrap();
+        loaded.save(&config, std::slice::from_ref(&conn)).unwrap();
+
+        assert!(promote_password_source_to_vault(&config, conn.id).unwrap());
+
+        let saved = config.load_connections().unwrap();
+        assert_eq!(saved[0].password_source, PasswordSource::Vault);
+        assert!(saved[0].updated_at > conn.updated_at, "the stamp was kept");
     }
 }

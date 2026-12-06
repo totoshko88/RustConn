@@ -45,6 +45,7 @@ RustConn requests the following permissions for full functionality:
 | `--talk-name=org.kde.kwalletd5/6` | KWallet access |
 | `--talk-name=org.keepassxc.KeePassXC.BrowserServer` | KeePassXC proxy |
 | `--talk-name=org.kde.StatusNotifierWatcher` | System tray support |
+| `--talk-name=org.freedesktop.Flatpak` | Starting the few programs that run on the host through `flatpak-spawn --host` (listed below) |
 
 ### Optional: remove RustConn's SSH keys on screen lock and suspend
 
@@ -111,6 +112,7 @@ The Flatpak includes all core protocol clients — no separate installation need
 | picocom | Serial console (RS-232/USB) |
 | Midnight Commander | SFTP file browser |
 | waypipe | Wayland application forwarding over SSH |
+| FreeRDP 3 (SDL3 client) | External RDP client and fallback for what IronRDP cannot do |
 | libsecret | GNOME Keyring / KWallet integration |
 | openssh | SSH client |
 
@@ -118,8 +120,10 @@ Zero Trust provider CLIs, password manager CLIs and kubectl are **not** taken fr
 a copy installed on the host is not visible inside the sandbox. Install them from
 **Menu → Components…**. A few programs are looked up and started on the host through
 `flatpak-spawn --host`, so install those on the host system: `evil-winrm` (WinRM), KeePassXC,
-`remote-viewer` (SPICE) and FreeRDP (`xfreerdp`, `sdl-freerdp`). Generic (custom command)
-connections and Local Shell also run on the host.
+`remote-viewer` (SPICE), and FreeRDP 3's X11 client (`xfreerdp3` or `xfreerdp`) for RemoteApp
+sessions, which the bundled SDL3 client cannot host. A FreeRDP client that a connection names
+explicitly is also looked up on the host when the sandbox does not have it. Generic (custom
+command) connections and Local Shell also run on the host.
 
 ### Install from CI Bundle
 
@@ -389,9 +393,11 @@ sudo zypper ref
 sudo zypper in rustconn
 ```
 
-OBS packages use tiered feature flags based on the distro's libadwaita version:
-`adw-1-8` for Tumbleweed/Slowroll/Fedora 43+/Ubuntu 26.04, `adw-1-7` for Leap 16.0/Debian 13,
-baseline for Ubuntu 24.04 LTS.
+OBS packages choose their libadwaita, GTK and VTE features when they are built:
+`rustconn.spec` and `debian.rules` enable the newest feature that the distribution's
+library allows (`pkg-config --atleast-version`), so a distribution that moves to a newer
+library gets the newer feature on its next rebuild. The features and their conditions are
+listed in [packaging/obs/README.md](../packaging/obs/README.md#feature-flags).
 
 All OBS packages: https://build.opensuse.org/package/show/home:totoshko88:rustconn/rustconn
 
@@ -475,7 +481,7 @@ or `--features adw-1-7` (GNOME 48). See [BUILD.md — Feature Flags](BUILD.md#fe
 for the full list.
 
 ```bash
-./install-desktop.sh   # optional: installs .desktop file, icon, and locales
+./install-desktop.sh   # optional: installs the binaries, .desktop file, icon, MIME types and locales under ~/.local (PREFIX=… to change)
 ```
 
 ## Dependencies
@@ -496,7 +502,7 @@ SPICE always uses an external viewer (remote-viewer / virt-viewer).
 
 FreeRDP detection priority:
 
-- Wayland session: `sdl-freerdp3` > `sdl-freerdp` > `wlfreerdp3` > `wlfreerdp` > `xfreerdp3` > `xfreerdp`. The SDL3 client is preferred because FreeRDP upstream has deprecated the `wlfreerdp` client (issue #340).
+- Wayland session: `sdl-freerdp3` > `sdl-freerdp` > `xfreerdp3` > `xfreerdp` > `wlfreerdp3` > `wlfreerdp`. The SDL3 client is preferred because FreeRDP upstream has deprecated the `wlfreerdp` client (issue #340), and `wlfreerdp` comes last, after the X11 clients (through XWayland), because it crashes on disconnect from KDE KRdp (issue #366).
 - X11 session: `xfreerdp3` > `xfreerdp` > `sdl-freerdp3` > `sdl-freerdp` > `wlfreerdp3` > `wlfreerdp`.
 
 The client reported as installed and the client launched come from the same list. A connection can also name its client explicitly (FreeRDP client in the RDP editor, `--rdp-freerdp-client` on the CLI).
@@ -507,7 +513,7 @@ RustConn needs **FreeRDP 3**. It hands FreeRDP its whole command line through an
 |----------|--------|---------|
 | RDP (fallback) | FreeRDP 3 | `freerdp3-x11` / `freerdp3-wayland` (Debian, Ubuntu), `freerdp` (Fedora, openSUSE, Arch) |
 | VNC (fallback) | TigerVNC | `tigervnc-viewer` |
-| SPICE (fallback) | remote-viewer | `virt-viewer` |
+| SPICE | remote-viewer | `virt-viewer` |
 | Telnet | telnet | `telnet` or `inetutils-telnet` |
 | Serial | picocom | `picocom` |
 | SFTP | Midnight Commander | `mc` |
@@ -537,7 +543,14 @@ the library from Cisco rather than building or packaging it. `libopenh264-8`,
 Fedora's `libopenh264` and a local build from the Cisco *source* tarball are all
 refused for the same reason.
 
-To enable it, fetch a matching binary from
+The simplest way to enable it is **Settings → Connection → Media Codecs → Download**, which
+asks for your consent to Cisco's licence first. Without a window, run
+`rustconn-cli codec download-h264 --accept-cisco-license`: the flag is your consent, and
+without it the command only prints what it would download and the licence. Either one
+downloads Cisco's binary, checks its SHA-256 and keeps it in
+`~/.local/share/rustconn/openh264/` (see the
+[Media Codecs group](USER_GUIDE.md#connection-page)). To use a copy you downloaded yourself,
+fetch a matching binary from
 [ciscobinary.openh264.org](http://ciscobinary.openh264.org/) (the versions the
 loader accepts are listed in `openh264-sys2`'s `blobs/hashes.txt` — 2.6.0 at the
 time of writing) and point RustConn at it:
@@ -586,6 +599,7 @@ ciscobinary.openh264.org so the fix is reachable without reading the logs.
 | Teleport | `tsh` | [Teleport](https://goteleport.com/) |
 | Tailscale | `tailscale` | [Tailscale](https://tailscale.com/) |
 | Boundary | `boundary` | [HashiCorp Boundary](https://www.boundaryproject.io/) |
+| Hoop.dev | `hoop` | [hoop.dev/docs/installing](https://hoop.dev/docs/installing) |
 
 ## Rust Installation
 
@@ -627,12 +641,15 @@ rm -f /Applications/RustConn.app
 sudo apt remove rustconn
 ```
 
-**From source:**
+**From source** (what `install-desktop.sh` installed, with the default `PREFIX=~/.local`):
 ```bash
-rm -rf ~/.local/share/applications/rustconn.desktop
-rm -rf ~/.local/share/icons/hicolor/*/apps/rustconn.*
-rm -f ~/.local/bin/rustconn
-rm -f ~/.local/bin/rustconn-cli
+rm -f ~/.local/bin/rustconn ~/.local/bin/rustconn-cli
+rm -f ~/.local/share/applications/io.github.totoshko88.RustConn.desktop
+rm -f ~/.local/share/icons/hicolor/scalable/apps/io.github.totoshko88.RustConn.svg
+rm -f ~/.local/share/mime/packages/io.github.totoshko88.RustConn-rdp.xml
+rm -f ~/.local/share/mime/packages/io.github.totoshko88.RustConn-vv.xml
+rm -f ~/.local/share/locale/*/LC_MESSAGES/rustconn.mo
+update-mime-database ~/.local/share/mime
 ```
 
 Configuration is stored in `~/.config/rustconn/` — remove manually if needed.

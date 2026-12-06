@@ -65,4 +65,4 @@ Omit empty sections — only include sections that have entries.
 - Date format: `YYYY-MM-DD` (ISO 8601)
 - Unreleased work goes under `## [Unreleased]` at the top (added when needed, removed at release)
 - Never leave placeholder text — every entry must be real content
-- The `release-version` hook handles version propagation — CHANGELOG content is always manual
+- `scripts/bump-version.sh` propagates the version number to the packaging files (its `--write` is the maintainer's command, because it writes the Flathub manifest too; see `packaging/AGENTS.md`) — CHANGELOG content is always manual

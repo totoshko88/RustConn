@@ -149,6 +149,37 @@ COMPONENTS=(
     "vncviewer|TigerVNC|check_tigervnc_pinned|pinned"
 )
 
+# Registry components this script does not check, each with the reason. Not part
+# of the loop above: the exit code and the report are unchanged. The Rust test
+# `every_registry_id_is_in_check_cli_versions` (rustconn-core, component_spec.rs)
+# requires every `COMPONENT_SPECS` id to be in COMPONENTS or here.
+# Format: id|reason
+UNCHECKED_COMPONENTS=(
+    "ssh|system package, not installed by RustConn"
+    "freerdp|system package, not installed by RustConn"
+    "rdesktop|system package, not installed by RustConn"
+    "vnc-viewer|system package, not installed by RustConn"
+    "spice|system package, not installed by RustConn"
+    "telnet|system package, not installed by RustConn"
+    "waypipe|system package, not installed by RustConn"
+    "picocom|system package, not installed by RustConn"
+    "mosh|system package, not installed by RustConn"
+    "mc|system package, not installed by RustConn"
+    "quicssh|installed by the user, not by RustConn"
+    "aws|installer resolves the latest download itself, no version endpoint to compare"
+    "session-manager-plugin|installer resolves the latest download itself, no version endpoint to compare"
+    "gcloud|installer resolves the latest download itself, no version endpoint to compare"
+    "cloudflared|installer resolves the latest download itself, no version endpoint to compare"
+    "az|installed with pip, which picks the version"
+    "oci|installed with pip, which picks the version"
+    "pywinrm|installed with pip, which picks the version"
+    "evil-winrm|installed with gem, which picks the version"
+    "keepassxc|system package, not installed by RustConn"
+    "pass|system package, not installed by RustConn"
+    "passbolt|installed by the user (Homebrew or a GitHub release), not by RustConn"
+    "pass-cli|installer reads the vendor version list; no endpoint check written yet"
+)
+
 # ── Main ──────────────────────────────────────────────────────────
 results=()
 

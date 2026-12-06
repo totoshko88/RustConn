@@ -141,12 +141,13 @@ pub const SHARED_TITLE_MARKER: &str = "◉ ";
 /// The marker a tab carries while a script recording captures its input.
 pub const SCRIPT_TITLE_MARKER: &str = "⏺ ";
 
-/// The marker a tab carries while View Only is active, so the read-only
-/// session is visible in the tab strip, not just on the session toolbar.
+/// The View Only marker tab titles used to carry, `U+1F441` with its emoji
+/// variation selector.
 ///
-/// The eye is `U+1F441` with its emoji variation selector: without the selector
-/// some fonts render it as the monochrome text glyph, which reads as a different
-/// marker from the broadcast and shared ones.
+/// No title gets it any more: the eye is the tab's indicator icon, because
+/// monochrome emoji fonts drew this glyph as a few faint pixels. It stays in
+/// the marker list so a title that still starts with it is read as a marker
+/// rather than as part of the name, and a split tab's title drops it.
 pub const VIEW_ONLY_TITLE_MARKER: &str = "\u{1F441}\u{FE0F} ";
 
 /// The untranslated leading markers a tab title can carry.

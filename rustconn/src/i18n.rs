@@ -22,7 +22,14 @@ pub const GETTEXT_DOMAIN: &str = "rustconn";
 ///
 /// Must be called once at startup before any translatable strings are used.
 /// Sets up the locale, text domain, and locale directory.
-pub fn init() {
+///
+/// # Errors
+///
+/// Returns the error of the first gettext call that failed. It is not a
+/// reason to stop: the application then runs untranslated. The caller reports
+/// it, because this runs before the tracing subscriber exists and a `warn!`
+/// from here would be lost.
+pub fn init() -> std::io::Result<()> {
     // Set locale from environment.
     //
     // Routed through `rustconn-locale-sys` because `setlocale` is `unsafe` and
@@ -52,9 +59,10 @@ pub fn init() {
     // Development: OUT_DIR/locale (compiled by build.rs)
     let locale_dir = locale_dir();
     tracing::debug!(locale_dir, "gettext locale directory");
-    gettextrs::bindtextdomain(GETTEXT_DOMAIN, locale_dir).expect("bindtextdomain");
-    gettextrs::bind_textdomain_codeset(GETTEXT_DOMAIN, "UTF-8").expect("bind_textdomain_codeset");
-    gettextrs::textdomain(GETTEXT_DOMAIN).expect("textdomain");
+    gettextrs::bindtextdomain(GETTEXT_DOMAIN, locale_dir)?;
+    gettextrs::bind_textdomain_codeset(GETTEXT_DOMAIN, "UTF-8")?;
+    gettextrs::textdomain(GETTEXT_DOMAIN)?;
+    Ok(())
 }
 
 /// Reads the saved language from `config.toml` and applies it at startup.
@@ -353,7 +361,9 @@ pub fn i18n(msgid: &str) -> String {
 
 /// Translates a string with format arguments.
 ///
-/// Replaces `{}` placeholders left-to-right with the provided arguments.
+/// Replaces `{}` placeholders left-to-right with the provided arguments, through
+/// [`rustconn_core::placeholders::fill`]: an argument that contains `{}` is kept
+/// as it is.
 ///
 /// # Example
 ///
@@ -361,13 +371,7 @@ pub fn i18n(msgid: &str) -> String {
 /// let msg = i18n_f("Deleted '{}'", &[&connection_name]);
 /// ```
 pub fn i18n_f(msgid: &str, args: &[&str]) -> String {
-    let mut result = gettext(msgid);
-    for arg in args {
-        if let Some(pos) = result.find("{}") {
-            result.replace_range(pos..pos + 2, arg);
-        }
-    }
-    result
+    rustconn_core::placeholders::fill(&gettext(msgid), args)
 }
 
 /// Returns `text` followed by ` (key combination)`, or `text` alone without one.
@@ -416,15 +420,10 @@ pub fn ni18n(singular: &str, plural: &str, n: u32) -> String {
     ngettext(singular, plural, n)
 }
 
-/// Translates a string with singular/plural forms and format arguments.
+/// Translates a string with singular/plural forms and format arguments, filled
+/// like [`i18n_f`].
 pub fn ni18n_f(singular: &str, plural: &str, n: u32, args: &[&str]) -> String {
-    let mut result = ngettext(singular, plural, n);
-    for arg in args {
-        if let Some(pos) = result.find("{}") {
-            result.replace_range(pos..pos + 2, arg);
-        }
-    }
-    result
+    rustconn_core::placeholders::fill(&ngettext(singular, plural, n), args)
 }
 
 /// Available languages with their display names.
@@ -646,8 +645,8 @@ mod tests {
     /// Creates `<root>/usr/share/locale/uk/LC_MESSAGES/rustconn.mo`.
     fn fake_catalogue(root: &std::path::Path) {
         let messages = root.join("usr/share/locale/uk/LC_MESSAGES");
-        std::fs::create_dir_all(&messages).unwrap();
-        std::fs::write(messages.join("rustconn.mo"), b"").unwrap();
+        std::fs::create_dir_all(&messages).expect("create the catalogue directory");
+        std::fs::write(messages.join("rustconn.mo"), b"").expect("write the catalogue");
     }
 
     #[test]

@@ -4,8 +4,8 @@
 //! settings struct was added, and `rustconn_core::session::restore` has carried a
 //! versioned, file-backed state model with its own tests — but nothing ever
 //! wrote or read it, so the switch did nothing. This module is the missing
-//! wiring: it snapshots the live sessions when the window closes and reopens
-//! them on the next start.
+//! wiring: it snapshots the live sessions when RustConn quits and when the
+//! window hides to the tray, and reopens them on the next start.
 //!
 //! Scope is deliberately the session *set*, not the layout: split placement and
 //! detached windows are what the Workspaces feature is for (`window::workspaces`),
@@ -40,11 +40,26 @@ fn restore_path(state: &SharedAppState) -> Option<std::path::PathBuf> {
 
 /// Snapshots the currently open sessions to disk.
 ///
-/// Called from the window's `close_request` handler, before GTK tears the tabs
-/// down. An empty snapshot is written when nothing is open, so quitting with no
-/// sessions does not resurrect an earlier set. Does nothing at all when the
-/// feature is off, leaving any older snapshot untouched.
+/// Each way out calls it before [`super::shutdown_sessions_for_exit`] ends the
+/// sessions: the window's `close_request` handler, and `quit_now` in
+/// `crate::app`, which serves Ctrl+Q, the menu and tray Quit and the
+/// termination signals. The tray-hide branch of `close_request` calls it too,
+/// so a later kill does not lose the set. An empty snapshot is written when
+/// nothing is open, so quitting with no sessions does not resurrect an earlier
+/// set. Does nothing at all when the feature is off, leaving any older snapshot
+/// untouched.
+///
+/// Writes nothing either once an exit's teardown has begun
+/// ([`crate::app::is_shutting_down`]): by then the notebook describes what the
+/// teardown left, not what was open, and the snapshot that exit wrote first
+/// has to stay. That is what keeps it to one snapshot per exit when a second
+/// way out fires for the same one (a termination signal after the window
+/// closed).
 pub fn save_snapshot(state: &SharedAppState, notebook: &SharedNotebook) {
+    if crate::app::is_shutting_down() {
+        tracing::debug!("Session snapshot skipped: the exit teardown has already begun");
+        return;
+    }
     let enabled = state
         .try_borrow()
         .is_ok_and(|s| s.settings().ui.session_restore.enabled);

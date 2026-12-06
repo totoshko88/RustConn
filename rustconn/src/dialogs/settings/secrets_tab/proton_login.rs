@@ -36,6 +36,10 @@ pub(super) fn present(parent: &impl IsA<gtk4::Widget>, pass_cli: &Path, status_l
     terminal.set_vexpand(true);
     terminal.set_scroll_on_output(true);
     make_links_clickable(&terminal);
+    // Focused below right after `present`, before the dialog is mapped, which
+    // would leave VTE's input method unfocused (no dead keys, IBus or Fcitx
+    // on Wayland).
+    crate::terminal::keep_input_method_focused(&terminal);
 
     let hint = Label::builder()
         .label(i18n(

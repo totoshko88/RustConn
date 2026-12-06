@@ -39,6 +39,6 @@ Run all three before claiming a translation change is done:
   let the reviewer run and act on what it says. Until 2026-09-06 this fired on every
   *save* of the file, which meant a full review after every `msgmerge` that rewrote
   the catalogue without changing a single translation.
-- `rustconn.pot` carries `Project-Id-Version: rustconn X.Y.Z` and is one of the 19
-  files `scripts/release.sh` checks for the release version. It is generated —
+- `rustconn.pot` carries `Project-Id-Version: rustconn X.Y.Z` and is one of the 22
+  files (`PKG_FILES`) that `scripts/release.sh` checks for the release version. It is generated —
   regenerate it, do not hand-edit the version line.

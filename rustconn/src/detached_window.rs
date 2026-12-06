@@ -493,7 +493,6 @@ fn build_menu_button() -> MenuButton {
     let app_section = gio::Menu::new();
     app_section.append(Some(&i18n("Keyboard Shortcuts")), Some("app.shortcuts"));
     app_section.append(Some(&i18n("Help")), Some("app.help"));
-    app_section.append(Some(&i18n("Debug Logging")), Some("app.debug-log"));
     app_section.append(Some(&i18n("About RustConn")), Some("app.about"));
     let menu = gio::Menu::new();
     menu.append_section(None, &settings_section);
@@ -743,7 +742,7 @@ impl DetachedWindowRegistry {
     /// Marks or unmarks a session's tab as View Only, wherever that tab is.
     ///
     /// A session parked in a session group window keeps a tab there, and it
-    /// carries the same 👁 prefix the main window's tabs do. A session in its
+    /// carries the same View Only eye the main window's tabs do. A session in its
     /// own detached window has no tab at all, so there is nothing to mark and
     /// this reports `false` — the state itself is still kept by the caller.
     #[must_use]

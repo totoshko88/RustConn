@@ -420,7 +420,6 @@ impl TerminalNotebook {
         if !self.has_reconnect_home(session_id) {
             return false;
         }
-        let page = self.sessions.borrow().get(&session_id).cloned();
 
         // Cancel any background polling (auto-reconnect)
         self.cancel_poll(session_id);
@@ -441,15 +440,12 @@ impl TerminalNotebook {
             }
         }
 
-        // Clear disconnected indicator (a detached session has no tab to clear)
-        if let Some(ref page) = page {
-            page.set_indicator_icon(gio::Icon::NONE);
-            page.set_indicator_tooltip("");
-        }
-
         // The session is live again, so it becomes focusable by the smart
         // double-click once more (issue #242).
         self.disconnected_sessions.borrow_mut().remove(&session_id);
+        // The indicator follows the state: offline clears, a View Only eye
+        // survives the reconnect.
+        self.refresh_tab_indicator(session_id);
 
         // A new process starts in this session now; the expired-sign-in check
         // measures its age from here, not from when the tab was opened.
@@ -631,11 +627,7 @@ impl TerminalNotebook {
         if self.is_detached(session_id) {
             Self::mark_detached_window_disconnected(session_id, true);
         }
-        if let Some(page) = self.sessions.borrow().get(&session_id) {
-            page.set_indicator_icon(Some(&gio::ThemedIcon::new("network-offline-symbolic")));
-            page.set_indicator_tooltip(&i18n("Session disconnected"));
-            page.set_indicator_activatable(false);
-        }
+        self.refresh_tab_indicator(session_id);
         // Reset VTE internal state to prevent use-after-free in libvte/pango
         // during the next GTK snapshot cycle. After the child process exits,
         // VTE may hold stale references to Pango font resources that get
@@ -650,32 +642,20 @@ impl TerminalNotebook {
         }
     }
 
-    /// Marks a tab as connected (removes the disconnected indicator).
+    /// Marks a tab as connected (clears the disconnected indicator).
     ///
-    /// A split owner's tab uses the same single `indicator-icon` slot to show
-    /// its split color, so preserve that here instead of clearing it — otherwise
-    /// connection-state events (RDP fires "connected" on every resolution change)
-    /// would wipe the split-color indicator.
+    /// The single `indicator-icon` slot is recomputed by
+    /// [`TerminalNotebook::refresh_tab_indicator`], whose priority order keeps
+    /// a split owner's colour here — connection-state events (RDP fires
+    /// "connected" on every resolution change) must not wipe it — and shows a
+    /// View Only eye otherwise.
     pub fn mark_tab_connected(&self, session_id: Uuid) {
         self.disconnected_sessions.borrow_mut().remove(&session_id);
         self.sync_vte_reconnect_item(session_id);
         if self.is_detached(session_id) {
             Self::mark_detached_window_disconnected(session_id, false);
         }
-        if let Some(&color_index) = self.split_session_colors.borrow().get(&session_id) {
-            if let Some(page) = self.sessions.borrow().get(&session_id)
-                && let Some(icon) = crate::split_view::create_colored_circle_icon(color_index, 16)
-            {
-                page.set_indicator_icon(Some(&icon));
-                page.set_indicator_tooltip("");
-                page.set_indicator_activatable(false);
-            }
-            return;
-        }
-        if let Some(page) = self.sessions.borrow().get(&session_id) {
-            page.set_indicator_icon(gio::Icon::NONE);
-            page.set_indicator_tooltip("");
-        }
+        self.refresh_tab_indicator(session_id);
     }
 
     /// Reveals or hides the disconnect banner of a detached session's window.

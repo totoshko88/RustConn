@@ -30,6 +30,9 @@ pub(super) struct AddParams<'a> {
     pub user: Option<&'a str>,
     /// Read a password from stdin and store it in the secret backend.
     pub password_stdin: bool,
+    /// Print only the new connection's UUID on stdout; every other message
+    /// goes to stderr.
+    pub print_id: bool,
     pub key: Option<&'a Path>,
     pub auth_method: Option<&'a str>,
     pub device: Option<&'a str>,
@@ -746,9 +749,7 @@ pub(super) fn cmd_add(config_path: Option<&Path>, params: AddParams<'_>) -> Resu
     // argument, so a case-insensitive match to an existing group shows the
     // group's real spelling.
     let group_feedback: Option<String> = if let Some(group_name) = params.group {
-        let mut groups = config_manager
-            .load_groups()
-            .map_err(|e| CliError::Config(format!("Failed to load groups: {e}")))?;
+        let (mut groups, loaded_groups) = crate::util::groups_to_edit(&config_manager)?;
         let groups_before = groups.len();
         let group_id = crate::util::find_or_create_group_id(&mut groups, group_name)?;
         let created = groups.len() > groups_before;
@@ -759,10 +760,11 @@ pub(super) fn cmd_add(config_path: Option<&Path>, params: AddParams<'_>) -> Resu
             .find(|g| g.id == group_id)
             .map_or_else(|| group_name.to_string(), |g| g.name.clone());
         if created {
-            config_manager
-                .save_groups(&groups)
-                .map_err(|e| CliError::Config(format!("Failed to save groups: {e}")))?;
-            println!("Created group '{resolved_name}' with ID {group_id}");
+            loaded_groups.save(&config_manager, &groups)?;
+            inform(
+                params.print_id,
+                &format!("Created group '{resolved_name}' with ID {group_id}"),
+            );
         }
         connection.group_id = Some(group_id);
         let state = if created { "created" } else { "existing group" };
@@ -773,9 +775,7 @@ pub(super) fn cmd_add(config_path: Option<&Path>, params: AddParams<'_>) -> Resu
         None
     };
 
-    let mut connections = config_manager
-        .load_connections()
-        .map_err(|e| CliError::Config(format!("Failed to load connections: {e}")))?;
+    let (mut connections, loaded) = crate::util::connections_to_edit(&config_manager)?;
 
     // Resolve --jump-host to a UUID by looking up existing connections
     if let Some(jump_host_ref) = params.jump_host {
@@ -868,9 +868,7 @@ pub(super) fn cmd_add(config_path: Option<&Path>, params: AddParams<'_>) -> Resu
 
     connections.push(connection.clone());
 
-    config_manager
-        .save_connections(&connections)
-        .map_err(|e| CliError::Config(format!("Failed to save connections: {e}")))?;
+    loaded.save(&config_manager, &connections)?;
 
     // --password-stdin: read one line from stdin and store it in the secret
     // backend (the same vault path the GUI uses), then promote the connection's
@@ -878,7 +876,7 @@ pub(super) fn cmd_add(config_path: Option<&Path>, params: AddParams<'_>) -> Resu
     // or argv. Done after the connection is saved so the backend keys and the
     // source promotion resolve against a persisted connection.
     if params.password_stdin {
-        store_password_from_stdin(config_path, &connection)?;
+        store_password_from_stdin(config_path, &connection, params.print_id)?;
     }
 
     let endpoint = match &connection.protocol_config {
@@ -891,15 +889,29 @@ pub(super) fn cmd_add(config_path: Option<&Path>, params: AddParams<'_>) -> Resu
         }
         _ => crate::util::display_endpoint(&connection),
     };
-    println!(
+    let added = format!(
         "Added connection '{}' ({} {endpoint}) with ID {}{}",
         connection.name,
         connection.protocol,
         connection.id,
         group_feedback.as_deref().unwrap_or("")
     );
+    inform(params.print_id, &added);
+    if params.print_id {
+        println!("{}", connection.id);
+    }
 
     Ok(())
+}
+
+/// Prints an informational line of `add`: on stdout, or on stderr under
+/// `--print-id`, where stdout carries nothing but the new connection's UUID.
+fn inform(print_id: bool, message: &str) {
+    if print_id {
+        eprintln!("{message}");
+    } else {
+        println!("{message}");
+    }
 }
 
 /// Refuses the SOCKS proxy settings of a Web connection that the GUI editor
@@ -957,6 +969,7 @@ pub(super) fn check_socks_password_variable(
 fn store_password_from_stdin(
     config_path: Option<&Path>,
     connection: &Connection,
+    print_id: bool,
 ) -> Result<(), CliError> {
     use std::io::BufRead;
 
@@ -988,7 +1001,7 @@ fn store_password_from_stdin(
 
     let username_value = connection.username.clone().unwrap_or_default();
 
-    crate::commands::secret::store_connection_credentials_in_backend(
+    let stored = crate::commands::secret::store_connection_credentials_in_backend(
         &settings,
         backend_type,
         &keys,
@@ -997,9 +1010,13 @@ fn store_password_from_stdin(
         &username_value,
         password_value,
     )?;
+    inform(print_id, &stored);
 
     if crate::commands::secret::promote_password_source_to_vault(&config_manager, connection.id)? {
-        println!("Set password source to Vault for this connection.");
+        inform(
+            print_id,
+            "Set password source to Vault for this connection.",
+        );
     }
 
     Ok(())
@@ -1012,6 +1029,7 @@ fn store_password_from_stdin(
 fn store_password_from_stdin(
     _config_path: Option<&Path>,
     _connection: &Connection,
+    _print_id: bool,
 ) -> Result<(), CliError> {
     Err(CliError::Secret(
         "--password-stdin requires a build with the 'secret-management' feature".into(),

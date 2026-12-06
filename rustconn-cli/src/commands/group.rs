@@ -8,7 +8,9 @@ use rustconn_core::models::{ConnectionGroup, SshAuthMethod};
 use crate::cli::{GroupCommands, OutputFormat};
 use crate::error::CliError;
 use crate::format::escape_csv_field;
-use crate::util::create_config_manager;
+use crate::util::{
+    Confirmation, confirm_on_terminal, connections_to_edit, create_config_manager, groups_to_edit,
+};
 
 /// Group command handler
 ///
@@ -39,7 +41,16 @@ pub(super) fn cmd_group(config_path: Option<&Path>, subcmd: GroupCommands) -> Re
             icon.as_deref(),
             offer_as_jump_host.as_deref(),
         ),
-        GroupCommands::Delete { name } => cmd_group_delete(config_path, &name),
+        GroupCommands::Delete {
+            name,
+            cascade: false,
+            ..
+        } => cmd_group_delete(config_path, &name),
+        GroupCommands::Delete {
+            name,
+            cascade: true,
+            force,
+        } => cmd_group_delete_cascade(config_path, &name, force),
         GroupCommands::AddConnection { group, connection } => {
             cmd_group_add_connection(config_path, &group, &connection)
         }
@@ -368,9 +379,7 @@ fn cmd_group_create(
         .flatten();
     let config_manager = create_config_manager(config_path)?;
 
-    let mut groups = config_manager
-        .load_groups()
-        .map_err(|e| CliError::Group(format!("Failed to load groups: {e}")))?;
+    let (mut groups, loaded) = groups_to_edit(&config_manager)?;
 
     let parent_id = if let Some(parent_name) = parent {
         Some(find_group(&groups, parent_name)?.id)
@@ -405,9 +414,7 @@ fn cmd_group_create(
     let id = group.id;
     groups.push(group);
 
-    config_manager
-        .save_groups(&groups)
-        .map_err(|e| CliError::Group(format!("Failed to save groups: {e}")))?;
+    loaded.save(&config_manager, &groups)?;
 
     println!("Created group '{name}' with ID {id}");
 
@@ -453,6 +460,83 @@ fn cmd_group_delete(config_path: Option<&Path>, name: &str) -> Result<(), CliErr
     Ok(())
 }
 
+/// `group delete --cascade`: the group, its descendant groups and every
+/// connection in them go to the trash.
+///
+/// Without a terminal and without `--force` it refuses rather than aborting
+/// silently as `delete` does: one call can take a whole tree of connections,
+/// so a script that means it has to say so.
+fn cmd_group_delete_cascade(
+    config_path: Option<&Path>,
+    name: &str,
+    force: bool,
+) -> Result<(), CliError> {
+    let config_manager = create_config_manager(config_path)?;
+
+    let groups = config_manager
+        .load_groups()
+        .map_err(|e| CliError::Group(format!("Failed to load groups: {e}")))?;
+    let connections = config_manager
+        .load_connections()
+        .map_err(|e| CliError::Config(format!("Failed to load connections: {e}")))?;
+
+    let group = find_group(&groups, name)?;
+    let id = group.id;
+    let group_name = group.name.clone();
+
+    let subtree = rustconn_core::models::collect_descendant_group_ids(id, &groups);
+    let connection_count = connections
+        .iter()
+        .filter(|c| c.group_id.is_some_and(|gid| subtree.contains(&gid)))
+        .count();
+    let summary = format!(
+        "group '{group_name}', {} sub-group(s) and {connection_count} connection(s)",
+        subtree.len().saturating_sub(1)
+    );
+
+    if !force {
+        match confirm_on_terminal(&format!("Move {summary} to the trash?")) {
+            Confirmation::Confirmed => {}
+            Confirmation::Declined => {
+                println!("Aborted.");
+                return Ok(());
+            }
+            Confirmation::NotInteractive => {
+                return Err(CliError::Group(format!(
+                    "Refusing to delete {summary} without confirmation in \
+                     non-interactive mode. Use --force."
+                )));
+            }
+        }
+    }
+
+    // ConnectionManager::new() spawns tokio tasks for debounced persistence,
+    // so we need a runtime even though the CLI is synchronous.
+    let rt = tokio::runtime::Runtime::new()
+        .map_err(|e| CliError::Group(format!("Failed to create async runtime: {e}")))?;
+
+    rt.block_on(async {
+        let mut manager = ConnectionManager::new(config_manager).map_err(|e| {
+            CliError::Group(format!("Failed to initialize connection manager: {e}"))
+        })?;
+
+        manager
+            .delete_group_cascade(id)
+            .map_err(|e| CliError::Group(format!("Failed to delete group: {e}")))?;
+
+        manager
+            .flush_persistence()
+            .await
+            .map_err(|e| CliError::Group(format!("Failed to persist changes: {e}")))?;
+
+        Ok::<(), CliError>(())
+    })?;
+
+    println!("Moved {summary} to the trash (ID: {id})");
+
+    Ok(())
+}
+
 fn cmd_group_add_connection(
     config_path: Option<&Path>,
     group_name: &str,
@@ -464,9 +548,7 @@ fn cmd_group_add_connection(
         .load_groups()
         .map_err(|e| CliError::Group(format!("Failed to load groups: {e}")))?;
 
-    let mut connections = config_manager
-        .load_connections()
-        .map_err(|e| CliError::Config(format!("Failed to load connections: {e}")))?;
+    let (mut connections, loaded) = connections_to_edit(&config_manager)?;
 
     let old_conns = connections.clone();
     let group = find_group(&groups, group_name)?;
@@ -489,10 +571,11 @@ fn cmd_group_add_connection(
 
     let conn_name = connection.name.clone();
     connection.group_id = Some(group_id);
+    // As the GUI's move does: when another process edited this connection
+    // meanwhile, the merged save keeps the edit with the later `updated_at`.
+    connection.touch();
 
-    config_manager
-        .save_connections(&connections)
-        .map_err(|e| CliError::Config(format!("Failed to save connections: {e}")))?;
+    loaded.save(&config_manager, &connections)?;
 
     println!("Added connection '{conn_name}' to group '{grp_name}'");
     super::credential_move::migrate_credentials_after_edit(
@@ -517,9 +600,7 @@ fn cmd_group_remove_connection(
         .load_groups()
         .map_err(|e| CliError::Group(format!("Failed to load groups: {e}")))?;
 
-    let mut connections = config_manager
-        .load_connections()
-        .map_err(|e| CliError::Config(format!("Failed to load connections: {e}")))?;
+    let (mut connections, loaded) = connections_to_edit(&config_manager)?;
 
     let old_conns = connections.clone();
     let group = find_group(&groups, group_name)?;
@@ -542,10 +623,10 @@ fn cmd_group_remove_connection(
 
     let conn_name = connection.name.clone();
     connection.group_id = None;
+    // See `cmd_group_add_connection`.
+    connection.touch();
 
-    config_manager
-        .save_connections(&connections)
-        .map_err(|e| CliError::Config(format!("Failed to save connections: {e}")))?;
+    loaded.save(&config_manager, &connections)?;
 
     println!("Removed connection '{conn_name}' from group '{grp_name}'");
     super::credential_move::migrate_credentials_after_edit(
@@ -654,9 +735,7 @@ fn cmd_group_edit(
 
     let config_manager = create_config_manager(config_path)?;
 
-    let mut groups = config_manager
-        .load_groups()
-        .map_err(|e| CliError::Group(format!("Failed to load groups: {e}")))?;
+    let (mut groups, loaded) = groups_to_edit(&config_manager)?;
     let old_groups = groups.clone();
 
     let group = groups
@@ -664,6 +743,7 @@ fn cmd_group_edit(
         .find(|g| g.name.eq_ignore_ascii_case(name) || g.id.to_string() == name)
         .ok_or_else(|| CliError::Group(format!("Group not found: {name}")))?;
 
+    let group_id = group.id;
     let group_name = group.name.clone();
     let mut updated = Vec::new();
 
@@ -796,6 +876,22 @@ fn cmd_group_edit(
                 .find(|g| g.name.eq_ignore_ascii_case(p) || g.id.to_string() == p)
                 .map(|g| g.id)
                 .ok_or_else(|| CliError::Group(format!("Parent group not found: {p}")))?;
+            // As the GUI refuses the same move: the new parent may not be the
+            // group itself or one of its descendants, or the hierarchy loops.
+            let mut seen = std::collections::HashSet::new();
+            let mut current_id = Some(parent_id);
+            while let Some(id) = current_id {
+                if id == group_id {
+                    return Err(CliError::Group(format!(
+                        "Cannot move group '{group_name}' under '{p}': \
+                         the parent is the group itself or one of its subgroups"
+                    )));
+                }
+                if !seen.insert(id) {
+                    break;
+                }
+                current_id = groups.iter().find(|g| g.id == id).and_then(|g| g.parent_id);
+            }
             let group = groups
                 .iter_mut()
                 .find(|g| {
@@ -808,9 +904,15 @@ fn cmd_group_edit(
         }
     }
 
-    config_manager
-        .save_groups(&groups)
-        .map_err(|e| CliError::Group(format!("Failed to save groups: {e}")))?;
+    // As the GUI's group editor does: when another process edited this group
+    // meanwhile, the merged save keeps the edit with the later `updated_at`.
+    if !updated.is_empty()
+        && let Some(group) = groups.iter_mut().find(|g| g.id == group_id)
+    {
+        group.touch();
+    }
+
+    loaded.save(&config_manager, &groups)?;
 
     let display_name = new_name.unwrap_or(&group_name);
     println!("Updated group '{display_name}': {}", updated.join(", "));

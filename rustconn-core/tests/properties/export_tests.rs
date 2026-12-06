@@ -661,7 +661,7 @@ proptest! {
     /// and re-importing should preserve protocol type, hostname, port, and username.
     #[test]
     fn prop_remmina_export_roundtrip_ssh(connection in arb_ssh_connection()) {
-        let importer = RemminaImporter::new();
+        let importer = RemminaImporter::new().with_password_import(false);
 
         // Convert to Connection object
         let conn = connection.to_connection();
@@ -742,7 +742,7 @@ proptest! {
         username in prop::option::of(arb_username()),
         domain in prop::option::of(arb_username())
     ) {
-        let importer = RemminaImporter::new();
+        let importer = RemminaImporter::new().with_password_import(false);
 
         // Create RDP connection
         let mut conn = Connection::new_rdp(name.clone(), host.clone(), port);
@@ -813,7 +813,7 @@ proptest! {
         host in arb_hostname(),
         port in arb_port()
     ) {
-        let importer = RemminaImporter::new();
+        let importer = RemminaImporter::new().with_password_import(false);
 
         // Create VNC connection
         let conn = Connection::new_vnc(name.clone(), host.clone(), port);

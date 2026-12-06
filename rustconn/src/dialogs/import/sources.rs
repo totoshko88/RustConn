@@ -1589,6 +1589,7 @@ impl ImportDialog {
         filter.add_pattern("*.rtsz");
         filter.add_pattern("*.rtsx");
         filter.add_pattern("*.mxtsessions");
+        filter.add_pattern("*.reg");
         filter.add_pattern("*.xml");
         filter.add_pattern("*.yaml");
         filter.add_pattern("*.yml");

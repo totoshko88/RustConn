@@ -16,7 +16,7 @@ says where it applies and how to report a problem.
 | **Request a feature** | [New issue](https://github.com/totoshko88/RustConn/issues/new/choose) — describe the workflow you are trying to complete, not only the widget you want |
 | **Translate** | `.po` files in [`po/`](po/) — see [Translations](#translations) below |
 | **Fix or build something** | Read [Development setup](#development-setup), then [The quality gate](#the-quality-gate) |
-| **Package for a distro** | [`packaging/`](packaging/) holds the Flatpak, OBS, Snap, nixpkgs, and macOS manifests |
+| **Package for a distro** | [`packaging/`](packaging/) holds the Flatpak, Flathub, OBS, nixpkgs, and macOS (Homebrew) manifests; the Snap's is [`snap/snapcraft.yaml`](snap/snapcraft.yaml) |
 | **Improve the docs** | [`docs/`](docs/) — the user guide and CLI reference are the two most read |
 | **Report a vulnerability** | **Not** in an issue. Use [Security Advisories](https://github.com/totoshko88/RustConn/security/advisories/new); see [SECURITY.md](SECURITY.md) |
 
@@ -31,7 +31,7 @@ Prerequisites, per-distro system packages, and every feature flag are in the
 ```bash
 sudo apt install build-essential libgtk-4-dev libvte-2.91-gtk4-dev \
     libadwaita-1-dev libdbus-1-dev libssl-dev pkg-config libasound2-dev \
-    clang cmake gettext
+    libwebkitgtk-6.0-dev clang cmake gettext
 
 git clone https://github.com/totoshko88/RustConn.git
 cd RustConn
@@ -99,7 +99,11 @@ Two traps worth knowing before they cost you an hour:
 
 Beyond that, CI also runs the i18n gates (`scripts/check-potfiles.sh`,
 `check-i18n-escapes.sh`, `check-pot-current.sh`, `check-po-complete.sh`),
-`cargo-deny` for licences and advisories, and a macOS job for the `-sys` crates.
+`cargo-deny` for licences and advisories, a macOS job for the `-sys` crates,
+the MSRV build, a feature-powerset check of `rustconn-core` and `rustconn-cli`,
+an advisory semver check of `rustconn-core`, validation of the desktop entry and
+AppStream metadata, a check of the Homebrew formula, and the Nix flake build when
+a change touches the files it depends on.
 `./scripts/verify.sh` runs the whole battery in one go if you would rather not
 remember the list — `--quick` for docs- or translation-only work, `--tests` to
 include `cargo test --workspace`. It writes everything to `target/verify.log`.
@@ -123,7 +127,9 @@ exception where the caller lives.
 `String`. An intermediate `expose_secret().to_string()` gets wrapped in
 `zeroize::Zeroizing::new()`. Secrets reach external CLIs over a stdin pipe,
 never as `Command::arg(password)`, and never appear in a log line or an error
-message.
+message. The few documented exceptions, each argued at its call site, are listed
+in [AGENTS.md](AGENTS.md), and the ones a user should know about in
+[SECURITY.md](SECURITY.md#known-issues).
 
 **Errors and logging.** Errors are `thiserror::Error` types; no `unwrap()` or
 `expect()` in production code (both are fine in tests). Logging goes through
@@ -143,9 +149,10 @@ closed by its two existing callers.
 [GNOME HIG](https://developer.gnome.org/hig/). `adw::AlertDialog` rather than
 `gtk::MessageDialog`.
 
-The full set, with the reasoning behind each rule, lives in
-[`.kiro/steering/`](.kiro/steering/) — `core-rules.md` is the entry point. Each
-crate also has its own `AGENTS.md` with contracts specific to that tree.
+The full rule list is the root [AGENTS.md](AGENTS.md), which also names the
+steering file to read for each kind of task; the reasoning behind each rule lives
+in [`.kiro/steering/`](.kiro/steering/). Each crate also has its own `AGENTS.md`
+with contracts specific to that tree.
 
 ## Style
 
@@ -224,12 +231,15 @@ three gates:
 ```bash
 ./scripts/check-potfiles.sh      # POTFILES.in matches reality
 ./scripts/check-i18n-escapes.sh  # no \u{...} in translatable literals
-./scripts/check-po-complete.sh   # no fuzzy or missing entries
+./scripts/check-po-complete.sh   # no fuzzy or missing entries, {} counts match
 ```
 
 Fuzzy entries matter as much as missing ones: gettext ignores a fuzzy string and
 falls back to English, so it looks translated in the statistics and untranslated
-on screen.
+on screen. `check-po-complete.sh` also runs `scripts/check-po-placeholders.py`,
+which fails when a translation has a different number of `{}` than its msgid
+(each plural form is compared with `msgid_plural`) or holds its translation more
+than once; `msgfmt --check-format` catches neither.
 
 For a new language, copy `po/rustconn.pot` to `po/<lang>.po`, add the code to
 `po/LINGUAS`, and translate. Placeholders are `{}`, positional, in source order —

@@ -1,6 +1,9 @@
 //! Local shell tab creation
 
+use rustconn_core::shell_escape::{ShellQuoteError, try_escape_path};
+
 use super::*;
+use crate::i18n::i18n;
 
 impl MainWindow {
     /// Opens a local shell terminal with split view integration
@@ -148,30 +151,9 @@ impl MainWindow {
         // `spawn_host_shell_when_allocated`.
         //
         // $SHELL inside the sandbox is /bin/sh, not the user's host shell.
-        // Query the host $SHELL first, then exec into it.
+        // Query the host $SHELL first (once per process), then exec into it.
         if rustconn_core::flatpak::is_flatpak() {
-            let host_shell = std::process::Command::new("flatpak-spawn")
-                .args(["--host", "sh", "-c", "echo $SHELL"])
-                .output()
-                .ok()
-                .and_then(|out| {
-                    if out.status.success() {
-                        let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
-                        if s.is_empty() { None } else { Some(s) }
-                    } else {
-                        None
-                    }
-                })
-                .unwrap_or_else(|| "/bin/bash".to_string());
-
-            // If a custom command is set, run it via the host shell.
-            // Otherwise use the default login shell behavior.
-            let inner = if let Some(ref cmd) = custom_command {
-                let escaped_cmd = cmd.replace('\'', "'\\''");
-                format!("{host_shell} -c '{escaped_cmd}'")
-            } else {
-                format!("{host_shell} --login")
-            };
+            let host_shell = flatpak_host_shell();
 
             // `script` (util-linux) allocates a real PTY on the host, which is
             // what gives the shell job control — Ctrl-Z, fg, bg. It is not
@@ -208,12 +190,25 @@ impl MainWindow {
             // in one place, and both branches run the command unchanged.
             //
             // [#306]: https://github.com/totoshko88/RustConn/issues/306
-            let inner_escaped = inner.replace('\'', "'\\''");
-            let host_runner = "if command -v script >/dev/null 2>&1; then exec script -qfc \"$1\" /dev/null; else exec sh -c \"$1\"; fi";
-            let spawn_cmd = format!(
-                "flatpak-spawn --host --env=TERM=xterm-256color -- sh -c '{host_runner}' rustconn '{inner_escaped}'"
-            );
-            Self::spawn_host_shell_when_allocated(notebook, session_id, spawn_cmd);
+            match flatpak_host_shell_spawn_cmd(&host_shell, custom_command.as_deref()) {
+                Ok(spawn_cmd) => {
+                    Self::spawn_host_shell_when_allocated(notebook, session_id, spawn_cmd);
+                }
+                Err(e) => {
+                    tracing::error!(%e, %session_id, "Local shell command cannot be quoted");
+                    let message = i18n("The command contains a NUL character and cannot be run");
+                    notebook.display_output(session_id, &format!("\r\n{message}\r\n"));
+                    if let Some(root) = notebook.widget().root()
+                        && let Some(window) = root.downcast_ref::<gtk4::Window>()
+                    {
+                        crate::toast::show_toast_on_window(
+                            window,
+                            &message,
+                            crate::toast::ToastType::Error,
+                        );
+                    }
+                }
+            }
         } else if let Some(ref cmd) = custom_command {
             // Custom command: run via user's shell with -c
             notebook.spawn_command(session_id, &[&shell, "-c", cmd], None, None, None);
@@ -329,5 +324,193 @@ impl MainWindow {
             notebook.spawn_command(session_id, &["/bin/sh", "-c", &spawn_cmd], None, None, None);
             glib::ControlFlow::Break
         });
+    }
+}
+
+/// How long the Flatpak host gets to report its `$SHELL`.
+const HOST_SHELL_PROBE_BUDGET: std::time::Duration = std::time::Duration::from_secs(2);
+
+/// The shell a Flatpak local shell starts when the host does not name one.
+const FALLBACK_HOST_SHELL: &str = "/bin/bash";
+
+/// The host's `$SHELL`, for a local shell in a Flatpak build.
+///
+/// Asked through `flatpak-spawn --host` on the GTK thread while the tab opens.
+/// That used to happen for every new local shell, with no limit on the wait.
+/// The host's login shell does not change under a running RustConn, so an
+/// answer is kept for the life of the process, and the question is bounded by
+/// [`HOST_SHELL_PROBE_BUDGET`]. No answer in time, a failure or an empty answer
+/// gives [`FALLBACK_HOST_SHELL`] and is not kept, so the next tab asks again.
+fn flatpak_host_shell() -> String {
+    static HOST_SHELL: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    if let Some(shell) = HOST_SHELL.get() {
+        return shell.clone();
+    }
+    match ask_host_shell() {
+        Some(shell) => HOST_SHELL.get_or_init(|| shell).clone(),
+        None => FALLBACK_HOST_SHELL.to_string(),
+    }
+}
+
+/// Runs `echo $SHELL` on the Flatpak host within [`HOST_SHELL_PROBE_BUDGET`].
+fn ask_host_shell() -> Option<String> {
+    let child = std::process::Command::new("flatpak-spawn")
+        .args(["--host", "sh", "-c", "echo $SHELL"])
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null())
+        .spawn();
+    let waited = child.and_then(|child| {
+        rustconn_core::proc::wait_bounded(child, HOST_SHELL_PROBE_BUDGET, "host $SHELL")
+    });
+    // A timeout is logged by `wait_bounded`; the child is killed and reaped.
+    let output = match waited {
+        Ok(waited) => waited.output()?,
+        Err(e) => {
+            tracing::warn!(%e, "Could not ask the Flatpak host for its $SHELL");
+            return None;
+        }
+    };
+    if !output.status.success() {
+        tracing::debug!(status = %output.status, "The Flatpak host did not report its $SHELL");
+        return None;
+    }
+    let shell = String::from_utf8_lossy(&output.stdout).trim().to_string();
+    (!shell.is_empty()).then_some(shell)
+}
+
+/// Builds the `sh -c` script that starts the host shell through `flatpak-spawn`.
+///
+/// `host_shell` is the host's `$SHELL`; `custom_command`, when set, runs under
+/// it with `-c`, otherwise the shell starts as a login shell. The result is one
+/// `sh -c` script, so the command crosses two quoting layers and arrives as the
+/// positional parameter `$1` of the host runner. Pure, so the quoting can be
+/// tested without GTK or a Flatpak.
+///
+/// # Errors
+///
+/// Returns `ShellQuoteError::Nul` when the shell path or the custom command holds
+/// a NUL character; the command is never cut off at it.
+fn flatpak_host_shell_spawn_cmd(
+    host_shell: &str,
+    custom_command: Option<&str>,
+) -> Result<String, ShellQuoteError> {
+    // If a custom command is set, run it via the host shell.
+    // Otherwise use the default login shell behavior.
+    let inner = if let Some(cmd) = custom_command {
+        let escaped_cmd = try_escape_path(cmd)?;
+        format!("{host_shell} -c {escaped_cmd}")
+    } else {
+        format!("{host_shell} --login")
+    };
+    let inner_escaped = try_escape_path(&inner)?;
+    let host_runner = "if command -v script >/dev/null 2>&1; then exec script -qfc \"$1\" /dev/null; else exec sh -c \"$1\"; fi";
+    Ok(format!(
+        "flatpak-spawn --host --env=TERM=xterm-256color -- sh -c '{host_runner}' rustconn {inner_escaped}"
+    ))
+}
+
+#[cfg(test)]
+mod tests {
+    //! Pins the exact script `flatpak_host_shell_spawn_cmd` produces, so the
+    //! quoting can be changed without changing a byte of it.
+
+    use rustconn_core::shell_escape::ShellQuoteError;
+
+    use super::flatpak_host_shell_spawn_cmd;
+
+    const PREFIX: &str = "flatpak-spawn --host --env=TERM=xterm-256color -- sh -c 'if command -v script >/dev/null 2>&1; then exec script -qfc \"$1\" /dev/null; else exec sh -c \"$1\"; fi' rustconn '";
+
+    /// (custom command, expected text after `PREFIX`) for host shell `/bin/bash`.
+    const CUSTOM: &[(&str, &str)] = &[
+        ("", "/bin/bash -c '\\'''\\'''"),
+        ("it's", "/bin/bash -c '\\''it'\\''\\'\\'''\\''s'\\'''"),
+        ("'", "/bin/bash -c '\\'''\\''\\'\\'''\\'''\\'''"),
+        (
+            "''",
+            "/bin/bash -c '\\'''\\''\\'\\'''\\'''\\''\\'\\'''\\'''\\'''",
+        ),
+        ("a\nb", "/bin/bash -c '\\''a\nb'\\'''"),
+        ("$(x)", "/bin/bash -c '\\''$(x)'\\'''"),
+        ("`x`", "/bin/bash -c '\\''`x`'\\'''"),
+        ("say \"hi\"", "/bin/bash -c '\\''say \"hi\"'\\'''"),
+        ("héllo ✓", "/bin/bash -c '\\''héllo ✓'\\'''"),
+    ];
+
+    #[test]
+    fn custom_command_script_is_pinned() {
+        for (cmd, tail) in CUSTOM {
+            assert_eq!(
+                flatpak_host_shell_spawn_cmd("/bin/bash", Some(cmd)).expect("no NUL"),
+                format!("{PREFIX}{tail}"),
+                "custom command {cmd:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn login_shell_script_is_pinned() {
+        assert_eq!(
+            flatpak_host_shell_spawn_cmd("/bin/zsh", None).expect("no NUL"),
+            format!("{PREFIX}/bin/zsh --login'")
+        );
+    }
+
+    /// The command that reaches the host shell's `-c` must be the configured one,
+    /// byte for byte, after both quoting layers: the script goes through
+    /// `sh -c` to `flatpak-spawn` (layer one), and the argument it receives is a
+    /// command line the host shell parses again (layer two).
+    #[cfg(unix)]
+    #[test]
+    fn custom_command_survives_both_quoting_layers() {
+        use super::super::flatpak_stub::{
+            ADVERSARIAL, last_argument_reaching_flatpak_spawn, write_stub,
+        };
+        for cmd in ADVERSARIAL {
+            let dir = tempfile::tempdir().expect("tempdir");
+            // A stand-in host shell that records the argument after `-c`.
+            let host_shell = dir.path().join("hostsh");
+            write_stub(
+                dir.path(),
+                "hostsh",
+                "printf '%s' \"$2\" > \"$(dirname \"$0\")/host-arg\"",
+            );
+            let script =
+                flatpak_host_shell_spawn_cmd(host_shell.to_str().expect("utf-8"), Some(cmd))
+                    .expect("no NUL");
+            let inner = last_argument_reaching_flatpak_spawn(dir.path(), &script);
+            let inner = String::from_utf8(inner).expect("utf-8");
+            let status = std::process::Command::new("/bin/sh")
+                .args(["-c", &inner])
+                .status()
+                .expect("run inner command");
+            assert!(status.success(), "inner command failed for {cmd:?}");
+            let got = std::fs::read(dir.path().join("host-arg")).expect("host shell ran");
+            assert_eq!(got, cmd.as_bytes(), "custom command {cmd:?}");
+            assert!(!std::path::Path::new("/tmp/rustconn-must-not-exist").exists());
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn login_shell_command_line_reaches_flatpak_spawn_unchanged() {
+        use super::super::flatpak_stub::last_argument_reaching_flatpak_spawn;
+        let dir = tempfile::tempdir().expect("tempdir");
+        let script = flatpak_host_shell_spawn_cmd("/bin/zsh", None).expect("no NUL");
+        let got = last_argument_reaching_flatpak_spawn(dir.path(), &script);
+        assert_eq!(got, b"/bin/zsh --login");
+    }
+
+    /// A NUL in the custom command or the host shell is refused, never cut off.
+    #[test]
+    fn nul_is_rejected_not_truncated() {
+        assert_eq!(
+            flatpak_host_shell_spawn_cmd("/bin/bash", Some("echo a\0b")),
+            Err(ShellQuoteError::Nul)
+        );
+        assert_eq!(
+            flatpak_host_shell_spawn_cmd("/bin/ba\0sh", None),
+            Err(ShellQuoteError::Nul)
+        );
     }
 }

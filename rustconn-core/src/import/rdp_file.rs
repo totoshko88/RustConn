@@ -87,6 +87,36 @@ impl RdpFileFields {
     }
 }
 
+/// An `.rdp` file the user opened, with the keys it names.
+///
+/// Holds the connection [`RdpFileImporter::parse_rdp_file`] reads from the
+/// file and which keys the file names, so a reopen can tell a key the file
+/// sets from one it leaves out ([`RdpFileImporter::connection_to_open`]).
+#[derive(Debug, Clone)]
+pub struct OpenedRdpFile {
+    connection: Connection,
+    named: std::collections::HashSet<String>,
+}
+
+impl OpenedRdpFile {
+    /// The file's own connection, as a first open saves it.
+    #[must_use]
+    pub const fn connection(&self) -> &Connection {
+        &self.connection
+    }
+
+    /// The file's own connection, by value.
+    #[must_use]
+    pub fn into_connection(self) -> Connection {
+        self.connection
+    }
+
+    /// Whether the file names any of `keys` (lowercase, as in the module notes).
+    fn names_any(&self, keys: &[&str]) -> bool {
+        keys.iter().any(|key| self.named.contains(*key))
+    }
+}
+
 /// Importer for Microsoft `.rdp` connection files.
 pub struct RdpFileImporter;
 
@@ -104,6 +134,16 @@ impl RdpFileImporter {
     /// Returns `ImportError` if the file cannot be read or has no
     /// `full address` field.
     pub fn parse_rdp_file(path: &Path) -> Result<Connection, ImportError> {
+        Self::open_rdp_file(path).map(OpenedRdpFile::into_connection)
+    }
+
+    /// Parses an `.rdp` file the user opened, keeping which keys it names for
+    /// [`Self::connection_to_open`].
+    ///
+    /// # Errors
+    ///
+    /// Same as [`Self::parse_rdp_file`].
+    pub fn open_rdp_file(path: &Path) -> Result<OpenedRdpFile, ImportError> {
         let bytes = read_import_bytes(path, "RDP file")?;
         let content = decode_rdp_text(&bytes).ok_or_else(|| ImportError::ParseError {
             source_name: "RDP file".to_string(),
@@ -234,11 +274,163 @@ impl RdpFileImporter {
         }
 
         // Tag with import source
-        connection.tags.push("imported:rdp-file".to_string());
+        connection.tags.push(IMPORT_TAG.to_string());
+        Ok(OpenedRdpFile {
+            connection,
+            named: fields.fields.into_keys().collect(),
+        })
+    }
 
-        Ok(connection)
+    /// The connection opening an `.rdp` file connects with: the one an
+    /// earlier open saved for the same endpoint, found by
+    /// [`Self::previous_import`] and given the settings the file holds now,
+    /// or else `imported`, the file's own connection.
+    ///
+    /// `file` is what [`Self::open_rdp_file`] read, and `saved` the saved
+    /// connections. The result keeps the id of the connection it was taken
+    /// from, so a caller tells a reopen (the id is saved) from a first open
+    /// (it is not).
+    ///
+    /// Taken from the file, and only when the file names the setting's key:
+    /// the RDP settings the importer reads (the fields in the module notes)
+    /// except the domain and the gateway, NLA and RemoteApp ones. A key the
+    /// file leaves out keeps the saved value, so a missing key never changes a
+    /// saved connection. Clipboard and printer redirection can only be lowered
+    /// by a reopen, never raised above the saved value. The microphone, smart
+    /// cards and security keys follow the file, so the question before a file
+    /// shares a device and the session agree. An edit to the file applies on
+    /// the next open, and a change made in RustConn to one of the settings the
+    /// file names is overwritten, except a clipboard or printer the file would
+    /// turn on.
+    ///
+    /// Kept as saved: the name, group, tags, credentials and every setting no
+    /// `.rdp` file holds, such as the client, the performance and certificate
+    /// options, shared folders and the jump host. The domain and the gateway,
+    /// NLA and RemoteApp settings are kept too, so a file sets them on its
+    /// first open only and cannot redirect the saved password's sign-in. A
+    /// file whose settings the saved connection already has gives it back as
+    /// it is.
+    #[must_use]
+    pub fn connection_to_open<'a>(
+        file: OpenedRdpFile,
+        saved: impl IntoIterator<Item = &'a Connection>,
+    ) -> Connection {
+        match Self::previous_import(file.connection(), saved) {
+            Some(previous) => Self::with_file_settings(previous, &file),
+            None => file.into_connection(),
+        }
+    }
+
+    /// The saved connection an earlier open of an `.rdp` file for the same
+    /// endpoint created: one tagged `imported:rdp-file` with the host, port
+    /// and user name of `imported`.
+    ///
+    /// The name is not compared: a browser saves a second download of
+    /// `node1.rdp` as `node1 (1).rdp` or `node1(1).rdp`, and that file is for
+    /// the same lab node (EVE-NG). When several saved connections match, the
+    /// one with the name of `imported` wins, then the oldest, so every open
+    /// picks the same one.
+    #[must_use]
+    pub fn previous_import<'a>(
+        imported: &Connection,
+        saved: impl IntoIterator<Item = &'a Connection>,
+    ) -> Option<&'a Connection> {
+        saved
+            .into_iter()
+            .filter(|connection| {
+                connection.tags.iter().any(|tag| tag == IMPORT_TAG)
+                    && matches!(connection.protocol_config, ProtocolConfig::Rdp(_))
+                    && connection.host.eq_ignore_ascii_case(&imported.host)
+                    && connection.port == imported.port
+                    && connection.username == imported.username
+            })
+            .min_by_key(|connection| {
+                (
+                    connection.name != imported.name,
+                    connection.created_at,
+                    connection.id,
+                )
+            })
+    }
+
+    /// `saved` with the settings `file` names, as
+    /// [`Self::connection_to_open`] describes.
+    fn with_file_settings(saved: &Connection, file: &OpenedRdpFile) -> Connection {
+        use crate::models::RdpClipboardDirection;
+
+        let mut refreshed = saved.clone();
+        // The fields `open_rdp_file` fills from the file, except the domain,
+        // `gateway`, `disable_nla` and the `remote_app_*` fields. Those keep
+        // what the first open or the connection editor set, because a
+        // reopened file must not redirect the saved password's sign-in: to
+        // another gateway, to another Kerberos realm (the domain names it),
+        // to a session without NLA or into a program it starts. A field the
+        // importer learns to read goes here too, behind the keys it is read
+        // from, unless it can change where the saved password signs in; left
+        // out, a reopen keeps its old value.
+        if let (ProtocolConfig::Rdp(to), ProtocolConfig::Rdp(from)) = (
+            &mut refreshed.protocol_config,
+            &file.connection().protocol_config,
+        ) {
+            const SIZE: [&str; 2] = ["desktopwidth", "desktopheight"];
+            if file.names_any(&["use multimon", "screen mode id", SIZE[0], SIZE[1]]) {
+                to.external_display_mode = from.external_display_mode;
+            }
+            if file.names_any(&SIZE) {
+                to.resolution = from.resolution.clone();
+            }
+            if file.names_any(&["session bpp"]) {
+                to.color_depth = from.color_depth;
+            }
+            if file.names_any(&["audiomode"]) {
+                to.audio_redirect = from.audio_redirect;
+                to.audio_mode = from.audio_mode;
+            }
+            // Clipboard and printer: a reopen may switch them off, never on.
+            // `clipboard_direction` outranks `clipboard_enabled`, so the
+            // direction is set; a clipboard already off is left untouched, so
+            // an unchanged file has nothing to save.
+            if file.names_any(&["redirectclipboard"])
+                && !from.clipboard_enabled
+                && to.effective_clipboard_direction() != RdpClipboardDirection::Off
+            {
+                to.set_clipboard_direction(RdpClipboardDirection::Off);
+            }
+            if file.names_any(&["redirectprinters"]) && !from.printer_enabled {
+                to.printer_enabled = false;
+            }
+            if file.names_any(&["dynamic resolution"]) {
+                to.dynamic_resolution = from.dynamic_resolution;
+            }
+            if file.names_any(&["smart sizing"]) {
+                to.smart_sizing = from.smart_sizing;
+            }
+            // The devices the question before connecting lists.
+            if file.names_any(&["audiocapturemode"]) {
+                to.microphone_enabled = from.microphone_enabled;
+            }
+            if file.names_any(&["redirectsmartcards"]) {
+                to.smartcard_enabled = from.smartcard_enabled;
+            }
+            if file.names_any(&["redirectwebauthn"]) {
+                to.fido2_enabled = from.fido2_enabled;
+            }
+            if file.names_any(&["loadbalanceinfo"]) {
+                to.load_balance_info = from.load_balance_info.clone();
+            }
+            if file.names_any(&["autoreconnection enabled"]) {
+                to.auto_reconnect = from.auto_reconnect;
+            }
+            if file.names_any(&["keyboardhook"]) {
+                to.keyboard_hook = from.keyboard_hook;
+            }
+        }
+        refreshed
     }
 }
+
+/// The tag a connection imported from an `.rdp` file carries.
+const IMPORT_TAG: &str = "imported:rdp-file";
 
 impl Default for RdpFileImporter {
     fn default() -> Self {
@@ -552,6 +744,12 @@ desktopheight:i:1080
         let path = dir.join(name);
         fs::write(&path, content).unwrap();
         RdpFileImporter::parse_rdp_file(&path).unwrap()
+    }
+
+    fn open_rdp(dir: &std::path::Path, name: &str, content: &str) -> OpenedRdpFile {
+        let path = dir.join(name);
+        fs::write(&path, content).unwrap();
+        RdpFileImporter::open_rdp_file(&path).unwrap()
     }
 
     #[test]
@@ -900,6 +1098,264 @@ remoteapplicationname:s:
             assert_eq!(rdp.keyboard_hook, expected, "keyboardhook {value}");
             assert!(!rdp.auto_reconnect);
         }
+    }
+
+    /// What a lab node's `.rdp` file holds when only its address and user
+    /// are set.
+    const NODE1: &str = "full address:s:eve.lab:32770\nusername:s:admin\n";
+
+    /// Opening a file for the same endpoint again finds the connection the
+    /// first open saved, whatever the file is called: a browser saves a
+    /// second download of `node1.rdp` as `node1 (1).rdp` or `node1(1).rdp`.
+    /// A connection for another port or user, or one no `.rdp` file created,
+    /// is not it.
+    #[test]
+    fn a_reopened_file_finds_the_first_import_whatever_its_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let first = import_rdp(dir.path(), "node1.rdp", NODE1);
+
+        let mut hand_made = first.clone();
+        hand_made.id = uuid::Uuid::new_v4();
+        hand_made.tags.clear();
+        let mut other_port = first.clone();
+        other_port.id = uuid::Uuid::new_v4();
+        other_port.port = 32771;
+        let mut other_user = first.clone();
+        other_user.id = uuid::Uuid::new_v4();
+        other_user.username = Some("guest".to_string());
+        let mut upper_host = first.clone();
+        upper_host.host = "EVE.LAB".to_string();
+        let unrelated = [hand_made.clone(), other_port, other_user];
+        let with_first = [hand_made, upper_host];
+
+        for name in ["node1.rdp", "node1 (1).rdp", "node1(1).rdp"] {
+            let again = import_rdp(dir.path(), name, NODE1);
+            assert_ne!(first.id, again.id, "each parse is a new connection");
+            assert!(
+                RdpFileImporter::previous_import(&again, &unrelated).is_none(),
+                "{name}"
+            );
+            assert_eq!(
+                RdpFileImporter::previous_import(&again, &with_first).map(|c| c.id),
+                Some(first.id),
+                "{name}"
+            );
+        }
+    }
+
+    /// When several saved imports match, every open picks the same one: the
+    /// one named after the file, otherwise the oldest.
+    #[test]
+    fn several_matching_imports_resolve_to_the_same_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let node1 = import_rdp(dir.path(), "node1.rdp", NODE1);
+        let mut older = import_rdp(dir.path(), "lab.rdp", NODE1);
+        older.created_at = node1.created_at - chrono::Duration::days(1);
+        let mut newer = import_rdp(dir.path(), "copy.rdp", NODE1);
+        newer.created_at = node1.created_at + chrono::Duration::days(1);
+        let saved = [newer, node1.clone(), older.clone()];
+
+        let same_name = import_rdp(dir.path(), "node1.rdp", NODE1);
+        assert_eq!(
+            RdpFileImporter::previous_import(&same_name, &saved).map(|c| c.id),
+            Some(node1.id)
+        );
+        let renamed = import_rdp(dir.path(), "node1 (1).rdp", NODE1);
+        assert_eq!(
+            RdpFileImporter::previous_import(&renamed, &saved).map(|c| c.id),
+            Some(older.id)
+        );
+    }
+
+    /// A reopened file gives the connection its first open saved the settings
+    /// the file names, devices included, so the question before a file shares
+    /// a device and the session agree. A change made in RustConn to one of
+    /// those settings is overwritten, and a clipboard the file switches off
+    /// goes off; a printer the file does not name stays as saved. The name,
+    /// group and the settings no `.rdp` file holds stay as saved. The domain
+    /// and the gateway, NLA and RemoteApp settings, which a reopen keeps, are
+    /// the next test's.
+    #[test]
+    fn a_reopened_file_refreshes_the_settings_it_holds() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut saved = import_rdp(
+            dir.path(),
+            "node1.rdp",
+            &format!("{NODE1}audiomode:i:0\naudiocapturemode:i:1\n"),
+        );
+        saved.name = "Lab node 1".to_string();
+        saved.group_id = Some(uuid::Uuid::new_v4());
+        saved.description = Some("edited in RustConn".to_string());
+        let jump_host = Some(uuid::Uuid::new_v4());
+        if let ProtocolConfig::Rdp(rdp) = &mut saved.protocol_config {
+            // Settings no .rdp file holds.
+            rdp.client_mode = crate::models::RdpClientMode::External;
+            rdp.jump_host_id = jump_host;
+            // Settings a file holds, changed in RustConn.
+            rdp.printer_enabled = true;
+            rdp.set_clipboard_direction(crate::models::RdpClipboardDirection::Both);
+        }
+
+        let reopened = open_rdp(
+            dir.path(),
+            "node1 (1).rdp",
+            &format!(
+                "{NODE1}screen mode id:i:1\ndesktopwidth:i:1280\ndesktopheight:i:800\n\
+                 session bpp:i:16\naudiomode:i:2\naudiocapturemode:i:0\nredirectclipboard:i:0\n\
+                 redirectsmartcards:i:1\nredirectwebauthn:i:1\n\
+                 smart sizing:i:1\ndynamic resolution:i:0\n\
+                 autoreconnection enabled:i:0\nkeyboardhook:i:1\n\
+                 loadbalanceinfo:s:tsv://lab\n"
+            ),
+        );
+        let opened = RdpFileImporter::connection_to_open(reopened.clone(), [&saved]);
+
+        assert_eq!(opened.id, saved.id);
+        assert_eq!(opened.name, "Lab node 1");
+        assert_eq!(opened.group_id, saved.group_id);
+        assert_eq!(opened.description, saved.description);
+        assert_eq!(opened.tags, saved.tags);
+        let mut expected = rdp_config(reopened.connection()).clone();
+        expected.client_mode = crate::models::RdpClientMode::External;
+        expected.jump_host_id = jump_host;
+        expected.printer_enabled = true;
+        expected.set_clipboard_direction(crate::models::RdpClipboardDirection::Off);
+        let rdp = rdp_config(&opened);
+        assert_eq!(rdp, &expected);
+        assert!(!rdp.microphone_enabled && rdp.smartcard_enabled && rdp.fido2_enabled);
+        assert!(rdp.printer_enabled, "the file names no redirectprinters");
+        assert_eq!(
+            rdp.effective_clipboard_direction(),
+            crate::models::RdpClipboardDirection::Off
+        );
+    }
+
+    /// A reopened file that names another domain (the Kerberos realm) or
+    /// gateway, turns NLA off or sets a RemoteApp program leaves those
+    /// settings of the saved connection as they are, so a file cannot
+    /// redirect the saved password's sign-in. A file that leaves them out
+    /// does not clear them either. Its other settings, devices included,
+    /// still apply.
+    #[test]
+    fn a_reopened_file_keeps_the_saved_domain_gateway_nla_and_remoteapp() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut saved = import_rdp(
+            dir.path(),
+            "node1.rdp",
+            &format!(
+                "{NODE1}domain:s:LAB\n\
+                 gatewayhostname:s:gw.lab:444\ngatewayusername:s:gwadmin\n"
+            ),
+        );
+        let saved_gateway = rdp_config(&saved).gateway.clone();
+        assert!(saved_gateway.is_some());
+
+        let rogue = open_rdp(
+            dir.path(),
+            "node1 (1).rdp",
+            &format!(
+                "{NODE1}domain:s:example.net\n\
+                 gatewayhostname:s:gw.example.net\ngatewayusagemethod:i:1\n\
+                 enablecredsspsupport:i:0\n\
+                 remoteapplicationprogram:s:||cmd\n\
+                 remoteapplicationcmdline:s:/c whoami\n\
+                 remoteapplicationname:s:Console\n\
+                 redirectsmartcards:i:1\n"
+            ),
+        );
+        let opened = RdpFileImporter::connection_to_open(rogue, [&saved]);
+        assert_eq!(opened.id, saved.id);
+        assert_eq!(opened.domain.as_deref(), Some("LAB"));
+        let rdp = rdp_config(&opened);
+        assert_eq!(rdp.gateway, saved_gateway);
+        assert!(!rdp.disable_nla);
+        assert!(rdp.remote_app_program.is_none());
+        assert!(rdp.remote_app_args.is_none());
+        assert!(rdp.remote_app_name.is_none());
+        assert!(!rdp.is_remote_app());
+        assert!(rdp.smartcard_enabled, "the other settings still apply");
+
+        // Values set in the connection editor survive a file without them.
+        if let ProtocolConfig::Rdp(rdp) = &mut saved.protocol_config {
+            rdp.disable_nla = true;
+            rdp.remote_app_program = Some("||notepad".to_string());
+        }
+        let plain = open_rdp(dir.path(), "node1(1).rdp", NODE1);
+        let opened = RdpFileImporter::connection_to_open(plain, [&saved]);
+        assert_eq!(opened.domain.as_deref(), Some("LAB"));
+        let rdp = rdp_config(&opened);
+        assert_eq!(rdp.gateway, saved_gateway);
+        assert!(rdp.disable_nla);
+        assert_eq!(rdp.remote_app_program.as_deref(), Some("||notepad"));
+    }
+
+    /// An unchanged file gives back the saved connection as it is, so a
+    /// reopen has nothing to save; a file for another endpoint is a new
+    /// connection.
+    #[test]
+    fn an_unchanged_file_opens_its_connection_as_saved() {
+        let dir = tempfile::tempdir().unwrap();
+        let content = format!("{NODE1}redirectsmartcards:i:1\ngatewayhostname:s:gw.lab\n");
+        let mut saved = import_rdp(dir.path(), "node1.rdp", &content);
+        saved.name = "Lab node 1".to_string();
+        if let ProtocolConfig::Rdp(rdp) = &mut saved.protocol_config {
+            rdp.client_mode = crate::models::RdpClientMode::External;
+        }
+
+        let again = open_rdp(dir.path(), "node1(1).rdp", &content);
+        assert_eq!(RdpFileImporter::connection_to_open(again, [&saved]), saved);
+        let other = open_rdp(dir.path(), "node2.rdp", "full address:s:eve.lab:32771\n");
+        assert_eq!(
+            RdpFileImporter::connection_to_open(other.clone(), [&saved]),
+            other.into_connection()
+        );
+    }
+
+    /// A key the reopened file leaves out does not change the saved
+    /// connection: a clipboard set to Off stays off although a missing
+    /// `redirectclipboard` reads as on. A file that names a clipboard or
+    /// printer cannot switch either on above the saved value, nor widen a
+    /// clipboard direction chosen in RustConn.
+    #[test]
+    fn a_reopened_file_cannot_raise_the_saved_clipboard_or_printer() {
+        use crate::models::RdpClipboardDirection;
+
+        let dir = tempfile::tempdir().unwrap();
+        let mut saved = import_rdp(dir.path(), "node1.rdp", NODE1);
+        if let ProtocolConfig::Rdp(rdp) = &mut saved.protocol_config {
+            rdp.set_clipboard_direction(RdpClipboardDirection::Off);
+            rdp.printer_enabled = false;
+            rdp.smart_sizing = true;
+            rdp.microphone_enabled = true;
+        }
+        let silent = open_rdp(dir.path(), "node1 (1).rdp", NODE1);
+        assert_eq!(
+            RdpFileImporter::connection_to_open(silent, [&saved]),
+            saved,
+            "a file without the keys changes nothing"
+        );
+        let raising = open_rdp(
+            dir.path(),
+            "node1 (2).rdp",
+            &format!("{NODE1}redirectclipboard:i:1\nredirectprinters:i:1\n"),
+        );
+        assert_eq!(
+            RdpFileImporter::connection_to_open(raising, [&saved]),
+            saved
+        );
+        if let ProtocolConfig::Rdp(rdp) = &mut saved.protocol_config {
+            rdp.set_clipboard_direction(RdpClipboardDirection::RemoteToLocal);
+        }
+        let raising = open_rdp(
+            dir.path(),
+            "node1 (3).rdp",
+            &format!("{NODE1}redirectclipboard:i:1\n"),
+        );
+        assert_eq!(
+            rdp_config(&RdpFileImporter::connection_to_open(raising, [&saved]))
+                .effective_clipboard_direction(),
+            RdpClipboardDirection::RemoteToLocal
+        );
     }
 
     /// A profile as Remote Desktop Connection saves it by default must stay on

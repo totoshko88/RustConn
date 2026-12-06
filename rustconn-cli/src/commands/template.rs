@@ -7,7 +7,9 @@ use rustconn_core::models::ConnectionTemplate;
 use crate::cli::{OutputFormat, TemplateCommands};
 use crate::error::CliError;
 use crate::format::escape_csv_field;
-use crate::util::{create_config_manager, create_template_manager, parse_protocol_type};
+use crate::util::{
+    connections_to_edit, create_config_manager, create_template_manager, parse_protocol_type,
+};
 
 /// Template command handler
 ///
@@ -307,17 +309,13 @@ fn cmd_template_apply(
         connection.username = Some(u.to_string());
     }
 
-    let mut connections = config_manager
-        .load_connections()
-        .map_err(|e| CliError::Config(format!("Failed to load connections: {e}")))?;
+    let (mut connections, loaded) = connections_to_edit(&config_manager)?;
 
     let id = connection.id;
     let name = connection.name.clone();
     connections.push(connection);
 
-    config_manager
-        .save_connections(&connections)
-        .map_err(|e| CliError::Config(format!("Failed to save connections: {e}")))?;
+    loaded.save(&config_manager, &connections)?;
 
     println!(
         "Created connection '{name}' from template \

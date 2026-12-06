@@ -49,21 +49,13 @@ pub fn show_batch_edit_dialog(
         return;
     }
 
-    let dialog = adw::Window::builder()
+    let dialog = adw::Dialog::builder()
         .title(i18n_f(
             "Edit {} Connections",
             &[&connection_ids.len().to_string()],
         ))
-        .transient_for(window)
-        .modal(true)
-        .default_width(480)
+        .content_width(480)
         .build();
-
-    // A separate top-level does not inherit the main window's CSS classes, so
-    // the macOS overrides have to be tagged here too or this dialog keeps the
-    // unscaled Adwaita font while the rest of the app is scaled up.
-    #[cfg(target_os = "macos")]
-    dialog.add_css_class("macos");
 
     let header = adw::HeaderBar::new();
     let cancel_btn = gtk4::Button::builder().label(i18n("Cancel")).build();
@@ -180,13 +172,15 @@ pub fn show_batch_edit_dialog(
     let toolbar_view = adw::ToolbarView::new();
     toolbar_view.add_top_bar(&header);
     toolbar_view.set_content(Some(&clamp));
-    dialog.set_content(Some(&toolbar_view));
+    dialog.set_child(Some(&toolbar_view));
 
     // Allow Enter to activate Apply (GNOME HIG: primary action accessible via keyboard)
     dialog.set_default_widget(Some(&apply_btn));
 
     let dialog_clone = dialog.clone();
-    cancel_btn.connect_clicked(move |_| dialog_clone.close());
+    cancel_btn.connect_clicked(move |_| {
+        dialog_clone.close();
+    });
 
     let state_clone = state.clone();
     let sidebar_clone = sidebar.clone();
@@ -292,5 +286,5 @@ pub fn show_batch_edit_dialog(
         let _ = &parent_window;
     });
 
-    dialog.present();
+    dialog.present(Some(window));
 }

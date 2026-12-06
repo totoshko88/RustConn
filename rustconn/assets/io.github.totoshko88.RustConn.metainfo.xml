@@ -11,18 +11,20 @@
   <update_contact>totoshko88@gmail.com</update_contact>
   <description>
     <p>
-      RustConn is a modern connection manager for Linux. Manage SSH, RDP, VNC,
+      RustConn is a modern connection manager for Linux. Manage SSH, SFTP, RDP, VNC,
       SPICE, MOSH, Telnet, Serial, WinRM, Web, Kubernetes, and Zero Trust connections
-      from a single application. Terminals, RDP and VNC sessions and web pages open
-      inside the window; SPICE sessions open in an external viewer (remote-viewer). Some
-      features use other command-line tools, such as a cloud provider's CLI for
-      Zero Trust connections or a password manager's client.
+      from a single application. Terminals, RDP and VNC sessions open inside the
+      window. Web pages open there too in packages built with the embedded browser,
+      and in your web browser otherwise. SPICE sessions open in an external viewer
+      (remote-viewer). Some features use other command-line tools, such as a cloud
+      provider's CLI for Zero Trust connections or a password manager's client.
     </p>
     <p>
       Organize connections into groups and tags, split terminals side by side, automate
-      tasks with expect scripts and command snippets, and synchronize configurations
-      across devices via Cloud Sync. Import from Remmina, Asbru-CM, MobaXterm,
-      Royal TS, SSH config, Ansible inventory, CSV, RDP files, or libvirt.
+      tasks with expect rules, session scripts and command snippets, and synchronize
+      configurations across devices via Cloud Sync. Import from Remmina, Asbru-CM,
+      MobaXterm, PuTTY, mRemoteNG, Remote Desktop Manager, Royal TS, SSH config,
+      Ansible inventory, CSV, RDP and Virt-Viewer files, or libvirt.
     </p>
     <ul>
       <li>SSH, MOSH, Telnet, Serial, and Kubernetes terminals with scrollbar and font zoom</li>
@@ -30,10 +32,10 @@
       <li>Zero Trust tunnels: AWS SSM, GCP IAP, Azure Bastion, Cloudflare, Teleport, Tailscale, and more</li>
       <li>Cloud Sync via shared directories (Google Drive, Syncthing, Nextcloud, Dropbox)</li>
       <li>Tab Overview, Tab Pinning, Split View, and cluster commands for managing many sessions</li>
-      <li>Credential storage via KeePassXC, GNOME Keyring, Bitwarden, 1Password, Passbolt, or Pass</li>
-      <li>SFTP file browser with split-panel navigation and remote host monitoring</li>
-      <li>Embedded web browser connections, with an optional SOCKS5 proxy or SSH tunnel</li>
-      <li>WinRM sessions, and Run Local Script to run a script from your computer on a remote host</li>
+      <li>Credential storage via KeePassXC, the system keyring (GNOME Keyring, KDE Wallet), Bitwarden, 1Password, Proton Pass, Passbolt, Pass, or an encrypted file</li>
+      <li>SFTP in your file manager or in Midnight Commander, and remote host monitoring</li>
+      <li>Web connections, with an optional SOCKS5 proxy or SSH tunnel</li>
+      <li>WinRM sessions, and Run Local Script to run a script from your computer on several SSH and WinRM hosts</li>
       <li>Session recording, text highlighting, Wake-on-LAN, and custom terminal themes</li>
     </ul>
   </description>
@@ -116,6 +118,25 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.27.0" date="2026-12-06">
+      <url>https://github.com/totoshko88/RustConn/releases/tag/v0.27.0</url>
+      <description>
+        <p>Version 0.27.0 - console links, command line, managed installs on Linux:</p>
+        <ul>
+          <li>telnet://, vnc:// and rdp:// links, such as the consoles EVE-NG hands out, open Quick Connect with the host, port and user name filled in.</li>
+          <li>rustconn --shell, --connect and opening an .rdp or .vv file work, also while RustConn is running, and an .rdp file opened again reuses the connection it saved.</li>
+          <li>On native Linux the Components dialog installs Teleport, Boundary, Hoop.dev, Bitwarden CLI, Proton Pass CLI, kubectl and TigerVNC, and marks the downloads that are not checked against a hash.</li>
+          <li>Quitting, logging out or ending RustConn saves the sessions for the next start and stops the Bitwarden CLI it started.</li>
+          <li>rustconn-cli no longer undoes changes saved in the window while a command runs, and its import keeps groups whose name is already taken.</li>
+          <li>The View Only eye and clicks beside the session toolbars work in every embedded RDP and VNC session (contributed by @asgitcode-tech).</li>
+          <li>Backspace at a password prompt erases a whole non-ASCII character, and searching a large list is about five times faster.</li>
+          <li>rustconn-cli gains add --print-id, group delete --cascade and test --group.</li>
+          <li>The RDP and VNC session toolbars are one icon bar that no longer covers the remote window's controls.</li>
+          <li>Debug Logging moved to Settings, and Batch Edit and Move to Group are in-window dialogs.</li>
+          <li>Dependencies updated, and VTE 0.84.3 in the Flatpak.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.26.9" date="2026-12-01">
       <url>https://github.com/totoshko88/RustConn/releases/tag/v0.26.9</url>
       <description>

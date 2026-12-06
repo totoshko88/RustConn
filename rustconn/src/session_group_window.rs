@@ -452,6 +452,11 @@ pub struct SessionGroupWindow {
     confirmed: Rc<RefCell<HashSet<Uuid>>>,
     /// Split tabs with a close question open, so a second click asks nothing.
     asking: Rc<RefCell<HashSet<Uuid>>>,
+    /// The two indicator states of a member's tab, so the shared slot can be
+    /// recomputed instead of having its writers clobber each other. A member
+    /// that leaves the window takes its states with it.
+    disconnected_members: Rc<RefCell<HashSet<Uuid>>>,
+    view_only_members: Rc<RefCell<HashSet<Uuid>>>,
     /// Set once the window itself is closing, so emptying it does not ask it to
     /// close a second time.
     closing: Rc<Cell<bool>>,
@@ -584,6 +589,8 @@ impl SessionGroupWindow {
             leaving: Rc::new(RefCell::new(Vec::new())),
             confirmed: Rc::new(RefCell::new(HashSet::new())),
             asking: Rc::new(RefCell::new(HashSet::new())),
+            disconnected_members: Rc::new(RefCell::new(HashSet::new())),
+            view_only_members: Rc::new(RefCell::new(HashSet::new())),
             closing: Rc::new(Cell::new(false)),
             attach_button,
             broadcast_toggle,
@@ -707,6 +714,8 @@ impl SessionGroupWindow {
         let weight = Rc::clone(&self.session_weight);
         let confirmed = Rc::clone(&self.confirmed);
         let asking = Rc::clone(&self.asking);
+        let disconnected = Rc::clone(&self.disconnected_members);
+        let view_only = Rc::clone(&self.view_only_members);
         self.tab_view.connect_close_page(move |tab_view, page| {
             let session = Self::session_of(&members.borrow(), page);
             if let Some(session_id) = session {
@@ -757,6 +766,10 @@ impl SessionGroupWindow {
                     return glib::Propagation::Stop;
                 }
                 members.borrow_mut().remove(&session_id);
+                // The tab's indicator states go with it, so a session that
+                // comes back later starts from what it is told then.
+                disconnected.borrow_mut().remove(&session_id);
+                view_only.borrow_mut().remove(&session_id);
                 let was_leaving = {
                     let mut leaving = leaving.borrow_mut();
                     let before = leaving.len();
@@ -800,6 +813,8 @@ impl SessionGroupWindow {
         let closing = Rc::clone(&self.closing);
         let on_close = Rc::clone(&self.on_close);
         let weight = Rc::clone(&self.session_weight);
+        let disconnected = Rc::clone(&self.disconnected_members);
+        let view_only = Rc::clone(&self.view_only_members);
         self.window.connect_close_request(move |window| {
             let live = live_sessions(members.borrow().keys().copied(), |id| {
                 weight.borrow().as_ref().map_or(1, |weigh| weigh(id))
@@ -828,6 +843,8 @@ impl SessionGroupWindow {
             // Taken out first: ending a session reaches back here through the
             // notebook's session-ended hook, which must find nothing left.
             let sessions: Vec<Uuid> = members.borrow_mut().drain().map(|(id, _)| id).collect();
+            disconnected.borrow_mut().clear();
+            view_only.borrow_mut().clear();
             tracing::info!(sessions = sessions.len(), "session group window closed");
             for session_id in sessions {
                 if let Some(ref callback) = *on_close.borrow() {
@@ -1125,22 +1142,40 @@ impl SessionGroupWindow {
 
     /// Marks a session's tab as disconnected, or clears the mark.
     pub fn set_session_disconnected(&self, session_id: Uuid, disconnected: bool) -> bool {
-        let page = self
+        if !self.members.borrow().contains_key(&session_id) {
+            return false;
+        }
+        if disconnected {
+            self.disconnected_members.borrow_mut().insert(session_id);
+        } else {
+            self.disconnected_members.borrow_mut().remove(&session_id);
+        }
+        self.refresh_session_indicator(session_id);
+        true
+    }
+
+    /// Recomputes a member tab's indicator from its states, with the same
+    /// priority and icons as the main window's tabs
+    /// ([`crate::terminal::apply_tab_indicator`]). A group window has no split
+    /// colour or command notification.
+    fn refresh_session_indicator(&self, session_id: Uuid) {
+        let Some(page) = self
             .members
             .borrow()
             .get(&session_id)
-            .map(|member| member.page.clone());
-        let Some(page) = page else {
-            return false;
+            .map(|member| member.page.clone())
+        else {
+            return;
         };
-        if disconnected {
-            page.set_indicator_icon(Some(&gio::ThemedIcon::new("network-offline-symbolic")));
-            page.set_indicator_tooltip(&i18n("Session disconnected"));
-        } else {
-            page.set_indicator_icon(gio::Icon::NONE);
-            page.set_indicator_tooltip("");
-        }
-        true
+        crate::terminal::apply_tab_indicator(
+            &page,
+            crate::terminal::TabIndicatorState {
+                split_color: None,
+                disconnected: self.disconnected_members.borrow().contains(&session_id),
+                notification: None,
+                view_only: self.view_only_members.borrow().contains(&session_id),
+            },
+        );
     }
 
     /// Closes the selected tab, ending its session.
@@ -1228,26 +1263,21 @@ impl SessionGroupWindow {
         })
     }
 
-    /// Marks or unmarks one session's tab as View Only — the same 👁 title
-    /// prefix the main window's tabs carry, from the same state the notebook
-    /// keeps, so a session reads the same in either placement. Returns whether
-    /// the session is hosted here.
+    /// Marks or unmarks one session's tab as View Only — the same generated
+    /// eye indicator the main window's tabs carry, from the same state the
+    /// notebook keeps, so a session reads the same in either placement.
+    /// Returns whether the session is hosted here.
     pub fn set_session_view_only(&self, session_id: Uuid, on: bool) -> bool {
-        let page = self
-            .members
-            .borrow()
-            .get(&session_id)
-            .map(|member| member.page.clone());
-        page.is_some_and(|page| {
-            let title = page.title().to_string();
-            page.set_title(&crate::terminal::with_title_marker(
-                &title,
-                crate::terminal::VIEW_ONLY_TITLE_MARKER,
-                on,
-                &crate::terminal::all_title_markers(),
-            ));
-            true
-        })
+        if !self.members.borrow().contains_key(&session_id) {
+            return false;
+        }
+        if on {
+            self.view_only_members.borrow_mut().insert(session_id);
+        } else {
+            self.view_only_members.borrow_mut().remove(&session_id);
+        }
+        self.refresh_session_indicator(session_id);
+        true
     }
 
     /// The tab title of one hosted session — test-only, so a test reads what
@@ -1258,6 +1288,23 @@ impl SessionGroupWindow {
             .borrow()
             .get(&session_id)
             .map(|member| member.page.title().to_string())
+    }
+    /// The kind of indicator icon on one hosted session's tab — test-only, so
+    /// a test reads the View Only eye without reaching into the members map.
+    /// The generated eye arrives as a bytes icon; theme icons report a name.
+    #[cfg(test)]
+    pub fn session_indicator_kind(&self, session_id: Uuid) -> Option<String> {
+        self.members.borrow().get(&session_id).and_then(|member| {
+            member.page.indicator_icon().and_then(|icon| {
+                if let Some(themed) = icon.downcast_ref::<gtk4::gio::ThemedIcon>() {
+                    themed.names().first().map(|n| n.to_string())
+                } else if icon.downcast_ref::<gtk4::gio::BytesIcon>().is_some() {
+                    Some("bytes-icon".to_string())
+                } else {
+                    Some("other".to_string())
+                }
+            })
+        })
     }
 
     /// Sets the callback that moves a session back to the main window.
@@ -1456,16 +1503,90 @@ mod tests {
 
         notebook.set_view_only_marker(session, true);
         assert_eq!(
-            group.session_page_title(session).as_deref(),
-            Some("\u{1F441}\u{FE0F} Eye Test VNC"),
-            "the eye must reach the group window's tab"
+            group.session_indicator_kind(session).as_deref(),
+            Some("bytes-icon"),
+            "the View Only eye must set the group window's tab indicator"
         );
 
         notebook.set_view_only_marker(session, false);
+        assert!(
+            group.session_indicator_kind(session).is_none(),
+            "toggling off must clear the indicator again"
+        );
+        // The title itself stays clean: the emoji prefix is retired.
         assert_eq!(
             group.session_page_title(session).as_deref(),
-            Some("Eye Test VNC"),
-            "toggling off strips the eye again"
+            Some("Eye Test VNC")
+        );
+    }
+
+    /// A member's indicator states leave with its tab. A session that left the
+    /// window while it was offline, and comes back once it has reconnected,
+    /// must not show the old offline mark; a tab the user closes leaves
+    /// nothing behind either. What a returning session shows is re-derived
+    /// from the notebook, which `window::detach_actions` tests.
+    #[test]
+    #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
+    fn a_members_indicator_states_leave_with_its_tab() {
+        if adw::init().is_err() {
+            return;
+        }
+        let app = adw::Application::builder()
+            .application_id("io.github.totoshko88.RustConn.Test.GroupWindowStates")
+            .flags(gio::ApplicationFlags::NON_UNIQUE)
+            .build();
+        let _ = app.register(None::<&gio::Cancellable>);
+
+        let group = SessionGroupWindow::new(&app, "");
+        let (moved, closed) = (Uuid::from_u128(41), Uuid::from_u128(42));
+        let add = |session: Uuid| {
+            group.add_session(
+                session,
+                Uuid::from_u128(9),
+                "t",
+                "vnc",
+                "",
+                &gtk4::Box::new(gtk4::Orientation::Vertical, 0),
+            );
+        };
+        let remembered = |session: Uuid| {
+            group.disconnected_members.borrow().contains(&session)
+                || group.view_only_members.borrow().contains(&session)
+        };
+        add(moved);
+        add(closed);
+
+        // Offline and View Only, then the session moves to another window.
+        assert!(group.set_session_disconnected(moved, true));
+        assert!(group.set_session_view_only(moved, true));
+        assert!(group.remove_session(moved));
+        assert!(
+            !remembered(moved),
+            "a member that left must take its states with it"
+        );
+
+        // Back here: the first refresh of the new tab (from the View Only
+        // state here) must not bring back the old offline mark.
+        add(moved);
+        assert!(group.set_session_view_only(moved, false));
+        assert!(
+            group.session_indicator_kind(moved).is_none(),
+            "a returning session must not show the old offline mark"
+        );
+
+        // A tab the user closes takes its states with it too.
+        assert!(group.set_session_disconnected(closed, true));
+        let page = group
+            .members
+            .borrow()
+            .get(&closed)
+            .map(|member| member.page.clone())
+            .expect("the session is hosted here");
+        group.tab_view().close_page(&page);
+        assert!(!group.contains(closed));
+        assert!(
+            !remembered(closed),
+            "a closed tab must leave no state behind"
         );
     }
 }

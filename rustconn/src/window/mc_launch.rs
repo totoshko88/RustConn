@@ -65,11 +65,15 @@ pub(super) fn open_mc_tab(
         return;
     };
     if !rustconn_core::which::is_available("mc") {
-        toast(
-            notebook,
-            &i18n("Midnight Commander (mc) is not installed."),
-            ToastType::Error,
-        );
+        // The prompt is the whole answer: nothing opens after it. Keep the
+        // toast when no dialog can be shown (no window, unknown id).
+        if !crate::dialogs::present_missing_client(notebook.widget(), "mc") {
+            toast(
+                notebook,
+                &i18n("Midnight Commander (mc) is not installed."),
+                ToastType::Error,
+            );
+        }
         return;
     }
     tracing::info!(?mc_args, "Opening SFTP via mc");

@@ -1,12 +1,14 @@
 //! Export and import connection commands.
 
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use rustconn_core::models::{Connection, ConnectionGroup};
+use uuid::Uuid;
 
 use crate::cli::{ExportFormatArg, ImportFormatArg};
 use crate::error::CliError;
-use crate::util::create_config_manager;
+use crate::util::{connections_to_edit, create_config_manager, groups_to_edit};
 
 /// Which connections `export` writes: all of them, or those in a group (with
 /// its subgroups) and/or with a tag. Both given means both must hold.
@@ -338,13 +340,8 @@ pub(super) fn cmd_import(
 
     let config_manager = create_config_manager(config_path)?;
 
-    let mut existing_connections = config_manager
-        .load_connections()
-        .map_err(|e| CliError::Config(format!("Failed to load existing connections: {e}")))?;
-
-    let mut existing_groups = config_manager
-        .load_groups()
-        .map_err(|e| CliError::Config(format!("Failed to load existing groups: {e}")))?;
+    let (mut existing_connections, loaded_connections) = connections_to_edit(&config_manager)?;
+    let (mut existing_groups, loaded_groups) = groups_to_edit(&config_manager)?;
 
     let import_result = import_connections(format, file)?;
 
@@ -407,19 +404,19 @@ pub(super) fn cmd_import(
                 );
             }
         }
-        return Ok(());
     }
 
+    // A dry run merges too, so that it names the saved groups, and with them
+    // the jump hosts, that the sessions would join. The lists are this
+    // command's copies, and a dry run returns before anything is saved.
     let initial_count = existing_connections.len();
     let initial_group_count = existing_groups.len();
+    let saved_groups: HashSet<Uuid> = existing_groups.iter().map(|g| g.id).collect();
 
-    for group in import_result.groups {
-        if !existing_groups.iter().any(|g| g.name == group.name) {
-            existing_groups.push(group);
-        }
-    }
+    let mut connections = import_result.connections;
+    merge_imported_groups(&mut existing_groups, import_result.groups, &mut connections);
 
-    for conn in import_result.connections {
+    for conn in connections {
         let is_duplicate = existing_connections
             .iter()
             .any(|c| c.name == conn.name && c.host == conn.host);
@@ -431,6 +428,17 @@ pub(super) fn cmd_import(
 
     let new_connections = existing_connections.len() - initial_count;
     let new_groups = existing_groups.len() - initial_group_count;
+    let received = saved_groups_receiving(
+        &existing_connections[initial_count..],
+        &existing_groups,
+        &saved_groups,
+    );
+
+    if dry_run {
+        println!();
+        print_saved_groups_receiving(&received, &existing_groups);
+        return Ok(());
+    }
 
     // Merge snippets (native format only)
     let mut new_snippets = 0;
@@ -453,13 +461,8 @@ pub(super) fn cmd_import(
             .map_err(|e| CliError::Config(format!("Failed to save snippets: {e}")))?;
     }
 
-    config_manager
-        .save_connections(&existing_connections)
-        .map_err(|e| CliError::Config(format!("Failed to save connections: {e}")))?;
-
-    config_manager
-        .save_groups(&existing_groups)
-        .map_err(|e| CliError::Config(format!("Failed to save groups: {e}")))?;
+    loaded_connections.save(&config_manager, &existing_connections)?;
+    loaded_groups.save(&config_manager, &existing_groups)?;
 
     println!("\nMerge results:");
     println!("  New connections added: {new_connections}");
@@ -467,8 +470,149 @@ pub(super) fn cmd_import(
     println!("  New snippets added: {new_snippets}");
     println!("  Total connections: {}", existing_connections.len());
     println!("  Total groups: {}", existing_groups.len());
+    print_saved_groups_receiving(&received, &existing_groups);
 
     Ok(())
+}
+
+/// The saved groups that imported connections went to, each with how many,
+/// in the order they first appear.
+///
+/// `saved` holds the ids of the groups there were before the import. A
+/// connection counts for the first saved group up its chain of groups: its
+/// own group, or the saved group that a group the import added sits in. That
+/// group's settings, a jump host included, apply to the connection, since
+/// [`merge_imported_groups`] changes no saved group.
+// ponytail: a linear search of `received` per connection, fine for the few
+// groups an import reaches; a map if that ever grows.
+fn saved_groups_receiving(
+    added: &[Connection],
+    groups: &[ConnectionGroup],
+    saved: &HashSet<Uuid>,
+) -> Vec<(Uuid, usize)> {
+    let parents: HashMap<Uuid, Option<Uuid>> = groups.iter().map(|g| (g.id, g.parent_id)).collect();
+    let mut received: Vec<(Uuid, usize)> = Vec::new();
+    for conn in added {
+        // Up to the first saved group. A missing group or a parent loop ends
+        // the walk.
+        let mut seen = HashSet::new();
+        let mut current = conn.group_id;
+        let target = loop {
+            match current {
+                Some(id) if saved.contains(&id) => break Some(id),
+                Some(id) if seen.insert(id) => current = parents.get(&id).copied().flatten(),
+                _ => break None,
+            }
+        };
+        let Some(target) = target else {
+            continue;
+        };
+        match received.iter_mut().find(|(id, _)| *id == target) {
+            Some((_, count)) => *count += 1,
+            None => received.push((target, 1)),
+        }
+    }
+    received
+}
+
+/// Prints the result of [`saved_groups_receiving`], each group by its path.
+fn print_saved_groups_receiving(received: &[(Uuid, usize)], groups: &[ConnectionGroup]) {
+    println!(
+        "  Saved groups that received imported connections: {}",
+        received.len()
+    );
+    for (id, count) in received {
+        let noun = if *count == 1 {
+            "connection"
+        } else {
+            "connections"
+        };
+        println!(
+            "    - {}: {count} {noun}",
+            rustconn_core::sync::compute_group_path(*id, groups)
+        );
+    }
+    if !received.is_empty() {
+        println!(
+            "  A saved group's settings, its jump host included, apply to the connections it received."
+        );
+    }
+}
+
+/// Adds the imported groups to the saved ones and points the imported
+/// connections at the group each of theirs became. Shared by `import` and
+/// `import --auto`.
+///
+/// An imported group is a saved group when it has the same id, the identity
+/// RustConn gave it, which only a native export carries. Otherwise it is the
+/// saved group with the same name under the same parent, that parent being
+/// the group the imported parent became: two top-level groups match by name,
+/// two subgroups only inside the same group. Anything else is added. So a
+/// file imported twice adds no group the second time, and folders that share
+/// only a name stay apart. SecureCRT names a group after its folder alone, so
+/// `SiteA/Routers` and `SiteB/Routers` are two groups called `Routers`;
+/// matching on the name alone kept the first, dropped the second and left its
+/// sessions and subfolders pointing at a group that was never saved.
+///
+/// Saved groups are not changed. An imported group whose parent is not in the
+/// import keeps that parent, and one caught in a parent loop is added as a
+/// top-level group.
+// ponytail: linear scans of `saved` per imported group, fine for a few
+// thousand groups; index `saved` by id and by (parent, name) if imports grow.
+fn merge_imported_groups(
+    saved: &mut Vec<ConnectionGroup>,
+    imported: Vec<ConnectionGroup>,
+    connections: &mut [Connection],
+) {
+    let imported_ids: HashSet<Uuid> = imported.iter().map(|g| g.id).collect();
+    // Imported group id -> id of the saved group it became.
+    let mut placed: HashMap<Uuid, Uuid> = HashMap::with_capacity(imported.len());
+    let mut pending = imported;
+    while !pending.is_empty() {
+        let before = pending.len();
+        let mut waiting = Vec::new();
+        for mut group in pending {
+            // Parents first: the name match needs the group the parent became.
+            let parent = match group.parent_id {
+                Some(id) if imported_ids.contains(&id) => {
+                    let Some(&placed_id) = placed.get(&id) else {
+                        waiting.push(group);
+                        continue;
+                    };
+                    Some(placed_id)
+                }
+                other => other,
+            };
+            let same = saved
+                .iter()
+                .find(|g| g.id == group.id)
+                .or_else(|| {
+                    saved
+                        .iter()
+                        .find(|g| g.parent_id == parent && g.name == group.name)
+                })
+                .map(|g| g.id);
+            if let Some(id) = same {
+                placed.insert(group.id, id);
+            } else {
+                placed.insert(group.id, group.id);
+                group.parent_id = parent;
+                saved.push(group);
+            }
+        }
+        // A whole pass placed nothing: what is left waits on itself in a loop.
+        if waiting.len() == before
+            && let Some(first) = waiting.first_mut()
+        {
+            first.parent_id = None;
+        }
+        pending = waiting;
+    }
+    for conn in connections {
+        if let Some(&group) = conn.group_id.and_then(|id| placed.get(&id)) {
+            conn.group_id = Some(group);
+        }
+    }
 }
 
 /// Imports connections using the appropriate importer based on format
@@ -558,16 +702,12 @@ fn cmd_import_auto(config_path: Option<&Path>, dry_run: bool) -> Result<(), CliE
 
     let config_manager = create_config_manager(config_path)?;
 
-    let mut existing_connections = config_manager
-        .load_connections()
-        .map_err(|e| CliError::Config(format!("Failed to load existing connections: {e}")))?;
-
-    let mut existing_groups = config_manager
-        .load_groups()
-        .map_err(|e| CliError::Config(format!("Failed to load existing groups: {e}")))?;
+    let (mut existing_connections, loaded_connections) = connections_to_edit(&config_manager)?;
+    let (mut existing_groups, loaded_groups) = groups_to_edit(&config_manager)?;
 
     let initial_count = existing_connections.len();
     let initial_group_count = existing_groups.len();
+    let saved_groups: HashSet<Uuid> = existing_groups.iter().map(|g| g.id).collect();
 
     for source in &available {
         println!("Importing from {}...", source.display_name());
@@ -604,20 +744,20 @@ fn cmd_import_auto(config_path: Option<&Path>, dry_run: bool) -> Result<(), CliE
                             status
                         );
                     }
-                } else {
-                    for group in result.groups {
-                        if !existing_groups.iter().any(|g| g.name == group.name) {
-                            existing_groups.push(group);
-                        }
-                    }
+                }
 
-                    for conn in result.connections {
-                        let is_duplicate = existing_connections
-                            .iter()
-                            .any(|c| c.name == conn.name && c.host == conn.host);
-                        if !is_duplicate {
-                            existing_connections.push(conn);
-                        }
+                // A dry run merges too, into this command's copies (see
+                // `cmd_import`), so it marks a connection that an earlier
+                // source supplies as a duplicate, as the import skips it.
+                let mut connections = result.connections;
+                merge_imported_groups(&mut existing_groups, result.groups, &mut connections);
+
+                for conn in connections {
+                    let is_duplicate = existing_connections
+                        .iter()
+                        .any(|c| c.name == conn.name && c.host == conn.host);
+                    if !is_duplicate {
+                        existing_connections.push(conn);
                     }
                 }
 
@@ -633,16 +773,18 @@ fn cmd_import_auto(config_path: Option<&Path>, dry_run: bool) -> Result<(), CliE
         }
     }
 
+    let received = saved_groups_receiving(
+        &existing_connections[initial_count..],
+        &existing_groups,
+        &saved_groups,
+    );
+
     if dry_run {
         println!("\n[dry-run] No changes saved.");
+        print_saved_groups_receiving(&received, &existing_groups);
     } else {
-        config_manager
-            .save_connections(&existing_connections)
-            .map_err(|e| CliError::Config(format!("Failed to save connections: {e}")))?;
-
-        config_manager
-            .save_groups(&existing_groups)
-            .map_err(|e| CliError::Config(format!("Failed to save groups: {e}")))?;
+        loaded_connections.save(&config_manager, &existing_connections)?;
+        loaded_groups.save(&config_manager, &existing_groups)?;
 
         let new_connections = existing_connections.len() - initial_count;
         let new_groups = existing_groups.len() - initial_group_count;
@@ -652,7 +794,156 @@ fn cmd_import_auto(config_path: Option<&Path>, dry_run: bool) -> Result<(), CliE
         println!("  New groups added: {new_groups}");
         println!("  Total connections: {}", existing_connections.len());
         println!("  Total groups: {}", existing_groups.len());
+        print_saved_groups_receiving(&received, &existing_groups);
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::HashSet;
+
+    use rustconn_core::models::{Connection, ConnectionGroup};
+    use uuid::Uuid;
+
+    use super::{merge_imported_groups, saved_groups_receiving};
+
+    fn conn_in(name: &str, group: &ConnectionGroup) -> Connection {
+        let mut conn = Connection::new_ssh(name.to_string(), format!("{name}.example.com"), 22);
+        conn.group_id = Some(group.id);
+        conn
+    }
+
+    fn by_id(groups: &[ConnectionGroup], id: Option<uuid::Uuid>) -> &ConnectionGroup {
+        groups
+            .iter()
+            .find(|g| Some(g.id) == id)
+            .unwrap_or_else(|| panic!("group {id:?} is not saved"))
+    }
+
+    /// SecureCRT names a group after its folder alone: `SiteA/Routers` and
+    /// `SiteB/Routers` are two groups called `Routers`, and both must survive
+    /// with their own sessions.
+    #[test]
+    fn same_named_folders_under_different_parents_stay_apart() {
+        let site_a = ConnectionGroup::new("SiteA".into());
+        let site_b = ConnectionGroup::new("SiteB".into());
+        let routers_a = ConnectionGroup::with_parent("Routers".into(), site_a.id);
+        let routers_b = ConnectionGroup::with_parent("Routers".into(), site_b.id);
+        let mut conns = vec![conn_in("r1", &routers_a), conn_in("r2", &routers_b)];
+        let mut saved = Vec::new();
+
+        merge_imported_groups(
+            &mut saved,
+            vec![site_a, site_b, routers_a, routers_b],
+            &mut conns,
+        );
+
+        assert_eq!(saved.len(), 4);
+        let r1 = by_id(&saved, conns[0].group_id);
+        let r2 = by_id(&saved, conns[1].group_id);
+        assert_ne!(r1.id, r2.id);
+        assert_eq!(by_id(&saved, r1.parent_id).name, "SiteA");
+        assert_eq!(by_id(&saved, r2.parent_id).name, "SiteB");
+    }
+
+    /// A group the user already has, with the same name at the same place,
+    /// takes in the imported one: its connections and subgroups move to it.
+    #[test]
+    fn a_saved_group_at_the_same_place_takes_in_the_imported_one() {
+        let mine = ConnectionGroup::new("Routers".into());
+        let theirs = ConnectionGroup::new("Routers".into());
+        let core = ConnectionGroup::with_parent("Core".into(), theirs.id);
+        let mut conns = vec![conn_in("edge", &theirs), conn_in("spine", &core)];
+        let mut saved = vec![mine.clone()];
+
+        merge_imported_groups(&mut saved, vec![theirs, core.clone()], &mut conns);
+
+        assert_eq!(saved.len(), 2, "only Core is new");
+        assert_eq!(conns[0].group_id, Some(mine.id));
+        assert_eq!(conns[1].group_id, Some(core.id));
+        assert_eq!(by_id(&saved, Some(core.id)).parent_id, Some(mine.id));
+    }
+
+    /// The same name somewhere else is a different group.
+    #[test]
+    fn a_saved_name_at_another_place_is_not_reused() {
+        let mine = ConnectionGroup::new("Routers".into());
+        let site = ConnectionGroup::new("SiteA".into());
+        let routers = ConnectionGroup::with_parent("Routers".into(), site.id);
+        let mut conns = vec![conn_in("r1", &routers)];
+        let mut saved = vec![mine.clone()];
+
+        merge_imported_groups(&mut saved, vec![site, routers.clone()], &mut conns);
+
+        assert_eq!(saved.len(), 3);
+        assert_eq!(conns[0].group_id, Some(routers.id));
+        assert_ne!(conns[0].group_id, Some(mine.id));
+    }
+
+    /// A native export carries the ids: importing it again adds no group,
+    /// even after the saved group was renamed.
+    #[test]
+    fn a_native_file_imported_twice_adds_no_group() {
+        let prod = ConnectionGroup::new("Prod".into());
+        let web = ConnectionGroup::with_parent("Web".into(), prod.id);
+        let mut renamed = prod.clone();
+        renamed.name = "Production".into();
+        let mut saved = vec![renamed, web.clone()];
+        let mut conns = vec![conn_in("w1", &web), conn_in("p1", &prod)];
+
+        merge_imported_groups(&mut saved, vec![prod.clone(), web.clone()], &mut conns);
+
+        assert_eq!(saved.len(), 2);
+        assert_eq!(conns[0].group_id, Some(web.id));
+        assert_eq!(conns[1].group_id, Some(prod.id));
+    }
+
+    /// The summary names each saved group that took in imported connections,
+    /// directly or through a group the import added inside it, since the
+    /// group's settings, a jump host included, apply to them.
+    #[test]
+    fn the_saved_groups_that_received_connections_are_counted() {
+        let site = ConnectionGroup::new("SiteA".into());
+        let lab = ConnectionGroup::new("Lab".into());
+        let imported_site = ConnectionGroup::new("SiteA".into());
+        let routers = ConnectionGroup::with_parent("Routers".into(), imported_site.id);
+        let new_top = ConnectionGroup::new("Spare".into());
+        let mut conns = vec![
+            conn_in("a1", &imported_site),
+            conn_in("r1", &routers),
+            conn_in("s1", &new_top),
+            Connection::new_ssh("loose".into(), "loose.example.com".into(), 22),
+            // A connection can name a saved group that the file does not carry.
+            conn_in("l1", &lab),
+        ];
+        let mut saved = vec![site.clone(), lab.clone()];
+        let before: HashSet<Uuid> = saved.iter().map(|g| g.id).collect();
+
+        merge_imported_groups(
+            &mut saved,
+            vec![imported_site, routers, new_top],
+            &mut conns,
+        );
+
+        assert_eq!(
+            saved_groups_receiving(&conns, &saved, &before),
+            [(site.id, 2), (lab.id, 1)]
+        );
+    }
+
+    /// Two imported groups that name each other as parent still end.
+    #[test]
+    fn a_parent_loop_ends_with_one_top_level_group() {
+        let mut a = ConnectionGroup::new("A".into());
+        let b = ConnectionGroup::with_parent("B".into(), a.id);
+        a.parent_id = Some(b.id);
+        let mut saved = Vec::new();
+
+        merge_imported_groups(&mut saved, vec![a, b], &mut []);
+
+        assert_eq!(saved.len(), 2);
+        assert_eq!(saved.iter().filter(|g| g.parent_id.is_none()).count(), 1);
+    }
 }

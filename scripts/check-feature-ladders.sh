@@ -2,13 +2,18 @@
 # Verifies that the GNOME feature ladders agree across every packaging channel.
 #
 # The mapping "libadwaita >= 1.8 -> adw-1-8, gtk4 >= 4.22 -> gtk-4-22, ..." is
-# duplicated in seven places that are built by different toolchains and can only
-# be edited by hand. Four of them detect the version and pick a rung:
+# duplicated in eight places that are built by different toolchains and can only
+# be edited by hand. Five of them detect the version and pick a rung:
 #
 #   * packaging/macos/rustconn.rb   (Ruby, Homebrew)
 #   * .github/workflows/release.yml (bash, build-rpm)
 #   * packaging/obs/debian.rules    (make, OBS Debian/Ubuntu)
+#   * packaging/obs/rustconn.spec   (rpm %build, OBS Fedora/openSUSE)
 #   * packaging/obs/README.md       (the human-readable table)
+#
+# The spec was missing from this list until 0.27.0, and its ladder stayed at
+# adw-1-8, gtk-4-22 and vte-0-78 while the others went on to 1.10, 4.24 and 0.84,
+# although its own 0.23.2 changelog line said the ladder had been raised.
 #
 # The other three do not detect anything — they hardcode the feature list,
 # because the Flatpak SDK version is pinned and therefore known in advance:
@@ -16,6 +21,13 @@
 #   * packaging/flatpak/io.github.totoshko88.RustConn.yml
 #   * packaging/flatpak/io.github.totoshko88.RustConn.local.yml
 #   * packaging/flathub/io.github.totoshko88.RustConn.yml
+#
+# A ninth hardcodes it too: MACOS_FEATURES in scripts/macos-build.sh, the
+# canonical profile of the .app, which names the Homebrew versions it needs. It
+# was not checked until 0.27.0 and named no VTE rung at all, so the .app lacked
+# the Command finished monitoring mode that the formula, which detects VTE, had.
+# Its value is read from `--print-features`, which every macOS build and gate
+# uses, rather than grepped out of the file.
 #
 # There is no shared implementation because the build systems share no language,
 # so the guard is this text check instead. When a new rung is added (e.g.
@@ -43,6 +55,7 @@ status=0
 formula="packaging/macos/rustconn.rb"
 rpm_workflow=".github/workflows/release.yml"
 debian_rules="packaging/obs/debian.rules"
+rpm_spec="packaging/obs/rustconn.spec"
 obs_readme="packaging/obs/README.md"
 
 # Manifests that hardcode the feature list rather than detecting a version.
@@ -52,12 +65,23 @@ packaging/flatpak/io.github.totoshko88.RustConn.local.yml
 packaging/flathub/io.github.totoshko88.RustConn.yml
 "
 
-for f in "$formula" "$rpm_workflow" "$debian_rules" "$obs_readme" $flatpak_manifests; do
+# The .app's hardcoded list, as the script that builds it prints it.
+macos_build="scripts/macos-build.sh"
+
+for f in "$formula" "$rpm_workflow" "$debian_rules" "$rpm_spec" "$obs_readme" $flatpak_manifests "$macos_build"; do
     if [ ! -f "$f" ]; then
         printf 'FAIL: expected ladder source not found: %s\n' "$f" >&2
         exit 1
     fi
 done
+
+# `--print-features` exits before the script's macOS-only checks, so this works
+# on the Linux CI runner too.
+macos_features="$("./$macos_build" --print-features 2>/dev/null)"
+if [ -z "$macos_features" ]; then
+    printf 'FAIL: %s --print-features printed nothing\n' "$macos_build" >&2
+    exit 1
+fi
 
 # Extract the sorted, unique set of thresholds a file tests for a given library.
 # Matches both `--atleast-version=1.8 libadwaita-1` (bash/make/ruby) and the
@@ -97,22 +121,24 @@ top_feature_for() {
 
 compare_library() {
     local label="$1" pc_name="$2" feature_prefix="$3"
-    local a b c d
+    local a b c d e
     a="$(thresholds_for "$formula" "$pc_name")"
     b="$(thresholds_for "$rpm_workflow" "$pc_name")"
     c="$(thresholds_for "$debian_rules" "$pc_name")"
     d="$(thresholds_for "$obs_readme" "$pc_name")"
+    e="$(thresholds_for "$rpm_spec" "$pc_name")"
 
     if [ -z "$a" ]; then
         printf 'FAIL: no %s thresholds found in %s\n' "$label" "$formula" >&2
         status=1
         return
     fi
-    if [ "$a" != "$b" ] || [ "$a" != "$c" ] || [ "$a" != "$d" ]; then
+    if [ "$a" != "$b" ] || [ "$a" != "$c" ] || [ "$a" != "$d" ] || [ "$a" != "$e" ]; then
         printf 'FAIL: %s ladder differs between channels:\n' "$label" >&2
         printf '  formula (%s): %s\n' "$formula" "$a" >&2
         printf '  build-rpm (%s): %s\n' "$rpm_workflow" "$b" >&2
         printf '  debian.rules (%s): %s\n' "$debian_rules" "$c" >&2
+        printf '  rpm spec (%s): %s\n' "$rpm_spec" "$e" >&2
         printf '  obs README (%s): %s\n' "$obs_readme" "$d" >&2
         printf '  Add the new rung to every one of them.\n' >&2
         status=1
@@ -138,6 +164,18 @@ compare_library() {
             status=1
         fi
     done
+
+    # The .app's list must name the same top rung, as an exact list entry.
+    if printf ',%s,' "$macos_features" | grep -q -- ",$feature,"; then
+        printf 'OK: %s names %s\n' "$macos_build" "$feature"
+    else
+        printf 'FAIL: %s does not enable %s\n' "$macos_build" "$feature" >&2
+        printf '  MACOS_FEATURES is written out by hand, so a new rung has to be\n' >&2
+        printf '  added there too. Without it the .app ships an older baseline than\n' >&2
+        printf '  the Homebrew formula builds from the same libraries.\n' >&2
+        printf '  Current list: %s\n' "$macos_features" >&2
+        status=1
+    fi
 }
 
 compare_library "libadwaita" "libadwaita-1" "adw"

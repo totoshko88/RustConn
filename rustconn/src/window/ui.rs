@@ -337,11 +337,10 @@ pub fn create_app_menu() -> gio::Menu {
     // Settings section (separated from app meta per GNOME HIG)
     let settings_section = gio::Menu::new();
     settings_section.append(Some(&i18n("Settings")), Some("win.settings"));
-    // External CLI components menu — visible in any confined sandbox (snap or
-    // Flatpak), where host binaries are unavailable and tools are downloaded
-    // into the app's writable data dir. The action is always registered but
-    // does nothing outside a sandbox.
-    if rustconn_core::is_sandboxed() {
+    // External CLI components menu — visible where managed installs are
+    // available: a confined sandbox (snap or Flatpak) or native Linux.
+    // The action is always registered but does nothing elsewhere.
+    if rustconn_core::can_install_here() {
         settings_section.append(Some(&i18n("Components")), Some("win.flatpak-components"));
     }
     menu.append_section(None, &settings_section);
@@ -356,7 +355,6 @@ pub fn create_app_menu() -> gio::Menu {
     );
     app_section.append(Some(&i18n("Keyboard Shortcuts")), Some("app.shortcuts"));
     app_section.append(Some(&i18n("Help")), Some("app.help"));
-    app_section.append(Some(&i18n("Debug Logging")), Some("app.debug-log"));
     app_section.append(Some(&i18n("About RustConn")), Some("app.about"));
     app_section.append(Some(&i18n("Quit")), Some("app.quit"));
     menu.append_section(None, &app_section);

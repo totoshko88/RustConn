@@ -40,22 +40,42 @@ your threat model.
 
 For real secrets, use one of the integrated secret backends:
 
-- **System keyring** (libsecret / GNOME Keyring / KWallet via `secret-tool`)
-- **Vault managers**: Bitwarden, KeePassXC, 1Password, Passbolt, Proton Pass
+- **System keyring**: the Secret Service (GNOME Keyring, KWallet) on Linux and
+  BSD, which RustConn talks to in process over D-Bus through `oo7`, with no
+  `secret-tool` binary involved; the Keychain on macOS
+- **Vault managers**: Bitwarden, KeePassXC, 1Password, Passbolt, Pass
+  (passwordstore.org), Proton Pass
 
 These keep secrets encrypted at rest under a key that is **not** stored next to
 the data, and (for the system keyring) unlocked together with your login
 session. This is the appropriate choice when defending against an attacker who
 can read your files.
 
+The **Portable encrypted file** backend sits in between. Its file can move
+between machines because its key is derived (Argon2id) from a passphrase you
+choose, not from the machine. It is as strong as that passphrase, and if you let
+RustConn remember the passphrase, as safe as the place it is remembered in.
+
 ### Machine-key encryption — obfuscation at rest, not strong protection
 
-When no vault/keyring backend is configured, the `*_encrypted` fields in the
-configuration are encrypted with AES-256-GCM using a **machine key** stored at
-`~/.local/share/rustconn/.machine-key` (file mode `0600`).
+Two stores are encrypted with AES-256-GCM under a **machine key** kept in
+RustConn's data directory (`~/.local/share/rustconn/.machine-key` on a native
+install, file mode `0600`):
+
+- the **Encrypted file** backend (`credentials.enc`), which holds connection
+  passwords when you select it or when you answer **Save to This Computer**
+  after a vault refused a save, and which RustConn also reads while **Also read
+  from the encrypted file** is on;
+- the `*_encrypted` fields in `config.toml`, which hold a vault's master
+  password, token or passphrase when you choose **Encrypted file
+  (machine-specific)** to remember it.
+
+If the key file cannot be created, the key is derived from `/etc/machine-id`,
+which every local user can read.
 
 **What this protects against:** casual disk inspection, shoulder-surfing the
-plaintext config, and secrets leaking into backups or synced dotfiles.
+plaintext config, and secrets leaking into backups or synced dotfiles that do
+not include the key file.
 
 **What this does NOT protect against:** an attacker who can read files as the
 **same user** — the decryption key sits next to the data by design, so anyone
@@ -83,3 +103,30 @@ While that command runs, the password is visible in `/proc/<pid>/cmdline`.
   resource password from stdin or the environment.
 - **Mitigation:** on a multi-user host, mount `/proc` with `hidepid=2`, or
   prefer another vault backend for saving passwords from RustConn.
+
+### Secret variables in Zero Trust custom commands and connection tasks
+
+A Zero Trust connection with a custom (Generic) command receives `${password}`
+through the environment (`RUSTCONN_PASSWORD`), not on its command line. Any
+other secret variable, for example `${AD_PASSWORD}`, used in that command or in
+a pre-connect or post-disconnect task is substituted into the `sh -c` argument
+that runs it, so it is visible in the process list while the command runs. Only
+the copy of the command echoed in the terminal is masked.
+
+- **Mitigation:** keep secret variables out of these commands, or mount `/proc`
+  with `hidepid=2` on a multi-user host.
+
+### `rustconn-cli secret set --password`
+
+The `--password <value>` flag puts the password on `rustconn-cli`'s own command
+line, where the process list and your shell history can see it. It is
+deprecated and prints a warning when used. Use `--password-stdin` or the
+interactive prompt instead.
+
+### VNC password file for external TigerVNC-family viewers
+
+RustConn gives a TigerVNC-family viewer the stored password in a file: mode
+`0600`, in `$XDG_RUNTIME_DIR` (`$TMPDIR` on macOS), in the `vncpasswd` format,
+whose DES obfuscation is not encryption. The file is
+removed when the viewer exits. A file left behind by a crash is removed at the
+next start, and on Linux `$XDG_RUNTIME_DIR` is cleared at logout.

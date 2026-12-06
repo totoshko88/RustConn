@@ -16,7 +16,19 @@ cd "$PROJECT_DIR"
 
 APP_DIR="$PROJECT_DIR/dist/RustConn.app"
 BUNDLE_ID="io.github.totoshko88.RustConn"
-MACOS_FEATURES="tray-macos,system-keyring,vnc-embedded,rdp-embedded,gfx-h264,rdp-audio,rd-gateway,adw-1-10,gtk-4-24"
+# The `default` features of rustconn/Cargo.toml without the Linux-only `tray`,
+# `wayland-native` and `web-embedded`, plus `tray-macos` and the version rungs.
+# Written out by hand, so a feature added to `default` has to be added here and
+# to packaging/macos/rustconn.rb as well: `bitwarden-serve` joined `default` in
+# 0.24.5 and reached neither until 0.27.0, which left the Settings > Secrets
+# switch "Keep the CLI running" doing nothing on macOS.
+#
+# The rungs are the top of each ladder, not detected: the profile names the
+# libadwaita, GTK and VTE that Homebrew ships. scripts/check-feature-ladders.sh
+# fails when a ladder gains a rung this list does not name. `vte-0-84` was
+# missing until 0.27.0, so the .app had no Command finished monitoring mode
+# while the formula, which detects VTE, did.
+MACOS_FEATURES="tray-macos,system-keyring,vnc-embedded,rdp-embedded,gfx-h264,rdp-audio,rd-gateway,bitwarden-serve,adw-1-10,gtk-4-24,vte-0-84"
 ENTITLEMENTS="$PROJECT_DIR/packaging/macos/RustConn.entitlements"
 ICON_SVG="$PROJECT_DIR/rustconn/assets/icons/hicolor/scalable/apps/io.github.totoshko88.RustConn.svg"
 VERSION="$(awk -F'"' '/^\[workspace\.package\]/{p=1} p&&/^version[[:space:]]*=/{print $2; exit}' Cargo.toml)"

@@ -1,4 +1,43 @@
 -------------------------------------------------------------------
+Sun Dec 06 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.0
+- Version bump to 0.27.0
+- Added: telnet://, vnc:// and rdp:// links open Quick Connect with the
+  protocol, host, port and user name filled in (#487); Settings > Components
+  marks the downloads that are not checked against a SHA256 hash; managed CLI
+  installs on native Linux (Teleport, Boundary, Hoop.dev, Bitwarden CLI,
+  Proton Pass CLI, kubectl, and TigerVNC on x86_64); rustconn-core gains a
+  component registry and shell_escape::try_escape_path; rustconn-cli add
+  --print-id, group delete --cascade [--force] and test --group
+- Fixed: the embedded RDP client keeps a slow Windows sign-in instead of dropping it at 15 s; a failed external FreeRDP no longer shows as connected and macOS prefers SDL FreeRDP; a Kubernetes temporary pod gets a unique name;
+  an SSH connection that still asks for a password no longer shows as
+  connected after OpenSSH's post-quantum notice; rustconn --shell, --connect and opening an .rdp or .vv file work,
+  also while RustConn is running (#64), and opening an .rdp file again reuses
+  the connection it saved; Quit, Ctrl+Q, the tray's Quit, a logout and kill
+  save the sessions for the next start and run the shutdown steps;
+  rustconn-cli import keeps a group whose name is already taken, and
+  rustconn-cli no longer undoes what was saved elsewhere while a command ran;
+  Backspace at a password prompt erases a whole non-ASCII character; dead keys
+  and IBus or Fcitx input work in the Proton Pass sign-in terminal; managed
+  CLI downloads are size-capped, cannot write outside their directory and keep
+  the installed version when an update fails; the Bitwarden CLI is stopped on
+  quit and when it is no longer used; the TFTP server, Open Browser via Tunnel
+  and component installs no longer freeze the window; translations no longer
+  repeat a sentence; the View Only eye and clicks beside the session toolbars
+  work in every embedded RDP and VNC session (PR #485, PR #488,
+  @asgitcode-tech); clients in ~/bin, ~/.local/bin and ~/.cargo/bin are found;
+  a missing Telnet or VNC client is reported with install advice
+- Changed: the RDP and VNC session toolbars are one HIG-style bar that no longer covers the remote window's controls or clips at the edge;
+  Debug Logging moved to Settings > Terminal > Diagnostics; Batch
+  Edit and Move to Group are in-window dialogs; searching a large list is
+  about five times faster; quitting no longer waits for a hung SSH
+  ControlMaster socket and a silent agent one after the other; the idle
+  application wakes up about a third as often
+- Documentation: the user, CLI, architecture, packaging and integration guides
+  match the 0.27.0 code and packages
+- Dependencies: semver-compatible Cargo.lock updates; tray-icon 0.27 -> 0.28;
+  rustls 0.23.46 -> 0.23.48, anstyle-query and anstyle-wincon updated; Flatpak VTE 0.84.1 -> 0.84.3, fast_float 8.3.3 ->
+  8.4.0, waypipe 0.11.2 -> 0.11.3
+-------------------------------------------------------------------
 Tue Dec 01 2026 Anton Isaiev <totoshko88@gmail.com> - 0.26.9
 - Version bump to 0.26.9
 - Added: Run Local Script runs .rsc session scripts on many hosts, picks hosts

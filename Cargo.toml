@@ -12,7 +12,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.26.9"
+version = "0.27.0"
 edition = "2024"
 authors = ["Anton Isaiev <totoshko88@gmail.com>"]
 license = "GPL-3.0-or-later"
@@ -22,7 +22,7 @@ rust-version = "1.95"
 # Async runtime
 # Precise feature set (was "full"): the union of what the workspace actually
 # uses. Cargo unifies tokio features across all crates, so listing the real
-# set here drops unused features (test-util, io-std, signal, parking_lot, …)
+# set here drops unused features (test-util, io-std, parking_lot, …)
 # and trims tokio's own compile. Verify with `cargo build` after changing.
 tokio = { version = "1.50", features = [
     "rt-multi-thread", # Runtime::new() in GUI/CLI + tokio::spawn workers in core
@@ -33,6 +33,9 @@ tokio = { version = "1.50", features = [
     "fs",              # async config writes + CLI-download installs
     "process",         # tokio::process::Command (CLI downloads, secret backends)
     "io-util",         # AsyncWriteExt / AsyncReadExt
+    # SIGTERM/SIGINT/SIGHUP → an ordinary quit in the GUI (rustconn/src/shutdown.rs).
+    # Adds no crate: "process" already pulls in signal-hook-registry.
+    "signal",
 ] }
 futures = "0.3"
 # D-Bus client for the screen-lock / suspend listener (rustconn-core feature
@@ -96,6 +99,9 @@ oo7 = { version = "0.7", default-features = false, features = ["tokio", "native_
 reqwest = { version = "0.13", features = ["native-tls", "stream"], default-features = false }
 zip = "9"
 flate2 = "1.1"
+# check_tar_headers (rustconn-core/src/cli_download/extract.rs) is sound for the
+# way tar 0.4.46 walks an archive: Archive::next_entry and parse_sparse_header
+# in its archive.rs. Re-check it against both before taking a newer tar.
 tar = "0.4.45"
 # bzip2 decompression for the on-demand Cisco OpenH264 blob. Default feature is
 # the pure-Rust `libbz2-rs-sys` backend, so no C/system dependency is added.

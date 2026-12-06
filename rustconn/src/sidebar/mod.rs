@@ -2107,37 +2107,32 @@ impl ConnectionSidebar {
         });
     }
 
-    /// Recursively applies expanded state to the tree
-    /// Makes multiple passes to handle nested groups
+    /// Expands every requested group whose ancestors are all requested too
+    ///
+    /// One walk from the first row down. Expanding the row at `i` inserts its
+    /// children at `i + 1`, so the next steps visit them, and every row that
+    /// moved down is still ahead of the walk. The row count is read again at
+    /// every step because it grows as groups open. The walk ends because `i`
+    /// grows by one each step and the count is bounded: a row opens at most once
+    /// and the item tree is finite, so there is no pass limit to tune. A group
+    /// whose parent is not requested is never reached and stays hidden; a
+    /// requested id that is not in the tree is ignored.
     fn apply_expanded_state_recursive(tree_model: &TreeListModel, expanded: &HashSet<Uuid>) {
-        // We need multiple passes because expanding a parent reveals children
-        // Maximum depth to prevent infinite loops
-        const MAX_PASSES: usize = 10;
-
-        for _ in 0..MAX_PASSES {
-            let mut expanded_any = false;
-            let n_items = tree_model.n_items();
-
-            for i in 0..n_items {
-                if let Some(row) = tree_model
-                    .item(i)
-                    .and_then(|o| o.downcast::<TreeListRow>().ok())
-                    && row.is_expandable()
-                    && !row.is_expanded()
-                    && let Some(item) = row.item().and_then(|o| o.downcast::<ConnectionItem>().ok())
-                    && item.is_group()
-                    && let Ok(id) = Uuid::parse_str(&item.id())
-                    && expanded.contains(&id)
-                {
-                    row.set_expanded(true);
-                    expanded_any = true;
-                }
+        let mut i = 0;
+        while i < tree_model.n_items() {
+            if let Some(row) = tree_model
+                .item(i)
+                .and_then(|o| o.downcast::<TreeListRow>().ok())
+                && row.is_expandable()
+                && !row.is_expanded()
+                && let Some(item) = row.item().and_then(|o| o.downcast::<ConnectionItem>().ok())
+                && item.is_group()
+                && let Ok(id) = Uuid::parse_str(&item.id())
+                && expanded.contains(&id)
+            {
+                row.set_expanded(true);
             }
-
-            // If we didn't expand anything in this pass, we're done
-            if !expanded_any {
-                break;
-            }
+            i += 1;
         }
     }
 
@@ -2588,5 +2583,382 @@ mod tests {
         );
         sidebar.set_group_operations_mode(true);
         assert_eq!(shown(), selected_count_text(0), "re-entering starts empty");
+    }
+
+    mod expand {
+        //! `apply_expanded_state_recursive` over a real `TreeListModel`. The model
+        //! and the items are plain GObjects, so none of this needs a display.
+
+        use std::collections::{HashMap, HashSet};
+
+        use gtk4::prelude::*;
+        use gtk4::{TreeListModel, TreeListRow, gio};
+        use uuid::Uuid;
+
+        use super::super::{ConnectionItem, ConnectionSidebar};
+
+        /// A group tree described by parent index, plus `conns` connections in
+        /// each group. Groups are listed parent before child.
+        struct Shape {
+            parents: Vec<Option<usize>>,
+            conns: Vec<usize>,
+        }
+
+        struct Built {
+            model: TreeListModel,
+            ids: Vec<Uuid>,
+            shape: Shape,
+        }
+
+        impl Shape {
+            fn chains(roots: usize, depth: usize, conns_total: usize) -> Self {
+                let mut parents = Vec::new();
+                for _ in 0..roots {
+                    let mut parent = None;
+                    for _ in 0..depth {
+                        parents.push(parent);
+                        parent = Some(parents.len() - 1);
+                    }
+                }
+                Self::spread(parents, conns_total)
+            }
+
+            /// Complete tree: `branching` children per group, `levels` levels.
+            fn tree(branching: usize, levels: usize, conns_total: usize) -> Self {
+                let mut parents: Vec<Option<usize>> = Vec::new();
+                let mut level: Vec<Option<usize>> = vec![None];
+                for _ in 0..levels {
+                    let mut next = Vec::new();
+                    for p in &level {
+                        for _ in 0..branching {
+                            parents.push(*p);
+                            next.push(Some(parents.len() - 1));
+                        }
+                    }
+                    level = next;
+                }
+                Self::spread(parents, conns_total)
+            }
+
+            /// Hands out `total` connections to the groups in turn.
+            fn spread(parents: Vec<Option<usize>>, total: usize) -> Self {
+                let mut conns = vec![0; parents.len()];
+                for n in 0..total {
+                    conns[n % parents.len()] += 1;
+                }
+                Self { parents, conns }
+            }
+
+            fn build(self) -> Built {
+                let ids: Vec<Uuid> = self.parents.iter().map(|_| Uuid::new_v4()).collect();
+                let items: Vec<ConnectionItem> = ids
+                    .iter()
+                    .map(|id| ConnectionItem::new_group(&id.to_string(), "g"))
+                    .collect();
+                let store = gio::ListStore::new::<ConnectionItem>();
+                // Child groups first, then connections, as the sidebar builds them.
+                for (i, parent) in self.parents.iter().enumerate() {
+                    match parent {
+                        Some(p) => items[*p].add_child(&items[i]),
+                        None => store.append(&items[i]),
+                    }
+                }
+                for (i, n) in self.conns.iter().enumerate() {
+                    for _ in 0..*n {
+                        let id = Uuid::new_v4().to_string();
+                        items[i].add_child(&ConnectionItem::new_connection(&id, "c", "ssh", "h"));
+                    }
+                }
+                let model = TreeListModel::new(store, false, false, |item| {
+                    item.downcast_ref::<ConnectionItem>()
+                        .and_then(ConnectionItem::children)
+                });
+                Built {
+                    model,
+                    ids,
+                    shape: self,
+                }
+            }
+        }
+
+        impl Built {
+            fn requested(&self, which: impl Fn(usize) -> bool) -> HashSet<Uuid> {
+                (0..self.ids.len())
+                    .filter(|i| which(*i))
+                    .map(|i| self.ids[i])
+                    .collect()
+            }
+
+            /// Ids of the groups that are open in the model.
+            fn open(&self) -> HashSet<Uuid> {
+                (0..self.model.n_items())
+                    .filter_map(|i| self.model.item(i)?.downcast::<TreeListRow>().ok())
+                    .filter(|row| row.is_expanded())
+                    .filter_map(|row| row.item()?.downcast::<ConnectionItem>().ok())
+                    .filter_map(|item| Uuid::parse_str(&item.id()).ok())
+                    .collect()
+            }
+
+            /// Groups that must be open: requested, with every ancestor requested.
+            fn should_be_open(&self, requested: &HashSet<Uuid>) -> HashSet<Uuid> {
+                let index: HashMap<Uuid, usize> = self
+                    .ids
+                    .iter()
+                    .enumerate()
+                    .map(|(i, id)| (*id, i))
+                    .collect();
+                let reachable = |mut i: usize| loop {
+                    if !requested.contains(&self.ids[i]) {
+                        return false;
+                    }
+                    match self.shape.parents[i] {
+                        Some(p) => i = p,
+                        None => return true,
+                    }
+                };
+                self.ids
+                    .iter()
+                    .filter(|id| reachable(index[id]))
+                    .copied()
+                    .collect()
+            }
+
+            /// Rows the model shows when `open` groups are open: the roots plus
+            /// the children of every open group.
+            fn rows_if_open(&self, open: &HashSet<Uuid>) -> usize {
+                let roots = self.shape.parents.iter().filter(|p| p.is_none()).count();
+                let children_of = |i: usize| {
+                    self.shape.conns[i]
+                        + self.shape.parents.iter().filter(|p| **p == Some(i)).count()
+                };
+                roots
+                    + self
+                        .ids
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, id)| open.contains(id))
+                        .map(|(i, _)| children_of(i))
+                        .sum::<usize>()
+            }
+
+            /// Applies the requested set and checks the end state against the
+            /// definition. Returns the row count.
+            fn expand_and_check(&self, requested: &HashSet<Uuid>) -> usize {
+                ConnectionSidebar::apply_expanded_state_recursive(&self.model, requested);
+                let want = self.should_be_open(requested);
+                assert_eq!(self.open(), want, "open groups");
+                let rows = self.model.n_items() as usize;
+                assert_eq!(rows, self.rows_if_open(&want), "rows");
+                rows
+            }
+        }
+
+        /// The loop this one replaced, kept to show what its pass limit cost.
+        fn expand_by_passes(tree_model: &TreeListModel, expanded: &HashSet<Uuid>, passes: usize) {
+            for _ in 0..passes {
+                let mut expanded_any = false;
+                for i in 0..tree_model.n_items() {
+                    if let Some(row) = tree_model
+                        .item(i)
+                        .and_then(|o| o.downcast::<TreeListRow>().ok())
+                        && row.is_expandable()
+                        && !row.is_expanded()
+                        && let Some(item) =
+                            row.item().and_then(|o| o.downcast::<ConnectionItem>().ok())
+                        && item.is_group()
+                        && let Ok(id) = Uuid::parse_str(&item.id())
+                        && expanded.contains(&id)
+                    {
+                        row.set_expanded(true);
+                        expanded_any = true;
+                    }
+                }
+                if !expanded_any {
+                    break;
+                }
+            }
+        }
+
+        fn flat_profile_stays_collapsed_when_nothing_is_requested() {
+            let b = Shape::chains(50, 1, 5000).build();
+            assert_eq!(b.expand_and_check(&HashSet::new()), 50);
+        }
+
+        fn flat_profile_opens_every_requested_group() {
+            let b = Shape::chains(50, 1, 5000).build();
+            let all = b.requested(|_| true);
+            assert_eq!(b.expand_and_check(&all), 5050);
+        }
+
+        fn tree_profile_opens_all_1092_groups() {
+            let b = Shape::tree(3, 6, 5000).build();
+            assert_eq!(b.ids.len(), 1092);
+            let all = b.requested(|_| true);
+            assert_eq!(b.expand_and_check(&all), 1092 + 5000);
+            assert_eq!(b.open().len(), 1092);
+        }
+
+        fn chain_profile_shows_5048_rows() {
+            let b = Shape::chains(4, 12, 5000).build();
+            let all = b.requested(|_| true);
+            assert_eq!(b.expand_and_check(&all), 5048);
+        }
+
+        fn a_chain_deeper_than_the_old_limit_opens_fully() {
+            let b = Shape::chains(4, 40, 5000).build();
+            let all = b.requested(|_| true);
+            assert_eq!(b.expand_and_check(&all), 160 + 5000);
+        }
+
+        fn more_roots_than_the_first_row_count_all_open() {
+            // 30 roots of 6 levels: each root's children push the next root far
+            // past the row count the first sweep started with.
+            let b = Shape::chains(30, 6, 5000).build();
+            let all = b.requested(|_| true);
+            assert_eq!(b.expand_and_check(&all), 180 + 5000);
+        }
+
+        fn the_old_pass_limit_left_groups_closed() {
+            let all_rows = |passes: usize| {
+                let b = Shape::chains(30, 6, 5000).build();
+                let all = b.requested(|_| true);
+                expand_by_passes(&b.model, &all, passes);
+                (b.open().len(), b.model.n_items())
+            };
+            let (open_capped, rows_capped) = all_rows(10);
+            let (open_free, rows_free) = all_rows(1000);
+            assert_eq!(open_free, 180);
+            assert_eq!(rows_free, 180 + 5000);
+            assert!(open_capped < open_free, "10 passes leave groups closed");
+            assert!(rows_capped < rows_free);
+        }
+
+        fn the_new_walk_matches_the_old_loop_when_the_old_one_finishes() {
+            for shape in [
+                Shape::chains(4, 12, 5000),
+                Shape::chains(50, 1, 5000),
+                Shape::tree(3, 3, 400),
+            ] {
+                let a = shape.build();
+                let all = a.requested(|_| true);
+                expand_by_passes(&a.model, &all, 1000);
+                let b = Shape {
+                    parents: a.shape.parents.clone(),
+                    conns: a.shape.conns.clone(),
+                }
+                .build();
+                let all_b = b.requested(|_| true);
+                ConnectionSidebar::apply_expanded_state_recursive(&b.model, &all_b);
+                assert_eq!(a.open().len(), b.open().len());
+                assert_eq!(a.model.n_items(), b.model.n_items());
+            }
+        }
+
+        fn a_requested_last_row_opens() {
+            // Three roots; only the last one is requested.
+            let b = Shape::chains(3, 1, 30).build();
+            let last = b.ids[2];
+            let req = HashSet::from([last]);
+            assert_eq!(b.expand_and_check(&req), 3 + 10);
+        }
+
+        fn a_requested_child_of_the_last_open_row_opens() {
+            // One root that is the last row, with a child group and a connection.
+            let b = Shape::chains(2, 2, 6).build();
+            let req = HashSet::from([b.ids[2], b.ids[3]]);
+            b.expand_and_check(&req);
+            assert!(b.open().contains(&b.ids[3]));
+        }
+
+        fn a_requested_id_that_is_not_in_the_tree_is_ignored() {
+            let b = Shape::chains(3, 2, 30).build();
+            let mut req = b.requested(|_| true);
+            req.insert(Uuid::new_v4());
+            b.expand_and_check(&req);
+        }
+
+        fn a_group_with_a_closed_parent_stays_closed() {
+            let b = Shape::chains(2, 3, 30).build();
+            // Only the middle and last group of the first chain are requested.
+            let req = HashSet::from([b.ids[1], b.ids[2]]);
+            assert_eq!(b.expand_and_check(&req), 2);
+            assert!(b.open().is_empty());
+        }
+
+        fn open_rows_stay_open() {
+            let b = Shape::chains(3, 2, 30).build();
+            let all = b.requested(|_| true);
+            let first = b.expand_and_check(&all);
+            assert_eq!(
+                b.expand_and_check(&all),
+                first,
+                "a second call changes nothing"
+            );
+        }
+
+        /// A `TreeListModel` needs GTK initialised on the main thread, so every
+        /// case runs from this one test:
+        /// `cargo test -p rustconn --bin rustconn -- --ignored --test-threads=1 --exact sidebar::tests::expand::expanded_state_walk`
+        #[test]
+        #[ignore = "initialises GTK: needs a display and the main thread; run alone with `cargo test -p rustconn --bin rustconn -- --ignored --test-threads=1 --exact sidebar::tests::expand::expanded_state_walk`"]
+        #[expect(
+            clippy::print_stderr,
+            reason = "names each case before it runs, so a panic shows which one failed"
+        )]
+        fn expanded_state_walk() {
+            assert!(gtk4::init().is_ok(), "GTK did not initialise");
+            let cases: &[(&str, fn())] = &[
+                (
+                    "flat_profile_stays_collapsed_when_nothing_is_requested",
+                    flat_profile_stays_collapsed_when_nothing_is_requested,
+                ),
+                (
+                    "flat_profile_opens_every_requested_group",
+                    flat_profile_opens_every_requested_group,
+                ),
+                (
+                    "tree_profile_opens_all_1092_groups",
+                    tree_profile_opens_all_1092_groups,
+                ),
+                (
+                    "chain_profile_shows_5048_rows",
+                    chain_profile_shows_5048_rows,
+                ),
+                (
+                    "a_chain_deeper_than_the_old_limit_opens_fully",
+                    a_chain_deeper_than_the_old_limit_opens_fully,
+                ),
+                (
+                    "more_roots_than_the_first_row_count_all_open",
+                    more_roots_than_the_first_row_count_all_open,
+                ),
+                (
+                    "the_old_pass_limit_left_groups_closed",
+                    the_old_pass_limit_left_groups_closed,
+                ),
+                (
+                    "the_new_walk_matches_the_old_loop_when_the_old_one_finishes",
+                    the_new_walk_matches_the_old_loop_when_the_old_one_finishes,
+                ),
+                ("a_requested_last_row_opens", a_requested_last_row_opens),
+                (
+                    "a_requested_child_of_the_last_open_row_opens",
+                    a_requested_child_of_the_last_open_row_opens,
+                ),
+                (
+                    "a_requested_id_that_is_not_in_the_tree_is_ignored",
+                    a_requested_id_that_is_not_in_the_tree_is_ignored,
+                ),
+                (
+                    "a_group_with_a_closed_parent_stays_closed",
+                    a_group_with_a_closed_parent_stays_closed,
+                ),
+                ("open_rows_stay_open", open_rows_stay_open),
+            ];
+            for (name, case) in cases {
+                eprintln!("case {name}");
+                case();
+            }
+        }
     }
 }

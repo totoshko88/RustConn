@@ -5,7 +5,7 @@
 //! round-trip is verified against a real `sh`.
 
 use proptest::prelude::*;
-use rustconn_core::shell_escape::{escape_path, escape_paths};
+use rustconn_core::shell_escape::{ShellQuoteError, escape_path, escape_paths, try_escape_path};
 
 /// Arbitrary path-ish strings including quotes, metacharacters, unicode.
 /// NUL is excluded (cannot appear in process arguments).
@@ -69,5 +69,18 @@ proptest! {
         let stdout = String::from_utf8_lossy(&output.stdout);
         let count = stdout.matches("--SEP--").count();
         prop_assert_eq!(count, paths.len(), "argument count must be preserved");
+    }
+
+    /// Without a NUL the checked variant is exactly `escape_path`.
+    #[test]
+    fn try_escape_path_equals_escape_path_without_nul(s in "[^\0]{0,60}") {
+        prop_assert_eq!(try_escape_path(&s), Ok(escape_path(&s)));
+    }
+
+    /// A NUL anywhere in the text is rejected, never stripped or truncated.
+    #[test]
+    fn try_escape_path_rejects_any_nul(prefix in "[^\0]{0,20}", suffix in "[^\0]{0,20}") {
+        let s = format!("{prefix}\0{suffix}");
+        prop_assert_eq!(try_escape_path(&s), Err(ShellQuoteError::Nul));
     }
 }

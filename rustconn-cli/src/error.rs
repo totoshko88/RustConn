@@ -32,6 +32,11 @@ pub enum CliError {
     #[error("Connection test failed: {0}")]
     TestFailed(String),
 
+    /// `test --group` has nothing to probe: the group does not exist or has
+    /// no connections of its own
+    #[error("Nothing to test: {0}")]
+    NothingToTest(String),
+
     /// Wake-on-LAN error
     #[error("Wake-on-LAN error: {0}")]
     Wol(String),
@@ -109,14 +114,16 @@ impl CliError {
     /// Exit codes:
     /// - 0: Success (not an error)
     /// - 1: General error (configuration, validation, export, import, IO)
-    /// - 2: Connection failure (test failed, connection not found)
+    /// - 2: Connection failure (test failed, connection not found, nothing to
+    ///   test in a group)
     #[must_use]
     pub(crate) const fn exit_code(&self) -> i32 {
         match self {
             // Connection-related failures use exit code 2
-            Self::TestFailed(_) | Self::ConnectionNotFound(_) | Self::Connection(_) => {
-                exit_codes::CONNECTION_FAILURE
-            }
+            Self::TestFailed(_)
+            | Self::ConnectionNotFound(_)
+            | Self::NothingToTest(_)
+            | Self::Connection(_) => exit_codes::CONNECTION_FAILURE,
             // All other errors use exit code 1
             Self::Config(_)
             | Self::Export(_)

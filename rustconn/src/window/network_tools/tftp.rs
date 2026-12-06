@@ -1,40 +1,81 @@
 //! TFTP server: pick a directory, then expose it read-only.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::io::ErrorKind;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 
 use adw::prelude::*;
-use gtk4::gio;
 use gtk4::prelude::*;
+use gtk4::{gio, glib};
 use libadwaita as adw;
 use rustconn_core::transfer::tftp::{TftpError, TftpServer};
 
+use super::share::quic_runtime;
 use super::{Access, access_widgets, show_error};
-use crate::async_utils::with_runtime;
 use crate::i18n::{i18n, i18n_f};
 
 thread_local! {
     static ACTIVE_TFTP: RefCell<Option<TftpServer>> = const { RefCell::new(None) };
+    /// The number of the latest folder pick; see [`start_folder_pick`].
+    static LATEST_FOLDER_PICK: Cell<u64> = const { Cell::new(0) };
 }
 
 /// Lets the user pick a directory, then the port and interface to expose.
+///
+/// The folder check runs on a worker thread, because resolving a folder on a
+/// slow network mount can take seconds. The header-bar spinner shows while it
+/// runs, and the next dialog appears once it is done, unless the folder
+/// chooser was opened again meanwhile: that makes this pick stale.
 pub(super) fn choose_tftp_directory(window: &adw::ApplicationWindow) {
+    let pick = start_folder_pick();
     let win = window.downgrade();
     gtk4::FileDialog::new().select_folder(Some(window), None::<&gio::Cancellable>, move |result| {
         let Ok(file) = result else { return };
         let Some(path) = file.path() else { return };
-        let Some(win) = win.upgrade() else { return };
-        if is_sensitive_folder(&path) {
-            confirm_sensitive_folder(&win, path);
-        } else {
-            choose_tftp_bind(&win, path);
-        }
+        let checked = path.clone();
+        let busy = crate::window::acquire_busy_guard();
+        // ponytail: no time limit, so a mount that never answers shows no dialog
+        // and keeps the spinner on. The window stays usable, and a new pick drops
+        // this pick's result but not its spinner. Upgrade:
+        // spawn_blocking_with_timeout and a message that the folder did not answer.
+        crate::utils::spawn_blocking_with_callback(
+            move || is_sensitive_folder(&checked),
+            move |sensitive| {
+                drop(busy);
+                if !is_current_folder_pick(pick) {
+                    tracing::debug!("tftp: dropped the folder check of a superseded pick");
+                    return;
+                }
+                let Some(win) = win.upgrade() else { return };
+                if sensitive {
+                    confirm_sensitive_folder(&win, path);
+                } else {
+                    choose_tftp_bind(&win, path);
+                }
+            },
+        );
     });
 }
 
+/// Starts a folder pick and returns its number. Every earlier pick is stale
+/// from now on, so its folder check opens no dialog.
+fn start_folder_pick() -> u64 {
+    LATEST_FOLDER_PICK.with(|latest| {
+        let pick = latest.get() + 1;
+        latest.set(pick);
+        pick
+    })
+}
+
+/// True while `pick` is the latest folder pick, so its check may open a dialog.
+fn is_current_folder_pick(pick: u64) -> bool {
+    LATEST_FOLDER_PICK.with(|latest| latest.get() == pick)
+}
+
 /// True for the home folder itself or a folder that holds or sits inside `.ssh`.
+///
+/// Blocks on the file system; keep it off the GTK thread.
 fn is_sensitive_folder(path: &Path) -> bool {
     let canonical = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
     let is_home = dirs::home_dir()
@@ -57,7 +98,7 @@ fn confirm_sensitive_folder(window: &adw::ApplicationWindow, root: PathBuf) {
         .close_response("cancel")
         .build();
     dialog.add_response("cancel", &i18n("Cancel"));
-    dialog.add_response("share", &i18n("Share anyway"));
+    dialog.add_response("share", &i18n("Share Anyway"));
     dialog.set_response_appearance("share", adw::ResponseAppearance::Destructive);
     let win = window.downgrade();
     dialog.connect_response(None, move |_, response| {
@@ -117,7 +158,7 @@ fn choose_tftp_bind(window: &adw::ApplicationWindow, root: PathBuf) {
         .close_response("cancel")
         .build();
     dialog.add_response("cancel", &i18n("Cancel"));
-    dialog.add_response("start", &i18n("Start server"));
+    dialog.add_response("start", &i18n("Start Server"));
     dialog.set_response_appearance("start", adw::ResponseAppearance::Suggested);
 
     let win = window.downgrade();
@@ -140,39 +181,70 @@ fn choose_tftp_bind(window: &adw::ApplicationWindow, root: PathBuf) {
 }
 
 /// Starts the server and shows its address, or explains why port 69 failed.
+///
+/// The bind runs on the network tools' process-wide runtime and is awaited on
+/// the main loop, so the window never blocks on it. That runtime, not the GTK
+/// thread's `with_runtime` one, because the serve loop the bind spawns has to
+/// outlive this call.
 fn start_tftp(window: &adw::ApplicationWindow, root: PathBuf, bind: SocketAddr) {
-    let server = match with_runtime(|rt| rt.block_on(TftpServer::start(bind, root))) {
-        Ok(Ok(server)) => server,
-        Ok(Err(e)) => {
-            let body = tftp_bind_error(&e, bind.port());
-            show_error(window, &i18n("Could not start TFTP server"), &body);
-            return;
-        }
+    let started = match quic_runtime() {
+        Ok(runtime) => runtime.spawn(TftpServer::start(bind, root)),
         Err(e) => {
             show_error(window, &i18n("Could not start TFTP server"), &e);
             return;
         }
     };
-    let address = server.local_addr().to_string();
-    ACTIVE_TFTP.with(|cell| {
-        if let Some(old) = cell.borrow_mut().replace(server) {
-            let _ = with_runtime(|rt| rt.block_on(old.stop()));
+    let win = window.downgrade();
+    glib::spawn_future_local(async move {
+        let body = match started.await {
+            Ok(Ok(server)) => {
+                let address = server.local_addr().to_string();
+                ACTIVE_TFTP.with(|cell| {
+                    if let Some(old) = cell.borrow_mut().replace(server) {
+                        stop_tftp_server(old);
+                    }
+                });
+                if let Some(win) = win.upgrade() {
+                    show_tftp_running(&win, &address);
+                }
+                return;
+            }
+            Ok(Err(e)) => tftp_bind_error(&e, bind.port()),
+            // The start task panicked or was cancelled.
+            Err(e) => e.to_string(),
+        };
+        if let Some(win) = win.upgrade() {
+            show_error(&win, &i18n("Could not start TFTP server"), &body);
         }
     });
+}
+
+/// Stops `server` on the runtime it runs on, without blocking the caller.
+fn stop_tftp_server(server: TftpServer) {
+    match quic_runtime() {
+        Ok(runtime) => {
+            runtime.spawn(server.stop());
+        }
+        Err(error) => tracing::warn!(%error, "tftp: no runtime to stop the server"),
+    }
+}
+
+/// Shows the address the server listens on, with Copy Address and Stop Server.
+fn show_tftp_running(window: &adw::ApplicationWindow, address: &str) {
     let dialog = adw::AlertDialog::builder()
         .heading(i18n("TFTP server running"))
         .body(&i18n_f(
             "Read-only TFTP is listening on {} for the chosen folder.",
-            &[&address],
+            &[address],
         ))
         .default_response("close")
         .close_response("close")
         .build();
-    dialog.add_response("copy", &i18n("Copy address"));
-    dialog.add_response("stop", &i18n("Stop server"));
+    dialog.add_response("copy", &i18n("Copy Address"));
+    dialog.add_response("stop", &i18n("Stop Server"));
     dialog.add_response("close", &i18n("Close"));
     let win2 = window.downgrade();
-    let address_for_copy = address.clone();
+    let address_for_copy = address.to_owned();
     dialog.connect_response(None, move |_, response| match response {
         "copy" => {
             if let Some(win) = win2.upgrade() {
@@ -182,7 +254,7 @@ fn start_tftp(window: &adw::ApplicationWindow, root: PathBuf, bind: SocketAddr) 
         }
         "stop" => {
             if let Some(server) = ACTIVE_TFTP.with(|cell| cell.borrow_mut().take()) {
-                let _ = with_runtime(|rt| rt.block_on(server.stop()));
+                stop_tftp_server(server);
             }
         }
         _ => {}
@@ -201,4 +273,23 @@ fn tftp_bind_error(error: &TftpError, port: u16) -> String {
         );
     }
     error.to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn opening_the_chooser_again_makes_the_earlier_pick_stale() {
+        let first = start_folder_pick();
+        assert!(is_current_folder_pick(first));
+
+        // The chooser opens again while the first folder is still checked.
+        let second = start_folder_pick();
+        assert!(
+            !is_current_folder_pick(first),
+            "a late check of the first pick must open no dialog"
+        );
+        assert!(is_current_folder_pick(second));
+    }
 }

@@ -59,6 +59,7 @@ pub mod cli_download;
 pub mod cluster;
 pub mod config;
 pub mod connection;
+pub mod connection_link;
 pub mod crash_report;
 pub mod dialog_utils;
 pub mod display_geometry;
@@ -81,6 +82,7 @@ pub mod oui;
 mod oui_data;
 pub mod password_generator;
 pub mod performance;
+pub mod placeholders;
 pub mod proc;
 pub mod progress;
 pub mod protocol;
@@ -149,9 +151,10 @@ pub use busy::{BusyGuard, BusyStack};
 pub use cli_download::{
     ChecksumPolicy, CliDownloadError, CliDownloadResult, ComponentCategory,
     DOWNLOADABLE_COMPONENTS, DownloadCancellation, DownloadProgress, DownloadableComponent,
-    InstallMethod, PYWINRM_COMPONENT, get_arch, get_available_components, get_cli_install_dir,
-    get_component, get_components_by_category, get_installation_status, get_pinned_versions,
-    get_user_friendly_error, install_component, uninstall_component,
+    InstallMethod, NativeArch, NativeBuild, NativeOs, PYWINRM_COMPONENT, can_install_here,
+    get_arch, get_available_components, get_cli_install_dir, get_component,
+    get_components_by_category, get_installation_status, get_pinned_versions,
+    get_user_friendly_error, install_component, is_managed_path, uninstall_component,
 };
 pub use cluster::{Cluster, ClusterError, ClusterManager, ClusterResult};
 pub use config::{

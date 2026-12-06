@@ -1,0 +1,381 @@
+//! What one launch of `rustconn` asks for: arguments in, requests out.
+//!
+//! The parse runs twice. `main()` runs it on its own arguments before GTK
+//! starts, to answer `--help` and `--version` and to refuse, with exit status
+//! 1, the errors a terminal user has to see: a missing `.rdp` file, a
+//! `--connect` without a name. The primary instance runs it again in its
+//! `command-line` handler (`app.rs`) on the arguments GApplication hands it:
+//! this process's own on the first launch, or those of a later `rustconn …`,
+//! which GApplication forwards over D-Bus while RustConn runs (issue #64).
+//!
+//! Nothing here touches GTK (GLib decodes `file://` URLs, which needs no
+//! display), so the parse is tested on its own.
+
+use std::cell::RefCell;
+use std::ffi::{OsStr, OsString};
+use std::path::{Path, PathBuf};
+
+use gtk4::glib;
+use rustconn_core::connection_link::{self, ConnectionLink, LinkError};
+
+/// One thing a launch asks RustConn to open.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LaunchRequest {
+    /// `--shell`: a local shell tab.
+    LocalShell,
+    /// `--connect <NAME|UUID>`: a saved connection, looked up once the
+    /// connections are loaded.
+    Connect(String),
+    /// An `.rdp` file to import and connect.
+    RdpFile(PathBuf),
+    /// A virt-viewer `.vv` file to import and connect.
+    VvFile(PathBuf),
+    /// A `telnet://`, `vnc://` or `rdp://` link, for Quick Connect to be
+    /// filled in from (issue #487).
+    Link(ConnectionLink),
+    /// A link RustConn does not open, for the user to be told why.
+    BadLink(LinkError),
+}
+
+impl LaunchRequest {
+    /// Whether the request opens a session by itself. A link only opens Quick
+    /// Connect, and the Welcome tab behind it is still worth having.
+    const fn opens_session(&self) -> bool {
+        !matches!(self, Self::Link(_) | Self::BadLink(_))
+    }
+}
+
+/// What a command line asks for as a whole.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Invocation {
+    /// `--help` / `-h`: print the usage text and exit.
+    Help,
+    /// `--version` / `-V`: print the version and exit.
+    Version,
+    /// Open these, in the order given. Empty for a bare `rustconn`.
+    Open(Vec<LaunchRequest>),
+}
+
+/// An argument error, printed on the terminal that launched RustConn.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum ArgsError {
+    /// `--connect` was the last argument.
+    #[error("--connect requires a connection name or UUID")]
+    MissingConnectTarget,
+    /// An `.rdp` argument names no existing file.
+    #[error("RDP file not found: {}", .0.display())]
+    RdpFileNotFound(PathBuf),
+    /// A `.vv` argument names no existing file.
+    #[error("Virt-viewer file not found: {}", .0.display())]
+    VvFileNotFound(PathBuf),
+}
+
+/// Parses a command line, `args[0]` being the program name.
+///
+/// `--help` and `--version` end the parse where they stand. A relative file
+/// name is resolved against `cwd`, the directory of the process that was
+/// launched, which for a forwarded command line is not the primary instance's.
+/// Every `scheme://` argument but a `file://` URL is a link, opened or
+/// refused by the window. An argument that is none of these, nor an `.rdp` or
+/// `.vv` file, is ignored.
+pub fn parse(args: &[OsString], cwd: Option<&Path>) -> Result<Invocation, ArgsError> {
+    let mut requests = Vec::new();
+    let mut args = args.iter().skip(1);
+    while let Some(arg) = args.next() {
+        match arg.to_str() {
+            Some("--shell") => requests.push(LaunchRequest::LocalShell),
+            Some("--connect") => {
+                let target = args.next().ok_or(ArgsError::MissingConnectTarget)?;
+                requests.push(LaunchRequest::Connect(
+                    target.to_string_lossy().into_owned(),
+                ));
+            }
+            Some("--help" | "-h") => return Ok(Invocation::Help),
+            Some("--version" | "-V") => return Ok(Invocation::Version),
+            _ => {
+                if let Some(request) = classify(arg, cwd) {
+                    requests.push(request);
+                } else {
+                    // Without the argument: a `file://` URL on another host
+                    // lands here and could carry a user name.
+                    tracing::debug!("Ignored a command-line argument RustConn does not open");
+                }
+            }
+        }
+    }
+    Ok(Invocation::Open(requests))
+}
+
+/// Refuses the first file argument that does not exist.
+///
+/// Only the launching process asks, so the error reaches the terminal it was
+/// started from. The primary instance reports a file that has gone since with
+/// a notice in the window.
+pub fn check_files(requests: &[LaunchRequest]) -> Result<(), ArgsError> {
+    for request in requests {
+        match request {
+            LaunchRequest::RdpFile(path) if !path.exists() => {
+                return Err(ArgsError::RdpFileNotFound(path.clone()));
+            }
+            LaunchRequest::VvFile(path) if !path.exists() => {
+                return Err(ArgsError::VvFileNotFound(path.clone()));
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+/// The request for an argument that is not an option: a link, a `file://`
+/// URL or a file name.
+fn classify(arg: &OsStr, cwd: Option<&Path>) -> Option<LaunchRequest> {
+    // A link is text; an argument that is not UTF-8 can only be a file name.
+    let Some(text) = arg.to_str() else {
+        return file_request(Path::new(arg), cwd);
+    };
+    match connection_link::scheme(text) {
+        None => file_request(Path::new(text), cwd),
+        // `Exec=rustconn %U` hands a file manager's files over as `file://`
+        // URLs. One that names another host is not a file here.
+        Some(scheme) if scheme.eq_ignore_ascii_case("file") => {
+            let (path, host) = glib::filename_from_uri(text).ok()?;
+            if host.is_some_and(|host| host.as_str() != "localhost") {
+                return None;
+            }
+            file_request(&path, None)
+        }
+        Some(_) => Some(match connection_link::parse(text) {
+            Ok(link) => LaunchRequest::Link(link),
+            Err(error) => LaunchRequest::BadLink(error),
+        }),
+    }
+}
+
+/// The request for a file argument RustConn opens, chosen by extension:
+/// `.rdp` and `.vv`, the two file types the desktop entry registers.
+fn file_request(path: &Path, cwd: Option<&Path>) -> Option<LaunchRequest> {
+    let extension = path.extension()?;
+    let path = match cwd {
+        Some(cwd) if path.is_relative() => cwd.join(path),
+        _ => path.to_path_buf(),
+    };
+    if extension.eq_ignore_ascii_case("rdp") {
+        Some(LaunchRequest::RdpFile(path))
+    } else if extension.eq_ignore_ascii_case("vv") {
+        Some(LaunchRequest::VvFile(path))
+    } else {
+        None
+    }
+}
+
+std::thread_local! {
+    /// The first launch's requests, kept for `build_ui`: the `command-line`
+    /// handler stores them before it activates the application, and
+    /// `build_ui` opens them once the window exists. A later launch finds the
+    /// window and opens its requests there at once, so nothing else waits here.
+    static PENDING: RefCell<Vec<LaunchRequest>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Keeps the first launch's requests until the window exists.
+pub fn set_pending(requests: Vec<LaunchRequest>) {
+    PENDING.set(requests);
+}
+
+/// Takes the requests [`set_pending`] kept, leaving none behind.
+pub fn take_pending() -> Vec<LaunchRequest> {
+    PENDING.take()
+}
+
+/// Whether a pending request opens a session as soon as the window exists,
+/// which makes the Welcome tab pointless (issue #232).
+pub fn pending_opens_session() -> bool {
+    PENDING.with_borrow(|requests| requests.iter().any(LaunchRequest::opens_session))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ArgsError, Invocation, LaunchRequest, check_files, parse};
+    use rustconn_core::connection_link::LinkError;
+    use std::ffi::OsString;
+    use std::path::{Path, PathBuf};
+
+    fn argv(args: &[&str]) -> Vec<OsString> {
+        std::iter::once("rustconn")
+            .chain(args.iter().copied())
+            .map(OsString::from)
+            .collect()
+    }
+
+    fn open(args: &[&str]) -> Vec<LaunchRequest> {
+        match parse(&argv(args), Some(Path::new("/launch/dir"))) {
+            Ok(Invocation::Open(requests)) => requests,
+            other => panic!("expected requests to open, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_bare_launch_opens_nothing() {
+        assert!(open(&[]).is_empty());
+    }
+
+    /// Every request is kept, in order: a launch with two files opens both.
+    #[test]
+    fn options_and_files_become_requests_in_order() {
+        assert_eq!(
+            open(&[
+                "--shell",
+                "--connect",
+                "Production Server",
+                "/srv/a.rdp",
+                "b.vv"
+            ]),
+            vec![
+                LaunchRequest::LocalShell,
+                LaunchRequest::Connect("Production Server".to_string()),
+                LaunchRequest::RdpFile(PathBuf::from("/srv/a.rdp")),
+                LaunchRequest::VvFile(PathBuf::from("/launch/dir/b.vv")),
+            ]
+        );
+    }
+
+    /// The value after `--connect` is taken as it is, even when it looks like
+    /// an option, so a connection may be called `--shell`.
+    #[test]
+    fn connect_takes_the_next_argument_as_its_target() {
+        assert_eq!(
+            open(&["--connect", "--shell"]),
+            vec![LaunchRequest::Connect("--shell".to_string())]
+        );
+    }
+
+    #[test]
+    fn connect_without_a_target_is_an_error() {
+        assert_eq!(
+            parse(&argv(&["--shell", "--connect"]), None),
+            Err(ArgsError::MissingConnectTarget)
+        );
+    }
+
+    #[test]
+    fn help_and_version_end_the_parse() {
+        assert_eq!(
+            parse(&argv(&["--help", "--connect"]), None),
+            Ok(Invocation::Help)
+        );
+        assert_eq!(parse(&argv(&["--shell", "-h"]), None), Ok(Invocation::Help));
+        assert_eq!(parse(&argv(&["--version"]), None), Ok(Invocation::Version));
+        assert_eq!(
+            parse(&argv(&["-V", "--help"]), None),
+            Ok(Invocation::Version)
+        );
+    }
+
+    /// A forwarded command line comes from another directory: a relative name
+    /// is the launching process's file, not one next to the primary instance.
+    #[test]
+    fn a_relative_file_is_resolved_against_the_launching_directory() {
+        assert_eq!(
+            open(&["lab/node1.rdp"]),
+            vec![LaunchRequest::RdpFile(PathBuf::from(
+                "/launch/dir/lab/node1.rdp"
+            ))]
+        );
+        assert_eq!(
+            parse(&argv(&["node1.rdp"]), None),
+            Ok(Invocation::Open(vec![LaunchRequest::RdpFile(
+                PathBuf::from("node1.rdp")
+            )]))
+        );
+    }
+
+    #[test]
+    fn file_types_are_recognised_by_extension_in_any_case() {
+        assert_eq!(
+            open(&["/tmp/A.RDP", "/tmp/b.Vv"]),
+            vec![
+                LaunchRequest::RdpFile(PathBuf::from("/tmp/A.RDP")),
+                LaunchRequest::VvFile(PathBuf::from("/tmp/b.Vv")),
+            ]
+        );
+    }
+
+    /// A link is a request for Quick Connect, a link RustConn does not open is
+    /// a request to say why, and neither opens a session by itself.
+    #[test]
+    fn links_become_requests_and_refused_links_errors() {
+        let requests = open(&["telnet://eve.lab:32769", "ssh://eve.lab", "--shell"]);
+        let link = rustconn_core::connection_link::parse("telnet://eve.lab:32769").expect("link");
+        assert_eq!(
+            requests,
+            vec![
+                LaunchRequest::Link(link),
+                LaunchRequest::BadLink(LinkError::UnsupportedScheme("ssh".to_owned())),
+                LaunchRequest::LocalShell,
+            ]
+        );
+        assert!(!requests[0].opens_session());
+        assert!(!requests[1].opens_session());
+        assert!(requests[2].opens_session());
+        // A host that could be an option never gets past the parse.
+        assert_eq!(
+            open(&["telnet://-oProxyCommand=x"]),
+            vec![LaunchRequest::BadLink(LinkError::InvalidHost)]
+        );
+    }
+
+    /// `Exec=rustconn %U` passes a file manager's files as `file://` URLs.
+    #[test]
+    fn a_file_url_is_the_file_it_names() {
+        assert_eq!(
+            open(&[
+                "file:///home/me/My%20Lab/node%201.rdp",
+                "file://localhost/tmp/b.vv"
+            ]),
+            vec![
+                LaunchRequest::RdpFile(PathBuf::from("/home/me/My Lab/node 1.rdp")),
+                LaunchRequest::VvFile(PathBuf::from("/tmp/b.vv")),
+            ]
+        );
+        // On another host, or of a type RustConn does not open: ignored.
+        assert!(open(&["file://fileserver/share/node.rdp", "file:///tmp/notes.txt"]).is_empty());
+    }
+
+    #[test]
+    fn unknown_arguments_are_ignored() {
+        assert_eq!(
+            open(&["--verbose", "notes.txt", "rdp", "--shell"]),
+            vec![LaunchRequest::LocalShell]
+        );
+    }
+
+    #[test]
+    fn a_missing_file_is_reported_with_its_kind() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let present = dir.path().join("present.rdp");
+        std::fs::write(&present, "full address:s:192.0.2.1\n").expect("write .rdp");
+        let missing_rdp = dir.path().join("missing.rdp");
+        let missing_vv = dir.path().join("missing.vv");
+
+        assert_eq!(
+            check_files(&[
+                LaunchRequest::RdpFile(present.clone()),
+                LaunchRequest::LocalShell
+            ]),
+            Ok(())
+        );
+        assert_eq!(
+            check_files(&[
+                LaunchRequest::RdpFile(present),
+                LaunchRequest::RdpFile(missing_rdp.clone()),
+            ]),
+            Err(ArgsError::RdpFileNotFound(missing_rdp))
+        );
+        let error = check_files(&[LaunchRequest::VvFile(missing_vv.clone())])
+            .expect_err("a missing .vv file is an error");
+        assert_eq!(error, ArgsError::VvFileNotFound(missing_vv.clone()));
+        assert_eq!(
+            error.to_string(),
+            format!("Virt-viewer file not found: {}", missing_vv.display())
+        );
+    }
+}

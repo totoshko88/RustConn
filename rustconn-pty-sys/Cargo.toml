@@ -9,8 +9,8 @@ rust-version.workspace = true
 
 [dependencies]
 libc = { workspace = true }
-# `nix::pty::openpty` and `nix::sys::termios::tcgetattr` are used; both live
-# behind the `term` feature.
+# `nix::pty::openpty` and `nix::sys::termios::{tcgetattr, tcsetattr}` are used;
+# all live behind the `term` feature.
 nix = { workspace = true, features = ["term"] }
 
 # This crate is the single sanctioned location for `unsafe` in the workspace

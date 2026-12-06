@@ -127,9 +127,15 @@ impl CsvExporter {
         };
 
         let mut path_parts = Vec::new();
+        let mut seen = std::collections::HashSet::new();
         let mut current_id = Some(group_id);
 
         while let Some(id) = current_id {
+            // A parent cycle in `groups.toml` would otherwise spin forever
+            // while `path_parts` grows; stop at the first group seen twice.
+            if !seen.insert(id) {
+                break;
+            }
             if let Some(group) = index.get(&id) {
                 path_parts.push(group.name.clone());
                 current_id = group.parent_id;

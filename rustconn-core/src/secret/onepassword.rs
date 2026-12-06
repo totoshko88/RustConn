@@ -204,7 +204,14 @@ impl OnePasswordBackend {
         cmd.kill_on_drop(true);
         cmd.args(args);
 
-        // Add service account token if available
+        // Add service account token if available.
+        //
+        // In the environment because `op` takes a service account token from
+        // `OP_SERVICE_ACCOUNT_TOKEN` and nowhere else; there is no stdin channel
+        // for it, and argv would be world-readable through /proc/PID/cmdline. A
+        // documented exception to the stdin rule (AGENTS.md): only this user and
+        // root can read the child's environment, but whatever `op` starts
+        // inherits the variable.
         if let Some(ref token) = self.service_account_token {
             cmd.env("OP_SERVICE_ACCOUNT_TOKEN", token.expose_secret());
         }

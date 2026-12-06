@@ -88,8 +88,10 @@ pub fn create_web_options() -> WebOptionsWidgets {
         .description(i18n("Settings applied when using the embedded browser"))
         .build();
 
-    let javascript_switch = SwitchRowBuilder::new("JavaScript")
-        .subtitle("Enable or disable JavaScript execution in the embedded browser")
+    let javascript_switch = SwitchRowBuilder::new(i18n("JavaScript"))
+        .subtitle(i18n(
+            "Enable or disable JavaScript execution in the embedded browser",
+        ))
         .active(true)
         .build();
     embedded_group.add(&javascript_switch);
@@ -102,10 +104,10 @@ pub fn create_web_options() -> WebOptionsWidgets {
     // `hide_floating_toolbar`; see the RDP panel for why. Unlike the remote
     // desktops, most of what this toolbar offers has a keyboard route, which is
     // what the subtitle says.
-    let floating_toolbar_switch = SwitchRowBuilder::new("Navigation Toolbar")
-        .subtitle(
+    let floating_toolbar_switch = SwitchRowBuilder::new(i18n("Navigation Toolbar"))
+        .subtitle(i18n(
             "Turn off to remove the floating toolbar and its reveal arrow. Keyboard shortcuts for back, forward, reload and zoom still work.",
-        )
+        ))
         .active(true)
         .build();
     embedded_group.add(&floating_toolbar_switch);
@@ -158,8 +160,10 @@ pub fn create_web_options() -> WebOptionsWidgets {
         .title(i18n("General"))
         .build();
 
-    let private_mode_switch = SwitchRowBuilder::new("Private / Incognito Mode")
-        .subtitle("Open URL in a private browsing window (Firefox, Chrome, Brave)")
+    let private_mode_switch = SwitchRowBuilder::new(i18n("Private / Incognito Mode"))
+        .subtitle(i18n(
+            "Open URL in a private browsing window (Firefox, Chrome, Brave)",
+        ))
         .active(false)
         .build();
     general_group.add(&private_mode_switch);

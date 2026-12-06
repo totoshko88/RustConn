@@ -264,10 +264,16 @@ impl KeePassHierarchy {
     #[must_use]
     pub fn resolve_group_path(group_id: Uuid, groups: &[ConnectionGroup]) -> Vec<String> {
         let mut path = Vec::new();
+        let mut seen = HashSet::new();
         let mut current_id = Some(group_id);
 
-        // Traverse up the hierarchy, collecting group names
+        // Traverse up the hierarchy, collecting group names. A cycle of
+        // parents, which merging two processes' group lists can leave behind,
+        // ends the walk at the first group seen twice.
         while let Some(id) = current_id {
+            if !seen.insert(id) {
+                break;
+            }
             if let Some(group) = groups.iter().find(|g| g.id == id) {
                 path.insert(0, group.name.clone());
                 current_id = group.parent_id;
@@ -607,6 +613,33 @@ mod tests {
     fn test_resolve_group_path_missing_group() {
         let path = KeePassHierarchy::resolve_group_path(Uuid::new_v4(), &[]);
         assert!(path.is_empty());
+    }
+
+    /// A cycle of parents, which merging two processes' group lists can leave
+    /// behind and the sidebar shows, ends the walk instead of looping (and
+    /// growing the path) forever.
+    #[test]
+    fn resolve_group_path_stops_at_a_parent_cycle() {
+        let mut a = ConnectionGroup::new("A".to_string());
+        let b = ConnectionGroup::with_parent("B".to_string(), a.id);
+        a.parent_id = Some(b.id);
+        let mut own = ConnectionGroup::new("Own".to_string());
+        own.parent_id = Some(own.id);
+        let below = ConnectionGroup::with_parent("Below".to_string(), b.id);
+        let groups = vec![a, b.clone(), own.clone(), below.clone()];
+
+        assert_eq!(
+            KeePassHierarchy::resolve_group_path(b.id, &groups),
+            vec!["A", "B"]
+        );
+        assert_eq!(
+            KeePassHierarchy::resolve_group_path(below.id, &groups),
+            vec!["A", "B", "Below"]
+        );
+        assert_eq!(
+            KeePassHierarchy::resolve_group_path(own.id, &groups),
+            vec!["Own"]
+        );
     }
 
     #[test]

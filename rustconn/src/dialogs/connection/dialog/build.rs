@@ -157,6 +157,12 @@ impl ConnectionDialog {
 
         protocol_stack.add_named(&ssh_widgets.container, Some("ssh"));
 
+        // The FreeRDP clients for the RDP panel's dropdown and for mapping its
+        // selection back on save. Asked once per dialog: under Flatpak each
+        // client missing from the sandbox is a `flatpak-spawn --host` round
+        // trip, here on the GTK thread, and two separate lists could disagree.
+        let freerdp_clients = crate::embedded_rdp::detect::available_freerdp_clients();
+
         // RDP options
         let (
             rdp_box,
@@ -209,7 +215,7 @@ impl ConnectionDialog {
             rdp_auto_reconnect_check,
             rdp_keyboard_hook_dropdown,
             rdp_monitors_entry,
-        ) = crate::dialogs::connection::rdp::create_rdp_options();
+        ) = crate::dialogs::connection::rdp::create_rdp_options(&freerdp_clients);
         protocol_stack.add_named(&rdp_box, Some("rdp"));
 
         // VNC options
@@ -583,9 +589,8 @@ impl ConnectionDialog {
             Rc::new(RefCell::new(vec![(None, i18n("(None)"))]));
         let rdp_connections_data: Rc<RefCell<Vec<(Option<Uuid>, String)>>> =
             Rc::new(RefCell::new(vec![(None, i18n("(None)"))]));
-        let rdp_freerdp_clients_data: Rc<RefCell<Vec<String>>> = Rc::new(RefCell::new(
-            crate::embedded_rdp::detect::available_freerdp_clients(),
-        ));
+        let rdp_freerdp_clients_data: Rc<RefCell<Vec<String>>> =
+            Rc::new(RefCell::new(freerdp_clients));
         let vnc_connections_data: Rc<RefCell<Vec<(Option<Uuid>, String)>>> =
             Rc::new(RefCell::new(vec![(None, i18n("(None)"))]));
         let vnc_viewers_data: Rc<RefCell<Vec<String>>> = Rc::new(RefCell::new(

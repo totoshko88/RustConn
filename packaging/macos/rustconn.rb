@@ -7,7 +7,7 @@ class Rustconn < Formula
   # active `sha256` at this indentation — the sed patterns and the CI
   # verification gate are anchored to `^  url` and `^  sha256` (issue #251).
   # PLACEHOLDER_SHA256 is expected here in-tree; only the tap copy has a hash.
-  url "https://github.com/totoshko88/RustConn/archive/refs/tags/v0.26.9.tar.gz"
+  url "https://github.com/totoshko88/RustConn/archive/refs/tags/v0.27.0.tar.gz"
   sha256 "PLACEHOLDER_SHA256"
   license "GPL-3.0-or-later"
   head "https://github.com/totoshko88/RustConn.git", branch: "main"
@@ -56,6 +56,12 @@ class Rustconn < Formula
     # each ladder is walked newest-first and nothing is added when even the lowest
     # rung is unmet. Names are package-qualified because two -p packages are
     # selected below and a bare name would be ambiguous.
+    #
+    # The fixed part is the `default` features of rustconn/Cargo.toml without the
+    # Linux-only `tray`, `wayland-native` and `web-embedded`, plus `tray-macos`.
+    # It is written out by hand, like MACOS_FEATURES in scripts/macos-build.sh,
+    # so a feature added to `default` has to be added to both: `bitwarden-serve`
+    # was missing here from 0.24.5 to 0.27.0.
     features = %w[
       rustconn/tray-macos
       rustconn/system-keyring
@@ -64,6 +70,7 @@ class Rustconn < Formula
       rustconn/gfx-h264
       rustconn/rdp-audio
       rustconn/rd-gateway
+      rustconn/bitwarden-serve
     ]
 
     {

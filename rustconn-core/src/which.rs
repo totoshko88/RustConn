@@ -21,7 +21,8 @@
 //!   [`crate::cli_download`] installs tools on demand;
 //! * everything in [`crate::cli_download::get_extended_path`], which is `PATH`
 //!   plus those directories plus the Homebrew paths a macOS `.app` launched from
-//!   Finder does not inherit.
+//!   Finder does not inherit;
+//! * `~/bin`, `~/.local/bin` and `~/.cargo/bin`, after everything else.
 //!
 //! For a binary that only exists outside the sandbox — a host GUI application
 //! such as `virt-viewer` or KeePassXC, which cannot be bundled — see
@@ -91,6 +92,7 @@ pub fn find_in_path(binary: &str) -> Option<PathBuf> {
         }
     }
 
+    let mut managed_dirs = Vec::new();
     if crate::is_sandboxed() {
         for dir in crate::cli_download::get_cli_path_dirs() {
             let downloaded = dir.join(binary);
@@ -98,18 +100,67 @@ pub fn find_in_path(binary: &str) -> Option<PathBuf> {
                 return Some(downloaded);
             }
         }
+    } else {
+        // Native: remember the managed dirs so they are searched last.
+        managed_dirs = crate::cli_download::get_cli_path_dirs();
     }
 
     // `get_extended_path` rather than `PATH`: it is a superset, and the two
     // additions are exactly the cases where a bare `PATH` lookup was wrong — the
     // sandbox CLI directories, and the Homebrew prefixes missing from the
-    // environment a macOS `.app` inherits from Finder.
+    // environment a macOS `.app` inherits from Finder. `find_in_path_with`
+    // moves the native managed dirs behind the system locations.
     let search_path = crate::cli_download::get_extended_path();
-    search_path
+    // Last, the per-user install directories a GUI session's `PATH` often
+    // lacks (`pip --user`, `cargo install`, a hand-copied script). Natively
+    // the extended path lists the existing ones in the same place already;
+    // in a sandbox it does not.
+    let user_dirs = dirs::home_dir()
+        .map(|home| user_bin_dirs(&home))
+        .into_iter()
+        .flatten();
+    find_in_path_with(binary, &search_path, user_dirs, managed_dirs)
+}
+
+/// Searches `path`, then `user_dirs`, then `managed_dirs`, in that order.
+///
+/// `managed_dirs` are removed from `path` first: [`crate::cli_download::get_extended_path`]
+/// appends them for child processes, but a lookup must try every system
+/// location before a managed copy. That is the system-first rule: a managed
+/// tool is used only when the system has none.
+fn find_in_path_with(
+    binary: &str,
+    path: &str,
+    user_dirs: impl IntoIterator<Item = PathBuf>,
+    managed_dirs: Vec<PathBuf>,
+) -> Option<PathBuf> {
+    let path_dirs = path
         .split(':')
         .filter(|dir| !dir.is_empty())
-        .map(|dir| Path::new(dir).join(binary))
+        .map(PathBuf::from)
+        .filter(|dir| !managed_dirs.contains(dir));
+    find_in_dirs(binary, path_dirs.chain(user_dirs)).or_else(|| find_in_dirs(binary, managed_dirs))
+}
+
+/// The first executable file called `binary` in `dirs`, searched in order.
+fn find_in_dirs(binary: &str, dirs: impl IntoIterator<Item = PathBuf>) -> Option<PathBuf> {
+    dirs.into_iter()
+        .map(|dir| dir.join(binary))
         .find(|candidate| is_executable_file(candidate))
+}
+
+/// The per-user directories searched after `PATH`, in order.
+///
+/// The Settings > Clients tab looked here already, so it reported programs the
+/// launcher could not find; both now share this list. Natively,
+/// [`crate::cli_download::get_extended_path`] lists them in the same place for
+/// child processes.
+pub(crate) fn user_bin_dirs(home: &Path) -> [PathBuf; 3] {
+    [
+        home.join("bin"),
+        home.join(".local/bin"),
+        home.join(".cargo/bin"),
+    ]
 }
 
 /// Returns whether `binary` is installed and executable.
@@ -247,6 +298,56 @@ mod tests {
 
     use super::*;
 
+    #[test]
+    fn user_bin_dirs_come_in_the_documented_order() {
+        let dirs = user_bin_dirs(Path::new("/home/u"));
+        assert_eq!(
+            dirs,
+            [
+                PathBuf::from("/home/u/bin"),
+                PathBuf::from("/home/u/.local/bin"),
+                PathBuf::from("/home/u/.cargo/bin"),
+            ]
+        );
+    }
+
+    #[test]
+    fn path_hits_win_over_the_user_directories() {
+        let path_dir = tempfile::tempdir().expect("tempdir");
+        let home = tempfile::tempdir().expect("tempdir");
+        for sub in ["bin", ".local/bin", ".cargo/bin"] {
+            std::fs::create_dir_all(home.path().join(sub)).expect("mkdir");
+        }
+        let user_dirs = user_bin_dirs(home.path());
+        let chain = |binary: &str| {
+            find_in_dirs(
+                binary,
+                std::iter::once(path_dir.path().to_path_buf()).chain(user_dirs.clone()),
+            )
+        };
+
+        // Present in PATH and in every user directory: the PATH one wins.
+        let on_path = executable(path_dir.path(), "both");
+        for dir in &user_dirs {
+            executable(dir, "both");
+        }
+        assert_eq!(chain("both"), Some(on_path));
+
+        // Only in user directories: the earlier directory wins.
+        executable(&user_dirs[1], "user-only");
+        executable(&user_dirs[2], "user-only");
+        assert_eq!(chain("user-only"), Some(user_dirs[1].join("user-only")));
+        executable(&user_dirs[2], "cargo-only");
+        assert_eq!(chain("cargo-only"), Some(user_dirs[2].join("cargo-only")));
+
+        // A file without the execute bit is not a hit, and the search goes on.
+        let plain = user_dirs[0].join("plain");
+        std::fs::write(&plain, "x").expect("write");
+        executable(&user_dirs[1], "plain");
+        assert_eq!(chain("plain"), Some(user_dirs[1].join("plain")));
+        assert_eq!(chain("absent"), None);
+    }
+
     fn executable(dir: &Path, name: &str) -> PathBuf {
         let path = dir.join(name);
         std::fs::write(&path, "#!/bin/sh\n").expect("write stub");
@@ -302,6 +403,53 @@ mod tests {
     fn a_directory_is_not_a_binary() {
         // `/usr/bin` has every execute bit set and is emphatically not a program.
         assert!(find_in_path("/usr/bin").is_none());
+    }
+
+    #[test]
+    fn a_managed_copy_is_a_fallback_after_system_and_user_dirs() {
+        let system = tempfile::tempdir().expect("tempdir");
+        let user = tempfile::tempdir().expect("tempdir");
+        let managed = tempfile::tempdir().expect("tempdir");
+        let managed_dirs = vec![managed.path().to_path_buf()];
+
+        // In the system dir and managed: the system copy wins.
+        let on_path = executable(system.path(), "system-tool");
+        executable(managed.path(), "system-tool");
+        let path = format!("{}:{}", system.path().display(), managed.path().display());
+        assert_eq!(
+            find_in_path_with(
+                "system-tool",
+                &path,
+                [user.path().to_path_buf()],
+                managed_dirs.clone()
+            ),
+            Some(on_path)
+        );
+
+        // In a user dir and managed: the user copy wins.
+        let user_tool = executable(user.path(), "user-tool");
+        executable(managed.path(), "user-tool");
+        assert_eq!(
+            find_in_path_with(
+                "user-tool",
+                "",
+                [user.path().to_path_buf()],
+                managed_dirs.clone()
+            ),
+            Some(user_tool)
+        );
+
+        // Only managed: it is still found.
+        let managed_tool = executable(managed.path(), "managed-tool");
+        assert_eq!(
+            find_in_path_with(
+                "managed-tool",
+                "",
+                [user.path().to_path_buf()],
+                managed_dirs
+            ),
+            Some(managed_tool)
+        );
     }
 
     #[test]

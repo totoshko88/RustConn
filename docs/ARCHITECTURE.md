@@ -1,6 +1,6 @@
 # RustConn Architecture Guide
 
-**Version 0.26.9** | Last updated: December 2026
+**Version 0.27.0** | Last updated: December 2026
 
 This document describes the internal architecture of RustConn for contributors and maintainers.
 
@@ -14,7 +14,7 @@ rustconn-core/       # Business logic library (GUI-free)
 rustconn-cli/        # Command-line interface
 rustconn-pty-sys/    # Isolated FFI helper (PTY + controlling terminal)
 rustconn-locale-sys/ # Isolated FFI helper (startup setlocale)
-rustconn-env-sys/    # Isolated FFI helper (startup GSK_RENDERER write)
+rustconn-env-sys/    # Isolated FFI helper (startup GSK_RENDERER and LANGUAGE writes)
 rustconn-dock-sys/   # Isolated FFI helper (macOS Dock tile image)
 rustconn-lock-sys/   # Isolated FFI helper (macOS screen lock + sleep notifications)
 ```
@@ -79,8 +79,10 @@ Optional integration features:
 | `rustconn-core/web-embedded` | GUI | Embedded WebKitGTK browser as the default for new Web connections |
 | `rustconn-core/bitwarden-serve` | GUI | Persistent `bw serve` transport for the Bitwarden backend |
 | `rustconn-core/lock-events` | GUI (always on) | D-Bus screen-lock / suspend listener; not a GUI feature, so no build drops it |
+| `rustconn-cli/keepass-verify` | CLI (on by default) | `secret verify-keepass`, which only runs `keepassxc-cli` and needs no keyring |
 | `rustconn-cli/client-launch` | Full CLI | Launch external clients or desktop file managers |
-| `rustconn-cli/secret-management` | Full CLI | Secret backend commands and system keyring support |
+| `rustconn-cli/secret-management` | Full CLI | Secret backend commands and system keyring support (turns on `keepass-verify` and `rustconn-core/system-keyring`) |
+| `rustconn-cli/desktop-integration`, `rustconn-cli/full` | Full CLI | `client-launch` plus `secret-management`; `full` is an alias for `desktop-integration` |
 
 Default edit targets:
 
@@ -139,11 +141,17 @@ forwards those bytes to a writer thread. Both directions use bounded or
 off-thread I/O so that a flood of output or a paste into a process that is not
 reading cannot block the window.
 
-Owning the PTY also means taking over one thing VTE does for its own: it stops
+Owning the PTY also means taking over two things VTE does for its own. It stops
 reading while the user drags out a mouse selection, because any output that
 arrives before the drag ends deselects. `terminal::selection_hold` restores that
 pause on the main-thread side of the channel, so a remote that redraws on a timer
-(a byobu or tmux status clock) does not cancel the selection.
+(a byobu or tmux status clock) does not cancel the selection. VTE also sets the
+`IUTF8` terminal flag on its own PTYs, without which Backspace in a
+canonical-mode read (a password prompt, `read`, `cat`) removes only the last
+byte of a non-ASCII character. On Linux and macOS,
+`rustconn_pty_sys::open_pty_pair` sets it on every PTY RustConn opens, before
+the child starts. FreeBSD 14.1 and later turn it on for every new terminal
+themselves.
 
 This arrangement exists because a session transcript has to be a copy of what
 the child wrote, and that cannot be recovered from the widget: VTE rewraps its
@@ -200,7 +208,7 @@ thread while it waits for a prompt. It is split the same way as everything else:
 | Library | `rustconn-core/src/script/manager.rs` | `ScriptManager`: one `<id>.rsc` file per script under `<config_dir>/scripts/`; ids are restricted to `[A-Za-z0-9_-]` and a source that does not parse is never written |
 | Auto-run inheritance | `rustconn-core/src/connection/automation_inheritance.rs` | `AutomationConfig.auto_scripts` / `ConnectionGroup.auto_scripts`; an empty list on a connection inherits the first non-empty list up the group chain |
 | GUI host | `rustconn/src/script_runner.rs` | `ScriptRunner` implements `ScriptHost` over the notebook, split bridges and sidebar, feeds VTE output into the engine and owns the timers. Auto-run starts from `create_terminal_tab_with_settings`, the one place every terminal session is created |
-| Manager dialog | `rustconn/src/dialogs/script.rs`, `script_reference.rs` | Tools → Scripts…: edit, validate, run, stop, delete (with confirmation), language reference |
+| Manager dialog | `rustconn/src/dialogs/script.rs`, `script_reference.rs`, `script_examples.rs` | Tools → Scripts: edit, validate, run, stop, delete (with confirmation), language reference, bundled `example-*` scripts |
 
 Two rules keep a script from becoming an attack path. Variables substituted
 into a `run` command go through `VariableManager::validate_command_value`, the
@@ -299,7 +307,7 @@ Each domain has a dedicated manager in `rustconn-core`:
 | `ClusterManager` | Connection clusters |
 | `SyncManager` | Cross-device settings/connection sync |
 | `WorkspaceProfileManager` | Save/restore sets of open sessions |
-| `FolderConnectionTracker` | Which connections belong to which folder |
+| `FolderConnectionTracker` | Counts open connections per group, for tasks that run only on the first or last connection of a group (`only_first_in_folder`, `only_last_in_folder`) |
 
 ### Connection Retry
 
@@ -340,7 +348,7 @@ loop {
 **Per-connection configuration:** Each connection stores an optional `retry_config: Option<RetryConfig>` field (serialized with `#[serde(default)]`). When `None`, the default config (3 attempts, 1s initial, 2× multiplier) is used. The "Automatic Reconnection" section in the connection dialog Advanced tab allows users to configure retry behavior.
 
 **Auto-reconnect flow:**
-1. Session terminates unexpectedly (not SSH auth failure, not rapid crash <5s)
+1. Session ends abnormally. `SessionEnd::verdict()` (`retry.rs`) is the one answer to "may it reconnect by itself": not when the process died within 5 s of starting, not when consecutive in-place reconnects each ended within `SHORT_LIVED_RECONNECT_SECS` (30 s) as many times as `max_attempts`, and not when a Zero Trust CLI reported expired cloud credentials. Refused credentials (ssh, WinRM) stop this poll but not the network-change and resume sweeps, which fire once per event (#217)
 2. `RetryConfig` is read from the connection (or default)
 3. `poll_until_online_with_backoff()` probes the host with exponential delays
 4. On success → triggers reconnect callback to reuse the existing tab
@@ -350,27 +358,27 @@ loop {
 
 ### Session State Persistence
 
-The `restore` module (`rustconn-core/src/session/restore.rs`) handles session persistence:
+The `restore` module (`rustconn-core/src/session/restore.rs`) holds the data
+types; `rustconn/src/window/session_restore.rs` takes and reopens the snapshot
+when **Restore sessions on startup** is on:
 
 ```rust
-// Save session state
-let restore_data = SessionRestoreData {
-    connection_id: conn.id,
-    protocol: conn.protocol.clone(),
-    started_at: session.started_at,
-    split_layout: Some(SplitLayoutRestoreData { ... }),
-};
+// Save (session_restore::save_snapshot): one entry per open session, in tab order
+let mut snapshot = SessionRestoreState::new();
+let data = SessionRestoreData::new(info.connection_id, info.name.clone(),
+                                   info.protocol.clone(), session_type)
+    .with_tab_index(index)
+    .with_pinned(pinned);           // .with_tab_group(group) for a grouped tab
+snapshot.add_session(data);
+snapshot.save_to_file(&config_dir.join("session_restore.json"))?;
 
-let state = SessionRestoreState::new();
-state.add_session(restore_data);
-state.save_to_file(&config_dir.join("sessions.json"))?;
-
-// Restore on startup
-let state = SessionRestoreState::load_from_file(&path)?;
-for session in state.sessions_within_age(max_age) {
-    restore_session(session);
-}
+// Restore on startup (session_restore::load_snapshot)
+let snapshot = SessionRestoreState::load_from_file(&path)?;
+// The whole snapshot is ignored when it is older than max_age_hours (0 = no limit)
 ```
+
+A tab whose connection already ended is not saved (#242), and a detached
+session comes back as an ordinary tab.
 
 Managers own their data and handle I/O. They don't know about GTK.
 
@@ -382,22 +390,28 @@ The GUI crate (`rustconn/src/window/network_monitor.rs`) subscribes to `gio::Net
 NetworkMonitor::network_changed signal
         │
         ▼
-┌───────────────────────────────────────────────┐
-│ Rate-limit check (>3 events / 60s → quiet)    │
-├───────────────────────────────────────────────┤
-│ Connectivity check (< Full → skip reconnect)  │
-├───────────────────────────────────────────────┤
-│ 1. close_all_control_sockets (ssh -O exit "_")│
-│ 2. Toast: "Network changed"                   │
-│ 3. glib::timeout_add_local_once(500ms) {      │
-│       reconnect eligible sessions             │
-│    }                                          │
-└───────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────┐
+│ classify_change: the first signal is the Baseline (only     │
+│   dead sockets are closed), then Down or Up                 │
+├─────────────────────────────────────────────────────────────┤
+│ Debounce: the same change again within 3 s → ignored        │
+├─────────────────────────────────────────────────────────────┤
+│ Rate limit: >3 reactions / 60 s → quiet, then 30 s cooldown │
+├─────────────────────────────────────────────────────────────┤
+│ Down: close every ControlMaster socket; warn if a session   │
+│   is open                                                   │
+│ Up:   close only the dead sockets (ssh -O check, #230);     │
+│       connectivity < Full → warn, no reconnect;             │
+│       else glib::timeout_add_local_once(3000 ms) {          │
+│           reconnect stranded sessions; toast only if any    │
+│       }                                                     │
+└─────────────────────────────────────────────────────────────┘
 ```
 
 **Design decisions:**
 - Lives in `rustconn/` (GUI crate) because it uses `gio::NetworkMonitor`, GTK toasts, and GLib timeouts.
-- Socket cleanup (`ssh -O exit`) runs in a background thread; the 500 ms delay before reconnect gives it time to finish.
+- Socket cleanup runs in a background thread; the 3 s delay before reconnect (`RECONNECT_DELAY_MS`) lets the `ssh -O check` health checks finish (3 s timeout each, up to 10 at once).
+- The initial state the monitor reports is not a change, so a launch does not announce an outage. A warning or toast appears only when an open session is at stake (`should_announce`), counting tabs, detached windows and external viewers.
 - Embedded RDP/VNC sessions expose a `reconnect()` method checked directly (they have no VTE overlay).
 - The rate-limiter is a simple counter + timestamp, not a sliding window — good enough for the "VPN flapping" scenario and avoids extra state.
 
@@ -413,7 +427,9 @@ connection_manager.add_connection(conn);  // Sends via conn_tx
 connection_manager.update_connection(conn);  // Resets debounce timer
 
 // Force immediate save (e.g., on application exit)
-connection_manager.flush_persistence();  // Uses send_replace(None) for atomic take-and-save
+connection_manager.flush_persistence().await?;
+// Writes all three files even when one fails, and clears a pending snapshot
+// only after its write succeeded, so a failed write can be retried
 ```
 
 A generic `debounce_worker()` async function handles all three channels (connections, groups, trash) with the same debounce logic, eliminating code duplication.
@@ -427,9 +443,11 @@ This is particularly useful during:
 
 `connections.toml`, `groups.toml` and `trash.toml` are also written by `rustconn-cli` and by a second instance, so a save is never a plain overwrite. Each file has a *base*, the list this process last saw on disk (`config::merge::SharedBase`). A save takes the base, asks the debounce channel for the latest snapshot, reads the file under the write locks, merges the three lists by id (`merge_three_way`: an entry added elsewhere is kept, one removed elsewhere is removed, a one-sided edit is taken, a two-sided edit goes to the newer `updated_at`, a deletion made here is honoured) and writes the result unless it equals the file. The base then becomes the snapshot that was saved.
 
-`ConnectionManager::reload_from_disk()` applies the same merge to memory. The GUI calls it from `config::watch::ConfigWatcher` (inotify, polled once a second from the GTK main loop, 700 ms of quiet) so a `rustconn-cli add` shows up in the sidebar without a restart. It takes the bases with `try_lock`, so it never waits for a disk write; a busy reload is retried on the next tick. The snapshot is read *after* the base is held, on both sides, because a snapshot taken earlier can predate a reload and would otherwise delete what the reload just added.
+`ConnectionManager::reload_from_disk()` applies the same merge to memory. The GUI calls it from `config::watch::ConfigWatcher` (`notify` file events: inotify on Linux, FSEvents on macOS; polled once a second from the GTK main loop, 700 ms of quiet) so a `rustconn-cli add` shows up in the sidebar without a restart. It takes the bases with `try_lock`, so it never waits for a disk write; a busy reload is retried on the next tick. The snapshot is read *after* the base is held, on both sides, because a snapshot taken earlier can predate a reload and would otherwise delete what the reload just added.
 
-Not covered: `rustconn-cli` still reads, edits and writes the whole file itself, so two CLI commands racing each other, or a CLI command racing a GUI save in the few milliseconds between its read and its write, can still lose one change.
+`rustconn-cli` saves the same way. A command that changes connections or groups keeps the list it loaded as the base (`util::Loaded`, which only `connections_to_edit` and `groups_to_edit` make) and saves through `save_connections_merged` or `save_groups_merged`, so whatever another process saved between the command's read and its write is kept, also while `delete` waits for its confirmation. A command that changed nothing writes nothing. The commands that edit an entry bump its `updated_at`, as the GUI's edits do, so when both sides changed the same entry the later edit wins; `sync import` and `sync now` apply the same `GroupSyncPlan` as the GUI. `group delete` goes through `ConnectionManager`, whose `flush_persistence` saves merged too.
+
+Not covered: what a command looks up in the list it loaded does not reflect what another process changes before the save. A check against that list, such as `add` refusing a name that is taken or `import` skipping a duplicate, does not see an entry added elsewhere, so the file can end up with both. A group found in that list, such as the one that `add --group`, `update --group`, `move` or `group add-connection` names or the saved group that `import` places sessions in, is used even when another process deleted it meanwhile, so the saved connection points at a group that no longer exists. The other files that the GUI and `rustconn-cli` both write (snippets, templates, clusters, variables and the settings) are still replaced whole.
 
 ## Thread Safety Patterns
 
@@ -453,14 +471,8 @@ fn lock_or_recover<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     }
 }
 
-// Helper functions for common operations
-fn set_state(mutex: &Mutex<FreeRdpThreadState>, state: FreeRdpThreadState) {
-    *lock_or_recover(mutex) = state;
-}
-
-fn get_state(mutex: &Mutex<FreeRdpThreadState>) -> FreeRdpThreadState {
-    *lock_or_recover(mutex)
-}
+// Callers lock through it directly
+lock_or_recover(&shared).state = FreeRdpThreadState::Idle;
 ```
 
 **When to Use Poisoning Recovery:**
@@ -494,35 +506,35 @@ where
     F: FnOnce() -> T + Send + 'static,
     C: FnOnce(T) + 'static,
 {
-    let (tx, rx) = std::sync::mpsc::channel();
-    
-    // Run operation in background thread
-    std::thread::spawn(move || {
-        let result = operation();
-        let _ = tx.send(result);
-    });
-    
-    // Poll for result on GTK main thread
-    poll_for_result(rx, callback);
-}
+    // A oneshot future instead of a polling timer: the main loop wakes
+    // only when the worker finishes
+    let (tx, rx) = tokio::sync::oneshot::channel();
 
-fn poll_for_result<T, C>(rx: Receiver<T>, callback: C)
-where
-    T: Send + 'static,
-    C: FnOnce(T) + 'static,
-{
-    glib::timeout_add_local(Duration::from_millis(16), move || {
-        match receiver.try_recv() {
-            Ok(result) => {
-                callback(result);
-                glib::ControlFlow::Break
-            }
-            Err(TryRecvError::Empty) => glib::ControlFlow::Continue,
-            Err(TryRecvError::Disconnected) => glib::ControlFlow::Break,
+    // Run operation in background thread; a panic is caught there
+    std::thread::spawn(move || {
+        let _ = tx.send(std::panic::catch_unwind(std::panic::AssertUnwindSafe(
+            operation,
+        )));
+    });
+
+    // Await the result on the GTK main thread
+    glib::spawn_future_local(async move {
+        if let Ok(Ok(result)) = rx.await {
+            callback(result);
+        } else {
+            tracing::error!("Background operation panicked; its result is lost");
+            crate::toast::show_error_toast_on_active_window(&i18n(
+                "An internal error interrupted the operation",
+            ));
         }
     });
 }
 ```
+
+If `operation` panics, the callback does not run: the panic is logged and the
+active window shows an error toast. A caller whose UI waits for the callback (a
+"Testing…" button, for example) keeps that state until the user closes the
+dialog or starts the action again.
 
 **Usage:**
 ```rust
@@ -552,16 +564,22 @@ thread_local! {
         const { RefCell::new(None) };
 }
 
-fn with_runtime<F, R>(f: F) -> Result<R, String>
+pub fn with_runtime<F, R>(f: F) -> Result<R, String>
 where
     F: FnOnce(&tokio::runtime::Runtime) -> R,
 {
     TOKIO_RUNTIME.with(|rt| {
         let mut rt_ref = rt.borrow_mut();
         if rt_ref.is_none() {
-            *rt_ref = Some(tokio::runtime::Runtime::new()?);
+            *rt_ref = Some(
+                tokio::runtime::Runtime::new()
+                    .map_err(|e| format!("Failed to create runtime: {e}"))?,
+            );
         }
-        Ok(f(rt_ref.as_ref().unwrap()))
+        rt_ref
+            .as_ref()
+            .map(f)
+            .ok_or_else(|| "thread-local Tokio runtime unavailable".to_string())
     })
 }
 ```
@@ -609,28 +627,37 @@ Secret backends (Bitwarden vault unlock, KDBX password decryption) are initializ
 // In build_ui():
 window.present();  // Show window immediately
 
-// Phase 1: Decrypt stored credentials (fast, main thread)
+// Phase 1 (first idle, main thread): decrypt the stored Bitwarden password,
+// only when Bitwarden is the preferred backend
 glib::idle_add_local_once(move || {
-    state.borrow_mut().settings_mut().secrets.decrypt_bitwarden_password();
+    if needs_bitwarden {
+        with_state_mut(&state, |s| s.settings_mut().secrets.decrypt_bitwarden_password());
 
-    // Phase 2: Slow Bitwarden unlock in background thread
-    let secret_settings = state.borrow().settings().secrets.clone();
-    let (tx, rx) = std::sync::mpsc::channel();
+        // Phase 2: slow Bitwarden unlock in a background thread
+        let secret_settings = state.borrow().settings().secrets.clone();
+        let (tx, rx) = tokio::sync::oneshot::channel::<bool>();
 
-    std::thread::spawn(move || {
-        let rt = tokio::runtime::Runtime::new().unwrap();
-        let result = rt.block_on(auto_unlock(&secret_settings));
-        let _ = tx.send(result.is_ok());
-    });
+        std::thread::spawn(move || {
+            let _ = rustconn_core::secret::resolve_bw_cmd(); // `bw --version` is slow in Flatpak
+            let Ok(rt) = tokio::runtime::Runtime::new() else { let _ = tx.send(false); return };
+            let unlock = rt.block_on(tokio::time::timeout(
+                Duration::from_secs(30),
+                rustconn_core::secret::auto_unlock(&secret_settings),
+            ));
+            let _ = tx.send(matches!(unlock, Ok(Ok(_))));
+            // then a bounded `bw sync` on the same thread, after readiness is reported
+        });
 
-    // Poll result on GTK main thread (non-blocking)
-    glib::timeout_add_local(Duration::from_millis(100), move || {
-        match rx.try_recv() {
-            Ok(_) => { refresh_sidebar(); glib::ControlFlow::Break }
-            Err(TryRecvError::Empty) => glib::ControlFlow::Continue,
-            Err(TryRecvError::Disconnected) => glib::ControlFlow::Break,
-        }
-    });
+        // Await the result on the GTK main loop (non-blocking)
+        glib::spawn_future_local(async move {
+            let _ = rx.await;
+            refresh_sidebar_secret_status(&state, &sidebar);
+            check_secret_backend_available(&state, &window, &secret_banner);
+        });
+    } else {
+        refresh_sidebar_secret_status(&state, &sidebar);
+        check_secret_backend_available(&state, &window, &secret_banner);
+    }
 });
 ```
 
@@ -711,36 +738,31 @@ message is the "what to do", both wrapped in `i18n()`.
 The `logger` module (`rustconn-core/src/session/logger.rs`) automatically removes sensitive data from logs:
 
 ```rust
-// Configure sanitization
+// Default: enabled, "[REDACTED]", whole lines with a sensitive prompt replaced
 let config = SanitizeConfig::default()
-    .with_password_patterns(true)
-    .with_api_key_patterns(true)
-    .with_aws_credentials(true)
-    .with_private_keys(true);
+    .with_custom_pattern(r"corp-[0-9a-f]{32}")?; // extra regex; an invalid one is an error
 
 // Sanitize output before logging
 let safe_output = sanitize_output(&raw_output, &config);
-// "password=secret123" → "password=[REDACTED]"
-// "AWS_SECRET_ACCESS_KEY=..." → "AWS_SECRET_ACCESS_KEY=[REDACTED]"
 
-// Check if output contains sensitive prompts
-if contains_sensitive_prompt(&output) {
+// Check if a line is a sensitive prompt
+if contains_sensitive_prompt(line) {
     // Don't log this line
 }
 ```
 
-**Detected Patterns:**
-- Passwords: `password=`, `passwd:`, `Password:` prompts
-- API Keys: `api_key=`, `apikey=`, `api-key=`
-- Tokens: `Bearer `, `token=`, `auth_token=`
-- AWS: `AWS_SECRET_ACCESS_KEY`, `aws_secret_access_key`
-- Private Keys: `-----BEGIN.*PRIVATE KEY-----`
+**Detected Patterns** (`SENSITIVE_PATTERNS` and `SENSITIVE_VALUE_PATTERNS` in `logger.rs`):
+- Prompts, matched case-insensitively: `password:`, `pass:`, `passphrase:`, `secret:`, `token:`, `api_key:`, `private_key:`, `client_secret:`, `authorization:`, `sudo password`, `enter passphrase`, `enter pin`, `otp:`, `2fa:`, `mfa:` and a few more
+- Values: a word after `password` or `pass`; API keys and tokens of 16 or more characters; `Bearer` tokens
+- AWS: access key IDs (`AKIA…`) and `aws_secret_access_key`
+- Private keys: the PEM and OpenSSH `-----BEGIN … PRIVATE KEY-----` markers
+- GitHub (`ghp_…`) and GitLab (`glpat-…`) personal access tokens, JWTs, and SSH `SHA256:` fingerprints
 
 ## Credential Security
 
 ### Stored Credential Encryption
 
-Backend passwords stored in settings (KeePassXC, Bitwarden, 1Password, Passbolt master passwords) are encrypted with AES-256-GCM + Argon2id key derivation, tied to a machine-specific key. Legacy XOR-obfuscated values are transparently migrated on first save.
+Backend passwords stored in settings (KeePassXC, Bitwarden, 1Password, Passbolt master passwords) are encrypted with AES-256-GCM + Argon2id key derivation, tied to a machine-specific key. Values in the old XOR-obfuscated format are no longer read (`local_crypto.rs`); such a password has to be entered again.
 
 ### SecretString Usage
 
@@ -771,6 +793,10 @@ pub struct Credentials {
 - *RDP gateway password without `Zeroizing`.* `ironrdp-mstsgu` needs an owned
   `String`; it is moved (not copied) into `ZeroizingGatewayTarget`, whose `Drop`
   wipes that one buffer (`rdp_client/client/connection.rs`).
+- *VNC password in a `vncpasswd` file.* TigerVNC-family external viewers read
+  the password from a file, so it is written mode 0600 in `secret_file_dir()`
+  with the DES obfuscation that format uses (not encryption), and removed when
+  `VncPasswordFile` drops (`protocol/vnc.rs`).
 - *`rustconn-cli secret set --password`.* The flag is deprecated and prints a
   warning when used; the value is on RustConn's own argv (`ps`, shell history).
   `--password-stdin` and the interactive prompt do not have this.
@@ -780,6 +806,15 @@ pub struct Credentials {
   command or in a pre-connect / post-disconnect task is substituted into the
   `sh -c` argument, so it is visible in the process list while the command runs.
   Only the echoed copy of the command is masked.
+- *Secrets in a child's environment.* `bw unlock` gets the master password as
+  `BW_PASSWORD` (named by `--passwordenv`), every `bw` call and `bw serve` get
+  the session key as `BW_SESSION`, `bw login --apikey` gets the API key as
+  `BW_CLIENTID` and `BW_CLIENTSECRET`, and `op` gets a service account token as
+  `OP_SERVICE_ACCOUNT_TOKEN`. None of these CLIs reads the value from stdin
+  except at an interactive prompt, and argv is readable by every user. Only the
+  same user and root can read a process's environment (`/proc/<pid>/environ` on
+  Linux), but the CLI's own children inherit it. `${password}` reaches a Zero
+  Trust Generic command the same way, as `RUSTCONN_PASSWORD` (above).
 
 ### Secret Backend Abstraction
 
@@ -789,16 +824,24 @@ pub struct Credentials {
 pub trait SecretBackend: Send + Sync {
     async fn store(&self, connection_id: &str, credentials: &Credentials) -> SecretResult<()>;
     async fn retrieve(&self, connection_id: &str) -> SecretResult<Option<Credentials>>;
+    // Default: `retrieve(identity.key)`; a backend may also match the name or host (#353)
+    async fn retrieve_identity(&self, identity: LookupIdentity<'_>) -> SecretResult<Option<Credentials>>;
     async fn delete(&self, connection_id: &str) -> SecretResult<()>;
     async fn is_available(&self) -> bool;
+    // Default derives from `is_available`; can also report ServiceUnavailable
+    async fn availability(&self) -> BackendAvailability;
     fn backend_id(&self) -> &'static str;
+    fn display_name(&self) -> &'static str;
+    fn is_read_only(&self) -> bool; // default: false
 }
 ```
 
 **Implementations:**
-- `LibsecretBackend`: Secret Service via `oo7` when `system-keyring` is enabled on non-macOS
+- `LibSecretBackend`: Secret Service via `oo7` when `system-keyring` is enabled on non-macOS
 - `MacOsKeychainBackend`: macOS Keychain when `system-keyring` is enabled on macOS
-- `KdbxExporter` + `kdbx_keyring`: KeePassXC/KeePass via direct `.kdbx` file access
+- `KeePassStatus` (`status.rs`), `KdbxExporter` + `kdbx_keyring`: KeePassXC/KeePass via direct `.kdbx` file access. `KdbxBackend` wraps the `KeePassStatus` functions as a `SecretBackend`; the GUI and CLI still call `KeePassStatus` directly
+- `EncryptedFileBackend`: machine-bound AES-256-GCM file (`credentials.enc` in the data directory), no keyring needed
+- `PortableEncryptedFileBackend`: passphrase-keyed file that can move between machines (below)
 - `BitwardenBackend`: Bitwarden via CLI
 - `OnePasswordBackend`: 1Password via CLI
 - `PassboltBackend`: Passbolt via CLI (`go-passbolt-cli`)
@@ -817,7 +860,8 @@ On Linux/BSD this talks to the Secret Service in process via `oo7`. On macOS,
 credentials route to the native Keychain backend.
 
 ```rust
-// Check if host keyring integration is available
+// Check if host keyring integration is available. The name is historical: on
+// the oo7 path it asks whether a Secret Service answers over D-Bus
 if keyring::is_secret_tool_available().await {
     // Store a credential
     keyring::store("bitwarden-master", &password, "Bitwarden Master Password").await?;
@@ -1108,29 +1152,72 @@ Rules are stored in `SshConfig::port_forwards: Vec<PortForward>` and converted t
 
 ### Zero Trust Integration
 
-Zero Trust connections (AWS SSM, GCP IAP, Teleport, Tailscale, Cloudflare, Boundary) have provider-specific validation and CLI detection:
+Zero Trust connections (AWS SSM, GCP IAP, Azure Bastion, Azure SSH, OCI Bastion, Cloudflare Access, Teleport, Tailscale SSH, Boundary, Hoop.dev and a generic custom command) have provider-specific validation and CLI detection:
 
 - `ZeroTrustConfig::validate()` checks required fields per provider before save
 - CLI tool availability (`aws`, `gcloud`, `tsh`, `tailscale`, etc.) is verified before connection launch
-- Missing tools show a toast and log a warning via `tracing`
+- A missing tool shows an error toast (`toast::show_missing_cli_toast`, with an **Install** button that opens the Components dialog in a Flatpak or Snap) and logs a warning via `tracing`; Zero Trust does not use the Install dialog described in [Missing Client Programs](#missing-client-programs)
 - All connection attempts and failures are logged in both GUI and CLI paths
+
+### Missing Client Programs
+
+Three pieces decide what happens when a session needs a program that is not
+installed. None of them runs a package manager.
+
+| Piece | Location | Role |
+|-------|----------|------|
+| Component registry | `rustconn-core/src/protocol/component_spec.rs` | `ComponentSpec` / `COMPONENT_SPECS`: one entry per external program (binaries, version arguments, minimum version, protocols, install hints per platform), including programs that are never downloaded (`ssh`, FreeRDP, `telnet`). An entry shares its `id` with the `DownloadableComponent` in `cli_download`, which owns the download data. `component_status` and `install_advice` take probe results as arguments; the probing is in `protocol::detection`. `is_unverified` marks the downloads that are not checked against a SHA256 hash |
+| Install plan | `rustconn-core/src/protocol/install_plan.rs` | `install_plan(id, &HostInfo)` is a pure function, so every host kind is tested without that machine; `HostInfo::detect()` reads the OS, architecture, sandbox and package manager. An `InstallPlan` holds commands to copy (never in a Flatpak or Snap, which cannot reach the host's package manager), a `docs/FILE.md#slug` link, an untranslated note whenever there is no command, `managed` (a managed copy can be installed on this native host) and `in_app_download` (the Components dialog can download it here) |
+| Install dialog | `rustconn/src/dialogs/install_client.rs` | `present_missing_client(parent, id)` shows the copy-only dialog with **Install in RustConn** or **Components** when the plan allows it. It returns `false` for an unknown id or a parent without a window, and the caller then shows its old toast. One dialog per component is open at a time, so a group connect does not stack prompts. The documentation link takes its git reference from `release_tag(!cfg!(debug_assertions))`: a release build, which every package is, links its own tag (`v` and `CARGO_PKG_VERSION`), a debug build `main`. Help and the About dialog link `USER_GUIDE_URL` in `app.rs`, which is always `main` |
+
+The callers are the SPICE, Telnet (Quick Connect too), Serial, MOSH, Kubernetes,
+WinRM and `mc` launch paths, remote scripts that need `pywinrm`, and the
+**Install…** button in Settings ▸ Clients.
+
+Downloads go through `rustconn-core/src/cli_download/` and the Components
+dialog (`rustconn/src/dialogs/flatpak_components.rs`). In a Flatpak or Snap it
+offers the components that work in the sandbox. On native Linux (x86_64 and
+aarch64) it offers the allow-list of components with a pinned or vendor-published
+SHA256 (`DownloadableComponent::is_natively_installable_for`), installed under
+`~/.local/share/rustconn/cli`; macOS has no managed installs. A download is
+streamed to a temporary file and refused above 512 MiB (`MAX_DOWNLOAD_BYTES`).
+An update is built in a `.update-*` staging directory and swapped in only after
+it succeeded; the copy it moved aside is kept as `backup/<install directory>`, and
+`recover_interrupted_updates` puts it back at the next start if the update was cut
+off. The AWS CLI and gcloud installers record absolute paths, so they are
+reinstalled in place, with the old install moved aside the same way until the new
+one is in; they unpack their downloads in `.unpack-*` directories, which the
+start-up sweep only removes. A fresh install takes the same path as an update, so
+a failed install or update, pip ones aside, leaves the CLI directory as it found
+it. On a native install the managed directories come last in a session's `PATH`,
+so a system copy wins.
 
 ### RDP Backend Selection
 
-The `detect` module (`rustconn/src/embedded_rdp/detect.rs`) provides unified FreeRDP detection with Wayland-first candidate ordering:
+`detect_best_freerdp()` (`rustconn/src/embedded_rdp/detect.rs`) walks the list
+`rustconn_core::protocol::freerdp_launch_order()` returns for this session.
+`detect_rdp_client` walks the same list, so the client reported as installed is
+the client that is launched:
 
 ```rust
-// Single detection function with Wayland-first priority
 let best = detect_best_freerdp();
-// Tries: wlfreerdp3 → wlfreerdp → sdl-freerdp3 → sdl-freerdp → xfreerdp3 → xfreerdp
-
-// All detection paths delegate to detect_best_freerdp()
-// No more separate Wayland/X11 detection functions
+// Wayland session (FREERDP_WAYLAND_FIRST):
+//   sdl-freerdp3 → sdl-freerdp → xfreerdp3 → xfreerdp → wlfreerdp3 → wlfreerdp
+// X11 session (FREERDP_X11_FIRST):
+//   xfreerdp3 → xfreerdp → sdl-freerdp3 → sdl-freerdp → wlfreerdp3 → wlfreerdp
+// On macOS a FreeRDP.app, SDL-freerdp.app or wlfreerdp.app bundle is added last
 ```
+
+The SDL3 client leads on Wayland because FreeRDP upstream deprecated `wlfreerdp`
+in its favour (#340), and `wlfreerdp` comes last because it crashes in
+`freerdp_disconnect` against KDE KRdp (#366), so an X11 client through XWayland is
+preferred over it. Only a FreeRDP 3 client is chosen: Debian and Ubuntu install
+FreeRDP 2 under the FreeRDP 3 names, and a candidate whose probe reports
+FreeRDP 2 is not used (#351).
 
 **Backend Priority:**
 - **Embedded:** IronRDP (native Rust, always preferred)
-- **External Wayland-first:** wlfreerdp3 → wlfreerdp → sdl-freerdp3 → sdl-freerdp → xfreerdp3 → xfreerdp
+- **External:** the order above for the session type
 
 **RDP Fallback Strategy (3-step):**
 
@@ -1142,7 +1229,7 @@ When the embedded IronRDP client encounters issues, it follows a graduated fallb
 
 Authentication failures (wrong password, locked account) are excluded from fallback — they are reported immediately without retrying.
 
-**Security:** FreeRDP passwords are passed via `/from-stdin` instead of `/p:{password}` command-line argument, preventing exposure via `/proc/PID/cmdline`.
+**Security:** the password never reaches FreeRDP's command line or stdin, so it is not in `/proc/PID/cmdline`. `SafeFreeRdpLauncher::prepare_args_file` writes it with the other arguments to a mode-0600 file in `secret_file_dir()` (`$XDG_RUNTIME_DIR` on Linux, `$TMPDIR` on macOS) and passes `/args-from:<path>`, or `/args-from:file:<path>` from FreeRDP 3.26. The file is removed when its `EphemeralRdpArgs` guard drops, and a file argument survives an RD Connection Broker redirect (#218). Without a user-private directory the launch fails instead of falling back to argv.
 
 **HiDPI:** IronRDP sends `desktop_scale_factor` to the Windows server (e.g. 200 for 2× display), and mouse coordinates use CSS pixels matching GTK event coordinates.
 
@@ -1219,17 +1306,19 @@ The `quick_actions` module (`rustconn-core/src/rdp_client/quick_actions.rs`) def
 ```
 rustconn-core/src/rdp_client/
   quick_actions.rs          # QuickAction definitions + key sequence builders
-  event.rs                  # SendKeySequence(Vec<(u16, bool, bool)>) command variant
+  event.rs                  # SendKeySequence { keys: Vec<(u16, bool, bool)> } command variant
   client/commands.rs        # Handler: sends scancodes with 30ms inter-key delay
 
 rustconn/src/embedded_rdp/
-  mod.rs                    # MenuButton dropdown + GIO action group on toolbar
+  mod.rs                    # Windows Admin Tools submenu + GIO action group
+
+rustconn/src/embedded_session_toolbar.rs  # the shared More menu holding the submenu
 ```
 
 **Data Flow:**
 1. `QUICK_ACTIONS` static array defines the actions with id, label, tooltip, icon
 2. Hotkey actions → `build_hotkey_sequence(id)` returns `Vec<(scancode, pressed, extended)>`; Run-dialog actions → `run_command_for(id)` returns the command string
-3. GUI creates a `MenuButton` with `gio::Menu` items, each mapped to a GIO action
+3. GUI fills the **Windows Admin Tools** submenu of the session toolbar's shared More menu with `gio::Menu` items, each mapped to a GIO action
 4. Hotkey actions send `RdpClientCommand::SendKeySequence`; Run-dialog actions send Win+R (`build_open_run_dialog`) → `AutotypeText` (Unicode, layout-independent) → Enter (`build_enter_sequence`)
 5. The command loop drains these in FIFO order, awaiting each before the next
 
@@ -1258,11 +1347,18 @@ subtree; it never owns session bookkeeping, and teardown always runs through the
 host, and `restore_session_tab` clears whichever park set the session was in.
 
 `DetachedWindowRegistry` (`rustconn/src/detached_window.rs`) is the **window registry**: it owns the
-`DetachedSessionWindow` values keyed by session id (`insert`, `take`, `contains`, `count`, `present`,
+`DetachedSessionWindow` values keyed by session id (`insert`, `take`, `contains`, `present`,
 `with_window`, `close_all`), while the per-window operations — `present_fullscreen_on`,
 `begin_attach`, `set_session_title`, `close` — sit on `DetachedSessionWindow`. `MainWindow` holds it as
 `detached_windows: Rc<DetachedWindowRegistry>`; every callback back into the notebook or the registry
 captures `Weak` handles only, so a closed window and its session drop cleanly (no `Rc` cycle).
+
+A cluster opened in a new window gets one tabbed window instead
+(`rustconn/src/session_group_window.rs`), registered in the same registry by cluster id
+(`insert_group`, `group`, `forget_group`). Each of its tabs holds a detached session in the sense
+above: the notebook still owns it, and closing, a remote disconnect or a move back to the main
+window go through the same notebook calls. A session is in a single-session window or in a group
+window, never both.
 
 The decision "may this session be detached" is GUI-free and lives in
 `rustconn-core/src/session_placement.rs` — `detach_verdict(&DetachContext) -> DetachVerdict`, a pure
@@ -1295,14 +1391,14 @@ The sidebar is decomposed into focused submodules for maintainability:
 **Drag-and-Drop Payload:**
 ```rust
 // Strongly typed drag payload (replaces string-based parsing)
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, Debug)]
 pub enum DragPayload {
-    Connection { id: Uuid },
-    Group { id: Uuid },
+    Connection(String), // Connection ID
+    Group(String),      // Group ID
 }
 
-// Serialize for drag data
-let json = serde_json::to_string(&DragPayload::Connection { id })?;
+// Serialize for drag data (prepare_drag_data; the Trash row is not draggable)
+let json = serde_json::to_string(&DragPayload::Connection(item.id()))?;
 
 // Deserialize on drop
 let payload: DragPayload = serde_json::from_str(&data)?;
@@ -1326,15 +1422,20 @@ window.set_content(Some(&toolbar_view));
 ### Toast Notifications
 
 ```rust
-// rustconn/src/toast.rs (see plain_toast)
-pub fn show_toast(overlay: &adw::ToastOverlay, message: &str) {
-    let toast = adw::Toast::builder()
+// rustconn/src/toast.rs — the one sanctioned adw::Toast constructor
+pub fn plain_toast(message: &str) -> adw::Toast {
+    adw::Toast::builder()
         .title(message)
-        .timeout(3)
-        .build();
-    overlay.add_toast(toast);
+        .use_markup(false) // a name containing `&` or `<` must not be read as Pango markup
+        .build()
 }
+
+// ToastOverlay::show_toast / show_toast_with_type build every toast through it
+toast_overlay.show_toast(&i18n("Saved"));
 ```
+
+Banners have the same helper for the same reason, and `clippy::disallowed_methods`
+keeps other code from calling the `adw::Toast` constructor directly.
 
 ### Signal Connections with State
 
@@ -1359,12 +1460,15 @@ rustconn/src/
 │   ├── detach_actions.rs  # win.detach-session / win.attach-session / win.toggle-detach
 │   ├── group_broadcast.rs # Cross-tab keystroke broadcast (GroupBroadcast, #329)
 │   └── ...                # Domain-specific window functionality
-├── state.rs               # SharedAppState
+├── state/                 # SharedAppState (state/mod.rs)
+├── shutdown.rs            # Order of the shutdown steps (ControlMaster sockets, agent keys, save)
 ├── async_utils.rs         # Async helpers (spawn_async, with_runtime)
 ├── sidebar/               # Connection tree (modular structure)
 │   ├── mod.rs             # Module exports, Sidebar struct
 │   ├── search.rs          # Search logic, predicates, history
 │   ├── filter.rs          # Protocol filter buttons
+│   ├── saved_searches.rs  # Saved searches in the Filter popover
+│   ├── trash.rs           # The virtual Trash row
 │   ├── view.rs            # List item creation, binding, signals
 │   └── drag_drop.rs       # Drag-and-drop logic with DragPayload
 ├── sidebar_types.rs       # Sidebar data types
@@ -1375,6 +1479,7 @@ rustconn/src/
 │   ├── tab_menu.rs        # Tab context menu (incl. Move to New Window)
 │   └── ...                # Split view, monitoring, highlighting helpers
 ├── detached_window.rs     # DetachedSessionWindow + DetachedWindowRegistry (one session per window)
+├── session_group_window.rs # Tabbed window for a cluster opened in a new window
 ├── dialogs/               # Modal dialogs
 │   ├── widgets.rs         # Shared widget builders (CheckboxRow, EntryRow, SwitchRow, etc.)
 │   ├── connection/        # Connection dialog (modular)
@@ -1389,7 +1494,7 @@ rustconn/src/
 │   │   │   ├── save.rs        # Save / validation flow
 │   │   │   └── agent_variables.rs # SSH agent + variable rows
 │   │   ├── builders.rs    # Shared field/section builders for tabs
-│   │   ├── general_tab.rs # General tab: name, host, port, group, credentials
+│   │   ├── general_tab.rs # Basic tab: name, host, port, group, credentials
 │   │   ├── data_tab.rs    # Data tab: variables, custom properties
 │   │   ├── automation_tab.rs # Automation tab: expect rules, pre/post tasks
 │   │   ├── advanced_tab.rs   # Advanced tab: window mode, Wake-on-LAN
@@ -1405,14 +1510,17 @@ rustconn/src/
 │   │   ├── serial.rs      # Serial options
 │   │   ├── kubernetes.rs  # Kubernetes options
 │   │   ├── web.rs         # Web (browser) options
+│   │   ├── winrm.rs       # WinRM options
 │   │   └── zerotrust.rs   # Zero Trust provider options
 │   ├── command_palette.rs # Command palette dialog (Ctrl+P)
 │   ├── wol.rs             # Wake On LAN dialog (standalone + manual entry)
-│   ├── flatpak_components.rs  # Components dialog (Flatpak and Snap)
+│   ├── flatpak_components.rs  # Components dialog (Flatpak, Snap and native Linux)
+│   ├── install_client.rs  # Install dialog for a missing client program (copy-only)
 │   ├── settings/          # Settings tabs (incl. keybindings_tab.rs)
 │   └── ...
+├── embedded_session_toolbar.rs # Shared RDP/VNC floating session toolbar (bar, More menu, collapse, View Only sensitivity)
 ├── embedded_rdp/          # Embedded RDP viewer (modular structure)
-│   ├── mod.rs             # EmbeddedRdpWidget struct, signals, public API (~860 lines)
+│   ├── mod.rs             # EmbeddedRdpWidget struct, signals, public API
 │   ├── autotype.rs        # Autotype: send text as keystrokes (Type Clipboard / Type Text dialog)
 │   ├── clipboard.rs       # Copy/Paste and Ctrl+Alt+Del button handlers
 │   ├── connection.rs      # connect/disconnect/reconnect, IronRDP polling, external fallback
@@ -1420,8 +1528,12 @@ rustconn/src/
 │   ├── input.rs           # Keyboard/mouse input handlers (cfg-gated for rdp-embedded)
 │   ├── resize.rs          # Debounced resize with resolution change (cfg-gated)
 │   ├── buffer.rs          # Frame buffer management
+│   ├── cert.rs            # FreeRDP certificate store management
 │   ├── detect.rs          # Backend detection
+│   ├── ephemeral_args.rs  # Mode-0600 /args-from: file for FreeRDP
+│   ├── file_dnd.rs        # Drag-and-drop file transfer
 │   ├── launcher.rs        # FreeRDP launcher
+│   ├── polling_handlers.rs # Event handlers for the IronRDP polling loop
 │   ├── thread.rs          # FreeRDP thread with consolidated mutex
 │   ├── types.rs           # Shared types
 │   └── ui.rs              # Status overlay rendering
@@ -1441,6 +1553,10 @@ rustconn-core/src/
 │   ├── port_check.rs      # TCP port reachability check
 │   └── ...
 ├── protocol/              # Protocol implementations
+│   ├── component_spec.rs  # Registry of external programs (ComponentSpec)
+│   ├── detection.rs       # Client detection, FreeRDP launch order
+│   ├── install_plan.rs    # What to tell a user who lacks a program (InstallPlan)
+│   └── ...
 ├── secret/                # Credential backends
 │   ├── mod.rs             # Module exports
 │   ├── backend.rs         # SecretBackend trait
@@ -1448,9 +1564,9 @@ rustconn-core/src/
 │   ├── resolver.rs        # CredentialResolver (Vault/Variable/Inherit/Script resolution)
 │   ├── script_resolver.rs # Script credential resolver (shell-words, 30s timeout)
 │   ├── hierarchy.rs       # KeePass hierarchical paths
-│   ├── keyring.rs         # Shared system keyring via secret-tool
-│   ├── libsecret.rs       # GNOME Keyring backend
-│   ├── kdbx.rs            # KDBX file backend (KeePass-compatible)
+│   ├── keyring.rs         # Shared system keyring helpers (oo7 Secret Service, or macOS Keychain)
+│   ├── libsecret.rs       # Secret Service backend (GNOME Keyring, KWallet) via oo7
+│   ├── kdbx.rs            # KDBX export (KdbxExporter)
 │   ├── kdbx_keyring.rs    # KDBX database keyring helpers
 │   ├── bitwarden.rs       # Bitwarden backend (with keyring storage)
 │   ├── onepassword.rs     # 1Password backend (with keyring storage)
@@ -1499,12 +1615,14 @@ rustconn-core/src/
 │   ├── mod.rs             # Module exports
 │   ├── quick_actions.rs   # Windows admin quick actions (key sequences)
 │   └── ...
-├── cli_download/          # Sandbox CLI component manager (Flatpak, Snap)
+├── cli_download/          # Component downloads and managed CLI installs (Flatpak, Snap, native Linux)
 ├── dynamic_folder.rs      # Dynamic folder executor — script execution, JSON parsing, entry→Connection conversion
 ├── highlight.rs           # Text highlighting rules engine (CompiledHighlightRules, find_matches)
 ├── session_placement.rs   # detach_verdict() — GUI-free "can this session be detached" predicate
 ├── smart_folder.rs        # SmartFolderManager — dynamic connection grouping with filter evaluation
 ├── sftp.rs                # SFTP URI/command builders, ssh-add, mc FISH VFS
+├── placeholders.rs        # fill(): {} placeholders, never rescanning inserted text
+├── which.rs               # Program lookup: bundled dirs, PATH, then ~/bin, ~/.local/bin, ~/.cargo/bin
 ├── flatpak.rs             # Flatpak sandbox detection, portal key path resolution, stable key copy
 ├── snap.rs                # Snap environment detection and paths
 ├── performance/           # Search debouncer
@@ -1539,7 +1657,7 @@ A perf line never carries a secret, a credential, a vault item name, a hostname,
 
 ## Remote Monitoring Architecture
 
-Agentless system metrics collection for SSH, Telnet, and Kubernetes sessions. Parses `/proc/*` and `df` output from remote Linux hosts without installing any agent.
+Agentless system metrics collection for SSH sessions; Telnet, Kubernetes and the other session types have no monitoring bar. On Linux (BusyBox systems included) it parses `/proc/*` and `df` output. A MikroTik RouterOS device is recognised on first contact (`looks_like_routeros`) and read through its own command set (`/system resource`, `/interface`). Nothing is installed on the remote host.
 
 ### Data Flow
 
@@ -1547,7 +1665,7 @@ Agentless system metrics collection for SSH, Telnet, and Kubernetes sessions. Pa
 ┌──────────────────────────────────────────────────────────────────┐
 │ rustconn-core/src/monitoring/                                    │
 │                                                                  │
-│  METRICS_COMMAND (shell)  ──▶  MetricsParser::parse_metrics()    │
+│  METRICS_COMMAND (shell)  ──▶  MetricsParser::parse()            │
 │  SYSTEM_INFO_COMMAND      ──▶  MetricsParser::parse_system_info()│
 │                                                                  │
 │  CollectorHandle ◀── start_collector() ──▶ MetricsComputer       │
@@ -1578,10 +1696,10 @@ Agentless system metrics collection for SSH, Telnet, and Kubernetes sessions. Pa
 | File | Purpose |
 |------|---------|
 | `metrics.rs` | Data models: `RemoteMetrics`, `MemoryMetrics`, `DiskMetrics`, `NetworkMetrics`, `LoadAverage`, `SystemInfo`, `CpuSnapshot`, `NetworkSnapshot` |
-| `parser.rs` | `MetricsParser` — parses shell output into metric structs; `METRICS_COMMAND` and `SYSTEM_INFO_COMMAND` shell one-liners |
+| `parser.rs` | `MetricsParser` — parses shell output into metric structs; `METRICS_COMMAND` and `SYSTEM_INFO_COMMAND` shell one-liners, and the RouterOS commands and parsers |
 | `collector.rs` | `MetricsComputer` — computes deltas between snapshots (CPU%, network throughput); `CollectorHandle` — async polling loop; `MetricsEvent` enum |
 | `settings.rs` | `MonitoringSettings` — global toggles (enabled, interval, show_cpu/memory/disk/network/load/system_info); `MonitoringConfig` — per-connection override |
-| `ssh_exec.rs` | Factory for executing shell commands over the existing session |
+| `ssh_exec.rs` | Runs the commands in a separate `ssh` process, not in the terminal session; a password goes through `SSH_ASKPASS` and an owner-only file, never the environment |
 
 ### GUI Layer (`rustconn/src/monitoring.rs`)
 
@@ -1600,7 +1718,7 @@ Two shell one-liners are sent to the remote host:
 ### Settings
 
 Global settings in `MonitoringSettings` (stored in `config.toml` under `[monitoring]`):
-- `enabled` — global toggle (default: false)
+- `enabled` — global toggle (default: true)
 - `interval_secs` — polling interval 1–60s (default: 3)
 - `show_cpu`, `show_memory`, `show_disk`, `show_network`, `show_load`, `show_system_info` — per-metric visibility toggles
 
@@ -1612,7 +1730,7 @@ Per-connection override via `MonitoringConfig` on the `Connection` model:
 
 ### Property Tests
 
-Located in `rustconn-core/tests/properties/` (~240 `proptest!` blocks; `rustconn-core/tests/` holds 1500+ `#[test]` functions, on top of the unit tests in `src/`):
+Located in `rustconn-core/tests/properties/` (~240 `proptest!` blocks; `rustconn-core/tests/` holds close to 1,500 `#[test]` functions, on top of the unit tests in `src/`):
 
 ```rust
 proptest! {
@@ -1629,11 +1747,10 @@ proptest! {
 - `connection_tests.rs` — Connection CRUD operations
 - `retry_tests.rs` — Retry logic with exponential backoff
 - `session_restore_tests.rs` — Session persistence
-- `health_check_tests.rs` — Session health monitoring
 - `log_sanitization_tests.rs` — Sensitive data removal
 - `vnc_client_tests.rs` — VNC client configuration
 - `bulk_credential_tests.rs` — Bulk credential operations
-- And 60+ more modules...
+- And about 90 more modules...
 
 ### Running Tests
 

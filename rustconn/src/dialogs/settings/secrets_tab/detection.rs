@@ -7,10 +7,6 @@ use crate::i18n::{i18n, i18n_f};
 
 /// Results of background CLI detection for all secret backends
 #[derive(Clone)]
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "settings/flags struct mirrors persisted config 1:1; bools represent independent toggles, not a state machine"
-)]
 pub(crate) struct SecretCliDetection {
     pub keepassxc_version: Option<String>,
     pub bitwarden_installed: bool,
@@ -29,13 +25,25 @@ pub(crate) struct SecretCliDetection {
     pub pass_status: Option<(String, &'static str)>,
     pub proton_pass_version: Option<String>,
     pub proton_pass_status: Option<(String, &'static str)>,
-    /// Whether `secret-tool` binary is available (for keyring operations)
-    pub secret_tool_available: bool,
     /// Fine-grained availability of the platform system-keyring backend
     /// (libsecret/Secret Service on Linux/BSD, Keychain on macOS). Lets the
     /// Secrets tab show whether the keyring is genuinely usable, not just
     /// whether the client binary exists (#201).
     pub system_keyring_availability: rustconn_core::secret::BackendAvailability,
+}
+
+impl SecretCliDetection {
+    /// Whether a "System keyring" storage choice can be accepted.
+    ///
+    /// The answer is the keyring backend's own probe, the one the Status row
+    /// shows. The storage combos used to ask whether the `secret-tool` program
+    /// was installed, which the backend has not needed since it reached the
+    /// Secret Service in process through `oo7`: a working keyring was refused on
+    /// a system without the program (Debian and Ubuntu ship it separately, as
+    /// `libsecret-tools`), and macOS needed its own exception.
+    pub(crate) fn keyring_available(&self) -> bool {
+        self.system_keyring_availability == rustconn_core::secret::BackendAvailability::Available
+    }
 }
 
 /// Whether the selected backend can actually store and read a password.
@@ -307,31 +315,34 @@ fn run_detection(pass_store_dir: Option<&str>) -> SecretCliDetection {
         let passbolt = scope.spawn(detect_passbolt);
         let pass = scope.spawn(move || detect_pass(pass_store_dir));
         let proton_pass = scope.spawn(detect_proton_pass);
-        let secret_tool = scope.spawn(detect_secret_tool);
         let keyring_avail = scope.spawn(detect_system_keyring_availability);
 
         let keepassxc_version = keepassxc.join().unwrap_or_default();
-        let (bitwarden_installed, bitwarden_cmd, bitwarden_version, bitwarden_status) = bitwarden
-            .join()
-            .unwrap_or_else(|_| (false, "bw".to_string(), None, None));
+        let (bitwarden_installed, bitwarden_cmd, bitwarden_version, bitwarden_status) =
+            bitwarden.join().unwrap_or_else(|_| {
+                (
+                    false,
+                    rustconn_core::protocol::BW_CLI.name.to_string(),
+                    None,
+                    None,
+                )
+            });
         let (onepassword_installed, onepassword_cmd, onepassword_version, onepassword_status) =
-            onepassword
-                .join()
-                .unwrap_or_else(|_| (false, "op".to_string(), None, None));
+            onepassword.join().unwrap_or_else(|_| {
+                (
+                    false,
+                    rustconn_core::protocol::OP_CLI.name.to_string(),
+                    None,
+                    None,
+                )
+            });
         let (passbolt_installed, passbolt_version, passbolt_status, passbolt_server_url) =
             passbolt.join().unwrap_or_default();
         let (pass_version, pass_status) = pass.join().unwrap_or_default();
         let (proton_pass_version, proton_pass_status) = proton_pass.join().unwrap_or_default();
-        let secret_tool_available = secret_tool.join().unwrap_or_default();
         let system_keyring_availability = keyring_avail
             .join()
             .unwrap_or(rustconn_core::secret::BackendAvailability::ServiceUnavailable);
-        // macOS has no `secret-tool`: "System keyring" is the Keychain, reached
-        // through Security.framework. Gating the keyring choice on the binary
-        // reverted every such selection there and logged a false warning.
-        #[cfg(target_os = "macos")]
-        let secret_tool_available = secret_tool_available
-            || system_keyring_availability == rustconn_core::secret::BackendAvailability::Available;
 
         SecretCliDetection {
             keepassxc_version,
@@ -351,7 +362,6 @@ fn run_detection(pass_store_dir: Option<&str>) -> SecretCliDetection {
             pass_status,
             proton_pass_version,
             proton_pass_status,
-            secret_tool_available,
             system_keyring_availability,
         }
     })
@@ -399,21 +409,26 @@ fn detect_keepassxc() -> Option<String> {
 
 /// Detects the Bitwarden CLI: `(installed, cmd, version, status)`
 fn detect_bitwarden() -> (bool, String, Option<String>, Option<(String, &'static str)>) {
-    let mut bw_paths: Vec<String> = vec!["bw".to_string()];
+    let bw = rustconn_core::protocol::BW_CLI;
+    let name = bw.name;
+    let mut bw_paths: Vec<String> = vec![name.to_string()];
     if !rustconn_core::flatpak::is_flatpak() {
-        bw_paths.extend(["/snap/bin/bw".to_string(), "/usr/local/bin/bw".to_string()]);
+        bw_paths.extend([
+            format!("/snap/bin/{name}"),
+            format!("/usr/local/bin/{name}"),
+        ]);
     }
     if let Some(cli_dir) = rustconn_core::cli_download::get_cli_install_dir() {
-        let flatpak_bw = cli_dir.join("bitwarden").join("bw");
+        let flatpak_bw = cli_dir.join("bitwarden").join(name);
         if flatpak_bw.exists() {
             bw_paths.push(flatpak_bw.to_string_lossy().to_string());
         }
     }
     let mut bitwarden_installed = false;
-    let mut bitwarden_cmd = "bw".to_string();
+    let mut bitwarden_cmd = name.to_string();
     for path in &bw_paths {
         if probe(
-            std::process::Command::new(path).arg("--version"),
+            std::process::Command::new(path).args(bw.version_args),
             "bw --version",
         )
         .is_some_and(|output| output.status.success())
@@ -423,12 +438,12 @@ fn detect_bitwarden() -> (bool, String, Option<String>, Option<(String, &'static
             break;
         }
     }
-    if !bitwarden_installed && let Some(path) = rustconn_core::which::find_in_path("bw") {
+    if !bitwarden_installed && let Some(path) = rustconn_core::which::find_in_path(name) {
         bitwarden_installed = true;
         bitwarden_cmd = path.display().to_string();
     }
     let bitwarden_version = if bitwarden_installed {
-        get_cli_version(&bitwarden_cmd, &["--version"])
+        get_cli_version(&bitwarden_cmd, bw.version_args)
     } else {
         None
     };
@@ -448,21 +463,23 @@ fn detect_bitwarden() -> (bool, String, Option<String>, Option<(String, &'static
 
 /// Detects the 1Password CLI: `(installed, cmd, version, status)`
 fn detect_onepassword() -> (bool, String, Option<String>, Option<(String, &'static str)>) {
-    let mut op_paths: Vec<String> = vec!["op".to_string()];
+    let op = rustconn_core::protocol::OP_CLI;
+    let name = op.name;
+    let mut op_paths: Vec<String> = vec![name.to_string()];
     if !rustconn_core::flatpak::is_flatpak() {
-        op_paths.push("/usr/local/bin/op".to_string());
+        op_paths.push(format!("/usr/local/bin/{name}"));
     }
     if let Some(cli_dir) = rustconn_core::cli_download::get_cli_install_dir() {
-        let flatpak_op = cli_dir.join("1password").join("op");
+        let flatpak_op = cli_dir.join("1password").join(name);
         if flatpak_op.exists() {
             op_paths.push(flatpak_op.to_string_lossy().to_string());
         }
     }
     let mut onepassword_installed = false;
-    let mut onepassword_cmd = "op".to_string();
+    let mut onepassword_cmd = name.to_string();
     for path in &op_paths {
         if probe(
-            std::process::Command::new(path).arg("--version"),
+            std::process::Command::new(path).args(op.version_args),
             "op --version",
         )
         .is_some_and(|output| output.status.success())
@@ -472,12 +489,12 @@ fn detect_onepassword() -> (bool, String, Option<String>, Option<(String, &'stat
             break;
         }
     }
-    if !onepassword_installed && let Some(path) = rustconn_core::which::find_in_path("op") {
+    if !onepassword_installed && let Some(path) = rustconn_core::which::find_in_path(name) {
         onepassword_installed = true;
         onepassword_cmd = path.display().to_string();
     }
     let onepassword_version = if onepassword_installed {
-        get_cli_version(&onepassword_cmd, &["--version"])
+        get_cli_version(&onepassword_cmd, op.version_args)
     } else {
         None
     };
@@ -635,11 +652,12 @@ fn detect_pass(
 /// `find_in_path` also searches the sandbox CLI directory, where the Flatpak
 /// Components dialog installs `pass-cli`.
 pub(super) fn detect_proton_pass() -> (Option<String>, Option<(String, &'static str)>) {
-    let Some(pass_cli) = rustconn_core::which::find_in_path("pass-cli") else {
+    let pass = rustconn_core::protocol::PASS_CLI_CLI;
+    let Some(pass_cli) = rustconn_core::which::find_in_path(pass.name) else {
         return (None, None);
     };
     let pass_cli = pass_cli.to_string_lossy();
-    let Some(version) = get_cli_version(&pass_cli, &["--version"]) else {
+    let Some(version) = get_cli_version(&pass_cli, pass.version_args) else {
         return (None, None);
     };
     let mut cmd = std::process::Command::new(&*pass_cli);
@@ -668,11 +686,6 @@ pub(super) fn detect_proton_pass() -> (Option<String>, Option<(String, &'static 
         None => (i18n("Error checking status"), "error"),
     };
     (Some(version), Some(status))
-}
-
-/// Checks `secret-tool` availability (for system keyring operations)
-fn detect_secret_tool() -> bool {
-    rustconn_core::which::is_available("secret-tool")
 }
 
 /// Probes the platform system-keyring backend for fine-grained availability.
@@ -1011,6 +1024,47 @@ mod readiness_tests {
                 );
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod keyring_choice_tests {
+    use rustconn_core::secret::BackendAvailability;
+
+    use super::SecretCliDetection;
+
+    /// A detection in which only the system keyring probe says anything.
+    fn keyring_probe(system_keyring_availability: BackendAvailability) -> SecretCliDetection {
+        SecretCliDetection {
+            keepassxc_version: None,
+            bitwarden_installed: false,
+            bitwarden_cmd: String::new(),
+            bitwarden_version: None,
+            bitwarden_status: None,
+            onepassword_installed: false,
+            onepassword_cmd: String::new(),
+            onepassword_version: None,
+            onepassword_status: None,
+            passbolt_installed: false,
+            passbolt_version: None,
+            passbolt_status: None,
+            passbolt_server_url: None,
+            pass_version: None,
+            pass_status: None,
+            proton_pass_version: None,
+            proton_pass_status: None,
+            system_keyring_availability,
+        }
+    }
+
+    /// The storage combos accept "System keyring" when the keyring answered its
+    /// probe, and refuse it only when it did not. The detection has no
+    /// `secret-tool` field to consult any more, so nothing on `PATH` takes part.
+    #[test]
+    fn the_keyring_choice_follows_the_keyring_probe() {
+        assert!(keyring_probe(BackendAvailability::Available).keyring_available());
+        assert!(!keyring_probe(BackendAvailability::ServiceUnavailable).keyring_available());
+        assert!(!keyring_probe(BackendAvailability::ClientMissing).keyring_available());
     }
 }
 

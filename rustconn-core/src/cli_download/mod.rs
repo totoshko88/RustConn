@@ -13,12 +13,12 @@
 //! and whose vendor publishes a per-release SHA256 (kubectl, tsh, tailscale,
 //! boundary, hoop, bw) use `Published` and also fail on a missing or wrong hash;
 //! the rest, fetched from a "latest" URL with no published hash, use
-//! `SkipLatest` — the download
-//! proceeds over HTTPS but is **not** integrity-verified, and the skip is
-//! only logged with a warning: no UI code reads the policy, so the Components
-//! dialog does not mark those rows. The pip components (Azure CLI, OCI CLI,
-//! pywinrm) are not hash-checked either. A component marked `None` is
-//! not downloadable at all. The generic and cloud installers funnel their bytes
+//! `SkipLatest`: the download proceeds over HTTPS but is **not**
+//! integrity-verified, and the skip is logged with a warning. The pip
+//! components (Azure CLI, OCI CLI, pywinrm) are not hash-checked either.
+//! `crate::protocol::is_unverified` names exactly these components, and the
+//! Components dialog marks their rows "Unverified". A component marked `None`
+//! outside pip is not downloadable at all. The generic and cloud installers funnel their bytes
 //! through `enforce_checksum_policy`; the `Published` installers through
 //! `verify_published_sha256`.
 
@@ -33,7 +33,7 @@ mod install_pip;
 mod uninstall;
 mod update;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -48,13 +48,15 @@ use thiserror::Error;
 pub(crate) const HTTP_DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(15);
 
 pub use self::components::{
-    DOWNLOADABLE_COMPONENTS, PYWINRM_COMPONENT, get_available_components, get_component,
-    get_components_by_category, get_installation_status, get_pinned_versions,
+    DOWNLOADABLE_COMPONENTS, NativeArch, NativeBuild, NativeOs, PYWINRM_COMPONENT,
+    get_available_components, get_component, get_components_by_category, get_installation_status,
+    get_pinned_versions,
 };
 pub use self::detection::{PackageManager, detect_package_manager, get_system_install_command};
+use self::download::SchemePolicy;
 pub use self::extract::find_binary_recursive;
-use self::install::install_download_component;
 use self::install_pip::install_pip_component;
+pub use self::update::recover_interrupted_updates;
 
 /// Cancellation token for download operations
 #[derive(Debug, Clone, Default)]
@@ -155,6 +157,13 @@ pub enum CliDownloadError {
     /// Component not available for download
     #[error("Component not available for download: {0}")]
     NotAvailable(String),
+
+    /// Download larger than the size ceiling
+    #[error("Download exceeds the {limit} byte size limit")]
+    TooLarge {
+        /// Maximum accepted size in bytes
+        limit: u64,
+    },
 }
 
 /// Result type for CLI download operations
@@ -202,7 +211,7 @@ pub enum ComponentCategory {
 ///
 /// Components with stable release URLs should use `Static` checksums.
 /// Components using "latest" URLs where the binary changes frequently
-/// should use `SkipLatest` — the UI will warn the user.
+/// should use `SkipLatest`; the Components dialog marks those rows Unverified.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ChecksumPolicy {
     /// Verified against a known SHA256 hash.
@@ -234,8 +243,17 @@ pub struct DownloadableComponent {
     pub install_method: InstallMethod,
     /// Download URL (for Download method)
     pub download_url: Option<&'static str>,
-    /// Download URL for aarch64/arm64 architecture (if available)
+    /// Download URL for aarch64/arm64 architecture (if available).
+    ///
+    /// Sandbox availability only. For several custom installers this is a
+    /// release-manifest URL, not an ARM binary; native resolution uses
+    /// [`Self::native_builds`] instead.
     pub aarch64_url: Option<&'static str>,
+    /// Explicit per-OS/arch native builds for managed installs.
+    ///
+    /// Empty for components that are not natively installable (sandbox-only
+    /// tools, `SkipLatest`/`None` policies, daemons, pip packages).
+    pub native_builds: &'static [components::NativeBuild],
     /// Checksum verification policy for downloads
     pub checksum: ChecksumPolicy,
     /// pip package name (for Pip method)
@@ -402,8 +420,11 @@ pub fn get_arch() -> &'static str {
 ///
 /// - Flatpak: `~/.var/app/io.github.totoshko88.RustConn/cli/`
 /// - snap: `$SNAP_USER_DATA/cli/`
+/// - native Linux: `$XDG_DATA_HOME/rustconn/cli/` (usually
+///   `~/.local/share/rustconn/cli/`)
 ///
-/// Returns `None` outside a sandbox.
+/// Returns `None` on native systems without managed installs (macOS is
+/// EC-3b).
 #[must_use]
 pub fn get_cli_install_dir() -> Option<PathBuf> {
     if crate::flatpak::is_flatpak() {
@@ -418,7 +439,36 @@ pub fn get_cli_install_dir() -> Option<PathBuf> {
     }
 
     // In a snap, use the writable per-user data directory.
-    crate::snap::get_cli_install_dir()
+    if let Some(dir) = crate::snap::get_cli_install_dir() {
+        return Some(dir);
+    }
+
+    native_cli_install_dir()
+}
+
+/// Native Linux managed CLI directory.
+fn native_cli_install_dir() -> Option<PathBuf> {
+    if !cfg!(target_os = "linux") {
+        return None;
+    }
+    native_cli_dir_from(
+        std::env::var_os("XDG_DATA_HOME").map(PathBuf::from),
+        dirs::home_dir(),
+    )
+}
+
+/// Pure form of [`native_cli_install_dir`] for tests.
+fn native_cli_dir_from(xdg_data_home: Option<PathBuf>, home: Option<PathBuf>) -> Option<PathBuf> {
+    let base = xdg_data_home
+        .filter(|path| path.is_absolute())
+        .or_else(|| home.map(|home| home.join(".local/share")))?;
+    Some(base.join("rustconn").join("cli"))
+}
+
+/// Whether `path` is a managed copy inside the CLI install directory.
+#[must_use]
+pub fn is_managed_path(path: &Path) -> bool {
+    get_cli_install_dir().is_some_and(|dir| path.starts_with(dir))
 }
 
 /// Get all CLI directories that should be added to PATH
@@ -446,6 +496,7 @@ pub fn get_cli_path_dirs() -> Vec<PathBuf> {
         "bitwarden",
         "1password",
         "proton-pass",
+        "tigervnc",
         "tigervnc/usr/bin",
         "kubectl",
         "hoop",
@@ -477,9 +528,14 @@ pub fn get_cli_path_dirs() -> Vec<PathBuf> {
     dirs
 }
 
-/// Get PATH string with CLI directories prepended
+/// The `PATH` for child processes: `PATH` plus the managed CLI directories
+/// and, on macOS, the Homebrew directories a Finder launch lacks.
 ///
-/// Returns the current PATH with CLI directories added at the beginning.
+/// Natively the order is `PATH`, the Homebrew directories, the per-user
+/// directories that exist (`~/bin`, `~/.local/bin`, `~/.cargo/bin`), then the
+/// managed directories: the order [`crate::which::find_in_path`] searches. In
+/// a sandbox the managed directories come first and no user directory is
+/// added.
 #[must_use]
 pub fn get_extended_path() -> String {
     let cli_dirs = get_cli_path_dirs();
@@ -503,23 +559,83 @@ pub fn get_extended_path() -> String {
             .collect()
     };
 
+    // A Vec like the macOS arm, so `&extra_paths` below is a needed borrow on
+    // every target.
     #[cfg(not(target_os = "macos"))]
-    let extra_paths: &[&str] = &[];
+    let extra_paths: Vec<&str> = Vec::new();
 
-    let cli_path: String = cli_dirs
-        .iter()
-        .filter_map(|p| p.to_str())
-        .chain(extra_paths.iter().copied())
-        .collect::<Vec<_>>()
-        .join(":");
+    let managed: Vec<&str> = cli_dirs.iter().filter_map(|p| p.to_str()).collect();
 
-    if cli_path.is_empty() {
-        current_path
-    } else if current_path.is_empty() {
-        cli_path
+    // Only the ones that exist, like the managed and Homebrew dirs above.
+    let user_dirs: Vec<PathBuf> = dirs::home_dir()
+        .map(|home| crate::which::user_bin_dirs(&home))
+        .into_iter()
+        .flatten()
+        .filter(|dir| dir.is_dir())
+        .collect();
+
+    join_extended_path(
+        &current_path,
+        &extra_paths,
+        &user_dirs,
+        &managed,
+        crate::is_sandboxed(),
+    )
+}
+
+/// Joins `PATH`, the Homebrew extras, the per-user dirs and the managed CLI
+/// dirs for child processes.
+///
+/// Natively: `PATH`, the extras, each user dir not listed yet, then the managed
+/// dirs, so the system tool wins and the order is the one
+/// [`crate::which::find_in_path`] searches. A client found in a user dir then
+/// finds the programs next to it (`mosh` starts `mosh-client`). A sandbox gets
+/// the managed dirs and extras first and no user dirs, as before.
+fn join_extended_path(
+    current_path: &str,
+    extras: &[&str],
+    user_dirs: &[PathBuf],
+    managed: &[&str],
+    sandboxed: bool,
+) -> String {
+    let mut parts: Vec<&str> = Vec::new();
+    if sandboxed {
+        parts.extend(managed);
+        parts.extend(extras);
+        parts.push(current_path);
     } else {
-        format!("{cli_path}:{current_path}")
+        let listed = |dir: &Path| {
+            current_path
+                .split(':')
+                .chain(extras.iter().copied())
+                .chain(managed.iter().copied())
+                .any(|entry| Path::new(entry) == dir)
+        };
+        parts.push(current_path);
+        parts.extend(extras);
+        parts.extend(
+            user_dirs
+                .iter()
+                .filter(|dir| !listed(dir))
+                .filter_map(|dir| dir.to_str()),
+        );
+        parts.extend(managed);
     }
+    parts.retain(|part| !part.is_empty());
+    parts.join(":")
+}
+
+/// Whether this process may install a managed component.
+///
+/// This is the install-capability question, separate from
+/// [`crate::is_sandboxed`], which answers "am I confined". True inside a
+/// confined sandbox (Flatpak/Snap), where downloads are the only way to get a
+/// CLI, and on native Linux (EC-3a), where managed installs go to
+/// `~/.local/share/rustconn/cli`. Native macOS managed installs are EC-3b and
+/// stay false until that item ships.
+#[must_use]
+pub fn can_install_here() -> bool {
+    crate::is_sandboxed() || cfg!(target_os = "linux")
 }
 
 /// Download and install a component
@@ -532,8 +648,18 @@ pub async fn install_component(
     progress_callback: ProgressCallback,
     cancel_token: DownloadCancellation,
 ) -> CliDownloadResult<PathBuf> {
-    if !crate::is_sandboxed() {
+    if !can_install_here() {
         return Err(CliDownloadError::NotSandboxed);
+    }
+
+    // Native installs are allow-listed by checksum policy and target; a
+    // SkipLatest/None component must not become reachable just because the
+    // host is native.
+    if !crate::is_sandboxed() && !component.is_natively_installable() {
+        return Err(CliDownloadError::NotAvailable(format!(
+            "{} is not available as a managed install on this system",
+            component.name
+        )));
     }
 
     if component.is_installed() {
@@ -545,26 +671,41 @@ pub async fn install_component(
     }
 
     let cli_dir = get_cli_install_dir().ok_or(CliDownloadError::NotSandboxed)?;
+    install_into(
+        component,
+        &cli_dir,
+        SchemePolicy::HttpsOnly,
+        progress_callback,
+        cancel_token,
+    )
+    .await
+}
 
-    // Create installation directory
-    let install_dir = cli_dir.join(component.install_subdir);
-    tokio::fs::create_dir_all(&install_dir).await?;
-
+/// [`install_component`] past its checks: installs `component` into
+/// `cli_dir`, a `Download` component's download held to `scheme`.
+async fn install_into(
+    component: &DownloadableComponent,
+    cli_dir: &Path,
+    scheme: SchemePolicy,
+    progress_callback: ProgressCallback,
+    cancel_token: DownloadCancellation,
+) -> CliDownloadResult<PathBuf> {
     match component.install_method {
-        InstallMethod::Download => {
-            install_download_component(component, &cli_dir, progress_callback, cancel_token).await
-        }
-        InstallMethod::Pip => {
-            install_pip_component(component, &cli_dir, progress_callback, cancel_token).await
-        }
-        InstallMethod::CustomScript => {
-            install_custom::install_custom_component(
+        // The path an update takes, so a failed install leaves the CLI dir as
+        // it found it.
+        InstallMethod::Download | InstallMethod::CustomScript => {
+            update::update_managed_component(
                 component,
-                &cli_dir,
+                cli_dir,
+                scheme,
                 progress_callback,
                 cancel_token,
             )
             .await
+        }
+        InstallMethod::Pip => {
+            tokio::fs::create_dir_all(cli_dir.join(component.install_subdir)).await?;
+            install_pip_component(component, cli_dir, progress_callback, cancel_token).await
         }
         InstallMethod::SystemPackage { .. } => Err(CliDownloadError::NotAvailable(
             "System packages must be installed via the system \
@@ -621,6 +762,9 @@ pub fn get_user_friendly_error(error: &CliDownloadError) -> String {
         CliDownloadError::Cancelled => "Installation was cancelled.".to_string(),
         CliDownloadError::NotAvailable(name) => {
             format!("{name} is not available for download.")
+        }
+        CliDownloadError::TooLarge { .. } => {
+            "The download is larger than the allowed size limit.".to_string()
         }
     }
 }
@@ -767,22 +911,236 @@ mod tests {
     }
 
     #[test]
-    fn test_get_available_components_outside_flatpak() {
-        if !crate::flatpak::is_flatpak() {
-            let all = get_available_components();
-            let expected = DOWNLOADABLE_COMPONENTS
+    fn test_get_available_components_matches_environment() {
+        let ids = |components: Vec<&DownloadableComponent>| {
+            components.into_iter().map(|c| c.id).collect::<Vec<_>>()
+        };
+        let expected = if crate::is_sandboxed() {
+            components::sandbox_components()
+        } else if !can_install_here() {
+            Vec::new()
+        } else {
+            DOWNLOADABLE_COMPONENTS
                 .iter()
-                .filter(|c| c.is_available_for_current_arch())
-                .count();
-            assert_eq!(all.len(), expected);
+                .filter(|c| c.is_natively_installable())
+                .collect()
+        };
+        assert_eq!(ids(get_available_components()), ids(expected));
+    }
+
+    /// The sandbox list is the pre-EC-3a filter, unchanged: the install gate
+    /// split must not move a component into or out of a sandbox.
+    #[test]
+    fn sandbox_component_list_is_unchanged_by_the_gate_split() {
+        let ids: Vec<_> = components::sandbox_components()
+            .into_iter()
+            .map(|c| c.id)
+            .collect();
+        let expected: Vec<_> = DOWNLOADABLE_COMPONENTS
+            .iter()
+            .filter(|c| c.works_in_sandbox && c.is_available_for_current_arch())
+            .map(|c| c.id)
+            .collect();
+        assert_eq!(ids, expected);
+        assert!(!ids.contains(&"vncviewer"));
+    }
+
+    #[test]
+    fn install_capability_is_separate_from_confinement() {
+        assert_eq!(can_install_here(), crate::is_sandboxed());
+        assert_eq!(
+            crate::is_sandboxed(),
+            crate::snap::is_snap() || crate::flatpak::is_flatpak()
+        );
+    }
+
+    /// TigerVNC (`vncviewer`) is the only component that does not work in a
+    /// sandbox, so the sandbox Components list never shows it. It has a
+    /// `Static` checksum, so native Linux x86_64 offers it as a managed
+    /// install; where managed installs are not available at all, the
+    /// installer still refuses.
+    #[test]
+    fn tigervnc_has_no_sandbox_install_path() {
+        let hidden: Vec<&str> = DOWNLOADABLE_COMPONENTS
+            .iter()
+            .filter(|c| !c.works_in_sandbox)
+            .map(|c| c.id)
+            .collect();
+        assert_eq!(hidden, ["vncviewer"]);
+
+        if !can_install_here() {
+            let component = get_component("vncviewer").expect("vncviewer entry");
+            let runtime = tokio::runtime::Builder::new_current_thread()
+                .build()
+                .expect("runtime");
+            let result = runtime.block_on(install_component(
+                component,
+                None,
+                DownloadCancellation::new(),
+            ));
+            assert!(matches!(result, Err(CliDownloadError::NotSandboxed)));
+        }
+    }
+
+    /// The native allow-list is exactly `Static`/`Published` with a build for
+    /// the target. `SkipLatest` and `None` must stay unreachable natively.
+    #[test]
+    fn native_allow_list_is_checksum_policy_and_target() {
+        for component in DOWNLOADABLE_COMPONENTS {
+            for (os, arch) in [
+                (NativeOs::Linux, NativeArch::X86_64),
+                (NativeOs::Linux, NativeArch::Aarch64),
+            ] {
+                if component.is_natively_installable_for(os, arch) {
+                    assert!(
+                        matches!(
+                            component.checksum,
+                            ChecksumPolicy::Static(_) | ChecksumPolicy::Published
+                        ),
+                        "{} is natively installable with {:?}",
+                        component.id,
+                        component.checksum
+                    );
+                    assert!(
+                        matches!(
+                            component.install_method,
+                            InstallMethod::Download | InstallMethod::CustomScript
+                        ),
+                        "{} is natively installable with {:?}",
+                        component.id,
+                        component.install_method
+                    );
+                }
+            }
+            if matches!(
+                component.checksum,
+                ChecksumPolicy::SkipLatest | ChecksumPolicy::None
+            ) {
+                assert!(
+                    !component.is_natively_installable_for(NativeOs::Linux, NativeArch::X86_64),
+                    "{} must not be natively installable",
+                    component.id
+                );
+                assert!(
+                    !component.is_natively_installable_for(NativeOs::Linux, NativeArch::Aarch64),
+                    "{} must not be natively installable",
+                    component.id
+                );
+            }
         }
     }
 
     #[test]
-    fn test_cli_install_dir_not_flatpak() {
-        if !crate::flatpak::is_flatpak() {
-            assert!(get_cli_install_dir().is_none());
+    fn native_allow_list_has_the_expected_components() {
+        let ids = |arch| {
+            DOWNLOADABLE_COMPONENTS
+                .iter()
+                .filter(|c| c.is_natively_installable_for(NativeOs::Linux, arch))
+                .map(|c| c.id)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            ids(NativeArch::X86_64),
+            [
+                "vncviewer",
+                "tsh",
+                "boundary",
+                "hoop",
+                "bw",
+                "pass-cli",
+                "kubectl"
+            ]
+        );
+        // bw has no aarch64 build and vncviewer is x86_64-only.
+        assert_eq!(
+            ids(NativeArch::Aarch64),
+            ["tsh", "boundary", "hoop", "pass-cli", "kubectl"]
+        );
+    }
+
+    #[test]
+    fn test_cli_install_dir_outside_a_sandbox() {
+        if !crate::is_sandboxed() {
+            if cfg!(target_os = "linux") {
+                assert!(get_cli_install_dir().is_some());
+            } else {
+                assert!(get_cli_install_dir().is_none());
+            }
         }
+    }
+
+    #[test]
+    fn native_cli_dir_uses_xdg_then_home() {
+        assert_eq!(
+            native_cli_dir_from(Some(PathBuf::from("/xdg")), Some(PathBuf::from("/home/u"))),
+            Some(PathBuf::from("/xdg/rustconn/cli"))
+        );
+        // A relative XDG_DATA_HOME is invalid per the XDG spec.
+        assert_eq!(
+            native_cli_dir_from(
+                Some(PathBuf::from("relative/xdg")),
+                Some(PathBuf::from("/home/u"))
+            ),
+            Some(PathBuf::from("/home/u/.local/share/rustconn/cli"))
+        );
+        assert_eq!(native_cli_dir_from(None, None), None);
+    }
+
+    #[test]
+    fn extended_path_is_system_first_natively() {
+        let managed = ["/managed"];
+        assert_eq!(
+            join_extended_path("/usr/bin", &[], &[], &managed, false),
+            "/usr/bin:/managed"
+        );
+        assert_eq!(
+            join_extended_path("/usr/bin", &[], &[], &managed, true),
+            "/managed:/usr/bin"
+        );
+        assert_eq!(
+            join_extended_path("/usr/bin", &[], &[], &[], false),
+            "/usr/bin"
+        );
+        assert_eq!(
+            join_extended_path("", &[], &[], &managed, false),
+            "/managed"
+        );
+        assert_eq!(join_extended_path("", &[], &[], &[], false), "");
+    }
+
+    /// `find_in_path` searches `PATH` (with the Homebrew extras), then the user
+    /// dirs, then the managed dirs. A native child gets them in that order, so
+    /// a client found in a user dir finds the programs next to it (`mosh` and
+    /// `mosh-client`).
+    #[test]
+    fn native_child_path_lists_user_dirs_between_system_and_managed() {
+        let user = crate::which::user_bin_dirs(Path::new("/home/u"));
+        let managed = ["/cli/kubectl", "/cli/teleport"];
+        assert_eq!(
+            join_extended_path("/usr/bin", &[], &user, &managed, false),
+            "/usr/bin:/home/u/bin:/home/u/.local/bin:/home/u/.cargo/bin:/cli/kubectl:/cli/teleport"
+        );
+        // macOS: the Homebrew extras are searched with PATH, before the user dirs.
+        assert_eq!(
+            join_extended_path("/usr/bin", &["/opt/homebrew/bin"], &user[..1], &[], false),
+            "/usr/bin:/opt/homebrew/bin:/home/u/bin"
+        );
+        // A user dir PATH already lists, with or without a trailing slash, is
+        // not added again, and PATH itself is passed through as it was.
+        assert_eq!(
+            join_extended_path("/home/u/.local/bin/:/usr/bin", &[], &user, &managed, false),
+            "/home/u/.local/bin/:/usr/bin:/home/u/bin:/home/u/.cargo/bin:/cli/kubectl:/cli/teleport"
+        );
+        assert_eq!(
+            join_extended_path("", &[], &user[..1], &[], false),
+            "/home/u/bin"
+        );
+        // The sandbox order is unchanged: managed dirs first, then the extras
+        // and PATH, and no user dirs.
+        assert_eq!(
+            join_extended_path("/usr/bin", &["/extra"], &user, &managed, true),
+            "/cli/kubectl:/cli/teleport:/extra:/usr/bin"
+        );
     }
 
     #[test]
@@ -981,6 +1339,7 @@ mod tests {
             },
             download_url: None,
             aarch64_url: None,
+            native_builds: &[],
             checksum: ChecksumPolicy::None,
             pip_package: None,
             size_hint: "1 MB",

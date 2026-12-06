@@ -54,6 +54,11 @@ fn register_selected_and_by_id(
     window.add_action(&by_id_action);
 }
 
+/// How long `xdg-settings` gets to name the default web browser. It is a shell
+/// script that asks the desktop's own tools, and a desktop that does not answer
+/// must not hold up the tunnelled browser.
+const DEFAULT_BROWSER_QUERY_BUDGET: std::time::Duration = std::time::Duration::from_secs(3);
+
 /// Why the external tunnel browser could not be resolved.
 enum TunnelBrowserError {
     /// A command is configured but does not name a Chromium-family browser.
@@ -383,11 +388,16 @@ impl MainWindow {
                     if let Err(e) = &result {
                         drop(state_mut);
                         tracing::warn!(%e, item_type, %id, "Failed to restore deleted item");
+                        // The restore the user asked for did not happen: say why
+                        // in a dialog; the toast here gave no reason.
                         if let Some(win) = window_weak.upgrade() {
-                            crate::toast::show_toast_on_window(
+                            crate::alert::show_error(
                                 &win,
-                                &crate::i18n::i18n("Restore failed"),
-                                crate::toast::ToastType::Error,
+                                &crate::i18n::i18n("Item Not Restored"),
+                                &crate::i18n::i18n_f(
+                                    "The item could not be restored: {}. It may have been restored already, or removed when the Trash was emptied.",
+                                    &[&e.to_string()],
+                                ),
                             );
                         }
                     } else {
@@ -1292,11 +1302,27 @@ impl MainWindow {
     /// default is Firefox or another non-Chromium browser — the caller then
     /// falls back to probing `PATH`. Honouring the user's actual default is the
     /// point (issue: tunnelled browser ignored the chosen default).
+    ///
+    /// Blocks while `xdg-settings` runs, for at most
+    /// [`DEFAULT_BROWSER_QUERY_BUDGET`], so it is called off the GTK thread
+    /// (see [`Self::open_browser_via_tunnel`]).
     fn system_default_chromium_browser() -> Option<String> {
-        let output = std::process::Command::new("xdg-settings")
+        let child = std::process::Command::new("xdg-settings")
             .args(["get", "default-web-browser"])
-            .output()
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::null())
+            .spawn()
             .ok()?;
+        // A timeout is logged by `wait_bounded`, which also kills and reaps the
+        // child; the lookup then goes on with `$BROWSER` and `PATH`.
+        let output = rustconn_core::proc::wait_bounded(
+            child,
+            DEFAULT_BROWSER_QUERY_BUDGET,
+            "xdg-settings default-web-browser",
+        )
+        .ok()?
+        .output()?;
         if !output.status.success() {
             return None;
         }
@@ -1455,9 +1481,9 @@ impl MainWindow {
 
         // A repeat click while the tunnel is starting is ignored: the first click
         // already raises one tunnel and one browser. Checked before anything else
-        // runs (browser detection spawns a process on this thread). The guard
-        // moves into the tunnel callback, so the mark is cleared on success and
-        // on failure alike, and by `Drop` on every early return below.
+        // runs. The guard moves into the browser lookup's callback and from there
+        // into the tunnel callback, so the mark is cleared on success and on
+        // failure alike, and by `Drop` on every early return.
         let Some(start_guard) = BrowserTunnelStart::begin(connection_id) else {
             crate::toast::show_info_toast_on_active_window(&crate::i18n::i18n(
                 "Starting the tunnel…",
@@ -1465,36 +1491,69 @@ impl MainWindow {
             return;
         };
 
-        // Only consulted by the embedded path; a build without it browses external.
-        // Decide the external browser up front (does not need the tunnel yet).
-        // A configured command wins; empty auto-detects, preferring the system
-        // default browser when it is Chromium, then $BROWSER, then PATH.
-        let external = Self::resolve_tunnel_browser(&browser_command);
-
-        // Embedded first when the setting asks for it. On a build without the
-        // embedded browser this is forced false below, so the external path runs.
-        let use_embedded_first = prefer_embedded;
-
-        // Resolve which path to take *before* raising the tunnel, so a launch
-        // that cannot proceed never opens a proxy it will not use.
-        //
-        // The external-browser choice matters only when we are not using the
-        // embedded browser first. When it is unusable — a configured command
-        // that is not Chromium or not found, or no Chromium at all — the outcome
-        // is the same shape: explain the reason, then fall back to the embedded
-        // browser if this build has it (it can always tunnel), otherwise stop
-        // with an "install a Chromium-based browser" error. The only difference
-        // per case is the wording, so it is computed once here.
-        //
         // `embedded_available` is a runtime flag rather than raw `cfg!` so the
-        // match arms below read the same on both builds; the compiler prunes the
-        // dead branch. It is simply whether this build has the feature — no
+        // code below reads the same on both builds; the compiler prunes the dead
+        // branch. It is simply whether this build has the feature — no
         // snap-specific gating, for parity with Flatpak.
         #[cfg(feature = "web-embedded")]
         let embedded_available = true;
         #[cfg(not(feature = "web-embedded"))]
         let embedded_available = false;
 
+        // Embedded first when the setting asks for it and the build has it. The
+        // command is external-only; an invalid one must not block the embedded
+        // path the user actually asked for, so it is not even looked up.
+        if prefer_embedded && embedded_available {
+            Self::open_tunnelled_browser(
+                state,
+                notebook,
+                sidebar,
+                connection_id,
+                start_guard,
+                TunnelBrowserPath::Embedded,
+                start_url,
+            );
+            return;
+        }
+
+        // Decide the external browser before raising the tunnel, so a launch that
+        // cannot proceed never opens a proxy it will not use. A configured
+        // command wins; empty auto-detects, preferring the system default browser
+        // when it is Chromium, then $BROWSER, then PATH. Auto-detection runs
+        // `xdg-settings`, a shell script that asks the desktop's own tools, so
+        // the lookup runs on a worker and the rest continues on the GTK thread.
+        let state_cb = std::rc::Rc::clone(state);
+        let notebook_cb = notebook.clone();
+        let sidebar_cb = sidebar.clone();
+        crate::utils::spawn_blocking_with_callback(
+            move || Self::resolve_tunnel_browser(&browser_command),
+            move |external| {
+                let path = Self::tunnel_browser_path(external, embedded_available);
+                Self::open_tunnelled_browser(
+                    &state_cb,
+                    &notebook_cb,
+                    &sidebar_cb,
+                    connection_id,
+                    start_guard,
+                    path,
+                    start_url,
+                );
+            },
+        );
+    }
+
+    /// The way to open the tunnelled browser, given the external browser lookup.
+    ///
+    /// When the external browser is unusable — a configured command that is not
+    /// Chromium or not found, or no Chromium at all — the outcome is the same
+    /// shape: explain the reason, then fall back to the embedded browser if this
+    /// build has it (it can always tunnel), otherwise stop with an "install a
+    /// Chromium-based browser" error. The only difference per case is the
+    /// wording. Runs on the GTK thread: it shows the toasts.
+    fn tunnel_browser_path(
+        external: Result<(String, Vec<String>), TunnelBrowserError>,
+        embedded_available: bool,
+    ) -> TunnelBrowserPath {
         // Emits the reason a chosen/auto external browser is unusable. When the
         // embedded browser will pick up the slack the message is informational
         // ("… opening the embedded browser instead"); when nothing can proceed
@@ -1511,44 +1570,51 @@ impl MainWindow {
                 }
             };
 
-        let path = if use_embedded_first && embedded_available {
-            // The command is external-only; an invalid one must not block the
-            // embedded path the user actually asked for.
-            TunnelBrowserPath::Embedded
-        } else {
-            match external {
-                Ok((browser, extra_args)) => TunnelBrowserPath::External(browser, extra_args),
-                Err(TunnelBrowserError::NotChromium(bin)) => external_unusable(
-                    crate::i18n::i18n_f(
-                        "The tunnelled browser command ‘{}’ can't use a proxy; opening the embedded browser instead. Set a Chromium-based browser or Firefox in Settings to use an external browser.",
-                        &[&bin],
-                    ),
-                    &crate::i18n::i18n_f(
-                        "The tunnelled browser command ‘{}’ is not a Chromium-based browser. Only Chromium-family browsers can be proxied through the tunnel; set a chromium/chrome/brave/vivaldi/edge command in Settings.",
-                        &[&bin],
-                    ),
+        match external {
+            Ok((browser, extra_args)) => TunnelBrowserPath::External(browser, extra_args),
+            Err(TunnelBrowserError::NotChromium(bin)) => external_unusable(
+                crate::i18n::i18n_f(
+                    "The tunnelled browser command ‘{}’ can't use a proxy; opening the embedded browser instead. Set a Chromium-based browser or Firefox in Settings to use an external browser.",
+                    &[&bin],
                 ),
-                Err(TunnelBrowserError::NotFound(bin)) => external_unusable(
-                    crate::i18n::i18n_f(
-                        "The tunnelled browser command ‘{}’ was not found on PATH; opening the embedded browser instead. Check the command in Settings, or clear it to auto-detect a browser.",
-                        &[&bin],
-                    ),
-                    &crate::i18n::i18n_f(
-                        "The tunnelled browser command ‘{}’ was not found on PATH. Check the command in Settings, or clear it to auto-detect a browser.",
-                        &[&bin],
-                    ),
+                &crate::i18n::i18n_f(
+                    "The tunnelled browser command ‘{}’ is not a Chromium-based browser. Only Chromium-family browsers can be proxied through the tunnel; set a chromium/chrome/brave/vivaldi/edge command in Settings.",
+                    &[&bin],
                 ),
-                Err(TunnelBrowserError::NoneFound) => external_unusable(
-                    crate::i18n::i18n(
-                        "No Chromium-based browser found; opening the embedded browser instead. Install a Chromium-based browser to tunnel an external one.",
-                    ),
-                    &crate::i18n::i18n(
-                        "No Chromium-based browser found. Install a Chromium-based browser, or use a build with the embedded browser, to open a tunnelled browser.",
-                    ),
+            ),
+            Err(TunnelBrowserError::NotFound(bin)) => external_unusable(
+                crate::i18n::i18n_f(
+                    "The tunnelled browser command ‘{}’ was not found on PATH; opening the embedded browser instead. Check the command in Settings, or clear it to auto-detect a browser.",
+                    &[&bin],
                 ),
-            }
-        };
+                &crate::i18n::i18n_f(
+                    "The tunnelled browser command ‘{}’ was not found on PATH. Check the command in Settings, or clear it to auto-detect a browser.",
+                    &[&bin],
+                ),
+            ),
+            Err(TunnelBrowserError::NoneFound) => external_unusable(
+                crate::i18n::i18n(
+                    "No Chromium-based browser found; opening the embedded browser instead. Install a Chromium-based browser to tunnel an external one.",
+                ),
+                &crate::i18n::i18n(
+                    "No Chromium-based browser found. Install a Chromium-based browser, or use a build with the embedded browser, to open a tunnelled browser.",
+                ),
+            ),
+        }
+    }
 
+    /// Raises the SOCKS tunnel to `connection_id` and opens the browser on
+    /// `path` once it is up. `start_guard` is released when the outcome is
+    /// known.
+    fn open_tunnelled_browser(
+        state: &SharedAppState,
+        notebook: &SharedNotebook,
+        sidebar: &SharedSidebar,
+        connection_id: Uuid,
+        start_guard: BrowserTunnelStart,
+        path: TunnelBrowserPath,
+        start_url: String,
+    ) {
         // Nothing viable — the toast is already shown, so stop before opening a
         // proxy that would go unused.
         if matches!(path, TunnelBrowserPath::Fail) {

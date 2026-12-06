@@ -94,6 +94,18 @@ pub struct ExternalSessionRegistry {
     sessions: Rc<RefCell<HashMap<Uuid /* session_id */, ExternalSession>>>,
     callbacks: Rc<ExternalSessionCallbacks>,
     timer_running: Rc<Cell<bool>>,
+    /// The poll timer's source, so dropping the registry removes it. GLib attaches
+    /// `timeout_add_local` to the global default context, and a source left there
+    /// panics when another thread dispatches it (seen as a test-process abort).
+    timer: RefCell<Option<glib::SourceId>>,
+}
+
+impl Drop for ExternalSessionRegistry {
+    fn drop(&mut self) {
+        if let Some(id) = self.timer.take() {
+            id.remove();
+        }
+    }
 }
 
 impl ExternalSessionRegistry {
@@ -104,6 +116,7 @@ impl ExternalSessionRegistry {
             sessions: Rc::new(RefCell::new(HashMap::new())),
             callbacks: Rc::new(callbacks),
             timer_running: Rc::new(Cell::new(false)),
+            timer: RefCell::new(None),
         })
     }
 
@@ -344,8 +357,26 @@ impl ExternalSessionRegistry {
             return;
         }
         self.timer_running.set(true);
-        let this = Rc::clone(self);
-        glib::timeout_add_local(POLL_INTERVAL, move || this.poll_once());
+        // A weak handle: the source must not keep the registry alive, or `Drop`
+        // could never remove it.
+        let this = Rc::downgrade(self);
+        let id = glib::timeout_add_local(POLL_INTERVAL, move || {
+            let Some(registry) = this.upgrade() else {
+                return glib::ControlFlow::Break;
+            };
+            let flow = registry.poll_once();
+            if flow.is_break() {
+                // GLib removes the source when it returns `Break`; forget the id
+                // so `Drop` does not remove it a second time.
+                registry.timer.borrow_mut().take();
+            }
+            flow
+        });
+        // A `poll_once` called directly (the tests do) can stop the timer without
+        // GLib removing its source; remove that one before starting another.
+        if let Some(stale) = self.timer.borrow_mut().replace(id) {
+            stale.remove();
+        }
     }
 
     /// One poll cycle: reap exited owned children, fire `on_ended` for each, and
@@ -587,6 +618,29 @@ mod tests {
         });
     }
 
+    /// A timer stopped by a direct `poll_once` keeps its GLib source until the
+    /// registry drops. The source lives in the process-wide default context, so
+    /// one left behind fires in a later test on another thread and aborts the
+    /// test binary (`Value accessed from different thread`).
+    #[test]
+    fn dropping_the_registry_removes_its_timer_source() {
+        run_in_ctx(|| {
+            let (registry, _counters) = make_registry();
+            let child = spawn_true();
+            let pid = child.id();
+            registry.register(Uuid::new_v4(), Uuid::new_v4(), Some(child), None);
+            drive_until_reaped(&registry, pid);
+            assert!(registry.poll_once().is_break());
+            let source = registry
+                .timer
+                .borrow()
+                .as_ref()
+                .and_then(|id| glib::MainContext::default().find_source_by_id(id))
+                .expect("the timer source is still attached after a direct poll");
+            drop(registry);
+            assert!(source.is_destroyed(), "dropping the registry removes it");
+        });
+    }
     #[test]
     fn stop_tracking_keeps_held_values_until_the_viewer_exits() {
         run_in_ctx(|| {

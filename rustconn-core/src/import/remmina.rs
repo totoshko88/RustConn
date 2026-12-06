@@ -43,6 +43,10 @@ pub struct RemminaImporter {
 
 impl RemminaImporter {
     /// Creates a new Remmina importer with default paths
+    ///
+    /// Password import is on: for every connection it parses it runs
+    /// `secret-tool lookup` against the user's Secret Service. A test turns it
+    /// off with [`Self::with_password_import`], or it queries the real keyring.
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -742,11 +746,9 @@ mod tests {
             let exported = RemminaExporter::export_connection(&connection).expect("RDP exports");
 
             let mut group_map = HashMap::new();
-            let result = RemminaImporter::new().parse_remmina_file(
-                &exported,
-                "audio.remmina",
-                &mut group_map,
-            );
+            let result = RemminaImporter::new()
+                .with_password_import(false)
+                .parse_remmina_file(&exported, "audio.remmina", &mut group_map);
             let ProtocolConfig::Rdp(ref imported) = result.connections[0].protocol_config else {
                 panic!("expected an RDP connection");
             };
@@ -768,7 +770,7 @@ mod tests {
 
     #[test]
     fn test_parse_ssh_connection() {
-        let importer = RemminaImporter::new();
+        let importer = RemminaImporter::new().with_password_import(false);
         let mut group_map = HashMap::new();
         let content = r"
 [remmina]
@@ -790,7 +792,7 @@ username=admin
 
     #[test]
     fn test_parse_rdp_connection() {
-        let importer = RemminaImporter::new();
+        let importer = RemminaImporter::new().with_password_import(false);
         let mut group_map = HashMap::new();
         let content = r"
 [remmina]
@@ -817,7 +819,7 @@ colordepth=32
 
     #[test]
     fn test_parse_vnc_connection() {
-        let importer = RemminaImporter::new();
+        let importer = RemminaImporter::new().with_password_import(false);
         let mut group_map = HashMap::new();
         let content = r"
 [remmina]
@@ -836,7 +838,7 @@ server=192.168.1.75:5901
 
     #[test]
     fn test_parse_spice_connection() {
-        let importer = RemminaImporter::new();
+        let importer = RemminaImporter::new().with_password_import(false);
         let mut group_map = HashMap::new();
         let content = r"
 [remmina]
@@ -855,7 +857,7 @@ server=192.168.1.100:5900
 
     #[test]
     fn test_parse_with_group() {
-        let importer = RemminaImporter::new();
+        let importer = RemminaImporter::new().with_password_import(false);
         let mut group_map = HashMap::new();
         let content = r"
 [remmina]
@@ -876,7 +878,7 @@ group=Production
 
     #[test]
     fn test_parse_with_nested_group() {
-        let importer = RemminaImporter::new();
+        let importer = RemminaImporter::new().with_password_import(false);
         let mut group_map = HashMap::new();
         let content = r"
 [remmina]
@@ -940,7 +942,7 @@ protocol=SSH
 
     #[test]
     fn test_parse_name_with_trailing_escape() {
-        let importer = RemminaImporter::new();
+        let importer = RemminaImporter::new().with_password_import(false);
         let mut group_map = HashMap::new();
         // Remmina files can have literal \n at end of name values
         let content = r"
@@ -964,7 +966,7 @@ username=Administrator
 
     #[test]
     fn test_shared_group_map() {
-        let importer = RemminaImporter::new();
+        let importer = RemminaImporter::new().with_password_import(false);
         let mut group_map = HashMap::new();
 
         // First file

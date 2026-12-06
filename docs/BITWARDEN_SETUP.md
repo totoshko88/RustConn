@@ -15,12 +15,12 @@ This guide covers configuring Bitwarden CLI as a secret backend in RustConn for 
 The easiest way to install `bw` inside the sandbox:
 
 1. Open RustConn
-2. Go to Menu → **Components...**
-3. Find **Bitwarden CLI** in the Password Manager section
+2. Go to Menu → **Components**
+3. Find **Bitwarden CLI** in the **Password Manager CLIs** group
 4. Click **Install**
 5. Wait for download and verification to complete
 
-The CLI is installed to `~/.var/app/io.github.totoshko88.RustConn/cli/bitwarden/bw` (Flatpak) or `~/snap/rustconn/current/cli/bitwarden/bw` (Snap) and is automatically detected by RustConn.
+The CLI is installed to `~/.var/app/io.github.totoshko88.RustConn/cli/bitwarden/bw` (Flatpak) or `~/snap/rustconn/current/cli/bitwarden/bw` (Snap) and is automatically detected by RustConn. RustConn downloads it for x86_64 only, so on an ARM64 (aarch64) machine the dialog has no Bitwarden CLI row.
 
 > **Important:** Installing `bw` on the host system (e.g. via `npm install -g @bitwarden/cli`) does NOT make it available inside the sandbox. You must install it through the Components dialog or place the binary manually in the path above.
 
@@ -45,7 +45,9 @@ Verify installation:
 bw --version
 ```
 
-RustConn looks for `bw` on its `PATH` and in a few fixed places such as `/usr/local/bin` and `/snap/bin`. An application started from the desktop does not read `~/.bashrc`, so a `bw` that only your shell can see (a custom npm prefix, for example) may not be found. If **Settings → Secrets** reports it missing, put `bw` in `/usr/local/bin`.
+On x86_64 Linux, Menu → **Components** can also install it, into `~/.local/share/rustconn/cli/bitwarden/bw`. The dialog asks first and shows the download URL, version, size and checksum status, and a `bw` installed on the system is used instead when there is one.
+
+RustConn looks for `bw` on its `PATH`, in `/snap/bin` and `/usr/local/bin`, and then in `~/bin`, `~/.local/bin` and `~/.cargo/bin` (on macOS also in the Homebrew directories). An application started from the desktop does not read `~/.bashrc`, so a `bw` that only your shell can see (a custom npm prefix, for example) may not be found. If **Settings → Secrets** reports it missing, put `bw`, or a symbolic link to it, in `/usr/local/bin` or `~/.local/bin`.
 
 ## Where the CLI keeps its login state
 
@@ -149,7 +151,7 @@ BITWARDENCLI_APPDATA_DIR="$HOME/.var/app/io.github.totoshko88.RustConn/config/Bi
 
 ### Snap
 
-A Local Shell tab runs inside the same confinement as the application, so it shares the state directory and needs none of the above. Open one (Ctrl+T, or set the startup action to Local Shell) and run the login commands there. RustConn puts the Components install directory on that shell's `PATH`, so a bare `bw` normally resolves; if your shell profile rebuilds `PATH` and it does not, use the absolute path:
+A Local Shell tab runs inside the same confinement as the application, so it shares the state directory and needs none of the above. Open one (Ctrl+Shift+T, or set the startup action to Local Shell) and run the login commands there. RustConn puts the Components install directory on that shell's `PATH`, so a bare `bw` normally resolves; if your shell profile rebuilds `PATH` and it does not, use the absolute path:
 
 ```bash
 ~/snap/rustconn/current/cli/bitwarden/bw login
@@ -187,20 +189,19 @@ That is worth knowing about, not worth doing routinely. A terminal `bw unlock` i
 | **Unlocked** | Ready. |
 | **Locked** | Logged in, but the vault needs your master password — use **Unlock** below. |
 | **Not logged in** | No account in the state directory RustConn reads. Go back to [Step 2](#step-2-log-in-to-bitwarden); under Flatpak this is almost always the state-directory split. |
-| **Not installed** | No `bw` binary found. Install it via Menu → Components. |
+| **Not installed** | No `bw` binary found. Install it as in [Step 1](#step-1-install-bitwarden-cli). |
 
-If you select Bitwarden while Status is anything but Unlocked or Locked, a banner appears under the header bar after you close Settings, naming the backend and what is missing. It is not a refusal — you can configure ahead of a login — but the choice is no longer accepted in silence.
+If you select Bitwarden while Status is anything but **Unlocked**, a banner appears under the header bar after you close Settings, naming the backend and what is missing — for example *Bitwarden is selected, but it cannot store passwords yet: Locked.* RustConn checks again at every start. It is not a refusal — you can configure ahead of a login — but the choice is no longer accepted in silence.
 
 Unlocking happens here too — that is [Step 3](#step-3-unlock-the-vault). The status shown reflects the state directory RustConn itself uses, which under Flatpak is not the one a host terminal reports; if it says **Not logged in** after a login you believe succeeded, see [Unlock reports "Not logged in"](#unlock-reports-not-logged-in-but-bw-unlock-works-in-a-terminal-flatpak) in Troubleshooting.
 
 ### Save master password (optional, recommended)
 
-To enable automatic vault unlock on startup, choose one option:
+To unlock the vault automatically on startup, set **Save master password** in the Bitwarden group to one of:
 
-- **Save to system keyring** (recommended) — stores the master password in GNOME Keyring / KDE Wallet via `secret-tool`. Requires `libsecret-tools` package (bundled in Flatpak).
-- **Save password (encrypted)** — stores the master password encrypted with AES-256-GCM + Argon2id in RustConn settings, tied to a machine-specific key.
-
-Only one option can be active at a time.
+- **System keyring (recommended)** — stores the master password in the Secret Service (GNOME Keyring, KDE Wallet), which RustConn reaches itself, without `secret-tool`; on macOS, in the login Keychain. The choice is accepted when the keyring answers RustConn's check; when it does not, the row goes back to the previous choice — see [Troubleshooting](#no-keyring-service-responding).
+- **Encrypted file (machine-specific)** — stores the master password in RustConn's settings, encrypted with AES-256-GCM under a key derived (Argon2id) from a key tied to this machine.
+- **Don't save** — the default. Enter the master password and press **Unlock** after each start.
 
 ### API key authentication (optional)
 
@@ -208,7 +209,14 @@ For accounts with FIDO2/Duo 2FA:
 
 1. Enable **Use API key authentication** in the Bitwarden section
 2. Enter **Client ID** and **Client Secret**
-3. RustConn will use API key login when the vault session expires
+3. When the CLI has no account logged in, RustConn logs in with the key before it unlocks the vault — at startup and when a connection needs the vault. The key only logs in: unlocking still takes the master password, so save that as well.
+
+### Read-only mode and Search from vault root (optional)
+
+Both are off by default.
+
+- **Read-only mode** blocks every write to the vault: RustConn reads passwords from Bitwarden but does not save, change or delete any.
+- **Search from vault root** lets a connection read a password from an entry outside the `RustConn` folder when its own item is missing: an entry titled with the connection's name or host (case does not matter), or, failing that, the only entry whose login URI points at the connection's host. Saving still writes the connection's own item in the `RustConn` folder and never touches the entry found this way.
 
 ### Also read from the encrypted file (optional)
 
@@ -229,23 +237,25 @@ With **Keep the CLI running (faster)** on, RustConn instead starts one `bw serve
 | Unlock | ~13 s | ~1 s |
 | Retrieve a password from the vault root (56-item vault) | a full vault load per call | under a second |
 
+Every RustConn package is built with this transport, the `bitwarden-serve` feature. A build of your own without it still shows the switch, but every lookup then starts its own `bw` ([BUILD.md](BUILD.md#rustconn-gui)).
+
 The switch is **off by default** because of what makes it fast. That one `bw serve` process holds the unlocked vault in its memory for as long as the vault stays unlocked, and it answers requests over a local loopback socket on this computer. With the switch off, the decrypted vault exists only for the few seconds a single `bw` call runs. Turn it on if you trust the local machine and want the speed; leave it off if you would rather not have an unlocked vault resident in a long-lived process.
 
 What you can rely on either way:
 
 - **A lookup never fails for want of it.** If the installed CLI is too old to provide `bw serve`, or the process stops answering, RustConn falls back to spawning `bw` per call on its own, and the lookup goes through at the old speed.
-- **The vault does not outlive the session.** Locking the vault or logging out shuts the `bw serve` process down, taking the unlocked vault in its memory with it.
+- **The vault does not outlive RustConn.** Quitting stops the `bw serve` process, and the unlocked vault in its memory with it: an ordinary quit, the end of the desktop session, `kill`, or Ctrl+C in the terminal RustConn was started from. Settings has no **Lock** button, so until then the process runs as long as RustConn does, unless the screen locks or the computer suspends (below), you turn the switch off, or you choose another secret backend. Closing Settings with the switch off, or with a backend other than Bitwarden chosen, stops the process at once, or as soon as a lookup it is busy with finishes. The switch counts only while Bitwarden is the preferred backend: with another backend chosen, a connection whose password is kept in Bitwarden is looked up with one `bw` per call and does not start the process again. With the switch off, lookups go back to one `bw` per call.
 - **The vault is not kept running while you are away.** When the screen locks or the computer suspends, RustConn stops the `bw serve` process as well. Nothing asks for the master password afterwards: RustConn keeps the session key, just as it does with the switch off, and the next lookup starts a fresh `bw serve`, so only that first lookup is slower. A process busy with a lookup at that moment is stopped as soon as the lookup finishes. This uses the same screen-lock and suspend signals as the SSH key cleanup: the Flatpak sees them only after the opt-in in [INSTALL.md](INSTALL.md#optional-remove-rustconns-ssh-keys-on-screen-lock-and-suspend), and the Snap sees a screen lock but not a suspend.
 - **Secrets stay off the command line.** When the CLI is kept running, the master password and the items being saved travel in the request body sent to `bw serve`, not as command-line arguments, so they do not show up in a process listing.
 
 ## Step 5: Store connection passwords
 
-1. Edit a connection (Ctrl+E or double-click → Edit)
-2. In the password field, set the source to **Vault**
-3. Enter the password and click **Save**
+1. Edit a connection (select it and press Ctrl+E, or right-click → **Edit**)
+2. Set **Password Source** to **Vault**
+3. Enter the password in **Value** and click **Save**
 4. The password is stored in your Bitwarden vault under a "RustConn" folder
 
-To load an existing password from the vault, click the folder icon next to the password field.
+To load an existing password from the vault, click the folder icon (**Load credentials from vault**) in the **Value** row.
 
 ## Troubleshooting
 
@@ -261,7 +271,7 @@ The `bw` binary is not found in PATH.
 The **Unlock** button in Settings → Secrets appears to do nothing, or the label beside it turns to **Not logged in**. With `RUST_LOG=debug` the log line reads:
 
 ```
-WARN rustconn::dialogs::settings::secrets_tab: Bitwarden GUI: unlock failed raw_stderr=You are not logged in.
+WARN rustconn::dialogs::settings::secrets_tab: Bitwarden GUI: unlock failed raw_stderr=Failed to connect to secret backend: Failed to unlock vault: You are not logged in.
 ```
 
 Meanwhile the same `bw unlock` in a terminal — including a Local Shell tab — reports `Your vault is now unlocked!`.
@@ -278,26 +288,27 @@ The vault needs to be unlocked before RustConn can access passwords.
 
 1. Open Settings → Secrets
 2. Enter master password and click **Unlock**
-3. Or enable "Save to system keyring" for automatic unlock on startup
+3. Or set **Save master password** to **System keyring (recommended)** or **Encrypted file (machine-specific)** for automatic unlock on startup
 
 If **Unlock** reports `Not logged in` rather than `Invalid password`, the vault is not locked — nothing is logged in to it. See the entry above.
 
-### "secret-tool not found, cannot use system keyring"
+### "No keyring service responding"
 
-The `libsecret-tools` package is not installed.
+Settings → Secrets shows this next to **Unlock** when you set **Save master password** to **System keyring (recommended)** and no keyring answered RustConn's check — on Linux the Secret Service, on macOS the Keychain — and it puts the previous choice back. A keyring choice saved earlier stays as it is and shows the same warning. The log line is `system keyring did not answer, cannot store the secret there`. The `secret-tool` program plays no part: RustConn talks to the Secret Service itself.
 
-- **Flatpak:** `secret-tool` is bundled — this should not happen. Report a bug.
-- **Debian/Ubuntu:** `sudo apt install libsecret-tools`
-- **Fedora:** `sudo dnf install libsecret`
-- **Arch:** `sudo pacman -S libsecret`
+- **Linux:** start a Secret Service provider and unlock it — GNOME Keyring (`gnome-keyring`), or KDE Wallet with its Secret Service integration enabled.
+- **Flatpak:** the sandbox reaches the Secret Service of your desktop session, so the provider has to run on the host.
+- **Snap:** connect the interface: `sudo snap connect rustconn:password-manager-service`.
+- Without a keyring, choose **Encrypted file (machine-specific)** instead.
+
+Close Settings and open it again to repeat the check; for up to 30 seconds after the last check, Settings shows the earlier answer.
 
 ### Vault shows "unlocked" in UI but operations fail
 
-This can happen when the UI session state and the backend session state are out of sync. Try:
+RustConn trusts the session key it holds, so the page keeps showing **Unlocked** after that session was ended outside RustConn — by `bw lock` or `bw logout` against the same state directory, for example. Lookups then fail until RustConn gets a fresh session:
 
-1. Click **Lock** in Settings → Secrets
-2. Click **Unlock** again with your master password
-3. If the problem persists, restart RustConn
+1. Enter your master password in Settings → Secrets and click **Unlock** (with the master password saved in the keyring, an empty field uses the saved one)
+2. If the problem persists, restart RustConn
 
 ### Self-hosted server not connecting
 
@@ -323,8 +334,8 @@ Under Flatpak, `bw config server` is subject to the same state-directory split a
 If auto-unlock from keyring fails on startup:
 
 1. Check that a Secret Service provider is running (GNOME Keyring, KDE Wallet)
-2. Verify `secret-tool` works: `secret-tool search application rustconn`
-3. Re-save the master password: Settings → Secrets → toggle "Save to system keyring" off and on
+2. Verify the keyring answers: `secret-tool search application rustconn` lists the items RustConn stored
+3. Re-save the master password: in Settings → Secrets, with **Save master password** on **System keyring (recommended)**, type the master password into **Master Password** and click **Unlock**; a successful unlock stores it again
 4. If using encrypted settings storage instead of keyring, the password is tied to the machine — it will not work after OS reinstall or major system changes
 
 ### API key login fails

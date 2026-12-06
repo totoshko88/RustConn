@@ -3,21 +3,78 @@ use super::{
     ProgressCallback,
 };
 
-/// Download file with progress reporting
+/// Largest artifact a download may write to disk.
+///
+/// Registry components are at most a few hundred MB installed; 512 MiB is
+/// above any real artifact and still bounds what a hostile or broken server
+/// can make the app write. `Content-Length` is only a hint: the streamed byte
+/// count is checked against the same ceiling.
+pub(crate) const MAX_DOWNLOAD_BYTES: u64 = 512 * 1024 * 1024;
+
+/// A downloaded artifact staged in a temporary file.
+///
+/// The file is deleted when this is dropped. Callers read it once for
+/// verification/extraction; the download cap bounds that read.
+pub(super) struct DownloadedFile {
+    file: tempfile::NamedTempFile,
+}
+
+impl DownloadedFile {
+    /// Reads the staged artifact. The download cap bounds the allocation.
+    pub(super) fn into_bytes(self) -> CliDownloadResult<Vec<u8>> {
+        Ok(std::fs::read(self.file.path())?)
+    }
+}
+
+/// Which URL schemes a download accepts, redirects included.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum SchemePolicy {
+    /// `https://` only, the policy of every production download: a redirect
+    /// to `http://` would let a network attacker swap a download whose
+    /// checksum is not published (the `SkipLatest` components).
+    HttpsOnly,
+    /// Plain `http://` as well, for a test's local server. It exists only in
+    /// test builds, so no production path can choose it.
+    #[cfg(test)]
+    AllowPlainHttp,
+}
+
+/// Download file with progress reporting, over HTTPS only.
+///
+/// The body is streamed to a temporary file. The server's `Content-Length` is
+/// never used to size an allocation: a value above [`MAX_DOWNLOAD_BYTES`] is
+/// refused before the body, and the streamed bytes are counted against the
+/// same ceiling, so a missing or lying length cannot bypass it.
 pub(super) async fn download_with_progress(
     url: &str,
     progress_callback: &ProgressCallback,
     cancel_token: &DownloadCancellation,
-) -> CliDownloadResult<Vec<u8>> {
+) -> CliDownloadResult<DownloadedFile> {
+    download_with_progress_capped(
+        url,
+        SchemePolicy::HttpsOnly,
+        MAX_DOWNLOAD_BYTES,
+        progress_callback,
+        cancel_token,
+    )
+    .await
+}
+
+/// [`download_with_progress`] with the scheme policy and the size cap given.
+pub(super) async fn download_with_progress_capped(
+    url: &str,
+    scheme: SchemePolicy,
+    max_bytes: u64,
+    progress_callback: &ProgressCallback,
+    cancel_token: &DownloadCancellation,
+) -> CliDownloadResult<DownloadedFile> {
     use futures::StreamExt;
 
-    // HTTPS only, redirects included: a redirect to http:// would let a network
-    // attacker swap a download whose checksum is not published (the
-    // `SkipLatest` components). The read timeout is per chunk, so a large
-    // archive on a slow link still completes while a stalled one fails.
+    // The read timeout is per chunk, so a large archive on a slow link still
+    // completes while a stalled one fails.
     let client = reqwest::Client::builder()
+        .https_only(scheme == SchemePolicy::HttpsOnly)
         .redirect(reqwest::redirect::Policy::limited(10))
-        .https_only(true)
         .connect_timeout(std::time::Duration::from_secs(30))
         .read_timeout(std::time::Duration::from_secs(60))
         .build()
@@ -40,8 +97,14 @@ pub(super) async fn download_with_progress(
     }
 
     let total_size = response.content_length();
+    if total_size.is_some_and(|total| total > max_bytes) {
+        return Err(CliDownloadError::TooLarge { limit: max_bytes });
+    }
+
+    let mut file = tempfile::Builder::new()
+        .prefix("rustconn-download-")
+        .tempfile()?;
     let mut downloaded: u64 = 0;
-    let mut data = Vec::with_capacity(total_size.unwrap_or(1_000_000) as usize);
 
     let mut stream = response.bytes_stream();
 
@@ -53,7 +116,10 @@ pub(super) async fn download_with_progress(
 
         let chunk = chunk_result.map_err(|e| CliDownloadError::DownloadFailed(e.to_string()))?;
         downloaded += chunk.len() as u64;
-        data.extend_from_slice(&chunk);
+        if downloaded > max_bytes {
+            return Err(CliDownloadError::TooLarge { limit: max_bytes });
+        }
+        std::io::Write::write_all(&mut file, &chunk)?;
 
         if let Some(cb) = progress_callback {
             cb(DownloadProgress {
@@ -64,7 +130,8 @@ pub(super) async fn download_with_progress(
         }
     }
 
-    Ok(data)
+    std::io::Write::flush(&mut file)?;
+    Ok(DownloadedFile { file })
 }
 
 /// Verify SHA256 checksum of downloaded data
@@ -278,6 +345,97 @@ mod tests {
         assert!(matches!(
             enforce_checksum_policy(ChecksumPolicy::None, "test", b"anything"),
             Err(CliDownloadError::NoChecksum)
+        ));
+    }
+
+    /// Serves one HTTP response on a local port. A test reaches it with
+    /// [`SchemePolicy::AllowPlainHttp`] (production is HTTPS-only); the server
+    /// thread ends after one request.
+    fn serve_once(response: Vec<u8>) -> String {
+        use std::io::{Read, Write};
+
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
+        let addr = listener.local_addr().expect("addr");
+        std::thread::spawn(move || {
+            if let Ok((mut stream, _)) = listener.accept() {
+                let mut request = [0_u8; 4096];
+                let _ = stream.read(&mut request);
+                let _ = stream.write_all(&response);
+            }
+        });
+        format!("http://{addr}/artifact")
+    }
+
+    fn runtime() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .expect("runtime")
+    }
+
+    fn download(url: &str, max_bytes: u64) -> CliDownloadResult<Vec<u8>> {
+        runtime().block_on(async {
+            download_with_progress_capped(
+                url,
+                SchemePolicy::AllowPlainHttp,
+                max_bytes,
+                &None,
+                &DownloadCancellation::new(),
+            )
+            .await
+            .and_then(DownloadedFile::into_bytes)
+        })
+    }
+
+    /// The entry point every production download goes through refuses an
+    /// `http://` URL, though the server there would answer 200.
+    #[test]
+    fn the_production_download_refuses_plain_http() {
+        let url = serve_once(
+            b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\nhello".to_vec(),
+        );
+        let result = runtime().block_on(download_with_progress(
+            &url,
+            &None,
+            &DownloadCancellation::new(),
+        ));
+        assert!(
+            matches!(result, Err(CliDownloadError::DownloadFailed(_))),
+            "a plain-HTTP download was not refused"
+        );
+    }
+
+    #[test]
+    fn a_download_streams_into_a_temp_file() {
+        let url = serve_once(
+            b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\nhello".to_vec(),
+        );
+        assert_eq!(download(&url, 1024).expect("download"), b"hello");
+    }
+
+    /// The server's length is a claim, not an allocation: a body that would
+    /// exceed the ceiling is refused before it is read.
+    #[test]
+    fn a_content_length_over_the_cap_is_refused() {
+        let url = serve_once(
+            b"HTTP/1.1 200 OK\r\nContent-Length: 4096\r\nConnection: close\r\n\r\n".to_vec(),
+        );
+        assert!(matches!(
+            download(&url, 1024),
+            Err(CliDownloadError::TooLarge { limit: 1024 })
+        ));
+    }
+
+    /// A missing or lying length does not bypass the cap: the streamed bytes
+    /// are counted too.
+    #[test]
+    fn a_body_over_the_cap_is_refused_without_a_content_length() {
+        let mut response = b"HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n".to_vec();
+        response.extend(std::iter::repeat_n(b'x', 2048));
+        let url = serve_once(response);
+        assert!(matches!(
+            download(&url, 1024),
+            Err(CliDownloadError::TooLarge { limit: 1024 })
         ));
     }
 }

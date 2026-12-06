@@ -6,7 +6,7 @@
 #
 
 Name:           rustconn
-Version:        0.26.9
+Version:        0.27.0
 Release:        0
 # rpmlint caps Summary at 79 characters (summary-too-long, badness 200); the
 # protocol list belongs in %%description, which has room for all of it. Kept in
@@ -104,7 +104,9 @@ BuildRequires:  gettext-devel
 # package name (the shared library lives in `libadwaita-1-0`).
 %if 0%{?suse_version}
 Requires:       gtk4 >= 4.14
-Requires:       vte >= 0.74
+# The build floor above, pkgconfig(vte-2.91-gtk4) >= 0.76: a binary built
+# against VTE 0.76 needs at least that at run time.
+Requires:       vte >= 0.76
 Requires:       openssh-clients
 %endif
 
@@ -131,59 +133,47 @@ Recommends:     kubectl
 # See docs/INSTALL.md.
 Recommends:     libopenh264
 
+# This text is the metainfo <description>, also used in debian.control. It has
+# to hold for every build of this spec: Leap 16.0 has no WebKitGTK 6.0, so its
+# package is built without web-embedded (the detection in %%build) and opens
+# web pages in the user's web browser.
 %description
-RustConn is a modern connection manager for Linux with a GTK4/Wayland-native
-interface. Manage SSH, RDP, VNC, SPICE, MOSH, Telnet, Serial, Kubernetes, and
-Zero Trust connections from a single application. Terminals and RDP and VNC
-sessions open inside the window; SPICE sessions open in an external viewer
-(remote-viewer). Some features use other command-line tools, such as a cloud
-provider's CLI for Zero Trust connections or a password manager's client.
+RustConn is a modern connection manager for Linux. Manage SSH, SFTP, RDP,
+VNC, SPICE, MOSH, Telnet, Serial, WinRM, Web, Kubernetes, and Zero Trust
+connections from a single application. Terminals, RDP and VNC sessions open
+inside the window. Web pages open there too in packages built with the
+embedded browser, and in your web browser otherwise. SPICE sessions open in
+an external viewer (remote-viewer). Some features use other command-line
+tools, such as a cloud provider's CLI for Zero Trust connections or a
+password manager's client.
 
-Protocols (embedded Rust implementations):
-- SSH with embedded VTE terminal, split view, and scrollbar
-- RDP via IronRDP (embedded, with FreeRDP fallback)
-- VNC via vnc-rs (embedded, with TigerVNC fallback)
-- SPICE via spice-client (embedded, with remote-viewer fallback)
-- MOSH with predict mode and UDP port range
-- Telnet via external telnet client
-- Serial via picocom (RS-232/USB serial consoles)
-- Kubernetes via kubectl exec (shell access to pods)
-- Zero Trust: AWS SSM, GCP IAP, Azure Bastion, OCI Bastion,
-  Cloudflare, Teleport, Tailscale, Boundary, Hoop.dev
+Organize connections into groups and tags, split terminals side by side,
+automate tasks with expect rules, session scripts and command snippets, and
+synchronize configurations across devices via Cloud Sync. Import from
+Remmina, Asbru-CM, MobaXterm, PuTTY, mRemoteNG, Remote Desktop Manager,
+Royal TS, SSH config, Ansible inventory, CSV, RDP and Virt-Viewer files, or
+libvirt.
 
-Cloud Sync:
-- Synchronize connections via shared directories (Google Drive,
-  Syncthing, Nextcloud, Dropbox, USB)
-- Group Sync with Master/Import access model
-- Simple Sync with UUID-based merge and tombstone deletion
-
-File Transfer:
-- SFTP file browser via Midnight Commander with split-panel navigation
-
-Organization:
-- Groups, tags, templates, and smart folders
-- Connection history and statistics
-- Session logging and recording
-- Tab Overview, Tab Pinning, and Tab Switcher
-
-Import/Export:
-- Asbru-CM, Remmina, SSH config, Ansible inventory, CSV
-- Royal TS, MobaXterm, RDP files, libvirt, native format (.rcn)
-
-Security:
-- KeePassXC (KDBX files and proxy)
-- System keyring (GNOME Keyring / KDE Wallet)
-- Bitwarden CLI
-- 1Password CLI
-- Passbolt CLI
-- Pass (passwordstore.org)
-
-Productivity:
-- Split terminals with multi-panel layouts
-- Command snippets and cluster broadcast
-- Custom terminal themes and per-connection color overrides
-- Remote host monitoring (CPU, memory, disk, network)
-- Wake-on-LAN with auto-connect
+- SSH, MOSH, Telnet, Serial, and Kubernetes terminals with scrollbar and
+  font zoom
+- Embedded RDP and VNC sessions with external client fallback, and SPICE
+  through remote-viewer
+- Zero Trust tunnels: AWS SSM, GCP IAP, Azure Bastion, Cloudflare, Teleport,
+  Tailscale, and more
+- Cloud Sync via shared directories (Google Drive, Syncthing, Nextcloud,
+  Dropbox)
+- Tab Overview, Tab Pinning, Split View, and cluster commands for managing
+  many sessions
+- Credential storage via KeePassXC, the system keyring (GNOME Keyring, KDE
+  Wallet), Bitwarden, 1Password, Proton Pass, Passbolt, Pass, or an
+  encrypted file
+- SFTP in your file manager or in Midnight Commander, and remote host
+  monitoring
+- Web connections, with an optional SOCKS5 proxy or SSH tunnel
+- WinRM sessions, and Run Local Script to run a script from your computer on
+  several SSH and WinRM hosts
+- Session recording, text highlighting, Wake-on-LAN, and custom terminal
+  themes
 
 %prep
 %autosetup -a1 -n %{name}-%{version}
@@ -257,10 +247,16 @@ GTK_VERSION=$(pkg-config --modversion gtk4 2>/dev/null)
 ADW_VERSION=$(pkg-config --modversion libadwaita-1 2>/dev/null)
 VTE_VERSION=$(pkg-config --modversion vte-2.91-gtk4 2>/dev/null)
 
-# Everything from `default` except web-embedded, which is detected below.
-FEATURES="tray,system-keyring,vnc-embedded,rdp-embedded,gfx-h264,rdp-audio,rd-gateway,wayland-native"
+# Everything from `default` in rustconn/Cargo.toml except web-embedded, which is
+# detected below. Written out by hand, as is BASE_FEATURES in debian.rules, so a
+# feature added to `default` has to be added to both: bitwarden-serve joined
+# `default` in 0.24.5 and was missing here until 0.27.0, so the Settings >
+# Secrets switch "Keep the CLI running" did nothing in any OBS package.
+FEATURES="tray,system-keyring,vnc-embedded,rdp-embedded,gfx-h264,rdp-audio,rd-gateway,wayland-native,bitwarden-serve"
 
-if pkg-config --atleast-version=1.8 libadwaita-1 2>/dev/null; then
+if pkg-config --atleast-version=1.10 libadwaita-1 2>/dev/null; then
+    FEATURES="$FEATURES,adw-1-10"
+elif pkg-config --atleast-version=1.8 libadwaita-1 2>/dev/null; then
     FEATURES="$FEATURES,adw-1-8"
 elif pkg-config --atleast-version=1.7 libadwaita-1 2>/dev/null; then
     FEATURES="$FEATURES,adw-1-7"
@@ -271,7 +267,9 @@ fi
 # GTK: a newer library's runtime behaviour arrives with the link and needs no
 # feature at all. What the feature buys is access to API added in that version,
 # and deprecation warnings for what it retired.
-if pkg-config --atleast-version=4.22 gtk4 2>/dev/null; then
+if pkg-config --atleast-version=4.24 gtk4 2>/dev/null; then
+    FEATURES="$FEATURES,gtk-4-24"
+elif pkg-config --atleast-version=4.22 gtk4 2>/dev/null; then
     FEATURES="$FEATURES,gtk-4-22"
 elif pkg-config --atleast-version=4.20 gtk4 2>/dev/null; then
     FEATURES="$FEATURES,gtk-4-20"
@@ -282,7 +280,9 @@ fi
 # VTE termprops, and with them the Command monitoring mode. Below 0.78
 # system-deps fails inside the build script rather than in the dependency
 # solver, which is a much less obvious error than a resolver conflict.
-if pkg-config --atleast-version=0.78 vte-2.91-gtk4 2>/dev/null; then
+if pkg-config --atleast-version=0.84 vte-2.91-gtk4 2>/dev/null; then
+    FEATURES="$FEATURES,vte-0-84"
+elif pkg-config --atleast-version=0.78 vte-2.91-gtk4 2>/dev/null; then
     FEATURES="$FEATURES,vte-0-78"
 fi
 
@@ -395,6 +395,13 @@ done
 %{_datadir}/icons/hicolor/*/apps/io.github.totoshko88.RustConn.*
 
 %changelog
+* Sun Dec 06 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.0-0
+- Version bump to 0.27.0
+- Added: telnet://, vnc:// and rdp:// links open Quick Connect with the protocol, host, port and user name filled in (#487); Settings > Components marks the downloads that are not checked against a SHA256 hash; managed CLI installs on native Linux (Teleport, Boundary, Hoop.dev, Bitwarden CLI, Proton Pass CLI, kubectl, and TigerVNC on x86_64); rustconn-core gains a component registry and shell_escape::try_escape_path; rustconn-cli add --print-id, group delete --cascade [--force] and test --group
+- Fixed: the embedded RDP client keeps a slow Windows sign-in instead of dropping it at 15 s; a failed external FreeRDP no longer shows as connected and macOS prefers SDL FreeRDP; a Kubernetes temporary pod gets a unique name; an SSH connection that still asks for a password no longer shows as connected after OpenSSH's post-quantum notice; rustconn --shell, --connect and opening an .rdp or .vv file work, also while RustConn is running (#64), and opening an .rdp file again reuses the connection it saved; Quit, Ctrl+Q, the tray's Quit, a logout and kill save the sessions for the next start and run the shutdown steps; rustconn-cli import keeps a group whose name is already taken, and rustconn-cli no longer undoes what was saved elsewhere while a command ran; Backspace at a password prompt erases a whole non-ASCII character; dead keys and IBus or Fcitx input work in the Proton Pass sign-in terminal; managed CLI downloads are size-capped, cannot write outside their directory and keep the installed version when an update fails; the Bitwarden CLI is stopped on quit and when it is no longer used; the TFTP server, Open Browser via Tunnel and component installs no longer freeze the window; translations no longer repeat a sentence; the View Only eye and clicks beside the session toolbars work in every embedded RDP and VNC session (PR #485, PR #488, @asgitcode-tech); clients in ~/bin, ~/.local/bin and ~/.cargo/bin are found; a missing Telnet or VNC client is reported with install advice
+- Changed: the RDP and VNC session toolbars are one HIG-style bar that no longer covers the remote window's controls or clips at the edge; Debug Logging moved to Settings > Terminal > Diagnostics; Batch Edit and Move to Group are in-window dialogs; searching a large list is about five times faster; quitting no longer waits for a hung SSH ControlMaster socket and a silent agent one after the other; the idle application wakes up about a third as often
+- Documentation: the user, CLI, architecture, packaging and integration guides match the 0.27.0 code and packages
+- Dependencies: semver-compatible Cargo.lock updates; tray-icon 0.27 -> 0.28; rustls 0.23.46 -> 0.23.48, anstyle-query and anstyle-wincon updated; Flatpak VTE 0.84.1 -> 0.84.3, fast_float 8.3.3 -> 8.4.0, waypipe 0.11.2 -> 0.11.3
 * Tue Dec 01 2026 Anton Isaiev <totoshko88@gmail.com> - 0.26.9-0
 - Version bump to 0.26.9
 - Added: Run Local Script runs .rsc session scripts on many hosts, picks hosts and scripts in the window, keeps one output file per host and re-runs the hosts that did not succeed (PR #476, @shafiev); an RDP connection can be saved as View Only (PR #481, @asgitcode-tech); Settings > Clients lists evil-winrm; Ctrl+Alt+S opens Tools > Scripts

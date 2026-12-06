@@ -55,7 +55,9 @@ struct ActiveQuic {
 /// the GUI thread's thread-local runtime; this one lives for the process.
 static QUIC_RUNTIME: OnceLock<Result<tokio::runtime::Runtime, String>> = OnceLock::new();
 
-fn quic_runtime() -> Result<&'static tokio::runtime::Runtime, String> {
+/// The process-wide runtime of [`QUIC_RUNTIME`]. The HTTP relay and the TFTP
+/// server run on it too, since they also outlive the call that starts them.
+pub(super) fn quic_runtime() -> Result<&'static tokio::runtime::Runtime, String> {
     QUIC_RUNTIME
         .get_or_init(|| tokio::runtime::Runtime::new().map_err(|e| e.to_string()))
         .as_ref()
@@ -94,7 +96,7 @@ pub(super) fn start_sharing(
         .close_response("cancel")
         .build();
     dialog.add_response("cancel", &i18n("Cancel"));
-    dialog.add_response("start", &i18n("Start sharing"));
+    dialog.add_response("start", &i18n("Start Sharing"));
     dialog.set_response_appearance("start", adw::ResponseAppearance::Suggested);
 
     let win = window.downgrade();
@@ -252,8 +254,8 @@ fn present_http_share(
         .default_response("close")
         .close_response("close")
         .build();
-    dialog.add_response("copy", &i18n("Copy link"));
-    dialog.add_response("stop", &i18n("Stop sharing"));
+    dialog.add_response("copy", &i18n("Copy Link"));
+    dialog.add_response("stop", &i18n("Stop Sharing"));
     dialog.set_response_appearance("stop", adw::ResponseAppearance::Destructive);
     dialog.add_response("close", &i18n("Close"));
     let win = window.downgrade();
@@ -615,8 +617,8 @@ fn build_quic_share_dialog(
         .default_response("close")
         .close_response("close")
         .build();
-    dialog.add_response("copy", &i18n("Copy link"));
-    dialog.add_response("stop", &i18n("Stop sharing"));
+    dialog.add_response("copy", &i18n("Copy Link"));
+    dialog.add_response("stop", &i18n("Stop Sharing"));
     dialog.add_response("close", &i18n("Close"));
     dialog.set_response_appearance("copy", adw::ResponseAppearance::Suggested);
     dialog.set_response_appearance("stop", adw::ResponseAppearance::Destructive);

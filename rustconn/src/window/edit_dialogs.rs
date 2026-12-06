@@ -135,9 +135,15 @@ pub fn edit_connection_by_id(
     {
         let state_ref = state.borrow();
         if let Some(group_id) = conn.group_id {
-            // Walk up to root group to check sync_mode
+            // Walk up to root group to check sync_mode. A cycle of parents,
+            // which the sidebar shows (see `tree_order`), has no root and ends
+            // the walk at the first group seen twice.
+            let mut seen = std::collections::HashSet::new();
             let mut current_id = Some(group_id);
             while let Some(gid) = current_id {
+                if !seen.insert(gid) {
+                    break;
+                }
                 if let Some(group) = state_ref.get_group(gid) {
                     if group.parent_id.is_none() {
                         // Root group found — check sync_mode
@@ -556,8 +562,17 @@ pub fn show_quick_connect_dialog(
         sidebar,
         Some(state),
         history,
+        None,
     );
 }
+
+/// The protocols of Quick Connect's protocol dropdown, in its order.
+const QUICK_CONNECT_PROTOCOLS: [rustconn_core::models::ProtocolType; 4] = [
+    rustconn_core::models::ProtocolType::Ssh,
+    rustconn_core::models::ProtocolType::Rdp,
+    rustconn_core::models::ProtocolType::Vnc,
+    rustconn_core::models::ProtocolType::Telnet,
+];
 
 /// Parameters for a quick connect session
 struct QuickConnectParams {
@@ -567,13 +582,25 @@ struct QuickConnectParams {
     password: Option<secrecy::SecretString>,
 }
 
-/// Starts a quick Telnet connection
+/// Starts a quick Telnet connection, returning its session unless the client
+/// is missing and the user was sent to install it.
 fn start_quick_telnet(
     notebook: &SharedNotebook,
     state: Option<&SharedAppState>,
     params: &QuickConnectParams,
     terminal_settings: &rustconn_core::config::TerminalSettings,
-) {
+) -> Option<Uuid> {
+    // A quick connection has no sidebar row or history record. If telnet is
+    // missing, show the same prompt as the saved-connection path before
+    // creating a tab that would only carry the spawn failure. The dialog is
+    // parented to the main window, not the quick-connect dialog, which closes
+    // right after this returns. No dialog means the old spawn failure.
+    if !rustconn_core::which::is_available("telnet")
+        && crate::dialogs::present_missing_client(notebook.widget(), "telnet")
+    {
+        return None;
+    }
+
     let session_id = notebook.create_terminal_tab_with_settings(
         Uuid::nil(),
         &format!("Quick: {}", params.host),
@@ -596,6 +623,7 @@ fn start_quick_telnet(
         rustconn_core::models::BackspaceSends::Automatic,
         rustconn_core::models::DeleteSends::Automatic,
     );
+    Some(session_id)
 }
 
 /// Starts a quick SSH connection
@@ -604,7 +632,7 @@ fn start_quick_ssh(
     state: Option<&SharedAppState>,
     params: &QuickConnectParams,
     terminal_settings: &rustconn_core::config::TerminalSettings,
-) {
+) -> Option<Uuid> {
     let session_id = notebook.create_terminal_tab_with_settings(
         Uuid::nil(),
         &format!("Quick: {}", params.host),
@@ -631,6 +659,7 @@ fn start_quick_ssh(
         None,
         false,
     );
+    Some(session_id)
 }
 
 /// Starts a quick RDP connection
@@ -639,7 +668,7 @@ fn start_quick_rdp(
     split_view: &SharedSplitView,
     sidebar: &SharedSidebar,
     params: &QuickConnectParams,
-) {
+) -> Option<Uuid> {
     let embedded_widget = EmbeddedRdpWidget::new();
 
     let mut embedded_config = EmbeddedRdpConfig::new(&params.host)
@@ -704,6 +733,7 @@ fn start_quick_rdp(
     split_view.widget().set_vexpand(false);
     notebook.widget().set_vexpand(true);
     notebook.show_tab_view_content();
+    Some(session_id)
 }
 
 /// Starts a quick VNC connection
@@ -712,7 +742,7 @@ fn start_quick_vnc(
     split_view: &SharedSplitView,
     sidebar: &SharedSidebar,
     params: &QuickConnectParams,
-) {
+) -> Option<Uuid> {
     let session_id = notebook.create_vnc_session_tab_with_host(
         Uuid::nil(),
         &format!("Quick: {}", params.host),
@@ -769,9 +799,13 @@ fn start_quick_vnc(
     split_view.widget().set_vexpand(false);
     notebook.widget().set_vexpand(true);
     notebook.show_tab_view_content();
+    Some(session_id)
 }
 
-/// Shows the quick connect dialog with optional state for template access
+/// Shows the quick connect dialog with optional state for template access.
+///
+/// `prefill` is a link the dialog is filled in from (issue #487); the user
+/// still has to press Connect.
 pub fn show_quick_connect_dialog_with_state(
     window: &gtk4::Window,
     notebook: SharedNotebook,
@@ -779,6 +813,7 @@ pub fn show_quick_connect_dialog_with_state(
     sidebar: SharedSidebar,
     state: Option<&SharedAppState>,
     history: super::types::SharedQuickConnectHistory,
+    prefill: Option<&rustconn_core::connection_link::ConnectionLink>,
 ) {
     // Collect templates if state is available
     let templates: Vec<rustconn_core::models::ConnectionTemplate> = state
@@ -1049,6 +1084,21 @@ pub fn show_quick_connect_dialog_with_state(
         *port_manually_changed_clone.borrow_mut() = false;
     });
 
+    // A link (issue #487) fills the form in for the user to check, and nothing
+    // connects until Connect is pressed. After the protocol handler above, so
+    // the link's port replaces the default that picking the protocol sets. A
+    // password is never in a link: the field stays empty.
+    if let Some(link) = prefill {
+        let index = QUICK_CONNECT_PROTOCOLS
+            .iter()
+            .position(|protocol| *protocol == link.protocol())
+            .unwrap_or_default();
+        protocol_dropdown.set_selected(index as u32);
+        host_entry.set_text(link.host());
+        port_spin.set_value(f64::from(link.port()));
+        user_entry.set_text(link.username().unwrap_or_default());
+    }
+
     // Connect quick connect button
     let window_clone = quick_dialog.clone();
     let host_clone = host_entry;
@@ -1115,12 +1165,20 @@ pub fn show_quick_connect_dialog_with_state(
         };
 
         let state = state_for_connect.as_ref();
-        match protocol_idx {
+        let session = match protocol_idx {
             0 => start_quick_ssh(&notebook, state, &params, &terminal_settings),
             1 => start_quick_rdp(&notebook, &split_view, &sidebar, &params),
             2 => start_quick_vnc(&notebook, &split_view, &sidebar, &params),
             3 => start_quick_telnet(&notebook, state, &params, &terminal_settings),
             _ => start_quick_ssh(&notebook, state, &params, &terminal_settings),
+        };
+        // So a link to the same endpoint focuses this tab (issue #487).
+        if let Some(session_id) = session {
+            let protocol = QUICK_CONNECT_PROTOCOLS
+                .get(protocol_idx as usize)
+                .copied()
+                .unwrap_or(rustconn_core::models::ProtocolType::Ssh);
+            super::types::record_quick_session(session_id, protocol, &params.host, params.port);
         }
 
         window_clone.close();

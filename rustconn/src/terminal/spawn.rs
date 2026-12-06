@@ -157,51 +157,49 @@ impl TerminalNotebook {
             cb(connection_id);
         }
 
-        if let Some(page) = self.sessions.borrow().get(&session_id) {
-            page.set_indicator_icon(Some(&gio::ThemedIcon::new("network-offline-symbolic")));
-            page.set_indicator_tooltip(&i18n("Session disconnected"));
-            page.set_indicator_activatable(false);
+        // A spawn failure leaves the session disconnected: the canonical mark
+        // updates the state set and recomputes the indicator from it.
+        self.mark_tab_disconnected(session_id);
+        if let Some(page) = self.sessions.borrow().get(&session_id)
+            && let Ok(outer) = page.child().downcast::<GtkBox>()
+            && let Some(inner) = outer.first_child()
+            && let Ok(container) = inner.downcast::<GtkBox>()
+        {
+            let connection_id = self
+                .session_info
+                .borrow()
+                .get(&session_id)
+                .map_or_else(Uuid::nil, |i| i.connection_id);
 
-            if let Ok(outer) = page.child().downcast::<GtkBox>()
-                && let Some(inner) = outer.first_child()
-                && let Ok(container) = inner.downcast::<GtkBox>()
-            {
-                let connection_id = self
-                    .session_info
-                    .borrow()
-                    .get(&session_id)
-                    .map_or_else(Uuid::nil, |i| i.connection_id);
+            let banner = GtkBox::new(Orientation::Horizontal, 6);
+            banner.set_margin_start(12);
+            banner.set_margin_end(12);
+            banner.set_margin_top(6);
+            banner.set_margin_bottom(6);
+            banner.set_halign(gtk4::Align::Center);
+            banner.set_widget_name("reconnect-banner");
 
-                let banner = GtkBox::new(Orientation::Horizontal, 6);
-                banner.set_margin_start(12);
-                banner.set_margin_end(12);
-                banner.set_margin_top(6);
-                banner.set_margin_bottom(6);
-                banner.set_halign(gtk4::Align::Center);
-                banner.set_widget_name("reconnect-banner");
+            let label = gtk4::Label::new(Some(&if not_found {
+                i18n_f("Command not found: {}", &[command_name])
+            } else {
+                i18n_f("Failed to start '{}'", &[command_name])
+            }));
+            label.add_css_class("dim-label");
 
-                let label = gtk4::Label::new(Some(&if not_found {
-                    i18n_f("Command not found: {}", &[command_name])
-                } else {
-                    i18n_f("Failed to start '{}'", &[command_name])
-                }));
-                label.add_css_class("dim-label");
+            let button = gtk4::Button::with_label(&i18n("Reconnect"));
+            button.add_css_class("suggested-action");
+            button.set_tooltip_text(Some(&i18n("Reconnect to this session")));
 
-                let button = gtk4::Button::with_label(&i18n("Reconnect"));
-                button.add_css_class("suggested-action");
-                button.set_tooltip_text(Some(&i18n("Reconnect to this session")));
+            banner.append(&label);
+            banner.append(&button);
+            container.append(&banner);
 
-                banner.append(&label);
-                banner.append(&button);
-                container.append(&banner);
-
-                let on_reconnect = self.on_reconnect.clone();
-                button.connect_clicked(move |_| {
-                    if let Some(ref cb) = *on_reconnect.borrow() {
-                        cb(session_id, connection_id);
-                    }
-                });
-            }
+            let on_reconnect = self.on_reconnect.clone();
+            button.connect_clicked(move |_| {
+                if let Some(ref cb) = *on_reconnect.borrow() {
+                    cb(session_id, connection_id);
+                }
+            });
         }
 
         let msg = if not_found {

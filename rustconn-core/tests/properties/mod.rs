@@ -49,6 +49,7 @@ mod monitoring_tests;
 mod mosh_tests;
 mod native_export_tests;
 mod password_generator_tests;
+mod placeholders_tests;
 mod port_check_tests;
 mod progress_tests;
 mod protocol_tests;

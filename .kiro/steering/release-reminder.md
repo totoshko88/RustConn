@@ -31,7 +31,7 @@ When the workspace version in `Cargo.toml` is being bumped:
    ```bash
    ./scripts/check-cli-versions.sh
    ```
-   If updates available — update `rustconn-core/src/cli_download.rs` and record in CHANGELOG.md.
+   If updates available — update the pinned versions in `rustconn-core/src/cli_download/components.rs` (the file the script reads) and record in CHANGELOG.md.
 
 ## Important
 

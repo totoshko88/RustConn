@@ -250,10 +250,10 @@ jobs:
         run: ./scripts/check-jump-host-wiring.sh
 
       # The GNOME feature ladder (libadwaita/GTK/VTE version -> feature flag) is
-      # duplicated in the Homebrew formula, build-rpm and debian.rules because the
-      # three build systems share no language. When they drift, a channel ships an
-      # old baseline silently — which has happened more than once. This asserts
-      # the version thresholds agree across all three.
+      # duplicated in the Homebrew formula, build-rpm, debian.rules and the OBS
+      # rustconn.spec because those build systems share no language. When they
+      # drift, a channel ships an old baseline silently — which has happened more
+      # than once. This asserts the version thresholds agree across all of them.
       - name: Check feature ladders agree across packaging channels
         run: ./scripts/check-feature-ladders.sh
 

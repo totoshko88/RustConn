@@ -7,7 +7,8 @@
 //! - Download progress with percentage
 //! - Cancel button for long downloads
 //! - User-friendly error messages via toast
-//! - SHA256 checksum verification for security
+//! - SHA256 verification where a hash exists; components installed without a
+//!   hash check carry an "Unverified" badge (`rustconn_core::protocol::is_unverified`)
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -19,11 +20,11 @@ use gtk4::{
 };
 use libadwaita as adw;
 use rustconn_core::cli_download::{
-    ComponentCategory, DownloadCancellation, DownloadableComponent, get_components_by_category,
-    get_installation_status, get_user_friendly_error, install_component, uninstall_component,
-    update_component,
+    ComponentCategory, DownloadCancellation, DownloadableComponent, NativeArch, NativeOs,
+    get_available_components, get_installation_status, get_user_friendly_error, install_component,
+    uninstall_component, update_component,
 };
-use rustconn_core::is_sandboxed;
+use rustconn_core::{ChecksumPolicy, can_install_here, is_sandboxed};
 
 use crate::async_utils::spawn_async;
 use crate::dialogs::widgets::dialog_pack_action;
@@ -62,10 +63,11 @@ struct ComponentRow {
 impl FlatpakComponentsDialog {
     /// Create a new components dialog
     ///
-    /// Returns `None` if not running in a sandbox (snap or Flatpak)
+    /// Returns `None` where managed installs are unavailable (native macOS
+    /// until EC-3b).
     #[must_use]
     pub fn new(parent: Option<&impl IsA<gtk4::Window>>) -> Option<Self> {
-        if !is_sandboxed() {
+        if !can_install_here() {
             return None;
         }
 
@@ -144,10 +146,15 @@ impl FlatpakComponentsDialog {
         let inner = GtkBox::new(Orientation::Vertical, 24);
 
         // Info banner
-        let info_banner = crate::toast::plain_banner(&i18n(
-            "Showing sandbox-compatible components only. \
-             Downloads are verified with SHA256 checksums.",
-        ));
+        let info_banner = crate::toast::plain_banner(&if is_sandboxed() {
+            i18n(
+                "Showing sandbox-compatible components only. Rows marked Unverified are installed without a SHA256 hash check.",
+            )
+        } else {
+            i18n(
+                "Managed components are installed in your user data directory and used only when the system tool is missing.",
+            )
+        });
         info_banner.set_revealed(true);
         inner.append(&info_banner);
 
@@ -217,12 +224,25 @@ impl FlatpakComponentsDialog {
         content
     }
 
-    /// Returns `true` if a category has any sandbox-compatible,
-    /// downloadable components to display.
+    /// Components this environment can install: the sandbox list in a sandbox,
+    /// the native allow-list on a native host.
+    fn available_components() -> Vec<&'static DownloadableComponent> {
+        let available = get_available_components();
+        if is_sandboxed() {
+            available
+                .into_iter()
+                .filter(|c| c.is_downloadable())
+                .collect()
+        } else {
+            available
+        }
+    }
+
+    /// Returns `true` if a category has any component to display.
     fn category_has_visible_components(category: ComponentCategory) -> bool {
-        get_components_by_category(category)
+        Self::available_components()
             .into_iter()
-            .any(|c| c.works_in_sandbox && c.is_downloadable())
+            .any(|c| c.category == category)
     }
 
     fn build_category_group(
@@ -236,18 +256,13 @@ impl FlatpakComponentsDialog {
             .description(description)
             .build();
 
-        let components: Vec<_> = get_components_by_category(category)
+        let components: Vec<_> = Self::available_components()
             .into_iter()
-            .filter(|c| c.works_in_sandbox)
+            .filter(|c| c.category == category)
             .collect();
         let status = get_installation_status();
 
         for component in components {
-            // Skip components that are not downloadable (e.g., FreeRDP)
-            if !component.is_downloadable() {
-                continue;
-            }
-
             let is_installed = status
                 .iter()
                 .find(|(c, _)| c.id == component.id)
@@ -269,6 +284,16 @@ impl FlatpakComponentsDialog {
             .title(component.name)
             .subtitle(component.description)
             .build();
+
+        // Installed without a hash check: say so, in words and not only in colour.
+        if rustconn_core::protocol::is_unverified(component) {
+            let badge = Label::builder()
+                .label(i18n("Unverified"))
+                .css_classes(["warning", "caption"])
+                .tooltip_text(i18n("Installed without a SHA256 hash check"))
+                .build();
+            row.add_suffix(&badge);
+        }
 
         // Size hint label
         let size_label = Label::builder()
@@ -370,17 +395,69 @@ impl FlatpakComponentsDialog {
         let rows_clone = component_rows.clone();
         action_button.connect_clicked(move |button| {
             let is_currently_installed = button.label().is_some_and(|l| l == i18n("Remove"));
+            if !is_currently_installed
+                && !is_sandboxed()
+                && let Some(window) = button.root().and_downcast::<gtk4::Window>()
+            {
+                Self::confirm_native_action(&window, component, false, rows_clone.clone());
+                return;
+            }
             Self::handle_action_click(component, is_currently_installed, false, &rows_clone);
         });
 
         // Connect update button click
         let rows_for_update = component_rows.clone();
+        let update_button_for_click = update_button.clone();
         update_button.connect_clicked(move |_| {
+            if !is_sandboxed()
+                && let Some(window) = update_button_for_click
+                    .root()
+                    .and_downcast::<gtk4::Window>()
+            {
+                Self::confirm_native_action(&window, component, true, rows_for_update.clone());
+                return;
+            }
             Self::handle_action_click(component, false, true, &rows_for_update);
         });
 
         row.add_suffix(&action_button);
         row
+    }
+
+    /// Asks before a native managed install/update. The body names the source,
+    /// version, size and checksum status; the checksum sentence is the honest
+    /// one for `Published` (same vendor, corruption not compromise).
+    fn confirm_native_action(
+        window: &gtk4::Window,
+        component: &'static DownloadableComponent,
+        is_update: bool,
+        rows: Rc<RefCell<Vec<ComponentRow>>>,
+    ) {
+        let action = if is_update {
+            i18n("Update")
+        } else {
+            i18n("Install")
+        };
+        let heading = format!("{action} {}?", component.name);
+        let build = NativeOs::current()
+            .zip(NativeArch::current())
+            .and_then(|(os, arch)| component.native_build_for(os, arch));
+        let text = native_consent_text(component, build);
+        let body = format!(
+            "{}: {}\n{}: {}\n{}: {}\n{}",
+            i18n("URL"),
+            text.url,
+            i18n("Version"),
+            text.version,
+            i18n("Size"),
+            text.size,
+            i18n(text.checksum),
+        );
+        crate::alert::show_confirm(window, &heading, &body, &action, false, move |confirmed| {
+            if confirmed {
+                Self::handle_action_click(component, false, is_update, &rows);
+            }
+        });
     }
 
     fn handle_action_click(
@@ -563,9 +640,94 @@ impl FlatpakComponentsDialog {
 
 /// Check if the external components menu should be visible.
 ///
-/// Visible in any confined sandbox (snap or Flatpak) where host CLI tools are
-/// unavailable and must be downloaded into the app's writable data dir.
+/// Visible where managed installs are available: a confined sandbox (snap or
+/// Flatpak) or native Linux (EC-3a). macOS native is EC-3b.
 #[must_use]
 pub fn should_show_flatpak_components_menu() -> bool {
-    is_sandboxed()
+    can_install_here()
+}
+
+/// What the native consent dialog says about one component.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct NativeConsentText {
+    url: String,
+    version: String,
+    size: String,
+    checksum: &'static str,
+}
+
+/// Builds the consent facts from registry data. `build` is the resolved native
+/// build, or `None` when the component has none for this host; unknown values
+/// are shown as "unknown", never invented.
+fn native_consent_text(
+    component: &DownloadableComponent,
+    build: Option<&rustconn_core::cli_download::NativeBuild>,
+) -> NativeConsentText {
+    let unknown = || "unknown".to_string();
+    NativeConsentText {
+        url: build.map_or_else(unknown, |build| build.url.to_string()),
+        version: component
+            .pinned_version
+            .map_or_else(unknown, str::to_string),
+        size: if component.size_hint.is_empty() {
+            unknown()
+        } else {
+            component.size_hint.to_string()
+        },
+        checksum: match component.checksum {
+            ChecksumPolicy::Static(_) => "Verified against a pinned SHA256 checksum.",
+            ChecksumPolicy::Published => {
+                "Checksum fetched from the vendor at install time; this catches corruption, not a compromised vendor."
+            }
+            ChecksumPolicy::SkipLatest | ChecksumPolicy::None => {
+                "Installed without a SHA256 hash check"
+            }
+        },
+    }
+}
+
+/// Never called: the checksum sentences are chosen at runtime, so make them
+/// visible to `xgettext`.
+fn _consent_markers() {
+    i18n("Verified against a pinned SHA256 checksum.");
+    i18n(
+        "Checksum fetched from the vendor at install time; this catches corruption, not a compromised vendor.",
+    );
+    i18n("Installed without a SHA256 hash check");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn consent_names_the_download_and_its_checksum_status() {
+        let kubectl = rustconn_core::cli_download::get_component("kubectl").expect("kubectl");
+        let text = native_consent_text(
+            kubectl,
+            kubectl.native_build_for(NativeOs::Linux, NativeArch::X86_64),
+        );
+        assert_eq!(text.url, "https://dl.k8s.io/release/stable.txt");
+        assert_eq!(text.version, "unknown");
+        assert_eq!(text.size, "~50 MB");
+        assert!(text.checksum.contains("corruption"));
+        assert!(text.checksum.contains("not a compromised vendor"));
+
+        let vnc = rustconn_core::cli_download::get_component("vncviewer").expect("vncviewer");
+        let text = native_consent_text(
+            vnc,
+            vnc.native_build_for(NativeOs::Linux, NativeArch::X86_64),
+        );
+        assert_eq!(text.version, "1.16.2");
+        assert!(text.checksum.contains("pinned"));
+        // No aarch64 build: the URL is unknown rather than invented.
+        assert_eq!(
+            native_consent_text(
+                vnc,
+                vnc.native_build_for(NativeOs::Linux, NativeArch::Aarch64)
+            )
+            .url,
+            "unknown"
+        );
+    }
 }

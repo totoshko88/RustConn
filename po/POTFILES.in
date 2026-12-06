@@ -22,6 +22,7 @@ rustconn/src/window/startup.rs
 rustconn/src/window/wizard.rs
 rustconn/src/window/macro_dispatch.rs
 rustconn/src/window/protocols.rs
+rustconn/src/window/local_shell.rs
 rustconn/src/window/rdp_vnc.rs
 rustconn/src/window/session_lifecycle.rs
 rustconn/src/window/session_restore.rs
@@ -109,6 +110,7 @@ rustconn/src/dialogs/settings/keybindings_tab.rs
 rustconn/src/dialogs/settings/network_tab.rs
 rustconn/src/dialogs/export.rs
 rustconn/src/dialogs/import/mod.rs
+rustconn/src/dialogs/install_client.rs
 rustconn/src/dialogs/import/sources.rs
 rustconn/src/dialogs/history.rs
 rustconn/src/dialogs/key_setup.rs
@@ -173,6 +175,7 @@ rustconn/src/terminal/tab_labels.rs
 rustconn/src/terminal/tab_lifecycle.rs
 rustconn/src/terminal/tab_menu.rs
 rustconn/src/terminal/tab_menu_hosted.rs
+rustconn/src/utils.rs
 rustconn/src/validation.rs
 rustconn/src/vault_ops.rs
 rustconn/src/detached_window.rs
@@ -182,6 +185,7 @@ rustconn/src/monitor_mode.rs
 rustconn/src/monitoring.rs
 rustconn/src/embedded.rs
 rustconn/src/embedded_rdp/mod.rs
+rustconn/src/embedded_session_toolbar.rs
 rustconn/src/embedded_toolbar_overflow.rs
 rustconn/src/embedded_rdp/autotype.rs
 rustconn/src/embedded_rdp/clipboard.rs

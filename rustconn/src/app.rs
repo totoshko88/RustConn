@@ -345,6 +345,57 @@ fn main_window() -> Option<adw::ApplicationWindow> {
     MAIN_WINDOW.with(|cell| cell.borrow().as_ref().and_then(glib::WeakRef::upgrade))
 }
 
+thread_local! {
+    /// The main window, for the launches that arrive once it is built: a
+    /// second `rustconn --shell`, a file opened from a file manager while
+    /// RustConn runs (issue #64). Dropped when the window leaves the
+    /// application and on shutdown, so like `MAIN_WINDOW` it never keeps the
+    /// window alive past its close.
+    static LAUNCH_WINDOW: RefCell<Option<Rc<MainWindow>>> = const { RefCell::new(None) };
+}
+
+/// Returns the main window a launch opens its requests on, once it is built.
+fn launch_window() -> Option<Rc<MainWindow>> {
+    LAUNCH_WINDOW.with_borrow(Clone::clone)
+}
+
+/// Opens what one launch asks for, in the primary instance (issue #64).
+///
+/// Runs for this process's own command line on the first launch, and for the
+/// command line of every later `rustconn …`, which GApplication forwards over
+/// D-Bus while RustConn runs. The launching process has already printed
+/// `--help` and `--version` and refused the errors a terminal user has to see
+/// (`answer_command_line` in `main.rs`), so what arrives here is what to open.
+/// Before the window exists the requests wait for `build_ui`; after, they open
+/// in the window at once. The window is presented inside the handler because
+/// GTK applies the activation token a launch sends only while the handler
+/// runs, and a compositor that guards focus needs it to raise the window.
+fn handle_command_line(
+    app: &adw::Application,
+    command_line: &gio::ApplicationCommandLine,
+) -> glib::ExitCode {
+    use crate::launch::Invocation;
+
+    let requests =
+        match crate::launch::parse(&command_line.arguments(), command_line.cwd().as_deref()) {
+            Ok(Invocation::Open(requests)) => requests,
+            // Answered by the launching process before its command line got here.
+            Ok(Invocation::Help | Invocation::Version) => Vec::new(),
+            Err(e) => {
+                tracing::warn!(%e, "Ignored a command line RustConn could not parse");
+                return glib::ExitCode::FAILURE;
+            }
+        };
+    if let Some(window) = launch_window() {
+        window.present();
+        window.open_launch_requests(requests);
+    } else {
+        crate::launch::set_pending(requests);
+        app.activate();
+    }
+    glib::ExitCode::SUCCESS
+}
+
 /// Whether keyboard passthrough mode is currently on (the main window's
 /// `toggle-passthrough` action state).
 pub fn passthrough_active() -> bool {
@@ -358,8 +409,8 @@ pub fn passthrough_active() -> bool {
 /// Returns the focused visible application window, for parenting a dialog.
 ///
 /// `GtkApplication::active_window` is deliberately not used: it returns any
-/// registered window, which includes a modal `adw::Window` put up by a dialog and
-/// the main window while it sits hidden in the tray. Only a visible
+/// registered window, which includes a modal `adw::Window` (network tools share,
+/// remote script, session group window) and the main window while it sits hidden in the tray. Only a visible
 /// `adw::ApplicationWindow` — the main window or a detached session window — is a
 /// sensible parent, and the focused one is where the user just pressed the
 /// shortcut (issue #236). The caller falls back to the main window.
@@ -392,9 +443,16 @@ type SharedTrayManager = Rc<RefCell<Option<TrayManager>>>;
 /// connects the activate signal to create the main window.
 #[must_use]
 pub fn create_application() -> adw::Application {
+    // The primary instance handles the arguments of every launch. With the
+    // default flags GApplication parsed them itself, knew none of them and
+    // ended the process — "Unknown option --shell", "This application can not
+    // open files." — so only `--help` and `--version`, answered in `main()`
+    // before it runs, ever worked (issue #64). With no options registered and
+    // this flag, GLib leaves the arguments alone and a second launch forwards
+    // its command line to the running instance instead of only activating it.
     let app = adw::Application::builder()
         .application_id(APP_ID)
-        .flags(gio::ApplicationFlags::default())
+        .flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE)
         .build();
 
     // Create shared tray manager (will be initialized in build_ui)
@@ -403,6 +461,21 @@ pub fn create_application() -> adw::Application {
     app.connect_activate(move |app| {
         build_ui(app, tray_manager.clone());
     });
+    app.connect_command_line(handle_command_line);
+
+    // Let go of the main window once it has left the application, so
+    // `LAUNCH_WINDOW` does not keep it alive past its close, and at shutdown,
+    // before GTK tears the widgets down.
+    app.connect_window_removed(|_, removed| {
+        let is_main = LAUNCH_WINDOW.with_borrow(|main| {
+            main.as_ref()
+                .is_some_and(|main| main.gtk_window().upcast_ref::<gtk4::Window>() == removed)
+        });
+        if is_main {
+            drop(LAUNCH_WINDOW.take());
+        }
+    });
+    app.connect_shutdown(|_| drop(LAUNCH_WINDOW.take()));
 
     // Keep the application running even when all windows are closed (for tray icon)
     app.set_accels_for_action("app.quit", &["<Control>q"]);
@@ -471,17 +544,21 @@ fn build_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
     // * stale agent key files;
     // * password files (VNC, SPICE, RDP args, SSH askpass and tunnel secrets).
     //   On macOS the directory is `$TMPDIR`, which logout does not clear;
+    // * a managed CLI update stopped between its two renames: the install it
+    //   moved aside goes back, and its staging dir is removed;
     // * proxied browser profiles a crash, a kill or `rustconn-cli connect` left
     //   behind. Deleting a large profile takes a moment, so it goes last.
     //
-    // Ordering: the sweep of GUI-owned files removes only files written before
-    // `started`, taken here before any connection can exist, so it cannot remove
-    // a file this run makes even if the first connect wins the race with it.
+    // Ordering: the sweeps of GUI-owned files and of update staging dirs touch
+    // only what was written before `started`, taken here before any connection
+    // or update can exist, so they cannot remove what this run makes even if
+    // the first connect or update wins the race with them.
     let started = std::time::SystemTime::now();
     std::thread::spawn(move || {
         rustconn_core::ssh_agent::prune_stale_agent_keys();
         rustconn_core::sweep_gui_owned_files(started);
         rustconn_core::sweep_dead_owner_files();
+        rustconn_core::cli_download::recover_interrupted_updates(started);
         rustconn_core::protocol::remove_stale_browser_profiles();
     });
 
@@ -495,13 +572,15 @@ fn build_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
     // thread exists and already cover every case this call used to.
 
     // Create main window with state
-    let window = MainWindow::new(app, state.clone());
+    let window = Rc::new(MainWindow::new(app, state.clone()));
     rustconn_core::tracing::perf::startup_phase("window-built");
 
-    // Track it for the re-activation guard above.
+    // Track it for the re-activation guard above, and for the launches that
+    // arrive once it exists (`handle_command_line`).
     MAIN_WINDOW.with(|cell| {
         *cell.borrow_mut() = Some(window.gtk_window().downgrade());
     });
+    LAUNCH_WINDOW.set(Some(Rc::clone(&window)));
 
     // Make application accelerators work under non-Latin keyboard layouts
     // (Ukrainian, Belarusian, Greek, …) where GTK's keyval-based matching fails.
@@ -634,30 +713,72 @@ fn build_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
         // any widget references held by tray state callbacks.
         tray_shutdown.borrow_mut().take();
 
-        // Close SSH ControlMaster sockets to prevent stale sockets lingering
-        // after app exit. Uses filesystem scan instead of session state because
-        // GTK destroys widgets (and terminates sessions) before shutdown fires.
-        let rt = tokio::runtime::Runtime::new().ok();
-        if let Some(rt) = rt {
-            rt.block_on(rustconn_core::close_all_control_sockets());
+        // The persistent Bitwarden CLI ("Keep the CLI running") serves the
+        // unlocked vault on a loopback port. Its child is `kill_on_drop`, but
+        // it lives in a static, which is never dropped, so without this it
+        // outlived RustConn. Never blocks; a child busy with a vault op at
+        // this moment is left to that op, as on screen lock.
+        if rustconn_core::secret::stop_serve_on_lock() {
+            tracing::info!("stopped the persistent Bitwarden CLI");
         }
 
+        // The SSH ControlMaster sockets and the agent keys are closed on their
+        // own threads (both can hang on something outside the process and touch
+        // no application state) while the persistence flush runs here at once,
+        // so a hung step never delays or cancels it. See `crate::shutdown`.
+        // The sockets are found by scanning the filesystem, not from session
+        // state, because GTK destroys widgets (and terminates sessions) before
+        // shutdown fires. The thread needs only a small runtime of its own.
+        let close_sockets = || match tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+        {
+            Ok(rt) => rt.block_on(rustconn_core::close_all_control_sockets()),
+            Err(e) => tracing::warn!(%e, "No runtime to close the ControlMaster sockets"),
+        };
         // Take the SSH keys RustConn added to the agent back out (on every
         // platform); keys the user added stay.
-        let removed = rustconn_core::ssh_agent::evict_own_keys();
-        if removed > 0 {
-            tracing::info!(removed, "removed the SSH keys RustConn added");
+        let evict_keys = || {
+            let removed = rustconn_core::ssh_agent::evict_own_keys();
+            if removed > 0 {
+                tracing::info!(removed, "removed the SSH keys RustConn added");
+            }
+        };
+        let flush = || {
+            if let Some(Err(e)) = try_with_state(&state_shutdown, |s| s.flush_persistence()) {
+                tracing::error!(%e, "Failed to flush persistence on shutdown");
+            }
+        };
+        let outcome = crate::shutdown::run(
+            close_sockets,
+            evict_keys,
+            flush,
+            // A run that reaches a clean shutdown survived any panic it hit (a
+            // caught one, or one that only ended a worker thread), so its
+            // crash logs are not a crash for the next launch to report. A
+            // panic in a shutdown step itself is not clean.
+            rustconn_core::crash_report::discard_this_run_reports,
+            crate::shutdown::STEP_BUDGET,
+        );
+        if outcome.sockets != crate::shutdown::StepEnd::Done
+            || outcome.keys != crate::shutdown::StepEnd::Done
+        {
+            tracing::warn!(?outcome, "A shutdown step did not finish cleanly");
         }
-
-        if let Some(Err(e)) = try_with_state(&state_shutdown, |s| s.flush_persistence()) {
-            tracing::error!(%e, "Failed to flush persistence on shutdown");
-        }
-
-        // A run that reaches a clean shutdown survived any panic it hit (a
-        // caught one, or one that only ended a worker thread), so its crash
-        // logs are not a crash for the next launch to report.
-        rustconn_core::crash_report::discard_this_run_reports();
     });
+
+    // Logout, `kill` and Ctrl+C in the launching terminal leave the way a
+    // confirmed Quit does, so the handler above runs for them too. Nobody is
+    // there to answer the open-sessions question, so it is not asked.
+    {
+        let app_weak = app.downgrade();
+        let state = state.clone();
+        let sidebar = window.sidebar_rc();
+        let notebook = window.notebook_rc();
+        crate::shutdown::quit_on_termination_signals(move || {
+            quit_now(&app_weak, &state, &sidebar, &notebook);
+        });
+    }
 
     // Present window immediately — no waiting for secret backends
     window.present();
@@ -699,31 +820,18 @@ fn build_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
         });
     }
 
-    // Execute startup action (CLI override takes precedence over settings)
+    // Open what this launch's arguments ask for (`--shell`, `--connect`, a
+    // file), or else the startup action from Settings: arguments override the
+    // persisted setting for one launch.
     {
-        use rustconn_core::config::StartupAction;
-
-        // 1. Check CLI override (--shell or --connect <uuid>)
-        let cli_action = crate::take_cli_startup_override();
-
-        // 2. Check CLI --connect <name> (deferred name resolution)
-        let cli_name_action = crate::take_cli_connect_name().and_then(|name| {
-            let state_ref = state.borrow();
-            state_ref
-                .find_connection_by_name(&name)
-                .map(|conn| StartupAction::Connection(conn.id))
-                .or_else(|| {
-                    tracing::warn!(name, "CLI --connect: connection not found by name");
-                    None
-                })
-        });
-
-        // CLI args override persisted setting
-        let action = cli_action
-            .or(cli_name_action)
-            .unwrap_or_else(|| state.borrow().settings().ui.startup_action.clone());
-
-        window.execute_startup_action(&action);
+        let requests = crate::launch::take_pending();
+        if requests.is_empty() {
+            let action = state.borrow().settings().ui.startup_action.clone();
+            window.execute_startup_action(&action);
+        } else {
+            window.open_launch_requests(requests);
+        }
+        window.start_standalone_tunnels();
 
         // Reopen the previous session set (issue #243). After the startup
         // action, so an explicit startup connection lands first. A no-op when
@@ -1910,6 +2018,37 @@ fn follow_reduced_motion() {
     crate::utils::add_css_provider(&provider, gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
 }
 
+/// Quits without asking: saves the expanded groups and the session-restore
+/// snapshot, ends every session, then `app.quit()` runs `connect_shutdown`. The
+/// Quit action calls it once the user has confirmed; a termination signal calls
+/// it directly.
+fn quit_now(
+    app: &glib::WeakRef<adw::Application>,
+    state: &SharedAppState,
+    sidebar: &Rc<crate::sidebar::ConnectionSidebar>,
+    notebook: &crate::window::types::SharedNotebook,
+) {
+    // Save expanded groups state
+    let expanded = sidebar.get_expanded_groups();
+    if let Ok(mut state_ref) = state.try_borrow_mut() {
+        let _ = state_ref.update_expanded_groups(expanded);
+    }
+    // The session set for "Restore sessions on startup", while the notebook
+    // still knows what is live. Only the window's close_request wrote it, so
+    // Ctrl+Q, the menu and tray Quit and a logout or `kill` left the snapshot of
+    // the last window close (or none) for the next start to reopen.
+    crate::window::session_restore::save_snapshot(state, notebook);
+    // Ctrl+Q and a termination signal bypass the window's close_request
+    // entirely, so the whole session teardown has to run here too: external
+    // viewers (#209), session children (#304) and detached windows (#236).
+    // Shared with close_request and idempotent, so both firing for one quit
+    // is fine.
+    crate::window::shutdown_sessions_for_exit(notebook);
+    if let Some(app) = app.upgrade() {
+        app.quit();
+    }
+}
+
 /// Sets up application-level actions
 fn setup_app_actions(
     app: &adw::Application,
@@ -1933,21 +2072,7 @@ fn setup_app_actions(
         let sidebar_rc = sidebar_rc.clone();
         let notebook_for_do_quit = std::rc::Rc::clone(&notebook_for_quit);
 
-        let do_quit = move || {
-            // Save expanded groups state
-            let expanded = sidebar_rc.get_expanded_groups();
-            if let Ok(mut state_ref) = state_clone.try_borrow_mut() {
-                let _ = state_ref.update_expanded_groups(expanded);
-            }
-            // Ctrl+Q bypasses the window's close_request entirely, so the whole
-            // session teardown has to run here too: external viewers (#209),
-            // session children (#304) and detached windows (#236). Shared with
-            // close_request and idempotent, so both firing for one quit is fine.
-            crate::window::shutdown_sessions_for_exit(&notebook_for_do_quit);
-            if let Some(app) = app_weak.upgrade() {
-                app.quit();
-            }
-        };
+        let do_quit = move || quit_now(&app_weak, &state_clone, &sidebar_rc, &notebook_for_do_quit);
 
         // Confirm before quitting with open sessions (GNOME HIG) — Ctrl+Q goes
         // through app.quit() and bypasses close_request, so the same

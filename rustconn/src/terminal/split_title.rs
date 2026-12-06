@@ -9,10 +9,12 @@
 //!
 //! The title is changed by swapping the session name at its end. Everything in
 //! front of the name — the `[group] ` label, the `●REC` and `⇄ ` markers — is
-//! owned by other features that edit the title in place, so it is kept as is.
-//! The one exception is the View Only eye: it describes a session, so it is
-//! recomputed here for the named session together with the name, and the
-//! split pane headers are told the same state ([`SplitViewOnlyHook`]).
+//! owned by other features that edit the title in place, so it is kept as is,
+//! except a leading 👁 View Only prefix, which is dropped. A split tab's
+//! indicator icon carries its split colour, so the View Only state of the
+//! sessions in it shows on the split pane headers alone, while they are shown;
+//! the headers are told the View Only sessions of the panes from here
+//! ([`SplitViewOnlyHook`]).
 //! The tooltip gains one line listing the panes; it is lifted out and put back
 //! by every tooltip mutator, the same way the working-directory line is. Its
 //! header (name and host) and directory line describe the same session as the
@@ -25,10 +27,7 @@ use std::rc::Rc;
 use libadwaita as adw;
 use uuid::Uuid;
 
-use super::{
-    TerminalNotebook, TerminalSession, VIEW_ONLY_TITLE_MARKER, all_title_markers, tab_title,
-    with_title_marker,
-};
+use super::{TerminalNotebook, TerminalSession, VIEW_ONLY_TITLE_MARKER, tab_title};
 use crate::i18n::i18n;
 use crate::split_view::SplitTitleSource;
 
@@ -68,7 +67,8 @@ pub(crate) struct TabChrome {
     /// The session views, renamed for screen readers along with the tab.
     pub(super) terminals: Rc<RefCell<HashMap<Uuid, vte4::Terminal>>>,
     pub(super) session_widgets: Rc<RefCell<HashMap<Uuid, super::SessionWidgetStorage>>>,
-    /// Sessions in View Only, which decide the eye of the named session.
+    /// Sessions in View Only, told to the split pane headers
+    /// ([`SplitViewOnlyHook`]).
     pub(super) view_only_sessions: Rc<RefCell<HashSet<Uuid>>>,
     /// Told the View Only sessions of a split tab's panes, see
     /// [`SplitViewOnlyHook`].
@@ -80,9 +80,9 @@ pub(crate) struct TabChrome {
 pub(crate) type SessionRelabelHook = Rc<RefCell<Option<Rc<dyn Fn(Uuid, &str)>>>>;
 
 /// Told, for the split tab of an owner session, which of its displayed
-/// sessions are View Only, every time the tab's title is re-derived — so the
-/// pane headers draw the same eye the tab title does for the focused pane.
-/// An empty list clears every pane's eye.
+/// sessions are View Only, every time the tab's title is re-derived, so each
+/// pane header draws the eye of the session it shows. An empty list clears
+/// every pane's eye.
 pub(crate) type SplitViewOnlyHook = Rc<RefCell<Option<Rc<dyn Fn(Uuid, &[Uuid])>>>>;
 
 /// Picks the session a split tab is named after.
@@ -113,29 +113,23 @@ pub fn replace_title_name(title: &str, shown: &str, name: &str) -> Option<String
 /// The title of a split tab once it names `name`, the named session.
 ///
 /// The name at the end replaces `shown`; a title rebuilt elsewhere, which no
-/// longer ends with `shown`, is recomposed from the name and group. The View
-/// Only eye then follows the named session (`view_only`), so the name and the
-/// eye always describe the same session: it appears when focus moves to a
-/// View Only pane and goes when focus moves away. Every other leading marker
-/// is kept as it is.
+/// longer ends with `shown`, is recomposed from the name and group. A leading
+/// 👁 View Only prefix is dropped: a split tab shows the View Only state on its
+/// pane headers, while they are shown, and not in the title (its indicator icon
+/// carries the split colour). Every other leading marker is kept as it is.
 #[must_use]
-pub fn split_tab_title(
-    title: &str,
-    shown: &str,
-    name: &str,
-    group: Option<&str>,
-    view_only: bool,
-) -> String {
+pub fn split_tab_title(title: &str, shown: &str, name: &str, group: Option<&str>) -> String {
     let swapped = replace_title_name(title, shown, name).unwrap_or_else(|| {
         tracing::debug!("split title: title was rebuilt elsewhere, recomposing it");
         tab_title(name, group)
     });
-    with_title_marker(
-        &swapped,
-        VIEW_ONLY_TITLE_MARKER,
-        view_only,
-        &all_title_markers(),
-    )
+    // A legacy 👁 prefix from before the emoji was retired does not survive a
+    // swap; every other leading marker (broadcast, shared, …) is preserved.
+    let mut swapped = swapped;
+    while let Some(rest) = swapped.strip_prefix(VIEW_ONLY_TITLE_MARKER) {
+        swapped = rest.to_string();
+    }
+    swapped
 }
 
 /// The session a tab is named after: for a split tab, the one [`title_session`]
@@ -454,13 +448,11 @@ impl TerminalNotebook {
             entry.owner_header
         };
         let cwd = self.session_cwd.borrow().get(&owner).cloned();
-        let view_only = self.is_view_only_session(owner);
         Self::set_split_tab_chrome(
             &page,
             &entry.shown_name,
             &name,
             group.as_deref(),
-            view_only,
             &SplitTooltip {
                 header: &header,
                 panes_line: None,
@@ -568,7 +560,6 @@ impl TerminalNotebook {
         let panes_line = panes_tooltip_line(&names);
         let header = tooltip_header(&name, host.as_deref());
         let cwd = chrome.session_cwd.borrow().get(&target).cloned();
-        let view_only = chrome.view_only_sessions.borrow().contains(&target);
         // Set last and outside every borrow: the setters emit `notify`, and the
         // window title follows the tab title from that signal.
         Self::set_split_tab_chrome(
@@ -576,7 +567,6 @@ impl TerminalNotebook {
             &entry.shown_name,
             &name,
             group.as_deref(),
-            view_only,
             &SplitTooltip {
                 header: &header,
                 panes_line: panes_line.as_deref(),
@@ -588,19 +578,18 @@ impl TerminalNotebook {
         Self::notify_split_view_only(chrome, owner, &entry.displayed);
     }
 
-    /// Puts `name` at the end of a tab title in place of `shown`, gives the
-    /// title the named session's View Only eye ([`split_tab_title`]) and
-    /// rebuilds the session-describing parts of its tooltip from `tooltip`.
+    /// Puts `name` at the end of a tab title in place of `shown`
+    /// ([`split_tab_title`]) and rebuilds the session-describing parts of its
+    /// tooltip from `tooltip`.
     fn set_split_tab_chrome(
         page: &adw::TabPage,
         shown: &str,
         name: &str,
         group: Option<&str>,
-        view_only: bool,
         tooltip: &SplitTooltip<'_>,
     ) {
         let title = page.title().to_string();
-        let new_title = split_tab_title(&title, shown, name, group, view_only);
+        let new_title = split_tab_title(&title, shown, name, group);
         if new_title != title {
             page.set_title(&new_title);
         }
@@ -627,53 +616,52 @@ mod tests {
     };
     use crate::terminal::TerminalNotebook;
 
-    /// The tab title's eye follows the focused pane, like its name: focus on a
-    /// View Only guest adds it, focus back on the owner takes it away, and the
-    /// other markers stay put (PR #455 follow-up).
+    /// The split tab title swaps the focused pane's name in place, and stays
+    /// free of marker emoji: in a split the View Only state lives on the pane
+    /// headers, not in the title (the 👁 prefix is retired).
     #[test]
-    fn the_tab_title_eye_follows_the_focused_session() {
+    fn the_split_tab_title_swaps_the_name_without_marker_emoji() {
         let owner = Uuid::new_v4();
         let guest = Uuid::new_v4();
         let displayed = [owner, guest];
-        let view_only = |id: Uuid| id == guest;
         let names = |id: Uuid| if id == owner { "server_A" } else { "server_B" };
 
-        // Focus moves to the View Only guest.
+        // Focus moves to the guest, whose name replaces the owner's — even
+        // when a retitled title carries an old 👁 prefix, which is stripped.
         let focused = title_session(owner, Some(guest), &displayed);
         let title = split_tab_title(
             "⇄ [Prod] server_A",
             "server_A",
             names(focused),
             Some("Prod"),
-            view_only(focused),
         );
-        assert_eq!(title, "\u{1F441}\u{FE0F} ⇄ [Prod] server_B");
+        assert_eq!(title, "⇄ [Prod] server_B");
 
-        // Focus moves back to the owner, which is not View Only.
+        // Focus moves back to the owner.
         let focused = title_session(owner, Some(owner), &displayed);
+        let title = split_tab_title(&title, "server_B", names(focused), Some("Prod"));
+        assert_eq!(title, "⇄ [Prod] server_A");
+
+        // A legacy 👁 prefix does not survive a swap: the emoji is retired.
         let title = split_tab_title(
-            &title,
-            "server_B",
+            "\u{1F441}\u{FE0F} ⇄ [Prod] server_A",
+            "server_A",
             names(focused),
             Some("Prod"),
-            view_only(focused),
         );
         assert_eq!(title, "⇄ [Prod] server_A");
     }
 
-    /// An owner that is View Only loses the eye while a guest is focused and
-    /// gets it back with focus; a rebuilt title is recomposed with the eye.
+    /// A rebuilt title drops a legacy 👁 prefix too: in a split the View Only
+    /// state shows on the pane headers, never in the title.
     #[test]
-    fn a_view_only_owner_shows_the_eye_only_while_focused() {
-        let title = split_tab_title("\u{1F441}\u{FE0F} web", "web", "db", None, false);
+    fn rebuilt_titles_strip_a_legacy_view_only_emoji() {
+        let title = split_tab_title("\u{1F441}\u{FE0F} web", "web", "db", None);
         assert_eq!(title, "db");
+        assert_eq!(split_tab_title(&title, "db", "web", None), "web");
         assert_eq!(
-            split_tab_title(&title, "db", "web", None, true),
-            "\u{1F441}\u{FE0F} web"
-        );
-        assert_eq!(
-            split_tab_title("something else", "web", "db", Some("g"), true),
-            "\u{1F441}\u{FE0F} [g] db"
+            split_tab_title("something else", "web", "db", Some("g")),
+            "[g] db"
         );
     }
 

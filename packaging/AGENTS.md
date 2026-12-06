@@ -113,7 +113,8 @@ scripts/bump-version.sh X.Y.Z --write    # apply, then self-check (maintainer: i
 agent runs the dry run and writes the other files from its diff.
 
 It reads `PKG_FILES` out of `release.sh` at runtime rather than keeping a second
-copy, writes the workspace `Cargo.toml` and all 16 version-only files, and then
+copy, writes the workspace `Cargo.toml` and the 19 version-only files (every
+`PKG_FILES` entry but the three changelogs below; 22 in all), and then
 re-checks its own work with release.sh's patterns. Three files are expected to
 still fail afterwards — `debian/changelog`, `packaging/obs/debian.changelog` and
 `packaging/obs/rustconn.changes` need a written entry, as do the `%changelog`
