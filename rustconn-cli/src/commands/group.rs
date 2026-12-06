@@ -8,7 +8,9 @@ use rustconn_core::models::{ConnectionGroup, SshAuthMethod};
 use crate::cli::{GroupCommands, OutputFormat};
 use crate::error::CliError;
 use crate::format::escape_csv_field;
-use crate::util::{connections_to_edit, create_config_manager, groups_to_edit};
+use crate::util::{
+    Confirmation, confirm_on_terminal, connections_to_edit, create_config_manager, groups_to_edit,
+};
 
 /// Group command handler
 ///
@@ -39,7 +41,16 @@ pub(super) fn cmd_group(config_path: Option<&Path>, subcmd: GroupCommands) -> Re
             icon.as_deref(),
             offer_as_jump_host.as_deref(),
         ),
-        GroupCommands::Delete { name } => cmd_group_delete(config_path, &name),
+        GroupCommands::Delete {
+            name,
+            cascade: false,
+            ..
+        } => cmd_group_delete(config_path, &name),
+        GroupCommands::Delete {
+            name,
+            cascade: true,
+            force,
+        } => cmd_group_delete_cascade(config_path, &name, force),
         GroupCommands::AddConnection { group, connection } => {
             cmd_group_add_connection(config_path, &group, &connection)
         }
@@ -445,6 +456,83 @@ fn cmd_group_delete(config_path: Option<&Path>, name: &str) -> Result<(), CliErr
     })?;
 
     println!("Deleted group '{group_name}' (ID: {id})");
+
+    Ok(())
+}
+
+/// `group delete --cascade`: the group, its descendant groups and every
+/// connection in them go to the trash.
+///
+/// Without a terminal and without `--force` it refuses rather than aborting
+/// silently as `delete` does: one call can take a whole tree of connections,
+/// so a script that means it has to say so.
+fn cmd_group_delete_cascade(
+    config_path: Option<&Path>,
+    name: &str,
+    force: bool,
+) -> Result<(), CliError> {
+    let config_manager = create_config_manager(config_path)?;
+
+    let groups = config_manager
+        .load_groups()
+        .map_err(|e| CliError::Group(format!("Failed to load groups: {e}")))?;
+    let connections = config_manager
+        .load_connections()
+        .map_err(|e| CliError::Config(format!("Failed to load connections: {e}")))?;
+
+    let group = find_group(&groups, name)?;
+    let id = group.id;
+    let group_name = group.name.clone();
+
+    let subtree = rustconn_core::models::collect_descendant_group_ids(id, &groups);
+    let connection_count = connections
+        .iter()
+        .filter(|c| c.group_id.is_some_and(|gid| subtree.contains(&gid)))
+        .count();
+    let summary = format!(
+        "group '{group_name}', {} sub-group(s) and {connection_count} connection(s)",
+        subtree.len().saturating_sub(1)
+    );
+
+    if !force {
+        match confirm_on_terminal(&format!("Move {summary} to the trash?")) {
+            Confirmation::Confirmed => {}
+            Confirmation::Declined => {
+                println!("Aborted.");
+                return Ok(());
+            }
+            Confirmation::NotInteractive => {
+                return Err(CliError::Group(format!(
+                    "Refusing to delete {summary} without confirmation in \
+                     non-interactive mode. Use --force."
+                )));
+            }
+        }
+    }
+
+    // ConnectionManager::new() spawns tokio tasks for debounced persistence,
+    // so we need a runtime even though the CLI is synchronous.
+    let rt = tokio::runtime::Runtime::new()
+        .map_err(|e| CliError::Group(format!("Failed to create async runtime: {e}")))?;
+
+    rt.block_on(async {
+        let mut manager = ConnectionManager::new(config_manager).map_err(|e| {
+            CliError::Group(format!("Failed to initialize connection manager: {e}"))
+        })?;
+
+        manager
+            .delete_group_cascade(id)
+            .map_err(|e| CliError::Group(format!("Failed to delete group: {e}")))?;
+
+        manager
+            .flush_persistence()
+            .await
+            .map_err(|e| CliError::Group(format!("Failed to persist changes: {e}")))?;
+
+        Ok::<(), CliError>(())
+    })?;
+
+    println!("Moved {summary} to the trash (ID: {id})");
 
     Ok(())
 }

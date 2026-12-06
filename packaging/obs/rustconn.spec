@@ -6,7 +6,7 @@
 #
 
 Name:           rustconn
-Version:        0.26.9
+Version:        0.27.0
 Release:        0
 # rpmlint caps Summary at 79 characters (summary-too-long, badness 200); the
 # protocol list belongs in %%description, which has room for all of it. Kept in
@@ -395,6 +395,13 @@ done
 %{_datadir}/icons/hicolor/*/apps/io.github.totoshko88.RustConn.*
 
 %changelog
+* Sat Dec 05 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.0-0
+- Version bump to 0.27.0
+- Added: telnet://, vnc:// and rdp:// links open Quick Connect with the protocol, host, port and user name filled in (#487); Settings > Components marks the downloads that are not checked against a SHA256 hash; managed CLI installs on native Linux (Teleport, Boundary, Hoop.dev, Bitwarden CLI, Proton Pass CLI, kubectl, and TigerVNC on x86_64); rustconn-core gains a component registry and shell_escape::try_escape_path; rustconn-cli add --print-id, group delete --cascade [--force] and test --group
+- Fixed: rustconn --shell, --connect and opening an .rdp or .vv file work, also while RustConn is running (#64), and opening an .rdp file again reuses the connection it saved; Quit, Ctrl+Q, the tray's Quit, a logout and kill save the sessions for the next start and run the shutdown steps; rustconn-cli import keeps a group whose name is already taken, and rustconn-cli no longer undoes what was saved elsewhere while a command ran; Backspace at a password prompt erases a whole non-ASCII character; dead keys and IBus or Fcitx input work in the Proton Pass sign-in terminal; managed CLI downloads are size-capped, cannot write outside their directory and keep the installed version when an update fails; the Bitwarden CLI is stopped on quit and when it is no longer used; the TFTP server, Open Browser via Tunnel and component installs no longer freeze the window; translations no longer repeat a sentence; the View Only eye and clicks beside the session toolbars work in every embedded RDP and VNC session (PR #485, PR #488, @asgitcode-tech); clients in ~/bin, ~/.local/bin and ~/.cargo/bin are found; a missing Telnet or VNC client is reported with install advice
+- Changed: Debug Logging moved to Settings > Terminal > Diagnostics; Batch Edit and Move to Group are in-window dialogs; searching a large list is about five times faster; quitting no longer waits for a hung SSH ControlMaster socket and a silent agent one after the other; the idle application wakes up about a third as often
+- Documentation: the user, CLI, architecture, packaging and integration guides match the 0.27.0 code and packages
+- Dependencies: semver-compatible Cargo.lock updates; tray-icon 0.27 -> 0.28; rustls 0.23.46 -> 0.23.48, anstyle-query and anstyle-wincon updated; Flatpak VTE 0.84.1 -> 0.84.3, fast_float 8.3.3 -> 8.4.0, waypipe 0.11.2 -> 0.11.3
 * Tue Dec 01 2026 Anton Isaiev <totoshko88@gmail.com> - 0.26.9-0
 - Version bump to 0.26.9
 - Added: Run Local Script runs .rsc session scripts on many hosts, picks hosts and scripts in the window, keeps one output file per host and re-runs the hosts that did not succeed (PR #476, @shafiev); an RDP connection can be saved as View Only (PR #481, @asgitcode-tech); Settings > Clients lists evil-winrm; Ctrl+Alt+S opens Tools > Scripts

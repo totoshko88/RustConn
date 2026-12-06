@@ -124,8 +124,14 @@ pub enum Commands {
         /// array of connections — or `-` for stdin. Adds every definition in
         /// one invocation and reports how many were added and which were
         /// skipped. Mutually exclusive with the single-connection flags.
+        /// Schema and examples: see Bulk add in docs/CLI_REFERENCE.md.
         #[arg(long, value_name = "PATH", conflicts_with_all = ["name", "host"])]
         from_file: Option<String>,
+        /// Print only the new connection's UUID on stdout, for scripts:
+        /// id=$(rustconn-cli add ... --print-id). The other messages go to
+        /// stderr.
+        #[arg(long, conflicts_with = "from_file")]
+        print_id: bool,
 
         /// Serial device path (e.g., /dev/ttyUSB0). Alias for --host
         /// with serial protocol
@@ -714,7 +720,12 @@ pub enum Commands {
     #[command(about = "Test connectivity to a connection")]
     Test {
         /// Connection name or ID (use "all" to test all connections)
-        name: String,
+        #[arg(required_unless_present = "group")]
+        name: Option<String>,
+        /// Test the connections of this group, chosen as `list --group`
+        /// chooses them (the group's own connections, not its sub-groups')
+        #[arg(short, long, conflicts_with = "name")]
+        group: Option<String>,
 
         /// Connection timeout in seconds
         #[arg(short, long, default_value = "10")]
@@ -1949,11 +1960,24 @@ pub enum GroupCommands {
         offer_as_jump_host: Option<String>,
     },
 
-    /// Delete a group
-    #[command(about = "Delete a connection group")]
+    /// Delete a group. Without --cascade its connections become ungrouped and
+    /// its child groups move to its parent; the group goes to the trash.
+    #[command(
+        about = "Delete a connection group",
+        long_about = "Delete a connection group. Without --cascade its connections become \
+                      ungrouped and its child groups move to its parent; the group goes to \
+                      the trash"
+    )]
     Delete {
         /// Group name or ID
         name: String,
+        /// Also delete every descendant group and every connection in them;
+        /// all of it goes to the trash. Asks for confirmation unless --force
+        #[arg(long)]
+        cascade: bool,
+        /// Skip the --cascade confirmation prompt
+        #[arg(short, long, requires = "cascade")]
+        force: bool,
     },
 
     /// Add a connection to a group

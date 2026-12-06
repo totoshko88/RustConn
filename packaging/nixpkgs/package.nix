@@ -24,7 +24,7 @@
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "rustconn";
-  version = "0.26.9";
+  version = "0.27.0";
 
   src = fetchFromGitHub {
     owner = "totoshko88";

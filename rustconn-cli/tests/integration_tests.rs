@@ -1314,6 +1314,43 @@ fn add_group_reports_created_then_existing_with_id() {
     );
 }
 
+/// `add --print-id` puts the new connection's UUID, and nothing else, on
+/// stdout; the group feedback and the sentence go to stderr.
+#[test]
+fn add_print_id_prints_only_the_id_that_show_reports() {
+    let temp_dir = TempDir::new().expect("Failed to create temp dir");
+    let dir = temp_dir.path();
+    let out = run_cli(
+        &[
+            "add",
+            "--name",
+            "scripted",
+            "--host",
+            "scripted.example.com",
+            "--group",
+            "Fresh",
+            "--print-id",
+        ],
+        Some(dir),
+    );
+    assert!(out.status.success(), "{}", stderr_str(&out));
+    let stdout = stdout_str(&out);
+    assert_eq!(stdout.lines().count(), 1, "stdout: {stdout:?}");
+    assert!(stdout.ends_with('\n'), "stdout: {stdout:?}");
+    let id = stdout.trim_end();
+    uuid::Uuid::parse_str(id).expect("stdout is a UUID");
+    assert_eq!(show_json(dir, "scripted")["id"], id);
+    let stderr = stderr_str(&out);
+    assert!(stderr.contains("Created group 'Fresh'"), "{stderr}");
+    assert!(stderr.contains("Added connection 'scripted'"), "{stderr}");
+
+    let both = run_cli(&["add", "--from-file", "-", "--print-id"], Some(dir));
+    assert!(
+        !both.status.success(),
+        "--print-id with --from-file was accepted"
+    );
+}
+
 /// #5 — `add --provider aws_ssm` accepts an EC2 instance ID in --host and
 /// rejects a plain hostname before the connection is written.
 #[test]
@@ -2887,4 +2924,247 @@ fn group_edit_parent_rejects_a_cycle() {
     let out = add_ok(&["group", "show", "prod", "--format", "json"], dir);
     let shown: serde_json::Value = serde_json::from_str(&out).expect("group show prints JSON");
     assert_eq!(shown["parent_id"], serde_json::Value::Null, "{out}");
+}
+
+/// A group tree for the `group delete` tests: `prod` with the sub-group `eu`,
+/// a separate `other`, and a connection in each plus one ungrouped.
+fn group_delete_fixture(dir: &std::path::Path) {
+    add_ok(&["group", "create", "--name", "prod"], dir);
+    add_ok(
+        &["group", "create", "--name", "eu", "--parent", "prod"],
+        dir,
+    );
+    add_ok(&["group", "create", "--name", "other"], dir);
+    for (name, group) in [("web", "prod"), ("db", "eu"), ("keep", "other")] {
+        add_ok(
+            &[
+                "add",
+                "--name",
+                name,
+                "--host",
+                "h.example.com",
+                "--group",
+                group,
+            ],
+            dir,
+        );
+    }
+    add_ok(&["add", "--name", "loose", "--host", "h.example.com"], dir);
+}
+
+fn saved_group_names(dir: &std::path::Path) -> Vec<String> {
+    let mut names: Vec<String> =
+        rustconn_core::config::ConfigManager::with_config_dir(dir.to_path_buf())
+            .load_groups()
+            .expect("load groups")
+            .into_iter()
+            .map(|g| g.name)
+            .collect();
+    names.sort();
+    names
+}
+
+/// `group delete --cascade --force` takes the group, its sub-group and their
+/// connections, and leaves other groups and their connections alone.
+#[test]
+fn group_delete_cascade_removes_the_subtree_only() {
+    let temp_dir = TempDir::new().expect("Failed to create temp dir");
+    let dir = temp_dir.path();
+    group_delete_fixture(dir);
+
+    let out = add_ok(&["group", "delete", "prod", "--cascade", "--force"], dir);
+    assert!(
+        out.contains("1 sub-group(s) and 2 connection(s)"),
+        "the summary must count what goes: {out}"
+    );
+    assert_eq!(saved_group_names(dir), ["other"]);
+    let mut left = saved_connection_names(dir);
+    left.sort();
+    assert_eq!(left, ["keep", "loose"]);
+    assert!(load_connection(dir, "keep").group_id.is_some());
+}
+
+/// Without a terminal and without `--force`, `--cascade` refuses and deletes
+/// nothing; `--force` alone is a usage error.
+#[test]
+fn group_delete_cascade_refuses_without_a_terminal() {
+    let temp_dir = TempDir::new().expect("Failed to create temp dir");
+    let dir = temp_dir.path();
+    group_delete_fixture(dir);
+
+    let out = run_cli(&["group", "delete", "prod", "--cascade"], Some(dir));
+    assert!(!out.status.success(), "a cascade without a terminal ran");
+    assert!(stderr_str(&out).contains("--force"), "{}", stderr_str(&out));
+    assert_eq!(saved_group_names(dir), ["eu", "other", "prod"]);
+    assert_eq!(saved_connection_names(dir).len(), 4);
+
+    let out = run_cli(&["group", "delete", "prod", "--force"], Some(dir));
+    assert!(
+        !out.status.success(),
+        "--force without --cascade was accepted"
+    );
+    assert_eq!(saved_group_names(dir), ["eu", "other", "prod"]);
+}
+
+/// Plain `group delete` keeps its behaviour: the connections become ungrouped,
+/// the child group moves to the deleted group's parent, nothing else goes.
+#[test]
+fn group_delete_without_cascade_keeps_connections_and_children() {
+    let temp_dir = TempDir::new().expect("Failed to create temp dir");
+    let dir = temp_dir.path();
+    group_delete_fixture(dir);
+
+    add_ok(&["group", "delete", "prod"], dir);
+    assert_eq!(saved_group_names(dir), ["eu", "other"]);
+    assert_eq!(saved_connection_names(dir).len(), 4);
+    assert_eq!(load_connection(dir, "web").group_id, None);
+    let eu = rustconn_core::config::ConfigManager::with_config_dir(dir.to_path_buf())
+        .load_groups()
+        .expect("load groups")
+        .into_iter()
+        .find(|g| g.name == "eu")
+        .expect("eu is kept");
+    assert_eq!(eu.parent_id, None);
+    assert_eq!(load_connection(dir, "db").group_id, Some(eu.id));
+}
+
+/// `group delete --help` states what a plain delete does with the group's
+/// connections and child groups.
+#[test]
+fn group_delete_help_states_plain_delete_semantics() {
+    let out = run_cli(&["group", "delete", "--help"], None);
+    assert!(out.status.success(), "group delete --help failed");
+    let stdout = stdout_str(&out);
+    assert!(stdout.contains("connections become ungrouped"), "{stdout}");
+    assert!(
+        stdout.contains("child groups move to its parent"),
+        "{stdout}"
+    );
+}
+
+/// `test --group`: the group's own connections, as `list --group` picks them.
+/// `up` listens, `down` is a closed port, `nested` sits in a sub-group and
+/// `outside` in no group, so neither of those two may appear.
+#[test]
+fn test_group_tests_the_connections_list_group_shows() {
+    let temp_dir = TempDir::new().expect("Failed to create temp dir");
+    let dir = temp_dir.path();
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind a listener");
+    let open = listener
+        .local_addr()
+        .expect("listener address")
+        .port()
+        .to_string();
+    let closed = {
+        let probe = std::net::TcpListener::bind("127.0.0.1:0").expect("bind a probe");
+        probe
+            .local_addr()
+            .expect("probe address")
+            .port()
+            .to_string()
+    };
+    add_ok(&["group", "create", "--name", "lab"], dir);
+    add_ok(
+        &["group", "create", "--name", "lab-sub", "--parent", "lab"],
+        dir,
+    );
+    for (name, port, group) in [
+        ("up", &open, Some("lab")),
+        ("down", &closed, Some("lab")),
+        ("nested", &open, Some("lab-sub")),
+        ("outside", &closed, None),
+    ] {
+        let mut args = vec![
+            "add",
+            "-n",
+            name,
+            "-H",
+            "127.0.0.1",
+            "-P",
+            "telnet",
+            "-p",
+            port.as_str(),
+        ];
+        if let Some(group) = group {
+            args.extend(["--group", group]);
+        }
+        add_ok(&args, dir);
+    }
+
+    let out = run_cli(
+        &["test", "--group", "LAB", "-t", "3", "-f", "json"],
+        Some(dir),
+    );
+    assert_eq!(out.status.code(), Some(2), "{}", stderr_str(&out));
+    let summary: serde_json::Value =
+        serde_json::from_str(&stdout_str(&out)).expect("test --group prints JSON");
+    assert_eq!(summary["total"], 2, "{summary}");
+    assert_eq!(summary["passed"], 1, "{summary}");
+    assert_eq!(summary["failed"], 1, "{summary}");
+    let mut rows: Vec<(String, String)> = summary["results"]
+        .as_array()
+        .expect("results")
+        .iter()
+        .map(|r| {
+            (
+                r["connection_name"]
+                    .as_str()
+                    .unwrap_or_default()
+                    .to_string(),
+                r["status"].as_str().unwrap_or_default().to_string(),
+            )
+        })
+        .collect();
+    rows.sort();
+    assert_eq!(
+        rows,
+        [
+            ("down".to_string(), "failed".to_string()),
+            ("up".to_string(), "ok".to_string())
+        ]
+    );
+
+    let out = run_cli(&["test", "--group", "lab-sub", "-f", "csv"], Some(dir));
+    assert!(out.status.success(), "{}", stderr_str(&out));
+    let csv = stdout_str(&out);
+    assert_eq!(csv.lines().count(), 2, "{csv}");
+    assert!(
+        csv.lines()
+            .nth(1)
+            .is_some_and(|row| row.starts_with("nested,true,")),
+        "{csv}"
+    );
+
+    drop(listener);
+}
+
+/// `test --group` with an unknown or an empty group fails with exit code 2,
+/// like an unknown connection; clap wants exactly one of a name or `--group`.
+#[test]
+fn test_group_refuses_what_it_cannot_test() {
+    let temp_dir = TempDir::new().expect("Failed to create temp dir");
+    let dir = temp_dir.path();
+    add_ok(&["group", "create", "--name", "lab"], dir);
+    add_ok(&["group", "create", "--name", "empty"], dir);
+    add_ok(
+        &["add", "-n", "up", "-H", "127.0.0.1", "--group", "lab"],
+        dir,
+    );
+
+    for (group, expected) in [
+        ("nope", "Group not found: nope"),
+        ("empty", "no connections"),
+    ] {
+        let out = run_cli(&["test", "--group", group], Some(dir));
+        assert_eq!(out.status.code(), Some(2), "--group {group}");
+        assert!(stderr_str(&out).contains(expected), "{}", stderr_str(&out));
+    }
+
+    let both = run_cli(&["test", "up", "--group", "lab"], Some(dir));
+    assert!(
+        !both.status.success(),
+        "a name and --group were both accepted"
+    );
+    let neither = run_cli(&["test"], Some(dir));
+    assert!(!neither.status.success(), "test ran with no target");
 }

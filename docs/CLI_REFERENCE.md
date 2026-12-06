@@ -1,6 +1,6 @@
 # RustConn CLI Reference
 
-**Version 0.26.9** | Command-line interface for RustConn connection management
+**Version 0.27.0** | Command-line interface for RustConn connection management
 
 The `rustconn-cli` binary provides headless connection management from the terminal. It shares the same configuration files as the GUI (`~/.config/rustconn/`), so changes made in either tool are immediately visible to the other. The default build is the minimal headless path; desktop/client-launch and secret-management commands are enabled with optional features.
 
@@ -114,7 +114,7 @@ Commands supporting `--format`: `list`, `show`, `test`, `report`, `stats`, `grou
 |------|---------|
 | `0` | Success |
 | `1` | General error (configuration, validation, I/O, export, import) |
-| `2` | Connection failure (test failed, connection not found, connection error) |
+| `2` | Connection failure (test failed, connection not found, connection error, nothing to test in `test --group`) |
 
 ---
 
@@ -149,6 +149,7 @@ Options:
 | `--name` | `-n` | Connection name (required, unless `--from-file`) |
 | `--host` | `-H` | Hostname, IP, or device path; for `-P k8s` the pod name (required, unless `--from-file`, `--pod` or `--busybox`) |
 | `--from-file` | — | Bulk-add connections from a YAML or JSON file, or `-` for stdin (see [Bulk add](#bulk-add-from-a-file)). Mutually exclusive with `--name`/`--host` |
+| `--print-id` | — | Print only the new connection's UUID and a newline on stdout, for scripts (`id=$(rustconn-cli add … --print-id)`); the confirmation and the group feedback go to stderr. Not with `--from-file` |
 | `--port` | `-p` | Port number (defaults: SSH=22, RDP=3389, VNC=5900, Telnet=23, WinRM=5985). A Web connection takes its port from the URL (`http` 80, `https` 443 unless the URL names one); `--port` only counts for a URL without a scheme or port. A Zero Trust connection has no port: the provider's CLI reaches the resource |
 | `--protocol` | `-P` | Protocol: `ssh`, `rdp`, `vnc`, `spice`, `sftp`, `telnet`, `winrm`, `serial`, `mosh`, `kubernetes`/`k8s`, `zerotrust`/`zt`, `web` (default: `ssh`) |
 | `--user` | `-u` | Username |
@@ -709,6 +710,7 @@ Output is prefixed with `[connection name]`. The exit status is non-zero unless 
 ```bash
 rustconn-cli test "Server" [--timeout 10] [-f table|json|csv]
 rustconn-cli test all [--timeout 10] [-f table|json|csv]
+rustconn-cli test --group "Group" [--timeout 10] [-f table|json|csv]
 ```
 
 ```bash
@@ -717,7 +719,10 @@ rustconn-cli test all                        # Test all connections
 rustconn-cli test all --timeout 5            # Custom timeout (seconds, default: 10)
 rustconn-cli test all --format json          # Structured JSON with pass_rate and latency
 rustconn-cli test "My Server" --format csv   # CSV output
+rustconn-cli test --group "Production"       # Test the connections of one group
 ```
+
+`--group` (`-g`) takes the place of the connection name; give one or the other. It selects the connections the way `list --group` does: the first group whose name matches, case-insensitively, and the connections directly in it, not those of its sub-groups. The output, `--timeout`, `--format` and the exit codes are those of `test all`. A group that does not exist, or that has no connections of its own, is an error with exit code `2`, as for an unknown connection.
 
 What `test` probes depends on the connection:
 
@@ -979,7 +984,7 @@ With no terminal on stdin and no `--force`, `snippet run --execute` exits with a
 | `group show <name>` | Show group details, child groups, and connections (`--format`) |
 | `group create` | Create a group (`--name`, `--parent`, `--description`, `--icon`, `--offer-as-jump-host`) |
 | `group edit <name>` | Edit group properties (`--new-name`, `--parent`, `--description`, `--icon`, `--ssh-key-path`, `--ssh-auth-method`, `--ssh-proxy-jump`, `--ssh-agent-socket`, `--offer-as-jump-host`, `--kdbx-path`, `--add-expect-rule`, `--clear-expect-rules`, `--add-post-login-script`, `--clear-post-login-scripts`, `--username-prompt`, `--password-prompt`). Passing an empty value to `--ssh-proxy-jump` or `--ssh-agent-socket` clears the setting. |
-| `group delete <name>` | Delete a group |
+| `group delete <name>` | Delete a group (`--cascade`, `--force`); see below |
 | `group add-connection` | Add connection to group (`-g group -c connection`) |
 | `group remove-connection` | Remove connection from group (`-g group -c connection`) |
 
@@ -1004,9 +1009,13 @@ rustconn-cli group edit "Bastions" --offer-as-jump-host true
 rustconn-cli group add-connection -g "Production" -c "Web-01"
 rustconn-cli group remove-connection -g "Production" -c "Web-01"
 rustconn-cli group delete "Old Group"
+rustconn-cli group delete "Old Group" --cascade           # Asks, then trashes the whole tree
+rustconn-cli group delete "Old Group" --cascade --force   # No prompt, for scripts
 ```
 
 Groups support hierarchical nesting via `--parent`.
+
+`group delete <name>` moves the group to the trash. Its connections stay and become ungrouped, and its child groups move up to the group's parent (to the top level when it has none). With `--cascade` the group, every group beneath it and every connection in those groups go to the trash. The command first prints how many sub-groups and connections that is and asks for confirmation; `--force` skips the question. Without a terminal and without `--force`, `--cascade` refuses with an error and deletes nothing. `--force` is accepted only together with `--cascade`.
 
 ### template — Manage connection templates
 

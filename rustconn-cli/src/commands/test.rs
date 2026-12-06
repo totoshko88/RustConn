@@ -2,9 +2,21 @@
 
 use std::path::Path;
 
+use rustconn_core::models::Connection;
+use rustconn_core::testing::{ConnectionTester, TestContext};
+
 use crate::cli::OutputFormat;
 use crate::error::CliError;
 use crate::util::{create_config_manager, find_connection};
+
+/// What `test` was asked to probe.
+#[derive(Debug, Clone, Copy)]
+pub(super) enum Target<'a> {
+    /// A connection name or UUID, or `all`.
+    Name(&'a str),
+    /// The connections of a group, selected as `list --group` selects them.
+    Group(&'a str),
+}
 
 /// Test connection command handler
 ///
@@ -12,14 +24,16 @@ use crate::util::{create_config_manager, find_connection};
 ///
 /// Returns:
 /// - [`CliError::Config`] when connections cannot be loaded
-/// - [`CliError::ConnectionNotFound`] when no connection matches `name`
-///   (and `name` is not the special value `"all"`)
+/// - [`CliError::ConnectionNotFound`] when no connection matches the name
+///   (and the name is not the special value `"all"`)
+/// - [`CliError::NothingToTest`] when the group of [`Target::Group`] does not
+///   exist or has no connections of its own
 /// - [`CliError::TestFailed`] when a probe fails or the host is unreachable
 ///   within `timeout` seconds. A skipped connection (nothing to probe, or a
 ///   jump host that needs an interactive login) is not a failure.
 pub(super) fn cmd_test(
     config_path: Option<&Path>,
-    name: &str,
+    target: Target<'_>,
     timeout: u64,
     format: OutputFormat,
 ) -> Result<(), CliError> {
@@ -29,7 +43,9 @@ pub(super) fn cmd_test(
         .load_connections()
         .map_err(|e| CliError::Config(format!("Failed to load connections: {e}")))?;
 
-    if connections.is_empty() {
+    if let Target::Name(name) = target
+        && connections.is_empty()
+    {
         if name.eq_ignore_ascii_case("all") {
             match format {
                 OutputFormat::Json => println!("[]"),
@@ -47,62 +63,97 @@ pub(super) fn cmd_test(
         .load_groups()
         .map_err(|e| CliError::Config(format!("Failed to load groups: {e}")))?;
     let settings = config_manager.load_settings().unwrap_or_default();
-    let ctx = rustconn_core::testing::TestContext {
+    let ctx = TestContext {
         connections: &connections,
         groups: &groups,
         network: &settings.network,
     };
 
-    let tester = rustconn_core::testing::ConnectionTester::with_timeout(
-        std::time::Duration::from_secs(timeout),
-    );
+    let tester = ConnectionTester::with_timeout(std::time::Duration::from_secs(timeout));
 
     let runtime = tokio::runtime::Runtime::new()
         .map_err(|e| CliError::TestFailed(format!("Failed to create async runtime: {e}")))?;
 
-    if name.eq_ignore_ascii_case("all") {
-        let summary = runtime.block_on(tester.test_batch_in(&connections, &ctx));
+    match target {
+        Target::Name(name) if name.eq_ignore_ascii_case("all") => {
+            run_batch(&runtime, &tester, &connections, &ctx, format)?;
+        }
+        Target::Group(group) => {
+            let group_id = super::list::find_group_id(&groups, group)
+                .ok_or_else(|| CliError::NothingToTest(format!("Group not found: {group}")))?;
+            let members: Vec<Connection> = connections
+                .iter()
+                .filter(|c| c.group_id == Some(group_id))
+                .cloned()
+                .collect();
+            if members.is_empty() {
+                return Err(CliError::NothingToTest(format!(
+                    "Group '{group}' has no connections of its own"
+                )));
+            }
+            run_batch(&runtime, &tester, &members, &ctx, format)?;
+        }
+        Target::Name(name) => {
+            let connection = find_connection(&connections, name)?;
 
-        match format {
-            OutputFormat::Json => print_batch_json(&summary)?,
-            OutputFormat::Csv => print_batch_csv(&summary),
-            OutputFormat::Table => {
-                println!("Testing {} connections...\n", connections.len());
-                for result in &summary.results {
-                    print_test_result_table(result);
+            let result = runtime.block_on(tester.test_connection_in(connection, &ctx));
+
+            match format {
+                OutputFormat::Json => print_single_json(&result)?,
+                OutputFormat::Csv => print_single_csv(&result),
+                OutputFormat::Table => {
+                    println!("Testing connection '{}'...\n", connection.name);
+                    print_test_result_table(&result);
                 }
-                println!();
-                print_test_summary_table(&summary);
             }
-        }
 
-        if summary.has_failures() {
-            return Err(CliError::TestFailed(format!(
-                "{} of {} tests failed",
-                summary.failed, summary.total
-            )));
-        }
-    } else {
-        let connection = find_connection(&connections, name)?;
-
-        let result = runtime.block_on(tester.test_connection_in(connection, &ctx));
-
-        match format {
-            OutputFormat::Json => print_single_json(&result)?,
-            OutputFormat::Csv => print_single_csv(&result),
-            OutputFormat::Table => {
-                println!("Testing connection '{}'...\n", connection.name);
-                print_test_result_table(&result);
+            if result.is_failure() {
+                return Err(CliError::TestFailed(
+                    result.error.unwrap_or_else(|| "Unknown error".to_string()),
+                ));
             }
-        }
-
-        if result.is_failure() {
-            return Err(CliError::TestFailed(
-                result.error.unwrap_or_else(|| "Unknown error".to_string()),
-            ));
         }
     }
 
+    Ok(())
+}
+
+/// Tests `targets` together and prints the batch output of `test all`.
+///
+/// `ctx` still holds every connection, so a jump host outside `targets` is
+/// found.
+///
+/// # Errors
+///
+/// [`CliError::TestFailed`] when any test failed, or JSON serialization failed.
+fn run_batch(
+    runtime: &tokio::runtime::Runtime,
+    tester: &ConnectionTester,
+    targets: &[Connection],
+    ctx: &TestContext<'_>,
+    format: OutputFormat,
+) -> Result<(), CliError> {
+    let summary = runtime.block_on(tester.test_batch_in(targets, ctx));
+
+    match format {
+        OutputFormat::Json => print_batch_json(&summary)?,
+        OutputFormat::Csv => print_batch_csv(&summary),
+        OutputFormat::Table => {
+            println!("Testing {} connections...\n", targets.len());
+            for result in &summary.results {
+                print_test_result_table(result);
+            }
+            println!();
+            print_test_summary_table(&summary);
+        }
+    }
+
+    if summary.has_failures() {
+        return Err(CliError::TestFailed(format!(
+            "{} of {} tests failed",
+            summary.failed, summary.total
+        )));
+    }
     Ok(())
 }
 

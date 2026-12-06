@@ -26,7 +26,6 @@ rand
 rand_chacha
 rand_core
 reqwest
-roxmltree
 safe_arch
 sha1
 sha2

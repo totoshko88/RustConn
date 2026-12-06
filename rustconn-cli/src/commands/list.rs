@@ -3,7 +3,7 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
-use rustconn_core::models::{Connection, SshAuthMethod};
+use rustconn_core::models::{Connection, ConnectionGroup, SshAuthMethod};
 
 use crate::cli::OutputFormat;
 use crate::error::CliError;
@@ -36,11 +36,7 @@ pub(super) fn cmd_list(
     // Find group ID if group filter is specified
     let group_id: Option<uuid::Uuid> = group
         .map(|group_filter| {
-            let group_lower = group_filter.to_lowercase();
-            groups
-                .iter()
-                .find(|g| g.name.to_lowercase() == group_lower)
-                .map(|g| g.id)
+            find_group_id(&groups, group_filter)
                 .ok_or_else(|| CliError::Group(format!("Group not found: {group_filter}")))
         })
         .transpose()?;
@@ -82,6 +78,18 @@ pub(super) fn cmd_list(
     }
 
     Ok(())
+}
+
+/// The group `--group NAME` selects: the first whose name matches
+/// case-insensitively. Its connections are those whose `group_id` is this id;
+/// a sub-group's connections are not included. `test --group` selects the same
+/// way.
+pub(super) fn find_group_id(groups: &[ConnectionGroup], name: &str) -> Option<uuid::Uuid> {
+    let group_lower = name.to_lowercase();
+    groups
+        .iter()
+        .find(|g| g.name.to_lowercase() == group_lower)
+        .map(|g| g.id)
 }
 
 /// Print connections as a formatted table

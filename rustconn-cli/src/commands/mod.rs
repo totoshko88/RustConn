@@ -82,6 +82,7 @@ pub fn dispatch(
             key,
             auth_method,
             from_file,
+            print_id,
             device,
             baud_rate,
             icon,
@@ -226,6 +227,7 @@ pub fn dispatch(
                     protocol: &protocol,
                     user: user.as_deref(),
                     password_stdin,
+                    print_id,
                     key: key.as_deref(),
                     auth_method: auth_method.as_deref(),
                     device: device.as_deref(),
@@ -399,14 +401,27 @@ pub fn dispatch(
         } => export_import::cmd_import(config_path, format, file.as_deref(), auto, dry_run),
         Commands::Test {
             name,
+            group,
             timeout,
             format,
-        } => test::cmd_test(
-            config_path,
-            &name,
-            timeout,
-            crate::cli::OutputFormat::effective(format),
-        ),
+        } => {
+            // clap requires exactly one of the two.
+            let target = match (name.as_deref(), group.as_deref()) {
+                (_, Some(group)) => test::Target::Group(group),
+                (Some(name), None) => test::Target::Name(name),
+                (None, None) => {
+                    return Err(CliError::Config(
+                        "test needs a connection name or --group".to_string(),
+                    ));
+                }
+            };
+            test::cmd_test(
+                config_path,
+                target,
+                timeout,
+                crate::cli::OutputFormat::effective(format),
+            )
+        }
         Commands::Delete { name, force } => delete::cmd_delete(config_path, &name, force),
         Commands::Show { name, format } => show::cmd_show(
             config_path,

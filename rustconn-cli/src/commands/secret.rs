@@ -1511,7 +1511,8 @@ fn cmd_secret_get(
 }
 
 /// Stores a connection's credential in the resolved backend, under the GUI's
-/// vault key, and prints the one-line confirmation.
+/// vault key, and returns the one-line confirmation for the caller to print
+/// (`add --print-id` sends it to stderr).
 ///
 /// This is the single store path shared by `secret set` and `add
 /// --password-stdin`, so a password provisioned at `add` time lands exactly
@@ -1537,7 +1538,7 @@ pub(super) fn store_connection_credentials_in_backend(
     connection: &rustconn_core::models::Connection,
     username_value: &str,
     password_value: secrecy::SecretString,
-) -> Result<(), CliError> {
+) -> Result<String, CliError> {
     use rustconn_core::config::SecretBackendType;
     use rustconn_core::secret::KeePassStatus;
     let user_note = user_note(username_value);
@@ -1564,11 +1565,10 @@ pub(super) fn store_connection_credentials_in_backend(
             rt.block_on(backend.store(&keys.primary, &creds))
                 .map_err(|e| CliError::Secret(format!("Keyring error: {e}")))?;
 
-            println!(
+            Ok(format!(
                 "Stored credentials for '{}' in Keyring{user_note}",
                 connection.name
-            );
-            Ok(())
+            ))
         }
         SecretBackendType::KdbxFile | SecretBackendType::KeePassXc => {
             if !settings.secrets.kdbx_enabled {
@@ -1599,12 +1599,11 @@ pub(super) fn store_connection_credentials_in_backend(
                 CliError::Secret(format!("KeePass error in '{}': {e}", kdbx_path.display()))
             })?;
 
-            println!(
+            Ok(format!(
                 "Stored credentials for '{}' in KeePass database '{}'{user_note}",
                 connection.name,
                 kdbx_path.display()
-            );
-            Ok(())
+            ))
         }
         SecretBackendType::Bitwarden => {
             use rustconn_core::models::Credentials;
@@ -1622,11 +1621,10 @@ pub(super) fn store_connection_credentials_in_backend(
             rt.block_on(backend.store(&keys.primary, &creds))
                 .map_err(|e| CliError::Secret(format!("Bitwarden error: {e}")))?;
 
-            println!(
+            Ok(format!(
                 "Stored credentials for '{}' in Bitwarden{user_note}",
                 connection.name
-            );
-            Ok(())
+            ))
         }
         SecretBackendType::OnePassword => {
             use rustconn_core::models::Credentials;
@@ -1645,11 +1643,10 @@ pub(super) fn store_connection_credentials_in_backend(
             rt.block_on(backend.store(&keys.primary, &creds))
                 .map_err(|e| CliError::Secret(format!("1Password error: {e}")))?;
 
-            println!(
+            Ok(format!(
                 "Stored credentials for '{}' in 1Password{user_note}",
                 connection.name
-            );
-            Ok(())
+            ))
         }
         SecretBackendType::Passbolt => {
             use rustconn_core::models::Credentials;
@@ -1668,11 +1665,10 @@ pub(super) fn store_connection_credentials_in_backend(
             rt.block_on(backend.store(&keys.primary, &creds))
                 .map_err(|e| CliError::Secret(format!("Passbolt error: {e}")))?;
 
-            println!(
+            Ok(format!(
                 "Stored credentials for '{}' in Passbolt{user_note}",
                 connection.name
-            );
-            Ok(())
+            ))
         }
         SecretBackendType::Pass => {
             use rustconn_core::models::Credentials;
@@ -1690,11 +1686,10 @@ pub(super) fn store_connection_credentials_in_backend(
             rt.block_on(backend.store(&keys.primary, &creds))
                 .map_err(|e| CliError::Secret(format!("Pass error: {e}")))?;
 
-            println!(
+            Ok(format!(
                 "Stored credentials for '{}' in Pass{user_note}",
                 connection.name
-            );
-            Ok(())
+            ))
         }
         SecretBackendType::ProtonPass => {
             use rustconn_core::models::Credentials;
@@ -1712,11 +1707,10 @@ pub(super) fn store_connection_credentials_in_backend(
             rt.block_on(backend.store(&keys.primary, &creds))
                 .map_err(|e| CliError::Secret(format!("Proton Pass error: {e}")))?;
 
-            println!(
+            Ok(format!(
                 "Stored credentials for '{}' in Proton Pass{user_note}",
                 connection.name
-            );
-            Ok(())
+            ))
         }
         SecretBackendType::EncryptedFile => {
             use rustconn_core::models::Credentials;
@@ -1734,11 +1728,10 @@ pub(super) fn store_connection_credentials_in_backend(
             rt.block_on(backend.store(&keys.primary, &creds))
                 .map_err(|e| CliError::Secret(format!("Encrypted file error: {e}")))?;
 
-            println!(
+            Ok(format!(
                 "Stored credentials for '{}' in encrypted file{user_note}",
                 connection.name
-            );
-            Ok(())
+            ))
         }
         SecretBackendType::PortableEncryptedFile => {
             use rustconn_core::models::Credentials;
@@ -1756,11 +1749,10 @@ pub(super) fn store_connection_credentials_in_backend(
             rt.block_on(backend.store(&keys.primary, &creds))
                 .map_err(|e| CliError::Secret(format!("Portable file error: {e}")))?;
 
-            println!(
+            Ok(format!(
                 "Stored credentials for '{}' in the portable encrypted file{user_note}",
                 connection.name
-            );
-            Ok(())
+            ))
         }
     }
 }
@@ -1940,7 +1932,7 @@ fn cmd_secret_set(
     // Needed after the store to mark the connection as vault-backed.
     let connection_id = connection.id;
 
-    store_connection_credentials_in_backend(
+    let stored = store_connection_credentials_in_backend(
         &settings,
         backend_type,
         &keys,
@@ -1949,6 +1941,7 @@ fn cmd_secret_set(
         &username_value,
         password_value,
     )?;
+    println!("{stored}");
 
     if promote_password_source_to_vault(&config_manager, connection_id)? {
         println!("Set password source to Vault for this connection.");

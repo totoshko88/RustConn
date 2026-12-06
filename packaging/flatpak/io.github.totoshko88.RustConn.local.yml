@@ -66,8 +66,8 @@ modules:
       - -DFASTFLOAT_TEST=OFF
     sources:
       - type: archive
-        url: https://github.com/fastfloat/fast_float/archive/refs/tags/v8.3.0.tar.gz
-        sha256: 90485994d0fed61d0693e8dba32c464b0e8adf7f2e7c2efbf5bff0df5ef5b13f
+        url: https://github.com/fastfloat/fast_float/archive/refs/tags/v8.4.0.tar.gz
+        sha256: 0bf4277827259720028bbef6c11d400f07482608bea5952b289baaef6af141a4
 
   - name: vte
     buildsystem: meson
@@ -84,8 +84,8 @@ modules:
       - -Ddocs=false
     sources:
       - type: archive
-        url: https://download.gnome.org/sources/vte/0.84/vte-0.84.1.tar.xz
-        sha256: aca1caa8478aebcdbb1d67897fb3511eb7601debae6810e16a15b6fa25f31ac8
+        url: https://download.gnome.org/sources/vte/0.84/vte-0.84.3.tar.xz
+        sha256: eb3cfccf16d394956ab3f339115aa20b0c736ffbd279daf980a660deb70f985d
         # Ceiling lifted in 0.23.2 — see the evidence in
         # packaging/flatpak/io.github.totoshko88.RustConn.yml.
         x-checker-data:
@@ -291,8 +291,8 @@ modules:
       - ln -sf waypipe-c /app/bin/waypipe
     sources:
       - type: archive
-        url: https://gitlab.freedesktop.org/mstoeckl/waypipe/-/archive/v0.11.2/waypipe-v0.11.2.tar.gz
-        sha256: 70914b590b2b9a74a16fe9936bb7dba6b3eb59466ed17aaba2613c9fa09b8dad
+        url: https://gitlab.freedesktop.org/mstoeckl/waypipe/-/archive/v0.11.3/waypipe-v0.11.3.tar.gz
+        sha256: 92482a459eb86bef2dae025ea2eb37f5560aea3d3744a097bed9d284b863a5a6
 
   # OpenH264 — the decoder the *embedded* RDP client dlopens at runtime, not
   # something FreeRDP above links against. `gfx_handler.rs` looks for
@@ -337,7 +337,7 @@ modules:
       - if [ -f cargo/config ]; then mv cargo/config cargo/config.toml; fi
       # Keep in sync with the Flathub manifest, which carries the reasoning for
       # each of the three: GTK 4.22.4 and libadwaita 1.9.3 come from the GNOME 50
-      # Features the GNOME 51 runtime backs. VTE comes from the bundled 0.84.1
+      # Features the GNOME 51 runtime backs. VTE comes from the bundled 0.84.3
       # module above; libadwaita and GTK come from the runtime.
       - CC=/app/bin/cc-wrap cargo build --release -p rustconn --features 'adw-1-10,vte-0-84,gtk-4-24'
       - CC=/app/bin/cc-wrap cargo build --release -p rustconn-cli --features full
