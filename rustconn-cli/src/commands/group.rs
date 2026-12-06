@@ -788,6 +788,22 @@ fn cmd_group_edit(
                 .find(|g| g.name.eq_ignore_ascii_case(p) || g.id.to_string() == p)
                 .map(|g| g.id)
                 .ok_or_else(|| CliError::Group(format!("Parent group not found: {p}")))?;
+            // As the GUI refuses the same move: the new parent may not be the
+            // group itself or one of its descendants, or the hierarchy loops.
+            let mut seen = std::collections::HashSet::new();
+            let mut current_id = Some(parent_id);
+            while let Some(id) = current_id {
+                if id == group_id {
+                    return Err(CliError::Group(format!(
+                        "Cannot move group '{group_name}' under '{p}': \
+                         the parent is the group itself or one of its subgroups"
+                    )));
+                }
+                if !seen.insert(id) {
+                    break;
+                }
+                current_id = groups.iter().find(|g| g.id == id).and_then(|g| g.parent_id);
+            }
             let group = groups
                 .iter_mut()
                 .find(|g| {

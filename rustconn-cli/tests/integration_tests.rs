@@ -2863,3 +2863,28 @@ fn group_commands_bump_the_updated_at_of_what_they_change() {
     add_ok(&["group", "edit", "prod", "--description", "web tier"], dir);
     assert!(group_stamp() > before, "group edit kept {before}");
 }
+
+/// `group edit --parent` refuses a move that would make the hierarchy loop:
+/// the group itself or one of its subgroups as the new parent.
+#[test]
+fn group_edit_parent_rejects_a_cycle() {
+    let temp_dir = TempDir::new().expect("Failed to create temp dir");
+    let dir = temp_dir.path();
+    add_ok(&["group", "create", "--name", "prod"], dir);
+    add_ok(
+        &["group", "create", "--name", "eu", "--parent", "prod"],
+        dir,
+    );
+    for parent in ["prod", "eu"] {
+        let out = run_cli(&["group", "edit", "prod", "--parent", parent], Some(dir));
+        assert!(!out.status.success(), "--parent {parent} was accepted");
+        assert!(
+            stderr_str(&out).contains("Cannot move group"),
+            "{}",
+            stderr_str(&out)
+        );
+    }
+    let out = add_ok(&["group", "show", "prod", "--format", "json"], dir);
+    let shown: serde_json::Value = serde_json::from_str(&out).expect("group show prints JSON");
+    assert_eq!(shown["parent_id"], serde_json::Value::Null, "{out}");
+}
