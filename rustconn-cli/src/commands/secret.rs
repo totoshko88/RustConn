@@ -997,15 +997,31 @@ pub fn cmd_secret(config_path: Option<&Path>, subcmd: SecretCommands) -> Result<
     }
 }
 
+/// How long `secret status` waits for one CLI's `--version`.
+#[cfg(feature = "secret-management")]
+const CLI_VERSION_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
+
 /// Prints one `secret status` line for a CLI: its `--version` output, or "Not
 /// installed" when it cannot be run. `label` carries the column padding.
+///
+/// `program` is looked up on the GUI's extended PATH, so a CLI RustConn
+/// installed itself is found too. A CLI that does not answer within
+/// [`CLI_VERSION_TIMEOUT`] is reported as not installed rather than hanging
+/// the command.
 #[cfg(feature = "secret-management")]
 fn print_cli_version(label: &str, program: &str, first_line_only: bool) {
-    match std::process::Command::new(program)
+    let waited = std::process::Command::new(program)
+        .env("PATH", rustconn_core::cli_download::get_extended_path())
         .arg("--version")
-        .output()
-    {
-        Ok(output) if output.status.success() => {
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .and_then(|child| {
+            rustconn_core::proc::wait_bounded(child, CLI_VERSION_TIMEOUT, "secret status --version")
+        });
+    match waited {
+        Ok(rustconn_core::proc::Waited::Exited(output)) if output.status.success() => {
             let stdout = String::from_utf8_lossy(&output.stdout);
             let version = if first_line_only {
                 stdout.lines().next().unwrap_or("")
