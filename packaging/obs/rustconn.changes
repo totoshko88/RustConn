@@ -1,5 +1,5 @@
 -------------------------------------------------------------------
-Sat Dec 05 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.0
+Sun Dec 06 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.0
 - Version bump to 0.27.0
 - Added: telnet://, vnc:// and rdp:// links open Quick Connect with the
   protocol, host, port and user name filled in (#487); Settings > Components
@@ -8,7 +8,9 @@ Sat Dec 05 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.0
   Proton Pass CLI, kubectl, and TigerVNC on x86_64); rustconn-core gains a
   component registry and shell_escape::try_escape_path; rustconn-cli add
   --print-id, group delete --cascade [--force] and test --group
-- Fixed: rustconn --shell, --connect and opening an .rdp or .vv file work,
+- Fixed: the embedded RDP client keeps a slow Windows sign-in instead of dropping it at 15 s; a failed external FreeRDP no longer shows as connected and macOS prefers SDL FreeRDP; a Kubernetes temporary pod gets a unique name;
+  an SSH connection that still asks for a password no longer shows as
+  connected after OpenSSH's post-quantum notice; rustconn --shell, --connect and opening an .rdp or .vv file work,
   also while RustConn is running (#64), and opening an .rdp file again reuses
   the connection it saved; Quit, Ctrl+Q, the tray's Quit, a logout and kill
   save the sessions for the next start and run the shutdown steps;
@@ -24,7 +26,8 @@ Sat Dec 05 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.0
   work in every embedded RDP and VNC session (PR #485, PR #488,
   @asgitcode-tech); clients in ~/bin, ~/.local/bin and ~/.cargo/bin are found;
   a missing Telnet or VNC client is reported with install advice
-- Changed: Debug Logging moved to Settings > Terminal > Diagnostics; Batch
+- Changed: the RDP and VNC session toolbars are one HIG-style bar that no longer covers the remote window's controls or clips at the edge;
+  Debug Logging moved to Settings > Terminal > Diagnostics; Batch
   Edit and Move to Group are in-window dialogs; searching a large list is
   about five times faster; quitting no longer waits for a hung SSH
   ControlMaster socket and a silent agent one after the other; the idle

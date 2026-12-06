@@ -766,6 +766,64 @@ pub fn auto_reconnect_delay(attempt: u32) -> std::time::Duration {
     std::time::Duration::from_secs(secs)
 }
 
+/// What the embedded RDP first-frame watchdog should do when its deadline is
+/// checked and no displayable frame has arrived yet.
+///
+/// See [`first_frame_watchdog_action`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FirstFrameWatchdog {
+    /// The deadline has not been reached; keep waiting.
+    KeepWaiting,
+    /// The base timeout elapsed but the server is still sending data (a slow
+    /// sign-in). Grant one longer extension before giving up.
+    Extend,
+    /// Connected but silent past every deadline: hand the session to the
+    /// external client, the GFX/H.264-only case the watchdog was built for.
+    FallBack,
+}
+
+/// Decides what the embedded RDP first-frame watchdog should do.
+///
+/// A server that only offers a graphics pipeline IronRDP cannot decode connects
+/// and then paints nothing, so the embedded client must fall back to external
+/// FreeRDP ([#177]). But a slow Windows sign-in — a first-time user profile
+/// being created — also produces no frame for tens of seconds while the server
+/// keeps the connection alive with other PDUs (keepalive/RTT, Display Control).
+/// Tearing that session down and reconnecting only restarts the wait.
+///
+/// The two are told apart by `server_active`: whether the server has sent
+/// anything at all since it reported the session connected (any event other
+/// than the connect itself). When it has, the watchdog grants a single longer
+/// extension before giving up; when the server is truly silent, it falls back
+/// at the base timeout. A graphics-only server reaches the extension at most
+/// once — the decode-failure and unsupported-codec paths fall back immediately
+/// on their own — so the case the watchdog was built for still works, one
+/// extension later at worst.
+///
+/// [#177]: https://github.com/totoshko88/RustConn/issues/177
+#[must_use]
+pub fn first_frame_watchdog_action(
+    elapsed_since_connect: std::time::Duration,
+    base_timeout: std::time::Duration,
+    extension: std::time::Duration,
+    server_active: bool,
+    already_extended: bool,
+) -> FirstFrameWatchdog {
+    let deadline = if already_extended {
+        base_timeout.saturating_add(extension)
+    } else {
+        base_timeout
+    };
+    if elapsed_since_connect < deadline {
+        return FirstFrameWatchdog::KeepWaiting;
+    }
+    if server_active && !already_extended {
+        FirstFrameWatchdog::Extend
+    } else {
+        FirstFrameWatchdog::FallBack
+    }
+}
+
 #[cfg(test)]
 mod reconnect_tests {
     use std::time::Duration;
@@ -786,6 +844,65 @@ mod reconnect_tests {
             .map(|n| auto_reconnect_delay(n).as_secs())
             .sum();
         assert!((60..=300).contains(&total), "{total} s");
+    }
+
+    const BASE: Duration = Duration::from_secs(15);
+    const EXT: Duration = Duration::from_secs(45);
+
+    #[test]
+    fn watchdog_waits_before_the_base_timeout() {
+        // Even a silent server is left alone until the base timeout.
+        assert_eq!(
+            first_frame_watchdog_action(Duration::from_secs(14), BASE, EXT, false, false),
+            FirstFrameWatchdog::KeepWaiting
+        );
+        assert_eq!(
+            first_frame_watchdog_action(Duration::from_secs(14), BASE, EXT, true, false),
+            FirstFrameWatchdog::KeepWaiting
+        );
+    }
+
+    #[test]
+    fn watchdog_falls_back_at_the_base_timeout_when_the_server_is_silent() {
+        // The case it was built for: connected, no frame, nothing from the
+        // server → hand off to the external client.
+        assert_eq!(
+            first_frame_watchdog_action(BASE, BASE, EXT, false, false),
+            FirstFrameWatchdog::FallBack
+        );
+    }
+
+    #[test]
+    fn watchdog_extends_once_while_the_server_is_sending_data() {
+        // A slow sign-in keeps the link busy but paints nothing yet → extend,
+        // do not tear the session down.
+        assert_eq!(
+            first_frame_watchdog_action(BASE, BASE, EXT, true, false),
+            FirstFrameWatchdog::Extend
+        );
+    }
+
+    #[test]
+    fn watchdog_keeps_waiting_through_the_granted_extension() {
+        // Within base + extension after an extension was granted.
+        assert_eq!(
+            first_frame_watchdog_action(Duration::from_secs(40), BASE, EXT, true, true),
+            FirstFrameWatchdog::KeepWaiting
+        );
+    }
+
+    #[test]
+    fn watchdog_falls_back_after_the_extension_is_spent() {
+        // Still no frame past base + extension, even though the server was
+        // active → give up and fall back. No second extension.
+        assert_eq!(
+            first_frame_watchdog_action(Duration::from_secs(60), BASE, EXT, true, true),
+            FirstFrameWatchdog::FallBack
+        );
+        assert_eq!(
+            first_frame_watchdog_action(Duration::from_secs(61), BASE, EXT, false, true),
+            FirstFrameWatchdog::FallBack
+        );
     }
 }
 

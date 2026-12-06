@@ -1272,20 +1272,29 @@ can override what the client asks for.
 
 #### Session Toolbar
 
-The embedded RDP session provides a floating toolbar with actions like Copy, Paste, Autotype, Ctrl+Alt+Del, Quick Actions, and Scripts. The toolbar auto-hides to keep the full remote desktop visible:
+Embedded RDP and VNC sessions share one floating toolbar of icon buttons. It sits on the same side of the edge as its arrow indicator: at the top centre by default, clear of the minimise, maximise and close buttons in the remote window's top corners. **Settings ▸ Interface ▸ Session toolbar position** moves the indicator and the toolbar together (see [Settings](#settings)). From left to right:
+
+- **Copy** (remote clipboard to local) — insensitive until the remote side has sent clipboard data; its tooltip says so while it waits
+- **Paste** (local clipboard to remote)
+- **Save Files** — RDP only, shown while files from the remote clipboard are waiting (see below)
+- **Fit Resolution to Window** — RDP only
+- **View Only** (eye icon) — a toggle; the button looks pressed while View Only is on
+- **More actions** (⋮) — **Send Ctrl+Alt+Del**; for RDP also **Type Clipboard** and **Type Text…** under an **Autotype** heading, **Scripts ▸** and **Windows Admin Tools ▸**
+
+Every button has a tooltip and a screen-reader label. The toolbar auto-hides to keep the full remote desktop visible:
 
 - **Reveal** — hover or click the small arrow indicator (▼) at the top center of the remote desktop view
 - **Hide** — the toolbar hides automatically after 2 seconds of inactivity (pointer and keyboard focus have left)
 - **Keyboard access** — Tab into the arrow indicator, then press Enter to show the toolbar; focus moves into the toolbar actions
 - **Touch** — tap the arrow indicator to toggle the toolbar
 
-The toolbar is fully transparent and pass-through when hidden — it does not block interaction with the remote desktop or window controls. In narrow panels (split view or small windows), secondary actions collapse into an overflow "⋯" menu while Fit Resolution and Ctrl+Alt+Del stay directly visible.
+The toolbar is fully transparent and pass-through when hidden — it does not block interaction with the remote desktop or window controls. While shown, it is only as wide as its buttons, so a click beside them reaches the remote desktop. It is never wider than the session: in narrow panels (split view or small windows) the buttons move into the top of the **More actions** menu, Fit Resolution first, then Save Files, Paste and Copy, as the toolbar runs out of room. View Only and More actions always stay on the toolbar.
 
-**View Only** — a **View Only** toggle on the toolbar (and the equivalent embedded VNC toolbar) switches your own input off for the running session so you can observe without touching it. While on, it blocks the keyboard, mouse and wheel, Paste and Ctrl+Alt+Del, RDP Autotype / Quick Actions / Scripts, the outbound clipboard and file drag-and-drop, and pauses the mouse jiggler; the input buttons dim to show the state, and held keys and mouse buttons are released as it turns on. Inbound clipboard sync still flows in, so the session keeps mirroring the remote. The VNC toggle is per session — a new connection starts with it off — and is never written back to the connection. For RDP, the connection's **View Only** switch (Features) sets the starting mode, and a reconnect of the open tab keeps the mode you last chose; it applies to the embedded RDP client only, not to an external `xfreerdp` session.
+**View Only** — a **View Only** toggle on the toolbar (and the equivalent embedded VNC toolbar) switches your own input off for the running session so you can observe without touching it. While on, it blocks the keyboard, mouse and wheel, Paste and Ctrl+Alt+Del, RDP Autotype / Quick Actions / Scripts, the outbound clipboard and file drag-and-drop, and pauses the mouse jiggler; Paste and those menu items turn insensitive to show the state (the Paste tooltip says it is unavailable while View Only is on), and held keys and mouse buttons are released as it turns on. Inbound clipboard sync still flows in, so the session keeps mirroring the remote. The VNC toggle is per session — a new connection starts with it off — and is never written back to the connection. For RDP, the connection's **View Only** switch (Features) sets the starting mode, and a reconnect of the open tab keeps the mode you last chose; it applies to the embedded RDP client only, not to an external `xfreerdp` session.
 
 **Turning the toolbar off completely:** switch off **Session Toolbar** in the connection dialog's Features section. The toolbar and its arrow indicator are then absent for that connection — there is nothing left to reveal and nothing to hit by accident, which matters when the window behind the session has controls of its own near the top edge. In a split pane the panel's own corner buttons are suppressed for that session too (see [Split View](#split-view)).
 
-Know what goes with it. **Ctrl+Alt+Del has no keyboard route of its own**, and neither do Fit Resolution, Autotype, Scripts, Quick Actions or Save Files — all of those live only on the toolbar. Copy and Paste survive, because Ctrl+C / Ctrl+V reach the remote session directly, as does clipboard sync. Leave the toolbar on if you ever need to unlock a Windows login screen from inside the session.
+Know what goes with it. **Ctrl+Alt+Del has no keyboard route of its own**, and neither do Fit Resolution, Autotype, Scripts, Quick Actions or Save Files — all of those live only on the toolbar and its **More actions** menu. Copy and Paste survive, because Ctrl+C / Ctrl+V reach the remote session directly, as does clipboard sync. Leave the toolbar on if you ever need to unlock a Windows login screen from inside the session.
 
 The setting is per connection and defaults to on, so existing connections are unaffected. Quick Connect, which has no saved profile, always keeps the toolbar. It can also be set from the CLI for VNC and Web connections (`--vnc-toolbar false`, `--web-toolbar false`); the RDP toolbar has no CLI flag, so use the connection editor for it.
 
@@ -1683,7 +1692,7 @@ When server-side paste is blocked (GPO, Citrix policy, UAC dialogs, password fie
 
 #### Quick Actions
 
-The embedded RDP toolbar includes a Quick Actions dropdown menu for launching common Windows administration tools on the remote desktop. Actions send scancode key sequences directly through the RDP session with a 30ms inter-key delay for reliability.
+The embedded RDP toolbar's **More actions** menu includes a **Windows Admin Tools** submenu (Quick Actions) for launching common Windows administration tools on the remote desktop. Actions send scancode key sequences directly through the RDP session with a 30ms inter-key delay for reliability.
 
 The menu is split into two sections separated by a divider:
 
@@ -1707,13 +1716,13 @@ The menu is split into two sections separated by a divider:
 | Server Manager | Win+R → `servermanager` | Opens Windows Server Manager |
 | Services | Win+R → `services.msc` | Opens Services console |
 
-The Quick Actions menu is accessible via the dropdown button (arrow icon) on the RDP toolbar. All labels are translatable.
+The Quick Actions are under **More actions ▸ Windows Admin Tools** on the RDP toolbar. All labels are translatable.
 
-These tools are Windows-only: each one opens the Run dialog and types a Windows command, so against a Linux RDP server (GNOME Remote Desktop, KDE's KRdp, xrdp) they do nothing. Set **Server OS** to **Linux** in the connection's RDP settings (Features) to hide both the Quick Actions menu and the Scripts (PowerShell/CMD) menu for that connection; Copy, Paste, Ctrl+Alt+Del and Autotype stay, since they work on any server. **Auto** (the default) and **Windows** keep the tools shown, so existing Windows profiles are unchanged.
+These tools are Windows-only: each one opens the Run dialog and types a Windows command, so against a Linux RDP server (GNOME Remote Desktop, KDE's KRdp, xrdp) they do nothing. Set **Server OS** to **Linux** in the connection's RDP settings (Features) to hide both the **Windows Admin Tools** and the **Scripts** (PowerShell/CMD) submenus for that connection; Copy, Paste, Ctrl+Alt+Del and Autotype stay, since they work on any server. **Auto** (the default) and **Windows** keep the tools shown, so existing Windows profiles are unchanged.
 
 #### RDP Scripts
 
-The Scripts dropdown (terminal icon) in the RDP toolbar provides two sections:
+The **More actions ▸ Scripts** submenu of the RDP toolbar provides two sections:
 
 **Shell Launchers:**
 
@@ -1849,7 +1858,7 @@ Create the `freerdp` directory first if it does not exist, make sure the JSON is
 
 VNC connections support embedded (vnc-rs) or external (TigerVNC) client modes. Configure the external VNC viewer, encoding (Auto/Tight/ZRLE/Hextile/Raw/CopyRect), compression level, quality level, display scale override, view-only mode, scaling, and clipboard sharing in the VNC protocol tab.
 
-An embedded VNC session carries the same floating toolbar as RDP — Copy, Paste and Ctrl+Alt+Del behind an arrow indicator at the top centre — with the same **Session Toolbar** switch in the Features section to remove it entirely. See [Session Toolbar](#session-toolbar) under RDP for how the reveal works and what becomes unreachable when it is off.
+An embedded VNC session carries the same floating toolbar as RDP — Copy, Paste, View Only and **More actions ▸ Send Ctrl+Alt+Del** behind an arrow indicator at the top centre — with the same **Session Toolbar** switch in the Features section to remove it entirely. See [Session Toolbar](#session-toolbar) under RDP for how the reveal works and what becomes unreachable when it is off.
 
 #### Choosing the VNC Viewer
 
@@ -2455,7 +2464,7 @@ Sessions shown through an external viewer (xfreerdp, vncviewer, or an external S
 - **Tab Overview** — split-view tabs render correctly in Tab Overview (Ctrl+Shift+O) with live thumbnails showing the split layout
 - **Divider ratio is remembered** — when a split layout is saved in a [workspace profile](#workspace-profiles), the position of the divider (for example a 30/70 split) is saved with it and restored, not reset to an even 50/50. Multi-panel grids restore their shape; the balanced sub-panels open evenly.
 
-Embedded viewers adapt to narrow panels: the toolbar collapses its secondary actions into an overflow ("⋯") menu (Ctrl+Alt+Del stays visible, and so does Fit resolution in an RDP session; the VNC toolbar has no Fit button), and the remote desktop rescales to fully fill a small or oddly-shaped panel. The same adaptation applies to a single embedded tab in a small or narrow application window. Keystroke broadcast (Ctrl+Shift+B) applies only to terminals — its toggle appears when a split holds at least two terminal sessions and a terminal panel is focused, and mirroring never targets an embedded remote desktop.
+Embedded viewers adapt to narrow panels: the RDP and VNC toolbar moves its buttons into its **More actions** (⋮) menu as it runs out of room (View Only and the menu itself stay visible), and the remote desktop rescales to fully fill a small or oddly-shaped panel. The same adaptation applies to a single embedded tab in a small or narrow application window. Keystroke broadcast (Ctrl+Shift+B) applies only to terminals — its toggle appears when a split holds at least two terminal sessions and a terminal panel is focused, and mirroring never targets an embedded remote desktop.
 
 Each occupied pane can be acted on in two ways. First, when the connection-name **headers** are shown (the default), right-click the pane's **header** for a context menu — **Reconnect** (only once the session has ended), **Move to Own Tab** (returns the session to its own tab without closing it; not on the pane of the split's owner, where it would do what **Remove Split** does), **Move to New Window**, **Remove Split**, and **Close Pane** — and on a touchscreen, long-press the header for the same menu. Closing this way takes two deliberate steps (open the menu, pick Close), so it is not second-guessed with a confirmation. The menu lives on the header rather than the pane body on purpose: a terminal or remote-desktop pane handles its own right-click (a terminal's Copy/Paste menu, for example), so putting the pane menu on the body would either fight that menu or suppress it. Second — independently of the headers — each occupied pane shows a small arrow indicator (◂) at the top-right corner; hovering or clicking it reveals **Move to Own Tab** and **Close**, and the buttons hide after a short delay. Because this hover reveal is a single easy-to-mis-click gesture, **Close** here first asks for confirmation before disconnecting a live session. The header labels and the hover corner buttons each have their own switch and do not hide one another — the small arrow stays available whether or not the names are shown. If you find the hover arrow distracting, turn it off entirely with **Settings ▸ Interface ▸ Window ▸ Hide hover controls in split panes** (off by default); with it hidden, the header context menu and the sidebar connection menu still provide close and detach.
 

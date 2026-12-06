@@ -1,13 +1,15 @@
-//! Adaptive toolbar overflow for embedded protocol viewers.
+//! Adaptive toolbar overflow and auto-hide for embedded protocol viewers.
 //!
-//! Embedded RDP/VNC/SPICE widgets build a horizontal `embedded-toolbar`
-//! [`gtk4::Box`]; the embedded Web viewer builds an equivalent navigation
-//! toolbar. In a narrow split panel — or a small/narrow application window —
-//! that toolbar clips. [`ToolbarOverflow`] watches the viewer's width and, once
-//! the toolbar no longer fits, folds the *secondary* actions into a "⋯" overflow
-//! [`gtk4::MenuButton`] popover while the *primary* actions (Fit resolution,
-//! Ctrl+Alt+Del; Back/Forward/Reload and the URL bar for Web) stay directly
-//! reachable.
+//! [`ToolbarAutoHide`] reveals and hides the floating toolbar of every embedded
+//! viewer — RDP, VNC and Web. The RDP and VNC bar itself, with its own folding
+//! into the More menu, is [`SessionToolbar`](crate::embedded_session_toolbar::SessionToolbar).
+//!
+//! [`ToolbarOverflow`] serves the embedded Web viewer's navigation toolbar. In
+//! a narrow split panel — or a small/narrow application window — that toolbar
+//! clips. [`ToolbarOverflow`] watches the viewer's width and, once the toolbar
+//! no longer fits, folds the *secondary* actions into a "⋯" overflow
+//! [`gtk4::MenuButton`] popover while the *primary* actions
+//! (Back/Forward/Reload and the URL bar) stay directly reachable.
 //!
 //! "No longer fits" is *measured*, not guessed. Each viewer used to pass a
 //! hand-tuned pixel breakpoint, and all three were stale: `ToolbarAutoHide`
@@ -41,7 +43,7 @@ use rustconn_core::config::SessionToolbarHandlePosition;
 /// Logical `Start`/`End`; the handle's direction is pinned to LTR at attach time
 /// (see [`ToolbarAutoHide::attach`]) so "top left" stays on the left in a
 /// right-to-left locale, where a bare Start would swap to the right.
-fn handle_halign(position: SessionToolbarHandlePosition) -> gtk4::Align {
+pub(crate) fn handle_halign(position: SessionToolbarHandlePosition) -> gtk4::Align {
     match position {
         SessionToolbarHandlePosition::TopCentre | SessionToolbarHandlePosition::BottomCentre => {
             gtk4::Align::Center
@@ -335,7 +337,8 @@ impl ToolbarAutoHide {
         // there is one number to find. The stylesheet only paints the handle.
         reveal_button.set_size_request(TOUCH_TARGET_PX, TOUCH_TARGET_PX);
         // Top-CENTRE is the default. The session toolbar reveals along the top
-        // edge (across all of it in the Web viewer, at its end in RDP and VNC),
+        // edge (across all of it in the Web viewer, on the handle's side in RDP
+        // and VNC),
         // and users look for its handle at the centre of that edge. That is safe
         // because the split adapter's pane controls (close / detach / reconnect)
         // no longer share the top edge —

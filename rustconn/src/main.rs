@@ -71,6 +71,7 @@ pub mod dialogs;
 pub mod display;
 pub mod embedded;
 pub mod embedded_rdp;
+pub mod embedded_session_toolbar;
 pub mod embedded_toolbar_overflow;
 pub mod embedded_trait;
 pub mod embedded_vnc;

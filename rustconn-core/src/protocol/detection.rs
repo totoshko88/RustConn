@@ -267,6 +267,15 @@ pub fn is_wayland_session() -> bool {
 /// ignored X11 sessions altogether.
 #[must_use]
 pub fn freerdp_launch_order() -> &'static [&'static str] {
+    // macOS has no X11 display by default, so an X11 `xfreerdp` opens no window
+    // (`xf_setup_x11: failed to open display`, exit 136) and must never be the
+    // first choice there; the SDL client renders in its own native window. The
+    // SDL-first order is the one `FREERDP_WAYLAND_FIRST` already encodes, so it
+    // is reused here rather than duplicated. `is_wayland_session` is false on
+    // macOS, which would otherwise select the X11-first order.
+    if cfg!(target_os = "macos") {
+        return FREERDP_WAYLAND_FIRST;
+    }
     if is_wayland_session() {
         FREERDP_WAYLAND_FIRST
     } else {
@@ -889,6 +898,25 @@ mod tests {
         wayland.sort_unstable();
         x11_first.sort_unstable();
         assert_eq!(wayland, x11_first);
+    }
+
+    /// macOS has no X11 display by default, so the launch order must try the
+    /// SDL client before the X11 `xfreerdp` that would exit 136 with
+    /// `failed to open display` (the 0.27.0 macOS fallback bug).
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn macos_prefers_sdl_over_x11_xfreerdp() {
+        let order = freerdp_launch_order();
+        assert_eq!(order.first(), Some(&"sdl-freerdp3"), "{order:?}");
+        let sdl = order
+            .iter()
+            .position(|c| *c == "sdl-freerdp3")
+            .expect("sdl candidate");
+        let x11 = order
+            .iter()
+            .position(|c| *c == "xfreerdp3")
+            .expect("x11 candidate");
+        assert!(sdl < x11, "SDL must come before X11 xfreerdp: {order:?}");
     }
 
     #[test]

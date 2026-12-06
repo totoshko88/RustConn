@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 15:56-0800\n"
+"POT-Creation-Date: 2026-12-06 01:15-0800\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Portuguese\n"
@@ -100,7 +100,7 @@ msgstr "Fechar"
 #: rustconn/src/window/remote_script.rs:1376
 #: rustconn/src/window/session_start.rs:1078
 #: rustconn/src/window/session_start.rs:1142
-#: rustconn/src/window/sessions.rs:335 rustconn/src/window/startup.rs:674
+#: rustconn/src/window/sessions.rs:335 rustconn/src/window/startup.rs:671
 #: rustconn/src/window/workspaces.rs:560
 msgid "Cancel"
 msgstr "Cancelar"
@@ -147,7 +147,7 @@ msgstr ""
 #: rustconn/src/app.rs:1119 rustconn/src/detached_window.rs:492
 #: rustconn/src/dialogs/command_palette.rs:697
 #: rustconn/src/dialogs/settings/mod.rs:249
-#: rustconn/src/dialogs/shortcuts.rs:206 rustconn/src/embedded_rdp/mod.rs:467
+#: rustconn/src/dialogs/shortcuts.rs:206 rustconn/src/embedded_rdp/mod.rs:459
 #: rustconn/src/split_view/bridge.rs:2396 rustconn/src/window/ui.rs:97
 #: rustconn/src/window/ui.rs:99 rustconn/src/window/ui.rs:339
 msgid "Settings"
@@ -283,9 +283,9 @@ msgstr "{} — RustConn"
 #: rustconn/src/detached_window.rs:157
 #: rustconn/src/embedded_rdp/connection.rs:1806
 #: rustconn/src/embedded_rdp/connection.rs:2802
-#: rustconn/src/embedded_rdp/mod.rs:853 rustconn/src/embedded_rdp/mod.rs:2363
+#: rustconn/src/embedded_rdp/mod.rs:688 rustconn/src/embedded_rdp/mod.rs:2191
 #: rustconn/src/embedded_rdp/polling_handlers.rs:75
-#: rustconn/src/embedded_vnc/ui.rs:164
+#: rustconn/src/embedded_vnc/ui.rs:81
 #: rustconn/src/terminal/session_lifecycle.rs:761
 #: rustconn/src/terminal/tab_labels.rs:657
 msgid "Session disconnected"
@@ -341,7 +341,7 @@ msgstr "«{}» precisa do seguinte antes de poder ligar."
 #: rustconn/src/window/edit_dialogs.rs:835
 #: rustconn/src/window/edit_dialogs.rs:836
 #: rustconn/src/window/network_tools/share.rs:650
-#: rustconn/src/window/startup.rs:675
+#: rustconn/src/window/startup.rs:672
 msgid "Connect"
 msgstr "Ligar"
 
@@ -3052,7 +3052,7 @@ msgid "Share your local printer with the remote session"
 msgstr "Partilhar a sua impressora local com a sessão remota"
 
 #: rustconn/src/dialogs/connection/rdp.rs:395
-#: rustconn/src/window/startup.rs:644
+#: rustconn/src/window/startup.rs:641
 msgid "Microphone"
 msgstr "Microfone"
 
@@ -3061,7 +3061,7 @@ msgid "Send the local microphone to the remote session"
 msgstr "Enviar o microfone local para a sessão remota"
 
 #: rustconn/src/dialogs/connection/rdp.rs:405
-#: rustconn/src/window/startup.rs:647
+#: rustconn/src/window/startup.rs:644
 msgid "Smart Cards"
 msgstr "Cartões inteligentes"
 
@@ -3271,9 +3271,10 @@ msgstr ""
 "não o pode solicitar."
 
 #: rustconn/src/dialogs/connection/rdp.rs:649
-#: rustconn/src/dialogs/template.rs:1142 rustconn/src/embedded_rdp/mod.rs:681
-#: rustconn/src/embedded_rdp/mod.rs:687 rustconn/src/embedded_vnc/ui.rs:86
-#: rustconn/src/embedded_vnc/ui.rs:92 rustconn/src/split_view/adapter.rs:1079
+#: rustconn/src/dialogs/template.rs:1142
+#: rustconn/src/embedded_session_toolbar.rs:322
+#: rustconn/src/embedded_session_toolbar.rs:681
+#: rustconn/src/split_view/adapter.rs:1079
 #: rustconn/src/terminal/tab_labels.rs:674
 #: rustconn/src/terminal/tab_labels.rs:982
 msgid "View Only"
@@ -3841,7 +3842,7 @@ msgstr "Sincronizar área de transferência com remoto"
 #: rustconn/src/dialogs/connection/spice.rs:179
 #: rustconn/src/dialogs/connection/vnc.rs:131
 #: rustconn/src/dialogs/snippet.rs:237 rustconn/src/dialogs/template.rs:1300
-#: rustconn/src/embedded_rdp/mod.rs:480
+#: rustconn/src/embedded_rdp/mod.rs:472
 msgid "Auto"
 msgstr "Auto"
 
@@ -4026,7 +4027,7 @@ msgstr "Agente SSH"
 
 #: rustconn/src/dialogs/connection/ssh.rs:389
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:340
-#: rustconn/src/dialogs/template.rs:654 rustconn/src/window/startup.rs:650
+#: rustconn/src/dialogs/template.rs:654 rustconn/src/window/startup.rs:647
 msgid "Security Key (FIDO2)"
 msgstr "Chave de segurança (FIDO2)"
 
@@ -5149,8 +5150,12 @@ msgstr "Frase-passe do ficheiro portátil"
 #: rustconn/src/dialogs/install_client.rs:283
 #: rustconn/src/dialogs/install_client.rs:293
 #: rustconn/src/dialogs/shortcuts.rs:208 rustconn/src/dialogs/widgets.rs:1145
-#: rustconn/src/embedded_rdp/mod.rs:646 rustconn/src/embedded_vnc/ui.rs:51
-#: rustconn/src/sidebar_ui.rs:306 rustconn/src/terminal/config.rs:326
+#: rustconn/src/embedded_session_toolbar.rs:288
+#: rustconn/src/embedded_session_toolbar.rs:673
+#: rustconn/src/embedded_session_toolbar.rs:1031
+#: rustconn/src/embedded_session_toolbar.rs:1042
+#: rustconn/src/embedded_session_toolbar.rs:1049 rustconn/src/sidebar_ui.rs:306
+#: rustconn/src/terminal/config.rs:326
 msgid "Copy"
 msgstr "Copiar"
 
@@ -7643,8 +7648,10 @@ msgstr "Erro"
 
 #: rustconn/src/dialogs/script.rs:110 rustconn/src/dialogs/script.rs:140
 #: rustconn/src/dialogs/script.rs:143 rustconn/src/dialogs/script.rs:177
-#: rustconn/src/dialogs/shortcuts.rs:198 rustconn/src/embedded_rdp/mod.rs:486
-#: rustconn/src/embedded_rdp/mod.rs:1225 rustconn/src/window/ui.rs:294
+#: rustconn/src/dialogs/shortcuts.rs:198 rustconn/src/embedded_rdp/mod.rs:478
+#: rustconn/src/embedded_rdp/mod.rs:1057
+#: rustconn/src/embedded_session_toolbar.rs:558
+#: rustconn/src/embedded_session_toolbar.rs:1090 rustconn/src/window/ui.rs:294
 msgid "Scripts"
 msgstr "Scripts"
 
@@ -7687,7 +7694,7 @@ msgstr "ID do script"
 msgid "Select or create a script."
 msgstr "Selecione ou crie um script."
 
-#: rustconn/src/dialogs/script.rs:257 rustconn/src/embedded_rdp/mod.rs:1469
+#: rustconn/src/dialogs/script.rs:257 rustconn/src/embedded_rdp/mod.rs:1298
 #: rustconn/src/window/remote_script.rs:970
 #: rustconn/src/window/remote_script.rs:1377
 #: rustconn/src/window/snippets.rs:114
@@ -7950,7 +7957,7 @@ msgid "Download H.264 codec?"
 msgstr "Transferir o codec H.264?"
 
 #: rustconn/src/dialogs/settings/clients_tab.rs:519
-#: rustconn/src/embedded_rdp/mod.rs:1933
+#: rustconn/src/embedded_rdp/mod.rs:1765
 #: rustconn/src/window/network_tools/remote_edit.rs:137
 msgid "Downloading…"
 msgstr "A transferir…"
@@ -8652,7 +8659,7 @@ msgstr "Configurado"
 
 #: rustconn/src/dialogs/settings/secrets_tab/detection.rs:930
 #: rustconn/src/dialogs/settings/secrets_tab/detection.rs:934
-#: rustconn/src/embedded_vnc/ui.rs:356
+#: rustconn/src/embedded_vnc/ui.rs:272
 msgid "Not configured"
 msgstr "Não configurado"
 
@@ -9393,7 +9400,7 @@ msgid "Checking… touch your YubiKey when it blinks"
 msgstr "A verificar… toque no seu YubiKey quando piscar"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:2910
-#: rustconn/src/embedded_rdp/ui.rs:176 rustconn/src/embedded_vnc/ui.rs:376
+#: rustconn/src/embedded_rdp/ui.rs:176 rustconn/src/embedded_vnc/ui.rs:292
 #: rustconn/src/sidebar/view.rs:892
 msgid "Connected"
 msgstr "Ligado"
@@ -10464,9 +10471,13 @@ msgstr "Focar o terminal"
 msgid "Command Palette (Commands)"
 msgstr "Paleta de comandos (comandos)"
 
-#: rustconn/src/dialogs/shortcuts.rs:209 rustconn/src/embedded_rdp/mod.rs:654
-#: rustconn/src/embedded_vnc/ui.rs:62 rustconn/src/terminal/config.rs:327
-#: rustconn/src/terminal/safe_paste.rs:167
+#: rustconn/src/dialogs/shortcuts.rs:209
+#: rustconn/src/embedded_session_toolbar.rs:295
+#: rustconn/src/embedded_session_toolbar.rs:674
+#: rustconn/src/embedded_session_toolbar.rs:1031
+#: rustconn/src/embedded_session_toolbar.rs:1042
+#: rustconn/src/embedded_session_toolbar.rs:1050
+#: rustconn/src/terminal/config.rs:327 rustconn/src/terminal/safe_paste.rs:167
 msgid "Paste"
 msgstr "Colar"
 
@@ -10653,11 +10664,11 @@ msgstr "Destino"
 msgid "Where this snippet can be executed"
 msgstr "Onde este snippet pode ser executado"
 
-#: rustconn/src/dialogs/snippet.rs:238 rustconn/src/embedded_rdp/mod.rs:481
+#: rustconn/src/dialogs/snippet.rs:238 rustconn/src/embedded_rdp/mod.rs:473
 msgid "Clipboard (fast)"
 msgstr "Área de transferência (rápido)"
 
-#: rustconn/src/dialogs/snippet.rs:239 rustconn/src/embedded_rdp/mod.rs:482
+#: rustconn/src/dialogs/snippet.rs:239 rustconn/src/embedded_rdp/mod.rs:474
 msgid "Autotype (reliable)"
 msgstr "Escrita automática (fiável)"
 
@@ -11799,7 +11810,7 @@ msgstr "Salve suas sessões atuais para criar um"
 msgid "{} connections"
 msgstr "{} conexões"
 
-#: rustconn/src/embedded.rs:66 rustconn/src/embedded_vnc/ui.rs:372
+#: rustconn/src/embedded.rs:66 rustconn/src/embedded_vnc/ui.rs:288
 #: rustconn/src/session/vnc.rs:234
 msgid "Connecting…"
 msgstr "A ligar…"
@@ -11966,17 +11977,17 @@ msgid "No text to type"
 msgstr "Sem texto para digitar"
 
 #: rustconn/src/embedded_rdp/clipboard.rs:84
-#: rustconn/src/embedded_vnc/ui.rs:787
+#: rustconn/src/embedded_vnc/ui.rs:703
 msgid "Copied {} chars"
 msgstr "Copiado: {} caracteres"
 
 #: rustconn/src/embedded_rdp/clipboard.rs:92
-#: rustconn/src/embedded_vnc/ui.rs:763
+#: rustconn/src/embedded_vnc/ui.rs:679
 msgid "No remote clipboard data"
 msgstr "Sem dados na área de transferência remota"
 
 #: rustconn/src/embedded_rdp/clipboard.rs:217
-#: rustconn/src/embedded_vnc/ui.rs:859
+#: rustconn/src/embedded_vnc/ui.rs:775
 msgid "Pasted {} chars"
 msgstr "Colado: {} caracteres"
 
@@ -12370,143 +12381,82 @@ msgstr ""
 "atualize o KRdp para 6.7.90 ou mais recente, ou defina ExtSecurity=0 no "
 "servidor (FreeRDP issue #13567)."
 
-#: rustconn/src/embedded_rdp/mod.rs:466
+#: rustconn/src/embedded_rdp/mod.rs:458
 msgid "Task Manager"
 msgstr "Gestor de tarefas"
 
-#: rustconn/src/embedded_rdp/mod.rs:468
+#: rustconn/src/embedded_rdp/mod.rs:460
 msgid "Registry Editor"
 msgstr "Editor do registo"
 
-#: rustconn/src/embedded_rdp/mod.rs:469
+#: rustconn/src/embedded_rdp/mod.rs:461
 msgid "Device Manager"
 msgstr "Gestor de dispositivos"
 
-#: rustconn/src/embedded_rdp/mod.rs:470
+#: rustconn/src/embedded_rdp/mod.rs:462
 msgid "Event Viewer"
 msgstr "Visualizador de eventos"
 
-#: rustconn/src/embedded_rdp/mod.rs:471
+#: rustconn/src/embedded_rdp/mod.rs:463
 msgid "Services"
 msgstr "Serviços"
 
-#: rustconn/src/embedded_rdp/mod.rs:472
+#: rustconn/src/embedded_rdp/mod.rs:464
 msgid "Disk Management"
 msgstr "Gestão de discos"
 
-#: rustconn/src/embedded_rdp/mod.rs:473
+#: rustconn/src/embedded_rdp/mod.rs:465
 msgid "Resource Monitor"
 msgstr "Monitor de recursos"
 
-#: rustconn/src/embedded_rdp/mod.rs:474
+#: rustconn/src/embedded_rdp/mod.rs:466
 msgid "Computer Management"
 msgstr "Gestão do computador"
 
-#: rustconn/src/embedded_rdp/mod.rs:476
+#: rustconn/src/embedded_rdp/mod.rs:468
 msgid "Auto (Windows tools shown)"
 msgstr "Automático (ferramentas do Windows visíveis)"
 
-#: rustconn/src/embedded_rdp/mod.rs:477
+#: rustconn/src/embedded_rdp/mod.rs:469
 msgid "Windows"
 msgstr "Windows"
 
-#: rustconn/src/embedded_rdp/mod.rs:478
+#: rustconn/src/embedded_rdp/mod.rs:470
 msgid "Linux (hide Windows tools)"
 msgstr "Linux (ferramentas do Windows ocultas)"
 
-#: rustconn/src/embedded_rdp/mod.rs:484 rustconn/src/embedded_rdp/mod.rs:1208
+#: rustconn/src/embedded_rdp/mod.rs:476 rustconn/src/embedded_rdp/mod.rs:1040
 msgid "Shell Launchers"
 msgstr "Iniciadores de shell"
 
-#: rustconn/src/embedded_rdp/mod.rs:488 rustconn/src/embedded_rdp/mod.rs:1203
+#: rustconn/src/embedded_rdp/mod.rs:480 rustconn/src/embedded_rdp/mod.rs:1035
 msgid "PowerShell (Admin)"
 msgstr "PowerShell (Admin)"
 
-#: rustconn/src/embedded_rdp/mod.rs:489 rustconn/src/embedded_rdp/mod.rs:1207
+#: rustconn/src/embedded_rdp/mod.rs:481 rustconn/src/embedded_rdp/mod.rs:1039
 msgid "CMD (Admin)"
 msgstr "CMD (Admin)"
 
-#: rustconn/src/embedded_rdp/mod.rs:632 rustconn/src/embedded_rdp/mod.rs:634
-msgid "Fit resolution to window"
-msgstr "Ajustar área de trabalho remota ao tamanho da janela"
-
-#: rustconn/src/embedded_rdp/mod.rs:648 rustconn/src/embedded_vnc/ui.rs:53
-msgid "Copy remote clipboard to local (waiting for remote data…)"
-msgstr ""
-"Copiar área de transferência remota para local (a aguardar dados remotos…)"
-
-#: rustconn/src/embedded_rdp/mod.rs:655 rustconn/src/embedded_vnc/ui.rs:63
-msgid "Paste from local clipboard to remote session"
-msgstr "Colar da área de transferência local para a sessão remota"
-
-#: rustconn/src/embedded_rdp/mod.rs:660 rustconn/src/embedded_rdp/mod.rs:665
-msgid "Autotype"
-msgstr "Autodigitação"
-
-#: rustconn/src/embedded_rdp/mod.rs:662
-msgid "Send text as keystrokes (bypasses paste restrictions)"
-msgstr "Enviar texto como teclas (contorna restrições de colagem)"
-
-#: rustconn/src/embedded_rdp/mod.rs:669
-msgid "Type Clipboard"
-msgstr "Digitar área de transferência"
-
-#: rustconn/src/embedded_rdp/mod.rs:672
-msgid "Type Text…"
-msgstr "Digitar texto…"
-
-#: rustconn/src/embedded_rdp/mod.rs:685 rustconn/src/embedded_vnc/ui.rs:90
-msgid "Observe only: block all input to the remote session"
-msgstr "Apenas observar: bloquear toda a entrada na sessão remota"
-
-#: rustconn/src/embedded_rdp/mod.rs:699
-msgid "Run PowerShell script on remote"
-msgstr "Executar script PowerShell no remoto"
-
-#: rustconn/src/embedded_rdp/mod.rs:702
-msgid "Run script on remote"
-msgstr "Executar script no remoto"
-
-#: rustconn/src/embedded_rdp/mod.rs:717 rustconn/src/embedded_vnc/ui.rs:73
-msgid "Ctrl+Alt+Del"
-msgstr "Ctrl+Alt+Del"
-
-#: rustconn/src/embedded_rdp/mod.rs:725 rustconn/src/embedded_vnc/ui.rs:79
-msgid "Send Ctrl+Alt+Del to remote session"
-msgstr "Enviar Ctrl+Alt+Del para a sessão remota"
-
-#: rustconn/src/embedded_rdp/mod.rs:731 rustconn/src/embedded_rdp/mod.rs:734
-msgid "Windows admin tools"
-msgstr "Ferramentas de administração Windows"
-
-#: rustconn/src/embedded_rdp/mod.rs:758
-msgid "Save Files"
-msgstr "Guardar ficheiros"
-
-#: rustconn/src/embedded_rdp/mod.rs:761
-msgid "Save files from remote clipboard"
-msgstr "Guardar ficheiros da área de transferência remota"
-
-#: rustconn/src/embedded_rdp/mod.rs:856 rustconn/src/embedded_vnc/ui.rs:167
+#: rustconn/src/embedded_rdp/mod.rs:691 rustconn/src/embedded_vnc/ui.rs:84
 #: rustconn/src/split_view/adapter.rs:200 rustconn/src/terminal/config.rs:535
 #: rustconn/src/terminal/session_lifecycle.rs:796
 #: rustconn/src/terminal/spawn.rs:189 rustconn/src/terminal/tab_menu.rs:1388
 msgid "Reconnect"
 msgstr "Reconectar"
 
-#: rustconn/src/embedded_rdp/mod.rs:858 rustconn/src/embedded_vnc/ui.rs:169
+#: rustconn/src/embedded_rdp/mod.rs:693 rustconn/src/embedded_vnc/ui.rs:86
 #: rustconn/src/terminal/session_lifecycle.rs:798
 #: rustconn/src/terminal/spawn.rs:191
 msgid "Reconnect to this session"
 msgstr "Reconectar a esta sessão"
 
-#: rustconn/src/embedded_rdp/mod.rs:1035
+#: rustconn/src/embedded_rdp/mod.rs:866
 msgid "Enable clipboard sharing to send files to the remote session"
 msgstr ""
 "Ative a partilha da área de transferência para enviar ficheiros para a "
 "sessão remota"
 
-#: rustconn/src/embedded_rdp/mod.rs:1123
+#: rustconn/src/embedded_rdp/mod.rs:954
 msgid ""
 "{} file(s) copied to the remote clipboard — press Ctrl+V in the session to "
 "paste"
@@ -12514,28 +12464,28 @@ msgstr ""
 "{} ficheiro(s) copiado(s) para a área de transferência remota — prime Ctrl+V "
 "na sessão para colar"
 
-#: rustconn/src/embedded_rdp/mod.rs:1201
+#: rustconn/src/embedded_rdp/mod.rs:1033
 msgid "PowerShell"
 msgstr "PowerShell"
 
-#: rustconn/src/embedded_rdp/mod.rs:1206
+#: rustconn/src/embedded_rdp/mod.rs:1038
 msgid "CMD"
 msgstr "CMD"
 
-#: rustconn/src/embedded_rdp/mod.rs:1300 rustconn/src/embedded_rdp/mod.rs:1371
-#: rustconn/src/embedded_rdp/mod.rs:1756
+#: rustconn/src/embedded_rdp/mod.rs:1129 rustconn/src/embedded_rdp/mod.rs:1200
+#: rustconn/src/embedded_rdp/mod.rs:1586
 msgid "Channel not ready"
 msgstr "Canal não preparado"
 
-#: rustconn/src/embedded_rdp/mod.rs:1345 rustconn/src/embedded_rdp/mod.rs:1398
+#: rustconn/src/embedded_rdp/mod.rs:1174 rustconn/src/embedded_rdp/mod.rs:1227
 msgid "Script sent"
 msgstr "Script enviado"
 
-#: rustconn/src/embedded_rdp/mod.rs:1456 rustconn/src/window/snippets.rs:109
+#: rustconn/src/embedded_rdp/mod.rs:1285 rustconn/src/window/snippets.rs:109
 msgid "Execute Snippet?"
 msgstr "Executar fragmento?"
 
-#: rustconn/src/embedded_rdp/mod.rs:1463 rustconn/src/window/snippets.rs:111
+#: rustconn/src/embedded_rdp/mod.rs:1292 rustconn/src/window/snippets.rs:111
 msgid ""
 "This runs “{}” in the active session:\n"
 "\n"
@@ -12545,20 +12495,20 @@ msgstr ""
 "\n"
 "{}"
 
-#: rustconn/src/embedded_rdp/mod.rs:1818
+#: rustconn/src/embedded_rdp/mod.rs:1650
 msgid "Select folder to save files"
 msgstr "Selecionar pasta para guardar ficheiros"
 
-#: rustconn/src/embedded_rdp/mod.rs:1951
+#: rustconn/src/embedded_rdp/mod.rs:1783
 msgid "Downloading files…"
 msgstr "A transferir ficheiros…"
 
-#: rustconn/src/embedded_rdp/mod.rs:2348
+#: rustconn/src/embedded_rdp/mod.rs:2176
 msgid "Connection may have been lost while the computer slept"
 msgstr "A ligação pode ter sido perdida enquanto o computador estava suspenso"
 
 #: rustconn/src/embedded_rdp/polling_handlers.rs:172
-#: rustconn/src/embedded_vnc/mod.rs:720 rustconn/src/embedded_vnc/ui.rs:56
+#: rustconn/src/embedded_vnc/mod.rs:714
 msgid "Copy remote clipboard to local"
 msgstr "Copiar área de transferência remota para local"
 
@@ -12628,17 +12578,81 @@ msgstr "Ligação falhada"
 msgid "Switch to the external window to interact with the session"
 msgstr "Mude para a janela externa para interagir com a sessão"
 
-#: rustconn/src/embedded_toolbar_overflow.rs:120
+#: rustconn/src/embedded_session_toolbar.rs:287
+msgid "Copy remote clipboard to local (waiting for remote data…)"
+msgstr ""
+"Copiar área de transferência remota para local (a aguardar dados remotos…)"
+
+#: rustconn/src/embedded_session_toolbar.rs:294
+#: rustconn/src/embedded_session_toolbar.rs:524
+#: rustconn/src/embedded_session_toolbar.rs:978
+msgid "Paste from local clipboard to remote session"
+msgstr "Colar da área de transferência local para a sessão remota"
+
+#: rustconn/src/embedded_session_toolbar.rs:300
+#: rustconn/src/embedded_session_toolbar.rs:679
+#: rustconn/src/embedded_session_toolbar.rs:1051
+msgid "Save Files"
+msgstr "Guardar ficheiros"
+
+#: rustconn/src/embedded_session_toolbar.rs:302
+msgid "Save files from remote clipboard"
+msgstr "Guardar ficheiros da área de transferência remota"
+
+#: rustconn/src/embedded_session_toolbar.rs:309
+#: rustconn/src/embedded_session_toolbar.rs:310
+msgid "Fit resolution to window"
+msgstr "Ajustar área de trabalho remota ao tamanho da janela"
+
+#: rustconn/src/embedded_session_toolbar.rs:320
+msgid "Observe only: block all input to the remote session"
+msgstr "Apenas observar: bloquear toda a entrada na sessão remota"
+
+#: rustconn/src/embedded_session_toolbar.rs:332
+msgid "Send Ctrl+Alt+Del"
+msgstr "Enviar Ctrl+Alt+Del"
+
+#: rustconn/src/embedded_session_toolbar.rs:336
+msgid "Type Clipboard"
+msgstr "Digitar área de transferência"
+
+#: rustconn/src/embedded_session_toolbar.rs:340
+msgid "Type Text…"
+msgstr "Digitar texto…"
+
+#: rustconn/src/embedded_session_toolbar.rs:348
+msgid "Autotype"
+msgstr "Autodigitação"
+
+#: rustconn/src/embedded_session_toolbar.rs:356
+#: rustconn/src/embedded_session_toolbar.rs:357
 #: rustconn/src/embedded_toolbar_overflow.rs:122
+#: rustconn/src/embedded_toolbar_overflow.rs:124
 msgid "More actions"
 msgstr "Mais ações"
 
-#: rustconn/src/embedded_toolbar_overflow.rs:370
-#: rustconn/src/embedded_toolbar_overflow.rs:372
+#: rustconn/src/embedded_session_toolbar.rs:517
+#: rustconn/src/embedded_session_toolbar.rs:953
+msgid "Unavailable while View Only is on"
+msgstr "Indisponível enquanto Apenas visualização estiver ativo"
+
+#: rustconn/src/embedded_session_toolbar.rs:561
+#: rustconn/src/embedded_session_toolbar.rs:1090
+msgid "Windows Admin Tools"
+msgstr "Ferramentas de administração Windows"
+
+#: rustconn/src/embedded_session_toolbar.rs:680
+#: rustconn/src/embedded_session_toolbar.rs:1042
+#: rustconn/src/embedded_session_toolbar.rs:1052
+msgid "Fit Resolution to Window"
+msgstr "Ajustar área de trabalho remota ao tamanho da janela"
+
+#: rustconn/src/embedded_toolbar_overflow.rs:373
+#: rustconn/src/embedded_toolbar_overflow.rs:375
 msgid "Show session toolbar"
 msgstr "Mostrar a barra de ferramentas da sessão"
 
-#: rustconn/src/embedded_vnc/mod.rs:593
+#: rustconn/src/embedded_vnc/mod.rs:587
 msgid ""
 "VNC encryption not supported. Install TigerVNC and enable 'Accept "
 "Certificate'."
@@ -12646,21 +12660,21 @@ msgstr ""
 "Criptografia VNC não suportada. Instale o TigerVNC e ative «Aceitar "
 "certificado»."
 
-#: rustconn/src/embedded_vnc/mod.rs:683
+#: rustconn/src/embedded_vnc/mod.rs:677
 msgid "Using external viewer (unsupported encryption)"
 msgstr "Usando visualizador externo (criptografia não suportada)"
 
-#: rustconn/src/embedded_vnc/ui.rs:371 rustconn/src/embedded_web/mod.rs:373
+#: rustconn/src/embedded_vnc/ui.rs:287 rustconn/src/embedded_web/mod.rs:373
 #: rustconn/src/embedded_web/mod.rs:596 rustconn/src/session/vnc.rs:102
 #: rustconn/src/session/vnc.rs:434
 msgid "Disconnected"
 msgstr "Desligado"
 
-#: rustconn/src/embedded_vnc/ui.rs:374 rustconn/src/session/vnc.rs:323
+#: rustconn/src/embedded_vnc/ui.rs:290 rustconn/src/session/vnc.rs:323
 msgid "Session running in external window"
 msgstr "Sessão a correr em janela externa"
 
-#: rustconn/src/embedded_vnc/ui.rs:377 rustconn/src/session/vnc.rs:193
+#: rustconn/src/embedded_vnc/ui.rs:293 rustconn/src/session/vnc.rs:193
 msgid "Connection error"
 msgstr "Erro de ligação"
 
@@ -17062,11 +17076,11 @@ msgstr "O túnel “{}” parou: {}"
 msgid "Gave up reconnecting tunnel “{}”: {}"
 msgstr "Desistiu-se de religar o túnel “{}”: {}"
 
-#: rustconn/src/window/startup.rs:668
+#: rustconn/src/window/startup.rs:665
 msgid "Share Local Devices?"
 msgstr "Partilhar dispositivos locais?"
 
-#: rustconn/src/window/startup.rs:670
+#: rustconn/src/window/startup.rs:667
 msgid ""
 "The file {} asks to share these devices with {}:\n"
 "\n"
@@ -17217,6 +17231,18 @@ msgstr "Gestor de ligações"
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:11
 msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;ligação;terminal;remoto;kubernetes;k8s;serial;sftp;"
+
+#~ msgid "Send text as keystrokes (bypasses paste restrictions)"
+#~ msgstr "Enviar texto como teclas (contorna restrições de colagem)"
+
+#~ msgid "Run PowerShell script on remote"
+#~ msgstr "Executar script PowerShell no remoto"
+
+#~ msgid "Run script on remote"
+#~ msgstr "Executar script no remoto"
+
+#~ msgid "Send Ctrl+Alt+Del to remote session"
+#~ msgstr "Enviar Ctrl+Alt+Del para a sessão remota"
 
 #~ msgid "Save current search…"
 #~ msgstr "Guardar a pesquisa atual…"

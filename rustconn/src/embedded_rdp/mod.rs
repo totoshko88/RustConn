@@ -288,8 +288,10 @@ fn with_callback<T>(cell: &RefCell<Option<T>>, f: impl FnOnce(&T)) {
 pub struct EmbeddedRdpWidget {
     /// Main container widget
     container: GtkBox,
-    /// Toolbar with Ctrl+Alt+Del button
+    /// The floating session toolbar's bar
     toolbar: GtkBox,
+    /// The floating session toolbar (bar, More menu, View Only sensitivity)
+    session_toolbar: Rc<crate::embedded_session_toolbar::SessionToolbar>,
     /// Floating toolbar controller shared by pointer, touch, and keyboard paths
     toolbar_auto_hide: Rc<crate::embedded_toolbar_overflow::ToolbarAutoHide>,
     /// Status label for reconnect indicator
@@ -298,12 +300,6 @@ pub struct EmbeddedRdpWidget {
     copy_button: Button,
     /// Paste button
     paste_button: Button,
-    /// Ctrl+Alt+Del button
-    ctrl_alt_del_button: Button,
-    /// Autotype dropdown (input buttons are disabled while View Only is on)
-    autotype_button: gtk4::MenuButton,
-    /// Separator between buttons
-    separator: gtk4::Separator,
     /// Drawing area for rendering RDP frames
     drawing_area: DrawingArea,
     /// Persistent Cairo-backed pixel buffer for zero-copy rendering.
@@ -374,6 +370,11 @@ pub struct EmbeddedRdpWidget {
     /// The pending automatic reconnection attempt, cancelled by a manual
     /// reconnect or a disconnect.
     auto_reconnect_timer: Rc<RefCell<Option<glib::SourceId>>>,
+    /// Set by the automatic GFX→Legacy retry so the next `reconnect()` keeps
+    /// `force_legacy_graphics` on instead of clearing it. A user-initiated
+    /// reconnect leaves this `false` and gets a fresh GFX attempt, so the EGFX
+    /// pipeline is only actually disabled on the retry it was asked for (#218).
+    force_legacy_next_reconnect: Rc<Cell<bool>>,
     /// Shared folders the server has refused, by share name. Every reconnect
     /// (on resize, the xrdp fallback, an automatic reconnection) announces the
     /// folders again, so this keeps the notice to once per tab (issue #407).
@@ -446,10 +447,6 @@ pub struct EmbeddedRdpWidget {
     file_dnd_circuit_breaker: Rc<RefCell<file_dnd::FileDndCircuitBreaker>>,
     /// Toast overlay for file DnD notifications (set via `set_toast_overlay`)
     toast_overlay: Rc<RefCell<Option<libadwaita::ToastOverlay>>>,
-    /// Scripts dropdown button (kept for dynamic menu updates with user snippets)
-    scripts_button: gtk4::MenuButton,
-    /// Windows-admin-tools dropdown button, hidden for a Linux server (issue #366)
-    quick_actions_button: gtk4::MenuButton,
 }
 
 /// String extraction for xgettext — labels defined in `rustconn-core` as
@@ -611,81 +608,19 @@ impl EmbeddedRdpWidget {
         container.set_hexpand(true);
         container.set_vexpand(true);
 
-        // Create toolbar with clipboard and Ctrl+Alt+Del buttons (right-aligned like VNC)
-        let toolbar = GtkBox::new(Orientation::Horizontal, 4);
-        toolbar.add_css_class("embedded-toolbar");
-        toolbar.set_margin_start(6);
-        toolbar.set_margin_end(6);
-        toolbar.set_margin_top(6);
-        toolbar.set_margin_bottom(6);
-        // Hug the buttons: a full-width toolbar ate clicks across the whole
-        // top edge of the remote desktop, and the fit-resolution button now
-        // sits with the rest of them instead of alone in the left corner.
-        toolbar.set_halign(gtk4::Align::End);
-
-        // Fit-resolution button, first in the toolbar. Re-requests the RDP resolution
-        // to match the current window size (same effect as resizing the window),
-        // covering servers without dynamic resolution where the session did not
-        // fill the window after connecting.
-        let fit_resolution_button = Button::from_icon_name("video-display-symbolic");
-        fit_resolution_button.add_css_class("flat");
-        fit_resolution_button.set_tooltip_text(Some(&i18n("Fit resolution to window")));
-        fit_resolution_button.update_property(&[gtk4::accessible::Property::Label(&i18n(
-            "Fit resolution to window",
-        ))]);
-        toolbar.append(&fit_resolution_button);
-
-        // Status label for reconnect indicator (hidden by default)
-        let status_label = Label::new(None);
-        status_label.set_visible(false);
-        status_label.set_margin_end(12);
-        status_label.add_css_class("dim-label");
-        toolbar.append(&status_label);
-
-        // Copy button - copies remote clipboard to local (enabled when data available)
-        let copy_button = Button::with_label(&i18n("Copy"));
-        copy_button.set_tooltip_text(Some(&i18n(
-            "Copy remote clipboard to local (waiting for remote data…)",
-        )));
-        copy_button.set_sensitive(false); // Disabled until we receive clipboard data
-        toolbar.append(&copy_button);
-
-        // Paste button - pastes from local clipboard to remote
-        let paste_button = Button::with_label(&i18n("Paste"));
-        paste_button.set_tooltip_text(Some(&i18n("Paste from local clipboard to remote session")));
-        toolbar.append(&paste_button);
-
-        // Autotype dropdown — consolidates "Type Clipboard" and "Type Text…" (GNOME HIG)
-        let autotype_button = gtk4::MenuButton::new();
-        autotype_button.set_label(&i18n("Autotype"));
-        autotype_button.set_tooltip_text(Some(&i18n(
-            "Send text as keystrokes (bypasses paste restrictions)",
-        )));
-        autotype_button.add_css_class("flat");
-        autotype_button.update_property(&[gtk4::accessible::Property::Label(&i18n("Autotype"))]);
-        {
-            let menu = gtk4::gio::Menu::new();
-            menu.append(
-                Some(&i18n("Type Clipboard")),
-                Some("rdp-autotype.type-clipboard"),
-            );
-            menu.append(Some(&i18n("Type Text…")), Some("rdp-autotype.type-text"));
-            autotype_button.set_menu_model(Some(&menu));
-        }
-        toolbar.append(&autotype_button);
-
-        // View-only toggle — while active this viewer only observes the remote
-        // session: keyboard, mouse and wheel input are suppressed, so the
-        // operator can watch without touching the session (the embedded VNC
-        // toolbar carries the same toggle).
-        let view_only_button = ToggleButton::with_label(&i18n("View Only"));
-        view_only_button.add_css_class("flat");
-        view_only_button.add_css_class("accent");
-        view_only_button.set_tooltip_text(Some(&i18n(
-            "Observe only: block all input to the remote session",
-        )));
-        view_only_button.update_property(&[gtk4::accessible::Property::Label(&i18n("View Only"))]);
-        toolbar.append(&view_only_button);
+        // The floating session toolbar shared with the VNC viewer: Copy,
+        // Paste, Save Files, Fit resolution, View Only and the More menu
+        // (Send Ctrl+Alt+Del, Autotype, Scripts, Windows Admin Tools).
+        let (session_toolbar, rdp_buttons) = crate::embedded_session_toolbar::SessionToolbar::rdp();
+        let toolbar = session_toolbar.bar().clone();
+        let status_label = session_toolbar.status_label().clone();
+        let copy_button = session_toolbar.copy_button().clone();
+        let paste_button = session_toolbar.paste_button().clone();
+        let ctrl_alt_del_button = session_toolbar.ctrl_alt_del_button().clone();
+        let view_only_button = session_toolbar.view_only_button().clone();
+        let fit_resolution_button = rdp_buttons.fit_resolution;
+        #[cfg(feature = "rdp-embedded")]
+        let save_files_button = rdp_buttons.save_files;
 
         // Hidden buttons for autotype actions (signal handlers attached later)
         let type_clipboard_button = Button::new();
@@ -693,48 +628,9 @@ impl EmbeddedRdpWidget {
         let type_text_button = Button::new();
         type_text_button.set_visible(false);
 
-        // Scripts dropdown menu — run PowerShell scripts via clipboard+paste
-        let scripts_button = gtk4::MenuButton::new();
-        scripts_button.set_icon_name("utilities-terminal-symbolic");
-        scripts_button.set_tooltip_text(Some(&i18n("Run PowerShell script on remote")));
-        scripts_button.add_css_class("flat");
-        scripts_button.update_property(&[gtk4::accessible::Property::Label(&i18n(
-            "Run script on remote",
-        ))]);
+        // Windows Admin Tools submenu of the More menu
         {
-            // Initially empty; shell launchers + user snippets added via update_scripts_menu()
-            let menu = gtk4::gio::Menu::new();
-            scripts_button.set_menu_model(Some(&menu));
-        }
-        toolbar.append(&scripts_button);
-
-        // Separator
-        let separator = gtk4::Separator::new(Orientation::Vertical);
-        separator.set_margin_start(6);
-        separator.set_margin_end(6);
-        toolbar.append(&separator);
-
-        let ctrl_alt_del_button = Button::with_label(&i18n("Ctrl+Alt+Del"));
-        // Flat + accent-coloured text (same pattern as the header Shell button),
-        // not a filled `suggested-action` block: a solid blue button was the only
-        // filled control in a row of flat buttons and read as the screen's primary
-        // action, which Ctrl+Alt+Del is not. `.accent` tints just the label so it
-        // still stands out as a special command without dominating the toolbar.
-        ctrl_alt_del_button.add_css_class("flat");
-        ctrl_alt_del_button.add_css_class("accent");
-        ctrl_alt_del_button.set_tooltip_text(Some(&i18n("Send Ctrl+Alt+Del to remote session")));
-        toolbar.append(&ctrl_alt_del_button);
-
-        // Windows Admin quick actions dropdown menu
-        let quick_actions_button = gtk4::MenuButton::new();
-        quick_actions_button.set_icon_name("view-more-symbolic");
-        quick_actions_button.set_tooltip_text(Some(&i18n("Windows admin tools")));
-        quick_actions_button.add_css_class("flat");
-        quick_actions_button.update_property(&[gtk4::accessible::Property::Label(&i18n(
-            "Windows admin tools",
-        ))]);
-        {
-            let menu = gtk4::gio::Menu::new();
+            let menu = session_toolbar.admin_menu();
             let mut current_group = rustconn_core::QUICK_ACTIONS.first().map_or(0, |a| a.group);
             let mut section = gtk4::gio::Menu::new();
             for action in rustconn_core::QUICK_ACTIONS {
@@ -749,49 +645,7 @@ impl EmbeddedRdpWidget {
                 );
             }
             menu.append_section(None, &section);
-            quick_actions_button.set_menu_model(Some(&menu));
         }
-        toolbar.append(&quick_actions_button);
-
-        // Save Files button (shown when files available on remote clipboard)
-        #[cfg(feature = "rdp-embedded")]
-        let save_files_button = Button::with_label(&i18n("Save Files"));
-        #[cfg(feature = "rdp-embedded")]
-        {
-            save_files_button.set_tooltip_text(Some(&i18n("Save files from remote clipboard")));
-            save_files_button.set_visible(false); // Hidden until files available
-            toolbar.append(&save_files_button);
-        }
-
-        // Hide toolbar initially (show when connected).
-        // The toolbar is placed in a Revealer inside a GTK Overlay so it
-        // floats over the DrawingArea without consuming vertical space. This
-        // keeps the RDP resolution equal to the full widget size and avoids
-        // proportion changes when the toolbar appears/disappears (issue #259).
-        toolbar.set_visible(true); // visibility controlled by revealer, not the box
-        let toolbar_revealer = gtk4::Revealer::new();
-        // Crossfade avoids geometry changes during the transition — SlideDown
-        // forces the overlay to re-clip on every animation frame, which
-        // invalidates the DrawingArea beneath and causes expensive full
-        // redraws of the RDP framebuffer during the reveal/hide animation.
-        toolbar_revealer.set_transition_type(gtk4::RevealerTransitionType::Crossfade);
-        toolbar_revealer.set_transition_duration(150);
-        toolbar_revealer.set_reveal_child(false);
-        // Start non-targetable: the revealer is an overlay child and must not
-        // capture input when the toolbar is hidden. ToolbarAutoHide flips this
-        // to true when revealing and back to false when hiding.
-        toolbar_revealer.set_can_target(false);
-        toolbar_revealer.set_valign(gtk4::Align::Start);
-        toolbar_revealer.set_hexpand(true);
-        // End-aligned like the toolbar, so it is only as wide as the toolbar.
-        // While the toolbar is shown the revealer is targetable and takes every
-        // click inside its allocation that misses a button, so at the full
-        // width it kept the clicks beside the buttons from the remote desktop.
-        toolbar_revealer.set_halign(gtk4::Align::End);
-        // The background class goes on the toolbar itself (the revealer's child),
-        // not the revealer — so no visible background remains when the toolbar is hidden.
-        toolbar.add_css_class("rdp-toolbar-overlay");
-        toolbar_revealer.set_child(Some(&toolbar));
 
         let drawing_area = DrawingArea::new();
         drawing_area.set_hexpand(true);
@@ -800,7 +654,7 @@ impl EmbeddedRdpWidget {
         // Overlay: drawing_area fills the space, toolbar floats on top
         let overlay = gtk4::Overlay::new();
         overlay.set_child(Some(&drawing_area));
-        overlay.add_overlay(&toolbar_revealer);
+        overlay.add_overlay(session_toolbar.revealer());
         overlay.set_hexpand(true);
         overlay.set_vexpand(true);
 
@@ -816,28 +670,13 @@ impl EmbeddedRdpWidget {
         drawing_area.set_can_focus(true);
         drawing_area.set_focusable(true);
 
-        // Adaptive toolbar overflow: fold the secondary actions into a "⋯"
-        // popover on narrow panels/windows, keeping Fit resolution and
-        // Ctrl+Alt+Del directly visible. Existing widgets are reparented, so
-        // their handlers (wired below) stay bound.
-        {
-            let mut secondary: Vec<gtk4::Widget> = vec![
-                copy_button.clone().upcast(),
-                paste_button.clone().upcast(),
-                autotype_button.clone().upcast(),
-                scripts_button.clone().upcast(),
-                quick_actions_button.clone().upcast(),
-            ];
-            #[cfg(feature = "rdp-embedded")]
-            secondary.push(save_files_button.clone().upcast());
-            crate::embedded_toolbar_overflow::ToolbarOverflow::new(&toolbar, secondary)
-                .attach(&drawing_area);
-        }
+        // Fold the bar actions into the More menu once the bar stops fitting.
+        session_toolbar.attach_width_source(&drawing_area);
 
         let toolbar_auto_hide = crate::embedded_toolbar_overflow::ToolbarAutoHide::attach(
             &overlay,
             &toolbar,
-            &toolbar_revealer,
+            session_toolbar.revealer(),
         );
 
         // Reconnect banner (shown when disconnected, at bottom like VTE sessions)
@@ -881,13 +720,11 @@ impl EmbeddedRdpWidget {
         let widget = Self {
             container,
             toolbar,
+            session_toolbar,
             toolbar_auto_hide,
             status_label,
             copy_button: copy_button.clone(),
             paste_button: paste_button.clone(),
-            ctrl_alt_del_button: ctrl_alt_del_button.clone(),
-            autotype_button: autotype_button.clone(),
-            separator,
             drawing_area,
             cairo_buffer,
             state,
@@ -918,6 +755,7 @@ impl EmbeddedRdpWidget {
             reconnect_timer: Rc::new(RefCell::new(None)),
             auto_reconnect_attempt: Rc::new(Cell::new(0)),
             auto_reconnect_timer: Rc::new(RefCell::new(None)),
+            force_legacy_next_reconnect: Rc::new(Cell::new(false)),
             #[cfg(feature = "rdp-embedded")]
             refused_shared_folders: Rc::new(RefCell::new(std::collections::HashSet::new())),
             keyboard_hook: Rc::new(Cell::new(None)),
@@ -946,8 +784,6 @@ impl EmbeddedRdpWidget {
             jiggler_timer: Rc::new(RefCell::new(None)),
             file_dnd_circuit_breaker: Rc::new(RefCell::new(file_dnd::FileDndCircuitBreaker::new())),
             toast_overlay: Rc::new(RefCell::new(None)),
-            scripts_button: scripts_button.clone(),
-            quick_actions_button: quick_actions_button.clone(),
         };
 
         widget.setup_drawing();
@@ -1194,7 +1030,8 @@ impl EmbeddedRdpWidget {
     pub fn update_scripts_menu(&self, user_snippets: &[&rustconn_core::models::Snippet]) {
         use gtk4::gio;
 
-        let menu = gio::Menu::new();
+        let menu = self.session_toolbar.scripts_menu();
+        menu.remove_all();
 
         // Shell Launchers section
         let launchers_section = gio::Menu::new();
@@ -1227,23 +1064,20 @@ impl EmbeddedRdpWidget {
             // Register actions for user snippets
             self.register_user_script_actions(&windows_snippets);
         }
-
-        self.scripts_button.set_menu_model(Some(&menu));
     }
 
     /// Tailors the toolbar to the server OS (issue #366).
     ///
-    /// The quick-actions menu launches Windows admin consoles (via `Win+R` and
-    /// `compmgmt.msc`, `regedit`, …) and the Scripts menu offers PowerShell/CMD,
-    /// all of which do nothing on a Linux RDP server (GNOME Remote Desktop,
-    /// KRdp). When the connection says the server is Linux, both dropdowns are
-    /// hidden; everything else on the toolbar — Copy/Paste, Ctrl+Alt+Del, Auto
-    /// Type — works on any server and stays. `Auto`/`Windows` keep both shown,
-    /// preserving today's behaviour.
+    /// The Windows Admin Tools submenu launches Windows admin consoles (via
+    /// `Win+R` and `compmgmt.msc`, `regedit`, …) and the Scripts submenu offers
+    /// PowerShell/CMD, all of which do nothing on a Linux RDP server (GNOME
+    /// Remote Desktop, KRdp). When the connection says the server is Linux,
+    /// both submenus leave the More menu; everything else — Copy/Paste,
+    /// Ctrl+Alt+Del, Autotype — works on any server and stays. `Auto`/`Windows`
+    /// keep both shown, preserving today's behaviour.
     pub fn apply_server_os(&self, server_os: rustconn_core::models::RdpServerOs) {
-        let show = server_os.shows_windows_tools();
-        self.quick_actions_button.set_visible(show);
-        self.scripts_button.set_visible(show);
+        self.session_toolbar
+            .set_windows_tools_visible(server_os.shows_windows_tools());
     }
 
     /// Registers GIO actions for user-defined Windows snippets.
@@ -1489,6 +1323,8 @@ impl EmbeddedRdpWidget {
 
         self.container
             .insert_action_group("rdp-user-script", Some(&action_group));
+        self.session_toolbar
+            .track_input_actions("rdp-user-script", &action_group);
     }
 
     /// Sets up visibility handler to redraw when widget becomes visible again
@@ -1548,15 +1384,10 @@ impl EmbeddedRdpWidget {
         let state = self.state.clone();
         let config = self.config.clone();
         let release_held = self.release_held_input.clone();
-        // The input buttons reflect the mode (disabled while View Only is on), so
-        // the operator can see at a glance what the toggle is holding.
-        let input_buttons = [
-            self.paste_button.clone().upcast::<gtk4::Widget>(),
-            self.ctrl_alt_del_button.clone().upcast::<gtk4::Widget>(),
-            self.autotype_button.clone().upcast::<gtk4::Widget>(),
-            self.scripts_button.clone().upcast::<gtk4::Widget>(),
-            self.quick_actions_button.clone().upcast::<gtk4::Widget>(),
-        ];
+        // The input actions reflect the mode (insensitive while View Only is
+        // on), so the operator can see at a glance what the toggle is holding.
+        // Weak: the toolbar owns this button, and so this closure.
+        let session_toolbar = Rc::downgrade(&self.session_toolbar);
         let on_view_only_changed = self.on_view_only_changed.clone();
         button.connect_toggled(move |toggle| {
             let active = toggle.is_active();
@@ -1566,8 +1397,8 @@ impl EmbeddedRdpWidget {
             if let Some(cfg) = config.borrow_mut().as_mut() {
                 cfg.view_only = active;
             }
-            for widget in &input_buttons {
-                widget.set_sensitive(!active);
+            if let Some(toolbar) = session_toolbar.upgrade() {
+                toolbar.set_view_only(active);
             }
             if active {
                 // Observing only: hold the synthetic keep-alive input too
@@ -1628,6 +1459,8 @@ impl EmbeddedRdpWidget {
 
         self.container
             .insert_action_group("rdp-autotype", Some(&action_group));
+        self.session_toolbar
+            .track_input_actions("rdp-autotype", &action_group);
     }
 
     /// Sets up the Windows admin quick actions menu.
@@ -1693,6 +1526,8 @@ impl EmbeddedRdpWidget {
 
         self.container
             .insert_action_group("rdp", Some(&action_group));
+        self.session_toolbar
+            .track_input_actions("rdp", &action_group);
     }
 
     /// Sets up the shell launcher actions for the Scripts menu.
@@ -1778,6 +1613,8 @@ impl EmbeddedRdpWidget {
 
         self.container
             .insert_action_group("rdp-shell", Some(&action_group));
+        self.session_toolbar
+            .track_input_actions("rdp-shell", &action_group);
     }
 
     /// Sets up the Save Files button click handler for clipboard file transfer
@@ -2042,9 +1879,8 @@ impl EmbeddedRdpWidget {
         let copy_button = self.copy_button.clone();
         let paste_button = self.paste_button.clone();
         let view_only_button = self.view_only_button.clone();
-        let ctrl_alt_del_button = self.ctrl_alt_del_button.clone();
-        let separator = self.separator.clone();
         let toolbar_auto_hide = self.toolbar_auto_hide.clone();
+        let session_toolbar = self.session_toolbar.clone();
 
         *self.on_state_changed.borrow_mut() = Some(Box::new(move |state| {
             // Update button visibility based on state
@@ -2060,8 +1896,7 @@ impl EmbeddedRdpWidget {
             copy_button.set_visible(!show_reconnect);
             paste_button.set_visible(!show_reconnect);
             view_only_button.set_visible(!show_reconnect);
-            ctrl_alt_del_button.set_visible(!show_reconnect);
-            separator.set_visible(!show_reconnect);
+            session_toolbar.set_connected(!show_reconnect);
 
             // Hide toolbar overlay when disconnected; show briefly when
             // connected so the user knows the actions are available.
@@ -2427,3 +2262,49 @@ impl crate::embedded_trait::EmbeddedWidget for EmbeddedRdpWidget {
 }
 
 // Tests moved to types.rs, buffer.rs, and launcher.rs submodules
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The viewer's own View Only button, not the toolbar API, drives the
+    /// More menu: toggling it disables Send Ctrl+Alt+Del, Autotype and the
+    /// Windows admin tools, and toggling it back enables them again.
+    #[test]
+    #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
+    fn the_view_only_button_disables_the_menu_input_actions() {
+        if libadwaita::init().is_err() {
+            return;
+        }
+        let widget = EmbeddedRdpWidget::new();
+        let menu_actions = [
+            "session-toolbar.ctrl-alt-del",
+            "rdp-autotype.type-clipboard",
+            "rdp-autotype.type-text",
+            "rdp.task-manager",
+            "rdp-shell.powershell",
+        ];
+        let toolbar = &widget.session_toolbar;
+        for action in menu_actions {
+            assert!(
+                toolbar.menu_action_enabled(action),
+                "{action} starts enabled"
+            );
+        }
+
+        widget.view_only_button.set_active(true);
+        assert!(widget.view_only.get());
+        assert!(!toolbar.paste_button().is_sensitive());
+        for action in menu_actions {
+            assert!(
+                !toolbar.menu_action_enabled(action),
+                "{action} off in View Only"
+            );
+        }
+
+        widget.view_only_button.set_active(false);
+        assert!(toolbar.paste_button().is_sensitive());
+        for action in menu_actions {
+            assert!(toolbar.menu_action_enabled(action), "{action} back on");
+        }
+    }
+}

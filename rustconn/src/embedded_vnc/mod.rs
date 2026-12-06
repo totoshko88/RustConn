@@ -100,12 +100,10 @@ pub struct EmbeddedVncWidget {
     copy_button: Button,
     /// Paste button
     paste_button: Button,
-    /// Ctrl+Alt+Del button
-    ctrl_alt_del_button: Button,
     /// View Only toggle — mirrors and edits `VncConfig::view_only` for the live session
     view_only_button: ToggleButton,
-    /// Separator between buttons
-    separator: gtk4::Separator,
+    /// The floating session toolbar (bar, More menu, View Only sensitivity)
+    session_toolbar: Rc<crate::embedded_session_toolbar::SessionToolbar>,
     /// Drawing area for rendering VNC frames
     drawing_area: DrawingArea,
     /// Persistent Cairo-backed pixel buffer for zero-copy rendering
@@ -220,10 +218,9 @@ impl EmbeddedVncWidget {
         let reconnect_banner = self.reconnect_banner.clone();
         let copy_button = self.copy_button.clone();
         let paste_button = self.paste_button.clone();
-        let ctrl_alt_del_button = self.ctrl_alt_del_button.clone();
         let view_only_button = self.view_only_button.clone();
-        let separator = self.separator.clone();
         let toolbar_auto_hide = self.toolbar_auto_hide.clone();
+        let session_toolbar = self.session_toolbar.clone();
         let drawing_area = self.drawing_area.clone();
 
         *self.on_state_changed.borrow_mut() = Some(Box::new(move |state| {
@@ -239,9 +236,8 @@ impl EmbeddedVncWidget {
             // When disconnected, hide toolbar buttons
             copy_button.set_visible(!show_reconnect);
             paste_button.set_visible(!show_reconnect);
-            ctrl_alt_del_button.set_visible(!show_reconnect);
             view_only_button.set_visible(!show_reconnect);
-            separator.set_visible(!show_reconnect);
+            session_toolbar.set_connected(!show_reconnect);
 
             // Hide toolbar overlay when disconnected; show briefly when connected.
             if show_reconnect {

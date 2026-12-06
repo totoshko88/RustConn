@@ -118,7 +118,7 @@
     <control>touch</control>
   </supports>
   <releases>
-    <release version="0.27.0" date="2026-12-05">
+    <release version="0.27.0" date="2026-12-06">
       <url>https://github.com/totoshko88/RustConn/releases/tag/v0.27.0</url>
       <description>
         <p>Version 0.27.0 - console links, command line, managed installs on Linux:</p>
@@ -131,6 +131,7 @@
           <li>The View Only eye and clicks beside the session toolbars work in every embedded RDP and VNC session (contributed by @asgitcode-tech).</li>
           <li>Backspace at a password prompt erases a whole non-ASCII character, and searching a large list is about five times faster.</li>
           <li>rustconn-cli gains add --print-id, group delete --cascade and test --group.</li>
+          <li>The RDP and VNC session toolbars are one icon bar that no longer covers the remote window's controls.</li>
           <li>Debug Logging moved to Settings, and Batch Edit and Move to Group are in-window dialogs.</li>
           <li>Dependencies updated, and VTE 0.84.3 in the Flatpak.</li>
         </ul>

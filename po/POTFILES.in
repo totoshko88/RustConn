@@ -185,6 +185,7 @@ rustconn/src/monitor_mode.rs
 rustconn/src/monitoring.rs
 rustconn/src/embedded.rs
 rustconn/src/embedded_rdp/mod.rs
+rustconn/src/embedded_session_toolbar.rs
 rustconn/src/embedded_toolbar_overflow.rs
 rustconn/src/embedded_rdp/autotype.rs
 rustconn/src/embedded_rdp/clipboard.rs

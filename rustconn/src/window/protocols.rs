@@ -991,6 +991,20 @@ fn is_progress_line(line: &str) -> bool {
     is_retry_line(line)
         || (line.starts_with("Warning: Permanently added ")
             && line.ends_with("to the list of known hosts."))
+        || is_post_quantum_warning_line(line)
+}
+/// Whether one line is part of OpenSSH 10.1's three-line notice for a server
+/// that offers no post-quantum key exchange (`** WARNING: connection is not
+/// using a post-quantum key exchange algorithm.`, `** This session may be
+/// vulnerable to "store now, decrypt later" attacks.`, `** The server may need
+/// to be upgraded. See https://openssh.com/pq.html`). The client prints it
+/// after the key exchange and before authentication, so it says nothing about
+/// whether the login worked; the password question follows it.
+fn is_post_quantum_warning_line(line: &str) -> bool {
+    line.trim_start().starts_with("** ")
+        && (line.contains("post-quantum")
+            || line.contains("store now, decrypt later")
+            || line.contains("openssh.com/pq.html"))
 }
 
 /// The part of `text` after its last shell prompt, credential or host-key
@@ -4021,6 +4035,20 @@ mod established_tests {
         assert!(ssh_output_established(2, false, Some(&then_logged_in)));
     }
 
+    #[test]
+    fn the_post_quantum_notice_before_the_password_question_is_not_established() {
+        // The notice arrives between the known-hosts line and the password
+        // question; a verdict taken in between must not count it as a login.
+        let text = "Warning: Permanently added '203.0.113.5' (ED25519) to the list of known hosts.\n\
+             ** WARNING: connection is not using a post-quantum key exchange algorithm.\n\
+             ** This session may be vulnerable to \"store now, decrypt later\" attacks.\n\
+             ** The server may need to be upgraded. See https://openssh.com/pq.html\n";
+        assert!(!ssh_output_established(4, false, Some(text)));
+        let asked = format!("{text}Administrator@203.0.113.5's password: ");
+        assert!(!ssh_output_established(4, false, Some(&asked)));
+        let logged_in = format!("{text}Last login: today\n");
+        assert!(ssh_output_established(5, false, Some(&logged_in)));
+    }
     /// What OpenSSH prints on a first connect to a host it does not know.
     const HOST_KEY_QUESTION: &str = "The authenticity of host 'web.example (192.0.2.1)' \
          can't be established.\n\

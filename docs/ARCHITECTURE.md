@@ -1310,13 +1310,15 @@ rustconn-core/src/rdp_client/
   client/commands.rs        # Handler: sends scancodes with 30ms inter-key delay
 
 rustconn/src/embedded_rdp/
-  mod.rs                    # MenuButton dropdown + GIO action group on toolbar
+  mod.rs                    # Windows Admin Tools submenu + GIO action group
+
+rustconn/src/embedded_session_toolbar.rs  # the shared More menu holding the submenu
 ```
 
 **Data Flow:**
 1. `QUICK_ACTIONS` static array defines the actions with id, label, tooltip, icon
 2. Hotkey actions → `build_hotkey_sequence(id)` returns `Vec<(scancode, pressed, extended)>`; Run-dialog actions → `run_command_for(id)` returns the command string
-3. GUI creates a `MenuButton` with `gio::Menu` items, each mapped to a GIO action
+3. GUI fills the **Windows Admin Tools** submenu of the session toolbar's shared More menu with `gio::Menu` items, each mapped to a GIO action
 4. Hotkey actions send `RdpClientCommand::SendKeySequence`; Run-dialog actions send Win+R (`build_open_run_dialog`) → `AutotypeText` (Unicode, layout-independent) → Enter (`build_enter_sequence`)
 5. The command loop drains these in FIFO order, awaiting each before the next
 
@@ -1516,6 +1518,7 @@ rustconn/src/
 │   ├── install_client.rs  # Install dialog for a missing client program (copy-only)
 │   ├── settings/          # Settings tabs (incl. keybindings_tab.rs)
 │   └── ...
+├── embedded_session_toolbar.rs # Shared RDP/VNC floating session toolbar (bar, More menu, collapse, View Only sensitivity)
 ├── embedded_rdp/          # Embedded RDP viewer (modular structure)
 │   ├── mod.rs             # EmbeddedRdpWidget struct, signals, public API
 │   ├── autotype.rs        # Autotype: send text as keystrokes (Type Clipboard / Type Text dialog)

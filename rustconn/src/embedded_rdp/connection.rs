@@ -351,6 +351,21 @@ fn classify_client_output(joined: &str, status_str: &str) -> FreerdpFailure {
         FreerdpFailure::CertificateMismatch(i18n(
             "Server certificate has changed since the last connection.",
         ))
+    } else if joined.contains("failed to open display") || joined.contains("xf_setup_x11") {
+        // The X11 FreeRDP client could not open a display: on macOS the X11
+        // `xfreerdp` build with no XQuartz/DISPLAY, which exits 136. The remedy
+        // is the SDL FreeRDP client (`brew install freerdp` ships it), which
+        // opens its own native window — auto-detection now prefers it on macOS
+        // (`freerdp_launch_order`). Point the user at installing FreeRDP instead
+        // of surfacing a bare `exit status: 136`. The precise cause goes to the
+        // log; the user message reuses the existing install advice.
+        tracing::warn!(
+            protocol = "rdp",
+            status = %status_str,
+            "[FreeRDP] external X11 client could not open a display (no XQuartz/DISPLAY) — \
+             install the SDL FreeRDP client (brew install freerdp)"
+        );
+        FreerdpFailure::Error(no_supported_freerdp_message())
     } else {
         FreerdpFailure::Error(i18n_f(
             "RDP connection failed ({}). Run with RUST_LOG=debug for details.",
@@ -422,9 +437,16 @@ fn arm_external_exit_watchdog(
     };
     let mut polls = 0u32;
     glib::timeout_add_local(POLL_INTERVAL, move || {
-        // Stop once we're no longer in the external-connected state (e.g. the
-        // user disconnected, or an error was already reported elsewhere).
-        if *state.borrow() != RdpConnectionState::Connected {
+        // Stop if the session ended elsewhere (the user disconnected, or an
+        // error was already reported). During the early-exit grace window the
+        // state is still Connecting: the watchdog promotes it to Connected once
+        // the client proves it stays alive, so a client that dies inside the
+        // window is reported as a failed connection, never a connected one the
+        // sidebar would show green.
+        if matches!(
+            *state.borrow(),
+            RdpConnectionState::Error | RdpConnectionState::Disconnected
+        ) {
             return glib::ControlFlow::Break;
         }
         polls += 1;
@@ -458,6 +480,15 @@ fn arm_external_exit_watchdog(
             Some(child) => child.try_wait().ok().flatten(),
             None => return glib::ControlFlow::Break,
         };
+
+        // The client has outlived the early-exit window without dying, so the
+        // session is really up: promote Connecting → Connected now (the launch
+        // left it Connecting on purpose). The sidebar only turns connected here,
+        // after the client has proved itself.
+        let still_connecting = matches!(*state.borrow(), RdpConnectionState::Connecting);
+        if exit_status.is_none() && EXIT_WATCH_POLLS < polls && still_connecting {
+            announce_external_connected(&report);
+        }
 
         // The external client sometimes does not exit when its window is closed
         // or the session drops — the SDL client against KRdp logs
@@ -611,6 +642,21 @@ fn report_external_failure(cells: &ExternalFailureCells, failure: &FreerdpFailur
         cb(message);
     }
     *cells.on_error.borrow_mut() = ecb;
+}
+
+/// Promotes the widget to Connected once the external client has outlived the
+/// early-exit window.
+///
+/// Called by the exit watchdog rather than at launch, so a client that dies
+/// inside the grace period (e.g. the macOS X11 `xfreerdp` that exits with
+/// status 136 because it has no display) is reported as a failed connection and
+/// the sidebar never shows it connected.
+fn announce_external_connected(cells: &ExternalFailureCells) {
+    *cells.state.borrow_mut() = RdpConnectionState::Connected;
+    cells.drawing_area.queue_draw();
+    super::with_callback(&cells.on_state_changed, |callback| {
+        callback(RdpConnectionState::Connected);
+    });
 }
 
 /// Reports how the embedded FreeRDP client's process ended.
@@ -795,6 +841,11 @@ pub(super) struct RdpConnectionContext {
     pub auto_reconnect_attempt: Rc<std::cell::Cell<u32>>,
     /// The pending automatic reconnection attempt.
     pub auto_reconnect_timer: Rc<RefCell<Option<glib::SourceId>>>,
+    /// Set by the GFX→Legacy retry so the reconnect it triggers keeps
+    /// `force_legacy_graphics` on; cleared and consumed by `reconnect()`.
+    /// Shared with the widget because the retry's reconnect goes through a fresh
+    /// `connect()` with a new polling loop (#218).
+    pub force_legacy_next_reconnect: Rc<std::cell::Cell<bool>>,
 }
 
 /// Shared widget state needed to launch an external RDP process after consent.
@@ -1460,6 +1511,16 @@ impl super::EmbeddedRdpWidget {
         /// through the GFX pipeline. (Fixes #177, #218)
         const FIRST_FRAME_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(15);
 
+        /// One extra window granted when the base timeout elapses while the
+        /// server is still sending data (keepalive/RTT, Display Control) but has
+        /// painted nothing — a slow Windows sign-in, e.g. a first-time user
+        /// profile being created, which was measured at ~48 s to the first
+        /// frame. 15 + 45 = 60 s covers that without tearing the session down
+        /// and restarting the whole logon wait. A server that is silent, or one
+        /// that is graphics-only (handled immediately by the decode-failure and
+        /// unsupported-codec paths), never reaches or never benefits from this.
+        const FIRST_FRAME_EXTENSION: std::time::Duration = std::time::Duration::from_secs(45);
+
         let state = self.state.clone();
         // Resume-from-sleep marker: a frame proves the socket outlived the
         // suspend, so the dimming and its banner are withdrawn (issue #248).
@@ -1516,6 +1577,7 @@ impl super::EmbeddedRdpWidget {
 
         // Capture reconnect callback and file DnD circuit breaker for event handling
         let on_reconnect = self.on_reconnect.clone();
+        let force_legacy_next_reconnect = self.force_legacy_next_reconnect.clone();
         let config = self.config.clone();
         let file_dnd_cb = self.file_dnd_circuit_breaker.clone();
 
@@ -1669,6 +1731,15 @@ impl super::EmbeddedRdpWidget {
         let first_frame_received = std::rc::Rc::new(std::cell::RefCell::new(false));
         let connected_at: std::rc::Rc<std::cell::RefCell<Option<std::time::Instant>>> =
             std::rc::Rc::new(std::cell::RefCell::new(None));
+        // Whether the server has sent anything (any event other than the
+        // connect itself) since it reported the session connected. Distinguishes
+        // a slow sign-in that is still talking from a graphics-only server that
+        // paints nothing, so the watchdog extends the former once instead of
+        // tearing it down (see FIRST_FRAME_EXTENSION). Reset on each Connected.
+        let server_active = std::cell::Cell::new(false);
+        // Whether the first-frame watchdog has already granted its one
+        // extension for this connected session. Reset on each Connected.
+        let watchdog_extended = std::cell::Cell::new(false);
 
         // GFX retry state: when the GFX pipeline fails (decode errors, no first
         // frame), we retry once with Legacy graphics mode before falling back to
@@ -1791,6 +1862,15 @@ impl super::EmbeddedRdpWidget {
                 // Poll for events from IronRDP client
                 if let Some(ref client) = *client_ref.borrow() {
                     while let Some(event) = client.try_recv_event() {
+                        // The connect event arms the watchdog; anything else is
+                        // the server still talking, which lets the watchdog
+                        // extend a slow sign-in rather than tear it down.
+                        if matches!(event, RdpClientEvent::Connected { .. }) {
+                            server_active.set(false);
+                            watchdog_extended.set(false);
+                        } else {
+                            server_active.set(true);
+                        }
                         match event {
                             RdpClientEvent::Connected { width, height } => {
                                 tracing::debug!(
@@ -2544,19 +2624,44 @@ Open Settings → Connection → Media Codecs to re-download it.",
                 if deferred_error.is_none()
                     && !*first_frame_received.borrow()
                     && let Some(connected_instant) = *connected_at.borrow()
-                    && connected_instant.elapsed() >= FIRST_FRAME_TIMEOUT
                 {
-                    tracing::warn!(
-                        protocol = "rdp",
-                        timeout_secs = FIRST_FRAME_TIMEOUT.as_secs(),
-                        "[IronRDP] Connected but no frame received — falling back to \
-                         external client (likely GFX/H.264-only server)"
-                    );
-                    deferred_error = Some(
-                        "no-frame-watchdog: server connected but sent no displayable frames"
-                            .to_string(),
-                    );
-                    should_break = true;
+                    use rustconn_core::rdp_client::FirstFrameWatchdog;
+                    match rustconn_core::rdp_client::first_frame_watchdog_action(
+                        connected_instant.elapsed(),
+                        FIRST_FRAME_TIMEOUT,
+                        FIRST_FRAME_EXTENSION,
+                        server_active.get(),
+                        watchdog_extended.get(),
+                    ) {
+                        FirstFrameWatchdog::KeepWaiting => {}
+                        FirstFrameWatchdog::Extend => {
+                            // The server is still sending data but has painted
+                            // nothing yet — a slow sign-in. Grant one extension
+                            // instead of tearing the session down (and restarting
+                            // the whole logon wait).
+                            watchdog_extended.set(true);
+                            tracing::info!(
+                                protocol = "rdp",
+                                base_secs = FIRST_FRAME_TIMEOUT.as_secs(),
+                                extension_secs = FIRST_FRAME_EXTENSION.as_secs(),
+                                "[IronRDP] No frame yet but the server is still sending data \
+                                 — extending the first-frame watchdog once (slow sign-in)"
+                            );
+                        }
+                        FirstFrameWatchdog::FallBack => {
+                            tracing::warn!(
+                                protocol = "rdp",
+                                timeout_secs = FIRST_FRAME_TIMEOUT.as_secs(),
+                                "[IronRDP] Connected but no frame received — falling back to \
+                                 external client (likely GFX/H.264-only server)"
+                            );
+                            deferred_error = Some(
+                                "no-frame-watchdog: server connected but sent no displayable frames"
+                                    .to_string(),
+                            );
+                            should_break = true;
+                        }
+                    }
                 }
 
                 // Handle deferred error AFTER the client_ref.borrow() is dropped,
@@ -2587,6 +2692,7 @@ Open Settings → Connection → Media Codecs to re-download it.",
                         reconnect_label: stale_label.clone(),
                         auto_reconnect_attempt: auto_reconnect_attempt.clone(),
                         auto_reconnect_timer: auto_reconnect_timer.clone(),
+                        force_legacy_next_reconnect: force_legacy_next_reconnect.clone(),
                     };
                     if connection_lost {
                         Self::handle_connection_lost(error_msg, &ctx);
@@ -2925,7 +3031,13 @@ Open Settings → Connection → Media Codecs to re-download it.",
         }
 
         // GFX errors get one retry with Legacy graphics before the session is
-        // handed over to the external client.
+        // handed over to the external client. `gfx_retry_attempted` lives on the
+        // polling loop, which a reconnect replaces, so it cannot bound the retry
+        // across the reconnect; `force_legacy_graphics` (persisted on the config)
+        // is what proves the Legacy attempt has already run. Retrying a session
+        // that is already on the Legacy path would loop between Legacy attempts,
+        // each restarting the sign-in, so once it is set the session falls back
+        // to the external client instead (#218).
         let should_retry_without_gfx = class
             == rustconn_core::rdp_client::RdpFailureClass::GraphicsPipeline
             && !*ctx.gfx_retry_attempted.borrow()
@@ -2933,7 +3045,7 @@ Open Settings → Connection → Media Codecs to re-download it.",
                 matches!(
                     cfg.graphics_mode,
                     rustconn_core::rdp_client::graphics::GraphicsMode::Auto
-                )
+                ) && !cfg.force_legacy_graphics
             });
 
         if should_retry_without_gfx {
@@ -2950,6 +3062,10 @@ Open Settings → Connection → Media Codecs to re-download it.",
             if let Some(ref mut config) = *ctx.fallback_config.borrow_mut() {
                 config.force_legacy_graphics = true;
             }
+            // Tell the reconnect this flag is the retry's, so `reconnect()`
+            // keeps it on instead of clearing it for a fresh GFX attempt — the
+            // whole point of the retry is to disable EGFX (#218).
+            ctx.force_legacy_next_reconnect.set(true);
 
             // Give single-session servers one second to tear down the previous
             // NLA session before reconnecting with the legacy graphics path.
@@ -3180,7 +3296,12 @@ Open Settings → Connection → Media Codecs to re-download it.",
                 }
             };
 
-            Self::notify_ironrdp_state(&context, RdpConnectionState::Connected);
+            // Stay Connecting until the exit watchdog confirms the client
+            // survives its early-exit window; it promotes to Connected then, so
+            // a client that dies right after launch (the xrdp/X11 fallback that
+            // exits ~0.5 s later) is reported failed and the sidebar never shows
+            // it connected.
+            Self::notify_ironrdp_state(&context, RdpConnectionState::Connecting);
             let callback = context.on_fallback.borrow_mut().take();
             if let Some(ref callback) = callback {
                 callback(&fallback_notice);
@@ -3762,10 +3883,15 @@ Open Settings → Connection → Media Codecs to re-download it.",
                     *launch_context.stderr_lines.borrow_mut() = Some(stderr_buf.clone());
                     *launch_context.stdout_lines.borrow_mut() = Some(stdout_buf.clone());
                     *launch_context.is_embedded.borrow_mut() = false;
-                    *launch_context.state.borrow_mut() = RdpConnectionState::Connected;
+                    // Stay Connecting until the exit watchdog confirms the
+                    // client survives its early-exit window; it promotes to
+                    // Connected then, so a client that dies right after launch
+                    // (e.g. the macOS X11 xfreerdp with no display) is reported
+                    // failed and the sidebar never shows it connected.
+                    *launch_context.state.borrow_mut() = RdpConnectionState::Connecting;
                     let callback = launch_context.on_state_changed.borrow_mut().take();
                     if let Some(ref callback) = callback {
-                        callback(RdpConnectionState::Connected);
+                        callback(RdpConnectionState::Connecting);
                     }
                     *launch_context.on_state_changed.borrow_mut() = callback;
                     launch_context.drawing_area.queue_draw();
@@ -3905,10 +4031,16 @@ Open Settings → Connection → Media Codecs to re-download it.",
     pub fn reconnect(&self) -> Result<(), EmbeddedRdpError> {
         let config = self.config.borrow().clone();
         if let Some(mut config) = config {
-            // Reset force_legacy_graphics so the GFX pipeline gets another
-            // chance on user-initiated reconnect. If GFX fails again, the
-            // automatic retry will re-enable Legacy mode. (Issue #218)
-            config.force_legacy_graphics = false;
+            // A user-initiated reconnect gives the GFX pipeline another chance,
+            // so `force_legacy_graphics` is cleared. The one exception is the
+            // automatic GFX→Legacy retry, which sets `force_legacy_next_reconnect`
+            // first: that reconnect must keep Legacy on, or the retry would
+            // re-register EGFX and never actually disable it. The flag is
+            // consumed here so the next user reconnect is a fresh GFX attempt
+            // again. (Issue #218)
+            if !self.force_legacy_next_reconnect.replace(false) {
+                config.force_legacy_graphics = false;
+            }
             self.connect(&config)
         } else {
             Err(EmbeddedRdpError::Connection(
@@ -4268,6 +4400,24 @@ mod tests {
     fn unrecognised_output_falls_back_to_the_status() {
         match classify_client_output("nothing familiar here", "exit status: 137") {
             FreerdpFailure::Error(msg) => assert!(msg.contains("exit status: 137")),
+            FreerdpFailure::CertificateMismatch(msg) => {
+                panic!("unexpected certificate classification: {msg}")
+            }
+        }
+    }
+
+    #[test]
+    fn x11_display_failure_points_at_installing_freerdp() {
+        // The macOS X11 `xfreerdp` with no XQuartz/DISPLAY: it prints
+        // `xf_setup_x11: failed to open display` and exits 136. The user must
+        // get the install advice, not the opaque exit code (0.27.0 macOS bug).
+        let joined =
+            "[ERROR][com.freerdp.client.x11] - [xf_setup_x11]: failed to open display: (null)";
+        match classify_client_output(joined, "exit status: 136") {
+            FreerdpFailure::Error(msg) => {
+                assert!(msg.contains("Install FreeRDP"), "{msg}");
+                assert!(!msg.contains("136"), "opaque exit code leaked: {msg}");
+            }
             FreerdpFailure::CertificateMismatch(msg) => {
                 panic!("unexpected certificate classification: {msg}")
             }

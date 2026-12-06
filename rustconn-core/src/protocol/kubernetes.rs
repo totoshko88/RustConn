@@ -230,6 +230,19 @@ impl KubernetesProtocol {
         Some(cmd)
     }
 
+    /// A unique, DNS-1123-valid name for a temporary busybox pod.
+    ///
+    /// `rustconn-busybox-` plus the first eight hex digits of a random UUID:
+    /// 25 lowercase characters, starting and ending with an alphanumeric, so it
+    /// is a valid DNS-1123 label (≤ 63 characters). The suffix makes each
+    /// session's pod unique, which stops `kubectl run` from failing with
+    /// `AlreadyExists` when an earlier temp pod has not been reaped yet or two
+    /// temp-pod sessions run at the same time.
+    fn busybox_pod_name() -> String {
+        let id = uuid::Uuid::new_v4().simple().to_string();
+        format!("rustconn-busybox-{}", &id[..8])
+    }
+
     /// Builds `kubectl run` command for temporary busybox pod
     fn build_busybox_command(config: &KubernetesConfig) -> Option<Vec<String>> {
         // Validate shell value before building command
@@ -259,8 +272,11 @@ impl KubernetesProtocol {
         cmd.push("--rm".to_string());
         cmd.push("--restart=Never".to_string());
 
-        // Generate a unique pod name
-        cmd.push("rustconn-busybox".to_string());
+        // A unique pod name per session. `kubectl run` refuses a name that
+        // already exists with `AlreadyExists` (a 0.6 s `exit 1`), so a fixed
+        // `rustconn-busybox` failed whenever a previous temp pod lingered or two
+        // temp-pod sessions ran at once. `--rm` still cleans the pod up on exit.
+        cmd.push(Self::busybox_pod_name());
 
         cmd.push("--image".to_string());
         cmd.push(config.busybox_image.clone());
@@ -395,6 +411,43 @@ mod tests {
         assert!(cmd.contains(&"--image".to_string()));
         assert!(cmd.contains(&"alpine:latest".to_string()));
         assert!(cmd.contains(&"/bin/ash".to_string()));
+        // The pod name is the unique generated one, not a fixed literal.
+        assert!(
+            cmd.iter().any(|a| a.starts_with("rustconn-busybox-")),
+            "no generated pod name in {cmd:?}"
+        );
+        assert!(
+            !cmd.iter().any(|a| a == "rustconn-busybox"),
+            "the fixed pod name must not be used: {cmd:?}"
+        );
+    }
+
+    #[test]
+    fn busybox_pod_name_is_unique_and_a_valid_dns_label() {
+        let first = KubernetesProtocol::busybox_pod_name();
+        let second = KubernetesProtocol::busybox_pod_name();
+
+        // Unique per call, so two temp-pod sessions never collide.
+        assert_ne!(first, second, "pod names must differ per call");
+
+        for name in [&first, &second] {
+            assert!(
+                name.starts_with("rustconn-busybox-"),
+                "unexpected prefix: {name}"
+            );
+            // DNS-1123 label: 1..=63 chars, lowercase alphanumeric or '-',
+            // starting and ending with an alphanumeric.
+            assert!((1..=63).contains(&name.len()), "bad length: {name}");
+            assert!(
+                name.chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-'),
+                "illegal character in {name}"
+            );
+            let first_char = name.chars().next().expect("non-empty");
+            let last_char = name.chars().next_back().expect("non-empty");
+            assert!(first_char.is_ascii_alphanumeric(), "bad first char: {name}");
+            assert!(last_char.is_ascii_alphanumeric(), "bad last char: {name}");
+        }
     }
 
     #[test]
