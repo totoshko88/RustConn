@@ -966,6 +966,7 @@ mod tests {
         }
         let widget = EmbeddedVncWidget::new();
         let toolbar = &widget.session_toolbar;
+        toolbar.set_connected(true);
         assert!(toolbar.menu_action_enabled("session-toolbar.ctrl-alt-del"));
 
         widget.view_only_button.set_active(true);

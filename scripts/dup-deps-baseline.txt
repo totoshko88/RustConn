@@ -36,6 +36,7 @@ system-deps
 thiserror
 thiserror-impl
 wide
+windows-link
 windows-sys
 zbus
 zbus_macros

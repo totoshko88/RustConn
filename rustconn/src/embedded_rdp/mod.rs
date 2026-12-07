@@ -1888,6 +1888,7 @@ impl EmbeddedRdpWidget {
                 state,
                 RdpConnectionState::Disconnected | RdpConnectionState::Error
             );
+            let connected = matches!(state, RdpConnectionState::Connected);
 
             // Show/hide reconnect banner at bottom
             reconnect_banner.set_visible(show_reconnect);
@@ -1896,7 +1897,7 @@ impl EmbeddedRdpWidget {
             copy_button.set_visible(!show_reconnect);
             paste_button.set_visible(!show_reconnect);
             view_only_button.set_visible(!show_reconnect);
-            session_toolbar.set_connected(!show_reconnect);
+            session_toolbar.set_connected(connected);
 
             // Hide toolbar overlay when disconnected; show briefly when
             // connected so the user knows the actions are available.
@@ -2284,6 +2285,7 @@ mod tests {
             "rdp-shell.powershell",
         ];
         let toolbar = &widget.session_toolbar;
+        toolbar.set_connected(true);
         for action in menu_actions {
             assert!(
                 toolbar.menu_action_enabled(action),

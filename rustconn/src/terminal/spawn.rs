@@ -123,10 +123,10 @@ impl TerminalNotebook {
             .borrow_mut()
             .insert(session_id, child.pid as i32);
 
-        self.deliver_output_to(session_id, &terminal, output);
+        let drained = self.deliver_output_to(session_id, &terminal, output);
         self.forward_input_from(session_id, &terminal);
         self.watch_grid_size(session_id, &terminal);
-        watch_child_exit(&terminal, child.pid, cleanup);
+        watch_child_exit(&terminal, child.pid, cleanup, drained);
 
         true
     }

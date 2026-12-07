@@ -1104,7 +1104,10 @@ impl ConnectionDialog {
         let result_clone = result_label.clone();
 
         test_entry.connect_changed(move |entry| {
-            let test_text = entry.text().to_string();
+            // The live matcher runs on plain text — ANSI escapes stripped
+            // (colored prompts interleave them with the words) — so the
+            // tester strips whatever is pasted here the same way.
+            let test_text = rustconn_core::session::strip_ansi_escapes(entry.text().as_ref());
             if test_text.is_empty() {
                 result_clone.set_text(&i18n("Enter text above to test patterns"));
                 result_clone.remove_css_class("success");

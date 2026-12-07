@@ -154,6 +154,11 @@ fn spawn_mc_tab(
         && rustconn_core::mc_ssh::expects_password(&tab.conn)
         && !rustconn_core::mc_ssh::has_identity_file(&tab.conn, &tab.groups);
     let downloads = rustconn_core::sftp::get_downloads_dir();
+    // Whether mc has exited, and whether the sidebar was told "connected":
+    // both are read by the exit hook and by the timer below.
+    let exited = std::rc::Rc::new(std::cell::Cell::new(false));
+    let reported = std::rc::Rc::new(std::cell::Cell::new(false));
+    let sidebar_for_spawn = sidebar.cloned();
     let notebook_for_spawn = notebook.clone();
     let state_for_exit = state.clone();
     let McTab {
@@ -219,6 +224,23 @@ fn spawn_mc_tab(
                     }) as Box<dyn FnOnce()>
                 });
             let path_env = env.as_ref().map(rustconn_core::McSshEnv::path_env);
+            let on_exit = {
+                let (exited, reported) = (exited.clone(), reported.clone());
+                let sidebar = sidebar_for_spawn.clone();
+                Some(Box::new(move || {
+                    exited.set(true);
+                    if let Some(on_exit) = on_exit {
+                        on_exit();
+                    }
+                    // mc went away before it earned "connected": drop the
+                    // "connecting" marker instead of leaving it behind.
+                    if !reported.get()
+                        && let Some(sb) = sidebar
+                    {
+                        sb.decrement_session_count(&connection_id.to_string(), session_id, false);
+                    }
+                }) as Box<dyn FnOnce()>)
+            };
             let cleanup = ChildCleanup {
                 paths: env
                     .as_ref()
@@ -242,17 +264,28 @@ fn spawn_mc_tab(
                     agent_socket.as_deref(),
                     cleanup,
                 );
-                if spawned && let Some(env) = handover {
+                if !spawned {
+                    if let Some(sb) = &sidebar_for_spawn {
+                        sb.decrement_session_count(&connection_id.to_string(), session_id, true);
+                    }
+                    return;
+                }
+                if let Some(env) = handover {
                     watch_password_handover(&notebook_for_spawn, session_id, env);
                 }
+                watch_connected(
+                    &notebook_for_spawn,
+                    session_id,
+                    connection_id,
+                    sidebar_for_spawn,
+                    exited,
+                    reported,
+                );
             });
         },
     );
 
-    if let Some(sb) = sidebar {
-        sb.update_connection_status(&connection_id.to_string(), "connected");
-        sb.increment_session_count(&connection_id.to_string(), session_id);
-    }
+    // "connected" is reported later, by the timer in the spawn callback.
     if let Some(sv) = split_view {
         if let Some(info) = notebook.get_session_info(session_id) {
             sv.add_session(info);
@@ -262,6 +295,137 @@ fn spawn_mc_tab(
     }
     notebook.widget().set_vexpand(true);
     notebook.show_tab_view_content();
+}
+
+/// How often [`watch_connected`] looks at what mc has drawn so far.
+const CONNECTED_POLL: std::time::Duration = std::time::Duration::from_millis(500);
+
+/// How long [`watch_connected`] waits for mc's panels before it reports
+/// "connected" anyway.
+///
+/// The output check cannot see a localised ssh prompt, so the state must not
+/// depend on it alone. An mc that exits or whose tab closes earlier never
+/// shows "connected".
+const CONNECTED_FALLBACK: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// How much of mc's recent output [`watch_connected`] keeps to classify.
+///
+/// One full redraw of a 204-column, 66-row screen with colours is ~20 KiB; the
+/// key bar is drawn last, so the tail of a redraw always holds it.
+const OUTPUT_TAIL_BYTES: usize = 32 * 1024;
+
+/// What mc's output says about its sign-in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum McScreen {
+    /// A password, passphrase, host key or refusal message came after the
+    /// last time mc drew its panels.
+    Prompting,
+    /// mc drew its panels (the function key bar) after any prompt.
+    PanelsUp,
+    /// Neither: mc is still starting, or the output is not recognised.
+    Unknown,
+}
+
+/// Classifies mc's recent output, with ANSI escapes removed.
+///
+/// Reads the raw output stream, not the VTE viewport: the viewport read never
+/// found the key bar on mc's alternate screen, so the state only turned green
+/// at [`CONNECTED_FALLBACK`]. Order decides: a prompt counts only when it came
+/// after the last key bar, so a file named like a prompt in a panel drawn
+/// earlier does not hold the state back. Prompts are matched
+/// case-insensitively and conservatively (English ssh and mc wording only).
+fn classify_output(text: &str) -> McScreen {
+    const PROMPTS: [&str; 6] = [
+        "password:",
+        "passphrase",
+        "(yes/no",
+        "permission denied",
+        "host key verification failed",
+        "enter password",
+    ];
+    let lower = text.to_lowercase();
+    let last_prompt = PROMPTS.iter().filter_map(|p| lower.rfind(p)).max();
+    // The function key bar: " 1Help  2Menu ... 9PullDn  10Quit".
+    let last_keybar = ["10quit", "pulldn"]
+        .iter()
+        .filter_map(|k| lower.rfind(k))
+        .max()
+        .filter(|_| lower.contains("1help"));
+    match (last_keybar, last_prompt) {
+        (Some(keybar), Some(prompt)) if prompt > keybar => McScreen::Prompting,
+        (Some(_), _) => McScreen::PanelsUp,
+        (None, Some(_)) => McScreen::Prompting,
+        (None, None) => McScreen::Unknown,
+    }
+}
+
+/// Reports "connected" for the sidebar once mc has drawn its panels with no
+/// prompt after them, or after [`CONNECTED_FALLBACK`].
+///
+/// The tab is created and mc started before ssh has signed in: until the
+/// password is accepted mc sits on a prompt or an error. A launch that ends
+/// (wrong password, unreachable host, mc quitting) or whose tab closes before
+/// the report never shows "connected".
+// ponytail: re-strips the whole tail on each chunk until "connected" is
+// reported, then the observer goes idle; localised prompts rely on the
+// fallback.
+fn watch_connected(
+    notebook: &SharedNotebook,
+    session_id: Uuid,
+    connection_id: Uuid,
+    sidebar: Option<SharedSidebar>,
+    exited: std::rc::Rc<std::cell::Cell<bool>>,
+    reported: std::rc::Rc<std::cell::Cell<bool>>,
+) {
+    let screen = std::rc::Rc::new(std::cell::Cell::new(McScreen::Unknown));
+    {
+        let screen = screen.clone();
+        let reported = reported.clone();
+        let exited = exited.clone();
+        let tail = std::cell::RefCell::new(Vec::<u8>::new());
+        notebook.add_output_observer(session_id, move |chunk| {
+            if reported.get() || exited.get() {
+                return;
+            }
+            let mut tail = tail.borrow_mut();
+            tail.extend_from_slice(chunk);
+            if tail.len() > OUTPUT_TAIL_BYTES {
+                let excess = tail.len() - OUTPUT_TAIL_BYTES;
+                tail.drain(..excess);
+            }
+            let text = rustconn_core::session::strip_ansi_escapes(&String::from_utf8_lossy(&tail));
+            screen.set(classify_output(&text));
+        });
+    }
+    let notebook = std::rc::Rc::downgrade(notebook);
+    let started = std::time::Instant::now();
+    glib::timeout_add_local(CONNECTED_POLL, move || {
+        let Some(notebook) = notebook.upgrade() else {
+            return glib::ControlFlow::Break;
+        };
+        let tab_open = notebook.get_terminal(session_id).is_some();
+        if !tab_open || exited.get() {
+            return glib::ControlFlow::Break;
+        }
+        if screen.get() != McScreen::PanelsUp && started.elapsed() < CONNECTED_FALLBACK {
+            return glib::ControlFlow::Continue;
+        }
+        if connected_is_earned(tab_open, exited.get())
+            && let Some(sb) = &sidebar
+        {
+            reported.set(true);
+            sb.increment_session_count(&connection_id.to_string(), session_id);
+        }
+        glib::ControlFlow::Break
+    });
+}
+
+/// Whether the sidebar may show "connected" when [`watch_connected`] fires.
+///
+/// Only a tab that is still open with mc still running qualifies; a launch
+/// that ended or was closed inside the window must not show connected.
+const fn connected_is_earned(tab_open: bool, exited: bool) -> bool {
+    tab_open && !exited
 }
 
 /// How often [`watch_password_handover`] looks at the wrapper's gate.
@@ -495,5 +659,67 @@ fn toast(notebook: &SharedNotebook, message: &str, toast_type: ToastType) {
         && let Some(window) = root.downcast_ref::<gtk4::Window>()
     {
         crate::toast::show_toast_on_window(window, message, toast_type);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn connected_only_while_tab_open_and_mc_running() {
+        assert!(connected_is_earned(true, false));
+        assert!(!connected_is_earned(true, true), "mc exited early");
+        assert!(!connected_is_earned(false, false), "tab closed early");
+        assert!(!connected_is_earned(false, true));
+    }
+
+    const PANELS: &str = " Left  File  Command  Options  Right\n/home\n 1Help 2Menu 3View 4Edit 5Copy 6RenMov 7Mkdir 8Delete 9PullDn10Quit";
+
+    #[test]
+    fn prompts_are_detected_case_insensitively() {
+        for text in [
+            "user@host's Password: ",
+            "Enter passphrase for key '/home/u/.ssh/id':",
+            "Are you sure you want to continue connecting (yes/no/[fingerprint])?",
+            "user@host: Permission denied (publickey,password).",
+            "PASSWORD:",
+        ] {
+            assert_eq!(classify_output(text), McScreen::Prompting, "{text}");
+        }
+    }
+
+    #[test]
+    fn a_prompt_after_the_panels_wins() {
+        let text = format!("{PANELS}\nPassword:");
+        assert_eq!(classify_output(&text), McScreen::Prompting);
+    }
+
+    #[test]
+    fn panels_drawn_after_a_prompt_are_up() {
+        // The prompt was answered, then mc drew its panels; a panel may also
+        // list a file whose name reads like a prompt.
+        let text = format!("user@host's password:\n{PANELS}");
+        assert_eq!(classify_output(&text), McScreen::PanelsUp);
+    }
+
+    #[test]
+    fn panels_without_prompt_are_up() {
+        assert_eq!(classify_output(PANELS), McScreen::PanelsUp);
+    }
+
+    /// The key bar as mc 4.8 draws it on a 204-column terminal, with its
+    /// colour escapes: the number and the label are separate runs.
+    #[test]
+    fn the_key_bar_mc_draws_is_recognised_once_escapes_are_stripped() {
+        let raw = "\u{1b}[31m 1\u{1b}[30mHelp              \u{1b}[31m 9\u{1b}[30mPullDn             \u{1b}[31m10\u{1b}[30mQuit\u{1b}[K";
+        let text = rustconn_core::session::strip_ansi_escapes(raw);
+        assert_eq!(classify_output(&text), McScreen::PanelsUp);
+    }
+
+    #[test]
+    fn blank_or_unrecognised_output_is_unknown() {
+        assert_eq!(classify_output(""), McScreen::Unknown);
+        assert_eq!(classify_output("Connecting to host..."), McScreen::Unknown);
     }
 }

@@ -152,7 +152,15 @@ impl MetricsParser {
     ///
     /// Returns [`MonitoringError::ParseError`] if any section is missing
     /// or contains unparseable data.
+    ///
+    /// Returns [`MonitoringError::UnsupportedOs`] when the host answered but
+    /// has no `/proc` at all (Windows OpenSSH, BSD, macOS): neither the
+    /// `/proc/stat` nor the `/proc/meminfo` section holds data, and asking
+    /// again cannot change that.
     pub fn parse(output: &str) -> MonitoringResult<ParsedMetrics> {
+        if Self::lacks_procfs(output) {
+            return Err(MonitoringError::UnsupportedOs);
+        }
         let cpu = Self::parse_proc_stat(output)?;
         let memory = Self::parse_meminfo(output)?;
         let load_average = Self::parse_loadavg(output).unwrap_or_default();
@@ -349,6 +357,21 @@ impl MetricsParser {
         let start_idx = output.find(start).map(|i| i + start.len())?;
         let end_idx = output[start_idx..].find(end).map(|i| start_idx + i)?;
         Some(output[start_idx..end_idx].trim())
+    }
+
+    /// Whether both `/proc` sections came back without their data.
+    ///
+    /// Only a reply that carries the markers counts: garbage without them is
+    /// a transport problem, reported as a parse error and retried.
+    fn lacks_procfs(output: &str) -> bool {
+        let stat = Self::section(output, "---RUSTCONN_PROC_STAT---", "---RUSTCONN_MEMINFO---");
+        let meminfo = Self::section(output, "---RUSTCONN_MEMINFO---", "---RUSTCONN_LOADAVG---");
+        match (stat, meminfo) {
+            (Some(stat), Some(meminfo)) => {
+                !stat.lines().any(|l| l.starts_with("cpu ")) && !meminfo.contains("MemTotal:")
+            }
+            _ => false,
+        }
     }
 
     /// Parses the first line of `/proc/stat` into a [`CpuSnapshot`].
@@ -769,6 +792,24 @@ SwapFree:        3072000 kB
             mount_point: String::from("/"),
         };
         assert!((disk.percent() - 75.0).abs() < 0.1);
+    }
+
+    #[test]
+    fn a_host_without_procfs_is_unsupported() {
+        // Windows OpenSSH runs the command, prints the markers and an error
+        // for every /proc read.
+        let output = "---RUSTCONN_PROC_STAT---\nhead : The term 'head' is not recognized\n\
+            ---RUSTCONN_MEMINFO---\ngrep : The term 'grep' is not recognized\n\
+            ---RUSTCONN_LOADAVG---\n---RUSTCONN_NET_DEV---\n---RUSTCONN_DF---\n---RUSTCONN_END---";
+        assert!(matches!(
+            MetricsParser::parse(output),
+            Err(MonitoringError::UnsupportedOs)
+        ));
+        // A reply with no markers at all stays a retryable parse error.
+        assert!(matches!(
+            MetricsParser::parse("garbage output"),
+            Err(MonitoringError::ParseError(_))
+        ));
     }
 
     #[test]

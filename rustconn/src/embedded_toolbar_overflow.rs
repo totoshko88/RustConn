@@ -57,6 +57,27 @@ pub(crate) fn handle_halign(position: SessionToolbarHandlePosition) -> gtk4::Ali
     }
 }
 
+/// Turns the handle's logical side into the physical one, as the handle
+/// itself does by pinning its direction to left-to-right: "top left" stays on
+/// the left in a right-to-left locale. The bar keeps the locale's direction
+/// for its buttons, so only its side is swapped here.
+fn physical_halign(align: gtk4::Align) -> gtk4::Align {
+    if Widget::default_direction() != gtk4::TextDirection::Rtl {
+        return align;
+    }
+    match align {
+        gtk4::Align::Start => gtk4::Align::End,
+        gtk4::Align::End => gtk4::Align::Start,
+        other => other,
+    }
+}
+
+/// The horizontal side a hugging toolbar revealer takes: the side its handle
+/// sits on (see [`handle_halign`]), as a physical left, centre or right.
+pub(crate) fn toolbar_halign(position: SessionToolbarHandlePosition) -> gtk4::Align {
+    physical_halign(handle_halign(position))
+}
+
 /// Maps a handle position to the vertical alignment of its edge — the edge the
 /// handle and the toolbar it reveals both sit on.
 fn handle_valign(position: SessionToolbarHandlePosition) -> gtk4::Align {
@@ -76,6 +97,60 @@ fn handle_valign(position: SessionToolbarHandlePosition) -> gtk4::Align {
 /// natural + this margin — stop the overflow button flapping when a resize drag
 /// settles right on the breakpoint.
 const OVERFLOW_HYSTERESIS_PX: i32 = 48;
+
+/// Calls `on_change` after the window `widget` sits in gains or loses the
+/// `.compact` or `.compact-manual` class.
+///
+/// Those classes resize every toolbar button through CSS, so the width a bar
+/// needs changes without the viewer being resized, and a layout worked out
+/// under the old density stays wrong until the next resize. The watch follows
+/// the widget: it connects to the window while `widget` is mapped and lets go
+/// when it is unmapped, so a viewer that moves to a detached window follows
+/// that window's class. `on_change` runs from an idle callback, after the
+/// class change has settled.
+pub(crate) fn watch_compact_class(widget: &impl IsA<Widget>, on_change: impl Fn() + 'static) {
+    let on_change = Rc::new(on_change);
+    let connected: Rc<RefCell<Option<(glib::WeakRef<Widget>, glib::SignalHandlerId)>>> =
+        Rc::new(RefCell::new(None));
+
+    let slot = Rc::clone(&connected);
+    widget.as_ref().connect_map(move |widget| {
+        let Some(root) = widget.root().map(|root| root.upcast::<Widget>()) else {
+            return;
+        };
+        let last = Cell::new(compact_state(&root));
+        let on_change = Rc::clone(&on_change);
+        let handler = root.connect_notify_local(Some("css-classes"), move |root, _| {
+            let now = compact_state(root);
+            if last.replace(now) != now {
+                let on_change = Rc::clone(&on_change);
+                glib::idle_add_local_once(move || on_change());
+            }
+        });
+        if let Some((old, id)) = slot.borrow_mut().replace((root.downgrade(), handler))
+            && let Some(old) = old.upgrade()
+        {
+            old.disconnect(id);
+        }
+    });
+
+    let slot = connected;
+    widget.as_ref().connect_unmap(move |_| {
+        if let Some((window, id)) = slot.borrow_mut().take()
+            && let Some(window) = window.upgrade()
+        {
+            window.disconnect(id);
+        }
+    });
+}
+
+/// Whether `window` carries `.compact` and `.compact-manual`.
+fn compact_state(window: &Widget) -> (bool, bool) {
+    (
+        window.has_css_class("compact"),
+        window.has_css_class("compact-manual"),
+    )
+}
 
 /// Adaptive overflow controller for an `embedded-toolbar` box.
 ///
@@ -157,6 +232,21 @@ impl ToolbarOverflow {
         resize_source.connect_resize(move |_, width, _| {
             this.update(width);
         });
+        self.update_on_compact_change(resize_source);
+    }
+
+    /// Re-measures when the window's density class changes, since the buttons
+    /// resize without the viewer doing so.
+    fn update_on_compact_change(self: &Rc<Self>, resize_source: &impl IsA<Widget>) {
+        let this = Rc::clone(self);
+        let source = resize_source.as_ref().downgrade();
+        watch_compact_class(resize_source, move || {
+            if let Some(source) = source.upgrade()
+                && source.width() > 0
+            {
+                this.update(source.width());
+            }
+        });
     }
 
     /// Wires the width watch to any widget, for viewers with no drawing area.
@@ -183,6 +273,7 @@ impl ToolbarOverflow {
             }
             glib::ControlFlow::Continue
         });
+        self.update_on_compact_change(resize_source);
     }
 
     /// Collapses or expands the secondary actions for the viewer's current `width`.
@@ -337,8 +428,7 @@ impl ToolbarAutoHide {
         // there is one number to find. The stylesheet only paints the handle.
         reveal_button.set_size_request(TOUCH_TARGET_PX, TOUCH_TARGET_PX);
         // Top-CENTRE is the default. The session toolbar reveals along the top
-        // edge (across all of it in the Web viewer, on the handle's side in RDP
-        // and VNC),
+        // edge (on the handle's side in all three viewers),
         // and users look for its handle at the centre of that edge. That is safe
         // because the split adapter's pane controls (close / detach / reconnect)
         // no longer share the top edge —

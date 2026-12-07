@@ -1037,6 +1037,33 @@ impl MainWindow {
                 );
             }
             let is_ssh_auth_failure = is_ssh_auth_failure || is_winrm_auth_failure;
+
+            // A telnet server that hung up (an idle timeout) is not a network
+            // loss: the host answers the probe, so reconnecting only opens a
+            // session the server closes again, once a minute. Read before
+            // `mark_tab_disconnected` resets the screen.
+            let is_server_closed = notebook_clone
+                .get_session_info(session_id)
+                .is_some_and(|info| {
+                    let screen = Zeroizing::new(
+                        notebook_clone.get_terminal_text(session_id).unwrap_or_default(),
+                    );
+                    rustconn_core::protocol::telnet_exit_is_server_close(&info.protocol, &screen)
+                });
+            if is_server_closed {
+                tracing::info!(
+                    %session_id,
+                    %connection_id,
+                    "Skipping auto-reconnect: the server closed the telnet session"
+                );
+                if let Some(window) = notebook_clone.widget().root().and_downcast::<gtk4::Window>() {
+                    crate::toast::show_toast_on_window(
+                        &window,
+                        &crate::i18n::i18n("The server closed the connection."),
+                        crate::toast::ToastType::Info,
+                    );
+                }
+            }
             // Mark tab as disconnected and show reconnect overlay
             notebook_clone.mark_tab_disconnected(session_id);
             notebook_clone.show_reconnect_overlay(session_id);
@@ -1112,6 +1139,7 @@ impl MainWindow {
                 rapid_crash: is_rapid_crash,
                 reconnect_loop: is_reconnect_loop,
                 expired_credentials: is_expired_credentials,
+                server_closed: is_server_closed,
             }
             .verdict();
 

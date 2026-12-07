@@ -26,6 +26,7 @@
 //! [`ToolbarAutoHide`](crate::embedded_toolbar_overflow::ToolbarAutoHide).
 
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use gtk4::prelude::*;
@@ -236,10 +237,13 @@ pub(crate) struct SessionToolbar {
     admin_menu: gio::Menu,
     /// Action groups whose every action is the operator's input, by the name
     /// they are inserted under; disabled while View Only is on.
-    input_groups: RefCell<Vec<(&'static str, gio::SimpleActionGroup)>>,
+    /// Each group keeps the enabled state its actions had before View Only,
+    /// so leaving it restores exactly that (empty while View Only is off).
+    input_groups: RefCell<Vec<InputGroup>>,
     view_only: Cell<bool>,
     /// Whether the session is connected; Send Ctrl+Alt+Del needs both this
-    /// and View Only off.
+    /// and View Only off. False until the viewer reports `Connected`, so the
+    /// action stays off while the session is still connecting.
     connected: Cell<bool>,
     collapsed: Cell<usize>,
     last_width: Cell<i32>,
@@ -281,6 +285,9 @@ impl SessionToolbar {
         // rather than pushing the bar past the viewer's edge.
         let status_label = Label::new(None);
         status_label.set_visible(false);
+        // A status role is a polite live region: a screen reader speaks the
+        // text when it changes, as it does for the playback status label.
+        status_label.set_accessible_role(gtk4::AccessibleRole::Status);
         status_label.set_margin_start(6);
         status_label.set_margin_end(6);
         status_label.add_css_class("dim-label");
@@ -396,9 +403,9 @@ impl SessionToolbar {
         // buttons from the remote desktop (PR #488). They sit on the side the
         // reveal handle does, top centre by default, away from the remote
         // window's minimise/maximise/close in its top corners.
-        let halign = physical_halign(crate::embedded_toolbar_overflow::handle_halign(
+        let halign = crate::embedded_toolbar_overflow::toolbar_halign(
             crate::app::session_toolbar_handle_position(),
-        ));
+        );
         revealer.set_halign(halign);
         bar.set_halign(halign);
         revealer.set_child(Some(&bar));
@@ -425,7 +432,7 @@ impl SessionToolbar {
             admin_menu: gio::Menu::new(),
             input_groups: RefCell::new(Vec::new()),
             view_only: Cell::new(false),
-            connected: Cell::new(true),
+            connected: Cell::new(false),
             collapsed: Cell::new(0),
             last_width: Cell::new(0),
         });
@@ -436,6 +443,9 @@ impl SessionToolbar {
         }
         toolbar.bar.append(&toolbar.more_button);
         toolbar.set_windows_tools_visible(true);
+        // Starts disconnected: the button is sensitive until told otherwise,
+        // and a viewer only calls set_connected when the state changes.
+        toolbar.update_ctrl_alt_del();
         toolbar
     }
 
@@ -495,6 +505,15 @@ impl SessionToolbar {
             }
         });
 
+        // The `.compact` class resizes the buttons, so the bar needs another
+        // layout pass although the viewer kept its width.
+        let weak = Rc::downgrade(self);
+        crate::embedded_toolbar_overflow::watch_compact_class(&self.bar, move || {
+            if let Some(toolbar) = weak.upgrade() {
+                toolbar.relayout();
+            }
+        });
+
         let mut watched: Vec<(Widget, &str)> = self
             .protocol
             .collapse_order()
@@ -538,13 +557,17 @@ impl SessionToolbar {
             self.bar_widget(*action).set_sensitive(!active);
         }
         self.update_ctrl_alt_del();
-        for (_, group) in self.input_groups.borrow().iter() {
-            set_group_enabled(group, !active);
+        for entry in self.input_groups.borrow_mut().iter_mut() {
+            if active {
+                entry.disable();
+            } else {
+                entry.restore();
+            }
         }
     }
 
-    /// Mirrors the connection state: Send Ctrl+Alt+Del goes insensitive while
-    /// the session is disconnected, as the old bar hid its button then.
+    /// Mirrors the connection state: Send Ctrl+Alt+Del is insensitive until
+    /// the session is connected, and again once it is disconnected.
     ///
     /// Presentation only, like [`set_view_only`](Self::set_view_only).
     pub(crate) fn set_connected(&self, connected: bool) {
@@ -562,10 +585,17 @@ impl SessionToolbar {
     /// again under the same `key` (RDP rebuilds its user-script group with the
     /// Scripts menu) replaces the old one. The current mode applies at once.
     pub(crate) fn track_input_actions(&self, key: &'static str, group: &gio::SimpleActionGroup) {
-        set_group_enabled(group, !self.view_only.get());
+        let mut entry = InputGroup {
+            key,
+            group: group.clone(),
+            saved: HashMap::new(),
+        };
+        if self.view_only.get() {
+            entry.disable();
+        }
         let mut groups = self.input_groups.borrow_mut();
-        groups.retain(|(name, _)| *name != key);
-        groups.push((key, group.clone()));
+        groups.retain(|existing| existing.key != key);
+        groups.push(entry);
     }
 
     /// Shows or hides the RDP Scripts and Windows Admin Tools submenus, which
@@ -602,8 +632,8 @@ impl SessionToolbar {
         self.input_groups
             .borrow()
             .iter()
-            .find(|(key, _)| *key == group)
-            .is_some_and(|(_, actions)| actions.is_action_enabled(name))
+            .find(|entry| entry.key == group)
+            .is_some_and(|entry| entry.group.is_action_enabled(name))
     }
 
     fn bar_widget(&self, action: BarAction) -> Widget {
@@ -761,14 +791,44 @@ fn add_click_action(group: &gio::SimpleActionGroup, name: &str, button: &Button)
     group.add_action(&action);
 }
 
-fn set_group_enabled(group: &gio::SimpleActionGroup, enabled: bool) {
-    for name in group.list_actions() {
-        if let Some(action) = group
-            .lookup_action(&name)
-            .and_downcast::<gio::SimpleAction>()
-        {
-            action.set_enabled(enabled);
+/// An action group tracked by [`SessionToolbar::track_input_actions`].
+struct InputGroup {
+    key: &'static str,
+    group: gio::SimpleActionGroup,
+    /// Enabled state of each action before View Only disabled it.
+    saved: HashMap<String, bool>,
+}
+
+impl InputGroup {
+    /// Remembers every action's enabled state, then disables them. A second
+    /// call while already disabled keeps the first snapshot.
+    fn disable(&mut self) {
+        if !self.saved.is_empty() {
+            return;
         }
+        for name in self.group.list_actions() {
+            if let Some(action) = self.simple_action(&name) {
+                self.saved.insert(name.to_string(), action.is_enabled());
+                action.set_enabled(false);
+            }
+        }
+    }
+
+    /// Puts each action back to the state it had before View Only. An action
+    /// added to the group meanwhile has no snapshot and becomes enabled.
+    fn restore(&mut self) {
+        for name in self.group.list_actions() {
+            if let Some(action) = self.simple_action(&name) {
+                action.set_enabled(self.saved.get(name.as_str()).copied().unwrap_or(true));
+            }
+        }
+        self.saved.clear();
+    }
+
+    fn simple_action(&self, name: &str) -> Option<gio::SimpleAction> {
+        self.group
+            .lookup_action(name)
+            .and_downcast::<gio::SimpleAction>()
     }
 }
 
@@ -779,21 +839,6 @@ fn natural_width(widget: &Widget) -> i32 {
     }
     let (_, natural, _, _) = widget.measure(Orientation::Horizontal, -1);
     natural
-}
-
-/// Turns the handle's logical side into the physical one, as the handle
-/// itself does by pinning its direction to left-to-right: "top left" stays on
-/// the left in a right-to-left locale. The bar keeps the locale's direction
-/// for its buttons, so only its side is swapped here.
-fn physical_halign(align: gtk4::Align) -> gtk4::Align {
-    if Widget::default_direction() != gtk4::TextDirection::Rtl {
-        return align;
-    }
-    match align {
-        gtk4::Align::Start => gtk4::Align::End,
-        gtk4::Align::End => gtk4::Align::Start,
-        other => other,
-    }
 }
 
 #[cfg(test)]
@@ -1009,6 +1054,7 @@ mod tests {
             .lookup_action("ctrl-alt-del")
             .expect("the menu's Ctrl+Alt+Del action exists");
         let reason = i18n("Unavailable while View Only is on");
+        toolbar.set_connected(true);
 
         toolbar.set_view_only(true);
         assert!(!toolbar.paste_button().is_sensitive());
@@ -1041,6 +1087,16 @@ mod tests {
         assert!(ctrl_alt_del.is_enabled());
         assert!(input.is_enabled());
         assert!(late_action.is_enabled());
+
+        // An action that was disabled before View Only stays disabled after.
+        let off = gio::SimpleAction::new("off", None);
+        off.set_enabled(false);
+        group.add_action(&off);
+        toolbar.track_input_actions("test", &group);
+        toolbar.set_view_only(true);
+        toolbar.set_view_only(false);
+        assert!(input.is_enabled());
+        assert!(!off.is_enabled());
     }
 
     #[test]
@@ -1050,8 +1106,11 @@ mod tests {
             return;
         }
         let toolbar = SessionToolbar::vnc();
-        assert!(toolbar.menu_action_enabled("session-toolbar.ctrl-alt-del"));
+        // Off from the start: the session is still connecting.
+        assert!(!toolbar.menu_action_enabled("session-toolbar.ctrl-alt-del"));
 
+        toolbar.set_connected(true);
+        assert!(toolbar.menu_action_enabled("session-toolbar.ctrl-alt-del"));
         toolbar.set_connected(false);
         assert!(!toolbar.menu_action_enabled("session-toolbar.ctrl-alt-del"));
         // Leaving View Only while disconnected does not re-enable it.
@@ -1107,6 +1166,8 @@ mod tests {
         assert!(!toolbar.actions.is_action_enabled("copy"));
         toolbar.copy_button().set_sensitive(true);
         assert!(toolbar.actions.is_action_enabled("copy"));
+        // A disabled action ignores activation, and Ctrl+Alt+Del needs a session.
+        toolbar.set_connected(true);
         for name in ["copy", "paste", "ctrl-alt-del", "fit-resolution"] {
             toolbar.actions.activate_action(name, None);
         }
