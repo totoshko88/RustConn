@@ -45,7 +45,8 @@ pub use detection::{
     resolve_vnc_viewer,
 };
 pub use exit_cause::{
-    STARTUP_FAILURE_WINDOW_SECS, ssh_exit_is_auth_failure, winrm_exit_is_auth_failure,
+    STARTUP_FAILURE_WINDOW_SECS, ssh_exit_is_auth_failure, telnet_exit_is_server_close,
+    winrm_exit_is_auth_failure,
 };
 pub use freerdp::{
     FreeRdpConfig, FreeRdpSizing, build_freerdp_args, contains_freerdp_secret_field,

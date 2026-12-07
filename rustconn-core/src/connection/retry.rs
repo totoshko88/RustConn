@@ -315,6 +315,9 @@ pub struct SessionEnd {
     pub reconnect_loop: bool,
     /// A Zero Trust CLI reported expired cloud credentials.
     pub expired_credentials: bool,
+    /// The server ended the session on purpose (a telnet idle timeout). The
+    /// host is reachable, so a reconnect would be closed the same way.
+    pub server_closed: bool,
 }
 
 /// The one answer to "may this ended session be reconnected by itself?".
@@ -336,8 +339,11 @@ impl SessionEnd {
     /// Combines the facts into the verdict both callers read.
     #[must_use]
     pub const fn verdict(self) -> ReconnectVerdict {
-        let sweep =
-            self.failure && !(self.rapid_crash || self.reconnect_loop) && !self.expired_credentials;
+        let stopped = self.rapid_crash
+            || self.reconnect_loop
+            || self.expired_credentials
+            || self.server_closed;
+        let sweep = self.failure && !stopped;
         ReconnectVerdict {
             sweep,
             poll: sweep && !self.auth_failure,
@@ -401,6 +407,10 @@ mod tests {
             },
             SessionEnd {
                 expired_credentials: true,
+                ..ended()
+            },
+            SessionEnd {
+                server_closed: true,
                 ..ended()
             },
         ] {
