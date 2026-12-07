@@ -17525,3 +17525,11 @@ msgstr "Підтверджувати закриття вкладки з акти
 #: rustconn/src/dialogs/settings/ui_tab.rs:529
 msgid "Ask first when closing a tab with a live session. Connecting, disconnected and local shell tabs close without asking"
 msgstr "Питати перед закриттям вкладки з активним сеансом. Вкладки, що ще підключаються, відключені вкладки та локальні оболонки закриваються без запитання"
+
+#: rustconn/src/terminal/split_close.rs:389
+msgid "Close Connected Tab?"
+msgstr "Закрити вкладку з активним з’єднанням?"
+
+#: rustconn/src/terminal/split_close.rs:391
+msgid "'{}' is connected. Closing this tab ends the session."
+msgstr "«{}» підключено. Закриття цієї вкладки завершить сеанс."

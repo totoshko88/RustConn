@@ -17503,3 +17503,11 @@ msgstr "Bekræft før en forbundet fane lukkes"
 #: rustconn/src/dialogs/settings/ui_tab.rs:529
 msgid "Ask first when closing a tab with a live session. Connecting, disconnected and local shell tabs close without asking"
 msgstr "Spørg, før en fane med en aktiv session lukkes. Faner, der stadig forbinder, afbrudte faner og lokale shells lukkes uden spørgsmål"
+
+#: rustconn/src/terminal/split_close.rs:389
+msgid "Close Connected Tab?"
+msgstr "Luk den forbundne fane?"
+
+#: rustconn/src/terminal/split_close.rs:391
+msgid "'{}' is connected. Closing this tab ends the session."
+msgstr "“{}” er forbundet. Lukning af denne fane afslutter sessionen."

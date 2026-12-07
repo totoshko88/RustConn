@@ -17667,3 +17667,11 @@ msgstr "Bevestigen voor het sluiten van een verbonden tabblad"
 #: rustconn/src/dialogs/settings/ui_tab.rs:529
 msgid "Ask first when closing a tab with a live session. Connecting, disconnected and local shell tabs close without asking"
 msgstr "Vraag voordat een tabblad met een actieve sessie wordt gesloten. Tabbladen die nog verbinden, verbroken tabbladen en lokale shells sluiten zonder vraag"
+
+#: rustconn/src/terminal/split_close.rs:389
+msgid "Close Connected Tab?"
+msgstr "Verbonden tabblad sluiten?"
+
+#: rustconn/src/terminal/split_close.rs:391
+msgid "'{}' is connected. Closing this tab ends the session."
+msgstr "‘{}’ is verbonden. Als u dit tabblad sluit, wordt de sessie beëindigd."

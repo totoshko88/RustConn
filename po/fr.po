@@ -17739,3 +17739,11 @@ msgstr "Confirmer avant de fermer un onglet connecté"
 #: rustconn/src/dialogs/settings/ui_tab.rs:529
 msgid "Ask first when closing a tab with a live session. Connecting, disconnected and local shell tabs close without asking"
 msgstr "Demander avant de fermer un onglet dont la session est active. Les onglets en cours de connexion, déconnectés et les shells locaux se ferment sans confirmation"
+
+#: rustconn/src/terminal/split_close.rs:389
+msgid "Close Connected Tab?"
+msgstr "Fermer l’onglet connecté ?"
+
+#: rustconn/src/terminal/split_close.rs:391
+msgid "'{}' is connected. Closing this tab ends the session."
+msgstr "« {} » est connectée. Fermer cet onglet met fin à la session."

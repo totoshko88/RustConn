@@ -173,12 +173,14 @@ impl MainWindow {
                 return;
             }
             if let Some(session_id) = notebook_clone.get_active_session_id()
-                && notebook_clone.split_members(session_id).len() >= 2
+                && (notebook_clone.split_members(session_id).len() >= 2
+                    || notebook_clone.close_would_ask(session_id))
             {
-                // The active tab hosts a split: close it the way its close
-                // button does, so the notebook asks what to do with the split
-                // before anything is torn down. A confirmed close runs the
-                // bridge cleanup and the sidebar count in `close-page`.
+                // The active tab hosts a split, or its session is connected and
+                // the user wants to be asked (issue #505): close it the way its
+                // close button does, so the notebook asks before anything is
+                // torn down. A confirmed close runs the bridge cleanup and the
+                // sidebar count in `close-page`.
                 notebook_clone.request_close_tab(session_id);
             } else if let Some(session_id) = notebook_clone.get_active_session_id() {
                 // Get connection ID before closing

@@ -17758,3 +17758,11 @@ msgstr "Vor dem Schließen eines verbundenen Tabs nachfragen"
 #: rustconn/src/dialogs/settings/ui_tab.rs:529
 msgid "Ask first when closing a tab with a live session. Connecting, disconnected and local shell tabs close without asking"
 msgstr "Vor dem Schließen eines Tabs mit aktiver Sitzung nachfragen. Tabs, die sich noch verbinden, getrennte Tabs und lokale Shells werden ohne Nachfrage geschlossen"
+
+#: rustconn/src/terminal/split_close.rs:389
+msgid "Close Connected Tab?"
+msgstr "Verbundenen Tab schließen?"
+
+#: rustconn/src/terminal/split_close.rs:391
+msgid "'{}' is connected. Closing this tab ends the session."
+msgstr "„{}“ ist verbunden. Das Schließen dieses Tabs beendet die Sitzung."

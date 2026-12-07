@@ -17537,3 +17537,11 @@ msgstr "Potvrdzovať zatvorenie pripojenej karty"
 #: rustconn/src/dialogs/settings/ui_tab.rs:529
 msgid "Ask first when closing a tab with a live session. Connecting, disconnected and local shell tabs close without asking"
 msgstr "Opýtať sa pred zatvorením karty s aktívnou reláciou. Karty, ktoré sa ešte pripájajú, odpojené karty a lokálne shelly sa zatvoria bez pýtania"
+
+#: rustconn/src/terminal/split_close.rs:389
+msgid "Close Connected Tab?"
+msgstr "Zatvoriť pripojenú kartu?"
+
+#: rustconn/src/terminal/split_close.rs:391
+msgid "'{}' is connected. Closing this tab ends the session."
+msgstr "„{}“ je pripojená. Zatvorením tejto karty sa relácia ukončí."

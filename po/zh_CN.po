@@ -16967,3 +16967,11 @@ msgstr "关闭已连接的标签页前确认"
 #: rustconn/src/dialogs/settings/ui_tab.rs:529
 msgid "Ask first when closing a tab with a live session. Connecting, disconnected and local shell tabs close without asking"
 msgstr "关闭有活动会话的标签页前先询问。正在连接、已断开的标签页和本地 Shell 会直接关闭"
+
+#: rustconn/src/terminal/split_close.rs:389
+msgid "Close Connected Tab?"
+msgstr "关闭已连接的标签页？"
+
+#: rustconn/src/terminal/split_close.rs:391
+msgid "'{}' is connected. Closing this tab ends the session."
+msgstr "“{}”已连接。关闭此标签页将结束该会话。"

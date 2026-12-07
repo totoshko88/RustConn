@@ -226,13 +226,6 @@ pub(super) const fn split_close_decision(
 
 /// How far a session has got, for the question before its tab closes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "read by the close-page handler in the next commit"
-    )
-)]
 pub(super) enum Liveness {
     /// The attempt is still running: closing it abandons the attempt.
     Connecting,
@@ -246,13 +239,6 @@ pub(super) enum Liveness {
 ///
 /// A disconnected mark wins: it is the fresher fact when both are set.
 #[must_use]
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "read by the close-page handler in the next commit"
-    )
-)]
 pub(super) const fn liveness_of(established: bool, disconnected: bool) -> Liveness {
     if disconnected {
         Liveness::Disconnected
@@ -265,13 +251,6 @@ pub(super) const fn liveness_of(established: bool, disconnected: bool) -> Livene
 
 /// What the `close-page` handler does about confirming a close (issue #505).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "read by the close-page handler in the next commit"
-    )
-)]
 pub(super) enum CloseConfirmation {
     /// Close the tab now.
     Close,
@@ -290,13 +269,6 @@ pub(super) enum CloseConfirmation {
 /// application close (Disconnect, scripts, clusters) and a bulk close the user
 /// already confirmed never ask again.
 #[must_use]
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "read by the close-page handler in the next commit"
-    )
-)]
 pub(super) const fn close_confirmation_decision(
     setting_on: bool,
     intent: CloseIntent,

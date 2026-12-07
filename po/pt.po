@@ -17623,3 +17623,11 @@ msgstr "Confirmar antes de fechar um separador ligado"
 #: rustconn/src/dialogs/settings/ui_tab.rs:529
 msgid "Ask first when closing a tab with a live session. Connecting, disconnected and local shell tabs close without asking"
 msgstr "Perguntar antes de fechar um separador com uma sessão ativa. Os separadores ainda a ligar, desligados e as shells locais fecham sem perguntar"
+
+#: rustconn/src/terminal/split_close.rs:389
+msgid "Close Connected Tab?"
+msgstr "Fechar o separador ligado?"
+
+#: rustconn/src/terminal/split_close.rs:391
+msgid "'{}' is connected. Closing this tab ends the session."
+msgstr "«{}» está ligada. Fechar este separador termina a sessão."

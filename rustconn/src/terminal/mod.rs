@@ -854,6 +854,7 @@ impl TerminalNotebook {
         let show_welcome_on_close = self.show_welcome.clone();
         let disconnected_on_close = Rc::clone(&self.disconnected_sessions);
         let established_on_close = Rc::clone(&self.established_sessions);
+        let confirm_close_on_close = Rc::clone(&self.confirm_close_connected);
         let reconnect_shown_on_close = Rc::clone(&self.reconnect_shown);
         let cloud_login_offers_on_close = Rc::clone(&self.cloud_login_offers);
         let vte_reconnect_items_on_close = Rc::clone(&self.vte_reconnect_items);
@@ -951,6 +952,29 @@ impl TerminalNotebook {
                     == detach::SplitCloseDecision::Ask
                 {
                     split_close_on_close.present_single(page, session_id, &members);
+                    return glib::Propagation::Stop;
+                }
+
+                // A connected tab asks before its session ends (issue #505).
+                // Nothing has been torn down yet: the question comes before the
+                // split cleanup, the sidebar count and the child's kill below.
+                let is_local = session_info
+                    .borrow()
+                    .get(&session_id)
+                    .is_some_and(|info| info.protocol == LOCAL_SHELL_PROTOCOL);
+                let liveness = detach::liveness_of(
+                    established_on_close.borrow().contains(session_id),
+                    disconnected_on_close.borrow().contains(&session_id),
+                );
+                if detach::close_confirmation_decision(
+                    confirm_close_on_close.get(),
+                    intent,
+                    liveness,
+                    is_local,
+                    detach::SplitCloseDecision::Close,
+                ) == detach::CloseConfirmation::Ask
+                {
+                    split_close_on_close.present_connected(page, session_id);
                     return glib::Propagation::Stop;
                 }
             }

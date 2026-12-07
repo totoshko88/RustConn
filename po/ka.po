@@ -17570,3 +17570,11 @@ msgstr "დაადასტურეთ დაკავშირებულ�
 #: rustconn/src/dialogs/settings/ui_tab.rs:529
 msgid "Ask first when closing a tab with a live session. Connecting, disconnected and local shell tabs close without asking"
 msgstr "ჰკითხეთ აქტიური სესიის მქონე ჩანართის დახურვამდე. დაკავშირების პროცესში მყოფი, გათიშული და ლოკალური გარსის ჩანართები კითხვის გარეშე იხურება"
+
+#: rustconn/src/terminal/split_close.rs:389
+msgid "Close Connected Tab?"
+msgstr "დაიხუროს დაკავშირებული ჩანართი?"
+
+#: rustconn/src/terminal/split_close.rs:391
+msgid "'{}' is connected. Closing this tab ends the session."
+msgstr "„{}“ დაკავშირებულია. ამ ჩანართის დახურვა სესიას დაასრულებს."
