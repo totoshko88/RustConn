@@ -175,6 +175,8 @@ pub struct SettingsDialog {
     hide_split_pane_hover_controls: adw::SwitchRow,
     // Show "Close to the Left"/"Close to the Right" in the tab menu (opt-in)
     show_directional_tab_close: adw::SwitchRow,
+    // Ask before closing a tab whose session is connected (issue #505)
+    confirm_close_connected_tab: adw::SwitchRow,
     // GSK renderer preference; applies from the next start (issue #274)
     renderer_row: adw::ComboRow,
     // Sidebar row vertical spacing slider (issue #379)
@@ -319,6 +321,7 @@ impl SettingsDialog {
             show_split_pane_labels,
             hide_split_pane_hover_controls,
             show_directional_tab_close,
+            confirm_close_connected_tab,
             reveal_toolbar_on_hover,
             session_toolbar_handle_position,
             open_tunnelled_browser_in_embedded,
@@ -797,6 +800,7 @@ impl SettingsDialog {
             show_split_pane_labels,
             hide_split_pane_hover_controls,
             show_directional_tab_close,
+            confirm_close_connected_tab,
             reveal_toolbar_on_hover,
             session_toolbar_handle_position,
             renderer_row,
@@ -1385,6 +1389,7 @@ impl SettingsDialog {
             &self.show_split_pane_labels,
             &self.hide_split_pane_hover_controls,
             &self.show_directional_tab_close,
+            &self.confirm_close_connected_tab,
             &self.reveal_toolbar_on_hover,
             &self.session_toolbar_handle_position,
             &self.open_tunnelled_browser_in_embedded,
@@ -1596,6 +1601,7 @@ impl SettingsDialog {
         let show_split_pane_labels_clone = self.show_split_pane_labels.clone();
         let hide_split_pane_hover_controls_clone = self.hide_split_pane_hover_controls.clone();
         let show_directional_tab_close_clone = self.show_directional_tab_close.clone();
+        let confirm_close_connected_tab_clone = self.confirm_close_connected_tab.clone();
         let reveal_toolbar_on_hover_clone = self.reveal_toolbar_on_hover.clone();
         let session_toolbar_handle_position_clone = self.session_toolbar_handle_position.clone();
         let renderer_row_clone = self.renderer_row.clone();
@@ -1835,6 +1841,7 @@ impl SettingsDialog {
                 &show_split_pane_labels_clone,
                 &hide_split_pane_hover_controls_clone,
                 &show_directional_tab_close_clone,
+                &confirm_close_connected_tab_clone,
                 &reveal_toolbar_on_hover_clone,
                 &session_toolbar_handle_position_clone,
                 &open_tunnelled_browser_in_embedded_clone,

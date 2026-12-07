@@ -16959,3 +16959,11 @@ msgstr "按实际大小显示并滚动，而不是缩放"
 #: rustconn/src/embedded_session_toolbar.rs:495
 msgid "Unavailable at actual size"
 msgstr "实际大小下不可用"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:527
+msgid "Confirm before closing a connected tab"
+msgstr "关闭已连接的标签页前确认"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:529
+msgid "Ask first when closing a tab with a live session. Connecting, disconnected and local shell tabs close without asking"
+msgstr "关闭有活动会话的标签页前先询问。正在连接、已断开的标签页和本地 Shell 会直接关闭"

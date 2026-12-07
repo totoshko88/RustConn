@@ -266,6 +266,8 @@ impl MainWindow {
             sidebar.set_smart_folders_visible(state_ref.settings().ui.show_smart_folders);
             terminal_notebook
                 .set_show_directional_close(state_ref.settings().ui.show_directional_tab_close);
+            terminal_notebook
+                .set_confirm_close_connected(state_ref.settings().ui.confirm_close_connected_tab);
         }
 
         // Set up callback for when SSH tabs are closed via TabView

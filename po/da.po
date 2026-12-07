@@ -17495,3 +17495,11 @@ msgstr "Vis i faktisk størrelse og rul i stedet for at skalere"
 #: rustconn/src/embedded_session_toolbar.rs:495
 msgid "Unavailable at actual size"
 msgstr "Ikke tilgængelig ved faktisk størrelse"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:527
+msgid "Confirm before closing a connected tab"
+msgstr "Bekræft før en forbundet fane lukkes"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:529
+msgid "Ask first when closing a tab with a live session. Connecting, disconnected and local shell tabs close without asking"
+msgstr "Spørg, før en fane med en aktiv session lukkes. Faner, der stadig forbinder, afbrudte faner og lokale shells lukkes uden spørgsmål"

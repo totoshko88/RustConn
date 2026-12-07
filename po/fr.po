@@ -17731,3 +17731,11 @@ msgstr "Afficher à la taille réelle et faire défiler au lieu de mettre à l�
 #: rustconn/src/embedded_session_toolbar.rs:495
 msgid "Unavailable at actual size"
 msgstr "Indisponible en taille réelle"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:527
+msgid "Confirm before closing a connected tab"
+msgstr "Confirmer avant de fermer un onglet connecté"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:529
+msgid "Ask first when closing a tab with a live session. Connecting, disconnected and local shell tabs close without asking"
+msgstr "Demander avant de fermer un onglet dont la session est active. Les onglets en cours de connexion, déconnectés et les shells locaux se ferment sans confirmation"

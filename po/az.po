@@ -17489,3 +17489,11 @@ msgstr "Həqiqi ölçüdə göstər və miqyaslamaq əvəzinə sürüşdür"
 #: rustconn/src/embedded_session_toolbar.rs:495
 msgid "Unavailable at actual size"
 msgstr "Həqiqi ölçüdə əlçatmazdır"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:527
+msgid "Confirm before closing a connected tab"
+msgstr "Qoşulmuş nişanı bağlamazdan əvvəl təsdiq istə"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:529
+msgid "Ask first when closing a tab with a live session. Connecting, disconnected and local shell tabs close without asking"
+msgstr "Aktiv sessiyası olan nişanı bağlamazdan əvvəl soruş. Hələ qoşulan, əlaqəsi kəsilmiş nişanlar və lokal qabıqlar soruşulmadan bağlanır"

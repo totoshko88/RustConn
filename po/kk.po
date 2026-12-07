@@ -17497,3 +17497,11 @@ msgstr "Нақты өлшемде көрсету және масштабтауд
 #: rustconn/src/embedded_session_toolbar.rs:495
 msgid "Unavailable at actual size"
 msgstr "Нақты өлшемде қолжетімсіз"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:527
+msgid "Confirm before closing a connected tab"
+msgstr "Қосылған бетбелгіні жабар алдында растау"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:529
+msgid "Ask first when closing a tab with a live session. Connecting, disconnected and local shell tabs close without asking"
+msgstr "Белсенді сеансы бар бетбелгіні жабар алдында сұрау. Әлі қосылып жатқан, ажыратылған бетбелгілер және жергілікті қабықшалар сұраусыз жабылады"

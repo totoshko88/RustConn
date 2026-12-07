@@ -17750,3 +17750,11 @@ msgstr "In Originalgröße anzeigen und scrollen statt skalieren"
 #: rustconn/src/embedded_session_toolbar.rs:495
 msgid "Unavailable at actual size"
 msgstr "Bei Originalgröße nicht verfügbar"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:527
+msgid "Confirm before closing a connected tab"
+msgstr "Vor dem Schließen eines verbundenen Tabs nachfragen"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:529
+msgid "Ask first when closing a tab with a live session. Connecting, disconnected and local shell tabs close without asking"
+msgstr "Vor dem Schließen eines Tabs mit aktiver Sitzung nachfragen. Tabs, die sich noch verbinden, getrennte Tabs und lokale Shells werden ohne Nachfrage geschlossen"

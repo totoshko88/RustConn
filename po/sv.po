@@ -17514,3 +17514,11 @@ msgstr "Visa i verklig storlek och rulla i stället för att skala"
 #: rustconn/src/embedded_session_toolbar.rs:495
 msgid "Unavailable at actual size"
 msgstr "Inte tillgängligt i verklig storlek"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:527
+msgid "Confirm before closing a connected tab"
+msgstr "Bekräfta innan en ansluten flik stängs"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:529
+msgid "Ask first when closing a tab with a live session. Connecting, disconnected and local shell tabs close without asking"
+msgstr "Fråga innan en flik med en aktiv session stängs. Flikar som fortfarande ansluter, frånkopplade flikar och lokala skal stängs utan fråga"

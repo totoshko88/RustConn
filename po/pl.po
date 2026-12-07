@@ -17579,3 +17579,11 @@ msgstr "Pokaż w rzeczywistym rozmiarze i przewijaj zamiast skalować"
 #: rustconn/src/embedded_session_toolbar.rs:495
 msgid "Unavailable at actual size"
 msgstr "Niedostępne w rzeczywistym rozmiarze"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:527
+msgid "Confirm before closing a connected tab"
+msgstr "Potwierdzaj zamknięcie połączonej karty"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:529
+msgid "Ask first when closing a tab with a live session. Connecting, disconnected and local shell tabs close without asking"
+msgstr "Pytaj przed zamknięciem karty z aktywną sesją. Karty w trakcie łączenia, rozłączone i lokalne powłoki zamykają się bez pytania"

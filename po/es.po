@@ -17647,3 +17647,11 @@ msgstr "Mostrar a tamaño real y desplazar en lugar de escalar"
 #: rustconn/src/embedded_session_toolbar.rs:495
 msgid "Unavailable at actual size"
 msgstr "No disponible a tamaño real"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:527
+msgid "Confirm before closing a connected tab"
+msgstr "Confirmar antes de cerrar una pestaña conectada"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:529
+msgid "Ask first when closing a tab with a live session. Connecting, disconnected and local shell tabs close without asking"
+msgstr "Preguntar antes de cerrar una pestaña con una sesión activa. Las pestañas que aún se están conectando, las desconectadas y los shells locales se cierran sin preguntar"

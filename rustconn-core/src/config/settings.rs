@@ -1379,6 +1379,16 @@ pub struct UiSettings {
     /// exists rather than by a preference.
     #[serde(default)]
     pub show_directional_tab_close: bool,
+    /// Ask before closing a tab whose session is connected (issue #505).
+    ///
+    /// Default `true`: ending a live session by a stray click or Ctrl+W loses
+    /// the work in it, and the window's own quit already asks. A config written
+    /// before the key existed therefore also gets the question; the setting is
+    /// the way to turn it off. Applies to the main window's tab bar. A tab still
+    /// connecting, a disconnected one, a local shell and a close the application
+    /// makes itself (Disconnect, a finished script) never ask.
+    #[serde(default = "default_true")]
+    pub confirm_close_connected_tab: bool,
     /// Remember keyboard passthrough state across restarts.
     ///
     /// Automatically capture system keyboard shortcuts (such as Alt+Tab and
@@ -1512,6 +1522,7 @@ impl Default for UiSettings {
             show_split_pane_labels: true,
             hide_split_pane_hover_controls: false,
             show_directional_tab_close: false,
+            confirm_close_connected_tab: true,
             keyboard_passthrough: false,
             remote_desktop_auto_capture_shortcuts: false,
         }
@@ -2597,6 +2608,26 @@ mod tests {
         let explicit_on: UiSettings = toml::from_str("show_directional_tab_close = true")
             .expect("a config with the key must parse");
         assert!(explicit_on.show_directional_tab_close);
+    }
+
+    /// The close confirmation is on by default, also for a config written before
+    /// the key existed, and an explicit off is kept.
+    #[test]
+    fn confirm_close_connected_tab_default_on_and_explicit_false_is_kept() {
+        assert!(UiSettings::default().confirm_close_connected_tab);
+
+        let without_key: UiSettings = toml::from_str(r#"color_scheme = "system""#)
+            .expect("a config without the key must parse");
+        assert!(without_key.confirm_close_connected_tab);
+
+        let explicit_off: UiSettings = toml::from_str("confirm_close_connected_tab = false")
+            .expect("a config with the key must parse");
+        assert!(!explicit_off.confirm_close_connected_tab);
+
+        let round_trip: UiSettings =
+            toml::from_str(&toml::to_string(&explicit_off).expect("serialises"))
+                .expect("round trip");
+        assert!(!round_trip.confirm_close_connected_tab);
     }
 
     /// The persisted spelling is part of the config format: renaming a variant

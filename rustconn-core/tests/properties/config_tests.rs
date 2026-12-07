@@ -624,6 +624,7 @@ fn arb_full_settings() -> impl Strategy<Value = AppSettings> {
                         show_split_pane_labels: true,
                         hide_split_pane_hover_controls: false,
                         show_directional_tab_close: false,
+                        confirm_close_connected_tab: true,
                         keyboard_passthrough: false,
                         remote_desktop_auto_capture_shortcuts: true,
                     },

@@ -17425,3 +17425,11 @@ msgstr "Hiển thị ở kích thước thực và cuộn thay vì co giãn"
 #: rustconn/src/embedded_session_toolbar.rs:495
 msgid "Unavailable at actual size"
 msgstr "Không khả dụng ở kích thước thực"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:527
+msgid "Confirm before closing a connected tab"
+msgstr "Xác nhận trước khi đóng tab đang kết nối"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:529
+msgid "Ask first when closing a tab with a live session. Connecting, disconnected and local shell tabs close without asking"
+msgstr "Hỏi trước khi đóng tab có phiên đang hoạt động. Tab đang kết nối, tab đã ngắt và shell cục bộ sẽ đóng mà không hỏi"

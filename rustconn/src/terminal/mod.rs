@@ -637,6 +637,9 @@ pub struct TerminalNotebook {
     /// Settings changes it. Read at menu-build time, so a change takes effect on
     /// the next right-click without rebuilding the notebook.
     show_directional_close: Rc<std::cell::Cell<bool>>,
+    /// Whether closing a connected tab asks first (`ui.confirm_close_connected_tab`,
+    /// issue #505). Read when a tab is closed, so a change applies at once.
+    confirm_close_connected: Rc<std::cell::Cell<bool>>,
 }
 
 /// A VTE terminal with no PTY and no input, for read-only views.
@@ -810,6 +813,7 @@ impl TerminalNotebook {
             child_exited_handlers: Rc::new(RefCell::new(HashMap::new())),
             show_welcome: Rc::new(std::cell::Cell::new(show_welcome)),
             show_directional_close: Rc::new(std::cell::Cell::new(false)),
+            confirm_close_connected: Rc::new(std::cell::Cell::new(true)),
         };
 
         term_notebook.setup_tab_view_signals();
@@ -1255,6 +1259,12 @@ impl TerminalNotebook {
     /// right-click; no rebuild needed.
     pub fn set_show_directional_close(&self, enabled: bool) {
         self.show_directional_close.set(enabled);
+    }
+
+    /// Updates whether closing a connected tab asks first. Applies to the next
+    /// close; no rebuild needed.
+    pub fn set_confirm_close_connected(&self, enabled: bool) {
+        self.confirm_close_connected.set(enabled);
     }
 
     /// Gets the terminal widget for a session

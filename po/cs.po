@@ -17495,3 +17495,11 @@ msgstr "Zobrazit ve skutečné velikosti a posouvat místo změny měřítka"
 #: rustconn/src/embedded_session_toolbar.rs:495
 msgid "Unavailable at actual size"
 msgstr "Při skutečné velikosti není k dispozici"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:527
+msgid "Confirm before closing a connected tab"
+msgstr "Potvrzovat zavření připojené karty"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:529
+msgid "Ask first when closing a tab with a live session. Connecting, disconnected and local shell tabs close without asking"
+msgstr "Zeptat se před zavřením karty s aktivní relací. Karty, které se teprve připojují, odpojené karty a místní shelly se zavřou bez ptaní"

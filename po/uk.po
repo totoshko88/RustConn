@@ -17517,3 +17517,11 @@ msgstr "Показувати у фактичному розмірі та про�
 #: rustconn/src/embedded_session_toolbar.rs:495
 msgid "Unavailable at actual size"
 msgstr "Недоступно у фактичному розмірі"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:527
+msgid "Confirm before closing a connected tab"
+msgstr "Підтверджувати закриття вкладки з активним з’єднанням"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:529
+msgid "Ask first when closing a tab with a live session. Connecting, disconnected and local shell tabs close without asking"
+msgstr "Питати перед закриттям вкладки з активним сеансом. Вкладки, що ще підключаються, відключені вкладки та локальні оболонки закриваються без запитання"

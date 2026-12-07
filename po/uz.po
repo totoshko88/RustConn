@@ -17590,3 +17590,11 @@ msgstr "Haqiqiy o‘lchamda ko‘rsatish va masshtablash o‘rniga aylantirish"
 #: rustconn/src/embedded_session_toolbar.rs:495
 msgid "Unavailable at actual size"
 msgstr "Haqiqiy o‘lchamda mavjud emas"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:527
+msgid "Confirm before closing a connected tab"
+msgstr "Ulangan yorliqni yopishdan oldin tasdiqlash"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:529
+msgid "Ask first when closing a tab with a live session. Connecting, disconnected and local shell tabs close without asking"
+msgstr "Faol seansli yorliqni yopishdan oldin so‘rash. Hali ulanayotgan, uzilgan yorliqlar va lokal qobiqlar so‘ramasdan yopiladi"
