@@ -302,6 +302,8 @@ pub struct EmbeddedRdpWidget {
     paste_button: Button,
     /// Drawing area for rendering RDP frames
     drawing_area: DrawingArea,
+    /// Fit / Actual Size placement and the panning scrollbars around the area
+    viewport: Rc<crate::frame_viewport::FrameViewport>,
     /// Persistent Cairo-backed pixel buffer for zero-copy rendering.
     /// Used by IronRDP embedded mode to avoid 33MB copies per frame at 4K.
     cairo_buffer: Rc<RefCell<CairoBackedBuffer>>,
@@ -652,8 +654,9 @@ impl EmbeddedRdpWidget {
         drawing_area.set_vexpand(true);
 
         // Overlay: drawing_area fills the space, toolbar floats on top
+        let (viewport, viewport_grid) = crate::frame_viewport::FrameViewport::wrap(&drawing_area);
         let overlay = gtk4::Overlay::new();
-        overlay.set_child(Some(&drawing_area));
+        overlay.set_child(Some(&viewport_grid));
         overlay.add_overlay(session_toolbar.revealer());
         overlay.set_hexpand(true);
         overlay.set_vexpand(true);
@@ -726,6 +729,7 @@ impl EmbeddedRdpWidget {
             copy_button: copy_button.clone(),
             paste_button: paste_button.clone(),
             drawing_area,
+            viewport,
             cairo_buffer,
             state,
             stale: stale_frame,
@@ -790,6 +794,7 @@ impl EmbeddedRdpWidget {
         widget.setup_input_handlers();
         widget.setup_resize_handler();
         widget.setup_fit_resolution_button(&fit_resolution_button);
+        widget.setup_actual_size_button();
         widget.setup_clipboard_buttons(&copy_button, &paste_button);
         widget.setup_ctrl_alt_del_button(&ctrl_alt_del_button);
         #[cfg(feature = "rdp-embedded")]

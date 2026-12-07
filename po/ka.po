@@ -17549,3 +17549,16 @@ msgstr "ფიქსირებული ზომა"
 #: rustconn/src/i18n_markers.rs:89
 msgid "Server size"
 msgstr "სერვერის ზომა"
+
+#: rustconn/src/embedded_session_toolbar.rs:793
+#: rustconn/src/embedded_session_toolbar.rs:812
+msgid "Actual Size"
+msgstr "რეალური ზომა"
+
+#: rustconn/src/embedded_session_toolbar.rs:810
+msgid "Show at actual size and scroll instead of scaling"
+msgstr "ჩვენება რეალური ზომით და გადახვევა მასშტაბირების ნაცვლად"
+
+#: rustconn/src/embedded_session_toolbar.rs:495
+msgid "Unavailable at actual size"
+msgstr "რეალური ზომისას მიუწვდომელია"

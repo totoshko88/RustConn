@@ -17518,3 +17518,16 @@ msgstr "Фіксаваны памер"
 #: rustconn/src/i18n_markers.rs:89
 msgid "Server size"
 msgstr "Памер сервера"
+
+#: rustconn/src/embedded_session_toolbar.rs:793
+#: rustconn/src/embedded_session_toolbar.rs:812
+msgid "Actual Size"
+msgstr "Фактычны памер"
+
+#: rustconn/src/embedded_session_toolbar.rs:810
+msgid "Show at actual size and scroll instead of scaling"
+msgstr "Паказваць у фактычным памеры і пракручваць замест маштабавання"
+
+#: rustconn/src/embedded_session_toolbar.rs:495
+msgid "Unavailable at actual size"
+msgstr "Недаступна ў фактычным памеры"

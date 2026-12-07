@@ -10,40 +10,33 @@ use std::rc::Rc;
 use super::types::{RdpConfig, RdpConnectionState};
 use crate::i18n::i18n;
 
-/// Transforms widget coordinates to RDP framebuffer coordinates
+/// Transforms widget coordinates to RDP framebuffer coordinates.
 ///
-/// This function handles the coordinate transformation needed when the widget
-/// size differs from the RDP framebuffer size. It maintains aspect ratio and
-/// centers the content.
-///
-/// # Arguments
-/// * `x`, `y` - Widget coordinates (from mouse event)
-/// * `widget_w`, `widget_h` - Current widget dimensions
-/// * `rdp_w`, `rdp_h` - RDP framebuffer dimensions
-///
-/// # Returns
-/// Tuple of (rdp_x, rdp_y) clamped to valid framebuffer coordinates
+/// The same placement the draw function uses, so a click lands on the pixel it
+/// was aimed at in Fit and at Actual Size alike, panned or not. `widget` is the
+/// drawing area and `rdp` the framebuffer, both in the units the caller keeps
+/// (logical and device pixels); the result is clamped to the framebuffer.
 #[must_use]
-pub fn transform_widget_to_rdp(
-    x: f64,
-    y: f64,
-    widget_w: f64,
-    widget_h: f64,
-    rdp_w: f64,
-    rdp_h: f64,
+pub(super) fn widget_to_rdp(
+    viewport: &Rc<crate::frame_viewport::FrameViewport>,
+    area: &gtk4::DrawingArea,
+    config: &Rc<RefCell<Option<RdpConfig>>>,
+    point: (f64, f64),
+    widget: (f64, f64),
+    rdp: (f64, f64),
 ) -> (f64, f64) {
-    // Calculate scale factor maintaining aspect ratio
-    let scale = (widget_w / rdp_w).min(widget_h / rdp_h);
-
-    // Calculate centering offsets
-    let offset_x = rdp_w.mul_add(-scale, widget_w) / 2.0;
-    let offset_y = rdp_h.mul_add(-scale, widget_h) / 2.0;
-
-    // Transform and clamp to valid range
-    let rdp_x = ((x - offset_x) / scale).clamp(0.0, rdp_w - 1.0);
-    let rdp_y = ((y - offset_y) / scale).clamp(0.0, rdp_h - 1.0);
-
-    (rdp_x, rdp_y)
+    let effective_scale = config.borrow().as_ref().map_or(1.0, |c| {
+        c.scale_override
+            .resolved_scale(super::widget_fractional_scale(area))
+    });
+    // The frame in logical pixels, as the draw function sees it.
+    let frame = (rdp.0 / effective_scale, rdp.1 / effective_scale);
+    let placement = viewport.placement(widget, frame, f64::from(super::DESKTOP_MATCH_SLACK_PX));
+    let (x, y) = placement.frame_point(point.0, point.1, frame);
+    (
+        (x * effective_scale).clamp(0.0, (rdp.0 - 1.0).max(0.0)),
+        (y * effective_scale).clamp(0.0, (rdp.1 - 1.0).max(0.0)),
+    )
 }
 
 /// Converts GTK button number to RDP button mask bit
@@ -208,32 +201,49 @@ pub fn draw_status_overlay(
 mod tests {
     use super::*;
 
-    #[test]
-    fn test_transform_widget_to_rdp_centered() {
-        // Widget and RDP same size - no transformation needed
-        let (x, y) = transform_widget_to_rdp(100.0, 100.0, 1920.0, 1080.0, 1920.0, 1080.0);
-        assert!((x - 100.0).abs() < 0.001);
-        assert!((y - 100.0).abs() < 0.001);
+    /// The formula `transform_widget_to_rdp` used before Actual Size existed,
+    /// kept as the reference the shared placement must keep matching in Fit.
+    fn reference_transform(x: f64, y: f64, widget: (f64, f64), rdp: (f64, f64)) -> (f64, f64) {
+        let scale = (widget.0 / rdp.0).min(widget.1 / rdp.1);
+        let offset_x = rdp.0.mul_add(-scale, widget.0) / 2.0;
+        let offset_y = rdp.1.mul_add(-scale, widget.1) / 2.0;
+        (
+            ((x - offset_x) / scale).clamp(0.0, rdp.0 - 1.0),
+            ((y - offset_y) / scale).clamp(0.0, rdp.1 - 1.0),
+        )
     }
 
     #[test]
-    fn test_transform_widget_to_rdp_scaled() {
-        // Widget is 2x larger than RDP
-        let (x, y) = transform_widget_to_rdp(200.0, 200.0, 3840.0, 2160.0, 1920.0, 1080.0);
-        assert!((x - 100.0).abs() < 0.001);
-        assert!((y - 100.0).abs() < 0.001);
-    }
+    fn fit_placement_matches_the_old_transform() {
+        use rustconn_core::display_geometry::{FrameScaling, place_frame};
 
-    #[test]
-    fn test_transform_widget_to_rdp_clamped() {
-        // Coordinates outside RDP area should be clamped
-        let (x, y) = transform_widget_to_rdp(-100.0, -100.0, 1920.0, 1080.0, 1920.0, 1080.0);
-        assert!(x >= 0.0);
-        assert!(y >= 0.0);
-
-        let (x, y) = transform_widget_to_rdp(10000.0, 10000.0, 1920.0, 1080.0, 1920.0, 1080.0);
-        assert!(x <= 1919.0);
-        assert!(y <= 1079.0);
+        let sizes = [
+            (1920.0, 1080.0),
+            (800.0, 600.0),
+            (3840.0, 2160.0),
+            (1000.0, 1000.0),
+            (390.0, 844.0),
+            (1366.0, 700.0),
+        ];
+        for widget in sizes {
+            for rdp in sizes {
+                for point in [
+                    (0.0, 0.0),
+                    (100.0, 100.0),
+                    (widget.0 - 1.0, widget.1 / 2.0),
+                    (-50.0, 9000.0),
+                ] {
+                    let placement = place_frame(widget, rdp, FrameScaling::Fit, (0.0, 0.0));
+                    let (fx, fy) = placement.frame_point(point.0, point.1, rdp);
+                    let new = (fx.clamp(0.0, rdp.0 - 1.0), fy.clamp(0.0, rdp.1 - 1.0));
+                    let old = reference_transform(point.0, point.1, widget, rdp);
+                    assert!(
+                        (new.0 - old.0).abs() < 1e-6 && (new.1 - old.1).abs() < 1e-6,
+                        "{widget:?} {rdp:?} {point:?}: {new:?} vs {old:?}"
+                    );
+                }
+            }
+        }
     }
 
     #[test]

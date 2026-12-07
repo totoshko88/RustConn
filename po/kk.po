@@ -17484,3 +17484,16 @@ msgstr "Тұрақты өлшем"
 #: rustconn/src/i18n_markers.rs:89
 msgid "Server size"
 msgstr "Сервер өлшемі"
+
+#: rustconn/src/embedded_session_toolbar.rs:793
+#: rustconn/src/embedded_session_toolbar.rs:812
+msgid "Actual Size"
+msgstr "Нақты өлшем"
+
+#: rustconn/src/embedded_session_toolbar.rs:810
+msgid "Show at actual size and scroll instead of scaling"
+msgstr "Нақты өлшемде көрсету және масштабтаудың орнына айналдыру"
+
+#: rustconn/src/embedded_session_toolbar.rs:495
+msgid "Unavailable at actual size"
+msgstr "Нақты өлшемде қолжетімсіз"

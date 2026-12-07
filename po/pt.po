@@ -17602,3 +17602,16 @@ msgstr "Tamanho fixo"
 #: rustconn/src/i18n_markers.rs:89
 msgid "Server size"
 msgstr "Tamanho do servidor"
+
+#: rustconn/src/embedded_session_toolbar.rs:793
+#: rustconn/src/embedded_session_toolbar.rs:812
+msgid "Actual Size"
+msgstr "Tamanho real"
+
+#: rustconn/src/embedded_session_toolbar.rs:810
+msgid "Show at actual size and scroll instead of scaling"
+msgstr "Mostrar no tamanho real e rolar em vez de dimensionar"
+
+#: rustconn/src/embedded_session_toolbar.rs:495
+msgid "Unavailable at actual size"
+msgstr "Indisponível no tamanho real"

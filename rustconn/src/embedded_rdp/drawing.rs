@@ -56,6 +56,7 @@ impl super::EmbeddedRdpWidget {
         let config = self.config.clone();
         let rdp_width = self.rdp_width.clone();
         let rdp_height = self.rdp_height.clone();
+        let viewport = self.viewport.clone();
 
         self.drawing_area
             .set_draw_func(move |area, cr, width, height| {
@@ -94,20 +95,17 @@ impl super::EmbeddedRdpWidget {
                         // Scale to fit the drawing area while maintaining aspect ratio.
                         let css_buf_w = f64::from(buf_width) / effective_scale;
                         let css_buf_h = f64::from(buf_height) / effective_scale;
-                        let scale_x = f64::from(width) / css_buf_w;
-                        let scale_y = f64::from(height) / css_buf_h;
-                        let slack = f64::from(super::DESKTOP_MATCH_SLACK_PX);
-                        let scale = if (css_buf_w - f64::from(width)).abs() <= slack
-                            && (css_buf_h - f64::from(height)).abs() <= slack
-                        {
-                            1.0
-                        } else {
-                            scale_x.min(scale_y)
-                        };
-
-                        // Center the image
-                        let offset_x = css_buf_w.mul_add(-scale, f64::from(width)) / 2.0;
-                        let offset_y = css_buf_h.mul_add(-scale, f64::from(height)) / 2.0;
+                        // Fit scales and centres the frame (a frame within the
+                        // slack of the area is drawn 1:1); Actual Size draws it
+                        // unscaled at the panned offset. Input repeats this call.
+                        let placement = viewport.placement(
+                            (f64::from(width), f64::from(height)),
+                            (css_buf_w, css_buf_h),
+                            f64::from(super::DESKTOP_MATCH_SLACK_PX),
+                        );
+                        let scale = placement.scale;
+                        let offset_x = placement.origin_x;
+                        let offset_y = placement.origin_y;
 
                         // Only paint a dark background if the framebuffer does not
                         // cover the full widget — avoids a redundant full-surface

@@ -17516,3 +17516,16 @@ msgstr "Pevná veľkosť"
 #: rustconn/src/i18n_markers.rs:89
 msgid "Server size"
 msgstr "Veľkosť servera"
+
+#: rustconn/src/embedded_session_toolbar.rs:793
+#: rustconn/src/embedded_session_toolbar.rs:812
+msgid "Actual Size"
+msgstr "Skutočná veľkosť"
+
+#: rustconn/src/embedded_session_toolbar.rs:810
+msgid "Show at actual size and scroll instead of scaling"
+msgstr "Zobraziť v skutočnej veľkosti a posúvať namiesto zmeny mierky"
+
+#: rustconn/src/embedded_session_toolbar.rs:495
+msgid "Unavailable at actual size"
+msgstr "Pri skutočnej veľkosti nie je k dispozícii"

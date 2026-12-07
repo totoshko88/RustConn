@@ -17482,3 +17482,16 @@ msgstr "Fast størrelse"
 #: rustconn/src/i18n_markers.rs:89
 msgid "Server size"
 msgstr "Serverstørrelse"
+
+#: rustconn/src/embedded_session_toolbar.rs:793
+#: rustconn/src/embedded_session_toolbar.rs:812
+msgid "Actual Size"
+msgstr "Faktisk størrelse"
+
+#: rustconn/src/embedded_session_toolbar.rs:810
+msgid "Show at actual size and scroll instead of scaling"
+msgstr "Vis i faktisk størrelse og rul i stedet for at skalere"
+
+#: rustconn/src/embedded_session_toolbar.rs:495
+msgid "Unavailable at actual size"
+msgstr "Ikke tilgængelig ved faktisk størrelse"

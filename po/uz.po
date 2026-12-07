@@ -17577,3 +17577,16 @@ msgstr "Qat’iy o‘lcham"
 #: rustconn/src/i18n_markers.rs:89
 msgid "Server size"
 msgstr "Server o‘lchami"
+
+#: rustconn/src/embedded_session_toolbar.rs:793
+#: rustconn/src/embedded_session_toolbar.rs:812
+msgid "Actual Size"
+msgstr "Haqiqiy o‘lcham"
+
+#: rustconn/src/embedded_session_toolbar.rs:810
+msgid "Show at actual size and scroll instead of scaling"
+msgstr "Haqiqiy o‘lchamda ko‘rsatish va masshtablash o‘rniga aylantirish"
+
+#: rustconn/src/embedded_session_toolbar.rs:495
+msgid "Unavailable at actual size"
+msgstr "Haqiqiy o‘lchamda mavjud emas"

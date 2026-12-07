@@ -16946,3 +16946,16 @@ msgstr "固定大小"
 #: rustconn/src/i18n_markers.rs:89
 msgid "Server size"
 msgstr "服务器大小"
+
+#: rustconn/src/embedded_session_toolbar.rs:793
+#: rustconn/src/embedded_session_toolbar.rs:812
+msgid "Actual Size"
+msgstr "实际大小"
+
+#: rustconn/src/embedded_session_toolbar.rs:810
+msgid "Show at actual size and scroll instead of scaling"
+msgstr "按实际大小显示并滚动，而不是缩放"
+
+#: rustconn/src/embedded_session_toolbar.rs:495
+msgid "Unavailable at actual size"
+msgstr "实际大小下不可用"

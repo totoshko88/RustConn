@@ -39,7 +39,7 @@ use rustconn_core::vnc_client::is_embedded_vnc_available;
 use rustconn_core::vnc_client::{
     VncClient, VncClientCommand, VncClientConfig, VncClientEvent, VncCommandSender,
 };
-pub use ui::{gtk_button_to_vnc_mask, transform_widget_to_vnc};
+pub use ui::gtk_button_to_vnc_mask;
 
 use crate::i18n::i18n;
 
@@ -134,6 +134,8 @@ pub struct EmbeddedVncWidget {
     session_toolbar: Rc<crate::embedded_session_toolbar::SessionToolbar>,
     /// Drawing area for rendering VNC frames
     drawing_area: DrawingArea,
+    /// Fit / Actual Size placement and the panning scrollbars around the area
+    viewport: Rc<crate::frame_viewport::FrameViewport>,
     /// Persistent Cairo-backed pixel buffer for zero-copy rendering
     cairo_buffer: Rc<RefCell<crate::cairo_buffer::CairoBackedBuffer>>,
     /// Current connection state

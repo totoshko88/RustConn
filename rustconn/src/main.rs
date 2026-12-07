@@ -79,6 +79,7 @@ pub mod embedded_vnc_types;
 #[cfg(feature = "web-embedded")]
 pub mod embedded_web;
 pub mod external_session;
+mod frame_viewport;
 pub mod i18n;
 mod i18n_markers;
 pub mod icon_render;
