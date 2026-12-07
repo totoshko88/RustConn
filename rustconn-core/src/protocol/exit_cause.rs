@@ -98,8 +98,47 @@ pub fn winrm_exit_is_auth_failure(
         && output_tail(screen_text).contains(WINRM_AUTH_MARKER)
 }
 
+/// The telnet client's own message when the server ends the session.
+const TELNET_SERVER_CLOSE_MARKER: &str = "connection closed by foreign host";
+
+/// Returns whether a telnet session ended because the server closed it.
+///
+/// BSD, inetutils and macOS `telnet` print `Connection closed by foreign
+/// host.` as their last line when the server hangs up, for example on an idle
+/// timeout. The host still answers the port probe, so reconnecting by itself
+/// only opens a session the server closes again. A network loss ends with
+/// another message (`Connection timed out`, `Connection reset by peer`) or
+/// none, and keeps reconnecting. Only the last line counts: earlier lines are
+/// the remote host's own output.
+// ponytail: reads the client's English message; a localised telnet is not
+// recognised and keeps reconnecting, as before.
+#[must_use]
+pub fn telnet_exit_is_server_close(protocol: &str, screen_text: &str) -> bool {
+    protocol == "telnet"
+        && output_tail(screen_text)
+            .lines()
+            .next_back()
+            .is_some_and(|line| line.contains(TELNET_SERVER_CLOSE_MARKER))
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn telnet_server_close_is_read_from_the_last_line_only() {
+        let closed = "login: bob\nConnection closed by foreign host.\n\n";
+        assert!(telnet_exit_is_server_close("telnet", closed));
+        assert!(!telnet_exit_is_server_close("ssh", closed));
+        assert!(!telnet_exit_is_server_close(
+            "telnet",
+            "Connection closed by foreign host.\n$ ls\nfile"
+        ));
+        assert!(!telnet_exit_is_server_close(
+            "telnet",
+            "telnet: Connection timed out"
+        ));
+        assert!(!telnet_exit_is_server_close("telnet", ""));
+    }
+
     #[test]
     fn winrm_authorization_error_is_an_auth_failure() {
         let screen = "Info: Establishing connection to remote endpoint\n\
