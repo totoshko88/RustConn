@@ -229,6 +229,7 @@ impl EmbeddedVncWidget {
                 state,
                 VncConnectionState::Disconnected | VncConnectionState::Error
             );
+            let connected = matches!(state, VncConnectionState::Connected);
 
             // Show/hide reconnect banner at bottom
             reconnect_banner.set_visible(show_reconnect);
@@ -237,7 +238,7 @@ impl EmbeddedVncWidget {
             copy_button.set_visible(!show_reconnect);
             paste_button.set_visible(!show_reconnect);
             view_only_button.set_visible(!show_reconnect);
-            session_toolbar.set_connected(!show_reconnect);
+            session_toolbar.set_connected(connected);
 
             // Hide toolbar overlay when disconnected; show briefly when connected.
             if show_reconnect {
