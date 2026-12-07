@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.27.1] - 2026-12-07
+## [0.27.1] - 2026-12-06
 ### Fixed
 - **An SFTP tab in Midnight Commander turns green as soon as mc's panels are up** — the check read the terminal viewport, which on mc's alternate screen never held the key bar, so the state only changed at the 30 s fallback. It now reads mc's own output stream (escape sequences removed) and also orders what it sees: a prompt counts only when it came after the last panel redraw, so a file named like a prompt cannot hold the state back. (`rustconn/src/window/mc_launch.rs`)
 - **An xrdp session opened in the external RDP client no longer drops right after sign-in** — when the server offers only Standard RDP Security, the session goes to external FreeRDP, which got the connection's Fit Screen size (`/size:100%`, a window over the whole screen) and `/dynamic-resolution`. After sign-in FreeRDP asked xrdp to resize the desktop; xrdp answered with a deactivate-reactivate that FreeRDP 3 rejects (`FINALIZATION_CLIENT_SYNC`), and the session closed with "Network disconnect". This fallback now opens a 1280×800 window with `/smart-sizing`, as the KRdp TLS fallback already did, so the server is never asked to resize. Checked by hand against the xrdp test host: the same command with `/size:100% /dynamic-resolution` dropped, with `/size:1280x800 /smart-sizing` it stayed up. (`rustconn/src/embedded_rdp/connection.rs`)

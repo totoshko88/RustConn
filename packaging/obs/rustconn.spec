@@ -395,7 +395,7 @@ done
 %{_datadir}/icons/hicolor/*/apps/io.github.totoshko88.RustConn.*
 
 %changelog
-* Mon Dec 07 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.1-0
+* Sun Dec 06 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.1-0
 - Version bump to 0.27.1
 - Fixed: an xrdp session opened in the external RDP client no longer drops right after sign-in; a stored password is typed at a Mosh connection's password prompt; a telnet session the server closes is no longer reconnected every minute, and every exit check now sees a terminal session's last line; an SFTP tab in Midnight Commander shows connected once mc's panels are up, not before sign-in and not 30 s later; remote monitoring stops at once on a host without /proc; Send Ctrl+Alt+Del stays off until the embedded RDP or VNC session is connected; the embedded session toolbar relays out as soon as the window turns compact; leaving View Only restores each RDP/VNC input action to the state it had; a screen reader announces the session bar's status text; the Web toolbar's menu button matches the RDP and VNC one and its revealed toolbar no longer blocks clicks beside its buttons (PR #489, @asgitcode-tech); automation rules match on colored prompts (@asgitcode-tech)
 - Changed: CI actions cargo-deny-action 2.1.1 -> 2.1.5 and install-nix-action 31 -> 32; the GUI smoke job runs without a session bus

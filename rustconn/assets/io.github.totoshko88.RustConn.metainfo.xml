@@ -118,7 +118,7 @@
     <control>touch</control>
   </supports>
   <releases>
-    <release version="0.27.1" date="2026-12-07">
+    <release version="0.27.1" date="2026-12-06">
       <url>https://github.com/totoshko88/RustConn/releases/tag/v0.27.1</url>
       <description>
         <p>Version 0.27.1 - fixes for xrdp, Mosh, Telnet, Midnight Commander and the session toolbars:</p>

@@ -1,5 +1,5 @@
 -------------------------------------------------------------------
-Mon Dec 07 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.1
+Sun Dec 06 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.1
 - Version bump to 0.27.1
 - Fixed: an xrdp session opened in the external RDP client no longer drops
   right after sign-in; a stored password is typed at a Mosh connection's

@@ -20,7 +20,7 @@ rustconn (0.27.1-1) unstable; urgency=medium
   * Dependencies: serde_json 1.0.154 -> 1.0.157, ctutils 0.4.8 -> 0.4.9; no
     advisories reported by cargo deny
 
- -- Anton Isaiev <totoshko88@gmail.com>  Mon, 07 Dec 2026 12:00:00 +0200
+ -- Anton Isaiev <totoshko88@gmail.com>  Sun, 06 Dec 2026 19:41:41 -0800
 
 rustconn (0.27.0-1) unstable; urgency=medium
   * Version bump to 0.27.0
