@@ -206,6 +206,7 @@ fn i18n_markers() -> Vec<String> {
         i18n("Settings"),
         // Terminal
         i18n("Copy"),
+        i18n("Copy Address"),
         i18n("Paste"),
         i18n("Find in Terminal"),
         i18n("Close Tab"),
@@ -685,6 +686,7 @@ mod tests {
         "<Control>comma",
         // Terminal
         "<Control><Shift>c",
+        "<Control><Alt>c",
         "<Control><Shift>v",
         "<Control><Shift>f",
         "<Control>w|<Control><Shift>w",

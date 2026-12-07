@@ -1304,13 +1304,13 @@ impl TerminalNotebook {
         *self.tab_broadcast_membership.borrow_mut() = Some(Rc::new(provider));
     }
 
-    /// Wires the query behind the tab menu's Edit Connection and Copy
-    /// Wires the predicate the tab menu uses to decide whether the right-clicked
-    /// tab has a saved connection, so **Edit Connection…** is offered only when
-    /// there is one to edit (issue #357).
+    /// Wires the lookup behind the tab menu's connection section: it answers
+    /// `None` for a tab without a saved connection, so **Edit Connection…** is
+    /// offered only when there is one to edit, and otherwise lists that
+    /// connection's **Copy** entries (issue #357).
     pub(crate) fn set_tab_connection_menu_provider<F>(&self, provider: F)
     where
-        F: Fn(Uuid) -> bool + 'static,
+        F: Fn(Uuid) -> Option<Vec<tab_menu::TabCopyEntry>> + 'static,
     {
         *self.tab_connection_menu.borrow_mut() = Some(Rc::new(provider));
     }
