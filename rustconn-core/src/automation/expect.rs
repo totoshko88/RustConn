@@ -484,11 +484,16 @@ impl ExpectEngine {
     /// of the line, which is useful for terminal output that may have leading/trailing whitespace.
     #[must_use]
     pub fn match_line(&self, line: &str) -> Option<&CompiledRule> {
-        let trimmed = line.trim();
+        // Colored prompts (Clink on cmd.exe, Oh My Zsh, …) interleave ANSI
+        // escape sequences with the text, so a literal trigger in a rule must
+        // not fail because an escape byte sits next to it. Matching runs on
+        // plain text — the same text the Pattern Tester shows.
+        let stripped = crate::session::strip_ansi_escapes(line);
+        let trimmed = stripped.trim();
         self.rules
             .iter()
             .filter(|r| r.rule.enabled)
-            .find(|r| r.matches(line) || r.matches(trimmed))
+            .find(|r| r.matches(&stripped) || r.matches(trimmed))
     }
 
     /// Removes a rule by ID without returning an error if not found
@@ -633,6 +638,43 @@ pub fn elevated_credentials_rules(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A colored prompt (Clink/cmd, ANSI escapes interleaved with the text)
+    /// matches a literal trigger: matching runs on plain text.
+    #[test]
+    fn match_line_strips_ansi_escapes_before_matching() {
+        let mut engine = ExpectEngine::new();
+        engine
+            .add_rule(ExpectRule::new("pearluser", "dir"))
+            .expect("rule compiles");
+
+        let colored =
+            "\u{1b}[32mpearluser\u{1b}[0m@UDCRECEPTION \u{1b}[33mC:\\Users\\Pearluser\u{1b}[0m>";
+        assert!(
+            engine.match_line(colored).is_some(),
+            "a literal trigger must match a colored line"
+        );
+
+        // An escape boundary inside the trigger itself is bridged too.
+        let split = "\u{1b}[35mpearl\u{1b}[36muser\u{1b}[0m@UDCRECEPTION";
+        assert!(engine.match_line(split).is_some());
+    }
+
+    /// Stripping is defensive in the plain case: a plain prompt keeps
+    /// matching exactly as before.
+    #[test]
+    fn match_line_still_matches_plain_prompts() {
+        let mut engine = ExpectEngine::new();
+        engine
+            .add_rule(ExpectRule::new("pearluser", "dir"))
+            .expect("rule compiles");
+        assert!(
+            engine
+                .match_line("pearluser@UDCRECEPTION C:\\Users\\Pearluser>")
+                .is_some()
+        );
+        assert!(engine.match_line("unrelated output").is_none());
+    }
 
     /// A "Sudo Password" rule saved before 0.26.6 carries the English-only
     /// pattern; read back, it answers the localised prompts too.

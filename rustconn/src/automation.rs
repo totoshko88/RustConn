@@ -295,7 +295,11 @@ impl AutomationSession {
                 row_count - 1, // end row (last visible row)
                 -1,            // end col (-1 = end of line)
             ) {
-                text.to_string()
+                // Colored prompts (Clink on cmd.exe, Oh My Zsh, …) leave ANSI
+                // escape sequences in the text layer; matching, the active-line
+                // latch and the Pattern Tester all run on plain text, so the
+                // escapes come out here, once.
+                rustconn_core::session::strip_ansi_escapes(&text)
             } else {
                 String::new()
             },
