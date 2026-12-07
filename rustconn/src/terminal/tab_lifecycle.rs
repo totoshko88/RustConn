@@ -360,6 +360,11 @@ impl TerminalNotebook {
         container.set_vexpand(true);
         container.append(&terminal_overlay);
 
+        // A connection tab starts under a "Connecting to …" card, which the
+        // client's first output takes down. Its output observer is registered
+        // here, once: a reconnect only re-arms the card.
+        self.add_connecting_card(session_id, protocol, title, &terminal, &terminal_overlay);
+
         // Right-click context menu actions installed on the terminal widget
         // so they follow it when reparented between TabView and split view.
         // When `right_click_pastes` is enabled (#349) this installs a paste

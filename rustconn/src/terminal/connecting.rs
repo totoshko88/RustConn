@@ -1,0 +1,177 @@
+//! The "Connecting to …" card over a terminal session that has printed nothing.
+//!
+//! One card per connection tab, made with the tab. Its output observer and its
+//! child-exit handler are registered once there, because both survive an
+//! in-place reconnect: registering them per spawn would stack a second pair on
+//! every Reconnect. A spawn only re-arms the card.
+
+use std::rc::Rc;
+
+use gtk4::prelude::*;
+use uuid::Uuid;
+use vte4::Terminal;
+use vte4::prelude::*;
+
+use super::{LOCAL_SHELL_PROTOCOL, TerminalNotebook};
+use crate::connecting_overlay::ConnectingOverlay;
+
+impl TerminalNotebook {
+    /// Gives a new connection tab its card and arms it.
+    ///
+    /// Armed here, not at spawn, so the card also covers what comes before the
+    /// spawn: the port check, secret resolution and the password dialogs. A local
+    /// shell is not a connection and gets none.
+    pub(super) fn add_connecting_card(
+        &self,
+        session_id: Uuid,
+        protocol: &str,
+        title: &str,
+        terminal: &Terminal,
+        overlay: &gtk4::Overlay,
+    ) {
+        if protocol == LOCAL_SHELL_PROTOCOL {
+            return;
+        }
+        let card = ConnectingOverlay::new();
+        card.place_in(overlay);
+        card.arm(title);
+
+        // The first printable output of the client, the connect banner excluded
+        // (that is fed to the terminal directly, not through the PTY relay): a
+        // password or host-key prompt is output, so it never sits under the card.
+        let on_output = Rc::downgrade(&card);
+        self.add_output_observer(session_id, move |chunk| {
+            if let Some(card) = on_output.upgrade()
+                && card.is_armed()
+                && rustconn_core::session::has_printable_text(chunk)
+            {
+                card.dismiss();
+            }
+        });
+
+        // A client that exits without a word leaves nothing to wait for.
+        let on_exit = Rc::downgrade(&card);
+        terminal.connect_child_exited(move |_, _| {
+            if let Some(card) = on_exit.upgrade() {
+                card.dismiss();
+            }
+        });
+
+        self.connecting_cards.borrow_mut().insert(session_id, card);
+    }
+
+    /// A new child is about to start on the session's terminal: show the card
+    /// again, as the first connect did. Registers nothing.
+    pub(super) fn rearm_connecting(&self, session_id: Uuid) {
+        let Some(card) = self.connecting_cards.borrow().get(&session_id).cloned() else {
+            return;
+        };
+        let name = self
+            .session_info
+            .borrow()
+            .get(&session_id)
+            .map(|info| info.name.clone())
+            .unwrap_or_default();
+        card.arm(&name);
+    }
+
+    /// The attempt ended without output (a spawn that failed).
+    pub(super) fn dismiss_connecting(&self, session_id: Uuid) {
+        if let Some(card) = self.connecting_cards.borrow().get(&session_id) {
+            card.dismiss();
+        }
+    }
+
+    /// Moves a session's card onto the overlay around its terminal now.
+    ///
+    /// Runs when the terminal is mapped: moving a session between a tab, a split
+    /// pane and a window builds a new overlay around its terminal and the old
+    /// one, with the card, stays behind (as the reconnect banner does).
+    pub fn rehome_connecting_card(&self, session_id: Uuid) {
+        let Some(card) = self.connecting_cards.borrow().get(&session_id).cloned() else {
+            return;
+        };
+        let Some(terminal) = self.terminals.borrow().get(&session_id).cloned() else {
+            return;
+        };
+        if let Some(overlay) = terminal
+            .ancestor(gtk4::Overlay::static_type())
+            .and_then(|widget| widget.downcast::<gtk4::Overlay>().ok())
+        {
+            card.place_in(&overlay);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A reconnect re-arms the card and adds nothing: one output observer per
+    /// session however many times it spawns, and the first printable output
+    /// dismisses the card.
+    ///
+    /// One notebook per process: a second `adw::TabView` in a run crashes GTK.
+    #[test]
+    #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
+    fn a_reconnect_rearms_the_card_without_a_second_observer() {
+        if gtk4::init().is_err() || libadwaita::init().is_err() {
+            return;
+        }
+        let notebook = TerminalNotebook::new(false);
+        let settings = rustconn_core::config::TerminalSettings::default();
+        let session_id = notebook.create_terminal_tab_with_settings(
+            Uuid::from_u128(7),
+            "ssh host",
+            "ssh",
+            None,
+            &settings,
+            None,
+            &[],
+        );
+        let observers = |notebook: &TerminalNotebook| {
+            notebook
+                .output_observers
+                .borrow()
+                .get(&session_id)
+                .map_or(0, Vec::len)
+        };
+        let card = notebook
+            .connecting_cards
+            .borrow()
+            .get(&session_id)
+            .cloned()
+            .expect("a connection tab has a card");
+        assert!(card.is_armed(), "armed with the tab, before any spawn");
+        assert_eq!(observers(&notebook), 1);
+
+        // Output that is only escape sequences keeps the card.
+        let feed = |notebook: &TerminalNotebook, bytes: &[u8]| {
+            let handlers = notebook
+                .output_observers
+                .borrow()
+                .get(&session_id)
+                .cloned()
+                .unwrap_or_default();
+            for handler in handlers {
+                handler(bytes);
+            }
+        };
+        feed(&notebook, b"\x1b[2J");
+        assert!(card.is_armed());
+        feed(&notebook, b"Password: ");
+        assert!(!card.is_armed(), "a prompt dismisses the card");
+
+        // Reconnect twice: armed again, still one observer.
+        notebook.rearm_connecting(session_id);
+        notebook.rearm_connecting(session_id);
+        assert!(card.is_armed());
+        assert_eq!(observers(&notebook), 1, "no observer per spawn");
+        feed(&notebook, b"login: ");
+        assert!(!card.is_armed());
+
+        notebook.rearm_connecting(session_id);
+        notebook.dismiss_connecting(session_id);
+        assert!(!card.is_armed(), "a failed spawn dismisses it");
+    }
+}

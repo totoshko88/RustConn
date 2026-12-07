@@ -1357,11 +1357,53 @@ pub fn strip_ansi_escapes(input: &str) -> String {
     ANSI_ESCAPE_RE.replace_all(input, "").into_owned()
 }
 
+/// Whether a chunk of terminal output carries text a user would see.
+///
+/// Escape sequences, whitespace and control bytes do not count, so a client that
+/// only sets the title or clears the screen leaves the session looking empty. A
+/// sequence cut by the chunk boundary leaves its tail behind as text; that is
+/// read as output, which only ever ends a "waiting" state early.
+#[must_use]
+pub fn has_printable_text(chunk: &[u8]) -> bool {
+    strip_ansi_escapes(&String::from_utf8_lossy(chunk))
+        .chars()
+        .any(|c| !c.is_whitespace() && !c.is_control())
+}
+
 #[cfg(test)]
 mod tests {
     use tempfile::TempDir;
 
     use super::*;
+
+    #[test]
+    fn escape_sequences_and_blanks_are_not_printable_text() {
+        assert!(!has_printable_text(b""));
+        assert!(!has_printable_text(b"\x1b[2J\x1b[H"));
+        assert!(!has_printable_text(b"\x1b[?25l\r\n  \t"));
+        assert!(!has_printable_text(b"\x1b]0;title\x07"));
+    }
+
+    #[test]
+    fn a_prompt_or_banner_is_printable_text() {
+        assert!(has_printable_text(b"Password: "));
+        assert!(has_printable_text(b"\x1b[1mlogin:\x1b[0m "));
+        assert!(has_printable_text(
+            "\u{41f}\u{456}\u{434}\u{43a}".as_bytes()
+        ));
+        assert!(
+            has_printable_text(b"\xff\xfe ok"),
+            "invalid UTF-8 is lossy, not an error"
+        );
+    }
+
+    #[test]
+    fn a_cut_sequence_leaves_its_tail_as_text() {
+        // Documented: the fragment counts, which only dismisses early.
+        assert!(has_printable_text(b"\x1b[31"));
+        // A bare introducer has no tail.
+        assert!(!has_printable_text(b"\x1b["));
+    }
 
     #[test]
     fn invalid_custom_pattern_is_rejected_not_dropped() {

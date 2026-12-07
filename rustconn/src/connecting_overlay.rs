@@ -69,6 +69,8 @@ pub(crate) fn url_target(url: &str) -> &str {
 pub(crate) struct ConnectingOverlay {
     card: GtkBox,
     label: Label,
+    /// The overlay the card sits on now
+    host: RefCell<Option<glib::WeakRef<gtk4::Overlay>>>,
     show_timer: RefCell<Option<glib::SourceId>>,
     armed: Cell<bool>,
 }
@@ -77,6 +79,13 @@ impl ConnectingOverlay {
     /// Adds the card, hidden, to `overlay`. Attach it before the toolbar
     /// revealer, so a revealed toolbar stays above it.
     pub(crate) fn attach(overlay: &gtk4::Overlay) -> Rc<Self> {
+        let card = Self::new();
+        card.place_in(overlay);
+        card
+    }
+
+    /// A card with no overlay yet; [`place_in`](Self::place_in) gives it one.
+    pub(crate) fn new() -> Rc<Self> {
         let label = Label::new(None);
         // A status role is a polite live region, as on the session toolbar.
         label.set_accessible_role(gtk4::AccessibleRole::Status);
@@ -92,13 +101,28 @@ impl ConnectingOverlay {
         card.set_visible(false);
         card.append(&crate::spinner::sized(32, 32));
         card.append(&label);
-        overlay.add_overlay(&card);
         Rc::new(Self {
             card,
             label,
+            host: RefCell::default(),
             show_timer: RefCell::default(),
             armed: Cell::new(false),
         })
+    }
+
+    /// Puts the card on `overlay`, taking it off the one it was on. A terminal
+    /// moved between a tab, a split pane and a window gets a new overlay around
+    /// it, and the card has to follow.
+    pub(crate) fn place_in(&self, overlay: &gtk4::Overlay) {
+        let current = self.host.borrow().as_ref().and_then(glib::WeakRef::upgrade);
+        if current.as_ref() == Some(overlay) {
+            return;
+        }
+        if let Some(old) = current {
+            old.remove_overlay(&self.card);
+        }
+        overlay.add_overlay(&self.card);
+        *self.host.borrow_mut() = Some(overlay.downgrade());
     }
 
     /// A connection attempt starts. The card appears after a short delay unless

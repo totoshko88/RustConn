@@ -27,6 +27,7 @@ mod child_env;
 mod child_teardown;
 mod cluster;
 mod config;
+mod connecting;
 mod detach;
 pub use detach::{DetachMonitor, DetachPresentation};
 pub use output_start::ConnectionOutput;
@@ -463,6 +464,9 @@ pub struct TerminalNotebook {
     /// displaying. They are `Rc` so the delivery loop can clone the list and
     /// release its borrow before calling anything.
     output_observers: Rc<RefCell<HashMap<Uuid, Vec<Rc<dyn Fn(&[u8])>>>>>,
+    /// The "Connecting to …" card of each connection tab, up until the client
+    /// prints something. Made with the tab and kept across reconnects.
+    connecting_cards: Rc<RefCell<HashMap<Uuid, Rc<crate::connecting_overlay::ConnectingOverlay>>>>,
     /// Output filter (postpend command) argv for sessions that configured one.
     ///
     /// Registered by the protocol launcher before it spawns, and read by
@@ -758,6 +762,7 @@ impl TerminalNotebook {
             on_split_title_changed: Rc::new(RefCell::new(None)),
             pty_relays: Rc::new(RefCell::new(HashMap::new())),
             output_observers: Rc::new(RefCell::new(HashMap::new())),
+            connecting_cards: Rc::new(RefCell::new(HashMap::new())),
             output_filters: Rc::new(RefCell::new(HashMap::new())),
             commit_forwarded: Rc::new(RefCell::new(HashSet::new())),
             pty_size_timers: Rc::new(RefCell::new(HashMap::new())),
@@ -849,6 +854,7 @@ impl TerminalNotebook {
         let notifications_on_close = Rc::clone(&self.notification_indicators);
         let pty_relays_on_close = Rc::clone(&self.pty_relays);
         let output_observers_on_close = Rc::clone(&self.output_observers);
+        let connecting_cards_on_close = Rc::clone(&self.connecting_cards);
         let output_filters_on_close = Rc::clone(&self.output_filters);
         let commit_forwarded_on_close = Rc::clone(&self.commit_forwarded);
         let pty_size_timers_on_close = Rc::clone(&self.pty_size_timers);
@@ -1060,6 +1066,7 @@ impl TerminalNotebook {
                 }
                 drop(pty_relays_on_close.borrow_mut().remove(&session_id));
                 output_observers_on_close.borrow_mut().remove(&session_id);
+                connecting_cards_on_close.borrow_mut().remove(&session_id);
                 output_filters_on_close.borrow_mut().remove(&session_id);
                 commit_forwarded_on_close.borrow_mut().remove(&session_id);
                 auto_reconnect_on_close.borrow_mut().remove(&session_id);

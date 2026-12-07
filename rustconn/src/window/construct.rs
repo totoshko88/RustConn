@@ -531,6 +531,7 @@ impl MainWindow {
             terminal_notebook.set_on_terminal_mapped(move |session_id| {
                 if let Some(notebook) = notebook_for_mapped.upgrade() {
                     notebook.reconcile_reconnect_banner(session_id);
+                    notebook.rehome_connecting_card(session_id);
                 }
             });
         }
