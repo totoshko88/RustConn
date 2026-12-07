@@ -17505,3 +17505,11 @@ msgstr "Qoşulmuş nişan bağlansın?"
 #: rustconn/src/terminal/split_close.rs:391
 msgid "'{}' is connected. Closing this tab ends the session."
 msgstr "“{}” qoşulub. Bu nişanı bağlamaq sessiyanı sonlandıracaq."
+
+#: rustconn/src/terminal/split_close.rs:376
+msgid "Close Connected Tabs?"
+msgstr "Qoşulmuş nişanlar bağlansın?"
+
+#: rustconn/src/terminal/split_close.rs:288
+msgid "These tabs have a live connection: {}. Closing them ends their sessions."
+msgstr "Bu nişanlarda aktiv bağlantı var: {}. Onları bağlamaq sessiyaları sonlandıracaq."

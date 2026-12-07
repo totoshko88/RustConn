@@ -44,6 +44,16 @@ fn names_text(names: &[String]) -> String {
     }
 }
 
+/// Whether a bulk close must ask (pure).
+///
+/// It asks when the batch holds a split tab (its guests would be ended too) or
+/// at least one connected tab (issue #505); otherwise it closes at once, as
+/// before. The two reasons share one dialog, so a batch never asks twice.
+#[must_use]
+pub(super) const fn batch_asks(split_hosts: usize, connected: usize) -> bool {
+    split_hosts > 0 || connected > 0
+}
+
 /// The answer to the single-tab dialog.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum SingleOutcome {
@@ -81,6 +91,9 @@ pub(super) struct SplitCloseHooks {
     intents: Rc<RefCell<HashMap<Uuid, CloseIntent>>>,
     members: SplitMembersProvider,
     pending: Rc<RefCell<HashSet<Uuid>>>,
+    established: Rc<RefCell<super::established::EstablishedSessions>>,
+    disconnected: Rc<RefCell<HashSet<Uuid>>>,
+    confirm_connected: Rc<std::cell::Cell<bool>>,
 }
 
 impl TerminalNotebook {
@@ -93,6 +106,9 @@ impl TerminalNotebook {
             intents: Rc::clone(&self.close_intents),
             members: Rc::clone(&self.split_members),
             pending: Rc::clone(&self.split_close_pending),
+            established: Rc::clone(&self.established_sessions),
+            disconnected: Rc::clone(&self.disconnected_sessions),
+            confirm_connected: Rc::clone(&self.confirm_close_connected),
         }
     }
 
@@ -238,6 +254,42 @@ impl SplitCloseHooks {
             .collect()
     }
 
+    /// The sessions among `session_ids` that a user's close would ask about
+    /// because they are connected, split hosts left out (their dialog covers
+    /// them). Same rule as the single-tab question.
+    pub(super) fn connected_among(&self, session_ids: &[Uuid]) -> Vec<Uuid> {
+        session_ids
+            .iter()
+            .copied()
+            .filter(|&id| {
+                let is_local = self
+                    .session_info
+                    .borrow()
+                    .get(&id)
+                    .is_some_and(|info| info.protocol == LOCAL_SHELL_PROTOCOL);
+                super::detach::close_confirmation_decision(
+                    self.confirm_connected.get(),
+                    CloseIntent::User,
+                    super::detach::liveness_of(
+                        self.established.borrow().contains(id),
+                        self.disconnected.borrow().contains(&id),
+                    ),
+                    is_local,
+                    super::detach::SplitCloseDecision::Close,
+                ) == super::detach::CloseConfirmation::Ask
+            })
+            .collect()
+    }
+
+    /// The text a bulk close adds when the batch contains connected tabs.
+    fn batch_connected_note(&self, connected: &[Uuid]) -> String {
+        let names: Vec<String> = connected.iter().map(|&id| self.name(id)).collect();
+        i18n_f(
+            "These tabs have a live connection: {}. Closing them ends their sessions.",
+            &[&names_text(&names)],
+        )
+    }
+
     /// The text a bulk close adds when the batch contains split tabs.
     pub(super) fn batch_split_note(&self, hosts: &[SplitHost]) -> String {
         let names: Vec<String> = hosts
@@ -253,6 +305,20 @@ impl SplitCloseHooks {
 
     /// Closes a batch the user confirmed, then the guests of its split tabs.
     pub(super) fn close_confirmed(&self, pages: &[adw::TabPage], hosts: &[SplitHost]) {
+        // Every page of the batch is marked, not only the split hosts: the user
+        // has answered for all of them, so a connected tab must not ask again
+        // when its own close reaches the `close-page` handler.
+        let confirmed: Vec<Uuid> = {
+            let sessions = self.sessions.borrow();
+            sessions
+                .iter()
+                .filter(|(_, page)| pages.contains(page))
+                .map(|(id, _)| *id)
+                .collect()
+        };
+        for session_id in confirmed {
+            self.mark(session_id, CloseIntent::BatchConfirmed);
+        }
         for host in hosts {
             if self.page(host.owner).is_some() {
                 self.mark(host.owner, CloseIntent::BatchConfirmed);
@@ -270,7 +336,8 @@ impl SplitCloseHooks {
         self.close_forced(&guests);
     }
 
-    /// Closes a batch of tabs, asking once when it includes a split tab.
+    /// Closes a batch of tabs, asking once when it includes a split tab or a
+    /// connected one.
     pub(super) fn close_pages(&self, pages: Vec<adw::TabPage>) {
         let ids: Vec<Uuid> = {
             let sessions = self.sessions.borrow();
@@ -280,7 +347,15 @@ impl SplitCloseHooks {
                 .collect()
         };
         let hosts = self.split_hosts(&ids);
-        if hosts.is_empty() {
+        // A split host has its own wording in the dialog, so it is not listed
+        // as a connected tab as well.
+        let owners: Vec<Uuid> = hosts.iter().map(|host| host.owner).collect();
+        let connected: Vec<Uuid> = self
+            .connected_among(&ids)
+            .into_iter()
+            .filter(|id| !owners.contains(id))
+            .collect();
+        if !batch_asks(hosts.len(), connected.len()) {
             for page in &pages {
                 self.tab_view.close_page(page);
             }
@@ -290,9 +365,21 @@ impl SplitCloseHooks {
             tracing::warn!("bulk close: no window to ask in; nothing closed");
             return;
         };
+        let mut notes = Vec::new();
+        if !connected.is_empty() {
+            notes.push(self.batch_connected_note(&connected));
+        }
+        if !hosts.is_empty() {
+            notes.push(self.batch_split_note(&hosts));
+        }
+        let heading = if hosts.is_empty() {
+            i18n("Close Connected Tabs?")
+        } else {
+            i18n("Close Tabs With Split Views?")
+        };
         let dialog = adw::AlertDialog::builder()
-            .heading(i18n("Close Tabs With Split Views?"))
-            .body(self.batch_split_note(&hosts))
+            .heading(heading)
+            .body(notes.join("\n\n"))
             .build();
         dialog.add_response("cancel", &i18n("Cancel"));
         dialog.add_response("close_all", &i18n("Close All Sessions"));
@@ -484,7 +571,16 @@ impl SplitCloseHooks {
 
 #[cfg(test)]
 mod tests {
-    use super::summarize_names;
+    use super::{batch_asks, summarize_names};
+
+    /// A batch asks for a split tab or a connected one, once for both.
+    #[test]
+    fn a_batch_asks_for_a_split_host_or_a_connected_tab() {
+        assert!(!batch_asks(0, 0), "nothing to lose closes at once");
+        assert!(batch_asks(1, 0));
+        assert!(batch_asks(0, 1));
+        assert!(batch_asks(2, 3));
+    }
 
     fn names(n: usize) -> Vec<String> {
         (0..n).map(|i| format!("host{i}")).collect()
@@ -583,5 +679,59 @@ mod connected_close_gui_tests {
         assert!(!notebook.close_would_ask(off));
         notebook.request_close_tab(off);
         assert!(!holds(off));
+    }
+
+    /// A bulk close with a connected tab holds every page for one question, and
+    /// the confirmed close marks every page so none of them asks again.
+    ///
+    /// One notebook per process, so this is its own test.
+    #[test]
+    #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
+    fn a_batch_with_a_connected_tab_asks_once() {
+        if gtk4::init().is_err() || libadwaita::init().is_err() {
+            return;
+        }
+        let notebook = TerminalNotebook::new(false);
+        let window = gtk4::Window::new();
+        window.set_child(Some(notebook.widget()));
+        let settings = rustconn_core::config::TerminalSettings::default();
+        let create = |n: u128| {
+            notebook.create_terminal_tab_with_settings(
+                Uuid::from_u128(n),
+                "ssh host",
+                "ssh",
+                None,
+                &settings,
+                None,
+                &[],
+            )
+        };
+        let (a, b, idle) = (create(1), create(2), create(3));
+        notebook.mark_session_established(a);
+        notebook.mark_session_established(b);
+        let pages: Vec<adw::TabPage> = [a, b, idle]
+            .iter()
+            .filter_map(|id| notebook.sessions.borrow().get(id).cloned())
+            .collect();
+        let hooks = notebook.split_close_hooks();
+
+        assert_eq!(hooks.connected_among(&[a, b, idle]), vec![a, b]);
+        hooks.close_pages(pages.clone());
+        assert_eq!(
+            notebook.tab_view.n_pages(),
+            3,
+            "the batch waits for its one answer"
+        );
+
+        hooks.close_confirmed(&pages, &[]);
+        assert!(
+            notebook.split_close_pending.borrow().is_empty(),
+            "no tab asked again"
+        );
+        assert!(
+            (0..notebook.tab_view.n_pages())
+                .all(|i| !pages.contains(&notebook.tab_view.nth_page(i))),
+            "every page of the confirmed batch closed"
+        );
     }
 }

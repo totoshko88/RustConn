@@ -17545,3 +17545,11 @@ msgstr "Zatvoriť pripojenú kartu?"
 #: rustconn/src/terminal/split_close.rs:391
 msgid "'{}' is connected. Closing this tab ends the session."
 msgstr "„{}“ je pripojená. Zatvorením tejto karty sa relácia ukončí."
+
+#: rustconn/src/terminal/split_close.rs:376
+msgid "Close Connected Tabs?"
+msgstr "Zatvoriť pripojené karty?"
+
+#: rustconn/src/terminal/split_close.rs:288
+msgid "These tabs have a live connection: {}. Closing them ends their sessions."
+msgstr "Tieto karty majú aktívne pripojenie: {}. Ich zatvorením sa relácie ukončia."

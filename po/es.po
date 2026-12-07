@@ -17663,3 +17663,11 @@ msgstr "¿Cerrar la pestaña conectada?"
 #: rustconn/src/terminal/split_close.rs:391
 msgid "'{}' is connected. Closing this tab ends the session."
 msgstr "«{}» está conectada. Al cerrar esta pestaña se termina la sesión."
+
+#: rustconn/src/terminal/split_close.rs:376
+msgid "Close Connected Tabs?"
+msgstr "¿Cerrar las pestañas conectadas?"
+
+#: rustconn/src/terminal/split_close.rs:288
+msgid "These tabs have a live connection: {}. Closing them ends their sessions."
+msgstr "Estas pestañas tienen una conexión activa: {}. Al cerrarlas se terminan sus sesiones."

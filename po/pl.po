@@ -17595,3 +17595,11 @@ msgstr "Zamknąć połączoną kartę?"
 #: rustconn/src/terminal/split_close.rs:391
 msgid "'{}' is connected. Closing this tab ends the session."
 msgstr "„{}” jest połączona. Zamknięcie tej karty zakończy sesję."
+
+#: rustconn/src/terminal/split_close.rs:376
+msgid "Close Connected Tabs?"
+msgstr "Zamknąć połączone karty?"
+
+#: rustconn/src/terminal/split_close.rs:288
+msgid "These tabs have a live connection: {}. Closing them ends their sessions."
+msgstr "Te karty mają aktywne połączenie: {}. Ich zamknięcie zakończy sesje."

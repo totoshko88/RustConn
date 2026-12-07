@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.27.1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 11:26-0500\n"
+"POT-Creation-Date: 2026-12-07 11:38-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -75,9 +75,9 @@ msgstr ""
 #: rustconn/src/split_view/adapter.rs:1496
 #: rustconn/src/terminal/link_open.rs:326
 #: rustconn/src/terminal/safe_paste.rs:166
-#: rustconn/src/terminal/split_close.rs:297
-#: rustconn/src/terminal/split_close.rs:345
-#: rustconn/src/terminal/split_close.rs:395
+#: rustconn/src/terminal/split_close.rs:384
+#: rustconn/src/terminal/split_close.rs:432
+#: rustconn/src/terminal/split_close.rs:482
 #: rustconn/src/terminal/tab_menu.rs:438 rustconn/src/terminal/tab_menu.rs:729
 #: rustconn/src/terminal/tab_menu.rs:1112 rustconn/src/vault_ops.rs:315
 #: rustconn/src/window/batch_edit.rs:61 rustconn/src/window/clusters.rs:379
@@ -593,7 +593,7 @@ msgstr ""
 #: rustconn/src/dialogs/command_palette.rs:702
 #: rustconn/src/dialogs/shortcuts.rs:224 rustconn/src/sidebar_ui.rs:580
 #: rustconn/src/split_view/adapter.rs:212
-#: rustconn/src/terminal/split_close.rs:346
+#: rustconn/src/terminal/split_close.rs:433
 #: rustconn/src/terminal/tab_menu.rs:1475
 msgid "Remove Split"
 msgstr ""
@@ -9953,7 +9953,7 @@ msgid "Find in Terminal"
 msgstr ""
 
 #: rustconn/src/dialogs/shortcuts.rs:211 rustconn/src/dialogs/shortcuts.rs:814
-#: rustconn/src/terminal/split_close.rs:396
+#: rustconn/src/terminal/split_close.rs:483
 #: rustconn/src/terminal/tab_menu.rs:141
 msgid "Close Tab"
 msgstr ""
@@ -12406,8 +12406,8 @@ msgid "Untick to keep this pane out of the keystroke broadcast"
 msgstr ""
 
 #: rustconn/src/session_group_window.rs:430
-#: rustconn/src/terminal/split_close.rs:298
-#: rustconn/src/terminal/split_close.rs:347
+#: rustconn/src/terminal/split_close.rs:385
+#: rustconn/src/terminal/split_close.rs:434
 msgid "Close All Sessions"
 msgstr ""
 
@@ -12430,7 +12430,7 @@ msgid "This ends all {} sessions in this window."
 msgstr ""
 
 #: rustconn/src/session_group_window.rs:749
-#: rustconn/src/terminal/split_close.rs:339
+#: rustconn/src/terminal/split_close.rs:426
 msgid "Close Split Tab?"
 msgstr ""
 
@@ -13170,17 +13170,26 @@ msgstr ""
 msgid "{} and {} more"
 msgstr ""
 
-#: rustconn/src/terminal/split_close.rs:249
+#: rustconn/src/terminal/split_close.rs:288
+msgid ""
+"These tabs have a live connection: {}. Closing them ends their sessions."
+msgstr ""
+
+#: rustconn/src/terminal/split_close.rs:301
 msgid ""
 "Some of these tabs hold a split view. Closing them also disconnects the "
 "other sessions shown there: {}."
 msgstr ""
 
-#: rustconn/src/terminal/split_close.rs:294
+#: rustconn/src/terminal/split_close.rs:376
+msgid "Close Connected Tabs?"
+msgstr ""
+
+#: rustconn/src/terminal/split_close.rs:378
 msgid "Close Tabs With Split Views?"
 msgstr ""
 
-#: rustconn/src/terminal/split_close.rs:341
+#: rustconn/src/terminal/split_close.rs:428
 msgid ""
 "This tab belongs to '{}'. Its split view also shows {}.\n"
 "\n"
@@ -13188,11 +13197,11 @@ msgid ""
 "disconnects all of them."
 msgstr ""
 
-#: rustconn/src/terminal/split_close.rs:389
+#: rustconn/src/terminal/split_close.rs:476
 msgid "Close Connected Tab?"
 msgstr ""
 
-#: rustconn/src/terminal/split_close.rs:391
+#: rustconn/src/terminal/split_close.rs:478
 msgid "'{}' is connected. Closing this tab ends the session."
 msgstr ""
 
