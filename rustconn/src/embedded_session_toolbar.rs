@@ -284,6 +284,9 @@ impl SessionToolbar {
         // rather than pushing the bar past the viewer's edge.
         let status_label = Label::new(None);
         status_label.set_visible(false);
+        // A status role is a polite live region: a screen reader speaks the
+        // text when it changes, as it does for the playback status label.
+        status_label.set_accessible_role(gtk4::AccessibleRole::Status);
         status_label.set_margin_start(6);
         status_label.set_margin_end(6);
         status_label.add_css_class("dim-label");

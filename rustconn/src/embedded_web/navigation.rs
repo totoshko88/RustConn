@@ -68,12 +68,13 @@ impl NavigationToolbar {
     /// Creates the navigation toolbar with all buttons and accessibility labels.
     #[must_use]
     pub fn new() -> Self {
-        let container = gtk4::Box::new(gtk4::Orientation::Horizontal, 4);
+        let container = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
         container.add_css_class("toolbar");
+        // Same spacing and margin as the RDP/VNC session toolbar.
         container.set_margin_start(6);
         container.set_margin_end(6);
-        container.set_margin_top(4);
-        container.set_margin_bottom(4);
+        container.set_margin_top(6);
+        container.set_margin_bottom(6);
         container.set_hexpand(true);
         container.set_halign(gtk4::Align::Fill);
 
@@ -147,10 +148,10 @@ impl NavigationToolbar {
         container.append(&zoom_out_button);
 
         let menu_button = gtk4::MenuButton::new();
-        menu_button.set_icon_name("open-menu-symbolic");
+        menu_button.set_icon_name("view-more-symbolic");
         menu_button.add_css_class("flat");
-        menu_button.set_tooltip_text(Some(&i18n("Menu")));
-        menu_button.update_property(&[gtk4::accessible::Property::Label(&i18n("Menu"))]);
+        menu_button.set_tooltip_text(Some(&i18n("More actions")));
+        menu_button.update_property(&[gtk4::accessible::Property::Label(&i18n("More actions"))]);
         container.append(&menu_button);
 
         Self {

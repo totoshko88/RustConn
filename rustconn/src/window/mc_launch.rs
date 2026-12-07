@@ -154,6 +154,11 @@ fn spawn_mc_tab(
         && rustconn_core::mc_ssh::expects_password(&tab.conn)
         && !rustconn_core::mc_ssh::has_identity_file(&tab.conn, &tab.groups);
     let downloads = rustconn_core::sftp::get_downloads_dir();
+    // Whether mc has exited, and whether the sidebar was told "connected":
+    // both are read by the exit hook and by the timer below.
+    let exited = std::rc::Rc::new(std::cell::Cell::new(false));
+    let reported = std::rc::Rc::new(std::cell::Cell::new(false));
+    let sidebar_for_spawn = sidebar.cloned();
     let notebook_for_spawn = notebook.clone();
     let state_for_exit = state.clone();
     let McTab {
@@ -219,6 +224,23 @@ fn spawn_mc_tab(
                     }) as Box<dyn FnOnce()>
                 });
             let path_env = env.as_ref().map(rustconn_core::McSshEnv::path_env);
+            let on_exit = {
+                let (exited, reported) = (exited.clone(), reported.clone());
+                let sidebar = sidebar_for_spawn.clone();
+                Some(Box::new(move || {
+                    exited.set(true);
+                    if let Some(on_exit) = on_exit {
+                        on_exit();
+                    }
+                    // mc went away before it earned "connected": drop the
+                    // "connecting" marker instead of leaving it behind.
+                    if !reported.get()
+                        && let Some(sb) = sidebar
+                    {
+                        sb.decrement_session_count(&connection_id.to_string(), session_id, false);
+                    }
+                }) as Box<dyn FnOnce()>)
+            };
             let cleanup = ChildCleanup {
                 paths: env
                     .as_ref()
@@ -242,17 +264,29 @@ fn spawn_mc_tab(
                     agent_socket.as_deref(),
                     cleanup,
                 );
-                if spawned && let Some(env) = handover {
+                if !spawned {
+                    if let Some(sb) = &sidebar_for_spawn {
+                        sb.decrement_session_count(&connection_id.to_string(), session_id, true);
+                    }
+                    return;
+                }
+                if let Some(env) = handover {
                     watch_password_handover(&notebook_for_spawn, session_id, env);
                 }
+                glib::timeout_add_local_once(CONNECTED_AFTER, move || {
+                    let tab_open = notebook_for_spawn.get_terminal(session_id).is_some();
+                    if connected_is_earned(tab_open, exited.get())
+                        && let Some(sb) = sidebar_for_spawn
+                    {
+                        reported.set(true);
+                        sb.increment_session_count(&connection_id.to_string(), session_id);
+                    }
+                });
             });
         },
     );
 
-    if let Some(sb) = sidebar {
-        sb.update_connection_status(&connection_id.to_string(), "connected");
-        sb.increment_session_count(&connection_id.to_string(), session_id);
-    }
+    // "connected" is reported later, by the timer in the spawn callback.
     if let Some(sv) = split_view {
         if let Some(info) = notebook.get_session_info(session_id) {
             sv.add_session(info);
@@ -262,6 +296,25 @@ fn spawn_mc_tab(
     }
     notebook.widget().set_vexpand(true);
     notebook.show_tab_view_content();
+}
+
+/// How long mc must stay alive before the sidebar shows "connected".
+///
+/// The tab is created and mc started before ssh has signed in: until the
+/// password is accepted mc sits on a password prompt or an error. A launch
+/// that fails (wrong password, unreachable host, mc quitting) ends well inside
+/// this window; one still running after it is taken as signed in.
+// ponytail: a time proxy, since the terminal contents are not inspected; a
+// user who types the password slower than this sees "connected" early. Read
+// the screen for the password prompt if that proves common.
+const CONNECTED_AFTER: std::time::Duration = std::time::Duration::from_secs(8);
+
+/// Whether the sidebar may show "connected" once [`CONNECTED_AFTER`] is up.
+///
+/// Only a tab that is still open with mc still running qualifies; a launch
+/// that ended or was closed inside the window must not show connected.
+const fn connected_is_earned(tab_open: bool, exited: bool) -> bool {
+    tab_open && !exited
 }
 
 /// How often [`watch_password_handover`] looks at the wrapper's gate.
@@ -495,5 +548,18 @@ fn toast(notebook: &SharedNotebook, message: &str, toast_type: ToastType) {
         && let Some(window) = root.downcast_ref::<gtk4::Window>()
     {
         crate::toast::show_toast_on_window(window, message, toast_type);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn connected_only_while_tab_open_and_mc_running() {
+        assert!(connected_is_earned(true, false));
+        assert!(!connected_is_earned(true, true), "mc exited early");
+        assert!(!connected_is_earned(false, false), "tab closed early");
+        assert!(!connected_is_earned(false, true));
     }
 }
