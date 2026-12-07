@@ -273,15 +273,14 @@ fn spawn_mc_tab(
                 if let Some(env) = handover {
                     watch_password_handover(&notebook_for_spawn, session_id, env);
                 }
-                glib::timeout_add_local_once(CONNECTED_AFTER, move || {
-                    let tab_open = notebook_for_spawn.get_terminal(session_id).is_some();
-                    if connected_is_earned(tab_open, exited.get())
-                        && let Some(sb) = sidebar_for_spawn
-                    {
-                        reported.set(true);
-                        sb.increment_session_count(&connection_id.to_string(), session_id);
-                    }
-                });
+                watch_connected(
+                    &notebook_for_spawn,
+                    session_id,
+                    connection_id,
+                    sidebar_for_spawn,
+                    exited,
+                    reported,
+                );
             });
         },
     );
@@ -298,18 +297,99 @@ fn spawn_mc_tab(
     notebook.show_tab_view_content();
 }
 
-/// How long mc must stay alive before the sidebar shows "connected".
+/// How often [`watch_connected`] reads the terminal screen.
+const CONNECTED_POLL: std::time::Duration = std::time::Duration::from_millis(500);
+
+/// How long [`watch_connected`] waits for the screen to settle before it
+/// reports "connected" anyway.
+///
+/// The screen check cannot see a localised ssh prompt, so the state must not
+/// depend on it alone. An mc that exits or whose tab closes earlier never
+/// shows "connected".
+const CONNECTED_FALLBACK: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// What the visible terminal text says about mc's sign-in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum McScreen {
+    /// A password, passphrase, host key or refusal message is on screen.
+    Prompting,
+    /// No prompt, and mc's panels (its function key bar) are drawn.
+    PanelsUp,
+    /// Neither: mc is still starting, or the screen is not recognised.
+    Unknown,
+}
+
+/// Classifies the visible terminal text of an mc tab.
+///
+/// Prompts are matched case-insensitively and conservatively (English ssh and
+/// mc wording only); a prompt wins over the panels, since mc draws its panels
+/// before the sign-in dialog of an `sh://` panel finishes.
+fn classify_screen(text: &str) -> McScreen {
+    const PROMPTS: [&str; 6] = [
+        "password:",
+        "passphrase",
+        "(yes/no",
+        "permission denied",
+        "host key verification failed",
+        "enter password",
+    ];
+    let lower = text.to_lowercase();
+    if PROMPTS.iter().any(|prompt| lower.contains(prompt)) {
+        return McScreen::Prompting;
+    }
+    // The function key bar: " 1Help 2Menu ... 9PullDn10Quit".
+    if lower.contains("1help") && (lower.contains("pulldn") || lower.contains("10quit")) {
+        McScreen::PanelsUp
+    } else {
+        McScreen::Unknown
+    }
+}
+
+/// Reports "connected" for the sidebar once mc's screen shows its panels and
+/// no prompt, or after [`CONNECTED_FALLBACK`].
 ///
 /// The tab is created and mc started before ssh has signed in: until the
-/// password is accepted mc sits on a password prompt or an error. A launch
-/// that fails (wrong password, unreachable host, mc quitting) ends well inside
-/// this window; one still running after it is taken as signed in.
-// ponytail: a time proxy, since the terminal contents are not inspected; a
-// user who types the password slower than this sees "connected" early. Read
-// the screen for the password prompt if that proves common.
-const CONNECTED_AFTER: std::time::Duration = std::time::Duration::from_secs(8);
+/// password is accepted mc sits on a prompt or an error. A launch that ends
+/// (wrong password, unreachable host, mc quitting) or whose tab closes before
+/// the report never shows "connected".
+// ponytail: polls the viewport every 500 ms and matches English prompts; a
+// contents-changed handler with a debounce would avoid the polling, and
+// localised prompts rely on the fallback.
+fn watch_connected(
+    notebook: &SharedNotebook,
+    session_id: Uuid,
+    connection_id: Uuid,
+    sidebar: Option<SharedSidebar>,
+    exited: std::rc::Rc<std::cell::Cell<bool>>,
+    reported: std::rc::Rc<std::cell::Cell<bool>>,
+) {
+    let notebook = std::rc::Rc::downgrade(notebook);
+    let started = std::time::Instant::now();
+    glib::timeout_add_local(CONNECTED_POLL, move || {
+        let Some(notebook) = notebook.upgrade() else {
+            return glib::ControlFlow::Break;
+        };
+        let tab_open = notebook.get_terminal(session_id).is_some();
+        if !tab_open || exited.get() {
+            return glib::ControlFlow::Break;
+        }
+        let panels_up = notebook
+            .get_terminal_text(session_id)
+            .is_some_and(|text| classify_screen(&text) == McScreen::PanelsUp);
+        if !panels_up && started.elapsed() < CONNECTED_FALLBACK {
+            return glib::ControlFlow::Continue;
+        }
+        if connected_is_earned(tab_open, exited.get())
+            && let Some(sb) = &sidebar
+        {
+            reported.set(true);
+            sb.increment_session_count(&connection_id.to_string(), session_id);
+        }
+        glib::ControlFlow::Break
+    });
+}
 
-/// Whether the sidebar may show "connected" once [`CONNECTED_AFTER`] is up.
+/// Whether the sidebar may show "connected" when [`watch_connected`] fires.
 ///
 /// Only a tab that is still open with mc still running qualifies; a launch
 /// that ended or was closed inside the window must not show connected.
@@ -561,5 +641,37 @@ mod tests {
         assert!(!connected_is_earned(true, true), "mc exited early");
         assert!(!connected_is_earned(false, false), "tab closed early");
         assert!(!connected_is_earned(false, true));
+    }
+
+    const PANELS: &str = " Left  File  Command  Options  Right\n/home\n 1Help 2Menu 3View 4Edit 5Copy 6RenMov 7Mkdir 8Delete 9PullDn10Quit";
+
+    #[test]
+    fn prompts_are_detected_case_insensitively() {
+        for text in [
+            "user@host's Password: ",
+            "Enter passphrase for key '/home/u/.ssh/id':",
+            "Are you sure you want to continue connecting (yes/no/[fingerprint])?",
+            "user@host: Permission denied (publickey,password).",
+            "PASSWORD:",
+        ] {
+            assert_eq!(classify_screen(text), McScreen::Prompting, "{text}");
+        }
+    }
+
+    #[test]
+    fn prompt_wins_over_drawn_panels() {
+        let text = format!("{PANELS}\nPassword:");
+        assert_eq!(classify_screen(&text), McScreen::Prompting);
+    }
+
+    #[test]
+    fn panels_without_prompt_are_up() {
+        assert_eq!(classify_screen(PANELS), McScreen::PanelsUp);
+    }
+
+    #[test]
+    fn blank_or_unrecognised_screen_is_unknown() {
+        assert_eq!(classify_screen(""), McScreen::Unknown);
+        assert_eq!(classify_screen("Connecting to host..."), McScreen::Unknown);
     }
 }
