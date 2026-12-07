@@ -387,7 +387,8 @@ impl TerminalNotebook {
     /// 1. Removes the reconnect banner from the tab container
     /// 2. Resets the VTE terminal (clears screen, resets state)
     /// 3. Clears the disconnected indicator
-    /// 4. Removes stale automation sessions
+    /// 4. Removes stale automation sessions (the caller re-arms them with
+    ///    `reattach_automation` just before it spawns)
     /// 5. Cancels any background polling
     ///
     /// After calling this, the caller can re-use the same `session_id` to
@@ -453,7 +454,9 @@ impl TerminalNotebook {
             info.reconnected_at = Some(chrono::Utc::now());
         }
 
-        // Remove stale automation session (will be re-created by the caller)
+        // Remove stale automation session. The reconnect caller re-arms it with
+        // `reattach_automation` right before the spawn, after any key unlock and
+        // password re-resolution; nothing else re-creates it.
         self.automation_sessions.borrow_mut().remove(&session_id);
 
         // Remove stale highlight rules (will be re-applied by the caller)

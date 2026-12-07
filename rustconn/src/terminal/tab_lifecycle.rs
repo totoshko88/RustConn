@@ -253,6 +253,56 @@ impl TerminalNotebook {
     // Terminal Tab Creation
     // ========================================================================
 
+    /// Arms `automation`'s Expect rules on `terminal` for `session_id`.
+    ///
+    /// The one place an `AutomationSession` is built, shared by the initial
+    /// attach in [`Self::create_terminal_tab_with_settings`] and the in-place
+    /// reconnect in [`Self::reattach_automation`], so the two cannot drift.
+    /// `variables` must be the full set from
+    /// `window::protocols::automation_variables`: rules whose response uses a
+    /// variable missing from it are dropped as undefined.
+    fn arm_automation(
+        &self,
+        session_id: Uuid,
+        terminal: &Terminal,
+        automation: Option<&AutomationConfig>,
+        variables: &[rustconn_core::Variable],
+    ) {
+        let Some(cfg) = automation.filter(|cfg| !cfg.expect_rules.is_empty()) else {
+            return;
+        };
+
+        // Build a VariableManager for substituting ${VAR} in Expect responses
+        let mut var_manager = rustconn_core::variables::VariableManager::new();
+        for var in variables {
+            var_manager.set_global(var.clone());
+        }
+
+        let rules = prepare_rules_from_config(&cfg.expect_rules, &var_manager);
+        if !rules.is_empty() {
+            let session = AutomationSession::new(terminal.clone(), rules);
+            self.automation_sessions
+                .borrow_mut()
+                .insert(session_id, session);
+        }
+    }
+
+    /// Re-arms the Expect rules of a session after an in-place reconnect.
+    ///
+    /// `prepare_for_reconnect` drops the old `AutomationSession`; the reconnect
+    /// path calls this immediately before it spawns the new process. A previous
+    /// session for the id is replaced, which cancels its timer.
+    pub(crate) fn reattach_automation(
+        &self,
+        session_id: Uuid,
+        automation: &AutomationConfig,
+        variables: &[rustconn_core::Variable],
+    ) {
+        if let Some(terminal) = self.get_terminal(session_id) {
+            self.arm_automation(session_id, &terminal, Some(automation), variables);
+        }
+    }
+
     /// Creates a new terminal tab with specific settings
     ///
     /// When `theme_override` is `Some`, the per-connection colors are applied
@@ -287,28 +337,7 @@ impl TerminalNotebook {
         // decided by the listener wired via `set_on_terminal_focus`.
         self.attach_focus_passthrough(&terminal);
 
-        // Build a VariableManager for substituting ${VAR} in Expect responses
-        let var_manager = {
-            let mut mgr = rustconn_core::variables::VariableManager::new();
-            for var in global_variables {
-                mgr.set_global(var.clone());
-            }
-            mgr
-        };
-
-        // Setup automation if configured
-        if let Some(cfg) = automation
-            && !cfg.expect_rules.is_empty()
-        {
-            let rules = prepare_rules_from_config(&cfg.expect_rules, &var_manager);
-
-            if !rules.is_empty() {
-                let session = AutomationSession::new(terminal.clone(), rules);
-                self.automation_sessions
-                    .borrow_mut()
-                    .insert(session_id, session);
-            }
-        }
+        self.arm_automation(session_id, &terminal, automation, global_variables);
 
         // Apply user settings
         config::configure_terminal_with_settings(&terminal, settings);
