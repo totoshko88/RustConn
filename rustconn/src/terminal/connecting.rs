@@ -15,12 +15,30 @@ use vte4::prelude::*;
 use super::{LOCAL_SHELL_PROTOCOL, TerminalNotebook};
 use crate::connecting_overlay::ConnectingOverlay;
 
+/// The protocol name of a serial console tab.
+const SERIAL_PROTOCOL: &str = "serial";
+
+/// Whether text VTE commits is the user's own input (pure).
+///
+/// `commit` also carries the replies VTE makes to terminal queries and mouse
+/// reports, which all start with ESC and only exist because the client printed
+/// something. A typed key, an Enter or a paste does not start with ESC, and
+/// that is what proves a session is up and waiting for the user.
+fn is_user_input(committed: &str) -> bool {
+    !committed.is_empty() && !committed.starts_with('\u{1b}')
+}
+
 impl TerminalNotebook {
     /// Gives a new connection tab its card and arms it.
     ///
-    /// Armed here, not at spawn, so the card also covers what comes before the
-    /// spawn: the port check, secret resolution and the password dialogs. A local
-    /// shell is not a connection and gets none.
+    /// Armed with the tab, which the launchers create right before they spawn:
+    /// the card covers the wait for the client's first output. The waits that
+    /// come earlier (a vault secret, a password dialog, the port check) happen
+    /// before the tab exists, so it is not shown for them. A local shell is not
+    /// a connection and gets none. A serial console gets none either: opening a
+    /// local port has no connect phase to wait for, and a quiet line is not a
+    /// connection in progress, so the session counts as established at once and
+    /// a failed open ends it through the spawn-failure path.
     pub(super) fn add_connecting_card(
         &self,
         session_id: Uuid,
@@ -30,6 +48,14 @@ impl TerminalNotebook {
         overlay: &gtk4::Overlay,
     ) {
         if protocol == LOCAL_SHELL_PROTOCOL {
+            return;
+        }
+        if protocol == SERIAL_PROTOCOL {
+            super::established::mark_in(
+                &self.established_sessions,
+                &self.disconnected_sessions,
+                session_id,
+            );
             return;
         }
         let card = ConnectingOverlay::new();
@@ -63,6 +89,21 @@ impl TerminalNotebook {
             }
         });
 
+        // A session that is up but silent (a Telnet device or a shell that
+        // prints nothing until a key is pressed) shows the card for as long as
+        // it stays quiet. The first key the user types ends it. This only ends
+        // the card: a key is not a sign that the other side answered, so it
+        // does not mark the session established (issue #505).
+        let on_input = Rc::downgrade(&card);
+        terminal.connect_commit(move |_, text, _| {
+            if is_user_input(text)
+                && let Some(card) = on_input.upgrade()
+                && card.is_armed()
+            {
+                card.dismiss();
+            }
+        });
+
         self.connecting_cards.borrow_mut().insert(session_id, card);
     }
 
@@ -70,6 +111,20 @@ impl TerminalNotebook {
     /// again, as the first connect did. Registers nothing.
     pub(super) fn rearm_connecting(&self, session_id: Uuid) {
         let Some(card) = self.connecting_cards.borrow().get(&session_id).cloned() else {
+            // A serial console has no card; a reconnect is established again
+            // as soon as the port is open.
+            let is_serial = self
+                .session_info
+                .borrow()
+                .get(&session_id)
+                .is_some_and(|info| info.protocol == SERIAL_PROTOCOL);
+            if is_serial {
+                super::established::mark_in(
+                    &self.established_sessions,
+                    &self.disconnected_sessions,
+                    session_id,
+                );
+            }
             return;
         };
         let name = self
@@ -115,6 +170,16 @@ impl TerminalNotebook {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn typed_text_is_user_input_and_terminal_replies_are_not() {
+        assert!(is_user_input("a"));
+        assert!(is_user_input("\r"));
+        assert!(is_user_input("pasted text"));
+        assert!(!is_user_input(""));
+        assert!(!is_user_input("\u{1b}[?1;2c"), "a device-attributes reply");
+        assert!(!is_user_input("\u{1b}[<0;5;5M"), "a mouse report");
+    }
 
     /// A reconnect re-arms the card and adds nothing: one output observer per
     /// session however many times it spawns, and the first printable output

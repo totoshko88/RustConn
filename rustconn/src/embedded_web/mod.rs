@@ -276,6 +276,102 @@ pub fn session_cache_dir(uuid: &Uuid) -> std::path::PathBuf {
         .join(uuid.to_string())
 }
 
+/// What the page-load timeout needs, as handles.
+///
+/// The timeout runs in a closure that owns clones rather than the widget (see
+/// [`EmbeddedWebWidget::apply_state_presentation`]), and the Reload button in
+/// the banner has no widget at all, so both build one of these.
+#[derive(Clone)]
+struct LoadTimeout {
+    state: Rc<RefCell<EmbeddedConnectionState>>,
+    on_state_changed: Rc<RefCell<Option<StateCallback>>>,
+    on_error: Rc<RefCell<Option<ErrorCallback>>>,
+    banner: gtk4::Box,
+    banner_label: gtk4::Label,
+    toolbar_auto_hide: Rc<ToolbarAutoHide>,
+    committed_once: Rc<std::cell::Cell<bool>>,
+    on_initial_load_failed: Rc<RefCell<Option<Box<dyn Fn(String) + 'static>>>>,
+    connecting: Rc<crate::connecting_overlay::ConnectingOverlay>,
+    load_timeout: Rc<RefCell<Option<glib::SourceId>>>,
+    home_url: Rc<RefCell<String>>,
+}
+
+impl LoadTimeout {
+    /// Restarts the 60-second timer, resets the committed flag and arms the
+    /// Connecting card. Every load path (first open, Reload, reconnect) goes
+    /// through here.
+    fn start(&self) {
+        if let Some(source_id) = self.load_timeout.borrow_mut().take() {
+            source_id.remove();
+        }
+        // A fresh load starts uncommitted, so the next failure is judged as an
+        // initial one until content paints. Reset here because every load path
+        // (first open, Reload, reconnect) goes through this.
+        self.committed_once.set(false);
+
+        let state = Rc::clone(&self.state);
+        let on_state_changed = Rc::clone(&self.on_state_changed);
+        let on_error = Rc::clone(&self.on_error);
+        let banner = self.banner.clone();
+        let banner_label = self.banner_label.clone();
+        let toolbar_auto_hide = Rc::clone(&self.toolbar_auto_hide);
+        let committed_for_timeout = Rc::clone(&self.committed_once);
+        let on_initial_timeout = Rc::clone(&self.on_initial_load_failed);
+        let connecting = Rc::clone(&self.connecting);
+
+        // 60-second timeout for page load
+        let source_id = glib::timeout_add_seconds_local_once(60, move || {
+            connecting.dismiss();
+            // Only trigger timeout if still in Connecting state
+            if *state.borrow() == EmbeddedConnectionState::Connecting {
+                *state.borrow_mut() = EmbeddedConnectionState::Error;
+
+                let timeout_message =
+                    crate::i18n::i18n("Connection timed out. Check that the host is reachable.");
+
+                // A timeout before any content painted is an initial failure —
+                // close the blank tab and toast, same as a load-failed does.
+                if !committed_for_timeout.get()
+                    && let Some(ref callback) = *on_initial_timeout.borrow()
+                {
+                    callback(timeout_message);
+                    return;
+                }
+
+                // Say so in the banner, the same way a load failure does.
+                // Before this the timeout only fired the callbacks, so a page
+                // that never finished loading left the user with no explanation
+                // and no Reload button.
+                banner_label.set_text(&timeout_message);
+                EmbeddedWebWidget::apply_state_presentation(
+                    EmbeddedConnectionState::Error,
+                    &banner,
+                    &banner_label,
+                    &toolbar_auto_hide,
+                );
+
+                if let Some(ref callback) = *on_state_changed.borrow() {
+                    callback(EmbeddedConnectionState::Error);
+                }
+
+                let error = EmbeddedError::ConnectionFailed(
+                    "Page load timed out after 60 seconds".to_string(),
+                );
+                if let Some(ref callback) = *on_error.borrow() {
+                    callback(&error);
+                }
+            }
+        });
+
+        *self.load_timeout.borrow_mut() = Some(source_id);
+
+        // Every load path (first open, reconnect) goes through here.
+        self.connecting.arm(crate::connecting_overlay::url_target(
+            &self.home_url.borrow(),
+        ));
+    }
+}
+
 impl EmbeddedWebWidget {
     /// Creates a new embedded web widget.
     ///
@@ -522,7 +618,11 @@ impl EmbeddedWebWidget {
             let banner = widget.reconnect_banner.clone();
             let state_ref = Rc::clone(&widget.state);
             let on_state_changed_ref = Rc::clone(&widget.on_state_changed);
-            let connecting_reload = Rc::clone(&widget.connecting);
+            // The Reload button starts the load timeout again, as the first open
+            // and a reconnect do: without it a server that accepts the
+            // connection and never answers leaves the Connecting card up with
+            // nothing to end it.
+            let load_timeout_reload = widget.load_timeout_handles();
             reload_button.connect_clicked(move |_| {
                 let url = home_url.borrow().clone();
                 if validate_url(&url).is_ok() {
@@ -531,7 +631,12 @@ impl EmbeddedWebWidget {
                         cb(EmbeddedConnectionState::Connecting);
                     }
                     banner.set_visible(false);
-                    connecting_reload.arm(crate::connecting_overlay::url_target(&url));
+                    // `start` judges the next failure as an initial one, which
+                    // closes the tab. A Reload after a page that was shown keeps
+                    // that page's banner instead, as before.
+                    let was_committed = load_timeout_reload.committed_once.get();
+                    load_timeout_reload.start();
+                    load_timeout_reload.committed_once.set(was_committed);
                     wv.load_uri(&url);
                 }
             });
@@ -650,72 +755,25 @@ impl EmbeddedWebWidget {
     /// If the page does not finish loading within 60 seconds, the widget
     /// transitions to Error state with a timeout indication.
     fn start_load_timeout(&self) {
-        self.cancel_load_timeout();
-        // A fresh load starts uncommitted, so the next failure is judged as an
-        // initial one until content paints. Reset here because every load path
-        // (first open, Reload, reconnect) goes through this.
-        self.committed_once.set(false);
+        self.load_timeout_handles().start();
+    }
 
-        let state = Rc::clone(&self.state);
-        let on_state_changed = Rc::clone(&self.on_state_changed);
-        let on_error = Rc::clone(&self.on_error);
-        let banner = self.reconnect_banner.clone();
-        let banner_label = self.banner_label.clone();
-        let toolbar_auto_hide = Rc::clone(&self.toolbar_auto_hide);
-        let committed_for_timeout = Rc::clone(&self.committed_once);
-        let on_initial_timeout = Rc::clone(&self.on_initial_load_failed);
-        let connecting = Rc::clone(&self.connecting);
-
-        // 60-second timeout for page load
-        let source_id = glib::timeout_add_seconds_local_once(60, move || {
-            connecting.dismiss();
-            // Only trigger timeout if still in Connecting state
-            if *state.borrow() == EmbeddedConnectionState::Connecting {
-                *state.borrow_mut() = EmbeddedConnectionState::Error;
-
-                let timeout_message =
-                    crate::i18n::i18n("Connection timed out. Check that the host is reachable.");
-
-                // A timeout before any content painted is an initial failure —
-                // close the blank tab and toast, same as a load-failed does.
-                if !committed_for_timeout.get()
-                    && let Some(ref callback) = *on_initial_timeout.borrow()
-                {
-                    callback(timeout_message);
-                    return;
-                }
-
-                // Say so in the banner, the same way a load failure does.
-                // Before this the timeout only fired the callbacks, so a page
-                // that never finished loading left the user with no explanation
-                // and no Reload button.
-                banner_label.set_text(&timeout_message);
-                Self::apply_state_presentation(
-                    EmbeddedConnectionState::Error,
-                    &banner,
-                    &banner_label,
-                    &toolbar_auto_hide,
-                );
-
-                if let Some(ref callback) = *on_state_changed.borrow() {
-                    callback(EmbeddedConnectionState::Error);
-                }
-
-                let error = EmbeddedError::ConnectionFailed(
-                    "Page load timed out after 60 seconds".to_string(),
-                );
-                if let Some(ref callback) = *on_error.borrow() {
-                    callback(&error);
-                }
-            }
-        });
-
-        *self.load_timeout.borrow_mut() = Some(source_id);
-
-        // Every load path (first open, reconnect) goes through here.
-        self.connecting.arm(crate::connecting_overlay::url_target(
-            &self.home_url.borrow(),
-        ));
+    /// The handles [`LoadTimeout::start`] works on. The Reload button in the
+    /// banner has no widget to call a method on, so it holds these instead.
+    fn load_timeout_handles(&self) -> LoadTimeout {
+        LoadTimeout {
+            state: Rc::clone(&self.state),
+            on_state_changed: Rc::clone(&self.on_state_changed),
+            on_error: Rc::clone(&self.on_error),
+            banner: self.reconnect_banner.clone(),
+            banner_label: self.banner_label.clone(),
+            toolbar_auto_hide: Rc::clone(&self.toolbar_auto_hide),
+            committed_once: Rc::clone(&self.committed_once),
+            on_initial_load_failed: Rc::clone(&self.on_initial_load_failed),
+            connecting: Rc::clone(&self.connecting),
+            load_timeout: Rc::clone(&self.load_timeout),
+            home_url: Rc::clone(&self.home_url),
+        }
     }
 
     /// Cancels any running load timeout timer.
