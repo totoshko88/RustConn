@@ -130,6 +130,7 @@ impl EmbeddedVncWidget {
             on_frame_update: Rc::new(RefCell::new(None)),
             on_reconnect: Rc::new(RefCell::new(None)),
             on_view_only_changed: Rc::new(RefCell::new(None)),
+            on_frame_arrived: Rc::new(RefCell::new(None)),
             reconnect_banner,
             reconnect_button,
             remote_clipboard_text: Rc::new(RefCell::new(None)),
@@ -199,6 +200,18 @@ impl EmbeddedVncWidget {
         F: Fn(bool) + 'static,
     {
         *self.on_view_only_changed.borrow_mut() = Some(Box::new(callback));
+    }
+
+    /// Connects a callback for every frame the server delivers.
+    ///
+    /// Driven by the event stream, not by drawing, so it also fires while the
+    /// viewer sits in a background tab. It runs once per update, so it must stay
+    /// cheap.
+    pub fn connect_frame_arrived<F>(&self, callback: F)
+    where
+        F: Fn() + 'static,
+    {
+        *self.on_frame_arrived.borrow_mut() = Some(Box::new(callback));
     }
 
     /// Sets up the drawing function for the DrawingArea

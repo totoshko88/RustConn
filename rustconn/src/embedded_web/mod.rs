@@ -89,6 +89,8 @@ pub struct EmbeddedWebWidget {
     /// content has begun painting. Distinguishes an initial load that never
     /// rendered from a later navigation failure. Reset on a fresh load/reconnect.
     committed_once: Rc<std::cell::Cell<bool>>,
+    /// Fired at every `LoadEvent::Committed` (see `connect_committed`).
+    on_committed: Rc<RefCell<Option<Box<dyn Fn() + 'static>>>>,
     /// The "Connecting to …" card, up until the page is committed
     connecting: Rc<crate::connecting_overlay::ConnectingOverlay>,
     /// Reconnect callback
@@ -499,6 +501,7 @@ impl EmbeddedWebWidget {
             on_error,
             on_initial_load_failed,
             committed_once,
+            on_committed: Rc::new(RefCell::new(None)),
             connecting,
             on_reconnect,
             load_timeout,
@@ -772,6 +775,7 @@ impl EmbeddedWebWidget {
         let banner_for_load = self.reconnect_banner.clone();
         let committed_for_load = Rc::clone(&self.committed_once);
         let connecting_for_load = Rc::clone(&self.connecting);
+        let on_committed = Rc::clone(&self.on_committed);
 
         self.web_view.connect_load_changed(move |_web_view, event| {
             use webkit6::LoadEvent;
@@ -786,6 +790,9 @@ impl EmbeddedWebWidget {
                     committed_for_load.set(true);
                     // The page has something to show.
                     connecting_for_load.dismiss();
+                    if let Some(callback) = on_committed.borrow().as_ref() {
+                        callback();
+                    }
                     None // Intermediate, no state change
                 }
                 LoadEvent::Finished => {
@@ -1153,6 +1160,21 @@ impl EmbeddedWebWidget {
         F: Fn(EmbeddedConnectionState) + 'static,
     {
         *self.on_state_changed.borrow_mut() = Some(Box::new(callback));
+    }
+
+    /// Connects a callback for the first sign of a loaded page: the WebView
+    /// committed a response. The host uses it to tell a tab that connected from
+    /// one still loading (issue #505). Fires at every commit, so it must be
+    /// cheap and idempotent.
+    ///
+    /// A separate slot because `connect_state_changed` has one, which the
+    /// window layer owns, and `Finished` comes too late: a page that never
+    /// finishes loading is still a page the user is looking at.
+    pub fn connect_committed<F>(&self, callback: F)
+    where
+        F: Fn() + 'static,
+    {
+        *self.on_committed.borrow_mut() = Some(Box::new(callback));
     }
 
     /// Connects an error callback.

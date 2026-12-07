@@ -626,6 +626,8 @@ impl TerminalNotebook {
     /// signal at all otherwise (issue #236).
     pub fn mark_tab_disconnected(&self, session_id: Uuid) {
         self.disconnected_sessions.borrow_mut().insert(session_id);
+        // Nothing is connected any more: closing this tab asks nothing.
+        self.clear_session_established(session_id);
         self.sync_vte_reconnect_item(session_id);
         if self.is_detached(session_id) {
             Self::mark_detached_window_disconnected(session_id, true);

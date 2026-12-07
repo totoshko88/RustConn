@@ -533,6 +533,17 @@ impl VncSessionWidget {
     }
 }
 
+impl VncSessionWidget {
+    /// Connects a callback for every frame the server delivers (forwards to the
+    /// embedded widget). Fires from the event stream, not from drawing.
+    pub fn connect_frame_arrived<F>(&self, callback: F)
+    where
+        F: Fn() + 'static,
+    {
+        self.embedded_widget.connect_frame_arrived(callback);
+    }
+}
+
 impl Default for VncSessionWidget {
     fn default() -> Self {
         Self::new()

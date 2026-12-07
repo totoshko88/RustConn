@@ -40,12 +40,18 @@ impl TerminalNotebook {
         // (that is fed to the terminal directly, not through the PTY relay): a
         // password or host-key prompt is output, so it never sits under the card.
         let on_output = Rc::downgrade(&card);
+        let established = Rc::clone(&self.established_sessions);
+        let disconnected = Rc::clone(&self.disconnected_sessions);
         self.add_output_observer(session_id, move |chunk| {
             if let Some(card) = on_output.upgrade()
                 && card.is_armed()
                 && rustconn_core::session::has_printable_text(chunk)
             {
                 card.dismiss();
+                // The same moment is the first sign of life for issue #505.
+                // Only this branch marks it: the exit and spawn-failure
+                // dismisses below end the card without a connection.
+                super::established::mark_in(&established, &disconnected, session_id);
             }
         });
 
@@ -73,6 +79,8 @@ impl TerminalNotebook {
             .map(|info| info.name.clone())
             .unwrap_or_default();
         card.arm(&name);
+        // A new attempt: connecting again until it prints something.
+        self.clear_session_established(session_id);
     }
 
     /// The attempt ended without output (a spawn that failed).

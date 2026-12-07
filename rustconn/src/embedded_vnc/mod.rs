@@ -170,6 +170,8 @@ pub struct EmbeddedVncWidget {
     /// View Only callback — fired whenever the toggle changes the live session's
     /// read-only mode, so the host can mirror it (e.g. the tab's eye marker).
     on_view_only_changed: Rc<RefCell<Option<Box<dyn Fn(bool) + 'static>>>>,
+    /// Fired for every `FrameUpdate` and `CopyRect` (see `connect_frame_arrived`).
+    on_frame_arrived: Rc<RefCell<Option<Box<dyn Fn() + 'static>>>>,
     /// Reconnect banner (shown when disconnected, at bottom of container)
     reconnect_banner: GtkBox,
     /// Reconnect button inside the banner
@@ -497,6 +499,7 @@ impl EmbeddedVncWidget {
         let on_state_changed = self.on_state_changed.clone();
         let on_error = self.on_error.clone();
         let on_frame_update = self.on_frame_update.clone();
+        let on_frame_arrived = self.on_frame_arrived.clone();
         let vnc_width_ref = self.vnc_width.clone();
         let vnc_height_ref = self.vnc_height.clone();
         let is_embedded = self.is_embedded.clone();
@@ -589,6 +592,9 @@ impl EmbeddedVncWidget {
                         drawing_area.queue_draw();
                     }
                     VncClientEvent::FrameUpdate { rect, data } => {
+                        if let Some(ref callback) = *on_frame_arrived.borrow() {
+                            callback();
+                        }
                         let stride = u32::from(rect.width) * 4;
                         cairo_buffer.borrow_mut().update_region(
                             u32::from(rect.x),
@@ -609,6 +615,9 @@ impl EmbeddedVncWidget {
                         drawing_area.queue_draw();
                     }
                     VncClientEvent::CopyRect { dst, src } => {
+                        if let Some(ref callback) = *on_frame_arrived.borrow() {
+                            callback();
+                        }
                         cairo_buffer.borrow_mut().copy_rect(
                             u32::from(src.x),
                             u32::from(src.y),

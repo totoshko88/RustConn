@@ -29,6 +29,7 @@ mod cluster;
 mod config;
 mod connecting;
 mod detach;
+mod established;
 pub use detach::{DetachMonitor, DetachPresentation};
 pub use output_start::ConnectionOutput;
 pub use split_title::title_session;
@@ -387,6 +388,10 @@ pub struct TerminalNotebook {
     /// must consult; it is broader than `reconnect_shown`, which only tracks
     /// tabs that actually got a banner.
     disconnected_sessions: Rc<RefCell<HashSet<Uuid>>>,
+    /// Sessions that have really connected, as opposed to ones whose attempt is
+    /// still running. Closing an established tab ends a session, so it is the
+    /// only kind that is worth a question (issue #505).
+    established_sessions: Rc<RefCell<established::EstablishedSessions>>,
     /// Whether an in-place reconnect keeps the previous session's scrollback
     /// (`TerminalSettings::keep_history_on_reconnect`, issue #253).
     keep_history_on_reconnect: Rc<std::cell::Cell<bool>>,
@@ -750,6 +755,9 @@ impl TerminalNotebook {
             vte_reconnect_items: Rc::new(RefCell::new(HashMap::new())),
             on_terminal_mapped: Rc::new(RefCell::new(None)),
             disconnected_sessions: Rc::new(RefCell::new(HashSet::new())),
+            established_sessions: Rc::new(
+                RefCell::new(established::EstablishedSessions::default()),
+            ),
             keep_history_on_reconnect: Rc::new(std::cell::Cell::new(true)),
             max_scrollback_on_reconnect: Rc::new(std::cell::Cell::new(None)),
             cursor_row_base: Rc::new(RefCell::new(HashMap::new())),
@@ -841,6 +849,7 @@ impl TerminalNotebook {
         let child_exited_on_close = Rc::clone(&self.child_exited_handlers);
         let show_welcome_on_close = self.show_welcome.clone();
         let disconnected_on_close = Rc::clone(&self.disconnected_sessions);
+        let established_on_close = Rc::clone(&self.established_sessions);
         let reconnect_shown_on_close = Rc::clone(&self.reconnect_shown);
         let cloud_login_offers_on_close = Rc::clone(&self.cloud_login_offers);
         let vte_reconnect_items_on_close = Rc::clone(&self.vte_reconnect_items);
@@ -1015,6 +1024,7 @@ impl TerminalNotebook {
 
                 session_info.borrow_mut().remove(&session_id);
                 disconnected_on_close.borrow_mut().remove(&session_id);
+                established_on_close.borrow_mut().clear(session_id);
                 // `close_tab` clears these two itself, but a tab closed from its
                 // own close button, or a session ended from a detached or
                 // cluster window through `close_session`, reaches only this
@@ -1196,6 +1206,7 @@ impl TerminalNotebook {
         self.reconnect_shown.borrow_mut().remove(&session_id);
         self.cloud_login_offers.borrow_mut().remove(&session_id);
         self.disconnected_sessions.borrow_mut().remove(&session_id);
+        self.clear_session_established(session_id);
         // Cancel any background polling (auto-reconnect, host check) for this session
         self.cancel_poll(session_id);
         // A parked session — a split guest or a detached window — has no tab

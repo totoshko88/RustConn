@@ -359,6 +359,8 @@ pub struct EmbeddedRdpWidget {
     /// View Only callback — fired whenever the toggle changes the live session's
     /// read-only mode, so the host can mirror it (e.g. the tab's eye marker).
     on_view_only_changed: Rc<RefCell<Option<Box<dyn Fn(bool) + 'static>>>>,
+    /// Fired for every frame the server delivers (see `connect_frame_arrived`).
+    on_frame_arrived: polling_handlers::FrameArrivedCallback,
     /// Reconnect banner (shown when disconnected, at bottom of container)
     reconnect_banner: GtkBox,
     /// Label inside the reconnect banner, so its wording can state the reason.
@@ -758,6 +760,7 @@ impl EmbeddedRdpWidget {
             on_cert_changed: Rc::new(RefCell::new(None)),
             on_reconnect: Rc::new(RefCell::new(None)),
             on_view_only_changed: Rc::new(RefCell::new(None)),
+            on_frame_arrived: Rc::new(RefCell::new(None)),
             reconnect_banner,
             reconnect_label,
             reconnect_button,
@@ -1441,6 +1444,19 @@ impl EmbeddedRdpWidget {
         F: Fn(bool) + 'static,
     {
         *self.on_view_only_changed.borrow_mut() = Some(Box::new(callback));
+    }
+
+    /// Connects a callback for every frame the server delivers.
+    ///
+    /// Driven by the event stream, not by drawing, so it also fires while the
+    /// viewer sits in a background tab. The host uses it to tell a session that
+    /// connected from an attempt that is still running (issue #505), so it must
+    /// stay cheap: it runs once per frame.
+    pub fn connect_frame_arrived<F>(&self, callback: F)
+    where
+        F: Fn() + 'static,
+    {
+        *self.on_frame_arrived.borrow_mut() = Some(Box::new(callback));
     }
 
     /// Registers GIO actions for the Autotype dropdown menu.

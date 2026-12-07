@@ -601,6 +601,9 @@ impl TerminalNotebook {
             }
         });
 
+        // The first frame is the first sign of a connected session (issue #505).
+        vnc_widget.connect_frame_arrived(self.established_marker(session_id));
+
         // #197: suspend single-Ctrl accelerators while the viewer has focus.
         self.attach_focus_passthrough(vnc_widget.widget());
         // #356: in passthrough, desktop shortcuts go to the remote desktop too.
@@ -682,6 +685,10 @@ impl TerminalNotebook {
                 notebook.set_view_only_marker(session_id, view_only);
             }
         });
+        // A frame from the server is the first sign of a connected session
+        // (issue #505). Not the Connecting card's dismiss: that follows drawing,
+        // which a viewer in a background tab never does.
+        widget.connect_frame_arrived(self.established_marker(session_id));
         // #197: suspend single-Ctrl accelerators while the viewer has focus.
         self.attach_focus_passthrough(widget.widget());
         // #356: in passthrough, desktop shortcuts go to the remote desktop too.
@@ -756,6 +763,8 @@ impl TerminalNotebook {
         title: &str,
         widget: Rc<crate::embedded_web::EmbeddedWebWidget>,
     ) {
+        // A committed page is the first sign of a connected tab (issue #505).
+        widget.connect_committed(self.established_marker(session_id));
         // #197: suspend single-Ctrl accelerators while the viewer has focus.
         self.attach_focus_passthrough(widget.widget());
 
