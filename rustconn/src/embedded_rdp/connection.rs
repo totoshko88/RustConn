@@ -1003,6 +1003,16 @@ impl super::EmbeddedRdpWidget {
         // Update state
         self.set_state(RdpConnectionState::Connecting);
 
+        // The card stands in for the status text until the first frame. An
+        // automatic reconnect keeps the stale frame and its banner instead.
+        if self.auto_reconnect_attempt.get() == 0 {
+            let target = match config.username.as_deref() {
+                Some(user) if !user.is_empty() => format!("{user}@{}", config.host),
+                _ => config.host.clone(),
+            };
+            self.connecting.arm(&target);
+        }
+
         if matches!(
             config.security_layer,
             rustconn_core::models::RdpSecurityLayer::Rdp

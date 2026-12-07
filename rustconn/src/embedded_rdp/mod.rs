@@ -304,6 +304,8 @@ pub struct EmbeddedRdpWidget {
     drawing_area: DrawingArea,
     /// Fit / Actual Size placement and the panning scrollbars around the area
     viewport: Rc<crate::frame_viewport::FrameViewport>,
+    /// The "Connecting to …" card, up until the first frame
+    connecting: Rc<crate::connecting_overlay::ConnectingOverlay>,
     /// Persistent Cairo-backed pixel buffer for zero-copy rendering.
     /// Used by IronRDP embedded mode to avoid 33MB copies per frame at 4K.
     cairo_buffer: Rc<RefCell<CairoBackedBuffer>>,
@@ -657,6 +659,8 @@ impl EmbeddedRdpWidget {
         let (viewport, viewport_grid) = crate::frame_viewport::FrameViewport::wrap(&drawing_area);
         let overlay = gtk4::Overlay::new();
         overlay.set_child(Some(&viewport_grid));
+        // Before the toolbar revealer, so a revealed toolbar stays above it.
+        let connecting = crate::connecting_overlay::ConnectingOverlay::attach(&overlay);
         overlay.add_overlay(session_toolbar.revealer());
         overlay.set_hexpand(true);
         overlay.set_vexpand(true);
@@ -730,6 +734,7 @@ impl EmbeddedRdpWidget {
             paste_button: paste_button.clone(),
             drawing_area,
             viewport,
+            connecting,
             cairo_buffer,
             state,
             stale: stale_frame,

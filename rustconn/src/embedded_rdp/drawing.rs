@@ -57,6 +57,8 @@ impl super::EmbeddedRdpWidget {
         let rdp_width = self.rdp_width.clone();
         let rdp_height = self.rdp_height.clone();
         let viewport = self.viewport.clone();
+        let connecting = self.connecting.clone();
+        let is_ironrdp = self.is_ironrdp.clone();
 
         self.drawing_area
             .set_draw_func(move |area, cr, width, height| {
@@ -69,6 +71,34 @@ impl super::EmbeddedRdpWidget {
                         let buffer = cairo_buffer.borrow();
                         buffer.width() > 0 && buffer.height() > 0 && buffer.has_data()
                     };
+
+                // The "Connecting to …" card goes with the first frame, a failed
+                // attempt, or the hand-off to an external window. Dismissed from
+                // an idle callback: it changes widgets, which a draw must not.
+                let card_up = connecting.is_armed();
+                let picture_ready = crate::connecting_overlay::picture_ready(
+                    match current_state {
+                        RdpConnectionState::Connecting => {
+                            crate::connecting_overlay::Phase::Connecting
+                        }
+                        RdpConnectionState::Connected => {
+                            crate::connecting_overlay::Phase::Connected
+                        }
+                        RdpConnectionState::Disconnected | RdpConnectionState::Error => {
+                            crate::connecting_overlay::Phase::Ended
+                        }
+                    },
+                    embedded && *is_ironrdp.borrow(),
+                    should_render_framebuffer,
+                );
+                if card_up && picture_ready {
+                    let connecting = connecting.clone();
+                    let area = area.clone();
+                    gtk4::glib::idle_add_local_once(move || {
+                        connecting.dismiss();
+                        area.queue_draw();
+                    });
+                }
 
                 if should_render_framebuffer {
                     // Fast path: use the persistent Cairo surface (zero-copy)
@@ -160,7 +190,12 @@ impl super::EmbeddedRdpWidget {
                     cr.set_source_rgb(bg.0, bg.1, bg.2);
                     let _ = cr.paint();
 
-                    // Show status overlay when not rendering framebuffer
+                    // Show status overlay when not rendering framebuffer, unless
+                    // the Connecting card stands in for it (it would otherwise
+                    // read "Connected" beneath the card before the first frame).
+                    if card_up && !picture_ready {
+                        return;
+                    }
                     Self::draw_status_overlay(
                         cr,
                         width,

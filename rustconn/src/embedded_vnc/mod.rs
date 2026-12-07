@@ -136,6 +136,8 @@ pub struct EmbeddedVncWidget {
     drawing_area: DrawingArea,
     /// Fit / Actual Size placement and the panning scrollbars around the area
     viewport: Rc<crate::frame_viewport::FrameViewport>,
+    /// The "Connecting to …" card, up until the first frame
+    connecting: Rc<crate::connecting_overlay::ConnectingOverlay>,
     /// Persistent Cairo-backed pixel buffer for zero-copy rendering
     cairo_buffer: Rc<RefCell<crate::cairo_buffer::CairoBackedBuffer>>,
     /// Current connection state
@@ -385,6 +387,10 @@ impl EmbeddedVncWidget {
         // Store configuration
         *self.config.borrow_mut() = Some(config.clone());
 
+        // The card stands in for the status text until the first frame, a
+        // failure, or the hand-off to an external viewer.
+        self.connecting.arm(&config.host);
+
         // Bring the toolbar toggle in step with the config's mode. `set_active`
         // emits "toggled" only on change, and the handler writes the same value
         // back into the config just stored, so the two stay consistent.
@@ -405,7 +411,11 @@ impl EmbeddedVncWidget {
         }
 
         // Fall back to external mode (vncviewer)
-        self.connect_external(config)
+        let result = self.connect_external(config);
+        if result.is_err() {
+            self.connecting.dismiss();
+        }
+        result
     }
 
     /// Connects using embedded mode (native VNC library)

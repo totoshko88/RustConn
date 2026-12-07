@@ -66,6 +66,7 @@ pub mod audio;
 pub mod automation;
 pub mod cairo_buffer;
 pub mod command_macros;
+mod connecting_overlay;
 pub mod detached_window;
 pub mod dialogs;
 pub mod display;

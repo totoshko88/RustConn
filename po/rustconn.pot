@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.27.1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 08:59-0500\n"
+"POT-Creation-Date: 2026-12-07 09:14-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -146,7 +146,7 @@ msgstr ""
 #: rustconn/src/app.rs:1119 rustconn/src/detached_window.rs:492
 #: rustconn/src/dialogs/command_palette.rs:697
 #: rustconn/src/dialogs/settings/mod.rs:249
-#: rustconn/src/dialogs/shortcuts.rs:206 rustconn/src/embedded_rdp/mod.rs:466
+#: rustconn/src/dialogs/shortcuts.rs:206 rustconn/src/embedded_rdp/mod.rs:468
 #: rustconn/src/split_view/bridge.rs:2396 rustconn/src/window/ui.rs:97
 #: rustconn/src/window/ui.rs:99 rustconn/src/window/ui.rs:339
 msgid "Settings"
@@ -256,16 +256,20 @@ msgstr ""
 msgid "Command macro “{}”: {}"
 msgstr ""
 
+#: rustconn/src/connecting_overlay.rs:95 rustconn/src/embedded.rs:533
+msgid "Connecting to {}…"
+msgstr ""
+
 #: rustconn/src/detached_window.rs:62 rustconn/src/session_group_window.rs:498
 msgid "{} — RustConn"
 msgstr ""
 
 #: rustconn/src/detached_window.rs:157
-#: rustconn/src/embedded_rdp/connection.rs:1886
-#: rustconn/src/embedded_rdp/connection.rs:2908
-#: rustconn/src/embedded_rdp/mod.rs:695 rustconn/src/embedded_rdp/mod.rs:2204
+#: rustconn/src/embedded_rdp/connection.rs:1896
+#: rustconn/src/embedded_rdp/connection.rs:2918
+#: rustconn/src/embedded_rdp/mod.rs:699 rustconn/src/embedded_rdp/mod.rs:2209
 #: rustconn/src/embedded_rdp/polling_handlers.rs:75
-#: rustconn/src/embedded_vnc/ui.rs:84
+#: rustconn/src/embedded_vnc/ui.rs:86
 #: rustconn/src/terminal/session_lifecycle.rs:761
 #: rustconn/src/terminal/tab_labels.rs:657
 msgid "Session disconnected"
@@ -353,7 +357,7 @@ msgid "Enter Password Manually"
 msgstr ""
 
 #: rustconn/src/dialogs/backend_missing.rs:56
-#: rustconn/src/embedded_rdp/connection.rs:2604 rustconn/src/vault_ops.rs:66
+#: rustconn/src/embedded_rdp/connection.rs:2614 rustconn/src/vault_ops.rs:66
 #: rustconn/src/vault_ops.rs:316 rustconn/src/window/construct.rs:821
 msgid "Open Settings"
 msgstr ""
@@ -3668,7 +3672,7 @@ msgstr ""
 #: rustconn/src/dialogs/connection/spice.rs:179
 #: rustconn/src/dialogs/connection/vnc.rs:134
 #: rustconn/src/dialogs/snippet.rs:237 rustconn/src/dialogs/template.rs:1373
-#: rustconn/src/embedded_rdp/mod.rs:479
+#: rustconn/src/embedded_rdp/mod.rs:481
 msgid "Auto"
 msgstr ""
 
@@ -7273,8 +7277,8 @@ msgstr ""
 
 #: rustconn/src/dialogs/script.rs:110 rustconn/src/dialogs/script.rs:140
 #: rustconn/src/dialogs/script.rs:143 rustconn/src/dialogs/script.rs:177
-#: rustconn/src/dialogs/shortcuts.rs:198 rustconn/src/embedded_rdp/mod.rs:485
-#: rustconn/src/embedded_rdp/mod.rs:1067
+#: rustconn/src/dialogs/shortcuts.rs:198 rustconn/src/embedded_rdp/mod.rs:487
+#: rustconn/src/embedded_rdp/mod.rs:1072
 #: rustconn/src/embedded_session_toolbar.rs:641
 #: rustconn/src/embedded_session_toolbar.rs:1317 rustconn/src/window/ui.rs:294
 msgid "Scripts"
@@ -7319,7 +7323,7 @@ msgstr ""
 msgid "Select or create a script."
 msgstr ""
 
-#: rustconn/src/dialogs/script.rs:257 rustconn/src/embedded_rdp/mod.rs:1308
+#: rustconn/src/dialogs/script.rs:257 rustconn/src/embedded_rdp/mod.rs:1313
 #: rustconn/src/window/remote_script.rs:970
 #: rustconn/src/window/remote_script.rs:1377
 #: rustconn/src/window/snippets.rs:114
@@ -7562,7 +7566,7 @@ msgid "Download H.264 codec?"
 msgstr ""
 
 #: rustconn/src/dialogs/settings/clients_tab.rs:519
-#: rustconn/src/embedded_rdp/mod.rs:1775
+#: rustconn/src/embedded_rdp/mod.rs:1780
 #: rustconn/src/window/network_tools/remote_edit.rs:137
 msgid "Downloading…"
 msgstr ""
@@ -8219,7 +8223,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/settings/secrets_tab/detection.rs:930
 #: rustconn/src/dialogs/settings/secrets_tab/detection.rs:934
-#: rustconn/src/embedded_vnc/ui.rs:285
+#: rustconn/src/embedded_vnc/ui.rs:326
 msgid "Not configured"
 msgstr ""
 
@@ -8916,7 +8920,7 @@ msgid "Checking… touch your YubiKey when it blinks"
 msgstr ""
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:2910
-#: rustconn/src/embedded_rdp/ui.rs:169 rustconn/src/embedded_vnc/ui.rs:305
+#: rustconn/src/embedded_rdp/ui.rs:169 rustconn/src/embedded_vnc/ui.rs:346
 #: rustconn/src/sidebar/view.rs:892
 msgid "Connected"
 msgstr ""
@@ -10116,11 +10120,11 @@ msgstr ""
 msgid "Where this snippet can be executed"
 msgstr ""
 
-#: rustconn/src/dialogs/snippet.rs:238 rustconn/src/embedded_rdp/mod.rs:480
+#: rustconn/src/dialogs/snippet.rs:238 rustconn/src/embedded_rdp/mod.rs:482
 msgid "Clipboard (fast)"
 msgstr ""
 
-#: rustconn/src/dialogs/snippet.rs:239 rustconn/src/embedded_rdp/mod.rs:481
+#: rustconn/src/dialogs/snippet.rs:239 rustconn/src/embedded_rdp/mod.rs:483
 msgid "Autotype (reliable)"
 msgstr ""
 
@@ -11226,7 +11230,7 @@ msgstr ""
 msgid "{} connections"
 msgstr ""
 
-#: rustconn/src/embedded.rs:66 rustconn/src/embedded_vnc/ui.rs:301
+#: rustconn/src/embedded.rs:66 rustconn/src/embedded_vnc/ui.rs:342
 #: rustconn/src/session/vnc.rs:234
 msgid "Connecting…"
 msgstr ""
@@ -11283,10 +11287,6 @@ msgstr ""
 
 #: rustconn/src/embedded.rs:265
 msgid "Session running in separate window"
-msgstr ""
-
-#: rustconn/src/embedded.rs:533
-msgid "Connecting to {}…"
 msgstr ""
 
 #: rustconn/src/embedded.rs:663
@@ -11373,17 +11373,17 @@ msgid "No text to type"
 msgstr ""
 
 #: rustconn/src/embedded_rdp/clipboard.rs:84
-#: rustconn/src/embedded_vnc/ui.rs:869
+#: rustconn/src/embedded_vnc/ui.rs:910
 msgid "Copied {} chars"
 msgstr ""
 
 #: rustconn/src/embedded_rdp/clipboard.rs:92
-#: rustconn/src/embedded_vnc/ui.rs:845
+#: rustconn/src/embedded_vnc/ui.rs:886
 msgid "No remote clipboard data"
 msgstr ""
 
 #: rustconn/src/embedded_rdp/clipboard.rs:217
-#: rustconn/src/embedded_vnc/ui.rs:941
+#: rustconn/src/embedded_vnc/ui.rs:982
 msgid "Pasted {} chars"
 msgstr ""
 
@@ -11490,181 +11490,181 @@ msgid ""
 msgstr ""
 
 #: rustconn/src/embedded_rdp/connection.rs:918
-#: rustconn/src/embedded_rdp/connection.rs:3196
+#: rustconn/src/embedded_rdp/connection.rs:3206
 msgid "Connection cancelled because the server requires legacy RDP security."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:1045
+#: rustconn/src/embedded_rdp/connection.rs:1055
 msgid ""
 "Custom FreeRDP arguments are ignored by the embedded "
 "client.                          Set the RDP client mode to External to "
 "apply them."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:2515
+#: rustconn/src/embedded_rdp/connection.rs:2525
 msgid "The server refused the shared folder “{}”"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:2581
+#: rustconn/src/embedded_rdp/connection.rs:2591
 msgid ""
 "H.264 is off — the installed OpenH264 isn't a Cisco build. Open Settings → "
 "Connection → Media Codecs to download it."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:2585
+#: rustconn/src/embedded_rdp/connection.rs:2595
 msgid ""
 "H.264 is off — no OpenH264 codec is installed. Open Settings → Connection → "
 "Media Codecs to download it."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:2589
+#: rustconn/src/embedded_rdp/connection.rs:2599
 msgid ""
 "H.264 is off — the OpenH264 codec could not be loaded. Open Settings → "
 "Connection → Media Codecs to re-download it."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:2825
+#: rustconn/src/embedded_rdp/connection.rs:2835
 msgid "Connection lost. Reconnecting (attempt {} of {})…"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3233
+#: rustconn/src/embedded_rdp/connection.rs:3243
 msgid "Could not prepare the external RDP compatibility client."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3247
+#: rustconn/src/embedded_rdp/connection.rs:3257
 msgid ""
 "The server offers only legacy RDP security, so the session opened in the "
 "external RDP client. To open it here, turn on TLS on the server, for example "
 "security_layer=tls in xrdp.ini."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3250
+#: rustconn/src/embedded_rdp/connection.rs:3260
 msgid "Using external RDP client (server requires RDS licensing)"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3252
+#: rustconn/src/embedded_rdp/connection.rs:3262
 msgid "Using external RDP client (server incompatible)"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3270
-#: rustconn/src/embedded_rdp/connection.rs:3885
+#: rustconn/src/embedded_rdp/connection.rs:3280
+#: rustconn/src/embedded_rdp/connection.rs:3895
 msgid "The external RDP client could not be started."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3308
+#: rustconn/src/embedded_rdp/connection.rs:3318
 msgid ""
 "Could not start the external RDP client. Install FreeRDP 3 and try again."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3395
+#: rustconn/src/embedded_rdp/connection.rs:3405
 msgid "TLS connection failed. The server may not support this security level."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3399
+#: rustconn/src/embedded_rdp/connection.rs:3409
 msgid "Connection refused. Check host and port."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3402
+#: rustconn/src/embedded_rdp/connection.rs:3412
 #: rustconn/src/embedded_web/mod.rs:665
 msgid "Connection timed out. Check that the host is reachable."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3429
+#: rustconn/src/embedded_rdp/connection.rs:3439
 msgid ""
 "Account restrictions refused this sign-in. Protected Users members cannot "
 "use NTLM: turn on Kerberos Authentication in the connection's RDP settings."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3432
+#: rustconn/src/embedded_rdp/connection.rs:3442
 msgid "Authentication failed: account restrictions prevent this login."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3435
+#: rustconn/src/embedded_rdp/connection.rs:3445
 msgid ""
 "The password must be changed before the first sign-in. Change it or ask the "
 "server administrator to reset it, then connect again."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3438
+#: rustconn/src/embedded_rdp/connection.rs:3448
 msgid "The account is disabled. Ask the server administrator to enable it."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3441
+#: rustconn/src/embedded_rdp/connection.rs:3451
 msgid ""
 "The account is locked out after too many failed sign-ins. Wait for the "
 "lockout to end or ask the server administrator to unlock it."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3444
+#: rustconn/src/embedded_rdp/connection.rs:3454
 msgid ""
 "The password has expired. Change it or ask the server administrator to reset "
 "it, then connect again."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3446
+#: rustconn/src/embedded_rdp/connection.rs:3456
 msgid "Authentication failed: account has expired."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3448
+#: rustconn/src/embedded_rdp/connection.rs:3458
 msgid "Authentication failed: account is disabled, locked out or expired."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3451
+#: rustconn/src/embedded_rdp/connection.rs:3461
 msgid "Authentication failed: user is not allowed to log on to this computer."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3455
+#: rustconn/src/embedded_rdp/connection.rs:3465
 msgid ""
 "No Kerberos KDC was found for the {} realm. Enter a KDC Address in the "
 "connection's RDP settings or add the realm to /etc/krb5.conf."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3459
-#: rustconn/src/embedded_rdp/connection.rs:3499
+#: rustconn/src/embedded_rdp/connection.rs:3469
+#: rustconn/src/embedded_rdp/connection.rs:3509
 msgid ""
 "Kerberos needs the DNS domain. Enter it in the Domain field, for example "
 "EXAMPLE.COM."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3463
+#: rustconn/src/embedded_rdp/connection.rs:3473
 msgid ""
 "Could not reach the Kerberos KDC. Enter a domain controller's name or IP "
 "address as the KDC Address in the connection's RDP settings."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3466
+#: rustconn/src/embedded_rdp/connection.rs:3476
 msgid ""
 "Kerberos sign-in failed: this computer's clock differs from the domain's by "
 "more than five minutes. Synchronize the clock and try again."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3469
+#: rustconn/src/embedded_rdp/connection.rs:3479
 msgid ""
 "The domain does not know this server by the name in Host. Connect by the "
 "server's DNS name, as registered in the domain."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3471
+#: rustconn/src/embedded_rdp/connection.rs:3481
 msgid "NLA authentication failed. Check username and password."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3493
+#: rustconn/src/embedded_rdp/connection.rs:3503
 msgid ""
 "Kerberos needs the server's DNS name. Connecting by IP address or through an "
 "SSH tunnel fails."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3496
+#: rustconn/src/embedded_rdp/connection.rs:3506
 msgid ""
 "Kerberos needs the DNS domain, for example EXAMPLE.COM, not the short domain "
 "name."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3917
+#: rustconn/src/embedded_rdp/connection.rs:3927
 msgid "RDP session will open in an external window"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3946
+#: rustconn/src/embedded_rdp/connection.rs:3956
 msgid "Failed to start FreeRDP: {}"
 msgstr ""
 
@@ -11695,127 +11695,127 @@ msgid ""
 "6.7.90 or newer, or set ExtSecurity=0 on the server (FreeRDP issue #13567)."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/mod.rs:465
+#: rustconn/src/embedded_rdp/mod.rs:467
 msgid "Task Manager"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/mod.rs:467
+#: rustconn/src/embedded_rdp/mod.rs:469
 msgid "Registry Editor"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/mod.rs:468
+#: rustconn/src/embedded_rdp/mod.rs:470
 msgid "Device Manager"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/mod.rs:469
+#: rustconn/src/embedded_rdp/mod.rs:471
 msgid "Event Viewer"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/mod.rs:470
+#: rustconn/src/embedded_rdp/mod.rs:472
 msgid "Services"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/mod.rs:471
+#: rustconn/src/embedded_rdp/mod.rs:473
 msgid "Disk Management"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/mod.rs:472
+#: rustconn/src/embedded_rdp/mod.rs:474
 msgid "Resource Monitor"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/mod.rs:473
+#: rustconn/src/embedded_rdp/mod.rs:475
 msgid "Computer Management"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/mod.rs:475
+#: rustconn/src/embedded_rdp/mod.rs:477
 msgid "Auto (Windows tools shown)"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/mod.rs:476
+#: rustconn/src/embedded_rdp/mod.rs:478
 msgid "Windows"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/mod.rs:477
+#: rustconn/src/embedded_rdp/mod.rs:479
 msgid "Linux (hide Windows tools)"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/mod.rs:483 rustconn/src/embedded_rdp/mod.rs:1050
+#: rustconn/src/embedded_rdp/mod.rs:485 rustconn/src/embedded_rdp/mod.rs:1055
 msgid "Shell Launchers"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/mod.rs:487 rustconn/src/embedded_rdp/mod.rs:1045
+#: rustconn/src/embedded_rdp/mod.rs:489 rustconn/src/embedded_rdp/mod.rs:1050
 msgid "PowerShell (Admin)"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/mod.rs:488 rustconn/src/embedded_rdp/mod.rs:1049
+#: rustconn/src/embedded_rdp/mod.rs:490 rustconn/src/embedded_rdp/mod.rs:1054
 msgid "CMD (Admin)"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/mod.rs:698 rustconn/src/embedded_vnc/ui.rs:87
+#: rustconn/src/embedded_rdp/mod.rs:702 rustconn/src/embedded_vnc/ui.rs:89
 #: rustconn/src/split_view/adapter.rs:200 rustconn/src/terminal/config.rs:535
 #: rustconn/src/terminal/session_lifecycle.rs:796
 #: rustconn/src/terminal/spawn.rs:189 rustconn/src/terminal/tab_menu.rs:1388
 msgid "Reconnect"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/mod.rs:700 rustconn/src/embedded_vnc/ui.rs:89
+#: rustconn/src/embedded_rdp/mod.rs:704 rustconn/src/embedded_vnc/ui.rs:91
 #: rustconn/src/terminal/session_lifecycle.rs:798
 #: rustconn/src/terminal/spawn.rs:191
 msgid "Reconnect to this session"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/mod.rs:876
+#: rustconn/src/embedded_rdp/mod.rs:881
 msgid "Enable clipboard sharing to send files to the remote session"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/mod.rs:964
+#: rustconn/src/embedded_rdp/mod.rs:969
 msgid ""
 "{} file(s) copied to the remote clipboard — press Ctrl+V in the session to "
 "paste"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/mod.rs:1043
+#: rustconn/src/embedded_rdp/mod.rs:1048
 msgid "PowerShell"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/mod.rs:1048
+#: rustconn/src/embedded_rdp/mod.rs:1053
 msgid "CMD"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/mod.rs:1139 rustconn/src/embedded_rdp/mod.rs:1210
-#: rustconn/src/embedded_rdp/mod.rs:1596
+#: rustconn/src/embedded_rdp/mod.rs:1144 rustconn/src/embedded_rdp/mod.rs:1215
+#: rustconn/src/embedded_rdp/mod.rs:1601
 msgid "Channel not ready"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/mod.rs:1184 rustconn/src/embedded_rdp/mod.rs:1237
+#: rustconn/src/embedded_rdp/mod.rs:1189 rustconn/src/embedded_rdp/mod.rs:1242
 msgid "Script sent"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/mod.rs:1295 rustconn/src/window/snippets.rs:109
+#: rustconn/src/embedded_rdp/mod.rs:1300 rustconn/src/window/snippets.rs:109
 msgid "Execute Snippet?"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/mod.rs:1302 rustconn/src/window/snippets.rs:111
+#: rustconn/src/embedded_rdp/mod.rs:1307 rustconn/src/window/snippets.rs:111
 msgid ""
 "This runs “{}” in the active session:\n"
 "\n"
 "{}"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/mod.rs:1660
+#: rustconn/src/embedded_rdp/mod.rs:1665
 msgid "Select folder to save files"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/mod.rs:1793
+#: rustconn/src/embedded_rdp/mod.rs:1798
 msgid "Downloading files…"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/mod.rs:2189
+#: rustconn/src/embedded_rdp/mod.rs:2194
 msgid "Connection may have been lost while the computer slept"
 msgstr ""
 
 #: rustconn/src/embedded_rdp/polling_handlers.rs:172
-#: rustconn/src/embedded_vnc/mod.rs:763
+#: rustconn/src/embedded_vnc/mod.rs:773
 msgid "Copy remote clipboard to local"
 msgstr ""
 
@@ -11974,27 +11974,27 @@ msgstr ""
 msgid "Show session toolbar"
 msgstr ""
 
-#: rustconn/src/embedded_vnc/mod.rs:636
+#: rustconn/src/embedded_vnc/mod.rs:646
 msgid ""
 "VNC encryption not supported. Install TigerVNC and enable 'Accept "
 "Certificate'."
 msgstr ""
 
-#: rustconn/src/embedded_vnc/mod.rs:726
+#: rustconn/src/embedded_vnc/mod.rs:736
 msgid "Using external viewer (unsupported encryption)"
 msgstr ""
 
-#: rustconn/src/embedded_vnc/ui.rs:300 rustconn/src/embedded_web/mod.rs:377
+#: rustconn/src/embedded_vnc/ui.rs:341 rustconn/src/embedded_web/mod.rs:377
 #: rustconn/src/embedded_web/mod.rs:608 rustconn/src/session/vnc.rs:102
 #: rustconn/src/session/vnc.rs:450
 msgid "Disconnected"
 msgstr ""
 
-#: rustconn/src/embedded_vnc/ui.rs:303 rustconn/src/session/vnc.rs:339
+#: rustconn/src/embedded_vnc/ui.rs:344 rustconn/src/session/vnc.rs:339
 msgid "Session running in external window"
 msgstr ""
 
-#: rustconn/src/embedded_vnc/ui.rs:306 rustconn/src/session/vnc.rs:193
+#: rustconn/src/embedded_vnc/ui.rs:347 rustconn/src/session/vnc.rs:193
 msgid "Connection error"
 msgstr ""
 

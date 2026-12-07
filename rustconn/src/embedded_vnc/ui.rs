@@ -56,6 +56,8 @@ impl EmbeddedVncWidget {
         let (viewport, viewport_grid) = crate::frame_viewport::FrameViewport::wrap(&drawing_area);
         let overlay = gtk4::Overlay::new();
         overlay.set_child(Some(&viewport_grid));
+        // Before the toolbar revealer, so a revealed toolbar stays above it.
+        let connecting = crate::connecting_overlay::ConnectingOverlay::attach(&overlay);
         overlay.add_overlay(session_toolbar.revealer());
         overlay.set_hexpand(true);
         overlay.set_vexpand(true);
@@ -112,6 +114,7 @@ impl EmbeddedVncWidget {
             session_toolbar,
             drawing_area,
             viewport,
+            connecting,
             cairo_buffer,
             state,
             config: Rc::new(RefCell::new(None)),
@@ -205,11 +208,44 @@ impl EmbeddedVncWidget {
         let is_embedded = self.is_embedded.clone();
         let config = self.config.clone();
         let viewport = self.viewport.clone();
+        let connecting = self.connecting.clone();
 
         self.drawing_area
             .set_draw_func(move |area, cr, width, height| {
                 let current_state = *state.borrow();
                 let embedded = *is_embedded.borrow();
+
+                // The "Connecting to …" card goes with the first frame, a failed
+                // attempt, or the hand-off to an external window. Dismissed from
+                // an idle callback: it changes widgets, which a draw must not.
+                let card_up = connecting.is_armed();
+                let has_frame = {
+                    let buffer = cairo_buffer.borrow();
+                    buffer.width() > 0 && buffer.height() > 0 && buffer.has_data()
+                };
+                let picture_ready = crate::connecting_overlay::picture_ready(
+                    match current_state {
+                        VncConnectionState::Connecting => {
+                            crate::connecting_overlay::Phase::Connecting
+                        }
+                        VncConnectionState::Connected => {
+                            crate::connecting_overlay::Phase::Connected
+                        }
+                        VncConnectionState::Disconnected | VncConnectionState::Error => {
+                            crate::connecting_overlay::Phase::Ended
+                        }
+                    },
+                    embedded,
+                    has_frame,
+                );
+                if card_up && picture_ready {
+                    let connecting = connecting.clone();
+                    let area = area.clone();
+                    glib::idle_add_local_once(move || {
+                        connecting.dismiss();
+                        area.queue_draw();
+                    });
+                }
 
                 if embedded && current_state == VncConnectionState::Connected {
                     // Dark letterbox behind the video. Painted only on this
@@ -250,6 +286,11 @@ impl EmbeddedVncWidget {
                     let (bg, fg) = crate::utils::placeholder_surface_colors();
                     cr.set_source_rgb(bg.0, bg.1, bg.2);
                     let _ = cr.paint();
+
+                    // The Connecting card stands in for the status text.
+                    if card_up && !picture_ready {
+                        return;
+                    }
 
                     cr.select_font_face(
                         "Sans",
