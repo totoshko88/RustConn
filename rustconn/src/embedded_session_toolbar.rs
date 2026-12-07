@@ -498,6 +498,15 @@ impl SessionToolbar {
             }
         });
 
+        // The `.compact` class resizes the buttons, so the bar needs another
+        // layout pass although the viewer kept its width.
+        let weak = Rc::downgrade(self);
+        crate::embedded_toolbar_overflow::watch_compact_class(&self.bar, move || {
+            if let Some(toolbar) = weak.upgrade() {
+                toolbar.relayout();
+            }
+        });
+
         let mut watched: Vec<(Widget, &str)> = self
             .protocol
             .collapse_order()
