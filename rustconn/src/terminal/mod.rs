@@ -77,6 +77,7 @@ pub(crate) use im_focus::keep_input_method_focused;
 use notebook_output::grid_size;
 #[cfg(test)]
 use notebook_output::read_connection_output;
+pub(crate) use split_close::connected_close_dialog;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;

@@ -96,6 +96,27 @@ pub(super) struct SplitCloseHooks {
     confirm_connected: Rc<std::cell::Cell<bool>>,
 }
 
+/// The question before a connected session ends (issue #505), for every
+/// window that can close one: **Cancel** (default and Escape) or **Close Tab**.
+///
+/// It names the session and nothing else: no terminal text, host-key
+/// fingerprint or prompt. The caller connects the answer and presents it.
+pub(crate) fn connected_close_dialog(name: &str) -> adw::AlertDialog {
+    let dialog = adw::AlertDialog::builder()
+        .heading(i18n("Close Connected Tab?"))
+        .body(i18n_f(
+            "'{}' is connected. Closing this tab ends the session.",
+            &[name],
+        ))
+        .build();
+    dialog.add_response("cancel", &i18n("Cancel"));
+    dialog.add_response("close", &i18n("Close Tab"));
+    dialog.set_response_appearance("close", adw::ResponseAppearance::Destructive);
+    dialog.set_default_response(Some("cancel"));
+    dialog.set_close_response("cancel");
+    dialog
+}
+
 impl TerminalNotebook {
     /// Bundles the state the split close confirmation works on.
     pub(super) fn split_close_hooks(&self) -> SplitCloseHooks {
@@ -472,18 +493,7 @@ impl SplitCloseHooks {
             self.tab_view.close_page_finish(page, false);
             return;
         };
-        let dialog = adw::AlertDialog::builder()
-            .heading(i18n("Close Connected Tab?"))
-            .body(i18n_f(
-                "'{}' is connected. Closing this tab ends the session.",
-                &[&self.name(session_id)],
-            ))
-            .build();
-        dialog.add_response("cancel", &i18n("Cancel"));
-        dialog.add_response("close", &i18n("Close Tab"));
-        dialog.set_response_appearance("close", adw::ResponseAppearance::Destructive);
-        dialog.set_default_response(Some("cancel"));
-        dialog.set_close_response("cancel");
+        let dialog = connected_close_dialog(&self.name(session_id));
         let hooks = self.clone();
         let page = page.clone();
         dialog.connect_response(None, move |_, response| {

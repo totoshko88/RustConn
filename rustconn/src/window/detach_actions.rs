@@ -723,6 +723,15 @@ fn wire_group_window(group: &Rc<SessionGroupWindow>, group_id: Uuid, handles: &D
         }
     });
 
+    // A connected session asks before its tab or window closes, by the same
+    // rule and setting as a main-window tab (issue #505), read live.
+    let notebook_asks = handles.notebook.clone();
+    group.set_close_would_ask(move |session_id| {
+        notebook_asks
+            .upgrade()
+            .is_some_and(|notebook| notebook.close_would_ask(session_id))
+    });
+
     let notebook_weight = handles.notebook.clone();
     group.set_session_weight(move |session_id| {
         notebook_weight
@@ -1145,6 +1154,15 @@ fn wire_detached_window_callbacks(detached: &DetachedSessionWindow, handles: &De
         attach_session(&handles_attach, session_id);
     });
 
+    // A connected session asks before its window closes, by the same rule and
+    // setting as a tab (issue #505), read live from the notebook.
+    let notebook_asks = handles.notebook.clone();
+    detached.set_close_would_ask(move |session_id| {
+        notebook_asks
+            .upgrade()
+            .is_some_and(|notebook| notebook.close_would_ask(session_id))
+    });
+
     // The user closing the window ends the session, exactly as closing its tab
     // would. The registry entry goes away on idle, so it is not removed from
     // inside the window's own close handler.
@@ -1241,6 +1259,19 @@ fn install_detached_window_actions(detached: &DetachedSessionWindow, handles: &D
         if let Some(window) = window_close.upgrade()
             && super::terminal_actions::close_visible_dialog(&window)
         {
+            return;
+        }
+        // A connected session asks first: the window's own close request holds
+        // the close and asks, and the answer closes the window once.
+        if let Some(targets) = handles_close.upgrade()
+            && targets
+                .registry
+                .with_window(session_id, DetachedSessionWindow::close_would_ask)
+                == Some(true)
+        {
+            targets
+                .registry
+                .with_window(session_id, DetachedSessionWindow::request_close);
             return;
         }
         close_detached_session(&handles_close, session_id);

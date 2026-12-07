@@ -31,6 +31,9 @@ const DEFAULT_HEIGHT: i32 = 720;
 /// Callback keyed by the session it concerns.
 type SessionCallback = Rc<RefCell<Option<Box<dyn Fn(Uuid)>>>>;
 
+/// Callback asking whether closing a session needs the user's confirmation now.
+type SessionQuery = Rc<RefCell<Option<Box<dyn Fn(Uuid) -> bool>>>>;
+
 /// Callback with no argument (the set of hosted tabs changed).
 type PlainCallback = Rc<RefCell<Option<Box<dyn Fn()>>>>;
 
@@ -418,6 +421,76 @@ const fn split_tab_needs_confirm(sessions_in_tab: usize, leaving: bool, confirme
     sessions_in_tab >= 2 && !leaving && !confirmed
 }
 
+/// Whether closing a one-session tab must be confirmed because the session is
+/// connected (issue #505, pure).
+///
+/// The split question comes first and covers a tab of two or more sessions.
+/// `settled` is true when something already decided the close: the tab is
+/// dropped without teardown, the user already answered, or the window is
+/// closing for good. `session_asks` is the main window's own rule: setting on,
+/// connected, not a local shell.
+const fn connected_tab_needs_confirm(
+    sessions_in_tab: usize,
+    settled: bool,
+    session_asks: bool,
+) -> bool {
+    sessions_in_tab < 2 && !settled && session_asks
+}
+
+/// What closing the window itself does (pure).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum WindowClose {
+    /// End every session and close.
+    Proceed,
+    /// Two or more sessions would end: the existing question.
+    AskAll,
+    /// One connected session would end: the connected-tab question.
+    AskConnected,
+}
+
+/// Decides the window's close request. A window closing for good never asks;
+/// two or more live sessions keep their own question, and a single session asks
+/// only when it is connected and the setting is on (`sole_asks`).
+const fn window_close(closing: bool, live: usize, sole_asks: bool) -> WindowClose {
+    if closing {
+        WindowClose::Proceed
+    } else if live >= 2 {
+        WindowClose::AskAll
+    } else if live == 1 && sole_asks {
+        WindowClose::AskConnected
+    } else {
+        WindowClose::Proceed
+    }
+}
+
+/// Asks `would_ask` about a session, unless the window already knows it ended.
+fn session_asks(
+    would_ask: &SessionQuery,
+    disconnected: &RefCell<HashSet<Uuid>>,
+    session_id: Uuid,
+) -> bool {
+    !disconnected.borrow().contains(&session_id)
+        && would_ask
+            .try_borrow()
+            .ok()
+            .and_then(|query| query.as_ref().map(|ask| ask(session_id)))
+            .unwrap_or(false)
+}
+
+/// Asks before ending one connected session: **Cancel** (default) or
+/// **Close Tab**. The dialog is the main window's own.
+fn ask_end_connected(
+    window: &adw::ApplicationWindow,
+    name: &str,
+    on_answer: impl Fn(bool) + 'static,
+) {
+    let dialog = crate::terminal::connected_close_dialog(name);
+    dialog.connect_response(None, move |_, response| {
+        on_answer(response == "close");
+    });
+    dialog.present(Some(window));
+}
+
 /// Asks before ending sessions: **Cancel** (default) or **Close All Sessions**.
 fn ask_end_sessions(
     window: &adw::ApplicationWindow,
@@ -452,6 +525,9 @@ pub struct SessionGroupWindow {
     confirmed: Rc<RefCell<HashSet<Uuid>>>,
     /// Split tabs with a close question open, so a second click asks nothing.
     asking: Rc<RefCell<HashSet<Uuid>>>,
+    /// Whether closing a session needs confirming now (setting on, connected,
+    /// not a local shell), answered live from the notebook (issue #505).
+    would_ask: SessionQuery,
     /// The two indicator states of a member's tab, so the shared slot can be
     /// recomputed instead of having its writers clobber each other. A member
     /// that leaves the window takes its states with it.
@@ -589,6 +665,7 @@ impl SessionGroupWindow {
             leaving: Rc::new(RefCell::new(Vec::new())),
             confirmed: Rc::new(RefCell::new(HashSet::new())),
             asking: Rc::new(RefCell::new(HashSet::new())),
+            would_ask: Rc::new(RefCell::new(None)),
             disconnected_members: Rc::new(RefCell::new(HashSet::new())),
             view_only_members: Rc::new(RefCell::new(HashSet::new())),
             closing: Rc::new(Cell::new(false)),
@@ -716,6 +793,7 @@ impl SessionGroupWindow {
         let asking = Rc::clone(&self.asking);
         let disconnected = Rc::clone(&self.disconnected_members);
         let view_only = Rc::clone(&self.view_only_members);
+        let would_ask = Rc::clone(&self.would_ask);
         self.tab_view.connect_close_page(move |tab_view, page| {
             let session = Self::session_of(&members.borrow(), page);
             if let Some(session_id) = session {
@@ -756,6 +834,29 @@ impl SessionGroupWindow {
                         let (tab_view, page) = (tab_view.clone(), page.clone());
                         let (confirmed, asking) = (Rc::clone(&confirmed), Rc::clone(&asking));
                         ask_end_sessions(&window, &heading, &body, move |close| {
+                            asking.borrow_mut().remove(&session_id);
+                            if close {
+                                confirmed.borrow_mut().insert(session_id);
+                                tab_view.close_page(&page);
+                            }
+                        });
+                    }
+                    return glib::Propagation::Stop;
+                }
+                // A connected session asks before its tab goes (issue #505).
+                // Nothing has been torn down yet; the answer comes back through
+                // this handler as a confirmed close.
+                if connected_tab_needs_confirm(
+                    sessions_in_tab,
+                    leaving.borrow().contains(&session_id) || was_confirmed || closing.get(),
+                    session_asks(&would_ask, &disconnected, session_id),
+                ) && let Some(window) = window.upgrade()
+                {
+                    tab_view.close_page_finish(page, false);
+                    if asking.borrow_mut().insert(session_id) {
+                        let (tab_view, page) = (tab_view.clone(), page.clone());
+                        let (confirmed, asking) = (Rc::clone(&confirmed), Rc::clone(&asking));
+                        ask_end_connected(&window, &page.title(), move |close| {
                             asking.borrow_mut().remove(&session_id);
                             if close {
                                 confirmed.borrow_mut().insert(session_id);
@@ -815,11 +916,38 @@ impl SessionGroupWindow {
         let weight = Rc::clone(&self.session_weight);
         let disconnected = Rc::clone(&self.disconnected_members);
         let view_only = Rc::clone(&self.view_only_members);
+        let would_ask = Rc::clone(&self.would_ask);
         self.window.connect_close_request(move |window| {
             let live = live_sessions(members.borrow().keys().copied(), |id| {
                 weight.borrow().as_ref().map_or(1, |weigh| weigh(id))
             });
-            if !closing.get() && live >= 2 {
+            let sole = if live == 1 {
+                members.borrow().keys().next().copied()
+            } else {
+                None
+            };
+            let sole_asks = sole.is_some_and(|id| session_asks(&would_ask, &disconnected, id));
+            let question = window_close(closing.get(), live, sole_asks);
+            if question == WindowClose::AskConnected
+                && let Some(session_id) = sole
+            {
+                let name = members
+                    .borrow()
+                    .get(&session_id)
+                    .map(|member| member.page.title().to_string())
+                    .unwrap_or_default();
+                let window_weak = window.downgrade();
+                let closing = Rc::clone(&closing);
+                ask_end_connected(window, &name, move |close| {
+                    if close && let Some(window) = window_weak.upgrade() {
+                        // Set before closing, so the request goes through.
+                        closing.set(true);
+                        window.close();
+                    }
+                });
+                return glib::Propagation::Stop;
+            }
+            if question == WindowClose::AskAll {
                 let window_weak = window.downgrade();
                 let closing = Rc::clone(&closing);
                 ask_end_sessions(
@@ -1241,6 +1369,16 @@ impl SessionGroupWindow {
         *self.on_close.borrow_mut() = Some(Box::new(callback));
     }
 
+    /// Sets how the window learns whether closing a session needs confirming
+    /// (issue #505). Read at every close, so a settings change applies to a
+    /// window that is already open.
+    pub fn set_close_would_ask<F>(&self, query: F)
+    where
+        F: Fn(Uuid) -> bool + 'static,
+    {
+        *self.would_ask.borrow_mut() = Some(Box::new(query));
+    }
+
     /// Sets how many sessions a tab holds, so a moved split counts its panes.
     pub fn set_session_weight<F>(&self, weight: F)
     where
@@ -1340,6 +1478,47 @@ impl SessionGroupWindow {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A one-session tab asks only when the session is connected and nothing
+    /// else has settled the close; a split tab keeps its own question.
+    #[test]
+    fn a_connected_tab_asks_unless_something_settled_the_close() {
+        assert!(connected_tab_needs_confirm(1, false, true));
+        assert!(connected_tab_needs_confirm(0, false, true));
+        // Not connected, or the setting is off: the rule says no.
+        assert!(!connected_tab_needs_confirm(1, false, false));
+        // Dropped without teardown, already answered, or window closing.
+        assert!(!connected_tab_needs_confirm(1, true, true));
+        // A split tab is covered by the split question, not asked twice.
+        assert!(!connected_tab_needs_confirm(2, false, true));
+    }
+
+    /// The window keeps its two-or-more question, asks the connected question
+    /// only for a single connected session, and never asks while closing.
+    #[test]
+    fn the_window_close_picks_one_question() {
+        assert_eq!(window_close(false, 2, true), WindowClose::AskAll);
+        assert_eq!(window_close(false, 2, false), WindowClose::AskAll);
+        assert_eq!(window_close(false, 1, true), WindowClose::AskConnected);
+        assert_eq!(window_close(false, 1, false), WindowClose::Proceed);
+        assert_eq!(window_close(false, 0, true), WindowClose::Proceed);
+        for live in 0..4 {
+            assert_eq!(window_close(true, live, true), WindowClose::Proceed);
+        }
+    }
+
+    /// A session the window knows ended never asks, whatever the query says.
+    #[test]
+    fn a_session_the_window_marked_disconnected_never_asks() {
+        let would_ask: SessionQuery = Rc::new(RefCell::new(Some(Box::new(|_| true))));
+        let disconnected = RefCell::new(HashSet::new());
+        let id = Uuid::from_u128(1);
+        assert!(session_asks(&would_ask, &disconnected, id));
+        disconnected.borrow_mut().insert(id);
+        assert!(!session_asks(&would_ask, &disconnected, id));
+        let none: SessionQuery = Rc::new(RefCell::new(None));
+        assert!(!session_asks(&none, &RefCell::new(HashSet::new()), id));
+    }
 
     fn leaves_of(count: usize) -> Vec<usize> {
         let plan = balanced_split_plan(1280.0, 720.0, count - 1);
@@ -1592,5 +1771,115 @@ mod tests {
             !remembered(closed),
             "a closed tab must leave no state behind"
         );
+    }
+
+    /// Builds a group window whose sessions ask while `asks` is true, and
+    /// counts how often a session is ended.
+    fn group_that_asks(id: &str, asks: &Rc<Cell<bool>>) -> (Rc<SessionGroupWindow>, Rc<Cell<u32>>) {
+        let app = adw::Application::builder()
+            .application_id(format!("io.github.totoshko88.RustConn.Test.{id}"))
+            .flags(gio::ApplicationFlags::NON_UNIQUE)
+            .build();
+        let _ = app.register(None::<&gio::Cancellable>);
+        let group = SessionGroupWindow::new(&app, "");
+        let asks = Rc::clone(asks);
+        group.set_close_would_ask(move |_| asks.get());
+        let ended = Rc::new(Cell::new(0));
+        let counter = Rc::clone(&ended);
+        group.set_on_close(move |_| counter.set(counter.get() + 1));
+        (group, ended)
+    }
+
+    fn add_member(group: &SessionGroupWindow, n: u128) -> Uuid {
+        let id = Uuid::from_u128(n);
+        group.add_session(
+            id,
+            Uuid::from_u128(9),
+            "host",
+            "ssh",
+            "",
+            &gtk4::Box::new(gtk4::Orientation::Vertical, 0),
+        );
+        id
+    }
+
+    /// Closing a connected tab (X, middle click and Ctrl+W all end in
+    /// `close-page`) is held for the answer; a confirmed close ends the session
+    /// once; the setting off, or a disconnected tab, closes at once.
+    #[test]
+    #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
+    fn a_connected_group_tab_is_held_until_answered() {
+        if adw::init().is_err() {
+            return;
+        }
+        let asks = Rc::new(Cell::new(true));
+        let (group, ended) = group_that_asks("GroupConnectedTab", &asks);
+        let (a, b, c) = (
+            add_member(&group, 1),
+            add_member(&group, 2),
+            add_member(&group, 3),
+        );
+
+        // Ctrl+W on the selected, connected tab: held, nothing ended.
+        group.present_session(a);
+        group.close_selected();
+        assert!(group.contains(a), "a connected tab waits for the answer");
+        assert!(group.asking.borrow().contains(&a));
+        assert_eq!(ended.get(), 0);
+
+        // A second request while the question is open opens no second dialog.
+        group.close_selected();
+        assert_eq!(group.asking.borrow().len(), 1);
+
+        // The answer "Close" marks the close confirmed and closes once.
+        group.asking.borrow_mut().remove(&a);
+        group.confirmed.borrow_mut().insert(a);
+        let page = group
+            .members
+            .borrow()
+            .get(&a)
+            .map(|m| m.page.clone())
+            .unwrap();
+        group.tab_view().close_page(&page);
+        assert!(!group.contains(a));
+        assert_eq!(ended.get(), 1, "the session ends exactly once");
+
+        // The window knows b ended: no question.
+        assert!(group.set_session_disconnected(b, true));
+        group.present_session(b);
+        group.close_selected();
+        assert!(!group.contains(b));
+
+        // The setting turned off while the window is open applies at once.
+        asks.set(false);
+        group.present_session(c);
+        group.close_selected();
+        assert!(!group.contains(c));
+        assert_eq!(ended.get(), 3);
+    }
+
+    /// Closing the window of a single connected session asks; the answer, not
+    /// the request, ends the session. A window with a moved-away tab and the
+    /// application's own close never ask.
+    #[test]
+    #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
+    fn closing_a_group_window_with_one_connected_session_asks() {
+        if adw::init().is_err() {
+            return;
+        }
+        let asks = Rc::new(Cell::new(true));
+        let (group, ended) = group_that_asks("GroupConnectedWindow", &asks);
+        let a = add_member(&group, 1);
+
+        group.window().close();
+        assert!(group.contains(a), "the window request is held");
+        assert_eq!(ended.get(), 0);
+        assert!(!group.closing.get());
+
+        // Confirmed: the answer sets `closing` and closes the window once.
+        group.closing.set(true);
+        group.window().close();
+        assert_eq!(ended.get(), 1);
+        assert!(!group.contains(a));
     }
 }
