@@ -443,6 +443,9 @@ impl SessionToolbar {
         }
         toolbar.bar.append(&toolbar.more_button);
         toolbar.set_windows_tools_visible(true);
+        // Starts disconnected: the button is sensitive until told otherwise,
+        // and a viewer only calls set_connected when the state changes.
+        toolbar.update_ctrl_alt_del();
         toolbar
     }
 
@@ -1163,6 +1166,8 @@ mod tests {
         assert!(!toolbar.actions.is_action_enabled("copy"));
         toolbar.copy_button().set_sensitive(true);
         assert!(toolbar.actions.is_action_enabled("copy"));
+        // A disabled action ignores activation, and Ctrl+Alt+Del needs a session.
+        toolbar.set_connected(true);
         for name in ["copy", "paste", "ctrl-alt-del", "fit-resolution"] {
             toolbar.actions.activate_action(name, None);
         }
