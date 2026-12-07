@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **A session tab can copy its connection's fields again** — right-clicking a tab in the main window, or a tab of a tabbed detached window, now offers **Copy ▸** with exactly the entries the sidebar's copy menu shows for that tab's saved connection: Host, Port (with the number in the label), Address, Username, Password, SSH Command and the connection's custom properties, the secrets still cleared from the clipboard after 30 seconds. The menu is built from the tab's own connection id, so it follows the right-clicked tab rather than the sidebar selection, and a tab with nothing to copy (Welcome, a local shell, a quick connection) keeps **Edit Connection…** and **Duplicate Tab** but shows no empty submenu. **Ctrl+Alt+C** (rebindable in **Settings → Interface → Keyboard Shortcuts**) copies the active tab's `host:port` without opening the menu — the focused pane in a split — and does nothing on a tab with no saved connection or no address (Web), which keeps the shortcut from adding a new message for a case the menu already explains. The same shortcut works in a detached session window and copies that window's connection; a detached window's own **Copy** still copies selected terminal text.
+
 ## [0.27.1] - 2026-12-06
 ### Fixed
 - **An SFTP tab in Midnight Commander turns green as soon as mc's panels are up** — the check read the terminal viewport, which on mc's alternate screen never held the key bar, so the state only changed at the 30 s fallback. It now reads mc's own output stream (escape sequences removed) and also orders what it sees: a prompt counts only when it came after the last panel redraw, so a file named like a prompt cannot hold the state back. (`rustconn/src/window/mc_launch.rs`)
