@@ -6,7 +6,7 @@
 #
 
 Name:           rustconn
-Version:        0.27.0
+Version:        0.27.1
 Release:        0
 # rpmlint caps Summary at 79 characters (summary-too-long, badness 200); the
 # protocol list belongs in %%description, which has room for all of it. Kept in
@@ -395,6 +395,11 @@ done
 %{_datadir}/icons/hicolor/*/apps/io.github.totoshko88.RustConn.*
 
 %changelog
+* Mon Dec 07 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.1-0
+- Version bump to 0.27.1
+- Fixed: Send Ctrl+Alt+Del stays off until the embedded RDP or VNC session is connected; the embedded session toolbar relays out as soon as the window turns compact; a telnet session the server closes is no longer reconnected every minute; leaving View Only restores each RDP/VNC input action to the state it had; an SFTP connection opened in Midnight Commander shows connected only once mc's panels are up; a screen reader announces the session bar's status text; the Web toolbar's menu button matches the RDP and VNC one and its revealed toolbar no longer blocks clicks beside its buttons (PR #489, @asgitcode-tech); automation rules match on colored prompts (@asgitcode-tech)
+- Changed: CI actions cargo-deny-action 2.1.1 -> 2.1.5 and install-nix-action 31 -> 32; the GUI smoke job runs without a session bus
+- Dependencies: serde_json 1.0.154 -> 1.0.156, ctutils 0.4.8 -> 0.4.9; no advisories reported by cargo deny
 * Sun Dec 06 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.0-0
 - Version bump to 0.27.0
 - Added: telnet://, vnc:// and rdp:// links open Quick Connect with the protocol, host, port and user name filled in (#487); Settings > Components marks the downloads that are not checked against a SHA256 hash; managed CLI installs on native Linux (Teleport, Boundary, Hoop.dev, Bitwarden CLI, Proton Pass CLI, kubectl, and TigerVNC on x86_64); rustconn-core gains a component registry and shell_escape::try_escape_path; rustconn-cli add --print-id, group delete --cascade [--force] and test --group

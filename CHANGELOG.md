@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.27.1] - 2026-12-07
 ### Fixed
 - **Send Ctrl+Alt+Del is off until the embedded RDP or VNC session is connected** — the More menu item was active while the session was still connecting; a click did nothing useful. It now becomes available when the viewer reports Connected and goes off again on disconnect or error, as before. (`rustconn/src/embedded_session_toolbar.rs`, `rustconn/src/embedded_rdp/mod.rs`, `rustconn/src/embedded_vnc/mod.rs`)
 - **The embedded session toolbar relays out as soon as the window turns compact** — toggling compact mode (or auto-compact engaging) resizes the toolbar buttons, but the RDP/VNC bar kept the layout it had worked out for the old size, with buttons clipped or folded needlessly, until the window was next resized. The RDP and VNC bar and the Web toolbar overflow now re-measure when the window gains or loses the `.compact` or `.compact-manual` class. (`rustconn/src/embedded_toolbar_overflow.rs`, `rustconn/src/embedded_session_toolbar.rs`)
@@ -16,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The embedded Web toolbar's menu button matches the RDP and VNC one** — it showed the hamburger icon and the tooltip "Menu"; it now shows the same "more" icon with the tooltip "More actions" as the session toolbar, and the bar uses the same spacing and margin (6 px). (`rustconn/src/embedded_web/navigation.rs`)
 - **The embedded Web viewer's revealed toolbar no longer blocks clicks beside its buttons — contributed by @asgitcode-tech (PR #489)** — the revealer hosting the floating Web navigation toolbar expanded to the full viewer width, and GtkRevealer allocates its child across that width, so the revealed bar spanned the whole viewer and its background swallowed clicks over the entire strip. The revealer now hugs the toolbar and sits on the side of the session toolbar position setting (top centre by default), like the RDP and VNC session toolbars since 0.27.0: clicks on the empty parts of the top edge reach the web content. (`rustconn/src/embedded_web/mod.rs`, `rustconn/src/embedded_toolbar_overflow.rs`, `rustconn/src/embedded_session_toolbar.rs`)
 - **Automation rules match on colored prompts — contributed by @asgitcode-tech** — expect rules against a prompt that colors its text (Clink 1.9 on cmd.exe, colored zsh/bash prompts) never fired on a literal trigger like `pearluser`, because the terminal text the matcher reads interleaves ANSI escape sequences with the words; only an all-matching `.*` pattern got through. Matching now runs on plain text — ANSI escape sequences are stripped from the terminal text before the patterns run — and the Automation tab's Pattern Tester strips pasted text the same way, so what it tells you matches what the live session does. (`rustconn-core/src/automation/expect.rs`, `rustconn/src/automation.rs`, `rustconn/src/dialogs/connection/dialog/rows.rs`)
+
+### Changed
+- **cargo-deny action 2.1.1 → 2.1.5** and **cachix/install-nix-action 31 → 32** (`.github/workflows/`); the GUI smoke job installs `gdb`, runs without a session bus, and a Linux-only test no longer fails there. The RUSTSEC-2023-0071 (`rsa`) ignore was re-reviewed as of 2026-12-07 and stays: `picky`, `sspi` and `winscard` still pin `rsa =0.10.0-rc.18`. (`deny.toml`, `.cargo/audit.toml`)
+
+### Dependencies
+- **serde_json 1.0.154 → 1.0.156** and **ctutils 0.4.8 → 0.4.9** (`Cargo.lock`); `windows-link` and `windows-sys` 0.101 are added to the lockfile for Windows targets, so `windows-link` joins `scripts/dup-deps-baseline.txt` (a second version on Windows only). `cargo deny check advisories` reports no advisory. CLI downloads (kubectl, Tailscale, Teleport, Boundary, Hoop.dev, Bitwarden CLI, 1Password CLI, TigerVNC) are current.
 
 ## [0.27.0] - 2026-12-06
 ### Added
