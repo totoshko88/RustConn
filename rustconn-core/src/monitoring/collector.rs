@@ -271,7 +271,9 @@ where
                                         .await;
                                 }
                                 Err(MonitoringError::UnsupportedOs) => {
-                                    tracing::warn!(
+                                    // Expected for a Windows or BSD host: not
+                                    // a fault, so not a warning.
+                                    tracing::info!(
                                         "Remote host OS not supported \
                                          for monitoring, stopping"
                                     );

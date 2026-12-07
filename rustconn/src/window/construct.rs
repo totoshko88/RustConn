@@ -1142,7 +1142,7 @@ impl MainWindow {
                         false,
                     );
                     // R3.2/4.4: record the end exactly once; skip if there is no
-                    // start entry and log a warning (R3.5). A failed borrow is
+                    // start entry (R3.5). A failed borrow is
                     // logged and does not interrupt the session (R3.4).
                     if let Some(entry_id) = history_entry_id {
                         if let Ok(mut state_mut) = state_ended.try_borrow_mut() {
@@ -1154,7 +1154,9 @@ impl MainWindow {
                             );
                         }
                     } else {
-                        tracing::warn!(
+                        // A browser opened through a tunnel is tracked without
+                        // a history entry, so this is an ordinary end.
+                        tracing::debug!(
                             %connection_id,
                             "External session ended without a history start entry; skipping record_connection_end"
                         );

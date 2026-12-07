@@ -182,16 +182,23 @@ impl TerminalNotebook {
     ///
     /// Runs on the GTK main thread for as long as the relay lives; when the
     /// relay is dropped the stream ends and this loop finishes on its own.
+    ///
+    /// The returned receiver reports `is_closed()` once the loop has fed the
+    /// last chunk to the terminal: [`super::watch_child_exit`] waits for it, so
+    /// the exit handler reads a screen that holds the child's final line.
     pub(super) fn deliver_output_to(
         &self,
         session_id: Uuid,
         terminal: &Terminal,
         output: pty_relay::OutputStream,
-    ) {
+    ) -> async_channel::Receiver<()> {
         let hold = selection_hold::SelectionHold::attach(terminal);
         let terminal = terminal.downgrade();
         let observers = Rc::clone(&self.output_observers);
+        let (drained_tx, drained_rx) = async_channel::bounded::<()>(1);
         glib::spawn_future_local(async move {
+            // Dropped when the loop ends, which closes `drained_rx`.
+            let _drained = drained_tx;
             // One filter per stream, because it has to remember a sequence split
             // across a chunk boundary and its state belongs to exactly one PTY.
             let mut osc52_filter = osc52::Osc52Filter::default();
@@ -255,6 +262,7 @@ impl TerminalNotebook {
                 }
             }
         });
+        drained_rx
     }
 
     /// Sends whatever the terminal reports as input to the session's PTY.

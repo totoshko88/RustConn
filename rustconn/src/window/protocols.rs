@@ -347,6 +347,37 @@ fn login_autofill_for(
     }
 }
 
+/// Types the stored password at the prompt of the OpenSSH that `mosh` runs.
+///
+/// `mosh` starts `ssh` itself to launch `mosh-server`, and that `ssh` asks for
+/// the password in the terminal as `(user@host) Password:`; no askpass helper
+/// is wired in, so without this the stored password is never used. The account
+/// name travels in the command line, so only the password is typed. Does
+/// nothing when no password was resolved (key or agent login).
+fn install_mosh_autofill(
+    state: &SharedAppState,
+    notebook: &SharedNotebook,
+    session_id: Uuid,
+    connection_id: Uuid,
+    conn: &rustconn_core::Connection,
+) {
+    let automation = resolve_automation_for_connection(state, conn);
+    prompt_autofill::install_login_autofill(
+        notebook,
+        session_id,
+        prompt_autofill::LoginAutofill {
+            username: None,
+            password: cached_connection_password(state, connection_id),
+            matcher: rustconn_core::LoginPromptMatcher::new(
+                None,
+                automation.password_prompt.as_deref(),
+            ),
+            protocol: "mosh",
+            deadline_secs: automation.login_timeout_secs,
+        },
+    );
+}
+
 /// Environment variable carrying the connection password to a Custom Command.
 ///
 /// `${password}` in the template expands to a shell reference to this variable
@@ -2365,6 +2396,7 @@ pub fn reconnect_generic_vte_in_place(
             // Mosh uses direct exec (no shell wrapper needed)
             let argv: Vec<&str> = command.iter().map(String::as_str).collect();
             notebook.spawn_command(session_id, &argv, None, None, None);
+            install_mosh_autofill(state, notebook, session_id, connection_id, &conn);
         }
         _ => {
             tracing::warn!("Unsupported protocol for generic VTE reconnect");
@@ -3721,6 +3753,7 @@ fn start_mosh_connection_internal(
     // Spawn mosh — uses exec (no shell wrapper needed)
     let argv: Vec<&str> = command.iter().map(String::as_str).collect();
     notebook.spawn_command(session_id, &argv, None, None, None);
+    install_mosh_autofill(state, notebook, session_id, connection_id, conn);
     // --- Status detection: mark the sidebar "connected" once the client is
     // established (mosh-client takes over the alternate screen,
     // which `connection_established` counts as established), as the Telnet connect and every in-place reconnect already

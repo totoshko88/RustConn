@@ -3100,6 +3100,13 @@ Open Settings → Connection → Media Codecs to re-download it.",
             );
         }
 
+        // A server with only Standard RDP Security (xrdp) ends the session
+        // when FreeRDP asks it to resize, so the fallback must not ask.
+        if rustconn_core::rdp_client::is_standard_security_only(msg)
+            && let Some(ref mut config) = *ctx.fallback_config.borrow_mut()
+        {
+            Self::pin_fallback_to_fixed_size(config);
+        }
         Self::prepare_freerdp_fallback(ctx);
 
         if class.requires_explicit_consent() {
@@ -3129,13 +3136,22 @@ Open Settings → Connection → Media Codecs to re-download it.",
         // KRdp — issue #366). None lets FreeRDP negotiate bpp with the server,
         // which is what the working `xfreerdp … /sec:tls` command does.
         config.color_depth = None;
-        // Open a resizable window instead of `/size:100%`. FitScreen emits
-        // `/size:100%`, which opens a fixed monitor-sized window the user
-        // cannot resize; this external fallback is a standalone window, so a
-        // Custom start size with `/smart-sizing` opens a smaller resizable
-        // window whose content scales to fit (issue #366 — confirmed against
-        // KRdp, where `/dynamic-resolution` left the content not fitting).
-        // smart_sizing and dynamic_resolution are mutually exclusive (#341).
+        Self::pin_fallback_to_fixed_size(config);
+    }
+    /// Opens an external-FreeRDP fallback as a fixed-size window that scales
+    /// its content, so the server is never asked to resize the desktop.
+    ///
+    /// FitScreen emits `/size:100%`, a monitor-sized window the user cannot
+    /// resize; a Custom start size with `/smart-sizing` opens a smaller
+    /// resizable window whose content scales to fit (issue #366, KRdp, where
+    /// `/dynamic-resolution` left the content not fitting). xrdp with
+    /// Standard RDP Security drops the session on a resize: it answers the
+    /// first `/dynamic-resolution` layout with a deactivate-reactivate whose
+    /// finalization FreeRDP 3 rejects (`FINALIZATION_CLIENT_SYNC`, "expected
+    /// FINALIZE_SC_SYNCHRONIZE_PDU"), right after the sign-in. smart_sizing and
+    /// dynamic_resolution are mutually exclusive (#341).
+    #[cfg(feature = "rdp-embedded")]
+    fn pin_fallback_to_fixed_size(config: &mut RdpConfig) {
         config.external_display_mode = rustconn_core::models::RdpDisplayMode::Custom;
         config.external_resolution = Some(rustconn_core::models::Resolution::new(1280, 800));
         config.dynamic_resolution = false;
@@ -4185,6 +4201,27 @@ mod tests {
         let mut config = RdpConfig::new("rdp.example.com");
         change(&mut config);
         config
+    }
+
+    /// The xrdp connection that dropped after sign-in: Fit Screen and dynamic
+    /// resolution. The legacy-security fallback must open a fixed window that
+    /// scales instead, so FreeRDP never asks xrdp to resize.
+    #[cfg(feature = "rdp-embedded")]
+    #[test]
+    fn the_fixed_size_fallback_never_asks_the_server_to_resize() {
+        let mut config = config_with(|c| {
+            c.external_display_mode = rustconn_core::models::RdpDisplayMode::FitScreen;
+            c.dynamic_resolution = true;
+            c.smart_sizing = false;
+        });
+        super::super::EmbeddedRdpWidget::pin_fallback_to_fixed_size(&mut config);
+        assert!(!config.dynamic_resolution);
+        assert!(config.smart_sizing);
+        assert_eq!(
+            config.external_display_mode,
+            rustconn_core::models::RdpDisplayMode::Custom
+        );
+        assert!(config.external_resolution.is_some());
     }
 
     /// The reporter's connection: security layer TLS, no TLS level set. The

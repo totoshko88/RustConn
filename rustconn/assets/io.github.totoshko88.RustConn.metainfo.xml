@@ -121,13 +121,16 @@
     <release version="0.27.1" date="2026-12-07">
       <url>https://github.com/totoshko88/RustConn/releases/tag/v0.27.1</url>
       <description>
-        <p>Version 0.27.1 - embedded toolbar, Midnight Commander and automation fixes:</p>
+        <p>Version 0.27.1 - fixes for xrdp, Mosh, Telnet, Midnight Commander and the session toolbars:</p>
         <ul>
           <li>Send Ctrl+Alt+Del stays off until the embedded RDP or VNC session is connected, and the session toolbar relays out when the window turns compact.</li>
           <li>Leaving View Only restores each RDP/VNC input action to the state it had, and a screen reader announces the session bar's status text.</li>
           <li>The Web toolbar's menu button matches the RDP and VNC one, and its revealed toolbar no longer blocks clicks beside its buttons.</li>
+          <li>An xrdp session opened in the external RDP client no longer drops right after sign-in.</li>
           <li>An SFTP connection opened in Midnight Commander shows connected only once mc's panels are up.</li>
+          <li>A stored password is typed at a Mosh connection's password prompt.</li>
           <li>A telnet session the server closes is no longer reconnected every minute.</li>
+          <li>Remote monitoring stops at once on a host it cannot read, such as Windows.</li>
           <li>Automation rules match on colored prompts.</li>
         </ul>
       </description>

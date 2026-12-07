@@ -6424,14 +6424,14 @@
     {
         "type": "archive",
         "archive-type": "tar-gzip",
-        "url": "https://static.crates.io/crates/serde_json/serde_json-1.0.156.crate",
-        "sha256": "5ff6772e1658675ee7446b4443a9723add91340a1081c4e31432767c910f7cc3",
-        "dest": "cargo/vendor/serde_json-1.0.156"
+        "url": "https://static.crates.io/crates/serde_json/serde_json-1.0.157.crate",
+        "sha256": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc",
+        "dest": "cargo/vendor/serde_json-1.0.157"
     },
     {
         "type": "inline",
-        "contents": "{\"package\": \"5ff6772e1658675ee7446b4443a9723add91340a1081c4e31432767c910f7cc3\", \"files\": {}}",
-        "dest": "cargo/vendor/serde_json-1.0.156",
+        "contents": "{\"package\": \"debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc\", \"files\": {}}",
+        "dest": "cargo/vendor/serde_json-1.0.157",
         "dest-filename": ".cargo-checksum.json"
     },
     {

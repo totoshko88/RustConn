@@ -73,17 +73,50 @@ impl Drop for ChildCleanup {
 /// the same guard before returning. VTE does not emit this signal for a child
 /// it did not spawn; the GLib watch also performs `waitpid`, which is why
 /// [`pty_spawn::spawn_on_pty`] deliberately leaks its `Child` handle.
-pub(super) fn watch_child_exit(terminal: &Terminal, pid: u32, cleanup: ChildCleanup) {
+///
+/// The signal waits until `drained` is closed, that is until the output loop
+/// has fed the child's last bytes to the terminal, or [`DRAIN_LIMIT`] passes.
+/// `waitpid` returns before the PTY reader thread has read the final write,
+/// so an immediate signal let the exit handler read a screen without the
+/// child's last line (telnet's "Connection closed by foreign host.").
+pub(super) fn watch_child_exit(
+    terminal: &Terminal,
+    pid: u32,
+    cleanup: ChildCleanup,
+    drained: async_channel::Receiver<()>,
+) {
     let terminal = terminal.downgrade();
     let mut cleanup = Some(cleanup);
     glib::child_watch_add_local(glib::Pid(pid as i32), move |_pid, status| {
         tracing::debug!(status, pid, "Session child exited");
-        if let Some(terminal) = terminal.upgrade() {
-            terminal.emit_by_name::<()>("child-exited", &[&status]);
-        }
-        drop(cleanup.take());
+        let terminal = terminal.clone();
+        let mut cleanup = cleanup.take();
+        let drained = drained.clone();
+        let started = std::time::Instant::now();
+        // ponytail: polls every 10 ms for at most DRAIN_LIMIT; a background
+        // process that keeps the PTY open only delays the signal that long.
+        glib::timeout_add_local(DRAIN_POLL, move || {
+            if !drained.is_closed() && started.elapsed() < DRAIN_LIMIT {
+                return glib::ControlFlow::Continue;
+            }
+            if let Some(terminal) = terminal.upgrade() {
+                terminal.emit_by_name::<()>("child-exited", &[&status]);
+            }
+            drop(cleanup.take());
+            glib::ControlFlow::Break
+        });
     });
 }
+
+/// How often [`watch_child_exit`] checks whether the output has drained.
+const DRAIN_POLL: std::time::Duration = std::time::Duration::from_millis(10);
+
+/// Longest [`watch_child_exit`] holds `child-exited` back for the output.
+///
+/// The reader ends on the PTY's EIO, a few milliseconds after the exit; a
+/// process the child left running in the background holds the PTY open, and
+/// the session must still end then.
+const DRAIN_LIMIT: std::time::Duration = std::time::Duration::from_millis(500);
 
 /// Assembles the complete environment for a session's child process.
 ///
