@@ -637,6 +637,8 @@ pub fn elevated_credentials_rules(
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
     /// A colored prompt (Clink/cmd, ANSI escapes interleaved with the text)
     /// matches a literal trigger: matching runs on plain text.
     #[test]
@@ -673,8 +675,6 @@ mod tests {
         );
         assert!(engine.match_line("unrelated output").is_none());
     }
-
-    use super::*;
 
     /// A "Sudo Password" rule saved before 0.26.6 carries the English-only
     /// pattern; read back, it answers the localised prompts too.
