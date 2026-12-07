@@ -242,7 +242,8 @@ pub(crate) struct SessionToolbar {
     input_groups: RefCell<Vec<InputGroup>>,
     view_only: Cell<bool>,
     /// Whether the session is connected; Send Ctrl+Alt+Del needs both this
-    /// and View Only off.
+    /// and View Only off. False until the viewer reports `Connected`, so the
+    /// action stays off while the session is still connecting.
     connected: Cell<bool>,
     collapsed: Cell<usize>,
     last_width: Cell<i32>,
@@ -431,7 +432,7 @@ impl SessionToolbar {
             admin_menu: gio::Menu::new(),
             input_groups: RefCell::new(Vec::new()),
             view_only: Cell::new(false),
-            connected: Cell::new(true),
+            connected: Cell::new(false),
             collapsed: Cell::new(0),
             last_width: Cell::new(0),
         });
@@ -562,8 +563,8 @@ impl SessionToolbar {
         }
     }
 
-    /// Mirrors the connection state: Send Ctrl+Alt+Del goes insensitive while
-    /// the session is disconnected, as the old bar hid its button then.
+    /// Mirrors the connection state: Send Ctrl+Alt+Del is insensitive until
+    /// the session is connected, and again once it is disconnected.
     ///
     /// Presentation only, like [`set_view_only`](Self::set_view_only).
     pub(crate) fn set_connected(&self, connected: bool) {
@@ -1050,6 +1051,7 @@ mod tests {
             .lookup_action("ctrl-alt-del")
             .expect("the menu's Ctrl+Alt+Del action exists");
         let reason = i18n("Unavailable while View Only is on");
+        toolbar.set_connected(true);
 
         toolbar.set_view_only(true);
         assert!(!toolbar.paste_button().is_sensitive());
@@ -1101,8 +1103,11 @@ mod tests {
             return;
         }
         let toolbar = SessionToolbar::vnc();
-        assert!(toolbar.menu_action_enabled("session-toolbar.ctrl-alt-del"));
+        // Off from the start: the session is still connecting.
+        assert!(!toolbar.menu_action_enabled("session-toolbar.ctrl-alt-del"));
 
+        toolbar.set_connected(true);
+        assert!(toolbar.menu_action_enabled("session-toolbar.ctrl-alt-del"));
         toolbar.set_connected(false);
         assert!(!toolbar.menu_action_enabled("session-toolbar.ctrl-alt-del"));
         // Leaving View Only while disconnected does not re-enable it.
