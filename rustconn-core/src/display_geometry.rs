@@ -109,6 +109,69 @@ pub fn desktop_request_for_area(
     }
 }
 
+/// Smallest desktop an embedded VNC viewer asks for.
+pub const VNC_MIN_WIDTH: u32 = 320;
+/// See [`VNC_MIN_WIDTH`].
+pub const VNC_MIN_HEIGHT: u32 = 240;
+/// vnc-rs refuses larger framebuffers (`limits::MAX_DIMENSION`).
+pub const VNC_MAX_SIDE: u32 = 8192;
+/// vnc-rs refuses larger framebuffers (`limits::MAX_PIXELS`).
+pub const VNC_MAX_PIXELS: u64 = 8_294_400;
+
+/// Minimum change in a viewer's *logical* (CSS) size, in pixels, before a settled
+/// resize issues a new remote-size request.
+///
+/// A size change can nudge the widget's allocation by a few pixels (toolbar
+/// reflow, tab re-measure). Without this dead zone that nudge reads as a fresh
+/// resize and requests another size, which nudges again: an endless ping-pong.
+/// Shared by the RDP and VNC viewers.
+pub const RESIZE_HYSTERESIS_CSS_PX: u32 = 48;
+
+/// The desktop size to ask a VNC server for, so that its desktop fills an area
+/// of `logical_width` x `logical_height` at `scale` device pixels per logical
+/// pixel (the connection's display-scale override).
+///
+/// RFB has no DPI channel, so unlike [`desktop_request_for_area`] a small area
+/// gets a small desktop rather than a scaled-up one. The result fits the vnc-rs
+/// limits with the aspect ratio kept.
+#[must_use]
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::cast_precision_loss,
+    reason = "the factor shrinks both sides under 8192, which fits u16; inputs are non-negative"
+)]
+pub fn vnc_desktop_request(logical_width: u32, logical_height: u32, scale: f64) -> (u16, u16) {
+    let scale = if scale.is_finite() && scale > 0.0 {
+        scale
+    } else {
+        1.0
+    };
+    let side = |logical: u32, min: u32| (f64::from(logical) * scale).floor().max(f64::from(min));
+    let width = side(logical_width, VNC_MIN_WIDTH);
+    let height = side(logical_height, VNC_MIN_HEIGHT);
+    // One factor for both sides keeps the aspect ratio inside the vnc-rs limits.
+    let max_side = f64::from(VNC_MAX_SIDE);
+    let shrink = (max_side / width)
+        .min(max_side / height)
+        .min((VNC_MAX_PIXELS as f64 / (width * height)).sqrt())
+        .min(1.0);
+    (
+        (width * shrink).floor() as u16,
+        (height * shrink).floor() as u16,
+    )
+}
+
+/// Whether a settled viewer size differs enough from the last *requested* size
+/// to ask the server again. `threshold` is in the same unit as the sizes.
+///
+/// The baseline is the last request, not the size the server reports: a server
+/// that refused a size would otherwise be asked again on every drag step.
+#[must_use]
+pub fn resize_exceeds_hysteresis(last: (u32, u32), new: (u32, u32), threshold: u32) -> bool {
+    last.0.abs_diff(new.0) >= threshold || last.1.abs_diff(new.1) >= threshold
+}
+
 /// Rounds `value` up to the nearest even number.
 ///
 /// Returns `0` only for a `0` input; any non-zero input yields at least `2`.
@@ -118,4 +181,45 @@ fn round_up_to_even(value: u32) -> u32 {
         return 0;
     }
     value.saturating_add(1) & !1
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn vnc_request_follows_the_window_exactly() {
+        assert_eq!(vnc_desktop_request(1366, 700, 1.0), (1366, 700));
+        assert_eq!(vnc_desktop_request(390, 844, 1.0), (390, 844));
+        assert_eq!(vnc_desktop_request(1280, 800, 2.0), (2560, 1600));
+    }
+
+    #[test]
+    fn vnc_request_keeps_the_minimum() {
+        assert_eq!(vnc_desktop_request(200, 100, 1.0), (320, 240));
+        assert_eq!(vnc_desktop_request(0, 0, 1.0), (320, 240));
+    }
+
+    #[test]
+    fn vnc_request_stays_inside_the_vnc_rs_limits() {
+        let (w, h) = vnc_desktop_request(5000, 5000, 1.0);
+        assert!(u32::from(w) <= VNC_MAX_SIDE && u32::from(h) <= VNC_MAX_SIDE);
+        assert!(u64::from(w) * u64::from(h) <= VNC_MAX_PIXELS);
+        assert_eq!(w, h, "the aspect ratio is kept");
+        let (w, h) = vnc_desktop_request(100_000, 400, 1.0);
+        assert!(u32::from(w) <= VNC_MAX_SIDE && u32::from(h) <= VNC_MAX_SIDE);
+    }
+
+    #[test]
+    fn vnc_request_ignores_a_nonsense_scale() {
+        assert_eq!(vnc_desktop_request(800, 600, f64::NAN), (800, 600));
+        assert_eq!(vnc_desktop_request(800, 600, 0.0), (800, 600));
+    }
+
+    #[test]
+    fn hysteresis_is_measured_from_the_last_request() {
+        assert!(!resize_exceeds_hysteresis((1000, 700), (1020, 710), 48));
+        assert!(resize_exceeds_hysteresis((1000, 700), (1048, 700), 48));
+        assert!(resize_exceeds_hysteresis((1000, 700), (1000, 640), 48));
+    }
 }

@@ -16,7 +16,7 @@ use gtk4::{
 
 #[cfg(feature = "vnc-embedded")]
 use super::VncClientCommand;
-use super::{EmbeddedVncWidget, VncConnectionState, find_best_standard_resolution};
+use super::{EmbeddedVncWidget, VncConnectionState};
 use crate::embedded_trait::show_status_briefly;
 use crate::i18n::{i18n, i18n_f};
 
@@ -130,6 +130,10 @@ impl EmbeddedVncWidget {
             vnc_client: Rc::new(RefCell::new(None)),
             #[cfg(feature = "vnc-embedded")]
             command_sender: Rc::new(RefCell::new(None)),
+            #[cfg(feature = "vnc-embedded")]
+            last_requested_size: Rc::new(std::cell::Cell::new((0, 0))),
+            #[cfg(feature = "vnc-embedded")]
+            resize_timer: Rc::new(RefCell::new(None)),
         };
 
         widget.setup_drawing();
@@ -538,8 +542,14 @@ impl EmbeddedVncWidget {
     }
 
     /// Sets up the resize handler
+    ///
+    /// The drawing area scales the frame at once; 500 ms after the last resize
+    /// the server is asked for a desktop of the viewer's size.
     #[cfg(feature = "vnc-embedded")]
     fn setup_resize_handler(&self) {
+        use rustconn_core::display_geometry::{
+            RESIZE_HYSTERESIS_CSS_PX, resize_exceeds_hysteresis,
+        };
         use rustconn_core::vnc_client::VncClientCommand;
 
         let width = self.width.clone();
@@ -550,78 +560,80 @@ impl EmbeddedVncWidget {
         let is_embedded = self.is_embedded.clone();
         let command_sender = self.command_sender.clone();
         let config = self.config.clone();
-
-        // Track last requested resolution to avoid duplicate requests
-        let last_requested: Rc<RefCell<(u32, u32)>> = Rc::new(RefCell::new((0, 0)));
+        let last_requested = self.last_requested_size.clone();
+        let resize_timer = self.resize_timer.clone();
 
         self.drawing_area
             .connect_resize(move |area, new_width, new_height| {
-                // Scale override from config: Auto = logical (1.0×), Native
-                // follows the display scale, explicit steps use a fixed factor.
-                let effective_scale = config.borrow().as_ref().map_or(1.0, |c| {
-                    c.scale_override
-                        .resolved_scale(f64::from(area.scale_factor()))
-                });
-                #[expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "value range fits the target type and is non-negative by construction in this code path"
-)]
-                let scaled_width = (f64::from(new_width.unsigned_abs()) * effective_scale) as u32;
-                #[expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "value range fits the target type and is non-negative by construction in this code path"
-)]
-                let scaled_height = (f64::from(new_height.unsigned_abs()) * effective_scale) as u32;
-
                 *width.borrow_mut() = new_width.unsigned_abs();
                 *height.borrow_mut() = new_height.unsigned_abs();
 
-                let current_state = *state.borrow();
-                let embedded = *is_embedded.borrow();
+                if !*is_embedded.borrow() || *state.borrow() != VncConnectionState::Connected {
+                    return;
+                }
 
-                if embedded && current_state == VncConnectionState::Connected {
-                    // ponytail: VNC keeps its standard-resolution snapping rather
-                    // than the RDP adaptive helper
-                    // (`display_geometry::desktop_request_for_area`): RFB
-                    // `SetDesktopSize` carries no DPI `scale_percent` channel, so
-                    // the helper's sub-minimum legibility boost (200/300%) cannot
-                    // be forwarded, and many servers only accept known-good
-                    // resolutions. Small panels fall back to scale-to-fit of the
-                    // snapped frame (R13.3 documented fallback).
-                    // Find the best standard resolution that fits the scaled window
-                    let (best_w, best_h) =
-                        find_best_standard_resolution(scaled_width, scaled_height);
+                if let Some(source_id) = resize_timer.borrow_mut().take() {
+                    source_id.remove();
+                }
 
-                    // Only request if different from current VNC resolution and last request
-                    let current_vnc_w = *vnc_width.borrow();
-                    let current_vnc_h = *vnc_height.borrow();
-                    let last = *last_requested.borrow();
-
-                    if (best_w, best_h) != (current_vnc_w, current_vnc_h)
-                        && (best_w, best_h) != last
-                    {
-                        *last_requested.borrow_mut() = (best_w, best_h);
-
+                let area = area.clone();
+                let state = state.clone();
+                let command_sender = command_sender.clone();
+                let config = config.clone();
+                let vnc_width = vnc_width.clone();
+                let vnc_height = vnc_height.clone();
+                let last_requested = last_requested.clone();
+                let timer = resize_timer.clone();
+                let source_id = glib::timeout_add_local_once(
+                    std::time::Duration::from_millis(500),
+                    move || {
+                        timer.borrow_mut().take();
+                        if *state.borrow() != VncConnectionState::Connected {
+                            return;
+                        }
+                        let Some((scale, wanted)) = config.borrow().as_ref().and_then(|c| {
+                            super::wanted_desktop_size(&area, c)
+                                .map(|size| (super::viewer_scale(&area, c), size))
+                        }) else {
+                            return;
+                        };
+                        let wanted = (u32::from(wanted.0), u32::from(wanted.1));
+                        let last = last_requested.get();
+                        // The dead zone is in logical pixels; the sizes are in
+                        // desktop pixels.
+                        #[expect(
+                            clippy::cast_possible_truncation,
+                            clippy::cast_sign_loss,
+                            reason = "a small positive threshold"
+                        )]
+                        let threshold = (f64::from(RESIZE_HYSTERESIS_CSS_PX) * scale)
+                            .ceil()
+                            .max(1.0) as u32;
+                        let first = last == (0, 0);
+                        if !first && !resize_exceeds_hysteresis(last, wanted, threshold) {
+                            return;
+                        }
+                        if wanted == (*vnc_width.borrow(), *vnc_height.borrow()) {
+                            last_requested.set(wanted);
+                            return;
+                        }
+                        last_requested.set(wanted);
                         if let Some(ref sender) = *command_sender.borrow() {
                             // Use try_send to avoid blocking GTK main thread
                             let _ = sender.try_send(VncClientCommand::SetDesktopSize {
-                                width: crate::utils::dimension_to_u16(best_w),
-                                height: crate::utils::dimension_to_u16(best_h),
+                                width: crate::utils::dimension_to_u16(wanted.0),
+                                height: crate::utils::dimension_to_u16(wanted.1),
                             });
                             tracing::debug!(
-                                "[VNC] Requesting resolution {}x{} for window {}x{} \
-                                 (scale: {:.2})",
-                                best_w,
-                                best_h,
-                                new_width,
-                                new_height,
-                                effective_scale
+                                "[VNC] Requesting desktop size {}x{} (scale {:.2})",
+                                wanted.0,
+                                wanted.1,
+                                scale
                             );
                         }
-                    }
-                }
+                    },
+                );
+                *resize_timer.borrow_mut() = Some(source_id);
             });
     }
 

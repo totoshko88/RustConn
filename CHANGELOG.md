@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **An embedded VNC session resizes the server's desktop to the viewer** — RustConn asked for a new desktop size on connect and on every resize, but the request stopped inside the embedded client, so the desktop always kept the server's size and was scaled. The client now offers the ExtendedDesktopSize extension and, when the server announces it (TigerVNC, Xvnc), asks for the viewer's exact size, one request at a time and only after a settled resize (500 ms, 48 px dead zone). A server that rejects an odd size gets one retry with a standard size; a server that prohibits resizing, or one without the extension, is not asked again and is scaled as before. A VNC decoding error now shows its own message instead of "Unknown VNC event", and an event the client does not handle no longer closes the session. (`rustconn-core/src/vnc_client/client.rs`, `rustconn-core/src/vnc_client/config.rs`, `rustconn-core/src/display_geometry.rs`, `rustconn/src/embedded_vnc/mod.rs`, `rustconn/src/embedded_vnc/ui.rs`)
+
+### Dependencies
+- **vnc-rs 0.6 → 0.6.1** minimum: 0.6.0 closes the connection when a server (wayvnc) sends the layout and pixels in one message. The lock file already pins 0.6.1. (`rustconn-core/Cargo.toml`)
+
 ## [0.27.1] - 2026-12-06
 ### Fixed
 - **An SFTP tab in Midnight Commander turns green as soon as mc's panels are up** — the check read the terminal viewport, which on mc's alternate screen never held the key bar, so the state only changed at the 30 s fallback. It now reads mc's own output stream (escape sequences removed) and also orders what it sees: a prompt counts only when it came after the last panel redraw, so a file named like a prompt cannot hold the state back. (`rustconn/src/window/mc_launch.rs`)

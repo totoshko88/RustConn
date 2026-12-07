@@ -53,7 +53,9 @@ impl Default for VncClientConfig {
             // CursorPseudo makes the server send cursor shape updates instead
             // of drawing the pointer into the framebuffer (required on Wayland
             // where the compositor does not composite the hardware cursor).
-            // DesktopSizePseudo enables dynamic resolution change notifications.
+            // DesktopSizePseudo enables dynamic resolution change notifications;
+            // ExtendedDesktopSizePseudo is what lets the client ask for a new
+            // size (`SetDesktopSize`) on TigerVNC/Xvnc servers.
             encodings: vec![
                 VncEncoding::Tight,
                 VncEncoding::Zrle,
@@ -61,6 +63,7 @@ impl Default for VncClientConfig {
                 VncEncoding::Raw,
                 VncEncoding::CursorPseudo,
                 VncEncoding::DesktopSizePseudo,
+                VncEncoding::ExtendedDesktopSizePseudo,
             ],
             shared: true,
             view_only: false,
@@ -146,6 +149,11 @@ pub enum VncEncoding {
     /// Desktop-size pseudo-encoding (RFB -223): server notifies about resolution
     /// changes instead of disconnecting. Enables dynamic resize.
     DesktopSizePseudo,
+    /// Extended desktop-size pseudo-encoding (RFB -308). The server reports its
+    /// screen layout with it and answers `SetDesktopSize` requests; offering it
+    /// is what lets the client ask for a new desktop size (`client.rs`,
+    /// `DesktopResize`).
+    ExtendedDesktopSizePseudo,
 }
 
 #[cfg(test)]
@@ -189,5 +197,10 @@ mod tests {
         // Pseudo-encodings required for Wayland cursor and dynamic resize
         assert!(config.encodings.contains(&VncEncoding::CursorPseudo));
         assert!(config.encodings.contains(&VncEncoding::DesktopSizePseudo));
+        assert!(
+            config
+                .encodings
+                .contains(&VncEncoding::ExtendedDesktopSizePseudo)
+        );
     }
 }

@@ -5,48 +5,6 @@
 use rustconn_core::models::ScaleOverride;
 use thiserror::Error;
 
-/// Standard VNC/display resolutions (width, height)
-/// Sorted by total pixels for efficient lookup
-pub const STANDARD_RESOLUTIONS: &[(u32, u32)] = &[
-    (640, 480),   // VGA
-    (800, 600),   // SVGA
-    (1024, 768),  // XGA
-    (1152, 864),  // XGA+
-    (1280, 720),  // HD 720p
-    (1280, 800),  // WXGA
-    (1280, 1024), // SXGA
-    (1366, 768),  // HD
-    (1440, 900),  // WXGA+
-    (1600, 900),  // HD+
-    (1600, 1200), // UXGA
-    (1680, 1050), // WSXGA+
-    (1920, 1080), // Full HD
-    (1920, 1200), // WUXGA
-    (2560, 1440), // QHD
-    (2560, 1600), // WQXGA
-    (3840, 2160), // 4K UHD
-];
-
-/// Finds the best matching standard resolution for the given dimensions
-///
-/// Returns the largest standard resolution that fits within the given dimensions,
-/// or the smallest standard resolution if none fit.
-#[must_use]
-pub fn find_best_standard_resolution(width: u32, height: u32) -> (u32, u32) {
-    // Find the largest resolution that fits within the given dimensions
-    let mut best = STANDARD_RESOLUTIONS[0]; // Start with smallest
-
-    for &(res_w, res_h) in STANDARD_RESOLUTIONS {
-        if res_w <= width && res_h <= height {
-            // This resolution fits, and since we iterate in ascending order,
-            // it's larger than or equal to the previous best
-            best = (res_w, res_h);
-        }
-    }
-
-    best
-}
-
 /// Error type for embedded VNC operations
 #[derive(Debug, Error, Clone)]
 pub enum EmbeddedVncError {

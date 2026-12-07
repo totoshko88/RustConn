@@ -113,7 +113,11 @@ pub enum VncClientCommand {
     /// Provide authentication password
     Authenticate(String),
 
-    /// Request desktop size change (requires server support for `ExtendedDesktopSize`)
+    /// Request desktop size change (requires server support for `ExtendedDesktopSize`).
+    ///
+    /// The newest request replaces older ones and at most one is on the wire.
+    /// Nothing is sent until the server has announced its layout; a server
+    /// without the extension is never asked and the viewer scales instead.
     SetDesktopSize {
         /// Requested width in pixels
         width: u16,

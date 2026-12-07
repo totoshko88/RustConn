@@ -26,16 +26,7 @@ use crate::i18n::i18n;
 /// from minor layout adjustments.
 const RESIZE_THRESHOLD_PX: u32 = 50;
 
-/// Minimum change in the widget's *logical* (CSS) size, in pixels, before a
-/// settled resize issues a new remote-resolution request.
-///
-/// A resolution change can nudge the widget's allocation by a handful of pixels
-/// (toolbar reflow, tab re-measure). Without this dead zone that nudge would be
-/// read as a fresh resize and request another resolution, which nudges again —
-/// an endless ping-pong (observed as the window "breathing" on small sizes).
-/// Comfortably larger than the observed few-pixel jitter, small enough that a
-/// real user drag still registers.
-const RESIZE_HYSTERESIS_CSS_PX: u32 = 48;
+use rustconn_core::display_geometry::RESIZE_HYSTERESIS_CSS_PX;
 
 #[cfg(feature = "rdp-embedded")]
 use rustconn_core::rdp_client::RdpClientCommand;

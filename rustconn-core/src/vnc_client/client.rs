@@ -293,6 +293,9 @@ async fn run_vnc_client(
             super::config::VncEncoding::DesktopSizePseudo => {
                 connector.add_encoding(VncEncoding::DesktopSizePseudo)
             }
+            super::config::VncEncoding::ExtendedDesktopSizePseudo => {
+                connector.add_encoding(VncEncoding::ExtendedDesktopSizePseudo)
+            }
         };
     }
 
@@ -322,6 +325,15 @@ async fn run_vnc_client(
 
     // Notify connected
     let _ = event_tx.send(VncClientEvent::Connected);
+
+    // See `DesktopResize`. `resize_desktop` waits up to 5 s for the server's
+    // answer, and that answer only arrives while this loop keeps draining
+    // events, so each request runs as its own task and reports back here.
+    let mut resize = DesktopResize::default();
+    let (resize_done_tx, mut resize_done_rx) = mpsc::channel::<ResizeOutcome>(1);
+    // The task of the request on the wire, aborted when the loop ends so that
+    // `close()` below is not followed by a task that waits out its 5 s deadline.
+    let mut resize_task: Option<tokio::task::JoinHandle<()>> = None;
 
     // Main event loop
     let mut last_refresh = std::time::Instant::now();
@@ -371,10 +383,13 @@ async fn run_vnc_client(
                                 let _ = vnc.input(X11Event::Refresh).await;
                             }
                             VncClientCommand::SetDesktopSize { width, height } => {
-                                tracing::debug!(
-                                    "[VNC] SetDesktopSize requested: {width}x{height} (server support required)"
+                                resize.want(width, height);
+                                request_desktop_size(
+                                    &mut resize,
+                                    &vnc,
+                                    &resize_done_tx,
+                                    &mut resize_task,
                                 );
-                                let _ = vnc.input(X11Event::Refresh).await;
                             }
                             VncClientCommand::SendCtrlAltDel => {
                                 const CTRL_L: u32 = 0xffe3;
@@ -408,10 +423,22 @@ async fn run_vnc_client(
             event = vnc.poll_event() => {
                 match event {
                     Ok(Some(event)) => {
+                        let layout_changed = matches!(event, VncEvent::DesktopUpdate(_));
                         if let Some(client_event) = convert_vnc_event(event)
                             && event_tx.send(client_event).is_err()
                         {
                             break;
+                        }
+                        if layout_changed {
+                            // A wish held back until the server announced its
+                            // layout (or after a transient failure) goes out now.
+                            resize.layout_changed();
+                            request_desktop_size(
+                                &mut resize,
+                                &vnc,
+                                &resize_done_tx,
+                                &mut resize_task,
+                            );
                         }
                     }
                     Ok(None) => {
@@ -424,14 +451,189 @@ async fn run_vnc_client(
                     }
                 }
             }
+            Some((requested, outcome)) = resize_done_rx.recv() => {
+                log_resize_outcome(requested, &outcome);
+                resize.finished(requested, &outcome);
+                request_desktop_size(&mut resize, &vnc, &resize_done_tx, &mut resize_task);
+            }
             () = tokio::time::sleep(sleep_duration) => {
                 // Just wake up to check refresh logic at top of loop
             }
         }
     }
 
+    if let Some(task) = resize_task.take() {
+        task.abort();
+    }
     let _ = vnc.close().await;
     Ok(())
+}
+
+/// Result of one `resize_desktop` call: the size asked for and the answer.
+type ResizeOutcome = ((u16, u16), Result<vnc::DesktopLayout, vnc::ResizeError>);
+
+/// Bookkeeping for `SetDesktopSize`: the newest wish replaces older ones, one
+/// request is on the wire at a time, and nothing is sent before the server has
+/// reported a layout, which is how it advertises ExtendedDesktopSize.
+#[derive(Debug, Default)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags of one small state machine; an enum would multiply their combinations"
+)]
+struct DesktopResize {
+    wanted: Option<(u16, u16)>,
+    in_flight: bool,
+    /// A transient failure parked the wish; it is retried when the server
+    /// announces a layout or a newer wish arrives, never in a tight loop.
+    held: bool,
+    /// The request in flight (or just refused) was the standard-size fallback,
+    /// so a second refusal ends resizing.
+    fallback_tried: bool,
+    /// The server refused for good, or vnc-rs can no longer resize this
+    /// connection; later wishes are dropped and the viewer scales instead.
+    stopped: bool,
+}
+
+impl DesktopResize {
+    fn want(&mut self, width: u16, height: u16) {
+        self.wanted = Some((width, height));
+        self.held = false;
+        self.fallback_tried = false;
+    }
+
+    fn layout_changed(&mut self) {
+        self.held = false;
+    }
+
+    /// The size to request now, given the size of the server's current layout.
+    fn next(&mut self, layout: Option<(u16, u16)>) -> Option<(u16, u16)> {
+        if self.stopped || self.in_flight || self.held {
+            return None;
+        }
+        let current = layout?;
+        let wanted = self.wanted.take()?;
+        if wanted == current {
+            return None;
+        }
+        self.in_flight = true;
+        Some(wanted)
+    }
+
+    fn finished(
+        &mut self,
+        requested: (u16, u16),
+        outcome: &Result<vnc::DesktopLayout, vnc::ResizeError>,
+    ) {
+        use vnc::{DesktopStatus, ResizeError};
+
+        self.in_flight = false;
+        let Err(error) = outcome else {
+            self.fallback_tried = false;
+            return;
+        };
+        // A newer wish made while this request was out wins over any retry.
+        let newer = self.wanted.is_some();
+        match error {
+            // The server will never allow it, or vnc-rs refuses every later
+            // request on this connection until a reconnect.
+            ResizeError::Denied(DesktopStatus::Prohibited | DesktopStatus::Unknown(_))
+            | ResizeError::UnsupportedLayout
+            | ResizeError::Timeout
+            | ResizeError::Uncertain
+            | ResizeError::Disconnected => self.stop(),
+            // The server rejects this size (many accept only known-good ones):
+            // one retry with the largest standard size that fits, then stop.
+            ResizeError::Denied(DesktopStatus::InvalidLayout | DesktopStatus::OutOfResources) => {
+                if newer {
+                    self.fallback_tried = false;
+                    return;
+                }
+                let (width, height) = crate::rdp_client::input::find_best_standard_resolution(
+                    u32::from(requested.0),
+                    u32::from(requested.1),
+                );
+                let standard = (
+                    u16::try_from(width).unwrap_or(requested.0),
+                    u16::try_from(height).unwrap_or(requested.1),
+                );
+                if self.fallback_tried || standard == requested {
+                    self.stop();
+                } else {
+                    self.fallback_tried = true;
+                    self.wanted = Some(standard);
+                }
+            }
+            // Another viewer's problem, or a size outside the vnc-rs limits:
+            // drop this wish, a later size may be fine.
+            ResizeError::Denied(DesktopStatus::Forwarded | DesktopStatus::Success)
+            | ResizeError::InvalidDimensions => {}
+            // Not ready yet or momentarily busy: keep the wish and wait for
+            // the next layout announcement or newer wish.
+            ResizeError::Unsupported | ResizeError::Busy | ResizeError::DispatchTimeout => {
+                if !newer {
+                    self.wanted = Some(requested);
+                    self.held = true;
+                }
+            }
+        }
+    }
+
+    fn stop(&mut self) {
+        self.stopped = true;
+        self.wanted = None;
+    }
+}
+
+/// Starts the pending `SetDesktopSize` request, if one is due.
+fn request_desktop_size(
+    resize: &mut DesktopResize,
+    vnc: &vnc::VncClient,
+    done: &mpsc::Sender<ResizeOutcome>,
+    task: &mut Option<tokio::task::JoinHandle<()>>,
+) {
+    let layout = vnc
+        .desktop_layout()
+        .map(|layout| (layout.width, layout.height));
+    let Some((width, height)) = resize.next(layout) else {
+        return;
+    };
+    tracing::debug!(protocol = "vnc", width, height, "Requesting desktop size");
+    // `VncClient` clones share one connection (`Arc` inside).
+    let vnc = vnc.clone();
+    let done = done.clone();
+    *task = Some(tokio::spawn(async move {
+        let outcome = vnc.resize_desktop(width, height).await;
+        let _ = done.send(((width, height), outcome)).await;
+    }));
+}
+
+fn log_resize_outcome(
+    requested: (u16, u16),
+    outcome: &Result<vnc::DesktopLayout, vnc::ResizeError>,
+) {
+    let (width, height) = requested;
+    match outcome {
+        Ok(layout) => tracing::info!(
+            protocol = "vnc",
+            width = layout.width,
+            height = layout.height,
+            "Server resized the desktop"
+        ),
+        Err(vnc::ResizeError::Denied(status)) => tracing::info!(
+            protocol = "vnc",
+            width,
+            height,
+            ?status,
+            "Server refused the desktop size; scaling locally"
+        ),
+        Err(error) => tracing::info!(
+            protocol = "vnc",
+            width,
+            height,
+            %error,
+            "Desktop size request failed"
+        ),
+    }
 }
 
 /// Converts vnc-rs events to our event type.
@@ -468,7 +670,29 @@ fn convert_vnc_event(event: VncEvent) -> Option<VncClientEvent> {
                 data: bgra,
             }
         }
-        _ => VncClientEvent::Error("Unknown VNC event".to_string()),
+        // Server-confirmed geometry: the first announcement, the answer to our
+        // own SetDesktopSize, or another viewer's resize. A layout of the
+        // current size reaches `CairoBackedBuffer::resize`, which keeps the
+        // pixels when nothing changed. A refused or forwarded request carries
+        // no layout; its outcome is the `resize_desktop` result, which the
+        // resize task reports.
+        VncEvent::DesktopUpdate(update) => {
+            let layout = update.layout?;
+            VncClientEvent::ResolutionChanged {
+                width: u32::from(layout.width),
+                height: u32::from(layout.height),
+            }
+        }
+        VncEvent::Error(message) => VncClientEvent::Error(message),
+        _ => {
+            // `VncEvent` is non-exhaustive. An unknown event used to become an
+            // error, which closed the session.
+            tracing::debug!(
+                protocol = "vnc",
+                "Ignoring a VNC event this client does not handle"
+            );
+            return None;
+        }
     };
     Some(mapped)
 }
@@ -556,5 +780,363 @@ mod tests {
             assert_eq!(width, 1920);
             assert_eq!(height, 1080);
         }
+    }
+
+    fn layout(width: u16, height: u16) -> vnc::DesktopLayout {
+        vnc::DesktopLayout {
+            width,
+            height,
+            screens: Vec::new(),
+        }
+    }
+
+    fn update(layout: Option<vnc::DesktopLayout>) -> VncEvent {
+        VncEvent::DesktopUpdate(vnc::DesktopUpdate {
+            reason: vnc::DesktopReason::Server,
+            status: vnc::DesktopStatus::Success,
+            layout,
+        })
+    }
+
+    fn denied(status: vnc::DesktopStatus) -> Result<vnc::DesktopLayout, vnc::ResizeError> {
+        Err(vnc::ResizeError::Denied(status))
+    }
+
+    #[test]
+    fn desktop_update_with_a_layout_becomes_a_resolution_change() {
+        let event = convert_vnc_event(update(Some(layout(1280, 720))));
+        assert!(matches!(
+            event,
+            Some(VncClientEvent::ResolutionChanged {
+                width: 1280,
+                height: 720
+            })
+        ));
+    }
+
+    #[test]
+    fn desktop_update_without_a_layout_is_skipped() {
+        assert!(convert_vnc_event(update(None)).is_none());
+    }
+
+    #[test]
+    fn a_decoder_error_keeps_its_own_message() {
+        let event = convert_vnc_event(VncEvent::Error("bad rectangle".to_string()));
+        assert!(matches!(event, Some(VncClientEvent::Error(m)) if m == "bad rectangle"));
+    }
+
+    #[test]
+    fn nothing_is_requested_before_the_server_reports_a_layout() {
+        let mut resize = DesktopResize::default();
+        resize.want(1280, 720);
+        assert_eq!(resize.next(None), None);
+        assert_eq!(resize.next(Some((800, 600))), Some((1280, 720)));
+    }
+
+    #[test]
+    fn the_newest_wish_wins_and_only_one_request_is_in_flight() {
+        let mut resize = DesktopResize::default();
+        resize.want(1000, 700);
+        assert_eq!(resize.next(Some((800, 600))), Some((1000, 700)));
+        resize.want(1100, 700);
+        resize.want(1200, 700);
+        assert_eq!(resize.next(Some((800, 600))), None);
+        resize.finished((1000, 700), &Ok(layout(1000, 700)));
+        assert_eq!(resize.next(Some((1000, 700))), Some((1200, 700)));
+    }
+
+    #[test]
+    fn a_wish_for_the_current_size_requests_nothing() {
+        let mut resize = DesktopResize::default();
+        resize.want(800, 600);
+        assert_eq!(resize.next(Some((800, 600))), None);
+    }
+
+    #[test]
+    fn a_prohibited_resize_stops_resizing_for_the_connection() {
+        let mut resize = DesktopResize::default();
+        resize.want(1000, 700);
+        assert!(resize.next(Some((800, 600))).is_some());
+        resize.finished((1000, 700), &denied(vnc::DesktopStatus::Prohibited));
+        resize.want(1100, 700);
+        assert_eq!(resize.next(Some((800, 600))), None);
+    }
+
+    #[test]
+    fn an_unconfirmed_resize_stops_resizing_for_the_connection() {
+        for error in [vnc::ResizeError::Timeout, vnc::ResizeError::Uncertain] {
+            let mut resize = DesktopResize::default();
+            resize.want(1000, 700);
+            assert!(resize.next(Some((800, 600))).is_some());
+            resize.finished((1000, 700), &Err(error));
+            resize.want(1100, 700);
+            assert_eq!(resize.next(Some((800, 600))), None);
+        }
+    }
+
+    #[test]
+    fn an_invalid_layout_retries_once_with_a_standard_size_then_stops() {
+        for status in [
+            vnc::DesktopStatus::InvalidLayout,
+            vnc::DesktopStatus::OutOfResources,
+        ] {
+            let mut resize = DesktopResize::default();
+            resize.want(1366, 700);
+            assert_eq!(resize.next(Some((800, 600))), Some((1366, 700)));
+            resize.finished((1366, 700), &denied(status));
+            // The largest standard size that fits 1366x700 is 800x600.
+            assert_eq!(resize.next(Some((1024, 768))), Some((800, 600)));
+            resize.finished((800, 600), &denied(status));
+            resize.want(1000, 700);
+            assert_eq!(resize.next(Some((1024, 768))), None, "second refusal stops");
+        }
+    }
+
+    #[test]
+    fn a_newer_wish_replaces_the_standard_size_retry() {
+        let mut resize = DesktopResize::default();
+        resize.want(1366, 700);
+        assert!(resize.next(Some((800, 600))).is_some());
+        resize.want(1400, 800);
+        resize.finished((1366, 700), &denied(vnc::DesktopStatus::InvalidLayout));
+        assert_eq!(resize.next(Some((800, 600))), Some((1400, 800)));
+    }
+
+    #[test]
+    fn a_dispatch_timeout_keeps_the_wish_until_the_next_layout() {
+        let mut resize = DesktopResize::default();
+        resize.want(1000, 700);
+        assert!(resize.next(Some((800, 600))).is_some());
+        resize.finished((1000, 700), &Err(vnc::ResizeError::DispatchTimeout));
+        assert_eq!(resize.next(Some((800, 600))), None, "no tight retry loop");
+        resize.layout_changed();
+        assert_eq!(resize.next(Some((800, 600))), Some((1000, 700)));
+    }
+
+    // ---- fake-server loopback test -------------------------------------
+
+    use std::io::{Read, Write};
+    use std::net::{TcpListener, TcpStream};
+    use std::sync::atomic::AtomicBool;
+    use std::time::{Duration, Instant};
+
+    /// What the fake server saw from the client.
+    #[derive(Debug, Default)]
+    struct Seen {
+        encodings: Vec<i32>,
+        /// `SetDesktopSize` requests (type 251) as (width, height).
+        sizes: Vec<(u16, u16)>,
+        size_before_layout: bool,
+    }
+
+    fn read_exact_or_stop(stream: &mut TcpStream, buf: &mut [u8], stop: &AtomicBool) -> bool {
+        let mut done = 0;
+        while done < buf.len() {
+            match stream.read(&mut buf[done..]) {
+                Ok(0) => return false,
+                Ok(n) => done += n,
+                Err(e)
+                    if matches!(
+                        e.kind(),
+                        std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+                    ) =>
+                {
+                    if stop.load(Ordering::SeqCst) {
+                        return false;
+                    }
+                }
+                Err(_) => return false,
+            }
+        }
+        true
+    }
+
+    /// A minimal RFB 3.8 server (security "None"). With `advertise` it sends an
+    /// ExtendedDesktopSize layout `delay` after the first update request, and
+    /// acknowledges every `SetDesktopSize`.
+    fn fake_server(
+        listener: &TcpListener,
+        advertise: bool,
+        delay: Duration,
+        stop: &AtomicBool,
+    ) -> Seen {
+        fn extended(reason: u16, w: u16, h: u16) -> Vec<u8> {
+            let mut m = vec![0, 0, 0, 1];
+            for v in [reason, 0, w, h] {
+                m.extend(v.to_be_bytes());
+            }
+            m.extend((-308_i32).to_be_bytes());
+            m.extend([1, 0, 0, 0]);
+            m.extend(42_u32.to_be_bytes());
+            for v in [0, 0, w, h] {
+                m.extend(u16::to_be_bytes(v));
+            }
+            m.extend(0x8000_0001_u32.to_be_bytes());
+            m
+        }
+
+        let mut seen = Seen::default();
+        let (mut s, _) = listener.accept().expect("accept");
+        s.set_read_timeout(Some(Duration::from_millis(50))).unwrap();
+        s.write_all(b"RFB 003.008\n").unwrap();
+        let mut buf = [0_u8; 12];
+        assert!(read_exact_or_stop(&mut s, &mut buf, stop));
+        s.write_all(&[1, 1]).unwrap();
+        let mut b1 = [0_u8; 1];
+        assert!(read_exact_or_stop(&mut s, &mut b1, stop));
+        s.write_all(&0_u32.to_be_bytes()).unwrap();
+        assert!(read_exact_or_stop(&mut s, &mut b1, stop));
+        let mut init = Vec::new();
+        init.extend(800_u16.to_be_bytes());
+        init.extend(600_u16.to_be_bytes());
+        init.extend([32, 24, 0, 1, 0, 255, 0, 255, 0, 255, 16, 8, 0, 0, 0, 0]);
+        init.extend(4_u32.to_be_bytes());
+        init.extend(b"fake");
+        s.write_all(&init).unwrap();
+
+        let mut layout_at: Option<Instant> = None;
+        let mut layout_sent = false;
+        loop {
+            if let Some(at) = layout_at
+                && !layout_sent
+                && at.elapsed() >= delay
+            {
+                s.write_all(&extended(0, 800, 600)).unwrap();
+                layout_sent = true;
+            }
+            let mut kind = [0_u8; 1];
+            if !read_exact_or_stop(&mut s, &mut kind, stop) {
+                return seen;
+            }
+            let mut rest = |n: usize| {
+                let mut v = vec![0_u8; n];
+                read_exact_or_stop(&mut s, &mut v, stop).then_some(v)
+            };
+            match kind[0] {
+                0 => {
+                    if rest(19).is_none() {
+                        return seen;
+                    }
+                }
+                2 => {
+                    let Some(head) = rest(3) else { return seen };
+                    let count = usize::from(u16::from_be_bytes([head[1], head[2]]));
+                    let Some(list) = rest(count * 4) else {
+                        return seen;
+                    };
+                    seen.encodings = list
+                        .chunks(4)
+                        .map(|c| i32::from_be_bytes([c[0], c[1], c[2], c[3]]))
+                        .collect();
+                }
+                3 => {
+                    if rest(9).is_none() {
+                        return seen;
+                    }
+                    if advertise && layout_at.is_none() {
+                        layout_at = Some(Instant::now());
+                    }
+                }
+                251 => {
+                    let Some(head) = rest(7) else { return seen };
+                    let (w, h) = (
+                        u16::from_be_bytes([head[1], head[2]]),
+                        u16::from_be_bytes([head[3], head[4]]),
+                    );
+                    if rest(usize::from(head[5]) * 16).is_none() {
+                        return seen;
+                    }
+                    seen.size_before_layout |= !layout_sent;
+                    seen.sizes.push((w, h));
+                    if layout_sent {
+                        s.write_all(&extended(1, w, h)).unwrap();
+                    }
+                }
+                other => panic!("unexpected client message type {other}"),
+            }
+        }
+    }
+
+    fn wait_for(
+        client: &VncClient,
+        timeout: Duration,
+        mut found: impl FnMut(&VncClientEvent) -> bool,
+    ) -> bool {
+        let rx = client.event_receiver().expect("connected");
+        let deadline = Instant::now() + timeout;
+        while let Some(left) = deadline.checked_duration_since(Instant::now()) {
+            match rx.recv_timeout(left) {
+                Ok(event) if found(&event) => return true,
+                Ok(_) => {}
+                Err(_) => return false,
+            }
+        }
+        false
+    }
+
+    fn run_against_fake_server(
+        advertise: bool,
+    ) -> (VncClient, std::thread::JoinHandle<Seen>, Arc<AtomicBool>) {
+        let listener = TcpListener::bind("127.0.0.1:0")
+            .expect("loopback sockets must be available for this test");
+        let port = listener.local_addr().unwrap().port();
+        let stop = Arc::new(AtomicBool::new(false));
+        let server_stop = Arc::clone(&stop);
+        let server = std::thread::spawn(move || {
+            fake_server(
+                &listener,
+                advertise,
+                Duration::from_millis(300),
+                &server_stop,
+            )
+        });
+        let mut client = VncClient::new(VncClientConfig::new("127.0.0.1").with_port(port));
+        client.connect().unwrap();
+        assert!(
+            wait_for(&client, Duration::from_secs(5), |e| matches!(
+                e,
+                VncClientEvent::Connected
+            )),
+            "client did not connect"
+        );
+        (client, server, stop)
+    }
+
+    #[test]
+    fn set_desktop_size_reaches_an_extended_desktop_size_server() {
+        let (mut client, server, stop) = run_against_fake_server(true);
+        // The wish is made before the server has announced its layout.
+        client.set_desktop_size(1280, 720).unwrap();
+        assert!(
+            wait_for(&client, Duration::from_secs(5), |e| matches!(
+                e,
+                VncClientEvent::ResolutionChanged {
+                    width: 1280,
+                    height: 720
+                }
+            )),
+            "the server's confirmation did not become a ResolutionChanged event"
+        );
+        client.disconnect();
+        stop.store(true, Ordering::SeqCst);
+        let seen = server.join().unwrap();
+        assert!(seen.encodings.contains(&-308), "{:?}", seen.encodings);
+        assert!(!seen.size_before_layout, "asked before the layout");
+        assert_eq!(seen.sizes, vec![(1280, 720)]);
+    }
+
+    #[test]
+    fn a_server_without_the_extension_is_never_asked() {
+        let (mut client, server, stop) = run_against_fake_server(false);
+        client.set_desktop_size(1280, 720).unwrap();
+        // The session stays up: no error or disconnect arrives.
+        let ended = wait_for(&client, Duration::from_millis(700), |e| {
+            matches!(e, VncClientEvent::Error(_) | VncClientEvent::Disconnected)
+        });
+        assert!(!ended, "the session ended");
+        client.disconnect();
+        stop.store(true, Ordering::SeqCst);
+        let seen = server.join().unwrap();
+        assert!(seen.sizes.is_empty(), "{:?}", seen.sizes);
     }
 }
