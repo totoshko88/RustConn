@@ -26,6 +26,7 @@
 //! [`ToolbarAutoHide`](crate::embedded_toolbar_overflow::ToolbarAutoHide).
 
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use gtk4::prelude::*;
@@ -236,7 +237,9 @@ pub(crate) struct SessionToolbar {
     admin_menu: gio::Menu,
     /// Action groups whose every action is the operator's input, by the name
     /// they are inserted under; disabled while View Only is on.
-    input_groups: RefCell<Vec<(&'static str, gio::SimpleActionGroup)>>,
+    /// Each group keeps the enabled state its actions had before View Only,
+    /// so leaving it restores exactly that (empty while View Only is off).
+    input_groups: RefCell<Vec<InputGroup>>,
     view_only: Cell<bool>,
     /// Whether the session is connected; Send Ctrl+Alt+Del needs both this
     /// and View Only off.
@@ -541,8 +544,12 @@ impl SessionToolbar {
             self.bar_widget(*action).set_sensitive(!active);
         }
         self.update_ctrl_alt_del();
-        for (_, group) in self.input_groups.borrow().iter() {
-            set_group_enabled(group, !active);
+        for entry in self.input_groups.borrow_mut().iter_mut() {
+            if active {
+                entry.disable();
+            } else {
+                entry.restore();
+            }
         }
     }
 
@@ -565,10 +572,17 @@ impl SessionToolbar {
     /// again under the same `key` (RDP rebuilds its user-script group with the
     /// Scripts menu) replaces the old one. The current mode applies at once.
     pub(crate) fn track_input_actions(&self, key: &'static str, group: &gio::SimpleActionGroup) {
-        set_group_enabled(group, !self.view_only.get());
+        let mut entry = InputGroup {
+            key,
+            group: group.clone(),
+            saved: HashMap::new(),
+        };
+        if self.view_only.get() {
+            entry.disable();
+        }
         let mut groups = self.input_groups.borrow_mut();
-        groups.retain(|(name, _)| *name != key);
-        groups.push((key, group.clone()));
+        groups.retain(|existing| existing.key != key);
+        groups.push(entry);
     }
 
     /// Shows or hides the RDP Scripts and Windows Admin Tools submenus, which
@@ -605,8 +619,8 @@ impl SessionToolbar {
         self.input_groups
             .borrow()
             .iter()
-            .find(|(key, _)| *key == group)
-            .is_some_and(|(_, actions)| actions.is_action_enabled(name))
+            .find(|entry| entry.key == group)
+            .is_some_and(|entry| entry.group.is_action_enabled(name))
     }
 
     fn bar_widget(&self, action: BarAction) -> Widget {
@@ -764,14 +778,44 @@ fn add_click_action(group: &gio::SimpleActionGroup, name: &str, button: &Button)
     group.add_action(&action);
 }
 
-fn set_group_enabled(group: &gio::SimpleActionGroup, enabled: bool) {
-    for name in group.list_actions() {
-        if let Some(action) = group
-            .lookup_action(&name)
-            .and_downcast::<gio::SimpleAction>()
-        {
-            action.set_enabled(enabled);
+/// An action group tracked by [`SessionToolbar::track_input_actions`].
+struct InputGroup {
+    key: &'static str,
+    group: gio::SimpleActionGroup,
+    /// Enabled state of each action before View Only disabled it.
+    saved: HashMap<String, bool>,
+}
+
+impl InputGroup {
+    /// Remembers every action's enabled state, then disables them. A second
+    /// call while already disabled keeps the first snapshot.
+    fn disable(&mut self) {
+        if !self.saved.is_empty() {
+            return;
         }
+        for name in self.group.list_actions() {
+            if let Some(action) = self.simple_action(&name) {
+                self.saved.insert(name.to_string(), action.is_enabled());
+                action.set_enabled(false);
+            }
+        }
+    }
+
+    /// Puts each action back to the state it had before View Only. An action
+    /// added to the group meanwhile has no snapshot and becomes enabled.
+    fn restore(&mut self) {
+        for name in self.group.list_actions() {
+            if let Some(action) = self.simple_action(&name) {
+                action.set_enabled(self.saved.get(name.as_str()).copied().unwrap_or(true));
+            }
+        }
+        self.saved.clear();
+    }
+
+    fn simple_action(&self, name: &str) -> Option<gio::SimpleAction> {
+        self.group
+            .lookup_action(name)
+            .and_downcast::<gio::SimpleAction>()
     }
 }
 
@@ -1029,6 +1073,16 @@ mod tests {
         assert!(ctrl_alt_del.is_enabled());
         assert!(input.is_enabled());
         assert!(late_action.is_enabled());
+
+        // An action that was disabled before View Only stays disabled after.
+        let off = gio::SimpleAction::new("off", None);
+        off.set_enabled(false);
+        group.add_action(&off);
+        toolbar.track_input_actions("test", &group);
+        toolbar.set_view_only(true);
+        toolbar.set_view_only(false);
+        assert!(input.is_enabled());
+        assert!(!off.is_enabled());
     }
 
     #[test]
