@@ -50,6 +50,22 @@ pub(crate) const fn picture_ready(phase: Phase, draws_frames: bool, has_frame: b
     }
 }
 
+/// What to show as the target of a Web connection: the address without its
+/// scheme and path, `host[:port]`.
+#[must_use]
+#[cfg_attr(
+    not(feature = "web-embedded"),
+    allow(dead_code, reason = "used by the Web viewer, which needs WebKitGTK")
+)]
+pub(crate) fn url_target(url: &str) -> &str {
+    let rest = url.split_once("://").map_or(url, |(_, rest)| rest);
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or(rest);
+    // Credentials in the URL are not for display.
+    authority
+        .rsplit_once('@')
+        .map_or(authority, |(_, host)| host)
+}
+
 pub(crate) struct ConnectingOverlay {
     card: GtkBox,
     label: Label,
@@ -138,6 +154,15 @@ impl Drop for ConnectingOverlay {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_web_target_is_the_host_without_scheme_path_or_credentials() {
+        assert_eq!(url_target("https://example.com/a/b?q=1"), "example.com");
+        assert_eq!(url_target("http://10.0.0.5:8080/"), "10.0.0.5:8080");
+        assert_eq!(url_target("https://user:pw@host.local/x"), "host.local");
+        assert_eq!(url_target("example.com/path"), "example.com");
+        assert_eq!(url_target(""), "");
+    }
 
     #[test]
     fn a_connecting_attempt_keeps_the_card() {
