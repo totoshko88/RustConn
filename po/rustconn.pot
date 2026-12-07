@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.27.1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 08:45-0500\n"
+"POT-Creation-Date: 2026-12-07 08:59-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5548,7 +5548,7 @@ msgid "All connection history entries will be permanently removed."
 msgstr ""
 
 #: rustconn/src/dialogs/history.rs:200
-#: rustconn/src/embedded_web/navigation.rs:509
+#: rustconn/src/embedded_web/navigation.rs:531
 #: rustconn/src/terminal/playback.rs:255 rustconn/src/window/edit_group.rs:706
 #: rustconn/src/window/edit_group.rs:1223
 msgid "Clear"
@@ -11565,7 +11565,7 @@ msgid "Connection refused. Check host and port."
 msgstr ""
 
 #: rustconn/src/embedded_rdp/connection.rs:3402
-#: rustconn/src/embedded_web/mod.rs:661
+#: rustconn/src/embedded_web/mod.rs:665
 msgid "Connection timed out. Check that the host is reachable."
 msgstr ""
 
@@ -11935,8 +11935,8 @@ msgstr ""
 #: rustconn/src/embedded_session_toolbar.rs:382
 #: rustconn/src/embedded_toolbar_overflow.rs:197
 #: rustconn/src/embedded_toolbar_overflow.rs:199
-#: rustconn/src/embedded_web/navigation.rs:153
-#: rustconn/src/embedded_web/navigation.rs:154
+#: rustconn/src/embedded_web/navigation.rs:161
+#: rustconn/src/embedded_web/navigation.rs:162
 msgid "More actions"
 msgstr ""
 
@@ -11984,8 +11984,8 @@ msgstr ""
 msgid "Using external viewer (unsupported encryption)"
 msgstr ""
 
-#: rustconn/src/embedded_vnc/ui.rs:300 rustconn/src/embedded_web/mod.rs:373
-#: rustconn/src/embedded_web/mod.rs:604 rustconn/src/session/vnc.rs:102
+#: rustconn/src/embedded_vnc/ui.rs:300 rustconn/src/embedded_web/mod.rs:377
+#: rustconn/src/embedded_web/mod.rs:608 rustconn/src/session/vnc.rs:102
 #: rustconn/src/session/vnc.rs:450
 msgid "Disconnected"
 msgstr ""
@@ -11998,99 +11998,95 @@ msgstr ""
 msgid "Connection error"
 msgstr ""
 
-#: rustconn/src/embedded_web/mod.rs:379
-#: rustconn/src/embedded_web/navigation.rs:99
-#: rustconn/src/embedded_web/navigation.rs:100
+#: rustconn/src/embedded_web/mod.rs:383
+#: rustconn/src/embedded_web/navigation.rs:104
+#: rustconn/src/embedded_web/navigation.rs:105
 msgid "Reload"
 msgstr ""
 
-#: rustconn/src/embedded_web/mod.rs:541
+#: rustconn/src/embedded_web/mod.rs:545
 msgid "No credentials configured for this connection"
 msgstr ""
 
-#: rustconn/src/embedded_web/mod.rs:895
+#: rustconn/src/embedded_web/mod.rs:899
 msgid "TLS certificate accepted (self-signed or untrusted)"
 msgstr ""
 
-#: rustconn/src/embedded_web/mod.rs:999
+#: rustconn/src/embedded_web/mod.rs:1003
 msgid "Downloaded: {}"
 msgstr ""
 
-#: rustconn/src/embedded_web/mod.rs:1026
+#: rustconn/src/embedded_web/mod.rs:1030
 msgid "No login form fields found on this page"
 msgstr ""
 
-#: rustconn/src/embedded_web/navigation.rs:85
-#: rustconn/src/embedded_web/navigation.rs:86 rustconn/src/sidebar_ui.rs:1118
+#: rustconn/src/embedded_web/navigation.rs:90
+#: rustconn/src/embedded_web/navigation.rs:91 rustconn/src/sidebar_ui.rs:1118
 msgid "Back"
 msgstr ""
 
-#: rustconn/src/embedded_web/navigation.rs:92
-#: rustconn/src/embedded_web/navigation.rs:93
+#: rustconn/src/embedded_web/navigation.rs:97
+#: rustconn/src/embedded_web/navigation.rs:98
 msgid "Forward"
 msgstr ""
 
-#: rustconn/src/embedded_web/navigation.rs:105
-#: rustconn/src/embedded_web/navigation.rs:106
+#: rustconn/src/embedded_web/navigation.rs:110
+#: rustconn/src/embedded_web/navigation.rs:111
 msgid "Home"
 msgstr ""
 
-#: rustconn/src/embedded_web/navigation.rs:114
+#: rustconn/src/embedded_web/navigation.rs:119
 msgid "Enter URL"
 msgstr ""
 
-#: rustconn/src/embedded_web/navigation.rs:115
+#: rustconn/src/embedded_web/navigation.rs:120
 msgid "URL address bar"
 msgstr ""
 
-#: rustconn/src/embedded_web/navigation.rs:132
-#: rustconn/src/embedded_web/navigation.rs:134
+#: rustconn/src/embedded_web/navigation.rs:137
+#: rustconn/src/embedded_web/navigation.rs:139
 msgid "Autofill credentials"
 msgstr ""
 
-#: rustconn/src/embedded_web/navigation.rs:140
-#: rustconn/src/embedded_web/navigation.rs:141
-#: rustconn/src/embedded_web/navigation.rs:338
+#: rustconn/src/embedded_web/navigation.rs:148
+#: rustconn/src/embedded_web/navigation.rs:149
+#: rustconn/src/embedded_web/navigation.rs:373
 msgid "Zoom in"
 msgstr ""
 
-#: rustconn/src/embedded_web/navigation.rs:146
-#: rustconn/src/embedded_web/navigation.rs:147
-#: rustconn/src/embedded_web/navigation.rs:339
+#: rustconn/src/embedded_web/navigation.rs:154
+#: rustconn/src/embedded_web/navigation.rs:155
+#: rustconn/src/embedded_web/navigation.rs:374
 msgid "Zoom out"
 msgstr ""
 
-#: rustconn/src/embedded_web/navigation.rs:430
+#: rustconn/src/embedded_web/navigation.rs:467
 msgid "Copy URL"
 msgstr ""
 
-#: rustconn/src/embedded_web/navigation.rs:432
+#: rustconn/src/embedded_web/navigation.rs:469
 msgid "Open in System Browser"
 msgstr ""
 
-#: rustconn/src/embedded_web/navigation.rs:438
-msgid "Zoom Reset (100%)"
-msgstr ""
-
-#: rustconn/src/embedded_web/navigation.rs:443
+#: rustconn/src/embedded_web/navigation.rs:476
 msgid "Clear Session Data…"
 msgstr ""
 
-#: rustconn/src/embedded_web/navigation.rs:461
+#: rustconn/src/embedded_web/navigation.rs:494
 msgid "URL copied to clipboard"
 msgstr ""
 
-#: rustconn/src/embedded_web/navigation.rs:505
+#: rustconn/src/embedded_web/navigation.rs:527
 msgid "Clear session data?"
 msgstr ""
 
-#: rustconn/src/embedded_web/navigation.rs:507
+#: rustconn/src/embedded_web/navigation.rs:529
 msgid ""
 "Cookies, saved logins and other site data of this connection will be erased, "
 "and you will have to sign in again. This cannot be undone."
 msgstr ""
 
-#: rustconn/src/embedded_web/navigation.rs:544
+#: rustconn/src/embedded_web/navigation.rs:566
 msgid "Session data cleared"
 msgstr ""
 

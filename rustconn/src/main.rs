@@ -108,6 +108,7 @@ pub mod utils;
 pub mod validation;
 mod vault_miss_cache;
 mod vault_ops;
+mod web_zoom;
 mod window;
 
 /// Answers `--help` and `--version` and refuses argument errors, in the

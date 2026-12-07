@@ -354,6 +354,10 @@ impl EmbeddedWebWidget {
 
         // Create navigation toolbar
         let toolbar = NavigationToolbar::new();
+        // A saved 100 % means no zoom was chosen: the panel starts in Fit.
+        toolbar
+            .zoom_mode()
+            .set(crate::web_zoom::WebZoom::from_saved(config.zoom_level));
         // Add overlay styling for floating toolbar
         toolbar.widget().add_css_class("web-toolbar-overlay");
 
@@ -1060,9 +1064,12 @@ impl EmbeddedWebWidget {
         let zoom_timer = Rc::clone(&self.zoom_persist_timer);
         let on_zoom_changed = Rc::clone(&self.on_zoom_changed);
 
+        // What is saved is the mode's level: a zoom the user chose, or 1.0 for
+        // Fit. Never the level Fit computed for this panel's width.
+        let zoom_mode = self.toolbar.zoom_mode();
         self.web_view
-            .connect_notify_local(Some("zoom-level"), move |web_view, _| {
-                let new_zoom = web_view.zoom_level();
+            .connect_notify_local(Some("zoom-level"), move |_, _| {
+                let new_zoom = zoom_mode.get().saved();
 
                 // Cancel any pending timer (debounce reset)
                 if let Some(source_id) = zoom_timer.borrow_mut().take() {
@@ -1096,33 +1103,24 @@ impl EmbeddedWebWidget {
         *self.on_zoom_changed.borrow_mut() = Some(Box::new(callback));
     }
 
-    /// Connects auto-fit zoom that adjusts the zoom level when the WebView
-    /// container is narrow (< 1024px width), scaling down proportionally.
+    /// Keeps Fit mode in step with the panel width.
     ///
-    /// When the container width is ≥ 1024px, the user's configured zoom is
-    /// applied. When narrower, zoom is set to `width / 1024.0` (clamped to
-    /// 0.3 minimum), mimicking the RDP "fit to window" behaviour.
-    /// Threshold of 640px from RDP as the minimum functional width.
-    ///
-    /// Auto-fit is always enabled; manual zoom actions temporarily override
-    /// it until the next page navigation or resize.
+    /// A WebView has no resize signal, so a tick callback watches the width and
+    /// applies the Fit level only when it changed, and only in Fit: a level the
+    /// user chose is never touched, which the old per-frame check did not
+    /// respect (it undid a Zoom In in a narrow panel on the next frame).
     fn connect_autofit_zoom(&self) {
-        /// Reference width for auto-fit calculation. Pages are assumed
-        /// designed for ~1024px; narrower containers scale down.
-        const AUTOFIT_REFERENCE_WIDTH: f64 = 1024.0;
-
-        let web_view = self.web_view.clone();
-        self.web_view.add_tick_callback(move |wv, _| {
-            let width = f64::from(wv.width());
-            // Only apply auto-fit when widget has been allocated and is narrow
-            if width > 0.0 && width < AUTOFIT_REFERENCE_WIDTH {
-                let target_zoom = (width / AUTOFIT_REFERENCE_WIDTH).max(0.3);
-                // Round to one decimal place to avoid sub-pixel jitter
-                let target_zoom = (target_zoom * 10.0).round() / 10.0;
-                let current = web_view.zoom_level();
-                // Only adjust if significantly different (avoid feedback loop)
-                if (current - target_zoom).abs() > 0.05 {
-                    web_view.set_zoom_level(target_zoom);
+        let zoom_mode = self.toolbar.zoom_mode();
+        let last_width = Rc::new(std::cell::Cell::new(0));
+        self.web_view.add_tick_callback(move |web_view, _| {
+            let width = web_view.width();
+            if width > 0
+                && width != last_width.replace(width)
+                && matches!(zoom_mode.get(), crate::web_zoom::WebZoom::Fit)
+            {
+                let target = crate::web_zoom::fit_level(f64::from(width));
+                if (web_view.zoom_level() - target).abs() > 0.05 {
+                    web_view.set_zoom_level(target);
                 }
             }
             glib::ControlFlow::Continue

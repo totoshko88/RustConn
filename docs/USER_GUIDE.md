@@ -2284,7 +2284,8 @@ The embedded browser provides a full browsing experience inside a RustConn tab o
 - **Ctrl+L** — copies the current URL to the clipboard
 - **Autofill** button — injects stored credentials into login forms; shows a toast if no form fields are detected
 - **Zoom In / Zoom Out** buttons with dynamic tooltip showing current zoom percentage (e.g. "Zoom in (120%)")
-- **Menu (⋯)** button with: Copy URL, Open in System Browser, Zoom Reset (100%), Clear Session Data
+- **Actual Size** toggle, before the zoom buttons: pressed shows the page at exactly 100% (scrolled where it is wider than the panel); released returns to Fit
+- **Menu (⋯)** button with: Copy URL, Open in System Browser, Clear Session Data
 
 **Floating Toolbar:**
 The toolbar floats over the page rather than taking a strip of its own, so the page gets the full height of the tab. It appears briefly when the page connects and then hides after 2 seconds of inactivity; hover or click the arrow indicator at the top centre to bring it back — the same place RDP and VNC put theirs. The trailing corner would sit better over a web page, whose logo and navigation run across the top centre, but that corner already belongs to the split view's own panel arrow, which covered the toolbar indicator completely in a split pane. If the indicator is in your way on a particular site, switch the toolbar off for that connection (below).
@@ -2292,7 +2293,7 @@ The toolbar floats over the page rather than taking a strip of its own, so the p
 To remove it entirely, switch off **Navigation Toolbar** in the connection dialog's Embedded Browser Settings. The address bar goes with it, but the keyboard routes do not: Alt+← / Alt+→ still navigate, Ctrl+R reloads, Ctrl+L copies the current URL, and Ctrl+Plus / Ctrl+Minus / Ctrl+0 still zoom. The setting applies to embedded mode only — System and Custom browser modes hand the URL to another program, which has its own chrome.
 
 **Responsive Toolbar:**
-When the panel is too narrow for the assembled toolbar, secondary actions (Home, Autofill, Zoom In, Zoom Out) move into the "⋯" menu button instead of being clipped, so every action stays reachable at any width. Back, Forward, Reload, the URL bar and the menu itself stay in place. The threshold is measured from the toolbar's own requested width rather than being a fixed pixel count, so it follows your theme's button metrics.
+When the panel is too narrow for the assembled toolbar, secondary actions (Home, Autofill, Actual Size, Zoom In, Zoom Out) move into the "⋯" menu button instead of being clipped, so every action stays reachable at any width. Back, Forward, Reload, the URL bar and the menu itself stay in place. The threshold is measured from the toolbar's own requested width rather than being a fixed pixel count, so it follows your theme's button metrics.
 
 **Loading Progress Bar:**
 A thin progress bar appears under the toolbar during page loads, showing real-time load progress. It disappears automatically when the page finishes loading.
@@ -2300,10 +2301,10 @@ A thin progress bar appears under the toolbar during page loads, showing real-ti
 **Zoom Controls:**
 - **Ctrl+Plus** — zoom in
 - **Ctrl+Minus** — zoom out
-- **Ctrl+0** — reset zoom to 100%
+- **Ctrl+0** — 100% (Actual Size; presses the toggle)
 - Zoom range: 30% to 300%
-- **Auto-fit zoom** — when the WebView is narrower than 1024px (split view, small window), zoom is automatically reduced proportionally to prevent horizontal overflow; always enabled by default
-- **Zoom persistence** — the zoom level is saved to the connection config (debounced 2 seconds) and restored when the connection is reopened
+- **Fit** (the default mode) — when the WebView is narrower than 1024px (split view, small window), zoom is reduced proportionally to prevent horizontal overflow, and follows the panel width as it changes. Choosing a zoom (buttons, Ctrl+Plus/Minus, Ctrl+0, Actual Size) leaves Fit and the level you chose is kept; releasing Actual Size returns to Fit
+- **Zoom persistence** — only a zoom level you chose is saved to the connection config (debounced 2 seconds) and restored when the connection is reopened; the level Fit works out for a narrow panel is never saved. A connection saved at 100% opens in Fit. A connection that an earlier version saved at a reduced level (for example 60% after a narrow panel) keeps it until you press Actual Size or Ctrl+0
 
 **Credential Autofill:**
 When a connection has stored credentials (username/password), the embedded browser can fill login forms:
