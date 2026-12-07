@@ -628,6 +628,8 @@ impl TerminalNotebook {
         self.disconnected_sessions.borrow_mut().insert(session_id);
         // Nothing is connected any more: closing this tab asks nothing.
         self.clear_session_established(session_id);
+        // The attempt, if any, is over: no spinner on a dead session's tab.
+        self.tab_loading_setter(session_id)(false);
         self.sync_vte_reconnect_item(session_id);
         if self.is_detached(session_id) {
             Self::mark_detached_window_disconnected(session_id, true);

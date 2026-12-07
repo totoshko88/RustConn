@@ -1459,6 +1459,12 @@ impl EmbeddedRdpWidget {
         *self.on_frame_arrived.borrow_mut() = Some(Box::new(callback));
     }
 
+    /// Reports each start and end of the "Connecting to …" attempt, for the
+    /// tab's loading spinner (see [`crate::connecting_overlay`]).
+    pub fn connect_connecting_changed<F: Fn(bool) + 'static>(&self, callback: F) {
+        self.connecting.connect_armed_changed(callback);
+    }
+
     /// Registers GIO actions for the Autotype dropdown menu.
     ///
     /// Maps `rdp-autotype.type-clipboard` and `rdp-autotype.type-text` actions

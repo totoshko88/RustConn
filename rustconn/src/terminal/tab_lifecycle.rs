@@ -462,6 +462,12 @@ impl TerminalNotebook {
 
         // Store session data
         self.sessions.borrow_mut().insert(session_id, page.clone());
+        // The tab shows a spinner while its attempt runs (issue #512). Wired
+        // here, after the page is registered, so the card's current state is
+        // applied at once.
+        if let Some(card) = self.connecting_cards.borrow().get(&session_id) {
+            card.connect_armed_changed(self.tab_loading_setter(session_id));
+        }
         let terminal_for_focus = terminal.clone();
 
         // OSC 133 shell integration: give the session a mark registry and feed it
@@ -627,6 +633,7 @@ impl TerminalNotebook {
         page.set_tooltip(&Self::tab_tooltip(title, session_host.as_deref(), None));
 
         self.sessions.borrow_mut().insert(session_id, page.clone());
+        vnc_widget.connect_connecting_changed(self.tab_loading_setter(session_id));
         // Register the container so split (switch_tab_to_split) and unsplit /
         // close-pane (reparent_terminal_to_tab) can swap this tab's content.
         self.tab_containers
@@ -716,6 +723,7 @@ impl TerminalNotebook {
         page.set_tooltip(title);
 
         self.sessions.borrow_mut().insert(session_id, page.clone());
+        widget.connect_connecting_changed(self.tab_loading_setter(session_id));
         // Register the container so split (switch_tab_to_split) and unsplit /
         // close-pane (reparent_terminal_to_tab) can swap this tab's content.
         self.tab_containers
@@ -783,6 +791,7 @@ impl TerminalNotebook {
         page.set_tooltip(title);
 
         self.sessions.borrow_mut().insert(session_id, page.clone());
+        widget.connect_connecting_changed(self.tab_loading_setter(session_id));
         self.tab_containers
             .borrow_mut()
             .insert(session_id, tab_container);

@@ -653,7 +653,15 @@ pub(crate) fn apply_tab_indicator(page: &adw::TabPage, state: TabIndicatorState<
             }
         }
         TabIndicator::Disconnected => {
-            page.set_indicator_icon(Some(&gio::ThemedIcon::new("network-offline-symbolic")));
+            // A fixed-colour red mark with a cross (issue #512), generated like
+            // the View Only eye. The themed offline icon stays as the fallback
+            // when no pixels can be encoded, and it follows high-contrast and
+            // forced-colour themes that the generated mark does not.
+            if let Some(icon) = crate::split_view::create_disconnected_icon(16) {
+                page.set_indicator_icon(Some(&icon));
+            } else {
+                page.set_indicator_icon(Some(&gio::ThemedIcon::new("network-offline-symbolic")));
+            }
             page.set_indicator_tooltip(&i18n("Session disconnected"));
         }
         TabIndicator::Notification(icon_name, tooltip) => {
@@ -982,8 +990,17 @@ mod tab_indicator_tests {
             && page.indicator_tooltip().as_str() == i18n("View Only")
     }
 
-    /// The theme icon a tab's indicator shows: the offline mark and the
-    /// command notification are theme icons, the eye is not.
+    /// Whether the page's indicator is the generated red disconnected mark,
+    /// with its tooltip.
+    fn shows_the_disconnected_mark(page: &adw::TabPage) -> bool {
+        let mark = crate::split_view::create_disconnected_icon(16).expect("the mark is built");
+        page.indicator_icon()
+            .is_some_and(|icon| icon.equal(Some(&mark)))
+            && page.indicator_tooltip().as_str() == i18n("Session disconnected")
+    }
+
+    /// The theme icon a tab's indicator shows: the command notification is a
+    /// theme icon, the eye and the offline mark are not.
     fn themed_indicator(page: &adw::TabPage) -> Option<String> {
         page.indicator_icon()
             .and_downcast::<gtk4::gio::ThemedIcon>()
@@ -1023,9 +1040,8 @@ mod tab_indicator_tests {
 
         notebook.set_view_only_marker(session, true);
         notebook.mark_tab_disconnected(session);
-        assert_eq!(
-            themed_indicator(&page).as_deref(),
-            Some("network-offline-symbolic"),
+        assert!(
+            shows_the_disconnected_mark(&page),
             "the offline mark outranks the eye"
         );
         notebook.mark_tab_connected(session);

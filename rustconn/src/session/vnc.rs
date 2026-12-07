@@ -544,6 +544,14 @@ impl VncSessionWidget {
     }
 }
 
+impl VncSessionWidget {
+    /// Reports each start and end of the "Connecting to …" attempt (forwards to
+    /// the embedded widget), for the tab's loading spinner.
+    pub fn connect_connecting_changed<F: Fn(bool) + 'static>(&self, callback: F) {
+        self.embedded_widget.connect_connecting_changed(callback);
+    }
+}
+
 impl Default for VncSessionWidget {
     fn default() -> Self {
         Self::new()

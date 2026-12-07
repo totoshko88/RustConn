@@ -1177,6 +1177,12 @@ impl EmbeddedWebWidget {
         *self.on_committed.borrow_mut() = Some(Box::new(callback));
     }
 
+    /// Reports each start and end of the "Connecting to …" attempt, for the
+    /// tab's loading spinner (see [`crate::connecting_overlay`]).
+    pub fn connect_connecting_changed<F: Fn(bool) + 'static>(&self, callback: F) {
+        self.connecting.connect_armed_changed(callback);
+    }
+
     /// Connects an error callback.
     pub fn connect_error<F>(&self, callback: F)
     where

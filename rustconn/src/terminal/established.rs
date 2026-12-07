@@ -52,11 +52,30 @@ impl TerminalNotebook {
     ///
     /// Cheap and idempotent, since the RDP and VNC writers call it per frame.
     pub fn mark_session_established(&self, session_id: Uuid) {
-        mark_in(
+        if mark_in(
             &self.established_sessions,
             &self.disconnected_sessions,
             session_id,
-        );
+        ) {
+            self.tab_loading_setter(session_id)(false);
+        }
+    }
+
+    /// Sets or clears the native loading spinner on a session's tab page.
+    ///
+    /// Holds the session map weakly and looks the page up when called, so it
+    /// is safe to hand to a viewer widget (the page owns the widget) and does
+    /// nothing for a session whose tab is gone or parked.
+    pub(super) fn tab_loading_setter(&self, session_id: Uuid) -> impl Fn(bool) + 'static {
+        let sessions = Rc::downgrade(&self.sessions);
+        move |loading| {
+            let page = sessions
+                .upgrade()
+                .and_then(|sessions| sessions.try_borrow().ok()?.get(&session_id).cloned());
+            if let Some(page) = page {
+                page.set_loading(loading);
+            }
+        }
     }
 
     /// A callback that marks the session established, for a viewer widget's
@@ -65,7 +84,12 @@ impl TerminalNotebook {
     pub(super) fn established_marker(&self, session_id: Uuid) -> impl Fn() + 'static {
         let established = Rc::clone(&self.established_sessions);
         let disconnected = Rc::clone(&self.disconnected_sessions);
-        move || mark_in(&established, &disconnected, session_id)
+        let loading = self.tab_loading_setter(session_id);
+        move || {
+            if mark_in(&established, &disconnected, session_id) {
+                loading(false);
+            }
+        }
     }
 
     /// Forgets that a session was connected (a new attempt, a disconnect).
@@ -82,18 +106,19 @@ impl TerminalNotebook {
 }
 
 /// [`TerminalNotebook::mark_session_established`] for a caller that holds the
-/// two sets instead of the notebook (an output observer).
+/// two sets instead of the notebook (an output observer). Returns `true` when
+/// the session became established now.
 pub(super) fn mark_in(
     established: &Rc<RefCell<EstablishedSessions>>,
     disconnected: &Rc<RefCell<HashSet<Uuid>>>,
     session_id: Uuid,
-) {
+) -> bool {
     // The read comes first: a per-frame caller must not take a write borrow.
     if established.borrow().contains(session_id) {
-        return;
+        return false;
     }
     let is_disconnected = disconnected.borrow().contains(&session_id);
-    established.borrow_mut().mark(session_id, is_disconnected);
+    established.borrow_mut().mark(session_id, is_disconnected)
 }
 
 #[cfg(test)]
@@ -139,8 +164,12 @@ mod tests {
         let established = Rc::new(RefCell::new(EstablishedSessions::default()));
         let disconnected = Rc::new(RefCell::new(HashSet::new()));
         disconnected.borrow_mut().insert(A);
-        mark_in(&established, &disconnected, A);
-        mark_in(&established, &disconnected, B);
+        assert!(!mark_in(&established, &disconnected, A));
+        assert!(mark_in(&established, &disconnected, B));
+        assert!(
+            !mark_in(&established, &disconnected, B),
+            "already established"
+        );
         assert!(!established.borrow().contains(A));
         assert!(established.borrow().contains(B));
     }

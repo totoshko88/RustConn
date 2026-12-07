@@ -132,6 +132,80 @@ pub fn create_view_only_icon(size: u32) -> Option<gtk4::gio::Icon> {
     Some(icon)
 }
 
+/// The colour of the disconnected mark, `#d63a3a`.
+///
+/// Red, as the issue asks, with at least 3:1 contrast against both white
+/// (4.64) and `#222226` (3.42), so it reads on selected and unselected tabs in
+/// both themes (the rule on `SPLIT_COLOR_VALUES`). The brighter reds fail on
+/// the dark tab: `#e01b24` measures 2.7. The contrast test reads it from here.
+const DISCONNECTED_MARK_COLOR: (u8, u8, u8) = (0xd6, 0x3a, 0x3a);
+
+/// Builds the disconnected indicator: a red disc with a white cross.
+///
+/// The cross is the shape cue: the state must not rely on colour alone. Like
+/// the View Only eye it is generated pixels in one fixed colour, so it reads the
+/// same on every tab state. A theme icon would take the tab's text colour and
+/// be grey. Cached per size, as the pixels never change.
+#[must_use]
+pub fn create_disconnected_icon(size: u32) -> Option<gtk4::gio::Icon> {
+    thread_local! {
+        static MARK_BY_SIZE: RefCell<HashMap<u32, gtk4::gio::Icon>> = RefCell::new(HashMap::new());
+    }
+    if let Some(cached) = MARK_BY_SIZE.with(|cell| cell.borrow().get(&size).cloned()) {
+        return Some(cached);
+    }
+
+    let (r, g, b) = DISCONNECTED_MARK_COLOR;
+    let centre = size as f32 / 2.0;
+    let radius = centre - 1.0;
+    // The cross: two strokes of half-width `half` along the diagonals, kept
+    // inside the disc by `reach`.
+    let half = size as f32 * 0.075;
+    let reach = radius * 0.55;
+
+    let mut rgba_data = vec![0u8; (size * size * 4) as usize];
+    for y in 0..size {
+        for x in 0..size {
+            let dx = x as f32 + 0.5 - centre;
+            let dy = y as f32 + 0.5 - centre;
+            let idx = ((y * size + x) * 4) as usize;
+
+            // Coverage of the disc (anti-aliased over its last pixel).
+            let disc = (radius - dx.hypot(dy) + 0.5).clamp(0.0, 1.0);
+            // Distance to the nearer diagonal, within the cross' reach.
+            let on_diagonal = (dx - dy).abs().min((dx + dy).abs()) / std::f32::consts::SQRT_2;
+            let within = dx.abs().max(dy.abs()) <= reach;
+            let cross = if within {
+                (half - on_diagonal + 0.5).clamp(0.0, 1.0)
+            } else {
+                0.0
+            };
+
+            let mix =
+                |fg: u8, bg: u8| f32::from(fg).mul_add(cross, f32::from(bg) * (1.0 - cross)) as u8;
+            rgba_data[idx] = mix(0xff, r);
+            rgba_data[idx + 1] = mix(0xff, g);
+            rgba_data[idx + 2] = mix(0xff, b);
+            rgba_data[idx + 3] = (disc * 255.0) as u8;
+        }
+    }
+
+    let pixbuf = gtk4::gdk_pixbuf::Pixbuf::from_bytes(
+        &gtk4::glib::Bytes::from(&rgba_data),
+        gtk4::gdk_pixbuf::Colorspace::Rgb,
+        true,
+        8,
+        size as i32,
+        size as i32,
+        (size * 4) as i32,
+    );
+    let png_bytes = pixbuf.save_to_bufferv("png", &[]).ok()?;
+    let bytes = gtk4::glib::Bytes::from(&png_bytes);
+    let icon = gtk4::gio::BytesIcon::new(&bytes).upcast::<gtk4::gio::Icon>();
+    MARK_BY_SIZE.with(|cell| cell.borrow_mut().insert(size, icon.clone()));
+    Some(icon)
+}
+
 /// Color values for split pane indicators (RGB)
 ///
 /// GNOME palette shades with at least 3:1 contrast against both white and
@@ -3387,5 +3461,15 @@ mod generated_icon_contrast_tests {
             on_white >= 3.0 && on_dark >= 3.0,
             "the View Only eye {eye:?}: {on_white:.2} on white, {on_dark:.2} on dark"
         );
+        let mark = DISCONNECTED_MARK_COLOR;
+        let on_white = contrast(mark, WHITE);
+        let on_dark = contrast(mark, DARK);
+        assert!(
+            on_white >= 3.0 && on_dark >= 3.0,
+            "the disconnected mark {mark:?}: {on_white:.2} on white, {on_dark:.2} on dark"
+        );
+        // The white cross must read on the red disc.
+        let cross = contrast(WHITE, mark);
+        assert!(cross >= 3.0, "the cross on the disc: {cross:.2}");
     }
 }

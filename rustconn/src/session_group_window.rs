@@ -1296,7 +1296,11 @@ impl SessionGroupWindow {
     pub fn session_indicator_kind(&self, session_id: Uuid) -> Option<String> {
         self.members.borrow().get(&session_id).and_then(|member| {
             member.page.indicator_icon().and_then(|icon| {
-                if let Some(themed) = icon.downcast_ref::<gtk4::gio::ThemedIcon>() {
+                if crate::split_view::create_disconnected_icon(16)
+                    .is_some_and(|mark| icon.equal(Some(&mark)))
+                {
+                    Some("disconnected-mark".to_string())
+                } else if let Some(themed) = icon.downcast_ref::<gtk4::gio::ThemedIcon>() {
                     themed.names().first().map(|n| n.to_string())
                 } else if icon.downcast_ref::<gtk4::gio::BytesIcon>().is_some() {
                     Some("bytes-icon".to_string())

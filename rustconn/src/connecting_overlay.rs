@@ -73,6 +73,8 @@ pub(crate) struct ConnectingOverlay {
     host: RefCell<Option<glib::WeakRef<gtk4::Overlay>>>,
     show_timer: RefCell<Option<glib::SourceId>>,
     armed: Cell<bool>,
+    /// Told whenever the attempt starts or ends, for the tab's own spinner.
+    on_armed_changed: RefCell<Option<Box<dyn Fn(bool)>>>,
 }
 
 impl ConnectingOverlay {
@@ -107,6 +109,7 @@ impl ConnectingOverlay {
             host: RefCell::default(),
             show_timer: RefCell::default(),
             armed: Cell::new(false),
+            on_armed_changed: RefCell::default(),
         })
     }
 
@@ -131,6 +134,7 @@ impl ConnectingOverlay {
     pub(crate) fn arm(self: &Rc<Self>, target: &str) {
         self.cancel_timer();
         self.armed.set(true);
+        self.notify_armed(true);
         self.label
             .set_label(&i18n_f("Connecting to {}…", &[target]));
         if self.card.is_visible() {
@@ -152,9 +156,28 @@ impl ConnectingOverlay {
 
     /// The session shows something, or the attempt ended. Idempotent.
     pub(crate) fn dismiss(&self) {
-        self.armed.set(false);
+        let was_armed = self.armed.replace(false);
         self.cancel_timer();
         self.card.set_visible(false);
+        if was_armed {
+            self.notify_armed(false);
+        }
+    }
+
+    /// Reports every start and end of an attempt to `callback`, and the current
+    /// state at once when an attempt is already running. One callback: the
+    /// owner of the viewer is the only listener (the tab's loading spinner).
+    pub(crate) fn connect_armed_changed<F: Fn(bool) + 'static>(&self, callback: F) {
+        if self.armed.get() {
+            callback(true);
+        }
+        *self.on_armed_changed.borrow_mut() = Some(Box::new(callback));
+    }
+
+    fn notify_armed(&self, armed: bool) {
+        if let Some(callback) = self.on_armed_changed.borrow().as_ref() {
+            callback(armed);
+        }
     }
 
     /// Whether an attempt is waiting for its first picture.

@@ -214,6 +214,12 @@ impl EmbeddedVncWidget {
         *self.on_frame_arrived.borrow_mut() = Some(Box::new(callback));
     }
 
+    /// Reports each start and end of the "Connecting to …" attempt, for the
+    /// tab's loading spinner (see [`crate::connecting_overlay`]).
+    pub fn connect_connecting_changed<F: Fn(bool) + 'static>(&self, callback: F) {
+        self.connecting.connect_armed_changed(callback);
+    }
+
     /// Sets up the drawing function for the DrawingArea
     fn setup_drawing(&self) {
         let cairo_buffer = self.cairo_buffer.clone();

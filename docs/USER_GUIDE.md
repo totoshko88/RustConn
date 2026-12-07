@@ -2524,6 +2524,8 @@ The sidebar marks a connection's state with a small icon between the protocol ic
 
 Other marks on a row: a star for a favorite, a note icon when the connection has a description (the tooltip shows it), a red record dot while a session is recorded, a window emblem when the session runs in an external viewer, and a small filled square, in the pane's colour, when it is part of a split view. Each has a screen-reader label.
 
+**Tab marks (issue #512):** a tab shows its state beside the title, never by colouring the title (libadwaita has no supported per-tab text colour). A tab whose attempt is still running shows a spinner in place of its icon, until the session's first sign of life (the first text a terminal client prints, the first RDP or VNC frame, a committed Web page) or until the attempt fails. A tab whose session has ended shows a red disc with a white cross and the tooltip "Session disconnected", the same on light and dark themes. A tab with new output, silence or a finished command keeps the existing needs-attention line and its notification icon. One mark shows at a time, in this order: split colour, disconnected, command notification, View Only. The marks are fixed pixels, so they do not follow a high-contrast theme. Not verified with a screen reader: the tooltip may not be announced.
+
 ### Session Restore
 
 Enable in Settings → Interface page → Session Restore:

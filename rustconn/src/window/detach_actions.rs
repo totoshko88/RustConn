@@ -1637,7 +1637,7 @@ mod tests {
         enter(session);
         assert_eq!(
             group.session_indicator_kind(session).as_deref(),
-            Some("network-offline-symbolic"),
+            Some("disconnected-mark"),
             "a session that moves in offline must show its offline mark"
         );
 
@@ -1645,7 +1645,7 @@ mod tests {
         enter(session);
         assert_eq!(
             group.session_indicator_kind(session).as_deref(),
-            Some("network-offline-symbolic"),
+            Some("disconnected-mark"),
             "a session that comes back still offline must show its offline mark"
         );
 

@@ -78,9 +78,10 @@ impl TerminalNotebook {
             .get(&session_id)
             .map(|info| info.name.clone())
             .unwrap_or_default();
-        card.arm(&name);
-        // A new attempt: connecting again until it prints something.
+        // A new attempt: connecting again until it prints something. Cleared
+        // before the card is armed, so the tab's spinner follows the card.
         self.clear_session_established(session_id);
+        card.arm(&name);
     }
 
     /// The attempt ended without output (a spawn that failed).
@@ -181,5 +182,64 @@ mod tests {
         notebook.rearm_connecting(session_id);
         notebook.dismiss_connecting(session_id);
         assert!(!card.is_armed(), "a failed spawn dismisses it");
+    }
+
+    /// The tab spins while its attempt runs and stops with it (issue #512), and
+    /// the first printable output also marks the session established (#505).
+    ///
+    /// One notebook per process, so this is its own test.
+    #[test]
+    #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
+    fn the_tab_spins_while_the_attempt_runs() {
+        if gtk4::init().is_err() || libadwaita::init().is_err() {
+            return;
+        }
+        let notebook = TerminalNotebook::new(false);
+        let settings = rustconn_core::config::TerminalSettings::default();
+        let session_id = notebook.create_terminal_tab_with_settings(
+            Uuid::from_u128(8),
+            "ssh host",
+            "ssh",
+            None,
+            &settings,
+            None,
+            &[],
+        );
+        let page = notebook
+            .sessions
+            .borrow()
+            .get(&session_id)
+            .cloned()
+            .expect("the tab has a page");
+        assert!(page.is_loading(), "spinning while the attempt runs");
+        assert!(!notebook.is_session_established(session_id));
+
+        let feed = |bytes: &[u8]| {
+            let handlers = notebook
+                .output_observers
+                .borrow()
+                .get(&session_id)
+                .cloned()
+                .unwrap_or_default();
+            for handler in handlers {
+                handler(bytes);
+            }
+        };
+        feed(b"\x1b[2J");
+        assert!(page.is_loading(), "escape sequences are not a sign of life");
+        feed(b"Password: ");
+        assert!(!page.is_loading(), "a prompt ends the attempt");
+        assert!(notebook.is_session_established(session_id));
+
+        notebook.rearm_connecting(session_id);
+        assert!(page.is_loading(), "a reconnect spins again");
+        assert!(!notebook.is_session_established(session_id));
+
+        notebook.dismiss_connecting(session_id);
+        assert!(!page.is_loading(), "a failed spawn stops the spinner");
+
+        notebook.rearm_connecting(session_id);
+        notebook.mark_tab_disconnected(session_id);
+        assert!(!page.is_loading(), "a dead session does not spin");
     }
 }
