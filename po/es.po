@@ -17609,3 +17609,28 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;conexión;terminal;remoto;kubern
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "El clúster se ha guardado correctamente."
+
+#: rustconn/src/dialogs/connection/vnc.rs:168
+#: rustconn/src/dialogs/connection/vnc.rs:170
+#: rustconn/src/dialogs/template.rs:57 rustconn/src/dialogs/template.rs:1130
+msgid "Desktop Size"
+msgstr "Tamaño del escritorio"
+
+#: rustconn/src/dialogs/connection/vnc.rs:172
+#: rustconn/src/dialogs/template.rs:1132
+msgid ""
+"Fit to window resizes the server's desktop; Server size leaves it alone "
+"(embedded client only)"
+msgstr "«Ajustar a la ventana» redimensiona el escritorio del servidor; «Tamaño del servidor» lo deja como está (solo cliente integrado)"
+
+#: rustconn/src/i18n_markers.rs:87
+msgid "Fit to window"
+msgstr "Ajustar a la ventana"
+
+#: rustconn/src/i18n_markers.rs:88
+msgid "Fixed size"
+msgstr "Tamaño fijo"
+
+#: rustconn/src/i18n_markers.rs:89
+msgid "Server size"
+msgstr "Tamaño del servidor"

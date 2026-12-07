@@ -2,7 +2,7 @@
 //!
 //! This module contains types, enums, and helper structs used by the embedded VNC widget.
 
-use rustconn_core::models::ScaleOverride;
+use rustconn_core::models::{ScaleOverride, VncDesktopSize};
 use thiserror::Error;
 
 /// Error type for embedded VNC operations
@@ -116,6 +116,8 @@ pub struct VncConfig {
     /// Uses multiple network paths for seamless mobility and bandwidth aggregation.
     /// Requires kernel MPTCP support (Linux 5.6+). Falls back to regular TCP.
     pub mptcp: bool,
+    /// How the server's desktop is sized (`width`/`height` apply to `Fixed`)
+    pub desktop_size: VncDesktopSize,
 }
 
 impl VncConfig {
@@ -139,6 +141,7 @@ impl VncConfig {
             accept_certificate: false,
             vnc_viewer_override: None,
             mptcp: false,
+            desktop_size: VncDesktopSize::default(),
         }
     }
 

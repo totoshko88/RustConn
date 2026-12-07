@@ -25,7 +25,8 @@ use rustconn_core::models::{
     ProtocolConfig, ProtocolType, RdpAudioMode, RdpClientMode, RdpConfig, RdpPerformanceMode,
     RdpSecurityLayer, Resolution, ScaleOverride, SpiceConfig, SpiceImageCompression, SshAuthMethod,
     SshConfig, SshKeySource, TailscaleSshConfig, TeleportConfig, VncClientMode, VncConfig,
-    VncPerformanceMode, ZeroTrustConfig, ZeroTrustProvider, ZeroTrustProviderConfig,
+    VncDesktopSize, VncPerformanceMode, ZeroTrustConfig, ZeroTrustProvider,
+    ZeroTrustProviderConfig,
 };
 use uuid::Uuid;
 
@@ -34,6 +35,41 @@ use crate::i18n::i18n;
 
 /// Callback type for template dialog
 pub type TemplateCallback = Rc<RefCell<Option<Box<dyn Fn(Option<ConnectionTemplate>)>>>>;
+
+/// The Desktop Size controls of the VNC panel, passed around as one unit.
+#[derive(Clone)]
+struct VncSizeControls {
+    mode: DropDown,
+    width: SpinButton,
+    height: SpinButton,
+}
+
+impl VncSizeControls {
+    fn new() -> Self {
+        let items: Vec<String> = VncDesktopSize::all()
+            .iter()
+            .map(|mode| i18n(mode.display_name()))
+            .collect();
+        let strs: Vec<&str> = items.iter().map(String::as_str).collect();
+        let mode = DropDown::builder()
+            .model(&StringList::new(&strs))
+            .valign(gtk4::Align::Center)
+            .build();
+        mode.update_property(&[gtk4::accessible::Property::Label(&i18n("Desktop Size"))]);
+        let spin = |value: f64, min: f64| {
+            SpinButton::builder()
+                .adjustment(&gtk4::Adjustment::new(value, min, 8192.0, 1.0, 100.0, 0.0))
+                .climb_rate(1.0)
+                .digits(0)
+                .build()
+        };
+        Self {
+            mode,
+            width: spin(1920.0, 320.0),
+            height: spin(1080.0, 240.0),
+        }
+    }
+}
 
 /// Template dialog for creating/editing templates
 pub struct TemplateDialog {
@@ -82,6 +118,7 @@ pub struct TemplateDialog {
     vnc_clipboard_check: adw::SwitchRow,
     vnc_toolbar_check: adw::SwitchRow,
     vnc_custom_args_entry: Entry,
+    vnc_size_controls: VncSizeControls,
     // SPICE fields
     spice_tls_check: adw::SwitchRow,
     spice_ca_cert_entry: Entry,
@@ -246,6 +283,7 @@ impl TemplateDialog {
             vnc_scaling_check,
             vnc_clipboard_check,
             vnc_custom_args_entry,
+            vnc_size_controls,
         ) = Self::create_vnc_options(&vnc_toolbar_check);
         protocol_stack.add_named(&vnc_box, Some("vnc"));
 
@@ -380,6 +418,7 @@ impl TemplateDialog {
             &vnc_clipboard_check,
             &vnc_toolbar_check,
             &vnc_custom_args_entry,
+            &vnc_size_controls,
             &spice_tls_check,
             &spice_ca_cert_entry,
             &spice_skip_verify_check,
@@ -455,6 +494,7 @@ impl TemplateDialog {
             vnc_clipboard_check,
             vnc_toolbar_check,
             vnc_custom_args_entry,
+            vnc_size_controls,
             spice_tls_check,
             spice_ca_cert_entry,
             spice_skip_verify_check,
@@ -1025,6 +1065,7 @@ impl TemplateDialog {
         adw::SwitchRow,
         adw::SwitchRow,
         Entry,
+        VncSizeControls,
     ) {
         let scrolled = ScrolledWindow::builder()
             .hscrollbar_policy(gtk4::PolicyType::Never)
@@ -1083,6 +1124,37 @@ impl TemplateDialog {
         let encoding_group = adw::PreferencesGroup::builder()
             .title(i18n("Encoding"))
             .build();
+
+        // Desktop size and its fixed resolution (embedded client only)
+        let size_controls = VncSizeControls::new();
+        let desktop_size_row = adw::ActionRow::builder()
+            .title(i18n("Desktop Size"))
+            .subtitle(i18n(
+                "Fit to window resizes the server's desktop; Server size leaves it alone (embedded client only)",
+            ))
+            .build();
+        desktop_size_row.add_suffix(&size_controls.mode);
+        display_group.add(&desktop_size_row);
+        let resolution_box = GtkBox::new(Orientation::Horizontal, 4);
+        resolution_box.set_valign(gtk4::Align::Center);
+        resolution_box.append(&size_controls.width);
+        resolution_box.append(&Label::new(Some("×")));
+        resolution_box.append(&size_controls.height);
+        let resolution_row = adw::ActionRow::builder()
+            .title(i18n("Resolution"))
+            .subtitle(i18n("Width × Height in pixels"))
+            .build();
+        resolution_row.add_suffix(&resolution_box);
+        resolution_row.set_visible(false);
+        display_group.add(&resolution_row);
+        {
+            let resolution_row = resolution_row.clone();
+            size_controls.mode.connect_selected_notify(move |dropdown| {
+                resolution_row.set_visible(
+                    VncDesktopSize::from_index(dropdown.selected()).uses_stored_resolution(),
+                );
+            });
+        }
 
         // Encoding entry
         let encoding_entry = Entry::builder()
@@ -1191,6 +1263,7 @@ impl TemplateDialog {
             scaling_check,
             clipboard_check,
             custom_args_entry,
+            size_controls,
         )
     }
 
@@ -2028,6 +2101,7 @@ impl TemplateDialog {
         vnc_clipboard_check: &adw::SwitchRow,
         vnc_toolbar_check: &adw::SwitchRow,
         vnc_custom_args_entry: &Entry,
+        vnc_size_controls: &VncSizeControls,
         spice_tls_check: &adw::SwitchRow,
         spice_ca_cert_entry: &Entry,
         spice_skip_verify_check: &adw::SwitchRow,
@@ -2100,6 +2174,7 @@ impl TemplateDialog {
         let vnc_clipboard_check = vnc_clipboard_check.clone();
         let vnc_toolbar_check = vnc_toolbar_check.clone();
         let vnc_custom_args_entry = vnc_custom_args_entry.clone();
+        let vnc_size_controls = vnc_size_controls.clone();
         let spice_tls_check = spice_tls_check.clone();
         let spice_ca_cert_entry = spice_ca_cert_entry.clone();
         let spice_skip_verify_check = spice_skip_verify_check.clone();
@@ -2172,6 +2247,7 @@ impl TemplateDialog {
                 &vnc_clipboard_check,
                 &vnc_toolbar_check,
                 &vnc_custom_args_entry,
+                &vnc_size_controls,
                 &spice_tls_check,
                 &spice_ca_cert_entry,
                 &spice_skip_verify_check,
@@ -2294,6 +2370,7 @@ impl TemplateDialog {
         vnc_clipboard_check: &adw::SwitchRow,
         vnc_toolbar_check: &adw::SwitchRow,
         vnc_custom_args_entry: &Entry,
+        vnc_size_controls: &VncSizeControls,
         spice_tls_check: &adw::SwitchRow,
         spice_ca_cert_entry: &Entry,
         spice_skip_verify_check: &adw::SwitchRow,
@@ -2349,6 +2426,7 @@ impl TemplateDialog {
                 vnc_clipboard_check,
                 vnc_toolbar_check,
                 vnc_custom_args_entry,
+                vnc_size_controls,
             ),
             3 => Self::build_spice_config(
                 spice_tls_check,
@@ -2629,6 +2707,7 @@ impl TemplateDialog {
         clipboard_check: &adw::SwitchRow,
         toolbar_check: &adw::SwitchRow,
         custom_args_entry: &Entry,
+        size_controls: &VncSizeControls,
     ) -> ProtocolConfig {
         let client_mode = if client_mode_dropdown.selected() == 1 {
             VncClientMode::External
@@ -2638,6 +2717,7 @@ impl TemplateDialog {
 
         let encoding = encoding_entry.text();
         let custom_args = rustconn_core::dialog_utils::parse_args(&custom_args_entry.text());
+        let desktop_size = VncDesktopSize::from_index(size_controls.mode.selected());
 
         #[expect(
             clippy::cast_sign_loss,
@@ -2664,6 +2744,13 @@ impl TemplateDialog {
             jump_host_id: None,
             accept_certificate: false,
             mptcp: false,
+            desktop_size,
+            resolution: desktop_size.uses_stored_resolution().then(|| {
+                Resolution::new(
+                    size_controls.width.value_as_int().unsigned_abs(),
+                    size_controls.height.value_as_int().unsigned_abs(),
+                )
+            }),
         })
     }
 
@@ -3005,6 +3092,17 @@ impl TemplateDialog {
         if !config.custom_args.is_empty() {
             self.vnc_custom_args_entry
                 .set_text(&config.custom_args.join(" "));
+        }
+        self.vnc_size_controls
+            .mode
+            .set_selected(config.desktop_size.index());
+        if let Some(resolution) = &config.resolution {
+            self.vnc_size_controls
+                .width
+                .set_value(f64::from(resolution.width));
+            self.vnc_size_controls
+                .height
+                .set_value(f64::from(resolution.height));
         }
     }
 

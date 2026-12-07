@@ -28,8 +28,8 @@ use rustconn_core::models::{
     OciBastionConfig, PasswordSource, ProtocolConfig, RdpAudioMode, RdpClientMode,
     RdpClipboardDirection, RdpConfig, RdpDisplayMode, RdpPerformanceMode, Resolution,
     ScaleOverride, SharedFolder, SpiceConfig, SpiceImageCompression, SshAuthMethod, SshConfig,
-    SshKeySource, TailscaleSshConfig, TeleportConfig, VncClientMode, VncConfig, VncPerformanceMode,
-    ZeroTrustConfig, ZeroTrustProvider, ZeroTrustProviderConfig,
+    SshKeySource, TailscaleSshConfig, TeleportConfig, VncClientMode, VncConfig, VncDesktopSize,
+    VncPerformanceMode, ZeroTrustConfig, ZeroTrustProvider, ZeroTrustProviderConfig,
 };
 use rustconn_core::session::LogConfig;
 use rustconn_core::variables::Variable;
@@ -179,6 +179,9 @@ pub(super) struct ConnectionDialogData<'a> {
     pub vnc_jump_host_dropdown: &'a DropDown,
     pub vnc_accept_certificate_check: &'a adw::SwitchRow,
     pub vnc_mptcp_check: &'a adw::SwitchRow,
+    pub vnc_desktop_size_dropdown: &'a DropDown,
+    pub vnc_resolution_width_spin: &'a SpinButton,
+    pub vnc_resolution_height_spin: &'a SpinButton,
     pub vnc_connections_data: &'a Rc<RefCell<Vec<(Option<Uuid>, String)>>>,
     pub vnc_viewers_data: &'a Rc<RefCell<Vec<String>>>,
     pub spice_tls_check: &'a adw::SwitchRow,
@@ -1957,6 +1960,7 @@ impl ConnectionDialogData<'_> {
 
         let custom_args = Self::parse_args(&self.vnc_custom_args_entry.text());
 
+        let desktop_size = VncDesktopSize::from_index(self.vnc_desktop_size_dropdown.selected());
         VncConfig {
             client_mode,
             performance_mode,
@@ -1989,6 +1993,17 @@ impl ConnectionDialogData<'_> {
             },
             accept_certificate: self.vnc_accept_certificate_check.is_active(),
             mptcp: self.vnc_mptcp_check.is_active(),
+            desktop_size,
+            // Only a fixed size keeps its resolution: the stored 1920x1080
+            // spin default must not ride along in every profile (the RDP rule).
+            resolution: desktop_size.uses_stored_resolution().then(|| {
+                Resolution::new(
+                    self.vnc_resolution_width_spin.value_as_int().unsigned_abs(),
+                    self.vnc_resolution_height_spin
+                        .value_as_int()
+                        .unsigned_abs(),
+                )
+            }),
         }
     }
 

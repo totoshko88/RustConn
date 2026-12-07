@@ -12,7 +12,7 @@ use adw::prelude::*;
 use gtk4::prelude::*;
 use gtk4::{Box as GtkBox, DropDown, Entry, Orientation, ScrolledWindow, SpinButton, StringList};
 use libadwaita as adw;
-use rustconn_core::models::{ScaleOverride, VncClientMode, VncPerformanceMode};
+use rustconn_core::models::{ScaleOverride, VncClientMode, VncDesktopSize, VncPerformanceMode};
 
 use crate::i18n::i18n;
 
@@ -39,6 +39,9 @@ pub(super) fn create_vnc_options() -> (
     DropDown,
     adw::SwitchRow,
     adw::SwitchRow,
+    DropDown,
+    SpinButton,
+    SpinButton,
 ) {
     let scrolled = ScrolledWindow::builder()
         .hscrollbar_policy(gtk4::PolicyType::Never)
@@ -150,6 +153,75 @@ pub(super) fn create_vnc_options() -> (
         .build();
     encoding_row.add_suffix(&encoding_dropdown);
     display_group.add(&encoding_row);
+
+    // Desktop size (embedded client only): what the server's desktop is asked to be.
+    let desktop_size_items: Vec<String> = VncDesktopSize::all()
+        .iter()
+        .map(|mode| i18n(mode.display_name()))
+        .collect();
+    let desktop_size_strs: Vec<&str> = desktop_size_items.iter().map(String::as_str).collect();
+    let desktop_size_dropdown = DropDown::builder()
+        .model(&StringList::new(&desktop_size_strs))
+        .valign(gtk4::Align::Center)
+        .build();
+    desktop_size_dropdown
+        .update_property(&[gtk4::accessible::Property::Label(&i18n("Desktop Size"))]);
+    let desktop_size_row = adw::ActionRow::builder()
+        .title(i18n("Desktop Size"))
+        .subtitle(i18n(
+            "Fit to window resizes the server's desktop; Server size leaves it alone (embedded client only)",
+        ))
+        .build();
+    desktop_size_row.add_suffix(&desktop_size_dropdown);
+    display_group.add(&desktop_size_row);
+
+    // Resolution for "Fixed size". Portrait is a width smaller than the height.
+    // The minimum is lower than RDP's: RFB has no DPI channel to compensate.
+    let resolution_box = GtkBox::new(Orientation::Horizontal, 4);
+    resolution_box.set_valign(gtk4::Align::Center);
+    let resolution_width_adj = gtk4::Adjustment::new(1920.0, 320.0, 8192.0, 1.0, 100.0, 0.0);
+    let resolution_width_spin = SpinButton::builder()
+        .adjustment(&resolution_width_adj)
+        .climb_rate(1.0)
+        .digits(0)
+        .build();
+    let resolution_height_adj = gtk4::Adjustment::new(1080.0, 240.0, 8192.0, 1.0, 100.0, 0.0);
+    let resolution_height_spin = SpinButton::builder()
+        .adjustment(&resolution_height_adj)
+        .climb_rate(1.0)
+        .digits(0)
+        .build();
+    resolution_box.append(&resolution_width_spin);
+    resolution_box.append(&gtk4::Label::new(Some("×")));
+    resolution_box.append(&resolution_height_spin);
+    let resolution_row = adw::ActionRow::builder()
+        .title(i18n("Resolution"))
+        .subtitle(i18n("Width × Height in pixels"))
+        .build();
+    resolution_row.add_suffix(&resolution_box);
+    display_group.add(&resolution_row);
+
+    // Both rows are for the embedded client; Resolution also needs "Fixed size".
+    let sync_size_rows = {
+        let desktop_size_row = desktop_size_row.clone();
+        let resolution_row = resolution_row.clone();
+        let client_mode_dropdown = client_mode_dropdown.clone();
+        let desktop_size_dropdown = desktop_size_dropdown.clone();
+        move || {
+            let embedded = client_mode_dropdown.selected() == 0;
+            desktop_size_row.set_visible(embedded);
+            resolution_row.set_visible(
+                embedded
+                    && VncDesktopSize::from_index(desktop_size_dropdown.selected())
+                        .uses_stored_resolution(),
+            );
+        }
+    };
+    let sync_on_mode = sync_size_rows.clone();
+    client_mode_dropdown.connect_selected_notify(move |_| sync_on_mode());
+    desktop_size_dropdown.connect_selected_notify(move |_| sync_size_rows());
+    desktop_size_row.set_visible(true);
+    resolution_row.set_visible(false);
 
     // Scale override dropdown (for embedded mode)
     let scale_items: Vec<String> = ScaleOverride::all()
@@ -383,5 +455,8 @@ pub(super) fn create_vnc_options() -> (
         vnc_jump_host_dropdown,
         accept_certificate_switch,
         mptcp_switch,
+        desktop_size_dropdown,
+        resolution_width_spin,
+        resolution_height_spin,
     )
 }

@@ -3202,6 +3202,77 @@ impl VncClientMode {
     }
 }
 
+/// What an embedded VNC viewer asks the server's desktop size to be.
+///
+/// Only the embedded client reads it; an external viewer sizes itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum VncDesktopSize {
+    /// The viewer's size on connect and after every resize. Also the mode of a
+    /// stored profile that has no `desktop_size` field.
+    #[default]
+    FitWindow,
+    /// [`VncConfig::resolution`], requested once on connect.
+    Fixed,
+    /// Never asked: the desktop keeps the size the server gives it.
+    Server,
+}
+
+impl VncDesktopSize {
+    /// Returns all modes, in dropdown order.
+    #[must_use]
+    pub const fn all() -> &'static [Self] {
+        &[Self::FitWindow, Self::Fixed, Self::Server]
+    }
+
+    /// Returns the untranslated display name for this mode.
+    #[must_use]
+    pub const fn display_name(self) -> &'static str {
+        match self {
+            Self::FitWindow => "Fit to window",
+            Self::Fixed => "Fixed size",
+            Self::Server => "Server size",
+        }
+    }
+
+    /// Returns the dropdown index for this mode.
+    #[must_use]
+    pub const fn index(self) -> u32 {
+        match self {
+            Self::FitWindow => 0,
+            Self::Fixed => 1,
+            Self::Server => 2,
+        }
+    }
+
+    /// Creates a mode from a dropdown index.
+    #[must_use]
+    pub const fn from_index(index: u32) -> Self {
+        match index {
+            1 => Self::Fixed,
+            2 => Self::Server,
+            _ => Self::FitWindow,
+        }
+    }
+
+    /// Parses the `rustconn-cli` spelling (`fit-window`, `fixed`, `server`).
+    #[must_use]
+    pub fn from_cli_name(name: &str) -> Option<Self> {
+        match name.trim().to_ascii_lowercase().as_str() {
+            "fit-window" | "fit_window" => Some(Self::FitWindow),
+            "fixed" => Some(Self::Fixed),
+            "server" => Some(Self::Server),
+            _ => None,
+        }
+    }
+
+    /// Whether the mode reads [`VncConfig::resolution`].
+    #[must_use]
+    pub const fn uses_stored_resolution(self) -> bool {
+        matches!(self, Self::Fixed)
+    }
+}
+
 /// VNC protocol configuration
 // Allow 4 bools - these are distinct VNC connection options
 #[expect(
@@ -3275,6 +3346,14 @@ pub struct VncConfig {
     /// Only applies to Embedded mode; External viewers handle their own sockets.
     #[serde(default)]
     pub mptcp: bool,
+
+    /// How the embedded viewer sizes the server's desktop.
+    #[serde(default)]
+    pub desktop_size: VncDesktopSize,
+    /// The size requested under [`VncDesktopSize::Fixed`]; `None` until the user
+    /// picks one, the rule [`RdpConfig::resolution`] follows.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resolution: Option<Resolution>,
 }
 
 /// Written out by hand rather than derived, for the reason given on
@@ -3300,6 +3379,8 @@ impl Default for VncConfig {
             jump_host_id: None,
             accept_certificate: false,
             mptcp: false,
+            desktop_size: VncDesktopSize::default(),
+            resolution: None,
         }
     }
 }
@@ -5936,5 +6017,66 @@ mod keep_alive_default_tests {
         }
         // An out-of-range index falls back to Auto, never panics.
         assert_eq!(RdpServerOs::from_index(99), RdpServerOs::Auto);
+    }
+
+    #[test]
+    fn a_vnc_profile_without_the_size_fields_fits_the_window() {
+        // Q4: stored profiles, including `scaling = false` ones, get FitWindow.
+        let config: VncConfig = toml::from_str("scaling = false\n").expect("old profile loads");
+        assert_eq!(config.desktop_size, VncDesktopSize::FitWindow);
+        assert_eq!(config.resolution, None);
+        assert!(!config.scaling);
+        assert_eq!(VncConfig::default().desktop_size, VncDesktopSize::FitWindow);
+    }
+
+    #[test]
+    fn vnc_desktop_size_round_trips_through_toml_and_json() {
+        let config = VncConfig {
+            desktop_size: VncDesktopSize::Fixed,
+            resolution: Some(Resolution::new(720, 1280)),
+            ..VncConfig::default()
+        };
+        let toml_text = toml::to_string(&config).expect("serializes");
+        assert!(
+            toml_text.contains("desktop_size = \"fixed\""),
+            "{toml_text}"
+        );
+        let from_toml: VncConfig = toml::from_str(&toml_text).expect("round-trips");
+        assert_eq!(from_toml, config);
+        let json = serde_json::to_string(&config).expect("serializes");
+        let from_json: VncConfig = serde_json::from_str(&json).expect("round-trips");
+        assert_eq!(from_json, config);
+    }
+
+    #[test]
+    fn vnc_desktop_size_index_and_cli_name_round_trip() {
+        for mode in VncDesktopSize::all() {
+            assert_eq!(VncDesktopSize::from_index(mode.index()), *mode);
+        }
+        assert_eq!(VncDesktopSize::from_index(99), VncDesktopSize::FitWindow);
+        assert_eq!(
+            VncDesktopSize::from_cli_name("Fit-Window"),
+            Some(VncDesktopSize::FitWindow)
+        );
+        assert_eq!(
+            VncDesktopSize::from_cli_name("fixed"),
+            Some(VncDesktopSize::Fixed)
+        );
+        assert_eq!(
+            VncDesktopSize::from_cli_name("server"),
+            Some(VncDesktopSize::Server)
+        );
+        assert_eq!(VncDesktopSize::from_cli_name("huge"), None);
+    }
+
+    /// `i18n(display_name())` cannot be followed by xgettext; the labels are
+    /// extracted from `rustconn/src/i18n_markers.rs`, so they must not drift.
+    #[test]
+    fn vnc_desktop_size_labels_are_stable() {
+        let labels: Vec<_> = VncDesktopSize::all()
+            .iter()
+            .map(|mode| mode.display_name())
+            .collect();
+        assert_eq!(labels, ["Fit to window", "Fixed size", "Server size"]);
     }
 }

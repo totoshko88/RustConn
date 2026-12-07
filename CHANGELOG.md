@@ -7,8 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **VNC connections choose how the remote desktop is sized** — a **Desktop Size** row in the VNC tab (and the template editor): **Fit to window** (default), **Fixed size** with a Width × Height row (portrait allowed, 320×240 up to 8192 per side and 3840×2160 in pixels) or **Server size** for a shared session or a console that must keep its size. Embedded client only. `rustconn-cli add` and `update` get `--vnc-desktop-size fit-window|fixed|server` and `--vnc-resolution WIDTHxHEIGHT`. The embedded client now also honours the connection's Multipath TCP switch and preferred encoding, which the session layer used to drop; an encoding it does not implement keeps the default list. (`rustconn-core/src/models/protocol.rs`, `rustconn/src/session/vnc.rs`, `rustconn/src/embedded_vnc/mod.rs`, `rustconn/src/dialogs/connection/vnc.rs`, `rustconn/src/dialogs/template.rs`, `rustconn-cli/src/commands/add.rs`, `rustconn-cli/src/commands/update.rs`)
+
 ### Fixed
 - **An embedded VNC session resizes the server's desktop to the viewer** — RustConn asked for a new desktop size on connect and on every resize, but the request stopped inside the embedded client, so the desktop always kept the server's size and was scaled. The client now offers the ExtendedDesktopSize extension and, when the server announces it (TigerVNC, Xvnc), asks for the viewer's exact size, one request at a time and only after a settled resize (500 ms, 48 px dead zone). A server that rejects an odd size gets one retry with a standard size; a server that prohibits resizing, or one without the extension, is not asked again and is scaled as before. A VNC decoding error now shows its own message instead of "Unknown VNC event", and an event the client does not handle no longer closes the session. (`rustconn-core/src/vnc_client/client.rs`, `rustconn-core/src/vnc_client/config.rs`, `rustconn-core/src/display_geometry.rs`, `rustconn/src/embedded_vnc/mod.rs`, `rustconn/src/embedded_vnc/ui.rs`)
+
+### Changed
+- **An embedded VNC session now resizes a TigerVNC/Xvnc desktop to the viewer by default** — including connections saved before this release. RustConn connects in shared mode, so the other viewers of that session see the new size too. Set Desktop Size to Server size to keep the server's desktop as it is. (`rustconn-core/src/models/protocol.rs`)
 
 ### Dependencies
 - **vnc-rs 0.6 → 0.6.1** minimum: 0.6.0 closes the connection when a server (wayvnc) sends the layout and pixels in one message. The lock file already pins 0.6.1. (`rustconn-core/Cargo.toml`)

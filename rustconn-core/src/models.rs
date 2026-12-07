@@ -36,8 +36,8 @@ pub use protocol::{
     RdpKeyboardHook, RdpPerformanceMode, RdpSecurityLayer, RdpServerOs, Resolution, ScaleOverride,
     SerialBaudRate, SerialConfig, SerialDataBits, SerialFlowControl, SerialParity, SerialStopBits,
     SharedFolder, SpiceConfig, SpiceImageCompression, SshAuthMethod, SshConfig, SshKeySource,
-    TailscaleSshConfig, TeleportConfig, TelnetConfig, VncClientMode, VncConfig, VncPerformanceMode,
-    WebBrowserMode, WebConfig, WinRmConfig, ZeroTrustConfig, ZeroTrustProvider,
+    TailscaleSshConfig, TeleportConfig, TelnetConfig, VncClientMode, VncConfig, VncDesktopSize,
+    VncPerformanceMode, WebBrowserMode, WebConfig, WinRmConfig, ZeroTrustConfig, ZeroTrustProvider,
     ZeroTrustProviderConfig, build_remote_app_freerdp_args, freerdp_monitor_args,
     parse_monitor_ids,
 };

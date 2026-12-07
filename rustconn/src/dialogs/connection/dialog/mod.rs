@@ -263,6 +263,9 @@ pub struct ConnectionDialog {
     vnc_jump_host_dropdown: DropDown,
     vnc_accept_certificate_check: adw::SwitchRow,
     vnc_mptcp_check: adw::SwitchRow,
+    vnc_desktop_size_dropdown: DropDown,
+    vnc_resolution_width_spin: SpinButton,
+    vnc_resolution_height_spin: SpinButton,
     vnc_connections_data: Rc<RefCell<Vec<(Option<Uuid>, String)>>>,
     vnc_viewers_data: Rc<RefCell<Vec<String>>>,
     // SPICE fields

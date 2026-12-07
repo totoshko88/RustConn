@@ -1587,6 +1587,14 @@ impl ConnectionDialog {
         self.vnc_accept_certificate_check
             .set_active(vnc.accept_certificate);
         self.vnc_mptcp_check.set_active(vnc.mptcp);
+        self.vnc_desktop_size_dropdown
+            .set_selected(vnc.desktop_size.index());
+        if let Some(resolution) = &vnc.resolution {
+            self.vnc_resolution_width_spin
+                .set_value(f64::from(resolution.width));
+            self.vnc_resolution_height_spin
+                .set_value(f64::from(resolution.height));
+        }
     }
 
     pub(super) fn set_spice_config(&self, spice: &SpiceConfig) {

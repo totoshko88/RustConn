@@ -215,6 +215,8 @@ pub(super) struct UpdateParams<'a> {
     pub vnc_toolbar: Option<bool>,
     pub vnc_custom_arg: &'a [String],
     pub vnc_viewer: Option<&'a str>,
+    pub vnc_desktop_size: Option<&'a str>,
+    pub vnc_resolution: Option<&'a str>,
     // SPICE
     pub spice_tls: Option<bool>,
     pub spice_ca_cert: Option<&'a str>,
@@ -801,6 +803,11 @@ pub(super) fn cmd_update(
         connection,
         params.rdp_display_mode,
         params.rdp_resolution,
+    )?;
+    crate::commands::add::apply_vnc_size_options(
+        connection,
+        params.vnc_desktop_size,
+        params.vnc_resolution,
     )?;
 
     // Apply Web-specific settings

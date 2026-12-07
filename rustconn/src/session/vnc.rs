@@ -254,6 +254,22 @@ impl VncSessionWidget {
             embedded_config.scale_override = config.scale_override;
             embedded_config.show_local_cursor = config.show_local_cursor;
             embedded_config.accept_certificate = config.accept_certificate;
+            // These two were dropped here until now, though the dialog offers
+            // them for the embedded client.
+            embedded_config.mptcp = config.mptcp;
+            embedded_config.encoding.clone_from(&config.encoding);
+            // A fixed size without a stored resolution has nothing to ask for;
+            // the desktop then follows the window like a profile that predates
+            // the setting.
+            match (&config.desktop_size, &config.resolution) {
+                (rustconn_core::models::VncDesktopSize::Fixed, Some(resolution)) => {
+                    embedded_config.desktop_size = config.desktop_size;
+                    embedded_config =
+                        embedded_config.with_resolution(resolution.width, resolution.height);
+                }
+                (rustconn_core::models::VncDesktopSize::Fixed, None) => {}
+                (mode, _) => embedded_config.desktop_size = *mode,
+            }
             embedded_config
                 .vnc_viewer_override
                 .clone_from(&config.vnc_viewer_override);

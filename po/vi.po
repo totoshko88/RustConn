@@ -17387,3 +17387,28 @@ msgstr ""
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Đã lưu cụm thành công."
+
+#: rustconn/src/dialogs/connection/vnc.rs:168
+#: rustconn/src/dialogs/connection/vnc.rs:170
+#: rustconn/src/dialogs/template.rs:57 rustconn/src/dialogs/template.rs:1130
+msgid "Desktop Size"
+msgstr "Kích thước màn hình nền"
+
+#: rustconn/src/dialogs/connection/vnc.rs:172
+#: rustconn/src/dialogs/template.rs:1132
+msgid ""
+"Fit to window resizes the server's desktop; Server size leaves it alone "
+"(embedded client only)"
+msgstr "“Vừa cửa sổ” thay đổi kích thước màn hình nền của máy chủ; “Kích thước máy chủ” giữ nguyên (chỉ với ứng dụng khách tích hợp)"
+
+#: rustconn/src/i18n_markers.rs:87
+msgid "Fit to window"
+msgstr "Vừa cửa sổ"
+
+#: rustconn/src/i18n_markers.rs:88
+msgid "Fixed size"
+msgstr "Kích thước cố định"
+
+#: rustconn/src/i18n_markers.rs:89
+msgid "Server size"
+msgstr "Kích thước máy chủ"

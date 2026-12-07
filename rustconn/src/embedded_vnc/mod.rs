@@ -37,27 +37,11 @@ use gtk4::{Box as GtkBox, Button, DrawingArea, Label, ToggleButton, glib};
 use rustconn_core::vnc_client::is_embedded_vnc_available;
 #[cfg(feature = "vnc-embedded")]
 use rustconn_core::vnc_client::{
-    VncClient, VncClientCommand, VncClientConfig, VncClientEvent, VncCommandSender, VncEncoding,
+    VncClient, VncClientCommand, VncClientConfig, VncClientEvent, VncCommandSender,
 };
 pub use ui::{gtk_button_to_vnc_mask, transform_widget_to_vnc};
 
 use crate::i18n::i18n;
-
-/// Maps a user-facing encoding preference string to a `VncEncoding` the
-/// embedded client can negotiate. Returns `None` for names the minimal client
-/// does not implement (e.g. `"hextile"`), which keeps the default order.
-#[cfg(feature = "vnc-embedded")]
-fn map_preferred_encoding(name: &str) -> Option<VncEncoding> {
-    match name.trim().to_ascii_lowercase().as_str() {
-        "tight" => Some(VncEncoding::Tight),
-        "zrle" => Some(VncEncoding::Zrle),
-        "copyrect" => Some(VncEncoding::CopyRect),
-        "raw" => Some(VncEncoding::Raw),
-        "cursor" => Some(VncEncoding::CursorPseudo),
-        "desktopsize" => Some(VncEncoding::DesktopSizePseudo),
-        _ => None,
-    }
-}
 
 /// Display scale of the viewer: Auto = logical (1.0x), Native follows the
 /// display scale, explicit steps use a fixed factor.
@@ -69,18 +53,39 @@ fn viewer_scale(area: &DrawingArea, config: &VncConfig) -> f64 {
 }
 
 /// The desktop size this viewer asks the server for, or `None` when it must not
-/// ask (nothing allocated yet).
+/// ask: `Server` mode, nothing allocated yet, or (for `Fixed`) a request after
+/// the one made on connect.
+///
+/// `on_connect` is true for the request made when the session connects and false
+/// for the ones that follow a viewer resize.
 #[cfg(feature = "vnc-embedded")]
-fn wanted_desktop_size(area: &DrawingArea, config: &VncConfig) -> Option<(u16, u16)> {
-    let (width, height) = (area.width(), area.height());
-    if width <= 0 || height <= 0 {
-        return None;
+fn wanted_desktop_size(
+    area: &DrawingArea,
+    config: &VncConfig,
+    on_connect: bool,
+) -> Option<(u16, u16)> {
+    use rustconn_core::display_geometry::vnc_desktop_request;
+    use rustconn_core::models::VncDesktopSize;
+
+    match config.desktop_size {
+        VncDesktopSize::Server => None,
+        // A fixed size is in device pixels already; scale 1.0 only applies the
+        // vnc-rs limits.
+        VncDesktopSize::Fixed => {
+            on_connect.then(|| vnc_desktop_request(config.width, config.height, 1.0))
+        }
+        VncDesktopSize::FitWindow => {
+            let (width, height) = (area.width(), area.height());
+            if width <= 0 || height <= 0 {
+                return None;
+            }
+            Some(vnc_desktop_request(
+                width.unsigned_abs(),
+                height.unsigned_abs(),
+                viewer_scale(area, config),
+            ))
+        }
     }
-    Some(rustconn_core::display_geometry::vnc_desktop_request(
-        width.unsigned_abs(),
-        height.unsigned_abs(),
-        viewer_scale(area, config),
-    ))
 }
 
 /// Embedded VNC widget using Wayland subsurface
@@ -435,9 +440,8 @@ impl EmbeddedVncWidget {
         // offered list. Quality/compression are Tight/zlib sub-encoding
         // parameters the minimal embedded client does not implement; they apply
         // only to the external viewer, so note when they are set but unused.
-        if let Some(pref) = config.encoding.as_deref().and_then(map_preferred_encoding) {
-            vnc_config.encodings.retain(|e| *e != pref);
-            vnc_config.encodings.insert(0, pref);
+        if let Some(name) = config.encoding.as_deref() {
+            vnc_config.prefer_encoding(name);
         }
         if config.quality.is_some() || config.compression.is_some() {
             tracing::debug!(
@@ -540,7 +544,7 @@ impl EmbeddedVncWidget {
                         if let Some((width, height)) = fallback_config
                             .borrow()
                             .as_ref()
-                            .and_then(|config| wanted_desktop_size(&drawing_area, config))
+                            .and_then(|config| wanted_desktop_size(&drawing_area, config, true))
                             && let Some(ref sender) = *command_sender_ref.borrow()
                         {
                             tracing::debug!(

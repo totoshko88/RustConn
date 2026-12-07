@@ -592,7 +592,7 @@ impl EmbeddedVncWidget {
                             return;
                         }
                         let Some((scale, wanted)) = config.borrow().as_ref().and_then(|c| {
-                            super::wanted_desktop_size(&area, c)
+                            super::wanted_desktop_size(&area, c, false)
                                 .map(|size| (super::viewer_scale(&area, c), size))
                         }) else {
                             return;

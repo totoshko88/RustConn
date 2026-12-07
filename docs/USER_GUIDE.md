@@ -1860,6 +1860,16 @@ VNC connections support embedded (vnc-rs) or external (TigerVNC) client modes. C
 
 An embedded VNC session carries the same floating toolbar as RDP — Copy, Paste, View Only and **More actions ▸ Send Ctrl+Alt+Del** behind an arrow indicator at the top centre — with the same **Session Toolbar** switch in the Features section to remove it entirely. See [Session Toolbar](#session-toolbar) under RDP for how the reveal works and what becomes unreachable when it is off.
 
+#### Desktop Size
+
+*New in 0.27.2.* The **Desktop Size** row in the Display group (embedded client only) sets what the embedded client asks the server's desktop to be:
+
+- **Fit to window** (default, also for connections saved before 0.27.2): the desktop follows the viewer's size on connect and after every resize.
+- **Fixed size**: the **Resolution** row (Width × Height, 320×240 up to 8192 per side and 3840×2160 in pixels; a portrait size is a width smaller than the height) is asked once on connect.
+- **Server size**: the size is never asked, so the desktop keeps what the server gives it.
+
+Resizing needs a server with the ExtendedDesktopSize extension (TigerVNC, Xvnc). Other servers are never asked and their desktop is scaled into the window. RustConn connects in shared mode, so on a shared session the other viewers see the new size too: choose **Server size** to leave a shared session or a console alone. From the CLI: `--vnc-desktop-size fit-window|fixed|server` and `--vnc-resolution WIDTHxHEIGHT`.
+
 #### Choosing the VNC Viewer
 
 *New in 0.22.5.* When a VNC session opens in an external viewer, RustConn

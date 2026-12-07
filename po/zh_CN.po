@@ -16921,3 +16921,28 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kuber
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "集群已成功保存。"
+
+#: rustconn/src/dialogs/connection/vnc.rs:168
+#: rustconn/src/dialogs/connection/vnc.rs:170
+#: rustconn/src/dialogs/template.rs:57 rustconn/src/dialogs/template.rs:1130
+msgid "Desktop Size"
+msgstr "桌面大小"
+
+#: rustconn/src/dialogs/connection/vnc.rs:172
+#: rustconn/src/dialogs/template.rs:1132
+msgid ""
+"Fit to window resizes the server's desktop; Server size leaves it alone "
+"(embedded client only)"
+msgstr "“适应窗口”会调整服务器桌面的大小；“服务器大小”则保持不变（仅限内嵌客户端）"
+
+#: rustconn/src/i18n_markers.rs:87
+msgid "Fit to window"
+msgstr "适应窗口"
+
+#: rustconn/src/i18n_markers.rs:88
+msgid "Fixed size"
+msgstr "固定大小"
+
+#: rustconn/src/i18n_markers.rs:89
+msgid "Server size"
+msgstr "服务器大小"
