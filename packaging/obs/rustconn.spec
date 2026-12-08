@@ -6,7 +6,7 @@
 #
 
 Name:           rustconn
-Version:        0.27.2
+Version:        0.27.3
 Release:        0
 # rpmlint caps Summary at 79 characters (summary-too-long, badness 200); the
 # protocol list belongs in %%description, which has room for all of it. Kept in
@@ -395,6 +395,11 @@ done
 %{_datadir}/icons/hicolor/*/apps/io.github.totoshko88.RustConn.*
 
 %changelog
+* Tue Dec 08 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.3-0
+- Version bump to 0.27.3
+- Added: Settings > Terminal > Compose dead keys in RustConn makes GTK compose dead keys and Compose sequences itself, for KDE Plasma, where Plasma Keyboard composes nothing in a terminal; off by default, Linux only (#486)
+- Fixed: a connect reads only the secret global variables it references, on a worker thread before the session starts, so the window no longer freezes while KeePass or another vault answers, and a vault that was just unlocked is asked again at once (#516); a jump host or ProxyJump changed in Settings, a group, a connection or Batch Edit is recorded as the known route instead of asking "Routing changed" for every connection (#515); a View Only pane of a split tab is marked with the split pane names off; building from source links again on a system with AWS-LC installed, such as the Arch aws-lc package (#517)
+- Dependencies: resvg 0.50 -> 0.51 with usvg, harfrust, read-fonts and skrifa; no other Cargo update available; Flatpak sources current; no advisories reported by cargo deny
 * Mon Dec 07 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.2-0
 - Version bump to 0.27.2
 - Added: closing a connected tab asks first, in the main window, detached windows and session group windows, with a setting to turn it off (#505); a "Connecting to ..." card covers RDP, VNC, Web and terminal sessions until they have something to show; an Actual Size button on the RDP and VNC toolbar; VNC connections choose how the remote desktop is sized (fit to window, fixed size or server size), also from rustconn-cli; a session tab's menu copies its connection's fields again, and Ctrl+Alt+C copies the active tab's address (PR #514, @shafiev)

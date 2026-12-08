@@ -375,7 +375,7 @@ them.
 | `debian/changelog`, `packaging/obs/debian.changelog`, `packaging/obs/rustconn.changes` | a new entry | By hand, from `CHANGELOG.md` |
 | `packaging/obs/rustconn.spec` | a `%changelog` entry | By hand |
 | `rustconn/assets/io.github.totoshko88.RustConn.metainfo.xml` | a `<release>` entry | By hand |
-| `packaging/flathub/io.github.totoshko88.RustConn.yml` | `tag: vX.Y.Z` | The maintainer: `scripts/flathub-tag.sh X.Y.Z`, or the `--write` run above |
+| `packaging/flathub/io.github.totoshko88.RustConn.yml` | `tag: vX.Y.Z`; the bundled modules' `url`/`sha256` after a bump in `packaging/flatpak/` | The maintainer: `scripts/flathub-tag.sh X.Y.Z` (or the `--write` run above) for the tag, `scripts/sync-cargo-sources.sh` for the modules |
 | `packaging/flatpak/cargo-sources.json`, `packaging/flathub/cargo-sources.json` | regenerated after any `cargo update` | The maintainer: `scripts/sync-cargo-sources.sh` (`--check` only verifies) |
 
 The OBS copies are updated by `scripts/obs-publish.sh` after the tag, from these

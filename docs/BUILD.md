@@ -40,6 +40,16 @@ The WebKitGTK 6.0 package is for the default `web-embedded` feature. openSUSE
 Leap 16.0 has no WebKitGTK 6.0: leave `webkitgtk4-devel` out there and build
 without that feature (see [Feature Flags](#feature-flags)).
 
+**AWS-LC installed on the system** (for example the Arch `aws-lc` package):
+RustConn links both OpenSSL (through native-tls) and AWS-LC (through rustls).
+`aws-lc-sys` 0.47 links a system AWS-LC when it finds one, and its plain
+`-lcrypto` then takes OpenSSL's place, so the link fails with
+`undefined symbol: ERR_get_error_all` (issue #517). The workspace's
+`.cargo/config.toml` sets `AWS_LC_SYS_USE_SYSTEM=0`, so `aws-lc-sys` builds its
+own copy with prefixed symbols. A build that replaces that file (the Debian and
+OBS packaging write their own) or runs outside the source tree needs
+`AWS_LC_SYS_USE_SYSTEM=0` in its environment instead.
+
 ---
 
 ## Workspace Structure

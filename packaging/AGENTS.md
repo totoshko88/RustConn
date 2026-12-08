@@ -25,13 +25,14 @@ messages, descriptions or replies. So an agent:
 - does not write anything under `packaging/flathub/`: not by hand, not through
   `scripts/bump-version.sh --write` (it writes the Flathub manifest's version
   line), and not through `scripts/sync-cargo-sources.sh` (it copies
-  `cargo-sources.json` there);
+  `cargo-sources.json` and the bundled modules' tarballs there);
 - does not prepare, open or describe a Flathub pull request.
 
 `packaging/flatpak/*.yml` is the manifest an agent may edit. A change that needs
 the Flathub manifest stops there and is reported as a maintainer task, with what
-Flathub needs. During release preparation the Flathub version line and the Flathub
-copy of `cargo-sources.json` are listed as maintainer steps; read-only checks
+Flathub needs. During release preparation the Flathub version line, the Flathub
+copy of `cargo-sources.json` and any bundled module tarball Flathub is behind on
+are listed as maintainer steps; read-only checks
 (`scripts/bump-version.sh X.Y.Z` without `--write`, `scripts/sync-cargo-sources.sh
 --check`, `release.sh --dry-run`) are fine.
 
@@ -68,12 +69,16 @@ first.
 - `packaging/flatpak/*.yml` and `packaging/flathub/*.yml` are separate manifests
   with the same content requirements. An agent edits the local one, including the
   bundled FreeRDP version *and* its `sha256`, and reports what the Flathub one
-  needs to match; the maintainer edits Flathub (see above).
+  needs to match; the maintainer brings Flathub in step with
+  `scripts/sync-cargo-sources.sh` (below), which copies each bundled module's
+  `url`, `sha256` and `mirror-urls` and nothing else. A module that also changed
+  elsewhere (config-opts, a source added) is named in its output and edited by
+  hand. `--check` lists the modules that are behind.
 - `cargo-sources.json` exists twice for the same reason. The maintainer
   regenerates both — from `Cargo.lock`, then copied to Flathub — with one command
   so they cannot drift:
   ```bash
-  scripts/sync-cargo-sources.sh          # regenerate + copy; --check to verify only
+  scripts/sync-cargo-sources.sh          # module tarballs + regenerate + copy; --check to verify only
   ```
   It is due straight after any `cargo update`; otherwise the first
   `release.sh --dry-run` fails on stale sources (release.sh section 11b). An
