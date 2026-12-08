@@ -252,6 +252,18 @@ pub struct TerminalSettings {
     /// straight to the terminal as before.
     #[serde(default = "default_true")]
     pub confirm_multiline_paste: bool,
+    /// Let GTK compose dead keys and Compose sequences itself instead of the
+    /// desktop's input method, opt-in, Linux only (issue #486).
+    ///
+    /// Plasma Keyboard composes nothing for a field that says it is a
+    /// terminal, which every VTE terminal does, and GTK 4.20 and later leaves
+    /// composing to the input method under Wayland, so `¨` then `o` types `o`.
+    /// When `true`, the application sets `gtk-im-module` to `simple`, which
+    /// composes in GTK. That turns off IBus and Fcitx (CJK input) for the whole
+    /// application, so it stays off by default. A `GTK_IM_MODULE` in the
+    /// environment takes precedence over the setting. Ignored on macOS.
+    #[serde(default)]
+    pub builtin_compose: bool,
 }
 
 fn default_font_family() -> String {
@@ -347,6 +359,7 @@ impl Default for TerminalSettings {
             close_on_clean_exit: false,
             option_is_meta: false,
             confirm_multiline_paste: true,
+            builtin_compose: false,
         }
     }
 }
@@ -2911,6 +2924,25 @@ mod tests {
         let enabled: UiSettings = toml::from_str("auto_hide_sidebar_on_connect = true\n")
             .expect("a stored value must parse");
         assert!(enabled.auto_hide_sidebar_on_connect);
+    }
+
+    /// Issue #486: a config predating `builtin_compose` loads with it off, and
+    /// an explicit `true` survives a save and a load.
+    #[test]
+    fn builtin_compose_round_trips_through_toml() {
+        use crate::config::TerminalSettings;
+
+        let without_key: TerminalSettings =
+            toml::from_str("font_size = 11\n").expect("a [terminal] table without the key");
+        assert!(!without_key.builtin_compose);
+
+        let on = TerminalSettings {
+            builtin_compose: true,
+            ..Default::default()
+        };
+        let text = toml::to_string(&on).expect("terminal settings serialise");
+        let back: TerminalSettings = toml::from_str(&text).expect("and parse back");
+        assert!(back.builtin_compose);
     }
 
     /// Issue #3: an unset or out-of-range saved width resets to the default

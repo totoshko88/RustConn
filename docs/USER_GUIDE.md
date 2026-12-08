@@ -5409,6 +5409,19 @@ printf '\033[H\033[2J\033[3J'
 alias clear='printf "\033[H\033[2J\033[3J"'
 ```
 
+### Dead Keys Do Nothing in Terminals on KDE Plasma
+
+On KDE Plasma with **Plasma Keyboard** as the Virtual Keyboard (the default on Fedora KDE), a dead key followed by a letter (`¨` then `o`) types only the letter in a terminal, and a Compose sequence types nothing useful. This happens in every VTE terminal (RustConn, Ptyxis, GNOME Console) but not in Konsole, in xterm or in RustConn's other text fields, and not in an embedded RDP session, where Windows does the composing. The cause is on the desktop side: Plasma Keyboard skips composing for a field that says it is a terminal, which VTE always does, and GTK 4.20 and later leaves composing to the desktop's input method under Wayland, so nothing composes the sequence. RustConn cannot change what VTE announces.
+
+Any of these works:
+
+- **Settings → Terminal → Compose dead keys in RustConn** (Linux only). GTK then composes the keys itself, in RustConn only. It applies when you save Settings, and turning it off puts the previous input method back.
+- System Settings → Keyboard → Virtual Keyboard → **IBus Wayland**.
+- Flatpak: `flatpak override --user --env=GTK_IM_MODULE=simple io.github.totoshko88.RustConn`. Undo it with `flatpak override --user --reset io.github.totoshko88.RustConn`.
+- Native package: start RustConn with `GTK_IM_MODULE=simple`, for example `Exec=env GTK_IM_MODULE=simple rustconn` in a copy of the desktop file under `~/.local/share/applications/`.
+
+> **Note:** The switch and `GTK_IM_MODULE=simple` both turn off IBus and Fcitx in RustConn, so Chinese, Japanese and Korean input (and any other IBus or Fcitx input method) stops working there. If you need those, use the IBus Wayland route instead. A `GTK_IM_MODULE` already set in the environment takes precedence over the switch.
+
 ### Flatpak Permissions
 
 1. **File access:** `flatpak override --user --filesystem=home io.github.totoshko88.RustConn`

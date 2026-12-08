@@ -535,6 +535,11 @@ fn build_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
 
     rustconn_core::tracing::perf::startup_phase("state-ready");
 
+    // Opt-in (issue #486): GTK composes dead keys itself. Linux only.
+    crate::terminal::builtin_compose::apply_builtin_compose(
+        state.borrow().settings().terminal.builtin_compose,
+    );
+
     // Install the debounced connection-history flusher (writes happen on a
     // background thread instead of inline in the connect/disconnect paths)
     setup_history_flush(&state);

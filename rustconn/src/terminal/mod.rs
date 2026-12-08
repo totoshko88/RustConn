@@ -22,6 +22,7 @@
 // these methods become methods on the tab and the notebook keeps only the ones
 // that are genuinely about the collection. Do that before splitting another file
 // off; a fourth module would move lines without moving the problem.
+pub(crate) mod builtin_compose;
 mod callbacks;
 mod child_env;
 mod child_teardown;
