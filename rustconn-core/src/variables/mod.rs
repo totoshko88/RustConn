@@ -179,6 +179,38 @@ pub fn extract_variable_names(template: &str) -> Vec<String> {
     found
 }
 
+/// Names of the variables that `sources` reference, directly or through the
+/// values of the variables they reach (`${HOST}` → `db.${DOMAIN}` → `DOMAIN`).
+///
+/// Only values known here are followed: a secret still in the vault adds its
+/// own name, not what its value may reference. Names are compared exactly, the
+/// way [`VariableManager`] looks them up. A cycle ends, since each name is
+/// visited once.
+#[must_use]
+pub fn referenced_variable_names<'a>(
+    sources: impl IntoIterator<Item = &'a str>,
+    known: &[Variable],
+) -> std::collections::BTreeSet<String> {
+    let mut found = std::collections::BTreeSet::new();
+    let mut queue: Vec<String> = sources
+        .into_iter()
+        .flat_map(extract_variable_names)
+        .collect();
+    while let Some(name) = queue.pop() {
+        if found.contains(&name) {
+            continue;
+        }
+        for var in known
+            .iter()
+            .filter(|v| v.name == name && !v.value.is_empty())
+        {
+            queue.extend(extract_variable_names(&var.value));
+        }
+        found.insert(name);
+    }
+    found
+}
+
 /// Variable scope for resolution
 ///
 /// Variables are resolved in order from most specific to least specific:
@@ -243,6 +275,45 @@ pub type VariableResult<T> = std::result::Result<T, VariableError>;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_secret_nothing_references_is_not_wanted() {
+        let vars = [
+            Variable::new("HOST", "db.${DOMAIN}"),
+            Variable::new("DOMAIN", "example.org"),
+            Variable::new_secret("TOKEN", ""),
+        ];
+        let wanted = referenced_variable_names(["${HOST}"], &vars);
+        assert!(wanted.contains("HOST"));
+        assert!(wanted.contains("DOMAIN"));
+        assert!(!wanted.contains("TOKEN"));
+    }
+
+    #[test]
+    fn a_cycle_terminates() {
+        let vars = [Variable::new("A", "${B}"), Variable::new("B", "${A}")];
+        assert_eq!(referenced_variable_names(["${A}"], &vars).len(), 2);
+    }
+
+    #[test]
+    fn plain_text_wants_nothing() {
+        let vars = [Variable::new_secret("TOKEN", "")];
+        assert!(referenced_variable_names(["db.example.org", ""], &vars).is_empty());
+    }
+
+    #[test]
+    fn names_are_compared_exactly() {
+        let vars = [Variable::new_secret("Token", "")];
+        let wanted = referenced_variable_names(["${token}"], &vars);
+        assert!(wanted.contains("token"));
+        assert!(!wanted.contains("Token"));
+    }
+
+    #[test]
+    fn a_secret_with_an_empty_value_is_not_followed() {
+        let vars = [Variable::new_secret("A", "")];
+        assert_eq!(referenced_variable_names(["${A}"], &vars).len(), 1);
+    }
 
     #[test]
     fn test_variable_new() {

@@ -632,7 +632,7 @@ impl MainWindow {
         let global_variables = state
             .try_borrow()
             .ok()
-            .map(|s| crate::state::resolve_global_variables(s.settings()))
+            .map(|s| super::protocols::connection_globals(&s, &conn_clone))
             .unwrap_or_default();
         let folder_tracker = state
             .try_borrow()

@@ -5,6 +5,11 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **Connecting no longer reads every secret global variable from the vault (issue #516)** — the first connect after start (and the first after five minutes) read each secret global variable from the secret backend on the main thread, whether the connection used it or not; with KeePass each one is a `keepassxc-cli` run that pays the database's key derivation, so the window froze for seconds. A connect now reads only the secret variables its fields reference, directly or through another variable (or through the value of a secret it read): host, username, domain, startup command, Custom Command, Expect responses, pre-connect and post-disconnect tasks, a Web connection's SOCKS password variable. Snippets and command macros read only what their own text references. (`rustconn-core/src/variables/mod.rs`, `rustconn/src/vault_ops.rs`, `rustconn/src/window/protocols.rs`)
+
 ## [0.27.2] - 2026-12-07
 
 ### Added

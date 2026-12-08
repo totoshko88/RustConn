@@ -704,7 +704,8 @@ impl MainWindow {
         let post_disconnect_variables = state
             .try_borrow()
             .ok()
-            .map(|s| crate::state::resolve_global_variables(s.settings()))
+            .zip(post_disconnect_conn.as_ref())
+            .map(|(s, conn)| super::protocols::connection_globals(&s, conn))
             .unwrap_or_default();
         let post_disconnect_folder_id = post_disconnect_conn.as_ref().and_then(|c| c.group_id);
 
