@@ -214,6 +214,9 @@ pub fn show_batch_edit_dialog(
         let mut snapshot = Vec::new();
         let mut updated = 0usize;
         if let Ok(mut state_mut) = state_clone.try_borrow_mut() {
+            // A group change moves a connection under another jump host. The
+            // user's own edit is recorded as the known route (issue #515).
+            let route_before = state_mut.remembered_route_snapshot();
             for conn_id in &connection_ids {
                 let Some(original) = state_mut.get_connection(*conn_id).cloned() else {
                     continue;
@@ -246,6 +249,7 @@ pub fn show_batch_edit_dialog(
                     updated += usize::from(applied);
                 }
             }
+            state_mut.absorb_local_route_change(&route_before);
         }
 
         let toast =
@@ -257,6 +261,7 @@ pub fn show_batch_edit_dialog(
         let undo_sidebar = sidebar_clone.clone();
         toast.connect_button_clicked(move |_| {
             if let Ok(mut state_mut) = undo_state.try_borrow_mut() {
+                let route_before = state_mut.remembered_route_snapshot();
                 for original in &snapshot {
                     // Restore everything but the group, then move back through
                     // the path that also moves the Vault entry.
@@ -270,6 +275,7 @@ pub fn show_batch_edit_dialog(
                         let _ = state_mut.move_connection_to_group(original.id, original.group_id);
                     }
                 }
+                state_mut.absorb_local_route_change(&route_before);
             }
             MainWindow::reload_sidebar_preserving_state(&undo_state, &undo_sidebar);
         });

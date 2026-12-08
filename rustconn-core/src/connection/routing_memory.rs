@@ -161,6 +161,37 @@ impl RoutingMemory {
         self.routes.insert(id, route);
     }
 
+    /// Whether a route is remembered for `id`.
+    #[must_use]
+    pub fn knows(&self, id: Uuid) -> bool {
+        self.routes.contains_key(&id)
+    }
+
+    /// Moves the remembered route of each connection that a local edit moved.
+    ///
+    /// `before` and `after` are the routes the configuration resolved to just
+    /// before and just after a change the user made on this computer. A record
+    /// is replaced only when it equals `before[id]`, so a re-point that arrived
+    /// another way (sync, import, a hand-edited file) still differs and still
+    /// asks. Returns how many records changed.
+    pub fn absorb_local_change(
+        &mut self,
+        before: &HashMap<Uuid, Route>,
+        after: &HashMap<Uuid, Route>,
+    ) -> usize {
+        let mut changed = 0;
+        for (id, remembered) in &mut self.routes {
+            if let (Some(b), Some(a)) = (before.get(id), after.get(id))
+                && remembered == b
+                && a != b
+            {
+                remembered.clone_from(a);
+                changed += 1;
+            }
+        }
+        changed
+    }
+
     /// Drops the remembered route for `id` (e.g. when the connection is
     /// deleted). A no-op when none is stored.
     pub fn forget(&mut self, id: Uuid) {
@@ -180,6 +211,75 @@ mod tests {
             password_source: "vault".to_string(),
             jump: jump.to_string(),
         }
+    }
+
+    fn map(id: Uuid, r: Route) -> HashMap<Uuid, Route> {
+        HashMap::from([(id, r)])
+    }
+
+    #[test]
+    fn a_local_jump_host_change_is_absorbed() {
+        let id = Uuid::new_v4();
+        let mut mem = RoutingMemory::default();
+        mem.remember(id, route("host", "old-bastion"));
+        let before = map(id, route("host", "old-bastion"));
+        let after = map(id, route("host", "new-bastion"));
+        assert_eq!(mem.absorb_local_change(&before, &after), 1);
+        assert_eq!(
+            mem.check(id, &route("host", "new-bastion")),
+            RouteVerdict::Unchanged
+        );
+    }
+
+    #[test]
+    fn a_re_point_that_arrived_before_the_local_edit_still_asks() {
+        let id = Uuid::new_v4();
+        let mut mem = RoutingMemory::default();
+        mem.remember(id, route("host", "bastion"));
+        // Sync already moved the host; the user then changed the global jump host.
+        let before = map(id, route("attacker", "bastion"));
+        let after = map(id, route("attacker", "new-bastion"));
+        assert_eq!(mem.absorb_local_change(&before, &after), 0);
+        assert!(matches!(
+            mem.check(id, &route("attacker", "new-bastion")),
+            RouteVerdict::Changed(_)
+        ));
+    }
+
+    #[test]
+    fn a_connection_never_connected_stays_first_seen() {
+        let id = Uuid::new_v4();
+        let mut mem = RoutingMemory::default();
+        let before = map(id, route("host", "old"));
+        let after = map(id, route("host", "new"));
+        assert_eq!(mem.absorb_local_change(&before, &after), 0);
+        assert_eq!(
+            mem.check(id, &route("host", "new")),
+            RouteVerdict::FirstSeen
+        );
+    }
+
+    #[test]
+    fn an_edit_that_moves_nothing_changes_nothing() {
+        let id = Uuid::new_v4();
+        let mut mem = RoutingMemory::default();
+        mem.remember(id, route("host", "bastion"));
+        let same = map(id, route("host", "bastion"));
+        assert_eq!(mem.absorb_local_change(&same, &same), 0);
+        assert_eq!(
+            mem.check(id, &route("host", "bastion")),
+            RouteVerdict::Unchanged
+        );
+    }
+
+    #[test]
+    fn a_connection_missing_from_either_snapshot_is_left_alone() {
+        let id = Uuid::new_v4();
+        let mut mem = RoutingMemory::default();
+        mem.remember(id, route("host", "old"));
+        let before = map(id, route("host", "old"));
+        assert_eq!(mem.absorb_local_change(&before, &HashMap::new()), 0);
+        assert_eq!(mem.absorb_local_change(&HashMap::new(), &before), 0);
     }
 
     #[test]

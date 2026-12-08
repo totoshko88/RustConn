@@ -178,9 +178,18 @@ impl MainWindow {
                     // choices have made stale.
                     let secrets_before_save = state_mut.settings().secrets.clone();
                     let secrets_for_keyring = settings.secrets.clone();
+                    // Settings → Connection (the global jump host) is part of
+                    // every inheriting connection's route. A change made here is
+                    // the user's own, so it is recorded as the known route
+                    // instead of asking about each connection (issue #515).
+                    let route_before = (state_mut.settings().network != settings.network)
+                        .then(|| state_mut.remembered_route_snapshot());
                     if let Err(e) = state_mut.update_settings(settings) {
                         tracing::error!(%e, "Failed to save settings");
                     } else {
+                        if let Some(before) = &route_before {
+                            state_mut.absorb_local_route_change(before);
+                        }
                         // Non-blocking feedback that settings were persisted.
                         crate::toast::show_toast_on_window(
                             &window_clone,

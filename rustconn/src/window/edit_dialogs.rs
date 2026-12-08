@@ -210,8 +210,14 @@ pub fn edit_connection_by_id(
                 let protocol = updated_conn.protocol;
                 let new_conn = updated_conn.clone();
 
+                // A route change this edit causes (the connection's own host or
+                // jump host, or a bastion's host) is the user's own: record it
+                // as the known route instead of asking at the next connect
+                // (issue #515).
+                let route_before = state_mut.remembered_route_snapshot();
                 match state_mut.update_connection(id, updated_conn) {
                     Ok(()) => {
+                        state_mut.absorb_local_route_change(&route_before);
                         crate::vault_ops::schedule_spa_key_move(&state_clone);
                         // SPA switched off: its vault entries are no longer used.
                         crate::vault_ops::remove_orphaned_spa_keys(

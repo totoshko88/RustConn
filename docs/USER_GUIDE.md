@@ -419,6 +419,16 @@ Three notes on scope:
 > **Tip:** The *Jump Host* dropdown (and the Web "Tunnel Through SSH" picker) is
 > type-to-search. With a long connection list, open it and start typing part of a
 > name or host to filter down to the one you want instead of scrolling.
+#### The "Routing changed" question
+
+RustConn remembers, on this computer only, where each connection went the last time you connected: its host, port, user name, password source and the jump host in front of it. Before the next connect it compares. If a connection now goes somewhere else, a dialog titled **Routing changed for “name”** shows the old and the new route and asks before the saved password is sent there. This guards a shared catalog (a synced group, a team file): someone who may edit a connection but cannot read its password could otherwise point it at their own machine and wait for you to connect.
+
+- **No question** when you make the change yourself in RustConn: Settings → Connection (Global Jump Host, Global ProxyJump), the group editor, the connection editor, or Batch Edit (including a group change). The new route is recorded as the known one when you save, for every connection it affects, so changing the global jump host does not ask once per connection.
+- **The question appears** when the change arrives any other way: group sync, an import, or `connections.toml` / `config.toml` edited by hand. Only a connection that already connected from this computer is checked; the first connect is recorded silently.
+- Moving a connection to another group in the sidebar, or a rename, is not an edit of this kind: if the move changes the jump host the connection inherits, the question appears once at the next connect.
+
+There is no switch to turn the question off, globally or per group. A group's jump host is part of what sync carries, so a per-group switch would let the same change that re-points a connection also turn the check off.
+
 #### Choosing a jump host from a long list
 Every Jump Host picker (the connection editor, the group editor, Settings → Network, the new-connection wizard and the tunnel builder) lists the same entries: SSH connections only, each written as `Group › Subgroup › name (host)`, ordered by group and then name, with connections that sit in no group first. The group is part of the text the dropdown searches, so typing a group name narrows the list to its connections. A very long entry leaves out the middle of its group path (`Prod › … › Rack-14 › name (host)`) before anything else, so the name and the host stay readable and searchable.
 To keep the list short, open the connection you do not want offered, go to **Basic** and turn off **Offer as Jump Host** (shown for SSH connections only). It stays in the sidebar and everywhere else; it only disappears from the pickers. Connections that already use it as a jump host keep working, and still show it in their own picker, so opening and saving them does not clear the setting. Turn the switch back on to list it again.

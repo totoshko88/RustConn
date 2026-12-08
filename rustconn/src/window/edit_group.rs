@@ -2010,10 +2010,16 @@ pub fn show_edit_group_dialog(
                         Vec::new()
                     };
 
+                // A jump host or ProxyJump set on the group is part of the route
+                // of every connection that inherits it. The user's own edit is
+                // recorded as the known route instead of asking about each of
+                // them at the next connect (issue #515).
+                let route_before = state_mut.remembered_route_snapshot();
                 if let Err(e) = state_mut.update_group(group_id, updated) {
                     alert::show_error(&window_clone, &i18n("Error"), &e.clone());
                     return;
                 }
+                state_mut.absorb_local_route_change(&route_before);
 
                 // Migrate vault entries if group name or parent changed (KeePass paths affected)
                 if name_changed || parent_changed {
