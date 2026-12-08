@@ -2147,6 +2147,9 @@ impl AppState {
         if loaded.apply(&mut self.settings.secrets) {
             self.secret_manager
                 .rebuild_from_settings(&self.settings.secrets);
+            // A connect made before the keyring answered may have found a secret
+            // global variable unreadable; with the passphrases in, ask again.
+            crate::vault_ops::forget_global_secret_misses();
         }
         self.keyring_gate.open(Some(StartupSnapshot {
             secrets: self.settings.secrets.clone(),
@@ -2199,6 +2202,8 @@ impl AppState {
                 "Portable passphrase stored in settings; no portable backend is configured"
             );
         }
+        // A secret global variable the locked store could not answer is asked again.
+        crate::vault_ops::forget_global_secret_misses();
     }
 
     /// Reports whether the portable credential store is unlocked this session.

@@ -15,42 +15,75 @@ struct SecretPrefetch {
     waiting: Vec<Box<dyn FnOnce()>>,
 }
 
+/// What a start that needs some secrets does about the prefetches in flight.
+#[derive(Debug, PartialEq, Eq)]
+enum PrefetchPlan {
+    /// Read these names, which no prefetch in flight reads.
+    Start(std::collections::BTreeSet<String>),
+    /// Every name is being read already: wait for the prefetch at this index.
+    /// The start that resumes looks again and waits for any other it still needs.
+    Join(usize),
+}
+
+/// Plans the read of `missing` against the prefetches in flight, so a secret
+/// two starts share is read once even when their sets only overlap. The names
+/// of the prefetches in flight are therefore disjoint.
+fn plan_prefetch(
+    running: &[SecretPrefetch],
+    missing: &std::collections::BTreeSet<String>,
+) -> PrefetchPlan {
+    let unread: std::collections::BTreeSet<String> = missing
+        .iter()
+        .filter(|name| !running.iter().any(|p| p.names.contains(*name)))
+        .cloned()
+        .collect();
+    if !unread.is_empty() {
+        return PrefetchPlan::Start(unread);
+    }
+    running
+        .iter()
+        .position(|p| !p.names.is_disjoint(missing))
+        .map_or_else(|| PrefetchPlan::Start(missing.clone()), PrefetchPlan::Join)
+}
+
 /// Runs `resume` once the secrets in `missing` are in the cache.
 ///
-/// A start that needs names an in-flight prefetch already reads joins it, so a
-/// cluster of connections that share a secret costs one vault read, not one
-/// per connection. Otherwise `job` runs on a worker thread. `resume` always
-/// runs on the main thread, after the read, whatever it found: a secret the
-/// vault does not have is remembered as missing (`vault_ops`), so the start
-/// that resumes does not wait for it again.
+/// A start whose names in-flight prefetches already read joins one of them, and
+/// a start that needs more reads only the names nobody reads yet
+/// ([`plan_prefetch`]), so a cluster of connections that share a secret costs
+/// one vault read, not one per connection. That read runs on a worker thread.
+/// `resume` always runs on the main thread, after the read, whatever it found:
+/// a secret the vault does not have is remembered as missing (`vault_ops`), so
+/// the start that resumes does not wait for it again.
 fn wait_for_secret_prefetch(
-    missing: std::collections::BTreeSet<String>,
+    missing: &std::collections::BTreeSet<String>,
     job: crate::state::GlobalSecretPrefetch,
     resume: Box<dyn FnOnce()>,
 ) {
-    let resume = SECRET_PREFETCHES.with_borrow_mut(|running| {
-        match running.iter_mut().find(|p| missing.is_subset(&p.names)) {
-            Some(prefetch) => {
-                prefetch.waiting.push(resume);
+    let started =
+        SECRET_PREFETCHES.with_borrow_mut(|running| match plan_prefetch(running, missing) {
+            PrefetchPlan::Join(index) => {
+                running[index].waiting.push(resume);
                 None
             }
-            None => Some(resume),
-        }
-    });
-    let Some(resume) = resume else {
+            PrefetchPlan::Start(names) => {
+                running.push(SecretPrefetch {
+                    names: names.clone(),
+                    waiting: vec![resume],
+                });
+                Some(names)
+            }
+        });
+    let Some(names) = started else {
         return;
     };
-    let names = missing.clone();
-    SECRET_PREFETCHES.with_borrow_mut(|running| {
-        running.push(SecretPrefetch {
-            names: missing,
-            waiting: vec![resume],
-        });
-    });
+    let job = job.restricted_to(&names);
     crate::utils::spawn_blocking_with_callback(
         move || crate::state::prefetch_global_secrets(job),
         move |()| {
-            // Taken out first: a resumed start may begin another prefetch.
+            // Taken out first: a resumed start may begin another prefetch. The
+            // names of the prefetches in flight are disjoint, so they identify
+            // this one.
             let waiting = SECRET_PREFETCHES.with_borrow_mut(|running| {
                 running
                     .iter()
@@ -628,7 +661,7 @@ impl MainWindow {
                 crate::state::GlobalSecretPrefetch::new(state_ref.settings(), missing.clone());
             drop(state_ref);
             wait_for_secret_prefetch(
-                missing,
+                &missing,
                 job,
                 Box::new(Self::restart_after_wait(
                     state,
@@ -1428,6 +1461,63 @@ mod moved_split_focus_tests {
             calls.iter().any(|(o, v)| *o == owner && v.contains(&guest)),
             "the guest's View Only state must reach the pane-header hook, got {:?}",
             *calls
+        );
+    }
+}
+
+#[cfg(test)]
+mod secret_prefetch_tests {
+    use std::collections::BTreeSet;
+
+    use super::{PrefetchPlan, SecretPrefetch, plan_prefetch};
+
+    fn names(list: &[&str]) -> BTreeSet<String> {
+        list.iter().map(|n| (*n).to_string()).collect()
+    }
+
+    fn in_flight(list: &[&str]) -> SecretPrefetch {
+        SecretPrefetch {
+            names: names(list),
+            waiting: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn nothing_in_flight_reads_everything() {
+        assert_eq!(
+            plan_prefetch(&[], &names(&["a", "b"])),
+            PrefetchPlan::Start(names(&["a", "b"]))
+        );
+    }
+
+    #[test]
+    fn a_start_covered_by_a_read_in_flight_joins_it() {
+        let running = [in_flight(&["x"]), in_flight(&["a", "b"])];
+        assert_eq!(
+            plan_prefetch(&running, &names(&["b"])),
+            PrefetchPlan::Join(1)
+        );
+    }
+
+    /// Issue #516: two connections that share one secret and need one more each
+    /// read the shared one once; the second reads only what it adds.
+    #[test]
+    fn an_overlapping_start_reads_only_what_nobody_reads_yet() {
+        let running = [in_flight(&["token"])];
+        assert_eq!(
+            plan_prefetch(&running, &names(&["token", "domain"])),
+            PrefetchPlan::Start(names(&["domain"]))
+        );
+    }
+
+    /// Names spread over two reads in flight: wait for one, and the resumed
+    /// start waits for the other if it is still running.
+    #[test]
+    fn a_start_covered_by_two_reads_joins_the_first() {
+        let running = [in_flight(&["a"]), in_flight(&["b"])];
+        assert_eq!(
+            plan_prefetch(&running, &names(&["a", "b"])),
+            PrefetchPlan::Join(0)
         );
     }
 }

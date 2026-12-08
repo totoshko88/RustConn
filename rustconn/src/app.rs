@@ -1231,6 +1231,11 @@ fn build_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
             let secret_banner_for_poll = secret_banner_for_secrets.clone();
             glib::spawn_future_local(async move {
                 let unlocked = rx.await;
+                if matches!(unlocked, Ok(true)) {
+                    // A connect made before the vault was open may have found a
+                    // secret global variable unreadable; ask again.
+                    crate::vault_ops::forget_global_secret_misses();
+                }
                 refresh_sidebar_secret_status(&state_for_poll, &sidebar_for_poll);
                 check_secret_backend_available(
                     &state_for_poll,

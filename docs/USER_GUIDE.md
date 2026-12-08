@@ -419,6 +419,7 @@ Three notes on scope:
 > **Tip:** The *Jump Host* dropdown (and the Web "Tunnel Through SSH" picker) is
 > type-to-search. With a long connection list, open it and start typing part of a
 > name or host to filter down to the one you want instead of scrolling.
+
 #### The "Routing changed" question
 
 RustConn remembers, on this computer only, where each connection went the last time you connected: its host, port, user name, password source and the jump host in front of it. Before the next connect it compares. If a connection now goes somewhere else, a dialog titled **Routing changed for “name”** shows the old and the new route and asks before the saved password is sent there. This guards a shared catalog (a synced group, a team file): someone who may edit a connection but cannot read its password could otherwise point it at their own machine and wait for you to connect.

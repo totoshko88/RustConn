@@ -680,6 +680,9 @@ impl MainWindow {
                                                 state_ref.settings_mut().secrets.kdbx_password =
                                                     Some(password);
                                             }
+                                            // Secret global variables the locked
+                                            // database could not answer are asked again.
+                                            crate::vault_ops::forget_global_secret_misses();
 
                                             // Retry credential resolution — now kdbx_password
                                             // is available and the lookup will succeed.

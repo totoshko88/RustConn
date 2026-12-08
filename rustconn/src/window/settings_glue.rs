@@ -178,11 +178,11 @@ impl MainWindow {
                     // choices have made stale.
                     let secrets_before_save = state_mut.settings().secrets.clone();
                     let secrets_for_keyring = settings.secrets.clone();
+                    let builtin_compose = settings.terminal.builtin_compose;
                     // Settings → Connection (the global jump host) is part of
                     // every inheriting connection's route. A change made here is
                     // the user's own, so it is recorded as the known route
                     // instead of asking about each connection (issue #515).
-                    let builtin_compose = settings.terminal.builtin_compose;
                     let route_before = (state_mut.settings().network != settings.network)
                         .then(|| state_mut.remembered_route_snapshot());
                     if let Err(e) = state_mut.update_settings(settings) {
@@ -193,6 +193,10 @@ impl MainWindow {
                         }
                         // Settings → Terminal → Compose dead keys (issue #486).
                         crate::terminal::builtin_compose::apply_builtin_compose(builtin_compose);
+                        // A KeePass password, a Bitwarden unlock or another
+                        // backend set here can answer a secret global variable
+                        // that a recent connect found unreadable (issue #516).
+                        crate::vault_ops::forget_global_secret_misses();
                         // Non-blocking feedback that settings were persisted.
                         crate::toast::show_toast_on_window(
                             &window_clone,

@@ -1970,11 +1970,11 @@ fn retrieve_by_vault_entry_name(
 ///
 /// It mirrors the per-connection credential cache in `crate::state`: same 300 s
 /// window, same `Instant` clock, same "a secret in memory for the session is
-/// the accepted cost of not asking the vault every time". A miss is **not**
-/// cached — an absent secret stays absent and the next connect tries the vault
-/// again, matching the pre-cache behaviour. The entry is wiped on drop
-/// (`Zeroizing`), and [`invalidate_global_secret_cache`] clears it whenever the
-/// variables are saved, so an edited secret is never served stale.
+/// the accepted cost of not asking the vault every time". A miss is not a
+/// value here; it is remembered separately and for a minute only
+/// ([`GLOBAL_SECRET_MISSES`]). The entry is wiped on drop (`Zeroizing`), and
+/// [`invalidate_global_secret_cache`] clears it whenever the variables are
+/// saved, so an edited secret is never served stale.
 static GLOBAL_SECRET_CACHE: std::sync::OnceLock<
     std::sync::Mutex<
         std::collections::HashMap<String, (zeroize::Zeroizing<String>, std::time::Instant)>,
@@ -2006,7 +2006,8 @@ fn global_secret_cache() -> &'static std::sync::Mutex<
 /// the synchronous read behind it must not go back to the vault on the main
 /// thread for a secret that was just found absent. So a miss is remembered for
 /// [`GLOBAL_SECRET_MISS_TTL`] and read as "tried, nothing". It is cleared with
-/// the cache by [`invalidate_global_secret_cache`].
+/// the cache by [`invalidate_global_secret_cache`], and on its own by
+/// [`forget_global_secret_misses`] when the vault may answer differently.
 static GLOBAL_SECRET_MISSES: std::sync::OnceLock<
     std::sync::Mutex<std::collections::HashMap<String, std::time::Instant>>,
 > = std::sync::OnceLock::new();
@@ -2077,6 +2078,20 @@ pub fn invalidate_global_secret_cache() {
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     guard.clear();
+    forget_global_secret_misses();
+}
+
+/// Forgets every remembered miss ([`GLOBAL_SECRET_MISSES`]) and keeps the
+/// cached values.
+///
+/// Call it when the vault may now answer what it could not a minute ago: it
+/// was unlocked (a KeePass password or a portable passphrase entered for a
+/// connect, the KeePass password read from the keyring at startup, Bitwarden
+/// unlocked at startup) or Settings were saved (a KeePass password or key file,
+/// a Bitwarden unlock in Settings, another backend). A miss recorded while the
+/// vault was locked would otherwise leave the next connect with an empty secret
+/// for up to [`GLOBAL_SECRET_MISS_TTL`].
+pub fn forget_global_secret_misses() {
     global_secret_misses()
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -2229,6 +2244,14 @@ impl GlobalSecretPrefetch {
             variables: settings.global_variables.clone(),
             wanted: missing,
         }
+    }
+
+    /// The same read limited to `names`: the part no prefetch already in
+    /// flight reads, so a shared secret is read once.
+    #[must_use]
+    pub fn restricted_to(mut self, names: &std::collections::BTreeSet<String>) -> Self {
+        self.wanted.retain(|name| names.contains(name));
+        self
     }
 }
 
@@ -4043,6 +4066,48 @@ mod tests {
         // A saved variable set forgets the miss, so the next connect asks again.
         invalidate_global_secret_cache();
         assert!(missing_global_secrets(&settings, &wanted).contains("t516_absent"));
+    }
+
+    /// Unlocking the vault forgets the misses recorded while it was locked, so
+    /// the next connect asks again, and keeps the values already read.
+    #[test]
+    fn forgetting_misses_keeps_cached_values() {
+        let _guard = cache_lock();
+        invalidate_global_secret_cache();
+        let settings = settings_with(vec![
+            rustconn_core::Variable::new_secret("t516_locked", ""),
+            rustconn_core::Variable::new_secret("t516_read", ""),
+        ]);
+        seed("t516_read", "r");
+        note_global_secret_miss("t516_locked");
+        let wanted: std::collections::BTreeSet<String> =
+            ["t516_locked", "t516_read"].map(String::from).into();
+        assert!(missing_global_secrets(&settings, &wanted).is_empty());
+
+        forget_global_secret_misses();
+        assert_eq!(
+            missing_global_secrets(&settings, &wanted),
+            std::collections::BTreeSet::from(["t516_locked".to_string()])
+        );
+        assert_eq!(
+            cached_global_secret("t516_read")
+                .as_deref()
+                .map(String::as_str),
+            Some("r")
+        );
+    }
+
+    /// A prefetch limited to the names nobody reads yet keeps only those.
+    #[test]
+    fn a_restricted_prefetch_reads_only_the_given_names() {
+        let settings = settings_with(Vec::new());
+        let job =
+            GlobalSecretPrefetch::new(&settings, ["t516_a", "t516_b"].map(String::from).into())
+                .restricted_to(&std::collections::BTreeSet::from(["t516_b".to_string()]));
+        assert_eq!(
+            job.wanted,
+            std::collections::BTreeSet::from(["t516_b".to_string()])
+        );
     }
 
     /// A secret found missing is not read from the vault again: the resolve
