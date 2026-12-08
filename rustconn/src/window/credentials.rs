@@ -805,7 +805,8 @@ impl MainWindow {
             };
             let conn = conn.clone();
             drop(state_ref);
-            let globals = super::protocols::resolve_globals_with_ask(&state, connection_id);
+            // The scan looks for prompts only; no secret is read for it (issue #516).
+            let globals = super::protocols::globals_for_ask_scan(&state, connection_id);
             super::protocols::collect_connection_ask_requests(&conn, &globals)
         };
 

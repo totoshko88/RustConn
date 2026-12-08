@@ -197,22 +197,48 @@ pub(super) fn globals_for_texts<'a>(
     crate::state::resolve_global_variables_for(settings, &wanted)
 }
 
+/// The names of the global variables `conn`'s fields reference, directly or
+/// through the values of other variables ([`connection_reference_sources`]).
+pub(super) fn connection_wanted_names(
+    state_ref: &crate::state::AppState,
+    conn: &rustconn_core::Connection,
+) -> std::collections::BTreeSet<String> {
+    let groups = state_ref.list_groups_owned();
+    let mut automation = automation_inheritance::resolve_automation(conn, &groups);
+    append_elevated_rules(conn, &mut automation);
+    let sources = connection_reference_sources(conn, &automation);
+    let mut known = state_ref.settings().global_variables.clone();
+    known.extend(
+        conn.local_variables
+            .values()
+            .map(|v| Variable::new(&v.name, &v.value)),
+    );
+    rustconn_core::variables::referenced_variable_names(sources.iter().map(String::as_str), &known)
+}
+
 /// The global variables for one connect of `conn`, with only the secrets its
 /// fields reference restored from the vault (issue #516).
 pub(super) fn connection_globals(
     state_ref: &crate::state::AppState,
     conn: &rustconn_core::Connection,
 ) -> Vec<Variable> {
-    let groups = state_ref.list_groups_owned();
-    let mut automation = automation_inheritance::resolve_automation(conn, &groups);
-    append_elevated_rules(conn, &mut automation);
-    let sources = connection_reference_sources(conn, &automation);
-    let locals: Vec<Variable> = conn
-        .local_variables
-        .values()
-        .map(|v| Variable::new(&v.name, &v.value))
-        .collect();
-    globals_for_texts(state_ref, sources.iter().map(String::as_str), &locals)
+    let wanted = connection_wanted_names(state_ref, conn);
+    crate::state::resolve_global_variables_for(state_ref.settings(), &wanted)
+}
+
+/// The global variables as the `@ask:` scan needs them: no secret is read from
+/// the vault, because the scan looks for prompts and a secret's value is never
+/// one. A secret keeps its empty value, so a `${SECRET}` still counts as defined.
+pub(super) fn globals_for_ask_scan(state: &SharedAppState, connection_id: Uuid) -> Vec<Variable> {
+    let Ok(state_ref) = state.try_borrow() else {
+        return Vec::new();
+    };
+    let mut vars = crate::state::resolve_global_variables_for(
+        state_ref.settings(),
+        &std::collections::BTreeSet::new(),
+    );
+    vars.extend(state_ref.ask_answers(connection_id).iter().cloned());
+    vars
 }
 
 /// Collects the interactive `@ask:` prompts a connection needs before it can

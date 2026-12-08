@@ -2,6 +2,69 @@
 
 use super::*;
 
+thread_local! {
+    /// Secret prefetches in flight (issue #516): the names each reads and the
+    /// starts waiting for it. Main thread only.
+    static SECRET_PREFETCHES: std::cell::RefCell<Vec<SecretPrefetch>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// One prefetch in flight and the starts that wait for it.
+struct SecretPrefetch {
+    names: std::collections::BTreeSet<String>,
+    waiting: Vec<Box<dyn FnOnce()>>,
+}
+
+/// Runs `resume` once the secrets in `missing` are in the cache.
+///
+/// A start that needs names an in-flight prefetch already reads joins it, so a
+/// cluster of connections that share a secret costs one vault read, not one
+/// per connection. Otherwise `job` runs on a worker thread. `resume` always
+/// runs on the main thread, after the read, whatever it found: a secret the
+/// vault does not have is remembered as missing (`vault_ops`), so the start
+/// that resumes does not wait for it again.
+fn wait_for_secret_prefetch(
+    missing: std::collections::BTreeSet<String>,
+    job: crate::state::GlobalSecretPrefetch,
+    resume: Box<dyn FnOnce()>,
+) {
+    let resume = SECRET_PREFETCHES.with_borrow_mut(|running| {
+        match running.iter_mut().find(|p| missing.is_subset(&p.names)) {
+            Some(prefetch) => {
+                prefetch.waiting.push(resume);
+                None
+            }
+            None => Some(resume),
+        }
+    });
+    let Some(resume) = resume else {
+        return;
+    };
+    let names = missing.clone();
+    SECRET_PREFETCHES.with_borrow_mut(|running| {
+        running.push(SecretPrefetch {
+            names: missing,
+            waiting: vec![resume],
+        });
+    });
+    crate::utils::spawn_blocking_with_callback(
+        move || crate::state::prefetch_global_secrets(job),
+        move |()| {
+            // Taken out first: a resumed start may begin another prefetch.
+            let waiting = SECRET_PREFETCHES.with_borrow_mut(|running| {
+                running
+                    .iter()
+                    .position(|p| p.names == names)
+                    .map(|index| running.remove(index).waiting)
+                    .unwrap_or_default()
+            });
+            for resume in waiting {
+                resume();
+            }
+        },
+    );
+}
+
 impl MainWindow {
     /// Opens the selected connection: the sidebar menu's Connect / Show Session.
     ///
@@ -442,6 +505,40 @@ impl MainWindow {
         )
     }
 
+    /// The callback that starts `connection_id` again once a worker has
+    /// finished what the start was waiting for (a failover choice, a secret
+    /// prefetch). A start that fails there is reported like any other failure.
+    fn restart_after_wait(
+        state: &SharedAppState,
+        notebook: &SharedNotebook,
+        sidebar: &SharedSidebar,
+        monitoring: &types::SharedMonitoring,
+        connection_id: Uuid,
+        observer: Option<types::SessionStartObserver>,
+    ) -> impl FnOnce() + 'static {
+        let state = state.clone();
+        let notebook = notebook.clone();
+        let sidebar = sidebar.clone();
+        let monitoring = Rc::clone(monitoring);
+        move || {
+            let result = Self::start_connection_inner(
+                &state,
+                &notebook,
+                &sidebar,
+                &monitoring,
+                connection_id,
+                observer,
+                false,
+            );
+            if matches!(result, types::ConnectionStartResult::Failed) {
+                sidebar.update_connection_status(&connection_id.to_string(), "failed");
+                crate::toast::show_error_toast_on_active_window(&crate::i18n::i18n(
+                    "Connection failed",
+                ));
+            }
+        }
+    }
+
     pub(super) fn start_connection_inner(
         state: &SharedAppState,
         notebook: &SharedNotebook,
@@ -520,34 +617,43 @@ impl MainWindow {
             }
         }
 
+        // Secret global variables the connection references and the cache does
+        // not hold yet are read on a worker thread, then this runs again with
+        // the cache warm (issue #516). Ahead of the failover choice, Wake-on-LAN
+        // and the pre-connect task, so none of them runs twice.
+        let wanted = protocols::connection_wanted_names(&state_ref, conn);
+        let missing = crate::state::missing_global_secrets(state_ref.settings(), &wanted);
+        if !missing.is_empty() {
+            let job =
+                crate::state::GlobalSecretPrefetch::new(state_ref.settings(), missing.clone());
+            drop(state_ref);
+            wait_for_secret_prefetch(
+                missing,
+                job,
+                Box::new(Self::restart_after_wait(
+                    state,
+                    notebook,
+                    sidebar,
+                    monitoring,
+                    connection_id,
+                    observer,
+                )),
+            );
+            return types::ConnectionStartResult::Pending;
+        }
+
         // Jump host failover: the choice is made off the main thread, so a
         // connection with fallbacks comes back through here once it is known.
         // Ahead of Wake-on-LAN and the pre-connect task, which must run once.
         drop(state_ref);
-        let retry = {
-            let state = state.clone();
-            let notebook = notebook.clone();
-            let sidebar = sidebar.clone();
-            let monitoring = Rc::clone(monitoring);
-            let observer = observer.clone();
-            move || {
-                let result = Self::start_connection_inner(
-                    &state,
-                    &notebook,
-                    &sidebar,
-                    &monitoring,
-                    connection_id,
-                    observer,
-                    false,
-                );
-                if matches!(result, types::ConnectionStartResult::Failed) {
-                    sidebar.update_connection_status(&connection_id.to_string(), "failed");
-                    crate::toast::show_error_toast_on_active_window(&crate::i18n::i18n(
-                        "Connection failed",
-                    ));
-                }
-            }
-        };
+        let retry = Self::restart_after_wait(
+            state,
+            notebook,
+            sidebar,
+            monitoring,
+            connection_id,
+            observer.clone(),
+        );
         if protocols::start_gateway_probe(state, connection_id, retry) {
             return types::ConnectionStartResult::Pending;
         }
