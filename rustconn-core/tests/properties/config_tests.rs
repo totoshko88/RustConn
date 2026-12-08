@@ -275,6 +275,8 @@ fn arb_vnc_config() -> impl Strategy<Value = VncConfig> {
             jump_host_id: None,
             accept_certificate: false,
             mptcp: false,
+            desktop_size: Default::default(),
+            resolution: None,
         })
 }
 
@@ -622,6 +624,7 @@ fn arb_full_settings() -> impl Strategy<Value = AppSettings> {
                         show_split_pane_labels: true,
                         hide_split_pane_hover_controls: false,
                         show_directional_tab_close: false,
+                        confirm_close_connected_tab: true,
                         keyboard_passthrough: false,
                         remote_desktop_auto_capture_shortcuts: true,
                     },

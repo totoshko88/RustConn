@@ -17524,3 +17524,65 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kuber
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "კლასტერის შენახვა წარმატებულია."
+
+#: rustconn/src/dialogs/connection/vnc.rs:168
+#: rustconn/src/dialogs/connection/vnc.rs:170
+#: rustconn/src/dialogs/template.rs:57 rustconn/src/dialogs/template.rs:1130
+msgid "Desktop Size"
+msgstr "სამუშაო მაგიდის ზომა"
+
+#: rustconn/src/dialogs/connection/vnc.rs:172
+#: rustconn/src/dialogs/template.rs:1132
+msgid ""
+"Fit to window resizes the server's desktop; Server size leaves it alone "
+"(embedded client only)"
+msgstr "„ფანჯარაზე მორგება“ ცვლის სერვერის სამუშაო მაგიდის ზომას; „სერვერის ზომა“ მას უცვლელს ტოვებს (მხოლოდ ჩაშენებული კლიენტი)"
+
+#: rustconn/src/i18n_markers.rs:87
+msgid "Fit to window"
+msgstr "ფანჯარაზე მორგება"
+
+#: rustconn/src/i18n_markers.rs:88
+msgid "Fixed size"
+msgstr "ფიქსირებული ზომა"
+
+#: rustconn/src/i18n_markers.rs:89
+msgid "Server size"
+msgstr "სერვერის ზომა"
+
+#: rustconn/src/embedded_session_toolbar.rs:793
+#: rustconn/src/embedded_session_toolbar.rs:812
+msgid "Actual Size"
+msgstr "რეალური ზომა"
+
+#: rustconn/src/embedded_session_toolbar.rs:810
+msgid "Show at actual size and scroll instead of scaling"
+msgstr "ჩვენება რეალური ზომით და გადახვევა მასშტაბირების ნაცვლად"
+
+#: rustconn/src/embedded_session_toolbar.rs:495
+msgid "Unavailable at actual size"
+msgstr "რეალური ზომისას მიუწვდომელია"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:527
+msgid "Confirm before closing a connected tab"
+msgstr "დაადასტურეთ დაკავშირებული ჩანართის დახურვამდე"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:529
+msgid "Ask first when closing a tab with a live session. Connecting, disconnected and local shell tabs close without asking"
+msgstr "ჰკითხეთ აქტიური სესიის მქონე ჩანართის დახურვამდე. დაკავშირების პროცესში მყოფი, გათიშული და ლოკალური გარსის ჩანართები კითხვის გარეშე იხურება"
+
+#: rustconn/src/terminal/split_close.rs:389
+msgid "Close Connected Tab?"
+msgstr "დაიხუროს დაკავშირებული ჩანართი?"
+
+#: rustconn/src/terminal/split_close.rs:391
+msgid "'{}' is connected. Closing this tab ends the session."
+msgstr "„{}“ დაკავშირებულია. ამ ჩანართის დახურვა სესიას დაასრულებს."
+
+#: rustconn/src/terminal/split_close.rs:376
+msgid "Close Connected Tabs?"
+msgstr "დაიხუროს დაკავშირებული ჩანართები?"
+
+#: rustconn/src/terminal/split_close.rs:288
+msgid "These tabs have a live connection: {}. Closing them ends their sessions."
+msgstr "ამ ჩანართებს აქტიური კავშირი აქვთ: {}. მათი დახურვა სესიებს დაასრულებს."

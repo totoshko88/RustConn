@@ -266,6 +266,8 @@ impl MainWindow {
             sidebar.set_smart_folders_visible(state_ref.settings().ui.show_smart_folders);
             terminal_notebook
                 .set_show_directional_close(state_ref.settings().ui.show_directional_tab_close);
+            terminal_notebook
+                .set_confirm_close_connected(state_ref.settings().ui.confirm_close_connected_tab);
         }
 
         // Set up callback for when SSH tabs are closed via TabView
@@ -531,6 +533,7 @@ impl MainWindow {
             terminal_notebook.set_on_terminal_mapped(move |session_id| {
                 if let Some(notebook) = notebook_for_mapped.upgrade() {
                     notebook.reconcile_reconnect_banner(session_id);
+                    notebook.rehome_connecting_card(session_id);
                 }
             });
         }
@@ -1257,20 +1260,18 @@ impl MainWindow {
                     .unwrap_or_default()
             });
 
-            // The tab menu only needs to know whether the tab's connection is a
-            // saved one, to decide whether to offer Edit Connection…. Copy lives
-            // in the sidebar menu, so no copy entries are built here.
+            // The tab menu offers Edit Connection… and the Copy submenu for the
+            // tab's own saved connection. `None` (vs. an empty list) is what
+            // says the connection is not in the store.
             let state_weak = Rc::downgrade(&main_window.state);
             main_window
                 .terminal_notebook
                 .set_tab_connection_menu_provider(move |connection_id| {
-                    let Some(state) = state_weak.upgrade() else {
-                        return false;
-                    };
-                    let Ok(state_ref) = state.try_borrow() else {
-                        return false;
-                    };
-                    state_ref.get_connection(connection_id).is_some()
+                    let state = state_weak.upgrade()?;
+                    let state_ref = state.try_borrow().ok()?;
+                    state_ref
+                        .get_connection(connection_id)
+                        .map(copy_field_actions::copy_menu_entries)
                 });
             // The tab bar shows the connection's custom icon (an emoji or GTK
             // icon name from its settings) the way the sidebar row does; a

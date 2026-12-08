@@ -17541,3 +17541,65 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;połączenie;terminal;zdalny;kub
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Klaster został zapisany."
+
+#: rustconn/src/dialogs/connection/vnc.rs:168
+#: rustconn/src/dialogs/connection/vnc.rs:170
+#: rustconn/src/dialogs/template.rs:57 rustconn/src/dialogs/template.rs:1130
+msgid "Desktop Size"
+msgstr "Rozmiar pulpitu"
+
+#: rustconn/src/dialogs/connection/vnc.rs:172
+#: rustconn/src/dialogs/template.rs:1132
+msgid ""
+"Fit to window resizes the server's desktop; Server size leaves it alone "
+"(embedded client only)"
+msgstr "„Dopasuj do okna” zmienia rozmiar pulpitu serwera; „Rozmiar serwera” zostawia go bez zmian (tylko klient wbudowany)"
+
+#: rustconn/src/i18n_markers.rs:87
+msgid "Fit to window"
+msgstr "Dopasuj do okna"
+
+#: rustconn/src/i18n_markers.rs:88
+msgid "Fixed size"
+msgstr "Stały rozmiar"
+
+#: rustconn/src/i18n_markers.rs:89
+msgid "Server size"
+msgstr "Rozmiar serwera"
+
+#: rustconn/src/embedded_session_toolbar.rs:793
+#: rustconn/src/embedded_session_toolbar.rs:812
+msgid "Actual Size"
+msgstr "Rzeczywisty rozmiar"
+
+#: rustconn/src/embedded_session_toolbar.rs:810
+msgid "Show at actual size and scroll instead of scaling"
+msgstr "Pokaż w rzeczywistym rozmiarze i przewijaj zamiast skalować"
+
+#: rustconn/src/embedded_session_toolbar.rs:495
+msgid "Unavailable at actual size"
+msgstr "Niedostępne w rzeczywistym rozmiarze"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:527
+msgid "Confirm before closing a connected tab"
+msgstr "Potwierdzaj zamknięcie połączonej karty"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:529
+msgid "Ask first when closing a tab with a live session. Connecting, disconnected and local shell tabs close without asking"
+msgstr "Pytaj przed zamknięciem karty z aktywną sesją. Karty w trakcie łączenia, rozłączone i lokalne powłoki zamykają się bez pytania"
+
+#: rustconn/src/terminal/split_close.rs:389
+msgid "Close Connected Tab?"
+msgstr "Zamknąć połączoną kartę?"
+
+#: rustconn/src/terminal/split_close.rs:391
+msgid "'{}' is connected. Closing this tab ends the session."
+msgstr "„{}” jest połączona. Zamknięcie tej karty zakończy sesję."
+
+#: rustconn/src/terminal/split_close.rs:376
+msgid "Close Connected Tabs?"
+msgstr "Zamknąć połączone karty?"
+
+#: rustconn/src/terminal/split_close.rs:288
+msgid "These tabs have a live connection: {}. Closing them ends their sessions."
+msgstr "Te karty mają aktywne połączenie: {}. Ich zamknięcie zakończy sesje."

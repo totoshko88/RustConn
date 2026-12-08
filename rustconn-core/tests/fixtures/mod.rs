@@ -234,6 +234,8 @@ pub fn sample_vnc_connection_custom_port() -> Connection {
         jump_host_id: None,
         accept_certificate: false,
         mptcp: false,
+        desktop_size: Default::default(),
+        resolution: None,
     };
 
     Connection::new(

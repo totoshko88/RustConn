@@ -154,6 +154,9 @@ impl ConnectionDialog {
         vnc_jump_host_dropdown: &DropDown,
         vnc_accept_certificate_check: &adw::SwitchRow,
         vnc_mptcp_check: &adw::SwitchRow,
+        vnc_desktop_size_dropdown: &DropDown,
+        vnc_resolution_width_spin: &SpinButton,
+        vnc_resolution_height_spin: &SpinButton,
         vnc_connections_data: &Rc<RefCell<Vec<(Option<Uuid>, String)>>>,
         vnc_viewers_data: &Rc<RefCell<Vec<String>>>,
         spice_tls_check: &adw::SwitchRow,
@@ -403,6 +406,9 @@ impl ConnectionDialog {
         let vnc_jump_host_dropdown = vnc_jump_host_dropdown.clone();
         let vnc_accept_certificate_check = vnc_accept_certificate_check.clone();
         let vnc_mptcp_check = vnc_mptcp_check.clone();
+        let vnc_desktop_size_dropdown = vnc_desktop_size_dropdown.clone();
+        let vnc_resolution_width_spin = vnc_resolution_width_spin.clone();
+        let vnc_resolution_height_spin = vnc_resolution_height_spin.clone();
         let vnc_connections_data = vnc_connections_data.clone();
         let vnc_viewers_data = vnc_viewers_data.clone();
         let spice_tls_check = spice_tls_check.clone();
@@ -669,6 +675,9 @@ impl ConnectionDialog {
                 vnc_jump_host_dropdown: &vnc_jump_host_dropdown,
                 vnc_accept_certificate_check: &vnc_accept_certificate_check,
                 vnc_mptcp_check: &vnc_mptcp_check,
+                vnc_desktop_size_dropdown: &vnc_desktop_size_dropdown,
+                vnc_resolution_width_spin: &vnc_resolution_width_spin,
+                vnc_resolution_height_spin: &vnc_resolution_height_spin,
                 vnc_connections_data: &vnc_connections_data,
                 vnc_viewers_data: &vnc_viewers_data,
                 spice_tls_check: &spice_tls_check,

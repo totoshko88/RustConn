@@ -18,6 +18,9 @@ use rustconn_core::rdp_client::{ClipboardFormatInfo, RdpClientCommand};
 use super::CairoBackedBuffer;
 use crate::i18n::{i18n, i18n_f};
 
+/// The host's "a frame arrived" callback (see `connect_frame_arrived`).
+pub(super) type FrameArrivedCallback = Rc<RefCell<Option<Box<dyn Fn() + 'static>>>>;
+
 /// Shared state the frame-related handlers operate on.
 ///
 /// Built once per polling tick from the closure's captured variables.
@@ -30,6 +33,7 @@ pub(super) struct FrameContext<'a> {
     pub stale_frame: &'a Rc<Cell<bool>>,
     pub stale_label: &'a gtk4::Label,
     pub stale_banner: &'a gtk4::Box,
+    pub on_frame_arrived: &'a FrameArrivedCallback,
     pub ironrdp_tx: &'a Rc<RefCell<Option<tokio::sync::mpsc::UnboundedSender<RdpClientCommand>>>>,
 }
 
@@ -70,6 +74,12 @@ fn note_frame_arrived(ctx: &FrameContext<'_>) {
         );
     }
     *ctx.first_frame_received.borrow_mut() = true;
+    // Event-driven, like the rest of this function: it fires for a viewer in a
+    // background tab, which never draws (the Connecting card, which does follow
+    // the draw, would leave such a session looking like an attempt).
+    if let Some(callback) = ctx.on_frame_arrived.borrow().as_ref() {
+        callback();
+    }
 
     if ctx.stale_frame.replace(false) {
         ctx.stale_label.set_text(&i18n("Session disconnected"));

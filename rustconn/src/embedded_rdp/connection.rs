@@ -1003,6 +1003,16 @@ impl super::EmbeddedRdpWidget {
         // Update state
         self.set_state(RdpConnectionState::Connecting);
 
+        // The card stands in for the status text until the first frame. An
+        // automatic reconnect keeps the stale frame and its banner instead.
+        if self.auto_reconnect_attempt.get() == 0 {
+            let target = match config.username.as_deref() {
+                Some(user) if !user.is_empty() => format!("{user}@{}", config.host),
+                _ => config.host.clone(),
+            };
+            self.connecting.arm(&target);
+        }
+
         if matches!(
             config.security_layer,
             rustconn_core::models::RdpSecurityLayer::Rdp
@@ -1526,6 +1536,7 @@ impl super::EmbeddedRdpWidget {
         // suspend, so the dimming and its banner are withdrawn (issue #248).
         let stale_frame = self.stale.clone();
         let stale_banner = self.reconnect_banner.clone();
+        let on_frame_arrived = self.on_frame_arrived.clone();
         let stale_label = self.reconnect_label.clone();
         let auto_reconnect_attempt = self.auto_reconnect_attempt.clone();
         let auto_reconnect_timer = self.auto_reconnect_timer.clone();
@@ -1849,6 +1860,7 @@ impl super::EmbeddedRdpWidget {
                     stale_frame: &stale_frame,
                     stale_label: &stale_label,
                     stale_banner: &stale_banner,
+                    on_frame_arrived: &on_frame_arrived,
                     ironrdp_tx: &ironrdp_tx,
                 };
                 let file_ctx = super::polling_handlers::FileTransferContext {

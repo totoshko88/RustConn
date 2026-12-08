@@ -3,7 +3,7 @@
 //! Provides Back, Forward, Reload, Home, page title, Autofill, Zoom, and Menu
 //! controls following the GNOME HIG pattern used by the RDP embedded toolbar.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use gtk4::prelude::*;
@@ -11,6 +11,7 @@ use gtk4::{gdk, glib};
 use webkit6::prelude::*;
 
 use crate::i18n::i18n;
+use crate::web_zoom::WebZoom;
 
 /// Zoom step: 10% per click/shortcut.
 const ZOOM_STEP: f64 = 0.1;
@@ -56,6 +57,10 @@ pub struct NavigationToolbar {
     url_entry: gtk4::Entry,
     /// Autofill credentials button
     autofill_button: gtk4::Button,
+    /// Actual Size toggle: pressed at a fixed 100 %, released in Fit
+    actual_size_button: gtk4::ToggleButton,
+    /// How the page is zoomed, shared with the widget that persists it
+    zoom: Rc<Cell<WebZoom>>,
     /// Zoom in button
     zoom_in_button: gtk4::Button,
     /// Zoom out button
@@ -135,6 +140,9 @@ impl NavigationToolbar {
         ))]);
         container.append(&autofill_button);
 
+        let actual_size_button = crate::embedded_session_toolbar::actual_size_toggle();
+        container.append(&actual_size_button);
+
         let zoom_in_button = gtk4::Button::from_icon_name("zoom-in-symbolic");
         zoom_in_button.add_css_class("flat");
         zoom_in_button.set_tooltip_text(Some(&i18n("Zoom in")));
@@ -162,6 +170,8 @@ impl NavigationToolbar {
             home_button,
             url_entry,
             autofill_button,
+            actual_size_button,
+            zoom: Rc::new(Cell::new(WebZoom::Fit)),
             zoom_in_button,
             zoom_out_button,
             menu_button,
@@ -180,6 +190,7 @@ impl NavigationToolbar {
         vec![
             self.home_button.clone().upcast(),
             self.autofill_button.clone().upcast(),
+            self.actual_size_button.clone().upcast(),
             self.zoom_in_button.clone().upcast(),
             self.zoom_out_button.clone().upcast(),
         ]
@@ -189,6 +200,13 @@ impl NavigationToolbar {
     #[must_use]
     pub fn widget(&self) -> &gtk4::Box {
         &self.container
+    }
+
+    /// The zoom mode shared with the widget: it starts the session from the
+    /// saved level and saves what the user chose, never what Fit computed.
+    #[must_use]
+    pub(crate) fn zoom_mode(&self) -> Rc<Cell<WebZoom>> {
+        Rc::clone(&self.zoom)
     }
 
     /// Returns a reference to the autofill button.
@@ -221,8 +239,15 @@ impl NavigationToolbar {
     ) {
         self.connect_navigation_buttons(web_view, home_url);
         self.connect_property_notifications(web_view);
-        self.connect_zoom_buttons(web_view);
-        self.setup_keyboard_shortcuts(web_view, container);
+        let zoom = Rc::new(ZoomControls {
+            mode: Rc::clone(&self.zoom),
+            actual: self.actual_size_button.clone(),
+            zoom_in: self.zoom_in_button.clone(),
+            zoom_out: self.zoom_out_button.clone(),
+            syncing: Cell::new(false),
+        });
+        self.connect_zoom_buttons(web_view, &zoom);
+        self.setup_keyboard_shortcuts(web_view, container, &zoom);
         self.setup_menu(web_view, home_url);
     }
 
@@ -312,22 +337,32 @@ impl NavigationToolbar {
         });
     }
 
-    /// Connects zoom in/out button clicks and updates button sensitivity.
-    fn connect_zoom_buttons(&self, web_view: &webkit6::WebView) {
-        let wv_in = web_view.clone();
-        let zoom_in_btn = self.zoom_in_button.clone();
-        let zoom_out_btn_for_in = self.zoom_out_button.clone();
-        self.zoom_in_button.connect_clicked(move |_| {
-            let new_level = zoom_in(&wv_in);
-            update_zoom_button_sensitivity(&zoom_in_btn, &zoom_out_btn_for_in, new_level);
-        });
+    /// Connects the Actual Size toggle and the zoom in/out buttons.
+    fn connect_zoom_buttons(&self, web_view: &webkit6::WebView, zoom: &Rc<ZoomControls>) {
+        let (wv, controls) = (web_view.clone(), Rc::clone(zoom));
+        self.zoom_in_button
+            .connect_clicked(move |_| controls.zoom_in(&wv));
 
-        let wv_out = web_view.clone();
-        let zoom_in_btn_for_out = self.zoom_in_button.clone();
-        let zoom_out_btn = self.zoom_out_button.clone();
-        self.zoom_out_button.connect_clicked(move |_| {
-            let new_level = zoom_out(&wv_out);
-            update_zoom_button_sensitivity(&zoom_in_btn_for_out, &zoom_out_btn, new_level);
+        let (wv, controls) = (web_view.clone(), Rc::clone(zoom));
+        self.zoom_out_button
+            .connect_clicked(move |_| controls.zoom_out(&wv));
+
+        // Pressed: 100 % exactly, scrolled by the page. Released: back to Fit.
+        // A programmatic change of the button (the other controls moving the
+        // mode) must not re-enter this handler.
+        let (wv, controls) = (web_view.clone(), Rc::clone(zoom));
+        self.actual_size_button.connect_toggled(move |button| {
+            if controls.syncing.get() {
+                return;
+            }
+            controls.apply(
+                &wv,
+                if button.is_active() {
+                    WebZoom::Fixed(ZOOM_DEFAULT)
+                } else {
+                    WebZoom::Fit
+                },
+            );
         });
 
         // Update zoom button tooltips with current percentage on zoom change
@@ -346,14 +381,18 @@ impl NavigationToolbar {
     ///
     /// Uses CAPTURE propagation phase on the container to intercept events
     /// before WebKitGTK's internal handlers consume them.
-    fn setup_keyboard_shortcuts(&self, web_view: &webkit6::WebView, container: &gtk4::Box) {
+    fn setup_keyboard_shortcuts(
+        &self,
+        web_view: &webkit6::WebView,
+        container: &gtk4::Box,
+        zoom: &Rc<ZoomControls>,
+    ) {
         let key_controller = gtk4::EventControllerKey::new();
         // CAPTURE phase intercepts events before they reach WebKit's internal handlers
         key_controller.set_propagation_phase(gtk4::PropagationPhase::Capture);
 
         let wv = web_view.clone();
-        let zoom_in_btn = self.zoom_in_button.clone();
-        let zoom_out_btn = self.zoom_out_button.clone();
+        let zoom = Rc::clone(zoom);
 
         key_controller.connect_key_pressed(move |_, key, _, state| {
             let ctrl = state.contains(gdk::ModifierType::CONTROL_MASK);
@@ -386,18 +425,16 @@ impl NavigationToolbar {
                     glib::Propagation::Stop
                 }
                 Some("plus" | "equal" | "KP_Add") => {
-                    let new_level = zoom_in(&wv);
-                    update_zoom_button_sensitivity(&zoom_in_btn, &zoom_out_btn, new_level);
+                    zoom.zoom_in(&wv);
                     glib::Propagation::Stop
                 }
                 Some("minus" | "KP_Subtract") => {
-                    let new_level = zoom_out(&wv);
-                    update_zoom_button_sensitivity(&zoom_in_btn, &zoom_out_btn, new_level);
+                    zoom.zoom_out(&wv);
                     glib::Propagation::Stop
                 }
                 Some("0" | "KP_0") => {
-                    let new_level = zoom_reset(&wv);
-                    update_zoom_button_sensitivity(&zoom_in_btn, &zoom_out_btn, new_level);
+                    // Ctrl+0 is Actual Size: 100 % and the toggle pressed.
+                    zoom.apply(&wv, WebZoom::Fixed(ZOOM_DEFAULT));
                     glib::Propagation::Stop
                 }
                 Some("l") => {
@@ -419,7 +456,7 @@ impl NavigationToolbar {
     /// Sets up the menu button's popover menu with browser actions.
     ///
     /// Menu items: Copy URL, Open in System Browser, separator,
-    /// Zoom Reset (100%), separator, Clear Session Data… (asks first).
+    /// Clear Session Data… (asks first). Zoom Reset is the Actual Size toggle.
     fn setup_menu(&self, web_view: &webkit6::WebView, home_url: &Rc<RefCell<String>>) {
         use gtk4::gio;
 
@@ -433,10 +470,6 @@ impl NavigationToolbar {
             Some("web.open-external"),
         );
         menu.append_section(None, &nav_section);
-
-        let zoom_section = gio::Menu::new();
-        zoom_section.append(Some(&i18n("Zoom Reset (100%)")), Some("web.zoom-reset"));
-        menu.append_section(None, &zoom_section);
 
         let session_section = gio::Menu::new();
         session_section.append(
@@ -481,17 +514,6 @@ impl NavigationToolbar {
             launcher.launch(window.as_ref(), gtk4::gio::Cancellable::NONE, |_| {});
         });
         action_group.add_action(&open_action);
-
-        // Zoom reset action
-        let wv_zoom = web_view.clone();
-        let zoom_in_btn = self.zoom_in_button.clone();
-        let zoom_out_btn = self.zoom_out_button.clone();
-        let zoom_reset_action = gio::SimpleAction::new("zoom-reset", None);
-        zoom_reset_action.connect_activate(move |_, _| {
-            let new_level = zoom_reset(&wv_zoom);
-            update_zoom_button_sensitivity(&zoom_in_btn, &zoom_out_btn, new_level);
-        });
-        action_group.add_action(&zoom_reset_action);
 
         // Clear session data action. It signs the user out of the site and
         // cannot be undone, so it asks first (GNOME HIG: the menu item ends in
@@ -545,36 +567,43 @@ fn clear_session_data(web_view: &webkit6::WebView) {
     }
 }
 
-/// Increases zoom level by one step, clamped to maximum.
+/// The page's zoom mode and the controls that show or change it.
 ///
-/// Returns the new zoom level after the operation.
-fn zoom_in(web_view: &webkit6::WebView) -> f64 {
-    let current = web_view.zoom_level();
-    let new_level = (current + ZOOM_STEP).min(ZOOM_MAX);
-    // Round to avoid floating-point drift (e.g. 1.0000000000000002)
-    let new_level = (new_level * 10.0).round() / 10.0;
-    web_view.set_zoom_level(new_level);
-    new_level
+/// Every change goes through [`apply`](Self::apply): the mode is stored before
+/// the WebView's level moves, because the debounced persistence reads the mode.
+struct ZoomControls {
+    mode: Rc<Cell<WebZoom>>,
+    actual: gtk4::ToggleButton,
+    zoom_in: gtk4::Button,
+    zoom_out: gtk4::Button,
+    /// Set while this code presses or releases `actual` itself.
+    syncing: Cell<bool>,
 }
 
-/// Decreases zoom level by one step, clamped to minimum.
-///
-/// Returns the new zoom level after the operation.
-fn zoom_out(web_view: &webkit6::WebView) -> f64 {
-    let current = web_view.zoom_level();
-    let new_level = (current - ZOOM_STEP).max(ZOOM_MIN);
-    // Round to avoid floating-point drift
-    let new_level = (new_level * 10.0).round() / 10.0;
-    web_view.set_zoom_level(new_level);
-    new_level
-}
+impl ZoomControls {
+    fn apply(&self, web_view: &webkit6::WebView, mode: WebZoom) {
+        self.mode.set(mode);
+        let level = mode.level(f64::from(web_view.width()));
+        web_view.set_zoom_level(level);
+        self.syncing.set(true);
+        self.actual.set_active(mode.is_actual_size());
+        self.syncing.set(false);
+        update_zoom_button_sensitivity(&self.zoom_in, &self.zoom_out, level);
+    }
 
-/// Resets zoom level to 100%.
-///
-/// Returns the new zoom level (always 1.0).
-fn zoom_reset(web_view: &webkit6::WebView) -> f64 {
-    web_view.set_zoom_level(ZOOM_DEFAULT);
-    ZOOM_DEFAULT
+    fn zoom_in(&self, web_view: &webkit6::WebView) {
+        self.apply(
+            web_view,
+            WebZoom::Fixed(calc_zoom_in(web_view.zoom_level())),
+        );
+    }
+
+    fn zoom_out(&self, web_view: &webkit6::WebView) {
+        self.apply(
+            web_view,
+            WebZoom::Fixed(calc_zoom_out(web_view.zoom_level())),
+        );
+    }
 }
 
 /// Updates zoom button sensitivity based on the current zoom level.
@@ -590,21 +619,19 @@ fn update_zoom_button_sensitivity(
     zoom_out_button.set_sensitive(zoom_level > ZOOM_MIN + 0.01);
 }
 
-/// Pure zoom-level calculation for property-based testing.
+/// Pure zoom-level calculation.
 ///
 /// Applies a zoom-in operation to the given level, returning the new level
 /// clamped to [ZOOM_MIN, ZOOM_MAX] and rounded to one decimal place.
-#[cfg(test)]
 pub fn calc_zoom_in(current: f64) -> f64 {
     let new_level = (current + ZOOM_STEP).min(ZOOM_MAX);
     (new_level * 10.0).round() / 10.0
 }
 
-/// Pure zoom-level calculation for property-based testing.
+/// Pure zoom-level calculation.
 ///
 /// Applies a zoom-out operation to the given level, returning the new level
 /// clamped to [ZOOM_MIN, ZOOM_MAX] and rounded to one decimal place.
-#[cfg(test)]
 pub fn calc_zoom_out(current: f64) -> f64 {
     let new_level = (current - ZOOM_STEP).max(ZOOM_MIN);
     (new_level * 10.0).round() / 10.0

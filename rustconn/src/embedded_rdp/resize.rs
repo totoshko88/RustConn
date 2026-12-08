@@ -15,6 +15,8 @@
 //! If the server does not support Display Control (e.g. Windows Server 2008),
 //! `encode_resize` returns `None` and we fall back to a full reconnect.
 
+use std::rc::Rc;
+
 use gtk4::glib;
 use gtk4::prelude::*;
 
@@ -26,16 +28,7 @@ use crate::i18n::i18n;
 /// from minor layout adjustments.
 const RESIZE_THRESHOLD_PX: u32 = 50;
 
-/// Minimum change in the widget's *logical* (CSS) size, in pixels, before a
-/// settled resize issues a new remote-resolution request.
-///
-/// A resolution change can nudge the widget's allocation by a handful of pixels
-/// (toolbar reflow, tab re-measure). Without this dead zone that nudge would be
-/// read as a fresh resize and request another resolution, which nudges again —
-/// an endless ping-pong (observed as the window "breathing" on small sizes).
-/// Comfortably larger than the observed few-pixel jitter, small enough that a
-/// real user drag still registers.
-const RESIZE_HYSTERESIS_CSS_PX: u32 = 48;
+use rustconn_core::display_geometry::{FrameScaling, RESIZE_HYSTERESIS_CSS_PX};
 
 #[cfg(feature = "rdp-embedded")]
 use rustconn_core::rdp_client::RdpClientCommand;
@@ -61,6 +54,7 @@ impl super::EmbeddedRdpWidget {
         let on_reconnect = self.on_reconnect.clone();
         let is_ironrdp = self.is_ironrdp.clone();
         let last_request_css = self.last_resize_request_css.clone();
+        let viewport = self.viewport.clone();
 
         let handler_id = self
             .drawing_area
@@ -114,6 +108,12 @@ impl super::EmbeddedRdpWidget {
                     return;
                 }
 
+                // At Actual Size the window does not set the desktop's size.
+                // Going back to Fit syncs the size again (the toggle).
+                if viewport.scaling() == FrameScaling::ActualSize {
+                    return;
+                }
+
                 // Cancel any pending resize timer
                 if let Some(source_id) = reconnect_timer.borrow_mut().take() {
                     source_id.remove();
@@ -128,6 +128,7 @@ impl super::EmbeddedRdpWidget {
                 let sl = status_label.clone();
                 let reconnect_cb = on_reconnect.clone();
                 let last_req = last_request_css.clone();
+                let viewport_timer = viewport.clone();
                 let using_ironrdp = *is_ironrdp.borrow();
                 let force_reconnect = config
                     .borrow()
@@ -137,6 +138,9 @@ impl super::EmbeddedRdpWidget {
                 let source_id = glib::timeout_add_local_once(
                     std::time::Duration::from_millis(500),
                     move || {
+                        if viewport_timer.scaling() == FrameScaling::ActualSize {
+                            return;
+                        }
                         // Clear the timer reference
                         timer.borrow_mut().take();
 
@@ -319,6 +323,59 @@ impl super::EmbeddedRdpWidget {
                 &on_reconnect,
             );
         });
+    }
+
+    /// Wires the toolbar's Actual Size toggle: the viewport switches between Fit
+    /// and 1:1, Fit Resolution goes off while it is pressed, and leaving it
+    /// syncs the desktop size to the window again (the window may have changed
+    /// meanwhile, and the area itself did not, so no resize event follows).
+    pub(super) fn setup_actual_size_button(&self) {
+        let viewport = self.viewport.clone();
+        let toolbar = self.session_toolbar.clone();
+        #[cfg(feature = "rdp-embedded")]
+        let sync = {
+            let drawing_area = self.drawing_area.clone();
+            let state = self.state.clone();
+            let config = self.config.clone();
+            let is_ironrdp = self.is_ironrdp.clone();
+            let ironrdp_tx = self.ironrdp_command_tx.clone();
+            let status_label = self.status_label.clone();
+            let on_reconnect = self.on_reconnect.clone();
+            Rc::new(move || {
+                Self::apply_resolution_sync(
+                    &drawing_area,
+                    &state,
+                    &config,
+                    &is_ironrdp,
+                    &ironrdp_tx,
+                    &status_label,
+                    &on_reconnect,
+                );
+            })
+        };
+        self.session_toolbar
+            .actual_size_button()
+            .connect_toggled(move |button| {
+                let actual = button.is_active();
+                viewport.set_scaling(if actual {
+                    FrameScaling::ActualSize
+                } else {
+                    FrameScaling::Fit
+                });
+                toolbar.set_actual_size_active(actual);
+                // The scrollbars leave in an idle callback and the area grows
+                // into their room afterwards, so the size is read a moment later.
+                #[cfg(feature = "rdp-embedded")]
+                if !actual {
+                    let sync = sync.clone();
+                    glib::timeout_add_local_once(
+                        std::time::Duration::from_millis(150),
+                        move || {
+                            sync();
+                        },
+                    );
+                }
+            });
     }
 
     /// Fallback button setup when `rdp-embedded` is disabled (no IronRDP channel).

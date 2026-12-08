@@ -17693,3 +17693,65 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connexion;terminal;distant;kuber
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Le cluster a été enregistré avec succès."
+
+#: rustconn/src/dialogs/connection/vnc.rs:168
+#: rustconn/src/dialogs/connection/vnc.rs:170
+#: rustconn/src/dialogs/template.rs:57 rustconn/src/dialogs/template.rs:1130
+msgid "Desktop Size"
+msgstr "Taille du bureau"
+
+#: rustconn/src/dialogs/connection/vnc.rs:172
+#: rustconn/src/dialogs/template.rs:1132
+msgid ""
+"Fit to window resizes the server's desktop; Server size leaves it alone "
+"(embedded client only)"
+msgstr "« Ajuster à la fenêtre » redimensionne le bureau du serveur ; « Taille du serveur » le laisse tel quel (client intégré uniquement)"
+
+#: rustconn/src/i18n_markers.rs:87
+msgid "Fit to window"
+msgstr "Ajuster à la fenêtre"
+
+#: rustconn/src/i18n_markers.rs:88
+msgid "Fixed size"
+msgstr "Taille fixe"
+
+#: rustconn/src/i18n_markers.rs:89
+msgid "Server size"
+msgstr "Taille du serveur"
+
+#: rustconn/src/embedded_session_toolbar.rs:793
+#: rustconn/src/embedded_session_toolbar.rs:812
+msgid "Actual Size"
+msgstr "Taille réelle"
+
+#: rustconn/src/embedded_session_toolbar.rs:810
+msgid "Show at actual size and scroll instead of scaling"
+msgstr "Afficher à la taille réelle et faire défiler au lieu de mettre à l’échelle"
+
+#: rustconn/src/embedded_session_toolbar.rs:495
+msgid "Unavailable at actual size"
+msgstr "Indisponible en taille réelle"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:527
+msgid "Confirm before closing a connected tab"
+msgstr "Confirmer avant de fermer un onglet connecté"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:529
+msgid "Ask first when closing a tab with a live session. Connecting, disconnected and local shell tabs close without asking"
+msgstr "Demander avant de fermer un onglet dont la session est active. Les onglets en cours de connexion, déconnectés et les shells locaux se ferment sans confirmation"
+
+#: rustconn/src/terminal/split_close.rs:389
+msgid "Close Connected Tab?"
+msgstr "Fermer l’onglet connecté ?"
+
+#: rustconn/src/terminal/split_close.rs:391
+msgid "'{}' is connected. Closing this tab ends the session."
+msgstr "« {} » est connectée. Fermer cet onglet met fin à la session."
+
+#: rustconn/src/terminal/split_close.rs:376
+msgid "Close Connected Tabs?"
+msgstr "Fermer les onglets connectés ?"
+
+#: rustconn/src/terminal/split_close.rs:288
+msgid "These tabs have a live connection: {}. Closing them ends their sessions."
+msgstr "Ces onglets ont une connexion active : {}. Les fermer met fin à leurs sessions."

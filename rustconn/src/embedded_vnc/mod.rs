@@ -22,8 +22,7 @@
 // Re-export types for external use
 pub(crate) use crate::embedded_vnc_types::input_allowed;
 pub use crate::embedded_vnc_types::{
-    EmbeddedVncError, ErrorCallback, FrameCallback, STANDARD_RESOLUTIONS, StateCallback, VncConfig,
-    VncConnectionState, find_best_standard_resolution,
+    EmbeddedVncError, ErrorCallback, FrameCallback, StateCallback, VncConfig, VncConnectionState,
 };
 
 mod ui;
@@ -38,25 +37,54 @@ use gtk4::{Box as GtkBox, Button, DrawingArea, Label, ToggleButton, glib};
 use rustconn_core::vnc_client::is_embedded_vnc_available;
 #[cfg(feature = "vnc-embedded")]
 use rustconn_core::vnc_client::{
-    VncClient, VncClientCommand, VncClientConfig, VncClientEvent, VncCommandSender, VncEncoding,
+    VncClient, VncClientCommand, VncClientConfig, VncClientEvent, VncCommandSender,
 };
-pub use ui::{gtk_button_to_vnc_mask, transform_widget_to_vnc};
+pub use ui::gtk_button_to_vnc_mask;
 
 use crate::i18n::i18n;
 
-/// Maps a user-facing encoding preference string to a `VncEncoding` the
-/// embedded client can negotiate. Returns `None` for names the minimal client
-/// does not implement (e.g. `"hextile"`), which keeps the default order.
+/// Display scale of the viewer: Auto = logical (1.0x), Native follows the
+/// display scale, explicit steps use a fixed factor.
 #[cfg(feature = "vnc-embedded")]
-fn map_preferred_encoding(name: &str) -> Option<VncEncoding> {
-    match name.trim().to_ascii_lowercase().as_str() {
-        "tight" => Some(VncEncoding::Tight),
-        "zrle" => Some(VncEncoding::Zrle),
-        "copyrect" => Some(VncEncoding::CopyRect),
-        "raw" => Some(VncEncoding::Raw),
-        "cursor" => Some(VncEncoding::CursorPseudo),
-        "desktopsize" => Some(VncEncoding::DesktopSizePseudo),
-        _ => None,
+fn viewer_scale(area: &DrawingArea, config: &VncConfig) -> f64 {
+    config
+        .scale_override
+        .resolved_scale(f64::from(area.scale_factor()))
+}
+
+/// The desktop size this viewer asks the server for, or `None` when it must not
+/// ask: `Server` mode, nothing allocated yet, or (for `Fixed`) a request after
+/// the one made on connect.
+///
+/// `on_connect` is true for the request made when the session connects and false
+/// for the ones that follow a viewer resize.
+#[cfg(feature = "vnc-embedded")]
+fn wanted_desktop_size(
+    area: &DrawingArea,
+    config: &VncConfig,
+    on_connect: bool,
+) -> Option<(u16, u16)> {
+    use rustconn_core::display_geometry::vnc_desktop_request;
+    use rustconn_core::models::VncDesktopSize;
+
+    match config.desktop_size {
+        VncDesktopSize::Server => None,
+        // A fixed size is in device pixels already; scale 1.0 only applies the
+        // vnc-rs limits.
+        VncDesktopSize::Fixed => {
+            on_connect.then(|| vnc_desktop_request(config.width, config.height, 1.0))
+        }
+        VncDesktopSize::FitWindow => {
+            let (width, height) = (area.width(), area.height());
+            if width <= 0 || height <= 0 {
+                return None;
+            }
+            Some(vnc_desktop_request(
+                width.unsigned_abs(),
+                height.unsigned_abs(),
+                viewer_scale(area, config),
+            ))
+        }
     }
 }
 
@@ -106,6 +134,10 @@ pub struct EmbeddedVncWidget {
     session_toolbar: Rc<crate::embedded_session_toolbar::SessionToolbar>,
     /// Drawing area for rendering VNC frames
     drawing_area: DrawingArea,
+    /// Fit / Actual Size placement and the panning scrollbars around the area
+    viewport: Rc<crate::frame_viewport::FrameViewport>,
+    /// The "Connecting to …" card, up until the first frame
+    connecting: Rc<crate::connecting_overlay::ConnectingOverlay>,
     /// Persistent Cairo-backed pixel buffer for zero-copy rendering
     cairo_buffer: Rc<RefCell<crate::cairo_buffer::CairoBackedBuffer>>,
     /// Current connection state
@@ -138,6 +170,8 @@ pub struct EmbeddedVncWidget {
     /// View Only callback — fired whenever the toggle changes the live session's
     /// read-only mode, so the host can mirror it (e.g. the tab's eye marker).
     on_view_only_changed: Rc<RefCell<Option<Box<dyn Fn(bool) + 'static>>>>,
+    /// Fired for every `FrameUpdate` and `CopyRect` (see `connect_frame_arrived`).
+    on_frame_arrived: Rc<RefCell<Option<Box<dyn Fn() + 'static>>>>,
     /// Reconnect banner (shown when disconnected, at bottom of container)
     reconnect_banner: GtkBox,
     /// Reconnect button inside the banner
@@ -156,6 +190,14 @@ pub struct EmbeddedVncWidget {
     /// Command sender for the VNC client (when vnc-embedded feature is enabled)
     #[cfg(feature = "vnc-embedded")]
     command_sender: Rc<RefCell<Option<VncCommandSender>>>,
+    /// The desktop size last asked of the server (`(0, 0)` = never). The resize
+    /// hysteresis is measured from it, not from the size the server reports, so
+    /// a refused size is not requested again on every drag step.
+    #[cfg(feature = "vnc-embedded")]
+    last_requested_size: Rc<std::cell::Cell<(u32, u32)>>,
+    /// Pending debounced resize request
+    #[cfg(feature = "vnc-embedded")]
+    resize_timer: Rc<RefCell<Option<glib::SourceId>>>,
 }
 
 impl EmbeddedVncWidget {
@@ -347,6 +389,10 @@ impl EmbeddedVncWidget {
         // Store configuration
         *self.config.borrow_mut() = Some(config.clone());
 
+        // The card stands in for the status text until the first frame, a
+        // failure, or the hand-off to an external viewer.
+        self.connecting.arm(&config.host);
+
         // Bring the toolbar toggle in step with the config's mode. `set_active`
         // emits "toggled" only on change, and the handler writes the same value
         // back into the config just stored, so the two stay consistent.
@@ -367,7 +413,11 @@ impl EmbeddedVncWidget {
         }
 
         // Fall back to external mode (vncviewer)
-        self.connect_external(config)
+        let result = self.connect_external(config);
+        if result.is_err() {
+            self.connecting.dismiss();
+        }
+        result
     }
 
     /// Connects using embedded mode (native VNC library)
@@ -378,6 +428,9 @@ impl EmbeddedVncWidget {
             config.host,
             config.port
         );
+
+        // A new connection starts without a size request on record.
+        self.last_requested_size.set((0, 0));
 
         // Create VNC client configuration
         let vnc_config = VncClientConfig::new(&config.host)
@@ -401,9 +454,8 @@ impl EmbeddedVncWidget {
         // offered list. Quality/compression are Tight/zlib sub-encoding
         // parameters the minimal embedded client does not implement; they apply
         // only to the external viewer, so note when they are set but unused.
-        if let Some(pref) = config.encoding.as_deref().and_then(map_preferred_encoding) {
-            vnc_config.encodings.retain(|e| *e != pref);
-            vnc_config.encodings.insert(0, pref);
+        if let Some(name) = config.encoding.as_deref() {
+            vnc_config.prefer_encoding(name);
         }
         if config.quality.is_some() || config.compression.is_some() {
             tracing::debug!(
@@ -447,15 +499,14 @@ impl EmbeddedVncWidget {
         let on_state_changed = self.on_state_changed.clone();
         let on_error = self.on_error.clone();
         let on_frame_update = self.on_frame_update.clone();
+        let on_frame_arrived = self.on_frame_arrived.clone();
         let vnc_width_ref = self.vnc_width.clone();
         let vnc_height_ref = self.vnc_height.clone();
         let is_embedded = self.is_embedded.clone();
         let command_sender_ref = self.command_sender.clone();
         let remote_clipboard_text = self.remote_clipboard_text.clone();
         let copy_button = self.copy_button.clone();
-        // Store desired resolution from config for SetDesktopSize request after connect
-        let desired_width = config.width;
-        let desired_height = config.height;
+        let last_requested_size = self.last_requested_size.clone();
         // Whether MPTCP was requested for this connection (for status display)
         let mptcp_enabled = config.mptcp;
         // Capture config and process for auto-fallback to external viewer
@@ -499,19 +550,27 @@ impl EmbeddedVncWidget {
                         if let Some(ref callback) = *on_state_changed.borrow() {
                             callback(VncConnectionState::Connected);
                         }
-                        // Request desired resolution after connection
-                        // (requires server support for ExtendedDesktopSize)
-                        if let Some(ref sender) = *command_sender_ref.borrow() {
+                        // The desktop follows the viewer from the start. The size
+                        // in `VncConfig` is a placeholder the session layer never
+                        // fills in, so the request comes from the drawing area,
+                        // which GTK has allocated by the time the server answers.
+                        // A tab connecting in the background has no allocation
+                        // yet; its first resize requests the size instead.
+                        if let Some((width, height)) = fallback_config
+                            .borrow()
+                            .as_ref()
+                            .and_then(|config| wanted_desktop_size(&drawing_area, config, true))
+                            && let Some(ref sender) = *command_sender_ref.borrow()
+                        {
                             tracing::debug!(
-                                "[VNC] Requesting initial resolution {}x{}",
-                                desired_width,
-                                desired_height
+                                "[VNC] Requesting initial desktop size {}x{}",
+                                width,
+                                height
                             );
+                            last_requested_size.set((u32::from(width), u32::from(height)));
                             // Use try_send to avoid blocking GTK main thread
-                            let _ = sender.try_send(VncClientCommand::SetDesktopSize {
-                                width: crate::utils::dimension_to_u16(desired_width),
-                                height: crate::utils::dimension_to_u16(desired_height),
-                            });
+                            let _ =
+                                sender.try_send(VncClientCommand::SetDesktopSize { width, height });
                         }
                         drawing_area.queue_draw();
                     }
@@ -533,6 +592,9 @@ impl EmbeddedVncWidget {
                         drawing_area.queue_draw();
                     }
                     VncClientEvent::FrameUpdate { rect, data } => {
+                        if let Some(ref callback) = *on_frame_arrived.borrow() {
+                            callback();
+                        }
                         let stride = u32::from(rect.width) * 4;
                         cairo_buffer.borrow_mut().update_region(
                             u32::from(rect.x),
@@ -553,6 +615,9 @@ impl EmbeddedVncWidget {
                         drawing_area.queue_draw();
                     }
                     VncClientEvent::CopyRect { dst, src } => {
+                        if let Some(ref callback) = *on_frame_arrived.borrow() {
+                            callback();
+                        }
                         cairo_buffer.borrow_mut().copy_rect(
                             u32::from(src.x),
                             u32::from(src.y),
@@ -1103,32 +1168,6 @@ impl EmbeddedVncWidget {
             // 1. Send FramebufferUpdateRequest for the entire screen
             // rfb_send_framebuffer_update_request(0, 0, width, height, false)
         }
-    }
-
-    /// Notifies the VNC server of a resolution change request
-    ///
-    /// Note: Not all VNC servers support dynamic resolution changes.
-    ///
-    /// # Arguments
-    ///
-    /// * `width` - New width in pixels
-    /// * `height` - New height in pixels
-    pub fn notify_resize(&self, width: u32, height: u32) {
-        if !*self.is_embedded.borrow() {
-            return;
-        }
-
-        if *self.state.borrow() != VncConnectionState::Connected {
-            return;
-        }
-
-        // Update internal dimensions
-        *self.width.borrow_mut() = width;
-        *self.height.borrow_mut() = height;
-
-        // In a real implementation, this would:
-        // 1. Send SetDesktopSize message if server supports it
-        // rfb_send_set_desktop_size(width, height)
     }
 
     /// Returns whether the VNC session is connected

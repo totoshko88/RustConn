@@ -295,6 +295,12 @@ pub fn default_keybindings() -> Vec<KeybindingDef> {
         KeybindingDef::new("win.settings", "<Control>comma", "Settings", Navigation),
         // Terminal
         KeybindingDef::new("win.copy", "<Control><Shift>c", "Copy", Terminal),
+        KeybindingDef::new(
+            "win.copy-connection-address",
+            "<Control><Alt>c",
+            "Copy Address",
+            Terminal,
+        ),
         KeybindingDef::new("win.paste", "<Control><Shift>v", "Paste", Terminal),
         KeybindingDef::new(
             "win.terminal-search",

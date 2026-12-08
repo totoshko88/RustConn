@@ -17493,3 +17493,65 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kuber
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Кластар паспяхова захаваны."
+
+#: rustconn/src/dialogs/connection/vnc.rs:168
+#: rustconn/src/dialogs/connection/vnc.rs:170
+#: rustconn/src/dialogs/template.rs:57 rustconn/src/dialogs/template.rs:1130
+msgid "Desktop Size"
+msgstr "Памер працоўнага стала"
+
+#: rustconn/src/dialogs/connection/vnc.rs:172
+#: rustconn/src/dialogs/template.rs:1132
+msgid ""
+"Fit to window resizes the server's desktop; Server size leaves it alone "
+"(embedded client only)"
+msgstr "«Па памеры акна» змяняе памер працоўнага стала сервера; «Памер сервера» пакідае яго без змен (толькі ўбудаваны кліент)"
+
+#: rustconn/src/i18n_markers.rs:87
+msgid "Fit to window"
+msgstr "Па памеры акна"
+
+#: rustconn/src/i18n_markers.rs:88
+msgid "Fixed size"
+msgstr "Фіксаваны памер"
+
+#: rustconn/src/i18n_markers.rs:89
+msgid "Server size"
+msgstr "Памер сервера"
+
+#: rustconn/src/embedded_session_toolbar.rs:793
+#: rustconn/src/embedded_session_toolbar.rs:812
+msgid "Actual Size"
+msgstr "Фактычны памер"
+
+#: rustconn/src/embedded_session_toolbar.rs:810
+msgid "Show at actual size and scroll instead of scaling"
+msgstr "Паказваць у фактычным памеры і пракручваць замест маштабавання"
+
+#: rustconn/src/embedded_session_toolbar.rs:495
+msgid "Unavailable at actual size"
+msgstr "Недаступна ў фактычным памеры"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:527
+msgid "Confirm before closing a connected tab"
+msgstr "Пацвярджаць закрыццё ўкладкі з актыўным злучэннем"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:529
+msgid "Ask first when closing a tab with a live session. Connecting, disconnected and local shell tabs close without asking"
+msgstr "Пытацца перад закрыццём укладкі з актыўным сеансам. Укладкі, якія яшчэ падключаюцца, адключаныя ўкладкі і лакальныя абалонкі закрываюцца без пытання"
+
+#: rustconn/src/terminal/split_close.rs:389
+msgid "Close Connected Tab?"
+msgstr "Закрыць укладку з актыўным злучэннем?"
+
+#: rustconn/src/terminal/split_close.rs:391
+msgid "'{}' is connected. Closing this tab ends the session."
+msgstr "«{}» злучана. Закрыццё гэтай укладкі завершыць сеанс."
+
+#: rustconn/src/terminal/split_close.rs:376
+msgid "Close Connected Tabs?"
+msgstr "Закрыць укладкі з актыўнымі злучэннямі?"
+
+#: rustconn/src/terminal/split_close.rs:288
+msgid "These tabs have a live connection: {}. Closing them ends their sessions."
+msgstr "Гэтыя ўкладкі маюць актыўнае злучэнне: {}. Іх закрыццё завершыць сеансы."

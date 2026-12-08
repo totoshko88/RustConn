@@ -149,6 +149,13 @@ impl ToastOverlay {
         }
     }
 
+    /// Wraps an overlay the window already owns, so actions running in that
+    /// window show their toast there instead of on the main window.
+    #[must_use]
+    pub fn from_overlay(overlay: adw::ToastOverlay) -> Self {
+        Self { overlay }
+    }
+
     /// Returns the overlay widget to add to the UI
     #[must_use]
     pub fn widget(&self) -> &adw::ToastOverlay {

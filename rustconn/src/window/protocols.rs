@@ -276,6 +276,41 @@ pub(super) fn automation_variables(
     vars
 }
 
+/// Re-arms a connection's Expect rules on an in-place reconnect.
+///
+/// Builds exactly the inputs the initial attach hands to
+/// `create_terminal_tab_with_settings` (inherited and elevated rules, globals
+/// with `@ask:` answers, [`automation_variables`]), so connection-local
+/// variables and `${username}`/`${host}`/`${port}`/`${password}` resolve the
+/// same way. Call it immediately before the spawn: after any key unlock (a rule
+/// timeout runs from arming) and after the credential is re-resolved. A session
+/// older than the cache TTL has no cached password, and a `${password}` rule
+/// would otherwise be dropped silently.
+pub(super) fn rearm_automation(
+    state: &SharedAppState,
+    notebook: &SharedNotebook,
+    session_id: Uuid,
+    connection_id: Uuid,
+    conn: &rustconn_core::Connection,
+) {
+    let automation = resolve_automation_for_connection(state, conn);
+    if automation
+        .expect_rules
+        .iter()
+        .any(|r| r.enabled && r.response.contains("${password}"))
+    {
+        // Vault lookup on a cache miss only; no AppState borrow is held across it.
+        let _ = state
+            .try_borrow_mut()
+            .ok()
+            .and_then(|mut s| s.ensure_connection_password(connection_id));
+    }
+    let global_variables = resolve_globals_with_ask(state, connection_id);
+    let variables =
+        automation_variables(state, connection_id, conn, &automation, &global_variables);
+    notebook.reattach_automation(session_id, &automation, &variables);
+}
+
 /// Assembles the non-secret variables an Expect response can reference.
 ///
 /// The order encodes precedence, because the caller loads the result into a
@@ -2300,6 +2335,7 @@ pub fn reconnect_generic_vte_in_place(
             let argv: Vec<&str> = launch.argv.iter().map(String::as_str).collect();
             let env = launch.env_refs();
             let envv = (!env.is_empty()).then_some(env.as_slice());
+            rearm_automation(state, notebook, session_id, connection_id, &conn);
             notebook.spawn_command(session_id, &argv, envv, None, None);
         }
         rustconn_core::ProtocolConfig::Telnet(telnet_config) => {
@@ -2308,6 +2344,7 @@ pub fn reconnect_generic_vte_in_place(
             notebook
                 .display_connect_banner(session_id, &format!("{conn_msg}\r\n{cmd_msg}\r\n\r\n"));
 
+            rearm_automation(state, notebook, session_id, connection_id, &conn);
             notebook.spawn_telnet(
                 session_id,
                 &conn.host,
@@ -2319,6 +2356,11 @@ pub fn reconnect_generic_vte_in_place(
         }
         rustconn_core::ProtocolConfig::WinRm(_) => {
             let globals = resolve_globals_with_ask(state, connection_id);
+            // ponytail: armed before `launch_winrm` because its spawn may run after an
+            // async jump-host tunnel; a missing client returns false and the fallback
+            // closes the tab, which clears the session. Move the arm into
+            // `spawn_winrm` if a rule timeout ever has to start at the spawn.
+            rearm_automation(state, notebook, session_id, connection_id, &conn);
             if !launch_winrm(
                 state,
                 notebook,
@@ -2349,6 +2391,7 @@ pub fn reconnect_generic_vte_in_place(
             notebook
                 .display_connect_banner(session_id, &format!("{conn_msg}\r\n{cmd_msg}\r\n\r\n"));
 
+            rearm_automation(state, notebook, session_id, connection_id, &conn);
             notebook.spawn_serial(
                 session_id,
                 &command,
@@ -2374,6 +2417,7 @@ pub fn reconnect_generic_vte_in_place(
             // kubectl runs in-sandbox under Flatpak (Flatpak Components), so the
             // old flatpak-spawn wrapper is no longer needed — same as Mosh below.
             let argv: Vec<&str> = command.iter().map(String::as_str).collect();
+            rearm_automation(state, notebook, session_id, connection_id, &conn);
             notebook.spawn_command(session_id, &argv, None, None, None);
         }
         rustconn_core::ProtocolConfig::Mosh(_) => {
@@ -2395,6 +2439,7 @@ pub fn reconnect_generic_vte_in_place(
 
             // Mosh uses direct exec (no shell wrapper needed)
             let argv: Vec<&str> = command.iter().map(String::as_str).collect();
+            rearm_automation(state, notebook, session_id, connection_id, &conn);
             notebook.spawn_command(session_id, &argv, None, None, None);
             install_mosh_autofill(state, notebook, session_id, connection_id, &conn);
         }
@@ -3811,6 +3856,9 @@ mod tests {
         PASSWORD_ENV_VAR, PASSWORD_TOKEN, automation_variables_base, connection_variable_manager,
         effective_password, link_password_reference, strip_quotes_around_password,
     };
+    use crate::automation::prepare_rules_from_config;
+    use rustconn_core::automation::ExpectRule;
+    use rustconn_core::variables::VariableManager;
 
     /// A connection carrying the given local variables.
     ///
@@ -3954,6 +4002,49 @@ mod tests {
             substitution.unresolved
         );
         assert_eq!(substitution.text.as_str(), "hunter2\n");
+    }
+
+    /// Loads `vars` the way `arm_automation` does and prepares `rules`.
+    fn prepared_count(rules: &[ExpectRule], vars: &[Variable]) -> usize {
+        let mut manager = VariableManager::new();
+        for var in vars {
+            manager.set_global(var.clone());
+        }
+        prepare_rules_from_config(rules, &manager).len()
+    }
+
+    /// Reconnect re-arm: a `${password}` rule survives with the full
+    /// `automation_variables` set (base plus the secret `password`) and is dropped
+    /// with bare globals, which is what an unshared reconnect path passed.
+    #[test]
+    fn a_password_rule_survives_only_with_the_automation_variables() {
+        let conn = connection_with_locals(&[]);
+        let rules = [ExpectRule::new("Password:", "${password}\\n")];
+
+        let mut full = automation_variables_base(&conn, &[]);
+        full.push(Variable::new_secret("password", "s3cret"));
+
+        assert_eq!(prepared_count(&rules, &full), 1);
+        assert_eq!(prepared_count(&rules, &[]), 0);
+    }
+
+    /// Initial attach and reconnect build the same list from the same inputs, and
+    /// it carries the connection-local variable plus username, host and port.
+    #[test]
+    fn the_variable_set_has_locals_and_builtins_and_is_stable() {
+        let mut conn = connection_with_locals(&[Variable::new("user2_password", "x")]);
+        conn.username = Some("alice".to_string());
+        let globals = [Variable::new("g", "1")];
+        let first = automation_variables_base(&conn, &globals);
+        let second = automation_variables_base(&conn, &globals);
+        let names: Vec<&str> = first.iter().map(|v| v.name.as_str()).collect();
+        assert_eq!(
+            names,
+            second.iter().map(|v| v.name.as_str()).collect::<Vec<_>>()
+        );
+        for expected in ["g", "user2_password", "username", "host", "port"] {
+            assert!(names.contains(&expected), "missing {expected}: {names:?}");
+        }
     }
 
     /// A connection-local variable shadows a global of the same name, matching

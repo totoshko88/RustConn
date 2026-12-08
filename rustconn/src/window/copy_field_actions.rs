@@ -9,6 +9,9 @@ use rustconn_core::connection::{CopyField, copy_fields, copy_text, resolve_proxy
 use secrecy::ExposeSecret;
 use zeroize::Zeroizing;
 
+use std::cell::RefCell;
+use std::rc::Weak;
+
 use super::*;
 use crate::i18n::{i18n, i18n_f};
 
@@ -24,6 +27,10 @@ const _: () = assert!(SECRET_CLIPBOARD_TTL_SECS == 30);
 
 /// Name of the parameterised copy action, without the `win.` prefix.
 pub(crate) const COPY_FIELD_ACTION: &str = "copy-connection-field";
+
+/// Name of the no-argument action that copies the active tab's address,
+/// without the `win.` prefix.
+pub(crate) const COPY_ADDRESS_ACTION: &str = "copy-connection-address";
 
 /// One entry of a "Copy" menu, ready to render.
 #[derive(Debug, Clone)]
@@ -71,6 +78,36 @@ pub(crate) fn sidebar_copy_items(
     items
 }
 
+/// Fills a stable `gio::Menu` with `entries`, ready to sit under **Copy ▸**.
+///
+/// The caller reuses one submenu object across menu rebuilds and refills it
+/// here, so GTK re-points the popover's existing stack page instead of adding
+/// a second one. Built-in fields and custom properties go in separate sections,
+/// which draws the same separator the sidebar inserts between them.
+pub(crate) fn fill_copy_submenu(submenu: &gio::Menu, entries: &[CopyMenuEntry]) {
+    submenu.remove_all();
+    let builtins = gio::Menu::new();
+    let properties = gio::Menu::new();
+    for entry in entries {
+        let item = gio::MenuItem::new(Some(&entry.label), None);
+        item.set_action_and_target_value(
+            Some(&format!("win.{COPY_FIELD_ACTION}")),
+            Some(&entry.target.to_variant()),
+        );
+        if entry.is_property {
+            properties.append_item(&item);
+        } else {
+            builtins.append_item(&item);
+        }
+    }
+    if builtins.n_items() > 0 {
+        submenu.append_section(None, &builtins);
+    }
+    if properties.n_items() > 0 {
+        submenu.append_section(None, &properties);
+    }
+}
+
 /// The menu label of `field`. The port carries its value, so a list of
 /// routers on different ports can be told apart without opening the editor;
 /// nothing secret ever appears in a label.
@@ -88,33 +125,26 @@ fn copy_field_label(connection: &rustconn_core::Connection, field: &CopyField) -
 }
 
 impl MainWindow {
-    /// Registers `win.copy-connection-field` and `win.edit-connection-by-id`.
+    /// Registers `win.copy-connection-field`, `win.copy-connection-address`
+    /// and `win.edit-connection-by-id`.
     pub(crate) fn setup_copy_field_actions(
         &self,
         window: &adw::ApplicationWindow,
         state: &SharedAppState,
         sidebar: &SharedSidebar,
     ) {
-        let copy_action = gio::SimpleAction::new(COPY_FIELD_ACTION, Some(glib::VariantTy::STRING));
-        let state_clone = state.clone();
-        let window_weak = window.downgrade();
-        let toast_clone = self.toast_overlay.clone();
-        copy_action.connect_activate(move |_, param| {
-            let Some(target) = param.and_then(glib::Variant::get::<String>) else {
-                return;
-            };
-            let Some((id, key)) = target.split_once('|') else {
-                return;
-            };
-            let (Ok(conn_id), Some(field)) = (Uuid::parse_str(id), CopyField::from_key(key)) else {
-                tracing::warn!(%target, "Malformed copy-connection-field target");
-                return;
-            };
-            if let Some(win) = window_weak.upgrade() {
-                copy_connection_field(&win, &state_clone, &toast_clone, conn_id, &field);
-            }
-        });
-        window.add_action(&copy_action);
+        let notebook = self.terminal_notebook.clone();
+        install_copy_actions(
+            window,
+            Rc::downgrade(state),
+            self.toast_overlay.clone(),
+            Rc::new(move || {
+                let session = notebook.active_named_session_id()?;
+                notebook
+                    .get_session_info(session)
+                    .map(|info| info.connection_id)
+            }),
+        );
 
         let edit_action =
             gio::SimpleAction::new("edit-connection-by-id", Some(glib::VariantTy::STRING));
@@ -143,6 +173,61 @@ impl MainWindow {
         });
         window.add_action(&edit_action);
     }
+}
+
+/// Registers `win.copy-connection-field` and `win.copy-connection-address` on
+/// `window`.
+///
+/// `active_connection` answers which connection **Copy Address** acts on: the
+/// focused tab, or the focused pane of a split. A `None` answer makes the
+/// shortcut a silent no-op, which covers the Welcome tab, a local shell and a
+/// quick connection that is not in the store.
+pub(crate) fn install_copy_actions(
+    window: &adw::ApplicationWindow,
+    state: Weak<RefCell<crate::state::AppState>>,
+    toast: SharedToastOverlay,
+    active_connection: Rc<dyn Fn() -> Option<Uuid>>,
+) {
+    let copy_action = gio::SimpleAction::new(COPY_FIELD_ACTION, Some(glib::VariantTy::STRING));
+    let window_weak = window.downgrade();
+    let state_for_copy = state.clone();
+    let toast_for_copy = toast.clone();
+    copy_action.connect_activate(move |_, param| {
+        let Some(target) = param.and_then(glib::Variant::get::<String>) else {
+            return;
+        };
+        let Some((id, key)) = target.split_once('|') else {
+            return;
+        };
+        let (Ok(conn_id), Some(field)) = (Uuid::parse_str(id), CopyField::from_key(key)) else {
+            tracing::warn!(%target, "Malformed copy-connection-field target");
+            return;
+        };
+        let Some(win) = window_weak.upgrade() else {
+            return;
+        };
+        let Some(state) = state_for_copy.upgrade() else {
+            return;
+        };
+        copy_connection_field(&win, &state, &toast_for_copy, conn_id, &field);
+    });
+    window.add_action(&copy_action);
+
+    let address_action = gio::SimpleAction::new(COPY_ADDRESS_ACTION, None);
+    let window_weak = window.downgrade();
+    address_action.connect_activate(move |_, _| {
+        let Some(conn_id) = active_connection() else {
+            return;
+        };
+        let Some(win) = window_weak.upgrade() else {
+            return;
+        };
+        let Some(state) = state.upgrade() else {
+            return;
+        };
+        copy_connection_field(&win, &state, &toast, conn_id, &CopyField::Address);
+    });
+    window.add_action(&address_action);
 }
 
 /// Copies `field` of the connection `conn_id` and confirms with a toast.

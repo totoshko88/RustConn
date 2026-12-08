@@ -66,6 +66,7 @@ pub mod audio;
 pub mod automation;
 pub mod cairo_buffer;
 pub mod command_macros;
+mod connecting_overlay;
 pub mod detached_window;
 pub mod dialogs;
 pub mod display;
@@ -79,6 +80,7 @@ pub mod embedded_vnc_types;
 #[cfg(feature = "web-embedded")]
 pub mod embedded_web;
 pub mod external_session;
+mod frame_viewport;
 pub mod i18n;
 mod i18n_markers;
 pub mod icon_render;
@@ -107,6 +109,7 @@ pub mod utils;
 pub mod validation;
 mod vault_miss_cache;
 mod vault_ops;
+mod web_zoom;
 mod window;
 
 /// Answers `--help` and `--version` and refuses argument errors, in the

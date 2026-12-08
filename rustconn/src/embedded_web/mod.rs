@@ -89,6 +89,10 @@ pub struct EmbeddedWebWidget {
     /// content has begun painting. Distinguishes an initial load that never
     /// rendered from a later navigation failure. Reset on a fresh load/reconnect.
     committed_once: Rc<std::cell::Cell<bool>>,
+    /// Fired at every `LoadEvent::Committed` (see `connect_committed`).
+    on_committed: Rc<RefCell<Option<Box<dyn Fn() + 'static>>>>,
+    /// The "Connecting to …" card, up until the page is committed
+    connecting: Rc<crate::connecting_overlay::ConnectingOverlay>,
     /// Reconnect callback
     on_reconnect: Rc<RefCell<Option<ReconnectCallback>>>,
     /// Load timeout source ID
@@ -272,6 +276,102 @@ pub fn session_cache_dir(uuid: &Uuid) -> std::path::PathBuf {
         .join(uuid.to_string())
 }
 
+/// What the page-load timeout needs, as handles.
+///
+/// The timeout runs in a closure that owns clones rather than the widget (see
+/// [`EmbeddedWebWidget::apply_state_presentation`]), and the Reload button in
+/// the banner has no widget at all, so both build one of these.
+#[derive(Clone)]
+struct LoadTimeout {
+    state: Rc<RefCell<EmbeddedConnectionState>>,
+    on_state_changed: Rc<RefCell<Option<StateCallback>>>,
+    on_error: Rc<RefCell<Option<ErrorCallback>>>,
+    banner: gtk4::Box,
+    banner_label: gtk4::Label,
+    toolbar_auto_hide: Rc<ToolbarAutoHide>,
+    committed_once: Rc<std::cell::Cell<bool>>,
+    on_initial_load_failed: Rc<RefCell<Option<Box<dyn Fn(String) + 'static>>>>,
+    connecting: Rc<crate::connecting_overlay::ConnectingOverlay>,
+    load_timeout: Rc<RefCell<Option<glib::SourceId>>>,
+    home_url: Rc<RefCell<String>>,
+}
+
+impl LoadTimeout {
+    /// Restarts the 60-second timer, resets the committed flag and arms the
+    /// Connecting card. Every load path (first open, Reload, reconnect) goes
+    /// through here.
+    fn start(&self) {
+        if let Some(source_id) = self.load_timeout.borrow_mut().take() {
+            source_id.remove();
+        }
+        // A fresh load starts uncommitted, so the next failure is judged as an
+        // initial one until content paints. Reset here because every load path
+        // (first open, Reload, reconnect) goes through this.
+        self.committed_once.set(false);
+
+        let state = Rc::clone(&self.state);
+        let on_state_changed = Rc::clone(&self.on_state_changed);
+        let on_error = Rc::clone(&self.on_error);
+        let banner = self.banner.clone();
+        let banner_label = self.banner_label.clone();
+        let toolbar_auto_hide = Rc::clone(&self.toolbar_auto_hide);
+        let committed_for_timeout = Rc::clone(&self.committed_once);
+        let on_initial_timeout = Rc::clone(&self.on_initial_load_failed);
+        let connecting = Rc::clone(&self.connecting);
+
+        // 60-second timeout for page load
+        let source_id = glib::timeout_add_seconds_local_once(60, move || {
+            connecting.dismiss();
+            // Only trigger timeout if still in Connecting state
+            if *state.borrow() == EmbeddedConnectionState::Connecting {
+                *state.borrow_mut() = EmbeddedConnectionState::Error;
+
+                let timeout_message =
+                    crate::i18n::i18n("Connection timed out. Check that the host is reachable.");
+
+                // A timeout before any content painted is an initial failure —
+                // close the blank tab and toast, same as a load-failed does.
+                if !committed_for_timeout.get()
+                    && let Some(ref callback) = *on_initial_timeout.borrow()
+                {
+                    callback(timeout_message);
+                    return;
+                }
+
+                // Say so in the banner, the same way a load failure does.
+                // Before this the timeout only fired the callbacks, so a page
+                // that never finished loading left the user with no explanation
+                // and no Reload button.
+                banner_label.set_text(&timeout_message);
+                EmbeddedWebWidget::apply_state_presentation(
+                    EmbeddedConnectionState::Error,
+                    &banner,
+                    &banner_label,
+                    &toolbar_auto_hide,
+                );
+
+                if let Some(ref callback) = *on_state_changed.borrow() {
+                    callback(EmbeddedConnectionState::Error);
+                }
+
+                let error = EmbeddedError::ConnectionFailed(
+                    "Page load timed out after 60 seconds".to_string(),
+                );
+                if let Some(ref callback) = *on_error.borrow() {
+                    callback(&error);
+                }
+            }
+        });
+
+        *self.load_timeout.borrow_mut() = Some(source_id);
+
+        // Every load path (first open, reconnect) goes through here.
+        self.connecting.arm(crate::connecting_overlay::url_target(
+            &self.home_url.borrow(),
+        ));
+    }
+}
+
 impl EmbeddedWebWidget {
     /// Creates a new embedded web widget.
     ///
@@ -354,6 +454,10 @@ impl EmbeddedWebWidget {
 
         // Create navigation toolbar
         let toolbar = NavigationToolbar::new();
+        // A saved 100 % means no zoom was chosen: the panel starts in Fit.
+        toolbar
+            .zoom_mode()
+            .set(crate::web_zoom::WebZoom::from_saved(config.zoom_level));
         // Add overlay styling for floating toolbar
         toolbar.widget().add_css_class("web-toolbar-overlay");
 
@@ -417,6 +521,8 @@ impl EmbeddedWebWidget {
         // Overlay: webview fills the space, toolbar floats on top
         let overlay = gtk4::Overlay::new();
         overlay.set_child(Some(&web_view));
+        // Before the toolbar revealer, so a revealed toolbar stays above it.
+        let connecting = crate::connecting_overlay::ConnectingOverlay::attach(&overlay);
         overlay.add_overlay(&toolbar_revealer);
         overlay.set_hexpand(true);
         overlay.set_vexpand(true);
@@ -491,6 +597,8 @@ impl EmbeddedWebWidget {
             on_error,
             on_initial_load_failed,
             committed_once,
+            on_committed: Rc::new(RefCell::new(None)),
+            connecting,
             on_reconnect,
             load_timeout,
             autofill,
@@ -510,6 +618,11 @@ impl EmbeddedWebWidget {
             let banner = widget.reconnect_banner.clone();
             let state_ref = Rc::clone(&widget.state);
             let on_state_changed_ref = Rc::clone(&widget.on_state_changed);
+            // The Reload button starts the load timeout again, as the first open
+            // and a reconnect do: without it a server that accepts the
+            // connection and never answers leaves the Connecting card up with
+            // nothing to end it.
+            let load_timeout_reload = widget.load_timeout_handles();
             reload_button.connect_clicked(move |_| {
                 let url = home_url.borrow().clone();
                 if validate_url(&url).is_ok() {
@@ -518,6 +631,12 @@ impl EmbeddedWebWidget {
                         cb(EmbeddedConnectionState::Connecting);
                     }
                     banner.set_visible(false);
+                    // `start` judges the next failure as an initial one, which
+                    // closes the tab. A Reload after a page that was shown keeps
+                    // that page's banner instead, as before.
+                    let was_committed = load_timeout_reload.committed_once.get();
+                    load_timeout_reload.start();
+                    load_timeout_reload.committed_once.set(was_committed);
                     wv.load_uri(&url);
                 }
             });
@@ -636,65 +755,25 @@ impl EmbeddedWebWidget {
     /// If the page does not finish loading within 60 seconds, the widget
     /// transitions to Error state with a timeout indication.
     fn start_load_timeout(&self) {
-        self.cancel_load_timeout();
-        // A fresh load starts uncommitted, so the next failure is judged as an
-        // initial one until content paints. Reset here because every load path
-        // (first open, Reload, reconnect) goes through this.
-        self.committed_once.set(false);
+        self.load_timeout_handles().start();
+    }
 
-        let state = Rc::clone(&self.state);
-        let on_state_changed = Rc::clone(&self.on_state_changed);
-        let on_error = Rc::clone(&self.on_error);
-        let banner = self.reconnect_banner.clone();
-        let banner_label = self.banner_label.clone();
-        let toolbar_auto_hide = Rc::clone(&self.toolbar_auto_hide);
-        let committed_for_timeout = Rc::clone(&self.committed_once);
-        let on_initial_timeout = Rc::clone(&self.on_initial_load_failed);
-
-        // 60-second timeout for page load
-        let source_id = glib::timeout_add_seconds_local_once(60, move || {
-            // Only trigger timeout if still in Connecting state
-            if *state.borrow() == EmbeddedConnectionState::Connecting {
-                *state.borrow_mut() = EmbeddedConnectionState::Error;
-
-                let timeout_message =
-                    crate::i18n::i18n("Connection timed out. Check that the host is reachable.");
-
-                // A timeout before any content painted is an initial failure —
-                // close the blank tab and toast, same as a load-failed does.
-                if !committed_for_timeout.get()
-                    && let Some(ref callback) = *on_initial_timeout.borrow()
-                {
-                    callback(timeout_message);
-                    return;
-                }
-
-                // Say so in the banner, the same way a load failure does.
-                // Before this the timeout only fired the callbacks, so a page
-                // that never finished loading left the user with no explanation
-                // and no Reload button.
-                banner_label.set_text(&timeout_message);
-                Self::apply_state_presentation(
-                    EmbeddedConnectionState::Error,
-                    &banner,
-                    &banner_label,
-                    &toolbar_auto_hide,
-                );
-
-                if let Some(ref callback) = *on_state_changed.borrow() {
-                    callback(EmbeddedConnectionState::Error);
-                }
-
-                let error = EmbeddedError::ConnectionFailed(
-                    "Page load timed out after 60 seconds".to_string(),
-                );
-                if let Some(ref callback) = *on_error.borrow() {
-                    callback(&error);
-                }
-            }
-        });
-
-        *self.load_timeout.borrow_mut() = Some(source_id);
+    /// The handles [`LoadTimeout::start`] works on. The Reload button in the
+    /// banner has no widget to call a method on, so it holds these instead.
+    fn load_timeout_handles(&self) -> LoadTimeout {
+        LoadTimeout {
+            state: Rc::clone(&self.state),
+            on_state_changed: Rc::clone(&self.on_state_changed),
+            on_error: Rc::clone(&self.on_error),
+            banner: self.reconnect_banner.clone(),
+            banner_label: self.banner_label.clone(),
+            toolbar_auto_hide: Rc::clone(&self.toolbar_auto_hide),
+            committed_once: Rc::clone(&self.committed_once),
+            on_initial_load_failed: Rc::clone(&self.on_initial_load_failed),
+            connecting: Rc::clone(&self.connecting),
+            load_timeout: Rc::clone(&self.load_timeout),
+            home_url: Rc::clone(&self.home_url),
+        }
     }
 
     /// Cancels any running load timeout timer.
@@ -753,6 +832,8 @@ impl EmbeddedWebWidget {
         let load_timeout = Rc::clone(&self.load_timeout);
         let banner_for_load = self.reconnect_banner.clone();
         let committed_for_load = Rc::clone(&self.committed_once);
+        let connecting_for_load = Rc::clone(&self.connecting);
+        let on_committed = Rc::clone(&self.on_committed);
 
         self.web_view.connect_load_changed(move |_web_view, event| {
             use webkit6::LoadEvent;
@@ -765,9 +846,15 @@ impl EmbeddedWebWidget {
                     // The response has begun painting — from here on a failure is
                     // a *later* navigation error, not a blank initial load.
                     committed_for_load.set(true);
+                    // The page has something to show.
+                    connecting_for_load.dismiss();
+                    if let Some(callback) = on_committed.borrow().as_ref() {
+                        callback();
+                    }
                     None // Intermediate, no state change
                 }
                 LoadEvent::Finished => {
+                    connecting_for_load.dismiss();
                     // Cancel timeout on successful load
                     if let Some(source_id) = load_timeout.borrow_mut().take() {
                         source_id.remove();
@@ -802,9 +889,11 @@ impl EmbeddedWebWidget {
         let toolbar_auto_hide_for_error = Rc::clone(&self.toolbar_auto_hide);
         let committed_for_error = Rc::clone(&self.committed_once);
         let on_initial_load_failed = Rc::clone(&self.on_initial_load_failed);
+        let connecting_for_error = Rc::clone(&self.connecting);
 
         self.web_view
             .connect_load_failed(move |_web_view, _event, _uri, error| {
+                connecting_for_error.dismiss();
                 // Cancel timeout on failure
                 if let Some(source_id) = load_timeout_err.borrow_mut().take() {
                     source_id.remove();
@@ -1060,9 +1149,12 @@ impl EmbeddedWebWidget {
         let zoom_timer = Rc::clone(&self.zoom_persist_timer);
         let on_zoom_changed = Rc::clone(&self.on_zoom_changed);
 
+        // What is saved is the mode's level: a zoom the user chose, or 1.0 for
+        // Fit. Never the level Fit computed for this panel's width.
+        let zoom_mode = self.toolbar.zoom_mode();
         self.web_view
-            .connect_notify_local(Some("zoom-level"), move |web_view, _| {
-                let new_zoom = web_view.zoom_level();
+            .connect_notify_local(Some("zoom-level"), move |_, _| {
+                let new_zoom = zoom_mode.get().saved();
 
                 // Cancel any pending timer (debounce reset)
                 if let Some(source_id) = zoom_timer.borrow_mut().take() {
@@ -1096,33 +1188,24 @@ impl EmbeddedWebWidget {
         *self.on_zoom_changed.borrow_mut() = Some(Box::new(callback));
     }
 
-    /// Connects auto-fit zoom that adjusts the zoom level when the WebView
-    /// container is narrow (< 1024px width), scaling down proportionally.
+    /// Keeps Fit mode in step with the panel width.
     ///
-    /// When the container width is ≥ 1024px, the user's configured zoom is
-    /// applied. When narrower, zoom is set to `width / 1024.0` (clamped to
-    /// 0.3 minimum), mimicking the RDP "fit to window" behaviour.
-    /// Threshold of 640px from RDP as the minimum functional width.
-    ///
-    /// Auto-fit is always enabled; manual zoom actions temporarily override
-    /// it until the next page navigation or resize.
+    /// A WebView has no resize signal, so a tick callback watches the width and
+    /// applies the Fit level only when it changed, and only in Fit: a level the
+    /// user chose is never touched, which the old per-frame check did not
+    /// respect (it undid a Zoom In in a narrow panel on the next frame).
     fn connect_autofit_zoom(&self) {
-        /// Reference width for auto-fit calculation. Pages are assumed
-        /// designed for ~1024px; narrower containers scale down.
-        const AUTOFIT_REFERENCE_WIDTH: f64 = 1024.0;
-
-        let web_view = self.web_view.clone();
-        self.web_view.add_tick_callback(move |wv, _| {
-            let width = f64::from(wv.width());
-            // Only apply auto-fit when widget has been allocated and is narrow
-            if width > 0.0 && width < AUTOFIT_REFERENCE_WIDTH {
-                let target_zoom = (width / AUTOFIT_REFERENCE_WIDTH).max(0.3);
-                // Round to one decimal place to avoid sub-pixel jitter
-                let target_zoom = (target_zoom * 10.0).round() / 10.0;
-                let current = web_view.zoom_level();
-                // Only adjust if significantly different (avoid feedback loop)
-                if (current - target_zoom).abs() > 0.05 {
-                    web_view.set_zoom_level(target_zoom);
+        let zoom_mode = self.toolbar.zoom_mode();
+        let last_width = Rc::new(std::cell::Cell::new(0));
+        self.web_view.add_tick_callback(move |web_view, _| {
+            let width = web_view.width();
+            if width > 0
+                && width != last_width.replace(width)
+                && matches!(zoom_mode.get(), crate::web_zoom::WebZoom::Fit)
+            {
+                let target = crate::web_zoom::fit_level(f64::from(width));
+                if (web_view.zoom_level() - target).abs() > 0.05 {
+                    web_view.set_zoom_level(target);
                 }
             }
             glib::ControlFlow::Continue
@@ -1135,6 +1218,27 @@ impl EmbeddedWebWidget {
         F: Fn(EmbeddedConnectionState) + 'static,
     {
         *self.on_state_changed.borrow_mut() = Some(Box::new(callback));
+    }
+
+    /// Connects a callback for the first sign of a loaded page: the WebView
+    /// committed a response. The host uses it to tell a tab that connected from
+    /// one still loading (issue #505). Fires at every commit, so it must be
+    /// cheap and idempotent.
+    ///
+    /// A separate slot because `connect_state_changed` has one, which the
+    /// window layer owns, and `Finished` comes too late: a page that never
+    /// finishes loading is still a page the user is looking at.
+    pub fn connect_committed<F>(&self, callback: F)
+    where
+        F: Fn() + 'static,
+    {
+        *self.on_committed.borrow_mut() = Some(Box::new(callback));
+    }
+
+    /// Reports each start and end of the "Connecting to …" attempt, for the
+    /// tab's loading spinner (see [`crate::connecting_overlay`]).
+    pub fn connect_connecting_changed<F: Fn(bool) + 'static>(&self, callback: F) {
+        self.connecting.connect_armed_changed(callback);
     }
 
     /// Connects an error callback.
@@ -1183,6 +1287,7 @@ impl EmbeddedWebWidget {
     /// contract compatibility.
     pub fn disconnect(&self) -> Result<(), EmbeddedError> {
         self.cancel_load_timeout();
+        self.connecting.dismiss();
         self.web_view.stop_loading();
         self.web_view.load_uri("about:blank");
         self.set_state(EmbeddedConnectionState::Disconnected);
@@ -1244,6 +1349,7 @@ impl EmbeddedWidget for EmbeddedWebWidget {
 
     fn disconnect(&self) -> Result<(), EmbeddedError> {
         self.cancel_load_timeout();
+        self.connecting.dismiss();
         self.web_view.stop_loading();
         self.web_view.load_uri("about:blank");
         self.set_state(EmbeddedConnectionState::Disconnected);

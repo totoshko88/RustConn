@@ -212,6 +212,9 @@ impl super::EmbeddedRdpWidget {
         let height_motion = self.height.clone();
         let rdp_width_motion = self.rdp_width.clone();
         let rdp_height_motion = self.rdp_height.clone();
+        let viewport_motion = self.viewport.clone();
+        let area_motion = self.drawing_area.clone();
+        let config_motion = self.config.clone();
 
         let view_only = self.view_only.clone();
 
@@ -226,8 +229,13 @@ impl super::EmbeddedRdpWidget {
                 let rdp_w = f64::from(*rdp_width_motion.borrow());
                 let rdp_h = f64::from(*rdp_height_motion.borrow());
 
-                let (rdp_x, rdp_y) = crate::embedded_rdp::ui::transform_widget_to_rdp(
-                    x, y, widget_w, widget_h, rdp_w, rdp_h,
+                let (rdp_x, rdp_y) = crate::embedded_rdp::ui::widget_to_rdp(
+                    &viewport_motion,
+                    &area_motion,
+                    &config_motion,
+                    (x, y),
+                    (widget_w, widget_h),
+                    (rdp_w, rdp_h),
                 );
                 let buttons = *button_state_motion.borrow();
 
@@ -265,6 +273,9 @@ impl super::EmbeddedRdpWidget {
         let height_press = self.height.clone();
         let rdp_width_press = self.rdp_width.clone();
         let rdp_height_press = self.rdp_height.clone();
+        let viewport_press = self.viewport.clone();
+        let area_press = self.drawing_area.clone();
+        let config_press = self.config.clone();
         let drawing_area_press = self.drawing_area.clone();
 
         let view_only = self.view_only.clone();
@@ -272,6 +283,11 @@ impl super::EmbeddedRdpWidget {
         click_controller.connect_pressed(move |gesture, _n_press, x, y| {
             // Grab focus on click to receive keyboard events
             drawing_area_press.grab_focus();
+
+            // A touch at Actual Size pans; a tap is sent by the viewport.
+            if viewport_press.owns_touch(gesture) {
+                return;
+            }
 
             let current_state = *state.borrow();
             let embedded = *is_embedded.borrow();
@@ -285,8 +301,13 @@ impl super::EmbeddedRdpWidget {
                 let rdp_w = f64::from(*rdp_width_press.borrow());
                 let rdp_h = f64::from(*rdp_height_press.borrow());
 
-                let (rdp_x, rdp_y) = crate::embedded_rdp::ui::transform_widget_to_rdp(
-                    x, y, widget_w, widget_h, rdp_w, rdp_h,
+                let (rdp_x, rdp_y) = crate::embedded_rdp::ui::widget_to_rdp(
+                    &viewport_press,
+                    &area_press,
+                    &config_press,
+                    (x, y),
+                    (widget_w, widget_h),
+                    (rdp_w, rdp_h),
                 );
 
                 // Convert GTK button to RDP button mask
@@ -324,10 +345,16 @@ impl super::EmbeddedRdpWidget {
         let height_release = self.height.clone();
         let rdp_width_release = self.rdp_width.clone();
         let rdp_height_release = self.rdp_height.clone();
+        let viewport_release = self.viewport.clone();
+        let area_release = self.drawing_area.clone();
+        let config_release = self.config.clone();
 
         let view_only = self.view_only.clone();
 
         click_controller.connect_released(move |gesture, _n_press, x, y| {
+            if viewport_release.owns_touch(gesture) {
+                return;
+            }
             let current_state = *state.borrow();
             let embedded = *is_embedded.borrow();
             let using_ironrdp = *is_ironrdp.borrow();
@@ -340,8 +367,13 @@ impl super::EmbeddedRdpWidget {
                 let rdp_w = f64::from(*rdp_width_release.borrow());
                 let rdp_h = f64::from(*rdp_height_release.borrow());
 
-                let (rdp_x, rdp_y) = crate::embedded_rdp::ui::transform_widget_to_rdp(
-                    x, y, widget_w, widget_h, rdp_w, rdp_h,
+                let (rdp_x, rdp_y) = crate::embedded_rdp::ui::widget_to_rdp(
+                    &viewport_release,
+                    &area_release,
+                    &config_release,
+                    (x, y),
+                    (widget_w, widget_h),
+                    (rdp_w, rdp_h),
                 );
 
                 let button_bit = crate::embedded_rdp::ui::gtk_button_to_rdp_mask(button);
@@ -369,6 +401,49 @@ impl super::EmbeddedRdpWidget {
         });
 
         self.drawing_area.add_controller(click_controller);
+
+        // A touch that did not pan at Actual Size is a tap: click where it landed.
+        {
+            let state = self.state.clone();
+            let is_embedded = self.is_embedded.clone();
+            let is_ironrdp = self.is_ironrdp.clone();
+            let ironrdp_tx = self.ironrdp_command_tx.clone();
+            let view_only = self.view_only.clone();
+            let (width, height) = (self.width.clone(), self.height.clone());
+            let (rdp_width, rdp_height) = (self.rdp_width.clone(), self.rdp_height.clone());
+            let viewport = self.viewport.clone();
+            let area = self.drawing_area.clone();
+            let config = self.config.clone();
+            self.viewport.connect_tap(move |x, y| {
+                if !super::types::input_allowed(
+                    *is_embedded.borrow(),
+                    *state.borrow(),
+                    view_only.get(),
+                ) || !*is_ironrdp.borrow()
+                {
+                    return;
+                }
+                let (rdp_x, rdp_y) = crate::embedded_rdp::ui::widget_to_rdp(
+                    &viewport,
+                    &area,
+                    &config,
+                    (x, y),
+                    (f64::from(*width.borrow()), f64::from(*height.borrow())),
+                    (
+                        f64::from(*rdp_width.borrow()),
+                        f64::from(*rdp_height.borrow()),
+                    ),
+                );
+                if let Some(ref tx) = *ironrdp_tx.borrow() {
+                    let (x, y) = (
+                        crate::utils::coord_to_u16(rdp_x),
+                        crate::utils::coord_to_u16(rdp_y),
+                    );
+                    let _ = tx.send(RdpClientCommand::MouseButtonPress { x, y, button: 1 });
+                    let _ = tx.send(RdpClientCommand::MouseButtonRelease { x, y, button: 1 });
+                }
+            });
+        }
 
         // Mouse scroll handler for wheel events
         let scroll_controller = EventControllerScroll::new(EventControllerScrollFlags::BOTH_AXES);

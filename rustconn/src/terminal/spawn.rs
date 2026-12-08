@@ -50,6 +50,10 @@ impl TerminalNotebook {
         // from a PTY nobody is on any more.
         self.teardown_relay(session_id);
 
+        // The first connect and every reconnect start under the card. Nothing is
+        // registered here: the output observer lives as long as the session.
+        self.rearm_connecting(session_id);
+
         let env_vec = build_child_env(envv, ssh_agent_socket);
         let env_refs: Vec<&str> = env_vec.iter().map(|e| e.as_str()).collect();
         // Diagnostics keep naming the session's own command, not `sh`, so a
@@ -143,6 +147,9 @@ impl TerminalNotebook {
         command_name: &str,
         error: &pty_spawn::SpawnError,
     ) {
+        // No child exists, so no output and no child-exit will take the card down.
+        self.dismiss_connecting(session_id);
+
         let not_found = error.is_not_found();
         // A command that never started leaves no child to exit, so the sidebar
         // would stay on "connecting" for good; report the failure here.

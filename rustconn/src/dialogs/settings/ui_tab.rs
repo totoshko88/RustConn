@@ -94,6 +94,8 @@ pub fn create_ui_page() -> (
     adw::SwitchRow,
     // show_directional_tab_close
     adw::SwitchRow,
+    // confirm_close_connected_tab (#505)
+    adw::SwitchRow,
     adw::SwitchRow,
     // session_toolbar_handle_position
     adw::ComboRow,
@@ -518,6 +520,17 @@ pub fn create_ui_page() -> (
         .build();
     window_group.add(&show_directional_tab_close);
 
+    // Ask before closing a tab whose session is connected (issue #505). On by
+    // default, because ending a live session by a stray click or Ctrl+W loses
+    // work that a question would have saved.
+    let confirm_close_connected_tab = adw::SwitchRow::builder()
+        .title(i18n("Confirm before closing a connected tab"))
+        .subtitle(i18n(
+            "Ask first when closing a tab with a live session. Connecting, disconnected and local shell tabs close without asking",
+        ))
+        .build();
+    window_group.add(&confirm_close_connected_tab);
+
     page.add(&window_group);
 
     // === Connections Group ===
@@ -743,6 +756,7 @@ pub fn create_ui_page() -> (
         show_split_pane_labels,
         hide_split_pane_hover_controls,
         show_directional_tab_close,
+        confirm_close_connected_tab,
         reveal_toolbar_on_hover,
         session_toolbar_handle_position,
         open_tunnelled_browser_in_embedded,
@@ -814,6 +828,7 @@ pub fn load_ui_settings(
     show_split_pane_labels: &adw::SwitchRow,
     hide_split_pane_hover_controls: &adw::SwitchRow,
     show_directional_tab_close: &adw::SwitchRow,
+    confirm_close_connected_tab: &adw::SwitchRow,
     reveal_toolbar_on_hover: &adw::SwitchRow,
     session_toolbar_handle_position: &adw::ComboRow,
     open_tunnelled_browser_in_embedded: &adw::SwitchRow,
@@ -919,6 +934,7 @@ pub fn load_ui_settings(
     show_split_pane_labels.set_active(settings.show_split_pane_labels);
     hide_split_pane_hover_controls.set_active(settings.hide_split_pane_hover_controls);
     show_directional_tab_close.set_active(settings.show_directional_tab_close);
+    confirm_close_connected_tab.set_active(settings.confirm_close_connected_tab);
 
     // Same shape as the compact toggle above: push the stored value into the
     // process preference too, so a session opened straight after startup gets
@@ -1006,6 +1022,7 @@ pub fn collect_ui_settings(
     show_split_pane_labels: &adw::SwitchRow,
     hide_split_pane_hover_controls: &adw::SwitchRow,
     show_directional_tab_close: &adw::SwitchRow,
+    confirm_close_connected_tab: &adw::SwitchRow,
     reveal_toolbar_on_hover: &adw::SwitchRow,
     session_toolbar_handle_position: &adw::ComboRow,
     open_tunnelled_browser_in_embedded: &adw::SwitchRow,
@@ -1102,6 +1119,7 @@ pub fn collect_ui_settings(
         show_split_pane_labels: show_split_pane_labels.is_active(),
         hide_split_pane_hover_controls: hide_split_pane_hover_controls.is_active(),
         show_directional_tab_close: show_directional_tab_close.is_active(),
+        confirm_close_connected_tab: confirm_close_connected_tab.is_active(),
         reveal_session_toolbar_on_hover: reveal_toolbar_on_hover.is_active(),
         session_toolbar_handle_position: index_to_handle_position(
             session_toolbar_handle_position.selected(),

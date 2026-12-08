@@ -1,6 +1,6 @@
 # RustConn CLI Reference
 
-**Version 0.27.1** | Command-line interface for RustConn connection management
+**Version 0.27.2** | Command-line interface for RustConn connection management
 
 The `rustconn-cli` binary provides headless connection management from the terminal. It shares the same configuration files as the GUI (`~/.config/rustconn/`), so changes made in either tool are immediately visible to the other. The default build is the minimal headless path; desktop/client-launch and secret-management commands are enabled with optional features.
 
@@ -211,6 +211,8 @@ Options:
 | `--vnc-toolbar` | — | Floating session toolbar in the embedded viewer: `true` (default) or `false`; bare `--vnc-toolbar` = `false`. Off removes the toolbar, its reveal arrow and the split panel's corner buttons |
 | `--vnc-custom-arg` | — | Custom VNC client argument (repeatable) |
 | `--vnc-viewer` | — | Explicit VNC viewer binary for the external client, e.g. `vncviewer`, `remmina`, `gvncviewer` (VNC only). Default: auto-detect. An unavailable choice falls back to auto-detection; pass an empty string on `update` to clear it |
+| `--vnc-desktop-size` | — | How the embedded VNC client sizes the server's desktop: `fit-window` (default, follows the window), `fixed` (needs `--vnc-resolution`) or `server` (never asked). VNC only; an external viewer sizes itself |
+| `--vnc-resolution` | — | Fixed VNC desktop size as `WIDTHxHEIGHT`, e.g. `720x1280` for portrait. Implies `--vnc-desktop-size fixed` |
 | `--spice-tls` | — | Enable SPICE TLS encryption |
 | `--spice-ca-cert` | — | SPICE CA certificate path for TLS verification |
 | `--spice-skip-cert-verify` | — | Skip SPICE certificate verification (insecure) |

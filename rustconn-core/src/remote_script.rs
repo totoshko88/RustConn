@@ -2816,11 +2816,19 @@ class Protocol:
     }
 
     /// Closing stdin is what a dropped connection does to the remote command.
+    ///
+    /// The script outlives the wrapper's 2 s TERM-to-KILL grace by 4 s. With
+    /// `sleep 3` the lead was 1 s, and the time between `started` and the
+    /// watcher seeing end of file used it up once under a full parallel
+    /// `release.sh` run. The check waits past the moment a surviving script
+    /// would create the marker, counted from `started`, not from `wait`.
     fn assert_stopped_on_end_of_input(preamble: &str) {
+        const SCRIPT_SLEEP: Duration = Duration::from_secs(6);
         let dir = tempfile::tempdir().unwrap();
         let marker = dir.path().join("still-ran");
         let script = format!(
-            "{preamble}\necho started\nsleep 3\ntouch '{}'\n",
+            "{preamble}\necho started\nsleep {}\ntouch '{}'\n",
+            SCRIPT_SLEEP.as_secs(),
             marker.display()
         );
         let Some((mut child, stdin)) = start_remote(&script) else {
@@ -2830,10 +2838,12 @@ class Protocol:
         BufReader::new(child.stdout.take().unwrap())
             .read_line(&mut started)
             .unwrap();
+        let started_at = std::time::Instant::now();
         assert_eq!(started, "started\n");
         drop(stdin);
         let _ = child.wait();
-        std::thread::sleep(Duration::from_secs(4));
+        let deadline = started_at + SCRIPT_SLEEP + Duration::from_secs(1);
+        std::thread::sleep(deadline.saturating_duration_since(std::time::Instant::now()));
         assert!(!marker.exists(), "the script kept running");
     }
 

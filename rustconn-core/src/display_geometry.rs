@@ -109,6 +109,159 @@ pub fn desktop_request_for_area(
     }
 }
 
+/// Smallest desktop an embedded VNC viewer asks for.
+pub const VNC_MIN_WIDTH: u32 = 320;
+/// See [`VNC_MIN_WIDTH`].
+pub const VNC_MIN_HEIGHT: u32 = 240;
+/// vnc-rs refuses larger framebuffers (`limits::MAX_DIMENSION`).
+pub const VNC_MAX_SIDE: u32 = 8192;
+/// vnc-rs refuses larger framebuffers (`limits::MAX_PIXELS`).
+pub const VNC_MAX_PIXELS: u64 = 8_294_400;
+
+/// Minimum change in a viewer's *logical* (CSS) size, in pixels, before a settled
+/// resize issues a new remote-size request.
+///
+/// A size change can nudge the widget's allocation by a few pixels (toolbar
+/// reflow, tab re-measure). Without this dead zone that nudge reads as a fresh
+/// resize and requests another size, which nudges again: an endless ping-pong.
+/// Shared by the RDP and VNC viewers.
+pub const RESIZE_HYSTERESIS_CSS_PX: u32 = 48;
+
+/// The desktop size to ask a VNC server for, so that its desktop fills an area
+/// of `logical_width` x `logical_height` at `scale` device pixels per logical
+/// pixel (the connection's display-scale override).
+///
+/// RFB has no DPI channel, so unlike [`desktop_request_for_area`] a small area
+/// gets a small desktop rather than a scaled-up one. The result fits the vnc-rs
+/// limits with the aspect ratio kept.
+#[must_use]
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::cast_precision_loss,
+    reason = "the factor shrinks both sides under 8192, which fits u16; inputs are non-negative"
+)]
+pub fn vnc_desktop_request(logical_width: u32, logical_height: u32, scale: f64) -> (u16, u16) {
+    let scale = if scale.is_finite() && scale > 0.0 {
+        scale
+    } else {
+        1.0
+    };
+    let side = |logical: u32, min: u32| (f64::from(logical) * scale).floor().max(f64::from(min));
+    let width = side(logical_width, VNC_MIN_WIDTH);
+    let height = side(logical_height, VNC_MIN_HEIGHT);
+    // One factor for both sides keeps the aspect ratio inside the vnc-rs limits.
+    let max_side = f64::from(VNC_MAX_SIDE);
+    let shrink = (max_side / width)
+        .min(max_side / height)
+        .min((VNC_MAX_PIXELS as f64 / (width * height)).sqrt())
+        .min(1.0);
+    (
+        (width * shrink).floor() as u16,
+        (height * shrink).floor() as u16,
+    )
+}
+
+/// Whether a settled viewer size differs enough from the last *requested* size
+/// to ask the server again. `threshold` is in the same unit as the sizes.
+///
+/// The baseline is the last request, not the size the server reports: a server
+/// that refused a size would otherwise be asked again on every drag step.
+#[must_use]
+pub fn resize_exceeds_hysteresis(last: (u32, u32), new: (u32, u32), threshold: u32) -> bool {
+    last.0.abs_diff(new.0) >= threshold || last.1.abs_diff(new.1) >= threshold
+}
+
+/// How an embedded viewer fits a remote frame into its drawing area.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum FrameScaling {
+    /// The whole frame, scaled into the area, aspect ratio kept.
+    #[default]
+    Fit,
+    /// One frame pixel per logical pixel; the rest is reached by panning.
+    ActualSize,
+}
+
+/// Where a frame is drawn in an area, in the area's logical pixels.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FramePlacement {
+    /// Area pixels per frame pixel.
+    pub scale: f64,
+    /// Where the frame's top-left corner lands; negative once panned.
+    pub origin_x: f64,
+    /// See [`Self::origin_x`].
+    pub origin_y: f64,
+}
+
+/// Places `frame` (logical px) in `area`.
+///
+/// `pan` is how far Actual Size has moved into the frame; it is clamped, and an
+/// axis on which the frame fits is centred instead. One function serves drawing
+/// and input, so they cannot disagree.
+#[must_use]
+pub fn place_frame(
+    area: (f64, f64),
+    frame: (f64, f64),
+    scaling: FrameScaling,
+    pan: (f64, f64),
+) -> FramePlacement {
+    let ((area_w, area_h), (frame_w, frame_h)) = (area, frame);
+    if area_w <= 0.0 || area_h <= 0.0 || frame_w <= 0.0 || frame_h <= 0.0 {
+        return FramePlacement {
+            scale: 1.0,
+            origin_x: 0.0,
+            origin_y: 0.0,
+        };
+    }
+    let scale = match scaling {
+        FrameScaling::Fit => (area_w / frame_w).min(area_h / frame_h),
+        FrameScaling::ActualSize => 1.0,
+    };
+    let axis = |area: f64, frame: f64, pan: f64| {
+        let drawn = frame * scale;
+        if drawn <= area {
+            (area - drawn) / 2.0
+        } else {
+            -pan.clamp(0.0, drawn - area)
+        }
+    };
+    FramePlacement {
+        scale,
+        origin_x: axis(area_w, frame_w, pan.0),
+        origin_y: axis(area_h, frame_h, pan.1),
+    }
+}
+
+impl FramePlacement {
+    /// The frame point (logical px) under an area point, clamped to the frame's
+    /// extent. Callers convert to remote pixels and clamp to the last pixel.
+    #[must_use]
+    pub fn frame_point(self, x: f64, y: f64, frame: (f64, f64)) -> (f64, f64) {
+        (
+            ((x - self.origin_x) / self.scale).clamp(0.0, frame.0),
+            ((y - self.origin_y) / self.scale).clamp(0.0, frame.1),
+        )
+    }
+}
+
+/// Which scrollbars Actual Size needs: `(horizontal, vertical)`.
+///
+/// `total` is the room the viewer has when no scrollbar is shown and `bar` the
+/// thickness of one. A bar takes room from the other axis, so showing one can
+/// call for the other; the answer depends on `total` only, never on which bars
+/// are showing now, so it cannot flip back and forth as they appear.
+#[must_use]
+pub fn scrollbars_needed(total: (f64, f64), frame: (f64, f64), bar: f64) -> (bool, bool) {
+    let (mut horizontal, mut vertical) = (frame.0 > total.0, frame.1 > total.1);
+    if horizontal && !vertical {
+        vertical = frame.1 > total.1 - bar;
+    }
+    if vertical && !horizontal {
+        horizontal = frame.0 > total.0 - bar;
+    }
+    (horizontal, vertical)
+}
+
 /// Rounds `value` up to the nearest even number.
 ///
 /// Returns `0` only for a `0` input; any non-zero input yields at least `2`.
@@ -118,4 +271,144 @@ fn round_up_to_even(value: u32) -> u32 {
         return 0;
     }
     value.saturating_add(1) & !1
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn vnc_request_follows_the_window_exactly() {
+        assert_eq!(vnc_desktop_request(1366, 700, 1.0), (1366, 700));
+        assert_eq!(vnc_desktop_request(390, 844, 1.0), (390, 844));
+        assert_eq!(vnc_desktop_request(1280, 800, 2.0), (2560, 1600));
+    }
+
+    #[test]
+    fn vnc_request_keeps_the_minimum() {
+        assert_eq!(vnc_desktop_request(200, 100, 1.0), (320, 240));
+        assert_eq!(vnc_desktop_request(0, 0, 1.0), (320, 240));
+    }
+
+    #[test]
+    fn vnc_request_stays_inside_the_vnc_rs_limits() {
+        let (w, h) = vnc_desktop_request(5000, 5000, 1.0);
+        assert!(u32::from(w) <= VNC_MAX_SIDE && u32::from(h) <= VNC_MAX_SIDE);
+        assert!(u64::from(w) * u64::from(h) <= VNC_MAX_PIXELS);
+        assert_eq!(w, h, "the aspect ratio is kept");
+        let (w, h) = vnc_desktop_request(100_000, 400, 1.0);
+        assert!(u32::from(w) <= VNC_MAX_SIDE && u32::from(h) <= VNC_MAX_SIDE);
+    }
+
+    #[test]
+    fn vnc_request_ignores_a_nonsense_scale() {
+        assert_eq!(vnc_desktop_request(800, 600, f64::NAN), (800, 600));
+        assert_eq!(vnc_desktop_request(800, 600, 0.0), (800, 600));
+    }
+
+    #[test]
+    fn hysteresis_is_measured_from_the_last_request() {
+        assert!(!resize_exceeds_hysteresis((1000, 700), (1020, 710), 48));
+        assert!(resize_exceeds_hysteresis((1000, 700), (1048, 700), 48));
+        assert!(resize_exceeds_hysteresis((1000, 700), (1000, 640), 48));
+    }
+
+    #[test]
+    fn fit_centres_and_keeps_the_aspect_ratio() {
+        let p = place_frame(
+            (1000.0, 500.0),
+            (500.0, 500.0),
+            FrameScaling::Fit,
+            (0.0, 0.0),
+        );
+        assert!((p.scale - 1.0).abs() < 1e-9);
+        assert!((p.origin_x - 250.0).abs() < 1e-9);
+        assert!(p.origin_y.abs() < 1e-9);
+        let p = place_frame(
+            (800.0, 600.0),
+            (1600.0, 1200.0),
+            FrameScaling::Fit,
+            (9.0, 9.0),
+        );
+        assert!((p.scale - 0.5).abs() < 1e-9);
+        assert!(
+            p.origin_x.abs() < 1e-9 && p.origin_y.abs() < 1e-9,
+            "pan is ignored in Fit"
+        );
+    }
+
+    #[test]
+    fn actual_size_centres_a_small_frame_and_clamps_the_pan() {
+        let small = place_frame(
+            (800.0, 600.0),
+            (400.0, 300.0),
+            FrameScaling::ActualSize,
+            (50.0, 50.0),
+        );
+        assert!((small.origin_x - 200.0).abs() < 1e-9 && (small.origin_y - 150.0).abs() < 1e-9);
+        let big = place_frame(
+            (800.0, 600.0),
+            (1000.0, 700.0),
+            FrameScaling::ActualSize,
+            (50.0, 0.0),
+        );
+        assert!((big.origin_x + 50.0).abs() < 1e-9 && big.origin_y.abs() < 1e-9);
+        let far = place_frame(
+            (800.0, 600.0),
+            (1000.0, 700.0),
+            FrameScaling::ActualSize,
+            (9999.0, -5.0),
+        );
+        assert!(
+            (far.origin_x + 200.0).abs() < 1e-9,
+            "pan stops at the frame's edge"
+        );
+        assert!(
+            far.origin_y.abs() < 1e-9,
+            "a negative pan stops at the start"
+        );
+    }
+
+    #[test]
+    fn frame_point_inverts_the_placement() {
+        let frame = (1000.0, 700.0);
+        let p = place_frame(
+            (800.0, 600.0),
+            frame,
+            FrameScaling::ActualSize,
+            (120.0, 40.0),
+        );
+        let (x, y) = p.frame_point(10.0, 20.0, frame);
+        assert!((x - 130.0).abs() < 1e-9 && (y - 60.0).abs() < 1e-9);
+        let (x, y) = p.frame_point(-10_000.0, 10_000.0, frame);
+        assert!(
+            x.abs() < 1e-9 && (y - 700.0).abs() < 1e-9,
+            "clamped into the frame"
+        );
+    }
+
+    #[test]
+    fn scrollbars_follow_the_overflow_without_flapping() {
+        assert_eq!(
+            scrollbars_needed((800.0, 600.0), (700.0, 500.0), 12.0),
+            (false, false)
+        );
+        assert_eq!(
+            scrollbars_needed((800.0, 600.0), (900.0, 500.0), 12.0),
+            (true, false)
+        );
+        assert_eq!(
+            scrollbars_needed((800.0, 600.0), (700.0, 900.0), 12.0),
+            (false, true)
+        );
+        // The horizontal bar eats 12 px of height, which the frame no longer fits.
+        assert_eq!(
+            scrollbars_needed((800.0, 600.0), (900.0, 595.0), 12.0),
+            (true, true)
+        );
+        assert_eq!(
+            scrollbars_needed((800.0, 600.0), (795.0, 900.0), 12.0),
+            (true, true)
+        );
+    }
 }

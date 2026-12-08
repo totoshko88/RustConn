@@ -17459,3 +17459,65 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kuber
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Кластер сәтті сақталды."
+
+#: rustconn/src/dialogs/connection/vnc.rs:168
+#: rustconn/src/dialogs/connection/vnc.rs:170
+#: rustconn/src/dialogs/template.rs:57 rustconn/src/dialogs/template.rs:1130
+msgid "Desktop Size"
+msgstr "Жұмыс үстелінің өлшемі"
+
+#: rustconn/src/dialogs/connection/vnc.rs:172
+#: rustconn/src/dialogs/template.rs:1132
+msgid ""
+"Fit to window resizes the server's desktop; Server size leaves it alone "
+"(embedded client only)"
+msgstr "«Терезеге сыйғызу» сервердің жұмыс үстелінің өлшемін өзгертеді; «Сервер өлшемі» оны өзгеріссіз қалдырады (тек кірістірілген клиент)"
+
+#: rustconn/src/i18n_markers.rs:87
+msgid "Fit to window"
+msgstr "Терезеге сыйғызу"
+
+#: rustconn/src/i18n_markers.rs:88
+msgid "Fixed size"
+msgstr "Тұрақты өлшем"
+
+#: rustconn/src/i18n_markers.rs:89
+msgid "Server size"
+msgstr "Сервер өлшемі"
+
+#: rustconn/src/embedded_session_toolbar.rs:793
+#: rustconn/src/embedded_session_toolbar.rs:812
+msgid "Actual Size"
+msgstr "Нақты өлшем"
+
+#: rustconn/src/embedded_session_toolbar.rs:810
+msgid "Show at actual size and scroll instead of scaling"
+msgstr "Нақты өлшемде көрсету және масштабтаудың орнына айналдыру"
+
+#: rustconn/src/embedded_session_toolbar.rs:495
+msgid "Unavailable at actual size"
+msgstr "Нақты өлшемде қолжетімсіз"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:527
+msgid "Confirm before closing a connected tab"
+msgstr "Қосылған бетбелгіні жабар алдында растау"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:529
+msgid "Ask first when closing a tab with a live session. Connecting, disconnected and local shell tabs close without asking"
+msgstr "Белсенді сеансы бар бетбелгіні жабар алдында сұрау. Әлі қосылып жатқан, ажыратылған бетбелгілер және жергілікті қабықшалар сұраусыз жабылады"
+
+#: rustconn/src/terminal/split_close.rs:389
+msgid "Close Connected Tab?"
+msgstr "Қосылған бетбелгіні жабу керек пе?"
+
+#: rustconn/src/terminal/split_close.rs:391
+msgid "'{}' is connected. Closing this tab ends the session."
+msgstr "«{}» қосылған. Бұл бетбелгіні жабу сеансты аяқтайды."
+
+#: rustconn/src/terminal/split_close.rs:376
+msgid "Close Connected Tabs?"
+msgstr "Қосылған бетбелгілерді жабу керек пе?"
+
+#: rustconn/src/terminal/split_close.rs:288
+msgid "These tabs have a live connection: {}. Closing them ends their sessions."
+msgstr "Бұл бетбелгілерде белсенді қосылым бар: {}. Оларды жабу сеанстарды аяқтайды."

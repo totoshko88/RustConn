@@ -1951,6 +1951,9 @@ fn reconnect_ssh_after_unlock(
         // Re-assert the erase mode (issue #271): a reconnect spawns into the
         // same terminal, and nothing else restores it after a VTE reset.
         apply_ssh_erase_mode(notebook, session_id, &conn);
+        // Re-arm the Expect rules last before the spawn: after the key unlock
+        // (rule timeouts run from arming) and the password re-resolution above.
+        super::protocols::rearm_automation(state, notebook, session_id, connection_id, &conn);
         // Same auth-scoped environment as the initial launch.
         let target_askpass_script = if target_askpass_allowed {
             ssh_askpass::helper_script(AskpassSlot::Target).ok()

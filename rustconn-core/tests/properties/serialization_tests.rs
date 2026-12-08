@@ -266,6 +266,8 @@ fn arb_vnc_config() -> impl Strategy<Value = VncConfig> {
             jump_host_id: None,
             accept_certificate: false,
             mptcp: false,
+            desktop_size: Default::default(),
+            resolution: None,
         })
 }
 

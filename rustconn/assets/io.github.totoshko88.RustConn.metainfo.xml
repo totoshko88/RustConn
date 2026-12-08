@@ -118,6 +118,22 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.27.2" date="2026-12-07">
+      <url>https://github.com/totoshko88/RustConn/releases/tag/v0.27.2</url>
+      <description>
+        <p>Version 0.27.2 - safer tab closing, connection state on tabs, VNC desktop sizing:</p>
+        <ul>
+          <li>Closing a connected tab, detached window or session group window asks first; a setting turns the question off.</li>
+          <li>A "Connecting to …" card covers RDP, VNC, Web and terminal sessions until they have something to show.</li>
+          <li>A tab shows a spinner while it connects and a red mark when it is disconnected.</li>
+          <li>An Actual Size button on the RDP and VNC toolbar shows the remote screen at 1:1 with scrollbars.</li>
+          <li>VNC connections choose how the remote desktop is sized, and an embedded VNC session now resizes a TigerVNC or Xvnc desktop to the viewer.</li>
+          <li>A session tab's menu copies its connection's host, port, user name, password and properties, and Ctrl+Alt+C copies the active tab's address.</li>
+          <li>A manual zoom in the embedded Web viewer is kept in a narrow panel.</li>
+          <li>Expect rules work again after a session is reconnected in place.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.27.1" date="2026-12-06">
       <url>https://github.com/totoshko88/RustConn/releases/tag/v0.27.1</url>
       <description>

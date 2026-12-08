@@ -6,7 +6,7 @@
 #
 
 Name:           rustconn
-Version:        0.27.1
+Version:        0.27.2
 Release:        0
 # rpmlint caps Summary at 79 characters (summary-too-long, badness 200); the
 # protocol list belongs in %%description, which has room for all of it. Kept in
@@ -395,6 +395,12 @@ done
 %{_datadir}/icons/hicolor/*/apps/io.github.totoshko88.RustConn.*
 
 %changelog
+* Mon Dec 07 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.2-0
+- Version bump to 0.27.2
+- Added: closing a connected tab asks first, in the main window, detached windows and session group windows, with a setting to turn it off (#505); a "Connecting to ..." card covers RDP, VNC, Web and terminal sessions until they have something to show; an Actual Size button on the RDP and VNC toolbar; VNC connections choose how the remote desktop is sized (fit to window, fixed size or server size), also from rustconn-cli; a session tab's menu copies its connection's fields again, and Ctrl+Alt+C copies the active tab's address (PR #514, @shafiev)
+- Fixed: the Connecting card no longer stays over a silent terminal session; Reload in the embedded Web viewer restarts its load timeout; a manual Web zoom is kept in a narrow panel and a fitted zoom is no longer saved; an embedded VNC session resizes the server's desktop to the viewer; Expect rules are armed again after an in-place reconnect (PR #513, @asgitcode-tech)
+- Changed: a tab shows a spinner while connecting and a red mark when disconnected (#512, partly); an embedded VNC session resizes a TigerVNC/Xvnc desktop to the viewer by default
+- Dependencies: vnc-rs 0.6 -> 0.6.1 minimum; block-buffer, borsh, crypto-bigint, getrandom, hyper, rcgen and simd_cesu8 patch/minor updates; Flatpak FreeRDP 3.34.1 -> 3.34.2; no advisories reported by cargo deny
 * Sun Dec 06 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.1-0
 - Version bump to 0.27.1
 - Fixed: an xrdp session opened in the external RDP client no longer drops right after sign-in; a stored password is typed at a Mosh connection's password prompt; a telnet session the server closes is no longer reconnected every minute, and every exit check now sees a terminal session's last line; an SFTP tab in Midnight Commander shows connected once mc's panels are up, not before sign-in and not 30 s later; remote monitoring stops at once on a host without /proc; Send Ctrl+Alt+Del stays off until the embedded RDP or VNC session is connected; the embedded session toolbar relays out as soon as the window turns compact; leaving View Only restores each RDP/VNC input action to the state it had; a screen reader announces the session bar's status text; the Web toolbar's menu button matches the RDP and VNC one and its revealed toolbar no longer blocks clicks beside its buttons (PR #489, @asgitcode-tech); automation rules match on colored prompts (@asgitcode-tech)

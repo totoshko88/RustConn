@@ -35,8 +35,9 @@ pub struct TabMenuState {
     pub has_session: bool,
     /// The saved connection behind the tab and its "Copy" entries, or `None`
     /// for a tab with no saved connection (Welcome, local shell, quick
-    /// connect). Drives the Edit Connection section (issue #357).
-    pub connection: Option<Uuid>,
+    /// connect). Drives the Edit Connection section and the Copy submenu
+    /// (issue #357).
+    pub connection: Option<(Uuid, Vec<TabCopyEntry>)>,
     /// Activity or silence monitoring mode of the tab's session, if any.
     pub monitor_mode: Option<MonitorMode>,
     /// The tab belongs to a tab group.
@@ -80,9 +81,16 @@ pub(super) type SessionOf = Rc<dyn Fn() -> Option<Uuid>>;
 /// Retitles the tab a detached window shows for a session, given the tab's
 /// session and its new label.
 pub(super) type RetitleHosted = Rc<dyn Fn(Uuid, &str)>;
-/// Reports whether a connection id names a saved connection, so the tab menu
-/// can offer **Edit Connection…** only when there is one to edit (issue #357).
-pub(crate) type TabConnectionMenuProvider = Rc<dyn Fn(Uuid) -> bool>;
+/// One item of the tab menu's **Copy** submenu, holding the translated label
+/// and the `"<connection id>|<field key>"` target of
+/// `win.copy-connection-field`.
+pub(crate) type TabCopyEntry = crate::window::copy_field_actions::CopyMenuEntry;
+
+/// Resolves a connection id to that saved connection's Copy entries, or `None`
+/// when no saved connection has that id. `Some` with an empty list still means
+/// the connection exists (so Edit Connection… and Duplicate Tab are offered);
+/// it just has nothing to copy (issue #357).
+pub(crate) type TabConnectionMenuProvider = Rc<dyn Fn(Uuid) -> Option<Vec<TabCopyEntry>>>;
 
 /// Resolves a connection id to its saved name, so **Rename Tab…** on a
 /// connection tab can offer the connection's own name as the reset-to-default (an empty
@@ -206,6 +214,13 @@ impl TerminalNotebook {
         let menu = gio::Menu::new();
         self.tab_view.set_menu_model(Some(&menu));
 
+        // One stable Copy submenu for this tab view. Its contents follow the
+        // right-clicked tab's connection, so it is cleared and refilled in
+        // place on every show; keeping the *object* means the popover re-points
+        // its existing stack page instead of adding a second one, the rule
+        // `monitor_submenu` documents.
+        let copy_submenu = gio::Menu::new();
+
         // Shared cell to store the page that was right-clicked
         let context_page: Rc<RefCell<Option<adw::TabPage>>> = Rc::new(RefCell::new(None));
 
@@ -276,11 +291,10 @@ impl TerminalNotebook {
                         session_id.is_some_and(|sid| disconnected_for_menu.borrow().contains(&sid));
                     let connection = session_id
                         .and_then(|sid| info_ref.get(&sid).map(|i| i.connection_id))
-                        .filter(|cid| {
-                            connection_menu_for_menu
-                                .borrow()
-                                .as_ref()
-                                .is_some_and(|has_connection| has_connection(*cid))
+                        .and_then(|cid| {
+                            let provider = connection_menu_for_menu.borrow();
+                            let entries = provider.as_ref()?(cid)?;
+                            Some((cid, entries))
                         });
                     TabMenuState {
                         session: session_id,
@@ -346,7 +360,7 @@ impl TerminalNotebook {
             let mode_index =
                 crate::monitor_mode::index_of(state.monitor_mode.unwrap_or(MonitorMode::Off));
             set_monitor_for_setup.set_state(&i32::try_from(mode_index).unwrap_or(0).to_variant());
-            Self::populate_tab_context_menu(&menu_for_setup, state);
+            Self::populate_tab_context_menu(&menu_for_setup, &copy_submenu, state);
         });
 
         // "Set Group..." action — shows an entry dialog
@@ -1379,7 +1393,11 @@ impl TerminalNotebook {
     /// as the `TabView` menu model.  This avoids replacing the model object
     /// (which would invalidate the popover's reference and cause a SIGSEGV on
     /// rapid repeated right-clicks).
-    pub(crate) fn populate_tab_context_menu(menu: &gio::Menu, state: TabMenuState) {
+    pub(crate) fn populate_tab_context_menu(
+        menu: &gio::Menu,
+        copy_submenu: &gio::Menu,
+        state: TabMenuState,
+    ) {
         // Reconnect section — only for a disconnected session, whose connection
         // has ended but whose tab is still open (issue #328). The primary action
         // for such a tab, so it comes first.
@@ -1494,21 +1512,16 @@ impl TerminalNotebook {
             menu.append_section(None, &detach_section);
         }
 
-        // Connection section (issue #357) — edit the tab's saved connection,
-        // addressed by connection id so the sidebar selection does not matter.
-        // A properties-like action, so above Close (GNOME HIG).
+        // Connection section (issue #357) — edit the tab's saved connection and
+        // copy its fields, addressed by connection id so the sidebar selection
+        // does not matter. Properties-like actions, so above Close (GNOME HIG).
         //
-        // Copy was removed here on purpose: the identical Copy block already
-        // lives in the sidebar's connection menu as a tidy `Copy ▸` submenu, and
-        // copying a connection's host/port/credentials is an operation on the
-        // *connection object*, which belongs where the connection is listed —
-        // not on the live-session tab, whose menu is about the session
-        // (reconnect, monitor, broadcast, split, detach, close). Keeping a flat
-        // six-row Copy list here duplicated the sidebar, doubled the menu's
-        // height and buried the tab-specific Close actions. Edit Connection…
-        // stays, as the only way to reach the editor from an active tab when the
-        // sidebar selection is something else.
-        if let Some(connection_id) = &state.connection {
+        // Copy is a submenu here, not the flat six-row block removed in 0.23.1:
+        // one **Copy ▸** row keeps the tab menu short while still copying the
+        // tab's own connection. `copy_submenu` is one stable object refilled per
+        // show, so a rebuilt popover re-points its stack page instead of adding
+        // another (the rule `monitor_submenu` documents).
+        if let Some((connection_id, copy_entries)) = &state.connection {
             let edit_section = gio::Menu::new();
             // Duplicate Tab (issue #437) opens another session of the tab's
             // saved connection, the tab-side counterpart of the sidebar's
@@ -1545,6 +1558,12 @@ impl TerminalNotebook {
                     Some(&connection_id.to_string().to_variant()),
                 );
                 edit_section.append_item(&sftp);
+            }
+            // The connection's fields, as one submenu. The entry list follows
+            // this tab's connection, so it changes with the right-clicked tab.
+            if !copy_entries.is_empty() {
+                crate::window::copy_field_actions::fill_copy_submenu(copy_submenu, copy_entries);
+                edit_section.append_submenu(Some(&i18n("Copy")), copy_submenu);
             }
             menu.append_section(None, &edit_section);
         }
@@ -1703,7 +1722,8 @@ mod tests {
 
     fn actions_for(state: super::TabMenuState) -> Vec<String> {
         let menu = gtk4::gio::Menu::new();
-        super::TerminalNotebook::populate_tab_context_menu(&menu, state);
+        let copy_submenu = gtk4::gio::Menu::new();
+        super::TerminalNotebook::populate_tab_context_menu(&menu, &copy_submenu, state);
         menu_actions(menu.as_ref())
     }
 
@@ -1770,7 +1790,7 @@ mod tests {
     fn duplicate_tab_is_offered_only_for_a_saved_connection() {
         // Issue #437.
         let offered = actions_for(super::TabMenuState {
-            connection: Some(uuid::Uuid::new_v4()),
+            connection: Some((uuid::Uuid::new_v4(), Vec::new())),
             ..Default::default()
         });
         assert!(offered.iter().any(|a| a == "win.open-new-session-by-id"));
@@ -1790,17 +1810,42 @@ mod tests {
     fn open_sftp_is_offered_only_for_an_ssh_tab_with_a_saved_connection() {
         // Issue #240.
         let offered = actions_for(super::TabMenuState {
-            connection: Some(uuid::Uuid::new_v4()),
+            connection: Some((uuid::Uuid::new_v4(), Vec::new())),
             offers_sftp: true,
             ..Default::default()
         });
         assert!(offered.iter().any(|a| a == "win.open-sftp-by-id"));
 
         let hidden = actions_for(super::TabMenuState {
-            connection: Some(uuid::Uuid::new_v4()),
+            connection: Some((uuid::Uuid::new_v4(), Vec::new())),
             ..Default::default()
         });
         assert!(!hidden.iter().any(|a| a == "win.open-sftp-by-id"));
+    }
+
+    #[test]
+    fn copy_submenu_is_offered_only_for_a_saved_connection_with_fields() {
+        // Issue #357: the entries follow the tab's own connection, and a
+        // connection with nothing to copy keeps Edit/Duplicate but shows no
+        // empty Copy submenu.
+        let id = uuid::Uuid::new_v4();
+        let entry = super::TabCopyEntry {
+            label: "Address".to_owned(),
+            target: format!("{id}|address"),
+            is_property: false,
+        };
+        let offered = actions_for(super::TabMenuState {
+            connection: Some((id, vec![entry])),
+            ..Default::default()
+        });
+        assert!(offered.iter().any(|a| a == "win.copy-connection-field"));
+
+        let nothing = actions_for(super::TabMenuState {
+            connection: Some((id, Vec::new())),
+            ..Default::default()
+        });
+        assert!(!nothing.iter().any(|a| a == "win.copy-connection-field"));
+        assert!(nothing.iter().any(|a| a == "win.edit-connection-by-id"));
     }
 
     #[test]

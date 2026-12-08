@@ -111,6 +111,9 @@ impl MainWindow {
                 // Apply the tab menu's directional-close visibility setting
                 notebook.set_show_directional_close(settings.ui.show_directional_tab_close);
 
+                // Apply whether closing a connected tab asks first (issue #505)
+                notebook.set_confirm_close_connected(settings.ui.confirm_close_connected_tab);
+
                 // Apply the auto-capture shortcuts setting for remote desktop sessions
                 notebook.set_auto_capture_shortcuts(settings.ui.remote_desktop_auto_capture_shortcuts);
 

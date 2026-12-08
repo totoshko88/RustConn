@@ -67,6 +67,7 @@ pub(crate) enum BarAction {
     Paste,
     SaveFiles,
     FitResolution,
+    ActualSize,
     ViewOnly,
 }
 
@@ -89,15 +90,21 @@ impl SessionProtocol {
                 BarAction::Paste,
                 BarAction::SaveFiles,
                 BarAction::FitResolution,
+                BarAction::ActualSize,
                 BarAction::ViewOnly,
             ],
-            Self::Vnc => &[BarAction::Copy, BarAction::Paste, BarAction::ViewOnly],
+            Self::Vnc => &[
+                BarAction::Copy,
+                BarAction::Paste,
+                BarAction::ActualSize,
+                BarAction::ViewOnly,
+            ],
         }
     }
 
     /// The bar actions that fold into the More menu on a narrow viewer, the
-    /// first to fold first. View Only and More are never folded: View Only is
-    /// a state the operator must see at a glance.
+    /// first to fold first. View Only, Actual Size and More are never folded:
+    /// both toggles are states the operator must see at a glance.
     pub(crate) const fn collapse_order(self) -> &'static [BarAction] {
         match self {
             Self::Rdp => &[
@@ -135,15 +142,15 @@ impl BarAction {
     }
 
     /// Name of the `session-toolbar` action that stands in for the button in
-    /// the More menu once the button is folded. `None` for View Only, which is
-    /// never folded.
+    /// the More menu once the button is folded. `None` for View Only and Actual
+    /// Size, which are never folded.
     const fn action_name(self) -> Option<&'static str> {
         match self {
             Self::Copy => Some("copy"),
             Self::Paste => Some("paste"),
             Self::SaveFiles => Some("save-files"),
             Self::FitResolution => Some("fit-resolution"),
-            Self::ViewOnly => None,
+            Self::ActualSize | Self::ViewOnly => None,
         }
     }
 }
@@ -218,6 +225,7 @@ pub(crate) struct SessionToolbar {
     paste_button: Button,
     save_files_button: Button,
     fit_resolution_button: Button,
+    actual_size_button: ToggleButton,
     view_only_button: ToggleButton,
     more_button: MenuButton,
     /// Never on the bar: the More menu's "Send Ctrl+Alt+Del" clicks it, so the
@@ -323,6 +331,9 @@ impl SessionToolbar {
             &i18n("Fit resolution to window"),
         );
 
+        // Fit and 1:1 for the frame; never folded, like View Only.
+        let actual_size_button = actual_size_toggle();
+
         // The eye is the one the tab and the split-pane header show for View
         // Only; the state is the button's pressed look (and the pressed state
         // a screen reader announces), never a colour alone.
@@ -420,6 +431,7 @@ impl SessionToolbar {
             paste_button,
             save_files_button,
             fit_resolution_button,
+            actual_size_button,
             view_only_button,
             more_button,
             ctrl_alt_del_button,
@@ -469,6 +481,23 @@ impl SessionToolbar {
 
     pub(crate) fn paste_button(&self) -> &Button {
         &self.paste_button
+    }
+
+    pub(crate) fn actual_size_button(&self) -> &ToggleButton {
+        &self.actual_size_button
+    }
+
+    /// Fit Resolution asks the server for a size; at Actual Size the window
+    /// does not set the size, so the button is off and says why.
+    pub(crate) fn set_actual_size_active(&self, actual_size: bool) {
+        self.fit_resolution_button.set_sensitive(!actual_size);
+        let base = i18n("Fit resolution to window");
+        let reason = i18n("Unavailable at actual size");
+        self.fit_resolution_button
+            .set_tooltip_text(Some(&tooltip_with_reason(
+                &base,
+                actual_size.then_some(reason.as_str()),
+            )));
     }
 
     pub(crate) fn view_only_button(&self) -> &ToggleButton {
@@ -642,6 +671,7 @@ impl SessionToolbar {
             BarAction::Paste => self.paste_button.clone().upcast(),
             BarAction::SaveFiles => self.save_files_button.clone().upcast(),
             BarAction::FitResolution => self.fit_resolution_button.clone().upcast(),
+            BarAction::ActualSize => self.actual_size_button.clone().upcast(),
             BarAction::ViewOnly => self.view_only_button.clone().upcast(),
         }
     }
@@ -760,9 +790,27 @@ impl SessionToolbar {
                 .label()
                 .map_or_else(|| i18n("Save Files"), String::from),
             BarAction::FitResolution => i18n("Fit Resolution to Window"),
+            BarAction::ActualSize => i18n("Actual Size"),
             BarAction::ViewOnly => i18n("View Only"),
         }
     }
+}
+
+/// The Actual Size toggle of the RDP, VNC and Web toolbars: one icon, tooltip
+/// and accessible name for all three. Pressed: the remote screen or the page at
+/// 1:1, scrolled instead of scaled. Released: Fit.
+///
+/// "Fit" stays out of the name: "Fit Resolution to Window" sits beside it and is
+/// another action, one that changes the size on the server.
+pub(crate) fn actual_size_toggle() -> ToggleButton {
+    let toggle = ToggleButton::new();
+    toggle.set_icon_name("zoom-original-symbolic");
+    toggle.add_css_class("flat");
+    toggle.set_tooltip_text(Some(&i18n(
+        "Show at actual size and scroll instead of scaling",
+    )));
+    toggle.update_property(&[gtk4::accessible::Property::Label(&i18n("Actual Size"))]);
+    toggle
 }
 
 /// A flat icon-only button with its tooltip and its accessible label.
@@ -858,7 +906,12 @@ mod tests {
                 .collect();
             assert_eq!(
                 shared,
-                [BarAction::Copy, BarAction::Paste, BarAction::ViewOnly],
+                [
+                    BarAction::Copy,
+                    BarAction::Paste,
+                    BarAction::ActualSize,
+                    BarAction::ViewOnly
+                ],
                 "{protocol:?}"
             );
             assert_eq!(
@@ -874,13 +927,15 @@ mod tests {
         for protocol in BOTH {
             let order = protocol.collapse_order();
             assert!(!order.contains(&BarAction::ViewOnly), "{protocol:?}");
+            assert!(!order.contains(&BarAction::ActualSize), "{protocol:?}");
             for action in order {
                 assert!(protocol.bar_actions().contains(action), "{protocol:?}");
                 assert!(action.action_name().is_some(), "{protocol:?}: {action:?}");
             }
             for action in protocol.bar_actions() {
                 assert!(
-                    *action == BarAction::ViewOnly || order.contains(action),
+                    matches!(action, BarAction::ViewOnly | BarAction::ActualSize)
+                        || order.contains(action),
                     "{protocol:?}: {action:?} can neither fold nor stay"
                 );
             }

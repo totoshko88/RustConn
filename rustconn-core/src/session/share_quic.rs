@@ -1410,8 +1410,13 @@ mod tests {
             )])
             .build();
         let endpoint = wtransport::Endpoint::client(config).unwrap();
+        // A hang guard, not a speed bound: the whole debug-build QUIC/TLS
+        // handshake runs inside it on this one test thread, and a lost
+        // Initial packet is resent with a backoff that starts near 1 s and
+        // doubles. 5 s elapsed once under a full parallel `release.sh` run and
+        // never in isolation; a real hang still fails here.
         let result = tokio::time::timeout(
-            Duration::from_secs(5),
+            Duration::from_secs(30),
             endpoint.connect(format!(
                 "https://127.0.0.1:{}/?token=wrong",
                 server.udp_addr().port()

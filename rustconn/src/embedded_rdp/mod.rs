@@ -302,6 +302,10 @@ pub struct EmbeddedRdpWidget {
     paste_button: Button,
     /// Drawing area for rendering RDP frames
     drawing_area: DrawingArea,
+    /// Fit / Actual Size placement and the panning scrollbars around the area
+    viewport: Rc<crate::frame_viewport::FrameViewport>,
+    /// The "Connecting to …" card, up until the first frame
+    connecting: Rc<crate::connecting_overlay::ConnectingOverlay>,
     /// Persistent Cairo-backed pixel buffer for zero-copy rendering.
     /// Used by IronRDP embedded mode to avoid 33MB copies per frame at 4K.
     cairo_buffer: Rc<RefCell<CairoBackedBuffer>>,
@@ -355,6 +359,8 @@ pub struct EmbeddedRdpWidget {
     /// View Only callback — fired whenever the toggle changes the live session's
     /// read-only mode, so the host can mirror it (e.g. the tab's eye marker).
     on_view_only_changed: Rc<RefCell<Option<Box<dyn Fn(bool) + 'static>>>>,
+    /// Fired for every frame the server delivers (see `connect_frame_arrived`).
+    on_frame_arrived: polling_handlers::FrameArrivedCallback,
     /// Reconnect banner (shown when disconnected, at bottom of container)
     reconnect_banner: GtkBox,
     /// Label inside the reconnect banner, so its wording can state the reason.
@@ -652,8 +658,11 @@ impl EmbeddedRdpWidget {
         drawing_area.set_vexpand(true);
 
         // Overlay: drawing_area fills the space, toolbar floats on top
+        let (viewport, viewport_grid) = crate::frame_viewport::FrameViewport::wrap(&drawing_area);
         let overlay = gtk4::Overlay::new();
-        overlay.set_child(Some(&drawing_area));
+        overlay.set_child(Some(&viewport_grid));
+        // Before the toolbar revealer, so a revealed toolbar stays above it.
+        let connecting = crate::connecting_overlay::ConnectingOverlay::attach(&overlay);
         overlay.add_overlay(session_toolbar.revealer());
         overlay.set_hexpand(true);
         overlay.set_vexpand(true);
@@ -726,6 +735,8 @@ impl EmbeddedRdpWidget {
             copy_button: copy_button.clone(),
             paste_button: paste_button.clone(),
             drawing_area,
+            viewport,
+            connecting,
             cairo_buffer,
             state,
             stale: stale_frame,
@@ -749,6 +760,7 @@ impl EmbeddedRdpWidget {
             on_cert_changed: Rc::new(RefCell::new(None)),
             on_reconnect: Rc::new(RefCell::new(None)),
             on_view_only_changed: Rc::new(RefCell::new(None)),
+            on_frame_arrived: Rc::new(RefCell::new(None)),
             reconnect_banner,
             reconnect_label,
             reconnect_button,
@@ -790,6 +802,7 @@ impl EmbeddedRdpWidget {
         widget.setup_input_handlers();
         widget.setup_resize_handler();
         widget.setup_fit_resolution_button(&fit_resolution_button);
+        widget.setup_actual_size_button();
         widget.setup_clipboard_buttons(&copy_button, &paste_button);
         widget.setup_ctrl_alt_del_button(&ctrl_alt_del_button);
         #[cfg(feature = "rdp-embedded")]
@@ -1431,6 +1444,25 @@ impl EmbeddedRdpWidget {
         F: Fn(bool) + 'static,
     {
         *self.on_view_only_changed.borrow_mut() = Some(Box::new(callback));
+    }
+
+    /// Connects a callback for every frame the server delivers.
+    ///
+    /// Driven by the event stream, not by drawing, so it also fires while the
+    /// viewer sits in a background tab. The host uses it to tell a session that
+    /// connected from an attempt that is still running (issue #505), so it must
+    /// stay cheap: it runs once per frame.
+    pub fn connect_frame_arrived<F>(&self, callback: F)
+    where
+        F: Fn() + 'static,
+    {
+        *self.on_frame_arrived.borrow_mut() = Some(Box::new(callback));
+    }
+
+    /// Reports each start and end of the "Connecting to …" attempt, for the
+    /// tab's loading spinner (see [`crate::connecting_overlay`]).
+    pub fn connect_connecting_changed<F: Fn(bool) + 'static>(&self, callback: F) {
+        self.connecting.connect_armed_changed(callback);
     }
 
     /// Registers GIO actions for the Autotype dropdown menu.

@@ -224,6 +224,70 @@ pub(super) const fn split_close_decision(
     }
 }
 
+/// How far a session has got, for the question before its tab closes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Liveness {
+    /// The attempt is still running: closing it abandons the attempt.
+    Connecting,
+    /// The session has connected and not ended.
+    Connected,
+    /// The session has ended and the tab is a transcript with a Reconnect.
+    Disconnected,
+}
+
+/// Reads a session's liveness from the two notebook sets (pure).
+///
+/// A disconnected mark wins: it is the fresher fact when both are set.
+#[must_use]
+pub(super) const fn liveness_of(established: bool, disconnected: bool) -> Liveness {
+    if disconnected {
+        Liveness::Disconnected
+    } else if established {
+        Liveness::Connected
+    } else {
+        Liveness::Connecting
+    }
+}
+
+/// What the `close-page` handler does about confirming a close (issue #505).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum CloseConfirmation {
+    /// Close the tab now.
+    Close,
+    /// Hold the close and ask first.
+    Ask,
+}
+
+/// Decides whether closing a tab must be confirmed because it is connected
+/// (pure).
+///
+/// Asks only when the setting is on, the user closed the tab themselves, the
+/// session is connected, it is not a local shell (a shell is not a connection)
+/// and the tab does not host a split, whose own dialog already asks and covers
+/// it. A tab that is still connecting closes at once, so a hung attempt stays
+/// one keystroke to abort; a disconnected tab holds nothing to lose; an
+/// application close (Disconnect, scripts, clusters) and a bulk close the user
+/// already confirmed never ask again.
+#[must_use]
+pub(super) const fn close_confirmation_decision(
+    setting_on: bool,
+    intent: CloseIntent,
+    liveness: Liveness,
+    is_local: bool,
+    split: SplitCloseDecision,
+) -> CloseConfirmation {
+    if setting_on
+        && matches!(intent, CloseIntent::User)
+        && matches!(liveness, Liveness::Connected)
+        && !is_local
+        && matches!(split, SplitCloseDecision::Close)
+    {
+        CloseConfirmation::Ask
+    } else {
+        CloseConfirmation::Close
+    }
+}
+
 /// Removes and returns the recorded close intent of a session (pure).
 ///
 /// A session with no entry was closed by the user. The entry is consumed so it
@@ -986,6 +1050,81 @@ mod split_close_decision_tests {
             Some(&CloseIntent::BatchConfirmed),
             "another session's mark is untouched"
         );
+    }
+}
+
+#[cfg(test)]
+mod close_confirmation_tests {
+    use super::{
+        CloseConfirmation, CloseIntent, Liveness, SplitCloseDecision, close_confirmation_decision,
+        liveness_of,
+    };
+
+    const INTENTS: [CloseIntent; 3] = [
+        CloseIntent::User,
+        CloseIntent::Programmatic,
+        CloseIntent::BatchConfirmed,
+    ];
+    const LIVENESS: [Liveness; 3] = [
+        Liveness::Connecting,
+        Liveness::Connected,
+        Liveness::Disconnected,
+    ];
+    const SPLITS: [SplitCloseDecision; 2] = [SplitCloseDecision::Close, SplitCloseDecision::Ask];
+
+    /// All 3 x 3 x 2 x 2 x 2 combinations: exactly one asks.
+    #[test]
+    fn asks_only_for_a_user_close_of_a_connected_non_local_non_split_tab_with_the_setting_on() {
+        let mut asking = 0;
+        for setting_on in [false, true] {
+            for intent in INTENTS {
+                for liveness in LIVENESS {
+                    for is_local in [false, true] {
+                        for split in SPLITS {
+                            let expected = setting_on
+                                && intent == CloseIntent::User
+                                && liveness == Liveness::Connected
+                                && !is_local
+                                && split == SplitCloseDecision::Close;
+                            let got = close_confirmation_decision(
+                                setting_on, intent, liveness, is_local, split,
+                            );
+                            assert_eq!(
+                                got == CloseConfirmation::Ask,
+                                expected,
+                                "setting={setting_on} intent={intent:?} liveness={liveness:?} \
+                                 local={is_local} split={split:?}"
+                            );
+                            asking += usize::from(got == CloseConfirmation::Ask);
+                        }
+                    }
+                }
+            }
+        }
+        assert_eq!(asking, 1);
+    }
+
+    /// A split host keeps its own three-answer dialog: no second one.
+    #[test]
+    fn a_split_host_is_not_asked_twice() {
+        assert_eq!(
+            close_confirmation_decision(
+                true,
+                CloseIntent::User,
+                Liveness::Connected,
+                false,
+                SplitCloseDecision::Ask,
+            ),
+            CloseConfirmation::Close
+        );
+    }
+
+    #[test]
+    fn liveness_follows_the_two_sets_and_disconnected_wins() {
+        assert_eq!(liveness_of(false, false), Liveness::Connecting);
+        assert_eq!(liveness_of(true, false), Liveness::Connected);
+        assert_eq!(liveness_of(false, true), Liveness::Disconnected);
+        assert_eq!(liveness_of(true, true), Liveness::Disconnected);
     }
 }
 

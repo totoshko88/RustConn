@@ -466,6 +466,16 @@ pub enum Commands {
         #[arg(long, value_name = "NAME")]
         vnc_viewer: Option<String>,
 
+        /// How the embedded VNC client sizes the server's desktop: fit-window
+        /// (default), fixed (needs --vnc-resolution) or server. Embedded client only
+        #[arg(long, value_name = "MODE", value_parser = ["fit-window", "fixed", "server"])]
+        vnc_desktop_size: Option<String>,
+
+        /// Fixed VNC desktop size as WIDTHxHEIGHT, e.g. 720x1280 (portrait).
+        /// Implies --vnc-desktop-size fixed
+        #[arg(long, value_name = "WxH")]
+        vnc_resolution: Option<String>,
+
         // --- SPICE-specific flags ---
         /// Enable SPICE TLS encryption
         #[arg(long)]
@@ -1139,6 +1149,16 @@ pub enum Commands {
         /// Default: auto-detect. An unavailable choice falls back to auto-detection.
         #[arg(long, value_name = "NAME")]
         vnc_viewer: Option<String>,
+
+        /// How the embedded VNC client sizes the server's desktop: fit-window
+        /// (default), fixed (needs --vnc-resolution) or server. Embedded client only
+        #[arg(long, value_name = "MODE", value_parser = ["fit-window", "fixed", "server"])]
+        vnc_desktop_size: Option<String>,
+
+        /// Fixed VNC desktop size as WIDTHxHEIGHT, e.g. 720x1280 (portrait).
+        /// Implies --vnc-desktop-size fixed
+        #[arg(long, value_name = "WxH")]
+        vnc_resolution: Option<String>,
 
         // --- SPICE-specific flags ---
         /// SPICE TLS encryption. Bare flag enables; `false` disables

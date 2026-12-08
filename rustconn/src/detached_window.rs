@@ -41,6 +41,9 @@ const MIN_HEIGHT: i32 = 300;
 /// Callback slot invoked with the window's own session id.
 type SessionCallback = Rc<RefCell<Option<Box<dyn Fn(Uuid)>>>>;
 
+/// Callback asking whether closing a session now needs the user's confirmation.
+type SessionQuery = Rc<RefCell<Option<Box<dyn Fn(Uuid) -> bool>>>>;
+
 /// Identity and labelling of the session a detached window is built for.
 pub struct DetachedWindowParams<'a> {
     /// Session whose widget the window hosts.
@@ -83,6 +86,17 @@ const fn header_visible(fullscreen: bool) -> bool {
     !fullscreen
 }
 
+/// Whether a close request must be held for the connected-session question
+/// (issue #505, pure).
+///
+/// A window closing because its session moved back into a tab (`attaching`),
+/// one the application closes itself, and one the user already answered never
+/// ask; otherwise the window asks exactly when the session's own rule does
+/// (`session_asks`: setting on, connected, not a local shell).
+const fn close_needs_confirm(attaching: bool, confirmed: bool, session_asks: bool) -> bool {
+    !attaching && !confirmed && session_asks
+}
+
 /// A top-level window hosting exactly one detached session.
 pub struct DetachedSessionWindow {
     window: adw::ApplicationWindow,
@@ -111,6 +125,15 @@ pub struct DetachedSessionWindow {
     /// tab, so the close handler skips teardown. Same distinction
     /// `parked_in_split` makes for tabs.
     attaching: Rc<Cell<bool>>,
+    /// Set once the user answered the close question, or when the application
+    /// closes the window itself ([`Self::close`]): the next close request goes
+    /// through without asking.
+    confirmed: Rc<Cell<bool>>,
+    /// A close question is open, so a second request opens no second dialog.
+    asking: Rc<Cell<bool>>,
+    /// Whether closing the session needs confirming now, answered live from the
+    /// notebook's state and the setting (issue #505).
+    would_ask: SessionQuery,
     presentation: Rc<RefCell<DetachPresentation>>,
     on_attach: SessionCallback,
     on_close: SessionCallback,
@@ -229,6 +252,9 @@ impl DetachedSessionWindow {
             presentation: Rc::new(RefCell::new(DetachPresentation::default())),
             on_attach: Rc::new(RefCell::new(None)),
             on_close: Rc::new(RefCell::new(None)),
+            confirmed: Rc::new(Cell::new(false)),
+            asking: Rc::new(Cell::new(false)),
+            would_ask: Rc::new(RefCell::new(None)),
         };
         detached.connect_attach_button();
         detached.connect_close_handler();
@@ -262,15 +288,49 @@ impl DetachedSessionWindow {
     /// Runs session teardown when the user closes the window.
     ///
     /// A close that follows [`Self::begin_attach`] means the session moved back
-    /// into a tab, so it proceeds silently.
+    /// into a tab, so it proceeds silently. A connected session is held first
+    /// (issue #505): the request returns `Stop`, the question is asked, and the
+    /// answer closes the window again, once. Cancel leaves everything as it was.
     fn connect_close_handler(&self) {
         let attaching = Rc::clone(&self.attaching);
+        let confirmed = Rc::clone(&self.confirmed);
+        let asking = Rc::clone(&self.asking);
+        let would_ask = Rc::clone(&self.would_ask);
+        let window_title = self.window_title.clone();
         let on_close = Rc::clone(&self.on_close);
         let session_id = self.session_id;
-        self.window.connect_close_request(move |_window| {
+        self.window.connect_close_request(move |window| {
             if attaching.get() {
                 tracing::debug!(session = %session_id, "detached window closing for attach");
                 return glib::Propagation::Proceed;
+            }
+            // The callback is read and released before anything else runs.
+            let session_asks = would_ask
+                .try_borrow()
+                .ok()
+                .and_then(|query| query.as_ref().map(|ask| ask(session_id)))
+                .unwrap_or(false);
+            if close_needs_confirm(attaching.get(), confirmed.get(), session_asks) {
+                if !asking.replace(true) {
+                    let dialog = crate::terminal::connected_close_dialog(&window_title.title());
+                    let window_weak = window.downgrade();
+                    let (confirmed, asking) = (Rc::clone(&confirmed), Rc::clone(&asking));
+                    dialog.connect_response(None, move |_, response| {
+                        asking.set(false);
+                        if response == "close" {
+                            confirmed.set(true);
+                            let window_weak = window_weak.clone();
+                            // After the response signal has returned.
+                            glib::idle_add_local_once(move || {
+                                if let Some(window) = window_weak.upgrade() {
+                                    window.close();
+                                }
+                            });
+                        }
+                    });
+                    dialog.present(Some(window));
+                }
+                return glib::Propagation::Stop;
             }
             tracing::info!(session = %session_id, "detached window closed by user");
             if let Some(ref callback) = *on_close.borrow() {
@@ -424,9 +484,40 @@ impl DetachedSessionWindow {
         self.attaching.set(true);
     }
 
-    /// Closes the window.
+    /// Closes the window on the application's behalf, without asking.
+    ///
+    /// The user's close (the window's X button, Ctrl+W) goes through the close
+    /// request instead; see [`Self::request_close`].
     pub fn close(&self) {
+        self.confirmed.set(true);
         self.window.close();
+    }
+
+    /// Closes the window as the user would: a connected session asks first.
+    pub fn request_close(&self) {
+        self.window.close();
+    }
+
+    /// Whether a user's close would ask now (issue #505): the setting is on and
+    /// the session is connected. Read live, so a settings change applies to
+    /// windows that are already open.
+    #[must_use]
+    pub fn close_would_ask(&self) -> bool {
+        let session_id = self.session_id;
+        self.would_ask
+            .try_borrow()
+            .ok()
+            .and_then(|query| query.as_ref().map(|ask| ask(session_id)))
+            .unwrap_or(false)
+            && close_needs_confirm(self.attaching.get(), self.confirmed.get(), true)
+    }
+
+    /// Sets how the window learns whether closing its session needs confirming.
+    pub fn set_close_would_ask<F>(&self, query: F)
+    where
+        F: Fn(Uuid) -> bool + 'static,
+    {
+        *self.would_ask.borrow_mut() = Some(Box::new(query));
     }
 
     /// Sets the callback invoked when the attach button is clicked.
@@ -754,7 +845,24 @@ impl DetachedWindowRegistry {
 
 #[cfg(test)]
 mod tests {
-    use super::{detached_window_title, header_visible};
+    use super::{close_needs_confirm, detached_window_title, header_visible};
+
+    /// Only a close the user makes of a connected session asks: a move back
+    /// into a tab, an application close and an answered question do not.
+    #[test]
+    fn a_close_asks_only_for_a_connected_session_the_user_closes() {
+        for attaching in [false, true] {
+            for confirmed in [false, true] {
+                for asks in [false, true] {
+                    assert_eq!(
+                        close_needs_confirm(attaching, confirmed, asks),
+                        asks && !attaching && !confirmed,
+                        "attaching={attaching} confirmed={confirmed} asks={asks}"
+                    );
+                }
+            }
+        }
+    }
 
     #[test]
     fn window_title_names_the_connection_and_the_application() {
@@ -778,5 +886,82 @@ mod tests {
     #[test]
     fn header_is_hidden_when_fullscreen() {
         assert!(!header_visible(true));
+    }
+
+    /// A connected session's window is held on a user close and asks once; the
+    /// move back into a tab and the application's own close never ask, and each
+    /// ends the session only through the one close.
+    #[test]
+    #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
+    fn a_connected_detached_window_is_held_until_answered() {
+        use super::{DetachedSessionWindow, DetachedWindowParams};
+        use gtk4::prelude::*;
+        use libadwaita as adw;
+        use std::cell::Cell;
+        use std::rc::Rc;
+        use uuid::Uuid;
+
+        if adw::init().is_err() {
+            return;
+        }
+        let app = adw::Application::builder()
+            .application_id("io.github.totoshko88.RustConn.Test.DetachedConnected")
+            .flags(gtk4::gio::ApplicationFlags::NON_UNIQUE)
+            .build();
+        let _ = app.register(None::<&gtk4::gio::Cancellable>);
+        let content = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        let make = |n: u128| {
+            let params = DetachedWindowParams {
+                session_id: Uuid::from_u128(n),
+                connection_id: Uuid::from_u128(9),
+                title: "host",
+                protocol: "SSH",
+            };
+            DetachedSessionWindow::new(&app, &params, &content)
+        };
+        let asks = Rc::new(Cell::new(true));
+        let ended = Rc::new(Cell::new(0));
+        let wire = |window: &DetachedSessionWindow| {
+            let asks = Rc::clone(&asks);
+            window.set_close_would_ask(move |_| asks.get());
+            let ended = Rc::clone(&ended);
+            window.set_on_close(move |_| ended.set(ended.get() + 1));
+        };
+
+        // User close: held, asking, nothing ended; a repeat opens no second dialog.
+        let held = make(1);
+        wire(&held);
+        assert!(held.close_would_ask());
+        held.request_close();
+        held.request_close();
+        assert_eq!(ended.get(), 0);
+        assert!(held.asking.get());
+
+        // The answer "Close" marks it confirmed; the next request ends it once.
+        held.confirmed.set(true);
+        held.request_close();
+        assert_eq!(ended.get(), 1);
+
+        // Moving back into a tab ends nothing and asks nothing.
+        let moving = make(2);
+        wire(&moving);
+        moving.begin_attach();
+        assert!(!moving.close_would_ask());
+        moving.request_close();
+        assert_eq!(ended.get(), 1);
+
+        // The setting off, applied live, closes at once.
+        let off = make(3);
+        wire(&off);
+        asks.set(false);
+        off.request_close();
+        assert_eq!(ended.get(), 2);
+
+        // The application's own close never asks.
+        asks.set(true);
+        let app_close = make(4);
+        wire(&app_close);
+        app_close.close();
+        assert_eq!(ended.get(), 3);
     }
 }

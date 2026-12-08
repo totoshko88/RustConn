@@ -237,6 +237,9 @@ impl ConnectionDialog {
             vnc_jump_host_dropdown,
             vnc_accept_certificate_check,
             vnc_mptcp_check,
+            vnc_desktop_size_dropdown,
+            vnc_resolution_width_spin,
+            vnc_resolution_height_spin,
         ) = crate::dialogs::connection::vnc::create_vnc_options();
         protocol_stack.add_named(&vnc_box, Some("vnc"));
 
@@ -723,6 +726,9 @@ impl ConnectionDialog {
             &vnc_jump_host_dropdown,
             &vnc_accept_certificate_check,
             &vnc_mptcp_check,
+            &vnc_desktop_size_dropdown,
+            &vnc_resolution_width_spin,
+            &vnc_resolution_height_spin,
             &vnc_connections_data,
             &vnc_viewers_data,
             &spice_tls_check,
@@ -1003,6 +1009,9 @@ impl ConnectionDialog {
             vnc_jump_host_dropdown,
             vnc_accept_certificate_check,
             vnc_mptcp_check,
+            vnc_desktop_size_dropdown,
+            vnc_resolution_width_spin,
+            vnc_resolution_height_spin,
             vnc_connections_data,
             vnc_viewers_data,
             spice_tls_check,

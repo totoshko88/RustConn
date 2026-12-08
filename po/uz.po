@@ -17552,3 +17552,65 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;ulanish;terminal;masofaviy;kuber
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Klaster muvaffaqiyatli saqlandi."
+
+#: rustconn/src/dialogs/connection/vnc.rs:168
+#: rustconn/src/dialogs/connection/vnc.rs:170
+#: rustconn/src/dialogs/template.rs:57 rustconn/src/dialogs/template.rs:1130
+msgid "Desktop Size"
+msgstr "Ish stoli o‘lchami"
+
+#: rustconn/src/dialogs/connection/vnc.rs:172
+#: rustconn/src/dialogs/template.rs:1132
+msgid ""
+"Fit to window resizes the server's desktop; Server size leaves it alone "
+"(embedded client only)"
+msgstr "«Oynaga moslash» serverning ish stoli o‘lchamini o‘zgartiradi; «Server o‘lchami» uni o‘zgarishsiz qoldiradi (faqat o‘rnatilgan mijoz)"
+
+#: rustconn/src/i18n_markers.rs:87
+msgid "Fit to window"
+msgstr "Oynaga moslash"
+
+#: rustconn/src/i18n_markers.rs:88
+msgid "Fixed size"
+msgstr "Qat’iy o‘lcham"
+
+#: rustconn/src/i18n_markers.rs:89
+msgid "Server size"
+msgstr "Server o‘lchami"
+
+#: rustconn/src/embedded_session_toolbar.rs:793
+#: rustconn/src/embedded_session_toolbar.rs:812
+msgid "Actual Size"
+msgstr "Haqiqiy o‘lcham"
+
+#: rustconn/src/embedded_session_toolbar.rs:810
+msgid "Show at actual size and scroll instead of scaling"
+msgstr "Haqiqiy o‘lchamda ko‘rsatish va masshtablash o‘rniga aylantirish"
+
+#: rustconn/src/embedded_session_toolbar.rs:495
+msgid "Unavailable at actual size"
+msgstr "Haqiqiy o‘lchamda mavjud emas"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:527
+msgid "Confirm before closing a connected tab"
+msgstr "Ulangan yorliqni yopishdan oldin tasdiqlash"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:529
+msgid "Ask first when closing a tab with a live session. Connecting, disconnected and local shell tabs close without asking"
+msgstr "Faol seansli yorliqni yopishdan oldin so‘rash. Hali ulanayotgan, uzilgan yorliqlar va lokal qobiqlar so‘ramasdan yopiladi"
+
+#: rustconn/src/terminal/split_close.rs:389
+msgid "Close Connected Tab?"
+msgstr "Ulangan yorliq yopilsinmi?"
+
+#: rustconn/src/terminal/split_close.rs:391
+msgid "'{}' is connected. Closing this tab ends the session."
+msgstr "«{}» ulangan. Bu yorliqni yopish seansni tugatadi."
+
+#: rustconn/src/terminal/split_close.rs:376
+msgid "Close Connected Tabs?"
+msgstr "Ulangan yorliqlar yopilsinmi?"
+
+#: rustconn/src/terminal/split_close.rs:288
+msgid "These tabs have a live connection: {}. Closing them ends their sessions."
+msgstr "Bu yorliqlarda faol ulanish bor: {}. Ularni yopish seanslarni tugatadi."
