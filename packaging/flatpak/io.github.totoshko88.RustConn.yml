@@ -310,8 +310,8 @@ modules:
       - -DWITH_RDTK=OFF
     sources:
       - type: archive
-        url: https://pub.freerdp.com/releases/freerdp-3.34.1.tar.xz
-        sha256: 147b51777d32ba3ca6ced850b859b15db5582af97cd25b54d638d03216dc5216
+        url: https://pub.freerdp.com/releases/freerdp-3.34.2.tar.xz
+        sha256: 85fbae2b728b7cde64c284e1d12750df3c5bd09c7afb2856c1ce24710bf2cafd
         x-checker-data:
           type: anitya
           project-id: 10442
@@ -388,5 +388,5 @@ modules:
     sources:
       - type: git
         url: https://github.com/totoshko88/RustConn.git
-        tag: v0.27.1
+        tag: v0.27.2
       - cargo-sources.json

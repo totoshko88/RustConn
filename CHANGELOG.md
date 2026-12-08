@@ -5,7 +5,7 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.27.2] - 2026-12-07
 
 ### Added
 - **Closing a connected tab asks first (issue #505)** — closing a tab whose session is connected now shows **Close Connected Tab?** with the session's name, from the tab's X, middle-click, the Tab Overview, **Close Tab…**, Ctrl+Shift+W and Ctrl+W outside a terminal. **Cancel** is the default and the Escape answer, so a stray Enter at a password prompt keeps the session; no terminal text is shown, and nothing (split bridges, sidebar count, the child process) changes before the answer. **Close Others**, **Close to the Left/Right**, **Close All Tabs** and **Close All Ungrouped** ask once for the batch, in the same dialog as the split-view warning, and a confirmed batch no longer asks again per tab. A session counts as connected from its first sign of life: the first text a terminal client prints (so a host-key question or a `Password:` prompt already counts), the first RDP or VNC frame, a committed Web page. Tabs that are still connecting, disconnected, local shells, split hosts (their own dialog) and closes RustConn makes itself (**Disconnect**, scripts, clusters) never ask. The question is on by default, also for an existing configuration; turn it off with **Confirm before closing a connected tab** in **Settings → Interface → Window** (`ui.confirm_close_connected_tab`). It covers the main window's tab bar, and detached and session group windows too (see the next entry). (`rustconn-core/src/config/settings.rs`, `rustconn/src/terminal/{established,detach,split_close,mod}.rs`, `rustconn/src/window/terminal_actions.rs`, `rustconn/src/dialogs/settings/`, `po/*`)
@@ -28,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Dependencies
 - **vnc-rs 0.6 → 0.6.1** minimum: 0.6.0 closes the connection when a server (wayvnc) sends the layout and pixels in one message. The lock file already pins 0.6.1. (`rustconn-core/Cargo.toml`)
+- **Updated**: block-buffer 0.12.1 → 0.12.2, borsh/borsh-derive 1.8.1 → 1.9.0, crypto-bigint 0.7.11 → 0.7.12, getrandom 0.4.3 → 0.4.4 (with r-efi 6.0.0 → 7.2.0), hyper 1.13.0 → 1.13.1, rcgen 0.14.11 → 0.14.12, simd_cesu8 1.2.0 → 1.2.1 — semver-compatible `Cargo.lock` updates; `cargo deny check advisories` reports none.
+- **Flatpak FreeRDP 3.34.1 → 3.34.2** — upstream bug and regression fix release (RD Gateway GET fallback, a blocking-write deadline in the transport, smartcard fixes). (`packaging/flatpak/io.github.totoshko88.RustConn.yml`, `packaging/flatpak/io.github.totoshko88.RustConn.local.yml`)
 
 ## [0.27.1] - 2026-12-06
 ### Fixed
