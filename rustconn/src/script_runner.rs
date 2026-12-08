@@ -836,8 +836,9 @@ pub(crate) fn show_ask_dialog(
     default: Option<&str>,
     callback: impl FnOnce(Option<String>) + 'static,
 ) {
+    // `adw::prelude` re-exports `gtk4::prelude`; importing both is the unused
+    // import newer compilers warn about (issue #517).
     use adw::prelude::*;
-    use gtk4::prelude::*;
 
     let dialog = adw::AlertDialog::new(Some(prompt), subtitle);
 

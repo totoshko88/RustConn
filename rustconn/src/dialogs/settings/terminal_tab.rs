@@ -38,6 +38,7 @@ pub fn create_terminal_page() -> (
     adw::SwitchRow, // option_is_meta (macOS)
     adw::SwitchRow, // keep_history_on_reconnect
     adw::SwitchRow, // confirm_multiline_paste
+    adw::SwitchRow, // builtin_compose (Linux)
 ) {
     let page = adw::PreferencesPage::builder()
         .title(i18n("Terminal"))
@@ -503,6 +504,18 @@ pub fn create_terminal_page() -> (
     option_is_meta_row.set_visible(false);
     behavior_group.add(&option_is_meta_row);
 
+    // Linux: GTK composes dead keys itself (issue #486). Opt-in: it turns off
+    // IBus and Fcitx for the whole application. Hidden elsewhere: macOS composes
+    // through the Quartz module and the switch would do nothing there.
+    let builtin_compose_row = adw::SwitchRow::builder()
+        .title(i18n("Compose dead keys in RustConn"))
+        .subtitle(i18n(
+            "Use when dead keys do nothing in terminals. Turns off IBus and Fcitx in RustConn.",
+        ))
+        .build();
+    builtin_compose_row.set_visible(cfg!(target_os = "linux"));
+    behavior_group.add(&builtin_compose_row);
+
     page.add(&behavior_group);
 
     // === Local Shell Group ===
@@ -550,6 +563,7 @@ pub fn create_terminal_page() -> (
         option_is_meta_row,
         keep_history_on_reconnect_row,
         confirm_multiline_paste_row,
+        builtin_compose_row,
     )
 }
 
@@ -581,6 +595,7 @@ pub fn load_terminal_settings(
     option_is_meta_row: &adw::SwitchRow,
     keep_history_on_reconnect_row: &adw::SwitchRow,
     confirm_multiline_paste_row: &adw::SwitchRow,
+    builtin_compose_row: &adw::SwitchRow,
     settings: &TerminalSettings,
 ) {
     font_family_entry.set_text(&settings.font_family);
@@ -630,6 +645,7 @@ pub fn load_terminal_settings(
     option_is_meta_row.set_active(settings.option_is_meta);
     keep_history_on_reconnect_row.set_active(settings.keep_history_on_reconnect);
     confirm_multiline_paste_row.set_active(settings.confirm_multiline_paste);
+    builtin_compose_row.set_active(settings.builtin_compose);
 }
 
 /// Sets the active toggle index.
@@ -738,6 +754,7 @@ pub fn collect_terminal_settings(
     option_is_meta_row: &adw::SwitchRow,
     keep_history_on_reconnect_row: &adw::SwitchRow,
     confirm_multiline_paste_row: &adw::SwitchRow,
+    builtin_compose_row: &adw::SwitchRow,
     // NOTE: log_timestamps lives in TerminalSettings but is displayed on the
     // Logging tab. The logging_tab `create_logging_page()` builds the switch,
     // and the close handler passes its value here. If the setting is ever moved
@@ -793,6 +810,7 @@ pub fn collect_terminal_settings(
         close_on_clean_exit: close_on_clean_exit_row.is_active(),
         option_is_meta: option_is_meta_row.is_active(),
         confirm_multiline_paste: confirm_multiline_paste_row.is_active(),
+        builtin_compose: builtin_compose_row.is_active(),
     }
 }
 

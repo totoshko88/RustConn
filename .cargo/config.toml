@@ -1,0 +1,15 @@
+# Workspace cargo configuration.
+#
+# AWS-LC (issue #517): RustConn links OpenSSL through native-tls and AWS-LC
+# through rustls. aws-lc-sys 0.47 links a system-installed AWS-LC when it finds
+# one (the Arch/CachyOS `aws-lc` package), and passes a plain `-lcrypto` for it,
+# so OpenSSL's symbols resolve against AWS-LC's libcrypto and the link fails
+# with `undefined symbol: ERR_get_error_all` (aws/aws-lc-rs#1327, fixed
+# upstream in #1332, not yet released). With USE_SYSTEM=0 aws-lc-sys always
+# builds its own copy, whose symbols are prefixed and cannot clash with
+# OpenSSL's. Not `force`d: a value set in the environment wins, so a packager
+# who wants the system AWS-LC can still ask for it.
+# ponytail: drop this once an aws-lc-sys release with #1332 is in Cargo.lock
+# and links the system library under its own name.
+[env]
+AWS_LC_SYS_USE_SYSTEM = "0"

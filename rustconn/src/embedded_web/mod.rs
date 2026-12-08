@@ -292,7 +292,7 @@ struct LoadTimeout {
     committed_once: Rc<std::cell::Cell<bool>>,
     on_initial_load_failed: Rc<RefCell<Option<Box<dyn Fn(String) + 'static>>>>,
     connecting: Rc<crate::connecting_overlay::ConnectingOverlay>,
-    load_timeout: Rc<RefCell<Option<glib::SourceId>>>,
+    timer: Rc<RefCell<Option<glib::SourceId>>>,
     home_url: Rc<RefCell<String>>,
 }
 
@@ -301,7 +301,7 @@ impl LoadTimeout {
     /// Connecting card. Every load path (first open, Reload, reconnect) goes
     /// through here.
     fn start(&self) {
-        if let Some(source_id) = self.load_timeout.borrow_mut().take() {
+        if let Some(source_id) = self.timer.borrow_mut().take() {
             source_id.remove();
         }
         // A fresh load starts uncommitted, so the next failure is judged as an
@@ -363,7 +363,7 @@ impl LoadTimeout {
             }
         });
 
-        *self.load_timeout.borrow_mut() = Some(source_id);
+        *self.timer.borrow_mut() = Some(source_id);
 
         // Every load path (first open, reconnect) goes through here.
         self.connecting.arm(crate::connecting_overlay::url_target(
@@ -771,7 +771,7 @@ impl EmbeddedWebWidget {
             committed_once: Rc::clone(&self.committed_once),
             on_initial_load_failed: Rc::clone(&self.on_initial_load_failed),
             connecting: Rc::clone(&self.connecting),
-            load_timeout: Rc::clone(&self.load_timeout),
+            timer: Rc::clone(&self.load_timeout),
             home_url: Rc::clone(&self.home_url),
         }
     }

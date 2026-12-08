@@ -127,7 +127,11 @@ mod tray_impl {
     /// Render SVG to ARGB32 pixmap for tray icon
     /// Returns `Vec<Icon>` with rendered icon at specified size
     pub fn render_svg_to_pixmap(size: u32) -> Vec<Icon> {
-        let tree = match resvg::usvg::Tree::from_data(ICON_SVG, &resvg::usvg::Options::default()) {
+        let tree = match resvg::usvg::Tree::from_data(
+            ICON_SVG,
+            &resvg::usvg::Options::default(),
+            &resvg::usvg::Resolvers::default(),
+        ) {
             Ok(tree) => tree,
             Err(_) => return Vec::new(),
         };
@@ -492,7 +496,12 @@ mod tray_macos_impl {
 
     /// Render SVG to RGBA pixmap for tray-icon crate
     fn render_svg_to_rgba(size: u32) -> Option<Vec<u8>> {
-        let tree = resvg::usvg::Tree::from_data(ICON_SVG, &resvg::usvg::Options::default()).ok()?;
+        let tree = resvg::usvg::Tree::from_data(
+            ICON_SVG,
+            &resvg::usvg::Options::default(),
+            &resvg::usvg::Resolvers::default(),
+        )
+        .ok()?;
         let mut pixmap = resvg::tiny_skia::Pixmap::new(size, size)?;
         let svg_size = tree.size();
         let scale = (size as f32 / svg_size.width()).min(size as f32 / svg_size.height());
@@ -799,6 +808,21 @@ mod tray_macos_impl {
         #[must_use]
         pub fn message_receiver(&self) -> async_channel::Receiver<TrayMessage> {
             self.receiver.clone()
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        /// The menu bar glyph renders to a visible template image: RGBA at the
+        /// requested size, with some opaque pixels.
+        #[test]
+        fn the_menu_bar_glyph_renders() {
+            let rgba = super::render_svg_to_rgba(22).expect("the glyph renders");
+            assert_eq!(rgba.len(), 22 * 22 * 4);
+            assert!(
+                rgba.chunks(4).any(|px| px[3] > 0),
+                "the glyph has visible pixels"
+            );
         }
     }
 }

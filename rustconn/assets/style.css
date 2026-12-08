@@ -88,6 +88,15 @@
     min-width: 12px;
 }
 
+/* View Only eye over a pane whose header is hidden (adapter.rs
+   `pane_view_only_badge`). `.osd` gives the dark translucent disc and the
+   light glyph, which reads on a light and on a dark session; this only adds
+   the padding that makes it a disc. */
+image.pane-view-only-badge {
+    padding: 6px;
+    border-radius: 999px;
+}
+
 .split-panel-color-0 > .split-pane-header { background-color: alpha(#3584e4, 0.15); }
 .split-panel-color-1 > .split-pane-header { background-color: alpha(#26a269, 0.15); }
 .split-panel-color-2 > .split-pane-header { background-color: alpha(#e66100, 0.15); }

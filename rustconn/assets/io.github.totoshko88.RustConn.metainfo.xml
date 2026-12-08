@@ -118,6 +118,19 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.27.3" date="2026-12-08">
+      <url>https://github.com/totoshko88/RustConn/releases/tag/v0.27.3</url>
+      <description>
+        <p>Version 0.27.3 - connects that do not freeze on a vault, fewer route questions, dead keys on KDE:</p>
+        <ul>
+          <li>A connect reads only the secret variables it uses, in the background, so the window no longer freezes while KeePass or another vault answers.</li>
+          <li>Changing a jump host in RustConn's own editors no longer asks "Routing changed" for every connection it affects.</li>
+          <li>A new Terminal setting lets RustConn compose dead keys and Compose sequences itself, for KDE Plasma, where they did nothing in terminals.</li>
+          <li>A View Only pane of a split tab is marked with an eye even when pane names are hidden.</li>
+          <li>Building from source works again on systems with AWS-LC installed, such as Arch Linux with the aws-lc package.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.27.2" date="2026-12-07">
       <url>https://github.com/totoshko88/RustConn/releases/tag/v0.27.2</url>
       <description>

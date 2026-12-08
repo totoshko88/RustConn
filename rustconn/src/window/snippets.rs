@@ -164,7 +164,9 @@ fn resolve_snippet_variables(
     let variables = rustconn_core::snippet::SnippetManager::extract_variables(&snippet.command);
 
     let state_ref = state.borrow();
-    let global_variables = crate::state::resolve_global_variables(state_ref.settings());
+    // Only the secrets the snippet's own text references are read (issue #516).
+    let global_variables =
+        super::protocols::globals_for_texts(&state_ref, [snippet.command.as_str()], &[]);
     drop(state_ref);
 
     let mut var_manager = VariableManager::new();

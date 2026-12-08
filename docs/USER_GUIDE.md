@@ -1,6 +1,6 @@
 # RustConn User Guide
 
-**Version 0.27.2** | GTK4/libadwaita Connection Manager for Linux and macOS
+**Version 0.27.3** | GTK4/libadwaita Connection Manager for Linux and macOS
 
 RustConn is a modern connection manager designed for Linux with Wayland-first approach, and it also runs on macOS. It supports SSH, RDP, VNC, SPICE, MOSH, SFTP, Telnet, WinRM, Serial, Kubernetes, Web protocols and Zero Trust integrations through a native GTK4/libadwaita interface.
 
@@ -419,6 +419,17 @@ Three notes on scope:
 > **Tip:** The *Jump Host* dropdown (and the Web "Tunnel Through SSH" picker) is
 > type-to-search. With a long connection list, open it and start typing part of a
 > name or host to filter down to the one you want instead of scrolling.
+
+#### The "Routing changed" question
+
+RustConn remembers, on this computer only, where each connection went the last time you connected: its host, port, user name, password source and the jump host in front of it. Before the next connect it compares. If a connection now goes somewhere else, a dialog titled **Routing changed for “name”** shows the old and the new route and asks before the saved password is sent there. This guards a shared catalog (a synced group, a team file): someone who may edit a connection but cannot read its password could otherwise point it at their own machine and wait for you to connect.
+
+- **No question** when you make the change yourself in RustConn: Settings → Connection (Global Jump Host, Global ProxyJump), the group editor, the connection editor, or Batch Edit (including a group change). The new route is recorded as the known one when you save, for every connection it affects, so changing the global jump host does not ask once per connection.
+- **The question appears** when the change arrives any other way: group sync, an import, or `connections.toml` / `config.toml` edited by hand. Only a connection that already connected from this computer is checked; the first connect is recorded silently.
+- Moving a connection to another group in the sidebar, or a rename, is not an edit of this kind: if the move changes the jump host the connection inherits, the question appears once at the next connect.
+
+There is no switch to turn the question off, globally or per group. A group's jump host is part of what sync carries, so a per-group switch would let the same change that re-points a connection also turn the check off.
+
 #### Choosing a jump host from a long list
 Every Jump Host picker (the connection editor, the group editor, Settings → Network, the new-connection wizard and the tunnel builder) lists the same entries: SSH connections only, each written as `Group › Subgroup › name (host)`, ordered by group and then name, with connections that sit in no group first. The group is part of the text the dropdown searches, so typing a group name narrows the list to its connections. A very long entry leaves out the middle of its group path (`Prod › … › Rack-14 › name (host)`) before anything else, so the name and the host stay readable and searchable.
 To keep the list short, open the connection you do not want offered, go to **Basic** and turn off **Offer as Jump Host** (shown for SSH connections only). It stays in the sidebar and everywhere else; it only disappears from the pickers. Connections that already use it as a jump host keep working, and still show it in their own picker, so opening and saving them does not clear the setting. Turn the switch back on to list it again.
@@ -5398,6 +5409,19 @@ printf '\033[H\033[2J\033[3J'
 # Or add alias to ~/.bashrc:
 alias clear='printf "\033[H\033[2J\033[3J"'
 ```
+
+### Dead Keys Do Nothing in Terminals on KDE Plasma
+
+On KDE Plasma with **Plasma Keyboard** as the Virtual Keyboard (the default on Fedora KDE), a dead key followed by a letter (`¨` then `o`) types only the letter in a terminal, and a Compose sequence types nothing useful. This happens in every VTE terminal (RustConn, Ptyxis, GNOME Console) but not in Konsole, in xterm or in RustConn's other text fields, and not in an embedded RDP session, where Windows does the composing. The cause is on the desktop side: Plasma Keyboard skips composing for a field that says it is a terminal, which VTE always does, and GTK 4.20 and later leaves composing to the desktop's input method under Wayland, so nothing composes the sequence. RustConn cannot change what VTE announces.
+
+Any of these works:
+
+- **Settings → Terminal → Compose dead keys in RustConn** (Linux only). GTK then composes the keys itself, in RustConn only. It applies when you save Settings, and turning it off puts the previous input method back.
+- System Settings → Keyboard → Virtual Keyboard → **IBus Wayland**.
+- Flatpak: `flatpak override --user --env=GTK_IM_MODULE=simple io.github.totoshko88.RustConn`. Undo it with `flatpak override --user --reset io.github.totoshko88.RustConn`.
+- Native package: start RustConn with `GTK_IM_MODULE=simple`, for example `Exec=env GTK_IM_MODULE=simple rustconn` in a copy of the desktop file under `~/.local/share/applications/`.
+
+> **Note:** The switch and `GTK_IM_MODULE=simple` both turn off IBus and Fcitx in RustConn, so Chinese, Japanese and Korean input (and any other IBus or Fcitx input method) stops working there. If you need those, use the IBus Wayland route instead. A `GTK_IM_MODULE` already set in the environment takes precedence over the switch.
 
 ### Flatpak Permissions
 

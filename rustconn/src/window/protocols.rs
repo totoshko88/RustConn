@@ -97,8 +97,7 @@ fn append_elevated_rules(conn: &rustconn_core::Connection, automation: &mut Auto
 /// substitution builder loads this list — makes them resolve everywhere a
 /// `${...}` reference is expanded (host, username, custom command, Expect
 /// responses). When the connection has no ASK answers this returns exactly what
-/// [`crate::state::resolve_global_variables`] returns, so non-ASK connections
-/// are unaffected.
+/// [`connection_globals`] returns, so non-ASK connections are unaffected.
 pub(super) fn resolve_globals_with_ask(
     state: &SharedAppState,
     connection_id: Uuid,
@@ -106,7 +105,138 @@ pub(super) fn resolve_globals_with_ask(
     let Ok(state_ref) = state.try_borrow() else {
         return Vec::new();
     };
-    let mut vars = crate::state::resolve_global_variables(state_ref.settings());
+    let mut vars = match state_ref.get_connection(connection_id) {
+        Some(conn) => connection_globals(&state_ref, conn),
+        None => crate::state::resolve_global_variables_for(
+            state_ref.settings(),
+            &std::collections::BTreeSet::new(),
+        ),
+    };
+    vars.extend(state_ref.ask_answers(connection_id).iter().cloned());
+    vars
+}
+
+/// The strings a connection substitutes at connect time that
+/// [`collect_connection_ask_requests`] scans for `@ask:` prompts: the host, the
+/// username, an SSH startup command, a Custom Command template, and each
+/// enabled Expect-rule response of `automation`.
+///
+/// Kept in one place so a new substituted field is one line here, not a missed
+/// prompt.
+pub(super) fn connection_substitution_sources(
+    conn: &rustconn_core::Connection,
+    automation: &AutomationConfig,
+) -> Vec<String> {
+    let mut sources: Vec<String> = Vec::new();
+    sources.push(conn.host.clone());
+    if let Some(user) = &conn.username {
+        sources.push(user.clone());
+    }
+    match &conn.protocol_config {
+        rustconn_core::ProtocolConfig::Ssh(cfg) | rustconn_core::ProtocolConfig::Sftp(cfg) => {
+            if let Some(startup) = &cfg.startup_command {
+                sources.push(startup.clone());
+            }
+        }
+        rustconn_core::ProtocolConfig::ZeroTrust(zt) => {
+            if let rustconn_core::models::ZeroTrustProviderConfig::Generic(g) = &zt.provider_config
+            {
+                sources.push(g.command_template.clone());
+            }
+        }
+        _ => {}
+    }
+    for rule in &automation.expect_rules {
+        if rule.enabled {
+            sources.push(rule.response.clone());
+        }
+    }
+    sources
+}
+
+/// Every string of a connection that can reference a global variable: the
+/// [`connection_substitution_sources`] plus the RDP domain, the pre-connect and
+/// post-disconnect task commands, and the Web connection's SOCKS password
+/// variable (a bare name, so it is wrapped as `${name}`).
+///
+/// This decides which secret global variables a connect reads from the vault.
+/// A field that substitutes variables but is missing here would see an empty
+/// secret, so a new substituted field goes in this list.
+fn connection_reference_sources(
+    conn: &rustconn_core::Connection,
+    automation: &AutomationConfig,
+) -> Vec<String> {
+    let mut sources = connection_substitution_sources(conn, automation);
+    sources.extend(conn.domain.iter().cloned());
+    sources.extend(conn.pre_connect_task.iter().map(|t| t.command.clone()));
+    sources.extend(conn.post_disconnect_task.iter().map(|t| t.command.clone()));
+    if let rustconn_core::ProtocolConfig::Web(web) = &conn.protocol_config {
+        sources.extend(
+            web.socks_proxy_password_variable
+                .iter()
+                .map(|name| format!("${{{name}}}")),
+        );
+    }
+    sources
+}
+
+/// The global variables with the secrets that `texts` reference restored from
+/// the vault; no other secret is read (issue #516).
+///
+/// `known` are the extra variables (a connection's local ones) whose values can
+/// reference a global in turn.
+pub(super) fn globals_for_texts<'a>(
+    state_ref: &crate::state::AppState,
+    texts: impl IntoIterator<Item = &'a str>,
+    known: &[Variable],
+) -> Vec<Variable> {
+    let settings = state_ref.settings();
+    let mut all = settings.global_variables.clone();
+    all.extend_from_slice(known);
+    let wanted = rustconn_core::variables::referenced_variable_names(texts, &all);
+    crate::state::resolve_global_variables_for(settings, &wanted)
+}
+
+/// The names of the global variables `conn`'s fields reference, directly or
+/// through the values of other variables ([`connection_reference_sources`]).
+pub(super) fn connection_wanted_names(
+    state_ref: &crate::state::AppState,
+    conn: &rustconn_core::Connection,
+) -> std::collections::BTreeSet<String> {
+    let groups = state_ref.list_groups_owned();
+    let mut automation = automation_inheritance::resolve_automation(conn, &groups);
+    append_elevated_rules(conn, &mut automation);
+    let sources = connection_reference_sources(conn, &automation);
+    let mut known = state_ref.settings().global_variables.clone();
+    known.extend(
+        conn.local_variables
+            .values()
+            .map(|v| Variable::new(&v.name, &v.value)),
+    );
+    rustconn_core::variables::referenced_variable_names(sources.iter().map(String::as_str), &known)
+}
+
+/// The global variables for one connect of `conn`, with only the secrets its
+/// fields reference restored from the vault (issue #516).
+pub(super) fn connection_globals(
+    state_ref: &crate::state::AppState,
+    conn: &rustconn_core::Connection,
+) -> Vec<Variable> {
+    let wanted = connection_wanted_names(state_ref, conn);
+    crate::state::resolve_global_variables_for(state_ref.settings(), &wanted)
+}
+
+/// The global variables as the `@ask:` scan needs them: no secret is read from
+/// the vault, because the scan looks for prompts and a secret's value is never
+/// one. A secret keeps its empty value, so a `${SECRET}` still counts as defined.
+pub(super) fn globals_for_ask_scan(state: &SharedAppState, connection_id: Uuid) -> Vec<Variable> {
+    let Ok(state_ref) = state.try_borrow() else {
+        return Vec::new();
+    };
+    let mut vars = crate::state::resolve_global_variables_for(
+        state_ref.settings(),
+        &std::collections::BTreeSet::new(),
+    );
     vars.extend(state_ref.ask_answers(connection_id).iter().cloned());
     vars
 }
@@ -140,32 +270,7 @@ pub(super) fn collect_connection_ask_requests(
     }
     let scope = VariableScope::Connection(conn_id);
 
-    // Every string a connection substitutes at launch. Kept in one place so a
-    // new substituted field is one line here, not a missed prompt.
-    let mut sources: Vec<String> = Vec::new();
-    sources.push(conn.host.clone());
-    if let Some(user) = &conn.username {
-        sources.push(user.clone());
-    }
-    match &conn.protocol_config {
-        rustconn_core::ProtocolConfig::Ssh(cfg) | rustconn_core::ProtocolConfig::Sftp(cfg) => {
-            if let Some(startup) = &cfg.startup_command {
-                sources.push(startup.clone());
-            }
-        }
-        rustconn_core::ProtocolConfig::ZeroTrust(zt) => {
-            if let rustconn_core::models::ZeroTrustProviderConfig::Generic(g) = &zt.provider_config
-            {
-                sources.push(g.command_template.clone());
-            }
-        }
-        _ => {}
-    }
-    for rule in &conn.automation.expect_rules {
-        if rule.enabled {
-            sources.push(rule.response.clone());
-        }
-    }
+    let sources = connection_substitution_sources(conn, &conn.automation);
 
     let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
     let mut requests = Vec::new();
@@ -2853,7 +2958,7 @@ fn start_telnet_connection_internal(
     let global_variables = state
         .try_borrow()
         .ok()
-        .map(|s| crate::state::resolve_global_variables(s.settings()))
+        .map(|s| connection_globals(&s, conn))
         .unwrap_or_default();
 
     // Resolve automation config with group inheritance
@@ -3876,6 +3981,66 @@ mod tests {
             conn.local_variables.insert(var.name.clone(), var.clone());
         }
         conn
+    }
+
+    /// The names of the variables a connection's fields reference, as the
+    /// connect path computes them before it reads any secret (issue #516).
+    fn wanted_names(
+        conn: &rustconn_core::Connection,
+        globals: &[Variable],
+    ) -> std::collections::BTreeSet<String> {
+        let sources = super::connection_reference_sources(conn, &conn.automation);
+        let mut all = globals.to_vec();
+        all.extend(conn.local_variables.values().cloned());
+        rustconn_core::variables::referenced_variable_names(
+            sources.iter().map(String::as_str),
+            &all,
+        )
+    }
+
+    #[test]
+    fn a_connection_without_references_wants_no_variable() {
+        let conn = connection_with_locals(&[]);
+        assert!(wanted_names(&conn, &[Variable::new_secret("TOKEN", "")]).is_empty());
+    }
+
+    #[test]
+    fn an_expect_response_reference_is_wanted() {
+        let mut conn = connection_with_locals(&[]);
+        conn.automation
+            .expect_rules
+            .push(ExpectRule::new("pass:", "${TOKEN}\n"));
+        let wanted = wanted_names(&conn, &[Variable::new_secret("TOKEN", "")]);
+        assert!(wanted.contains("TOKEN"));
+    }
+
+    #[test]
+    fn a_disabled_expect_rule_wants_nothing() {
+        let mut conn = connection_with_locals(&[]);
+        let mut rule = ExpectRule::new("pass:", "${TOKEN}\n");
+        rule.enabled = false;
+        conn.automation.expect_rules.push(rule);
+        assert!(wanted_names(&conn, &[Variable::new_secret("TOKEN", "")]).is_empty());
+    }
+
+    #[test]
+    fn an_rdp_domain_and_a_task_command_are_wanted() {
+        let mut conn = rustconn_core::Connection::new_rdp("w".into(), "h".into(), 3389);
+        conn.domain = Some("${DOMAIN}".into());
+        conn.pre_connect_task = Some(rustconn_core::automation::ConnectionTask::new_pre_connect(
+            "vpn ${SECRET}",
+        ));
+        let wanted = wanted_names(&conn, &[]);
+        assert!(wanted.contains("DOMAIN"));
+        assert!(wanted.contains("SECRET"));
+    }
+
+    #[test]
+    fn a_local_variable_value_is_followed_to_a_global() {
+        let mut conn = connection_with_locals(&[Variable::new("HOST", "db.${DOMAIN}")]);
+        conn.host = "${HOST}".into();
+        let wanted = wanted_names(&conn, &[Variable::new_secret("DOMAIN", "")]);
+        assert!(wanted.contains("HOST") && wanted.contains("DOMAIN"));
     }
 
     #[test]

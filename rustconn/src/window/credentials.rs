@@ -680,6 +680,9 @@ impl MainWindow {
                                                 state_ref.settings_mut().secrets.kdbx_password =
                                                     Some(password);
                                             }
+                                            // Secret global variables the locked
+                                            // database could not answer are asked again.
+                                            crate::vault_ops::forget_global_secret_misses();
 
                                             // Retry credential resolution — now kdbx_password
                                             // is available and the lookup will succeed.
@@ -805,7 +808,8 @@ impl MainWindow {
             };
             let conn = conn.clone();
             drop(state_ref);
-            let globals = super::protocols::resolve_globals_with_ask(&state, connection_id);
+            // The scan looks for prompts only; no secret is read for it (issue #516).
+            let globals = super::protocols::globals_for_ask_scan(&state, connection_id);
             super::protocols::collect_connection_ask_requests(&conn, &globals)
         };
 

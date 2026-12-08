@@ -1970,11 +1970,11 @@ fn retrieve_by_vault_entry_name(
 ///
 /// It mirrors the per-connection credential cache in `crate::state`: same 300 s
 /// window, same `Instant` clock, same "a secret in memory for the session is
-/// the accepted cost of not asking the vault every time". A miss is **not**
-/// cached — an absent secret stays absent and the next connect tries the vault
-/// again, matching the pre-cache behaviour. The entry is wiped on drop
-/// (`Zeroizing`), and [`invalidate_global_secret_cache`] clears it whenever the
-/// variables are saved, so an edited secret is never served stale.
+/// the accepted cost of not asking the vault every time". A miss is not a
+/// value here; it is remembered separately and for a minute only
+/// ([`GLOBAL_SECRET_MISSES`]). The entry is wiped on drop (`Zeroizing`), and
+/// [`invalidate_global_secret_cache`] clears it whenever the variables are
+/// saved, so an edited secret is never served stale.
 static GLOBAL_SECRET_CACHE: std::sync::OnceLock<
     std::sync::Mutex<
         std::collections::HashMap<String, (zeroize::Zeroizing<String>, std::time::Instant)>,
@@ -1994,6 +1994,52 @@ fn global_secret_cache() -> &'static std::sync::Mutex<
     std::collections::HashMap<String, (zeroize::Zeroizing<String>, std::time::Instant)>,
 > {
     GLOBAL_SECRET_CACHE.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()))
+}
+
+/// Names a vault read came back empty or failed for, with the time of that
+/// read.
+///
+/// A miss is not a cache entry (the next connect may find a secret that was
+/// added meanwhile), but a connect that reads its secrets on a worker thread
+/// first (issue #516, [`prefetch_global_secrets`]) must not find the same
+/// secret missing again when it re-enters, or it would prefetch forever, and
+/// the synchronous read behind it must not go back to the vault on the main
+/// thread for a secret that was just found absent. So a miss is remembered for
+/// [`GLOBAL_SECRET_MISS_TTL`] and read as "tried, nothing". It is cleared with
+/// the cache by [`invalidate_global_secret_cache`], and on its own by
+/// [`forget_global_secret_misses`] when the vault may answer differently.
+static GLOBAL_SECRET_MISSES: std::sync::OnceLock<
+    std::sync::Mutex<std::collections::HashMap<String, std::time::Instant>>,
+> = std::sync::OnceLock::new();
+
+/// How long a missing or unreadable secret is not looked up again.
+///
+/// 60 s: long enough to cover the prefetch and the connect that follows it,
+/// and a cluster started together; short enough that a secret added to the
+/// vault by hand is found by the next connect a minute later. It also stops a
+/// failing vault (a locked database, a YubiKey that was not touched) from
+/// being asked once per connect.
+const GLOBAL_SECRET_MISS_TTL: std::time::Duration = std::time::Duration::from_mins(1);
+
+fn global_secret_misses()
+-> &'static std::sync::Mutex<std::collections::HashMap<String, std::time::Instant>> {
+    GLOBAL_SECRET_MISSES.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()))
+}
+
+fn recently_missed_global_secret(var_name: &str) -> bool {
+    let guard = global_secret_misses()
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    guard
+        .get(var_name)
+        .is_some_and(|at| at.elapsed() < GLOBAL_SECRET_MISS_TTL)
+}
+
+fn note_global_secret_miss(var_name: &str) {
+    let mut guard = global_secret_misses()
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    guard.insert(var_name.to_string(), std::time::Instant::now());
 }
 
 /// Reads a fresh (unexpired) cached secret for `var_name`, if any.
@@ -2032,63 +2078,194 @@ pub fn invalidate_global_secret_cache() {
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     guard.clear();
+    forget_global_secret_misses();
 }
 
-/// Returns global variables with secret values restored from vault.
+/// Forgets every remembered miss ([`GLOBAL_SECRET_MISSES`]) and keeps the
+/// cached values.
 ///
-/// Non-secret variables are returned as-is. Secret variables with empty
-/// values have their values loaded from the configured vault backend, through
-/// the session cache ([`GLOBAL_SECRET_CACHE`]) so repeated reads within one
-/// connect — and a reconnect inside [`GLOBAL_SECRET_TTL`] — do not re-hit the
-/// vault. Vault load failures are logged but do not prevent other variables
-/// from being returned, and a miss is not cached.
+/// Call it when the vault may now answer what it could not a minute ago: it
+/// was unlocked (a KeePass password or a portable passphrase entered for a
+/// connect, the KeePass password read from the keyring at startup, Bitwarden
+/// unlocked at startup) or Settings were saved (a KeePass password or key file,
+/// a Bitwarden unlock in Settings, another backend). A miss recorded while the
+/// vault was locked would otherwise leave the next connect with an empty secret
+/// for up to [`GLOBAL_SECRET_MISS_TTL`].
+pub fn forget_global_secret_misses() {
+    global_secret_misses()
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clear();
+}
+
+/// Reads one secret global variable: from the session cache, else from the
+/// vault (and then into the cache). `None` for a miss or a failed read, which
+/// is remembered briefly ([`GLOBAL_SECRET_MISSES`]) but not cached as a value.
+fn read_secret_variable(
+    secrets: &rustconn_core::config::SecretSettings,
+    var: &rustconn_core::Variable,
+) -> Option<zeroize::Zeroizing<String>> {
+    // Serve from the session cache first: the repeated reads of one connect,
+    // and a reconnect within the TTL, must not re-hit the vault (P1).
+    if let Some(cached) = cached_global_secret(&var.name) {
+        return Some(cached);
+    }
+    if recently_missed_global_secret(&var.name) {
+        return None;
+    }
+    match load_variable_from_vault_with_path(
+        secrets,
+        &var.name,
+        var.kdbx_entry_path.as_deref(),
+        var.vault_entry_name.as_deref(),
+    ) {
+        Ok(Some(pwd)) => {
+            store_global_secret(&var.name, &pwd);
+            Some(pwd)
+        }
+        Ok(None) => {
+            tracing::debug!(var_name = %var.name, "No secret found in vault for variable");
+            note_global_secret_miss(&var.name);
+            None
+        }
+        Err(e) => {
+            tracing::warn!(var_name = %var.name, error = %e, "Failed to load secret variable from vault");
+            note_global_secret_miss(&var.name);
+            None
+        }
+    }
+}
+
+/// Returns the global variables, with the secrets that `wanted` names restored
+/// from the vault.
+///
+/// Non-secret variables are returned as-is. A secret variable with an empty
+/// value is read from the configured vault backend, through the session cache
+/// ([`GLOBAL_SECRET_CACHE`]), only when its name is in `wanted`; every other
+/// secret keeps its empty value and costs no vault read (issue #516: with
+/// KeePass each read is a `keepassxc-cli` run that pays the database's key
+/// derivation). Vault load failures are logged but do not prevent other
+/// variables from being returned.
+///
+/// A secret that was read can itself reference another variable
+/// (`${OTHER}`), which `VariableManager` expands. Those names are added to
+/// `wanted` and read as well, until no new secret is reached; each variable is
+/// read once, so a cycle ends.
 ///
 /// When a variable has a custom `kdbx_entry_path`, that path is used
 /// for KeePass lookup instead of the default `rustconn/var/{name}`.
-pub fn resolve_global_variables(
+pub fn resolve_global_variables_for(
     settings: &rustconn_core::config::AppSettings,
+    wanted: &std::collections::BTreeSet<String>,
+) -> Vec<rustconn_core::Variable> {
+    resolve_variables_for(
+        &settings.secrets,
+        settings.global_variables.clone(),
+        wanted.clone(),
+    )
+}
+
+fn resolve_variables_for(
+    secrets: &rustconn_core::config::SecretSettings,
+    mut vars: Vec<rustconn_core::Variable>,
+    mut wanted: std::collections::BTreeSet<String>,
 ) -> Vec<rustconn_core::Variable> {
     use zeroize::Zeroize;
 
-    let mut vars = settings.global_variables.clone();
-    for var in &mut vars {
-        if var.is_secret && var.value.is_empty() {
-            // Serve from the session cache first — the repeated reads of one
-            // connect, and a reconnect within the TTL, must not re-hit the
-            // vault (P1). A hit still goes through the same zeroize-then-write
-            // as a fresh resolve.
-            if let Some(cached) = cached_global_secret(&var.name) {
-                var.value.zeroize();
-                var.value.clone_from(&cached);
+    let mut read = vec![false; vars.len()];
+    loop {
+        let mut progressed = false;
+        for (index, var) in vars.iter_mut().enumerate() {
+            if read[index]
+                || !(var.is_secret && var.value.is_empty())
+                || !wanted.contains(&var.name)
+            {
                 continue;
             }
-            match load_variable_from_vault_with_path(
-                &settings.secrets,
-                &var.name,
-                var.kdbx_entry_path.as_deref(),
-                var.vault_entry_name.as_deref(),
-            ) {
-                Ok(Some(pwd)) => {
-                    // Cache the resolved secret before it is moved into the
-                    // variable, so the next read of this connect is served from
-                    // memory. A miss (Ok(None)/Err) is deliberately not cached.
-                    store_global_secret(&var.name, &pwd);
-                    // Zeroize the previous value before overwriting — clone_from
-                    // frees the old buffer via the allocator (no zeroize), so a
-                    // stale secret could linger in freed heap memory.
-                    var.value.zeroize();
-                    var.value.clone_from(&pwd);
-                }
-                Ok(None) => {
-                    tracing::debug!(var_name = %var.name, "No secret found in vault for variable");
-                }
-                Err(e) => {
-                    tracing::warn!(var_name = %var.name, error = %e, "Failed to load secret variable from vault");
-                }
+            read[index] = true;
+            progressed = true;
+            if let Some(pwd) = read_secret_variable(secrets, var) {
+                wanted.extend(rustconn_core::variables::extract_variable_names(&pwd));
+                // Zeroize the previous value before overwriting — clone_from
+                // frees the old buffer via the allocator (no zeroize), so a
+                // stale secret could linger in freed heap memory.
+                var.value.zeroize();
+                var.value.clone_from(&pwd);
             }
+        }
+        if !progressed {
+            break;
         }
     }
     vars
+}
+
+/// The secret global variables in `wanted` that a synchronous
+/// [`resolve_global_variables_for`] would still have to read from the vault:
+/// secret, empty, neither cached nor recently found missing.
+///
+/// Only the names `wanted` lists are checked. A name a secret's value adds is
+/// read by the same prefetch and cached with it, so it is not missing once
+/// its parent is cached.
+#[must_use]
+pub fn missing_global_secrets(
+    settings: &rustconn_core::config::AppSettings,
+    wanted: &std::collections::BTreeSet<String>,
+) -> std::collections::BTreeSet<String> {
+    settings
+        .global_variables
+        .iter()
+        .filter(|v| v.is_secret && v.value.is_empty() && wanted.contains(&v.name))
+        .filter(|v| {
+            cached_global_secret(&v.name).is_none() && !recently_missed_global_secret(&v.name)
+        })
+        .map(|v| v.name.clone())
+        .collect()
+}
+
+/// A snapshot of what [`prefetch_global_secrets`] reads, owned so it can move
+/// to a worker thread.
+pub struct GlobalSecretPrefetch {
+    secrets: rustconn_core::config::SecretSettings,
+    variables: Vec<rustconn_core::Variable>,
+    wanted: std::collections::BTreeSet<String>,
+}
+
+impl GlobalSecretPrefetch {
+    /// Captures the settings the read needs: the vault settings and the
+    /// variable definitions (a secret's value is empty until it is read).
+    #[must_use]
+    pub fn new(
+        settings: &rustconn_core::config::AppSettings,
+        missing: std::collections::BTreeSet<String>,
+    ) -> Self {
+        Self {
+            secrets: settings.secrets.clone(),
+            variables: settings.global_variables.clone(),
+            wanted: missing,
+        }
+    }
+
+    /// The same read limited to `names`: the part no prefetch already in
+    /// flight reads, so a shared secret is read once.
+    #[must_use]
+    pub fn restricted_to(mut self, names: &std::collections::BTreeSet<String>) -> Self {
+        self.wanted.retain(|name| names.contains(name));
+        self
+    }
+}
+
+/// Reads the secrets of `job` from the vault into the session cache, so the
+/// synchronous [`resolve_global_variables_for`] that follows is answered from
+/// memory. Blocking: run it on a worker thread. The values stay in the cache
+/// (`Zeroizing`) and are not returned.
+pub fn prefetch_global_secrets(job: GlobalSecretPrefetch) {
+    let GlobalSecretPrefetch {
+        secrets,
+        variables,
+        wanted,
+    } = job;
+    drop(resolve_variables_for(&secrets, variables, wanted));
 }
 
 /// Deletes a connection's vault credentials from the configured backend.
@@ -3781,6 +3958,171 @@ mod tests {
         }
     }
 
+    // ── resolve_global_variables_for (issue #516) ────────────────────
+
+    /// The cache answers every read in these tests, so none reaches a vault.
+    /// The cache is process-wide and `invalidate_global_secret_cache` clears all
+    /// of it, so every test that touches it holds this lock.
+    static CACHE_TESTS: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    fn cache_lock() -> std::sync::MutexGuard<'static, ()> {
+        CACHE_TESTS
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    fn settings_with(vars: Vec<rustconn_core::Variable>) -> rustconn_core::config::AppSettings {
+        rustconn_core::config::AppSettings {
+            global_variables: vars,
+            ..Default::default()
+        }
+    }
+
+    fn seed(name: &str, value: &str) {
+        store_global_secret(name, &zeroize::Zeroizing::new(value.to_string()));
+    }
+
+    fn value_of(vars: &[rustconn_core::Variable], name: &str) -> String {
+        vars.iter()
+            .find(|v| v.name == name)
+            .map(|v| v.value.clone())
+            .unwrap_or_default()
+    }
+
+    #[test]
+    fn only_the_wanted_secret_is_read() {
+        let _guard = cache_lock();
+        seed("t516_used", "u");
+        seed("t516_unused", "x");
+        let settings = settings_with(vec![
+            rustconn_core::Variable::new_secret("t516_used", ""),
+            rustconn_core::Variable::new_secret("t516_unused", ""),
+        ]);
+        let wanted = std::collections::BTreeSet::from(["t516_used".to_string()]);
+        let vars = resolve_global_variables_for(&settings, &wanted);
+        assert_eq!(value_of(&vars, "t516_used"), "u");
+        assert_eq!(value_of(&vars, "t516_unused"), "");
+    }
+
+    #[test]
+    fn nothing_wanted_reads_no_secret() {
+        let _guard = cache_lock();
+        seed("t516_none", "x");
+        let settings = settings_with(vec![rustconn_core::Variable::new_secret("t516_none", "")]);
+        let vars = resolve_global_variables_for(&settings, &std::collections::BTreeSet::new());
+        assert_eq!(value_of(&vars, "t516_none"), "");
+    }
+
+    /// A secret whose value references another secret pulls that one in too,
+    /// because `VariableManager` expands the value; a cycle between two secrets
+    /// ends after one read each.
+    #[test]
+    fn a_reference_inside_a_secret_value_is_followed() {
+        let _guard = cache_lock();
+        seed("t516_outer", "pre-${t516_inner}");
+        seed("t516_inner", "in");
+        seed("t516_loop_a", "${t516_loop_b}");
+        seed("t516_loop_b", "${t516_loop_a}");
+        let settings = settings_with(vec![
+            rustconn_core::Variable::new_secret("t516_outer", ""),
+            rustconn_core::Variable::new_secret("t516_inner", ""),
+            rustconn_core::Variable::new_secret("t516_loop_a", ""),
+            rustconn_core::Variable::new_secret("t516_loop_b", ""),
+        ]);
+        let wanted =
+            std::collections::BTreeSet::from(["t516_outer".to_string(), "t516_loop_a".to_string()]);
+        let vars = resolve_global_variables_for(&settings, &wanted);
+        assert_eq!(value_of(&vars, "t516_inner"), "in");
+        assert_eq!(value_of(&vars, "t516_loop_b"), "${t516_loop_a}");
+    }
+
+    /// What a connect still has to read before it starts: a secret that is
+    /// wanted, empty, not cached and not just found missing. Once a read came
+    /// back empty the secret is not missing any more, so a start that waited for
+    /// the read does not wait again, and a second read does not reach the vault.
+    #[test]
+    fn missing_secrets_are_the_wanted_ones_nobody_has_tried() {
+        let _guard = cache_lock();
+        invalidate_global_secret_cache();
+        let settings = settings_with(vec![
+            rustconn_core::Variable::new_secret("t516_cold", ""),
+            rustconn_core::Variable::new_secret("t516_warm", ""),
+            rustconn_core::Variable::new_secret("t516_absent", ""),
+            rustconn_core::Variable::new_secret("t516_idle", ""),
+            rustconn_core::Variable::new("t516_plain", "v"),
+        ]);
+        seed("t516_warm", "w");
+        note_global_secret_miss("t516_absent");
+        let wanted: std::collections::BTreeSet<String> =
+            ["t516_cold", "t516_warm", "t516_absent", "t516_plain"]
+                .map(String::from)
+                .into();
+        let missing = missing_global_secrets(&settings, &wanted);
+        assert_eq!(
+            missing,
+            std::collections::BTreeSet::from(["t516_cold".to_string()])
+        );
+
+        // A saved variable set forgets the miss, so the next connect asks again.
+        invalidate_global_secret_cache();
+        assert!(missing_global_secrets(&settings, &wanted).contains("t516_absent"));
+    }
+
+    /// Unlocking the vault forgets the misses recorded while it was locked, so
+    /// the next connect asks again, and keeps the values already read.
+    #[test]
+    fn forgetting_misses_keeps_cached_values() {
+        let _guard = cache_lock();
+        invalidate_global_secret_cache();
+        let settings = settings_with(vec![
+            rustconn_core::Variable::new_secret("t516_locked", ""),
+            rustconn_core::Variable::new_secret("t516_read", ""),
+        ]);
+        seed("t516_read", "r");
+        note_global_secret_miss("t516_locked");
+        let wanted: std::collections::BTreeSet<String> =
+            ["t516_locked", "t516_read"].map(String::from).into();
+        assert!(missing_global_secrets(&settings, &wanted).is_empty());
+
+        forget_global_secret_misses();
+        assert_eq!(
+            missing_global_secrets(&settings, &wanted),
+            std::collections::BTreeSet::from(["t516_locked".to_string()])
+        );
+        assert_eq!(
+            cached_global_secret("t516_read")
+                .as_deref()
+                .map(String::as_str),
+            Some("r")
+        );
+    }
+
+    /// A prefetch limited to the names nobody reads yet keeps only those.
+    #[test]
+    fn a_restricted_prefetch_reads_only_the_given_names() {
+        let settings = settings_with(Vec::new());
+        let job =
+            GlobalSecretPrefetch::new(&settings, ["t516_a", "t516_b"].map(String::from).into())
+                .restricted_to(&std::collections::BTreeSet::from(["t516_b".to_string()]));
+        assert_eq!(
+            job.wanted,
+            std::collections::BTreeSet::from(["t516_b".to_string()])
+        );
+    }
+
+    /// A secret found missing is not read from the vault again: the resolve
+    /// leaves it empty without a lookup.
+    #[test]
+    fn a_secret_found_missing_is_not_looked_up_again() {
+        let _guard = cache_lock();
+        invalidate_global_secret_cache();
+        note_global_secret_miss("t516_gone");
+        let settings = settings_with(vec![rustconn_core::Variable::new_secret("t516_gone", "")]);
+        let wanted = std::collections::BTreeSet::from(["t516_gone".to_string()]);
+        let vars = resolve_global_variables_for(&settings, &wanted);
+        assert_eq!(value_of(&vars, "t516_gone"), "");
+    }
+
     // ── lookup_identity (issue #353) ─────────────────────────────────
 
     /// The reporter's Bitwarden case: the only root-search candidate used to be
@@ -4694,6 +5036,7 @@ mod tests {
     /// race another's stored key.
     #[test]
     fn store_hit_then_invalidate_is_a_miss() {
+        let _guard = cache_lock();
         let name = "p1_cache_lifecycle_var";
         let secret = zeroize::Zeroizing::new("top-secret-value".to_string());
 

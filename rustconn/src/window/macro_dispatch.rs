@@ -237,7 +237,16 @@ impl Dispatcher {
             (
                 connection_macros[index].clone(),
                 connection.clone(),
-                crate::state::resolve_global_variables(state_ref.settings()),
+                // Only the secrets the macro's own text references are read.
+                super::protocols::globals_for_texts(
+                    &state_ref,
+                    [connection_macros[index].command.as_str()],
+                    &connection
+                        .local_variables
+                        .values()
+                        .map(|v| Variable::new(&v.name, &v.value))
+                        .collect::<Vec<_>>(),
+                ),
                 problem,
             )
         };
