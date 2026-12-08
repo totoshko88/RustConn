@@ -1747,6 +1747,20 @@ fn reconnect_ssh_prepared(
         }
     };
 
+    // Re-arm automation: prepare_for_reconnect dropped the old session
+    // ("will be re-created by the caller"), and the caller is this respawn —
+    // without this a reconnected session loses its expect rules entirely.
+    let resolved_automation = resolve_automation_for_connection(state, &conn);
+    let global_variables = super::protocols::resolve_globals_with_ask(state, connection_id);
+    notebook.reattach_automation(session_id, &resolved_automation, &global_variables);
+
+    // Re-arm automation: prepare_for_reconnect dropped the old session
+    // ("will be re-created by the caller"), and the caller is this respawn —
+    // without this a reconnected session loses its expect rules entirely.
+    let resolved_automation = resolve_automation_for_connection(state, &conn);
+    let global_variables = super::protocols::resolve_globals_with_ask(state, connection_id);
+    notebook.reattach_automation(session_id, &resolved_automation, &global_variables);
+
     // An encrypted key the agent no longer holds (its lifetime ran out, or a
     // lock or suspend removed it) is unlocked again before ssh restarts.
     let targets = super::key_unlock::ssh_unlock_targets(state, &conn);
