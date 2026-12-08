@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 23:44-0500\n"
+"POT-Creation-Date: 2026-12-07 23:53-0500\n"
 "PO-Revision-Date: 2026-04-30 14:42+0800\n"
 "Last-Translator: GaaChun <zeonsinsang@163.com>\n"
 "Language-Team: Chinese(Simplified)\n"
@@ -31,7 +31,7 @@ msgstr ""
 #: rustconn/src/dialogs/terminal_search.rs:149
 #: rustconn/src/dialogs/terminal_search.rs:151
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:640
-#: rustconn/src/dialogs/widgets.rs:1140 rustconn/src/split_view/adapter.rs:1497
+#: rustconn/src/dialogs/widgets.rs:1140 rustconn/src/split_view/adapter.rs:1557
 #: rustconn/src/terminal/tab_menu.rs:744 rustconn/src/vault_ops.rs:65
 #: rustconn/src/window/mod.rs:591
 #: rustconn/src/window/network_tools/share.rs:260
@@ -72,7 +72,7 @@ msgstr "关闭"
 #: rustconn/src/embedded_rdp/autotype.rs:177 rustconn/src/script_runner.rs:868
 #: rustconn/src/session_group_window.rs:502
 #: rustconn/src/sidebar/saved_searches.rs:179
-#: rustconn/src/split_view/adapter.rs:1496
+#: rustconn/src/split_view/adapter.rs:1556
 #: rustconn/src/terminal/link_open.rs:326
 #: rustconn/src/terminal/safe_paste.rs:166
 #: rustconn/src/terminal/split_close.rs:112
@@ -553,7 +553,7 @@ msgstr "新建组"
 #: rustconn/src/dialogs/settings/ui_tab.rs:643
 #: rustconn/src/dialogs/settings/ui_tab.rs:973
 #: rustconn/src/dialogs/shortcuts.rs:196
-#: rustconn/src/split_view/adapter.rs:2155
+#: rustconn/src/split_view/adapter.rs:2216
 #: rustconn/src/split_view/bridge.rs:2464 rustconn/src/tray.rs:308
 #: rustconn/src/tray.rs:698 rustconn/src/window/ui.rs:139
 #: rustconn/src/window/ui.rs:274
@@ -607,7 +607,7 @@ msgstr "向右拆分"
 
 #: rustconn/src/dialogs/command_palette.rs:702
 #: rustconn/src/dialogs/shortcuts.rs:225 rustconn/src/sidebar_ui.rs:580
-#: rustconn/src/split_view/adapter.rs:212
+#: rustconn/src/split_view/adapter.rs:216
 #: rustconn/src/terminal/split_close.rs:454
 #: rustconn/src/terminal/tab_menu.rs:1493
 msgid "Remove Split"
@@ -3184,7 +3184,8 @@ msgstr ""
 #: rustconn/src/dialogs/template.rs:1214
 #: rustconn/src/embedded_session_toolbar.rs:346
 #: rustconn/src/embedded_session_toolbar.rs:794
-#: rustconn/src/split_view/adapter.rs:1079
+#: rustconn/src/split_view/adapter.rs:272
+#: rustconn/src/split_view/adapter.rs:1120
 #: rustconn/src/terminal/tab_labels.rs:682
 #: rustconn/src/terminal/tab_labels.rs:990
 msgid "View Only"
@@ -6773,7 +6774,7 @@ msgid "Log Content"
 msgstr "日志内容"
 
 #: rustconn/src/dialogs/log_viewer.rs:354
-#: rustconn/src/split_view/adapter.rs:2223
+#: rustconn/src/split_view/adapter.rs:2284
 msgid "Loading…"
 msgstr "加载中…"
 
@@ -10207,17 +10208,17 @@ msgstr "上一个提示符"
 msgid "Next Prompt"
 msgstr "下一个提示符"
 
-#: rustconn/src/dialogs/shortcuts.rs:223 rustconn/src/split_view/adapter.rs:213
-#: rustconn/src/split_view/adapter.rs:1459
-#: rustconn/src/split_view/adapter.rs:1464
-#: rustconn/src/split_view/adapter.rs:2183
-#: rustconn/src/split_view/adapter.rs:2193
+#: rustconn/src/dialogs/shortcuts.rs:223 rustconn/src/split_view/adapter.rs:217
+#: rustconn/src/split_view/adapter.rs:1519
+#: rustconn/src/split_view/adapter.rs:1524
+#: rustconn/src/split_view/adapter.rs:2244
+#: rustconn/src/split_view/adapter.rs:2254
 msgid "Close Pane"
 msgstr "关闭窗格"
 
 #: rustconn/src/dialogs/shortcuts.rs:224 rustconn/src/sidebar_ui.rs:576
-#: rustconn/src/split_view/adapter.rs:206
-#: rustconn/src/split_view/adapter.rs:1428
+#: rustconn/src/split_view/adapter.rs:210
+#: rustconn/src/split_view/adapter.rs:1488
 msgid "Move to Own Tab"
 msgstr "移到独立标签页"
 
@@ -12049,7 +12050,7 @@ msgid "CMD (Admin)"
 msgstr "CMD（管理员）"
 
 #: rustconn/src/embedded_rdp/mod.rs:704 rustconn/src/embedded_vnc/ui.rs:89
-#: rustconn/src/split_view/adapter.rs:200 rustconn/src/terminal/config.rs:535
+#: rustconn/src/split_view/adapter.rs:204 rustconn/src/terminal/config.rs:535
 #: rustconn/src/terminal/session_lifecycle.rs:803
 #: rustconn/src/terminal/spawn.rs:196 rustconn/src/terminal/tab_menu.rs:1406
 msgid "Reconnect"
@@ -12686,13 +12687,13 @@ msgid "Show all tabs of this window side by side"
 msgstr "并排显示此窗口的所有标签页"
 
 #: rustconn/src/session_group_window.rs:313
-#: rustconn/src/split_view/adapter.rs:203
-#: rustconn/src/split_view/adapter.rs:1089
+#: rustconn/src/split_view/adapter.rs:207
+#: rustconn/src/split_view/adapter.rs:1130
 msgid "Broadcast"
 msgstr "广播"
 
 #: rustconn/src/session_group_window.rs:318
-#: rustconn/src/split_view/adapter.rs:1098
+#: rustconn/src/split_view/adapter.rs:1139
 msgid "Untick to keep this pane out of the keystroke broadcast"
 msgstr "取消勾选可将此窗格排除在按键广播之外"
 
@@ -12987,8 +12988,8 @@ msgstr "通过向导复制…"
 msgid "Open New Session"
 msgstr "打开新会话"
 
-#: rustconn/src/sidebar_ui.rs:586 rustconn/src/split_view/adapter.rs:209
-#: rustconn/src/split_view/adapter.rs:1447
+#: rustconn/src/sidebar_ui.rs:586 rustconn/src/split_view/adapter.rs:213
+#: rustconn/src/split_view/adapter.rs:1507
 #: rustconn/src/terminal/tab_menu.rs:1501
 msgid "Move to New Window"
 msgstr "移动到新窗口"
@@ -13173,56 +13174,57 @@ msgstr "无智能文件夹"
 msgid "Drag to move this session to another pane or tab"
 msgstr "拖动以将会话移动到其他面板或标签页"
 
-#: rustconn/src/split_view/adapter.rs:1076
+#: rustconn/src/split_view/adapter.rs:270
+#: rustconn/src/split_view/adapter.rs:1117
 msgid "Keyboard and pointer input are not sent to this session"
 msgstr "键盘和指针输入不会发送到此会话"
 
-#: rustconn/src/split_view/adapter.rs:1196
+#: rustconn/src/split_view/adapter.rs:1237
 msgid "Broadcast: {}"
 msgstr "广播：{}"
 
-#: rustconn/src/split_view/adapter.rs:1331
-#: rustconn/src/split_view/adapter.rs:1333
+#: rustconn/src/split_view/adapter.rs:1391
+#: rustconn/src/split_view/adapter.rs:1393
 msgid "Show pane actions"
 msgstr "显示面板操作"
 
-#: rustconn/src/split_view/adapter.rs:1422
+#: rustconn/src/split_view/adapter.rs:1482
 msgid "Remove this session from the split and show it in its own tab"
 msgstr "将此会话从拆分视图中移除，并在其独立标签页中显示"
 
-#: rustconn/src/split_view/adapter.rs:1440
+#: rustconn/src/split_view/adapter.rs:1500
 msgid "Move this session out of the split into its own window"
 msgstr "将此会话移出拆分视图至独立窗口"
 
-#: rustconn/src/split_view/adapter.rs:1491
+#: rustconn/src/split_view/adapter.rs:1551
 msgid "Close this pane?"
 msgstr "关闭此窗格？"
 
-#: rustconn/src/split_view/adapter.rs:1493
+#: rustconn/src/split_view/adapter.rs:1553
 msgid "The session in this pane will be disconnected and closed."
 msgstr "此窗格中的会话将断开连接并关闭。"
 
-#: rustconn/src/split_view/adapter.rs:1718
+#: rustconn/src/split_view/adapter.rs:1779
 msgid "Terminal pane"
 msgstr "终端面板"
 
-#: rustconn/src/split_view/adapter.rs:2114
+#: rustconn/src/split_view/adapter.rs:2175
 msgid "Empty Pane"
 msgstr "空面板"
 
-#: rustconn/src/split_view/adapter.rs:2115
+#: rustconn/src/split_view/adapter.rs:2176
 msgid "Select an existing tab to display in this pane"
 msgstr "选择一个现有标签页在此面板中显示"
 
-#: rustconn/src/split_view/adapter.rs:2125
+#: rustconn/src/split_view/adapter.rs:2186
 msgid "Select Tab…"
 msgstr "选择标签页…"
 
-#: rustconn/src/split_view/adapter.rs:2126
+#: rustconn/src/split_view/adapter.rs:2187
 msgid "Choose an open tab to display in this pane"
 msgstr "选择一个打开的标签页在此面板中显示"
 
-#: rustconn/src/split_view/adapter.rs:2156
+#: rustconn/src/split_view/adapter.rs:2217
 msgid "Open a new local shell in this pane"
 msgstr "在此面板中打开新的本地 Shell"
 

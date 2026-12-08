@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 23:44-0500\n"
+"POT-Creation-Date: 2026-12-07 23:53-0500\n"
 "PO-Revision-Date: 2026-06-14 09:46+0000\n"
 "Last-Translator: Albano Battistella\n"
 "Language-Team: Italian\n"
@@ -30,7 +30,7 @@ msgstr ""
 #: rustconn/src/dialogs/terminal_search.rs:149
 #: rustconn/src/dialogs/terminal_search.rs:151
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:640
-#: rustconn/src/dialogs/widgets.rs:1140 rustconn/src/split_view/adapter.rs:1497
+#: rustconn/src/dialogs/widgets.rs:1140 rustconn/src/split_view/adapter.rs:1557
 #: rustconn/src/terminal/tab_menu.rs:744 rustconn/src/vault_ops.rs:65
 #: rustconn/src/window/mod.rs:591
 #: rustconn/src/window/network_tools/share.rs:260
@@ -71,7 +71,7 @@ msgstr "Chiudi"
 #: rustconn/src/embedded_rdp/autotype.rs:177 rustconn/src/script_runner.rs:868
 #: rustconn/src/session_group_window.rs:502
 #: rustconn/src/sidebar/saved_searches.rs:179
-#: rustconn/src/split_view/adapter.rs:1496
+#: rustconn/src/split_view/adapter.rs:1556
 #: rustconn/src/terminal/link_open.rs:326
 #: rustconn/src/terminal/safe_paste.rs:166
 #: rustconn/src/terminal/split_close.rs:112
@@ -570,7 +570,7 @@ msgstr "Nuovo gruppo"
 #: rustconn/src/dialogs/settings/ui_tab.rs:643
 #: rustconn/src/dialogs/settings/ui_tab.rs:973
 #: rustconn/src/dialogs/shortcuts.rs:196
-#: rustconn/src/split_view/adapter.rs:2155
+#: rustconn/src/split_view/adapter.rs:2216
 #: rustconn/src/split_view/bridge.rs:2464 rustconn/src/tray.rs:308
 #: rustconn/src/tray.rs:698 rustconn/src/window/ui.rs:139
 #: rustconn/src/window/ui.rs:274
@@ -624,7 +624,7 @@ msgstr "Dividi a destra"
 
 #: rustconn/src/dialogs/command_palette.rs:702
 #: rustconn/src/dialogs/shortcuts.rs:225 rustconn/src/sidebar_ui.rs:580
-#: rustconn/src/split_view/adapter.rs:212
+#: rustconn/src/split_view/adapter.rs:216
 #: rustconn/src/terminal/split_close.rs:454
 #: rustconn/src/terminal/tab_menu.rs:1493
 msgid "Remove Split"
@@ -3294,7 +3294,8 @@ msgstr ""
 #: rustconn/src/dialogs/template.rs:1214
 #: rustconn/src/embedded_session_toolbar.rs:346
 #: rustconn/src/embedded_session_toolbar.rs:794
-#: rustconn/src/split_view/adapter.rs:1079
+#: rustconn/src/split_view/adapter.rs:272
+#: rustconn/src/split_view/adapter.rs:1120
 #: rustconn/src/terminal/tab_labels.rs:682
 #: rustconn/src/terminal/tab_labels.rs:990
 msgid "View Only"
@@ -7015,7 +7016,7 @@ msgid "Log Content"
 msgstr "Contenuto registro"
 
 #: rustconn/src/dialogs/log_viewer.rs:354
-#: rustconn/src/split_view/adapter.rs:2223
+#: rustconn/src/split_view/adapter.rs:2284
 msgid "Loading…"
 msgstr "Caricamento…"
 
@@ -9917,7 +9918,9 @@ msgstr "Componi i tasti morti in RustConn"
 msgid ""
 "Use when dead keys do nothing in terminals. Turns off IBus and Fcitx in "
 "RustConn."
-msgstr "Da usare quando i tasti morti non fanno nulla nei terminali. Disattiva IBus e Fcitx in RustConn."
+msgstr ""
+"Da usare quando i tasti morti non fanno nulla nei terminali. Disattiva IBus "
+"e Fcitx in RustConn."
 
 #: rustconn/src/dialogs/settings/terminal_tab.rs:524
 msgid "Custom command for the local shell tab"
@@ -10590,17 +10593,17 @@ msgstr "Prompt precedente"
 msgid "Next Prompt"
 msgstr "Prompt successivo"
 
-#: rustconn/src/dialogs/shortcuts.rs:223 rustconn/src/split_view/adapter.rs:213
-#: rustconn/src/split_view/adapter.rs:1459
-#: rustconn/src/split_view/adapter.rs:1464
-#: rustconn/src/split_view/adapter.rs:2183
-#: rustconn/src/split_view/adapter.rs:2193
+#: rustconn/src/dialogs/shortcuts.rs:223 rustconn/src/split_view/adapter.rs:217
+#: rustconn/src/split_view/adapter.rs:1519
+#: rustconn/src/split_view/adapter.rs:1524
+#: rustconn/src/split_view/adapter.rs:2244
+#: rustconn/src/split_view/adapter.rs:2254
 msgid "Close Pane"
 msgstr "Chiudi il pannello"
 
 #: rustconn/src/dialogs/shortcuts.rs:224 rustconn/src/sidebar_ui.rs:576
-#: rustconn/src/split_view/adapter.rs:206
-#: rustconn/src/split_view/adapter.rs:1428
+#: rustconn/src/split_view/adapter.rs:210
+#: rustconn/src/split_view/adapter.rs:1488
 msgid "Move to Own Tab"
 msgstr "Sposta in una scheda propria"
 
@@ -12514,7 +12517,7 @@ msgid "CMD (Admin)"
 msgstr "CMD (Admin)"
 
 #: rustconn/src/embedded_rdp/mod.rs:704 rustconn/src/embedded_vnc/ui.rs:89
-#: rustconn/src/split_view/adapter.rs:200 rustconn/src/terminal/config.rs:535
+#: rustconn/src/split_view/adapter.rs:204 rustconn/src/terminal/config.rs:535
 #: rustconn/src/terminal/session_lifecycle.rs:803
 #: rustconn/src/terminal/spawn.rs:196 rustconn/src/terminal/tab_menu.rs:1406
 msgid "Reconnect"
@@ -13164,13 +13167,13 @@ msgid "Show all tabs of this window side by side"
 msgstr "Mostra tutte le schede di questa finestra affiancate"
 
 #: rustconn/src/session_group_window.rs:313
-#: rustconn/src/split_view/adapter.rs:203
-#: rustconn/src/split_view/adapter.rs:1089
+#: rustconn/src/split_view/adapter.rs:207
+#: rustconn/src/split_view/adapter.rs:1130
 msgid "Broadcast"
 msgstr "Broadcast"
 
 #: rustconn/src/session_group_window.rs:318
-#: rustconn/src/split_view/adapter.rs:1098
+#: rustconn/src/split_view/adapter.rs:1139
 msgid "Untick to keep this pane out of the keystroke broadcast"
 msgstr ""
 "Deselezionare per escludere questo riquadro dalla trasmissione dei tasti"
@@ -13467,8 +13470,8 @@ msgstr "Duplica tramite procedura guidata…"
 msgid "Open New Session"
 msgstr "Apri nuova sessione"
 
-#: rustconn/src/sidebar_ui.rs:586 rustconn/src/split_view/adapter.rs:209
-#: rustconn/src/split_view/adapter.rs:1447
+#: rustconn/src/sidebar_ui.rs:586 rustconn/src/split_view/adapter.rs:213
+#: rustconn/src/split_view/adapter.rs:1507
 #: rustconn/src/terminal/tab_menu.rs:1501
 msgid "Move to New Window"
 msgstr "Sposta in una nuova finestra"
@@ -13653,58 +13656,59 @@ msgstr "Nessuna cartella intelligente"
 msgid "Drag to move this session to another pane or tab"
 msgstr "Trascina per spostare questa sessione in un altro pannello o scheda"
 
-#: rustconn/src/split_view/adapter.rs:1076
+#: rustconn/src/split_view/adapter.rs:270
+#: rustconn/src/split_view/adapter.rs:1117
 msgid "Keyboard and pointer input are not sent to this session"
 msgstr "L'input di tastiera e puntatore non viene inviato a questa sessione"
 
-#: rustconn/src/split_view/adapter.rs:1196
+#: rustconn/src/split_view/adapter.rs:1237
 msgid "Broadcast: {}"
 msgstr "Broadcast: {}"
 
-#: rustconn/src/split_view/adapter.rs:1331
-#: rustconn/src/split_view/adapter.rs:1333
+#: rustconn/src/split_view/adapter.rs:1391
+#: rustconn/src/split_view/adapter.rs:1393
 msgid "Show pane actions"
 msgstr "Mostra le azioni del pannello"
 
-#: rustconn/src/split_view/adapter.rs:1422
+#: rustconn/src/split_view/adapter.rs:1482
 msgid "Remove this session from the split and show it in its own tab"
 msgstr ""
 "Rimuovi questa sessione dalla vista divisa e mostrala in una scheda propria"
 
-#: rustconn/src/split_view/adapter.rs:1440
+#: rustconn/src/split_view/adapter.rs:1500
 msgid "Move this session out of the split into its own window"
 msgstr ""
 "Sposta questa sessione fuori dalla vista divisa in una finestra propria"
 
-#: rustconn/src/split_view/adapter.rs:1491
+#: rustconn/src/split_view/adapter.rs:1551
 msgid "Close this pane?"
 msgstr "Chiudere questo riquadro?"
 
-#: rustconn/src/split_view/adapter.rs:1493
+#: rustconn/src/split_view/adapter.rs:1553
 msgid "The session in this pane will be disconnected and closed."
 msgstr "La sessione in questo riquadro verrà disconnessa e chiusa."
 
-#: rustconn/src/split_view/adapter.rs:1718
+#: rustconn/src/split_view/adapter.rs:1779
 msgid "Terminal pane"
 msgstr "Pannello terminale"
 
-#: rustconn/src/split_view/adapter.rs:2114
+#: rustconn/src/split_view/adapter.rs:2175
 msgid "Empty Pane"
 msgstr "Pannello vuoto"
 
-#: rustconn/src/split_view/adapter.rs:2115
+#: rustconn/src/split_view/adapter.rs:2176
 msgid "Select an existing tab to display in this pane"
 msgstr "Seleziona una scheda esistente da visualizzare in questo pannello"
 
-#: rustconn/src/split_view/adapter.rs:2125
+#: rustconn/src/split_view/adapter.rs:2186
 msgid "Select Tab…"
 msgstr "Seleziona scheda…"
 
-#: rustconn/src/split_view/adapter.rs:2126
+#: rustconn/src/split_view/adapter.rs:2187
 msgid "Choose an open tab to display in this pane"
 msgstr "Scegli una scheda aperta da visualizzare in questo pannello"
 
-#: rustconn/src/split_view/adapter.rs:2156
+#: rustconn/src/split_view/adapter.rs:2217
 msgid "Open a new local shell in this pane"
 msgstr "Apri una nuova shell locale in questo pannello"
 
