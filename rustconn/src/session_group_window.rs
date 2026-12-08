@@ -1870,15 +1870,30 @@ mod tests {
         let asks = Rc::new(Cell::new(true));
         let (group, ended) = group_that_asks("GroupConnectedWindow", &asks);
         let a = add_member(&group, 1);
+        // `gtk_window_close` ignores a window that was never realized, so an
+        // unshown window would pass the "held" checks vacuously.
+        group.present();
 
         group.window().close();
         assert!(group.contains(a), "the window request is held");
         assert_eq!(ended.get(), 0);
         assert!(!group.closing.get());
+        assert!(
+            group.window().visible_dialog().is_some(),
+            "the question is shown"
+        );
 
-        // Confirmed: the answer sets `closing` and closes the window once.
-        group.closing.set(true);
-        group.window().close();
+        // Answered "Close Tab": the answer sets `closing` and closes the window
+        // once. A second `close()` here would only dismiss the question, since
+        // libadwaita's dialog host sees a window close first.
+        let dialog = group
+            .window()
+            .visible_dialog()
+            .and_downcast::<adw::AlertDialog>()
+            .expect("an alert dialog");
+        dialog.set_close_response("close");
+        assert!(dialog.close());
+        assert!(group.closing.get());
         assert_eq!(ended.get(), 1);
         assert!(!group.contains(a));
     }

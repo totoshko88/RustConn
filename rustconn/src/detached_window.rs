@@ -847,6 +847,29 @@ impl DetachedWindowRegistry {
 mod tests {
     use super::{close_needs_confirm, detached_window_title, header_visible};
 
+    /// Answers the question shown over `window` as a click on `response` does:
+    /// the dialog closes and its `response` signal carries `response`.
+    fn answer_question(window: &libadwaita::ApplicationWindow, response: &str) {
+        use libadwaita::prelude::*;
+        let dialog = window
+            .visible_dialog()
+            .and_downcast::<libadwaita::AlertDialog>()
+            .expect("a question is shown");
+        dialog.set_close_response(response);
+        assert!(dialog.close(), "the question can be closed");
+    }
+
+    /// Runs the main loop until `ready` holds, for at most two seconds.
+    fn pump_until(ready: impl Fn() -> bool) -> bool {
+        let context = gtk4::glib::MainContext::default();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        while !ready() && std::time::Instant::now() < deadline {
+            context.iteration(false);
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        ready()
+    }
+
     /// Only a close the user makes of a connected session asks: a move back
     /// into a tab, an application close and an answered question do not.
     #[test]
@@ -888,15 +911,17 @@ mod tests {
         assert!(!header_visible(true));
     }
 
-    /// A connected session's window is held on a user close and asks once; the
-    /// move back into a tab and the application's own close never ask, and each
-    /// ends the session only through the one close.
+    /// A connected session's window is held on a user close and asks; only the
+    /// answer "Close Tab" ends the session. The move back into a tab and the
+    /// application's own close never ask, and each ends the session only
+    /// through the one close.
     #[test]
     #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
     fn a_connected_detached_window_is_held_until_answered() {
         use super::{DetachedSessionWindow, DetachedWindowParams};
         use gtk4::prelude::*;
         use libadwaita as adw;
+        use libadwaita::prelude::AdwApplicationWindowExt;
         use std::cell::Cell;
         use std::rc::Rc;
         use uuid::Uuid;
@@ -909,7 +934,6 @@ mod tests {
             .flags(gtk4::gio::ApplicationFlags::NON_UNIQUE)
             .build();
         let _ = app.register(None::<&gtk4::gio::Cancellable>);
-        let content = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
         let make = |n: u128| {
             let params = DetachedWindowParams {
                 session_id: Uuid::from_u128(n),
@@ -917,7 +941,13 @@ mod tests {
                 title: "host",
                 protocol: "SSH",
             };
-            DetachedSessionWindow::new(&app, &params, &content)
+            // Each window gets its own content: a widget has one parent.
+            let content = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+            let window = DetachedSessionWindow::new(&app, &params, &content);
+            // `gtk_window_close` ignores a window that was never realized, so an
+            // unshown window would pass every "nothing ended" check vacuously.
+            window.present();
+            window
         };
         let asks = Rc::new(Cell::new(true));
         let ended = Rc::new(Cell::new(0));
@@ -928,19 +958,34 @@ mod tests {
             window.set_on_close(move |_| ended.set(ended.get() + 1));
         };
 
-        // User close: held, asking, nothing ended; a repeat opens no second dialog.
+        // User close: held, asking, nothing ended.
         let held = make(1);
         wire(&held);
         assert!(held.close_would_ask());
         held.request_close();
-        held.request_close();
         assert_eq!(ended.get(), 0);
         assert!(held.asking.get());
+        assert!(
+            held.window.visible_dialog().is_some(),
+            "the question is shown"
+        );
 
-        // The answer "Close" marks it confirmed; the next request ends it once.
-        held.confirmed.set(true);
+        // A second close while the question is up reaches libadwaita's dialog
+        // host first, which dismisses the question like Cancel: no second
+        // dialog, nothing ended.
         held.request_close();
-        assert_eq!(ended.get(), 1);
+        assert_eq!(ended.get(), 0);
+        assert!(!held.asking.get());
+        assert!(held.window.visible_dialog().is_none());
+
+        // Asked again and answered "Close Tab": it closes once, after the
+        // response signal has returned.
+        held.request_close();
+        answer_question(&held.window, "close");
+        assert!(
+            pump_until(|| ended.get() == 1),
+            "the answer ends the session"
+        );
 
         // Moving back into a tab ends nothing and asks nothing.
         let moving = make(2);
