@@ -287,13 +287,28 @@ impl AutomationSession {
     /// can hold a credential a moment after one was sent.
     fn visible_text(terminal: &Terminal) -> Zeroizing<String> {
         let row_count = terminal.row_count();
+        // VTE addresses text-range rows across the WHOLE buffer: the scrollback
+        // occupies the low rows, the live screen the high ones. Reading the
+        // fixed `0..row_count` therefore returned the oldest scrollback lines,
+        // and once kept reconnect history (`keep_history_on_reconnect`, on by
+        // default) pushed the screen past that fixed window the read never
+        // changed again — the content-change gate in `check_terminal_content`
+        // then skipped every match and a reconnected session's Expect rules
+        // silently died. Anchor the read to the viewport's top row instead, the
+        // same recipe `TerminalNotebook::get_terminal_text` uses: at the bottom
+        // of the buffer — where reconnects and arriving output keep it — that is
+        // the visible screen, and it follows the session as it scrolls.
+        let top = terminal
+            .vadjustment()
+            .map_or(0_i64, |adjustment| adjustment.value() as i64);
+        let start_row = top.max(0);
         Zeroizing::new(
             if let (Some(text), _) = terminal.text_range_format(
                 Format::Text,
-                0,             // start row
-                0,             // start col
-                row_count - 1, // end row (last visible row)
-                -1,            // end col (-1 = end of line)
+                start_row,             // start row (top of the viewport)
+                0,                     // start col
+                start_row + row_count, // end row
+                -1,                    // end col (-1 = end of line)
             ) {
                 // Colored prompts (Clink on cmd.exe, Oh My Zsh, …) leave ANSI
                 // escape sequences in the text layer; matching, the active-line

@@ -5,6 +5,11 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **Expect rules fire again in sessions that reconnect with kept scrollback** — the automation polled the terminal with `text_range_format(0..row_count)`, and VTE numbers those rows across the whole buffer: the scrollback occupies the low rows, the visible screen the high ones. With **Keep scrollback on reconnect** on (the default), a reconnected session's screen starts below row `row_count`, so the read returned the oldest kept lines, never changed again, and the content-change gate skipped every match — from the first reconnect whose kept history passed one screenful onward, no Expect rule (a login answer, sudo, a chat-app prompt) fired in that session until its tab was closed. The read is now anchored to the viewport's top row, the same recipe `TerminalNotebook::get_terminal_text` already used, which is the visible screen wherever the reconnect leaves the view. (`rustconn/src/automation.rs`)
+
 ## [0.27.3] - 2026-12-08
 
 ### Added
