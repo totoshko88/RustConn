@@ -260,13 +260,15 @@ impl TerminalNotebook {
     /// reconnect in [`Self::reattach_automation`], so the two cannot drift.
     /// `variables` must be the full set from
     /// `window::protocols::automation_variables`: rules whose response uses a
-    /// variable missing from it are dropped as undefined.
+    /// variable missing from it are dropped as undefined. `kept_history_rule`
+    /// is the reconnect rule below the scrollback a reconnect kept, if any.
     fn arm_automation(
         &self,
         session_id: Uuid,
         terminal: &Terminal,
         automation: Option<&AutomationConfig>,
         variables: &[rustconn_core::Variable],
+        kept_history_rule: Option<String>,
     ) {
         let Some(cfg) = automation.filter(|cfg| !cfg.expect_rules.is_empty()) else {
             return;
@@ -280,7 +282,7 @@ impl TerminalNotebook {
 
         let rules = prepare_rules_from_config(&cfg.expect_rules, &var_manager);
         if !rules.is_empty() {
-            let session = AutomationSession::new(terminal.clone(), rules);
+            let session = AutomationSession::new(terminal.clone(), rules, kept_history_rule);
             self.automation_sessions
                 .borrow_mut()
                 .insert(session_id, session);
@@ -291,7 +293,9 @@ impl TerminalNotebook {
     ///
     /// `prepare_for_reconnect` drops the old `AutomationSession`; the reconnect
     /// path calls this immediately before it spawns the new process. A previous
-    /// session for the id is replaced, which cancels its timer.
+    /// session for the id is replaced, which cancels its timer. When the
+    /// reconnect kept the scrollback, the rules match only below its reconnect
+    /// rule (see `kept_history_rules`).
     pub(crate) fn reattach_automation(
         &self,
         session_id: Uuid,
@@ -299,7 +303,14 @@ impl TerminalNotebook {
         variables: &[rustconn_core::Variable],
     ) {
         if let Some(terminal) = self.get_terminal(session_id) {
-            self.arm_automation(session_id, &terminal, Some(automation), variables);
+            let kept_history_rule = self.kept_history_rules.borrow().get(&session_id).cloned();
+            self.arm_automation(
+                session_id,
+                &terminal,
+                Some(automation),
+                variables,
+                kept_history_rule,
+            );
         }
     }
 
@@ -337,7 +348,8 @@ impl TerminalNotebook {
         // decided by the listener wired via `set_on_terminal_focus`.
         self.attach_focus_passthrough(&terminal);
 
-        self.arm_automation(session_id, &terminal, automation, global_variables);
+        // A new tab has no history above its first connection.
+        self.arm_automation(session_id, &terminal, automation, global_variables, None);
 
         // Apply user settings
         config::configure_terminal_with_settings(&terminal, settings);

@@ -43,6 +43,40 @@ fn cursor_line_text(terminal: &Terminal) -> Option<String> {
     })
 }
 
+/// The text of the session's current screen, found from the cursor: the rows
+/// from a screenful above the cursor row to a screenful below it.
+///
+/// This is what prompts are matched on — Expect rules, the SSH auth-failure
+/// and expired-login checks, the script runner's seed — wherever the view is
+/// scrolled.
+///
+/// VTE numbers rows across the whole buffer, scrollback included, and
+/// `cursor_position()` is in the same numbers as `text_range_format`, so a
+/// window around the cursor stays on the current screen in every case where
+/// the other two anchors leave it (measured on VTE 0.84.3). Rows from `0` are
+/// the oldest scrollback once a reconnect kept the previous history (issue
+/// #253), and rows VTE no longer keeps, which read as nothing, after `clear`
+/// dropped the scrollback (`ESC [3J`), after a `reset` that cleared it, or
+/// once the scrollback limit was reached. The scroll adjustment counts from
+/// the oldest row VTE still keeps, so it misses the screen in those three
+/// cases too, stays at 0 in a tab that was never shown, and follows the user
+/// reading further up.
+///
+/// Rows past the bottom of the screen do not exist and read as empty lines.
+/// When the cursor is above the screen's bottom row and there is scrollback,
+/// the window takes in as many rows of it as the cursor is above that row:
+/// after `clear`, the screen it cleared. The caller scrubs the result when the
+/// screen may hold a secret.
+pub(crate) fn screen_text(terminal: &Terminal) -> String {
+    let (_col, cursor_row) = terminal.cursor_position();
+    let row_count = terminal.row_count();
+    super::notebook_output::rows_text(
+        terminal,
+        (cursor_row - row_count + 1).max(0),
+        cursor_row + row_count - 1,
+    )
+}
+
 impl TerminalNotebook {
     /// Executes a key sequence on a terminal session
     ///
@@ -231,30 +265,15 @@ impl TerminalNotebook {
         }
     }
 
-    /// Gets the current terminal text content for prompt and banner detection.
+    /// Gets the session's current screen text for prompt and banner detection.
     ///
-    /// Reads the visible viewport. VTE addresses the whole scrollback and the
-    /// visible area in one coordinate system, so rows `0..row_count` are the
-    /// *oldest* scrollback lines as soon as anything has scrolled off — the
-    /// same trap the highlight overlay had to fix (issue #154). Anchoring to
-    /// the viewport keeps this correct now that a reconnect can start on a
-    /// non-empty buffer (issue #253).
+    /// The screen around the cursor, not the scrolled viewport; see
+    /// [`screen_text`] for why neither rows from `0` nor the scroll position
+    /// find the current output once the buffer has history.
     #[must_use]
     pub fn get_terminal_text(&self, session_id: Uuid) -> Option<String> {
-        self.get_terminal(session_id).map(|terminal| {
-            let row_count = terminal.row_count();
-            let col_count = terminal.column_count();
-            #[expect(
-                clippy::cast_possible_truncation,
-                reason = "adjustment value is a row index bounded by the scrollback size"
-            )]
-            let top = terminal
-                .vadjustment()
-                .map_or(0_i64, |adjustment| adjustment.value() as i64);
-            let (text, _len) =
-                terminal.text_range_format(vte4::Format::Text, top, 0, top + row_count, col_count);
-            text.map_or_else(String::new, |g| g.to_string())
-        })
+        self.get_terminal(session_id)
+            .map(|terminal| screen_text(&terminal))
     }
 
     /// Returns the text of the line under the cursor, for password-prompt detection.

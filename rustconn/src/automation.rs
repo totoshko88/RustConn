@@ -13,8 +13,8 @@ use gtk4::glib;
 use gtk4::glib::ControlFlow;
 use rustconn_core::automation::{ExpectEngine, ExpectRule};
 use uuid::Uuid;
+use vte4::Terminal;
 use vte4::prelude::*;
-use vte4::{Format, Terminal};
 use zeroize::{Zeroize, Zeroizing};
 
 /// How many times one credential-carrying rule may answer in a single session.
@@ -49,6 +49,58 @@ struct AnsweredPrompt {
     count: u32,
 }
 
+/// The scrollback an in-place reconnect kept above the new process's output.
+///
+/// The read starts a screenful above the cursor, so right after a reconnect
+/// it still shows the previous process's last screen, and with it the prompt
+/// a rule answered then, or the one the session died at. Matching that line would type the
+/// response before the new process asks for it: a password echoed on screen,
+/// or a command line on the remote shell. A re-armed session therefore reads
+/// only what lies below the reconnect rule.
+struct KeptHistory {
+    /// The reconnect rule as the terminal shows it; its time stamp makes it
+    /// this reconnect's own.
+    rule_line: String,
+    /// The cursor when the rules were armed.
+    armed_at: (i64, i64),
+    /// VTE has drawn the rule, so a read without it means it scrolled away.
+    drawn: bool,
+}
+
+impl KeptHistory {
+    /// The part of `content` the rules may match.
+    fn readable(&mut self, content: &str, cursor: (i64, i64)) -> Zeroizing<String> {
+        // The rule was fed before the new process started, so VTE draws it
+        // before anything that process prints, and drawing it moves the
+        // cursor. Until then the whole read is the previous process's.
+        self.drawn |= cursor != self.armed_at;
+        let (readable, found) = below_kept_history(content, &self.rule_line, self.drawn);
+        self.drawn |= found;
+        Zeroizing::new(readable.to_owned())
+    }
+}
+
+/// The lines of `content` below the last line that is `rule_line`, and whether
+/// there was one.
+///
+/// Without that line the whole read is returned once the rule has been
+/// `drawn` (it scrolled out of the read), and nothing before that.
+fn below_kept_history<'a>(content: &'a str, rule_line: &str, drawn: bool) -> (&'a str, bool) {
+    let mut below = None;
+    let mut offset = 0;
+    for line in content.split_inclusive('\n') {
+        offset += line.len();
+        if line.trim() == rule_line {
+            below = Some(offset);
+        }
+    }
+    match below {
+        Some(start) => (&content[start..], true),
+        None if drawn => (content, false),
+        None => ("", false),
+    }
+}
+
 /// Shared state for automation engine
 struct AutomationState {
     /// The expect engine that handles pattern matching and priority sorting
@@ -67,6 +119,8 @@ struct AutomationState {
     credential_rules: HashSet<Uuid>,
     /// Per-rule latch and fire tally, keyed by rule id.
     answered: HashMap<Uuid, AnsweredPrompt>,
+    /// Set when the rules were re-armed by a reconnect that kept the scrollback.
+    kept_history: Option<KeptHistory>,
 }
 
 impl Drop for AutomationState {
@@ -164,7 +218,13 @@ impl AutomationSession {
     /// Creates a new automation session from pre-resolved expect rules
     ///
     /// Rules should already have variable substitution applied to their responses.
-    pub(crate) fn new(terminal: Terminal, rules: Vec<PreparedExpectRule>) -> Self {
+    /// `kept_history_rule` is the reconnect rule fed below the scrollback an
+    /// in-place reconnect kept; the rules then match only below it.
+    pub(crate) fn new(
+        terminal: Terminal,
+        rules: Vec<PreparedExpectRule>,
+        kept_history_rule: Option<String>,
+    ) -> Self {
         tracing::info!("AutomationSession: Created with {} rules", rules.len());
         for rule in &rules {
             // The response is deliberately NOT logged, only its length: a rule
@@ -215,6 +275,11 @@ impl AutomationSession {
             poll_count: 0,
             credential_rules,
             answered: HashMap::new(),
+            kept_history: kept_history_rule.map(|rule_line| KeptHistory {
+                rule_line,
+                armed_at: terminal.cursor_position(),
+                drawn: false,
+            }),
         }));
 
         // Start polling timer to check terminal content. The source ID is kept
@@ -281,44 +346,22 @@ impl AutomationSession {
         result
     }
 
-    /// Reads the terminal's whole visible grid as text.
+    /// Reads the screen the session's prompt is on, as plain text.
+    ///
+    /// The screen around the cursor ([`crate::terminal::screen_text`]).
+    /// Reading rows from `0` returned the oldest scrollback once a reconnect
+    /// kept the history, so the read stopped changing and the content-change
+    /// gate in `check_terminal_content` skipped every match from then on.
     ///
     /// Scrubbed on drop: a terminal echoes what was typed into it, so the grid
     /// can hold a credential a moment after one was sent.
     fn visible_text(terminal: &Terminal) -> Zeroizing<String> {
-        let row_count = terminal.row_count();
-        // VTE addresses text-range rows across the WHOLE buffer: the scrollback
-        // occupies the low rows, the live screen the high ones. Reading the
-        // fixed `0..row_count` therefore returned the oldest scrollback lines,
-        // and once kept reconnect history (`keep_history_on_reconnect`, on by
-        // default) pushed the screen past that fixed window the read never
-        // changed again — the content-change gate in `check_terminal_content`
-        // then skipped every match and a reconnected session's Expect rules
-        // silently died. Anchor the read to the viewport's top row instead, the
-        // same recipe `TerminalNotebook::get_terminal_text` uses: at the bottom
-        // of the buffer — where reconnects and arriving output keep it — that is
-        // the visible screen, and it follows the session as it scrolls.
-        let top = terminal
-            .vadjustment()
-            .map_or(0_i64, |adjustment| adjustment.value() as i64);
-        let start_row = top.max(0);
-        Zeroizing::new(
-            if let (Some(text), _) = terminal.text_range_format(
-                Format::Text,
-                start_row,             // start row (top of the viewport)
-                0,                     // start col
-                start_row + row_count, // end row
-                -1,                    // end col (-1 = end of line)
-            ) {
-                // Colored prompts (Clink on cmd.exe, Oh My Zsh, …) leave ANSI
-                // escape sequences in the text layer; matching, the active-line
-                // latch and the Pattern Tester all run on plain text, so the
-                // escapes come out here, once.
-                rustconn_core::session::strip_ansi_escapes(&text)
-            } else {
-                String::new()
-            },
-        )
+        let text = Zeroizing::new(crate::terminal::screen_text(terminal));
+        // Colored prompts (Clink on cmd.exe, Oh My Zsh, …) leave ANSI escape
+        // sequences in the text layer; matching, the active-line latch and the
+        // Pattern Tester all run on plain text, so the escapes come out here,
+        // once.
+        Zeroizing::new(rustconn_core::session::strip_ansi_escapes(&text))
     }
 
     /// Index of the active prompt line: the last line with anything on it.
@@ -389,7 +432,10 @@ impl AutomationSession {
             return;
         }
 
-        let content = Self::visible_text(terminal);
+        let mut content = Self::visible_text(terminal);
+        if let Some(kept) = state_ref.kept_history.as_mut() {
+            content = kept.readable(&content, terminal.cursor_position());
+        }
 
         // Check if content changed
         let content_changed = content != state_ref.last_content;
@@ -760,6 +806,81 @@ mod tests {
             let grid = "[sudo] password for u:\n[0] 0:bash*  \"host\" 12:00\n";
             assert_eq!(AutomationSession::active_line_index(grid), Some(1));
             assert!(!AutomationSession::should_fire(false, 0, Some(1)));
+        }
+    }
+
+    /// A reconnect that kept the scrollback re-arms the rules below it.
+    mod kept_history {
+        use super::super::{KeptHistory, below_kept_history};
+
+        const RULE: &str = "── Reconnected at 2026-12-09 10:00:00 ──";
+
+        /// What the screen shows after a reconnect: the previous process's
+        /// last lines, its password prompt among them, then the rule.
+        const SCREEN: &str = "user@web's password:\nweb:~$ exit\n\n── Reconnected at 2026-12-09 10:00:00 ──\n⚡ Executing: ssh user@web\n\nuser@web's password:";
+
+        fn kept() -> KeptHistory {
+            KeptHistory {
+                rule_line: RULE.to_owned(),
+                armed_at: (12, 40),
+                drawn: false,
+            }
+        }
+
+        #[test]
+        fn only_the_lines_below_the_rule_are_read() {
+            let (readable, found) = below_kept_history(SCREEN, RULE, false);
+            assert!(found);
+            assert_eq!(
+                readable,
+                "⚡ Executing: ssh user@web\n\nuser@web's password:"
+            );
+        }
+
+        /// Before VTE draws the rule, the whole screen is the previous
+        /// process's; its prompt must not be answered.
+        #[test]
+        fn nothing_is_read_before_the_rule_is_drawn() {
+            let mut kept = kept();
+            let stale = "user@web's password:\nweb:~$ exit";
+            assert_eq!(kept.readable(stale, (12, 40)).as_str(), "");
+            assert!(!kept.drawn);
+        }
+
+        /// The rule has scrolled out of the read: everything left is new.
+        #[test]
+        fn a_rule_that_scrolled_away_leaves_the_whole_read() {
+            let mut kept = kept();
+            assert_eq!(
+                kept.readable(SCREEN, (0, 44)).as_str(),
+                "⚡ Executing: ssh user@web\n\nuser@web's password:"
+            );
+            let later = "line\n[sudo] password for user:";
+            assert_eq!(kept.readable(later, (29, 90)).as_str(), later);
+        }
+
+        /// VTE drew the rule and a screenful of new output in one pass, so the
+        /// first read never shows it; the cursor has moved, so it was drawn.
+        #[test]
+        fn a_moved_cursor_means_the_rule_was_drawn() {
+            let mut kept = kept();
+            let new_output = "motd\n[sudo] password for user:";
+            assert_eq!(kept.readable(new_output, (29, 70)).as_str(), new_output);
+        }
+
+        /// A rule of an earlier reconnect is part of the kept scrollback too.
+        #[test]
+        fn an_older_reconnect_rule_is_not_this_one() {
+            let older = "── Reconnected at 2026-12-09 09:00:00 ──\nuser@web's password:";
+            let mut kept = kept();
+            assert_eq!(kept.readable(older, (12, 40)).as_str(), "");
+        }
+
+        /// Two reconnects in one second draw the same rule; the newest wins.
+        #[test]
+        fn the_last_matching_rule_wins() {
+            let twice = format!("{RULE}\nold prompt:\n{RULE}\nnew");
+            assert_eq!(below_kept_history(&twice, RULE, false), ("new", true));
         }
     }
 
