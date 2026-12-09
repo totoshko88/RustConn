@@ -322,34 +322,23 @@ fn start_rdp_session_internal(
             let conn_for_history = conn.clone();
             drop(state_ref);
 
-            match rustconn_core::ssh_tunnel::create_tunnel(&params) {
-                Ok(mut tunnel) => {
+            // Raised off the GTK thread: the wait and the probe sleep, and one
+            // such connection froze the window for 32 s during "Connect All".
+            // The session starts from the callback.
+            let state = state.clone();
+            let notebook = notebook.clone();
+            let split_view = split_view.clone();
+            let sidebar = sidebar.clone();
+            let password = zeroize::Zeroizing::new(password.to_string());
+            let domain = domain.to_string();
+            super::protocols::raise_checked_tunnel_async(params, move |result| match result {
+                Ok(tunnel) => {
                     let local_port = tunnel.local_port();
                     tracing::info!(
                         %connection_id,
                         local_port,
                         "SSH tunnel established for RDP connection"
                     );
-                    // Wait for tunnel to accept connections
-                    if let Err(e) = rustconn_core::ssh_tunnel::wait_for_tunnel_ready(
-                        &mut tunnel,
-                        40,
-                        std::time::Duration::from_millis(250),
-                    ) {
-                        tracing::error!(%e, "SSH tunnel not ready for RDP");
-                        sidebar.update_connection_status(&connection_id.to_string(), "failed");
-                        return;
-                    }
-
-                    // Verify remote RDP port is reachable through the tunnel
-                    if let Err(e) = rustconn_core::ssh_tunnel::probe_tunnel_remote(
-                        &mut tunnel,
-                        std::time::Duration::from_secs(5),
-                    ) {
-                        tracing::error!(%e, "Remote RDP port unreachable through SSH tunnel");
-                        sidebar.update_connection_status(&connection_id.to_string(), "failed");
-                        return;
-                    }
 
                     // Record connection start in history
                     let history_entry_id = if let Ok(mut state_mut) = state.try_borrow_mut() {
@@ -361,58 +350,57 @@ fn start_rdp_session_internal(
                     // Dispatch to embedded or external
                     if rdp_config.client_mode == RdpClientMode::Embedded {
                         start_embedded_rdp_session(
-                            state,
-                            notebook,
-                            split_view,
-                            sidebar,
+                            &state,
+                            &notebook,
+                            &split_view,
+                            &sidebar,
                             connection_id,
                             &conn_name,
                             "127.0.0.1",
                             local_port,
                             &username,
-                            password,
-                            domain,
+                            &password,
+                            &domain,
                             window_mode,
                             &rdp_config,
                             history_entry_id,
                             Some(tunnel),
-                            observer.clone(),
+                            observer,
                         );
                     } else {
                         start_external_rdp_session(
-                            state,
-                            notebook,
-                            split_view,
-                            sidebar,
+                            &state,
+                            &notebook,
+                            &split_view,
+                            &sidebar,
                             connection_id,
                             &conn_name,
                             "127.0.0.1",
                             local_port,
                             &username,
-                            password,
-                            domain,
+                            &password,
+                            &domain,
                             &rdp_config,
                             history_entry_id,
                             Some(tunnel),
                         );
                     }
-                    return;
                 }
                 Err(e) => {
-                    tracing::error!(%connection_id, %e, "Failed to create SSH tunnel for RDP");
+                    tracing::error!(%connection_id, %e, "SSH tunnel for RDP failed");
                     sidebar.update_connection_status(&connection_id.to_string(), "failed");
                     super::session_start::report_connection_failure(
-                        state,
-                        notebook,
+                        &state,
+                        &notebook,
                         connection_id,
                         Some(&crate::i18n::i18n_f(
                             "SSH tunnel failed: {}",
                             &[&e.to_string()],
                         )),
                     );
-                    return;
                 }
-            }
+            });
+            return;
         }
         tracing::warn!(%connection_id, %jump_id, "Jump host connection not found");
         (host.clone(), port, None)
@@ -1639,52 +1627,115 @@ fn start_vnc_session_internal(
 
             drop(state_ref);
 
-            match rustconn_core::ssh_tunnel::create_tunnel(&params) {
-                Ok(mut tunnel) => {
+            // Raised off the GTK thread (see `raise_checked_tunnel_async`); the
+            // session starts from the callback.
+            let state = state.clone();
+            let notebook = notebook.clone();
+            let split_view = split_view.clone();
+            let sidebar = sidebar.clone();
+            let password = zeroize::Zeroizing::new(password.to_string());
+            super::protocols::raise_checked_tunnel_async(params, move |result| match result {
+                Ok(tunnel) => {
                     let local_port = tunnel.local_port();
                     tracing::info!(
                         %connection_id,
                         local_port,
                         "SSH tunnel established for VNC connection"
                     );
-                    // Wait for tunnel to accept connections
-                    if let Err(e) = rustconn_core::ssh_tunnel::wait_for_tunnel_ready(
-                        &mut tunnel,
-                        40,
-                        std::time::Duration::from_millis(250),
-                    ) {
-                        tracing::error!(%e, "SSH tunnel not ready for VNC");
-                        sidebar.update_connection_status(&connection_id.to_string(), "failed");
-                        return;
-                    }
-
-                    // Verify remote VNC port is reachable through the tunnel
-                    if let Err(e) = rustconn_core::ssh_tunnel::probe_tunnel_remote(
-                        &mut tunnel,
-                        std::time::Duration::from_secs(5),
-                    ) {
-                        tracing::error!(%e, "Remote VNC port unreachable through SSH tunnel");
-                        sidebar.update_connection_status(&connection_id.to_string(), "failed");
-                        return;
-                    }
-
-                    ("127.0.0.1".to_string(), local_port, Some(tunnel))
+                    finish_vnc_session(
+                        &state,
+                        &notebook,
+                        &split_view,
+                        &sidebar,
+                        connection_id,
+                        &password,
+                        VncLaunch {
+                            conn_name,
+                            vnc_config,
+                            window_mode,
+                            effective_host: "127.0.0.1".to_string(),
+                            effective_port: local_port,
+                            ssh_tunnel: Some(tunnel),
+                            observer,
+                        },
+                    );
                 }
                 Err(e) => {
-                    tracing::error!(%e, "Failed to create SSH tunnel for VNC");
+                    tracing::error!(%connection_id, %e, "SSH tunnel for VNC failed");
                     sidebar.update_connection_status(&connection_id.to_string(), "failed");
-                    return;
+                    super::session_start::report_connection_failure(
+                        &state,
+                        &notebook,
+                        connection_id,
+                        Some(&crate::i18n::i18n_f(
+                            "SSH tunnel failed: {}",
+                            &[&e.to_string()],
+                        )),
+                    );
                 }
-            }
-        } else {
-            tracing::warn!(%jump_id, "Jump host connection not found for VNC");
-            drop(state_ref);
-            (host, port, None)
+            });
+            return;
         }
+        tracing::warn!(%jump_id, "Jump host connection not found for VNC");
+        drop(state_ref);
+        (host, port, None)
     } else {
         drop(state_ref);
         (host, port, None)
     };
+
+    finish_vnc_session(
+        state,
+        notebook,
+        split_view,
+        sidebar,
+        connection_id,
+        password,
+        VncLaunch {
+            conn_name,
+            vnc_config,
+            window_mode,
+            effective_host,
+            effective_port,
+            ssh_tunnel,
+            observer,
+        },
+    );
+}
+
+/// What a VNC session needs once the address it connects to is final, which is
+/// the tunnel's local port when a bastion is in use.
+struct VncLaunch {
+    conn_name: String,
+    vnc_config: rustconn_core::models::VncConfig,
+    window_mode: rustconn_core::models::WindowMode,
+    effective_host: String,
+    effective_port: u16,
+    ssh_tunnel: Option<rustconn_core::ssh_tunnel::SshTunnel>,
+    observer: Option<super::types::SessionStartObserver>,
+}
+
+/// Opens the VNC session (external viewer or notebook tab) for `launch`.
+fn finish_vnc_session(
+    state: &SharedAppState,
+    notebook: &SharedNotebook,
+    split_view: &SharedSplitView,
+    sidebar: &SharedSidebar,
+    connection_id: Uuid,
+    password: &str,
+    launch: VncLaunch,
+) {
+    use rustconn_core::models::WindowMode;
+
+    let VncLaunch {
+        conn_name,
+        vnc_config,
+        window_mode,
+        effective_host,
+        effective_port,
+        ssh_tunnel,
+        observer,
+    } = launch;
 
     // Clone connection for history recording
     let conn_for_history = if let Ok(s) = state.try_borrow() {

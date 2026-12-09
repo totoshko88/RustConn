@@ -1440,6 +1440,40 @@ pub(super) fn record_reconnect_when_established(
     });
 }
 
+/// Raises the SSH tunnel for `params`, waits until its local port accepts
+/// connections and checks that the remote end answers, **off the GTK thread**,
+/// then hands the result to `on_done` back on it.
+///
+/// The wait polls with `std::thread::sleep` and the probe sleeps, connects and
+/// reads with a timeout. Done on the GTK thread, one RDP connection through a
+/// bastion froze the whole window for 32 s while "Connect All" was starting
+/// the rest of a group.
+pub(super) fn raise_checked_tunnel_async<F>(
+    params: rustconn_core::ssh_tunnel::SshTunnelParams,
+    on_done: F,
+) where
+    F: FnOnce(
+            Result<rustconn_core::ssh_tunnel::SshTunnel, rustconn_core::ssh_tunnel::SshTunnelError>,
+        ) + 'static,
+{
+    spawn_blocking_with_callback(
+        move || {
+            let mut tunnel = rustconn_core::ssh_tunnel::create_tunnel(&params)?;
+            rustconn_core::ssh_tunnel::wait_for_tunnel_ready(
+                &mut tunnel,
+                40,
+                std::time::Duration::from_millis(250),
+            )?;
+            rustconn_core::ssh_tunnel::probe_tunnel_remote(
+                &mut tunnel,
+                std::time::Duration::from_secs(5),
+            )?;
+            Ok(tunnel)
+        },
+        on_done,
+    );
+}
+
 /// Resolves the recursive jump host chain for a given connection and returns
 /// extra SSH args (`-J` or `-o ProxyCommand`) needed to reach it.
 ///
@@ -2048,11 +2082,6 @@ fn start_spice_connection_internal(
     connection_id: Uuid,
     conn: &rustconn_core::Connection,
 ) -> Option<Uuid> {
-    use rustconn_core::spice_client::{
-        SpiceClientConfig, build_spice_viewer_args, detect_spice_viewer,
-    };
-
-    let conn_name = conn.name.clone();
     let port = conn.port;
 
     // Get global variables for substitution (secret values resolved from vault),
@@ -2122,58 +2151,105 @@ fn start_spice_connection_internal(
 
             drop(state_ref);
 
-            match rustconn_core::ssh_tunnel::create_tunnel(&params) {
-                Ok(mut tunnel) => {
+            // Raised off the GTK thread; the viewer starts from the callback.
+            let state = state.clone();
+            let notebook = notebook.clone();
+            let sidebar = sidebar.clone();
+            let conn = conn.clone();
+            let spice_opts = spice_opts.clone();
+            raise_checked_tunnel_async(params, move |result| match result {
+                Ok(tunnel) => {
                     let local_port = tunnel.local_port();
                     tracing::info!(
                         %connection_id,
                         local_port,
                         "SSH tunnel established for SPICE connection"
                     );
-                    // Wait for tunnel to accept connections
-                    if let Err(e) = rustconn_core::ssh_tunnel::wait_for_tunnel_ready(
-                        &mut tunnel,
-                        40,
-                        std::time::Duration::from_millis(250),
-                    ) {
-                        tracing::error!(%e, "SSH tunnel not ready for SPICE");
-                        sidebar.update_connection_status(&connection_id.to_string(), "failed");
-                        return None;
-                    }
-
-                    // Verify remote SPICE port is reachable through the tunnel
-                    if let Err(e) = rustconn_core::ssh_tunnel::probe_tunnel_remote(
-                        &mut tunnel,
-                        std::time::Duration::from_secs(5),
-                    ) {
-                        tracing::error!(%e, "Remote SPICE port unreachable through SSH tunnel");
-                        sidebar.update_connection_status(&connection_id.to_string(), "failed");
-                        return None;
-                    }
-
-                    ("127.0.0.1".to_string(), local_port, Some(tunnel))
+                    launch_spice_connection(
+                        &state,
+                        &notebook,
+                        &sidebar,
+                        connection_id,
+                        &conn,
+                        spice_opts.as_ref(),
+                        "127.0.0.1",
+                        local_port,
+                        Some(tunnel),
+                    );
                 }
-                Err(e) => {
-                    tracing::error!(%e, "Failed to create SSH tunnel for SPICE");
+                Err(error) => {
+                    tracing::error!(%error, "SSH tunnel for SPICE failed");
                     sidebar.update_connection_status(&connection_id.to_string(), "failed");
-                    return None;
+                    if let Ok(mut state_mut) = state.try_borrow_mut() {
+                        state_mut.record_connection_attempt_failed(
+                            &conn,
+                            conn.username.as_deref(),
+                            &error.to_string(),
+                        );
+                    }
+                    super::session_start::report_connection_failure(
+                        &state,
+                        &notebook,
+                        connection_id,
+                        Some(&i18n_f(
+                            "Could not open the SSH tunnel: {}",
+                            &[&error.to_string()],
+                        )),
+                    );
                 }
-            }
-        } else {
-            // Reached either because no bastion resolved at any tier — the common
-            // case, and not worth a warning — or because one resolved to an id
-            // that is no longer in the connection list. The id is not available
-            // here now that resolution happens inside the condition; the resolver
-            // logs nothing either, so a deleted bastion shows up as a direct
-            // connection attempt. Acceptable while the editor cannot store a
-            // dangling reference, and the reason this is `debug` rather than
-            // `warn`: it fires on every SPICE connection without a bastion.
-            tracing::debug!(%connection_id, "No jump host in effect for SPICE");
-            (host, port, None)
+            });
+            return None;
         }
+        // Reached either because no bastion resolved at any tier — the common
+        // case, and not worth a warning — or because one resolved to an id
+        // that is no longer in the connection list. The id is not available
+        // here now that resolution happens inside the condition; the resolver
+        // logs nothing either, so a deleted bastion shows up as a direct
+        // connection attempt. Acceptable while the editor cannot store a
+        // dangling reference, and the reason this is `debug` rather than
+        // `warn`: it fires on every SPICE connection without a bastion.
+        tracing::debug!(%connection_id, "No jump host in effect for SPICE");
+        (host, port, None)
     } else {
         (host, port, None)
     };
+
+    launch_spice_connection(
+        state,
+        notebook,
+        sidebar,
+        connection_id,
+        conn,
+        spice_opts.as_ref(),
+        &effective_host,
+        effective_port,
+        ssh_tunnel,
+    );
+    None
+}
+
+/// Starts the SPICE viewer against the final address, which is the tunnel's
+/// local port when a bastion is in use.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "continuation of start_spice_connection_internal after the tunnel is up; bundling into a struct only restates the field list"
+)]
+fn launch_spice_connection(
+    state: &SharedAppState,
+    notebook: &SharedNotebook,
+    sidebar: &SharedSidebar,
+    connection_id: Uuid,
+    conn: &rustconn_core::Connection,
+    spice_opts: Option<&rustconn_core::models::SpiceConfig>,
+    effective_host: &str,
+    effective_port: u16,
+    ssh_tunnel: Option<rustconn_core::ssh_tunnel::SshTunnel>,
+) {
+    use rustconn_core::spice_client::{
+        SpiceClientConfig, build_spice_viewer_args, detect_spice_viewer,
+    };
+
+    let conn_name = conn.name.clone();
 
     // Issue #209: SPICE always renders in an external viewer (the embedded
     // client was removed in 0.18.0, so `uses_external_viewer()` is always true
@@ -2194,10 +2270,10 @@ fn start_spice_connection_internal(
             Some(&i18n("No SPICE viewer found. Install virt-viewer.")),
         );
         sidebar.update_connection_status(&connection_id.to_string(), "failed");
-        return None;
+        return;
     };
-    let mut config = SpiceClientConfig::new(&effective_host).with_port(effective_port);
-    if let Some(ref opts) = spice_opts {
+    let mut config = SpiceClientConfig::new(effective_host).with_port(effective_port);
+    if let Some(opts) = spice_opts {
         config = config.with_tls(opts.tls_enabled);
         if let Some(ca_path) = &opts.ca_cert_path {
             config = config.with_ca_cert(ca_path);
@@ -2308,7 +2384,6 @@ fn start_spice_connection_internal(
             drop(vv_file);
         }
     }
-    None
 }
 
 /// Applies a terminal session's highlight rules: the built-in rules (unless

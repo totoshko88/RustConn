@@ -305,6 +305,10 @@ pub struct SkippedBastion {
     pub fallback: rustconn_core::connection::jump_chain::BastionFallback,
 }
 
+/// Held by [`AppState::spawn_credential_resolution`] workers so that the vault
+/// reads of a bulk connect run one after another.
+static CREDENTIAL_RESOLVE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// Bundles the parameters needed for blocking credential resolution.
 ///
 /// This avoids `clippy::too_many_arguments` on `resolve_credentials_blocking`.
@@ -1040,6 +1044,18 @@ impl AppState {
         // Spawn blocking operation in background thread
         crate::utils::spawn_blocking_with_callback(
             move || {
+                // One vault read at a time. "Connect All" on a group starts one
+                // of these per connection, and each `keepassxc-cli` run pays the
+                // database's full KDF cost (memory and CPU). Run side by side
+                // they overrun the 10 s read budget, and every connection then
+                // reports the backend as unreadable. Taken here and not in
+                // `resolve_credentials_blocking`, which the GTK thread also
+                // calls and must never wait on a queue.
+                // ponytail: one lock for all backends; a fast backend queues
+                // behind a slow one. Key it by backend if that is ever felt.
+                let _one_at_a_time = CREDENTIAL_RESOLVE_LOCK
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
                 Self::resolve_credentials_blocking(CredentialResolutionContext {
                     connection,
                     groups,
