@@ -1,6 +1,6 @@
 # RustConn Architecture Guide
 
-**Version 0.27.4** | Last updated: December 2026
+**Version 0.27.5** | Last updated: December 2026
 
 This document describes the internal architecture of RustConn for contributors and maintainers.
 
