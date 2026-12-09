@@ -13,7 +13,6 @@ use serde::{Deserialize, Serialize};
 
 use super::gateway::GatewayConfig;
 use super::graphics::{GraphicsMode, GraphicsQuality};
-use super::multimonitor::MonitorLayout;
 use crate::models::{RdpClipboardDirection, RdpPerformanceMode};
 
 /// Shared folder configuration for RDP drive redirection
@@ -120,10 +119,6 @@ pub struct RdpClientConfig {
     /// RD Gateway configuration
     #[serde(default)]
     pub gateway: GatewayConfig,
-
-    /// Multi-monitor layout
-    #[serde(default)]
-    pub monitor_layout: MonitorLayout,
 
     /// Enable printer redirection
     #[serde(default)]
@@ -280,7 +275,6 @@ impl Default for RdpClientConfig {
             graphics_mode: GraphicsMode::default(),
             graphics_quality: GraphicsQuality::default(),
             gateway: GatewayConfig::default(),
-            monitor_layout: MonitorLayout::default(),
             printer_enabled: false,
             printers: Vec::new(),
             smartcard_enabled: false,
@@ -506,12 +500,6 @@ impl RdpClientConfig {
         self.remote_app.is_some()
     }
 
-    /// Returns whether multi-monitor is enabled
-    #[must_use]
-    pub fn is_multimonitor(&self) -> bool {
-        self.monitor_layout.is_multimonitor()
-    }
-
     /// Validates the configuration
     ///
     /// # Errors
@@ -570,7 +558,6 @@ impl PartialEq for RdpClientConfig {
             && self.graphics_mode == other.graphics_mode
             && self.graphics_quality == other.graphics_quality
             && self.gateway == other.gateway
-            && self.monitor_layout == other.monitor_layout
             && self.printer_enabled == other.printer_enabled
             && self.printers == other.printers
             && self.smartcard_enabled == other.smartcard_enabled

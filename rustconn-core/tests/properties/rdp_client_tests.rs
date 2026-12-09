@@ -137,7 +137,6 @@ fn arb_rdp_client_config() -> impl Strategy<Value = RdpClientConfig> {
                     graphics_mode: Default::default(),
                     graphics_quality: Default::default(),
                     gateway: Default::default(),
-                    monitor_layout: Default::default(),
                     printer_enabled: false,
                     printers: vec!["Office_LaserJet".to_owned(), "PDF".to_owned()],
                     smartcard_enabled: false,

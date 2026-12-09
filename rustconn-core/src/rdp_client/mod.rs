@@ -67,7 +67,6 @@ pub mod kerberos;
 pub mod keyboard_layout;
 #[cfg(feature = "rdp-embedded")]
 pub mod microphone;
-pub mod multimonitor;
 // Opt-in, explicit-consent downloader for Cisco's official OpenH264 binary.
 // Deliberately NOT gated behind `gfx-h264`: the GUI loader wiring in
 // `gfx_handler` needs it, but so does the headless `rustconn-cli` build (which
@@ -112,7 +111,6 @@ pub use kerberos::{
     kerberos_realm, kerberos_settings_for, normalize_kdc_url,
 };
 pub use keyboard_layout::{LAYOUT_US_ENGLISH, detect_keyboard_layout, xkb_name_to_klid};
-pub use multimonitor::{MonitorArrangement, MonitorDefinition, MonitorLayout};
 pub use quick_actions::{
     QUICK_ACTIONS, QuickAction, build_enter_sequence, build_hotkey_sequence, build_open_run_dialog,
     run_command_for,
