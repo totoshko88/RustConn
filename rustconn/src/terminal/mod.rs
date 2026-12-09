@@ -250,6 +250,9 @@ pub struct TerminalNotebook {
     tab_bar: adw::TabBar,
     /// The adw::TabOverview for grid view of all tabs
     tab_overview: adw::TabOverview,
+    /// The buttons at the end of the tab bar: whatever the window adds with
+    /// [`Self::prepend_tab_bar_action`], then Tab Overview.
+    tab_bar_actions: GtkBox,
     /// Map of session IDs to their TabPage
     sessions: Rc<RefCell<HashMap<Uuid, adw::TabPage>>>,
     /// Callback for when a page is closed (session_id, connection_id)
@@ -718,7 +721,9 @@ impl TerminalNotebook {
         overview_button.set_action_name(Some("win.tab-overview"));
         overview_button
             .update_property(&[gtk4::accessible::Property::Label(&i18n("Tab Overview"))]);
-        tab_bar.set_end_action_widget(Some(&overview_button));
+        let tab_bar_actions = GtkBox::new(Orientation::Horizontal, 0);
+        tab_bar_actions.append(&overview_button);
+        tab_bar.set_end_action_widget(Some(&tab_bar_actions));
 
         // Only add TabBar to container - TabView is hidden but still manages tabs
         container.append(&tab_bar);
@@ -739,6 +744,7 @@ impl TerminalNotebook {
             tab_view,
             tab_bar,
             tab_overview,
+            tab_bar_actions,
             sessions: Rc::new(RefCell::new(HashMap::new())),
             on_page_closed: Rc::new(RefCell::new(None)),
             on_session_shown: Rc::new(RefCell::new(None)),
@@ -1565,6 +1571,11 @@ impl TerminalNotebook {
     #[must_use]
     pub fn tab_bar(&self) -> &adw::TabBar {
         &self.tab_bar
+    }
+
+    /// Puts `widget` at the end of the tab bar, before the Tab Overview button.
+    pub(crate) fn prepend_tab_bar_action(&self, widget: &impl IsA<Widget>) {
+        self.tab_bar_actions.prepend(widget);
     }
 
     /// Returns the global split session colors map (session_id → color_index).

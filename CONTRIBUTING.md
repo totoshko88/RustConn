@@ -247,6 +247,14 @@ a translation may not reorder or drop one. Write characters directly rather than
 as `\u{...}` escapes; the escape survives extraction and reaches the user
 verbatim.
 
+When a code change adds a string, update the template with `bash po/update-pot.sh`
+and add the new `msgid` to the catalogues, then run the three gates. Keep the
+`po/` diff to those entries. A tool that regenerates every catalogue can rewrite
+hundreds of lines in each file (line wrapping, source references, header) for a
+few real strings; such a diff cannot be reviewed and hides what changed. Before
+you commit, check `git diff --stat po/`: if a catalogue changed far more than
+the strings you added, restore it and apply only the new entries.
+
 More detail in [`po/AGENTS.md`](po/AGENTS.md).
 
 ## Pull requests

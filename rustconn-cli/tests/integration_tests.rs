@@ -2357,6 +2357,39 @@ fn update_turns_a_switch_off_and_show_reports_it() {
 }
 
 #[test]
+fn rdp_view_only_is_set_by_add_and_turned_off_by_update() {
+    let temp_dir = TempDir::new().expect("Failed to create temp dir");
+    let dir = temp_dir.path();
+
+    let add = run_cli(
+        &[
+            "add",
+            "-n",
+            "Desk",
+            "-H",
+            "rdp.example.com",
+            "-P",
+            "rdp",
+            "--rdp-view-only",
+        ],
+        Some(dir),
+    );
+    assert!(add.status.success(), "{}", stderr_str(&add));
+    let value = show_json(dir, "Desk");
+    assert_eq!(value["protocol_config"]["view_only"], true);
+
+    let off = run_cli(&["update", "Desk", "--rdp-view-only", "false"], Some(dir));
+    assert!(off.status.success(), "{}", stderr_str(&off));
+    let value = show_json(dir, "Desk");
+    assert_eq!(value["protocol_config"]["view_only"], false);
+
+    let on = run_cli(&["update", "Desk", "--rdp-view-only"], Some(dir));
+    assert!(on.status.success(), "{}", stderr_str(&on));
+    let value = show_json(dir, "Desk");
+    assert_eq!(value["protocol_config"]["view_only"], true);
+}
+
+#[test]
 fn update_turns_ssh_switches_off() {
     let temp_dir = TempDir::new().expect("Failed to create temp dir");
     let dir = temp_dir.path();

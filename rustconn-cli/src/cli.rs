@@ -400,6 +400,11 @@ pub enum Commands {
         #[arg(long)]
         rdp_smart_sizing: bool,
 
+        /// Start the embedded RDP session in View Only mode (no keyboard/mouse input).
+        /// Has no effect on the external client
+        #[arg(long)]
+        rdp_view_only: bool,
+
         /// RDP keyboard layout override (Windows KLID, e.g. 0x00000409 for US)
         #[arg(long, value_name = "KLID")]
         keyboard_layout: Option<u32>,
@@ -1078,6 +1083,11 @@ pub enum Commands {
         /// Smart sizing for external RDP (scale screen to window). Bare flag enables; `false` disables.
         #[arg(long, value_name = "BOOL", num_args = 0..=1, default_missing_value = "true")]
         rdp_smart_sizing: Option<bool>,
+
+        /// RDP View Only mode for the embedded client (no keyboard/mouse input). Bare flag
+        /// enables; `false` gives input back. Has no effect on the external client
+        #[arg(long, value_name = "BOOL", num_args = 0..=1, default_missing_value = "true")]
+        rdp_view_only: Option<bool>,
 
         /// RDP keyboard layout override (Windows KLID, e.g. 0x00000409 for US)
         #[arg(long, value_name = "KLID")]

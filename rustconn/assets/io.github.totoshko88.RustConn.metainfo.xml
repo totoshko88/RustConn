@@ -118,6 +118,18 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.27.5" date="2026-12-09">
+      <url>https://github.com/totoshko88/RustConn/releases/tag/v0.27.5</url>
+      <description>
+        <p>Version 0.27.5 - connection details from the tab bar, a calmer Connect All:</p>
+        <ul>
+          <li>A Connection Details button on the tab bar shows the connection's host, port, username and other fields, each with a copy button.</li>
+          <li>Connect All on a group no longer opens a password-manager dialog for every connection, and asks once when the password manager cannot be read.</li>
+          <li>The window no longer freezes while a jump host tunnel for an RDP, VNC or SPICE connection comes up.</li>
+          <li>Settings that could not be saved, for example right after restoring a backup, are now reported.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.27.4" date="2026-12-09">
       <url>https://github.com/totoshko88/RustConn/releases/tag/v0.27.4</url>
       <description>

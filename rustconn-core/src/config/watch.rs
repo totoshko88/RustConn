@@ -277,8 +277,14 @@ mod tests {
         let watcher = ConfigWatcher::new(dir.path()).unwrap();
 
         std::fs::write(dir.path().join("groups.toml"), b"groups = []\n").unwrap();
-        // Let the event arrive without taking it.
-        std::thread::sleep(Duration::from_millis(300));
+        // Let the event arrive without taking it. Waited for rather than slept
+        // on: under the whole workspace's tests at once (release.sh), macOS
+        // FSEvents took longer than a fixed 300 ms, so nothing was pending and
+        // the second assertion failed.
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while watcher.pending.lock().unwrap().last_event.is_none() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(25));
+        }
 
         assert!(!watcher.take_changed(Duration::from_secs(60)));
         assert!(watcher.take_changed(Duration::ZERO));

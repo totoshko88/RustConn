@@ -6,7 +6,7 @@
 #
 
 Name:           rustconn
-Version:        0.27.4
+Version:        0.27.5
 Release:        0
 # rpmlint caps Summary at 79 characters (summary-too-long, badness 200); the
 # protocol list belongs in %%description, which has room for all of it. Kept in
@@ -395,6 +395,12 @@ done
 %{_datadir}/icons/hicolor/*/apps/io.github.totoshko88.RustConn.*
 
 %changelog
+* Wed Dec 09 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.5-0
+- Version bump to 0.27.5
+- Added: a Connection Details button on the tab bar opens a popover with the connection's host, port, address, username, password, SSH command and custom properties, each with a copy button (#521, requested by @thiagoojack); rustconn-cli add and update take --rdp-view-only
+- Fixed: Connect All on a group no longer opens a "Could not read the password" dialog per connection: vault reads run one after another and an unreadable backend asks once; the window no longer freezes while a jump host tunnel for RDP, VNC or SPICE comes up, and a tunnel that fails opens the failure tab; a Settings save that was refused (after restoring a backup) is reported instead of looking saved
+- Removed: the unused multi-monitor layout of the embedded RDP client
+- Dependencies: ecdsa 0.17.0 -> 0.17.1 (0.17.0 was yanked), hyper-util 0.1.21 -> 0.1.22 with system-configuration 0.7 -> 0.8, hybrid-array 0.4.15 -> 0.4.16, picky-asn1-der 0.5.8 -> 0.5.9, rand 0.10.4 -> 0.10.5; Flatpak sources and CLI downloads current; no advisories reported by cargo deny
 * Wed Dec 09 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.4-0
 - Version bump to 0.27.4
 - Added: a connection that fails to start opens a tab that names it, shows where it was going and why it failed, and offers Retry, so the reasons of Connect All stay readable after the toasts would have gone (#520)

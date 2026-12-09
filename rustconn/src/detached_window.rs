@@ -121,6 +121,9 @@ pub struct DetachedSessionWindow {
     /// The primary menu (F10). The window layer turns its `primary` flag off
     /// while keyboard passthrough is on, as the main window does with its own.
     menu_button: MenuButton,
+    /// The header bar, so the window layer can add its own buttons
+    /// ([`Self::pack_header_end`]).
+    header: adw::HeaderBar,
     /// Set while the window is closing because its session moved back into a
     /// tab, so the close handler skips teardown. Same distinction
     /// `parked_in_split` makes for tabs.
@@ -248,6 +251,7 @@ impl DetachedSessionWindow {
             disconnect_banner,
             attach_button,
             menu_button,
+            header,
             attaching: Rc::new(Cell::new(false)),
             presentation: Rc::new(RefCell::new(DetachPresentation::default())),
             on_attach: Rc::new(RefCell::new(None)),
@@ -413,6 +417,12 @@ impl DetachedSessionWindow {
     /// Updates the window and header bar title after a connection rename.
     pub fn set_session_title(&self, title: &str) {
         self.title_handles().apply(title);
+    }
+
+    /// Adds `widget` to the end of the header bar, before the widgets added
+    /// earlier (the primary menu stays rightmost).
+    pub fn pack_header_end(&self, widget: &impl IsA<gtk4::Widget>) {
+        self.header.pack_end(widget);
     }
 
     /// Clones out everything needed to retitle this window.

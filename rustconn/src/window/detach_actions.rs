@@ -850,24 +850,32 @@ fn wire_group_window(group: &Rc<SessionGroupWindow>, group_id: Uuid, handles: &D
         }),
     );
     install_group_window_tab_menu(group, handles);
-    // Copy Address follows this window's selected tab; the Copy submenu the tab
-    // menu shows targets the right-clicked tab's own connection. Both toast here.
+    // Copy Address and the Connection Details button follow this window's
+    // selected tab; the Copy submenu the tab menu shows targets the
+    // right-clicked tab's own connection. All of them toast here.
     let group_connection = Rc::downgrade(group);
     let notebook_for_copy = handles.notebook.clone();
+    let active_connection: Rc<dyn Fn() -> Option<Uuid>> = Rc::new(move || {
+        let session = group_connection.upgrade()?.selected_session()?;
+        notebook_for_copy
+            .upgrade()?
+            .get_session_info(session)
+            .map(|info| info.connection_id)
+    });
     super::copy_field_actions::install_copy_actions(
         group.window(),
         handles.state.clone(),
         Rc::new(crate::toast::ToastOverlay::from_overlay(
             group.toast_overlay().clone(),
         )),
-        Rc::new(move || {
-            let session = group_connection.upgrade()?.selected_session()?;
-            notebook_for_copy
-                .upgrade()?
-                .get_session_info(session)
-                .map(|info| info.connection_id)
-        }),
+        Rc::clone(&active_connection),
     );
+    group
+        .tab_bar()
+        .set_end_action_widget(Some(&super::connection_details::details_button(
+            handles.state.clone(),
+            active_connection,
+        )));
     // The theme picker acts on this window's selected tab, and by name only on
     // a tab this window hosts.
     let group_active = Rc::downgrade(group);
@@ -1246,17 +1254,23 @@ fn install_detached_window_actions(detached: &DetachedSessionWindow, handles: &D
     });
     window.add_action(&copy_action);
 
-    // The same connection-level copy as the main window's tab menu: the fixed
-    // session's connection is the only one this window can address.
+    // The same connection-level copy as the main window's tab menu, and its
+    // Connection Details button: the fixed session's connection is the only
+    // one this window can address.
     let connection_id = detached.connection_id();
+    let active_connection: Rc<dyn Fn() -> Option<Uuid>> = Rc::new(move || Some(connection_id));
     super::copy_field_actions::install_copy_actions(
         &window,
         handles.state.clone(),
         Rc::new(crate::toast::ToastOverlay::from_overlay(
             detached.toast_overlay().clone(),
         )),
-        Rc::new(move || Some(connection_id)),
+        Rc::clone(&active_connection),
     );
+    detached.pack_header_end(&super::connection_details::details_button(
+        handles.state.clone(),
+        active_connection,
+    ));
 
     let paste_action = gio::SimpleAction::new("paste", None);
     let notebook_paste = handles.notebook.clone();

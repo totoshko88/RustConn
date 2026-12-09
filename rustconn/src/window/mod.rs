@@ -8,6 +8,7 @@ mod batch_edit;
 mod clusters;
 mod command_env;
 mod connection_actions;
+mod connection_details;
 mod connection_dialogs;
 mod construct;
 pub(crate) mod copy_field_actions;

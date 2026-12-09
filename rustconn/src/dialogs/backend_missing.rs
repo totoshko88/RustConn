@@ -19,7 +19,18 @@ pub enum BackendMissingResponse {
     OpenSettings,
 }
 
+type Waiter = Box<dyn Fn(BackendMissingResponse)>;
+
+thread_local! {
+    /// Backends whose dialog is on screen, with everyone waiting on its answer.
+    static OPEN_DIALOGS: std::cell::RefCell<Vec<(rustconn_core::config::SecretBackendType, Vec<Waiter>)>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+}
+
 /// Shows the "backend could not be read" dialog, naming the backend.
+///
+/// At most one dialog per backend is open at a time. A call made while it is
+/// open does not present another; its `callback` receives the same answer.
 ///
 /// Presents an `AdwAlertDialog` offering to enter the password once or to open
 /// Settings.
@@ -43,6 +54,23 @@ pub fn show_backend_missing_dialog<F>(
 ) where
     F: Fn(BackendMissingResponse) + 'static,
 {
+    // A bulk connect (a whole group) fails every connection on the same backend
+    // at once. One dialog per backend answers them all: later callers join the
+    // open dialog's waiters instead of stacking their own.
+    let first = OPEN_DIALOGS.with(|open| {
+        let mut open = open.borrow_mut();
+        if let Some((_, waiters)) = open.iter_mut().find(|(b, _)| *b == backend) {
+            waiters.push(Box::new(callback));
+            false
+        } else {
+            open.push((backend, vec![Box::new(callback)]));
+            true
+        }
+    });
+    if !first {
+        return;
+    }
+
     let backend_name = crate::vault_ops::backend_display_name(backend);
     let heading = crate::i18n::i18n_f("Could not read the password from {}", &[&backend_name]);
     let body = crate::i18n::i18n_f(
@@ -59,10 +87,22 @@ pub fn show_backend_missing_dialog<F>(
     dialog.set_response_appearance("settings", adw::ResponseAppearance::Suggested);
 
     dialog.connect_response(None, move |_, response| {
-        if response == "settings" {
-            callback(BackendMissingResponse::OpenSettings);
+        let answer = if response == "settings" {
+            BackendMissingResponse::OpenSettings
         } else {
-            callback(BackendMissingResponse::EnterManually);
+            BackendMissingResponse::EnterManually
+        };
+        // Take the waiters out before calling any: a callback may start another
+        // connection that reaches this function again.
+        let waiters = OPEN_DIALOGS.with(|open| {
+            let mut open = open.borrow_mut();
+            open.iter()
+                .position(|(b, _)| *b == backend)
+                .map(|i| open.remove(i).1)
+                .unwrap_or_default()
+        });
+        for waiter in waiters {
+            waiter(answer);
         }
     });
 
