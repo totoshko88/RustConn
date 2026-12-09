@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.24.8\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 23:53-0500\n"
+"POT-Creation-Date: 2026-12-09 00:17-0500\n"
 "PO-Revision-Date: 2026-11-08 19:05+0000\n"
 "Last-Translator: Naim Shafiev\n"
 "Language-Team: Azerbaijani\n"
@@ -16,7 +16,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2412
+#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2417
 #: rustconn/src/dialogs/credential_transfer.rs:643
 #: rustconn/src/dialogs/credential_transfer.rs:652
 #: rustconn/src/dialogs/credential_transfer.rs:719
@@ -29,7 +29,7 @@ msgstr ""
 #: rustconn/src/dialogs/terminal_search.rs:149
 #: rustconn/src/dialogs/terminal_search.rs:151
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:640
-#: rustconn/src/dialogs/widgets.rs:1140 rustconn/src/split_view/adapter.rs:1557
+#: rustconn/src/dialogs/widgets.rs:1140 rustconn/src/split_view/adapter.rs:1560
 #: rustconn/src/terminal/tab_menu.rs:744 rustconn/src/vault_ops.rs:65
 #: rustconn/src/window/mod.rs:591
 #: rustconn/src/window/network_tools/share.rs:260
@@ -67,10 +67,10 @@ msgstr "Bağla"
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:571
 #: rustconn/src/dialogs/variable_setup.rs:85
 #: rustconn/src/dialogs/workspace.rs:237 rustconn/src/dialogs/workspace.rs:303
-#: rustconn/src/embedded_rdp/autotype.rs:177 rustconn/src/script_runner.rs:868
+#: rustconn/src/embedded_rdp/autotype.rs:177 rustconn/src/script_runner.rs:869
 #: rustconn/src/session_group_window.rs:502
 #: rustconn/src/sidebar/saved_searches.rs:179
-#: rustconn/src/split_view/adapter.rs:1556
+#: rustconn/src/split_view/adapter.rs:1559
 #: rustconn/src/terminal/link_open.rs:326
 #: rustconn/src/terminal/safe_paste.rs:166
 #: rustconn/src/terminal/split_close.rs:112
@@ -98,15 +98,15 @@ msgstr "Bağla"
 #: rustconn/src/window/remote_script.rs:541
 #: rustconn/src/window/remote_script.rs:741
 #: rustconn/src/window/remote_script.rs:1376
-#: rustconn/src/window/session_start.rs:1184
-#: rustconn/src/window/session_start.rs:1248
+#: rustconn/src/window/session_start.rs:1263
+#: rustconn/src/window/session_start.rs:1327
 #: rustconn/src/window/sessions.rs:335 rustconn/src/window/startup.rs:671
 #: rustconn/src/window/workspaces.rs:560
 msgid "Cancel"
 msgstr "Ləğv et"
 
-#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2590
-#: rustconn/src/script_runner.rs:923 rustconn/src/toast.rs:295
+#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2595
+#: rustconn/src/script_runner.rs:924 rustconn/src/toast.rs:295
 msgid "OK"
 msgstr "OK"
 
@@ -153,7 +153,7 @@ msgstr ""
 msgid "Settings"
 msgstr "Tənzimləmələr"
 
-#: rustconn/src/app.rs:1961
+#: rustconn/src/app.rs:1966
 msgid ""
 "{} is selected, but the system keyring is not accessible. Run: sudo snap "
 "connect rustconn:password-manager-service — or open Settings, then Secrets, "
@@ -163,7 +163,7 @@ msgstr ""
 "connect rustconn:password-manager-service — və ya Tənzimləmələri, sonra "
 "Sirlər bölməsini açıb başqa backend seçin."
 
-#: rustconn/src/app.rs:1966
+#: rustconn/src/app.rs:1971
 msgid ""
 "{} is selected, but it cannot store passwords yet: {}. Open Settings, then "
 "Secrets."
@@ -171,13 +171,13 @@ msgstr ""
 "{} seçilib, lakin hələ parolları saxlaya bilmir: {}. Tənzimləmələri, sonra "
 "Sirlər bölməsini açın."
 
-#: rustconn/src/app.rs:2383 rustconn/src/window/edit_actions.rs:1981
-#: rustconn/src/window/edit_actions.rs:2120
-#: rustconn/src/window/edit_actions.rs:2148
+#: rustconn/src/app.rs:2388 rustconn/src/window/edit_actions.rs:2000
+#: rustconn/src/window/edit_actions.rs:2149
+#: rustconn/src/window/edit_actions.rs:2188
 msgid "Failed to open URL: {}"
 msgstr "URL açıla bilmədi: {}"
 
-#: rustconn/src/app.rs:2408
+#: rustconn/src/app.rs:2413
 msgid ""
 "Quit RustConn, then run this in a terminal and reproduce the problem:\n"
 "\n"
@@ -196,15 +196,15 @@ msgstr ""
 "jurnala yazılmır, lakin jurnalda host adları, istifadəçi adları və fayl "
 "yolları olur. Paylaşmazdan əvvəl onu nəzərdən keçirin."
 
-#: rustconn/src/app.rs:2411 rustconn/src/dialogs/settings/mod.rs:410
+#: rustconn/src/app.rs:2416 rustconn/src/dialogs/settings/mod.rs:410
 msgid "Debug Logging"
 msgstr "Sazlama jurnalı"
 
-#: rustconn/src/app.rs:2413 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
+#: rustconn/src/app.rs:2418 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
 msgid "Copy Command"
 msgstr "Əmri kopyala"
 
-#: rustconn/src/app.rs:2429
+#: rustconn/src/app.rs:2434
 msgid ""
 "Modern connection manager for Linux with a GTK4/Wayland-native interface. "
 "Manage SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes, and Zero Trust "
@@ -214,31 +214,31 @@ msgstr ""
 "RDP, VNC, SPICE, Telnet, Serial, Kubernetes və Zero Trust bağlantılarını tək "
 "tətbiqdən idarə edin."
 
-#: rustconn/src/app.rs:2508
+#: rustconn/src/app.rs:2513
 msgid "User Guide"
 msgstr "İstifadəçi bələdçisi"
 
-#: rustconn/src/app.rs:2510
+#: rustconn/src/app.rs:2515
 msgid "Installation"
 msgstr "Quraşdırma"
 
-#: rustconn/src/app.rs:2514
+#: rustconn/src/app.rs:2519
 msgid "Releases"
 msgstr "Buraxılışlar"
 
-#: rustconn/src/app.rs:2518
+#: rustconn/src/app.rs:2523
 msgid "Changelog"
 msgstr "Dəyişikliklər"
 
-#: rustconn/src/app.rs:2528
+#: rustconn/src/app.rs:2533
 msgid "Special Thanks"
 msgstr "Xüsusi təşəkkür"
 
-#: rustconn/src/app.rs:2544
+#: rustconn/src/app.rs:2549
 msgid "Made in Ukraine"
 msgstr "Ukraynada hazırlanıb"
 
-#: rustconn/src/app.rs:2545
+#: rustconn/src/app.rs:2550
 msgid "All contributors and supporters"
 msgstr "Bütün töhfə verənlər və dəstəkçilər"
 
@@ -291,7 +291,7 @@ msgstr "{} — RustConn"
 #: rustconn/src/embedded_rdp/mod.rs:701 rustconn/src/embedded_rdp/mod.rs:2231
 #: rustconn/src/embedded_rdp/polling_handlers.rs:85
 #: rustconn/src/embedded_vnc/ui.rs:86
-#: rustconn/src/terminal/session_lifecycle.rs:768
+#: rustconn/src/terminal/session_lifecycle.rs:776
 #: rustconn/src/terminal/tab_labels.rs:665
 #: rustconn/src/terminal/tab_labels.rs:999
 msgid "Session disconnected"
@@ -318,8 +318,8 @@ msgstr "Klaviatura qısayolları"
 msgid "Help"
 msgstr "Kömək"
 
-#: rustconn/src/detached_window.rs:587 rustconn/src/tray.rs:330
-#: rustconn/src/tray.rs:705 rustconn/src/window/ui.rs:358
+#: rustconn/src/detached_window.rs:587 rustconn/src/tray.rs:334
+#: rustconn/src/tray.rs:714 rustconn/src/window/ui.rs:358
 msgid "About RustConn"
 msgstr "RustConn haqqında"
 
@@ -572,9 +572,9 @@ msgstr "Yeni qrup"
 #: rustconn/src/dialogs/settings/ui_tab.rs:643
 #: rustconn/src/dialogs/settings/ui_tab.rs:973
 #: rustconn/src/dialogs/shortcuts.rs:196
-#: rustconn/src/split_view/adapter.rs:2216
-#: rustconn/src/split_view/bridge.rs:2464 rustconn/src/tray.rs:308
-#: rustconn/src/tray.rs:698 rustconn/src/window/ui.rs:139
+#: rustconn/src/split_view/adapter.rs:2219
+#: rustconn/src/split_view/bridge.rs:2464 rustconn/src/tray.rs:312
+#: rustconn/src/tray.rs:707 rustconn/src/window/ui.rs:139
 #: rustconn/src/window/ui.rs:274
 msgid "Local Shell"
 msgstr "Lokal shell"
@@ -642,8 +642,8 @@ msgid "Join Shared Session…"
 msgstr "Paylaşılan sessiyaya qoşul…"
 
 #: rustconn/src/dialogs/command_palette.rs:706
-#: rustconn/src/dialogs/shortcuts.rs:215 rustconn/src/terminal/mod.rs:700
-#: rustconn/src/terminal/mod.rs:706
+#: rustconn/src/dialogs/shortcuts.rs:215 rustconn/src/terminal/mod.rs:714
+#: rustconn/src/terminal/mod.rs:720
 msgid "Tab Overview"
 msgstr "Tab icmalı"
 
@@ -6959,7 +6959,7 @@ msgid "Log Content"
 msgstr "Jurnal məzmunu"
 
 #: rustconn/src/dialogs/log_viewer.rs:354
-#: rustconn/src/split_view/adapter.rs:2284
+#: rustconn/src/split_view/adapter.rs:2287
 msgid "Loading…"
 msgstr "Yüklənir…"
 
@@ -7571,7 +7571,7 @@ msgstr "Bu, yazı fayllarını diskdən birdəfəlik siləcək."
 #: rustconn/src/dialogs/workspace.rs:304
 #: rustconn/src/sidebar/saved_searches.rs:265 rustconn/src/sidebar_ui.rs:700
 #: rustconn/src/smart_folder_ui.rs:416 rustconn/src/smart_folder_ui.rs:476
-#: rustconn/src/window/clusters.rs:631 rustconn/src/window/edit_actions.rs:591
+#: rustconn/src/window/clusters.rs:640 rustconn/src/window/edit_actions.rs:591
 #: rustconn/src/window/key_setup.rs:1023 rustconn/src/window/operations.rs:174
 #: rustconn/src/window/smart_folders.rs:173 rustconn/src/window/snippets.rs:451
 #: rustconn/src/window/snippets.rs:513 rustconn/src/window/templates.rs:151
@@ -7620,8 +7620,7 @@ msgstr "İdxal uğursuz oldu"
 
 #: rustconn/src/dialogs/recording.rs:828 rustconn/src/dialogs/recording.rs:840
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:307 rustconn/src/toast.rs:132
-#: rustconn/src/toast.rs:373 rustconn/src/toast.rs:403
-#: rustconn/src/window/clusters.rs:596
+#: rustconn/src/toast.rs:373 rustconn/src/window/clusters.rs:605
 #: rustconn/src/window/connection_dialogs.rs:939
 #: rustconn/src/window/edit_dialogs.rs:434
 #: rustconn/src/window/edit_dialogs.rs:538
@@ -10419,8 +10418,8 @@ msgstr "Bölünmüş görünüş"
 msgid "View"
 msgstr "Görünüş"
 
-#: rustconn/src/dialogs/shortcuts.rs:181 rustconn/src/tray.rs:337
-#: rustconn/src/tray.rs:711 rustconn/src/window/ui.rs:359
+#: rustconn/src/dialogs/shortcuts.rs:181 rustconn/src/tray.rs:341
+#: rustconn/src/tray.rs:720 rustconn/src/window/ui.rs:359
 msgid "Quit"
 msgstr "Çıx"
 
@@ -10501,16 +10500,16 @@ msgid "Next Prompt"
 msgstr "Növbəti sorğu"
 
 #: rustconn/src/dialogs/shortcuts.rs:223 rustconn/src/split_view/adapter.rs:217
-#: rustconn/src/split_view/adapter.rs:1519
-#: rustconn/src/split_view/adapter.rs:1524
-#: rustconn/src/split_view/adapter.rs:2244
-#: rustconn/src/split_view/adapter.rs:2254
+#: rustconn/src/split_view/adapter.rs:1522
+#: rustconn/src/split_view/adapter.rs:1527
+#: rustconn/src/split_view/adapter.rs:2247
+#: rustconn/src/split_view/adapter.rs:2257
 msgid "Close Pane"
 msgstr "Paneli bağla"
 
 #: rustconn/src/dialogs/shortcuts.rs:224 rustconn/src/sidebar_ui.rs:576
 #: rustconn/src/split_view/adapter.rs:210
-#: rustconn/src/split_view/adapter.rs:1488
+#: rustconn/src/split_view/adapter.rs:1491
 msgid "Move to Own Tab"
 msgstr "Ayrıca taba köçür"
 
@@ -12419,13 +12418,13 @@ msgstr "CMD (Admin)"
 
 #: rustconn/src/embedded_rdp/mod.rs:704 rustconn/src/embedded_vnc/ui.rs:89
 #: rustconn/src/split_view/adapter.rs:204 rustconn/src/terminal/config.rs:535
-#: rustconn/src/terminal/session_lifecycle.rs:803
+#: rustconn/src/terminal/session_lifecycle.rs:811
 #: rustconn/src/terminal/spawn.rs:196 rustconn/src/terminal/tab_menu.rs:1406
 msgid "Reconnect"
 msgstr "Yenidən qoşul"
 
 #: rustconn/src/embedded_rdp/mod.rs:706 rustconn/src/embedded_vnc/ui.rs:91
-#: rustconn/src/terminal/session_lifecycle.rs:805
+#: rustconn/src/terminal/session_lifecycle.rs:813
 #: rustconn/src/terminal/spawn.rs:198
 msgid "Reconnect to this session"
 msgstr "Bu sessiyaya yenidən qoşul"
@@ -12546,8 +12545,7 @@ msgstr "RDP sessiyası xarici pəncərədə işləyir"
 
 #: rustconn/src/embedded_rdp/ui.rs:178 rustconn/src/session/vnc.rs:354
 #: rustconn/src/sidebar/view.rs:903 rustconn/src/window/remote_script.rs:589
-#: rustconn/src/window/session_start.rs:536
-#: rustconn/src/window/session_start.rs:780
+#: rustconn/src/window/session_start.rs:32
 msgid "Connection failed"
 msgstr "Bağlantı alınmadı"
 
@@ -13005,20 +13003,20 @@ msgstr ""
 msgid "Script error: {}"
 msgstr "Skript xətası: {}"
 
-#: rustconn/src/script_runner.rs:869
+#: rustconn/src/script_runner.rs:870
 msgid "Continue"
 msgstr "Davam et"
 
-#: rustconn/src/script_runner.rs:1029
+#: rustconn/src/script_runner.rs:1030
 msgid "Could not start script “{}”: {}"
 msgstr "“{}” skriptini işə salmaq mümkün olmadı: {}"
 
-#: rustconn/src/script_runner.rs:1037
+#: rustconn/src/script_runner.rs:1038
 msgid "Auto-run script “{}” could not be loaded: {}"
 msgstr "“{}” avtomatik işə salınan skripti yükləmək mümkün olmadı: {}"
 
-#: rustconn/src/session/vnc.rs:581 rustconn/src/window/protocols.rs:1826
-#: rustconn/src/window/rdp_vnc.rs:1656
+#: rustconn/src/session/vnc.rs:581 rustconn/src/window/protocols.rs:1838
+#: rustconn/src/window/rdp_vnc.rs:1709
 msgid "No VNC viewer found. Install TigerVNC or Remmina."
 msgstr "VNC görüntüləyicisi tapılmadı. TigerVNC və ya Remmina quraşdırın."
 
@@ -13366,7 +13364,7 @@ msgid "Open New Session"
 msgstr "Yeni sessiya aç"
 
 #: rustconn/src/sidebar_ui.rs:586 rustconn/src/split_view/adapter.rs:213
-#: rustconn/src/split_view/adapter.rs:1507
+#: rustconn/src/split_view/adapter.rs:1510
 #: rustconn/src/terminal/tab_menu.rs:1501
 msgid "Move to New Window"
 msgstr "Yeni pəncərəyə köçür"
@@ -13560,48 +13558,48 @@ msgstr "Klaviatura və göstərici girişi bu sessiyaya göndərilmir"
 msgid "Broadcast: {}"
 msgstr "Yayım: {}"
 
-#: rustconn/src/split_view/adapter.rs:1391
-#: rustconn/src/split_view/adapter.rs:1393
+#: rustconn/src/split_view/adapter.rs:1394
+#: rustconn/src/split_view/adapter.rs:1396
 msgid "Show pane actions"
 msgstr "Panel əməliyyatlarını göstər"
 
-#: rustconn/src/split_view/adapter.rs:1482
+#: rustconn/src/split_view/adapter.rs:1485
 msgid "Remove this session from the split and show it in its own tab"
 msgstr "Bu sessiyanı bölünmüş görünüşdən çıxar və öz tabında göstər"
 
-#: rustconn/src/split_view/adapter.rs:1500
+#: rustconn/src/split_view/adapter.rs:1503
 msgid "Move this session out of the split into its own window"
 msgstr "Bu sessiyanı bölünmüş görünüşdən çıxarıb öz pəncərəsinə köçür"
 
-#: rustconn/src/split_view/adapter.rs:1551
+#: rustconn/src/split_view/adapter.rs:1554
 msgid "Close this pane?"
 msgstr "Bu paneli bağlamaq?"
 
-#: rustconn/src/split_view/adapter.rs:1553
+#: rustconn/src/split_view/adapter.rs:1556
 msgid "The session in this pane will be disconnected and closed."
 msgstr "Bu paneldəki sessiya ayrılacaq və bağlanacaq."
 
-#: rustconn/src/split_view/adapter.rs:1779
+#: rustconn/src/split_view/adapter.rs:1782
 msgid "Terminal pane"
 msgstr "Terminal paneli"
 
-#: rustconn/src/split_view/adapter.rs:2175
+#: rustconn/src/split_view/adapter.rs:2178
 msgid "Empty Pane"
 msgstr "Boş panel"
 
-#: rustconn/src/split_view/adapter.rs:2176
+#: rustconn/src/split_view/adapter.rs:2179
 msgid "Select an existing tab to display in this pane"
 msgstr "Bu paneldə göstərmək üçün mövcud tab seçin"
 
-#: rustconn/src/split_view/adapter.rs:2186
+#: rustconn/src/split_view/adapter.rs:2189
 msgid "Select Tab…"
 msgstr "Tab seç…"
 
-#: rustconn/src/split_view/adapter.rs:2187
+#: rustconn/src/split_view/adapter.rs:2190
 msgid "Choose an open tab to display in this pane"
 msgstr "Bu paneldə göstərmək üçün açıq tab seçin"
 
-#: rustconn/src/split_view/adapter.rs:2217
+#: rustconn/src/split_view/adapter.rs:2220
 msgid "Open a new local shell in this pane"
 msgstr "Bu paneldə yeni lokal shell aç"
 
@@ -13706,6 +13704,16 @@ msgstr "Göstərmək üçün tab seçin"
 msgid "Save Selection as Snippet…"
 msgstr "Seçimi fraqment kimi saxla…"
 
+#: rustconn/src/terminal/failure_tab.rs:86
+#: rustconn/src/terminal/failure_tab.rs:132
+msgid "Connection to ‘{}’ failed"
+msgstr "‘{}’ bağlantısı alınmadı"
+
+#: rustconn/src/terminal/failure_tab.rs:155
+#: rustconn/src/window/network_tools/remote_edit.rs:253
+msgid "Retry"
+msgstr "Yenidən cəhd et"
+
 #: rustconn/src/terminal/link_open.rs:309
 msgid "Link not opened: only plain http and https links can be opened"
 msgstr "Keçid açılmadı: yalnız adi http və https keçidləri açıla bilər"
@@ -13714,11 +13722,11 @@ msgstr "Keçid açılmadı: yalnız adi http və https keçidləri açıla bilə
 msgid "Open link?"
 msgstr "Keçid açılsın?"
 
-#: rustconn/src/terminal/mod.rs:719 rustconn/src/terminal/tab_lifecycle.rs:35
+#: rustconn/src/terminal/mod.rs:733 rustconn/src/terminal/tab_lifecycle.rs:35
 msgid "Welcome"
 msgstr "Xoş gəldiniz"
 
-#: rustconn/src/terminal/notebook_output.rs:150
+#: rustconn/src/terminal/notebook_output.rs:153
 msgid "Output filter '{}' is not installed; session output is not filtered"
 msgstr ""
 "Çıxış süzgəci '{}' quraşdırılmayıb; sessiya çıxışı süzgəcdən keçirilmir"
@@ -13788,40 +13796,40 @@ msgid "Press Enter again to reconnect"
 msgstr "Yenidən qoşulmaq üçün Enter düyməsini bir daha basın"
 
 #: rustconn/src/terminal/session_lifecycle.rs:331
-#: rustconn/src/terminal/session_lifecycle.rs:792
+#: rustconn/src/terminal/session_lifecycle.rs:800
 msgid "Press R to reconnect, Q to close"
 msgstr "Yenidən qoşulmaq üçün R, bağlamaq üçün Q düyməsini basın"
 
-#: rustconn/src/terminal/session_lifecycle.rs:536
+#: rustconn/src/terminal/session_lifecycle.rs:539
 msgid "Reconnected at {}"
 msgstr "{} vaxtında yenidən qoşuldu"
 
-#: rustconn/src/terminal/session_lifecycle.rs:778
+#: rustconn/src/terminal/session_lifecycle.rs:786
 msgid ""
 "Press R to reconnect, Q to close, or Enter twice for the suggested action"
 msgstr ""
 "Yenidən qoşulmaq üçün R, bağlamaq üçün Q, təklif olunan əməl üçün isə iki "
 "dəfə Enter düyməsini basın"
 
-#: rustconn/src/terminal/session_lifecycle.rs:797
-#: rustconn/src/terminal/session_lifecycle.rs:952
+#: rustconn/src/terminal/session_lifecycle.rs:805
+#: rustconn/src/terminal/session_lifecycle.rs:960
 msgid "Auto-reconnecting…"
 msgstr "Avtomatik yenidən qoşulur…"
 
-#: rustconn/src/terminal/session_lifecycle.rs:992
-#: rustconn/src/terminal/session_lifecycle.rs:1002
+#: rustconn/src/terminal/session_lifecycle.rs:1000
+#: rustconn/src/terminal/session_lifecycle.rs:1010
 msgid "Auto-reconnecting (attempt {}/{})"
 msgstr "Avtomatik yenidən qoşulur (cəhd {}/{})"
 
-#: rustconn/src/terminal/session_lifecycle.rs:1170
+#: rustconn/src/terminal/session_lifecycle.rs:1178
 msgid "Sign-in expired"
 msgstr "Girişin vaxtı bitdi"
 
-#: rustconn/src/terminal/session_lifecycle.rs:1179
+#: rustconn/src/terminal/session_lifecycle.rs:1187
 msgid "Log In to {}"
 msgstr "{} üçün daxil ol"
 
-#: rustconn/src/terminal/session_lifecycle.rs:1183
+#: rustconn/src/terminal/session_lifecycle.rs:1191
 msgid "Run “{}” to sign in again in the browser"
 msgstr "Brauzerdə yenidən daxil olmaq üçün “{}” əmrini işə salın"
 
@@ -14055,42 +14063,37 @@ msgstr "Məlumat"
 msgid "Undo"
 msgstr "Geri al"
 
-#: rustconn/src/toast.rs:400
-#: rustconn/src/window/network_tools/remote_edit.rs:253
-msgid "Retry"
-msgstr "Yenidən cəhd et"
-
-#: rustconn/src/tray.rs:201 rustconn/src/window/sessions.rs:245
+#: rustconn/src/tray.rs:205 rustconn/src/window/sessions.rs:245
 msgid "{} active session(s)"
 msgstr "{} aktiv sessiya"
 
-#: rustconn/src/tray.rs:205
+#: rustconn/src/tray.rs:209
 msgid "No active sessions"
 msgstr "Aktiv sessiya yoxdur"
 
-#: rustconn/src/tray.rs:239 rustconn/src/tray.rs:619
+#: rustconn/src/tray.rs:243 rustconn/src/tray.rs:628
 msgid "Hide Window"
 msgstr "Pəncərəni gizlət"
 
-#: rustconn/src/tray.rs:241 rustconn/src/tray.rs:621
+#: rustconn/src/tray.rs:245 rustconn/src/tray.rs:630
 msgid "Show Window"
 msgstr "Pəncərəni göstər"
 
-#: rustconn/src/tray.rs:270 rustconn/src/tray.rs:638
+#: rustconn/src/tray.rs:274 rustconn/src/tray.rs:647
 #: rustconn/src/window/sorting.rs:170
 msgid "Favorites"
 msgstr "Seçilmişlər"
 
-#: rustconn/src/tray.rs:293 rustconn/src/tray.rs:657
+#: rustconn/src/tray.rs:297 rustconn/src/tray.rs:666
 msgid "Recent Connections"
 msgstr "Son bağlantılar"
 
-#: rustconn/src/tray.rs:301 rustconn/src/tray.rs:692
+#: rustconn/src/tray.rs:305 rustconn/src/tray.rs:701
 #: rustconn/src/window/ui.rs:273
 msgid "Quick Connect…"
 msgstr "Sürətli qoşulma…"
 
-#: rustconn/src/tray.rs:318 rustconn/src/tray.rs:677
+#: rustconn/src/tray.rs:322 rustconn/src/tray.rs:686
 msgid "{} Active Session(s)"
 msgstr "{} aktiv sessiya"
 
@@ -14098,7 +14101,7 @@ msgstr "{} aktiv sessiya"
 msgid "An internal error interrupted the operation"
 msgstr "Daxili xəta əməliyyatı dayandırdı"
 
-#: rustconn/src/vault_ops.rs:50 rustconn/src/window/settings_glue.rs:415
+#: rustconn/src/vault_ops.rs:50 rustconn/src/window/settings_glue.rs:419
 msgid "Passphrase Does Not Open the Portable File"
 msgstr "Parol ifadəsi portativ faylı açmır"
 
@@ -14196,7 +14199,7 @@ msgstr ""
 msgid "Save to This Computer"
 msgstr "Bu kompüterə saxla"
 
-#: rustconn/src/vault_ops.rs:2413
+#: rustconn/src/vault_ops.rs:2436
 msgid ""
 "SPA keys moved to the secret store. connections.toml.pre-spa-vault.bak still "
 "holds them. It is deleted after the first successful SPA connection"
@@ -14204,16 +14207,16 @@ msgstr ""
 "SPA açarları sirlər anbarına köçürüldü. connections.toml.pre-spa-vault.bak "
 "onları hələ də saxlayır. O, ilk uğurlu SPA bağlantısından sonra silinir"
 
-#: rustconn/src/vault_ops.rs:2421
+#: rustconn/src/vault_ops.rs:2444
 msgid ""
 "SPA keys could not be moved to the vault and stay in the connection file"
 msgstr "SPA açarları anbara köçürülə bilmədi və bağlantı faylında qaldı"
 
-#: rustconn/src/vault_ops.rs:2476
+#: rustconn/src/vault_ops.rs:2499
 msgid "Unused SPA keys could not be removed from the vault"
 msgstr "İstifadə olunmayan SPA açarları anbardan silinə bilmədi"
 
-#: rustconn/src/vault_ops.rs:2541
+#: rustconn/src/vault_ops.rs:2564
 msgid ""
 "SPA keys were not copied to the new connection; open it and enter them again"
 msgstr ""
@@ -14268,7 +14271,7 @@ msgstr "{} bağlantı yeniləndi"
 msgid "Error Creating Cluster"
 msgstr "Klaster yaradılarkən xəta"
 
-#: rustconn/src/window/clusters.rs:218 rustconn/src/window/clusters.rs:590
+#: rustconn/src/window/clusters.rs:218 rustconn/src/window/clusters.rs:599
 msgid "Failed to save cluster: {}"
 msgstr "Klaster saxlanıla bilmədi: {}"
 
@@ -14318,25 +14321,25 @@ msgstr ""
 msgid "Jump Host Unavailable"
 msgstr "Jump host əlçatan deyil"
 
-#: rustconn/src/window/clusters.rs:435 rustconn/src/window/rdp_vnc.rs:850
-#: rustconn/src/window/session_start.rs:1185
-#: rustconn/src/window/session_start.rs:1251
+#: rustconn/src/window/clusters.rs:435 rustconn/src/window/rdp_vnc.rs:892
+#: rustconn/src/window/session_start.rs:1264
+#: rustconn/src/window/session_start.rs:1330
 msgid "Connect Anyway"
 msgstr "Buna baxmayaraq qoşul"
 
-#: rustconn/src/window/clusters.rs:589
+#: rustconn/src/window/clusters.rs:598
 msgid "Error Updating Cluster"
 msgstr "Klaster yenilənərkən xəta"
 
-#: rustconn/src/window/clusters.rs:597
+#: rustconn/src/window/clusters.rs:606
 msgid "Could not access application state"
 msgstr "Tətbiqin vəziyyətinə giriş mümkün olmadı"
 
-#: rustconn/src/window/clusters.rs:626
+#: rustconn/src/window/clusters.rs:635
 msgid "Delete Cluster?"
 msgstr "Klaster silinsin?"
 
-#: rustconn/src/window/clusters.rs:628
+#: rustconn/src/window/clusters.rs:637
 msgid ""
 "Are you sure you want to delete the cluster '{}'?\n"
 "This will not delete the connections in the cluster."
@@ -14344,11 +14347,11 @@ msgstr ""
 "'{}' klasterini silmək istədiyinizə əminsiniz?\n"
 "Bu, klasterdəki bağlantıları silməyəcək."
 
-#: rustconn/src/window/clusters.rs:651
+#: rustconn/src/window/clusters.rs:660
 msgid "Error Deleting Cluster"
 msgstr "Klaster silinərkən xəta"
 
-#: rustconn/src/window/clusters.rs:652
+#: rustconn/src/window/clusters.rs:661
 msgid "Failed to delete cluster: {}"
 msgstr "Klaster silinə bilmədi: {}"
 
@@ -14612,12 +14615,6 @@ msgstr ""
 msgid "Vault entry not found for '{}'. You will be prompted for a password."
 msgstr "Anbar qeydi '{}' üçün tapılmadı. Sizdən parol tələb olunacaq."
 
-#: rustconn/src/window/credentials.rs:1079
-#: rustconn/src/window/credentials.rs:1315
-#: rustconn/src/window/edit_actions.rs:2582
-msgid "Connection failed. Host unreachable."
-msgstr "Qoşulma alınmadı. Host əlçatan deyil."
-
 #: rustconn/src/window/detach_actions.rs:86
 msgid "This session already has its own window."
 msgstr "Bu sessiyanın artıq öz pəncərəsi var."
@@ -14801,10 +14798,10 @@ msgstr "SOCKS relesi başladıla bilmədi: {}"
 
 #: rustconn/src/window/edit_actions.rs:1476
 #: rustconn/src/window/edit_actions.rs:1650
-#: rustconn/src/window/edit_actions.rs:1909
-#: rustconn/src/window/edit_actions.rs:2018
-#: rustconn/src/window/protocols.rs:1700 rustconn/src/window/protocols.rs:1769
-#: rustconn/src/window/protocols.rs:2780
+#: rustconn/src/window/edit_actions.rs:1918
+#: rustconn/src/window/edit_actions.rs:2049
+#: rustconn/src/window/protocols.rs:1705 rustconn/src/window/protocols.rs:1777
+#: rustconn/src/window/protocols.rs:2789
 msgid "Could not open the SSH tunnel: {}"
 msgstr "SSH tuneli açıla bilmədi: {}"
 
@@ -14883,11 +14880,11 @@ msgid "{} (tunnel)"
 msgstr "{} (tunel)"
 
 #: rustconn/src/window/edit_actions.rs:1787
-#: rustconn/src/window/edit_actions.rs:1949
+#: rustconn/src/window/edit_actions.rs:1964
 msgid "Could not open the page: {}"
 msgstr "Səhifə açıla bilmədi: {}"
 
-#: rustconn/src/window/edit_actions.rs:2043
+#: rustconn/src/window/edit_actions.rs:2073
 msgid ""
 "This browser can't use a proxy, so the page was not opened. Use a Chromium-"
 "based browser, Firefox or the embedded browser."
@@ -14895,12 +14892,12 @@ msgstr ""
 "Bu brauzer proksi istifadə edə bilmir, ona görə səhifə açılmadı. Chromium "
 "əsaslı brauzer, Firefox və ya daxili brauzerdən istifadə edin."
 
-#: rustconn/src/window/edit_actions.rs:2109
-#: rustconn/src/window/edit_actions.rs:2162
+#: rustconn/src/window/edit_actions.rs:2139
+#: rustconn/src/window/edit_actions.rs:2203
 msgid "Opened in browser"
 msgstr "Brauzerdə açıldı"
 
-#: rustconn/src/window/edit_actions.rs:2134
+#: rustconn/src/window/edit_actions.rs:2167
 msgid ""
 "No browser that can use a proxy was found, so the page was not opened. "
 "Install Chromium or Firefox, or use the embedded browser."
@@ -14908,27 +14905,27 @@ msgstr ""
 "Proksi istifadə edə bilən brauzer tapılmadı, ona görə səhifə açılmadı. "
 "Chromium və ya Firefox quraşdırın, ya da daxili brauzerdən istifadə edin."
 
-#: rustconn/src/window/edit_actions.rs:2315
+#: rustconn/src/window/edit_actions.rs:2356
 msgid "SSH agent not running. Run 'eval $(ssh-agent)' and retry."
 msgstr "SSH agent işləmir. 'eval $(ssh-agent)' icra edin və yenidən cəhd edin."
 
-#: rustconn/src/window/edit_actions.rs:2326
-#: rustconn/src/window/edit_actions.rs:2650
+#: rustconn/src/window/edit_actions.rs:2367
+#: rustconn/src/window/edit_actions.rs:2688
 msgid "Could not check whether the SSH agent holds the key. Opening mc anyway."
 msgstr ""
 "SSH agentin açarı saxlayıb-saxlamadığını yoxlamaq mümkün olmadı. Buna "
 "baxmayaraq mc açılır."
 
-#: rustconn/src/window/edit_actions.rs:2332
+#: rustconn/src/window/edit_actions.rs:2373
 msgid "SSH key not available"
 msgstr "SSH açarı əlçatan deyil"
 
-#: rustconn/src/window/edit_actions.rs:2353 rustconn/src/window/mc_launch.rs:62
+#: rustconn/src/window/edit_actions.rs:2394 rustconn/src/window/mc_launch.rs:62
 msgid "SFTP is only available for SSH connections."
 msgstr "SFTP yalnız SSH bağlantıları üçün mövcuddur."
 
-#: rustconn/src/window/edit_actions.rs:2382
-#: rustconn/src/window/edit_actions.rs:2695
+#: rustconn/src/window/edit_actions.rs:2423
+#: rustconn/src/window/edit_actions.rs:2733
 msgid ""
 "External file managers cannot access SSH agent in "
 "Flatpak.                          Enable \"SFTP via mc\" in Settings for "
@@ -14938,16 +14935,16 @@ msgstr ""
 "bilmir.                          Etibarlı giriş üçün Tənzimləmələrdə \"SFTP "
 "via mc\" funksiyasını aktivləşdirin."
 
-#: rustconn/src/window/edit_actions.rs:2398
-#: rustconn/src/window/edit_actions.rs:2713
+#: rustconn/src/window/edit_actions.rs:2439
+#: rustconn/src/window/edit_actions.rs:2751
 msgid "Jump host detected. Opening SFTP via mc instead of the file manager."
 msgstr "Jump host aşkarlandı. Fayl meneceri əvəzinə mc ilə SFTP açılır."
 
-#: rustconn/src/window/edit_actions.rs:2425
+#: rustconn/src/window/edit_actions.rs:2466
 msgid "Opening SFTP…"
 msgstr "SFTP açılır…"
 
-#: rustconn/src/window/edit_actions.rs:2476
+#: rustconn/src/window/edit_actions.rs:2517
 msgid "SSH agent not running — file manager may not authenticate."
 msgstr "SSH agent işləmir — fayl meneceri autentifikasiya edə bilməz."
 
@@ -16189,23 +16186,23 @@ msgstr "{} element köçürülə bilmədi:"
 msgid "Invalid variable: {}"
 msgstr "Yanlış dəyişən: {}"
 
-#: rustconn/src/window/protocols.rs:972
+#: rustconn/src/window/protocols.rs:976
 msgid "Could not launch external viewer ‘{}’: {}"
 msgstr "Xarici görüntüləyici ‘{}’ işə salına bilmədi: {}"
 
-#: rustconn/src/window/protocols.rs:1557
+#: rustconn/src/window/protocols.rs:1562
 msgid "Jump host unreachable, connecting through ‘{}’"
 msgstr "Keçid hostu əlçatmazdır, ‘{}’ vasitəsilə qoşulur"
 
-#: rustconn/src/window/protocols.rs:1564
+#: rustconn/src/window/protocols.rs:1569
 msgid "No jump host responded, trying ‘{}’"
 msgstr "Heç bir keçid hostu cavab vermədi, ‘{}’ sınanır"
 
-#: rustconn/src/window/protocols.rs:2181
+#: rustconn/src/window/protocols.rs:2194
 msgid "No SPICE viewer found. Install virt-viewer."
 msgstr "SPICE görüntüləyicisi tapılmadı. virt-viewer quraşdırın."
 
-#: rustconn/src/window/protocols.rs:2705
+#: rustconn/src/window/protocols.rs:2714
 msgid ""
 "evil-winrm was not found on this computer. Install it outside the Flatpak, "
 "from your distribution or with: gem install evil-winrm. It must be on the "
@@ -16217,7 +16214,7 @@ msgstr ""
 "giriş qabığınızın PATH-ında olmalıdır (yalnız ~/.bashrc-də deyil, ~/.profile-"
 "da təyin edin)."
 
-#: rustconn/src/window/protocols.rs:2708
+#: rustconn/src/window/protocols.rs:2717
 msgid ""
 "evil-winrm cannot run inside the Snap. Connect to Windows over SSH instead, "
 "or use the Flatpak or a distribution package of RustConn"
@@ -16226,7 +16223,7 @@ msgstr ""
 "qoşulun və ya RustConn-un Flatpak versiyasından ya da paylama paketindən "
 "istifadə edin"
 
-#: rustconn/src/window/protocols.rs:2711
+#: rustconn/src/window/protocols.rs:2720
 msgid ""
 "evil-winrm is not installed. Install your distribution's package, if it has "
 "one, or run: gem install --user-install evil-winrm. Add the bin folder of "
@@ -16240,23 +16237,23 @@ msgstr ""
 "qabığınızın PATH dəyişəninə əlavə edin. macOS-da sistem Ruby-si əvəzinə "
 "Homebrew Ruby-sindən (brew install ruby) istifadə edin."
 
-#: rustconn/src/window/protocols.rs:3166
+#: rustconn/src/window/protocols.rs:3175
 msgid "Invalid config: {}"
 msgstr "Yanlış konfiqurasiya: {}"
 
-#: rustconn/src/window/protocols.rs:3189
+#: rustconn/src/window/protocols.rs:3198
 msgid "{} requires '{}' CLI tool"
 msgstr "{} üçün ‘{}’ CLI aləti tələb olunur"
 
-#: rustconn/src/window/protocols.rs:3363
+#: rustconn/src/window/protocols.rs:3369
 msgid "Install picocom for Serial connections"
 msgstr "Serial bağlantıları üçün picocom quraşdırın"
 
-#: rustconn/src/window/protocols.rs:3547
+#: rustconn/src/window/protocols.rs:3553
 msgid "Install kubectl for Kubernetes connections"
 msgstr "Kubernetes bağlantıları üçün kubectl quraşdırın"
 
-#: rustconn/src/window/protocols.rs:3564
+#: rustconn/src/window/protocols.rs:3569
 msgid "Configure pod and container for Kubernetes"
 msgstr "Kubernetes üçün pod və konteyner konfiqurasiya edin"
 
@@ -16264,19 +16261,19 @@ msgstr "Kubernetes üçün pod və konteyner konfiqurasiya edin"
 msgid "Install mosh for MOSH connections"
 msgstr "MOSH bağlantıları üçün mosh quraşdırın"
 
-#: rustconn/src/window/protocols_ssh.rs:159
+#: rustconn/src/window/protocols_ssh.rs:158
 msgid "Warning: SSH agent socket {}: {}"
 msgstr "Xəbərdarlıq: SSH agent soketi {}: {}"
 
-#: rustconn/src/window/rdp_vnc.rs:404
+#: rustconn/src/window/rdp_vnc.rs:409
 msgid "SSH tunnel failed: {}"
 msgstr "SSH tuneli alınmadı: {}"
 
-#: rustconn/src/window/rdp_vnc.rs:846
+#: rustconn/src/window/rdp_vnc.rs:888
 msgid "Use Legacy RDP Security?"
 msgstr "Köhnə RDP təhlükəsizliyi istifadə edilsin?"
 
-#: rustconn/src/window/rdp_vnc.rs:848
+#: rustconn/src/window/rdp_vnc.rs:890
 msgid ""
 "This server only supports Standard RDP Security, which is weaker than TLS or "
 "Network Level Authentication. Continue with the external RDP client?"
@@ -16285,11 +16282,11 @@ msgstr ""
 "ya Şəbəkə Səviyyəli Autentifikasiyadan zəifdir. Xarici RDP klienti ilə davam "
 "edilsin?"
 
-#: rustconn/src/window/rdp_vnc.rs:879 rustconn/src/window/rdp_vnc.rs:1187
+#: rustconn/src/window/rdp_vnc.rs:921 rustconn/src/window/rdp_vnc.rs:1235
 msgid "Certificate changed"
 msgstr "Sertifikat dəyişdi"
 
-#: rustconn/src/window/rdp_vnc.rs:881 rustconn/src/window/rdp_vnc.rs:1189
+#: rustconn/src/window/rdp_vnc.rs:923 rustconn/src/window/rdp_vnc.rs:1237
 msgid "Accept new certificate"
 msgstr "Yeni sertifikatı qəbul et"
 
@@ -16690,33 +16687,29 @@ msgid_plural "{} connections from the saved session no longer exist"
 msgstr[0] "Saxlanmış sessiyadan {} bağlantı artıq mövcud deyil"
 msgstr[1] "Saxlanmış sessiyadan {} bağlantı artıq mövcud deyil"
 
-#: rustconn/src/window/session_start.rs:139 rustconn/src/window/startup.rs:97
+#: rustconn/src/window/session_start.rs:218 rustconn/src/window/startup.rs:97
 msgid "Already running in an external window"
 msgstr "Artıq xarici pəncərədə işləyir"
 
-#: rustconn/src/window/session_start.rs:405
-msgid "Connection to ‘{}’ failed"
-msgstr "‘{}’ bağlantısı alınmadı"
-
-#: rustconn/src/window/session_start.rs:1023
-#: rustconn/src/window/session_start.rs:1036
+#: rustconn/src/window/session_start.rs:1102
+#: rustconn/src/window/session_start.rs:1115
 msgid "Pre-connect task failed: {}"
 msgstr "Qoşulmadan əvvəlki tapşırıq alınmadı: {}"
 
-#: rustconn/src/window/session_start.rs:1067
+#: rustconn/src/window/session_start.rs:1146
 msgid "Port knock failed: {}"
 msgstr "Port knock alınmadı: {}"
 
-#: rustconn/src/window/session_start.rs:1085
-#: rustconn/src/window/session_start.rs:1130
+#: rustconn/src/window/session_start.rs:1164
+#: rustconn/src/window/session_start.rs:1209
 msgid "SPA failed: {}"
 msgstr "SPA alınmadı: {}"
 
-#: rustconn/src/window/session_start.rs:1170
+#: rustconn/src/window/session_start.rs:1249
 msgid "{} (via {})"
 msgstr "{} ({} vasitəsilə)"
 
-#: rustconn/src/window/session_start.rs:1176
+#: rustconn/src/window/session_start.rs:1255
 msgid ""
 "This connection no longer goes where it did.\n"
 "\n"
@@ -16740,15 +16733,15 @@ msgstr ""
 "Əgər bu dəyişikliyi siz etməmisinizsə, ləğv edin — qoşulma saxlanmış kimlik "
 "məlumatlarını başqa maşına göndərə bilər."
 
-#: rustconn/src/window/session_start.rs:1181
+#: rustconn/src/window/session_start.rs:1260
 msgid "Routing changed for “{}”"
 msgstr "“{}” üçün marşrut dəyişdi"
 
-#: rustconn/src/window/session_start.rs:1245
+#: rustconn/src/window/session_start.rs:1324
 msgid "Jump Host Unavailable for “{}”"
 msgstr "“{}” üçün jump host əlçatan deyil"
 
-#: rustconn/src/window/session_start.rs:1250
+#: rustconn/src/window/session_start.rs:1329
 msgid "Connect Directly"
 msgstr "Birbaşa qoşul"
 
@@ -16812,15 +16805,15 @@ msgstr "Göndəriləcək mətn…"
 msgid "Append newline (press Enter)"
 msgstr "Yeni sətir əlavə et (Enter basın)"
 
-#: rustconn/src/window/settings_glue.rs:199
+#: rustconn/src/window/settings_glue.rs:203
 msgid "Settings saved"
 msgstr "Tənzimləmələr saxlanıldı"
 
-#: rustconn/src/window/settings_glue.rs:236
+#: rustconn/src/window/settings_glue.rs:240
 msgid "Passphrase Not Saved on This Computer"
 msgstr "Parol ifadəsi bu kompüterdə saxlanılmadı"
 
-#: rustconn/src/window/settings_glue.rs:238
+#: rustconn/src/window/settings_glue.rs:242
 msgid ""
 "The passphrase could not be encrypted for local storage, so it is kept for "
 "this session only and you will be asked for it again after a restart. Choose "
@@ -16832,11 +16825,11 @@ msgstr ""
 "Əvəzinə \"System keyring\" seçin və ya RustConn-un öz məlumat qovluğuna yaza "
 "bildiyini yoxlayın."
 
-#: rustconn/src/window/settings_glue.rs:284
+#: rustconn/src/window/settings_glue.rs:288
 msgid "Credentials Not Saved to Keyring"
 msgstr "Kimlik məlumatları açar qovluğuna saxlanılmadı"
 
-#: rustconn/src/window/settings_glue.rs:286
+#: rustconn/src/window/settings_glue.rs:290
 msgid ""
 "The system keyring did not accept the credentials, so they are kept for this "
 "session only and will be gone after a restart. Check that your keyring "
@@ -16847,7 +16840,7 @@ msgstr ""
 "xidmətinizin işlədiyini və kilidinin açıq olduğunu yoxlayın, sonra "
 "tənzimləmələri yenidən saxlayın."
 
-#: rustconn/src/window/settings_glue.rs:417
+#: rustconn/src/window/settings_glue.rs:421
 msgid ""
 "The passphrase you saved does not decrypt the portable credential file, so "
 "none of the passwords in it can be read. Open Settings ▸ Secrets and enter "
@@ -17196,6 +17189,9 @@ msgstr "Bağlantı meneceri"
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:11
 msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
+
+#~ msgid "Connection failed. Host unreachable."
+#~ msgstr "Qoşulma alınmadı. Host əlçatan deyil."
 
 #~ msgid "Zoom Reset (100%)"
 #~ msgstr "Miqyası sıfırla (100%)"

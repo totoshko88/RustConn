@@ -856,7 +856,17 @@ Right-click a connection → **Check if Online** to probe whether the host is re
 
 ### Connect All in Folder
 
-Right-click a group in the sidebar → **Connect All** to open all connections in that group (including nested subgroups) simultaneously.
+Right-click a group in the sidebar → **Connect All** to open all connections in that group (including nested subgroups) simultaneously. A connection that fails to start gets its own failure tab (see [Connection Failure Tabs](#connection-failure-tabs)), so every reason stays readable once the batch is done.
+
+### Connection Failure Tabs
+
+When a connection fails before it has a session tab, RustConn opens a tab for the failure. This covers a failed port check, a jump host or SSH tunnel that does not come up, a missing client (no VNC or SPICE viewer, FreeRDP not installed), a first embedded RDP attempt that is refused, and a Web page that never loads. The tab shows the connection's name, where it was going (`user@host:port`, the URL or the device), and the reason the start gave. You can select the reason and copy it. **Retry** starts the connection again and closes the failure tab.
+
+- A connection has at most one failure tab. A failure on the next attempt replaces it, and the tab closes by itself when the connection opens a tab of its own.
+- A failure tab is not a session. It is not counted as an open session, it is not saved with a workspace, and it closes without the **Close Connected Tab?** question.
+- Sessions that already have a tab keep it when they fail, as before: an SSH or Telnet tab shows what the client printed and the Reconnect banner, and a VNC tab shows **Connection error**.
+- An RDP server that refuses the password gets no failure tab: RustConn asks for the password again instead.
+- The sidebar still marks a failed connection, and History still records the attempt.
 
 ### Auto-reconnect on Session Failure
 

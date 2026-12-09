@@ -149,6 +149,10 @@ impl TerminalNotebook {
 
     /// Fires the `on_tab_added` callback if set.
     pub(super) fn notify_tab_added(&self, session_id: Uuid, connection_id: Uuid) {
+        // The connection is trying again in a tab of its own, so the tab
+        // saying why it failed before has served (issue #520).
+        self.close_failure_tab(connection_id);
+
         // Cluster membership is resolved here rather than in each creation path
         // so that every protocol is covered, and before the callback so an
         // observer sees the tab already labelled with its cluster.

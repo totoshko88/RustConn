@@ -400,10 +400,16 @@ fn start_rdp_session_internal(
                 }
                 Err(e) => {
                     tracing::error!(%connection_id, %e, "Failed to create SSH tunnel for RDP");
-                    crate::toast::show_error_toast_on_active_window(&crate::i18n::i18n_f(
-                        "SSH tunnel failed: {}",
-                        &[&e.to_string()],
-                    ));
+                    sidebar.update_connection_status(&connection_id.to_string(), "failed");
+                    super::session_start::report_connection_failure(
+                        state,
+                        notebook,
+                        connection_id,
+                        Some(&crate::i18n::i18n_f(
+                            "SSH tunnel failed: {}",
+                            &[&e.to_string()],
+                        )),
+                    );
                     return;
                 }
             }
@@ -670,6 +676,15 @@ fn start_embedded_rdp_session(
     let state_for_callback = state.clone();
     let was_ever_connected = Rc::new(std::cell::Cell::new(false));
     let was_connected_clone = was_ever_connected.clone();
+    // A first attempt that fails gets a failure tab (issue #520). The widget
+    // reports the Error state first and the message right after it, which may
+    // instead ask for a password; the tab waits for both, in an idle callback.
+    let failed_before_connect = Rc::new(std::cell::Cell::new(false));
+    let failure_reason: Rc<RefCell<Option<String>>> = Rc::default();
+    let asks_again = Rc::new(std::cell::Cell::new(false));
+    let failed_before_connect_state = Rc::clone(&failed_before_connect);
+    let failure_reason_state = Rc::clone(&failure_reason);
+    let asks_again_state = Rc::clone(&asks_again);
     embedded_widget.connect_state_changed(move |rdp_state| match rdp_state {
         crate::embedded_rdp::RdpConnectionState::Disconnected => {
             notebook_for_state.stop_recording(session_id);
@@ -714,8 +729,23 @@ fn start_embedded_rdp_session(
                 // them.
                 crate::state::forget_cached_credentials(&state_for_callback, connection_id);
                 notebook_for_state.close_tab(session_id);
-                // Note: specific error toast is shown by connect_error callback.
-                // Only show generic fallback if on_error was not triggered.
+                failed_before_connect_state.set(true);
+                let state = state_for_callback.clone();
+                let notebook = notebook_for_state.clone();
+                let reason = Rc::clone(&failure_reason_state);
+                let asks_again = Rc::clone(&asks_again_state);
+                glib::idle_add_local_once(move || {
+                    if asks_again.get() {
+                        return;
+                    }
+                    let reason = reason.borrow_mut().take();
+                    super::session_start::report_connection_failure(
+                        &state,
+                        &notebook,
+                        connection_id,
+                        reason.as_deref(),
+                    );
+                });
             }
             sidebar_for_state.update_connection_status(&connection_id.to_string(), "failed");
         }
@@ -734,6 +764,7 @@ fn start_embedded_rdp_session(
         // Deferred to idle so the dialog is not opened from inside the
         // widget's own error dispatch.
         if crate::embedded_rdp::is_credentials_required_message(error_msg) {
+            asks_again.set(true);
             let state = state_for_error.clone();
             let notebook = notebook_for_error.clone();
             let split_view = split_view_for_error.clone();
@@ -763,8 +794,19 @@ fn start_embedded_rdp_session(
             .widget()
             .ancestor(gtk4::Window::static_type())
             .and_then(|w| w.downcast::<gtk4::Window>().ok());
-        if let Some(ref window) = window {
+        // A refused password on a first attempt asks for it again (below);
+        // the toast says why, and no failure tab is needed.
+        let asks_for_password = crate::embedded_rdp::is_invalid_credentials_message(error_msg)
+            && !was_connected_for_error.get()
+            && window.is_some();
+        if failed_before_connect.get() && !asks_for_password {
+            // The failure tab the Error state scheduled shows it.
+            *failure_reason.borrow_mut() = Some(error_msg.to_owned());
+        } else if let Some(ref window) = window {
             crate::toast::show_toast_on_window(window, error_msg, crate::toast::ToastType::Error);
+        }
+        if asks_for_password {
+            asks_again.set(true);
         }
         // The server refused the user name or password. Drop the cached copy,
         // which a session that once connected keeps, and ask for the password
@@ -1148,6 +1190,7 @@ fn spawn_external_rdp_attempt(
     // Early-failure callback: report the error and record the failed attempt.
     let on_early_failure = {
         let state = state.clone();
+        let notebook = notebook.clone();
         let conn_name = conn_name.clone();
         move |error: String| {
             tracing::error!(%error, connection = %conn_name, "RDP session failed shortly after start");
@@ -1155,7 +1198,12 @@ fn spawn_external_rdp_attempt(
             // launch may have been refused, so the retry reads the vault again
             // (issue #351).
             crate::state::forget_cached_credentials(&state, connection_id);
-            crate::toast::show_error_toast_on_active_window(&error);
+            super::session_start::report_connection_failure(
+                &state,
+                &notebook,
+                connection_id,
+                Some(&error),
+            );
             if let Some(entry_id) = history_entry_id
                 && let Ok(mut state_mut) = state.try_borrow_mut()
             {
@@ -1257,7 +1305,12 @@ fn spawn_external_rdp_attempt(
             }
             other => other.to_string(),
         };
-        crate::toast::show_error_toast_on_active_window(&message);
+        super::session_start::report_connection_failure(
+            &state,
+            &notebook,
+            connection_id,
+            Some(&message),
+        );
         if let Some(entry_id) = history_entry_id
             && let Ok(mut state_mut) = state.try_borrow_mut()
         {
@@ -1652,9 +1705,14 @@ fn start_vnc_session_internal(
             rustconn_core::protocol::resolve_vnc_viewer(vnc_config.vnc_viewer_override.as_deref())
         else {
             tracing::error!(connection = %conn_name, "No external VNC viewer installed");
-            crate::toast::show_error_toast_on_active_window(&crate::i18n::i18n(
-                "No VNC viewer found. Install TigerVNC or Remmina.",
-            ));
+            super::session_start::report_connection_failure(
+                state,
+                notebook,
+                connection_id,
+                Some(&crate::i18n::i18n(
+                    "No VNC viewer found. Install TigerVNC or Remmina.",
+                )),
+            );
             sidebar.update_connection_status(&connection_id.to_string(), "failed");
             return;
         };

@@ -31,6 +31,7 @@ mod config;
 mod connecting;
 mod detach;
 mod established;
+mod failure_tab;
 pub use detach::{DetachMonitor, DetachPresentation};
 pub use output_start::ConnectionOutput;
 pub use split_title::title_session;
@@ -74,6 +75,7 @@ pub(crate) use tab_transfer::{
 
 pub(crate) use child_env::ChildCleanup;
 use child_env::{build_child_env, filter_program_is_runnable, reap_child, watch_child_exit};
+pub(crate) use failure_tab::{ConnectionFailure, failure_target};
 pub(crate) use im_focus::keep_input_method_focused;
 use notebook_output::grid_size;
 #[cfg(test)]
@@ -423,6 +425,9 @@ pub struct TerminalNotebook {
     /// process answered, and a rule matching that would type its response
     /// before the new process asks for it.
     kept_history_rules: Rc<RefCell<HashMap<Uuid, String>>>,
+    /// The tab saying why a connection could not start, one per connection
+    /// (issue #520). Not a session: see [`failure_tab`].
+    failure_tabs: Rc<RefCell<HashMap<Uuid, adw::TabPage>>>,
     /// OSC 133 prompt marks per session (shell-integration-osc133 spec).
     ///
     /// Populated by [`termprops::connect_shell_integration`] from the remote
@@ -776,6 +781,7 @@ impl TerminalNotebook {
             max_scrollback_on_reconnect: Rc::new(std::cell::Cell::new(None)),
             cursor_row_base: Rc::new(RefCell::new(HashMap::new())),
             kept_history_rules: Rc::new(RefCell::new(HashMap::new())),
+            failure_tabs: Rc::new(RefCell::new(HashMap::new())),
             mark_registries: Rc::new(RefCell::new(HashMap::new())),
             failed_markers: Rc::new(RefCell::new(HashMap::new())),
             session_cwd: Rc::new(RefCell::new(HashMap::new())),
@@ -873,6 +879,7 @@ impl TerminalNotebook {
         let poll_tokens_on_close = Rc::clone(&self.poll_cancel_tokens);
         let cursor_row_base_on_close = Rc::clone(&self.cursor_row_base);
         let kept_history_rules_on_close = Rc::clone(&self.kept_history_rules);
+        let failure_tabs_on_close = Rc::clone(&self.failure_tabs);
         let mark_registries_on_close = Rc::clone(&self.mark_registries);
         let failed_markers_on_close = Rc::clone(&self.failed_markers);
         let session_cwd_on_close = Rc::clone(&self.session_cwd);
@@ -1154,6 +1161,12 @@ impl TerminalNotebook {
                 if let Some(ref callback) = *on_session_ended.borrow() {
                     callback(session_id);
                 }
+            }
+
+            // A connection's failure tab holds no session, so it reaches only
+            // this line.
+            if session_id.is_nil() {
+                failure_tabs_on_close.borrow_mut().retain(|_, p| p != page);
             }
 
             // Confirm close

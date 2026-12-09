@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 23:53-0500\n"
+"POT-Creation-Date: 2026-12-09 00:17-0500\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Danish\n"
@@ -17,7 +17,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Generated-By: Babel 2.10.3\n"
 
-#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2412
+#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2417
 #: rustconn/src/dialogs/credential_transfer.rs:643
 #: rustconn/src/dialogs/credential_transfer.rs:652
 #: rustconn/src/dialogs/credential_transfer.rs:719
@@ -30,7 +30,7 @@ msgstr ""
 #: rustconn/src/dialogs/terminal_search.rs:149
 #: rustconn/src/dialogs/terminal_search.rs:151
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:640
-#: rustconn/src/dialogs/widgets.rs:1140 rustconn/src/split_view/adapter.rs:1557
+#: rustconn/src/dialogs/widgets.rs:1140 rustconn/src/split_view/adapter.rs:1560
 #: rustconn/src/terminal/tab_menu.rs:744 rustconn/src/vault_ops.rs:65
 #: rustconn/src/window/mod.rs:591
 #: rustconn/src/window/network_tools/share.rs:260
@@ -68,10 +68,10 @@ msgstr "Luk"
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:571
 #: rustconn/src/dialogs/variable_setup.rs:85
 #: rustconn/src/dialogs/workspace.rs:237 rustconn/src/dialogs/workspace.rs:303
-#: rustconn/src/embedded_rdp/autotype.rs:177 rustconn/src/script_runner.rs:868
+#: rustconn/src/embedded_rdp/autotype.rs:177 rustconn/src/script_runner.rs:869
 #: rustconn/src/session_group_window.rs:502
 #: rustconn/src/sidebar/saved_searches.rs:179
-#: rustconn/src/split_view/adapter.rs:1556
+#: rustconn/src/split_view/adapter.rs:1559
 #: rustconn/src/terminal/link_open.rs:326
 #: rustconn/src/terminal/safe_paste.rs:166
 #: rustconn/src/terminal/split_close.rs:112
@@ -99,15 +99,15 @@ msgstr "Luk"
 #: rustconn/src/window/remote_script.rs:541
 #: rustconn/src/window/remote_script.rs:741
 #: rustconn/src/window/remote_script.rs:1376
-#: rustconn/src/window/session_start.rs:1184
-#: rustconn/src/window/session_start.rs:1248
+#: rustconn/src/window/session_start.rs:1263
+#: rustconn/src/window/session_start.rs:1327
 #: rustconn/src/window/sessions.rs:335 rustconn/src/window/startup.rs:671
 #: rustconn/src/window/workspaces.rs:560
 msgid "Cancel"
 msgstr "Annuller"
 
-#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2590
-#: rustconn/src/script_runner.rs:923 rustconn/src/toast.rs:295
+#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2595
+#: rustconn/src/script_runner.rs:924 rustconn/src/toast.rs:295
 msgid "OK"
 msgstr "OK"
 
@@ -154,7 +154,7 @@ msgstr ""
 msgid "Settings"
 msgstr "Indstillinger"
 
-#: rustconn/src/app.rs:1961
+#: rustconn/src/app.rs:1966
 msgid ""
 "{} is selected, but the system keyring is not accessible. Run: sudo snap "
 "connect rustconn:password-manager-service — or open Settings, then Secrets, "
@@ -164,7 +164,7 @@ msgstr ""
 "connect rustconn:password-manager-service — eller åbn Indstillinger og "
 "derefter Hemmeligheder for at vælge en anden backend."
 
-#: rustconn/src/app.rs:1966
+#: rustconn/src/app.rs:1971
 msgid ""
 "{} is selected, but it cannot store passwords yet: {}. Open Settings, then "
 "Secrets."
@@ -172,13 +172,13 @@ msgstr ""
 "{} er valgt, men kan endnu ikke gemme adgangskoder: {}. Åbn Indstillinger og "
 "derefter Hemmeligheder."
 
-#: rustconn/src/app.rs:2383 rustconn/src/window/edit_actions.rs:1981
-#: rustconn/src/window/edit_actions.rs:2120
-#: rustconn/src/window/edit_actions.rs:2148
+#: rustconn/src/app.rs:2388 rustconn/src/window/edit_actions.rs:2000
+#: rustconn/src/window/edit_actions.rs:2149
+#: rustconn/src/window/edit_actions.rs:2188
 msgid "Failed to open URL: {}"
 msgstr "Kunne ikke åbne URL: {}"
 
-#: rustconn/src/app.rs:2408
+#: rustconn/src/app.rs:2413
 msgid ""
 "Quit RustConn, then run this in a terminal and reproduce the problem:\n"
 "\n"
@@ -197,15 +197,15 @@ msgstr ""
 "aldrig, men loggen indeholder værtsnavne, brugernavne og filstier. Gennemgå "
 "den, før du deler den."
 
-#: rustconn/src/app.rs:2411 rustconn/src/dialogs/settings/mod.rs:410
+#: rustconn/src/app.rs:2416 rustconn/src/dialogs/settings/mod.rs:410
 msgid "Debug Logging"
 msgstr "Fejlfindingslog"
 
-#: rustconn/src/app.rs:2413 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
+#: rustconn/src/app.rs:2418 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
 msgid "Copy Command"
 msgstr "Kopiér kommando"
 
-#: rustconn/src/app.rs:2429
+#: rustconn/src/app.rs:2434
 msgid ""
 "Modern connection manager for Linux with a GTK4/Wayland-native interface. "
 "Manage SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes, and Zero Trust "
@@ -215,31 +215,31 @@ msgstr ""
 "Administrér SSH-, RDP-, VNC-, SPICE-, Telnet-, Seriel-, Kubernetes- og Zero "
 "Trust-forbindelser fra én applikation."
 
-#: rustconn/src/app.rs:2508
+#: rustconn/src/app.rs:2513
 msgid "User Guide"
 msgstr "Brugervejledning"
 
-#: rustconn/src/app.rs:2510
+#: rustconn/src/app.rs:2515
 msgid "Installation"
 msgstr "Installation"
 
-#: rustconn/src/app.rs:2514
+#: rustconn/src/app.rs:2519
 msgid "Releases"
 msgstr "Udgivelser"
 
-#: rustconn/src/app.rs:2518
+#: rustconn/src/app.rs:2523
 msgid "Changelog"
 msgstr "Ændringslog"
 
-#: rustconn/src/app.rs:2528
+#: rustconn/src/app.rs:2533
 msgid "Special Thanks"
 msgstr "Særlig tak"
 
-#: rustconn/src/app.rs:2544
+#: rustconn/src/app.rs:2549
 msgid "Made in Ukraine"
 msgstr "Lavet i Ukraine"
 
-#: rustconn/src/app.rs:2545
+#: rustconn/src/app.rs:2550
 msgid "All contributors and supporters"
 msgstr "Alle bidragydere og støtter"
 
@@ -291,7 +291,7 @@ msgstr "{} — RustConn"
 #: rustconn/src/embedded_rdp/mod.rs:701 rustconn/src/embedded_rdp/mod.rs:2231
 #: rustconn/src/embedded_rdp/polling_handlers.rs:85
 #: rustconn/src/embedded_vnc/ui.rs:86
-#: rustconn/src/terminal/session_lifecycle.rs:768
+#: rustconn/src/terminal/session_lifecycle.rs:776
 #: rustconn/src/terminal/tab_labels.rs:665
 #: rustconn/src/terminal/tab_labels.rs:999
 msgid "Session disconnected"
@@ -318,8 +318,8 @@ msgstr "Tastaturgenveje"
 msgid "Help"
 msgstr "Hjælp"
 
-#: rustconn/src/detached_window.rs:587 rustconn/src/tray.rs:330
-#: rustconn/src/tray.rs:705 rustconn/src/window/ui.rs:358
+#: rustconn/src/detached_window.rs:587 rustconn/src/tray.rs:334
+#: rustconn/src/tray.rs:714 rustconn/src/window/ui.rs:358
 msgid "About RustConn"
 msgstr "Om RustConn"
 
@@ -568,9 +568,9 @@ msgstr "Ny gruppe"
 #: rustconn/src/dialogs/settings/ui_tab.rs:643
 #: rustconn/src/dialogs/settings/ui_tab.rs:973
 #: rustconn/src/dialogs/shortcuts.rs:196
-#: rustconn/src/split_view/adapter.rs:2216
-#: rustconn/src/split_view/bridge.rs:2464 rustconn/src/tray.rs:308
-#: rustconn/src/tray.rs:698 rustconn/src/window/ui.rs:139
+#: rustconn/src/split_view/adapter.rs:2219
+#: rustconn/src/split_view/bridge.rs:2464 rustconn/src/tray.rs:312
+#: rustconn/src/tray.rs:707 rustconn/src/window/ui.rs:139
 #: rustconn/src/window/ui.rs:274
 msgid "Local Shell"
 msgstr "Lokal shell"
@@ -638,8 +638,8 @@ msgid "Join Shared Session…"
 msgstr "Deltag i delt session…"
 
 #: rustconn/src/dialogs/command_palette.rs:706
-#: rustconn/src/dialogs/shortcuts.rs:215 rustconn/src/terminal/mod.rs:700
-#: rustconn/src/terminal/mod.rs:706
+#: rustconn/src/dialogs/shortcuts.rs:215 rustconn/src/terminal/mod.rs:714
+#: rustconn/src/terminal/mod.rs:720
 msgid "Tab Overview"
 msgstr "Faneoversigt"
 
@@ -6960,7 +6960,7 @@ msgid "Log Content"
 msgstr "Logindhold"
 
 #: rustconn/src/dialogs/log_viewer.rs:354
-#: rustconn/src/split_view/adapter.rs:2284
+#: rustconn/src/split_view/adapter.rs:2287
 msgid "Loading…"
 msgstr "Indlæser…"
 
@@ -7571,7 +7571,7 @@ msgstr "Dette vil permanent fjerne optagelsesfilerne fra disken."
 #: rustconn/src/dialogs/workspace.rs:304
 #: rustconn/src/sidebar/saved_searches.rs:265 rustconn/src/sidebar_ui.rs:700
 #: rustconn/src/smart_folder_ui.rs:416 rustconn/src/smart_folder_ui.rs:476
-#: rustconn/src/window/clusters.rs:631 rustconn/src/window/edit_actions.rs:591
+#: rustconn/src/window/clusters.rs:640 rustconn/src/window/edit_actions.rs:591
 #: rustconn/src/window/key_setup.rs:1023 rustconn/src/window/operations.rs:174
 #: rustconn/src/window/smart_folders.rs:173 rustconn/src/window/snippets.rs:451
 #: rustconn/src/window/snippets.rs:513 rustconn/src/window/templates.rs:151
@@ -7620,8 +7620,7 @@ msgstr "Import mislykkedes"
 
 #: rustconn/src/dialogs/recording.rs:828 rustconn/src/dialogs/recording.rs:840
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:307 rustconn/src/toast.rs:132
-#: rustconn/src/toast.rs:373 rustconn/src/toast.rs:403
-#: rustconn/src/window/clusters.rs:596
+#: rustconn/src/toast.rs:373 rustconn/src/window/clusters.rs:605
 #: rustconn/src/window/connection_dialogs.rs:939
 #: rustconn/src/window/edit_dialogs.rs:434
 #: rustconn/src/window/edit_dialogs.rs:538
@@ -10422,8 +10421,8 @@ msgstr "Delt visning"
 msgid "View"
 msgstr "Vis"
 
-#: rustconn/src/dialogs/shortcuts.rs:181 rustconn/src/tray.rs:337
-#: rustconn/src/tray.rs:711 rustconn/src/window/ui.rs:359
+#: rustconn/src/dialogs/shortcuts.rs:181 rustconn/src/tray.rs:341
+#: rustconn/src/tray.rs:720 rustconn/src/window/ui.rs:359
 msgid "Quit"
 msgstr "Afslut"
 
@@ -10504,16 +10503,16 @@ msgid "Next Prompt"
 msgstr "Næste prompt"
 
 #: rustconn/src/dialogs/shortcuts.rs:223 rustconn/src/split_view/adapter.rs:217
-#: rustconn/src/split_view/adapter.rs:1519
-#: rustconn/src/split_view/adapter.rs:1524
-#: rustconn/src/split_view/adapter.rs:2244
-#: rustconn/src/split_view/adapter.rs:2254
+#: rustconn/src/split_view/adapter.rs:1522
+#: rustconn/src/split_view/adapter.rs:1527
+#: rustconn/src/split_view/adapter.rs:2247
+#: rustconn/src/split_view/adapter.rs:2257
 msgid "Close Pane"
 msgstr "Luk panelet"
 
 #: rustconn/src/dialogs/shortcuts.rs:224 rustconn/src/sidebar_ui.rs:576
 #: rustconn/src/split_view/adapter.rs:210
-#: rustconn/src/split_view/adapter.rs:1488
+#: rustconn/src/split_view/adapter.rs:1491
 msgid "Move to Own Tab"
 msgstr "Flyt til egen fane"
 
@@ -12420,13 +12419,13 @@ msgstr "CMD (Admin)"
 
 #: rustconn/src/embedded_rdp/mod.rs:704 rustconn/src/embedded_vnc/ui.rs:89
 #: rustconn/src/split_view/adapter.rs:204 rustconn/src/terminal/config.rs:535
-#: rustconn/src/terminal/session_lifecycle.rs:803
+#: rustconn/src/terminal/session_lifecycle.rs:811
 #: rustconn/src/terminal/spawn.rs:196 rustconn/src/terminal/tab_menu.rs:1406
 msgid "Reconnect"
 msgstr "Genopret forbindelse"
 
 #: rustconn/src/embedded_rdp/mod.rs:706 rustconn/src/embedded_vnc/ui.rs:91
-#: rustconn/src/terminal/session_lifecycle.rs:805
+#: rustconn/src/terminal/session_lifecycle.rs:813
 #: rustconn/src/terminal/spawn.rs:198
 msgid "Reconnect to this session"
 msgstr "Genopret forbindelse til denne session"
@@ -12549,8 +12548,7 @@ msgstr "RDP-session kører i eksternt vindue"
 
 #: rustconn/src/embedded_rdp/ui.rs:178 rustconn/src/session/vnc.rs:354
 #: rustconn/src/sidebar/view.rs:903 rustconn/src/window/remote_script.rs:589
-#: rustconn/src/window/session_start.rs:536
-#: rustconn/src/window/session_start.rs:780
+#: rustconn/src/window/session_start.rs:32
 msgid "Connection failed"
 msgstr "Forbindelse mislykkedes"
 
@@ -13007,20 +13005,20 @@ msgstr ""
 msgid "Script error: {}"
 msgstr "Scriptfejl: {}"
 
-#: rustconn/src/script_runner.rs:869
+#: rustconn/src/script_runner.rs:870
 msgid "Continue"
 msgstr "Fortsæt"
 
-#: rustconn/src/script_runner.rs:1029
+#: rustconn/src/script_runner.rs:1030
 msgid "Could not start script “{}”: {}"
 msgstr "Kunne ikke starte script »{}«: {}"
 
-#: rustconn/src/script_runner.rs:1037
+#: rustconn/src/script_runner.rs:1038
 msgid "Auto-run script “{}” could not be loaded: {}"
 msgstr "Automatisk kørt script »{}« kunne ikke indlæses: {}"
 
-#: rustconn/src/session/vnc.rs:581 rustconn/src/window/protocols.rs:1826
-#: rustconn/src/window/rdp_vnc.rs:1656
+#: rustconn/src/session/vnc.rs:581 rustconn/src/window/protocols.rs:1838
+#: rustconn/src/window/rdp_vnc.rs:1709
 msgid "No VNC viewer found. Install TigerVNC or Remmina."
 msgstr "Ingen VNC-fremviser fundet. Installer TigerVNC eller Remmina."
 
@@ -13369,7 +13367,7 @@ msgid "Open New Session"
 msgstr "Åbn ny session"
 
 #: rustconn/src/sidebar_ui.rs:586 rustconn/src/split_view/adapter.rs:213
-#: rustconn/src/split_view/adapter.rs:1507
+#: rustconn/src/split_view/adapter.rs:1510
 #: rustconn/src/terminal/tab_menu.rs:1501
 msgid "Move to New Window"
 msgstr "Flyt til nyt vindue"
@@ -13563,48 +13561,48 @@ msgstr "Tastatur- og markørinput sendes ikke til denne session"
 msgid "Broadcast: {}"
 msgstr "Udsendelse: {}"
 
-#: rustconn/src/split_view/adapter.rs:1391
-#: rustconn/src/split_view/adapter.rs:1393
+#: rustconn/src/split_view/adapter.rs:1394
+#: rustconn/src/split_view/adapter.rs:1396
 msgid "Show pane actions"
 msgstr "Vis panelhandlinger"
 
-#: rustconn/src/split_view/adapter.rs:1482
+#: rustconn/src/split_view/adapter.rs:1485
 msgid "Remove this session from the split and show it in its own tab"
 msgstr "Fjern denne session fra den delte visning og vis den i sin egen fane"
 
-#: rustconn/src/split_view/adapter.rs:1500
+#: rustconn/src/split_view/adapter.rs:1503
 msgid "Move this session out of the split into its own window"
 msgstr "Flyt denne session ud af den opdelte visning til sit eget vindue"
 
-#: rustconn/src/split_view/adapter.rs:1551
+#: rustconn/src/split_view/adapter.rs:1554
 msgid "Close this pane?"
 msgstr "Luk denne rude?"
 
-#: rustconn/src/split_view/adapter.rs:1553
+#: rustconn/src/split_view/adapter.rs:1556
 msgid "The session in this pane will be disconnected and closed."
 msgstr "Sessionen i denne rude afbrydes og lukkes."
 
-#: rustconn/src/split_view/adapter.rs:1779
+#: rustconn/src/split_view/adapter.rs:1782
 msgid "Terminal pane"
 msgstr "Terminalpanel"
 
-#: rustconn/src/split_view/adapter.rs:2175
+#: rustconn/src/split_view/adapter.rs:2178
 msgid "Empty Pane"
 msgstr "Tomt panel"
 
-#: rustconn/src/split_view/adapter.rs:2176
+#: rustconn/src/split_view/adapter.rs:2179
 msgid "Select an existing tab to display in this pane"
 msgstr "Vælg en eksisterende fane til visning i dette panel"
 
-#: rustconn/src/split_view/adapter.rs:2186
+#: rustconn/src/split_view/adapter.rs:2189
 msgid "Select Tab…"
 msgstr "Vælg fane…"
 
-#: rustconn/src/split_view/adapter.rs:2187
+#: rustconn/src/split_view/adapter.rs:2190
 msgid "Choose an open tab to display in this pane"
 msgstr "Vælg en åben fane til visning i dette panel"
 
-#: rustconn/src/split_view/adapter.rs:2217
+#: rustconn/src/split_view/adapter.rs:2220
 msgid "Open a new local shell in this pane"
 msgstr "Åbn en ny lokal shell i dette panel"
 
@@ -13709,6 +13707,16 @@ msgstr "Vælg en fane til visning"
 msgid "Save Selection as Snippet…"
 msgstr "Gem markering som kodestump…"
 
+#: rustconn/src/terminal/failure_tab.rs:86
+#: rustconn/src/terminal/failure_tab.rs:132
+msgid "Connection to ‘{}’ failed"
+msgstr "Forbindelse til ‘{}’ mislykkedes"
+
+#: rustconn/src/terminal/failure_tab.rs:155
+#: rustconn/src/window/network_tools/remote_edit.rs:253
+msgid "Retry"
+msgstr "Prøv igen"
+
 #: rustconn/src/terminal/link_open.rs:309
 msgid "Link not opened: only plain http and https links can be opened"
 msgstr "Linket blev ikke åbnet: kun almindelige http- og https-links kan åbnes"
@@ -13717,11 +13725,11 @@ msgstr "Linket blev ikke åbnet: kun almindelige http- og https-links kan åbnes
 msgid "Open link?"
 msgstr "Åbn link?"
 
-#: rustconn/src/terminal/mod.rs:719 rustconn/src/terminal/tab_lifecycle.rs:35
+#: rustconn/src/terminal/mod.rs:733 rustconn/src/terminal/tab_lifecycle.rs:35
 msgid "Welcome"
 msgstr "Velkommen"
 
-#: rustconn/src/terminal/notebook_output.rs:150
+#: rustconn/src/terminal/notebook_output.rs:153
 msgid "Output filter '{}' is not installed; session output is not filtered"
 msgstr ""
 "Outputfilteret „{}” er ikke installeret; sessionens output filtreres ikke"
@@ -13791,40 +13799,40 @@ msgid "Press Enter again to reconnect"
 msgstr "Tryk på Enter igen for at genoprette forbindelsen"
 
 #: rustconn/src/terminal/session_lifecycle.rs:331
-#: rustconn/src/terminal/session_lifecycle.rs:792
+#: rustconn/src/terminal/session_lifecycle.rs:800
 msgid "Press R to reconnect, Q to close"
 msgstr "Tryk på R for at genoprette forbindelsen, Q for at lukke"
 
-#: rustconn/src/terminal/session_lifecycle.rs:536
+#: rustconn/src/terminal/session_lifecycle.rs:539
 msgid "Reconnected at {}"
 msgstr "Genforbundet kl. {}"
 
-#: rustconn/src/terminal/session_lifecycle.rs:778
+#: rustconn/src/terminal/session_lifecycle.rs:786
 msgid ""
 "Press R to reconnect, Q to close, or Enter twice for the suggested action"
 msgstr ""
 "Tryk på R for at genoprette forbindelsen, Q for at lukke eller Enter to "
 "gange for den foreslåede handling"
 
-#: rustconn/src/terminal/session_lifecycle.rs:797
-#: rustconn/src/terminal/session_lifecycle.rs:952
+#: rustconn/src/terminal/session_lifecycle.rs:805
+#: rustconn/src/terminal/session_lifecycle.rs:960
 msgid "Auto-reconnecting…"
 msgstr "Genopretter forbindelse…"
 
-#: rustconn/src/terminal/session_lifecycle.rs:992
-#: rustconn/src/terminal/session_lifecycle.rs:1002
+#: rustconn/src/terminal/session_lifecycle.rs:1000
+#: rustconn/src/terminal/session_lifecycle.rs:1010
 msgid "Auto-reconnecting (attempt {}/{})"
 msgstr "Genopretter automatisk forbindelse (forsøg {}/{})"
 
-#: rustconn/src/terminal/session_lifecycle.rs:1170
+#: rustconn/src/terminal/session_lifecycle.rs:1178
 msgid "Sign-in expired"
 msgstr "Login er udløbet"
 
-#: rustconn/src/terminal/session_lifecycle.rs:1179
+#: rustconn/src/terminal/session_lifecycle.rs:1187
 msgid "Log In to {}"
 msgstr "Log ind på {}"
 
-#: rustconn/src/terminal/session_lifecycle.rs:1183
+#: rustconn/src/terminal/session_lifecycle.rs:1191
 msgid "Run “{}” to sign in again in the browser"
 msgstr "Kør “{}” for at logge ind igen i browseren"
 
@@ -14059,42 +14067,37 @@ msgstr "Info"
 msgid "Undo"
 msgstr "Fortryd"
 
-#: rustconn/src/toast.rs:400
-#: rustconn/src/window/network_tools/remote_edit.rs:253
-msgid "Retry"
-msgstr "Prøv igen"
-
-#: rustconn/src/tray.rs:201 rustconn/src/window/sessions.rs:245
+#: rustconn/src/tray.rs:205 rustconn/src/window/sessions.rs:245
 msgid "{} active session(s)"
 msgstr "{} aktive sessioner"
 
-#: rustconn/src/tray.rs:205
+#: rustconn/src/tray.rs:209
 msgid "No active sessions"
 msgstr "Ingen aktive sessioner"
 
-#: rustconn/src/tray.rs:239 rustconn/src/tray.rs:619
+#: rustconn/src/tray.rs:243 rustconn/src/tray.rs:628
 msgid "Hide Window"
 msgstr "Skjul vindue"
 
-#: rustconn/src/tray.rs:241 rustconn/src/tray.rs:621
+#: rustconn/src/tray.rs:245 rustconn/src/tray.rs:630
 msgid "Show Window"
 msgstr "Vis vindue"
 
-#: rustconn/src/tray.rs:270 rustconn/src/tray.rs:638
+#: rustconn/src/tray.rs:274 rustconn/src/tray.rs:647
 #: rustconn/src/window/sorting.rs:170
 msgid "Favorites"
 msgstr "Favoritter"
 
-#: rustconn/src/tray.rs:293 rustconn/src/tray.rs:657
+#: rustconn/src/tray.rs:297 rustconn/src/tray.rs:666
 msgid "Recent Connections"
 msgstr "Seneste forbindelser"
 
-#: rustconn/src/tray.rs:301 rustconn/src/tray.rs:692
+#: rustconn/src/tray.rs:305 rustconn/src/tray.rs:701
 #: rustconn/src/window/ui.rs:273
 msgid "Quick Connect…"
 msgstr "Hurtig forbindelse…"
 
-#: rustconn/src/tray.rs:318 rustconn/src/tray.rs:677
+#: rustconn/src/tray.rs:322 rustconn/src/tray.rs:686
 msgid "{} Active Session(s)"
 msgstr "{} aktive sessioner"
 
@@ -14102,7 +14105,7 @@ msgstr "{} aktive sessioner"
 msgid "An internal error interrupted the operation"
 msgstr "En intern fejl afbrød handlingen"
 
-#: rustconn/src/vault_ops.rs:50 rustconn/src/window/settings_glue.rs:415
+#: rustconn/src/vault_ops.rs:50 rustconn/src/window/settings_glue.rs:419
 msgid "Passphrase Does Not Open the Portable File"
 msgstr "Adgangsfrasen åbner ikke den portable fil"
 
@@ -14200,7 +14203,7 @@ msgstr ""
 msgid "Save to This Computer"
 msgstr "Gem på denne computer"
 
-#: rustconn/src/vault_ops.rs:2413
+#: rustconn/src/vault_ops.rs:2436
 msgid ""
 "SPA keys moved to the secret store. connections.toml.pre-spa-vault.bak still "
 "holds them. It is deleted after the first successful SPA connection"
@@ -14209,17 +14212,17 @@ msgstr ""
 "vault.bak indeholder dem stadig. Den slettes efter den første vellykkede SPA-"
 "forbindelse"
 
-#: rustconn/src/vault_ops.rs:2421
+#: rustconn/src/vault_ops.rs:2444
 msgid ""
 "SPA keys could not be moved to the vault and stay in the connection file"
 msgstr ""
 "SPA-nøgler kunne ikke flyttes til boksen og forbliver i forbindelsesfilen"
 
-#: rustconn/src/vault_ops.rs:2476
+#: rustconn/src/vault_ops.rs:2499
 msgid "Unused SPA keys could not be removed from the vault"
 msgstr "Ubrugte SPA-nøgler kunne ikke fjernes fra boksen"
 
-#: rustconn/src/vault_ops.rs:2541
+#: rustconn/src/vault_ops.rs:2564
 msgid ""
 "SPA keys were not copied to the new connection; open it and enter them again"
 msgstr ""
@@ -14274,7 +14277,7 @@ msgstr "{} forbindelser opdateret"
 msgid "Error Creating Cluster"
 msgstr "Fejl ved oprettelse af klynge"
 
-#: rustconn/src/window/clusters.rs:218 rustconn/src/window/clusters.rs:590
+#: rustconn/src/window/clusters.rs:218 rustconn/src/window/clusters.rs:599
 msgid "Failed to save cluster: {}"
 msgstr "Kunne ikke gemme klynge: {}"
 
@@ -14326,25 +14329,25 @@ msgstr ""
 msgid "Jump Host Unavailable"
 msgstr "Spring-vært utilgængelig"
 
-#: rustconn/src/window/clusters.rs:435 rustconn/src/window/rdp_vnc.rs:850
-#: rustconn/src/window/session_start.rs:1185
-#: rustconn/src/window/session_start.rs:1251
+#: rustconn/src/window/clusters.rs:435 rustconn/src/window/rdp_vnc.rs:892
+#: rustconn/src/window/session_start.rs:1264
+#: rustconn/src/window/session_start.rs:1330
 msgid "Connect Anyway"
 msgstr "Forbind alligevel"
 
-#: rustconn/src/window/clusters.rs:589
+#: rustconn/src/window/clusters.rs:598
 msgid "Error Updating Cluster"
 msgstr "Fejl ved opdatering af klynge"
 
-#: rustconn/src/window/clusters.rs:597
+#: rustconn/src/window/clusters.rs:606
 msgid "Could not access application state"
 msgstr "Kunne ikke tilgå programtilstand"
 
-#: rustconn/src/window/clusters.rs:626
+#: rustconn/src/window/clusters.rs:635
 msgid "Delete Cluster?"
 msgstr "Slet klynge?"
 
-#: rustconn/src/window/clusters.rs:628
+#: rustconn/src/window/clusters.rs:637
 msgid ""
 "Are you sure you want to delete the cluster '{}'?\n"
 "This will not delete the connections in the cluster."
@@ -14352,11 +14355,11 @@ msgstr ""
 "Er du sikker på, at du vil slette klyngen '{}'?\n"
 "Dette sletter ikke forbindelserne i klyngen."
 
-#: rustconn/src/window/clusters.rs:651
+#: rustconn/src/window/clusters.rs:660
 msgid "Error Deleting Cluster"
 msgstr "Fejl ved sletning af klynge"
 
-#: rustconn/src/window/clusters.rs:652
+#: rustconn/src/window/clusters.rs:661
 msgid "Failed to delete cluster: {}"
 msgstr "Kunne ikke slette klynge: {}"
 
@@ -14622,12 +14625,6 @@ msgstr ""
 msgid "Vault entry not found for '{}'. You will be prompted for a password."
 msgstr "Bokspost ikke fundet for '{}'. Du vil blive bedt om en adgangskode."
 
-#: rustconn/src/window/credentials.rs:1079
-#: rustconn/src/window/credentials.rs:1315
-#: rustconn/src/window/edit_actions.rs:2582
-msgid "Connection failed. Host unreachable."
-msgstr "Forbindelse mislykkedes. Vært utilgængelig."
-
 #: rustconn/src/window/detach_actions.rs:86
 msgid "This session already has its own window."
 msgstr "Denne session har allerede sit eget vindue."
@@ -14813,10 +14810,10 @@ msgstr "Kunne ikke starte SOCKS-relæet: {}"
 
 #: rustconn/src/window/edit_actions.rs:1476
 #: rustconn/src/window/edit_actions.rs:1650
-#: rustconn/src/window/edit_actions.rs:1909
-#: rustconn/src/window/edit_actions.rs:2018
-#: rustconn/src/window/protocols.rs:1700 rustconn/src/window/protocols.rs:1769
-#: rustconn/src/window/protocols.rs:2780
+#: rustconn/src/window/edit_actions.rs:1918
+#: rustconn/src/window/edit_actions.rs:2049
+#: rustconn/src/window/protocols.rs:1705 rustconn/src/window/protocols.rs:1777
+#: rustconn/src/window/protocols.rs:2789
 msgid "Could not open the SSH tunnel: {}"
 msgstr "Kunne ikke åbne SSH-tunnelen: {}"
 
@@ -14896,11 +14893,11 @@ msgid "{} (tunnel)"
 msgstr "{} (tunnel)"
 
 #: rustconn/src/window/edit_actions.rs:1787
-#: rustconn/src/window/edit_actions.rs:1949
+#: rustconn/src/window/edit_actions.rs:1964
 msgid "Could not open the page: {}"
 msgstr "Kunne ikke åbne siden: {}"
 
-#: rustconn/src/window/edit_actions.rs:2043
+#: rustconn/src/window/edit_actions.rs:2073
 msgid ""
 "This browser can't use a proxy, so the page was not opened. Use a Chromium-"
 "based browser, Firefox or the embedded browser."
@@ -14908,12 +14905,12 @@ msgstr ""
 "Denne browser kan ikke bruge en proxy, så siden blev ikke åbnet. Brug en "
 "Chromium-baseret browser, Firefox eller den indlejrede browser."
 
-#: rustconn/src/window/edit_actions.rs:2109
-#: rustconn/src/window/edit_actions.rs:2162
+#: rustconn/src/window/edit_actions.rs:2139
+#: rustconn/src/window/edit_actions.rs:2203
 msgid "Opened in browser"
 msgstr "Åbnet i browser"
 
-#: rustconn/src/window/edit_actions.rs:2134
+#: rustconn/src/window/edit_actions.rs:2167
 msgid ""
 "No browser that can use a proxy was found, so the page was not opened. "
 "Install Chromium or Firefox, or use the embedded browser."
@@ -14921,25 +14918,25 @@ msgstr ""
 "Der blev ikke fundet en browser, der kan bruge en proxy, så siden blev ikke "
 "åbnet. Installer Chromium eller Firefox, eller brug den indlejrede browser."
 
-#: rustconn/src/window/edit_actions.rs:2315
+#: rustconn/src/window/edit_actions.rs:2356
 msgid "SSH agent not running. Run 'eval $(ssh-agent)' and retry."
 msgstr "SSH-agenten kører ikke. Kør »eval $(ssh-agent)«, og prøv igen."
 
-#: rustconn/src/window/edit_actions.rs:2326
-#: rustconn/src/window/edit_actions.rs:2650
+#: rustconn/src/window/edit_actions.rs:2367
+#: rustconn/src/window/edit_actions.rs:2688
 msgid "Could not check whether the SSH agent holds the key. Opening mc anyway."
 msgstr "Kunne ikke kontrollere, om SSH-agenten har nøglen. Åbner mc alligevel."
 
-#: rustconn/src/window/edit_actions.rs:2332
+#: rustconn/src/window/edit_actions.rs:2373
 msgid "SSH key not available"
 msgstr "SSH-nøgle ikke tilgængelig"
 
-#: rustconn/src/window/edit_actions.rs:2353 rustconn/src/window/mc_launch.rs:62
+#: rustconn/src/window/edit_actions.rs:2394 rustconn/src/window/mc_launch.rs:62
 msgid "SFTP is only available for SSH connections."
 msgstr "SFTP er kun tilgængeligt for SSH-forbindelser."
 
-#: rustconn/src/window/edit_actions.rs:2382
-#: rustconn/src/window/edit_actions.rs:2695
+#: rustconn/src/window/edit_actions.rs:2423
+#: rustconn/src/window/edit_actions.rs:2733
 msgid ""
 "External file managers cannot access SSH agent in "
 "Flatpak.                          Enable \"SFTP via mc\" in Settings for "
@@ -14949,17 +14946,17 @@ msgstr ""
 "Flatpak.                          Aktivér \"SFTP via mc\" i Indstillinger "
 "for pålidelig adgang."
 
-#: rustconn/src/window/edit_actions.rs:2398
-#: rustconn/src/window/edit_actions.rs:2713
+#: rustconn/src/window/edit_actions.rs:2439
+#: rustconn/src/window/edit_actions.rs:2751
 msgid "Jump host detected. Opening SFTP via mc instead of the file manager."
 msgstr ""
 "Springvært registreret. SFTP åbnes via mc i stedet for filhåndteringen."
 
-#: rustconn/src/window/edit_actions.rs:2425
+#: rustconn/src/window/edit_actions.rs:2466
 msgid "Opening SFTP…"
 msgstr "Åbner SFTP…"
 
-#: rustconn/src/window/edit_actions.rs:2476
+#: rustconn/src/window/edit_actions.rs:2517
 msgid "SSH agent not running — file manager may not authenticate."
 msgstr "SSH-agenten kører ikke — filhåndteringen kan muligvis ikke godkendes."
 
@@ -16198,23 +16195,23 @@ msgstr "Kunne ikke flytte {} element(er):"
 msgid "Invalid variable: {}"
 msgstr "Ugyldig variabel: {}"
 
-#: rustconn/src/window/protocols.rs:972
+#: rustconn/src/window/protocols.rs:976
 msgid "Could not launch external viewer ‘{}’: {}"
 msgstr "Kunne ikke starte den eksterne fremviser ‘{}’: {}"
 
-#: rustconn/src/window/protocols.rs:1557
+#: rustconn/src/window/protocols.rs:1562
 msgid "Jump host unreachable, connecting through ‘{}’"
 msgstr "Springværten kan ikke nås, forbinder via “{}”"
 
-#: rustconn/src/window/protocols.rs:1564
+#: rustconn/src/window/protocols.rs:1569
 msgid "No jump host responded, trying ‘{}’"
 msgstr "Ingen springvært svarede, prøver “{}”"
 
-#: rustconn/src/window/protocols.rs:2181
+#: rustconn/src/window/protocols.rs:2194
 msgid "No SPICE viewer found. Install virt-viewer."
 msgstr "Ingen SPICE-fremviser fundet. Installer virt-viewer."
 
-#: rustconn/src/window/protocols.rs:2705
+#: rustconn/src/window/protocols.rs:2714
 msgid ""
 "evil-winrm was not found on this computer. Install it outside the Flatpak, "
 "from your distribution or with: gem install evil-winrm. It must be on the "
@@ -16226,7 +16223,7 @@ msgstr ""
 "ligge i PATH for din login-skal uden for Flatpak (sæt det i ~/.profile, ikke "
 "kun i ~/.bashrc)."
 
-#: rustconn/src/window/protocols.rs:2708
+#: rustconn/src/window/protocols.rs:2717
 msgid ""
 "evil-winrm cannot run inside the Snap. Connect to Windows over SSH instead, "
 "or use the Flatpak or a distribution package of RustConn"
@@ -16234,7 +16231,7 @@ msgstr ""
 "evil-winrm kan ikke køre i Snap'en. Forbind til Windows over SSH i stedet, "
 "eller brug Flatpak'en eller en distributionspakke af RustConn"
 
-#: rustconn/src/window/protocols.rs:2711
+#: rustconn/src/window/protocols.rs:2720
 msgid ""
 "evil-winrm is not installed. Install your distribution's package, if it has "
 "one, or run: gem install --user-install evil-winrm. Add the bin folder of "
@@ -16248,23 +16245,23 @@ msgstr ""
 "login-shell. På macOS skal du bruge Ruby fra Homebrew (brew install ruby), "
 "ikke systemets Ruby."
 
-#: rustconn/src/window/protocols.rs:3166
+#: rustconn/src/window/protocols.rs:3175
 msgid "Invalid config: {}"
 msgstr "Ugyldig konfiguration: {}"
 
-#: rustconn/src/window/protocols.rs:3189
+#: rustconn/src/window/protocols.rs:3198
 msgid "{} requires '{}' CLI tool"
 msgstr "{} kræver CLI-værktøjet ‘{}’"
 
-#: rustconn/src/window/protocols.rs:3363
+#: rustconn/src/window/protocols.rs:3369
 msgid "Install picocom for Serial connections"
 msgstr "Installér picocom til serielle forbindelser"
 
-#: rustconn/src/window/protocols.rs:3547
+#: rustconn/src/window/protocols.rs:3553
 msgid "Install kubectl for Kubernetes connections"
 msgstr "Installér kubectl til Kubernetes-forbindelser"
 
-#: rustconn/src/window/protocols.rs:3564
+#: rustconn/src/window/protocols.rs:3569
 msgid "Configure pod and container for Kubernetes"
 msgstr "Konfigurér pod og container til Kubernetes"
 
@@ -16272,19 +16269,19 @@ msgstr "Konfigurér pod og container til Kubernetes"
 msgid "Install mosh for MOSH connections"
 msgstr "Installér mosh til MOSH-forbindelser"
 
-#: rustconn/src/window/protocols_ssh.rs:159
+#: rustconn/src/window/protocols_ssh.rs:158
 msgid "Warning: SSH agent socket {}: {}"
 msgstr "Advarsel: SSH-agent-socket {}: {}"
 
-#: rustconn/src/window/rdp_vnc.rs:404
+#: rustconn/src/window/rdp_vnc.rs:409
 msgid "SSH tunnel failed: {}"
 msgstr "SSH-tunnel mislykkedes: {}"
 
-#: rustconn/src/window/rdp_vnc.rs:846
+#: rustconn/src/window/rdp_vnc.rs:888
 msgid "Use Legacy RDP Security?"
 msgstr "Brug ældre RDP-sikkerhed?"
 
-#: rustconn/src/window/rdp_vnc.rs:848
+#: rustconn/src/window/rdp_vnc.rs:890
 msgid ""
 "This server only supports Standard RDP Security, which is weaker than TLS or "
 "Network Level Authentication. Continue with the external RDP client?"
@@ -16293,11 +16290,11 @@ msgstr ""
 "eller godkendelse på netværksniveau. Vil du fortsætte med den eksterne RDP-"
 "klient?"
 
-#: rustconn/src/window/rdp_vnc.rs:879 rustconn/src/window/rdp_vnc.rs:1187
+#: rustconn/src/window/rdp_vnc.rs:921 rustconn/src/window/rdp_vnc.rs:1235
 msgid "Certificate changed"
 msgstr "Certifikat ændret"
 
-#: rustconn/src/window/rdp_vnc.rs:881 rustconn/src/window/rdp_vnc.rs:1189
+#: rustconn/src/window/rdp_vnc.rs:923 rustconn/src/window/rdp_vnc.rs:1237
 msgid "Accept new certificate"
 msgstr "Acceptér nyt certifikat"
 
@@ -16700,33 +16697,29 @@ msgid_plural "{} connections from the saved session no longer exist"
 msgstr[0] "{} forbindelse fra den gemte session findes ikke længere"
 msgstr[1] "{} forbindelser fra den gemte session findes ikke længere"
 
-#: rustconn/src/window/session_start.rs:139 rustconn/src/window/startup.rs:97
+#: rustconn/src/window/session_start.rs:218 rustconn/src/window/startup.rs:97
 msgid "Already running in an external window"
 msgstr "Kører allerede i et eksternt vindue"
 
-#: rustconn/src/window/session_start.rs:405
-msgid "Connection to ‘{}’ failed"
-msgstr "Forbindelse til ‘{}’ mislykkedes"
-
-#: rustconn/src/window/session_start.rs:1023
-#: rustconn/src/window/session_start.rs:1036
+#: rustconn/src/window/session_start.rs:1102
+#: rustconn/src/window/session_start.rs:1115
 msgid "Pre-connect task failed: {}"
 msgstr "Opgave før forbindelse mislykkedes: {}"
 
-#: rustconn/src/window/session_start.rs:1067
+#: rustconn/src/window/session_start.rs:1146
 msgid "Port knock failed: {}"
 msgstr "Port knock mislykkedes: {}"
 
-#: rustconn/src/window/session_start.rs:1085
-#: rustconn/src/window/session_start.rs:1130
+#: rustconn/src/window/session_start.rs:1164
+#: rustconn/src/window/session_start.rs:1209
 msgid "SPA failed: {}"
 msgstr "SPA mislykkedes: {}"
 
-#: rustconn/src/window/session_start.rs:1170
+#: rustconn/src/window/session_start.rs:1249
 msgid "{} (via {})"
 msgstr "{} (via {})"
 
-#: rustconn/src/window/session_start.rs:1176
+#: rustconn/src/window/session_start.rs:1255
 msgid ""
 "This connection no longer goes where it did.\n"
 "\n"
@@ -16750,15 +16743,15 @@ msgstr ""
 "Hvis du ikke foretog denne ændring, så annullér — en forbindelse kan sende "
 "gemte legitimationsoplysninger til en anden maskine."
 
-#: rustconn/src/window/session_start.rs:1181
+#: rustconn/src/window/session_start.rs:1260
 msgid "Routing changed for “{}”"
 msgstr "Ruten er ændret for “{}”"
 
-#: rustconn/src/window/session_start.rs:1245
+#: rustconn/src/window/session_start.rs:1324
 msgid "Jump Host Unavailable for “{}”"
 msgstr "Spring-vært utilgængelig for “{}”"
 
-#: rustconn/src/window/session_start.rs:1250
+#: rustconn/src/window/session_start.rs:1329
 msgid "Connect Directly"
 msgstr "Forbind direkte"
 
@@ -16822,15 +16815,15 @@ msgstr "Tekst til afsendelse…"
 msgid "Append newline (press Enter)"
 msgstr "Tilføj linjeskift (tryk Enter)"
 
-#: rustconn/src/window/settings_glue.rs:199
+#: rustconn/src/window/settings_glue.rs:203
 msgid "Settings saved"
 msgstr "Indstillinger gemt"
 
-#: rustconn/src/window/settings_glue.rs:236
+#: rustconn/src/window/settings_glue.rs:240
 msgid "Passphrase Not Saved on This Computer"
 msgstr "Adgangsfrasen blev ikke gemt på denne computer"
 
-#: rustconn/src/window/settings_glue.rs:238
+#: rustconn/src/window/settings_glue.rs:242
 msgid ""
 "The passphrase could not be encrypted for local storage, so it is kept for "
 "this session only and you will be asked for it again after a restart. Choose "
@@ -16842,11 +16835,11 @@ msgstr ""
 "stedet “Systemnøglering”, eller kontrollér at RustConn kan skrive til sin "
 "datamappe."
 
-#: rustconn/src/window/settings_glue.rs:284
+#: rustconn/src/window/settings_glue.rs:288
 msgid "Credentials Not Saved to Keyring"
 msgstr "Legitimationsoplysninger blev ikke gemt i nøgleringen"
 
-#: rustconn/src/window/settings_glue.rs:286
+#: rustconn/src/window/settings_glue.rs:290
 msgid ""
 "The system keyring did not accept the credentials, so they are kept for this "
 "session only and will be gone after a restart. Check that your keyring "
@@ -16856,7 +16849,7 @@ msgstr ""
 "kun for denne session og forsvinder efter en genstart. Kontrollér, at "
 "nøgleringstjenesten kører og er ulåst, og gem derefter indstillingerne igen."
 
-#: rustconn/src/window/settings_glue.rs:417
+#: rustconn/src/window/settings_glue.rs:421
 msgid ""
 "The passphrase you saved does not decrypt the portable credential file, so "
 "none of the passwords in it can be read. Open Settings ▸ Secrets and enter "
@@ -17205,6 +17198,9 @@ msgstr "Forbindelsesstyring"
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:11
 msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
+
+#~ msgid "Connection failed. Host unreachable."
+#~ msgstr "Forbindelse mislykkedes. Vært utilgængelig."
 
 #~ msgid "Zoom Reset (100%)"
 #~ msgstr "Nulstil zoom (100 %)"

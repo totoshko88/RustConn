@@ -4,7 +4,6 @@
 
 use std::rc::Rc;
 
-use gtk4::prelude::*;
 use rustconn_core::connection::{check_port, ssh_inheritance};
 use rustconn_core::jump_route::{self, JumpRoute, JumpRouteRequest};
 use rustconn_core::ssh_askpass::{self, AskpassSlot};
@@ -1269,15 +1268,12 @@ fn start_ssh_connection_unlocked(
                                 &e.to_string(),
                             );
                         }
-                        if let Some(root) = notebook_clone.widget().root()
-                            && let Some(window) = root.downcast_ref::<gtk4::Window>()
-                        {
-                            crate::toast::show_retry_toast_on_window(
-                                window,
-                                &e.to_string(),
-                                &connection_id.to_string(),
-                            );
-                        }
+                        super::session_start::report_connection_failure(
+                            &state_clone,
+                            &notebook_clone,
+                            connection_id,
+                            Some(&e.to_string()),
+                        );
                     }
                 }
             },

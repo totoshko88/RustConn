@@ -1074,15 +1074,14 @@ impl MainWindow {
                                     &e.to_string(),
                                 );
                             }
-                            if let Some(root) = notebook_clone.widget().root()
-                                && let Some(window) = root.downcast_ref::<gtk4::Window>()
-                            {
-                                crate::toast::show_retry_toast_on_window(
-                                    window,
-                                    &crate::i18n::i18n("Connection failed. Host unreachable."),
-                                    &connection_id.to_string(),
-                                );
-                            }
+                            // The port check's own text: which port, which host,
+                            // and refused or timed out.
+                            super::session_start::report_connection_failure(
+                                &state_clone,
+                                &notebook_clone,
+                                connection_id,
+                                Some(&e.to_string()),
+                            );
                         }
                     }
                 },
@@ -1310,15 +1309,14 @@ impl MainWindow {
                                     &e.to_string(),
                                 );
                             }
-                            if let Some(root) = notebook_clone.widget().root()
-                                && let Some(window) = root.downcast_ref::<gtk4::Window>()
-                            {
-                                crate::toast::show_retry_toast_on_window(
-                                    window,
-                                    &crate::i18n::i18n("Connection failed. Host unreachable."),
-                                    &connection_id.to_string(),
-                                );
-                            }
+                            // The port check's own text: which port, which host,
+                            // and refused or timed out.
+                            super::session_start::report_connection_failure(
+                                &state_clone,
+                                &notebook_clone,
+                                connection_id,
+                                Some(&e.to_string()),
+                            );
                         }
                     }
                 },
