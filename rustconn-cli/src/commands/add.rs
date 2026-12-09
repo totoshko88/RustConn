@@ -94,6 +94,7 @@ pub(super) struct AddParams<'a> {
     pub kdc_address: Option<&'a str>,
     pub rdp_no_dynamic_resolution: bool,
     pub rdp_smart_sizing: bool,
+    pub rdp_view_only: bool,
     pub keyboard_layout: Option<u32>,
     pub audio_redirect: bool,
     pub audio_mode: Option<&'a str>,
@@ -540,6 +541,7 @@ pub(super) fn cmd_add(config_path: Option<&Path>, params: AddParams<'_>) -> Resu
         || params.kdc_address.is_some()
         || params.rdp_no_dynamic_resolution
         || params.rdp_smart_sizing
+        || params.rdp_view_only
         || params.rdp_freerdp_client.is_some()
         || params.keyboard_layout.is_some()
         || params.audio_redirect
@@ -1606,6 +1608,9 @@ pub(super) fn apply_rdp_fields(
     }
     if params.rdp_smart_sizing {
         cfg.smart_sizing = true;
+    }
+    if params.rdp_view_only {
+        cfg.view_only = true;
     }
     if let Some(client) = params.rdp_freerdp_client {
         cfg.freerdp_client_override = Some(client.to_string());

@@ -198,6 +198,7 @@ pub(super) struct UpdateParams<'a> {
     pub kdc_address: Option<&'a str>,
     pub rdp_dynamic_resolution: Option<bool>,
     pub rdp_smart_sizing: Option<bool>,
+    pub rdp_view_only: Option<bool>,
     pub keyboard_layout: Option<u32>,
     pub audio_redirect: Option<bool>,
     pub audio_mode: Option<&'a str>,
@@ -699,6 +700,7 @@ pub(super) fn cmd_update(
         || params.kdc_address.is_some()
         || params.rdp_dynamic_resolution.is_some()
         || params.rdp_smart_sizing.is_some()
+        || params.rdp_view_only.is_some()
         || params.rdp_freerdp_client.is_some()
         || params.keyboard_layout.is_some()
         || params.audio_redirect.is_some()
@@ -1178,6 +1180,9 @@ fn apply_rdp_fields_update(
     }
     if let Some(value) = params.rdp_smart_sizing {
         cfg.smart_sizing = value;
+    }
+    if let Some(value) = params.rdp_view_only {
+        cfg.view_only = value;
     }
     if let Some(client) = params.rdp_freerdp_client {
         cfg.freerdp_client_override = if client.is_empty() {
