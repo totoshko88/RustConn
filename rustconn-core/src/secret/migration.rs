@@ -152,6 +152,13 @@ pub fn migrate_encrypted_to_portable(
 
 /// Migrates all credentials from a portable store to the machine-bound store.
 ///
+/// Kept on purpose although only the tests call it today: it is the reverse of
+/// [`migrate_encrypted_to_portable`], which the portable-migration dialog runs,
+/// and the only way to bring credentials back from a portable file without
+/// re-entering them. Credential code that nothing exercises is the first to
+/// rot, so the round-trip tests below are what keep both directions honest.
+/// Decided 2026-12-09 (0.27.5); do not flag it as dead code again.
+///
 /// Each entry in `source_path` is decrypted with the portable store's key, which
 /// `passphrase` unlocks, and re-encrypted with the machine key.
 ///
