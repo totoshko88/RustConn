@@ -496,6 +496,7 @@ fn dispatch_cluster_connect(
     // members skip the per-connection check (and its dialog).
     let mut sync_started = 0usize;
     for conn_id in connection_ids {
+        let failure_before = notebook.failure_tab_of(*conn_id);
         match MainWindow::start_connection_bastion_prechecked(
             state, notebook, sidebar, monitoring, *conn_id,
         ) {
@@ -506,6 +507,14 @@ fn dispatch_cluster_connect(
             // its window).
             super::types::ConnectionStartResult::Failed => {
                 notebook.forget_cluster_pending(*conn_id);
+                // A member that fails at once said nothing before (issue #520).
+                sidebar.update_connection_status(&conn_id.to_string(), "failed");
+                super::session_start::report_unexplained_failure(
+                    state,
+                    notebook,
+                    *conn_id,
+                    failure_before.as_ref(),
+                );
             }
         }
     }

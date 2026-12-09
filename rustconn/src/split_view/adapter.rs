@@ -1296,11 +1296,14 @@ impl SplitViewAdapter {
                 .borrow()
                 .contains(&session.as_uuid())
         });
+        // The header's own flag, not `is_visible`, which also reads every
+        // parent: a sync while the split is not on screen would otherwise
+        // turn the badge on, and both eyes would show once it is.
         let header_shown = self
             .panel_headers
             .borrow()
             .get(&panel_id)
-            .is_some_and(WidgetExt::is_visible);
+            .is_some_and(WidgetExt::get_visible);
         if let Some(icon) = self.view_only_icons.borrow().get(&panel_id) {
             icon.set_visible(on);
         }
@@ -2411,6 +2414,9 @@ mod tests {
         adapter.set_panel_label(panel, Some("host"), Some("SSH"));
         adapter.set_view_only_sessions(&[session.as_uuid()]);
 
+        // `is_visible` is `gtk_widget_is_visible`, which also checks every
+        // parent: the header's eye shows only while the header does. That is
+        // what the user sees, not the eye's own `visible` flag.
         let eyes = |a: &super::SplitViewAdapter| {
             (
                 a.view_only_icons.borrow()[&panel].is_visible(),
@@ -2422,8 +2428,8 @@ mod tests {
         adapter.set_labels_visible(false);
         assert_eq!(
             eyes(&adapter),
-            (true, true),
-            "names off: the eye over the pane"
+            (false, true),
+            "names off: only the eye over the pane"
         );
         adapter.set_view_only_sessions(&[]);
         assert_eq!(eyes(&adapter), (false, false), "not View Only: no eye");

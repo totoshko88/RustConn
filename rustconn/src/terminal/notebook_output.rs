@@ -15,7 +15,10 @@ pub(super) fn grid_size(terminal: &Terminal) -> (u16, u16) {
 
 /// The text of the active screen's rows `first_row..=last_row`, with a
 /// wrapped line joined into one.
-fn rows_text(terminal: &Terminal, first_row: i64, last_row: i64) -> String {
+///
+/// The last row is read to the end: `text_range_format`'s end column bounds
+/// that row only, and `-1` there reads none of it.
+pub(super) fn rows_text(terminal: &Terminal, first_row: i64, last_row: i64) -> String {
     terminal
         .text_range_format(
             vte4::Format::Text,

@@ -2,6 +2,52 @@
 
 use super::*;
 
+/// Says that `connection_id` could not start, and why, in a tab of its own
+/// (issue #520).
+///
+/// Every start that fails before it has a session tab comes here, so the
+/// reasons of a **Connect All** stay readable after the toasts they used to be
+/// would have gone. A connection that is not saved (gone, or never was) gets
+/// the toast instead, because **Retry** needs one to start. The sidebar status
+/// and the history entry stay with the caller.
+pub(super) fn report_connection_failure(
+    state: &SharedAppState,
+    notebook: &SharedNotebook,
+    connection_id: Uuid,
+    reason: Option<&str>,
+) {
+    let failure = state.try_borrow().ok().and_then(|state_ref| {
+        state_ref
+            .get_connection(connection_id)
+            .map(|conn| crate::terminal::ConnectionFailure {
+                connection_id,
+                name: conn.name.clone(),
+                target: crate::terminal::failure_target(conn),
+                reason: reason.map(str::to_owned),
+            })
+    });
+    match failure {
+        Some(failure) => notebook.show_connection_failure(&failure),
+        None => crate::toast::show_error_toast_on_active_window(
+            &reason.map_or_else(|| crate::i18n::i18n("Connection failed"), str::to_owned),
+        ),
+    }
+}
+
+/// Reports a start that came back failed without a reason, unless something
+/// inside it already showed one: `before` is the connection's failure tab from
+/// before the start ([`crate::terminal::TerminalNotebook::failure_tab_of`]).
+pub(super) fn report_unexplained_failure(
+    state: &SharedAppState,
+    notebook: &SharedNotebook,
+    connection_id: Uuid,
+    before: Option<&adw::TabPage>,
+) {
+    if notebook.failure_tab_of(connection_id).as_ref() == before {
+        report_connection_failure(state, notebook, connection_id, None);
+    }
+}
+
 thread_local! {
     /// Secret prefetches in flight (issue #516): the names each reads and the
     /// starts waiting for it. Main thread only.
@@ -412,6 +458,7 @@ impl MainWindow {
         // gets them too. A synchronous start completes the observer before
         // `start_connection_observed` returns.
         let observer = Self::with_split_registration(notebook, split_view, observer);
+        let failure_before = notebook.failure_tab_of(connection_id);
         let session_id = match Self::start_connection_observed(
             state,
             notebook,
@@ -428,17 +475,7 @@ impl MainWindow {
             }
             types::ConnectionStartResult::Failed => {
                 sidebar.update_connection_status(&connection_id.to_string(), "failed");
-                // Show connection failure toast with connection name
-                if let Ok(state_ref) = state.try_borrow()
-                    && let Some(conn) = state_ref.get_connection(connection_id)
-                {
-                    let name = conn.name.clone();
-                    drop(state_ref);
-                    crate::toast::show_error_toast_on_active_window(&crate::i18n::i18n_f(
-                        "Connection to ‘{}’ failed",
-                        &[&name],
-                    ));
-                }
+                report_unexplained_failure(state, notebook, connection_id, failure_before.as_ref());
                 return None;
             }
         };
@@ -554,6 +591,7 @@ impl MainWindow {
         let sidebar = sidebar.clone();
         let monitoring = Rc::clone(monitoring);
         move || {
+            let failure_before = notebook.failure_tab_of(connection_id);
             let result = Self::start_connection_inner(
                 &state,
                 &notebook,
@@ -565,9 +603,12 @@ impl MainWindow {
             );
             if matches!(result, types::ConnectionStartResult::Failed) {
                 sidebar.update_connection_status(&connection_id.to_string(), "failed");
-                crate::toast::show_error_toast_on_active_window(&crate::i18n::i18n(
-                    "Connection failed",
-                ));
+                report_unexplained_failure(
+                    &state,
+                    &notebook,
+                    connection_id,
+                    failure_before.as_ref(),
+                );
             }
         }
     }
@@ -793,29 +834,34 @@ impl MainWindow {
                     &config_dir,
                 )
             },
-            move |prepared| {
-                let failure = match prepared {
-                    Ok(()) => {
-                        let result = Self::launch_prepared(
+            move |prepared| match prepared {
+                Ok(()) => {
+                    let failure_before = notebook.failure_tab_of(connection_id);
+                    let result = Self::launch_prepared(
+                        &state,
+                        &notebook,
+                        &sidebar,
+                        &monitoring,
+                        connection_id,
+                        &conn_clone,
+                        &protocol,
+                        logging_enabled,
+                        observer,
+                    );
+                    if matches!(result, types::ConnectionStartResult::Failed) {
+                        sidebar.update_connection_status(&connection_id.to_string(), "failed");
+                        report_unexplained_failure(
                             &state,
                             &notebook,
-                            &sidebar,
-                            &monitoring,
                             connection_id,
-                            &conn_clone,
-                            &protocol,
-                            logging_enabled,
-                            observer,
+                            failure_before.as_ref(),
                         );
-                        if !matches!(result, types::ConnectionStartResult::Failed) {
-                            return;
-                        }
-                        crate::i18n::i18n("Connection failed")
                     }
-                    Err(message) => message,
-                };
-                sidebar.update_connection_status(&connection_id.to_string(), "failed");
-                crate::toast::show_error_toast_on_active_window(&failure);
+                }
+                Err(message) => {
+                    sidebar.update_connection_status(&connection_id.to_string(), "failed");
+                    report_connection_failure(&state, &notebook, connection_id, Some(&message));
+                }
             },
         );
         types::ConnectionStartResult::Pending

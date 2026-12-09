@@ -386,29 +386,6 @@ pub fn show_missing_cli_toast(window: &impl IsA<gui::Window>, message: &str) {
     show_toast_on_window(window, message, ToastType::Error);
 }
 
-/// Helper to show a connection failure toast with a Retry button
-pub fn show_retry_toast_on_window(
-    window: &impl IsA<gui::Window>,
-    message: &str,
-    connection_id: &str,
-) {
-    if let Some(child) = window.child()
-        && let Some(overlay) = find_toast_overlay(&child)
-    {
-        let toast = plain_toast(message);
-        ToastType::Error.apply_to(&toast);
-        toast.set_button_label(Some(&crate::i18n::i18n("Retry")));
-        toast.set_action_name(Some("win.retry-connect"));
-        toast.set_action_target_value(Some(&glib::Variant::from(connection_id)));
-        let title_text = format!("{}: {}", crate::i18n::i18n("Error"), message);
-        toast.set_custom_title(Some(&ToastOverlay::build_toast_title_widget(
-            &title_text,
-            ToastType::Error,
-        )));
-        overlay.add_toast(toast);
-    }
-}
-
 /// Shows an error toast on the currently active application window.
 ///
 /// Useful in callbacks (e.g. VTE `spawn_async`) where no window reference

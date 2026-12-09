@@ -31,6 +31,7 @@ mod config;
 mod connecting;
 mod detach;
 mod established;
+mod failure_tab;
 pub use detach::{DetachMonitor, DetachPresentation};
 pub use output_start::ConnectionOutput;
 pub use split_title::title_session;
@@ -74,6 +75,7 @@ pub(crate) use tab_transfer::{
 
 pub(crate) use child_env::ChildCleanup;
 use child_env::{build_child_env, filter_program_is_runnable, reap_child, watch_child_exit};
+pub(crate) use failure_tab::{ConnectionFailure, failure_target};
 pub(crate) use im_focus::keep_input_method_focused;
 use notebook_output::grid_size;
 #[cfg(test)]
@@ -86,6 +88,7 @@ use std::rc::Rc;
 use std::time::Instant;
 pub(crate) use tab_labels::{TabIndicatorState, apply_tab_indicator};
 pub(crate) use tab_menu_hosted::HostedTabs;
+pub(crate) use terminal_ops::screen_text;
 
 use gtk4::prelude::*;
 use gtk4::{Box as GtkBox, Orientation, Widget, gio, glib};
@@ -414,6 +417,17 @@ pub struct TerminalNotebook {
     /// [`output_start`] for why the row is located by content rather than read
     /// when the banner is fed. A session with no entry counts from row 0.
     cursor_row_base: Rc<RefCell<HashMap<Uuid, output_start::OutputStart>>>,
+    /// The reconnect rule fed below a session's kept scrollback, as
+    /// [`reconnect_rule_line`] spells it, from the last reconnect that kept it.
+    ///
+    /// Read when the reconnect re-arms the Expect rules, which then match only
+    /// below it: the kept scrollback can still show the prompt the previous
+    /// process answered, and a rule matching that would type its response
+    /// before the new process asks for it.
+    kept_history_rules: Rc<RefCell<HashMap<Uuid, String>>>,
+    /// The tab saying why a connection could not start, one per connection
+    /// (issue #520). Not a session: see [`failure_tab`].
+    failure_tabs: Rc<RefCell<HashMap<Uuid, adw::TabPage>>>,
     /// OSC 133 prompt marks per session (shell-integration-osc133 spec).
     ///
     /// Populated by [`termprops::connect_shell_integration`] from the remote
@@ -766,6 +780,8 @@ impl TerminalNotebook {
             keep_history_on_reconnect: Rc::new(std::cell::Cell::new(true)),
             max_scrollback_on_reconnect: Rc::new(std::cell::Cell::new(None)),
             cursor_row_base: Rc::new(RefCell::new(HashMap::new())),
+            kept_history_rules: Rc::new(RefCell::new(HashMap::new())),
+            failure_tabs: Rc::new(RefCell::new(HashMap::new())),
             mark_registries: Rc::new(RefCell::new(HashMap::new())),
             failed_markers: Rc::new(RefCell::new(HashMap::new())),
             session_cwd: Rc::new(RefCell::new(HashMap::new())),
@@ -862,6 +878,8 @@ impl TerminalNotebook {
         let vte_reconnect_items_on_close = Rc::clone(&self.vte_reconnect_items);
         let poll_tokens_on_close = Rc::clone(&self.poll_cancel_tokens);
         let cursor_row_base_on_close = Rc::clone(&self.cursor_row_base);
+        let kept_history_rules_on_close = Rc::clone(&self.kept_history_rules);
+        let failure_tabs_on_close = Rc::clone(&self.failure_tabs);
         let mark_registries_on_close = Rc::clone(&self.mark_registries);
         let failed_markers_on_close = Rc::clone(&self.failed_markers);
         let session_cwd_on_close = Rc::clone(&self.session_cwd);
@@ -1070,6 +1088,7 @@ impl TerminalNotebook {
                     cancel.store(true, std::sync::atomic::Ordering::Relaxed);
                 }
                 cursor_row_base_on_close.borrow_mut().remove(&session_id);
+                kept_history_rules_on_close.borrow_mut().remove(&session_id);
                 mark_registries_on_close.borrow_mut().remove(&session_id);
                 failed_markers_on_close.borrow_mut().remove(&session_id);
                 session_cwd_on_close.borrow_mut().remove(&session_id);
@@ -1142,6 +1161,12 @@ impl TerminalNotebook {
                 if let Some(ref callback) = *on_session_ended.borrow() {
                     callback(session_id);
                 }
+            }
+
+            // A connection's failure tab holds no session, so it reaches only
+            // this line.
+            if session_id.is_nil() {
+                failure_tabs_on_close.borrow_mut().retain(|_, p| p != page);
             }
 
             // Confirm close
@@ -1682,12 +1707,25 @@ impl Default for TerminalNotebook {
 /// output stay visually apart (issue #253). The returned string contains VTE
 /// escape sequences and is meant for `Terminal::feed`, not for display.
 fn reconnect_separator(label: &str) -> String {
-    format!("\r\n\x1b[2m── {label} ──\x1b[0m\r\n")
+    format!("\r\n\x1b[2m{}\x1b[0m\r\n", reconnect_rule_line(label))
+}
+
+/// The separator's rule as the terminal shows it, without its line breaks and
+/// attributes: the line a re-armed Expect session matches below.
+fn reconnect_rule_line(label: &str) -> String {
+    format!("── {label} ──")
 }
 
 #[cfg(test)]
 mod reconnect_separator_tests {
-    use super::reconnect_separator;
+    use super::{reconnect_rule_line, reconnect_separator};
+
+    #[test]
+    fn the_rule_line_is_what_the_separator_draws() {
+        let label = "Reconnected at 2026-08-02 14:33:07";
+        let drawn = rustconn_core::session::strip_ansi_escapes(&reconnect_separator(label));
+        assert_eq!(drawn.trim(), reconnect_rule_line(label));
+    }
 
     #[test]
     fn separator_opens_and_closes_its_own_line() {

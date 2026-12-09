@@ -643,7 +643,7 @@ impl MainWindow {
                 && let Some(id_str) = param.get::<String>()
                 && let Ok(conn_id) = Uuid::parse_str(&id_str)
             {
-                tracing::info!(%conn_id, "Retrying connection from toast");
+                tracing::info!(%conn_id, "Retrying connection from its failure tab");
                 Self::start_connection_with_credential_resolution(
                     state_clone.clone(),
                     notebook_clone.clone(),
@@ -1843,7 +1843,12 @@ impl MainWindow {
             Ok(relay) => relay,
             Err(message) => {
                 sidebar.update_connection_status(&connection_id.to_string(), "failed");
-                crate::toast::show_error_toast_on_active_window(&message);
+                super::session_start::report_connection_failure(
+                    state,
+                    notebook,
+                    connection_id,
+                    Some(&message),
+                );
                 return;
             }
         };
@@ -1905,10 +1910,15 @@ impl MainWindow {
                     Err(msg) => {
                         tracing::error!(connection = %conn_name, error = %msg, "Web SOCKS tunnel failed");
                         sidebar_cb.update_connection_status(&connection_id.to_string(), "failed");
-                        crate::toast::show_error_toast_on_active_window(&crate::i18n::i18n_f(
-                            "Could not open the SSH tunnel: {}",
-                            &[&msg],
-                        ));
+                        super::session_start::report_connection_failure(
+                            &state_cb,
+                            &notebook_cb,
+                            connection_id,
+                            Some(&crate::i18n::i18n_f(
+                                "Could not open the SSH tunnel: {}",
+                                &[&msg],
+                            )),
+                        );
                         return;
                     }
                 };
@@ -1935,20 +1945,25 @@ impl MainWindow {
                         });
 
                         // If the very first load never paints (bad host, DNS/SOCKS
-                        // `Name or service not known`), close the blank tab and toast
-                        // the reason instead of leaving an empty browser behind.
+                        // `Name or service not known`), the blank tab gives way to
+                        // a failure tab with the reason (issue #520) instead of
+                        // leaving an empty browser behind.
                         {
                             let notebook_for_fail = notebook_cb.clone();
                             let sidebar_for_fail = sidebar_cb.clone();
+                            let state_for_fail = Rc::clone(&state_cb);
                             let conn_id_str = connection_id.to_string();
                             widget.connect_initial_load_failed(move |message| {
                                 notebook_for_fail.close_session(session_id);
-                                sidebar_for_fail.update_connection_status(&conn_id_str, "");
-                                crate::toast::show_error_toast_on_active_window(
-                                    &crate::i18n::i18n_f(
+                                sidebar_for_fail.update_connection_status(&conn_id_str, "failed");
+                                super::session_start::report_connection_failure(
+                                    &state_for_fail,
+                                    &notebook_for_fail,
+                                    connection_id,
+                                    Some(&crate::i18n::i18n_f(
                                         "Could not open the page: {}",
                                         &[&message],
-                                    ),
+                                    )),
                                 );
                             });
                         }
@@ -1977,10 +1992,15 @@ impl MainWindow {
                             "Failed to create embedded web widget"
                         );
                         sidebar_cb.update_connection_status(&connection_id.to_string(), "failed");
-                        crate::toast::show_error_toast_on_active_window(&crate::i18n::i18n_f(
-                            "Failed to open URL: {}",
-                            &[&e.to_string()],
-                        ));
+                        super::session_start::report_connection_failure(
+                            &state_cb,
+                            &notebook_cb,
+                            connection_id,
+                            Some(&crate::i18n::i18n_f(
+                                "Failed to open URL: {}",
+                                &[&e.to_string()],
+                            )),
+                        );
                     }
                 }
             });
@@ -2008,13 +2028,24 @@ impl MainWindow {
             sidebar.update_connection_status(&connection_id.to_string(), "connecting");
             let notebook_cb = notebook.clone();
             let sidebar_cb = sidebar.clone();
+            let state_cb = Rc::clone(state);
             Self::raise_web_socks_tunnel_async(state, &web_config.clone(), move |result| {
+                // Every way this launch can fail ends up in a failure tab
+                // (issue #520).
+                let fail = |reason: &str| {
+                    sidebar_cb.update_connection_status(&connection_id.to_string(), "failed");
+                    super::session_start::report_connection_failure(
+                        &state_cb,
+                        &notebook_cb,
+                        connection_id,
+                        Some(reason),
+                    );
+                };
                 let socks_tunnel = match result {
                     Ok(tunnel) => tunnel,
                     Err(msg) => {
                         tracing::error!(connection = %conn_name, error = %msg, "Web SOCKS tunnel failed");
-                        sidebar_cb.update_connection_status(&connection_id.to_string(), "failed");
-                        crate::toast::show_error_toast_on_active_window(&crate::i18n::i18n_f(
+                        fail(&crate::i18n::i18n_f(
                             "Could not open the SSH tunnel: {}",
                             &[&msg],
                         ));
@@ -2038,8 +2069,7 @@ impl MainWindow {
                         &url,
                         web_config.private_mode,
                     ) else {
-                        sidebar_cb.update_connection_status(&connection_id.to_string(), "failed");
-                        crate::toast::show_error_toast_on_active_window(&crate::i18n::i18n(
+                        fail(&crate::i18n::i18n(
                             "This browser can't use a proxy, so the page was not opened. Use a Chromium-based browser, Firefox or the embedded browser.",
                         ));
                         return;
@@ -2113,10 +2143,9 @@ impl MainWindow {
                     }
                     Err(e) => {
                         tracing::error!(browser = %browser, error = %e, "Failed to launch custom browser");
-                        sidebar_cb.update_connection_status(&connection_id.to_string(), "failed");
                         // The tunnel (if any) drops here with `socks_tunnel`, killing
                         // its ssh process — nothing is browsing through it.
-                        crate::toast::show_error_toast_on_active_window(&crate::i18n::i18n_f(
+                        fail(&crate::i18n::i18n_f(
                             "Failed to open URL: {}",
                             &[&e.to_string()],
                         ));
@@ -2130,13 +2159,20 @@ impl MainWindow {
         // Reaching this with a proxy means no browser that can use one was found.
         if proxied {
             sidebar.update_connection_status(&connection_id.to_string(), "failed");
-            crate::toast::show_error_toast_on_active_window(&crate::i18n::i18n(
-                "No browser that can use a proxy was found, so the page was not opened. Install Chromium or Firefox, or use the embedded browser.",
-            ));
+            super::session_start::report_connection_failure(
+                state,
+                notebook,
+                connection_id,
+                Some(&crate::i18n::i18n(
+                    "No browser that can use a proxy was found, so the page was not opened. Install Chromium or Firefox, or use the embedded browser.",
+                )),
+            );
             return;
         }
         let launcher = gtk4::UriLauncher::new(&url);
         let sidebar_clone = sidebar.clone();
+        let state_clone = Rc::clone(state);
+        let notebook_clone = notebook.clone();
         launcher.launch(
             gtk4::Window::NONE,
             gtk4::gio::Cancellable::NONE,
@@ -2144,10 +2180,15 @@ impl MainWindow {
                 if let Err(e) = result {
                     tracing::error!(url = %url, error = %e, "Failed to open URL in browser");
                     sidebar_clone.update_connection_status(&connection_id.to_string(), "failed");
-                    crate::toast::show_error_toast_on_active_window(&crate::i18n::i18n_f(
-                        "Failed to open URL: {}",
-                        &[&e.to_string()],
-                    ));
+                    super::session_start::report_connection_failure(
+                        &state_clone,
+                        &notebook_clone,
+                        connection_id,
+                        Some(&crate::i18n::i18n_f(
+                            "Failed to open URL: {}",
+                            &[&e.to_string()],
+                        )),
+                    );
                 } else {
                     tracing::info!("Web bookmark opened in browser");
                     // Clear "connecting" status — Web has no persistent session
@@ -2574,15 +2615,12 @@ impl MainWindow {
                                 &e.to_string(),
                             );
                         }
-                        if let Some(root) = notebook_clone.widget().root()
-                            && let Some(window) = root.downcast_ref::<gtk4::Window>()
-                        {
-                            crate::toast::show_retry_toast_on_window(
-                                window,
-                                &crate::i18n::i18n("Connection failed. Host unreachable."),
-                                &connection_id.to_string(),
-                            );
-                        }
+                        super::session_start::report_connection_failure(
+                            &state_clone,
+                            &notebook_clone,
+                            connection_id,
+                            Some(&e.to_string()),
+                        );
                     }
                 },
             );

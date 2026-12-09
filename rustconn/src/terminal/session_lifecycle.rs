@@ -435,9 +435,12 @@ impl TerminalNotebook {
                 self.reset_keeping_history(session_id, terminal);
             } else {
                 terminal.reset(true, true);
-                // A cleared buffer restarts at row 0, so no baseline is needed
-                // until the caller's banner pins one.
+                // A cleared buffer holds nothing of the previous session, so no
+                // baseline is needed until the caller's banner pins one. Its
+                // rows do not restart at 0: VTE goes on numbering from the end
+                // of the cleared history.
                 self.cursor_row_base.borrow_mut().remove(&session_id);
+                self.kept_history_rules.borrow_mut().remove(&session_id);
             }
         }
 
@@ -533,7 +536,12 @@ impl TerminalNotebook {
         terminal.feed(LEAVE_ALTERNATE_SCREEN);
 
         let stamp = chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string();
-        terminal.feed(reconnect_separator(&i18n_f("Reconnected at {}", &[&stamp])).as_bytes());
+        let label = i18n_f("Reconnected at {}", &[&stamp]);
+        terminal.feed(reconnect_separator(&label).as_bytes());
+        // The re-armed Expect rules match only below this rule.
+        self.kept_history_rules
+            .borrow_mut()
+            .insert(session_id, reconnect_rule_line(&label));
 
         // Everything fed above is processed asynchronously by VTE, so the
         // cursor is still where the preserved history ended. That row is the

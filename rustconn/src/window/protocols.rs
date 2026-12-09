@@ -968,10 +968,15 @@ pub(super) fn spawn_and_register_external_viewer(
         Ok(child) => child,
         Err(e) => {
             tracing::error!(%e, program, launcher, connection = %conn.name, "Failed to launch external viewer");
-            crate::toast::show_error_toast_on_active_window(&i18n_f(
-                "Could not launch external viewer ‘{}’: {}",
-                &[viewer_name, &e.to_string()],
-            ));
+            super::session_start::report_connection_failure(
+                state,
+                notebook,
+                connection_id,
+                Some(&i18n_f(
+                    "Could not launch external viewer ‘{}’: {}",
+                    &[viewer_name, &e.to_string()],
+                )),
+            );
             sidebar.update_connection_status(&connection_id.to_string(), "failed");
             return false;
         }
@@ -1641,15 +1646,12 @@ pub fn start_vnc_connection_observed(
                                 &e.to_string(),
                             );
                         }
-                        if let Some(root) = notebook_clone.widget().root()
-                            && let Some(window) = root.downcast_ref::<gtk4::Window>()
-                        {
-                            crate::toast::show_retry_toast_on_window(
-                                window,
-                                &e.to_string(),
-                                &connection_id.to_string(),
-                            );
-                        }
+                        super::session_start::report_connection_failure(
+                            &state_clone,
+                            &notebook_clone,
+                            connection_id,
+                            Some(&e.to_string()),
+                        );
                     }
                 }
             },
@@ -1696,10 +1698,12 @@ fn start_vnc_connection_internal(
             // Going direct would repeat #450 ("Connection refused").
             tracing::error!(%connection_id, reason, "Jump host unavailable for VNC");
             sidebar.update_connection_status(&connection_id.to_string(), "failed");
-            crate::toast::show_error_toast_on_active_window(&i18n_f(
-                "Could not open the SSH tunnel: {}",
-                &[reason],
-            ));
+            super::session_start::report_connection_failure(
+                state,
+                notebook,
+                connection_id,
+                Some(&i18n_f("Could not open the SSH tunnel: {}", &[reason])),
+            );
             return None;
         }
     };
@@ -1765,10 +1769,15 @@ fn start_vnc_connection_internal(
                         &error.to_string(),
                     );
                 }
-                crate::toast::show_error_toast_on_active_window(&i18n_f(
-                    "Could not open the SSH tunnel: {}",
-                    &[&error.to_string()],
-                ));
+                super::session_start::report_connection_failure(
+                    &state,
+                    &notebook,
+                    connection_id,
+                    Some(&i18n_f(
+                        "Could not open the SSH tunnel: {}",
+                        &[&error.to_string()],
+                    )),
+                );
             }
         },
     );
@@ -1822,9 +1831,12 @@ fn launch_vnc_connection(
             rustconn_core::protocol::resolve_vnc_viewer(vnc_config.vnc_viewer_override.as_deref())
         else {
             tracing::error!(connection = %conn_name, "No external VNC viewer installed");
-            crate::toast::show_error_toast_on_active_window(&i18n(
-                "No VNC viewer found. Install TigerVNC or Remmina.",
-            ));
+            super::session_start::report_connection_failure(
+                state,
+                notebook,
+                connection_id,
+                Some(&i18n("No VNC viewer found. Install TigerVNC or Remmina.")),
+            );
             sidebar.update_connection_status(&connection_id.to_string(), "failed");
             return None;
         };
@@ -2010,15 +2022,12 @@ pub fn start_spice_connection(
                                 &e.to_string(),
                             );
                         }
-                        if let Some(root) = notebook_clone.widget().root()
-                            && let Some(window) = root.downcast_ref::<gtk4::Window>()
-                        {
-                            crate::toast::show_retry_toast_on_window(
-                                window,
-                                &e.to_string(),
-                                &connection_id.to_string(),
-                            );
-                        }
+                        super::session_start::report_connection_failure(
+                            &state_clone,
+                            &notebook_clone,
+                            connection_id,
+                            Some(&e.to_string()),
+                        );
                     }
                 }
             },
@@ -2174,13 +2183,16 @@ fn start_spice_connection_internal(
     // truth); `spawn_and_register_external_viewer` records the history start.
     let Some(viewer) = detect_spice_viewer() else {
         tracing::error!(connection = %conn_name, "No SPICE viewer installed");
-        // The prompt is the whole answer: nothing starts after it, so Cancel
-        // or Esc leaves no session. If it cannot be shown, keep the old toast.
-        if !crate::dialogs::present_missing_client(notebook.widget(), "spice") {
-            crate::toast::show_error_toast_on_active_window(&i18n(
-                "No SPICE viewer found. Install virt-viewer.",
-            ));
-        }
+        // The prompt offers the install: nothing starts after it, so Cancel
+        // or Esc leaves no session. The failure tab stays behind it, so the
+        // reason is still there once the prompt has gone (issue #520).
+        crate::dialogs::present_missing_client(notebook.widget(), "spice");
+        super::session_start::report_connection_failure(
+            state,
+            notebook,
+            connection_id,
+            Some(&i18n("No SPICE viewer found. Install virt-viewer.")),
+        );
         sidebar.update_connection_status(&connection_id.to_string(), "failed");
         return None;
     };
@@ -2659,15 +2671,12 @@ pub fn start_telnet_connection_observed(
                             &e.to_string(),
                         );
                     }
-                    if let Some(root) = notebook_clone.widget().root()
-                        && let Some(window) = root.downcast_ref::<gtk4::Window>()
-                    {
-                        crate::toast::show_retry_toast_on_window(
-                            window,
-                            &e.to_string(),
-                            &connection_id.to_string(),
-                        );
-                    }
+                    super::session_start::report_connection_failure(
+                        &state_clone,
+                        &notebook_clone,
+                        connection_id,
+                        Some(&e.to_string()),
+                    );
                 }
             },
         );
@@ -2925,6 +2934,12 @@ fn start_telnet_connection_internal(
         );
         if crate::dialogs::present_missing_client(notebook.widget(), "telnet") {
             sidebar.update_connection_status(&connection_id.to_string(), "failed");
+            super::session_start::report_connection_failure(
+                state,
+                notebook,
+                connection_id,
+                Some(&i18n_f("{} is required", &["telnet"])),
+            );
             return None;
         }
     }
@@ -2943,6 +2958,12 @@ fn start_telnet_connection_internal(
         );
         if crate::dialogs::present_missing_client(notebook.widget(), "evil-winrm") {
             sidebar.update_connection_status(&connection_id.to_string(), "failed");
+            super::session_start::report_connection_failure(
+                state,
+                notebook,
+                connection_id,
+                Some(&i18n_f("{} is required", &["evil-winrm"])),
+            );
             return None;
         }
     }
@@ -3158,15 +3179,15 @@ pub fn start_zerotrust_connection(
         // Validate configuration before launch
         if let Err(e) = zt_config.validate() {
             tracing::error!(?e, "ZeroTrust config validation failed for {}", conn_name);
-            if let Some(root) = notebook.widget().root()
-                && let Some(window) = root.downcast_ref::<gtk4::Window>()
-            {
-                crate::toast::show_toast_on_window(
-                    window,
-                    &crate::i18n::i18n_f("Invalid config: {}", &[&e.to_string()]),
-                    crate::toast::ToastType::Error,
-                );
-            }
+            super::session_start::report_connection_failure(
+                state,
+                notebook,
+                connection_id,
+                Some(&crate::i18n::i18n_f(
+                    "Invalid config: {}",
+                    &[&e.to_string()],
+                )),
+            );
             return None;
         }
 
@@ -3238,15 +3259,12 @@ pub fn start_zerotrust_connection(
         Ok(launch) => launch,
         Err(e) => {
             tracing::error!(?e, connection = %conn_name, "Failed to expand custom command");
-            if let Some(root) = notebook.widget().root()
-                && let Some(window) = root.downcast_ref::<gtk4::Window>()
-            {
-                crate::toast::show_toast_on_window(
-                    window,
-                    &e.user_message(),
-                    crate::toast::ToastType::Error,
-                );
-            }
+            super::session_start::report_connection_failure(
+                state,
+                notebook,
+                connection_id,
+                Some(&e.user_message()),
+            );
             return None;
         }
     };
@@ -3319,17 +3337,18 @@ pub fn start_zerotrust_connection(
     Some(session_id)
 }
 
-/// Shows the install dialog for client `id`, or `fallback` as a missing-CLI
-/// toast on the notebook's window when no dialog can be shown.
-fn prompt_missing_cli(notebook: &SharedNotebook, id: &str, fallback: &str) {
-    if !crate::dialogs::present_missing_client(notebook.widget(), id)
-        && let Some(window) = notebook
-            .widget()
-            .root()
-            .and_then(|root| root.downcast::<gtk4::Window>().ok())
-    {
-        crate::toast::show_missing_cli_toast(&window, fallback);
-    }
+/// Shows the install dialog for client `id`, and `reason` in the
+/// connection's failure tab (issue #520), which stays once the dialog is
+/// answered.
+fn prompt_missing_cli(
+    state: &SharedAppState,
+    notebook: &SharedNotebook,
+    connection_id: Uuid,
+    id: &str,
+    reason: &str,
+) {
+    crate::dialogs::present_missing_client(notebook.widget(), id);
+    super::session_start::report_connection_failure(state, notebook, connection_id, Some(reason));
 }
 
 /// Starts a Serial connection
@@ -3358,7 +3377,9 @@ pub fn start_serial_connection(
             "picocom not found for Serial connection"
         );
         prompt_missing_cli(
+            state,
             notebook,
+            connection_id,
             "picocom",
             &i18n("Install picocom for Serial connections"),
         );
@@ -3542,7 +3563,9 @@ pub fn start_kubernetes_connection(
             "kubectl not found for Kubernetes connection"
         );
         prompt_missing_cli(
+            state,
             notebook,
+            connection_id,
             "kubectl",
             &i18n("Install kubectl for Kubernetes connections"),
         );
@@ -3556,15 +3579,12 @@ pub fn start_kubernetes_connection(
             connection = %conn_name,
             "Failed to build kubectl command for Kubernetes connection"
         );
-        if let Some(root) = notebook.widget().root()
-            && let Some(window) = root.downcast_ref::<gtk4::Window>()
-        {
-            crate::toast::show_toast_on_window(
-                window,
-                &i18n("Configure pod and container for Kubernetes"),
-                crate::toast::ToastType::Error,
-            );
-        }
+        super::session_start::report_connection_failure(
+            state,
+            notebook,
+            connection_id,
+            Some(&i18n("Configure pod and container for Kubernetes")),
+        );
         return None;
     };
 
@@ -3747,15 +3767,12 @@ pub fn start_mosh_connection_observed(
                             &e.to_string(),
                         );
                     }
-                    if let Some(root) = notebook_clone.widget().root()
-                        && let Some(window) = root.downcast_ref::<gtk4::Window>()
-                    {
-                        crate::toast::show_retry_toast_on_window(
-                            window,
-                            &e.to_string(),
-                            &connection_id.to_string(),
-                        );
-                    }
+                    super::session_start::report_connection_failure(
+                        &state_clone,
+                        &notebook_clone,
+                        connection_id,
+                        Some(&e.to_string()),
+                    );
                 }
             },
         );
@@ -3796,7 +3813,13 @@ fn start_mosh_connection_internal(
             connection = %conn_name,
             "mosh not found for MOSH connection"
         );
-        prompt_missing_cli(notebook, "mosh", &i18n("Install mosh for MOSH connections"));
+        prompt_missing_cli(
+            state,
+            notebook,
+            connection_id,
+            "mosh",
+            &i18n("Install mosh for MOSH connections"),
+        );
         return None;
     }
 

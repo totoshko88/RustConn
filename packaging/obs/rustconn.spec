@@ -6,7 +6,7 @@
 #
 
 Name:           rustconn
-Version:        0.27.3
+Version:        0.27.4
 Release:        0
 # rpmlint caps Summary at 79 characters (summary-too-long, badness 200); the
 # protocol list belongs in %%description, which has room for all of it. Kept in
@@ -395,6 +395,11 @@ done
 %{_datadir}/icons/hicolor/*/apps/io.github.totoshko88.RustConn.*
 
 %changelog
+* Wed Dec 09 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.4-0
+- Version bump to 0.27.4
+- Added: a connection that fails to start opens a tab that names it, shows where it was going and why it failed, and offers Retry, so the reasons of Connect All stay readable after the toasts would have gone (#520)
+- Fixed: Expect rules fire again after a reconnect that kept the scrollback, and read the current screen after clear, past the scrollback limit and in a background tab (PR #518, by @asgitcode-tech); a re-armed Expect rule no longer answers the prompt the previous session left on screen; the SSH sign-in failure check and the script runner read the current screen too
+- Dependencies: serde 1.0.229 -> 1.0.230, unicode-segmentation 1.13.3 -> 1.14.0, combine 4.6.9 -> 4.6.10, schannel 0.1.30 -> 0.1.31; CI actions typos 1.53.0, action-gh-release 3.0.5, install-action 2.90.13; Flatpak sources current; no advisories reported by cargo deny
 * Tue Dec 08 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.3-0
 - Version bump to 0.27.3
 - Added: Settings > Terminal > Compose dead keys in RustConn makes GTK compose dead keys and Compose sequences itself, for KDE Plasma, where Plasma Keyboard composes nothing in a terminal; off by default, Linux only (#486)

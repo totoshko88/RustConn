@@ -118,6 +118,17 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.27.4" date="2026-12-09">
+      <url>https://github.com/totoshko88/RustConn/releases/tag/v0.27.4</url>
+      <description>
+        <p>Version 0.27.4 - failure tabs and Expect rules after a reconnect:</p>
+        <ul>
+          <li>A connection that fails to start opens a tab that shows where it was going, why it failed, and a Retry button, so the reasons stay readable after Connect All on a group.</li>
+          <li>Expect rules fire again in a session that reconnected with its scrollback kept, and after clear, past the scrollback limit or in a background tab.</li>
+          <li>An Expect rule re-armed by a reconnect no longer answers the prompt the previous session left on screen.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.27.3" date="2026-12-08">
       <url>https://github.com/totoshko88/RustConn/releases/tag/v0.27.3</url>
       <description>
