@@ -16821,6 +16821,10 @@ msgstr "Жіберілетін мәтін…"
 msgid "Append newline (press Enter)"
 msgstr "Жаңа жол қосу (Enter басыңыз)"
 
+#: rustconn/src/window/settings_glue.rs:194
+msgid "Settings were not saved. If you just restored a backup, restart RustConn and try again."
+msgstr "Баптаулар сақталмады. Егер сіз жақында сақтық көшірмесін қалпына келтірсеңіз, RustConn қолданбасын қайта іске қосып, әрекетті қайталаңыз."
+
 #: rustconn/src/window/settings_glue.rs:203
 msgid "Settings saved"
 msgstr "Баптаулар сақталды"

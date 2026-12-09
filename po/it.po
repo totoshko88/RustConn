@@ -16970,6 +16970,10 @@ msgstr "Testo da inviare…"
 msgid "Append newline (press Enter)"
 msgstr "Aggiungi nuova riga (premi Invio)"
 
+#: rustconn/src/window/settings_glue.rs:194
+msgid "Settings were not saved. If you just restored a backup, restart RustConn and try again."
+msgstr "Le impostazioni non sono state salvate. Se hai appena ripristinato un backup, riavvia RustConn e riprova."
+
 #: rustconn/src/window/settings_glue.rs:203
 msgid "Settings saved"
 msgstr "Impostazioni salvate"

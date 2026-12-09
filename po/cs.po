@@ -16822,6 +16822,10 @@ msgstr "Text k odeslání…"
 msgid "Append newline (press Enter)"
 msgstr "Přidat nový řádek (Enter)"
 
+#: rustconn/src/window/settings_glue.rs:194
+msgid "Settings were not saved. If you just restored a backup, restart RustConn and try again."
+msgstr "Nastavení nebylo uloženo. Pokud jste právě obnovili zálohu, restartujte RustConn a zkuste to znovu."
+
 #: rustconn/src/window/settings_glue.rs:203
 msgid "Settings saved"
 msgstr "Nastavení uloženo"

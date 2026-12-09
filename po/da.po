@@ -16823,6 +16823,10 @@ msgstr "Tekst til afsendelse…"
 msgid "Append newline (press Enter)"
 msgstr "Tilføj linjeskift (tryk Enter)"
 
+#: rustconn/src/window/settings_glue.rs:194
+msgid "Settings were not saved. If you just restored a backup, restart RustConn and try again."
+msgstr "Indstillingerne blev ikke gemt. Hvis du lige har gendannet en sikkerhedskopi, så genstart RustConn og prøv igen."
+
 #: rustconn/src/window/settings_glue.rs:203
 msgid "Settings saved"
 msgstr "Indstillinger gemt"

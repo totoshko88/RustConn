@@ -16976,6 +16976,10 @@ msgstr "Te verzenden tekst…"
 msgid "Append newline (press Enter)"
 msgstr "Nieuwe regel toevoegen (druk op Enter)"
 
+#: rustconn/src/window/settings_glue.rs:194
+msgid "Settings were not saved. If you just restored a backup, restart RustConn and try again."
+msgstr "De instellingen zijn niet opgeslagen. Als u zojuist een back-up hebt hersteld, start RustConn opnieuw op en probeer het opnieuw."
+
 #: rustconn/src/window/settings_glue.rs:203
 msgid "Settings saved"
 msgstr "Instellingen opgeslagen"

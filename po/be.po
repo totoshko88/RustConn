@@ -16856,6 +16856,10 @@ msgstr "Тэкст для адпраўкі…"
 msgid "Append newline (press Enter)"
 msgstr "Дадаць новы радок (націсніце Enter)"
 
+#: rustconn/src/window/settings_glue.rs:194
+msgid "Settings were not saved. If you just restored a backup, restart RustConn and try again."
+msgstr "Налады не захаваны. Калі вы толькі што аднавілі рэзервовую копію, перазапусціце RustConn і паспрабуйце яшчэ раз."
+
 #: rustconn/src/window/settings_glue.rs:203
 msgid "Settings saved"
 msgstr "Налады захаваны"

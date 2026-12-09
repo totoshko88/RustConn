@@ -17059,6 +17059,10 @@ msgstr "Zu sendender Text…"
 msgid "Append newline (press Enter)"
 msgstr "Zeilenumbruch anhängen (Enter drücken)"
 
+#: rustconn/src/window/settings_glue.rs:194
+msgid "Settings were not saved. If you just restored a backup, restart RustConn and try again."
+msgstr "Die Einstellungen wurden nicht gespeichert. Wenn Sie gerade eine Sicherung wiederhergestellt haben, starten Sie RustConn neu und versuchen Sie es erneut."
+
 #: rustconn/src/window/settings_glue.rs:203
 msgid "Settings saved"
 msgstr "Einstellungen gespeichert"

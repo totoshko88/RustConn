@@ -16813,6 +16813,10 @@ msgstr "Göndəriləcək mətn…"
 msgid "Append newline (press Enter)"
 msgstr "Yeni sətir əlavə et (Enter basın)"
 
+#: rustconn/src/window/settings_glue.rs:194
+msgid "Settings were not saved. If you just restored a backup, restart RustConn and try again."
+msgstr "Tənzimləmələr saxlanılmadı. Əgər bu yaxınlarda ehtiyat nüsxəsini bərpa etmisinizsə, RustConn-u yenidən başladın və təkrar cəhd edin."
+
 #: rustconn/src/window/settings_glue.rs:203
 msgid "Settings saved"
 msgstr "Tənzimləmələr saxlanıldı"

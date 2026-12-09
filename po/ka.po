@@ -16886,6 +16886,10 @@ msgstr "გასაგზავნი ტექსტი…"
 msgid "Append newline (press Enter)"
 msgstr "ახალი ხაზის მიწერა (ღილაკი Enter)"
 
+#: rustconn/src/window/settings_glue.rs:194
+msgid "Settings were not saved. If you just restored a backup, restart RustConn and try again."
+msgstr "პარამეტრები არ შენახულა. თუ ახლახან აღადგინეთ სარეზერვო ასლი, გადატვირთეთ RustConn და სცადეთ ხელახლა."
+
 #: rustconn/src/window/settings_glue.rs:203
 msgid "Settings saved"
 msgstr "პარამეტრები შენახულია"

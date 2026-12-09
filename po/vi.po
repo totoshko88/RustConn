@@ -16760,6 +16760,10 @@ msgstr "Văn bản cần gửi…"
 msgid "Append newline (press Enter)"
 msgstr "Thêm ký tự xuống dòng (nhấn Enter)"
 
+#: rustconn/src/window/settings_glue.rs:194
+msgid "Settings were not saved. If you just restored a backup, restart RustConn and try again."
+msgstr "Chưa lưu được cài đặt. Nếu bạn vừa khôi phục bản sao lưu, hãy khởi động lại RustConn rồi thử lại."
+
 #: rustconn/src/window/settings_glue.rs:203
 msgid "Settings saved"
 msgstr "Đã lưu cài đặt"

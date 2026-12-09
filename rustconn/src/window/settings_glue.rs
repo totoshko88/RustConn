@@ -187,6 +187,16 @@ impl MainWindow {
                         .then(|| state_mut.remembered_route_snapshot());
                     if let Err(e) = state_mut.update_settings(settings) {
                         tracing::error!(%e, "Failed to save settings");
+                        // The dialog closes either way, so without this the user
+                        // would take the change for saved. After a restored
+                        // backup nothing is written until the next start.
+                        crate::toast::show_toast_on_window(
+                            &window_clone,
+                            &crate::i18n::i18n(
+                                "Settings were not saved. If you just restored a backup, restart RustConn and try again.",
+                            ),
+                            crate::toast::ToastType::Error,
+                        );
                     } else {
                         if let Some(before) = &route_before {
                             state_mut.absorb_local_route_change(before);

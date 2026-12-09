@@ -15915,6 +15915,10 @@ msgstr ""
 msgid "Append newline (press Enter)"
 msgstr ""
 
+#: rustconn/src/window/settings_glue.rs:194
+msgid "Settings were not saved. If you just restored a backup, restart RustConn and try again."
+msgstr ""
+
 #: rustconn/src/window/settings_glue.rs:203
 msgid "Settings saved"
 msgstr ""

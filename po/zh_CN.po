@@ -16313,6 +16313,10 @@ msgstr "要发送的文本…"
 msgid "Append newline (press Enter)"
 msgstr "追加换行符（按 Enter）"
 
+#: rustconn/src/window/settings_glue.rs:194
+msgid "Settings were not saved. If you just restored a backup, restart RustConn and try again."
+msgstr "设置未保存。如果您刚刚还原了备份，请重启 RustConn 后重试。"
+
 #: rustconn/src/window/settings_glue.rs:203
 msgid "Settings saved"
 msgstr "设置已保存"

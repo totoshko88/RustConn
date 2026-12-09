@@ -16906,6 +16906,10 @@ msgstr "Yuboriladigan matn…"
 msgid "Append newline (press Enter)"
 msgstr "Yangi qator qo'shish (Enter bosing)"
 
+#: rustconn/src/window/settings_glue.rs:194
+msgid "Settings were not saved. If you just restored a backup, restart RustConn and try again."
+msgstr "Sozlamalar saqlanmadi. Agar siz hozirgina zaxira nusxasini tiklagan bo'lsangiz, RustConn'ni qayta ishga tushiring va qayta urinib ko'ring."
+
 #: rustconn/src/window/settings_glue.rs:203
 msgid "Settings saved"
 msgstr "Sozlamalar saqlandi"
