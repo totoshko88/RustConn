@@ -38,6 +38,7 @@ rustconn/src/window/network_tools/tftp.rs
 rustconn/src/window/script_actions.rs
 rustconn/src/window/clusters.rs
 rustconn/src/window/connection_actions.rs
+rustconn/src/window/connection_details.rs
 rustconn/src/window/credentials.rs
 rustconn/src/window/connection_dialogs.rs
 rustconn/src/window/copy_field_actions.rs

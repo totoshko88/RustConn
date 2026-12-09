@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 00:17-0500\n"
+"POT-Creation-Date: 2026-12-09 10:51-0500\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Belarusian\n"
@@ -33,7 +33,7 @@ msgstr ""
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:640
 #: rustconn/src/dialogs/widgets.rs:1140 rustconn/src/split_view/adapter.rs:1560
 #: rustconn/src/terminal/tab_menu.rs:744 rustconn/src/vault_ops.rs:65
-#: rustconn/src/window/mod.rs:591
+#: rustconn/src/window/mod.rs:592
 #: rustconn/src/window/network_tools/share.rs:260
 #: rustconn/src/window/network_tools/share.rs:622
 #: rustconn/src/window/network_tools/tftp.rs:245
@@ -87,7 +87,7 @@ msgstr "Закрыць"
 #: rustconn/src/window/edit_group.rs:2144
 #: rustconn/src/window/group_broadcast.rs:267
 #: rustconn/src/window/key_setup.rs:1022 rustconn/src/window/mc_launch.rs:625
-#: rustconn/src/window/mod.rs:590
+#: rustconn/src/window/mod.rs:591
 #: rustconn/src/window/network_tools/remote_edit.rs:96
 #: rustconn/src/window/network_tools/remote_edit.rs:195
 #: rustconn/src/window/network_tools/share.rs:98
@@ -145,7 +145,7 @@ msgid "KeePass password not loaded from keyring — re-enter it in Settings"
 msgstr ""
 "Пароль KeePass не загружаны з вязкі ключоў — увядзіце яго зноў у Наладах"
 
-#: rustconn/src/app.rs:1124 rustconn/src/detached_window.rs:583
+#: rustconn/src/app.rs:1124 rustconn/src/detached_window.rs:593
 #: rustconn/src/dialogs/command_palette.rs:697
 #: rustconn/src/dialogs/settings/mod.rs:252
 #: rustconn/src/dialogs/shortcuts.rs:206 rustconn/src/embedded_rdp/mod.rs:470
@@ -286,7 +286,7 @@ msgstr "Злучэнне з {}…"
 msgid "{} — RustConn"
 msgstr "{} — RustConn"
 
-#: rustconn/src/detached_window.rs:180
+#: rustconn/src/detached_window.rs:183
 #: rustconn/src/embedded_rdp/connection.rs:1898
 #: rustconn/src/embedded_rdp/connection.rs:2920
 #: rustconn/src/embedded_rdp/mod.rs:701 rustconn/src/embedded_rdp/mod.rs:2231
@@ -298,15 +298,15 @@ msgstr "{} — RustConn"
 msgid "Session disconnected"
 msgstr "Сеанс адлучаны"
 
-#: rustconn/src/detached_window.rs:227
+#: rustconn/src/detached_window.rs:230
 msgid "Press F11 to leave fullscreen"
 msgstr "Націсніце F11, каб выйсці з поўнаэкраннага рэжыму"
 
-#: rustconn/src/detached_window.rs:568 rustconn/src/session_group_window.rs:597
+#: rustconn/src/detached_window.rs:578 rustconn/src/session_group_window.rs:597
 msgid "Move to Main Window"
 msgstr "Перамясціць у галоўнае акно"
 
-#: rustconn/src/detached_window.rs:585
+#: rustconn/src/detached_window.rs:595
 #: rustconn/src/dialogs/command_palette.rs:705
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:58
 #: rustconn/src/dialogs/shortcuts.rs:182 rustconn/src/dialogs/shortcuts.rs:339
@@ -314,21 +314,21 @@ msgstr "Перамясціць у галоўнае акно"
 msgid "Keyboard Shortcuts"
 msgstr "Клавіятурныя скароты"
 
-#: rustconn/src/detached_window.rs:586 rustconn/src/dialogs/shortcuts.rs:183
+#: rustconn/src/detached_window.rs:596 rustconn/src/dialogs/shortcuts.rs:183
 #: rustconn/src/window/ui.rs:357
 msgid "Help"
 msgstr "Даведка"
 
-#: rustconn/src/detached_window.rs:587 rustconn/src/tray.rs:334
+#: rustconn/src/detached_window.rs:597 rustconn/src/tray.rs:334
 #: rustconn/src/tray.rs:714 rustconn/src/window/ui.rs:358
 msgid "About RustConn"
 msgstr "Пра RustConn"
 
-#: rustconn/src/detached_window.rs:594 rustconn/src/window/ui.rs:82
+#: rustconn/src/detached_window.rs:604 rustconn/src/window/ui.rs:82
 msgid "Menu (F10)"
 msgstr "Меню (F10)"
 
-#: rustconn/src/detached_window.rs:598 rustconn/src/window/ui.rs:84
+#: rustconn/src/detached_window.rs:608 rustconn/src/window/ui.rs:84
 msgid "Menu"
 msgstr "Меню"
 
@@ -640,8 +640,8 @@ msgid "Join Shared Session…"
 msgstr "Далучыцца да агульнага сеанса…"
 
 #: rustconn/src/dialogs/command_palette.rs:706
-#: rustconn/src/dialogs/shortcuts.rs:215 rustconn/src/terminal/mod.rs:714
-#: rustconn/src/terminal/mod.rs:720
+#: rustconn/src/dialogs/shortcuts.rs:215 rustconn/src/terminal/mod.rs:717
+#: rustconn/src/terminal/mod.rs:723
 msgid "Tab Overview"
 msgstr "Агляд укладак"
 
@@ -1838,7 +1838,7 @@ msgstr "https://example.com"
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:791
 #: rustconn/src/dialogs/export.rs:389 rustconn/src/dialogs/template.rs:608
 #: rustconn/src/dialogs/template.rs:1897 rustconn/src/split_view/bridge.rs:2077
-#: rustconn/src/window/copy_field_actions.rs:116
+#: rustconn/src/window/copy_field_actions.rs:221
 #: rustconn/src/window/edit_dialogs.rs:898
 msgid "Host"
 msgstr "Хост"
@@ -2431,7 +2431,8 @@ msgstr "SSH, вядомыя парты"
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:78
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:116
 #: rustconn/src/dialogs/export.rs:395 rustconn/src/dialogs/template.rs:617
-#: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/edit_dialogs.rs:909
+#: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/copy_field_actions.rs:187
+#: rustconn/src/window/edit_dialogs.rs:909
 #: rustconn/src/window/network_tools/tftp.rs:123
 #: rustconn/src/window/network_tools/tftp.rs:126
 msgid "Port"
@@ -2480,7 +2481,7 @@ msgstr "Аўтэнтыфікацыя"
 #: rustconn/src/dialogs/export.rs:407 rustconn/src/dialogs/template.rs:624
 #: rustconn/src/split_view/bridge.rs:2085
 #: rustconn/src/window/connection_dialogs.rs:500
-#: rustconn/src/window/copy_field_actions.rs:119
+#: rustconn/src/window/copy_field_actions.rs:224
 #: rustconn/src/window/edit_dialogs.rs:918
 #: rustconn/src/window/edit_group.rs:250
 msgid "Username"
@@ -3985,7 +3986,7 @@ msgstr "Адзін рэгулярны выраз на радок; пусты —
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:337
 #: rustconn/src/dialogs/template.rs:690
 #: rustconn/src/window/connection_dialogs.rs:519
-#: rustconn/src/window/copy_field_actions.rs:120
+#: rustconn/src/window/copy_field_actions.rs:225
 #: rustconn/src/window/edit_dialogs.rs:925
 #: rustconn/src/window/edit_group.rs:278 rustconn/src/window/edit_group.rs:726
 #: rustconn/src/window/edit_group.rs:749 rustconn/src/window/mc_launch.rs:619
@@ -4605,7 +4606,7 @@ msgstr "Прагляд праз SOCKS-проксі па абраным SSH-зл�
 
 #: rustconn/src/dialogs/connection/web.rs:148
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:797
-#: rustconn/src/window/copy_field_actions.rs:118
+#: rustconn/src/window/copy_field_actions.rs:223
 msgid "Address"
 msgstr "Адрас"
 
@@ -5058,6 +5059,7 @@ msgid "Templates"
 msgstr "Шаблоны"
 
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:452
+#: rustconn/src/window/connection_details.rs:47
 msgid "Connection Details"
 msgstr "Падрабязнасці злучэння"
 
@@ -5158,6 +5160,7 @@ msgstr "Парольная фраза партатыўнага файла"
 #: rustconn/src/embedded_session_toolbar.rs:1276 rustconn/src/sidebar_ui.rs:306
 #: rustconn/src/terminal/config.rs:326 rustconn/src/terminal/tab_menu.rs:1566
 #: rustconn/src/terminal/tab_menu_hosted.rs:180
+#: rustconn/src/window/connection_details.rs:151
 msgid "Copy"
 msgstr "Капіяваць"
 
@@ -6421,6 +6424,7 @@ msgid "Run this command in a terminal:"
 msgstr "Выканайце гэтую каманду ў тэрмінале:"
 
 #: rustconn/src/dialogs/install_client.rs:119
+#: rustconn/src/window/protocols.rs:2941 rustconn/src/window/protocols.rs:2965
 msgid "{} is required"
 msgstr "Патрабуецца {}"
 
@@ -6436,7 +6440,7 @@ msgstr "Усталяваць у RustConn"
 
 #: rustconn/src/dialogs/install_client.rs:289
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:228
-#: rustconn/src/window/copy_field_actions.rs:287
+#: rustconn/src/window/copy_field_actions.rs:402
 msgid "Copied"
 msgstr "Скапіявана"
 
@@ -7312,7 +7316,7 @@ msgid "{} bits"
 msgstr "{} біт"
 
 #: rustconn/src/dialogs/password_generator.rs:396
-#: rustconn/src/window/copy_field_actions.rs:363
+#: rustconn/src/window/copy_field_actions.rs:478
 msgid "Password copied (auto-clears in 30s)"
 msgstr "Пароль скапіраваны (аўтаачыстка праз 30 с)"
 
@@ -11528,7 +11532,7 @@ msgid "Auto-reconnect"
 msgstr "Аўтаматычнае перападлучэнне"
 
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:118
-#: rustconn/src/window/copy_field_actions.rs:121
+#: rustconn/src/window/copy_field_actions.rs:226
 msgid "SSH Command"
 msgstr "Каманда SSH"
 
@@ -13030,7 +13034,7 @@ msgid "Auto-run script “{}” could not be loaded: {}"
 msgstr "Не ўдалося загрузіць скрыпт аўтазапуску «{}»: {}"
 
 #: rustconn/src/session/vnc.rs:581 rustconn/src/window/protocols.rs:1838
-#: rustconn/src/window/rdp_vnc.rs:1709
+#: rustconn/src/window/rdp_vnc.rs:1713
 msgid "No VNC viewer found. Install TigerVNC or Remmina."
 msgstr "VNC-праглядальнік не знойдзены. Усталюйце TigerVNC або Remmina."
 
@@ -13720,12 +13724,12 @@ msgstr "Абярыце ўкладку для адлюстравання"
 msgid "Save Selection as Snippet…"
 msgstr "Захаваць вылучанае як фрагмент…"
 
-#: rustconn/src/terminal/failure_tab.rs:86
-#: rustconn/src/terminal/failure_tab.rs:132
+#: rustconn/src/terminal/failure_tab.rs:92
+#: rustconn/src/terminal/failure_tab.rs:138
 msgid "Connection to ‘{}’ failed"
 msgstr "Злучэнне з ‘{}’ не ўдалося"
 
-#: rustconn/src/terminal/failure_tab.rs:155
+#: rustconn/src/terminal/failure_tab.rs:161
 #: rustconn/src/window/network_tools/remote_edit.rs:253
 msgid "Retry"
 msgstr "Паўтарыць"
@@ -13739,7 +13743,7 @@ msgstr ""
 msgid "Open link?"
 msgstr "Адкрыць спасылку?"
 
-#: rustconn/src/terminal/mod.rs:733 rustconn/src/terminal/tab_lifecycle.rs:35
+#: rustconn/src/terminal/mod.rs:738 rustconn/src/terminal/tab_lifecycle.rs:35
 msgid "Welcome"
 msgstr "Вітаем"
 
@@ -14418,6 +14422,10 @@ msgstr "Дынамічная тэчка '{}' не ўдалася: {}"
 msgid "Refreshed '{}': {} connections generated"
 msgstr "Абноўлена '{}': {} злучэнняў згенеравана"
 
+#: rustconn/src/window/connection_details.rs:75
+msgid "This session has no saved connection"
+msgstr "У гэтага сеанса няма захаванага злучэння"
+
 #: rustconn/src/window/connection_dialogs.rs:136
 #: rustconn/src/window/templates.rs:432
 msgid "New Connection from Template"
@@ -14590,36 +14598,36 @@ msgid "Touch your hardware key to unlock the password database"
 msgstr ""
 "Дакраніцеся да апаратнага ключа, каб разблакіраваць базу дадзеных пароляў"
 
-#: rustconn/src/window/copy_field_actions.rs:117
+#: rustconn/src/window/copy_field_actions.rs:222
 msgid "Port ({})"
 msgstr "Порт ({})"
 
-#: rustconn/src/window/copy_field_actions.rs:279
+#: rustconn/src/window/copy_field_actions.rs:394
 msgid "Copied (auto-clears in {}s)"
 msgstr "Скапіявана (аўтаачыстка праз {} с)"
 
-#: rustconn/src/window/copy_field_actions.rs:337
+#: rustconn/src/window/copy_field_actions.rs:452
 msgid "No username configured"
 msgstr "Імя карыстальніка не наладжана"
 
-#: rustconn/src/window/copy_field_actions.rs:351
+#: rustconn/src/window/copy_field_actions.rs:466
 msgid "Username copied"
 msgstr "Імя карыстальніка скапіравана"
 
-#: rustconn/src/window/copy_field_actions.rs:374
+#: rustconn/src/window/copy_field_actions.rs:489
 msgid "Cached password is empty"
 msgstr "Кэшаваны пароль пусты"
 
-#: rustconn/src/window/copy_field_actions.rs:405
+#: rustconn/src/window/copy_field_actions.rs:520
 msgid "Password is empty"
 msgstr "Пароль пусты"
 
-#: rustconn/src/window/copy_field_actions.rs:406
-#: rustconn/src/window/copy_field_actions.rs:408
+#: rustconn/src/window/copy_field_actions.rs:521
+#: rustconn/src/window/copy_field_actions.rs:523
 msgid "No password configured for this connection"
 msgstr "Пароль не наладжаны для гэтага злучэння"
 
-#: rustconn/src/window/copy_field_actions.rs:411
+#: rustconn/src/window/copy_field_actions.rs:526
 msgid "Could not retrieve password from secret backend"
 msgstr "Не ўдалося атрымаць пароль з бэкенду сакрэтаў"
 
@@ -14677,14 +14685,14 @@ msgstr "Не ўдалося перамясціць сеанс ва ўласна�
 msgid "Could not move the session back to the main window."
 msgstr "Не ўдалося перамясціць сеанс назад у галоўнае акно."
 
-#: rustconn/src/window/detach_actions.rs:1042
-#: rustconn/src/window/detach_actions.rs:1066
+#: rustconn/src/window/detach_actions.rs:1050
+#: rustconn/src/window/detach_actions.rs:1074
 #: rustconn/src/window/group_broadcast.rs:464
 msgid "Tab Broadcast disabled — keystrokes go to the focused tab only"
 msgstr ""
 "Групавая трансляцыя выключана — націсканні ідуць толькі ў актыўную ўкладку"
 
-#: rustconn/src/window/detach_actions.rs:1091
+#: rustconn/src/window/detach_actions.rs:1099
 msgid "Tab Broadcast needs two or more terminal tabs"
 msgstr "Групавая трансляцыя патрабуе дзвюх або больш тэрмінальных укладак"
 
@@ -15489,29 +15497,29 @@ msgstr ""
 "Midnight Commander уваходзіць з ім на гэты сервер. RustConn захоўвае яго, "
 "толькі пакуль адкрыта гэтая ўкладка mc."
 
-#: rustconn/src/window/mod.rs:437
+#: rustconn/src/window/mod.rs:438
 msgid "The jump host set for “{}” no longer exists."
 msgstr "Прамежкавы вузел, зададзены для «{}», больш не існуе."
 
-#: rustconn/src/window/mod.rs:441
+#: rustconn/src/window/mod.rs:442
 msgid "“{}” is set to use itself as its jump host."
 msgstr "«{}» наладжана выкарыстоўваць сябе як прамежкавы вузел."
 
-#: rustconn/src/window/mod.rs:453
+#: rustconn/src/window/mod.rs:454
 msgid "The setting is inherited from the group “{}”."
 msgstr "Налада ўспадкавана ад групы «{}»."
 
-#: rustconn/src/window/mod.rs:458
+#: rustconn/src/window/mod.rs:459
 msgid "The setting is the Global Jump Host in Settings."
 msgstr "Гэта глабальны прамежкавы вузел у наладах."
 
-#: rustconn/src/window/mod.rs:463
+#: rustconn/src/window/mod.rs:464
 msgid ""
 "Connecting to “{}” now reaches the server directly, without a jump host."
 msgstr ""
 "Злучэнне з «{}» цяпер дасягае сервера напрамую, без прамежкавага вузла."
 
-#: rustconn/src/window/mod.rs:467
+#: rustconn/src/window/mod.rs:468
 msgid ""
 "Connecting to “{}” now skips that jump host and uses only the rest of its "
 "configured route."
@@ -15519,19 +15527,19 @@ msgstr ""
 "Злучэнне з «{}» цяпер прапускае гэты прамежкавы вузел і выкарыстоўвае толькі "
 "астатні наладжаны маршрут."
 
-#: rustconn/src/window/mod.rs:525
+#: rustconn/src/window/mod.rs:526
 msgid "RustConn - {}"
 msgstr "RustConn — {}"
 
-#: rustconn/src/window/mod.rs:584
+#: rustconn/src/window/mod.rs:585
 msgid "Close RustConn?"
 msgstr "Закрыць RustConn?"
 
-#: rustconn/src/window/mod.rs:586
+#: rustconn/src/window/mod.rs:587
 msgid "{} session tab(s) are open. Active connections will be disconnected."
 msgstr "Адкрыта ўкладак сеансаў: {}. Актыўныя злучэнні будуць разарваны."
 
-#: rustconn/src/window/mod.rs:623
+#: rustconn/src/window/mod.rs:624
 msgid ""
 "Settings could not be read, so defaults are in use. The unreadable file was "
 "kept as {}."
@@ -15539,7 +15547,7 @@ msgstr ""
 "Не ўдалося прачытаць налады, таму выкарыстоўваюцца значэнні па змаўчанні. "
 "Нечытальны файл захаваны як {}."
 
-#: rustconn/src/window/mod.rs:628
+#: rustconn/src/window/mod.rs:629
 msgid ""
 "These settings were saved by a newer RustConn ({}). A backup is kept before "
 "they are changed."
@@ -15547,7 +15555,7 @@ msgstr ""
 "Гэтыя налады былі захаваны навейшай версіяй RustConn ({}). Перад іх зменай "
 "захоўваецца рэзервовая копія."
 
-#: rustconn/src/window/mod.rs:653
+#: rustconn/src/window/mod.rs:654
 msgid "Cloud sync failed for '{}': {}"
 msgstr "Не ўдалося сінхранізаваць з воблакам для «{}»: {}"
 
@@ -16270,27 +16278,27 @@ msgstr ""
 "свайго login-шэла. У macOS выкарыстоўвай Ruby з Homebrew (brew install "
 "ruby), а не сістэмны."
 
-#: rustconn/src/window/protocols.rs:3175
+#: rustconn/src/window/protocols.rs:3187
 msgid "Invalid config: {}"
 msgstr "Няправільная канфігурацыя: {}"
 
-#: rustconn/src/window/protocols.rs:3198
+#: rustconn/src/window/protocols.rs:3210
 msgid "{} requires '{}' CLI tool"
 msgstr "{} патрабуе CLI-інструмент ‘{}’"
 
-#: rustconn/src/window/protocols.rs:3369
+#: rustconn/src/window/protocols.rs:3384
 msgid "Install picocom for Serial connections"
 msgstr "Усталюйце picocom для Serial-злучэнняў"
 
-#: rustconn/src/window/protocols.rs:3553
+#: rustconn/src/window/protocols.rs:3570
 msgid "Install kubectl for Kubernetes connections"
 msgstr "Усталюйце kubectl для Kubernetes-злучэнняў"
 
-#: rustconn/src/window/protocols.rs:3569
+#: rustconn/src/window/protocols.rs:3586
 msgid "Configure pod and container for Kubernetes"
 msgstr "Наладзьце pod і кантэйнер для Kubernetes"
 
-#: rustconn/src/window/protocols.rs:3799
+#: rustconn/src/window/protocols.rs:3821
 msgid "Install mosh for MOSH connections"
 msgstr "Усталюйце mosh для злучэнняў MOSH"
 

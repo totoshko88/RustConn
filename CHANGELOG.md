@@ -5,6 +5,11 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Connection Details in a popover from the tab bar (issue #521)** — copying a tab's host, port or SSH command meant right-clicking the tab and opening **Copy ▸**. The new **Connection Details** button (ⓘ) at the right end of the tab bar, next to Tab Overview, opens a popover for the connection on screen, in a split the focused pane's. It shows the connection's name and protocol and one row per field the Copy menu offers (Host, Port, Address, Username, Password, SSH Command, then custom properties), each with its value and a copy button; activating the row copies too. The buttons run the Copy menu's own action, so the password and **Protected** properties are still cleared from the clipboard after 30 seconds, and a username or password that is not cached is still fetched from the secret backend when it is copied. Those values are never shown, and neither is a username that only the password source knows: opening the popover asks the vault nothing, so it cannot bring up an unlock prompt. The popover is rebuilt each time it opens, scrolls when a connection has many properties, and says so when the tab has no saved connection (Welcome, a local shell, a quick connection). A session group window has the same button at the end of its tab bar, and a detached session window has it in its header bar. The tab menu keeps its **Copy ▸**. Requested by @thiagoojack. (`rustconn/src/window/connection_details.rs`, `rustconn/src/window/copy_field_actions.rs`, `rustconn/src/window/detach_actions.rs`, `rustconn/src/terminal/mod.rs`, `rustconn/src/detached_window.rs`, `docs/USER_GUIDE.md`)
+
 ## [0.27.4] - 2026-12-09
 
 ### Added

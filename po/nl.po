@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 00:17-0500\n"
+"POT-Creation-Date: 2026-12-09 10:51-0500\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Dutch\n"
@@ -32,7 +32,7 @@ msgstr ""
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:640
 #: rustconn/src/dialogs/widgets.rs:1140 rustconn/src/split_view/adapter.rs:1560
 #: rustconn/src/terminal/tab_menu.rs:744 rustconn/src/vault_ops.rs:65
-#: rustconn/src/window/mod.rs:591
+#: rustconn/src/window/mod.rs:592
 #: rustconn/src/window/network_tools/share.rs:260
 #: rustconn/src/window/network_tools/share.rs:622
 #: rustconn/src/window/network_tools/tftp.rs:245
@@ -86,7 +86,7 @@ msgstr "Sluiten"
 #: rustconn/src/window/edit_group.rs:2144
 #: rustconn/src/window/group_broadcast.rs:267
 #: rustconn/src/window/key_setup.rs:1022 rustconn/src/window/mc_launch.rs:625
-#: rustconn/src/window/mod.rs:590
+#: rustconn/src/window/mod.rs:591
 #: rustconn/src/window/network_tools/remote_edit.rs:96
 #: rustconn/src/window/network_tools/remote_edit.rs:195
 #: rustconn/src/window/network_tools/share.rs:98
@@ -145,7 +145,7 @@ msgstr ""
 "KeePass-wachtwoord niet uit de sleutelbos geladen — voer het opnieuw in bij "
 "Instellingen"
 
-#: rustconn/src/app.rs:1124 rustconn/src/detached_window.rs:583
+#: rustconn/src/app.rs:1124 rustconn/src/detached_window.rs:593
 #: rustconn/src/dialogs/command_palette.rs:697
 #: rustconn/src/dialogs/settings/mod.rs:252
 #: rustconn/src/dialogs/shortcuts.rs:206 rustconn/src/embedded_rdp/mod.rs:470
@@ -286,7 +286,7 @@ msgstr "Verbinding maken met {}…"
 msgid "{} — RustConn"
 msgstr "{} — RustConn"
 
-#: rustconn/src/detached_window.rs:180
+#: rustconn/src/detached_window.rs:183
 #: rustconn/src/embedded_rdp/connection.rs:1898
 #: rustconn/src/embedded_rdp/connection.rs:2920
 #: rustconn/src/embedded_rdp/mod.rs:701 rustconn/src/embedded_rdp/mod.rs:2231
@@ -298,15 +298,15 @@ msgstr "{} — RustConn"
 msgid "Session disconnected"
 msgstr "Sessie verbroken"
 
-#: rustconn/src/detached_window.rs:227
+#: rustconn/src/detached_window.rs:230
 msgid "Press F11 to leave fullscreen"
 msgstr "Druk op F11 om volledig scherm te verlaten"
 
-#: rustconn/src/detached_window.rs:568 rustconn/src/session_group_window.rs:597
+#: rustconn/src/detached_window.rs:578 rustconn/src/session_group_window.rs:597
 msgid "Move to Main Window"
 msgstr "Naar hoofdvenster verplaatsen"
 
-#: rustconn/src/detached_window.rs:585
+#: rustconn/src/detached_window.rs:595
 #: rustconn/src/dialogs/command_palette.rs:705
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:58
 #: rustconn/src/dialogs/shortcuts.rs:182 rustconn/src/dialogs/shortcuts.rs:339
@@ -314,21 +314,21 @@ msgstr "Naar hoofdvenster verplaatsen"
 msgid "Keyboard Shortcuts"
 msgstr "Sneltoetsen"
 
-#: rustconn/src/detached_window.rs:586 rustconn/src/dialogs/shortcuts.rs:183
+#: rustconn/src/detached_window.rs:596 rustconn/src/dialogs/shortcuts.rs:183
 #: rustconn/src/window/ui.rs:357
 msgid "Help"
 msgstr "Hulp"
 
-#: rustconn/src/detached_window.rs:587 rustconn/src/tray.rs:334
+#: rustconn/src/detached_window.rs:597 rustconn/src/tray.rs:334
 #: rustconn/src/tray.rs:714 rustconn/src/window/ui.rs:358
 msgid "About RustConn"
 msgstr "Over RustConn"
 
-#: rustconn/src/detached_window.rs:594 rustconn/src/window/ui.rs:82
+#: rustconn/src/detached_window.rs:604 rustconn/src/window/ui.rs:82
 msgid "Menu (F10)"
 msgstr "Menu (F10)"
 
-#: rustconn/src/detached_window.rs:598 rustconn/src/window/ui.rs:84
+#: rustconn/src/detached_window.rs:608 rustconn/src/window/ui.rs:84
 msgid "Menu"
 msgstr "Menu"
 
@@ -645,8 +645,8 @@ msgid "Join Shared Session…"
 msgstr "Deelnemen aan gedeelde sessie…"
 
 #: rustconn/src/dialogs/command_palette.rs:706
-#: rustconn/src/dialogs/shortcuts.rs:215 rustconn/src/terminal/mod.rs:714
-#: rustconn/src/terminal/mod.rs:720
+#: rustconn/src/dialogs/shortcuts.rs:215 rustconn/src/terminal/mod.rs:717
+#: rustconn/src/terminal/mod.rs:723
 msgid "Tab Overview"
 msgstr "Tabbladoverzicht"
 
@@ -1844,7 +1844,7 @@ msgstr "https://example.com"
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:791
 #: rustconn/src/dialogs/export.rs:389 rustconn/src/dialogs/template.rs:608
 #: rustconn/src/dialogs/template.rs:1897 rustconn/src/split_view/bridge.rs:2077
-#: rustconn/src/window/copy_field_actions.rs:116
+#: rustconn/src/window/copy_field_actions.rs:221
 #: rustconn/src/window/edit_dialogs.rs:898
 msgid "Host"
 msgstr "Host"
@@ -2442,7 +2442,8 @@ msgstr "SSH, bekende poorten"
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:78
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:116
 #: rustconn/src/dialogs/export.rs:395 rustconn/src/dialogs/template.rs:617
-#: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/edit_dialogs.rs:909
+#: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/copy_field_actions.rs:187
+#: rustconn/src/window/edit_dialogs.rs:909
 #: rustconn/src/window/network_tools/tftp.rs:123
 #: rustconn/src/window/network_tools/tftp.rs:126
 msgid "Port"
@@ -2493,7 +2494,7 @@ msgstr "Authenticatie"
 #: rustconn/src/dialogs/export.rs:407 rustconn/src/dialogs/template.rs:624
 #: rustconn/src/split_view/bridge.rs:2085
 #: rustconn/src/window/connection_dialogs.rs:500
-#: rustconn/src/window/copy_field_actions.rs:119
+#: rustconn/src/window/copy_field_actions.rs:224
 #: rustconn/src/window/edit_dialogs.rs:918
 #: rustconn/src/window/edit_group.rs:250
 msgid "Username"
@@ -4014,7 +4015,7 @@ msgstr ""
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:337
 #: rustconn/src/dialogs/template.rs:690
 #: rustconn/src/window/connection_dialogs.rs:519
-#: rustconn/src/window/copy_field_actions.rs:120
+#: rustconn/src/window/copy_field_actions.rs:225
 #: rustconn/src/window/edit_dialogs.rs:925
 #: rustconn/src/window/edit_group.rs:278 rustconn/src/window/edit_group.rs:726
 #: rustconn/src/window/edit_group.rs:749 rustconn/src/window/mc_launch.rs:619
@@ -4634,7 +4635,7 @@ msgstr "Surf via een SOCKS-proxy over de gekozen SSH-verbinding"
 
 #: rustconn/src/dialogs/connection/web.rs:148
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:797
-#: rustconn/src/window/copy_field_actions.rs:118
+#: rustconn/src/window/copy_field_actions.rs:223
 msgid "Address"
 msgstr "Adres"
 
@@ -5089,6 +5090,7 @@ msgid "Templates"
 msgstr "Sjablonen"
 
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:452
+#: rustconn/src/window/connection_details.rs:47
 msgid "Connection Details"
 msgstr "Verbindingsgegevens"
 
@@ -5189,6 +5191,7 @@ msgstr "Wachtwoordzin van het portable bestand"
 #: rustconn/src/embedded_session_toolbar.rs:1276 rustconn/src/sidebar_ui.rs:306
 #: rustconn/src/terminal/config.rs:326 rustconn/src/terminal/tab_menu.rs:1566
 #: rustconn/src/terminal/tab_menu_hosted.rs:180
+#: rustconn/src/window/connection_details.rs:151
 msgid "Copy"
 msgstr "Kopiëren"
 
@@ -6461,6 +6464,7 @@ msgid "Run this command in a terminal:"
 msgstr "Voer deze opdracht uit in een terminal:"
 
 #: rustconn/src/dialogs/install_client.rs:119
+#: rustconn/src/window/protocols.rs:2941 rustconn/src/window/protocols.rs:2965
 msgid "{} is required"
 msgstr "{} is vereist"
 
@@ -6476,7 +6480,7 @@ msgstr "Installeren in RustConn"
 
 #: rustconn/src/dialogs/install_client.rs:289
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:228
-#: rustconn/src/window/copy_field_actions.rs:287
+#: rustconn/src/window/copy_field_actions.rs:402
 msgid "Copied"
 msgstr "Gekopieerd"
 
@@ -7358,7 +7362,7 @@ msgid "{} bits"
 msgstr "{} bits"
 
 #: rustconn/src/dialogs/password_generator.rs:396
-#: rustconn/src/window/copy_field_actions.rs:363
+#: rustconn/src/window/copy_field_actions.rs:478
 msgid "Password copied (auto-clears in 30s)"
 msgstr "Wachtwoord gekopieerd (wordt na 30 s gewist)"
 
@@ -11603,7 +11607,7 @@ msgid "Auto-reconnect"
 msgstr "Automatisch opnieuw verbinden"
 
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:118
-#: rustconn/src/window/copy_field_actions.rs:121
+#: rustconn/src/window/copy_field_actions.rs:226
 msgid "SSH Command"
 msgstr "SSH-opdracht"
 
@@ -13116,7 +13120,7 @@ msgid "Auto-run script “{}” could not be loaded: {}"
 msgstr "Automatisch uitgevoerd script ‘{}’ kon niet worden geladen: {}"
 
 #: rustconn/src/session/vnc.rs:581 rustconn/src/window/protocols.rs:1838
-#: rustconn/src/window/rdp_vnc.rs:1709
+#: rustconn/src/window/rdp_vnc.rs:1713
 msgid "No VNC viewer found. Install TigerVNC or Remmina."
 msgstr "Geen VNC-viewer gevonden. Installeer TigerVNC of Remmina."
 
@@ -13809,12 +13813,12 @@ msgstr "Selecteer een tabblad om weer te geven"
 msgid "Save Selection as Snippet…"
 msgstr "Selectie opslaan als fragment…"
 
-#: rustconn/src/terminal/failure_tab.rs:86
-#: rustconn/src/terminal/failure_tab.rs:132
+#: rustconn/src/terminal/failure_tab.rs:92
+#: rustconn/src/terminal/failure_tab.rs:138
 msgid "Connection to ‘{}’ failed"
 msgstr "Verbinding met ‘{}’ mislukt"
 
-#: rustconn/src/terminal/failure_tab.rs:155
+#: rustconn/src/terminal/failure_tab.rs:161
 #: rustconn/src/window/network_tools/remote_edit.rs:253
 msgid "Retry"
 msgstr "Opnieuw proberen"
@@ -13828,7 +13832,7 @@ msgstr ""
 msgid "Open link?"
 msgstr "Link openen?"
 
-#: rustconn/src/terminal/mod.rs:733 rustconn/src/terminal/tab_lifecycle.rs:35
+#: rustconn/src/terminal/mod.rs:738 rustconn/src/terminal/tab_lifecycle.rs:35
 msgid "Welcome"
 msgstr "Welkom"
 
@@ -14510,6 +14514,10 @@ msgstr "Dynamische map '{}' mislukt: {}"
 msgid "Refreshed '{}': {} connections generated"
 msgstr "'{}' vernieuwd: {} verbindingen gegenereerd"
 
+#: rustconn/src/window/connection_details.rs:75
+msgid "This session has no saved connection"
+msgstr "Deze sessie heeft geen opgeslagen verbinding"
+
 #: rustconn/src/window/connection_dialogs.rs:136
 #: rustconn/src/window/templates.rs:432
 msgid "New Connection from Template"
@@ -14685,36 +14693,36 @@ msgstr "Kon het crashlog niet openen. Het staat in {}"
 msgid "Touch your hardware key to unlock the password database"
 msgstr "Raak uw hardwaresleutel aan om de wachtwoorddatabase te ontgrendelen"
 
-#: rustconn/src/window/copy_field_actions.rs:117
+#: rustconn/src/window/copy_field_actions.rs:222
 msgid "Port ({})"
 msgstr "Poort ({})"
 
-#: rustconn/src/window/copy_field_actions.rs:279
+#: rustconn/src/window/copy_field_actions.rs:394
 msgid "Copied (auto-clears in {}s)"
 msgstr "Gekopieerd (wordt na {} s gewist)"
 
-#: rustconn/src/window/copy_field_actions.rs:337
+#: rustconn/src/window/copy_field_actions.rs:452
 msgid "No username configured"
 msgstr "Geen gebruikersnaam geconfigureerd"
 
-#: rustconn/src/window/copy_field_actions.rs:351
+#: rustconn/src/window/copy_field_actions.rs:466
 msgid "Username copied"
 msgstr "Gebruikersnaam gekopieerd"
 
-#: rustconn/src/window/copy_field_actions.rs:374
+#: rustconn/src/window/copy_field_actions.rs:489
 msgid "Cached password is empty"
 msgstr "Opgeslagen wachtwoord is leeg"
 
-#: rustconn/src/window/copy_field_actions.rs:405
+#: rustconn/src/window/copy_field_actions.rs:520
 msgid "Password is empty"
 msgstr "Wachtwoord is leeg"
 
-#: rustconn/src/window/copy_field_actions.rs:406
-#: rustconn/src/window/copy_field_actions.rs:408
+#: rustconn/src/window/copy_field_actions.rs:521
+#: rustconn/src/window/copy_field_actions.rs:523
 msgid "No password configured for this connection"
 msgstr "Geen wachtwoord geconfigureerd voor deze verbinding"
 
-#: rustconn/src/window/copy_field_actions.rs:411
+#: rustconn/src/window/copy_field_actions.rs:526
 msgid "Could not retrieve password from secret backend"
 msgstr "Kan wachtwoord niet ophalen uit geheime backend"
 
@@ -14774,15 +14782,15 @@ msgstr "Kan de sessie niet naar een eigen venster verplaatsen."
 msgid "Could not move the session back to the main window."
 msgstr "Kan de sessie niet terugverplaatsen naar het hoofdvenster."
 
-#: rustconn/src/window/detach_actions.rs:1042
-#: rustconn/src/window/detach_actions.rs:1066
+#: rustconn/src/window/detach_actions.rs:1050
+#: rustconn/src/window/detach_actions.rs:1074
 #: rustconn/src/window/group_broadcast.rs:464
 msgid "Tab Broadcast disabled — keystrokes go to the focused tab only"
 msgstr ""
 "Groepsuitzending uitgeschakeld — toetsaanslagen gaan alleen naar het "
 "gefocuste tabblad"
 
-#: rustconn/src/window/detach_actions.rs:1091
+#: rustconn/src/window/detach_actions.rs:1099
 msgid "Tab Broadcast needs two or more terminal tabs"
 msgstr "Groepsuitzending vereist twee of meer terminaltabbladen"
 
@@ -15604,29 +15612,29 @@ msgstr ""
 "Midnight Commander meldt zich hiermee aan bij deze server. RustConn bewaart "
 "het alleen zolang dit mc-tabblad open is."
 
-#: rustconn/src/window/mod.rs:437
+#: rustconn/src/window/mod.rs:438
 msgid "The jump host set for “{}” no longer exists."
 msgstr "De voor ‘{}’ ingestelde jump-host bestaat niet meer."
 
-#: rustconn/src/window/mod.rs:441
+#: rustconn/src/window/mod.rs:442
 msgid "“{}” is set to use itself as its jump host."
 msgstr "‘{}’ is ingesteld om zichzelf als jump-host te gebruiken."
 
-#: rustconn/src/window/mod.rs:453
+#: rustconn/src/window/mod.rs:454
 msgid "The setting is inherited from the group “{}”."
 msgstr "De instelling wordt overgenomen van de groep ‘{}’."
 
-#: rustconn/src/window/mod.rs:458
+#: rustconn/src/window/mod.rs:459
 msgid "The setting is the Global Jump Host in Settings."
 msgstr "Dit is de globale jump-host in de instellingen."
 
-#: rustconn/src/window/mod.rs:463
+#: rustconn/src/window/mod.rs:464
 msgid ""
 "Connecting to “{}” now reaches the server directly, without a jump host."
 msgstr ""
 "Verbinden met ‘{}’ bereikt de server nu rechtstreeks, zonder jump-host."
 
-#: rustconn/src/window/mod.rs:467
+#: rustconn/src/window/mod.rs:468
 msgid ""
 "Connecting to “{}” now skips that jump host and uses only the rest of its "
 "configured route."
@@ -15634,20 +15642,20 @@ msgstr ""
 "Verbinden met ‘{}’ slaat die jump-host nu over en gebruikt alleen de rest "
 "van de geconfigureerde route."
 
-#: rustconn/src/window/mod.rs:525
+#: rustconn/src/window/mod.rs:526
 msgid "RustConn - {}"
 msgstr "RustConn — {}"
 
-#: rustconn/src/window/mod.rs:584
+#: rustconn/src/window/mod.rs:585
 msgid "Close RustConn?"
 msgstr "RustConn sluiten?"
 
-#: rustconn/src/window/mod.rs:586
+#: rustconn/src/window/mod.rs:587
 msgid "{} session tab(s) are open. Active connections will be disconnected."
 msgstr ""
 "{} sessietabblad(en) zijn geopend. Actieve verbindingen worden verbroken."
 
-#: rustconn/src/window/mod.rs:623
+#: rustconn/src/window/mod.rs:624
 msgid ""
 "Settings could not be read, so defaults are in use. The unreadable file was "
 "kept as {}."
@@ -15655,7 +15663,7 @@ msgstr ""
 "De instellingen konden niet worden gelezen, dus de standaardwaarden worden "
 "gebruikt. Het onleesbare bestand is bewaard als {}."
 
-#: rustconn/src/window/mod.rs:628
+#: rustconn/src/window/mod.rs:629
 msgid ""
 "These settings were saved by a newer RustConn ({}). A backup is kept before "
 "they are changed."
@@ -15663,7 +15671,7 @@ msgstr ""
 "Deze instellingen zijn opgeslagen door een nieuwere RustConn ({}). Er wordt "
 "een back-up bewaard voordat ze worden gewijzigd."
 
-#: rustconn/src/window/mod.rs:653
+#: rustconn/src/window/mod.rs:654
 msgid "Cloud sync failed for '{}': {}"
 msgstr "Cloudsynchronisatie mislukt voor ‘{}’: {}"
 
@@ -16391,27 +16399,27 @@ msgstr ""
 "toe aan het PATH van je loginshell. Gebruik op macOS de Ruby van Homebrew "
 "(brew install ruby), niet de systeem-Ruby."
 
-#: rustconn/src/window/protocols.rs:3175
+#: rustconn/src/window/protocols.rs:3187
 msgid "Invalid config: {}"
 msgstr "Ongeldige configuratie: {}"
 
-#: rustconn/src/window/protocols.rs:3198
+#: rustconn/src/window/protocols.rs:3210
 msgid "{} requires '{}' CLI tool"
 msgstr "{} vereist de CLI-tool ‘{}’"
 
-#: rustconn/src/window/protocols.rs:3369
+#: rustconn/src/window/protocols.rs:3384
 msgid "Install picocom for Serial connections"
 msgstr "Installeer picocom voor seriële verbindingen"
 
-#: rustconn/src/window/protocols.rs:3553
+#: rustconn/src/window/protocols.rs:3570
 msgid "Install kubectl for Kubernetes connections"
 msgstr "Installeer kubectl voor Kubernetes-verbindingen"
 
-#: rustconn/src/window/protocols.rs:3569
+#: rustconn/src/window/protocols.rs:3586
 msgid "Configure pod and container for Kubernetes"
 msgstr "Configureer pod en container voor Kubernetes"
 
-#: rustconn/src/window/protocols.rs:3799
+#: rustconn/src/window/protocols.rs:3821
 msgid "Install mosh for MOSH connections"
 msgstr "Installeer mosh voor MOSH-verbindingen"
 

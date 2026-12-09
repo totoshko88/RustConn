@@ -108,6 +108,111 @@ pub(crate) fn fill_copy_submenu(submenu: &gio::Menu, entries: &[CopyMenuEntry]) 
     }
 }
 
+/// What the Connection Details popover shows for one connection (issue #521).
+#[derive(Debug, Clone)]
+pub(crate) struct ConnectionDetails {
+    /// The connection's name, the popover's heading.
+    pub(crate) name: String,
+    /// The protocol, translated, shown under the heading.
+    pub(crate) protocol: String,
+    /// One row per field the Copy menu offers, in the same order.
+    pub(crate) rows: Vec<DetailRow>,
+}
+
+/// One row of the Connection Details popover.
+#[derive(Debug, Clone)]
+pub(crate) struct DetailRow {
+    /// The translated field name.
+    pub(crate) label: String,
+    /// The value shown under the name, if it may be shown (see [`detail_value`]).
+    pub(crate) value: Option<String>,
+    /// Target of [`COPY_FIELD_ACTION`], as in [`CopyMenuEntry::target`].
+    pub(crate) target: String,
+    /// Whether this is a custom property, so the popover can set them apart.
+    pub(crate) is_property: bool,
+}
+
+/// Collects the Connection Details of `conn_id`, or `None` when the
+/// connection is not in the store (a local shell, a quick connection).
+///
+/// Reads only what is already known: the store, the credential cached at
+/// connect time and the global network settings. The secret backend is not
+/// asked, because opening a popover must not make a vault ask to be unlocked;
+/// the copy buttons ask it, as the Copy menu does.
+pub(crate) fn connection_details(
+    state: &crate::state::AppState,
+    conn_id: Uuid,
+) -> Option<ConnectionDetails> {
+    let connection = state.get_connection(conn_id)?;
+    let fields = copy_fields(connection);
+    let proxy_jump = if fields.contains(&CopyField::SshCommand) {
+        resolve_proxy_jump_value(
+            connection,
+            &state.list_connections_owned(),
+            &state.list_groups_owned(),
+            &state.settings().network,
+        )
+    } else {
+        None
+    };
+    let cached_username = state
+        .get_cached_credentials(conn_id)
+        .map(|creds| creds.username.clone());
+    let rows = fields
+        .into_iter()
+        .map(|field| DetailRow {
+            label: detail_label(connection, &field),
+            value: detail_value(
+                connection,
+                &field,
+                cached_username.as_deref(),
+                proxy_jump.as_deref(),
+            ),
+            target: format!("{}|{}", connection.id, field.key()),
+            is_property: matches!(field, CopyField::Property(_)),
+        })
+        .collect();
+    Some(ConnectionDetails {
+        name: connection.name.clone(),
+        // The protocol names are translated where they are words ("Serial").
+        protocol: i18n(&connection.protocol.to_string()),
+        rows,
+    })
+}
+
+/// The popover's name for `field`: the menu label, except that the port is
+/// plain "Port", because the popover shows its value on the row anyway.
+fn detail_label(connection: &rustconn_core::Connection, field: &CopyField) -> String {
+    match field {
+        CopyField::Port => i18n("Port"),
+        _ => copy_field_label(connection, field),
+    }
+}
+
+/// The value the popover shows under `field`, or `None` to show only its name.
+///
+/// A secret is never shown: the password, whose value only the secret backend
+/// has, and a **Protected** custom property. The user name is the one
+/// resolved at connect time when there is one, as Copy copies it, otherwise
+/// the stored one; a user name only the password source knows is not shown.
+/// The SSH command is the one Copy builds, with `proxy_jump` resolved.
+fn detail_value(
+    connection: &rustconn_core::Connection,
+    field: &CopyField,
+    cached_username: Option<&str>,
+    proxy_jump: Option<&str>,
+) -> Option<String> {
+    if field.is_sensitive(connection) {
+        return None;
+    }
+    if *field == CopyField::Username
+        && let Some(username) = cached_username.filter(|u| !u.trim().is_empty())
+    {
+        return Some(username.to_string());
+    }
+    copy_text(connection, field, proxy_jump)
+}
+
 /// The menu label of `field`. The port carries its value, so a list of
 /// routers on different ports can be told apart without opening the editor;
 /// nothing secret ever appears in a label.
@@ -126,25 +231,35 @@ fn copy_field_label(connection: &rustconn_core::Connection, field: &CopyField) -
 
 impl MainWindow {
     /// Registers `win.copy-connection-field`, `win.copy-connection-address`
-    /// and `win.edit-connection-by-id`.
+    /// and `win.edit-connection-by-id`, and puts the Connection Details button
+    /// in the tab bar.
     pub(crate) fn setup_copy_field_actions(
         &self,
         window: &adw::ApplicationWindow,
         state: &SharedAppState,
         sidebar: &SharedSidebar,
     ) {
-        let notebook = self.terminal_notebook.clone();
+        // The focused tab, or the focused pane of a split. Weak, because the
+        // Connection Details button lives in the notebook's own tab bar.
+        let notebook = Rc::downgrade(&self.terminal_notebook);
+        let active_connection: Rc<dyn Fn() -> Option<Uuid>> = Rc::new(move || {
+            let notebook = notebook.upgrade()?;
+            let session = notebook.active_named_session_id()?;
+            notebook
+                .get_session_info(session)
+                .map(|info| info.connection_id)
+        });
         install_copy_actions(
             window,
             Rc::downgrade(state),
             self.toast_overlay.clone(),
-            Rc::new(move || {
-                let session = notebook.active_named_session_id()?;
-                notebook
-                    .get_session_info(session)
-                    .map(|info| info.connection_id)
-            }),
+            Rc::clone(&active_connection),
         );
+        self.terminal_notebook
+            .prepend_tab_bar_action(&super::connection_details::details_button(
+                Rc::downgrade(state),
+                active_connection,
+            ));
 
         let edit_action =
             gio::SimpleAction::new("edit-connection-by-id", Some(glib::VariantTy::STRING));
@@ -438,4 +553,73 @@ fn copy_secret(
             });
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::detail_value;
+    use rustconn_core::connection::CopyField;
+    use rustconn_core::models::{Connection, CustomProperty, PasswordSource};
+
+    fn router() -> Connection {
+        let mut conn = Connection::new_ssh("router".to_string(), "10.0.0.1".to_string(), 2222);
+        conn.password_source = PasswordSource::Vault;
+        conn.custom_properties = vec![
+            CustomProperty::new_url("Admin URL", "https://10.0.0.1:8443"),
+            CustomProperty::new_protected("SNMP community", "s3cret"),
+        ];
+        conn
+    }
+
+    #[test]
+    fn secrets_are_never_shown() {
+        let conn = router();
+        assert_eq!(detail_value(&conn, &CopyField::Password, None, None), None);
+        let community = CopyField::Property("SNMP community".to_string());
+        assert_eq!(detail_value(&conn, &community, None, None), None);
+        let url = CopyField::Property("Admin URL".to_string());
+        assert_eq!(
+            detail_value(&conn, &url, None, None).as_deref(),
+            Some("https://10.0.0.1:8443")
+        );
+    }
+
+    #[test]
+    fn the_username_is_the_one_copy_would_copy_without_asking_the_vault() {
+        let mut conn = router();
+        // Only the vault knows it: shown as the name alone.
+        assert_eq!(detail_value(&conn, &CopyField::Username, None, None), None);
+        conn.username = Some("admin".to_string());
+        assert_eq!(
+            detail_value(&conn, &CopyField::Username, None, None).as_deref(),
+            Some("admin")
+        );
+        // Resolved at connect time wins over the stored one, as in Copy.
+        assert_eq!(
+            detail_value(&conn, &CopyField::Username, Some("ops"), None).as_deref(),
+            Some("ops")
+        );
+        assert_eq!(
+            detail_value(&conn, &CopyField::Username, Some("  "), None).as_deref(),
+            Some("admin")
+        );
+    }
+
+    #[test]
+    fn plain_fields_show_what_copy_copies() {
+        let mut conn = router();
+        conn.username = Some("admin".to_string());
+        assert_eq!(
+            detail_value(&conn, &CopyField::Port, None, None).as_deref(),
+            Some("2222")
+        );
+        assert_eq!(
+            detail_value(&conn, &CopyField::Address, None, None).as_deref(),
+            Some("10.0.0.1:2222")
+        );
+        assert_eq!(
+            detail_value(&conn, &CopyField::SshCommand, None, Some("jump.lan")).as_deref(),
+            Some("ssh -p 2222 -J jump.lan admin@10.0.0.1")
+        );
+    }
 }
