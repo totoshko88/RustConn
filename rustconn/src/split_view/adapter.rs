@@ -2420,9 +2420,12 @@ mod tests {
         adapter.set_labels_visible(true);
         assert_eq!(eyes(&adapter), (true, false), "names on: the header's eye");
         adapter.set_labels_visible(false);
+        // is_visible() walks the ancestor chain, so the header eye reports
+        // false once the hidden header hides it: with names off the pane's
+        // overlay badge is the one that shows (the design's "never both").
         assert_eq!(
             eyes(&adapter),
-            (true, true),
+            (false, true),
             "names off: the eye over the pane"
         );
         adapter.set_view_only_sessions(&[]);
