@@ -5,6 +5,9 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Fixed
+- **A tunnel through an SSH jump host now uses the jump host's key (issue #523)** — an RDP, VNC or SPICE connection through an SSH connection ran `ssh -N -L …` without `-i`, so a host that accepts only that key refused it, although a plain session to the same SSH connection worked. A key stored as `~/…` was dropped because the path was not expanded, and a key chosen from the SSH agent was never passed. The tunnel now takes the key the session would.
 ## [0.27.6] - 2026-12-10
 
 ### Fixed

@@ -286,11 +286,7 @@ fn start_rdp_session_internal(
             let jump_port = jump_conn.port;
             // Resolve key path via inheritance (connection → group → parent group → root)
             let groups: Vec<rustconn_core::models::ConnectionGroup> = state_ref.list_groups_owned();
-            let identity_file = rustconn_core::connection::ssh_inheritance::resolve_ssh_key_path(
-                jump_conn, &groups,
-            )
-            .and_then(|p| rustconn_core::resolve_key_path(&p))
-            .map(|p| p.to_string_lossy().to_string());
+            let identity_file = super::protocols_ssh::tunnel_identity_file(jump_conn, &groups);
 
             let jump_password = state_ref
                 .get_cached_credentials(jump_id)
@@ -1593,11 +1589,7 @@ fn start_vnc_session_internal(
             let jump_port = jump_conn.port;
             // Resolve key path via inheritance (connection → group → parent group → root)
             let groups: Vec<rustconn_core::models::ConnectionGroup> = state_ref.list_groups_owned();
-            let identity_file = rustconn_core::connection::ssh_inheritance::resolve_ssh_key_path(
-                jump_conn, &groups,
-            )
-            .and_then(|p| rustconn_core::resolve_key_path(&p))
-            .map(|p| p.to_string_lossy().to_string());
+            let identity_file = super::protocols_ssh::tunnel_identity_file(jump_conn, &groups);
 
             let jump_password = state_ref
                 .get_cached_credentials(jump_id)

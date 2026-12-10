@@ -1085,10 +1085,7 @@ impl MainWindow {
             jump_dest = format!("{user}@{jump_dest}");
         }
         let groups = state_ref.list_groups_owned();
-        let identity_file =
-            rustconn_core::connection::ssh_inheritance::resolve_ssh_key_path(jump_conn, &groups)
-                .and_then(|p| rustconn_core::resolve_key_path(&p))
-                .map(|p| p.to_string_lossy().to_string());
+        let identity_file = super::protocols_ssh::tunnel_identity_file(jump_conn, &groups);
         let password = state_ref
             .get_cached_credentials(jump_id)
             .filter(|c| {

@@ -476,13 +476,19 @@ pub fn copy_key_to_flatpak_ssh(portal_path: &std::path::Path) -> Option<std::pat
 
 /// Resolves a key file path that may have become stale after a Flatpak rebuild.
 ///
-/// If the path exists, returns it unchanged. If it doesn't exist and we're in
+/// A leading `~` is expanded first. If the path exists, returns it. If it doesn't exist and we're in
 /// Flatpak, checks whether a file with the same name exists in the Flatpak SSH
 /// directory as a fallback.
 ///
 /// Returns `None` if the path cannot be resolved.
 #[must_use]
 pub fn resolve_key_path(path: &std::path::Path) -> Option<std::path::PathBuf> {
+    // A key stored as `~/.ssh/id` is a path only `ssh` and the shell expand;
+    // `Path::exists` does not, and the key was dropped from tunnels (issue #523).
+    let expanded = path
+        .to_str()
+        .map(|p| std::path::PathBuf::from(shellexpand::tilde(p).into_owned()));
+    let path = expanded.as_deref().unwrap_or(path);
     if path.exists() {
         return Some(path.to_path_buf());
     }
@@ -694,5 +700,20 @@ mod tests {
         assert!(!is_portal_path(Path::new(
             "/home/user/run/user/1000/doc/hash/file"
         )));
+    }
+    #[test]
+    fn test_resolve_key_path_expands_tilde() {
+        // The key is created under $HOME so that `~/…` reaches it.
+        let Some(home) = std::env::var_os("HOME").map(std::path::PathBuf::from) else {
+            return;
+        };
+        let Ok(dir) = tempfile::Builder::new().prefix("rc-key-").tempdir_in(&home) else {
+            return;
+        };
+        let key = dir.path().join("id");
+        std::fs::write(&key, b"k").expect("write key");
+        let name = dir.path().file_name().expect("dir name").to_string_lossy();
+        let tilde = std::path::PathBuf::from(format!("~/{name}/id"));
+        assert_eq!(resolve_key_path(&tilde), Some(key));
     }
 }

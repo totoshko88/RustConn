@@ -236,6 +236,20 @@ pub(super) fn resolved_key_file(
         .map(|p| p.to_string_lossy().to_string())
 }
 
+/// The identity file a tunnel through `conn` gives `ssh -i`: what a session to
+/// `conn` would use, including the public half of a key picked from the agent.
+/// Without the agent case a tunnel through a jump host that uses an agent key
+/// ran with no `-i` at all (issue #523).
+pub(super) fn tunnel_identity_file(
+    conn: &rustconn_core::Connection,
+    groups: &[rustconn_core::ConnectionGroup],
+) -> Option<String> {
+    resolved_key_file(conn, groups).or_else(|| match &conn.protocol_config {
+        rustconn_core::ProtocolConfig::Ssh(cfg) => agent_identity_file(cfg),
+        _ => None,
+    })
+}
+
 /// Builds the SSH command pieces shared by initial connect and in-place
 /// reconnect: the resolved identity file, the extra CLI args (including the
 /// jump-host `ProxyCommand`/`-J` wiring and Flatpak known_hosts), whether
