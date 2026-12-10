@@ -5,6 +5,11 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **A switch that keeps the mouse with the terminal when a program wants to capture it (Settings → Terminal → Apps cannot capture the mouse)** — a program that turns mouse reporting on (tmux with mouse on, clickable TUIs, a harness that selects with the mouse) takes every button and wheel event away from the terminal: a drag no longer selects, right-click reaches the program, and if that program's own copy cannot reach the local clipboard (an agent running over SSH on another host), there is no working way to copy its output at all without holding Shift. With the switch on, RustConn strips the mouse-capture requests (`CSI ? 1000/1002/1003/1006 … h` and the other reporting modes) out of the program's output before they reach the terminal, so selection, right-click and scrolling behave as they do in any terminal; the program itself is not told it was refused, it simply never receives a mouse event. It is off by default — tmux's mouse mode and clickable TUIs need the capture — and it takes effect on the sequences a program sends from then on: a program that has already captured keeps its capture until it is restarted or redraws. Reset sequences always pass through, so turning the switch off lets the next capture through immediately. (`rustconn-core/src/config/settings.rs`, `rustconn/src/terminal/mouse_capture.rs`, `rustconn/src/terminal/notebook_output.rs`, `rustconn/src/terminal/config.rs`, `rustconn/src/dialogs/settings/terminal_tab.rs`)
+
 ## [0.27.5] - 2026-12-09
 
 ### Added

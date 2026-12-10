@@ -9799,6 +9799,14 @@ msgstr "Sağ klikdə menyu göstərmək əvəzinə buferi yapışdır"
 msgid "Right-click always shows the menu"
 msgstr "Sağ klik həmişə menyunu göstərir"
 
+#: rustconn/src/dialogs/settings/terminal_tab.rs:482
+msgid "Apps cannot capture the mouse"
+msgstr "Proqramlar siçanı ələ keçirə bilməz"
+
+#: rustconn/src/dialogs/settings/terminal_tab.rs:484
+msgid "Keep drag selection, right-click and scrolling with the terminal instead of the program"
+msgstr "Sürüklemə seçimi, sağ klik və sürüşdürmə terminalda qalsın, proqramda yox"
+
 #: rustconn/src/dialogs/settings/terminal_tab.rs:465
 msgid ""
 "Open the context menu on right-click even when the program captures mouse "

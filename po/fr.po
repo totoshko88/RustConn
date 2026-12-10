@@ -9916,6 +9916,14 @@ msgstr "Coller le presse-papiers au clic droit au lieu d’afficher le menu"
 msgid "Right-click always shows the menu"
 msgstr "Le clic droit affiche toujours le menu"
 
+#: rustconn/src/dialogs/settings/terminal_tab.rs:482
+msgid "Apps cannot capture the mouse"
+msgstr "Les applications ne peuvent pas capturer la souris"
+
+#: rustconn/src/dialogs/settings/terminal_tab.rs:484
+msgid "Keep drag selection, right-click and scrolling with the terminal instead of the program"
+msgstr "La sélection par glissement, le clic droit et le défilement restent au terminal plutôt qu'au programme"
+
 #: rustconn/src/dialogs/settings/terminal_tab.rs:465
 msgid ""
 "Open the context menu on right-click even when the program captures mouse "
