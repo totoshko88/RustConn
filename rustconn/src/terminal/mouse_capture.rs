@@ -103,6 +103,14 @@ impl MouseCaptureFilter {
                     if byte == b'[' {
                         self.pending.push(byte);
                         self.state = Scan::InCsi;
+                    } else if byte == 0x1b {
+                        // `ESC ESC`: the first one ends there and the second
+                        // starts a sequence of its own, as VTE reads it.
+                        // Passing both on would let `ESC ESC [ ? 1000 h`
+                        // slip the `CSI` past the filter.
+                        out.extend_from_slice(&self.pending);
+                        self.pending.clear();
+                        self.pending.push(byte);
                     } else {
                         // A different escape sequence (charset, OSC, DCS…):
                         // none of them carry a DECSET, pass both bytes on.
@@ -278,15 +286,24 @@ mod tests {
     fn passes_a_partial_sequence_through_when_it_outgrows_the_cap() {
         set_enabled(true);
         let mut f = filter();
-        let mut fed: Vec<u8> = Vec::new();
-        for _ in 0..40 {
-            fed.extend_from_slice(b"\x1b[?1000;1000;");
-            fed.extend(f.push(b"\x1b[?1000;1000;"));
-        }
-        assert!(
-            !fed.is_empty(),
-            "the malformed sequence must surface, not vanish"
-        );
+        // A `CSI ?` whose parameters never end: past the cap the held bytes
+        // must come out unchanged, and the text after them must not be held.
+        let mut input = b"\x1b[?".to_vec();
+        input.extend(std::iter::repeat_n(b'1', 200));
+        let out = f.push(&input);
+        assert_eq!(out, input, "the malformed sequence must surface whole");
+        assert_eq!(f.push(b"text"), b"text".to_vec());
+        set_enabled(false);
+    }
+
+    #[test]
+    fn a_doubled_escape_does_not_hide_a_mouse_decset() {
+        set_enabled(true);
+        let mut f = filter();
+        assert_eq!(f.push(b"\x1b\x1b[?1000h"), b"\x1b".to_vec());
+        // Across a chunk boundary too.
+        assert_eq!(f.push(b"\x1b"), b"");
+        assert_eq!(f.push(b"\x1b[?1006h!"), b"\x1b!".to_vec());
         set_enabled(false);
     }
 
