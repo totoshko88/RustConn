@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Fixed
-- **RustConn no longer crashes when the dead-keys switch is toggled (issue #486)** — closing Settings after turning **Compose dead keys in RustConn** on or off panicked with `RefCell already mutably borrowed` in `sorting.rs`. Changing `gtk-im-module` makes GTK emit signals at once, and a handler that rebuilt the sidebar ran while the settings save still held the application state. The switch is now applied on idle, after the save has released the state. Reported by @pnand-prevas. (`rustconn/src/window/settings_glue.rs`)
+- **RustConn no longer crashes when the dead-keys switch is toggled (issue #486)** — closing Settings after turning **Compose dead keys in RustConn** on or off panicked with `RefCell already mutably borrowed` in `sorting.rs`. Changing `gtk-im-module` makes GTK emit signals at once, and a handler that rebuilt the sidebar ran while the settings save still held the application state. The switch is now applied on idle, after the save has released the state. The sidebar rebuild also checks the state before it starts: when a caller still holds it, the rebuild runs on idle instead of aborting RustConn, and the sidebar keeps its rows until then. Reported by @pnand-prevas. (`rustconn/src/window/settings_glue.rs`, `rustconn/src/window/sorting.rs`)
 
 ### Dependencies
 - **p521 0.14.0 → 0.14.1** (advisory RUSTSEC-2026-0662, which `cargo deny` now reports), **cpufeatures 0.3.1 → 0.3.2** and **siphasher 1.0.4 → 1.0.5**, every update within the current requirements. p521 comes in through picky for the embedded RDP client, which only verifies; RustConn does not sign with a P-521 key. `cargo deny check` passes again. (`Cargo.lock`)
