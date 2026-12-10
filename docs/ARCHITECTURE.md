@@ -1730,7 +1730,7 @@ Per-connection override via `MonitoringConfig` on the `Connection` model:
 
 ### Property Tests
 
-Located in `rustconn-core/tests/properties/` (~240 `proptest!` blocks; `rustconn-core/tests/` holds close to 1,500 `#[test]` functions, on top of the unit tests in `src/`):
+Located in `rustconn-core/tests/properties/` (the `proptest!` blocks; the rest of `rustconn-core/tests/` holds plain `#[test]` functions, on top of the unit tests in `src/`):
 
 ```rust
 proptest! {
