@@ -5,6 +5,9 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Fixed
+- **RustConn no longer crashes when the dead-keys switch is toggled (issue #486)** — closing Settings after turning **Compose dead keys in RustConn** on or off panicked with `RefCell already mutably borrowed` in `sorting.rs`. Changing `gtk-im-module` makes GTK emit signals at once, and a handler that rebuilt the sidebar ran while the settings save still held the application state. The switch is now applied on idle, after the save has released the state. Reported by @pnand-prevas. (`rustconn/src/window/settings_glue.rs`)
 ## [0.27.5] - 2026-12-09
 
 ### Added
