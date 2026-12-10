@@ -202,7 +202,17 @@ impl MainWindow {
                             state_mut.absorb_local_route_change(before);
                         }
                         // Settings → Terminal → Compose dead keys (issue #486).
-                        crate::terminal::builtin_compose::apply_builtin_compose(builtin_compose);
+                        //
+                        // Deferred to idle: changing `gtk-im-module` makes GTK
+                        // rebuild input contexts and emit signals right away, and
+                        // a handler that reached the sidebar rebuild panicked on
+                        // the state this scope holds mutably (RefCell already
+                        // mutably borrowed, `sorting.rs`).
+                        glib::idle_add_local_once(move || {
+                            crate::terminal::builtin_compose::apply_builtin_compose(
+                                builtin_compose,
+                            );
+                        });
                         // A KeePass password, a Bitwarden unlock or another
                         // backend set here can answer a secret global variable
                         // that a recent connect found unreadable (issue #516).

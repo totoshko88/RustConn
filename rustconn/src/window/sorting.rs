@@ -129,6 +129,20 @@ pub fn sort_recent(state: &SharedAppState, sidebar: &SharedSidebar) {
 
 /// Rebuilds the sidebar with sorted items
 pub fn rebuild_sidebar_sorted(state: &SharedAppState, sidebar: &SharedSidebar) {
+    // A GTK signal can reach here while a caller further up still holds the
+    // state mutably: saving Settings changed `gtk-im-module`, GTK emitted
+    // signals at once, a handler rebuilt the sidebar, and the borrow below
+    // aborted the app (issue #486). Rebuild once that caller has returned; the
+    // store keeps its rows until then. Checked before `remove_all`, which would
+    // otherwise leave the sidebar empty.
+    if state.try_borrow().is_err() {
+        tracing::warn!("State busy, sidebar rebuild deferred to idle");
+        let state = state.clone();
+        let sidebar = sidebar.clone();
+        gtk4::glib::idle_add_local_once(move || rebuild_sidebar_sorted(&state, &sidebar));
+        return;
+    }
+
     // Every rebuild path funnels through here, so clear the search cache once at
     // this choke point; otherwise direct callers (`sort_connections`,
     // `sort_recent`, `handle_drag_drop`) would leave a stale filter result.

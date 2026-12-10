@@ -6,7 +6,7 @@
 #
 
 Name:           rustconn
-Version:        0.27.5
+Version:        0.27.6
 Release:        0
 # rpmlint caps Summary at 79 characters (summary-too-long, badness 200); the
 # protocol list belongs in %%description, which has room for all of it. Kept in
@@ -395,6 +395,10 @@ done
 %{_datadir}/icons/hicolor/*/apps/io.github.totoshko88.RustConn.*
 
 %changelog
+* Thu Dec 10 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.6-0
+- Version bump to 0.27.6
+- Fixed: closing Settings after turning "Compose dead keys in RustConn" on or off no longer crashes RustConn: the switch is applied once the save has released the application state, and a sidebar rebuild that finds the state held runs on idle instead of aborting (#486, reported by @pnand-prevas)
+- Dependencies: p521 0.14.0 -> 0.14.1 (RUSTSEC-2026-0662), cpufeatures 0.3.1 -> 0.3.2, siphasher 1.0.4 -> 1.0.5; Flatpak sources and CLI downloads current; no advisories reported by cargo deny
 * Wed Dec 09 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.5-0
 - Version bump to 0.27.5
 - Added: a Connection Details button on the tab bar opens a popover with the connection's host, port, address, username, password, SSH command and custom properties, each with a copy button (#521, requested by @thiagoojack); rustconn-cli add and update take --rdp-view-only
