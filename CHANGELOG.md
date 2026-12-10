@@ -5,12 +5,14 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.27.6] - 2026-12-10
+
 ### Fixed
 - **RustConn no longer crashes when the dead-keys switch is toggled (issue #486)** — closing Settings after turning **Compose dead keys in RustConn** on or off panicked with `RefCell already mutably borrowed` in `sorting.rs`. Changing `gtk-im-module` makes GTK emit signals at once, and a handler that rebuilt the sidebar ran while the settings save still held the application state. The switch is now applied on idle, after the save has released the state. The sidebar rebuild also checks the state before it starts: when a caller still holds it, the rebuild runs on idle instead of aborting RustConn, and the sidebar keeps its rows until then. Reported by @pnand-prevas. (`rustconn/src/window/settings_glue.rs`, `rustconn/src/window/sorting.rs`)
 
 ### Dependencies
-- **p521 0.14.0 → 0.14.1** (advisory RUSTSEC-2026-0662, which `cargo deny` now reports), **cpufeatures 0.3.1 → 0.3.2** and **siphasher 1.0.4 → 1.0.5**, every update within the current requirements. p521 comes in through picky for the embedded RDP client, which only verifies; RustConn does not sign with a P-521 key. `cargo deny check` passes again. (`Cargo.lock`)
+- **p521 0.14.0 → 0.14.1** (advisory RUSTSEC-2026-0662, which `cargo deny` now reports), **cpufeatures 0.3.1 → 0.3.2** and **siphasher 1.0.4 → 1.0.5**, every update within the current requirements. p521 comes in through picky for the embedded RDP client, which only verifies; RustConn does not sign with a P-521 key. `cargo deny check` passes again. Held back for the same reasons as in 0.27.5: sspi 0.23.1, picky, rsa, pkcs1 and winscard (ironrdp-connector 0.12.0, still the latest, pins picky 7.0.0-rc.26), lzma-rust2 0.26 (zip requires 0.25), target-lexicon, generic-array and crypto-mac (pinned by other crates). (`Cargo.lock`, `packaging/flatpak/cargo-sources.json`)
+- **Flatpak and CLI downloads are current**: GNOME runtime 51, FreeRDP 3.34.2, VTE 0.84.3, cJSON 1.7.19, OpenH264 2.7.0, waypipe 0.11.3, mc 4.8.33, TigerVNC 1.16.2, and every automatically resolved CLI (kubectl, Tailscale, Teleport, Boundary, Hoop.dev, Bitwarden CLI, 1Password CLI) answers at its latest version.
 
 ## [0.27.5] - 2026-12-09
 

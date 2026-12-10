@@ -1,4 +1,16 @@
 -------------------------------------------------------------------
+Thu Dec 10 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.6
+
+- Version bump to 0.27.6
+- Fixed: closing Settings after turning "Compose dead keys in RustConn" on or
+  off no longer crashes RustConn: the switch is applied once the save has
+  released the application state, and a sidebar rebuild that finds the state
+  held runs on idle instead of aborting (#486, reported by @pnand-prevas)
+- Dependencies: p521 0.14.0 -> 0.14.1 (RUSTSEC-2026-0662), cpufeatures 0.3.1
+  -> 0.3.2, siphasher 1.0.4 -> 1.0.5; Flatpak sources and CLI downloads
+  current; no advisories reported by cargo deny
+
+-------------------------------------------------------------------
 Wed Dec 09 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.5
 
 - Version bump to 0.27.5

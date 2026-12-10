@@ -1,6 +1,6 @@
 # RustConn User Guide
 
-**Version 0.27.5** | GTK4/libadwaita Connection Manager for Linux and macOS
+**Version 0.27.6** | GTK4/libadwaita Connection Manager for Linux and macOS
 
 RustConn is a modern connection manager designed for Linux with Wayland-first approach, and it also runs on macOS. It supports SSH, RDP, VNC, SPICE, MOSH, SFTP, Telnet, WinRM, Serial, Kubernetes, Web protocols and Zero Trust integrations through a native GTK4/libadwaita interface.
 

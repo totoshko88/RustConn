@@ -118,6 +118,16 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.27.6" date="2026-12-10">
+      <url>https://github.com/totoshko88/RustConn/releases/tag/v0.27.6</url>
+      <description>
+        <p>Version 0.27.6 - a crash fix for the dead-keys switch:</p>
+        <ul>
+          <li>Closing Settings after turning "Compose dead keys in RustConn" on or off no longer crashes RustConn.</li>
+          <li>A dependency of the embedded RDP client is updated for a security advisory.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.27.5" date="2026-12-09">
       <url>https://github.com/totoshko88/RustConn/releases/tag/v0.27.5</url>
       <description>
