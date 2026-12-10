@@ -1455,11 +1455,6 @@ impl UiSettings {
         // Trim to max size
         self.search_history.truncate(MAX_SEARCH_HISTORY_ENTRIES);
     }
-
-    /// Clears the search history
-    pub fn clear_search_history(&mut self) {
-        self.search_history.clear();
-    }
 }
 
 /// Session restore settings
