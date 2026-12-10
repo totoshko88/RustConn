@@ -505,7 +505,6 @@ pub struct ConnectionDialog {
 }
 
 /// Represents a local variable row in the connection dialog
-#[expect(dead_code, reason = "Fields kept for GTK widget lifecycle")]
 struct LocalVariableRow {
     /// The row widget
     row: ListBoxRow,
@@ -521,8 +520,6 @@ struct LocalVariableRow {
     description_entry: Entry,
     /// Delete button
     delete_button: Button,
-    /// Whether this is an inherited global variable (read-only name)
-    is_inherited: bool,
 }
 
 /// Represents an expect rule row in the connection dialog

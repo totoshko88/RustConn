@@ -1323,7 +1323,6 @@ impl ConnectionDialog {
             is_secret_check,
             description_entry,
             delete_button,
-            is_inherited,
         }
     }
 

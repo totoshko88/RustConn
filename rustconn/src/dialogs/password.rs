@@ -31,20 +31,18 @@ pub struct PasswordDialogResult {
 }
 
 /// Password prompt dialog
-#[expect(dead_code, reason = "Fields kept for GTK widget lifecycle")]
 pub struct PasswordDialog {
     dialog: adw::Dialog,
     username_entry: Entry,
     password_entry: PasswordEntry,
     domain_entry: Entry,
-    save_check: CheckButton,
     migrate_button: Button,
     connect_button: Button,
+    #[expect(dead_code, reason = "Widget handle; the spinner is owned by its box")]
     spinner: crate::spinner::Spinner,
     spinner_label: Label,
     spinner_box: GtkBox,
     result: Rc<RefCell<Option<PasswordDialogResult>>>,
-    migrate_requested: Rc<RefCell<bool>>,
     /// Cancellation token for pending async operations
     cancel_token: Rc<RefCell<Option<CancellationToken>>>,
     parent: Option<gtk4::Widget>,
@@ -131,14 +129,12 @@ impl PasswordDialog {
             username_entry,
             password_entry,
             domain_entry,
-            save_check,
             migrate_button,
             connect_button: connect_btn,
             spinner,
             spinner_label,
             spinner_box,
             result,
-            migrate_requested,
             cancel_token: Rc::new(RefCell::new(None)),
             parent: stored_parent,
         }
