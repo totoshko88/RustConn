@@ -6,7 +6,7 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: rustconn 0.27.6\n"
+"Project-Id-Version: rustconn 0.27.5\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-09 10:51-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
@@ -9335,6 +9335,14 @@ msgstr ""
 
 #: rustconn/src/dialogs/settings/terminal_tab.rs:463
 msgid "Right-click always shows the menu"
+msgstr ""
+
+#: rustconn/src/dialogs/settings/terminal_tab.rs:482
+msgid "Apps cannot capture the mouse"
+msgstr ""
+
+#: rustconn/src/dialogs/settings/terminal_tab.rs:484
+msgid "Keep drag selection, right-click and scrolling with the terminal instead of the program"
 msgstr ""
 
 #: rustconn/src/dialogs/settings/terminal_tab.rs:465

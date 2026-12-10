@@ -9532,6 +9532,14 @@ msgstr "右键单击时粘贴剪贴板，而不显示菜单"
 msgid "Right-click always shows the menu"
 msgstr "右键始终显示菜单"
 
+#: rustconn/src/dialogs/settings/terminal_tab.rs:482
+msgid "Apps cannot capture the mouse"
+msgstr "应用程序无法捕获鼠标"
+
+#: rustconn/src/dialogs/settings/terminal_tab.rs:484
+msgid "Keep drag selection, right-click and scrolling with the terminal instead of the program"
+msgstr "拖动选择、右键点击和滚动保留在终端，而不交给程序"
+
 #: rustconn/src/dialogs/settings/terminal_tab.rs:465
 msgid ""
 "Open the context menu on right-click even when the program captures mouse "

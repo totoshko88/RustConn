@@ -41,6 +41,7 @@ pub mod highlight_overlay;
 mod im_focus;
 mod link_open;
 mod mark_registry;
+pub mod mouse_capture;
 mod notebook_output;
 pub mod osc52;
 mod output_start;

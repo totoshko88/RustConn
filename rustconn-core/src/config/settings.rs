@@ -163,6 +163,16 @@ pub struct TerminalSettings {
     /// unanswered, so the local clipboard cannot be exfiltrated this way.
     #[serde(default)]
     pub allow_osc52_clipboard: bool,
+    /// Strip the DECSET sequences with which a program turns mouse reporting
+    /// on (`CSI ? 1000 ; … h` and the related modes) from the PTY output, so
+    /// the program never captures the mouse and the terminal keeps drag
+    /// selection, right-click and wheel scrolling for itself. On by default:
+    /// a program whose own copy cannot reach the local clipboard (an SSH
+    /// session to another host) otherwise leaves the user no way to copy its
+    /// output. A program that needs the mouse itself — tmux with mouse on, a
+    /// clickable TUI — turns this off.
+    #[serde(default = "default_disable_app_mouse_capture")]
+    pub disable_app_mouse_capture: bool,
     /// Right-click pastes the clipboard immediately (xterm-style), opt-in.
     ///
     /// Off by default: a right-click shows VTE's native context menu (Copy,
@@ -332,6 +342,10 @@ const fn default_keep_history_on_reconnect() -> bool {
     true
 }
 
+const fn default_disable_app_mouse_capture() -> bool {
+    true
+}
+
 impl Default for TerminalSettings {
     fn default() -> Self {
         Self {
@@ -350,6 +364,7 @@ impl Default for TerminalSettings {
             sftp_use_mc: default_sftp_use_mc(),
             copy_on_select: false,
             allow_osc52_clipboard: false,
+            disable_app_mouse_capture: true,
             right_click_pastes: false,
             right_click_menu_when_captured: false,
             show_scrollbar: default_show_scrollbar(),
@@ -2513,6 +2528,18 @@ mod tests {
         use super::TerminalSettings;
 
         assert!(!TerminalSettings::default().allow_osc52_clipboard);
+    }
+
+    /// `true`, because a terminal keeps the mouse for the user unless the user
+    /// gives it away: selection, right-click and scrolling are the terminal's
+    /// job, and a program whose copy cannot reach the local clipboard left the
+    /// user no way to copy its output at all. A program that needs the mouse
+    /// itself (tmux, a clickable TUI) turns the switch off.
+    #[test]
+    fn disable_app_mouse_capture_defaults_to_true() {
+        use super::TerminalSettings;
+
+        assert!(TerminalSettings::default().disable_app_mouse_capture);
     }
 
     /// A config written before the field existed must still parse, and must load

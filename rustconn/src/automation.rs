@@ -364,37 +364,35 @@ impl AutomationSession {
         Zeroizing::new(rustconn_core::session::strip_ansi_escapes(&text))
     }
 
-    /// Index of the active prompt line: the last line with anything on it.
+    /// The text of the line the cursor sits on, trimmed.
     ///
-    /// A forward scan, because `str::lines` is not a double-ended iterator.
-    /// Returns `None` for an empty or all-blank grid, which fails closed — no
-    /// rule fires rather than every rule firing against nothing.
-    fn active_line_index(content: &str) -> Option<usize> {
-        let mut active = None;
-        for (index, line) in content.lines().enumerate() {
-            if !line.trim().is_empty() {
-                active = Some(index);
-            }
-        }
-        active
+    /// A prompt that wants typing has the cursor on it. The polled window
+    /// covers two screens around the cursor, and a busy program redraws other
+    /// lines all the time — a transcript line or a status bar that happens to
+    /// contain the pattern must not answer. Read straight from the buffer row,
+    /// with no last-non-empty fallback: a cursor parked on a blank row (below a
+    /// prompt that ends in a newline, for one) answers nothing rather than
+    /// answering the line above it, and the next poll catches the prompt the
+    /// moment anything is typed on its row.
+    fn cursor_line(terminal: &Terminal) -> Option<String> {
+        let (_col, row) = terminal.cursor_position();
+        let (text, _len) = terminal.text_range_format(vte4::Format::Text, row, 0, row, -1);
+        text.map(|line| {
+            let line = rustconn_core::session::strip_ansi_escapes(&line);
+            line.trim().to_string()
+        })
     }
 
-    /// The text of the active prompt line, trimmed.
-    fn active_line_text(content: &str) -> Option<&str> {
-        let index = Self::active_line_index(content)?;
-        content.lines().nth(index).map(str::trim)
-    }
-
-    /// Whether a rule that matched line `index` may fire.
+    /// Whether a rule that matched `line` may fire.
     ///
-    /// A rule that can fire repeatedly is restricted to the active prompt line,
+    /// A rule that can fire repeatedly is restricted to the cursor's line,
     /// because the whole visible grid is rescanned on every change and a prompt
     /// that has already been answered stays on screen. Without this a non-one-shot
     /// sudo rule re-fires on the next screen update and types the password as a
     /// shell command. One-shot rules keep scanning everything: they are removed
     /// the first time they match, so they cannot repeat.
-    fn should_fire(one_shot: bool, index: usize, active_line: Option<usize>) -> bool {
-        one_shot || active_line == Some(index)
+    fn should_fire(one_shot: bool, line: &str, cursor_line: Option<&str>) -> bool {
+        one_shot || cursor_line == Some(line.trim())
     }
 
     fn check_terminal_content(terminal: &Terminal, state: &Rc<RefCell<AutomationState>>) {
@@ -459,11 +457,10 @@ impl AutomationSession {
 
         state_ref.last_content = content.clone();
 
-        let active_line = Self::active_line_index(&content);
+        // The line a repeatable rule may answer: the one the cursor sits on.
         // Owned, because the latch below is updated while `content` is still
         // borrowed by the match loop.
-        let active_text: Option<String> =
-            Self::active_line_text(&content).map(std::string::ToString::to_string);
+        let active_text = Self::cursor_line(terminal);
 
         // Open the latch of any rule whose answered prompt is no longer the
         // active line: that prompt went away, so the next one is a new occurrence
@@ -480,7 +477,7 @@ impl AutomationSession {
         // them (issue #257) are scrubbed from memory as soon as they are sent.
         let mut matches: Vec<PendingResponse> = Vec::new();
 
-        for (index, line) in content.lines().enumerate() {
+        for line in content.lines() {
             if line.trim().is_empty() {
                 continue;
             }
@@ -494,7 +491,7 @@ impl AutomationSession {
                     continue;
                 }
 
-                if !Self::should_fire(rule.one_shot, index, active_line) {
+                if !Self::should_fire(rule.one_shot, line, active_text.as_deref()) {
                     continue;
                 }
 
@@ -614,8 +611,8 @@ impl AutomationSession {
                             // history. Matching the active line against the line
                             // that fired is what keeps the delay from becoming
                             // the very leak the active-line rule prevents.
-                            let content = Self::visible_text(&terminal);
-                            if Self::active_line_text(&content) != Some(expect_line.as_str()) {
+                            if Self::cursor_line(&terminal).as_deref() != Some(expect_line.as_str())
+                            {
                                 tracing::warn!(
                                     %rule_id,
                                     "Prompt left the active line during the configured delay; \
@@ -757,55 +754,66 @@ mod tests {
     mod active_line {
         use super::super::AutomationSession;
 
+        /// A repeating rule answers only on the line the cursor sits on: a
+        /// transcript line, a status bar or a redrawn old prompt elsewhere in
+        /// the polled window must not fire it (an agent interface that redraws
+        /// continuously used to re-fire on every redraw).
         #[test]
-        fn the_active_line_is_the_last_line_with_anything_on_it() {
-            let grid = "$ sudo -v\n[sudo] password for u:\n\n\n";
-            assert_eq!(AutomationSession::active_line_index(grid), Some(1));
-            assert_eq!(
-                AutomationSession::active_line_text(grid),
+        fn only_a_one_shot_rule_may_fire_off_the_cursor_line() {
+            let prompt = "[sudo] password for u:";
+            assert!(AutomationSession::should_fire(true, "anything", None));
+            assert!(AutomationSession::should_fire(false, prompt, Some(prompt)));
+            assert!(!AutomationSession::should_fire(
+                false,
+                "user@web's password:",
+                Some(prompt)
+            ));
+        }
+
+        /// The comparison is on trimmed text: prompts carry trailing spaces
+        /// from full-row cursor clears.
+        #[test]
+        fn the_cursor_line_is_compared_trimmed() {
+            assert!(AutomationSession::should_fire(
+                false,
+                "  [sudo] password for u:  ",
                 Some("[sudo] password for u:")
-            );
+            ));
+            assert!(!AutomationSession::should_fire(
+                false,
+                "[sudo] password for u:",
+                None
+            ));
         }
 
+        /// With the cursor on a blank row a repeating rule cannot fire at all:
+        /// nothing is being asked for at the cursor.
         #[test]
-        fn whitespace_only_lines_do_not_count_as_active() {
-            assert_eq!(
-                AutomationSession::active_line_index("a\n   \n\t\n"),
-                Some(0)
-            );
+        fn a_repeating_rule_never_fires_on_a_blank_cursor_row() {
+            assert!(!AutomationSession::should_fire(
+                false,
+                "[sudo] password for u:",
+                None
+            ));
         }
 
-        /// Fails closed: nothing to answer rather than everything matching.
+        /// A prompt under a tmux/screen status bar fires again: the cursor sits
+        /// on the prompt itself, and the status bar below it is no longer what
+        /// decides. The old last-non-empty-line rule read this as the accepted
+        /// trade-off the other way — a login prompt under such a bar never
+        /// fired at all.
         #[test]
-        fn an_empty_grid_has_no_active_line() {
-            assert_eq!(AutomationSession::active_line_index(""), None);
-            assert_eq!(AutomationSession::active_line_index("\n  \n\t"), None);
-            assert_eq!(AutomationSession::active_line_text("   "), None);
-        }
-
-        /// A one-shot rule scans the whole grid; a repeating one is pinned to the
-        /// active line, which is what stops a sudo rule re-firing on a redraw.
-        #[test]
-        fn only_a_one_shot_rule_may_fire_off_the_active_line() {
-            assert!(AutomationSession::should_fire(true, 0, Some(5)));
-            assert!(!AutomationSession::should_fire(false, 0, Some(5)));
-            assert!(AutomationSession::should_fire(false, 5, Some(5)));
-        }
-
-        /// With no active line a repeating rule cannot fire at all.
-        #[test]
-        fn a_repeating_rule_never_fires_without_an_active_line() {
-            assert!(!AutomationSession::should_fire(false, 0, None));
-        }
-
-        /// A prompt under a tmux/screen status bar is not the last non-empty line,
-        /// so injection does not happen. Documented as the accepted trade-off: the
-        /// guard fails closed, which is the right direction for a credential.
-        #[test]
-        fn a_status_bar_below_the_prompt_keeps_a_repeating_rule_from_firing() {
-            let grid = "[sudo] password for u:\n[0] 0:bash*  \"host\" 12:00\n";
-            assert_eq!(AutomationSession::active_line_index(grid), Some(1));
-            assert!(!AutomationSession::should_fire(false, 0, Some(1)));
+        fn a_prompt_under_a_status_bar_fires_when_the_cursor_is_on_it() {
+            assert!(AutomationSession::should_fire(
+                false,
+                "[sudo] password for u:",
+                Some("[sudo] password for u:")
+            ));
+            assert!(!AutomationSession::should_fire(
+                false,
+                "[0] 0:bash*  \"host\" 12:00",
+                Some("[sudo] password for u:")
+            ));
         }
     }
 
