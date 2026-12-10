@@ -5050,4 +5050,135 @@ mod tests {
             "invalidation must clear the cached secret so an edited value is not served stale"
         );
     }
+
+    // ── R1.0 golden keys (`.agents/tasks/0.28.0/r1-vault-planners-plan.md`) ──
+    //
+    // `rustconn-cli/src/commands/secret.rs` holds the same fixture and the same
+    // expected lines in `vault_key_golden_tests`; when one side changes, the
+    // other must change with it, byte for byte.
+
+    fn golden_fixture() -> (Vec<ConnectionGroup>, Vec<Connection>) {
+        let fixed = uuid::Uuid::from_u128;
+        let mut prod = ConnectionGroup::new("Prod".to_string());
+        prod.id = fixed(1);
+        let mut db_group = ConnectionGroup::with_parent("DB".to_string(), prod.id);
+        db_group.id = fixed(2);
+        let mut db = Connection::new_ssh("db".to_string(), "10.0.0.5".to_string(), 22);
+        db.id = fixed(3);
+        db.group_id = Some(db_group.id);
+        let mut web = Connection::new_rdp("web".to_string(), "10.0.0.6".to_string(), 3389);
+        web.id = fixed(4);
+        (vec![prod, db_group], vec![db, web])
+    }
+
+    fn golden_settings(backend: SecretBackendType) -> rustconn_core::config::AppSettings {
+        if backend == SecretBackendType::KdbxFile {
+            rustconn_core::config::AppSettings {
+                secrets: SecretSettings {
+                    preferred_backend: backend,
+                    kdbx_enabled: true,
+                    kdbx_path: Some("/tmp/does-not-need-to-exist.kdbx".into()),
+                    ..Default::default()
+                },
+                ..Default::default()
+            }
+        } else {
+            app_settings(backend)
+        }
+    }
+
+    /// The key a connection is stored under, the way the save path derives it.
+    fn golden_key(
+        settings: &rustconn_core::config::AppSettings,
+        conn: &Connection,
+        groups: &[ConnectionGroup],
+    ) -> String {
+        let protocol = conn.protocol_config.protocol_type().as_str().to_lowercase();
+        if settings.secrets.kdbx_enabled {
+            let base = rustconn_core::secret::KeePassHierarchy::build_entry_path(conn, groups);
+            format!("{base} ({protocol})")
+        } else {
+            let backend = select_backend_for_load(&settings.secrets);
+            vault_keys_for_connection(groups, conn, &protocol, backend)
+                .into_iter()
+                .next()
+                .unwrap()
+        }
+    }
+
+    fn golden_lines() -> Vec<String> {
+        let (groups, conns) = golden_fixture();
+        let mut out = Vec::new();
+        for backend in [
+            SecretBackendType::LibSecret,
+            SecretBackendType::MacOsKeychain,
+            SecretBackendType::Bitwarden,
+            SecretBackendType::KdbxFile,
+        ] {
+            let settings = golden_settings(backend);
+            for conn in &conns {
+                out.push(format!(
+                    "{backend:?} {}: {}",
+                    conn.name,
+                    golden_key(&settings, conn, &groups)
+                ));
+            }
+            let mut renamed_group = groups.clone();
+            renamed_group[1].name = "Data".to_string();
+            let mut moved = conns[0].clone();
+            moved.group_id = Some(groups[0].id);
+            let mut renamed = conns[0].clone();
+            renamed.name = "dba".to_string();
+            let edits = [
+                ("group renamed", renamed_group, conns[0].clone()),
+                ("connection moved", groups.clone(), moved),
+                ("connection renamed", groups.clone(), renamed),
+            ];
+            for (label, new_groups, new_conn) in edits {
+                let line = match plan_vault_key_migration(
+                    &settings,
+                    &groups,
+                    &new_groups,
+                    &conns[0],
+                    &new_conn,
+                ) {
+                    Some(plan) => format!(
+                        "{backend:?} {label}: {} -> {}",
+                        plan.old_keys[0], plan.new_key
+                    ),
+                    None => format!("{backend:?} {label}: unchanged"),
+                };
+                out.push(line);
+            }
+        }
+        out
+    }
+
+    const PINNED: [&str; 20] = [
+        "LibSecret db: RustConn/Prod/DB/db (ssh)",
+        "LibSecret web: RustConn/web (rdp)",
+        "LibSecret group renamed: RustConn/Prod/DB/db (ssh) -> RustConn/Prod/Data/db (ssh)",
+        "LibSecret connection moved: RustConn/Prod/DB/db (ssh) -> RustConn/Prod/db (ssh)",
+        "LibSecret connection renamed: RustConn/Prod/DB/db (ssh) -> RustConn/Prod/DB/dba (ssh)",
+        "MacOsKeychain db: RustConn/Prod/DB/db (ssh)",
+        "MacOsKeychain web: RustConn/web (rdp)",
+        "MacOsKeychain group renamed: RustConn/Prod/DB/db (ssh) -> RustConn/Prod/Data/db (ssh)",
+        "MacOsKeychain connection moved: RustConn/Prod/DB/db (ssh) -> RustConn/Prod/db (ssh)",
+        "MacOsKeychain connection renamed: RustConn/Prod/DB/db (ssh) -> RustConn/Prod/DB/dba (ssh)",
+        "Bitwarden db: rustconn/db",
+        "Bitwarden web: rustconn/web",
+        "Bitwarden group renamed: unchanged",
+        "Bitwarden connection moved: unchanged",
+        "Bitwarden connection renamed: rustconn/db -> rustconn/dba",
+        "KdbxFile db: RustConn/Prod/DB/db (ssh)",
+        "KdbxFile web: RustConn/web (rdp)",
+        "KdbxFile group renamed: RustConn/Prod/DB/db (ssh) -> RustConn/Prod/Data/db (ssh)",
+        "KdbxFile connection moved: RustConn/Prod/DB/db (ssh) -> RustConn/Prod/db (ssh)",
+        "KdbxFile connection renamed: RustConn/Prod/DB/db (ssh) -> RustConn/Prod/DB/dba (ssh)",
+    ];
+
+    #[test]
+    fn vault_key_planners_match_the_pinned_fixture() {
+        assert_eq!(golden_lines(), PINNED);
+    }
 }
