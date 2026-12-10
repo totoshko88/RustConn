@@ -9876,6 +9876,14 @@ msgstr "Plak het klembord bij rechtsklikken in plaats van het menu te tonen"
 msgid "Right-click always shows the menu"
 msgstr "Rechtsklik toont altijd het menu"
 
+#: rustconn/src/dialogs/settings/terminal_tab.rs:482
+msgid "Apps cannot capture the mouse"
+msgstr "Programma's kunnen de muis niet vastleggen"
+
+#: rustconn/src/dialogs/settings/terminal_tab.rs:484
+msgid "Keep drag selection, right-click and scrolling with the terminal instead of the program"
+msgstr "Slepen-voor-selectie, rechtsklik en scrollen blijven bij de terminal in plaats van het programma"
+
 #: rustconn/src/dialogs/settings/terminal_tab.rs:465
 msgid ""
 "Open the context menu on right-click even when the program captures mouse "

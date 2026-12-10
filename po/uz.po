@@ -9849,6 +9849,14 @@ msgstr "Menyuni koʻrsatish oʻrniga oʻng tugma bilan almashish buferini qoʻyi
 msgid "Right-click always shows the menu"
 msgstr "Sichqonchaning o‘ng tugmasi doim menyuni ko‘rsatadi"
 
+#: rustconn/src/dialogs/settings/terminal_tab.rs:482
+msgid "Apps cannot capture the mouse"
+msgstr "Dasturlar sichqonchani ushlab ola olmaydi"
+
+#: rustconn/src/dialogs/settings/terminal_tab.rs:484
+msgid "Keep drag selection, right-click and scrolling with the terminal instead of the program"
+msgstr "Surib tanlash, o'ng tugma va aylantirish terminalda qoladi, dasturda emas"
+
 #: rustconn/src/dialogs/settings/terminal_tab.rs:465
 msgid ""
 "Open the context menu on right-click even when the program captures mouse "

@@ -205,6 +205,10 @@ impl TerminalNotebook {
             // One filter per stream, because it has to remember a sequence split
             // across a chunk boundary and its state belongs to exactly one PTY.
             let mut osc52_filter = osc52::Osc52Filter::default();
+            // Removes the DECSETs with which a program would capture the
+            // mouse (Settings → Terminal → disable app mouse capture). One
+            // instance per stream, same reason as the OSC 52 filter above.
+            let mut mouse_filter = mouse_capture::MouseCaptureFilter::default();
             while let Ok(chunk) = output.recv().await {
                 hold.wait_while_selecting(|| terminal.upgrade().is_some_and(|t| t.has_selection()))
                     .await;
@@ -229,6 +233,7 @@ impl TerminalNotebook {
                 // offer must not survive in the session transcript either, which
                 // is exactly where the raw chunk used to leak it.
                 let filtered = osc52_filter.push(&chunk, &mut sink).to_vec();
+                let filtered = mouse_filter.push(&filtered);
                 if let Some(terminal) = &live_terminal {
                     // A chunk can filter to nothing while the filter holds back
                     // the start of a sequence (a lone `ESC`, an OSC string that

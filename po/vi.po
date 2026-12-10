@@ -9775,6 +9775,14 @@ msgstr "Dán nội dung bộ nhớ tạm khi nhấp chuột phải thay vì hi�
 msgid "Right-click always shows the menu"
 msgstr "Nhấp chuột phải luôn hiện menu"
 
+#: rustconn/src/dialogs/settings/terminal_tab.rs:482
+msgid "Apps cannot capture the mouse"
+msgstr "Ứng dụng không thể chiếm chuột"
+
+#: rustconn/src/dialogs/settings/terminal_tab.rs:484
+msgid "Keep drag selection, right-click and scrolling with the terminal instead of the program"
+msgstr "Kéo để chọn, nhấp phải và cuộn vẫn thuộc thiết bị cuối thay vì chương trình"
+
 #: rustconn/src/dialogs/settings/terminal_tab.rs:465
 msgid ""
 "Open the context menu on right-click even when the program captures mouse "

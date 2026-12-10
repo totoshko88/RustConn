@@ -9805,6 +9805,14 @@ msgstr "Мәзірді көрсетудің орнына оң жақ түйме�
 msgid "Right-click always shows the menu"
 msgstr "Тінтуірдің оң жақ батырмасы әрқашан мәзірді көрсетеді"
 
+#: rustconn/src/dialogs/settings/terminal_tab.rs:482
+msgid "Apps cannot capture the mouse"
+msgstr "Бағдарламалар тінтіркұрсықты басып ала алмайды"
+
+#: rustconn/src/dialogs/settings/terminal_tab.rs:484
+msgid "Keep drag selection, right-click and scrolling with the terminal instead of the program"
+msgstr "Сүйреу арқылы белгілеу, оң жақ басу және айналдыру терминалда қалады, бағдарламада емес"
+
 #: rustconn/src/dialogs/settings/terminal_tab.rs:465
 msgid ""
 "Open the context menu on right-click even when the program captures mouse "
