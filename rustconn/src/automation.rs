@@ -383,19 +383,17 @@ impl AutomationSession {
         })
     }
 
-    /// Whether a rule that matched `line` may fire.
+    /// Whether a rule that matched line `index` may fire.
     ///
-    /// Every rule answers on the line the cursor sits on: the whole polled
-    /// window is rescanned on every change, and a line that merely contains
-    /// the pattern — a banner, a status bar, a transcript mention, a prompt
-    /// that has already been answered — is somewhere the cursor is not. A
-    /// rule that fired there would type its response into whatever the
-    /// program has under the cursor, and a one-shot rule would consume
-    /// itself before the prompt it was written for ever appeared. One-shot
-    /// rules differ only after a fire: they are removed the first time they
-    /// match, so they cannot repeat.
-    fn should_fire(line: &str, cursor_line: Option<&str>) -> bool {
-        cursor_line == Some(line.trim())
+    /// A rule that can fire repeatedly is restricted to the cursor's line,
+    /// because the whole visible grid is rescanned on every change and a busy
+    /// program redraws other lines all the time: a transcript line, a status
+    /// bar or an old prompt that happens to contain the pattern must not fire
+    /// a rule, or an agent interface that redraws continuously re-fires it on
+    /// every redraw. One-shot rules keep scanning everything: they are
+    /// removed the first time they match, so they cannot repeat.
+    fn should_fire(one_shot: bool, line: &str, cursor_line: Option<&str>) -> bool {
+        one_shot || cursor_line == Some(line.trim())
     }
 
     fn check_terminal_content(terminal: &Terminal, state: &Rc<RefCell<AutomationState>>) {
@@ -494,7 +492,7 @@ impl AutomationSession {
                     continue;
                 }
 
-                if !Self::should_fire(line, active_text.as_deref()) {
+                if !Self::should_fire(rule.one_shot, line, active_text.as_deref()) {
                     continue;
                 }
 
@@ -762,24 +760,45 @@ mod tests {
         /// the polled window must not fire it (an agent interface that redraws
         /// continuously used to re-fire on every redraw).
         #[test]
-        fn a_rule_answers_only_on_the_cursor_line() {
-            let prompt = "[sudo] password for u:";
-            assert!(AutomationSession::should_fire(prompt, Some(prompt)));
+        fn a_repeating_rule_answers_only_on_the_cursor_line() {
+            let cursor = "[sudo] password for u:";
+            assert!(AutomationSession::should_fire(false, cursor, Some(cursor)));
             assert!(AutomationSession::should_fire(
+                false,
                 "  [sudo] password for u:  ",
-                Some(prompt)
+                Some(cursor)
             ));
             assert!(!AutomationSession::should_fire(
+                false,
                 "user@web's password:",
-                Some(prompt)
+                Some(cursor)
+            ));
+            assert!(!AutomationSession::should_fire(
+                false,
+                cursor,
+                Some("AGENT running. tick 12")
             ));
         }
 
-        /// A cursor parked on a blank row answers nothing: nothing is being
-        /// asked for at the cursor.
+        /// One-shot rules keep scanning the whole grid: they fire on the
+        /// first match wherever it is, and are removed after that single
+        /// fire, so they cannot repeat.
+        #[test]
+        fn a_one_shot_rule_scans_everything() {
+            assert!(AutomationSession::should_fire(true, "anything", None));
+            assert!(AutomationSession::should_fire(
+                true,
+                "[sudo] password for u:",
+                Some("AGENT running. tick 12")
+            ));
+        }
+
+        /// A repeating rule with the cursor parked on a blank row answers
+        /// nothing: nothing is being asked for at the cursor.
         #[test]
         fn a_blank_cursor_row_answers_nothing() {
             assert!(!AutomationSession::should_fire(
+                false,
                 "[sudo] password for u:",
                 None
             ));
@@ -793,6 +812,7 @@ mod tests {
         #[test]
         fn a_status_bar_line_does_not_answer_for_the_prompt() {
             assert!(!AutomationSession::should_fire(
+                false,
                 "[0] 0:bash*  \"host\" 12:00",
                 Some("[sudo] password for u:")
             ));
