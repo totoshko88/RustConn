@@ -3339,13 +3339,13 @@ mod vault_key_golden_tests {
             // (label, groups after, connections after)
             let mut renamed_group = groups.clone();
             renamed_group[1].name = "Data".to_string();
-            let mut moved = conns.clone();
-            moved[0].group_id = Some(groups[0].id);
+            let mut regrouped = conns.clone();
+            regrouped[0].group_id = Some(groups[0].id);
             let mut renamed = conns.clone();
             renamed[0].name = "dba".to_string();
             let edits = [
                 ("group renamed", renamed_group, conns.clone()),
-                ("connection moved", groups.clone(), moved),
+                ("connection moved", groups.clone(), regrouped),
                 ("connection renamed", groups.clone(), renamed),
             ];
             for (label, new_groups, new_conns) in edits {
