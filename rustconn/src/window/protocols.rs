@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use gtk4::glib;
 use gtk4::prelude::*;
-use rustconn_core::connection::{automation_inheritance, check_port, ssh_inheritance};
+use rustconn_core::connection::{automation_inheritance, check_port};
 use rustconn_core::models::AutomationConfig;
 use rustconn_core::shell_escape::try_escape_path;
 use rustconn_core::variables::{Variable, VariableManager, VariableScope};

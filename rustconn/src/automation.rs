@@ -385,14 +385,17 @@ impl AutomationSession {
 
     /// Whether a rule that matched `line` may fire.
     ///
-    /// A rule that can fire repeatedly is restricted to the cursor's line,
-    /// because the whole visible grid is rescanned on every change and a prompt
-    /// that has already been answered stays on screen. Without this a non-one-shot
-    /// sudo rule re-fires on the next screen update and types the password as a
-    /// shell command. One-shot rules keep scanning everything: they are removed
-    /// the first time they match, so they cannot repeat.
-    fn should_fire(one_shot: bool, line: &str, cursor_line: Option<&str>) -> bool {
-        one_shot || cursor_line == Some(line.trim())
+    /// Every rule answers on the line the cursor sits on: the whole polled
+    /// window is rescanned on every change, and a line that merely contains
+    /// the pattern — a banner, a status bar, a transcript mention, a prompt
+    /// that has already been answered — is somewhere the cursor is not. A
+    /// rule that fired there would type its response into whatever the
+    /// program has under the cursor, and a one-shot rule would consume
+    /// itself before the prompt it was written for ever appeared. One-shot
+    /// rules differ only after a fire: they are removed the first time they
+    /// match, so they cannot repeat.
+    fn should_fire(line: &str, cursor_line: Option<&str>) -> bool {
+        cursor_line == Some(line.trim())
     }
 
     fn check_terminal_content(terminal: &Terminal, state: &Rc<RefCell<AutomationState>>) {
@@ -457,9 +460,9 @@ impl AutomationSession {
 
         state_ref.last_content = content.clone();
 
-        // The line a repeatable rule may answer: the one the cursor sits on.
-        // Owned, because the latch below is updated while `content` is still
-        // borrowed by the match loop.
+        // The line a rule may answer: the one the cursor sits on. Owned,
+        // because the latch below is updated while `content` is still borrowed
+        // by the match loop.
         let active_text = Self::cursor_line(terminal);
 
         // Open the latch of any rule whose answered prompt is no longer the
@@ -491,7 +494,7 @@ impl AutomationSession {
                     continue;
                 }
 
-                if !Self::should_fire(rule.one_shot, line, active_text.as_deref()) {
+                if !Self::should_fire(line, active_text.as_deref()) {
                     continue;
                 }
 
@@ -759,39 +762,24 @@ mod tests {
         /// the polled window must not fire it (an agent interface that redraws
         /// continuously used to re-fire on every redraw).
         #[test]
-        fn only_a_one_shot_rule_may_fire_off_the_cursor_line() {
+        fn a_rule_answers_only_on_the_cursor_line() {
             let prompt = "[sudo] password for u:";
-            assert!(AutomationSession::should_fire(true, "anything", None));
-            assert!(AutomationSession::should_fire(false, prompt, Some(prompt)));
+            assert!(AutomationSession::should_fire(prompt, Some(prompt)));
+            assert!(AutomationSession::should_fire(
+                "  [sudo] password for u:  ",
+                Some(prompt)
+            ));
             assert!(!AutomationSession::should_fire(
-                false,
                 "user@web's password:",
                 Some(prompt)
             ));
         }
 
-        /// The comparison is on trimmed text: prompts carry trailing spaces
-        /// from full-row cursor clears.
+        /// A cursor parked on a blank row answers nothing: nothing is being
+        /// asked for at the cursor.
         #[test]
-        fn the_cursor_line_is_compared_trimmed() {
-            assert!(AutomationSession::should_fire(
-                false,
-                "  [sudo] password for u:  ",
-                Some("[sudo] password for u:")
-            ));
+        fn a_blank_cursor_row_answers_nothing() {
             assert!(!AutomationSession::should_fire(
-                false,
-                "[sudo] password for u:",
-                None
-            ));
-        }
-
-        /// With the cursor on a blank row a repeating rule cannot fire at all:
-        /// nothing is being asked for at the cursor.
-        #[test]
-        fn a_repeating_rule_never_fires_on_a_blank_cursor_row() {
-            assert!(!AutomationSession::should_fire(
-                false,
                 "[sudo] password for u:",
                 None
             ));
@@ -803,14 +791,8 @@ mod tests {
         /// trade-off the other way — a login prompt under such a bar never
         /// fired at all.
         #[test]
-        fn a_prompt_under_a_status_bar_fires_when_the_cursor_is_on_it() {
-            assert!(AutomationSession::should_fire(
-                false,
-                "[sudo] password for u:",
-                Some("[sudo] password for u:")
-            ));
+        fn a_status_bar_line_does_not_answer_for_the_prompt() {
             assert!(!AutomationSession::should_fire(
-                false,
                 "[0] 0:bash*  \"host\" 12:00",
                 Some("[sudo] password for u:")
             ));
