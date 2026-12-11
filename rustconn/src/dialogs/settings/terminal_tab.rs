@@ -32,6 +32,7 @@ pub fn create_terminal_page() -> (
     adw::SwitchRow, // allow_osc52_clipboard
     adw::SwitchRow, // right_click_pastes
     adw::SwitchRow, // right_click_menu_when_captured
+    adw::SwitchRow, // disable_app_mouse_capture
     adw::SwitchRow, // show_scrollbar
     Entry,          // local_shell_command
     adw::SwitchRow, // close_on_clean_exit
@@ -474,6 +475,17 @@ pub fn create_terminal_page() -> (
         .build();
     behavior_group.add(&right_click_menu_when_captured_row);
 
+    // Strip the DECSETs with which a program would capture the mouse, so
+    // selection, right-click and the wheel stay with the terminal. Opt-in:
+    // tmux with mouse on and clickable TUIs need the capture to work.
+    let disable_app_mouse_capture_row = adw::SwitchRow::builder()
+        .title(i18n("Apps cannot capture the mouse"))
+        .subtitle(i18n(
+            "Keep drag selection, right-click and scrolling with the terminal instead of the program",
+        ))
+        .build();
+    behavior_group.add(&disable_app_mouse_capture_row);
+
     // Confirm multi-line paste (pastejacking guard; issue #399)
     let confirm_multiline_paste_row = adw::SwitchRow::builder()
         .title(i18n("Confirm multi-line paste"))
@@ -557,6 +569,7 @@ pub fn create_terminal_page() -> (
         allow_osc52_clipboard_row,
         right_click_pastes_row,
         right_click_menu_when_captured_row,
+        disable_app_mouse_capture_row,
         show_scrollbar_row,
         local_shell_command_entry,
         close_on_clean_exit_row,
@@ -589,6 +602,7 @@ pub fn load_terminal_settings(
     allow_osc52_clipboard_row: &adw::SwitchRow,
     right_click_pastes_row: &adw::SwitchRow,
     right_click_menu_when_captured_row: &adw::SwitchRow,
+    disable_app_mouse_capture_row: &adw::SwitchRow,
     show_scrollbar_row: &adw::SwitchRow,
     local_shell_command_entry: &Entry,
     close_on_clean_exit_row: &adw::SwitchRow,
@@ -639,6 +653,7 @@ pub fn load_terminal_settings(
     allow_osc52_clipboard_row.set_active(settings.allow_osc52_clipboard);
     right_click_pastes_row.set_active(settings.right_click_pastes);
     right_click_menu_when_captured_row.set_active(settings.right_click_menu_when_captured);
+    disable_app_mouse_capture_row.set_active(settings.disable_app_mouse_capture);
     show_scrollbar_row.set_active(settings.show_scrollbar);
     local_shell_command_entry.set_text(&settings.local_shell_command);
     close_on_clean_exit_row.set_active(settings.close_on_clean_exit);
@@ -748,6 +763,7 @@ pub fn collect_terminal_settings(
     allow_osc52_clipboard_row: &adw::SwitchRow,
     right_click_pastes_row: &adw::SwitchRow,
     right_click_menu_when_captured_row: &adw::SwitchRow,
+    disable_app_mouse_capture_row: &adw::SwitchRow,
     show_scrollbar_row: &adw::SwitchRow,
     local_shell_command_entry: &Entry,
     close_on_clean_exit_row: &adw::SwitchRow,
@@ -803,6 +819,7 @@ pub fn collect_terminal_settings(
         allow_osc52_clipboard: allow_osc52_clipboard_row.is_active(),
         right_click_pastes: right_click_pastes_row.is_active(),
         right_click_menu_when_captured: right_click_menu_when_captured_row.is_active(),
+        disable_app_mouse_capture: disable_app_mouse_capture_row.is_active(),
         show_scrollbar: show_scrollbar_row.is_active(),
         local_shell_command: local_shell_command_entry.text().trim().to_string(),
         keep_history_on_reconnect: keep_history_on_reconnect_row.is_active(),

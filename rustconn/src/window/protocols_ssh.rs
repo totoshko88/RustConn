@@ -2309,4 +2309,39 @@ mod tests {
         });
         assert!(out.is_empty());
     }
+
+    fn ssh_connection_with_key(path: &std::path::Path) -> rustconn_core::Connection {
+        let mut conn = rustconn_core::Connection::new_ssh("jump".into(), "bastion".into(), 22);
+        if let rustconn_core::ProtocolConfig::Ssh(cfg) = &mut conn.protocol_config {
+            cfg.key_source = rustconn_core::SshKeySource::File {
+                path: path.to_path_buf(),
+            };
+        }
+        conn
+    }
+
+    #[test]
+    fn tunnel_identity_file_is_the_key_a_session_uses() {
+        let dir = tempfile::tempdir().unwrap();
+        let key = dir.path().join("id_jump");
+        std::fs::write(&key, "key").unwrap();
+        let conn = ssh_connection_with_key(&key);
+        assert_eq!(
+            tunnel_identity_file(&conn, &[]),
+            Some(key.to_string_lossy().to_string())
+        );
+        assert_eq!(
+            tunnel_identity_file(&conn, &[]),
+            resolved_key_file(&conn, &[])
+        );
+    }
+
+    #[test]
+    fn tunnel_identity_file_is_none_for_a_missing_key_or_a_non_ssh_host() {
+        let dir = tempfile::tempdir().unwrap();
+        let missing = ssh_connection_with_key(&dir.path().join("absent"));
+        assert_eq!(tunnel_identity_file(&missing, &[]), None);
+        let rdp = rustconn_core::Connection::new_rdp("rdp".into(), "win".into(), 3389);
+        assert_eq!(tunnel_identity_file(&rdp, &[]), None);
+    }
 }

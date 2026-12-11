@@ -106,3 +106,4 @@ semantic-review/
 # Kiro agents tasks
 .agents/
 messages.mo
+.worktrees/

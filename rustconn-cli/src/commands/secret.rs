@@ -3255,3 +3255,118 @@ mod promotion_tests {
         assert!(saved[0].updated_at > conn.updated_at, "the stamp was kept");
     }
 }
+
+/// R1.0 (`.agents/tasks/0.28.0/r1-vault-planners-plan.md`): pins the keys this
+/// crate's planners produce for one fixture. `rustconn/src/vault_ops.rs` holds
+/// the same fixture and the same expected lines in `vault_key_golden_tests`;
+/// when one side changes, the other must change with it, byte for byte.
+#[cfg(all(test, feature = "secret-management"))]
+mod vault_key_golden_tests {
+    use rustconn_core::config::SecretBackendType;
+    use rustconn_core::models::{Connection, ConnectionGroup, PasswordSource};
+
+    use super::{keepass_entry_path, key_moves, vault_keys};
+
+    fn fixed(n: u128) -> uuid::Uuid {
+        uuid::Uuid::from_u128(n)
+    }
+
+    /// `Prod` > `DB`, the SSH connection `db` in `DB`, and the RDP connection
+    /// `web` outside every group. Ids are fixed so a UUID key is stable.
+    fn fixture() -> (Vec<ConnectionGroup>, Vec<Connection>) {
+        let mut prod = ConnectionGroup::new("Prod".to_string());
+        prod.id = fixed(1);
+        let mut db_group = ConnectionGroup::with_parent("DB".to_string(), prod.id);
+        db_group.id = fixed(2);
+        let mut db = Connection::new_ssh("db".to_string(), "10.0.0.5".to_string(), 22);
+        db.id = fixed(3);
+        db.group_id = Some(db_group.id);
+        db.password_source = PasswordSource::Vault;
+        let mut web = Connection::new_rdp("web".to_string(), "10.0.0.6".to_string(), 3389);
+        web.id = fixed(4);
+        web.password_source = PasswordSource::Vault;
+        (vec![prod, db_group], vec![db, web])
+    }
+
+    fn key(backend: SecretBackendType, conn: &Connection, groups: &[ConnectionGroup]) -> String {
+        match backend {
+            SecretBackendType::KdbxFile | SecretBackendType::KeePassXc => {
+                keepass_entry_path(conn, groups)
+            }
+            _ => vault_keys(conn, groups, backend).primary,
+        }
+    }
+
+    const PINNED: [&str; 20] = [
+        "LibSecret db: RustConn/Prod/DB/db (ssh)",
+        "LibSecret web: RustConn/web (rdp)",
+        "LibSecret group renamed: RustConn/Prod/DB/db (ssh) -> RustConn/Prod/Data/db (ssh)",
+        "LibSecret connection moved: RustConn/Prod/DB/db (ssh) -> RustConn/Prod/db (ssh)",
+        "LibSecret connection renamed: RustConn/Prod/DB/db (ssh) -> RustConn/Prod/DB/dba (ssh)",
+        "MacOsKeychain db: RustConn/Prod/DB/db (ssh)",
+        "MacOsKeychain web: RustConn/web (rdp)",
+        "MacOsKeychain group renamed: RustConn/Prod/DB/db (ssh) -> RustConn/Prod/Data/db (ssh)",
+        "MacOsKeychain connection moved: RustConn/Prod/DB/db (ssh) -> RustConn/Prod/db (ssh)",
+        "MacOsKeychain connection renamed: RustConn/Prod/DB/db (ssh) -> RustConn/Prod/DB/dba (ssh)",
+        "Bitwarden db: rustconn/db",
+        "Bitwarden web: rustconn/web",
+        "Bitwarden group renamed: unchanged",
+        "Bitwarden connection moved: unchanged",
+        "Bitwarden connection renamed: rustconn/db -> rustconn/dba",
+        "KdbxFile db: RustConn/Prod/DB/db (ssh)",
+        "KdbxFile web: RustConn/web (rdp)",
+        "KdbxFile group renamed: RustConn/Prod/DB/db (ssh) -> RustConn/Prod/Data/db (ssh)",
+        "KdbxFile connection moved: RustConn/Prod/DB/db (ssh) -> RustConn/Prod/db (ssh)",
+        "KdbxFile connection renamed: RustConn/Prod/DB/db (ssh) -> RustConn/Prod/DB/dba (ssh)",
+    ];
+
+    fn lines() -> Vec<String> {
+        let (groups, conns) = fixture();
+        let mut out = Vec::new();
+        for backend in [
+            SecretBackendType::LibSecret,
+            SecretBackendType::MacOsKeychain,
+            SecretBackendType::Bitwarden,
+            SecretBackendType::KdbxFile,
+        ] {
+            for conn in &conns {
+                out.push(format!(
+                    "{backend:?} {}: {}",
+                    conn.name,
+                    key(backend, conn, &groups)
+                ));
+            }
+            // (label, groups after, connections after)
+            let mut renamed_group = groups.clone();
+            renamed_group[1].name = "Data".to_string();
+            let mut regrouped = conns.clone();
+            regrouped[0].group_id = Some(groups[0].id);
+            let mut renamed = conns.clone();
+            renamed[0].name = "dba".to_string();
+            let edits = [
+                ("group renamed", renamed_group, conns.clone()),
+                ("connection moved", groups.clone(), regrouped),
+                ("connection renamed", groups.clone(), renamed),
+            ];
+            for (label, new_groups, new_conns) in edits {
+                let moves = key_moves(backend, &conns, &groups, &new_conns, &new_groups);
+                let line = match moves.first() {
+                    Some(m) => format!(
+                        "{backend:?} {label}: {} -> {}",
+                        key(backend, m.before, &groups),
+                        key(backend, m.after, &new_groups)
+                    ),
+                    None => format!("{backend:?} {label}: unchanged"),
+                };
+                assert!(moves.len() <= 1, "{line}");
+                out.push(line);
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn vault_keys_match_the_pinned_fixture() {
+        assert_eq!(lines(), PINNED);
+    }
+}

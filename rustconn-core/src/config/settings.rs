@@ -163,6 +163,13 @@ pub struct TerminalSettings {
     /// unanswered, so the local clipboard cannot be exfiltrated this way.
     #[serde(default)]
     pub allow_osc52_clipboard: bool,
+    /// Strip the DECSET sequences with which a program turns mouse reporting
+    /// on (`CSI ? 1000 ; … h` and the related modes) from the PTY output, so
+    /// the program never captures the mouse and the terminal keeps drag
+    /// selection, right-click and wheel scrolling for itself. Off by default:
+    /// tmux with mouse on and clickable TUIs need the capture to work.
+    #[serde(default)]
+    pub disable_app_mouse_capture: bool,
     /// Right-click pastes the clipboard immediately (xterm-style), opt-in.
     ///
     /// Off by default: a right-click shows VTE's native context menu (Copy,
@@ -350,6 +357,7 @@ impl Default for TerminalSettings {
             sftp_use_mc: default_sftp_use_mc(),
             copy_on_select: false,
             allow_osc52_clipboard: false,
+            disable_app_mouse_capture: false,
             right_click_pastes: false,
             right_click_menu_when_captured: false,
             show_scrollbar: default_show_scrollbar(),
@@ -2513,6 +2521,15 @@ mod tests {
         use super::TerminalSettings;
 
         assert!(!TerminalSettings::default().allow_osc52_clipboard);
+    }
+
+    /// `false`, because tmux with mouse on and clickable TUIs need the capture
+    /// to reach them; taking the mouse away from every program is a choice.
+    #[test]
+    fn disable_app_mouse_capture_defaults_to_false() {
+        use super::TerminalSettings;
+
+        assert!(!TerminalSettings::default().disable_app_mouse_capture);
     }
 
     /// A config written before the field existed must still parse, and must load

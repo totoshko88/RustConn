@@ -9859,6 +9859,14 @@ msgstr ""
 msgid "Right-click always shows the menu"
 msgstr "O clique direito mostra sempre o menu"
 
+#: rustconn/src/dialogs/settings/terminal_tab.rs:482
+msgid "Apps cannot capture the mouse"
+msgstr "Os aplicativos não podem capturar o mouse"
+
+#: rustconn/src/dialogs/settings/terminal_tab.rs:484
+msgid "Keep drag selection, right-click and scrolling with the terminal instead of the program"
+msgstr "A seleção por arraste, o clique direito e a rolagem ficam no terminal em vez do programa"
+
 #: rustconn/src/dialogs/settings/terminal_tab.rs:465
 msgid ""
 "Open the context menu on right-click even when the program captures mouse "

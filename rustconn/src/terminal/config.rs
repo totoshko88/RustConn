@@ -62,6 +62,12 @@ pub fn configure_terminal_with_settings(terminal: &Terminal, settings: &Terminal
     // the output stream, which has no `TerminalSettings` of its own.
     super::osc52::set_enabled(settings.allow_osc52_clipboard);
 
+    // Stripping application mouse capture from the output stream. A global
+    // like the OSC 52 flag above: the filter that reads it runs on the output
+    // stream with no `TerminalSettings` at hand, and a Preferences change
+    // applies to the streams that are already running.
+    super::mouse_capture::set_enabled(settings.disable_app_mouse_capture);
+
     // Plain right-click menu override while a program captures mouse events.
     // Recorded as a global for the same reason as the flags above: the gesture
     // that reads it fires per press with no `TerminalSettings` at hand, so a

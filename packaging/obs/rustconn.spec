@@ -6,7 +6,7 @@
 #
 
 Name:           rustconn
-Version:        0.27.6
+Version:        0.27.7
 Release:        0
 # rpmlint caps Summary at 79 characters (summary-too-long, badness 200); the
 # protocol list belongs in %%description, which has room for all of it. Kept in
@@ -395,6 +395,12 @@ done
 %{_datadir}/icons/hicolor/*/apps/io.github.totoshko88.RustConn.*
 
 %changelog
+* Thu Dec 10 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.7-0
+- Version bump to 0.27.7
+- Added: Settings -> Terminal -> "Apps cannot capture the mouse" (off by default): RustConn strips the mouse-capture requests from a program's output, so drag selects, right-click opens the menu and the wheel scrolls even while tmux or an SSH agent harness asks for the mouse; a plain click then opens a link (PR #524, @asgitcode-tech)
+- Fixed: Expect rules no longer re-fire while an agent interface redraws; a repeating rule answers on the line the cursor sits on (PR #524, @asgitcode-tech)
+- Fixed: a tunnel through an SSH jump host now uses the jump host's key for RDP, VNC and SPICE connections (#523)
+- Dependencies: chrono 0.4.45 -> 0.4.46, keccak 0.2.2 -> 0.2.3; Flatpak sources and CLI downloads current; no advisories reported by cargo deny
 * Thu Dec 10 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.6-0
 - Version bump to 0.27.6
 - Fixed: closing Settings after turning "Compose dead keys in RustConn" on or off no longer crashes RustConn: the switch is applied once the save has released the application state, and a sidebar rebuild that finds the state held runs on idle instead of aborting (#486, reported by @pnand-prevas)
