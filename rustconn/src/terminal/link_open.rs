@@ -1,4 +1,5 @@
-//! Opening URLs with Ctrl+click.
+//! Opening URLs with Ctrl+click — or with a plain click while the terminal
+//! keeps the mouse away from the program (`disable_app_mouse_capture`).
 //!
 //! VTE only *detects* links: `set_allow_hyperlink()` makes OSC 8 hyperlinks
 //! hover-underline, and `match_add_regex()` does the same for plain-text URLs.
@@ -94,6 +95,20 @@ const URL_PATTERN: &str = r"(?i:https?)://[^\s]+";
 /// either ⌘ or Ctrl — ⌘ is what Terminal.app and iTerm use, and GTK's macOS
 /// backend may deliver a Ctrl+click as the emulated right-click, which never
 /// reaches the primary-button gesture at all.
+/// Whether this press opens a link: Ctrl (⌘) as before, or — while the
+/// terminal keeps the mouse away from the program — a plain click, which is
+/// how the user clicks a link in a terminal that has its own mouse back.
+/// Shift stays with VTE's own selection handling either way.
+fn opens_without_modifier(state: gdk::ModifierType) -> bool {
+    if state.intersects(gdk::ModifierType::SHIFT_MASK) {
+        return false;
+    }
+    if super::mouse_capture::enabled() {
+        return true;
+    }
+    modifier_held(state)
+}
+
 fn modifier_held(state: gdk::ModifierType) -> bool {
     if cfg!(target_os = "macos") {
         state.intersects(gdk::ModifierType::CONTROL_MASK | gdk::ModifierType::SUPER_MASK)
@@ -131,7 +146,7 @@ pub(super) fn setup_link_opening(terminal: &Terminal) {
     click.connect_pressed(move |gesture, _, x, y| {
         pressed.replace(None);
         let state = gesture.current_event_state();
-        if !enabled() || !modifier_held(state) {
+        if !enabled() || !opens_without_modifier(state) {
             return;
         }
         let Some(link) = link_at(&term_pressed, tag_pressed.get(), x, y) else {
@@ -145,7 +160,7 @@ pub(super) fn setup_link_opening(terminal: &Terminal) {
         let Some(pressed_link) = pressed_on_release.take() else {
             return;
         };
-        if n_press != 1 || !enabled() || !modifier_held(gesture.current_event_state()) {
+        if n_press != 1 || !enabled() || !opens_without_modifier(gesture.current_event_state()) {
             return;
         }
         if link_at(&term_released, tag_released.get(), x, y).as_ref() != Some(&pressed_link) {

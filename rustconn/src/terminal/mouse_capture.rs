@@ -14,7 +14,10 @@
 //! simply never receives a mouse event and the terminal keeps every one of
 //! them: drag selects, right-click opens the menu, the wheel scrolls the
 //! scrollback. Reset sequences (`… l`) pass through unchanged, because
-//! resetting a mode that was never enabled is a no-op. Opt-in via
+//! resetting a mode that was never enabled is a no-op. A lone `ESC` at the
+//! end of a chunk is held until the next one arrives — accepted, it is one
+//! invisible byte and the next chunk almost always completes the sequence.
+//! Opt-in via
 //! `TerminalSettings::disable_app_mouse_capture`; [`set_enabled`] mirrors the
 //! setting the same way [`super::osc52::set_enabled`] mirrors OSC 52's.
 //!
@@ -43,12 +46,23 @@ pub fn set_enabled(enabled: bool) {
 }
 
 /// Whether mouse-capture requests are stripped.
-fn enabled() -> bool {
+///
+/// `link_open` reads it too: with the terminal keeping the mouse, a plain
+/// click on link text opens the link — Ctrl+click is a capture-era habit,
+/// and in a session whose mouse was taken away from its program the user
+/// clicks links the ordinary way.
+pub(crate) fn enabled() -> bool {
     ENABLED.with(Cell::get)
 }
 
 /// The DECSET modes that enable or parameterise mouse reporting.
-const MOUSE_MODES: &[u32] = &[1000, 1002, 1003, 1005, 1006, 1015, 1016];
+///
+/// 9 is X10 mouse reporting and 1001 highlight tracking — old, but a program
+/// that speaks them still captures the mouse. 1007 is alternate scroll: on
+/// the alternate screen the wheel sends arrow keys instead of scrolling —
+/// VTE then tells the user so in its own on-screen note. They are mouse
+/// behaviours like the rest, and they go too.
+const MOUSE_MODES: &[u32] = &[9, 1000, 1001, 1002, 1003, 1005, 1006, 1007, 1015, 1016];
 
 /// Longest a `CSI` may grow before it is given up on and passed through.
 ///
@@ -83,9 +97,13 @@ impl MouseCaptureFilter {
     /// when its final byte arrives in a later one.
     pub fn push(&mut self, chunk: &[u8]) -> Vec<u8> {
         if !enabled() {
-            self.pending.clear();
+            // The switch flipped off while a sequence sat half-collected: its
+            // held bytes are text VTE must still see, so they go out ahead of
+            // the chunk — only then does the filter stop filtering.
+            let mut out = std::mem::take(&mut self.pending);
+            out.extend_from_slice(chunk);
             self.state = Scan::PassThrough;
-            return chunk.to_vec();
+            return out;
         }
 
         let mut out = Vec::with_capacity(chunk.len());
@@ -121,24 +139,33 @@ impl MouseCaptureFilter {
                     }
                 }
                 Scan::InCsi => {
-                    self.pending.push(byte);
                     if byte == 0x1b {
-                        // Malformed: a new escape starts inside a `CSI`. Give
-                        // up on the collected bytes and start over — emitting
-                        // them would corrupt whatever the new sequence is.
-                        self.pending.clear();
+                        // Malformed: a new escape starts inside a `CSI`. The
+                        // collected bytes are text VTE would have handled, so
+                        // they pass through, and the new sequence starts over.
+                        let collected = std::mem::take(&mut self.pending);
+                        out.extend_from_slice(&collected);
                         self.pending.push(byte);
                         self.state = Scan::AfterEsc;
-                    } else if (0x40..=0x7e).contains(&byte) {
-                        // The final byte: the sequence is complete.
-                        let sequence = std::mem::take(&mut self.pending);
-                        out.extend_from_slice(&Self::filtered(&sequence));
-                        self.state = Scan::PassThrough;
-                    } else if self.pending.len() > MAX_CSI_BYTES {
-                        // No final byte in sight: pass it through malformed
-                        // rather than swallow text.
-                        out.extend_from_slice(&std::mem::take(&mut self.pending));
-                        self.state = Scan::PassThrough;
+                    } else if byte < 0x20 {
+                        // A C0 control inside a `CSI` (`\n`, `\r`, …): VTE
+                        // executes it at once. Pass it through now instead of
+                        // holding it behind a sequence that may never end, so
+                        // output keeps its order.
+                        out.push(byte);
+                    } else {
+                        self.pending.push(byte);
+                        if (0x40..=0x7e).contains(&byte) {
+                            // The final byte: the sequence is complete.
+                            let sequence = std::mem::take(&mut self.pending);
+                            out.extend_from_slice(&Self::filtered(&sequence));
+                            self.state = Scan::PassThrough;
+                        } else if self.pending.len() > MAX_CSI_BYTES {
+                            // No final byte in sight: pass it through
+                            // malformed rather than swallow text.
+                            out.extend_from_slice(&std::mem::take(&mut self.pending));
+                            self.state = Scan::PassThrough;
+                        }
                     }
                 }
             }
@@ -220,7 +247,9 @@ mod tests {
     #[test]
     fn strips_each_mouse_mode_alone() {
         set_enabled(true);
-        for mode in ["1000", "1002", "1003", "1005", "1006", "1015", "1016"] {
+        for mode in [
+            "9", "1000", "1001", "1002", "1003", "1005", "1006", "1007", "1015", "1016",
+        ] {
             let mut f = filter();
             let sequence = format!("\x1b[?{mode}h");
             assert_eq!(
@@ -297,6 +326,17 @@ mod tests {
     }
 
     #[test]
+    fn restarts_on_a_new_escape_inside_a_partial_csi() {
+        set_enabled(true);
+        let mut f = filter();
+        // `ESC [ ? 1` then a fresh `ESC [ ? 1000 h`: the abandoned parameters
+        // are dropped (they were never a valid sequence) and the new one is
+        // still stripped.
+        assert_eq!(f.push(b"\x1b[?1\x1b[?1000h"), b"\x1b[?1".to_vec());
+        set_enabled(false);
+    }
+
+    #[test]
     fn a_doubled_escape_does_not_hide_a_mouse_decset() {
         set_enabled(true);
         let mut f = filter();
@@ -308,13 +348,23 @@ mod tests {
     }
 
     #[test]
-    fn restarts_on_a_new_escape_inside_a_partial_csi() {
+    fn turning_the_switch_off_flushes_a_held_sequence() {
         set_enabled(true);
         let mut f = filter();
-        // `ESC [ ? 1` then a fresh `ESC [ ? 1000 h`: the abandoned parameters
-        // are dropped (they were never a valid sequence) and the new one is
-        // still stripped.
-        assert_eq!(f.push(b"\x1b[?1\x1b[?1000h"), b"");
+        assert_eq!(f.push(b"\x1b[?10"), b"");
+        // The switch flips off with the sequence still split: its held half
+        // must reach VTE, or the tail arrives as plain text.
+        set_enabled(false);
+        assert_eq!(f.push(b"00h after"), b"\x1b[?1000h after".to_vec());
+    }
+
+    #[test]
+    fn a_c0_control_inside_a_csi_passes_through_at_once() {
+        set_enabled(true);
+        let mut f = filter();
+        // The `\n` executes when VTE reads it, not after the sequence ends;
+        // the mouse DECSET around it is still stripped.
+        assert_eq!(f.push(b"\x1b[?1000;\n1000h"), b"\n".to_vec());
         set_enabled(false);
     }
 
