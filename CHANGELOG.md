@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.27.7] - 2026-12-10
+
 ### Added
 - **A switch that keeps the mouse with the terminal when a program wants to capture it (Settings → Terminal → Apps cannot capture the mouse)** — a program that turns mouse reporting on (tmux with mouse on, clickable TUIs, a harness that selects with the mouse) takes every button and wheel event away from the terminal: a drag no longer selects, right-click reaches the program, and if that program's own copy cannot reach the local clipboard (an agent running over SSH on another host), there is no working way to copy its output at all without holding Shift. With the switch on, RustConn strips the mouse-capture requests (`CSI ? 9/1000/1001/1002/1003/1005/1006/1007/1015/1016 … h` — 1007 is alternate scroll, whose wheel-sends-arrow-keys notice VTE draws on its own) out of the program's output before they reach the terminal, so selection, right-click and scrolling behave as they do in any terminal; the program itself is not told it was refused, it simply never receives a mouse event. It is off by default — tmux's mouse mode and clickable TUIs need the capture. It takes effect on the sequences a program sends from then on: a program that has already captured keeps its capture until it is restarted or redraws. Reset sequences always pass through, so turning the switch off lets the next capture through immediately. With the switch on, a plain click on link text opens the link, like Ctrl+click; Shift+click still selects. (`rustconn-core/src/config/settings.rs`, `rustconn/src/terminal/mouse_capture.rs`, `rustconn/src/terminal/notebook_output.rs`, `rustconn/src/terminal/config.rs`, `rustconn/src/terminal/link_open.rs`, `rustconn/src/dialogs/settings/terminal_tab.rs`) Reported and first fixed by @asgitcode-tech (PR #524). Follow-up: `ESC ESC [ ? 1000 h` no longer slips past the filter.
 
@@ -15,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Expect rules no longer re-fire while an agent interface redraws** — a repeating rule answers on the line the cursor sits on: the whole polled window is rescanned on every change, and the previous rule — "the last non-empty line of the window" — let the latch reopen whenever anything else on screen changed, so an interface that redraws continuously (agent harnesses, TUIs with a spinner) fired the rule again on every recurrence of a matching line. The cursor's own row is read straight from the buffer, and a cursor parked on a blank row answers nothing until something types there. Fixed by @asgitcode-tech (PR #524). (`rustconn/src/automation.rs`)
 
 ### Dependencies
-- **chrono 0.4.45 → 0.4.46** and **keccak 0.2.2 → 0.2.3**, both within the current requirements. `cargo deny check advisories` stays clean. (`Cargo.lock`)
+- **chrono 0.4.45 → 0.4.46** and **keccak 0.2.2 → 0.2.3**, both within the current requirements. Nothing else is available: the crates held back in 0.27.6 (sspi, picky, rsa, pkcs1, winscard, lzma-rust2, target-lexicon, generic-array, crypto-mac) stay held for the same reasons, and `cargo deny check` is clean. Flatpak and CLI downloads are current. (`Cargo.lock`, `packaging/flatpak/cargo-sources.json`)
 
 ## [0.27.6] - 2026-12-10
 

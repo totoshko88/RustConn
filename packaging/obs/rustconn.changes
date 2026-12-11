@@ -1,4 +1,19 @@
 -------------------------------------------------------------------
+Thu Dec 10 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.7
+- Version bump to 0.27.7
+- Added: Settings -> Terminal -> "Apps cannot capture the mouse" (off by
+  default): RustConn strips the mouse-capture requests from a program's
+  output, so drag selects, right-click opens the menu and the wheel scrolls
+  even while tmux or an SSH agent harness asks for the mouse; a plain click
+  then opens a link (PR #524, @asgitcode-tech)
+- Fixed: Expect rules no longer re-fire while an agent interface redraws; a
+  repeating rule answers on the line the cursor sits on (PR #524,
+  @asgitcode-tech)
+- Fixed: a tunnel through an SSH jump host now uses the jump host's key for
+  RDP, VNC and SPICE connections (#523)
+- Dependencies: chrono 0.4.45 -> 0.4.46, keccak 0.2.2 -> 0.2.3; Flatpak
+  sources and CLI downloads current; no advisories reported by cargo deny
+-------------------------------------------------------------------
 Thu Dec 10 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.6
 
 - Version bump to 0.27.6

@@ -118,6 +118,17 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.27.7" date="2026-12-10">
+      <url>https://github.com/totoshko88/RustConn/releases/tag/v0.27.7</url>
+      <description>
+        <p>Version 0.27.7 - a switch that keeps the mouse with the terminal, and two fixes:</p>
+        <ul>
+          <li>New setting "Apps cannot capture the mouse" (off by default) keeps drag selection, right-click and scrolling in the terminal when a program asks for the mouse.</li>
+          <li>Expect rules no longer fire again while an agent interface redraws.</li>
+          <li>A tunnel through an SSH jump host now uses the jump host's key.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.27.6" date="2026-12-10">
       <url>https://github.com/totoshko88/RustConn/releases/tag/v0.27.6</url>
       <description>
