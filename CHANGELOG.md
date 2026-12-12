@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Opening a connection's files no longer breaks on a user name or folder with special characters** — the `sftp://` address RustConn hands to the file manager (and `rustconn-cli sftp`) took the user name and the remote folder as typed. A user such as `user@corp.example` made the address read `corp.example@host` as the host, and a folder containing `#` or `?` was cut at that character, while one containing `%` was rejected as a bad address. The user name and the folder are now percent-encoded; a folder with a space or non-ASCII letters was already accepted and opens as before. Checked on the Linux test box at the address-parsing level; opening a real mount from the file manager was not tried. (`rustconn-core/src/sftp.rs`)
+
+### Dependencies
+
+- **Flatpak fast_float 8.4.0 → 9.0.0** (a major version, built for VTE), with its new `sha256`, in `packaging/flatpak/`. It was held back because a Flatpak build cannot be run from the macOS release box; it is now checked on the Linux test box: VTE 0.84.3 configures against it (meson's "system fast_float usability check" compiles) and builds in full (246 of 246 steps, GCC 14). The Flatpak itself was not built. The Flathub manifest is updated by the maintainer.
+
 ## [0.27.8] - 2026-12-12
 
 ### Added

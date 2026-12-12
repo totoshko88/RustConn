@@ -366,22 +366,50 @@ fn validate_socket_path_as(path: &str, uid: Option<u32>) -> SocketPathValidation
 ///
 /// Format: `sftp://[user@]host[:port][/path]`
 ///
+/// The user name and the path are percent-encoded, so a user such as
+/// `user@domain` or `DOM\user` does not move the host boundary and a path
+/// holding `#`, `?` or `%` is not cut or rejected by the URI parser. `/` stays
+/// a separator and the path's other bytes are encoded only when they are not
+/// unreserved characters.
+///
 /// Used by GUI (`nautilus`) and CLI (`xdg-open`) to open the host file
 /// manager's SFTP browser. When `path` is `Some`, it is normalised to an
 /// absolute path and appended so the file manager opens there instead of the
 /// server root (issue #212).
 #[must_use]
 pub fn build_sftp_uri(username: Option<&str>, host: &str, port: u16, path: Option<&str>) -> String {
-    let user_part = username.map_or_else(String::new, |u| format!("{u}@"));
+    let user_part = username.map_or_else(String::new, |u| {
+        format!("{}@", percent_encode_uri_part(u, false))
+    });
     let base = if port == 22 {
         format!("sftp://{user_part}{host}")
     } else {
         format!("sftp://{user_part}{host}:{port}")
     };
     match normalize_remote_path(path) {
-        Some(p) => format!("{base}{p}"),
+        Some(p) => format!("{base}{}", percent_encode_uri_part(&p, true)),
         None => base,
     }
+}
+
+/// Percent-encodes `input` for a URI user-info or path component.
+///
+/// Everything except the unreserved characters (`A-Z a-z 0-9 - . _ ~`) is
+/// written as `%XX` per UTF-8 byte; `keep_slash` leaves `/` alone for a path.
+fn percent_encode_uri_part(input: &str, keep_slash: bool) -> String {
+    use std::fmt::Write as _;
+    let mut out = String::with_capacity(input.len());
+    for byte in input.bytes() {
+        if byte.is_ascii_alphanumeric()
+            || matches!(byte, b'-' | b'.' | b'_' | b'~')
+            || (keep_slash && byte == b'/')
+        {
+            out.push(char::from(byte));
+        } else {
+            let _ = write!(out, "%{byte:02X}");
+        }
+    }
+    out
 }
 
 /// Normalises an optional remote path into an absolute URI suffix.
@@ -390,9 +418,7 @@ pub fn build_sftp_uri(username: Option<&str>, host: &str, port: u16, path: Optio
 /// slashes and guarantees a single leading slash, so both `home/user` and
 /// `/home/user/` become `/home/user`. A literal `/` stays `/` (server root).
 ///
-// ponytail: no percent-encoding — home paths from `pwd` are plain POSIX paths,
-// consistent with the already-unencoded host/user in the URI. Add encoding if
-// remote paths containing spaces or `#` ever appear in the wild.
+// The result is still a plain path; `build_sftp_uri` encodes it.
 fn normalize_remote_path(path: Option<&str>) -> Option<String> {
     let trimmed = path?.trim();
     if trimmed.is_empty() {
@@ -1142,6 +1168,34 @@ mod tests {
         );
     }
 
+    #[test]
+    fn test_build_sftp_uri_encodes_user_and_path() {
+        // A UPN-style user must not move the host boundary.
+        assert_eq!(
+            build_sftp_uri(Some("user@corp.example"), "host", 22, None),
+            "sftp://user%40corp.example@host"
+        );
+        assert_eq!(
+            build_sftp_uri(Some("DOM\\user"), "host", 22, None),
+            "sftp://DOM%5Cuser@host"
+        );
+        // `#`, `?` and `%` end a path or break the URI unless encoded; a space
+        // and non-ASCII text are encoded per UTF-8 byte; `/` stays.
+        assert_eq!(
+            build_sftp_uri(
+                Some("u"),
+                "host",
+                22,
+                Some("/srv/a#1/b?c/50%/john doe/\u{e4}")
+            ),
+            "sftp://u@host/srv/a%231/b%3Fc/50%25/john%20doe/%C3%A4"
+        );
+        // A Windows drive path keeps its slashes; the colon is encoded.
+        assert_eq!(
+            build_sftp_uri(None, "host", 22, Some("/C:/Users/John Doe")),
+            "sftp://host/C%3A/Users/John%20Doe"
+        );
+    }
     #[test]
     fn test_normalize_remote_path() {
         assert_eq!(normalize_remote_path(None), None);
