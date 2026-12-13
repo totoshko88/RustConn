@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [Unreleased]
+
+### Fixed
+- **A VNC session shows its desktop immediately again after a desktop-size change** — with a connection's **Desktop size** on Fit window (or any resize), RustConn asks the server for `SetDesktopSize` and the server answers by resizing and painting only what changes from then on: the viewer sat on a blank framebuffer until some region took damage, which read as "no image until something changes". Resolution changes now ask for the whole framebuffer once, the way TigerVNC's own viewer does; the client's refresh command had been wired to the library's damage-only refresh and was never sent at all. The RDP viewer already refreshed this way, which is why RDP was never affected. (`rustconn/src/embedded_vnc/mod.rs`, `rustconn-core/src/vnc_client/client.rs`)
+
 ## [0.27.8] - 2026-12-12
 
 ### Added

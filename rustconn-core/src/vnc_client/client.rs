@@ -380,7 +380,12 @@ async fn run_vnc_client(
                                 let _ = vnc.input(event).await;
                             }
                             VncClientCommand::RefreshScreen => {
-                                let _ = vnc.input(X11Event::Refresh).await;
+                                // Non-incremental: the server sends the whole
+                                // framebuffer. The library's `Refresh` asks
+                                // only for damage, which is not what "refresh
+                                // the screen" means to a caller that just
+                                // resized it and is looking at blank pixels.
+                                let _ = vnc.input(X11Event::FullRefresh).await;
                             }
                             VncClientCommand::SetDesktopSize { width, height } => {
                                 resize.want(width, height);
