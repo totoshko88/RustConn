@@ -9349,6 +9349,14 @@ msgstr ""
 msgid "Keep drag selection, right-click and scrolling with the terminal instead of the program"
 msgstr ""
 
+#: rustconn/src/dialogs/settings/terminal_tab.rs:490
+msgid "Wheel sends PageUp/PageDown"
+msgstr ""
+
+#: rustconn/src/dialogs/settings/terminal_tab.rs:492
+msgid "Scroll full-screen programs with the wheel on views with no scrollback"
+msgstr ""
+
 #: rustconn/src/dialogs/settings/terminal_tab.rs:465
 msgid ""
 "Open the context menu on right-click even when the program captures mouse "

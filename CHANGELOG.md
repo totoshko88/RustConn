@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **A switch that scrolls full-screen programs with the wheel (Settings → Terminal → Wheel sends PageUp/PageDown)** — with **Apps cannot capture the mouse** on, a full-screen program's mouse reporting is stripped, and the wheel falls through to VTE's alternate scroll: it arrives as Up/Down arrows, which the program's interface does not scroll with — its own hint even says "pageup/pagedown to scroll". With the new switch on, the wheel on such a view is sent to the program as PageUp/PageDown key presses instead, so the wheel scrolls its interface. Full-screen is read from the program's own alternate-screen switch (`DECSET 1049/1047`, which the mouse-capture filter walks the stream for anyway) — not from a scrollback guess, which cannot tell a full-screen program from a shell that has not printed anything yet, so a brand-new tab with a bare prompt is never paged. The switch stays out of the way everywhere else: a program whose mouse reporting reached the terminal (tmux with `mouse on`, clickable TUIs, or **Apps cannot capture the mouse** off) keeps the wheel as mouse events, and Ctrl+wheel still zooms. With both switches on, a program whose capture is stripped scrolls with page keys — that combination is what the switch is for. Smooth-scroll deltas from a touchpad are accumulated, so a light touch sends one page key and a fast flick sends several, and scrolling locally in the view's scrollback is untouched. It is off by default. Design proposed by @HAD-s in #525. (`rustconn/src/terminal/wheel_paging.rs`, `rustconn/src/terminal/mouse_capture.rs`, `rustconn/src/terminal/notebook_output.rs`, `rustconn/src/terminal/config.rs`, `rustconn-core/src/config/settings.rs`, `rustconn/src/dialogs/settings/terminal_tab.rs`)
+
 ## [0.27.8] - 2026-12-12
 
 ### Added
