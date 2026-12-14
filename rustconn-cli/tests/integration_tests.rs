@@ -3201,3 +3201,40 @@ fn test_group_refuses_what_it_cannot_test() {
     let neither = run_cli(&["test"], Some(dir));
     assert!(!neither.status.success(), "test ran with no target");
 }
+
+/// Subcommands that had no test at all: on an empty configuration each list
+/// command succeeds, and each lookup of a missing entry fails with a message
+/// that names it, never with a panic.
+#[test]
+fn untested_subcommands_answer_on_an_empty_configuration() {
+    let scratch = TempDir::new().expect("temp dir");
+    let dir = scratch.path();
+
+    for args in [
+        &["template", "list"][..],
+        &["cluster", "list"],
+        &["var", "list"],
+        &["smart-folder", "list"],
+        &["history", "list"],
+        &["stats"],
+        &["codec", "--help"],
+    ] {
+        let out = run_cli(args, Some(dir));
+        assert!(out.status.success(), "{args:?}: {}", stderr_str(&out));
+    }
+
+    for (args, expected) in [
+        (&["template", "show", "nope"][..], "not found"),
+        (&["cluster", "show", "nope"], "not found"),
+        (&["var", "show", "nope"], "not found"),
+        (&["smart-folder", "show", "nope"], "not found"),
+        (&["history", "show", "nope"], "Invalid UUID"),
+        (&["wol", "nope"], "not found"),
+    ] {
+        let out = run_cli(args, Some(dir));
+        let stderr = stderr_str(&out);
+        assert!(!out.status.success(), "{args:?} succeeded");
+        assert!(stderr.contains(expected), "{args:?}: {stderr}");
+        assert!(!stderr.contains("panicked"), "{args:?} panicked: {stderr}");
+    }
+}
