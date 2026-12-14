@@ -19,10 +19,17 @@ pub struct WorkspaceEntry {
     /// Protocol (ssh, rdp, vnc, etc.)
     pub protocol: String,
     /// Session type (embedded terminal or external window)
+    ///
+    /// Written on save, not read on restore; kept so existing workspace files
+    /// keep their shape.
     pub session_type: SessionType,
     /// Tab index for ordering
+    ///
+    /// Written on save, not read on restore; kept for file compatibility.
     pub tab_index: usize,
     /// Panel ID for split view placement
+    ///
+    /// Written on save, not read on restore; kept for file compatibility.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub panel_id: Option<String>,
     /// Named tab group this session belonged to (e.g. "Production"), if any
