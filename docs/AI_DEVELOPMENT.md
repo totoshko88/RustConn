@@ -52,6 +52,8 @@ RustConn uses Kiro **steering files** and **hooks** in two complementary layers:
        └─────────────────┘
 ```
 
+For release testing against real hosts, [AWS_TEST_ENVIRONMENT.md](AWS_TEST_ENVIRONMENT.md) is the runbook for building, using and removing the two-host AWS test bed that an agent or a person can run.
+
 ---
 
 ## Steering Files
