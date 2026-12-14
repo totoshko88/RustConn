@@ -3028,6 +3028,7 @@ Right-click inside a terminal tab → **Record Script…**, type the commands yo
 | `expect <regex> [<sec>]` | Wait until new output matches a regex (or times out) |
 | `capture <regex> <var> [<sec>]` | Like `expect`, but store capture group 1 in a variable |
 | `readline <var> [<sec>]` | Store the next line of output in a variable |
+| `pager <regex>` | Answer the device's pager prompt (for example `--More--`) while an `expect`, `capture` or `readline` waits: matching output is removed from the buffer and a space is sent. Stays in effect for the rest of the script |
 | `getprompt <var>` | Guess the current prompt (send Enter, diff last line) and store it |
 | `caption <var>` | Rename the running session's tab from a script variable (open tab only) |
 | `oui <mac-var> <vendor-var>` | Look up a MAC vendor in the built-in offline OUI table (full IEEE MA-L listing; source: IEEE Registration Authority) |
