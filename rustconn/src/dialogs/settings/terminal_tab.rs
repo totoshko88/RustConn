@@ -33,6 +33,7 @@ pub fn create_terminal_page() -> (
     adw::SwitchRow, // right_click_pastes
     adw::SwitchRow, // right_click_menu_when_captured
     adw::SwitchRow, // disable_app_mouse_capture
+    adw::SwitchRow, // wheel_pages_on_alt_screen
     adw::SwitchRow, // show_scrollbar
     Entry,          // local_shell_command
     adw::SwitchRow, // close_on_clean_exit
@@ -486,6 +487,18 @@ pub fn create_terminal_page() -> (
         .build();
     behavior_group.add(&disable_app_mouse_capture_row);
 
+    // Wheel → PageUp/PageDown on full-screen programs (agent TUIs whose
+    // interface scrolls on those keys). Off by default: a page per wheel step
+    // is too coarse for `less`, `man` or an editor, which scroll a few lines
+    // per step on arrow keys today.
+    let wheel_pages_on_alt_screen_row = adw::SwitchRow::builder()
+        .title(i18n("Wheel sends PageUp/PageDown"))
+        .subtitle(i18n(
+            "On full-screen programs, send page keys instead of arrow keys",
+        ))
+        .build();
+    behavior_group.add(&wheel_pages_on_alt_screen_row);
+
     // Confirm multi-line paste (pastejacking guard; issue #399)
     let confirm_multiline_paste_row = adw::SwitchRow::builder()
         .title(i18n("Confirm multi-line paste"))
@@ -570,6 +583,7 @@ pub fn create_terminal_page() -> (
         right_click_pastes_row,
         right_click_menu_when_captured_row,
         disable_app_mouse_capture_row,
+        wheel_pages_on_alt_screen_row,
         show_scrollbar_row,
         local_shell_command_entry,
         close_on_clean_exit_row,
@@ -603,6 +617,7 @@ pub fn load_terminal_settings(
     right_click_pastes_row: &adw::SwitchRow,
     right_click_menu_when_captured_row: &adw::SwitchRow,
     disable_app_mouse_capture_row: &adw::SwitchRow,
+    wheel_pages_on_alt_screen_row: &adw::SwitchRow,
     show_scrollbar_row: &adw::SwitchRow,
     local_shell_command_entry: &Entry,
     close_on_clean_exit_row: &adw::SwitchRow,
@@ -654,6 +669,7 @@ pub fn load_terminal_settings(
     right_click_pastes_row.set_active(settings.right_click_pastes);
     right_click_menu_when_captured_row.set_active(settings.right_click_menu_when_captured);
     disable_app_mouse_capture_row.set_active(settings.disable_app_mouse_capture);
+    wheel_pages_on_alt_screen_row.set_active(settings.wheel_pages_on_alt_screen);
     show_scrollbar_row.set_active(settings.show_scrollbar);
     local_shell_command_entry.set_text(&settings.local_shell_command);
     close_on_clean_exit_row.set_active(settings.close_on_clean_exit);
@@ -764,6 +780,7 @@ pub fn collect_terminal_settings(
     right_click_pastes_row: &adw::SwitchRow,
     right_click_menu_when_captured_row: &adw::SwitchRow,
     disable_app_mouse_capture_row: &adw::SwitchRow,
+    wheel_pages_on_alt_screen_row: &adw::SwitchRow,
     show_scrollbar_row: &adw::SwitchRow,
     local_shell_command_entry: &Entry,
     close_on_clean_exit_row: &adw::SwitchRow,
@@ -820,6 +837,7 @@ pub fn collect_terminal_settings(
         right_click_pastes: right_click_pastes_row.is_active(),
         right_click_menu_when_captured: right_click_menu_when_captured_row.is_active(),
         disable_app_mouse_capture: disable_app_mouse_capture_row.is_active(),
+        wheel_pages_on_alt_screen: wheel_pages_on_alt_screen_row.is_active(),
         show_scrollbar: show_scrollbar_row.is_active(),
         local_shell_command: local_shell_command_entry.text().trim().to_string(),
         keep_history_on_reconnect: keep_history_on_reconnect_row.is_active(),

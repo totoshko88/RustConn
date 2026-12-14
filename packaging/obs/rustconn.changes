@@ -1,4 +1,21 @@
 -------------------------------------------------------------------
+Mon Dec 14 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.9
+
+- Version bump to 0.27.9
+- Added: Settings -> Terminal -> "Wheel sends PageUp/PageDown" (off by
+  default): on a full-screen program the wheel sends PageUp/PageDown
+  instead of arrow keys, for interfaces such as agent TUIs that scroll
+  on those keys; it yields to a program whose mouse tracking reaches the
+  terminal (PR #526, @asgitcode-tech; design by @HAD-s, #525)
+- Fixed: opening a connection's files no longer breaks on a user name or
+  folder with special characters such as @, #, ? or %
+- Fixed: a VNC session shows its desktop immediately after a
+  desktop-size change (PR #527, @asgitcode-tech)
+- Dependencies: Flatpak fast_float 9.0.0 (VTE build dependency), autocfg
+  1.5.2, openssl-macros 0.1.2, wide 1.8.0, yuv 0.8.23; Flatpak sources
+  and CLI downloads current; no advisories reported by cargo deny
+
+-------------------------------------------------------------------
 Sat Dec 12 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.8
 
 - Version bump to 0.27.8

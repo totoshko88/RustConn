@@ -170,6 +170,15 @@ pub struct TerminalSettings {
     /// tmux with mouse on and clickable TUIs need the capture to work.
     #[serde(default)]
     pub disable_app_mouse_capture: bool,
+    /// On full-screen programs (the alternate screen), translate the wheel
+    /// into PageUp/PageDown key presses instead of the arrow keys VTE sends,
+    /// for programs whose interface scrolls on those keys, such as agent
+    /// TUIs. A page per wheel step is coarse for `less` or an editor, so it
+    /// is off by default. It yields to a program whose mouse tracking
+    /// reaches the terminal; with `disable_app_mouse_capture` on, that
+    /// tracking is stripped, so the wheel pages there too.
+    #[serde(default)]
+    pub wheel_pages_on_alt_screen: bool,
     /// Right-click pastes the clipboard immediately (xterm-style), opt-in.
     ///
     /// Off by default: a right-click shows VTE's native context menu (Copy,
@@ -358,6 +367,7 @@ impl Default for TerminalSettings {
             copy_on_select: false,
             allow_osc52_clipboard: false,
             disable_app_mouse_capture: false,
+            wheel_pages_on_alt_screen: false,
             right_click_pastes: false,
             right_click_menu_when_captured: false,
             show_scrollbar: default_show_scrollbar(),
@@ -2530,6 +2540,16 @@ mod tests {
         use super::TerminalSettings;
 
         assert!(!TerminalSettings::default().disable_app_mouse_capture);
+    }
+
+    /// Off by default: on the normal screen the wheel already scrolls the
+    /// scrollback, and translating it to keys would surprise every program
+    /// that reads them.
+    #[test]
+    fn wheel_pages_on_alt_screen_defaults_to_false() {
+        use super::TerminalSettings;
+
+        assert!(!TerminalSettings::default().wheel_pages_on_alt_screen);
     }
 
     /// A config written before the field existed must still parse, and must load

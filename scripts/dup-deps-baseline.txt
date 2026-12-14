@@ -25,7 +25,6 @@ rand
 rand_chacha
 rand_core
 reqwest
-safe_arch
 sha1
 sha2
 spki

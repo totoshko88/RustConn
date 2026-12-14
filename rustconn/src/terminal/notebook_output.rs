@@ -234,6 +234,19 @@ impl TerminalNotebook {
                 // is exactly where the raw chunk used to leak it.
                 let filtered = osc52_filter.push(&chunk, &mut sink).to_vec();
                 let filtered = mouse_filter.push(&filtered);
+                if wheel_paging::enabled()
+                    && let Some(terminal) = &live_terminal
+                {
+                    // The program's mouse-tracking and alternate-screen state
+                    // as this pass left it: wheel paging stays out of the way
+                    // of programs that really own the mouse, and pages only
+                    // what the program itself made full-screen.
+                    wheel_paging::note_app_state(
+                        terminal,
+                        mouse_filter.mouse_tracking(),
+                        mouse_filter.alt_screen(),
+                    );
+                }
                 if let Some(terminal) = &live_terminal {
                     // A chunk can filter to nothing while the filter holds back
                     // the start of a sequence (a lone `ESC`, an OSC string that

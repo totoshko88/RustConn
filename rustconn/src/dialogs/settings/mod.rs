@@ -109,6 +109,7 @@ pub struct SettingsDialog {
     right_click_pastes_check: adw::SwitchRow,
     right_click_menu_when_captured_check: adw::SwitchRow,
     disable_app_mouse_capture_check: adw::SwitchRow,
+    wheel_pages_on_alt_screen_check: adw::SwitchRow,
     show_scrollbar_check: adw::SwitchRow,
     local_shell_command_entry: Entry,
     close_on_clean_exit_check: adw::SwitchRow,
@@ -275,6 +276,7 @@ impl SettingsDialog {
             right_click_pastes_check,
             right_click_menu_when_captured_check,
             disable_app_mouse_capture_check,
+            wheel_pages_on_alt_screen_check,
             show_scrollbar_check,
             local_shell_command_entry,
             close_on_clean_exit_check,
@@ -764,6 +766,7 @@ impl SettingsDialog {
             right_click_pastes_check,
             right_click_menu_when_captured_check,
             disable_app_mouse_capture_check,
+            wheel_pages_on_alt_screen_check,
             show_scrollbar_check,
             local_shell_command_entry,
             close_on_clean_exit_check,
@@ -1344,6 +1347,7 @@ impl SettingsDialog {
             &self.right_click_pastes_check,
             &self.right_click_menu_when_captured_check,
             &self.disable_app_mouse_capture_check,
+            &self.wheel_pages_on_alt_screen_check,
             &self.show_scrollbar_check,
             &self.local_shell_command_entry,
             &self.close_on_clean_exit_check,
@@ -1506,6 +1510,7 @@ impl SettingsDialog {
         let right_click_menu_when_captured_check_clone =
             self.right_click_menu_when_captured_check.clone();
         let disable_app_mouse_capture_check_clone = self.disable_app_mouse_capture_check.clone();
+        let wheel_pages_on_alt_screen_check_clone = self.wheel_pages_on_alt_screen_check.clone();
         let show_scrollbar_check_clone = self.show_scrollbar_check.clone();
         let local_shell_command_entry_clone = self.local_shell_command_entry.clone();
         let close_on_clean_exit_check_clone = self.close_on_clean_exit_check.clone();
@@ -1684,6 +1689,7 @@ impl SettingsDialog {
                 &right_click_pastes_check_clone,
                 &right_click_menu_when_captured_check_clone,
                 &disable_app_mouse_capture_check_clone,
+                &wheel_pages_on_alt_screen_check_clone,
                 &show_scrollbar_check_clone,
                 &local_shell_command_entry_clone,
                 &close_on_clean_exit_check_clone,
