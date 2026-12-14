@@ -362,14 +362,6 @@ impl DropIndicator {
                 border: 2px solid @accent_bg_color;
                 border-radius: 6px;
             }
-            
-            .drop-into-group {
-                background-color: alpha(@accent_bg_color, 0.15);
-            }
-            .drop-into-group row:selected {
-                background-color: alpha(@accent_bg_color, 0.4);
-                border-radius: 6px;
-            }
 
             /* Split-membership marker (R6.2): a small filled square shown in the
                sidebar row while a session is part of a split. The square shape

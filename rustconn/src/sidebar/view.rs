@@ -423,7 +423,6 @@ pub fn setup_list_item(
         {
             // Remove all drop-related CSS classes
             list_view.remove_css_class("drop-active");
-            list_view.remove_css_class("drop-into-group");
             // Also hide the drop indicator, which clears the `.drop-target-*`
             // highlight band set on the target row during motion. `drag-end`
             // fires for every drag end (drop, cancel, and the "dropping on

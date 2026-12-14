@@ -784,7 +784,6 @@ impl ConnectionSidebar {
             drop_indicator_leave.hide();
             // Remove all drop-related CSS classes
             list_view_for_leave.remove_css_class("drop-active");
-            list_view_for_leave.remove_css_class("drop-into-group");
         });
 
         // Handle drop on the list view
