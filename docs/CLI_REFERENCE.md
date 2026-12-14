@@ -1088,7 +1088,7 @@ rustconn-cli var delete "my_var"
 Available only when `rustconn-cli` is built with `--features secret-management`
 or `--features full`.
 
-Manage credentials stored in secret backends (system keyring, KeePass, Bitwarden, 1Password, Passbolt, Pass, Proton Pass).
+Manage credentials stored in secret backends (system keyring, KeePass, Bitwarden, 1Password, Passbolt, Pass, Proton Pass, encrypted file, portable encrypted file).
 
 | Subcommand | Description |
 |------------|-------------|
