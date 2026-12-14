@@ -5137,6 +5137,7 @@ dependencies = [
  "regex",
  "reqwest 0.13.5",
  "ring",
+ "rustix",
  "secrecy",
  "security-framework",
  "serde",

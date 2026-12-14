@@ -9,6 +9,7 @@ use adw::prelude::*;
 use gtk4::prelude::*;
 use gtk4::{gio, glib};
 use libadwaita as adw;
+use rustconn_core::transfer::priv_bind::{self, PrivBindError};
 use rustconn_core::transfer::tftp::{TftpError, TftpServer};
 
 use super::share::quic_runtime;
@@ -188,15 +189,25 @@ fn choose_tftp_bind(window: &adw::ApplicationWindow, root: PathBuf) {
 /// outlive this call.
 fn start_tftp(window: &adw::ApplicationWindow, root: PathBuf, bind: SocketAddr) {
     let started = match quic_runtime() {
-        Ok(runtime) => runtime.spawn(TftpServer::start(bind, root)),
+        Ok(runtime) => runtime.spawn(TftpServer::start(bind, root.clone())),
         Err(e) => {
             show_error(window, &i18n("Could not start TFTP server"), &e);
             return;
         }
     };
+    finish_tftp_start(window, started, bind, Some(root));
+}
+
+/// Shows the running server, or offers the elevation path for port 69.
+fn finish_tftp_start(
+    window: &adw::ApplicationWindow,
+    started: tokio::task::JoinHandle<Result<TftpServer, TftpError>>,
+    bind: SocketAddr,
+    root: Option<PathBuf>,
+) {
     let win = window.downgrade();
     glib::spawn_future_local(async move {
-        let body = match started.await {
+        match started.await {
             Ok(Ok(server)) => {
                 let address = server.local_addr().to_string();
                 ACTIVE_TFTP.with(|cell| {
@@ -207,16 +218,116 @@ fn start_tftp(window: &adw::ApplicationWindow, root: PathBuf, bind: SocketAddr) 
                 if let Some(win) = win.upgrade() {
                     show_tftp_running(&win, &address);
                 }
-                return;
             }
-            Ok(Err(e)) => tftp_bind_error(&e, bind.port()),
+            Ok(Err(TftpError::Bind(error)))
+                if error.kind() == ErrorKind::PermissionDenied
+                    && bind.port() == 69
+                    && root.is_some()
+                    && can_elevate() =>
+            {
+                if let Some(win) = win.upgrade()
+                    && let Some(root) = root
+                {
+                    offer_elevated(&win, root, bind);
+                }
+            }
+            Ok(Err(error)) => {
+                if let Some(win) = win.upgrade() {
+                    show_error(
+                        &win,
+                        &i18n("Could not start TFTP server"),
+                        &tftp_bind_error(&error, bind.port()),
+                    );
+                }
+            }
             // The start task panicked or was cancelled.
-            Err(e) => e.to_string(),
-        };
-        if let Some(win) = win.upgrade() {
-            show_error(&win, &i18n("Could not start TFTP server"), &body);
+            Err(error) => {
+                if let Some(win) = win.upgrade() {
+                    show_error(
+                        &win,
+                        &i18n("Could not start TFTP server"),
+                        &error.to_string(),
+                    );
+                }
+            }
         }
     });
+}
+
+/// Whether this build can ask the OS to open port 69 for it.
+///
+/// Snap runs confined and Flatpak has no route to the host's polkit, so both
+/// keep the plain error that names port 6969.
+fn can_elevate() -> bool {
+    cfg!(any(target_os = "linux", target_os = "macos")) && !rustconn_core::snap::is_sandboxed()
+}
+
+/// Offers the one-time administrator prompt that opens port 69.
+fn offer_elevated(window: &adw::ApplicationWindow, root: PathBuf, bind: SocketAddr) {
+    let dialog = adw::AlertDialog::builder()
+        .heading(i18n("Port 69 needs administrator rights"))
+        .body(i18n(
+            "RustConn can ask for administrator rights once to open port 69. Only the port is opened with those rights; files are still served with your own permissions.",
+        ))
+        .default_response("cancel")
+        .close_response("cancel")
+        .build();
+    dialog.add_response("cancel", &i18n("Cancel"));
+    dialog.add_response("elevate", &i18n("Start with Administrator Rights"));
+    dialog.set_response_appearance("elevate", adw::ResponseAppearance::Suggested);
+    let win = window.downgrade();
+    dialog.connect_response(None, move |_, response| {
+        if response == "elevate"
+            && let Some(win) = win.upgrade()
+        {
+            start_elevated(&win, root.clone(), bind);
+        }
+    });
+    dialog.present(Some(window));
+}
+
+/// Asks the elevated helper for the bound socket off the GTK thread.
+fn start_elevated(window: &adw::ApplicationWindow, root: PathBuf, bind: SocketAddr) {
+    let win = window.downgrade();
+    crate::utils::spawn_blocking_with_callback(
+        move || priv_bind::request_bound_socket(bind),
+        move |result| {
+            let Some(win) = win.upgrade() else { return };
+            match result {
+                Ok(socket) => match quic_runtime() {
+                    Ok(runtime) => {
+                        let started = runtime.spawn(TftpServer::start_bound(socket, root));
+                        finish_tftp_start(&win, started, bind, None);
+                    }
+                    Err(error) => show_error(&win, &i18n("Could not open port 69"), &error),
+                },
+                Err(error) => show_error(
+                    &win,
+                    &i18n("Could not open port 69"),
+                    &elevated_bind_error(&error),
+                ),
+            }
+        },
+    );
+}
+
+/// Turns the helper's failures into what the user can act on.
+fn elevated_bind_error(error: &PrivBindError) -> String {
+    match error {
+        PrivBindError::Denied => {
+            i18n("Administrator rights were not granted. Approve the prompt, or choose port 6969.")
+        }
+        PrivBindError::Timeout => {
+            i18n("The administrator prompt did not answer in time. Try again or choose port 6969.")
+        }
+        PrivBindError::Unavailable => i18n(
+            "No administrator prompt is available here. Choose port 6969 or start RustConn with the needed rights.",
+        ),
+        PrivBindError::HelperMissing => i18n(
+            "The rustconn-cli helper is missing from this installation. Reinstall RustConn, or choose port 6969.",
+        ),
+        other => other.to_string(),
+    }
 }
 
 /// Stops `server` on the runtime it runs on, without blocking the caller.

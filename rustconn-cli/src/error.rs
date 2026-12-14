@@ -89,6 +89,10 @@ pub enum CliError {
     #[error("Zero Trust validation error: {0}")]
     ZeroTrust(String),
 
+    /// Privileged TFTP bind helper error
+    #[error("TFTP bind helper error: {0}")]
+    TftpBind(String),
+
     /// IO error
     #[error("IO error: {0}")]
     Io(#[from] std::io::Error),
@@ -140,7 +144,8 @@ impl CliError {
             | Self::DynamicFolder(_)
             | Self::Recording(_)
             | Self::Protocol(_)
-            | Self::ZeroTrust(_) => exit_codes::GENERAL_ERROR,
+            | Self::ZeroTrust(_)
+            | Self::TftpBind(_) => exit_codes::GENERAL_ERROR,
         }
     }
 }
