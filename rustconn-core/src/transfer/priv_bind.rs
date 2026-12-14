@@ -102,6 +102,19 @@ mod unix {
         request_with(addr, HANDSHAKE_TIMEOUT, launch_helper)
     }
 
+    /// Checks, without prompting or binding anything, that the helper can be
+    /// run: it is installed and, on Linux, root-owned. Lets the app refuse
+    /// before it stops a server that is already running.
+    ///
+    /// # Errors
+    /// Returns [`PrivBindError::HelperMissing`] or
+    /// [`PrivBindError::HelperUntrusted`] when the helper cannot be used.
+    pub fn check_helper() -> Result<(), PrivBindError> {
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        helper_path()?;
+        Ok(())
+    }
+
     /// Helper side: binds `addr` and sends the socket to the waiting app.
     ///
     /// # Errors
@@ -635,7 +648,12 @@ mod unix {
 }
 
 #[cfg(unix)]
-pub use unix::{request_bound_socket, serve_bind_request};
+pub use unix::{check_helper, request_bound_socket, serve_bind_request};
+
+#[cfg(not(unix))]
+pub fn check_helper() -> Result<(), PrivBindError> {
+    Ok(())
+}
 
 #[cfg(not(unix))]
 pub fn request_bound_socket(_addr: SocketAddr) -> Result<std::net::UdpSocket, PrivBindError> {

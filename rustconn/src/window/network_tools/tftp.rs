@@ -296,13 +296,26 @@ fn offer_elevated(window: &adw::ApplicationWindow, root: PathBuf, bind: SocketAd
 /// user has authenticated, so it is stopped first; only one server runs at a
 /// time by design.
 fn start_elevated(window: &adw::ApplicationWindow, root: PathBuf, bind: SocketAddr) {
+    // Refuse before touching the running server: an untrusted or missing
+    // helper, or no runtime to stop it on, must leave it running.
+    if let Err(error) = priv_bind::check_helper() {
+        show_error(
+            window,
+            &i18n("Could not open port 69"),
+            &elevated_bind_error(&error),
+        );
+        return;
+    }
+    let runtime = match quic_runtime() {
+        Ok(runtime) => runtime,
+        Err(error) => {
+            show_error(window, &i18n("Could not open port 69"), &error);
+            return;
+        }
+    };
     let stopped = ACTIVE_TFTP
         .with(|cell| cell.borrow_mut().take())
-        .and_then(|server| {
-            quic_runtime()
-                .ok()
-                .map(|runtime| runtime.spawn(server.stop()))
-        });
+        .map(|server| runtime.spawn(server.stop()));
     let win = window.downgrade();
     glib::spawn_future_local(async move {
         if let Some(stopped) = stopped {
