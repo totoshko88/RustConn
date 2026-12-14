@@ -6,7 +6,7 @@
 #
 
 Name:           rustconn
-Version:        0.27.9
+Version:        0.27.10
 Release:        0
 # rpmlint caps Summary at 79 characters (summary-too-long, badness 200); the
 # protocol list belongs in %%description, which has room for all of it. Kept in
@@ -396,6 +396,14 @@ done
 %{_datadir}/icons/hicolor/*/apps/io.github.totoshko88.RustConn.*
 
 %changelog
+* Tue Dec 15 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.10-0
+- Version bump to 0.27.10
+- Added: TFTP port 69 without running RustConn as root: choosing the standard port offers Start with Administrator Rights, which opens only the UDP socket through pkexec (macOS: the administrator prompt) and keeps serving files as your own user (PR #530, @shafiev). The helper runs as root only when it and its directory are root-owned and not group- or world-writable on Linux; the received socket is close-on-exec; a running TFTP server is stopped first and the helper's error is shown; the packages recommend pkexec/polkit
+- Added: Local Shell action in the launcher's right-click menu (rustconn --shell), plus the GTK category and StartupNotify in the desktop entry
+- Changed: the AppStream metainfo no longer lists a remote icon URL
+- Documentation: the pager instruction in the script reference, SPICE notes (Show Local Cursor has no effect with remote-viewer), README and CLI reference corrections, and the heapless and zbus advisories recorded in deny.toml
+- Internal: removed the unused OnlineAction enum, the ImportOperationResult alias and the dead .drop-into-group CSS; po/target build output is no longer tracked; shell-words is declared once in the workspace; a smoke test now covers the template, cluster, var, smart-folder, history, stats, codec and wol subcommands
+- Dependencies: none changed
 * Mon Dec 14 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.9-0
 - Version bump to 0.27.9
 - Added: Settings -> Terminal -> "Wheel sends PageUp/PageDown" (off by default): on a full-screen program the wheel sends PageUp/PageDown instead of arrow keys, for interfaces such as agent TUIs that scroll on those keys; it yields to a program whose mouse tracking reaches the terminal (PR #526, @asgitcode-tech; design by @HAD-s, #525)

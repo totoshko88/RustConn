@@ -5022,7 +5022,7 @@ dependencies = [
 
 [[package]]
 name = "rustconn"
-version = "0.27.9"
+version = "0.27.10"
 dependencies = [
  "async-channel",
  "chrono",
@@ -5062,7 +5062,7 @@ dependencies = [
 
 [[package]]
 name = "rustconn-cli"
-version = "0.27.9"
+version = "0.27.10"
 dependencies = [
  "chrono",
  "clap",
@@ -5085,7 +5085,7 @@ dependencies = [
 
 [[package]]
 name = "rustconn-core"
-version = "0.27.9"
+version = "0.27.10"
 dependencies = [
  "aes 0.9.4",
  "ar",
@@ -5168,7 +5168,7 @@ dependencies = [
 
 [[package]]
 name = "rustconn-dock-sys"
-version = "0.27.9"
+version = "0.27.10"
 dependencies = [
  "objc2",
  "objc2-app-kit",
@@ -5177,18 +5177,18 @@ dependencies = [
 
 [[package]]
 name = "rustconn-env-sys"
-version = "0.27.9"
+version = "0.27.10"
 
 [[package]]
 name = "rustconn-locale-sys"
-version = "0.27.9"
+version = "0.27.10"
 dependencies = [
  "gettext-rs",
 ]
 
 [[package]]
 name = "rustconn-lock-sys"
-version = "0.27.9"
+version = "0.27.10"
 dependencies = [
  "objc2",
  "objc2-app-kit",
@@ -5197,7 +5197,7 @@ dependencies = [
 
 [[package]]
 name = "rustconn-pty-sys"
-version = "0.27.9"
+version = "0.27.10"
 dependencies = [
  "libc",
  "nix",
