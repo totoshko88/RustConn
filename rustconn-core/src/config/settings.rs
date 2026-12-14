@@ -171,9 +171,12 @@ pub struct TerminalSettings {
     #[serde(default)]
     pub disable_app_mouse_capture: bool,
     /// On full-screen programs (the alternate screen), translate the wheel
-    /// into PageUp/PageDown key presses instead of mouse scroll events, so
-    /// programs that scroll with those keys — Windows ConPTY agents, `less`,
-    /// pagers — can be scrolled with the wheel.
+    /// into PageUp/PageDown key presses instead of the arrow keys VTE sends,
+    /// for programs whose interface scrolls on those keys, such as agent
+    /// TUIs. A page per wheel step is coarse for `less` or an editor, so it
+    /// is off by default. It yields to a program whose mouse tracking
+    /// reaches the terminal; with `disable_app_mouse_capture` on, that
+    /// tracking is stripped, so the wheel pages there too.
     #[serde(default)]
     pub wheel_pages_on_alt_screen: bool,
     /// Right-click pastes the clipboard immediately (xterm-style), opt-in.

@@ -234,7 +234,9 @@ impl TerminalNotebook {
                 // is exactly where the raw chunk used to leak it.
                 let filtered = osc52_filter.push(&chunk, &mut sink).to_vec();
                 let filtered = mouse_filter.push(&filtered);
-                if let Some(terminal) = &live_terminal {
+                if wheel_paging::enabled()
+                    && let Some(terminal) = &live_terminal
+                {
                     // The program's mouse-tracking and alternate-screen state
                     // as this pass left it: wheel paging stays out of the way
                     // of programs that really own the mouse, and pages only

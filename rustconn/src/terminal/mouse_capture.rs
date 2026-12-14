@@ -122,13 +122,25 @@ impl MouseCaptureFilter {
     /// byte-for-byte. Sequences are never split: a `CSI` held across a chunk
     /// boundary is emitted whole when its final byte arrives in a later one.
     ///
-    /// With the switch off the sequences are not removed, but the stream is
-    /// still walked: a tracking or alternate-screen `DECSET` that reaches VTE
-    /// whole tells [`super::wheel_paging`] what the program is doing. The
-    /// sequences VTE holds half-parsed anyway (a trailing lone `ESC`, a `CSI`
-    /// still collecting) are held here the same, so the switch being on or
-    /// off changes nothing the user could see.
+    /// With the strip switch off but wheel paging on the sequences are not
+    /// removed, yet the stream is still walked: a tracking or alternate-screen
+    /// `DECSET` that reaches VTE whole tells [`super::wheel_paging`] what the
+    /// program is doing. With both switches off the chunk is returned as it
+    /// came, byte for byte, and the recorded state is forgotten — a session
+    /// that uses neither feature pays nothing and never has an `ESC` held.
     pub fn push(&mut self, chunk: &[u8]) -> Vec<u8> {
+        if !enabled() && !super::wheel_paging::enabled() {
+            // Neither switch needs the stream. A sequence left half-collected
+            // by a switch that has just flipped off is text VTE must still
+            // see, so its held bytes go out ahead of the chunk.
+            let mut out = std::mem::take(&mut self.pending);
+            out.extend_from_slice(chunk);
+            self.state = Scan::PassThrough;
+            self.mouse_tracking.set(false);
+            self.alt_screen.set(false);
+            return out;
+        }
+
         let mut out = Vec::with_capacity(chunk.len());
         for &byte in chunk {
             match self.state {
@@ -153,6 +165,13 @@ impl MouseCaptureFilter {
                         self.pending.clear();
                         self.pending.push(byte);
                     } else {
+                        // `ESC c` (RIS, full reset): VTE returns to the normal
+                        // screen and drops the mouse modes, so the record of
+                        // both goes with it.
+                        if byte == b'c' {
+                            self.alt_screen.set(false);
+                            self.mouse_tracking.set(false);
+                        }
                         // A different escape sequence (charset, OSC, DCS…):
                         // none of them carry a DECSET, pass both bytes on.
                         out.extend_from_slice(&self.pending);
@@ -337,6 +356,123 @@ mod tests {
     /// documented cross-chunk sequence hold, so every test starts from one.
     fn filter() -> MouseCaptureFilter {
         MouseCaptureFilter::default()
+    }
+
+    /// Wheel paging needs the stream walked even with the strip switch off.
+    fn set_paging(on: bool) {
+        super::super::wheel_paging::set_enabled(on);
+    }
+
+    #[test]
+    fn nothing_is_observed_while_both_switches_are_off() {
+        set_enabled(false);
+        set_paging(false);
+        let mut f = filter();
+        // Byte for byte, and a trailing lone `ESC` is not held back.
+        assert_eq!(
+            f.push(b"\x1b[?1049h\x1b[?1002h\x1b"),
+            b"\x1b[?1049h\x1b[?1002h\x1b"
+        );
+        assert!(!f.alt_screen());
+        assert!(!f.mouse_tracking());
+    }
+
+    #[test]
+    fn tracking_is_observed_and_kept_when_only_paging_is_on() {
+        set_enabled(false);
+        set_paging(true);
+        let mut f = filter();
+        // The enable reaches VTE whole, so the program owns the mouse.
+        assert_eq!(f.push(b"\x1b[?1002;1006h"), b"\x1b[?1002;1006h");
+        assert!(f.mouse_tracking());
+        // A reset ends it; 1006 alone never counts as tracking.
+        assert_eq!(f.push(b"\x1b[?1002l"), b"\x1b[?1002l");
+        assert!(!f.mouse_tracking());
+        assert_eq!(f.push(b"\x1b[?1006h"), b"\x1b[?1006h");
+        assert!(!f.mouse_tracking());
+        set_paging(false);
+    }
+
+    #[test]
+    fn tracking_the_strip_removes_does_not_count() {
+        set_enabled(true);
+        set_paging(true);
+        let mut f = filter();
+        // The program asked for the mouse and was refused: VTE never learns
+        // of it, so paging applies to this program.
+        assert_eq!(f.push(b"\x1b[?1002;1006h"), b"");
+        assert!(!f.mouse_tracking());
+        set_enabled(false);
+        set_paging(false);
+    }
+
+    #[test]
+    fn the_alternate_screen_is_read_from_1049_and_1047() {
+        for mode in ["1049", "1047"] {
+            set_enabled(false);
+            set_paging(true);
+            let mut f = filter();
+            let on = format!("\x1b[?{mode}h");
+            let off = format!("\x1b[?{mode}l");
+            assert_eq!(f.push(on.as_bytes()), on.as_bytes());
+            assert!(f.alt_screen(), "{mode}h switches the alternate screen on");
+            assert_eq!(f.push(off.as_bytes()), off.as_bytes());
+            assert!(!f.alt_screen(), "{mode}l switches it off");
+        }
+        set_paging(false);
+    }
+
+    #[test]
+    fn the_alternate_screen_is_seen_with_the_strip_on_and_in_a_mixed_decset() {
+        set_enabled(true);
+        set_paging(true);
+        let mut f = filter();
+        // 1049 survives the strip and is still observed.
+        assert_eq!(f.push(b"\x1b[?1049;1000h"), b"\x1b[?1049h");
+        assert!(f.alt_screen());
+        assert!(!f.mouse_tracking());
+        assert_eq!(f.push(b"\x1b[?1049l"), b"\x1b[?1049l");
+        assert!(!f.alt_screen());
+        set_enabled(false);
+        set_paging(false);
+    }
+
+    #[test]
+    fn state_survives_a_sequence_split_across_chunks() {
+        set_enabled(false);
+        set_paging(true);
+        let mut f = filter();
+        assert_eq!(f.push(b"\x1b[?10"), b"");
+        assert!(!f.alt_screen(), "nothing is decided before the final byte");
+        assert_eq!(f.push(b"49h"), b"\x1b[?1049h");
+        assert!(f.alt_screen());
+        set_paging(false);
+    }
+
+    #[test]
+    fn a_full_reset_ends_the_alternate_screen_and_the_tracking() {
+        set_enabled(false);
+        set_paging(true);
+        let mut f = filter();
+        assert_eq!(f.push(b"\x1b[?1049h\x1b[?1002h"), b"\x1b[?1049h\x1b[?1002h");
+        assert!(f.alt_screen() && f.mouse_tracking());
+        // RIS passes through unchanged; VTE leaves the alternate screen on it.
+        assert_eq!(f.push(b"\x1bc"), b"\x1bc");
+        assert!(!f.alt_screen());
+        assert!(!f.mouse_tracking());
+        set_paging(false);
+    }
+
+    #[test]
+    fn a_generic_csi_does_not_touch_the_state() {
+        set_enabled(false);
+        set_paging(true);
+        let mut f = filter();
+        // `CSI 4 h` (insert mode) has no `?`: not a DECSET.
+        assert_eq!(f.push(b"\x1b[4h\x1b[4l"), b"\x1b[4h\x1b[4l");
+        assert!(!f.alt_screen());
+        assert!(!f.mouse_tracking());
+        set_paging(false);
     }
 
     #[test]

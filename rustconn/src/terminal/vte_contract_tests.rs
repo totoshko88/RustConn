@@ -221,6 +221,50 @@ fn fractional_scroll_position_is_kept() {
     );
 }
 
+/// The alternate screen has no scrollback: VTE's vertical adjustment spans
+/// exactly one page there, even when the normal screen holds history.
+///
+/// Wheel paging (`wheel_paging::has_no_scrollback`) trusts this as the second
+/// half of its gate, so it is pinned here: should a VTE ever keep the history
+/// reachable on the alternate screen, paging would silently never fire.
+#[test]
+#[ignore = "initialises GTK: needs a display and its own process"]
+fn the_alternate_screen_has_no_scrollback() {
+    use gtk4::prelude::{AdjustmentExt, GtkWindowExt, ScrollableExt};
+    if gtk4::init().is_err() {
+        return;
+    }
+    let terminal = super::Terminal::new();
+    let window = gtk4::Window::new();
+    window.set_child(Some(&terminal));
+    window.present();
+    terminal.set_size(80, 10);
+    for line in 0..40 {
+        terminal.feed(format!("line {line}\r\n").as_bytes());
+    }
+    let adjustment = terminal
+        .vadjustment()
+        .expect("VTE creates its own vertical adjustment");
+    assert!(
+        pump_until(|| adjustment.upper() - adjustment.page_size() >= 20.0),
+        "the normal screen keeps its history ({OPT_IN})"
+    );
+    terminal.feed(b"\x1b[?1049h\x1b[2J\x1b[Hfull-screen");
+    assert!(
+        pump_until(|| (adjustment.upper() - adjustment.page_size()).abs() < 0.5),
+        "on the alternate screen upper ({}) must equal page_size ({})",
+        adjustment.upper(),
+        adjustment.page_size()
+    );
+    terminal.feed(b"\x1b[?1049l");
+    // The page grows with the window's allocation, so the history left over
+    // is smaller than the 30 lines first scrolled off: ask only for some.
+    assert!(
+        pump_until(|| adjustment.upper() - adjustment.page_size() >= 5.0),
+        "leaving it brings the history back"
+    );
+}
+
 /// `cursor_position` and `text_range_format` address the same rows.
 ///
 /// Kept from the row-anchored transcript that the relay replaced: prompt

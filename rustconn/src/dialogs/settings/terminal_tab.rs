@@ -32,8 +32,8 @@ pub fn create_terminal_page() -> (
     adw::SwitchRow, // allow_osc52_clipboard
     adw::SwitchRow, // right_click_pastes
     adw::SwitchRow, // right_click_menu_when_captured
-    adw::SwitchRow, // wheel_pages_on_alt_screen
     adw::SwitchRow, // disable_app_mouse_capture
+    adw::SwitchRow, // wheel_pages_on_alt_screen
     adw::SwitchRow, // show_scrollbar
     Entry,          // local_shell_command
     adw::SwitchRow, // close_on_clean_exit
@@ -487,15 +487,14 @@ pub fn create_terminal_page() -> (
         .build();
     behavior_group.add(&disable_app_mouse_capture_row);
 
-    // Wheel → PageUp/PageDown on full-screen programs (Windows ConPTY
-    // agents, less, pagers): the wheel scrolls their view via those keys.
-    // Off by default: on the normal screen the wheel already scrolls the
-    // scrollback, and key translation would surprise programs that read
-    // the keys themselves.
+    // Wheel → PageUp/PageDown on full-screen programs (agent TUIs whose
+    // interface scrolls on those keys). Off by default: a page per wheel step
+    // is too coarse for `less`, `man` or an editor, which scroll a few lines
+    // per step on arrow keys today.
     let wheel_pages_on_alt_screen_row = adw::SwitchRow::builder()
         .title(i18n("Wheel sends PageUp/PageDown"))
         .subtitle(i18n(
-            "Scroll full-screen programs with the wheel on views with no scrollback",
+            "On full-screen programs, send page keys instead of arrow keys",
         ))
         .build();
     behavior_group.add(&wheel_pages_on_alt_screen_row);

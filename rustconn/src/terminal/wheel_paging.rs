@@ -1,19 +1,21 @@
 //! Translates the scroll wheel into PageUp/PageDown key presses on
 //! full-screen programs.
 //!
-//! Over Windows OpenSSH + ConPTY, a full-screen agent's mouse tracking does
-//! not survive the chain: the program's DECSET 1002/1006 either never reaches
-//! VTE or the pty layer drops the mouse events sent back. The wheel then
-//! falls through to VTE's alternate scroll — arrow keys — which the
-//! program's interface does not scroll with (it scrolls on PageUp/PageDown;
-//! its own hint says so).
+//! A full-screen agent (Claude Code over SSH to a Windows host, issue #525)
+//! asks for mouse tracking with DECSET 1002/1006, and that request does reach
+//! the terminal. With **Apps cannot capture the mouse** on, the filter in
+//! [`super::mouse_capture`] removes it, so VTE never learns the program wants
+//! the mouse and its alternate scroll (DECSET 1007, on by default) turns the
+//! wheel into Up/Down arrows. The program's interface does not scroll with
+//! arrows (it scrolls on PageUp/PageDown; its own hint says so).
 //!
 //! [`setup_wheel_paging`] attaches a capture-phase scroll controller that
 //! intercepts the wheel on such views and feeds PageUp/PageDown key presses
 //! to the program instead, so the wheel scrolls its interface. It stays out
 //! of the way for programs that actually captured the mouse (tmux with
 //! `mouse on`, clickable TUIs), and it pages only what the program itself
-//! made full-screen: [`note_app_state`] records the tracking and
+//! made full-screen, and only while the view really has no scrollback
+//! ([`has_no_scrollback`]): [`note_app_state`] records the tracking and
 //! alternate-screen state the [`super::mouse_capture::MouseCaptureFilter`]
 //! parses from the stream — DECSET 1000/1002/1003 and DECSET 1049/1047 — and
 //! [`app_tracking_mouse`] and [`on_alt_screen`] read it back.
@@ -64,8 +66,9 @@ pub fn set_enabled(enabled: bool) {
 }
 
 /// Whether the wheel is translated into PageUp/PageDown on full-screen
-/// programs.
-fn enabled() -> bool {
+/// programs. The output filter reads it too: it walks the stream for the
+/// program's state only while this or the strip switch is on.
+pub(crate) fn enabled() -> bool {
     ENABLED.with(Cell::get)
 }
 
@@ -140,7 +143,25 @@ const PAGE_DOWN: &str = "\x1b[6~";
 /// to take the wheel itself. The wheel-forwarding handler asks the same
 /// question and steps aside when the answer is yes.
 pub(crate) fn should_page(terminal: &Terminal) -> bool {
-    enabled() && on_alt_screen(terminal) && !app_tracking_mouse(terminal)
+    enabled()
+        && on_alt_screen(terminal)
+        && !app_tracking_mouse(terminal)
+        && has_no_scrollback(terminal)
+}
+
+/// Whether the view has no scrollback to scroll: VTE's vertical adjustment
+/// spans exactly one page. The alternate screen always reads like this
+/// (pinned by `vte_contract_tests`). It is the second half of the gate, not
+/// its detector: the program's `DECSET 1049/1047` says it went full-screen,
+/// but a record the stream walk missed (a `1049l` inside a string the filter
+/// does not parse, say) can outlive the screen while VTE is back on the
+/// normal one with history in reach — where the wheel must scroll that
+/// history, not send a shell PageUp. Without an adjustment the answer is no.
+/// A full reset (`ESC c`) clears the record itself, in the filter.
+fn has_no_scrollback(terminal: &Terminal) -> bool {
+    terminal
+        .vadjustment()
+        .is_some_and(|adjustment| (adjustment.upper() - adjustment.page_size()).abs() < 0.5)
 }
 
 /// Translates the wheel into PageUp/PageDown key presses on full-screen
@@ -190,6 +211,9 @@ pub(crate) fn setup_wheel_paging(terminal: &Terminal) {
 /// the accumulated remainder. Returns the keys to feed and the remainder to
 /// carry over.
 fn page_keys_for(delta: f64, acc: f64) -> (Vec<&'static str>, f64) {
+    // A remainder left by the other direction would cancel the first step
+    // of this one; start over when the direction flips.
+    let acc = if acc * delta < 0.0 { 0.0 } else { acc };
     let total = delta + acc;
     let steps = total.trunc();
     let down = steps > 0.0;
@@ -215,6 +239,17 @@ mod tests {
         let (keys, rest) = page_keys_for(0.5, rest);
         assert_eq!(keys, vec![super::PAGE_DOWN]);
         assert!((rest - 0.1).abs() < 1e-9);
+    }
+
+    /// Turning the wheel the other way does not first pay back the
+    /// remainder of the previous direction.
+    #[test]
+    fn a_change_of_direction_drops_the_remainder() {
+        let (keys, rest) = page_keys_for(0.8, 0.0);
+        assert!(keys.is_empty());
+        let (keys, rest) = page_keys_for(-0.3, rest);
+        assert!(keys.is_empty());
+        assert!((rest + 0.3).abs() < 1e-9);
     }
 
     /// A fast flick sends several page keys at once.
