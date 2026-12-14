@@ -64,6 +64,21 @@ pub(crate) fn enabled() -> bool {
 /// behaviours like the rest, and they go too.
 const MOUSE_MODES: &[u32] = &[9, 1000, 1001, 1002, 1003, 1005, 1006, 1007, 1015, 1016];
 
+/// The DECSET modes that turn mouse *tracking* on: from then on the program
+/// receives mouse events and VTE stops selecting and scrolling for the user.
+/// The extended-coordinate encodings (1005/1006/…) only change the event
+/// format and 1007 only reroutes the wheel — they ride along with a tracking
+/// mode and count as mouse behaviour, not tracking. Wheel paging stays out
+/// of the way of a program whose tracking is live.
+const TRACKING_MODES: &[u32] = &[9, 1000, 1001, 1002, 1003];
+
+/// The DECSET modes that switch to the alternate screen: 1049 saves the
+/// cursor, switches and clears, 1047 just switches. Wheel paging keys off
+/// this — the program itself says when it has gone full-screen — instead of
+/// guessing from the scrollbar, which cannot tell a full-screen program from
+/// a shell that simply has not printed anything yet.
+const ALT_SCREEN_MODES: &[u32] = &[1047, 1049];
+
 /// Longest a `CSI` may grow before it is given up on and passed through.
 ///
 /// A real DECSET is a handful of bytes; 128 leaves room for long parameter
@@ -80,6 +95,17 @@ pub struct MouseCaptureFilter {
     state: Scan,
     /// The bytes of a not-yet-terminated sequence, `ESC [ …` or a lone `ESC`.
     pending: Vec<u8>,
+    /// Whether the program's mouse tracking is live in VTE right now: a
+    /// tracking `DECSET` crossed this stream whole and no reset followed.
+    /// Stateful — it persists across pushes until the opposite sequence is
+    /// seen. [`super::wheel_paging`] reads it to stay out of the way of
+    /// programs that really own the mouse.
+    mouse_tracking: Cell<bool>,
+    /// Whether the program is on the alternate screen right now: a DECSET
+    /// 1049/1047 `h` crossed this stream and no matching `l` followed.
+    /// [`super::wheel_paging`] pages only on this, so the wheel never sends
+    /// page keys to a shell that has merely not printed anything yet.
+    alt_screen: Cell<bool>,
 }
 
 #[derive(Default, PartialEq)]
@@ -92,20 +118,17 @@ enum Scan {
 
 impl MouseCaptureFilter {
     /// Filters one output chunk. Returns the bytes to feed on with: mouse
-    /// mode `DECSET`s removed, everything else byte-for-byte. Sequences are
-    /// never split: a `CSI` held across a chunk boundary is emitted whole
-    /// when its final byte arrives in a later one.
+    /// mode `DECSET`s removed while the switch is on, everything else
+    /// byte-for-byte. Sequences are never split: a `CSI` held across a chunk
+    /// boundary is emitted whole when its final byte arrives in a later one.
+    ///
+    /// With the switch off the sequences are not removed, but the stream is
+    /// still walked: a tracking or alternate-screen `DECSET` that reaches VTE
+    /// whole tells [`super::wheel_paging`] what the program is doing. The
+    /// sequences VTE holds half-parsed anyway (a trailing lone `ESC`, a `CSI`
+    /// still collecting) are held here the same, so the switch being on or
+    /// off changes nothing the user could see.
     pub fn push(&mut self, chunk: &[u8]) -> Vec<u8> {
-        if !enabled() {
-            // The switch flipped off while a sequence sat half-collected: its
-            // held bytes are text VTE must still see, so they go out ahead of
-            // the chunk — only then does the filter stop filtering.
-            let mut out = std::mem::take(&mut self.pending);
-            out.extend_from_slice(chunk);
-            self.state = Scan::PassThrough;
-            return out;
-        }
-
         let mut out = Vec::with_capacity(chunk.len());
         for &byte in chunk {
             match self.state {
@@ -158,7 +181,7 @@ impl MouseCaptureFilter {
                         if (0x40..=0x7e).contains(&byte) {
                             // The final byte: the sequence is complete.
                             let sequence = std::mem::take(&mut self.pending);
-                            out.extend_from_slice(&Self::filtered(&sequence));
+                            out.extend_from_slice(&self.filtered(&sequence));
                             self.state = Scan::PassThrough;
                         } else if self.pending.len() > MAX_CSI_BYTES {
                             // No final byte in sight: pass it through
@@ -180,8 +203,10 @@ impl MouseCaptureFilter {
     /// ones keeps the unrelated ones. Every other `CSI` — including a
     /// `DECRST` (`… l`): resetting a mode the filter let through, or that the
     /// program enabled before the switch was turned on, must still land —
-    /// passes through unchanged.
-    fn filtered(sequence: &[u8]) -> Vec<u8> {
+    /// passes through unchanged. Whatever is dropped or kept, tracking and
+    /// alternate-screen `DECSET`s update the filter's state for
+    /// [`super::wheel_paging`].
+    fn filtered(&self, sequence: &[u8]) -> Vec<u8> {
         debug_assert!(
             !sequence.is_empty()
                 && sequence
@@ -191,7 +216,22 @@ impl MouseCaptureFilter {
         let Some(&final_byte) = sequence.last() else {
             return Vec::new();
         };
+        if !enabled() {
+            // The switch is off: everything lands, and a tracking
+            // `DECSET` means the program really owns the mouse in VTE.
+            if final_byte == b'h' || final_byte == b'l' {
+                self.note_tracking(sequence, final_byte == b'h');
+                self.observe_alt_screen(sequence, final_byte == b'h');
+            }
+            return sequence.to_vec();
+        }
         if final_byte != b'h' {
+            // A reset (`… l`): a tracking or alternate-screen mode switching
+            // off. The sequence itself always passes.
+            if final_byte == b'l' {
+                self.note_tracking(sequence, false);
+                self.observe_alt_screen(sequence, false);
+            }
             return sequence.to_vec();
         }
         // `ESC [ ? …` — without the `?` it is a generic CSI, not a DECSET.
@@ -204,6 +244,23 @@ impl MouseCaptureFilter {
             let is_mouse = param
                 .parse::<u32>()
                 .is_ok_and(|mode| MOUSE_MODES.contains(&mode));
+            if param
+                .parse::<u32>()
+                .is_ok_and(|mode| TRACKING_MODES.contains(&mode))
+            {
+                // A tracking enable the filter strips: the program asked and
+                // was refused — it has no mouse in VTE, so wheel paging
+                // applies to it.
+                self.mouse_tracking.set(false);
+            }
+            if param
+                .parse::<u32>()
+                .is_ok_and(|mode| ALT_SCREEN_MODES.contains(&mode))
+            {
+                // The program went full-screen. The sequence itself is kept
+                // below: it is not a mouse mode, VTE honours it.
+                self.alt_screen.set(true);
+            }
             if !is_mouse {
                 kept.push(param.to_string());
             }
@@ -216,6 +273,59 @@ impl MouseCaptureFilter {
         out.extend_from_slice(kept.join(";").as_bytes());
         out.push(final_byte);
         out
+    }
+
+    /// Records whether this `DECSET`/`DECRST` switches the program's mouse
+    /// tracking in VTE on or off. Only used while the switch is off: the
+    /// enable then reaches VTE whole and is honoured, so an `h` with a
+    /// tracking mode turns tracking on and an `l` turns it off. The
+    /// extended-coordinate and alternate-scroll modes are not tracking — a
+    /// program that only sets 1006 or 1007 never owns the mouse.
+    fn note_tracking(&self, sequence: &[u8], on: bool) {
+        // `ESC [ ? Pm h/l` only — without the `?` it is a generic CSI.
+        if sequence.len() < 4 || sequence[2] != b'?' {
+            return;
+        }
+        let params = std::str::from_utf8(&sequence[3..sequence.len() - 1]).unwrap_or("");
+        let tracking = params.split(';').any(|param| {
+            param
+                .parse::<u32>()
+                .is_ok_and(|mode| TRACKING_MODES.contains(&mode))
+        });
+        if tracking {
+            self.mouse_tracking.set(on);
+        }
+    }
+
+    /// Records whether this `DECSET`/`DECRST` switches the alternate screen
+    /// on or off. Works with the switch on or off — 1049/1047 are not mouse
+    /// modes, the filter never touches them, it only watches them go by.
+    fn observe_alt_screen(&self, sequence: &[u8], on: bool) {
+        // `ESC [ ? Pm h/l` only — without the `?` it is a generic CSI.
+        if sequence.len() < 4 || sequence[2] != b'?' {
+            return;
+        }
+        let params = std::str::from_utf8(&sequence[3..sequence.len() - 1]).unwrap_or("");
+        let alt = params.split(';').any(|param| {
+            param
+                .parse::<u32>()
+                .is_ok_and(|mode| ALT_SCREEN_MODES.contains(&mode))
+        });
+        if alt {
+            self.alt_screen.set(on);
+        }
+    }
+
+    /// Whether the program's mouse tracking is live in VTE. Stateful: it
+    /// stays as the last tracking sequence left it, whatever came in since.
+    pub(crate) fn mouse_tracking(&self) -> bool {
+        self.mouse_tracking.get()
+    }
+
+    /// Whether the program is on the alternate screen. Stateful, like
+    /// [`Self::mouse_tracking`].
+    pub(crate) fn alt_screen(&self) -> bool {
+        self.alt_screen.get()
     }
 }
 

@@ -62,6 +62,12 @@ pub fn configure_terminal_with_settings(terminal: &Terminal, settings: &Terminal
     // the output stream, which has no `TerminalSettings` of its own.
     super::osc52::set_enabled(settings.allow_osc52_clipboard);
 
+    // Wheel → PageUp/PageDown on full-screen programs (Windows ConPTY
+    // agents, less, pagers). A global like the flags above: the handler
+    // re-checks it per event, so a Preferences change applies to sessions
+    // that are already open.
+    super::wheel_paging::set_enabled(settings.wheel_pages_on_alt_screen);
+
     // Stripping application mouse capture from the output stream. A global
     // like the OSC 52 flag above: the filter that reads it runs on the output
     // stream with no `TerminalSettings` at hand, and a Preferences change
@@ -87,6 +93,11 @@ pub fn configure_terminal_with_settings(terminal: &Terminal, settings: &Terminal
     // Keyboard shortcuts (Copy/Paste + font zoom)
     setup_keyboard_shortcuts(terminal);
     setup_font_zoom(terminal);
+
+    // Wheel → PageUp/PageDown on full-screen programs. Attached per
+    // configure call like the font zoom controller above; the handler
+    // re-checks the setting per event.
+    super::wheel_paging::setup_wheel_paging(terminal);
 
     // macOS: Option key composed text handler (when option_is_meta is false)
     #[cfg(target_os = "macos")]
