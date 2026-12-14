@@ -177,7 +177,8 @@ mod unix {
         let mut iov = [std::io::IoSliceMut::new(&mut buf)];
         let mut space = [MaybeUninit::uninit(); rustix::cmsg_space!(ScmRights(1))];
         let mut cmsg = RecvAncillaryBuffer::new(&mut space);
-        recvmsg(stream, &mut iov, &mut cmsg, RecvFlags::empty()).map_err(recv_error)?;
+        // CMSG_CLOEXEC is Linux-only; the fcntl below covers every platform.
+        recvmsg(stream, &mut iov, &mut cmsg, recv_flags()).map_err(recv_error)?;
 
         let mut received: Option<OwnedFd> = None;
         for message in cmsg.drain() {
@@ -191,6 +192,9 @@ mod unix {
             }
         }
         let fd = received.ok_or(PrivBindError::NoFd)?;
+        // Without this every child RustConn spawns later (ssh, shells, viewers)
+        // would inherit UDP 69 and keep the port busy after Stop Server.
+        rustix::io::fcntl_setfd(&fd, rustix::io::FdFlags::CLOEXEC)?;
         let socket = UdpSocket::from(fd);
         if sockopt::socket_type(&socket)? != SocketType::DGRAM {
             return Err(PrivBindError::WrongType);
@@ -200,6 +204,16 @@ mod unix {
             return Err(PrivBindError::WrongAddr(bound, expected));
         }
         Ok(socket)
+    }
+
+    #[cfg(target_os = "linux")]
+    fn recv_flags() -> RecvFlags {
+        RecvFlags::CMSG_CLOEXEC
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    fn recv_flags() -> RecvFlags {
+        RecvFlags::empty()
     }
 
     fn recv_error(error: rustix::io::Errno) -> PrivBindError {
@@ -374,6 +388,8 @@ mod unix {
             let (stream, _) = listener.accept().unwrap();
             let received = receive_fd(&stream, expected).unwrap();
             assert_eq!(received.local_addr().unwrap(), expected);
+            let flags = rustix::io::fcntl_getfd(&received).unwrap();
+            assert!(flags.contains(rustix::io::FdFlags::CLOEXEC));
             helper.join().unwrap();
         }
 
