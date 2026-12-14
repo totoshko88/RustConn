@@ -293,8 +293,10 @@ mod unix {
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     fn helper_path() -> Result<PathBuf, PrivBindError> {
         let helper = helper_beside(&std::env::current_exe()?)?;
+        // pkexec must run the file that was checked, not a symlink that can be
+        // repointed after the check.
         #[cfg(target_os = "linux")]
-        require_root_owned(&helper)?;
+        let helper = require_root_owned(&helper)?;
         Ok(helper)
     }
 
@@ -313,7 +315,7 @@ mod unix {
     /// exec; move to a polkit action bound to a fixed path if more than a UDP
     /// bind is ever done as root.
     #[cfg(target_os = "linux")]
-    fn require_root_owned(helper: &Path) -> Result<(), PrivBindError> {
+    fn require_root_owned(helper: &Path) -> Result<PathBuf, PrivBindError> {
         use std::os::unix::fs::MetadataExt;
 
         let helper = std::fs::canonicalize(helper)?;
@@ -324,7 +326,7 @@ mod unix {
                 return Err(PrivBindError::HelperUntrusted);
             }
         }
-        Ok(())
+        Ok(helper)
     }
 
     /// A missing helper is its own failure: `pkexec` would exit 127 for it too,
@@ -474,6 +476,21 @@ mod unix {
                     require_root_owned(&helper),
                     Err(PrivBindError::HelperUntrusted)
                 ));
+            }
+        }
+
+        #[cfg(target_os = "linux")]
+        #[test]
+        fn a_symlinked_helper_is_replaced_by_its_checked_target() {
+            let dir = tempfile::tempdir().unwrap();
+            let link = dir.path().join("rustconn-cli");
+            std::os::unix::fs::symlink("/bin/sh", &link).unwrap();
+            let target = std::fs::canonicalize("/bin/sh").unwrap();
+            // Only a system whose /bin/sh is root-owned in a root-owned
+            // directory passes the check; then pkexec must get the target.
+            if let Ok(checked) = require_root_owned(&link) {
+                assert_eq!(checked, target);
+                assert!(!checked.starts_with(dir.path()));
             }
         }
 
