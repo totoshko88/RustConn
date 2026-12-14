@@ -81,8 +81,8 @@ modules:
       - -DFASTFLOAT_TEST=OFF
     sources:
       - type: archive
-        url: https://github.com/fastfloat/fast_float/archive/refs/tags/v8.4.0.tar.gz
-        sha256: 0bf4277827259720028bbef6c11d400f07482608bea5952b289baaef6af141a4
+        url: https://github.com/fastfloat/fast_float/archive/refs/tags/v9.0.0.tar.gz
+        sha256: cfba46a91942ccf9261a442f3e07b7b3e08f59cf50cbcaeff2c442732f2441d7
 
   - name: vte
     buildsystem: meson
@@ -381,7 +381,7 @@ modules:
         # chicken-and-egg problem and any placeholder would be a fake pin.
         # The immutable commit is added once the tag exists — by hand or by the
         # Flathub bot — in the Flathub repository, not here.
-        tag: v0.27.8
+        tag: v0.27.9
         x-checker-data:
           type: git
           tag-pattern: ^v([\d.]+)$
