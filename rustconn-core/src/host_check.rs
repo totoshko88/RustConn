@@ -290,15 +290,6 @@ where
     }
 }
 
-/// Action to take when a host comes online
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OnlineAction {
-    /// Just notify the user
-    Notify,
-    /// Automatically connect to the host
-    AutoConnect,
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
