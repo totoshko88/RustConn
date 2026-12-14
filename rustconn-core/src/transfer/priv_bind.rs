@@ -347,8 +347,11 @@ mod unix {
     /// swapped by any process of that user in between, so only run one that
     /// root owns, in a directory root owns, with no group or world write bit.
     /// shortcut: the check is a Linux-only snapshot, not a descriptor-pinned
-    /// exec; move to a polkit action bound to a fixed path if more than a UDP
-    /// bind is ever done as root.
+    /// exec, and it looks only at the file and its immediate directory, not at
+    /// every ancestor (a root-owned `bin` inside a user-owned `~/x` could be
+    /// renamed away); system installs under `/usr` are unaffected. Walk all
+    /// ancestors, or move to a polkit action bound to a fixed path, if more
+    /// than a UDP bind is ever done as root.
     #[cfg(target_os = "linux")]
     fn require_root_owned(helper: &Path) -> Result<PathBuf, PrivBindError> {
         use std::os::unix::fs::MetadataExt;
