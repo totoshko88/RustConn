@@ -62,11 +62,31 @@ impl TftpServer {
     /// [`TftpError::Bind`] if `bind` cannot be bound, and [`TftpError::Io`]
     /// if the local address cannot be read.
     pub async fn start(bind: SocketAddr, root: PathBuf) -> Result<Self, TftpError> {
-        // Canonical root once so every later containment check compares like for like.
-        let root = tokio::fs::canonicalize(&root)
-            .await
-            .map_err(|e| TftpError::InvalidRoot(e.to_string()))?;
+        let root = canonical_root(root).await?;
         let socket = UdpSocket::bind(bind).await.map_err(TftpError::Bind)?;
+        Self::start_on(socket, root)
+    }
+
+    /// Starts on a socket that is already bound and comes from another process,
+    /// as the privileged bind helper hands it back for port 69.
+    ///
+    /// The socket is validated by whoever received it (see
+    /// [`super::priv_bind`]); this only takes ownership and serves.
+    ///
+    /// # Errors
+    /// Returns [`TftpError::InvalidRoot`] if `root` cannot be canonicalized and
+    /// [`TftpError::Io`] if the socket cannot be made non-blocking.
+    pub async fn start_bound(
+        socket: std::net::UdpSocket,
+        root: PathBuf,
+    ) -> Result<Self, TftpError> {
+        let root = canonical_root(root).await?;
+        socket.set_nonblocking(true)?;
+        Self::start_on(UdpSocket::from_std(socket)?, root)
+    }
+
+    /// Serves on an already bound socket; `root` must already be canonical.
+    fn start_on(socket: UdpSocket, root: PathBuf) -> Result<Self, TftpError> {
         let local_addr = socket.local_addr()?;
         let task = tokio::spawn(serve(socket, root));
         Ok(Self { local_addr, task })
@@ -83,6 +103,14 @@ impl TftpServer {
         self.task.abort();
         let _ = self.task.await;
     }
+}
+
+/// Canonicalizes the root once so every later containment check compares like
+/// for like.
+async fn canonical_root(root: PathBuf) -> Result<PathBuf, TftpError> {
+    tokio::fs::canonicalize(&root)
+        .await
+        .map_err(|e| TftpError::InvalidRoot(e.to_string()))
 }
 
 struct ReadRequest {
@@ -508,6 +536,31 @@ mod tests {
         }
         assert_eq!(received, payload);
         assert_eq!(expected, 3);
+        server.stop().await;
+    }
+
+    #[tokio::test]
+    async fn start_bound_serves_on_a_handed_over_socket() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("f.bin"), b"hello").unwrap();
+        let socket = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+        let bound = socket.local_addr().unwrap();
+        let server = TftpServer::start_bound(socket, dir.path().into())
+            .await
+            .unwrap();
+        assert_eq!(server.local_addr(), bound);
+        let client = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        client
+            .send_to(&rrq(b"f.bin"), server.local_addr())
+            .await
+            .unwrap();
+        let mut buf = [0u8; 1024];
+        let (n, _) = tokio::time::timeout(Duration::from_secs(5), client.recv_from(&mut buf))
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(&buf[..2], &[0, 3], "expected DATA");
+        assert_eq!(&buf[4..n], b"hello");
         server.stop().await;
     }
 

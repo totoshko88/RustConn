@@ -1,0 +1,460 @@
+//! Opens a privileged UDP port on behalf of the unprivileged app.
+//!
+//! Port 69 is privileged on Linux, macOS and FreeBSD. Asking for elevation is
+//! the user's call: the GUI runs `rustconn-cli tftp-bind` through `pkexec`
+//! (Linux) or `osascript` (macOS), and that helper only binds the UDP socket and
+//! passes the open descriptor back over a private Unix socket. The TFTP server
+//! itself keeps running as the user, so root never reads the shared folder: a
+//! root server would bypass file permissions and turn a symlink inside the
+//! folder into "read any file" for any device that can reach the port.
+
+use std::net::SocketAddr;
+
+use thiserror::Error;
+
+/// Why the privileged socket could not be obtained.
+#[derive(Debug, Error)]
+pub enum PrivBindError {
+    /// The helper could not be started, or the handshake failed.
+    #[error("privileged bind helper I/O error: {0}")]
+    Io(#[from] std::io::Error),
+    /// The user dismissed the administrator prompt, or no polkit agent answers.
+    #[error("administrator rights were not granted")]
+    Denied,
+    /// The prompt was not answered in time.
+    #[error("the administrator prompt did not answer in time")]
+    Timeout,
+    /// The helper exited without sending a socket.
+    #[error("the privileged helper exited with {0}")]
+    HelperExited(std::process::ExitStatus),
+    /// The helper sent no file descriptor.
+    #[error("the privileged helper sent no socket")]
+    NoFd,
+    /// The descriptor is not a UDP socket.
+    #[error("the privileged helper sent something that is not a UDP socket")]
+    WrongType,
+    /// The descriptor is bound to an address other than the one requested.
+    #[error("the privileged helper bound {0}, not {1}")]
+    WrongAddr(SocketAddr, SocketAddr),
+    /// The helper only opens the TFTP port.
+    #[error("only the TFTP port (69) can be opened this way, not {0}")]
+    PortNotAllowed(u16),
+    /// Elevation is not available on this platform or build.
+    #[error("opening a privileged port is not supported here")]
+    Unavailable,
+    /// `rustconn-cli` is not installed beside the app.
+    #[error("the rustconn-cli helper was not found next to the app")]
+    HelperMissing,
+}
+
+#[cfg(unix)]
+mod unix {
+    use std::io::ErrorKind;
+    use std::mem::MaybeUninit;
+    use std::net::{SocketAddr, UdpSocket};
+    use std::os::fd::{AsFd, OwnedFd};
+    use std::os::unix::fs::PermissionsExt;
+    use std::os::unix::net::{UnixListener, UnixStream};
+    use std::path::{Path, PathBuf};
+    use std::process::{Child, Command, ExitStatus};
+    use std::time::{Duration, Instant};
+
+    use rustix::net::{
+        RecvAncillaryBuffer, RecvAncillaryMessage, RecvFlags, SendAncillaryBuffer,
+        SendAncillaryMessage, SendFlags, SocketType, recvmsg, sendmsg, sockopt,
+    };
+
+    use super::PrivBindError;
+
+    /// rustix returns its own `Errno`; the rest of this module speaks
+    /// `std::io::Error`.
+    impl From<rustix::io::Errno> for PrivBindError {
+        fn from(error: rustix::io::Errno) -> Self {
+            Self::Io(error.into())
+        }
+    }
+
+    /// The only port the helper will open.
+    const TFTP_PORT: u16 = 69;
+    /// Time the user has to answer the administrator prompt.
+    const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(120);
+    /// Time to wait for the descriptor once the helper has connected.
+    const READ_TIMEOUT: Duration = Duration::from_secs(5);
+    /// Poll interval while waiting for the helper to connect.
+    const POLL: Duration = Duration::from_millis(20);
+
+    /// Binds `addr` through the elevated helper and returns the open socket.
+    ///
+    /// # Errors
+    /// Returns [`PrivBindError::Denied`] when the rights are not granted,
+    /// [`PrivBindError::Timeout`] when the prompt is not answered, and an I/O
+    /// or validation variant when no valid socket arrives.
+    pub fn request_bound_socket(addr: SocketAddr) -> Result<UdpSocket, PrivBindError> {
+        request_with(addr, HANDSHAKE_TIMEOUT, launch_helper)
+    }
+
+    /// Helper side: binds `addr` and sends the socket to the waiting app.
+    ///
+    /// # Errors
+    /// Returns [`PrivBindError::PortNotAllowed`] unless `addr` is the TFTP port,
+    /// and an I/O or handshake error if the socket cannot be bound or sent.
+    pub fn serve_bind_request(socket_path: &Path, addr: SocketAddr) -> Result<(), PrivBindError> {
+        if addr.port() != TFTP_PORT {
+            return Err(PrivBindError::PortNotAllowed(addr.port()));
+        }
+        let socket = UdpSocket::bind(addr)?;
+        send_bound_socket(socket_path, &socket)
+    }
+
+    /// Runs `launch`, waits for the socket it should send back, and validates it.
+    fn request_with(
+        addr: SocketAddr,
+        timeout: Duration,
+        launch: impl FnOnce(&Path, SocketAddr) -> Result<Child, PrivBindError>,
+    ) -> Result<UdpSocket, PrivBindError> {
+        let dir = tempfile::Builder::new()
+            .prefix("rustconn-tftp-")
+            // Only this user (and root, which connects) may reach the socket.
+            .permissions(std::fs::Permissions::from_mode(0o700))
+            .tempdir_in(socket_base_dir())?;
+        let path = dir.path().join("sock");
+        let listener = UnixListener::bind(&path)?;
+        listener.set_nonblocking(true)?;
+        let mut child = launch(&path, addr)?;
+        let deadline = Instant::now() + timeout;
+        loop {
+            match listener.accept() {
+                Ok((stream, _)) => {
+                    reap(&mut child);
+                    stream.set_nonblocking(false)?;
+                    stream.set_read_timeout(Some(READ_TIMEOUT))?;
+                    return receive_fd(&stream, addr);
+                }
+                Err(error) if error.kind() == ErrorKind::WouldBlock => {}
+                Err(error) => {
+                    reap(&mut child);
+                    return Err(error.into());
+                }
+            }
+            if let Some(status) = child.try_wait()? {
+                return Err(classify_exit(status));
+            }
+            if Instant::now() >= deadline {
+                reap(&mut child);
+                return Err(PrivBindError::Timeout);
+            }
+            std::thread::sleep(POLL);
+        }
+    }
+
+    /// The helper's job is done once the descriptor is here; stop waiting on it.
+    fn reap(child: &mut Child) {
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+
+    /// Directory for the handshake socket. macOS `$TMPDIR` is too long for
+    /// `sun_path`, so macOS falls back to `/tmp` as the SSH ControlMaster paths
+    /// do; `XDG_RUNTIME_DIR` is user-private and short on Linux.
+    fn socket_base_dir() -> PathBuf {
+        if let Some(dir) = std::env::var_os("XDG_RUNTIME_DIR")
+            .map(PathBuf::from)
+            .filter(|dir| dir.is_dir())
+        {
+            return dir;
+        }
+        if cfg!(target_os = "macos") {
+            PathBuf::from("/tmp")
+        } else {
+            std::env::temp_dir()
+        }
+    }
+
+    /// Reads one descriptor and refuses anything but a UDP socket bound to
+    /// `expected`; the app trusts only what it can verify.
+    fn receive_fd(stream: &UnixStream, expected: SocketAddr) -> Result<UdpSocket, PrivBindError> {
+        let mut buf = [0u8; 1];
+        let mut iov = [std::io::IoSliceMut::new(&mut buf)];
+        let mut space = [MaybeUninit::uninit(); rustix::cmsg_space!(ScmRights(1))];
+        let mut cmsg = RecvAncillaryBuffer::new(&mut space);
+        recvmsg(stream, &mut iov, &mut cmsg, RecvFlags::empty()).map_err(recv_error)?;
+
+        let mut received: Option<OwnedFd> = None;
+        for message in cmsg.drain() {
+            if let RecvAncillaryMessage::ScmRights(fds) = message {
+                for fd in fds {
+                    if received.is_none() {
+                        received = Some(fd);
+                    }
+                    // Anything extra is dropped here and closed.
+                }
+            }
+        }
+        let fd = received.ok_or(PrivBindError::NoFd)?;
+        let socket = UdpSocket::from(fd);
+        if sockopt::socket_type(&socket)? != SocketType::DGRAM {
+            return Err(PrivBindError::WrongType);
+        }
+        let bound = socket.local_addr()?;
+        if bound != expected {
+            return Err(PrivBindError::WrongAddr(bound, expected));
+        }
+        Ok(socket)
+    }
+
+    fn recv_error(error: rustix::io::Errno) -> PrivBindError {
+        let error = std::io::Error::from(error);
+        if matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) {
+            PrivBindError::Timeout
+        } else {
+            PrivBindError::Io(error)
+        }
+    }
+
+    /// Sends the socket's descriptor to the app listening on `socket_path`.
+    fn send_bound_socket(socket_path: &Path, socket: &impl AsFd) -> Result<(), PrivBindError> {
+        let stream = UnixStream::connect(socket_path)?;
+        let payload = b"F";
+        let iov = [std::io::IoSlice::new(payload)];
+        let mut space = [MaybeUninit::uninit(); rustix::cmsg_space!(ScmRights(1))];
+        let mut cmsg = SendAncillaryBuffer::new(&mut space);
+        let fds = [socket.as_fd()];
+        if !cmsg.push(SendAncillaryMessage::ScmRights(&fds)) {
+            return Err(PrivBindError::Io(std::io::Error::other(
+                "ancillary message buffer is too small",
+            )));
+        }
+        sendmsg(&stream, &iov, &mut cmsg, SendFlags::empty())?;
+        Ok(())
+    }
+
+    /// The CLI installed beside the GUI, never resolved through `PATH`.
+    ///
+    /// ponytail: on macOS the app bundle is user-writable, so a standard user
+    /// could swap this binary before an administrator authenticates. Someone
+    /// who already holds the administrator password needs no such trick; if the
+    /// helper ever gains more than "bind UDP 69", move it behind SMAppService
+    /// (macOS) instead of a bundle path.
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    fn helper_path() -> Result<PathBuf, PrivBindError> {
+        helper_beside(&std::env::current_exe()?)
+    }
+
+    /// A missing helper is its own failure: `pkexec` would exit 127 for it too,
+    /// and that is indistinguishable from a refused prompt.
+    fn helper_beside(exe: &Path) -> Result<PathBuf, PrivBindError> {
+        let helper = exe.with_file_name("rustconn-cli");
+        if helper.is_file() {
+            Ok(helper)
+        } else {
+            Err(PrivBindError::HelperMissing)
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    fn launch_helper(socket_path: &Path, addr: SocketAddr) -> Result<Child, PrivBindError> {
+        // A fixed path first: a manipulated PATH must not decide what runs as
+        // root. NixOS and similar have no /usr/bin/pkexec, so PATH is only the
+        // fallback and can at worst start pkexec itself.
+        let pkexec = if Path::new("/usr/bin/pkexec").is_file() {
+            "/usr/bin/pkexec"
+        } else {
+            "pkexec"
+        };
+        let mut command = Command::new(pkexec);
+        command
+            .arg("--disable-internal-agent")
+            .arg(helper_path()?)
+            .arg("tftp-bind")
+            .arg("--socket")
+            .arg(socket_path)
+            .arg("--addr")
+            .arg(addr.to_string());
+        spawn_helper(command)
+    }
+
+    #[cfg(target_os = "macos")]
+    fn launch_helper(socket_path: &Path, addr: SocketAddr) -> Result<Child, PrivBindError> {
+        use crate::shell_escape::escape_path;
+
+        let helper = helper_path()?;
+        let command = format!(
+            "{} tftp-bind --socket {} --addr {}",
+            escape_path(&helper.to_string_lossy()),
+            escape_path(&socket_path.to_string_lossy()),
+            escape_path(&addr.to_string()),
+        );
+        let script = format!(
+            "do shell script \"{}\" with administrator privileges",
+            applescript_string(&command)
+        );
+        let mut command = Command::new("/usr/bin/osascript");
+        command.arg("-e").arg(script);
+        spawn_helper(command)
+    }
+
+    /// A missing `pkexec`/`osascript` means this system has no prompt to offer,
+    /// not that the launch failed for a reason worth showing as I/O.
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    fn spawn_helper(mut command: Command) -> Result<Child, PrivBindError> {
+        command.spawn().map_err(|error| {
+            if error.kind() == ErrorKind::NotFound {
+                PrivBindError::Unavailable
+            } else {
+                PrivBindError::Io(error)
+            }
+        })
+    }
+
+    /// `escape_path` quotes for a shell; an AppleScript string also needs its
+    /// backslashes and double quotes escaped.
+    #[cfg(target_os = "macos")]
+    fn applescript_string(text: &str) -> String {
+        text.replace('\\', "\\\\").replace('"', "\\\"")
+    }
+
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    fn launch_helper(_socket_path: &Path, _addr: SocketAddr) -> Result<Child, PrivBindError> {
+        Err(PrivBindError::Unavailable)
+    }
+
+    #[cfg(target_os = "linux")]
+    fn classify_exit(status: ExitStatus) -> PrivBindError {
+        // pkexec: 126 is a dismissed prompt, 127 is "not authorized" or no
+        // authentication agent.
+        match status.code() {
+            Some(126 | 127) => PrivBindError::Denied,
+            _ => PrivBindError::HelperExited(status),
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    fn classify_exit(status: ExitStatus) -> PrivBindError {
+        // osascript exits non-zero both for "User canceled." and real failures;
+        // the app can only act on "the rights were not granted".
+        if status.success() {
+            PrivBindError::HelperExited(status)
+        } else {
+            PrivBindError::Denied
+        }
+    }
+
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    fn classify_exit(status: ExitStatus) -> PrivBindError {
+        PrivBindError::HelperExited(status)
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        fn handshake() -> (tempfile::TempDir, PathBuf, UnixListener) {
+            let dir = tempfile::tempdir().unwrap();
+            let path = dir.path().join("sock");
+            let listener = UnixListener::bind(&path).unwrap();
+            (dir, path, listener)
+        }
+
+        #[test]
+        fn a_missing_helper_is_not_reported_as_denied_rights() {
+            assert!(matches!(
+                helper_beside(Path::new("/nonexistent/rustconn")),
+                Err(PrivBindError::HelperMissing)
+            ));
+        }
+
+        #[test]
+        fn passes_a_bound_udp_socket_back() {
+            let (_dir, path, listener) = handshake();
+            let socket = UdpSocket::bind("127.0.0.1:0").unwrap();
+            let expected = socket.local_addr().unwrap();
+            let helper = std::thread::spawn(move || {
+                send_bound_socket(&path, &socket).unwrap();
+            });
+            let (stream, _) = listener.accept().unwrap();
+            let received = receive_fd(&stream, expected).unwrap();
+            assert_eq!(received.local_addr().unwrap(), expected);
+            helper.join().unwrap();
+        }
+
+        #[test]
+        fn refuses_a_descriptor_that_is_not_udp() {
+            let (_dir, path, listener) = handshake();
+            let tcp = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let helper = std::thread::spawn(move || {
+                send_bound_socket(&path, &tcp).unwrap();
+            });
+            let (stream, _) = listener.accept().unwrap();
+            assert!(matches!(
+                receive_fd(&stream, "127.0.0.1:1".parse().unwrap()),
+                Err(PrivBindError::WrongType)
+            ));
+            helper.join().unwrap();
+        }
+
+        #[test]
+        fn refuses_a_socket_bound_elsewhere() {
+            let (_dir, path, listener) = handshake();
+            let socket = UdpSocket::bind("127.0.0.1:0").unwrap();
+            let helper = std::thread::spawn(move || {
+                send_bound_socket(&path, &socket).unwrap();
+            });
+            let (stream, _) = listener.accept().unwrap();
+            let expected: SocketAddr = "127.0.0.1:0".parse().unwrap();
+            assert!(matches!(
+                receive_fd(&stream, expected),
+                Err(PrivBindError::WrongAddr(_, asked)) if asked == expected
+            ));
+            helper.join().unwrap();
+        }
+
+        #[test]
+        fn the_helper_only_opens_the_tftp_port() {
+            let dir = tempfile::tempdir().unwrap();
+            let error =
+                serve_bind_request(&dir.path().join("sock"), "127.0.0.1:6969".parse().unwrap())
+                    .unwrap_err();
+            assert!(matches!(error, PrivBindError::PortNotAllowed(6969)));
+        }
+
+        #[test]
+        fn a_silent_helper_times_out() {
+            let error = request_with(
+                "127.0.0.1:0".parse().unwrap(),
+                Duration::from_millis(100),
+                |_, _| Ok(Command::new("sleep").arg("5").spawn().unwrap()),
+            )
+            .unwrap_err();
+            assert!(matches!(error, PrivBindError::Timeout));
+        }
+
+        #[test]
+        fn a_sent_socket_ends_the_wait() {
+            let socket = UdpSocket::bind("127.0.0.1:0").unwrap();
+            let expected = socket.local_addr().unwrap();
+            let received = request_with(expected, Duration::from_secs(5), move |path, _| {
+                let path = path.to_path_buf();
+                std::thread::spawn(move || send_bound_socket(&path, &socket).unwrap());
+                Ok(Command::new("sleep").arg("5").spawn().unwrap())
+            })
+            .unwrap();
+            assert_eq!(received.local_addr().unwrap(), expected);
+        }
+    }
+}
+
+#[cfg(unix)]
+pub use unix::{request_bound_socket, serve_bind_request};
+
+#[cfg(not(unix))]
+pub fn request_bound_socket(_addr: SocketAddr) -> Result<std::net::UdpSocket, PrivBindError> {
+    Err(PrivBindError::Unavailable)
+}
+
+#[cfg(not(unix))]
+pub fn serve_bind_request(
+    _socket_path: &std::path::Path,
+    _addr: SocketAddr,
+) -> Result<(), PrivBindError> {
+    Err(PrivBindError::Unavailable)
+}

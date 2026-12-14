@@ -1,6 +1,7 @@
 //! CLI argument parsing types using `clap`.
 
 use std::io::IsTerminal;
+use std::net::SocketAddr;
 use std::path::PathBuf;
 
 use clap::{Parser, Subcommand, ValueEnum};
@@ -1621,6 +1622,18 @@ pub enum Commands {
     /// Manage optional media codecs
     #[command(subcommand, about = "Manage optional media codecs (H.264 for RDP GFX)")]
     Codec(CodecCommands),
+
+    /// Bind a privileged UDP port and hand it to the GUI that asked for it
+    #[command(hide = true)]
+    TftpBind {
+        /// Unix socket the GUI is listening on
+        #[arg(long)]
+        socket: PathBuf,
+
+        /// Address to bind, e.g. 127.0.0.1:69
+        #[arg(long)]
+        addr: SocketAddr,
+    },
 }
 
 /// Codec management subcommands.

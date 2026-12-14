@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.27.9\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 01:24+0100\n"
+"POT-Creation-Date: 2026-12-14 18:33+0400\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -36,7 +36,7 @@ msgstr ""
 #: rustconn/src/window/mod.rs:592
 #: rustconn/src/window/network_tools/share.rs:260
 #: rustconn/src/window/network_tools/share.rs:622
-#: rustconn/src/window/network_tools/tftp.rs:245
+#: rustconn/src/window/network_tools/tftp.rs:356
 #: rustconn/src/window/theme_actions.rs:200
 msgid "Close"
 msgstr ""
@@ -93,8 +93,9 @@ msgstr ""
 #: rustconn/src/window/network_tools/share.rs:98
 #: rustconn/src/window/network_tools/share.rs:376
 #: rustconn/src/window/network_tools/share.rs:649
-#: rustconn/src/window/network_tools/tftp.rs:100
-#: rustconn/src/window/network_tools/tftp.rs:160
+#: rustconn/src/window/network_tools/tftp.rs:101
+#: rustconn/src/window/network_tools/tftp.rs:161
+#: rustconn/src/window/network_tools/tftp.rs:275
 #: rustconn/src/window/operations.rs:119 rustconn/src/window/operations.rs:604
 #: rustconn/src/window/operations.rs:998 rustconn/src/window/operations.rs:1191
 #: rustconn/src/window/remote_script.rs:541
@@ -2327,8 +2328,8 @@ msgstr ""
 #: rustconn/src/dialogs/export.rs:395 rustconn/src/dialogs/template.rs:617
 #: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/copy_field_actions.rs:187
 #: rustconn/src/window/edit_dialogs.rs:909
-#: rustconn/src/window/network_tools/tftp.rs:123
-#: rustconn/src/window/network_tools/tftp.rs:126
+#: rustconn/src/window/network_tools/tftp.rs:124
+#: rustconn/src/window/network_tools/tftp.rs:127
 msgid "Port"
 msgstr ""
 
@@ -9979,7 +9980,7 @@ msgid "Command Palette (Commands)"
 msgstr ""
 
 #: rustconn/src/dialogs/shortcuts.rs:209
-#: rustconn/src/window/network_tools/tftp.rs:243
+#: rustconn/src/window/network_tools/tftp.rs:354
 msgid "Copy Address"
 msgstr ""
 
@@ -15061,70 +15062,115 @@ msgstr ""
 msgid "Read-only from {}"
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:92
+#: rustconn/src/window/network_tools/tftp.rs:93
 msgid "Share this folder?"
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:94
+#: rustconn/src/window/network_tools/tftp.rs:95
 msgid ""
 "{} is your home folder or holds your SSH keys. Anyone who can reach the "
 "server could read private files in it. Choose a folder that has only the "
 "files you want to share."
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:101
+#: rustconn/src/window/network_tools/tftp.rs:102
 msgid "Share Anyway"
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:117
+#: rustconn/src/window/network_tools/tftp.rs:118
 msgid "6969 — unprivileged"
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:118
+#: rustconn/src/window/network_tools/tftp.rs:119
 msgid "69 — standard TFTP (needs privileges)"
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:132
+#: rustconn/src/window/network_tools/tftp.rs:133
 msgid ""
 "Port 69 is the standard; Linux, macOS and FreeBSD require elevated rights "
 "for it."
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:143
+#: rustconn/src/window/network_tools/tftp.rs:144
 msgid "Bind loopback or the interface a device connects to."
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:151
+#: rustconn/src/window/network_tools/tftp.rs:152
 msgid "TFTP server"
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:153
+#: rustconn/src/window/network_tools/tftp.rs:154
 msgid ""
 "Serve {} read-only. Choose the port and the interface a device will reach."
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:161
+#: rustconn/src/window/network_tools/tftp.rs:162
 msgid "Start Server"
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:193
-#: rustconn/src/window/network_tools/tftp.rs:217
+#: rustconn/src/window/network_tools/tftp.rs:194
+#: rustconn/src/window/network_tools/tftp.rs:238
+#: rustconn/src/window/network_tools/tftp.rs:248
 msgid "Could not start TFTP server"
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:235
+#: rustconn/src/window/network_tools/tftp.rs:268
+msgid "Port 69 needs administrator rights"
+msgstr ""
+
+#: rustconn/src/window/network_tools/tftp.rs:270
+msgid ""
+"RustConn can ask for administrator rights once to open port 69. Only the "
+"port is opened with those rights; files are still served with your own "
+"permissions."
+msgstr ""
+
+#: rustconn/src/window/network_tools/tftp.rs:276
+msgid "Start with Administrator Rights"
+msgstr ""
+
+#: rustconn/src/window/network_tools/tftp.rs:302
+#: rustconn/src/window/network_tools/tftp.rs:306
+msgid "Could not open port 69"
+msgstr ""
+
+#: rustconn/src/window/network_tools/tftp.rs:318
+msgid ""
+"Administrator rights were not granted. Approve the prompt, or choose port "
+"6969."
+msgstr ""
+
+#: rustconn/src/window/network_tools/tftp.rs:321
+msgid ""
+"The administrator prompt did not answer in time. Try again or choose port "
+"6969."
+msgstr ""
+
+#: rustconn/src/window/network_tools/tftp.rs:324
+msgid ""
+"No administrator prompt is available here. Choose port 6969 or start "
+"RustConn with the needed rights."
+msgstr ""
+
+#: rustconn/src/window/network_tools/tftp.rs:327
+msgid ""
+"The rustconn-cli helper is missing from this installation. Reinstall "
+"RustConn, or choose port 6969."
+msgstr ""
+
+#: rustconn/src/window/network_tools/tftp.rs:346
 msgid "TFTP server running"
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:237
+#: rustconn/src/window/network_tools/tftp.rs:348
 msgid "Read-only TFTP is listening on {} for the chosen folder."
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:244
+#: rustconn/src/window/network_tools/tftp.rs:355
 msgid "Stop Server"
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:272
+#: rustconn/src/window/network_tools/tftp.rs:383
 msgid ""
 "Port 69 needs elevated rights. Start RustConn as root/administrator, grant "
 "CAP_NET_BIND_SERVICE on Linux, or choose port 6969."

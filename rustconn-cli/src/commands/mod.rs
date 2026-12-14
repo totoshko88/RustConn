@@ -37,6 +37,7 @@ mod sync;
 mod tag;
 mod template;
 mod test;
+mod tftp_bind;
 mod update;
 mod variable;
 mod wol;
@@ -796,5 +797,6 @@ pub fn dispatch(
         Commands::Move { name, group } => move_cmd::cmd_move(config_path, &name, &group),
         Commands::Monitor(subcmd) => monitor::cmd_monitor(config_path, subcmd),
         Commands::Codec(subcmd) => codec::cmd_codec(subcmd),
+        Commands::TftpBind { socket, addr } => tftp_bind::cmd_tftp_bind(&socket, addr),
     }
 }
