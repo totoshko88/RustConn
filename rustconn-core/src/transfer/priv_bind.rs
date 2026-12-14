@@ -140,7 +140,7 @@ mod unix {
                 return Err(classify_exit(status));
             }
             if Instant::now() >= deadline {
-                reap(&mut child);
+                abandon(child);
                 return Err(PrivBindError::Timeout);
             }
             std::thread::sleep(POLL);
@@ -151,6 +151,19 @@ mod unix {
     fn reap(child: &mut Child) {
         let _ = child.kill();
         let _ = child.wait();
+    }
+
+    /// Gives up on a helper whose prompt nobody answered.
+    ///
+    /// Once pkexec has authenticated the helper runs as root and an unprivileged
+    /// `kill` fails with `EPERM`, so a plain `wait` would block this worker until
+    /// the user answers. Reap it on a detached thread instead; a late approval
+    /// then finds the handshake socket gone and the helper exits.
+    fn abandon(mut child: Child) {
+        let _ = child.kill();
+        std::thread::spawn(move || {
+            let _ = child.wait();
+        });
     }
 
     /// Directory for the handshake socket. macOS `$TMPDIR` is too long for
