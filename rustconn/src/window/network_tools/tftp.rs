@@ -287,7 +287,32 @@ fn offer_elevated(window: &adw::ApplicationWindow, root: PathBuf, bind: SocketAd
 }
 
 /// Asks the elevated helper for the bound socket off the GTK thread.
+///
+/// A server already running on port 69 would make the helper fail after the
+/// user has authenticated, so it is stopped first; only one server runs at a
+/// time by design.
 fn start_elevated(window: &adw::ApplicationWindow, root: PathBuf, bind: SocketAddr) {
+    let stopped = ACTIVE_TFTP
+        .with(|cell| cell.borrow_mut().take())
+        .and_then(|server| {
+            quic_runtime()
+                .ok()
+                .map(|runtime| runtime.spawn(server.stop()))
+        });
+    let win = window.downgrade();
+    glib::spawn_future_local(async move {
+        if let Some(stopped) = stopped {
+            let _ = stopped.await;
+        }
+        if let Some(win) = win.upgrade() {
+            request_elevated_socket(&win, root, bind);
+        }
+    });
+}
+
+/// Runs the helper handshake on a worker thread and starts the server on the
+/// socket it returns.
+fn request_elevated_socket(window: &adw::ApplicationWindow, root: PathBuf, bind: SocketAddr) {
     let win = window.downgrade();
     crate::utils::spawn_blocking_with_callback(
         move || priv_bind::request_bound_socket(bind),

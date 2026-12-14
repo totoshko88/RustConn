@@ -27,6 +27,9 @@ pub enum PrivBindError {
     /// The helper exited without sending a socket.
     #[error("the privileged helper exited with {0}")]
     HelperExited(std::process::ExitStatus),
+    /// The helper exited and said why on its error output.
+    #[error("the privileged helper failed: {0}")]
+    HelperFailed(String),
     /// The helper sent no file descriptor.
     #[error("the privileged helper sent no socket")]
     NoFd,
@@ -140,7 +143,10 @@ mod unix {
                 }
             }
             if let Some(status) = child.try_wait()? {
-                return Err(classify_exit(status));
+                return Err(match classify_exit(status) {
+                    PrivBindError::HelperExited(status) => helper_failure(&mut child, status),
+                    other => other,
+                });
             }
             if Instant::now() >= deadline {
                 abandon(child);
@@ -154,6 +160,22 @@ mod unix {
     fn reap(child: &mut Child) {
         let _ = child.kill();
         let _ = child.wait();
+    }
+
+    /// The helper's first line on stderr (for example "Address already in
+    /// use"), which is what the user needs after authenticating for nothing.
+    fn helper_failure(child: &mut Child, status: ExitStatus) -> PrivBindError {
+        use std::io::Read;
+
+        let mut text = String::new();
+        if let Some(stderr) = child.stderr.take() {
+            // The helper has exited, so this ends at EOF; the cap is a guard.
+            let _ = stderr.take(4096).read_to_string(&mut text);
+        }
+        match text.lines().map(str::trim).find(|line| !line.is_empty()) {
+            Some(line) => PrivBindError::HelperFailed(line.to_owned()),
+            None => PrivBindError::HelperExited(status),
+        }
     }
 
     /// Gives up on a helper whose prompt nobody answered.
@@ -359,6 +381,7 @@ mod unix {
     /// not that the launch failed for a reason worth showing as I/O.
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     fn spawn_helper(mut command: Command) -> Result<Child, PrivBindError> {
+        command.stderr(std::process::Stdio::piped());
         command.spawn().map_err(|error| {
             if error.kind() == ErrorKind::NotFound {
                 PrivBindError::Unavailable
@@ -515,6 +538,27 @@ mod unix {
             )
             .unwrap_err();
             assert!(matches!(error, PrivBindError::Timeout));
+        }
+
+        #[cfg(target_os = "linux")]
+        #[test]
+        fn a_failing_helper_reports_its_first_error_line() {
+            let error = request_with(
+                "127.0.0.1:0".parse().unwrap(),
+                Duration::from_secs(5),
+                |_, _| {
+                    Ok(Command::new("sh")
+                        .args(["-c", "echo 'Address already in use' >&2; exit 3"])
+                        .stderr(std::process::Stdio::piped())
+                        .spawn()
+                        .unwrap())
+                },
+            )
+            .unwrap_err();
+            assert!(matches!(
+                error,
+                PrivBindError::HelperFailed(ref line) if line == "Address already in use"
+            ));
         }
 
         #[test]
