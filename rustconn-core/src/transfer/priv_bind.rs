@@ -133,12 +133,7 @@ mod unix {
         let deadline = Instant::now() + timeout;
         loop {
             match listener.accept() {
-                Ok((stream, _)) => {
-                    reap(&mut child);
-                    stream.set_nonblocking(false)?;
-                    stream.set_read_timeout(Some(READ_TIMEOUT))?;
-                    return receive_fd(&stream, addr);
-                }
+                Ok((stream, _)) => return take_socket(&mut child, &stream, addr),
                 Err(error) if error.kind() == ErrorKind::WouldBlock => {}
                 Err(error) => {
                     reap(&mut child);
@@ -146,10 +141,7 @@ mod unix {
                 }
             }
             if let Some(status) = child.try_wait()? {
-                return Err(match classify_exit(status) {
-                    PrivBindError::HelperExited(status) => helper_failure(&mut child, status),
-                    other => other,
-                });
+                return after_exit(&listener, &mut child, status, addr);
             }
             if Instant::now() >= deadline {
                 abandon(child);
@@ -157,6 +149,36 @@ mod unix {
             }
             std::thread::sleep(POLL);
         }
+    }
+
+    /// The helper has exited and was not accepted yet. It sends the descriptor
+    /// and exits at once, so it may have connected between the accept and the
+    /// exit check: look once more before reading the exit as a failure.
+    fn after_exit(
+        listener: &UnixListener,
+        child: &mut Child,
+        status: ExitStatus,
+        addr: SocketAddr,
+    ) -> Result<UdpSocket, PrivBindError> {
+        if let Ok((stream, _)) = listener.accept() {
+            return take_socket(child, &stream, addr);
+        }
+        Err(match classify_exit(status) {
+            PrivBindError::HelperExited(status) => helper_failure(child, status),
+            other => other,
+        })
+    }
+
+    /// Reads the descriptor from the helper's connection and validates it.
+    fn take_socket(
+        child: &mut Child,
+        stream: &UnixStream,
+        addr: SocketAddr,
+    ) -> Result<UdpSocket, PrivBindError> {
+        reap(child);
+        stream.set_nonblocking(false)?;
+        stream.set_read_timeout(Some(READ_TIMEOUT))?;
+        receive_fd(stream, addr)
     }
 
     /// The helper's job is done once the descriptor is here; stop waiting on it.
@@ -580,6 +602,21 @@ mod unix {
                 error,
                 PrivBindError::HelperFailed(ref line) if line == "Address already in use"
             ));
+        }
+
+        #[test]
+        fn a_descriptor_queued_before_the_exit_check_is_not_lost() {
+            let (_dir, path, listener) = handshake();
+            listener.set_nonblocking(true).unwrap();
+            let socket = UdpSocket::bind("127.0.0.1:0").unwrap();
+            let expected = socket.local_addr().unwrap();
+            // The helper connected, sent and exited; the loop saw no connection
+            // yet but sees the exit.
+            send_bound_socket(&path, &socket).unwrap();
+            let mut child = Command::new("true").spawn().unwrap();
+            let status = child.wait().unwrap();
+            let received = after_exit(&listener, &mut child, status, expected).unwrap();
+            assert_eq!(received.local_addr().unwrap(), expected);
         }
 
         #[test]
