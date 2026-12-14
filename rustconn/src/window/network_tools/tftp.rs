@@ -326,6 +326,9 @@ fn elevated_bind_error(error: &PrivBindError) -> String {
         PrivBindError::HelperMissing => i18n(
             "The rustconn-cli helper is missing from this installation. Reinstall RustConn, or choose port 6969.",
         ),
+        PrivBindError::HelperUntrusted => i18n(
+            "Administrator rights are only offered for a system-wide RustConn installation (for example a distribution package). Choose port 6969 or install RustConn system-wide.",
+        ),
         other => other.to_string(),
     }
 }

@@ -42,6 +42,9 @@ pub enum PrivBindError {
     /// Elevation is not available on this platform or build.
     #[error("opening a privileged port is not supported here")]
     Unavailable,
+    /// The helper could be swapped by a non-root user before it runs as root.
+    #[error("the rustconn-cli helper is not a root-owned system file")]
+    HelperUntrusted,
     /// `rustconn-cli` is not installed beside the app.
     #[error("the rustconn-cli helper was not found next to the app")]
     HelperMissing,
@@ -264,7 +267,39 @@ mod unix {
     /// (macOS) instead of a bundle path.
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     fn helper_path() -> Result<PathBuf, PrivBindError> {
-        helper_beside(&std::env::current_exe()?)
+        let helper = helper_beside(&std::env::current_exe()?)?;
+        #[cfg(target_os = "linux")]
+        require_root_owned(&helper)?;
+        Ok(helper)
+    }
+
+    /// Whether a file with this owner and mode cannot be replaced by a
+    /// non-root user: owned by root and not writable by group or others.
+    #[cfg(any(target_os = "linux", test))]
+    fn root_only_writable(uid: u32, mode: u32) -> bool {
+        uid == 0 && mode & 0o022 == 0
+    }
+
+    /// pkexec asks the user to authenticate and then runs this file as root. A
+    /// helper in a user-writable place (`~/.local/bin`, `target/debug`) could be
+    /// swapped by any process of that user in between, so only run one that
+    /// root owns, in a directory root owns, with no group or world write bit.
+    /// shortcut: the check is a Linux-only snapshot, not a descriptor-pinned
+    /// exec; move to a polkit action bound to a fixed path if more than a UDP
+    /// bind is ever done as root.
+    #[cfg(target_os = "linux")]
+    fn require_root_owned(helper: &Path) -> Result<(), PrivBindError> {
+        use std::os::unix::fs::MetadataExt;
+
+        let helper = std::fs::canonicalize(helper)?;
+        let parent = helper.parent().ok_or(PrivBindError::HelperUntrusted)?;
+        for path in [helper.as_path(), parent] {
+            let meta = std::fs::metadata(path)?;
+            if !root_only_writable(meta.uid(), meta.mode()) {
+                return Err(PrivBindError::HelperUntrusted);
+            }
+        }
+        Ok(())
     }
 
     /// A missing helper is its own failure: `pkexec` would exit 127 for it too,
@@ -388,6 +423,31 @@ mod unix {
                 helper_beside(Path::new("/nonexistent/rustconn")),
                 Err(PrivBindError::HelperMissing)
             ));
+        }
+
+        #[test]
+        fn only_root_owned_files_nobody_else_can_write_are_trusted() {
+            assert!(root_only_writable(0, 0o100_755));
+            assert!(!root_only_writable(1000, 0o100_755));
+            assert!(!root_only_writable(0, 0o100_775));
+            assert!(!root_only_writable(0, 0o100_757));
+        }
+
+        #[cfg(target_os = "linux")]
+        #[test]
+        fn a_helper_in_a_user_owned_directory_is_refused() {
+            use std::os::unix::fs::MetadataExt;
+
+            let dir = tempfile::tempdir().unwrap();
+            let helper = dir.path().join("rustconn-cli");
+            std::fs::write(&helper, b"").unwrap();
+            // Root owns nothing a test creates, unless the suite runs as root.
+            if std::fs::metadata(&helper).unwrap().uid() != 0 {
+                assert!(matches!(
+                    require_root_owned(&helper),
+                    Err(PrivBindError::HelperUntrusted)
+                ));
+            }
         }
 
         #[test]
