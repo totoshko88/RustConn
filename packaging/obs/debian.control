@@ -84,7 +84,7 @@ Depends: ${shlibs:Depends}, ${misc:Depends},
 # refuses everything else — see docs/INSTALL.md and RUSTCONN_OPENH264.
 # FreeRDP 3 only: RustConn hands FreeRDP its command line through /args-from:,
 # which FreeRDP 2 (freerdp2-x11) rejects, so it is never launched (issue #351).
-Recommends: freerdp3-x11 | freerdp3-wayland, tigervnc-viewer, virt-viewer, picocom, libopenh264-8 | libopenh264-7
+Recommends: freerdp3-x11 | freerdp3-wayland, pkexec | policykit-1, tigervnc-viewer, virt-viewer, picocom, libopenh264-8 | libopenh264-7
 Description: Modern connection manager for SSH, RDP, VNC, SPICE and more
  RustConn is a modern connection manager for Linux. Manage SSH, SFTP, RDP,
  VNC, SPICE, MOSH, Telnet, Serial, WinRM, Web, Kubernetes, and Zero Trust

@@ -9,7 +9,7 @@ use adw::prelude::*;
 use gtk4::prelude::*;
 use gtk4::{gio, glib};
 use libadwaita as adw;
-use rustconn_core::transfer::priv_bind::{self, PrivBindError};
+use rustconn_core::transfer::priv_bind::{self, PrivBindError, TFTP_PORT};
 use rustconn_core::transfer::tftp::{TftpError, TftpServer};
 
 use super::share::quic_runtime;
@@ -171,7 +171,11 @@ fn choose_tftp_bind(window: &adw::ApplicationWindow, root: PathBuf) {
         }
         let Some(win) = win.upgrade() else { return };
         let index = usize::try_from(access_row.selected()).unwrap_or(0);
-        let port = if port_row.selected() == 1 { 69 } else { 6969 };
+        let port = if port_row.selected() == 1 {
+            TFTP_PORT
+        } else {
+            6969
+        };
         let bind = match addresses.get(index).copied() {
             Some(Access::Interface(ip)) => SocketAddr::new(ip, port),
             _ => SocketAddr::from(([127, 0, 0, 1], port)),
@@ -221,7 +225,7 @@ fn finish_tftp_start(
             }
             Ok(Err(TftpError::Bind(error)))
                 if error.kind() == ErrorKind::PermissionDenied
-                    && bind.port() == 69
+                    && bind.port() == TFTP_PORT
                     && root.is_some()
                     && can_elevate() =>
             {

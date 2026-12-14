@@ -24,6 +24,7 @@ Architecture: any
 Depends: ${shlibs:Depends}, ${misc:Depends},
          openssh-client
 Recommends: freerdp3-x11 | freerdp3-wayland,
+            pkexec | policykit-1,
             tigervnc-viewer,
             virt-viewer,
             picocom,

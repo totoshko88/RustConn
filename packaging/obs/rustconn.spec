@@ -125,6 +125,7 @@ Recommends:     tigervnc
 Recommends:     virt-viewer
 Recommends:     picocom
 Recommends:     kubectl
+Recommends:     polkit
 # Used by the external FreeRDP fallback client for /gfx:AVC420, which accepts a
 # distribution build. The *embedded* client cannot: it loads through
 # openh264-sys2, which validates the library's SHA-256 against Cisco's own

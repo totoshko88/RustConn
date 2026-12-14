@@ -12,6 +12,9 @@ use std::net::SocketAddr;
 
 use thiserror::Error;
 
+/// The only port the elevated helper will open: standard TFTP.
+pub const TFTP_PORT: u16 = 69;
+
 /// Why the privileged socket could not be obtained.
 #[derive(Debug, Error)]
 pub enum PrivBindError {
@@ -62,7 +65,9 @@ mod unix {
     use std::os::unix::fs::PermissionsExt;
     use std::os::unix::net::{UnixListener, UnixStream};
     use std::path::{Path, PathBuf};
-    use std::process::{Child, Command, ExitStatus};
+    #[cfg(any(target_os = "linux", target_os = "macos", test))]
+    use std::process::Command;
+    use std::process::{Child, ExitStatus};
     use std::time::{Duration, Instant};
 
     use rustix::net::{
@@ -70,7 +75,7 @@ mod unix {
         SendAncillaryMessage, SendFlags, SocketType, recvmsg, sendmsg, sockopt,
     };
 
-    use super::PrivBindError;
+    use super::{PrivBindError, TFTP_PORT};
 
     /// rustix returns its own `Errno`; the rest of this module speaks
     /// `std::io::Error`.
@@ -80,8 +85,6 @@ mod unix {
         }
     }
 
-    /// The only port the helper will open.
-    const TFTP_PORT: u16 = 69;
     /// Time the user has to answer the administrator prompt.
     const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(120);
     /// Time to wait for the descriptor once the helper has connected.
@@ -326,6 +329,7 @@ mod unix {
 
     /// A missing helper is its own failure: `pkexec` would exit 127 for it too,
     /// and that is indistinguishable from a refused prompt.
+    #[cfg(any(target_os = "linux", target_os = "macos", test))]
     fn helper_beside(exe: &Path) -> Result<PathBuf, PrivBindError> {
         let helper = exe.with_file_name("rustconn-cli");
         if helper.is_file() {
