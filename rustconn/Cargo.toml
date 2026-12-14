@@ -74,7 +74,7 @@ tracing-subscriber = { workspace = true }
 # Audio playback for RDP embedded mode
 cpal = { version = "0.18", optional = true }
 serde = { workspace = true, features = ["derive"] }
-shell-words = "1"
+shell-words = { workspace = true }
 nix = { workspace = true, features = ["signal", "process"] }
 # PTY creation, sizing and controlling-terminal setup for every session's
 # child. Lives in its own crate because `unsafe` is forbidden here.
