@@ -4,12 +4,47 @@
 //! CPU, memory, disk, and network usage from the remote host.
 
 use std::cell::{Cell, RefCell};
+use std::rc::Rc;
 
 use gtk4::prelude::*;
 use gtk4::{self, Align, Orientation};
 use rustconn_core::monitoring::{MonitoringSettings, RemoteMetrics, SystemInfo};
 
 use crate::i18n::i18n;
+
+/// Tooltip text of one section, handed to GTK only when it asks for it.
+///
+/// The metrics change on every poll. Calling `set_tooltip_text` on each one
+/// makes GTK re-run its tooltip query from the pointer position, and on macOS
+/// that query can resolve the pointer to another widget, closing the tooltip
+/// the user is reading a moment after it opens. Storing the text and
+/// answering `query-tooltip` from it leaves an open tooltip alone; GTK reads
+/// the current text the next time it shows or moves it.
+#[derive(Clone, Default)]
+struct LiveTooltip(Rc<RefCell<Option<String>>>);
+
+impl LiveTooltip {
+    /// Makes `widget` show this tooltip whenever it holds text.
+    fn attach(widget: &impl IsA<gtk4::Widget>) -> Self {
+        let tooltip = Self::default();
+        let text = tooltip.0.clone();
+        widget.set_has_tooltip(true);
+        widget.connect_query_tooltip(move |_, _, _, _, gtk_tooltip| {
+            let text = text.borrow();
+            let Some(text) = text.as_deref() else {
+                return false;
+            };
+            gtk_tooltip.set_text(Some(text));
+            true
+        });
+        tooltip
+    }
+
+    /// Replaces the text; `None` shows no tooltip.
+    fn set(&self, text: Option<String>) {
+        *self.0.borrow_mut() = text;
+    }
+}
 
 /// A compact monitoring bar widget showing remote host metrics.
 ///
@@ -47,6 +82,14 @@ pub struct MonitoringBar {
     load_section: gtk4::Box,
     /// System info section box
     info_section: gtk4::Box,
+    /// Swap usage, on the memory section
+    mem_tooltip: LiveTooltip,
+    /// Every mount point, on the disk section
+    disk_tooltip: LiveTooltip,
+    /// Process counts, on the load section
+    load_tooltip: LiveTooltip,
+    /// Uptime, hostname and addresses, on the system info section
+    info_tooltip: LiveTooltip,
     /// Base uptime (seconds) received from SystemInfoReady
     base_uptime_secs: Cell<u64>,
     /// Instant when SystemInfoReady was received (for live uptime calculation)
@@ -150,6 +193,11 @@ impl MonitoringBar {
         // Initially hidden until first metrics arrive
         container.set_visible(false);
 
+        let mem_tooltip = LiveTooltip::attach(&mem_section);
+        let disk_tooltip = LiveTooltip::attach(&disk_section);
+        let load_tooltip = LiveTooltip::attach(&load_section);
+        let info_tooltip = LiveTooltip::attach(&info_section);
+
         Self {
             container,
             cpu_bar,
@@ -167,6 +215,10 @@ impl MonitoringBar {
             net_section,
             load_section,
             info_section,
+            mem_tooltip,
+            disk_tooltip,
+            load_tooltip,
+            info_tooltip,
             base_uptime_secs: Cell::new(0),
             sysinfo_received_at: Cell::new(None),
             cached_sysinfo: RefCell::new(None),
@@ -228,14 +280,13 @@ impl MonitoringBar {
         let mem = metrics.memory.percent().clamp(0.0, 100.0);
         self.mem_bar.set_value(f64::from(mem));
         self.mem_label.set_label(&format!("{mem:.0}%"));
-        if metrics.memory.swap_total_kib > 0 {
-            let swap_pct = metrics.memory.swap_percent();
-            let swap_used = format_kib(metrics.memory.swap_used_kib);
-            let swap_total = format_kib(metrics.memory.swap_total_kib);
-            self.mem_section.set_tooltip_text(Some(&format!(
-                "Swap: {swap_used}/{swap_total} ({swap_pct:.0}%)"
-            )));
-        }
+        self.mem_tooltip
+            .set((metrics.memory.swap_total_kib > 0).then(|| {
+                let swap_pct = metrics.memory.swap_percent();
+                let swap_used = format_kib(metrics.memory.swap_used_kib);
+                let swap_total = format_kib(metrics.memory.swap_total_kib);
+                format!("Swap: {swap_used}/{swap_total} ({swap_pct:.0}%)")
+            }));
 
         // Disk — bar shows root, tooltip shows all mount points
         let root_disk_pct = metrics.disk.percent().clamp(0.0, 100.0);
@@ -250,10 +301,9 @@ impl MonitoringBar {
                 let total = format_kib(d.total_kib);
                 tooltip_lines.push(format!("{}: {used}/{total} ({pct:.0}%)", d.mount_point));
             }
-            self.disk_section
-                .set_tooltip_text(Some(&tooltip_lines.join("\n")));
+            self.disk_tooltip.set(Some(tooltip_lines.join("\n")));
         } else {
-            self.disk_section.set_tooltip_text(None);
+            self.disk_tooltip.set(None);
         }
 
         // Network
@@ -265,7 +315,7 @@ impl MonitoringBar {
         let la = &metrics.load_average;
         self.load_label
             .set_label(&format!("{:.2} {:.2} {:.2}", la.one, la.five, la.fifteen));
-        self.load_section.set_tooltip_text(Some(&format!(
+        self.load_tooltip.set(Some(format!(
             "{}: {}/{}",
             i18n("Processes"),
             la.running_procs,
@@ -379,8 +429,7 @@ impl MonitoringBar {
         if self.collector_stopped.get() {
             tooltip_parts.push(i18n("⚠ Monitoring stopped — metrics may be stale"));
         }
-        self.info_section
-            .set_tooltip_text(Some(&tooltip_parts.join("\n")));
+        self.info_tooltip.set(Some(tooltip_parts.join("\n")));
     }
 
     /// Marks the monitoring bar as stopped (collector is no longer running).
@@ -536,7 +585,6 @@ struct MonitoringParams {
 }
 
 use std::collections::HashMap;
-use std::rc::Rc;
 
 use uuid::Uuid;
 
