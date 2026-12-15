@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **The connection editor no longer shows the Windows Domain row for SSH** — the editor hides the fields a protocol does not use (Domain outside RDP and WinRM, the jump-host switch outside SSH, the password rows for protocols without one) when the Protocol dropdown changes. The dropdown starts on SSH, so for an SSH connection, and for a new one, it never changed and the editor opened with every row in its built state, Domain included, until another protocol was picked and SSH picked again. The same pass now runs once when the editor is built. (`rustconn/src/dialogs/connection/dialog/construction.rs`)
 
+||||||| 6ddd8f34
+- **macOS: ⌘C, ⌘V and ⌘A work in terminal sessions** — the terminal handled only `Ctrl+Shift+C` / `Ctrl+Shift+V`, and GDK reports the Command key as `META_MASK`, so the macOS clipboard shortcuts did nothing in an SSH or local shell tab. On macOS ⌘C copies the selection, ⌘V pastes through the same safe-paste path, and ⌘A selects all; `Ctrl+Shift+C/V` keep working, and plain `Ctrl+C`/`Ctrl+V` still reach the remote program. (`rustconn/src/terminal/config.rs`)
+
 ## [0.27.10] - 2026-12-15
 
 ### Added

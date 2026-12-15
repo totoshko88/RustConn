@@ -211,7 +211,45 @@ fn setup_copy_on_select(terminal: &Terminal) {
     });
 }
 
-/// Sets up keyboard shortcuts for copy/paste.
+/// A clipboard shortcut the terminal handles itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ClipboardShortcut {
+    Copy,
+    Paste,
+    SelectAll,
+}
+
+/// Which clipboard shortcut, if any, `key` (already Latin, lowercase) with
+/// `state` is.
+///
+/// Everywhere: `Ctrl+Shift+C` / `Ctrl+Shift+V`, the terminal convention that
+/// leaves `Ctrl+C` and `Ctrl+V` to the remote program. On macOS also the
+/// platform's own `⌘C`, `⌘V` and `⌘A`: GDK reports the Command key as
+/// `META_MASK`, and Command never reaches a remote program anyway, so those
+/// keys did nothing at all in a session.
+fn clipboard_shortcut(key: char, state: gdk::ModifierType) -> Option<ClipboardShortcut> {
+    let ctrl_shift = gdk::ModifierType::CONTROL_MASK | gdk::ModifierType::SHIFT_MASK;
+    if state.contains(ctrl_shift) {
+        return match key {
+            'c' => Some(ClipboardShortcut::Copy),
+            'v' => Some(ClipboardShortcut::Paste),
+            _ => None,
+        };
+    }
+    let command = state.contains(gdk::ModifierType::META_MASK)
+        && !state.intersects(gdk::ModifierType::CONTROL_MASK | gdk::ModifierType::ALT_MASK);
+    if cfg!(target_os = "macos") && command {
+        return match key {
+            'c' => Some(ClipboardShortcut::Copy),
+            'v' => Some(ClipboardShortcut::Paste),
+            'a' => Some(ClipboardShortcut::SelectAll),
+            _ => None,
+        };
+    }
+    None
+}
+
+/// Sets up keyboard shortcuts for copy/paste (see [`clipboard_shortcut`]).
 ///
 /// The pressed key is translated to its Latin equivalent before matching.
 /// GDK reports `keyval` according to the *active* layout, so `Ctrl+Shift+C`
@@ -225,24 +263,23 @@ fn setup_keyboard_shortcuts(terminal: &Terminal) {
     let controller = gtk4::EventControllerKey::new();
     let term = terminal.clone();
     controller.connect_key_pressed(move |_, key, keycode, state| {
-        let mask = gdk::ModifierType::CONTROL_MASK | gdk::ModifierType::SHIFT_MASK;
-        if state.contains(mask) {
-            let latin = crate::utils::latin_keyval(key, keycode);
-            match latin.to_unicode().map(|c| c.to_ascii_lowercase()) {
-                Some('c') => {
-                    if let Some(text) = term.text_selected(vte4::Format::Text) {
-                        term.display().clipboard().set_text(&text);
-                    }
-                    return glib::Propagation::Stop;
+        let latin = crate::utils::latin_keyval(key, keycode);
+        let Some(shortcut) = latin
+            .to_unicode()
+            .and_then(|c| clipboard_shortcut(c.to_ascii_lowercase(), state))
+        else {
+            return glib::Propagation::Proceed;
+        };
+        match shortcut {
+            ClipboardShortcut::Copy => {
+                if let Some(text) = term.text_selected(vte4::Format::Text) {
+                    term.display().clipboard().set_text(&text);
                 }
-                Some('v') => {
-                    super::safe_paste::paste_into_terminal(&term);
-                    return glib::Propagation::Stop;
-                }
-                _ => (),
             }
+            ClipboardShortcut::Paste => super::safe_paste::paste_into_terminal(&term),
+            ClipboardShortcut::SelectAll => term.select_all(),
         }
-        glib::Propagation::Proceed
+        glib::Propagation::Stop
     });
     terminal.add_controller(controller);
 }
@@ -966,5 +1003,56 @@ mod vte_reconnect_item_tests {
         item.set_offered(false);
         assert!(items(&item).is_empty());
         assert!(!item.action.is_enabled());
+    }
+}
+
+#[cfg(test)]
+mod clipboard_shortcut_tests {
+    use super::{ClipboardShortcut, clipboard_shortcut};
+    use gtk4::gdk::ModifierType as M;
+
+    #[test]
+    fn ctrl_shift_copies_and_pastes_everywhere() {
+        let ctrl_shift = M::CONTROL_MASK | M::SHIFT_MASK;
+        assert_eq!(
+            clipboard_shortcut('c', ctrl_shift),
+            Some(ClipboardShortcut::Copy)
+        );
+        assert_eq!(
+            clipboard_shortcut('v', ctrl_shift),
+            Some(ClipboardShortcut::Paste)
+        );
+        assert_eq!(clipboard_shortcut('a', ctrl_shift), None);
+    }
+
+    #[test]
+    fn plain_ctrl_goes_to_the_remote_program() {
+        for key in ['a', 'c', 'v'] {
+            assert_eq!(clipboard_shortcut(key, M::CONTROL_MASK), None, "{key}");
+        }
+    }
+
+    #[test]
+    fn command_keys_only_on_macos() {
+        let expected = |shortcut| cfg!(target_os = "macos").then_some(shortcut);
+        assert_eq!(
+            clipboard_shortcut('c', M::META_MASK),
+            expected(ClipboardShortcut::Copy)
+        );
+        assert_eq!(
+            clipboard_shortcut('v', M::META_MASK),
+            expected(ClipboardShortcut::Paste)
+        );
+        assert_eq!(
+            clipboard_shortcut('a', M::META_MASK),
+            expected(ClipboardShortcut::SelectAll)
+        );
+        // ⌘⌥C and ⌃⌘C are not the copy shortcut.
+        assert_eq!(clipboard_shortcut('c', M::META_MASK | M::ALT_MASK), None);
+        assert_eq!(
+            clipboard_shortcut('c', M::META_MASK | M::CONTROL_MASK),
+            None
+        );
+        assert_eq!(clipboard_shortcut('x', M::META_MASK), None);
     }
 }
