@@ -79,7 +79,12 @@ fn cli_command(args: &[&str], config_dir: &std::path::Path) -> Command {
         .env(
             "DBUS_SESSION_BUS_ADDRESS",
             format!("unix:path={}", home.join("no-session-bus").display()),
-        );
+        )
+        // A `RUST_LOG` left in the developer's shell overrides `-v`/`-q` and
+        // turns on log lines the tests assert are absent (a release run in a
+        // terminal that had `RUST_LOG=rustconn=debug` exported failed
+        // `export_sums_up_what_it_skipped`).
+        .env_remove("RUST_LOG");
     cmd
 }
 
