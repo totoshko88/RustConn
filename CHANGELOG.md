@@ -26,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ||||||| 6ddd8f34
 - **macOS: the interface language works when started from the Dock or Finder, and a language picked in Settings applies** — on macOS the GNU gettext RustConn links (1.0) takes the message language from `LANG` alone: it ignores `LANGUAGE`, `LC_MESSAGES` and `LC_ALL` whenever `LANG` names a locale. LaunchServices starts an app with `LANG=C.UTF-8` (seen on macOS 27), so a Dock or Finder start was always English; and a language picked in Settings, applied through `LANGUAGE`, never took effect from anywhere. RustConn now replaces a missing or `C` `LANG` with the first of macOS's Preferred Languages (`it-IT` → `it_IT.UTF-8`), and on macOS applies a language picked in Settings through `LANG`. (`rustconn/src/i18n.rs`)
 
+||||||| 6ddd8f34
+- **macOS: "Open SFTP" no longer opens VLC** — on macOS the action handed the `sftp://` URI to `open`, which gives it to whatever app registers the `sftp` URL scheme. Finder does not, and on many Macs the only app that does is VLC, which streams media over SFTP, so the action started a video player. RustConn now asks LaunchServices first: a registered file-transfer client (Cyberduck, Transmit, ForkLift…) is used as before; otherwise FileZilla, which accepts an `sftp://` URL on its command line but registers no scheme, is started directly; with neither, a message says what to install or to turn on "SFTP via mc". (`rustconn/src/sftp_opener.rs`, `rustconn/src/window/edit_actions.rs`)
+
 ## [0.27.10] - 2026-12-15
 
 ### Added

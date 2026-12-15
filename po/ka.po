@@ -17306,6 +17306,10 @@ msgstr "კავშირების მმართველი"
 msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 
+#: rustconn/src/window/edit_actions.rs:2297
+msgid "No app is available to open SFTP. Install FileZilla or Cyberduck, or turn on \"SFTP via mc\" in Settings."
+msgstr "SFTP-ის გასახსნელი აპი არ არის. დააყენეთ FileZilla ან Cyberduck, ან მორგებაში ჩართეთ \"SFTP mc-ის საშუალებით\"."
+
 #~ msgid "Connection failed. Host unreachable."
 #~ msgstr "კავშირი ჩავარდა. ჰოსტი ხელმიუწვდომელია."
 

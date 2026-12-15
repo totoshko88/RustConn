@@ -108,18 +108,28 @@ rustconn-lock-sys = { path = "../rustconn-lock-sys", version = "0.27.10" }
 # WebKitGTK 6.0 bindings for embedded web browser (Linux only)
 webkit6 = { version = "0.6", optional = true }
 
-# The macOS "Preferred Languages" list, for a start from the Dock or Finder:
-# LaunchServices gives the process no LANG, and the gettext RustConn links reads
-# the message locale from the environment alone (see `i18n::adopt_macos_language`).
-# `NSLocale::preferredLanguages` and `NSArray::firstObject` are safe bindings, so
-# this needs no `-sys` crate. Same version and default-features choice as the
-# two AppKit `-sys` crates, so it adds no new package to the lock file.
+# macOS-only bindings, all safe (no `-sys` crate, no `unsafe`), at the same
+# versions and with the same default-features choice as the AppKit `-sys`
+# crates, so they add no new package to the lock file:
+# - `NSLocale`/`NSArray`: the "Preferred Languages" list, for a start from the
+#   Dock or Finder, where LaunchServices gives the process no usable LANG and
+#   the gettext RustConn links reads the message locale from the environment
+#   alone (see `i18n::adopt_macos_language`).
+# - `NSWorkspace`/`NSBundle`/`NSURL`: "Open SFTP" asks LaunchServices which app
+#   would open the `sftp://` URI before handing it to `open`, because on many
+#   Macs that app is VLC (see `sftp_opener`).
 [target.'cfg(target_os = "macos")'.dependencies]
+objc2-app-kit = { version = "0.3", default-features = false, features = [
+    "std",
+    "NSWorkspace",
+] }
 objc2-foundation = { version = "0.3", default-features = false, features = [
     "std",
     "NSArray",
+    "NSBundle",
     "NSLocale",
     "NSString",
+    "NSURL",
 ] }
 
 [features]

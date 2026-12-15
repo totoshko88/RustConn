@@ -5035,6 +5035,7 @@ dependencies = [
  "libadwaita",
  "muda",
  "nix",
+ "objc2-app-kit",
  "objc2-foundation",
  "proptest",
  "regex",

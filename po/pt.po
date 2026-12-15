@@ -17359,6 +17359,10 @@ msgstr "Gestor de ligações"
 msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;ligação;terminal;remoto;kubernetes;k8s;serial;sftp;"
 
+#: rustconn/src/window/edit_actions.rs:2297
+msgid "No app is available to open SFTP. Install FileZilla or Cyberduck, or turn on \"SFTP via mc\" in Settings."
+msgstr "Nenhuma aplicação disponível para abrir SFTP. Instale o FileZilla ou o Cyberduck, ou ative \"SFTP via mc\" nas Configurações."
+
 #~ msgid "Connection failed. Host unreachable."
 #~ msgstr "Ligação falhada. Anfitrião inacessível."
 
