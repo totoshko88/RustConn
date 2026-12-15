@@ -472,9 +472,18 @@ pub fn create_application() -> adw::Application {
     // before it runs, ever worked (issue #64). With no options registered and
     // this flag, GLib leaves the arguments alone and a second launch forwards
     // its command line to the running instance instead of only activating it.
+    //
+    // A launch on its own configuration directory (`--config-dir`,
+    // `RUSTCONN_CONFIG_DIR`) is another instance: forwarding it to the one
+    // running on the default directory would open the wrong connections.
+    let mut flags =
+        gio::ApplicationFlags::HANDLES_COMMAND_LINE | gio::ApplicationFlags::HANDLES_OPEN;
+    if rustconn_core::config::config_dir_override().is_some() {
+        flags |= gio::ApplicationFlags::NON_UNIQUE;
+    }
     let app = adw::Application::builder()
         .application_id(APP_ID)
-        .flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE | gio::ApplicationFlags::HANDLES_OPEN)
+        .flags(flags)
         .build();
 
     // Create shared tray manager (will be initialized in build_ui)

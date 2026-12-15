@@ -259,6 +259,40 @@ pub struct ConfigManager {
     marker_seen: std::sync::Arc<std::sync::Mutex<std::collections::BTreeSet<PathBuf>>>,
 }
 
+/// The configuration directory chosen for this process, if any.
+static CONFIG_DIR_OVERRIDE: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+
+/// Makes this process use `dir` as its RustConn configuration directory.
+///
+/// Meant for `--config-dir` at startup, before anything reads a configuration
+/// file. Returns `false` when a directory was already chosen; the first call
+/// wins, so a later one cannot move the directory under a running program.
+pub fn set_config_dir_override(dir: PathBuf) -> bool {
+    CONFIG_DIR_OVERRIDE.set(dir).is_ok()
+}
+
+/// The directory [`set_config_dir_override`] chose, else the non-empty
+/// `RUSTCONN_CONFIG_DIR` environment variable, else `None`.
+#[must_use]
+pub fn config_dir_override() -> Option<PathBuf> {
+    if let Some(dir) = CONFIG_DIR_OVERRIDE.get() {
+        return Some(dir.clone());
+    }
+    std::env::var_os("RUSTCONN_CONFIG_DIR")
+        .filter(|dir| !dir.is_empty())
+        .map(PathBuf::from)
+}
+
+/// The RustConn configuration directory: the override of
+/// [`config_dir_override`], else `<user config dir>/rustconn`.
+///
+/// Everything that keeps a file beside `config.toml` resolves its directory
+/// here, so a run with another directory does not write into the default one.
+#[must_use]
+pub fn rustconn_config_dir() -> Option<PathBuf> {
+    config_dir_override().or_else(|| dirs::config_dir().map(|dir| dir.join("rustconn")))
+}
+
 impl ConfigManager {
     /// File name of the application settings, for [`Self::quarantine_unreadable`].
     pub const SETTINGS_FILE_NAME: &str = CONFIG_FILE;
@@ -271,15 +305,16 @@ impl ConfigManager {
 
     /// Creates a new `ConfigManager` with the default configuration directory
     ///
-    /// The default directory is `~/.config/rustconn/`
+    /// The default directory is `~/.config/rustconn/`, unless
+    /// [`set_config_dir_override`] or the `RUSTCONN_CONFIG_DIR` environment
+    /// variable names another (see [`rustconn_config_dir`]).
     ///
     /// # Errors
     ///
     /// Returns an error if the home directory cannot be determined.
     pub fn new() -> ConfigResult<Self> {
-        let config_dir = dirs::config_dir()
-            .ok_or_else(|| ConfigError::NotFound(PathBuf::from("~/.config")))?
-            .join("rustconn");
+        let config_dir = rustconn_config_dir()
+            .ok_or_else(|| ConfigError::NotFound(PathBuf::from("~/.config")))?;
         Ok(Self {
             config_dir,
             dir_ensured: std::sync::Arc::new(AtomicBool::new(false)),

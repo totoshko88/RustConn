@@ -79,14 +79,7 @@ pub fn create_config_manager(config_path: Option<&Path>) -> Result<ConfigManager
         return Ok(ConfigManager::with_config_dir(path.to_path_buf()));
     }
 
-    if let Ok(env_dir) = std::env::var("RUSTCONN_CONFIG_DIR")
-        && !env_dir.is_empty()
-    {
-        return Ok(ConfigManager::with_config_dir(std::path::PathBuf::from(
-            env_dir,
-        )));
-    }
-
+    // `ConfigManager::new` honours `RUSTCONN_CONFIG_DIR` itself.
     ConfigManager::new().map_err(|e| CliError::Config(format!("Failed to initialize config: {e}")))
 }
 /// Creates a `TemplateManager` using the optional custom config directory.

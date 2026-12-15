@@ -20,7 +20,7 @@
 /// Returns `None` if the file is missing or unreadable, the `[ui]` table has no
 /// such key, or the value is empty.
 pub fn read_ui_string(key: &str) -> Option<String> {
-    let path = dirs::config_dir()?.join("rustconn").join("config.toml");
+    let path = rustconn_core::config::rustconn_config_dir()?.join("config.toml");
     let content = std::fs::read_to_string(path).ok()?;
     find_table_string(&content, "ui", key)
 }

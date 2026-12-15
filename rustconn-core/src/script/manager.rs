@@ -17,7 +17,7 @@ use crate::config::ConfigManager;
 /// callers (the terminal recorder) that have no `ConfigManager` at hand.
 #[must_use]
 pub fn scripts_dir() -> Option<PathBuf> {
-    dirs::config_dir().map(|dir| dir.join("rustconn").join("scripts"))
+    crate::config::rustconn_config_dir().map(|dir| dir.join("scripts"))
 }
 
 /// Errors produced by [`ScriptManager`].

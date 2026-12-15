@@ -41,6 +41,7 @@ rustconn --connect "My Server"          # Connect by name (case-insensitive)
 rustconn --connect 550e8400-...         # Connect by UUID
 rustconn --quick-connect                # Open the Quick Connect dialog
 rustconn --minimized                    # Start with the window minimised (autostart)
+rustconn --config-dir ~/rc-test         # Use another configuration directory (also RUSTCONN_CONFIG_DIR)
 rustconn file.rdp                       # Open and connect from an .rdp file
 rustconn file.vv                        # Open a virt-viewer .vv file
 rustconn telnet://192.0.2.10:32769      # Open a link in Quick Connect (also vnc://, rdp://)
@@ -49,6 +50,8 @@ rustconn --help                         # Print usage (also -h)
 ```
 
 These flags override the startup action configured in Settings. If RustConn is already running, `--shell`, `--connect`, `--quick-connect`, `--minimized`, files and links open in its window instead of starting a second instance; `--version`, `--help` and argument errors (a missing file, `--connect` without a name) still print in the terminal that ran the command, the errors with exit status 1.
+
+`--config-dir <DIR>` (or the `RUSTCONN_CONFIG_DIR` environment variable, the same one `rustconn-cli` reads) starts a separate instance on its own configuration directory: connections, groups, settings, scripts, custom themes and the RDP certificate store live there, and nothing is read from or written to `~/.config/rustconn/`. Such a launch never hands its arguments to a RustConn already running on the default directory. Only the configuration directory moves: logs, recordings and other data directories keep their usual places.
 
 A link opens Quick Connect with the protocol, host, port and user name filled in and connects only when you press **Connect**. The link forms, default ports and how to make RustConn the handler for them are in the User Guide's [Opening Links](USER_GUIDE.md#opening-links).
 
