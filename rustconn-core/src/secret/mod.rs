@@ -34,6 +34,7 @@ mod onepassword;
 mod pass;
 mod passbolt;
 pub mod passphrase_strength;
+pub mod plan;
 mod portable_encrypted_file;
 mod proton_pass;
 mod resolver;
@@ -100,6 +101,9 @@ pub use vault_identity::{VaultIdentity, merge_vault_identity, sanitize_domain, s
 // needs. Reach for the constant under `passphrase_strength::` if a caller ever
 // genuinely needs the number.
 pub use passphrase_strength::{PassphraseStrength, assess_passphrase};
+pub use plan::{
+    VaultKeyMigration, plan_vault_key_migration, select_backend_for_load, vault_key_changed_by_edit,
+};
 pub use portable_encrypted_file::{
     PORTABLE_STORE_FILE_NAME, PortableEncryptedFileBackend, PortableStoreSetup,
     change_portable_passphrase, delete_portable_passphrase_from_keyring,
