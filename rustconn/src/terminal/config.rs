@@ -263,6 +263,11 @@ fn setup_keyboard_shortcuts(terminal: &Terminal) {
     let controller = gtk4::EventControllerKey::new();
     let term = terminal.clone();
     controller.connect_key_pressed(move |_, key, keycode, state| {
+        // Every shortcut needs Ctrl or Command: skip the layout lookup for the
+        // plain keystrokes that make up nearly all terminal input.
+        if !state.intersects(gdk::ModifierType::CONTROL_MASK | gdk::ModifierType::META_MASK) {
+            return glib::Propagation::Proceed;
+        }
         let latin = crate::utils::latin_keyval(key, keycode);
         let Some(shortcut) = latin
             .to_unicode()
