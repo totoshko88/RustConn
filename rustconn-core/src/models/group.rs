@@ -56,6 +56,12 @@ pub struct ConnectionGroup {
     /// inheritance continues to its parent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kdbx_path_override: Option<PathBuf>,
+    /// Secret backend for this group's Vault credential and, by inheritance,
+    /// for every connection and subgroup beneath it that names none.
+    /// `None` (the default) adds no choice and inheritance continues to the
+    /// parent, then to Settings → Secrets.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub secret_backend: Option<uuid::Uuid>,
     /// Optional description/notes for the group
     #[serde(skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
@@ -177,6 +183,7 @@ impl ConnectionGroup {
             domain: None,
             password_source: None,
             kdbx_path_override: None,
+            secret_backend: None,
             description: None,
             icon: None,
             ssh_auth_method: None,
@@ -216,6 +223,7 @@ impl ConnectionGroup {
             domain: None,
             password_source: None,
             kdbx_path_override: None,
+            secret_backend: None,
             description: None,
             icon: None,
             ssh_auth_method: None,

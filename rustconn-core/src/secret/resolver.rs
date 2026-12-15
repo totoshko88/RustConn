@@ -75,6 +75,52 @@ pub fn resolve_group_kdbx_path_override(
     None
 }
 
+/// The backend profile a connection's Vault credential lives in.
+///
+/// The connection's own `secret_backend`, else the nearest ancestor group's.
+/// `None` means the default from Settings → Secrets.
+///
+/// Pass the result to [`SecretSettings::for_profile`] to get the settings the
+/// vault code should use for this connection.
+#[must_use]
+pub fn resolve_secret_backend(
+    connection: &Connection,
+    groups: &[ConnectionGroup],
+) -> Option<uuid::Uuid> {
+    connection
+        .secret_backend
+        .or_else(|| resolve_group_secret_backend(connection.group_id, groups))
+}
+
+/// The backend profile of a group.
+///
+/// Its own `secret_backend`, else the nearest ancestor's, else `None` (the
+/// default). Where a group's own Vault credential lives, and what an
+/// `Inherit` connection under it reads from.
+#[must_use]
+pub fn resolve_group_secret_backend(
+    group_id: Option<uuid::Uuid>,
+    groups: &[ConnectionGroup],
+) -> Option<uuid::Uuid> {
+    let mut current_group_id = group_id;
+    let mut visited = std::collections::HashSet::new();
+    while let Some(group_id) = current_group_id {
+        if !visited.insert(group_id) {
+            warn!(
+                group_id = %group_id,
+                "cycle detected in group hierarchy while resolving secret_backend"
+            );
+            break;
+        }
+        let group = groups.iter().find(|g| g.id == group_id)?;
+        if group.secret_backend.is_some() {
+            return group.secret_backend;
+        }
+        current_group_id = group.parent_id;
+    }
+    None
+}
+
 /// Resolves credentials for a connection based on configuration
 ///
 /// The resolver implements a fallback chain that tries multiple credential
@@ -1058,6 +1104,7 @@ mod tests {
 
     fn create_test_connection(name: &str, host: &str) -> Connection {
         Connection {
+            secret_backend: None,
             id: Uuid::new_v4(),
             name: name.to_string(),
             description: None,
@@ -1457,5 +1504,48 @@ mod debug_tests {
             !keyring.asked.load(std::sync::atomic::Ordering::SeqCst),
             "the system keyring must not answer for KeePass"
         );
+    }
+}
+
+#[cfg(test)]
+mod secret_backend_tests {
+    use super::{resolve_group_secret_backend, resolve_secret_backend};
+    use crate::models::{Connection, ConnectionGroup};
+
+    #[test]
+    fn a_connection_inherits_the_nearest_group_choice() {
+        let work = uuid::Uuid::new_v4();
+        let own = uuid::Uuid::new_v4();
+        let mut parent = ConnectionGroup::new("Work".into());
+        parent.secret_backend = Some(work);
+        let mut child = ConnectionGroup::new("Servers".into());
+        child.parent_id = Some(parent.id);
+        let child_id = child.id;
+        let groups = vec![parent, child];
+
+        let mut conn = Connection::new_ssh("db".into(), "db.example".into(), 22);
+        conn.group_id = Some(child_id);
+        assert_eq!(resolve_secret_backend(&conn, &groups), Some(work));
+        assert_eq!(
+            resolve_group_secret_backend(Some(child_id), &groups),
+            Some(work)
+        );
+
+        conn.secret_backend = Some(own);
+        assert_eq!(resolve_secret_backend(&conn, &groups), Some(own));
+
+        conn.secret_backend = None;
+        conn.group_id = None;
+        assert_eq!(resolve_secret_backend(&conn, &groups), None);
+    }
+
+    #[test]
+    fn a_group_cycle_ends_the_search() {
+        let mut a = ConnectionGroup::new("A".into());
+        let mut b = ConnectionGroup::new("B".into());
+        a.parent_id = Some(b.id);
+        b.parent_id = Some(a.id);
+        let groups = vec![a.clone(), b];
+        assert_eq!(resolve_group_secret_backend(Some(a.id), &groups), None);
     }
 }

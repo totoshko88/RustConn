@@ -4159,18 +4159,24 @@ pub fn collect_secret_settings(
     // collected settings.
     let kdbx_storage = storage_combo_value(&widgets.kdbx_storage_combo);
 
-    // The Bitwarden account fields are not shown on this page: carried over,
-    // so saving the page never drops them.
-    let (bitwarden_data_dir, bitwarden_server_url) = {
+    // Fields this page does not show: the backend profiles and the Bitwarden
+    // account fields. Carried over, so saving the page never drops them.
+    let (bitwarden_data_dir, bitwarden_server_url, default_profile_name, backend_profiles) = {
         let base = &settings.borrow().secrets;
         (
             base.bitwarden_data_dir.clone(),
             base.bitwarden_server_url.clone(),
+            base.default_profile_name.clone(),
+            base.backend_profiles.clone(),
         )
     };
+    let keyring_scope = settings.borrow().secrets.keyring_scope.clone();
     let mut collected = SecretSettings {
+        keyring_scope,
         bitwarden_data_dir,
         bitwarden_server_url,
+        default_profile_name,
+        backend_profiles,
         preferred_backend,
         enable_fallback: widgets.enable_fallback.is_active(),
         kdbx_path,
