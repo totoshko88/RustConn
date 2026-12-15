@@ -35,6 +35,52 @@ fn dialog_kdbx_path(
         .or_else(|| global.cloned())
 }
 
+/// What the Load and Test buttons read with: the settings of the backend
+/// profile the connection will use — the dialog's choice, else the selected
+/// group's — or, with no profile, the values the dialog was set up with.
+struct ProfileView {
+    secret_settings: rustconn_core::config::SecretSettings,
+    kdbx_enabled: bool,
+    kdbx_path: Option<std::path::PathBuf>,
+    kdbx_password: Option<secrecy::SecretString>,
+    kdbx_key_file: Option<std::path::PathBuf>,
+}
+
+#[allow(clippy::too_many_arguments)] // the dialog's setup values, one each
+fn profile_view(
+    picker: &crate::dialogs::backend_profiles::BackendPicker,
+    group_id: Option<uuid::Uuid>,
+    groups: &[rustconn_core::models::ConnectionGroup],
+    secret_settings: &rustconn_core::config::SecretSettings,
+    kdbx_enabled: bool,
+    kdbx_path: Option<&std::path::PathBuf>,
+    kdbx_password: Option<&secrecy::SecretString>,
+    kdbx_key_file: Option<&std::path::PathBuf>,
+) -> ProfileView {
+    let profile = picker
+        .selected()
+        .or_else(|| rustconn_core::secret::resolve_group_secret_backend(group_id, groups));
+    if let Some(found) =
+        profile.and_then(|id| secret_settings.backend_profiles.iter().find(|p| p.id == id))
+    {
+        let s = found.settings.clone();
+        return ProfileView {
+            kdbx_enabled: s.kdbx_enabled,
+            kdbx_path: s.kdbx_path.clone(),
+            kdbx_password: s.kdbx_password.clone(),
+            kdbx_key_file: s.kdbx_key_file.clone(),
+            secret_settings: s,
+        };
+    }
+    ProfileView {
+        secret_settings: secret_settings.clone(),
+        kdbx_enabled,
+        kdbx_path: kdbx_path.cloned(),
+        kdbx_password: kdbx_password.cloned(),
+        kdbx_key_file: kdbx_key_file.cloned(),
+    }
+}
+
 impl ConnectionDialog {
     /// Updates password row visibility based on password source
     /// Shows for: Vault(1)
@@ -163,7 +209,32 @@ impl ConnectionDialog {
         // Clone groups for use in closure
         let groups = Rc::new(groups);
 
+        let secret_backend_picker = self.secret_backend_picker.clone();
         self.password_load_button.connect_clicked(move |btn| {
+            // The backend profile the connection will use, read now: the
+            // choice and the group may have changed since the dialog opened.
+            let ProfileView {
+                secret_settings,
+                kdbx_enabled,
+                kdbx_path,
+                kdbx_password,
+                kdbx_key_file,
+            } = {
+                let group_id = groups_data
+                    .borrow()
+                    .get(group_dropdown.selected() as usize)
+                    .and_then(|(id, _)| *id);
+                profile_view(
+                    &secret_backend_picker,
+                    group_id,
+                    groups.as_slice(),
+                    &secret_settings,
+                    kdbx_enabled,
+                    kdbx_path.as_ref(),
+                    kdbx_password.as_ref(),
+                    kdbx_key_file.as_ref(),
+                )
+            };
             let selected = password_source_dropdown.selected();
 
             // Get connection name for lookup key
@@ -323,7 +394,6 @@ impl ConnectionDialog {
                     let window = window.clone();
                     let btn = btn.clone();
                     let state = state.clone();
-                    let kdbx_enabled = kdbx_enabled;
                     let selected_group_id = groups_data
                         .borrow()
                         .get(group_dropdown.selected() as usize)
@@ -566,7 +636,32 @@ impl ConnectionDialog {
         let kdbx_override_entry = self.kdbx_override_entry.clone();
         let groups = Rc::new(groups);
 
+        let secret_backend_picker = self.secret_backend_picker.clone();
         self.vault_test_button.connect_clicked(move |btn| {
+            // The backend profile the connection will use, read now: the
+            // choice and the group may have changed since the dialog opened.
+            let ProfileView {
+                secret_settings,
+                kdbx_enabled,
+                kdbx_path,
+                kdbx_password,
+                kdbx_key_file,
+            } = {
+                let group_id = groups_data
+                    .borrow()
+                    .get(group_dropdown.selected() as usize)
+                    .and_then(|(id, _)| *id);
+                profile_view(
+                    &secret_backend_picker,
+                    group_id,
+                    groups.as_slice(),
+                    &secret_settings,
+                    kdbx_enabled,
+                    kdbx_path.as_ref(),
+                    kdbx_password.as_ref(),
+                    kdbx_key_file.as_ref(),
+                )
+            };
             let selected = password_source_dropdown.selected();
             if selected != 1 {
                 // Only test for Vault source

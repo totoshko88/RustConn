@@ -1135,7 +1135,7 @@ pub fn rename_vault_credential(
 
 pub use rustconn_core::secret::{
     CredentialTransferItem, import_store_key, plan_credential_transfer, plan_vault_key_migration,
-    select_backend_for_load, transfer_keys_for_connection,
+    select_backend_for_load, transfer_key_for_group, transfer_keys_for_connection,
 };
 
 /// Whether an edit changes where a connection's credential lives: its key, or
@@ -1304,6 +1304,28 @@ pub fn rename_vault_credential_for_move(
     migrate_vault_credential_for_edit(settings, groups, groups, old_conn, new_conn)
 }
 
+/// Tells the user which passwords stayed in their old backend after a group
+/// changed backend: a failed move leaves the source untouched, so they are
+/// not lost, but those connections will not find them until moved by hand.
+fn report_unmoved_passwords(names: &[String]) {
+    use gtk4::prelude::*;
+    let Some(window) = gtk4::gio::Application::default()
+        .and_then(|app| app.downcast::<gtk4::Application>().ok())
+        .and_then(|app| app.active_window())
+    else {
+        tracing::warn!(?names, "No window to report passwords that were not moved");
+        return;
+    };
+    let count = u32::try_from(names.len()).unwrap_or(u32::MAX);
+    let body = crate::i18n::ni18n_f(
+        "The password of {} could not be moved to the group's new backend. It is still in the previous backend; save it again in the connection's dialog.",
+        "The passwords of {} could not be moved to the group's new backend. They are still in the previous backend; save them again in each connection's dialog.",
+        count,
+        &[&names.join(", ")],
+    );
+    crate::alert::show_error(&window, &crate::i18n::i18n("Passwords Not Moved"), &body);
+}
+
 /// Migrates all KeePass vault entries affected by a group rename or move.
 ///
 /// When a group is renamed or moved to a different parent, the hierarchical
@@ -1317,6 +1339,156 @@ pub fn rename_vault_credential_for_move(
 /// not change. Bitwarden, 1Password, Passbolt, pass and the encrypted file use
 /// flat `rustconn/{name}` keys and need no migration.
 pub fn migrate_vault_entries_on_group_change(
+    settings: &rustconn_core::config::AppSettings,
+    old_groups: &[rustconn_core::models::ConnectionGroup],
+    new_groups: &[rustconn_core::models::ConnectionGroup],
+    connections: &[rustconn_core::models::Connection],
+    changed_group_id: uuid::Uuid,
+) {
+    use rustconn_core::secret::{resolve_group_secret_backend, resolve_secret_backend};
+
+    // A change of backend profile — the group's own, or one it now inherits
+    // from a new parent — moves the passwords of the connections that follow
+    // it, and the group's own, to the new backend.
+    let crossing: Vec<rustconn_core::models::Connection> = connections
+        .iter()
+        .filter(|c| c.password_source == rustconn_core::models::PasswordSource::Vault)
+        .filter(|c| resolve_secret_backend(c, old_groups) != resolve_secret_backend(c, new_groups))
+        .cloned()
+        .collect();
+    let group_old = resolve_group_secret_backend(Some(changed_group_id), old_groups);
+    let group_new = resolve_group_secret_backend(Some(changed_group_id), new_groups);
+    let group_crossing = (group_old != group_new)
+        .then(|| {
+            let old = old_groups.iter().find(|g| g.id == changed_group_id)?;
+            let new = new_groups.iter().find(|g| g.id == changed_group_id)?;
+            (new.password_source == Some(rustconn_core::models::PasswordSource::Vault))
+                .then(|| (old.clone(), new.clone()))
+        })
+        .flatten();
+    if !crossing.is_empty() || group_crossing.is_some() {
+        let settings = settings.clone();
+        let old_groups = old_groups.to_vec();
+        let new_groups = new_groups.to_vec();
+        crate::utils::spawn_blocking_with_callback(
+            move || {
+                let mut failed: Vec<String> = Vec::new();
+                for conn in &crossing {
+                    let from = resolve_secret_backend(conn, &old_groups);
+                    let to = resolve_secret_backend(conn, &new_groups);
+                    if let Err(e) = transfer_between_profiles(
+                        &settings,
+                        &old_groups,
+                        &new_groups,
+                        conn,
+                        conn,
+                        from,
+                        to,
+                        true,
+                    ) {
+                        tracing::error!(connection = %conn.name, error = %e, "Could not move a password to the group's new backend");
+                        failed.push(conn.name.clone());
+                    }
+                }
+                if let Some((old, new)) = &group_crossing
+                    && let Err(e) = transfer_group_between_profiles(
+                        &settings,
+                        &old_groups,
+                        &new_groups,
+                        old,
+                        new,
+                        group_old,
+                        group_new,
+                    )
+                {
+                    tracing::error!(group = %new.name, error = %e, "Could not move the group's password to its new backend");
+                    failed.push(new.name.clone());
+                }
+                Ok::<Vec<String>, String>(failed)
+            },
+            |result: Result<Vec<String>, String>| {
+                if let Ok(failed) = result
+                    && !failed.is_empty()
+                {
+                    report_unmoved_passwords(&failed);
+                }
+            },
+        );
+    }
+
+    // Within a backend, a rename or a move changes the key the password is
+    // under: migrate each backend's connections with its own settings.
+    let mut profiles: Vec<Option<uuid::Uuid>> = vec![None];
+    for conn in connections {
+        let profile = resolve_secret_backend(conn, new_groups);
+        if !profiles.contains(&profile) {
+            profiles.push(profile);
+        }
+    }
+    for profile in profiles {
+        let staying: Vec<rustconn_core::models::Connection> = connections
+            .iter()
+            .filter(|c| {
+                resolve_secret_backend(c, new_groups) == profile
+                    && resolve_secret_backend(c, old_groups) == profile
+            })
+            .cloned()
+            .collect();
+        migrate_group_change_in_backend(
+            &settings_for_profile(settings, profile),
+            old_groups,
+            new_groups,
+            &staying,
+            changed_group_id,
+        );
+    }
+}
+
+/// Copies a group's own credential from one backend profile to another and
+/// removes the original once the copy is stored.
+fn transfer_group_between_profiles(
+    settings: &rustconn_core::config::AppSettings,
+    old_groups: &[rustconn_core::models::ConnectionGroup],
+    new_groups: &[rustconn_core::models::ConnectionGroup],
+    old_group: &rustconn_core::models::ConnectionGroup,
+    new_group: &rustconn_core::models::ConnectionGroup,
+    old_profile: Option<uuid::Uuid>,
+    new_profile: Option<uuid::Uuid>,
+) -> Result<(), String> {
+    let source_settings = settings_for_profile(settings, old_profile);
+    let destination_settings = settings_for_profile(settings, new_profile);
+    let source = select_backend_for_load(&source_settings.secrets);
+    let destination = select_backend_for_load(&destination_settings.secrets);
+    let item = CredentialTransferItem {
+        label: new_group.name.clone(),
+        source_keys: vec![transfer_key_for_group(old_groups, old_group, source)],
+        destination_key: transfer_key_for_group(new_groups, new_group, destination),
+        username: new_group.username.clone(),
+    };
+    let copied = crate::async_utils::with_runtime(|rt| {
+        let from = TransferPort::open(&source_settings, source, rt)
+            .map_err(|e| format!("cannot read from the old backend: {e}"))?;
+        let to = TransferPort::open(&destination_settings, destination, rt)
+            .map_err(|e| format!("cannot write to the new backend: {e}"))?;
+        match from.retrieve(&item, rt)? {
+            Some(creds) => to.store(&item, &creds, rt).map(|_| true),
+            None => Ok(false),
+        }
+    })
+    .and_then(|r| r)?;
+    if copied {
+        // The old copy is found through the old hierarchy, where the group
+        // still resolves to its old backend.
+        if let Err(e) = delete_group_vault_credential(settings, old_groups, old_group) {
+            tracing::warn!(error = %e, "Group credential copied to the new backend profile; the old copy could not be removed");
+        }
+    }
+    Ok(())
+}
+
+/// [`migrate_vault_entries_on_group_change`] within one backend: `settings`
+/// already narrowed to it, `connections` only those it holds.
+fn migrate_group_change_in_backend(
     settings: &rustconn_core::config::AppSettings,
     old_groups: &[rustconn_core::models::ConnectionGroup],
     new_groups: &[rustconn_core::models::ConnectionGroup],

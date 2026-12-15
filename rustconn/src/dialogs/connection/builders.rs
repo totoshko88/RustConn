@@ -323,6 +323,8 @@ pub(super) struct ConnectionDialogData<'a> {
     pub script_command_entry: &'a Entry,
     // Per-connection KeePass database override (issue #411)
     pub kdbx_override_entry: &'a adw::EntryRow,
+    // Credential backend profile for the Vault password
+    pub secret_backend_picker: &'a crate::dialogs::backend_profiles::BackendPicker,
     // Remote monitoring override field: Use global setting / Enabled / Disabled
     pub monitoring_combo: &'a adw::ComboRow,
     /// `MonitoringConfig` the dialog was populated from — carries the interval
@@ -708,6 +710,14 @@ impl ConnectionDialogData<'_> {
             let text = self.kdbx_override_entry.text();
             let trimmed = text.trim();
             (!trimmed.is_empty()).then(|| std::path::PathBuf::from(trimmed))
+        } else {
+            None
+        };
+
+        // Credential backend profile: like the database override, only for the
+        // Vault source, where the row is shown.
+        conn.secret_backend = if self.password_source_dropdown.selected() == 1 {
+            self.secret_backend_picker.selected()
         } else {
             None
         };

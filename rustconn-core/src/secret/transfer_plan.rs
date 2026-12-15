@@ -229,7 +229,8 @@ pub fn transfer_keys_for_connection(
 }
 
 /// Key a group's credential lives under in `backend_type`.
-fn transfer_key_for_group(
+#[must_use]
+pub fn transfer_key_for_group(
     groups: &[ConnectionGroup],
     group: &ConnectionGroup,
     backend_type: SecretBackendType,

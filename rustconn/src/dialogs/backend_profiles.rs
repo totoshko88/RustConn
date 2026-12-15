@@ -614,6 +614,86 @@ fn apply(parent: &impl IsA<gtk4::Widget>, state: &SharedAppState, settings: AppS
     true
 }
 
+/// The "Password Backend" row of the connection and group dialogs.
+///
+/// Its first choice is "no choice": the enclosing group's backend, else the
+/// default. The others are the profiles. Hidden while there are none, since
+/// there is then nothing to choose.
+#[derive(Clone)]
+pub struct BackendPicker {
+    pub row: adw::ComboRow,
+    ids: Rc<RefCell<Vec<Option<Uuid>>>>,
+    /// The choice to select once the row is filled, when a dialog is
+    /// populated first.
+    wanted: Rc<std::cell::Cell<Option<Uuid>>>,
+}
+
+impl BackendPicker {
+    #[must_use]
+    pub fn new() -> Self {
+        let row = adw::ComboRow::builder()
+            .title(i18n("Password Backend"))
+            .subtitle(i18n("Where the password is read from and saved to"))
+            .visible(false)
+            .build();
+        Self {
+            row,
+            ids: Rc::default(),
+            wanted: Rc::default(),
+        }
+    }
+
+    /// Lists the default backend and the profiles of `secrets`.
+    pub fn fill(&self, secrets: &SecretSettings) {
+        let mut labels = vec![i18n_f("Inherited ({})", &[&default_backend_label(secrets)])];
+        let mut ids = vec![None];
+        for profile in &secrets.backend_profiles {
+            labels.push(format!(
+                "{} — {}",
+                profile.name,
+                type_label(&profile.settings)
+            ));
+            ids.push(Some(profile.id));
+        }
+        let refs: Vec<&str> = labels.iter().map(String::as_str).collect();
+        self.row.set_model(Some(&gtk4::StringList::new(&refs)));
+        *self.ids.borrow_mut() = ids;
+        self.select(self.wanted.get());
+    }
+
+    /// Whether there is anything to choose.
+    #[must_use]
+    pub fn has_profiles(&self) -> bool {
+        self.ids.borrow().len() > 1
+    }
+
+    /// Selects the profile `id` (`None`: inherited). A profile that no longer
+    /// exists selects "inherited", which is what the resolver falls back to.
+    pub fn select(&self, id: Option<Uuid>) {
+        self.wanted.set(id);
+        let index = self
+            .ids
+            .borrow()
+            .iter()
+            .position(|candidate| *candidate == id)
+            .unwrap_or(0);
+        self.row.set_selected(u32::try_from(index).unwrap_or(0));
+    }
+
+    /// The chosen profile; `None` when inherited.
+    #[must_use]
+    pub fn selected(&self) -> Option<Uuid> {
+        let index = self.row.selected() as usize;
+        self.ids.borrow().get(index).copied().flatten()
+    }
+}
+
+impl Default for BackendPicker {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::sign_in_command;

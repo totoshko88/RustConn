@@ -78,6 +78,8 @@ pub(super) struct BasicTabWidgets {
     /// Per-connection KeePass database override (issue #411). Empty means
     /// "inherit from the group chain, then the global database".
     pub kdbx_override_entry: adw::EntryRow,
+    /// Which credential backend the Vault password lives in.
+    pub secret_backend_picker: crate::dialogs::backend_profiles::BackendPicker,
 }
 
 /// Creates the basic/general tab with all core connection fields.
@@ -417,6 +419,10 @@ pub(super) fn create_basic_tab() -> BasicTabWidgets {
         .build();
     crate::dialogs::widgets::add_kdbx_browse_suffix(&kdbx_override_entry);
     auth_group.add(&kdbx_override_entry);
+    // Filled, and shown with the password row, once the dialog knows the
+    // settings (`ConnectionDialog::new`).
+    let secret_backend_picker = crate::dialogs::backend_profiles::BackendPicker::new();
+    auth_group.add(&secret_backend_picker.row);
 
     vbox.append(&auth_group);
 
@@ -532,6 +538,7 @@ pub(super) fn create_basic_tab() -> BasicTabWidgets {
         script_test_button,
         script_row,
         kdbx_override_entry,
+        secret_backend_picker,
     }
 }
 
