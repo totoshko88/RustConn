@@ -878,13 +878,6 @@ impl BitwardenBackend {
         self
     }
 
-    /// Sets the folder name for storing RustConn entries
-    #[must_use]
-    pub fn with_folder_name(mut self, name: impl Into<String>) -> Self {
-        self.folder_name = name.into();
-        self
-    }
-
     /// Puts the backend in read-only mode, where `store` and `delete` are
     /// refused with [`SecretError::ReadOnly`] and the vault is never mutated.
     #[must_use]
@@ -917,11 +910,6 @@ impl BitwardenBackend {
     /// Sets the session key
     pub fn set_session_key(&mut self, key: SecretString) {
         self.session_key = Some(key);
-    }
-
-    /// Clears the session key
-    pub fn clear_session(&mut self) {
-        self.session_key = None;
     }
 
     /// Builds command with session key if available.
