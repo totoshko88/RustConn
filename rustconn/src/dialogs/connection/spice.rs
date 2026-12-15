@@ -165,11 +165,16 @@ pub(super) fn create_spice_options() -> (
         .build();
     features_group.add(&usb_check);
 
+    // The external viewer (remote-viewer) takes none of these three settings.
+    // The stored values stay, so a saved connection still round-trips.
+    let not_used = i18n("Not used by the external viewer (remote-viewer)");
+
     // Clipboard sharing
     let clipboard_check = adw::SwitchRow::builder()
         .title(i18n("Clipboard Sharing"))
-        .subtitle(i18n("Synchronize clipboard with remote"))
+        .subtitle(not_used.as_str())
         .active(true)
+        .sensitive(false)
         .build();
     features_group.add(&clipboard_check);
 
@@ -189,7 +194,8 @@ pub(super) fn create_spice_options() -> (
 
     let compression_row = adw::ActionRow::builder()
         .title(i18n("Image Compression"))
-        .subtitle(i18n("Algorithm for image data"))
+        .subtitle(not_used.as_str())
+        .sensitive(false)
         .build();
     compression_row.add_suffix(&compression_dropdown);
     features_group.add(&compression_row);
@@ -212,8 +218,9 @@ pub(super) fn create_spice_options() -> (
     // Show local cursor
     let show_local_cursor_check = adw::SwitchRow::builder()
         .title(i18n("Show Local Cursor"))
-        .subtitle(i18n("Hide to avoid double cursor in embedded mode"))
+        .subtitle(not_used.as_str())
         .active(true)
+        .sensitive(false)
         .build();
     features_group.add(&show_local_cursor_check);
 

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.27.11\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 18:55+0200\n"
+"POT-Creation-Date: 2026-12-15 19:01+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1573,7 +1573,7 @@ msgstr ""
 #: rustconn/src/dialogs/connection/dialog/build.rs:603
 #: rustconn/src/dialogs/connection/dialog/build.rs:605
 #: rustconn/src/dialogs/connection/rdp.rs:834
-#: rustconn/src/dialogs/connection/spice.rs:337
+#: rustconn/src/dialogs/connection/spice.rs:344
 #: rustconn/src/dialogs/connection/ssh.rs:668
 #: rustconn/src/dialogs/connection/vnc.rs:413
 #: rustconn/src/dialogs/connection/winrm.rs:45
@@ -1944,7 +1944,7 @@ msgid "Tunnel VNC through an SSH connection"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/dialog/populate.rs:1650
-#: rustconn/src/dialogs/connection/spice.rs:352
+#: rustconn/src/dialogs/connection/spice.rs:359
 msgid "Tunnel SPICE through an SSH connection"
 msgstr ""
 
@@ -2306,7 +2306,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection/general_tab.rs:157
 #: rustconn/src/dialogs/connection/rdp.rs:831
-#: rustconn/src/dialogs/connection/spice.rs:300
+#: rustconn/src/dialogs/connection/spice.rs:307
 #: rustconn/src/dialogs/connection/ssh.rs:659
 #: rustconn/src/dialogs/connection/telnet.rs:36
 #: rustconn/src/dialogs/connection/vnc.rs:410
@@ -2978,7 +2978,7 @@ msgid ""
 msgstr ""
 
 #: rustconn/src/dialogs/connection/rdp.rs:476
-#: rustconn/src/dialogs/connection/spice.rs:170
+#: rustconn/src/dialogs/connection/spice.rs:174
 #: rustconn/src/dialogs/connection/vnc.rs:329
 #: rustconn/src/dialogs/template.rs:1221 rustconn/src/dialogs/template.rs:1358
 msgid "Clipboard Sharing"
@@ -2989,13 +2989,12 @@ msgid "Which way the clipboard synchronises with the remote"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/rdp.rs:485
-#: rustconn/src/dialogs/connection/spice.rs:214
+#: rustconn/src/dialogs/connection/spice.rs:220
 #: rustconn/src/dialogs/connection/vnc.rs:337
 msgid "Show Local Cursor"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/rdp.rs:486
-#: rustconn/src/dialogs/connection/spice.rs:215
 #: rustconn/src/dialogs/connection/vnc.rs:338
 msgid "Hide to avoid double cursor in embedded mode"
 msgstr ""
@@ -3241,8 +3240,8 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection/rdp.rs:844
 #: rustconn/src/dialogs/connection/rdp.rs:847
-#: rustconn/src/dialogs/connection/spice.rs:348
-#: rustconn/src/dialogs/connection/spice.rs:351
+#: rustconn/src/dialogs/connection/spice.rs:355
+#: rustconn/src/dialogs/connection/spice.rs:358
 #: rustconn/src/dialogs/connection/ssh.rs:678
 #: rustconn/src/dialogs/connection/ssh.rs:681
 #: rustconn/src/dialogs/connection/vnc.rs:423
@@ -3267,27 +3266,27 @@ msgid "Connection broker routing value (loadbalanceinfo) from an .rdp file"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/rdp.rs:872
-#: rustconn/src/dialogs/connection/spice.rs:238
+#: rustconn/src/dialogs/connection/spice.rs:245
 msgid "Shared Folders"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/rdp.rs:873
-#: rustconn/src/dialogs/connection/spice.rs:239
+#: rustconn/src/dialogs/connection/spice.rs:246
 msgid "Local folders accessible from remote session"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/rdp.rs:881
-#: rustconn/src/dialogs/connection/spice.rs:247
+#: rustconn/src/dialogs/connection/spice.rs:254
 msgid "No shared folders"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/rdp.rs:897
-#: rustconn/src/dialogs/connection/spice.rs:263
+#: rustconn/src/dialogs/connection/spice.rs:270
 msgid "Add"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/rdp.rs:901
-#: rustconn/src/dialogs/connection/spice.rs:267
+#: rustconn/src/dialogs/connection/spice.rs:274
 #: rustconn/src/dialogs/flatpak_components.rs:119
 #: rustconn/src/dialogs/flatpak_components.rs:366
 #: rustconn/src/dialogs/flatpak_components.rs:402
@@ -3670,70 +3669,65 @@ msgstr ""
 msgid "Forward USB devices to remote"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/spice.rs:171
-#: rustconn/src/dialogs/connection/vnc.rs:330
-msgid "Synchronize clipboard with remote"
+#: rustconn/src/dialogs/connection/spice.rs:170
+msgid "Not used by the external viewer (remote-viewer)"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/spice.rs:178
+#: rustconn/src/dialogs/connection/spice.rs:183
 #: rustconn/src/dialogs/connection/vnc.rs:134
 #: rustconn/src/dialogs/snippet.rs:237 rustconn/src/dialogs/template.rs:1373
 #: rustconn/src/embedded_rdp/mod.rs:483
 msgid "Auto"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/spice.rs:179 rustconn/src/dialogs/mod.rs:31
+#: rustconn/src/dialogs/connection/spice.rs:184 rustconn/src/dialogs/mod.rs:31
 #: rustconn/src/dialogs/settings/terminal_tab.rs:279
 #: rustconn/src/dialogs/settings/terminal_tab.rs:312
 #: rustconn/src/dialogs/template.rs:1374 rustconn/src/i18n_markers.rs:135
 msgid "Off"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/spice.rs:191
+#: rustconn/src/dialogs/connection/spice.rs:196
 #: rustconn/src/dialogs/template.rs:1386
 msgid "Image Compression"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/spice.rs:192
-msgid "Algorithm for image data"
-msgstr ""
-
-#: rustconn/src/dialogs/connection/spice.rs:201
+#: rustconn/src/dialogs/connection/spice.rs:207
 msgid "http://proxy:3128"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/spice.rs:204
+#: rustconn/src/dialogs/connection/spice.rs:210
 msgid "SPICE Proxy"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/spice.rs:206
+#: rustconn/src/dialogs/connection/spice.rs:212
 msgid "Proxy URL for tunnelled connections (e.g. Proxmox VE)"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/spice.rs:305
+#: rustconn/src/dialogs/connection/spice.rs:312
 msgid "Unix Socket"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/spice.rs:306
+#: rustconn/src/dialogs/connection/spice.rs:313
 msgid "Connect via local unix socket instead of network"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/spice.rs:321
-#: rustconn/src/dialogs/connection/spice.rs:324
+#: rustconn/src/dialogs/connection/spice.rs:328
+#: rustconn/src/dialogs/connection/spice.rs:331
 msgid "Browse for unix socket file"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/spice.rs:330
+#: rustconn/src/dialogs/connection/spice.rs:337
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:163
 msgid "Socket Path"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/spice.rs:331
+#: rustconn/src/dialogs/connection/spice.rs:338
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:164
 msgid "Path to SPICE unix socket file"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/spice.rs:370
+#: rustconn/src/dialogs/connection/spice.rs:377
 msgid "Select SPICE Unix Socket"
 msgstr ""
 
@@ -4317,6 +4311,10 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection/vnc.rs:322
 msgid "Fit remote desktop to window size"
+msgstr ""
+
+#: rustconn/src/dialogs/connection/vnc.rs:330
+msgid "Synchronize clipboard with remote"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/vnc.rs:358
