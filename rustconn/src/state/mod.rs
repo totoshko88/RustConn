@@ -29,7 +29,7 @@ use rustconn_core::workspace::WorkspaceProfileManager;
 use secrecy::SecretString;
 use uuid::Uuid;
 
-use startup_secrets::{KEYRING_WAIT, KeyringGate, KeyringJobs, StartupSnapshot};
+use startup_secrets::{KEYRING_WAIT, KeyringGate, StartupKeyringJobs, StartupSnapshot};
 
 /// Internal clipboard for connection copy/paste operations
 ///
@@ -272,7 +272,7 @@ pub struct AppState {
     kdbx_keyring_failed: bool,
     /// Keyring reads still to do after the window is shown; taken once by
     /// [`Self::take_startup_keyring_jobs`].
-    keyring_jobs: KeyringJobs,
+    keyring_jobs: StartupKeyringJobs,
     /// Opens when those reads are over (already open when none were needed).
     keyring_gate: Arc<KeyringGate>,
     /// What startup found wrong with the config files, if anything. Taken once
@@ -350,6 +350,43 @@ impl CredentialResolutionContext {
                 "startup keyring reads did not finish in time; resolving without them"
             ),
         }
+        self
+    }
+
+    /// Narrows the context to the backend profile the connection's
+    /// credential lives in (its own, else its group chain's).
+    ///
+    /// The resolver below reads the store to query and every backend option
+    /// from `secret_settings`, so handing it the profile's settings — and a
+    /// manager and KeePass fields built from them — is all a profile needs. A
+    /// connection on the default backend, or naming a profile that does not
+    /// exist here, keeps the context as it is.
+    fn for_connection_profile(mut self) -> Self {
+        let Some(profile) =
+            rustconn_core::secret::resolve_secret_backend(&self.connection, &self.groups)
+        else {
+            return self;
+        };
+        if !self
+            .secret_settings
+            .backend_profiles
+            .iter()
+            .any(|p| p.id == profile)
+        {
+            tracing::warn!(
+                %profile,
+                connection = %self.connection.name,
+                "backend profile not configured on this computer; using the default backend"
+            );
+            return self;
+        }
+        let settings = self.secret_settings.for_profile(Some(profile)).clone();
+        self.kdbx_enabled = settings.kdbx_enabled;
+        self.kdbx_path.clone_from(&settings.kdbx_path);
+        self.kdbx_password.clone_from(&settings.kdbx_password);
+        self.kdbx_key_file.clone_from(&settings.kdbx_key_file);
+        self.secret_manager = SecretManager::build_from_settings(&settings);
+        self.secret_settings = settings;
         self
     }
 
@@ -480,9 +517,13 @@ impl AppState {
             }
         }
 
+        // Backend profiles: restore their encrypted secrets too. Their keyring
+        // secrets are read with the default backend's, below.
+        settings.secrets.decrypt_profile_secrets();
+
         // What the keyring still has to supply. Read after the window is shown;
         // until then the gate is closed and credential lookups wait for it.
-        let keyring_jobs = KeyringJobs::for_settings(&settings.secrets);
+        let keyring_jobs = StartupKeyringJobs::for_settings(&settings.secrets);
         let keyring_gate: Arc<KeyringGate> = Arc::new(if keyring_jobs.any() {
             StartupGate::pending()
         } else {
@@ -1374,6 +1415,7 @@ impl AppState {
         use rustconn_core::sync::CredentialResolutionResult;
         use secrecy::ExposeSecret;
 
+        let ctx = ctx.for_connection_profile();
         let connection = &ctx.connection;
         let groups = &ctx.groups;
         let kdbx_enabled = ctx.kdbx_enabled;
@@ -2149,7 +2191,7 @@ impl AppState {
     }
 
     /// Takes the keyring reads startup still has to do, once.
-    pub fn take_startup_keyring_jobs(&mut self) -> KeyringJobs {
+    pub fn take_startup_keyring_jobs(&mut self) -> StartupKeyringJobs {
         std::mem::take(&mut self.keyring_jobs)
     }
 
@@ -2346,6 +2388,10 @@ impl AppState {
         // and the runtime passphrase is excluded from that comparison.
         let newly_unlocked = self.settings.secrets.portable_passphrase.is_none()
             && settings.secrets.portable_passphrase.is_some();
+        // The same for each backend profile.
+        settings
+            .secrets
+            .restore_runtime_secrets(&self.settings.secrets);
 
         // Runtime-only secret restoration happens *before* the rebuild below,
         // not after. `rebuild_from_settings` hands the portable passphrase to the
