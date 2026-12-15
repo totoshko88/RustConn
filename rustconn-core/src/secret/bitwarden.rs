@@ -2038,8 +2038,13 @@ impl BitwardenBackend {
     /// Returns `SecretError` if the vault is locked or the CLI fails.
     pub async fn list_login_entries(&self) -> SecretResult<Vec<VaultEntrySummary>> {
         let _ = self.sync_if_due().await;
-        let output = self.run_command(&["list", "items"]).await?;
-        entry_summaries(&output, &self.organization_names().await)
+        // Two `bw` processes side by side: each pays its own start and vault
+        // load, so running them one after the other doubled the wait.
+        let (items, organizations) = tokio::join!(
+            self.run_command(&["list", "items"]),
+            self.organization_names()
+        );
+        entry_summaries(&items?, &organizations)
     }
 
     /// The account's organizations by id, for labelling entries. Empty when
@@ -2071,9 +2076,11 @@ impl BitwardenBackend {
     /// Returns `SecretError` if the vault is locked or the CLI fails.
     pub async fn list_save_locations(&self) -> SecretResult<Vec<SaveLocation>> {
         let _ = self.sync_if_due().await;
-        let organizations = self.organization_names().await;
-        let output = self.run_command(&["list", "collections"]).await?;
-        save_locations(&output, &organizations)
+        let (collections, organizations) = tokio::join!(
+            self.run_command(&["list", "collections"]),
+            self.organization_names()
+        );
+        save_locations(&collections?, &organizations)
     }
 
     /// The credentials of the entry with Bitwarden id `id`, which the user
