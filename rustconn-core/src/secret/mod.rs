@@ -20,7 +20,6 @@ mod detection;
 mod edit_plan;
 mod encrypted_file;
 pub mod hierarchy;
-mod kdbx;
 mod kdbx_backend;
 mod kdbx_keyring;
 mod kdbx_move;
@@ -71,7 +70,6 @@ pub use encrypted_file::{EncryptedFileBackend, default_encrypted_store_path};
 pub use hierarchy::{
     GROUPS_SUBFOLDER, GroupCreationResult, KEEPASS_ROOT_GROUP, KeePassHierarchy, PATH_SEPARATOR,
 };
-pub use kdbx::KdbxExporter;
 pub use kdbx_backend::KdbxBackend;
 pub use kdbx_keyring::{
     delete_kdbx_password_from_keyring, get_kdbx_password_from_keyring,

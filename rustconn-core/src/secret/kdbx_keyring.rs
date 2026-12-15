@@ -1,7 +1,7 @@
 //! System-keyring storage for the KDBX database password.
 //!
 //! The KDBX (KeePass-compatible) backend reads and writes its `.kdbx` database
-//! directly (see [`super::kdbx`]); the database's own unlock password can be
+//! directly (see [`super::kdbx_backend`]); the database's own unlock password can be
 //! cached in the OS keyring (GNOME Keyring / KDE Wallet / macOS Keychain) so the
 //! user is not prompted on every launch. These helpers wrap that single entry.
 
