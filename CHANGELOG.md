@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **Monitoring bar tooltips no longer close as soon as they open** — hovering Disk (or RAM, load, system info) during an SSH session showed the tooltip for a moment and then hid it. Every metrics poll set the sections' tooltip text again, and each change makes GTK re-run its tooltip query from the pointer position, which on macOS can land on another widget and close the open tooltip. The text is now kept per section and given to GTK from `query-tooltip`, so a poll no longer disturbs an open tooltip. (`rustconn/src/monitoring.rs`)
+- **Disk tooltip lists disks, not container mounts** — on a Kubernetes or Docker host `df` reports dozens of overlay root filesystems, `shm` mounts and pod-volume tmpfs, which made the Disk tooltip taller than the screen. Those mounts (filesystem `overlay`/`shm`/`nsfs`, anything under `/run/` except `/run/media/`, and the kubelet, Docker, containers and Rancher state directories) are no longer listed, and the tooltip shows at most 12 mount points with a count of the rest. (`rustconn-core/src/monitoring/parser.rs`, `rustconn/src/monitoring.rs`)
 
 ## [0.27.10] - 2026-12-15
 

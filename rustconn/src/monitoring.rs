@@ -294,12 +294,20 @@ impl MonitoringBar {
         self.disk_label.set_label(&format!("{root_disk_pct:.0}%"));
 
         if metrics.disks.len() > 1 {
+            // A tooltip taller than the space above and below the bar is
+            // placed over the pointer and closes at once.
+            const MAX_TOOLTIP_DISKS: usize = 12;
             let mut tooltip_lines: Vec<String> = Vec::new();
-            for d in &metrics.disks {
+            for d in metrics.disks.iter().take(MAX_TOOLTIP_DISKS) {
                 let pct = d.percent();
                 let used = format_kib(d.used_kib);
                 let total = format_kib(d.total_kib);
                 tooltip_lines.push(format!("{}: {used}/{total} ({pct:.0}%)", d.mount_point));
+            }
+            if let Some(hidden) = metrics.disks.len().checked_sub(MAX_TOOLTIP_DISKS)
+                && hidden > 0
+            {
+                tooltip_lines.push(format!("… (+{hidden})"));
             }
             self.disk_tooltip.set(Some(tooltip_lines.join("\n")));
         } else {
