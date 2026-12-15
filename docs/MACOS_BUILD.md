@@ -367,22 +367,22 @@ curl -sSL -o "$(brew --cache jeffreywildman/virt-manager/virt-viewer)" \
 brew install jeffreywildman/virt-manager/virt-viewer
 ```
 
-### Sluggish Interface Inside a macOS Virtual Machine
+### Sluggish Interface and the Cairo Renderer
 
-Apple's paravirtualised GPU gives a macOS guest Metal but no accelerated OpenGL, and Homebrew builds `gtk4` with `-Dvulkan=disabled`. GSK's GL renderer therefore falls back to software inside a guest, which shows up as input lag, late frames and stuttering scroll while a core sits busy ([#274](https://github.com/totoshko88/RustConn/issues/274)).
+GTK draws through OpenGL on macOS, and on Apple Silicon OpenGL is a translation layer over Metal: every texture GSK updates (the glyph cache while a terminal scrolls, an RDP or VNC frame) goes through `glTexSubImage2D`, and the driver re-tiles that region on the CPU. A profile of a terminal printing at full speed on an M1 Pro had 45% of the GTK thread in rendering and 27% in that re-tiling alone, against 4% in VTE; the result is late frames and stuttering scroll. Inside a virtual machine it is worse, because Apple's paravirtualised GPU offers no accelerated OpenGL at all ([#274](https://github.com/totoshko88/RustConn/issues/274)). Homebrew builds `gtk4` with `-Dvulkan=disabled`, so there is no Vulkan-over-Metal path either.
 
-RustConn detects this itself: on macOS the automatic renderer choice asks `sysctl -n kern.hv_vmm_present` and switches to the Cairo renderer when the answer is `1`. The log line naming the choice appears at `info` level:
+RustConn therefore uses the Cairo renderer on macOS when **Rendering** is on Automatic. The log line naming the choice appears at `info` level:
 
 ```
-Selected GSK renderer renderer="cairo" reason="guest VM: paravirtualised GPU has no accelerated OpenGL (#274)"
+Selected GSK renderer renderer="cairo" reason="macOS: GTK's OpenGL runs over Metal and re-tiles every texture upload on the CPU"
 ```
 
-To check what the guest actually offers, and to confirm the diagnosis on a machine that behaves differently:
+To compare the two renderers on your own machine:
 
 ```bash
-sysctl -n kern.hv_vmm_present          # 1 in a guest, 0 on bare metal
 GSK_RENDERER=help rustconn             # which renderers this GTK build has
-GDK_DEBUG=opengl rustconn              # which GL renderer the guest hands out
+GSK_RENDERER=gl rustconn               # GPU renderer for this run only
+GDK_DEBUG=frames rustconn              # frame clock timings on stderr
 ```
 
 `Settings ▸ Interface ▸ Rendering` overrides the automatic choice in either direction, and an explicit `GSK_RENDERER` in the environment overrides both. Note that `GDK_SCALE` is an X11-only variable — the macOS backend takes its scale factor from `NSWindow.backingScaleFactor`, so setting it in a wrapper script does nothing.
@@ -396,7 +396,7 @@ All macOS-specific Rust paths are target-gated. Key areas are:
 | `rustconn-pty-sys/` | Isolated PTY and controlling-terminal FFI |
 | `rustconn-dock-sys/` | Dock tile image for a launch with no `.app` behind it |
 | `rustconn-lock-sys/` | Screen-lock and sleep notifications, on which RustConn removes the SSH keys it added to the agent |
-| `rustconn/src/renderer.rs` | GSK renderer choice, Cairo inside a macOS guest VM |
+| `rustconn/src/renderer.rs` | GSK renderer choice, Cairo on macOS |
 | `rustconn-core/src/secret/macos_keychain.rs` | Security.framework secret backend |
 | `rustconn-core/src/secret/keyring.rs` | Native auxiliary Keychain delegation on macOS |
 | `rustconn-core/src/cli_download/` | Homebrew and application search paths |

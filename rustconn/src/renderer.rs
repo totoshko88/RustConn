@@ -17,10 +17,15 @@
 //!   ([#85](https://github.com/totoshko88/RustConn/issues/85)). This was the
 //!   original reason the fallback exists; it used to be applied by re-execing
 //!   the process with the variable set.
-//! * **macOS guests under a hypervisor.** Apple's paravirtualised GPU gives the
-//!   guest Metal but no accelerated OpenGL, so GSK's GL renderer ends up on a
-//!   software path that is both slower than Cairo and CPU-hungry: input lag,
-//!   late frames, stuttering scroll
+//! * **macOS.** GTK draws through OpenGL there, and on Apple Silicon OpenGL is
+//!   a translation layer over Metal. Every texture update GSK makes —
+//!   the glyph cache while a terminal scrolls, a session frame — goes through
+//!   `glTexSubImage2D`, which the driver answers by re-tiling the region on the
+//!   CPU. A profile of a terminal printing at full speed on an M1 Pro had 45% of
+//!   the GTK thread in `gsk_renderer_render`, 27% in that re-tiling alone, and
+//!   4% in VTE itself; Cairo drew the same output with steadier frame times and
+//!   less CPU. Inside a guest VM it is worse still, because the paravirtualised
+//!   GPU has no accelerated OpenGL at all
 //!   ([#274](https://github.com/totoshko88/RustConn/issues/274)). Homebrew's
 //!   `gtk4` is built with `-Dvulkan=disabled`, so Cairo is the only alternative
 //!   there — there is no Vulkan-over-Metal path to fall back to.
@@ -44,8 +49,8 @@ const SOFTWARE_RENDERER: &str = "cairo";
 enum SoftwareReason {
     /// X11 session whose compositor paints GTK4 popovers blank until hovered.
     X11Popovers,
-    /// Guest OS whose virtual GPU has no accelerated OpenGL.
-    HypervisorGuest,
+    /// macOS, where GTK's OpenGL runs on Apple's translation layer over Metal.
+    MacosOpenGl,
 }
 
 impl SoftwareReason {
@@ -53,8 +58,8 @@ impl SoftwareReason {
     const fn as_log_reason(self) -> &'static str {
         match self {
             Self::X11Popovers => "X11 session: GTK4 GPU renderer paints popovers blank (#85)",
-            Self::HypervisorGuest => {
-                "guest VM: paravirtualised GPU has no accelerated OpenGL (#274)"
+            Self::MacosOpenGl => {
+                "macOS: GTK's OpenGL runs over Metal and re-tiles every texture upload on the CPU"
             }
         }
     }
@@ -67,19 +72,16 @@ impl SoftwareReason {
 /// the test suite cannot produce.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Probe {
-    /// `Some(true)` if the OS reports a hypervisor above us, `Some(false)` if it
-    /// reports none, `None` if the question could not be asked on this platform.
-    hypervisor: Option<bool>,
+    /// GTK is on its Quartz backend, drawing through Apple's OpenGL.
+    macos: bool,
     /// A session GTK will drive through X11: `DISPLAY` set, `WAYLAND_DISPLAY` not.
     x11_session: bool,
 }
 
 /// Decides whether the automatic setting should force software rendering.
 const fn decide(probe: Probe) -> Option<SoftwareReason> {
-    // Checked first: inside a guest the GPU path is slow whatever the session
-    // type, whereas the X11 answer is about one specific painting bug.
-    if matches!(probe.hypervisor, Some(true)) {
-        return Some(SoftwareReason::HypervisorGuest);
+    if probe.macos {
+        return Some(SoftwareReason::MacosOpenGl);
     }
     if probe.x11_session {
         return Some(SoftwareReason::X11Popovers);
@@ -186,7 +188,7 @@ fn read_renderer_preference() -> RendererPreference {
 /// Gathers the facts [`decide`] works from, for this platform.
 fn probe_environment() -> Probe {
     Probe {
-        hypervisor: hypervisor_present(),
+        macos: cfg!(target_os = "macos"),
         // On macOS GTK uses the Quartz backend, so `DISPLAY` — which XQuartz
         // sets for the SSH askpass helper (#161) — says nothing about how GTK
         // will paint. The X11 heuristic applies to the platforms where GTK
@@ -197,70 +199,20 @@ fn probe_environment() -> Probe {
     }
 }
 
-/// Asks the OS whether a hypervisor is running above us.
-///
-/// Only macOS is asked. On Linux the X11 heuristic already covers the
-/// virtualised case that matters (a VM without a GPU driver ends up on llvmpipe,
-/// and llvmpipe under the GPU renderer is a different, better-behaved tradeoff
-/// than Apple's software OpenGL), and adding a second probe there would change
-/// the renderer for every Wayland VM user without a report asking for it.
-#[cfg(target_os = "macos")]
-fn hypervisor_present() -> Option<bool> {
-    // `kern.hv_vmm_present` is Darwin's own answer to "am I a guest": 1 under a
-    // hypervisor, 0 on bare metal. Absolute path because `PATH` at this point is
-    // whatever launched us — a Finder launch has almost none of it.
-    //
-    // A process spawn costs a few milliseconds once per start. The alternative,
-    // `sysctlbyname` through `libc`, would mean a second `unsafe` block and a
-    // hand-written C signature in a crate whose whole purpose is to keep the
-    // unsafe surface small.
-    let output = std::process::Command::new("/usr/sbin/sysctl")
-        .args(["-n", "kern.hv_vmm_present"])
-        .output()
-        .ok()?;
-
-    if !output.status.success() {
-        // An unknown key (or no sysctl at all) is "cannot tell", not "bare
-        // metal": the caller must not downgrade the renderer on a guess.
-        tracing::debug!(
-            status = ?output.status.code(),
-            "sysctl kern.hv_vmm_present unavailable; assuming no hypervisor"
-        );
-        return None;
-    }
-
-    match String::from_utf8_lossy(&output.stdout).trim() {
-        "1" => Some(true),
-        "0" => Some(false),
-        other => {
-            tracing::debug!(
-                value = %other,
-                "Unexpected kern.hv_vmm_present value; ignoring it"
-            );
-            None
-        }
-    }
-}
-
-/// Returns `None`: no non-macOS platform is probed. See the macOS variant.
-#[cfg(not(target_os = "macos"))]
-const fn hypervisor_present() -> Option<bool> {
-    None
-}
-
 #[cfg(test)]
 mod tests {
     use super::{Probe, SoftwareReason, decide, probe_environment};
 
-    /// A guest is a guest whatever the session type — this is the #274 case.
+    /// macOS draws in software, bare metal and guest VM alike (#274 was the
+    /// guest case; the bare-metal profile is in the module docs).
     #[test]
-    fn a_hypervisor_guest_gets_software_rendering() {
+    fn macos_gets_software_rendering() {
         assert_eq!(
             decide(Probe {
-                hypervisor: Some(true),
+                macos: true,
                 x11_session: false,
             }),
-            Some(SoftwareReason::HypervisorGuest)
+            Some(SoftwareReason::MacosOpenGl)
         );
     }
 
@@ -269,49 +221,23 @@ mod tests {
     fn an_x11_session_gets_software_rendering() {
         assert_eq!(
             decide(Probe {
-                hypervisor: Some(false),
+                macos: false,
                 x11_session: true,
             }),
             Some(SoftwareReason::X11Popovers)
         );
     }
 
-    /// Bare metal on Wayland (or macOS) keeps the GPU renderer — the default
-    /// this whole module must not disturb.
+    /// Wayland keeps the GPU renderer — the default this whole module must not
+    /// disturb.
     #[test]
-    fn bare_metal_without_x11_keeps_the_gpu_renderer() {
+    fn wayland_keeps_the_gpu_renderer() {
         assert_eq!(
             decide(Probe {
-                hypervisor: Some(false),
+                macos: false,
                 x11_session: false,
             }),
             None
-        );
-    }
-
-    /// "Cannot tell" must read as "no hypervisor", never as "guest": a failed
-    /// probe on bare metal must not cost the user their GPU renderer.
-    #[test]
-    fn an_unanswerable_hypervisor_probe_does_not_force_software() {
-        assert_eq!(
-            decide(Probe {
-                hypervisor: None,
-                x11_session: false,
-            }),
-            None
-        );
-    }
-
-    /// When both apply, the guest reason is reported — it is the one that
-    /// explains the whole session rather than one painting bug.
-    #[test]
-    fn the_guest_reason_wins_over_x11() {
-        assert_eq!(
-            decide(Probe {
-                hypervisor: Some(true),
-                x11_session: true,
-            }),
-            Some(SoftwareReason::HypervisorGuest)
         );
     }
 
@@ -321,12 +247,9 @@ mod tests {
     fn macos_is_never_treated_as_an_x11_session() {
         let probe = probe_environment();
 
-        if cfg!(target_os = "macos") {
+        assert_eq!(probe.macos, cfg!(target_os = "macos"));
+        if probe.macos {
             assert!(!probe.x11_session);
-        } else {
-            // Off macOS the field is whatever this machine's session is; the
-            // assertion that carries information is the one above.
-            assert_eq!(probe.hypervisor, None, "only macOS is probed");
         }
     }
 }
