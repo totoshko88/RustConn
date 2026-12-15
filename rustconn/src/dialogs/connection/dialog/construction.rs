@@ -230,6 +230,14 @@ impl ConnectionDialog {
         header: &adw::HeaderBar,
     ) -> adw::ViewStack {
         let view_stack = adw::ViewStack::new();
+        // The dialog has a fixed content size and every page brings its own
+        // ScrolledWindow, so nothing needs the stack to be as large as its
+        // largest page. Homogeneous (the default) makes GTK measure every
+        // page — the whole editor, hidden tabs included — each time the
+        // dialog is presented or resized; on an M1 Pro that measuring was
+        // ~150 ms of the ~260 ms the GTK thread was blocked per Edit click.
+        view_stack.set_hhomogeneous(false);
+        view_stack.set_vhomogeneous(false);
 
         // Bottom tab bar — always visible (GNOME HIG for dialogs with many pages)
         let view_switcher_bar = adw::ViewSwitcherBar::builder()
@@ -258,6 +266,11 @@ impl ConnectionDialog {
     /// Creates the protocol stack and adds it to the view stack
     pub(super) fn create_protocol_stack(view_stack: &adw::ViewStack) -> Stack {
         let protocol_stack = Stack::new();
+        // Only the selected protocol's page is measured, not all of them; the
+        // ScrolledWindow below absorbs the difference in height. See
+        // `create_view_stack` for the numbers.
+        protocol_stack.set_hhomogeneous(false);
+        protocol_stack.set_vhomogeneous(false);
         let scrolled = ScrolledWindow::builder()
             .hscrollbar_policy(gtk4::PolicyType::Never)
             .vscrollbar_policy(gtk4::PolicyType::Automatic)
