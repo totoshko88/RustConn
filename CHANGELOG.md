@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **macOS: ⌘C, ⌘V and ⌘A work in terminal sessions** — the terminal handled only `Ctrl+Shift+C` / `Ctrl+Shift+V`, and GDK reports the Command key as `META_MASK`, so the macOS clipboard shortcuts did nothing in an SSH or local shell tab. On macOS ⌘C copies the selection, ⌘V pastes through the same safe-paste path, and ⌘A selects all; `Ctrl+Shift+C/V` keep working, and plain `Ctrl+C`/`Ctrl+V` still reach the remote program. (`rustconn/src/terminal/config.rs`)
+
 ## [0.27.10] - 2026-12-15
 
 ### Added
