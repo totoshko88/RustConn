@@ -33,10 +33,10 @@ pub(super) async fn run_active_session(
     framed: UpgradedFramed,
     connection_result: ConnectionResult,
     event_tx: std::sync::mpsc::Sender<RdpClientEvent>,
-    mut command_rx: tokio::sync::mpsc::UnboundedReceiver<RdpClientCommand>,
+    command_rx: &mut tokio::sync::mpsc::UnboundedReceiver<RdpClientCommand>,
     shutdown_signal: Arc<AtomicBool>,
     microphone: Option<super::connection::MicrophoneLink>,
-) -> Result<(), RdpClientError> {
+) -> Result<SessionEnd, RdpClientError> {
     let (mut reader, mut writer) = split_tokio_framed(framed);
 
     // Create decoded image buffer
@@ -167,7 +167,7 @@ pub(super) async fn run_active_session(
                 )
                 .await?
                 {
-                    return Ok(());
+                    return Ok(SessionEnd::Closed);
                 }
             }
 
@@ -192,7 +192,7 @@ pub(super) async fn run_active_session(
                         match active_stage.process(&mut image, action, &payload, None) {
                             Ok(outputs) => {
                                 for output in outputs {
-                                    if handle_active_stage_output(
+                                    if let Some(end) = handle_active_stage_output(
                                         output,
                                         &mut writer,
                                         &mut reader,
@@ -204,7 +204,7 @@ pub(super) async fn run_active_session(
                                     )
                                     .await?
                                     {
-                                        return Ok(());
+                                        return Ok(end);
                                     }
                                 }
                             }
@@ -259,7 +259,16 @@ pub(super) async fn run_active_session(
         }
     }
 
-    Ok(())
+    Ok(SessionEnd::Closed)
+}
+
+/// How an active session ended, when it did not fail.
+pub(super) enum SessionEnd {
+    /// The user disconnected or the server ended the session.
+    Closed,
+    /// The server sent a Server Redirection on the running session: the
+    /// client is to connect again where, and with what, the PDU says.
+    Redirected(Box<ironrdp_pdu::rdp::server_redirection::ServerRedirectionPdu>),
 }
 
 /// The session image's size, the desktop size the server last set.
@@ -416,7 +425,7 @@ async fn handle_active_stage_output<S>(
     active_stage: &mut ActiveStage,
     activation_factory: &ConnectionActivationFactory,
     frame_stats: &mut super::super::graphics::FrameStatistics,
-) -> Result<bool, RdpClientError>
+) -> Result<Option<SessionEnd>, RdpClientError>
 where
     S: FramedRead + Unpin + Send,
 {
@@ -480,7 +489,7 @@ where
         }
         ActiveStageOutput::Terminate(reason) => {
             tracing::info!("RDP session terminated: {reason:?}");
-            return Ok(true);
+            return Ok(Some(SessionEnd::Closed));
         }
         ActiveStageOutput::DeactivateAll => {
             handle_reactivation(
@@ -519,13 +528,14 @@ where
                 "Received Auto-Detect network characteristics from server"
             );
         }
-        ActiveStageOutput::ServerRedirection(_) => {
-            // A connection broker moved the session mid-flight. Ending it as a
-            // dropped connection lets automatic reconnection go through the
-            // broker again, which routes the user back to their session.
-            return Err(RdpClientError::ServerDisconnected(
-                "Server redirection to another session host".to_string(),
-            ));
+        ActiveStageOutput::ServerRedirection(pdu) => {
+            // The server moved the session mid-flight: a connection broker,
+            // or GNOME Remote Desktop's Remote Login handing the client to the
+            // login screen and then to the user's session. The caller follows
+            // it with what the PDU carries; ending it as a dropped connection
+            // instead made automatic reconnection start over without it, which
+            // the server answered with another redirection, endlessly.
+            return Ok(Some(SessionEnd::Redirected(pdu)));
         }
         notice @ (ActiveStageOutput::MonitorLayout(_)
         | ActiveStageOutput::WindowingOrders(_)
@@ -534,9 +544,13 @@ where
         | ActiveStageOutput::AutoReconnectFailed
         | ActiveStageOutput::SaveSessionInfo { .. }
         | ActiveStageOutput::SessionId(_)
-        | ActiveStageOutput::LogonErrors(_)) => log_session_notice(&notice),
+        | ActiveStageOutput::LogonErrors(_)
+        | ActiveStageOutput::KeyboardIndicators(_)
+        | ActiveStageOutput::KeyboardImeStatus(_)
+        | ActiveStageOutput::PlaySound(_)
+        | ActiveStageOutput::ServerStatus(_)) => log_session_notice(&notice),
     }
-    Ok(false)
+    Ok(None)
 }
 
 async fn handle_reactivation<S>(

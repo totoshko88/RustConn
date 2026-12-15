@@ -358,7 +358,6 @@ workflow opens or updates a "CLI version updates available" issue.
 
 | Workflow | When | What it does |
 |----------|------|--------------|
-| `check-rsa-advisory.yml` | Mondays 06:00 UTC, on demand | `scripts/check-rsa-advisory.sh` re-checks the accepted RUSTSEC-2023-0071 (`rsa`, via IronRDP) and opens or updates an issue when its review is due |
 | `codeql.yml` | Pushes to `main`/`develop`, pull requests to `main`, Mondays 03:17 UTC | CodeQL analysis of the Rust code and the workflows |
 
 ## Files That Need Manual Updates at Release Time

@@ -1,22 +1,7 @@
 # cargo-audit configuration for RustConn
 # Keeps `cargo audit` consistent with the accepted advisories in deny.toml.
 #
-# Accepted transitive advisory:
-# - RUSTSEC-2023-0071: rsa 0.10.0-rc.18 Marvin Attack (timing sidechannel,
-#   medium 5.9). rsa 0.10.0 (2026-11-08) is the patched release, but it is
-#   out of reach: ironrdp-connector 0.12.0 (latest) pins picky =7.0.0-rc.26,
-#   and picky, sspi 0.23 and winscard 0.4 pin rsa =0.10.0-rc.18.
-#   RustConn is a local desktop client: it does not host an RSA decryption
-#   oracle and does not perform attacker-triggerable repeated private-key
-#   operations, so the timing sidechannel is not exploitable in this context.
-#   Upgrade path: picky/sspi/winscard move to rsa 0.10.0 and
-#   ironrdp-connector follows; then drop this ignore.
-#   Re-checked 2026-12-07: sspi 0.23.1, winscard 0.4.1 and picky
-#   7.0.0-rc.30 still require rsa =0.10.0-rc.18 (rsa 0.10.0 stable exists
-#   but is not reachable through them).
-#   Last reviewed: 2026-12-07
-#   Next review: when picky, sspi or ironrdp-connector publishes a new version.
-#
+# Accepted advisory:
 # - RUSTSEC-2026-0543: chrono is unmaintained (informational, all versions
 #   affected, no patched release; advisory suggests jiff or time). chrono is a
 #   direct dependency used across crates; migration is a 0.26 item.
@@ -32,6 +17,11 @@
 # baseline rather than a literal "one thread" because shared-library ELF
 # constructors legitimately spawn threads before `main()` on some distributions
 # (issue #271). Do not re-add the ignore.
+#
+# RUSTSEC-2023-0071 (rsa Marvin Attack) used to be listed here too. It was
+# dropped when ironrdp-connector 0.13 brought picky, sspi and winscard releases
+# that no longer pin rsa =0.10.0-rc.18: Cargo.lock locks rsa 0.10.0, the
+# patched release. Do not re-add the ignore.
 
 [advisories]
-ignore = ["RUSTSEC-2023-0071", "RUSTSEC-2026-0543"]
+ignore = ["RUSTSEC-2026-0543"]

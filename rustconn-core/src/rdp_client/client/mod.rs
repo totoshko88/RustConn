@@ -278,26 +278,65 @@ impl Drop for RdpClient {
 async fn run_rdp_client(
     config: RdpClientConfig,
     event_tx: std::sync::mpsc::Sender<RdpClientEvent>,
-    command_rx: tokio::sync::mpsc::UnboundedReceiver<RdpClientCommand>,
+    mut command_rx: tokio::sync::mpsc::UnboundedReceiver<RdpClientCommand>,
     shutdown_signal: Arc<AtomicBool>,
 ) -> Result<(), RdpClientError> {
+    // Redirections of a running session followed before giving up. GNOME
+    // Remote Desktop's Remote Login sends two (to the login screen, then to
+    // the user's session); the cap ends a server that keeps redirecting.
+    const MAX_SESSION_REDIRECTIONS: u32 = 8;
+
     // Phase 1-3: Establish connection
-    let setup = connection::establish_connection(&config, event_tx.clone()).await?;
+    let (mut setup, mut current) =
+        connection::establish_connection(&config, event_tx.clone()).await?;
+    let mut redirections = 0;
 
-    // Send connected event
-    let _ = event_tx.send(RdpClientEvent::Connected {
-        width: setup.connection_result.desktop_size.width,
-        height: setup.connection_result.desktop_size.height,
-    });
+    loop {
+        // Send connected event
+        let _ = event_tx.send(RdpClientEvent::Connected {
+            width: setup.connection_result.desktop_size.width,
+            height: setup.connection_result.desktop_size.height,
+        });
 
-    // Phase 4: Active session loop
-    session::run_active_session(
-        setup.framed,
-        setup.connection_result,
-        event_tx,
-        command_rx,
-        shutdown_signal,
-        setup.microphone,
-    )
-    .await
+        // Phase 4: Active session loop
+        let end = session::run_active_session(
+            setup.framed,
+            setup.connection_result,
+            event_tx.clone(),
+            &mut command_rx,
+            Arc::clone(&shutdown_signal),
+            setup.microphone,
+        )
+        .await?;
+
+        let session::SessionEnd::Redirected(pdu) = end else {
+            return Ok(());
+        };
+        if shutdown_signal.load(Ordering::SeqCst) {
+            return Ok(());
+        }
+        redirections += 1;
+        if redirections > MAX_SESSION_REDIRECTIONS {
+            return Err(RdpClientError::ProtocolError(format!(
+                "Server redirection: the server redirected the session \
+                 {MAX_SESSION_REDIRECTIONS} times in a row"
+            )));
+        }
+        // A failed hop is reported as a redirection failure rather than a
+        // dropped connection, so it does not start automatic reconnection,
+        // which would only meet the same redirection again.
+        (setup, current) = connection::follow_session_redirection(&current, *pdu, event_tx.clone())
+            .await
+            .map_err(|error| match error {
+                certificate @ RdpClientError::CertificateChanged { .. } => certificate,
+                RdpClientError::ProtocolError(message)
+                    if message.starts_with("Server redirection") =>
+                {
+                    RdpClientError::ProtocolError(message)
+                }
+                other => {
+                    RdpClientError::ProtocolError(format!("Server redirection failed: {other}"))
+                }
+            })?;
+    }
 }

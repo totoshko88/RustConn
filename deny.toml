@@ -14,25 +14,7 @@ targets = [
 # Use `ignore` to suppress specific advisories.
 unmaintained = "workspace"
 yanked = "warn"
-# Transitive dependency advisories with no available fix:
-# - RUSTSEC-2023-0071: rsa 0.10.0-rc.18 Marvin Attack (medium 5.9). The fix
-#   exists — rsa 0.10.0 (2026-11-08, constant-time crypto-bigint) is listed as
-#   patched — but we cannot take it: ironrdp-connector 0.12.0 (latest) pins
-#   picky =7.0.0-rc.26, and picky, sspi 0.23 and winscard 0.4 all pin
-#   rsa =0.10.0-rc.18 (picky rc.29 still does). Not exploitable in our
-#   local-client context: no RSA decryption oracle is exposed.
-#   Upgrade path: picky/sspi/winscard move to rsa 0.10.0 and ironrdp-connector
-#   follows; then drop this ignore.
-#   Re-checked 2026-12-07: rsa 0.10.0 is stable on crates.io, but sspi 0.23.1,
-#   winscard 0.4.1 and picky 7.0.0-rc.30 still pin rsa =0.10.0-rc.18, and
-#   ironrdp-connector 0.12.0 is still the latest. No newer release of any of
-#   them drops the pin.
-#   Mirrored in .cargo/audit.toml so cargo-audit and cargo-deny agree.
-# Last reviewed: 2026-12-07
-# Next review: when picky, sspi or ironrdp-connector publishes a new version.
-# Enforced weekly by scripts/check-rsa-advisory.sh (.github/workflows/check-rsa-advisory.yml):
-# opens an issue on a new major, a fix in the advisory db, or a stale date above.
-#
+# Accepted advisories with no available fix:
 # - RUSTSEC-2026-0543: chrono 0.4.x is unmaintained (informational, not a
 #   vulnerability; published 2026-09-14). All versions are affected, so there is
 #   no patched release. The advisory recommends jiff or time. chrono is a direct
@@ -56,6 +38,13 @@ yanked = "warn"
 # is defence-in-depth against that ordering regressing. Do not re-add the
 # ignore — if this advisory reappears, something regressed.
 #
+# RUSTSEC-2023-0071 (rsa Marvin Attack) used to be ignored here, with a weekly
+# review workflow. It is fixed rather than accepted: ironrdp-connector 0.13
+# moved picky, sspi and winscard to releases that no longer pin
+# rsa =0.10.0-rc.18, and Cargo.lock now locks rsa 0.10.0 alone, the release the
+# advisory lists as patched. Do not re-add the ignore — if this advisory
+# reappears, something pulled an old rsa back in.
+#
 # Accepted *unmaintained* transitive crates (informational — `cargo audit`
 # lists these as warnings; `unmaintained = "workspace"` below means cargo-deny
 # does not fail on a transitive unmaintained crate, only a workspace-direct one,
@@ -72,7 +61,7 @@ yanked = "warn"
 #   ashpd 0.14 use zbus 6, which no longer depends on these crates. ksni 0.3.9
 #   (the newest on crates.io, 2026-12-11) still depends on zbus 5.19. Fix: ksni
 #   moves to zbus 6.
-# - pin-utils 0.1.1 — via sspi -> async-dnssd. Same upstream as the rsa pin.
+# - pin-utils 0.1.1 — via sspi -> async-dnssd. Fix: an sspi release that drops it.
 # - atomic-polyfill 1.0.3 — deep under the RDP smartcard path
 #   (ironrdp -> ironrdp-connector -> sspi -> winscard -> iso7816 -> heapless).
 #   heapless 0.7 depends on it; heapless 0.8 dropped it. Fix: sspi's winscard
@@ -90,7 +79,6 @@ yanked = "warn"
 # Next review: when serde_yaml_ng, ksni, or the sspi/ironrdp stack releases a
 # new major version.
 ignore = [
-    "RUSTSEC-2023-0071",
     "RUSTSEC-2026-0543",
 ]
 
