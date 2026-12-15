@@ -1683,39 +1683,27 @@ impl SplitViewAdapter {
         // once, after which the user's manual adjustments take over.
         let target_fraction = split.position;
         let position_set = Rc::new(Cell::new(false));
-        let position_set_for_map = Rc::clone(&position_set);
-        let paned_weak = paned.downgrade();
-        paned.connect_map(move |_| {
-            if position_set_for_map.get() {
+        // GtkPaned notifies `max-position` from its own size allocation, so the
+        // first notification is the first moment the size is known — no need
+        // to poll for it. The position itself is applied from an idle callback,
+        // outside the allocation that is still running, and from the size the
+        // Paned has by then, which a nested Paned may still have been settling.
+        let apply_scheduled = Cell::new(false);
+        let position_set_for_alloc = Rc::clone(&position_set);
+        paned.connect_notify_local(Some("max-position"), move |p, _| {
+            if apply_scheduled.get() || paned_size(p) <= 0 {
                 return;
             }
-            let paned_weak_inner = paned_weak.clone();
-            let flag = Rc::clone(&position_set_for_map);
-            // Poll until the Paned has a non-zero allocation.  The
-            // first idle callback often fires before nested Paned
-            // widgets receive their final size, so we retry a few
-            // times with a short interval.
-            glib::timeout_add_local(std::time::Duration::from_millis(10), move || {
-                if flag.get() {
-                    return glib::ControlFlow::Break;
-                }
-                if let Some(p) = paned_weak_inner.upgrade() {
-                    let size = if p.orientation() == Orientation::Horizontal {
-                        p.width()
-                    } else {
-                        p.height()
-                    };
-                    if size > 0 {
-                        let pos = (f64::from(size) * target_fraction).round() as i32;
-                        p.set_position(pos);
-                        flag.set(true);
-                        return glib::ControlFlow::Break;
-                    }
-                } else {
-                    // Widget was dropped — stop polling
-                    return glib::ControlFlow::Break;
-                }
-                glib::ControlFlow::Continue
+            apply_scheduled.set(true);
+            let paned_weak = p.downgrade();
+            let flag = Rc::clone(&position_set_for_alloc);
+            glib::idle_add_local_once(move || {
+                let Some(p) = paned_weak.upgrade() else {
+                    return;
+                };
+                let pos = (f64::from(paned_size(&p)) * target_fraction).round() as i32;
+                p.set_position(pos);
+                flag.set(true);
             });
         });
 
@@ -1730,11 +1718,7 @@ impl SplitViewAdapter {
             if !position_set_for_notify.get() {
                 return;
             }
-            let size = if p.orientation() == Orientation::Horizontal {
-                p.width()
-            } else {
-                p.height()
-            };
+            let size = paned_size(p);
             if size > 0 {
                 let fraction = f64::from(p.position()) / f64::from(size);
                 model_for_notify
@@ -2381,6 +2365,15 @@ impl SplitViewAdapter {
 impl Default for SplitViewAdapter {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+/// The length of a Paned along its split axis, in pixels.
+fn paned_size(paned: &Paned) -> i32 {
+    if paned.orientation() == Orientation::Horizontal {
+        paned.width()
+    } else {
+        paned.height()
     }
 }
 

@@ -1204,25 +1204,18 @@ impl MainWindow {
                 notebook_clone.update_reconnect_banner_status(session_id, true);
 
                 // Channel for attempt progress updates (background → main thread)
-                let (attempt_tx, attempt_rx) = std::sync::mpsc::channel::<u32>();
+                let (attempt_tx, attempt_rx) = async_channel::unbounded::<u32>();
                 let notebook_attempt = notebook_clone.clone();
                 let max_attempts_for_ui = retry_config.max_attempts;
-                gtk4::glib::timeout_add_local(std::time::Duration::from_millis(100), move || {
-                    match attempt_rx.try_recv() {
-                        Ok(attempt) => {
-                            notebook_attempt.update_reconnect_banner_attempt(
-                                session_id,
-                                attempt,
-                                max_attempts_for_ui,
-                            );
-                            gtk4::glib::ControlFlow::Continue
-                        }
-                        Err(std::sync::mpsc::TryRecvError::Empty) => {
-                            gtk4::glib::ControlFlow::Continue
-                        }
-                        Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                            gtk4::glib::ControlFlow::Break
-                        }
+                // Woken by each attempt instead of polled; ends when the worker
+                // drops the sender.
+                gtk4::glib::spawn_future_local(async move {
+                    while let Ok(attempt) = attempt_rx.recv().await {
+                        notebook_attempt.update_reconnect_banner_attempt(
+                            session_id,
+                            attempt,
+                            max_attempts_for_ui,
+                        );
                     }
                 });
 
@@ -1246,7 +1239,7 @@ impl MainWindow {
                                         is_online,
                                         "Auto-reconnect probe"
                                     );
-                                    let _ = attempt_tx.send(attempt);
+                                    let _ = attempt_tx.try_send(attempt);
                                 },
                             ),
                         )
