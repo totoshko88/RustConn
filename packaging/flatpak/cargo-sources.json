@@ -3096,14 +3096,14 @@
     {
         "type": "archive",
         "archive-type": "tar-gzip",
-        "url": "https://static.crates.io/crates/hyper-rustls/hyper-rustls-0.27.10.crate",
-        "sha256": "dfa8e654703247911e29c23fbeaa261834bd9bb74efba2f9acddc37bfb127f53",
-        "dest": "cargo/vendor/hyper-rustls-0.27.10"
+        "url": "https://static.crates.io/crates/hyper-rustls/hyper-rustls-0.27.11.crate",
+        "sha256": "9c0534eaceb2efbacd90cfc1e9263d6b58a94340cafa4f0c3f093181ff5826a1",
+        "dest": "cargo/vendor/hyper-rustls-0.27.11"
     },
     {
         "type": "inline",
-        "contents": "{\"package\": \"dfa8e654703247911e29c23fbeaa261834bd9bb74efba2f9acddc37bfb127f53\", \"files\": {}}",
-        "dest": "cargo/vendor/hyper-rustls-0.27.10",
+        "contents": "{\"package\": \"9c0534eaceb2efbacd90cfc1e9263d6b58a94340cafa4f0c3f093181ff5826a1\", \"files\": {}}",
+        "dest": "cargo/vendor/hyper-rustls-0.27.11",
         "dest-filename": ".cargo-checksum.json"
     },
     {
@@ -8452,19 +8452,6 @@
     {
         "type": "archive",
         "archive-type": "tar-gzip",
-        "url": "https://static.crates.io/crates/windows-registry/windows-registry-0.101.0.crate",
-        "sha256": "12fbe4d85e19fcacc2735a3585205c4fb144b6a434db14d4c17919f2caca2ae7",
-        "dest": "cargo/vendor/windows-registry-0.101.0"
-    },
-    {
-        "type": "inline",
-        "contents": "{\"package\": \"12fbe4d85e19fcacc2735a3585205c4fb144b6a434db14d4c17919f2caca2ae7\", \"files\": {}}",
-        "dest": "cargo/vendor/windows-registry-0.101.0",
-        "dest-filename": ".cargo-checksum.json"
-    },
-    {
-        "type": "archive",
-        "archive-type": "tar-gzip",
         "url": "https://static.crates.io/crates/windows-result/windows-result-0.4.1.crate",
         "sha256": "7781fa89eaf60850ac3d2da7af8e5242a5ea78d1a11c49bf2910bb5a73853eb5",
         "dest": "cargo/vendor/windows-result-0.4.1"
@@ -8478,19 +8465,6 @@
     {
         "type": "archive",
         "archive-type": "tar-gzip",
-        "url": "https://static.crates.io/crates/windows-result/windows-result-0.101.0.crate",
-        "sha256": "a02baed928b12dbc90e3a37d1504af179d275e13427510f6bcded0607c9251a7",
-        "dest": "cargo/vendor/windows-result-0.101.0"
-    },
-    {
-        "type": "inline",
-        "contents": "{\"package\": \"a02baed928b12dbc90e3a37d1504af179d275e13427510f6bcded0607c9251a7\", \"files\": {}}",
-        "dest": "cargo/vendor/windows-result-0.101.0",
-        "dest-filename": ".cargo-checksum.json"
-    },
-    {
-        "type": "archive",
-        "archive-type": "tar-gzip",
         "url": "https://static.crates.io/crates/windows-strings/windows-strings-0.5.1.crate",
         "sha256": "7837d08f69c77cf6b07689544538e017c1bfcf57e34b4c0ff58e6c2cd3b37091",
         "dest": "cargo/vendor/windows-strings-0.5.1"
@@ -8499,19 +8473,6 @@
         "type": "inline",
         "contents": "{\"package\": \"7837d08f69c77cf6b07689544538e017c1bfcf57e34b4c0ff58e6c2cd3b37091\", \"files\": {}}",
         "dest": "cargo/vendor/windows-strings-0.5.1",
-        "dest-filename": ".cargo-checksum.json"
-    },
-    {
-        "type": "archive",
-        "archive-type": "tar-gzip",
-        "url": "https://static.crates.io/crates/windows-strings/windows-strings-0.101.0.crate",
-        "sha256": "3301e29c2a308301e0e84fe4242684b1310864f3e15aba65b4ae41f1a44f7f95",
-        "dest": "cargo/vendor/windows-strings-0.101.0"
-    },
-    {
-        "type": "inline",
-        "contents": "{\"package\": \"3301e29c2a308301e0e84fe4242684b1310864f3e15aba65b4ae41f1a44f7f95\", \"files\": {}}",
-        "dest": "cargo/vendor/windows-strings-0.101.0",
         "dest-filename": ".cargo-checksum.json"
     },
     {

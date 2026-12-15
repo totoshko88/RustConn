@@ -60,40 +60,40 @@
     <!-- Light style -->
     <screenshot type="default">
       <caption>RDP, WinRM and a local shell side by side in split view</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/main/rustconn/assets/screenshots/split_view_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.0/rustconn/assets/screenshots/split_view_light.png</image>
     </screenshot>
     <screenshot>
       <caption>Welcome page with features, shortcuts and import formats</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/main/rustconn/assets/screenshots/welcome_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.0/rustconn/assets/screenshots/welcome_light.png</image>
     </screenshot>
     <screenshot>
       <caption>Tab Overview of twenty open sessions</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/main/rustconn/assets/screenshots/tab_overview_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.0/rustconn/assets/screenshots/tab_overview_light.png</image>
     </screenshot>
     <screenshot>
       <caption>Connection Wizard listing every supported protocol</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/main/rustconn/assets/screenshots/connection_wizard_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.0/rustconn/assets/screenshots/connection_wizard_light.png</image>
     </screenshot>
     <screenshot>
       <caption>Connection editor with network mode and fallback jump hosts</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/main/rustconn/assets/screenshots/connection_editor_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.0/rustconn/assets/screenshots/connection_editor_light.png</image>
     </screenshot>
     <screenshot>
       <caption>Sidebar search filtered by protocol</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/main/rustconn/assets/screenshots/filters_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.0/rustconn/assets/screenshots/filters_light.png</image>
     </screenshot>
     <!-- Dark style -->
     <screenshot environment="gnome:dark">
       <caption>Split view in the dark style</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/main/rustconn/assets/screenshots/split_view_dark.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.0/rustconn/assets/screenshots/split_view_dark.png</image>
     </screenshot>
     <screenshot environment="gnome:dark">
       <caption>Tab Overview in the dark style</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/main/rustconn/assets/screenshots/tab_overview_dark.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.0/rustconn/assets/screenshots/tab_overview_dark.png</image>
     </screenshot>
     <screenshot environment="gnome:dark">
       <caption>Interface preferences in the dark style</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/main/rustconn/assets/screenshots/settings_dark.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.0/rustconn/assets/screenshots/settings_dark.png</image>
     </screenshot>
   </screenshots>
   <url type="homepage">https://github.com/totoshko88/RustConn</url>
@@ -117,6 +117,21 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.28.0" date="2026-12-16">
+      <url>https://github.com/totoshko88/RustConn/releases/tag/v0.28.0</url>
+      <description>
+        <p>Version 0.28.0 - an icon picker, new startup flags, a separate configuration directory for the app, and credential fixes:</p>
+        <ul>
+          <li>The Icon fields have a picker for icons and emoji (contributed by giuliolibrando).</li>
+          <li>rustconn --quick-connect, --minimized and --config-dir DIR start the app in a chosen way; RUSTCONN_CONFIG_DIR does the same for the configuration directory.</li>
+          <li>A Max Files field in the connection editor keeps only the newest log files of a connection.</li>
+          <li>The connection editor opens faster, and the scroll wheel no longer changes number fields such as a port (contributed by giuliolibrando).</li>
+          <li>Renaming or moving a group no longer overwrites a different password stored in the keyring.</li>
+          <li>The TFTP administrator helper is checked along its whole path, and the SPICE settings the external viewer ignores are greyed out.</li>
+          <li>Internal cleanups, benchmarks and a patch dependency update.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.27.11" date="2026-12-15">
       <url>https://github.com/totoshko88/RustConn/releases/tag/v0.27.11</url>
       <description>

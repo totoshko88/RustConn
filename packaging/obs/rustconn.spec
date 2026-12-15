@@ -6,7 +6,7 @@
 #
 
 Name:           rustconn
-Version:        0.27.11
+Version:        0.28.0
 Release:        0
 # rpmlint caps Summary at 79 characters (summary-too-long, badness 200); the
 # protocol list belongs in %%description, which has room for all of it. Kept in
@@ -396,6 +396,20 @@ done
 %{_datadir}/icons/hicolor/*/apps/io.github.totoshko88.RustConn.*
 
 %changelog
+* Wed Dec 16 2026 Anton Isaiev <totoshko88@gmail.com> - 0.28.0-0
+- Version bump to 0.28.0
+- Added: an icon picker for the Icon fields of connections, groups, templates, Smart Folders, the wizard and Batch Edit (PR #538, @giuliolibrando)
+- Added: rustconn --quick-connect opens an empty Quick Connect dialog and rustconn --minimized starts with the window minimised
+- Added: rustconn --config-dir DIR and RUSTCONN_CONFIG_DIR run the GUI on its own configuration directory as a separate instance
+- Added: a Max Files field in the connection editor keeps only the newest N log files of a connection
+- Changed: the connection editor opens faster, the dialog now measures only the page on screen (PR #534, @giuliolibrando)
+- Changed: the SPICE settings that remote-viewer ignores are greyed out
+- Fixed: the scroll wheel no longer changes number fields such as a port (PR #548, @giuliolibrando)
+- Fixed: a group rename or move no longer overwrites a different stored password in the keyring or Keychain, keeps a key another connection still uses, and no longer logs errors for entries that do not exist
+- Fixed: the TFTP administrator helper is checked along its whole path before pkexec runs it
+- Dependencies: hyper-rustls 0.27.11
+- Internal: one copy of the vault key planners in rustconn-core, unused code removed, store benchmarks, and release scripts that pin the metainfo screenshots to the release tag
+
 * Tue Dec 15 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.11-0
 - Version bump to 0.27.11
 - Added: sidebar context menus show each item's keyboard shortcut at the right (issue #537)

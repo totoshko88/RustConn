@@ -1,3 +1,34 @@
+rustconn (0.28.0-1) unstable; urgency=medium
+
+  * Version bump to 0.28.0
+  * Added: an icon picker for the Icon fields of connections, groups,
+    templates, Smart Folders, the wizard and Batch Edit (PR #538,
+    @giuliolibrando)
+  * Added: rustconn --quick-connect opens an empty Quick Connect dialog
+    and rustconn --minimized starts with the window minimised
+  * Added: rustconn --config-dir DIR and RUSTCONN_CONFIG_DIR run the GUI
+    on its own configuration directory as a separate instance
+  * Added: a Max Files field in the connection editor keeps only the
+    newest N log files of a connection
+  * Changed: the connection editor opens faster, the dialog now measures
+    only the page on screen (PR #534, @giuliolibrando)
+  * Changed: the SPICE settings that remote-viewer ignores are greyed
+    out
+  * Fixed: the scroll wheel no longer changes number fields such as a
+    port (PR #548, @giuliolibrando)
+  * Fixed: a group rename or move no longer overwrites a different
+    stored password in the keyring or Keychain, keeps a key another
+    connection still uses, and no longer logs errors for entries that do
+    not exist
+  * Fixed: the TFTP administrator helper is checked along its whole path
+    before pkexec runs it
+  * Dependencies: hyper-rustls 0.27.11
+  * Internal: one copy of the vault key planners in rustconn-core,
+    unused code removed, store benchmarks, and release scripts that pin
+    the metainfo screenshots to the release tag
+
+ -- Anton Isaiev <totoshko88@gmail.com>  Wed, 16 Dec 2026 09:00:00 -0500
+
 rustconn (0.27.11-1) unstable; urgency=medium
 
   * Version bump to 0.27.11
