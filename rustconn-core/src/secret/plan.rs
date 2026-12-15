@@ -7,7 +7,7 @@
 
 use crate::config::{AppSettings, SecretBackendType, SecretSettings};
 use crate::models::{Connection, ConnectionGroup};
-use crate::secret::{KeePassHierarchy, vault_keys_for_connection};
+use crate::secret::{keepass_entry_path, vault_keys_for_connection};
 
 /// The backend a credential is loaded from, given the configured preference.
 ///
@@ -86,11 +86,9 @@ pub fn plan_vault_key_migration(
         );
 
     let (old_keys, new_key) = if is_keepass {
-        let old_base = KeePassHierarchy::build_entry_path(old_conn, old_groups);
-        let new_base = KeePassHierarchy::build_entry_path(new_conn, new_groups);
         (
-            vec![format!("{old_base} ({old_protocol})")],
-            format!("{new_base} ({new_protocol})"),
+            vec![keepass_entry_path(old_conn, old_groups)],
+            keepass_entry_path(new_conn, new_groups),
         )
     } else {
         let backend_type = select_backend_for_load(&settings.secrets);

@@ -17,6 +17,7 @@ mod bitwarden;
 pub mod bitwarden_serve;
 mod cancellation;
 mod detection;
+mod edit_plan;
 mod encrypted_file;
 pub mod hierarchy;
 mod kdbx;
@@ -102,6 +103,10 @@ pub use vault_identity::{VaultIdentity, merge_vault_identity, sanitize_domain, s
 // own credentials. `PassphraseStrength::TooShort` tells the UI everything it
 // needs. Reach for the constant under `passphrase_strength::` if a caller ever
 // genuinely needs the number.
+pub use edit_plan::{
+    GroupKeyMove, KeyMove, VaultKeys, group_entry_path, group_key_moves, keepass_entry_path,
+    key_moves, vault_keys,
+};
 pub use kdbx_move::{CopyOutcome, EntryStore, KdbxMovePlan, copy_then_delete, kdbx_move_plan};
 pub use passphrase_strength::{PassphraseStrength, assess_passphrase};
 pub use plan::{

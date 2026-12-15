@@ -1,0 +1,430 @@
+//! Which stored credentials an edit strands under an old key, across a whole
+//! configuration: the list-level planners behind `secret` edits in the CLI.
+//!
+//! One copy of the key rules lives in [`super::plan`] and
+//! [`super::vault_keys_for_connection`]; this module only applies them to every
+//! connection and group of an edit.
+
+use crate::config::SecretBackendType;
+use crate::models::{Connection, ConnectionGroup};
+
+/// Where a connection's credential lives in a backend other than KeePass.
+///
+/// `primary` is the key the GUI saves and resolves under —
+/// `RustConn/{group path}/{name} ({protocol})` for the system keyring,
+/// `rustconn/{name}` for everything else. Until 0.23.17 this command used
+/// `{name} ({protocol})` for all of them, and the connection UUID for a
+/// 1Password store and for Passbolt. So `secret get` never found a password the
+/// GUI had saved, and a connect never found one `secret set` had saved.
+///
+/// `legacy` is the rest of the GUI's key list for the connection
+/// ([`crate::secret::vault_keys_for_connection`]), plus the keys older
+/// releases of this command wrote, so their credentials are still read and still
+/// deleted. Every backend's `delete` matches only RustConn's own entries, so a
+/// legacy key that was never written deletes nothing.
+#[derive(Debug, PartialEq, Eq)]
+pub struct VaultKeys {
+    /// The key the GUI saves and resolves under.
+    pub primary: String,
+    /// Every other key the credential may still sit under.
+    pub legacy: Vec<String>,
+}
+
+/// The keys a connection's credential lives under on `backend`.
+#[must_use]
+pub fn vault_keys(
+    connection: &Connection,
+    groups: &[ConnectionGroup],
+    backend: SecretBackendType,
+) -> VaultKeys {
+    // The GUI's list, the same function its save, rename and cleanup use.
+    let mut keys = crate::secret::vault_keys_for_connection(
+        groups,
+        connection,
+        // The protocol the GUI keys by. `connection.protocol` is a second
+        // persisted copy that nothing keeps in step on load.
+        connection.protocol_config.protocol_type().as_str(),
+        backend,
+    );
+    // Plus what this command alone used to write, on the backends it wrote it
+    // to. 1Password and Passbolt are left out: the old command stored those
+    // under the UUID, which the GUI list already ends with. Proton Pass is
+    // newer than that command, so nothing was ever written there either.
+    if !matches!(
+        backend,
+        SecretBackendType::OnePassword
+            | SecretBackendType::Passbolt
+            | SecretBackendType::ProtonPass
+    ) {
+        keys.push(format!(
+            "{} ({})",
+            connection.name,
+            connection.protocol.as_str()
+        ));
+    }
+    let primary = keys.remove(0);
+    let mut legacy: Vec<String> = Vec::with_capacity(keys.len());
+    for key in keys {
+        if key != primary && !legacy.contains(&key) {
+            legacy.push(key);
+        }
+    }
+    VaultKeys { primary, legacy }
+}
+
+/// The KeePass entry path the GUI renames when a connection moves:
+/// `RustConn/{group path}/{name} ({protocol})`, the same form `secret delete`
+/// addresses.
+#[must_use]
+pub fn keepass_entry_path(connection: &Connection, groups: &[ConnectionGroup]) -> String {
+    format!(
+        "{} ({})",
+        crate::secret::KeePassHierarchy::build_entry_path(connection, groups),
+        connection
+            .protocol_config
+            .protocol_type()
+            .as_str()
+            .to_lowercase()
+    )
+}
+
+/// One connection whose vault key an edit changed.
+pub struct KeyMove<'a> {
+    /// The connection as it was.
+    pub before: &'a Connection,
+    /// The connection as it is now.
+    pub after: &'a Connection,
+}
+
+/// The connections whose stored credential an edit strands under an old key.
+///
+/// Vault-sourced, present before and after, and keyed differently now. The
+/// key carries the name on every backend and the group path on the keyring,
+/// the Keychain and KeePass, so a rename, a move or a group rename can do it.
+#[must_use]
+pub fn key_moves<'a>(
+    backend_type: SecretBackendType,
+    old_conns: &'a [Connection],
+    old_groups: &[ConnectionGroup],
+    new_conns: &'a [Connection],
+    new_groups: &[ConnectionGroup],
+) -> Vec<KeyMove<'a>> {
+    use crate::models::PasswordSource;
+    let keepass = matches!(
+        backend_type,
+        SecretBackendType::KdbxFile | SecretBackendType::KeePassXc
+    );
+    new_conns
+        .iter()
+        .filter(|after| after.password_source == PasswordSource::Vault)
+        .filter_map(|after| {
+            let before = old_conns.iter().find(|c| c.id == after.id)?;
+            let moved = if keepass {
+                keepass_entry_path(before, old_groups) != keepass_entry_path(after, new_groups)
+            } else {
+                vault_keys(before, old_groups, backend_type).primary
+                    != vault_keys(after, new_groups, backend_type).primary
+            };
+            moved.then_some(KeyMove { before, after })
+        })
+        .collect()
+}
+
+/// One group whose own KeePass entry an edit renamed.
+pub struct GroupKeyMove<'a> {
+    /// The group as it was.
+    pub before: &'a ConnectionGroup,
+    /// The group as it is now.
+    pub after: &'a ConnectionGroup,
+}
+
+/// The `RustConn/Groups/{path}` entry of a group's own credential.
+#[must_use]
+pub fn group_entry_path(group: &ConnectionGroup, groups: &[ConnectionGroup]) -> String {
+    crate::secret::KeePassHierarchy::build_group_entry_path(group, groups)
+}
+
+/// The groups whose own credential an edit strands under an old KeePass entry.
+///
+/// Vault-sourced, present before and after, with another entry path now. A
+/// rename or a re-parent changes the path of the group and of every group
+/// beneath it, so each descendant shows up here by itself.
+///
+/// Every other backend keys a group's credential by the group's UUID, which an
+/// edit never changes (the GUI's `transfer_key_for_group` says the same), so
+/// there is nothing to move off KeePass.
+#[must_use]
+pub fn group_key_moves<'a>(
+    backend_type: SecretBackendType,
+    old_groups: &'a [ConnectionGroup],
+    new_groups: &'a [ConnectionGroup],
+) -> Vec<GroupKeyMove<'a>> {
+    use crate::models::PasswordSource;
+    if !matches!(
+        backend_type,
+        SecretBackendType::KdbxFile | SecretBackendType::KeePassXc
+    ) {
+        return Vec::new();
+    }
+    new_groups
+        .iter()
+        .filter(|after| after.password_source == Some(PasswordSource::Vault))
+        .filter_map(|after| {
+            let before = old_groups.iter().find(|g| g.id == after.id)?;
+            (group_entry_path(before, old_groups) != group_entry_path(after, new_groups))
+                .then_some(GroupKeyMove { before, after })
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod key_move_tests {
+    use crate::config::SecretBackendType;
+    use crate::models::{Connection, ConnectionGroup, PasswordSource};
+
+    use super::key_moves;
+
+    fn setup() -> (Connection, ConnectionGroup, ConnectionGroup) {
+        let prod = ConnectionGroup::new("Prod".to_string());
+        let dev = ConnectionGroup::new("Dev".to_string());
+        let mut conn = Connection::new_ssh("db".to_string(), "10.0.0.5".to_string(), 22);
+        conn.group_id = Some(prod.id);
+        conn.password_source = PasswordSource::Vault;
+        (conn, prod, dev)
+    }
+
+    fn moved(
+        backend: SecretBackendType,
+        before: &Connection,
+        old_groups: &[ConnectionGroup],
+        after: &Connection,
+        new_groups: &[ConnectionGroup],
+    ) -> usize {
+        key_moves(
+            backend,
+            std::slice::from_ref(before),
+            old_groups,
+            std::slice::from_ref(after),
+            new_groups,
+        )
+        .len()
+    }
+
+    /// A group move strands the password on the keyring, the Keychain and
+    /// KeePass, whose keys carry the group path, and on no flat backend.
+    #[test]
+    fn a_group_move_moves_only_path_keyed_backends() {
+        let (before, prod, dev) = setup();
+        let groups = [prod, dev.clone()];
+        let mut after = before.clone();
+        after.group_id = Some(dev.id);
+        for backend in [
+            SecretBackendType::LibSecret,
+            SecretBackendType::MacOsKeychain,
+            SecretBackendType::KeePassXc,
+            SecretBackendType::KdbxFile,
+        ] {
+            assert_eq!(
+                moved(backend, &before, &groups, &after, &groups),
+                1,
+                "{backend:?}"
+            );
+        }
+        for backend in [SecretBackendType::Bitwarden, SecretBackendType::Pass] {
+            assert_eq!(
+                moved(backend, &before, &groups, &after, &groups),
+                0,
+                "{backend:?}"
+            );
+        }
+    }
+
+    /// A rename changes the key on every backend.
+    #[test]
+    fn a_rename_moves_every_backend() {
+        let (before, prod, dev) = setup();
+        let groups = [prod, dev];
+        let mut after = before.clone();
+        after.name = "db-new".to_string();
+        for backend in [
+            SecretBackendType::LibSecret,
+            SecretBackendType::KeePassXc,
+            SecretBackendType::Bitwarden,
+            SecretBackendType::Pass,
+        ] {
+            assert_eq!(
+                moved(backend, &before, &groups, &after, &groups),
+                1,
+                "{backend:?}"
+            );
+        }
+    }
+
+    /// Renaming the group the connection sits in moves a path-keyed key.
+    #[test]
+    fn a_group_rename_moves_the_connections_beneath_it() {
+        let (conn, prod, dev) = setup();
+        let old_groups = [prod.clone(), dev.clone()];
+        let mut renamed = prod;
+        renamed.name = "Production".to_string();
+        let new_groups = [renamed, dev];
+        assert_eq!(
+            moved(
+                SecretBackendType::LibSecret,
+                &conn,
+                &old_groups,
+                &conn,
+                &new_groups
+            ),
+            1
+        );
+        assert_eq!(
+            moved(
+                SecretBackendType::Bitwarden,
+                &conn,
+                &old_groups,
+                &conn,
+                &new_groups
+            ),
+            0
+        );
+    }
+
+    /// No stored password, no unchanged key, no move.
+    #[test]
+    fn nothing_moves_without_a_vault_password_or_a_key_change() {
+        let (mut before, prod, dev) = setup();
+        let groups = [prod, dev.clone()];
+        assert_eq!(
+            moved(
+                SecretBackendType::LibSecret,
+                &before,
+                &groups,
+                &before,
+                &groups
+            ),
+            0
+        );
+        before.password_source = PasswordSource::Prompt;
+        let mut after = before.clone();
+        after.group_id = Some(dev.id);
+        assert_eq!(
+            moved(
+                SecretBackendType::LibSecret,
+                &before,
+                &groups,
+                &after,
+                &groups
+            ),
+            0
+        );
+    }
+}
+
+#[cfg(test)]
+mod group_key_move_tests {
+    use crate::config::SecretBackendType;
+    use crate::models::{ConnectionGroup, PasswordSource};
+
+    use super::group_key_moves;
+
+    /// Root -> Child -> Leaf, each with a Vault password.
+    fn tree() -> Vec<ConnectionGroup> {
+        let root = ConnectionGroup::new("Root".to_string());
+        let child = ConnectionGroup::with_parent("Child".to_string(), root.id);
+        let leaf = ConnectionGroup::with_parent("Leaf".to_string(), child.id);
+        let mut groups = vec![root, child, leaf];
+        for g in &mut groups {
+            g.password_source = Some(PasswordSource::Vault);
+        }
+        groups
+    }
+
+    fn names(
+        backend: SecretBackendType,
+        old: &[ConnectionGroup],
+        new: &[ConnectionGroup],
+    ) -> Vec<String> {
+        let mut v: Vec<_> = group_key_moves(backend, old, new)
+            .iter()
+            .map(|m| m.after.name.clone())
+            .collect();
+        v.sort();
+        v
+    }
+
+    /// Renaming the root changes the path of the root and of every group below.
+    #[test]
+    fn a_root_rename_moves_the_group_and_every_descendant() {
+        let old = tree();
+        let mut new = old.clone();
+        new[0].name = "Top".to_string();
+        assert_eq!(
+            names(SecretBackendType::KeePassXc, &old, &new),
+            ["Child", "Leaf", "Top"]
+        );
+    }
+
+    /// Renaming a middle group leaves the root alone.
+    #[test]
+    fn a_nested_rename_leaves_the_ancestors() {
+        let old = tree();
+        let mut new = old.clone();
+        new[1].name = "Kid".to_string();
+        assert_eq!(
+            names(SecretBackendType::KdbxFile, &old, &new),
+            ["Kid", "Leaf"]
+        );
+    }
+
+    /// Re-parenting a middle group to the top moves it and the group below it.
+    #[test]
+    fn a_reparent_moves_the_group_and_its_descendants() {
+        let old = tree();
+        let mut new = old.clone();
+        new[1].parent_id = None;
+        assert_eq!(
+            names(SecretBackendType::KeePassXc, &old, &new),
+            ["Child", "Leaf"]
+        );
+    }
+
+    /// A group without a Vault password has no entry to move.
+    #[test]
+    fn a_group_without_a_vault_password_is_skipped() {
+        let mut old = tree();
+        old[1].password_source = Some(PasswordSource::Prompt);
+        old[2].password_source = None;
+        let mut new = old.clone();
+        new[0].name = "Top".to_string();
+        assert_eq!(names(SecretBackendType::KeePassXc, &old, &new), ["Top"]);
+    }
+
+    /// Off KeePass a group credential is keyed by UUID: nothing moves.
+    #[test]
+    fn other_backends_key_groups_by_uuid_and_move_nothing() {
+        let old = tree();
+        let mut new = old.clone();
+        new[0].name = "Top".to_string();
+        for backend in [
+            SecretBackendType::LibSecret,
+            SecretBackendType::MacOsKeychain,
+            SecretBackendType::Bitwarden,
+            SecretBackendType::Pass,
+        ] {
+            assert!(names(backend, &old, &new).is_empty(), "{backend:?}");
+        }
+    }
+
+    /// No change, and a group that did not exist before, move nothing.
+    #[test]
+    fn unchanged_and_new_groups_are_skipped() {
+        let old = tree();
+        assert!(names(SecretBackendType::KeePassXc, &old, &old).is_empty());
+        let mut new = old.clone();
+        let mut fresh = ConnectionGroup::new("Fresh".to_string());
+        fresh.password_source = Some(PasswordSource::Vault);
+        new.push(fresh);
+        assert!(names(SecretBackendType::KeePassXc, &old, &new).is_empty());
+    }
+}
