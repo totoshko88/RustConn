@@ -124,6 +124,7 @@ pub(super) fn create_basic_tab() -> BasicTabWidgets {
         .subtitle(i18n("Optional"))
         .build();
     icon_row.add_suffix(&icon_entry);
+    icon_row.add_suffix(&crate::dialogs::icon_picker::button(&icon_entry));
     icon_entry.set_valign(gtk4::Align::Center);
     identity_group.add(&icon_row);
 

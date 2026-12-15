@@ -430,6 +430,7 @@ pub fn show_new_group_dialog_with_parent(
     icon_row.set_tooltip_text(Some(&i18n(
         "Enter an emoji (e.g. 🇺🇦) or GTK icon name (e.g. starred-symbolic)",
     )));
+    icon_row.add_suffix(&crate::dialogs::icon_picker::button(&icon_row));
     details_group.add(&icon_row);
 
     // Parent group dropdown
