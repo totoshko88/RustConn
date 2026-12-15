@@ -5065,6 +5065,22 @@ Instead of storing passwords directly per-connection, you can use **Global Varia
 
 ## Security
 
+### Several Credential Backends
+
+You can use more than one password store at the same time — for example the system keyring for most connections and Bitwarden for a few, or two Bitwarden accounts (home and work) side by side.
+
+- **Settings → Secrets → Other Backends** lists the **profiles** you add, under the **default** backend the rest of the page sets up. Each one has a name you choose; **Name of the Default Backend** names the default.
+- **Add Backend** (+) creates a profile and opens its editor: the name at the top, then the same options as the Secrets page — backend type, account, storage of its master password or token. A profile is saved as soon as you press **Save** in its editor.
+- **For one connection:** with **Password Source** set to **Vault**, pick the profile under **Password Backend**. **Inherited** uses the group's choice, else the default.
+- **For a group:** **Edit Group → Identity → Password Backend** applies to every connection beneath it that does not choose its own, and to the group's own password.
+
+Things to know:
+- **Bitwarden profiles** each keep their own `bw` data directory (readable only by you), session and sync, so two accounts stay signed in at once. Sign in to a profile once with the command its editor shows (`BITWARDENCLI_APPDATA_DIR="…" bw login`), or enable the API key in it and press **Unlock**. Set **Bitwarden Server** for a self-hosted or EU account. Profiles always run the `bw` command; the `bw serve` speed-up applies to the default backend only.
+- Secrets a profile keeps in the system keyring (master password, token, passphrase) are stored under their own entries. Removing the profile removes them, signs its Bitwarden account out on this computer and deletes its data directory. Passwords stored in the backend itself are never deleted.
+- Saving, loading, testing, renaming, moving and deleting a password follow the connection's profile. Changing a connection's or a group's profile moves its saved passwords to the new backend; a password that cannot be moved stays in the old one, and RustConn tells you which.
+- The choice of profile stays on this computer: it is not written to Cloud Sync files nor to native exports, and a connection that names a profile missing here (for example after a sync, or after removing the profile) uses the default backend.
+- The backend transfer in Settings → Secrets uses the default backend. `rustconn-cli` refuses to read, write or delete the password of a connection that uses a profile, so it never touches the wrong store; manage those in RustConn.
+
 ### Choosing a Secret Backend
 
 | Backend | Best For | Security Level |
