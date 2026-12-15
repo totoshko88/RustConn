@@ -164,6 +164,52 @@ fn entry_subtitle(entry: &VaultEntrySummary) -> String {
     }
 }
 
+/// A choice of the chooser's origin filter.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Origin {
+    All,
+    Personal,
+    Organization(String),
+}
+
+impl Origin {
+    fn label(&self) -> String {
+        match self {
+            Self::All => i18n("All Entries"),
+            Self::Personal => i18n("Personal"),
+            Self::Organization(name) => name.clone(),
+        }
+    }
+
+    fn admits(&self, entry: &VaultEntrySummary) -> bool {
+        match self {
+            Self::All => true,
+            Self::Personal => entry.organization.is_none(),
+            Self::Organization(name) => entry.organization.as_deref() == Some(name),
+        }
+    }
+}
+
+/// The filter's choices for `entries`: all, personal (when there are personal
+/// entries), then each organization by name.
+fn origins(entries: &[VaultEntrySummary]) -> Vec<Origin> {
+    let mut names: Vec<&str> = entries
+        .iter()
+        .filter_map(|e| e.organization.as_deref())
+        .collect();
+    names.sort_unstable_by_key(|name| name.to_lowercase());
+    names.dedup();
+    let personal = entries.iter().any(|e| e.organization.is_none());
+    std::iter::once(Origin::All)
+        .chain(personal.then_some(Origin::Personal))
+        .chain(
+            names
+                .into_iter()
+                .map(|n| Origin::Organization(n.to_owned())),
+        )
+        .collect()
+}
+
 /// Whether `entry` matches what is typed in the search field.
 fn matches(entry: &VaultEntrySummary, query: &str) -> bool {
     let query = query.trim().to_lowercase();
@@ -182,10 +228,16 @@ fn matches(entry: &VaultEntrySummary, query: &str) -> bool {
 #[derive(Clone)]
 struct ChooserUi {
     list: gtk4::ListBox,
+    /// "All / Personal / each organization"; shown when an entry belongs to
+    /// an organization.
+    origin_filter: gtk4::DropDown,
+    origins: Rc<RefCell<Vec<Origin>>>,
     stack: gtk4::Stack,
     status: adw::StatusPage,
     search: gtk4::SearchEntry,
     entries: Rc<RefCell<Vec<VaultEntrySummary>>>,
+    /// Applies the search and the filter again, and says when nothing is left.
+    refilter: Rc<dyn Fn()>,
     secret_settings: Rc<SecretSettings>,
 }
 
@@ -215,15 +267,44 @@ fn load_entries(ui: ChooserUi) {
                 while let Some(row) = ui.list.first_child() {
                     ui.list.remove(&row);
                 }
+                let choices = origins(&found);
+                // A label per row once any entry belongs to an organization;
+                // a filter once there are two origins to choose between.
+                let shared = found.iter().any(|e| e.organization.is_some());
+                let several = choices.len() > 2;
                 for entry in &found {
                     let row = adw::ActionRow::builder()
                         .title(glib_escape(&entry.name))
                         .subtitle(glib_escape(&entry_subtitle(entry)))
                         .activatable(true)
                         .build();
+                    if shared {
+                        let origin = gtk4::Label::builder()
+                            .label(
+                                entry
+                                    .organization
+                                    .clone()
+                                    .unwrap_or_else(|| i18n("Personal")),
+                            )
+                            .css_classes(["dim-label", "caption"])
+                            .valign(gtk4::Align::Center)
+                            .build();
+                        row.add_suffix(&origin);
+                    }
                     ui.list.append(&row);
                 }
+                let labels: Vec<String> = choices.iter().map(Origin::label).collect();
+                let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
+                *ui.origins.borrow_mut() = choices;
+                ui.origin_filter
+                    .set_model(Some(&gtk4::StringList::new(&labels)));
+                ui.origin_filter.set_selected(0);
+                ui.origin_filter.set_visible(several);
                 *ui.entries.borrow_mut() = found;
+                // The rows were filtered as they were added, before the
+                // entries were stored: a search typed while the vault was
+                // being read applies only now.
+                (ui.refilter)();
                 ui.stack.set_visible_child_name("list");
                 ui.search.grab_focus();
             }
@@ -237,11 +318,29 @@ fn load_entries(ui: ChooserUi) {
 
 /// Shows the master password field in the chooser; unlocking loads the list.
 fn offer_unlock(ui: &ChooserUi) {
-    ui.status.set_icon_name(Some("system-lock-screen-symbolic"));
-    ui.status.set_title(&i18n("The Vault Is Locked"));
-    ui.status.set_description(Some(&i18n(
-        "Enter the master password to list its entries.",
-    )));
+    let reload = ui.clone();
+    offer_unlock_in(
+        &ui.status,
+        ui.secret_settings.bitwarden_data_dir.clone(),
+        &i18n("Enter the master password to list its entries."),
+        move || load_entries(reload.clone()),
+    );
+}
+
+/// Turns `status` into a "The Vault Is Locked" page with a master password field.
+///
+/// A chooser can then unlock the Bitwarden account in `dir` without the user
+/// leaving it. `on_unlocked` runs once the session is stored; it is expected
+/// to read the vault again.
+pub fn offer_unlock_in(
+    status: &adw::StatusPage,
+    dir: Option<std::path::PathBuf>,
+    description: &str,
+    on_unlocked: impl Fn() + 'static,
+) {
+    status.set_icon_name(Some("system-lock-screen-symbolic"));
+    status.set_title(&i18n("The Vault Is Locked"));
+    status.set_description(Some(description));
 
     let password = adw::PasswordEntryRow::builder()
         .title(i18n("Master Password"))
@@ -270,10 +369,10 @@ fn offer_unlock(ui: &ChooserUi) {
     form.append(&fields);
     form.append(&error);
     form.append(&unlock);
-    ui.status.set_child(Some(&form));
+    status.set_child(Some(&form));
 
+    let on_unlocked = Rc::new(on_unlocked);
     let submit = {
-        let ui = ui.clone();
         let password = password.clone();
         let unlock = unlock.clone();
         let error = error.clone();
@@ -284,10 +383,10 @@ fn offer_unlock(ui: &ChooserUi) {
             }
             unlock.set_sensitive(false);
             error.set_visible(false);
-            let dir = ui.secret_settings.bitwarden_data_dir.clone();
-            let ui = ui.clone();
+            let dir = dir.clone();
             let unlock = unlock.clone();
             let error = error.clone();
+            let on_unlocked = on_unlocked.clone();
             gtk4::glib::spawn_future_local(async move {
                 let worker_dir = dir.clone();
                 let result = gtk4::gio::spawn_blocking(move || {
@@ -299,10 +398,10 @@ fn offer_unlock(ui: &ChooserUi) {
                 match result {
                     Ok(session) => {
                         rustconn_core::secret::set_session_key_in(dir.as_deref(), session);
-                        load_entries(ui);
+                        on_unlocked();
                     }
                     Err(reason) => {
-                        tracing::warn!(error = %reason, "Could not unlock the vault from the entry chooser");
+                        tracing::warn!(error = %reason, "Could not unlock the vault from a chooser");
                         error.set_text(&if reason.contains("Invalid master password") {
                             i18n("Invalid password")
                         } else if reason.contains("not logged in") {
@@ -354,10 +453,27 @@ pub fn present_chooser(
         .margin_end(12)
         .valign(gtk4::Align::Start)
         .build();
+    // Shown when the search or the filter hides every entry. Not the list's
+    // placeholder: GTK shows that only for a list without rows, not for one
+    // whose rows are all filtered out.
+    let no_match = gtk4::Label::builder()
+        .label(i18n("No matches found"))
+        .css_classes(["dim-label"])
+        .margin_top(24)
+        .visible(false)
+        .build();
+    let content = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+    content.append(&no_match);
+    content.append(&list);
     let scrolled = gtk4::ScrolledWindow::builder()
         .hscrollbar_policy(gtk4::PolicyType::Never)
         .vexpand(true)
-        .child(&adw::Clamp::builder().maximum_size(600).child(&list).build())
+        .child(
+            &adw::Clamp::builder()
+                .maximum_size(600)
+                .child(&content)
+                .build(),
+        )
         .build();
     let status = adw::StatusPage::builder()
         .icon_name("dialog-password-symbolic")
@@ -374,21 +490,62 @@ pub fn present_chooser(
     toolbar.set_content(Some(&stack));
     dialog.set_child(Some(&toolbar));
 
+    let origin_filter = gtk4::DropDown::builder()
+        .tooltip_text(i18n("Show entries of"))
+        .visible(false)
+        .build();
+    origin_filter.update_property(&[gtk4::accessible::Property::Label(&i18n("Show entries of"))]);
+    header.pack_end(&origin_filter);
+    let origins: Rc<RefCell<Vec<Origin>>> = Rc::default();
+
     let entries: Rc<RefCell<Vec<VaultEntrySummary>>> = Rc::default();
     {
         let entries = entries.clone();
         let search = search.clone();
+        let origins = origins.clone();
+        let origin_filter = origin_filter.clone();
         list.set_filter_func(move |row| {
             let index = usize::try_from(row.index()).unwrap_or(usize::MAX);
+            let origin = origins
+                .borrow()
+                .get(origin_filter.selected() as usize)
+                .cloned()
+                .unwrap_or(Origin::All);
             entries
                 .borrow()
                 .get(index)
-                .is_none_or(|entry| matches(entry, &search.text()))
+                .is_none_or(|entry| matches(entry, &search.text()) && origin.admits(entry))
         });
     }
-    {
+    let refilter = {
         let list = list.clone();
-        search.connect_search_changed(move |_| list.invalidate_filter());
+        let entries = entries.clone();
+        let search = search.clone();
+        let origins = origins.clone();
+        let origin_filter = origin_filter.clone();
+        let no_match = no_match.clone();
+        Rc::new(move || {
+            list.invalidate_filter();
+            let origin = origins
+                .borrow()
+                .get(origin_filter.selected() as usize)
+                .cloned()
+                .unwrap_or(Origin::All);
+            let query = search.text();
+            let entries = entries.borrow();
+            let any = entries
+                .iter()
+                .any(|entry| matches(entry, &query) && origin.admits(entry));
+            no_match.set_visible(!entries.is_empty() && !any);
+        })
+    };
+    {
+        let refilter = refilter.clone();
+        search.connect_search_changed(move |_| refilter());
+    }
+    {
+        let refilter = refilter.clone();
+        origin_filter.connect_selected_notify(move |_| refilter());
     }
     {
         let entries = entries.clone();
@@ -405,10 +562,13 @@ pub fn present_chooser(
 
     load_entries(ChooserUi {
         list,
+        origin_filter,
+        origins,
         stack,
         status,
         search,
         entries,
+        refilter,
         secret_settings: Rc::new(secret_settings),
     });
 
@@ -417,11 +577,12 @@ pub fn present_chooser(
 
 #[cfg(test)]
 mod tests {
-    use super::{entry_subtitle, matches};
+    use super::{Origin, entry_subtitle, matches, origins};
     use rustconn_core::secret::VaultEntrySummary;
 
     fn entry(name: &str, user: Option<&str>, host: Option<&str>) -> VaultEntrySummary {
         VaultEntrySummary {
+            organization: None,
             id: "1".to_owned(),
             name: name.to_owned(),
             username: user.map(str::to_owned),
@@ -437,6 +598,33 @@ mod tests {
         assert!(matches(&e, "ROOT"));
         assert!(matches(&e, "example"));
         assert!(!matches(&e, "db"));
+    }
+
+    #[test]
+    fn the_origin_filter_lists_each_organization_once() {
+        let mut team = entry("t", None, None);
+        team.organization = Some("Acme".to_owned());
+        let mine = entry("m", None, None);
+        let found = vec![team.clone(), mine.clone(), team.clone()];
+        let choices = origins(&found);
+        assert_eq!(
+            choices,
+            [
+                Origin::All,
+                Origin::Personal,
+                Origin::Organization("Acme".to_owned())
+            ]
+        );
+        assert!(Origin::Personal.admits(&mine));
+        assert!(!Origin::Personal.admits(&team));
+        assert!(choices[2].admits(&team));
+        assert!(!choices[2].admits(&mine));
+        assert!(Origin::All.admits(&team));
+        // Only an organization's entries: nothing personal to offer.
+        assert_eq!(
+            origins(&[team.clone()]),
+            [Origin::All, Origin::Organization("Acme".to_owned())]
+        );
     }
 
     #[test]

@@ -3,6 +3,7 @@
 pub(crate) mod detection;
 mod keyring;
 mod proton_login;
+pub mod save_in;
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -231,6 +232,14 @@ pub struct SecretsPageWidgets {
     /// connection and group lists, which this page never sees.
     /// `SettingsDialog::connect_credential_transfer` attaches the handler.
     pub transfer_button: Button,
+    /// "Save In": where this Bitwarden backend creates RustConn's entries.
+    pub save_in_row: adw::ActionRow,
+    /// The location picked with `save_in_row` since the page was loaded;
+    /// `None` keeps the saved one. Read by [`collect_secret_settings`].
+    pub save_in: Rc<RefCell<Option<save_in::SaveIn>>>,
+    /// The settings the page was loaded with, which the Save In list needs
+    /// to reach the account (its directory and saved secrets).
+    pub loaded_secrets: Rc<RefCell<SecretSettings>>,
     /// The named backend profiles, after the default backend's options.
     ///
     /// Hidden and empty as built: the list needs the application state, so
@@ -1504,6 +1513,43 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
         ))
         .build();
     bitwarden_group.add(&bitwarden_persistent_cli_row);
+
+    // Where RustConn creates its entries in this account: the personal
+    // vault, or an organization collection the team shares.
+    let save_in_state: Rc<RefCell<Option<save_in::SaveIn>>> = Rc::default();
+    let loaded_secrets: Rc<RefCell<SecretSettings>> = Rc::default();
+    let save_in_row = adw::ActionRow::builder()
+        .title(i18n("Save In"))
+        .subtitle(i18n("Personal vault"))
+        .build();
+    let save_in_choose = Button::builder()
+        .label(i18n("Choose…"))
+        .valign(gtk4::Align::Center)
+        .build();
+    save_in_row.add_suffix(&save_in_choose);
+    {
+        let save_in_state = save_in_state.clone();
+        let save_in_row = save_in_row.clone();
+        let loaded_secrets = loaded_secrets.clone();
+        let keyring_target = keyring_target.clone();
+        save_in_choose.connect_clicked(move |button| {
+            // The account as loaded, with this page's session: the listing
+            // needs it signed in and unlocked (the Unlock button above).
+            let mut secrets = loaded_secrets.borrow().clone();
+            let target = keyring_target.borrow();
+            secrets.preferred_backend = SecretBackendType::Bitwarden;
+            secrets.bitwarden_data_dir.clone_from(&target.bw_dir);
+            secrets.keyring_scope.clone_from(&target.scope);
+            drop(target);
+            let save_in_state = save_in_state.clone();
+            let save_in_row = save_in_row.clone();
+            save_in::present_save_in_chooser(button, secrets, move |chosen| {
+                save_in_row.set_subtitle(&gtk4::glib::markup_escape_text(&chosen.label()));
+                *save_in_state.borrow_mut() = Some(chosen);
+            });
+        });
+    }
+    bitwarden_group.add(&save_in_row);
 
     page.add(&bitwarden_group);
 
@@ -3348,6 +3394,9 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
         secret_backend_dropdown,
         enable_fallback,
         transfer_button,
+        save_in_row,
+        save_in: save_in_state,
+        loaded_secrets,
         profiles_group,
         portable_change_passphrase_button,
         kdbx_path_entry,
@@ -3464,6 +3513,13 @@ fn render_backend_readiness(
 
 pub fn load_secret_settings(widgets: &SecretsPageWidgets, settings: &SecretSettings) {
     *widgets.keyring_target.borrow_mut() = KeyringTarget::of(settings);
+    *widgets.loaded_secrets.borrow_mut() = settings.clone();
+    *widgets.save_in.borrow_mut() = None;
+    widgets
+        .save_in_row
+        .set_subtitle(&gtk4::glib::markup_escape_text(
+            &save_in::SaveIn::of(settings).label(),
+        ));
     let backend_index = backend_to_index(settings.preferred_backend);
     // `set_selected` emits `selected-notify`, so the handler in
     // `create_secrets_page` puts the backend's explanation in the row's subtitle
@@ -4382,6 +4438,10 @@ pub fn collect_secret_settings(
     };
     let keyring_scope = settings.borrow().secrets.keyring_scope.clone();
     let mut collected = SecretSettings {
+        // Kept as saved unless "Save In" picked another location below.
+        bitwarden_collection_id: settings.borrow().secrets.bitwarden_collection_id.clone(),
+        bitwarden_organization_id: settings.borrow().secrets.bitwarden_organization_id.clone(),
+        bitwarden_save_location: settings.borrow().secrets.bitwarden_save_location.clone(),
         keyring_scope,
         bitwarden_data_dir,
         bitwarden_server_url,
@@ -4469,6 +4529,10 @@ pub fn collect_secret_settings(
         kdbx_read_only = collected.kdbx_read_only,
         "collect_secret_settings: collected secret toggles"
     );
+
+    if let Some(chosen) = widgets.save_in.borrow().as_ref() {
+        chosen.apply(&mut collected);
+    }
 
     collected
 }
