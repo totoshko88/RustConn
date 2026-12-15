@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **The connection editor no longer shows the Windows Domain row for SSH** — the editor hides the fields a protocol does not use (Domain outside RDP and WinRM, the jump-host switch outside SSH, the password rows for protocols without one) when the Protocol dropdown changes. The dropdown starts on SSH, so for an SSH connection, and for a new one, it never changed and the editor opened with every row in its built state, Domain included, until another protocol was picked and SSH picked again. The same pass now runs once when the editor is built. (`rustconn/src/dialogs/connection/dialog/construction.rs`)
+
 ## [0.27.10] - 2026-12-15
 
 ### Added
