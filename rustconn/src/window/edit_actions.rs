@@ -2217,7 +2217,7 @@ impl MainWindow {
     /// Tries: `dolphin` → `nautilus` → `xdg-open` (last resort).
     ///
     /// On macOS: the app registered for `sftp://` when it is a file-transfer
-    /// client, else FileZilla (see [`crate::sftp_opener`]). Returns `false`
+    /// client, else FileZilla (see `sftp_opener`). Returns `false`
     /// when nothing was started, so the caller can say so.
     pub(crate) fn sftp_launch_file_manager(uri: &str, agent_socket: Option<&str>) -> bool {
         #[cfg(target_os = "macos")]
