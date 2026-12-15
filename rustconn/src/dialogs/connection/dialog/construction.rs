@@ -324,6 +324,19 @@ impl ConnectionDialog {
             );
         });
 
+        // The handlers above run only when the selection *changes*. The
+        // dropdown starts on SSH and an SSH connection leaves it there, so
+        // without this pass the editor opened with every row in its built
+        // state — the Windows Domain row among them — until another protocol
+        // was picked and SSH picked again.
+        if let Some(protocol_id) = Self::protocol_id_at(dropdown.selected()) {
+            Self::apply_general_field_visibility(
+                fields,
+                protocol_id,
+                is_custom_command_provider(zt_provider_dropdown),
+            );
+        }
+
         // Picking or clearing a Jump Host decides whether fallbacks apply.
         for jump_host_dropdown in fields.jump_host_dropdowns.all() {
             let fields = fields.clone();
