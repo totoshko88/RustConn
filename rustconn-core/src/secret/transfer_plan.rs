@@ -206,7 +206,8 @@ pub fn import_store_key(
 
 /// Keys a connection's credential can live under in `backend_type`, current
 /// format first.
-fn transfer_keys_for_connection(
+#[must_use]
+pub fn transfer_keys_for_connection(
     groups: &[ConnectionGroup],
     connection: &Connection,
     protocol_str: &str,
