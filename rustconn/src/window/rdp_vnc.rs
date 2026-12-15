@@ -1707,6 +1707,63 @@ struct VncLaunch {
     observer: Option<super::types::SessionStartObserver>,
 }
 
+/// Keeps the sidebar row, the tab and the history in step with a VNC session.
+///
+/// The one state handler for every embedded VNC launch. There were two copies,
+/// one per launch path, and the one in `protocols.rs` never handled
+/// `SessionState::Error`: a VNC attempt refused before it connected (wrong
+/// password, unreachable host) left the sidebar row on "connecting" for good,
+/// because no disconnect follows an attempt that never opened a session.
+///
+/// - An error before the first connect marks the row failed and forgets the
+///   cached password, so a retry reads the vault again (issue #351, same rule
+///   as RDP).
+/// - An error after a connect ends the session the way a disconnect does,
+///   counted as a failure.
+pub(super) fn wire_vnc_session_state(
+    vnc_widget: &crate::session::VncSessionWidget,
+    state: &SharedAppState,
+    notebook: &SharedNotebook,
+    sidebar: &SharedSidebar,
+    session_id: Uuid,
+    connection_id: Uuid,
+) {
+    use crate::session::SessionState;
+
+    let notebook = notebook.clone();
+    let sidebar = sidebar.clone();
+    let state = state.clone();
+    let was_ever_connected = std::cell::Cell::new(false);
+    vnc_widget.connect_state_changed(move |vnc_state| {
+        let id = connection_id.to_string();
+        let ended_failed = match vnc_state {
+            SessionState::Connected => {
+                was_ever_connected.set(true);
+                notebook.mark_tab_connected(session_id);
+                sidebar.increment_session_count(&id, session_id);
+                return;
+            }
+            SessionState::Error(_) if !was_ever_connected.get() => {
+                crate::state::forget_cached_credentials(&state, connection_id);
+                sidebar.update_connection_status(&id, "failed");
+                return;
+            }
+            SessionState::Error(_) => true,
+            SessionState::Disconnected => false,
+            _ => return,
+        };
+        notebook.stop_recording(session_id);
+        notebook.mark_tab_disconnected(session_id);
+        sidebar.decrement_session_count(&id, session_id, ended_failed);
+        if let Some(info) = notebook.get_session_info(session_id)
+            && let Some(entry_id) = info.history_entry_id
+            && let Ok(mut state_mut) = state.try_borrow_mut()
+        {
+            state_mut.record_connection_end(entry_id);
+        }
+    });
+}
+
 /// Opens the VNC session (external viewer or notebook tab) for `launch`.
 fn finish_vnc_session(
     state: &SharedAppState,
@@ -1813,46 +1870,14 @@ fn finish_vnc_session(
 
     // Get the VNC widget and initiate connection with config
     if let Some(vnc_widget) = notebook.get_vnc_widget(session_id) {
-        // Connect state change callback
-        let notebook_for_state = notebook.clone();
-        let sidebar_for_state = sidebar.clone();
-        let state_for_callback = state.clone();
-        let was_ever_connected = std::cell::Cell::new(false);
-        vnc_widget.connect_state_changed(move |vnc_state| {
-            if matches!(vnc_state, crate::session::SessionState::Error(_))
-                && !was_ever_connected.get()
-            {
-                // Same rule as RDP: an attempt that never reached a session may
-                // have been refused, so the retry reads the vault again
-                // instead of the cached password (issue #351).
-                crate::state::forget_cached_credentials(&state_for_callback, connection_id);
-                // No session ever opened, so no disconnect will clear the
-                // sidebar's "connecting" status: mark the attempt failed here.
-                sidebar_for_state.update_connection_status(&connection_id.to_string(), "failed");
-            }
-            if vnc_state == crate::session::SessionState::Connected {
-                was_ever_connected.set(true);
-            }
-            if vnc_state == crate::session::SessionState::Disconnected {
-                notebook_for_state.stop_recording(session_id);
-                notebook_for_state.mark_tab_disconnected(session_id);
-                sidebar_for_state.decrement_session_count(
-                    &connection_id.to_string(),
-                    session_id,
-                    false,
-                );
-                // Record connection end in history
-                if let Some(info) = notebook_for_state.get_session_info(session_id)
-                    && let Some(entry_id) = info.history_entry_id
-                    && let Ok(mut state_mut) = state_for_callback.try_borrow_mut()
-                {
-                    state_mut.record_connection_end(entry_id);
-                }
-            } else if vnc_state == crate::session::SessionState::Connected {
-                notebook_for_state.mark_tab_connected(session_id);
-                sidebar_for_state.increment_session_count(&connection_id.to_string(), session_id);
-            }
-        });
+        wire_vnc_session_state(
+            &vnc_widget,
+            state,
+            notebook,
+            sidebar,
+            session_id,
+            connection_id,
+        );
 
         // Connect reconnect callback
         let widget_for_reconnect = vnc_widget.clone();

@@ -1938,31 +1938,14 @@ fn launch_vnc_connection(
 
     // Get the VNC widget and initiate connection with config
     if let Some(vnc_widget) = notebook.get_vnc_widget(session_id) {
-        // Connect state change callback to mark tab as disconnected when session ends
-        let notebook_for_state = notebook.clone();
-        let sidebar_for_state = sidebar.clone();
-        let state_for_callback = state.clone();
-        vnc_widget.connect_state_changed(move |vnc_state| {
-            if vnc_state == crate::session::SessionState::Disconnected {
-                notebook_for_state.stop_recording(session_id);
-                notebook_for_state.mark_tab_disconnected(session_id);
-                sidebar_for_state.decrement_session_count(
-                    &connection_id.to_string(),
-                    session_id,
-                    false,
-                );
-                // Record connection end in history
-                if let Some(info) = notebook_for_state.get_session_info(session_id)
-                    && let Some(entry_id) = info.history_entry_id
-                    && let Ok(mut state_mut) = state_for_callback.try_borrow_mut()
-                {
-                    state_mut.record_connection_end(entry_id);
-                }
-            } else if vnc_state == crate::session::SessionState::Connected {
-                notebook_for_state.mark_tab_connected(session_id);
-                sidebar_for_state.increment_session_count(&connection_id.to_string(), session_id);
-            }
-        });
+        super::rdp_vnc::wire_vnc_session_state(
+            &vnc_widget,
+            state,
+            notebook,
+            sidebar,
+            session_id,
+            connection_id,
+        );
 
         // Connect reconnect callback
         let widget_for_reconnect = vnc_widget.clone();
