@@ -362,6 +362,7 @@ proptest! {
 /// Creates a test connection with the given name and host
 fn create_test_connection(name: &str, host: &str) -> Connection {
     Connection {
+        vault_entry: None,
         secret_backend: None,
         secret_backend_off: false,
         id: Uuid::new_v4(),
@@ -762,6 +763,7 @@ mod hierarchy_tests {
     /// Creates a test connection with the given name and host
     fn create_test_connection(name: &str, host: &str, group_id: Option<Uuid>) -> Connection {
         Connection {
+            vault_entry: None,
             secret_backend: None,
             secret_backend_off: false,
             id: Uuid::new_v4(),

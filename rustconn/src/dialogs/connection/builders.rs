@@ -325,6 +325,8 @@ pub(super) struct ConnectionDialogData<'a> {
     pub kdbx_override_entry: &'a adw::EntryRow,
     // Credential backend profile for the Vault password
     pub secret_backend_picker: &'a crate::dialogs::backend_profiles::BackendPicker,
+    // A vault entry chosen instead of RustConn's own
+    pub vault_entry_row: &'a crate::dialogs::vault_entry::VaultEntryRow,
     // Remote monitoring override field: Use global setting / Enabled / Disabled
     pub monitoring_combo: &'a adw::ComboRow,
     /// `MonitoringConfig` the dialog was populated from — carries the interval
@@ -722,6 +724,11 @@ impl ConnectionDialogData<'_> {
             } else {
                 (None, false)
             };
+        conn.vault_entry = if self.password_source_dropdown.selected() == 1 {
+            self.vault_entry_row.get()
+        } else {
+            None
+        };
 
         // Network mode — Inherit(0) / Direct(1). Set for every protocol, not
         // just SSH: RDP, VNC and SPICE also inherit a bastion (issue #301). The

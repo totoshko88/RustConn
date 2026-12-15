@@ -94,6 +94,7 @@ pub mod tunnel;
 pub mod tunnel_builder;
 mod variable_setup;
 mod variables;
+pub mod vault_entry;
 pub mod widgets;
 mod wol;
 mod workspace;

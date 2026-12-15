@@ -80,6 +80,9 @@ pub(super) struct BasicTabWidgets {
     pub kdbx_override_entry: adw::EntryRow,
     /// Which credential backend the Vault password lives in.
     pub secret_backend_picker: crate::dialogs::backend_profiles::BackendPicker,
+    /// An entry of the vault to read the password from instead of
+    /// RustConn's own.
+    pub vault_entry_row: crate::dialogs::vault_entry::VaultEntryRow,
 }
 
 /// Creates the basic/general tab with all core connection fields.
@@ -316,6 +319,18 @@ pub(super) fn create_basic_tab() -> BasicTabWidgets {
     pw_source_row.add_suffix(&password_source_dropdown);
     auth_group.add(&pw_source_row);
 
+    // Which vault, then where in it: right under the source, above the value.
+    // Filled, and shown with the password row, once the dialog knows the
+    // settings (`ConnectionDialog::new`).
+    let secret_backend_picker = crate::dialogs::backend_profiles::BackendPicker::new();
+    auth_group.add(&secret_backend_picker.switch_row);
+    auth_group.add(&secret_backend_picker.row);
+    // Shown by `connect_password_load_button_with_groups`, which knows the
+    // backend: only a vault that lists its entries offers an existing one.
+    let vault_entry_row = crate::dialogs::vault_entry::VaultEntryRow::new();
+    auth_group.add(&vault_entry_row.mode);
+    auth_group.add(&vault_entry_row.row);
+
     // Password value row (visible for Vault source)
     let password_value_row = adw::PasswordEntryRow::builder()
         .title(i18n("Value"))
@@ -346,10 +361,16 @@ pub(super) fn create_basic_tab() -> BasicTabWidgets {
     // Password row visibility controller (hidden GtkBox for bind_property)
     let password_row = GtkBox::new(Orientation::Horizontal, 0);
     password_row.set_visible(false);
-    password_row
-        .bind_property("visible", &password_value_row, "visible")
-        .sync_create()
-        .build();
+    // Not a binding: with an existing vault entry the value row stays hidden
+    // while the password row is shown (`wire_vault_entry_row` runs after this
+    // handler and corrects it).
+    password_value_row.set_visible(password_row.is_visible());
+    {
+        let password_value_row = password_value_row.clone();
+        password_row.connect_visible_notify(move |row| {
+            password_value_row.set_visible(row.is_visible());
+        });
+    }
 
     // Variable dropdown row (visible for Variable source)
     let variable_name_list = StringList::new(&[]);
@@ -419,11 +440,6 @@ pub(super) fn create_basic_tab() -> BasicTabWidgets {
         .build();
     crate::dialogs::widgets::add_kdbx_browse_suffix(&kdbx_override_entry);
     auth_group.add(&kdbx_override_entry);
-    // Filled, and shown with the password row, once the dialog knows the
-    // settings (`ConnectionDialog::new`).
-    let secret_backend_picker = crate::dialogs::backend_profiles::BackendPicker::new();
-    auth_group.add(&secret_backend_picker.switch_row);
-    auth_group.add(&secret_backend_picker.row);
 
     vbox.append(&auth_group);
 
@@ -540,6 +556,7 @@ pub(super) fn create_basic_tab() -> BasicTabWidgets {
         script_row,
         kdbx_override_entry,
         secret_backend_picker,
+        vault_entry_row,
     }
 }
 

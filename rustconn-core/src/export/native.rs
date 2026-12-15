@@ -81,10 +81,12 @@ pub struct NativeExport {
 /// A secret backend profile is configured per computer (its account, its
 /// keyring entries). Kept in a shared file, the id would make an importing
 /// computer read the password from whichever of its own backends has that
-/// id, or none, instead of the user choosing.
+/// id, or none, instead of the user choosing. A chosen vault entry is an id
+/// in one account's vault, meaningless in any other.
 fn device_local_cleared(mut connection: Connection) -> Connection {
     connection.secret_backend = None;
     connection.secret_backend_off = false;
+    connection.vault_entry = None;
     connection
 }
 
@@ -455,6 +457,10 @@ mod tests {
     fn a_secret_backend_choice_is_left_out_of_an_export_and_kept_on_import() {
         let mut connection = Connection::new_ssh("srv".to_owned(), "10.0.0.1".to_owned(), 22);
         connection.secret_backend = Some(uuid::Uuid::new_v4());
+        connection.vault_entry = Some(crate::models::VaultEntryRef {
+            id: "8f2c".to_owned(),
+            name: "Work login".to_owned(),
+        });
         let mut group = ConnectionGroup::new("Work".to_owned());
         group.secret_backend = Some(uuid::Uuid::new_v4());
 
@@ -467,6 +473,7 @@ mod tests {
             Vec::new(),
         );
         assert!(export.connections[0].secret_backend.is_none());
+        assert!(export.connections[0].vault_entry.is_none());
         assert!(export.groups[0].secret_backend.is_none());
 
         // A file that carries one, such as the user's own backup, keeps it:
@@ -474,6 +481,9 @@ mod tests {
         // backend and never written to.
         let mut written = export;
         written.connections[0].secret_backend = connection.secret_backend;
+        written.connections[0]
+            .vault_entry
+            .clone_from(&connection.vault_entry);
         written.groups[0].secret_backend = group.secret_backend;
         let json = written.to_json().expect("serialises");
         let read = NativeExport::from_json(&json).expect("parses");
@@ -481,6 +491,7 @@ mod tests {
             read.connections[0].secret_backend,
             connection.secret_backend
         );
+        assert_eq!(read.connections[0].vault_entry, connection.vault_entry);
         assert_eq!(read.groups[0].secret_backend, group.secret_backend);
     }
 }
