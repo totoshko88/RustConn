@@ -279,19 +279,6 @@ impl TestSummary {
         (self.passed as f64 / ran as f64) * 100.0
     }
 
-    /// Returns a summary string
-    #[must_use]
-    pub fn summary_string(&self) -> String {
-        format!(
-            "Total: {}, Passed: {}, Failed: {}, Skipped: {} ({:.1}% pass rate)",
-            self.total,
-            self.passed,
-            self.failed,
-            self.skipped,
-            self.pass_rate()
-        )
-    }
-
     /// Returns only the failed results
     #[must_use]
     pub fn failed_results(&self) -> Vec<&TestResult> {
@@ -776,27 +763,6 @@ impl ConnectionTester {
         }
 
         Ok(())
-    }
-
-    /// Tests multiple connections concurrently
-    ///
-    /// # Arguments
-    ///
-    /// * `connections` - The connections to test
-    ///
-    /// # Returns
-    ///
-    /// A `TestSummary` with results for all connections
-    pub async fn test_batch(&self, connections: &[Connection]) -> TestSummary {
-        use futures::stream::{self, StreamExt};
-
-        let results: Vec<TestResult> = stream::iter(connections)
-            .map(|conn| self.test_connection(conn))
-            .buffer_unordered(self.concurrency)
-            .collect()
-            .await;
-
-        TestSummary::from_results(results)
     }
 
     /// Tests `targets` concurrently, each with [`Self::test_connection_in`].
