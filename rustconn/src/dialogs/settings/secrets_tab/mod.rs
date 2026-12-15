@@ -3135,6 +3135,7 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
         let kdbx_enabled_row_det = kdbx_enabled_row.clone();
         let kdbx_path_entry_det = kdbx_path_entry.clone();
         let portable_passphrase_det = portable_passphrase_entry.clone();
+        let keyring_target_det = keyring_target.clone();
 
         // Run detection on a real OS thread so the GTK main loop stays idle
         // and can render frames while detection runs in the background.
@@ -3242,6 +3243,45 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
                         update_status_label(&bw_status_label, &text, css);
                     } else {
                         update_status_label(&bw_status_label, &i18n("Not installed"), "error");
+                    }
+                    // The probe above asked `bw`'s own directory: the default
+                    // account. A Bitwarden profile's page is about its own
+                    // account, so ask again in that one's directory.
+                    let profile_dir = keyring_target_det.borrow().bw_dir.clone();
+                    if det.bitwarden_installed
+                        && let Some(dir) = profile_dir
+                    {
+                        let bw_cmd = det.bitwarden_cmd.clone();
+                        let label = bw_status_label.clone();
+                        let result = detection_result_det.clone();
+                        let availability = availability_label_det.clone();
+                        let dropdown = dropdown.clone();
+                        let kdbx_enabled = kdbx_enabled_row_det.clone();
+                        let kdbx_path = kdbx_path_entry_det.clone();
+                        let passphrase = portable_passphrase_det.clone();
+                        glib::spawn_future_local(async move {
+                            let probed = gtk4::gio::spawn_blocking(move || {
+                                check_bitwarden_status_sync(&bw_cmd, Some(&dir)).to_status_pair()
+                            })
+                            .await;
+                            if let Ok((text, css)) = probed {
+                                update_status_label(&label, &text, css);
+                                if let Some(det) = result.borrow_mut().as_mut() {
+                                    det.bitwarden_status = Some((text, css));
+                                }
+                                let local = LocalBackendState {
+                                    kdbx_enabled: kdbx_enabled.is_active(),
+                                    kdbx_path: expand_user_path(kdbx_path.text().as_str()),
+                                    portable_passphrase_entered: !passphrase.text().is_empty(),
+                                };
+                                render_backend_readiness(
+                                    &availability,
+                                    result.borrow().as_ref(),
+                                    index_to_backend(dropdown.selected()),
+                                    &local,
+                                );
+                            }
+                        });
                     }
 
                     // Update 1Password status
