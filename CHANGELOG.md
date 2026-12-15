@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **A Bitwarden read no longer waits 30 seconds for a `bw` that has finished** — reading a password from Bitwarden sometimes took exactly 30 s, and the connection waited with it, although `bw` itself had answered in under a second. RustConn waited for `bw` to exit through the `SIGCHLD` signal, which the GLib main loop also handles for the terminals' and external viewers' child processes; when the signal was missed the wait ended only at the 30 s command timeout. RustConn now reads `bw`'s output to the end and then polls its exit status, which needs no signal. `bw` also gets an empty stdin, as before. (`rustconn-core/src/secret/bitwarden.rs`)
+
 ## [0.27.11] - 2026-12-15
 
 ### Added
