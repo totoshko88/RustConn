@@ -114,6 +114,7 @@ rustconn/src/dialogs/import/mod.rs
 rustconn/src/dialogs/install_client.rs
 rustconn/src/dialogs/import/sources.rs
 rustconn/src/dialogs/history.rs
+rustconn/src/dialogs/icon_picker.rs
 rustconn/src/dialogs/key_setup.rs
 rustconn/src/dialogs/kdbx_unlock.rs
 rustconn/src/dialogs/portable_unlock.rs

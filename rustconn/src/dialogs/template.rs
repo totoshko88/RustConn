@@ -578,6 +578,7 @@ impl TemplateDialog {
         // Icon - emoji or GTK icon name
         let icon_entry = adw::EntryRow::builder().title(i18n("Icon")).build();
         icon_entry.set_tooltip_text(Some(&i18n("Emoji or icon name (optional)")));
+        icon_entry.add_suffix(&super::icon_picker::button(&icon_entry));
         info_group.add(&icon_entry);
 
         // Protocol

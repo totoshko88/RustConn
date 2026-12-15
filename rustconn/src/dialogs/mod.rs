@@ -63,6 +63,7 @@ pub mod credential_transfer;
 mod export;
 mod flatpak_components;
 mod history;
+pub mod icon_picker;
 mod import;
 pub(crate) mod install_client;
 mod kdbx_unlock;

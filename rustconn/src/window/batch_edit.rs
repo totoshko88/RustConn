@@ -138,6 +138,7 @@ pub fn show_batch_edit_dialog(
         .title(i18n("Icon (emoji or GTK icon name, empty clears)"))
         .build();
     icon_row.add_prefix(&icon_check);
+    icon_row.add_suffix(&crate::dialogs::icon_picker::button(&icon_row));
     prefs_group.add(&icon_row);
 
     // Apply is enabled only when at least one field is checked

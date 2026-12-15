@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **An icon picker for the Icon fields** — the **Icon** field of connections, groups, templates, Smart Folders, the connection wizard and Batch Edit took an emoji or a GTK icon name typed from memory, with nothing to choose from. A button at the end of the field now opens a popover with two searchable pages: **Icons**, icon names for servers, devices, networks, storage and security, filtered to the ones the active theme carries (so a Flatpak runtime with only Adwaita never offers a name it cannot draw), and **Emoji**, a set suited to labelling machines and groups. Searching matches the start of a word in the name or its keywords, Enter takes the first match, **More…** opens GTK's full emoji chooser and **Clear** empties the field. The button previews the current value and follows typing; the field stays editable as before. Three new strings (*Choose Icon*, *Icons*, *Emoji*) are translated in every catalogue. (`rustconn/src/dialogs/icon_picker.rs`, the seven Icon fields, `docs/USER_GUIDE.md`, `po/`)
+
 ## [0.27.11] - 2026-12-15
 
 ### Added
