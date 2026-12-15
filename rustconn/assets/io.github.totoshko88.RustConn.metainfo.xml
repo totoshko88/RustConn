@@ -117,6 +117,21 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.27.11" date="2026-12-15">
+      <url>https://github.com/totoshko88/RustConn/releases/tag/v0.27.11</url>
+      <description>
+        <p>Version 0.27.11 - GNOME Remote Login in the embedded RDP client, macOS fixes, and updated dependencies:</p>
+        <ul>
+          <li>The embedded RDP client follows GNOME Remote Desktop's Remote Login redirections instead of reconnecting endlessly (contributed by iliqiliev).</li>
+          <li>macOS: Cmd+C, Cmd+V and Cmd+A work in terminal sessions, the interface language is applied, and Open SFTP no longer starts VLC (contributed by giuliolibrando).</li>
+          <li>The embedded RDP client signs in to accounts in the Protected Users group.</li>
+          <li>Sidebar context menus show each item's keyboard shortcut.</li>
+          <li>The connection editor no longer shows the Domain row for SSH and monitoring tooltips stay open (contributed by giuliolibrando), and a failed VNC connection no longer shows as connecting.</li>
+          <li>rustconn-cli dynamic-folder no longer panics and saves its changes.</li>
+          <li>Updated IronRDP libraries; the rsa security advisory RUSTSEC-2023-0071 is fixed.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.27.10" date="2026-12-15">
       <url>https://github.com/totoshko88/RustConn/releases/tag/v0.27.10</url>
       <description>

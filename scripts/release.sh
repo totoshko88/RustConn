@@ -39,6 +39,16 @@ if [[ -d "$HOME/.cargo/bin" ]]; then
     export PATH
 fi
 
+# A multi-user Nix install puts nix on PATH only through /etc/profile.d/nix.sh,
+# which a non-login shell (an IDE terminal, `bash --noprofile`) never reads; the
+# flake gate in 5e then reported "nix is not installed" on a machine that has it.
+# Appended, not prepended: a nix already on PATH keeps precedence.
+NIX_DEFAULT_BIN=/nix/var/nix/profiles/default/bin
+if ! command -v nix >/dev/null && [[ -x "$NIX_DEFAULT_BIN/nix" ]]; then
+    PATH="$PATH:$NIX_DEFAULT_BIN"
+    export PATH
+fi
+
 # ──────────────────────────────────────────────────────────────────────────────
 # Colors (only when stdout is a TTY)
 # ──────────────────────────────────────────────────────────────────────────────

@@ -1089,6 +1089,44 @@ pub fn show_popover(
     }
 }
 
+/// Keys the sidebar handles itself, by the window action they activate.
+///
+/// These are not application accelerators: the sidebar's key controller in
+/// `sidebar/mod.rs` matches them only while the sidebar has focus, so Delete or
+/// Ctrl+E never reach a terminal (issue #4). They cannot be changed in
+/// Settings, so the menu shows them as fixed. Keep this table in step with that
+/// controller.
+const SIDEBAR_KEYS: &[(&str, &str)] = &[
+    ("connect", "Return"),
+    ("edit-connection", "<Control>e"),
+    ("rename-item", "F2"),
+    ("duplicate-connection", "<Control>d"),
+    ("move-to-group", "<Control>m"),
+    ("delete-connection", "Delete"),
+    ("delete-selected", "Delete"),
+];
+
+/// The shortcut to show beside a menu item that activates `win.<action>`.
+///
+/// A sidebar key comes first; otherwise the first accelerator the application
+/// has registered for the action, which follows a binding the user changed in
+/// Settings.
+fn menu_item_accel_label(window: &gtk4::ApplicationWindow, action: &str) -> Option<String> {
+    let accel = SIDEBAR_KEYS
+        .iter()
+        .find(|(name, _)| *name == action)
+        .map(|(_, accel)| (*accel).to_string())
+        .or_else(|| {
+            window
+                .application()?
+                .accels_for_action(&format!("win.{action}"))
+                .first()
+                .map(ToString::to_string)
+        })?;
+    let (key, mods) = gtk4::accelerator_parse(&accel)?;
+    Some(gtk4::accelerator_get_label(key, mods).to_string())
+}
+
 /// Builds one page of a context menu: a box of item buttons.
 ///
 /// A [`ContextMenuItem::Submenu`] adds a page of its own to `stack`, named
@@ -1146,7 +1184,25 @@ fn build_menu_page(
 
                 let lbl = Label::new(Some(label));
                 lbl.set_xalign(0.0);
-                button.set_child(Some(&lbl));
+                match steps
+                    .last()
+                    .and_then(|(action, _)| menu_item_accel_label(window, action))
+                {
+                    Some(accel) => {
+                        let row = GtkBox::new(Orientation::Horizontal, 24);
+                        lbl.set_hexpand(true);
+                        let accel_lbl = Label::new(Some(&accel));
+                        accel_lbl.add_css_class("dim-label");
+                        accel_lbl.add_css_class("context-menu-accel");
+                        row.append(&lbl);
+                        row.append(&accel_lbl);
+                        button.set_child(Some(&row));
+                        // Screen readers announce the shortcut with the item,
+                        // as they do for a GtkPopoverMenu row.
+                        button.update_property(&[gtk4::accessible::Property::KeyShortcuts(&accel)]);
+                    }
+                    None => button.set_child(Some(&lbl)),
+                }
 
                 let window_weak = window.downgrade();
                 let steps = steps.clone();
@@ -1558,7 +1614,25 @@ pub fn create_sidebar_header() -> (adw::HeaderBar, gtk4::ToggleButton) {
 
 #[cfg(test)]
 mod tests {
-    use super::{SplitRowItem, offers_key_setup, split_row_item};
+    use super::{SIDEBAR_KEYS, SplitRowItem, offers_key_setup, split_row_item};
+
+    /// The menu must not advertise a key the sidebar does not handle: every
+    /// action in the table is one the sidebar's key controller activates.
+    /// Enter is the exception, because the controller lets it through to the
+    /// list view, whose `activate` connects.
+    #[test]
+    fn every_sidebar_key_shown_in_the_menu_is_handled_by_the_sidebar() {
+        let controller = include_str!("sidebar/mod.rs");
+        for (action, _) in SIDEBAR_KEYS {
+            if *action == "connect" {
+                continue;
+            }
+            assert!(
+                controller.contains(&format!("\"win.{action}\"")),
+                "{action} is not activated by the sidebar key controller"
+            );
+        }
+    }
 
     #[test]
     fn a_split_row_names_what_the_pop_action_does_for_its_role() {

@@ -454,6 +454,12 @@ button.context-menu-item label {
     color: inherit;
 }
 
+/* The shortcut shown at the right of a context menu item (issue #537).
+ * `dim-label` lowers its opacity; tabular figures keep F-keys aligned. */
+button.context-menu-item label.context-menu-accel {
+    font-feature-settings: "tnum";
+}
+
 /* Context menu item — visible keyboard-focus indication (the menu is a
  * custom Box of flat buttons, so the focused item must be highlighted
  * like a regular menu row for keyboard navigation to be usable).

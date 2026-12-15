@@ -6,7 +6,7 @@
 #
 
 Name:           rustconn
-Version:        0.27.10
+Version:        0.27.11
 Release:        0
 # rpmlint caps Summary at 79 characters (summary-too-long, badness 200); the
 # protocol list belongs in %%description, which has room for all of it. Kept in
@@ -396,6 +396,21 @@ done
 %{_datadir}/icons/hicolor/*/apps/io.github.totoshko88.RustConn.*
 
 %changelog
+* Tue Dec 15 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.11-0
+- Version bump to 0.27.11
+- Added: sidebar context menus show each item's keyboard shortcut at the right (issue #537)
+- Fixed: GNOME Remote Login (issue #392) no longer makes the embedded RDP client reconnect endlessly; the client follows the server's two redirections (login screen, then the user's session) in the same tab, checking the certificate the redirecting server reported before it sends a password (PR #546, @iliqiliev)
+- Fixed: embedded RDP signs in to Protected Users accounts with Kerberos (issue #351) through sspi 0.24
+- Fixed: a VNC connection that fails before it connects no longer stays on connecting in the sidebar
+- Fixed: the connection editor no longer shows the Windows Domain row for SSH connections (PR #539, @giuliolibrando)
+- Fixed: macOS: Cmd+C, Cmd+V and Cmd+A work in terminal sessions (PR #545, @giuliolibrando)
+- Fixed: macOS: the interface language works when started from the Dock or Finder, and a language picked in Settings applies (PR #540, @giuliolibrando)
+- Fixed: macOS: Open SFTP no longer opens VLC; a registered file-transfer client or FileZilla is used, otherwise a message says what to install (PR #543, @giuliolibrando)
+- Fixed: monitoring bar tooltips no longer close as soon as they open, and the Disk tooltip lists disks instead of container mounts (PR #544, @giuliolibrando)
+- Fixed: empty lists in dialogs show a padded placeholder row (PR #541, @giuliolibrando)
+- Fixed: rustconn-cli dynamic-folder no longer panics, and set, remove and refresh save their changes
+- Fixed: Italian uses one term for jump host (PR #542, @giuliolibrando)
+- Dependencies: IronRDP December 2026 releases (ironrdp-connector 0.13, ironrdp-session 0.14, ironrdp-tokio 0.13, ironrdp-displaycontrol 0.11, ironrdp-rdpeai 0.3); RUSTSEC-2023-0071 (rsa) is fixed instead of ignored; jni 0.22.5
 * Tue Dec 15 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.10-0
 - Version bump to 0.27.10
 - Added: TFTP port 69 without running RustConn as root: choosing the standard port offers Start with Administrator Rights, which opens only the UDP socket through pkexec (macOS: the administrator prompt) and keeps serving files as your own user (PR #530, @shafiev). The helper runs as root only when it and its directory are root-owned and not group- or world-writable on Linux; the received socket is close-on-exec; a running TFTP server is stopped first and the helper's error is shown; the packages recommend pkexec/polkit

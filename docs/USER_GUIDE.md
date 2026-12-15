@@ -1,6 +1,6 @@
 # RustConn User Guide
 
-**Version 0.27.10** | GTK4/libadwaita Connection Manager for Linux and macOS
+**Version 0.27.11** | GTK4/libadwaita Connection Manager for Linux and macOS
 
 RustConn is a modern connection manager designed for Linux with Wayland-first approach, and it also runs on macOS. It supports SSH, RDP, VNC, SPICE, MOSH, SFTP, Telnet, WinRM, Serial, Kubernetes, Web protocols and Zero Trust integrations through a native GTK4/libadwaita interface.
 
@@ -780,6 +780,8 @@ Temporary connection without saving:
 
 ### Connection Actions
 
+The right-click menu shows each item's shortcut at the right. The sidebar keys below work while the sidebar has focus, so Delete or Ctrl+E typed in a terminal goes to the remote program.
+
 | Action | Method |
 |--------|--------|
 | Connect | Double-click, Enter, or right-click → Connect (a double-click focuses an already-running session; Shift/Ctrl+double-click, or Settings → Interface → Connections → "Open a new session on every double-click", starts another one) |
@@ -790,7 +792,7 @@ Temporary connection without saving:
 | Duplicate as a numbered range | Right-click → Duplicate as Range… — `host[02-10]` creates `host02` … `host10`, and `host[2-10]` creates `host2` … `host10`. *Host Pattern* fills in by itself when the host contains the connection's name; otherwise enter one such as `10.0.0.[2-10]`. Up to 256 at a time; names that already exist are skipped |
 | Copy/Paste | Ctrl+C / Ctrl+V (sidebar focus) or Menu → Copy/Paste Connection |
 | Delete | Delete key or right-click → Delete (moves to Trash) |
-| Move to Group | Drag-drop or right-click → Move to Group |
+| Move to Group | Drag-drop, Ctrl+M or right-click → Move to Group |
 | Open New Session | Right-click → Open New Session (a second session of a connection that already runs) |
 | Disconnect | Right-click a connected row → Disconnect |
 | Set Up Key Authentication | Right-click an SSH row → Set Up Key Authentication… |
