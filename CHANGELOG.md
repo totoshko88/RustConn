@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Italian: one term for "jump host"** — the Italian translation used "jump host" in some strings (fallback jump hosts, ProxyJump hints) and "host di salto" in others, including the Settings row "Host di salto globale". It now says "jump host" throughout, the term SSH users search for. (`po/it.po`)
+
 ## [0.27.10] - 2026-12-15
 
 ### Added

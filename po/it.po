@@ -1668,7 +1668,7 @@ msgstr "(Nessuno)"
 #: rustconn/src/dialogs/connection/ssh.rs:689
 #: rustconn/src/dialogs/template.rs:758
 msgid "Jump host for tunneling (-J)"
-msgstr "Host di salto per il tunneling (-J)"
+msgstr "Jump host per il tunneling (-J)"
 
 #: rustconn/src/dialogs/connection/dialog/build.rs:1251
 msgid "Username Loaded"
@@ -2032,7 +2032,7 @@ msgstr ""
 #: rustconn/src/dialogs/connection/dialog/populate.rs:1268
 #: rustconn/src/dialogs/connection/dialog/populate.rs:1285
 msgid "Direct — an inherited jump host is ignored"
-msgstr "Diretto — un host di salto ereditato viene ignorato"
+msgstr "Diretto — un jump host ereditato viene ignorato"
 
 #: rustconn/src/dialogs/connection/dialog/populate.rs:1514
 #: rustconn/src/dialogs/connection/rdp.rs:848
@@ -2054,15 +2054,15 @@ msgid ""
 "Set to this connection itself, which is ignored — pick another jump host"
 msgstr ""
 "Impostato su questa stessa connessione, cosa che viene ignorata — scegli un "
-"altro host di salto"
+"altro jump host"
 
 #: rustconn/src/dialogs/connection/dialog/populate.rs:1911
 msgid ""
 "Saved jump host no longer exists and is skipped when connecting — pick "
 "another"
 msgstr ""
-"L'host di salto salvato non esiste più e viene saltato durante la "
-"connessione — scegline un altro"
+"Il jump host salvato non esiste più e viene saltato durante la connessione — "
+"scegline un altro"
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:49
 #: rustconn/src/dialogs/connection/dialog/rows.rs:580
@@ -2471,17 +2471,17 @@ msgstr "Modalità di rete"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:203
 msgid "Direct ignores a jump host inherited from a group or globally"
-msgstr "Diretto ignora un host di salto ereditato da un gruppo o globale"
+msgstr "Diretto ignora un jump host ereditato da un gruppo o globale"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:212
 #: rustconn/src/window/edit_group.rs:987
 msgid "Offer as Jump Host"
-msgstr "Offri come host di salto"
+msgstr "Offri come jump host"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:214
 msgid "List this connection when choosing a jump host for other connections"
 msgstr ""
-"Mostra questa connessione quando si sceglie un host di salto per altre "
+"Mostra questa connessione quando si sceglie un jump host per altre "
 "connessioni"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:235
@@ -3434,7 +3434,7 @@ msgstr "Se diverso dal nome utente della connessione"
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:90
 #: rustconn/src/window/edit_group.rs:857 rustconn/src/window/edit_group.rs:872
 msgid "Jump Host"
-msgstr "Host di salto"
+msgstr "Jump host"
 
 #: rustconn/src/dialogs/connection/rdp.rs:860
 msgid "Broker Routing Value"
@@ -6008,9 +6008,9 @@ msgid ""
 "Connection '{}' uses a jump host that is not part of this import. It was "
 "imported as it is; check its jump host before connecting."
 msgstr ""
-"La connessione «{}» usa un host di salto che non fa parte di questa "
-"importazione. È stata importata così com’è; controlla il suo host di salto "
-"prima di connetterti."
+"La connessione «{}» usa un jump host che non fa parte di questa "
+"importazione. È stata importata così com’è; controlla il suo jump host prima "
+"di connetterti."
 
 #: rustconn/src/dialogs/import/mod.rs:456
 msgid ""
@@ -8597,19 +8597,19 @@ msgstr "Rete"
 
 #: rustconn/src/dialogs/settings/network_tab.rs:51
 msgid "Applied to connections that inherit their jump host"
-msgstr "Si applica alle connessioni che ereditano il loro host di salto"
+msgstr "Si applica alle connessioni che ereditano il loro jump host"
 
 #: rustconn/src/dialogs/settings/network_tab.rs:68
 msgid ""
 "A saved connection also carries its port, identity file and its own jump host"
 msgstr ""
 "Una connessione salvata porta anche la sua porta, il file di identità e il "
-"proprio host di salto"
+"proprio jump host"
 
 #: rustconn/src/dialogs/settings/network_tab.rs:72
 #: rustconn/src/dialogs/settings/network_tab.rs:75
 msgid "Global Jump Host"
-msgstr "Host di salto globale"
+msgstr "Jump host globale"
 
 #: rustconn/src/dialogs/settings/network_tab.rs:76
 msgid "Reach every inheriting connection through this one"
@@ -8624,7 +8624,7 @@ msgid ""
 "OpenSSH syntax, for example user@bastion. Chained after the Global Jump Host "
 "when both are set"
 msgstr ""
-"Sintassi OpenSSH, per esempio user@bastion. Concatenato dopo l'host di salto "
+"Sintassi OpenSSH, per esempio user@bastion. Concatenato dopo il jump host "
 "globale quando sono impostati entrambi"
 
 #: rustconn/src/dialogs/settings/secrets_tab/detection.rs:84
@@ -14452,10 +14452,10 @@ msgid_plural ""
 "{} cluster members have a jump host that no longer exists or points to "
 "itself: {}."
 msgstr[0] ""
-"{} membro del cluster ha un host di salto che non esiste più o punta a se "
+"{} membro del cluster ha un jump host che non esiste più o punta a se "
 "stesso: {}."
 msgstr[1] ""
-"{} membri del cluster hanno un host di salto che non esiste più o punta a se "
+"{} membri del cluster hanno un jump host che non esiste più o punta a se "
 "stesso: {}."
 
 #: rustconn/src/window/clusters.rs:429
@@ -14463,13 +14463,13 @@ msgid ""
 "Connecting now skips those jump hosts, so these members may reach their "
 "servers directly. Open a member on its own to see the details."
 msgstr ""
-"La connessione ora salta quegli host di salto, quindi questi membri "
-"potrebbero raggiungere i loro server direttamente. Apri un membro "
-"singolarmente per vedere i dettagli."
+"La connessione ora salta quei jump host, quindi questi membri potrebbero "
+"raggiungere i loro server direttamente. Apri un membro singolarmente per "
+"vedere i dettagli."
 
 #: rustconn/src/window/clusters.rs:433
 msgid "Jump Host Unavailable"
-msgstr "Host di salto non disponibile"
+msgstr "Jump host non disponibile"
 
 #: rustconn/src/window/clusters.rs:435 rustconn/src/window/rdp_vnc.rs:876
 #: rustconn/src/window/session_start.rs:1264
@@ -15104,8 +15104,7 @@ msgstr ""
 #: rustconn/src/window/edit_actions.rs:2748
 msgid "Jump host detected. Opening SFTP via mc instead of the file manager."
 msgstr ""
-"Rilevato host di salto. SFTP viene aperto tramite mc invece del gestore di "
-"file."
+"Rilevato jump host. SFTP viene aperto tramite mc invece del gestore di file."
 
 #: rustconn/src/window/edit_actions.rs:2463
 msgid "Opening SFTP…"
@@ -15234,8 +15233,7 @@ msgstr "Ereditato da un gruppo superiore: non offerto"
 msgid ""
 "Whether SSH connections in this group are listed when choosing a jump host"
 msgstr ""
-"Se le connessioni SSH di questo gruppo compaiono nella scelta di un host di "
-"salto"
+"Se le connessioni SSH di questo gruppo compaiono nella scelta di un jump host"
 
 #: rustconn/src/window/edit_group.rs:1011
 msgid "Not synced"
@@ -15638,11 +15636,11 @@ msgstr ""
 
 #: rustconn/src/window/mod.rs:438
 msgid "The jump host set for “{}” no longer exists."
-msgstr "L'host di salto impostato per «{}» non esiste più."
+msgstr "Il jump host impostato per «{}» non esiste più."
 
 #: rustconn/src/window/mod.rs:442
 msgid "“{}” is set to use itself as its jump host."
-msgstr "«{}» è impostato per usare se stesso come host di salto."
+msgstr "«{}» è impostato per usare se stesso come jump host."
 
 #: rustconn/src/window/mod.rs:454
 msgid "The setting is inherited from the group “{}”."
@@ -15650,21 +15648,20 @@ msgstr "L'impostazione è ereditata dal gruppo «{}»."
 
 #: rustconn/src/window/mod.rs:459
 msgid "The setting is the Global Jump Host in Settings."
-msgstr "È l'host di salto globale nelle impostazioni."
+msgstr "È il jump host globale nelle impostazioni."
 
 #: rustconn/src/window/mod.rs:464
 msgid ""
 "Connecting to “{}” now reaches the server directly, without a jump host."
 msgstr ""
-"La connessione a «{}» ora raggiunge il server direttamente, senza host di "
-"salto."
+"La connessione a «{}» ora raggiunge il server direttamente, senza jump host."
 
 #: rustconn/src/window/mod.rs:468
 msgid ""
 "Connecting to “{}” now skips that jump host and uses only the rest of its "
 "configured route."
 msgstr ""
-"La connessione a «{}» ora salta quell'host di salto e usa solo il resto del "
+"La connessione a «{}» ora salta quel jump host e usa solo il resto del "
 "percorso configurato."
 
 #: rustconn/src/window/mod.rs:526
@@ -16932,7 +16929,7 @@ msgstr "Il percorso è cambiato per «{}»"
 
 #: rustconn/src/window/session_start.rs:1324
 msgid "Jump Host Unavailable for “{}”"
-msgstr "Host di salto non disponibile per «{}»"
+msgstr "Jump host non disponibile per «{}»"
 
 #: rustconn/src/window/session_start.rs:1329
 msgid "Connect Directly"
