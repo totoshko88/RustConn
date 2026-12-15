@@ -64,6 +64,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Patch updates in `Cargo.lock`** — ironrdp-graphics 0.11.1 → 0.11.2, tar 0.4.46 → 0.4.47, tracing 0.1.44 → 0.1.45 and tracing-subscriber 0.3.23 → 0.3.24, each within its current requirement. The Flatpak and Flathub `cargo-sources.json` follow the lock file.
 - No new crates; `Cargo.lock` also changes the workspace version and one dependency edge (`rustconn-core` now lists `rustix`, which was already in the lock file). `cargo deny check advisories` reports no failure.
 
+### Changed
+- **No blurred shadows under the Cairo renderer** — libadwaita gives cards, boxed lists, popovers, dialogs, toasts, switches and the client-side window frame soft shadows with a blur radius. The GPU renderer blurs them on the GPU and caches the result; Cairo blurs them on the CPU, with no cache, every time a shadowed widget is redrawn, so dialogs stuttered as they opened and closed and every redraw of a settings page or the editor paid for each card on it. Profiling the connection editor under Cairo on an M1 Pro put more of the GTK thread in that blur than in building the whole dialog. When RustConn draws with Cairo (Settings → Interface → Rendering → Software, an X11 session on Automatic, or `GSK_RENDERER=cairo`), it reads libadwaita's own stylesheet at startup and adds a copy of every `box-shadow` rule with the blurred layers removed — same order, same dark and high-contrast `@media` queries, just above the theme's priority — so the 1 px outlines stay and only the soft halo goes; RustConn's stylesheet and a user's `gtk.css` still take precedence. The GPU renderer keeps libadwaita's shadows. (`rustconn/src/sharp_shadows.rs`, `rustconn/src/app.rs`, `rustconn/src/renderer.rs`)
+
 ## [0.27.9] - 2026-12-14
 
 ### Added

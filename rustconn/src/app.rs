@@ -2020,6 +2020,9 @@ fn load_css_styles() {
         tracing::warn!("Failed to add CSS provider - no display available");
     }
     follow_reduced_motion();
+    if crate::renderer::software_renderer_active() {
+        crate::sharp_shadows::install();
+    }
 }
 
 /// Stops the looping pulse animations while `gtk-enable-animations` is off.

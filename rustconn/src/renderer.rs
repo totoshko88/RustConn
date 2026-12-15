@@ -87,6 +87,17 @@ const fn decide(probe: Probe) -> Option<SoftwareReason> {
     None
 }
 
+/// Whether GTK will draw with the software (Cairo) renderer.
+///
+/// Read back from the environment rather than remembered from
+/// [`apply_renderer_preference`], because a `GSK_RENDERER` set by the user or a
+/// packaging wrapper counts just the same. Only meaningful after that call,
+/// which is the last write the startup environment gets.
+#[must_use]
+pub fn software_renderer_active() -> bool {
+    std::env::var("GSK_RENDERER").is_ok_and(|value| value == SOFTWARE_RENDERER)
+}
+
 /// Applies the saved renderer preference, then seals the startup environment.
 ///
 /// Call once from `main()`, after the tracing subscriber is installed — so the
