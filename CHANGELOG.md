@@ -9,24 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **The connection editor no longer shows the Windows Domain row for SSH** — the editor hides the fields a protocol does not use (Domain outside RDP and WinRM, the jump-host switch outside SSH, the password rows for protocols without one) when the Protocol dropdown changes. The dropdown starts on SSH, so for an SSH connection, and for a new one, it never changed and the editor opened with every row in its built state, Domain included, until another protocol was picked and SSH picked again. The same pass now runs once when the editor is built. (`rustconn/src/dialogs/connection/dialog/construction.rs`)
-
-||||||| 6ddd8f34
 - **macOS: ⌘C, ⌘V and ⌘A work in terminal sessions** — the terminal handled only `Ctrl+Shift+C` / `Ctrl+Shift+V`, and GDK reports the Command key as `META_MASK`, so the macOS clipboard shortcuts did nothing in an SSH or local shell tab. On macOS ⌘C copies the selection, ⌘V pastes through the same safe-paste path, and ⌘A selects all; `Ctrl+Shift+C/V` keep working, and plain `Ctrl+C`/`Ctrl+V` still reach the remote program. (`rustconn/src/terminal/config.rs`)
-
-||||||| 6ddd8f34
 - **Monitoring bar tooltips no longer close as soon as they open** — hovering Disk (or RAM, load, system info) during an SSH session showed the tooltip for a moment and then hid it. Every metrics poll set the sections' tooltip text again, and each change makes GTK re-run its tooltip query from the pointer position, which on macOS can land on another widget and close the open tooltip. The text is now kept per section and given to GTK from `query-tooltip`, so a poll no longer disturbs an open tooltip. (`rustconn/src/monitoring.rs`)
 - **Disk tooltip lists disks, not container mounts** — on a Kubernetes or Docker host `df` reports dozens of overlay root filesystems, `shm` mounts and pod-volume tmpfs, which made the Disk tooltip taller than the screen. Those mounts (filesystem `overlay`/`shm`/`nsfs`, anything under `/run/` except `/run/media/`, and the kubelet, Docker, containers and Rancher state directories) are no longer listed, and the tooltip shows at most 12 mount points with a count of the rest. (`rustconn-core/src/monitoring/parser.rs`, `rustconn/src/monitoring.rs`)
-
-||||||| 6ddd8f34
 - **Empty lists show their placeholder as a proper row** — boxed lists with no rows yet (highlight rules, expect rules, post-login and auto-run scripts, command macros, variables, custom properties, shared folders, log files) used a bare label as their placeholder, which rendered as a thin strip pressed against the list's rounded corners. They now share one padded, dimmed placeholder. In Settings → Terminal the highlight-rules list also no longer sits flush against the built-in rules switch above it, which made the two read as one broken list. (`rustconn/src/utils.rs`, `rustconn/src/dialogs/settings/mod.rs`)
-
-||||||| 6ddd8f34
 - **Italian: one term for "jump host"** — the Italian translation used "jump host" in some strings (fallback jump hosts, ProxyJump hints) and "host di salto" in others, including the Settings row "Host di salto globale". It now says "jump host" throughout, the term SSH users search for. (`po/it.po`)
-
-||||||| 6ddd8f34
 - **macOS: the interface language works when started from the Dock or Finder, and a language picked in Settings applies** — on macOS the GNU gettext RustConn links (1.0) takes the message language from `LANG` alone: it ignores `LANGUAGE`, `LC_MESSAGES` and `LC_ALL` whenever `LANG` names a locale. LaunchServices starts an app with `LANG=C.UTF-8` (seen on macOS 27), so a Dock or Finder start was always English; and a language picked in Settings, applied through `LANGUAGE`, never took effect from anywhere. RustConn now replaces a missing or `C` `LANG` with the first of macOS's Preferred Languages (`it-IT` → `it_IT.UTF-8`), and on macOS applies a language picked in Settings through `LANG`. (`rustconn/src/i18n.rs`)
-
-||||||| 6ddd8f34
 - **macOS: "Open SFTP" no longer opens VLC** — on macOS the action handed the `sftp://` URI to `open`, which gives it to whatever app registers the `sftp` URL scheme. Finder does not, and on many Macs the only app that does is VLC, which streams media over SFTP, so the action started a video player. RustConn now asks LaunchServices first: a registered file-transfer client (Cyberduck, Transmit, ForkLift…) is used as before; otherwise FileZilla, which accepts an `sftp://` URL on its command line but registers no scheme, is started directly; with neither, a message says what to install or to turn on "SFTP via mc". (`rustconn/src/sftp_opener.rs`, `rustconn/src/window/edit_actions.rs`)
 
 ## [0.27.10] - 2026-12-15
