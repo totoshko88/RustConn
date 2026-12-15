@@ -601,6 +601,36 @@ mod unix {
 
         #[cfg(target_os = "linux")]
         #[test]
+        fn pkexec_codes_126_and_127_mean_denied_and_others_a_failure() {
+            use std::os::unix::process::ExitStatusExt;
+
+            for code in [126, 127] {
+                assert!(
+                    matches!(
+                        classify_exit(ExitStatus::from_raw(code << 8)),
+                        PrivBindError::Denied
+                    ),
+                    "exit {code}"
+                );
+            }
+            for code in [1, 2, 3, 125] {
+                assert!(
+                    matches!(
+                        classify_exit(ExitStatus::from_raw(code << 8)),
+                        PrivBindError::HelperExited(_)
+                    ),
+                    "exit {code}"
+                );
+            }
+            // Killed by a signal: no exit code at all.
+            assert!(matches!(
+                classify_exit(ExitStatus::from_raw(9)),
+                PrivBindError::HelperExited(_)
+            ));
+        }
+
+        #[cfg(target_os = "linux")]
+        #[test]
         fn a_failing_helper_reports_its_first_error_line() {
             let error = request_with(
                 "127.0.0.1:0".parse().unwrap(),
