@@ -188,7 +188,9 @@ impl LogViewerDialog {
             .selection_mode(gtk4::SelectionMode::Single)
             .css_classes(["boxed-list"])
             .build();
-        log_list.set_placeholder(Some(&Label::new(Some(&i18n("No log files found")))));
+        log_list.set_placeholder(Some(&crate::utils::empty_list_placeholder(&i18n(
+            "No log files found",
+        ))));
         list_scrolled.set_child(Some(&log_list));
 
         (log_list, list_scrolled)

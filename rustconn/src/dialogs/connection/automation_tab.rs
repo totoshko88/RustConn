@@ -125,7 +125,9 @@ pub(super) fn create_automation_combined_tab() -> AutomationTabWidgets {
         .selection_mode(gtk4::SelectionMode::None)
         .css_classes(["boxed-list"])
         .build();
-    expect_rules_list.set_placeholder(Some(&Label::new(Some(&i18n("No expect rules")))));
+    expect_rules_list.set_placeholder(Some(&crate::utils::empty_list_placeholder(&i18n(
+        "No expect rules",
+    ))));
 
     // No inner ScrolledWindow — the tab's own scrolled window handles scrolling.
     // This avoids the scroll-in-scroll anti-pattern (GNOME HIG).
@@ -193,7 +195,9 @@ pub(super) fn create_automation_combined_tab() -> AutomationTabWidgets {
         .selection_mode(gtk4::SelectionMode::None)
         .css_classes(["boxed-list"])
         .build();
-    auto_scripts_list.set_placeholder(Some(&Label::new(Some(&i18n("No auto-run scripts")))));
+    auto_scripts_list.set_placeholder(Some(&crate::utils::empty_list_placeholder(&i18n(
+        "No auto-run scripts",
+    ))));
     auto_scripts_group.add(&auto_scripts_list);
 
     let auto_button_box = GtkBox::new(Orientation::Horizontal, 8);
@@ -226,7 +230,9 @@ pub(super) fn create_automation_combined_tab() -> AutomationTabWidgets {
         .selection_mode(gtk4::SelectionMode::None)
         .css_classes(["boxed-list"])
         .build();
-    command_macros_list.set_placeholder(Some(&Label::new(Some(&i18n("No command macros")))));
+    command_macros_list.set_placeholder(Some(&crate::utils::empty_list_placeholder(&i18n(
+        "No command macros",
+    ))));
     macros_group.add(&command_macros_list);
 
     let macros_button_box = GtkBox::new(Orientation::Horizontal, 8);

@@ -6,8 +6,8 @@
 use adw::prelude::*;
 use gtk4::prelude::*;
 use gtk4::{
-    Box as GtkBox, Button, CheckButton, ColorDialogButton, DrawingArea, DropDown, Entry, Label,
-    ListBox, Orientation, ScrolledWindow, SpinButton, StringList,
+    Box as GtkBox, Button, CheckButton, ColorDialogButton, DrawingArea, DropDown, Entry, ListBox,
+    Orientation, ScrolledWindow, SpinButton, StringList,
 };
 use libadwaita as adw;
 use rustconn_core::activity_monitor::MonitorMode;
@@ -623,7 +623,9 @@ pub(super) fn create_advanced_tab() -> (
         .selection_mode(gtk4::SelectionMode::None)
         .css_classes(["boxed-list"])
         .build();
-    highlight_rules_list.set_placeholder(Some(&Label::new(Some(&i18n("No highlight rules")))));
+    highlight_rules_list.set_placeholder(Some(&crate::utils::empty_list_placeholder(&i18n(
+        "No highlight rules",
+    ))));
     highlight_scrolled.set_child(Some(&highlight_rules_list));
 
     let scrolled_wrapper = adw::PreferencesRow::builder().build();

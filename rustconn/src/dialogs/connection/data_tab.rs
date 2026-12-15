@@ -5,7 +5,7 @@
 
 use adw::prelude::*;
 use gtk4::prelude::*;
-use gtk4::{Box as GtkBox, Button, Label, ListBox, Orientation, ScrolledWindow};
+use gtk4::{Box as GtkBox, Button, ListBox, Orientation, ScrolledWindow};
 use libadwaita as adw;
 
 use crate::i18n::i18n;
@@ -47,7 +47,9 @@ pub(super) fn create_data_tab() -> (GtkBox, ListBox, Button, ListBox, Button) {
         .selection_mode(gtk4::SelectionMode::None)
         .css_classes(["boxed-list"])
         .build();
-    variables_list.set_placeholder(Some(&Label::new(Some(&i18n("No variables defined")))));
+    variables_list.set_placeholder(Some(&crate::utils::empty_list_placeholder(&i18n(
+        "No variables defined",
+    ))));
     variables_scrolled.set_child(Some(&variables_list));
 
     variables_group.add(&variables_scrolled);
@@ -82,7 +84,9 @@ pub(super) fn create_data_tab() -> (GtkBox, ListBox, Button, ListBox, Button) {
         .selection_mode(gtk4::SelectionMode::None)
         .css_classes(["boxed-list"])
         .build();
-    properties_list.set_placeholder(Some(&Label::new(Some(&i18n("No custom properties")))));
+    properties_list.set_placeholder(Some(&crate::utils::empty_list_placeholder(&i18n(
+        "No custom properties",
+    ))));
     properties_scrolled.set_child(Some(&properties_list));
 
     properties_group.add(&properties_scrolled);
