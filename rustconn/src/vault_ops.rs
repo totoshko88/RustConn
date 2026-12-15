@@ -1260,6 +1260,14 @@ pub fn migrate_vault_entries_after_group_sync(
     );
 }
 
+/// Whether two stored credentials hold the same user name, password and domain.
+fn same_stored_credentials(
+    a: &rustconn_core::models::Credentials,
+    b: &rustconn_core::models::Credentials,
+) -> bool {
+    a.username == b.username && a.domain == b.domain && a.expose_password() == b.expose_password()
+}
+
 /// Migrates keyring connection entries whose key embeds a renamed group path.
 ///
 /// The `SecretBackend` trait has no rename, so each entry is moved by
@@ -1276,7 +1284,7 @@ fn migrate_keyring_entries_on_group_change(
     let affected_group_ids =
         rustconn_core::models::collect_descendant_group_ids(changed_group_id, new_groups);
 
-    let mut moves: Vec<(Vec<String>, String)> = Vec::new();
+    let mut moves: Vec<(Vec<String>, String, bool)> = Vec::new();
     let mut moved_ids: Vec<uuid::Uuid> = Vec::new();
     for conn in connections {
         if conn.password_source != rustconn_core::models::PasswordSource::Vault {
@@ -1298,7 +1306,28 @@ fn migrate_keyring_entries_on_group_change(
         if old_keys.first() == Some(&new_key) {
             continue;
         }
-        moves.push((old_keys, new_key));
+        // Another vault connection that resolves to the old key needs it: the
+        // flat `rustconn/{name}` shape carries no group, so same-named
+        // connections share one entry, and deleting it would strand them.
+        let old_key_in_use = old_keys.first().is_some_and(|primary| {
+            connections.iter().any(|other| {
+                other.id != conn.id
+                    && other.password_source == rustconn_core::models::PasswordSource::Vault
+                    && vault_keys_for_connection(
+                        new_groups,
+                        other,
+                        &other
+                            .protocol_config
+                            .protocol_type()
+                            .as_str()
+                            .to_lowercase(),
+                        backend_type,
+                    )
+                    .first()
+                        == Some(primary)
+            })
+        });
+        moves.push((old_keys, new_key, old_key_in_use));
         moved_ids.push(conn.id);
     }
 
@@ -1318,28 +1347,55 @@ fn migrate_keyring_entries_on_group_change(
     let secret_settings = settings.secrets.clone();
     crate::utils::spawn_blocking_with_callback(
         move || {
-            for (old_keys, new_key) in &moves {
+            for (old_keys, new_key, old_key_in_use) in &moves {
                 tracing::info!(%new_key, "Migrating keyring entry after group change");
                 for old_key in old_keys {
                     if old_key == new_key {
                         continue;
                     }
-                    if let Ok(Some(creds)) =
+                    let Ok(Some(creds)) =
                         dispatch_vault_op(&secret_settings, old_key, VaultOp::Retrieve)
-                    {
-                        if let Err(e) =
-                            dispatch_vault_op(&secret_settings, new_key, VaultOp::Store(&creds))
-                        {
+                    else {
+                        continue;
+                    };
+                    // Never overwrite what is already under the new key: a
+                    // different credential there stays, and so does the old
+                    // one, so the user can pick.
+                    match dispatch_vault_op(&secret_settings, new_key, VaultOp::Retrieve) {
+                        Ok(Some(existing)) if !same_stored_credentials(&existing, &creds) => {
+                            tracing::warn!(
+                                %new_key,
+                                %old_key,
+                                "Keyring entry not moved: the new key already holds a different credential"
+                            );
+                            break;
+                        }
+                        Ok(Some(_)) => {}
+                        Ok(None) => {
+                            if let Err(e) =
+                                dispatch_vault_op(&secret_settings, new_key, VaultOp::Store(&creds))
+                            {
+                                tracing::error!(
+                                    %new_key,
+                                    error = %e,
+                                    "Failed to store keyring entry under new group path"
+                                );
+                                break;
+                            }
+                        }
+                        Err(e) => {
                             tracing::error!(
                                 %new_key,
                                 error = %e,
-                                "Failed to store keyring entry under new group path"
+                                "Keyring entry not moved: the new key could not be read"
                             );
-                        } else {
-                            let _ = dispatch_vault_op(&secret_settings, old_key, VaultOp::Delete);
+                            break;
                         }
-                        break;
                     }
+                    if !old_key_in_use {
+                        let _ = dispatch_vault_op(&secret_settings, old_key, VaultOp::Delete);
+                    }
+                    break;
                 }
             }
             Ok::<(), String>(())
@@ -4150,6 +4206,24 @@ mod tests {
         let conn = ssh_connection("admin", None);
         let keys = vault_keys_for_connection(&[], &conn, "ssh", SecretBackendType::Bitwarden);
         assert_eq!(keys.first().map(String::as_str), Some("rustconn/admin"));
+    }
+
+    #[test]
+    fn stored_credentials_are_the_same_only_when_every_field_agrees() {
+        use rustconn_core::models::Credentials;
+        let base = Credentials::with_password("admin", "secret");
+        assert!(same_stored_credentials(
+            &base,
+            &Credentials::with_password("admin", "secret")
+        ));
+        assert!(!same_stored_credentials(
+            &base,
+            &Credentials::with_password("admin", "other")
+        ));
+        assert!(!same_stored_credentials(
+            &base,
+            &Credentials::with_password("root", "secret")
+        ));
     }
 
     // ── settings fixtures ────────────────────────────────────────────
