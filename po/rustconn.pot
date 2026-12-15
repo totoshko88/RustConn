@@ -6,9 +6,9 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: rustconn 0.27.9\n"
+"Project-Id-Version: rustconn 0.27.10\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 18:33+0400\n"
+"POT-Creation-Date: 2026-12-15 00:57+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -36,7 +36,7 @@ msgstr ""
 #: rustconn/src/window/mod.rs:592
 #: rustconn/src/window/network_tools/share.rs:260
 #: rustconn/src/window/network_tools/share.rs:622
-#: rustconn/src/window/network_tools/tftp.rs:356
+#: rustconn/src/window/network_tools/tftp.rs:388
 #: rustconn/src/window/theme_actions.rs:200
 msgid "Close"
 msgstr ""
@@ -95,7 +95,7 @@ msgstr ""
 #: rustconn/src/window/network_tools/share.rs:649
 #: rustconn/src/window/network_tools/tftp.rs:101
 #: rustconn/src/window/network_tools/tftp.rs:161
-#: rustconn/src/window/network_tools/tftp.rs:275
+#: rustconn/src/window/network_tools/tftp.rs:279
 #: rustconn/src/window/operations.rs:119 rustconn/src/window/operations.rs:604
 #: rustconn/src/window/operations.rs:998 rustconn/src/window/operations.rs:1191
 #: rustconn/src/window/remote_script.rs:541
@@ -544,6 +544,7 @@ msgstr ""
 #: rustconn/src/split_view/bridge.rs:2464 rustconn/src/tray.rs:312
 #: rustconn/src/tray.rs:707 rustconn/src/window/ui.rs:139
 #: rustconn/src/window/ui.rs:274
+#: rustconn/assets/io.github.totoshko88.RustConn.desktop:18
 msgid "Local Shell"
 msgstr ""
 
@@ -2549,7 +2550,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection/kubernetes.rs:50
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:197
-#: rustconn/src/sidebar/mod.rs:1050
+#: rustconn/src/sidebar/mod.rs:1049
 msgid "Kubernetes"
 msgstr ""
 
@@ -8935,7 +8936,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:2910
 #: rustconn/src/embedded_rdp/ui.rs:169 rustconn/src/embedded_vnc/ui.rs:365
-#: rustconn/src/sidebar/view.rs:892
+#: rustconn/src/sidebar/view.rs:891
 msgid "Connected"
 msgstr ""
 
@@ -9980,7 +9981,7 @@ msgid "Command Palette (Commands)"
 msgstr ""
 
 #: rustconn/src/dialogs/shortcuts.rs:209
-#: rustconn/src/window/network_tools/tftp.rs:354
+#: rustconn/src/window/network_tools/tftp.rs:386
 msgid "Copy Address"
 msgstr ""
 
@@ -10574,20 +10575,20 @@ msgstr ""
 msgid "All"
 msgstr ""
 
-#: rustconn/src/dialogs/template_manager.rs:70 rustconn/src/sidebar/mod.rs:1042
+#: rustconn/src/dialogs/template_manager.rs:70 rustconn/src/sidebar/mod.rs:1041
 #: rustconn/src/window/edit_group.rs:1645
 msgid "SSH"
 msgstr ""
 
-#: rustconn/src/dialogs/template_manager.rs:71 rustconn/src/sidebar/mod.rs:1043
+#: rustconn/src/dialogs/template_manager.rs:71 rustconn/src/sidebar/mod.rs:1042
 msgid "RDP"
 msgstr ""
 
-#: rustconn/src/dialogs/template_manager.rs:72 rustconn/src/sidebar/mod.rs:1044
+#: rustconn/src/dialogs/template_manager.rs:72 rustconn/src/sidebar/mod.rs:1043
 msgid "VNC"
 msgstr ""
 
-#: rustconn/src/dialogs/template_manager.rs:73 rustconn/src/sidebar/mod.rs:1045
+#: rustconn/src/dialogs/template_manager.rs:73 rustconn/src/sidebar/mod.rs:1044
 msgid "SPICE"
 msgstr ""
 
@@ -11933,7 +11934,7 @@ msgid "RDP session running in external window"
 msgstr ""
 
 #: rustconn/src/embedded_rdp/ui.rs:178 rustconn/src/session/vnc.rs:354
-#: rustconn/src/sidebar/view.rs:903 rustconn/src/window/remote_script.rs:589
+#: rustconn/src/sidebar/view.rs:902 rustconn/src/window/remote_script.rs:589
 #: rustconn/src/window/session_start.rs:32
 msgid "Connection failed"
 msgstr ""
@@ -12515,51 +12516,51 @@ msgstr ""
 msgid "Add a connection or import existing ones."
 msgstr ""
 
-#: rustconn/src/sidebar/mod.rs:1046
+#: rustconn/src/sidebar/mod.rs:1045
 msgid "Telnet"
 msgstr ""
 
-#: rustconn/src/sidebar/mod.rs:1047
+#: rustconn/src/sidebar/mod.rs:1046
 msgid "WinRM"
 msgstr ""
 
-#: rustconn/src/sidebar/mod.rs:1048
+#: rustconn/src/sidebar/mod.rs:1047
 msgid "Serial"
 msgstr ""
 
-#: rustconn/src/sidebar/mod.rs:1049
+#: rustconn/src/sidebar/mod.rs:1048
 msgid "ZeroTrust"
 msgstr ""
 
-#: rustconn/src/sidebar/mod.rs:1051
+#: rustconn/src/sidebar/mod.rs:1050
 msgid "Web"
 msgstr ""
 
-#: rustconn/src/sidebar/mod.rs:1068
+#: rustconn/src/sidebar/mod.rs:1067
 msgid "Filter by {} protocol"
 msgstr ""
 
-#: rustconn/src/sidebar/mod.rs:1120 rustconn/src/sidebar/mod.rs:1138
+#: rustconn/src/sidebar/mod.rs:1119 rustconn/src/sidebar/mod.rs:1137
 msgid "Filter by protocol"
 msgstr ""
 
-#: rustconn/src/sidebar/mod.rs:1135
+#: rustconn/src/sidebar/mod.rs:1134
 msgid "Filter by protocol (filters active)"
 msgstr ""
 
-#: rustconn/src/sidebar/mod.rs:1258
+#: rustconn/src/sidebar/mod.rs:1257
 msgid "Trash"
 msgstr ""
 
-#: rustconn/src/sidebar/mod.rs:2185
+#: rustconn/src/sidebar/mod.rs:2184
 msgid "Open Password Vault (Active)"
 msgstr ""
 
-#: rustconn/src/sidebar/mod.rs:2190
+#: rustconn/src/sidebar/mod.rs:2189
 msgid "Password Vault Not Found"
 msgstr ""
 
-#: rustconn/src/sidebar/mod.rs:2193
+#: rustconn/src/sidebar/mod.rs:2192
 msgid "Password Vault Disabled"
 msgstr ""
 
@@ -12652,27 +12653,27 @@ msgstr ""
 msgid "Part of a split view"
 msgstr ""
 
-#: rustconn/src/sidebar/view.rs:580
+#: rustconn/src/sidebar/view.rs:579
 msgid "Trash, {} deleted items"
 msgstr ""
 
-#: rustconn/src/sidebar/view.rs:585
+#: rustconn/src/sidebar/view.rs:584
 msgid "{}, deleted"
 msgstr ""
 
-#: rustconn/src/sidebar/view.rs:762
+#: rustconn/src/sidebar/view.rs:761
 msgid "Master — synced to cloud"
 msgstr ""
 
-#: rustconn/src/sidebar/view.rs:764
+#: rustconn/src/sidebar/view.rs:763
 msgid "Import — synced from cloud"
 msgstr ""
 
-#: rustconn/src/sidebar/view.rs:788
+#: rustconn/src/sidebar/view.rs:787
 msgid "Sync error: {}"
 msgstr ""
 
-#: rustconn/src/sidebar/view.rs:897
+#: rustconn/src/sidebar/view.rs:896
 msgid "Connecting"
 msgstr ""
 
@@ -15108,69 +15109,76 @@ msgstr ""
 msgid "Start Server"
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:194
-#: rustconn/src/window/network_tools/tftp.rs:238
-#: rustconn/src/window/network_tools/tftp.rs:248
+#: rustconn/src/window/network_tools/tftp.rs:198
+#: rustconn/src/window/network_tools/tftp.rs:242
+#: rustconn/src/window/network_tools/tftp.rs:252
 msgid "Could not start TFTP server"
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:268
+#: rustconn/src/window/network_tools/tftp.rs:272
 msgid "Port 69 needs administrator rights"
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:270
+#: rustconn/src/window/network_tools/tftp.rs:274
 msgid ""
 "RustConn can ask for administrator rights once to open port 69. Only the "
 "port is opened with those rights; files are still served with your own "
 "permissions."
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:276
+#: rustconn/src/window/network_tools/tftp.rs:280
 msgid "Start with Administrator Rights"
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:302
-#: rustconn/src/window/network_tools/tftp.rs:306
+#: rustconn/src/window/network_tools/tftp.rs:331
+#: rustconn/src/window/network_tools/tftp.rs:335
 msgid "Could not open port 69"
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:318
+#: rustconn/src/window/network_tools/tftp.rs:347
 msgid ""
 "Administrator rights were not granted. Approve the prompt, or choose port "
 "6969."
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:321
+#: rustconn/src/window/network_tools/tftp.rs:350
 msgid ""
 "The administrator prompt did not answer in time. Try again or choose port "
 "6969."
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:324
+#: rustconn/src/window/network_tools/tftp.rs:353
 msgid ""
 "No administrator prompt is available here. Choose port 6969 or start "
 "RustConn with the needed rights."
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:327
+#: rustconn/src/window/network_tools/tftp.rs:356
 msgid ""
 "The rustconn-cli helper is missing from this installation. Reinstall "
 "RustConn, or choose port 6969."
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:346
+#: rustconn/src/window/network_tools/tftp.rs:359
+msgid ""
+"Administrator rights are only offered for a system-wide RustConn "
+"installation (for example a distribution package). Choose port 6969 or "
+"install RustConn system-wide."
+msgstr ""
+
+#: rustconn/src/window/network_tools/tftp.rs:378
 msgid "TFTP server running"
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:348
+#: rustconn/src/window/network_tools/tftp.rs:380
 msgid "Read-only TFTP is listening on {} for the chosen folder."
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:355
+#: rustconn/src/window/network_tools/tftp.rs:387
 msgid "Stop Server"
 msgstr ""
 
-#: rustconn/src/window/network_tools/tftp.rs:383
+#: rustconn/src/window/network_tools/tftp.rs:415
 msgid ""
 "Port 69 needs elevated rights. Start RustConn as root/administrator, grant "
 "CAP_NET_BIND_SERVICE on Linux, or choose port 6969."

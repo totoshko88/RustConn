@@ -23,7 +23,7 @@ Stop and start instead of terminating between sessions: the user-data runs only 
 
 Do not reopen these unless something broke.
 
-- **Region and network:** `us-east-1`, default VPC, one subnet for both hosts, a public address on each (Elastic IPs, so saved connections survive a stop and start).
+- **Region and network:** one region held in `R` (`us-east-1` for 0.27.0, `eu-west-1` for 0.27.10; the user-data and the connection commands take it from there), default VPC, one subnet for both hosts, a public address on each (Elastic IPs, so saved connections survive a stop and start).
 - **Access control:** one security group. Inbound is the admin address (a `/32`; see the first trap if the provider rotates addresses) on the protocol ports, plus a self-referencing rule that allows all traffic between the two hosts. Nothing is open to `0.0.0.0/0`.
 - **Images:** looked up through the public SSM parameters, never hard-coded:
   - `/aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id`
@@ -87,6 +87,8 @@ aws ec2 allocate-address --region $R --domain vpc --query '[AllocationId,PublicI
 ```
 
 Allocate the addresses **before** launching: the user-data needs them (the WinRM certificate and the k3s API certificate name the public address).
+
+**A security group the user already owns:** when the user names one (0.27.10 used `sg-04027d3a43cd2bb3d`, which allows all traffic from the admin addresses and from itself), skip the group creation and the `authorize-security-group-ingress` loop. Check only that it is in the default VPC and that the address from `checkip` is among its sources, then pass it to `run-instances`. Teardown must not delete a group you did not create.
 
 ### 3. Role and password parameters
 
@@ -170,7 +172,7 @@ rustconn-cli add -n aws-win-rdp-via-linux -P rdp -H $WINDOWS_PRIV -p 3389 -u Adm
 rustconn-cli add -n aws-win-winrm-https -P winrm -H $WINDOWS_EIP -p 5986 -u Administrator --winrm-ssl --winrm-accept-invalid-certs
 rustconn-cli add -n aws-win-web-iis-via-linux -P web -H "http://$WINDOWS_PRIV/" --tunnel-via aws-linux-ssh-key
 rustconn-cli add -n aws-linux-k8s-exec -P kubernetes --kubeconfig ~/.kube/rustconn-test-k3s.yaml --context rustconn-test --namespace default --pod rustconn-busybox
-rustconn-cli add -n aws-linux-ssm      -P zerotrust --provider aws_ssm -H $LINUX_ID --aws-profile default --aws-region us-east-1
+rustconn-cli add -n aws-linux-ssm      -P zerotrust --provider aws_ssm -H $LINUX_ID --aws-profile default --aws-region $R
 rustconn-cli add -n aws-win-rdp-share-collision -P rdp -H $WINDOWS_EIP -u Administrator --ignore-certificate --shared-folder "Docs:$HOME/share/one" --shared-folder "docs:$HOME/share/two"
 ```
 
@@ -209,6 +211,15 @@ Then delete the local key files, the kubeconfig and the saved connections (`rust
 ## Traps hit the first time
 
 - **The admin address changed during the task.** `checkip` said `.74` when the task started and `.72` an hour later, and every probe from the local machine timed out. The provider rotates addresses inside one assigned block: `curl https://rdap.arin.net/registry/ip/<address>` shows it (here a `/27`, 32 addresses). The user chose to allow that whole block instead of a `/32`; ask before widening, prefer the assigned block to a `/24`, and keep telnet and the other plain-text ports in mind when the block is shared with strangers. Check the address again right before testing. Server-side checks through SSM do not depend on it.
+- **Names that already exist in the account.** IAM roles are global and key pairs are per region: in 0.27.10 `rustconn-test-ssm` and a key named `rustconn-test` were left over from an earlier run (the private key file may be gone or belong to another pair). Look before creating. Name the key pairs after the release (`rustconn-<release>-linux`, `-windows`) and reuse the role, but write its parameter policy with a wildcard region (`arn:aws:ssm:*:<account>:parameter/rustconn-test/*`, `kms:ViaService` `StringLike` `ssm.*.amazonaws.com`) so a bed in another region keeps working. Parameter Store names are per region, so the passwords are stored again.
+- **A Windows host registers with Session Manager late.** Linux appeared in `describe-instance-information` within a minute, Windows only after its first-boot user-data had run for several minutes; until then `send-command` answers "Instances not in a valid state". `rustconn-cli test` reports the same as "not registered with AWS Systems Manager" for the `aws_ssm` connection.
+- **Mosh shows no listening UDP port** until a session starts; the 60000-61000 range is opened by `mosh-server` on demand, so a missing `ss` line is not a failure.
+- **Telnet needs the user name on the connection.** Without `-u`, auto-fill has only a password; it does not answer `login:` and stops when the prompt comes back, so the session waits at the login prompt.
+- **`--window-mode external` is not the external RDP client.** It opens the embedded viewer in a separate RustConn window. The RDP client (embedded IronRDP or FreeRDP) is the editor's **Client Mode**, which `rustconn-cli` 0.27.10 cannot set; set it in the GUI.
+- **xrdp offers legacy RDP security by default.** The embedded client refuses it and RustConn falls back to FreeRDP; `security_layer=tls` in `/etc/xrdp/xrdp.ini` keeps the session embedded.
+- **mosh:** "mosh-server needs a UTF-8 native locale" means the server has no locale for the client's `LANG` (here `uk_UA.UTF-8`). Generate `en_US.UTF-8` and `uk_UA.UTF-8`.
+- **The RDP shared-folder test needs the folders.** Create `~/share/one` and `~/share/two` locally, or RDPDR logs "share root cannot be resolved".
+- **Passwords from the CLI:** `printf '%s' "$PW" | rustconn-cli secret set NAME --password-stdin` stores into the preferred backend (KeePassXC here) and switches the connection's password source to Vault. With KeePassXC no prompt appears, so it scripts cleanly.
 - **ed25519 on Windows:** `run-instances` fails with "ED25519 key pairs are not supported with Windows AMIs". Use an RSA pair.
 - **zsh:** `${n^^}` is "bad substitution" and aborts the script half-way through, after resources were created. Use bash, and make each creation step safe to repeat (look up the group and addresses by tag before creating them).
 - **`allocate-address` output is TAB-separated**, so `cut -d' '` returns the whole line. Use `read` or `cut -f`.
@@ -258,13 +269,13 @@ What cost time or could be better:
 - **No way to give a password without the platform keyring.** `--password-stdin` stores into the configured secret backend, which on macOS is the keychain and prompts. I left passwords out. Pointing `--config` at a directory whose settings choose the encrypted-file backend avoids the keychain, but it is a different configuration from the one the GUI uses.
 - **Scripting the result was clumsy.** `add` prints one sentence with the id in the middle. Since 0.27.0, `add ... --print-id` writes only the UUID to stdout (the rest goes to stderr): `id=$(rustconn-cli add ... --print-id)`. It cannot be combined with `--from-file`.
 - **Teardown needed a loop (fixed in 0.27.0: `group delete NAME --cascade [--force]`).** Before that, `delete` takes one connection. `group delete` leaves the group's connections in place, ungrouped, moves its child groups up and puts the group in the trash, so removing a test group with its contents means listing the connections and deleting them one by one. The core library already has a cascading delete that the CLI does not expose.
-- **`test` took a name or `all`, not a group.** Since 0.27.0, `test --group NAME` tests the connections directly in that group (not its sub-groups), with the output and exit codes of `test all`.
+- **`test` took a name or `all`, not a group.** Since 0.27.0, `test --group NAME` tests the connections directly in that group (not its sub-groups), with the output and exit codes of `test all`. On the 0.27.10 bed it was the quick smoke test: it reports a connection behind a jump host as skipped, and each Zero Trust SSM connection by the instance's `ping_status`.
 - **The installed command can be older than the app.** On the maintainer's machine the Homebrew `rustconn-cli` was 0.26.4 while the build under test reported 0.26.9 (the branch had not been bumped yet), so every task starts with checking `--version`.
 - **`show` fills unused fields with placeholders:** `host: ""` and `port: 0` for a Kubernetes connection, `port: null` for Zero Trust. Harmless, but a consumer has to know them.
 
 ## Appendix A: Linux user-data (cloud-init)
 
-Replace `__LINUX_EIP__`. The passwords come from Parameter Store.
+Replace `__LINUX_EIP__` and `__REGION__`. The passwords come from Parameter Store.
 
 ```bash
 #!/bin/bash
@@ -272,7 +283,7 @@ exec > >(tee -a /var/log/rustconn-setup.log) 2>&1
 set -x
 export DEBIAN_FRONTEND=noninteractive
 EIP=__LINUX_EIP__
-REGION=us-east-1
+REGION=__REGION__
 apt-get update
 apt-get install -y awscli curl || snap install aws-cli --classic
 getp() { aws ssm get-parameter --region "$REGION" --with-decryption --name "/rustconn-test/$1" --query Parameter.Value --output text; }
@@ -290,8 +301,13 @@ systemctl restart ssh
 apt-get install -y xfce4 xfce4-terminal dbus-x11 tigervnc-standalone-server tigervnc-common xrdp nginx mosh \
   inetutils-telnetd openbsd-inetd openssl socat qemu-system-x86 qemu-system-modules-spice
 adduser xrdp ssl-cert || true
+sed -i 's/^security_layer=.*/security_layer=tls/' /etc/xrdp/xrdp.ini   # the embedded client refuses legacy RDP security
 echo startxfce4 > /home/rustconn/.xsession; chown rustconn:rustconn /home/rustconn/.xsession
 systemctl enable --now xrdp
+# mosh-server refuses to start without a UTF-8 locale matching the client's LANG
+apt-get install -y locales
+sed -i 's/^# *\(en_US.UTF-8\)/\1/; s/^# *\(uk_UA.UTF-8\)/\1/' /etc/locale.gen
+locale-gen; update-locale LANG=en_US.UTF-8
 
 grep -q '^telnet' /etc/inetd.conf 2>/dev/null || echo 'telnet stream tcp nowait root /usr/sbin/telnetd telnetd' >> /etc/inetd.conf
 systemctl enable --now openbsd-inetd; systemctl restart openbsd-inetd
@@ -361,7 +377,7 @@ This version was assembled from the first run plus the fixes found afterwards. T
 
 ## Appendix B: Windows user-data
 
-Replace `__WINDOWS_EIP__`. This is the script that ran, unchanged.
+Replace `__WINDOWS_EIP__` and `__REGION__`. This is the script that ran, unchanged.
 
 ```powershell
 <powershell>
@@ -369,7 +385,7 @@ Start-Transcript -Path C:\rustconn-setup.log -Append
 $ErrorActionPreference = 'Continue'
 $eip = '__WINDOWS_EIP__'
 Import-Module AWSPowerShell
-function Get-TestParam($n) { (Get-SSMParameter -Name "/rustconn-test/$n" -WithDecryption $true -Region us-east-1).Value }
+function Get-TestParam($n) { (Get-SSMParameter -Name "/rustconn-test/$n" -WithDecryption $true -Region __REGION__).Value }
 $pw = Get-TestParam 'windows-password'
 $vpw = Get-TestParam 'vnc-password'
 
@@ -425,7 +441,7 @@ add aws-linux-ssh-key        -P ssh  -H $LINUX_EIP -u ubuntu   --key ~/.ssh/rust
 add aws-linux-ssh-password   -P ssh  -H $LINUX_EIP -u rustconn --auth-method password --description "password login (the Linux password)"
 add aws-linux-ssh-forwards   -P ssh  -H $LINUX_EIP -u ubuntu   --key ~/.ssh/rustconn-test.pem --auth-method publickey --local-forward 18080:127.0.0.1:80 --dynamic-forward 1080 --keep-alive-interval 30 --description "local forward 18080 -> nginx, SOCKS on 1080"
 add aws-linux-sftp           -P sftp -H $LINUX_EIP -u ubuntu   --key ~/.ssh/rustconn-test.pem --auth-method publickey
-add aws-linux-telnet         -P telnet -H $LINUX_EIP -p 23 --description "telnet login: rustconn + the Linux password"
+add aws-linux-telnet         -P telnet -H $LINUX_EIP -p 23 -u rustconn --description "telnet login: rustconn + the Linux password"
 add aws-linux-vnc-embedded   -P vnc  -H $LINUX_EIP -p 5901 --vnc-client-mode embedded --description "TigerVNC :1, VNC password only (the VNC password)"
 add aws-linux-vnc-external   -P vnc  -H $LINUX_EIP -p 5901 --vnc-client-mode external
 add aws-linux-rdp-xrdp       -P rdp  -H $LINUX_EIP -p 3389 -u rustconn --ignore-certificate --description "xrdp, Xfce session"
@@ -435,19 +451,19 @@ add aws-linux-web-http       -P web  -H "http://$LINUX_EIP/" --description "ngin
 add aws-linux-web-https-selfsigned -P web -H "https://$LINUX_EIP/" --accept-invalid-certs true --description "self-signed certificate"
 add aws-linux-k8s-exec       -P kubernetes --kubeconfig ~/.kube/rustconn-test-k3s.yaml --context rustconn-test --namespace default --pod rustconn-busybox --shell /bin/sh --description "k3s on the Linux host"
 add aws-linux-k8s-temp-pod   -P kubernetes --kubeconfig ~/.kube/rustconn-test-k3s.yaml --context rustconn-test --namespace default --busybox --description "kubectl run --rm"
-add aws-linux-ssm            -P zerotrust --provider aws_ssm -H $LINUX_ID --aws-profile default --aws-region us-east-1 --description "Session Manager shell"
+add aws-linux-ssm            -P zerotrust --provider aws_ssm -H $LINUX_ID --aws-profile default --aws-region $R --description "Session Manager shell"
 
 # --- Windows Server 2022, public address
 add aws-win-rdp              -P rdp  -H $WINDOWS_EIP -p 3389 -u Administrator --ignore-certificate --description "NLA on (the Windows password)"
 add aws-win-rdp-share-collision -P rdp -H $WINDOWS_EIP -p 3389 -u Administrator --ignore-certificate --shared-folder "Docs:$HOME/share/one" --shared-folder "docs:$HOME/share/two" --description "two shared folders whose names collide (0.27.0)"
-add aws-win-rdp-external     -P rdp  -H $WINDOWS_EIP -p 3389 -u Administrator --ignore-certificate --window-mode external --description "FreeRDP client"
+add aws-win-rdp-external     -P rdp  -H $WINDOWS_EIP -p 3389 -u Administrator --ignore-certificate --window-mode external --description "a separate RustConn window; switch Client Mode to External in the editor for FreeRDP"
 add aws-win-rdp-second-admin -P rdp  -H $WINDOWS_EIP -p 3389 -u rustconn --ignore-certificate --description "second local administrator"
 add aws-win-ssh              -P ssh  -H $WINDOWS_EIP -u Administrator --auth-method password --description "OpenSSH server on Windows, PowerShell"
 add aws-win-sftp             -P sftp -H $WINDOWS_EIP -u Administrator --auth-method password
 add aws-win-winrm-http       -P winrm -H $WINDOWS_EIP -p 5985 -u Administrator --description "evil-winrm, NTLM"
 add aws-win-winrm-https      -P winrm -H $WINDOWS_EIP -p 5986 -u Administrator --winrm-ssl --winrm-accept-invalid-certs --description "self-signed certificate"
 add aws-win-vnc              -P vnc  -H $WINDOWS_EIP -p 5900 --description "TightVNC (the VNC password)"
-add aws-win-ssm              -P zerotrust --provider aws_ssm -H $WINDOWS_ID --aws-profile default --aws-region us-east-1 --description "Session Manager PowerShell"
+add aws-win-ssm              -P zerotrust --provider aws_ssm -H $WINDOWS_ID --aws-profile default --aws-region $R --description "Session Manager PowerShell"
 
 # --- Windows through the Linux host (private address, jump host)
 add aws-win-rdp-via-linux    -P rdp  -H $WINDOWS_PRIV -p 3389 -u Administrator --ignore-certificate --jump-host aws-linux-ssh-key --description "RDP through an SSH tunnel"

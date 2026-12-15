@@ -1,6 +1,6 @@
 # RustConn User Guide
 
-**Version 0.27.9** | GTK4/libadwaita Connection Manager for Linux and macOS
+**Version 0.27.10** | GTK4/libadwaita Connection Manager for Linux and macOS
 
 RustConn is a modern connection manager designed for Linux with Wayland-first approach, and it also runs on macOS. It supports SSH, RDP, VNC, SPICE, MOSH, SFTP, Telnet, WinRM, Serial, Kubernetes, Web protocols and Zero Trust integrations through a native GTK4/libadwaita interface.
 
@@ -1820,7 +1820,7 @@ RemoteApp settings are automatically imported from `.rdp` files containing `remo
 
 #### Hide Local Cursor
 
-Embedded RDP, VNC, and SPICE viewers support hiding the local OS cursor to eliminate the "double cursor" effect (local + remote cursor visible simultaneously). Toggle "Show Local Cursor" in the connection dialog's Features section. Enabled by default for backward compatibility.
+The embedded RDP and VNC viewers support hiding the local OS cursor to eliminate the "double cursor" effect (local + remote cursor visible simultaneously). Toggle "Show Local Cursor" in the connection dialog's Features section. Enabled by default for backward compatibility. The SPICE page shows the same switch, but SPICE opens in the external `remote-viewer`, which ignores it.
 
 #### External FreeRDP Keyboard Shortcuts (Right Shift hotkeys)
 
@@ -1918,14 +1918,14 @@ SPICE connections support TLS encryption, CA certificate validation, USB redirec
 
 **Requirements:** `remote-viewer`, from the `virt-viewer` package (`sudo apt install virt-viewer`, `sudo dnf install virt-viewer`, `sudo pacman -S --needed virt-viewer`, `sudo zypper install virt-viewer`). Without it, connecting shows the [install dialog](#missing-client-programs). The Flatpak runs the viewer installed on the host, so install it there. The Snap cannot start a SPICE viewer (see [SNAP.md](SNAP.md)). On macOS there is no Homebrew package; [MACOS_BUILD.md](MACOS_BUILD.md) describes how to build `remote-viewer`.
 
-> **Note — clipboard sharing and image compression.** These two settings are
-> stored on the connection, but `remote-viewer` (Spice-GTK) exposes no
-> command-line option for either: image compression is negotiated with the SPICE
-> server, and clipboard copy-paste is controlled host-side (in the libvirt domain
-> XML, `<clipboard copypaste='no'/>`) or by the guest agent. So with the external
-> viewer these fields have no client-side effect — set clipboard policy on the
-> host. They remain in the connection for the embedded client and for viewers
-> that may expose the controls in future.
+> **Note — clipboard sharing, image compression and Show Local Cursor.** These
+> settings are stored on the connection, but `remote-viewer` (Spice-GTK) exposes
+> no command-line option for any of them: image compression is negotiated with
+> the SPICE server, and clipboard copy-paste is controlled host-side (in the
+> libvirt domain XML, `<clipboard copypaste='no'/>`) or by the guest agent. So
+> with the external viewer these fields have no client-side effect — set
+> clipboard policy on the host. The values stay in the connection, so they
+> survive a save and an export.
 
 **Password (fixed in 0.21.2):**
 
@@ -3028,6 +3028,7 @@ Right-click inside a terminal tab → **Record Script…**, type the commands yo
 | `expect <regex> [<sec>]` | Wait until new output matches a regex (or times out) |
 | `capture <regex> <var> [<sec>]` | Like `expect`, but store capture group 1 in a variable |
 | `readline <var> [<sec>]` | Store the next line of output in a variable |
+| `pager <regex>` | Answer the device's pager prompt (for example `--More--`) while an `expect`, `capture` or `readline` waits: matching output is removed from the buffer and a space is sent. Stays in effect for the rest of the script |
 | `getprompt <var>` | Guess the current prompt (send Enter, diff last line) and store it |
 | `caption <var>` | Rename the running session's tab from a script variable (open tab only) |
 | `oui <mac-var> <vendor-var>` | Look up a MAC vendor in the built-in offline OUI table (full IEEE MA-L listing; source: IEEE Registration Authority) |

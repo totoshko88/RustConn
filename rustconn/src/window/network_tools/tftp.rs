@@ -9,7 +9,7 @@ use adw::prelude::*;
 use gtk4::prelude::*;
 use gtk4::{gio, glib};
 use libadwaita as adw;
-use rustconn_core::transfer::priv_bind::{self, PrivBindError};
+use rustconn_core::transfer::priv_bind::{self, PrivBindError, TFTP_PORT};
 use rustconn_core::transfer::tftp::{TftpError, TftpServer};
 
 use super::share::quic_runtime;
@@ -171,7 +171,11 @@ fn choose_tftp_bind(window: &adw::ApplicationWindow, root: PathBuf) {
         }
         let Some(win) = win.upgrade() else { return };
         let index = usize::try_from(access_row.selected()).unwrap_or(0);
-        let port = if port_row.selected() == 1 { 69 } else { 6969 };
+        let port = if port_row.selected() == 1 {
+            TFTP_PORT
+        } else {
+            6969
+        };
         let bind = match addresses.get(index).copied() {
             Some(Access::Interface(ip)) => SocketAddr::new(ip, port),
             _ => SocketAddr::from(([127, 0, 0, 1], port)),
@@ -221,7 +225,7 @@ fn finish_tftp_start(
             }
             Ok(Err(TftpError::Bind(error)))
                 if error.kind() == ErrorKind::PermissionDenied
-                    && bind.port() == 69
+                    && bind.port() == TFTP_PORT
                     && root.is_some()
                     && can_elevate() =>
             {
@@ -287,7 +291,45 @@ fn offer_elevated(window: &adw::ApplicationWindow, root: PathBuf, bind: SocketAd
 }
 
 /// Asks the elevated helper for the bound socket off the GTK thread.
+///
+/// A server already running on port 69 would make the helper fail after the
+/// user has authenticated, so it is stopped first; only one server runs at a
+/// time by design.
 fn start_elevated(window: &adw::ApplicationWindow, root: PathBuf, bind: SocketAddr) {
+    // Refuse before touching the running server: an untrusted or missing
+    // helper, or no runtime to stop it on, must leave it running.
+    if let Err(error) = priv_bind::check_helper() {
+        show_error(
+            window,
+            &i18n("Could not open port 69"),
+            &elevated_bind_error(&error),
+        );
+        return;
+    }
+    let runtime = match quic_runtime() {
+        Ok(runtime) => runtime,
+        Err(error) => {
+            show_error(window, &i18n("Could not open port 69"), &error);
+            return;
+        }
+    };
+    let stopped = ACTIVE_TFTP
+        .with(|cell| cell.borrow_mut().take())
+        .map(|server| runtime.spawn(server.stop()));
+    let win = window.downgrade();
+    glib::spawn_future_local(async move {
+        if let Some(stopped) = stopped {
+            let _ = stopped.await;
+        }
+        if let Some(win) = win.upgrade() {
+            request_elevated_socket(&win, root, bind);
+        }
+    });
+}
+
+/// Runs the helper handshake on a worker thread and starts the server on the
+/// socket it returns.
+fn request_elevated_socket(window: &adw::ApplicationWindow, root: PathBuf, bind: SocketAddr) {
     let win = window.downgrade();
     crate::utils::spawn_blocking_with_callback(
         move || priv_bind::request_bound_socket(bind),
@@ -325,6 +367,9 @@ fn elevated_bind_error(error: &PrivBindError) -> String {
         ),
         PrivBindError::HelperMissing => i18n(
             "The rustconn-cli helper is missing from this installation. Reinstall RustConn, or choose port 6969.",
+        ),
+        PrivBindError::HelperUntrusted => i18n(
+            "Administrator rights are only offered for a system-wide RustConn installation (for example a distribution package). Choose port 6969 or install RustConn system-wide.",
         ),
         other => other.to_string(),
     }

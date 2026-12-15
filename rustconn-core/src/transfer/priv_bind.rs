@@ -12,6 +12,9 @@ use std::net::SocketAddr;
 
 use thiserror::Error;
 
+/// The only port the elevated helper will open: standard TFTP.
+pub const TFTP_PORT: u16 = 69;
+
 /// Why the privileged socket could not be obtained.
 #[derive(Debug, Error)]
 pub enum PrivBindError {
@@ -27,6 +30,9 @@ pub enum PrivBindError {
     /// The helper exited without sending a socket.
     #[error("the privileged helper exited with {0}")]
     HelperExited(std::process::ExitStatus),
+    /// The helper exited and said why on its error output.
+    #[error("the privileged helper failed: {0}")]
+    HelperFailed(String),
     /// The helper sent no file descriptor.
     #[error("the privileged helper sent no socket")]
     NoFd,
@@ -42,6 +48,9 @@ pub enum PrivBindError {
     /// Elevation is not available on this platform or build.
     #[error("opening a privileged port is not supported here")]
     Unavailable,
+    /// The helper could be swapped by a non-root user before it runs as root.
+    #[error("the rustconn-cli helper is not a root-owned system file")]
+    HelperUntrusted,
     /// `rustconn-cli` is not installed beside the app.
     #[error("the rustconn-cli helper was not found next to the app")]
     HelperMissing,
@@ -56,7 +65,9 @@ mod unix {
     use std::os::unix::fs::PermissionsExt;
     use std::os::unix::net::{UnixListener, UnixStream};
     use std::path::{Path, PathBuf};
-    use std::process::{Child, Command, ExitStatus};
+    #[cfg(any(target_os = "linux", target_os = "macos", test))]
+    use std::process::Command;
+    use std::process::{Child, ExitStatus};
     use std::time::{Duration, Instant};
 
     use rustix::net::{
@@ -64,7 +75,7 @@ mod unix {
         SendAncillaryMessage, SendFlags, SocketType, recvmsg, sendmsg, sockopt,
     };
 
-    use super::PrivBindError;
+    use super::{PrivBindError, TFTP_PORT};
 
     /// rustix returns its own `Errno`; the rest of this module speaks
     /// `std::io::Error`.
@@ -74,8 +85,6 @@ mod unix {
         }
     }
 
-    /// The only port the helper will open.
-    const TFTP_PORT: u16 = 69;
     /// Time the user has to answer the administrator prompt.
     const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(120);
     /// Time to wait for the descriptor once the helper has connected.
@@ -91,6 +100,19 @@ mod unix {
     /// or validation variant when no valid socket arrives.
     pub fn request_bound_socket(addr: SocketAddr) -> Result<UdpSocket, PrivBindError> {
         request_with(addr, HANDSHAKE_TIMEOUT, launch_helper)
+    }
+
+    /// Checks, without prompting or binding anything, that the helper can be
+    /// run: it is installed and, on Linux, root-owned. Lets the app refuse
+    /// before it stops a server that is already running.
+    ///
+    /// # Errors
+    /// Returns [`PrivBindError::HelperMissing`] or
+    /// [`PrivBindError::HelperUntrusted`] when the helper cannot be used.
+    pub fn check_helper() -> Result<(), PrivBindError> {
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        helper_path()?;
+        Ok(())
     }
 
     /// Helper side: binds `addr` and sends the socket to the waiting app.
@@ -124,12 +146,7 @@ mod unix {
         let deadline = Instant::now() + timeout;
         loop {
             match listener.accept() {
-                Ok((stream, _)) => {
-                    reap(&mut child);
-                    stream.set_nonblocking(false)?;
-                    stream.set_read_timeout(Some(READ_TIMEOUT))?;
-                    return receive_fd(&stream, addr);
-                }
+                Ok((stream, _)) => return take_socket(&mut child, &stream, addr),
                 Err(error) if error.kind() == ErrorKind::WouldBlock => {}
                 Err(error) => {
                     reap(&mut child);
@@ -137,20 +154,79 @@ mod unix {
                 }
             }
             if let Some(status) = child.try_wait()? {
-                return Err(classify_exit(status));
+                return after_exit(&listener, &mut child, status, addr);
             }
             if Instant::now() >= deadline {
-                reap(&mut child);
+                abandon(child);
                 return Err(PrivBindError::Timeout);
             }
             std::thread::sleep(POLL);
         }
     }
 
+    /// The helper has exited and was not accepted yet. It sends the descriptor
+    /// and exits at once, so it may have connected between the accept and the
+    /// exit check: look once more before reading the exit as a failure.
+    fn after_exit(
+        listener: &UnixListener,
+        child: &mut Child,
+        status: ExitStatus,
+        addr: SocketAddr,
+    ) -> Result<UdpSocket, PrivBindError> {
+        if let Ok((stream, _)) = listener.accept() {
+            return take_socket(child, &stream, addr);
+        }
+        Err(match classify_exit(status) {
+            PrivBindError::HelperExited(status) => helper_failure(child, status),
+            other => other,
+        })
+    }
+
+    /// Reads the descriptor from the helper's connection and validates it.
+    fn take_socket(
+        child: &mut Child,
+        stream: &UnixStream,
+        addr: SocketAddr,
+    ) -> Result<UdpSocket, PrivBindError> {
+        reap(child);
+        stream.set_nonblocking(false)?;
+        stream.set_read_timeout(Some(READ_TIMEOUT))?;
+        receive_fd(stream, addr)
+    }
+
     /// The helper's job is done once the descriptor is here; stop waiting on it.
     fn reap(child: &mut Child) {
         let _ = child.kill();
         let _ = child.wait();
+    }
+
+    /// The helper's first line on stderr (for example "Address already in
+    /// use"), which is what the user needs after authenticating for nothing.
+    fn helper_failure(child: &mut Child, status: ExitStatus) -> PrivBindError {
+        use std::io::Read;
+
+        let mut text = String::new();
+        if let Some(stderr) = child.stderr.take() {
+            // The helper has exited, so this ends at EOF; the cap is a guard.
+            let _ = stderr.take(4096).read_to_string(&mut text);
+        }
+        match text.lines().map(str::trim).find(|line| !line.is_empty()) {
+            Some(line) => PrivBindError::HelperFailed(line.to_owned()),
+            None => PrivBindError::HelperExited(status),
+        }
+    }
+
+    /// Gives up on a helper whose prompt nobody answered.
+    ///
+    /// Once pkexec has authenticated the helper runs as root and an unprivileged
+    /// `kill` fails with `EPERM`, so a plain `wait` would block this worker until
+    /// the user answers. Reap it on a detached thread instead; a late approval
+    /// then finds the handshake socket gone and the helper exits.
+    fn abandon(mut child: Child) {
+        let _ = child.kill();
+        std::thread::spawn(move || {
+            let _ = child.wait();
+        });
     }
 
     /// Directory for the handshake socket. macOS `$TMPDIR` is too long for
@@ -177,7 +253,8 @@ mod unix {
         let mut iov = [std::io::IoSliceMut::new(&mut buf)];
         let mut space = [MaybeUninit::uninit(); rustix::cmsg_space!(ScmRights(1))];
         let mut cmsg = RecvAncillaryBuffer::new(&mut space);
-        recvmsg(stream, &mut iov, &mut cmsg, RecvFlags::empty()).map_err(recv_error)?;
+        // CMSG_CLOEXEC is Linux-only; the fcntl below covers every platform.
+        recvmsg(stream, &mut iov, &mut cmsg, recv_flags()).map_err(recv_error)?;
 
         let mut received: Option<OwnedFd> = None;
         for message in cmsg.drain() {
@@ -191,6 +268,9 @@ mod unix {
             }
         }
         let fd = received.ok_or(PrivBindError::NoFd)?;
+        // Without this every child RustConn spawns later (ssh, shells, viewers)
+        // would inherit UDP 69 and keep the port busy after Stop Server.
+        rustix::io::fcntl_setfd(&fd, rustix::io::FdFlags::CLOEXEC)?;
         let socket = UdpSocket::from(fd);
         if sockopt::socket_type(&socket)? != SocketType::DGRAM {
             return Err(PrivBindError::WrongType);
@@ -200,6 +280,16 @@ mod unix {
             return Err(PrivBindError::WrongAddr(bound, expected));
         }
         Ok(socket)
+    }
+
+    #[cfg(target_os = "linux")]
+    fn recv_flags() -> RecvFlags {
+        RecvFlags::CMSG_CLOEXEC
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    fn recv_flags() -> RecvFlags {
+        RecvFlags::empty()
     }
 
     fn recv_error(error: rustix::io::Errno) -> PrivBindError {
@@ -237,11 +327,49 @@ mod unix {
     /// (macOS) instead of a bundle path.
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     fn helper_path() -> Result<PathBuf, PrivBindError> {
-        helper_beside(&std::env::current_exe()?)
+        let helper = helper_beside(&std::env::current_exe()?)?;
+        // pkexec must run the file that was checked, not a symlink that can be
+        // repointed after the check.
+        #[cfg(target_os = "linux")]
+        let helper = require_root_owned(&helper)?;
+        Ok(helper)
+    }
+
+    /// Whether a file with this owner and mode cannot be replaced by a
+    /// non-root user: owned by root and not writable by group or others.
+    #[cfg(any(target_os = "linux", test))]
+    fn root_only_writable(uid: u32, mode: u32) -> bool {
+        uid == 0 && mode & 0o022 == 0
+    }
+
+    /// pkexec asks the user to authenticate and then runs this file as root. A
+    /// helper in a user-writable place (`~/.local/bin`, `target/debug`) could be
+    /// swapped by any process of that user in between, so only run one that
+    /// root owns, in a directory root owns, with no group or world write bit.
+    /// shortcut: the check is a Linux-only snapshot, not a descriptor-pinned
+    /// exec, and it looks only at the file and its immediate directory, not at
+    /// every ancestor (a root-owned `bin` inside a user-owned `~/x` could be
+    /// renamed away); system installs under `/usr` are unaffected. Walk all
+    /// ancestors, or move to a polkit action bound to a fixed path, if more
+    /// than a UDP bind is ever done as root.
+    #[cfg(target_os = "linux")]
+    fn require_root_owned(helper: &Path) -> Result<PathBuf, PrivBindError> {
+        use std::os::unix::fs::MetadataExt;
+
+        let helper = std::fs::canonicalize(helper)?;
+        let parent = helper.parent().ok_or(PrivBindError::HelperUntrusted)?;
+        for path in [helper.as_path(), parent] {
+            let meta = std::fs::metadata(path)?;
+            if !root_only_writable(meta.uid(), meta.mode()) {
+                return Err(PrivBindError::HelperUntrusted);
+            }
+        }
+        Ok(helper)
     }
 
     /// A missing helper is its own failure: `pkexec` would exit 127 for it too,
     /// and that is indistinguishable from a refused prompt.
+    #[cfg(any(target_os = "linux", target_os = "macos", test))]
     fn helper_beside(exe: &Path) -> Result<PathBuf, PrivBindError> {
         let helper = exe.with_file_name("rustconn-cli");
         if helper.is_file() {
@@ -297,6 +425,7 @@ mod unix {
     /// not that the launch failed for a reason worth showing as I/O.
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     fn spawn_helper(mut command: Command) -> Result<Child, PrivBindError> {
+        command.stderr(std::process::Stdio::piped());
         command.spawn().map_err(|error| {
             if error.kind() == ErrorKind::NotFound {
                 PrivBindError::Unavailable
@@ -364,6 +493,46 @@ mod unix {
         }
 
         #[test]
+        fn only_root_owned_files_nobody_else_can_write_are_trusted() {
+            assert!(root_only_writable(0, 0o100_755));
+            assert!(!root_only_writable(1000, 0o100_755));
+            assert!(!root_only_writable(0, 0o100_775));
+            assert!(!root_only_writable(0, 0o100_757));
+        }
+
+        #[cfg(target_os = "linux")]
+        #[test]
+        fn a_helper_in_a_user_owned_directory_is_refused() {
+            use std::os::unix::fs::MetadataExt;
+
+            let dir = tempfile::tempdir().unwrap();
+            let helper = dir.path().join("rustconn-cli");
+            std::fs::write(&helper, b"").unwrap();
+            // Root owns nothing a test creates, unless the suite runs as root.
+            if std::fs::metadata(&helper).unwrap().uid() != 0 {
+                assert!(matches!(
+                    require_root_owned(&helper),
+                    Err(PrivBindError::HelperUntrusted)
+                ));
+            }
+        }
+
+        #[cfg(target_os = "linux")]
+        #[test]
+        fn a_symlinked_helper_is_replaced_by_its_checked_target() {
+            let dir = tempfile::tempdir().unwrap();
+            let link = dir.path().join("rustconn-cli");
+            std::os::unix::fs::symlink("/bin/sh", &link).unwrap();
+            let target = std::fs::canonicalize("/bin/sh").unwrap();
+            // Only a system whose /bin/sh is root-owned in a root-owned
+            // directory passes the check; then pkexec must get the target.
+            if let Ok(checked) = require_root_owned(&link) {
+                assert_eq!(checked, target);
+                assert!(!checked.starts_with(dir.path()));
+            }
+        }
+
+        #[test]
         fn passes_a_bound_udp_socket_back() {
             let (_dir, path, listener) = handshake();
             let socket = UdpSocket::bind("127.0.0.1:0").unwrap();
@@ -374,6 +543,8 @@ mod unix {
             let (stream, _) = listener.accept().unwrap();
             let received = receive_fd(&stream, expected).unwrap();
             assert_eq!(received.local_addr().unwrap(), expected);
+            let flags = rustix::io::fcntl_getfd(&received).unwrap();
+            assert!(flags.contains(rustix::io::FdFlags::CLOEXEC));
             helper.join().unwrap();
         }
 
@@ -428,6 +599,42 @@ mod unix {
             assert!(matches!(error, PrivBindError::Timeout));
         }
 
+        #[cfg(target_os = "linux")]
+        #[test]
+        fn a_failing_helper_reports_its_first_error_line() {
+            let error = request_with(
+                "127.0.0.1:0".parse().unwrap(),
+                Duration::from_secs(5),
+                |_, _| {
+                    Ok(Command::new("sh")
+                        .args(["-c", "echo 'Address already in use' >&2; exit 3"])
+                        .stderr(std::process::Stdio::piped())
+                        .spawn()
+                        .unwrap())
+                },
+            )
+            .unwrap_err();
+            assert!(matches!(
+                error,
+                PrivBindError::HelperFailed(ref line) if line == "Address already in use"
+            ));
+        }
+
+        #[test]
+        fn a_descriptor_queued_before_the_exit_check_is_not_lost() {
+            let (_dir, path, listener) = handshake();
+            listener.set_nonblocking(true).unwrap();
+            let socket = UdpSocket::bind("127.0.0.1:0").unwrap();
+            let expected = socket.local_addr().unwrap();
+            // The helper connected, sent and exited; the loop saw no connection
+            // yet but sees the exit.
+            send_bound_socket(&path, &socket).unwrap();
+            let mut child = Command::new("true").spawn().unwrap();
+            let status = child.wait().unwrap();
+            let received = after_exit(&listener, &mut child, status, expected).unwrap();
+            assert_eq!(received.local_addr().unwrap(), expected);
+        }
+
         #[test]
         fn a_sent_socket_ends_the_wait() {
             let socket = UdpSocket::bind("127.0.0.1:0").unwrap();
@@ -444,7 +651,12 @@ mod unix {
 }
 
 #[cfg(unix)]
-pub use unix::{request_bound_socket, serve_bind_request};
+pub use unix::{check_helper, request_bound_socket, serve_bind_request};
+
+#[cfg(not(unix))]
+pub fn check_helper() -> Result<(), PrivBindError> {
+    Ok(())
+}
 
 #[cfg(not(unix))]
 pub fn request_bound_socket(_addr: SocketAddr) -> Result<std::net::UdpSocket, PrivBindError> {

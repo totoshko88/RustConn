@@ -2782,9 +2782,9 @@ checksum = "97c5b444931aeea5d2967c94d493bcc809de63b491ec96389e643c224ba60849"
 
 [[package]]
 name = "ironrdp-graphics"
-version = "0.11.1"
+version = "0.11.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "72f1404ca653f90186b2ddfb16a8734d1b742004d8a4a861f024c621a2e36892"
+checksum = "3815670e5d98e80d7e8ef6b3ba1941e831f5079105954c982cb9df6c3e1b5e0d"
 dependencies = [
  "bit_field",
  "bitflags 2.13.2",
@@ -5022,7 +5022,7 @@ dependencies = [
 
 [[package]]
 name = "rustconn"
-version = "0.27.9"
+version = "0.27.10"
 dependencies = [
  "async-channel",
  "chrono",
@@ -5062,7 +5062,7 @@ dependencies = [
 
 [[package]]
 name = "rustconn-cli"
-version = "0.27.9"
+version = "0.27.10"
 dependencies = [
  "chrono",
  "clap",
@@ -5085,7 +5085,7 @@ dependencies = [
 
 [[package]]
 name = "rustconn-core"
-version = "0.27.9"
+version = "0.27.10"
 dependencies = [
  "aes 0.9.4",
  "ar",
@@ -5168,7 +5168,7 @@ dependencies = [
 
 [[package]]
 name = "rustconn-dock-sys"
-version = "0.27.9"
+version = "0.27.10"
 dependencies = [
  "objc2",
  "objc2-app-kit",
@@ -5177,18 +5177,18 @@ dependencies = [
 
 [[package]]
 name = "rustconn-env-sys"
-version = "0.27.9"
+version = "0.27.10"
 
 [[package]]
 name = "rustconn-locale-sys"
-version = "0.27.9"
+version = "0.27.10"
 dependencies = [
  "gettext-rs",
 ]
 
 [[package]]
 name = "rustconn-lock-sys"
-version = "0.27.9"
+version = "0.27.10"
 dependencies = [
  "objc2",
  "objc2-app-kit",
@@ -5197,7 +5197,7 @@ dependencies = [
 
 [[package]]
 name = "rustconn-pty-sys"
-version = "0.27.9"
+version = "0.27.10"
 dependencies = [
  "libc",
  "nix",
@@ -5948,9 +5948,9 @@ checksum = "55937e1799185b12863d447f42597ed69d9928686b8d88a1df17376a097d8369"
 
 [[package]]
 name = "tar"
-version = "0.4.46"
+version = "0.4.47"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3f6221d9a6003c78398e3b239969f352578258df48c8eb051caadae0015bc840"
+checksum = "371538b942cd836601a670383ddda29bd103594ebfeec5b0aa66e3de8365287c"
 dependencies = [
  "filetime",
  "libc",
@@ -6334,9 +6334,9 @@ checksum = "8df9b6e13f2d32c91b9bd719c00d1958837bc7dec474d94952798cc8e69eeec3"
 
 [[package]]
 name = "tracing"
-version = "0.1.44"
+version = "0.1.45"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "63e71662fa4b2a2c3a26f570f037eb95bb1f85397f3cd8076caed2f026a6d100"
+checksum = "9261c4c33832b1ab2d4467efefbcb48b616461db0bc85dbbb398ef8058d71e77"
 dependencies = [
  "log",
  "pin-project-lite",
@@ -6377,9 +6377,9 @@ dependencies = [
 
 [[package]]
 name = "tracing-subscriber"
-version = "0.3.23"
+version = "0.3.24"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cb7f578e5945fb242538965c2d0b04418d38ec25c79d160cd279bf0731c8d319"
+checksum = "9e98ad6ef3fc67ef03a0d0907ced80cb96de58862a9bcca4cb7b97405178c213"
 dependencies = [
  "matchers",
  "nu-ansi-term",

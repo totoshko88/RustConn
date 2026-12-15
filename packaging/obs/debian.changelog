@@ -1,3 +1,40 @@
+rustconn (0.27.10-1) unstable; urgency=medium
+
+  * Version bump to 0.27.10
+  * Added: TFTP port 69 without running RustConn as root: choosing the
+    standard port offers Start with Administrator Rights, which opens
+    only the UDP socket through pkexec (macOS: the administrator prompt)
+    and keeps serving files as your own user (PR #530, @shafiev). The
+    helper runs as root only when it and its directory are root-owned
+    and not group- or world-writable on Linux; the received socket is
+    close-on-exec; a running TFTP server is stopped first and the
+    helper's error is shown; the packages recommend pkexec/polkit
+  * Added: Local Shell action in the launcher's right-click menu
+    (rustconn --shell), plus the GTK category and StartupNotify in the
+    desktop entry
+  * Fixed: elevated credentials type the sudo, su and doas password again
+    (issue #531); since 0.27.7 the cursor line was read empty, so no
+    repeatable expect rule ever answered, in any language
+  * Fixed: the embedded VNC viewer no longer requests the whole screen
+    about 60 times a second; since 0.27.9 every desktop-size report asked
+    for a full frame, and the server answers each full request with its
+    size again. A full refresh now follows only a real size change
+  * Changed: the AppStream metainfo no longer lists a remote icon URL
+  * Documentation: the pager instruction in the script reference, SPICE
+    notes (Show Local Cursor has no effect with remote-viewer), README
+    and CLI reference corrections, and the heapless and zbus advisories
+    recorded in deny.toml
+  * Internal: removed the unused OnlineAction enum, the
+    ImportOperationResult alias and the dead .drop-into-group CSS;
+    po/target build output is no longer tracked; shell-words is declared
+    once in the workspace; a smoke test now covers the template,
+    cluster, var, smart-folder, history, stats, codec and wol
+    subcommands
+  * Dependencies: ironrdp-graphics 0.11.2, tar 0.4.47, tracing 0.1.45,
+    tracing-subscriber 0.3.24; Flatpak sources follow Cargo.lock
+
+ -- Anton Isaiev <totoshko88@gmail.com>  Tue, 15 Dec 2026 08:00:00 -0500
+
 rustconn (0.27.9-1) unstable; urgency=medium
 
   * Version bump to 0.27.9

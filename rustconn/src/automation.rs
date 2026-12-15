@@ -376,7 +376,11 @@ impl AutomationSession {
     /// moment anything is typed on its row.
     fn cursor_line(terminal: &Terminal) -> Option<String> {
         let (_col, row) = terminal.cursor_position();
-        let (text, _len) = terminal.text_range_format(vte4::Format::Text, row, 0, row, -1);
+        // The end column bounds the row, and `-1` reads none of it: with `-1`
+        // this line was always empty, so no repeatable rule (sudo, su, doas)
+        // ever answered (issue #531, since 0.27.7).
+        let (text, _len) =
+            terminal.text_range_format(vte4::Format::Text, row, 0, row, terminal.column_count());
         text.map(|line| {
             let line = rustconn_core::session::strip_ansi_escapes(&line);
             line.trim().to_string()
@@ -492,6 +496,16 @@ impl AutomationSession {
                 }
 
                 if !Self::should_fire(rule.one_shot, line, active_text.as_deref()) {
+                    // Lengths only: the line may be a prompt, never a secret,
+                    // but the cursor line can hold anything the user typed.
+                    // Trace, not debug: an answered prompt stays on screen and
+                    // this fires on every redraw after it.
+                    tracing::trace!(
+                        rule_id = %rule.id,
+                        matched_line_len = line.trim().chars().count(),
+                        cursor_line_len = active_text.as_deref().map(|l| l.chars().count()),
+                        "AutomationSession: rule matched a line that is not the cursor line; not answering"
+                    );
                     continue;
                 }
 
@@ -768,6 +782,30 @@ mod tests {
                 "user@web's password:",
                 Some(prompt)
             ));
+        }
+
+        /// The cursor line is read from a real VTE grid. It used to pass `-1`
+        /// as the end column, which reads nothing, so every repeatable rule
+        /// was refused on every prompt (issue #531).
+        #[test]
+        #[ignore = "initialises GTK: needs a display and its own process"]
+        fn the_cursor_line_reads_the_prompt_the_cursor_sits_on() {
+            use vte4::prelude::*;
+            if gtk4::init().is_err() {
+                return;
+            }
+            let terminal = vte4::Terminal::new();
+            terminal.set_size(80, 10);
+            terminal.feed("$ sudo true\r\n[sudo] Mot de passe de admin\u{a0}: ".as_bytes());
+            let ctx = gtk4::glib::MainContext::default();
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+            while terminal.cursor_position().1 < 1 && std::time::Instant::now() < deadline {
+                ctx.iteration(false);
+            }
+            assert_eq!(
+                AutomationSession::cursor_line(&terminal).as_deref(),
+                Some("[sudo] Mot de passe de admin\u{a0}:")
+            );
         }
 
         /// The comparison is on trimmed text: prompts carry trailing spaces

@@ -1,4 +1,0 @@
-clippy 0.1.96 (31fca3adb2 2026-06-26)
-rustc 1.96.1 (31fca3adb 2026-06-26)
-ls: cannot access 'rust-toolchain*': No such file or directory
-done

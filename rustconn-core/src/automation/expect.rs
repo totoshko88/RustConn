@@ -1177,6 +1177,10 @@ mod tests {
                 // Localised sudo/su prompts; French puts a space before the colon.
                 "[sudo] Mot de passe de roms : ",
                 "[sudo] Mot de passe de roms :\u{a0}",
+                // sudo 1.9's own French catalogue: a no-break space before the
+                // colon (issue #531, captured from Ubuntu 24.04's sudo).
+                "[sudo] Mot de passe de rustconn\u{a0}: ",
+                "[sudo] Mot de passe de rustconn\u{a0}:",
                 "[sudo] Passwort für roms: ",
                 "Mot de passe : ",
                 "Mot de passe :",

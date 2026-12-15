@@ -66,16 +66,27 @@ yanked = "warn"
 #   parser). serde_yaml_ng is the maintained successor to the archived
 #   serde_yaml; its own libyaml port carries the advisory. Fix: serde_yaml_ng
 #   replaces the bundled port, or a maintained YAML stack lands.
-# - zbus_names 4.3.5, zvariant 5.15.1, zvariant_derive 5.15.1 — via zbus 5.19,
-#   now pulled only by ksni 0.3.7 (tray, a default feature). Our own zbus
-#   (lock-events) and oo7 0.7 / ashpd 0.14 use zbus 6, which no longer depends
-#   on these crates. Fix: ksni moves to zbus 6.
+# - zbus_names 4.3.5 (RUSTSEC-2026-0371), zvariant 5.15.1 (RUSTSEC-2026-0370),
+#   zvariant_derive 5.15.1 (RUSTSEC-2026-0372) — via zbus 5.19, now pulled only
+#   by ksni (tray, a default feature). Our own zbus (lock-events) and oo7 0.7 /
+#   ashpd 0.14 use zbus 6, which no longer depends on these crates. ksni 0.3.9
+#   (the newest on crates.io, 2026-12-11) still depends on zbus 5.19. Fix: ksni
+#   moves to zbus 6.
 # - pin-utils 0.1.1 — via sspi -> async-dnssd. Same upstream as the rsa pin.
 # - atomic-polyfill 1.0.3 — deep under the RDP smartcard path
 #   (ironrdp -> ironrdp-connector -> sspi -> winscard -> iso7816 -> heapless).
 #   heapless 0.7 depends on it; heapless 0.8 dropped it. Fix: sspi's winscard
 #   chain moves to heapless 0.8.
-# Last reviewed: 2026-11-13
+# - heapless 0.7.17 (same chain) — RUSTSEC-2026-0574 to RUSTSEC-2026-0582
+#   (published 2026-11-19): nine "unsound" advisories for data-structure and
+#   pool functions (`FindMutView::pop`, `Spsc::peek`, `IndexMap::truncate`,
+#   `Deque::make_contiguous`, the Treiber-stack pools, and others), all patched
+#   in heapless >= 0.9.4. Nothing in this workspace calls heapless; the crate is
+#   reached only through iso7816 in the smartcard path above, so the unsound
+#   functions are not on a path RustConn uses. The cargo-deny CI job passes
+#   with them (checked on PR #530's run, 2026-12-14). Fix: the same
+#   sspi/winscard move.
+# Last reviewed: 2026-12-14
 # Next review: when serde_yaml_ng, ksni, or the sspi/ironrdp stack releases a
 # new major version.
 ignore = [

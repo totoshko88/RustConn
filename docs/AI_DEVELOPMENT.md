@@ -1,6 +1,6 @@
 # AI-Assisted Development Architecture
 
-**Version 0.27.9** | Last updated: December 2026
+**Version 0.27.10** | Last updated: December 2026
 
 This document describes the Kiro AI agent infrastructure used to automate
 development workflows, enforce architectural constraints, and streamline the
@@ -51,6 +51,8 @@ RustConn uses Kiro **steering files** and **hooks** in two complementary layers:
        │      Hooks      │ ── (guards, checks, syncs)
        └─────────────────┘
 ```
+
+For release testing against real hosts, [AWS_TEST_ENVIRONMENT.md](AWS_TEST_ENVIRONMENT.md) is the runbook for building, using and removing the two-host AWS test bed that an agent or a person can run.
 
 ---
 

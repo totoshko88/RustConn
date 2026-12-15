@@ -6,7 +6,7 @@
 //!
 //! # GTK Widget Lifecycle Pattern
 //!
-//! Throughout this crate, you'll see struct fields marked with `#[allow(dead_code)]`.
+//! Throughout this crate, you'll see struct fields marked with `#[expect(dead_code, reason = "...")]`.
 //! These are **intentionally kept alive** for GTK widget lifecycle management:
 //!
 //! - **Signal handlers**: `connect_clicked()`, `connect_changed()`, etc. hold references
@@ -16,12 +16,15 @@
 //! **⚠️ WARNING**: Removing these "unused" fields will cause **segmentation faults**
 //! when GTK signals fire, because the signal handler closures capture these references.
 //!
+//! Items that only some feature or build configurations use (for example WebKitGTK) carry
+//! `allow(dead_code, reason = "...")` instead.
+//!
 //! ## Example
 //!
 //! ```ignore
 //! pub struct MyDialog {
 //!     window: adw::Window,
-//!     #[allow(dead_code)] // Kept alive for connect_clicked() handler
+//!     #[expect(dead_code, reason = "kept alive for the connect_clicked() handler")]
 //!     save_button: gtk4::Button,
 //! }
 //! ```
