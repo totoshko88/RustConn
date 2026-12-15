@@ -447,6 +447,18 @@ pub struct SecretSettings {
     /// Preferred secret backend
     #[serde(default = "default_secret_backend")]
     pub preferred_backend: SecretBackendType,
+    /// Bitwarden CLI data directory for this account (`BITWARDENCLI_APPDATA_DIR`).
+    ///
+    /// `bw` keeps its server, login and vault cache in one directory, so it can
+    /// be signed in to one account per directory. `None` is `bw`'s own default
+    /// directory, which is what every existing setup uses.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bitwarden_data_dir: Option<PathBuf>,
+    /// Bitwarden server for this account (self-hosted or EU), applied with
+    /// `bw config server` before an API-key login. `None` leaves the server
+    /// `bw` already has.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bitwarden_server_url: Option<String>,
     /// Enable fallback to libsecret if `KeePassXC` unavailable
     #[serde(default = "default_true")]
     pub enable_fallback: bool,
@@ -645,6 +657,8 @@ impl std::fmt::Debug for SecretSettings {
 
         f.debug_struct("SecretSettings")
             .field("preferred_backend", &self.preferred_backend)
+            .field("bitwarden_data_dir", &self.bitwarden_data_dir)
+            .field("bitwarden_server_url", &self.bitwarden_server_url)
             .field("enable_fallback", &self.enable_fallback)
             .field("kdbx_path", &self.kdbx_path)
             .field("kdbx_enabled", &self.kdbx_enabled)
@@ -738,6 +752,8 @@ impl Default for SecretSettings {
     fn default() -> Self {
         Self {
             preferred_backend: default_secret_backend(),
+            bitwarden_data_dir: None,
+            bitwarden_server_url: None,
             enable_fallback: true,
             kdbx_path: None,
             kdbx_enabled: false,
@@ -788,6 +804,8 @@ impl Default for SecretSettings {
 impl PartialEq for SecretSettings {
     fn eq(&self, other: &Self) -> bool {
         self.preferred_backend == other.preferred_backend
+            && self.bitwarden_data_dir == other.bitwarden_data_dir
+            && self.bitwarden_server_url == other.bitwarden_server_url
             && self.enable_fallback == other.enable_fallback
             && self.kdbx_path == other.kdbx_path
             && self.kdbx_enabled == other.kdbx_enabled
