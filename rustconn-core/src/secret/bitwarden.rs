@@ -77,6 +77,13 @@ struct InstanceMarks {
     /// is suspended, so a sync taken before an overnight sleep would still look
     /// recent. See [`SYNC_TTL_SECS`].
     synced: Option<std::time::SystemTime>,
+    /// The item id each `RustConn: …` title was last found under, so the next
+    /// read is a `bw get item <id>` (one item decrypted) instead of a
+    /// `bw list items --search` (the whole vault decrypted).
+    item_ids: std::collections::HashMap<String, String>,
+    /// Titles a search just found nothing for. Cleared by a sync, which is
+    /// when an item made in another client can appear.
+    missing: std::collections::HashSet<String>,
 }
 
 /// Reads `dir`'s marks.
@@ -435,7 +442,10 @@ pub fn sync_on_next_unlock_in(dir: Option<&std::path::Path>) {
 
 /// Records that `bw sync` just succeeded for `dir`.
 fn mark_synced(dir: Option<&std::path::Path>) {
-    write_marks(dir, |m| m.synced = Some(std::time::SystemTime::now()));
+    write_marks(dir, |m| {
+        m.synced = Some(std::time::SystemTime::now());
+        m.missing.clear();
+    });
 }
 
 /// Returns `true` if `dir`'s vault should be synced: never synced in this
@@ -718,6 +728,10 @@ struct BitwardenItem {
     /// The organization collections it is in.
     #[serde(rename = "collectionIds", default)]
     collection_ids: Option<Vec<String>>,
+    /// When the item was moved to the trash; `None` while it is not there.
+    /// A search never returns a trashed item, a `bw get item <id>` may.
+    #[serde(rename = "deletedDate", default)]
+    deleted_date: Option<String>,
 }
 
 /// An organization or collection as `bw list` returns it.
@@ -1602,6 +1616,36 @@ impl BitwardenBackend {
     /// only.
     async fn find_item(&self, connection_id: &str) -> SecretResult<Option<BitwardenItem>> {
         let search_term = Self::entry_name(connection_id);
+        let dir = self.dir();
+
+        // A search decrypts every item of the vault; the id it found last
+        // time is one `bw get item`, which decrypts that item only.
+        if let Some(id) = read_marks(dir, |m| m.item_ids.get(&search_term).cloned()) {
+            match self.run_command(&["get", "item", &id]).await {
+                Ok(output) => {
+                    // No parse error is logged: it could quote the password.
+                    if let Ok(item) = serde_json::from_str::<BitwardenItem>(&output)
+                        && item.name == search_term
+                        && item.deleted_date.is_none()
+                    {
+                        tracing::debug!(item_id = %id, "Bitwarden find_item: known id");
+                        return Ok(Some(item));
+                    }
+                }
+                Err(e) if !e.to_string().contains("Not found") => return Err(e),
+                Err(_) => {}
+            }
+            // Deleted, trashed or renamed since: search again.
+            write_marks(dir, |m| m.item_ids.remove(&search_term));
+        }
+        if read_marks(dir, |m| m.missing.contains(&search_term)) {
+            tracing::debug!(
+                search_term = %search_term,
+                "Bitwarden find_item: not in the vault at the last search"
+            );
+            return Ok(None);
+        }
+
         tracing::debug!(
             search_term = %search_term,
             connection_id = %connection_id,
@@ -1632,11 +1676,18 @@ impl BitwardenBackend {
         );
 
         let result = items.into_iter().find(|item| item.name == search_term);
-        if result.is_none() {
+        if let Some(item) = &result {
+            write_marks(dir, |m| {
+                m.item_ids.insert(search_term.clone(), item.id.clone());
+            });
+        } else {
             tracing::debug!(
                 search_term = %search_term,
                 "Bitwarden find_item: no exact match found"
             );
+            write_marks(dir, |m| {
+                m.missing.insert(search_term.clone());
+            });
         }
         Ok(result)
     }
@@ -2233,6 +2284,11 @@ impl SecretBackend for BitwardenBackend {
                 .await?;
         }
 
+        // The lookup above may have recorded the title as missing; it exists
+        // now, and the next read searches for its id.
+        write_marks(self.dir(), |m| {
+            m.missing.remove(&entry_name);
+        });
         Ok(())
     }
 
@@ -3551,8 +3607,8 @@ mod unlock_tests {
     use super::{
         BW_INVOCATION_TIMEOUT, BW_UNLOCK, BitwardenBackend, SYNC_TTL_SECS, SecretBackend,
         SecretString, clear_bitwarden_session_state, has_session_key, is_recently_verified,
-        is_sync_due, mark_synced, mark_verified, redact_session_keys, sync_due,
-        sync_on_next_unlock, with_unlock_lock_blocking,
+        is_sync_due, mark_synced, mark_verified, read_marks, redact_session_keys, sync_due,
+        sync_on_next_unlock, with_unlock_lock_blocking, write_marks,
     };
     use std::sync::{Mutex, MutexGuard, PoisonError};
 
@@ -3842,6 +3898,21 @@ mod unlock_tests {
         assert!(is_sync_due(SystemTime::now().checked_add(ttl)));
         // Longer than the verify TTL, or the separate mark saves nothing.
         const { assert!(SYNC_TTL_SECS > super::UNLOCK_VERIFY_TTL_SECS) };
+    }
+
+    /// A title a search did not find is not searched again until a sync.
+    #[test]
+    fn a_sync_forgets_the_titles_found_missing() {
+        let _globals = lock_globals();
+        let dir = std::path::Path::new("/nonexistent/rustconn-test/missing");
+        write_marks(Some(dir), |m| {
+            m.missing.insert("RustConn: x".to_owned());
+        });
+        assert!(read_marks(Some(dir), |m| m.missing.contains("RustConn: x")));
+        mark_synced(Some(dir));
+        assert!(!read_marks(Some(dir), |m| m
+            .missing
+            .contains("RustConn: x")));
     }
 
     /// A refused sign-in must force the next unlock to sync even when the last
