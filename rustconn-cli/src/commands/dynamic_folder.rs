@@ -51,6 +51,8 @@ fn cmd_dynamic_folder_list(
     format: OutputFormat,
 ) -> Result<(), CliError> {
     let config_manager = create_config_manager(config_path)?;
+    let rt = command_runtime()?;
+    let _enter = rt.enter();
     let conn_manager = load_connection_manager(&config_manager)?;
 
     let groups: Vec<_> = conn_manager
@@ -155,6 +157,8 @@ fn cmd_dynamic_folder_list(
 
 fn cmd_dynamic_folder_show(config_path: Option<&Path>, name: &str) -> Result<(), CliError> {
     let config_manager = create_config_manager(config_path)?;
+    let rt = command_runtime()?;
+    let _enter = rt.enter();
     let conn_manager = load_connection_manager(&config_manager)?;
 
     let group = find_group_with_dynamic_folder(&conn_manager, name)?;
@@ -214,6 +218,8 @@ fn cmd_dynamic_folder_show(config_path: Option<&Path>, name: &str) -> Result<(),
 
 fn cmd_dynamic_folder_refresh(config_path: Option<&Path>, name: &str) -> Result<(), CliError> {
     let config_manager = create_config_manager(config_path)?;
+    let rt = command_runtime()?;
+    let _enter = rt.enter();
     let mut conn_manager = load_connection_manager(&config_manager)?;
 
     let group = find_group_with_dynamic_folder(&conn_manager, name)?;
@@ -226,9 +232,6 @@ fn cmd_dynamic_folder_refresh(config_path: Option<&Path>, name: &str) -> Result<
     println!("Refreshing dynamic folder '{group_name}'...");
 
     // Execute the script
-    let rt = tokio::runtime::Runtime::new()
-        .map_err(|e| CliError::DynamicFolder(format!("Failed to create runtime: {e}")))?;
-
     let result = rt
         .block_on(dynamic_folder::execute_script(&config))
         .map_err(|e| CliError::DynamicFolder(e.to_string()))?;
@@ -289,6 +292,8 @@ fn cmd_dynamic_folder_refresh(config_path: Option<&Path>, name: &str) -> Result<
         let _ = conn_manager.update_group(group_id, group);
     }
 
+    flush(&rt, &conn_manager)?;
+
     println!(
         "Done: {} connections generated in {:.1}s",
         result.entries.len(),
@@ -335,6 +340,23 @@ fn find_group_with_dynamic_folder(
     }
 }
 
+/// A runtime for the command's duration.
+///
+/// `ConnectionManager::new` spawns the debounced persistence tasks, so it
+/// panics outside a Tokio runtime even though the CLI is synchronous. Every
+/// subcommand enters one before it loads the manager.
+fn command_runtime() -> Result<tokio::runtime::Runtime, CliError> {
+    tokio::runtime::Runtime::new()
+        .map_err(|e| CliError::DynamicFolder(format!("Failed to create runtime: {e}")))
+}
+
+/// Writes pending changes: the manager saves on a debounce timer that a
+/// short-lived command would not wait for.
+fn flush(rt: &tokio::runtime::Runtime, conn_manager: &ConnectionManager) -> Result<(), CliError> {
+    rt.block_on(conn_manager.flush_persistence())
+        .map_err(|e| CliError::DynamicFolder(format!("Failed to persist changes: {e}")))
+}
+
 /// Loads a ConnectionManager from the config.
 fn load_connection_manager(config_manager: &ConfigManager) -> Result<ConnectionManager, CliError> {
     ConnectionManager::new(config_manager.clone())
@@ -350,6 +372,8 @@ fn cmd_dynamic_folder_set(
     refresh_interval: u64,
 ) -> Result<(), CliError> {
     let config_manager = create_config_manager(config_path)?;
+    let rt = command_runtime()?;
+    let _enter = rt.enter();
     let mut conn_manager = load_connection_manager(&config_manager)?;
 
     let group = find_group_by_name(&conn_manager, name)?;
@@ -383,12 +407,15 @@ fn cmd_dynamic_folder_set(
     } else {
         "Created"
     };
+    flush(&rt, &conn_manager)?;
     println!("{action} dynamic folder on group '{group_name}'.");
     Ok(())
 }
 
 fn cmd_dynamic_folder_remove(config_path: Option<&Path>, name: &str) -> Result<(), CliError> {
     let config_manager = create_config_manager(config_path)?;
+    let rt = command_runtime()?;
+    let _enter = rt.enter();
     let mut conn_manager = load_connection_manager(&config_manager)?;
 
     let group = find_group_with_dynamic_folder(&conn_manager, name)?;
@@ -414,6 +441,7 @@ fn cmd_dynamic_folder_remove(config_path: Option<&Path>, name: &str) -> Result<(
         .update_group(group_id, updated)
         .map_err(|e| CliError::DynamicFolder(format!("Failed to update group: {e}")))?;
 
+    flush(&rt, &conn_manager)?;
     println!("Removed dynamic folder from group '{group_name}'.");
     Ok(())
 }
