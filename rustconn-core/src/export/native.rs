@@ -76,6 +76,24 @@ pub struct NativeExport {
     pub metadata: HashMap<String, String>,
 }
 
+/// `connection` without its device-local secret choices.
+///
+/// A secret backend profile is configured per computer (its account, its
+/// keyring entries). Kept in a shared file, the id would make an importing
+/// computer read the password from whichever of its own backends has that
+/// id, or none, instead of the user choosing.
+fn device_local_cleared(mut connection: Connection) -> Connection {
+    connection.secret_backend = None;
+    connection
+}
+
+/// `group` without its device-local secret choices; see
+/// [`device_local_cleared`].
+fn device_local_group_cleared(mut group: ConnectionGroup) -> ConnectionGroup {
+    group.secret_backend = None;
+    group
+}
+
 impl NativeExport {
     /// Creates a new empty native export with current version and timestamp
     #[must_use]
@@ -109,8 +127,8 @@ impl NativeExport {
             version: NATIVE_FORMAT_VERSION,
             exported_at: Utc::now(),
             app_version: env!("CARGO_PKG_VERSION").to_string(),
-            connections,
-            groups,
+            connections: connections.into_iter().map(device_local_cleared).collect(),
+            groups: groups.into_iter().map(device_local_group_cleared).collect(),
             templates,
             clusters,
             variables,
@@ -191,7 +209,7 @@ impl NativeExport {
             serde_json::from_str(json).map_err(|e| NativeImportError::Parse(e.to_string()))?;
 
         // Apply migrations if needed
-        Ok(Self::migrate(export))
+        Ok(Self::migrate(export).device_local_cleared())
     }
 
     /// Import from a file using buffered I/O
@@ -213,7 +231,26 @@ impl NativeExport {
             return Err(NativeImportError::UnsupportedVersion(export.version));
         }
 
-        Ok(Self::migrate(export))
+        Ok(Self::migrate(export).device_local_cleared())
+    }
+
+    /// Clears what only means something on the computer that wrote the file.
+    ///
+    /// Applied on import as well as export, so a file written by a release
+    /// that kept these fields, or edited by hand, cannot point a connection
+    /// at this computer's secret backends.
+    fn device_local_cleared(mut self) -> Self {
+        self.connections = self
+            .connections
+            .into_iter()
+            .map(device_local_cleared)
+            .collect();
+        self.groups = self
+            .groups
+            .into_iter()
+            .map(device_local_group_cleared)
+            .collect();
+        self
     }
 
     /// Migrate export data from older versions to current version
@@ -429,5 +466,33 @@ mod tests {
     #[test]
     fn test_native_file_extension() {
         assert_eq!(NATIVE_FILE_EXTENSION, "rcn");
+    }
+
+    #[test]
+    fn a_secret_backend_choice_neither_leaves_nor_enters_by_file() {
+        let mut connection = Connection::new_ssh("srv".to_owned(), "10.0.0.1".to_owned(), 22);
+        connection.secret_backend = Some(uuid::Uuid::new_v4());
+        let mut group = ConnectionGroup::new("Work".to_owned());
+        group.secret_backend = Some(uuid::Uuid::new_v4());
+
+        let export = NativeExport::with_data(
+            vec![connection.clone()],
+            vec![group.clone()],
+            Vec::new(),
+            Vec::new(),
+            Vec::new(),
+            Vec::new(),
+        );
+        assert!(export.connections[0].secret_backend.is_none());
+        assert!(export.groups[0].secret_backend.is_none());
+
+        // A file that still carries one, from an older release or by hand.
+        let mut written = export;
+        written.connections[0].secret_backend = connection.secret_backend;
+        written.groups[0].secret_backend = group.secret_backend;
+        let json = written.to_json().expect("serialises");
+        let read = NativeExport::from_json(&json).expect("parses");
+        assert!(read.connections[0].secret_backend.is_none());
+        assert!(read.groups[0].secret_backend.is_none());
     }
 }

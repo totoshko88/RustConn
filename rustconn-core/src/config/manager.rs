@@ -1391,8 +1391,9 @@ impl ConfigManager {
         if !path.exists() {
             return Ok(AppSettings::default());
         }
-        let settings: AppSettings = Self::load_toml_file(&path)?;
+        let mut settings: AppSettings = Self::load_toml_file(&path)?;
         self.note_written_by(&path, settings.written_by.as_deref());
+        settings.secrets.normalize_profiles();
         Ok(settings)
     }
 
