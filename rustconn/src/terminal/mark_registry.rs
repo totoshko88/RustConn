@@ -25,13 +25,14 @@
 
 // On a build below the `vte-0-78` feature the shell-integration termprop hook is
 // a no-op, so `record_prompt`/`set_last_exit` have no caller there (the prompt
-// data only ever arrives through that hook). `PromptMark::row` is likewise read
-// only by code paths that may be compiled out. A module-level `allow` keeps the
-// registry a single coherent unit across both feature builds rather than
-// scattering `cfg`-conditional `expect`s over individual members.
-#![allow(
-    dead_code,
-    reason = "record_prompt/set_last_exit have no caller on a build below vte-0-78 (no-op hook)"
+// data only ever arrives through that hook). The allow applies only to that
+// build, so a genuinely dead member shows up on a build that has the hook.
+#![cfg_attr(
+    not(feature = "vte-0-78"),
+    allow(
+        dead_code,
+        reason = "record_prompt/set_last_exit have no caller on a build below vte-0-78 (no-op hook)"
+    )
 )]
 
 /// One recorded shell prompt and the result of the command run at it.
@@ -46,10 +47,6 @@ pub(crate) struct PromptMark {
 }
 
 impl PromptMark {
-    pub(crate) const fn row(self) -> i64 {
-        self.row
-    }
-
     /// Whether the command run at this prompt ended with a non-zero exit code.
     pub(crate) const fn failed(self) -> bool {
         matches!(self.exit_code, Some(code) if code != 0)
