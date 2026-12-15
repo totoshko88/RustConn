@@ -371,7 +371,10 @@ fn elevated_bind_error(error: &PrivBindError) -> String {
         PrivBindError::HelperUntrusted => i18n(
             "Administrator rights are only offered for a system-wide RustConn installation (for example a distribution package). Choose port 6969 or install RustConn system-wide.",
         ),
-        other => other.to_string(),
+        // The remaining failures (I/O, a helper that misbehaved) carry
+        // technical detail that is not worth a catalogue entry each; only the
+        // framing sentence is translated.
+        other => i18n_f("The administrator helper failed: {}", &[&other.to_string()]),
     }
 }
 
