@@ -35,7 +35,160 @@ fn dialog_kdbx_path(
         .or_else(|| global.cloned())
 }
 
+/// What the Load and Test buttons read with: the settings of the backend
+/// profile the connection will use — the dialog's choice, else the selected
+/// group's — or, with no profile, the values the dialog was set up with.
+struct ProfileView {
+    secret_settings: rustconn_core::config::SecretSettings,
+    kdbx_enabled: bool,
+    kdbx_path: Option<std::path::PathBuf>,
+    kdbx_password: Option<secrecy::SecretString>,
+    kdbx_key_file: Option<std::path::PathBuf>,
+}
+
+#[allow(clippy::too_many_arguments)] // the dialog's setup values, one each
+fn profile_view(
+    picker: &crate::dialogs::backend_profiles::BackendPicker,
+    group_id: Option<uuid::Uuid>,
+    groups: &[rustconn_core::models::ConnectionGroup],
+    secret_settings: &rustconn_core::config::SecretSettings,
+    kdbx_enabled: bool,
+    kdbx_path: Option<&std::path::PathBuf>,
+    kdbx_password: Option<&secrecy::SecretString>,
+    kdbx_key_file: Option<&std::path::PathBuf>,
+) -> ProfileView {
+    let profile = picker
+        .selected()
+        .or_else(|| rustconn_core::secret::resolve_group_secret_backend(group_id, groups));
+    if let Some(found) =
+        profile.and_then(|id| secret_settings.backend_profiles.iter().find(|p| p.id == id))
+    {
+        let s = found.settings.clone();
+        return ProfileView {
+            kdbx_enabled: s.kdbx_enabled,
+            kdbx_path: s.kdbx_path.clone(),
+            kdbx_password: s.kdbx_password.clone(),
+            kdbx_key_file: s.kdbx_key_file.clone(),
+            secret_settings: s,
+        };
+    }
+    ProfileView {
+        secret_settings: secret_settings.clone(),
+        kdbx_enabled,
+        kdbx_path: kdbx_path.cloned(),
+        kdbx_password: kdbx_password.cloned(),
+        kdbx_key_file: kdbx_key_file.cloned(),
+    }
+}
+
 impl ConnectionDialog {
+    /// The "Vault Entry" row: shown with the password row when the backend
+    /// the connection resolves to lists its entries; "Choose…" opens them.
+    fn wire_vault_entry_row(
+        &self,
+        groups: &Rc<Vec<rustconn_core::models::ConnectionGroup>>,
+        secret_settings: &rustconn_core::config::SecretSettings,
+    ) {
+        let entry_row = self.vault_entry_row.clone();
+        // The settings of the backend the connection would use now.
+        let effective: Rc<dyn Fn() -> rustconn_core::config::SecretSettings> = {
+            let picker = self.secret_backend_picker.clone();
+            let group_dropdown = self.group_dropdown.clone();
+            let groups_data = self.groups_data.clone();
+            let groups = groups.clone();
+            let secret_settings = secret_settings.clone();
+            Rc::new(move || {
+                let group_id = groups_data
+                    .borrow()
+                    .get(group_dropdown.selected() as usize)
+                    .and_then(|(id, _)| *id);
+                profile_view(
+                    &picker,
+                    group_id,
+                    groups.as_slice(),
+                    &secret_settings,
+                    false,
+                    None,
+                    None,
+                    None,
+                )
+                .secret_settings
+            })
+        };
+        let update: Rc<dyn Fn()> = {
+            let entry_row = entry_row.clone();
+            let password_row = self.password_row.clone();
+            let value_row = self.password_entry.clone();
+            let effective = effective.clone();
+            Rc::new(move || {
+                let offered = crate::vault_ops::lists_vault_entries(&effective());
+                let shown = password_row.is_visible();
+                // A vault that does not list entries keeps the password itself.
+                if !offered && entry_row.is_existing() {
+                    entry_row.set(None);
+                }
+                let existing = offered && entry_row.is_existing();
+                entry_row.mode.set_visible(shown && offered);
+                entry_row.row.set_visible(shown && existing);
+                // One or the other: the value RustConn saves, or the entry.
+                value_row.set_visible(shown && !existing);
+            })
+        };
+        update();
+        {
+            let update = update.clone();
+            self.password_row.connect_visible_notify(move |_| update());
+        }
+        {
+            let update = update.clone();
+            self.group_dropdown
+                .connect_selected_notify(move |_| update());
+        }
+        {
+            // Another profile is another account: its entries are others.
+            let update = update.clone();
+            let entry_row = entry_row.clone();
+            adw::prelude::ComboRowExt::connect_selected_notify(
+                &self.secret_backend_picker.row,
+                move |_| {
+                    entry_row.forget_entry();
+                    update();
+                },
+            );
+        }
+        {
+            // An existing entry replaces the value: drop what was typed, so
+            // nothing is saved into RustConn's own entry on the way out.
+            let update = update.clone();
+            let entry_row_c = entry_row.clone();
+            let password_entry = self.password_entry.clone();
+            entry_row.connect_changed(move || {
+                if entry_row_c.is_existing() {
+                    password_entry.set_text("");
+                }
+                update();
+            });
+        }
+
+        let window = self.dialog.clone();
+        let username_entry = self.username_entry.clone();
+        entry_row.choose.clone().connect_clicked(move |_| {
+            let entry_row = entry_row.clone();
+            let username_entry = username_entry.clone();
+            crate::dialogs::vault_entry::present_chooser(&window, effective(), move |picked| {
+                entry_row.choose_entry(rustconn_core::models::VaultEntryRef {
+                    id: picked.id.clone(),
+                    name: picked.name.clone(),
+                });
+                if username_entry.text().trim().is_empty()
+                    && let Some(user) = picked.username.as_deref()
+                {
+                    username_entry.set_text(user);
+                }
+            });
+        });
+    }
+
     /// Updates password row visibility based on password source
     /// Shows for: Vault(1)
     /// Hides for: Prompt(0), Variable(2), Inherit(3), None(4)
@@ -163,7 +316,34 @@ impl ConnectionDialog {
         // Clone groups for use in closure
         let groups = Rc::new(groups);
 
+        self.wire_vault_entry_row(&groups, &secret_settings);
+
+        let secret_backend_picker = self.secret_backend_picker.clone();
         self.password_load_button.connect_clicked(move |btn| {
+            // The backend profile the connection will use, read now: the
+            // choice and the group may have changed since the dialog opened.
+            let ProfileView {
+                secret_settings,
+                kdbx_enabled,
+                kdbx_path,
+                kdbx_password,
+                kdbx_key_file,
+            } = {
+                let group_id = groups_data
+                    .borrow()
+                    .get(group_dropdown.selected() as usize)
+                    .and_then(|(id, _)| *id);
+                profile_view(
+                    &secret_backend_picker,
+                    group_id,
+                    groups.as_slice(),
+                    &secret_settings,
+                    kdbx_enabled,
+                    kdbx_path.as_ref(),
+                    kdbx_password.as_ref(),
+                    kdbx_key_file.as_ref(),
+                )
+            };
             let selected = password_source_dropdown.selected();
 
             // Get connection name for lookup key
@@ -312,7 +492,6 @@ impl ConnectionDialog {
                     let window = window.clone();
                     let btn = btn.clone();
                     let state = state.clone();
-                    let kdbx_enabled = kdbx_enabled;
                     let selected_group_id = groups_data
                         .borrow()
                         .get(group_dropdown.selected() as usize)
@@ -555,7 +734,32 @@ impl ConnectionDialog {
         let kdbx_override_entry = self.kdbx_override_entry.clone();
         let groups = Rc::new(groups);
 
+        let secret_backend_picker = self.secret_backend_picker.clone();
         self.vault_test_button.connect_clicked(move |btn| {
+            // The backend profile the connection will use, read now: the
+            // choice and the group may have changed since the dialog opened.
+            let ProfileView {
+                secret_settings,
+                kdbx_enabled,
+                kdbx_path,
+                kdbx_password,
+                kdbx_key_file,
+            } = {
+                let group_id = groups_data
+                    .borrow()
+                    .get(group_dropdown.selected() as usize)
+                    .and_then(|(id, _)| *id);
+                profile_view(
+                    &secret_backend_picker,
+                    group_id,
+                    groups.as_slice(),
+                    &secret_settings,
+                    kdbx_enabled,
+                    kdbx_path.as_ref(),
+                    kdbx_password.as_ref(),
+                    kdbx_key_file.as_ref(),
+                )
+            };
             let selected = password_source_dropdown.selected();
             if selected != 1 {
                 // Only test for Vault source

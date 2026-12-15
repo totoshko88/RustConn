@@ -413,6 +413,14 @@ pub fn show_edit_group_dialog(
     // Connect password load button - loads password from configured vault
     let password_entry_for_load = password_entry.clone();
     let password_source_for_load = password_source_dropdown.clone();
+    // The group's credential backend profile; its row is added further down.
+    let backend_picker = crate::dialogs::backend_profiles::BackendPicker::new();
+    backend_picker.fill(&state.borrow().settings().secrets);
+    backend_picker.select(group.secret_backend);
+    backend_picker
+        .row
+        .set_visible(backend_picker.has_profiles());
+    let backend_picker_for_load = backend_picker.clone();
     let state_for_load = state.clone();
     let window_for_load = group_dialog.clone();
     let group_name_for_load = group.name.clone();
@@ -422,9 +430,17 @@ pub fn show_edit_group_dialog(
 
         // Get settings and group path for vault access
         let state_ref = state_for_load.borrow();
-        let settings = state_ref.settings().clone();
         let groups: Vec<_> = state_ref.list_groups_owned();
         let grp = state_ref.get_group(group_id_for_load).cloned();
+        // The backend chosen in the dialog, else the parent chain's.
+        let profile = backend_picker_for_load.selected().or_else(|| {
+            rustconn_core::secret::resolve_group_secret_backend(
+                grp.as_ref().and_then(|g| g.parent_id),
+                &groups,
+            )
+        });
+        let settings =
+            crate::vault_ops::settings_for_profile(state_ref.settings(), profile).into_owned();
         drop(state_ref);
 
         let lookup_key = if let Some(ref g) = grp {
@@ -611,6 +627,18 @@ pub fn show_edit_group_dialog(
         );
     }
     identity_content.append(&kdbx_group);
+
+    // === Credential backend profile ===
+    // Which backend the passwords of this group, and of the connections that
+    // follow it, live in. Shown only when there are profiles to choose from.
+    let backend_group = adw::PreferencesGroup::builder()
+        .description(i18n(
+            "Connections in this group that do not choose a backend use this one. Changing it moves their saved passwords.",
+        ))
+        .visible(backend_picker.has_profiles())
+        .build();
+    backend_group.add(&backend_picker.row);
+    identity_content.append(&backend_group);
 
     // === SSH Settings Section (progressive disclosure per GNOME HIG) ===
     let ssh_settings_group = adw::PreferencesGroup::new();
@@ -1695,6 +1723,7 @@ pub fn show_edit_group_dialog(
     let password_source_clone = password_source_dropdown.clone();
     let domain_row_clone = domain_row;
     let kdbx_row_clone = kdbx_row;
+    let backend_picker_clone = backend_picker;
     let icon_row_clone = icon_row;
     let parent_row_clone = parent_row;
     let description_buffer = description_view.buffer();
@@ -1832,6 +1861,9 @@ pub fn show_edit_group_dialog(
                 let kdbx_text = kdbx_text.trim();
                 updated.kdbx_path_override =
                     (!kdbx_text.is_empty()).then(|| std::path::PathBuf::from(kdbx_text));
+
+                // Credential backend profile; `None` inherits.
+                updated.secret_backend = backend_picker_clone.selected();
 
                 // Update icon
                 let icon_text = icon_row_clone.text().trim().to_string();
@@ -2009,8 +2041,9 @@ pub fn show_edit_group_dialog(
                 // Capture old groups snapshot before update for vault migration
                 let name_changed = existing.name != updated.name;
                 let parent_changed = existing.parent_id != updated.parent_id;
+                let backend_changed = existing.secret_backend != updated.secret_backend;
                 let old_groups_snapshot: Vec<rustconn_core::models::ConnectionGroup> =
-                    if name_changed || parent_changed {
+                    if name_changed || parent_changed || backend_changed {
                         state_mut.list_groups_owned()
                     } else {
                         Vec::new()
@@ -2027,8 +2060,9 @@ pub fn show_edit_group_dialog(
                 }
                 state_mut.absorb_local_route_change(&route_before);
 
-                // Migrate vault entries if group name or parent changed (KeePass paths affected)
-                if name_changed || parent_changed {
+                // Migrate vault entries if the group's name, parent or backend
+                // changed: the keys, or the backend, of its passwords moved.
+                if name_changed || parent_changed || backend_changed {
                     let new_groups: Vec<_> = state_mut.list_groups_owned();
                     let connections: Vec<_> = state_mut.list_connections_owned();
                     let settings = state_mut.settings().clone();

@@ -271,6 +271,8 @@ impl ConnectionDialog {
         connections_data: &Rc<RefCell<Vec<(Option<Uuid>, String)>>>,
         script_command_entry: &Entry,
         kdbx_override_entry: &adw::EntryRow,
+        secret_backend_picker: &crate::dialogs::backend_profiles::BackendPicker,
+        vault_entry_row: &crate::dialogs::vault_entry::VaultEntryRow,
         monitoring_combo: &adw::ComboRow,
         recording_toggle: &adw::SwitchRow,
         highlight_rules: &Rc<RefCell<Vec<HighlightRule>>>,
@@ -534,6 +536,8 @@ impl ConnectionDialog {
         let connections_data = connections_data.clone();
         let script_command_entry = script_command_entry.clone();
         let kdbx_override_entry = kdbx_override_entry.clone();
+        let secret_backend_picker = secret_backend_picker.clone();
+        let vault_entry_row = vault_entry_row.clone();
         let monitoring_combo = monitoring_combo.clone();
         let recording_toggle = recording_toggle.clone();
         let highlight_rules = highlight_rules.clone();
@@ -805,6 +809,8 @@ impl ConnectionDialog {
                 web_config_seed: &web_config_seed,
                 script_command_entry: &script_command_entry,
                 kdbx_override_entry: &kdbx_override_entry,
+                secret_backend_picker: &secret_backend_picker,
+                vault_entry_row: &vault_entry_row,
                 monitoring_combo: &monitoring_combo,
                 monitoring_config_seed: &monitoring_config_seed,
                 recording_toggle: &recording_toggle,

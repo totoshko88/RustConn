@@ -1718,6 +1718,7 @@ impl SettingsDialog {
 
             // Collect secret settings - build temporary struct for collect function
             let secrets_widgets_for_collect = SecretsPageWidgets {
+                keyring_target: std::rc::Rc::default(), // dummy, not used in collect
                 page: adw::PreferencesPage::new(), // dummy, not used in collect
                 secret_backend_dropdown: secret_backend_dropdown_clone.clone(),
                 enable_fallback: enable_fallback_clone.clone(),

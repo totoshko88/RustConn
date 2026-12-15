@@ -81,8 +81,45 @@ impl KeyringJobs {
 }
 
 /// What the keyring reads returned.
+/// The keyring reads of the default backend and of every backend profile.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct StartupKeyringJobs {
+    /// The default backend's.
+    pub default: KeyringJobs,
+    /// Each profile's, with its keyring scope.
+    pub profiles: Vec<(uuid::Uuid, Option<String>, KeyringJobs)>,
+}
+
+impl StartupKeyringJobs {
+    #[must_use]
+    pub fn for_settings(secrets: &SecretSettings) -> Self {
+        Self {
+            default: KeyringJobs::for_settings(secrets),
+            profiles: secrets
+                .backend_profiles
+                .iter()
+                .map(|p| {
+                    (
+                        p.id,
+                        p.settings.keyring_scope.clone(),
+                        KeyringJobs::for_settings(&p.settings),
+                    )
+                })
+                .filter(|(_, _, jobs)| jobs.any())
+                .collect(),
+        }
+    }
+
+    #[must_use]
+    pub fn any(&self) -> bool {
+        self.default.any() || !self.profiles.is_empty()
+    }
+}
+
 #[derive(Default)]
 pub struct KeyringSecrets {
+    /// What was read for each backend profile.
+    pub profiles: Vec<(uuid::Uuid, Self)>,
     kdbx: Option<SecretString>,
     onepassword: Option<SecretString>,
     passbolt: Option<SecretString>,
@@ -98,7 +135,18 @@ impl KeyringSecrets {
     /// Only the backends `secrets` configures now are filled, by the same
     /// rule as [`KeyringJobs::for_settings`]: a user who switched backend while
     /// the reads ran does not get the old backend's secret back in memory.
-    pub fn apply(self, secrets: &mut SecretSettings) -> bool {
+    pub fn apply(mut self, secrets: &mut SecretSettings) -> bool {
+        let mut changed = false;
+        for (id, loaded) in std::mem::take(&mut self.profiles) {
+            if let Some(profile) = secrets.backend_profiles.iter_mut().find(|p| p.id == id) {
+                changed |= loaded.apply_one(&mut profile.settings);
+            }
+        }
+        self.apply_one(secrets) || changed
+    }
+
+    /// [`Self::apply`] for one backend's settings.
+    fn apply_one(self, secrets: &mut SecretSettings) -> bool {
         let backend = secrets.preferred_backend;
         let kdbx_wanted = secrets.kdbx_enabled;
         let mut changed = false;
@@ -155,7 +203,7 @@ async fn read<E: Display>(
     }
 }
 
-async fn load(jobs: KeyringJobs) -> KeyringSecrets {
+async fn load(jobs: KeyringJobs, scope: Option<&str>) -> KeyringSecrets {
     async fn when<F: Future<Output = Option<SecretString>>>(
         wanted: bool,
         fut: F,
@@ -168,7 +216,7 @@ async fn load(jobs: KeyringJobs) -> KeyringSecrets {
             read(
                 "KeePass password",
                 KEYRING_READ_TIMEOUT,
-                rustconn_core::secret::get_kdbx_password_from_keyring()
+                rustconn_core::secret::get_kdbx_password_from_keyring_scoped(scope)
             )
         ),
         when(
@@ -176,7 +224,7 @@ async fn load(jobs: KeyringJobs) -> KeyringSecrets {
             read(
                 "1Password token",
                 KEYRING_READ_TIMEOUT,
-                rustconn_core::secret::get_token_from_keyring()
+                rustconn_core::secret::get_token_from_keyring_scoped(scope)
             )
         ),
         when(
@@ -184,7 +232,7 @@ async fn load(jobs: KeyringJobs) -> KeyringSecrets {
             read(
                 "Passbolt passphrase",
                 KEYRING_READ_TIMEOUT,
-                rustconn_core::secret::get_passphrase_from_keyring()
+                rustconn_core::secret::get_passphrase_from_keyring_scoped(scope)
             )
         ),
         when(
@@ -192,11 +240,12 @@ async fn load(jobs: KeyringJobs) -> KeyringSecrets {
             read(
                 "portable file passphrase",
                 KEYRING_READ_TIMEOUT,
-                rustconn_core::secret::get_portable_passphrase_from_keyring()
+                rustconn_core::secret::get_portable_passphrase_from_keyring_scoped(scope)
             )
         ),
     );
     KeyringSecrets {
+        profiles: Vec::new(),
         kdbx_failed: jobs.kdbx && kdbx.is_none(),
         kdbx,
         onepassword,
@@ -207,7 +256,9 @@ async fn load(jobs: KeyringJobs) -> KeyringSecrets {
 
 /// Runs the reads on their own thread and runtime, so neither the GTK thread
 /// nor its runtime is involved. The receiver errors if the thread dies.
-pub fn load_in_background(jobs: KeyringJobs) -> tokio::sync::oneshot::Receiver<KeyringSecrets> {
+pub fn load_in_background(
+    jobs: StartupKeyringJobs,
+) -> tokio::sync::oneshot::Receiver<KeyringSecrets> {
     let (tx, rx) = tokio::sync::oneshot::channel();
     let spawned = std::thread::Builder::new()
         .name("keyring-startup".into())
@@ -217,11 +268,20 @@ pub fn load_in_background(jobs: KeyringJobs) -> tokio::sync::oneshot::Receiver<K
                 .enable_all()
                 .build()
             {
-                Ok(rt) => rt.block_on(load(jobs)),
+                Ok(rt) => rt.block_on(async {
+                    let mut loaded = load(jobs.default, None).await;
+                    for (id, scope, profile_jobs) in &jobs.profiles {
+                        let mut one = load(*profile_jobs, scope.as_deref()).await;
+                        // Only the default database's failure is reported.
+                        one.kdbx_failed = false;
+                        loaded.profiles.push((*id, one));
+                    }
+                    loaded
+                }),
                 Err(e) => {
                     tracing::warn!(%e, "Failed to create runtime for startup keyring reads");
                     KeyringSecrets {
-                        kdbx_failed: jobs.kdbx,
+                        kdbx_failed: jobs.default.kdbx,
                         ..KeyringSecrets::default()
                     }
                 }
@@ -334,6 +394,44 @@ mod tests {
         };
         assert!(!loaded.apply(&mut s));
         assert!(s.onepassword_service_account_token.is_none());
+    }
+
+    #[test]
+    fn apply_fills_a_profile_with_its_own_reads() {
+        use secrecy::ExposeSecret;
+        let profile = rustconn_core::config::SecretBackendProfile::new(
+            "Work".into(),
+            SecretBackendType::Passbolt,
+            std::path::Path::new("/tmp"),
+        );
+        let id = profile.id;
+        let mut s = SecretSettings {
+            preferred_backend: SecretBackendType::Passbolt,
+            backend_profiles: vec![profile],
+            ..SecretSettings::default()
+        };
+        let loaded = KeyringSecrets {
+            passbolt: Some(SecretString::from("home")),
+            profiles: vec![(
+                id,
+                KeyringSecrets {
+                    passbolt: Some(SecretString::from("work")),
+                    ..KeyringSecrets::default()
+                },
+            )],
+            ..KeyringSecrets::default()
+        };
+        assert!(loaded.apply(&mut s));
+        assert_eq!(s.passbolt_passphrase.unwrap().expose_secret(), "home");
+        assert_eq!(
+            s.backend_profiles[0]
+                .settings
+                .passbolt_passphrase
+                .as_ref()
+                .unwrap()
+                .expose_secret(),
+            "work"
+        );
     }
 
     #[test]

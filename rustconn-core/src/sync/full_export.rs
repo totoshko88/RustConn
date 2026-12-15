@@ -200,6 +200,11 @@ fn strip_local_only_connection_fields(connections: Vec<Connection>) -> Vec<Conne
             // A .kdbx path is a local filesystem path that differs per device
             // (issue #411); it must never travel in the shared file.
             c.kdbx_path_override = None;
+            // A backend profile is configured per device (its account, its
+            // keyring entries), so the choice of one stays on this device too.
+            c.secret_backend = None;
+            // An entry of that profile's account, so it goes with it.
+            c.vault_entry = None;
             // Web: zoom level is device-local (a 13" laptop and a 32" monitor
             // need different zoom). Reset to default so per-device preferences
             // do not propagate between machines.
@@ -231,6 +236,7 @@ fn strip_local_only_group_fields(groups: Vec<ConnectionGroup>) -> Vec<Connection
             g.ssh_fallback_jump_host_ids = Vec::new();
             g.ssh_agent_socket = None;
             g.kdbx_path_override = None;
+            g.secret_backend = None;
             g.sync_mode = crate::sync::SyncMode::default();
             g.sync_file = None;
             g.last_synced_at = None;
@@ -284,6 +290,11 @@ mod tests {
         // Issue #411: a .kdbx path names a file on this machine only.
         let mut conn = Connection::new_ssh("srv".to_owned(), "10.0.0.1".to_owned(), 22);
         conn.kdbx_path_override = Some(std::path::PathBuf::from("/home/me/personal.kdbx"));
+        conn.secret_backend = Some(Uuid::new_v4());
+        conn.vault_entry = Some(crate::models::VaultEntryRef {
+            id: "item".to_owned(),
+            name: "web".to_owned(),
+        });
 
         let export = FullSyncExport::build(
             "0.12.0".to_owned(),
@@ -299,6 +310,8 @@ mod tests {
         );
 
         assert!(export.connections[0].kdbx_path_override.is_none());
+        assert!(export.connections[0].secret_backend.is_none());
+        assert!(export.connections[0].vault_entry.is_none());
         assert_eq!(export.connections[0].name, "srv", "content is preserved");
     }
 

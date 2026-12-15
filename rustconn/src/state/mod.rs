@@ -29,7 +29,7 @@ use rustconn_core::workspace::WorkspaceProfileManager;
 use secrecy::SecretString;
 use uuid::Uuid;
 
-use startup_secrets::{KEYRING_WAIT, KeyringGate, KeyringJobs, StartupSnapshot};
+use startup_secrets::{KEYRING_WAIT, KeyringGate, StartupKeyringJobs, StartupSnapshot};
 
 /// Internal clipboard for connection copy/paste operations
 ///
@@ -272,7 +272,7 @@ pub struct AppState {
     kdbx_keyring_failed: bool,
     /// Keyring reads still to do after the window is shown; taken once by
     /// [`Self::take_startup_keyring_jobs`].
-    keyring_jobs: KeyringJobs,
+    keyring_jobs: StartupKeyringJobs,
     /// Opens when those reads are over (already open when none were needed).
     keyring_gate: Arc<KeyringGate>,
     /// What startup found wrong with the config files, if anything. Taken once
@@ -350,6 +350,43 @@ impl CredentialResolutionContext {
                 "startup keyring reads did not finish in time; resolving without them"
             ),
         }
+        self
+    }
+
+    /// Narrows the context to the backend profile the connection's
+    /// credential lives in (its own, else its group chain's).
+    ///
+    /// The resolver below reads the store to query and every backend option
+    /// from `secret_settings`, so handing it the profile's settings — and a
+    /// manager and KeePass fields built from them — is all a profile needs. A
+    /// connection on the default backend, or naming a profile that does not
+    /// exist here, keeps the context as it is.
+    fn for_connection_profile(mut self) -> Self {
+        let Some(profile) =
+            rustconn_core::secret::resolve_secret_backend(&self.connection, &self.groups)
+        else {
+            return self;
+        };
+        if !self
+            .secret_settings
+            .backend_profiles
+            .iter()
+            .any(|p| p.id == profile)
+        {
+            tracing::warn!(
+                %profile,
+                connection = %self.connection.name,
+                "backend profile not configured on this computer; using the default backend"
+            );
+            return self;
+        }
+        let settings = self.secret_settings.for_profile(Some(profile)).clone();
+        self.kdbx_enabled = settings.kdbx_enabled;
+        self.kdbx_path.clone_from(&settings.kdbx_path);
+        self.kdbx_password.clone_from(&settings.kdbx_password);
+        self.kdbx_key_file.clone_from(&settings.kdbx_key_file);
+        self.secret_manager = SecretManager::build_from_settings(&settings);
+        self.secret_settings = settings;
         self
     }
 
@@ -480,9 +517,13 @@ impl AppState {
             }
         }
 
+        // Backend profiles: restore their encrypted secrets too. Their keyring
+        // secrets are read with the default backend's, below.
+        settings.secrets.decrypt_profile_secrets();
+
         // What the keyring still has to supply. Read after the window is shown;
         // until then the gate is closed and credential lookups wait for it.
-        let keyring_jobs = KeyringJobs::for_settings(&settings.secrets);
+        let keyring_jobs = StartupKeyringJobs::for_settings(&settings.secrets);
         let keyring_gate: Arc<KeyringGate> = Arc::new(if keyring_jobs.any() {
             StartupGate::pending()
         } else {
@@ -1374,6 +1415,7 @@ impl AppState {
         use rustconn_core::sync::CredentialResolutionResult;
         use secrecy::ExposeSecret;
 
+        let ctx = ctx.for_connection_profile();
         let connection = &ctx.connection;
         let groups = &ctx.groups;
         let kdbx_enabled = ctx.kdbx_enabled;
@@ -1705,6 +1747,43 @@ impl AppState {
                     "[resolve_credentials_blocking] Portable passphrase unavailable for Vault source, requesting unlock"
                 );
                 return Ok(locked);
+            }
+
+            // An entry the user chose in the vault is read directly, and only
+            // it: the keys below are RustConn's own entry, which such a
+            // connection does not use.
+            if let Some(entry) = connection.vault_entry.as_ref()
+                && crate::vault_ops::lists_vault_entries(&secret_settings)
+            {
+                return Ok(
+                    match crate::vault_ops::retrieve_vault_entry(&secret_settings, &entry.id) {
+                        Ok(Some(mut creds))
+                            if creds
+                                .password
+                                .as_ref()
+                                .is_some_and(|p| !p.expose_secret().is_empty()) =>
+                        {
+                            // The connection's own username wins, as everywhere.
+                            if connection.username.is_some() {
+                                creds.username.clone_from(&connection.username);
+                            }
+                            CredentialResolutionResult::Resolved(creds)
+                        }
+                        Ok(_) => CredentialResolutionResult::VaultEntryMissing {
+                            connection_name: connection.name.clone(),
+                            lookup_key: entry.name.clone(),
+                        },
+                        Err(e) => {
+                            tracing::warn!(
+                                error = %e,
+                                "[resolve_credentials_blocking] The chosen vault entry could not be read"
+                            );
+                            CredentialResolutionResult::BackendNotConfigured {
+                                required_backend: secret_settings.preferred_backend,
+                            }
+                        }
+                    },
+                );
             }
 
             let backend_type = select_backend_for_load(&secret_settings);
@@ -2149,7 +2228,7 @@ impl AppState {
     }
 
     /// Takes the keyring reads startup still has to do, once.
-    pub fn take_startup_keyring_jobs(&mut self) -> KeyringJobs {
+    pub fn take_startup_keyring_jobs(&mut self) -> StartupKeyringJobs {
         std::mem::take(&mut self.keyring_jobs)
     }
 
@@ -2336,6 +2415,10 @@ impl AppState {
             settings.secrets.portable_passphrase =
                 self.settings.secrets.portable_passphrase.clone();
         }
+        // The same for each backend profile.
+        settings
+            .secrets
+            .restore_runtime_secrets(&self.settings.secrets);
 
         // Runtime-only secret restoration happens *before* the rebuild below,
         // not after. `rebuild_from_settings` hands the portable passphrase to the

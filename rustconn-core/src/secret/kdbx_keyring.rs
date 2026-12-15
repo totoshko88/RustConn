@@ -20,8 +20,20 @@ const KEY_KDBX_PASSWORD_LEGACY: &str = "kdbx-password";
 /// # Errors
 /// Returns `SecretError` if storage fails.
 pub async fn store_kdbx_password_in_keyring(password: &SecretString) -> SecretResult<()> {
+    store_kdbx_password_in_keyring_scoped(None, password).await
+}
+
+/// [`store_kdbx_password_in_keyring`] for the backend whose keyring entries carry `scope`
+/// (a backend profile); `None` is the default backend.
+///
+/// # Errors
+/// As [`store_kdbx_password_in_keyring`].
+pub async fn store_kdbx_password_in_keyring_scoped(
+    scope: Option<&str>,
+    password: &SecretString,
+) -> SecretResult<()> {
     super::keyring::store(
-        KEY_KDBX_PASSWORD,
+        &super::keyring::scoped_key(KEY_KDBX_PASSWORD, scope),
         password.expose_secret(),
         "RustConn: KeePass Database Password",
     )
@@ -37,22 +49,38 @@ pub async fn store_kdbx_password_in_keyring(password: &SecretString) -> SecretRe
 /// # Errors
 /// Returns `SecretError` if retrieval fails.
 pub async fn get_kdbx_password_from_keyring() -> SecretResult<Option<SecretString>> {
+    get_kdbx_password_from_keyring_scoped(None).await
+}
+
+/// [`get_kdbx_password_from_keyring`] for the backend whose keyring entries carry `scope`
+/// (a backend profile); `None` is the default backend.
+///
+/// # Errors
+/// As [`get_kdbx_password_from_keyring`].
+pub async fn get_kdbx_password_from_keyring_scoped(
+    scope: Option<&str>,
+) -> SecretResult<Option<SecretString>> {
     // Try new namespaced key first
-    if let Some(value) = super::keyring::lookup(KEY_KDBX_PASSWORD).await? {
+    if let Some(value) =
+        super::keyring::lookup(&super::keyring::scoped_key(KEY_KDBX_PASSWORD, scope)).await?
+    {
         return Ok(Some(SecretString::from(value)));
     }
 
     // Fall back to legacy key and migrate if found
-    if let Some(value) = super::keyring::lookup(KEY_KDBX_PASSWORD_LEGACY).await? {
+    if let Some(value) =
+        super::keyring::lookup(&super::keyring::scoped_key(KEY_KDBX_PASSWORD_LEGACY, scope)).await?
+    {
         let secret = SecretString::from(value);
         // Migrate: store under new key, delete legacy
         let _ = super::keyring::store(
-            KEY_KDBX_PASSWORD,
+            &super::keyring::scoped_key(KEY_KDBX_PASSWORD, scope),
             secret.expose_secret(),
             "RustConn: KeePass Database Password",
         )
         .await;
-        let _ = super::keyring::clear(KEY_KDBX_PASSWORD_LEGACY).await;
+        let _ = super::keyring::clear(&super::keyring::scoped_key(KEY_KDBX_PASSWORD_LEGACY, scope))
+            .await;
         return Ok(Some(secret));
     }
 
@@ -66,8 +94,18 @@ pub async fn get_kdbx_password_from_keyring() -> SecretResult<Option<SecretStrin
 /// # Errors
 /// Returns `SecretError` if deletion fails.
 pub async fn delete_kdbx_password_from_keyring() -> SecretResult<()> {
-    super::keyring::clear(KEY_KDBX_PASSWORD).await?;
+    delete_kdbx_password_from_keyring_scoped(None).await
+}
+
+/// [`delete_kdbx_password_from_keyring`] for the backend whose keyring entries carry `scope`
+/// (a backend profile); `None` is the default backend.
+///
+/// # Errors
+/// As [`delete_kdbx_password_from_keyring`].
+pub async fn delete_kdbx_password_from_keyring_scoped(scope: Option<&str>) -> SecretResult<()> {
+    super::keyring::clear(&super::keyring::scoped_key(KEY_KDBX_PASSWORD, scope)).await?;
     // Also clean up legacy key if it still exists
-    let _ = super::keyring::clear(KEY_KDBX_PASSWORD_LEGACY).await;
+    let _ =
+        super::keyring::clear(&super::keyring::scoped_key(KEY_KDBX_PASSWORD_LEGACY, scope)).await;
     Ok(())
 }

@@ -205,3 +205,5 @@ rustconn/src/embedded_vnc/ui.rs
 rustconn/src/script_runner.rs
 rustconn/src/session/vnc.rs
 rustconn/src/window/batch_edit.rs
+rustconn/src/dialogs/backend_profiles.rs
+rustconn/src/dialogs/vault_entry.rs

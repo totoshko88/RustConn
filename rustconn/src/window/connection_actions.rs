@@ -575,6 +575,19 @@ impl MainWindow {
             }
         });
         window.add_action(&settings_action);
+        // Credential backends: the default plus named profiles
+        let manage_backends_action = gio::SimpleAction::new("manage-backends", None);
+        let window_weak = window.downgrade();
+        let state_clone = state.clone();
+        manage_backends_action.connect_activate(move |_, _| {
+            if let Some(win) = window_weak.upgrade() {
+                crate::dialogs::backend_profiles::show_backend_profiles_dialog(
+                    &win,
+                    state_clone.clone(),
+                );
+            }
+        });
+        window.add_action(&manage_backends_action);
         // Settings opened on the Secrets page, for "could not read the password" dialogs
         let settings_secrets_action = gio::SimpleAction::new("settings-secrets", None);
         let window_weak = window.downgrade();

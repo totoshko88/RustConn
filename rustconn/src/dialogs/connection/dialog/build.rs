@@ -68,6 +68,17 @@ impl ConnectionDialog {
         let domain_load_button = basic.domain_load_button.clone();
         let script_command_entry = basic.script_command_entry.clone();
         let kdbx_override_entry = basic.kdbx_override_entry.clone();
+        let secret_backend_picker = basic.secret_backend_picker.clone();
+        let vault_entry_row = basic.vault_entry_row.clone();
+        secret_backend_picker.fill(&state.borrow().settings().secrets);
+        if secret_backend_picker.has_profiles() {
+            // Like the KeePass row: shown with the password row, which the
+            // Vault source shows.
+            password_row
+                .bind_property("visible", &secret_backend_picker.row, "visible")
+                .sync_create()
+                .build();
+        }
         let script_test_button = basic.script_test_button.clone();
         let script_row = basic.script_row.clone();
         // Wrap basic grid in ScrolledWindow for consistent styling
@@ -843,6 +854,8 @@ impl ConnectionDialog {
             &connections_data,
             &script_command_entry,
             &kdbx_override_entry,
+            &secret_backend_picker,
+            &vault_entry_row,
             &monitoring_combo,
             &recording_toggle,
             &highlight_rules,
@@ -888,6 +901,8 @@ impl ConnectionDialog {
             variable_row,
             script_command_entry,
             kdbx_override_entry,
+            secret_backend_picker,
+            vault_entry_row,
             script_test_button,
             script_row,
             group_dropdown,

@@ -221,6 +221,16 @@ pub enum PasswordSource {
     Script(String),
 }
 
+/// A vault entry a connection reads its password from (see
+/// [`Connection::vault_entry`]).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VaultEntryRef {
+    /// The backend's own id for the entry, which survives a rename.
+    pub id: String,
+    /// Its title when it was chosen, shown in the dialog.
+    pub name: String,
+}
+
 /// Where a connection takes its bastion / proxy configuration from.
 ///
 /// The connection's own `proxy_jump` / `jump_host_id` always win when set; this
@@ -547,6 +557,23 @@ pub struct Connection {
     /// global database.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kdbx_path_override: Option<std::path::PathBuf>,
+    /// Secret backend profile this connection's Vault credential lives in
+    /// (an id from `SecretSettings::backend_profiles`).
+    ///
+    /// `None` (the default, and every connection written before this field
+    /// existed) takes the backend from the group chain, then the default one
+    /// in Settings → Secrets. An id with no profile on this computer falls
+    /// back to the default (see `SecretSettings::for_profile`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub secret_backend: Option<uuid::Uuid>,
+    /// An entry the user keeps in the vault, chosen in the connection dialog,
+    /// that the Vault password is read from instead of RustConn's own entry.
+    ///
+    /// `None` (the default) is RustConn's own entry, which it writes, renames
+    /// and deletes with the connection. A chosen entry is only ever read: it
+    /// belongs to the user. Bitwarden only for now.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vault_entry: Option<VaultEntryRef>,
     /// Where this connection takes its bastion / proxy configuration from.
     ///
     /// `Inherit` (the default) walks the group chain and then the global
@@ -768,6 +795,7 @@ impl Connection {
     pub fn new(name: String, host: String, port: u16, protocol_config: ProtocolConfig) -> Self {
         let now = Utc::now();
         Self {
+            vault_entry: None,
             id: Uuid::new_v4(),
             name,
             description: None,
@@ -784,6 +812,7 @@ impl Connection {
             last_connected: None,
             password_source: PasswordSource::None,
             kdbx_path_override: None,
+            secret_backend: None,
             network_mode: NetworkMode::default(),
             fallback_jump_host_ids: Vec::new(),
             offer_as_jump_host: true,

@@ -84,95 +84,99 @@ where
 /// Saves Bitwarden master password to system keyring via rustconn-core.
 ///
 /// Returns `true` on success, `false` on any failure.
-pub(super) fn save_bw_password_to_keyring(password: &str) -> bool {
+pub(super) fn save_bw_password_to_keyring(dir: Option<&std::path::Path>, password: &str) -> bool {
     let secret = secrecy::SecretString::from(password.to_owned());
     save_to_keyring(
         "Bitwarden master password",
-        rustconn_core::secret::store_master_password_in_keyring(&secret),
+        rustconn_core::secret::store_master_password_in_keyring_in(dir, &secret),
     )
 }
 
 /// Loads Bitwarden master password from system keyring via rustconn-core
-pub(super) fn get_bw_password_from_keyring() -> Option<secrecy::SecretString> {
+pub(super) fn get_bw_password_from_keyring(
+    dir: Option<&std::path::Path>,
+) -> Option<secrecy::SecretString> {
     lookup_in_keyring(
         "bitwarden-master-password",
-        rustconn_core::secret::get_master_password_from_keyring(),
+        rustconn_core::secret::get_master_password_from_keyring_in(dir),
     )
 }
 
 /// Saves 1Password service account token to system keyring.
 ///
 /// Returns `true` on success, `false` on any failure.
-pub(super) fn save_op_token_to_keyring(token: &str) -> bool {
+pub(super) fn save_op_token_to_keyring(scope: Option<&str>, token: &str) -> bool {
     let secret = secrecy::SecretString::from(token.to_owned());
     save_to_keyring(
         "1Password token",
-        rustconn_core::secret::store_token_in_keyring(&secret),
+        rustconn_core::secret::store_token_in_keyring_scoped(scope, &secret),
     )
 }
 
 /// Loads 1Password service account token from system keyring
-pub(super) fn get_op_token_from_keyring() -> Option<secrecy::SecretString> {
+pub(super) fn get_op_token_from_keyring(scope: Option<&str>) -> Option<secrecy::SecretString> {
     lookup_in_keyring(
         "onepassword-token",
-        rustconn_core::secret::get_token_from_keyring(),
+        rustconn_core::secret::get_token_from_keyring_scoped(scope),
     )
 }
 
 /// Saves Passbolt GPG passphrase to system keyring.
 ///
 /// Returns `true` on success, `false` on any failure.
-pub(super) fn save_pb_passphrase_to_keyring(passphrase: &str) -> bool {
+pub(super) fn save_pb_passphrase_to_keyring(scope: Option<&str>, passphrase: &str) -> bool {
     let secret = secrecy::SecretString::from(passphrase.to_owned());
     save_to_keyring(
         "Passbolt passphrase",
-        rustconn_core::secret::store_passphrase_in_keyring(&secret),
+        rustconn_core::secret::store_passphrase_in_keyring_scoped(scope, &secret),
     )
 }
 
 /// Loads Passbolt GPG passphrase from system keyring
-pub(super) fn get_pb_passphrase_from_keyring() -> Option<secrecy::SecretString> {
+pub(super) fn get_pb_passphrase_from_keyring(scope: Option<&str>) -> Option<secrecy::SecretString> {
     lookup_in_keyring(
         "passbolt-passphrase",
-        rustconn_core::secret::get_passphrase_from_keyring(),
+        rustconn_core::secret::get_passphrase_from_keyring_scoped(scope),
     )
 }
 
 /// Saves the portable credential file passphrase to the system keyring.
 ///
 /// Returns `true` on success, `false` on any failure.
-pub(super) fn save_portable_passphrase_to_keyring(passphrase: &str) -> bool {
+pub(super) fn save_portable_passphrase_to_keyring(scope: Option<&str>, passphrase: &str) -> bool {
     let secret = secrecy::SecretString::from(passphrase.to_owned());
     save_to_keyring(
         "Portable file passphrase",
-        rustconn_core::secret::store_portable_passphrase_in_keyring(&secret),
+        rustconn_core::secret::store_portable_passphrase_in_keyring_scoped(scope, &secret),
     )
 }
 
 /// Loads the portable credential file passphrase from the system keyring.
-pub(super) fn get_portable_passphrase_from_keyring() -> Option<secrecy::SecretString> {
+pub(super) fn get_portable_passphrase_from_keyring(
+    scope: Option<&str>,
+) -> Option<secrecy::SecretString> {
     lookup_in_keyring(
         "portable-file-passphrase",
-        rustconn_core::secret::get_portable_passphrase_from_keyring(),
+        rustconn_core::secret::get_portable_passphrase_from_keyring_scoped(scope),
     )
 }
 
 /// Saves KDBX database password to system keyring.
 ///
 /// Returns `true` on success, `false` on any failure.
-pub(super) fn save_kdbx_password_to_keyring(password: &str) -> bool {
+pub(super) fn save_kdbx_password_to_keyring(scope: Option<&str>, password: &str) -> bool {
     let secret = secrecy::SecretString::from(password.to_owned());
     save_to_keyring(
         "KDBX password",
-        rustconn_core::secret::store_kdbx_password_in_keyring(&secret),
+        rustconn_core::secret::store_kdbx_password_in_keyring_scoped(scope, &secret),
     )
 }
 
 /// Loads KDBX database password from system keyring
-pub(super) fn get_kdbx_password_from_keyring() -> Option<secrecy::SecretString> {
+pub(super) fn get_kdbx_password_from_keyring(scope: Option<&str>) -> Option<secrecy::SecretString> {
     lookup_in_keyring(
         "kdbx-password",
-        rustconn_core::secret::get_kdbx_password_from_keyring(),
+        rustconn_core::secret::get_kdbx_password_from_keyring_scoped(scope),
     )
 }
 
@@ -183,6 +187,7 @@ pub(super) fn get_kdbx_password_from_keyring() -> Option<secrecy::SecretString> 
 ///
 /// Returns `true` on success, `false` on any failure.
 pub(super) fn save_bw_api_credentials_to_keyring(
+    dir: Option<&std::path::Path>,
     client_id: &secrecy::SecretString,
     client_secret: &secrecy::SecretString,
 ) -> bool {
@@ -190,7 +195,7 @@ pub(super) fn save_bw_api_credentials_to_keyring(
     let client_secret = client_secret.clone();
     save_to_keyring(
         "Bitwarden API credentials",
-        rustconn_core::secret::store_api_credentials_in_keyring(&client_id, &client_secret),
+        rustconn_core::secret::store_api_credentials_in_keyring_in(dir, &client_id, &client_secret),
     )
 }
 
@@ -227,49 +232,49 @@ where
 }
 
 /// Removes the KDBX database password from the system keyring.
-pub(super) fn delete_kdbx_password_from_keyring() -> bool {
+pub(super) fn delete_kdbx_password_from_keyring(scope: Option<&str>) -> bool {
     delete_from_keyring(
         "kdbx-password",
-        rustconn_core::secret::delete_kdbx_password_from_keyring(),
+        rustconn_core::secret::delete_kdbx_password_from_keyring_scoped(scope),
     )
 }
 
 /// Removes the Bitwarden master password from the system keyring.
-pub(super) fn delete_bw_password_from_keyring() -> bool {
+pub(super) fn delete_bw_password_from_keyring(dir: Option<&std::path::Path>) -> bool {
     delete_from_keyring(
         "bitwarden-master-password",
-        rustconn_core::secret::delete_master_password_from_keyring(),
+        rustconn_core::secret::delete_master_password_from_keyring_in(dir),
     )
 }
 
 /// Removes the Bitwarden API key pair from the system keyring.
-pub(super) fn delete_bw_api_credentials_from_keyring() -> bool {
+pub(super) fn delete_bw_api_credentials_from_keyring(dir: Option<&std::path::Path>) -> bool {
     delete_from_keyring(
         "bitwarden-api-credentials",
-        rustconn_core::secret::delete_api_credentials_from_keyring(),
+        rustconn_core::secret::delete_api_credentials_from_keyring_in(dir),
     )
 }
 
 /// Removes the 1Password service account token from the system keyring.
-pub(super) fn delete_op_token_from_keyring() -> bool {
+pub(super) fn delete_op_token_from_keyring(scope: Option<&str>) -> bool {
     delete_from_keyring(
         "onepassword-token",
-        rustconn_core::secret::delete_token_from_keyring(),
+        rustconn_core::secret::delete_token_from_keyring_scoped(scope),
     )
 }
 
 /// Removes the Passbolt GPG passphrase from the system keyring.
-pub(super) fn delete_pb_passphrase_from_keyring() -> bool {
+pub(super) fn delete_pb_passphrase_from_keyring(scope: Option<&str>) -> bool {
     delete_from_keyring(
         "passbolt-passphrase",
-        rustconn_core::secret::delete_passphrase_from_keyring(),
+        rustconn_core::secret::delete_passphrase_from_keyring_scoped(scope),
     )
 }
 
 /// Removes the portable credential file passphrase from the system keyring.
-pub(super) fn delete_portable_passphrase_from_keyring() -> bool {
+pub(super) fn delete_portable_passphrase_from_keyring(scope: Option<&str>) -> bool {
     delete_from_keyring(
         "portable-file-passphrase",
-        rustconn_core::secret::delete_portable_passphrase_from_keyring(),
+        rustconn_core::secret::delete_portable_passphrase_from_keyring_scoped(scope),
     )
 }

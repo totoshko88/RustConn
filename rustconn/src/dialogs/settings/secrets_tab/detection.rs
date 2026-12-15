@@ -448,7 +448,7 @@ fn detect_bitwarden() -> (bool, String, Option<String>, Option<(String, &'static
         None
     };
     let bitwarden_status = if bitwarden_installed {
-        Some(check_bitwarden_status_sync(&bitwarden_cmd).to_status_pair())
+        Some(check_bitwarden_status_sync(&bitwarden_cmd, None).to_status_pair())
     } else {
         None
     };
@@ -848,19 +848,26 @@ impl BwVaultStatus {
 /// session. Before, every open of this page quietly re-unlocked it.
 ///
 /// [`BitwardenBackend::build_command`]: rustconn_core::secret::BitwardenBackend
-pub(super) fn check_bitwarden_status_sync(bw_cmd: &str) -> BwVaultStatus {
+pub(super) fn check_bitwarden_status_sync(
+    bw_cmd: &str,
+    dir: Option<&std::path::Path>,
+) -> BwVaultStatus {
     use secrecy::ExposeSecret;
 
     // ponytail: a stale held key is not recovered automatically; clearing the
     // session when a data command reports a locked vault is the upgrade (0.24).
-    if rustconn_core::secret::has_session_key() {
+    if rustconn_core::secret::has_session_key_in(dir) {
         return BwVaultStatus::Unlocked;
     }
 
     let mut cmd = std::process::Command::new(bw_cmd);
     cmd.env("PATH", rustconn_core::cli_download::get_extended_path());
+    // A backend profile's account lives in its own `bw` data directory.
+    if let Some(dir) = dir {
+        cmd.env("BITWARDENCLI_APPDATA_DIR", dir);
+    }
     cmd.args(["--nointeraction", "status"]);
-    if let Some(session) = rustconn_core::secret::get_session_key() {
+    if let Some(session) = rustconn_core::secret::get_session_key_in(dir) {
         cmd.env("BW_SESSION", session.expose_secret());
     }
 
@@ -1082,12 +1089,12 @@ mod bw_vault_status_tests {
         let missing_bw = "/nonexistent/rustconn-test/bw";
         rustconn_core::secret::clear_session_key();
         assert_eq!(
-            check_bitwarden_status_sync(missing_bw),
+            check_bitwarden_status_sync(missing_bw, None),
             BwVaultStatus::ProbeFailed
         );
 
         rustconn_core::secret::set_session_key(secrecy::SecretString::from("test-session"));
-        let with_session = check_bitwarden_status_sync(missing_bw);
+        let with_session = check_bitwarden_status_sync(missing_bw, None);
         rustconn_core::secret::clear_session_key();
         assert_eq!(with_session, BwVaultStatus::Unlocked);
         assert!(!BwVaultStatus::Unlocked.should_try_unlock());

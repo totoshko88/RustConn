@@ -182,6 +182,12 @@ impl ConnectionDialog {
                 .map_or_else(String::new, |p| p.to_string_lossy().into_owned()),
         );
 
+        // Credential backend profile
+        self.secret_backend_picker.select(conn.secret_backend);
+        // After the profile: choosing one clears the entry, which belongs to
+        // the account the profile was before.
+        self.vault_entry_row.set(conn.vault_entry.clone());
+
         // Network mode — connection-level, so it is set for every protocol
         // rather than inside the SSH branch below (issue #301).
         self.network_mode_row.set_selected(u32::from(

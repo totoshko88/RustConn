@@ -337,6 +337,10 @@ pub fn create_app_menu() -> gio::Menu {
     // Settings section (separated from app meta per GNOME HIG)
     let settings_section = gio::Menu::new();
     settings_section.append(Some(&i18n("Settings")), Some("win.settings"));
+    settings_section.append(
+        Some(&i18n("Credential Backends…")),
+        Some("win.manage-backends"),
+    );
     // External CLI components menu — visible where managed installs are
     // available: a confined sandbox (snap or Flatpak) or native Linux.
     // The action is always registered but does nothing elsewhere.

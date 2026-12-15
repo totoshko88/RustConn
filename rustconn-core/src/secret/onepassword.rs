@@ -877,8 +877,20 @@ const KEY_OP_TOKEN: &str = "onepassword-token";
 /// # Errors
 /// Returns `SecretError` if storage fails
 pub async fn store_token_in_keyring(token: &SecretString) -> SecretResult<()> {
+    store_token_in_keyring_scoped(None, token).await
+}
+
+/// [`store_token_in_keyring`] for the backend whose keyring entries carry `scope`
+/// (a backend profile); `None` is the default backend.
+///
+/// # Errors
+/// As [`store_token_in_keyring`].
+pub async fn store_token_in_keyring_scoped(
+    scope: Option<&str>,
+    token: &SecretString,
+) -> SecretResult<()> {
     super::keyring::store(
-        KEY_OP_TOKEN,
+        &super::keyring::scoped_key(KEY_OP_TOKEN, scope),
         token.expose_secret(),
         "1Password Service Account Token",
     )
@@ -890,7 +902,18 @@ pub async fn store_token_in_keyring(token: &SecretString) -> SecretResult<()> {
 /// # Errors
 /// Returns `SecretError` if retrieval fails
 pub async fn get_token_from_keyring() -> SecretResult<Option<SecretString>> {
-    super::keyring::lookup(KEY_OP_TOKEN)
+    get_token_from_keyring_scoped(None).await
+}
+
+/// [`get_token_from_keyring`] for the backend whose keyring entries carry `scope`
+/// (a backend profile); `None` is the default backend.
+///
+/// # Errors
+/// As [`get_token_from_keyring`].
+pub async fn get_token_from_keyring_scoped(
+    scope: Option<&str>,
+) -> SecretResult<Option<SecretString>> {
+    super::keyring::lookup(&super::keyring::scoped_key(KEY_OP_TOKEN, scope))
         .await
         .map(|opt| opt.map(SecretString::from))
 }
@@ -900,7 +923,16 @@ pub async fn get_token_from_keyring() -> SecretResult<Option<SecretString>> {
 /// # Errors
 /// Returns `SecretError` if deletion fails
 pub async fn delete_token_from_keyring() -> SecretResult<()> {
-    super::keyring::clear(KEY_OP_TOKEN).await
+    delete_token_from_keyring_scoped(None).await
+}
+
+/// [`delete_token_from_keyring`] for the backend whose keyring entries carry `scope`
+/// (a backend profile); `None` is the default backend.
+///
+/// # Errors
+/// As [`delete_token_from_keyring`].
+pub async fn delete_token_from_keyring_scoped(scope: Option<&str>) -> SecretResult<()> {
+    super::keyring::clear(&super::keyring::scoped_key(KEY_OP_TOKEN, scope)).await
 }
 
 impl std::fmt::Debug for OnePasswordBackend {
