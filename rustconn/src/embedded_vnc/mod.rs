@@ -585,14 +585,27 @@ impl EmbeddedVncWidget {
                         return glib::ControlFlow::Break;
                     }
                     VncClientEvent::ResolutionChanged { width, height } => {
-                        tracing::debug!("[EmbeddedVNC] Resolution changed: {}x{}", width, height);
-                        // After a resize the server repaints only what changes,
-                        // so the framebuffer reaches the viewer blank until
-                        // something moves — the fit-to-window request is the
-                        // common case. Ask for the whole screen once, the way
-                        // TigerVNC does after resizing.
-                        if let Some(ref sender) = *command_sender_ref.borrow() {
-                            let _ = sender.try_send(VncClientCommand::RefreshScreen);
+                        // A server answers every full (non-incremental) update
+                        // request with its desktop layout again, so a layout of
+                        // the current size is not a resize. Refreshing on it
+                        // would request the whole screen, get the layout back
+                        // and loop, about 60 full frames a second.
+                        let resized =
+                            *vnc_width_ref.borrow() != width || *vnc_height_ref.borrow() != height;
+                        if resized {
+                            tracing::debug!(
+                                "[EmbeddedVNC] Resolution changed: {}x{}",
+                                width,
+                                height
+                            );
+                            // After a resize the server repaints only what
+                            // changes, so the framebuffer reaches the viewer
+                            // blank until something moves — the fit-to-window
+                            // request is the common case. Ask for the whole
+                            // screen once, the way TigerVNC does after resizing.
+                            if let Some(ref sender) = *command_sender_ref.borrow() {
+                                let _ = sender.try_send(VncClientCommand::RefreshScreen);
+                            }
                         }
                         *vnc_width_ref.borrow_mut() = width;
                         *vnc_height_ref.borrow_mut() = height;
