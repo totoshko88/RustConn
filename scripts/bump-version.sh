@@ -245,6 +245,26 @@ for f in "${TARGETS[@]}"; do
     fi
 done
 
+# ── Metainfo screenshot URLs ─────────────────────────────────────────────────
+# The screenshots are pinned to the release tag, not to `main`: a later change
+# to a picture on `main` would otherwise rewrite what a published release shows.
+# The tag must exist before Flathub fetches them, which it does by the time the
+# tag-driven Flathub build runs.
+META="rustconn/assets/io.github.totoshko88.RustConn.metainfo.xml"
+if [ -f "$META" ]; then
+    meta_out="$tmpdir/metainfo"
+    sed -E "s#(/RustConn/)(main|v[0-9][0-9.]*)(/rustconn/assets/screenshots/)#\1v$NEW\3#g" \
+        "$META" >"$meta_out"
+    if ! cmp -s "$META" "$meta_out"; then
+        printf '── %s (screenshot URLs)\n' "$META"
+        diff -u "$META" "$meta_out" | sed -n '3,$p' | grep -E '^[+-]' | sed 's/^/   /'
+        if [ "$WRITE" -eq 1 ]; then
+            cat "$meta_out" >"$META"
+            written+=("$META")
+        fi
+    fi
+fi
+
 # Record the files this run actually rewrote in the agent edit journal, so a
 # journal-scoped `git add` stages the bump instead of dropping it (the packaging
 # files are otherwise invisible to the PostToolUse write hook). Dry run writes
