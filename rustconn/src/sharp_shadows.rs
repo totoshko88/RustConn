@@ -17,6 +17,20 @@
 //! added just above the theme's priority: it replaces the theme's shadows and
 //! nothing else, and RustConn's own stylesheet and a user's `gtk.css` still
 //! override it.
+//!
+//! The same copy carries two more Cairo-only savings, both found by profiling
+//! a scroll through the connection editor:
+//!
+//! - **One-sided borders.** Boxed-list rows, sidebars and list separators draw
+//!   a single side (`border-bottom: 1px solid …`) and leave the other three at
+//!   width 0 in the default `currentColor`. GTK's Cairo border drawing compares
+//!   the four colours, widths aside, and when they differ fills the border
+//!   through a per-side mesh gradient, which Cairo rasterizes over the whole
+//!   row. The copy gives the three invisible sides the drawn side's colour, so
+//!   the border is one plain fill and looks the same.
+//! - **The overshoot glow.** Scrolling past an end lights two radial gradients,
+//!   one half the height of the view. [`OVERSHOOT`] replaces them with one thin
+//!   linear band.
 
 use gtk4::gio;
 
@@ -29,13 +43,27 @@ const ADWAITA_STYLESHEET: &str = "/org/gnome/Adwaita/styles/gtk.css";
 const FALLBACK: &str = "floating-sheet > sheet { box-shadow: 0 0 0 1px RGB(0 0 0/5%), \
     0 0 0 2px RGB(0 0 6/6%); }";
 
-/// Adds the blur-free copy of the theme's shadows to the default display.
+/// The scroll-edge glow, as a thin linear band instead of libadwaita's two
+/// radial gradients (one of which spans half the view).
+const OVERSHOOT: &str = "\
+    scrolledwindow > overshoot.top { background-image: linear-gradient(to bottom, \
+      alpha(currentColor, 0.12), transparent); background-size: 100% 3%; }\n\
+    scrolledwindow > overshoot.bottom { background-image: linear-gradient(to top, \
+      alpha(currentColor, 0.12), transparent); background-size: 100% 3%; }\n\
+    scrolledwindow > overshoot.left { background-image: linear-gradient(to right, \
+      alpha(currentColor, 0.12), transparent); background-size: 3% 100%; }\n\
+    scrolledwindow > overshoot.right { background-image: linear-gradient(to left, \
+      alpha(currentColor, 0.12), transparent); background-size: 3% 100%; }\n";
+
+/// Adds the Cairo-friendly copy of the theme's shadows and borders to the
+/// default display.
 pub fn install() {
-    let css = gio::resources_lookup_data(ADWAITA_STYLESHEET, gio::ResourceLookupFlags::NONE)
+    let mut css = gio::resources_lookup_data(ADWAITA_STYLESHEET, gio::ResourceLookupFlags::NONE)
         .ok()
         .and_then(|bytes| std::str::from_utf8(&bytes).ok().map(sharpen_stylesheet))
         .filter(|css| !css.is_empty())
         .unwrap_or_else(|| FALLBACK.to_string());
+    css.push_str(OVERSHOOT);
     let provider = gtk4::CssProvider::new();
     provider.load_from_string(&css);
     crate::utils::add_css_provider(&provider, gtk4::STYLE_PROVIDER_PRIORITY_THEME + 1);
@@ -87,16 +115,71 @@ fn statement_free(prelude: &str) -> &str {
     prelude.rsplit(';').next().unwrap_or(prelude).trim()
 }
 
-/// One rule's `box-shadow`, sharpened, or `None` when it declares none.
+/// One rule's `box-shadow`, sharpened, and the colours that make its
+/// one-sided border uniform; `None` when it declares neither.
 fn sharpen_rule(selector: &str, declarations: &str) -> Option<String> {
-    let value = declarations.split(';').find_map(|declaration| {
-        let (property, value) = declaration.split_once(':')?;
-        (property.trim() == "box-shadow").then(|| value.trim())
-    })?;
-    Some(format!(
-        "{selector} {{ box-shadow: {}; }} ",
-        sharpen_value(value)
-    ))
+    let declarations: Vec<(&str, &str)> = declarations
+        .split(';')
+        .filter_map(|declaration| {
+            let (property, value) = declaration.split_once(':')?;
+            Some((property.trim(), value.trim()))
+        })
+        .collect();
+    let mut out = Vec::new();
+    if let Some((_, value)) = declarations.iter().find(|(p, _)| *p == "box-shadow") {
+        out.push(format!("box-shadow: {};", sharpen_value(value)));
+    }
+    out.extend(uniform_border_colours(&declarations));
+    (!out.is_empty()).then(|| format!("{selector} {{ {} }} ", out.join(" ")))
+}
+
+const SIDES: [&str; 4] = ["top", "right", "bottom", "left"];
+
+/// For a rule that draws exactly one side — `border-<side>: <width> solid
+/// <colour>` and no shorthand for all four — the other three sides' colours,
+/// set to that colour. Their width stays 0, so nothing new is drawn; GTK just
+/// sees four equal colours and fills the border instead of meshing it.
+fn uniform_border_colours(declarations: &[(&str, &str)]) -> Vec<String> {
+    if declarations.iter().any(|(p, _)| {
+        matches!(
+            *p,
+            "border" | "border-color" | "border-style" | "border-width"
+        )
+    }) {
+        return Vec::new();
+    }
+    let mut drawn = declarations.iter().filter_map(|(property, value)| {
+        let side = property.strip_prefix("border-")?;
+        SIDES.contains(&side).then_some((side, *value))
+    });
+    let (Some((side, value)), None) = (drawn.next(), drawn.next()) else {
+        return Vec::new();
+    };
+    let tokens = split_top_level(value, ' ');
+    let Some(width) = tokens.iter().find(|t| is_length(t)) else {
+        return Vec::new();
+    };
+    if length_value(width) <= 0.0 || !tokens.contains(&"solid") {
+        return Vec::new();
+    }
+    let colour: Vec<&str> = tokens
+        .iter()
+        .copied()
+        .filter(|t| !is_length(t) && *t != "solid")
+        .collect();
+    // A transparent side is a spacer, not a line. An element can match a
+    // spacer rule for one side and a drawn rule for another (column-view
+    // headers do), and the spacer's colour copied at this priority would
+    // then hide the drawn side.
+    if colour.is_empty() || colour == ["transparent"] {
+        return Vec::new();
+    }
+    let colour = colour.join(" ");
+    SIDES
+        .iter()
+        .filter(|other| **other != side)
+        .map(|other| format!("border-{other}-color: {colour};"))
+        .collect()
 }
 
 /// A `box-shadow` value without its blurred layers; `none` when none is left.
@@ -253,6 +336,43 @@ mod tests {
              0 1px color-mix(in srgb, var(--headerbar-shade-color) 50%, transparent)"
         );
         assert_eq!(sharpen_value("none"), "none");
+    }
+
+    #[test]
+    fn a_one_sided_border_gets_uniform_colours() {
+        let css = "list.boxed-list > row { border-bottom: 1px solid \
+                   color-mix(in srgb, currentColor var(--border-opacity), transparent); }";
+        let c = "color-mix(in srgb, currentColor var(--border-opacity), transparent)";
+        assert_eq!(
+            sharpen_stylesheet(css),
+            format!(
+                "list.boxed-list > row {{ border-top-color: {c}; border-right-color: {c}; \
+                 border-left-color: {c}; }} \n"
+            )
+        );
+    }
+
+    #[test]
+    fn borders_that_are_not_one_solid_side_are_left_alone() {
+        // Hidden, zero-width, colourless, two-sided, four-sided, dashed and
+        // transparent borders.
+        let css = "a { border-bottom: none; } b { border-bottom-width: 0; } \
+                   c { border-left: 1px solid; } \
+                   d { border-top: 1px solid red; border-bottom: 1px solid blue; } \
+                   e { border: 1px solid red; border-bottom: 2px solid blue; } \
+                   f { border-right: 1px dashed red; } \
+                   g { border-left: 1px solid transparent; }";
+        assert_eq!(sharpen_stylesheet(css), "");
+    }
+
+    #[test]
+    fn shadow_and_border_share_one_rule() {
+        let css = ".sidebar { border-right: 1px solid red; box-shadow: 0 0 4px black; }";
+        assert_eq!(
+            sharpen_stylesheet(css),
+            ".sidebar { box-shadow: none; border-top-color: red; border-bottom-color: red; \
+             border-left-color: red; } \n"
+        );
     }
 
     #[test]
