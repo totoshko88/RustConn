@@ -120,11 +120,13 @@
     <release version="0.27.10" date="2026-12-15">
       <url>https://github.com/totoshko88/RustConn/releases/tag/v0.27.10</url>
       <description>
-        <p>Version 0.27.10 - TFTP on port 69 without starting RustConn as root, and a Local Shell launcher action:</p>
+        <p>Version 0.27.10 - TFTP on port 69 without starting RustConn as root, a Local Shell launcher action, and sudo and VNC fixes:</p>
         <ul>
           <li>Choosing TFTP port 69 now offers an administrator prompt that opens only the port; files are still served with your own permissions (contributed by shafiev).</li>
           <li>The launcher's right-click menu has a Local Shell action.</li>
-          <li>Documentation corrections, internal cleanups and a new smoke test for several command-line subcommands.</li>
+          <li>Saved passwords are typed into sudo, su and doas prompts again.</li>
+          <li>The embedded VNC viewer no longer requests the whole screen many times a second after connecting.</li>
+          <li>Documentation corrections, internal cleanups, patch dependency updates and a new smoke test for several command-line subcommands.</li>
         </ul>
       </description>
     </release>
