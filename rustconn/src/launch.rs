@@ -27,6 +27,10 @@ pub enum LaunchRequest {
     /// `--connect <NAME|UUID>`: a saved connection, looked up once the
     /// connections are loaded.
     Connect(String),
+    /// `--quick-connect`: the Quick Connect dialog, empty.
+    QuickConnect,
+    /// `--minimized`: minimise the window once it is up.
+    Minimize,
     /// An `.rdp` file to import and connect.
     RdpFile(PathBuf),
     /// A virt-viewer `.vv` file to import and connect.
@@ -42,7 +46,10 @@ impl LaunchRequest {
     /// Whether the request opens a session by itself. A link only opens Quick
     /// Connect, and the Welcome tab behind it is still worth having.
     const fn opens_session(&self) -> bool {
-        !matches!(self, Self::Link(_) | Self::BadLink(_))
+        !matches!(
+            self,
+            Self::Link(_) | Self::BadLink(_) | Self::QuickConnect | Self::Minimize
+        )
     }
 }
 
@@ -85,6 +92,8 @@ pub fn parse(args: &[OsString], cwd: Option<&Path>) -> Result<Invocation, ArgsEr
     while let Some(arg) = args.next() {
         match arg.to_str() {
             Some("--shell") => requests.push(LaunchRequest::LocalShell),
+            Some("--quick-connect") => requests.push(LaunchRequest::QuickConnect),
+            Some("--minimized") => requests.push(LaunchRequest::Minimize),
             Some("--connect") => {
                 let target = args.next().ok_or(ArgsError::MissingConnectTarget)?;
                 requests.push(LaunchRequest::Connect(
@@ -258,6 +267,34 @@ mod tests {
         assert_eq!(
             open(&["--connect", "--shell"]),
             vec![LaunchRequest::Connect("--shell".to_string())]
+        );
+    }
+
+    /// `--quick-connect` and `--minimized` take no value, so the argument after
+    /// them is parsed on its own, and neither opens a session.
+    #[test]
+    fn quick_connect_and_minimized_are_flags_without_a_value() {
+        let requests = open(&["--quick-connect", "--minimized", "/srv/a.rdp"]);
+        assert_eq!(
+            requests,
+            vec![
+                LaunchRequest::QuickConnect,
+                LaunchRequest::Minimize,
+                LaunchRequest::RdpFile(PathBuf::from("/srv/a.rdp")),
+            ]
+        );
+        assert!(!requests[0].opens_session());
+        assert!(!requests[1].opens_session());
+        assert!(requests[2].opens_session());
+    }
+
+    /// A connection may be called `--minimized`: the value of `--connect` is
+    /// never read as a flag.
+    #[test]
+    fn connect_still_takes_a_flag_looking_target() {
+        assert_eq!(
+            open(&["--connect", "--minimized"]),
+            vec![LaunchRequest::Connect("--minimized".to_string())]
         );
     }
 

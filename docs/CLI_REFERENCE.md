@@ -39,6 +39,8 @@ The GUI binary (`rustconn`) accepts startup flags, files and links:
 rustconn --shell                        # Open local shell on startup
 rustconn --connect "My Server"          # Connect by name (case-insensitive)
 rustconn --connect 550e8400-...         # Connect by UUID
+rustconn --quick-connect                # Open the Quick Connect dialog
+rustconn --minimized                    # Start with the window minimised (autostart)
 rustconn file.rdp                       # Open and connect from an .rdp file
 rustconn file.vv                        # Open a virt-viewer .vv file
 rustconn telnet://192.0.2.10:32769      # Open a link in Quick Connect (also vnc://, rdp://)
@@ -46,7 +48,7 @@ rustconn --version                      # Print version (also -V)
 rustconn --help                         # Print usage (also -h)
 ```
 
-These flags override the startup action configured in Settings. If RustConn is already running, `--shell`, `--connect`, files and links open in its window instead of starting a second instance; `--version`, `--help` and argument errors (a missing file, `--connect` without a name) still print in the terminal that ran the command, the errors with exit status 1.
+These flags override the startup action configured in Settings. If RustConn is already running, `--shell`, `--connect`, `--quick-connect`, `--minimized`, files and links open in its window instead of starting a second instance; `--version`, `--help` and argument errors (a missing file, `--connect` without a name) still print in the terminal that ran the command, the errors with exit status 1.
 
 A link opens Quick Connect with the protocol, host, port and user name filled in and connects only when you press **Connect**. The link forms, default ports and how to make RustConn the handler for them are in the User Guide's [Opening Links](USER_GUIDE.md#opening-links).
 

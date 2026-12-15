@@ -4473,7 +4473,7 @@ Configure which session opens automatically when RustConn starts.
 2. Select: **Do Nothing**, **Local Shell**, or **\<Connection Name\> (Protocol)**
 3. **Show Welcome tab** decides whether the Welcome tab appears when nothing opens at startup
 
-**CLI Override:** `rustconn --shell` or `rustconn --connect "Production Server"` (overrides persisted setting for a single launch).
+**CLI Override:** `rustconn --shell` or `rustconn --connect "Production Server"` (overrides persisted setting for a single launch). `rustconn --quick-connect` opens the Quick Connect dialog, and `rustconn --minimized` starts with the window minimised, for an autostart entry.
 
 **Use RustConn as Default Terminal:** Create a `.desktop` file with `Exec=rustconn --shell` and set it as the default terminal in your desktop environment settings.
 

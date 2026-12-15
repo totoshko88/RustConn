@@ -170,6 +170,8 @@ fn print_usage() {
          Options:\n  \
            --shell              Open a local shell on startup\n  \
            --connect <NAME|UUID> Connect to a saved connection\n  \
+           --quick-connect      Open the Quick Connect dialog\n  \
+           --minimized          Start with the window minimised\n  \
            -h, --help           Print this help message\n  \
            -V, --version        Print version\n\n\
          Arguments:\n  \
