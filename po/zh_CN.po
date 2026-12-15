@@ -16712,6 +16712,10 @@ msgstr "连接管理器"
 msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 
+#: rustconn/src/window/edit_actions.rs:2297
+msgid "No app is available to open SFTP. Install FileZilla or Cyberduck, or turn on \"SFTP via mc\" in Settings."
+msgstr "没有可打开 SFTP 的应用。请安装 FileZilla 或 Cyberduck，或在设置中开启\"通过 mc 的 SFTP\"。"
+
 #~ msgid "Connection failed. Host unreachable."
 #~ msgstr "连接失败。主机不可达。"
 

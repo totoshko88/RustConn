@@ -108,6 +108,23 @@ rustconn-lock-sys = { path = "../rustconn-lock-sys", version = "0.27.10" }
 # WebKitGTK 6.0 bindings for embedded web browser (Linux only)
 webkit6 = { version = "0.6", optional = true }
 
+# "Open SFTP" on macOS asks LaunchServices which app would open the `sftp://`
+# URI before handing it to `open`, because on many Macs that app is VLC (see
+# `sftp_opener`). `NSWorkspace`'s lookups and `NSBundle`/`NSURL` are safe
+# bindings, so this needs no `-sys` crate. Same versions and default-features
+# choice as `rustconn-dock-sys`, so no new package enters the lock file.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-app-kit = { version = "0.3", default-features = false, features = [
+    "std",
+    "NSWorkspace",
+] }
+objc2-foundation = { version = "0.3", default-features = false, features = [
+    "std",
+    "NSBundle",
+    "NSString",
+    "NSURL",
+] }
+
 [features]
 # SPICE sessions always use an external viewer (virt-viewer/remote-viewer).
 # The native embedded SPICE path was removed in 0.18.0: spice-client 0.2 exposes

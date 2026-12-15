@@ -2215,19 +2215,40 @@ impl MainWindow {
     /// the KIO sftp worker sees the ssh-agent socket.
     ///
     /// Tries: `dolphin` → `nautilus` → `xdg-open` (last resort).
-    pub(crate) fn sftp_launch_file_manager(uri: &str, agent_socket: Option<&str>) {
-        // On macOS, `open` handles sftp:// URIs natively (delegates to Finder or
-        // a registered SFTP client like Cyberduck/Transmit).
+    ///
+    /// On macOS: the app registered for `sftp://` when it is a file-transfer
+    /// client, else FileZilla (see [`crate::sftp_opener`]). Returns `false`
+    /// when nothing was started, so the caller can say so.
+    pub(crate) fn sftp_launch_file_manager(uri: &str, agent_socket: Option<&str>) -> bool {
         #[cfg(target_os = "macos")]
         {
-            let mut cmd = std::process::Command::new("open");
-            cmd.arg(uri);
+            use crate::sftp_opener::SftpOpener;
+            let mut cmd = match crate::sftp_opener::choose(uri) {
+                // A registered client such as Cyberduck or Transmit.
+                SftpOpener::Registered => {
+                    let mut cmd = std::process::Command::new("open");
+                    cmd.arg(uri);
+                    cmd
+                }
+                // Run directly rather than through `open -a … --args`, which
+                // drops the arguments when FileZilla is already running.
+                SftpOpener::FileZilla(exe) => {
+                    let mut cmd = std::process::Command::new(exe);
+                    cmd.arg(uri);
+                    cmd
+                }
+                SftpOpener::None => {
+                    tracing::warn!(%uri, "No app to open the SFTP URI");
+                    return false;
+                }
+            };
             rustconn_core::sftp::apply_agent_env_with_overrides(&mut cmd, agent_socket, None);
             if cmd.spawn().is_ok() {
-                tracing::info!(%uri, "Launched macOS open for SFTP");
-                return;
+                tracing::info!(%uri, program = ?cmd.get_program(), "Launched SFTP client");
+                return true;
             }
-            tracing::warn!(%uri, "macOS open failed for SFTP URI");
+            tracing::warn!(%uri, "SFTP client failed to start");
+            false
         }
 
         // Linux: Try dolphin first (KDE)
@@ -2238,7 +2259,7 @@ impl MainWindow {
             rustconn_core::sftp::apply_agent_env_with_overrides(&mut cmd, agent_socket, None);
             if cmd.spawn().is_ok() {
                 tracing::info!(%uri, "Launched dolphin for SFTP");
-                return;
+                return true;
             }
 
             // Try nautilus (GNOME)
@@ -2247,7 +2268,7 @@ impl MainWindow {
             rustconn_core::sftp::apply_agent_env_with_overrides(&mut cmd, agent_socket, None);
             if cmd.spawn().is_ok() {
                 tracing::info!(%uri, "Launched nautilus for SFTP");
-                return;
+                return true;
             }
 
             // Last resort — xdg-open
@@ -2256,14 +2277,25 @@ impl MainWindow {
             rustconn_core::sftp::apply_agent_env_with_overrides(&mut cmd, agent_socket, None);
             if cmd.spawn().is_ok() {
                 tracing::info!(%uri, "Launched xdg-open for SFTP");
-                return;
+                return true;
             }
 
             tracing::warn!(
                 %uri,
                 "No file manager found for SFTP URI"
             );
+            false
         }
+    }
+
+    /// What to tell the user when [`Self::sftp_launch_file_manager`] started
+    /// nothing.
+    fn sftp_no_client_message() -> String {
+        // One line: xgettext keeps the spaces after a `\` continuation, which
+        // Rust drops, so a wrapped msgid would not match at runtime.
+        #[rustfmt::skip]
+        let message = crate::i18n::i18n("No app is available to open SFTP. Install FileZilla or Cyberduck, or turn on \"SFTP via mc\" in Settings.");
+        message
     }
 
     /// Warning shown when the external file-manager path is asked to reach a
@@ -2508,7 +2540,10 @@ impl MainWindow {
                     // so it inherits SSH_AUTH_SOCK. UriLauncher
                     // goes through D-Bus/portal which may not
                     // pass our env to an already-running Dolphin.
-                    Self::sftp_launch_file_manager(&uri, agent_socket.as_deref());
+                    if !Self::sftp_launch_file_manager(&uri, agent_socket.as_deref()) {
+                        toast_cb.show_warning(&Self::sftp_no_client_message());
+                        return;
+                    }
                     if !agent_ok {
                         toast_cb.show_warning(&crate::i18n::i18n(
                             "SSH agent not running — file manager may not authenticate.",
@@ -2774,6 +2809,7 @@ impl MainWindow {
 
             tracing::info!(%base_uri, "SFTP connect: opening file browser");
 
+            let notebook_for_warn = notebook.clone();
             let key_for_add = key_path.clone();
             let agent_for_add = agent_socket.clone();
             crate::utils::spawn_blocking_with_callback(
@@ -2800,7 +2836,12 @@ impl MainWindow {
                     // Launch file manager as a direct subprocess
                     // so it inherits SSH_AUTH_SOCK. UriLauncher
                     // goes through D-Bus which may not pass env.
-                    Self::sftp_launch_file_manager(&uri, agent_socket.as_deref());
+                    if !Self::sftp_launch_file_manager(&uri, agent_socket.as_deref()) {
+                        Self::sftp_warn_on_window(
+                            &notebook_for_warn,
+                            &Self::sftp_no_client_message(),
+                        );
+                    }
                 },
             );
         }

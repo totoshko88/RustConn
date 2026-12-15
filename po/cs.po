@@ -17240,6 +17240,10 @@ msgstr "Správce připojení"
 msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 
+#: rustconn/src/window/edit_actions.rs:2297
+msgid "No app is available to open SFTP. Install FileZilla or Cyberduck, or turn on \"SFTP via mc\" in Settings."
+msgstr "Žádná aplikace nemůže otevřít SFTP. Nainstalujte FileZilla nebo Cyberduck, nebo v Nastavení zapněte \"SFTP přes mc\"."
+
 #~ msgid "Connection failed. Host unreachable."
 #~ msgstr "Připojení selhalo. Hostitel nedostupný."
 

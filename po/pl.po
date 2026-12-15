@@ -17318,6 +17318,10 @@ msgstr "Menedżer połączeń"
 msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;połączenie;terminal;zdalny;kubernetes;k8s;serial;sftp;"
 
+#: rustconn/src/window/edit_actions.rs:2297
+msgid "No app is available to open SFTP. Install FileZilla or Cyberduck, or turn on \"SFTP via mc\" in Settings."
+msgstr "Brak aplikacji do otwarcia SFTP. Zainstaluj FileZilla lub Cyberduck albo włącz \"SFTP przez mc\" w Ustawieniach."
+
 #~ msgid "Connection failed. Host unreachable."
 #~ msgstr "Połączenie nieudane. Host nieosiągalny."
 
