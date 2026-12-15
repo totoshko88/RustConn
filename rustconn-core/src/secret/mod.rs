@@ -43,6 +43,7 @@ pub mod serde_helpers;
 mod status;
 mod store_key;
 mod touch;
+mod transfer_plan;
 mod vault_identity;
 mod verification;
 
@@ -121,6 +122,7 @@ pub use store_key::{
     vault_keys_for_connection,
 };
 pub use touch::{TouchObserver, set_touch_observer};
+pub use transfer_plan::{CredentialTransferItem, CredentialTransferPlan, plan_credential_transfer};
 pub use verification::{
     CredentialStatus, CredentialVerificationManager, DialogPreFillData, VerifiedCredentials,
 };
