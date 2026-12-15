@@ -6,6 +6,26 @@
 use gtk4::gdk;
 use gtk4::prelude::DisplayExtManual;
 
+/// The text a boxed list shows while it has no rows.
+///
+/// A bare `Label` as a `ListBox` placeholder has no padding, so an empty
+/// boxed list rendered as a strip barely taller than its text, with the
+/// list's rounded corners pressed against it. This gives it the padding of a
+/// row and the dimmed colour of secondary text.
+#[must_use]
+pub fn empty_list_placeholder(text: &str) -> gtk4::Label {
+    gtk4::Label::builder()
+        .label(text)
+        .css_classes(["dim-label"])
+        .wrap(true)
+        .justify(gtk4::Justification::Center)
+        .margin_top(12)
+        .margin_bottom(12)
+        .margin_start(12)
+        .margin_end(12)
+        .build()
+}
+
 /// Theme-aware colors for a cairo-drawn placeholder/status surface.
 ///
 /// The embedded RDP/VNC viewers paint their "no video yet" status screens

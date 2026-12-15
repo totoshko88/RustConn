@@ -877,7 +877,9 @@ pub(super) fn create_rdp_options(
         .selection_mode(gtk4::SelectionMode::Single)
         .css_classes(["boxed-list"])
         .build();
-    folders_list.set_placeholder(Some(&Label::new(Some(&i18n("No shared folders")))));
+    folders_list.set_placeholder(Some(&crate::utils::empty_list_placeholder(&i18n(
+        "No shared folders",
+    ))));
 
     let folders_scrolled = ScrolledWindow::builder()
         .hscrollbar_policy(gtk4::PolicyType::Never)

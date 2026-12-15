@@ -1283,7 +1283,9 @@ pub fn show_edit_group_dialog(
         .selection_mode(gtk4::SelectionMode::None)
         .css_classes(["boxed-list"])
         .build();
-    expect_rules_list.set_placeholder(Some(&Label::new(Some(&i18n("No expect rules")))));
+    expect_rules_list.set_placeholder(Some(&crate::utils::empty_list_placeholder(&i18n(
+        "No expect rules",
+    ))));
 
     // No inner ScrolledWindow — the dialog's own scrolled window handles scrolling.
     // This avoids the scroll-in-scroll anti-pattern (GNOME HIG).
@@ -1497,7 +1499,9 @@ pub fn show_edit_group_dialog(
         .selection_mode(gtk4::SelectionMode::None)
         .css_classes(["boxed-list"])
         .build();
-    scripts_list.set_placeholder(Some(&Label::new(Some(&i18n("No post-login scripts")))));
+    scripts_list.set_placeholder(Some(&crate::utils::empty_list_placeholder(&i18n(
+        "No post-login scripts",
+    ))));
 
     // No inner ScrolledWindow — the dialog's own scrolled window handles scrolling.
     scripts_group.add(&scripts_list);
@@ -1544,7 +1548,9 @@ pub fn show_edit_group_dialog(
         .selection_mode(gtk4::SelectionMode::None)
         .css_classes(["boxed-list"])
         .build();
-    auto_list.set_placeholder(Some(&Label::new(Some(&i18n("No auto-run scripts")))));
+    auto_list.set_placeholder(Some(&crate::utils::empty_list_placeholder(&i18n(
+        "No auto-run scripts",
+    ))));
     auto_group.add(&auto_list);
 
     let group_auto_scripts: Rc<RefCell<Vec<String>>> = Rc::new(RefCell::new(Vec::new()));

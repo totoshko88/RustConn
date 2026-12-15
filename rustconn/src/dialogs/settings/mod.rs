@@ -450,12 +450,17 @@ impl SettingsDialog {
             .build();
         hl_group.add(&highlight_builtin_row);
 
+        // The group's own list holds the switch row above; this is a second
+        // boxed list, so it needs the gap libadwaita puts between groups or
+        // the two read as one list with a seam.
         let highlight_rules_list = gtk4::ListBox::builder()
             .selection_mode(gtk4::SelectionMode::None)
             .css_classes(["boxed-list"])
+            .margin_top(12)
             .build();
-        highlight_rules_list
-            .set_placeholder(Some(&gtk4::Label::new(Some(&i18n("No highlight rules")))));
+        highlight_rules_list.set_placeholder(Some(&crate::utils::empty_list_placeholder(&i18n(
+            "No highlight rules",
+        ))));
         hl_group.add(&highlight_rules_list);
         terminal_page.add(&hl_group);
 
