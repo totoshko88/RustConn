@@ -1228,18 +1228,11 @@ pub fn migrate_vault_entries_after_group_sync(
                     errors.push(format!("{}: {e}", new_conn.name));
                 }
             }
-            let key_file = settings.secrets.kdbx_key_file.clone();
             for (kdbx_path, old_key, new_key) in &group_renames {
                 tracing::info!(%old_key, %new_key, "Migrating KeePass group entry after Group Sync");
-                if let Err(e) = rustconn_core::secret::KeePassStatus::rename_entry_in_kdbx(
-                    kdbx_path,
-                    settings.secrets.kdbx_password.as_ref(),
-                    key_file.as_ref().map(std::path::Path::new),
-                    old_key,
-                    new_key,
-                    settings.secrets.kdbx_yubikey_slot.as_deref(),
-                    settings.secrets.kdbx_read_only,
-                ) {
+                if let Err(e) =
+                    rename_kdbx_entry_if_present(&settings.secrets, kdbx_path, old_key, new_key)
+                {
                     errors.push(format!("{old_key} → {new_key}: {e}"));
                 }
             }
@@ -1258,6 +1251,44 @@ pub fn migrate_vault_entries_after_group_sync(
             }
         },
     );
+}
+
+/// Renames a KeePass entry in place, doing nothing when it does not exist.
+///
+/// A Vault-sourced connection or group without a stored password is normal, and
+/// `keepassxc-cli mv` of a missing entry fails, which used to be logged as an
+/// error for every such entry after a group rename.
+///
+/// # Errors
+///
+/// The database could not be read or the rename failed.
+fn rename_kdbx_entry_if_present(
+    secrets: &rustconn_core::config::SecretSettings,
+    database: &std::path::Path,
+    old_path: &str,
+    new_path: &str,
+) -> Result<(), rustconn_core::error::SecretError> {
+    let key_file = secrets.kdbx_key_file.as_deref().map(std::path::Path::new);
+    let present = rustconn_core::secret::KeePassStatus::get_password_from_kdbx_exact(
+        database,
+        secrets.kdbx_password.as_ref(),
+        key_file,
+        old_path,
+        secrets.kdbx_yubikey_slot.as_deref(),
+    )?
+    .is_some();
+    if !present {
+        return Ok(());
+    }
+    rustconn_core::secret::KeePassStatus::rename_entry_in_kdbx(
+        database,
+        secrets.kdbx_password.as_ref(),
+        key_file,
+        old_path,
+        new_path,
+        secrets.kdbx_yubikey_slot.as_deref(),
+        secrets.kdbx_read_only,
+    )
 }
 
 /// Whether two stored credentials hold the same user name, password and domain.
@@ -1499,27 +1530,15 @@ fn migrate_keepass_entries_on_group_change(
         return;
     }
 
-    let key_file = settings.secrets.kdbx_key_file.clone();
-    let db_password = settings.secrets.kdbx_password.clone();
-    let yubikey_slot = settings.secrets.kdbx_yubikey_slot.clone();
-    let read_only = settings.secrets.kdbx_read_only;
+    let secrets = settings.secrets.clone();
 
     crate::utils::spawn_blocking_with_callback(
         move || {
-            let key = key_file.as_ref().map(std::path::Path::new);
             let mut errors = Vec::new();
 
             for (kdbx, old_key, new_key) in &rename_pairs {
                 tracing::info!(%old_key, %new_key, "Migrating KeePass entry after group change");
-                if let Err(e) = rustconn_core::secret::KeePassStatus::rename_entry_in_kdbx(
-                    kdbx,
-                    db_password.as_ref(),
-                    key,
-                    old_key,
-                    new_key,
-                    yubikey_slot.as_deref(),
-                    read_only,
-                ) {
+                if let Err(e) = rename_kdbx_entry_if_present(&secrets, kdbx, old_key, new_key) {
                     errors.push(format!("{old_key} → {new_key}: {e}"));
                 }
             }
