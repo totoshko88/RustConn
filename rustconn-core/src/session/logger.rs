@@ -83,6 +83,9 @@ pub struct LogConfig {
     pub max_size_mb: u32,
     /// Number of days to retain log files (0 = no limit)
     pub retention_days: u32,
+    /// Most log files kept per connection in the managed log directory, the
+    /// oldest deleted first. `None` (and `Some(0)`) keep every file.
+    pub max_files: Option<u32>,
     /// Log terminal activity (change counts) - default mode
     pub log_activity: bool,
     /// Log user input (commands typed)
@@ -103,6 +106,7 @@ impl Default for LogConfig {
             timestamp_format: String::from("%Y-%m-%d %H:%M:%S"),
             max_size_mb: 10,
             retention_days: 30,
+            max_files: None,
             log_activity: true,
             log_input: false,
             log_output: false,
@@ -120,6 +124,13 @@ impl LogConfig {
             path_template: path_template.into(),
             ..Default::default()
         }
+    }
+
+    /// Sets how many log files are kept per connection (`None` = all)
+    #[must_use]
+    pub const fn with_max_files(mut self, max_files: Option<u32>) -> Self {
+        self.max_files = max_files;
+        self
     }
 
     /// Sets whether logging is enabled
@@ -314,6 +325,64 @@ pub fn prune_logs(dir: &Path, retention_days: u32) -> usize {
     removed
 }
 
+/// Keeps the newest `max_files` logs of one connection in `dir` and deletes the
+/// rest, oldest first. Returns the number removed.
+///
+/// A file belongs to the connection when its name is the sanitised connection
+/// name, an underscore and a `YYYY-MM-DD` date, which both the managed
+/// templates (`${connection_name}_${date}.log` and `_${datetime}.log`) produce.
+/// A file that does not match, such as another connection whose name starts
+/// the same way, or a template of the user's own, is never touched. Does
+/// nothing for `max_files` of `0`, so a stray zero cannot delete every log.
+///
+/// The same caller contract as [`prune_logs`] applies: `dir` must be a
+/// directory RustConn owns, never the parent of a user-supplied path.
+pub fn prune_excess_logs(dir: &Path, connection_name: &str, max_files: u32) -> usize {
+    if max_files == 0 {
+        return 0;
+    }
+    let prefix = format!("{}_", sanitize_filename(connection_name));
+    let Ok(entries) = fs::read_dir(dir) else {
+        return 0;
+    };
+
+    let mut own: Vec<(std::time::SystemTime, PathBuf)> = entries
+        .filter_map(Result::ok)
+        .filter_map(|entry| {
+            let path = entry.path();
+            let name = path.file_name()?.to_str()?;
+            let stem = name.strip_suffix(".log")?;
+            let rest = stem.strip_prefix(&prefix)?;
+            if !starts_with_iso_date(rest) {
+                return None;
+            }
+            let metadata = fs::metadata(&path).ok()?;
+            metadata
+                .is_file()
+                .then(|| metadata.modified().ok())
+                .flatten()
+                .map(|modified| (modified, path))
+        })
+        .collect();
+
+    own.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| b.1.cmp(&a.1)));
+    own.into_iter()
+        .skip(max_files as usize)
+        .filter(|(_, path)| fs::remove_file(path).is_ok())
+        .count()
+}
+
+/// Whether `text` begins with `YYYY-MM-DD` and then ends or continues with `_`.
+fn starts_with_iso_date(text: &str) -> bool {
+    let bytes = text.as_bytes();
+    bytes.len() >= 10
+        && bytes[..10].iter().enumerate().all(|(i, b)| match i {
+            4 | 7 => *b == b'-',
+            _ => b.is_ascii_digit(),
+        })
+        && bytes.get(10).is_none_or(|b| *b == b'_')
+}
+
 // Implement serde traits manually to support serialization
 impl serde::Serialize for LogConfig {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
@@ -327,6 +396,11 @@ impl serde::Serialize for LogConfig {
         state.serialize_field("timestamp_format", &self.timestamp_format)?;
         state.serialize_field("max_size_mb", &self.max_size_mb)?;
         state.serialize_field("retention_days", &self.retention_days)?;
+        // Left out when unset: TOML has no null, and an absent key reads back
+        // as `None`.
+        if let Some(max_files) = self.max_files {
+            state.serialize_field("max_files", &max_files)?;
+        }
         state.serialize_field("log_activity", &self.log_activity)?;
         state.serialize_field("log_input", &self.log_input)?;
         state.serialize_field("log_output", &self.log_output)?;
@@ -351,6 +425,8 @@ impl<'de> serde::Deserialize<'de> for LogConfig {
             timestamp_format: String,
             max_size_mb: u32,
             retention_days: u32,
+            #[serde(default)]
+            max_files: Option<u32>,
             #[serde(default = "default_log_activity")]
             log_activity: bool,
             #[serde(default)]
@@ -372,6 +448,7 @@ impl<'de> serde::Deserialize<'de> for LogConfig {
             timestamp_format: helper.timestamp_format,
             max_size_mb: helper.max_size_mb,
             retention_days: helper.retention_days,
+            max_files: helper.max_files,
             log_activity: helper.log_activity,
             log_input: helper.log_input,
             log_output: helper.log_output,
@@ -1879,6 +1956,80 @@ mod tests {
         assert!(!old.exists(), "an expired log is deleted");
         assert!(fresh.exists(), "a recent log is kept");
         assert!(unrelated.exists(), "non-log files are never touched");
+    }
+
+    // ===== Per-connection file cap =====
+
+    #[test]
+    fn prune_excess_logs_keeps_the_newest_files_of_one_connection() {
+        let dir = TempDir::new().expect("temp dir");
+        // Six files of `web`, aged 0..=5 days, in both managed name forms.
+        let names = [
+            "web_2026-12-15.log",
+            "web_2026-12-14_10-00-00.log",
+            "web_2026-12-13.log",
+            "web_2026-12-12.log",
+            "web_2026-12-11.log",
+            "web_2026-12-10.log",
+        ];
+        for (age, name) in names.iter().enumerate() {
+            write_aged_file(&dir.path().join(name), age as u64);
+        }
+
+        assert_eq!(prune_excess_logs(dir.path(), "web", 3), 3);
+        for name in &names[..3] {
+            assert!(dir.path().join(name).exists(), "{name} is among the newest");
+        }
+        for name in &names[3..] {
+            assert!(!dir.path().join(name).exists(), "{name} is the oldest");
+        }
+    }
+
+    #[test]
+    fn prune_excess_logs_never_touches_another_connection_or_a_foreign_file() {
+        let dir = TempDir::new().expect("temp dir");
+        // `web_2` starts with `web_` but is another connection; the others do
+        // not carry the managed date, or are not logs.
+        let others = [
+            "web_2_2026-12-01.log",
+            "web_notes.log",
+            "web_2026-12-01.txt",
+            "db_2026-12-01.log",
+        ];
+        for name in others {
+            write_aged_file(&dir.path().join(name), 30);
+        }
+        write_aged_file(&dir.path().join("web_2026-12-15.log"), 0);
+        write_aged_file(&dir.path().join("web_2026-12-14.log"), 1);
+
+        assert_eq!(prune_excess_logs(dir.path(), "web", 1), 1);
+        for name in others {
+            assert!(dir.path().join(name).exists(), "{name} must stay");
+        }
+        assert!(dir.path().join("web_2026-12-15.log").exists());
+        assert!(!dir.path().join("web_2026-12-14.log").exists());
+    }
+
+    #[test]
+    fn prune_excess_logs_does_nothing_for_zero_or_a_missing_directory() {
+        let dir = TempDir::new().expect("temp dir");
+        write_aged_file(&dir.path().join("web_2026-12-15.log"), 0);
+        assert_eq!(prune_excess_logs(dir.path(), "web", 0), 0);
+        assert!(dir.path().join("web_2026-12-15.log").exists());
+        assert_eq!(prune_excess_logs(&dir.path().join("absent"), "web", 3), 0);
+    }
+
+    #[test]
+    fn max_files_survives_a_round_trip_and_defaults_to_none() {
+        let config = LogConfig::new("/tmp/${connection_name}.log").with_max_files(Some(5));
+        let text = toml::to_string(&config).expect("serialize");
+        let back: LogConfig = toml::from_str(&text).expect("deserialize");
+        assert_eq!(back.max_files, Some(5));
+
+        let unset = toml::to_string(&LogConfig::default()).expect("serialize");
+        assert!(!unset.contains("max_files"), "an unset cap is not written");
+        let back: LogConfig = toml::from_str(&unset).expect("deserialize");
+        assert_eq!(back.max_files, None);
     }
 
     #[test]

@@ -2664,6 +2664,11 @@ header.
 - **Retention (days)** deletes `*.log` files older than the limit, and only
   inside the log directory RustConn manages. A log written to a path of your own
   is never deleted automatically.
+- **Max Files** keeps the newest N log files of the connection and deletes the
+  older ones when a session starts logging. It counts only files named
+  `<connection name>_<YYYY-MM-DD>...log` in the log directory RustConn manages,
+  so another connection's logs and logs at a path of your own are never
+  touched. `0` keeps every file, which is the default.
 - Lines that look like a credential prompt or a secret (passwords, API keys,
   tokens, private keys, AWS keys, JWTs) are replaced with `[REDACTED]` before
   anything reaches the file.

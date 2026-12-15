@@ -33,6 +33,7 @@ pub struct LoggingTab {
     pub timestamp_dropdown: DropDown,
     pub max_size_spin: SpinButton,
     pub retention_spin: SpinButton,
+    pub max_files_spin: SpinButton,
     pub log_activity_switch: adw::SwitchRow,
     pub log_input_switch: adw::SwitchRow,
     pub log_output_switch: adw::SwitchRow,
@@ -145,6 +146,24 @@ impl LoggingTab {
         retention_row.add_suffix(&retention_spin);
         settings_group.add(&retention_row);
 
+        let max_files_adj = gtk4::Adjustment::new(0.0, 0.0, 1000.0, 1.0, 10.0, 0.0);
+        let max_files_spin = SpinButton::builder()
+            .adjustment(&max_files_adj)
+            .climb_rate(1.0)
+            .digits(0)
+            .valign(gtk4::Align::Center)
+            .sensitive(false)
+            .build();
+
+        let max_files_row = adw::ActionRow::builder()
+            .title(i18n("Max Files"))
+            .subtitle(i18n(
+                "Newest log files to keep per connection in the log directory (0 = keep all)",
+            ))
+            .build();
+        max_files_row.add_suffix(&max_files_spin);
+        settings_group.add(&max_files_row);
+
         content.append(&settings_group);
 
         // === Content Options Group ===
@@ -193,6 +212,7 @@ impl LoggingTab {
         let ts_clone = timestamp_dropdown.clone();
         let size_clone = max_size_spin.clone();
         let ret_clone = retention_spin.clone();
+        let files_clone = max_files_spin.clone();
         let sg_clone = settings_group.clone();
         let cg_clone = content_group.clone();
         let activity_clone = log_activity_switch.clone();
@@ -205,6 +225,7 @@ impl LoggingTab {
             ts_clone.set_sensitive(on);
             size_clone.set_sensitive(on);
             ret_clone.set_sensitive(on);
+            files_clone.set_sensitive(on);
             sg_clone.set_sensitive(on);
             cg_clone.set_sensitive(on);
             activity_clone.set_sensitive(on);
@@ -226,6 +247,7 @@ impl LoggingTab {
             timestamp_dropdown,
             max_size_spin,
             retention_spin,
+            max_files_spin,
             log_activity_switch,
             log_input_switch,
             log_output_switch,
@@ -247,6 +269,8 @@ impl LoggingTab {
             self.timestamp_dropdown.set_selected(idx as u32);
             self.max_size_spin.set_value(f64::from(c.max_size_mb));
             self.retention_spin.set_value(f64::from(c.retention_days));
+            self.max_files_spin
+                .set_value(f64::from(c.max_files.unwrap_or(0)));
             self.log_activity_switch.set_active(c.log_activity);
             self.log_input_switch.set_active(c.log_input);
             self.log_output_switch.set_active(c.log_output);
@@ -257,6 +281,7 @@ impl LoggingTab {
             self.timestamp_dropdown.set_sensitive(on);
             self.max_size_spin.set_sensitive(on);
             self.retention_spin.set_sensitive(on);
+            self.max_files_spin.set_sensitive(on);
             self.log_activity_switch.set_sensitive(on);
             self.log_input_switch.set_sensitive(on);
             self.log_output_switch.set_sensitive(on);
@@ -267,6 +292,7 @@ impl LoggingTab {
             self.timestamp_dropdown.set_selected(0);
             self.max_size_spin.set_value(10.0);
             self.retention_spin.set_value(30.0);
+            self.max_files_spin.set_value(0.0);
             self.log_activity_switch.set_active(true);
             self.log_input_switch.set_active(false);
             self.log_output_switch.set_active(false);
@@ -276,6 +302,7 @@ impl LoggingTab {
             self.timestamp_dropdown.set_sensitive(false);
             self.max_size_spin.set_sensitive(false);
             self.retention_spin.set_sensitive(false);
+            self.max_files_spin.set_sensitive(false);
             self.log_activity_switch.set_sensitive(false);
             self.log_input_switch.set_sensitive(false);
             self.log_output_switch.set_sensitive(false);
@@ -313,6 +340,11 @@ impl LoggingTab {
             reason = "value is non-negative by construction in this code path"
         )]
         let retention_days = self.retention_spin.value() as u32;
+        #[expect(
+            clippy::cast_sign_loss,
+            reason = "value is non-negative by construction in this code path"
+        )]
+        let max_files = Some(self.max_files_spin.value() as u32).filter(|n| *n > 0);
 
         Some(LogConfig {
             enabled: true,
@@ -320,6 +352,7 @@ impl LoggingTab {
             timestamp_format,
             max_size_mb,
             retention_days,
+            max_files,
             log_activity: self.log_activity_switch.is_active(),
             log_input: self.log_input_switch.is_active(),
             log_output: self.log_output_switch.is_active(),

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.27.11\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 19:01+0200\n"
+"POT-Creation-Date: 2026-12-15 21:57+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -103,7 +103,7 @@ msgstr ""
 #: rustconn/src/window/remote_script.rs:1376
 #: rustconn/src/window/session_start.rs:1263
 #: rustconn/src/window/session_start.rs:1327
-#: rustconn/src/window/sessions.rs:335 rustconn/src/window/startup.rs:671
+#: rustconn/src/window/sessions.rs:335 rustconn/src/window/startup.rs:687
 #: rustconn/src/window/workspaces.rs:560
 msgid "Cancel"
 msgstr ""
@@ -113,8 +113,8 @@ msgstr ""
 msgid "OK"
 msgstr ""
 
-#: rustconn/src/alert.rs:74 rustconn/src/dialogs/connection/dialog/save.rs:837
-#: rustconn/src/dialogs/connection/dialog/save.rs:850
+#: rustconn/src/alert.rs:74 rustconn/src/dialogs/connection/dialog/save.rs:839
+#: rustconn/src/dialogs/connection/dialog/save.rs:852
 msgid "Validation Error"
 msgstr ""
 
@@ -326,7 +326,7 @@ msgstr ""
 #: rustconn/src/window/edit_dialogs.rs:841
 #: rustconn/src/window/edit_dialogs.rs:842
 #: rustconn/src/window/network_tools/share.rs:650
-#: rustconn/src/window/startup.rs:672
+#: rustconn/src/window/startup.rs:688
 msgid "Connect"
 msgstr ""
 
@@ -2249,19 +2249,19 @@ msgstr ""
 msgid "(Inherited from global - override value below)"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/dialog/save.rs:918
+#: rustconn/src/dialogs/connection/dialog/save.rs:920
 msgid "Discard Changes?"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/dialog/save.rs:919
+#: rustconn/src/dialogs/connection/dialog/save.rs:921
 msgid "Your changes to this connection will be lost."
 msgstr ""
 
-#: rustconn/src/dialogs/connection/dialog/save.rs:921
+#: rustconn/src/dialogs/connection/dialog/save.rs:923
 msgid "Keep Editing"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/dialog/save.rs:922
+#: rustconn/src/dialogs/connection/dialog/save.rs:924
 #: rustconn/src/window/network_tools/remote_edit.rs:250
 msgid "Discard"
 msgstr ""
@@ -2664,96 +2664,105 @@ msgstr ""
 msgid "Current context"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/logging_tab.rs:65
+#: rustconn/src/dialogs/connection/logging_tab.rs:66
 #: rustconn/src/dialogs/settings/mod.rs:378
 msgid "Session Logging"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/logging_tab.rs:66
+#: rustconn/src/dialogs/connection/logging_tab.rs:67
 msgid "Record terminal output to files"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/logging_tab.rs:70
+#: rustconn/src/dialogs/connection/logging_tab.rs:71
 msgid "Enable Logging"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/logging_tab.rs:71
+#: rustconn/src/dialogs/connection/logging_tab.rs:72
 msgid "Record session output to log files"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/logging_tab.rs:79
+#: rustconn/src/dialogs/connection/logging_tab.rs:80
 msgid "Log Settings"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/logging_tab.rs:93
+#: rustconn/src/dialogs/connection/logging_tab.rs:94
 msgid "Log Path"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/logging_tab.rs:97
+#: rustconn/src/dialogs/connection/logging_tab.rs:98
 msgid "A relative path is kept in the log directory from Settings"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/logging_tab.rs:110
+#: rustconn/src/dialogs/connection/logging_tab.rs:111
 msgid "Timestamp Format"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/logging_tab.rs:111
+#: rustconn/src/dialogs/connection/logging_tab.rs:112
 msgid "Format for timestamps in log entries"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/logging_tab.rs:126
+#: rustconn/src/dialogs/connection/logging_tab.rs:127
 msgid "Max Size (MB)"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/logging_tab.rs:127
+#: rustconn/src/dialogs/connection/logging_tab.rs:128
 msgid "Maximum log file size (0 = no limit)"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/logging_tab.rs:142
+#: rustconn/src/dialogs/connection/logging_tab.rs:143
 msgid "Retention (days)"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/logging_tab.rs:143
+#: rustconn/src/dialogs/connection/logging_tab.rs:144
 msgid "Days to keep old log files (0 = keep forever)"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/logging_tab.rs:152
+#: rustconn/src/dialogs/connection/logging_tab.rs:159
+msgid "Max Files"
+msgstr ""
+
+#: rustconn/src/dialogs/connection/logging_tab.rs:161
+msgid ""
+"Newest log files to keep per connection in the log directory (0 = keep all)"
+msgstr ""
+
+#: rustconn/src/dialogs/connection/logging_tab.rs:171
 msgid "Content Options"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/logging_tab.rs:153
+#: rustconn/src/dialogs/connection/logging_tab.rs:172
 msgid "What to include in log files"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/logging_tab.rs:158
+#: rustconn/src/dialogs/connection/logging_tab.rs:177
 msgid "Log Activity"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/logging_tab.rs:159
+#: rustconn/src/dialogs/connection/logging_tab.rs:178
 msgid "Record connection and disconnection events"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/logging_tab.rs:166
+#: rustconn/src/dialogs/connection/logging_tab.rs:185
 msgid "Log Input"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/logging_tab.rs:167
+#: rustconn/src/dialogs/connection/logging_tab.rs:186
 msgid "Record keyboard input sent to remote"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/logging_tab.rs:174
+#: rustconn/src/dialogs/connection/logging_tab.rs:193
 msgid "Log Output"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/logging_tab.rs:175
+#: rustconn/src/dialogs/connection/logging_tab.rs:194
 msgid "Record terminal output from remote"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/logging_tab.rs:182
+#: rustconn/src/dialogs/connection/logging_tab.rs:201
 msgid "Add Timestamps"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/logging_tab.rs:183
+#: rustconn/src/dialogs/connection/logging_tab.rs:202
 msgid "Prepend timestamp to each log line"
 msgstr ""
 
@@ -2934,7 +2943,7 @@ msgid "Share your local printer with the remote session"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/rdp.rs:395
-#: rustconn/src/window/startup.rs:641
+#: rustconn/src/window/startup.rs:657
 msgid "Microphone"
 msgstr ""
 
@@ -2943,7 +2952,7 @@ msgid "Send the local microphone to the remote session"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/rdp.rs:405
-#: rustconn/src/window/startup.rs:644
+#: rustconn/src/window/startup.rs:660
 msgid "Smart Cards"
 msgstr ""
 
@@ -3849,7 +3858,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection/ssh.rs:389
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:340
-#: rustconn/src/dialogs/template.rs:694 rustconn/src/window/startup.rs:647
+#: rustconn/src/dialogs/template.rs:694 rustconn/src/window/startup.rs:663
 msgid "Security Key (FIDO2)"
 msgstr ""
 
@@ -6404,7 +6413,7 @@ msgid "The host name could not be resolved. Check the host name."
 msgstr ""
 
 #: rustconn/src/dialogs/key_setup.rs:387
-#: rustconn/src/window/session_lifecycle.rs:1063
+#: rustconn/src/window/session_lifecycle.rs:1074
 msgid "The server closed the connection."
 msgstr ""
 
@@ -13539,22 +13548,22 @@ msgstr ""
 msgid "Save to This Computer"
 msgstr ""
 
-#: rustconn/src/vault_ops.rs:2436
+#: rustconn/src/vault_ops.rs:2427
 msgid ""
 "SPA keys moved to the secret store. connections.toml.pre-spa-vault.bak still "
 "holds them. It is deleted after the first successful SPA connection"
 msgstr ""
 
-#: rustconn/src/vault_ops.rs:2444
+#: rustconn/src/vault_ops.rs:2435
 msgid ""
 "SPA keys could not be moved to the vault and stay in the connection file"
 msgstr ""
 
-#: rustconn/src/vault_ops.rs:2499
+#: rustconn/src/vault_ops.rs:2490
 msgid "Unused SPA keys could not be removed from the vault"
 msgstr ""
 
-#: rustconn/src/vault_ops.rs:2564
+#: rustconn/src/vault_ops.rs:2555
 msgid ""
 "SPA keys were not copied to the new connection; open it and enter them again"
 msgstr ""
@@ -15848,28 +15857,28 @@ msgstr ""
 msgid "The recording was lost and the file was not written. {}"
 msgstr ""
 
-#: rustconn/src/window/session_lifecycle.rs:388
+#: rustconn/src/window/session_lifecycle.rs:399
 msgid "Session log could not be created: {}"
 msgstr ""
 
-#: rustconn/src/window/session_lifecycle.rs:594
+#: rustconn/src/window/session_lifecycle.rs:605
 msgid "Activity detected: {}"
 msgstr ""
 
-#: rustconn/src/window/session_lifecycle.rs:598
+#: rustconn/src/window/session_lifecycle.rs:609
 msgid "Silence detected: {}"
 msgstr ""
 
-#: rustconn/src/window/session_lifecycle.rs:611
-#: rustconn/src/window/session_lifecycle.rs:624
+#: rustconn/src/window/session_lifecycle.rs:622
+#: rustconn/src/window/session_lifecycle.rs:635
 msgid "Command finished: {}"
 msgstr ""
 
-#: rustconn/src/window/session_lifecycle.rs:618
+#: rustconn/src/window/session_lifecycle.rs:629
 msgid "Command failed with status {}: {}"
 msgstr ""
 
-#: rustconn/src/window/session_lifecycle.rs:1404
+#: rustconn/src/window/session_lifecycle.rs:1415
 msgid ""
 "Sign in again in the browser. The session reconnects when the login finishes."
 msgstr ""
@@ -15895,7 +15904,7 @@ msgid_plural "{} connections from the saved session no longer exist"
 msgstr[0] ""
 msgstr[1] ""
 
-#: rustconn/src/window/session_start.rs:218 rustconn/src/window/startup.rs:97
+#: rustconn/src/window/session_start.rs:218 rustconn/src/window/startup.rs:113
 msgid "Already running in an external window"
 msgstr ""
 
@@ -16182,46 +16191,46 @@ msgstr ""
 msgid "There are no other tabs that can be shown in a split."
 msgstr ""
 
-#: rustconn/src/window/startup.rs:40 rustconn/src/window/startup.rs:249
+#: rustconn/src/window/startup.rs:40 rustconn/src/window/startup.rs:265
 msgid "Startup connection not found"
 msgstr ""
 
-#: rustconn/src/window/startup.rs:185
+#: rustconn/src/window/startup.rs:201
 msgid ""
 "RustConn cannot open “{}” links. It opens telnet://, vnc:// and rdp:// links."
 msgstr ""
 
-#: rustconn/src/window/startup.rs:189
+#: rustconn/src/window/startup.rs:205
 msgid ""
 "The host, port or user name in this link is not valid, so RustConn did not "
 "open it."
 msgstr ""
 
-#: rustconn/src/window/startup.rs:192
+#: rustconn/src/window/startup.rs:208
 msgid "Cannot Open Link"
 msgstr ""
 
-#: rustconn/src/window/startup.rs:275 rustconn/src/window/startup.rs:328
+#: rustconn/src/window/startup.rs:291 rustconn/src/window/startup.rs:344
 msgid "Failed to open .rdp file"
 msgstr ""
 
-#: rustconn/src/window/startup.rs:364
+#: rustconn/src/window/startup.rs:380
 msgid "Failed to open .vv file"
 msgstr ""
 
-#: rustconn/src/window/startup.rs:409
+#: rustconn/src/window/startup.rs:425
 msgid "Tunnel “{}” stopped: {}"
 msgstr ""
 
-#: rustconn/src/window/startup.rs:425
+#: rustconn/src/window/startup.rs:441
 msgid "Gave up reconnecting tunnel “{}”: {}"
 msgstr ""
 
-#: rustconn/src/window/startup.rs:665
+#: rustconn/src/window/startup.rs:681
 msgid "Share Local Devices?"
 msgstr ""
 
-#: rustconn/src/window/startup.rs:667
+#: rustconn/src/window/startup.rs:683
 msgid ""
 "The file {} asks to share these devices with {}:\n"
 "\n"
