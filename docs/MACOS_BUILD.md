@@ -205,7 +205,7 @@ The audit steps require both tools locally:
 cargo install cargo-audit cargo-outdated --locked
 ```
 
-Accepted advisories are declared in `deny.toml` and `.cargo/audit.toml`. `RUSTSEC-2023-0071` (rsa Marvin Attack, reached only through IronRDP) is accepted there with its rationale and review trigger, so the audit passes without hiding new findings.
+Accepted advisories are declared in `deny.toml` and `.cargo/audit.toml`, each with its rationale and review trigger, so the audit passes without hiding new findings.
 
 For focused iterations:
 

@@ -91,7 +91,7 @@ fn kerberos_connector_config(
         kdc = ?kdc_url,
         "Kerberos NLA enabled"
     );
-    match KerberosConfig::new(kdc_url, client_hostname.clone()) {
+    match KerberosConfig::new_with_kdc_url(kdc_url, client_hostname.clone()) {
         Ok(kerberos) => Some(kerberos),
         Err(error) => {
             tracing::warn!(
@@ -100,7 +100,7 @@ fn kerberos_connector_config(
                 %error,
                 "IronRDP rejected the KDC address; continuing without it"
             );
-            KerberosConfig::new(None, client_hostname).ok()
+            KerberosConfig::new_with_kdc_url(None, client_hostname).ok()
         }
     }
 }
@@ -200,6 +200,58 @@ fn verify_server_certificate(
     }
 }
 
+/// Checks the certificate of a connection, taking a redirection into account.
+///
+/// A hop whose redirecting server reported the target's certificate must
+/// present that certificate (MS-RDPBCGR 5.4.5.3.1). For an RDSTLS hop this is
+/// what keeps the one-time password from going to anyone else, since RDSTLS
+/// does not bind it to the server key, so a mismatch or a missing certificate
+/// ends the hop even when certificate checking is off. A matching certificate
+/// is trusted on the word of the server already verified, without touching
+/// the TOFU store. Everything else goes through [`verify_server_certificate`].
+fn verify_hop_certificate(
+    config: &RdpClientConfig,
+    redirect: Option<&Redirect>,
+    cert: &x509_cert::Certificate,
+) -> Result<(), RdpClientError> {
+    use x509_cert::der::Encode as _;
+
+    let Some(redirect) = redirect else {
+        return verify_server_certificate(config, cert);
+    };
+    let rdstls = redirect.rdstls_guid.is_some();
+    match redirect.target_certificate.as_deref() {
+        Some(expected) if cert.to_der().is_ok_and(|der| der == expected) => {
+            tracing::info!(
+                protocol = "rdp",
+                host = %config.host,
+                port = config.port,
+                "Redirection target presented the certificate the redirecting server reported"
+            );
+            Ok(())
+        }
+        Some(_) if rdstls => Err(RdpClientError::ProtocolError(
+            "Server redirection: the target presented a certificate other than the one \
+             the redirecting server reported; the one-time password was not sent"
+                .to_string(),
+        )),
+        None if rdstls => Err(RdpClientError::ProtocolError(
+            "Server redirection: an RDSTLS redirection reported no target certificate".to_string(),
+        )),
+        Some(_) => {
+            tracing::warn!(
+                protocol = "rdp",
+                host = %config.host,
+                port = config.port,
+                "Redirection target presented a certificate other than the one the \
+                 redirecting server reported"
+            );
+            verify_server_certificate(config, cert)
+        }
+        None => verify_server_certificate(config, cert),
+    }
+}
+
 /// Transport layer: either a direct TCP connection or a gateway tunnel.
 enum GatewayOrTcp {
     Tcp(TcpStream),
@@ -285,17 +337,57 @@ pub(super) struct MicrophoneLink {
 pub(super) async fn establish_connection(
     config: &RdpClientConfig,
     event_tx: std::sync::mpsc::Sender<RdpClientEvent>,
-) -> Result<ConnectionSetup, RdpClientError> {
+) -> Result<(ConnectionSetup, RdpClientConfig), RdpClientError> {
+    connect_following_redirections(config.clone(), None, event_tx).await
+}
+
+/// Follows a Server Redirection the server sent on an established session.
+///
+/// GNOME Remote Desktop's Remote Login works this way (issue #392): the
+/// system daemon on port 3389 accepts the connection, then, with the session
+/// already running, redirects the client back to the same host with a routing
+/// token for the login screen's (and, after the login, the user's) session
+/// and a one-time password only that session can decrypt, presented through
+/// RDSTLS. Treating the PDU as a dropped connection made automatic
+/// reconnection start over at the system daemon, which redirected again, for
+/// ever.
+///
+/// `current` is the configuration of the session that was redirected: a PDU
+/// that names no target reconnects to its host. Returns the new connection
+/// and its configuration, which the next redirection starts from.
+pub(super) async fn follow_session_redirection(
+    current: &RdpClientConfig,
+    pdu: ironrdp_pdu::rdp::server_redirection::ServerRedirectionPdu,
+    event_tx: std::sync::mpsc::Sender<RdpClientEvent>,
+) -> Result<(ConnectionSetup, RdpClientConfig), RdpClientError> {
+    let (next, redirect) = follow_redirection(current, pdu);
+    tracing::info!(
+        protocol = "rdp",
+        from = %current.host,
+        to = %next.host,
+        routing_token = redirect.routing_token.is_some(),
+        rdstls = redirect.rdstls_guid.is_some(),
+        "Following the server's redirection of the running session"
+    );
+    connect_following_redirections(next, Some(redirect), event_tx).await
+}
+
+/// Connects to `target`, following the Server Redirections that answer the
+/// connection sequence itself, and returns the connection together with the
+/// configuration of the host it ended up on.
+async fn connect_following_redirections(
+    mut target: RdpClientConfig,
+    mut redirect: Option<Redirect>,
+    event_tx: std::sync::mpsc::Sender<RdpClientEvent>,
+) -> Result<(ConnectionSetup, RdpClientConfig), RdpClientError> {
     // An RD Connection Broker answers the first connection with a Server
     // Redirection naming the session host; the client then connects there.
     // A broker may chain once more, so two hops are followed.
     const MAX_REDIRECTIONS: usize = 2;
 
-    let mut target = config.clone();
-    let mut redirect: Option<Redirect> = None;
     for _ in 0..=MAX_REDIRECTIONS {
         match connect_once(&target, redirect.as_ref(), event_tx.clone()).await? {
-            Attempt::Connected(setup) => return Ok(*setup),
+            Attempt::Connected(setup) => return Ok((*setup, target)),
             Attempt::Redirected(pdu) => {
                 let (next, next_redirect) = follow_redirection(&target, *pdu);
                 tracing::info!(
@@ -325,6 +417,13 @@ struct Redirect {
     /// Opaque password cookie to send in the Client Info PDU; a credential,
     /// so it is zeroized on drop and never printed
     password_cookie: Option<zeroize::Zeroizing<Vec<u8>>>,
+    /// `RedirectionGuid` to present through RDSTLS when the password cookie
+    /// is encrypted for the target (`LB_PASSWORD_IS_PK_ENCRYPTED`), as GNOME
+    /// Remote Desktop's Remote Login sends it
+    rdstls_guid: Option<Vec<u8>>,
+    /// DER certificate the redirecting server reported for the target, which
+    /// the target must present (MS-RDPBCGR 5.4.5.3.1)
+    target_certificate: Option<Vec<u8>>,
 }
 
 impl std::fmt::Debug for Redirect {
@@ -335,6 +434,11 @@ impl std::fmt::Debug for Redirect {
             .field(
                 "password_cookie",
                 &self.password_cookie.as_ref().map(|_| "[REDACTED]"),
+            )
+            .field("rdstls", &self.rdstls_guid.is_some())
+            .field(
+                "target_certificate",
+                &self.target_certificate.as_ref().map(Vec::len),
             )
             .finish()
     }
@@ -360,6 +464,8 @@ fn follow_redirection(
     config: &RdpClientConfig,
     mut pdu: ironrdp_pdu::rdp::server_redirection::ServerRedirectionPdu,
 ) -> (RdpClientConfig, Redirect) {
+    use ironrdp_pdu::rdp::server_redirection::ServerRedirectionFlags;
+
     fn clean(value: Option<&String>) -> Option<String> {
         value
             .map(|value| value.trim_end_matches('\0').trim().to_owned())
@@ -386,6 +492,20 @@ fn follow_redirection(
     // A broker's own routing value has served its purpose.
     next.load_balance_info = None;
 
+    // An encrypted password can only be presented through RDSTLS, together
+    // with the redirection GUID (MS-RDPBCGR 2.2.17.2).
+    let rdstls_guid = pdu
+        .flags
+        .contains(ServerRedirectionFlags::PASSWORD_IS_PK_ENCRYPTED)
+        .then(|| pdu.redirection_guid.take())
+        .flatten()
+        .filter(|guid| !guid.is_empty() && pdu.password.is_some());
+    let target_certificate = pdu
+        .target_certificate
+        .as_ref()
+        .and_then(|container| container.certificate_der())
+        .map(<[u8]>::to_vec);
+
     let redirect = Redirect {
         routing_token: pdu
             .load_balance_info
@@ -394,6 +514,8 @@ fn follow_redirection(
         session_id: pdu.session_id,
         // Moved out of the PDU so the only RustConn-owned copy is wiped on drop.
         password_cookie: std::mem::take(&mut pdu.password).map(zeroize::Zeroizing::new),
+        rdstls_guid,
+        target_certificate,
     };
     (next, redirect)
 }
@@ -467,12 +589,22 @@ fn with_broker_routing(
         connector = connector.with_load_balance_info(token);
     }
     connector = connector.with_cluster_data(cluster_data(redirect));
-    if let Some(cookie) = redirect.and_then(|redirect| redirect.password_cookie.as_ref()) {
+    if let Some(redirect) = redirect
+        && let Some(cookie) = redirect.password_cookie.as_ref()
+    {
         // ponytail: `.to_vec()` hands ClientConnector a plain copy that RustConn
         // cannot zeroize, and its derived `Debug` prints it raw. The API takes
         // an owned `Vec<u8>`; raise upstream (a zeroizing or redacted field in
         // ironrdp-connector) to close this.
-        connector = connector.with_redirection_password_cookie(cookie.to_vec());
+        connector = match redirect.rdstls_guid.clone() {
+            Some(guid) => {
+                // The redirection's password logs the user on, so the target
+                // needs no prompt of its own; FreeRDP sets the flag too.
+                connector.config.autologon = true;
+                connector.with_rdstls_redirection(guid, cookie.to_vec())
+            }
+            None => connector.with_redirection_password_cookie(cookie.to_vec()),
+        };
     }
     connector
 }
@@ -924,7 +1056,7 @@ async fn connect_once(
         // keys: record the fingerprint the first time a host is seen and reject
         // a later connection whose fingerprint has changed. `ignore_certificate`
         // opts out entirely, matching xfreerdp `/cert:ignore`.
-        verify_server_certificate(config, &server_cert)?;
+        verify_hop_certificate(config, redirect, &server_cert)?;
         // TLS is up and the server's identity is accepted: a timeout from here
         // on means the server is reachable and speaking RDP, not that it is
         // unreachable (issue #392).
@@ -1088,6 +1220,10 @@ enum Finalized {
 }
 
 /// Builds `IronRDP` connector configuration from our config
+#[expect(
+    deprecated,
+    reason = "`Config` still has the `enable_audio_playback` field; `audio_playback_mode` overrides it"
+)]
 fn build_connector_config(config: &RdpClientConfig) -> Config {
     // Always use UsernamePassword credentials
     // If username or password is missing, use empty strings
@@ -1210,7 +1346,14 @@ fn build_connector_config(config: &RdpClientConfig) -> Config {
                 .password
                 .as_ref()
                 .is_some_and(|password| !password.expose_secret().is_empty()),
+        // Superseded by `audio_playback_mode` below, which takes precedence;
+        // kept in step so the two can never disagree.
         enable_audio_playback: config.audio_enabled,
+        audio_playback_mode: Some(if config.audio_enabled {
+            ironrdp_connector::AudioPlaybackMode::Client
+        } else {
+            ironrdp_connector::AudioPlaybackMode::Disabled
+        }),
         // INFO_AUDIOCAPTURE, only alongside a registered AUDIO_INPUT channel.
         enable_audio_capture: config.microphone_enabled,
         performance_flags,
@@ -1237,6 +1380,9 @@ fn build_connector_config(config: &RdpClientConfig) -> Config {
         // advertising the graphics pipeline without a processor for it leaves
         // the desktop blank.
         support_dyn_vc_gfx_protocol: false,
+        // What ironrdp-connector 0.12 announced; relative mouse input, the
+        // only thing that needs a later version, stays off.
+        rdp_version: ironrdp_pdu::gcc::RdpVersion::V5_PLUS,
     }
 }
 
@@ -1301,6 +1447,7 @@ fn build_bitmap_config(mode: crate::models::RdpPerformanceMode) -> Option<Bitmap
                 lossy_compression: false,
                 color_depth: 32,
                 codecs: BitmapCodecs(vec![]),
+                drawing_orders: false,
             })
         }
         RdpPerformanceMode::Balanced => {
@@ -1311,6 +1458,7 @@ fn build_bitmap_config(mode: crate::models::RdpPerformanceMode) -> Option<Bitmap
                 lossy_compression: true,
                 color_depth: 32,
                 codecs: client_codecs_capabilities(&[]).unwrap_or_else(|_| BitmapCodecs(vec![])),
+                drawing_orders: false,
             })
         }
         RdpPerformanceMode::Speed => {
@@ -1322,6 +1470,7 @@ fn build_bitmap_config(mode: crate::models::RdpPerformanceMode) -> Option<Bitmap
                 color_depth: 32,
                 // Empty codecs = no RemoteFX, use legacy bitmap updates
                 codecs: BitmapCodecs(vec![]),
+                drawing_orders: false,
             })
         }
     }
@@ -1445,6 +1594,8 @@ mod tests {
             routing_token: None,
             session_id: 42,
             password_cookie: None,
+            rdstls_guid: None,
+            target_certificate: None,
         };
         let hop = cluster_data(Some(&redirect));
         assert!(hop.flags.contains(
@@ -1471,6 +1622,169 @@ mod tests {
         assert!(!debug.contains("REDIRECTED_SESSION_FIELD_VALID"));
     }
 
+    /// GNOME Remote Desktop's Remote Login redirects with no target address,
+    /// its own user name, a password encrypted for the target, a redirection
+    /// GUID and the target's certificate (`grd_session_rdp_send_server_redirection`).
+    fn gnome_remote_login_redirection() -> ironrdp_pdu::rdp::server_redirection::ServerRedirectionPdu
+    {
+        use ironrdp_pdu::rdp::server_redirection::{
+            ServerRedirectionFlags, ServerRedirectionPdu, TargetCertificateContainer,
+        };
+
+        ServerRedirectionPdu {
+            session_id: 0,
+            flags: ServerRedirectionFlags::LOAD_BALANCE_INFO
+                | ServerRedirectionFlags::USERNAME
+                | ServerRedirectionFlags::PASSWORD
+                | ServerRedirectionFlags::PASSWORD_IS_PK_ENCRYPTED
+                | ServerRedirectionFlags::REDIRECTION_GUID
+                | ServerRedirectionFlags::TARGET_CERTIFICATE,
+            load_balance_info: Some(b"Cookie: msts=1234567890\r\n".to_vec()),
+            username: Some("handover-user".to_string()),
+            password: Some(vec![0xAA; 32]),
+            redirection_guid: Some(vec![0x41, 0x00, 0x42, 0x00]),
+            target_certificate: Some(TargetCertificateContainer::from_certificate_der(
+                certificate_der(TARGET_CERTIFICATE),
+            )),
+            ..ServerRedirectionPdu::default()
+        }
+    }
+
+    /// Throwaway self-signed P-256 certificate standing in for the target
+    /// the redirecting server reports. Its key was discarded.
+    const TARGET_CERTIFICATE: &str = "-----BEGIN CERTIFICATE-----
+MIIBfDCCASKgAwIBAgIUGlUrnGE1KRJnuiwSi2wT9/oJrykwCgYIKoZIzj0EAwIw
+IzEhMB8GA1UEAwwYcmRwLXJlZGlyZWN0LXRhcmdldC50ZXN0MCAXDTI2MTIxNTEw
+NTUzOVoYDzIxMjYxMTIxMTA1NTM5WjAjMSEwHwYDVQQDDBhyZHAtcmVkaXJlY3Qt
+dGFyZ2V0LnRlc3QwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAATtbvcHARu217VK
+RZKE+krTjVa3YQ5jvglLlMr8A98HUoooaqQQbZ2YP/GG61YvVSS9cv2UVZCpavsO
+GTuLz6i/ozIwMDAdBgNVHQ4EFgQU3rp3YLHJtpZPdn0jlzIPELq99wgwDwYDVR0T
+AQH/BAUwAwEB/zAKBggqhkjOPQQDAgNIADBFAiEA9i88I0hDhj29SfxE+hC/hz/8
+WrECKp2GDN4HMMQ1WOECIDW6g1ldLH/9sFl21FfEzCamAfmrGonMoIES54XZTdq9
+-----END CERTIFICATE-----
+";
+
+    /// Another throwaway certificate, presented by a server that is not the
+    /// reported target.
+    const IMPOSTOR_CERTIFICATE: &str = "-----BEGIN CERTIFICATE-----
+MIIBgDCCASagAwIBAgIUIuwa2zPG7igkHzIFNQVFKyaWIb4wCgYIKoZIzj0EAwIw
+JTEjMCEGA1UEAwwacmRwLXJlZGlyZWN0LWltcG9zdG9yLnRlc3QwIBcNMjYxMjE1
+MTA1NTM5WhgPMjEyNjExMjExMDU1MzlaMCUxIzAhBgNVBAMMGnJkcC1yZWRpcmVj
+dC1pbXBvc3Rvci50ZXN0MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEvbHE1BV7
+KenGTNzTY+DDDiUJbU5cFI55O482/DGOoWr2kaM+aVlgge6iyL1qmUJ6g1wcN8mK
+UqTr0npvhKYsM6MyMDAwHQYDVR0OBBYEFFsmzWhmp70iZHiqkduvvc9UavFfMA8G
+A1UdEwEB/wQFMAMBAf8wCgYIKoZIzj0EAwIDSAAwRQIhAI+rFFvbii+sKTtYXFHG
+GCptIYXkRkJ1NFDWy/LLwjg1AiBUTLcrHpXsHLj1pqiOvxg3XiHU5edNyYz+vSiF
+NsS9uA==
+-----END CERTIFICATE-----
+";
+
+    fn certificate(pem: &str) -> x509_cert::Certificate {
+        use x509_cert::der::DecodePem as _;
+        x509_cert::Certificate::from_pem(pem).expect("fixture is a PEM certificate")
+    }
+
+    fn certificate_der(pem: &str) -> Vec<u8> {
+        use x509_cert::der::Encode as _;
+        certificate(pem)
+            .to_der()
+            .expect("fixture re-encodes to DER")
+    }
+
+    #[test]
+    fn an_encrypted_redirection_password_goes_through_rdstls() {
+        let mut origin = RdpClientConfig::new("pc-50418");
+        origin.username = Some("iliq".to_string());
+
+        let (next, redirect) = follow_redirection(&origin, gnome_remote_login_redirection());
+        assert_eq!(next.host, "pc-50418", "no target named: same host");
+        assert_eq!(next.port, origin.port);
+        assert_eq!(next.username.as_deref(), Some("handover-user"));
+        assert_eq!(
+            redirect.routing_token.as_deref(),
+            Some("Cookie: msts=1234567890")
+        );
+        assert_eq!(
+            redirect.rdstls_guid.as_deref(),
+            Some(&[0x41, 0x00, 0x42, 0x00][..])
+        );
+        assert_eq!(
+            redirect.target_certificate,
+            Some(certificate_der(TARGET_CERTIFICATE))
+        );
+
+        let connector = with_broker_routing(
+            ClientConnector::new(
+                build_connector_config(&next),
+                SocketAddr::from(([127, 0, 0, 1], 0)),
+            ),
+            &next,
+            Some(&redirect),
+        );
+        assert!(connector.config.autologon, "the one-time password logs on");
+        let debug = format!("{connector:?}");
+        assert!(
+            debug.contains("rdstls_redirection_guid: Some("),
+            "the connector must authenticate through RDSTLS: {debug}"
+        );
+        assert!(
+            !format!("{redirect:?}").contains("170"),
+            "the password must not print"
+        );
+    }
+
+    #[test]
+    fn a_plain_redirection_password_stays_a_cookie() {
+        use ironrdp_pdu::rdp::server_redirection::ServerRedirectionFlags;
+
+        let mut pdu = gnome_remote_login_redirection();
+        pdu.flags
+            .remove(ServerRedirectionFlags::PASSWORD_IS_PK_ENCRYPTED);
+        let (_, redirect) = follow_redirection(&RdpClientConfig::new("host"), pdu);
+        assert!(redirect.rdstls_guid.is_none());
+        assert!(redirect.password_cookie.is_some());
+    }
+
+    #[test]
+    fn an_rdstls_target_must_present_the_reported_certificate() {
+        let config = RdpClientConfig::new("pc-50418");
+        let (next, redirect) = follow_redirection(&config, gnome_remote_login_redirection());
+
+        verify_hop_certificate(&next, Some(&redirect), &certificate(TARGET_CERTIFICATE))
+            .expect("the reported certificate is accepted");
+
+        let impostor =
+            verify_hop_certificate(&next, Some(&redirect), &certificate(IMPOSTOR_CERTIFICATE));
+        assert!(
+            matches!(&impostor, Err(RdpClientError::ProtocolError(message)) if message.starts_with("Server redirection")),
+            "another certificate must end the hop: {impostor:?}"
+        );
+
+        // Turning certificate checks off does not send the password anywhere.
+        let mut ignoring = next.clone();
+        ignoring.ignore_certificate = true;
+        assert!(
+            verify_hop_certificate(
+                &ignoring,
+                Some(&redirect),
+                &certificate(IMPOSTOR_CERTIFICATE)
+            )
+            .is_err()
+        );
+
+        let mut without_certificate = redirect;
+        without_certificate.target_certificate = None;
+        assert!(
+            verify_hop_certificate(
+                &next,
+                Some(&without_certificate),
+                &certificate(TARGET_CERTIFICATE)
+            )
+            .is_err(),
+            "an RDSTLS hop without a reported certificate is refused"
+        );
+    }
+
     #[test]
     fn a_configured_routing_value_must_be_printable() {
         assert_eq!(
@@ -1495,22 +1809,22 @@ mod tests {
         assert!(format!("{connector:?}").contains("load_balance_info: None"));
     }
 
-    /// Canary: `ironrdp_connector::Credentials` derives `Debug` and prints the
-    /// password verbatim (ironrdp-connector 0.12.0). This test documents that
-    /// fact so the production rule "never `{:?}` a connector/config/credentials
-    /// that can carry a real password" stays justified. If a future ironrdp
-    /// bump starts redacting the password, this assertion fails — update the
-    /// SECURITY note at the `Credentials` construction site when it does.
+    /// Canary: `ironrdp_connector::Credentials` printed the password verbatim
+    /// in its `Debug` output up to ironrdp-connector 0.12.0; 0.13.0 redacts it.
+    /// This test keeps it that way: if a future ironrdp bump prints the
+    /// password again, it fails. The production rule "never `{:?}` a
+    /// connector/config/credentials that can carry a real password" stays,
+    /// since the connector also holds the redirection password cookie.
     #[test]
-    fn credentials_debug_is_not_redacted_canary() {
+    fn credentials_debug_is_redacted_canary() {
         let creds = Credentials::UsernamePassword {
             username: "alice".to_owned(),
             password: "canary-secret-7f3a".to_owned(),
         };
         assert!(
-            format!("{creds:?}").contains("canary-secret-7f3a"),
-            "ironrdp Credentials Debug now redacts the password — revisit the \
-             SECURITY note; it may be safe to relax the no-debug-logging rule"
+            !format!("{creds:?}").contains("canary-secret-7f3a"),
+            "ironrdp Credentials Debug prints the password again — keep the \
+             SECURITY note and the no-debug-logging rule"
         );
     }
 

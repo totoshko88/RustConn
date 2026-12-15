@@ -118,8 +118,8 @@ zune-jpeg = { version = "0.5.15", optional = true }
 #     xfreerdp3 fallback.
 #   * Drive change notifications: needs ClientDriveNotifyChangeDirectoryResponse
 #     in ironrdp-rdpdr; inotify detection works, the response cannot be sent.
-ironrdp-connector = { version = "0.12", optional = true }
-ironrdp-session = { version = "0.13", optional = true }
+ironrdp-connector = { version = "0.13", optional = true }
+ironrdp-session = { version = "0.14", optional = true }
 ironrdp-graphics = { version = "0.11", optional = true }
 ironrdp-pdu = { version = "0.11", optional = true }
 ironrdp-core = { version = "0.3", optional = true }
@@ -131,15 +131,15 @@ ironrdp-rdpdr = { version = "0.9.1", optional = true }
 # dynamic virtual channels
 ironrdp-dvc = { version = "0.10", optional = true }
 # dynamic resolution changes (MS-RDPEDISP)
-ironrdp-displaycontrol = { version = "0.10", optional = true }
+ironrdp-displaycontrol = { version = "0.11", optional = true }
 # audio output (MS-RDPEA)
 ironrdp-rdpsnd = { version = "0.11", optional = true }
 # microphone (MS-RDPEAI, AUDIO_INPUT channel)
-ironrdp-rdpeai = { version = "0.2", optional = true }
+ironrdp-rdpeai = { version = "0.3", optional = true }
 # echo DVC for RTT measurement (MS-RDPEECO)
 ironrdp-echo = { version = "0.6", optional = true }
 ironrdp-input = { version = "0.9", optional = true }
-ironrdp-tokio = { version = "0.12", features = ["reqwest-native-tls"], optional = true }
+ironrdp-tokio = { version = "0.13", features = ["reqwest-native-tls"], optional = true }
 ironrdp-tls = { version = "0.3", features = ["native-tls"], optional = true }
 # `ironrdp_tls::upgrade` returns the server certificate as an `x509_cert::Certificate`;
 # we re-encode it to DER to compute the TOFU fingerprint. Same version already in the

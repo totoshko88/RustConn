@@ -42,8 +42,8 @@ pub enum RdpFailureClass {
     SecurityUnsupported,
     /// IronRDP and the server disagree on the wire protocol, including a
     /// connect sequence that stalls after the TLS upgrade has already
-    /// succeeded (issue #392, e.g. a GNOME Remote Desktop Remote Login
-    /// server waiting for a Server Redirection IronRDP cannot follow).
+    /// succeeded (issue #392, first seen against GNOME Remote Desktop's
+    /// Remote Login with ironrdp-connector 0.10).
     ProtocolIncompatible,
     /// Anything else: unreachable host, timeout, TLS failure, local error.
     Other,
@@ -118,13 +118,13 @@ const GATEWAY_MARKERS: &[&str] = &["rd gateway connection failed"];
 /// Issue [#392]: against GNOME Remote Desktop's Remote Login mode, IronRDP
 /// completes X.224 and TLS, then waits the full handshake budget inside
 /// `connect_finalize` (NLA → MCS → licensing → capabilities) with no error.
-/// The server most likely expects an RDP Server Redirection to one-time
-/// RDSTLS credentials that IronRDP never advertises support for, so the
-/// server has nothing to send back; `ironrdp-connector` 0.10 does not
-/// implement that negotiation (upstream TODO #139, `cluster: None`). A PDU
-/// the connector cannot decode would surface as a decode error, not a silent
-/// stall, so the redirection explanation is the likelier of the two, not a
-/// confirmed cause. Before this marker existed, that stall produced the
+/// The server most likely expected the client to advertise Server
+/// Redirection support, which `ironrdp-connector` 0.10 never did (upstream
+/// TODO #139, `cluster: None`). RustConn now sends the Client Cluster Data on
+/// every connection and, since ironrdp-connector 0.13, follows Remote Login's
+/// redirections through RDSTLS (`connection::follow_session_redirection`), so
+/// that server no longer stalls; the marker stays for any server that still
+/// does. Before this marker existed, that stall produced the
 /// generic `"Operation timed out"` message, which matches
 /// [`NON_FALLBACK_MARKERS`] and stranded the session with no fallback even
 /// though the server is reachable and speaks RDP — Remmina and GNOME
