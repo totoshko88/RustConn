@@ -461,6 +461,7 @@ impl StepForwardsPage {
                 8080.0, 1.0, 65535.0, 1.0, 100.0, 0.0,
             ))
             .build();
+        crate::utils::hide_spin_steppers(&local_port_spin);
         expander.add_row(&local_port_spin);
 
         // Local port warning label (for privileged ports <1024)
@@ -493,6 +494,7 @@ impl StepForwardsPage {
             .title(i18n("Remote Port"))
             .adjustment(&gtk4::Adjustment::new(80.0, 1.0, 65535.0, 1.0, 100.0, 0.0))
             .build();
+        crate::utils::hide_spin_steppers(&remote_port_spin);
         expander.add_row(&remote_port_spin);
 
         // Populate from existing forward

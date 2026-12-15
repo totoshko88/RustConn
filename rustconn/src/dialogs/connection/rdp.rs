@@ -793,6 +793,7 @@ pub(super) fn create_rdp_options(
         .digits(0)
         .valign(gtk4::Align::Center)
         .build();
+    crate::utils::hide_spin_steppers(&gateway_port_spin);
     let gw_port_row = adw::ActionRow::builder()
         .title(i18n("Gateway Port"))
         .subtitle(i18n("Default: 443"))

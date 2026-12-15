@@ -116,6 +116,7 @@ impl ConnectionPage {
             .title(i18n("Port"))
             .adjustment(&port_adj)
             .build();
+        crate::utils::hide_spin_steppers(&port_row);
         connection_group.add(&port_row);
 
         let current_user = std::env::var("USER")

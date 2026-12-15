@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Scrolling a dialog no longer changes the number under the pointer** — a port or any other number field passing under the pointer while the page scrolled took the wheel: the page stopped and the value changed, so a connection could be saved with another port without anyone noticing. The wheel now always scrolls the page; typing and the arrow keys still change the value. Port fields (connection, RDP gateway, Wake-on-LAN, SPA, templates, the new-connection wizard, tunnel forwards and quick edit) also lose their − and + buttons.
+
 ## [0.27.11] - 2026-12-15
 
 ### Added

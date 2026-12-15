@@ -564,6 +564,7 @@ pub(super) fn create_advanced_tab() -> (
         .subtitle(i18n("UDP port for the SPA packet (default: 62201)"))
         .adjustment(&spa_port_adj)
         .build();
+    crate::utils::hide_spin_steppers(&spa_port_spin);
     spa_expander.add_row(&spa_port_spin);
 
     let spa_allow_ip_items = StringList::new(&[
@@ -737,6 +738,7 @@ pub(super) fn create_advanced_tab() -> (
         .digits(0)
         .valign(gtk4::Align::Center)
         .build();
+    crate::utils::hide_spin_steppers(&port_spin);
 
     let port_row = adw::ActionRow::builder()
         .title(i18n("UDP Port"))

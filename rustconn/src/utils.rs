@@ -158,6 +158,30 @@ pub fn set_labelled_by(
         .upcast_ref()])]);
 }
 
+/// Hides the − and + buttons of the spin button `widget` is or holds.
+///
+/// An `adw::SpinRow` has one inside. Meant for a number that is typed, such as
+/// a port: stepping one by one through 65535 values is never what is wanted,
+/// and the buttons only put a wrong port one stray click away. Typing and the
+/// arrow keys still work. The wheel is taken from it too, see
+/// [`crate::spin_scroll`].
+pub fn hide_spin_steppers(widget: &impl gtk4::prelude::IsA<gtk4::Widget>) {
+    use gtk4::prelude::*;
+    let widget = widget.upcast_ref::<gtk4::Widget>();
+    if let Some(spin) = widget.downcast_ref::<gtk4::SpinButton>() {
+        crate::spin_scroll::guard(spin);
+    }
+    let mut child = widget.first_child();
+    while let Some(current) = child {
+        child = current.next_sibling();
+        if widget.is::<gtk4::SpinButton>() && current.is::<gtk4::Button>() {
+            current.set_visible(false);
+        } else {
+            hide_spin_steppers(&current);
+        }
+    }
+}
+
 /// Extracts variable names from a template string
 ///
 /// Finds all `${variable_name}` patterns and returns the variable names.

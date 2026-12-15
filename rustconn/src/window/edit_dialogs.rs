@@ -911,6 +911,7 @@ pub fn show_quick_connect_dialog_with_state(
         .climb_rate(1.0)
         .digits(0)
         .build();
+    crate::utils::hide_spin_steppers(&port_spin);
     settings_group.add(&port_spin);
 
     // Username — AdwEntryRow.

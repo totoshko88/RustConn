@@ -176,6 +176,7 @@ pub(super) fn create_basic_tab() -> BasicTabWidgets {
         .digits(0)
         .valign(gtk4::Align::Center)
         .build();
+    crate::utils::hide_spin_steppers(&port_spin);
     let port_desc = Label::builder()
         .label(i18n("SSH, Well-Known"))
         .css_classes(["dim-label"])

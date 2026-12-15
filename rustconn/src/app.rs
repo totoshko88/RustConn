@@ -483,6 +483,7 @@ pub fn create_application() -> adw::Application {
     app.connect_activate(move |app| {
         build_ui(app, tray_manager.clone());
     });
+    crate::spin_scroll::install();
     app.connect_command_line(handle_command_line);
     app.connect_open(handle_open);
 

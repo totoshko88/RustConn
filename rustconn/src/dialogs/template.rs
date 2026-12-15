@@ -612,6 +612,7 @@ impl TemplateDialog {
         let port_spin = SpinButton::with_range(1.0, 65535.0, 1.0);
         port_spin.set_value(22.0);
         port_spin.set_valign(gtk4::Align::Center);
+        crate::utils::hide_spin_steppers(&port_spin);
 
         let port_row = adw::ActionRow::builder()
             .title(i18n("Port"))
