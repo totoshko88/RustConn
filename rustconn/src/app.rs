@@ -2019,10 +2019,33 @@ fn load_css_styles() {
     if !crate::utils::add_css_provider(&provider, gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION) {
         tracing::warn!("Failed to add CSS provider - no display available");
     }
-    follow_reduced_motion();
     if crate::renderer::software_renderer_active() {
+        hold_animations_off();
         crate::sharp_shadows::install();
     }
+    follow_reduced_motion();
+}
+
+/// Turns animations off for as long as Cairo is the renderer.
+///
+/// Cairo rasterizes every frame on the CPU. An animated dialog redraws the
+/// whole dialog and the dimmed window behind it on each frame: 15–26 ms a
+/// frame for the connection editor on an M1 Pro (`GDK_DEBUG=frames`), so the
+/// open animation ran at 30 fps and visibly stuttered, and when the first frame
+/// came late it was skipped altogether. Without animations a dialog appears in
+/// one frame. libadwaita has no per-dialog switch, so this uses the global
+/// `gtk-enable-animations`, which libadwaita and GTK both honour; it is held
+/// off if the desktop later sets it, as XSettings can on X11.
+fn hold_animations_off() {
+    let Some(settings) = gtk4::Settings::default() else {
+        return;
+    };
+    settings.set_gtk_enable_animations(false);
+    settings.connect_gtk_enable_animations_notify(|settings| {
+        if settings.is_gtk_enable_animations() {
+            settings.set_gtk_enable_animations(false);
+        }
+    });
 }
 
 /// Stops the looping pulse animations while `gtk-enable-animations` is off.
