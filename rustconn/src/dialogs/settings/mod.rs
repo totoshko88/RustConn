@@ -1545,6 +1545,7 @@ impl SettingsDialog {
 
         // Secret controls - clone individual widgets from secrets_widgets
         let secret_backend_dropdown_clone = self.secrets_widgets.secret_backend_dropdown.clone();
+        let save_in_clone = self.secrets_widgets.save_in.clone();
         let enable_fallback_clone = self.secrets_widgets.enable_fallback.clone();
         let kdbx_path_entry_clone = self.secrets_widgets.kdbx_path_entry.clone();
         let kdbx_enabled_row_clone = self.secrets_widgets.kdbx_enabled_row.clone();
@@ -1734,6 +1735,9 @@ impl SettingsDialog {
                 enable_fallback: enable_fallback_clone.clone(),
                 transfer_button: Button::new(), // dummy, not used in collect
                 profiles_group: adw::PreferencesGroup::new(), // dummy, not used in collect
+                save_in_row: adw::ActionRow::new(), // dummy, not used in collect
+                save_in: save_in_clone.clone(),
+                loaded_secrets: std::rc::Rc::default(), // dummy, not used in collect
                 portable_change_passphrase_button: Button::new(), // dummy, not used in collect
                 kdbx_path_entry: kdbx_path_entry_clone.clone(),
                 kdbx_password_entry: kdbx_password_entry_clone.clone(),

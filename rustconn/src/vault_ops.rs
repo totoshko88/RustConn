@@ -3579,6 +3579,19 @@ pub fn list_vault_entries(
     })
 }
 
+/// The organization collections the Bitwarden account `secret_settings`
+/// describe can save to. Blocking: call from a worker thread.
+///
+/// # Errors
+/// A message for the user when the vault cannot be unlocked or read.
+pub fn list_save_locations(
+    secret_settings: &rustconn_core::config::SecretSettings,
+) -> Result<Vec<rustconn_core::secret::SaveLocation>, String> {
+    with_bitwarden(secret_settings, async |backend| {
+        backend.list_save_locations().await
+    })
+}
+
 /// The credentials of the vault entry `id` the user chose for a connection;
 /// `None` when it no longer exists. Blocking: call from a worker thread.
 ///

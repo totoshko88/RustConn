@@ -681,8 +681,10 @@ pub struct BitwardenBackend {
     session_key: Option<SecretString>,
     /// Custom server URL (for self-hosted instances)
     server_url: Option<String>,
-    /// Organization ID (optional, for org vaults)
+    /// Organization new entries are created in (`None`: the personal vault).
     organization_id: Option<String>,
+    /// The collection of `organization_id` new entries go to.
+    collection_id: Option<String>,
     /// Folder name for RustConn entries
     folder_name: String,
     /// When true, every mutating operation is refused with
@@ -710,6 +712,83 @@ struct BitwardenItem {
     /// domain for an item the user keeps outside RustConn.
     #[serde(default)]
     fields: Option<Vec<BitwardenField>>,
+    /// The organization the item belongs to; `None` in the personal vault.
+    #[serde(rename = "organizationId", default)]
+    organization_id: Option<String>,
+    /// The organization collections it is in.
+    #[serde(rename = "collectionIds", default)]
+    collection_ids: Option<Vec<String>>,
+}
+
+/// An organization or collection as `bw list` returns it.
+#[derive(Debug, Deserialize)]
+struct BitwardenNamed {
+    id: String,
+    name: String,
+    #[serde(rename = "organizationId", default)]
+    organization_id: Option<String>,
+}
+
+/// Where RustConn can save its own entries in an account: the personal
+/// vault, or one collection of an organization the account belongs to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SaveLocation {
+    /// `None` is the personal vault.
+    pub organization: Option<(String, String)>,
+    /// The collection, by id and name; set exactly when `organization` is.
+    pub collection: Option<(String, String)>,
+}
+
+impl SaveLocation {
+    /// How the location reads in a list: "Organization / Collection".
+    #[must_use]
+    pub fn label(&self) -> Option<String> {
+        match (&self.organization, &self.collection) {
+            (Some((_, org)), Some((_, collection))) => Some(format!("{org} / {collection}")),
+            _ => None,
+        }
+    }
+}
+
+/// Organization ids to names, from `bw list organizations` output.
+fn organization_names(json: &str) -> std::collections::HashMap<String, String> {
+    serde_json::from_str::<Vec<BitwardenNamed>>(json)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|org| (org.id, org.name))
+        .collect()
+}
+
+/// The collections RustConn may save to, from `bw list collections` output,
+/// grouped under their organization's name and sorted.
+fn save_locations(
+    collections_json: &str,
+    organizations: &std::collections::HashMap<String, String>,
+) -> SecretResult<Vec<SaveLocation>> {
+    let collections: Vec<BitwardenNamed> = serde_json::from_str(collections_json).map_err(|e| {
+        SecretError::RetrieveFailed(format!(
+            "Failed to parse collections: {} error at line {}, column {}",
+            serde_error_kind(&e),
+            e.line(),
+            e.column()
+        ))
+    })?;
+    let mut locations: Vec<SaveLocation> = collections
+        .into_iter()
+        .filter_map(|collection| {
+            let org_id = collection.organization_id?;
+            let org_name = organizations
+                .get(&org_id)
+                .cloned()
+                .unwrap_or_else(|| org_id.clone());
+            Some(SaveLocation {
+                organization: Some((org_id, org_name)),
+                collection: Some((collection.id, collection.name)),
+            })
+        })
+        .collect();
+    locations.sort_by_cached_key(SaveLocation::label);
+    Ok(locations)
 }
 
 /// `bw`'s output and exit status, without relying on `SIGCHLD`.
@@ -760,10 +839,16 @@ pub struct VaultEntrySummary {
     /// The host of its first login URI, if any: tells apart entries of one
     /// title.
     pub host: Option<String>,
+    /// The name of the organization it belongs to; `None` in the personal
+    /// vault.
+    pub organization: Option<String>,
 }
 
 /// The login entries in `bw list items` output, sorted by title.
-fn entry_summaries(json: &str) -> SecretResult<Vec<VaultEntrySummary>> {
+fn entry_summaries(
+    json: &str,
+    organizations: &std::collections::HashMap<String, String>,
+) -> SecretResult<Vec<VaultEntrySummary>> {
     let items: Vec<BitwardenItem> = serde_json::from_str(json).map_err(|e| {
         SecretError::RetrieveFailed(format!(
             "Failed to parse items: {} error at line {}, column {}",
@@ -783,11 +868,15 @@ fn entry_summaries(json: &str) -> SecretResult<Vec<VaultEntrySummary>> {
                 .filter_map(|u| u.uri.as_deref())
                 .find_map(BitwardenBackend::uri_host)
                 .map(str::to_owned);
+            let organization = item
+                .organization_id
+                .map(|id| organizations.get(&id).cloned().unwrap_or(id));
             Some(VaultEntrySummary {
                 id: item.id,
                 name: item.name,
                 username: login.username.filter(|u| !u.trim().is_empty()),
                 host,
+                organization,
             })
         })
         .collect();
@@ -940,6 +1029,12 @@ struct BitwardenItemTemplate {
     login: BitwardenLoginTemplate,
     #[serde(rename = "folderId", skip_serializing_if = "Option::is_none")]
     folder_id: Option<String>,
+    /// Set to create the item in an organization (with `collection_ids`),
+    /// and kept on an edit so an organization item stays where it is.
+    #[serde(rename = "organizationId", skip_serializing_if = "Option::is_none")]
+    organization_id: Option<String>,
+    #[serde(rename = "collectionIds", skip_serializing_if = "Option::is_none")]
+    collection_ids: Option<Vec<String>>,
 }
 
 /// Bitwarden login template for creation
@@ -1009,6 +1104,7 @@ impl BitwardenBackend {
             session_key: None,
             server_url: None,
             organization_id: None,
+            collection_id: None,
             folder_name: "RustConn".to_string(),
             read_only: false,
             root_search: false,
@@ -1024,6 +1120,7 @@ impl BitwardenBackend {
             session_key: Some(session_key),
             server_url: None,
             organization_id: None,
+            collection_id: None,
             folder_name: "RustConn".to_string(),
             read_only: false,
             root_search: false,
@@ -1085,6 +1182,14 @@ impl BitwardenBackend {
             .with_read_only(settings.bitwarden_read_only)
             .with_root_search(settings.bitwarden_root_search);
         backend.data_dir.clone_from(&settings.bitwarden_data_dir);
+        // Both or neither: an organization item needs a collection.
+        if let (Some(org), Some(collection)) = (
+            settings.bitwarden_organization_id.as_ref(),
+            settings.bitwarden_collection_id.as_ref(),
+        ) {
+            backend.organization_id = Some(org.clone());
+            backend.collection_id = Some(collection.clone());
+        }
         backend
     }
 
@@ -1883,7 +1988,32 @@ impl BitwardenBackend {
     pub async fn list_login_entries(&self) -> SecretResult<Vec<VaultEntrySummary>> {
         let _ = self.sync_if_due().await;
         let output = self.run_command(&["list", "items"]).await?;
-        entry_summaries(&output)
+        entry_summaries(&output, &self.organization_names().await)
+    }
+
+    /// The account's organizations by id, for labelling entries. Empty when
+    /// `bw` cannot list them: the entries are still usable, only unlabelled.
+    async fn organization_names(&self) -> std::collections::HashMap<String, String> {
+        match self.run_command(&["list", "organizations"]).await {
+            Ok(output) => organization_names(&output),
+            Err(e) => {
+                tracing::debug!(error = %e, "Bitwarden: could not list organizations");
+                std::collections::HashMap::new()
+            }
+        }
+    }
+
+    /// Where RustConn can save its entries in this account: the organization
+    /// collections it can reach (the personal vault is always possible and
+    /// not listed).
+    ///
+    /// # Errors
+    /// Returns `SecretError` if the vault is locked or the CLI fails.
+    pub async fn list_save_locations(&self) -> SecretResult<Vec<SaveLocation>> {
+        let _ = self.sync_if_due().await;
+        let organizations = self.organization_names().await;
+        let output = self.run_command(&["list", "collections"]).await?;
+        save_locations(&output, &organizations)
     }
 
     /// The credentials of the entry with Bitwarden id `id`, which the user
@@ -2016,6 +2146,10 @@ impl SecretBackend for BitwardenBackend {
                     }],
                 },
                 folder_id,
+                // An edit keeps the item where it is, even when the profile
+                // now saves elsewhere: moving it would change who sees it.
+                organization_id: existing.organization_id.clone(),
+                collection_ids: existing.collection_ids.clone(),
             };
 
             // Wrap the serialized item in Zeroizing: the JSON buffer holds the
@@ -2071,6 +2205,10 @@ impl SecretBackend for BitwardenBackend {
                     }],
                 },
                 folder_id,
+                // The profile's "Save In": an organization collection, or
+                // the personal vault.
+                organization_id: self.organization_id.clone(),
+                collection_ids: self.collection_id.clone().map(|id| vec![id]),
             };
 
             // Wrap the serialized item in Zeroizing: the JSON buffer holds the
@@ -3373,6 +3511,8 @@ mod debug_tests {
     #[test]
     fn item_template_debug_does_not_leak_password() {
         let template = BitwardenItemTemplate {
+            collection_ids: None,
+            organization_id: None,
             item_type: 1,
             name: "RustConn: web-01".to_string(),
             notes: None,
@@ -4665,7 +4805,7 @@ mod collect_output_tests {
 
 #[cfg(test)]
 mod vault_entry_tests {
-    use super::{entry_credentials, entry_summaries};
+    use super::{entry_credentials, entry_summaries, organization_names, save_locations};
     use secrecy::ExposeSecret;
 
     #[test]
@@ -4678,7 +4818,7 @@ mod vault_entry_tests {
             { "id": "3", "name": "a note", "notes": "text", "login": null },
         ])
         .to_string();
-        let entries = entry_summaries(&json).expect("parsed");
+        let entries = entry_summaries(&json, &std::collections::HashMap::new()).expect("parsed");
         let names: Vec<&str> = entries.iter().map(|e| e.name.as_str()).collect();
         assert_eq!(names, ["Alpha", "web"]);
         assert_eq!(
@@ -4687,6 +4827,109 @@ mod vault_entry_tests {
         );
         assert_eq!(entries[1].username.as_deref(), Some("root"));
         assert_eq!(entries[1].host.as_deref(), Some("web.example.org"));
+    }
+
+    #[test]
+    fn entries_say_which_organization_they_belong_to() {
+        let orgs = organization_names(
+            &serde_json::json!([{ "id": "o1", "name": "Acme", "object": "organization" }])
+                .to_string(),
+        );
+        let json = serde_json::json!([
+            { "id": "1", "name": "mine", "organizationId": null, "login": { "username": "a" } },
+            { "id": "2", "name": "team", "organizationId": "o1", "login": { "username": "b" } },
+            { "id": "3", "name": "other", "organizationId": "o9", "login": { "username": "c" } },
+        ])
+        .to_string();
+        let entries = entry_summaries(&json, &orgs).expect("parsed");
+        let org = |name: &str| {
+            entries
+                .iter()
+                .find(|e| e.name == name)
+                .and_then(|e| e.organization.clone())
+        };
+        assert_eq!(org("mine"), None);
+        assert_eq!(org("team").as_deref(), Some("Acme"));
+        assert_eq!(
+            org("other").as_deref(),
+            Some("o9"),
+            "an unknown organization shows its id"
+        );
+    }
+
+    #[test]
+    fn a_new_entry_goes_to_the_chosen_collection_and_only_then() {
+        use super::{
+            BitwardenBackend, BitwardenItemTemplate, BitwardenLoginTemplate, BitwardenUri,
+        };
+        use crate::config::SecretSettings;
+
+        let template = |backend: &BitwardenBackend| BitwardenItemTemplate {
+            item_type: 1,
+            name: "RustConn: x".to_owned(),
+            notes: None,
+            login: BitwardenLoginTemplate {
+                username: None,
+                password: None,
+                uris: vec![BitwardenUri {
+                    uri: "rustconn://x".to_owned(),
+                    match_type: Some(3),
+                }],
+            },
+            folder_id: None,
+            organization_id: backend.organization_id.clone(),
+            collection_ids: backend.collection_id.clone().map(|id| vec![id]),
+        };
+
+        let personal = BitwardenBackend::new().with_settings_toggles(&SecretSettings::default());
+        let json = serde_json::to_value(template(&personal)).expect("serialized");
+        assert!(json.get("organizationId").is_none());
+        assert!(json.get("collectionIds").is_none());
+
+        let shared_settings = SecretSettings {
+            bitwarden_organization_id: Some("o1".to_owned()),
+            bitwarden_collection_id: Some("c1".to_owned()),
+            ..SecretSettings::default()
+        };
+        let shared = BitwardenBackend::new().with_settings_toggles(&shared_settings);
+        let json = serde_json::to_value(template(&shared)).expect("serialized");
+        assert_eq!(json["organizationId"], "o1");
+        assert_eq!(json["collectionIds"], serde_json::json!(["c1"]));
+
+        // An organization without a collection cannot be saved to: ignored.
+        let half = SecretSettings {
+            bitwarden_organization_id: Some("o1".to_owned()),
+            ..SecretSettings::default()
+        };
+        let backend = BitwardenBackend::new().with_settings_toggles(&half);
+        assert_eq!(backend.organization_id, None);
+    }
+
+    #[test]
+    fn save_locations_are_the_organization_collections_sorted() {
+        let orgs = organization_names(
+            &serde_json::json!([
+                { "id": "o1", "name": "Acme" },
+                { "id": "o2", "name": "Beta" },
+            ])
+            .to_string(),
+        );
+        let collections = serde_json::json!([
+            { "id": "c2", "organizationId": "o2", "name": "Ops" },
+            { "id": "c1", "organizationId": "o1", "name": "Servers" },
+            { "id": "c0", "name": "orphan" },
+        ])
+        .to_string();
+        let locations = save_locations(&collections, &orgs).expect("parsed");
+        let labels: Vec<String> = locations
+            .iter()
+            .filter_map(super::SaveLocation::label)
+            .collect();
+        assert_eq!(labels, ["Acme / Servers", "Beta / Ops"]);
+        assert_eq!(
+            locations[0].collection,
+            Some(("c1".to_owned(), "Servers".to_owned()))
+        );
     }
 
     #[test]
