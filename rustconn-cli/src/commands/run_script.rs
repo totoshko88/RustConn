@@ -461,6 +461,25 @@ impl<'a> Passwords<'a> {
     /// A password that cannot be read is reported and left out, so that host
     /// tries its keys and fails on its own instead of stopping the whole run.
     fn saved(&mut self, connection: &Connection) -> Option<SecretString> {
+        // A password in a backend profile is in an account this run has no
+        // session for; reading the default backend instead could send another
+        // account's password to this host.
+        if let Some(profile) =
+            rustconn_core::secret::resolve_secret_backend(connection, self.groups).and_then(|id| {
+                self.settings
+                    .secrets
+                    .backend_profiles
+                    .iter()
+                    .find(|p| p.id == id)
+            })
+        {
+            eprintln!(
+                "[{}] the saved password is in the credential backend '{}', which \
+                 rustconn-cli cannot use; continuing without it",
+                connection.name, profile.name
+            );
+            return None;
+        }
         if self.runtime.is_none() {
             let runtime = tokio::runtime::Builder::new_current_thread()
                 .enable_all()
