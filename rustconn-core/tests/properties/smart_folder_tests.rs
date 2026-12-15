@@ -48,6 +48,7 @@ fn make_connection(
 ) -> Connection {
     let now = Utc::now();
     Connection {
+        vault_entry: None,
         secret_backend: None,
         secret_backend_off: false,
         id: Uuid::new_v4(),

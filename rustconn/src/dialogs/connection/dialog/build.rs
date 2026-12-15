@@ -69,6 +69,7 @@ impl ConnectionDialog {
         let script_command_entry = basic.script_command_entry.clone();
         let kdbx_override_entry = basic.kdbx_override_entry.clone();
         let secret_backend_picker = basic.secret_backend_picker.clone();
+        let vault_entry_row = basic.vault_entry_row.clone();
         secret_backend_picker.fill(&state.borrow().settings().secrets);
         secret_backend_picker.connect_new_backend(&state);
         {
@@ -854,6 +855,7 @@ impl ConnectionDialog {
             &script_command_entry,
             &kdbx_override_entry,
             &secret_backend_picker,
+            &vault_entry_row,
             &monitoring_combo,
             &recording_toggle,
             &highlight_rules,
@@ -901,6 +903,7 @@ impl ConnectionDialog {
             script_command_entry,
             kdbx_override_entry,
             secret_backend_picker,
+            vault_entry_row,
             script_test_button,
             script_row,
             group_dropdown,

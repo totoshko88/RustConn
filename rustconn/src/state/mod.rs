@@ -1749,6 +1749,43 @@ impl AppState {
                 return Ok(locked);
             }
 
+            // An entry the user chose in the vault is read directly, and only
+            // it: the keys below are RustConn's own entry, which such a
+            // connection does not use.
+            if let Some(entry) = connection.vault_entry.as_ref()
+                && crate::vault_ops::lists_vault_entries(&secret_settings)
+            {
+                return Ok(
+                    match crate::vault_ops::retrieve_vault_entry(&secret_settings, &entry.id) {
+                        Ok(Some(mut creds))
+                            if creds
+                                .password
+                                .as_ref()
+                                .is_some_and(|p| !p.expose_secret().is_empty()) =>
+                        {
+                            // The connection's own username wins, as everywhere.
+                            if connection.username.is_some() {
+                                creds.username.clone_from(&connection.username);
+                            }
+                            CredentialResolutionResult::Resolved(creds)
+                        }
+                        Ok(_) => CredentialResolutionResult::VaultEntryMissing {
+                            connection_name: connection.name.clone(),
+                            lookup_key: entry.name.clone(),
+                        },
+                        Err(e) => {
+                            tracing::warn!(
+                                error = %e,
+                                "[resolve_credentials_blocking] The chosen vault entry could not be read"
+                            );
+                            CredentialResolutionResult::BackendNotConfigured {
+                                required_backend: secret_settings.preferred_backend,
+                            }
+                        }
+                    },
+                );
+            }
+
             let backend_type = select_backend_for_load(&secret_settings);
             let protocol_str = connection
                 .protocol_config

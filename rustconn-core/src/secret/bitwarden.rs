@@ -747,6 +747,74 @@ async fn collect_output(mut child: tokio::process::Child) -> std::io::Result<std
     })
 }
 
+/// A login entry of the vault, as the connection dialog lists it to choose
+/// from. No password: listing never needs one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VaultEntrySummary {
+    /// Bitwarden's item id.
+    pub id: String,
+    /// The entry's title.
+    pub name: String,
+    /// Its login username, if any.
+    pub username: Option<String>,
+    /// The host of its first login URI, if any: tells apart entries of one
+    /// title.
+    pub host: Option<String>,
+}
+
+/// The login entries in `bw list items` output, sorted by title.
+fn entry_summaries(json: &str) -> SecretResult<Vec<VaultEntrySummary>> {
+    let items: Vec<BitwardenItem> = serde_json::from_str(json).map_err(|e| {
+        SecretError::RetrieveFailed(format!(
+            "Failed to parse items: {} error at line {}, column {}",
+            serde_error_kind(&e),
+            e.line(),
+            e.column()
+        ))
+    })?;
+    let mut entries: Vec<VaultEntrySummary> = items
+        .into_iter()
+        .filter_map(|item| {
+            let login = item.login?;
+            let host = login
+                .uris
+                .iter()
+                .flatten()
+                .filter_map(|u| u.uri.as_deref())
+                .find_map(BitwardenBackend::uri_host)
+                .map(str::to_owned);
+            Some(VaultEntrySummary {
+                id: item.id,
+                name: item.name,
+                username: login.username.filter(|u| !u.trim().is_empty()),
+                host,
+            })
+        })
+        .collect();
+    entries.sort_by_cached_key(|e| (e.name.to_lowercase(), e.username.clone()));
+    Ok(entries)
+}
+
+/// The credentials in one `bw get item` output.
+fn entry_credentials(json: &str) -> SecretResult<Option<Credentials>> {
+    let item: BitwardenItem = serde_json::from_str(json).map_err(|e| {
+        SecretError::RetrieveFailed(format!(
+            "Failed to parse item: {} error at line {}, column {}",
+            serde_error_kind(&e),
+            e.line(),
+            e.column()
+        ))
+    })?;
+    // No connection id: only a `domain` custom field counts, never the notes
+    // of an entry RustConn did not write.
+    let domain = BitwardenBackend::item_domain(&item, "");
+    Ok(item.login.map(|login| Credentials {
+        username: login.username.filter(|u| !u.trim().is_empty()),
+        password: login.password,
+        domain,
+    }))
+}
+
 /// One custom field as `bw` returns it (`{"name": …, "value": …, "type": …}`).
 #[derive(Debug, Deserialize)]
 struct BitwardenField {
@@ -1805,6 +1873,32 @@ impl BitwardenBackend {
                 .then(|| item.notes.clone())
                 .flatten()
         })
+    }
+
+    /// Every login entry in the vault, for the connection dialog to choose
+    /// from (see `Connection::vault_entry`).
+    ///
+    /// # Errors
+    /// Returns `SecretError` if the vault is locked or the CLI fails.
+    pub async fn list_login_entries(&self) -> SecretResult<Vec<VaultEntrySummary>> {
+        let _ = self.sync_if_due().await;
+        let output = self.run_command(&["list", "items"]).await?;
+        entry_summaries(&output)
+    }
+
+    /// The credentials of the entry with Bitwarden id `id`, which the user
+    /// chose for a connection. `None` when it no longer exists.
+    ///
+    /// # Errors
+    /// Returns `SecretError` if the vault is locked or the CLI fails.
+    pub async fn retrieve_entry(&self, id: &str) -> SecretResult<Option<Credentials>> {
+        let _ = self.sync_if_due().await;
+        match self.run_command(&["get", "item", id]).await {
+            Ok(output) => entry_credentials(&output),
+            // `bw get item` answers an unknown id with "Not found."
+            Err(e) if e.to_string().contains("Not found") => Ok(None),
+            Err(e) => Err(e),
+        }
     }
 
     /// Finds an item by exact vault entry name (without `RustConn:` prefix)
@@ -4561,5 +4655,62 @@ mod collect_output_tests {
             .expect("output");
         assert!(output.status.success());
         assert!(output.stdout.is_empty());
+    }
+}
+
+#[cfg(test)]
+mod vault_entry_tests {
+    use super::{entry_credentials, entry_summaries};
+    use secrecy::ExposeSecret;
+
+    #[test]
+    fn listing_keeps_logins_only_sorted_by_title_without_passwords() {
+        let json = serde_json::json!([
+            { "id": "2", "name": "web", "login": {
+                "username": "root", "password": "p2",
+                "uris": [{ "uri": "https://web.example.org:8443/x" }] } },
+            { "id": "1", "name": "Alpha", "login": { "username": "", "password": "p1" } },
+            { "id": "3", "name": "a note", "notes": "text", "login": null },
+        ])
+        .to_string();
+        let entries = entry_summaries(&json).expect("parsed");
+        let names: Vec<&str> = entries.iter().map(|e| e.name.as_str()).collect();
+        assert_eq!(names, ["Alpha", "web"]);
+        assert_eq!(
+            entries[0].username, None,
+            "an empty username is no username"
+        );
+        assert_eq!(entries[1].username.as_deref(), Some("root"));
+        assert_eq!(entries[1].host.as_deref(), Some("web.example.org"));
+    }
+
+    #[test]
+    fn an_entry_gives_its_login_and_a_domain_field_but_not_its_notes() {
+        let json = serde_json::json!({
+            "id": "1", "name": "dc01", "notes": "do not use as domain",
+            "login": { "username": "admin", "password": "s3cret" },
+            "fields": [{ "name": "domain", "value": "CORP", "type": 0 }],
+        })
+        .to_string();
+        let creds = entry_credentials(&json).expect("parsed").expect("a login");
+        assert_eq!(creds.username.as_deref(), Some("admin"));
+        assert_eq!(
+            creds
+                .password
+                .as_ref()
+                .map(|p| p.expose_secret().to_owned()),
+            Some("s3cret".to_owned())
+        );
+        assert_eq!(creds.domain.as_deref(), Some("CORP"));
+
+        let notes_only = serde_json::json!({
+            "id": "1", "name": "dc01", "notes": "VPN first",
+            "login": { "username": "admin", "password": "x" },
+        })
+        .to_string();
+        let creds = entry_credentials(&notes_only)
+            .expect("parsed")
+            .expect("a login");
+        assert_eq!(creds.domain, None);
     }
 }

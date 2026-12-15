@@ -82,6 +82,113 @@ fn profile_view(
 }
 
 impl ConnectionDialog {
+    /// The "Vault Entry" row: shown with the password row when the backend
+    /// the connection resolves to lists its entries; "Choose…" opens them.
+    fn wire_vault_entry_row(
+        &self,
+        groups: &Rc<Vec<rustconn_core::models::ConnectionGroup>>,
+        secret_settings: &rustconn_core::config::SecretSettings,
+    ) {
+        let entry_row = self.vault_entry_row.clone();
+        // The settings of the backend the connection would use now.
+        let effective: Rc<dyn Fn() -> rustconn_core::config::SecretSettings> = {
+            let picker = self.secret_backend_picker.clone();
+            let group_dropdown = self.group_dropdown.clone();
+            let groups_data = self.groups_data.clone();
+            let groups = groups.clone();
+            let secret_settings = secret_settings.clone();
+            Rc::new(move || {
+                let group_id = groups_data
+                    .borrow()
+                    .get(group_dropdown.selected() as usize)
+                    .and_then(|(id, _)| *id);
+                profile_view(
+                    &picker,
+                    group_id,
+                    groups.as_slice(),
+                    &secret_settings,
+                    false,
+                    None,
+                    None,
+                    None,
+                )
+                .secret_settings
+            })
+        };
+        let update: Rc<dyn Fn()> = {
+            let entry_row = entry_row.clone();
+            let password_row = self.password_row.clone();
+            let value_row = self.password_entry.clone();
+            let effective = effective.clone();
+            Rc::new(move || {
+                let offered = crate::vault_ops::lists_vault_entries(&effective());
+                let shown = password_row.is_visible();
+                // A vault that does not list entries keeps the password itself.
+                if !offered && entry_row.is_existing() {
+                    entry_row.set(None);
+                }
+                let existing = offered && entry_row.is_existing();
+                entry_row.mode.set_visible(shown && offered);
+                entry_row.row.set_visible(shown && existing);
+                // One or the other: the value RustConn saves, or the entry.
+                value_row.set_visible(shown && !existing);
+            })
+        };
+        update();
+        {
+            let update = update.clone();
+            self.password_row.connect_visible_notify(move |_| update());
+        }
+        {
+            let update = update.clone();
+            self.group_dropdown
+                .connect_selected_notify(move |_| update());
+        }
+        {
+            // Another profile is another account: its entries are others.
+            let update = update.clone();
+            let entry_row = entry_row.clone();
+            adw::prelude::ComboRowExt::connect_selected_notify(
+                &self.secret_backend_picker.row,
+                move |_| {
+                    entry_row.forget_entry();
+                    update();
+                },
+            );
+        }
+        {
+            // An existing entry replaces the value: drop what was typed, so
+            // nothing is saved into RustConn's own entry on the way out.
+            let update = update.clone();
+            let entry_row_c = entry_row.clone();
+            let password_entry = self.password_entry.clone();
+            entry_row.connect_changed(move || {
+                if entry_row_c.is_existing() {
+                    password_entry.set_text("");
+                }
+                update();
+            });
+        }
+
+        let window = self.dialog.clone();
+        let username_entry = self.username_entry.clone();
+        entry_row.choose.clone().connect_clicked(move |_| {
+            let entry_row = entry_row.clone();
+            let username_entry = username_entry.clone();
+            crate::dialogs::vault_entry::present_chooser(&window, effective(), move |picked| {
+                entry_row.choose_entry(rustconn_core::models::VaultEntryRef {
+                    id: picked.id.clone(),
+                    name: picked.name.clone(),
+                });
+                if username_entry.text().trim().is_empty()
+                    && let Some(user) = picked.username.as_deref()
+                {
+                    username_entry.set_text(user);
+                }
+            });
+        });
+    }
+
     /// Updates password row visibility based on password source
     /// Shows for: Vault(1)
     /// Hides for: Prompt(0), Variable(2), Inherit(3), None(4)
@@ -208,6 +315,8 @@ impl ConnectionDialog {
 
         // Clone groups for use in closure
         let groups = Rc::new(groups);
+
+        self.wire_vault_entry_row(&groups, &secret_settings);
 
         let secret_backend_picker = self.secret_backend_picker.clone();
         self.password_load_button.connect_clicked(move |btn| {

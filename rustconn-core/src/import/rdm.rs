@@ -927,6 +927,7 @@ impl RdmImporter {
         let now = chrono::Utc::now();
 
         let connection = Connection {
+            vault_entry: None,
             id: Uuid::new_v4(),
             name: conn.name.clone(),
             description: conn.description.clone(),
