@@ -3352,3 +3352,61 @@ fn dynamic_folder_set_and_remove_persist_and_recording_lists() {
     assert!(ok(&["dynamic-folder", "list"]).contains("No dynamic folders"));
     ok(&["recording", "list"]);
 }
+
+/// The offline paths of `recording import`/`delete`, `codec download-h264` and
+/// `wol`: none of them may reach the network, and a bad input is an error that
+/// names the problem, never a panic.
+#[test]
+fn recording_codec_and_wol_work_offline() {
+    let scratch = TempDir::new().expect("temp dir");
+    let dir = Some(scratch.path());
+    let ok = |args: &[&str]| {
+        let out = run_cli(args, dir);
+        assert!(out.status.success(), "{args:?}: {}", stderr_str(&out));
+        stdout_str(&out)
+    };
+
+    // Import a scriptreplay pair, see it listed, then delete it by name.
+    let data = scratch.path().join("session.data");
+    let timing = scratch.path().join("session.timing");
+    std::fs::write(&data, "Script started\nhello\n").expect("write data file");
+    std::fs::write(&timing, "0.1 6\n0.2 6\n").expect("write timing file");
+    let imported = ok(&[
+        "recording",
+        "import",
+        data.to_str().expect("utf-8 path"),
+        timing.to_str().expect("utf-8 path"),
+    ]);
+    let name = imported
+        .split('\'')
+        .nth(1)
+        .unwrap_or_else(|| panic!("no recording name in: {imported}"))
+        .to_string();
+    assert!(ok(&["recording", "list"]).contains(&name));
+    assert!(ok(&["recording", "delete", &name, "--force"]).contains("Deleted"));
+    let gone = run_cli(&["recording", "delete", &name, "--force"], dir);
+    assert!(
+        !gone.status.success(),
+        "a deleted recording was found again"
+    );
+    assert!(stderr_str(&gone).contains("not found"));
+
+    let missing = run_cli(
+        &["recording", "import", "/nonexistent/a", "/nonexistent/b"],
+        dir,
+    );
+    assert!(!missing.status.success());
+    assert!(!stderr_str(&missing).contains("panicked"));
+
+    // Without the licence flag the download prints what it would do and stops.
+    let notice = ok(&["codec", "download-h264"]);
+    assert!(
+        notice.contains("--accept-cisco-license"),
+        "no licence notice: {notice}"
+    );
+
+    // A malformed address is rejected before anything is sent.
+    let bad = run_cli(&["wol", "not-a-mac"], dir);
+    assert!(!bad.status.success());
+    assert!(!stderr_str(&bad).contains("panicked"));
+}
