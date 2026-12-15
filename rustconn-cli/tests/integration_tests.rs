@@ -3243,3 +3243,112 @@ fn untested_subcommands_answer_on_an_empty_configuration() {
         assert!(!stderr.contains("panicked"), "{args:?} panicked: {stderr}");
     }
 }
+
+/// Round trips through the subcommands that had no test: each step must
+/// succeed, and the state it changes must be visible to the next command.
+#[test]
+fn cluster_template_and_var_round_trip_through_the_cli() {
+    let scratch = TempDir::new().expect("temp dir");
+    let dir = Some(scratch.path());
+    let ok = |args: &[&str]| {
+        let out = run_cli(args, dir);
+        assert!(out.status.success(), "{args:?}: {}", stderr_str(&out));
+        stdout_str(&out)
+    };
+
+    ok(&["var", "set", "region", "eu-west"]);
+    assert!(ok(&["var", "show", "region"]).contains("eu-west"));
+    assert!(ok(&["var", "list"]).contains("region"));
+    ok(&["var", "delete", "region"]);
+    assert!(!run_cli(&["var", "show", "region"], dir).status.success());
+
+    ok(&[
+        "template",
+        "create",
+        "--name",
+        "edge",
+        "--host",
+        "edge.test",
+    ]);
+    assert!(ok(&["template", "list"]).contains("edge"));
+    assert!(ok(&["template", "show", "edge"]).contains("edge.test"));
+    ok(&["template", "delete", "edge"]);
+    assert!(!run_cli(&["template", "show", "edge"], dir).status.success());
+
+    ok(&[
+        "add",
+        "--name",
+        "node1",
+        "--host",
+        "10.0.0.1",
+        "--protocol",
+        "rdp",
+    ]);
+    ok(&[
+        "cluster",
+        "create",
+        "--name",
+        "pool",
+        "--connections",
+        "node1",
+    ]);
+    assert!(ok(&["cluster", "list"]).contains("pool"));
+    assert!(ok(&["cluster", "show", "pool"]).contains("node1"));
+    ok(&["cluster", "delete", "pool"]);
+    assert!(!run_cli(&["cluster", "show", "pool"], dir).status.success());
+}
+
+/// `pin`, `unpin` and `move` change one connection and leave the rest alone.
+#[test]
+fn pin_unpin_and_move_change_a_saved_connection() {
+    let scratch = TempDir::new().expect("temp dir");
+    let dir = Some(scratch.path());
+    let ok = |args: &[&str]| {
+        let out = run_cli(args, dir);
+        assert!(out.status.success(), "{args:?}: {}", stderr_str(&out));
+        stdout_str(&out)
+    };
+
+    ok(&[
+        "add",
+        "--name",
+        "node1",
+        "--host",
+        "10.0.0.1",
+        "--protocol",
+        "rdp",
+    ]);
+    ok(&["pin", "node1"]);
+    ok(&["unpin", "node1"]);
+    ok(&["move", "node1", "--group", "lab"]);
+    assert!(ok(&["list", "--group", "lab"]).contains("node1"));
+
+    for args in [&["pin", "ghost"][..], &["unpin", "ghost"]] {
+        let out = run_cli(args, dir);
+        assert!(!out.status.success(), "{args:?} succeeded");
+        assert!(!stderr_str(&out).contains("panicked"), "{args:?}");
+    }
+}
+
+/// `dynamic-folder` used to panic without a Tokio runtime and never saved what
+/// `set` and `remove` changed; `recording list` has nothing to set up.
+#[test]
+fn dynamic_folder_set_and_remove_persist_and_recording_lists() {
+    let scratch = TempDir::new().expect("temp dir");
+    let dir = Some(scratch.path());
+    let ok = |args: &[&str]| {
+        let out = run_cli(args, dir);
+        assert!(out.status.success(), "{args:?}: {}", stderr_str(&out));
+        stdout_str(&out)
+    };
+
+    assert!(ok(&["dynamic-folder", "list"]).contains("No dynamic folders"));
+    ok(&["group", "create", "--name", "inventory"]);
+    ok(&["dynamic-folder", "set", "inventory", "--script", "true"]);
+    // A second process sees the saved configuration.
+    assert!(ok(&["dynamic-folder", "list"]).contains("inventory"));
+    assert!(ok(&["dynamic-folder", "show", "inventory"]).contains("true"));
+    ok(&["dynamic-folder", "remove", "inventory"]);
+    assert!(ok(&["dynamic-folder", "list"]).contains("No dynamic folders"));
+    ok(&["recording", "list"]);
+}
