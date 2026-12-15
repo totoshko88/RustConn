@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **macOS: the interface language works when started from the Dock or Finder, and a language picked in Settings applies** — on macOS the GNU gettext RustConn links (1.0) takes the message language from `LANG` alone: it ignores `LANGUAGE`, `LC_MESSAGES` and `LC_ALL` whenever `LANG` names a locale. LaunchServices starts an app with `LANG=C.UTF-8` (seen on macOS 27), so a Dock or Finder start was always English; and a language picked in Settings, applied through `LANGUAGE`, never took effect from anywhere. RustConn now replaces a missing or `C` `LANG` with the first of macOS's Preferred Languages (`it-IT` → `it_IT.UTF-8`), and on macOS applies a language picked in Settings through `LANG`. (`rustconn/src/i18n.rs`)
+
 ## [0.27.10] - 2026-12-15
 
 ### Added

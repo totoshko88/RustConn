@@ -108,6 +108,20 @@ rustconn-lock-sys = { path = "../rustconn-lock-sys", version = "0.27.10" }
 # WebKitGTK 6.0 bindings for embedded web browser (Linux only)
 webkit6 = { version = "0.6", optional = true }
 
+# The macOS "Preferred Languages" list, for a start from the Dock or Finder:
+# LaunchServices gives the process no LANG, and the gettext RustConn links reads
+# the message locale from the environment alone (see `i18n::adopt_macos_language`).
+# `NSLocale::preferredLanguages` and `NSArray::firstObject` are safe bindings, so
+# this needs no `-sys` crate. Same version and default-features choice as the
+# two AppKit `-sys` crates, so it adds no new package to the lock file.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-foundation = { version = "0.3", default-features = false, features = [
+    "std",
+    "NSArray",
+    "NSLocale",
+    "NSString",
+] }
+
 [features]
 # SPICE sessions always use an external viewer (virt-viewer/remote-viewer).
 # The native embedded SPICE path was removed in 0.18.0: spice-client 0.2 exposes
