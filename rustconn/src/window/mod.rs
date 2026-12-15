@@ -571,6 +571,9 @@ impl MainWindow {
     /// Presents the window to the user
     pub fn present(&self) {
         self.window.present();
+        // Build the connection editor in the background, so the first Edit
+        // or New Connection opens without building it.
+        crate::dialogs::connection::spare::schedule(&self.state);
     }
 
     /// Returns a reference to the underlying GTK window

@@ -27,6 +27,7 @@ mod protocol_layout;
 mod rdp;
 pub mod serial;
 mod shared_folders;
+pub mod spare;
 mod spice;
 mod ssh;
 mod telnet;

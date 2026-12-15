@@ -14,7 +14,7 @@ use uuid::Uuid;
 
 use super::MainWindow;
 use crate::alert;
-use crate::dialogs::{ConnectionDialog, ImportDialog};
+use crate::dialogs::ImportDialog;
 use crate::i18n::{i18n, i18n_f};
 use crate::sidebar::ConnectionSidebar;
 use crate::state::SharedAppState;
@@ -69,7 +69,7 @@ pub fn show_new_connection_dialog_internal(
     group_id: Option<Uuid>,
     on_created: Option<Rc<dyn Fn()>>,
 ) {
-    let dialog = ConnectionDialog::new(Some(&window.clone().upcast()), state.clone());
+    let dialog = crate::dialogs::connection::spare::take(Some(&window.clone().upcast()), &state);
     dialog.setup_key_file_chooser(Some(&window.clone().upcast()));
 
     // Set available groups
@@ -225,7 +225,7 @@ fn show_new_connection_dialog_internal_prefilled(
     connection: rustconn_core::models::Connection,
     password: Option<secrecy::SecretString>,
 ) {
-    let dialog = ConnectionDialog::new(Some(&window.clone().upcast()), state.clone());
+    let dialog = crate::dialogs::connection::spare::take(Some(&window.clone().upcast()), &state);
     dialog.setup_key_file_chooser(Some(&window.clone().upcast()));
 
     // Set available groups

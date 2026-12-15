@@ -17,7 +17,6 @@ use uuid::Uuid;
 use super::MainWindow;
 use super::edit_group::show_edit_group_dialog;
 use crate::alert;
-use crate::dialogs::ConnectionDialog;
 use crate::embedded_rdp::{EmbeddedRdpWidget, RdpConfig as EmbeddedRdpConfig};
 use crate::i18n::{i18n, i18n_f};
 use crate::sidebar::ConnectionSidebar;
@@ -83,7 +82,7 @@ pub fn edit_connection_by_id(
     };
     drop(state_ref);
 
-    let dialog = ConnectionDialog::new(Some(&window.clone().upcast()), state.clone());
+    let dialog = crate::dialogs::connection::spare::take(Some(&window.clone().upcast()), state);
     dialog.setup_key_file_chooser(Some(&window.clone().upcast()));
 
     // Set available groups

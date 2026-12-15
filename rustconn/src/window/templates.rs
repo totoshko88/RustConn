@@ -11,7 +11,7 @@ use rustconn_core::models::PasswordSource;
 
 use super::MainWindow;
 use crate::alert;
-use crate::dialogs::{ConnectionDialog, TemplateDialog, TemplateManagerDialog};
+use crate::dialogs::{TemplateDialog, TemplateManagerDialog};
 use crate::i18n::{i18n, i18n_f};
 use crate::sidebar::ConnectionSidebar;
 use crate::state::SharedAppState;
@@ -372,7 +372,7 @@ pub fn show_new_connection_from_template(
     // Create connection from template
     let connection = template.apply(None);
 
-    let dialog = ConnectionDialog::new(Some(window), state.clone());
+    let dialog = crate::dialogs::connection::spare::take(Some(window), &state);
     dialog.setup_key_file_chooser(Some(window));
 
     // Set available groups
