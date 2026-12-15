@@ -7,6 +7,10 @@ use crate::cli::SecretCommands;
 use crate::error::CliError;
 #[cfg(feature = "secret-management")]
 use crate::util::{create_config_manager, find_connection};
+#[cfg(feature = "secret-management")]
+use rustconn_core::secret::{
+    CopyOutcome, EntryStore, KdbxMovePlan, copy_then_delete, kdbx_move_plan,
+};
 
 /// Prints a one-line cue on stderr when a `keepassxc-cli` run blocks on a
 /// hardware-key touch.
@@ -472,92 +476,6 @@ pub(super) fn migrate_credentials_after_edit(
              It is still stored under the old one; set it again with 'rustconn-cli secret set'."
         );
     }
-}
-
-/// What an edit does with a KeePass entry, given the database it was in and
-/// the one it now belongs to.
-#[cfg(feature = "secret-management")]
-#[derive(Debug, PartialEq, Eq)]
-enum KdbxMovePlan {
-    /// Same database: rename in place.
-    Rename,
-    /// Another database: copy, then delete the old entry.
-    Copy,
-    /// Another database that cannot be written: the entry stays.
-    KeepOld,
-}
-
-#[cfg(feature = "secret-management")]
-fn kdbx_move_plan(from: &Path, to: &Path, read_only: bool) -> KdbxMovePlan {
-    if from == to {
-        KdbxMovePlan::Rename
-    } else if read_only {
-        KdbxMovePlan::KeepOld
-    } else {
-        KdbxMovePlan::Copy
-    }
-}
-
-/// The three database operations a cross-database move needs, so the order
-/// they run in can be tested without a database.
-#[cfg(feature = "secret-management")]
-trait EntryStore {
-    fn read(&self, db: &Path, name: &str) -> Result<Option<secrecy::SecretString>, String>;
-    fn save(&self, db: &Path, name: &str, password: &secrecy::SecretString) -> Result<(), String>;
-    fn delete(&self, db: &Path, name: &str) -> Result<(), String>;
-    /// Renames `old_name` to `new_name` inside `db`.
-    fn rename(&self, db: &Path, old_name: &str, new_name: &str) -> Result<(), String>;
-}
-
-#[cfg(feature = "secret-management")]
-#[derive(Debug, PartialEq, Eq)]
-enum CopyOutcome {
-    /// Written to the new database and removed from the old one.
-    Moved,
-    /// The old entry had no password: nothing to move.
-    NothingToMove,
-    /// Written, but the old entry could not be removed.
-    CopiedOldKept(String),
-    /// The new database already held a different password: both stay.
-    DifferentKept,
-}
-
-/// Copies `old_name` in `from` to `new_name` in `to`, then deletes the old
-/// entry. The old entry is deleted only once the new one is known to exist, so
-/// a failure at any step leaves the credential readable where it was. An entry
-/// already in `to` is kept; the old one is then deleted only when it holds the
-/// same password, otherwise both stay and [`CopyOutcome::DifferentKept`] says
-/// so. Both lookups are exact: a legacy fallback hit must never stand in for
-/// the entry at the new path.
-///
-/// # Errors
-///
-/// The message of the first step that failed; nothing was deleted by then.
-#[cfg(feature = "secret-management")]
-fn copy_then_delete(
-    store: &dyn EntryStore,
-    from: &Path,
-    to: &Path,
-    old_name: &str,
-    new_name: &str,
-) -> Result<CopyOutcome, String> {
-    use secrecy::ExposeSecret;
-    let Some(password) = store.read(from, old_name)? else {
-        return Ok(CopyOutcome::NothingToMove);
-    };
-    // Reading the target first proves it can be opened with the settings'
-    // unlock factors before anything is written.
-    match store.read(to, new_name)? {
-        None => store.save(to, new_name, &password)?,
-        Some(existing) if existing.expose_secret() != password.expose_secret() => {
-            return Ok(CopyOutcome::DifferentKept);
-        }
-        Some(_) => {}
-    }
-    Ok(match store.delete(from, old_name) {
-        Ok(()) => CopyOutcome::Moved,
-        Err(e) => CopyOutcome::CopiedOldKept(e),
-    })
 }
 
 /// [`EntryStore`] over `keepassxc-cli`, with the global unlock factors.
@@ -2946,13 +2864,11 @@ mod kdbx_copy_tests {
 
     use secrecy::{ExposeSecret, SecretString};
 
-    use super::{
-        CopyOutcome, EntryStore, KdbxEntryMove, KdbxMovePlan, copy_then_delete, kdbx_move_plan,
-        move_each,
-    };
+    use rustconn_core::secret::EntryStore;
+
+    use super::{KdbxEntryMove, move_each};
 
     const OLD: &str = "/vault/old.kdbx";
-    const NEW: &str = "/vault/new.kdbx";
 
     /// An in-memory pair of databases that records every call in order.
     #[derive(Default)]
@@ -3067,104 +2983,6 @@ mod kdbx_copy_tests {
         }
     }
 
-    fn run(fake: &Fake) -> Result<CopyOutcome, String> {
-        copy_then_delete(
-            fake,
-            Path::new(OLD),
-            Path::new(NEW),
-            "A/db (ssh)",
-            "B/db (ssh)",
-        )
-    }
-
-    #[test]
-    fn plan_renames_in_the_same_database_and_copies_across() {
-        let (old, new) = (Path::new(OLD), Path::new(NEW));
-        assert_eq!(kdbx_move_plan(old, old, false), KdbxMovePlan::Rename);
-        assert_eq!(kdbx_move_plan(old, new, false), KdbxMovePlan::Copy);
-    }
-
-    #[test]
-    fn plan_keeps_the_entry_when_a_read_only_database_is_involved() {
-        let (old, new) = (Path::new(OLD), Path::new(NEW));
-        assert_eq!(kdbx_move_plan(old, new, true), KdbxMovePlan::KeepOld);
-        // Same database: the rename itself reports the read-only refusal.
-        assert_eq!(kdbx_move_plan(old, old, true), KdbxMovePlan::Rename);
-    }
-
-    #[test]
-    fn the_old_entry_goes_only_after_the_new_one_is_saved() {
-        let fake = Fake::with(OLD, "A/db (ssh)", "pw");
-        assert_eq!(run(&fake), Ok(CopyOutcome::Moved));
-        assert_eq!(
-            *fake.calls.borrow(),
-            [
-                format!("read {OLD}"),
-                format!("read {NEW}"),
-                format!("save {NEW}"),
-                format!("delete {OLD}")
-            ]
-        );
-        assert_eq!(fake.has(NEW, "B/db (ssh)").as_deref(), Some("pw"));
-        assert_eq!(fake.has(OLD, "A/db (ssh)"), None);
-    }
-
-    #[test]
-    fn a_failed_save_deletes_nothing() {
-        let mut fake = Fake::with(OLD, "A/db (ssh)", "pw");
-        fake.fail_save = true;
-        assert_eq!(run(&fake), Err("disk full".to_string()));
-        assert_eq!(fake.has(OLD, "A/db (ssh)").as_deref(), Some("pw"));
-        assert!(!fake.calls.borrow().iter().any(|c| c.starts_with("delete")));
-    }
-
-    #[test]
-    fn a_target_that_cannot_be_opened_is_not_written_and_keeps_the_old_entry() {
-        let mut fake = Fake::with(OLD, "A/db (ssh)", "pw");
-        fake.fail_read_on = Some(NEW);
-        assert_eq!(run(&fake), Err("cannot unlock".to_string()));
-        assert_eq!(fake.has(OLD, "A/db (ssh)").as_deref(), Some("pw"));
-        assert!(!fake.calls.borrow().iter().any(|c| c.starts_with("save")));
-    }
-
-    #[test]
-    fn the_same_password_already_in_the_new_database_lets_the_old_entry_go() {
-        let fake = Fake::with(OLD, "A/db (ssh)", "pw");
-        fake.entries
-            .borrow_mut()
-            .push((NEW.into(), "B/db (ssh)".into(), "pw".into()));
-        assert_eq!(run(&fake), Ok(CopyOutcome::Moved));
-        assert_eq!(fake.has(NEW, "B/db (ssh)").as_deref(), Some("pw"));
-        assert_eq!(fake.has(OLD, "A/db (ssh)"), None);
-        assert!(!fake.calls.borrow().iter().any(|c| c.starts_with("save")));
-    }
-
-    #[test]
-    fn a_different_password_in_the_new_database_keeps_both_entries() {
-        let fake = Fake::with(OLD, "A/db (ssh)", "old");
-        fake.entries
-            .borrow_mut()
-            .push((NEW.into(), "B/db (ssh)".into(), "other".into()));
-        assert_eq!(run(&fake), Ok(CopyOutcome::DifferentKept));
-        assert_eq!(fake.has(NEW, "B/db (ssh)").as_deref(), Some("other"));
-        assert_eq!(fake.has(OLD, "A/db (ssh)").as_deref(), Some("old"));
-        assert!(!fake.calls.borrow().iter().any(|c| c.starts_with("delete")));
-    }
-
-    #[test]
-    fn a_legacy_entry_in_the_target_is_not_the_entry_at_the_new_path() {
-        // The real reader is exact; the fake models a database whose only
-        // match is a legacy name, which an exact read does not see.
-        let fake = Fake::with(OLD, "A/db (ssh)", "pw");
-        fake.entries
-            .borrow_mut()
-            .push((NEW.into(), "B/db".into(), "someone else's".into()));
-        assert_eq!(run(&fake), Ok(CopyOutcome::Moved));
-        assert_eq!(fake.has(NEW, "B/db (ssh)").as_deref(), Some("pw"));
-        assert_eq!(fake.has(NEW, "B/db").as_deref(), Some("someone else's"));
-        assert_eq!(fake.has(OLD, "A/db (ssh)"), None);
-    }
-
     #[test]
     fn credentials_are_the_same_only_when_every_field_matches() {
         use rustconn_core::models::Credentials;
@@ -3181,22 +2999,6 @@ mod kdbx_copy_tests {
             &a,
             &Credentials::with_password("v", "pw")
         ));
-    }
-
-    #[test]
-    fn an_entry_that_was_never_stored_moves_nothing() {
-        let fake = Fake::default();
-        assert_eq!(run(&fake), Ok(CopyOutcome::NothingToMove));
-        assert_eq!(*fake.calls.borrow(), [format!("read {OLD}")]);
-    }
-
-    #[test]
-    fn a_failed_delete_leaves_both_copies_and_says_so() {
-        let mut fake = Fake::with(OLD, "A/db (ssh)", "pw");
-        fake.fail_delete = true;
-        assert_eq!(run(&fake), Ok(CopyOutcome::CopiedOldKept("locked".into())));
-        assert_eq!(fake.has(NEW, "B/db (ssh)").as_deref(), Some("pw"));
-        assert_eq!(fake.has(OLD, "A/db (ssh)").as_deref(), Some("pw"));
     }
 
     #[test]

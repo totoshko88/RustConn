@@ -22,6 +22,7 @@ pub mod hierarchy;
 mod kdbx;
 mod kdbx_backend;
 mod kdbx_keyring;
+mod kdbx_move;
 pub mod keyring;
 #[cfg(all(feature = "system-keyring", not(target_os = "macos")))]
 mod libsecret;
@@ -101,6 +102,7 @@ pub use vault_identity::{VaultIdentity, merge_vault_identity, sanitize_domain, s
 // own credentials. `PassphraseStrength::TooShort` tells the UI everything it
 // needs. Reach for the constant under `passphrase_strength::` if a caller ever
 // genuinely needs the number.
+pub use kdbx_move::{CopyOutcome, EntryStore, KdbxMovePlan, copy_then_delete, kdbx_move_plan};
 pub use passphrase_strength::{PassphraseStrength, assess_passphrase};
 pub use plan::{
     VaultKeyMigration, plan_vault_key_migration, select_backend_for_load, vault_key_changed_by_edit,
