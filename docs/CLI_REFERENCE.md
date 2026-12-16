@@ -416,7 +416,7 @@ Zero Trust provider flags:
 echo "s3cret" | rustconn-cli add -n "Prod" -H prod.example.com -u admin --password-stdin
 ```
 
-The connection's password source is set to `Vault`, so a later connect reads the credential back. This flag requires a build with the `secret-management` feature (the `full`/`desktop-integration` feature sets enable it); without it the command fails and names the feature rather than dropping the password. To set or change a password on an existing connection, use [`secret set`](#secret--manage-secret-backends).
+The connection's password source is set to `Vault`, so a later connect reads the credential back. This flag requires a build with the `secret-management` feature (the `full`/`desktop-integration` feature sets enable it); without it the command fails and names the feature rather than dropping the password. With the Bitwarden backend, export `BW_SESSION` first (see [Bitwarden: unlock in the shell first](#bitwarden-unlock-in-the-shell-first)). To set or change a password on an existing connection, use [`secret set`](#secret--manage-secret-backends).
 
 #### Bulk add from a file
 
@@ -1168,6 +1168,26 @@ Backend aliases:
 | Portable encrypted file | `portable`, `portable-file` |
 
 > **Security note:** Prefer `--password-stdin` (pipe the password via stdin) or the interactive password prompt (omit both flags) over `--password`, which is deprecated because the value is visible in process listings (`/proc/cmdline`).
+
+#### Bitwarden: unlock in the shell first
+
+The CLI does not unlock a Bitwarden vault. Unlocking in Settings → Secrets
+applies to the running GUI only, and the master password saved there is not
+used by `rustconn-cli`. Every command that reads or writes a Bitwarden secret
+(`secret get/set/delete`, `add --password-stdin`) passes the session key in
+`BW_SESSION` to the `bw` it starts, so export it in the same shell:
+
+```bash
+export BW_SESSION="$(bw unlock --raw)"   # prompts for the master password
+printf '%s\n' "$PASSWORD" | rustconn-cli add -n "Prod" -H prod.example.com -u admin --password-stdin
+rustconn-cli secret get "Prod"
+bw lock                                  # when done; the key stops working
+```
+
+Without it the command fails with `Bitwarden vault is locked. Please unlock
+with 'bw unlock'` and nothing is stored. The key is a secret: it travels in the
+child's environment, never on its command line, and is readable by the same
+user and root. Do not put it in shell history or a script; `bw lock` revokes it.
 
 #### Portable encrypted file
 
