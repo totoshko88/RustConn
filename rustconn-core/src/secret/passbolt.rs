@@ -29,6 +29,7 @@ use serde::Deserialize;
 use tokio::process::Command;
 
 use super::backend::SecretBackend;
+use super::entries::VaultEntrySummary;
 
 /// Environment variable go-passbolt-cli reads `userPassword` from.
 const USER_PASSWORD_ENV: &str = "USERPASSWORD";
@@ -74,9 +75,9 @@ struct PassboltResource {
     #[serde(alias = "Name")]
     name: String,
     #[serde(rename = "username", alias = "Username", default)]
-    _username: Option<String>,
+    username: Option<String>,
     #[serde(rename = "uri", alias = "URI", default)]
-    _uri: Option<String>,
+    uri: Option<String>,
 }
 
 /// Passbolt resource detail (from `get resource`)
@@ -465,6 +466,26 @@ impl PassboltBackend {
         })
     }
 
+    /// Every resource this user can read, as entries to choose from. The
+    /// listing carries name, username and URI, never a password.
+    async fn list_resources(&self) -> SecretResult<Vec<VaultEntrySummary>> {
+        let output = self.run_command(&["list", "resource"]).await?;
+        resource_summaries(&output)
+    }
+
+    /// The credentials of resource `id`; `None` when it no longer exists.
+    async fn resource_credentials(&self, id: &str) -> SecretResult<Option<Credentials>> {
+        match self.get_resource_detail(id).await {
+            Ok(detail) => Ok(Some(Credentials {
+                username: detail.username.filter(|u| !u.trim().is_empty()),
+                password: detail.password,
+                domain: None,
+            })),
+            Err(e) if e.to_string().to_lowercase().contains("not found") => Ok(None),
+            Err(e) => Err(e),
+        }
+    }
+
     /// Checks if the CLI is configured and can connect
     pub async fn is_configured(&self) -> bool {
         // Try listing users as a connectivity check
@@ -515,8 +536,42 @@ impl Default for PassboltBackend {
     }
 }
 
+/// The resources in `passbolt list resource --json` output, sorted by name.
+fn resource_summaries(json: &str) -> SecretResult<Vec<VaultEntrySummary>> {
+    let resources: Vec<PassboltResource> = serde_json::from_str(json).map_err(|e| {
+        SecretError::RetrieveFailed(format!(
+            "Failed to parse resources: {} error at line {}, column {}",
+            serde_error_kind(&e),
+            e.line(),
+            e.column()
+        ))
+    })?;
+    let mut entries: Vec<VaultEntrySummary> = resources
+        .into_iter()
+        .map(|r| {
+            VaultEntrySummary::new(r.id, r.name)
+                .with_username(r.username)
+                .with_url(r.uri)
+        })
+        .collect();
+    super::entries::sort_entries(&mut entries);
+    Ok(entries)
+}
+
 #[async_trait]
 impl SecretBackend for PassboltBackend {
+    fn lists_entries(&self) -> bool {
+        true
+    }
+
+    async fn list_login_entries(&self) -> SecretResult<Vec<VaultEntrySummary>> {
+        self.list_resources().await
+    }
+
+    async fn retrieve_entry(&self, id: &str) -> SecretResult<Option<Credentials>> {
+        self.resource_credentials(id).await
+    }
+
     async fn store(&self, connection_id: &str, credentials: &Credentials) -> SecretResult<()> {
         self.ensure_writable()?;
         if !self.is_configured().await {
@@ -1223,5 +1278,21 @@ mod root_search_tests {
         let both = resources(&["web.example.com", "RustConn: rustconn/web"]);
         let got = PassboltBackend::pick_resource(both, "rustconn/web", &["web.example.com"], true);
         assert_eq!(got.unwrap().id, "r1");
+    }
+}
+
+#[cfg(test)]
+mod entry_tests {
+    use super::*;
+
+    #[test]
+    fn resource_listing_gives_username_and_uri() {
+        let json = r#"[{"ID":"r1","Name":"pve","Username":"root@pam","URI":"https://pve:8006"},
+            {"ID":"r2","Name":"bare","Username":"","URI":""}]"#;
+        let entries = resource_summaries(json).expect("parsed");
+        assert_eq!(entries[0].name, "bare");
+        assert_eq!(entries[0].username, None);
+        assert_eq!(entries[1].username.as_deref(), Some("root@pam"));
+        assert_eq!(entries[1].host.as_deref(), Some("pve"));
     }
 }
