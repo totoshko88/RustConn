@@ -355,7 +355,8 @@ impl ConfigManager {
             return Ok(());
         }
 
-        if !self.config_dir.exists() {
+        let created = !self.config_dir.exists();
+        if created {
             fs::create_dir_all(&self.config_dir).map_err(|e| {
                 ConfigError::Write(format!(
                     "Failed to create config directory {}: {}",
@@ -365,9 +366,12 @@ impl ConfigManager {
             })?;
         }
 
-        // Restrict directory permissions to owner-only (0700)
+        // Restrict directory permissions to owner-only (0700), but only on a
+        // directory RustConn made or one that already holds its `config.toml`:
+        // `--config-dir` can name any folder of the user's, which is not ours
+        // to chmod.
         #[cfg(unix)]
-        {
+        if created || self.config_dir.join(CONFIG_FILE).is_file() {
             use std::os::unix::fs::PermissionsExt;
             fs::set_permissions(&self.config_dir, fs::Permissions::from_mode(0o700)).map_err(
                 |e| {
@@ -1966,6 +1970,33 @@ mod tests {
         // Loading must not rewrite or remove anything on disk.
         assert_eq!(fs::read(&conns_file).unwrap(), before.0);
         assert_eq!(fs::read(&groups_file).unwrap(), before.1);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn ensure_config_dir_leaves_a_foreign_directory_alone() {
+        use std::os::unix::fs::PermissionsExt;
+        let temp = TempDir::new().unwrap();
+        let foreign = temp.path().join("shared");
+        fs::create_dir(&foreign).unwrap();
+        fs::set_permissions(&foreign, fs::Permissions::from_mode(0o755)).unwrap();
+        ConfigManager::with_config_dir(foreign.clone())
+            .ensure_config_dir()
+            .unwrap();
+        let mode = |p: &std::path::Path| fs::metadata(p).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode(&foreign), 0o755);
+
+        let fresh = temp.path().join("fresh");
+        ConfigManager::with_config_dir(fresh.clone())
+            .ensure_config_dir()
+            .unwrap();
+        assert_eq!(mode(&fresh), 0o700);
+
+        fs::write(foreign.join("config.toml"), "").unwrap();
+        ConfigManager::with_config_dir(foreign.clone())
+            .ensure_config_dir()
+            .unwrap();
+        assert_eq!(mode(&foreign), 0o700);
     }
 
     #[test]
