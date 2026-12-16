@@ -190,7 +190,13 @@ mod unix {
     ) -> Result<UdpSocket, PrivBindError> {
         reap(child);
         stream.set_nonblocking(false)?;
-        stream.set_read_timeout(Some(READ_TIMEOUT))?;
+        // The helper sends and exits at once, so its end is often already closed
+        // here. macOS then refuses `SO_RCVTIMEO` with EINVAL. The timeout only
+        // guards a silent peer, and a closed one never blocks the read: the
+        // queued descriptor or EOF returns immediately. Best effort.
+        if let Err(error) = stream.set_read_timeout(Some(READ_TIMEOUT)) {
+            tracing::debug!(%error, "could not set the read timeout on the helper socket");
+        }
         receive_fd(stream, addr)
     }
 
