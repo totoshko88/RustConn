@@ -940,7 +940,7 @@ pub fn rename_vault_credential(
 }
 
 pub use rustconn_core::secret::{
-    CredentialTransferItem, plan_credential_transfer, plan_vault_key_migration,
+    CredentialTransferItem, import_store_key, plan_credential_transfer, plan_vault_key_migration,
     select_backend_for_load, vault_key_changed_by_edit,
 };
 
@@ -2890,6 +2890,47 @@ fn lookup_identity<'a>(
     }
 }
 
+/// Reads a connection's credentials for the editor's load and test buttons
+/// the way a connect does: under `current_key`, then under `legacy_key`.
+///
+/// A connect has always tried the legacy flat key second, but the buttons read
+/// only the current one, so a password a connect found was reported missing.
+/// Import used to write that flat key. An entry with an empty password
+/// is no hit, as for a connect; an error on the current key is returned
+/// without trying the legacy one, as a connect reports it too.
+///
+/// # Errors
+/// Returns the backend's error as [`dispatch_vault_op`] does.
+pub fn retrieve_with_legacy_key(
+    secret_settings: &rustconn_core::config::SecretSettings,
+    current_key: &str,
+    legacy_key: &str,
+    name: &str,
+    host: &str,
+) -> Result<Option<rustconn_core::models::Credentials>, String> {
+    use secrecy::ExposeSecret;
+
+    let mut keys = vec![current_key];
+    if legacy_key != current_key {
+        keys.push(legacy_key);
+    }
+    let mut last = Ok(None);
+    for key in keys {
+        let found = dispatch_vault_op(secret_settings, key, VaultOp::RetrieveFor { name, host })?;
+        let has_password = found
+            .as_ref()
+            .and_then(|creds| creds.password.as_ref())
+            .is_some_and(|password| !password.expose_secret().is_empty());
+        if has_password {
+            return Ok(found);
+        }
+        if last.as_ref().is_ok_and(Option::is_none) {
+            last = Ok(found);
+        }
+    }
+    last
+}
+
 /// Dispatches a single vault operation to the configured non-KeePass backend.
 ///
 /// This helper eliminates the repeated `match backend_type` blocks that were
@@ -3606,7 +3647,7 @@ pub fn run_credential_transfer(
 /// feature uses — so the secret goes where retrieval will find it.
 ///
 /// Each entry is `(destination_key, credentials)` where `destination_key` is the
-/// lookup key the resolver reads (`"{name} ({protocol})"`). Runs on a dedicated
+/// key from [`import_store_key`]. Runs on a dedicated
 /// runtime via [`crate::async_utils::with_runtime`], which is the deadlock-safe
 /// pattern the old sync path was working around: it never touches the GTK/GLib
 /// main loop. Returns `(stored, total)`.

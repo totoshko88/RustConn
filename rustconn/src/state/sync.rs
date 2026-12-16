@@ -988,9 +988,11 @@ impl AppState {
         // background task with a progress banner. Storing here used to freeze the
         // UI for the whole batch with no feedback, after an earlier W4 fix had
         // already moved it off the keyring onto the backend-aware `TransferPort`.
+        let backend = self.settings().secrets.preferred_backend;
+        let groups = self.connection_manager.list_groups_owned();
         for (conn_id, creds) in &result.credentials {
-            // Build the lookup key in the same "{name} ({protocol})" format
-            // the resolver uses for retrieval.
+            // The key saving from the editor writes for this connection, in
+            // its final group, so the editor's load button and a connect find it.
             let Some(conn) = self.connection_manager.get_connection(*conn_id) else {
                 tracing::warn!(
                     connection_id = %conn_id,
@@ -998,10 +1000,10 @@ impl AppState {
                 );
                 continue;
             };
-            let protocol = conn.protocol_config.protocol_type();
-            let name =
-                rustconn_core::import::sanitize_imported_value(&conn.name.trim().replace('/', "-"));
-            let lookup_key = format!("{} ({})", name, protocol.as_str().to_lowercase());
+            let Some(lookup_key) = crate::vault_ops::import_store_key(&groups, conn, backend)
+            else {
+                continue;
+            };
             credential_entries.push((lookup_key, creds.clone()));
         }
 

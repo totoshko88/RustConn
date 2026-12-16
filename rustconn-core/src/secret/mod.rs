@@ -127,7 +127,9 @@ pub use store_key::{
     vault_keys_for_connection,
 };
 pub use touch::{TouchObserver, set_touch_observer};
-pub use transfer_plan::{CredentialTransferItem, CredentialTransferPlan, plan_credential_transfer};
+pub use transfer_plan::{
+    CredentialTransferItem, CredentialTransferPlan, import_store_key, plan_credential_transfer,
+};
 pub use verification::{
     CredentialStatus, CredentialVerificationManager, DialogPreFillData, VerifiedCredentials,
 };

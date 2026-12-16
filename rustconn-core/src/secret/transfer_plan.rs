@@ -181,6 +181,29 @@ fn find_destination_collisions(items: &[CredentialTransferItem]) -> Vec<Vec<Stri
     collisions
 }
 
+/// The key a connection's credential is written under in `backend_type`: the
+/// one saving from the connection editor writes, and so the one its load button
+/// and a connect read first.
+///
+/// Import stores under this key. It used to store under the flat
+/// `{name} ({protocol})`, a key the editor never reads and a connect reads only
+/// as a legacy fallback on the keyrings (and never on the other backends).
+#[must_use]
+pub fn import_store_key(
+    groups: &[ConnectionGroup],
+    connection: &Connection,
+    backend_type: SecretBackendType,
+) -> Option<String> {
+    let protocol = connection
+        .protocol_config
+        .protocol_type()
+        .as_str()
+        .to_lowercase();
+    transfer_keys_for_connection(groups, connection, &protocol, backend_type)
+        .into_iter()
+        .next()
+}
+
 /// Keys a connection's credential can live under in `backend_type`, current
 /// format first.
 fn transfer_keys_for_connection(
@@ -239,6 +262,33 @@ mod tests {
         conn.group_id = group_id;
         conn.password_source = PasswordSource::Vault;
         conn
+    }
+
+    #[test]
+    fn import_stores_where_the_editor_and_a_connect_read() {
+        let group = ConnectionGroup::new("Prod".to_string());
+        let conn = vault_connection("web", Some(group.id));
+        let groups = std::slice::from_ref(&group);
+
+        for backend in [
+            SecretBackendType::LibSecret,
+            SecretBackendType::MacOsKeychain,
+            SecretBackendType::Bitwarden,
+            SecretBackendType::EncryptedFile,
+            SecretBackendType::KdbxFile,
+        ] {
+            assert_eq!(
+                import_store_key(groups, &conn, backend),
+                transfer_keys_for_connection(groups, &conn, "ssh", backend)
+                    .into_iter()
+                    .next(),
+                "{backend:?}"
+            );
+        }
+        assert_eq!(
+            import_store_key(groups, &conn, SecretBackendType::LibSecret).as_deref(),
+            Some("RustConn/Prod/web (ssh)")
+        );
     }
 
     #[test]

@@ -240,7 +240,7 @@ impl ConnectionDialog {
             // get wrong: it passed `None` for an ungrouped connection, and `None`
             // asks for the flat pre-0.19.18 key instead (issue #316). Bitwarden and
             // the rest use "rustconn/{name}".
-            let flat_lookup_key = {
+            let (flat_lookup_key, legacy_lookup_key) = {
                 let backend_type =
                     crate::state::select_backend_for_load(&secret_settings);
                 let selected_group_idx = group_dropdown.selected() as usize;
@@ -251,13 +251,24 @@ impl ConnectionDialog {
                     None
                 };
                 drop(groups_data_ref);
-                crate::state::generate_store_key_for_connection(
-                    &conn_name,
-                    &conn_host,
-                    protocol_suffix,
-                    backend_type,
-                    group_id,
-                    &groups,
+                (
+                    crate::state::generate_store_key_for_connection(
+                        &conn_name,
+                        &conn_host,
+                        protocol_suffix,
+                        backend_type,
+                        group_id,
+                        &groups,
+                    ),
+                    // Where import stored passwords until this was fixed,
+                    // and keyring entries from before 0.19.18. A connect reads
+                    // it second, so these buttons do too.
+                    crate::state::generate_store_key(
+                        &conn_name,
+                        &conn_host,
+                        protocol_suffix,
+                        backend_type,
+                    ),
                 )
             };
 
@@ -329,6 +340,7 @@ impl ConnectionDialog {
                     let kdbx_root_search = secret_settings.kdbx_root_search;
                     let lookup_key = lookup_key.clone();
                     let flat_lookup_key = flat_lookup_key.clone();
+                    let legacy_lookup_key = legacy_lookup_key.clone();
                     let conn_name = conn_name.clone();
                     let conn_host = conn_host.clone();
 
@@ -435,13 +447,12 @@ impl ConnectionDialog {
                         let domain_entry = domain_entry.clone();
                         spawn_blocking_with_callback(
                             move || {
-                                crate::state::dispatch_vault_op(
+                                crate::state::retrieve_with_legacy_key(
                                     &secret_settings,
                                     &flat_lookup_key,
-                                    crate::state::VaultOp::RetrieveFor {
-                                        name: &conn_name,
-                                        host: &conn_host,
-                                    },
+                                    &legacy_lookup_key,
+                                    &conn_name,
+                                    &conn_host,
                                 )
                             },
                             move |result: Result<
@@ -633,7 +644,7 @@ impl ConnectionDialog {
             // Same key as the 📂 load button above, and the same issue #316 fix:
             // an ungrouped connection is `RustConn/{name} ({protocol})`, not the
             // bare legacy key its `None` group path used to ask for.
-            let flat_lookup_key = {
+            let (flat_lookup_key, legacy_lookup_key) = {
                 let backend_type = crate::state::select_backend_for_load(&secret_settings);
                 let selected_group_idx = group_dropdown.selected() as usize;
                 let groups_data_ref = groups_data.borrow();
@@ -643,13 +654,24 @@ impl ConnectionDialog {
                     None
                 };
                 drop(groups_data_ref);
-                crate::state::generate_store_key_for_connection(
-                    &conn_name,
-                    &conn_host,
-                    protocol_suffix,
-                    backend_type,
-                    group_id,
-                    &groups,
+                (
+                    crate::state::generate_store_key_for_connection(
+                        &conn_name,
+                        &conn_host,
+                        protocol_suffix,
+                        backend_type,
+                        group_id,
+                        &groups,
+                    ),
+                    // Where import stored passwords until this was fixed,
+                    // and keyring entries from before 0.19.18. A connect reads
+                    // it second, so these buttons do too.
+                    crate::state::generate_store_key(
+                        &conn_name,
+                        &conn_host,
+                        protocol_suffix,
+                        backend_type,
+                    ),
                 )
             };
 
@@ -754,13 +776,12 @@ impl ConnectionDialog {
                 let secret_settings = secret_settings.clone();
                 spawn_blocking_with_callback(
                     move || {
-                        crate::state::dispatch_vault_op(
+                        crate::state::retrieve_with_legacy_key(
                             &secret_settings,
                             &flat_lookup_key,
-                            crate::state::VaultOp::RetrieveFor {
-                                name: &conn_name,
-                                host: &conn_host,
-                            },
+                            &legacy_lookup_key,
+                            &conn_name,
+                            &conn_host,
                         )
                     },
                     move |result: Result<
