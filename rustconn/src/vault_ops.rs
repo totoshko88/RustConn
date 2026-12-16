@@ -1299,6 +1299,16 @@ fn same_stored_credentials(
     a.username == b.username && a.domain == b.domain && a.expose_password() == b.expose_password()
 }
 
+/// The members of `old_keys` that appear in the key list of any other
+/// connection, which therefore must not be deleted after a move.
+fn keys_used_by_others(old_keys: &[String], others: &[Vec<String>]) -> Vec<String> {
+    old_keys
+        .iter()
+        .filter(|key| others.iter().any(|keys| keys.contains(key)))
+        .cloned()
+        .collect()
+}
+
 /// Migrates keyring connection entries whose key embeds a renamed group path.
 ///
 /// The `SecretBackend` trait has no rename, so each entry is moved by
@@ -1315,7 +1325,7 @@ fn migrate_keyring_entries_on_group_change(
     let affected_group_ids =
         rustconn_core::models::collect_descendant_group_ids(changed_group_id, new_groups);
 
-    let mut moves: Vec<(Vec<String>, String, bool)> = Vec::new();
+    let mut moves: Vec<(Vec<String>, String, Vec<String>)> = Vec::new();
     let mut moved_ids: Vec<uuid::Uuid> = Vec::new();
     for conn in connections {
         if conn.password_source != rustconn_core::models::PasswordSource::Vault {
@@ -1337,27 +1347,30 @@ fn migrate_keyring_entries_on_group_change(
         if old_keys.first() == Some(&new_key) {
             continue;
         }
-        // Another vault connection that resolves to the old key needs it: the
+        // Another vault connection that resolves to an old key needs it: the
         // flat `rustconn/{name}` shape carries no group, so same-named
-        // connections share one entry, and deleting it would strand them.
-        let old_key_in_use = old_keys.first().is_some_and(|primary| {
-            connections.iter().any(|other| {
+        // connections share one entry, and deleting it would strand them. Every
+        // key the other connection reads counts, its legacy keys included.
+        let other_keys: Vec<Vec<String>> = connections
+            .iter()
+            .filter(|other| {
                 other.id != conn.id
                     && other.password_source == rustconn_core::models::PasswordSource::Vault
-                    && vault_keys_for_connection(
-                        new_groups,
-                        other,
-                        &other
-                            .protocol_config
-                            .protocol_type()
-                            .as_str()
-                            .to_lowercase(),
-                        backend_type,
-                    )
-                    .first()
-                        == Some(primary)
             })
-        });
+            .map(|other| {
+                vault_keys_for_connection(
+                    new_groups,
+                    other,
+                    &other
+                        .protocol_config
+                        .protocol_type()
+                        .as_str()
+                        .to_lowercase(),
+                    backend_type,
+                )
+            })
+            .collect();
+        let old_key_in_use = keys_used_by_others(&old_keys, &other_keys);
         moves.push((old_keys, new_key, old_key_in_use));
         moved_ids.push(conn.id);
     }
@@ -1423,7 +1436,7 @@ fn migrate_keyring_entries_on_group_change(
                             break;
                         }
                     }
-                    if !old_key_in_use {
+                    if !old_key_in_use.contains(old_key) {
                         let _ = dispatch_vault_op(&secret_settings, old_key, VaultOp::Delete);
                     }
                     break;
@@ -4319,6 +4332,18 @@ mod tests {
         let mut conn = ssh_connection(name, group_id);
         conn.password_source = rustconn_core::models::PasswordSource::Vault;
         conn
+    }
+
+    #[test]
+    fn an_old_key_is_in_use_when_any_key_of_another_connection_matches() {
+        let old = vec!["rustconn/web".to_string(), "rustconn/legacy".to_string()];
+        let others = vec![vec![
+            "rustconn/db".to_string(),
+            "rustconn/legacy".to_string(),
+        ]];
+        assert_eq!(keys_used_by_others(&old, &others), vec!["rustconn/legacy"]);
+        assert!(keys_used_by_others(&old, &[]).is_empty());
+        assert!(keys_used_by_others(&old, &[vec!["rustconn/x".to_string()]]).is_empty());
     }
 
     // ── Trash guard: a live twin keeps the shared entry ──────────────
