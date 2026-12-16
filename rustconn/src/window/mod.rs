@@ -702,6 +702,8 @@ impl MainWindow {
     fn register_app_icon() {
         if let Some(display) = gtk4::gdk::Display::default() {
             let icon_theme = gtk4::IconTheme::for_display(&display);
+            // Font Awesome Free, from the resource compiled into the binary.
+            crate::fontawesome::register(&icon_theme);
 
             // Add multiple icon search paths for different installation scenarios
             // 1. Development path (cargo run)
