@@ -1,4 +1,5 @@
-//! The Font Awesome Free icons RustConn bundles.
+//! The Font Awesome Free icons RustConn bundles: the brands set only, the
+//! logos of operating systems, clouds and vendors that no icon theme has.
 //!
 //! `build.rs` compiles `assets/fontawesome/<style>/<name>.svg` into a GResource
 //! that the binary embeds, each icon as `fa-<style>-<name>-symbolic` in the
@@ -28,7 +29,7 @@ const INDEX: &str = include_str!("../assets/fontawesome/index.tsv");
 /// One bundled icon.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Icon {
-    /// `solid`, `regular` or `brands`.
+    /// The Font Awesome style; only `brands` is bundled.
     pub style: &'static str,
     /// Font Awesome's name, such as `server`.
     pub name: &'static str,
@@ -46,7 +47,7 @@ impl Icon {
     }
 }
 
-/// Every bundled icon, in index order (solid, regular, brands; by name).
+/// Every bundled icon, in index order (by name).
 pub fn icons() -> &'static [Icon] {
     static ICONS: OnceLock<Vec<Icon>> = OnceLock::new();
     ICONS.get_or_init(|| {
@@ -105,7 +106,8 @@ mod tests {
     fn every_indexed_icon_has_its_svg() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/fontawesome");
         let icons = icons();
-        assert!(icons.len() > 2000, "{} icons indexed", icons.len());
+        assert!(icons.len() > 500, "{} icons indexed", icons.len());
+        assert!(icons.iter().all(|icon| icon.style == "brands"));
         for icon in icons {
             assert!(
                 root.join(icon.style)
@@ -116,11 +118,11 @@ mod tests {
                 icon.name
             );
         }
-        let files: usize = ["solid", "regular", "brands"]
-            .iter()
-            .map(|style| std::fs::read_dir(root.join(style)).map_or(0, Iterator::count))
-            .sum();
+        let files = std::fs::read_dir(root.join("brands")).map_or(0, Iterator::count);
         assert_eq!(files, icons.len(), "every SVG is indexed");
+        for style in ["solid", "regular"] {
+            assert!(!root.join(style).exists(), "{style}/ is not bundled");
+        }
     }
 
     #[test]
@@ -137,12 +139,12 @@ mod tests {
                 "{name} would be drawn as text"
             );
         }
-        let server = icons()
+        let ubuntu = icons()
             .iter()
-            .find(|icon| icon.name == "server")
-            .expect("server");
-        assert_eq!(server.icon_name(), "fa-solid-server-symbolic");
-        assert!(server.terms.split(' ').any(|term| term == "rack"));
+            .find(|icon| icon.name == "ubuntu")
+            .expect("ubuntu");
+        assert_eq!(ubuntu.icon_name(), "fa-brands-ubuntu-symbolic");
+        assert!(ubuntu.terms.split(' ').any(|term| term == "linux"));
     }
 
     #[test]

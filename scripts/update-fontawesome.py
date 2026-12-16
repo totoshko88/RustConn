@@ -11,7 +11,7 @@ Download and unpack the npm package first, for example:
 
 The script replaces rustconn/assets/fontawesome/ with:
 
-- solid/, regular/, brands/: one SVG per icon, as the package ships it minus
+- brands/: one SVG per icon, as the package ships it minus
   the licence comment (LICENSE.txt in the same folder carries it once);
 - index.tsv: style, name, label and search terms of every icon, one per line,
   which the icon picker searches;
@@ -27,7 +27,10 @@ import shutil
 import sys
 from pathlib import Path
 
-STYLES = ("solid", "regular", "brands")
+# Only the brands set ships: logos of systems, clouds and vendors, which no
+# icon theme has. Solid and regular would add ~1,600 KB of icons the theme's
+# own names already cover.
+STYLES = ("brands",)
 COMMENT = re.compile(r"<!--.*?-->", re.S)
 NAME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 

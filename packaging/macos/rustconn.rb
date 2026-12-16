@@ -9,7 +9,7 @@ class Rustconn < Formula
   # PLACEHOLDER_SHA256 is expected here in-tree; only the tap copy has a hash.
   url "https://github.com/totoshko88/RustConn/archive/refs/tags/v0.28.0.tar.gz"
   sha256 "PLACEHOLDER_SHA256"
-  license "GPL-3.0-or-later"
+  license all_of: ["GPL-3.0-or-later", "CC-BY-4.0"]
   head "https://github.com/totoshko88/RustConn.git", branch: "main"
 
   depends_on "gettext" => :build

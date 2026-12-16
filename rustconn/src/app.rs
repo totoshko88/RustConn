@@ -2605,6 +2605,21 @@ Serial, Kubernetes, and Zero Trust connections from a single application.",
         gtk4::License::MitX11,
         None,
     );
+    // CC BY 4.0 asks for credit where the icons are used; the binary embeds
+    // them, so the About dialog is where a user sees it.
+    if crate::fontawesome::available() {
+        about.add_legal_section(
+            "Font Awesome Free (brand icons)",
+            Some("© Fonticons, Inc."),
+            gtk4::License::Custom,
+            Some(
+                "Font Awesome Free icons are licensed under CC BY 4.0: \
+                 https://creativecommons.org/licenses/by/4.0/\n\n\
+                 Brand icons are trademarks of their respective owners and \
+                 identify the systems and services they name.",
+            ),
+        );
+    }
     // OpenH264: not bundled — fetched on demand from Cisco at the user's
     // request (Settings → Connection → Media Codecs). The exact attribution and
     // the patent note are required by Cisco's binary licence.

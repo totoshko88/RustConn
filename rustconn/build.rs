@@ -114,7 +114,9 @@ fn compile_fontawesome(out_dir: &Path) {
     );
 
     let mut files = Vec::new();
-    for style in ["solid", "regular", "brands"] {
+    // Only the brands set ships (logos of systems, clouds and vendors); the
+    // theme's own icons cover what solid and regular would add.
+    for style in ["brands"] {
         let Ok(entries) = std::fs::read_dir(source.join(style)) else {
             continue;
         };

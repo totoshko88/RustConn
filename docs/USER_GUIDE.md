@@ -3563,7 +3563,7 @@ Set custom emoji or GTK icon names on connections and groups to visually disting
 |------|---------|----------------|
 | Emoji / Unicode | `🇺🇦`, `🏢`, `🔒`, `🐳`, `👨‍💻`, `1️⃣` | Displayed as text next to the name |
 | GTK icon name | `starred-symbolic`, `network-server-symbolic` | Rendered as a symbolic icon |
-| Font Awesome | `fa-solid-server-symbolic`, `fa-brands-ubuntu-symbolic` | Rendered as a symbolic icon, bundled with RustConn |
+| Font Awesome | `fa-brands-ubuntu-symbolic`, `fa-brands-aws-symbolic` | Rendered as a symbolic icon, bundled with RustConn |
 
 Multi-codepoint emoji work as well — ZWJ sequences (`👨‍💻`, `❤️‍🔥`), regional-indicator flags, subdivision tag flags, and keycaps (`1️⃣`).
 
@@ -3572,7 +3572,7 @@ Multi-codepoint emoji work as well — ZWJ sequences (`👨‍💻`, `❤️‍�
 2. Press the button at the end of the **Icon** field and pick an entry, or type an emoji or GTK icon name into the field yourself
 3. Save
 
-The picker has three pages. **Icons** lists icon names for servers, devices, networks, storage and security, showing only the ones the active theme can draw; **Emoji** lists emoji suited to labelling machines and groups, from operating-system mascots to coloured dots; **Font Awesome** lists the whole of Font Awesome Free — solid, regular and brands, among them the logos of operating systems, clouds and vendors (`ubuntu`, `debian`, `windows`, `aws`, `docker`). Font Awesome icons ship inside RustConn, so they draw the same under any theme and in Flatpak; their names are `fa-<style>-<name>-symbolic`, and like other symbolic icons they take the theme's text colour. Type in the search field to filter the visible page by name or keyword (`wifi`, `linux`, `database`), and press Enter to take the first match. **More…** opens GTK's full emoji chooser, and **Clear** empties the field. The same button sits beside the **Icon** field of templates, Smart Folders, the connection wizard and Batch Edit, and previews the current value.
+The picker has three pages. **Icons** lists icon names for servers, devices, networks, storage and security, showing only the ones the active theme can draw; **Emoji** lists emoji suited to labelling machines and groups, from operating-system mascots to coloured dots; **Font Awesome** lists the brands set of Font Awesome Free, the logos of operating systems, clouds and vendors (`ubuntu`, `debian`, `windows`, `aws`, `docker`) that no icon theme has. These icons ship inside RustConn, so they draw the same under any theme and in Flatpak; their names are `fa-brands-<name>-symbolic`, and like other symbolic icons they take the theme's text colour. Type in the search field to filter the visible page by name or keyword (`wifi`, `linux`, `database`), and press Enter to take the first match. **More…** opens GTK's full emoji chooser, and **Clear** empties the field. The same button sits beside the **Icon** field of templates, Smart Folders, the connection wizard and Batch Edit, and previews the current value.
 
 Leave the field empty to use the default icon (folder for groups, protocol-based for connections).
 

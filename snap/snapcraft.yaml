@@ -63,7 +63,7 @@ description: |
 grade: stable
 confinement: strict
 icon: rustconn/assets/icons/hicolor/256x256/apps/io.github.totoshko88.RustConn.png
-license: GPL-3.0-or-later
+license: GPL-3.0-or-later AND CC-BY-4.0
 # Store-listing links. snapd copies these into the built snap.yaml `links:`
 # block and the Snap Store shows them on the listing (Website, Source code,
 # Report a bug, Donations). Each field is a list because the metadata spec lets

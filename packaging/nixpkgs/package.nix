@@ -49,6 +49,8 @@ rustPlatform.buildRustPackage (finalAttrs: {
     cmake
     clang
     gettext
+    # glib-compile-resources for the bundled Font Awesome brand icons.
+    glib
     wrapGAppsHook4
   ];
 
@@ -124,7 +126,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
     '';
     homepage = "https://github.com/totoshko88/RustConn";
     changelog = "https://github.com/totoshko88/RustConn/blob/v${finalAttrs.version}/CHANGELOG.md";
-    license = lib.licenses.gpl3Plus;
+    license = with lib.licenses; [ gpl3Plus cc-by-40 ];
     maintainers = with lib.maintainers; [ totoshko88 ];
     platforms = lib.platforms.linux;
     mainProgram = "rustconn";

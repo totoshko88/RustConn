@@ -12,7 +12,7 @@ Release:        0
 # protocol list belongs in %%description, which has room for all of it. Kept in
 # step with debian.control's short description.
 Summary:        Modern connection manager for SSH, RDP, VNC, SPICE and more
-License:        GPL-3.0-or-later
+License:        GPL-3.0-or-later AND CC-BY-4.0
 URL:            https://github.com/totoshko88/RustConn
 Source0:        %{name}-%{version}.tar.xz
 Source1:        vendor.tar.zst
