@@ -641,8 +641,8 @@ pub const SNIPPET_INLINE_LIMIT: usize = 5;
 ///
 /// - ≤ `SNIPPET_INLINE_LIMIT` snippets → each shown as a direct menu item
 ///   with action `win.run-snippet-direct('uuid')`.
-/// - More than limit → single "Execute Snippet…" item opening the picker.
-/// - No snippets → single "Execute Snippet…" item (opens manager).
+/// - Always, last → an "Execute Snippet…" item opening the picker (which says
+///   so when there are no snippets).
 pub fn rebuild_snippet_menu_section(
     section: &gtk4::gio::Menu,
     state: &crate::state::SharedAppState,
@@ -656,19 +656,20 @@ pub fn rebuild_snippet_menu_section(
         .filter(|s| s.target.is_terminal_compatible())
         .collect();
 
-    if snippets.len() <= SNIPPET_INLINE_LIMIT && !snippets.is_empty() {
+    if snippets.len() <= SNIPPET_INLINE_LIMIT {
         // Few snippets — show each inline for quick access
         for snippet in snippets {
             let action = format!("win.run-snippet-direct('{}')", snippet.id);
             section.append(Some(&snippet.name), Some(&action));
         }
-    } else {
-        // No snippets or too many — show picker
-        section.append(
-            Some(&crate::i18n::i18n("Execute Snippet…")),
-            Some("win.execute-snippet"),
-        );
     }
+    // The picker is always offered, after the inline entries when there are
+    // any: its menu entry is where the key of `win.execute-snippet` shows, and
+    // with a few snippets it used to be missing (issue #537).
+    section.append(
+        Some(&crate::i18n::i18n("Execute Snippet…")),
+        Some("win.execute-snippet"),
+    );
 }
 
 /// Hands `text` (the right-clicked terminal's selection) to the main window's

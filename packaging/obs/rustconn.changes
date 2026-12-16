@@ -16,7 +16,7 @@ Wed Dec 16 2026 Anton Isaiev <totoshko88@gmail.com> - 0.28.0
 - Added: a search field in the Select Tab list of an empty split pane
   when more than six tabs are open
 - Added: a shortcut for Execute Snippet (Ctrl+Alt+E) and key labels in
-  the terminal menu (issue #537)
+  the terminal menu, which always lists Execute Snippet (issue #537)
 - Added: the connection editor reopens on the tab you left it on (issue
   #537)
 - Changed: the connection editor opens faster, the dialog now measures
