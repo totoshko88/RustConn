@@ -1748,7 +1748,7 @@ s:
         use super::cipher::is_placeholder;
         assert!(is_placeholder("<<KEYCHAIN>>"));
         assert!(is_placeholder("<<ASK_PASS>>"));
-        for password in [
+        for value in [
             "<<>>",
             "<<Keychain>>",
             "<<A1>>",
@@ -1756,7 +1756,7 @@ s:
             "<KEYCHAIN>",
             "x<<A>>",
         ] {
-            assert!(!is_placeholder(password), "{password}");
+            assert!(!is_placeholder(value), "{value} is not a marker");
         }
     }
 
