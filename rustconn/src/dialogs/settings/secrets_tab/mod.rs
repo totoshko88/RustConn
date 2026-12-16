@@ -4129,15 +4129,14 @@ pub fn collect_secret_settings(
                 // `AppState::update_settings` keeps it in memory. Dropping it
                 // here meant the file the user had just created or checked was
                 // reported locked, and the first connection asked again.
-                CredentialStorage::None => (
-                    Some(secrecy::SecretString::new(pass_text.to_string().into())),
-                    None,
-                ),
+                CredentialStorage::None => {
+                    (Some(secrecy::SecretString::from(pass_text.as_str())), None)
+                }
                 // `apply_storage_persistence` re-encrypts from the runtime value
                 // just before the settings are written, so a placeholder is
                 // enough to record "an encrypted copy is wanted here".
                 CredentialStorage::EncryptedFile => (
-                    Some(secrecy::SecretString::new(pass_text.to_string().into())),
+                    Some(secrecy::SecretString::from(pass_text.as_str())),
                     settings
                         .borrow()
                         .secrets
@@ -4147,10 +4146,9 @@ pub fn collect_secret_settings(
                 ),
                 // Keyring-backed: the runtime copy is the only one that reaches
                 // the keyring, and no blob goes to disk.
-                CredentialStorage::SystemKeyring => (
-                    Some(secrecy::SecretString::new(pass_text.to_string().into())),
-                    None,
-                ),
+                CredentialStorage::SystemKeyring => {
+                    (Some(secrecy::SecretString::from(pass_text.as_str())), None)
+                }
             }
         }
     };
