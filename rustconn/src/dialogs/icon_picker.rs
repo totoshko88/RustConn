@@ -6,8 +6,9 @@
 //! [`button`] returns a menu button to put beside the field: it previews the
 //! current value and opens a popover with a searchable grid of icon names the
 //! active theme carries and a grid of emoji suited to labelling machines and
-//! groups, plus GTK's full emoji chooser for anything else. Picking an entry
-//! writes it into the field, which stays editable as before.
+//! groups, plus GTK's full emoji chooser for anything else. A third page lists
+//! the Font Awesome Free icons the binary bundles ([`crate::fontawesome`]).
+//! Picking an entry writes it into the field, which stays editable as before.
 
 use gtk4::prelude::*;
 use gtk4::{
@@ -287,9 +288,18 @@ fn build_popover(menu_button: &MenuButton, field: &gtk4::Editable) -> Popover {
     });
     stack.add_titled(&icons_page, Some("icons"), &i18n("Icons"));
     stack.add_titled(&emoji_page, Some("emoji"), &i18n("Emoji"));
-    // An emoji in the field opens on the Emoji page.
-    if rustconn_core::dialog_utils::is_glyph_icon(&field.text()) {
+    let fontawesome_model = crate::fontawesome::available().then(|| {
+        let (page, model) = fontawesome_grid(&search, &pick);
+        // A product name: not translated.
+        stack.add_titled(&page, Some("fontawesome"), "Font Awesome");
+        model
+    });
+    // The page the field's value comes from opens first.
+    let current = field.text();
+    if rustconn_core::dialog_utils::is_glyph_icon(&current) {
         stack.set_visible_child_name("emoji");
+    } else if current.starts_with("fa-") && fontawesome_model.is_some() {
+        stack.set_visible_child_name("fontawesome");
     }
 
     // Enter picks the first match on the visible page.
@@ -297,10 +307,10 @@ fn build_popover(menu_button: &MenuButton, field: &gtk4::Editable) -> Popover {
         let stack = stack.clone();
         let pick = pick.clone();
         search.connect_activate(move |_| {
-            let model = if stack.visible_child_name().as_deref() == Some("emoji") {
-                &emoji_model
-            } else {
-                &icons_model
+            let model = match stack.visible_child_name().as_deref() {
+                Some("emoji") => &emoji_model,
+                Some("fontawesome") => fontawesome_model.as_ref().unwrap_or(&icons_model),
+                _ => &icons_model,
             };
             if let Some(value) = model
                 .item(0)
@@ -367,24 +377,7 @@ fn grid(
         .iter()
         .map(|(value, keywords)| format!("{value}\t{keywords}"))
         .collect();
-    let strings = StringList::new(&items.iter().map(String::as_str).collect::<Vec<_>>());
-
-    let query = std::rc::Rc::new(std::cell::RefCell::new(String::new()));
-    let filter = {
-        let query = query.clone();
-        CustomFilter::new(move |item| {
-            let query = query.borrow();
-            query.is_empty()
-                || item
-                    .downcast_ref::<StringObject>()
-                    .is_some_and(|item| matches(&item.string(), &query))
-        })
-    };
-    let model = FilterListModel::new(Some(strings), Some(filter.clone()));
-    search.connect_search_changed(move |search| {
-        *query.borrow_mut() = search.text().trim().to_lowercase();
-        filter.changed(gtk4::FilterChange::Different);
-    });
+    let model = filtered(&items, search);
 
     let flow = FlowBox::builder()
         .selection_mode(gtk4::SelectionMode::None)
@@ -417,6 +410,109 @@ fn grid(
         .max_content_height(240)
         .min_content_width(360)
         .child(&flow)
+        .build();
+    (scrolled, model)
+}
+
+/// `items` (`value\tkeywords` strings) as a model that `search` filters.
+fn filtered(items: &[String], search: &SearchEntry) -> FilterListModel {
+    let strings = StringList::new(&items.iter().map(String::as_str).collect::<Vec<_>>());
+
+    let query = std::rc::Rc::new(std::cell::RefCell::new(String::new()));
+    let filter = {
+        let query = query.clone();
+        CustomFilter::new(move |item| {
+            let query = query.borrow();
+            query.is_empty()
+                || item
+                    .downcast_ref::<StringObject>()
+                    .is_some_and(|item| matches(&item.string(), &query))
+        })
+    };
+    let model = FilterListModel::new(Some(strings), Some(filter.clone()));
+    search.connect_search_changed(move |search| {
+        *query.borrow_mut() = search.text().trim().to_lowercase();
+        filter.changed(gtk4::FilterChange::Different);
+    });
+    model
+}
+
+/// The Font Awesome page: every bundled icon in a grid that builds widgets for
+/// the visible rows only, filtered by `search`, and its filtered model.
+///
+/// Each model item holds `icon-name\tLabel (style)\tsearch words`.
+fn fontawesome_grid(
+    search: &SearchEntry,
+    pick: &std::rc::Rc<dyn Fn(&str)>,
+) -> (ScrolledWindow, FilterListModel) {
+    let items: Vec<String> = crate::fontawesome::icons()
+        .iter()
+        .map(|icon| {
+            format!(
+                "{}\t{} ({})\t{} {}",
+                icon.icon_name(),
+                icon.label,
+                icon.style,
+                icon.name.replace('-', " "),
+                icon.terms
+            )
+        })
+        .collect();
+    let model = filtered(&items, search);
+
+    let factory = gtk4::SignalListItemFactory::new();
+    factory.connect_setup(|_, item| {
+        let Some(item) = item.downcast_ref::<gtk4::ListItem>() else {
+            return;
+        };
+        let image = Image::new();
+        image.set_pixel_size(24);
+        image.set_margin_top(8);
+        image.set_margin_bottom(8);
+        item.set_child(Some(&image));
+    });
+    factory.connect_bind(|_, item| {
+        let Some(item) = item.downcast_ref::<gtk4::ListItem>() else {
+            return;
+        };
+        let (Some(image), Some(entry)) = (
+            item.child().and_downcast::<Image>(),
+            item.item().and_downcast::<StringObject>(),
+        ) else {
+            return;
+        };
+        let entry = entry.string();
+        let mut fields = entry.split('\t');
+        let name = fields.next().unwrap_or_default();
+        let label = fields.next().unwrap_or(name);
+        image.set_icon_name(Some(name));
+        image.set_tooltip_text(Some(label));
+        image.update_property(&[gtk4::accessible::Property::Label(label)]);
+    });
+
+    let view = gtk4::GridView::builder()
+        .model(&gtk4::NoSelection::new(Some(model.clone())))
+        .factory(&factory)
+        .min_columns(8)
+        .max_columns(8)
+        .single_click_activate(true)
+        .build();
+    {
+        let model = model.clone();
+        let pick = pick.clone();
+        view.connect_activate(move |_, position| {
+            if let Some(entry) = model.item(position).and_downcast::<StringObject>() {
+                pick(value_of(&entry.string()));
+            }
+        });
+    }
+
+    let scrolled = ScrolledWindow::builder()
+        .hscrollbar_policy(gtk4::PolicyType::Never)
+        .min_content_height(240)
+        .max_content_height(240)
+        .min_content_width(360)
+        .child(&view)
         .build();
     (scrolled, model)
 }
