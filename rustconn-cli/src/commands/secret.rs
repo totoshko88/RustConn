@@ -2890,9 +2890,11 @@ mod backend_profile_tests {
         let error = refuse_backend_profile(&settings, &connection, &groups)
             .expect_err("refused")
             .to_string();
+        // The message is not echoed: it comes from a `CliError::Secret`, and
+        // CodeQL treats anything of that variant as a secret reaching a log.
         assert!(
             error.contains("'db'") && error.contains("'Work'"),
-            "{error}"
+            "the refusal names neither the connection nor its profile"
         );
     }
 
