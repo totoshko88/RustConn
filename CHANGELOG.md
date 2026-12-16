@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Unlocking the portable file at connect time is remembered** — clicking **Unlock & Connect** first raised the dialog's close attempt (its `can-close` is off while the passphrase is checked), and that handler took the result as Cancel. Closing the dialog after a successful check then reported Cancel as well. Either way the verified passphrase was dropped: the connection did not start, and every later connection asked again. Seen with libadwaita 1.8 on Linux.
+- **A portable passphrase entered in Settings with "Don't save" lasts the session** — it was cleared together with the copy that must not reach the disk, so right after creating or checking the file the app reported the file locked and the first connection asked for the passphrase again.
+
 ## [0.27.11] - 2026-12-15
 
 ### Added

@@ -114,6 +114,12 @@ pub fn show_portable_unlock_dialog<F>(
     let status_label_ref = status_label.clone();
     let callback = std::rc::Rc::new(std::cell::RefCell::new(Some(callback)));
     let cancel_callback = callback.clone();
+    // Set by the Unlock response. Clicking a response button of a dialog whose
+    // `can-close` is off first emits `close-attempt` and only then `response`
+    // (libadwaita 1.8 does), so the close-attempt handler must not treat that
+    // click as a way out.
+    let unlocking = std::rc::Rc::new(std::cell::Cell::new(false));
+    let unlocking_close = unlocking.clone();
 
     dialog.connect_response(None, move |dialog, response| {
         if response == "unlock" {
@@ -121,6 +127,7 @@ pub fn show_portable_unlock_dialog<F>(
             if passphrase_text.is_empty() {
                 return;
             }
+            unlocking.set(true);
 
             let passphrase = secrecy::SecretString::from(passphrase_text);
             let path_verify = file_path_owned.clone();
@@ -137,6 +144,7 @@ pub fn show_portable_unlock_dialog<F>(
             let status_async = status_label_ref.clone();
             let dialog_async = dialog.clone();
             let callback_clone = callback.clone();
+            let unlocking_async = unlocking.clone();
 
             // Run verification in background thread (argon2 key derivation is CPU-heavy)
             gtk4::glib::spawn_future_local(async move {
@@ -147,9 +155,14 @@ pub fn show_portable_unlock_dialog<F>(
 
                 match result {
                     Ok(Ok(())) => {
-                        // Verification succeeded — close dialog and notify caller
+                        // Verification succeeded — take the callback, close,
+                        // then notify the caller. Taken before closing because
+                        // closing emits the close response ("cancel"), whose
+                        // branch would otherwise take it and report Cancel,
+                        // dropping the verified secret.
+                        let cb = callback_clone.borrow_mut().take();
                         dialog_async.force_close();
-                        if let Some(cb) = callback_clone.borrow_mut().take() {
+                        if let Some(cb) = cb {
                             cb(PortableUnlockResponse::Unlocked { passphrase });
                         }
                     }
@@ -161,6 +174,7 @@ pub fn show_portable_unlock_dialog<F>(
                         status_async.set_visible(true);
                         dialog_async.set_response_enabled("unlock", true);
                         dialog_async.set_response_enabled("cancel", true);
+                        unlocking_async.set(false);
                     }
                     Err(_join_err) => {
                         status_async.set_text(&i18n("Verification failed"));
@@ -169,6 +183,7 @@ pub fn show_portable_unlock_dialog<F>(
                         status_async.set_visible(true);
                         dialog_async.set_response_enabled("unlock", true);
                         dialog_async.set_response_enabled("cancel", true);
+                        unlocking_async.set(false);
                     }
                 }
             });
@@ -184,11 +199,27 @@ pub fn show_portable_unlock_dialog<F>(
     // Escape and the close button do not emit `response` while `can-close` is
     // off; they arrive here instead. Same outcome as Cancel — the user asked to
     // get out, and a dialog with no way out would be worse than the bug above.
+    //
+    // Deferred to idle so that a `response` emitted by the same click runs
+    // first. Handling it here at once took the callback as Cancel when the user
+    // clicked Unlock: the dialog stayed open, verified the passphrase, and then
+    // had no callback to hand it to, so the connection did not start and every
+    // later connection asked again. Escape followed by the "cancel" response is
+    // handled by the response branch; the idle then finds nothing left to do.
     dialog.connect_close_attempt(move |dialog| {
-        dialog.force_close();
-        if let Some(cb) = cancel_callback.borrow_mut().take() {
+        let dialog = dialog.clone();
+        let cancel_callback = cancel_callback.clone();
+        let unlocking = unlocking_close.clone();
+        gtk4::glib::idle_add_local_once(move || {
+            if unlocking.get() {
+                return;
+            }
+            let Some(cb) = cancel_callback.borrow_mut().take() else {
+                return;
+            };
+            dialog.force_close();
             cb(PortableUnlockResponse::Cancel);
-        }
+        });
     });
 
     dialog.present(Some(parent));
