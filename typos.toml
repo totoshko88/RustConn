@@ -31,6 +31,9 @@ extend-exclude = [
     # Vendor names carry upstream spellings and abbreviations that are not
     # ours to correct.
     "rustconn-core/src/oui_data.rs",
+    # Vendored Font Awesome Free icons (scripts/update-fontawesome.py): SVG
+    # path data and upstream search terms, not ours to correct.
+    "rustconn/assets/fontawesome/",
 ]
 
 [default.extend-words]
