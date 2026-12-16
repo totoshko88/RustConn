@@ -68,6 +68,7 @@ pub mod async_utils;
 pub mod audio;
 pub mod automation;
 pub mod cairo_buffer;
+mod cairo_css;
 pub mod command_macros;
 mod connecting_overlay;
 pub mod detached_window;

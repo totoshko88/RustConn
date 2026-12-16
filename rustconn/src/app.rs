@@ -2029,6 +2029,9 @@ fn load_css_styles() {
     if !crate::utils::add_css_provider(&provider, gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION) {
         tracing::warn!("Failed to add CSS provider - no display available");
     }
+    if crate::renderer::software_renderer_active() {
+        crate::cairo_css::install();
+    }
     follow_reduced_motion();
 }
 
