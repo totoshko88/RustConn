@@ -47,6 +47,7 @@ use serde::{Deserialize, Serialize};
 use tokio::process::Command;
 
 use super::backend::SecretBackend;
+use super::entries::{EntryDetails, VaultEntrySummary};
 use super::serde_helpers::serde_error_kind;
 use crate::error::{SecretError, SecretResult};
 use crate::models::Credentials;
@@ -871,24 +872,6 @@ async fn collect_output(mut child: tokio::process::Child) -> std::io::Result<std
     })
 }
 
-/// A login entry of the vault, as the connection dialog lists it to choose
-/// from. No password: listing never needs one.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct VaultEntrySummary {
-    /// Bitwarden's item id.
-    pub id: String,
-    /// The entry's title.
-    pub name: String,
-    /// Its login username, if any.
-    pub username: Option<String>,
-    /// The host of its first login URI, if any: tells apart entries of one
-    /// title.
-    pub host: Option<String>,
-    /// The name of the organization it belongs to; `None` in the personal
-    /// vault.
-    pub organization: Option<String>,
-}
-
 /// The login entries in `bw list items` output, sorted by title.
 fn entry_summaries(
     json: &str,
@@ -906,26 +889,24 @@ fn entry_summaries(
         .into_iter()
         .filter_map(|item| {
             let login = item.login?;
-            let host = login
+            let url = login
                 .uris
                 .iter()
                 .flatten()
                 .filter_map(|u| u.uri.as_deref())
-                .find_map(BitwardenBackend::uri_host)
+                .find(|u| BitwardenBackend::uri_host(u).is_some())
                 .map(str::to_owned);
             let organization = item
                 .organization_id
                 .map(|id| organizations.get(&id).cloned().unwrap_or(id));
-            Some(VaultEntrySummary {
-                id: item.id,
-                name: item.name,
-                username: login.username.filter(|u| !u.trim().is_empty()),
-                host,
-                organization,
-            })
+            let mut entry = VaultEntrySummary::new(item.id, item.name)
+                .with_username(login.username)
+                .with_url(url);
+            entry.organization = organization;
+            Some(entry)
         })
         .collect();
-    entries.sort_by_cached_key(|e| (e.name.to_lowercase(), e.username.clone()));
+    super::entries::sort_entries(&mut entries);
     Ok(entries)
 }
 
@@ -2221,6 +2202,22 @@ impl Default for BitwardenBackend {
 
 #[async_trait]
 impl SecretBackend for BitwardenBackend {
+    fn lists_entries(&self) -> bool {
+        true
+    }
+
+    async fn list_login_entries(&self) -> SecretResult<Vec<VaultEntrySummary>> {
+        Self::list_login_entries(self).await
+    }
+
+    async fn entry_details(&self, entry: &VaultEntrySummary) -> SecretResult<EntryDetails> {
+        Ok(entry.details())
+    }
+
+    async fn retrieve_entry(&self, id: &str) -> SecretResult<Option<Credentials>> {
+        Self::retrieve_entry(self, id).await
+    }
+
     async fn store(&self, connection_id: &str, credentials: &Credentials) -> SecretResult<()> {
         self.ensure_writable()?;
         let entry_name = Self::entry_name(connection_id);
