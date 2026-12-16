@@ -399,6 +399,7 @@ done
 * Wed Dec 16 2026 Anton Isaiev <totoshko88@gmail.com> - 0.28.0-0
 - Version bump to 0.28.0
 - Added: an icon picker for the Icon fields of connections, groups, templates, Smart Folders, the wizard and Batch Edit (PR #538, @giuliolibrando)
+- Added: the icon picker has a Font Awesome page with 609 brand logos of systems, clouds and vendors (PR #556, @giuliolibrando)
 - Added: rustconn --quick-connect opens an empty Quick Connect dialog and rustconn --minimized starts with the window minimised
 - Added: rustconn --config-dir DIR and RUSTCONN_CONFIG_DIR run the GUI on its own configuration directory as a separate instance; RUSTCONN_CONFIG_DIR exported for the session now also moves the GUI
 - Added: a Max Files field in the connection editor keeps only the newest N log files of a connection (use 2 or more with parallel sessions of one connection)
@@ -407,6 +408,13 @@ done
 - Added: the connection editor reopens on the tab you left it on (issue #537)
 - Changed: the connection editor opens faster, the dialog now measures only the page on screen (PR #534, @giuliolibrando)
 - Changed: the SPICE settings that remote-viewer ignores are greyed out
+- Changed: smoother scrolling with the Cairo renderer, whose CSS no longer draws single borders through per-side gradients (findings from PR #535, @giuliolibrando)
+- Fixed: the connection editor finds imported passwords (PR #563, @giuliolibrando)
+- Fixed: unlocking the portable file at connect time is remembered, and a portable passphrase entered in Settings with Don't save lasts the session (PR #564, @giuliolibrando)
+- Fixed: SSH config import keeps the jump host in the editor, and hosts without an IdentityFile can be saved (PR #562, @giuliolibrando)
+- Fixed: unlocking Bitwarden in Settings updates the Status row too
+- Fixed: TFTP on port 69 no longer fails on macOS right after the administrator prompt
+- Documentation: the CLI reference explains BW_SESSION for rustconn-cli with Bitwarden
 - Fixed: the scroll wheel no longer changes number fields such as a port (PR #548, @giuliolibrando)
 - Fixed: a Bitwarden read no longer waits 30 seconds for a bw that has finished (PR #554, @giuliolibrando)
 - Fixed: closing a session no longer logs SSH monitoring failures
