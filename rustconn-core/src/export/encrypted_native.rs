@@ -13,6 +13,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
+use std::hash::BuildHasher;
 use std::io::Write;
 use std::path::Path;
 
@@ -210,9 +211,9 @@ fn check_kdf_cost(p: &PassphraseKdfParams) -> Result<(), EncryptedExportError> {
 /// # Errors
 /// Returns [`ExportError::Serialization`] if sealing fails. No secret value
 /// appears in the error.
-pub fn seal_encrypted_export(
+pub fn seal_encrypted_export<S: BuildHasher>(
     export: &NativeExport,
-    credentials: &HashMap<Uuid, Credentials>,
+    credentials: &HashMap<Uuid, Credentials, S>,
     passphrase: &SecretString,
 ) -> Result<String, ExportError> {
     seal_with_params(
@@ -223,9 +224,9 @@ pub fn seal_encrypted_export(
     )
 }
 
-fn seal_with_params(
+fn seal_with_params<S: BuildHasher>(
     export: &NativeExport,
-    credentials: &HashMap<Uuid, Credentials>,
+    credentials: &HashMap<Uuid, Credentials, S>,
     passphrase: &SecretString,
     kdf_params: PassphraseKdfParams,
 ) -> Result<String, ExportError> {
@@ -265,10 +266,10 @@ fn seal_with_params(
 ///
 /// # Errors
 /// Returns an error if sealing or writing fails.
-pub fn write_encrypted_export(
+pub fn write_encrypted_export<S: BuildHasher>(
     path: &Path,
     export: &NativeExport,
-    credentials: &HashMap<Uuid, Credentials>,
+    credentials: &HashMap<Uuid, Credentials, S>,
     passphrase: &SecretString,
 ) -> Result<(), ExportError> {
     let contents = seal_encrypted_export(export, credentials, passphrase)?;

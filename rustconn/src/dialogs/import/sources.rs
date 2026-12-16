@@ -10,7 +10,7 @@ use gtk4::{
     Box as GtkBox, Button, Frame, Label, ListBox, ListBoxRow, Orientation, ProgressBar,
     ScrolledWindow, Stack,
 };
-use rustconn_core::export::NativeExport;
+use rustconn_core::export::{EncryptedExportError, EncryptedExportFile, NativeExport};
 use rustconn_core::import::{
     AnsibleInventoryImporter, AsbruImporter, CsvImporter, CsvParseOptions, ImportResult,
     ImportSource, ImportWarning, LibvirtDaemonImporter, LibvirtXmlImporter, MRemoteNgImporter,
@@ -592,6 +592,7 @@ impl ImportDialog {
         let result_cell_clone = result_cell.clone();
         let source_name_cell_clone = source_name_cell.clone();
         let btn_clone = btn.clone();
+        let parent_for_prompt = parent_window.cloned();
 
         file_dialog.open(
             parent_window,
@@ -604,6 +605,28 @@ impl ImportDialog {
                         progress_bar_clone.set_fraction(0.5);
                         progress_label_clone
                             .set_text(&i18n_f("Importing from {}…", &[&path.display().to_string()]));
+                        // An export with passwords is encrypted as a whole:
+                        // ask for its passphrase before anything else.
+                        if let Ok(Some(encrypted)) = EncryptedExportFile::probe(&path) {
+                            let view = NativeResultView {
+                                stack: stack_clone.clone(),
+                                progress_bar: progress_bar_clone.clone(),
+                                progress_label: progress_label_clone.clone(),
+                                result_label: result_label_clone.clone(),
+                                result_details: result_details_clone.clone(),
+                                result_cell: result_cell_clone.clone(),
+                                source_name_cell: source_name_cell_clone.clone(),
+                                btn: btn_clone.clone(),
+                            };
+                            prompt_encrypted_native(
+                                parent_for_prompt.clone(),
+                                std::sync::Arc::new(encrypted),
+                                path,
+                                view,
+                                None,
+                            );
+                            return;
+                        }
                         // Parse native file — try NativeExport first, then GroupSyncExport
                         match NativeExport::from_file(&path) {
                             Ok(native_export) => {
@@ -1734,6 +1757,16 @@ impl ImportDialog {
                 let importer = VirtViewerImporter::new();
                 Self::import_or_error(importer.import_from_path(path), "Virt-Viewer")
             }
+            "rcn" if matches!(EncryptedExportFile::probe(path), Ok(Some(_))) => {
+                let mut r = ImportResult::default();
+                r.add_error(rustconn_core::error::ImportError::InvalidEntry {
+                    source_name: "RustConn Native".to_string(),
+                    reason: i18n(
+                        "This file was exported with passwords and is encrypted. Import it on its own with RustConn Native.",
+                    ),
+                });
+                r
+            }
             "rcn" => {
                 // Native RustConn format
                 match NativeExport::from_file(path) {
@@ -1819,4 +1852,139 @@ impl ImportDialog {
             }
         }
     }
+}
+
+/// The widgets of the import dialog's progress and result pages.
+#[derive(Clone)]
+struct NativeResultView {
+    stack: Stack,
+    progress_bar: ProgressBar,
+    progress_label: Label,
+    result_label: Label,
+    result_details: Label,
+    result_cell: Rc<RefCell<Option<ImportResult>>>,
+    source_name_cell: Rc<RefCell<String>>,
+    btn: Button,
+}
+
+impl NativeResultView {
+    fn back_to_sources(&self) {
+        self.stack.set_visible_child_name("source");
+        self.btn.set_sensitive(true);
+    }
+
+    fn show_failure(&self, message: &str) {
+        self.progress_bar.set_fraction(1.0);
+        self.result_label.set_text(&i18n("Import Failed"));
+        self.result_details
+            .set_text(&i18n_f("Error: {}", &[message]));
+        self.stack.set_visible_child_name("result");
+        self.btn.set_label(&i18n("Close"));
+        self.btn.set_sensitive(true);
+    }
+}
+
+/// Asks for the passphrase of an encrypted `.rcn` export, decrypts it off the
+/// UI thread and shows the result; asks again after a wrong passphrase.
+fn prompt_encrypted_native(
+    parent: Option<gtk4::Window>,
+    file: std::sync::Arc<EncryptedExportFile>,
+    path: std::path::PathBuf,
+    view: NativeResultView,
+    error: Option<String>,
+) {
+    use libadwaita as adw;
+    use libadwaita::prelude::*;
+
+    let dialog = adw::AlertDialog::new(
+        Some(&i18n("Encrypted Export")),
+        Some(&i18n(
+            "This file was exported with passwords. Enter the passphrase it was exported with.",
+        )),
+    );
+    let group = adw::PreferencesGroup::new();
+    let entry = adw::PasswordEntryRow::new();
+    entry.set_title(&i18n("Passphrase"));
+    group.add(&entry);
+    let content = gtk4::Box::new(gtk4::Orientation::Vertical, 6);
+    content.append(&group);
+    if let Some(error) = error {
+        let label = Label::new(Some(&error));
+        label.add_css_class("error");
+        label.set_halign(gtk4::Align::Start);
+        content.append(&label);
+    }
+    dialog.set_extra_child(Some(&content));
+    dialog.add_responses(&[("cancel", &i18n("Cancel")), ("import", &i18n("Import"))]);
+    dialog.set_response_appearance("import", adw::ResponseAppearance::Suggested);
+    dialog.set_default_response(Some("import"));
+    dialog.set_close_response("cancel");
+    entry.set_activates_default(true);
+
+    let parent_again = parent.clone();
+    dialog.connect_response(None, move |_, response| {
+        if response != "import" {
+            view.back_to_sources();
+            return;
+        }
+        let passphrase = secrecy::SecretString::from(entry.text().to_string());
+        entry.set_text("");
+        view.progress_label.set_text(&i18n("Decrypting…"));
+        let file_for_worker = file.clone();
+        let file = file.clone();
+        let path = path.clone();
+        let view = view.clone();
+        let parent = parent_again.clone();
+        crate::utils::spawn_blocking_with_callback(
+            move || file_for_worker.decrypt(&passphrase),
+            move |outcome| match outcome {
+                Ok(decrypted) => {
+                    let export = decrypted.export;
+                    let result = ImportResult {
+                        connections: export.connections,
+                        groups: export.groups,
+                        skipped: Vec::new(),
+                        errors: Vec::new(),
+                        credentials: decrypted.credentials,
+                        snippets: export.snippets,
+                        smart_folders: export.smart_folders,
+                        warnings: Vec::new(),
+                    }
+                    .with_validation_warnings();
+                    let filename = path.file_name().map_or_else(
+                        || i18n("RustConn Native"),
+                        |n| n.to_string_lossy().to_string(),
+                    );
+                    view.source_name_cell.borrow_mut().clone_from(&filename);
+                    view.progress_bar.set_fraction(1.0);
+                    let summary = i18n_f(
+                        "Successfully imported {} connection(s) and {} group(s).\nConnections will be added to '{} Import' group.",
+                        &[
+                            &result.connections.len().to_string(),
+                            &result.groups.len().to_string(),
+                            &filename,
+                        ],
+                    );
+                    view.result_label.set_text(&summary);
+                    view.result_details
+                        .set_text(&ImportDialog::format_import_details(&result));
+                    *view.result_cell.borrow_mut() = Some(result);
+                    view.stack.set_visible_child_name("result");
+                    view.btn.set_label(&i18n("Done"));
+                    view.btn.set_sensitive(true);
+                }
+                Err(EncryptedExportError::IncorrectPassphrase) => {
+                    prompt_encrypted_native(
+                        parent,
+                        file,
+                        path,
+                        view,
+                        Some(i18n("Incorrect passphrase")),
+                    );
+                }
+                Err(e) => view.show_failure(&e.to_string()),
+            },
+        );
+    });
+    dialog.present(parent.as_ref());
 }
