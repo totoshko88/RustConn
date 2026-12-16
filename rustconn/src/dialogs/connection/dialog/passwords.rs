@@ -82,6 +82,120 @@ fn profile_view(
 }
 
 impl ConnectionDialog {
+    /// The settings of the password store the connection would use now: its
+    /// own profile choice, else its group's, else the default backend.
+    fn effective_secret_settings(
+        &self,
+        groups: &Rc<Vec<rustconn_core::models::ConnectionGroup>>,
+        secret_settings: &rustconn_core::config::SecretSettings,
+    ) -> Rc<dyn Fn() -> rustconn_core::config::SecretSettings> {
+        let picker = self.secret_backend_picker.clone();
+        let group_dropdown = self.group_dropdown.clone();
+        let groups_data = self.groups_data.clone();
+        let groups = groups.clone();
+        let secret_settings = secret_settings.clone();
+        Rc::new(move || {
+            let group_id = groups_data
+                .borrow()
+                .get(group_dropdown.selected() as usize)
+                .and_then(|(id, _)| *id);
+            profile_view(
+                &picker,
+                group_id,
+                groups.as_slice(),
+                &secret_settings,
+                false,
+                None,
+                None,
+                None,
+            )
+            .secret_settings
+        })
+    }
+
+    /// "Import from Vault…": the user picks an entry of the vault the
+    /// connection would read its password from, and the dialog takes its
+    /// title, host, port, protocol and username, and links the password to
+    /// the entry. Everything stays editable before the connection is saved.
+    fn wire_vault_import(
+        &self,
+        groups: &Rc<Vec<rustconn_core::models::ConnectionGroup>>,
+        secret_settings: &rustconn_core::config::SecretSettings,
+    ) {
+        let effective = self.effective_secret_settings(groups, secret_settings);
+        let update: Rc<dyn Fn()> = {
+            let button = self.import_button.clone();
+            let editing_id = self.editing_id.clone();
+            let effective = effective.clone();
+            Rc::new(move || {
+                button.set_visible(
+                    editing_id.borrow().is_none()
+                        && crate::vault_ops::lists_vault_entries(&effective()),
+                );
+            })
+        };
+        update();
+        {
+            let update = update.clone();
+            self.group_dropdown
+                .connect_selected_notify(move |_| update());
+        }
+        {
+            let update = update.clone();
+            adw::prelude::ComboRowExt::connect_selected_notify(
+                &self.secret_backend_picker.row,
+                move |_| update(),
+            );
+        }
+
+        let fields = ImportFields {
+            name: self.name_entry.clone(),
+            host: self.host_entry.clone(),
+            port: self.port_spin.clone(),
+            protocol: self.protocol_dropdown.clone(),
+            username: self.username_entry.clone(),
+            password_source: self.password_source_dropdown.clone(),
+            entry_row: self.vault_entry_row.clone(),
+        };
+        let window = self.dialog.clone();
+        self.import_button.connect_clicked(move |button| {
+            let fields = fields.clone();
+            let settings = effective();
+            let button = button.clone();
+            crate::dialogs::vault_entry::present_chooser(
+                &window,
+                settings.clone(),
+                move |picked| {
+                    let fields = fields.clone();
+                    let settings = settings.clone();
+                    let picked = picked.clone();
+                    let button = button.clone();
+                    button.set_sensitive(false);
+                    gtk4::glib::spawn_future_local(async move {
+                        // The listing may leave the username and URL out (Proton
+                        // Pass, `pass`, KeePass): read them for this one entry.
+                        let lookup = picked.clone();
+                        let details = gtk4::gio::spawn_blocking(move || {
+                            crate::vault_ops::vault_entry_details(&settings, &lookup)
+                        })
+                        .await
+                        .unwrap_or_else(|_| Err("the vault reader stopped unexpectedly".to_owned()))
+                        .unwrap_or_else(|e| {
+                            tracing::warn!(error = %e, "Could not read the vault entry's details");
+                            picked.details()
+                        });
+                        button.set_sensitive(true);
+                        fields.apply(
+                            &picked,
+                            &rustconn_core::secret::ConnectionHint::new(&picked, &details),
+                            details.url.as_deref(),
+                        );
+                    });
+                },
+            );
+        });
+    }
+
     /// The "Use an Existing Vault Entry" switch: shown with the password row
     /// when the backend the connection resolves to lists its entries; on, it
     /// shows the Entry row, whose "Choose…" lists that backend's entries.
@@ -91,31 +205,7 @@ impl ConnectionDialog {
         secret_settings: &rustconn_core::config::SecretSettings,
     ) {
         let entry_row = self.vault_entry_row.clone();
-        // The settings of the backend the connection would use now.
-        let effective: Rc<dyn Fn() -> rustconn_core::config::SecretSettings> = {
-            let picker = self.secret_backend_picker.clone();
-            let group_dropdown = self.group_dropdown.clone();
-            let groups_data = self.groups_data.clone();
-            let groups = groups.clone();
-            let secret_settings = secret_settings.clone();
-            Rc::new(move || {
-                let group_id = groups_data
-                    .borrow()
-                    .get(group_dropdown.selected() as usize)
-                    .and_then(|(id, _)| *id);
-                profile_view(
-                    &picker,
-                    group_id,
-                    groups.as_slice(),
-                    &secret_settings,
-                    false,
-                    None,
-                    None,
-                    None,
-                )
-                .secret_settings
-            })
-        };
+        let effective = self.effective_secret_settings(groups, secret_settings);
         let update: Rc<dyn Fn()> = {
             let entry_row = entry_row.clone();
             let password_row = self.password_row.clone();
@@ -330,6 +420,7 @@ impl ConnectionDialog {
         let groups = Rc::new(groups);
 
         self.wire_vault_entry_row(&groups, &secret_settings);
+        self.wire_vault_import(&groups, &secret_settings);
 
         let secret_backend_picker = self.secret_backend_picker.clone();
         self.password_load_button.connect_clicked(move |btn| {
@@ -1233,4 +1324,80 @@ mod load_cache_tests {
             assert!(!load_matches_saved(&conn, &unedited(&conn)), "{source:?}");
         }
     }
+}
+
+/// The fields "Import from Vault…" fills in.
+#[derive(Clone)]
+struct ImportFields {
+    name: gtk4::Entry,
+    host: gtk4::Entry,
+    port: gtk4::SpinButton,
+    protocol: gtk4::DropDown,
+    username: gtk4::Entry,
+    password_source: gtk4::DropDown,
+    entry_row: crate::dialogs::vault_entry::VaultEntryRow,
+}
+
+impl ImportFields {
+    /// Writes `hint` into the fields and links the password to `entry`. A
+    /// field the entry has nothing for keeps what the user typed.
+    fn apply(
+        &self,
+        entry: &rustconn_core::secret::VaultEntrySummary,
+        hint: &rustconn_core::secret::ConnectionHint,
+        url: Option<&str>,
+    ) {
+        use rustconn_core::models::ProtocolType;
+        if !hint.name.is_empty() {
+            self.name.set_text(&hint.name);
+        }
+        // The protocol first: switching it resets the port to its default.
+        if let Some(index) = hint.protocol.and_then(protocol_index) {
+            self.protocol.set_selected(index);
+        }
+        if hint.protocol == Some(ProtocolType::Web) {
+            // A Web connection's "host" is its URL.
+            if let Some(url) = url.filter(|u| !u.trim().is_empty()) {
+                self.host.set_text(url.trim());
+            }
+        } else if let Some(host) = hint.host.as_deref() {
+            self.host.set_text(host);
+            if let Some(port) = hint.port {
+                self.port.set_value(f64::from(port));
+            }
+        }
+        if let Some(username) = hint.username.as_deref() {
+            self.username.set_text(username);
+        }
+        // Vault, reading the password from this entry.
+        self.password_source.set_selected(1);
+        // `set`, not `choose_entry`: it also switches Password to
+        // "Existing vault entry", which a new connection does not show yet.
+        self.entry_row.set(
+            Some(rustconn_core::models::VaultEntryRef {
+                id: entry.id.clone(),
+                name: entry.name.clone(),
+            }),
+            false,
+        );
+    }
+}
+
+/// The position of `protocol` in the dialog's Protocol list.
+const fn protocol_index(protocol: rustconn_core::models::ProtocolType) -> Option<u32> {
+    use rustconn_core::models::ProtocolType;
+    Some(match protocol {
+        ProtocolType::Ssh => 0,
+        ProtocolType::Rdp => 1,
+        ProtocolType::Vnc => 2,
+        ProtocolType::Spice => 3,
+        ProtocolType::ZeroTrust => 4,
+        ProtocolType::Telnet => 5,
+        ProtocolType::Serial => 6,
+        ProtocolType::Sftp => 7,
+        ProtocolType::Kubernetes => 8,
+        ProtocolType::Mosh => 9,
+        ProtocolType::Web => 10,
+        ProtocolType::WinRm => 11,
+    })
 }

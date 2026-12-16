@@ -129,6 +129,8 @@ pub struct ConnectionDialog {
     // Credential backend profile for the Vault password
     secret_backend_picker: crate::dialogs::backend_profiles::BackendPicker,
     vault_entry_row: crate::dialogs::vault_entry::VaultEntryRow,
+    /// Fills a new connection in from a vault entry (see `wire_vault_import`).
+    import_button: gtk4::Button,
     script_test_button: Button,
     script_row: GtkBox,
     // Group selection

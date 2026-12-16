@@ -310,7 +310,19 @@ fn load_entries(ui: ChooserUi) {
             }
             Err(e) => {
                 tracing::warn!(error = %e, "Could not list the vault's entries");
-                offer_unlock(&ui);
+                if ui.secret_settings.preferred_backend
+                    == rustconn_core::config::SecretBackendType::Bitwarden
+                {
+                    offer_unlock(&ui);
+                } else {
+                    // Other stores unlock outside RustConn (`op signin`, the
+                    // GPG agent, the database password in Settings): say what
+                    // failed instead of asking for a master password.
+                    ui.status.set_child(None::<&gtk4::Widget>);
+                    ui.status.set_icon_name(Some("dialog-warning-symbolic"));
+                    ui.status.set_title(&i18n("Cannot Read the Vault"));
+                    ui.status.set_description(Some(&glib_escape(&e)));
+                }
             }
         }
     });
