@@ -2821,10 +2821,72 @@ impl SplitViewBridge {
                     .build();
                 content.append(&title);
 
+                // Search only once the list is long enough to scroll.
+                let show_search = available_sessions.len() > TAB_SEARCH_MIN_TABS;
+                let search = gtk4::SearchEntry::builder()
+                    .placeholder_text(i18n("Search tabs"))
+                    .visible(show_search)
+                    .build();
+                search.update_property(&[gtk4::accessible::Property::Label(&i18n("Search tabs"))]);
+                content.append(&search);
+
                 let list_box = gtk4::ListBox::builder()
                     .selection_mode(gtk4::SelectionMode::None)
                     .css_classes(["boxed-list"])
                     .build();
+                list_box.set_placeholder(Some(
+                    &gtk4::Label::builder()
+                        .label(i18n("No matching tabs"))
+                        .css_classes(["dim-label"])
+                        .margin_top(12)
+                        .margin_bottom(12)
+                        .build(),
+                ));
+                let query = Rc::new(RefCell::new(String::new()));
+                {
+                    let query = Rc::clone(&query);
+                    list_box.set_filter_func(move |row| {
+                        row.downcast_ref::<adw::ActionRow>()
+                            .is_none_or(|row| tab_title_matches(&row.title(), &query.borrow()))
+                    });
+                }
+                {
+                    let query = Rc::clone(&query);
+                    let list_box = list_box.clone();
+                    search.connect_search_changed(move |entry| {
+                        *query.borrow_mut() = entry.text().to_string();
+                        list_box.invalidate_filter();
+                    });
+                }
+                {
+                    // Enter takes the first tab that still matches.
+                    let list_box = list_box.clone();
+                    search.connect_activate(move |_| {
+                        let mut child = list_box.first_child();
+                        while let Some(widget) = child {
+                            if widget.is_child_visible()
+                                && let Some(row) = widget.downcast_ref::<adw::ActionRow>()
+                            {
+                                adw::prelude::ActionRowExt::activate(row);
+                                return;
+                            }
+                            child = widget.next_sibling();
+                        }
+                    });
+                }
+                {
+                    // Escape clears the query first and closes only when empty.
+                    let popover_weak = popover.downgrade();
+                    search.connect_stop_search(move |entry| {
+                        if entry.text().is_empty() {
+                            if let Some(pop) = popover_weak.upgrade() {
+                                pop.popdown();
+                            }
+                        } else {
+                            entry.set_text("");
+                        }
+                    });
+                }
 
                 for (session_id, session_name, protocol) in available_sessions {
                     let row = adw::ActionRow::builder()
@@ -2880,6 +2942,9 @@ impl SplitViewBridge {
                 });
 
                 popover.popup();
+                if show_search {
+                    search.grab_focus();
+                }
             });
     }
 
@@ -3200,6 +3265,22 @@ impl Default for SplitViewBridge {
     }
 }
 
+/// Tabs in the "Select Tab" list above which a search field is shown.
+///
+/// About six rows fit before the list scrolls (it is capped at 360 px).
+const TAB_SEARCH_MIN_TABS: usize = 6;
+
+/// Whether a tab title matches the search `query`: every whitespace-separated
+/// word of the query occurs in the title, ignoring case. An empty query matches
+/// everything.
+#[must_use]
+fn tab_title_matches(title: &str, query: &str) -> bool {
+    let title = title.to_lowercase();
+    query
+        .split_whitespace()
+        .all(|word| title.contains(&word.to_lowercase()))
+}
+
 /// Decides where a keystroke typed in `source` is mirrored.
 ///
 /// `displayed` is every session shown in the split, `excluded` the sessions the
@@ -3471,5 +3552,28 @@ mod generated_icon_contrast_tests {
         // The white cross must read on the red disc.
         let cross = contrast(WHITE, mark);
         assert!(cross >= 3.0, "the cross on the disc: {cross:.2}");
+    }
+}
+
+#[cfg(test)]
+mod tab_title_match_tests {
+    use super::tab_title_matches;
+
+    #[test]
+    fn an_empty_query_matches_every_title() {
+        assert!(tab_title_matches("aws-linux-mosh", ""));
+        assert!(tab_title_matches("aws-linux-mosh", "   "));
+    }
+
+    #[test]
+    fn matching_ignores_case_and_needs_every_word() {
+        assert!(tab_title_matches("mc: aws-linux-sftp", "SFTP"));
+        assert!(tab_title_matches("aws-linux-vnc-embedded", "vnc aws"));
+        assert!(!tab_title_matches("aws-linux-vnc-embedded", "vnc rdp"));
+    }
+
+    #[test]
+    fn a_title_without_the_text_does_not_match() {
+        assert!(!tab_title_matches("aws-linux-mosh", "k8s"));
     }
 }

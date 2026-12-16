@@ -1196,6 +1196,20 @@ impl MainWindow {
                 let port = conn.port;
                 drop(state_ref);
 
+                // The poll probes host:port over TCP. A connection with no
+                // address of its own (Kubernetes, a Zero Trust command, a
+                // serial port) has nothing to probe: the probe could only fail
+                // every time and the poll would end without a reconnect. The
+                // reconnect overlay stays for a manual reconnect.
+                if host.trim().is_empty() || port == 0 {
+                    tracing::debug!(
+                        %connection_id,
+                        "Skipping auto-reconnect poll: the connection has no host and port to probe"
+                    );
+                    sidebar_clone.decrement_session_count(&connection_id_str, session_id, is_failure);
+                    return;
+                }
+
                 let cancel = std::sync::Arc::new(
                     std::sync::atomic::AtomicBool::new(false),
                 );

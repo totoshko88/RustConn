@@ -110,6 +110,8 @@ pub struct ConnectionDialog {
     tags_entry: Entry,
     protocol_dropdown: DropDown,
     protocol_stack: Stack,
+    /// The editor's tabs (Basic, Data, Logging, ...); see `remember_last_tab`
+    view_stack: adw::ViewStack,
     // Password source selection
     password_source_dropdown: DropDown,
     // Password entry and visibility toggle
@@ -582,7 +584,40 @@ struct CustomPropertyRow {
     delete_button: Button,
 }
 
+thread_local! {
+    /// The tab the user last left the connection editor on, until the program
+    /// ends. Not saved: a new session starts on Basic again.
+    static LAST_EDITOR_TAB: RefCell<Option<String>> = const { RefCell::new(None) };
+}
+
 impl ConnectionDialog {
+    /// Remembers the tab the user switches to while the editor is on screen.
+    ///
+    /// Only a change made once the dialog is mapped counts, so the tab chosen
+    /// while the dialog is built or filled in is never recorded as the user's.
+    pub(super) fn remember_last_tab(&self) {
+        self.view_stack.connect_visible_child_name_notify(|stack| {
+            if stack.is_mapped()
+                && let Some(name) = stack.visible_child_name()
+            {
+                LAST_EDITOR_TAB.with(|last| *last.borrow_mut() = Some(name.to_string()));
+            }
+        });
+    }
+
+    /// Opens the tab the user was last on, if this editor has it and it is
+    /// shown. For an existing connection only; a new one starts on Basic.
+    pub(super) fn restore_last_tab(&self) {
+        let Some(name) = LAST_EDITOR_TAB.with(|last| last.borrow().clone()) else {
+            return;
+        };
+        if let Some(child) = self.view_stack.child_by_name(&name)
+            && self.view_stack.page(&child).is_visible()
+        {
+            self.view_stack.set_visible_child(&child);
+        }
+    }
+
     /// Runs the dialog and calls the callback with the result
     pub fn run<F: Fn(Option<super::ConnectionDialogResult>) + 'static>(&self, cb: F) {
         // Store callback - the save button handler was connected in the constructor

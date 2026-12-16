@@ -650,17 +650,20 @@ impl EmbeddedVncWidget {
                         drawing_area.queue_draw();
                     }
                     VncClientEvent::Error(msg) => {
-                        tracing::error!("[EmbeddedVNC] Error: {}", msg);
-
                         // Handle "unexpected end of file" as a disconnect rather than a hard error
                         // This often happens when the server closes the connection cleanly but abruptly.
                         // "isn't started. Or it is already closed" is the VNC client
                         // reporting a command sent after its connection ended, as on
                         // shutdown: a teardown, not a failure, so it must not mark the
-                        // sidebar row failed.
-                        if msg.contains("unexpected end of file") || msg.contains("already closed")
-                        {
-                            tracing::debug!("[EmbeddedVNC] Treating EOF as disconnect");
+                        // sidebar row failed, and is not logged as an error either.
+                        let is_disconnect = msg.contains("unexpected end of file")
+                            || msg.contains("already closed");
+                        if is_disconnect {
+                            tracing::debug!("[EmbeddedVNC] {msg}: treating it as a disconnect");
+                        } else {
+                            tracing::error!("[EmbeddedVNC] Error: {}", msg);
+                        }
+                        if is_disconnect {
                             *state.borrow_mut() = VncConnectionState::Disconnected;
                             toolbar_auto_hide.hide();
                             if let Some(ref callback) = *on_state_changed.borrow() {

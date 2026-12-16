@@ -285,6 +285,14 @@ where
                             }
                         }
                         Err(err) => {
+                            // A stop asked for while the command ran: the
+                            // session is closing and its ControlMaster is going
+                            // away, so this failure is the teardown, not a
+                            // fault to count or warn about.
+                            if stop_requested(&mut stop_rx) {
+                                let _ = event_tx.send(MetricsEvent::Stopped).await;
+                                break;
+                            }
                             // RouterOS detection on the ERROR path: its console
                             // exits non-zero for every Linux command, so the
                             // "bad command name" signal arrives here, not as an
@@ -362,6 +370,12 @@ where
     (CollectorHandle { stop_tx }, event_rx)
 }
 
+/// Whether a stop has been requested, or the handle dropped, since the loop
+/// last looked. Never waits.
+fn stop_requested(stop_rx: &mut mpsc::Receiver<()>) -> bool {
+    !matches!(stop_rx.try_recv(), Err(mpsc::error::TryRecvError::Empty))
+}
+
 /// Whether an `ssh` failure is OpenSSH refusing a host key it does not know
 /// (or that changed), which `StrictHostKeyChecking=yes` makes fatal.
 fn host_key_refused(error: &str) -> bool {
@@ -371,6 +385,24 @@ fn host_key_refused(error: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A command that fails while a stop is pending is the session closing:
+    /// the collector ends with `Stopped` and never reports the failure.
+    #[tokio::test]
+    async fn a_failure_after_a_stop_request_ends_quietly() {
+        let (handle, mut events) = start_collector(MonitoringSettings::default(), |_cmd| async {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+            Err::<String, String>("SSH command failed (exit exit status: 255)".into())
+        });
+        // The first tick runs the command at once; ask for the stop while it runs.
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        handle.stop().await;
+        let first = tokio::time::timeout(Duration::from_secs(5), events.recv())
+            .await
+            .expect("an event")
+            .expect("open channel");
+        assert!(matches!(first, MetricsEvent::Stopped), "got {first:?}");
+    }
 
     #[test]
     fn host_key_refusal_is_told_apart_from_other_failures() {

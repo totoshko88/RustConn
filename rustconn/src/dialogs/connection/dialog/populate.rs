@@ -84,6 +84,9 @@ impl ConnectionDialog {
     /// Populates the dialog with an existing connection for editing
     pub fn set_connection(&self, conn: &Connection) {
         self.dialog.set_title(&i18n("Edit Connection"));
+        // Back on the tab the previous edit ended on, so the same setting can be
+        // changed across several connections in a row (issue #537).
+        self.restore_last_tab();
         // Create becomes Save in edit mode
         self.save_button.set_label(&i18n("Save"));
         *self.editing_id.borrow_mut() = Some(conn.id);

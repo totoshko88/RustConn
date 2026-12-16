@@ -382,8 +382,16 @@ pub(crate) fn setup_context_menu(
     let reconnect_item = VteReconnectItem::new(reconnect);
     menu.append_section(None, &reconnect_item.section);
     let clipboard_section = gio::Menu::new();
-    clipboard_section.append(Some(&crate::i18n::i18n("Copy")), Some("terminal.copy"));
-    clipboard_section.append(Some(&crate::i18n::i18n("Paste")), Some("terminal.paste"));
+    clipboard_section.append_item(&menu_item_with_accel(
+        &crate::i18n::i18n("Copy"),
+        "terminal.copy",
+        "win.copy",
+    ));
+    clipboard_section.append_item(&menu_item_with_accel(
+        &crate::i18n::i18n("Paste"),
+        "terminal.paste",
+        "win.paste",
+    ));
     clipboard_section.append(
         Some(&crate::i18n::i18n("Select All")),
         Some("terminal.select-all"),
@@ -559,6 +567,25 @@ pub(crate) fn setup_context_menu(
     Some(reconnect_item)
 }
 
+/// A terminal-menu entry that runs `action` and shows the key bound to the
+/// window action `accel_action`.
+///
+/// The entry's own action lives in the terminal's `terminal.*` group, which GTK
+/// has no accelerator for, so the key is read from the application and set as
+/// the item's `accel` attribute, which the popover draws at the right. Read when
+/// the terminal is built: a key changed in Settings shows on terminals opened
+/// afterwards. An action with no key bound gets a plain entry.
+fn menu_item_with_accel(label: &str, action: &str, accel_action: &str) -> gtk4::gio::MenuItem {
+    let item = gtk4::gio::MenuItem::new(Some(label), Some(action));
+    let accel = gtk4::gio::Application::default()
+        .and_downcast::<gtk4::Application>()
+        .and_then(|app| app.accels_for_action(accel_action).into_iter().next());
+    if let Some(accel) = accel {
+        item.set_attribute_value("accel", Some(&accel.as_str().to_variant()));
+    }
+    item
+}
+
 /// The **Reconnect** entry at the head of a terminal's right-click menu.
 ///
 /// Offered only while the session has ended, so a live session's menu is the
@@ -590,10 +617,11 @@ impl VteReconnectItem {
     pub(crate) fn set_offered(&self, offered: bool) {
         if offered {
             if self.section.n_items() == 0 {
-                self.section.append(
-                    Some(&crate::i18n::i18n("Reconnect")),
-                    Some("terminal.reconnect"),
-                );
+                self.section.append_item(&menu_item_with_accel(
+                    &crate::i18n::i18n("Reconnect"),
+                    "terminal.reconnect",
+                    "win.reconnect-pane",
+                ));
             }
         } else {
             self.section.remove_all();
