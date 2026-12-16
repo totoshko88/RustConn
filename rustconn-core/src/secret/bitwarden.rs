@@ -77,6 +77,9 @@ struct InstanceMarks {
     /// is suspended, so a sync taken before an overnight sleep would still look
     /// recent. See [`SYNC_TTL_SECS`].
     synced: Option<std::time::SystemTime>,
+    /// Set when credentials read from this account were refused: the next
+    /// read syncs first instead of answering from `bw`'s local copy.
+    sync_forced: bool,
     /// The item id each `RustConn: …` title was last found under, so the next
     /// read is a `bw get item <id>` (one item decrypted) instead of a
     /// `bw list items --search` (the whole vault decrypted).
@@ -429,23 +432,51 @@ fn is_recently_verified(dir: Option<&std::path::Path>) -> bool {
 /// Bitwarden client until the next sync. Call this when credentials read from
 /// the vault were just refused, so the retry reads the item fresh (issue #351).
 pub fn sync_on_next_unlock() {
-    sync_on_next_unlock_in(None);
+    // A refusal does not say which account the password came from: every
+    // account this process has used rereads its vault.
+    let mut guard = BW_INSTANCES
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if !guard.iter().any(|(dir, _)| dir.is_none()) {
+        guard.push((None, InstanceMarks::default()));
+    }
+    for (_, marks) in guard.iter_mut() {
+        force_sync(marks);
+    }
+}
+
+/// What [`sync_on_next_unlock_in`] does to one account's marks.
+fn force_sync(marks: &mut InstanceMarks) {
+    marks.verified = None;
+    marks.synced = None;
+    marks.sync_forced = true;
 }
 
 /// [`sync_on_next_unlock`] for the account in `dir`.
 pub fn sync_on_next_unlock_in(dir: Option<&std::path::Path>) {
-    write_marks(dir, |m| {
-        m.verified = None;
-        m.synced = None;
-    });
+    write_marks(dir, force_sync);
 }
 
 /// Records that `bw sync` just succeeded for `dir`.
 fn mark_synced(dir: Option<&std::path::Path>) {
     write_marks(dir, |m| {
         m.synced = Some(std::time::SystemTime::now());
+        m.sync_forced = false;
         m.missing.clear();
     });
+}
+
+/// Whether a refusal asked `dir`'s next read to sync first.
+fn sync_forced(dir: Option<&std::path::Path>) -> bool {
+    read_marks(dir, |m| m.sync_forced)
+}
+
+/// Whether the account in `dir` has not been synced for [`SYNC_TTL_SECS`]:
+/// reads do not wait for that sync, the caller runs it afterwards in the
+/// background ([`BitwardenBackend::sync_if_due`]).
+#[must_use]
+pub fn refresh_due_in(dir: Option<&std::path::Path>) -> bool {
+    sync_due(dir)
 }
 
 /// Returns `true` if `dir`'s vault should be synced: never synced in this
@@ -1965,16 +1996,12 @@ impl BitwardenBackend {
             ));
         }
 
-        // `bw sync` runs here at most once per `SYNC_TTL_SECS`, gated by
-        // `sync_due()` — NOT on every lookup. `auto_unlock` no longer syncs on
-        // the unlock path (it cost ~6 s on the critical path to a ready vault,
-        // #353), so the freshness it used to guarantee is picked up here on the
-        // first retrieve after an unlock: `BW_LAST_SYNCED` is still unset/stale,
-        // so this one call syncs, `mark_synced()` restarts the window, and every
-        // reconnect and batch lookup within it skips the ~0.5-2 s round-trip.
-        // A refused sign-in (#351) clears the mark via `sync_on_next_unlock()`,
-        // so the retry still reads a fresh item.
-        let _ = self.sync_if_due().await;
+        // The read answers from `bw`'s local copy of the vault and does not
+        // wait for a `bw sync` (seconds on a large vault): the caller runs the
+        // age-based one afterwards, in the background (`refresh_due_in`). Only
+        // a refused sign-in (#351, `sync_on_next_unlock()`) syncs first, so
+        // the retry reads the item fresh.
+        self.sync_if_forced().await;
 
         let item = if let Some(item) = self.find_item_with_aliases(connection_id, aliases).await? {
             tracing::debug!(
@@ -2037,7 +2064,7 @@ impl BitwardenBackend {
     /// # Errors
     /// Returns `SecretError` if the vault is locked or the CLI fails.
     pub async fn list_login_entries(&self) -> SecretResult<Vec<VaultEntrySummary>> {
-        let _ = self.sync_if_due().await;
+        self.sync_if_forced().await;
         // Two `bw` processes side by side: each pays its own start and vault
         // load, so running them one after the other doubled the wait.
         let (items, organizations) = tokio::join!(
@@ -2075,7 +2102,7 @@ impl BitwardenBackend {
     /// # Errors
     /// Returns `SecretError` if the vault is locked or the CLI fails.
     pub async fn list_save_locations(&self) -> SecretResult<Vec<SaveLocation>> {
-        let _ = self.sync_if_due().await;
+        self.sync_if_forced().await;
         let (collections, organizations) = tokio::join!(
             self.run_command(&["list", "collections"]),
             self.organization_names()
@@ -2094,12 +2121,31 @@ impl BitwardenBackend {
                 "the chosen vault entry has an invalid id; choose it again".into(),
             ));
         }
+        self.sync_if_forced().await;
+        let found = self.get_entry(id).await?;
+        if found.is_some() || !sync_due(self.dir()) {
+            return Ok(found);
+        }
+        // The user chose this entry, so it exists somewhere: a local copy that
+        // has not seen it yet is synced once and asked again.
         let _ = self.sync_if_due().await;
+        self.get_entry(id).await
+    }
+
+    /// One `bw get item <id>`: decrypts that item only.
+    async fn get_entry(&self, id: &str) -> SecretResult<Option<Credentials>> {
         match self.run_command(&["get", "item", id]).await {
             Ok(output) => entry_credentials(&output),
             // `bw get item` answers an unknown id with "Not found."
             Err(e) if e.to_string().contains("Not found") => Ok(None),
             Err(e) => Err(e),
+        }
+    }
+
+    /// Runs the sync a refused sign-in asked for, if one did.
+    async fn sync_if_forced(&self) {
+        if sync_forced(self.dir()) {
+            let _ = self.sync_if_due().await;
         }
     }
 
@@ -3411,14 +3457,15 @@ async fn unlock_with_saved_credentials(
         tracing::debug!("Bitwarden: using existing session key (trusting without status check)");
         mark_verified(dir);
         let backend = BitwardenBackend::with_session_in(dir, session);
-        // The verify TTL is short, and a sync costs seconds on every first
-        // vault operation after it; sync only once SYNC_TTL_SECS has passed.
-        // A refused sign-in clears the mark (`sync_on_next_unlock`), so the
-        // retry still reads a fresh item (issue #351).
-        if sync_due(dir) {
+        // A sync downloads and rewrites the whole vault: seconds on a large
+        // one, which a connect must not wait for. Only a refused sign-in
+        // (`sync_on_next_unlock`) makes it wait, so the retry reads a fresh
+        // item (issue #351); an age-based sync runs after the read, in the
+        // background (`refresh_due_in`).
+        if sync_forced(dir) {
             let _ = backend.sync().await;
         } else {
-            tracing::debug!("Bitwarden: skipping bw sync (synced recently)");
+            tracing::debug!("Bitwarden: not syncing before the read");
         }
         return Ok(backend);
     }
@@ -3614,8 +3661,8 @@ mod unlock_tests {
     use super::{
         BW_INVOCATION_TIMEOUT, BW_UNLOCK, BitwardenBackend, SYNC_TTL_SECS, SecretBackend,
         SecretString, clear_bitwarden_session_state, has_session_key, is_recently_verified,
-        is_sync_due, mark_synced, mark_verified, read_marks, redact_session_keys, sync_due,
-        sync_on_next_unlock, with_unlock_lock_blocking, write_marks,
+        is_sync_due, mark_synced, mark_verified, read_marks, redact_session_keys, refresh_due_in,
+        sync_due, sync_forced, sync_on_next_unlock, with_unlock_lock_blocking, write_marks,
     };
     use std::sync::{Mutex, MutexGuard, PoisonError};
 
@@ -3905,6 +3952,28 @@ mod unlock_tests {
         assert!(is_sync_due(SystemTime::now().checked_add(ttl)));
         // Longer than the verify TTL, or the separate mark saves nothing.
         const { assert!(SYNC_TTL_SECS > super::UNLOCK_VERIFY_TTL_SECS) };
+    }
+
+    /// A refusal cannot tell which account the password came from, so every
+    /// account rereads its vault, and only a sync clears that.
+    #[test]
+    fn a_refusal_forces_a_sync_of_every_account_until_one_runs() {
+        let _globals = lock_globals();
+        let work = std::path::Path::new("/nonexistent/rustconn-test/work");
+        mark_synced(None);
+        mark_synced(Some(work));
+        assert!(!sync_forced(None));
+        assert!(!sync_forced(Some(work)));
+
+        sync_on_next_unlock();
+
+        assert!(sync_forced(None));
+        assert!(sync_forced(Some(work)));
+        mark_synced(Some(work));
+        assert!(!sync_forced(Some(work)));
+        assert!(!refresh_due_in(Some(work)));
+        assert!(sync_forced(None), "the other account still syncs");
+        mark_synced(None);
     }
 
     /// A title a search did not find is not searched again until a sync.
