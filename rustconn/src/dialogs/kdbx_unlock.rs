@@ -169,9 +169,14 @@ pub fn show_kdbx_unlock_dialog<F>(
 
                 match result {
                     Ok(Ok(())) => {
-                        // Verification succeeded — close dialog and notify caller
+                        // Verification succeeded — take the callback, close,
+                        // then notify the caller. Taken before closing because
+                        // closing emits the close response ("cancel"), whose
+                        // branch would otherwise take it and report Cancel,
+                        // dropping the verified secret.
+                        let cb = callback_clone.borrow_mut().take();
                         dialog_async.force_close();
-                        if let Some(cb) = callback_clone.borrow_mut().take() {
+                        if let Some(cb) = cb {
                             cb(KdbxUnlockResponse::Unlocked { password });
                         }
                     }

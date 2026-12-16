@@ -4124,7 +4124,15 @@ pub fn collect_secret_settings(
             (None, existing)
         } else {
             match portable_storage {
-                CredentialStorage::None => (None, None),
+                // Kept for this session only: `apply_storage_persistence`
+                // makes sure nothing of it reaches the disk, and
+                // `AppState::update_settings` keeps it in memory. Dropping it
+                // here meant the file the user had just created or checked was
+                // reported locked, and the first connection asked again.
+                CredentialStorage::None => (
+                    Some(secrecy::SecretString::new(pass_text.to_string().into())),
+                    None,
+                ),
                 // `apply_storage_persistence` re-encrypts from the runtime value
                 // just before the settings are written, so a placeholder is
                 // enough to record "an encrypted copy is wanted here".

@@ -2289,6 +2289,11 @@ impl AppState {
         // A backend whose local encryption failed is recorded rather than
         // ignored: the user asked for the secret to be remembered, and for the
         // portable store that secret is the key to every credential in the file.
+        // "Don't save" clears the portable passphrase so it never reaches disk,
+        // but the user just typed it to open the file: keep it for this session,
+        // as the unlock dialog does. Without this the Settings page created or
+        // checked the file and the first connection still asked for it.
+        let entered_portable_passphrase = settings.secrets.portable_passphrase.clone();
         self.persistence_failures = settings.secrets.apply_storage_persistence();
 
         self.config_manager
@@ -2333,9 +2338,14 @@ impl AppState {
         // the next connection while the manager's backend was still unlocked and
         // would have answered.
         if settings.secrets.portable_passphrase.is_none() {
-            settings.secrets.portable_passphrase =
-                self.settings.secrets.portable_passphrase.clone();
+            settings.secrets.portable_passphrase = entered_portable_passphrase
+                .or_else(|| self.settings.secrets.portable_passphrase.clone());
         }
+        // A passphrase new to this session must reach the live backend too.
+        // The rebuild below hands it over only when the secret settings differ,
+        // and the runtime passphrase is excluded from that comparison.
+        let newly_unlocked = self.settings.secrets.portable_passphrase.is_none()
+            && settings.secrets.portable_passphrase.is_some();
 
         // Runtime-only secret restoration happens *before* the rebuild below,
         // not after. `rebuild_from_settings` hands the portable passphrase to the
@@ -2366,6 +2376,11 @@ impl AppState {
             if !rustconn_core::secret::keeps_bitwarden_cli_running(&settings.secrets) {
                 rustconn_core::secret::set_serve_preferred(false);
             }
+        }
+
+        if newly_unlocked && let Some(passphrase) = settings.secrets.portable_passphrase.clone() {
+            self.secret_manager.set_portable_passphrase(passphrase);
+            crate::vault_ops::forget_global_secret_misses();
         }
 
         // Keep the sync manager's settings copy in step (sync_dir, device
