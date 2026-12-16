@@ -193,7 +193,7 @@ fn print_usage() {
            FILE.rdp             Open and connect from an .rdp file\n  \
            FILE.vv              Open and connect from a virt-viewer .vv file\n  \
            URL                  Open a telnet://, vnc:// or rdp:// link in Quick Connect\n\n\
-         If RustConn is already running, these open in its window, except with --config-dir,\n         which starts a separate instance on its own directory."
+         If RustConn is already running, these open in its window, except with --config-dir,\n         which starts a separate instance on its own directory.\n         Only the configuration moves: credential stores, the machine key and recordings are shared."
     );
 }
 
