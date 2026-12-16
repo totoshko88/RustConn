@@ -318,6 +318,8 @@ mod tests {
         }
     }
 
+    /// KDBX is the one shape that does not come from `vault_keys_for_connection`,
+    /// because the database is addressed by entry path rather than by lookup key.
     #[test]
     fn transfer_kdbx_key_matches_the_kdbx_save_path() {
         let group = ConnectionGroup::new("Prod".to_string());
@@ -389,6 +391,10 @@ mod tests {
         assert!(spa_plan.collisions.is_empty());
     }
 
+    /// The flat key shape carries no group, so two same-named connections in
+    /// different groups map onto one destination entry. Writing both would leave
+    /// one connection authenticating with the other's password, and the report
+    /// would call it two successes.
     #[test]
     fn plan_refuses_when_two_entries_would_share_a_destination_key() {
         let prod = ConnectionGroup::new("Prod".to_string());

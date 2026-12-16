@@ -4321,14 +4321,6 @@ mod tests {
         conn
     }
 
-    /// KDBX is the one shape that does not come from `vault_keys_for_connection`,
-    /// because the database is addressed by entry path rather than by lookup key.
-    /// F-08: the transfer carries the SPA entries a connection flags as in the
-    /// vault, under the same flat key on both sides, and nothing for the rest.
-    /// The defect this guard exists for: the flat key shape carries no group, so
-    /// two same-named connections in different groups map onto one destination
-    /// entry. Writing both would leave one connection authenticating with the
-    /// other's password, and the report would call it two successes.
     // ── Trash guard: a live twin keeps the shared entry ──────────────
     //
     // Group Sync recreates a connection it cannot match and trashes the old
