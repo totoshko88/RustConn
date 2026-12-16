@@ -400,11 +400,12 @@ done
 - Version bump to 0.28.0
 - Added: an icon picker for the Icon fields of connections, groups, templates, Smart Folders, the wizard and Batch Edit (PR #538, @giuliolibrando)
 - Added: rustconn --quick-connect opens an empty Quick Connect dialog and rustconn --minimized starts with the window minimised
-- Added: rustconn --config-dir DIR and RUSTCONN_CONFIG_DIR run the GUI on its own configuration directory as a separate instance
-- Added: a Max Files field in the connection editor keeps only the newest N log files of a connection
+- Added: rustconn --config-dir DIR and RUSTCONN_CONFIG_DIR run the GUI on its own configuration directory as a separate instance; RUSTCONN_CONFIG_DIR exported for the session now also moves the GUI
+- Added: a Max Files field in the connection editor keeps only the newest N log files of a connection (use 2 or more with parallel sessions of one connection)
 - Changed: the connection editor opens faster, the dialog now measures only the page on screen (PR #534, @giuliolibrando)
 - Changed: the SPICE settings that remote-viewer ignores are greyed out
 - Fixed: the scroll wheel no longer changes number fields such as a port (PR #548, @giuliolibrando)
+- Fixed: a Bitwarden read no longer waits 30 seconds for a bw that has finished (PR #554, @giuliolibrando)
 - Fixed: a group rename or move no longer overwrites a different stored password in the keyring or Keychain, keeps a key another connection still uses, and no longer logs errors for entries that do not exist
 - Fixed: the TFTP administrator helper is checked along its whole path before pkexec runs it
 - Dependencies: patch updates, among them hyper-rustls 0.27.11
