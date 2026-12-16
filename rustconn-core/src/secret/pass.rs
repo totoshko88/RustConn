@@ -11,6 +11,7 @@ use secrecy::SecretString;
 use tokio::process::Command;
 
 use super::backend::SecretBackend;
+use super::entries::{EntryDetails, VaultEntrySummary, note_field};
 use crate::error::{SecretError, SecretResult};
 use crate::models::Credentials;
 
@@ -262,6 +263,88 @@ impl PassBackend {
     /// Runs `pass show <path>` and returns the first stored line, or `None` for
     /// a genuine miss. Shared by the scoped lookup and the root-search fallback
     /// so both treat a missing entry and a not-ready store identically.
+    /// The password store's directory: the configured one, else
+    /// `$PASSWORD_STORE_DIR`, else `~/.password-store`.
+    fn store_root(&self) -> Option<std::path::PathBuf> {
+        if let Some(dir) = self.store_dir.as_deref().filter(|d| !d.trim().is_empty()) {
+            return Some(std::path::PathBuf::from(dir));
+        }
+        if let Some(dir) = std::env::var_os("PASSWORD_STORE_DIR").filter(|d| !d.is_empty()) {
+            return Some(dir.into());
+        }
+        dirs::home_dir().map(|home| home.join(".password-store"))
+    }
+
+    /// Every entry of the store outside `rustconn/` (the passwords `RustConn`
+    /// saved itself), by path. Reads file names only: nothing is decrypted.
+    fn list_store(&self) -> SecretResult<Vec<VaultEntrySummary>> {
+        let Some(root) = self.store_root() else {
+            return Err(SecretError::Pass("No password store directory".to_string()));
+        };
+        if !root.is_dir() {
+            return Err(SecretError::Pass(format!(
+                "No password store at {}",
+                root.display()
+            )));
+        }
+        let mut entries = Vec::new();
+        let mut pending = vec![root.clone()];
+        while let Some(dir) = pending.pop() {
+            let Ok(read) = std::fs::read_dir(&dir) else {
+                continue;
+            };
+            for item in read.flatten() {
+                let path = item.path();
+                let name = item.file_name();
+                if name.to_string_lossy().starts_with('.') {
+                    continue; // .git, .gpg-id, .extensions
+                }
+                let Ok(kind) = item.file_type() else {
+                    continue;
+                };
+                if kind.is_dir() {
+                    pending.push(path);
+                } else if let Some(id) = store_entry_id(&root, &path) {
+                    let title = id.rsplit('/').next().unwrap_or(&id).to_owned();
+                    let mut entry = VaultEntrySummary::new(id.clone(), title);
+                    entry.organization = id.rsplit_once('/').map(|(folder, _)| folder.to_owned());
+                    entries.push(entry);
+                }
+            }
+        }
+        super::entries::sort_entries(&mut entries);
+        Ok(entries)
+    }
+
+    /// The whole decrypted text of entry `id`, wiped on drop; `None` when it
+    /// does not exist.
+    async fn show_entry(&self, id: &str) -> SecretResult<Option<zeroize::Zeroizing<String>>> {
+        if !is_entry_id(id) {
+            return Ok(None);
+        }
+        let output = tokio::time::timeout(
+            std::time::Duration::from_secs(60),
+            self.setup_command().arg("show").arg(id).output(),
+        )
+        .await
+        .map_err(|_| SecretError::Pass("pass show timed out".to_string()))?
+        .map_err(|e| SecretError::Pass(format!("Failed to run pass: {e}")))?;
+        let stdout = zeroize::Zeroizing::new(output.stdout);
+        if !output.status.success() {
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            if stderr.contains("is not in the password store") {
+                return Ok(None);
+            }
+            return Err(SecretError::Pass(format!(
+                "pass show failed: {}",
+                stderr.trim()
+            )));
+        }
+        Ok(Some(zeroize::Zeroizing::new(
+            String::from_utf8_lossy(&stdout).into_owned(),
+        )))
+    }
+
     async fn show_path(&self, path: &str) -> SecretResult<Option<String>> {
         let output = self
             .setup_command()
@@ -397,8 +480,63 @@ impl PassBackend {
     }
 }
 
+/// The keys of the username line in an entry, after the password: `pass`
+/// itself sets no convention, these are the ones its browser extensions read.
+const USERNAME_KEYS: &[&str] = &["user", "username", "login", "email"];
+
+/// The keys of the URL line in an entry.
+const URL_KEYS: &[&str] = &["url", "uri", "website", "host"];
+
+/// The id `pass` knows the entry file `path` by: its path under `root`
+/// without `.gpg`. `None` for other files and for `RustConn`'s own subtree.
+fn store_entry_id(root: &std::path::Path, path: &std::path::Path) -> Option<String> {
+    let relative = path.strip_prefix(root).ok()?;
+    let id = relative.to_str()?.strip_suffix(".gpg")?.replace('\\', "/");
+    (is_entry_id(&id) && !id.starts_with("rustconn/")).then_some(id)
+}
+
+/// Whether `id` is safe to hand to `pass show`: relative, no `..`, no flag.
+fn is_entry_id(id: &str) -> bool {
+    !id.is_empty()
+        && !id.starts_with(['-', '/'])
+        && !id.split('/').any(|part| part.is_empty() || part == "..")
+        && !id.contains(['\0', '\n', '\r'])
+}
+
 #[async_trait]
 impl SecretBackend for PassBackend {
+    fn lists_entries(&self) -> bool {
+        true
+    }
+
+    async fn list_login_entries(&self) -> SecretResult<Vec<VaultEntrySummary>> {
+        self.list_store()
+    }
+
+    async fn entry_details(&self, entry: &VaultEntrySummary) -> SecretResult<EntryDetails> {
+        let Some(text) = self.show_entry(&entry.id).await? else {
+            return Ok(entry.details());
+        };
+        let fields = text.split_once('\n').map_or("", |(_, rest)| rest);
+        Ok(EntryDetails {
+            username: note_field(fields, USERNAME_KEYS).map(str::to_owned),
+            url: note_field(fields, URL_KEYS).map(str::to_owned),
+        })
+    }
+
+    async fn retrieve_entry(&self, id: &str) -> SecretResult<Option<Credentials>> {
+        let Some(text) = self.show_entry(id).await? else {
+            return Ok(None);
+        };
+        let (password, fields) = text.split_once('\n').unwrap_or((text.as_str(), ""));
+        let password = password.trim_end_matches('\r');
+        Ok(Some(Credentials {
+            username: note_field(fields, USERNAME_KEYS).map(str::to_owned),
+            password: (!password.is_empty()).then(|| SecretString::from(password.to_owned())),
+            domain: None,
+        }))
+    }
+
     async fn store(&self, connection_id: &str, credentials: &Credentials) -> SecretResult<()> {
         self.ensure_writable()?;
         // Store username if present
@@ -487,6 +625,32 @@ impl std::fmt::Debug for PassBackend {
 #[cfg(test)]
 mod debug_tests {
     use super::*;
+
+    #[test]
+    fn store_listing_takes_gpg_files_outside_rustconn() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let root = dir.path();
+        for path in ["servers/db01.gpg", "rustconn/abc/password.gpg", "web.gpg"] {
+            let path = root.join(path);
+            std::fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
+            std::fs::write(path, b"x").expect("write");
+        }
+        std::fs::write(root.join(".gpg-id"), b"key").expect("write");
+        let backend = PassBackend::new(Some(root.display().to_string()));
+        let entries = backend.list_store().expect("listing");
+        let ids: Vec<&str> = entries.iter().map(|e| e.id.as_str()).collect();
+        assert_eq!(ids, ["servers/db01", "web"]);
+        assert_eq!(entries[0].name, "db01");
+        assert_eq!(entries[0].organization.as_deref(), Some("servers"));
+    }
+
+    #[test]
+    fn entry_ids_cannot_escape_the_store() {
+        assert!(is_entry_id("servers/db01"));
+        for bad in ["", "../x", "a/../b", "/etc/passwd", "-x", "a//b"] {
+            assert!(!is_entry_id(bad), "{bad}");
+        }
+    }
 
     #[test]
     fn debug_does_not_leak_secret() {

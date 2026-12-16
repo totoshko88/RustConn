@@ -19,6 +19,7 @@ use serde::Deserialize;
 use tokio::process::Command;
 
 use super::backend::SecretBackend;
+use super::entries::VaultEntrySummary;
 use super::serde_helpers::serde_error_kind;
 use crate::error::{SecretError, SecretResult};
 use crate::models::Credentials;
@@ -524,6 +525,116 @@ impl OnePasswordBackend {
             None => return Ok(None),
         };
 
+        Ok(Some(item_credentials(&item)))
+    }
+
+    /// `op item list` across every vault this account reaches, login items
+    /// only. The listing carries the username (`additional_information`) and
+    /// the URLs, never a field value.
+    async fn list_logins(&self) -> SecretResult<Vec<VaultEntrySummary>> {
+        if !self.is_signed_in().await {
+            return Err(not_signed_in());
+        }
+        let output = self
+            .run_command(&["item", "list", "--categories", "Login"])
+            .await?;
+        login_summaries(&output)
+    }
+
+    /// `op item get <id>`; `None` when the item no longer exists.
+    async fn get_item_credentials(&self, id: &str) -> SecretResult<Option<Credentials>> {
+        if !self.is_signed_in().await {
+            return Err(not_signed_in());
+        }
+        let details = match self.run_command(&["item", "get", id]).await {
+            Ok(details) => details,
+            Err(e) if is_not_found(&e.to_string()) => return Ok(None),
+            Err(e) => return Err(e),
+        };
+        let item: OnePasswordItem = serde_json::from_str(&details).map_err(|e| {
+            SecretError::RetrieveFailed(format!(
+                "Failed to parse item: {} error at line {}, column {}",
+                serde_error_kind(&e),
+                e.line(),
+                e.column()
+            ))
+        })?;
+        Ok(Some(item_credentials(&item)))
+    }
+}
+
+fn not_signed_in() -> SecretError {
+    SecretError::BackendUnavailable(
+        "Not signed in to 1Password. Run 'op signin' or enable desktop app integration".to_string(),
+    )
+}
+
+/// Whether an `op` error says the item does not exist.
+fn is_not_found(message: &str) -> bool {
+    let message = message.to_lowercase();
+    message.contains("isn't an item") || message.contains("not found")
+}
+
+/// One item of `op item list` output: no field values.
+#[derive(Debug, Deserialize)]
+struct OnePasswordListItem {
+    id: String,
+    title: String,
+    #[serde(default)]
+    vault: Option<OnePasswordVaultRef>,
+    #[serde(default)]
+    urls: Vec<OnePasswordUrl>,
+    #[serde(default)]
+    additional_information: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct OnePasswordVaultRef {
+    #[serde(default)]
+    name: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct OnePasswordUrl {
+    #[serde(default)]
+    href: Option<String>,
+    #[serde(default)]
+    primary: bool,
+}
+
+/// The entries in `op item list --categories Login` output, sorted by title.
+fn login_summaries(json: &str) -> SecretResult<Vec<VaultEntrySummary>> {
+    let items: Vec<OnePasswordListItem> = serde_json::from_str(json).map_err(|e| {
+        SecretError::RetrieveFailed(format!(
+            "Failed to parse items: {} error at line {}, column {}",
+            serde_error_kind(&e),
+            e.line(),
+            e.column()
+        ))
+    })?;
+    let mut entries: Vec<VaultEntrySummary> = items
+        .into_iter()
+        .map(|item| {
+            let url = item
+                .urls
+                .iter()
+                .find(|u| u.primary)
+                .or_else(|| item.urls.first())
+                .and_then(|u| u.href.clone());
+            let mut entry = VaultEntrySummary::new(item.id, item.title)
+                .with_username(item.additional_information)
+                .with_url(url);
+            entry.organization = item.vault.and_then(|v| v.name);
+            entry
+        })
+        .collect();
+    super::entries::sort_entries(&mut entries);
+    Ok(entries)
+}
+
+/// The username and password fields of a full item.
+fn item_credentials(item: &OnePasswordItem) -> Credentials {
+    {
         let mut username = None;
         let mut password = None;
 
@@ -544,11 +655,11 @@ impl OnePasswordBackend {
             }
         }
 
-        Ok(Some(Credentials {
+        Credentials {
             username,
             password: password.map(SecretString::from),
             domain: None,
-        }))
+        }
     }
 }
 
@@ -560,6 +671,18 @@ impl Default for OnePasswordBackend {
 
 #[async_trait]
 impl SecretBackend for OnePasswordBackend {
+    fn lists_entries(&self) -> bool {
+        true
+    }
+
+    async fn list_login_entries(&self) -> SecretResult<Vec<VaultEntrySummary>> {
+        self.list_logins().await
+    }
+
+    async fn retrieve_entry(&self, id: &str) -> SecretResult<Option<Credentials>> {
+        self.get_item_credentials(id).await
+    }
+
     async fn store(&self, connection_id: &str, credentials: &Credentials) -> SecretResult<()> {
         self.ensure_writable()?;
         // Check if signed in
@@ -1166,5 +1289,31 @@ mod root_search_tests {
             true,
             &candidates
         ));
+    }
+}
+
+#[cfg(test)]
+mod entry_tests {
+    use super::*;
+
+    #[test]
+    fn login_listing_gives_username_url_and_vault() {
+        let json = r#"[{"id":"a1","title":"db01","vault":{"id":"v","name":"Infra"},
+            "urls":[{"href":"https://x"},{"href":"ssh://db01:2222","primary":true}],
+            "additional_information":"root"},
+            {"id":"b2","title":"Alpha"}]"#;
+        let entries = login_summaries(json).expect("parsed");
+        assert_eq!(entries[0].name, "Alpha");
+        let db = &entries[1];
+        assert_eq!(db.username.as_deref(), Some("root"));
+        assert_eq!(db.url.as_deref(), Some("ssh://db01:2222"));
+        assert_eq!(db.host.as_deref(), Some("db01"));
+        assert_eq!(db.organization.as_deref(), Some("Infra"));
+    }
+
+    #[test]
+    fn a_missing_item_reads_as_not_found() {
+        assert!(is_not_found("[ERROR] \"x\" isn't an item in any vault."));
+        assert!(!is_not_found("You are not currently signed in."));
     }
 }
