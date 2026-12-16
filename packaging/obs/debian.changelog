@@ -22,7 +22,7 @@ rustconn (0.28.0-1) unstable; urgency=medium
     not exist
   * Fixed: the TFTP administrator helper is checked along its whole path
     before pkexec runs it
-  * Dependencies: hyper-rustls 0.27.11
+  * Dependencies: patch updates, among them hyper-rustls 0.27.11
   * Internal: one copy of the vault key planners in rustconn-core,
     unused code removed, store benchmarks, and release scripts that pin
     the metainfo screenshots to the release tag

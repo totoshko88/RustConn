@@ -26,7 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The TFTP administrator helper checks every directory on its path** - the check before `pkexec` looked only at the helper and its own directory, so a root-owned `bin` inside a user-owned tree could be renamed away. The canonical path is now walked up to `/`: each ancestor must belong to root and be closed to group and others, or sticky. The rare helper failures (I/O errors, a helper that misbehaved) are also framed in a translatable sentence instead of raw English text. (`rustconn-core/src/transfer/priv_bind.rs`, `rustconn/src/window/network_tools/tftp.rs`)
 
 ### Dependencies
-- **`hyper-rustls` 0.27.10 to 0.27.11**, which also removes a duplicate `windows-*` crate set from `Cargo.lock`.
+- **Patch updates** - `hyper-rustls` 0.27.10 to 0.27.11, `libbz2-rs-sys` 0.2.7 to 0.2.8, `picky-asn1-x509` 0.16.0 to 0.16.1, `rustc-hash` 2.1.4 to 2.1.5, `zlib-rs` 0.6.9 to 0.6.10 and `zune-core` 0.5.4 to 0.5.5. `cargo deny check advisories` reports no advisories.
 
 ### Internal
 - **One copy of the vault key planners, in `rustconn-core::secret`** - the key migration planner, the credential transfer planner, the list-level edit planners and the KeePass copy-then-delete order moved out of the GUI and CLI crates into `plan.rs`, `transfer_plan.rs`, `edit_plan.rs` and `kdbx_move.rs`. Their tests moved with them, the golden key tests in both crates pass unchanged, and no key format changed. (`rustconn-core/src/secret/`)
