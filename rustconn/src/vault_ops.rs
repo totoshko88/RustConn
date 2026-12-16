@@ -2899,6 +2899,47 @@ fn lookup_identity<'a>(
     }
 }
 
+/// Reads a connection's credentials for the editor's load and test buttons
+/// the way a connect does: under `current_key`, then under `legacy_key`.
+///
+/// A connect has always tried the legacy flat key second, but the buttons read
+/// only the current one, so a password a connect found was reported missing.
+/// Import used to write that flat key. An entry with an empty password
+/// is no hit, as for a connect; an error on the current key is returned
+/// without trying the legacy one, as a connect reports it too.
+///
+/// # Errors
+/// Returns the backend's error as [`dispatch_vault_op`] does.
+pub fn retrieve_with_legacy_key(
+    secret_settings: &rustconn_core::config::SecretSettings,
+    current_key: &str,
+    legacy_key: &str,
+    name: &str,
+    host: &str,
+) -> Result<Option<rustconn_core::models::Credentials>, String> {
+    use secrecy::ExposeSecret;
+
+    let mut keys = vec![current_key];
+    if legacy_key != current_key {
+        keys.push(legacy_key);
+    }
+    let mut last = Ok(None);
+    for key in keys {
+        let found = dispatch_vault_op(secret_settings, key, VaultOp::RetrieveFor { name, host })?;
+        let has_password = found
+            .as_ref()
+            .and_then(|creds| creds.password.as_ref())
+            .is_some_and(|password| !password.expose_secret().is_empty());
+        if has_password {
+            return Ok(found);
+        }
+        if last.as_ref().is_ok_and(Option::is_none) {
+            last = Ok(found);
+        }
+    }
+    last
+}
+
 /// Dispatches a single vault operation to the configured non-KeePass backend.
 ///
 /// This helper eliminates the repeated `match backend_type` blocks that were
@@ -3686,6 +3727,29 @@ fn find_destination_collisions(items: &[CredentialTransferItem]) -> Vec<Vec<Stri
     collisions
 }
 
+/// The key a connection's credential is written under in `backend_type`: the
+/// one saving from the connection editor writes, and so the one its load button
+/// and a connect read first.
+///
+/// Import stores under this key. It used to store under the flat
+/// `{name} ({protocol})`, a key the editor never reads and a connect reads only
+/// as a legacy fallback on the keyrings (and never on the other backends).
+#[must_use]
+pub fn import_store_key(
+    groups: &[rustconn_core::models::ConnectionGroup],
+    connection: &rustconn_core::models::Connection,
+    backend_type: rustconn_core::config::SecretBackendType,
+) -> Option<String> {
+    let protocol = connection
+        .protocol_config
+        .protocol_type()
+        .as_str()
+        .to_lowercase();
+    transfer_keys_for_connection(groups, connection, &protocol, backend_type)
+        .into_iter()
+        .next()
+}
+
 /// Keys a connection's credential can live under in `backend_type`, current
 /// format first.
 fn transfer_keys_for_connection(
@@ -3837,7 +3901,7 @@ pub fn run_credential_transfer(
 /// feature uses — so the secret goes where retrieval will find it.
 ///
 /// Each entry is `(destination_key, credentials)` where `destination_key` is the
-/// lookup key the resolver reads (`"{name} ({protocol})"`). Runs on a dedicated
+/// key from [`import_store_key`]. Runs on a dedicated
 /// runtime via [`crate::async_utils::with_runtime`], which is the deadlock-safe
 /// pattern the old sync path was working around: it never touches the GTK/GLib
 /// main loop. Returns `(stored, total)`.
@@ -4769,6 +4833,33 @@ mod tests {
 
     /// KDBX is the one shape that does not come from `vault_keys_for_connection`,
     /// because the database is addressed by entry path rather than by lookup key.
+    #[test]
+    fn import_stores_where_the_editor_and_a_connect_read() {
+        let group = ConnectionGroup::new("Prod".to_string());
+        let conn = vault_connection("web", Some(group.id));
+        let groups = std::slice::from_ref(&group);
+
+        for backend in [
+            SecretBackendType::LibSecret,
+            SecretBackendType::MacOsKeychain,
+            SecretBackendType::Bitwarden,
+            SecretBackendType::EncryptedFile,
+            SecretBackendType::KdbxFile,
+        ] {
+            assert_eq!(
+                import_store_key(groups, &conn, backend),
+                transfer_keys_for_connection(groups, &conn, "ssh", backend)
+                    .into_iter()
+                    .next(),
+                "{backend:?}"
+            );
+        }
+        assert_eq!(
+            import_store_key(groups, &conn, SecretBackendType::LibSecret).as_deref(),
+            Some("RustConn/Prod/web (ssh)")
+        );
+    }
+
     #[test]
     fn transfer_kdbx_key_matches_the_kdbx_save_path() {
         let group = ConnectionGroup::new("Prod".to_string());

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **The connection editor finds imported passwords** — import stored each password under the flat `{name} ({protocol})` key, while the editor's 📂 load and ✓ test buttons read only the key a save writes (`RustConn/{group}/{name} ({protocol})` on the keyrings), so they reported "Password Not Found" for a password a connect used without trouble. Import now stores under the key a save writes, on every backend, and both buttons fall back to the flat key as a connect does, so passwords imported by earlier releases are found too.
+
 ## [0.27.11] - 2026-12-15
 
 ### Added
