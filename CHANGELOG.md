@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **SSH config import keeps the jump host in the editor** — a `ProxyJump` that names another `Host` imported in the same run now points at that connection, so the editor shows it under *Jump Host*; before, the alias sat only in the free-text field and the connection looked as if it inherited its route. `user@host`, `host:port`, chains and hosts that were not imported stay free text, as `ssh -J` reads them.
+- **Hosts imported from SSH config without an `IdentityFile` can be saved** — they were imported as password authentication with no password source, which the editor refuses to save. They now use public key with the default keys, which is what `ssh` itself does for them (agent, default keys, then a password typed in the terminal).
+
 ## [0.27.11] - 2026-12-15
 
 ### Added

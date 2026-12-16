@@ -7,6 +7,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use tracing::{debug, info_span};
+use uuid::Uuid;
 
 use super::traits::{ImportResult, ImportSource, SkippedEntry, read_import_file};
 use crate::error::ImportError;
@@ -61,7 +62,45 @@ impl SshConfigImporter {
             &mut visited,
             &mut result,
         );
+        Self::link_jump_hosts(&mut result);
         result
+    }
+
+    /// Points a `ProxyJump` that names another imported `Host` at that
+    /// connection (`jump_host_id`), so the editor shows the jump host in
+    /// **Connect via another SSH connection** instead of as free text.
+    ///
+    /// Only a single hop that is exactly one imported alias is linked:
+    /// `user@host`, `host:port`, a chain (`a,b`) or a name not imported in
+    /// the same run stays the free-text `ProxyJump` that `ssh -J` resolves.
+    fn link_jump_hosts(result: &mut ImportResult) {
+        let by_alias: HashMap<String, Uuid> = result
+            .connections
+            .iter()
+            .flat_map(|conn| {
+                conn.name
+                    .split_whitespace()
+                    .map(move |alias| (alias.to_string(), conn.id))
+            })
+            .collect();
+        for conn in &mut result.connections {
+            let own_id = conn.id;
+            let ProtocolConfig::Ssh(cfg) = &mut conn.protocol_config else {
+                continue;
+            };
+            let Some(jump) = cfg.proxy_jump.as_deref().map(str::trim) else {
+                continue;
+            };
+            if jump.contains([',', '@', ':']) || cfg.jump_host_id.is_some() {
+                continue;
+            }
+            if let Some(&id) = by_alias.get(jump)
+                && id != own_id
+            {
+                cfg.jump_host_id = Some(id);
+                cfg.proxy_jump = None;
+            }
+        }
     }
 
     /// The directory relative `Include` paths resolve against (`~/.ssh`).
@@ -294,14 +333,15 @@ impl SshConfigImporter {
             .and_then(|p| p.parse::<u16>().ok())
             .unwrap_or(22);
 
-        // Determine auth method and key path
-        let (auth_method, key_path) =
-            options
-                .get("identityfile")
-                .map_or((SshAuthMethod::Password, None), |identity_file| {
-                    let path = PathBuf::from(shellexpand::tilde(identity_file).into_owned());
-                    (SshAuthMethod::PublicKey, Some(path))
-                });
+        // Auth method and key path. Without an `IdentityFile`, ssh tries the
+        // agent and the default keys (and then asks for a password in the
+        // terminal), which is RustConn's public key with the default key
+        // source. Password auth with no password source is not a state the
+        // editor lets you save, so it is not what an import produces.
+        let key_path = options
+            .get("identityfile")
+            .map(|identity_file| PathBuf::from(shellexpand::tilde(identity_file).into_owned()));
+        let auth_method = SshAuthMethod::PublicKey;
 
         // Check for IdentitiesOnly option
         let identities_only = options
@@ -414,6 +454,7 @@ impl SshConfigImporter {
         let mut result = ImportResult::new();
         let mut visited = HashSet::new();
         self.import_file_into(path, &mut visited, &mut result)?;
+        Self::link_jump_hosts(&mut result);
         Ok(result)
     }
 
@@ -529,6 +570,8 @@ impl ImportSource for SshConfigImporter {
                 combined_result.add_error(e);
             }
         }
+
+        Self::link_jump_hosts(&mut combined_result);
 
         debug!(
             imported = combined_result.connections.len(),
@@ -646,6 +689,82 @@ Host myserver
         } else {
             panic!("Expected SSH config");
         }
+    }
+
+    fn ssh(conn: &Connection) -> &SshConfig {
+        match &conn.protocol_config {
+            ProtocolConfig::Ssh(cfg) => cfg,
+            other => panic!("not SSH: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_proxy_jump_naming_an_imported_host_links_to_it() {
+        let config = "
+Host jump
+    HostName 10.0.0.1
+    User jumpuser
+
+Host app web
+    HostName app.example.test
+    ProxyJump jump
+
+Host db
+    HostName db.example.test
+    ProxyJump web
+
+Host far
+    HostName far.example.test
+    ProxyJump admin@bastion.example.test
+
+Host chain
+    HostName chain.example.test
+    ProxyJump jump,web
+
+Host elsewhere
+    HostName x.example.test
+    ProxyJump not-imported
+";
+        let result = SshConfigImporter::new().parse_config(config, "test");
+        let id = |name: &str| {
+            result
+                .connections
+                .iter()
+                .find(|c| c.name == name)
+                .expect(name)
+                .id
+        };
+        let cfg = |name: &str| {
+            ssh(result
+                .connections
+                .iter()
+                .find(|c| c.name == name)
+                .expect(name))
+        };
+
+        assert_eq!(cfg("app web").jump_host_id, Some(id("jump")));
+        assert_eq!(cfg("app web").proxy_jump, None);
+        // Any alias of a multi-alias Host names it.
+        assert_eq!(cfg("db").jump_host_id, Some(id("app web")));
+        // Not one imported alias: left to `ssh -J` as it is.
+        for (name, jump) in [
+            ("far", "admin@bastion.example.test"),
+            ("chain", "jump,web"),
+            ("elsewhere", "not-imported"),
+        ] {
+            assert_eq!(cfg(name).jump_host_id, None, "{name}");
+            assert_eq!(cfg(name).proxy_jump.as_deref(), Some(jump), "{name}");
+        }
+    }
+
+    #[test]
+    fn a_host_without_identity_file_uses_the_default_keys() {
+        let result = SshConfigImporter::new()
+            .parse_config("Host plain\n    HostName plain.example.test\n", "test");
+        let conn = &result.connections[0];
+        assert_eq!(ssh(conn).auth_method, SshAuthMethod::PublicKey);
+        assert_eq!(ssh(conn).key_source, SshKeySource::Default);
+        assert_eq!(ssh(conn).key_path, None);
     }
 
     #[test]
