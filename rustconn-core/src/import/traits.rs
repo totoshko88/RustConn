@@ -147,6 +147,18 @@ pub enum ImportWarning {
         /// Name of the imported connection.
         connection_name: String,
     },
+    /// A saved password looked encrypted but did not decrypt, so it was left
+    /// out rather than stored as the password.
+    PasswordNotDecrypted {
+        /// Name of the imported connection.
+        connection_name: String,
+    },
+    /// The saved password is a placeholder (such as `<<KEYCHAIN>>`) standing
+    /// for a password kept outside the file, so there was nothing to import.
+    PasswordNotInConfig {
+        /// Name of the imported connection.
+        connection_name: String,
+    },
     /// An imported connection has no name. It was kept as it is.
     ConnectionNameEmpty {
         /// 1-based position of the connection in the import.
@@ -218,6 +230,12 @@ impl ImportWarning {
             Self::VariablesNotImported { .. } => {
                 "{} variable(s) skipped (not supported in batch import)"
             }
+            Self::PasswordNotDecrypted { .. } => {
+                "Connection '{}': its saved password could not be decrypted, so it was not imported. The connection asks for a password on connect."
+            }
+            Self::PasswordNotInConfig { .. } => {
+                "Connection '{}': Ásbrú does not keep its password in its config file, so it was not imported. The connection asks for a password on connect."
+            }
             Self::FtpImportedAsSftp { .. } => {
                 "Connection '{}' was an FTP session, imported as SFTP — RustConn has no FTP client. Check the port (SFTP uses 22), the credentials and whether the server speaks SFTP before connecting."
             }
@@ -274,6 +292,8 @@ impl ImportWarning {
             | Self::ClustersNotImported { count }
             | Self::VariablesNotImported { count } => vec![count.to_string()],
             Self::FtpImportedAsSftp { connection_name }
+            | Self::PasswordNotDecrypted { connection_name }
+            | Self::PasswordNotInConfig { connection_name }
             | Self::ConnectionHostEmpty { connection_name }
             | Self::ConnectionPortZero { connection_name }
             | Self::JumpHostMissing { connection_name }

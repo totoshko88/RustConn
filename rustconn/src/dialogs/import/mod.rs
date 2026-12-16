@@ -284,7 +284,7 @@ impl ImportDialog {
                 Self::import_or_error(importer.import(), "SSH config")
             }
             "asbru" => {
-                let importer = AsbruImporter::new();
+                let importer = AsbruImporter::new().with_password_import(true);
                 Self::import_or_error(importer.import(), "Asbru-CM")
             }
             "remmina" => {
@@ -431,6 +431,14 @@ impl ImportDialog {
             ImportWarning::VariablesNotImported { count } => i18n_f(
                 "{} variable(s) skipped (not supported in batch import)",
                 &[&count.to_string()],
+            ),
+            ImportWarning::PasswordNotDecrypted { connection_name } => i18n_f(
+                "Connection '{}': its saved password could not be decrypted, so it was not imported. The connection asks for a password on connect.",
+                &[connection_name],
+            ),
+            ImportWarning::PasswordNotInConfig { connection_name } => i18n_f(
+                "Connection '{}': Ásbrú does not keep its password in its config file, so it was not imported. The connection asks for a password on connect.",
+                &[connection_name],
             ),
             ImportWarning::FtpImportedAsSftp { connection_name } => i18n_f(
                 "Connection '{}' was an FTP session, imported as SFTP — RustConn has no FTP client. Check the port (SFTP uses 22), the credentials and whether the server speaks SFTP before connecting.",
@@ -1076,7 +1084,7 @@ impl ImportDialog {
                 Self::import_or_error(importer.import(), "SSH config")
             }
             "asbru" => {
-                let importer = AsbruImporter::new();
+                let importer = AsbruImporter::new().with_password_import(true);
                 let paths = importer.default_paths();
                 let total = paths.len().max(1);
 

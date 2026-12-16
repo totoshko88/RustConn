@@ -414,7 +414,7 @@ impl ImportDialog {
                         progress_label_clone
                             .set_text(&i18n_f("Importing from {}…", &[&path.display().to_string()]));
 
-                        let importer = AsbruImporter::new();
+                        let importer = AsbruImporter::new().with_password_import(true);
                         let result = Self::import_or_error(
                             importer.import_from_path(&path),
                             "Asbru-CM",
@@ -1799,7 +1799,7 @@ impl ImportDialog {
             }
             "yaml" | "yml" => {
                 // Try Asbru format first, then Ansible
-                let importer = AsbruImporter::new();
+                let importer = AsbruImporter::new().with_password_import(true);
                 let result = importer.import_from_path(path);
                 if result.is_ok() {
                     Self::import_or_error(result, "Asbru-CM")
