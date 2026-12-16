@@ -3528,10 +3528,95 @@ pub fn dispatch_vault_op(
 }
 
 /// Whether the connection dialog can offer entries of the vault that
-/// `secret_settings` describe (see `Connection::vault_entry`).
+/// `secret_settings` describe (see `Connection::vault_entry`): the external
+/// vaults can; the stores `RustConn` keeps for itself hold nothing else.
 #[must_use]
 pub fn lists_vault_entries(secret_settings: &rustconn_core::config::SecretSettings) -> bool {
-    secret_settings.preferred_backend == rustconn_core::config::SecretBackendType::Bitwarden
+    use rustconn_core::config::SecretBackendType;
+    match secret_settings.preferred_backend {
+        SecretBackendType::Bitwarden
+        | SecretBackendType::OnePassword
+        | SecretBackendType::Passbolt
+        | SecretBackendType::Pass
+        | SecretBackendType::ProtonPass => true,
+        SecretBackendType::KdbxFile | SecretBackendType::KeePassXc => {
+            secret_settings.kdbx_enabled && secret_settings.kdbx_path.is_some()
+        }
+        _ => false,
+    }
+}
+
+/// The backend whose entries [`lists_vault_entries`] offers, built from
+/// `secret_settings`. A `KeePass` database is opened as a file, through
+/// `keepassxc-cli`, whichever of the two `KeePass` types is chosen.
+fn entry_backend(
+    secret_settings: &rustconn_core::config::SecretSettings,
+    rt: &tokio::runtime::Runtime,
+) -> Result<std::sync::Arc<dyn rustconn_core::secret::SecretBackend>, String> {
+    use rustconn_core::config::SecretBackendType;
+    match secret_settings.preferred_backend {
+        SecretBackendType::KdbxFile | SecretBackendType::KeePassXc => {
+            let Some(path) = secret_settings.kdbx_path.clone() else {
+                return Err("no KeePass database is configured".to_owned());
+            };
+            let mut backend = rustconn_core::secret::KdbxBackend::new(path)
+                .with_read_only(true)
+                .with_root_search(secret_settings.kdbx_root_search);
+            if let Some(password) = secret_settings.kdbx_password.clone() {
+                backend = backend.with_db_password(password);
+            }
+            if secret_settings.kdbx_use_key_file
+                && let Some(key_file) = secret_settings.kdbx_key_file.clone()
+            {
+                backend = backend.with_key_file(key_file);
+            }
+            if let Some(slot) = secret_settings.kdbx_yubikey_slot.clone() {
+                backend = backend.with_yubikey_slot(slot);
+            }
+            Ok(std::sync::Arc::new(backend))
+        }
+        backend_type => build_single_backend(secret_settings, backend_type, rt),
+    }
+}
+
+/// Runs `op` against the vault `secret_settings` describe, on the calling
+/// (worker) thread, serialised with every other vault op. A Bitwarden vault is
+/// unlocked first and refreshed in the background after.
+fn with_entry_backend<T>(
+    secret_settings: &rustconn_core::config::SecretSettings,
+    op: impl AsyncFnOnce(
+        &dyn rustconn_core::secret::SecretBackend,
+    ) -> rustconn_core::error::SecretResult<T>,
+) -> Result<T, String> {
+    if !lists_vault_entries(secret_settings) {
+        return Err("this password store does not list its entries".to_owned());
+    }
+    let bitwarden =
+        secret_settings.preferred_backend == rustconn_core::config::SecretBackendType::Bitwarden;
+    let budget = vault_op_timeout(secret_settings.preferred_backend);
+    let _serial = VAULT_OP_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let account =
+        bitwarden.then(|| bitwarden_account_lock(secret_settings.bitwarden_data_dir.as_deref()));
+    let _account = account.as_ref().map(|account| {
+        account
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    });
+    crate::async_utils::with_runtime(|rt| {
+        let backend = entry_backend(secret_settings, rt)?;
+        rt.block_on(async {
+            let result = tokio::time::timeout(budget, op(backend.as_ref()))
+                .await
+                .map_err(|_| vault_op_timed_out("list", budget))?
+                .map_err(|e| format!("{e}"));
+            if bitwarden {
+                refresh_in_background(secret_settings);
+            }
+            result
+        })
+    })?
 }
 
 /// Runs `op` against the unlocked Bitwarden vault `secret_settings` describe,
@@ -3542,8 +3627,8 @@ fn with_bitwarden<T>(
         &rustconn_core::secret::BitwardenBackend,
     ) -> rustconn_core::error::SecretResult<T>,
 ) -> Result<T, String> {
-    if !lists_vault_entries(secret_settings) {
-        return Err("only a Bitwarden vault lists its entries".to_owned());
+    if secret_settings.preferred_backend != rustconn_core::config::SecretBackendType::Bitwarden {
+        return Err("only a Bitwarden vault has organizations".to_owned());
     }
     let budget = vault_op_timeout(secret_settings.preferred_backend);
     let _serial = VAULT_OP_LOCK
@@ -3670,7 +3755,7 @@ fn refresh_in_background(secret_settings: &rustconn_core::config::SecretSettings
 pub fn list_vault_entries(
     secret_settings: &rustconn_core::config::SecretSettings,
 ) -> Result<Vec<rustconn_core::secret::VaultEntrySummary>, String> {
-    with_bitwarden(secret_settings, async |backend| {
+    with_entry_backend(secret_settings, async |backend| {
         backend.list_login_entries().await
     })
 }
@@ -3692,6 +3777,20 @@ pub fn bitwarden_has_organizations(
     with_bitwarden(secret_settings, async |backend| backend.has_organizations().await)
         .inspect_err(|e| tracing::debug!(error = %e, "Could not tell whether the Bitwarden account has organizations"))
         .ok()
+}
+
+/// The username and URL of `entry`, for filling a new connection in.
+/// Blocking: call from a worker thread.
+///
+/// # Errors
+/// A message for the user when the vault cannot be read.
+pub fn vault_entry_details(
+    secret_settings: &rustconn_core::config::SecretSettings,
+    entry: &rustconn_core::secret::VaultEntrySummary,
+) -> Result<rustconn_core::secret::EntryDetails, String> {
+    with_entry_backend(secret_settings, async |backend| {
+        backend.entry_details(entry).await
+    })
 }
 
 /// The organization collections the Bitwarden account `secret_settings`
@@ -3716,7 +3815,7 @@ pub fn retrieve_vault_entry(
     secret_settings: &rustconn_core::config::SecretSettings,
     id: &str,
 ) -> Result<Option<rustconn_core::models::Credentials>, String> {
-    with_bitwarden(secret_settings, async |backend| {
+    with_entry_backend(secret_settings, async |backend| {
         backend.retrieve_entry(id).await
     })
 }
