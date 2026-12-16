@@ -1217,6 +1217,8 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
         let password_entry = bitwarden_password_entry.clone();
         let bw_cmd = bitwarden_cmd.clone();
         let storage_combo = bitwarden_storage_combo.clone();
+        let availability_label_unlock = availability_label.clone();
+        let detection_result_unlock = detection_result.clone();
         bitwarden_unlock_button.connect_clicked(move |button| {
             let password_text = password_entry.text();
             let save_to_keyring =
@@ -1249,6 +1251,8 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
             // Run unlock asynchronously to avoid blocking the GTK main loop.
             let status_label_async = status_label.clone();
             let button_async = button.clone();
+            let availability_label_async = availability_label_unlock.clone();
+            let detection_result_async = detection_result_unlock.clone();
             // Stays `Zeroizing`: `password.to_string()` would quietly demote it to a
             // bare `String` that dropped unwiped — the master password left in
             // freed heap, which is the one thing the wrapper exists to prevent.
@@ -1312,6 +1316,29 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
                     // line re-wrapped, which left the key in freed heap.
                     set_session_key(session_key);
                     update_status_label(&status_label_async, &i18n("Unlocked"), "success");
+                    // The Status row at the top reads the detection snapshot, not
+                    // the Vault Status label, so it kept saying "Locked". Update the
+                    // snapshot (it also feeds later re-renders) and redraw the row;
+                    // the Bitwarden group is only visible while Bitwarden is the
+                    // selected backend.
+                    if let Some(det) = detection_result_async.borrow_mut().as_mut() {
+                        det.mark_bitwarden_unlocked();
+                    }
+                    // The cache behind `detect_secret_backends` feeds the banner
+                    // re-check below and the next opening of this page.
+                    detection::note_bitwarden_unlocked();
+                    render_backend_readiness(
+                        &availability_label_async,
+                        detection_result_async.borrow().as_ref(),
+                        rustconn_core::config::SecretBackendType::Bitwarden,
+                        &LocalBackendState {
+                            kdbx_enabled: false,
+                            kdbx_path: None,
+                            portable_passphrase_entered: false,
+                        },
+                    );
+                    // The "vault is locked" banner in the main window.
+                    crate::app::recheck_secret_backend_on_active_window();
                 } else {
                     tracing::warn!(
                         raw_stderr = %raw_stderr,
