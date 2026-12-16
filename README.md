@@ -197,3 +197,5 @@ GPL-3.0-or-later — Made with ❤️ in Ukraine 🇺🇦
 From release 0.24.11, the author's own material carries additional terms under
 GPL-3.0 section 7 (author attribution, the origin of modified versions, and the
 use of the name), set out in [NOTICE](NOTICE).
+
+The brand icons on the Font Awesome page of the icon picker are from [Font Awesome Free](https://fontawesome.com) 7.3.1, copyright Fonticons, Inc., licensed CC BY 4.0 (see `rustconn/assets/fontawesome/LICENSE.txt`).
