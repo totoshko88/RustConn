@@ -17708,3 +17708,55 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kuber
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Cluster byl úspěšně uložen."
+
+#: rustconn/src/dialogs/export.rs
+msgid "Include passwords"
+msgstr "Zahrnout hesla"
+
+#: rustconn/src/dialogs/export.rs
+msgid "Only for passwords stored on this computer. The whole file is encrypted with a passphrase you choose."
+msgstr "Pouze pro hesla uložená v tomto počítači. Celý soubor bude zašifrován heslovou frází dle vašeho výběru."
+
+#: rustconn/src/dialogs/export.rs
+msgid "Export passphrase"
+msgstr "Heslová fráze exportu"
+
+#: rustconn/src/dialogs/export.rs
+msgid "Not available with {}: its passwords are reached from any computer signed in to it."
+msgstr "Nedostupné s {}: jeho hesla jsou dostupná z libovolného přihlášeného počítače."
+
+#: rustconn/src/dialogs/export.rs
+msgid "{} password(s) included; the file is encrypted with your passphrase."
+msgstr "Zahrnutá hesla: {}; soubor je zašifrován vaší heslovou frází."
+
+#: rustconn/src/dialogs/export.rs
+msgid "{} connection(s) have no stored password."
+msgstr "Připojení bez uloženého hesla: {}."
+
+#: rustconn/src/dialogs/export.rs
+msgid "{} password(s) could not be read and are not included."
+msgstr "Hesla, která nešlo přečíst a nejsou zahrnuta: {}."
+
+#: rustconn/src/dialogs/export.rs
+msgid "Enter a passphrase to encrypt the export"
+msgstr "Zadejte heslovou frázi pro zašifrování exportu"
+
+#: rustconn/src/dialogs/export.rs
+msgid "The passphrases do not match"
+msgstr "Heslové fráze se neshodují"
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "This file was exported with passwords and is encrypted. Import it on its own with RustConn Native."
+msgstr "Tento soubor byl exportován s hesly a je zašifrován. Importujte jej samostatně přes RustConn Native."
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "Encrypted Export"
+msgstr "Šifrovaný export"
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "This file was exported with passwords. Enter the passphrase it was exported with."
+msgstr "Tento soubor byl exportován s hesly. Zadejte heslovou frázi exportu."
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "Decrypting…"
+msgstr "Dešifrování…"

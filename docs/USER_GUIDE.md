@@ -4595,15 +4595,25 @@ Double-click source to start import immediately.
 
 Options: filter by group.
 
-> **Passwords are never exported.** No export format writes a password, in any
-> form. A connection stores only a *password source* (Vault, Prompt, Variable,
-> Script, …), not the secret itself — the secret lives in your configured backend
-> — and the exporters serialise the source, never a value. This includes the
-> RustConn Native (`.rcn`) format: it is a full-fidelity backup of the
-> *connections*, but the credentials stay in the vault and must be present (or
-> re-entered) on the machine you import into. To move secrets between machines,
-> use a syncable secret backend (see [Portable Encrypted File](#portable-encrypted-file-cloud-syncable)),
-> not export.
+> **Passwords are not exported unless you ask.** A connection stores only a
+> *password source* (Vault, Prompt, Variable, Script, …), not the secret itself,
+> and every exporter writes the source, never a value.
+>
+> The one exception is opt-in: in a RustConn Native (`.rcn`) export, turn on
+> **Include passwords** and choose a passphrase. The **whole file** is then
+> encrypted with it (Argon2id, AES-256-GCM): connections and passwords alike are
+> unreadable without the passphrase, which the import asks for. Only passwords
+> kept on this computer are included: the option is offered when the password
+> store is the desktop keyring (libsecret), the macOS Keychain or the
+> machine-bound Encrypted file. An external vault (Bitwarden, 1Password,
+> Passbolt, Proton Pass) is reached from the other computer anyway, and the
+> portable and KeePass files are files to copy, so for those the export keeps
+> only the reference. Group Sync and Simple Sync never include passwords.
+>
+> An encrypted export is imported on its own through **RustConn Native**;
+> **Multiple Files (batch)** reports it and skips it. To keep secrets in step
+> between machines, use a syncable backend (see
+> [Portable Encrypted File](#portable-encrypted-file-cloud-syncable)).
 
 **Format Limitations:**
 
@@ -5242,7 +5252,7 @@ Use [Backup & Restore](#backup--restore): Backup on old machine → copy ZIP →
 Yes. libsecret (desktop keyring) is used by default. If unavailable, use a local KDBX file as a fully offline backend.
 
 **How do I share connections with my team?**
-Export (Menu → **Export Connections…**, Ctrl+Shift+E) in Native `.rcn`, SSH Config, or CSV format → send to colleagues → they import via Menu → **Import Connections…** (Ctrl+I). For a group the whole team keeps in step, see [Group Sync](#group-sync). Passwords are never included.
+Export (Menu → **Export Connections…**, Ctrl+Shift+E) in Native `.rcn`, SSH Config, or CSV format → send to colleagues → they import via Menu → **Import Connections…** (Ctrl+I). For a group the whole team keeps in step, see [Group Sync](#group-sync). Passwords are not included; to move your own to another computer, see **Include passwords** under [Import, Export & Migration](#import-export--migration).
 
 **Why does RustConn ask for my keyring password on startup?**
 Your desktop keyring may be locked. Configure it to unlock automatically on login, or switch to a different secret backend.

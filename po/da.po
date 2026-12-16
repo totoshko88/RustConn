@@ -17710,3 +17710,55 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kuber
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Klyngen er gemt."
+
+#: rustconn/src/dialogs/export.rs
+msgid "Include passwords"
+msgstr "Medtag adgangskoder"
+
+#: rustconn/src/dialogs/export.rs
+msgid "Only for passwords stored on this computer. The whole file is encrypted with a passphrase you choose."
+msgstr "Kun for adgangskoder gemt på denne computer. Hele filen krypteres med en adgangsfrase, du vælger."
+
+#: rustconn/src/dialogs/export.rs
+msgid "Export passphrase"
+msgstr "Eksportadgangsfrase"
+
+#: rustconn/src/dialogs/export.rs
+msgid "Not available with {}: its passwords are reached from any computer signed in to it."
+msgstr "Ikke tilgængelig med {}: adgangskoderne kan nås fra enhver computer, der er logget ind."
+
+#: rustconn/src/dialogs/export.rs
+msgid "{} password(s) included; the file is encrypted with your passphrase."
+msgstr "{} adgangskode(r) medtaget; filen er krypteret med din adgangsfrase."
+
+#: rustconn/src/dialogs/export.rs
+msgid "{} connection(s) have no stored password."
+msgstr "{} forbindelse(r) har ingen gemt adgangskode."
+
+#: rustconn/src/dialogs/export.rs
+msgid "{} password(s) could not be read and are not included."
+msgstr "{} adgangskode(r) kunne ikke læses og er ikke medtaget."
+
+#: rustconn/src/dialogs/export.rs
+msgid "Enter a passphrase to encrypt the export"
+msgstr "Angiv en adgangsfrase for at kryptere eksporten"
+
+#: rustconn/src/dialogs/export.rs
+msgid "The passphrases do not match"
+msgstr "Adgangsfraserne stemmer ikke overens"
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "This file was exported with passwords and is encrypted. Import it on its own with RustConn Native."
+msgstr "Denne fil blev eksporteret med adgangskoder og er krypteret. Importér den alene med RustConn Native."
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "Encrypted Export"
+msgstr "Krypteret eksport"
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "This file was exported with passwords. Enter the passphrase it was exported with."
+msgstr "Denne fil blev eksporteret med adgangskoder. Angiv eksportens adgangsfrase."
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "Decrypting…"
+msgstr "Dekrypterer…"

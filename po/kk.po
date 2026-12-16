@@ -17711,3 +17711,55 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kuber
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Кластер сәтті сақталды."
+
+#: rustconn/src/dialogs/export.rs
+msgid "Include passwords"
+msgstr "Құпиясөздерді қосу"
+
+#: rustconn/src/dialogs/export.rs
+msgid "Only for passwords stored on this computer. The whole file is encrypted with a passphrase you choose."
+msgstr "Тек осы компьютерде сақталған құпиясөздер үшін. Бүкіл файл сіз таңдаған құпия фразамен шифрланады."
+
+#: rustconn/src/dialogs/export.rs
+msgid "Export passphrase"
+msgstr "Экспорттың құпия фразасы"
+
+#: rustconn/src/dialogs/export.rs
+msgid "Not available with {}: its passwords are reached from any computer signed in to it."
+msgstr "{} үшін қолжетімсіз: оның құпиясөздеріне кірген кез келген компьютерден қол жеткізуге болады."
+
+#: rustconn/src/dialogs/export.rs
+msgid "{} password(s) included; the file is encrypted with your passphrase."
+msgstr "Қосылған құпиясөздер: {}; файл сіздің құпия фразаңызбен шифрланған."
+
+#: rustconn/src/dialogs/export.rs
+msgid "{} connection(s) have no stored password."
+msgstr "Сақталған құпиясөзі жоқ байланыстар: {}."
+
+#: rustconn/src/dialogs/export.rs
+msgid "{} password(s) could not be read and are not included."
+msgstr "Оқылмаған және қосылмаған құпиясөздер: {}."
+
+#: rustconn/src/dialogs/export.rs
+msgid "Enter a passphrase to encrypt the export"
+msgstr "Экспортты шифрлау үшін құпия фразаны енгізіңіз"
+
+#: rustconn/src/dialogs/export.rs
+msgid "The passphrases do not match"
+msgstr "Құпия фразалар сәйкес келмейді"
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "This file was exported with passwords and is encrypted. Import it on its own with RustConn Native."
+msgstr "Бұл файл құпиясөздермен экспортталған және шифрланған. Оны RustConn Native арқылы бөлек импорттаңыз."
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "Encrypted Export"
+msgstr "Шифрланған экспорт"
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "This file was exported with passwords. Enter the passphrase it was exported with."
+msgstr "Бұл файл құпиясөздермен экспортталған. Экспорттың құпия фразасын енгізіңіз."
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "Decrypting…"
+msgstr "Шифрды ашу…"

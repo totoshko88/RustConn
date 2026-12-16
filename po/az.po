@@ -17705,3 +17705,55 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kuber
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Klaster uğurla saxlanıldı."
+
+#: rustconn/src/dialogs/export.rs
+msgid "Include passwords"
+msgstr "Parolları daxil et"
+
+#: rustconn/src/dialogs/export.rs
+msgid "Only for passwords stored on this computer. The whole file is encrypted with a passphrase you choose."
+msgstr "Yalnız bu kompüterdə saxlanılan parollar üçün. Bütün fayl seçdiyiniz şifrə ifadəsi ilə şifrələnir."
+
+#: rustconn/src/dialogs/export.rs
+msgid "Export passphrase"
+msgstr "İxrac şifrə ifadəsi"
+
+#: rustconn/src/dialogs/export.rs
+msgid "Not available with {}: its passwords are reached from any computer signed in to it."
+msgstr "{} ilə mövcud deyil: onun parollarına daxil olunmuş istənilən kompüterdən çatmaq olar."
+
+#: rustconn/src/dialogs/export.rs
+msgid "{} password(s) included; the file is encrypted with your passphrase."
+msgstr "Daxil edilmiş parollar: {}; fayl şifrə ifadənizlə şifrələnib."
+
+#: rustconn/src/dialogs/export.rs
+msgid "{} connection(s) have no stored password."
+msgstr "Saxlanılmış parolu olmayan bağlantılar: {}."
+
+#: rustconn/src/dialogs/export.rs
+msgid "{} password(s) could not be read and are not included."
+msgstr "Oxunmayan və daxil edilməyən parollar: {}."
+
+#: rustconn/src/dialogs/export.rs
+msgid "Enter a passphrase to encrypt the export"
+msgstr "İxracı şifrələmək üçün şifrə ifadəsi daxil edin"
+
+#: rustconn/src/dialogs/export.rs
+msgid "The passphrases do not match"
+msgstr "Şifrə ifadələri uyğun gəlmir"
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "This file was exported with passwords and is encrypted. Import it on its own with RustConn Native."
+msgstr "Bu fayl parollarla ixrac edilib və şifrələnib. Onu RustConn Native ilə ayrıca idxal edin."
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "Encrypted Export"
+msgstr "Şifrələnmiş ixrac"
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "This file was exported with passwords. Enter the passphrase it was exported with."
+msgstr "Bu fayl parollarla ixrac edilib. İxracın şifrə ifadəsini daxil edin."
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "Decrypting…"
+msgstr "Şifrə açılır…"

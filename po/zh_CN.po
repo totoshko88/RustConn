@@ -17156,3 +17156,55 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kuber
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "集群已成功保存。"
+
+#: rustconn/src/dialogs/export.rs
+msgid "Include passwords"
+msgstr "包含密码"
+
+#: rustconn/src/dialogs/export.rs
+msgid "Only for passwords stored on this computer. The whole file is encrypted with a passphrase you choose."
+msgstr "仅适用于保存在此计算机上的密码。整个文件将使用您选择的密码短语加密。"
+
+#: rustconn/src/dialogs/export.rs
+msgid "Export passphrase"
+msgstr "导出密码短语"
+
+#: rustconn/src/dialogs/export.rs
+msgid "Not available with {}: its passwords are reached from any computer signed in to it."
+msgstr "{} 不可用：其密码可从任何已登录的计算机访问。"
+
+#: rustconn/src/dialogs/export.rs
+msgid "{} password(s) included; the file is encrypted with your passphrase."
+msgstr "已包含 {} 个密码；文件已用您的密码短语加密。"
+
+#: rustconn/src/dialogs/export.rs
+msgid "{} connection(s) have no stored password."
+msgstr "{} 个连接没有保存的密码。"
+
+#: rustconn/src/dialogs/export.rs
+msgid "{} password(s) could not be read and are not included."
+msgstr "{} 个密码无法读取，未包含。"
+
+#: rustconn/src/dialogs/export.rs
+msgid "Enter a passphrase to encrypt the export"
+msgstr "输入用于加密导出的密码短语"
+
+#: rustconn/src/dialogs/export.rs
+msgid "The passphrases do not match"
+msgstr "密码短语不匹配"
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "This file was exported with passwords and is encrypted. Import it on its own with RustConn Native."
+msgstr "此文件包含密码且已加密。请使用 RustConn Native 单独导入。"
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "Encrypted Export"
+msgstr "加密导出"
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "This file was exported with passwords. Enter the passphrase it was exported with."
+msgstr "此文件导出时包含密码。请输入导出时使用的密码短语。"
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "Decrypting…"
+msgstr "正在解密…"

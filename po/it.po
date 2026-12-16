@@ -17868,3 +17868,55 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connessione;terminal;remote;kube
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Il cluster è stato salvato con successo."
+
+#: rustconn/src/dialogs/export.rs
+msgid "Include passwords"
+msgstr "Includi le password"
+
+#: rustconn/src/dialogs/export.rs
+msgid "Only for passwords stored on this computer. The whole file is encrypted with a passphrase you choose."
+msgstr "Solo per le password salvate su questo computer. L'intero file viene cifrato con una passphrase a tua scelta."
+
+#: rustconn/src/dialogs/export.rs
+msgid "Export passphrase"
+msgstr "Passphrase dell'esportazione"
+
+#: rustconn/src/dialogs/export.rs
+msgid "Not available with {}: its passwords are reached from any computer signed in to it."
+msgstr "Non disponibile con {}: le sue password sono raggiungibili da qualsiasi computer collegato."
+
+#: rustconn/src/dialogs/export.rs
+msgid "{} password(s) included; the file is encrypted with your passphrase."
+msgstr "{} password incluse; il file è cifrato con la tua passphrase."
+
+#: rustconn/src/dialogs/export.rs
+msgid "{} connection(s) have no stored password."
+msgstr "{} connessioni non hanno una password salvata."
+
+#: rustconn/src/dialogs/export.rs
+msgid "{} password(s) could not be read and are not included."
+msgstr "{} password non sono leggibili e non sono incluse."
+
+#: rustconn/src/dialogs/export.rs
+msgid "Enter a passphrase to encrypt the export"
+msgstr "Inserisci una passphrase per cifrare l'esportazione"
+
+#: rustconn/src/dialogs/export.rs
+msgid "The passphrases do not match"
+msgstr "Le passphrase non coincidono"
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "This file was exported with passwords and is encrypted. Import it on its own with RustConn Native."
+msgstr "Questo file è stato esportato con le password ed è cifrato. Importalo da solo con RustConn Native."
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "Encrypted Export"
+msgstr "Esportazione cifrata"
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "This file was exported with passwords. Enter the passphrase it was exported with."
+msgstr "Questo file è stato esportato con le password. Inserisci la passphrase usata per l'esportazione."
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "Decrypting…"
+msgstr "Decifratura…"

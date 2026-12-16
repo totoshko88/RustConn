@@ -17637,3 +17637,55 @@ msgstr ""
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Đã lưu cụm thành công."
+
+#: rustconn/src/dialogs/export.rs
+msgid "Include passwords"
+msgstr "Bao gồm mật khẩu"
+
+#: rustconn/src/dialogs/export.rs
+msgid "Only for passwords stored on this computer. The whole file is encrypted with a passphrase you choose."
+msgstr "Chỉ cho mật khẩu lưu trên máy tính này. Toàn bộ tệp được mã hóa bằng cụm mật khẩu bạn chọn."
+
+#: rustconn/src/dialogs/export.rs
+msgid "Export passphrase"
+msgstr "Cụm mật khẩu xuất"
+
+#: rustconn/src/dialogs/export.rs
+msgid "Not available with {}: its passwords are reached from any computer signed in to it."
+msgstr "Không khả dụng với {}: mật khẩu của nó truy cập được từ mọi máy tính đã đăng nhập."
+
+#: rustconn/src/dialogs/export.rs
+msgid "{} password(s) included; the file is encrypted with your passphrase."
+msgstr "Đã bao gồm {} mật khẩu; tệp được mã hóa bằng cụm mật khẩu của bạn."
+
+#: rustconn/src/dialogs/export.rs
+msgid "{} connection(s) have no stored password."
+msgstr "{} kết nối không có mật khẩu đã lưu."
+
+#: rustconn/src/dialogs/export.rs
+msgid "{} password(s) could not be read and are not included."
+msgstr "{} mật khẩu không đọc được và không được bao gồm."
+
+#: rustconn/src/dialogs/export.rs
+msgid "Enter a passphrase to encrypt the export"
+msgstr "Nhập cụm mật khẩu để mã hóa bản xuất"
+
+#: rustconn/src/dialogs/export.rs
+msgid "The passphrases do not match"
+msgstr "Các cụm mật khẩu không khớp"
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "This file was exported with passwords and is encrypted. Import it on its own with RustConn Native."
+msgstr "Tệp này được xuất kèm mật khẩu và đã mã hóa. Hãy nhập riêng bằng RustConn Native."
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "Encrypted Export"
+msgstr "Bản xuất được mã hóa"
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "This file was exported with passwords. Enter the passphrase it was exported with."
+msgstr "Tệp này được xuất kèm mật khẩu. Nhập cụm mật khẩu đã dùng khi xuất."
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "Decrypting…"
+msgstr "Đang giải mã…"

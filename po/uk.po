@@ -17729,3 +17729,55 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;з'єднок;термінал;�
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Кластер успішно збережено."
+
+#: rustconn/src/dialogs/export.rs
+msgid "Include passwords"
+msgstr "Додати паролі"
+
+#: rustconn/src/dialogs/export.rs
+msgid "Only for passwords stored on this computer. The whole file is encrypted with a passphrase you choose."
+msgstr "Лише для паролів, збережених на цьому комп'ютері. Увесь файл шифрується парольною фразою, яку ви оберете."
+
+#: rustconn/src/dialogs/export.rs
+msgid "Export passphrase"
+msgstr "Парольна фраза експорту"
+
+#: rustconn/src/dialogs/export.rs
+msgid "Not available with {}: its passwords are reached from any computer signed in to it."
+msgstr "Недоступно з {}: його паролі доступні з будь-якого комп'ютера, де виконано вхід."
+
+#: rustconn/src/dialogs/export.rs
+msgid "{} password(s) included; the file is encrypted with your passphrase."
+msgstr "Додано паролів: {}; файл зашифровано вашою парольною фразою."
+
+#: rustconn/src/dialogs/export.rs
+msgid "{} connection(s) have no stored password."
+msgstr "З'єднань без збереженого пароля: {}."
+
+#: rustconn/src/dialogs/export.rs
+msgid "{} password(s) could not be read and are not included."
+msgstr "Паролів, які не вдалося прочитати й не додано: {}."
+
+#: rustconn/src/dialogs/export.rs
+msgid "Enter a passphrase to encrypt the export"
+msgstr "Введіть парольну фразу для шифрування експорту"
+
+#: rustconn/src/dialogs/export.rs
+msgid "The passphrases do not match"
+msgstr "Парольні фрази не збігаються"
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "This file was exported with passwords and is encrypted. Import it on its own with RustConn Native."
+msgstr "Цей файл експортовано з паролями, і він зашифрований. Імпортуйте його окремо через RustConn Native."
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "Encrypted Export"
+msgstr "Зашифрований експорт"
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "This file was exported with passwords. Enter the passphrase it was exported with."
+msgstr "Цей файл експортовано з паролями. Введіть парольну фразу експорту."
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "Decrypting…"
+msgstr "Розшифрування…"
