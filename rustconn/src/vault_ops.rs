@@ -3549,6 +3549,10 @@ fn with_bitwarden<T>(
     let _serial = VAULT_OP_LOCK
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let account = bitwarden_account_lock(secret_settings.bitwarden_data_dir.as_deref());
+    let _account = account
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     crate::async_utils::with_runtime(|rt| {
         rt.block_on(async {
             let backend = tokio::time::timeout(
@@ -3558,12 +3562,104 @@ fn with_bitwarden<T>(
             .await
             .map_err(|_| "Bitwarden auto-unlock timed out after 30s".to_string())?
             .map_err(|e| format!("{e}"))?;
-            tokio::time::timeout(budget, op(&backend))
+            let result = tokio::time::timeout(budget, op(&backend))
                 .await
                 .map_err(|_| vault_op_timed_out("list", budget))?
-                .map_err(|e| format!("{e}"))
+                .map_err(|e| format!("{e}"));
+            refresh_in_background(secret_settings);
+            result
         })
     })?
+}
+
+type AccountKey = Option<std::path::PathBuf>;
+
+/// One lock per Bitwarden account (its `bw` data directory, `None` for `bw`'s
+/// own): every `bw` command of an account runs under it.
+///
+/// Vault ops take it after [`VAULT_OP_LOCK`]; a background `bw sync` takes it
+/// alone. So a sync never runs alongside another `bw` of its account, whose
+/// local copy it rewrites, and only that account's ops wait for it. (While
+/// one of them waits it holds the global lock, so the ops queued behind it
+/// wait too: the price of keeping one op at a time.)
+/// The order (global lock, then account lock; never the reverse) leaves no
+/// room for a deadlock.
+static BITWARDEN_ACCOUNTS: std::sync::LazyLock<
+    std::sync::Mutex<std::collections::HashMap<AccountKey, std::sync::Arc<std::sync::Mutex<()>>>>,
+> = std::sync::LazyLock::new(Default::default);
+
+/// The lock of the Bitwarden account in `dir` (see [`BITWARDEN_ACCOUNTS`]).
+fn bitwarden_account_lock(dir: Option<&std::path::Path>) -> std::sync::Arc<std::sync::Mutex<()>> {
+    BITWARDEN_ACCOUNTS
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .entry(dir.map(std::path::Path::to_path_buf))
+        .or_default()
+        .clone()
+}
+
+/// The accounts whose background `bw sync` is running, so reads in a row
+/// start one per account only.
+static REFRESHING: std::sync::LazyLock<std::sync::Mutex<std::collections::HashSet<AccountKey>>> =
+    std::sync::LazyLock::new(Default::default);
+
+/// Marks `dir`'s refresh as started; `false` when one already runs.
+fn start_refresh(dir: Option<&std::path::Path>) -> bool {
+    REFRESHING
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .insert(dir.map(std::path::Path::to_path_buf))
+}
+
+/// Marks `dir`'s refresh as over.
+fn end_refresh(dir: Option<&std::path::Path>) {
+    REFRESHING
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .remove(&dir.map(std::path::Path::to_path_buf));
+}
+
+/// Brings the Bitwarden account's local copy up to date after a read, when
+/// [`rustconn_core::secret::refresh_due_in`] says it is old, on a thread of its
+/// own: reads answer from the local copy and never wait for the download of
+/// the whole vault that `bw sync` is.
+///
+/// The thread holds the account's lock only ([`BITWARDEN_ACCOUNTS`]): a read
+/// of the same account waits for the sync, nothing else does.
+fn refresh_in_background(secret_settings: &rustconn_core::config::SecretSettings) {
+    let dir = secret_settings.bitwarden_data_dir.clone();
+    if !rustconn_core::secret::refresh_due_in(dir.as_deref()) || !start_refresh(dir.as_deref()) {
+        return;
+    }
+    let settings = secret_settings.clone();
+    let thread_dir = dir.clone();
+    let spawned = std::thread::Builder::new()
+        .name("bw-refresh".to_owned())
+        .spawn(move || {
+            let account = bitwarden_account_lock(thread_dir.as_deref());
+            let started = std::time::Instant::now();
+            let outcome = {
+                let _account = account
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                crate::async_utils::with_runtime(|rt| {
+                    rt.block_on(async {
+                        let backend = rustconn_core::secret::auto_unlock(&settings).await?;
+                        backend.sync_if_due().await
+                    })
+                })
+            };
+            let ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
+            match outcome {
+                Ok(Ok(())) => tracing::debug!(ms, "Bitwarden: background sync done"),
+                Ok(Err(e)) => tracing::debug!(error = %e, "Bitwarden: background sync failed"),
+                Err(e) => tracing::debug!(error = %e, "Bitwarden: no runtime for the sync"),
+            }
+            end_refresh(thread_dir.as_deref());
+        });
+    if spawned.is_err() {
+        end_refresh(dir.as_deref());
+    }
 }
 
 /// Every login entry of the vault `secret_settings` describe, for the
@@ -3786,6 +3882,13 @@ pub fn dispatch_vault_op_for(
     let _serial = VAULT_OP_LOCK
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
+    // A Bitwarden op also waits for a background `bw sync` of its account.
+    let account = (backend_type == rustconn_core::config::SecretBackendType::Bitwarden)
+        .then(|| bitwarden_account_lock(secret_settings.bitwarden_data_dir.as_deref()));
+    let _account = account.as_ref().map(|lock| {
+        lock.lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    });
 
     crate::async_utils::with_runtime(|rt| {
         let backend = build_single_backend(secret_settings, backend_type, rt)?;
@@ -3825,6 +3928,9 @@ pub fn dispatch_vault_op_for(
                     found = result.is_some(),
                     "dispatch_vault_op: retrieve completed"
                 );
+                if backend_type == rustconn_core::config::SecretBackendType::Bitwarden {
+                    refresh_in_background(secret_settings);
+                }
                 Ok(result)
             }
             VaultOp::Delete => {
@@ -5339,6 +5445,39 @@ mod tests {
     #[test]
     fn vault_key_planners_match_the_pinned_fixture() {
         assert_eq!(golden_lines(), PINNED);
+    }
+
+    /// A background sync is tracked per account: a second read of the same
+    /// account starts none, another account's read starts its own. Each
+    /// account has its own lock, so one's sync holds up no other.
+    #[test]
+    fn background_syncs_are_per_account() {
+        let home = std::path::Path::new("/nonexistent/rustconn-test/refresh-home");
+        let work = std::path::Path::new("/nonexistent/rustconn-test/refresh-work");
+        assert!(super::start_refresh(Some(home)));
+        assert!(!super::start_refresh(Some(home)), "one sync per account");
+        assert!(
+            super::start_refresh(Some(work)),
+            "another account starts its own"
+        );
+        super::end_refresh(Some(home));
+        assert!(
+            super::start_refresh(Some(home)),
+            "a finished sync can run again"
+        );
+        super::end_refresh(Some(home));
+        super::end_refresh(Some(work));
+
+        let home_lock = super::bitwarden_account_lock(Some(home));
+        let _held = home_lock.lock().expect("home lock");
+        assert!(
+            super::bitwarden_account_lock(Some(work)).try_lock().is_ok(),
+            "a held account lock leaves the other accounts free"
+        );
+        assert!(
+            std::sync::Arc::ptr_eq(&home_lock, &super::bitwarden_account_lock(Some(home))),
+            "an account always gets the same lock"
+        );
     }
 
     #[test]
