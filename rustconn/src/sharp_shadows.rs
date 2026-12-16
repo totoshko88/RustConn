@@ -116,8 +116,25 @@ fn statement_free(prelude: &str) -> &str {
 }
 
 /// One rule's `box-shadow`, sharpened, and the colours that make its
-/// one-sided border uniform; `None` when it declares neither.
+/// one-sided border uniform; `None` when it declares neither, or when every
+/// selector of the rule is a popover's.
+///
+/// Popovers keep the theme's own shadows and borders. On macOS GDK takes a
+/// popover's input region from the shadow it measured with the theme; with
+/// the sharpened shadow the drawn menu and that region no longer matched, so
+/// a click on the upper items of the main menu (New Connection, New Group…)
+/// landed outside it and did nothing. A popover is small and short-lived, so
+/// keeping its blur costs little.
 fn sharpen_rule(selector: &str, declarations: &str) -> Option<String> {
+    let selectors: Vec<&str> = split_top_level(selector, ',')
+        .into_iter()
+        .map(str::trim)
+        .filter(|part| !part.is_empty() && !part.contains("popover"))
+        .collect();
+    if selectors.is_empty() {
+        return None;
+    }
+    let selector = selectors.join(", ");
     let declarations: Vec<(&str, &str)> = declarations
         .split(';')
         .filter_map(|declaration| {
@@ -314,12 +331,12 @@ mod tests {
 
     #[test]
     fn media_queries_are_kept_around_their_rules() {
-        let css = "@media (prefers-contrast: more) { popover > contents { box-shadow: \
+        let css = "@media (prefers-contrast: more) { dialog > sheet { box-shadow: \
                    0 0 0 1px RGB(0 0 0/80%), 0 1px 5px 1px RGB(0 0 0/9%); } label { color: red; } }\
                    @media (prefers-color-scheme: dark) { label { color: white; } }";
         assert_eq!(
             sharpen_stylesheet(css),
-            "@media (prefers-contrast: more) { popover > contents { box-shadow: \
+            "@media (prefers-contrast: more) { dialog > sheet { box-shadow: \
              0 0 0 1px RGB(0 0 0/80%); } }\n"
         );
     }
@@ -373,6 +390,13 @@ mod tests {
             ".sidebar { box-shadow: none; border-top-color: red; border-bottom-color: red; \
              border-left-color: red; } \n"
         );
+    }
+
+    #[test]
+    fn popovers_keep_the_theme_shadow() {
+        let css = "popover.menu > contents { box-shadow: 0 1px 5px 1px black; } \
+                   popover > contents, .card { box-shadow: 0 0 4px black; }";
+        assert_eq!(sharpen_stylesheet(css), ".card { box-shadow: none; } \n");
     }
 
     #[test]
