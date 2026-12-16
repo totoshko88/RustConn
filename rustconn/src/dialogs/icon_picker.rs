@@ -533,8 +533,24 @@ fn open_emoji_chooser(menu_button: &MenuButton, field: &gtk4::Editable) {
     // after the close has finished, not from inside the signal.
     chooser.connect_closed(|chooser| {
         let chooser = chooser.clone();
-        glib::idle_add_local_once(move || chooser.unparent());
+        glib::idle_add_local_once(move || {
+            if chooser.parent().is_some() {
+                chooser.unparent();
+            }
+        });
     });
+    // A dialog destroyed while the chooser is still parented would finalise
+    // the button with a child attached.
+    {
+        let chooser = chooser.downgrade();
+        menu_button.connect_destroy(move |_| {
+            if let Some(chooser) = chooser.upgrade()
+                && chooser.parent().is_some()
+            {
+                chooser.unparent();
+            }
+        });
+    }
     chooser.popup();
 }
 
