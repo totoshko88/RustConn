@@ -11,6 +11,7 @@ pub mod ansible;
 pub mod asbru;
 pub mod batch;
 pub mod csv_export;
+pub mod encrypted_native;
 pub mod mobaxterm;
 pub mod native;
 pub mod rdp_file;
@@ -28,6 +29,10 @@ pub use batch::{
     DEFAULT_EXPORT_BATCH_SIZE,
 };
 pub use csv_export::{CsvExportField, CsvExportOptions, CsvExporter};
+pub use encrypted_native::{
+    DecryptedExport, EncryptedExportError, EncryptedExportFile, seal_encrypted_export,
+    write_encrypted_export,
+};
 pub use mobaxterm::MobaXtermExporter;
 pub use native::{NATIVE_FILE_EXTENSION, NATIVE_FORMAT_VERSION, NativeExport, NativeImportError};
 pub use rdp_file::{RdpFileExporter, export_rdp_file};

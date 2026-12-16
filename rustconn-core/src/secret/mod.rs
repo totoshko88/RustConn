@@ -19,6 +19,7 @@ mod cancellation;
 mod detection;
 mod edit_plan;
 mod encrypted_file;
+pub(crate) use encrypted_file::StoredCredentials;
 pub mod hierarchy;
 mod kdbx_backend;
 mod kdbx_keyring;
