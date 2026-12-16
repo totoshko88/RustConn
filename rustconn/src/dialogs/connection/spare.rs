@@ -8,8 +8,10 @@
 //! cost is paid while nobody is waiting for it.
 //!
 //! A spare is a dialog that has never been presented or populated: the same
-//! object `ConnectionDialog::new` would return at the click. Construction ignores
-//! its parent window, so a spare fits any caller with the same app state.
+//! object `ConnectionDialog::new` would return at the click, except that it is
+//! built without a parent window. [`take`] gives it the caller's, which is the
+//! window it is presented over: without one, `adw::Dialog::present` opens it
+//! in a window of its own, which on macOS did not show at all.
 //!
 //! The next spare is built after the dialog handed out is closed, not while it
 //! is open, so the build never lands while someone is typing in the editor.
@@ -53,7 +55,13 @@ pub fn take(parent: Option<&gtk4::Window>, state: &SharedAppState) -> Connection
             }
         }
     });
-    let dialog = spare.unwrap_or_else(|| ConnectionDialog::new(parent, state.clone()));
+    let dialog = match spare {
+        Some(mut dialog) => {
+            dialog.set_parent(parent);
+            dialog
+        }
+        None => ConnectionDialog::new(parent, state.clone()),
+    };
     let weak_state = Rc::downgrade(state);
     dialog.dialog().connect_closed(move |_| {
         if let Some(state) = weak_state.upgrade() {

@@ -595,6 +595,13 @@ impl ConnectionDialog {
         self.dialog.present(self.parent.as_ref());
     }
 
+    /// Sets the window the editor is presented over. A spare editor
+    /// ([`crate::dialogs::connection::spare`]) is built before anyone opens it,
+    /// so it has none until it is handed out.
+    pub fn set_parent(&mut self, parent: Option<&gtk4::Window>) {
+        self.parent = parent.map(|p| p.clone().upcast::<gtk4::Widget>());
+    }
+
     /// Returns a reference to the underlying dialog
     #[must_use]
     pub const fn dialog(&self) -> &adw::Dialog {
