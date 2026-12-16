@@ -100,7 +100,9 @@ pub fn parse(args: &[OsString], cwd: Option<&Path>) -> Result<Invocation, ArgsEr
             Some("--config-dir") => {
                 config_dir_value(args.next())?;
             }
-            Some(text) if text.starts_with("--config-dir=") => {}
+            Some(text) if text.starts_with("--config-dir=") => {
+                config_dir_value(Some(&OsString::from(&text["--config-dir=".len()..])))?;
+            }
             Some("--quick-connect") => requests.push(LaunchRequest::QuickConnect),
             Some("--minimized") => requests.push(LaunchRequest::Minimize),
             Some("--connect") => {
@@ -397,6 +399,10 @@ mod tests {
         );
         assert_eq!(
             parse(&argv(&["--config-dir", ""]), None),
+            Err(ArgsError::MissingConfigDir)
+        );
+        assert_eq!(
+            parse(&argv(&["--config-dir="]), None),
             Err(ArgsError::MissingConfigDir)
         );
     }
