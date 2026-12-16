@@ -427,6 +427,7 @@ done
 - Fixed: a group rename or move no longer overwrites a different stored password in the keyring or Keychain, keeps a key another connection still uses, and no longer logs errors for entries that do not exist
 - Fixed: the TFTP administrator helper is checked along its whole path before pkexec runs it
 - Dependencies: patch updates, among them hyper-rustls 0.27.11
+- Internal: a release build fails without glib-compile-resources (RUSTCONN_REQUIRE_FONTAWESOME) instead of shipping without the Font Awesome icons
 - Internal: one copy of the vault key planners in rustconn-core, unused code removed, store benchmarks, and release scripts that pin the metainfo screenshots to the release tag
 
 * Tue Dec 15 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.11-0
