@@ -275,6 +275,7 @@ parts:
       # dependencies are satisfied. The SDK paths come first on
       # PKG_CONFIG_PATH, so the SDK copy wins. VTE for GTK4 is NOT in the SDK.
       - libgtk-4-dev
+      - libglib2.0-dev-bin
       - libadwaita-1-dev
       - libvte-2.91-gtk4-dev
       - libssl-dev
@@ -365,6 +366,9 @@ parts:
       # silently changed what the snap compiles with, and downloaded a second
       # toolchain to do it. Keep this in sync with rust-deps' --default-toolchain.
       export RUSTUP_TOOLCHAIN=1.95
+      # Fail the build, rather than ship without the Font Awesome icons, when
+      # glib-compile-resources is missing (rustconn/build.rs).
+      export RUSTCONN_REQUIRE_FONTAWESOME=1
       # Pin pango to a single source at link time (issue #198). The gnome
       # extension stages the gnome-core26-sdk's libpangoft2-1.0, but the build
       # also has the Ubuntu 26.04 libpango-1.0 in /usr/lib. On arm64 on core24

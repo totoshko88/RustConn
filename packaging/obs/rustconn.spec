@@ -75,6 +75,9 @@ BuildRequires:  alsa-lib-devel
 # the dependency solver when they are not met, which is a much less obvious
 # error, so state them here.
 BuildRequires:  pkgconfig(gtk4) >= 4.14
+# glib-compile-resources, for the bundled Font Awesome brand icons; rustconn/build.rs
+# fails the build without it because RUSTCONN_REQUIRE_FONTAWESOME is exported below.
+BuildRequires:  glib2-devel
 BuildRequires:  pkgconfig(vte-2.91-gtk4) >= 0.76
 BuildRequires:  pkgconfig(libadwaita-1) >= 1.5
 BuildRequires:  pkgconfig(dbus-1)
@@ -219,6 +222,7 @@ EOF
 %endif
 
 %build
+export RUSTCONN_REQUIRE_FONTAWESOME=1
 # The bundled toolchain again: %%prep and %%build are separate shell invocations, so
 # the PATH set there does not survive to here.
 %if 0%{?bundled_rust}

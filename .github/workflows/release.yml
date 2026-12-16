@@ -44,6 +44,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             libgtk-4-dev \
+            libglib2.0-dev-bin \
             libvte-2.91-gtk4-dev \
             libadwaita-1-dev \
             libwebkitgtk-6.0-dev \
@@ -396,6 +397,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             libgtk-4-dev \
+            libglib2.0-dev-bin \
             libvte-2.91-gtk4-dev \
             libadwaita-1-dev \
             libwebkitgtk-6.0-dev \
