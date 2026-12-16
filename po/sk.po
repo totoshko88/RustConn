@@ -5444,12 +5444,8 @@ msgid "Credentials Storage"
 msgstr "Úložisko prihlasovacích údajov"
 
 #: rustconn/src/dialogs/export.rs:350
-msgid ""
-"Passwords are stored in your password manager and not included in exports. "
-"Export your credential structure separately if needed."
-msgstr ""
-"Heslá sú uložené vo vašom správcovi hesiel a nie sú zahrnuté v exportoch. V "
-"prípade potreby exportujte štruktúru prihlasovacích údajov zvlášť."
+msgid "Passwords stay in your password manager. To take the ones stored on this computer along, turn on Include passwords below."
+msgstr "Heslá zostávajú v správcovi hesiel. Ak chcete vziať so sebou heslá uložené v tomto počítači, zapnite nižšie Zahrnúť heslá."
 
 #: rustconn/src/dialogs/export.rs:361
 msgid "CSV Options"
@@ -17757,8 +17753,8 @@ msgid "Export passphrase"
 msgstr "Heslová fráza exportu"
 
 #: rustconn/src/dialogs/export.rs
-msgid "Not available with {}: its passwords are reached from any computer signed in to it."
-msgstr "Nedostupné s {}: jeho heslá sú dostupné z ľubovoľného prihláseného počítača."
+msgid "Not available with {}: only passwords stored on this computer can be included."
+msgstr "Nedostupné s {}: zahrnúť možno iba heslá uložené v tomto počítači."
 
 #: rustconn/src/dialogs/export.rs
 msgid "{} password(s) included; the file is encrypted with your passphrase."

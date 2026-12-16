@@ -5308,12 +5308,8 @@ msgid "Credentials Storage"
 msgstr "凭据存储"
 
 #: rustconn/src/dialogs/export.rs:350
-msgid ""
-"Passwords are stored in your password manager and not included in exports. "
-"Export your credential structure separately if needed."
-msgstr ""
-"密码存储在您的密码管理器中，不会包含在导出中。如需要，请单独导出您的凭据结"
-"构。"
+msgid "Passwords stay in your password manager. To take the ones stored on this computer along, turn on Include passwords below."
+msgstr "密码保留在您的密码管理器中。要带走保存在此计算机上的密码，请在下方开启“包含密码”。"
 
 #: rustconn/src/dialogs/export.rs:361
 msgid "CSV Options"
@@ -17170,8 +17166,8 @@ msgid "Export passphrase"
 msgstr "导出密码短语"
 
 #: rustconn/src/dialogs/export.rs
-msgid "Not available with {}: its passwords are reached from any computer signed in to it."
-msgstr "{} 不可用：其密码可从任何已登录的计算机访问。"
+msgid "Not available with {}: only passwords stored on this computer can be included."
+msgstr "{} 不可用：只能包含保存在此计算机上的密码。"
 
 #: rustconn/src/dialogs/export.rs
 msgid "{} password(s) included; the file is encrypted with your passphrase."

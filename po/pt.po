@@ -5463,13 +5463,8 @@ msgid "Credentials Storage"
 msgstr "Armazenamento de credenciais"
 
 #: rustconn/src/dialogs/export.rs:350
-msgid ""
-"Passwords are stored in your password manager and not included in exports. "
-"Export your credential structure separately if needed."
-msgstr ""
-"As palavras-passe são armazenadas no seu gestor de palavras-passe e não "
-"incluídas nas exportações. Exporte a sua estrutura de credenciais "
-"separadamente se necessário."
+msgid "Passwords stay in your password manager. To take the ones stored on this computer along, turn on Include passwords below."
+msgstr "As senhas ficam no seu gestor de senhas. Para levar as guardadas neste computador, ative Incluir senhas abaixo."
 
 #: rustconn/src/dialogs/export.rs:361
 msgid "CSV Options"
@@ -17845,8 +17840,8 @@ msgid "Export passphrase"
 msgstr "Frase-senha da exportação"
 
 #: rustconn/src/dialogs/export.rs
-msgid "Not available with {}: its passwords are reached from any computer signed in to it."
-msgstr "Indisponível com {}: as suas senhas são acessíveis a partir de qualquer computador com sessão iniciada."
+msgid "Not available with {}: only passwords stored on this computer can be included."
+msgstr "Indisponível com {}: só podem ser incluídas senhas guardadas neste computador."
 
 #: rustconn/src/dialogs/export.rs
 msgid "{} password(s) included; the file is encrypted with your passphrase."

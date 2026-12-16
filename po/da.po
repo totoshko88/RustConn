@@ -5441,12 +5441,8 @@ msgid "Credentials Storage"
 msgstr "Lagring af legitimationsoplysninger"
 
 #: rustconn/src/dialogs/export.rs:350
-msgid ""
-"Passwords are stored in your password manager and not included in exports. "
-"Export your credential structure separately if needed."
-msgstr ""
-"Adgangskoder gemmes i din adgangskodemanager og inkluderes ikke i eksporter. "
-"Eksporter din legitimationsstruktur separat om nødvendigt."
+msgid "Passwords stay in your password manager. To take the ones stored on this computer along, turn on Include passwords below."
+msgstr "Adgangskoder bliver i din adgangskodehåndtering. For at tage dem, der er gemt på denne computer, med, skal du slå Medtag adgangskoder til nedenfor."
 
 #: rustconn/src/dialogs/export.rs:361
 msgid "CSV Options"
@@ -17724,8 +17720,8 @@ msgid "Export passphrase"
 msgstr "Eksportadgangsfrase"
 
 #: rustconn/src/dialogs/export.rs
-msgid "Not available with {}: its passwords are reached from any computer signed in to it."
-msgstr "Ikke tilgængelig med {}: adgangskoderne kan nås fra enhver computer, der er logget ind."
+msgid "Not available with {}: only passwords stored on this computer can be included."
+msgstr "Ikke tilgængelig med {}: kun adgangskoder gemt på denne computer kan medtages."
 
 #: rustconn/src/dialogs/export.rs
 msgid "{} password(s) included; the file is encrypted with your passphrase."

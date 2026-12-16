@@ -366,7 +366,7 @@ impl ExportDialog {
         // by a screen reader as part of the heading.
         let creds_info_row = adw::ActionRow::builder()
             .title(i18n("Credentials Storage"))
-            .subtitle(i18n("Passwords are stored in your password manager and not included in exports. Export your credential structure separately if needed."))
+            .subtitle(i18n("Passwords stay in your password manager. To take the ones stored on this computer along, turn on Include passwords below."))
             .build();
         let info_icon = gtk4::Image::from_icon_name("dialog-information-symbolic");
         info_icon.set_valign(gtk4::Align::Center);
@@ -692,7 +692,7 @@ impl ExportDialog {
         } else {
             self.include_passwords_row.set_sensitive(false);
             self.include_passwords_row.set_subtitle(&i18n_f(
-                "Not available with {}: its passwords are reached from any computer signed in to it.",
+                "Not available with {}: only passwords stored on this computer can be included.",
                 &[&crate::vault_ops::backend_display_name(backend)],
             ));
         }
