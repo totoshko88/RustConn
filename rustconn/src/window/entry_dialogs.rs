@@ -252,7 +252,9 @@ impl MainWindow {
         let templates = state_ref.get_all_templates();
         let clusters: Vec<_> = state_ref.get_all_clusters().into_iter().cloned().collect();
         let variables = state_ref.settings().global_variables.clone();
+        let password_settings = state_ref.settings().clone();
         drop(state_ref);
+        dialog.set_password_settings(password_settings);
 
         // Set data for export
         dialog.set_connections(connections);

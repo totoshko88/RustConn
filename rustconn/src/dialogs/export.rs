@@ -43,6 +43,14 @@ pub struct ExportDialog {
     browse_button: Button,
     // Options
     include_groups_row: adw::SwitchRow,
+    // Passwords (native format only)
+    passwords_group: adw::PreferencesGroup,
+    include_passwords_row: adw::SwitchRow,
+    passphrase_row: adw::PasswordEntryRow,
+    passphrase_confirm_row: adw::PasswordEntryRow,
+    /// Settings used to read passwords; `None` while the configured backend is
+    /// not machine-local, which keeps the option off.
+    password_settings: Rc<RefCell<Option<rustconn_core::config::AppSettings>>>,
     // Progress
     progress_bar: ProgressBar,
     progress_label: Label,
@@ -121,6 +129,10 @@ impl ExportDialog {
         toolbar_view.set_content(Some(&content));
         dialog.set_child(Some(&toolbar_view));
 
+        // === Passwords group (native format only) ===
+        let (passwords_group, include_passwords_row, passphrase_row, passphrase_confirm_row) =
+            Self::create_passwords_group();
+
         // === Options Page ===
         let (
             options_page,
@@ -139,7 +151,7 @@ impl ExportDialog {
             csv_field_tags,
             csv_field_description,
             group_filter_dropdown,
-        ) = Self::create_options_page();
+        ) = Self::create_options_page(&passwords_group);
         stack.add_named(&options_page, Some("options"));
 
         // === Progress Page ===
@@ -168,6 +180,11 @@ impl ExportDialog {
             output_path_entry,
             browse_button,
             include_groups_row,
+            passwords_group,
+            include_passwords_row,
+            passphrase_row,
+            passphrase_confirm_row,
+            password_settings: Rc::new(RefCell::new(None)),
             progress_bar,
             progress_label,
             progress_spinner,
@@ -204,7 +221,9 @@ impl ExportDialog {
         clippy::type_complexity,
         reason = "internal helper signature documents the exact tuple layout used by the caller; aliasing would obscure the data flow"
     )]
-    fn create_options_page() -> (
+    fn create_options_page(
+        passwords_group: &adw::PreferencesGroup,
+    ) -> (
         ScrolledWindow,
         DropDown,
         Entry,
@@ -355,6 +374,7 @@ impl ExportDialog {
         options_group.add(&creds_info_row);
 
         main_vbox.append(&options_group);
+        main_vbox.append(passwords_group);
 
         // CSV-specific options section (hidden by default, shown when CSV is selected)
         let csv_options_group = adw::PreferencesGroup::builder()
@@ -622,6 +642,120 @@ impl ExportDialog {
     }
 
     /// Performs the export operation
+    /// Builds the "Passwords" group: an opt-in switch and the passphrase that
+    /// encrypts the whole file when it is on.
+    fn create_passwords_group() -> (
+        adw::PreferencesGroup,
+        adw::SwitchRow,
+        adw::PasswordEntryRow,
+        adw::PasswordEntryRow,
+    ) {
+        let group = adw::PreferencesGroup::builder()
+            .title(i18n("Passwords"))
+            .build();
+        let include = adw::SwitchRow::builder()
+            .title(i18n("Include passwords"))
+            .subtitle(i18n(
+                "Only for passwords stored on this computer. The whole file is encrypted with a passphrase you choose.",
+            ))
+            .sensitive(false)
+            .build();
+        group.add(&include);
+        let passphrase = adw::PasswordEntryRow::builder()
+            .title(i18n("Export passphrase"))
+            .visible(false)
+            .build();
+        group.add(&passphrase);
+        let confirm = adw::PasswordEntryRow::builder()
+            .title(i18n("Confirm passphrase"))
+            .visible(false)
+            .build();
+        group.add(&confirm);
+        include.connect_active_notify({
+            let passphrase = passphrase.clone();
+            let confirm = confirm.clone();
+            move |row| {
+                passphrase.set_visible(row.is_active());
+                confirm.set_visible(row.is_active());
+            }
+        });
+        (group, include, passphrase, confirm)
+    }
+
+    /// Offers "Include passwords" when the configured password store keeps its
+    /// secrets on this computer; otherwise the option stays off and says why.
+    pub fn set_password_settings(&self, settings: rustconn_core::config::AppSettings) {
+        let backend = settings.secrets.preferred_backend;
+        if crate::vault_ops::backend_is_machine_local(backend) {
+            self.include_passwords_row.set_sensitive(true);
+            *self.password_settings.borrow_mut() = Some(settings);
+        } else {
+            self.include_passwords_row.set_sensitive(false);
+            self.include_passwords_row.set_subtitle(&i18n_f(
+                "Not available with {}: its passwords are reached from any computer signed in to it.",
+                &[&crate::vault_ops::backend_display_name(backend)],
+            ));
+        }
+    }
+
+    /// Writes a native export with the passwords of `connections`, encrypted
+    /// as a whole under `passphrase`. Runs on a worker thread.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "mirrors do_export: the export's data sets plus the password inputs"
+    )]
+    fn do_encrypted_native_export(
+        connections: &[Connection],
+        groups: &[ConnectionGroup],
+        snippets: &[Snippet],
+        smart_folders: &[SmartFolder],
+        templates: &[ConnectionTemplate],
+        clusters: &[Cluster],
+        variables: &[Variable],
+        options: &ExportOptions,
+        settings: &rustconn_core::config::AppSettings,
+        passphrase: &secrecy::SecretString,
+    ) -> Result<ExportResult, String> {
+        let passwords = crate::vault_ops::read_passwords_for_export(settings, connections, groups)?;
+        let mut export = NativeExport::with_data(
+            connections.to_vec(),
+            groups.to_vec(),
+            templates.to_vec(),
+            clusters.to_vec(),
+            variables.to_vec(),
+            snippets.to_vec(),
+        );
+        export.smart_folders = smart_folders.to_vec();
+        rustconn_core::export::write_encrypted_export(
+            &options.output_path,
+            &export,
+            &passwords.credentials,
+            passphrase,
+        )
+        .map_err(|e| e.to_string())?;
+
+        let mut result = ExportResult::new();
+        result.exported_count = connections.len();
+        result.add_output_file(options.output_path.clone());
+        result.warnings.push(i18n_f(
+            "{} password(s) included; the file is encrypted with your passphrase.",
+            &[&passwords.credentials.len().to_string()],
+        ));
+        if passwords.missing > 0 {
+            result.warnings.push(i18n_f(
+                "{} connection(s) have no stored password.",
+                &[&passwords.missing.to_string()],
+            ));
+        }
+        if passwords.failed > 0 {
+            result.warnings.push(i18n_f(
+                "{} password(s) could not be read and are not included.",
+                &[&passwords.failed.to_string()],
+            ));
+        }
+        Ok(result)
+    }
+
     #[expect(
         clippy::too_many_arguments,
         reason = "function parameters mirror upstream API or struct fields 1:1; bundling into a struct only restates the field list"
@@ -922,6 +1056,7 @@ impl ExportDialog {
     fn connect_format_change(&self) {
         let output_path_entry = self.output_path_entry.clone();
         let csv_options_group = self.csv_options_group.clone();
+        let passwords_group = self.passwords_group.clone();
 
         self.format_dropdown
             .connect_selected_notify(move |dropdown| {
@@ -929,6 +1064,7 @@ impl ExportDialog {
 
                 // Show/hide CSV options based on format
                 csv_options_group.set_visible(format == ExportFormat::Csv);
+                passwords_group.set_visible(format == ExportFormat::Native);
 
                 // Update placeholder text based on format
                 if format.exports_to_directory() {
@@ -975,6 +1111,10 @@ impl ExportDialog {
         let csv_field_description = self.csv_field_description.clone();
         let group_filter_dropdown = self.group_filter_dropdown.clone();
         let groups_filter_data = self.groups_filter_data.clone();
+        let include_passwords_row = self.include_passwords_row.clone();
+        let passphrase_row = self.passphrase_row.clone();
+        let passphrase_confirm_row = self.passphrase_confirm_row.clone();
+        let password_settings = self.password_settings.clone();
 
         export_button.connect_clicked(move |btn| {
             let current_page = stack.visible_child_name();
@@ -1039,6 +1179,38 @@ impl ExportDialog {
                     fields.push(CsvExportField::Description);
                 }
                 Some(CsvExportOptions { delimiter, fields })
+            } else {
+                None
+            };
+
+            // An export with passwords: native format, a machine-local store,
+            // and a passphrase typed twice.
+            let with_passwords = if format == ExportFormat::Native
+                && include_passwords_row.is_active()
+                && let Some(settings) = password_settings.borrow().clone()
+            {
+                let warn = |msg: String| {
+                    if let Some(ref win) = parent_window {
+                        crate::toast::show_toast_on_window(
+                            win,
+                            &msg,
+                            crate::toast::ToastType::Warning,
+                        );
+                    }
+                };
+                let pass = passphrase_row.text();
+                if pass.is_empty() {
+                    warn(i18n("Enter a passphrase to encrypt the export"));
+                    return;
+                }
+                if pass != passphrase_confirm_row.text() {
+                    warn(i18n("The passphrases do not match"));
+                    return;
+                }
+                let secret = secrecy::SecretString::from(pass.to_string());
+                passphrase_row.set_text("");
+                passphrase_confirm_row.set_text("");
+                Some((settings, secret))
             } else {
                 None
             };
@@ -1119,6 +1291,20 @@ impl ExportDialog {
             let stack = stack.clone();
             crate::utils::spawn_blocking_with_callback(
                 move || {
+                    if let Some((settings, passphrase)) = with_passwords {
+                        return Self::do_encrypted_native_export(
+                            &conns,
+                            &grps,
+                            &snips,
+                            &smart_fldrs,
+                            &tmpls,
+                            &clstrs,
+                            &vars,
+                            &options_clone,
+                            &settings,
+                            &passphrase,
+                        );
+                    }
                     Self::do_export(
                         &conns,
                         &grps,

@@ -4594,3 +4594,84 @@ mod tests {
         assert_eq!(golden_lines(), PINNED);
     }
 }
+
+/// Whether `backend` keeps its secrets on this computer only.
+///
+/// Only these are offered for an export with passwords: an external vault
+/// (Bitwarden, 1Password, Passbolt, Proton Pass) is already reachable from the
+/// other computer, and the portable and KeePass files are files to copy.
+#[must_use]
+pub const fn backend_is_machine_local(backend: rustconn_core::config::SecretBackendType) -> bool {
+    use rustconn_core::config::SecretBackendType;
+    matches!(
+        backend,
+        SecretBackendType::LibSecret
+            | SecretBackendType::MacOsKeychain
+            | SecretBackendType::EncryptedFile
+    )
+}
+
+/// Passwords read for an export, keyed by connection UUID.
+#[derive(Default)]
+pub struct ExportedPasswords {
+    /// Credentials found, keyed by the connection they belong to.
+    pub credentials: std::collections::HashMap<uuid::Uuid, rustconn_core::models::Credentials>,
+    /// Vault connections with no password stored.
+    pub missing: usize,
+    /// Vault connections whose password could not be read.
+    pub failed: usize,
+}
+
+/// Reads the stored password of every connection in `connections` that uses
+/// the vault, from the configured backend, for an export with passwords.
+///
+/// Reads nothing unless that backend is machine-local
+/// ([`backend_is_machine_local`]). Call it from a worker thread.
+///
+/// # Errors
+/// Returns an error when the backend cannot be opened.
+pub fn read_passwords_for_export(
+    settings: &rustconn_core::config::AppSettings,
+    connections: &[rustconn_core::models::Connection],
+    groups: &[rustconn_core::models::ConnectionGroup],
+) -> Result<ExportedPasswords, String> {
+    use rustconn_core::models::PasswordSource;
+
+    let backend = settings.secrets.preferred_backend;
+    let mut out = ExportedPasswords::default();
+    if !backend_is_machine_local(backend) {
+        return Ok(out);
+    }
+    crate::async_utils::with_runtime(|rt| {
+        let port = TransferPort::open(settings, backend, rt)
+            .map_err(|e| format!("cannot read from the password store: {e}"))?;
+        for conn in connections {
+            if conn.password_source != PasswordSource::Vault {
+                continue;
+            }
+            let protocol = conn.protocol_config.protocol_type().as_str().to_lowercase();
+            let source_keys = transfer_keys_for_connection(groups, conn, &protocol, backend);
+            let Some(destination_key) = source_keys.first().cloned() else {
+                continue;
+            };
+            let item = CredentialTransferItem {
+                label: conn.name.clone(),
+                source_keys,
+                destination_key,
+                username: conn.username.clone(),
+            };
+            match port.retrieve(&item, rt) {
+                Ok(Some(creds)) if creds.password.is_some() => {
+                    out.credentials.insert(conn.id, creds);
+                }
+                Ok(_) => out.missing += 1,
+                Err(e) => {
+                    tracing::warn!(entry = %conn.name, error = %e, "export could not read a password");
+                    out.failed += 1;
+                }
+            }
+        }
+        Ok(out)
+    })
+    .and_then(|r| r)
+}
