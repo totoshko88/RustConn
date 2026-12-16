@@ -125,8 +125,11 @@
           <li>The Icon fields have a picker for icons and emoji (contributed by giuliolibrando).</li>
           <li>rustconn --quick-connect, --minimized and --config-dir DIR start the app in a chosen way; RUSTCONN_CONFIG_DIR does the same for the configuration directory, and now also for the GUI when it is set for the whole session.</li>
           <li>A Max Files field in the connection editor keeps only the newest log files of a connection.</li>
+          <li>The Select Tab list of an empty split pane has a search field when many tabs are open.</li>
+          <li>Execute Snippet has a shortcut (Ctrl+Alt+E), the terminal menu shows its keys, and the connection editor reopens on the tab you left it on.</li>
           <li>The connection editor opens faster, and the scroll wheel no longer changes number fields such as a port (contributed by giuliolibrando).</li>
           <li>A Bitwarden read no longer waits 30 seconds for a bw that has finished (contributed by giuliolibrando).</li>
+          <li>Closing a session, a VNC session or a connection with no host no longer logs spurious errors or starts a useless reconnect probe.</li>
           <li>Renaming or moving a group no longer overwrites a different password stored in the keyring.</li>
           <li>The TFTP administrator helper is checked along its whole path, and the SPICE settings the external viewer ignores are greyed out.</li>
           <li>Internal cleanups, benchmarks and a patch dependency update.</li>
