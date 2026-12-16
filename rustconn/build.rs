@@ -108,6 +108,7 @@ fn compile_fontawesome(out_dir: &Path) {
     let source = Path::new("assets/fontawesome");
     let target = out_dir.join("fontawesome.gresource");
     println!("cargo:rerun-if-changed=assets/fontawesome");
+    println!("cargo:rerun-if-env-changed=RUSTCONN_REQUIRE_FONTAWESOME");
     println!(
         "cargo:rustc-env=RUSTCONN_FONTAWESOME_GRESOURCE={}",
         target.display()
@@ -151,6 +152,14 @@ fn compile_fontawesome(out_dir: &Path) {
     if built {
         eprintln!("  Compiled {} Font Awesome icons", files.len());
     } else {
+        // A release build must not ship without the icons: the CI and release
+        // workflows and the packaging recipes set this, a developer's build does not.
+        assert!(
+            std::env::var_os("RUSTCONN_REQUIRE_FONTAWESOME")
+                .is_none_or(|v| v.is_empty() || v == "0"),
+            "RUSTCONN_REQUIRE_FONTAWESOME is set but glib-compile-resources failed or is missing \
+             (Debian: libglib2.0-dev-bin, Fedora/openSUSE: glib2-devel)"
+        );
         println!(
             "cargo:warning=glib-compile-resources failed or is missing — \
              the Font Awesome icons are left out of this build"

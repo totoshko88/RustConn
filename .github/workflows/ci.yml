@@ -26,6 +26,9 @@ env:
   # framing layer"): force HTTP/1.1 and retry network operations.
   CARGO_HTTP_MULTIPLEXING: 'false'
   CARGO_NET_RETRY: '10'
+  # Fail the GUI build when glib-compile-resources is missing instead of shipping
+  # an empty Font Awesome resource (rustconn/build.rs).
+  RUSTCONN_REQUIRE_FONTAWESOME: '1'
   # The development toolchain, pinned so a new stable release cannot turn CI red
   # without a code change. MUST equal `channel` in rust-toolchain.toml and the
   # same variable in release.yml — the `hygiene` job below fails the build if any

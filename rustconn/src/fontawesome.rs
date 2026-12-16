@@ -150,7 +150,14 @@ mod tests {
     #[test]
     fn the_build_compiled_every_icon() {
         if RESOURCE.is_empty() {
-            return; // no glib-compile-resources on this build host
+            // No glib-compile-resources on this build host: fine for a developer,
+            // a failure where the build was told to require the icons.
+            assert!(
+                std::env::var_os("RUSTCONN_REQUIRE_FONTAWESOME")
+                    .is_none_or(|v| v.is_empty() || v == "0"),
+                "the Font Awesome resource is empty"
+            );
+            return;
         }
         let resource = gio::Resource::from_data(&glib::Bytes::from_static(RESOURCE))
             .expect("the resource loads");
