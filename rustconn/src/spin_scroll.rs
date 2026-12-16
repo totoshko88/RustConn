@@ -15,11 +15,14 @@
 //!
 //! [`install`] guards the spin buttons of every toplevel window: when the
 //! window is shown, and again once it has settled (pages are built lazily).
-//! A field the walks missed is guarded when it takes focus, which is the
-//! moment the wheel would start changing it.
+//! A dialog shown over a window is walked when it appears. A field the walks
+//! missed is guarded when it takes focus, which is the moment the wheel would
+//! start changing it.
 
 use gtk4::glib;
 use gtk4::prelude::*;
+use libadwaita as adw;
+use libadwaita::prelude::{AdwApplicationWindowExt, AdwWindowExt};
 
 /// CSS class marking a window or spin button already handled.
 const HOOKED: &str = "rustconn-wheel-hooked";
@@ -61,6 +64,30 @@ fn attach(window: &gtk4::Window) {
             .and_downcast::<gtk4::SpinButton>()
         {
             guard(&spin);
+        }
+    });
+    // An `adw::Dialog` is a widget inside its window, not a window of its own,
+    // and the window is mapped long before the dialog is shown, so the walks
+    // above never reach it. Without this the first wheel step over a field of
+    // a dialog still changed its value (the focus fallback only guards a field
+    // once that step has given it focus).
+    if let Some(window) = window.downcast_ref::<adw::ApplicationWindow>() {
+        window.connect_visible_dialog_notify(|window| guard_dialog(window.visible_dialog()));
+    } else if let Some(window) = window.downcast_ref::<adw::Window>() {
+        window.connect_visible_dialog_notify(|window| guard_dialog(window.visible_dialog()));
+    }
+}
+
+/// Guards the spin buttons of `dialog`, now and once it has settled.
+fn guard_dialog(dialog: Option<adw::Dialog>) {
+    let Some(dialog) = dialog else {
+        return;
+    };
+    guard_all(&dialog);
+    let dialog = dialog.downgrade();
+    glib::timeout_add_local_once(std::time::Duration::from_millis(300), move || {
+        if let Some(dialog) = dialog.upgrade() {
+            guard_all(&dialog);
         }
     });
 }
