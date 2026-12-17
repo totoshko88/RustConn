@@ -595,7 +595,7 @@ impl MainWindow {
                                     group_id,
                                     &state_mut.list_groups_owned(),
                                 );
-                                let old_dynamic: Vec<uuid::Uuid> = state_mut
+                                let old_dynamic: Vec<rustconn_core::models::Connection> = state_mut
                                     .connection_manager()
                                     .list_connections()
                                     .into_iter()
@@ -603,9 +603,9 @@ impl MainWindow {
                                         c.is_dynamic
                                             && c.group_id.is_some_and(|g| subtree.contains(&g))
                                     })
-                                    .map(|c| c.id)
+                                    .cloned()
                                     .collect();
-                                for conn_id in old_dynamic {
+                                for conn_id in old_dynamic.iter().map(|c| c.id) {
                                     // best-effort: failure to remove a stale dynamic
                                     // connection should not block the refresh; the
                                     // overall result is still surfaced via toast.
@@ -622,10 +622,17 @@ impl MainWindow {
 
                                 // Materialise the refresh: create any sub-groups
                                 // the entries' `group` paths ask for (idempotent —
-                                // stable ids, skip existing), then the connections.
-                                let plan = rustconn_core::dynamic_folder::plan_dynamic_refresh(
+                                // stable ids, skip existing), then the connections,
+                                // with the credentials the user set on the ones
+                                // they replace.
+                                let mut plan = rustconn_core::dynamic_folder::plan_dynamic_refresh(
                                     group_id,
                                     &folder_result.entries,
+                                );
+                                rustconn_core::dynamic_folder::keep_user_credentials(
+                                    &mut plan,
+                                    &folder_result.entries,
+                                    &old_dynamic,
                                 );
                                 let existing_group_ids: std::collections::HashSet<uuid::Uuid> =
                                     state_mut.list_groups().iter().map(|g| g.id).collect();

@@ -16503,3 +16503,9 @@ msgstr ""
 #: rustconn/src/window/edit_group.rs:1205
 msgid "Log in as root: pct and qm need it"
 msgstr ""
+
+#: rustconn/src/dialogs/connection/dialog/construction.rs:268
+msgid ""
+"Created by a dynamic folder. A refresh keeps the credentials set here and "
+"replaces other changes."
+msgstr ""
