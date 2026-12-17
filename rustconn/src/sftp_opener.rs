@@ -77,6 +77,35 @@ pub fn choose(uri: &str) -> SftpOpener {
     filezilla.map_or(SftpOpener::None, SftpOpener::FileZilla)
 }
 
+/// The app "Open SFTP" would use, for the Clients page: its name and the path
+/// of its bundle. `None` when [`choose`] would find nothing.
+#[cfg(target_os = "macos")]
+#[must_use]
+pub fn installed_client() -> Option<(String, PathBuf)> {
+    use objc2_app_kit::NSWorkspace;
+    use objc2_foundation::{NSBundle, NSString, NSURL};
+
+    let workspace = NSWorkspace::sharedWorkspace();
+    let registered = NSURL::URLWithString(&NSString::from_str("sftp://localhost/"))
+        .and_then(|url| workspace.URLForApplicationToOpenURL(&url))
+        .and_then(|app| app.path())
+        .map(|path| PathBuf::from(path.to_string()))
+        .filter(|app| {
+            NSBundle::bundleWithPath(&NSString::from_str(&app.to_string_lossy()))
+                .and_then(|bundle| bundle.bundleIdentifier())
+                .is_some_and(|id| !is_media_player(&id.to_string()))
+        });
+    let app = registered.or_else(|| {
+        workspace
+            .URLForApplicationWithBundleIdentifier(&NSString::from_str(FILEZILLA))
+            .and_then(|app| app.path())
+            .map(|path| PathBuf::from(path.to_string()))
+            .filter(|app| app.join("Contents/MacOS/filezilla").is_file())
+    })?;
+    let name = app.file_stem()?.to_string_lossy().into_owned();
+    Some((name, app))
+}
+
 #[cfg(test)]
 mod tests {
     use super::is_media_player;

@@ -2206,15 +2206,18 @@ impl MainWindow {
         );
     }
 
-    /// Launches a file manager for an `sftp://` URI as a direct
+    /// Launches an SFTP client for an `sftp://` URI as a direct
     /// subprocess so it inherits the ssh-agent socket.
     ///
     /// On KDE, `xdg-open` may route through D-Bus to an
     /// already-running Dolphin that doesn't have our env.
-    /// Launching `dolphin` directly as a child process ensures
+    /// Launching the client directly as a child process ensures
     /// the KIO sftp worker sees the ssh-agent socket.
     ///
-    /// Tries: `dolphin` → `nautilus` → `xdg-open` (last resort).
+    /// On Linux: the app the desktop registered for `sftp://`, else the first
+    /// of FileZilla, Dolphin, Nautilus, Caja, Nemo and Thunar on `PATH`; in a
+    /// Flatpak `xdg-open`, which GIO inside the sandbox cannot second-guess
+    /// (see `sftp_linux::linux_client`).
     ///
     /// On macOS: the app registered for `sftp://` when it is a file-transfer
     /// client, else FileZilla (see `sftp_opener`). Returns `false`
@@ -2251,39 +2254,22 @@ impl MainWindow {
             false
         }
 
-        // Linux: Try dolphin first (KDE)
+        // Linux: the system default, started directly so it inherits the
+        // ssh-agent socket (see `sftp_linux::linux_client`).
         #[cfg(not(target_os = "macos"))]
         {
-            let mut cmd = std::process::Command::new("dolphin");
-            cmd.arg("--new-window").arg(uri);
+            let Some(client) = crate::sftp_linux::linux_client() else {
+                tracing::warn!(%uri, "No SFTP client found for the URI");
+                return false;
+            };
+            let mut cmd = std::process::Command::new(&client.program);
+            cmd.args(&client.args).arg(uri);
             rustconn_core::sftp::apply_agent_env_with_overrides(&mut cmd, agent_socket, None);
             if cmd.spawn().is_ok() {
-                tracing::info!(%uri, "Launched dolphin for SFTP");
+                tracing::info!(%uri, program = %client.program.display(), "Launched SFTP client");
                 return true;
             }
-
-            // Try nautilus (GNOME)
-            let mut cmd = std::process::Command::new("nautilus");
-            cmd.args(["--new-window", uri]);
-            rustconn_core::sftp::apply_agent_env_with_overrides(&mut cmd, agent_socket, None);
-            if cmd.spawn().is_ok() {
-                tracing::info!(%uri, "Launched nautilus for SFTP");
-                return true;
-            }
-
-            // Last resort — xdg-open
-            let mut cmd = std::process::Command::new("xdg-open");
-            cmd.arg(uri);
-            rustconn_core::sftp::apply_agent_env_with_overrides(&mut cmd, agent_socket, None);
-            if cmd.spawn().is_ok() {
-                tracing::info!(%uri, "Launched xdg-open for SFTP");
-                return true;
-            }
-
-            tracing::warn!(
-                %uri,
-                "No file manager found for SFTP URI"
-            );
+            tracing::warn!(%uri, program = %client.program.display(), "SFTP client failed to start");
             false
         }
     }
