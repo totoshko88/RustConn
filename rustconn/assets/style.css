@@ -1308,16 +1308,10 @@ window tabbar .box {
     background-color: alpha(@borders, 0.8);
 }
 
-/* Welcome page: the FlowBoxes only lay out columns and buttons, so their
-   children get no hover or pressed background (see make_layout_only). */
-flowbox.welcome-layout > flowboxchild:hover,
-flowbox.welcome-layout > flowboxchild:active {
-    background: none;
-}
-
-/* New Connection: the FlowBox only lays the protocol groups out, so its
-   children get no hover or pressed background (protocol_page.rs). */
-flowbox.protocol-groups > flowboxchild:hover,
-flowbox.protocol-groups > flowboxchild:active {
+/* FlowBoxes that only lay widgets out (the Welcome page, the New Connection
+   protocol groups): their children get no hover or pressed background (see
+   dialogs::widgets::make_flow_box_layout_only). */
+flowbox.layout-only > flowboxchild:hover,
+flowbox.layout-only > flowboxchild:active {
     background: none;
 }

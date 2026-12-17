@@ -192,7 +192,6 @@ impl ProtocolPage {
             .column_spacing(6)
             .row_spacing(18)
             .valign(gtk4::Align::Start)
-            .css_classes(["protocol-groups"])
             .build();
 
         let columns = [&col_ssh, &col_desktop, &col_terminal, &col_other];
@@ -214,14 +213,8 @@ impl ProtocolPage {
 
             columns_box.insert(&column, -1);
         }
-        // The FlowBox only lays the groups out: its children are not items to
-        // pick, so they take no focus stop (the cards inside do) and the
-        // stylesheet gives them no hover background.
-        let mut child = columns_box.first_child();
-        while let Some(widget) = child {
-            widget.set_focusable(false);
-            child = widget.next_sibling();
-        }
+        // The FlowBox only lays the groups out; the cards inside take focus.
+        crate::dialogs::widgets::make_flow_box_layout_only(&columns_box);
 
         content.append(&columns_box);
 
