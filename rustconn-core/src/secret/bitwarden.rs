@@ -649,6 +649,41 @@ struct BitwardenItem {
     fields: Option<Vec<BitwardenField>>,
 }
 
+/// `bw`'s output and exit status, without relying on `SIGCHLD`.
+///
+/// `Child::wait_with_output` learns that the process ended from `SIGCHLD`. In
+/// RustConn the GLib main loop also watches children (terminals, external
+/// viewers), and the two can miss each other's signal: a `bw get item` that
+/// exits in 0.6 s was seen to end only when [`BW_INVOCATION_TIMEOUT`] woke the
+/// wait 30 s later, and the connection waited with it. Both pipes reaching end
+/// of file is ordinary I/O that needs no signal; the exit status is then
+/// polled, and a process that closed its pipes is gone or about to be.
+async fn collect_output(mut child: tokio::process::Child) -> std::io::Result<std::process::Output> {
+    use tokio::io::AsyncReadExt;
+
+    async fn read_all(pipe: Option<impl tokio::io::AsyncRead + Unpin>) -> std::io::Result<Vec<u8>> {
+        let mut buf = Vec::new();
+        if let Some(mut pipe) = pipe {
+            pipe.read_to_end(&mut buf).await?;
+        }
+        Ok(buf)
+    }
+
+    let (stdout, stderr) =
+        tokio::join!(read_all(child.stdout.take()), read_all(child.stderr.take()));
+    let status = loop {
+        if let Some(status) = child.try_wait()? {
+            break status;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+    };
+    Ok(std::process::Output {
+        status,
+        stdout: stdout?,
+        stderr: stderr?,
+    })
+}
+
 /// One custom field as `bw` returns it (`{"name": …, "value": …, "type": …}`).
 #[derive(Debug, Deserialize)]
 struct BitwardenField {
@@ -878,13 +913,6 @@ impl BitwardenBackend {
         self
     }
 
-    /// Sets the folder name for storing RustConn entries
-    #[must_use]
-    pub fn with_folder_name(mut self, name: impl Into<String>) -> Self {
-        self.folder_name = name.into();
-        self
-    }
-
     /// Puts the backend in read-only mode, where `store` and `delete` are
     /// refused with [`SecretError::ReadOnly`] and the vault is never mutated.
     #[must_use]
@@ -917,11 +945,6 @@ impl BitwardenBackend {
     /// Sets the session key
     pub fn set_session_key(&mut self, key: SecretString) {
         self.session_key = Some(key);
-    }
-
-    /// Clears the session key
-    pub fn clear_session(&mut self) {
-        self.session_key = None;
     }
 
     /// Builds command with session key if available.
@@ -1005,12 +1028,17 @@ impl BitwardenBackend {
         // requests (e.g. expired session triggers a sync attempt that blocks).
         let mut cmd = self.build_command(args);
         let run = async {
-            let Some(input) = input else {
-                return cmd.output().await;
-            };
-            cmd.stdin(Stdio::piped());
+            // `output()` used to give `bw` an empty stdin; `spawn()` would
+            // hand it RustConn's own.
+            cmd.stdin(if input.is_some() {
+                Stdio::piped()
+            } else {
+                Stdio::null()
+            });
             let mut child = cmd.spawn()?;
-            if let Some(mut stdin) = child.stdin.take() {
+            if let Some(input) = input
+                && let Some(mut stdin) = child.stdin.take()
+            {
                 use tokio::io::AsyncWriteExt;
                 // A `bw` that exits before reading everything breaks the pipe;
                 // its exit status and stderr below say why, so that is what
@@ -1020,7 +1048,7 @@ impl BitwardenBackend {
                 }
                 // Dropping the handle closes the pipe: `bw` reads to EOF.
             }
-            child.wait_with_output().await
+            collect_output(child).await
         };
         let output = tokio::time::timeout(BW_INVOCATION_TIMEOUT, run)
             .await
@@ -4046,5 +4074,45 @@ mod keeps_cli_running_tests {
                 "{other:?} preferred, switch on"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod collect_output_tests {
+    use std::process::Stdio;
+
+    use super::collect_output;
+
+    #[tokio::test]
+    async fn collected_output_keeps_both_streams_and_the_status() {
+        let child = tokio::process::Command::new("sh")
+            .args(["-c", "printf out; printf err >&2; exit 3"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("spawn sh");
+        let output = collect_output(child).await.expect("output");
+        assert_eq!(output.stdout, b"out");
+        assert_eq!(output.stderr, b"err");
+        assert_eq!(output.status.code(), Some(3));
+    }
+
+    #[tokio::test]
+    async fn an_empty_stdin_ends_a_reading_child_at_once() {
+        // `bw` gets an empty stdin, as `output()` gave it; `cat` shows that it
+        // ends without waiting for input.
+        let child = tokio::process::Command::new("cat")
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("spawn cat");
+        let output = tokio::time::timeout(std::time::Duration::from_secs(5), collect_output(child))
+            .await
+            .expect("cat ended")
+            .expect("output");
+        assert!(output.status.success());
+        assert!(output.stdout.is_empty());
     }
 }

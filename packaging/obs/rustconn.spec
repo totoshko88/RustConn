@@ -6,13 +6,13 @@
 #
 
 Name:           rustconn
-Version:        0.27.11
+Version:        0.28.0
 Release:        0
 # rpmlint caps Summary at 79 characters (summary-too-long, badness 200); the
 # protocol list belongs in %%description, which has room for all of it. Kept in
 # step with debian.control's short description.
 Summary:        Modern connection manager for SSH, RDP, VNC, SPICE and more
-License:        GPL-3.0-or-later
+License:        GPL-3.0-or-later AND CC-BY-4.0
 URL:            https://github.com/totoshko88/RustConn
 Source0:        %{name}-%{version}.tar.xz
 Source1:        vendor.tar.zst
@@ -75,6 +75,9 @@ BuildRequires:  alsa-lib-devel
 # the dependency solver when they are not met, which is a much less obvious
 # error, so state them here.
 BuildRequires:  pkgconfig(gtk4) >= 4.14
+# glib-compile-resources, for the bundled Font Awesome brand icons; rustconn/build.rs
+# fails the build without it because RUSTCONN_REQUIRE_FONTAWESOME is exported below.
+BuildRequires:  glib2-devel
 BuildRequires:  pkgconfig(vte-2.91-gtk4) >= 0.76
 BuildRequires:  pkgconfig(libadwaita-1) >= 1.5
 BuildRequires:  pkgconfig(dbus-1)
@@ -219,6 +222,7 @@ EOF
 %endif
 
 %build
+export RUSTCONN_REQUIRE_FONTAWESOME=1
 # The bundled toolchain again: %%prep and %%build are separate shell invocations, so
 # the PATH set there does not survive to here.
 %if 0%{?bundled_rust}
@@ -396,6 +400,37 @@ done
 %{_datadir}/icons/hicolor/*/apps/io.github.totoshko88.RustConn.*
 
 %changelog
+* Thu Dec 17 2026 Anton Isaiev <totoshko88@gmail.com> - 0.28.0-0
+- Version bump to 0.28.0
+- Added: an icon picker for the Icon fields of connections, groups, templates, Smart Folders, the wizard and Batch Edit (PR #538, @giuliolibrando)
+- Added: the icon picker has a Font Awesome page with 609 brand logos of systems, clouds and vendors (PR #556, @giuliolibrando)
+- Added: rustconn --quick-connect opens an empty Quick Connect dialog and rustconn --minimized starts with the window minimised
+- Added: rustconn --config-dir DIR and RUSTCONN_CONFIG_DIR run the GUI on its own configuration directory as a separate instance; RUSTCONN_CONFIG_DIR exported for the session now also moves the GUI. The credential stores and the keyring stay shared with the default directory
+- Added: a Max Files field in the connection editor keeps only the newest N log files of a connection (use 2 or more with parallel sessions of one connection)
+- Added: a search field in the Select Tab list of an empty split pane when more than six tabs are open
+- Added: a shortcut for Execute Snippet (Ctrl+Alt+E) and key labels in the terminal menu, which always lists Execute Snippet (issue #537)
+- Added: the connection editor reopens on the tab you left it on (issue #537)
+- Changed: the connection editor opens faster, the dialog now measures only the page on screen (PR #534, @giuliolibrando)
+- Changed: the SPICE settings that remote-viewer ignores are greyed out
+- Changed: smoother scrolling with the Cairo renderer, whose CSS no longer draws single borders through per-side gradients (findings from PR #535, @giuliolibrando)
+- Changed: the strings new in this release are translated in all 19 catalogues, machine-written outside Ukrainian
+- Fixed: the connection editor finds imported passwords (PR #563, @giuliolibrando)
+- Fixed: unlocking the portable file at connect time is remembered, and a portable passphrase entered in Settings with Don't save lasts the session (PR #564, @giuliolibrando)
+- Fixed: SSH config import keeps the jump host in the editor, and hosts without an IdentityFile can be saved (PR #562, @giuliolibrando)
+- Fixed: unlocking Bitwarden in Settings updates the Status row too
+- Fixed: TFTP on port 69 no longer fails on macOS right after the administrator prompt
+- Documentation: the CLI reference explains BW_SESSION for rustconn-cli with Bitwarden
+- Fixed: the scroll wheel no longer changes number fields such as a port (PR #548, @giuliolibrando)
+- Fixed: a Bitwarden read no longer waits 30 seconds for a bw that has finished (PR #554, @giuliolibrando)
+- Fixed: closing a session no longer logs SSH monitoring failures
+- Fixed: a connection with no host and port, such as Kubernetes, no longer starts an auto-reconnect probe that cannot succeed
+- Fixed: a closing VNC session no longer logs an error
+- Fixed: a group rename or move no longer overwrites a different stored password in the keyring or Keychain, keeps a key another connection still uses, and no longer logs errors for entries that do not exist
+- Fixed: the TFTP administrator helper is checked along its whole path before pkexec runs it
+- Dependencies: patch updates, among them hyper-rustls 0.27.11, picky-asn1-x509 0.16.2 and zune-jpeg 0.5.17; the Flatpak's bundled fast_float 9.0.1
+- Internal: a release build fails without glib-compile-resources (RUSTCONN_REQUIRE_FONTAWESOME) instead of shipping without the Font Awesome icons
+- Internal: one copy of the vault key planners in rustconn-core, unused code removed, store benchmarks, and release scripts that pin the metainfo screenshots to the release tag
+
 * Tue Dec 15 2026 Anton Isaiev <totoshko88@gmail.com> - 0.27.11-0
 - Version bump to 0.27.11
 - Added: sidebar context menus show each item's keyboard shortcut at the right (issue #537)

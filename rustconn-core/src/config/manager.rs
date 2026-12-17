@@ -259,6 +259,40 @@ pub struct ConfigManager {
     marker_seen: std::sync::Arc<std::sync::Mutex<std::collections::BTreeSet<PathBuf>>>,
 }
 
+/// The configuration directory chosen for this process, if any.
+static CONFIG_DIR_OVERRIDE: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+
+/// Makes this process use `dir` as its RustConn configuration directory.
+///
+/// Meant for `--config-dir` at startup, before anything reads a configuration
+/// file. Returns `false` when a directory was already chosen; the first call
+/// wins, so a later one cannot move the directory under a running program.
+pub fn set_config_dir_override(dir: PathBuf) -> bool {
+    CONFIG_DIR_OVERRIDE.set(dir).is_ok()
+}
+
+/// The directory [`set_config_dir_override`] chose, else the non-empty
+/// `RUSTCONN_CONFIG_DIR` environment variable, else `None`.
+#[must_use]
+pub fn config_dir_override() -> Option<PathBuf> {
+    if let Some(dir) = CONFIG_DIR_OVERRIDE.get() {
+        return Some(dir.clone());
+    }
+    std::env::var_os("RUSTCONN_CONFIG_DIR")
+        .filter(|dir| !dir.is_empty())
+        .map(PathBuf::from)
+}
+
+/// The RustConn configuration directory: the override of
+/// [`config_dir_override`], else `<user config dir>/rustconn`.
+///
+/// Everything that keeps a file beside `config.toml` resolves its directory
+/// here, so a run with another directory does not write into the default one.
+#[must_use]
+pub fn rustconn_config_dir() -> Option<PathBuf> {
+    config_dir_override().or_else(|| dirs::config_dir().map(|dir| dir.join("rustconn")))
+}
+
 impl ConfigManager {
     /// File name of the application settings, for [`Self::quarantine_unreadable`].
     pub const SETTINGS_FILE_NAME: &str = CONFIG_FILE;
@@ -271,15 +305,16 @@ impl ConfigManager {
 
     /// Creates a new `ConfigManager` with the default configuration directory
     ///
-    /// The default directory is `~/.config/rustconn/`
+    /// The default directory is `~/.config/rustconn/`, unless
+    /// [`set_config_dir_override`] or the `RUSTCONN_CONFIG_DIR` environment
+    /// variable names another (see [`rustconn_config_dir`]).
     ///
     /// # Errors
     ///
     /// Returns an error if the home directory cannot be determined.
     pub fn new() -> ConfigResult<Self> {
-        let config_dir = dirs::config_dir()
-            .ok_or_else(|| ConfigError::NotFound(PathBuf::from("~/.config")))?
-            .join("rustconn");
+        let config_dir = rustconn_config_dir()
+            .ok_or_else(|| ConfigError::NotFound(PathBuf::from("~/.config")))?;
         Ok(Self {
             config_dir,
             dir_ensured: std::sync::Arc::new(AtomicBool::new(false)),
@@ -320,7 +355,8 @@ impl ConfigManager {
             return Ok(());
         }
 
-        if !self.config_dir.exists() {
+        let created = !self.config_dir.exists();
+        if created {
             fs::create_dir_all(&self.config_dir).map_err(|e| {
                 ConfigError::Write(format!(
                     "Failed to create config directory {}: {}",
@@ -330,9 +366,12 @@ impl ConfigManager {
             })?;
         }
 
-        // Restrict directory permissions to owner-only (0700)
+        // Restrict directory permissions to owner-only (0700), but only on a
+        // directory RustConn made or one that already holds its `config.toml`:
+        // `--config-dir` can name any folder of the user's, which is not ours
+        // to chmod.
         #[cfg(unix)]
-        {
+        if created || self.config_dir.join(CONFIG_FILE).is_file() {
             use std::os::unix::fs::PermissionsExt;
             fs::set_permissions(&self.config_dir, fs::Permissions::from_mode(0o700)).map_err(
                 |e| {
@@ -1931,6 +1970,33 @@ mod tests {
         // Loading must not rewrite or remove anything on disk.
         assert_eq!(fs::read(&conns_file).unwrap(), before.0);
         assert_eq!(fs::read(&groups_file).unwrap(), before.1);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn ensure_config_dir_leaves_a_foreign_directory_alone() {
+        use std::os::unix::fs::PermissionsExt;
+        let temp = TempDir::new().unwrap();
+        let foreign = temp.path().join("shared");
+        fs::create_dir(&foreign).unwrap();
+        fs::set_permissions(&foreign, fs::Permissions::from_mode(0o755)).unwrap();
+        ConfigManager::with_config_dir(foreign.clone())
+            .ensure_config_dir()
+            .unwrap();
+        let mode = |p: &std::path::Path| fs::metadata(p).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode(&foreign), 0o755);
+
+        let fresh = temp.path().join("fresh");
+        ConfigManager::with_config_dir(fresh.clone())
+            .ensure_config_dir()
+            .unwrap();
+        assert_eq!(mode(&fresh), 0o700);
+
+        fs::write(foreign.join("config.toml"), "").unwrap();
+        ConfigManager::with_config_dir(foreign.clone())
+            .ensure_config_dir()
+            .unwrap();
+        assert_eq!(mode(&foreign), 0o700);
     }
 
     #[test]

@@ -1740,22 +1740,6 @@ impl KeePassStatus {
         status
     }
 
-    /// Detects status with a configured KDBX path
-    ///
-    /// # Arguments
-    /// * `kdbx_path` - Optional path to the KDBX database file
-    #[must_use]
-    pub fn detect_with_kdbx(kdbx_path: Option<&Path>) -> Self {
-        let mut status = Self::detect();
-
-        if let Some(path) = kdbx_path {
-            status.kdbx_configured = true;
-            status.kdbx_accessible = path.exists() && path.is_file();
-        }
-
-        status
-    }
-
     /// Validates a KDBX file path
     ///
     /// # Arguments
@@ -3318,26 +3302,6 @@ impl KeePassStatus {
             );
             None
         }
-    }
-
-    /// Verifies a KDBX database password using `keepassxc-cli`
-    ///
-    /// # Arguments
-    /// * `kdbx_path` - Path to the KDBX database file
-    /// * `password` - Password to verify
-    ///
-    /// # Returns
-    /// * `Ok(())` if the password is correct
-    /// * `Err(String)` with error description if verification fails
-    ///
-    /// # Errors
-    /// Returns an error if:
-    /// - `keepassxc-cli` is not installed
-    /// - The KDBX file path is invalid
-    /// - The password is incorrect
-    /// - The database cannot be opened
-    pub fn verify_kdbx_password(kdbx_path: &Path, password: &SecretString) -> SecretResult<()> {
-        Self::verify_kdbx_credentials(kdbx_path, Some(password), None, None)
     }
 
     /// Verifies KDBX database credentials (password and/or key file) using `keepassxc-cli`

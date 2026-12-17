@@ -879,6 +879,7 @@ impl ConnectionDialog {
             tags_entry,
             protocol_dropdown,
             protocol_stack,
+            view_stack: view_stack.clone(),
             password_source_dropdown,
             password_entry,
             password_load_button,
@@ -1172,6 +1173,7 @@ impl ConnectionDialog {
         // Keep the ProxyJump subtitle in step with Network Mode. The two live on
         // different pages, so without this the subtitle only ever showed the
         // stored mode (issue #301).
+        result.remember_last_tab();
         result.wire_network_mode_row();
 
         // Wire up Group Inheritance

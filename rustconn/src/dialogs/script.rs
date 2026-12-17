@@ -743,9 +743,8 @@ pub fn library_script_manager() -> ScriptManager {
     let manager = if let Ok(manager) = rustconn_core::config::ConfigManager::new() {
         manager
     } else {
-        let fallback = dirs::config_dir()
-            .unwrap_or_else(|| std::path::PathBuf::from("~/.config"))
-            .join("rustconn");
+        let fallback = rustconn_core::config::rustconn_config_dir()
+            .unwrap_or_else(|| std::path::PathBuf::from("~/.config/rustconn"));
         rustconn_core::config::ConfigManager::with_config_dir(fallback)
     };
     ScriptManager::new(manager)

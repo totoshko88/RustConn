@@ -19,7 +19,8 @@ pub mod share_quic;
 
 pub use logger::{
     LogConfig, LogContext, LogError, LogResult, SanitizeConfig, SessionLogger,
-    contains_sensitive_prompt, has_printable_text, prune_logs, sanitize_output, strip_ansi_escapes,
+    contains_sensitive_prompt, has_printable_text, prune_excess_logs, prune_logs, sanitize_output,
+    strip_ansi_escapes,
 };
 pub use restore::{
     PanelRestoreData, RESTORE_STATE_VERSION, SessionRestoreData, SessionRestoreError,

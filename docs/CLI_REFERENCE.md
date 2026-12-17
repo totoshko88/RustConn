@@ -1,6 +1,6 @@
 # RustConn CLI Reference
 
-**Version 0.27.11** | Command-line interface for RustConn connection management
+**Version 0.28.0** | Command-line interface for RustConn connection management
 
 The `rustconn-cli` binary provides headless connection management from the terminal. It shares the same configuration files as the GUI (`~/.config/rustconn/`), so changes made in either tool are immediately visible to the other. The default build is the minimal headless path; desktop/client-launch and secret-management commands are enabled with optional features.
 
@@ -39,6 +39,9 @@ The GUI binary (`rustconn`) accepts startup flags, files and links:
 rustconn --shell                        # Open local shell on startup
 rustconn --connect "My Server"          # Connect by name (case-insensitive)
 rustconn --connect 550e8400-...         # Connect by UUID
+rustconn --quick-connect                # Open the Quick Connect dialog
+rustconn --minimized                    # Start with the window minimised (autostart)
+rustconn --config-dir ~/rc-test         # Use another configuration directory (also RUSTCONN_CONFIG_DIR)
 rustconn file.rdp                       # Open and connect from an .rdp file
 rustconn file.vv                        # Open a virt-viewer .vv file
 rustconn telnet://192.0.2.10:32769      # Open a link in Quick Connect (also vnc://, rdp://)
@@ -46,7 +49,9 @@ rustconn --version                      # Print version (also -V)
 rustconn --help                         # Print usage (also -h)
 ```
 
-These flags override the startup action configured in Settings. If RustConn is already running, `--shell`, `--connect`, files and links open in its window instead of starting a second instance; `--version`, `--help` and argument errors (a missing file, `--connect` without a name) still print in the terminal that ran the command, the errors with exit status 1.
+These flags override the startup action configured in Settings. If RustConn is already running, `--shell`, `--connect`, `--quick-connect`, `--minimized`, files and links open in its window instead of starting a second instance; `--version`, `--help` and argument errors (a missing file, `--connect` without a name) still print in the terminal that ran the command, the errors with exit status 1.
+
+`--config-dir <DIR>` (or the `RUSTCONN_CONFIG_DIR` environment variable, the same one `rustconn-cli` reads) starts a separate instance on its own configuration directory: connections, groups, settings, scripts, custom themes and the RDP certificate store live there, and nothing is read from or written to `~/.config/rustconn/`. Such a launch never hands its arguments to a RustConn already running on the default directory. Only the configuration directory moves: logs, recordings and other data directories keep their usual places. That includes the credential stores (`credentials.enc`, `credentials-portable.enc`) and the machine key (`.machine-key`) in the data directory, and the system keyring, so an instance on its own directory shares secrets, and the keys it writes (`rustconn/{name}`), with the default instance. Use a different secret backend, or a portable file at a path of its own, when the two must not share.
 
 A link opens Quick Connect with the protocol, host, port and user name filled in and connects only when you press **Connect**. The link forms, default ports and how to make RustConn the handler for them are in the User Guide's [Opening Links](USER_GUIDE.md#opening-links).
 
@@ -411,7 +416,7 @@ Zero Trust provider flags:
 echo "s3cret" | rustconn-cli add -n "Prod" -H prod.example.com -u admin --password-stdin
 ```
 
-The connection's password source is set to `Vault`, so a later connect reads the credential back. This flag requires a build with the `secret-management` feature (the `full`/`desktop-integration` feature sets enable it); without it the command fails and names the feature rather than dropping the password. To set or change a password on an existing connection, use [`secret set`](#secret--manage-secret-backends).
+The connection's password source is set to `Vault`, so a later connect reads the credential back. This flag requires a build with the `secret-management` feature (the `full`/`desktop-integration` feature sets enable it); without it the command fails and names the feature rather than dropping the password. With the Bitwarden backend, export `BW_SESSION` first (see [Bitwarden: unlock in the shell first](#bitwarden-unlock-in-the-shell-first)). To set or change a password on an existing connection, use [`secret set`](#secret--manage-secret-backends).
 
 #### Bulk add from a file
 
@@ -1163,6 +1168,26 @@ Backend aliases:
 | Portable encrypted file | `portable`, `portable-file` |
 
 > **Security note:** Prefer `--password-stdin` (pipe the password via stdin) or the interactive password prompt (omit both flags) over `--password`, which is deprecated because the value is visible in process listings (`/proc/cmdline`).
+
+#### Bitwarden: unlock in the shell first
+
+The CLI does not unlock a Bitwarden vault. Unlocking in Settings → Secrets
+applies to the running GUI only, and the master password saved there is not
+used by `rustconn-cli`. Every command that reads or writes a Bitwarden secret
+(`secret get/set/delete`, `add --password-stdin`) passes the session key in
+`BW_SESSION` to the `bw` it starts, so export it in the same shell:
+
+```bash
+export BW_SESSION="$(bw unlock --raw)"   # prompts for the master password
+printf '%s\n' "$PASSWORD" | rustconn-cli add -n "Prod" -H prod.example.com -u admin --password-stdin
+rustconn-cli secret get "Prod"
+bw lock                                  # when done; the key stops working
+```
+
+Without it the command fails with `Bitwarden vault is locked. Please unlock
+with 'bw unlock'` and nothing is stored. The key is a secret: it travels in the
+child's environment, never on its command line, and is readable by the same
+user and root. Do not put it in shell history or a script; `bw lock` revokes it.
 
 #### Portable encrypted file
 

@@ -18,7 +18,7 @@
       {
         packages.default = pkgs.rustPlatform.buildRustPackage {
           pname = "rustconn";
-          version = "0.27.11";
+          version = "0.28.0";
 
           src = self;
 
@@ -29,6 +29,8 @@
             cmake
             clang
             gettext
+            # glib-compile-resources for the bundled Font Awesome brand icons.
+            glib
             wrapGAppsHook4
           ];
 
@@ -92,7 +94,7 @@
           meta = with pkgs.lib; {
             description = "GTK4/libadwaita connection manager for SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes";
             homepage = "https://github.com/totoshko88/RustConn";
-            license = licenses.gpl3Plus;
+            license = with licenses; [ gpl3Plus cc-by-40 ];
             maintainers = [ ];
             platforms = platforms.linux;
             mainProgram = "rustconn";

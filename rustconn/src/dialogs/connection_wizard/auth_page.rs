@@ -150,6 +150,7 @@ impl AuthPage {
 
         let icon_row = adw::EntryRow::builder().title(i18n("Icon")).build();
         icon_row.set_tooltip_text(Some(&i18n("Emoji or icon name (optional)")));
+        icon_row.add_suffix(&crate::dialogs::icon_picker::button(&icon_row));
         appearance_group.add(&icon_row);
 
         content_box.append(&appearance_group);

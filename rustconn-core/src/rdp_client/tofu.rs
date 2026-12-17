@@ -84,8 +84,8 @@ pub fn fingerprint_certificate(der: &[u8]) -> String {
 /// Returns [`TofuError::NoConfigDir`] when no configuration directory can be
 /// determined for the current user.
 pub fn store_path() -> Result<PathBuf, TofuError> {
-    let dir = dirs::config_dir().ok_or(TofuError::NoConfigDir)?;
-    Ok(dir.join("rustconn").join(STORE_FILE_NAME))
+    let dir = crate::config::rustconn_config_dir().ok_or(TofuError::NoConfigDir)?;
+    Ok(dir.join(STORE_FILE_NAME))
 }
 
 /// Checks a certificate fingerprint against the store, recording it on first use.

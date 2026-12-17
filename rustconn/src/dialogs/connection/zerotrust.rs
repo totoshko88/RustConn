@@ -109,6 +109,9 @@ pub(super) fn create_zerotrust_options() -> (
     // Provider-specific stack
     let provider_stack = Stack::new();
     provider_stack.set_vexpand(true);
+    // Measure the selected provider only, like the protocol stack around it.
+    provider_stack.set_hhomogeneous(false);
+    provider_stack.set_vhomogeneous(false);
 
     // AWS SSM options
     let (aws_box, aws_target, aws_profile, aws_region) = create_aws_ssm_fields_adw();

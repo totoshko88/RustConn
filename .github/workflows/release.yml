@@ -9,6 +9,9 @@ on:
 env:
   CARGO_TERM_COLOR: always
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  # Fail the GUI build when glib-compile-resources is missing instead of shipping
+  # an empty Font Awesome resource (rustconn/build.rs).
+  RUSTCONN_REQUIRE_FONTAWESOME: '1'
   # Must equal `channel` in rust-toolchain.toml and the same variable in ci.yml —
   # the CI `hygiene` job fails the build if any of the three drift apart. Without
   # this, a job asking for `stable` installs stable and then has the toolchain
@@ -41,6 +44,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             libgtk-4-dev \
+            libglib2.0-dev-bin \
             libvte-2.91-gtk4-dev \
             libadwaita-1-dev \
             libwebkitgtk-6.0-dev \
@@ -393,6 +397,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             libgtk-4-dev \
+            libglib2.0-dev-bin \
             libvte-2.91-gtk4-dev \
             libadwaita-1-dev \
             libwebkitgtk-6.0-dev \

@@ -468,20 +468,6 @@ impl ProviderIconCache {
         self.cache_dir.join(icon_name)
     }
 
-    /// Check if an icon is cached for a provider
-    #[must_use]
-    pub fn has_cached_icon(&self, provider: CloudProvider) -> bool {
-        self.get_icon_path(provider).exists()
-    }
-
-    /// Ensure the cache directory exists
-    ///
-    /// # Errors
-    /// Returns an error if the directory cannot be created.
-    pub fn ensure_cache_dir(&self) -> std::io::Result<()> {
-        std::fs::create_dir_all(&self.cache_dir)
-    }
-
     /// Get the GTK icon name for a provider
     ///
     /// Returns the symbolic icon name that can be used with GTK icon themes.

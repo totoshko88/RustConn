@@ -107,6 +107,7 @@ override_dh_auto_build:
 	BASE_FEATURES="tray,system-keyring,vnc-embedded,rdp-embedded,gfx-h264,rdp-audio,rd-gateway,wayland-native,bitwarden-serve"; \
 	echo "=== gtk4 $$GTK_VERSION =>$$GTK_FEATURES | libadwaita $$ADW_VERSION => $$ADW_FEATURES | vte $$VTE_VERSION =>$$VTE_FEATURES | web:$$WEB_FEATURES ==="; \
 	export PATH="$(CURDIR)/rust-toolchain/bin:$$PATH"; \
+	export RUSTCONN_REQUIRE_FONTAWESOME=1; \
 	cargo build --release --offline -p rustconn --no-default-features --features $${BASE_FEATURES}$${WEB_FEATURES}$${VTE_FEATURES}$${GTK_FEATURES} $$ADW_FEATURES; \
 	cargo build --release --offline -p rustconn-cli --features full
 

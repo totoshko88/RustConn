@@ -507,8 +507,10 @@ Host *.local
         .find(|c| c.name == "prod-web")
         .expect("prod-web should be imported");
 
+    // `ProxyJump bastion` names an imported Host: linked to that connection.
     if let rustconn_core::models::ProtocolConfig::Ssh(ssh_config) = &prod_web.protocol_config {
-        assert_eq!(ssh_config.proxy_jump, Some("bastion".to_string()));
+        assert_eq!(ssh_config.jump_host_id, Some(bastion.id));
+        assert_eq!(ssh_config.proxy_jump, None);
     } else {
         panic!("Expected SSH protocol config");
     }

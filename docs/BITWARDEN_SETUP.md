@@ -175,6 +175,8 @@ BW_SESSION="your-session-key-here" flatpak run io.github.totoshko88.RustConn
 
 That is worth knowing about, not worth doing routinely. A terminal `bw unlock` is still useful for one thing: confirming that the master password and the login state are good, before you go looking for a fault in RustConn.
 
+`rustconn-cli` is the exception: it does not unlock the vault and does not use the master password saved in Settings, so it needs `export BW_SESSION="$(bw unlock --raw)"` in the shell it runs from. See [Bitwarden: unlock in the shell first](CLI_REFERENCE.md#bitwarden-unlock-in-the-shell-first).
+
 ## Step 4: Configure RustConn
 
 1. Open **Settings** (Ctrl+,)

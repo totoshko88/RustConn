@@ -188,11 +188,6 @@ impl OnePasswordBackend {
         self.service_account_token = Some(token);
     }
 
-    /// Clears the service account token
-    pub fn clear_service_account(&mut self) {
-        self.service_account_token = None;
-    }
-
     /// Builds command with appropriate authentication
     fn build_command(&self, args: &[&str]) -> Command {
         let mut cmd = Command::new("op");

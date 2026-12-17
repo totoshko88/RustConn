@@ -238,5 +238,9 @@ criterion = { version = "0.8.2", features = ["html_reports"] }
 name = "search_bench"
 harness = false
 
+[[bench]]
+name = "store_bench"
+harness = false
+
 [lints]
 workspace = true

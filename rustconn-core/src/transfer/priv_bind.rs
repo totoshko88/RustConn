@@ -190,7 +190,13 @@ mod unix {
     ) -> Result<UdpSocket, PrivBindError> {
         reap(child);
         stream.set_nonblocking(false)?;
-        stream.set_read_timeout(Some(READ_TIMEOUT))?;
+        // The helper sends and exits at once, so its end is often already closed
+        // here. macOS then refuses `SO_RCVTIMEO` with EINVAL. The timeout only
+        // guards a silent peer, and a closed one never blocks the read: the
+        // queued descriptor or EOF returns immediately. Best effort.
+        if let Err(error) = stream.set_read_timeout(Some(READ_TIMEOUT)) {
+            tracing::debug!(%error, "could not set the read timeout on the helper socket");
+        }
         receive_fd(stream, addr)
     }
 
@@ -342,25 +348,35 @@ mod unix {
         uid == 0 && mode & 0o022 == 0
     }
 
+    /// Whether a directory on the way to the helper can be trusted: owned by
+    /// root and either closed to group and others, or sticky, where nobody can
+    /// rename or remove an entry that root owns (`/tmp` style).
+    #[cfg(any(target_os = "linux", test))]
+    fn root_only_replaceable_dir(uid: u32, mode: u32) -> bool {
+        uid == 0 && (mode & 0o022 == 0 || mode & 0o1000 != 0)
+    }
+
     /// pkexec asks the user to authenticate and then runs this file as root. A
     /// helper in a user-writable place (`~/.local/bin`, `target/debug`) could be
     /// swapped by any process of that user in between, so only run one that
-    /// root owns, in a directory root owns, with no group or world write bit.
+    /// root owns, with no group or world write bit, in a chain of directories
+    /// up to `/` that root owns and that nobody else can rename within.
     /// shortcut: the check is a Linux-only snapshot, not a descriptor-pinned
-    /// exec, and it looks only at the file and its immediate directory, not at
-    /// every ancestor (a root-owned `bin` inside a user-owned `~/x` could be
-    /// renamed away); system installs under `/usr` are unaffected. Walk all
-    /// ancestors, or move to a polkit action bound to a fixed path, if more
-    /// than a UDP bind is ever done as root.
+    /// exec. Move to a polkit action bound to a fixed path if more than a UDP
+    /// bind is ever done as root.
     #[cfg(target_os = "linux")]
     fn require_root_owned(helper: &Path) -> Result<PathBuf, PrivBindError> {
         use std::os::unix::fs::MetadataExt;
 
         let helper = std::fs::canonicalize(helper)?;
-        let parent = helper.parent().ok_or(PrivBindError::HelperUntrusted)?;
-        for path in [helper.as_path(), parent] {
-            let meta = std::fs::metadata(path)?;
-            if !root_only_writable(meta.uid(), meta.mode()) {
+        let meta = std::fs::metadata(&helper)?;
+        if !root_only_writable(meta.uid(), meta.mode()) {
+            return Err(PrivBindError::HelperUntrusted);
+        }
+        // The path is canonical, so every ancestor is a real directory.
+        for dir in helper.ancestors().skip(1) {
+            let meta = std::fs::metadata(dir)?;
+            if !root_only_replaceable_dir(meta.uid(), meta.mode()) {
                 return Err(PrivBindError::HelperUntrusted);
             }
         }
@@ -498,6 +514,35 @@ mod unix {
             assert!(!root_only_writable(1000, 0o100_755));
             assert!(!root_only_writable(0, 0o100_775));
             assert!(!root_only_writable(0, 0o100_757));
+        }
+
+        #[test]
+        fn a_directory_is_trusted_when_root_owns_it_and_nobody_can_rename_within() {
+            assert!(root_only_replaceable_dir(0, 0o040_755));
+            assert!(root_only_replaceable_dir(0, 0o041_777));
+            assert!(!root_only_replaceable_dir(0, 0o040_777));
+            assert!(!root_only_replaceable_dir(0, 0o040_775));
+            assert!(!root_only_replaceable_dir(1000, 0o040_755));
+        }
+
+        #[cfg(target_os = "linux")]
+        #[test]
+        fn a_helper_in_a_user_owned_subtree_is_refused() {
+            use std::os::unix::fs::MetadataExt;
+
+            // Everything a test creates belongs to the test user, so the
+            // helper or its first ancestor fails the check.
+            let dir = tempfile::tempdir().unwrap();
+            let sub = dir.path().join("bin");
+            std::fs::create_dir(&sub).unwrap();
+            let helper = sub.join("rustconn-cli");
+            std::fs::write(&helper, b"").unwrap();
+            if std::fs::metadata(&helper).unwrap().uid() != 0 {
+                assert!(matches!(
+                    require_root_owned(&helper),
+                    Err(PrivBindError::HelperUntrusted)
+                ));
+            }
         }
 
         #[cfg(target_os = "linux")]

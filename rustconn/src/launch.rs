@@ -27,6 +27,10 @@ pub enum LaunchRequest {
     /// `--connect <NAME|UUID>`: a saved connection, looked up once the
     /// connections are loaded.
     Connect(String),
+    /// `--quick-connect`: the Quick Connect dialog, empty.
+    QuickConnect,
+    /// `--minimized`: minimise the window once it is up.
+    Minimize,
     /// An `.rdp` file to import and connect.
     RdpFile(PathBuf),
     /// A virt-viewer `.vv` file to import and connect.
@@ -42,7 +46,10 @@ impl LaunchRequest {
     /// Whether the request opens a session by itself. A link only opens Quick
     /// Connect, and the Welcome tab behind it is still worth having.
     const fn opens_session(&self) -> bool {
-        !matches!(self, Self::Link(_) | Self::BadLink(_))
+        !matches!(
+            self,
+            Self::Link(_) | Self::BadLink(_) | Self::QuickConnect | Self::Minimize
+        )
     }
 }
 
@@ -63,6 +70,9 @@ pub enum ArgsError {
     /// `--connect` was the last argument.
     #[error("--connect requires a connection name or UUID")]
     MissingConnectTarget,
+    /// `--config-dir` was the last argument, or its value was empty.
+    #[error("--config-dir requires a directory")]
+    MissingConfigDir,
     /// An `.rdp` argument names no existing file.
     #[error("RDP file not found: {}", .0.display())]
     RdpFileNotFound(PathBuf),
@@ -85,6 +95,16 @@ pub fn parse(args: &[OsString], cwd: Option<&Path>) -> Result<Invocation, ArgsEr
     while let Some(arg) = args.next() {
         match arg.to_str() {
             Some("--shell") => requests.push(LaunchRequest::LocalShell),
+            // Process-wide, applied by `main()` before anything reads the
+            // configuration (`config_dir_arg`); no request to open.
+            Some("--config-dir") => {
+                config_dir_value(args.next())?;
+            }
+            Some(text) if text.starts_with("--config-dir=") => {
+                config_dir_value(Some(&OsString::from(&text["--config-dir=".len()..])))?;
+            }
+            Some("--quick-connect") => requests.push(LaunchRequest::QuickConnect),
+            Some("--minimized") => requests.push(LaunchRequest::Minimize),
             Some("--connect") => {
                 let target = args.next().ok_or(ArgsError::MissingConnectTarget)?;
                 requests.push(LaunchRequest::Connect(
@@ -105,6 +125,50 @@ pub fn parse(args: &[OsString], cwd: Option<&Path>) -> Result<Invocation, ArgsEr
         }
     }
     Ok(Invocation::Open(requests))
+}
+
+/// The value of `--config-dir`, which must be present and not empty.
+fn config_dir_value(value: Option<&OsString>) -> Result<&OsString, ArgsError> {
+    value
+        .filter(|value| !value.is_empty())
+        .ok_or(ArgsError::MissingConfigDir)
+}
+
+/// The configuration directory the command line names, if any: the value of the
+/// last `--config-dir <DIR>` or `--config-dir=<DIR>`, a relative one resolved
+/// against `cwd`.
+///
+/// Kept apart from [`parse`] because it acts before GTK and before the
+/// configuration is read, and on this process only: a launch with its own
+/// directory never hands its arguments to a running instance.
+///
+/// # Errors
+///
+/// [`ArgsError::MissingConfigDir`] for a `--config-dir` with no value.
+pub fn config_dir_arg(args: &[OsString], cwd: Option<&Path>) -> Result<Option<PathBuf>, ArgsError> {
+    let mut found = None;
+    let mut args = args.iter().skip(1);
+    while let Some(arg) = args.next() {
+        let value = match arg.to_str() {
+            Some("--config-dir") => config_dir_value(args.next())?.clone(),
+            Some(text) if text.starts_with("--config-dir=") => {
+                let rest = OsString::from(&text["--config-dir=".len()..]);
+                config_dir_value(Some(&rest))?.clone()
+            }
+            // The target of --connect is a name, never an option.
+            Some("--connect") => {
+                args.next();
+                continue;
+            }
+            _ => continue,
+        };
+        let dir = PathBuf::from(value);
+        found = Some(match cwd {
+            Some(cwd) if dir.is_relative() => cwd.join(dir),
+            _ => dir,
+        });
+    }
+    Ok(found)
 }
 
 /// The requests for files a desktop hands over without a command line: a
@@ -207,7 +271,9 @@ pub fn pending_opens_session() -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{ArgsError, Invocation, LaunchRequest, check_files, from_files, parse};
+    use super::{
+        ArgsError, Invocation, LaunchRequest, check_files, config_dir_arg, from_files, parse,
+    };
     use rustconn_core::connection_link::LinkError;
     use std::ffi::OsString;
     use std::path::{Path, PathBuf};
@@ -258,6 +324,86 @@ mod tests {
         assert_eq!(
             open(&["--connect", "--shell"]),
             vec![LaunchRequest::Connect("--shell".to_string())]
+        );
+    }
+
+    /// `--quick-connect` and `--minimized` take no value, so the argument after
+    /// them is parsed on its own, and neither opens a session.
+    #[test]
+    fn quick_connect_and_minimized_are_flags_without_a_value() {
+        let requests = open(&["--quick-connect", "--minimized", "/srv/a.rdp"]);
+        assert_eq!(
+            requests,
+            vec![
+                LaunchRequest::QuickConnect,
+                LaunchRequest::Minimize,
+                LaunchRequest::RdpFile(PathBuf::from("/srv/a.rdp")),
+            ]
+        );
+        assert!(!requests[0].opens_session());
+        assert!(!requests[1].opens_session());
+        assert!(requests[2].opens_session());
+    }
+
+    /// A connection may be called `--minimized`: the value of `--connect` is
+    /// never read as a flag.
+    #[test]
+    fn connect_still_takes_a_flag_looking_target() {
+        assert_eq!(
+            open(&["--connect", "--minimized"]),
+            vec![LaunchRequest::Connect("--minimized".to_string())]
+        );
+    }
+
+    #[test]
+    fn config_dir_is_read_from_both_forms_and_the_last_wins() {
+        let cwd = Some(Path::new("/launch/dir"));
+        assert_eq!(config_dir_arg(&argv(&[]), cwd), Ok(None));
+        assert_eq!(
+            config_dir_arg(&argv(&["--config-dir", "/srv/a"]), cwd),
+            Ok(Some(PathBuf::from("/srv/a")))
+        );
+        assert_eq!(
+            config_dir_arg(&argv(&["--config-dir=rel/b", "--shell"]), cwd),
+            Ok(Some(PathBuf::from("/launch/dir/rel/b")))
+        );
+        assert_eq!(
+            config_dir_arg(&argv(&["--config-dir", "/a", "--config-dir=/b"]), None),
+            Ok(Some(PathBuf::from("/b")))
+        );
+    }
+
+    /// A connection may be called `--config-dir`, and the directory is not a
+    /// request: the pair is consumed, the rest still parses.
+    #[test]
+    fn config_dir_is_not_a_request_and_not_read_from_a_connect_target() {
+        assert_eq!(
+            config_dir_arg(&argv(&["--connect", "--config-dir"]), None),
+            Ok(None)
+        );
+        assert_eq!(
+            open(&["--config-dir", "/srv/x.rdp", "--shell", "--config-dir=/y"]),
+            vec![LaunchRequest::LocalShell]
+        );
+    }
+
+    #[test]
+    fn config_dir_without_a_value_is_an_error() {
+        assert_eq!(
+            config_dir_arg(&argv(&["--config-dir"]), None),
+            Err(ArgsError::MissingConfigDir)
+        );
+        assert_eq!(
+            parse(&argv(&["--config-dir"]), None),
+            Err(ArgsError::MissingConfigDir)
+        );
+        assert_eq!(
+            parse(&argv(&["--config-dir", ""]), None),
+            Err(ArgsError::MissingConfigDir)
+        );
+        assert_eq!(
+            parse(&argv(&["--config-dir="]), None),
+            Err(ArgsError::MissingConfigDir)
         );
     }
 

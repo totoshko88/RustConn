@@ -939,94 +939,10 @@ pub fn rename_vault_credential(
     migrate_vault_credential_for_edit(settings, groups, groups, &old_conn, updated_conn)
 }
 
-/// Where a connection's credential currently lives and where it must end up.
-///
-/// `old_keys` is ordered most-current-format first; the migration walks it and
-/// uses the first key that yields a credential, so entries written by earlier
-/// releases are picked up rather than orphaned.
-#[derive(Debug, PartialEq, Eq)]
-struct VaultKeyMigration {
-    old_keys: Vec<String>,
-    new_key: String,
-    is_keepass: bool,
-}
-
-/// Computes the key migration for a connection edit, or `None` when the edit
-/// cannot have changed the lookup key.
-///
-/// Kept separate from the I/O so the key derivation — the part that has been
-/// wrong in several different ways — is unit-testable without a live vault.
-fn plan_vault_key_migration(
-    settings: &rustconn_core::config::AppSettings,
-    old_groups: &[rustconn_core::models::ConnectionGroup],
-    new_groups: &[rustconn_core::models::ConnectionGroup],
-    old_conn: &rustconn_core::models::Connection,
-    new_conn: &rustconn_core::models::Connection,
-) -> Option<VaultKeyMigration> {
-    use rustconn_core::config::SecretBackendType;
-
-    let old_protocol = old_conn
-        .protocol_config
-        .protocol_type()
-        .as_str()
-        .to_lowercase();
-    let new_protocol = new_conn
-        .protocol_config
-        .protocol_type()
-        .as_str()
-        .to_lowercase();
-
-    let is_keepass = settings.secrets.kdbx_enabled
-        && matches!(
-            settings.secrets.preferred_backend,
-            SecretBackendType::KeePassXc | SecretBackendType::KdbxFile
-        );
-
-    let (old_keys, new_key) = if is_keepass {
-        let old_base =
-            rustconn_core::secret::KeePassHierarchy::build_entry_path(old_conn, old_groups);
-        let new_base =
-            rustconn_core::secret::KeePassHierarchy::build_entry_path(new_conn, new_groups);
-        (
-            vec![format!("{old_base} ({old_protocol})")],
-            format!("{new_base} ({new_protocol})"),
-        )
-    } else {
-        let backend_type = select_backend_for_load(&settings.secrets);
-        let old_keys = vault_keys_for_connection(old_groups, old_conn, &old_protocol, backend_type);
-        let new_key = vault_keys_for_connection(new_groups, new_conn, &new_protocol, backend_type)
-            .into_iter()
-            .next()?;
-        (old_keys, new_key)
-    };
-
-    if old_keys.first() == Some(&new_key) {
-        return None;
-    }
-
-    Some(VaultKeyMigration {
-        old_keys,
-        new_key,
-        is_keepass,
-    })
-}
-
-/// Returns whether an edit moved the connection's vault lookup key.
-///
-/// Lets a caller that has just written a freshly typed password under the new
-/// key decide whether the entry under the previous key is now stale. Returns
-/// `false` when the key is unchanged, where deleting the old entry would delete
-/// the credential that was just saved.
-#[must_use]
-pub fn vault_key_changed_by_edit(
-    settings: &rustconn_core::config::AppSettings,
-    old_groups: &[rustconn_core::models::ConnectionGroup],
-    new_groups: &[rustconn_core::models::ConnectionGroup],
-    old_conn: &rustconn_core::models::Connection,
-    new_conn: &rustconn_core::models::Connection,
-) -> bool {
-    plan_vault_key_migration(settings, old_groups, new_groups, old_conn, new_conn).is_some()
-}
+pub use rustconn_core::secret::{
+    CredentialTransferItem, import_store_key, plan_credential_transfer, plan_vault_key_migration,
+    select_backend_for_load, vault_key_changed_by_edit,
+};
 
 /// Migrates a connection's vault credential after an edit that changed its
 /// lookup key.
@@ -1312,18 +1228,11 @@ pub fn migrate_vault_entries_after_group_sync(
                     errors.push(format!("{}: {e}", new_conn.name));
                 }
             }
-            let key_file = settings.secrets.kdbx_key_file.clone();
             for (kdbx_path, old_key, new_key) in &group_renames {
                 tracing::info!(%old_key, %new_key, "Migrating KeePass group entry after Group Sync");
-                if let Err(e) = rustconn_core::secret::KeePassStatus::rename_entry_in_kdbx(
-                    kdbx_path,
-                    settings.secrets.kdbx_password.as_ref(),
-                    key_file.as_ref().map(std::path::Path::new),
-                    old_key,
-                    new_key,
-                    settings.secrets.kdbx_yubikey_slot.as_deref(),
-                    settings.secrets.kdbx_read_only,
-                ) {
+                if let Err(e) =
+                    rename_kdbx_entry_if_present(&settings.secrets, kdbx_path, old_key, new_key)
+                {
                     errors.push(format!("{old_key} → {new_key}: {e}"));
                 }
             }
@@ -1344,6 +1253,62 @@ pub fn migrate_vault_entries_after_group_sync(
     );
 }
 
+/// Renames a KeePass entry in place, doing nothing when it does not exist.
+///
+/// A Vault-sourced connection or group without a stored password is normal, and
+/// `keepassxc-cli mv` of a missing entry fails, which used to be logged as an
+/// error for every such entry after a group rename.
+///
+/// # Errors
+///
+/// The database could not be read or the rename failed.
+fn rename_kdbx_entry_if_present(
+    secrets: &rustconn_core::config::SecretSettings,
+    database: &std::path::Path,
+    old_path: &str,
+    new_path: &str,
+) -> Result<(), rustconn_core::error::SecretError> {
+    let key_file = secrets.kdbx_key_file.as_deref().map(std::path::Path::new);
+    let present = rustconn_core::secret::KeePassStatus::get_password_from_kdbx_exact(
+        database,
+        secrets.kdbx_password.as_ref(),
+        key_file,
+        old_path,
+        secrets.kdbx_yubikey_slot.as_deref(),
+    )?
+    .is_some();
+    if !present {
+        return Ok(());
+    }
+    rustconn_core::secret::KeePassStatus::rename_entry_in_kdbx(
+        database,
+        secrets.kdbx_password.as_ref(),
+        key_file,
+        old_path,
+        new_path,
+        secrets.kdbx_yubikey_slot.as_deref(),
+        secrets.kdbx_read_only,
+    )
+}
+
+/// Whether two stored credentials hold the same user name, password and domain.
+fn same_stored_credentials(
+    a: &rustconn_core::models::Credentials,
+    b: &rustconn_core::models::Credentials,
+) -> bool {
+    a.username == b.username && a.domain == b.domain && a.expose_password() == b.expose_password()
+}
+
+/// The members of `old_keys` that appear in the key list of any other
+/// connection, which therefore must not be deleted after a move.
+fn keys_used_by_others(old_keys: &[String], others: &[Vec<String>]) -> Vec<String> {
+    old_keys
+        .iter()
+        .filter(|key| others.iter().any(|keys| keys.contains(key)))
+        .cloned()
+        .collect()
+}
+
 /// Migrates keyring connection entries whose key embeds a renamed group path.
 ///
 /// The `SecretBackend` trait has no rename, so each entry is moved by
@@ -1360,7 +1325,7 @@ fn migrate_keyring_entries_on_group_change(
     let affected_group_ids =
         rustconn_core::models::collect_descendant_group_ids(changed_group_id, new_groups);
 
-    let mut moves: Vec<(Vec<String>, String)> = Vec::new();
+    let mut moves: Vec<(Vec<String>, String, Vec<String>)> = Vec::new();
     let mut moved_ids: Vec<uuid::Uuid> = Vec::new();
     for conn in connections {
         if conn.password_source != rustconn_core::models::PasswordSource::Vault {
@@ -1382,7 +1347,31 @@ fn migrate_keyring_entries_on_group_change(
         if old_keys.first() == Some(&new_key) {
             continue;
         }
-        moves.push((old_keys, new_key));
+        // Another vault connection that resolves to an old key needs it: the
+        // flat `rustconn/{name}` shape carries no group, so same-named
+        // connections share one entry, and deleting it would strand them. Every
+        // key the other connection reads counts, its legacy keys included.
+        let other_keys: Vec<Vec<String>> = connections
+            .iter()
+            .filter(|other| {
+                other.id != conn.id
+                    && other.password_source == rustconn_core::models::PasswordSource::Vault
+            })
+            .map(|other| {
+                vault_keys_for_connection(
+                    new_groups,
+                    other,
+                    &other
+                        .protocol_config
+                        .protocol_type()
+                        .as_str()
+                        .to_lowercase(),
+                    backend_type,
+                )
+            })
+            .collect();
+        let old_key_in_use = keys_used_by_others(&old_keys, &other_keys);
+        moves.push((old_keys, new_key, old_key_in_use));
         moved_ids.push(conn.id);
     }
 
@@ -1402,28 +1391,55 @@ fn migrate_keyring_entries_on_group_change(
     let secret_settings = settings.secrets.clone();
     crate::utils::spawn_blocking_with_callback(
         move || {
-            for (old_keys, new_key) in &moves {
+            for (old_keys, new_key, old_key_in_use) in &moves {
                 tracing::info!(%new_key, "Migrating keyring entry after group change");
                 for old_key in old_keys {
                     if old_key == new_key {
                         continue;
                     }
-                    if let Ok(Some(creds)) =
+                    let Ok(Some(creds)) =
                         dispatch_vault_op(&secret_settings, old_key, VaultOp::Retrieve)
-                    {
-                        if let Err(e) =
-                            dispatch_vault_op(&secret_settings, new_key, VaultOp::Store(&creds))
-                        {
+                    else {
+                        continue;
+                    };
+                    // Never overwrite what is already under the new key: a
+                    // different credential there stays, and so does the old
+                    // one, so the user can pick.
+                    match dispatch_vault_op(&secret_settings, new_key, VaultOp::Retrieve) {
+                        Ok(Some(existing)) if !same_stored_credentials(&existing, &creds) => {
+                            tracing::warn!(
+                                %new_key,
+                                %old_key,
+                                "Keyring entry not moved: the new key already holds a different credential"
+                            );
+                            break;
+                        }
+                        Ok(Some(_)) => {}
+                        Ok(None) => {
+                            if let Err(e) =
+                                dispatch_vault_op(&secret_settings, new_key, VaultOp::Store(&creds))
+                            {
+                                tracing::error!(
+                                    %new_key,
+                                    error = %e,
+                                    "Failed to store keyring entry under new group path"
+                                );
+                                break;
+                            }
+                        }
+                        Err(e) => {
                             tracing::error!(
                                 %new_key,
                                 error = %e,
-                                "Failed to store keyring entry under new group path"
+                                "Keyring entry not moved: the new key could not be read"
                             );
-                        } else {
-                            let _ = dispatch_vault_op(&secret_settings, old_key, VaultOp::Delete);
+                            break;
                         }
-                        break;
                     }
+                    if !old_key_in_use.contains(old_key) {
+                        let _ = dispatch_vault_op(&secret_settings, old_key, VaultOp::Delete);
+                    }
+                    break;
                 }
             }
             Ok::<(), String>(())
@@ -1527,27 +1543,15 @@ fn migrate_keepass_entries_on_group_change(
         return;
     }
 
-    let key_file = settings.secrets.kdbx_key_file.clone();
-    let db_password = settings.secrets.kdbx_password.clone();
-    let yubikey_slot = settings.secrets.kdbx_yubikey_slot.clone();
-    let read_only = settings.secrets.kdbx_read_only;
+    let secrets = settings.secrets.clone();
 
     crate::utils::spawn_blocking_with_callback(
         move || {
-            let key = key_file.as_ref().map(std::path::Path::new);
             let mut errors = Vec::new();
 
             for (kdbx, old_key, new_key) in &rename_pairs {
                 tracing::info!(%old_key, %new_key, "Migrating KeePass entry after group change");
-                if let Err(e) = rustconn_core::secret::KeePassStatus::rename_entry_in_kdbx(
-                    kdbx,
-                    db_password.as_ref(),
-                    key,
-                    old_key,
-                    new_key,
-                    yubikey_slot.as_deref(),
-                    read_only,
-                ) {
+                if let Err(e) = rename_kdbx_entry_if_present(&secrets, kdbx, old_key, new_key) {
                     errors.push(format!("{old_key} → {new_key}: {e}"));
                 }
             }
@@ -2899,6 +2903,47 @@ fn lookup_identity<'a>(
     }
 }
 
+/// Reads a connection's credentials for the editor's load and test buttons
+/// the way a connect does: under `current_key`, then under `legacy_key`.
+///
+/// A connect has always tried the legacy flat key second, but the buttons read
+/// only the current one, so a password a connect found was reported missing.
+/// Import used to write that flat key. An entry with an empty password
+/// is no hit, as for a connect; an error on the current key is returned
+/// without trying the legacy one, as a connect reports it too.
+///
+/// # Errors
+/// Returns the backend's error as [`dispatch_vault_op`] does.
+pub fn retrieve_with_legacy_key(
+    secret_settings: &rustconn_core::config::SecretSettings,
+    current_key: &str,
+    legacy_key: &str,
+    name: &str,
+    host: &str,
+) -> Result<Option<rustconn_core::models::Credentials>, String> {
+    use secrecy::ExposeSecret;
+
+    let mut keys = vec![current_key];
+    if legacy_key != current_key {
+        keys.push(legacy_key);
+    }
+    let mut last = Ok(None);
+    for key in keys {
+        let found = dispatch_vault_op(secret_settings, key, VaultOp::RetrieveFor { name, host })?;
+        let has_password = found
+            .as_ref()
+            .and_then(|creds| creds.password.as_ref())
+            .is_some_and(|password| !password.expose_secret().is_empty());
+        if has_password {
+            return Ok(found);
+        }
+        if last.as_ref().is_ok_and(Option::is_none) {
+            last = Ok(found);
+        }
+    }
+    last
+}
+
 /// Dispatches a single vault operation to the configured non-KeePass backend.
 ///
 /// This helper eliminates the repeated `match backend_type` blocks that were
@@ -3452,30 +3497,6 @@ impl TransferPort {
     }
 }
 
-/// One credential to move, resolved to the key each side files it under.
-///
-/// The two sides need separate keys because the shape is per backend, not per
-/// credential: the system keyring uses `RustConn/{group}/{name} ({protocol})`,
-/// KDBX uses an entry path, and the remaining backends use `rustconn/{name}`.
-/// Copying a key verbatim between two backends of different shape would write a
-/// credential that the resolver never looks for again.
-#[derive(Debug, Clone)]
-pub struct CredentialTransferItem {
-    /// What to call this entry when reporting — a connection, group or variable
-    /// name. Never a secret.
-    pub label: String,
-    /// Keys to try in the source, most-current format first, so credentials
-    /// written by earlier releases are picked up rather than reported missing.
-    pub source_keys: Vec<String>,
-    /// Key to write in the destination.
-    pub destination_key: String,
-    /// Username to pair with the password when the source cannot supply one.
-    ///
-    /// The KDBX read path returns a password and nothing else, so without this a
-    /// KeePassXC-to-anywhere transfer would drop every username.
-    pub username: Option<String>,
-}
-
 /// Outcome of a credential transfer.
 #[derive(Debug, Clone, Default)]
 pub struct CredentialTransferReport {
@@ -3534,204 +3555,6 @@ pub struct TransferControl {
     /// destination in a state the report could not describe. So Cancel means "stop
     /// after the one you are on", and the report says how far it got.
     pub cancel: std::sync::Arc<std::sync::atomic::AtomicBool>,
-}
-
-/// What a transfer would move, and what stands in its way.
-#[derive(Debug, Clone, Default)]
-pub struct CredentialTransferPlan {
-    /// The credentials to copy, one entry each.
-    pub items: Vec<CredentialTransferItem>,
-    /// Entries that would overwrite one another in the destination, grouped by
-    /// the key they share. See [`find_destination_collisions`] for why this can
-    /// happen and why the answer is to refuse rather than to pick a winner.
-    pub collisions: Vec<Vec<String>>,
-}
-
-/// Builds the list of credentials a transfer from `source` to `destination`
-/// would move.
-///
-/// The `SecretBackend` trait cannot enumerate: six of the eight backends offer no
-/// way to list what they hold, so the set of credentials is taken from what
-/// RustConn knows it stored — every connection and group set to use the vault,
-/// plus every secret variable. A vault may well contain entries RustConn never
-/// created; those are not touched, and cannot be, because nothing can name them.
-///
-/// Variables that point at a pre-existing external entry (`kdbx_entry_path` or
-/// `vault_entry_name`) are skipped on purpose. Those are references to entries the
-/// user maintains elsewhere, not credentials RustConn owns, and copying one into
-/// another backend would duplicate someone else's secret under a name the
-/// resolver would not look for anyway.
-#[must_use]
-pub fn plan_credential_transfer(
-    settings: &rustconn_core::config::AppSettings,
-    connections: &[rustconn_core::models::Connection],
-    groups: &[rustconn_core::models::ConnectionGroup],
-    source: rustconn_core::config::SecretBackendType,
-    destination: rustconn_core::config::SecretBackendType,
-) -> CredentialTransferPlan {
-    use rustconn_core::connection::spa_vault::{SpaKeyKind, spa_secret_key};
-    use rustconn_core::models::PasswordSource;
-
-    let mut items = Vec::new();
-
-    for conn in connections {
-        if conn.password_source != PasswordSource::Vault {
-            continue;
-        }
-        let protocol = conn.protocol_config.protocol_type().as_str().to_lowercase();
-        let source_keys = transfer_keys_for_connection(groups, conn, &protocol, source);
-        let Some(destination_key) =
-            transfer_keys_for_connection(groups, conn, &protocol, destination)
-                .into_iter()
-                .next()
-        else {
-            continue;
-        };
-        items.push(CredentialTransferItem {
-            label: conn.name.clone(),
-            source_keys,
-            destination_key,
-            username: conn.username.clone(),
-        });
-    }
-
-    // SPA keys (F-08) are flat entries under the connection id, the same on
-    // every backend, so source and destination key are one string.
-    for conn in connections {
-        let flags = rustconn_core::connection::spa_vault::VaultFlags::of(conn.spa_config.as_ref());
-        for (present, kind, what) in [
-            (flags.rijndael, SpaKeyKind::Rijndael, "SPA Rijndael key"),
-            (flags.hmac, SpaKeyKind::Hmac, "SPA HMAC key"),
-        ] {
-            if !present {
-                continue;
-            }
-            let key = spa_secret_key(conn.id, kind);
-            items.push(CredentialTransferItem {
-                label: format!("{} ({what})", conn.name),
-                source_keys: vec![key.clone()],
-                destination_key: key,
-                username: None,
-            });
-        }
-    }
-
-    for group in groups {
-        if group.password_source != Some(PasswordSource::Vault) {
-            continue;
-        }
-        items.push(CredentialTransferItem {
-            label: group.name.clone(),
-            source_keys: vec![transfer_key_for_group(groups, group, source)],
-            destination_key: transfer_key_for_group(groups, group, destination),
-            username: group.username.clone(),
-        });
-    }
-
-    for variable in &settings.global_variables {
-        if !variable.is_secret
-            || variable.kdbx_entry_path.is_some()
-            || variable.vault_entry_name.is_some()
-        {
-            continue;
-        }
-        let key = rustconn_core::variables::variable_secret_key(&variable.name);
-        items.push(CredentialTransferItem {
-            label: variable.name.clone(),
-            source_keys: vec![key.clone()],
-            destination_key: key,
-            username: None,
-        });
-    }
-
-    let collisions = find_destination_collisions(&items);
-    CredentialTransferPlan { items, collisions }
-}
-
-/// Groups of entries that would land on the same key in the destination.
-///
-/// The flat key shape the six non-keyring backends use is `rustconn/{name}` with
-/// no group in it, while the keyring and KDBX shapes both carry the group path.
-/// Two connections called `web` in `Prod` and `Staging` therefore have distinct
-/// keys in a keyring or a database and *one* key in the portable file — so a
-/// keyring-to-portable transfer would read two different passwords, write both to
-/// the same entry, and count two successes. The user then has a connection that
-/// authenticates with another connection's password, silently.
-///
-/// This is a property of the key shape, not of the transfer, and predates it (the
-/// group was added to the keyring key for issue #264 and to nothing else). But
-/// the transfer is the first thing that walks every entry at once, so it is the
-/// first thing that can see the collision — and refusing is the only honest
-/// response, since there is no key for the second entry to go to.
-fn find_destination_collisions(items: &[CredentialTransferItem]) -> Vec<Vec<String>> {
-    let mut by_key: std::collections::HashMap<&str, Vec<&str>> = std::collections::HashMap::new();
-    for item in items {
-        by_key
-            .entry(item.destination_key.as_str())
-            .or_default()
-            .push(item.label.as_str());
-    }
-
-    let mut collisions: Vec<Vec<String>> = by_key
-        .into_values()
-        .filter(|labels| labels.len() > 1)
-        .map(|labels| {
-            let mut owned: Vec<String> = labels.into_iter().map(str::to_owned).collect();
-            owned.sort_unstable();
-            owned
-        })
-        .collect();
-    // Deterministic order so the dialog and the log do not reshuffle per run.
-    collisions.sort_unstable();
-    collisions
-}
-
-/// Keys a connection's credential can live under in `backend_type`, current
-/// format first.
-fn transfer_keys_for_connection(
-    groups: &[rustconn_core::models::ConnectionGroup],
-    connection: &rustconn_core::models::Connection,
-    protocol_str: &str,
-    backend_type: rustconn_core::config::SecretBackendType,
-) -> Vec<String> {
-    use rustconn_core::config::SecretBackendType;
-
-    if matches!(
-        backend_type,
-        SecretBackendType::KeePassXc | SecretBackendType::KdbxFile
-    ) {
-        // The same string `save_password_to_vault` writes: the hierarchical entry
-        // path without the `RustConn/` prefix, which both KDBX helpers add back,
-        // plus the protocol suffix.
-        let entry_path =
-            rustconn_core::secret::KeePassHierarchy::build_entry_path(connection, groups);
-        let base = entry_path.strip_prefix("RustConn/").unwrap_or(&entry_path);
-        return vec![format!("{base} ({protocol_str})")];
-    }
-
-    vault_keys_for_connection(groups, connection, protocol_str, backend_type)
-}
-
-/// Key a group's credential lives under in `backend_type`.
-fn transfer_key_for_group(
-    groups: &[rustconn_core::models::ConnectionGroup],
-    group: &rustconn_core::models::ConnectionGroup,
-    backend_type: rustconn_core::config::SecretBackendType,
-) -> String {
-    use rustconn_core::config::SecretBackendType;
-
-    if matches!(
-        backend_type,
-        SecretBackendType::KeePassXc | SecretBackendType::KdbxFile
-    ) {
-        // The entry name without the `RustConn/` root — the KDBX helpers add it
-        // back (see issue #327). Shared with the group load path.
-        return rustconn_core::secret::KeePassHierarchy::build_group_entry_name(group, groups);
-    }
-
-    // Every other backend keys group credentials by the group's UUID, which is
-    // why a group rename does not have to migrate them.
-    group.id.to_string()
 }
 
 /// Copies each planned credential from `source` into `destination`.
@@ -3837,7 +3660,7 @@ pub fn run_credential_transfer(
 /// feature uses — so the secret goes where retrieval will find it.
 ///
 /// Each entry is `(destination_key, credentials)` where `destination_key` is the
-/// lookup key the resolver reads (`"{name} ({protocol})"`). Runs on a dedicated
+/// key from [`import_store_key`]. Runs on a dedicated
 /// runtime via [`crate::async_utils::with_runtime`], which is the deadlock-safe
 /// pattern the old sync path was working around: it never touches the GTK/GLib
 /// main loop. Returns `(stored, total)`.
@@ -3906,36 +3729,6 @@ pub fn portable_backend_from_settings(
         backend.set_passphrase(passphrase.clone());
     }
     backend
-}
-
-pub fn select_backend_for_load(
-    secrets: &rustconn_core::config::SecretSettings,
-) -> rustconn_core::config::SecretBackendType {
-    use rustconn_core::config::SecretBackendType;
-
-    match secrets.preferred_backend {
-        SecretBackendType::Bitwarden => SecretBackendType::Bitwarden,
-        SecretBackendType::OnePassword => SecretBackendType::OnePassword,
-        SecretBackendType::Passbolt => SecretBackendType::Passbolt,
-        SecretBackendType::Pass => SecretBackendType::Pass,
-        SecretBackendType::ProtonPass => SecretBackendType::ProtonPass,
-        SecretBackendType::MacOsKeychain => SecretBackendType::MacOsKeychain,
-        SecretBackendType::KeePassXc | SecretBackendType::KdbxFile => {
-            if secrets.kdbx_enabled && secrets.kdbx_path.is_some() {
-                SecretBackendType::KdbxFile
-            } else if secrets.enable_fallback {
-                SecretBackendType::LibSecret
-            } else {
-                secrets.preferred_backend
-            }
-        }
-        SecretBackendType::LibSecret => SecretBackendType::LibSecret,
-        // EncryptedFile is a flat-key backend; identity mapping mirrors the
-        // other app-managed backends above. (Allowed flat-key wiring for 2.4.)
-        SecretBackendType::EncryptedFile => SecretBackendType::EncryptedFile,
-        // PortableEncryptedFile is also a flat-key backend (passphrase-based).
-        SecretBackendType::PortableEncryptedFile => SecretBackendType::PortableEncryptedFile,
-    }
 }
 
 #[cfg(test)]
@@ -4225,43 +4018,7 @@ mod tests {
         );
     }
 
-    // ── select_backend_for_load ──────────────────────────────────────
-
-    #[test]
-    fn select_backend_bitwarden() {
-        let s = default_secret_settings(SecretBackendType::Bitwarden);
-        assert_eq!(select_backend_for_load(&s), SecretBackendType::Bitwarden);
-    }
-
-    #[test]
-    fn select_backend_onepassword() {
-        let s = default_secret_settings(SecretBackendType::OnePassword);
-        assert_eq!(select_backend_for_load(&s), SecretBackendType::OnePassword);
-    }
-
-    #[test]
-    fn select_backend_passbolt() {
-        let s = default_secret_settings(SecretBackendType::Passbolt);
-        assert_eq!(select_backend_for_load(&s), SecretBackendType::Passbolt);
-    }
-
-    #[test]
-    fn select_backend_pass() {
-        let s = default_secret_settings(SecretBackendType::Pass);
-        assert_eq!(select_backend_for_load(&s), SecretBackendType::Pass);
-    }
-
-    #[test]
-    fn select_backend_proton_pass() {
-        let s = default_secret_settings(SecretBackendType::ProtonPass);
-        assert_eq!(select_backend_for_load(&s), SecretBackendType::ProtonPass);
-    }
-
-    #[test]
-    fn select_backend_libsecret() {
-        let s = default_secret_settings(SecretBackendType::LibSecret);
-        assert_eq!(select_backend_for_load(&s), SecretBackendType::LibSecret);
-    }
+    // ── read-only toggle ─────────────────────────────────────────────
 
     /// The direct-dispatch path (migrations, deletes, copies, transfers) must
     /// build CLI backends with the persisted read-only toggle, or those writes
@@ -4305,41 +4062,6 @@ mod tests {
                 "{backend_type:?} lost its read-only toggle"
             );
         }
-    }
-
-    #[test]
-    fn select_backend_keepass_with_kdbx_enabled() {
-        let s = SecretSettings {
-            preferred_backend: SecretBackendType::KeePassXc,
-            kdbx_enabled: true,
-            kdbx_path: Some(std::path::PathBuf::from("/tmp/test.kdbx")),
-            ..Default::default()
-        };
-        assert_eq!(select_backend_for_load(&s), SecretBackendType::KdbxFile);
-    }
-
-    #[test]
-    fn select_backend_keepass_without_kdbx_falls_back() {
-        let s = SecretSettings {
-            preferred_backend: SecretBackendType::KeePassXc,
-            kdbx_enabled: false,
-            kdbx_path: None,
-            enable_fallback: true,
-            ..Default::default()
-        };
-        assert_eq!(select_backend_for_load(&s), SecretBackendType::LibSecret);
-    }
-
-    #[test]
-    fn select_backend_keepass_no_fallback() {
-        let s = SecretSettings {
-            preferred_backend: SecretBackendType::KeePassXc,
-            kdbx_enabled: false,
-            kdbx_path: None,
-            enable_fallback: false,
-            ..Default::default()
-        };
-        assert_eq!(select_backend_for_load(&s), SecretBackendType::KeePassXc);
     }
 
     // ── generate_store_key ───────────────────────────────────────────
@@ -4559,7 +4281,25 @@ mod tests {
         assert_eq!(keys.first().map(String::as_str), Some("rustconn/admin"));
     }
 
-    // ── plan_vault_key_migration ─────────────────────────────────────
+    #[test]
+    fn stored_credentials_are_the_same_only_when_every_field_agrees() {
+        use rustconn_core::models::Credentials;
+        let base = Credentials::with_password("admin", "secret");
+        assert!(same_stored_credentials(
+            &base,
+            &Credentials::with_password("admin", "secret")
+        ));
+        assert!(!same_stored_credentials(
+            &base,
+            &Credentials::with_password("admin", "other")
+        ));
+        assert!(!same_stored_credentials(
+            &base,
+            &Credentials::with_password("root", "secret")
+        ));
+    }
+
+    // ── settings fixtures ────────────────────────────────────────────
 
     fn app_settings(backend: SecretBackendType) -> rustconn_core::config::AppSettings {
         rustconn_core::config::AppSettings {
@@ -4580,152 +4320,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn plan_migration_is_none_when_the_edit_changed_nothing_in_the_key() {
-        let settings = app_settings(SecretBackendType::LibSecret);
-        let conn = ssh_connection("admin", None);
-        // A description or tag edit leaves the key alone.
-        let mut edited = conn.clone();
-        edited.description = Some("touched".to_string());
-
-        assert!(plan_vault_key_migration(&settings, &[], &[], &conn, &edited).is_none());
-    }
-
-    #[test]
-    fn plan_migration_detects_a_rename() {
-        let settings = app_settings(SecretBackendType::LibSecret);
-        let group = ConnectionGroup::new("oracle".to_string());
-        let old = ssh_connection("admin", Some(group.id));
-        let mut new = old.clone();
-        new.name = "dba".to_string();
-
-        let groups = std::slice::from_ref(&group);
-        let plan = plan_vault_key_migration(&settings, groups, groups, &old, &new).unwrap();
-
-        assert_eq!(plan.new_key, "RustConn/oracle/dba (ssh)");
-        assert_eq!(
-            plan.old_keys.first().map(String::as_str),
-            Some("RustConn/oracle/admin (ssh)")
-        );
-        assert!(!plan.is_keepass);
-    }
-
-    #[test]
-    fn plan_migration_detects_a_group_change() {
-        let settings = app_settings(SecretBackendType::LibSecret);
-        let oracle = ConnectionGroup::new("oracle".to_string());
-        let pve = ConnectionGroup::new("pve".to_string());
-        let groups = vec![oracle.clone(), pve.clone()];
-
-        let old = ssh_connection("admin", Some(oracle.id));
-        let mut new = old.clone();
-        new.group_id = Some(pve.id);
-
-        let plan = plan_vault_key_migration(&settings, &groups, &groups, &old, &new).unwrap();
-
-        assert_eq!(plan.new_key, "RustConn/pve/admin (ssh)");
-        assert_eq!(
-            plan.old_keys.first().map(String::as_str),
-            Some("RustConn/oracle/admin (ssh)")
-        );
-    }
-
-    #[test]
-    fn plan_migration_detects_a_protocol_change() {
-        // The protocol is part of the key suffix, and neither pre-0.19.19 helper
-        // could express a protocol change — both used one protocol string for the
-        // old and the new key.
-        let settings = app_settings(SecretBackendType::LibSecret);
-        let old = ssh_connection("admin", None);
-        let mut new = old.clone();
-        new.protocol_config =
-            rustconn_core::models::ProtocolConfig::Rdp(rustconn_core::models::RdpConfig::default());
-
-        let plan = plan_vault_key_migration(&settings, &[], &[], &old, &new).unwrap();
-
-        assert_eq!(plan.new_key, "RustConn/admin (rdp)");
-        assert_eq!(
-            plan.old_keys.first().map(String::as_str),
-            Some("RustConn/admin (ssh)")
-        );
-    }
-
-    #[test]
-    fn plan_migration_handles_name_group_and_protocol_at_once() {
-        // The connection edit dialog rebuilds the whole connection, so a single
-        // save can change all three.
-        let settings = app_settings(SecretBackendType::LibSecret);
-        let oracle = ConnectionGroup::new("oracle".to_string());
-        let pve = ConnectionGroup::new("pve".to_string());
-        let groups = vec![oracle.clone(), pve.clone()];
-
-        let old = ssh_connection("admin", Some(oracle.id));
-        let mut new = old.clone();
-        new.name = "dba".to_string();
-        new.group_id = Some(pve.id);
-        new.protocol_config =
-            rustconn_core::models::ProtocolConfig::Rdp(rustconn_core::models::RdpConfig::default());
-
-        let plan = plan_vault_key_migration(&settings, &groups, &groups, &old, &new).unwrap();
-
-        assert_eq!(plan.new_key, "RustConn/pve/dba (rdp)");
-        assert_eq!(
-            plan.old_keys.first().map(String::as_str),
-            Some("RustConn/oracle/admin (ssh)")
-        );
-    }
-
-    #[test]
-    fn plan_migration_keepass_uses_hierarchical_entry_paths() {
-        let settings = keepass_app_settings();
-        let group = ConnectionGroup::new("oracle".to_string());
-        let old = ssh_connection("admin", Some(group.id));
-        let mut new = old.clone();
-        new.name = "dba".to_string();
-
-        let groups = std::slice::from_ref(&group);
-        let plan = plan_vault_key_migration(&settings, groups, groups, &old, &new).unwrap();
-
-        assert!(plan.is_keepass);
-        assert_eq!(plan.new_key, "RustConn/oracle/dba (ssh)");
-        assert_eq!(
-            plan.old_keys.first().map(String::as_str),
-            Some("RustConn/oracle/admin (ssh)")
-        );
-    }
-
-    #[test]
-    fn plan_migration_flat_backend_ignores_a_group_change() {
-        // Bitwarden and friends key on the name alone, so moving between groups
-        // cannot move the entry.
-        let settings = app_settings(SecretBackendType::Bitwarden);
-        let oracle = ConnectionGroup::new("oracle".to_string());
-        let pve = ConnectionGroup::new("pve".to_string());
-        let groups = vec![oracle.clone(), pve.clone()];
-
-        let old = ssh_connection("admin", Some(oracle.id));
-        let mut new = old.clone();
-        new.group_id = Some(pve.id);
-
-        assert!(plan_vault_key_migration(&settings, &groups, &groups, &old, &new).is_none());
-    }
-
-    #[test]
-    fn plan_migration_flat_backend_detects_a_rename() {
-        let settings = app_settings(SecretBackendType::Bitwarden);
-        let old = ssh_connection("admin", None);
-        let mut new = old.clone();
-        new.name = "dba".to_string();
-
-        let plan = plan_vault_key_migration(&settings, &[], &[], &old, &new).unwrap();
-
-        assert_eq!(plan.new_key, "rustconn/dba");
-        assert_eq!(
-            plan.old_keys.first().map(String::as_str),
-            Some("rustconn/admin")
-        );
-    }
-
     // ── credential transfer ──────────────────────────────────────────
     //
     // The transfer's correctness is entirely a claim about *agreement*: the key it
@@ -4741,197 +4335,15 @@ mod tests {
     }
 
     #[test]
-    fn transfer_destination_key_matches_what_the_save_path_writes() {
-        let group = ConnectionGroup::new("Prod".to_string());
-        let conn = vault_connection("web", Some(group.id));
-        let groups = std::slice::from_ref(&group);
-
-        for backend in [
-            SecretBackendType::LibSecret,
-            SecretBackendType::MacOsKeychain,
-            SecretBackendType::Bitwarden,
-            SecretBackendType::OnePassword,
-            SecretBackendType::Passbolt,
-            SecretBackendType::Pass,
-            SecretBackendType::ProtonPass,
-            SecretBackendType::EncryptedFile,
-            SecretBackendType::PortableEncryptedFile,
-        ] {
-            let transfer = transfer_keys_for_connection(groups, &conn, "ssh", backend);
-            let expected = vault_keys_for_connection(groups, &conn, "ssh", backend)[0].clone();
-            assert_eq!(
-                transfer.first(),
-                Some(&expected),
-                "{backend:?}: the transfer would write a key nothing reads"
-            );
-        }
-    }
-
-    /// KDBX is the one shape that does not come from `vault_keys_for_connection`,
-    /// because the database is addressed by entry path rather than by lookup key.
-    #[test]
-    fn transfer_kdbx_key_matches_the_kdbx_save_path() {
-        let group = ConnectionGroup::new("Prod".to_string());
-        let conn = vault_connection("web", Some(group.id));
-        let groups = std::slice::from_ref(&group);
-
-        let keys = transfer_keys_for_connection(groups, &conn, "ssh", SecretBackendType::KdbxFile);
-
-        // Exactly what `save_password_to_vault`'s KDBX arm builds: the entry path
-        // with the `RustConn/` prefix stripped, plus the protocol suffix.
-        assert_eq!(keys, vec!["Prod/web (ssh)".to_string()]);
-    }
-
-    #[test]
-    fn transfer_group_key_is_the_uuid_off_kdbx_and_a_path_on_it() {
-        let group = ConnectionGroup::new("Prod".to_string());
-        let groups = std::slice::from_ref(&group);
-
-        assert_eq!(
-            transfer_key_for_group(groups, &group, SecretBackendType::LibSecret),
-            group.id.to_string(),
-            "every non-KDBX backend keys group credentials by UUID"
-        );
-        assert_eq!(
-            transfer_key_for_group(groups, &group, SecretBackendType::KdbxFile),
-            "Groups/Prod",
-            "KDBX keys them by entry path, prefix stripped"
-        );
-    }
-
-    /// F-08: the transfer carries the SPA entries a connection flags as in the
-    /// vault, under the same flat key on both sides, and nothing for the rest.
-    #[test]
-    fn plan_includes_flagged_spa_entries_only() {
-        use rustconn_core::connection::spa_vault::{SpaKeyKind, spa_secret_key};
-
-        let mut both = Connection::new_ssh("spa".to_string(), "h".to_string(), 22);
-        let mut cfg = rustconn_core::connection::knock::SpaConfig::new();
-        cfg.rijndael_key_in_vault = true;
-        cfg.hmac_key_in_vault = true;
-        both.spa_config = Some(cfg.clone());
-        let mut one = Connection::new_ssh("one".to_string(), "h".to_string(), 22);
-        cfg.hmac_key_in_vault = false;
-        one.spa_config = Some(cfg);
-        let plain = Connection::new_ssh("plain".to_string(), "h".to_string(), 22);
-        let (both_id, one_id) = (both.id, one.id);
-
-        let spa_plan = plan_credential_transfer(
-            &rustconn_core::config::AppSettings::default(),
-            &[both, one, plain],
-            &[],
-            SecretBackendType::LibSecret,
-            SecretBackendType::KdbxFile,
-        );
-        let keys: Vec<_> = spa_plan
-            .items
-            .iter()
-            .map(|i| (i.source_keys.clone(), i.destination_key.clone()))
-            .collect();
-        let rij = spa_secret_key(both_id, SpaKeyKind::Rijndael);
-        let hmac = spa_secret_key(both_id, SpaKeyKind::Hmac);
-        let one_rij = spa_secret_key(one_id, SpaKeyKind::Rijndael);
-        assert_eq!(
-            keys,
-            vec![
-                (vec![rij.clone()], rij),
-                (vec![hmac.clone()], hmac),
-                (vec![one_rij.clone()], one_rij),
-            ]
-        );
-        assert!(spa_plan.collisions.is_empty());
-    }
-
-    /// The defect this guard exists for: the flat key shape carries no group, so
-    /// two same-named connections in different groups map onto one destination
-    /// entry. Writing both would leave one connection authenticating with the
-    /// other's password, and the report would call it two successes.
-    #[test]
-    fn plan_refuses_when_two_entries_would_share_a_destination_key() {
-        let prod = ConnectionGroup::new("Prod".to_string());
-        let staging = ConnectionGroup::new("Staging".to_string());
-        let groups = vec![prod.clone(), staging.clone()];
-        let connections = vec![
-            vault_connection("web", Some(prod.id)),
-            vault_connection("web", Some(staging.id)),
-        ];
-        let settings = rustconn_core::config::AppSettings::default();
-
-        let plan = plan_credential_transfer(
-            &settings,
-            &connections,
-            &groups,
-            SecretBackendType::LibSecret,
-            SecretBackendType::PortableEncryptedFile,
-        );
-
-        assert_eq!(plan.items.len(), 2);
-        assert_eq!(
-            plan.collisions,
-            vec![vec!["web".to_string(), "web".to_string()]],
-            "the flat destination key must be reported as shared, not silently reused"
-        );
-
-        // The same pair is fine when the destination keeps groups apart.
-        let keyring_plan = plan_credential_transfer(
-            &settings,
-            &connections,
-            &groups,
-            SecretBackendType::PortableEncryptedFile,
-            SecretBackendType::LibSecret,
-        );
-        assert!(
-            keyring_plan.collisions.is_empty(),
-            "the keyring key carries the group path, so there is no collision"
-        );
-    }
-
-    #[test]
-    fn plan_skips_variables_that_point_at_an_external_entry() {
-        let settings = rustconn_core::config::AppSettings {
-            global_variables: vec![
-                rustconn_core::variables::Variable {
-                    name: "ours".to_string(),
-                    value: String::new(),
-                    is_secret: true,
-                    description: None,
-                    kdbx_entry_path: None,
-                    vault_entry_name: None,
-                },
-                rustconn_core::variables::Variable {
-                    name: "theirs".to_string(),
-                    value: String::new(),
-                    is_secret: true,
-                    description: None,
-                    kdbx_entry_path: Some("Internet/MyRouter".to_string()),
-                    vault_entry_name: None,
-                },
-                rustconn_core::variables::Variable {
-                    name: "plain".to_string(),
-                    value: "not a secret".to_string(),
-                    is_secret: false,
-                    description: None,
-                    kdbx_entry_path: None,
-                    vault_entry_name: None,
-                },
-            ],
-            ..rustconn_core::config::AppSettings::default()
-        };
-
-        let plan = plan_credential_transfer(
-            &settings,
-            &[],
-            &[],
-            SecretBackendType::LibSecret,
-            SecretBackendType::PortableEncryptedFile,
-        );
-
-        let labels: Vec<&str> = plan.items.iter().map(|i| i.label.as_str()).collect();
-        assert_eq!(
-            labels,
-            vec!["ours"],
-            "only secret variables RustConn itself stores are ours to copy"
-        );
+    fn an_old_key_is_in_use_when_any_key_of_another_connection_matches() {
+        let old = vec!["rustconn/web".to_string(), "rustconn/legacy".to_string()];
+        let others = vec![vec![
+            "rustconn/db".to_string(),
+            "rustconn/legacy".to_string(),
+        ]];
+        assert_eq!(keys_used_by_others(&old, &others), vec!["rustconn/legacy"]);
+        assert!(keys_used_by_others(&old, &[]).is_empty());
+        assert!(keys_used_by_others(&old, &[vec!["rustconn/x".to_string()]]).is_empty());
     }
 
     // ── Trash guard: a live twin keeps the shared entry ──────────────

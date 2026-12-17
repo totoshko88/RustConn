@@ -702,20 +702,39 @@ pub fn is_ironrdp_available() -> bool {
 
 #[cfg(test)]
 mod tests {
-    use std::os::unix::fs::PermissionsExt;
     use std::sync::Arc;
 
     use super::*;
 
+    /// Writes an executable script through a short-lived `sh` child.
+    ///
+    /// Writing from this process would leave a write descriptor open for a
+    /// moment, and a `fork` on another test thread in that window inherits it,
+    /// so the later `exec` of the script fails with `ETXTBSY`. The child holds
+    /// the only write descriptor and has exited by the time this returns.
     fn executable_script(body: &str) -> (tempfile::TempDir, String) {
+        use std::io::Write as _;
+        use std::process::{Command, Stdio};
+
         let dir = tempfile::tempdir().expect("create temporary directory");
         let path = dir.path().join("probe.sh");
-        std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).expect("write probe script");
-        let mut permissions = std::fs::metadata(&path)
-            .expect("read probe script metadata")
-            .permissions();
-        permissions.set_mode(0o700);
-        std::fs::set_permissions(&path, permissions).expect("make probe script executable");
+        let mut writer = Command::new("/bin/sh")
+            .arg("-c")
+            .arg("cat > \"$0\" && chmod 700 \"$0\"")
+            .arg(&path)
+            .stdin(Stdio::piped())
+            .spawn()
+            .expect("spawn script writer");
+        writer
+            .stdin
+            .take()
+            .expect("writer stdin")
+            .write_all(format!("#!/bin/sh\n{body}\n").as_bytes())
+            .expect("send probe script");
+        assert!(
+            writer.wait().expect("wait for script writer").success(),
+            "script writer failed"
+        );
         (dir, path.to_string_lossy().into_owned())
     }
 

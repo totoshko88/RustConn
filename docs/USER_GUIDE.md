@@ -1,6 +1,6 @@
 # RustConn User Guide
 
-**Version 0.27.11** | GTK4/libadwaita Connection Manager for Linux and macOS
+**Version 0.28.0** | GTK4/libadwaita Connection Manager for Linux and macOS
 
 RustConn is a modern connection manager designed for Linux with Wayland-first approach, and it also runs on macOS. It supports SSH, RDP, VNC, SPICE, MOSH, SFTP, Telnet, WinRM, Serial, Kubernetes, Web protocols and Zero Trust integrations through a native GTK4/libadwaita interface.
 
@@ -2664,6 +2664,11 @@ header.
 - **Retention (days)** deletes `*.log` files older than the limit, and only
   inside the log directory RustConn manages. A log written to a path of your own
   is never deleted automatically.
+- **Max Files** keeps the newest N log files of the connection and deletes the
+  older ones when a session starts logging. It counts only files named
+  `<connection name>_<YYYY-MM-DD>...log` in the log directory RustConn manages,
+  so another connection's logs and logs at a path of your own are never
+  touched. `0` keeps every file, which is the default.
 - Lines that look like a credential prompt or a secret (passwords, API keys,
   tokens, private keys, AWS keys, JWTs) are replaced with `[REDACTED]` before
   anything reaches the file.
@@ -3558,15 +3563,20 @@ Set custom emoji or GTK icon names on connections and groups to visually disting
 |------|---------|----------------|
 | Emoji / Unicode | `🇺🇦`, `🏢`, `🔒`, `🐳`, `👨‍💻`, `1️⃣` | Displayed as text next to the name |
 | GTK icon name | `starred-symbolic`, `network-server-symbolic` | Rendered as a symbolic icon |
+| Font Awesome | `fa-brands-ubuntu-symbolic`, `fa-brands-aws-symbolic` | Rendered as a symbolic icon, bundled with RustConn |
 
 Multi-codepoint emoji work as well — ZWJ sequences (`👨‍💻`, `❤️‍🔥`), regional-indicator flags, subdivision tag flags, and keycaps (`1️⃣`).
 
 **Set a Custom Icon:**
 1. Edit a connection or group
-2. Enter an emoji or GTK icon name in the **Icon** field
+2. Press the button at the end of the **Icon** field and pick an entry, or type an emoji or GTK icon name into the field yourself
 3. Save
 
+The picker has three pages. **Icons** lists icon names for servers, devices, networks, storage and security, showing only the ones the active theme can draw; **Emoji** lists emoji suited to labelling machines and groups, from operating-system mascots to coloured dots; **Font Awesome** lists the brands set of Font Awesome Free, the logos of operating systems, clouds and vendors (`ubuntu`, `debian`, `windows`, `aws`, `docker`) that no icon theme has. These icons ship inside RustConn, so they draw the same under any theme and in Flatpak; their names are `fa-brands-<name>-symbolic`, and like other symbolic icons they take the theme's text colour. Type in the search field to filter the visible page by name or keyword (`wifi`, `linux`, `database`), and press Enter to take the first match. **More…** opens GTK's full emoji chooser, and **Clear** empties the field. The same button sits beside the **Icon** field of templates, Smart Folders, the connection wizard and Batch Edit, and previews the current value.
+
 Leave the field empty to use the default icon (folder for groups, protocol-based for connections).
+
+Font Awesome Free is by Fonticons, Inc.; its icons are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (see `rustconn/assets/fontawesome/LICENSE.txt`).
 
 > **Note:** If the active icon theme does not carry the GTK icon name you entered, RustConn falls back to the default icon (folder or protocol) instead of drawing empty space. Under Flatpak this is the usual case for exotic names: the GNOME runtime ships only the Adwaita theme, so a name you found in a host icon browser may not exist inside the sandbox. See the [Adwaita named icons list](https://gnome.pages.gitlab.gnome.org/libadwaita/doc/main/named-icons.html) for names that always resolve.
 
@@ -3664,7 +3674,7 @@ pg_dump -h ${host} -U ${user} -d ${database} > /tmp/${database}_backup.sql
 **Manage Snippets:** Menu → Tools → **Snippets** (or `rustconn-cli snippet list`). The list is ordered by name, A to Z, ignoring case. The drop-down next to the search field changes the order to **Date created** or **Date modified**, newest first; snippets with the same date fall back to name order. The search text and the chosen order are kept when you add, edit or delete a snippet. The choice lasts while the window is open and starts on **Name** next time. The terminal's right-click menu, the picker and `rustconn-cli snippet list` use the name order.
 **Execute Snippet:** running a snippet is always started from the thing you want it to run *on*, never from the app menu. The menu belongs to the main window, so an entry there would fire against whatever session happened to be current — not necessarily the one you are looking at, and not a detached session window at all. Pick whichever of these matches what you have in front of you:
 
-1. **Right-click inside the terminal** — up to five snippets appear inline for one-click use; beyond that the list becomes **Execute Snippet…**, which opens the picker
+1. **Right-click inside the terminal** — up to five snippets appear inline for one-click use, and **Execute Snippet…** (with its key, **Ctrl+Alt+E** by default) always follows them and opens the picker; with more than five snippets only **Execute Snippet…** is listed. **Ctrl+Alt+E** works from the keyboard too and sends to the terminal that has focus
 2. **Right-click a connection in the sidebar** → **Execute Snippet...** — connects first if needed, then opens the picker
 3. **Menu → Tools → Snippets** → the ▶ button on a snippet's row
 4. **Command Palette** (**Ctrl+P**) with the `!` prefix — type `!` to list snippets and run the one you pick. Because the palette belongs to the main window, it cannot be sure which terminal has your focus (a detached window or a split pane may), so a palette-launched snippet **always asks for confirmation first**, naming the snippet and that it goes to the focused terminal.
@@ -4473,7 +4483,7 @@ Configure which session opens automatically when RustConn starts.
 2. Select: **Do Nothing**, **Local Shell**, or **\<Connection Name\> (Protocol)**
 3. **Show Welcome tab** decides whether the Welcome tab appears when nothing opens at startup
 
-**CLI Override:** `rustconn --shell` or `rustconn --connect "Production Server"` (overrides persisted setting for a single launch).
+**CLI Override:** `rustconn --shell` or `rustconn --connect "Production Server"` (overrides persisted setting for a single launch). `rustconn --quick-connect` opens the Quick Connect dialog, and `rustconn --minimized` starts with the window minimised, for an autostart entry. `rustconn --config-dir <DIR>` runs a separate instance on its own configuration directory; credential stores, the machine key, recordings and the system keyring are not part of it and stay shared with the default instance.
 
 **Use RustConn as Default Terminal:** Create a `.desktop` file with `Exec=rustconn --shell` and set it as the default terminal in your desktop environment settings.
 
@@ -5550,6 +5560,7 @@ Note: Sidebar-scoped shortcuts (F2, Delete, Ctrl+E, Ctrl+D, Ctrl+C, Ctrl+V, Left
 | Ctrl+Shift+C | Copy |
 | Ctrl+Alt+C | Copy Address (the active tab's connection) |
 | Ctrl+Shift+V | Paste |
+| Ctrl+Alt+E | Execute Snippet (opens the snippet picker for the focused terminal) |
 | Ctrl+Shift+F | Terminal Search |
 | Ctrl+W / Ctrl+Shift+W | Close Tab. While a terminal has focus, Ctrl+W goes to the shell and only Ctrl+Shift+W closes the tab. With no tab open, Ctrl+W closes the window; with a dialog open, it closes the dialog |
 | Ctrl+Tab / Ctrl+PageDown | Next Tab |

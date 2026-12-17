@@ -58,6 +58,7 @@ Maintainer: Anton Isaiev <totoshko88@gmail.com>
 # after it is a syntax error.
 Build-Depends: debhelper-compat (= 13),
                libgtk-4-dev (>= 4.14),
+               libglib2.0-dev-bin,
                libvte-2.91-gtk4-dev (>= 0.76),
                libadwaita-1-dev (>= 1.5),
                libwebkitgtk-6.0-dev,

@@ -10,7 +10,6 @@ use tracing::{debug, warn};
 use super::backend::LookupIdentity;
 use super::hierarchy::KeePassHierarchy;
 use super::manager::SecretManager;
-use super::verification::{CredentialStatus, CredentialVerificationManager, VerifiedCredentials};
 use crate::config::{SecretBackendType, SecretSettings};
 use crate::error::SecretResult;
 use crate::models::{Connection, ConnectionGroup, Credentials, PasswordSource};
@@ -665,16 +664,6 @@ impl CredentialResolver {
         Ok(true)
     }
 
-    /// Checks if the system Keyring is available
-    ///
-    /// # Returns
-    /// `true` if Keyring is available, `false` otherwise
-    pub async fn is_keyring_available(&self) -> bool {
-        // Check if libsecret backend is available
-        let available = self.secret_manager.available_backends().await;
-        available.contains(&"libsecret")
-    }
-
     /// Stores credentials using the unified storage backend
     ///
     /// Automatically selects backend based on settings.
@@ -720,64 +709,6 @@ impl CredentialResolver {
                 // Passphrase-based flat-key backend: same store scheme.
                 let lookup_key = Self::generate_lookup_key(connection);
                 self.secret_manager.store(&lookup_key, credentials).await
-            }
-        }
-    }
-
-    /// Resolves credentials with verification status
-    ///
-    /// This method combines credential resolution with verification tracking
-    /// to determine whether credentials can be used automatically or if the
-    /// password dialog should be shown.
-    ///
-    /// # Arguments
-    /// * `connection` - The connection to resolve credentials for
-    /// * `verification_manager` - Manager tracking verification status
-    ///
-    /// # Returns
-    /// `VerifiedCredentials` with status information
-    ///
-    /// # Errors
-    /// Returns `SecretError` if backend operations fail
-    pub async fn resolve_verified(
-        &self,
-        connection: &Connection,
-        verification_manager: &CredentialVerificationManager,
-    ) -> SecretResult<VerifiedCredentials> {
-        // Get verification status for this connection
-        let status = verification_manager.get_status(connection.id);
-
-        // If credentials are not verified, always show dialog
-        if !status.is_verified() {
-            return Ok(VerifiedCredentials::new(
-                connection.username.clone(),
-                None,
-                connection.domain.clone(),
-                status,
-            ));
-        }
-
-        // Try to resolve credentials from storage
-        let credentials = self.resolve(connection).await?;
-
-        match credentials {
-            Some(creds) => {
-                // Found credentials and they're verified - can use automatically
-                Ok(VerifiedCredentials::new(
-                    creds.username,
-                    creds.password,
-                    connection.domain.clone(),
-                    status,
-                ))
-            }
-            None => {
-                // No credentials found - need to prompt
-                Ok(VerifiedCredentials::new(
-                    connection.username.clone(),
-                    None,
-                    connection.domain.clone(),
-                    CredentialStatus::new(),
-                ))
             }
         }
     }

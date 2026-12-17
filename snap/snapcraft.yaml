@@ -1,6 +1,6 @@
 name: rustconn
 base: core26
-version: '0.27.11'
+version: '0.28.0'
 title: RustConn
 summary: Manage remote connections easily
 description: |
@@ -63,7 +63,7 @@ description: |
 grade: stable
 confinement: strict
 icon: rustconn/assets/icons/hicolor/256x256/apps/io.github.totoshko88.RustConn.png
-license: GPL-3.0-or-later
+license: GPL-3.0-or-later AND CC-BY-4.0
 # Store-listing links. snapd copies these into the built snap.yaml `links:`
 # block and the Snap Store shows them on the listing (Website, Source code,
 # Report a bug, Donations). Each field is a list because the metadata spec lets
@@ -275,6 +275,7 @@ parts:
       # dependencies are satisfied. The SDK paths come first on
       # PKG_CONFIG_PATH, so the SDK copy wins. VTE for GTK4 is NOT in the SDK.
       - libgtk-4-dev
+      - libglib2.0-dev-bin
       - libadwaita-1-dev
       - libvte-2.91-gtk4-dev
       - libssl-dev
@@ -365,6 +366,9 @@ parts:
       # silently changed what the snap compiles with, and downloaded a second
       # toolchain to do it. Keep this in sync with rust-deps' --default-toolchain.
       export RUSTUP_TOOLCHAIN=1.95
+      # Fail the build, rather than ship without the Font Awesome icons, when
+      # glib-compile-resources is missing (rustconn/build.rs).
+      export RUSTCONN_REQUIRE_FONTAWESOME=1
       # Pin pango to a single source at link time (issue #198). The gnome
       # extension stages the gnome-core26-sdk's libpangoft2-1.0, but the build
       # also has the Ubuntu 26.04 libpango-1.0 in /usr/lib. On arm64 on core24

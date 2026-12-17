@@ -497,6 +497,7 @@ impl ConnectionDialog {
         let logging_timestamp_dropdown = logging_tab.timestamp_dropdown.clone();
         let logging_max_size_spin = logging_tab.max_size_spin.clone();
         let logging_retention_spin = logging_tab.retention_spin.clone();
+        let logging_max_files_spin = logging_tab.max_files_spin.clone();
         let logging_activity_switch = logging_tab.log_activity_switch.clone();
         let logging_input_switch = logging_tab.log_input_switch.clone();
         let logging_output_switch = logging_tab.log_output_switch.clone();
@@ -767,6 +768,7 @@ impl ConnectionDialog {
                     timestamp_dropdown: logging_timestamp_dropdown.clone(),
                     max_size_spin: logging_max_size_spin.clone(),
                     retention_spin: logging_retention_spin.clone(),
+                    max_files_spin: logging_max_files_spin.clone(),
                     log_activity_switch: logging_activity_switch.clone(),
                     log_input_switch: logging_input_switch.clone(),
                     log_output_switch: logging_output_switch.clone(),

@@ -17,11 +17,12 @@ mod bitwarden;
 pub mod bitwarden_serve;
 mod cancellation;
 mod detection;
+mod edit_plan;
 mod encrypted_file;
 pub mod hierarchy;
-mod kdbx;
 mod kdbx_backend;
 mod kdbx_keyring;
+mod kdbx_move;
 pub mod keyring;
 #[cfg(all(feature = "system-keyring", not(target_os = "macos")))]
 mod libsecret;
@@ -34,6 +35,7 @@ mod onepassword;
 mod pass;
 mod passbolt;
 pub mod passphrase_strength;
+pub mod plan;
 mod portable_encrypted_file;
 mod proton_pass;
 mod resolver;
@@ -42,6 +44,7 @@ pub mod serde_helpers;
 mod status;
 mod store_key;
 mod touch;
+mod transfer_plan;
 mod vault_identity;
 mod verification;
 
@@ -67,7 +70,6 @@ pub use encrypted_file::{EncryptedFileBackend, default_encrypted_store_path};
 pub use hierarchy::{
     GROUPS_SUBFOLDER, GroupCreationResult, KEEPASS_ROOT_GROUP, KeePassHierarchy, PATH_SEPARATOR,
 };
-pub use kdbx::KdbxExporter;
 pub use kdbx_backend::KdbxBackend;
 pub use kdbx_keyring::{
     delete_kdbx_password_from_keyring, get_kdbx_password_from_keyring,
@@ -99,7 +101,15 @@ pub use vault_identity::{VaultIdentity, merge_vault_identity, sanitize_domain, s
 // own credentials. `PassphraseStrength::TooShort` tells the UI everything it
 // needs. Reach for the constant under `passphrase_strength::` if a caller ever
 // genuinely needs the number.
+pub use edit_plan::{
+    GroupKeyMove, KeyMove, VaultKeys, group_entry_path, group_key_moves, keepass_entry_path,
+    key_moves, vault_keys,
+};
+pub use kdbx_move::{CopyOutcome, EntryStore, KdbxMovePlan, copy_then_delete, kdbx_move_plan};
 pub use passphrase_strength::{PassphraseStrength, assess_passphrase};
+pub use plan::{
+    VaultKeyMigration, plan_vault_key_migration, select_backend_for_load, vault_key_changed_by_edit,
+};
 pub use portable_encrypted_file::{
     PORTABLE_STORE_FILE_NAME, PortableEncryptedFileBackend, PortableStoreSetup,
     change_portable_passphrase, delete_portable_passphrase_from_keyring,
@@ -117,6 +127,9 @@ pub use store_key::{
     vault_keys_for_connection,
 };
 pub use touch::{TouchObserver, set_touch_observer};
+pub use transfer_plan::{
+    CredentialTransferItem, CredentialTransferPlan, import_store_key, plan_credential_transfer,
+};
 pub use verification::{
     CredentialStatus, CredentialVerificationManager, DialogPreFillData, VerifiedCredentials,
 };

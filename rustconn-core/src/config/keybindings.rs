@@ -302,6 +302,14 @@ pub fn default_keybindings() -> Vec<KeybindingDef> {
             Terminal,
         ),
         KeybindingDef::new("win.paste", "<Control><Shift>v", "Paste", Terminal),
+        // Opens the snippet picker for the focused terminal, the same entry the
+        // terminal's right-click menu offers (issue #537).
+        KeybindingDef::new(
+            "win.execute-snippet",
+            "<Control><Alt>e",
+            "Execute Snippet",
+            Terminal,
+        ),
         KeybindingDef::new(
             "win.terminal-search",
             "<Control><Shift>f",

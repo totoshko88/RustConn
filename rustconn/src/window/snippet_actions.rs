@@ -44,9 +44,10 @@ impl MainWindow {
         //
         // The reachable routes are all ones where the target is chosen in the same
         // gesture. This action itself is reached from the terminal's own
-        // right-click menu, as the "Execute Snippet…" entry that replaces the
-        // inline list once there are more than five snippets — see
-        // `terminal/config.rs`. Alongside it: `run-snippet-direct` for the inline
+        // right-click menu, as the "Execute Snippet…" entry that always follows
+        // the inline list — see `terminal/config.rs` — and from the Ctrl+Alt+E
+        // key, whose target is the terminal that has focus. Alongside it:
+        // `run-snippet-direct` for the inline
         // entries, `run-snippet-for-connection` from the connection context menu,
         // and the snippets manager, which checks for an active terminal first.
         //

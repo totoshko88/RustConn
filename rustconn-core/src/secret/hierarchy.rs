@@ -317,19 +317,6 @@ impl KeePassHierarchy {
         group_paths
     }
 
-    /// Computes the new entry path when a connection's group changes.
-    ///
-    /// # Arguments
-    /// * `connection` - The connection with updated `group_id`
-    /// * `groups` - All available connection groups
-    ///
-    /// # Returns
-    /// The new hierarchical path for the connection
-    #[must_use]
-    pub fn compute_new_path(connection: &Connection, groups: &[ConnectionGroup]) -> String {
-        Self::build_entry_path(connection, groups)
-    }
-
     /// Extracts the entry name (last component) from a full path.
     ///
     /// # Arguments

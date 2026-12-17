@@ -294,7 +294,7 @@ pub use secret::LibSecretBackend;
 pub use secret::{
     CACHE_TTL_SECONDS, CancellationToken, CredentialResolver, CredentialStatus,
     CredentialVerificationManager, DialogPreFillData, GroupCreationResult, KEEPASS_ROOT_GROUP,
-    KdbxExporter, KeePassHierarchy, KeePassStatus, PassBackend, SecretBackend, SecretManager,
+    KeePassHierarchy, KeePassStatus, PassBackend, SecretBackend, SecretManager,
     VerifiedCredentials, parse_keepassxc_version,
 };
 pub use session::{LogConfig, LogContext, LogError, LogResult, SessionLogger, SessionType};

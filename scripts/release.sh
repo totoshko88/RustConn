@@ -277,6 +277,16 @@ else
     skipped "AppStream validation" "appstreamcli is not installed"
 fi
 
+# 4b2. Metainfo screenshots are pinned to this release's tag
+#      A URL on `main` changes under a published release whenever a picture is
+#      replaced; scripts/bump-version.sh rewrites them to /v<version>/.
+if grep -q "/rustconn/assets/screenshots/" "$METAINFO"; then
+    if grep "/rustconn/assets/screenshots/" "$METAINFO" | grep -qv "/RustConn/v${VERSION_RE}/"; then
+        fail "$METAINFO has screenshot URLs not pinned to v$VERSION (run scripts/bump-version.sh $VERSION --write)"
+    fi
+    ok "metainfo.xml screenshots are pinned to v$VERSION"
+fi
+
 # ──────────────────────────────────────────────────────────────────────────────
 # 4c. The release date agrees across every changelog format
 #     The header convention says the same date must appear in debian/changelog

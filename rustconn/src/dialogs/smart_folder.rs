@@ -126,6 +126,7 @@ impl SmartFolderDialog {
             .subtitle(i18n("Optional emoji"))
             .build();
         icon_row.set_activatable_widget(Some(&icon_entry));
+        icon_row.add_suffix(&super::icon_picker::button(&icon_entry));
         name_group.add(&icon_row);
 
         content.append(&name_group);

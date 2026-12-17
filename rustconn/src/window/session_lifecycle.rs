@@ -332,6 +332,8 @@ impl MainWindow {
         };
 
         let retention_days = config.retention_days;
+        let max_files = config.max_files;
+        let connection_name_for_pruning = connection_name.to_string();
         let path_template = config.path_template.clone();
         let managed_dir = parts.managed_dir;
 
@@ -351,6 +353,15 @@ impl MainWindow {
 
                 let mut logger = rustconn_core::session::SessionLogger::new(config, &context, None)
                     .map_err(|e| e.to_string())?;
+                // After the new file exists, so it counts toward the cap. Same
+                // confinement as above: only the managed directory.
+                if let Some(max_files) = max_files {
+                    rustconn_core::session::prune_excess_logs(
+                        &managed_dir,
+                        &connection_name_for_pruning,
+                        max_files,
+                    );
+                }
                 let header = format!(
                     "=== Session Log ===\nConnection: {}\nConnection ID: {}\nSession ID: {}\nStarted: {}\n",
                     connection_name_for_header,
@@ -1184,6 +1195,20 @@ impl MainWindow {
                 let host = conn.host.clone();
                 let port = conn.port;
                 drop(state_ref);
+
+                // The poll probes host:port over TCP. A connection with no
+                // address of its own (Kubernetes, a Zero Trust command, a
+                // serial port) has nothing to probe: the probe could only fail
+                // every time and the poll would end without a reconnect. The
+                // reconnect overlay stays for a manual reconnect.
+                if host.trim().is_empty() || port == 0 {
+                    tracing::debug!(
+                        %connection_id,
+                        "Skipping auto-reconnect poll: the connection has no host and port to probe"
+                    );
+                    sidebar_clone.decrement_session_count(&connection_id_str, session_id, is_failure);
+                    return;
+                }
 
                 let cancel = std::sync::Arc::new(
                     std::sync::atomic::AtomicBool::new(false),

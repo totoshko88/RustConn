@@ -44,6 +44,16 @@ impl SecretCliDetection {
     pub(crate) fn keyring_available(&self) -> bool {
         self.system_keyring_availability == rustconn_core::secret::BackendAvailability::Available
     }
+
+    /// Records that the vault was unlocked after this detection ran.
+    ///
+    /// The Status row at the top of the page is recomputed from this snapshot
+    /// whenever the selected backend changes, so an unlock that only updated the
+    /// Vault Status label left the two rows disagreeing, and the stale "Locked"
+    /// came back after switching backends and returning.
+    pub(super) fn mark_bitwarden_unlocked(&mut self) {
+        self.bitwarden_status = Some(BwVaultStatus::Unlocked.to_status_pair());
+    }
 }
 
 /// Whether the selected backend can actually store and read a password.
@@ -300,6 +310,18 @@ pub(crate) fn detect_secret_backends(pass_store_dir: Option<String>) -> SecretCl
         *guard = Some((std::time::Instant::now(), pass_store_dir, detection.clone()));
     }
     detection
+}
+
+/// Records an unlock in the cached detection, so that the next
+/// [`detect_secret_backends`] (the main window's banner re-check, or reopening
+/// Settings) does not serve the "Locked" verdict taken before it, for up to
+/// [`DETECTION_CACHE_TTL`].
+pub(crate) fn note_bitwarden_unlocked() {
+    if let Ok(mut guard) = DETECTION_CACHE.lock()
+        && let Some((_, _, cached)) = guard.as_mut()
+    {
+        cached.mark_bitwarden_unlocked();
+    }
 }
 
 /// Probes every backend in parallel scoped threads.
@@ -1065,6 +1087,31 @@ mod keyring_choice_tests {
         assert!(keyring_probe(BackendAvailability::Available).keyring_available());
         assert!(!keyring_probe(BackendAvailability::ServiceUnavailable).keyring_available());
         assert!(!keyring_probe(BackendAvailability::ClientMissing).keyring_available());
+    }
+
+    /// After an unlock the snapshot says Ready, so the Status row and the Vault
+    /// Status row agree and stay that way when the page re-renders.
+    #[test]
+    fn an_unlock_turns_the_bitwarden_verdict_ready() {
+        use super::{BackendReadiness, BwVaultStatus, LocalBackendState, backend_readiness};
+        use rustconn_core::config::SecretBackendType;
+        let local = LocalBackendState {
+            kdbx_enabled: false,
+            kdbx_path: None,
+            portable_passphrase_entered: false,
+        };
+        let mut detection = keyring_probe(BackendAvailability::Available);
+        detection.bitwarden_installed = true;
+        detection.bitwarden_status = Some(BwVaultStatus::Locked.to_status_pair());
+        assert!(matches!(
+            backend_readiness(Some(&detection), SecretBackendType::Bitwarden, &local),
+            BackendReadiness::NeedsAction(_)
+        ));
+        detection.mark_bitwarden_unlocked();
+        assert!(matches!(
+            backend_readiness(Some(&detection), SecretBackendType::Bitwarden, &local),
+            BackendReadiness::Ready(_)
+        ));
     }
 }
 

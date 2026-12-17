@@ -42,6 +42,22 @@ impl MainWindow {
                     };
                     StartupAction::Connection(id)
                 }
+                LaunchRequest::QuickConnect => {
+                    edit_dialogs::show_quick_connect_dialog_with_state(
+                        self.window.upcast_ref(),
+                        self.terminal_notebook.clone(),
+                        self.split_view.clone(),
+                        Rc::clone(&self.sidebar),
+                        Some(&self.state),
+                        self.quick_connect_history.clone(),
+                        None,
+                    );
+                    continue;
+                }
+                LaunchRequest::Minimize => {
+                    self.window.minimize();
+                    continue;
+                }
                 LaunchRequest::RdpFile(path) => StartupAction::RdpFile(path),
                 LaunchRequest::VvFile(path) => StartupAction::VvFile(path),
                 LaunchRequest::Link(link) => {

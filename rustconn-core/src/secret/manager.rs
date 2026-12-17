@@ -10,7 +10,7 @@ use secrecy::SecretString;
 use tokio::sync::RwLock;
 use uuid::Uuid;
 
-use super::backend::{BackendAvailability, LookupIdentity, SecretBackend};
+use super::backend::{LookupIdentity, SecretBackend};
 use crate::error::{SecretError, SecretResult};
 use crate::models::Credentials;
 
@@ -210,18 +210,6 @@ impl SecretManager {
     #[must_use]
     pub fn empty() -> Self {
         Self::new(Vec::new())
-    }
-
-    /// Enables or disables credential caching
-    pub const fn set_cache_enabled(&mut self, enabled: bool) {
-        self.cache_enabled = enabled;
-    }
-
-    /// Adds a backend to the manager
-    ///
-    /// The backend is added at the end of the priority list.
-    pub fn add_backend(&mut self, backend: Arc<dyn SecretBackend>) {
-        self.backends.push(backend);
     }
 
     /// Builds a `SecretManager` with backends configured from settings
@@ -769,23 +757,6 @@ impl SecretManager {
         }
         false
     }
-
-    /// Reports the fine-grained availability of the primary (preferred) backend.
-    ///
-    /// Unlike [`Self::is_available`], which reports whether *any* backend can
-    /// store secrets, this inspects only the highest-priority backend so the
-    /// UI can surface why the user's chosen backend cannot work — for example
-    /// distinguishing a missing client from an unresponsive Secret Service
-    /// (issue #201).
-    ///
-    /// Returns [`BackendAvailability::ClientMissing`] when no backends are
-    /// registered.
-    pub async fn primary_availability(&self) -> BackendAvailability {
-        match self.backends.first() {
-            Some(backend) => backend.availability().await,
-            None => BackendAvailability::ClientMissing,
-        }
-    }
 }
 
 impl Default for SecretManager {
@@ -880,26 +851,6 @@ impl SecretManager {
         result
     }
 
-    /// Delete credentials for multiple connections
-    ///
-    /// # Arguments
-    /// * `connection_ids` - List of connection IDs to delete credentials for
-    ///
-    /// # Returns
-    /// Result with success/failure counts
-    pub async fn delete_bulk(&self, connection_ids: &[Uuid]) -> BulkOperationResult {
-        let mut result = BulkOperationResult::new();
-
-        for id in connection_ids {
-            match self.delete(&id.to_string()).await {
-                Ok(()) => result.record_success(),
-                Err(e) => result.record_failure(*id, e.to_string()),
-            }
-        }
-
-        result
-    }
-
     /// Update credentials for multiple connections with the same update
     ///
     /// This is useful for updating username/password across a group of connections.
@@ -937,96 +888,6 @@ impl SecretManager {
             match self.store(&id_str, &updated).await {
                 Ok(()) => result.record_success(),
                 Err(e) => result.record_failure(*id, format!("Failed to store: {e}")),
-            }
-        }
-
-        result
-    }
-
-    /// Update credentials for all connections in a group
-    ///
-    /// # Arguments
-    /// * `group_connection_ids` - List of connection IDs in the group
-    /// * `update` - The credential update to apply
-    ///
-    /// # Returns
-    /// Result with success/failure counts
-    pub async fn update_credentials_for_group(
-        &self,
-        group_connection_ids: &[Uuid],
-        update: &CredentialUpdate,
-    ) -> BulkOperationResult {
-        self.update_bulk(group_connection_ids, update).await
-    }
-
-    /// Retrieve credentials for multiple connections
-    ///
-    /// # Arguments
-    /// * `connection_ids` - List of connection IDs to retrieve
-    ///
-    /// # Returns
-    /// Map of connection IDs to credentials (only includes found credentials)
-    pub async fn retrieve_bulk(&self, connection_ids: &[Uuid]) -> HashMap<Uuid, Credentials> {
-        let mut result = HashMap::new();
-
-        for id in connection_ids {
-            if let Ok(Some(creds)) = self.retrieve(&id.to_string()).await {
-                result.insert(*id, creds);
-            }
-        }
-
-        result
-    }
-
-    /// Copy credentials from one connection to others
-    ///
-    /// # Arguments
-    /// * `source_id` - Connection ID to copy credentials from
-    /// * `target_ids` - Connection IDs to copy credentials to
-    ///
-    /// # Returns
-    /// Result with success/failure counts
-    ///
-    /// # Errors
-    /// Returns error if source credentials cannot be retrieved
-    pub async fn copy_credentials(
-        &self,
-        source_id: Uuid,
-        target_ids: &[Uuid],
-    ) -> SecretResult<BulkOperationResult> {
-        // Retrieve source credentials
-        let source_creds = self
-            .retrieve(&source_id.to_string())
-            .await?
-            .ok_or_else(|| {
-                SecretError::RetrieveFailed(format!("Source credentials not found: {source_id}"))
-            })?;
-
-        let mut result = BulkOperationResult::new();
-
-        for target_id in target_ids {
-            match self.store(&target_id.to_string(), &source_creds).await {
-                Ok(()) => result.record_success(),
-                Err(e) => result.record_failure(*target_id, e.to_string()),
-            }
-        }
-
-        Ok(result)
-    }
-
-    /// Check which connections have stored credentials
-    ///
-    /// # Arguments
-    /// * `connection_ids` - List of connection IDs to check
-    ///
-    /// # Returns
-    /// List of connection IDs that have stored credentials
-    pub async fn connections_with_credentials(&self, connection_ids: &[Uuid]) -> Vec<Uuid> {
-        let mut result = Vec::new();
-
-        for id in connection_ids {
-            if let Ok(Some(_)) = self.retrieve(&id.to_string()).await {
-                result.push(*id);
             }
         }
 

@@ -133,7 +133,7 @@ static UNREADABLE_CUSTOM_THEMES: Mutex<Option<PathBuf>> = Mutex::new(None);
 
 /// Returns the path to the custom themes JSON file.
 fn custom_themes_path() -> Option<PathBuf> {
-    dirs::config_dir().map(|d| d.join("rustconn").join("custom_themes.json"))
+    crate::config::rustconn_config_dir().map(|d| d.join("custom_themes.json"))
 }
 
 /// Loads custom themes from disk. Returns empty vec on any error.

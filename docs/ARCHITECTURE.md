@@ -1,6 +1,6 @@
 # RustConn Architecture Guide
 
-**Version 0.27.11** | Last updated: December 2026
+**Version 0.28.0** | Last updated: December 2026
 
 This document describes the internal architecture of RustConn for contributors and maintainers.
 
@@ -839,7 +839,7 @@ pub trait SecretBackend: Send + Sync {
 **Implementations:**
 - `LibSecretBackend`: Secret Service via `oo7` when `system-keyring` is enabled on non-macOS
 - `MacOsKeychainBackend`: macOS Keychain when `system-keyring` is enabled on macOS
-- `KeePassStatus` (`status.rs`), `KdbxExporter` + `kdbx_keyring`: KeePassXC/KeePass via direct `.kdbx` file access. `KdbxBackend` wraps the `KeePassStatus` functions as a `SecretBackend`; the GUI and CLI still call `KeePassStatus` directly
+- `KeePassStatus` (`status.rs`) + `kdbx_keyring`: KeePassXC/KeePass via direct `.kdbx` file access. `KdbxBackend` wraps the `KeePassStatus` functions as a `SecretBackend`; the GUI and CLI still call `KeePassStatus` directly
 - `EncryptedFileBackend`: machine-bound AES-256-GCM file (`credentials.enc` in the data directory), no keyring needed
 - `PortableEncryptedFileBackend`: passphrase-keyed file that can move between machines (below)
 - `BitwardenBackend`: Bitwarden via CLI
@@ -1566,7 +1566,6 @@ rustconn-core/src/
 │   ├── hierarchy.rs       # KeePass hierarchical paths
 │   ├── keyring.rs         # Shared system keyring helpers (oo7 Secret Service, or macOS Keychain)
 │   ├── libsecret.rs       # Secret Service backend (GNOME Keyring, KWallet) via oo7
-│   ├── kdbx.rs            # KDBX export (KdbxExporter)
 │   ├── kdbx_keyring.rs    # KDBX database keyring helpers
 │   ├── bitwarden.rs       # Bitwarden backend (with keyring storage)
 │   ├── onepassword.rs     # 1Password backend (with keyring storage)

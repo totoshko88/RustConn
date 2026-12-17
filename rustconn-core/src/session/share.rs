@@ -297,12 +297,6 @@ impl ShareServer {
         )
     }
 
-    /// Returns the viewer URL for the bind address (loopback by default).
-    #[must_use]
-    pub fn local_url(&self) -> String {
-        self.local_url_for(self.bind.ip())
-    }
-
     /// Stops accepting connections and waits for the accept loop to exit.
     pub async fn stop(self) {
         let _ = self.shutdown_tx.send(true);

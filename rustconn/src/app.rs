@@ -472,9 +472,18 @@ pub fn create_application() -> adw::Application {
     // before it runs, ever worked (issue #64). With no options registered and
     // this flag, GLib leaves the arguments alone and a second launch forwards
     // its command line to the running instance instead of only activating it.
+    //
+    // A launch on its own configuration directory (`--config-dir`,
+    // `RUSTCONN_CONFIG_DIR`) is another instance: forwarding it to the one
+    // running on the default directory would open the wrong connections.
+    let mut flags =
+        gio::ApplicationFlags::HANDLES_COMMAND_LINE | gio::ApplicationFlags::HANDLES_OPEN;
+    if rustconn_core::config::config_dir_override().is_some() {
+        flags |= gio::ApplicationFlags::NON_UNIQUE;
+    }
     let app = adw::Application::builder()
         .application_id(APP_ID)
-        .flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE | gio::ApplicationFlags::HANDLES_OPEN)
+        .flags(flags)
         .build();
 
     // Create shared tray manager (will be initialized in build_ui)
@@ -483,6 +492,7 @@ pub fn create_application() -> adw::Application {
     app.connect_activate(move |app| {
         build_ui(app, tray_manager.clone());
     });
+    crate::spin_scroll::install();
     app.connect_command_line(handle_command_line);
     app.connect_open(handle_open);
 
@@ -2019,6 +2029,9 @@ fn load_css_styles() {
     if !crate::utils::add_css_provider(&provider, gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION) {
         tracing::warn!("Failed to add CSS provider - no display available");
     }
+    if crate::renderer::software_renderer_active() {
+        crate::cairo_css::install();
+    }
     follow_reduced_motion();
 }
 
@@ -2592,6 +2605,21 @@ Serial, Kubernetes, and Zero Trust connections from a single application.",
         gtk4::License::MitX11,
         None,
     );
+    // CC BY 4.0 asks for credit where the icons are used; the binary embeds
+    // them, so the About dialog is where a user sees it.
+    if crate::fontawesome::available() {
+        about.add_legal_section(
+            "Font Awesome Free (brand icons)",
+            Some("© Fonticons, Inc."),
+            gtk4::License::Custom,
+            Some(
+                "Font Awesome Free icons are licensed under CC BY 4.0: \
+                 https://creativecommons.org/licenses/by/4.0/\n\n\
+                 Brand icons are trademarks of their respective owners and \
+                 identify the systems and services they name.",
+            ),
+        );
+    }
     // OpenH264: not bundled — fetched on demand from Cisco at the user's
     // request (Settings → Connection → Media Codecs). The exact attribution and
     // the patent note are required by Cisco's binary licence.

@@ -241,27 +241,6 @@ impl DialogPreFillData {
         }
     }
 
-    /// Creates pre-fill data from verified credentials
-    ///
-    /// This is used when credentials have been resolved but the dialog
-    /// still needs to be shown (e.g., credentials not verified or no password).
-    ///
-    /// # Arguments
-    /// * `verified_creds` - The resolved credentials with verification status
-    /// * `connection_name` - Name of the connection for dialog title
-    #[must_use]
-    pub fn from_verified_credentials(
-        verified_creds: &VerifiedCredentials,
-        connection_name: String,
-    ) -> Self {
-        Self {
-            username: verified_creds.username.clone(),
-            domain: verified_creds.domain.clone(),
-            connection_name: Some(connection_name),
-            show_migrate_button: false,
-        }
-    }
-
     /// Sets whether to show the migration button
     #[must_use]
     pub const fn with_migrate_button(mut self, show: bool) -> Self {
