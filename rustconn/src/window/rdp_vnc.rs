@@ -988,6 +988,7 @@ fn start_embedded_rdp_session(
     // This ensures we get the actual widget size for RDP resolution
     let widget_for_connect = embedded_widget.clone();
     let sidebar_for_connect = sidebar.clone();
+    let notebook_for_connect = notebook.clone();
     let conn_name_owned = conn_name.to_string();
 
     // A connection can opt out of the floating toolbar entirely (issue #260).
@@ -1038,6 +1039,8 @@ fn start_embedded_rdp_session(
         if let Err(e) = widget_for_connect.connect(&final_config) {
             tracing::error!(%e, connection = %conn_name_owned, "RDP connection failed");
             sidebar_for_connect.update_connection_status(&connection_id.to_string(), "failed");
+            // The tab stays: mark it failed, as every ended session is.
+            notebook_for_connect.mark_tab_disconnected(session_id);
         } else {
             sidebar_for_connect.update_connection_status(&connection_id.to_string(), "connecting");
         }
@@ -1746,6 +1749,10 @@ pub(super) fn wire_vnc_session_state(
             SessionState::Error(_) if !was_ever_connected.get() => {
                 crate::state::forget_cached_credentials(&state, connection_id);
                 sidebar.update_connection_status(&id, "failed");
+                // The tab stays and shows the error: a failed session, marked
+                // as every ended one is, so it carries the offline mark and
+                // Ctrl+D closes it.
+                notebook.mark_tab_disconnected(session_id);
                 return;
             }
             SessionState::Error(_) => true,
@@ -1896,6 +1903,8 @@ fn finish_vnc_session(
         ) {
             tracing::error!(%e, connection = %conn_name, "Failed to connect VNC session");
             sidebar.update_connection_status(&connection_id.to_string(), "failed");
+            // The tab stays: mark it failed, as every ended session is.
+            notebook.mark_tab_disconnected(session_id);
         } else {
             sidebar.update_connection_status(&connection_id.to_string(), "connecting");
         }

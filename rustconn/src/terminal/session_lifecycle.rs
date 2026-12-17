@@ -6,8 +6,8 @@
 
 use super::*;
 
-/// Name of the key controller that gives R, Q, Ctrl+D and Enter a meaning on
-/// an ended session.
+/// Name of the key controller that gives R, Q and Enter a meaning on an ended
+/// session. Ctrl+D is [`super::ctrl_d_close`]'s, for every kind of tab.
 const ENDED_SESSION_KEYS: &str = "ended-session-keys";
 
 /// Widget name of the reconnect banner's key hint label.
@@ -30,10 +30,6 @@ enum EndedSessionKey {
     Reconnect,
     /// Q: close the session.
     Close,
-    /// D with Ctrl and no other modifier: close the session, as Q does. A
-    /// shell takes Ctrl+D as end of input, so it is the key reached for to
-    /// close a terminal, and pressed again closes the next ended tab.
-    CtrlD,
     /// Return, keypad Enter.
     Enter,
     /// A modifier on its own (Shift before R, say): neither an action nor
@@ -69,30 +65,6 @@ impl EndedSessionKey {
             _ => Self::Other,
         }
     }
-
-    /// Classifies a key press: as [`Self::from_keyval`], except that D with
-    /// Ctrl as its only modifier is [`Self::CtrlD`].
-    fn from_press(keyval: gtk4::gdk::Key, modifiers: gtk4::gdk::ModifierType) -> Self {
-        if keyval.to_lower() == gtk4::gdk::Key::d && is_ctrl_only(modifiers) {
-            Self::CtrlD
-        } else {
-            Self::from_keyval(keyval)
-        }
-    }
-}
-
-/// Whether Ctrl is held with no Shift, Alt, Super, Hyper or Meta. Caps Lock
-/// and Num Lock do not count.
-fn is_ctrl_only(modifiers: gtk4::gdk::ModifierType) -> bool {
-    use gtk4::gdk::ModifierType;
-    modifiers.intersection(
-        ModifierType::CONTROL_MASK
-            | ModifierType::SHIFT_MASK
-            | ModifierType::ALT_MASK
-            | ModifierType::SUPER_MASK
-            | ModifierType::HYPER_MASK
-            | ModifierType::META_MASK,
-    ) == ModifierType::CONTROL_MASK
 }
 
 /// Whether a modifier that makes a key a shortcut is held (Ctrl, Alt, Super,
@@ -120,30 +92,6 @@ enum EnterState {
     Armed,
 }
 
-/// Whether a Ctrl+D press may close an ended session yet.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum CtrlDState {
-    /// No key released and no other key pressed since the banner came up: the
-    /// Ctrl+D that ended the shell may still be down, and its key repeat must
-    /// not close the tab.
-    Held,
-    /// A key was released, or another key pressed, since the banner came up:
-    /// the next Ctrl+D is a fresh press.
-    Armed,
-}
-
-impl CtrlDState {
-    /// The state after a key event. Any release, or a press of a key other
-    /// than Ctrl+D (Ctrl itself included), makes the next Ctrl+D a fresh one.
-    fn after(self, key: EndedSessionKey, released: bool) -> Self {
-        if released || key != EndedSessionKey::CtrlD {
-            Self::Armed
-        } else {
-            self
-        }
-    }
-}
-
 /// What the ended-session key controller does with a key press.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum EndedSessionKeyAction {
@@ -157,8 +105,7 @@ enum EndedSessionKeyAction {
     Close,
     /// First Enter: highlight the suggested button and say what Enter does next.
     Arm,
-    /// The key repeat of the first Enter, or of a Ctrl+D held down since
-    /// before the banner: swallow it, change nothing.
+    /// The key repeat of the first Enter: swallow it, change nothing.
     Hold,
     /// Second Enter: click the suggested button.
     RunSuggested,
@@ -191,22 +138,19 @@ impl EndedSessionKeyAction {
 ///
 /// `banner_shown` is whether the session is disconnected and its reconnect
 /// banner is up; the keys mean nothing otherwise, so a live session never
-/// loses a keystroke, and Ctrl+D still reaches its shell as end of input.
-/// Kept free of GTK so it can be tested without a display.
+/// loses a keystroke. Kept free of GTK so it can be tested without a display.
 fn ended_session_key_action(
     key: EndedSessionKey,
     shortcut_modifier: bool,
     banner_shown: bool,
     enter: EnterState,
-    ctrl_d: CtrlDState,
 ) -> EndedSessionKeyAction {
     use EndedSessionKeyAction as Action;
     let pending = enter != EnterState::Idle;
     if !banner_shown || key == EndedSessionKey::Modifier {
         return Action::Pass;
     }
-    // Ctrl+D is the one shortcut the banner takes.
-    if shortcut_modifier && key != EndedSessionKey::CtrlD {
+    if shortcut_modifier {
         return if pending {
             Action::Disarm
         } else {
@@ -216,10 +160,6 @@ fn ended_session_key_action(
     match key {
         EndedSessionKey::Reconnect => Action::Reconnect,
         EndedSessionKey::Close => Action::Close,
-        EndedSessionKey::CtrlD => match ctrl_d {
-            CtrlDState::Held => Action::Hold,
-            CtrlDState::Armed => Action::Close,
-        },
         EndedSessionKey::Enter => match enter {
             EnterState::Idle => Action::Arm,
             EnterState::Held => Action::Hold,
@@ -235,8 +175,7 @@ fn ended_session_key_action(
     }
 }
 
-/// Whether R, Q, Ctrl+D, Enter and the terminal menu's Reconnect act on a
-/// session.
+/// Whether R, Q, Enter and the terminal menu's Reconnect act on a session.
 ///
 /// They do only while the session is `disconnected` and `marked` as having a
 /// reconnect banner. The mark is cleared while a cloud login runs in the
@@ -318,30 +257,18 @@ impl EndedSessionKeyActions {
         }
     }
 
-    /// Closes the session through the close path of the place it is shown in.
-    ///
-    /// A pane of a split has no tab of its own: `win.close-pane` ends it and
-    /// tidies the layout, but closes the split's *focused* pane, so that pane
-    /// is made the focused one first. Everywhere else `win.close-tab` resolves
-    /// to the action of the window the terminal sits in: the main window's
-    /// closes its selected tab, which is the one holding the focused terminal;
-    /// a detached window's ends its own session; a cluster window's closes its
-    /// selected tab, again the one holding the focused terminal.
+    /// Closes the session through the close path of the place it is shown in
+    /// ([`super::ctrl_d_close::close_where_shown`], which Ctrl+D uses too).
     fn close(&self) {
-        let focuser = self.split_pane_focuser.borrow().as_ref().map(Rc::clone);
-        let in_split = focuser.is_some_and(|focus| focus(self.session_id));
-        let action = if in_split {
-            "win.close-pane"
-        } else {
-            "win.close-tab"
-        };
-        tracing::info!(session_id = %self.session_id, action, "ended session: close requested with Q or Ctrl+D");
+        tracing::info!(session_id = %self.session_id, "ended session: close requested with Q");
         let Some(terminal) = self.terminal.upgrade() else {
             return;
         };
-        if let Err(error) = terminal.activate_action(action, None) {
-            tracing::warn!(session_id = %self.session_id, action, %error, "could not close the ended session");
-        }
+        super::ctrl_d_close::close_where_shown(
+            terminal.upcast_ref(),
+            Some(self.session_id),
+            &self.split_pane_focuser,
+        );
     }
 
     /// Clicks the banner's suggested button: what the banner itself offers as
@@ -693,8 +620,27 @@ impl TerminalNotebook {
     /// marked instead: the reconnect banner only covers protocols that can
     /// reconnect in place, which leaves an embedded RDP/VNC session with no
     /// signal at all otherwise (issue #236).
+    ///
+    /// Every end or failure of a session comes through here, so this is also
+    /// where Ctrl+D starts closing its tab (held until D is released or
+    /// 700 ms pass, see [`super::ctrl_d_close`]) and where a tab out of sight
+    /// asks for a look.
     pub fn mark_tab_disconnected(&self, session_id: Uuid) {
         self.disconnected_sessions.borrow_mut().insert(session_id);
+        // The Ctrl+D that ended the session may still be held down.
+        self.ctrl_d_guard
+            .set(super::ctrl_d_close::CtrlDGuard::held(Instant::now()));
+        // `needs-attention` shows a line under the tab, a highlighted tab-bar
+        // edge while the tab is scrolled out of view and a dot in Tab
+        // Overview. Selecting the tab clears it (`acknowledge_tab`), a
+        // reconnect does not. A split guest or a detached session has no
+        // page here and shows its own indicator.
+        let page = self.sessions.borrow().get(&session_id).cloned();
+        if let Some(page) = page
+            && !page.is_selected()
+        {
+            page.set_needs_attention(true);
+        }
         // Nothing is connected any more: closing this tab asks nothing.
         self.clear_session_established(session_id);
         // The attempt, if any, is over: no spinner on a dead session's tab.
@@ -898,14 +844,12 @@ impl TerminalNotebook {
         );
     }
 
-    /// Gives R, Q, Ctrl+D and Enter a meaning on a session whose connection has
-    /// ended.
+    /// Gives R, Q and Enter a meaning on a session whose connection has ended.
     ///
     /// A terminal whose child has exited takes no input, so the keys are free:
-    /// R does what the banner's Reconnect button does, Q or Ctrl+D closes the
-    /// tab, the split pane or the window tab the session is shown in (Ctrl+D
-    /// only once a key was let go since the banner came up, so a Ctrl+D held
-    /// through the shell's exit does not close it), and Enter pressed
+    /// R does what the banner's Reconnect button does, Q closes the tab, the
+    /// split pane or the window tab the session is shown in (Ctrl+D does too,
+    /// on every kind of tab: [`super::ctrl_d_close`]), and Enter pressed
     /// twice clicks the banner's suggested button — Reconnect, or "Log In to
     /// …" once [`Self::offer_cloud_login`] has moved the suggestion there. The
     /// first Enter only highlights that button and says what the second will
@@ -920,8 +864,7 @@ impl TerminalNotebook {
     ///
     /// Keys are read through [`crate::utils::latin_keyval`], so they work under
     /// a non-Latin layout, and only without Ctrl, Alt or Super, so no shortcut
-    /// is shadowed; Ctrl+D, which has no meaning outside the sidebar, is the
-    /// exception. A handled key is stopped in the capture phase, before VTE
+    /// is shadowed. A handled key is stopped in the capture phase, before VTE
     /// sees it, so it is never committed and never reaches a broadcast.
     fn install_ended_session_keys(&self, session_id: Uuid, connection_id: Uuid, banner: &GtkBox) {
         let Some(terminal) = self.terminals.borrow().get(&session_id).cloned() else {
@@ -936,7 +879,6 @@ impl TerminalNotebook {
 
         // Per banner: a new banner gets a new controller and a fresh state.
         let enter = Rc::new(std::cell::Cell::new(EnterState::Idle));
-        let ctrl_d = Rc::new(std::cell::Cell::new(CtrlDState::Held));
 
         let actions = EndedSessionKeyActions {
             session_id,
@@ -959,40 +901,34 @@ impl TerminalNotebook {
         };
 
         let enter_pressed = Rc::clone(&enter);
-        let ctrl_d_pressed = Rc::clone(&ctrl_d);
         controller.connect_key_pressed(move |_, keyval, keycode, modifiers| {
-            let key =
-                EndedSessionKey::from_press(crate::utils::latin_keyval(keyval, keycode), modifiers);
+            let key = EndedSessionKey::from_keyval(crate::utils::latin_keyval(keyval, keycode));
             let action = ended_session_key_action(
                 key,
                 has_shortcut_modifier(modifiers),
                 banner_shown(),
                 enter_pressed.get(),
-                ctrl_d_pressed.get(),
             );
             if let Some(next) = action.next_enter_state() {
                 enter_pressed.set(next);
             }
-            ctrl_d_pressed.set(ctrl_d_pressed.get().after(key, false));
             actions.run(action);
             action.propagation()
         });
 
         // The second Enter counts only after the first was let go, so holding
-        // Enter down (key repeat) never runs the action on its own. Likewise
-        // Ctrl+D counts only after some key was let go.
+        // Enter down (key repeat) never runs the action on its own.
         let enter_released = Rc::clone(&enter);
         controller.connect_key_released(move |_, keyval, keycode, _| {
             let key = EndedSessionKey::from_keyval(crate::utils::latin_keyval(keyval, keycode));
             if key == EndedSessionKey::Enter && enter_released.get() == EnterState::Held {
                 enter_released.set(EnterState::Armed);
             }
-            ctrl_d.set(ctrl_d.get().after(key, true));
         });
         terminal.add_controller(controller);
     }
 
-    /// Takes the R / Q / Ctrl+D / Enter controller off a terminal, if it has
+    /// Takes the R / Q / Enter controller off a terminal, if it has
     /// one.
     fn remove_ended_session_keys(terminal: &Terminal) {
         let controllers = terminal.observe_controllers();
@@ -1477,19 +1413,14 @@ impl TerminalNotebook {
 #[cfg(test)]
 mod tests {
     use super::{
-        BannerReconcile, CtrlDState, EndedSessionKey as Key, EndedSessionKeyAction as Action,
-        EnterState, ended_session_actions_available, ended_session_key_action,
-        has_shortcut_modifier, is_ctrl_only, reconnect_banner_reconcile, session_has_home,
+        BannerReconcile, EndedSessionKey as Key, EndedSessionKeyAction as Action, EnterState,
+        ended_session_actions_available, ended_session_key_action, has_shortcut_modifier,
+        reconnect_banner_reconcile, session_has_home,
     };
     use gtk4::gdk;
 
     fn decide(key: Key, enter: EnterState) -> Action {
-        ended_session_key_action(key, false, true, enter, CtrlDState::Armed)
-    }
-
-    /// A Ctrl+D press: the shortcut modifier is held.
-    fn decide_ctrl_d(banner_shown: bool, enter: EnterState, ctrl_d: CtrlDState) -> Action {
-        ended_session_key_action(Key::CtrlD, true, banner_shown, enter, ctrl_d)
+        ended_session_key_action(key, false, true, enter)
     }
 
     // Only a marked, disconnected session offers the ended-session actions;
@@ -1579,18 +1510,18 @@ mod tests {
         assert_eq!(decide(Key::Other, EnterState::Idle), Action::Pass);
     }
 
-    // With Ctrl, Alt or Super held a key is a shortcut and is never taken; it
-    // still cancels a pending Enter.
+    // With Ctrl, Alt or Super held a key is a shortcut and is never taken (Ctrl+D
+    // included: `ctrl_d_close` owns it); it still cancels a pending Enter.
     #[test]
     fn shortcuts_pass_through() {
-        for key in [Key::Reconnect, Key::Close, Key::Enter] {
+        for key in [Key::Reconnect, Key::Close, Key::Enter, Key::Other] {
             assert_eq!(
-                ended_session_key_action(key, true, true, EnterState::Idle, CtrlDState::Armed),
+                ended_session_key_action(key, true, true, EnterState::Idle),
                 Action::Pass
             );
         }
         assert_eq!(
-            ended_session_key_action(Key::Enter, true, true, EnterState::Armed, CtrlDState::Armed),
+            ended_session_key_action(Key::Enter, true, true, EnterState::Armed),
             Action::Disarm
         );
         assert!(has_shortcut_modifier(gdk::ModifierType::CONTROL_MASK));
@@ -1599,78 +1530,12 @@ mod tests {
         assert!(!has_shortcut_modifier(gdk::ModifierType::SHIFT_MASK));
     }
 
-    // Ctrl+D closes like Q, whatever Enter was doing.
-    #[test]
-    fn ctrl_d_closes() {
-        for enter in [EnterState::Idle, EnterState::Held, EnterState::Armed] {
-            assert_eq!(decide_ctrl_d(true, enter, CtrlDState::Armed), Action::Close);
-        }
-        assert_eq!(Action::Close.next_enter_state(), Some(EnterState::Idle));
-    }
-
-    // Only Ctrl alone makes D close: with Shift, Alt, Super or Meta as well it
-    // is another shortcut and passes through; plain D is an ordinary key.
-    #[test]
-    fn ctrl_d_with_another_modifier_is_not_taken() {
-        use gdk::ModifierType as M;
-        let ctrl_d = |modifiers| Key::from_press(gdk::Key::d, modifiers);
-        assert_eq!(ctrl_d(M::CONTROL_MASK), Key::CtrlD);
-        assert_eq!(ctrl_d(M::CONTROL_MASK | M::LOCK_MASK), Key::CtrlD);
-        assert_eq!(Key::from_press(gdk::Key::D, M::CONTROL_MASK), Key::CtrlD);
-        for extra in [M::SHIFT_MASK, M::ALT_MASK, M::SUPER_MASK, M::META_MASK] {
-            assert!(!is_ctrl_only(M::CONTROL_MASK | extra));
-            let key = ctrl_d(M::CONTROL_MASK | extra);
-            assert_eq!(key, Key::Other);
-            assert_eq!(
-                ended_session_key_action(key, true, true, EnterState::Idle, CtrlDState::Armed),
-                Action::Pass
-            );
-        }
-        assert_eq!(ctrl_d(M::empty()), Key::Other);
-        assert_eq!(
-            Key::from_press(gdk::Key::q, M::CONTROL_MASK),
-            Key::Close,
-            "Ctrl+Q stays a shortcut, classified as Q and passed on"
-        );
-    }
-
-    // A Ctrl+D held down while the shell exits keeps repeating once the banner
-    // is up: the repeat is swallowed, and only a press after some key was let
-    // go closes the tab.
-    #[test]
-    fn a_held_ctrl_d_does_not_close() {
-        let held = CtrlDState::Held;
-        assert_eq!(decide_ctrl_d(true, EnterState::Idle, held), Action::Hold);
-        assert_eq!(Action::Hold.propagation(), gtk4::glib::Propagation::Stop);
-        // Its own repeats leave it held.
-        assert_eq!(held.after(Key::CtrlD, false), CtrlDState::Held);
-        // Letting go of D (or Ctrl), or pressing anything else, arms it.
-        assert_eq!(held.after(Key::Other, true), CtrlDState::Armed);
-        assert_eq!(held.after(Key::Modifier, true), CtrlDState::Armed);
-        assert_eq!(held.after(Key::Modifier, false), CtrlDState::Armed);
-        assert_eq!(held.after(Key::Other, false), CtrlDState::Armed);
-        assert_eq!(
-            decide_ctrl_d(true, EnterState::Idle, CtrlDState::Armed),
-            Action::Close
-        );
-    }
-
-    // On a live session Ctrl+D goes to the shell as end of input.
-    #[test]
-    fn a_live_session_keeps_ctrl_d() {
-        for ctrl_d in [CtrlDState::Held, CtrlDState::Armed] {
-            let action = decide_ctrl_d(false, EnterState::Idle, ctrl_d);
-            assert_eq!(action, Action::Pass);
-            assert_eq!(action.propagation(), gtk4::glib::Propagation::Proceed);
-        }
-    }
-
     // Without a banner (a live session) no key is ever taken.
     #[test]
     fn a_live_session_keeps_every_key() {
         for key in [Key::Reconnect, Key::Close, Key::Enter, Key::Other] {
             for enter in [EnterState::Idle, EnterState::Armed] {
-                let action = ended_session_key_action(key, false, false, enter, CtrlDState::Armed);
+                let action = ended_session_key_action(key, false, false, enter);
                 assert_eq!(action, Action::Pass);
                 assert_eq!(action.propagation(), gtk4::glib::Propagation::Proceed);
             }

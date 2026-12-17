@@ -711,7 +711,12 @@ fn start_quick_rdp(
         crate::embedded_rdp::RdpConnectionState::Connected => {
             notebook_for_state.mark_tab_connected(session_id);
         }
-        _ => {}
+        // A quick connection keeps its tab when it fails: mark it, as an
+        // ended one is.
+        crate::embedded_rdp::RdpConnectionState::Error => {
+            notebook_for_state.mark_tab_disconnected(session_id);
+        }
+        crate::embedded_rdp::RdpConnectionState::Connecting => {}
     });
 
     // Connect reconnect callback
@@ -723,9 +728,10 @@ fn start_quick_rdp(
     });
 
     // Start connection
-    if let Err(e) = embedded_widget.connect(&embedded_config) {
+    let connect_failed = embedded_widget.connect(&embedded_config).is_err_and(|e| {
         tracing::error!("RDP connection failed for '{}': {}", params.host, e);
-    }
+        true
+    });
 
     notebook.add_embedded_rdp_tab(
         session_id,
@@ -733,6 +739,10 @@ fn start_quick_rdp(
         &format!("Quick: {}", params.host),
         embedded_widget,
     );
+    if connect_failed {
+        // The tab stays: mark it failed, as every ended session is.
+        notebook.mark_tab_disconnected(session_id);
+    }
 
     // Show notebook for RDP session
     split_view.widget().set_visible(false);
@@ -774,6 +784,10 @@ fn start_quick_vnc(
                 );
             } else if vnc_state == crate::session::SessionState::Connected {
                 notebook_for_state.mark_tab_connected(session_id);
+            } else if matches!(vnc_state, crate::session::SessionState::Error(_)) {
+                // A quick connection keeps its tab when it fails: mark it, as
+                // an ended one is.
+                notebook_for_state.mark_tab_disconnected(session_id);
             }
         });
 
@@ -797,6 +811,8 @@ fn start_quick_vnc(
             &vnc_config,
         ) {
             tracing::error!("Failed to connect VNC session '{}': {}", params.host, e);
+            // The tab stays: mark it failed, as every ended session is.
+            notebook.mark_tab_disconnected(session_id);
         }
     }
 

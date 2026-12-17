@@ -158,6 +158,10 @@ impl TerminalNotebook {
         // observer sees the tab already labelled with its cluster.
         self.resolve_cluster_pending(connection_id, session_id);
 
+        // Every session tab passes here, so every protocol gets the same
+        // Ctrl+D rule for a session that is no longer running.
+        self.attach_session_ctrl_d(session_id);
+
         // Take the callback out to avoid holding a borrow across the call —
         // the callback may set `on_tab_added` itself, which borrows it too.
         let callback = self.on_tab_added.borrow_mut().take();

@@ -1964,6 +1964,8 @@ fn launch_vnc_connection(
         ) {
             tracing::error!(%e, conn_name, "Failed to connect VNC session");
             sidebar.update_connection_status(&connection_id.to_string(), "failed");
+            // The tab stays: mark it failed, as every ended session is.
+            notebook.mark_tab_disconnected(session_id);
         } else {
             sidebar.update_connection_status(&connection_id.to_string(), "connecting");
         }
