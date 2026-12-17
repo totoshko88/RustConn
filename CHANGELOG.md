@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Embedded RDP and VNC clients no longer look like an error in Core Clients** - when no external client was installed, the RDP and VNC rows showed a dot in the theme accent colour, which is red-orange on Ubuntu and read as a failure although the embedded client works. They now show the same green check as an installed client; the subtitle and the "Embedded" label still say which client is used. (`rustconn/src/dialogs/settings/clients_tab.rs`)
+
 ## [0.28.0] - 2026-12-17
 
 ### Added
