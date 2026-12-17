@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Welcome page buttons stacked on top of the Features and Keyboard Shortcuts lists on Ubuntu 24.04** - with GTK 4.14 the centred row of New Connection, Quick Connect and Import was measured as one line but laid out one button per line, so the buttons spilled over the lists below. The buttons now share one width, which GTK 4.14 measures correctly; they still wrap to fewer per line in a narrow window. (`rustconn/src/split_view/bridge.rs`)
+
 ## [0.28.0] - 2026-12-17
 
 ### Added
