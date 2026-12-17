@@ -2347,6 +2347,7 @@ impl SplitViewBridge {
             .build();
         actions.insert(&import_btn, -1);
 
+        Self::make_layout_only(&actions);
         content.append(&actions);
 
         // Feature / shortcut / extras groups in a GtkFlowBox: three columns when
@@ -2370,6 +2371,7 @@ impl SplitViewBridge {
         columns.insert(&Self::build_welcome_features_column(), -1);
         columns.insert(&Self::build_welcome_shortcuts_column(), -1);
         columns.insert(&Self::build_welcome_extras_column(), -1);
+        Self::make_layout_only(&columns);
         content.append(&columns);
 
         // Hint at the bottom. Wrap it: a non-wrapping GtkLabel reports its full
@@ -2404,6 +2406,21 @@ impl SplitViewBridge {
 
         status_page.set_child(Some(&content));
         status_page
+    }
+
+    /// Makes a welcome FlowBox a layout container only. Its children are columns
+    /// and buttons, not items to pick, but GtkFlowBox styles each child as one:
+    /// a grey background under the pointer and a focus stop of its own. Hover is
+    /// to be decoration of something that reacts (GNOME HIG), and these children
+    /// do not, so the `welcome-layout` class drops the highlight and the children
+    /// leave the focus chain to the rows and buttons inside them.
+    fn make_layout_only(flow_box: &gtk4::FlowBox) {
+        flow_box.add_css_class("welcome-layout");
+        let mut child = flow_box.first_child();
+        while let Some(widget) = child {
+            widget.set_focusable(false);
+            child = widget.next_sibling();
+        }
     }
 
     /// Builds the Features column for the welcome screen

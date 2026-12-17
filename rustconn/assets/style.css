@@ -1307,3 +1307,10 @@ window tabbar .box {
 .sidebar-resize-handle:hover {
     background-color: alpha(@borders, 0.8);
 }
+
+/* Welcome page: the FlowBoxes only lay out columns and buttons, so their
+   children get no hover or pressed background (see make_layout_only). */
+flowbox.welcome-layout > flowboxchild:hover,
+flowbox.welcome-layout > flowboxchild:active {
+    background: none;
+}
