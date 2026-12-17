@@ -1109,6 +1109,37 @@ pub fn build_mc_sftp_command(connection: &Connection) -> Option<Vec<String>> {
     Some(vec![mc_binary, "-g".to_string(), local_dir, target])
 }
 
+/// Programs that open an `sftp://` URI on Linux, in the order "Open SFTP" tries
+/// them, each with the arguments that go before the URI.
+///
+/// FileZilla comes first: a dedicated client the user installed is the clearest
+/// sign of what they want, and it registers no `sftp://` handler, so `xdg-open`
+/// never reaches it. The file managers follow, one per desktop: KDE, GNOME,
+/// MATE, Cinnamon, Xfce (the last three browse `sftp://` through GVfs).
+pub const LINUX_SFTP_CLIENTS: &[(&str, &[&str])] = &[
+    ("filezilla", &[]),
+    ("dolphin", &["--new-window"]),
+    ("nautilus", &["--new-window"]),
+    ("caja", &["--no-desktop", "--browser"]),
+    ("nemo", &[]),
+    ("thunar", &[]),
+];
+
+/// The first of [`LINUX_SFTP_CLIENTS`] found on `PATH`: its path and the
+/// arguments that go before the URI.
+#[must_use]
+pub fn linux_sftp_client() -> Option<(std::path::PathBuf, &'static [&'static str])> {
+    first_sftp_client(crate::which::find_in_path)
+}
+
+fn first_sftp_client(
+    find: impl Fn(&str) -> Option<std::path::PathBuf>,
+) -> Option<(std::path::PathBuf, &'static [&'static str])> {
+    LINUX_SFTP_CLIENTS
+        .iter()
+        .find_map(|(binary, args)| find(binary).map(|path| (path, *args)))
+}
+
 // The Flatpak-only `ensure_flatpak_mc_ssh_wrapper` used to live here. It wrote a
 // PATH-shadowing `ssh` wrapper that injected nothing but a writable
 // `known_hosts`, which left every other SSH option — a jump host above all
@@ -1609,5 +1640,24 @@ mod tests {
             assert_eq!(validate_socket_path(""), SocketPathValidation::Empty);
             assert_eq!(validate_socket_path("   "), SocketPathValidation::Empty);
         }
+    }
+
+    #[test]
+    fn sftp_client_order_prefers_filezilla_then_file_managers() {
+        let only = |names: &'static [&'static str]| {
+            move |binary: &str| {
+                names
+                    .contains(&binary)
+                    .then(|| std::path::PathBuf::from(binary))
+            }
+        };
+        let pick = |names| first_sftp_client(only(names)).map(|(path, _)| path);
+        assert_eq!(pick(&["caja", "filezilla"]), Some("filezilla".into()));
+        assert_eq!(pick(&["nautilus", "dolphin"]), Some("dolphin".into()));
+        // MATE: no Dolphin or Nautilus, so Caja, with its browser-window flags.
+        let (path, args) = first_sftp_client(only(&["caja"])).expect("caja");
+        assert_eq!(path, std::path::PathBuf::from("caja"));
+        assert_eq!(args, &["--no-desktop", "--browser"]);
+        assert_eq!(pick(&[]), None);
     }
 }
