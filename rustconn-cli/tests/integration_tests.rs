@@ -3410,3 +3410,86 @@ fn recording_codec_and_wol_work_offline() {
     assert!(!bad.status.success());
     assert!(!stderr_str(&bad).contains("panicked"));
 }
+
+/// A recording whose timing file claims more bytes than the data file holds is
+/// refused, and `delete` without `--force` leaves the recording alone when the
+/// answer is not yes.
+#[test]
+fn recording_import_validates_timing_and_delete_asks_first() {
+    let temp = TempDir::new().expect("temp dir");
+    let dir = temp.path();
+    let data = dir.join("s.data");
+    let good = dir.join("good.timing");
+    let bad = dir.join("bad.timing");
+    std::fs::write(&data, "hello").expect("write data");
+    std::fs::write(&good, "0.1 5\n").expect("write timing");
+    std::fs::write(&bad, "0.1 50\n").expect("write timing");
+    let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
+
+    let refused = run_cli(
+        &["recording", "import", &path(&data), &path(&bad)],
+        Some(dir),
+    );
+    assert!(!refused.status.success(), "a timing file past the data");
+    assert!(!stderr_str(&refused).contains("panicked"));
+
+    let imported = run_cli(
+        &["recording", "import", &path(&data), &path(&good)],
+        Some(dir),
+    );
+    assert!(imported.status.success(), "{}", stderr_str(&imported));
+
+    let declined = run_cli_with_stdin(&["recording", "delete", "imported_s"], dir, "n\n");
+    assert!(declined.status.success());
+    assert!(stdout_str(&declined).contains("Aborted"));
+    let listed = run_cli(&["recording", "list"], Some(dir));
+    assert!(stdout_str(&listed).contains("imported_s"), "still listed");
+
+    let confirmed = run_cli_with_stdin(&["recording", "delete", "imported_s"], dir, "y\n");
+    assert!(stdout_str(&confirmed).contains("Deleted"));
+}
+
+/// A connection with no Wake-on-LAN setup is an error that says so, and
+/// nothing is sent.
+#[test]
+fn wol_for_a_connection_without_wol_config_says_so() {
+    let temp = TempDir::new().expect("temp dir");
+    let dir = temp.path();
+    let added = run_cli(
+        &[
+            "add",
+            "--name",
+            "plain",
+            "--protocol",
+            "ssh",
+            "--host",
+            "plain.example.com",
+        ],
+        Some(dir),
+    );
+    assert!(added.status.success(), "{}", stderr_str(&added));
+
+    let output = run_cli(&["wol", "plain"], Some(dir));
+    assert!(!output.status.success());
+    let stderr = stderr_str(&output);
+    assert!(stderr.contains("Wake-on-LAN"), "stderr: {stderr}");
+    assert!(!stdout_str(&output).contains("Sending"), "nothing is sent");
+}
+
+/// A MAC address needs no configuration: the packet goes to the broadcast
+/// address given, here the loopback, so the test stays on the machine.
+#[test]
+fn wol_sends_to_the_given_address() {
+    let output = run_cli(
+        &["wol", "AA:BB:CC:DD:EE:FF", "-b", "127.0.0.1", "-p", "9"],
+        None,
+    );
+    assert!(output.status.success(), "{}", stderr_str(&output));
+    let stdout = stdout_str(&output);
+    assert!(
+        stdout.contains("MAC Address: AA:BB:CC:DD:EE:FF"),
+        "{stdout}"
+    );
+    assert!(stdout.contains("127.0.0.1:9"), "{stdout}");
+    assert!(stdout.contains("sent successfully"), "{stdout}");
+}
