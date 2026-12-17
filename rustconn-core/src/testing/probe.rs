@@ -390,10 +390,14 @@ fn jump_probe(
         "StrictHostKeyChecking=yes",
         "-o",
         "ExitOnForwardFailure=yes",
-        // `Authenticated to …` at this level tells a slow target from a slow
-        // jump host when the probe times out.
+        // `Authenticated to …` tells a slow target from a slow jump host when
+        // the probe times out, and `channel 0: open confirm` (DEBUG2) that the
+        // jump host connected to the target: a server that waits for the
+        // client to speak first (RDP, HTTP, WinRM) never closes the channel,
+        // so without it a reachable target looked like one that never answered.
+        // `classify_jump_probe` reads the debug lines for that marker only.
         "-o",
-        "LogLevel=VERBOSE",
+        "LogLevel=DEBUG2",
         // A ControlMaster from the user's config would leave a master behind.
         "-o",
         "ControlMaster=no",
@@ -561,15 +565,26 @@ pub fn interaction_kind(reason: &str) -> &'static str {
 /// stopped at the timeout) and its standard error.
 #[must_use]
 pub fn classify_jump_probe(exit_code: Option<i32>, stderr: &str) -> JumpOutcome {
+    // The probe runs at `LogLevel=DEBUG2`; every finding below comes from the
+    // lines ssh prints at its normal levels, the debug lines only from
+    // `target_opened`.
+    let plain: Vec<&str> = stderr
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.starts_with("debug"))
+        .collect();
     let line_with = |needle: &str| {
-        stderr
-            .lines()
+        plain
+            .iter()
             .find(|line| line.contains(needle))
-            .map(|line| line.trim().to_string())
+            .map(|line| (*line).to_string())
     };
     let Some(code) = exit_code else {
+        if target_opened(stderr) {
+            return JumpOutcome::Reachable;
+        }
         return JumpOutcome::TimedOut {
-            authenticated: stderr.contains("Authenticated to"),
+            authenticated: line_with("Authenticated to").is_some(),
         };
     };
     if let Some(line) = line_with("open failed") {
@@ -611,10 +626,11 @@ pub fn classify_jump_probe(exit_code: Option<i32>, stderr: &str) -> JumpOutcome 
             return JumpOutcome::JumpNeedsInteraction(line);
         }
     }
-    // The last line that is not a `LogLevel=VERBOSE` progress note.
-    let reason = stderr
-        .lines()
-        .map(str::trim)
+    // The last line that is not a debug line or a `LogLevel=VERBOSE` progress
+    // note.
+    let reason = plain
+        .iter()
+        .copied()
         .rfind(|line| {
             !line.is_empty()
                 && !line.starts_with("Authenticated to")
@@ -624,6 +640,20 @@ pub fn classify_jump_probe(exit_code: Option<i32>, stderr: &str) -> JumpOutcome 
         })
         .map_or_else(|| format!("ssh exited with status {code}"), str::to_string);
     JumpOutcome::JumpFailed(reason)
+}
+
+/// Whether the jump host confirmed the `-W` channel after the probe's own
+/// login, which sshd does only once its connection to the target is up.
+///
+/// Only a confirmation after the last `Authenticated to` counts: with more
+/// than one hop, an inner `ssh` may log its own channel to the next hop first.
+pub(super) fn target_opened(stderr: &str) -> bool {
+    let after_login = stderr
+        .rfind("Authenticated to")
+        .map_or("", |at| &stderr[at..]);
+    after_login
+        .lines()
+        .any(|line| line.contains("channel 0: open confirm"))
 }
 
 #[cfg(test)]
@@ -1068,6 +1098,65 @@ mod tests {
             JumpOutcome::TimedOut {
                 authenticated: false
             }
+        );
+    }
+
+    /// An RDP, HTTP or WinRM target waits for the client and keeps the channel
+    /// open, so the probe runs into its timeout although the jump host reached
+    /// it. The channel confirmation (DEBUG2) tells that apart from a target that
+    /// never answered. Trimmed from a real `ssh -W` run against Windows RDP.
+    #[test]
+    fn a_silent_target_the_jump_host_opened_is_reachable() {
+        let opened = "debug1: Authenticating to 34.247.106.183:22 as 'ubuntu'\n\
+             debug1: Server accepts key: /home/u/.ssh/id_ed25519 ED25519 SHA256:x explicit agent\n\
+             Authenticated to 34.247.106.183 ([34.247.106.183]:22) using \"publickey\".\n\
+             debug1: channel_connect_stdio_fwd: 172.31.24.135:3389\n\
+             debug1: channel 0: new stdio-forward [stdio-forward] (inactive timeout: 0)\n\
+             debug2: channel_input_open_confirmation: channel 0: callback start\n\
+             debug2: channel 0: open confirm rwindow 2097152 rmax 32768\n";
+        assert_eq!(classify_jump_probe(None, opened), JumpOutcome::Reachable);
+
+        // Logged in, channel asked for, never confirmed: the target is silent
+        // or dropped, so it is still a timeout.
+        let pending = "Authenticated to b ([1.2.3.4]:22) using \"publickey\".\n\
+             debug1: channel 0: new stdio-forward [stdio-forward] (inactive timeout: 0)\n";
+        assert_eq!(
+            classify_jump_probe(None, pending),
+            JumpOutcome::TimedOut {
+                authenticated: true
+            }
+        );
+
+        // An inner hop's channel, confirmed before the probe's own login, is
+        // not the target's.
+        let inner_only = "debug2: channel 0: open confirm rwindow 2097152 rmax 32768\n\
+             Authenticated to b ([1.2.3.4]:22) using \"publickey\".\n";
+        assert_eq!(
+            classify_jump_probe(None, inner_only),
+            JumpOutcome::TimedOut {
+                authenticated: true
+            }
+        );
+    }
+
+    /// Debug lines never become the reason or a match.
+    #[test]
+    fn debug_lines_are_not_reasons() {
+        assert_eq!(
+            classify_jump_probe(
+                Some(255),
+                "debug1: Connecting to b [1.2.3.4] port 22.\n\
+                 ssh: connect to host b port 22: Connection refused\n\
+                 debug1: some trailing note\n"
+            ),
+            JumpOutcome::JumpFailed("ssh: connect to host b port 22: Connection refused".into())
+        );
+        assert_eq!(
+            classify_jump_probe(
+                Some(0),
+                "debug1: Next authentication method: password\nAuthenticated to b\n"
+            ),
+            JumpOutcome::Reachable
         );
     }
 }
