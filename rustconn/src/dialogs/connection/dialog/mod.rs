@@ -115,9 +115,12 @@ pub struct ConnectionDialog {
     // Password source selection
     password_source_dropdown: DropDown,
     // Password entry and visibility toggle
-    password_entry: adw::PasswordEntryRow,
+    password_entry: adw::EntryRow,
+    /// The eye on the password row: shows, hides, or loads the saved password.
     password_load_button: Button,
-    vault_test_button: Button,
+    /// Whether the vault holds a password for this connection, as far as the
+    /// editor knows; see [`Self::connect_password_status`].
+    password_saved: std::rc::Rc<std::cell::Cell<bool>>,
     password_row: GtkBox,
     // Variable name dropdown (for Variable password source)
     variable_dropdown: DropDown,

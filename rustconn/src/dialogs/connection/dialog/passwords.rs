@@ -9,12 +9,14 @@
 
 use std::rc::Rc;
 
+use adw::prelude::*;
 use gtk4::Box as GtkBox;
 use gtk4::prelude::*;
 use libadwaita as adw;
 
 use super::ConnectionDialog;
 use crate::alert;
+use crate::dialogs::connection::general_tab::{password_revealed, set_password_revealed};
 use crate::i18n::{i18n, i18n_f};
 
 /// The `.kdbx` file the Load and Test buttons read (issue #411): what a connect
@@ -140,6 +142,7 @@ impl ConnectionDialog {
         let state = self.state.clone();
         let editing_id = self.editing_id.clone();
         let kdbx_override_entry = self.kdbx_override_entry.clone();
+        let password_saved = self.password_saved.clone();
 
         // The KeePass Database row (issue #411) means something only with the
         // KeePass backend; with any other backend it stays hidden. Wired here
@@ -164,6 +167,12 @@ impl ConnectionDialog {
         let groups = Rc::new(groups);
 
         self.password_load_button.connect_clicked(move |btn| {
+            // With text in the field the eye only shows or hides it; with an
+            // empty field it fetches the saved password and shows that.
+            if !password_entry.text().is_empty() {
+                set_password_revealed(&password_entry, btn, !password_revealed(&password_entry));
+                return;
+            }
             let selected = password_source_dropdown.selected();
 
             // Get connection name for lookup key
@@ -187,21 +196,7 @@ impl ConnectionDialog {
                 return;
             }
 
-            let protocol_suffix = match protocol_index {
-                0 => "ssh",
-                1 => "rdp",
-                2 => "vnc",
-                3 => "spice",
-                4 => "zerotrust",
-                5 => "telnet",
-                6 => "serial",
-                7 => "sftp",
-                8 => "kubernetes",
-                9 => "mosh",
-                10 => "web",
-                11 => "winrm",
-                _ => "ssh",
-            };
+            let protocol_suffix = protocol_suffix(protocol_index);
 
             // Build hierarchical lookup key for KeePass
             let lookup_key = if groups.is_empty() {
@@ -241,8 +236,7 @@ impl ConnectionDialog {
             // asks for the flat pre-0.19.18 key instead (issue #316). Bitwarden and
             // the rest use "rustconn/{name}".
             let (flat_lookup_key, legacy_lookup_key) = {
-                let backend_type =
-                    crate::state::select_backend_for_load(&secret_settings);
+                let backend_type = crate::state::select_backend_for_load(&secret_settings);
                 let selected_group_idx = group_dropdown.selected() as usize;
                 let groups_data_ref = groups_data.borrow();
                 let group_id = if selected_group_idx < groups_data_ref.len() {
@@ -315,6 +309,7 @@ impl ConnectionDialog {
                             &domain_entry,
                         )
                     {
+                        set_password_revealed(&password_entry, btn, true);
                         return;
                     }
 
@@ -323,6 +318,8 @@ impl ConnectionDialog {
                     let window = window.clone();
                     let btn = btn.clone();
                     let state = state.clone();
+                    let password_saved = password_saved.clone();
+                    let backend_type = crate::state::select_backend_for_load(&secret_settings);
                     let kdbx_enabled = kdbx_enabled;
                     let selected_group_id = groups_data
                         .borrow()
@@ -382,12 +379,13 @@ impl ConnectionDialog {
                                     Option<secrecy::SecretString>,
                                 >| {
                                     btn.set_sensitive(true);
-                                    btn.set_icon_name("document-open-symbolic");
+                                    set_password_revealed(&password_entry, &btn, false);
 
                                     match result {
                                         Ok(Some(password)) => {
                                             use secrecy::ExposeSecret;
                                             password_entry.set_text(password.expose_secret());
+                                            set_password_revealed(&password_entry, &btn, true);
                                             // A KeePass entry supplies the password
                                             // alone; a connect pairs it with the
                                             // connection's own user name and domain.
@@ -408,10 +406,11 @@ impl ConnectionDialog {
                                             }
                                         }
                                         Ok(None) => {
-                                            alert::show_error(
-                                                &window,
-                                                &i18n("Password Not Found"),
-                                                &i18n("No password found in vault for this connection."),
+                                            show_password_missing(
+                                                &password_entry,
+                                                &btn,
+                                                &password_saved,
+                                                backend_type,
                                             );
                                         }
                                         Err(e) => {
@@ -429,7 +428,7 @@ impl ConnectionDialog {
                             );
                         } else {
                             btn.set_sensitive(true);
-                            btn.set_icon_name("document-open-symbolic");
+                            set_password_revealed(&password_entry, &btn, false);
                             alert::show_error(
                                 &window,
                                 &i18n("Vault Not Configured"),
@@ -460,12 +459,13 @@ impl ConnectionDialog {
                                 String,
                             >| {
                                 btn.set_sensitive(true);
-                                btn.set_icon_name("document-open-symbolic");
+                                set_password_revealed(&password_entry, &btn, false);
 
                                 match result {
                                     Ok(Some(creds)) => {
                                         if let Some(password) = creds.expose_password() {
                                             password_entry.set_text(password);
+                                            set_password_revealed(&password_entry, &btn, true);
                                             // Same rule a connect applies: a
                                             // non-empty vault user name or
                                             // domain replaces what is typed
@@ -499,18 +499,20 @@ impl ConnectionDialog {
                                                 );
                                             }
                                         } else {
-                                            alert::show_error(
-                                                &window,
-                                                &i18n("Password Not Found"),
-                                                &i18n("No password found in vault for this connection."),
+                                            show_password_missing(
+                                                &password_entry,
+                                                &btn,
+                                                &password_saved,
+                                                backend_type,
                                             );
                                         }
                                     }
                                     Ok(None) => {
-                                        alert::show_error(
-                                            &window,
-                                            &i18n("Password Not Found"),
-                                            &i18n("No password found in vault for this connection."),
+                                        show_password_missing(
+                                            &password_entry,
+                                            &btn,
+                                            &password_saved,
+                                            backend_type,
                                         );
                                     }
                                     Err(e) => {
@@ -538,313 +540,117 @@ impl ConnectionDialog {
         });
     }
 
-    /// Wires up the "Test credential resolution" button.
+    /// Shows in the password row's title whether the vault holds a password
+    /// for this connection, and keeps the eye visible while it does.
     ///
-    /// When clicked, performs a vault lookup using the current connection name,
-    /// host, protocol, and group — then shows a success/failure dialog with
-    /// the lookup key used. Helps users verify their vault configuration
-    /// before connecting.
-    pub fn connect_vault_test_button(
+    /// Checked when the row appears (the editor opens on a Vault connection, or
+    /// Vault is picked), and again only once the name, host, protocol or group
+    /// changed since. Only the backends that answer without asking anything are
+    /// read here: libsecret, the macOS Keychain and the encrypted file.
+    /// Unlocking Bitwarden, 1Password or a KeePass database on every edit would
+    /// be a prompt nobody asked for, so with those the eye stays and the vault
+    /// is read when it is pressed. A new connection has nothing saved yet.
+    pub fn connect_password_status(
         &self,
-        kdbx_enabled: bool,
-        kdbx_path: Option<std::path::PathBuf>,
-        kdbx_password: Option<&secrecy::SecretString>,
-        kdbx_key_file: Option<std::path::PathBuf>,
         groups: Vec<rustconn_core::models::ConnectionGroup>,
         secret_settings: rustconn_core::config::SecretSettings,
     ) {
-        use crate::utils::spawn_blocking_with_callback;
+        use rustconn_core::config::SecretBackendType;
 
-        let password_source_dropdown = self.password_source_dropdown.clone();
+        let backend = crate::state::select_backend_for_load(&secret_settings);
+        let reads_silently = matches!(
+            backend,
+            SecretBackendType::LibSecret
+                | SecretBackendType::MacOsKeychain
+                | SecretBackendType::EncryptedFile
+        );
+        let eye = self.password_load_button.clone();
+        let saved = self.password_saved.clone();
+        let editing_id = self.editing_id.clone();
+        let state = self.state.clone();
         let name_entry = self.name_entry.clone();
         let host_entry = self.host_entry.clone();
         let protocol_dropdown = self.protocol_dropdown.clone();
         let group_dropdown = self.group_dropdown.clone();
         let groups_data = self.groups_data.clone();
-        let window = self.dialog.clone();
-        let kdbx_password = kdbx_password.cloned();
-        let kdbx_override_entry = self.kdbx_override_entry.clone();
-        let groups = Rc::new(groups);
+        let checked_key: Rc<std::cell::RefCell<Option<String>>> = Rc::default();
 
-        self.vault_test_button.connect_clicked(move |btn| {
-            let selected = password_source_dropdown.selected();
-            if selected != 1 {
-                // Only test for Vault source
-                alert::show_error(
-                    &window,
-                    &i18n("Test Not Available"),
-                    &i18n("Credential test is only available when Password Source is set to Vault."),
-                );
+        self.password_entry.connect_map(move |row| {
+            // The Advanced view of a new connection carries an id too, so
+            // ask whether the connection is saved, not whether it has one.
+            let is_saved = (*editing_id.borrow()).is_some_and(|id| {
+                state
+                    .try_borrow()
+                    .is_ok_and(|state| state.get_connection(id).is_some())
+            });
+            if !is_saved || !row.text().is_empty() {
                 return;
             }
-
             let conn_name = name_entry.text().to_string();
             let conn_host = host_entry.text().to_string();
-            let protocol_index = protocol_dropdown.selected();
-
-            let base_name = if conn_name.trim().is_empty() {
-                conn_host.clone()
-            } else {
-                conn_name.clone()
-            };
-
-            if base_name.trim().is_empty() {
-                alert::show_error(
-                    &window,
-                    &i18n("Cannot Test"),
-                    &i18n("Enter a connection name or host first."),
-                );
+            let protocol = protocol_suffix(protocol_dropdown.selected());
+            let group_id = groups_data
+                .borrow()
+                .get(group_dropdown.selected() as usize)
+                .and_then(|(id, _)| *id);
+            let flat_key = crate::state::generate_store_key_for_connection(
+                &conn_name, &conn_host, protocol, backend, group_id, &groups,
+            );
+            if checked_key.borrow().as_deref() == Some(flat_key.as_str()) {
                 return;
             }
+            *checked_key.borrow_mut() = Some(flat_key.clone());
+            // What the old "Test credential resolution" button reported
+            // (issue #114): the key the vault is asked for.
+            row.set_tooltip_text(Some(&i18n_f("Vault entry: {}", &[&flat_key])));
 
-            let protocol_suffix = match protocol_index {
-                0 => "ssh",
-                1 => "rdp",
-                2 => "vnc",
-                3 => "spice",
-                4 => "zerotrust",
-                5 => "telnet",
-                6 => "serial",
-                7 => "sftp",
-                8 => "kubernetes",
-                9 => "mosh",
-                10 => "web",
-                11 => "winrm",
-                _ => "ssh",
-            };
-
-            // Build hierarchical lookup key for KeePass
-            let lookup_key = if groups.is_empty() {
-                let sanitized_name = base_name.replace('/', "-");
-                format!("{sanitized_name} ({protocol_suffix})")
-            } else {
-                let selected_group_idx = group_dropdown.selected() as usize;
-                let groups_data_ref = groups_data.borrow();
-                let group_id = if selected_group_idx < groups_data_ref.len() {
-                    groups_data_ref[selected_group_idx].0
-                } else {
-                    None
-                };
-                drop(groups_data_ref);
-
-                let group_path = if let Some(gid) = group_id {
-                    rustconn_core::secret::KeePassHierarchy::resolve_group_path(gid, &groups)
-                } else {
-                    Vec::new()
-                };
-
-                if group_path.is_empty() {
-                    format!("{base_name} ({protocol_suffix})")
-                } else {
-                    let path = group_path.join("/");
-                    format!("{path}/{base_name} ({protocol_suffix})")
-                }
-            };
-
-            // Same key as the 📂 load button above, and the same issue #316 fix:
-            // an ungrouped connection is `RustConn/{name} ({protocol})`, not the
-            // bare legacy key its `None` group path used to ask for.
-            let (flat_lookup_key, legacy_lookup_key) = {
-                let backend_type = crate::state::select_backend_for_load(&secret_settings);
-                let selected_group_idx = group_dropdown.selected() as usize;
-                let groups_data_ref = groups_data.borrow();
-                let group_id = if selected_group_idx < groups_data_ref.len() {
-                    groups_data_ref[selected_group_idx].0
-                } else {
-                    None
-                };
-                drop(groups_data_ref);
-                (
-                    crate::state::generate_store_key_for_connection(
-                        &conn_name,
-                        &conn_host,
-                        protocol_suffix,
-                        backend_type,
-                        group_id,
-                        &groups,
-                    ),
-                    // Where import stored passwords until this was fixed,
-                    // and keyring entries from before 0.19.18. A connect reads
-                    // it second, so these buttons do too.
-                    crate::state::generate_store_key(
-                        &conn_name,
-                        &conn_host,
-                        protocol_suffix,
-                        backend_type,
-                    ),
-                )
-            };
-
-            btn.set_sensitive(false);
-            btn.set_icon_name("content-loading-symbolic");
-
-            let btn_clone = btn.clone();
-            let window_clone = window.clone();
-            let lookup_key_display = lookup_key.clone();
-            let flat_key_display = flat_lookup_key.clone();
-
-            if kdbx_enabled
-                && matches!(
-                    secret_settings.preferred_backend,
-                    rustconn_core::config::SecretBackendType::KeePassXc
-                        | rustconn_core::config::SecretBackendType::KdbxFile
-                )
-            {
-                let selected_group_id = groups_data
-                    .borrow()
-                    .get(group_dropdown.selected() as usize)
-                    .and_then(|(id, _)| *id);
-                let effective_kdbx_path = dialog_kdbx_path(
-                    &kdbx_override_entry,
-                    selected_group_id,
-                    groups.as_slice(),
-                    kdbx_path.as_ref(),
-                );
-                if let Some(kdbx_path) = effective_kdbx_path {
-                    let db_password = kdbx_password.clone();
-                    let key_file = kdbx_key_file.clone();
-                    let yubikey_slot = secret_settings.kdbx_yubikey_slot.clone();
-                    let root_search = secret_settings.kdbx_root_search;
-
-                    spawn_blocking_with_callback(
-                        move || {
-                            // The read a connect does, root search included —
-                            // a test that skips it fails for an entry the
-                            // connect then finds (issue #353).
-                            rustconn_core::secret::KeePassStatus::get_password_from_kdbx_scoped_then_root(
-                                &kdbx_path,
-                                db_password.as_ref(),
-                                key_file.as_deref(),
-                                &lookup_key,
-                                &[conn_host.as_str(), conn_name.as_str()],
-                                root_search,
-                                yubikey_slot.as_deref(),
-                            )
-                        },
-                        move |result: rustconn_core::error::SecretResult<
-                            Option<secrecy::SecretString>,
-                        >| {
-                            btn_clone.set_sensitive(true);
-                            btn_clone.set_icon_name("object-select-symbolic");
-
-                            match result {
-                                Ok(Some(_)) => {
-                                    alert::show_success(
-                                        &window_clone,
-                                        &i18n("Credential Test Passed"),
-                                        &i18n_f(
-                                            "Password found in vault.\nLookup key: {}",
-                                            &[&lookup_key_display],
-                                        ),
-                                    );
-                                }
-                                Ok(None) => {
-                                    alert::show_error(
-                                        &window_clone,
-                                        &i18n("Credential Test Failed"),
-                                        &i18n_f(
-                                            "No password found in vault.\nLookup key: {}",
-                                            &[&lookup_key_display],
-                                        ),
-                                    );
-                                }
-                                Err(e) => {
-                                    tracing::error!("Vault test failed: {e}");
-                                    alert::show_error(
-                                        &window_clone,
-                                        &i18n("Credential Test Failed"),
-                                        &i18n_f(
-                                            "Vault error. Check your KeePass configuration.\nLookup key: {}",
-                                            &[&lookup_key_display],
-                                        ),
-                                    );
-                                }
-                            }
-                        },
-                    );
-                } else {
-                    btn.set_sensitive(true);
-                    btn.set_icon_name("object-select-symbolic");
-                    alert::show_error(
-                        &window,
-                        &i18n("Vault Not Configured"),
-                        &i18n("Configure a secret backend in Settings → Secrets."),
-                    );
-                }
-            } else {
-                // Non-KeePass backend
-                let secret_settings = secret_settings.clone();
-                spawn_blocking_with_callback(
-                    move || {
-                        crate::state::retrieve_with_legacy_key(
-                            &secret_settings,
-                            &flat_lookup_key,
-                            &legacy_lookup_key,
-                            &conn_name,
-                            &conn_host,
-                        )
-                    },
-                    move |result: Result<
-                        Option<rustconn_core::models::Credentials>,
-                        String,
-                    >| {
-                        btn_clone.set_sensitive(true);
-                        btn_clone.set_icon_name("object-select-symbolic");
-
-                        match result {
-                            Ok(Some(creds)) => {
-                                let has_pw = creds.expose_password().is_some();
-                                if has_pw {
-                                    alert::show_success(
-                                        &window_clone,
-                                        &i18n("Credential Test Passed"),
-                                        &i18n_f(
-                                            "Password found in vault.\nLookup key: {}",
-                                            &[&flat_key_display],
-                                        ),
-                                    );
-                                } else {
-                                    alert::show_error(
-                                        &window_clone,
-                                        &i18n("Credential Test Failed"),
-                                        &i18n_f(
-                                            "Entry found but contains no password.\nLookup key: {}",
-                                            &[&flat_key_display],
-                                        ),
-                                    );
-                                }
-                            }
-                            Ok(None) => {
-                                alert::show_error(
-                                    &window_clone,
-                                    &i18n("Credential Test Failed"),
-                                    &i18n_f(
-                                        "No entry found in vault.\nLookup key: {}",
-                                        &[&flat_key_display],
-                                    ),
-                                );
-                            }
-                            Err(e) => {
-                                tracing::error!("Vault test failed: {e}");
-                                alert::show_error(
-                                    &window_clone,
-                                    &i18n("Credential Test Failed"),
-                                    &i18n_f(
-                                        "Backend error. Check your vault configuration.\nLookup key: {}",
-                                        &[&flat_key_display],
-                                    ),
-                                );
-                            }
-                        }
-                    },
-                );
+            if !reads_silently {
+                saved.set(true);
+                eye.set_visible(true);
+                return;
             }
+            let legacy_key =
+                crate::state::generate_store_key(&conn_name, &conn_host, protocol, backend);
+            let secret_settings = secret_settings.clone();
+            let row = row.clone();
+            let eye = eye.clone();
+            let saved = saved.clone();
+            crate::utils::spawn_blocking_with_callback(
+                move || {
+                    crate::state::retrieve_with_legacy_key(
+                        &secret_settings,
+                        &flat_key,
+                        &legacy_key,
+                        &conn_name,
+                        &conn_host,
+                    )
+                    .map(|creds| creds.is_some_and(|c| c.expose_password().is_some()))
+                },
+                move |result: Result<bool, String>| match result {
+                    Ok(true) => {
+                        saved.set(true);
+                        eye.set_visible(true);
+                        row.set_title(&i18n_f(
+                            "Password — saved in {}",
+                            &[&crate::vault_ops::backend_display_name(backend)],
+                        ));
+                    }
+                    Ok(false) => show_password_missing(&row, &eye, &saved, backend),
+                    Err(e) => {
+                        // Keep the eye: pressing it reads the vault again and
+                        // says what went wrong.
+                        tracing::warn!("Could not check for a saved password: {e}");
+                        saved.set(true);
+                        eye.set_visible(true);
+                    }
+                },
+            );
         });
     }
 
     /// Returns the password entry widget for external access
     #[must_use]
-    pub const fn password_entry(&self) -> &adw::PasswordEntryRow {
+    pub const fn password_entry(&self) -> &adw::EntryRow {
         &self.password_entry
     }
 
@@ -853,6 +659,41 @@ impl ConnectionDialog {
     pub const fn password_row(&self) -> &GtkBox {
         &self.password_row
     }
+}
+
+/// Lowercase protocol id for the protocol dropdown's `index`, as the vault keys
+/// spell it.
+const fn protocol_suffix(index: u32) -> &'static str {
+    match index {
+        1 => "rdp",
+        2 => "vnc",
+        3 => "spice",
+        4 => "zerotrust",
+        5 => "telnet",
+        6 => "serial",
+        7 => "sftp",
+        8 => "kubernetes",
+        9 => "mosh",
+        10 => "web",
+        11 => "winrm",
+        _ => "ssh",
+    }
+}
+
+/// Marks the password row as having no saved password: the title says so, and
+/// the eye goes until there is typed text to show.
+fn show_password_missing(
+    row: &adw::EntryRow,
+    eye: &gtk4::Button,
+    saved: &std::cell::Cell<bool>,
+    backend: rustconn_core::config::SecretBackendType,
+) {
+    saved.set(false);
+    eye.set_visible(!row.text().is_empty());
+    row.set_title(&i18n_f(
+        "Password — none saved in {}",
+        &[&crate::vault_ops::backend_display_name(backend)],
+    ));
 }
 
 /// The editor fields "Load password from vault" builds its lookup from.
@@ -910,7 +751,7 @@ fn load_matches_saved(saved: &rustconn_core::models::Connection, fields: &LoadLo
 fn fill_from_cache(
     state: &crate::state::SharedAppState,
     connection_id: uuid::Uuid,
-    password_entry: &adw::PasswordEntryRow,
+    password_entry: &adw::EntryRow,
     username_entry: &gtk4::Entry,
     domain_entry: &gtk4::Entry,
 ) -> bool {

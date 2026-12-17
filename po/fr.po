@@ -1882,18 +1882,6 @@ msgstr "Impossible de charger le mot de passe"
 msgid "Enter a connection name or host first."
 msgstr "Saisissez d'abord un nom de connexion ou un hôte."
 
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:401
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:493
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:501
-msgid "Password Not Found"
-msgstr "Mot de passe non trouvé"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:402
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:494
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:502
-msgid "No password found in vault for this connection."
-msgstr "Aucun mot de passe trouvé dans le coffre pour cette connexion."
-
 #: rustconn/src/dialogs/connection/dialog/passwords.rs:411
 #: rustconn/src/dialogs/connection/dialog/passwords.rs:509
 msgid "Failed to Load Password"
@@ -1919,82 +1907,6 @@ msgid "Password loading is only available for Vault source."
 msgstr ""
 "Le chargement du mot de passe est disponible uniquement pour la source "
 "Coffre."
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:564
-msgid "Test Not Available"
-msgstr "Test non disponible"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:565
-msgid "Credential test is only available when Password Source is set to Vault."
-msgstr ""
-"Le test des identifiants n'est disponible que lorsque la source du mot de "
-"passe est définie sur Coffre-fort."
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:583
-msgid "Cannot Test"
-msgstr "Test impossible"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:712
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:779
-msgid "Credential Test Passed"
-msgstr "Test des identifiants réussi"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:714
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:781
-msgid ""
-"Password found in vault.\n"
-"Lookup key: {}"
-msgstr ""
-"Mot de passe trouvé dans le coffre-fort.\n"
-"Clé de recherche : {}"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:722
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:733
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:788
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:799
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:810
-msgid "Credential Test Failed"
-msgstr "Test des identifiants échoué"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:724
-msgid ""
-"No password found in vault.\n"
-"Lookup key: {}"
-msgstr ""
-"Aucun mot de passe trouvé dans le coffre-fort.\n"
-"Clé de recherche : {}"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:735
-msgid ""
-"Vault error. Check your KeePass configuration.\n"
-"Lookup key: {}"
-msgstr ""
-"Erreur du coffre-fort. Vérifiez votre configuration KeePass.\n"
-"Clé de recherche : {}"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:790
-msgid ""
-"Entry found but contains no password.\n"
-"Lookup key: {}"
-msgstr ""
-"Entrée trouvée mais ne contient pas de mot de passe.\n"
-"Clé de recherche : {}"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:801
-msgid ""
-"No entry found in vault.\n"
-"Lookup key: {}"
-msgstr ""
-"Aucune entrée trouvée dans le coffre-fort.\n"
-"Clé de recherche : {}"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:812
-msgid ""
-"Backend error. Check your vault configuration.\n"
-"Lookup key: {}"
-msgstr ""
-"Erreur du backend. Vérifiez la configuration de votre coffre-fort.\n"
-"Clé de recherche : {}"
 
 #: rustconn/src/dialogs/connection/dialog/populate.rs:45
 #: rustconn/src/window/edit_group.rs:792 rustconn/src/window/key_setup.rs:389
@@ -2600,16 +2512,6 @@ msgstr "Source du mot de passe"
 #: rustconn/src/window/edit_group.rs:309
 msgid "Value"
 msgstr "Valeur"
-
-#: rustconn/src/dialogs/connection/general_tab.rs:326
-#: rustconn/src/dialogs/connection/general_tab.rs:330
-msgid "Load credentials from vault"
-msgstr "Charger les identifiants depuis le coffre"
-
-#: rustconn/src/dialogs/connection/general_tab.rs:334
-#: rustconn/src/dialogs/connection/general_tab.rs:338
-msgid "Test credential resolution"
-msgstr "Tester la résolution des identifiants"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:360
 #: rustconn/src/dialogs/connection/general_tab.rs:365
@@ -17952,3 +17854,18 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connexion;terminal;distant;kuber
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Le cluster a été enregistré avec succès."
+
+msgid "Hide password"
+msgstr "Masquer le mot de passe"
+
+msgid "Show password"
+msgstr "Afficher le mot de passe"
+
+msgid "Password — saved in {}"
+msgstr "Mot de passe — enregistré dans {}"
+
+msgid "Password — none saved in {}"
+msgstr "Mot de passe — aucun enregistré dans {}"
+
+msgid "Vault entry: {}"
+msgstr "Entrée du coffre : {}"

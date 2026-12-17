@@ -1855,18 +1855,6 @@ msgstr "Құпия сөзді жүктеу мүмкін емес"
 msgid "Enter a connection name or host first."
 msgstr "Алдымен қосылым атауын немесе хостты енгізіңіз."
 
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:401
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:493
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:501
-msgid "Password Not Found"
-msgstr "Құпия сөз табылмады"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:402
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:494
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:502
-msgid "No password found in vault for this connection."
-msgstr "Бұл қосылым үшін қоймада құпия сөз табылмады."
-
 #: rustconn/src/dialogs/connection/dialog/passwords.rs:411
 #: rustconn/src/dialogs/connection/dialog/passwords.rs:509
 msgid "Failed to Load Password"
@@ -1890,82 +1878,6 @@ msgstr "Параметрлер → Құпиялар бөлімінде құпи�
 #: rustconn/src/dialogs/connection/dialog/passwords.rs:523
 msgid "Password loading is only available for Vault source."
 msgstr "Құпия сөзді жүктеу тек Қойма көзі үшін қолжетімді."
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:564
-msgid "Test Not Available"
-msgstr "Тест қолжетімсіз"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:565
-msgid "Credential test is only available when Password Source is set to Vault."
-msgstr ""
-"Тіркелгі деректерін тексеру тек Құпия сөз көзі Қоймаға орнатылғанда "
-"қолжетімді."
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:583
-msgid "Cannot Test"
-msgstr "Тексеру мүмкін емес"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:712
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:779
-msgid "Credential Test Passed"
-msgstr "Тіркелгі деректерін тексеру сәтті"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:714
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:781
-msgid ""
-"Password found in vault.\n"
-"Lookup key: {}"
-msgstr ""
-"Құпия сөз қоймадан табылды.\n"
-"Іздеу кілті: {}"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:722
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:733
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:788
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:799
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:810
-msgid "Credential Test Failed"
-msgstr "Тіркелгі деректерін тексеру сәтсіз"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:724
-msgid ""
-"No password found in vault.\n"
-"Lookup key: {}"
-msgstr ""
-"Қоймадан құпия сөз табылмады.\n"
-"Іздеу кілті: {}"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:735
-msgid ""
-"Vault error. Check your KeePass configuration.\n"
-"Lookup key: {}"
-msgstr ""
-"Қойма қатесі. KeePass конфигурациясын тексеріңіз.\n"
-"Іздеу кілті: {}"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:790
-msgid ""
-"Entry found but contains no password.\n"
-"Lookup key: {}"
-msgstr ""
-"Жазба табылды, бірақ құпия сөз жоқ.\n"
-"Іздеу кілті: {}"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:801
-msgid ""
-"No entry found in vault.\n"
-"Lookup key: {}"
-msgstr ""
-"Қоймадан жазба табылмады.\n"
-"Іздеу кілті: {}"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:812
-msgid ""
-"Backend error. Check your vault configuration.\n"
-"Lookup key: {}"
-msgstr ""
-"Бэкенд қатесі. Қойма конфигурациясын тексеріңіз.\n"
-"Іздеу кілті: {}"
 
 #: rustconn/src/dialogs/connection/dialog/populate.rs:45
 #: rustconn/src/window/edit_group.rs:792 rustconn/src/window/key_setup.rs:389
@@ -2569,16 +2481,6 @@ msgstr "Құпия сөз көзі"
 #: rustconn/src/window/edit_group.rs:309
 msgid "Value"
 msgstr "Мән"
-
-#: rustconn/src/dialogs/connection/general_tab.rs:326
-#: rustconn/src/dialogs/connection/general_tab.rs:330
-msgid "Load credentials from vault"
-msgstr "Тіркелгі деректерін қоймадан жүктеу"
-
-#: rustconn/src/dialogs/connection/general_tab.rs:334
-#: rustconn/src/dialogs/connection/general_tab.rs:338
-msgid "Test credential resolution"
-msgstr "Тіркелгі деректерін шешуді тексеру"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:360
 #: rustconn/src/dialogs/connection/general_tab.rs:365
@@ -17711,3 +17613,18 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kuber
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Кластер сәтті сақталды."
+
+msgid "Hide password"
+msgstr "Құпиясөзді жасыру"
+
+msgid "Show password"
+msgstr "Құпиясөзді көрсету"
+
+msgid "Password — saved in {}"
+msgstr "Құпиясөз — {} ішінде сақталған"
+
+msgid "Password — none saved in {}"
+msgstr "Құпиясөз — {} ішінде сақталмаған"
+
+msgid "Vault entry: {}"
+msgstr "Қойма жазбасы: {}"

@@ -303,7 +303,7 @@ A vault entry's user name and domain are used together with its password, the sa
 - a vault user name written `DOMAIN\user` is split into the domain and the user. An explicit domain field still wins over the prefix. An e-mail-style login (`user@corp.example`) is kept whole and does not change the domain, since some services use an address as the login;
 - a domain that is not a valid domain name is ignored and logged.
 
-At connect time this applies to that session only; the saved connection is not changed. **Load credentials from vault** (the folder button next to the password) fills the password, user name and domain into the editor, so **Save** stores them.
+At connect time this applies to that session only; the saved connection is not changed. The eye in an empty **Password** row reads the saved password from the vault and fills the password, user name and domain into the editor, so **Save** stores them.
 
 Where the domain comes from: libsecret, pass, macOS Keychain and the encrypted file store it in its own field. In **Bitwarden**, add a custom field named `domain` (any case) to the item; the notes are read as the domain only on RustConn's own `RustConn: …` items, never on an item found by *Search from vault root*. **Proton Pass** keeps it in a text field named `domain` on the item. KeePassXC (the user name and domain are not read yet), 1Password and Passbolt supply none.
 
@@ -5000,12 +5000,12 @@ RustConn can automatically fill SSH password prompts using credentials stored in
 
 1. **Set Password Source to "Vault"** — in the connection dialog (Basic tab → Authentication → Password Source), select "Vault". Other sources (Prompt, None) will not trigger auto-login.
 
-2. **Store the password in your vault** — use the "Load from vault" button (📂) to verify the password is retrievable. The lookup key format depends on your backend:
+2. **Store the password in your vault** — type it in the **Password** row and save; the eye in the row shows it again later. The lookup key format depends on your backend:
    - **KeePass/KDBX**: `RustConn/GroupName/ConnectionName (protocol)` — hierarchical path matching your group structure
    - **Keyring (libsecret)**: `RustConn/GroupName/ConnectionName (protocol)` — e.g. "RustConn/Production/MyServer (ssh)", or "RustConn/MyServer (ssh)" for a connection in no group
    - **Bitwarden/1Password/Passbolt/Pass/Proton Pass**: `rustconn/ConnectionName`
 
-3. **Test before connecting** — click the ✓ button next to the password field to run a credential resolution test. It shows the exact lookup key used and whether the vault returned a password.
+3. **Check before connecting** — with libsecret, the macOS Keychain or the encrypted file, the **Password** row reads *saved in …* or *none saved in …* when the editor opens. With the other backends nothing is unlocked until you press the eye, which reads the password from the vault. Hovering the row shows the exact lookup key.
 
 4. **How it works at connect time**:
    - RustConn resolves credentials from the vault asynchronously

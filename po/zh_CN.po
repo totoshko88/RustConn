@@ -1814,18 +1814,6 @@ msgstr "无法加载密码"
 msgid "Enter a connection name or host first."
 msgstr "请先输入连接名称或主机。"
 
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:401
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:493
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:501
-msgid "Password Not Found"
-msgstr "密码未找到"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:402
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:494
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:502
-msgid "No password found in vault for this connection."
-msgstr "保险库中未找到此连接的密码。"
-
 #: rustconn/src/dialogs/connection/dialog/passwords.rs:411
 #: rustconn/src/dialogs/connection/dialog/passwords.rs:509
 msgid "Failed to Load Password"
@@ -1849,80 +1837,6 @@ msgstr "请在设置 → 密钥中配置密钥后端。"
 #: rustconn/src/dialogs/connection/dialog/passwords.rs:523
 msgid "Password loading is only available for Vault source."
 msgstr "密码加载仅适用于保险库源。"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:564
-msgid "Test Not Available"
-msgstr "测试不可用"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:565
-msgid "Credential test is only available when Password Source is set to Vault."
-msgstr "凭据测试仅在密码来源设置为密码库时可用。"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:583
-msgid "Cannot Test"
-msgstr "无法测试"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:712
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:779
-msgid "Credential Test Passed"
-msgstr "凭据测试通过"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:714
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:781
-msgid ""
-"Password found in vault.\n"
-"Lookup key: {}"
-msgstr ""
-"在密码库中找到密码。\n"
-"查找密钥：{}"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:722
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:733
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:788
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:799
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:810
-msgid "Credential Test Failed"
-msgstr "凭据测试失败"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:724
-msgid ""
-"No password found in vault.\n"
-"Lookup key: {}"
-msgstr ""
-"在密码库中未找到密码。\n"
-"查找密钥：{}"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:735
-msgid ""
-"Vault error. Check your KeePass configuration.\n"
-"Lookup key: {}"
-msgstr ""
-"密码库错误。请检查您的 KeePass 配置。\n"
-"查找密钥：{}"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:790
-msgid ""
-"Entry found but contains no password.\n"
-"Lookup key: {}"
-msgstr ""
-"找到条目但不包含密码。\n"
-"查找密钥：{}"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:801
-msgid ""
-"No entry found in vault.\n"
-"Lookup key: {}"
-msgstr ""
-"在密码库中未找到条目。\n"
-"查找密钥：{}"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:812
-msgid ""
-"Backend error. Check your vault configuration.\n"
-"Lookup key: {}"
-msgstr ""
-"后端错误。请检查您的密码库配置。\n"
-"查找密钥：{}"
 
 #: rustconn/src/dialogs/connection/dialog/populate.rs:45
 #: rustconn/src/window/edit_group.rs:792 rustconn/src/window/key_setup.rs:389
@@ -2515,16 +2429,6 @@ msgstr "密码来源"
 #: rustconn/src/window/edit_group.rs:309
 msgid "Value"
 msgstr "值"
-
-#: rustconn/src/dialogs/connection/general_tab.rs:326
-#: rustconn/src/dialogs/connection/general_tab.rs:330
-msgid "Load credentials from vault"
-msgstr "从密钥库加载凭据"
-
-#: rustconn/src/dialogs/connection/general_tab.rs:334
-#: rustconn/src/dialogs/connection/general_tab.rs:338
-msgid "Test credential resolution"
-msgstr "测试凭据解析"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:360
 #: rustconn/src/dialogs/connection/general_tab.rs:365
@@ -17156,3 +17060,18 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kuber
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "集群已成功保存。"
+
+msgid "Hide password"
+msgstr "隐藏密码"
+
+msgid "Show password"
+msgstr "显示密码"
+
+msgid "Password — saved in {}"
+msgstr "密码 — 已保存在 {}"
+
+msgid "Password — none saved in {}"
+msgstr "密码 — {} 中未保存"
+
+msgid "Vault entry: {}"
+msgstr "保管库条目：{}"

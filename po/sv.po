@@ -1861,18 +1861,6 @@ msgstr "Kan inte ladda lösenord"
 msgid "Enter a connection name or host first."
 msgstr "Ange ett anslutningsnamn eller värd först."
 
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:401
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:493
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:501
-msgid "Password Not Found"
-msgstr "Lösenord hittades inte"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:402
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:494
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:502
-msgid "No password found in vault for this connection."
-msgstr "Inget lösenord hittades i valvet för denna anslutning."
-
 #: rustconn/src/dialogs/connection/dialog/passwords.rs:411
 #: rustconn/src/dialogs/connection/dialog/passwords.rs:509
 msgid "Failed to Load Password"
@@ -1896,82 +1884,6 @@ msgstr "Konfigurera en hemlighets-backend i Inställningar → Hemligheter."
 #: rustconn/src/dialogs/connection/dialog/passwords.rs:523
 msgid "Password loading is only available for Vault source."
 msgstr "Lösenordsladdning är bara tillgänglig för Valv-källa."
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:564
-msgid "Test Not Available"
-msgstr "Test ej tillgängligt"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:565
-msgid "Credential test is only available when Password Source is set to Vault."
-msgstr ""
-"Autentiseringstest är bara tillgängligt när lösenordskällan är inställd på "
-"Vault."
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:583
-msgid "Cannot Test"
-msgstr "Kan inte testa"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:712
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:779
-msgid "Credential Test Passed"
-msgstr "Autentiseringstest godkänt"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:714
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:781
-msgid ""
-"Password found in vault.\n"
-"Lookup key: {}"
-msgstr ""
-"Lösenord hittat i valvet.\n"
-"Söknyckel: {}"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:722
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:733
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:788
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:799
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:810
-msgid "Credential Test Failed"
-msgstr "Autentiseringstest misslyckat"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:724
-msgid ""
-"No password found in vault.\n"
-"Lookup key: {}"
-msgstr ""
-"Inget lösenord hittat i valvet.\n"
-"Söknyckel: {}"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:735
-msgid ""
-"Vault error. Check your KeePass configuration.\n"
-"Lookup key: {}"
-msgstr ""
-"Valvfel. Kontrollera din KeePass-konfiguration.\n"
-"Söknyckel: {}"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:790
-msgid ""
-"Entry found but contains no password.\n"
-"Lookup key: {}"
-msgstr ""
-"Post hittad men innehåller inget lösenord.\n"
-"Söknyckel: {}"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:801
-msgid ""
-"No entry found in vault.\n"
-"Lookup key: {}"
-msgstr ""
-"Ingen post hittad i valvet.\n"
-"Söknyckel: {}"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:812
-msgid ""
-"Backend error. Check your vault configuration.\n"
-"Lookup key: {}"
-msgstr ""
-"Backend-fel. Kontrollera din valvkonfiguration.\n"
-"Söknyckel: {}"
 
 #: rustconn/src/dialogs/connection/dialog/populate.rs:45
 #: rustconn/src/window/edit_group.rs:792 rustconn/src/window/key_setup.rs:389
@@ -2573,16 +2485,6 @@ msgstr "Lösenordskälla"
 #: rustconn/src/window/edit_group.rs:309
 msgid "Value"
 msgstr "Värde"
-
-#: rustconn/src/dialogs/connection/general_tab.rs:326
-#: rustconn/src/dialogs/connection/general_tab.rs:330
-msgid "Load credentials from vault"
-msgstr "Läs in inloggningsuppgifter från valvet"
-
-#: rustconn/src/dialogs/connection/general_tab.rs:334
-#: rustconn/src/dialogs/connection/general_tab.rs:338
-msgid "Test credential resolution"
-msgstr "Testa autentiseringupplösning"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:360
 #: rustconn/src/dialogs/connection/general_tab.rs:365
@@ -17728,3 +17630,18 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;anslutning;terminal;fjärr;kuber
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Klustret har sparats."
+
+msgid "Hide password"
+msgstr "Dölj lösenord"
+
+msgid "Show password"
+msgstr "Visa lösenord"
+
+msgid "Password — saved in {}"
+msgstr "Lösenord — sparat i {}"
+
+msgid "Password — none saved in {}"
+msgstr "Lösenord — inget sparat i {}"
+
+msgid "Vault entry: {}"
+msgstr "Valvpost: {}"

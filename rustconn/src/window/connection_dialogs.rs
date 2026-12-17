@@ -117,14 +117,7 @@ pub fn show_new_connection_dialog_internal(
             groups.clone(),
             settings.secrets.clone(),
         );
-        dialog.connect_vault_test_button(
-            settings.secrets.kdbx_enabled,
-            settings.secrets.kdbx_path.clone(),
-            settings.secrets.kdbx_password.as_ref(),
-            settings.secrets.kdbx_key_file.clone(),
-            groups,
-            settings.secrets.clone(),
-        );
+        dialog.connect_password_status(groups, settings.secrets.clone());
     }
 
     // If template provided, pre-populate the dialog
@@ -214,10 +207,6 @@ pub fn show_new_connection_dialog_internal(
 ///
 /// Similar to `show_new_connection_dialog_internal` but uses `set_connection` directly
 /// instead of applying a template.
-#[expect(
-    clippy::too_many_lines,
-    reason = "long match/dispatch over many enum variants; splitting per variant only relocates the boilerplate"
-)]
 fn show_new_connection_dialog_internal_prefilled(
     window: &gtk4::Window,
     state: SharedAppState,
@@ -273,14 +262,7 @@ fn show_new_connection_dialog_internal_prefilled(
             groups.clone(),
             settings.secrets.clone(),
         );
-        dialog.connect_vault_test_button(
-            settings.secrets.kdbx_enabled,
-            settings.secrets.kdbx_path.clone(),
-            settings.secrets.kdbx_password.as_ref(),
-            settings.secrets.kdbx_key_file.clone(),
-            groups,
-            settings.secrets.clone(),
-        );
+        dialog.connect_password_status(groups, settings.secrets.clone());
     }
 
     // Pre-fill dialog with the connection data from wizard

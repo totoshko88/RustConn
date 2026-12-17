@@ -254,10 +254,10 @@ What you can rely on either way:
 
 1. Edit a connection (select it and press Ctrl+E, or right-click → **Edit**)
 2. Set **Password Source** to **Vault**
-3. Enter the password in **Value** and click **Save**
+3. Enter the password in **Password** and click **Save**
 4. The password is stored in your Bitwarden vault under a "RustConn" folder
 
-To load an existing password from the vault, click the folder icon (**Load credentials from vault**) in the **Value** row.
+To see the password saved in the vault, click the eye in the empty **Password** row. Bitwarden is unlocked only then, not when the editor opens.
 
 ## Troubleshooting
 

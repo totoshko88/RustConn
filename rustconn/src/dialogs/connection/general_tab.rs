@@ -13,6 +13,8 @@ use gtk4::{
     StringList, TextView, WrapMode,
 };
 use libadwaita as adw;
+use std::cell::Cell;
+use std::rc::Rc;
 
 use crate::i18n::{i18n, i18n_f};
 
@@ -63,9 +65,12 @@ pub(super) struct BasicTabWidgets {
     pub password_source_dropdown: DropDown,
     /// Row carrying the Password Source title — see [`Self::host_row`].
     pub pw_source_row: adw::ActionRow,
-    pub password_entry: adw::PasswordEntryRow,
+    pub password_entry: adw::EntryRow,
+    /// The eye on the password row: shows, hides, or loads the saved password.
     pub password_load_button: Button,
-    pub vault_test_button: Button,
+    /// Whether the vault holds a password for this connection, as far as the
+    /// editor knows; keeps the eye visible while the field is empty.
+    pub password_saved: Rc<Cell<bool>>,
     pub password_row: GtkBox,
     pub variable_dropdown: DropDown,
     pub variable_row: GtkBox,
@@ -314,31 +319,35 @@ pub(super) fn create_basic_tab() -> BasicTabWidgets {
     pw_source_row.add_suffix(&password_source_dropdown);
     auth_group.add(&pw_source_row);
 
-    // Password value row (visible for Vault source)
-    let password_value_row = adw::PasswordEntryRow::builder()
-        .title(i18n("Value"))
+    // Password value row (visible for Vault source). A masked EntryRow with
+    // its own eye, not adw::PasswordEntryRow: that row's reveal button shows
+    // with nothing to reveal and cannot fetch the password the vault already
+    // holds. This eye shows only when there is something to show, and with an
+    // empty field it reads the saved password from the vault.
+    let password_value_row = adw::EntryRow::builder()
+        .title(i18n("Password"))
+        .input_purpose(gtk4::InputPurpose::Password)
         .build();
-    // adw::PasswordEntryRow masks its text and provides its own built-in
-    // show/hide (reveal) button, so no separate visibility toggle is needed.
     let password_entry = password_value_row.clone();
     let password_load_button = Button::builder()
-        .icon_name("document-open-symbolic")
-        .tooltip_text(i18n("Load credentials from vault"))
         .valign(gtk4::Align::Center)
+        .css_classes(["flat"])
+        .visible(false)
         .build();
-    password_load_button.update_property(&[gtk4::accessible::Property::Label(&i18n(
-        "Load credentials from vault",
-    ))]);
-    let vault_test_button = Button::builder()
-        .icon_name("object-select-symbolic")
-        .tooltip_text(i18n("Test credential resolution"))
-        .valign(gtk4::Align::Center)
-        .build();
-    vault_test_button.update_property(&[gtk4::accessible::Property::Label(&i18n(
-        "Test credential resolution",
-    ))]);
+    set_password_revealed(&password_value_row, &password_load_button, false);
     password_value_row.add_suffix(&password_load_button);
-    password_value_row.add_suffix(&vault_test_button);
+    let password_saved = Rc::new(Cell::new(false));
+    {
+        let eye = password_load_button.clone();
+        let saved = password_saved.clone();
+        password_value_row.connect_changed(move |row| {
+            let empty = row.text().is_empty();
+            if empty {
+                set_password_revealed(row, &eye, false);
+            }
+            eye.set_visible(!empty || saved.get());
+        });
+    }
     auth_group.add(&password_value_row);
 
     // Password row visibility controller (hidden GtkBox for bind_property)
@@ -521,7 +530,7 @@ pub(super) fn create_basic_tab() -> BasicTabWidgets {
         pw_source_row,
         password_entry,
         password_load_button,
-        vault_test_button,
+        password_saved,
         password_row,
         variable_dropdown,
         variable_row,
@@ -576,4 +585,33 @@ pub(super) fn get_port_description(port: u16) -> String {
     } else {
         format!("{service}, {range}")
     }
+}
+
+/// Whether the password row shows its text in clear.
+pub fn password_revealed(row: &adw::EntryRow) -> bool {
+    row.delegate()
+        .and_downcast::<gtk4::Text>()
+        // `Text::is_visible` is the text's visibility property (masked or
+        // not), not `WidgetExt::is_visible`.
+        .is_some_and(|text| gtk4::Text::is_visible(&text))
+}
+
+/// Shows or masks the password row's text and sets its eye to match.
+pub fn set_password_revealed(row: &adw::EntryRow, eye: &Button, revealed: bool) {
+    if let Some(text) = row.delegate().and_downcast::<gtk4::Text>() {
+        text.set_visibility(revealed);
+    }
+    let (icon, label) = if revealed {
+        ("view-conceal-symbolic", i18n("Hide password"))
+    } else {
+        ("view-reveal-symbolic", i18n("Show password"))
+    };
+    eye.set_icon_name(icon);
+    eye.set_tooltip_text(Some(&label));
+    eye.update_property(&[gtk4::accessible::Property::Label(&label)]);
+    eye.update_state(&[gtk4::accessible::State::Pressed(if revealed {
+        gtk4::AccessibleTristate::True
+    } else {
+        gtk4::AccessibleTristate::False
+    })]);
 }

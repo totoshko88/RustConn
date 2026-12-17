@@ -1861,18 +1861,6 @@ msgstr "Nie można załadować hasła"
 msgid "Enter a connection name or host first."
 msgstr "Najpierw wprowadź nazwę połączenia lub host."
 
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:401
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:493
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:501
-msgid "Password Not Found"
-msgstr "Hasło nie znalezione"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:402
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:494
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:502
-msgid "No password found in vault for this connection."
-msgstr "Nie znaleziono hasła w sejfie dla tego połączenia."
-
 #: rustconn/src/dialogs/connection/dialog/passwords.rs:411
 #: rustconn/src/dialogs/connection/dialog/passwords.rs:509
 msgid "Failed to Load Password"
@@ -1896,82 +1884,6 @@ msgstr "Skonfiguruj zaplecze sekretów w Ustawienia → Sekrety."
 #: rustconn/src/dialogs/connection/dialog/passwords.rs:523
 msgid "Password loading is only available for Vault source."
 msgstr "Ładowanie hasła jest dostępne tylko dla źródła Sejf."
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:564
-msgid "Test Not Available"
-msgstr "Test niedostępny"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:565
-msgid "Credential test is only available when Password Source is set to Vault."
-msgstr ""
-"Test poświadczeń jest dostępny tylko, gdy źródło hasła jest ustawione na "
-"Vault."
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:583
-msgid "Cannot Test"
-msgstr "Nie można przetestować"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:712
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:779
-msgid "Credential Test Passed"
-msgstr "Test poświadczeń zakończony pomyślnie"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:714
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:781
-msgid ""
-"Password found in vault.\n"
-"Lookup key: {}"
-msgstr ""
-"Hasło znalezione w sejfie.\n"
-"Klucz wyszukiwania: {}"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:722
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:733
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:788
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:799
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:810
-msgid "Credential Test Failed"
-msgstr "Test poświadczeń nieudany"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:724
-msgid ""
-"No password found in vault.\n"
-"Lookup key: {}"
-msgstr ""
-"Nie znaleziono hasła w sejfie.\n"
-"Klucz wyszukiwania: {}"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:735
-msgid ""
-"Vault error. Check your KeePass configuration.\n"
-"Lookup key: {}"
-msgstr ""
-"Błąd sejfu. Sprawdź konfigurację KeePass.\n"
-"Klucz wyszukiwania: {}"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:790
-msgid ""
-"Entry found but contains no password.\n"
-"Lookup key: {}"
-msgstr ""
-"Wpis znaleziony, ale nie zawiera hasła.\n"
-"Klucz wyszukiwania: {}"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:801
-msgid ""
-"No entry found in vault.\n"
-"Lookup key: {}"
-msgstr ""
-"Nie znaleziono wpisu w sejfie.\n"
-"Klucz wyszukiwania: {}"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:812
-msgid ""
-"Backend error. Check your vault configuration.\n"
-"Lookup key: {}"
-msgstr ""
-"Błąd backendu. Sprawdź konfigurację sejfu.\n"
-"Klucz wyszukiwania: {}"
 
 #: rustconn/src/dialogs/connection/dialog/populate.rs:45
 #: rustconn/src/window/edit_group.rs:792 rustconn/src/window/key_setup.rs:389
@@ -2575,16 +2487,6 @@ msgstr "Źródło hasła"
 #: rustconn/src/window/edit_group.rs:309
 msgid "Value"
 msgstr "Wartość"
-
-#: rustconn/src/dialogs/connection/general_tab.rs:326
-#: rustconn/src/dialogs/connection/general_tab.rs:330
-msgid "Load credentials from vault"
-msgstr "Wczytaj dane logowania z sejfu"
-
-#: rustconn/src/dialogs/connection/general_tab.rs:334
-#: rustconn/src/dialogs/connection/general_tab.rs:338
-msgid "Test credential resolution"
-msgstr "Testuj rozwiązywanie poświadczeń"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:360
 #: rustconn/src/dialogs/connection/general_tab.rs:365
@@ -17793,3 +17695,18 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;połączenie;terminal;zdalny;kub
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Klaster został zapisany."
+
+msgid "Hide password"
+msgstr "Ukryj hasło"
+
+msgid "Show password"
+msgstr "Pokaż hasło"
+
+msgid "Password — saved in {}"
+msgstr "Hasło — zapisane w {}"
+
+msgid "Password — none saved in {}"
+msgstr "Hasło — brak zapisanego w {}"
+
+msgid "Vault entry: {}"
+msgstr "Wpis w sejfie: {}"

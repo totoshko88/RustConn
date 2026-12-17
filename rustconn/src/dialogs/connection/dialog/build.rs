@@ -59,7 +59,7 @@ impl ConnectionDialog {
         let pw_source_row = basic.pw_source_row.clone();
         let password_entry = basic.password_entry.clone();
         let password_load_button = basic.password_load_button.clone();
-        let vault_test_button = basic.vault_test_button.clone();
+        let password_saved = basic.password_saved.clone();
         let password_row = basic.password_row.clone();
         let variable_dropdown = basic.variable_dropdown.clone();
         let variable_row = basic.variable_row.clone();
@@ -883,7 +883,7 @@ impl ConnectionDialog {
             password_source_dropdown,
             password_entry,
             password_load_button,
-            vault_test_button,
+            password_saved,
             password_row,
             variable_dropdown,
             variable_row,

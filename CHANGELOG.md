@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **The connection editor's password row shows the saved password and says whether there is one** - a password saved in the vault never came back into the editor: the **Value** field reopened empty, its eye (the one `adw::PasswordEntryRow` draws) showed even with nothing to reveal, and two more buttons sat beside it, a folder that loaded the password and a check mark that only opened a dialog saying whether the vault had one. The row is now titled **Password** and has a single eye. With text in the field it shows or hides it; with an empty field it reads the saved password from the vault and shows it, which is what the folder did. It appears only when there is something to show: typed text, or a password the vault holds. The check mark is gone and its answer is in the row's title: with libsecret, the macOS Keychain or the encrypted file, opening a saved Vault connection reads *Password — saved in libsecret* or *Password — none saved in libsecret*. Bitwarden, 1Password, a KeePass database and the other backends are not unlocked just to open the editor, so with those the eye stays and the vault is read when it is pressed. A password the eye looks for and does not find now marks the row instead of opening a dialog. The lookup key the check mark reported (issue #114) is the row's tooltip. (`rustconn/src/dialogs/connection/general_tab.rs`, `rustconn/src/dialogs/connection/dialog/passwords.rs`, `docs/USER_GUIDE.md`, `docs/BITWARDEN_SETUP.md`)
+
 ## [0.28.0] - 2026-12-17
 
 ### Added

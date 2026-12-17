@@ -178,14 +178,7 @@ pub fn edit_connection_by_id(
             groups.clone(),
             settings.secrets.clone(),
         );
-        dialog.connect_vault_test_button(
-            settings.secrets.kdbx_enabled,
-            settings.secrets.kdbx_path.clone(),
-            settings.secrets.kdbx_password.as_ref(),
-            settings.secrets.kdbx_key_file.clone(),
-            groups,
-            settings.secrets.clone(),
-        );
+        dialog.connect_password_status(groups, settings.secrets.clone());
     }
 
     let state_clone = state.clone();

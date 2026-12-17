@@ -1851,18 +1851,6 @@ msgstr "Không thể tải mật khẩu"
 msgid "Enter a connection name or host first."
 msgstr "Hãy nhập tên kết nối hoặc máy chủ trước."
 
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:401
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:493
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:501
-msgid "Password Not Found"
-msgstr "Không tìm thấy mật khẩu"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:402
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:494
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:502
-msgid "No password found in vault for this connection."
-msgstr "Không tìm thấy mật khẩu trong kho bí mật cho kết nối này."
-
 #: rustconn/src/dialogs/connection/dialog/passwords.rs:411
 #: rustconn/src/dialogs/connection/dialog/passwords.rs:509
 msgid "Failed to Load Password"
@@ -1886,82 +1874,6 @@ msgstr "Hãy cấu hình trình lưu trữ bí mật trong Cài đặt → Bí m
 #: rustconn/src/dialogs/connection/dialog/passwords.rs:523
 msgid "Password loading is only available for Vault source."
 msgstr "Chỉ có thể tải mật khẩu khi nguồn là Kho bí mật."
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:564
-msgid "Test Not Available"
-msgstr "Không có tính năng kiểm tra"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:565
-msgid "Credential test is only available when Password Source is set to Vault."
-msgstr ""
-"Chỉ có thể kiểm tra thông tin đăng nhập khi Nguồn mật khẩu được đặt là Kho "
-"bí mật."
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:583
-msgid "Cannot Test"
-msgstr "Không thể kiểm tra"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:712
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:779
-msgid "Credential Test Passed"
-msgstr "Kiểm tra thông tin đăng nhập thành công"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:714
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:781
-msgid ""
-"Password found in vault.\n"
-"Lookup key: {}"
-msgstr ""
-"Đã tìm thấy mật khẩu trong kho bí mật.\n"
-"Khóa tra cứu: {}"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:722
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:733
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:788
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:799
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:810
-msgid "Credential Test Failed"
-msgstr "Kiểm tra thông tin đăng nhập thất bại"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:724
-msgid ""
-"No password found in vault.\n"
-"Lookup key: {}"
-msgstr ""
-"Không tìm thấy mật khẩu trong kho bí mật.\n"
-"Khóa tra cứu: {}"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:735
-msgid ""
-"Vault error. Check your KeePass configuration.\n"
-"Lookup key: {}"
-msgstr ""
-"Lỗi kho bí mật. Hãy kiểm tra cấu hình KeePass.\n"
-"Khóa tra cứu: {}"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:790
-msgid ""
-"Entry found but contains no password.\n"
-"Lookup key: {}"
-msgstr ""
-"Đã tìm thấy mục nhưng không có mật khẩu.\n"
-"Khóa tra cứu: {}"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:801
-msgid ""
-"No entry found in vault.\n"
-"Lookup key: {}"
-msgstr ""
-"Không tìm thấy mục nào trong kho bí mật.\n"
-"Khóa tra cứu: {}"
-
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:812
-msgid ""
-"Backend error. Check your vault configuration.\n"
-"Lookup key: {}"
-msgstr ""
-"Lỗi trình lưu trữ. Hãy kiểm tra cấu hình kho bí mật.\n"
-"Khóa tra cứu: {}"
 
 #: rustconn/src/dialogs/connection/dialog/populate.rs:45
 #: rustconn/src/window/edit_group.rs:792 rustconn/src/window/key_setup.rs:389
@@ -2563,16 +2475,6 @@ msgstr "Nguồn mật khẩu"
 #: rustconn/src/window/edit_group.rs:309
 msgid "Value"
 msgstr "Giá trị"
-
-#: rustconn/src/dialogs/connection/general_tab.rs:326
-#: rustconn/src/dialogs/connection/general_tab.rs:330
-msgid "Load credentials from vault"
-msgstr "Tải thông tin đăng nhập từ kho bí mật"
-
-#: rustconn/src/dialogs/connection/general_tab.rs:334
-#: rustconn/src/dialogs/connection/general_tab.rs:338
-msgid "Test credential resolution"
-msgstr "Kiểm tra việc lấy thông tin đăng nhập"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:360
 #: rustconn/src/dialogs/connection/general_tab.rs:365
@@ -17637,3 +17539,18 @@ msgstr ""
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Đã lưu cụm thành công."
+
+msgid "Hide password"
+msgstr "Ẩn mật khẩu"
+
+msgid "Show password"
+msgstr "Hiện mật khẩu"
+
+msgid "Password — saved in {}"
+msgstr "Mật khẩu — đã lưu trong {}"
+
+msgid "Password — none saved in {}"
+msgstr "Mật khẩu — chưa lưu trong {}"
+
+msgid "Vault entry: {}"
+msgstr "Mục trong kho bí mật: {}"
