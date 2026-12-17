@@ -1036,6 +1036,16 @@ impl TerminalNotebook {
             };
             coordinator.set_mode(session_id, mode);
             action.set_state(&index.to_variant());
+            if mode == MonitorMode::Command {
+                // The mode stays quiet until the server's shell reports finished
+                // commands, which takes lines in its startup file; say so where
+                // the mode was picked.
+                crate::toast::show_info_toast_with_button_on_active_window(
+                    &crate::i18n::i18n("Command finished needs a few lines on the server"),
+                    &crate::i18n::i18n("Copy Lines"),
+                    |window| crate::monitor_mode::copy_shell_setup(window),
+                );
+            }
             tracing::debug!(
                 session_id = %session_id,
                 mode = ?mode,

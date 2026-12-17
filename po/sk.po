@@ -17743,3 +17743,18 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;pripojenie;terminál;vzdialený;
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Klaster bol úspešne uložený."
+
+msgid "Server Setup"
+msgstr "Nastavenie servera"
+
+msgid "Command finished needs these lines in ~/.bashrc or ~/.zshrc on each server"
+msgstr "„Command finished“ vyžaduje tieto riadky v ~/.bashrc alebo ~/.zshrc na každom serveri"
+
+msgid "Copy the lines for ~/.bashrc or ~/.zshrc"
+msgstr "Skopírovať riadky pre ~/.bashrc alebo ~/.zshrc"
+
+msgid "Command finished needs a few lines on the server"
+msgstr "„Command finished“ vyžaduje na serveri niekoľko riadkov"
+
+msgid "Copy Lines"
+msgstr "Skopírovať riadky"

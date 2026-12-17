@@ -17637,3 +17637,18 @@ msgstr ""
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Đã lưu cụm thành công."
+
+msgid "Server Setup"
+msgstr "Thiết lập máy chủ"
+
+msgid "Command finished needs these lines in ~/.bashrc or ~/.zshrc on each server"
+msgstr "“Command finished” cần các dòng này trong ~/.bashrc hoặc ~/.zshrc trên mỗi máy chủ"
+
+msgid "Copy the lines for ~/.bashrc or ~/.zshrc"
+msgstr "Sao chép các dòng cho ~/.bashrc hoặc ~/.zshrc"
+
+msgid "Command finished needs a few lines on the server"
+msgstr "“Command finished” cần vài dòng trên máy chủ"
+
+msgid "Copy Lines"
+msgstr "Sao chép các dòng"

@@ -17876,3 +17876,18 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kuber
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Cluster is opgeslagen."
+
+msgid "Server Setup"
+msgstr "Serverconfiguratie"
+
+msgid "Command finished needs these lines in ~/.bashrc or ~/.zshrc on each server"
+msgstr "‘Command finished’ heeft deze regels nodig in ~/.bashrc of ~/.zshrc op elke server"
+
+msgid "Copy the lines for ~/.bashrc or ~/.zshrc"
+msgstr "De regels voor ~/.bashrc of ~/.zshrc kopiëren"
+
+msgid "Command finished needs a few lines on the server"
+msgstr "‘Command finished’ heeft een paar regels op de server nodig"
+
+msgid "Copy Lines"
+msgstr "Regels kopiëren"

@@ -17805,3 +17805,18 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;ulanish;terminal;masofaviy;kuber
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Klaster muvaffaqiyatli saqlandi."
+
+msgid "Server Setup"
+msgstr "Server sozlamasi"
+
+msgid "Command finished needs these lines in ~/.bashrc or ~/.zshrc on each server"
+msgstr "“Command finished” har bir serverda ~/.bashrc yoki ~/.zshrc faylida shu qatorlarni talab qiladi"
+
+msgid "Copy the lines for ~/.bashrc or ~/.zshrc"
+msgstr "Qatorlarni ~/.bashrc yoki ~/.zshrc uchun nusxalash"
+
+msgid "Command finished needs a few lines on the server"
+msgstr "“Command finished” serverda bir necha qatorni talab qiladi"
+
+msgid "Copy Lines"
+msgstr "Qatorlarni nusxalash"

@@ -17868,3 +17868,18 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connessione;terminal;remote;kube
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Il cluster è stato salvato con successo."
+
+msgid "Server Setup"
+msgstr "Configurazione del server"
+
+msgid "Command finished needs these lines in ~/.bashrc or ~/.zshrc on each server"
+msgstr "«Command finished» richiede queste righe in ~/.bashrc o ~/.zshrc su ogni server"
+
+msgid "Copy the lines for ~/.bashrc or ~/.zshrc"
+msgstr "Copia le righe per ~/.bashrc o ~/.zshrc"
+
+msgid "Command finished needs a few lines on the server"
+msgstr "«Command finished» richiede alcune righe sul server"
+
+msgid "Copy Lines"
+msgstr "Copia righe"

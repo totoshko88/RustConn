@@ -3,8 +3,11 @@
 //! Termprops arrived in VTE 0.78 and are how a terminal reports structured facts
 //! about what the remote side is doing — as opposed to the raw byte stream every
 //! other part of this module deals with. RustConn uses exactly one of them:
-//! `vte.shell.postexec`, which the shell sets through OSC 133 when a command it ran
-//! at the prompt has returned, carrying that command's exit code.
+//! `vte.shell.postexec`, which the shell sets when a command it ran at the prompt
+//! has returned, carrying that command's exit code. Only VTE's own sequence sets
+//! it (`OSC 666 ; vte.shell.postexec=<status> ST`, sent by `vte.sh` or by
+//! [`crate::monitor_mode::SHELL_SETUP`]); the OSC 133 marks of other shell
+//! integrations do not.
 //!
 //! Two supported build targets still ship VTE 0.76 — Ubuntu 24.04 deb and the
 //! noble-based AppImage — so the API is behind the
@@ -63,8 +66,9 @@ const SHELL_POSTEXEC: &str = "vte.shell.postexec";
 /// event without one. Returns `false` on a build that cannot observe termprops, so
 /// a caller can tell "not wired" from "wired and quiet".
 ///
-/// Requires OSC 133 shell integration on the *remote* side — `vte.sh` sourced, or
-/// an equivalent. Without it this never fires, which is why the setting that
+/// Requires the *remote* shell to send VTE's postexec termprop — `vte.sh`
+/// (which runs only with `VTE_VERSION` set, so not over SSH) or the lines in
+/// [`crate::monitor_mode::SHELL_SETUP`]. Without it this never fires, which is why the setting that
 /// depends on it says so.
 #[cfg(feature = "vte-0-78")]
 pub fn connect_command_finished<F>(terminal: &Terminal, on_finished: F) -> bool
@@ -96,7 +100,7 @@ where
     false
 }
 
-/// Feeds a session's [`MarkRegistry`] from the remote shell's OSC 133 events.
+/// Feeds a session's [`MarkRegistry`] from the remote shell's command-end events.
 ///
 /// On every `vte.shell.postexec` — the shell reporting that a command run at the
 /// prompt has returned — this records a prompt mark at the cursor's current row
@@ -109,8 +113,8 @@ where
 ///
 /// Returns `false` on a build that cannot observe termprops (so a caller can tell
 /// "not wired" from "wired and quiet"), same contract as
-/// [`connect_command_finished`]. Requires OSC 133 shell integration on the remote
-/// side; without it the handler never fires and the registry stays empty, which
+/// [`connect_command_finished`]. Requires the same remote shell setup as that
+/// function; without it the handler never fires and the registry stays empty, which
 /// is what keeps the whole feature dormant on a host without `vte.sh`.
 #[cfg(feature = "vte-0-78")]
 pub fn connect_shell_integration(terminal: &Terminal, registry: Rc<RefCell<MarkRegistry>>) -> bool {
@@ -137,14 +141,14 @@ pub fn connect_shell_integration(terminal: &Terminal, registry: Rc<RefCell<MarkR
             buffer_row,
             ?exit_code,
             registry_empty = reg.is_empty(),
-            "OSC133 postexec: recorded prompt mark"
+            "Shell postexec: recorded prompt mark"
         );
     });
     true
 }
 
 /// Feeds a session's [`MarkRegistry`](super::mark_registry::MarkRegistry) from
-/// the remote shell's OSC 133 events.
+/// the remote shell's command-end events.
 ///
 /// This build has no termprop support, so nothing is connected and `false` is
 /// returned. See the module docs.
