@@ -19,6 +19,9 @@ use crate::i18n::{i18n, i18n_f};
 /// Protocol page — Step 1 of the wizard
 pub struct ProtocolPage {
     pub page: adw::NavigationPage,
+    /// The FlowBox holding the four groups; the wizard's breakpoint folds it
+    /// to two groups per line in a narrow dialog.
+    pub groups: gtk4::FlowBox,
     on_protocol_selected: Rc<RefCell<Option<Box<dyn Fn(ProtocolType, bool)>>>>,
     on_advanced: Rc<RefCell<Option<Box<dyn Fn()>>>>,
 }
@@ -176,8 +179,8 @@ impl ProtocolPage {
             ],
         );
 
-        // The four groups go in a FlowBox: four side by side in the normal
-        // dialog, wrapping to two or one per line when the dialog is narrow (the
+        // The four groups go in a FlowBox: always four side by side in the
+        // normal dialog, two per line below the wizard's 520sp breakpoint (the
         // adaptive minimum is 360 px wide). Each group starts at the top and its
         // buttons keep their own height, so the cards line up in rows across the
         // groups even though Terminal has one card more than the others; they
@@ -186,7 +189,7 @@ impl ProtocolPage {
         // non-homogeneous FlowBox.
         let columns_box = gtk4::FlowBox::builder()
             .homogeneous(true)
-            .min_children_per_line(1)
+            .min_children_per_line(4)
             .max_children_per_line(4)
             .selection_mode(gtk4::SelectionMode::None)
             .column_spacing(6)
@@ -198,11 +201,22 @@ impl ProtocolPage {
         for (title, protocols) in columns {
             let column = GtkBox::new(Orientation::Vertical, 12);
             column.set_valign(gtk4::Align::Start);
+            // The groups share the line's width; at their natural width they
+            // sat in the middle with "Remote Desktop" wrapped to two lines.
+            column.set_hexpand(true);
 
             // Column header (centered)
             let header = Label::new(Some(&i18n(title)));
             header.add_css_class("heading");
-            header.set_halign(gtk4::Align::Center);
+            // Capped (a little wider than the cards: "Remote Desktop" fits on
+            // one line) so a long translation does not widen the
+            // group, and filling the group's width (centred text) so it wraps
+            // only when the group is really that narrow: centred, a label only
+            // gets its capped natural width and "Remote Desktop" always wrapped.
+            header.set_halign(gtk4::Align::Fill);
+            header.set_wrap(true);
+            header.set_justify(gtk4::Justification::Center);
+            header.set_max_width_chars(16);
             header.set_margin_bottom(6);
             column.append(&header);
 
@@ -258,6 +272,7 @@ impl ProtocolPage {
 
         Self {
             page,
+            groups: columns_box,
             on_protocol_selected,
             on_advanced,
         }
