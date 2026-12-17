@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.28.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 05:22+0200\n"
+"POT-Creation-Date: 2026-12-17 16:21+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -43,7 +43,7 @@ msgstr ""
 
 #: rustconn/src/alert.rs:34 rustconn/src/alert.rs:96
 #: rustconn/src/dialogs/ask_prompt.rs:150
-#: rustconn/src/dialogs/connection/dialog/construction.rs:204
+#: rustconn/src/dialogs/connection/dialog/construction.rs:210
 #: rustconn/src/dialogs/credential_transfer.rs:144
 #: rustconn/src/dialogs/credential_transfer.rs:457
 #: rustconn/src/dialogs/flatpak_components.rs:340
@@ -149,7 +149,7 @@ msgstr ""
 #: rustconn/src/dialogs/command_palette.rs:697
 #: rustconn/src/dialogs/settings/mod.rs:254
 #: rustconn/src/dialogs/shortcuts.rs:206 rustconn/src/embedded_rdp/mod.rs:470
-#: rustconn/src/split_view/bridge.rs:2470 rustconn/src/window/ui.rs:97
+#: rustconn/src/split_view/bridge.rs:2479 rustconn/src/window/ui.rs:97
 #: rustconn/src/window/ui.rs:99 rustconn/src/window/ui.rs:339
 msgid "Settings"
 msgstr ""
@@ -290,7 +290,7 @@ msgstr ""
 #: rustconn/src/dialogs/command_palette.rs:705
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:58
 #: rustconn/src/dialogs/shortcuts.rs:182 rustconn/src/dialogs/shortcuts.rs:340
-#: rustconn/src/split_view/bridge.rs:2455 rustconn/src/window/ui.rs:356
+#: rustconn/src/split_view/bridge.rs:2461 rustconn/src/window/ui.rs:356
 msgid "Keyboard Shortcuts"
 msgstr ""
 
@@ -371,7 +371,7 @@ msgid "New Cluster"
 msgstr ""
 
 #: rustconn/src/dialogs/cluster.rs:70
-#: rustconn/src/dialogs/connection/dialog/construction.rs:214
+#: rustconn/src/dialogs/connection/dialog/construction.rs:220
 #: rustconn/src/dialogs/settings/terminal_tab.rs:902
 #: rustconn/src/dialogs/smart_folder.rs:84 rustconn/src/dialogs/snippet.rs:87
 #: rustconn/src/dialogs/snippet.rs:88 rustconn/src/dialogs/template.rs:184
@@ -503,7 +503,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/command_palette.rs:82
 #: rustconn/src/dialogs/command_palette.rs:101
-#: rustconn/src/dialogs/shortcuts.rs:204 rustconn/src/split_view/bridge.rs:2463
+#: rustconn/src/dialogs/shortcuts.rs:204 rustconn/src/split_view/bridge.rs:2472
 msgid "Command Palette"
 msgstr ""
 
@@ -524,7 +524,7 @@ msgstr ""
 #: rustconn/src/dialogs/connection_wizard/protocol_page.rs:231
 #: rustconn/src/dialogs/shortcuts.rs:190 rustconn/src/sidebar_ui.rs:678
 #: rustconn/src/sidebar_ui.rs:784 rustconn/src/sidebar_ui.rs:1562
-#: rustconn/src/split_view/bridge.rs:2324 rustconn/src/window/ui.rs:265
+#: rustconn/src/split_view/bridge.rs:2330 rustconn/src/window/ui.rs:265
 msgid "New Connection"
 msgstr ""
 
@@ -541,7 +541,7 @@ msgstr ""
 #: rustconn/src/dialogs/settings/ui_tab.rs:973
 #: rustconn/src/dialogs/shortcuts.rs:196
 #: rustconn/src/split_view/adapter.rs:2219
-#: rustconn/src/split_view/bridge.rs:2464 rustconn/src/tray.rs:312
+#: rustconn/src/split_view/bridge.rs:2473 rustconn/src/tray.rs:312
 #: rustconn/src/tray.rs:707 rustconn/src/window/ui.rs:139
 #: rustconn/src/window/ui.rs:274
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:18
@@ -550,8 +550,8 @@ msgstr ""
 
 #: rustconn/src/dialogs/command_palette.rs:694
 #: rustconn/src/dialogs/shortcuts.rs:195 rustconn/src/sidebar_ui.rs:783
-#: rustconn/src/sidebar_ui.rs:1585 rustconn/src/split_view/bridge.rs:2331
-#: rustconn/src/split_view/bridge.rs:2462
+#: rustconn/src/sidebar_ui.rs:1585 rustconn/src/split_view/bridge.rs:2337
+#: rustconn/src/split_view/bridge.rs:2471
 #: rustconn/src/window/edit_dialogs.rs:834
 msgid "Quick Connect"
 msgstr ""
@@ -560,7 +560,7 @@ msgstr ""
 #: rustconn/src/dialogs/import/mod.rs:62 rustconn/src/dialogs/import/mod.rs:63
 #: rustconn/src/dialogs/settings/cloud_sync_tab.rs:184
 #: rustconn/src/dialogs/shortcuts.rs:193 rustconn/src/dialogs/widgets.rs:1144
-#: rustconn/src/split_view/bridge.rs:2338
+#: rustconn/src/split_view/bridge.rs:2344
 #: rustconn/src/window/edit_group.rs:1012
 msgid "Import"
 msgstr ""
@@ -582,13 +582,13 @@ msgid "Toggle Keyboard Passthrough"
 msgstr ""
 
 #: rustconn/src/dialogs/command_palette.rs:700
-#: rustconn/src/dialogs/shortcuts.rs:222 rustconn/src/split_view/bridge.rs:2466
+#: rustconn/src/dialogs/shortcuts.rs:222 rustconn/src/split_view/bridge.rs:2475
 #: rustconn/src/window/ui.rs:107 rustconn/src/window/ui.rs:112
 msgid "Split Down"
 msgstr ""
 
 #: rustconn/src/dialogs/command_palette.rs:701
-#: rustconn/src/dialogs/shortcuts.rs:223 rustconn/src/split_view/bridge.rs:2467
+#: rustconn/src/dialogs/shortcuts.rs:223 rustconn/src/split_view/bridge.rs:2476
 #: rustconn/src/window/ui.rs:117 rustconn/src/window/ui.rs:122
 msgid "Split Right"
 msgstr ""
@@ -1733,12 +1733,12 @@ msgstr ""
 msgid "New Connection (Advanced)"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/dialog/construction.rs:212
-#: rustconn/src/dialogs/connection/dialog/construction.rs:213
+#: rustconn/src/dialogs/connection/dialog/construction.rs:218
+#: rustconn/src/dialogs/connection/dialog/construction.rs:219
 msgid "Test Connection"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/dialog/construction.rs:280
+#: rustconn/src/dialogs/connection/dialog/construction.rs:286
 #: rustconn/src/dialogs/connection/general_tab.rs:150
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:72
 #: rustconn/src/dialogs/export.rs:401 rustconn/src/dialogs/template.rs:234
@@ -1747,18 +1747,18 @@ msgstr ""
 msgid "Protocol"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/dialog/construction.rs:451
+#: rustconn/src/dialogs/connection/dialog/construction.rs:457
 #: rustconn/src/dialogs/connection/dialog/rows.rs:74
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:276
 #: rustconn/src/dialogs/flatpak_components.rs:453
 msgid "URL"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/dialog/construction.rs:454
+#: rustconn/src/dialogs/connection/dialog/construction.rs:460
 msgid "https://example.com"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/dialog/construction.rs:456
+#: rustconn/src/dialogs/connection/dialog/construction.rs:462
 #: rustconn/src/dialogs/connection/general_tab.rs:169
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:75
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:111
@@ -1771,7 +1771,7 @@ msgstr ""
 msgid "Host"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/dialog/construction.rs:459
+#: rustconn/src/dialogs/connection/dialog/construction.rs:465
 #: rustconn/src/dialogs/connection/general_tab.rs:162
 #: rustconn/src/dialogs/template.rs:1930
 msgid "hostname or IP"
@@ -2334,11 +2334,14 @@ msgstr ""
 msgid "Port"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/general_tab.rs:198
-msgid "Inherit from group or global"
+#: rustconn/src/dialogs/connection/general_tab.rs:200
+#: rustconn/src/dialogs/connection/general_tab.rs:300
+#: rustconn/src/window/connection_dialogs.rs:509
+#: rustconn/src/window/edit_group.rs:261 rustconn/src/window/edit_group.rs:986
+msgid "Inherit"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/general_tab.rs:199
+#: rustconn/src/dialogs/connection/general_tab.rs:200
 msgid "Direct"
 msgstr ""
 
@@ -2432,12 +2435,6 @@ msgstr ""
 #: rustconn/src/window/connection_dialogs.rs:508
 #: rustconn/src/window/edit_group.rs:260 rustconn/src/window/edit_group.rs:332
 msgid "Variable"
-msgstr ""
-
-#: rustconn/src/dialogs/connection/general_tab.rs:300
-#: rustconn/src/window/connection_dialogs.rs:509
-#: rustconn/src/window/edit_group.rs:261 rustconn/src/window/edit_group.rs:986
-msgid "Inherit"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/general_tab.rs:301
@@ -2908,7 +2905,7 @@ msgstr ""
 #: rustconn/src/dialogs/connection/spice.rs:157
 #: rustconn/src/dialogs/connection/vnc.rs:308
 #: rustconn/src/dialogs/template.rs:979 rustconn/src/dialogs/template.rs:1210
-#: rustconn/src/dialogs/template.rs:1347 rustconn/src/split_view/bridge.rs:2410
+#: rustconn/src/dialogs/template.rs:1347 rustconn/src/split_view/bridge.rs:2416
 msgid "Features"
 msgstr ""
 
@@ -5612,7 +5609,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/icon_picker.rs:258 rustconn/src/dialogs/script.rs:195
 #: rustconn/src/dialogs/script.rs:196 rustconn/src/dialogs/shortcuts.rs:201
-#: rustconn/src/sidebar_ui.rs:1540 rustconn/src/split_view/bridge.rs:2465
+#: rustconn/src/sidebar_ui.rs:1540 rustconn/src/split_view/bridge.rs:2474
 #: rustconn/src/window/remote_script.rs:486
 #: rustconn/src/window/remote_script.rs:487
 #: rustconn/src/window/remote_script.rs:702
@@ -13029,100 +13026,100 @@ msgstr ""
 msgid "Manage remote connections easily"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2377
+#: rustconn/src/split_view/bridge.rs:2383
 msgid "Double-click a connection in the sidebar to get started"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2391
+#: rustconn/src/split_view/bridge.rs:2397
 msgid "Don't show this page at startup"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2416
+#: rustconn/src/split_view/bridge.rs:2422
 msgid "Embedded SSH, RDP, VNC, SPICE"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2418
+#: rustconn/src/split_view/bridge.rs:2424
 msgid "Secure credential storage"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2421
+#: rustconn/src/split_view/bridge.rs:2427
 msgid "Remote host monitoring"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2423
+#: rustconn/src/split_view/bridge.rs:2429
 msgid "Cloud Sync across devices"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2424
+#: rustconn/src/split_view/bridge.rs:2430
 msgid "Expect automation & tasks"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2425
+#: rustconn/src/split_view/bridge.rs:2431
 msgid "Groups, tags, and templates"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2426
+#: rustconn/src/split_view/bridge.rs:2432
 msgid "Zero Trust tunnels"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2427
+#: rustconn/src/split_view/bridge.rs:2433
 msgid "Command snippets & clusters"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2430
+#: rustconn/src/split_view/bridge.rs:2436
 msgid "Drag & drop files to sessions"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2461
+#: rustconn/src/split_view/bridge.rs:2470
 msgid "New connection"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2468
+#: rustconn/src/split_view/bridge.rs:2477
 msgid "Disable shortcuts"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2469
+#: rustconn/src/split_view/bridge.rs:2478
 msgid "Import connections"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2502
+#: rustconn/src/split_view/bridge.rs:2524
 msgid "Quick Access"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2506
+#: rustconn/src/split_view/bridge.rs:2528
 msgid "Fuzzy search & command palette"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2507
+#: rustconn/src/split_view/bridge.rs:2529
 msgid "Pin favorites to sidebar"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2508
+#: rustconn/src/split_view/bridge.rs:2530
 msgid "Split view for terminals"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2511
+#: rustconn/src/split_view/bridge.rs:2533
 msgid "Tab Overview grid"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2531
+#: rustconn/src/split_view/bridge.rs:2553
 msgid "Import Formats"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2771
+#: rustconn/src/split_view/bridge.rs:2793
 msgid "All tabs are already displayed in this split view"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2818
+#: rustconn/src/split_view/bridge.rs:2840
 msgid "Select a tab to display"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2827
-#: rustconn/src/split_view/bridge.rs:2830
+#: rustconn/src/split_view/bridge.rs:2849
+#: rustconn/src/split_view/bridge.rs:2852
 msgid "Search tabs"
 msgstr ""
 
-#: rustconn/src/split_view/bridge.rs:2839
+#: rustconn/src/split_view/bridge.rs:2861
 msgid "No matching tabs"
 msgstr ""
 
@@ -16186,16 +16183,16 @@ msgstr ""
 msgid "Enter Variable Values"
 msgstr ""
 
-#: rustconn/src/window/sorting.rs:407
+#: rustconn/src/window/sorting.rs:413
 msgid "Moved into the collapsed group “{}”"
 msgstr ""
 
-#: rustconn/src/window/sorting.rs:495 rustconn/src/window/sorting.rs:516
+#: rustconn/src/window/sorting.rs:501 rustconn/src/window/sorting.rs:522
 msgid ""
 "Imported folders are managed by sync and their structure cannot be changed"
 msgstr ""
 
-#: rustconn/src/window/sorting.rs:527
+#: rustconn/src/window/sorting.rs:533
 msgid "Cannot move a folder into one of its own subfolders"
 msgstr ""
 

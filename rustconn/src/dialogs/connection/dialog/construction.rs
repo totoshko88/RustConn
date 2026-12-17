@@ -200,7 +200,13 @@ impl ConnectionDialog {
 
         // Header bar: Cancel and Test at the start, the primary Create/Save
         // button at the end (the layout of Batch Edit and Key Setup).
-        let header = adw::HeaderBar::new();
+        // No window close button: Cancel already closes the editor, and a second
+        // control for the same thing (× on Linux, the red dot side on macOS) is
+        // what Key Setup and the passphrase dialog leave out too.
+        let header = adw::HeaderBar::builder()
+            .show_end_title_buttons(false)
+            .show_start_title_buttons(false)
+            .build();
         let cancel_btn = Button::with_label(&i18n("Cancel"));
         {
             let dialog = dialog.clone();
