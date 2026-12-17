@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **Escape closes the Execute Snippet picker (issue #537)** - the search field has focus when the picker opens and GtkSearchEntry takes Escape for its own stop-search action, so the key never reached the dialog's close-on-Escape. The field now closes the picker when it receives Escape. (`rustconn/src/window/snippets.rs`)
+- **Connections imported from Ásbrú-CM no longer all show the notes badge (PR #571, @giuliolibrando)** - Ásbrú starts every new connection's description with `Connection with '<name>'`, every group's with `Connection group '<name>'`, and gives its local shell `A shell on the local machine`. The import copied that line as a note, so every imported connection carried the pencil badge in the sidebar while connections made in RustConn did not. The import now drops that first line and keeps anything the user wrote below it; a description that is only that line is not imported. Connections imported before this change keep their description until it is cleared in the editor or they are imported again. (`rustconn-core/src/import/asbru.rs`)
 
 ### Dependencies
 - **`blowfish` 0.10** - new, from the RustCrypto family already in the tree (`cipher`, `cbc`), for the Ásbrú-CM password import.

@@ -376,10 +376,8 @@ impl AsbruImporter {
                     group.parent_id = Some(parent_uuid);
                 }
             }
-            // Set description if present and not empty
-            if let Some(desc) = description
-                && !desc.is_empty()
-            {
+            // Set the description the user wrote, without Ásbrú's own first line.
+            if let Some(desc) = description.as_deref().and_then(user_description) {
                 group.description = Some(desc);
             }
             result.add_group(group);
@@ -651,11 +649,10 @@ impl AsbruImporter {
             connection.group_id = Some(group_id);
         }
 
-        // Set description if present
-        if let Some(desc) = &entry.description
-            && !desc.is_empty()
-        {
-            connection.description = Some(desc.clone());
+        // Set the description the user wrote, without the line Ásbrú fills in on
+        // its own, which would mark every imported connection as having notes.
+        if let Some(desc) = entry.description.as_deref().and_then(user_description) {
+            connection.description = Some(desc);
         }
 
         Some(connection)
@@ -977,6 +974,31 @@ mod cipher {
             assert!(decrypt(&tampered).is_none());
         }
     }
+}
+
+/// The part of an Ásbrú description the user wrote, or `None` when there is
+/// none.
+///
+/// Ásbrú starts every new connection's description with `Connection with
+/// '<name>'`, every new group's with `Connection group '<name>'`, and gives its
+/// built-in local shell `A shell on the local machine`. Imported as-is that line
+/// becomes a note, and the sidebar marks every imported connection with the
+/// notes badge. Users often write their own notes below it, so only that first
+/// line is dropped and the rest is kept. The quoted name is the one at creation
+/// time, so a renamed entry still carries the old one: the line is matched by
+/// its shape, not by the current name.
+fn user_description(description: &str) -> Option<String> {
+    let text = description.trim();
+    let (first, rest) = text.split_once('\n').unwrap_or((text, ""));
+    let first = first.trim();
+    let generated = first == "A shell on the local machine"
+        || ["Connection with '", "Connection group '"]
+            .iter()
+            .any(|prefix| {
+                first.len() > prefix.len() && first.starts_with(prefix) && first.ends_with('\'')
+            });
+    let kept = if generated { rest.trim() } else { text };
+    (!kept.is_empty()).then(|| kept.to_string())
 }
 
 #[cfg(test)]
@@ -1948,5 +1970,74 @@ server-uuid:
         assert_eq!(result.connections.len(), 1);
         // Plain username should remain unchanged
         assert_eq!(result.connections[0].username, Some("admin".to_string()));
+    }
+
+    #[test]
+    fn asbru_generated_line_is_dropped() {
+        assert_eq!(user_description("Connection with 'web01'"), None);
+        assert_eq!(user_description("Connection with 'an old name'"), None);
+        assert_eq!(user_description("Connection group 'Servers'"), None);
+        assert_eq!(user_description("A shell on the local machine"), None);
+        assert_eq!(
+            user_description("Connection group 'Project'\n\nnotify@example.com\n"),
+            Some("notify@example.com".to_string())
+        );
+        assert_eq!(
+            user_description("Connection with 'db' via the VPN"),
+            Some("Connection with 'db' via the VPN".to_string())
+        );
+        assert_eq!(
+            user_description("Production database\nConnection with 'x'"),
+            Some("Production database\nConnection with 'x'".to_string())
+        );
+        assert_eq!(user_description("   "), None);
+    }
+
+    #[test]
+    fn default_descriptions_are_not_imported() {
+        let yaml = r"
+group-uuid-1:
+  _is_group: 1
+  name: Servers
+  parent: __PAC__EXPORTED__
+  description: Connection group 'Servers'
+conn-uuid-1:
+  _is_group: 0
+  name: web01
+  ip: web01.example.com
+  method: SSH
+  parent: group-uuid-1
+  description: Connection with 'web01'
+conn-uuid-2:
+  _is_group: 0
+  name: db01
+  ip: db01.example.com
+  method: SSH
+  parent: group-uuid-1
+  description: Restart only in the maintenance window
+";
+        let importer = AsbruImporter::new();
+        let result = importer.parse_config(yaml, "test");
+        let group = result
+            .groups
+            .iter()
+            .find(|g| g.name == "Servers")
+            .expect("group");
+        assert!(group.description.is_none());
+        let web = result
+            .connections
+            .iter()
+            .find(|c| c.name == "web01")
+            .expect("web01");
+        assert!(web.description.is_none());
+        let db = result
+            .connections
+            .iter()
+            .find(|c| c.name == "db01")
+            .expect("db01");
+        assert_eq!(
+            db.description.as_deref(),
+            Some("Restart only in the maintenance window")
+        );
     }
 }
