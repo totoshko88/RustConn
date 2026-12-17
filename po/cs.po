@@ -2433,10 +2433,6 @@ msgstr "SSH, známé porty"
 msgid "Port"
 msgstr "Port"
 
-#: rustconn/src/dialogs/connection/general_tab.rs:198
-msgid "Inherit from group or global"
-msgstr "Zdědit ze skupiny nebo globálně"
-
 #: rustconn/src/dialogs/connection/general_tab.rs:199
 msgid "Direct"
 msgstr "Přímo"

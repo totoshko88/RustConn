@@ -2443,10 +2443,6 @@ msgstr "SSH, znane porty"
 msgid "Port"
 msgstr "Port"
 
-#: rustconn/src/dialogs/connection/general_tab.rs:198
-msgid "Inherit from group or global"
-msgstr "Dziedzicz z grupy lub globalnie"
-
 #: rustconn/src/dialogs/connection/general_tab.rs:199
 msgid "Direct"
 msgstr "Bezpośrednio"

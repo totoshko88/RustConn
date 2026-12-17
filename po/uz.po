@@ -2447,10 +2447,6 @@ msgstr "SSH, ma'lum portlar"
 msgid "Port"
 msgstr "Port"
 
-#: rustconn/src/dialogs/connection/general_tab.rs:198
-msgid "Inherit from group or global"
-msgstr "Guruhdan yoki global meros olish"
-
 #: rustconn/src/dialogs/connection/general_tab.rs:199
 msgid "Direct"
 msgstr "To'g'ridan-to'g'ri"

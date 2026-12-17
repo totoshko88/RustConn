@@ -2440,10 +2440,6 @@ msgstr "SSH, вядомыя парты"
 msgid "Port"
 msgstr "Порт"
 
-#: rustconn/src/dialogs/connection/general_tab.rs:198
-msgid "Inherit from group or global"
-msgstr "Успадкаваць ад групы або глабальна"
-
 #: rustconn/src/dialogs/connection/general_tab.rs:199
 msgid "Direct"
 msgstr "Напрамую"

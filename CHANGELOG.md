@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Connection editor header and Network Mode row** - the editor's header had both a Cancel button and a window close button that did the same thing; the close button is gone, as in Key Setup, and Escape still closes the editor. The Network Mode choice "Inherit from group or global" did not fit next to the row's subtitle and showed as "Inherit from gr…"; it now reads "Inherit", and the subtitle still says where the jump host comes from. (`rustconn/src/dialogs/connection/dialog/construction.rs`, `rustconn/src/dialogs/connection/general_tab.rs`)
+
 ## [0.28.0] - 2026-12-17
 
 ### Added

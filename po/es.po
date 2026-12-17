@@ -2457,10 +2457,6 @@ msgstr "SSH, puertos conocidos"
 msgid "Port"
 msgstr "Puerto"
 
-#: rustconn/src/dialogs/connection/general_tab.rs:198
-msgid "Inherit from group or global"
-msgstr "Heredar del grupo o global"
-
 #: rustconn/src/dialogs/connection/general_tab.rs:199
 msgid "Direct"
 msgstr "Directo"

@@ -2444,10 +2444,6 @@ msgstr "SSH, Добре відомі"
 msgid "Port"
 msgstr "Порт"
 
-#: rustconn/src/dialogs/connection/general_tab.rs:198
-msgid "Inherit from group or global"
-msgstr "Успадкувати від групи або глобальних устав"
-
 #: rustconn/src/dialogs/connection/general_tab.rs:199
 msgid "Direct"
 msgstr "Безпосередньо"

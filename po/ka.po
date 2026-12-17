@@ -2454,10 +2454,6 @@ msgstr "SSH, Well-Known"
 msgid "Port"
 msgstr "პორტი"
 
-#: rustconn/src/dialogs/connection/general_tab.rs:198
-msgid "Inherit from group or global"
-msgstr "მემკვიდრეობით ჯგუფიდან ან გლობალურად"
-
 #: rustconn/src/dialogs/connection/general_tab.rs:199
 msgid "Direct"
 msgstr "პირდაპირი"

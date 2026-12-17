@@ -2439,10 +2439,6 @@ msgstr "SSH, белгілі порттар"
 msgid "Port"
 msgstr "Порт"
 
-#: rustconn/src/dialogs/connection/general_tab.rs:198
-msgid "Inherit from group or global"
-msgstr "Топтан немесе жаһандық түрде мұралау"
-
 #: rustconn/src/dialogs/connection/general_tab.rs:199
 msgid "Direct"
 msgstr "Тікелей"

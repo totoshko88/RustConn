@@ -2451,10 +2451,6 @@ msgstr "SSH, bekende poorten"
 msgid "Port"
 msgstr "Poort"
 
-#: rustconn/src/dialogs/connection/general_tab.rs:198
-msgid "Inherit from group or global"
-msgstr "Overnemen van groep of globaal"
-
 #: rustconn/src/dialogs/connection/general_tab.rs:199
 msgid "Direct"
 msgstr "Direct"

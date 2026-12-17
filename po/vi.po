@@ -2431,10 +2431,6 @@ msgstr "SSH, Thông dụng"
 msgid "Port"
 msgstr "Cổng"
 
-#: rustconn/src/dialogs/connection/general_tab.rs:198
-msgid "Inherit from group or global"
-msgstr "Kế thừa từ nhóm hoặc cài đặt chung"
-
 #: rustconn/src/dialogs/connection/general_tab.rs:199
 msgid "Direct"
 msgstr "Trực tiếp"
