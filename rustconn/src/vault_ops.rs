@@ -4650,7 +4650,8 @@ pub fn read_passwords_for_export(
                 continue;
             }
             let protocol = conn.protocol_config.protocol_type().as_str().to_lowercase();
-            let source_keys = transfer_keys_for_connection(groups, conn, &protocol, backend);
+            let source_keys =
+                rustconn_core::secret::transfer_keys_for_connection(groups, conn, &protocol, backend);
             let Some(destination_key) = source_keys.first().cloned() else {
                 continue;
             };
