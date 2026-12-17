@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.28.1] - Unreleased
+
+### Fixed
+- **Escape closes the Execute Snippet picker (issue #537)** - the search field has focus when the picker opens and GtkSearchEntry takes Escape for its own stop-search action, so the key never reached the dialog's close-on-Escape. The field now closes the picker when it receives Escape. (`rustconn/src/window/snippets.rs`)
+
 ## [0.28.0] - 2026-12-17
 
 ### Added
