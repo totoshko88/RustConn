@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Export passwords in an encrypted `.rcn`** — the RustConn Native export has an opt-in **Include passwords** switch. When it is on, the whole file (connections and passwords) is encrypted with a passphrase chosen at export time (Argon2id, AES-256-GCM), and the import asks for it. Only passwords kept on this computer are included: the option is offered for the desktop keyring, the macOS Keychain and the machine-bound Encrypted file, not for an external vault such as Bitwarden or 1Password, whose entries the other computer already reaches. Group Sync and Simple Sync never include passwords. A plain export is unchanged.
+
 ## [0.28.0] - 2026-12-17
 
 ### Added
@@ -55,8 +58,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Tests** - the embedded RDP detection tests write their probe scripts through a short-lived `sh` child, which ends a rare `Text file busy` failure when another test thread forked at the wrong moment; new offline CLI tests cover `recording import` and `delete`, `codec download-h264` without the licence flag and a malformed `wol` target.
 - **A release build fails without `glib-compile-resources`** - `rustconn/build.rs` only warned and left the Font Awesome resource empty, so a package could ship without the brand icons and their attribution. With `RUSTCONN_REQUIRE_FONTAWESOME=1`, which the CI and release workflows, the OBS Debian and RPM recipes and the snap set, the build stops instead, and the `fontawesome` test fails on an empty resource. `libglib2.0-dev-bin` and `glib2-devel` are now named build dependencies. A developer's build is unchanged.
 - **Release scripts pin the metainfo screenshot URLs to the release tag** - `scripts/bump-version.sh` rewrites them to `/v<version>/` and `scripts/release.sh` fails when one still points elsewhere, so a picture replaced on `main` cannot change a published release.
-### Added
-- **Export passwords in an encrypted `.rcn`** — the RustConn Native export has an opt-in **Include passwords** switch. When it is on, the whole file (connections and passwords) is encrypted with a passphrase chosen at export time (Argon2id, AES-256-GCM), and the import asks for it. Only passwords kept on this computer are included: the option is offered for the desktop keyring, the macOS Keychain and the machine-bound Encrypted file, not for an external vault such as Bitwarden or 1Password, whose entries the other computer already reaches. Group Sync and Simple Sync never include passwords. A plain export is unchanged.
 
 ## [0.27.11] - 2026-12-15
 

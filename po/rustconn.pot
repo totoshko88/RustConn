@@ -5220,9 +5220,7 @@ msgid "Credentials Storage"
 msgstr ""
 
 #: rustconn/src/dialogs/export.rs:350
-msgid ""
-"Passwords are stored in your password manager and not included in exports. "
-"Export your credential structure separately if needed."
+msgid "Passwords stay in your password manager. To take the ones stored on this computer along, turn on Include passwords below."
 msgstr ""
 
 #: rustconn/src/dialogs/export.rs:361
@@ -16395,4 +16393,56 @@ msgstr ""
 
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:11
 msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
+msgstr ""
+
+#: rustconn/src/dialogs/export.rs
+msgid "Include passwords"
+msgstr ""
+
+#: rustconn/src/dialogs/export.rs
+msgid "Only for passwords stored on this computer. The whole file is encrypted with a passphrase you choose."
+msgstr ""
+
+#: rustconn/src/dialogs/export.rs
+msgid "Export passphrase"
+msgstr ""
+
+#: rustconn/src/dialogs/export.rs
+msgid "Not available with {}: only passwords stored on this computer can be included."
+msgstr ""
+
+#: rustconn/src/dialogs/export.rs
+msgid "{} password(s) included; the file is encrypted with your passphrase."
+msgstr ""
+
+#: rustconn/src/dialogs/export.rs
+msgid "{} connection(s) have no stored password."
+msgstr ""
+
+#: rustconn/src/dialogs/export.rs
+msgid "{} password(s) could not be read and are not included."
+msgstr ""
+
+#: rustconn/src/dialogs/export.rs
+msgid "Enter a passphrase to encrypt the export"
+msgstr ""
+
+#: rustconn/src/dialogs/export.rs
+msgid "The passphrases do not match"
+msgstr ""
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "This file was exported with passwords and is encrypted. Import it on its own with RustConn Native."
+msgstr ""
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "Encrypted Export"
+msgstr ""
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "This file was exported with passwords. Enter the passphrase it was exported with."
+msgstr ""
+
+#: rustconn/src/dialogs/import/sources.rs
+msgid "Decrypting…"
 msgstr ""
