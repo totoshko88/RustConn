@@ -2461,8 +2461,11 @@ impl SplitViewBridge {
             .title(i18n("Keyboard Shortcuts"))
             .build();
 
-        // Keys come from the live accelerators, so a rebinding in Settings shows
-        // here on the next window. An action without a key shows no key label.
+        // Keys come from the live accelerators. They are read each time the row
+        // is shown, not when it is built: the first window, and its welcome, is
+        // built before the application registers its accelerators, so reading
+        // them here showed no keys at all. Reading on map also picks up a
+        // rebinding made in Settings. An action without a key shows no label.
         let shortcuts: [(&str, String); 10] = [
             ("win.new-connection", i18n("New connection")),
             ("win.quick-connect", i18n("Quick Connect")),
@@ -2478,17 +2481,30 @@ impl SplitViewBridge {
 
         for (action, description) in &shortcuts {
             let row = adw::ActionRow::builder().title(description).build();
-            let Some(combo) = crate::i18n::accel_label(action) else {
-                shortcuts_group.add(&row);
-                continue;
-            };
             let label = gtk4::Label::builder()
-                .label(&combo)
                 // A key combo must never wrap character-by-character (#204);
                 // keep it on one line and let the row title take the slack.
                 .wrap(false)
                 .css_classes(["dim-label", "monospace"])
                 .build();
+            let show_keys = {
+                let action = *action;
+                move |label: &gtk4::Label| {
+                    let combo = crate::i18n::accel_label(action);
+                    label.set_label(combo.as_deref().unwrap_or_default());
+                    label.set_visible(combo.is_some());
+                }
+            };
+            show_keys(&label);
+            // On the row: a hidden label is never mapped, so it would not hear it.
+            row.connect_map({
+                let label = label.downgrade();
+                move |_| {
+                    if let Some(label) = label.upgrade() {
+                        show_keys(&label);
+                    }
+                }
+            });
             row.add_suffix(&label);
             #[cfg(target_os = "macos")]
             row.set_height_request(36);
