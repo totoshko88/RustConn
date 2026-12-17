@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Global Jump Host looks like the other choices in Settings** - Settings → Connection → Global Jump Host was a dropdown button set into a row, drawn raised and in bold next to the plain values of every other choice on those pages. It is now an `adw::ComboRow`, with the same search over the connection list and the same saved setting. (`rustconn/src/dialogs/settings/network_tab.rs`, `rustconn/src/dialogs/settings/mod.rs`)
+
 ## [0.28.0] - 2026-12-17
 
 ### Added

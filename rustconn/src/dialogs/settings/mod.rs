@@ -1642,7 +1642,7 @@ impl SettingsDialog {
 
         // Cloud Sync controls
         let network_proxy_jump_row_clone = self.network_widgets.proxy_jump_row.clone();
-        let network_jump_host_dropdown_clone = self.network_widgets.jump_host_dropdown.clone();
+        let network_jump_host_row_clone = self.network_widgets.jump_host_row.clone();
         let network_jump_host_data_clone = self.network_widgets.jump_host_data.clone();
         let cloud_sync_dir_row_clone = self.cloud_sync_widgets.sync_dir_row.clone();
         let cloud_sync_device_name_clone = self.cloud_sync_widgets.device_name_row.clone();
@@ -1936,7 +1936,7 @@ impl SettingsDialog {
                 ),
                 network: network_tab::collect_network_settings(
                     &network_proxy_jump_row_clone,
-                    &network_jump_host_dropdown_clone,
+                    &network_jump_host_row_clone,
                     &network_jump_host_data_clone,
                 ),
                 global_variables: settings_clone.borrow().global_variables.clone(),
