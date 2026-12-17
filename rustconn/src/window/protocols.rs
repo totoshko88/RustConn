@@ -88,8 +88,8 @@ fn append_elevated_rules(conn: &rustconn_core::Connection, automation: &mut Auto
     automation.expect_rules.extend(rules);
 }
 
-/// Resolves global variables and overlays this connection's interactive
-/// `@ask:` answers on top.
+/// Resolves global variables and overlays this connection's own variables and
+/// its interactive `@ask:` answers on top.
 ///
 /// The answers were gathered by the ASK prompt at connect time and stored in
 /// [`crate::state::AppState`]. Appending them after the globals makes them
@@ -106,7 +106,21 @@ pub(super) fn resolve_globals_with_ask(
         return Vec::new();
     };
     let mut vars = match state_ref.get_connection(connection_id) {
-        Some(conn) => connection_globals(&state_ref, conn),
+        Some(conn) => {
+            let mut vars = connection_globals(&state_ref, conn);
+            // The connection's own variables (its **Data** tab) shadow a
+            // same-named global, as the tab promises for every connection
+            // field. Before, only Expect responses and the startup command saw
+            // them, and a `${var}` in the host or username resolved to nothing.
+            // An `@ask:` directive is left to its answer below.
+            vars.extend(
+                conn.local_variables
+                    .values()
+                    .filter(|v| rustconn_core::AskSpec::parse(&v.value).is_none())
+                    .map(|v| Variable::new(&v.name, &v.value)),
+            );
+            vars
+        }
         None => crate::state::resolve_global_variables_for(
             state_ref.settings(),
             &std::collections::BTreeSet::new(),

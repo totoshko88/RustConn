@@ -269,6 +269,24 @@ pub(super) fn tunnel_identity_file(
 /// Extracted from `start_ssh_connection` and `reconnect_ssh_in_place`, which
 /// previously carried ~150 near-identical lines each — a fix to one path could
 /// silently miss the other.
+/// The host and user `ssh -G` is asked about: the connection's, with its
+/// `${...}` references resolved like the launch resolves them. Raw, a
+/// `${var}` user is not a valid login name, `ssh -G` fails, and a failed check
+/// turns automatic password delivery off.
+fn proxy_check_target(
+    state: &SharedAppState,
+    conn: &rustconn_core::Connection,
+) -> (String, Option<String>) {
+    let variables = super::protocols::resolve_globals_with_ask(state, conn.id);
+    (
+        substitute_variables(&conn.host, &variables),
+        conn.username
+            .as_ref()
+            .map(|user| substitute_variables(user, &variables))
+            .filter(|user| !user.trim().is_empty()),
+    )
+}
+
 fn build_ssh_command_args(
     conn: &rustconn_core::Connection,
     connection_id: Uuid,
@@ -371,11 +389,8 @@ fn build_ssh_command_args(
     // hold, so a `None` fallback spawn still runs only when it mattered before.
     let declares_proxy = || -> bool {
         precomputed_declares_proxy.unwrap_or_else(|| {
-            rustconn_core::ssh_tunnel::ssh_config_declares_proxy(
-                &conn.host,
-                conn.port,
-                conn.username.as_deref(),
-            )
+            let (host, user) = proxy_check_target(state, conn);
+            rustconn_core::ssh_tunnel::ssh_config_declares_proxy(&host, conn.port, user.as_deref())
         })
     };
     let target_askpass_allowed = has_cached_target_password
@@ -913,7 +928,11 @@ pub(super) fn build_key_setup_launch(
     let username = conn
         .username
         .as_ref()
-        .map(|u| substitute_variables(u, &global_variables));
+        .map(|u| substitute_variables(u, &global_variables))
+        // A username made only of a variable that is not set resolves to
+        // nothing; `@host` is not a destination ssh accepts, so leave the
+        // user to ssh's own default instead.
+        .filter(|u| !u.trim().is_empty());
 
     let (identity, extra_args, _use_waypipe, _jump_host_chain, jump_host_passwords, allowed) =
         build_ssh_command_args(
@@ -1231,9 +1250,8 @@ fn start_ssh_connection_unlocked(
         // `build_ssh_command_args`. Here it runs in the same background phase as
         // the port check, so neither blocks the UI, and the answer is handed to
         // the internal start below (P3). It lives only for this connect cycle.
-        let gss_host = conn.host.clone();
+        let (gss_host, gss_user) = proxy_check_target(state, conn);
         let gss_port = conn.port;
-        let gss_user = conn.username.clone();
 
         // Run port check and `ssh -G` in the background thread, together.
         spawn_blocking_with_callback(
@@ -1429,7 +1447,11 @@ fn start_ssh_connection_internal(
     let username = conn
         .username
         .as_ref()
-        .map(|u| substitute_variables(u, &global_variables));
+        .map(|u| substitute_variables(u, &global_variables))
+        // A username made only of a variable that is not set resolves to
+        // nothing; `@host` is not a destination ssh accepts, so leave the
+        // user to ssh's own default instead.
+        .filter(|u| !u.trim().is_empty());
 
     // Retrieve the target credential resolved from the vault earlier. The
     // initial connect caches it just before this, so this is a cache hit; the
@@ -1847,7 +1869,11 @@ fn reconnect_ssh_after_unlock(
     let username = conn
         .username
         .as_ref()
-        .map(|u| substitute_variables(u, &global_variables));
+        .map(|u| substitute_variables(u, &global_variables))
+        // A username made only of a variable that is not set resolves to
+        // nothing; `@host` is not a destination ssh accepts, so leave the
+        // user to ssh's own default instead.
+        .filter(|u| !u.trim().is_empty());
 
     // Collect groups for SSH inheritance resolution
     let groups: Vec<rustconn_core::ConnectionGroup> = state
