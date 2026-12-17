@@ -687,9 +687,9 @@ mod tests {
         "<Control><Shift>p",
         "<Control>comma",
         // Terminal
-        "<Control><Shift>c",
+        "<Control><Shift>c|<Control>Insert",
         "<Control><Alt>c",
-        "<Control><Shift>v",
+        "<Control><Shift>v|<Shift>Insert",
         "<Control><Alt>e",
         "<Control><Shift>f",
         "<Control>w|<Control><Shift>w",

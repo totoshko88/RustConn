@@ -294,14 +294,27 @@ pub fn default_keybindings() -> Vec<KeybindingDef> {
         ),
         KeybindingDef::new("win.settings", "<Control>comma", "Settings", Navigation),
         // Terminal
-        KeybindingDef::new("win.copy", "<Control><Shift>c", "Copy", Terminal),
+        // Ctrl+Insert / Shift+Insert: the CUA clipboard keys, which the
+        // terminal also takes (`terminal::config`), so they are listed and can
+        // be rebound like the rest.
+        KeybindingDef::new(
+            "win.copy",
+            "<Control><Shift>c|<Control>Insert",
+            "Copy",
+            Terminal,
+        ),
         KeybindingDef::new(
             "win.copy-connection-address",
             "<Control><Alt>c",
             "Copy Address",
             Terminal,
         ),
-        KeybindingDef::new("win.paste", "<Control><Shift>v", "Paste", Terminal),
+        KeybindingDef::new(
+            "win.paste",
+            "<Control><Shift>v|<Shift>Insert",
+            "Paste",
+            Terminal,
+        ),
         // Opens the snippet picker for the focused terminal, the same entry the
         // terminal's right-click menu offers (issue #537).
         KeybindingDef::new(
