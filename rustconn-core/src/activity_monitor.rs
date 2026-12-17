@@ -14,7 +14,8 @@ use serde::{Deserialize, Serialize};
 ///
 /// The first three are timing heuristics over raw output. `Command` is the only
 /// one driven by an actual event: VTE's `vte.shell.postexec` termprop, which the
-/// remote shell sets through OSC 133 and which carries the exit code. It therefore
+/// remote shell sets through VTE's own `OSC 666` sequence (not OSC 133) and which
+/// carries the exit code. It therefore
 /// needs two things the others do not — VTE 0.78 or newer on the build host (the
 /// GUI's `vte-0-78` feature) and shell integration sourced on the *remote* side.
 /// This enum is data in a headless crate and carries no feature gate, so that a
@@ -30,7 +31,7 @@ pub enum MonitorMode {
     Activity,
     /// Notify on absence of output after timeout
     Silence,
-    /// Notify when the remote shell reports a finished command (OSC 133)
+    /// Notify when the remote shell reports a finished command (VTE postexec termprop)
     Command,
 }
 

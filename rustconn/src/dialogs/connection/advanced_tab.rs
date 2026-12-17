@@ -355,6 +355,7 @@ pub(super) fn create_advanced_tab() -> (
         .selected(0)
         .build();
     activity_expander.add_row(&activity_mode_combo);
+    activity_expander.add_row(&crate::monitor_mode::shell_setup_row(&activity_mode_combo));
 
     let quiet_period_adj = gtk4::Adjustment::new(10.0, 1.0, 300.0, 1.0, 10.0, 0.0);
     let quiet_period_spin = adw::SpinRow::builder()

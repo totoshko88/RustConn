@@ -2731,7 +2731,7 @@ Per-session activity and silence detection for terminal tabs, inspired by KDE Ko
 
 **Silence mode** is useful when you're watching a stream of output (logs, compilation) and want to know when it stops — indicating the process has finished or stalled.
 
-**Command finished mode** is the only event-driven mode: instead of guessing from output timing, it reacts to the shell announcing that a command ended (via the OSC 133 shell-integration sequence), so the notification carries the exit code. It needs two things the timing modes do not — RustConn built with VTE 0.78 or newer, and shell integration sourced on the *remote* side (most modern distributions ship it for bash/zsh/fish). Where either is missing the mode simply never fires. The per-tab quick toggle cycles Off → Activity → Silence → Command finished → Off. The same OSC 133 signal also drives prompt navigation and the failed-command marker — see [Shell Integration (Prompt Navigation)](#shell-integration-prompt-navigation).
+**Command finished mode** is the only event-driven mode: instead of guessing from output timing, it reacts to the shell announcing that a command ended, so the notification carries the exit code. It needs two things the timing modes do not: RustConn built with VTE 0.78 or newer, and a shell on the *server* that reports each finished command. That report is VTE's own `vte.shell.postexec` sequence, not the OSC 133 marks other terminals use. VTE's `vte.sh` sends it, but only when `VTE_VERSION` is set, which SSH does not pass on, so on an SSH server it does not run by itself. To set a server up, choose **Command finished** in the connection editor or in Preferences ▸ Monitoring and press **Copy** on the **Server Setup** row (choosing it from a tab's menu offers **Copy Lines** in a toast), then paste the lines at the end of `~/.bashrc` (bash) or `~/.zshrc` (zsh) on the server and open a new session. They report a command only after one has run, so an empty Enter is silent. Where either requirement is missing the mode simply never fires. The per-tab quick toggle cycles Off → Activity → Silence → Command finished → Off. The same report also drives prompt navigation and the failed-command marker — see [Shell Integration (Prompt Navigation)](#shell-integration-prompt-navigation).
 
 **Notification Channels:**
 1. **Tab indicator icon** — an icon appears on the tab (ℹ for activity, ⚠ for silence)
@@ -5599,7 +5599,7 @@ RustConn uses VTE, which passes all keystrokes to the shell. Configure vim/emacs
 
 ### Shell Integration (Prompt Navigation)
 
-When the remote shell emits the OSC 133 semantic-prompt sequences, RustConn tracks
+When the remote shell reports each finished command, RustConn tracks
 where each prompt is and lets you move between them:
 
 - **Previous / Next Prompt** (Ctrl+Shift+[ and Ctrl+Shift+]) scroll the terminal to
@@ -5610,9 +5610,9 @@ where each prompt is and lets you move between them:
 
 Like the Command-finished monitoring mode (see
 [Terminal Activity Monitor](#terminal-activity-monitor)), this needs two
-things: RustConn built with VTE 0.78 or newer, and shell integration sourced on
-the *remote* side (most modern distributions ship it for bash/zsh/fish — e.g.
-`vte.sh`). Where either is missing the navigation keys are simply no-ops and no
+things: RustConn built with VTE 0.78 or newer, and a shell on the *server* that
+reports each finished command — `vte.sh`, which does not run over SSH, or the
+lines that **Copy** on the **Server Setup** row puts on the clipboard. Where either is missing the navigation keys are simply no-ops and no
 markers appear; nothing else changes.
 
 ### Split View
