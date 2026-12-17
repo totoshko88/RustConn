@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Welcome page columns no longer light up under the pointer** - the Features, Keyboard Shortcuts and Quick Access columns and the three action buttons sit in GtkFlowBoxes, which styled each child as a pickable item: a grey panel followed the pointer behind a whole column, and each column was a separate focus stop. These boxes only lay things out, so their children now have no hover or pressed background and leave the focus chain to the rows and buttons inside them. (`rustconn/src/split_view/bridge.rs`, `rustconn/assets/style.css`)
+
 ## [0.28.0] - 2026-12-17
 
 ### Added
