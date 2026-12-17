@@ -1314,3 +1314,10 @@ flowbox.welcome-layout > flowboxchild:hover,
 flowbox.welcome-layout > flowboxchild:active {
     background: none;
 }
+
+/* New Connection: the FlowBox only lays the protocol groups out, so its
+   children get no hover or pressed background (protocol_page.rs). */
+flowbox.protocol-groups > flowboxchild:hover,
+flowbox.protocol-groups > flowboxchild:active {
+    background: none;
+}

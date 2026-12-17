@@ -1,7 +1,8 @@
 //! Step 1: Protocol selection page
 //!
-//! Displays protocols in a 4-column grid layout with group headers.
-//! Columns: Secure Shell | Remote Desktop | Terminal | Other
+//! Displays protocols in four groups with headers, side by side when there is
+//! room and wrapping on narrow windows: Secure Shell | Remote Desktop |
+//! Terminal | Other
 //! Each button shows icon + label + subtitle for discoverability.
 //! Clicking a protocol advances to Step 2.
 
@@ -34,10 +35,10 @@ struct ProtocolDef {
 }
 
 impl ProtocolPage {
-    /// Creates the protocol selection page with true 4-column layout.
+    /// Creates the protocol selection page.
     ///
-    /// Layout: 4 vertical columns side-by-side, each with a header label
-    /// and 3 protocol buttons stacked vertically beneath it.
+    /// Layout: four groups, each a header label with its protocol buttons
+    /// stacked beneath it; up to four groups per line.
     #[must_use]
     pub fn new() -> Self {
         let on_protocol_selected: Rc<RefCell<Option<Box<dyn Fn(ProtocolType, bool)>>>> =
@@ -52,11 +53,14 @@ impl ProtocolPage {
 
         let clamp = adw::Clamp::builder()
             .maximum_size(580)
+            // No tightening margin: the four groups need the full width to
+            // sit side by side in the normal-sized dialog.
+            .tightening_threshold(580)
             .child(&content)
             .build();
 
         // === Column definitions ===
-        // 4 columns × 3 protocols each for balanced visual layout
+        // Four groups; Terminal has one card more than the others.
         let col_ssh = (
             "Secure Shell",
             vec![
@@ -172,14 +176,29 @@ impl ProtocolPage {
             ],
         );
 
-        // Build a true 4-column horizontal layout
-        let columns_box = GtkBox::new(Orientation::Horizontal, 12);
-        columns_box.set_homogeneous(true);
-        columns_box.set_vexpand(true);
+        // The four groups go in a FlowBox: four side by side in the normal
+        // dialog, wrapping to two or one per line when the dialog is narrow (the
+        // adaptive minimum is 360 px wide). Each group starts at the top and its
+        // buttons keep their own height, so the cards line up in rows across the
+        // groups even though Terminal has one card more than the others; they
+        // used to stretch to fill the column, which put every column's cards at
+        // different heights. Homogeneous children: GTK 4.14 mis-measures a
+        // non-homogeneous FlowBox.
+        let columns_box = gtk4::FlowBox::builder()
+            .homogeneous(true)
+            .min_children_per_line(1)
+            .max_children_per_line(4)
+            .selection_mode(gtk4::SelectionMode::None)
+            .column_spacing(6)
+            .row_spacing(18)
+            .valign(gtk4::Align::Start)
+            .css_classes(["protocol-groups"])
+            .build();
 
         let columns = [&col_ssh, &col_desktop, &col_terminal, &col_other];
         for (title, protocols) in columns {
             let column = GtkBox::new(Orientation::Vertical, 12);
+            column.set_valign(gtk4::Align::Start);
 
             // Column header (centered)
             let header = Label::new(Some(&i18n(title)));
@@ -188,14 +207,20 @@ impl ProtocolPage {
             header.set_margin_bottom(6);
             column.append(&header);
 
-            // Protocol buttons stacked vertically, expanding to fill space
             for proto_def in protocols {
                 let btn = Self::create_protocol_button(proto_def, &on_protocol_selected);
-                btn.set_vexpand(true);
                 column.append(&btn);
             }
 
-            columns_box.append(&column);
+            columns_box.insert(&column, -1);
+        }
+        // The FlowBox only lays the groups out: its children are not items to
+        // pick, so they take no focus stop (the cards inside do) and the
+        // stylesheet gives them no hover background.
+        let mut child = columns_box.first_child();
+        while let Some(widget) = child {
+            widget.set_focusable(false);
+            child = widget.next_sibling();
         }
 
         content.append(&columns_box);
@@ -224,7 +249,13 @@ impl ProtocolPage {
 
         let toolbar_view = adw::ToolbarView::new();
         toolbar_view.add_top_bar(&adw::HeaderBar::new());
-        toolbar_view.set_content(Some(&clamp));
+        // Scrolls when the groups wrap to more lines than the dialog is tall.
+        let scrolled = gtk4::ScrolledWindow::builder()
+            .hscrollbar_policy(gtk4::PolicyType::Never)
+            .vexpand(true)
+            .child(&clamp)
+            .build();
+        toolbar_view.set_content(Some(&scrolled));
         toolbar_view.add_bottom_bar(&footer);
 
         let page = adw::NavigationPage::builder()
@@ -261,7 +292,7 @@ impl ProtocolPage {
             .build();
 
         let btn_content = GtkBox::new(Orientation::Vertical, 2);
-        btn_content.set_valign(gtk4::Align::Center);
+        btn_content.set_valign(gtk4::Align::Start);
         btn_content.set_halign(gtk4::Align::Center);
 
         let icon = Image::from_icon_name(proto_def.icon);
@@ -269,10 +300,19 @@ impl ProtocolPage {
         btn_content.append(&icon);
 
         let label = Label::new(Some(proto_def.label));
+        label.set_wrap(true);
+        label.set_justify(gtk4::Justification::Center);
+        label.set_max_width_chars(12);
         label.add_css_class("caption-heading");
         btn_content.append(&label);
 
         let subtitle = Label::new(Some(&i18n(proto_def.subtitle)));
+        // A long subtitle ("Windows PowerShell", or longer once translated)
+        // wraps instead of widening the card: the widest card sets the width
+        // of every group, and four groups have to fit side by side.
+        subtitle.set_wrap(true);
+        subtitle.set_justify(gtk4::Justification::Center);
+        subtitle.set_max_width_chars(12);
         subtitle.add_css_class("caption");
         subtitle.add_css_class("dim-label");
         btn_content.append(&subtitle);
