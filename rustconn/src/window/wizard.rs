@@ -103,6 +103,12 @@ impl MainWindow {
                     });
                     Ok(())
                 }
+                WizardResult::ProxmoxFolder(request) => Self::create_proxmox_folder(
+                    &state_for_cb,
+                    &sidebar_for_cb,
+                    &toast_for_cb,
+                    request,
+                ),
                 WizardResult::OpenAdvanced(partial) => {
                     // Open full dialog pre-filled with wizard data
                     if let Some(win) = window_weak.upgrade() {
@@ -330,6 +336,9 @@ impl MainWindow {
                 });
                 Ok(())
             }
+            WizardResult::ProxmoxFolder(request) => {
+                Self::create_proxmox_folder(&state_for_cb, &sidebar_for_cb, &toast_for_cb, request)
+            }
             WizardResult::OpenAdvanced(new_partial) => {
                 if let Some(win) = window_weak.upgrade() {
                     let password = new_partial.storable_password();
@@ -347,5 +356,82 @@ impl MainWindow {
         });
 
         wizard.present(window);
+    }
+
+    /// Creates the dynamic folder the wizard's Proxmox VE page asked for and
+    /// refreshes it, so the guests appear at once.
+    ///
+    /// The key and the password go on the folder, where the guest connections
+    /// inherit them; the password is saved to the secret backend like a
+    /// group's password typed in the group dialog.
+    fn create_proxmox_folder(
+        state: &SharedAppState,
+        sidebar: &SharedSidebar,
+        toast: &SharedToastOverlay,
+        request: crate::dialogs::connection_wizard::ProxmoxFolderRequest,
+    ) -> Result<(), String> {
+        use rustconn_core::models::{PasswordSource, SshAuthMethod};
+
+        let Ok(mut state_mut) = state.try_borrow_mut() else {
+            return Err(crate::i18n::i18n("the application is busy"));
+        };
+        let group_id = state_mut.create_group(request.name.clone())?;
+        let Some(mut group) = state_mut.get_group(group_id).cloned() else {
+            return Err(crate::i18n::i18n("the application is busy"));
+        };
+        let username = request.source.username.clone().unwrap_or_default();
+        // The Proxmox mark, from the app's icon resource; the generic
+        // computer when this build has no resource.
+        let has_mark = gtk4::gdk::Display::default().is_some_and(|display| {
+            gtk4::IconTheme::for_display(&display).has_icon("rustconn-proxmox-symbolic")
+        });
+        group.icon = Some(
+            if has_mark {
+                "rustconn-proxmox-symbolic"
+            } else {
+                "computer-symbolic"
+            }
+            .to_string(),
+        );
+        group.username.clone_from(&request.source.username);
+        if let Some(ref key) = request.key_path {
+            group.ssh_key_path = Some(key.clone());
+            group.ssh_auth_method = Some(SshAuthMethod::PublicKey);
+        }
+        if request.password.is_some() {
+            group.password_source = Some(PasswordSource::Vault);
+        }
+        let mut config = rustconn_core::DynamicFolderConfig::new(String::new());
+        config.proxmox = Some(request.source);
+        group.dynamic_folder = Some(config);
+        state_mut.update_group(group_id, group)?;
+
+        if let Some(ref password) = request.password {
+            let groups = state_mut.list_groups_owned();
+            if let Some(grp) = state_mut.get_group(group_id) {
+                let group_path =
+                    rustconn_core::secret::KeePassHierarchy::build_group_entry_path(grp, &groups);
+                crate::state::save_group_password_to_vault(
+                    state_mut.settings(),
+                    &groups,
+                    group_id,
+                    &group_path,
+                    &group_id.to_string(),
+                    &username,
+                    password,
+                );
+            }
+        }
+        drop(state_mut);
+
+        let state = state.clone();
+        let sidebar = sidebar.clone();
+        let toast = toast.clone();
+        let password = request.password;
+        glib::idle_add_local_once(move || {
+            Self::reload_sidebar_preserving_state(&state, &sidebar);
+            Self::refresh_dynamic_folder(&state, &sidebar, &toast, group_id, password);
+        });
+        Ok(())
     }
 }

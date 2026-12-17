@@ -14476,10 +14476,6 @@ msgstr ""
 msgid "Dynamic Folder"
 msgstr ""
 
-#: rustconn/src/window/edit_group.rs:1109
-msgid "Generate connections from a script"
-msgstr ""
-
 #: rustconn/src/window/edit_group.rs:1124
 msgid "Shell command executed via sh -c"
 msgstr ""
@@ -16470,4 +16466,92 @@ msgstr ""
 
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:11
 msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
+msgstr ""
+
+#: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:51
+msgid "Proxmox VE Host"
+msgstr ""
+
+#: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:57
+msgid "Folder Name"
+msgstr ""
+
+#: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:62
+#: rustconn/src/window/edit_group.rs:1143
+msgid "SSH Port"
+msgstr ""
+
+#: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:66
+#: rustconn/src/window/edit_group.rs:1156
+msgid "SSH User"
+msgstr ""
+
+#: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:78
+msgid ""
+"Leave both empty to use the SSH agent and your default keys. The host key "
+"must already be known: connect to the host once first."
+msgstr ""
+
+#: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:81
+msgid "SSH Key"
+msgstr ""
+
+#: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:121
+msgid "Create Folder"
+msgstr ""
+
+#: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:124
+msgid "Create the folder and list the guests"
+msgstr ""
+
+#: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:132
+#: rustconn/src/window/edit_group.rs:1127
+msgid "Proxmox VE"
+msgstr ""
+
+#: rustconn/src/window/edit_group.rs:1110
+msgid "Generate connections from a script or a Proxmox VE host"
+msgstr ""
+
+#: rustconn/src/window/edit_group.rs:1124
+msgid "Source"
+msgstr ""
+
+#: rustconn/src/window/edit_group.rs:1134
+msgid "Proxmox Host"
+msgstr ""
+
+#: rustconn/src/window/edit_group.rs:1138
+msgid "A node of the cluster; the folder's key or password logs in over SSH"
+msgstr ""
+
+#: rustconn/src/window/edit_group.rs:2017
+msgid "Enter the Proxmox host"
+msgstr ""
+
+#: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:54
+msgid ""
+"A folder lists the virtual machines and containers of the cluster. "
+"Containers open with pct enter; virtual machines over SSH through the host, "
+"or on their serial console. Log in as root: pct and qm need it."
+msgstr ""
+
+#: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:282
+msgid "The host must not start with “-”"
+msgstr ""
+
+#: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:283
+msgid "The SSH user must not start with “-”"
+msgstr ""
+
+#: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:285
+msgid "The host must not contain spaces or control characters"
+msgstr ""
+
+#: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:288
+msgid "The SSH user must not contain spaces or control characters"
+msgstr ""
+
+#: rustconn/src/window/edit_group.rs:1205
+msgid "Log in as root: pct and qm need it"
 msgstr ""
