@@ -3437,7 +3437,7 @@ Dynamic Folders generate connections automatically by executing a user-defined s
 **Configure a Dynamic Folder:**
 1. Create or edit a group
 2. On the group dialog's **Dynamic** tab, switch on and expand **Dynamic Folder**
-3. Enter the script command (executed via `sh -c`)
+3. Leave **Source** on **Script** and enter the script command (executed via `sh -c`); **Proxmox VE** is described below
 4. Optionally set:
    - **Working Directory** — where the script runs
    - **Timeout** — maximum execution time (default: 30 seconds)
@@ -3458,7 +3458,8 @@ Dynamic Folders generate connections automatically by executing a user-defined s
   - "Directly" means from this computer. Another computer that shares the folder keeps that route until it refreshes on its own.
 - **Credentials of the host** are set once on the folder: its SSH key (or agent), its stored password and its jump host reach the refresh, the node's connection and the containers, which inherit them; the serial consoles use the folder's key. `pct` and `qm` need `root`.
 - **Host key:** the refresh only trusts a host key already in `known_hosts`. Connect to the host once over SSH and accept its key first.
-- **Set it up** from the CLI: `rustconn-cli dynamic-folder set "<group>" --proxmox-host <host> [--proxmox-port 22] [--proxmox-user root]`, then `rustconn-cli dynamic-folder refresh "<group>"` or **Refresh** on the folder in the sidebar.
+- **Set it up** from **New Connection** (Ctrl+N): the **Proxmox VE** card asks for a folder name, the host, its SSH port and user, and an SSH key or a password (leave both empty for the SSH agent and your default keys). **Create Folder** creates the folder with those credentials and lists the guests at once. An existing group becomes a Proxmox folder on its **Dynamic** tab: switch on **Dynamic Folder**, set **Source** to **Proxmox VE** and fill in the host. From the CLI: `rustconn-cli dynamic-folder set "<group>" --proxmox-host <host> [--proxmox-port 22] [--proxmox-user root]`.
+- **Refresh** on the folder in the sidebar, or `rustconn-cli dynamic-folder refresh "<group>"`, lists the guests again.
 
 **Script Output Format:**
 

@@ -262,251 +262,13 @@ impl MainWindow {
                 return;
             };
 
-            let config = {
-                let Ok(state_ref) = state_clone.try_borrow() else {
-                    return;
-                };
-                let Some(group) = state_ref.get_group(group_id) else {
-                    return;
-                };
-                group.dynamic_folder.clone()
-            };
-
-            let Some(config) = config else {
-                return;
-            };
-
-            let state_for_task = state_clone.clone();
-            let sidebar_for_task = sidebar_clone.clone();
-            let toast_for_task = toast_clone.clone();
-            let group_name = item.name();
-
-            let proxmox_source = config.proxmox.clone();
-            // Run the script, or the Proxmox discovery, off the GTK thread
-            let start_refresh = move |login: rustconn_core::proxmox::SshLogin| {
-                        crate::utils::spawn_blocking_with_callback(
-                move || {
-                    crate::async_utils::with_runtime(|rt| {
-                        rt.block_on(rustconn_core::dynamic_folder::execute(&config, &login))
-                    })
-                },
-                move |result| {
-                    let result = match result {
-                        Ok(inner) => inner,
-                        Err(rt_err) => {
-                            let msg = crate::i18n::i18n_f(
-                                "Dynamic folder '{}' failed: {}",
-                                &[&group_name, &rt_err],
-                            );
-                            toast_for_task.show_error(&msg);
-                            return;
-                        }
-                    };
-                    match result {
-                        Ok(folder_result) => {
-                            let count = folder_result.entries.len();
-                            let warnings = folder_result.warnings.clone();
-
-                            // Convert entries to connections and update state
-                            if let Ok(mut state_mut) = state_for_task.try_borrow_mut() {
-                                // Remove old dynamic connections across the
-                                // folder's whole subtree — a previous refresh may
-                                // have placed entries in sub-groups (via their
-                                // `group` path), not only directly under the base.
-                                let subtree = rustconn_core::dynamic_folder::descendant_group_ids(
-                                    group_id,
-                                    &state_mut.list_groups_owned(),
-                                );
-                                let old_dynamic: Vec<uuid::Uuid> = state_mut
-                                    .connection_manager()
-                                    .list_connections()
-                                    .into_iter()
-                                    .filter(|c| {
-                                        c.is_dynamic
-                                            && c.group_id.is_some_and(|g| subtree.contains(&g))
-                                    })
-                                    .map(|c| c.id)
-                                    .collect();
-                                for conn_id in old_dynamic {
-                                    // best-effort: failure to remove a stale dynamic
-                                    // connection should not block the refresh; the
-                                    // overall result is still surfaced via toast.
-                                    if let Err(e) = state_mut
-                                        .connection_manager()
-                                        .delete_connection(conn_id)
-                                    {
-                                        tracing::warn!(
-                                            connection = %conn_id,
-                                            error = %e,
-                                            "failed to remove stale dynamic connection"
-                                        );
-                                    }
-                                }
-
-                                // Materialise the refresh: create any sub-groups
-                                // the entries' `group` paths ask for (idempotent —
-                                // stable ids, skip existing), then the connections.
-                                let plan = rustconn_core::dynamic_folder::plan_dynamic_refresh(
-                                    group_id,
-                                    &folder_result.entries,
-                                );
-                                let existing_group_ids: std::collections::HashSet<uuid::Uuid> =
-                                    state_mut.list_groups().iter().map(|g| g.id).collect();
-                                for subgroup in plan.subgroups {
-                                    if !existing_group_ids.contains(&subgroup.id) {
-                                        if let Err(e) = state_mut
-                                            .connection_manager()
-                                            .create_group_from(subgroup)
-                                        {
-                                            tracing::warn!(
-                                                error = %e,
-                                                "failed to create dynamic sub-group during refresh"
-                                            );
-                                        }
-                                    } else if let Some(updated) = state_mut
-                                        .get_group(subgroup.id)
-                                        .and_then(|existing| {
-                                            rustconn_core::dynamic_folder::subgroup_icon_update(
-                                                existing, &subgroup,
-                                            )
-                                        })
-                                        && let Err(e) = state_mut
-                                            .connection_manager()
-                                            .update_group(updated.id, updated)
-                                    {
-                                        tracing::warn!(
-                                            error = %e,
-                                            "failed to set a dynamic sub-group's icon during refresh"
-                                        );
-                                    }
-                                }
-                                for conn in plan.connections {
-                                    if let Err(e) = state_mut.create_connection(conn) {
-                                        tracing::warn!(
-                                            error = %e,
-                                            "failed to create dynamic connection during refresh"
-                                        );
-                                    }
-                                }
-
-                                // Sweep sub-groups a previous refresh created that
-                                // no entry lands in any more, so an upstream
-                                // reorganisation does not leave dead folders in the
-                                // sidebar. Only refresh-created folders qualify — a
-                                // folder the user made by hand is left alone.
-                                let stale_subgroups =
-                                    rustconn_core::dynamic_folder::empty_dynamic_subgroup_ids(
-                                        group_id,
-                                        &state_mut.list_groups_owned(),
-                                        &state_mut.connection_manager().list_connections_owned(),
-                                    );
-                                for subgroup_id in stale_subgroups {
-                                    if let Err(e) = state_mut
-                                        .connection_manager()
-                                        .delete_group(subgroup_id)
-                                    {
-                                        tracing::warn!(
-                                            group = %subgroup_id,
-                                            error = %e,
-                                            "failed to remove empty dynamic sub-group"
-                                        );
-                                    }
-                                }
-
-                                // Update group's last_refreshed_at
-                                if let Some(mut group) = state_mut.get_group(group_id).cloned()
-                                    && let Some(ref mut df) = group.dynamic_folder
-                                {
-                                    df.last_refreshed_at = Some(chrono::Utc::now());
-                                    df.last_error = None;
-                                    if let Err(e) = state_mut
-                                        .connection_manager()
-                                        .update_group(group_id, group)
-                                    {
-                                        tracing::warn!(
-                                            group = %group_id,
-                                            error = %e,
-                                            "failed to record dynamic folder refresh timestamp"
-                                        );
-                                    }
-                                }
-
-                                drop(state_mut);
-                                Self::reload_sidebar_preserving_state(
-                                    &state_for_task,
-                                    &sidebar_for_task,
-                                );
-                            }
-
-                            // Show warnings if any
-                            for warning in &warnings {
-                                tracing::warn!(group = %group_name, %warning, "Dynamic folder warning");
-                            }
-
-                            let msg = crate::i18n::i18n_f(
-                                "Refreshed '{}': {} connections generated",
-                                &[&group_name, &count.to_string()],
-                            );
-                            toast_for_task.show_success(&msg);
-                        }
-                        Err(e) => {
-                            let error_msg = e.to_string();
-                            tracing::error!(group = %group_name, error = %error_msg, "Dynamic folder refresh failed");
-
-                            // Update group's last_error
-                            if let Ok(mut state_mut) = state_for_task.try_borrow_mut()
-                                && let Some(mut group) = state_mut.get_group(group_id).cloned()
-                                && let Some(ref mut df) = group.dynamic_folder
-                            {
-                                df.last_error = Some(error_msg.clone());
-                                if let Err(e) = state_mut
-                                    .connection_manager()
-                                    .update_group(group_id, group)
-                                {
-                                    tracing::warn!(
-                                        group = %group_id,
-                                        error = %e,
-                                        "failed to record dynamic folder error state"
-                                    );
-                                }
-                            }
-
-                            let msg = crate::i18n::i18n_f(
-                                "Dynamic folder '{}' failed: {}",
-                                &[&group_name, &error_msg],
-                            );
-                            toast_for_task.show_error(&msg);
-                        }
-                    }
-                },
+            Self::refresh_dynamic_folder(
+                &state_clone,
+                &sidebar_clone,
+                &toast_clone,
+                group_id,
+                None,
             );
-            };
-
-            let Some(source) = proxmox_source else {
-                start_refresh(rustconn_core::proxmox::SshLogin::default());
-                return;
-            };
-            // A Proxmox folder logs in with the credentials its connections
-            // inherit: the key, agent and jump host from the group chain now,
-            // the folder's saved password from the secret backend.
-            let Ok(state_ref) = state_clone.try_borrow() else {
-                return;
-            };
-            let probe = rustconn_core::proxmox::folder_probe(&source, group_id);
-            let mut login = rustconn_core::proxmox::folder_login(
-                &probe,
-                &state_ref.list_groups_owned(),
-                &state_ref.list_connections_owned(),
-                &state_ref.settings().network,
-            );
-            state_ref.spawn_credential_resolution_for(probe, move |result| {
-                if let Ok(rustconn_core::sync::CredentialResolutionResult::Resolved(creds)) = result
-                {
-                    use secrecy::ExposeSecret;
-                    login.password = creds.password.filter(|p| !p.expose_secret().is_empty());
-                }
-                start_refresh(login);
-            });
         });
         window.add_action(&refresh_dynamic_action);
 
@@ -758,5 +520,270 @@ impl MainWindow {
             }
         });
         window.add_action(&export_action);
+    }
+
+    /// Refreshes the dynamic folder `group_id` from its source: runs its
+    /// script, or lists the guests of its Proxmox VE host with the folder's
+    /// credentials, then replaces its generated connections.
+    ///
+    /// Shared by the folder's **Refresh** and the Proxmox folder a new
+    /// connection creates. `password`, when given, is used for a Proxmox host
+    /// instead of reading the folder's from the secret backend: the wizard
+    /// passes the one just typed, whose vault write may not have finished.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one refresh read top to bottom: gather the config, resolve the login, run off the GTK thread, apply the plan"
+    )]
+    pub(crate) fn refresh_dynamic_folder(
+        state: &SharedAppState,
+        sidebar: &SharedSidebar,
+        toast: &SharedToastOverlay,
+        group_id: uuid::Uuid,
+        password: Option<secrecy::SecretString>,
+    ) {
+        let (config, group_name) = {
+            let Ok(state_ref) = state.try_borrow() else {
+                return;
+            };
+            let Some(group) = state_ref.get_group(group_id) else {
+                return;
+            };
+            (group.dynamic_folder.clone(), group.name.clone())
+        };
+
+        let Some(config) = config else {
+            return;
+        };
+
+        let state_for_task = state.clone();
+        let sidebar_for_task = sidebar.clone();
+        let toast_for_task = toast.clone();
+
+        let proxmox_source = config.proxmox.clone();
+        // Run the script, or the Proxmox discovery, off the GTK thread
+        let start_refresh = move |login: rustconn_core::proxmox::SshLogin| {
+            crate::utils::spawn_blocking_with_callback(
+                move || {
+                    crate::async_utils::with_runtime(|rt| {
+                        rt.block_on(rustconn_core::dynamic_folder::execute(&config, &login))
+                    })
+                },
+                move |result| {
+                    let result = match result {
+                        Ok(inner) => inner,
+                        Err(rt_err) => {
+                            let msg = crate::i18n::i18n_f(
+                                "Dynamic folder '{}' failed: {}",
+                                &[&group_name, &rt_err],
+                            );
+                            toast_for_task.show_error(&msg);
+                            return;
+                        }
+                    };
+                    match result {
+                        Ok(folder_result) => {
+                            let count = folder_result.entries.len();
+                            let warnings = folder_result.warnings.clone();
+
+                            // Convert entries to connections and update state
+                            if let Ok(mut state_mut) = state_for_task.try_borrow_mut() {
+                                // Remove old dynamic connections across the
+                                // folder's whole subtree — a previous refresh may
+                                // have placed entries in sub-groups (via their
+                                // `group` path), not only directly under the base.
+                                let subtree = rustconn_core::dynamic_folder::descendant_group_ids(
+                                    group_id,
+                                    &state_mut.list_groups_owned(),
+                                );
+                                let old_dynamic: Vec<uuid::Uuid> = state_mut
+                                    .connection_manager()
+                                    .list_connections()
+                                    .into_iter()
+                                    .filter(|c| {
+                                        c.is_dynamic
+                                            && c.group_id.is_some_and(|g| subtree.contains(&g))
+                                    })
+                                    .map(|c| c.id)
+                                    .collect();
+                                for conn_id in old_dynamic {
+                                    // best-effort: failure to remove a stale dynamic
+                                    // connection should not block the refresh; the
+                                    // overall result is still surfaced via toast.
+                                    if let Err(e) =
+                                        state_mut.connection_manager().delete_connection(conn_id)
+                                    {
+                                        tracing::warn!(
+                                            connection = %conn_id,
+                                            error = %e,
+                                            "failed to remove stale dynamic connection"
+                                        );
+                                    }
+                                }
+
+                                // Materialise the refresh: create any sub-groups
+                                // the entries' `group` paths ask for (idempotent —
+                                // stable ids, skip existing), then the connections.
+                                let plan = rustconn_core::dynamic_folder::plan_dynamic_refresh(
+                                    group_id,
+                                    &folder_result.entries,
+                                );
+                                let existing_group_ids: std::collections::HashSet<uuid::Uuid> =
+                                    state_mut.list_groups().iter().map(|g| g.id).collect();
+                                for subgroup in plan.subgroups {
+                                    if !existing_group_ids.contains(&subgroup.id) {
+                                        if let Err(e) = state_mut
+                                            .connection_manager()
+                                            .create_group_from(subgroup)
+                                        {
+                                            tracing::warn!(
+                                                error = %e,
+                                                "failed to create dynamic sub-group during refresh"
+                                            );
+                                        }
+                                    } else if let Some(updated) =
+                                        state_mut.get_group(subgroup.id).and_then(|existing| {
+                                            rustconn_core::dynamic_folder::subgroup_icon_update(
+                                                existing, &subgroup,
+                                            )
+                                        })
+                                        && let Err(e) = state_mut
+                                            .connection_manager()
+                                            .update_group(updated.id, updated)
+                                    {
+                                        tracing::warn!(
+                                            error = %e,
+                                            "failed to set a dynamic sub-group's icon during refresh"
+                                        );
+                                    }
+                                }
+                                for conn in plan.connections {
+                                    if let Err(e) = state_mut.create_connection(conn) {
+                                        tracing::warn!(
+                                            error = %e,
+                                            "failed to create dynamic connection during refresh"
+                                        );
+                                    }
+                                }
+
+                                // Sweep sub-groups a previous refresh created that
+                                // no entry lands in any more, so an upstream
+                                // reorganisation does not leave dead folders in the
+                                // sidebar. Only refresh-created folders qualify — a
+                                // folder the user made by hand is left alone.
+                                let stale_subgroups =
+                                    rustconn_core::dynamic_folder::empty_dynamic_subgroup_ids(
+                                        group_id,
+                                        &state_mut.list_groups_owned(),
+                                        &state_mut.connection_manager().list_connections_owned(),
+                                    );
+                                for subgroup_id in stale_subgroups {
+                                    if let Err(e) =
+                                        state_mut.connection_manager().delete_group(subgroup_id)
+                                    {
+                                        tracing::warn!(
+                                            group = %subgroup_id,
+                                            error = %e,
+                                            "failed to remove empty dynamic sub-group"
+                                        );
+                                    }
+                                }
+
+                                // Update group's last_refreshed_at
+                                if let Some(mut group) = state_mut.get_group(group_id).cloned()
+                                    && let Some(ref mut df) = group.dynamic_folder
+                                {
+                                    df.last_refreshed_at = Some(chrono::Utc::now());
+                                    df.last_error = None;
+                                    if let Err(e) =
+                                        state_mut.connection_manager().update_group(group_id, group)
+                                    {
+                                        tracing::warn!(
+                                            group = %group_id,
+                                            error = %e,
+                                            "failed to record dynamic folder refresh timestamp"
+                                        );
+                                    }
+                                }
+
+                                drop(state_mut);
+                                Self::reload_sidebar_preserving_state(
+                                    &state_for_task,
+                                    &sidebar_for_task,
+                                );
+                            }
+
+                            // Show warnings if any
+                            for warning in &warnings {
+                                tracing::warn!(group = %group_name, %warning, "Dynamic folder warning");
+                            }
+
+                            let msg = crate::i18n::i18n_f(
+                                "Refreshed '{}': {} connections generated",
+                                &[&group_name, &count.to_string()],
+                            );
+                            toast_for_task.show_success(&msg);
+                        }
+                        Err(e) => {
+                            let error_msg = e.to_string();
+                            tracing::error!(group = %group_name, error = %error_msg, "Dynamic folder refresh failed");
+
+                            // Update group's last_error
+                            if let Ok(mut state_mut) = state_for_task.try_borrow_mut()
+                                && let Some(mut group) = state_mut.get_group(group_id).cloned()
+                                && let Some(ref mut df) = group.dynamic_folder
+                            {
+                                df.last_error = Some(error_msg.clone());
+                                if let Err(e) =
+                                    state_mut.connection_manager().update_group(group_id, group)
+                                {
+                                    tracing::warn!(
+                                        group = %group_id,
+                                        error = %e,
+                                        "failed to record dynamic folder error state"
+                                    );
+                                }
+                            }
+
+                            let msg = crate::i18n::i18n_f(
+                                "Dynamic folder '{}' failed: {}",
+                                &[&group_name, &error_msg],
+                            );
+                            toast_for_task.show_error(&msg);
+                        }
+                    }
+                },
+            );
+        };
+
+        let Some(source) = proxmox_source else {
+            start_refresh(rustconn_core::proxmox::SshLogin::default());
+            return;
+        };
+        // A Proxmox folder logs in with the credentials its connections
+        // inherit: the key, agent and jump host from the group chain now,
+        // the folder's saved password from the secret backend.
+        let Ok(state_ref) = state.try_borrow() else {
+            return;
+        };
+        let probe = rustconn_core::proxmox::folder_probe(&source, group_id);
+        let mut login = rustconn_core::proxmox::folder_login(
+            &probe,
+            &state_ref.list_groups_owned(),
+            &state_ref.list_connections_owned(),
+            &state_ref.settings().network,
+        );
+        if password.is_some() {
+            login.password = password;
+            drop(state_ref);
+            start_refresh(login);
+            return;
+        }
+        state_ref.spawn_credential_resolution_for(probe, move |result| {
+            if let Ok(rustconn_core::sync::CredentialResolutionResult::Resolved(creds)) = result {
+                use secrecy::ExposeSecret;
+                login.password = creds.password.filter(|p| !p.expose_secret().is_empty());
+            }
+            start_refresh(login);
+        });
     }
 }
