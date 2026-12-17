@@ -794,6 +794,9 @@ fn wire_group_window(group: &Rc<SessionGroupWindow>, group_id: Uuid, handles: &D
     add(
         "copy",
         Box::new(move |group| {
+            if super::terminal_actions::clipboard_to_focused_text(group.window(), false) {
+                return;
+            }
             if let Some(notebook) = notebook_copy.upgrade()
                 && let Some(session_id) = group.selected_session()
                 && let Some(terminal) = notebook.get_terminal(session_id)
@@ -807,6 +810,9 @@ fn wire_group_window(group: &Rc<SessionGroupWindow>, group_id: Uuid, handles: &D
     add(
         "paste",
         Box::new(move |group| {
+            if super::terminal_actions::clipboard_to_focused_text(group.window(), true) {
+                return;
+            }
             if let Some(notebook) = notebook_paste.upgrade()
                 && let Some(session_id) = group.selected_session()
                 && let Some(terminal) = notebook.get_terminal(session_id)
@@ -1242,7 +1248,14 @@ fn install_detached_window_actions(detached: &DetachedSessionWindow, handles: &D
 
     let copy_action = gio::SimpleAction::new("copy", None);
     let notebook_copy = handles.notebook.clone();
+    let window_copy = window.downgrade();
     copy_action.connect_activate(move |_, _| {
+        if window_copy
+            .upgrade()
+            .is_some_and(|win| super::terminal_actions::clipboard_to_focused_text(&win, false))
+        {
+            return;
+        }
         // Embedded viewers keep their own copy handling on the widget, which
         // travelled into this window with the session.
         if let Some(notebook) = notebook_copy.upgrade()
@@ -1274,7 +1287,14 @@ fn install_detached_window_actions(detached: &DetachedSessionWindow, handles: &D
 
     let paste_action = gio::SimpleAction::new("paste", None);
     let notebook_paste = handles.notebook.clone();
+    let window_paste = window.downgrade();
     paste_action.connect_activate(move |_, _| {
+        if window_paste
+            .upgrade()
+            .is_some_and(|win| super::terminal_actions::clipboard_to_focused_text(&win, true))
+        {
+            return;
+        }
         if let Some(notebook) = notebook_paste.upgrade()
             && let Some(terminal) = notebook.get_terminal(session_id)
         {

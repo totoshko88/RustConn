@@ -48,6 +48,37 @@ pub(super) fn close_visible_dialog(window: &adw::ApplicationWindow) -> bool {
     true
 }
 
+/// Gives a clipboard shortcut to the text field that has focus in `window`, if
+/// one has.
+///
+/// For the reason in [`close_visible_dialog`], `win.copy` and `win.paste` run
+/// before the focused widget sees the key. Their `Shift+Insert` and
+/// `Ctrl+Insert` are also a text field's own clipboard keys, so without this a
+/// paste in the sidebar search or in a dialog's field (a password field
+/// included) went to the terminal behind it, and on to the remote host.
+pub(super) fn clipboard_to_focused_text(window: &impl IsA<gtk4::Window>, paste: bool) -> bool {
+    let Some(focus) = gtk4::prelude::GtkWindowExt::focus(window.upcast_ref()) else {
+        return false;
+    };
+    if let Some(text) = focus.downcast_ref::<gtk4::Text>() {
+        if paste {
+            text.emit_paste_clipboard();
+        } else {
+            text.emit_copy_clipboard();
+        }
+        return true;
+    }
+    if let Some(view) = focus.downcast_ref::<gtk4::TextView>() {
+        if paste {
+            view.emit_paste_clipboard();
+        } else {
+            view.emit_copy_clipboard();
+        }
+        return true;
+    }
+    false
+}
+
 impl MainWindow {
     pub(crate) fn setup_terminal_actions(
         &self,
@@ -123,7 +154,14 @@ impl MainWindow {
         let copy_action = gio::SimpleAction::new("copy", None);
         let notebook_clone = terminal_notebook.clone();
         let session_bridges_copy = self.session_split_bridges.clone();
+        let window_copy = window.downgrade();
         copy_action.connect_activate(move |_, _| {
+            if window_copy
+                .upgrade()
+                .is_some_and(|win| clipboard_to_focused_text(&win, false))
+            {
+                return;
+            }
             if let Some(terminal) = focused_pane_terminal(&notebook_clone, &session_bridges_copy) {
                 if let Some(text) = terminal.text_selected(vte4::Format::Text) {
                     terminal.display().clipboard().set_text(&text);
@@ -139,7 +177,14 @@ impl MainWindow {
         let paste_action = gio::SimpleAction::new("paste", None);
         let notebook_clone = terminal_notebook.clone();
         let session_bridges_paste = self.session_split_bridges.clone();
+        let window_paste = window.downgrade();
         paste_action.connect_activate(move |_, _| {
+            if window_paste
+                .upgrade()
+                .is_some_and(|win| clipboard_to_focused_text(&win, true))
+            {
+                return;
+            }
             if let Some(terminal) = focused_pane_terminal(&notebook_clone, &session_bridges_paste) {
                 crate::terminal::safe_paste::paste_into_terminal(&terminal);
                 return;

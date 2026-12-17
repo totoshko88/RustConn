@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Ctrl+Insert copies and Shift+Insert pastes in the terminal, and Settings lists them** - the CUA clipboard keys are now default shortcuts of **Copy** and **Paste** next to `Ctrl+Shift+C` / `Ctrl+Shift+V`, so **Settings → Interface → Keyboard Shortcuts** shows them and they can be rebound or removed like the others. In a terminal, `Shift+Insert` used to reach VTE, which pasted the primary selection instead of the clipboard that `Ctrl+Insert` and the other copy commands fill; it now pastes the clipboard through the same safe-paste path as `Ctrl+Shift+V`. `Ctrl+Shift+Insert` and plain `Insert` are unchanged. While a text field has focus — the sidebar search, a field in a dialog — Copy and Paste act on that field: the window's shortcuts run before the field sees the key, so `Ctrl+Shift+V` there used to paste into the terminal behind it, and on to the remote host. (`rustconn-core/src/config/keybindings.rs`, `rustconn/src/terminal/config.rs`, `rustconn/src/window/terminal_actions.rs`, `rustconn/src/window/detach_actions.rs`)
+
 ## [0.28.0] - 2026-12-17
 
 ### Added

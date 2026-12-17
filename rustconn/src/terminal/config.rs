@@ -249,7 +249,31 @@ fn clipboard_shortcut(key: char, state: gdk::ModifierType) -> Option<ClipboardSh
     None
 }
 
-/// Sets up keyboard shortcuts for copy/paste (see [`clipboard_shortcut`]).
+/// The CUA clipboard keys: `Ctrl+Insert` copies, `Shift+Insert` pastes.
+///
+/// VTE would take `Shift+Insert` itself and paste the *primary* selection,
+/// not the clipboard that `Ctrl+Insert` (and every other copy here) fills.
+fn insert_clipboard_shortcut(key: gdk::Key, state: gdk::ModifierType) -> Option<ClipboardShortcut> {
+    if key != gdk::Key::Insert && key != gdk::Key::KP_Insert {
+        return None;
+    }
+    let held = state
+        & (gdk::ModifierType::CONTROL_MASK
+            | gdk::ModifierType::SHIFT_MASK
+            | gdk::ModifierType::ALT_MASK
+            | gdk::ModifierType::SUPER_MASK
+            | gdk::ModifierType::META_MASK);
+    if held == gdk::ModifierType::CONTROL_MASK {
+        Some(ClipboardShortcut::Copy)
+    } else if held == gdk::ModifierType::SHIFT_MASK {
+        Some(ClipboardShortcut::Paste)
+    } else {
+        None
+    }
+}
+
+/// Sets up keyboard shortcuts for copy/paste (see [`clipboard_shortcut`] and
+/// [`insert_clipboard_shortcut`]).
 ///
 /// The pressed key is translated to its Latin equivalent before matching.
 /// GDK reports `keyval` according to the *active* layout, so `Ctrl+Shift+C`
@@ -263,17 +287,22 @@ fn setup_keyboard_shortcuts(terminal: &Terminal) {
     let controller = gtk4::EventControllerKey::new();
     let term = terminal.clone();
     controller.connect_key_pressed(move |_, key, keycode, state| {
-        // Every shortcut needs Ctrl or Command: skip the layout lookup for the
-        // plain keystrokes that make up nearly all terminal input.
-        if !state.intersects(gdk::ModifierType::CONTROL_MASK | gdk::ModifierType::META_MASK) {
-            return glib::Propagation::Proceed;
-        }
-        let latin = crate::utils::latin_keyval(key, keycode);
-        let Some(shortcut) = latin
-            .to_unicode()
-            .and_then(|c| clipboard_shortcut(c.to_ascii_lowercase(), state))
-        else {
-            return glib::Propagation::Proceed;
+        let shortcut = if let Some(shortcut) = insert_clipboard_shortcut(key, state) {
+            shortcut
+        } else {
+            // Every other shortcut needs Ctrl or Command: skip the layout lookup
+            // for the plain keystrokes that make up nearly all terminal input.
+            if !state.intersects(gdk::ModifierType::CONTROL_MASK | gdk::ModifierType::META_MASK) {
+                return glib::Propagation::Proceed;
+            }
+            let latin = crate::utils::latin_keyval(key, keycode);
+            let Some(shortcut) = latin
+                .to_unicode()
+                .and_then(|c| clipboard_shortcut(c.to_ascii_lowercase(), state))
+            else {
+                return glib::Propagation::Proceed;
+            };
+            shortcut
         };
         match shortcut {
             ClipboardShortcut::Copy => {
@@ -1042,8 +1071,35 @@ mod vte_reconnect_item_tests {
 
 #[cfg(test)]
 mod clipboard_shortcut_tests {
-    use super::{ClipboardShortcut, clipboard_shortcut};
-    use gtk4::gdk::ModifierType as M;
+    use super::{ClipboardShortcut, clipboard_shortcut, insert_clipboard_shortcut};
+    use gtk4::gdk::{Key, ModifierType as M};
+
+    #[test]
+    fn ctrl_insert_copies_and_shift_insert_pastes() {
+        for key in [Key::Insert, Key::KP_Insert] {
+            assert_eq!(
+                insert_clipboard_shortcut(key, M::CONTROL_MASK),
+                Some(ClipboardShortcut::Copy)
+            );
+            assert_eq!(
+                insert_clipboard_shortcut(key, M::SHIFT_MASK),
+                Some(ClipboardShortcut::Paste)
+            );
+            // Lock keys do not get in the way.
+            assert_eq!(
+                insert_clipboard_shortcut(key, M::SHIFT_MASK | M::LOCK_MASK),
+                Some(ClipboardShortcut::Paste)
+            );
+        }
+        // Plain Insert and other combinations go to the remote program.
+        assert_eq!(insert_clipboard_shortcut(Key::Insert, M::empty()), None);
+        assert_eq!(
+            insert_clipboard_shortcut(Key::Insert, M::CONTROL_MASK | M::SHIFT_MASK),
+            None
+        );
+        assert_eq!(insert_clipboard_shortcut(Key::Insert, M::ALT_MASK), None);
+        assert_eq!(insert_clipboard_shortcut(Key::Delete, M::SHIFT_MASK), None);
+    }
 
     #[test]
     fn ctrl_shift_copies_and_pastes_everywhere() {
