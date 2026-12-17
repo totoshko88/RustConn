@@ -17777,3 +17777,9 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kuber
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "კლასტერის შენახვა წარმატებულია."
+
+msgid "SFTP Client"
+msgstr "SFTP კლიენტი"
+
+msgid "Install FileZilla to open SFTP in a file-transfer app"
+msgstr "დააყენეთ FileZilla, რომ SFTP ფაილების გადაცემის აპში გაიხსნას"

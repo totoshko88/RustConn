@@ -17710,3 +17710,9 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kuber
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Klyngen er gemt."
+
+msgid "SFTP Client"
+msgstr "SFTP-klient"
+
+msgid "Install FileZilla to open SFTP in a file-transfer app"
+msgstr "Installér FileZilla for at åbne SFTP i et filoverførselsprogram"

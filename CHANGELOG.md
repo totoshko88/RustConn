@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **SFTP Client row in Settings → Connection → Core Clients** - shows which app **Open SFTP** will start, found the same way the action finds it. On Linux that is the first of FileZilla, Dolphin, Nautilus, Caja, Nemo and Thunar on `PATH`; on macOS it is the file-transfer app registered for `sftp://`, else FileZilla. When there is none, the row says to install FileZilla. (`rustconn/src/dialogs/settings/clients_tab.rs`, `rustconn/src/sftp_opener.rs`)
+
 ### Fixed
 - **Open SFTP did nothing on Linux desktops other than KDE and GNOME, even with FileZilla installed** - on Linux the action only tried Dolphin, then Nautilus, then `xdg-open`. FileZilla registers no `sftp://` handler, so it was never reached, and on MATE, Cinnamon or Xfce no app is registered for `sftp://` at all: `xdg-open` then failed after it had been started, which counted as launched, so nothing opened and nothing was said. Open SFTP now starts the first of FileZilla, Dolphin, Nautilus, Caja, Nemo and Thunar found on `PATH`, falls back to `xdg-open` only when an app is registered for `sftp://`, and otherwise shows the "No app is available to open SFTP" message. A KDE or GNOME user who has FileZilla installed now gets FileZilla instead of the file manager. (`rustconn-core/src/sftp.rs`, `rustconn/src/window/edit_actions.rs`)
 
