@@ -2567,12 +2567,13 @@ When a terminal session disconnects (SSH, Telnet, Serial, Kubernetes, Zero Trust
 - Reconnect uses the same connection settings (host, credentials, protocol options)
 - If the connection fails again, the banner reappears
 - Close the tab normally with Ctrl+Shift+W to dismiss
-- While the banner is shown, with focus in the session's terminal, three keys work. An ended terminal takes no input, so the keys are free; they work the same in a tab, a split pane, a detached window and a cluster window, and under a non-Latin keyboard layout. With Ctrl, Alt or Super held they keep their usual meaning:
+- While the banner is shown, with focus in the session's terminal, these keys work. An ended terminal takes no input, so the keys are free; they work the same in a tab, a split pane, a detached window and a cluster window, and under a non-Latin keyboard layout. With Ctrl, Alt or Super held they keep their usual meaning, except Ctrl+D:
 
   | Key | Action |
   |-----|--------|
   | **R** | Reconnect, as the **Reconnect** button does |
   | **Q** | Close the session, without asking. In a split it closes the pane whose terminal has focus |
+  | **Ctrl+D** | Close the session, as **Q** does, so pressing Ctrl+D again closes the next ended tab. Only Ctrl+D on its own: Ctrl+Shift+D, Ctrl+Alt+D and Super+Ctrl+D are left alone. A Ctrl+D held down while the shell exits does not close the tab; let go and press it again. On a live session Ctrl+D still goes to the shell as end of input |
   | **Enter**, then **Enter** again | The first Enter highlights the banner's suggested button and the hint reads *Press Enter again to reconnect*; the second Enter clicks it. When the banner offers **Log In to …** for expired cloud credentials, that is the suggested button and Enter twice signs in. Any other key cancels the first Enter, and holding Enter down does not count as a second press |
 
 - A **Local Shell** whose shell exits gets the same banner: **R** (or **Reconnect**) starts a new shell in the same tab. With **Close tab on clean exit** on (Settings → Terminal), a shell that exits cleanly (`exit`, Ctrl+D) closes its tab instead
