@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **The Welcome page's Keyboard Shortcuts list showed no keys** - the first window, and its Welcome page, is built before the application registers its accelerators, so every row read "no key" and showed only its name. The keys are now read each time a row is shown, which also picks up a shortcut changed in Settings. (`rustconn/src/split_view/bridge.rs`)
+
 ## [0.28.0] - 2026-12-17
 
 ### Added
