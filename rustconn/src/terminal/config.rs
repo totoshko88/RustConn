@@ -249,10 +249,16 @@ fn clipboard_shortcut(key: char, state: gdk::ModifierType) -> Option<ClipboardSh
     None
 }
 
-/// The CUA clipboard keys: `Ctrl+Insert` copies, `Shift+Insert` pastes.
+/// The CUA paste key: `Shift+Insert` pastes the clipboard.
 ///
 /// VTE would take `Shift+Insert` itself and paste the *primary* selection,
-/// not the clipboard that `Ctrl+Insert` (and every other copy here) fills.
+/// not the clipboard that `Ctrl+Insert` (and every other copy here) fills, and
+/// it would skip the multi-line paste confirmation. `Ctrl+Insert` is left to
+/// VTE, which already copies to the clipboard on it.
+///
+/// Handled here on the terminal, not as a window accelerator: an accelerator
+/// would also take the key from embedded RDP, VNC and Web sessions, whose
+/// remote side needs it.
 fn insert_clipboard_shortcut(key: gdk::Key, state: gdk::ModifierType) -> Option<ClipboardShortcut> {
     // Not `KP_Insert`: with NumLock on, Shift+Numpad0 reports it and must keep
     // typing 0.
@@ -265,13 +271,7 @@ fn insert_clipboard_shortcut(key: gdk::Key, state: gdk::ModifierType) -> Option<
             | gdk::ModifierType::ALT_MASK
             | gdk::ModifierType::SUPER_MASK
             | gdk::ModifierType::META_MASK);
-    if held == gdk::ModifierType::CONTROL_MASK {
-        Some(ClipboardShortcut::Copy)
-    } else if held == gdk::ModifierType::SHIFT_MASK {
-        Some(ClipboardShortcut::Paste)
-    } else {
-        None
-    }
+    (held == gdk::ModifierType::SHIFT_MASK).then_some(ClipboardShortcut::Paste)
 }
 
 /// Sets up keyboard shortcuts for copy/paste (see [`clipboard_shortcut`] and
@@ -1098,10 +1098,11 @@ mod clipboard_shortcut_tests {
     use gtk4::gdk::{Key, ModifierType as M};
 
     #[test]
-    fn ctrl_insert_copies_and_shift_insert_pastes() {
+    fn shift_insert_pastes_and_ctrl_insert_is_left_to_vte() {
+        // VTE copies to the clipboard on Ctrl+Insert itself.
         assert_eq!(
             insert_clipboard_shortcut(Key::Insert, M::CONTROL_MASK),
-            Some(ClipboardShortcut::Copy)
+            None
         );
         assert_eq!(
             insert_clipboard_shortcut(Key::Insert, M::SHIFT_MASK),

@@ -52,10 +52,9 @@ pub(super) fn close_visible_dialog(window: &adw::ApplicationWindow) -> bool {
 /// one has.
 ///
 /// For the reason in [`close_visible_dialog`], `win.copy` and `win.paste` run
-/// before the focused widget sees the key. Their `Shift+Insert` and
-/// `Ctrl+Insert` are also a text field's own clipboard keys, so without this a
-/// paste in the sidebar search or in a dialog's field (a password field
-/// included) went to the terminal behind it, and on to the remote host.
+/// before the focused widget sees the key, so without this `Ctrl+Shift+V` in
+/// the sidebar search or in a dialog's field (a password field included) pasted
+/// into the terminal behind it, and on to the remote host.
 pub(super) fn clipboard_to_focused_text(window: &impl IsA<gtk4::Window>, paste: bool) -> bool {
     let Some(focus) = gtk4::prelude::GtkWindowExt::focus(window.upcast_ref()) else {
         return false;
