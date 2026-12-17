@@ -585,27 +585,17 @@ impl EmbeddedVncWidget {
                         return glib::ControlFlow::Break;
                     }
                     VncClientEvent::ResolutionChanged { width, height } => {
-                        // A server answers every full (non-incremental) update
-                        // request with its desktop layout again, so a layout of
-                        // the current size is not a resize. Refreshing on it
-                        // would request the whole screen, get the layout back
-                        // and loop, about 60 full frames a second.
-                        let resized =
-                            *vnc_width_ref.borrow() != width || *vnc_height_ref.borrow() != height;
-                        if resized {
-                            tracing::debug!(
-                                "[EmbeddedVNC] Resolution changed: {}x{}",
-                                width,
-                                height
-                            );
-                            // After a resize the server repaints only what
-                            // changes, so the framebuffer reaches the viewer
-                            // blank until something moves — the fit-to-window
-                            // request is the common case. Ask for the whole
-                            // screen once, the way TigerVNC does after resizing.
-                            if let Some(ref sender) = *command_sender_ref.borrow() {
-                                let _ = sender.try_send(VncClientCommand::RefreshScreen);
-                            }
+                        // Ask for the whole framebuffer on every layout
+                        // announcement: after a resize the server repaints only
+                        // what changes, so the framebuffer would sit blank until
+                        // damage. A server that echoes its layout for every full
+                        // request would make this loop — none of the servers this
+                        // build talks to do (UltraVNC announces once); if one ever
+                        // does, the client's 500 ms quiet window throttles the
+                        // cadence to at most a couple of full frames a second.
+                        tracing::debug!("[EmbeddedVNC] Resolution changed: {}x{}", width, height);
+                        if let Some(ref sender) = *command_sender_ref.borrow() {
+                            let _ = sender.try_send(VncClientCommand::RefreshScreen);
                         }
                         *vnc_width_ref.borrow_mut() = width;
                         *vnc_height_ref.borrow_mut() = height;

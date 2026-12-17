@@ -338,12 +338,28 @@ async fn run_vnc_client(
     // Main event loop
     let mut last_refresh = std::time::Instant::now();
     let refresh_interval = std::time::Duration::from_millis(16); // ~60 FPS
+    // A full (non-incremental) framebuffer request must go out uncontested:
+    // some servers — UltraVNC in particular — treat an incremental request
+    // that arrives while a full update is pending as superseding it, and the
+    // whole framebuffer is then never sent, leaving the viewer on damage
+    // updates only. After a full request the incremental poll keeps quiet
+    // briefly, so the full update is generated and on the wire first.
+    let mut full_refresh_at: Option<std::time::Instant> = None;
 
     loop {
         // Calculate time until next refresh
         let now = std::time::Instant::now();
         let time_since_refresh = now.duration_since(last_refresh);
-        let sleep_duration = if time_since_refresh >= refresh_interval {
+        // While a full request is fresh (see `full_refresh_at`), the
+        // incremental poll holds back so the server's full update is not
+        // superseded.
+        let full_refresh_pending =
+            full_refresh_at.is_some_and(|at| now.duration_since(at) < FULL_REFRESH_QUIET);
+        let sleep_duration = if full_refresh_pending {
+            FULL_REFRESH_QUIET
+                .checked_sub(now.duration_since(full_refresh_at.unwrap_or(now)))
+                .unwrap_or(refresh_interval)
+        } else if time_since_refresh >= refresh_interval {
             // Time to refresh
             let _ = vnc.input(X11Event::Refresh).await;
             last_refresh = now;
@@ -386,6 +402,7 @@ async fn run_vnc_client(
                                 // the screen" means to a caller that just
                                 // resized it and is looking at blank pixels.
                                 let _ = vnc.input(X11Event::FullRefresh).await;
+                                full_refresh_at = Some(std::time::Instant::now());
                             }
                             VncClientCommand::SetDesktopSize { width, height } => {
                                 resize.want(width, height);
@@ -459,6 +476,19 @@ async fn run_vnc_client(
             Some((requested, outcome)) = resize_done_rx.recv() => {
                 log_resize_outcome(requested, &outcome);
                 resize.finished(requested, &outcome);
+                // The server has resized (or confirmed) its framebuffer and
+                // paints only what changes from here: ask once for the whole
+                // screen, the way TigerVNC does after resizing. This rides the
+                // answer, not the announced size — a fit-to-window request
+                // that matches the size the server already has is answered
+                // with that same layout, and gating the refresh on a changed
+                // announcement leaves the framebuffer blank until damage.
+                // It cannot loop: the answer to this full request carries no
+                // resize outcome.
+                if outcome.is_ok() {
+                    let _ = vnc.input(X11Event::FullRefresh).await;
+                    full_refresh_at = Some(std::time::Instant::now());
+                }
                 request_desktop_size(&mut resize, &vnc, &resize_done_tx, &mut resize_task);
             }
             () = tokio::time::sleep(sleep_duration) => {
@@ -476,6 +506,11 @@ async fn run_vnc_client(
 
 /// Result of one `resize_desktop` call: the size asked for and the answer.
 type ResizeOutcome = ((u16, u16), Result<vnc::DesktopLayout, vnc::ResizeError>);
+
+/// How long the incremental framebuffer poll keeps quiet after a full
+/// (non-incremental) request, so the server's full update is not superseded
+/// by the next damage poll (see `full_refresh_at`).
+const FULL_REFRESH_QUIET: std::time::Duration = std::time::Duration::from_millis(500);
 
 /// Bookkeeping for `SetDesktopSize`: the newest wish replaces older ones, one
 /// request is on the wire at a time, and nothing is sent before the server has
@@ -932,6 +967,9 @@ mod tests {
         /// `SetDesktopSize` requests (type 251) as (width, height).
         sizes: Vec<(u16, u16)>,
         size_before_layout: bool,
+        /// A full (non-incremental) framebuffer update request arrived after
+        /// a `SetDesktopSize` was answered.
+        full_fbur_after_resize: bool,
     }
 
     fn read_exact_or_stop(stream: &mut TcpStream, buf: &mut [u8], stop: &AtomicBool) -> bool {
@@ -1001,6 +1039,8 @@ mod tests {
 
         let mut layout_at: Option<Instant> = None;
         let mut layout_sent = false;
+        // Set once a `SetDesktopSize` has been answered with a layout.
+        let mut answered_resize = false;
         loop {
             if let Some(at) = layout_at
                 && !layout_sent
@@ -1035,11 +1075,17 @@ mod tests {
                         .collect();
                 }
                 3 => {
-                    if rest(9).is_none() {
-                        return seen;
-                    }
+                    let Some(head) = rest(9) else { return seen };
                     if advertise && layout_at.is_none() {
                         layout_at = Some(Instant::now());
+                    }
+                    // vnc-rs writes the incremental flag as the second byte
+                    // (right after the type), before the rectangle: 0 asks
+                    // for the whole framebuffer. A full request after a
+                    // resize was answered is the repaint the resize path owes
+                    // the framebuffer.
+                    if head[0] == 0 && answered_resize {
+                        seen.full_fbur_after_resize = true;
                     }
                 }
                 251 => {
@@ -1055,6 +1101,7 @@ mod tests {
                     seen.sizes.push((w, h));
                     if layout_sent {
                         s.write_all(&extended(1, w, h)).unwrap();
+                        answered_resize = true;
                     }
                 }
                 other => panic!("unexpected client message type {other}"),
@@ -1128,6 +1175,33 @@ mod tests {
         assert!(seen.encodings.contains(&-308), "{:?}", seen.encodings);
         assert!(!seen.size_before_layout, "asked before the layout");
         assert_eq!(seen.sizes, vec![(1280, 720)]);
+    }
+
+    #[test]
+    fn a_resize_answer_requests_a_full_refresh() {
+        let (mut client, server, stop) = run_against_fake_server(true);
+        client.set_desktop_size(1280, 720).unwrap();
+        assert!(
+            wait_for(&client, Duration::from_secs(5), |e| matches!(
+                e,
+                VncClientEvent::ResolutionChanged {
+                    width: 1280,
+                    height: 720
+                }
+            )),
+            "the server's confirmation did not become a ResolutionChanged event"
+        );
+        // Give the answer's full-refresh request time to reach the server
+        // before the connection closes under it.
+        std::thread::sleep(Duration::from_millis(300));
+        client.disconnect();
+        stop.store(true, Ordering::SeqCst);
+        let seen = server.join().unwrap();
+        assert!(
+            seen.full_fbur_after_resize,
+            "no full framebuffer request after the resize was answered: the \
+             viewer would sit on a blank framebuffer until damage"
+        );
     }
 
     #[test]

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [Unreleased]
+
+### Fixed
+- **A VNC session paints its whole desktop again on connect** — the 0.28.0 guard for the #527 refresh (only ask for the whole framebuffer when the announced size changes) left two cases with no refresh at all: a Fit-window request the server answers with the same layout (the common reconnect — the size did not change), and servers that never confirm a resize at all (UltraVNC ignores `SetDesktopSize`; the request times out). Either way the viewer sat on a blank framebuffer until something on the remote screen took damage. Every layout announcement now asks the server once for the whole framebuffer, and the refresh also rides the resize answer whether the server confirmed it or not. For the servers the 0.28.0 guard was written for — ones that echo their layout on every full request, which would loop about 60 full frames a second — the client now keeps its incremental framebuffer poll quiet for 500 ms after a full request: UltraVNC treats an incremental request arriving while a full update is pending as superseding it, so with the ~16 ms damage poll racing it the full framebuffer was never sent in the first place. The quiet window bounds any echo-server loop to a couple of full frames a second instead. A fake-server test pins that a non-incremental framebuffer request arrives on the wire after a resize was answered. (`rustconn/src/embedded_vnc/mod.rs`, `rustconn-core/src/vnc_client/client.rs`)
+
 ## [0.28.0] - 2026-12-17
 
 ### Added
