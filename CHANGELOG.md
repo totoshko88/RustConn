@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
-- **New Connection cards line up, and the page fits narrow windows** - each protocol group stretched its cards to fill the column, and the Terminal group has four cards where the others have three, so the cards sat at different heights from one group to the next. The groups now go in a wrapping FlowBox: the cards keep their size and line up in rows, four groups side by side in the normal dialog and two or one per line in a narrow window (the 360 px adaptive minimum), with the page scrolling when needed. Long card labels wrap instead of widening every group. (`rustconn/src/dialogs/connection_wizard/protocol_page.rs`, `rustconn/assets/style.css`)
+- **New Connection cards line up, and the page fits narrow windows** - each protocol group stretched its cards to fill the column, and the Terminal group has four cards where the others have three, so the cards sat at different heights from one group to the next. The groups now go in a FlowBox: the cards keep their size and line up in rows, always four groups side by side in the normal dialog and, below 520sp, two per line through an `adw::Breakpoint` (a 2x2 grid, never three and one left alone; the FlowBox alone flowed by natural width, and a larger font such as macOS's tipped it to three), with the page scrolling when needed. The groups share the dialog's width, and long card labels and headers wrap instead of widening every group, a header only when its group is really that narrow. (`rustconn/src/dialogs/connection_wizard/protocol_page.rs`, `rustconn/src/dialogs/connection_wizard/mod.rs`, `rustconn/assets/style.css`)
 
 ## [0.28.0] - 2026-12-17
 
