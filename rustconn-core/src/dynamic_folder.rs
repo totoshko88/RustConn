@@ -192,9 +192,54 @@ pub fn entry_to_connection(entry: &DynamicConnectionEntry, group_id: Uuid) -> Co
     conn.username = entry.username.clone();
     conn.tags = entry.tags.clone();
     conn.description = entry.description.clone();
+    conn.icon = entry.icon.clone().filter(|icon| !icon.trim().is_empty());
     conn.is_dynamic = true;
+    if let Some(offer) = entry.offer_as_jump_host {
+        conn.offer_as_jump_host = offer;
+    }
+    if let Some(ref automation) = entry.automation {
+        conn.automation = automation.clone();
+    }
+
+    if entry.inherit_credentials {
+        conn.password_source = crate::models::PasswordSource::Inherit;
+        if let crate::models::ProtocolConfig::Ssh(ref mut ssh) = conn.protocol_config
+            && ssh.key_source == crate::models::SshKeySource::Default
+        {
+            ssh.key_source = crate::models::SshKeySource::Inherit;
+        }
+    }
 
     conn
+}
+
+/// Points each SSH connection whose entry names a `jump_host` at the connection
+/// of the entry with that name. `connections` is parallel to `entries`.
+fn resolve_jump_hosts(entries: &[DynamicConnectionEntry], connections: &mut [Connection]) {
+    for index in 0..entries.len() {
+        let Some(wanted) = entries[index].jump_host.as_deref().map(str::trim) else {
+            continue;
+        };
+        if wanted.is_empty() {
+            continue;
+        }
+        let target = entries
+            .iter()
+            .position(|e| e.name == wanted)
+            .filter(|&target| target != index)
+            .map(|target| connections[target].id);
+        if let (Some(id), crate::models::ProtocolConfig::Ssh(ssh)) =
+            (target, &mut connections[index].protocol_config)
+        {
+            ssh.jump_host_id = Some(id);
+        } else {
+            tracing::warn!(
+                entry = %entries[index].name,
+                jump_host = %wanted,
+                "dynamic entry's jump_host names no other SSH entry; ignored"
+            );
+        }
+    }
 }
 
 /// Maps a protocol name string to a [`ProtocolType`], defaulting to SSH for an
@@ -228,6 +273,14 @@ const fn default_port_for(protocol_type: ProtocolType) -> u16 {
 /// so repeated refreshes produce stable IDs for the same entries.
 #[must_use]
 pub fn stable_connection_id(group_id: Uuid, entry: &DynamicConnectionEntry) -> Uuid {
+    if let Some(stable_id) = entry.stable_id.as_deref().map(str::trim)
+        && !stable_id.is_empty()
+    {
+        // The leading NUL keeps this key apart from every name/host/protocol
+        // key below, whose first field is the (never empty) name.
+        let key = format!("\u{0}stable\u{0}{stable_id}");
+        return Uuid::new_v5(&group_id, key.as_bytes());
+    }
     // UUID v5 (SHA-1, namespaced) is spec-defined and stable across Rust
     // versions and toolchains — unlike DefaultHasher, whose output may change
     // between releases. The group acts as the namespace; the entry's
@@ -287,28 +340,86 @@ pub fn plan_dynamic_refresh(
     let mut seen_subgroups: HashSet<Uuid> = HashSet::new();
     let mut connections = Vec::with_capacity(entries.len());
 
+    let group_icon = |entry: &DynamicConnectionEntry| {
+        entry
+            .group_icon
+            .clone()
+            .filter(|icon| !icon.trim().is_empty())
+    };
     for entry in entries {
         // Resolve the target group, creating each path segment's sub-group.
         let mut parent_id = base_group_id;
         if let Some(ref path) = entry.group {
-            for segment in path.split('/').map(str::trim).filter(|s| !s.is_empty()) {
+            let segments: Vec<&str> = path
+                .split('/')
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .collect();
+            for (index, segment) in segments.iter().enumerate() {
                 let sub_id = stable_subgroup_id(parent_id, segment);
+                let last = index + 1 == segments.len();
                 if seen_subgroups.insert(sub_id) {
-                    let mut group =
-                        crate::models::ConnectionGroup::with_parent(segment.to_string(), parent_id);
+                    let mut group = crate::models::ConnectionGroup::with_parent(
+                        (*segment).to_string(),
+                        parent_id,
+                    );
                     group.id = sub_id;
+                    if last {
+                        group.icon = group_icon(entry);
+                    }
                     subgroups.push(group);
+                } else if last
+                    && let Some(group) = subgroups.iter_mut().find(|g| g.id == sub_id)
+                    && group.icon.is_none()
+                {
+                    // The first entry to name an icon for this sub-folder sets it.
+                    group.icon = group_icon(entry);
                 }
                 parent_id = sub_id;
             }
         }
-        connections.push(entry_to_connection(entry, parent_id));
+        let mut conn = entry_to_connection(entry, parent_id);
+        if entry
+            .stable_id
+            .as_deref()
+            .is_some_and(|id| !id.trim().is_empty())
+        {
+            // Namespaced by the folder, not the sub-folder: an entry that moves
+            // to another sub-folder (a guest migrated to another node) keeps
+            // its id.
+            conn.id = stable_connection_id(base_group_id, entry);
+        }
+        connections.push(conn);
     }
+    resolve_jump_hosts(entries, &mut connections);
 
     DynamicRefreshPlan {
         subgroups,
         connections,
     }
+}
+
+/// The update a refresh makes to a sub-group that already exists: the planned
+/// icon, when the existing sub-group has none.
+///
+/// A refresh creates a sub-group only once (stable ids), so without this a
+/// folder made before its entries named a `group_icon` would never get one.
+/// An icon already set, by the user or a previous refresh, is left alone.
+#[must_use]
+pub fn subgroup_icon_update(
+    existing: &crate::models::ConnectionGroup,
+    planned: &crate::models::ConnectionGroup,
+) -> Option<crate::models::ConnectionGroup> {
+    let has_icon = existing
+        .icon
+        .as_deref()
+        .is_some_and(|icon| !icon.trim().is_empty());
+    if has_icon || planned.icon.is_none() {
+        return None;
+    }
+    let mut updated = existing.clone();
+    updated.icon.clone_from(&planned.icon);
+    Some(updated)
 }
 
 /// Returns the ids of refresh-created sub-groups under `base` that are now empty.
@@ -465,6 +576,13 @@ mod tests {
             tags: Vec::new(),
             description: None,
             protocol_config: None,
+            inherit_credentials: false,
+            icon: None,
+            group_icon: None,
+            offer_as_jump_host: None,
+            stable_id: None,
+            jump_host: None,
+            automation: None,
         };
 
         let id1 = stable_connection_id(group_id, &entry);
@@ -485,6 +603,13 @@ mod tests {
             tags: Vec::new(),
             description: None,
             protocol_config: None,
+            inherit_credentials: false,
+            icon: None,
+            group_icon: None,
+            offer_as_jump_host: None,
+            stable_id: None,
+            jump_host: None,
+            automation: None,
         };
         let entry2 = DynamicConnectionEntry {
             name: "web-02".to_string(),
@@ -496,6 +621,13 @@ mod tests {
             tags: Vec::new(),
             description: None,
             protocol_config: None,
+            inherit_credentials: false,
+            icon: None,
+            group_icon: None,
+            offer_as_jump_host: None,
+            stable_id: None,
+            jump_host: None,
+            automation: None,
         };
 
         let id1 = stable_connection_id(group_id, &entry1);
@@ -514,6 +646,13 @@ mod tests {
             tags: Vec::new(),
             description: None,
             protocol_config: None,
+            inherit_credentials: false,
+            icon: None,
+            group_icon: None,
+            offer_as_jump_host: None,
+            stable_id: None,
+            jump_host: None,
+            automation: None,
         }
     }
 
@@ -811,5 +950,125 @@ mod tests {
             crate::models::ProtocolType::Ssh
         );
         assert_eq!(conn.port, 22);
+    }
+
+    #[test]
+    fn an_entry_can_ask_to_inherit_the_folder_credentials() {
+        let json =
+            r#"[{"name":"a","host":"h","inherit_credentials":true},{"name":"b","host":"h"}]"#;
+        let (entries, _) = parse_entries(json).unwrap();
+        let group = Uuid::new_v4();
+        let a = entry_to_connection(&entries[0], group);
+        let b = entry_to_connection(&entries[1], group);
+        assert_eq!(a.password_source, crate::models::PasswordSource::Inherit);
+        let crate::models::ProtocolConfig::Ssh(ref ssh) = a.protocol_config else {
+            panic!("expected SSH");
+        };
+        assert_eq!(ssh.key_source, crate::models::SshKeySource::Inherit);
+        assert_eq!(b.password_source, crate::models::PasswordSource::None);
+    }
+
+    #[test]
+    fn entries_set_the_icons_of_their_connection_and_sub_folder() {
+        let json = r#"[
+            {"name":"a","host":"h","group":"site/rack","icon":"computer-symbolic","group_icon":"network-server-symbolic"},
+            {"name":"b","host":"h","group":"site/rack","group_icon":"other-symbolic"},
+            {"name":"c","host":"h","icon":"  "}
+        ]"#;
+        let (entries, _) = parse_entries(json).unwrap();
+        let base = Uuid::new_v4();
+        let plan = plan_dynamic_refresh(base, &entries);
+        let site = plan.subgroups.iter().find(|g| g.name == "site").unwrap();
+        let rack = plan.subgroups.iter().find(|g| g.name == "rack").unwrap();
+        assert_eq!(site.icon, None, "only the folder the entry lands in");
+        assert_eq!(
+            rack.icon.as_deref(),
+            Some("network-server-symbolic"),
+            "the first entry naming an icon wins"
+        );
+        let icons: Vec<Option<&str>> = plan.connections.iter().map(|c| c.icon.as_deref()).collect();
+        assert_eq!(
+            icons,
+            [Some("computer-symbolic"), None, None],
+            "a blank icon is none"
+        );
+    }
+
+    #[test]
+    fn a_stable_id_keeps_the_connection_id_when_host_name_or_sub_folder_change() {
+        let base = Uuid::new_v4();
+        let before =
+            r#"[{"name":"db (100)","host":"10.0.0.5","group":"pve1","stable_id":"vm-100"}]"#;
+        let after =
+            r#"[{"name":"database (100)","host":"10.0.0.9","group":"pve2","stable_id":"vm-100"}]"#;
+        let plain = r#"[{"name":"db (100)","host":"10.0.0.5","group":"pve1"}]"#;
+        let id = |json: &str| {
+            let (entries, _) = parse_entries(json).unwrap();
+            plan_dynamic_refresh(base, &entries).connections[0].id
+        };
+        assert_eq!(id(before), id(after));
+        assert_ne!(id(before), id(plain), "a stable id is its own key");
+    }
+
+    #[test]
+    fn a_jump_host_names_another_entry_of_the_same_output() {
+        let json = r#"[
+            {"name":"vm","host":"10.0.0.5","jump_host":"node"},
+            {"name":"node","host":"pve1","group":"pve1"},
+            {"name":"lost","host":"h","jump_host":"nobody"},
+            {"name":"self","host":"h","jump_host":"self"}
+        ]"#;
+        let (entries, _) = parse_entries(json).unwrap();
+        let plan = plan_dynamic_refresh(Uuid::new_v4(), &entries);
+        let jump = |index: usize| match &plan.connections[index].protocol_config {
+            crate::models::ProtocolConfig::Ssh(ssh) => ssh.jump_host_id,
+            _ => panic!("expected SSH"),
+        };
+        assert_eq!(jump(0), Some(plan.connections[1].id));
+        assert_eq!(jump(2), None, "an unknown name is ignored");
+        assert_eq!(jump(3), None, "an entry is not its own jump host");
+    }
+
+    #[test]
+    fn an_entry_can_keep_its_connection_out_of_the_jump_host_pickers() {
+        let json = r#"[
+            {"name":"a","host":"h","offer_as_jump_host":false},
+            {"name":"b","host":"h"}
+        ]"#;
+        let (entries, _) = parse_entries(json).unwrap();
+        let plan = plan_dynamic_refresh(Uuid::new_v4(), &entries);
+        let offered: Vec<bool> = plan
+            .connections
+            .iter()
+            .map(|c| c.offer_as_jump_host)
+            .collect();
+        assert_eq!(offered, [false, true], "unset keeps the default");
+    }
+
+    #[test]
+    fn a_refresh_gives_an_existing_sub_folder_an_icon_but_never_replaces_one() {
+        let parent = Uuid::new_v4();
+        let mut planned = crate::models::ConnectionGroup::with_parent("node".to_string(), parent);
+        planned.icon = Some("network-server-symbolic".to_string());
+
+        let bare = crate::models::ConnectionGroup::with_parent("node".to_string(), parent);
+        let updated = subgroup_icon_update(&bare, &planned).expect("an icon to fill in");
+        assert_eq!(updated.id, bare.id);
+        assert_eq!(updated.icon.as_deref(), Some("network-server-symbolic"));
+
+        let mut chosen = bare.clone();
+        chosen.icon = Some("🖥".to_string());
+        assert_eq!(
+            subgroup_icon_update(&chosen, &planned),
+            None,
+            "the user's icon stays"
+        );
+
+        planned.icon = None;
+        assert_eq!(
+            subgroup_icon_update(&bare, &planned),
+            None,
+            "nothing to fill in"
+        );
     }
 }

@@ -127,6 +127,51 @@ pub struct DynamicConnectionEntry {
     /// string is then only used to warn on a mismatch.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub protocol_config: Option<super::ProtocolConfig>,
+
+    /// Take the password (and, for SSH, the key) from the dynamic folder
+    /// instead of leaving the connection without credentials.
+    ///
+    /// Off by default, so every entry written before this field existed is
+    /// built as before. When on, the connection's password source is
+    /// `Inherit` and an SSH key source left at its default becomes `Inherit`,
+    /// so credentials set once on the folder reach every generated connection.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub inherit_credentials: bool,
+
+    /// Icon of the generated connection, as in the connection editor's
+    /// **Icon** field: an icon name such as `computer-symbolic` or an emoji.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
+
+    /// Icon of the sub-folder the entry lands in (the last segment of its
+    /// `group` path). A sub-folder that already has an icon keeps it, so one
+    /// the user picked is never overwritten.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group_icon: Option<String>,
+    /// Whether the connection is listed in the Jump Host pickers. Unset keeps
+    /// the default (listed); a script whose connections are no gateway (a
+    /// guest console, say) sets `false`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offer_as_jump_host: Option<bool>,
+
+    /// A stable identity for the entry, such as a guest id. When set, the
+    /// connection's id comes from it (and the folder) instead of from the
+    /// name, host and protocol, so a connection whose address or name changes
+    /// between refreshes is still the same connection.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stable_id: Option<String>,
+
+    /// The `name` of another entry in the same output to use as this SSH
+    /// connection's jump host. Resolved to that entry's connection on each
+    /// refresh; a name no entry has is ignored with a warning.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub jump_host: Option<String>,
+
+    /// Automation of the connection (expect rules and the rest of the
+    /// editor's **Automation** tab), in the native
+    /// [`AutomationConfig`](super::AutomationConfig) shape.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub automation: Option<super::AutomationConfig>,
 }
 
 impl DynamicConnectionEntry {

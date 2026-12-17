@@ -3481,6 +3481,13 @@ The script must output a JSON array to stdout:
 | `tags` | `[]` | Tags for filtering |
 | `description` | None | Connection description |
 | `protocol_config` | None | Full protocol configuration in the native RustConn shape (0.24.8+, issue [#410](https://github.com/totoshko88/RustConn/issues/410)). When present it is the base the connection is built from, so a script can set anything the connection editor can — an SSH `startup_command`, an `auth_method`, RDP display options, and so on — not just host/port/username. Its `type` tag (`Ssh`, `Rdp`, `Vnc`, `Spice`, `Telnet`, `Mosh`) decides the protocol and the default port; the `protocol` string is then only used to warn on a mismatch |
+| `inherit_credentials` | `false` | When `true`, the connection takes its password from the dynamic folder (password source **Inherit**) and, for SSH, its key too when `protocol_config` does not set one, so credentials set once on the folder reach every generated connection |
+| `icon` | none | Icon of the generated connection, as in the editor's **Icon** field: an icon name (`computer-symbolic`) or an emoji |
+| `group_icon` | none | Icon of the sub-folder the entry lands in (the last segment of `group`). The first entry that names one sets it; a sub-folder that already has an icon keeps it |
+| `offer_as_jump_host` | `true` | When `false`, the connection is not listed in the **Jump Host** pickers, like turning off **Offer as Jump Host** in the editor |
+| `stable_id` | none | A stable identity such as a VM id. When set, the connection's id comes from it instead of from `name`, `host` and `protocol`, so a connection whose name, address or sub-folder changes is still the same connection |
+| `jump_host` | none | The `name` of another entry in the same output to use as this SSH connection's jump host |
+| `automation` | none | The connection's automation (expect rules and the rest of the **Automation** tab) in the native shape, e.g. `{"expect_rules": [{"pattern": "login: *$", "response": "admin\\n", ...}]}` |
 
 **Full `protocol_config` example** (0.24.8+) — an SSH connection that always drops into a tmux session and authenticates via the agent:
 

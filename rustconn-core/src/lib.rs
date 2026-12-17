@@ -86,6 +86,7 @@ pub mod placeholders;
 pub mod proc;
 pub mod progress;
 pub mod protocol;
+pub mod proxmox;
 pub mod remote_editor;
 pub mod remote_script;
 pub mod runtime_dir;
