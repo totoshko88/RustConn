@@ -626,7 +626,7 @@ fn update_client_row(
 
     // Status indicator. The glyph and its colour are the visual cue; the
     // accessible label and tooltip carry the same meaning as words, because a
-    // bare "✓"/"✗"/"●" plus a CSS colour is exactly the "conveyed by colour
+    // bare "✓"/"✗" plus a CSS colour is exactly the "conveyed by colour
     // alone" case — a screen reader would otherwise read out the glyph and
     // nothing else.
     let (icon, css_class, status_text) = if client.has_embedded {
@@ -634,7 +634,11 @@ fn update_client_row(
         if client.installed {
             ("✓", "success", i18n("Installed")) // External client found
         } else {
-            ("●", "accent", i18n("Using embedded client")) // neutral/info
+            // The embedded client works, so it is marked available like an
+            // installed one; the subtitle says which. The "accent" colour it
+            // had is the theme's accent, red-orange on Ubuntu, where the
+            // dot read as an error.
+            ("✓", "success", i18n("Using embedded client"))
         }
     } else if client.installed {
         ("✓", "success", i18n("Installed"))
