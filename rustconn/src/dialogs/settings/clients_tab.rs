@@ -959,7 +959,7 @@ fn detect_core_clients(refresh: bool) -> Vec<ClientInfo> {
 }
 
 /// The app "Open SFTP" would start: its name, its path and the suffix label.
-/// The label is "Default: <app>" for the system's `sftp://` handler and the
+/// The label is `Default: <app>` for the system's `sftp://` handler and the
 /// app's name for a fallback, which tells the two apart without a new string.
 fn sftp_client() -> Option<(String, std::path::PathBuf, Option<String>)> {
     #[cfg(target_os = "macos")]

@@ -1109,12 +1109,12 @@ pub fn build_mc_sftp_command(connection: &Connection) -> Option<Vec<String>> {
     Some(vec![mc_binary, "-g".to_string(), local_dir, target])
 }
 
-/// Programs "Open SFTP" falls back to on Linux when the desktop has no usable
-/// `sftp://` handler, in the order they are tried: the executable, its display
-/// name and the arguments that go before the URI. The arguments are also looked
-/// up by executable name for the system default handler, whose `.desktop` entry
-/// usually lacks them (`dolphin %u` would reuse a window, `caja %U` would draw
-/// the desktop).
+/// Programs "Open SFTP" falls back to on Linux, in the order they are tried.
+///
+/// Each entry is the executable, its display name and the arguments that go
+/// before the URI. The arguments are also looked up by executable name for the
+/// system default handler, whose `.desktop` entry usually lacks them (`dolphin %u`
+/// would reuse a window, `caja %U` would draw the desktop).
 ///
 /// FileZilla comes first: a dedicated client the user installed is the clearest
 /// sign of what they want. The file managers follow, one per desktop: KDE,
