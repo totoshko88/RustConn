@@ -10,7 +10,9 @@ rustconn (0.28.0-1) unstable; urgency=medium
     and rustconn --minimized starts with the window minimised
   * Added: rustconn --config-dir DIR and RUSTCONN_CONFIG_DIR run the GUI
     on its own configuration directory as a separate instance; a
-    RUSTCONN_CONFIG_DIR exported for the session now also moves the GUI
+    RUSTCONN_CONFIG_DIR exported for the session now also moves the GUI.
+    The credential stores and the keyring stay shared with the default
+    directory
   * Added: a Max Files field in the connection editor keeps only the
     newest N log files of a connection (use 2 or more with parallel
     sessions of one connection)
@@ -27,6 +29,8 @@ rustconn (0.28.0-1) unstable; urgency=medium
   * Changed: smoother scrolling with the Cairo renderer, whose CSS no
     longer draws single borders through per-side gradients (findings
     from PR #535, @giuliolibrando)
+  * Changed: the strings new in this release are translated in all 19
+    catalogues, machine-written outside Ukrainian
   * Fixed: the connection editor finds imported passwords (PR #563,
     @giuliolibrando)
   * Fixed: unlocking the portable file at connect time is remembered,
@@ -54,7 +58,9 @@ rustconn (0.28.0-1) unstable; urgency=medium
     not exist
   * Fixed: the TFTP administrator helper is checked along its whole path
     before pkexec runs it
-  * Dependencies: patch updates, among them hyper-rustls 0.27.11
+  * Dependencies: patch updates, among them hyper-rustls 0.27.11,
+    picky-asn1-x509 0.16.2 and zune-jpeg 0.5.17; the Flatpak's bundled
+    fast_float 9.0.1
   * Internal: a release build fails without glib-compile-resources
     (RUSTCONN_REQUIRE_FONTAWESOME) instead of shipping without the Font
     Awesome icons
@@ -62,7 +68,7 @@ rustconn (0.28.0-1) unstable; urgency=medium
     unused code removed, store benchmarks, and release scripts that pin
     the metainfo screenshots to the release tag
 
- -- Anton Isaiev <totoshko88@gmail.com>  Wed, 16 Dec 2026 09:00:00 -0500
+ -- Anton Isaiev <totoshko88@gmail.com>  Thu, 17 Dec 2026 02:15:33 +0200
 
 rustconn (0.27.11-1) unstable; urgency=medium
 
