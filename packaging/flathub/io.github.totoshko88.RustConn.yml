@@ -148,8 +148,8 @@ modules:
       - install -Dm755 picocom /app/bin/picocom
     sources:
       - type: archive
-        url: https://gitlab.com/wsakernel/picocom/-/archive/3.1/picocom-3.1.tar.gz
-        sha256: e6761ca932ffc6d09bd6b11ff018bdaf70b287ce518b3282d29e0270e88420bb
+        url: https://gitlab.com/wsakernel/picocom/-/archive/2024-07/picocom-2024-07.tar.gz
+        sha256: 4379de2ec591a5848123f37ccdbc7fbeee6dd3520ef1ce4119d84202fc268a17
         x-checker-data:
           type: anitya
           project-id: 3634
