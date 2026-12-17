@@ -99,6 +99,7 @@ fn fixed_shortcuts(category: KeybindingCategory) -> Vec<HelpEntry> {
             entry("<Control>plus", i18n("Zoom In (font size)")),
             entry("<Control>minus", i18n("Zoom Out (font size)")),
             entry("<Control>0", i18n("Reset Zoom")),
+            entry("<Control>asterisk", i18n("Reset Zoom")),
         ],
         KeybindingCategory::Application => {
             vec![entry("F10", i18n("Open Primary Menu"))]
@@ -702,6 +703,7 @@ mod tests {
         "<Control>plus",
         "<Control>minus",
         "<Control>0",
+        "<Control>asterisk",
         // Split View
         "<Control><Shift>h",
         "<Control><Shift>s",

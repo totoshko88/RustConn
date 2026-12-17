@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Terminal zoom: ⌘ on macOS, and Ctrl+* resets** - in a terminal session the zoom keys were Ctrl only, also on macOS, where ⌘+, ⌘− and ⌘0 are the platform's zoom keys and did nothing. On macOS ⌘ now works as well as Ctrl, for the keys and for zooming with the scroll wheel. Ctrl+* (the main key or the keypad) resets the zoom like Ctrl+0, as in other connection managers such as Ásbrú; the shortcuts list shows it. (`rustconn/src/terminal/config.rs`, `rustconn/src/dialogs/shortcuts.rs`, `docs/USER_GUIDE.md`)
+
 ## [0.28.0] - 2026-12-17
 
 ### Added
