@@ -2310,11 +2310,17 @@ impl SplitViewBridge {
         // welcome (and therefore the whole window) to their combined width
         // (#204). A flow box reports a single-button minimum width, letting the
         // window shrink down to what the header bar needs.
+        //
+        // Homogeneous: GTK 4.14 (Ubuntu 24.04) under-measures
+        // a non-homogeneous FlowBox that is centred, so the pills wrapped one per
+        // line into a height measured for one line and spilled over the Features
+        // and Keyboard Shortcuts columns below. Equal-width pills measure the
+        // same on every GTK version.
         let actions = gtk4::FlowBox::builder()
             .max_children_per_line(3)
             .min_children_per_line(1)
             .selection_mode(gtk4::SelectionMode::None)
-            .homogeneous(false)
+            .homogeneous(true)
             .column_spacing(12)
             .row_spacing(12)
             .halign(gtk4::Align::Center)
