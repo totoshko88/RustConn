@@ -13312,10 +13312,6 @@ msgstr "group:{}: Hledat ve skupině"
 msgid "Favorite"
 msgstr "Oblíbené"
 
-#: rustconn/src/sidebar/view.rs:311
-msgid "Has notes"
-msgstr "Má poznámky"
-
 #: rustconn/src/sidebar/view.rs:320 rustconn/src/sidebar/view.rs:322
 msgid "Recording session"
 msgstr "Nahrávání relace"

@@ -12942,10 +12942,6 @@ msgstr "group:{}：在组中搜索"
 msgid "Favorite"
 msgstr "收藏"
 
-#: rustconn/src/sidebar/view.rs:311
-msgid "Has notes"
-msgstr "有备注"
-
 #: rustconn/src/sidebar/view.rs:320 rustconn/src/sidebar/view.rs:322
 msgid "Recording session"
 msgstr "正在录制会话"

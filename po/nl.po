@@ -13426,10 +13426,6 @@ msgstr "group:{}: Zoeken in groep"
 msgid "Favorite"
 msgstr "Favoriet"
 
-#: rustconn/src/sidebar/view.rs:311
-msgid "Has notes"
-msgstr "Heeft notities"
-
 #: rustconn/src/sidebar/view.rs:320 rustconn/src/sidebar/view.rs:322
 msgid "Recording session"
 msgstr "Sessie wordt opgenomen"

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+- **The notes badge in the sidebar** - a connection with a description showed a pencil (`document-edit-symbolic`) next to its name, the same icon the app uses for edit buttons, so it read as an edit control and cluttered every documented row; connections imported from Ásbrú-CM all had one because Ásbrú fills in a description on its own. The description is still in the connection editor. The now unused "Has notes" string is removed from the translations. (`rustconn/src/sidebar/view.rs`, `docs/USER_GUIDE.md`)
+
 ## [0.28.0] - 2026-12-17
 
 ### Added

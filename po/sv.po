@@ -13328,10 +13328,6 @@ msgstr "group:{}: Sök i grupp"
 msgid "Favorite"
 msgstr "Favorit"
 
-#: rustconn/src/sidebar/view.rs:311
-msgid "Has notes"
-msgstr "Har anteckningar"
-
 #: rustconn/src/sidebar/view.rs:320 rustconn/src/sidebar/view.rs:322
 msgid "Recording session"
 msgstr "Spelar in session"

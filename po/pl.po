@@ -13361,10 +13361,6 @@ msgstr "group:{}: Szukaj w grupie"
 msgid "Favorite"
 msgstr "Ulubione"
 
-#: rustconn/src/sidebar/view.rs:311
-msgid "Has notes"
-msgstr "Ma notatki"
-
 #: rustconn/src/sidebar/view.rs:320 rustconn/src/sidebar/view.rs:322
 msgid "Recording session"
 msgstr "Nagrywanie sesji"

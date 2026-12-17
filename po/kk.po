@@ -13326,10 +13326,6 @@ msgstr "group:{}: Топта іздеу"
 msgid "Favorite"
 msgstr "Таңдаулы"
 
-#: rustconn/src/sidebar/view.rs:311
-msgid "Has notes"
-msgstr "Жазбалары бар"
-
 #: rustconn/src/sidebar/view.rs:320 rustconn/src/sidebar/view.rs:322
 msgid "Recording session"
 msgstr "Сессия жазылып жатыр"

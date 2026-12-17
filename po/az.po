@@ -13323,10 +13323,6 @@ msgstr "group:{}: Qrupda axtar"
 msgid "Favorite"
 msgstr "Sevimli"
 
-#: rustconn/src/sidebar/view.rs:311
-msgid "Has notes"
-msgstr "Qeydləri var"
-
 #: rustconn/src/sidebar/view.rs:320 rustconn/src/sidebar/view.rs:322
 msgid "Recording session"
 msgstr "Sessiya yazılır"

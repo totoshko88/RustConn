@@ -13337,10 +13337,6 @@ msgstr "group:{}: Пошук у групе"
 msgid "Favorite"
 msgstr "Абранае"
 
-#: rustconn/src/sidebar/view.rs:311
-msgid "Has notes"
-msgstr "Мае нататкі"
-
 #: rustconn/src/sidebar/view.rs:320 rustconn/src/sidebar/view.rs:322
 msgid "Recording session"
 msgstr "Запіс сеансу"

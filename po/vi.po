@@ -13276,10 +13276,6 @@ msgstr "group:{}: Tìm trong nhóm"
 msgid "Favorite"
 msgstr "Yêu thích"
 
-#: rustconn/src/sidebar/view.rs:311
-msgid "Has notes"
-msgstr "Có ghi chú"
-
 #: rustconn/src/sidebar/view.rs:320 rustconn/src/sidebar/view.rs:322
 msgid "Recording session"
 msgstr "Đang ghi phiên"

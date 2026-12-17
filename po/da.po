@@ -13325,10 +13325,6 @@ msgstr "group:{}: Søg i gruppe"
 msgid "Favorite"
 msgstr "Favorit"
 
-#: rustconn/src/sidebar/view.rs:311
-msgid "Has notes"
-msgstr "Har noter"
-
 #: rustconn/src/sidebar/view.rs:320 rustconn/src/sidebar/view.rs:322
 msgid "Recording session"
 msgstr "Optager session"
