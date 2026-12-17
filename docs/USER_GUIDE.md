@@ -4575,7 +4575,7 @@ Double-click source to start import immediately.
 |--------|:---------:|:-----------:|-----------|-------|
 | SSH Config | `~/.ssh/config` and `~/.ssh/config.d/` | Any file (**SSH Config File**) | SSH | Host blocks → connections |
 | Remmina | `~/.local/share/remmina/` | — | SSH, RDP, VNC, SFTP | One `.remmina` per connection |
-| Asbru-CM | `~/.config/asbru/`, `~/.config/pac/` | YAML file (**Asbru-CM YAML File**) | SSH, VNC, RDP | Variables converted to `${VAR}` |
+| Asbru-CM | `~/.config/asbru/`, `~/.config/pac/` | YAML file (**Asbru-CM YAML File**) | SSH, VNC, RDP | Variables converted to `${VAR}`; saved passwords decrypted and stored in your secret backend |
 | Ansible | `/etc/ansible/hosts`; `inventory`, `inventory.yml`, `inventory.yaml`, `inventory.ini`, `hosts`, `hosts.yml`, `hosts.yaml` in the working directory; `~/.ansible/hosts`, `~/.ansible/inventory`, `~/.ansible/inventory.yml` | INI/YAML file (**Ansible Inventory File**) | SSH | Groups preserved |
 | Royal TS / Royal TSX | — | `.rtsz` (compressed) or `.rtsx` file | SSH, Telnet, RDP, VNC | Folder hierarchy → groups; usernames inherited from folder credentials; passwords cannot be imported (encrypted in the document) |
 | MobaXterm | — | `.mxtsessions` | SSH, SFTP, RDP, VNC, Telnet, Serial, MOSH, Browser (→ Web), Rsh/Rlogin (→ Telnet), FTP (→ SFTP) | INI-based sessions; session types with no RustConn equivalent (XDMCP, file browser, local shell, AWS S3, WSL) are listed as skipped |
@@ -4777,6 +4777,12 @@ them encrypted under a key built into Royal TS. Neither is readable from outside
 application, so every affected connection is set to prompt for its password and the import
 result says so. Enter each password once on the first connect and let RustConn store it in
 your vault, or copy the passwords across through your password manager.
+
+#### From Ásbrú-CM
+
+Menu → **Import Connections…** (Ctrl+I) → **Asbru-CM** reads `~/.config/asbru/asbru.yml` (or `~/.config/pac/`), on macOS too; **Asbru-CM YAML File** reads another one. Folders become groups.
+
+Ásbrú keeps each connection's password in that file, encrypted with a key that is part of Ásbrú's own source code, so anyone with the file can read them. RustConn decrypts them and stores them in the secret backend the import uses (Settings → Secrets), the same way as Remote Desktop Manager passwords: the connections are set to **Vault** and read the password from there. After the import, consider deleting or protecting the Ásbrú file. An empty password is not stored, and neither is a marker such as `<<ASK_PASS>>` (the connection asks for its password) or `<<KEYCHAIN>>` (the password is kept outside the file; listed in **Warnings**). A password that does not decrypt is left out and listed in the result's **Warnings**; that connection asks for its password. SSH key passphrases are not imported: RustConn asks for them when needed and never keeps them in a backend.
 
 #### From Remote Desktop Manager
 

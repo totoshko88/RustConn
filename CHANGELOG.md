@@ -9,8 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.28.1] - Unreleased
 
+### Added
+- **Ásbrú-CM passwords are imported (PR #560, @giuliolibrando)** - Ásbrú keeps each connection's password in its config file, encrypted with Blowfish under a key fixed in its source. The Ásbrú importer now decrypts them and the import stores them in the secret backend, as it does for Remote Desktop Manager, and the connections read them from there (password source **Vault**). Passwords in plain text, as older PAC Manager files have them, come across as they are; one that looks encrypted but does not decrypt is left out with a warning, and its connection asks for the password. SSH key passphrases, empty passwords and markers such as `<<ASK_PASS>>` are not imported, and a placeholder such as `<<KEYCHAIN>>` gets a warning. On macOS the Ásbrú source now also looks in `~/.config/asbru/` and `~/.config/pac/`, where Ásbrú keeps its config. The two new warning texts are not in the catalogues yet and show in English until the next translation update. (`rustconn-core/src/import/asbru.rs`, `rustconn/src/dialogs/import/`)
+
 ### Fixed
 - **Escape closes the Execute Snippet picker (issue #537)** - the search field has focus when the picker opens and GtkSearchEntry takes Escape for its own stop-search action, so the key never reached the dialog's close-on-Escape. The field now closes the picker when it receives Escape. (`rustconn/src/window/snippets.rs`)
+
+### Dependencies
+- **`blowfish` 0.10** - new, from the RustCrypto family already in the tree (`cipher`, `cbc`), for the Ásbrú-CM password import.
 
 ## [0.28.0] - 2026-12-17
 

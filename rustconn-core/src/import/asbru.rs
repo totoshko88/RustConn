@@ -4,11 +4,15 @@
 //!
 //! # Password Import
 //!
-//! Asbru-CM stores passwords in YAML files. By default, password import is disabled
-//! for security reasons. Enable with `with_password_import(true)`.
-//!
-//! **Security Warning:** Imported passwords are stored in plain text in the YAML file.
-//! Consider using a secure credential backend after import.
+//! Ásbrú-CM keeps each connection's password in its config file, encrypted with
+//! Blowfish-CBC under a key fixed in its source (see [`cipher`]). That hides the
+//! text from a casual look but protects nothing. With
+//! [`with_password_import(true)`](AsbruImporter::with_password_import) the
+//! importer decrypts the passwords and returns them in
+//! [`ImportResult::credentials`], for the caller to store in the secret backend
+//! the user chose; the connections read them from there (`PasswordSource::Vault`).
+//! Disabled by default. SSH key passphrases are not imported: RustConn asks for
+//! them when they are needed and never keeps them in a backend.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -17,11 +21,11 @@ use secrecy::{ExposeSecret, SecretString};
 use serde::Deserialize;
 use uuid::Uuid;
 
-use super::traits::{ImportResult, ImportSource, SkippedEntry, read_import_file};
+use super::traits::{ImportResult, ImportSource, ImportWarning, SkippedEntry, read_import_file};
 use crate::error::ImportError;
 use crate::models::{
-    Connection, ConnectionGroup, PasswordSource, ProtocolConfig, RdpConfig, RdpDisplayMode,
-    Resolution, SshAuthMethod, SshConfig, SshKeySource, TelnetConfig, VncConfig,
+    Connection, ConnectionGroup, Credentials, PasswordSource, ProtocolConfig, RdpConfig,
+    RdpDisplayMode, Resolution, SshAuthMethod, SshConfig, SshKeySource, TelnetConfig, VncConfig,
 };
 
 /// Importer for Asbru-CM configuration files.
@@ -594,20 +598,49 @@ impl AsbruImporter {
             connection.domain = Some(Self::convert_asbru_variables(&domain));
         }
 
-        // Handle password import if enabled
-        // Check both 'pass' and 'password' fields (different Asbru versions use different names)
-        if self.import_passwords {
-            let has_password = entry
+        // The password, decrypted, goes to the secret backend through the
+        // import result; the connection reads it from there.
+        if self.import_passwords
+            && let Some(stored) = entry
                 .pass
                 .as_ref()
                 .or(entry.password.as_ref())
-                .is_some_and(|p| !p.expose_secret().is_empty());
-
-            if has_password {
-                // Mark as having a password that needs to be entered
-                // The actual password will be handled by the secret backend during connection
-                // We don't store the plain text password here for security
-                connection.password_source = PasswordSource::Prompt;
+                .filter(|p| !p.expose_secret().is_empty())
+        {
+            match cipher::decrypt(stored.expose_secret()) {
+                // Ásbrú encrypts an empty password too: nothing to store.
+                Some(password) if password.expose_secret().is_empty() => {}
+                // Ásbrú's "ask for the password when connecting".
+                Some(password) if password.expose_secret() == cipher::ASK_PASS => {
+                    connection.password_source = PasswordSource::Prompt;
+                }
+                // A marker for a password kept elsewhere, such as
+                // `<<KEYCHAIN>>`: never store it as the password.
+                Some(password) if cipher::is_placeholder(password.expose_secret()) => {
+                    connection.password_source = PasswordSource::Prompt;
+                    result.add_warning(ImportWarning::PasswordNotInConfig {
+                        connection_name: connection.name.clone(),
+                    });
+                }
+                Some(password) => {
+                    connection.password_source = PasswordSource::Vault;
+                    result.add_credentials(
+                        connection.id,
+                        Credentials {
+                            username: connection.username.clone(),
+                            password: Some(password),
+                            domain: connection.domain.clone(),
+                        },
+                    );
+                }
+                None => {
+                    // Looks encrypted, but not with Ásbrú's key: never store
+                    // the ciphertext as if it were the password.
+                    connection.password_source = PasswordSource::Prompt;
+                    result.add_warning(ImportWarning::PasswordNotDecrypted {
+                        connection_name: connection.name.clone(),
+                    });
+                }
             }
         }
 
@@ -652,7 +685,11 @@ impl AsbruImporter {
             return entry
                 .pass
                 .or(entry.password)
-                .filter(|p| !p.expose_secret().is_empty());
+                .filter(|p| !p.expose_secret().is_empty())
+                .and_then(|p| cipher::decrypt(p.expose_secret()))
+                .filter(|p| {
+                    !p.expose_secret().is_empty() && !cipher::is_placeholder(p.expose_secret())
+                });
         }
 
         // Check top-level
@@ -662,7 +699,11 @@ impl AsbruImporter {
             return entry
                 .pass
                 .or(entry.password)
-                .filter(|p| !p.expose_secret().is_empty());
+                .filter(|p| !p.expose_secret().is_empty())
+                .and_then(|p| cipher::decrypt(p.expose_secret()))
+                .filter(|p| {
+                    !p.expose_secret().is_empty() && !cipher::is_placeholder(p.expose_secret())
+                });
         }
 
         None
@@ -720,17 +761,22 @@ impl ImportSource for AsbruImporter {
 
         let mut paths = Vec::new();
 
-        if let Some(config_dir) = dirs::config_dir() {
-            // Check ~/.config/asbru/
-            let asbru_dir = config_dir.join("asbru");
-            if let Some(config_file) = self.find_config_file(&asbru_dir) {
-                paths.push(config_file);
-            }
-
-            // Check ~/.config/pac/ (legacy)
-            let pac_dir = config_dir.join("pac");
-            if let Some(config_file) = self.find_config_file(&pac_dir) {
-                paths.push(config_file);
+        // Ásbrú writes to `~/.config` whatever the platform, while
+        // `dirs::config_dir()` is `~/Library/Application Support` on macOS: a
+        // config copied over from Linux (or a Ásbrú run there) is found only
+        // under the first.
+        let mut config_dirs: Vec<PathBuf> = dirs::config_dir().into_iter().collect();
+        if let Some(dot_config) = dirs::home_dir().map(|home| home.join(".config"))
+            && !config_dirs.contains(&dot_config)
+        {
+            config_dirs.push(dot_config);
+        }
+        for config_dir in config_dirs {
+            // ~/.config/asbru/, then ~/.config/pac/ (legacy)
+            for name in ["asbru", "pac"] {
+                if let Some(config_file) = self.find_config_file(&config_dir.join(name)) {
+                    paths.push(config_file);
+                }
             }
         }
 
@@ -760,6 +806,176 @@ impl ImportSource for AsbruImporter {
         let content = read_import_file(path, "Asbru-CM")?;
 
         Ok(self.parse_config(&content, &path.display().to_string()))
+    }
+}
+
+/// Ásbrú-CM's password encryption, from `lib/PACUtils.pm`:
+///
+/// ```perl
+/// my $SALT = '12345678';
+/// my $CIPHER = Crypt::CBC->new(-key => 'PAC Manager (David Torrejon Vaquerizas, david.tv@gmail.com)',
+///     -cipher => 'Blowfish', -salt => pack('Q', $SALT), -pbkdf => 'opensslv1', -nodeprecate => 1);
+/// $$cfg{'environments'}{$uuid}{'pass'} = $CIPHER->encrypt_hex($pass);
+/// ```
+///
+/// So a stored password is hex of `"Salted__"`, the 8-byte salt, and the
+/// Blowfish-CBC ciphertext (PKCS#7 padding). The key and IV come from
+/// OpenSSL's `EVP_BytesToKey` with MD5 and one round over the fixed passphrase
+/// and the salt: 56 key bytes (Blowfish's longest key, which `Crypt::Blowfish`
+/// reports as its key size) and an 8-byte IV.
+mod cipher {
+    use blowfish::Blowfish;
+    use blowfish::cipher::block_padding::Pkcs7;
+    use blowfish::cipher::{BlockModeDecrypt, InnerIvInit, KeyInit};
+    use md5::{Digest, Md5};
+    use secrecy::SecretString;
+    use zeroize::Zeroizing;
+
+    /// Ásbrú's fixed passphrase; public in its source, so not a secret.
+    const PASSPHRASE: &[u8] = b"PAC Manager (David Torrejon Vaquerizas, david.tv@gmail.com)";
+    const MAGIC: &[u8] = b"Salted__";
+    const KEY_LEN: usize = 56;
+    const BLOCK: usize = 8;
+
+    /// Ásbrú's value for "ask for the password when connecting".
+    pub(super) const ASK_PASS: &str = "<<ASK_PASS>>";
+
+    /// Whether `value` is one of Ásbrú's `<<NAME>>` markers (`<<ASK_PASS>>`,
+    /// or `<<KEYCHAIN>>` where the password is kept in the macOS Keychain)
+    /// rather than a password.
+    pub(super) fn is_placeholder(value: &str) -> bool {
+        value
+            .strip_prefix("<<")
+            .and_then(|rest| rest.strip_suffix(">>"))
+            .is_some_and(|name| {
+                !name.is_empty() && name.bytes().all(|b| b.is_ascii_uppercase() || b == b'_')
+            })
+    }
+
+    /// The password `stored` in an Ásbrú config.
+    ///
+    /// A value that is not in Ásbrú's encrypted form (older PAC Manager files,
+    /// hand-written configs) is a plain password and returned as it is. `None`
+    /// when it has that form but does not decrypt: that text is not the
+    /// password, and must not be stored as one.
+    pub(super) fn decrypt(stored: &str) -> Option<SecretString> {
+        let Some(sealed) = sealed(stored.trim()) else {
+            return Some(SecretString::from(stored.to_owned()));
+        };
+        let (salt, body) = sealed[MAGIC.len()..].split_at(BLOCK);
+        let material = bytes_to_key(salt);
+        let (key, iv) = material.split_at(KEY_LEN);
+        let blowfish = Blowfish::new_from_slice(key).ok()?;
+        let mut buffer = Zeroizing::new(body.to_vec());
+        let plain = cbc::Decryptor::<Blowfish>::inner_iv_slice_init(blowfish, iv)
+            .ok()?
+            .decrypt_padded::<Pkcs7>(&mut buffer)
+            .ok()?;
+        let text = std::str::from_utf8(plain).ok()?;
+        Some(SecretString::from(text.to_owned()))
+    }
+
+    /// The decoded bytes when `stored` has Ásbrú's encrypted form: even-length
+    /// hex of the magic, a salt and at least one whole block.
+    fn sealed(stored: &str) -> Option<Zeroizing<Vec<u8>>> {
+        let bytes = Zeroizing::new(hex::decode(stored).ok()?);
+        let body = bytes.len().checked_sub(MAGIC.len() + BLOCK)?;
+        (bytes.starts_with(MAGIC) && body > 0 && body % BLOCK == 0).then_some(bytes)
+    }
+
+    /// OpenSSL `EVP_BytesToKey(MD5, count = 1)`: `D_i = MD5(D_{i-1} || pass || salt)`
+    /// until there are key and IV bytes enough.
+    fn bytes_to_key(salt: &[u8]) -> Zeroizing<Vec<u8>> {
+        let mut material = Zeroizing::new(Vec::with_capacity(KEY_LEN + BLOCK + 16));
+        let mut previous: Vec<u8> = Vec::new();
+        while material.len() < KEY_LEN + BLOCK {
+            let mut hasher = Md5::new();
+            hasher.update(&previous);
+            hasher.update(PASSPHRASE);
+            hasher.update(salt);
+            previous = hasher.finalize().to_vec();
+            material.extend_from_slice(&previous);
+        }
+        material.truncate(KEY_LEN + BLOCK);
+        material
+    }
+
+    #[cfg(test)]
+    pub(super) mod tests {
+        use super::{BLOCK, KEY_LEN, MAGIC, bytes_to_key, decrypt};
+        use blowfish::Blowfish;
+        use blowfish::cipher::block_padding::Pkcs7;
+        use blowfish::cipher::{BlockModeEncrypt, InnerIvInit, KeyInit};
+        use secrecy::ExposeSecret;
+
+        /// `plain` as Ásbrú stores it, the inverse of [`decrypt`].
+        pub(in super::super) fn seal(plain: &str) -> String {
+            let salt = 12_345_678_u64.to_le_bytes();
+            let material = bytes_to_key(&salt);
+            let (key, iv) = material.split_at(KEY_LEN);
+            let blowfish = Blowfish::new_from_slice(key).expect("key");
+            let mut buffer = vec![0_u8; plain.len() + BLOCK];
+            buffer[..plain.len()].copy_from_slice(plain.as_bytes());
+            let sealed = cbc::Encryptor::<Blowfish>::inner_iv_slice_init(blowfish, iv)
+                .expect("iv")
+                .encrypt_padded::<Pkcs7>(&mut buffer, plain.len())
+                .map(<[u8]>::to_vec);
+            let mut out = MAGIC.to_vec();
+            out.extend_from_slice(&salt);
+            out.extend(sealed.expect("room for the padding"));
+            hex::encode(out)
+        }
+
+        #[test]
+        fn seal_matches_asbru() {
+            for (plain, stored) in PERL {
+                assert_eq!(seal(plain), *stored);
+            }
+        }
+
+        /// Made by Ásbrú's own code: Perl `Crypt::CBC` 3.04 with the
+        /// arguments above, `encrypt_hex(encode('UTF-8', $pass))`.
+        const PERL: &[(&str, &str)] = &[
+            ("secret", "53616c7465645f5f4e61bc00000000003a94b6ce27c57a2a"),
+            (
+                "p@ss w0rd!",
+                "53616c7465645f5f4e61bc00000000009cce45f4357f6c4355f0aac1894550d0",
+            ),
+            (
+                "pässwörd €",
+                "53616c7465645f5f4e61bc0000000000c8d76adb2e856c64aedff399e53ccc92",
+            ),
+            (
+                "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "53616c7465645f5f4e61bc0000000000bb3c711e20b056e31ce453c65cd631cfe3c2e8cce68f6aeeaef383a25682feacc9a6fe220e35c9b5c05d2c07ab6b08db",
+            ),
+            ("x", "53616c7465645f5f4e61bc00000000008c0bf737c70cd3e9"),
+        ];
+
+        #[test]
+        fn decrypts_what_asbru_encrypted() {
+            for (plain, stored) in PERL {
+                let got = decrypt(stored).expect("decrypts");
+                assert_eq!(got.expose_secret(), *plain);
+                let upper = decrypt(&stored.to_uppercase()).expect("hex in capitals");
+                assert_eq!(upper.expose_secret(), *plain);
+            }
+        }
+
+        #[test]
+        fn a_plain_password_is_kept_as_it_is() {
+            for plain in ["hunter2", "deadbeef", "53616c7465645f5f", "Salted__x"] {
+                assert_eq!(decrypt(plain).expect("plain").expose_secret(), plain);
+            }
+        }
+
+        #[test]
+        fn an_encrypted_value_that_does_not_decrypt_is_no_password() {
+            // Right shape, wrong ciphertext: last block flipped.
+            let mut tampered = PERL[0].1.to_owned();
+            tampered.replace_range(tampered.len() - 2.., "00");
+            assert!(decrypt(&tampered).is_none());
+        }
     }
 }
 
@@ -1422,11 +1638,141 @@ server-uuid:
 
         let result = importer.parse_config(yaml, "test");
         assert_eq!(result.connections.len(), 1);
-        // Password should be marked as prompt when import is enabled
+        // A plain password (older PAC Manager files) is imported as it is.
+        let conn = &result.connections[0];
+        assert_eq!(conn.password_source, PasswordSource::Vault);
+        let creds = result.credentials.get(&conn.id).expect("credentials");
         assert_eq!(
-            result.connections[0].password_source,
-            PasswordSource::Prompt
+            creds.password.as_ref().map(ExposeSecret::expose_secret),
+            Some("secret123")
         );
+        assert_eq!(creds.username.as_deref(), Some("admin"));
+    }
+
+    #[test]
+    fn an_installed_config_gives_the_decrypted_password() {
+        let importer = AsbruImporter::new().with_password_import(true);
+        // `pass` as Ásbrú writes it: "secret", encrypted by its Perl code.
+        let yaml = r#"
+environments:
+  0f1d2c3b-aaaa-bbbb-cccc-000000000001:
+    _is_group: 0
+    name: "Encrypted"
+    ip: "10.0.0.5"
+    user: "root"
+    pass: "53616c7465645f5f4e61bc00000000003a94b6ce27c57a2a"
+    method: "SSH"
+"#;
+        let result = importer.parse_config(yaml, "test");
+        let conn = &result.connections[0];
+        assert_eq!(conn.password_source, PasswordSource::Vault);
+        let creds = result.credentials.get(&conn.id).expect("credentials");
+        assert_eq!(
+            creds.password.as_ref().map(ExposeSecret::expose_secret),
+            Some("secret")
+        );
+        assert!(result.warnings.is_empty());
+    }
+
+    #[test]
+    fn a_password_that_does_not_decrypt_is_left_out_with_a_warning() {
+        let importer = AsbruImporter::new().with_password_import(true);
+        let yaml = r#"
+s:
+  _is_group: 0
+  name: "Broken"
+  ip: "10.0.0.6"
+  pass: "53616c7465645f5f4e61bc00000000003a94b6ce27c57a00"
+  method: "SSH"
+"#;
+        let result = importer.parse_config(yaml, "test");
+        let conn = &result.connections[0];
+        assert_eq!(conn.password_source, PasswordSource::Prompt);
+        assert!(result.credentials.is_empty());
+        assert_eq!(
+            result.warnings,
+            vec![ImportWarning::PasswordNotDecrypted {
+                connection_name: "Broken".to_owned()
+            }]
+        );
+    }
+
+    #[test]
+    fn an_encrypted_empty_password_is_no_password() {
+        let importer = AsbruImporter::new().with_password_import(true);
+        // "" as Ásbrú stores it: one block of padding.
+        let yaml = format!(
+            "s:\n  _is_group: 0\n  name: \"Key only\"\n  ip: \"10.0.0.8\"\n  description: \"kept\"\n  pass: \"{}\"\n  method: \"SSH\"\n",
+            super::cipher::tests::seal("")
+        );
+        let result = importer.parse_config(&yaml, "test");
+        let conn = &result.connections[0];
+        assert!(result.credentials.is_empty());
+        assert_eq!(conn.password_source, PasswordSource::None);
+        assert_eq!(conn.description.as_deref(), Some("kept"));
+        assert!(result.warnings.is_empty());
+    }
+
+    #[test]
+    fn a_placeholder_is_no_password() {
+        let importer = AsbruImporter::new().with_password_import(true);
+        let entry = |name: &str, plain: &str| {
+            format!(
+                "{name}:\n  _is_group: 0\n  name: \"{name}\"\n  ip: \"10.0.0.9\"\n  pass: \"{}\"\n  method: \"SSH\"\n",
+                super::cipher::tests::seal(plain)
+            )
+        };
+        let yaml = entry("ask", "<<ASK_PASS>>") + &entry("kc", "<<KEYCHAIN>>");
+        let result = importer.parse_config(&yaml, "test");
+        assert!(result.credentials.is_empty());
+        for conn in &result.connections {
+            assert_eq!(
+                conn.password_source,
+                PasswordSource::Prompt,
+                "{}",
+                conn.name
+            );
+        }
+        // Asking is a choice; a password kept elsewhere is worth a word.
+        assert_eq!(
+            result.warnings,
+            vec![ImportWarning::PasswordNotInConfig {
+                connection_name: "kc".to_string()
+            }]
+        );
+        assert!(importer.extract_password("kc", &yaml).is_none());
+    }
+
+    #[test]
+    fn only_markers_are_placeholders() {
+        use super::cipher::is_placeholder;
+        assert!(is_placeholder("<<KEYCHAIN>>"));
+        assert!(is_placeholder("<<ASK_PASS>>"));
+        for password in [
+            "<<>>",
+            "<<Keychain>>",
+            "<<A1>>",
+            "<<KEY CHAIN>>",
+            "<KEYCHAIN>",
+            "x<<A>>",
+        ] {
+            assert!(!is_placeholder(password), "{password}");
+        }
+    }
+
+    #[test]
+    fn passwords_stay_out_unless_asked_for() {
+        let yaml = r#"
+s:
+  _is_group: 0
+  name: "S"
+  ip: "10.0.0.7"
+  pass: "53616c7465645f5f4e61bc00000000003a94b6ce27c57a2a"
+  method: "SSH"
+"#;
+        let result = AsbruImporter::new().parse_config(yaml, "test");
+        assert!(result.credentials.is_empty());
+        assert_eq!(result.connections[0].password_source, PasswordSource::None);
     }
 
     #[test]
@@ -1446,9 +1792,14 @@ server-uuid:
 
         let result = importer.parse_config(yaml, "test");
         assert_eq!(result.connections.len(), 1);
+        let conn = &result.connections[0];
+        assert_eq!(conn.password_source, PasswordSource::Vault);
         assert_eq!(
-            result.connections[0].password_source,
-            PasswordSource::Prompt
+            result.credentials[&conn.id]
+                .password
+                .as_ref()
+                .map(ExposeSecret::expose_secret),
+            Some("secret456")
         );
     }
 
