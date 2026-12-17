@@ -318,6 +318,35 @@ fn find_toast_overlay(widget: &gui::Widget) -> Option<adw::ToastOverlay> {
     None
 }
 
+/// Shows an informational toast whose button runs `on_click`.
+///
+/// For a call to action that is not a named action, on the application's
+/// active window. Without an active window or toast overlay nothing is shown and the notice is
+/// logged.
+pub fn show_info_toast_with_button_on_active_window(
+    message: &str,
+    button_label: &str,
+    on_click: impl Fn(&gui::Window) + 'static,
+) {
+    let window = gui::gio::Application::default()
+        .and_then(|app| app.downcast::<gui::Application>().ok())
+        .and_then(|app| app.active_window());
+    let Some(window) = window else {
+        tracing::warn!(toast_message = %message, "No active window, cannot show toast");
+        return;
+    };
+    let overlay = window.child().and_then(|child| find_toast_overlay(&child));
+    let Some(overlay) = overlay else {
+        tracing::warn!(toast_message = %message, "No toast overlay, cannot show toast");
+        return;
+    };
+    let toast = plain_toast(message);
+    ToastType::Info.apply_to(&toast);
+    toast.set_button_label(Some(button_label));
+    toast.connect_button_clicked(move |_| on_click(&window));
+    overlay.add_toast(toast);
+}
+
 /// Helper to show an Undo toast on a window
 ///
 /// Undo is a shortcut for `win.undo-delete`. The deleted item stays in the

@@ -17728,3 +17728,18 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;anslutning;terminal;fjärr;kuber
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Klustret har sparats."
+
+msgid "Server Setup"
+msgstr "Serverinställning"
+
+msgid "Command finished needs these lines in ~/.bashrc or ~/.zshrc on each server"
+msgstr "”Command finished” kräver de här raderna i ~/.bashrc eller ~/.zshrc på varje server"
+
+msgid "Copy the lines for ~/.bashrc or ~/.zshrc"
+msgstr "Kopiera raderna till ~/.bashrc eller ~/.zshrc"
+
+msgid "Command finished needs a few lines on the server"
+msgstr "”Command finished” kräver några rader på servern"
+
+msgid "Copy Lines"
+msgstr "Kopiera rader"

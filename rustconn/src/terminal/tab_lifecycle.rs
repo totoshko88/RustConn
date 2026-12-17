@@ -482,7 +482,7 @@ impl TerminalNotebook {
         }
         let terminal_for_focus = terminal.clone();
 
-        // OSC 133 shell integration: give the session a mark registry and feed it
+        // Shell integration: give the session a mark registry and feed it
         // from the remote shell's command-end events. A no-op on a build below the
         // `vte-0-78` feature, and dormant on a host without `vte.sh` sourced.
         // (shell-integration-osc133 spec, task 5.)

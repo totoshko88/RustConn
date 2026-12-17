@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Command finished never fired, and nothing said how to make it** - the Activity Monitor's **Command finished** mode waits for the terminal's `vte.shell.postexec` property, which only VTE's own escape sequence (OSC 666) sets, sent by VTE's `vte.sh`. The code, the settings subtitle and the documentation said OSC 133, the marks other shell integrations send, which VTE does not turn into that property; and `vte.sh` runs only when `VTE_VERSION` is set, which SSH does not pass on, so on an SSH server the mode, prompt navigation and the failed-command marker all stayed silent with nothing to act on. A **Server Setup** row now appears under the mode in the connection editor and in Preferences ▸ Monitoring while **Command finished** is chosen, with a **Copy** button for a few lines to paste at the end of `~/.bashrc` or `~/.zshrc` on the server; choosing the mode from a tab's menu shows a toast with **Copy Lines**. The lines send the sequence after each command that ran (an empty Enter reports nothing), in bash and zsh; they pass the exit status on to the prompt hooks that run after them, and stay quiet where `vte.sh` is already active so nothing is reported twice. The comments and the documentation now name the real sequence. (`rustconn/src/monitor_mode.rs`, `rustconn/src/toast.rs`, `rustconn/src/terminal/tab_menu.rs`, `rustconn/src/terminal/termprops.rs`, `docs/USER_GUIDE.md`, `docs/BUILD.md`)
+
 ## [0.28.0] - 2026-12-17
 
 ### Added

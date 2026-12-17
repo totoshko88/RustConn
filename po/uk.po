@@ -17729,3 +17729,18 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;з'єднок;термінал;�
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Кластер успішно збережено."
+
+msgid "Server Setup"
+msgstr "Налаштування сервера"
+
+msgid "Command finished needs these lines in ~/.bashrc or ~/.zshrc on each server"
+msgstr "Для «Command finished» потрібні ці рядки в ~/.bashrc або ~/.zshrc на кожному сервері"
+
+msgid "Copy the lines for ~/.bashrc or ~/.zshrc"
+msgstr "Скопіювати рядки для ~/.bashrc або ~/.zshrc"
+
+msgid "Command finished needs a few lines on the server"
+msgstr "Для «Command finished» потрібно кілька рядків на сервері"
+
+msgid "Copy Lines"
+msgstr "Скопіювати рядки"

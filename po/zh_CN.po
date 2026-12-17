@@ -17156,3 +17156,18 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kuber
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "集群已成功保存。"
+
+msgid "Server Setup"
+msgstr "服务器设置"
+
+msgid "Command finished needs these lines in ~/.bashrc or ~/.zshrc on each server"
+msgstr "“Command finished”需要在每台服务器的 ~/.bashrc 或 ~/.zshrc 中加入这些行"
+
+msgid "Copy the lines for ~/.bashrc or ~/.zshrc"
+msgstr "复制用于 ~/.bashrc 或 ~/.zshrc 的行"
+
+msgid "Command finished needs a few lines on the server"
+msgstr "“Command finished”需要在服务器上添加几行"
+
+msgid "Copy Lines"
+msgstr "复制这些行"

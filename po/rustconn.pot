@@ -16396,3 +16396,24 @@ msgstr ""
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:11
 msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 msgstr ""
+
+#: rustconn/src/monitor_mode.rs:89
+msgid "Server Setup"
+msgstr ""
+
+#: rustconn/src/monitor_mode.rs:91
+msgid ""
+"Command finished needs these lines in ~/.bashrc or ~/.zshrc on each server"
+msgstr ""
+
+#: rustconn/src/monitor_mode.rs:97
+msgid "Copy the lines for ~/.bashrc or ~/.zshrc"
+msgstr ""
+
+#: rustconn/src/terminal/tab_menu.rs:1044
+msgid "Command finished needs a few lines on the server"
+msgstr ""
+
+#: rustconn/src/terminal/tab_menu.rs:1045
+msgid "Copy Lines"
+msgstr ""

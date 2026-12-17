@@ -17777,3 +17777,18 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kuber
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "კლასტერის შენახვა წარმატებულია."
+
+msgid "Server Setup"
+msgstr "სერვერის დაყენება"
+
+msgid "Command finished needs these lines in ~/.bashrc or ~/.zshrc on each server"
+msgstr "„Command finished“-ს სჭირდება ეს სტრიქონები ~/.bashrc-ში ან ~/.zshrc-ში ყველა სერვერზე"
+
+msgid "Copy the lines for ~/.bashrc or ~/.zshrc"
+msgstr "სტრიქონების კოპირება ~/.bashrc-ისთვის ან ~/.zshrc-ისთვის"
+
+msgid "Command finished needs a few lines on the server"
+msgstr "„Command finished“-ს სერვერზე რამდენიმე სტრიქონი სჭირდება"
+
+msgid "Copy Lines"
+msgstr "სტრიქონების კოპირება"
