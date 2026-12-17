@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 00:00+0200\n"
+"POT-Creation-Date: 2026-12-18 00:10+0200\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Portuguese\n"
@@ -60,8 +60,8 @@ msgstr "Fechar"
 #: rustconn/src/dialogs/settings/mod.rs:650
 #: rustconn/src/dialogs/settings/mod.rs:1007
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:471
-#: rustconn/src/dialogs/settings/terminal_tab.rs:901
-#: rustconn/src/dialogs/settings/terminal_tab.rs:960
+#: rustconn/src/dialogs/settings/terminal_tab.rs:909
+#: rustconn/src/dialogs/settings/terminal_tab.rs:968
 #: rustconn/src/dialogs/split_tabs.rs:71 rustconn/src/dialogs/statistics.rs:86
 #: rustconn/src/dialogs/template_manager.rs:191
 #: rustconn/src/dialogs/tunnel.rs:738
@@ -125,7 +125,7 @@ msgstr "Não guardar"
 #: rustconn/src/dialogs/connection/dialog/populate.rs:91
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:178
 #: rustconn/src/dialogs/script.rs:262
-#: rustconn/src/dialogs/settings/terminal_tab.rs:961
+#: rustconn/src/dialogs/settings/terminal_tab.rs:969
 #: rustconn/src/dialogs/smart_folder.rs:82 rustconn/src/dialogs/snippet.rs:420
 #: rustconn/src/dialogs/template.rs:2931
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:194
@@ -150,7 +150,7 @@ msgstr ""
 #: rustconn/src/dialogs/command_palette.rs:697
 #: rustconn/src/dialogs/settings/mod.rs:254
 #: rustconn/src/dialogs/shortcuts.rs:212 rustconn/src/embedded_rdp/mod.rs:470
-#: rustconn/src/split_view/bridge.rs:2479 rustconn/src/window/ui.rs:97
+#: rustconn/src/split_view/bridge.rs:2496 rustconn/src/window/ui.rs:97
 #: rustconn/src/window/ui.rs:99 rustconn/src/window/ui.rs:339
 msgid "Settings"
 msgstr "Configurações"
@@ -310,7 +310,7 @@ msgstr "Mover para a janela principal"
 #: rustconn/src/dialogs/command_palette.rs:705
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:58
 #: rustconn/src/dialogs/shortcuts.rs:188 rustconn/src/dialogs/shortcuts.rs:346
-#: rustconn/src/split_view/bridge.rs:2461 rustconn/src/window/ui.rs:356
+#: rustconn/src/split_view/bridge.rs:2478 rustconn/src/window/ui.rs:356
 msgid "Keyboard Shortcuts"
 msgstr "Atalhos de teclado"
 
@@ -396,7 +396,7 @@ msgstr "Novo Cluster"
 
 #: rustconn/src/dialogs/cluster.rs:70
 #: rustconn/src/dialogs/connection/dialog/construction.rs:220
-#: rustconn/src/dialogs/settings/terminal_tab.rs:902
+#: rustconn/src/dialogs/settings/terminal_tab.rs:910
 #: rustconn/src/dialogs/smart_folder.rs:84 rustconn/src/dialogs/snippet.rs:87
 #: rustconn/src/dialogs/snippet.rs:88 rustconn/src/dialogs/template.rs:184
 #: rustconn/src/dialogs/template.rs:185
@@ -504,7 +504,7 @@ msgstr ""
 "entre eles, divida os separadores e use o botão Difusão na barra de título."
 
 #: rustconn/src/dialogs/cluster.rs:683
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:284
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:324
 msgid "{} connection"
 msgid_plural "{} connections"
 msgstr[0] "{} ligação"
@@ -532,7 +532,7 @@ msgstr "Nenhum cluster definido. Clique em 'Novo Cluster' para criar um."
 
 #: rustconn/src/dialogs/command_palette.rs:82
 #: rustconn/src/dialogs/command_palette.rs:101
-#: rustconn/src/dialogs/shortcuts.rs:210 rustconn/src/split_view/bridge.rs:2472
+#: rustconn/src/dialogs/shortcuts.rs:210 rustconn/src/split_view/bridge.rs:2489
 msgid "Command Palette"
 msgstr "Paleta de comandos"
 
@@ -552,7 +552,7 @@ msgstr "Sem resultados"
 
 #: rustconn/src/dialogs/command_palette.rs:691
 #: rustconn/src/dialogs/connection_wizard/mod.rs:512
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:231
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:262
 #: rustconn/src/dialogs/shortcuts.rs:196 rustconn/src/sidebar_ui.rs:678
 #: rustconn/src/sidebar_ui.rs:784 rustconn/src/sidebar_ui.rs:1562
 #: rustconn/src/split_view/bridge.rs:2330 rustconn/src/window/ui.rs:265
@@ -567,12 +567,12 @@ msgid "New Group"
 msgstr "Novo Grupo"
 
 #: rustconn/src/dialogs/command_palette.rs:693
-#: rustconn/src/dialogs/settings/terminal_tab.rs:548
+#: rustconn/src/dialogs/settings/terminal_tab.rs:553
 #: rustconn/src/dialogs/settings/ui_tab.rs:643
 #: rustconn/src/dialogs/settings/ui_tab.rs:973
 #: rustconn/src/dialogs/shortcuts.rs:202
 #: rustconn/src/split_view/adapter.rs:2219
-#: rustconn/src/split_view/bridge.rs:2473 rustconn/src/tray.rs:312
+#: rustconn/src/split_view/bridge.rs:2490 rustconn/src/tray.rs:312
 #: rustconn/src/tray.rs:707 rustconn/src/window/ui.rs:139
 #: rustconn/src/window/ui.rs:274
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:18
@@ -582,7 +582,7 @@ msgstr "Shell local"
 #: rustconn/src/dialogs/command_palette.rs:694
 #: rustconn/src/dialogs/shortcuts.rs:201 rustconn/src/sidebar_ui.rs:783
 #: rustconn/src/sidebar_ui.rs:1585 rustconn/src/split_view/bridge.rs:2337
-#: rustconn/src/split_view/bridge.rs:2471
+#: rustconn/src/split_view/bridge.rs:2488
 #: rustconn/src/window/edit_dialogs.rs:834
 msgid "Quick Connect"
 msgstr "Ligação Rápida"
@@ -613,13 +613,13 @@ msgid "Toggle Keyboard Passthrough"
 msgstr "Alternar a passagem direta do teclado"
 
 #: rustconn/src/dialogs/command_palette.rs:700
-#: rustconn/src/dialogs/shortcuts.rs:228 rustconn/src/split_view/bridge.rs:2475
+#: rustconn/src/dialogs/shortcuts.rs:228 rustconn/src/split_view/bridge.rs:2492
 #: rustconn/src/window/ui.rs:107 rustconn/src/window/ui.rs:112
 msgid "Split Down"
 msgstr "Dividir para baixo"
 
 #: rustconn/src/dialogs/command_palette.rs:701
-#: rustconn/src/dialogs/shortcuts.rs:229 rustconn/src/split_view/bridge.rs:2476
+#: rustconn/src/dialogs/shortcuts.rs:229 rustconn/src/split_view/bridge.rs:2493
 #: rustconn/src/window/ui.rs:117 rustconn/src/window/ui.rs:122
 msgid "Split Right"
 msgstr "Dividir para a direita"
@@ -735,12 +735,12 @@ msgstr "Predefinições de cores rápidas para identificação de ambiente"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:121
 #: rustconn/src/dialogs/connection/advanced_tab.rs:964
-#: rustconn/src/dialogs/settings/terminal_tab.rs:984
+#: rustconn/src/dialogs/settings/terminal_tab.rs:992
 msgid "Background"
 msgstr "Fundo"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:129
-#: rustconn/src/dialogs/settings/terminal_tab.rs:985
+#: rustconn/src/dialogs/settings/terminal_tab.rs:993
 msgid "Foreground"
 msgstr "Primeiro plano"
 
@@ -1080,8 +1080,8 @@ msgid "Pattern (regex)"
 msgstr "Padrão (regex)"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:950
-#: rustconn/src/dialogs/settings/terminal_tab.rs:221
-#: rustconn/src/dialogs/settings/terminal_tab.rs:258
+#: rustconn/src/dialogs/settings/terminal_tab.rs:226
+#: rustconn/src/dialogs/settings/terminal_tab.rs:263
 msgid "Underline"
 msgstr "Sublinhado"
 
@@ -1274,7 +1274,7 @@ msgstr "ex. /caminho/para/script.sh ou vpn-connect ${host}"
 #: rustconn/src/dialogs/connection/automation_tab.rs:566
 #: rustconn/src/dialogs/connection/general_tab.rs:395
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:248
-#: rustconn/src/dialogs/settings/terminal_tab.rs:558
+#: rustconn/src/dialogs/settings/terminal_tab.rs:563
 #: rustconn/src/dialogs/snippet.rs:273 rustconn/src/dialogs/template.rs:2047
 msgid "Command"
 msgstr "Comando"
@@ -3031,7 +3031,7 @@ msgstr "O modo integrado ajusta-se automaticamente ao tamanho da janela"
 #: rustconn/src/dialogs/connection/spice.rs:157
 #: rustconn/src/dialogs/connection/vnc.rs:308
 #: rustconn/src/dialogs/template.rs:979 rustconn/src/dialogs/template.rs:1210
-#: rustconn/src/dialogs/template.rs:1347 rustconn/src/split_view/bridge.rs:2416
+#: rustconn/src/dialogs/template.rs:1347 rustconn/src/split_view/bridge.rs:2433
 msgid "Features"
 msgstr "Funcionalidades"
 
@@ -3863,8 +3863,8 @@ msgid "Auto"
 msgstr "Auto"
 
 #: rustconn/src/dialogs/connection/spice.rs:184 rustconn/src/dialogs/mod.rs:31
-#: rustconn/src/dialogs/settings/terminal_tab.rs:279
-#: rustconn/src/dialogs/settings/terminal_tab.rs:312
+#: rustconn/src/dialogs/settings/terminal_tab.rs:284
+#: rustconn/src/dialogs/settings/terminal_tab.rs:317
 #: rustconn/src/dialogs/template.rs:1375 rustconn/src/i18n_markers.rs:135
 msgid "Off"
 msgstr "Desligado"
@@ -5000,7 +5000,7 @@ msgstr "Emoji ou nome de ícone (opcional)"
 
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:165
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:424
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:209
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:234
 msgid "Advanced…"
 msgstr "Avançado…"
 
@@ -5008,8 +5008,8 @@ msgstr "Avançado…"
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:170
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:427
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:429
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:212
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:214
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:237
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:239
 msgid "Open full connection editor"
 msgstr "Abrir editor de ligação completo"
 
@@ -5043,7 +5043,7 @@ msgid "Optional — auto-generated if empty"
 msgstr "Opcional — gerado automaticamente se vazio"
 
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:126
-#: rustconn/src/dialogs/settings/clients_tab.rs:975
+#: rustconn/src/dialogs/settings/clients_tab.rs:979
 msgid "Default: {}"
 msgstr "Predefinido: {}"
 
@@ -5731,7 +5731,7 @@ msgstr "Não verificado"
 #: rustconn/src/dialogs/flatpak_components.rs:582
 #: rustconn/src/dialogs/flatpak_components.rs:584
 #: rustconn/src/dialogs/settings/clients_tab.rs:635
-#: rustconn/src/dialogs/settings/clients_tab.rs:640
+#: rustconn/src/dialogs/settings/clients_tab.rs:644
 msgid "Installed"
 msgstr "Instalado"
 
@@ -5752,7 +5752,7 @@ msgstr "Atualizar componente"
 #: rustconn/src/dialogs/flatpak_components.rs:444
 #: rustconn/src/dialogs/flatpak_components.rs:602
 #: rustconn/src/dialogs/install_client.rs:166
-#: rustconn/src/dialogs/settings/clients_tab.rs:708 rustconn/src/toast.rs:379
+#: rustconn/src/dialogs/settings/clients_tab.rs:712 rustconn/src/toast.rs:379
 msgid "Install"
 msgstr "Instalar"
 
@@ -5771,7 +5771,7 @@ msgid "Version"
 msgstr "Versão"
 
 #: rustconn/src/dialogs/flatpak_components.rs:457
-#: rustconn/src/dialogs/settings/terminal_tab.rs:67
+#: rustconn/src/dialogs/settings/terminal_tab.rs:72
 msgid "Size"
 msgstr "Tamanho"
 
@@ -5873,7 +5873,7 @@ msgstr "Escolher ícone"
 
 #: rustconn/src/dialogs/icon_picker.rs:258 rustconn/src/dialogs/script.rs:195
 #: rustconn/src/dialogs/script.rs:196 rustconn/src/dialogs/shortcuts.rs:207
-#: rustconn/src/sidebar_ui.rs:1540 rustconn/src/split_view/bridge.rs:2474
+#: rustconn/src/sidebar_ui.rs:1540 rustconn/src/split_view/bridge.rs:2491
 #: rustconn/src/window/remote_script.rs:486
 #: rustconn/src/window/remote_script.rs:487
 #: rustconn/src/window/remote_script.rs:702
@@ -8081,26 +8081,26 @@ msgstr "A usar {} integrado (externo não encontrado)"
 msgid "Not installed"
 msgstr "Não instalado"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:637
+#: rustconn/src/dialogs/settings/clients_tab.rs:641
 msgid "Using embedded client"
 msgstr "A usar o cliente integrado"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:642
+#: rustconn/src/dialogs/settings/clients_tab.rs:646
 msgid "Not found"
 msgstr "Não encontrado"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:672
+#: rustconn/src/dialogs/settings/clients_tab.rs:676
 msgid "Embedded"
 msgstr "Incorporado"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:688
+#: rustconn/src/dialogs/settings/clients_tab.rs:692
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:2
 msgid "RustConn"
 msgstr "RustConn"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:690
-#: rustconn/src/dialogs/settings/terminal_tab.rs:280
-#: rustconn/src/dialogs/settings/terminal_tab.rs:317
+#: rustconn/src/dialogs/settings/clients_tab.rs:694
+#: rustconn/src/dialogs/settings/terminal_tab.rs:285
+#: rustconn/src/dialogs/settings/terminal_tab.rs:322
 #: rustconn/src/dialogs/settings/ui_tab.rs:130
 #: rustconn/src/dialogs/settings/ui_tab.rs:171
 msgid "System"
@@ -9734,190 +9734,190 @@ msgstr "Terminal"
 msgid "Font"
 msgstr "Tipo de Letra"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:59
+#: rustconn/src/dialogs/settings/terminal_tab.rs:64
 msgid "Family"
 msgstr "Família"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:79
-#: rustconn/src/dialogs/settings/terminal_tab.rs:989
+#: rustconn/src/dialogs/settings/terminal_tab.rs:84
+#: rustconn/src/dialogs/settings/terminal_tab.rs:997
 msgid "Colors"
 msgstr "Cores"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:86
+#: rustconn/src/dialogs/settings/terminal_tab.rs:91
 #: rustconn/src/dialogs/settings/ui_tab.rs:154
 #: rustconn/src/dialogs/settings/ui_tab.rs:209
 msgid "Theme"
 msgstr "Tema"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:102
-#: rustconn/src/dialogs/settings/terminal_tab.rs:105
+#: rustconn/src/dialogs/settings/terminal_tab.rs:107
+#: rustconn/src/dialogs/settings/terminal_tab.rs:110
 msgid "New custom theme"
 msgstr "Novo tema personalizado"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:109
 #: rustconn/src/dialogs/settings/terminal_tab.rs:114
+#: rustconn/src/dialogs/settings/terminal_tab.rs:119
 msgid "Edit custom theme"
 msgstr "Editar tema personalizado"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:119
 #: rustconn/src/dialogs/settings/terminal_tab.rs:124
+#: rustconn/src/dialogs/settings/terminal_tab.rs:129
 msgid "Delete custom theme"
 msgstr "Eliminar tema personalizado"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:132
+#: rustconn/src/dialogs/settings/terminal_tab.rs:137
 msgid "Custom themes"
 msgstr "Temas personalizados"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:212
-#: rustconn/src/dialogs/settings/terminal_tab.rs:986
+#: rustconn/src/dialogs/settings/terminal_tab.rs:217
+#: rustconn/src/dialogs/settings/terminal_tab.rs:994
 msgid "Cursor"
 msgstr "Cursor"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:219
-#: rustconn/src/dialogs/settings/terminal_tab.rs:248
+#: rustconn/src/dialogs/settings/terminal_tab.rs:224
+#: rustconn/src/dialogs/settings/terminal_tab.rs:253
 msgid "Block"
 msgstr "Bloco"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:220
-#: rustconn/src/dialogs/settings/terminal_tab.rs:253
+#: rustconn/src/dialogs/settings/terminal_tab.rs:225
+#: rustconn/src/dialogs/settings/terminal_tab.rs:258
 msgid "IBeam"
 msgstr "Barra vertical"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:230
-#: rustconn/src/dialogs/settings/terminal_tab.rs:267
+#: rustconn/src/dialogs/settings/terminal_tab.rs:235
+#: rustconn/src/dialogs/settings/terminal_tab.rs:272
 msgid "Shape"
 msgstr "Forma"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:278
-#: rustconn/src/dialogs/settings/terminal_tab.rs:307
+#: rustconn/src/dialogs/settings/terminal_tab.rs:283
+#: rustconn/src/dialogs/settings/terminal_tab.rs:312
 msgid "On"
 msgstr "Ligado"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:289
-#: rustconn/src/dialogs/settings/terminal_tab.rs:326
+#: rustconn/src/dialogs/settings/terminal_tab.rs:294
+#: rustconn/src/dialogs/settings/terminal_tab.rs:331
 msgid "Blink"
 msgstr "Intermitente"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:337
+#: rustconn/src/dialogs/settings/terminal_tab.rs:342
 msgid "Scrolling"
 msgstr "Deslocação"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:343
+#: rustconn/src/dialogs/settings/terminal_tab.rs:348
 msgid "History"
 msgstr "Histórico"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:344
+#: rustconn/src/dialogs/settings/terminal_tab.rs:349
 msgid "Number of lines to keep in scrollback"
 msgstr "Número de linhas a manter no histórico de deslocação"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:354
+#: rustconn/src/dialogs/settings/terminal_tab.rs:359
 msgid "Keep on reconnect"
 msgstr "Manter ao reconectar"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:355
+#: rustconn/src/dialogs/settings/terminal_tab.rs:360
 msgid "Preserve terminal output when a session reconnects"
 msgstr "Preservar a saída do terminal ao reconectar"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:361
+#: rustconn/src/dialogs/settings/terminal_tab.rs:366
 msgid "On output"
 msgstr "Na saída"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:362
+#: rustconn/src/dialogs/settings/terminal_tab.rs:367
 msgid "Scroll to bottom when new output appears"
 msgstr "Deslocar para o fundo quando surgir nova saída"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:368
+#: rustconn/src/dialogs/settings/terminal_tab.rs:373
 msgid "On keystroke"
 msgstr "Ao premir tecla"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:369
+#: rustconn/src/dialogs/settings/terminal_tab.rs:374
 msgid "Scroll to bottom when typing"
 msgstr "Deslocar para o fundo ao escrever"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:376
+#: rustconn/src/dialogs/settings/terminal_tab.rs:381
 msgid "Scrollbar"
 msgstr "Barra de deslocamento"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:377
+#: rustconn/src/dialogs/settings/terminal_tab.rs:382
 msgid "Show a scrollbar next to the terminal"
 msgstr "Mostrar uma barra de deslocamento junto ao terminal"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:386
+#: rustconn/src/dialogs/settings/terminal_tab.rs:391
 msgid "Behavior"
 msgstr "Comportamento"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:391
+#: rustconn/src/dialogs/settings/terminal_tab.rs:396
 msgid "Hyperlinks"
 msgstr "Hiperligações"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:392
+#: rustconn/src/dialogs/settings/terminal_tab.rs:397
 msgid "Allow clickable URLs in terminal"
 msgstr "Permitir URLs clicáveis no terminal"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:399
+#: rustconn/src/dialogs/settings/terminal_tab.rs:404
 msgid "Hide pointer"
 msgstr "Ocultar ponteiro"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:400
+#: rustconn/src/dialogs/settings/terminal_tab.rs:405
 msgid "Hide mouse cursor when typing"
 msgstr "Ocultar cursor do rato ao escrever"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:407
+#: rustconn/src/dialogs/settings/terminal_tab.rs:412
 msgid "Bell"
 msgstr "Campainha"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:408
+#: rustconn/src/dialogs/settings/terminal_tab.rs:413
 msgid "Play sound on terminal bell"
 msgstr "Reproduzir som na campainha do terminal"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:414
+#: rustconn/src/dialogs/settings/terminal_tab.rs:419
 msgid "SFTP via mc"
 msgstr "SFTP via mc"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:415
-#: rustconn/src/dialogs/settings/terminal_tab.rs:424
+#: rustconn/src/dialogs/settings/terminal_tab.rs:420
+#: rustconn/src/dialogs/settings/terminal_tab.rs:429
 msgid "Open SFTP in Midnight Commander (local shell tab)"
 msgstr "Abrir SFTP no Midnight Commander (separador de shell local)"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:427
+#: rustconn/src/dialogs/settings/terminal_tab.rs:432
 msgid "⚠ External file managers cannot access SSH agent in Flatpak sandbox"
 msgstr ""
 "⚠ Os gestores de ficheiros externos não conseguem aceder ao agente SSH na "
 "sandbox do Flatpak"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:437
+#: rustconn/src/dialogs/settings/terminal_tab.rs:442
 msgid "Copy on select"
 msgstr "Copiar ao selecionar"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:438
+#: rustconn/src/dialogs/settings/terminal_tab.rs:443
 msgid "Automatically copy selected text to clipboard"
 msgstr ""
 "Copiar automaticamente o texto selecionado para a área de transferência"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:446
+#: rustconn/src/dialogs/settings/terminal_tab.rs:451
 msgid "Remote clipboard (OSC 52)"
 msgstr "Área de transferência remota (OSC 52)"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:447
+#: rustconn/src/dialogs/settings/terminal_tab.rs:452
 msgid "Let a remote program put text on the local clipboard"
 msgstr ""
 "Permitir que um programa remoto coloque texto na área de transferência local"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:453
+#: rustconn/src/dialogs/settings/terminal_tab.rs:458
 msgid "Right-click pastes"
 msgstr "Clique direito cola"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:455
+#: rustconn/src/dialogs/settings/terminal_tab.rs:460
 msgid "Paste the clipboard on right-click instead of showing the menu"
 msgstr ""
 "Colar a área de transferência ao clicar com o botão direito em vez de "
 "mostrar o menu"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:465
+#: rustconn/src/dialogs/settings/terminal_tab.rs:470
 msgid "Right-click always shows the menu"
 msgstr "O clique direito mostra sempre o menu"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:467
+#: rustconn/src/dialogs/settings/terminal_tab.rs:472
 msgid ""
 "Open the context menu on right-click even when the program captures mouse "
 "events"
@@ -9925,11 +9925,11 @@ msgstr ""
 "Abrir o menu de contexto com o clique direito mesmo quando o programa "
 "captura eventos do rato"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:483
+#: rustconn/src/dialogs/settings/terminal_tab.rs:488
 msgid "Apps cannot capture the mouse"
 msgstr "Os aplicativos não podem capturar o mouse"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:485
+#: rustconn/src/dialogs/settings/terminal_tab.rs:490
 msgid ""
 "Keep drag selection, right-click and scrolling with the terminal instead of "
 "the program"
@@ -9937,45 +9937,45 @@ msgstr ""
 "A seleção por arraste, o clique direito e a rolagem ficam no terminal em vez "
 "do programa"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:495
+#: rustconn/src/dialogs/settings/terminal_tab.rs:500
 msgid "Wheel sends PageUp/PageDown"
 msgstr "A roda envia PageUp/PageDown"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:497
+#: rustconn/src/dialogs/settings/terminal_tab.rs:502
 msgid "On full-screen programs, send page keys instead of arrow keys"
 msgstr "Em programas em tela cheia, enviar teclas de página em vez de setas"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:504
+#: rustconn/src/dialogs/settings/terminal_tab.rs:509
 msgid "Confirm multi-line paste"
 msgstr "Confirmar a colagem de várias linhas"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:506
+#: rustconn/src/dialogs/settings/terminal_tab.rs:511
 msgid "Show a preview and ask before pasting text that spans multiple lines"
 msgstr ""
 "Mostrar uma pré-visualização e perguntar antes de colar texto com várias "
 "linhas"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:513
+#: rustconn/src/dialogs/settings/terminal_tab.rs:518
 msgid "Close tab on clean exit"
 msgstr "Fechar separador ao sair de forma limpa"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:515
+#: rustconn/src/dialogs/settings/terminal_tab.rs:520
 msgid "Automatically close the tab when the session exits normally"
 msgstr "Fechar automaticamente o separador quando a sessão termina normalmente"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:522
+#: rustconn/src/dialogs/settings/terminal_tab.rs:527
 msgid "Option as Meta key"
 msgstr "Option como tecla Meta"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:524
+#: rustconn/src/dialogs/settings/terminal_tab.rs:529
 msgid "Send Escape prefix instead of composed characters (for vim/emacs)"
 msgstr "Enviar prefixo Escape em vez de caracteres compostos (para vim/emacs)"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:536
+#: rustconn/src/dialogs/settings/terminal_tab.rs:541
 msgid "Compose dead keys in RustConn"
 msgstr "Compor teclas mortas no RustConn"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:538
+#: rustconn/src/dialogs/settings/terminal_tab.rs:543
 msgid ""
 "Use when dead keys do nothing in terminals. Turns off IBus and Fcitx in "
 "RustConn."
@@ -9983,105 +9983,109 @@ msgstr ""
 "Use quando as teclas mortas não fazem nada nos terminais. Desativa o IBus e "
 "o Fcitx no RustConn."
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:549
+#: rustconn/src/dialogs/settings/terminal_tab.rs:554
 msgid "Custom command for the local shell tab"
 msgstr "Comando personalizado para o separador de shell local"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:553
+#: rustconn/src/dialogs/settings/terminal_tab.rs:558
 msgid "Default system shell"
 msgstr "Shell de sistema predefinida"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:559
+#: rustconn/src/dialogs/settings/terminal_tab.rs:564
 msgid "e.g. fish, bash --norc, neofetch &amp;&amp; bash"
 msgstr "ex. fish, bash --norc, neofetch &amp;&amp; bash"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:871
+#: rustconn/src/dialogs/settings/terminal_tab.rs:879
 msgid "Follow System"
 msgstr "Seguir o sistema"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:895
+#: rustconn/src/dialogs/settings/terminal_tab.rs:903
 msgid "New Custom Theme"
 msgstr "Novo tema personalizado"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:896
+#: rustconn/src/dialogs/settings/terminal_tab.rs:904
 msgid "Enter a name for the new theme"
 msgstr "Introduza um nome para o novo tema"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:910
+#: rustconn/src/dialogs/settings/terminal_tab.rs:918
 msgid "Theme name"
 msgstr "Nome do tema"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:955
+#: rustconn/src/dialogs/settings/terminal_tab.rs:963
 msgid "{} — Theme Editor"
 msgstr "{} — Editor de temas"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:997
+#: rustconn/src/dialogs/settings/terminal_tab.rs:1005
 msgid "Palette"
 msgstr "Paleta"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:1001
+#: rustconn/src/dialogs/settings/terminal_tab.rs:1009
 msgid "Black"
 msgstr "Preto"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:1002
+#: rustconn/src/dialogs/settings/terminal_tab.rs:1010
 msgid "Red"
 msgstr "Vermelho"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:1003
+#: rustconn/src/dialogs/settings/terminal_tab.rs:1011
 msgid "Green"
 msgstr "Verde"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:1004
+#: rustconn/src/dialogs/settings/terminal_tab.rs:1012
 msgid "Yellow"
 msgstr "Amarelo"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:1005
+#: rustconn/src/dialogs/settings/terminal_tab.rs:1013
 msgid "Blue"
 msgstr "Azul"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:1006
+#: rustconn/src/dialogs/settings/terminal_tab.rs:1014
 msgid "Magenta"
 msgstr "Magenta"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:1007
+#: rustconn/src/dialogs/settings/terminal_tab.rs:1015
 msgid "Cyan"
 msgstr "Ciano"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:1008
+#: rustconn/src/dialogs/settings/terminal_tab.rs:1016
 msgid "White"
 msgstr "Branco"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:1009
+#: rustconn/src/dialogs/settings/terminal_tab.rs:1017
 msgid "Bright Black"
 msgstr "Preto brilhante"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:1010
+#: rustconn/src/dialogs/settings/terminal_tab.rs:1018
 msgid "Bright Red"
 msgstr "Vermelho brilhante"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:1011
+#: rustconn/src/dialogs/settings/terminal_tab.rs:1019
 msgid "Bright Green"
 msgstr "Verde brilhante"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:1012
+#: rustconn/src/dialogs/settings/terminal_tab.rs:1020
 msgid "Bright Yellow"
 msgstr "Amarelo brilhante"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:1013
+#: rustconn/src/dialogs/settings/terminal_tab.rs:1021
 msgid "Bright Blue"
 msgstr "Azul brilhante"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:1014
+#: rustconn/src/dialogs/settings/terminal_tab.rs:1022
 msgid "Bright Magenta"
 msgstr "Magenta brilhante"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:1015
+#: rustconn/src/dialogs/settings/terminal_tab.rs:1023
 msgid "Bright Cyan"
 msgstr "Ciano brilhante"
 
-#: rustconn/src/dialogs/settings/terminal_tab.rs:1016
+#: rustconn/src/dialogs/settings/terminal_tab.rs:1024
 msgid "Bright White"
 msgstr "Branco brilhante"
+
+#: rustconn/src/dialogs/settings/terminal_tab.rs:1107
+msgid "Terminal Font"
+msgstr "Tipo de letra do terminal"
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:117
 msgid "Interface"
@@ -13776,100 +13780,100 @@ msgstr "Informações básicas"
 msgid "Manage remote connections easily"
 msgstr "Gerir ligações remotas facilmente"
 
-#: rustconn/src/split_view/bridge.rs:2383
+#: rustconn/src/split_view/bridge.rs:2385
 msgid "Double-click a connection in the sidebar to get started"
 msgstr "Faça duplo clique numa ligação na barra lateral para começar"
 
-#: rustconn/src/split_view/bridge.rs:2397
+#: rustconn/src/split_view/bridge.rs:2399
 msgid "Don't show this page at startup"
 msgstr "Não mostrar esta página ao arrancar"
 
-#: rustconn/src/split_view/bridge.rs:2422
+#: rustconn/src/split_view/bridge.rs:2439
 msgid "Embedded SSH, RDP, VNC, SPICE"
 msgstr "SSH, RDP, VNC, SPICE integrados"
 
-#: rustconn/src/split_view/bridge.rs:2424
+#: rustconn/src/split_view/bridge.rs:2441
 msgid "Secure credential storage"
 msgstr "Armazenamento seguro de credenciais"
 
-#: rustconn/src/split_view/bridge.rs:2427
+#: rustconn/src/split_view/bridge.rs:2444
 msgid "Remote host monitoring"
 msgstr "Monitorização de hosts remotos"
 
-#: rustconn/src/split_view/bridge.rs:2429
+#: rustconn/src/split_view/bridge.rs:2446
 msgid "Cloud Sync across devices"
 msgstr "Sincronização na nuvem entre dispositivos"
 
-#: rustconn/src/split_view/bridge.rs:2430
+#: rustconn/src/split_view/bridge.rs:2447
 msgid "Expect automation & tasks"
 msgstr "Automatização Expect e tarefas"
 
-#: rustconn/src/split_view/bridge.rs:2431
+#: rustconn/src/split_view/bridge.rs:2448
 msgid "Groups, tags, and templates"
 msgstr "Grupos, etiquetas e modelos"
 
-#: rustconn/src/split_view/bridge.rs:2432
+#: rustconn/src/split_view/bridge.rs:2449
 msgid "Zero Trust tunnels"
 msgstr "Túneis Zero Trust"
 
-#: rustconn/src/split_view/bridge.rs:2433
+#: rustconn/src/split_view/bridge.rs:2450
 msgid "Command snippets & clusters"
 msgstr "Fragmentos de comandos e clusters"
 
-#: rustconn/src/split_view/bridge.rs:2436
+#: rustconn/src/split_view/bridge.rs:2453
 msgid "Drag & drop files to sessions"
 msgstr "Arrastar e largar ficheiros para sessões"
 
-#: rustconn/src/split_view/bridge.rs:2470
+#: rustconn/src/split_view/bridge.rs:2487
 msgid "New connection"
 msgstr "Nova conexão"
 
-#: rustconn/src/split_view/bridge.rs:2477
+#: rustconn/src/split_view/bridge.rs:2494
 msgid "Disable shortcuts"
 msgstr "Desativar atalhos"
 
-#: rustconn/src/split_view/bridge.rs:2478
+#: rustconn/src/split_view/bridge.rs:2495
 msgid "Import connections"
 msgstr "Importar ligações"
 
-#: rustconn/src/split_view/bridge.rs:2524
+#: rustconn/src/split_view/bridge.rs:2541
 msgid "Quick Access"
 msgstr "Acesso rápido"
 
-#: rustconn/src/split_view/bridge.rs:2528
+#: rustconn/src/split_view/bridge.rs:2545
 msgid "Fuzzy search & command palette"
 msgstr "Pesquisa difusa e paleta de comandos"
 
-#: rustconn/src/split_view/bridge.rs:2529
+#: rustconn/src/split_view/bridge.rs:2546
 msgid "Pin favorites to sidebar"
 msgstr "Fixar favoritos na barra lateral"
 
-#: rustconn/src/split_view/bridge.rs:2530
+#: rustconn/src/split_view/bridge.rs:2547
 msgid "Split view for terminals"
 msgstr "Vista dividida para terminais"
 
-#: rustconn/src/split_view/bridge.rs:2533
+#: rustconn/src/split_view/bridge.rs:2550
 msgid "Tab Overview grid"
 msgstr "Grelha de visão geral dos separadores"
 
-#: rustconn/src/split_view/bridge.rs:2553
+#: rustconn/src/split_view/bridge.rs:2570
 msgid "Import Formats"
 msgstr "Formatos de importação"
 
-#: rustconn/src/split_view/bridge.rs:2793
+#: rustconn/src/split_view/bridge.rs:2810
 msgid "All tabs are already displayed in this split view"
 msgstr "Todos os separadores já estão apresentados nesta vista dividida"
 
-#: rustconn/src/split_view/bridge.rs:2840
+#: rustconn/src/split_view/bridge.rs:2857
 msgid "Select a tab to display"
 msgstr "Selecione um separador para apresentar"
 
-#: rustconn/src/split_view/bridge.rs:2849
-#: rustconn/src/split_view/bridge.rs:2852
+#: rustconn/src/split_view/bridge.rs:2866
+#: rustconn/src/split_view/bridge.rs:2869
 msgid "Search tabs"
 msgstr "Pesquisar separadores"
 
-#: rustconn/src/split_view/bridge.rs:2861
+#: rustconn/src/split_view/bridge.rs:2878
 msgid "No matching tabs"
 msgstr "Nenhum separador correspondente"
 

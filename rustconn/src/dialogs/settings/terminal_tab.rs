@@ -16,7 +16,7 @@ use crate::i18n::{i18n, i18n_f};
 )]
 pub fn create_terminal_page() -> (
     adw::PreferencesPage,
-    Entry,
+    gtk4::FontDialogButton,
     adw::SpinRow,
     adw::SpinRow,
     adw::ComboRow,
@@ -50,15 +50,20 @@ pub fn create_terminal_page() -> (
     // === Font Group ===
     let font_group = adw::PreferencesGroup::builder().title(i18n("Font")).build();
 
-    // Font family row - simplified title
-    let font_family_entry = Entry::builder()
-        .text("Monospace")
-        .hexpand(true)
+    // Font family row: the stock font button, which opens the GTK font
+    // chooser. A typed family name that matched no installed font used to fall
+    // back to another font without a word; the chooser lists only fonts that
+    // exist, and only monospaced ones, which is what a terminal grid needs.
+    let font_family_button = gtk4::FontDialogButton::builder()
+        .dialog(&monospace_font_dialog())
+        .level(gtk4::FontLevel::Family)
+        .use_font(true)
         .valign(gtk4::Align::Center)
         .build();
+    set_font_family(&font_family_button, "Monospace");
     let font_family_row = adw::ActionRow::builder().title(i18n("Family")).build();
-    font_family_row.add_suffix(&font_family_entry);
-    font_family_row.set_activatable_widget(Some(&font_family_entry));
+    font_family_row.add_suffix(&font_family_button);
+    font_family_row.set_activatable_widget(Some(&font_family_button));
     font_group.add(&font_family_row);
 
     // Font size row - simplified title
@@ -566,7 +571,7 @@ pub fn create_terminal_page() -> (
 
     (
         page,
-        font_family_entry,
+        font_family_button,
         font_size_spin,
         scrollback_spin,
         color_theme_dropdown,
@@ -600,7 +605,7 @@ pub fn create_terminal_page() -> (
     reason = "function parameters mirror upstream API or struct fields 1:1; bundling into a struct only restates the field list"
 )]
 pub fn load_terminal_settings(
-    font_family_entry: &Entry,
+    font_family_button: &gtk4::FontDialogButton,
     font_size_spin: &adw::SpinRow,
     scrollback_spin: &adw::SpinRow,
     color_theme_dropdown: &adw::ComboRow,
@@ -627,7 +632,7 @@ pub fn load_terminal_settings(
     builtin_compose_row: &adw::SwitchRow,
     settings: &TerminalSettings,
 ) {
-    font_family_entry.set_text(&settings.font_family);
+    set_font_family(font_family_button, &settings.font_family);
     font_size_spin.set_value(f64::from(settings.font_size));
     scrollback_spin.set_value(f64::from(settings.scrollback_lines));
 
@@ -763,7 +768,7 @@ fn get_active_toggle_index(button_box: &GtkBox) -> usize {
     reason = "function parameters mirror upstream API or struct fields 1:1; bundling into a struct only restates the field list"
 )]
 pub fn collect_terminal_settings(
-    font_family_entry: &Entry,
+    font_family_button: &gtk4::FontDialogButton,
     font_size_spin: &adw::SpinRow,
     scrollback_spin: &adw::SpinRow,
     color_theme_dropdown: &adw::ComboRow,
@@ -819,7 +824,10 @@ pub fn collect_terminal_settings(
         reason = "value range fits the target type and is non-negative by construction in this code path"
     )]
     TerminalSettings {
-        font_family: font_family_entry.text().to_string(),
+        font_family: font_family_button
+            .font_desc()
+            .and_then(|desc| desc.family().map(|family| family.to_string()))
+            .unwrap_or_else(|| "Monospace".to_string()),
         font_size: (font_size_spin.value() as u32).max(1),
         scrollback_lines: scrollback_spin.value() as u32,
         color_theme,
@@ -1082,4 +1090,31 @@ fn show_theme_editor(
     } else {
         dialog.present(gtk4::Widget::NONE);
     }
+}
+
+/// The font chooser behind the Family button: monospaced families only.
+fn monospace_font_dialog() -> gtk4::FontDialog {
+    let monospace = gtk4::CustomFilter::new(|item| {
+        if let Some(family) = item.downcast_ref::<gtk4::pango::FontFamily>() {
+            family.is_monospace()
+        } else if let Some(face) = item.downcast_ref::<gtk4::pango::FontFace>() {
+            face.family().is_monospace()
+        } else {
+            true
+        }
+    });
+    gtk4::FontDialog::builder()
+        .title(i18n("Terminal Font"))
+        .modal(true)
+        .filter(&monospace)
+        .build()
+}
+
+/// Shows `family` on the Family button. The family is set on its own rather
+/// than parsed as a Pango font string, so a name containing a word such as
+/// "Bold" or a number stays the family name.
+fn set_font_family(button: &gtk4::FontDialogButton, family: &str) {
+    let mut desc = gtk4::pango::FontDescription::new();
+    desc.set_family(family);
+    button.set_font_desc(&desc);
 }
