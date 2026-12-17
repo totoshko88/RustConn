@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - **The Flatpak ships picocom 2024-07 (was 3.1 from 2018)** - the serial terminal helper is bumped to the current release. The Flathub test build of the bump passed (flathub PR #620). (`packaging/flathub/io.github.totoshko88.RustConn.yml`)
 - **Faster sidebar reload without Smart Folders** - reloading the sidebar copied every connection to evaluate Smart Folders even when none exists. It now skips the copy and still clears the Smart Folders section. (`rustconn/src/window/sorting.rs`)
+- **Terminal zoom: ⌘ on macOS, and Ctrl+* resets (PR #569, @giuliolibrando)** - in a terminal session the zoom keys were Ctrl only, also on macOS, where ⌘+, ⌘− and ⌘0 are the platform's zoom keys and did nothing. On macOS ⌘ now works as well as Ctrl, for the keys and for zooming with the scroll wheel. Ctrl+* (the main key or the keypad) resets the zoom like Ctrl+0, as in other connection managers such as Ásbrú; the shortcuts list shows it. (`rustconn/src/terminal/config.rs`, `rustconn/src/dialogs/shortcuts.rs`, `docs/USER_GUIDE.md`)
 
 ### Fixed
 - **Escape closes the Execute Snippet picker (issue #537)** - the search field has focus when the picker opens and GtkSearchEntry takes Escape for its own stop-search action, so the key never reached the dialog's close-on-Escape. The field now closes the picker when it receives Escape. (`rustconn/src/window/snippets.rs`)

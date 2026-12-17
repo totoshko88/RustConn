@@ -5579,7 +5579,9 @@ Note: Sidebar-scoped shortcuts (F2, Delete, Ctrl+E, Ctrl+D, Ctrl+C, Ctrl+V, Left
 | Ctrl+Shift+] | Next Prompt (shell integration) |
 | Ctrl+Scroll | Zoom in/out (font size) |
 | Ctrl+Plus / Ctrl+Minus | Zoom in/out (font size) |
-| Ctrl+0 | Reset zoom |
+| Ctrl+0 / Ctrl+* | Reset zoom |
+
+On macOS ⌘ works in place of Ctrl for the zoom keys and Ctrl+Scroll: ⌘+, ⌘−, ⌘0 and ⌘*.
 
 ### Terminal Keybinding Modes
 

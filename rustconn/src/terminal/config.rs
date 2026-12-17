@@ -733,7 +733,39 @@ const FONT_SCALE_MAX: f64 = 4.0;
 /// Step for each zoom increment/decrement
 const FONT_SCALE_STEP: f64 = 0.1;
 
-/// Sets up font zoom via Ctrl+Scroll, Ctrl+Plus/Minus, and Ctrl+0 to reset.
+/// What a terminal zoom key does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ZoomShortcut {
+    In,
+    Out,
+    Reset,
+}
+
+/// Whether `state` holds the zoom modifier: `Ctrl` everywhere, and on macOS
+/// also `⌘`, the platform's own zoom key (GDK reports Command as `META_MASK`).
+fn zoom_modifier(state: gdk::ModifierType) -> bool {
+    state.contains(gdk::ModifierType::CONTROL_MASK)
+        || (cfg!(target_os = "macos") && state.contains(gdk::ModifierType::META_MASK))
+}
+
+/// Which zoom shortcut, if any, the key named `key` with `state` is:
+/// `+` (or `=`) zooms in, `-` zooms out, and `0` or `*` resets, from either
+/// the main keys or the keypad. `*` is the reset key of other connection
+/// managers such as Ásbrú.
+fn zoom_shortcut(key: &str, state: gdk::ModifierType) -> Option<ZoomShortcut> {
+    if !zoom_modifier(state) {
+        return None;
+    }
+    match key {
+        "plus" | "equal" | "KP_Add" => Some(ZoomShortcut::In),
+        "minus" | "KP_Subtract" => Some(ZoomShortcut::Out),
+        "0" | "KP_0" | "asterisk" | "KP_Multiply" => Some(ZoomShortcut::Reset),
+        _ => None,
+    }
+}
+
+/// Sets up font zoom via Ctrl+Scroll, Ctrl+Plus/Minus, and Ctrl+0 or Ctrl+* to
+/// reset; on macOS ⌘ works in place of Ctrl.
 ///
 /// Uses VTE's built-in `set_font_scale()` which scales the configured font
 /// without changing the underlying `FontDescription`. This means the zoom
@@ -750,7 +782,7 @@ fn setup_font_zoom(terminal: &Terminal) {
             .map(|k| k.modifier_state())
             .unwrap_or_else(gdk::ModifierType::empty);
 
-        if !state.contains(gdk::ModifierType::CONTROL_MASK) {
+        if !zoom_modifier(state) {
             return glib::Propagation::Proceed;
         }
 
@@ -765,31 +797,20 @@ fn setup_font_zoom(terminal: &Terminal) {
     });
     terminal.add_controller(scroll_controller);
 
-    // Ctrl+Plus / Ctrl+Minus / Ctrl+0 keyboard zoom
+    // Ctrl+Plus / Ctrl+Minus / Ctrl+0 (or Ctrl+*) keyboard zoom
     let key_controller = gtk4::EventControllerKey::new();
     let term_key = terminal.clone();
     key_controller.connect_key_pressed(move |_, key, _, state| {
-        if !state.contains(gdk::ModifierType::CONTROL_MASK) {
+        let Some(shortcut) = key.name().and_then(|name| zoom_shortcut(&name, state)) else {
             return glib::Propagation::Proceed;
-        }
-
-        match key.name().as_deref() {
-            Some("plus" | "equal" | "KP_Add") => {
-                let s = (term_key.font_scale() + FONT_SCALE_STEP).min(FONT_SCALE_MAX);
-                term_key.set_font_scale(s);
-                glib::Propagation::Stop
-            }
-            Some("minus" | "KP_Subtract") => {
-                let s = (term_key.font_scale() - FONT_SCALE_STEP).max(FONT_SCALE_MIN);
-                term_key.set_font_scale(s);
-                glib::Propagation::Stop
-            }
-            Some("0" | "KP_0") => {
-                term_key.set_font_scale(1.0);
-                glib::Propagation::Stop
-            }
-            _ => glib::Propagation::Proceed,
-        }
+        };
+        let scale = match shortcut {
+            ZoomShortcut::In => (term_key.font_scale() + FONT_SCALE_STEP).min(FONT_SCALE_MAX),
+            ZoomShortcut::Out => (term_key.font_scale() - FONT_SCALE_STEP).max(FONT_SCALE_MIN),
+            ZoomShortcut::Reset => 1.0,
+        };
+        term_key.set_font_scale(scale);
+        glib::Propagation::Stop
     });
     terminal.add_controller(key_controller);
 }
@@ -1088,5 +1109,67 @@ mod clipboard_shortcut_tests {
             None
         );
         assert_eq!(clipboard_shortcut('x', M::META_MASK), None);
+    }
+}
+
+#[cfg(test)]
+mod zoom_shortcut_tests {
+    use super::{ZoomShortcut, zoom_shortcut};
+    use gtk4::gdk::ModifierType as M;
+
+    #[test]
+    fn ctrl_zooms_everywhere() {
+        for key in ["plus", "equal", "KP_Add"] {
+            assert_eq!(
+                zoom_shortcut(key, M::CONTROL_MASK),
+                Some(ZoomShortcut::In),
+                "{key}"
+            );
+        }
+        for key in ["minus", "KP_Subtract"] {
+            assert_eq!(
+                zoom_shortcut(key, M::CONTROL_MASK),
+                Some(ZoomShortcut::Out),
+                "{key}"
+            );
+        }
+        for key in ["0", "KP_0", "asterisk", "KP_Multiply"] {
+            assert_eq!(
+                zoom_shortcut(key, M::CONTROL_MASK),
+                Some(ZoomShortcut::Reset),
+                "{key}"
+            );
+        }
+        // `+` and `*` take Shift on most layouts.
+        let ctrl_shift = M::CONTROL_MASK | M::SHIFT_MASK;
+        assert_eq!(zoom_shortcut("plus", ctrl_shift), Some(ZoomShortcut::In));
+        assert_eq!(
+            zoom_shortcut("asterisk", ctrl_shift),
+            Some(ZoomShortcut::Reset)
+        );
+    }
+
+    #[test]
+    fn no_modifier_and_other_keys_do_nothing() {
+        assert_eq!(zoom_shortcut("0", M::empty()), None);
+        assert_eq!(zoom_shortcut("asterisk", M::SHIFT_MASK), None);
+        assert_eq!(zoom_shortcut("1", M::CONTROL_MASK), None);
+    }
+
+    #[test]
+    fn command_zooms_only_on_macos() {
+        let expected = |shortcut| cfg!(target_os = "macos").then_some(shortcut);
+        assert_eq!(
+            zoom_shortcut("plus", M::META_MASK),
+            expected(ZoomShortcut::In)
+        );
+        assert_eq!(
+            zoom_shortcut("minus", M::META_MASK),
+            expected(ZoomShortcut::Out)
+        );
+        assert_eq!(
+            zoom_shortcut("0", M::META_MASK),
+            expected(ZoomShortcut::Reset)
+        );
     }
 }
