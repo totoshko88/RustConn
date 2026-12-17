@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Connections imported from Ásbrú-CM no longer all show the notes badge** - Ásbrú starts every new connection's description with `Connection with '<name>'`, every group's with `Connection group '<name>'`, and gives its local shell `A shell on the local machine`. The import copied that line as a note, so every imported connection carried the pencil badge in the sidebar while connections made in RustConn did not. The import now drops that first line and keeps anything the user wrote below it; a description that is only that line is not imported. Connections imported before this change keep their description until it is cleared in the editor or they are imported again. (`rustconn-core/src/import/asbru.rs`)
+
 ## [0.28.0] - 2026-12-17
 
 ### Added
