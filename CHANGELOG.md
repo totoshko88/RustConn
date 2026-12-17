@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **The sidebar can be resized by dragging its edge out of the box** - Settings → Interface → "Resize sidebar by dragging" is now on by default, so a new install gets the drag handle without looking for the option. Existing configs keep the value they store: turn the switch on once to get the handle. Turning it off still gives the plain Adwaita sidebar. (`rustconn-core/src/config/settings.rs`)
+
 ## [0.28.0] - 2026-12-17
 
 ### Added

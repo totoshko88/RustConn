@@ -1194,9 +1194,10 @@ pub struct UiSettings {
     pub sidebar_width: Option<i32>,
     /// Allow resizing the sidebar by dragging its inner edge (issue #3). The
     /// drag rewrites `sidebar_width` within the same range the spin row offers.
-    /// Off by default because libadwaita's adaptive sidebar has no draggable
-    /// edge.
-    #[serde(default)]
+    /// On by default: libadwaita's adaptive sidebar has no draggable edge, and
+    /// a sidebar that cannot be dragged reads as broken. A file without the key
+    /// gets the default; one that says `false` keeps it.
+    #[serde(default = "default_true")]
     pub sidebar_drag_resize: bool,
     /// Enable tray icon
     #[serde(default = "default_true")]
@@ -1519,7 +1520,7 @@ impl Default for UiSettings {
             window_height: None,
             window_maximized: false,
             sidebar_width: None,
-            sidebar_drag_resize: false,
+            sidebar_drag_resize: true,
             enable_tray_icon: true,
             minimize_to_tray: false,
             expanded_groups: std::collections::HashSet::new(),
@@ -2621,6 +2622,22 @@ mod tests {
         let explicit_off: UiSettings = toml::from_str("show_split_pane_labels = false")
             .expect("a config with the key must parse");
         assert!(!explicit_off.show_split_pane_labels);
+    }
+
+    /// Dragging the sidebar edge is on by default, including for a config that
+    /// omits the key. A config that stores `false` keeps it: every version since
+    /// the setting was added writes the key, so `false` there may be a choice.
+    #[test]
+    fn sidebar_drag_resize_default_on_and_explicit_false_is_kept() {
+        assert!(UiSettings::default().sidebar_drag_resize);
+
+        let without_key: UiSettings = toml::from_str(r#"color_scheme = "system""#)
+            .expect("a config without the key must parse");
+        assert!(without_key.sidebar_drag_resize);
+
+        let explicit_off: UiSettings = toml::from_str("sidebar_drag_resize = false")
+            .expect("a config with the key must parse");
+        assert!(!explicit_off.sidebar_drag_resize);
     }
 
     /// The split-pane hover controls are shown by default; hiding them is

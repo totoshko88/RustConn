@@ -1,10 +1,10 @@
-//! Opt-in drag-to-resize for the connection sidebar (issue #3).
+//! Drag-to-resize for the connection sidebar (issue #3).
 //!
 //! libadwaita's adaptive sidebar has no draggable edge — GNOME Files lost its
 //! draggable sidebar in GNOME 43 when it moved to libadwaita's adaptive
-//! sidebar. So drag-resize here is strictly **opt-in**
-//! (`UiSettings::sidebar_drag_resize`, off by default) and leaves the default
-//! Adwaita experience untouched.
+//! sidebar. Drag-resize here is a setting (`UiSettings::sidebar_drag_resize`),
+//! on by default since a sidebar that cannot be dragged reads as broken; turning
+//! it off gives the plain Adwaita sidebar back.
 //!
 //! ## Approach
 //!
@@ -80,7 +80,7 @@ const HANDLE_CURSOR: &str = "col-resize";
 /// Wraps the sidebar widget in a drag-handle container and wires the gesture.
 ///
 /// Returns the widget to hand to [`adw::OverlaySplitView::set_sidebar`]. The
-/// handle is only shown when the opt-in setting is on and the split view is
+/// handle is only shown when the setting is on and the split view is
 /// not collapsed (narrow window). Otherwise it is hidden entirely — no width,
 /// no drawing, no cursor — so the default experience is unchanged. It is
 /// re-synced on every `collapsed` change and, after Settings is saved, by
@@ -135,7 +135,7 @@ pub fn wrap_with_handle(
         let split_view = split_view.clone();
         let state = state.clone();
         drag.connect_drag_update(move |gesture, offset_x, offset_y| {
-            // Inert unless opted in and shown wide.
+            // Inert unless the setting is on and the sidebar is shown wide.
             if !is_active(&split_view, &state) {
                 return;
             }
@@ -287,7 +287,7 @@ fn drag_bounds(sidebar_min_sp: f64, window_cap_sp: Option<f64>) -> (i32, i32) {
     (lower, if upper < lower { lower } else { upper })
 }
 
-/// Whether the handle should respond right now: opted in, and the split view is
+/// Whether the handle should respond right now: the setting is on, and the split view is
 /// showing the sidebar in its wide (non-collapsed) layout. On a narrow window
 /// the sidebar is an overlay driven by swipe gestures, where a drag handle
 /// would fight the show/hide gesture — so it stays inert there.
@@ -298,7 +298,7 @@ fn is_active(split_view: &adw::OverlaySplitView, state: &SharedAppState) -> bool
     )
 }
 
-/// Whether the handle should be shown and respond: opted in and the split view
+/// Whether the handle should be shown and respond: the setting is on and the split view
 /// is in its wide (non-collapsed) layout. Single source of truth for both the
 /// gesture guards and the handle's visibility.
 const fn handle_should_be_active(drag_resize: bool, collapsed: bool) -> bool {
@@ -313,7 +313,7 @@ fn sync_handle(handle: &gtk4::Widget, drag_resize: bool, collapsed: bool) {
     handle.set_cursor_from_name(active.then_some(HANDLE_CURSOR));
 }
 
-/// Re-applies the opt-in setting to the handle after Settings is saved.
+/// Re-applies the setting to the handle after Settings is saved.
 ///
 /// `drag_resize` is the *new* value: the caller runs before it lands in
 /// `AppState`, so reading state here would apply the old one.

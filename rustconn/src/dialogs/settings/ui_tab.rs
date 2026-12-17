@@ -256,9 +256,8 @@ pub fn create_ui_page() -> (
         .build();
     appearance_group.add(&sidebar_width_row);
 
-    // Opt-in: let the user resize the sidebar by dragging its inner edge.
-    // Off by default — libadwaita's adaptive sidebar has no draggable edge,
-    // so it is a deliberate choice, not the default (#3).
+    // Let the user resize the sidebar by dragging its inner edge (#3). On by
+    // default; off gives libadwaita's plain sidebar, which has no draggable edge.
     let sidebar_drag_resize = adw::SwitchRow::builder()
         .title(i18n("Resize sidebar by dragging"))
         .subtitle(i18n("Drag the sidebar's edge to change the width above"))
