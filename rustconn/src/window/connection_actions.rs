@@ -351,14 +351,30 @@ impl MainWindow {
                                 let existing_group_ids: std::collections::HashSet<uuid::Uuid> =
                                     state_mut.list_groups().iter().map(|g| g.id).collect();
                                 for subgroup in plan.subgroups {
-                                    if !existing_group_ids.contains(&subgroup.id)
-                                        && let Err(e) = state_mut
+                                    if !existing_group_ids.contains(&subgroup.id) {
+                                        if let Err(e) = state_mut
                                             .connection_manager()
                                             .create_group_from(subgroup)
+                                        {
+                                            tracing::warn!(
+                                                error = %e,
+                                                "failed to create dynamic sub-group during refresh"
+                                            );
+                                        }
+                                    } else if let Some(updated) = state_mut
+                                        .get_group(subgroup.id)
+                                        .and_then(|existing| {
+                                            rustconn_core::dynamic_folder::subgroup_icon_update(
+                                                existing, &subgroup,
+                                            )
+                                        })
+                                        && let Err(e) = state_mut
+                                            .connection_manager()
+                                            .update_group(updated.id, updated)
                                     {
                                         tracing::warn!(
                                             error = %e,
-                                            "failed to create dynamic sub-group during refresh"
+                                            "failed to set a dynamic sub-group's icon during refresh"
                                         );
                                     }
                                 }

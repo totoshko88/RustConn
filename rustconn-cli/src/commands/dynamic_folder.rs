@@ -264,6 +264,11 @@ fn cmd_dynamic_folder_refresh(config_path: Option<&Path>, name: &str) -> Result<
     for subgroup in plan.subgroups {
         if !existing_group_ids.contains(&subgroup.id) {
             let _ = conn_manager.create_group_from(subgroup);
+        } else if let Some(updated) = conn_manager
+            .get_group(subgroup.id)
+            .and_then(|existing| dynamic_folder::subgroup_icon_update(existing, &subgroup))
+        {
+            let _ = conn_manager.update_group(updated.id, updated);
         }
     }
     for conn in plan.connections {
