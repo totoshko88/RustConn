@@ -16396,3 +16396,15 @@ msgstr ""
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:11
 msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 msgstr ""
+
+#: rustconn/src/dialogs/import/mod.rs:436
+msgid ""
+"Connection '{}': its saved password could not be decrypted, so it was not "
+"imported. The connection asks for a password on connect."
+msgstr ""
+
+#: rustconn/src/dialogs/import/mod.rs:440
+msgid ""
+"Connection '{}': Ásbrú does not keep its password in its config file, so it "
+"was not imported. The connection asks for a password on connect."
+msgstr ""

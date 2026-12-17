@@ -17708,3 +17708,19 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kuber
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Cluster byl úspěšně uložen."
+
+#: rustconn/src/dialogs/import/mod.rs:436
+msgid ""
+"Connection '{}': its saved password could not be decrypted, so it was not "
+"imported. The connection asks for a password on connect."
+msgstr ""
+"Připojení „{}“: uložené heslo se nepodařilo dešifrovat, a proto nebylo "
+"importováno. Připojení se na heslo zeptá při připojování."
+
+#: rustconn/src/dialogs/import/mod.rs:440
+msgid ""
+"Connection '{}': Ásbrú does not keep its password in its config file, so it "
+"was not imported. The connection asks for a password on connect."
+msgstr ""
+"Připojení „{}“: Ásbrú neukládá jeho heslo do konfiguračního souboru, a proto "
+"nebylo importováno. Připojení se na heslo zeptá při připojování."

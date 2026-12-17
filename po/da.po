@@ -17710,3 +17710,20 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kuber
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Klyngen er gemt."
+
+#: rustconn/src/dialogs/import/mod.rs:436
+msgid ""
+"Connection '{}': its saved password could not be decrypted, so it was not "
+"imported. The connection asks for a password on connect."
+msgstr ""
+"Forbindelsen '{}': den gemte adgangskode kunne ikke dekrypteres og blev "
+"derfor ikke importeret. Forbindelsen beder om en adgangskode ved tilslutning."
+
+#: rustconn/src/dialogs/import/mod.rs:440
+msgid ""
+"Connection '{}': Ásbrú does not keep its password in its config file, so it "
+"was not imported. The connection asks for a password on connect."
+msgstr ""
+"Forbindelsen '{}': Ásbrú gemmer ikke dens adgangskode i konfigurationsfilen, "
+"så den blev ikke importeret. Forbindelsen beder om en adgangskode ved "
+"tilslutning."

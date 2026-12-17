@@ -17728,3 +17728,20 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;anslutning;terminal;fjärr;kuber
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Klustret har sparats."
+
+#: rustconn/src/dialogs/import/mod.rs:436
+msgid ""
+"Connection '{}': its saved password could not be decrypted, so it was not "
+"imported. The connection asks for a password on connect."
+msgstr ""
+"Anslutningen '{}': det sparade lösenordet kunde inte dekrypteras och "
+"importerades därför inte. Anslutningen frågar efter lösenordet vid "
+"anslutning."
+
+#: rustconn/src/dialogs/import/mod.rs:440
+msgid ""
+"Connection '{}': Ásbrú does not keep its password in its config file, so it "
+"was not imported. The connection asks for a password on connect."
+msgstr ""
+"Anslutningen '{}': Ásbrú sparar inte lösenordet i konfigurationsfilen, så "
+"det importerades inte. Anslutningen frågar efter lösenordet vid anslutning."

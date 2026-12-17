@@ -17637,3 +17637,19 @@ msgstr ""
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Đã lưu cụm thành công."
+
+#: rustconn/src/dialogs/import/mod.rs:436
+msgid ""
+"Connection '{}': its saved password could not be decrypted, so it was not "
+"imported. The connection asks for a password on connect."
+msgstr ""
+"Kết nối '{}': không thể giải mã mật khẩu đã lưu nên mật khẩu không được "
+"nhập. Kết nối sẽ hỏi mật khẩu khi kết nối."
+
+#: rustconn/src/dialogs/import/mod.rs:440
+msgid ""
+"Connection '{}': Ásbrú does not keep its password in its config file, so it "
+"was not imported. The connection asks for a password on connect."
+msgstr ""
+"Kết nối '{}': Ásbrú không lưu mật khẩu của kết nối trong tệp cấu hình nên "
+"mật khẩu không được nhập. Kết nối sẽ hỏi mật khẩu khi kết nối."

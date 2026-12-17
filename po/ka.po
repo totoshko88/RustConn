@@ -17777,3 +17777,19 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kuber
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "კლასტერის შენახვა წარმატებულია."
+
+#: rustconn/src/dialogs/import/mod.rs:436
+msgid ""
+"Connection '{}': its saved password could not be decrypted, so it was not "
+"imported. The connection asks for a password on connect."
+msgstr ""
+"კავშირი „{}“: შენახული პაროლის გაშიფვრა ვერ მოხერხდა, ამიტომ არ იქნა "
+"იმპორტირებული. კავშირი დაკავშირებისას პაროლს მოითხოვს."
+
+#: rustconn/src/dialogs/import/mod.rs:440
+msgid ""
+"Connection '{}': Ásbrú does not keep its password in its config file, so it "
+"was not imported. The connection asks for a password on connect."
+msgstr ""
+"კავშირი „{}“: Ásbrú მის პაროლს კონფიგურაციის ფაილში არ ინახავს, ამიტომ არ "
+"იქნა იმპორტირებული. დაკავშირებისას კავშირი პაროლს მოითხოვს."
