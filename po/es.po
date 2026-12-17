@@ -17866,3 +17866,6 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;conexión;terminal;remoto;kubern
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "El clúster se ha guardado correctamente."
+
+msgid "Terminal Font"
+msgstr "Tipo de letra del terminal"

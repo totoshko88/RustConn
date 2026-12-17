@@ -17637,3 +17637,6 @@ msgstr ""
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Đã lưu cụm thành công."
+
+msgid "Terminal Font"
+msgstr "Phông chữ terminal"

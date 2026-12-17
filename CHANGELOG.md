@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Terminal font is picked from the installed monospaced fonts** - Settings → Terminal → Family was a text field: a misspelt or missing family made the terminal fall back to another font without a word. It is now the stock GTK font button, which opens the font chooser filtered to monospaced families and shows the current family in its own typeface. The saved `font_family` setting is unchanged. (`rustconn/src/dialogs/settings/terminal_tab.rs`, `rustconn/src/dialogs/settings/mod.rs`)
+
 ## [0.28.0] - 2026-12-17
 
 ### Added

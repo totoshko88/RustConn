@@ -17728,3 +17728,6 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;anslutning;terminal;fjärr;kuber
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Klustret har sparats."
+
+msgid "Terminal Font"
+msgstr "Terminalteckensnitt"

@@ -17744,3 +17744,6 @@ msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kuber
 
 #~ msgid "Cluster has been saved successfully."
 #~ msgstr "Кластар паспяхова захаваны."
+
+msgid "Terminal Font"
+msgstr "Шрыфт тэрмінала"
