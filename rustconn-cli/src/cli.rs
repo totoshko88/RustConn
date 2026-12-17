@@ -51,9 +51,13 @@ pub enum Commands {
         #[arg(short, long)]
         protocol: Option<String>,
 
-        /// Filter connections by group name
+        /// Filter connections by group name (the group's own connections;
+        /// add --recursive for its sub-groups' too)
         #[arg(short, long)]
         group: Option<String>,
+        /// With --group, also list the connections of every sub-group
+        #[arg(short, long, requires = "group")]
+        recursive: bool,
 
         /// Filter connections by tag
         #[arg(short, long)]
@@ -143,8 +147,9 @@ pub enum Commands {
         #[arg(long, default_value = "115200")]
         baud_rate: Option<u32>,
 
-        /// Custom icon (emoji/unicode or GTK icon name, e.g. "🏢",
-        /// "starred-symbolic")
+        /// Custom icon: an emoji ("🏢"), an icon theme name
+        /// ("starred-symbolic") or a bundled Font Awesome brand
+        /// ("fa-brands-ubuntu-symbolic", fa-brands-NAME-symbolic)
         #[arg(long)]
         icon: Option<String>,
 
@@ -739,9 +744,13 @@ pub enum Commands {
         #[arg(required_unless_present = "group")]
         name: Option<String>,
         /// Test the connections of this group, chosen as `list --group`
-        /// chooses them (the group's own connections, not its sub-groups')
+        /// chooses them (the group's own connections; add --recursive for
+        /// its sub-groups' too)
         #[arg(short, long, conflicts_with = "name")]
         group: Option<String>,
+        /// With --group, also test the connections of every sub-group
+        #[arg(short, long, requires = "group")]
+        recursive: bool,
 
         /// Connection timeout in seconds
         #[arg(short, long, default_value = "10")]
@@ -813,8 +822,9 @@ pub enum Commands {
         #[arg(long)]
         baud_rate: Option<u32>,
 
-        /// Custom icon (emoji/unicode or GTK icon name, e.g. "🏢",
-        /// "starred-symbolic")
+        /// Custom icon: an emoji ("🏢"), an icon theme name
+        /// ("starred-symbolic") or a bundled Font Awesome brand
+        /// ("fa-brands-ubuntu-symbolic", fa-brands-NAME-symbolic)
         #[arg(long)]
         icon: Option<String>,
 
@@ -1992,8 +2002,9 @@ pub enum GroupCommands {
         #[arg(short, long)]
         description: Option<String>,
 
-        /// Custom icon (emoji/unicode or GTK icon name, e.g. "🏢",
-        /// "starred-symbolic")
+        /// Custom icon: an emoji ("🏢"), an icon theme name
+        /// ("starred-symbolic") or a bundled Font Awesome brand
+        /// ("fa-brands-ubuntu-symbolic", fa-brands-NAME-symbolic)
         #[arg(long)]
         icon: Option<String>,
 
@@ -2065,7 +2076,8 @@ pub enum GroupCommands {
         #[arg(long)]
         description: Option<String>,
 
-        /// Custom icon (emoji or GTK icon name)
+        /// Custom icon: an emoji, an icon theme name or a bundled Font
+        /// Awesome brand (fa-brands-NAME-symbolic); an empty value clears it
         #[arg(long)]
         icon: Option<String>,
 

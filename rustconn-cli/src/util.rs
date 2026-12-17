@@ -332,6 +332,46 @@ pub fn find_or_create_group_id(
     Ok(id)
 }
 
+/// The Font Awesome icons the GUI bundles, one `style\tname\tlabel\tterms`
+/// line each; the GUI registers them as `fa-<style>-<name>-symbolic`
+/// (`rustconn/src/fontawesome.rs`).
+const FONTAWESOME_INDEX: &str = include_str!("../../rustconn/assets/fontawesome/index.tsv");
+
+/// Whether `icon` names one of the bundled Font Awesome icons.
+fn is_bundled_fontawesome(icon: &str) -> bool {
+    FONTAWESOME_INDEX.lines().any(|line| {
+        let mut fields = line.split('\t');
+        matches!(
+            (fields.next(), fields.next()),
+            (Some(style), Some(name)) if icon == format!("fa-{style}-{name}-symbolic")
+        )
+    })
+}
+
+/// Checks an `--icon` value the way the GUI's Icon field does: an emoji, or an
+/// icon name. An empty value is fine (it clears the icon where that applies).
+///
+/// A name in the Font Awesome form (`fa-…`) that is not bundled gets a warning:
+/// the GUI would show no icon, and a typo is otherwise silent. Other icon names
+/// come from the icon theme, which a headless command cannot see.
+///
+/// # Errors
+///
+/// Returns `CliError::Config` when the value is neither an emoji nor a valid
+/// icon name, or is longer than the GUI accepts.
+pub fn check_icon(icon: &str) -> Result<(), CliError> {
+    let icon = icon.trim();
+    rustconn_core::dialog_utils::validate_icon(icon)
+        .map_err(|e| CliError::Config(format!("Invalid icon '{icon}': {e}")))?;
+    if icon.starts_with("fa-") && !is_bundled_fontawesome(icon) {
+        eprintln!(
+            "Warning: '{icon}' is not one of the bundled Font Awesome icons, so the GUI shows \
+             no icon. Their names look like fa-brands-ubuntu-symbolic."
+        );
+    }
+    Ok(())
+}
+
 /// Outputs content through a pager (`less`) if stdout is a terminal and
 /// the content exceeds 40 lines. Falls back to direct printing otherwise.
 ///
@@ -340,6 +380,15 @@ pub fn find_or_create_group_id(
 /// Returns `CliError` if writing to the pager fails.
 pub fn output_with_pager(content: &str) -> Result<(), CliError> {
     use std::io::{IsTerminal, Write};
+
+    // The tables end on their last row without a newline, which left the
+    // shell prompt (or the next line of a script's output) glued to it.
+    let content = if content.is_empty() || content.ends_with('\n') {
+        std::borrow::Cow::Borrowed(content)
+    } else {
+        std::borrow::Cow::Owned(format!("{content}\n"))
+    };
+    let content = content.as_ref();
 
     if !std::io::stdout().is_terminal() || content.lines().count() < 40 {
         print!("{content}");

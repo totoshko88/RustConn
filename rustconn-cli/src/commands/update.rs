@@ -929,6 +929,7 @@ pub(super) fn cmd_update(
     }
 
     if let Some(icon) = params.icon {
+        crate::util::check_icon(icon)?;
         connection.icon = Some(icon.to_string());
     }
 

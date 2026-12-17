@@ -414,6 +414,7 @@ pub(super) fn cmd_import(
     let saved_groups: HashSet<Uuid> = existing_groups.iter().map(|g| g.id).collect();
 
     let mut connections = import_result.connections;
+    let mut credentials = import_result.credentials;
     merge_imported_groups(&mut existing_groups, import_result.groups, &mut connections);
 
     for conn in connections {
@@ -425,6 +426,7 @@ pub(super) fn cmd_import(
             existing_connections.push(conn);
         }
     }
+    let with_passwords = count_with_password(&existing_connections[initial_count..], &credentials);
 
     let new_connections = existing_connections.len() - initial_count;
     let new_groups = existing_groups.len() - initial_group_count;
@@ -437,8 +439,18 @@ pub(super) fn cmd_import(
     if dry_run {
         println!();
         print_saved_groups_receiving(&received, &existing_groups);
+        if with_passwords > 0 {
+            println!("  Saved passwords that would go to the secret backend: {with_passwords}");
+        }
         return Ok(());
     }
+
+    store_imported_passwords(
+        &config_manager,
+        &mut existing_connections[initial_count..],
+        &existing_groups,
+        &mut credentials,
+    )?;
 
     // Merge snippets (native format only)
     let mut new_snippets = 0;
@@ -537,6 +549,114 @@ fn print_saved_groups_receiving(received: &[(Uuid, usize)], groups: &[Connection
             "  A saved group's settings, its jump host included, apply to the connections it received."
         );
     }
+}
+
+/// The saved passwords an import read (Ásbrú-CM, Remote Desktop Manager), by
+/// connection id, as [`rustconn_core::import::ImportResult::credentials`] holds
+/// them.
+type ImportedCredentials = HashMap<Uuid, rustconn_core::models::Credentials>;
+
+/// How many of the `added` connections come with a saved password.
+fn count_with_password(added: &[Connection], credentials: &ImportedCredentials) -> usize {
+    added
+        .iter()
+        .filter(|c| {
+            credentials
+                .get(&c.id)
+                .is_some_and(|cr| cr.password.is_some())
+        })
+        .count()
+}
+
+/// Puts the saved passwords of the `added` connections in the secret backend,
+/// as the GUI's import does, so that the connections can read them from there
+/// (password source Vault). A password that cannot be stored is reported and
+/// its connection asks for one instead: an import must not leave a connection
+/// pointing at a vault entry that does not exist.
+///
+/// Runs before the connections are saved, with the merged `groups`, so the
+/// vault keys are those of the saved connections.
+///
+/// # Errors
+///
+/// Returns [`CliError::Config`] when the settings cannot be loaded and
+/// [`CliError::Secret`] for a configured backend this build does not know.
+#[cfg(feature = "secret-management")]
+fn store_imported_passwords(
+    config_manager: &rustconn_core::config::ConfigManager,
+    added: &mut [Connection],
+    groups: &[ConnectionGroup],
+    credentials: &mut ImportedCredentials,
+) -> Result<(), CliError> {
+    if count_with_password(added, credentials) == 0 {
+        return Ok(());
+    }
+    let settings = config_manager
+        .load_settings()
+        .map_err(|e| CliError::Config(format!("Failed to load settings: {e}")))?;
+    let backend = super::secret::resolve_backend_type(None, &settings)?;
+    let mut stored = 0_usize;
+    for conn in added.iter_mut() {
+        let Some(creds) = credentials.remove(&conn.id) else {
+            continue;
+        };
+        let Some(password) = creds.password else {
+            continue;
+        };
+        let username = creds
+            .username
+            .or_else(|| conn.username.clone())
+            .unwrap_or_default();
+        let (keys, keepass) = super::secret::vault_keys_and_keepass_key(conn, groups, backend);
+        match super::secret::store_connection_credentials_in_backend(
+            &settings, backend, &keys, &keepass, conn, &username, password,
+        ) {
+            Ok(_) => {
+                conn.password_source = rustconn_core::models::PasswordSource::Vault;
+                stored += 1;
+            }
+            Err(e) => {
+                eprintln!(
+                    "Warning: the saved password of '{}' was not stored: {e}. \
+                     The connection asks for a password on connect.",
+                    conn.name
+                );
+                conn.password_source = rustconn_core::models::PasswordSource::Prompt;
+            }
+        }
+    }
+    println!("  Saved passwords stored in the secret backend: {stored}");
+    Ok(())
+}
+
+/// Builds without `secret-management` have no backend to store into: the
+/// connections that came with a saved password ask for one instead, and a
+/// warning says how many.
+#[cfg(not(feature = "secret-management"))]
+fn store_imported_passwords(
+    _config_manager: &rustconn_core::config::ConfigManager,
+    added: &mut [Connection],
+    _groups: &[ConnectionGroup],
+    credentials: &mut ImportedCredentials,
+) -> Result<(), CliError> {
+    let mut left_out = 0_usize;
+    for conn in added.iter_mut() {
+        if credentials
+            .remove(&conn.id)
+            .is_some_and(|cr| cr.password.is_some())
+        {
+            conn.password_source = rustconn_core::models::PasswordSource::Prompt;
+            left_out += 1;
+        }
+    }
+    if left_out > 0 {
+        eprintln!(
+            "Warning: {left_out} saved password(s) were not imported: this build of rustconn-cli \
+             has no secret backend support (the 'secret-management' feature). Those connections \
+             ask for a password on connect."
+        );
+    }
+    Ok(())
 }
 
 /// Adds the imported groups to the saved ones and points the imported
@@ -646,7 +766,7 @@ fn import_connections(
         ImportFormatArg::Ansible => Box::new(AnsibleInventoryImporter::new()),
         ImportFormatArg::SshConfig => Box::new(SshConfigImporter::new()),
         ImportFormatArg::Remmina => Box::new(RemminaImporter::new()),
-        ImportFormatArg::Asbru => Box::new(AsbruImporter::new()),
+        ImportFormatArg::Asbru => Box::new(AsbruImporter::new().with_password_import(true)),
         ImportFormatArg::RoyalTs => Box::new(RoyalTsImporter::new()),
         ImportFormatArg::MobaXterm => Box::new(MobaXtermImporter::with_path(file.to_path_buf())),
         ImportFormatArg::Rdp => Box::new(RdpFileImporter::new()),
@@ -675,7 +795,7 @@ fn cmd_import_auto(config_path: Option<&Path>, dry_run: bool) -> Result<(), CliE
     use rustconn_core::import::{AsbruImporter, ImportSource, RemminaImporter, SshConfigImporter};
 
     let sources: Vec<Box<dyn ImportSource>> = vec![
-        Box::new(AsbruImporter::new()),
+        Box::new(AsbruImporter::new().with_password_import(true)),
         Box::new(RemminaImporter::new()),
         Box::new(SshConfigImporter::new()),
     ];
@@ -706,6 +826,7 @@ fn cmd_import_auto(config_path: Option<&Path>, dry_run: bool) -> Result<(), CliE
     let (mut existing_groups, loaded_groups) = groups_to_edit(&config_manager)?;
 
     let initial_count = existing_connections.len();
+    let mut credentials = ImportedCredentials::new();
     let initial_group_count = existing_groups.len();
     let saved_groups: HashSet<Uuid> = existing_groups.iter().map(|g| g.id).collect();
 
@@ -750,6 +871,7 @@ fn cmd_import_auto(config_path: Option<&Path>, dry_run: bool) -> Result<(), CliE
                 // `cmd_import`), so it marks a connection that an earlier
                 // source supplies as a duplicate, as the import skips it.
                 let mut connections = result.connections;
+                credentials.extend(result.credentials);
                 merge_imported_groups(&mut existing_groups, result.groups, &mut connections);
 
                 for conn in connections {
@@ -782,7 +904,18 @@ fn cmd_import_auto(config_path: Option<&Path>, dry_run: bool) -> Result<(), CliE
     if dry_run {
         println!("\n[dry-run] No changes saved.");
         print_saved_groups_receiving(&received, &existing_groups);
+        let with_passwords =
+            count_with_password(&existing_connections[initial_count..], &credentials);
+        if with_passwords > 0 {
+            println!("  Saved passwords that would go to the secret backend: {with_passwords}");
+        }
     } else {
+        store_imported_passwords(
+            &config_manager,
+            &mut existing_connections[initial_count..],
+            &existing_groups,
+            &mut credentials,
+        )?;
         loaded_connections.save(&config_manager, &existing_connections)?;
         loaded_groups.save(&config_manager, &existing_groups)?;
 

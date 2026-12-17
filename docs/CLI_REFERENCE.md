@@ -128,7 +128,7 @@ Commands supporting `--format`: `list`, `show`, `test`, `report`, `stats`, `grou
 ### list — List connections
 
 ```bash
-rustconn-cli list [-f table|json|csv] [-p protocol] [-g group] [-t tag]
+rustconn-cli list [-f table|json|csv] [-p protocol] [-g group [-r]] [-t tag]
 ```
 
 ```bash
@@ -136,7 +136,8 @@ rustconn-cli list                                    # All connections (table)
 rustconn-cli list --format json                      # JSON output
 rustconn-cli list --format csv                       # CSV output
 rustconn-cli list --protocol ssh                     # Filter by protocol
-rustconn-cli list --group "Production"               # Filter by group name
+rustconn-cli list --group "Production"               # Filter by group name (its own connections)
+rustconn-cli list --group "Production" --recursive   # ... and those of its sub-groups
 rustconn-cli list --tag "web"                        # Filter by tag
 rustconn-cli list --group "Production" --tag "web"   # Combine filters
 ```
@@ -163,7 +164,7 @@ Options:
 | `--auth-method` | — | SSH auth: `password`, `publickey`, `keyboard-interactive`, `agent`, `security-key` |
 | `--device` | — | Serial device path (alias for `--host` with serial protocol) |
 | `--baud-rate` | — | Serial baud rate (default: 115200) |
-| `--icon` | — | Custom icon (emoji or GTK icon name, e.g. `"🏢"`, `"starred-symbolic"`). Stored as given, including an emoji's variation selector U+FE0F, which asks for the colour form (`"☸️"`) |
+| `--icon` | — | Custom icon: an emoji (`"🏢"`), an icon theme name (`"starred-symbolic"`) or one of the Font Awesome brand icons the GUI bundles, `fa-brands-<name>-symbolic` (`"fa-brands-ubuntu-symbolic"`, `"fa-brands-windows-symbolic"`). A value that is neither an emoji nor an icon name is refused, as in the GUI's Icon field; an `fa-…` name that is not bundled is stored with a warning, because the GUI would show no icon. Stored as given, including an emoji's variation selector U+FE0F, which asks for the colour form (`"☸️"`) |
 | `--ssh-agent-socket` | — | Custom SSH agent socket path |
 | `--kdbx-path` | — | KeePass database (`.kdbx`) for this connection's password, instead of its group's or the global one. Sets the password source to `Vault`; with `--password-stdin` the password is stored there. Local-only, never synced |
 | `--jump-host` | — | SSH jump host (connection name or UUID, for SSH/SFTP/RDP/VNC/SPICE) |
@@ -718,7 +719,7 @@ Output is prefixed with `[connection name]`. The exit status is non-zero unless 
 ```bash
 rustconn-cli test "Server" [--timeout 10] [-f table|json|csv]
 rustconn-cli test all [--timeout 10] [-f table|json|csv]
-rustconn-cli test --group "Group" [--timeout 10] [-f table|json|csv]
+rustconn-cli test --group "Group" [--recursive] [--timeout 10] [-f table|json|csv]
 ```
 
 ```bash
@@ -728,9 +729,10 @@ rustconn-cli test all --timeout 5            # Custom timeout (seconds, default:
 rustconn-cli test all --format json          # Structured JSON with pass_rate and latency
 rustconn-cli test "My Server" --format csv   # CSV output
 rustconn-cli test --group "Production"       # Test the connections of one group
+rustconn-cli test -g "Production" -r         # ... and of all its sub-groups, the tree Connect All opens
 ```
 
-`--group` (`-g`) takes the place of the connection name; give one or the other. It selects the connections the way `list --group` does: the first group whose name matches, case-insensitively, and the connections directly in it, not those of its sub-groups. The output, `--timeout`, `--format` and the exit codes are those of `test all`. A group that does not exist, or that has no connections of its own, is an error with exit code `2`, as for an unknown connection.
+`--group` (`-g`) takes the place of the connection name; give one or the other. It selects the connections the way `list --group` does: the first group whose name matches, case-insensitively, and the connections directly in it; with `--recursive` (`-r`) also those of every sub-group below it. The output, `--timeout`, `--format` and the exit codes are those of `test all`. A group that does not exist, or that has no connections to test, is an error with exit code `2`, as for an unknown connection; when the group's connections are all in sub-groups, the message suggests `--recursive`.
 
 What `test` probes depends on the connection:
 
@@ -743,7 +745,7 @@ What `test` probes depends on the connection:
 | Zero Trust, AWS Session Manager | `aws ssm describe-instance-information`, which must report `PingStatus` `Online` |
 | Everything else | TCP connect to host and port |
 
-The jump host probe never sends a password. It runs `ssh` with `BatchMode=yes` and `StrictHostKeyChecking=yes`, as `run-script` treats jump hosts: it logs in with an SSH key or the agent, and refuses a host key that is not in `known_hosts`. A jump host past the nearest one goes through the same `ProxyCommand` or `-J` route `run-script` builds. A failure names the part that failed, `Jump host … unreachable` or `Target … unreachable from jump host …`, with `jump_host_status` and `target_status` in the details. `--timeout` bounds the probe itself, the jump host login included. Choosing a reachable gateway among fallback jump hosts happens before it and can take up to about twice `--timeout` for each fallback that does not answer.
+The jump host probe never sends a password. It runs `ssh` with `BatchMode=yes` and `StrictHostKeyChecking=yes`, as `run-script` treats jump hosts: it logs in with an SSH key or the agent, and refuses a host key that is not in `known_hosts`. A jump host past the nearest one goes through the same `ProxyCommand` or `-J` route `run-script` builds. A failure names the part that failed, `Jump host … unreachable` or `Target … unreachable from jump host …`, with `jump_host_status` and `target_status` in the details. The target counts as reachable once the jump host confirms the forwarded channel, which it does only after it has connected to the target; a server that waits for the client to speak first (RDP, HTTP, WinRM) therefore passes as soon as the jump host reaches it, instead of running into the timeout. `--timeout` bounds the probe itself, the jump host login included. Choosing a reachable gateway among fallback jump hosts happens before it and can take up to about twice `--timeout` for each fallback that does not answer.
 
 A test that cannot run is **skipped**, which is neither a pass nor a failure. That happens for a serial device, a Zero Trust provider other than AWS Session Manager, a Kubernetes connection with no pod, a Web connection that browses through an SSH tunnel or a SOCKS proxy, an SSH connection routed by its own ProxyCommand or ProxyJump option, a jump host route that is not a plain `[user@]host[:port]` list, a jump host that wants a password, a passphrase, a PIN or a host key confirmation, and a missing `ssh`, `kubectl` or `aws`. The reason is printed: `SKIPPED: …` in the table, the `skipped` detail in JSON, the `skip_reason` column in CSV. When a jump host stops the test, `skip_kind` (a `details` key in JSON, the last CSV column) says which: `jump_host_needs_password` (the jump host also accepts a password or keyboard-interactive login, which a non-interactive test cannot give), `jump_host_auth_failed` (it rejected the key and offers nothing else), `jump_host_needs_passphrase` or `jump_host_key_unconfirmed`.
 
@@ -881,7 +883,7 @@ Imported groups are merged into the saved ones, with or without `--auto`. An imp
 
 Before 0.27.0, `rustconn-cli import` skipped an imported group whenever a group with the same name was already saved or imported, wherever it was. The connections of a skipped group then show as ungrouped and its subgroups as top-level groups, and importing the same file again does not repair this: the connections are skipped as duplicates, and the missing groups are added empty. Delete the groups and connections of the old import, then import the file again.
 
-Additional import formats: `rdp` (Microsoft RDP files), `rdm` (Remote Desktop Manager), `virt-viewer` (`.vv` files), `libvirt` (GNOME Boxes / virsh XML), `secure-crt` (SecureCRT `.ini` session directory), `putty` (PuTTY / KiTTY sessions exported from the Windows Registry as `.reg`), `mremoteng` (mRemoteNG `confCons.xml`; a fully encrypted file is refused with an error), `asbru` (an Asbru-CM YAML file). `rustconn-cli import` stores no passwords, even from the files that carry them (a Remote Desktop Manager export with credentials, `.vv` and libvirt files): re-enter them after importing, or import such a file in the GUI, which puts them in the secret backend. Exports never contain a password.
+Additional import formats: `rdp` (Microsoft RDP files), `rdm` (Remote Desktop Manager), `virt-viewer` (`.vv` files), `libvirt` (GNOME Boxes / virsh XML), `secure-crt` (SecureCRT `.ini` session directory), `putty` (PuTTY / KiTTY sessions exported from the Windows Registry as `.reg`), `mremoteng` (mRemoteNG `confCons.xml`; a fully encrypted file is refused with an error), `asbru` (an Asbru-CM YAML file). Saved passwords that a file carries (Ásbrú-CM, whose passwords are decrypted, a Remote Desktop Manager export with credentials, `.vv` and libvirt files) go to the configured secret backend, as in the GUI, and the connections read them from there (password source Vault); the summary says how many were stored, and `--dry-run` how many would be. A password the backend refuses is printed as a warning and its connection asks for one on connect. A build without the `secret-management` feature has no backend to store into: it says how many passwords it left out, and those connections ask for theirs. Exports never contain a password.
 
 MobaXterm import maps SSH, SFTP, RDP, VNC, Telnet, Serial, MOSH and Browser (→ Web) session types. Rsh/Rlogin is imported as Telnet, and FTP as SFTP (RustConn has no FTP client, so check the port — SFTP uses 22 — and credentials before connecting). Session types with no RustConn equivalent (XDMCP, file browser, local shell, AWS S3, WSL) are reported as skipped. A Serial session keeps its baud rate and framing but carries the Windows COM port name verbatim, so retarget it to a `/dev/tty*` path before connecting.
 

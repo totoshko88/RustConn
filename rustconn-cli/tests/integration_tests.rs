@@ -3493,3 +3493,144 @@ fn wol_sends_to_the_given_address() {
     assert!(stdout.contains("127.0.0.1:9"), "{stdout}");
     assert!(stdout.contains("sent successfully"), "{stdout}");
 }
+
+/// `list --group --recursive` takes in the sub-groups' connections; without
+/// it only the group's own. `test --group` on a group whose connections are
+/// all in sub-groups points at `--recursive`, and `--recursive` needs a group.
+#[test]
+fn group_filters_reach_subgroups_with_recursive() {
+    let temp = TempDir::new().expect("temp dir");
+    let dir = temp.path();
+    for args in [
+        &["group", "create", "--name", "Top"][..],
+        &["group", "create", "--name", "Child", "--parent", "Top"][..],
+        &[
+            "add",
+            "--name",
+            "deep",
+            "--host",
+            "deep.example.com",
+            "--group",
+            "Child",
+        ][..],
+    ] {
+        let out = run_cli(args, Some(dir));
+        assert!(out.status.success(), "{args:?}: {}", stderr_str(&out));
+    }
+
+    let own = run_cli(&["list", "--group", "Top", "--format", "csv"], Some(dir));
+    assert!(own.status.success(), "{}", stderr_str(&own));
+    assert!(!stdout_str(&own).contains("deep"), "{}", stdout_str(&own));
+    let all = run_cli(
+        &["list", "--group", "Top", "--recursive", "--format", "csv"],
+        Some(dir),
+    );
+    assert!(all.status.success(), "{}", stderr_str(&all));
+    assert!(stdout_str(&all).contains("deep"), "{}", stdout_str(&all));
+
+    let tested = run_cli(&["test", "--group", "Top"], Some(dir));
+    assert!(!tested.status.success());
+    assert!(
+        stderr_str(&tested).contains("--recursive"),
+        "{}",
+        stderr_str(&tested)
+    );
+
+    let no_group = run_cli(&["list", "--recursive"], Some(dir));
+    assert!(!no_group.status.success(), "--recursive alone is refused");
+}
+
+/// `--icon` is checked the way the GUI's Icon field checks it, and a Font
+/// Awesome name the GUI does not bundle gets a warning instead of a silent
+/// empty icon.
+#[test]
+fn icons_are_checked_like_the_gui_checks_them() {
+    let temp = TempDir::new().expect("temp dir");
+    let dir = temp.path();
+    let add = |name: &str, icon: &str| {
+        run_cli(
+            &[
+                "add",
+                "--name",
+                name,
+                "--host",
+                "icon.example.com",
+                "--icon",
+                icon,
+            ],
+            Some(dir),
+        )
+    };
+
+    let bundled = add("u", "fa-brands-ubuntu-symbolic");
+    assert!(bundled.status.success(), "{}", stderr_str(&bundled));
+    assert!(!stderr_str(&bundled).contains("Warning"));
+
+    let typo = add("t", "fa-brands-ubunto-symbolic");
+    assert!(typo.status.success(), "a warning, not an error");
+    assert!(
+        stderr_str(&typo).contains("not one of the bundled Font Awesome icons"),
+        "{}",
+        stderr_str(&typo)
+    );
+
+    let emoji = run_cli(
+        &["group", "create", "--name", "G", "--icon", "🧪"],
+        Some(dir),
+    );
+    assert!(emoji.status.success(), "{}", stderr_str(&emoji));
+
+    let invalid = run_cli(
+        &["group", "create", "--name", "H", "--icon", "not an icon!"],
+        Some(dir),
+    );
+    assert!(!invalid.status.success());
+    assert!(
+        stderr_str(&invalid).contains("Invalid icon"),
+        "{}",
+        stderr_str(&invalid)
+    );
+    assert!(!stderr_str(&invalid).contains("panicked"));
+}
+
+/// An Ásbrú-CM file's saved password is read by the import. A build without a
+/// secret backend cannot store it, so it says so and the connection asks for
+/// its password, rather than pointing at a vault entry that does not exist.
+#[cfg(not(feature = "secret-management"))]
+#[test]
+fn asbru_passwords_without_a_secret_backend_fall_back_to_prompt() {
+    let temp = TempDir::new().expect("temp dir");
+    let dir = temp.path();
+    let file = dir.join("asbru.yml");
+    std::fs::write(
+        &file,
+        "0f1d2c3b-aaaa-bbbb-cccc-000000000001:\n  _is_group: 0\n  name: \"Encrypted\"\n  \
+         ip: \"10.0.0.5\"\n  user: \"root\"\n  \
+         pass: \"53616c7465645f5f4e61bc00000000003a94b6ce27c57a2a\"\n  method: \"SSH\"\n",
+    )
+    .expect("write asbru file");
+    let path = file.to_string_lossy().into_owned();
+
+    let dry = run_cli(
+        &["import", "--format", "asbru", &path, "--dry-run"],
+        Some(dir),
+    );
+    assert!(dry.status.success(), "{}", stderr_str(&dry));
+    assert!(
+        stdout_str(&dry).contains("Saved passwords that would go to the secret backend: 1"),
+        "{}",
+        stdout_str(&dry)
+    );
+
+    let imported = run_cli(&["import", "--format", "asbru", &path], Some(dir));
+    assert!(imported.status.success(), "{}", stderr_str(&imported));
+    assert!(
+        stderr_str(&imported).contains("1 saved password(s) were not imported"),
+        "{}",
+        stderr_str(&imported)
+    );
+    let shown = run_cli(&["show", "Encrypted", "--format", "json"], Some(dir));
+    assert!(shown.status.success(), "{}", stderr_str(&shown));
+    let json: serde_json::Value = serde_json::from_str(&stdout_str(&shown)).expect("json");
+    assert_eq!(json["password_source"], "Prompt", "{json}");
+}

@@ -407,6 +407,7 @@ fn cmd_group_create(
         group.description = Some(desc.to_string());
     }
     if let Some(ic) = icon {
+        crate::util::check_icon(ic)?;
         group.icon = Some(ic.to_string());
     }
     group.offer_as_jump_host = offer_as_jump_host;
@@ -760,6 +761,7 @@ fn cmd_group_edit(
         updated.push(format!("description = {desc}"));
     }
     if let Some(ic) = icon {
+        crate::util::check_icon(ic)?;
         group.icon = if ic.is_empty() {
             None
         } else {
