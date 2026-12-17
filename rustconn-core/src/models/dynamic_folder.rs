@@ -38,6 +38,85 @@ pub struct DynamicFolderConfig {
     /// Error message from the last failed refresh (cleared on success)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_error: Option<String>,
+
+    /// List the guests of a Proxmox VE host instead of running `script`.
+    ///
+    /// When set, a refresh runs the Proxmox discovery over SSH with the
+    /// folder's credentials and `script` is not used.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proxmox: Option<ProxmoxSource>,
+}
+
+/// The Proxmox VE host a dynamic folder lists the guests of.
+///
+/// The key or password comes from the folder the configuration belongs to,
+/// so it is entered once and reaches both the discovery and every guest.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProxmoxSource {
+    /// Host name or address of a node of the cluster
+    pub host: String,
+
+    /// SSH port of the host
+    #[serde(default = "ProxmoxSource::default_port")]
+    pub port: u16,
+
+    /// SSH user; `pct` and `qm` need `root`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub username: Option<String>,
+}
+
+/// Why a Proxmox VE host or user cannot be used.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum ProxmoxSourceError {
+    /// No host was given.
+    #[error("The Proxmox host is empty")]
+    EmptyHost,
+    /// The field starts with "-", which ssh would read as an option.
+    #[error("The Proxmox {0} must not start with \"-\"")]
+    LeadingDash(&'static str),
+    /// The field holds whitespace or a control character.
+    #[error("The Proxmox {0} must not contain spaces or control characters")]
+    BadCharacter(&'static str),
+}
+
+/// Checks one field that ends up in ssh's destination.
+fn check_login_field(field: &'static str, value: &str) -> Result<(), ProxmoxSourceError> {
+    if value.starts_with('-') {
+        return Err(ProxmoxSourceError::LeadingDash(field));
+    }
+    if value.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return Err(ProxmoxSourceError::BadCharacter(field));
+    }
+    Ok(())
+}
+
+impl ProxmoxSource {
+    /// Checks that the host and the user can only be read as a destination.
+    ///
+    /// The source comes from the folder's config, which can be edited by hand
+    /// or imported, so this runs before every refresh as well as where the
+    /// user types it.
+    ///
+    /// # Errors
+    ///
+    /// Returns which field is wrong: an empty host, or a host or user that
+    /// starts with "-" or holds whitespace or a control character.
+    pub fn validate(&self) -> Result<(), ProxmoxSourceError> {
+        if self.host.is_empty() {
+            return Err(ProxmoxSourceError::EmptyHost);
+        }
+        check_login_field("host", &self.host)?;
+        if let Some(user) = &self.username {
+            check_login_field("user", user)?;
+        }
+        Ok(())
+    }
+
+    /// The SSH port used when none is set.
+    #[must_use]
+    pub const fn default_port() -> u16 {
+        22
+    }
 }
 
 impl DynamicFolderConfig {
@@ -51,6 +130,7 @@ impl DynamicFolderConfig {
             timeout_secs: Self::default_timeout_secs(),
             last_refreshed_at: None,
             last_error: None,
+            proxmox: None,
         }
     }
 
@@ -191,4 +271,40 @@ pub struct DynamicFolderResult {
 
     /// Execution duration
     pub duration: Duration,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ProxmoxSource, ProxmoxSourceError};
+
+    #[test]
+    fn a_proxmox_host_or_user_cannot_pass_for_an_ssh_option() {
+        let source = |host: &str, user: Option<&str>| ProxmoxSource {
+            host: host.to_string(),
+            port: 22,
+            username: user.map(str::to_string),
+        };
+        assert_eq!(source("pve.lan", Some("root")).validate(), Ok(()));
+        assert_eq!(source("192.0.2.10", None).validate(), Ok(()));
+        assert_eq!(
+            source("", Some("root")).validate(),
+            Err(ProxmoxSourceError::EmptyHost)
+        );
+        assert_eq!(
+            source("-oProxyCommand=x", Some("root")).validate(),
+            Err(ProxmoxSourceError::LeadingDash("host"))
+        );
+        assert_eq!(
+            source("pve.lan", Some("-lroot")).validate(),
+            Err(ProxmoxSourceError::LeadingDash("user"))
+        );
+        assert_eq!(
+            source("pve.lan\n-o", Some("root")).validate(),
+            Err(ProxmoxSourceError::BadCharacter("host"))
+        );
+        assert_eq!(
+            source("pve.lan", Some("ro ot")).validate(),
+            Err(ProxmoxSourceError::BadCharacter("user"))
+        );
+    }
 }

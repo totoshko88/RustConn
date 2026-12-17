@@ -1017,7 +1017,18 @@ impl AppState {
             callback(Err(format!("Connection not found: {connection_id}")));
             return;
         };
+        self.spawn_credential_resolution_for(connection, callback);
+    }
 
+    /// Resolves the credentials of a connection that need not be saved, in a
+    /// background thread, like [`Self::spawn_credential_resolution`].
+    ///
+    /// A dynamic folder's refresh passes a stand-in connection placed in the
+    /// folder, to find the password the folder's connections inherit.
+    pub(crate) fn spawn_credential_resolution_for<F>(&self, connection: Connection, callback: F)
+    where
+        F: FnOnce(Result<rustconn_core::sync::CredentialResolutionResult, String>) + 'static,
+    {
         // Capture settings needed for KeePass resolution
         let kdbx_enabled = self.settings.secrets.kdbx_enabled;
         let kdbx_path = self.settings.secrets.kdbx_path.clone();

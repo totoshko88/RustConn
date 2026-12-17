@@ -45,6 +45,11 @@ pub enum DynamicFolderError {
     /// I/O error
     #[error("I/O error: {0}")]
     Io(String),
+
+    /// Listing the guests of a Proxmox VE host failed; the message says why
+    /// and what to do
+    #[error("{0}")]
+    Proxmox(String),
 }
 
 /// Result type for dynamic folder operations
@@ -102,6 +107,26 @@ pub async fn execute_script(config: &DynamicFolderConfig) -> DynamicFolderResult
         warnings,
         duration,
     })
+}
+
+/// Refreshes a dynamic folder from its source: the Proxmox host when one is
+/// set, the script otherwise.
+///
+/// `login` is only used for a Proxmox source; a script brings its own
+/// credentials.
+///
+/// # Errors
+///
+/// Returns an error if the script or the discovery fails, times out, or
+/// produces invalid output.
+pub async fn execute(
+    config: &DynamicFolderConfig,
+    login: &crate::proxmox::SshLogin,
+) -> DynamicFolderResult2 {
+    match config.proxmox {
+        Some(ref source) => crate::proxmox::discover(source, login, config.timeout()).await,
+        None => execute_script(config).await,
+    }
 }
 
 /// Parses JSON output into connection entries with validation warnings.
