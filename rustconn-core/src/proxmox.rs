@@ -13,8 +13,8 @@
 //!   the host cannot reach the address (VLANs, firewalls) but this computer
 //!   can, the connection goes there directly;
 //! - a virtual machine with no address to reach falls back to `qm terminal`,
-//!   its serial console on the host, and one with no serial port either gets a
-//!   connection that says why it cannot be opened;
+//!   its serial console on the host, which logs in by itself; one with no
+//!   serial port either gets a connection that says why it cannot be opened;
 //! - the host itself is a connection too: a shell on the node, and the jump
 //!   host of the virtual machines.
 //!
@@ -28,18 +28,23 @@
 //! listing guests with `pct list` and `qm list` on each node, sees only the
 //! node it runs on; `pvesh` sees the whole cluster in one call.
 //!
-//! Nothing here runs a process: the caller executes [`DISCOVERY_COMMAND`] on
-//! the host and hands the output to [`parse_discovery_output`].
+//! [`discover`] runs [`DISCOVERY_COMMAND`] on the host over SSH; the reading
+//! of its output ([`parse_discovery_output`]) and the building of the entries
+//! ([`discovery_to_entries`]) run no process and are tested on their own.
 
 use std::collections::HashMap;
 use std::net::IpAddr;
+use std::time::{Duration, Instant};
 
+use secrecy::SecretString;
 use serde::Deserialize;
 use thiserror::Error;
 
 use crate::automation::{ELEVATED_RESPONSE_TEMPLATE, ExpectRule};
+use crate::dynamic_folder::DynamicFolderError;
 use crate::models::{
-    AutomationConfig, DynamicConnectionEntry, ProtocolConfig, SshConfig, SshKeySource,
+    AutomationConfig, DynamicConnectionEntry, DynamicFolderResult, ProtocolConfig, ProxmoxSource,
+    SshConfig, SshKeySource,
 };
 
 /// The command run on the Proxmox host to discover its guests.
@@ -686,6 +691,179 @@ pub fn discovery_to_entries(
     std::iter::once(node).chain(guests).collect()
 }
 
+/// The credentials a discovery logs in with, resolved from the folder.
+#[derive(Debug, Default)]
+pub struct SshLogin {
+    /// Private key file
+    pub identity_file: Option<String>,
+    /// Password, handed to ssh through `SSH_ASKPASS`
+    pub password: Option<SecretString>,
+    /// Jump host chain, target-first, comma-separated
+    pub jump_host: Option<String>,
+    /// The ssh-agent socket to use, if not the default one
+    pub agent_socket: Option<String>,
+}
+
+/// A stand-in for the connections of the folder `group_id`.
+///
+/// It is an SSH connection to the Proxmox host placed in the folder, set to
+/// inherit its key and password, as the generated guest connections are. The
+/// usual resolvers then give the credentials the discovery should log in with.
+#[must_use]
+pub fn folder_probe(source: &ProxmoxSource, group_id: uuid::Uuid) -> crate::models::Connection {
+    let mut conn =
+        crate::models::Connection::new_ssh(source.host.clone(), source.host.clone(), source.port);
+    conn.group_id = Some(group_id);
+    conn.username.clone_from(&source.username);
+    conn.password_source = crate::models::PasswordSource::Inherit;
+    if let ProtocolConfig::Ssh(ref mut ssh) = conn.protocol_config {
+        ssh.key_source = SshKeySource::Inherit;
+    }
+    conn
+}
+
+/// The key, agent and jump host the folder's connections inherit, for the
+/// discovery. The password is left out: it comes from the secret backend,
+/// which the caller reads with [`folder_probe`].
+///
+/// A jump host chosen as a saved connection is reached as `user@host:port`;
+/// one that needs its own password is not supported here.
+#[must_use]
+pub fn folder_login(
+    probe: &crate::models::Connection,
+    groups: &[crate::models::ConnectionGroup],
+    connections: &[crate::models::Connection],
+    network: &crate::config::NetworkSettings,
+) -> SshLogin {
+    use crate::connection::ssh_inheritance as inherit;
+
+    let identity_file = inherit::resolve_ssh_key_path(probe, groups)
+        .and_then(|p| crate::resolve_key_path(&p))
+        .map(|p| p.to_string_lossy().into_owned());
+    let jump_host = inherit::resolve_ssh_proxy_jump(probe, groups, network).or_else(|| {
+        let id = inherit::resolve_ssh_jump_host_id(probe, groups, network)?;
+        let jump = connections.iter().find(|c| c.id == id)?;
+        let user = jump
+            .username
+            .as_deref()
+            .map(|u| format!("{u}@"))
+            .unwrap_or_default();
+        Some(format!("{user}{}:{}", jump.host, jump.port))
+    });
+    SshLogin {
+        identity_file,
+        password: None,
+        jump_host,
+        agent_socket: inherit::resolve_ssh_agent_socket(probe, groups),
+    }
+}
+
+/// How long a refresh waits for a VM's SSH port when it tries the VM from this
+/// computer, as the host does for its own probes.
+const DIRECT_PROBE_TIMEOUT_SECS: u32 = 2;
+
+/// Lists the guests of `source` over SSH and turns them into entries.
+///
+/// # Errors
+///
+/// Returns [`DynamicFolderError::Proxmox`] with a message saying what
+/// to do when the host cannot be reached, refuses the login, does not know
+/// `pvesh` or returns something else than its guest list.
+pub async fn discover(
+    source: &ProxmoxSource,
+    login: &SshLogin,
+    timeout: Duration,
+) -> Result<DynamicFolderResult, DynamicFolderError> {
+    let start = Instant::now();
+    source
+        .validate()
+        .map_err(|e| DynamicFolderError::Proxmox(e.to_string()))?;
+    let target = crate::monitoring::ExecTarget {
+        host: source.host.clone(),
+        port: source.port,
+        username: source.username.clone(),
+        identity_file: login.identity_file.clone(),
+        jump_host: login.jump_host.clone(),
+        agent_socket: login.agent_socket.clone(),
+    };
+    let output = crate::monitoring::ssh_exec_once(
+        &target,
+        login.password.as_ref(),
+        DISCOVERY_COMMAND,
+        timeout,
+    )
+    .await
+    .map_err(|e| DynamicFolderError::Proxmox(explain_ssh_failure(&source.host, &e)))?;
+
+    let mut discovery =
+        parse_discovery_output(&output).map_err(|e| DynamicFolderError::Proxmox(e.to_string()))?;
+    // A VM the host could not reach may still be reachable from here; the
+    // probes block, so they run off the async runtime.
+    if discovery
+        .guests
+        .iter()
+        .any(|g| g.address.is_none() && !g.unreached_addresses.is_empty())
+    {
+        discovery = tokio::task::spawn_blocking(move || {
+            reach_directly(&mut discovery, |address| {
+                matches!(
+                    crate::connection::check_port(
+                        &address.to_string(),
+                        22,
+                        DIRECT_PROBE_TIMEOUT_SECS
+                    ),
+                    Ok(crate::connection::PortCheckResult::Open)
+                )
+            });
+            discovery
+        })
+        .await
+        .map_err(|e| DynamicFolderError::Proxmox(e.to_string()))?;
+    }
+    let entries = discovery_to_entries(
+        &discovery,
+        &source.host,
+        source.port,
+        source.username.as_deref(),
+    );
+    Ok(DynamicFolderResult {
+        entries,
+        warnings: discovery.warnings,
+        duration: start.elapsed(),
+    })
+}
+
+/// Turns ssh's error output into a sentence that says what to do.
+///
+/// The raw message is kept at the end, so nothing ssh said is lost.
+#[must_use]
+pub fn explain_ssh_failure(host: &str, error: &str) -> String {
+    let hint = if error.contains("Host key verification failed") {
+        format!(
+            "The host key of {host} is not known yet. Connect to {host} once over SSH and accept its key, then refresh"
+        )
+    } else if error.contains("REMOTE HOST IDENTIFICATION HAS CHANGED") {
+        format!("The host key of {host} has changed. Check the host, then update known_hosts")
+    } else if error.contains("Permission denied") {
+        format!(
+            "{host} refused the login. Set a key or a stored password on this folder, and use an account that may run pct and qm (usually root)"
+        )
+    } else if error.contains("pvesh: command not found") || error.contains("pvesh: not found") {
+        format!("{host} has no pvesh command: it does not look like a Proxmox VE node")
+    } else if error.contains("Could not resolve hostname") {
+        format!("The host name {host} cannot be resolved")
+    } else if error.contains("Connection refused")
+        || error.contains("Connection timed out")
+        || error.contains("No route to host")
+        || error.contains("timed out after")
+    {
+        format!("{host} cannot be reached over SSH")
+    } else {
+        format!("Listing the guests of {host} failed")
+    };
+    format!("{hint} ({})", error.trim())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1005,5 +1183,59 @@ mod tests {
             crate::models::PasswordSource::Inherit,
             "a container logs in with the folder's credentials"
         );
+    }
+
+    #[test]
+    fn ssh_failures_get_a_hint() {
+        let cases = [
+            ("Host key verification failed.", "not known yet"),
+            (
+                "root@pve: Permission denied (publickey,password).",
+                "refused the login",
+            ),
+            ("bash: line 1: pvesh: command not found", "no pvesh command"),
+            (
+                "ssh: Could not resolve hostname pve: nodename nor servname",
+                "cannot be resolved",
+            ),
+            (
+                "ssh: connect to host pve port 22: Connection refused",
+                "cannot be reached",
+            ),
+            ("something else", "Listing the guests of pve failed"),
+        ];
+        for (error, hint) in cases {
+            let msg = explain_ssh_failure("pve", error);
+            assert!(msg.contains(hint), "{msg}");
+            assert!(msg.contains(error.trim()), "{msg}");
+        }
+    }
+
+    #[test]
+    fn the_probe_inherits_the_folder_key_and_jump_host() {
+        let mut folder = crate::models::ConnectionGroup::new("pve".into());
+        let key = tempfile::NamedTempFile::new().unwrap();
+        folder.ssh_key_path = Some(key.path().to_path_buf());
+        let mut bastion = crate::models::Connection::new_ssh("b".into(), "bastion".into(), 2200);
+        bastion.username = Some("ops".into());
+        folder.ssh_jump_host_id = Some(bastion.id);
+        let source = ProxmoxSource {
+            host: "pve.lan".into(),
+            port: 22,
+            username: Some("root".into()),
+        };
+        let probe = folder_probe(&source, folder.id);
+        assert_eq!(
+            probe.password_source,
+            crate::models::PasswordSource::Inherit
+        );
+        let login = folder_login(
+            &probe,
+            &[folder],
+            &[bastion],
+            &crate::config::NetworkSettings::default(),
+        );
+        assert_eq!(login.identity_file.as_deref(), key.path().to_str());
+        assert_eq!(login.jump_host.as_deref(), Some("ops@bastion:2200"));
     }
 }

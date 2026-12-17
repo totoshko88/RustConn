@@ -281,11 +281,13 @@ impl MainWindow {
             let toast_for_task = toast_clone.clone();
             let group_name = item.name();
 
-            // Run the script asynchronously
-            crate::utils::spawn_blocking_with_callback(
+            let proxmox_source = config.proxmox.clone();
+            // Run the script, or the Proxmox discovery, off the GTK thread
+            let start_refresh = move |login: rustconn_core::proxmox::SshLogin| {
+                        crate::utils::spawn_blocking_with_callback(
                 move || {
                     crate::async_utils::with_runtime(|rt| {
-                        rt.block_on(rustconn_core::dynamic_folder::execute_script(&config))
+                        rt.block_on(rustconn_core::dynamic_folder::execute(&config, &login))
                     })
                 },
                 move |result| {
@@ -478,6 +480,33 @@ impl MainWindow {
                     }
                 },
             );
+            };
+
+            let Some(source) = proxmox_source else {
+                start_refresh(rustconn_core::proxmox::SshLogin::default());
+                return;
+            };
+            // A Proxmox folder logs in with the credentials its connections
+            // inherit: the key, agent and jump host from the group chain now,
+            // the folder's saved password from the secret backend.
+            let Ok(state_ref) = state_clone.try_borrow() else {
+                return;
+            };
+            let probe = rustconn_core::proxmox::folder_probe(&source, group_id);
+            let mut login = rustconn_core::proxmox::folder_login(
+                &probe,
+                &state_ref.list_groups_owned(),
+                &state_ref.list_connections_owned(),
+                &state_ref.settings().network,
+            );
+            state_ref.spawn_credential_resolution_for(probe, move |result| {
+                if let Ok(rustconn_core::sync::CredentialResolutionResult::Resolved(creds)) = result
+                {
+                    use secrecy::ExposeSecret;
+                    login.password = creds.password.filter(|p| !p.expose_secret().is_empty());
+                }
+                start_refresh(login);
+            });
         });
         window.add_action(&refresh_dynamic_action);
 

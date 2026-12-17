@@ -1243,8 +1243,8 @@ Dynamic folders generate connections by executing a user-defined script.
 |------------|-------------|
 | `dynamic-folder list` | List groups with dynamic folder configuration (`--format`) |
 | `dynamic-folder show <name>` | Show configuration and generated connections |
-| `dynamic-folder refresh <name>` | Execute the script and update connections |
-| `dynamic-folder set <name>` | Create or update dynamic folder (`--script`, `--workdir`, `--timeout`, `--refresh-interval`) |
+| `dynamic-folder refresh <name>` | Execute the script (or list the Proxmox guests) and update connections |
+| `dynamic-folder set <name>` | Create or update dynamic folder (`--script`, `--workdir`, `--timeout`, `--refresh-interval`), or make it list the VMs and containers of a Proxmox VE host (`--proxmox-host`, `--proxmox-port`, `--proxmox-user`; the folder's key or password logs in) |
 | `dynamic-folder remove <name>` | Remove dynamic folder and its generated connections |
 
 ```bash
@@ -1253,6 +1253,7 @@ rustconn-cli dynamic-folder list --format json
 rustconn-cli dynamic-folder show "AWS Servers"
 rustconn-cli dynamic-folder set "AWS Servers" --script 'aws ec2 describe-instances ...' --timeout 60
 rustconn-cli dynamic-folder set "K8s Nodes" --script 'kubectl get nodes -o json | jq ...' --refresh-interval 300
+rustconn-cli dynamic-folder set "Proxmox" --proxmox-host pve.example.lan
 rustconn-cli dynamic-folder refresh "AWS Servers"
 rustconn-cli dynamic-folder remove "AWS Servers"
 ```

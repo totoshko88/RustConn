@@ -31,13 +31,23 @@ pub(super) fn cmd_dynamic_folder(
         DynamicFolderCommands::Set {
             name,
             script,
+            proxmox_host,
+            proxmox_port,
+            proxmox_user,
             workdir,
             timeout,
             refresh_interval,
         } => cmd_dynamic_folder_set(
             config_path,
             &name,
-            &script,
+            &FolderSource {
+                script: script.unwrap_or_default(),
+                proxmox: proxmox_host.map(|host| rustconn_core::models::ProxmoxSource {
+                    host,
+                    port: proxmox_port,
+                    username: Some(proxmox_user),
+                }),
+            },
             workdir.as_deref(),
             timeout,
             refresh_interval,
@@ -112,6 +122,7 @@ fn cmd_dynamic_folder_list(
                         "id": g.id.to_string(),
                         "name": g.name,
                         "script": df.script,
+                        "proxmox": df.proxmox,
                         "working_directory": df.working_directory,
                         "timeout_secs": df.timeout_secs,
                         "refresh_interval_secs": df.refresh_interval_secs,
@@ -169,7 +180,13 @@ fn cmd_dynamic_folder_show(config_path: Option<&Path>, name: &str) -> Result<(),
 
     println!("Group:             {}", group.name);
     println!("ID:                {}", group.id);
-    println!("Script:            {}", df.script);
+    if let Some(ref pve) = df.proxmox {
+        // The login name is left out: this output may end up in logs, and
+        // the folder's Dynamic tab shows it.
+        println!("Proxmox Host:      {}:{}", pve.host, pve.port);
+    } else {
+        println!("Script:            {}", df.script);
+    }
     if let Some(ref dir) = df.working_directory {
         println!("Working Directory: {}", dir.display());
     }
@@ -191,10 +208,13 @@ fn cmd_dynamic_folder_show(config_path: Option<&Path>, name: &str) -> Result<(),
     }
 
     // Show generated connections
+    // A refresh may put connections in sub-folders (a script's `group`
+    // paths, a Proxmox cluster's nodes), so the whole subtree is listed.
+    let subtree = dynamic_folder::descendant_group_ids(group.id, &conn_manager.list_groups_owned());
     let connections: Vec<_> = conn_manager
         .list_connections()
         .into_iter()
-        .filter(|c| c.group_id == Some(group.id) && c.is_dynamic)
+        .filter(|c| c.is_dynamic && c.group_id.is_some_and(|g| subtree.contains(&g)))
         .collect();
 
     if connections.is_empty() {
@@ -231,9 +251,14 @@ fn cmd_dynamic_folder_refresh(config_path: Option<&Path>, name: &str) -> Result<
 
     println!("Refreshing dynamic folder '{group_name}'...");
 
-    // Execute the script
+    // Run the script, or list the guests of the folder's Proxmox host with
+    // the folder's credentials.
+    let login = match config.proxmox {
+        Some(ref source) => proxmox_login(&config_manager, &conn_manager, source, group_id),
+        None => rustconn_core::proxmox::SshLogin::default(),
+    };
     let result = rt
-        .block_on(dynamic_folder::execute_script(&config))
+        .block_on(dynamic_folder::execute(&config, &login))
         .map_err(|e| CliError::DynamicFolder(e.to_string()))?;
 
     // Print warnings
@@ -368,10 +393,16 @@ fn load_connection_manager(config_manager: &ConfigManager) -> Result<ConnectionM
         .map_err(|e| CliError::DynamicFolder(format!("Failed to load connections: {e}")))
 }
 
+/// Where a dynamic folder's connections come from.
+struct FolderSource {
+    script: String,
+    proxmox: Option<rustconn_core::models::ProxmoxSource>,
+}
+
 fn cmd_dynamic_folder_set(
     config_path: Option<&Path>,
     name: &str,
-    script: &str,
+    source: &FolderSource,
     workdir: Option<&str>,
     timeout: u64,
     refresh_interval: u64,
@@ -385,7 +416,13 @@ fn cmd_dynamic_folder_set(
     let group_id = group.id;
     let group_name = group.name.clone();
 
-    let mut config = rustconn_core::DynamicFolderConfig::new(script.to_string());
+    if let Some(pve) = &source.proxmox {
+        pve.validate()
+            .map_err(|e| CliError::DynamicFolder(e.to_string()))?;
+    }
+
+    let mut config = rustconn_core::DynamicFolderConfig::new(source.script.clone());
+    config.proxmox.clone_from(&source.proxmox);
     if let Some(dir) = workdir {
         config.working_directory = Some(std::path::PathBuf::from(dir));
     }
@@ -427,16 +464,27 @@ fn cmd_dynamic_folder_remove(config_path: Option<&Path>, name: &str) -> Result<(
     let group_id = group.id;
     let group_name = group.name.clone();
 
-    // Remove dynamic connections
+    // Remove dynamic connections across the folder's subtree, then the
+    // sub-folders a refresh created and that are now empty. A folder the user
+    // made by hand is kept.
+    let subtree = dynamic_folder::descendant_group_ids(group_id, &conn_manager.list_groups_owned());
     let dynamic_conns: Vec<uuid::Uuid> = conn_manager
         .list_connections()
         .into_iter()
-        .filter(|c| c.group_id == Some(group_id) && c.is_dynamic)
+        .filter(|c| c.is_dynamic && c.group_id.is_some_and(|g| subtree.contains(&g)))
         .map(|c| c.id)
         .collect();
 
     for conn_id in dynamic_conns {
         let _ = conn_manager.delete_connection(conn_id);
+    }
+    let empty_subgroups = dynamic_folder::empty_dynamic_subgroup_ids(
+        group_id,
+        &conn_manager.list_groups_owned(),
+        &conn_manager.list_connections_owned(),
+    );
+    for subgroup_id in empty_subgroups {
+        let _ = conn_manager.delete_group(subgroup_id);
     }
 
     // Clear dynamic folder config
@@ -480,4 +528,46 @@ fn find_group_by_name(
             "Multiple groups match '{name}'. Use the group UUID instead."
         ))),
     }
+}
+
+/// The credentials a Proxmox folder's refresh logs in with: the key, agent and
+/// jump host the folder's connections inherit, and the folder's saved password.
+fn proxmox_login(
+    config_manager: &ConfigManager,
+    conn_manager: &ConnectionManager,
+    source: &rustconn_core::models::ProxmoxSource,
+    group_id: uuid::Uuid,
+) -> rustconn_core::proxmox::SshLogin {
+    use secrecy::ExposeSecret;
+
+    let settings = config_manager.load_settings().unwrap_or_default();
+    let groups = conn_manager.list_groups_owned();
+    let connections = conn_manager.list_connections_owned();
+    let probe = rustconn_core::proxmox::folder_probe(source, group_id);
+    let mut login =
+        rustconn_core::proxmox::folder_login(&probe, &groups, &connections, &settings.network);
+
+    let database = super::run_script::database_override(&probe, &groups);
+    let secrets = super::run_script::secrets_for_database(&settings.secrets, database.as_deref());
+    let manager = std::sync::Arc::new(rustconn_core::secret::SecretManager::build_from_settings(
+        &secrets,
+    ));
+    let resolver = rustconn_core::secret::CredentialResolver::new(manager, secrets);
+    let lookup = async {
+        tokio::time::timeout(
+            std::time::Duration::from_secs(30),
+            resolver.resolve_with_hierarchy(&probe, &groups),
+        )
+        .await
+    };
+    match tokio::runtime::Handle::current().block_on(lookup) {
+        Ok(Ok(credentials)) => {
+            login.password = credentials
+                .and_then(|c| c.password)
+                .filter(|p| !p.expose_secret().is_empty());
+        }
+        Ok(Err(error)) => eprintln!("  Warning: could not read the folder's password: {error}"),
+        Err(_) => eprintln!("  Warning: could not read the folder's password: timed out"),
+    }
+    login
 }
