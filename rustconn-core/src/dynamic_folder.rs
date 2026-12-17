@@ -238,6 +238,88 @@ pub fn entry_to_connection(entry: &DynamicConnectionEntry, group_id: Uuid) -> Co
     conn
 }
 
+/// Whether `value` is nothing but one `${name}` variable reference: a default
+/// an entry offers, which the user may replace with a value of their own.
+fn is_variable_reference(value: &str) -> bool {
+    value
+        .trim()
+        .strip_prefix("${")
+        .and_then(|rest| rest.strip_suffix('}'))
+        .is_some_and(|name| {
+            !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+        })
+}
+
+/// Keeps the credentials the user set on the connections a refresh replaces.
+///
+/// A refresh deletes the folder's connections and creates them again from the
+/// entries, under the same ids (see [`stable_connection_id`]). For each
+/// planned connection whose id is among `existing`, every credential its entry
+/// leaves unset is taken from the existing connection: the username (when the
+/// entry names none, or only a variable such as `${vm_user}` that the user
+/// replaced with a name), the password source (unless the entry inherits the
+/// folder's credentials), the domain, the SSH key and authentication (when the
+/// entry leaves the key source at its default) and the connection's own
+/// variables (those the entry does not set). What the entry sets still wins.
+///
+/// Nothing is carried over when the planned connection no longer points where
+/// the old one did (another host, port or protocol): a script, or a host that
+/// answers for the folder, could otherwise send the saved credentials to a
+/// machine they were not set for by returning a known id with a new host.
+///
+/// The password itself is in the vault under a key made from the folder path,
+/// the name and the protocol, so it stays found as long as those do.
+pub fn keep_user_credentials(
+    plan: &mut DynamicRefreshPlan,
+    entries: &[DynamicConnectionEntry],
+    existing: &[Connection],
+) {
+    use crate::models::{ProtocolConfig, SshKeySource};
+
+    debug_assert_eq!(plan.connections.len(), entries.len());
+    for (planned, entry) in plan.connections.iter_mut().zip(entries) {
+        let Some(old) = existing.iter().find(|c| c.id == planned.id) else {
+            continue;
+        };
+        if old.host != planned.host || old.port != planned.port || old.protocol != planned.protocol
+        {
+            continue;
+        }
+        let entry_user = entry.username.as_deref();
+        if entry_user.is_none_or(is_variable_reference)
+            && old
+                .username
+                .as_deref()
+                .is_some_and(|user| !user.trim().is_empty())
+        {
+            planned.username.clone_from(&old.username);
+        }
+        if !entry.inherit_credentials {
+            planned.password_source = old.password_source.clone();
+        }
+        if planned.domain.is_none() {
+            planned.domain.clone_from(&old.domain);
+        }
+        if let (ProtocolConfig::Ssh(new), ProtocolConfig::Ssh(old_ssh)) =
+            (&mut planned.protocol_config, &old.protocol_config)
+            && new.key_source == SshKeySource::Default
+        {
+            new.auth_method = old_ssh.auth_method.clone();
+            new.key_source = old_ssh.key_source.clone();
+            new.key_path.clone_from(&old_ssh.key_path);
+            new.agent_key_fingerprint
+                .clone_from(&old_ssh.agent_key_fingerprint);
+            new.identities_only = old_ssh.identities_only;
+        }
+        for (name, variable) in &old.local_variables {
+            planned
+                .local_variables
+                .entry(name.clone())
+                .or_insert_with(|| variable.clone());
+        }
+    }
+}
+
 /// Points each SSH connection whose entry names a `jump_host` at the connection
 /// of the entry with that name. `connections` is parallel to `entries`.
 fn resolve_jump_hosts(entries: &[DynamicConnectionEntry], connections: &mut [Connection]) {
@@ -1033,6 +1115,137 @@ mod tests {
         };
         assert_eq!(id(before), id(after));
         assert_ne!(id(before), id(plain), "a stable id is its own key");
+    }
+
+    #[test]
+    fn a_refresh_keeps_the_credentials_the_entry_leaves_unset() {
+        use crate::models::{PasswordSource, ProtocolConfig, SshKeySource};
+        use crate::variables::Variable;
+
+        let base = Uuid::new_v4();
+        let json = r#"[
+            {"name":"vm","host":"10.0.0.5","stable_id":"vm-1","username":"${vm_user}"},
+            {"name":"ct","host":"pve","username":"root","inherit_credentials":true},
+            {"name":"new","host":"h"}
+        ]"#;
+        let (entries, _) = parse_entries(json).unwrap();
+        let mut first = plan_dynamic_refresh(base, &entries);
+
+        // What the user set in the editor after the first refresh.
+        let vm = &mut first.connections[0];
+        vm.password_source = PasswordSource::Vault;
+        vm.local_variables
+            .insert("vm_user".into(), Variable::new("vm_user", "admin"));
+        if let ProtocolConfig::Ssh(ssh) = &mut vm.protocol_config {
+            ssh.key_source = SshKeySource::File {
+                path: "/keys/vm".into(),
+            };
+        }
+        let ct = &mut first.connections[1];
+        ct.password_source = PasswordSource::Prompt;
+        ct.username = Some("admin".into());
+
+        let mut second = plan_dynamic_refresh(base, &entries);
+        keep_user_credentials(&mut second, &entries, &first.connections);
+
+        let vm = &second.connections[0];
+        assert_eq!(
+            vm.username.as_deref(),
+            Some("${vm_user}"),
+            "the entry's username wins"
+        );
+        assert_eq!(vm.password_source, PasswordSource::Vault);
+        assert_eq!(vm.local_variables["vm_user"].value, "admin");
+        let ProtocolConfig::Ssh(ssh) = &vm.protocol_config else {
+            panic!("expected SSH");
+        };
+        assert!(matches!(ssh.key_source, SshKeySource::File { .. }));
+
+        let ct = &second.connections[1];
+        assert_eq!(ct.username.as_deref(), Some("root"), "set by the entry");
+        assert_eq!(
+            ct.password_source,
+            PasswordSource::Inherit,
+            "the entry inherits the folder's credentials"
+        );
+
+        let new = &second.connections[2];
+        assert_eq!(
+            new.password_source,
+            PasswordSource::default(),
+            "nothing to keep"
+        );
+    }
+
+    #[test]
+    fn credentials_do_not_follow_an_entry_to_another_host() {
+        use crate::models::PasswordSource;
+
+        let base = Uuid::new_v4();
+        let before = r#"[{"name":"vm","host":"10.0.0.5","stable_id":"vm-1"},
+                          {"name":"web","host":"10.0.0.6","port":22}]"#;
+        let (entries, _) = parse_entries(before).unwrap();
+        let mut first = plan_dynamic_refresh(base, &entries);
+        for c in &mut first.connections {
+            c.password_source = PasswordSource::Vault;
+            c.username = Some("admin".into());
+        }
+
+        // The same stable id and the same name now point elsewhere.
+        let after = r#"[{"name":"vm","host":"203.0.113.9","stable_id":"vm-1"},
+                         {"name":"web","host":"10.0.0.6","port":2222}]"#;
+        let (entries, _) = parse_entries(after).unwrap();
+        let mut second = plan_dynamic_refresh(base, &entries);
+        assert_eq!(second.connections[0].id, first.connections[0].id);
+        assert_eq!(second.connections[1].id, first.connections[1].id);
+        keep_user_credentials(&mut second, &entries, &first.connections);
+        for c in &second.connections {
+            assert_eq!(c.password_source, PasswordSource::default(), "{}", c.name);
+            assert_eq!(c.username, None, "{}", c.name);
+        }
+
+        // Back at the old host, they are kept again.
+        let (entries, _) = parse_entries(before).unwrap();
+        let mut third = plan_dynamic_refresh(base, &entries);
+        keep_user_credentials(&mut third, &entries, &first.connections);
+        assert!(
+            third
+                .connections
+                .iter()
+                .all(|c| c.password_source == PasswordSource::Vault)
+        );
+    }
+
+    #[test]
+    fn a_name_typed_over_a_variable_username_survives_a_refresh() {
+        let base = Uuid::new_v4();
+        let json = r#"[
+            {"name":"vm","host":"10.0.0.5","stable_id":"vm-1","username":"${vm_user}"},
+            {"name":"other","host":"10.0.0.6","stable_id":"vm-2","username":"${vm_user}"}
+        ]"#;
+        let (entries, _) = parse_entries(json).unwrap();
+        let mut first = plan_dynamic_refresh(base, &entries);
+        first.connections[0].username = Some("root".into());
+        first.connections[1].username = Some("  ".into());
+
+        let mut second = plan_dynamic_refresh(base, &entries);
+        keep_user_credentials(&mut second, &entries, &first.connections);
+        assert_eq!(second.connections[0].username.as_deref(), Some("root"));
+        assert_eq!(
+            second.connections[1].username.as_deref(),
+            Some("${vm_user}"),
+            "a blank username is not a name"
+        );
+    }
+
+    #[test]
+    fn only_a_lone_variable_is_a_username_default() {
+        assert!(is_variable_reference("${vm_user}"));
+        assert!(is_variable_reference(" ${a1} "));
+        assert!(!is_variable_reference("root"));
+        assert!(!is_variable_reference("${a}-admin"));
+        assert!(!is_variable_reference("${}"));
+        assert!(!is_variable_reference("${a b}"));
     }
 
     #[test]

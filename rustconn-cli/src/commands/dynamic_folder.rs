@@ -270,20 +270,22 @@ fn cmd_dynamic_folder_refresh(config_path: Option<&Path>, name: &str) -> Result<
     // entries may have been placed in sub-groups by a previous refresh, not
     // only directly under the base group.
     let subtree = dynamic_folder::descendant_group_ids(group_id, &conn_manager.list_groups_owned());
-    let old_dynamic: Vec<uuid::Uuid> = conn_manager
+    let old_dynamic: Vec<rustconn_core::models::Connection> = conn_manager
         .list_connections()
         .into_iter()
         .filter(|c| c.is_dynamic && c.group_id.is_some_and(|g| subtree.contains(&g)))
-        .map(|c| c.id)
+        .cloned()
         .collect();
 
-    for conn_id in old_dynamic {
-        let _ = conn_manager.delete_connection(conn_id);
+    for conn in &old_dynamic {
+        let _ = conn_manager.delete_connection(conn.id);
     }
 
     // Materialise the refresh: create any sub-groups the entries' `group` paths
-    // ask for (idempotent — stable ids, skip existing), then the connections.
-    let plan = dynamic_folder::plan_dynamic_refresh(group_id, &result.entries);
+    // ask for (idempotent — stable ids, skip existing), then the connections,
+    // with the credentials the user set on the ones they replace.
+    let mut plan = dynamic_folder::plan_dynamic_refresh(group_id, &result.entries);
+    dynamic_folder::keep_user_credentials(&mut plan, &result.entries, &old_dynamic);
     let existing_group_ids: std::collections::HashSet<uuid::Uuid> =
         conn_manager.list_groups().iter().map(|g| g.id).collect();
     for subgroup in plan.subgroups {
