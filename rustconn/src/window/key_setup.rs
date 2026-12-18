@@ -682,14 +682,21 @@ fn on_prepared(
                 .with_delete(),
         );
     };
-    let launch = build_key_setup_launch(
+    let Some(launch) = build_key_setup_launch(
         &connection,
         &c.ctx.state,
         &groups,
         password,
         prepared.declares_proxy,
         rustconn_core::ssh_tunnel::HopHostKeys::UserConfig,
-    );
+    ) else {
+        return fail_with(
+            c,
+            &FailureView::message(i18n(
+                "The host or user name starts with a dash, so it was not used",
+            )),
+        );
+    };
     c.failure_context.set(FailureContext {
         password_sent: launch.password_sent,
         password_gated_off: launch.password_gated_off,

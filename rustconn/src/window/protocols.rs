@@ -108,17 +108,7 @@ pub(super) fn resolve_globals_with_ask(
     let mut vars = match state_ref.get_connection(connection_id) {
         Some(conn) => {
             let mut vars = connection_globals(&state_ref, conn);
-            // The connection's own variables (its **Data** tab) shadow a
-            // same-named global, as the tab promises for every connection
-            // field. Before, only Expect responses and the startup command saw
-            // them, and a `${var}` in the host or username resolved to nothing.
-            // An `@ask:` directive is left to its answer below.
-            vars.extend(
-                conn.local_variables
-                    .values()
-                    .filter(|v| rustconn_core::AskSpec::parse(&v.value).is_none())
-                    .map(|v| Variable::new(&v.name, &v.value)),
-            );
+            overlay_local_variables(&mut vars, conn);
             vars
         }
         None => crate::state::resolve_global_variables_for(
@@ -128,6 +118,25 @@ pub(super) fn resolve_globals_with_ask(
     };
     vars.extend(state_ref.ask_answers(connection_id).iter().cloned());
     vars
+}
+
+/// Adds the connection's own variables (its **Data** tab) to `vars`, after the
+/// globals, so a local shadows a same-named global as the tab promises for
+/// every connection field. Before, only Expect responses and the startup
+/// command saw them, and a `${var}` in the host or username resolved to
+/// nothing.
+///
+/// Two kinds are left out: an `@ask:` directive, which its interactive answer
+/// supplies, and a secret with no value, whose real value lives in the vault
+/// and would otherwise shadow a global of the same name with an empty string.
+pub(super) fn overlay_local_variables(vars: &mut Vec<Variable>, conn: &rustconn_core::Connection) {
+    vars.extend(
+        conn.local_variables
+            .values()
+            .filter(|v| rustconn_core::AskSpec::parse(&v.value).is_none())
+            .filter(|v| !(v.is_secret && v.value.is_empty()))
+            .map(|v| Variable::new(&v.name, &v.value)),
+    );
 }
 
 /// The strings a connection substitutes at connect time that
@@ -4937,5 +4946,50 @@ mod flatpak_spawn_tests {
     fn nul_error_has_its_own_user_message() {
         let message = ZeroTrustLaunchError::from(ShellQuoteError::Nul).user_message();
         assert!(message.contains("NUL"), "{message}");
+    }
+}
+
+#[cfg(test)]
+mod overlay_local_variables_tests {
+    use rustconn_core::variables::Variable;
+
+    use super::{overlay_local_variables, substitute_variables};
+
+    fn connection_with(locals: Vec<Variable>) -> rustconn_core::Connection {
+        let mut conn = rustconn_core::Connection::new_ssh("c".into(), "h".into(), 22);
+        for v in locals {
+            conn.local_variables.insert(v.name.clone(), v);
+        }
+        conn
+    }
+
+    #[test]
+    fn a_local_variable_shadows_a_global_of_the_same_name() {
+        let mut vars = vec![Variable::new("u", "global"), Variable::new("g", "only")];
+        overlay_local_variables(
+            &mut vars,
+            &connection_with(vec![Variable::new("u", "local")]),
+        );
+        assert_eq!(substitute_variables("${u}-${g}", &vars), "local-only");
+    }
+
+    #[test]
+    fn an_ask_directive_is_left_to_its_answer() {
+        let mut vars = vec![Variable::new("u", "global")];
+        overlay_local_variables(
+            &mut vars,
+            &connection_with(vec![Variable::new("u", "@ask:User")]),
+        );
+        assert_eq!(substitute_variables("${u}", &vars), "global");
+    }
+
+    #[test]
+    fn a_secret_without_a_value_does_not_shadow_the_global() {
+        let mut vars = vec![Variable::new("p", "global")];
+        overlay_local_variables(
+            &mut vars,
+            &connection_with(vec![Variable::new_secret("p", "")]),
+        );
+        assert_eq!(substitute_variables("${p}", &vars), "global");
     }
 }

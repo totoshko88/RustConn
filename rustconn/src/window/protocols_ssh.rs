@@ -269,6 +269,30 @@ pub(super) fn tunnel_identity_file(
 /// Extracted from `start_ssh_connection` and `reconnect_ssh_in_place`, which
 /// previously carried ~150 near-identical lines each — a fix to one path could
 /// silently miss the other.
+/// Resolves the `${...}` references of an SSH connection's host and username.
+///
+/// A username that resolves to nothing, such as a variable that is not set,
+/// becomes `None`: `@host` is not a destination ssh accepts, so ssh's own
+/// default user applies instead. Returns `None` when the resolved host or
+/// username starts with `-`: the destination is one argv element, so ssh
+/// would read it as an option (`-oProxyCommand=...`), and a variable can
+/// carry such a value from an imported connection.
+fn resolve_ssh_target(
+    host: &str,
+    username: Option<&str>,
+    variables: &[rustconn_core::variables::Variable],
+) -> Option<(String, Option<String>)> {
+    let host = substitute_variables(host, variables);
+    let username = username
+        .map(|u| substitute_variables(u, variables))
+        .filter(|u| !u.trim().is_empty());
+    let dashed = |s: &str| s.trim_start().starts_with('-');
+    if dashed(&host) || username.as_deref().is_some_and(dashed) {
+        return None;
+    }
+    Some((host, username))
+}
+
 /// The host and user `ssh -G` is asked about: the connection's, with its
 /// `${...}` references resolved like the launch resolves them. Raw, a
 /// `${var}` user is not a valid login name, `ssh -G` fails, and a failed check
@@ -922,17 +946,10 @@ pub(super) fn build_key_setup_launch(
     password: Option<SecretString>,
     declares_proxy: Option<bool>,
     hop_host_keys: rustconn_core::ssh_tunnel::HopHostKeys,
-) -> KeySetupLaunch {
+) -> Option<KeySetupLaunch> {
     let global_variables = super::protocols::resolve_globals_with_ask(state, conn.id);
-    let host = substitute_variables(&conn.host, &global_variables);
-    let username = conn
-        .username
-        .as_ref()
-        .map(|u| substitute_variables(u, &global_variables))
-        // A username made only of a variable that is not set resolves to
-        // nothing; `@host` is not a destination ssh accepts, so leave the
-        // user to ssh's own default instead.
-        .filter(|u| !u.trim().is_empty());
+    let (host, username) =
+        resolve_ssh_target(&conn.host, conn.username.as_deref(), &global_variables)?;
 
     let (identity, extra_args, _use_waypipe, _jump_host_chain, jump_host_passwords, allowed) =
         build_ssh_command_args(
@@ -945,7 +962,7 @@ pub(super) fn build_key_setup_launch(
             hop_host_keys,
         );
 
-    assemble_key_setup_launch(
+    Some(assemble_key_setup_launch(
         KeySetupParts {
             host,
             port: conn.port,
@@ -956,7 +973,7 @@ pub(super) fn build_key_setup_launch(
         },
         password,
         allowed,
-    )
+    ))
 }
 
 /// What [`build_ssh_command_args`] and the variable substitution produced.
@@ -1366,6 +1383,16 @@ fn start_ssh_connection_internal(
     // overlaid with this connection's interactive `@ask:` answers.
     let global_variables = super::protocols::resolve_globals_with_ask(state, connection_id);
 
+    // Apply variable substitution to host and username (e.g., ${VAR_NAME} -> actual value)
+    let Some((host, username)) =
+        resolve_ssh_target(&conn.host, conn.username.as_deref(), &global_variables)
+    else {
+        crate::toast::show_error_toast_on_active_window(&crate::i18n::i18n(
+            "The host or user name starts with a dash, so it was not used",
+        ));
+        return None;
+    };
+
     // Resolve automation config with group inheritance
     let resolved_automation = resolve_automation_for_connection(state, conn);
 
@@ -1441,17 +1468,6 @@ fn start_ssh_connection_internal(
         .and_then(|s| super::protocols::resolve_first_hop_id(&s, conn))
         .is_some()
         || ssh_inheritance::resolve_ssh_proxy_jump(conn, &groups, &network).is_some();
-
-    // Apply variable substitution to host and username (e.g., ${VAR_NAME} -> actual value)
-    let host = substitute_variables(&conn.host, &global_variables);
-    let username = conn
-        .username
-        .as_ref()
-        .map(|u| substitute_variables(u, &global_variables))
-        // A username made only of a variable that is not set resolves to
-        // nothing; `@host` is not a destination ssh accepts, so leave the
-        // user to ssh's own default instead.
-        .filter(|u| !u.trim().is_empty());
 
     // Retrieve the target credential resolved from the vault earlier. The
     // initial connect caches it just before this, so this is a cache hit; the
@@ -1865,15 +1881,14 @@ fn reconnect_ssh_after_unlock(
     // does not re-prompt).
     let global_variables = super::protocols::resolve_globals_with_ask(state, connection_id);
 
-    let host = substitute_variables(&conn.host, &global_variables);
-    let username = conn
-        .username
-        .as_ref()
-        .map(|u| substitute_variables(u, &global_variables))
-        // A username made only of a variable that is not set resolves to
-        // nothing; `@host` is not a destination ssh accepts, so leave the
-        // user to ssh's own default instead.
-        .filter(|u| !u.trim().is_empty());
+    let Some((host, username)) =
+        resolve_ssh_target(&conn.host, conn.username.as_deref(), &global_variables)
+    else {
+        crate::toast::show_error_toast_on_active_window(&crate::i18n::i18n(
+            "The host or user name starts with a dash, so it was not used",
+        ));
+        return;
+    };
 
     // Collect groups for SSH inheritance resolution
     let groups: Vec<rustconn_core::ConnectionGroup> = state
@@ -2369,5 +2384,42 @@ mod tests {
         assert_eq!(tunnel_identity_file(&missing, &[]), None);
         let rdp = rustconn_core::Connection::new_rdp("rdp".into(), "win".into(), 3389);
         assert_eq!(tunnel_identity_file(&rdp, &[]), None);
+    }
+
+    fn vars() -> Vec<rustconn_core::variables::Variable> {
+        use rustconn_core::variables::Variable;
+        vec![
+            Variable::new("u", "alice"),
+            Variable::new("h", "example.org"),
+            Variable::new("empty", ""),
+            Variable::new("opt", "-oProxyCommand=x"),
+        ]
+    }
+
+    #[test]
+    fn ssh_target_resolves_host_and_username() {
+        assert_eq!(
+            resolve_ssh_target("${h}", Some("${u}"), &vars()),
+            Some(("example.org".to_string(), Some("alice".to_string())))
+        );
+    }
+
+    #[test]
+    fn ssh_target_empty_username_becomes_none() {
+        assert_eq!(
+            resolve_ssh_target("h", Some("${empty}"), &vars()),
+            Some(("h".to_string(), None))
+        );
+        assert_eq!(
+            resolve_ssh_target("h", Some("  "), &vars()),
+            Some(("h".to_string(), None))
+        );
+    }
+
+    #[test]
+    fn ssh_target_starting_with_a_dash_is_refused() {
+        assert_eq!(resolve_ssh_target("${opt}", None, &vars()), None);
+        assert_eq!(resolve_ssh_target("h", Some("${opt}"), &vars()), None);
+        assert_eq!(resolve_ssh_target("-oProxyCommand=x", None, &[]), None);
     }
 }

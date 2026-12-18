@@ -1568,7 +1568,9 @@ fn build_hosts(
             winrm_transport(&state, &connection, password)
         } else {
             let groups = state.borrow().list_groups_owned();
-            let launch_info = build_key_setup_launch(
+            // `None` when the host or user name resolves to something ssh would
+            // read as an option; the row is then not started.
+            build_key_setup_launch(
                 &connection,
                 &state,
                 &groups,
@@ -1577,8 +1579,8 @@ fn build_hosts(
                 // Nobody watches a run: a bastion in a generated ProxyCommand
                 // must already be known, never accepted on first sight.
                 rustconn_core::ssh_tunnel::HopHostKeys::KnownOnly,
-            );
-            Some(ScriptTransport::Ssh {
+            )
+            .map(|launch_info| ScriptTransport::Ssh {
                 target: launch_info.target,
                 credentials: launch_info.credentials,
             })
