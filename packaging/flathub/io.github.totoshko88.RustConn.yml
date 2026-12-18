@@ -302,8 +302,8 @@ modules:
       - -DWITH_RDTK=OFF
     sources:
       - type: archive
-        url: https://pub.freerdp.com/releases/freerdp-3.34.2.tar.xz
-        sha256: 85fbae2b728b7cde64c284e1d12750df3c5bd09c7afb2856c1ce24710bf2cafd
+        url: https://pub.freerdp.com/releases/freerdp-3.35.0.tar.xz
+        sha256: 67fcd6a45d752fccfecdf098089ada262b448fd3bcede7da9d38219cf3f72313
         x-checker-data:
           type: anitya
           project-id: 10442
@@ -381,7 +381,7 @@ modules:
         # chicken-and-egg problem and any placeholder would be a fake pin.
         # The immutable commit is added once the tag exists — by hand or by the
         # Flathub bot — in the Flathub repository, not here.
-        tag: v0.28.0
+        tag: v0.28.1
         x-checker-data:
           type: git
           tag-pattern: ^v([\d.]+)$
