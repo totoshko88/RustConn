@@ -674,6 +674,52 @@ mod unix {
             ));
         }
 
+        /// Runs `script` as a helper that has already exited, as `after_exit` sees it.
+        #[cfg(target_os = "linux")]
+        fn failure_of(script: &str) -> PrivBindError {
+            let mut child = Command::new("sh")
+                .args(["-c", script])
+                .stderr(std::process::Stdio::piped())
+                .spawn()
+                .unwrap();
+            let status = child.wait().unwrap();
+            helper_failure(&mut child, status)
+        }
+
+        #[cfg(target_os = "linux")]
+        #[test]
+        fn helper_stderr_maps_to_a_failure_or_a_bare_exit() {
+            // (script, expected first line; None = nothing usable on stderr)
+            let cases: [(&str, Option<&str>); 4] = [
+                ("exit 3", None),
+                ("echo >&2; echo '  ' >&2; exit 3", None),
+                (
+                    "echo >&2; echo '  no socket  ' >&2; echo later >&2; exit 3",
+                    Some("no socket"),
+                ),
+                ("echo boom >&2; exit 3", Some("boom")),
+            ];
+            for (script, expected) in cases {
+                match (failure_of(script), expected) {
+                    (PrivBindError::HelperFailed(line), Some(want)) => assert_eq!(line, want),
+                    (PrivBindError::HelperExited(_), None) => {}
+                    (other, _) => panic!("{script:?}: unexpected {other:?}"),
+                }
+            }
+        }
+
+        #[cfg(target_os = "linux")]
+        #[test]
+        fn helper_stderr_is_read_up_to_4096_bytes() {
+            // One 5000-byte line: only the first 4096 bytes are read.
+            let PrivBindError::HelperFailed(line) =
+                failure_of("head -c 5000 /dev/zero | tr '\\0' x >&2; exit 3")
+            else {
+                panic!("expected HelperFailed");
+            };
+            assert_eq!(line.len(), 4096);
+        }
+
         #[cfg(target_os = "linux")]
         #[test]
         fn a_failing_helper_reports_its_first_error_line() {

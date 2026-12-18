@@ -773,6 +773,25 @@ impl SpinRowBuilder {
     }
 }
 
+/// Makes a `GtkFlowBox` a layout container only.
+///
+/// Its children are columns, groups or buttons, not items to pick, but
+/// GtkFlowBox styles each child as one: a grey background under the pointer and
+/// a focus stop of its own. Hover
+/// is to be decoration of something that reacts (GNOME HIG), and these children
+/// do not, so the `layout-only` class (`assets/style.css`) drops the highlight
+/// and the children leave the focus chain to the widgets inside them.
+///
+/// Call it after the children are inserted.
+pub fn make_flow_box_layout_only(flow_box: &gtk4::FlowBox) {
+    flow_box.add_css_class("layout-only");
+    let mut child = flow_box.first_child();
+    while let Some(widget) = child {
+        widget.set_focusable(false);
+        child = widget.next_sibling();
+    }
+}
+
 /// Makes a `StringList`-backed [`DropDown`] type-to-search actually work.
 ///
 /// `DropDown::set_enable_search(true)` shows a search entry, but it filters on

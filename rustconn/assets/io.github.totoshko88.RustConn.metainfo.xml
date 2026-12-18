@@ -60,40 +60,40 @@
     <!-- Light style -->
     <screenshot type="default">
       <caption>RDP, WinRM and a local shell side by side in split view</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.0/rustconn/assets/screenshots/split_view_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.1/rustconn/assets/screenshots/split_view_light.png</image>
     </screenshot>
     <screenshot>
       <caption>Welcome page with features, shortcuts and import formats</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.0/rustconn/assets/screenshots/welcome_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.1/rustconn/assets/screenshots/welcome_light.png</image>
     </screenshot>
     <screenshot>
       <caption>Tab Overview of twenty open sessions</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.0/rustconn/assets/screenshots/tab_overview_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.1/rustconn/assets/screenshots/tab_overview_light.png</image>
     </screenshot>
     <screenshot>
       <caption>Connection Wizard listing every supported protocol</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.0/rustconn/assets/screenshots/connection_wizard_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.1/rustconn/assets/screenshots/connection_wizard_light.png</image>
     </screenshot>
     <screenshot>
       <caption>Connection editor with network mode and fallback jump hosts</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.0/rustconn/assets/screenshots/connection_editor_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.1/rustconn/assets/screenshots/connection_editor_light.png</image>
     </screenshot>
     <screenshot>
       <caption>Sidebar search filtered by protocol</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.0/rustconn/assets/screenshots/filters_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.1/rustconn/assets/screenshots/filters_light.png</image>
     </screenshot>
     <!-- Dark style -->
     <screenshot environment="gnome:dark">
       <caption>Split view in the dark style</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.0/rustconn/assets/screenshots/split_view_dark.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.1/rustconn/assets/screenshots/split_view_dark.png</image>
     </screenshot>
     <screenshot environment="gnome:dark">
       <caption>Tab Overview in the dark style</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.0/rustconn/assets/screenshots/tab_overview_dark.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.1/rustconn/assets/screenshots/tab_overview_dark.png</image>
     </screenshot>
     <screenshot environment="gnome:dark">
       <caption>Interface preferences in the dark style</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.0/rustconn/assets/screenshots/settings_dark.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.1/rustconn/assets/screenshots/settings_dark.png</image>
     </screenshot>
   </screenshots>
   <url type="homepage">https://github.com/totoshko88/RustConn</url>
@@ -117,6 +117,49 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.28.1" date="2026-12-18">
+      <url>https://github.com/totoshko88/RustConn/releases/tag/v0.28.1</url>
+      <description>
+        <p>Version 0.28.1 - Ásbrú-CM password import, Ctrl+D to close ended tabs, Welcome page and Settings polish, and VNC and SSH tunnel fixes:</p>
+        <ul>
+          <li>Ásbrú-CM import brings the saved passwords along into the secret backend (contributed by giuliolibrando).</li>
+          <li>Settings shows which app Open SFTP starts in a new SFTP Client row (contributed by giuliolibrando).</li>
+          <li>rustconn-cli list --group and test --group take --recursive to cover sub-groups too.</li>
+          <li>rustconn-cli import stores the passwords an imported file carries, as the GUI import does.</li>
+          <li>Ctrl+D closes the tab of an ended or failed session, while a running session still gets the key (reported by KFERMercer).</li>
+          <li>The Flatpak ships picocom 2024-07, and all Flatpak manifests now match.</li>
+          <li>The Flatpak bundles FreeRDP 3.35.0.</li>
+          <li>The sidebar reloads faster when there are no Smart Folders.</li>
+          <li>Terminal zoom works with Cmd on macOS, and Ctrl+* resets the zoom (contributed by giuliolibrando).</li>
+          <li>The sidebar notes badge is a document icon instead of a pencil (reported by giuliolibrando).</li>
+          <li>Shift+Insert pastes the clipboard in the terminal with the safe-paste confirmation (contributed by giuliolibrando).</li>
+          <li>rustconn-cli checks the --icon value like the GUI's Icon field.</li>
+          <li>The strings new in this release are translated in every language.</li>
+          <li>The terminal font is picked from the installed monospaced fonts (contributed by giuliolibrando).</li>
+          <li>Quitting RustConn no longer starts an RDP reconnect.</li>
+          <li>A failed VNC or RDP tab gets the offline mark, and an ended tab out of sight is highlighted.</li>
+          <li>Escape closes the Execute Snippet picker.</li>
+          <li>Connections imported from Ásbrú-CM no longer all show the notes badge (contributed by giuliolibrando).</li>
+          <li>The Welcome page buttons no longer stack on top of the lists on Ubuntu 24.04 (contributed by giuliolibrando).</li>
+          <li>The Welcome page Keyboard Shortcuts list shows the keys (contributed by giuliolibrando).</li>
+          <li>The connection editor has no duplicate close button, and the Network Mode choice fits (contributed by giuliolibrando).</li>
+          <li>VNC repaints the whole screen after a resize, so UltraVNC no longer stays blank (contributed by asgitcode-tech).</li>
+          <li>Open SFTP on Linux starts the system's default SFTP app or a known client (contributed by giuliolibrando).</li>
+          <li>Testing a connection through a jump host works for RDP, HTTP and WinRM targets.</li>
+          <li>A jump host whose host key is not accepted yet is reported as such.</li>
+          <li>rustconn-cli tables end with a newline.</li>
+          <li>The Global Jump Host setting looks like the other choices in Settings (contributed by giuliolibrando).</li>
+          <li>The Welcome page columns no longer light up under the pointer (contributed by giuliolibrando).</li>
+          <li>The New Connection cards line up, and the page fits narrow windows (contributed by giuliolibrando).</li>
+          <li>The embedded RDP and VNC clients no longer look like an error in Core Clients (contributed by giuliolibrando).</li>
+          <li>A Web connection tunnelled through a password SSH host works on its first open.</li>
+          <li>VNC through an SSH tunnel no longer trips TigerVNC's "Too many security failures".</li>
+          <li>A VNC session through an SSH tunnel no longer logs an unencrypted-connection warning.</li>
+          <li>New blowfish dependency for the Ásbrú-CM password import.</li>
+          <li>Patch and minor dependency updates, among them zbus 6.7.0, zip 9.10.0 and lzma-rust2 0.26.1.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.28.0" date="2026-12-17">
       <url>https://github.com/totoshko88/RustConn/releases/tag/v0.28.0</url>
       <description>

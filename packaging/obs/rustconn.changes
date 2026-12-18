@@ -1,4 +1,93 @@
 -------------------------------------------------------------------
+Fri Dec 18 2026 Anton Isaiev <totoshko88@gmail.com> - 0.28.1
+- Version bump to 0.28.1
+- Added: Ásbrú-CM import brings the saved passwords along, decrypted,
+  into the secret backend; on macOS the Ásbrú config is also looked up
+  in ~/.config/asbru and ~/.config/pac (PR #560, @giuliolibrando)
+- Added: an SFTP Client row in Settings, Connection, Core Clients shows
+  which app Open SFTP starts, or says to install FileZilla (PR #574,
+  @giuliolibrando)
+- Added: rustconn-cli list --group and test --group take --recursive
+  (-r) to cover the connections of every sub-group too
+- Added: rustconn-cli import stores the passwords an imported file
+  carries in the secret backend, as the GUI import does, and the summary
+  and --dry-run count them
+- Added: Ctrl+D closes the tab of an ended or failed session, the way Q
+  on the Session disconnected banner does, in tabs, split panes,
+  detached and cluster windows; a running session still gets the key,
+  and a Ctrl+D held while the shell exits does not close the tab (issue
+  #584, @KFERMercer)
+- Changed: the Flatpak ships picocom 2024-07 (was 3.1); the Flatpak
+  manifests in packaging/flatpak now match the Flathub manifest
+- Changed: the Flatpak bundles FreeRDP 3.35.0 (was 3.34.2)
+- Changed: the sidebar reloads faster when there are no Smart Folders
+- Changed: terminal zoom works with Cmd on macOS as well as Ctrl, and
+  Ctrl+* resets the zoom like Ctrl+0 (PR #569, @giuliolibrando)
+- Changed: the sidebar notes badge is a document icon instead of a
+  pencil (issue #572, @giuliolibrando)
+- Changed: Shift+Insert pastes the clipboard in the terminal through the
+  safe-paste confirmation, and Ctrl+Shift+C and Ctrl+Shift+V act on a
+  focused text field instead of the terminal behind it (PR #567,
+  @giuliolibrando)
+- Changed: rustconn-cli --icon is checked like the GUI's Icon field, and
+  a Font Awesome name the GUI does not bundle gets a warning
+- Changed: the strings new in this release are translated in every
+  catalogue, machine-written outside Ukrainian
+- Changed: the terminal font is picked with the GTK font button from the
+  installed monospaced fonts instead of typed (PR #581, @giuliolibrando)
+- Fixed: no RDP auto-reconnect or FreeRDP fallback, and no
+  disconnected-tab handling for RDP and VNC sessions, while RustConn
+  quits
+- Fixed: a VNC or RDP tab whose connection failed gets the red offline
+  mark, and a session that ends in a tab out of sight sets the tab's
+  attention state
+- Fixed: Escape closes the Execute Snippet picker (issue #537)
+- Fixed: connections imported from Ásbrú-CM no longer all show the notes
+  badge; Ásbrú's generated first description line is dropped (PR #571,
+  @giuliolibrando)
+- Fixed: the Welcome page buttons no longer stack on top of the lists
+  below with GTK 4.14 on Ubuntu 24.04 (PR #575, @giuliolibrando)
+- Fixed: the Welcome page Keyboard Shortcuts list shows the keys (PR
+  #577, @giuliolibrando)
+- Fixed: the connection editor has no duplicate close button, and the
+  Network Mode choice reads Inherit instead of a cut-off label (PR #578,
+  @giuliolibrando)
+- Fixed: VNC requests the whole screen again after a resize or a
+  Fit-window request the server ignores, at most every half second, so
+  UltraVNC no longer stays blank (PR #566, @asgitcode-tech)
+- Fixed: Open SFTP on Linux starts the system's default SFTP app, falls
+  back to FileZilla, Dolphin, Nautilus, Caja, Nemo or Thunar, and says
+  so when none is available (PR #573, @giuliolibrando)
+- Fixed: testing a connection through a jump host no longer fails for
+  RDP, HTTP and WinRM targets
+- Fixed: a jump host whose host key is not accepted yet is reported as
+  such instead of as needing an interactive login
+- Fixed: rustconn-cli tables end with a newline
+- Fixed: Settings, Connection, Global Jump Host is a combo row like the
+  other choices (PR #583, @giuliolibrando)
+- Fixed: the Welcome page columns no longer light up under the pointer
+  (PR #579, @giuliolibrando)
+- Fixed: the New Connection cards line up in rows, and the page fits
+  narrow windows (PR #580, @giuliolibrando)
+- Fixed: the embedded RDP and VNC clients show a green check in Core
+  Clients instead of an accent dot that read as an error (PR #582,
+  @giuliolibrando)
+- Fixed: a Web connection tunnelled through a password SSH host no
+  longer fails on its first open; the saved password is looked up for
+  the SOCKS tunnel
+- Fixed: VNC through an SSH tunnel no longer trips TigerVNC's Too many
+  security failures, because the tunnel is checked without connecting
+  through it
+- Fixed: no VNC connection is unencrypted warning for a VNC session that
+  runs through an SSH tunnel
+- Dependencies: blowfish 0.10, new, for the Ásbrú-CM password import
+- Dependencies: patch and minor updates: block-buffer 0.12.3, cc
+  1.15.0, field-offset 0.3.7, kurbo 0.13.2, muda 0.22.3, toml_edit
+  0.25.22, zbus and zbus_macros 6.7.0, zip 9.10.0 and lzma-rust2
+  0.25.0 → 0.26.1, one copy shared with zip; zocket 0.2.1 is new in
+  the tree; the Flatpak copy of cargo-sources.json is regenerated
+
+-------------------------------------------------------------------
 Thu Dec 17 2026 Anton Isaiev <totoshko88@gmail.com> - 0.28.0
 
 - Version bump to 0.28.0

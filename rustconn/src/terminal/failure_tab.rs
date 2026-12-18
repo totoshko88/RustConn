@@ -87,6 +87,9 @@ impl TerminalNotebook {
         content.set_hexpand(true);
         content.set_vexpand(true);
         content.append(&failure_page(failure, &self.tab_view));
+        // Nothing runs in a failure tab: Ctrl+D closes it, as an ended
+        // session's tab.
+        self.attach_failure_tab_ctrl_d(&content);
 
         let tab_container = TabPageContainer::single(&content);
         let page = self.tab_view.append(tab_container.widget());

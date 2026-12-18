@@ -21,6 +21,7 @@ pub(super) fn cmd_list(
     format: OutputFormat,
     protocol: Option<&str>,
     group: Option<&str>,
+    recursive: bool,
     tag: Option<&str>,
 ) -> Result<(), CliError> {
     let config_manager = create_config_manager(config_path)?;
@@ -33,10 +34,11 @@ pub(super) fn cmd_list(
         .load_groups()
         .map_err(|e| CliError::Config(format!("Failed to load groups: {e}")))?;
 
-    // Find group ID if group filter is specified
-    let group_id: Option<uuid::Uuid> = group
+    // The groups the filter selects, if a group filter is specified
+    let group_ids: Option<Vec<uuid::Uuid>> = group
         .map(|group_filter| {
             find_group_id(&groups, group_filter)
+                .map(|id| selected_group_ids(id, &groups, recursive))
                 .ok_or_else(|| CliError::Group(format!("Group not found: {group_filter}")))
         })
         .transpose()?;
@@ -53,8 +55,8 @@ pub(super) fn cmd_list(
             }
 
             // Filter by group
-            if let Some(gid) = group_id
-                && c.group_id != Some(gid)
+            if let Some(ids) = &group_ids
+                && !c.group_id.is_some_and(|gid| ids.contains(&gid))
             {
                 return false;
             }
@@ -81,15 +83,29 @@ pub(super) fn cmd_list(
 }
 
 /// The group `--group NAME` selects: the first whose name matches
-/// case-insensitively. Its connections are those whose `group_id` is this id;
-/// a sub-group's connections are not included. `test --group` selects the same
-/// way.
+/// case-insensitively. Its connections are those whose `group_id` is this id,
+/// and with `--recursive` those of its sub-groups too (see
+/// [`selected_group_ids`]). `test --group` selects the same way.
 pub(super) fn find_group_id(groups: &[ConnectionGroup], name: &str) -> Option<uuid::Uuid> {
     let group_lower = name.to_lowercase();
     groups
         .iter()
         .find(|g| g.name.to_lowercase() == group_lower)
         .map(|g| g.id)
+}
+
+/// The groups whose connections `--group` selects: `id` alone, or with
+/// `recursive` `id` and every group below it, the tree "Connect All" opens.
+pub(super) fn selected_group_ids(
+    id: uuid::Uuid,
+    groups: &[ConnectionGroup],
+    recursive: bool,
+) -> Vec<uuid::Uuid> {
+    if recursive {
+        rustconn_core::collect_descendant_group_ids(id, groups)
+    } else {
+        vec![id]
+    }
 }
 
 /// Print connections as a formatted table

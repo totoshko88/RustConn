@@ -699,6 +699,13 @@ fn start_quick_rdp(
     let sidebar_for_state = sidebar.clone();
     let connection_id = Uuid::nil();
     embedded_widget.connect_state_changed(move |rdp_state| match rdp_state {
+        // The quit ended the session: leave the tab and the sidebar row alone.
+        crate::embedded_rdp::RdpConnectionState::Disconnected
+        | crate::embedded_rdp::RdpConnectionState::Error
+            if crate::shutdown::ignores_session_ends() =>
+        {
+            notebook_for_state.stop_recording(session_id);
+        }
         crate::embedded_rdp::RdpConnectionState::Disconnected => {
             notebook_for_state.stop_recording(session_id);
             notebook_for_state.mark_tab_disconnected(session_id);
@@ -711,7 +718,12 @@ fn start_quick_rdp(
         crate::embedded_rdp::RdpConnectionState::Connected => {
             notebook_for_state.mark_tab_connected(session_id);
         }
-        _ => {}
+        // A quick connection keeps its tab when it fails: mark it, as an
+        // ended one is.
+        crate::embedded_rdp::RdpConnectionState::Error => {
+            notebook_for_state.mark_tab_disconnected(session_id);
+        }
+        crate::embedded_rdp::RdpConnectionState::Connecting => {}
     });
 
     // Connect reconnect callback
@@ -723,9 +735,10 @@ fn start_quick_rdp(
     });
 
     // Start connection
-    if let Err(e) = embedded_widget.connect(&embedded_config) {
+    let connect_failed = embedded_widget.connect(&embedded_config).is_err_and(|e| {
         tracing::error!("RDP connection failed for '{}': {}", params.host, e);
-    }
+        true
+    });
 
     notebook.add_embedded_rdp_tab(
         session_id,
@@ -733,6 +746,10 @@ fn start_quick_rdp(
         &format!("Quick: {}", params.host),
         embedded_widget,
     );
+    if connect_failed {
+        // The tab stays: mark it failed, as every ended session is.
+        notebook.mark_tab_disconnected(session_id);
+    }
 
     // Show notebook for RDP session
     split_view.widget().set_visible(false);
@@ -764,7 +781,14 @@ fn start_quick_vnc(
         let sidebar_for_state = sidebar.clone();
         let connection_id = Uuid::nil();
         vnc_widget.connect_state_changed(move |vnc_state| {
-            if vnc_state == crate::session::SessionState::Disconnected {
+            // The quit ended the session: leave the tab and the sidebar row alone.
+            if matches!(
+                vnc_state,
+                crate::session::SessionState::Disconnected | crate::session::SessionState::Error(_)
+            ) && crate::shutdown::ignores_session_ends()
+            {
+                notebook_for_state.stop_recording(session_id);
+            } else if vnc_state == crate::session::SessionState::Disconnected {
                 notebook_for_state.stop_recording(session_id);
                 notebook_for_state.mark_tab_disconnected(session_id);
                 sidebar_for_state.decrement_session_count(
@@ -774,6 +798,10 @@ fn start_quick_vnc(
                 );
             } else if vnc_state == crate::session::SessionState::Connected {
                 notebook_for_state.mark_tab_connected(session_id);
+            } else if matches!(vnc_state, crate::session::SessionState::Error(_)) {
+                // A quick connection keeps its tab when it fails: mark it, as
+                // an ended one is.
+                notebook_for_state.mark_tab_disconnected(session_id);
             }
         });
 
@@ -795,8 +823,11 @@ fn start_quick_vnc(
             params.port,
             pw_exposed.as_ref().map(|z| z.as_str()),
             &vnc_config,
+            rustconn_core::vnc_client::VncTransport::Direct,
         ) {
             tracing::error!("Failed to connect VNC session '{}': {}", params.host, e);
+            // The tab stays: mark it failed, as every ended session is.
+            notebook.mark_tab_disconnected(session_id);
         }
     }
 

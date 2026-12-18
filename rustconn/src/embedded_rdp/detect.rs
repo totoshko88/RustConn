@@ -896,9 +896,21 @@ mod tests {
     /// remembered as a missing client (see `host_has_listed_client`).
     #[test]
     fn binary_detection_tells_a_miss_from_no_answer() {
+        // The script is read by `/bin/sh`, never executed: exec of a file this
+        // process just wrote can fail with ETXTBSY (Text file busy) when another
+        // test forks while the file is open for writing.
         let exit = |body: &str| {
-            let (_dir, binary) = executable_script(body);
-            command_exit_with_timeout(&binary, &[], "test-probe", Duration::from_secs(5), None)
+            let dir = tempfile::tempdir().expect("create temporary directory");
+            let script = dir.path().join("probe.sh");
+            std::fs::write(&script, format!("{body}\n")).expect("write probe script");
+            let script = script.to_string_lossy().into_owned();
+            command_exit_with_timeout(
+                "/bin/sh",
+                &[&script],
+                "test-probe",
+                Duration::from_secs(5),
+                None,
+            )
         };
         assert_eq!(exit("exit 0"), Some(true));
         assert_eq!(exit("exit 1"), Some(false), "the host says no");

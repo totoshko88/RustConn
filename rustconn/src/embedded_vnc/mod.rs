@@ -448,6 +448,7 @@ impl EmbeddedVncWidget {
         // Enable MPTCP if the user toggled it — the client will attempt to
         // create an MPTCP socket and fall back to regular TCP transparently.
         vnc_config.mptcp = config.mptcp;
+        vnc_config.transport = config.transport;
 
         // Honor the user's preferred encoding — the one performance knob the
         // embedded client can negotiate — by moving it to the front of the

@@ -71,6 +71,8 @@ fn _install_hint_markers() {
     i18n("VNC Client");
     i18n("SPICE Client");
     i18n("WinRM Client");
+    i18n("SFTP Client");
+    i18n("Install FileZilla to open SFTP in a file-transfer app");
     i18n("Required for AWS SSM sessions");
 }
 
@@ -109,6 +111,7 @@ pub fn create_clients_page() -> adw::PreferencesPage {
     let spice_row = create_loading_row("SPICE Client");
     let waypipe_row = create_loading_row("Waypipe");
     let winrm_row = create_loading_row("WinRM Client");
+    let sftp_row = create_loading_row("SFTP Client");
 
     core_group.add(&ssh_row);
     core_group.add(&rdp_row);
@@ -116,6 +119,7 @@ pub fn create_clients_page() -> adw::PreferencesPage {
     core_group.add(&spice_row);
     core_group.add(&waypipe_row);
     core_group.add(&winrm_row);
+    core_group.add(&sftp_row);
 
     page.add(&core_group);
 
@@ -221,6 +225,7 @@ pub fn create_clients_page() -> adw::PreferencesPage {
         &spice_row,
         &waypipe_row,
         &winrm_row,
+        &sftp_row,
     ] {
         slots.push((core_group.clone(), row.clone()));
     }
@@ -258,8 +263,8 @@ pub fn create_clients_page() -> adw::PreferencesPage {
     page
 }
 
-/// Rows in the Core Clients group: SSH, RDP, VNC, SPICE, Waypipe, WinRM.
-const CORE_CLIENT_ROWS: usize = 6;
+/// Rows in the Core Clients group: SSH, RDP, VNC, SPICE, Waypipe, WinRM, SFTP.
+const CORE_CLIENT_ROWS: usize = 7;
 
 /// Swaps every tracked row for a "Checking…" placeholder.
 fn reset_to_loading(slots: &Rc<RefCell<Vec<(adw::PreferencesGroup, adw::ActionRow)>>>) {
@@ -621,7 +626,7 @@ fn update_client_row(
 
     // Status indicator. The glyph and its colour are the visual cue; the
     // accessible label and tooltip carry the same meaning as words, because a
-    // bare "✓"/"✗"/"●" plus a CSS colour is exactly the "conveyed by colour
+    // bare "✓"/"✗" plus a CSS colour is exactly the "conveyed by colour
     // alone" case — a screen reader would otherwise read out the glyph and
     // nothing else.
     let (icon, css_class, status_text) = if client.has_embedded {
@@ -629,7 +634,11 @@ fn update_client_row(
         if client.installed {
             ("✓", "success", i18n("Installed")) // External client found
         } else {
-            ("●", "accent", i18n("Using embedded client")) // neutral/info
+            // The embedded client works, so it is marked available like an
+            // installed one; the subtitle says which. The "accent" colour it
+            // had is the theme's accent, red-orange on Ubuntu, where the
+            // dot read as an error.
+            ("✓", "success", i18n("Using embedded client"))
         }
     } else if client.installed {
         ("✓", "success", i18n("Installed"))
@@ -777,7 +786,7 @@ fn detect_all_clients(refresh: bool) -> (Vec<ClientInfo>, Vec<ClientInfo>, Vec<C
     })
 }
 
-/// Detects core protocol clients (SSH, RDP, VNC, SPICE, Waypipe, WinRM)
+/// Detects core protocol clients (SSH, RDP, VNC, SPICE, Waypipe, WinRM, SFTP)
 fn detect_core_clients(refresh: bool) -> Vec<ClientInfo> {
     let detection_result = if refresh {
         ClientDetectionResult::refresh_cached()
@@ -932,7 +941,46 @@ fn detect_core_clients(refresh: bool) -> Vec<ClientInfo> {
         component_id: Some("evil-winrm"),
     });
 
+    // SFTP - the app "Open SFTP" starts, found by the same lookup as the action.
+    // No version: FileZilla and the file managers are GUI apps, so the suffix
+    // label says where the choice came from instead.
+    let sftp = sftp_client();
+    core_clients.push(ClientInfo {
+        title: "SFTP Client".to_string(),
+        name: sftp
+            .as_ref()
+            .map_or_else(|| "FileZilla".to_string(), |(name, _, _)| name.clone()),
+        installed: sftp.is_some(),
+        version: sftp.as_ref().and_then(|(_, _, label)| label.clone()),
+        path: sftp.map(|(_, path, _)| path.display().to_string()),
+        install_hint: InstallHint::text("Install FileZilla to open SFTP in a file-transfer app"),
+        has_embedded: false,
+        embedded_name: None,
+        component_id: None,
+    });
+
     core_clients
+}
+
+/// The app "Open SFTP" would start: its name, its path and the suffix label.
+/// The label is `Default: <app>` for the system's `sftp://` handler and the
+/// app's name for a fallback, which tells the two apart without a new string.
+fn sftp_client() -> Option<(String, std::path::PathBuf, Option<String>)> {
+    #[cfg(target_os = "macos")]
+    {
+        let (name, path) = crate::sftp_opener::installed_client()?;
+        Some((name.clone(), path, Some(name)))
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        use rustconn_core::sftp::SftpClientSource;
+        let client = crate::sftp_linux::linux_client()?;
+        let label = match client.source {
+            SftpClientSource::SystemDefault => i18n_f("Default: {}", &[&client.name]),
+            SftpClientSource::Fallback | SftpClientSource::XdgOpen => client.name.clone(),
+        };
+        Some((client.name, client.program, Some(label)))
+    }
 }
 
 /// Detects zero trust CLI clients in parallel

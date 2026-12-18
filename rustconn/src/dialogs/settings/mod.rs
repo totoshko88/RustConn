@@ -92,7 +92,7 @@ fn with_live_openh264(
 pub struct SettingsDialog {
     dialog: adw::PreferencesDialog,
     // Terminal settings
-    font_family_entry: Entry,
+    font_family_button: gtk4::FontDialogButton,
     font_size_spin: adw::SpinRow,
     scrollback_spin: adw::SpinRow,
     color_theme_dropdown: adw::ComboRow,
@@ -259,7 +259,7 @@ impl SettingsDialog {
         // Create all pages
         let (
             terminal_page,
-            font_family_entry,
+            font_family_button,
             font_size_spin,
             scrollback_spin,
             color_theme_dropdown,
@@ -754,7 +754,7 @@ impl SettingsDialog {
 
         Self {
             dialog,
-            font_family_entry,
+            font_family_button,
             font_size_spin,
             scrollback_spin,
             color_theme_dropdown,
@@ -1335,7 +1335,7 @@ impl SettingsDialog {
     fn load_settings(&self, settings: &AppSettings) {
         // Load terminal settings
         load_terminal_settings(
-            &self.font_family_entry,
+            &self.font_family_button,
             &self.font_size_spin,
             &self.scrollback_spin,
             &self.color_theme_dropdown,
@@ -1497,7 +1497,7 @@ impl SettingsDialog {
         let original_settings_clone = Rc::new(RefCell::new(self.settings.borrow().clone()));
 
         // Terminal controls
-        let font_family_entry_clone = self.font_family_entry.clone();
+        let font_family_button_clone = self.font_family_button.clone();
         let font_size_spin_clone = self.font_size_spin.clone();
         let scrollback_spin_clone = self.scrollback_spin.clone();
         let color_theme_dropdown_clone = self.color_theme_dropdown.clone();
@@ -1642,7 +1642,7 @@ impl SettingsDialog {
 
         // Cloud Sync controls
         let network_proxy_jump_row_clone = self.network_widgets.proxy_jump_row.clone();
-        let network_jump_host_dropdown_clone = self.network_widgets.jump_host_dropdown.clone();
+        let network_jump_host_row_clone = self.network_widgets.jump_host_row.clone();
         let network_jump_host_data_clone = self.network_widgets.jump_host_data.clone();
         let cloud_sync_dir_row_clone = self.cloud_sync_widgets.sync_dir_row.clone();
         let cloud_sync_device_name_clone = self.cloud_sync_widgets.device_name_row.clone();
@@ -1677,7 +1677,7 @@ impl SettingsDialog {
 
             // Collect terminal settings
             let terminal = collect_terminal_settings(
-                &font_family_entry_clone,
+                &font_family_button_clone,
                 &font_size_spin_clone,
                 &scrollback_spin_clone,
                 &color_theme_dropdown_clone,
@@ -1936,7 +1936,7 @@ impl SettingsDialog {
                 ),
                 network: network_tab::collect_network_settings(
                     &network_proxy_jump_row_clone,
-                    &network_jump_host_dropdown_clone,
+                    &network_jump_host_row_clone,
                     &network_jump_host_data_clone,
                 ),
                 global_variables: settings_clone.borrow().global_variables.clone(),

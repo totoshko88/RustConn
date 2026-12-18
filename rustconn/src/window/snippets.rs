@@ -668,6 +668,14 @@ pub fn show_snippet_picker(
         populate_snippets_list(&state_clone, &list_clone, &query);
     });
 
+    // The search entry has focus on open and GtkSearchEntry binds Escape to
+    // `stop-search`, which consumes the key before adw::Dialog's own
+    // close-on-Escape sees it (#537). Close the dialog from that signal.
+    let dialog_for_esc = picker_dialog.clone();
+    search_entry.connect_stop_search(move |_| {
+        dialog_for_esc.close();
+    });
+
     // Connect row activation (double-click or Enter)
     let state_clone = state;
     let notebook_clone = notebook;

@@ -48,6 +48,8 @@ data-encoding = "2.10"
 # fwknop SPA packet builder (AES-256-CBC + EVP_BytesToKey)
 aes = "0.9"
 cbc = { version = "0.2", features = ["block-padding"] }
+# Blowfish-CBC: Ásbrú-CM's cipher for the passwords in its config file.
+blowfish = "0.10"
 # The vncpasswd file format for the external TigerVNC viewer (`-passwd`): one
 # DES block under the fixed VNC key. Already in the lock file through
 # picky-krb, on the same `cipher` 0.5 as `aes` above.
@@ -85,7 +87,7 @@ zstd = { version = "0.14", default-features = false }
 # Decodes a `data.tar.xz` member of a .deb in process (cli_download::extract).
 # Pure Rust, already in Cargo.lock through `zip`, which enables std, encoder,
 # optimization and xz; the decoder needs only `std` and `xz`.
-lzma-rust2 = { version = "0.25", default-features = false, features = ["std", "xz"] }
+lzma-rust2 = { version = "0.26", default-features = false, features = ["std", "xz"] }
 # File system notifications for RDPDR directory change monitoring
 # Linux-only application, no macOS features needed
 # macos_fsevent is needed for macOS dev builds (fsevent_sys dependency)

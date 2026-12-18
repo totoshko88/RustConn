@@ -118,6 +118,9 @@ pub struct VncConfig {
     pub mptcp: bool,
     /// How the server's desktop is sized (`width`/`height` apply to `Fixed`)
     pub desktop_size: VncDesktopSize,
+    /// How the connection reaches the server. Through RustConn's SSH tunnel,
+    /// `host:port` is the tunnel's local end.
+    pub transport: rustconn_core::vnc_client::VncTransport,
 }
 
 impl VncConfig {
@@ -142,6 +145,7 @@ impl VncConfig {
             vnc_viewer_override: None,
             mptcp: false,
             desktop_size: VncDesktopSize::default(),
+            transport: rustconn_core::vnc_client::VncTransport::Direct,
         }
     }
 

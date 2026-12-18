@@ -7,7 +7,7 @@
 use super::*;
 
 /// Name of the key controller that gives R, Q and Enter a meaning on an ended
-/// session.
+/// session. Ctrl+D is [`super::ctrl_d_close`]'s, for every kind of tab.
 const ENDED_SESSION_KEYS: &str = "ended-session-keys";
 
 /// Widget name of the reconnect banner's key hint label.
@@ -105,7 +105,7 @@ enum EndedSessionKeyAction {
     Close,
     /// First Enter: highlight the suggested button and say what Enter does next.
     Arm,
-    /// The first Enter's key repeat: swallow it, change nothing.
+    /// The key repeat of the first Enter: swallow it, change nothing.
     Hold,
     /// Second Enter: click the suggested button.
     RunSuggested,
@@ -257,30 +257,18 @@ impl EndedSessionKeyActions {
         }
     }
 
-    /// Closes the session through the close path of the place it is shown in.
-    ///
-    /// A pane of a split has no tab of its own: `win.close-pane` ends it and
-    /// tidies the layout, but closes the split's *focused* pane, so that pane
-    /// is made the focused one first. Everywhere else `win.close-tab` resolves
-    /// to the action of the window the terminal sits in: the main window's
-    /// closes its selected tab, which is the one holding the focused terminal;
-    /// a detached window's ends its own session; a cluster window's closes its
-    /// selected tab, again the one holding the focused terminal.
+    /// Closes the session through the close path of the place it is shown in
+    /// ([`super::ctrl_d_close::close_where_shown`], which Ctrl+D uses too).
     fn close(&self) {
-        let focuser = self.split_pane_focuser.borrow().as_ref().map(Rc::clone);
-        let in_split = focuser.is_some_and(|focus| focus(self.session_id));
-        let action = if in_split {
-            "win.close-pane"
-        } else {
-            "win.close-tab"
-        };
-        tracing::info!(session_id = %self.session_id, action, "ended session: close requested with Q");
+        tracing::info!(session_id = %self.session_id, "ended session: close requested with Q");
         let Some(terminal) = self.terminal.upgrade() else {
             return;
         };
-        if let Err(error) = terminal.activate_action(action, None) {
-            tracing::warn!(session_id = %self.session_id, action, %error, "could not close the ended session");
-        }
+        super::ctrl_d_close::close_where_shown(
+            terminal.upcast_ref(),
+            Some(self.session_id),
+            &self.split_pane_focuser,
+        );
     }
 
     /// Clicks the banner's suggested button: what the banner itself offers as
@@ -328,7 +316,7 @@ impl EndedSessionKeyActions {
                 button.unset_state_flags(gtk4::StateFlags::PRELIGHT);
             }
             if let Some(hint) = hint {
-                set_keys_hint(&hint, &i18n("Press R to reconnect, Q to close"));
+                set_keys_hint(&hint, &i18n("Press R to reconnect, Q or Ctrl+D to close"));
             }
         }
     }
@@ -632,8 +620,24 @@ impl TerminalNotebook {
     /// marked instead: the reconnect banner only covers protocols that can
     /// reconnect in place, which leaves an embedded RDP/VNC session with no
     /// signal at all otherwise (issue #236).
+    ///
+    /// Every end or failure of a session comes through here, so this is also
+    /// where Ctrl+D starts closing its tab (a fresh press closes, a held one
+    /// repeating does not, see [`super::ctrl_d_close`]) and where a tab out of
+    /// sight asks for a look.
     pub fn mark_tab_disconnected(&self, session_id: Uuid) {
         self.disconnected_sessions.borrow_mut().insert(session_id);
+        let page = self.page_showing(session_id);
+        // `needs-attention` shows a line under the tab, a highlighted tab-bar
+        // edge while the tab is scrolled out of view and a dot in Tab
+        // Overview. Selecting the tab clears it (`acknowledge_tab`), a
+        // reconnect does not. A detached session has no page here and shows
+        // its own indicator.
+        if let Some(page) = page
+            && !page.is_selected()
+        {
+            page.set_needs_attention(true);
+        }
         // Nothing is connected any more: closing this tab asks nothing.
         self.clear_session_established(session_id);
         // The attempt, if any, is over: no spinner on a dead session's tab.
@@ -655,6 +659,21 @@ impl TerminalNotebook {
             terminal.reset(true, false);
             terminal.feed(LEAVE_ALTERNATE_SCREEN);
         }
+    }
+
+    /// The tab a session is seen in: the tab of the split that shows it, else
+    /// its own tab. `None` for a session with neither (a detached window).
+    fn page_showing(&self, session_id: Uuid) -> Option<adw::TabPage> {
+        // ponytail: one members lookup per tab on each session end, fine for
+        // hundreds of tabs; keep a guest → owner map if that ever shows up.
+        let sessions = self.sessions.borrow();
+        sessions
+            .iter()
+            .find(|(owner, _)| {
+                **owner != session_id && self.split_members(**owner).contains(&session_id)
+            })
+            .or_else(|| sessions.get_key_value(&session_id))
+            .map(|(_, page)| page.clone())
     }
 
     /// Marks a tab as connected (clears the disconnected indicator).
@@ -780,10 +799,10 @@ impl TerminalNotebook {
         banner.update_relation(&[gtk4::accessible::Relation::LabelledBy(
             &[label.upcast_ref()],
         )]);
-        // The visible hint names R and Q only, to stay short in a narrow pane;
-        // the description names Enter too.
+        // The visible hint names R, Q and Ctrl+D only, to stay short in a
+        // narrow pane; the description names Enter too.
         banner.update_property(&[gtk4::accessible::Property::Description(&i18n(
-            "Press R to reconnect, Q to close, or Enter twice for the suggested action",
+            "Press R to reconnect, Q or Ctrl+D to close, or Enter twice for the suggested action",
         ))]);
 
         // The keys below only work while this banner is up, so it names them.
@@ -797,7 +816,10 @@ impl TerminalNotebook {
         // forces the pane wider than its share and the button stays in view.
         // The tooltip carries the full text the ellipsis may cut.
         keys_hint.set_ellipsize(gtk4::pango::EllipsizeMode::End);
-        set_keys_hint(&keys_hint, &i18n("Press R to reconnect, Q to close"));
+        set_keys_hint(
+            &keys_hint,
+            &i18n("Press R to reconnect, Q or Ctrl+D to close"),
+        );
         banner.append(&keys_hint);
 
         // Auto-reconnect status indicator
@@ -838,7 +860,8 @@ impl TerminalNotebook {
     ///
     /// A terminal whose child has exited takes no input, so the keys are free:
     /// R does what the banner's Reconnect button does, Q closes the tab, the
-    /// split pane or the window tab the session is shown in, and Enter pressed
+    /// split pane or the window tab the session is shown in (Ctrl+D does too,
+    /// on every kind of tab: [`super::ctrl_d_close`]), and Enter pressed
     /// twice clicks the banner's suggested button — Reconnect, or "Log In to
     /// …" once [`Self::offer_cloud_login`] has moved the suggestion there. The
     /// first Enter only highlights that button and says what the second will
@@ -917,7 +940,8 @@ impl TerminalNotebook {
         terminal.add_controller(controller);
     }
 
-    /// Takes the R / Q / Enter controller off a terminal, if it has one.
+    /// Takes the R / Q / Enter controller off a terminal, if it has
+    /// one.
     fn remove_ended_session_keys(terminal: &Terminal) {
         let controllers = terminal.observe_controllers();
         let stale: Vec<gtk4::EventController> = (0..controllers.n_items())
@@ -1498,11 +1522,11 @@ mod tests {
         assert_eq!(decide(Key::Other, EnterState::Idle), Action::Pass);
     }
 
-    // With Ctrl, Alt or Super held a key is a shortcut and is never taken; it
-    // still cancels a pending Enter.
+    // With Ctrl, Alt or Super held a key is a shortcut and is never taken (Ctrl+D
+    // included: `ctrl_d_close` owns it); it still cancels a pending Enter.
     #[test]
     fn shortcuts_pass_through() {
-        for key in [Key::Reconnect, Key::Close, Key::Enter] {
+        for key in [Key::Reconnect, Key::Close, Key::Enter, Key::Other] {
             assert_eq!(
                 ended_session_key_action(key, true, true, EnterState::Idle),
                 Action::Pass

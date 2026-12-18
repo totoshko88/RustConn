@@ -181,6 +181,70 @@ pub(crate) fn run(
     outcome
 }
 
+/// What an embedded session (RDP, VNC) does once its connection has ended.
+///
+/// Once quitting is decided ([`crate::app::mark_shutting_down`], at the top of
+/// [`crate::window::shutdown_sessions_for_exit`]) the teardown kills the SSH
+/// tunnels and children under the sessions before the sessions themselves go,
+/// so the drop that follows is one RustConn caused. Reconnecting then, or
+/// marking the tab disconnected, updating the sidebar row and reporting an
+/// error, is churn on the way out: an RDP session through a tunnel used to
+/// start an automatic reconnect while the application was quitting.
+///
+/// Every handler that reacts to an embedded session ending consults this, by
+/// [`Self::now`] or [`ignores_session_ends`]; a new one must too:
+/// - `embedded_rdp/connection.rs`: `handle_connection_lost` (auto-reconnect)
+///   and `handle_ironrdp_error` (reconnect retry, FreeRDP fallback). While
+///   quitting both still emit `Disconnected`, so the window closes the
+///   history entry.
+/// - `window/rdp_vnc.rs`: the RDP state and error callbacks in
+///   `start_embedded_rdp_session`, and `wire_vnc_session_state`.
+/// - `window/edit_dialogs.rs`: the Quick Connect RDP and VNC state callbacks
+///   in `start_quick_rdp` and `start_quick_vnc`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SessionEnd {
+    /// Reconnect automatically.
+    Reconnect,
+    /// Tell the window: tab, sidebar row, history, error report or fallback.
+    Report,
+    /// The application is quitting: no reconnect, no fallback, and the window
+    /// only closes the session's history entry.
+    Ignore,
+}
+
+impl SessionEnd {
+    /// The reaction to an ended connection, given whether the application is
+    /// shutting down and whether the session asks to reconnect automatically.
+    pub(crate) fn decide(shutting_down: bool, auto_reconnect: bool) -> Self {
+        if shutting_down {
+            Self::Ignore
+        } else if auto_reconnect {
+            Self::Reconnect
+        } else {
+            Self::Report
+        }
+    }
+
+    /// [`Self::decide`] with the process-wide shutdown flag.
+    pub(crate) fn now(auto_reconnect: bool) -> Self {
+        Self::decide(crate::app::is_shutting_down(), auto_reconnect)
+    }
+
+    /// Whether the window marks the ended session: its tab disconnected, its
+    /// sidebar row, the error report (toast, failure tab, password prompt) and
+    /// a failure in history. Otherwise the window only records the end in
+    /// history, so a session open at quit keeps its end time and duration.
+    pub(crate) fn marks_session_in_window(self) -> bool {
+        self != Self::Ignore
+    }
+}
+
+/// Whether an ended embedded session is left alone because the application is
+/// quitting, apart from closing its history entry. See [`SessionEnd`].
+pub(crate) fn ignores_session_ends() -> bool {
+    !SessionEnd::now(false).marks_session_in_window()
+}
+
 #[cfg(test)]
 mod tests {
     use std::sync::{Arc, Mutex};
@@ -363,5 +427,25 @@ mod tests {
         // The listeners must outlive the run; they are read here so they do.
         assert!(!held.is_empty());
         drop(agent);
+    }
+
+    #[test]
+    fn a_session_end_while_quitting_is_ignored() {
+        assert_eq!(SessionEnd::decide(true, true), SessionEnd::Ignore);
+        assert_eq!(SessionEnd::decide(true, false), SessionEnd::Ignore);
+    }
+
+    #[test]
+    fn a_session_end_outside_shutdown_keeps_its_reaction() {
+        assert_eq!(SessionEnd::decide(false, true), SessionEnd::Reconnect);
+        assert_eq!(SessionEnd::decide(false, false), SessionEnd::Report);
+    }
+
+    #[test]
+    fn a_session_end_while_quitting_only_closes_history_in_the_window() {
+        assert!(!SessionEnd::decide(true, true).marks_session_in_window());
+        assert!(!SessionEnd::decide(true, false).marks_session_in_window());
+        assert!(SessionEnd::decide(false, false).marks_session_in_window());
+        assert!(SessionEnd::decide(false, true).marks_session_in_window());
     }
 }

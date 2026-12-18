@@ -37,7 +37,7 @@ type StateCallback = Box<dyn Fn(SessionState) + 'static>;
 /// let widget = VncSessionWidget::new();
 ///
 /// // Connect to VNC server
-/// widget.connect_with_config("192.168.1.100", 5900, None, &config);
+/// widget.connect_with_config("192.168.1.100", 5900, None, &config, VncTransport::Direct);
 /// ```
 #[expect(dead_code, reason = "status_container kept for GTK widget lifecycle")]
 pub struct VncSessionWidget {
@@ -210,6 +210,9 @@ impl VncSessionWidget {
     /// * `port` - The port number (typically 5900 + display number)
     /// * `password` - Optional password for authentication
     /// * `config` - VNC protocol configuration with client mode and other settings
+    /// * `transport` - `SshTunnel` when `host:port` is the local end of
+    ///   RustConn's SSH tunnel (jump host), so the connection is not sent in
+    ///   the clear
     ///
     /// # Errors
     ///
@@ -220,6 +223,7 @@ impl VncSessionWidget {
         port: u16,
         password: Option<&str>,
         config: &VncConfig,
+        transport: rustconn_core::vnc_client::VncTransport,
     ) -> Result<(), SessionError> {
         // Check current state
         let current_state = self.state.borrow().clone();
@@ -257,6 +261,7 @@ impl VncSessionWidget {
             // These two were dropped here until now, though the dialog offers
             // them for the embedded client.
             embedded_config.mptcp = config.mptcp;
+            embedded_config.transport = transport;
             embedded_config.encoding.clone_from(&config.encoding);
             // A fixed size without a stored resolution has nothing to ask for;
             // the desktop then follows the window like a profile that predates

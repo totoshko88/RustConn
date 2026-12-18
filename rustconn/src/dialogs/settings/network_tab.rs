@@ -13,8 +13,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use adw::prelude::*;
+use gtk4::StringList;
 use gtk4::prelude::*;
-use gtk4::{DropDown, StringList};
 use libadwaita as adw;
 use rustconn_core::config::NetworkSettings;
 use rustconn_core::models::{Connection, ConnectionGroup};
@@ -29,8 +29,8 @@ pub struct NetworkPageWidgets {
     /// Free-text `ProxyJump`, in OpenSSH syntax.
     pub proxy_jump_row: adw::EntryRow,
     /// Picker for a saved SSH connection to use as the bastion.
-    pub jump_host_dropdown: DropDown,
-    /// `(connection id, label)` parallel to the dropdown's model; index 0 is
+    pub jump_host_row: adw::ComboRow,
+    /// `(connection id, label)` parallel to the row's model; index 0 is
     /// `(None, "(None)")`.
     ///
     /// Filled by [`load_network_settings`] rather than at construction: the
@@ -54,29 +54,20 @@ pub fn create_network_group() -> NetworkPageWidgets {
     let jump_host_data: Rc<RefCell<Vec<(Option<Uuid>, String)>>> =
         Rc::new(RefCell::new(vec![(None, i18n("(None)"))]));
 
-    let jump_host_dropdown = DropDown::builder()
-        .model(&StringList::new(&[i18n("(None)").as_str()]))
-        .valign(gtk4::Align::Center)
-        .build();
-    // `enable_search(true)` alone shows a dead search box — the dropdown needs
-    // an expression to match against (same fix as the connection-editor and
-    // group jump-host pickers).
-    crate::dialogs::widgets::enable_string_search(&jump_host_dropdown);
-    jump_host_dropdown.set_size_request(200, -1);
-    jump_host_dropdown.set_hexpand(false);
-    jump_host_dropdown.set_tooltip_text(Some(&i18n(
-        "A saved connection also carries its port, identity file and its own jump host",
-    )));
-    // A row suffix is not labelled by the row title, so name it for Orca.
-    jump_host_dropdown
-        .update_property(&[gtk4::accessible::Property::Label(&i18n("Global Jump Host"))]);
-
-    let jump_host_row = adw::ActionRow::builder()
+    // An adw::ComboRow like every other choice on these pages, rather than a
+    // DropDown set into an ActionRow, which drew a raised button with bold
+    // text next to the plain value of the rows around it.
+    let jump_host_row = adw::ComboRow::builder()
         .title(i18n("Global Jump Host"))
         .subtitle(i18n("Reach every inheriting connection through this one"))
+        .model(&StringList::new(&[i18n("(None)").as_str()]))
         .build();
-    jump_host_row.add_suffix(&jump_host_dropdown);
-    jump_host_row.set_activatable_widget(Some(&jump_host_dropdown));
+    // `enable_search(true)` alone shows a dead search box — the row needs an
+    // expression to match against (same fix as the jump-host pickers).
+    crate::dialogs::widgets::enable_combo_row_search(&jump_host_row);
+    jump_host_row.set_tooltip_text(Some(&i18n(
+        "A saved connection also carries its port, identity file and its own jump host",
+    )));
     group.add(&jump_host_row);
 
     let proxy_jump_row = adw::EntryRow::builder()
@@ -100,7 +91,7 @@ pub fn create_network_group() -> NetworkPageWidgets {
     NetworkPageWidgets {
         group,
         proxy_jump_row,
-        jump_host_dropdown,
+        jump_host_row,
         jump_host_data,
     }
 }
@@ -123,7 +114,7 @@ pub fn load_network_settings(
 
     let labels: Vec<&str> = data.iter().map(|(_, label)| label.as_str()).collect();
     widgets
-        .jump_host_dropdown
+        .jump_host_row
         .set_model(Some(&StringList::new(&labels)));
 
     // A stored jump host whose connection has since been deleted falls back to
@@ -136,7 +127,7 @@ pub fn load_network_settings(
         clippy::cast_possible_truncation,
         reason = "index is bounded by the connection count, which fits u32"
     )]
-    widgets.jump_host_dropdown.set_selected(selected as u32);
+    widgets.jump_host_row.set_selected(selected as u32);
 
     widgets
         .proxy_jump_row
@@ -149,7 +140,7 @@ pub fn load_network_settings(
 #[must_use]
 pub fn collect_network_settings(
     proxy_jump_row: &adw::EntryRow,
-    jump_host_dropdown: &DropDown,
+    jump_host_row: &adw::ComboRow,
     jump_host_data: &Rc<RefCell<Vec<(Option<Uuid>, String)>>>,
 ) -> NetworkSettings {
     let text = proxy_jump_row.text();
@@ -163,7 +154,7 @@ pub fn collect_network_settings(
         },
         jump_host_id: jump_host_data
             .borrow()
-            .get(jump_host_dropdown.selected() as usize)
+            .get(jump_host_row.selected() as usize)
             .and_then(|(id, _)| *id),
     }
 }

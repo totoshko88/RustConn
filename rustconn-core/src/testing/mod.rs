@@ -24,6 +24,7 @@ use crate::connection::connect_tcp;
 use crate::connection::gateway_failover::{gateway_probes_by, probe_gateways, use_gateway};
 use crate::models::Connection;
 
+use probe::target_opened;
 pub use probe::{
     JumpOutcome, JumpProbe, ProbePlan, TestContext, classify_jump_probe, interaction_kind,
     plan_probe, web_endpoint,
@@ -492,16 +493,12 @@ impl ConnectionTester {
                 TestResult::failure(id, name, format!("Jump host {jump} unreachable: {reason}"))
                     .with_detail("jump_host_status", "failed")
             }
-            JumpOutcome::JumpNeedsInteraction(reason) => TestResult::skipped(
-                id,
-                name,
-                &format!(
-                    "jump host {jump} needs an interactive login ({reason}); \
-                     the test logs in with keys or the agent only"
-                ),
-            )
-            .with_detail("jump_host_status", "skipped")
-            .with_detail("skip_kind", interaction_kind(&reason)),
+            JumpOutcome::JumpNeedsInteraction(reason) => {
+                let kind = interaction_kind(&reason);
+                TestResult::skipped(id, name, &jump_interaction_reason(kind, jump, &reason))
+                    .with_detail("jump_host_status", "skipped")
+                    .with_detail("skip_kind", kind)
+            }
             JumpOutcome::TimedOut { authenticated } => {
                 let secs = self.timeout.as_secs();
                 if authenticated {
@@ -548,10 +545,26 @@ impl ConnectionTester {
         let mut stderr_pipe = child.stderr.take();
         let mut stderr = Vec::new();
         let exit_code = {
+            // Reads until EOF, or until the jump host confirms the channel to
+            // the target (`true`): a target that waits for the client to speak
+            // (RDP, HTTP) keeps it open, and waiting for the timeout would
+            // report the timeout as the latency.
             let read = async {
-                if let Some(pipe) = stderr_pipe.as_mut() {
+                let Some(pipe) = stderr_pipe.as_mut() else {
+                    return false;
+                };
+                let mut chunk = [0_u8; 4096];
+                loop {
                     // A read error leaves what was read; the exit code decides.
-                    pipe.read_to_end(&mut stderr).await.ok();
+                    match pipe.read(&mut chunk).await {
+                        Ok(0) | Err(_) => return false,
+                        Ok(n) => {
+                            stderr.extend_from_slice(&chunk[..n]);
+                            if target_opened(&String::from_utf8_lossy(&stderr)) {
+                                return true;
+                            }
+                        }
+                    }
                 }
             };
             tokio::pin!(read);
@@ -562,7 +575,14 @@ impl ConnectionTester {
             let mut read_done = false;
             let status = loop {
                 tokio::select! {
-                    () = &mut read, if !read_done => read_done = true,
+                    opened = &mut read, if !read_done => {
+                        read_done = true;
+                        // Stopped like at the timeout; `classify_jump_probe`
+                        // reads the confirmation as reachable.
+                        if opened {
+                            break None;
+                        }
+                    }
                     status = &mut wait => break status.ok(),
                     () = &mut deadline => break None,
                 }
@@ -800,6 +820,29 @@ enum ToolRun {
 /// The first non-empty line of `text`, trimmed.
 fn first_line(text: &str) -> Option<&str> {
     text.lines().map(str::trim).find(|line| !line.is_empty())
+}
+
+/// Why a jump host stopped the test, for the skip reason: what it wants, in
+/// the words of `kind` ([`interaction_kind`]), then ssh's own line.
+fn jump_interaction_reason(kind: &str, jump: &str, reason: &str) -> String {
+    match kind {
+        "jump_host_key_unconfirmed" => format!(
+            "the host key of jump host {jump} is not confirmed yet ({reason}); \
+             connect to it once and accept the key, then test again"
+        ),
+        "jump_host_needs_password" => format!(
+            "jump host {jump} asks for a password ({reason}); \
+             the test logs in with keys or the agent only"
+        ),
+        "jump_host_needs_passphrase" => format!(
+            "jump host {jump} needs a key passphrase or PIN ({reason}); \
+             the test does not ask for one"
+        ),
+        _ => format!(
+            "jump host {jump} refused the key ({reason}); \
+             the test logs in with keys or the agent only"
+        ),
+    }
 }
 
 impl Default for ConnectionTester {
@@ -1074,5 +1117,28 @@ mod tests {
         let json = serde_json::to_value(&result).unwrap();
         assert_eq!(json["status"], "skipped");
         assert_eq!(json["success"], false);
+    }
+}
+
+#[cfg(test)]
+mod jump_interaction_reason_tests {
+    use super::{interaction_kind, jump_interaction_reason};
+
+    #[test]
+    fn each_kind_names_what_the_jump_host_wants() {
+        let cases = [
+            ("Host key verification failed.", "host key of jump host j"),
+            (
+                "u@j: Permission denied (publickey,password).",
+                "asks for a password",
+            ),
+            ("Enter passphrase for key '/k':", "passphrase or PIN"),
+            ("u@j: Permission denied (publickey).", "refused the key"),
+        ];
+        for (line, expected) in cases {
+            let text = jump_interaction_reason(interaction_kind(line), "j", line);
+            assert!(text.contains(expected), "{line}: {text}");
+            assert!(text.contains(line), "ssh's own line is kept: {text}");
+        }
     }
 }

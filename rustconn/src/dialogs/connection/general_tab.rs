@@ -194,10 +194,10 @@ pub(super) fn create_basic_tab() -> BasicTabWidgets {
     // Host and Port because it decides how this host is reached, and it belongs
     // on *this* tab because the choice applies to every protocol: see
     // `BasicTabWidgets::network_mode_row` for why the SSH page could not hold it.
-    let network_mode_list = StringList::new(&[
-        i18n("Inherit from group or global").as_str(),
-        i18n("Direct").as_str(),
-    ]);
+    // "Inherit", not "Inherit from group or global": the row's subtitle already
+    // says where the jump host comes from, and the long form did not fit next to
+    // it and showed cut off ("Inherit from gr…").
+    let network_mode_list = StringList::new(&[i18n("Inherit").as_str(), i18n("Direct").as_str()]);
     let network_mode_row = adw::ComboRow::builder()
         .title(i18n("Network Mode"))
         .subtitle(i18n(

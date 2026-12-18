@@ -14,8 +14,14 @@ use crate::util::{create_config_manager, find_connection};
 pub(super) enum Target<'a> {
     /// A connection name or UUID, or `all`.
     Name(&'a str),
-    /// The connections of a group, selected as `list --group` selects them.
-    Group(&'a str),
+    /// The connections of a group, selected as `list --group` selects them,
+    /// with `recursive` those of its sub-groups too.
+    Group {
+        /// Group name.
+        group: &'a str,
+        /// Include the sub-groups' connections.
+        recursive: bool,
+    },
 }
 
 /// Test connection command handler
@@ -78,18 +84,27 @@ pub(super) fn cmd_test(
         Target::Name(name) if name.eq_ignore_ascii_case("all") => {
             run_batch(&runtime, &tester, &connections, &ctx, format)?;
         }
-        Target::Group(group) => {
+        Target::Group { group, recursive } => {
             let group_id = super::list::find_group_id(&groups, group)
                 .ok_or_else(|| CliError::NothingToTest(format!("Group not found: {group}")))?;
+            let selected = super::list::selected_group_ids(group_id, &groups, recursive);
             let members: Vec<Connection> = connections
                 .iter()
-                .filter(|c| c.group_id == Some(group_id))
+                .filter(|c| c.group_id.is_some_and(|gid| selected.contains(&gid)))
                 .cloned()
                 .collect();
             if members.is_empty() {
-                return Err(CliError::NothingToTest(format!(
-                    "Group '{group}' has no connections of its own"
-                )));
+                let has_subgroups = groups.iter().any(|g| g.parent_id == Some(group_id));
+                return Err(CliError::NothingToTest(if recursive {
+                    format!("Group '{group}' and its sub-groups have no connections")
+                } else if has_subgroups {
+                    format!(
+                        "Group '{group}' has no connections of its own; \
+                         add --recursive to test its sub-groups"
+                    )
+                } else {
+                    format!("Group '{group}' has no connections of its own")
+                }));
             }
             run_batch(&runtime, &tester, &members, &ctx, format)?;
         }

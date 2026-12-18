@@ -1307,3 +1307,11 @@ window tabbar .box {
 .sidebar-resize-handle:hover {
     background-color: alpha(@borders, 0.8);
 }
+
+/* FlowBoxes that only lay widgets out (the Welcome page, the New Connection
+   protocol groups): their children get no hover or pressed background (see
+   dialogs::widgets::make_flow_box_layout_only). */
+flowbox.layout-only > flowboxchild:hover,
+flowbox.layout-only > flowboxchild:active {
+    background: none;
+}

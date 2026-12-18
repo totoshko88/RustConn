@@ -364,6 +364,7 @@ pub(super) fn cmd_add(config_path: Option<&Path>, params: AddParams<'_>) -> Resu
     }
 
     if let Some(icon) = params.icon {
+        crate::util::check_icon(icon)?;
         connection.icon = Some(icon.to_string());
     }
 

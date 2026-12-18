@@ -29,6 +29,7 @@ mod child_teardown;
 mod cluster;
 mod config;
 mod connecting;
+mod ctrl_d_close;
 mod detach;
 mod established;
 mod failure_tab;
@@ -398,6 +399,9 @@ pub struct TerminalNotebook {
     /// must consult; it is broader than `reconnect_shown`, which only tracks
     /// tabs that actually got a banner.
     disconnected_sessions: Rc<RefCell<HashSet<Uuid>>>,
+    /// When Ctrl+D was last pressed in any tab of this notebook, for the
+    /// Ctrl+D close's fallback (see [`ctrl_d_close`]).
+    ctrl_d_guard: Rc<std::cell::Cell<ctrl_d_close::CtrlDGuard>>,
     /// Sessions that have really connected, as opposed to ones whose attempt is
     /// still running. Closing an established tab ends a session, so it is the
     /// only kind that is worth a question (issue #505).
@@ -782,6 +786,9 @@ impl TerminalNotebook {
             vte_reconnect_items: Rc::new(RefCell::new(HashMap::new())),
             on_terminal_mapped: Rc::new(RefCell::new(None)),
             disconnected_sessions: Rc::new(RefCell::new(HashSet::new())),
+            ctrl_d_guard: Rc::new(std::cell::Cell::new(ctrl_d_close::CtrlDGuard::held(
+                Instant::now(),
+            ))),
             established_sessions: Rc::new(
                 RefCell::new(established::EstablishedSessions::default()),
             ),
@@ -845,6 +852,7 @@ impl TerminalNotebook {
         term_notebook.setup_tab_view_signals();
         term_notebook.setup_tab_context_menu();
         term_notebook.setup_tab_overview_cleanup();
+        term_notebook.attach_tab_bar_ctrl_d();
         // The section starts empty; without this first fill, the Record Script
         // item that would change the state is itself never shown.
         term_notebook.rebuild_script_menu_section();

@@ -1109,6 +1109,142 @@ pub fn build_mc_sftp_command(connection: &Connection) -> Option<Vec<String>> {
     Some(vec![mc_binary, "-g".to_string(), local_dir, target])
 }
 
+/// Programs "Open SFTP" falls back to on Linux, in the order they are tried.
+///
+/// Each entry is the executable, its display name and the arguments that go
+/// before the URI. The arguments are also looked up by executable name for the
+/// system default handler, whose `.desktop` entry usually lacks them (`dolphin %u`
+/// would reuse a window, `caja %U` would draw the desktop).
+///
+/// FileZilla comes first: a dedicated client the user installed is the clearest
+/// sign of what they want. The file managers follow, one per desktop: KDE,
+/// GNOME, MATE, Cinnamon, Xfce (the last three browse `sftp://` through GVfs).
+pub const LINUX_SFTP_CLIENTS: &[(&str, &str, &[&str])] = &[
+    ("filezilla", "FileZilla", &[]),
+    ("dolphin", "Dolphin", &["--new-window"]),
+    ("nautilus", "Nautilus", &["--new-window"]),
+    ("caja", "Caja", &["--no-desktop", "--browser"]),
+    ("nemo", "Nemo", &[]),
+    ("thunar", "Thunar", &[]),
+];
+
+/// Executables that register `sftp://` to stream media from, not to browse
+/// files. As on macOS, such a default is not an SFTP client.
+const SFTP_MEDIA_PLAYERS: &[&str] = &[
+    "vlc",
+    "mpv",
+    "celluloid",
+    "totem",
+    "smplayer",
+    "haruna",
+    "parole",
+];
+
+/// The desktop's registered handler of `sftp://`: its display name and the
+/// command line of its `.desktop` entry, already split into words.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SystemSftpHandler {
+    /// Display name of the app.
+    pub name: String,
+    /// Command line of its `.desktop` entry, split into words.
+    pub argv: Vec<String>,
+}
+
+/// Where a [`LinuxSftpClient`] came from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SftpClientSource {
+    /// The app registered for `sftp://`.
+    SystemDefault,
+    /// None is registered (or it is not an SFTP client): the first of
+    /// [`LINUX_SFTP_CLIENTS`] found on `PATH`.
+    Fallback,
+    /// A Flatpak: `xdg-open`, which goes through the portal to the host's handler.
+    XdgOpen,
+}
+
+/// What "Open SFTP" starts on Linux, and what Settings shows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LinuxSftpClient {
+    /// Display name of the app.
+    pub name: String,
+    /// The executable to spawn.
+    pub program: PathBuf,
+    /// Arguments that go before the URI.
+    pub args: Vec<String>,
+    /// Where the choice came from.
+    pub source: SftpClientSource,
+}
+
+/// Picks the program "Open SFTP" starts on Linux. The one function behind both
+/// the action and the Settings row, so the row shows what the action runs.
+///
+/// Inside a Flatpak GIO does not see the host's handlers, so `xdg-open` is used
+/// without asking it. Otherwise the system default handler wins, started
+/// directly (not through `xdg-open`, which on KDE may hand the URI to an
+/// already running Dolphin without the ssh-agent socket); the table
+/// [`LINUX_SFTP_CLIENTS`] only adds the arguments a known client needs and
+/// serves as the fallback when no usable default is registered. `find` looks a
+/// program up on `PATH`.
+#[must_use]
+pub fn resolve_linux_sftp_client(
+    flatpak: bool,
+    system_default: Option<SystemSftpHandler>,
+    find: impl Fn(&str) -> Option<PathBuf>,
+) -> Option<LinuxSftpClient> {
+    if flatpak {
+        return Some(LinuxSftpClient {
+            name: "xdg-open".to_string(),
+            program: PathBuf::from("xdg-open"),
+            args: Vec::new(),
+            source: SftpClientSource::XdgOpen,
+        });
+    }
+    let known_args = |program: &std::path::Path| -> Vec<String> {
+        let file = program.file_name().and_then(|f| f.to_str());
+        LINUX_SFTP_CLIENTS
+            .iter()
+            .find(|(exe, _, _)| Some(*exe) == file)
+            .map(|(_, _, args)| args.iter().map(|a| (*a).to_string()).collect())
+            .unwrap_or_default()
+    };
+    let from_default = system_default.and_then(|handler| {
+        // `%u`, `%U`, `%f`... and Flatpak's `@@u` markers are placeholders the
+        // caller replaces with the URI; the URI is appended instead.
+        let mut words = handler
+            .argv
+            .into_iter()
+            .filter(|w| !(w.starts_with('%') || w.starts_with("@@")));
+        let exe = words.next()?;
+        let program = find(&exe)?;
+        let file = program.file_name()?.to_str()?;
+        if SFTP_MEDIA_PLAYERS.contains(&file) {
+            return None;
+        }
+        let mut args: Vec<String> = words.collect();
+        for extra in known_args(&program) {
+            if !args.contains(&extra) {
+                args.push(extra);
+            }
+        }
+        Some(LinuxSftpClient {
+            name: handler.name,
+            program,
+            args,
+            source: SftpClientSource::SystemDefault,
+        })
+    });
+    from_default.or_else(|| {
+        LINUX_SFTP_CLIENTS.iter().find_map(|(exe, name, args)| {
+            find(exe).map(|program| LinuxSftpClient {
+                name: (*name).to_string(),
+                program,
+                args: args.iter().map(|a| (*a).to_string()).collect(),
+                source: SftpClientSource::Fallback,
+            })
+        })
+    })
+}
+
 // The Flatpak-only `ensure_flatpak_mc_ssh_wrapper` used to live here. It wrote a
 // PATH-shadowing `ssh` wrapper that injected nothing but a writable
 // `known_hosts`, which left every other SSH option — a jump host above all
@@ -1608,6 +1744,114 @@ mod tests {
             );
             assert_eq!(validate_socket_path(""), SocketPathValidation::Empty);
             assert_eq!(validate_socket_path("   "), SocketPathValidation::Empty);
+        }
+    }
+    mod linux_sftp_client {
+        use super::super::*;
+        use std::path::PathBuf;
+
+        fn only(names: &'static [&'static str]) -> impl Fn(&str) -> Option<PathBuf> {
+            move |binary: &str| {
+                names
+                    .contains(&binary)
+                    .then(|| PathBuf::from("/usr/bin").join(binary))
+            }
+        }
+
+        fn handler(name: &str, argv: &[&str]) -> Option<SystemSftpHandler> {
+            Some(SystemSftpHandler {
+                name: name.to_string(),
+                argv: argv.iter().map(|w| (*w).to_string()).collect(),
+            })
+        }
+
+        #[test]
+        fn the_system_default_wins_over_the_table() {
+            let got = resolve_linux_sftp_client(
+                false,
+                handler("FileZilla", &["filezilla", "%U"]),
+                only(&["filezilla", "dolphin"]),
+            )
+            .unwrap();
+            assert_eq!(got.source, SftpClientSource::SystemDefault);
+            assert_eq!(got.name, "FileZilla");
+            assert_eq!(got.program, PathBuf::from("/usr/bin/filezilla"));
+            assert!(got.args.is_empty());
+        }
+
+        #[test]
+        fn a_known_default_gets_its_extra_arguments_once() {
+            let got = resolve_linux_sftp_client(
+                false,
+                handler("Files", &["nautilus", "--new-window", "%U"]),
+                only(&["nautilus"]),
+            )
+            .unwrap();
+            assert_eq!(got.args, ["--new-window"]);
+            let got =
+                resolve_linux_sftp_client(false, handler("Caja", &["caja", "%U"]), only(&["caja"]))
+                    .unwrap();
+            assert_eq!(got.args, ["--no-desktop", "--browser"]);
+        }
+
+        #[test]
+        fn an_unknown_default_keeps_its_own_arguments() {
+            let got = resolve_linux_sftp_client(
+                false,
+                handler("Cyberduck", &["cyberduck", "--open", "%u"]),
+                only(&["cyberduck"]),
+            )
+            .unwrap();
+            assert_eq!(got.args, ["--open"]);
+        }
+
+        #[test]
+        fn no_default_falls_back_to_the_table_in_order() {
+            let pick = |names| {
+                resolve_linux_sftp_client(false, None, only(names)).map(|c| (c.name, c.source))
+            };
+            assert_eq!(
+                pick(&["caja", "filezilla"]),
+                Some(("FileZilla".into(), SftpClientSource::Fallback))
+            );
+            assert_eq!(pick(&["nautilus", "dolphin"]).unwrap().0, "Dolphin");
+            let caja = resolve_linux_sftp_client(false, None, only(&["caja"])).unwrap();
+            assert_eq!(caja.args, ["--no-desktop", "--browser"]);
+            assert_eq!(pick(&[]), None);
+        }
+
+        #[test]
+        fn a_default_that_is_missing_or_a_media_player_falls_back() {
+            // Registered but not installed on PATH.
+            let got = resolve_linux_sftp_client(
+                false,
+                handler("Gone", &["gone-app", "%u"]),
+                only(&["thunar"]),
+            )
+            .unwrap();
+            assert_eq!(
+                (got.name.as_str(), got.source),
+                ("Thunar", SftpClientSource::Fallback)
+            );
+            // VLC registers sftp:// for streaming.
+            let got = resolve_linux_sftp_client(
+                false,
+                handler("VLC", &["vlc", "--started-from-file", "%U"]),
+                only(&["vlc", "nemo"]),
+            )
+            .unwrap();
+            assert_eq!(got.name, "Nemo");
+            assert_eq!(
+                resolve_linux_sftp_client(false, handler("VLC", &["vlc", "%U"]), only(&["vlc"])),
+                None
+            );
+        }
+
+        #[test]
+        fn a_flatpak_always_uses_xdg_open() {
+            let got = resolve_linux_sftp_client(true, None, only(&[])).unwrap();
+            assert_eq!(got.source, SftpClientSource::XdgOpen);
+            assert_eq!(got.program, PathBuf::from("xdg-open"));
         }
     }
 }

@@ -63,12 +63,14 @@ pub fn dispatch(
             format,
             protocol,
             group,
+            recursive,
             tag,
         } => list::cmd_list(
             config_path,
             crate::cli::OutputFormat::effective(format),
             protocol.as_deref(),
             group.as_deref(),
+            recursive,
             tag.as_deref(),
         ),
         #[cfg(feature = "client-launch")]
@@ -409,12 +411,13 @@ pub fn dispatch(
         Commands::Test {
             name,
             group,
+            recursive,
             timeout,
             format,
         } => {
             // clap requires exactly one of the two.
             let target = match (name.as_deref(), group.as_deref()) {
-                (_, Some(group)) => test::Target::Group(group),
+                (_, Some(group)) => test::Target::Group { group, recursive },
                 (Some(name), None) => test::Target::Name(name),
                 (None, None) => {
                     return Err(CliError::Config(

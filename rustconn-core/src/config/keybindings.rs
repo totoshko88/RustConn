@@ -294,6 +294,9 @@ pub fn default_keybindings() -> Vec<KeybindingDef> {
         ),
         KeybindingDef::new("win.settings", "<Control>comma", "Settings", Navigation),
         // Terminal
+        // Not Ctrl+Insert / Shift+Insert: as window accelerators they would be
+        // taken from embedded RDP, VNC and Web sessions too, where the remote
+        // side needs them. The terminal handles them itself (`terminal::config`).
         KeybindingDef::new("win.copy", "<Control><Shift>c", "Copy", Terminal),
         KeybindingDef::new(
             "win.copy-connection-address",

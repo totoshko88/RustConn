@@ -132,8 +132,8 @@ modules:
       - install -Dm755 picocom /app/bin/picocom
     sources:
       - type: archive
-        url: https://gitlab.com/wsakernel/picocom/-/archive/3.1/picocom-3.1.tar.gz
-        sha256: e6761ca932ffc6d09bd6b11ff018bdaf70b287ce518b3282d29e0270e88420bb
+        url: https://gitlab.com/wsakernel/picocom/-/archive/2024-07/picocom-2024-07.tar.gz
+        sha256: 4379de2ec591a5848123f37ccdbc7fbeee6dd3520ef1ce4119d84202fc268a17
         x-checker-data:
           type: anitya
           project-id: 3634
@@ -264,8 +264,8 @@ modules:
       - -DWITH_RDTK=OFF
     sources:
       - type: archive
-        url: https://pub.freerdp.com/releases/freerdp-3.34.2.tar.xz
-        sha256: 85fbae2b728b7cde64c284e1d12750df3c5bd09c7afb2856c1ce24710bf2cafd
+        url: https://pub.freerdp.com/releases/freerdp-3.35.0.tar.xz
+        sha256: 67fcd6a45d752fccfecdf098089ada262b448fd3bcede7da9d38219cf3f72313
         x-checker-data:
           type: anitya
           project-id: 10442

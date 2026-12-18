@@ -118,6 +118,29 @@ impl Drop for BrowserTunnelStart {
     }
 }
 
+/// Whether a SOCKS tunnel to `jump_conn` must look its password up before it
+/// spawns.
+///
+/// Only an OpenSSH host whose password is saved somewhere (Vault, Variable,
+/// Inherit, Script) and not already cached. A Tailscale SSH host authenticates
+/// with its tailnet identity, a key or agent host (`None`) has no password, and
+/// a Prompt one is used only from the cache, as on the other jump-host tunnels;
+/// without a password the tunnel runs with `BatchMode=yes`. A Vault the backend
+/// is known to have no entry for is not asked again
+/// ([`crate::vault_miss_cache`]).
+fn socks_tunnel_needs_password_lookup(
+    jump_conn: &rustconn_core::Connection,
+    has_cached_password: bool,
+    vault_known_missing: bool,
+) -> bool {
+    use rustconn_core::models::PasswordSource;
+    !has_cached_password
+        && rustconn_core::ssh_tunnel::socks_tunnel_route(jump_conn)
+            == Some(rustconn_core::ssh_tunnel::SocksTunnelRoute::OpenSsh)
+        && crate::state::password_source_needs_resolution(&jump_conn.password_source)
+        && !(vault_known_missing && jump_conn.password_source == PasswordSource::Vault)
+}
+
 impl MainWindow {
     pub(crate) fn setup_edit_actions(
         &self,
@@ -995,11 +1018,20 @@ impl MainWindow {
     /// `on_ready` back on the GTK thread.
     ///
     /// The tunnel reuses that connection's key (resolved through the group
-    /// chain), its own jump-host chain and any session-cached password. It is
-    /// the shared primitive behind both a Web connection's `tunnel_via` and the
-    /// SSH sidebar's "Open Browser via Tunnel" action. The params are read from
-    /// `AppState` here (cheap, on the GTK thread, borrow released before the
-    /// worker starts); only the blocking spawn+wait moves to a worker.
+    /// chain), its own jump-host chain and its password. It is the shared
+    /// primitive behind both a Web connection's `tunnel_via` and the SSH
+    /// sidebar's "Open Browser via Tunnel" action.
+    ///
+    /// The password comes from the session cache; on a miss, a connection whose
+    /// password is saved (Vault, Variable, Inherit, Script) has it looked up
+    /// first through [`crate::state::resolve_credentials_gtk`], off the GTK
+    /// thread, so the first open does not depend on an SSH session to that host
+    /// having cached it already. A Prompt password is used only when cached (the
+    /// other jump-host tunnels do the same); key and agent hosts skip the lookup
+    /// and keep `BatchMode=yes`. See [`socks_tunnel_needs_password_lookup`].
+    ///
+    /// The params are read from `AppState` on the GTK thread (borrow released
+    /// before the worker starts); only the blocking spawn+wait moves to a worker.
     ///
     /// `on_ready` receives `Err(message)` when the connection is gone, the state
     /// is momentarily busy, or `ssh` fails to establish the proxy.
@@ -1016,7 +1048,64 @@ impl MainWindow {
     where
         C: FnOnce(Result<rustconn_core::ssh_tunnel::SshTunnel, String>) + 'static,
     {
-        let params = match Self::socks_tunnel_params_for(state, jump_id) {
+        let Some(backend) = Self::socks_tunnel_lookup_backend(state, jump_id) else {
+            Self::spawn_socks_tunnel_async(state, jump_id, None, on_ready);
+            return;
+        };
+        let state_cb = std::rc::Rc::clone(state);
+        crate::state::resolve_credentials_gtk(state, jump_id, move |result| {
+            use rustconn_core::sync::CredentialResolutionResult;
+            use secrecy::ExposeSecret;
+            let password = match result {
+                Ok(CredentialResolutionResult::Resolved(credentials)) => credentials
+                    .password
+                    .filter(|password| !password.expose_secret().is_empty()),
+                Ok(CredentialResolutionResult::VaultEntryMissing { .. }) => {
+                    crate::vault_miss_cache::note_missing(jump_id, backend);
+                    None
+                }
+                Ok(_) => None,
+                Err(error) => {
+                    tracing::warn!(%error, %jump_id, "SOCKS tunnel: password lookup failed");
+                    None
+                }
+            };
+            Self::spawn_socks_tunnel_async(&state_cb, jump_id, password, on_ready);
+        });
+    }
+
+    /// The preferred secret backend when the SOCKS tunnel to `jump_id` must look
+    /// its password up before it spawns, `None` when it goes straight on.
+    ///
+    /// Reads `AppState` on the GTK thread; the decision itself is
+    /// [`socks_tunnel_needs_password_lookup`].
+    fn socks_tunnel_lookup_backend(
+        state: &SharedAppState,
+        jump_id: Uuid,
+    ) -> Option<rustconn_core::config::SecretBackendType> {
+        use secrecy::ExposeSecret;
+        let state_ref = state.try_borrow().ok()?;
+        let jump_conn = state_ref.get_connection(jump_id)?;
+        let has_cached_password = state_ref
+            .get_cached_credentials(jump_id)
+            .is_some_and(|c| !c.password.expose_secret().is_empty());
+        let backend = state_ref.settings().secrets.preferred_backend;
+        let vault_known_missing = crate::vault_miss_cache::known_missing(jump_id, backend);
+        socks_tunnel_needs_password_lookup(jump_conn, has_cached_password, vault_known_missing)
+            .then_some(backend)
+    }
+
+    /// Builds the params for the SOCKS tunnel to `jump_id` with `password` (or
+    /// the cached one) and raises it on a worker; `on_ready` runs on the GTK thread.
+    fn spawn_socks_tunnel_async<C>(
+        state: &SharedAppState,
+        jump_id: Uuid,
+        password: Option<secrecy::SecretString>,
+        on_ready: C,
+    ) where
+        C: FnOnce(Result<rustconn_core::ssh_tunnel::SshTunnel, String>) + 'static,
+    {
+        let params = match Self::socks_tunnel_params_for(state, jump_id, password) {
             Ok(params) => params,
             Err(msg) => {
                 on_ready(Err(msg));
@@ -1039,6 +1128,9 @@ impl MainWindow {
     /// Builds the [`rustconn_core::ssh_tunnel::SshTunnelParams`] for a SOCKS tunnel to `jump_id`, reading
     /// everything the spawn needs from `AppState`.
     ///
+    /// `resolved` is the password a lookup just found; without one, the
+    /// session-cached password is used, if any.
+    ///
     /// Split from [`Self::spawn_socks_tunnel`] so the spawn — which blocks while
     /// `ssh` connects and the port comes up — can run off the GTK thread while
     /// this cheap, borrow-only half stays on it. See
@@ -1051,6 +1143,7 @@ impl MainWindow {
     fn socks_tunnel_params_for(
         state: &SharedAppState,
         jump_id: Uuid,
+        resolved: Option<secrecy::SecretString>,
     ) -> Result<rustconn_core::ssh_tunnel::SshTunnelParams, String> {
         let state_ref = state
             .try_borrow()
@@ -1086,13 +1179,15 @@ impl MainWindow {
         }
         let groups = state_ref.list_groups_owned();
         let identity_file = super::protocols_ssh::tunnel_identity_file(jump_conn, &groups);
-        let password = state_ref
-            .get_cached_credentials(jump_id)
-            .filter(|c| {
-                use secrecy::ExposeSecret;
-                !c.password.expose_secret().is_empty()
-            })
-            .map(|c| c.password.clone());
+        let password = resolved.or_else(|| {
+            state_ref
+                .get_cached_credentials(jump_id)
+                .filter(|c| {
+                    use secrecy::ExposeSecret;
+                    !c.password.expose_secret().is_empty()
+                })
+                .map(|c| c.password.clone())
+        });
         let extra_args = super::protocols::resolve_jump_chain_for_tunnel(
             &state_ref,
             jump_conn,
@@ -2206,15 +2301,18 @@ impl MainWindow {
         );
     }
 
-    /// Launches a file manager for an `sftp://` URI as a direct
+    /// Launches an SFTP client for an `sftp://` URI as a direct
     /// subprocess so it inherits the ssh-agent socket.
     ///
     /// On KDE, `xdg-open` may route through D-Bus to an
     /// already-running Dolphin that doesn't have our env.
-    /// Launching `dolphin` directly as a child process ensures
+    /// Launching the client directly as a child process ensures
     /// the KIO sftp worker sees the ssh-agent socket.
     ///
-    /// Tries: `dolphin` → `nautilus` → `xdg-open` (last resort).
+    /// On Linux: the app the desktop registered for `sftp://`, else the first
+    /// of FileZilla, Dolphin, Nautilus, Caja, Nemo and Thunar on `PATH`; in a
+    /// Flatpak `xdg-open`, which GIO inside the sandbox cannot second-guess
+    /// (see `sftp_linux::linux_client`).
     ///
     /// On macOS: the app registered for `sftp://` when it is a file-transfer
     /// client, else FileZilla (see `sftp_opener`). Returns `false`
@@ -2251,39 +2349,22 @@ impl MainWindow {
             false
         }
 
-        // Linux: Try dolphin first (KDE)
+        // Linux: the system default, started directly so it inherits the
+        // ssh-agent socket (see `sftp_linux::linux_client`).
         #[cfg(not(target_os = "macos"))]
         {
-            let mut cmd = std::process::Command::new("dolphin");
-            cmd.arg("--new-window").arg(uri);
+            let Some(client) = crate::sftp_linux::linux_client() else {
+                tracing::warn!(%uri, "No SFTP client found for the URI");
+                return false;
+            };
+            let mut cmd = std::process::Command::new(&client.program);
+            cmd.args(&client.args).arg(uri);
             rustconn_core::sftp::apply_agent_env_with_overrides(&mut cmd, agent_socket, None);
             if cmd.spawn().is_ok() {
-                tracing::info!(%uri, "Launched dolphin for SFTP");
+                tracing::info!(%uri, program = %client.program.display(), "Launched SFTP client");
                 return true;
             }
-
-            // Try nautilus (GNOME)
-            let mut cmd = std::process::Command::new("nautilus");
-            cmd.args(["--new-window", uri]);
-            rustconn_core::sftp::apply_agent_env_with_overrides(&mut cmd, agent_socket, None);
-            if cmd.spawn().is_ok() {
-                tracing::info!(%uri, "Launched nautilus for SFTP");
-                return true;
-            }
-
-            // Last resort — xdg-open
-            let mut cmd = std::process::Command::new("xdg-open");
-            cmd.arg(uri);
-            rustconn_core::sftp::apply_agent_env_with_overrides(&mut cmd, agent_socket, None);
-            if cmd.spawn().is_ok() {
-                tracing::info!(%uri, "Launched xdg-open for SFTP");
-                return true;
-            }
-
-            tracing::warn!(
-                %uri,
-                "No file manager found for SFTP URI"
-            );
+            tracing::warn!(%uri, program = %client.program.display(), "SFTP client failed to start");
             false
         }
     }
@@ -2886,5 +2967,78 @@ mod browser_tunnel_tests {
         assert!(BrowserTunnelStart::begin(id).is_none());
         drop(callback);
         assert!(BrowserTunnelStart::begin(id).is_some());
+    }
+}
+
+#[cfg(test)]
+mod socks_tunnel_password_tests {
+    use super::socks_tunnel_needs_password_lookup;
+    use rustconn_core::models::{Connection, PasswordSource};
+
+    fn ssh_host(source: PasswordSource) -> Connection {
+        let mut conn = Connection::new_ssh("tunnel".into(), "34.251.109.153".into(), 22);
+        conn.username = Some("alice".into());
+        conn.password_source = source;
+        conn
+    }
+
+    /// The reported bug: a vault password with nothing cached yet (no SSH session
+    /// to the host has run) must be looked up before the first open.
+    #[test]
+    fn saved_password_not_cached_is_looked_up() {
+        for source in [
+            PasswordSource::Vault,
+            PasswordSource::Inherit,
+            PasswordSource::Variable("bastion".into()),
+            PasswordSource::Script("pass show bastion".into()),
+        ] {
+            assert!(
+                socks_tunnel_needs_password_lookup(&ssh_host(source.clone()), false, false),
+                "{source:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn cached_password_is_not_looked_up_again() {
+        assert!(!socks_tunnel_needs_password_lookup(
+            &ssh_host(PasswordSource::Vault),
+            true,
+            false
+        ));
+    }
+
+    /// Key and agent hosts keep `BatchMode=yes` and pay no vault call; a Prompt
+    /// host is used from the cache only.
+    #[test]
+    fn key_agent_and_prompt_hosts_are_not_looked_up() {
+        for source in [PasswordSource::None, PasswordSource::Prompt] {
+            assert!(
+                !socks_tunnel_needs_password_lookup(&ssh_host(source.clone()), false, false),
+                "{source:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn vault_known_to_have_no_entry_is_not_asked_again() {
+        assert!(!socks_tunnel_needs_password_lookup(
+            &ssh_host(PasswordSource::Vault),
+            false,
+            true
+        ));
+        // The miss record is the vault's only; another source still reads.
+        assert!(socks_tunnel_needs_password_lookup(
+            &ssh_host(PasswordSource::Inherit),
+            false,
+            true
+        ));
+    }
+
+    #[test]
+    fn host_that_cannot_tunnel_is_not_looked_up() {
+        let mut rdp = Connection::new_rdp("rdp".into(), "10.0.0.5".into(), 3389);
+        rdp.password_source = PasswordSource::Vault;
+        assert!(!socks_tunnel_needs_password_lookup(&rdp, false, false));
     }
 }

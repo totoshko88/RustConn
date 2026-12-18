@@ -235,11 +235,13 @@ async fn run_vnc_client(
     mut command_rx: mpsc::Receiver<VncClientCommand>,
 ) -> Result<(), VncClientError> {
     // Connect to the server with timeout
-    tracing::warn!(
-        host = %config.host,
-        port = %config.port,
-        "VNC connection is unencrypted. Consider using SSH tunnel for security."
-    );
+    if config.is_sent_in_the_clear() {
+        tracing::warn!(
+            host = %config.host,
+            port = %config.port,
+            "VNC connection is unencrypted. Consider using SSH tunnel for security."
+        );
+    }
     let connect_timeout = std::time::Duration::from_secs(config.timeout_secs);
     let dial = crate::connection::connect_tcp(&config.host, config.port, config.mptcp);
     let tcp = tokio::time::timeout(connect_timeout, dial)
@@ -338,12 +340,21 @@ async fn run_vnc_client(
     // Main event loop
     let mut last_refresh = std::time::Instant::now();
     let refresh_interval = std::time::Duration::from_millis(16); // ~60 FPS
+    let mut full_refresh = FullRefresh::default();
 
     loop {
         // Calculate time until next refresh
         let now = std::time::Instant::now();
         let time_since_refresh = now.duration_since(last_refresh);
-        let sleep_duration = if time_since_refresh >= refresh_interval {
+        // A full request that was held back for rate limiting goes out as soon
+        // as the interval allows.
+        if full_refresh.due(now) {
+            let _ = vnc.input(X11Event::FullRefresh).await;
+        }
+        let sleep_duration = if let Some(left) = full_refresh.quiet_left(now) {
+            // The incremental poll keeps quiet (see `FullRefresh`).
+            left
+        } else if time_since_refresh >= refresh_interval {
             // Time to refresh
             let _ = vnc.input(X11Event::Refresh).await;
             last_refresh = now;
@@ -385,7 +396,7 @@ async fn run_vnc_client(
                                 // only for damage, which is not what "refresh
                                 // the screen" means to a caller that just
                                 // resized it and is looking at blank pixels.
-                                let _ = vnc.input(X11Event::FullRefresh).await;
+                                full_refresh.request();
                             }
                             VncClientCommand::SetDesktopSize { width, height } => {
                                 resize.want(width, height);
@@ -459,6 +470,12 @@ async fn run_vnc_client(
             Some((requested, outcome)) = resize_done_rx.recv() => {
                 log_resize_outcome(requested, &outcome);
                 resize.finished(requested, &outcome);
+                // The server paints only what changes from here, and a server
+                // that never confirms the resize (UltraVNC) leaves the viewer
+                // on a blank framebuffer, so ask once for the whole screen
+                // whatever the outcome. Rate limited like every full request.
+                // It cannot loop: this branch runs once per resize request.
+                full_refresh.request();
                 request_desktop_size(&mut resize, &vnc, &resize_done_tx, &mut resize_task);
             }
             () = tokio::time::sleep(sleep_duration) => {
@@ -473,6 +490,52 @@ async fn run_vnc_client(
     let _ = vnc.close().await;
     Ok(())
 }
+
+/// Paces full (non-incremental) framebuffer requests.
+///
+/// Some servers answer every full request with their desktop layout again, and
+/// a viewer that repaints on each layout would then loop at network speed (one
+/// test bed logged over 10,000 layouts in four minutes). Every full request,
+/// whoever asks for it, therefore waits at least `FULL_REFRESH_QUIET` after the
+/// previous one; a request made sooner is held and sent once the window has
+/// passed, so none is lost and the rate stays under two a second. The same
+/// window keeps the incremental poll quiet: UltraVNC treats an incremental
+/// request that arrives while a full update is pending as superseding it, and
+/// then never sends the whole framebuffer.
+#[derive(Debug, Default)]
+struct FullRefresh {
+    last: Option<std::time::Instant>,
+    wanted: bool,
+}
+
+impl FullRefresh {
+    fn request(&mut self) {
+        self.wanted = true;
+    }
+
+    /// True when a wanted full request may go out now; marks it as sent.
+    fn due(&mut self, now: std::time::Instant) -> bool {
+        let ready = self
+            .last
+            .is_none_or(|at| now.duration_since(at) >= FULL_REFRESH_QUIET);
+        if self.wanted && ready {
+            self.wanted = false;
+            self.last = Some(now);
+            return true;
+        }
+        false
+    }
+
+    /// How long the incremental poll must still hold back, or the time until a
+    /// held full request may be sent.
+    fn quiet_left(&self, now: std::time::Instant) -> Option<std::time::Duration> {
+        let at = self.last?;
+        FULL_REFRESH_QUIET.checked_sub(now.duration_since(at))
+    }
+}
+
+/// Minimum spacing of full framebuffer requests, see `FullRefresh`.
+const FULL_REFRESH_QUIET: std::time::Duration = std::time::Duration::from_millis(500);
 
 /// Result of one `resize_desktop` call: the size asked for and the answer.
 type ResizeOutcome = ((u16, u16), Result<vnc::DesktopLayout, vnc::ResizeError>);
@@ -932,6 +995,10 @@ mod tests {
         /// `SetDesktopSize` requests (type 251) as (width, height).
         sizes: Vec<(u16, u16)>,
         size_before_layout: bool,
+        /// Full (non-incremental) framebuffer requests.
+        full_requests: usize,
+        /// A full request arrived after a `SetDesktopSize` was answered.
+        full_fbur_after_resize: bool,
     }
 
     fn read_exact_or_stop(stream: &mut TcpStream, buf: &mut [u8], stop: &AtomicBool) -> bool {
@@ -962,6 +1029,7 @@ mod tests {
     fn fake_server(
         listener: &TcpListener,
         advertise: bool,
+        echo: bool,
         delay: Duration,
         stop: &AtomicBool,
     ) -> Seen {
@@ -1001,6 +1069,7 @@ mod tests {
 
         let mut layout_at: Option<Instant> = None;
         let mut layout_sent = false;
+        let mut answered_resize = false;
         loop {
             if let Some(at) = layout_at
                 && !layout_sent
@@ -1035,11 +1104,20 @@ mod tests {
                         .collect();
                 }
                 3 => {
-                    if rest(9).is_none() {
-                        return seen;
-                    }
+                    let Some(head) = rest(9) else { return seen };
                     if advertise && layout_at.is_none() {
                         layout_at = Some(Instant::now());
+                    }
+                    // The incremental flag is the first byte after the type;
+                    // 0 asks for the whole framebuffer.
+                    if head[0] == 0 {
+                        seen.full_requests += 1;
+                        seen.full_fbur_after_resize |= answered_resize;
+                        // Some servers answer every full request with their
+                        // layout again.
+                        if echo && layout_sent {
+                            s.write_all(&extended(0, 800, 600)).unwrap();
+                        }
                     }
                 }
                 251 => {
@@ -1055,6 +1133,7 @@ mod tests {
                     seen.sizes.push((w, h));
                     if layout_sent {
                         s.write_all(&extended(1, w, h)).unwrap();
+                        answered_resize = true;
                     }
                 }
                 other => panic!("unexpected client message type {other}"),
@@ -1082,6 +1161,13 @@ mod tests {
     fn run_against_fake_server(
         advertise: bool,
     ) -> (VncClient, std::thread::JoinHandle<Seen>, Arc<AtomicBool>) {
+        connect_fake_server(advertise, false)
+    }
+
+    fn connect_fake_server(
+        advertise: bool,
+        echo: bool,
+    ) -> (VncClient, std::thread::JoinHandle<Seen>, Arc<AtomicBool>) {
         let listener = TcpListener::bind("127.0.0.1:0")
             .expect("loopback sockets must be available for this test");
         let port = listener.local_addr().unwrap().port();
@@ -1091,6 +1177,7 @@ mod tests {
             fake_server(
                 &listener,
                 advertise,
+                echo,
                 Duration::from_millis(300),
                 &server_stop,
             )
@@ -1128,6 +1215,59 @@ mod tests {
         assert!(seen.encodings.contains(&-308), "{:?}", seen.encodings);
         assert!(!seen.size_before_layout, "asked before the layout");
         assert_eq!(seen.sizes, vec![(1280, 720)]);
+    }
+
+    #[test]
+    fn a_resize_answer_requests_a_full_refresh() {
+        let (mut client, server, stop) = run_against_fake_server(true);
+        client.set_desktop_size(1280, 720).unwrap();
+        assert!(wait_for(&client, Duration::from_secs(5), |e| matches!(
+            e,
+            VncClientEvent::ResolutionChanged {
+                width: 1280,
+                height: 720
+            }
+        )));
+        // A full request may be held back up to the pacing window.
+        std::thread::sleep(FULL_REFRESH_QUIET + Duration::from_millis(400));
+        client.disconnect();
+        stop.store(true, Ordering::SeqCst);
+        let seen = server.join().unwrap();
+        assert!(
+            seen.full_fbur_after_resize,
+            "no full framebuffer request after the resize was answered"
+        );
+    }
+
+    /// A server that answers every full request with its layout, and a viewer
+    /// that asks for a full refresh on every layout it is told about (the
+    /// worst case, without the GUI's changed-size guard), must not loop.
+    #[test]
+    fn echoed_layouts_do_not_make_full_requests_loop() {
+        let (mut client, server, stop) = connect_fake_server(true, true);
+        let started = Instant::now();
+        let window = Duration::from_millis(2200);
+        client
+            .send_command(VncClientCommand::RefreshScreen)
+            .unwrap();
+        let rx = client.event_receiver().expect("connected");
+        while let Some(left) = window.checked_sub(started.elapsed()) {
+            if let Ok(VncClientEvent::ResolutionChanged { .. }) = rx.recv_timeout(left) {
+                client
+                    .send_command(VncClientCommand::RefreshScreen)
+                    .unwrap();
+            }
+        }
+        client.disconnect();
+        stop.store(true, Ordering::SeqCst);
+        let seen = server.join().unwrap();
+        // One per pacing window plus the connect-time request and slack;
+        // unpaced, this loop runs at network speed (thousands).
+        assert!(
+            seen.full_requests >= 2 && seen.full_requests <= 8,
+            "{} full requests in {window:?}",
+            seen.full_requests
+        );
     }
 
     #[test]

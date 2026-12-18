@@ -1,6 +1,6 @@
 # RustConn User Guide
 
-**Version 0.28.0** | GTK4/libadwaita Connection Manager for Linux and macOS
+**Version 0.28.1** | GTK4/libadwaita Connection Manager for Linux and macOS
 
 RustConn is a modern connection manager designed for Linux with Wayland-first approach, and it also runs on macOS. It supports SSH, RDP, VNC, SPICE, MOSH, SFTP, Telnet, WinRM, Serial, Kubernetes, Web protocols and Zero Trust integrations through a native GTK4/libadwaita interface.
 
@@ -2057,9 +2057,7 @@ Before opening SFTP, RustConn automatically runs `ssh-add` with your configured 
 - Right-click an SSH connection in sidebar → "Open SFTP"
 - Or use the `win.open-sftp` action while a connection is selected
 
-On Linux, RustConn tries file managers in this order: `dolphin` (KDE), `nautilus` (GNOME), `xdg-open` (fallback). The `SSH_AUTH_SOCK` environment variable is injected into the spawned process so the file manager can access the SSH agent.
-
-On KDE, if `dolphin` is not found (e.g., in Flatpak), `xdg-open` is used — which opens whichever application is registered as the `sftp://` handler. See [SFTP Troubleshooting](#sftp-troubleshooting) if the wrong application opens.
+On Linux, RustConn starts the application your desktop registered as the handler of `sftp://` links (the one `gio mime x-scheme-handler/sftp` reports) directly, not through `xdg-open`, and injects `SSH_AUTH_SOCK` into the spawned process so the client can reach the SSH agent. If no handler is registered, or the registered one is a media player such as VLC, it falls back to the first of FileZilla, Dolphin, Nautilus, Caja, Nemo and Thunar found on `PATH`; with none of them it says that no app is available. In a Flatpak the sandbox cannot see the host's handlers, so `xdg-open` is used and the host decides. **Settings → Connection → Core Clients → SFTP Client** shows what Open SFTP will start: `Default: <app>` for the system handler, or the app's name for a fallback.
 
 On macOS there is no `xdg-open`, `dolphin` or `nautilus`; RustConn opens locations through `open(1)`, which hands the `sftp://` URI to the default handler registered with Launch Services. The "SFTP via Midnight Commander" mode below is the recommended way to browse SFTP on a Mac, since it does not depend on a `sftp://` handler being installed.
 
@@ -2157,7 +2155,7 @@ installed Chromium browser or the embedded browser instead, as described above.
 
 This section is Linux-only. On macOS see the `open(1)` / Midnight Commander note above.
 
-RustConn opens `sftp://` URIs via `xdg-open`, which delegates to your desktop's default handler. On KDE, if FileZilla is installed, it may register itself as the default `sftp://` handler instead of Dolphin.
+RustConn opens `sftp://` links with your desktop's default handler for them. On KDE, if FileZilla is installed, it may register itself as the default `sftp://` handler instead of Dolphin.
 
 To set Dolphin (recommended for SSH key support):
 
@@ -2569,13 +2567,17 @@ When a terminal session disconnects (SSH, Telnet, Serial, Kubernetes, Zero Trust
 - Reconnect uses the same connection settings (host, credentials, protocol options)
 - If the connection fails again, the banner reappears
 - Close the tab normally with Ctrl+Shift+W to dismiss
-- While the banner is shown, with focus in the session's terminal, three keys work. An ended terminal takes no input, so the keys are free; they work the same in a tab, a split pane, a detached window and a cluster window, and under a non-Latin keyboard layout. With Ctrl, Alt or Super held they keep their usual meaning:
+- While the banner is shown, with focus in the session's terminal, these keys work. An ended terminal takes no input, so the keys are free; they work the same in a tab, a split pane, a detached window and a cluster window, and under a non-Latin keyboard layout. With Ctrl, Alt or Super held they keep their usual meaning, except Ctrl+D:
 
   | Key | Action |
   |-----|--------|
   | **R** | Reconnect, as the **Reconnect** button does |
   | **Q** | Close the session, without asking. In a split it closes the pane whose terminal has focus |
+  | **Ctrl+D** | Close the session, as **Q** does, so pressing Ctrl+D again closes the next ended tab. Only Ctrl+D on its own: Ctrl+Shift+D, Ctrl+Alt+D and Super+Ctrl+D are left alone. A Ctrl+D held down while the shell exits does not close the tab: its key repeat is ignored, and the tab closes when you let go of D and press it again, however soon, even with Ctrl kept down. When the tab has seen no D since it got the focus, so RustConn cannot tell whether D is still held, the first Ctrl+D closes once the tab has had the focus for 700 ms and 700 ms have passed since the last Ctrl+D: a held D would have repeated into the tab by then. After typing `exit`, which has no D, a quick Ctrl+D closes the tab at once. On a live session Ctrl+D still goes to the shell as end of input |
   | **Enter**, then **Enter** again | The first Enter highlights the banner's suggested button and the hint reads *Press Enter again to reconnect*; the second Enter clicks it. When the banner offers **Log In to …** for expired cloud credentials, that is the suggested button and Enter twice signs in. Any other key cancels the first Enter, and holding Enter down does not count as a second press |
+
+- **Ctrl+D works the same in every tab whose session is not running**, not only behind this banner: an ended or failed embedded RDP or VNC session (one whose first connection attempt failed too) and a connection failure tab, such as a Web connection's whose SOCKS tunnel did not open, close on Ctrl+D with the focus in the tab or on its tab in the tab bar. A running session always gets the key: a shell, `mc`, a remote desktop and a web page see Ctrl+D as before. In the sidebar Ctrl+D still duplicates the connection
+- **An ended tab you are not looking at is highlighted.** Every ended or failed session's tab carries the red disconnected mark; when it is not the selected tab it also gets a line under it, a highlighted tab-bar edge while it is scrolled out of view, and a dot in Tab Overview. Selecting the tab clears the highlight
 
 - A **Local Shell** whose shell exits gets the same banner: **R** (or **Reconnect**) starts a new shell in the same tab. With **Close tab on clean exit** on (Settings → Terminal), a shell that exits cleanly (`exit`, Ctrl+D) closes its tab instead
 - Right-click in the terminal of an ended session: **Reconnect** heads the menu. It is offered only while the session has ended, never on a live one or while a cloud login runs in the terminal, and works in a tab, a split pane, a detached window and a cluster window. With **Right-click pastes** on, right-click pastes and there is no menu
@@ -4575,7 +4577,7 @@ Double-click source to start import immediately.
 |--------|:---------:|:-----------:|-----------|-------|
 | SSH Config | `~/.ssh/config` and `~/.ssh/config.d/` | Any file (**SSH Config File**) | SSH | Host blocks → connections |
 | Remmina | `~/.local/share/remmina/` | — | SSH, RDP, VNC, SFTP | One `.remmina` per connection |
-| Asbru-CM | `~/.config/asbru/`, `~/.config/pac/` | YAML file (**Asbru-CM YAML File**) | SSH, VNC, RDP | Variables converted to `${VAR}` |
+| Asbru-CM | `~/.config/asbru/`, `~/.config/pac/` | YAML file (**Asbru-CM YAML File**) | SSH, VNC, RDP | Variables converted to `${VAR}`; saved passwords decrypted and stored in your secret backend |
 | Ansible | `/etc/ansible/hosts`; `inventory`, `inventory.yml`, `inventory.yaml`, `inventory.ini`, `hosts`, `hosts.yml`, `hosts.yaml` in the working directory; `~/.ansible/hosts`, `~/.ansible/inventory`, `~/.ansible/inventory.yml` | INI/YAML file (**Ansible Inventory File**) | SSH | Groups preserved |
 | Royal TS / Royal TSX | — | `.rtsz` (compressed) or `.rtsx` file | SSH, Telnet, RDP, VNC | Folder hierarchy → groups; usernames inherited from folder credentials; passwords cannot be imported (encrypted in the document) |
 | MobaXterm | — | `.mxtsessions` | SSH, SFTP, RDP, VNC, Telnet, Serial, MOSH, Browser (→ Web), Rsh/Rlogin (→ Telnet), FTP (→ SFTP) | INI-based sessions; session types with no RustConn equivalent (XDMCP, file browser, local shell, AWS S3, WSL) are listed as skipped |
@@ -4777,6 +4779,12 @@ them encrypted under a key built into Royal TS. Neither is readable from outside
 application, so every affected connection is set to prompt for its password and the import
 result says so. Enter each password once on the first connect and let RustConn store it in
 your vault, or copy the passwords across through your password manager.
+
+#### From Ásbrú-CM
+
+Menu → **Import Connections…** (Ctrl+I) → **Asbru-CM** reads `~/.config/asbru/asbru.yml` (or `~/.config/pac/`), on macOS too; **Asbru-CM YAML File** reads another one. Folders become groups.
+
+Ásbrú keeps each connection's password in that file, encrypted with a key that is part of Ásbrú's own source code, so anyone with the file can read them. RustConn decrypts them and stores them in the secret backend the import uses (Settings → Secrets), the same way as Remote Desktop Manager passwords: the connections are set to **Vault** and read the password from there. After the import, consider deleting or protecting the Ásbrú file. An empty password is not stored, and neither is a marker such as `<<ASK_PASS>>` (the connection asks for its password) or `<<KEYCHAIN>>` (the password is kept outside the file; listed in **Warnings**). A password that does not decrypt is left out and listed in the result's **Warnings**; that connection asks for its password. SSH key passphrases are not imported: RustConn asks for them when needed and never keeps them in a backend.
 
 #### From Remote Desktop Manager
 
@@ -5557,9 +5565,9 @@ Note: Sidebar-scoped shortcuts (F2, Delete, Ctrl+E, Ctrl+D, Ctrl+C, Ctrl+V, Left
 
 | Shortcut | Action |
 |----------|--------|
-| Ctrl+Shift+C | Copy |
+| Ctrl+Shift+C / Ctrl+Insert | Copy |
 | Ctrl+Alt+C | Copy Address (the active tab's connection) |
-| Ctrl+Shift+V | Paste |
+| Ctrl+Shift+V / Shift+Insert | Paste |
 | Ctrl+Alt+E | Execute Snippet (opens the snippet picker for the focused terminal) |
 | Ctrl+Shift+F | Terminal Search |
 | Ctrl+W / Ctrl+Shift+W | Close Tab. While a terminal has focus, Ctrl+W goes to the shell and only Ctrl+Shift+W closes the tab. With no tab open, Ctrl+W closes the window; with a dialog open, it closes the dialog |
@@ -5573,7 +5581,11 @@ Note: Sidebar-scoped shortcuts (F2, Delete, Ctrl+E, Ctrl+D, Ctrl+C, Ctrl+V, Left
 | Ctrl+Shift+] | Next Prompt (shell integration) |
 | Ctrl+Scroll | Zoom in/out (font size) |
 | Ctrl+Plus / Ctrl+Minus | Zoom in/out (font size) |
-| Ctrl+0 | Reset zoom |
+| Ctrl+0 / Ctrl+* | Reset zoom |
+
+On macOS ⌘ works in place of Ctrl for the zoom keys and Ctrl+Scroll: ⌘+, ⌘−, ⌘0 and ⌘*.
+
+Ctrl+Insert and Shift+Insert belong to the terminal itself: they are not listed in Settings and cannot be rebound, and in an RDP, VNC or Web session they go to the remote side unchanged. Shift+Insert pastes the clipboard (what Ctrl+Insert and Ctrl+Shift+C copy) with the same multi-line confirmation as Ctrl+Shift+V; the primary selection is pasted with the middle mouse button.
 
 ### Terminal Keybinding Modes
 

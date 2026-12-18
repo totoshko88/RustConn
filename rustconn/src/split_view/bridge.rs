@@ -2310,11 +2310,17 @@ impl SplitViewBridge {
         // welcome (and therefore the whole window) to their combined width
         // (#204). A flow box reports a single-button minimum width, letting the
         // window shrink down to what the header bar needs.
+        //
+        // Homogeneous: GTK 4.14 (Ubuntu 24.04) under-measures
+        // a non-homogeneous FlowBox that is centred, so the pills wrapped one per
+        // line into a height measured for one line and spilled over the Features
+        // and Keyboard Shortcuts columns below. Equal-width pills measure the
+        // same on every GTK version.
         let actions = gtk4::FlowBox::builder()
             .max_children_per_line(3)
             .min_children_per_line(1)
             .selection_mode(gtk4::SelectionMode::None)
-            .homogeneous(false)
+            .homogeneous(true)
             .column_spacing(12)
             .row_spacing(12)
             .halign(gtk4::Align::Center)
@@ -2341,6 +2347,7 @@ impl SplitViewBridge {
             .build();
         actions.insert(&import_btn, -1);
 
+        crate::dialogs::widgets::make_flow_box_layout_only(&actions);
         content.append(&actions);
 
         // Feature / shortcut / extras groups in a GtkFlowBox: three columns when
@@ -2364,6 +2371,7 @@ impl SplitViewBridge {
         columns.insert(&Self::build_welcome_features_column(), -1);
         columns.insert(&Self::build_welcome_shortcuts_column(), -1);
         columns.insert(&Self::build_welcome_extras_column(), -1);
+        crate::dialogs::widgets::make_flow_box_layout_only(&columns);
         content.append(&columns);
 
         // Hint at the bottom. Wrap it: a non-wrapping GtkLabel reports its full
@@ -2455,8 +2463,11 @@ impl SplitViewBridge {
             .title(i18n("Keyboard Shortcuts"))
             .build();
 
-        // Keys come from the live accelerators, so a rebinding in Settings shows
-        // here on the next window. An action without a key shows no key label.
+        // Keys come from the live accelerators. They are read each time the row
+        // is shown, not when it is built: the first window, and its welcome, is
+        // built before the application registers its accelerators, so reading
+        // them here showed no keys at all. Reading on map also picks up a
+        // rebinding made in Settings. An action without a key shows no label.
         let shortcuts: [(&str, String); 10] = [
             ("win.new-connection", i18n("New connection")),
             ("win.quick-connect", i18n("Quick Connect")),
@@ -2472,17 +2483,30 @@ impl SplitViewBridge {
 
         for (action, description) in &shortcuts {
             let row = adw::ActionRow::builder().title(description).build();
-            let Some(combo) = crate::i18n::accel_label(action) else {
-                shortcuts_group.add(&row);
-                continue;
-            };
             let label = gtk4::Label::builder()
-                .label(&combo)
                 // A key combo must never wrap character-by-character (#204);
                 // keep it on one line and let the row title take the slack.
                 .wrap(false)
                 .css_classes(["dim-label", "monospace"])
                 .build();
+            let show_keys = {
+                let action = *action;
+                move |label: &gtk4::Label| {
+                    let combo = crate::i18n::accel_label(action);
+                    label.set_label(combo.as_deref().unwrap_or_default());
+                    label.set_visible(combo.is_some());
+                }
+            };
+            show_keys(&label);
+            // On the row: a hidden label is never mapped, so it would not hear it.
+            row.connect_map({
+                let label = label.downgrade();
+                move |_| {
+                    if let Some(label) = label.upgrade() {
+                        show_keys(&label);
+                    }
+                }
+            });
             row.add_suffix(&label);
             #[cfg(target_os = "macos")]
             row.set_height_request(36);
