@@ -622,26 +622,12 @@ impl TerminalNotebook {
     /// signal at all otherwise (issue #236).
     ///
     /// Every end or failure of a session comes through here, so this is also
-    /// where Ctrl+D starts closing its tab (held until D is released or
-    /// 700 ms pass, see [`super::ctrl_d_close`]) and where a tab out of sight
-    /// asks for a look.
+    /// where Ctrl+D starts closing its tab (a fresh press closes, a held one
+    /// repeating does not, see [`super::ctrl_d_close`]) and where a tab out of
+    /// sight asks for a look.
     pub fn mark_tab_disconnected(&self, session_id: Uuid) {
         self.disconnected_sessions.borrow_mut().insert(session_id);
         let page = self.page_showing(session_id);
-        // The Ctrl+D that ended the session may still be held down, but only
-        // where the keys go: a session ending in a tab nobody looks at (a
-        // Connect All burst) must not swallow a tap on another ended tab.
-        let display_focused = || {
-            self.get_session_display_widget(session_id)
-                .is_some_and(|widget| widget.has_focus())
-        };
-        if super::ctrl_d_close::ends_under_the_keys(
-            page.as_ref().map(adw::TabPage::is_selected),
-            display_focused,
-        ) {
-            self.ctrl_d_guard
-                .set(super::ctrl_d_close::CtrlDGuard::held(Instant::now()));
-        }
         // `needs-attention` shows a line under the tab, a highlighted tab-bar
         // edge while the tab is scrolled out of view and a dot in Tab
         // Overview. Selecting the tab clears it (`acknowledge_tab`), a

@@ -14,7 +14,14 @@
 //! is the one meant.
 //!
 //! A Ctrl+D held down through a shell's exit keeps repeating into the ended
-//! tab; [`CtrlDGuard`] keeps that repeat from closing it.
+//! tab. Each controller follows D's presses and releases, the session's live
+//! time included ([`DKey`]): a Ctrl+D after a release is a fresh press and
+//! closes, one after a press with no release since is that key repeating and
+//! is swallowed. Only when the controller knows of no D event since it began
+//! to see the keys (it was installed or the focus came in, and a release
+//! before that may have gone elsewhere) does the 700 ms fallback decide: a
+//! held D repeats into the widget well within it, so 700 ms of keys with no D
+//! mean D is up ([`CtrlDGuard::settled`]).
 
 use std::cell::Cell;
 use std::time::Duration;
@@ -24,54 +31,123 @@ use super::*;
 /// Name of the Ctrl+D close controller, so a widget never gets two.
 const CTRL_D_CLOSE: &str = "ctrl-d-close";
 
-/// How long Ctrl+D stays held after a session ends, or after the last Ctrl+D
-/// press, when no release of D is seen. Above the usual key-repeat delay
-/// (GNOME's default is 500 ms), so a held key repeats before it runs out.
+/// How long the fallback holds Ctrl+D, for a controller that has seen no D
+/// event, after it began to see the keys and after the last Ctrl+D press.
+/// Above the usual key-repeat delay (GNOME's default is 500 ms), so a held key
+/// repeats before it runs out.
 const CTRL_D_SETTLE: Duration = Duration::from_millis(700);
 
-/// Whether a Ctrl+D press may close a tab yet.
+/// When Ctrl+D was last pressed anywhere in the notebook, for the fallback.
 ///
-/// One guard for the whole notebook: a Ctrl+D held down after it closed one
-/// tab repeats into the next ended tab, which must not close it in turn.
+/// One for the whole notebook: a Ctrl+D held down after it closed one tab
+/// repeats into the next ended tab, whose controller has seen none of it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum CtrlDGuard {
-    /// A session ended, or Ctrl+D was pressed, at `since`, and D has not been
-    /// released since: the press may be one still held down.
-    Held { since: Instant },
-    /// D was released: the next Ctrl+D is a fresh press.
-    Armed,
+pub(super) struct CtrlDGuard {
+    since: Instant,
 }
 
 impl CtrlDGuard {
-    /// The guard right after a session ends at `now`.
+    /// The guard right after Ctrl+D is pressed (or the notebook is made) at
+    /// `now`.
     pub(super) const fn held(now: Instant) -> Self {
-        Self::Held { since: now }
+        Self { since: now }
     }
 
-    /// Whether a Ctrl+D press at `now` is a fresh one: D was released, or
-    /// [`CTRL_D_SETTLE`] has passed with no Ctrl+D press.
-    fn is_armed(self, now: Instant) -> bool {
-        match self {
-            Self::Armed => true,
-            Self::Held { since } => now.saturating_duration_since(since) >= CTRL_D_SETTLE,
-        }
-    }
-
-    /// The guard after D is released.
-    const fn d_released(self) -> Self {
-        Self::Armed
+    /// Whether [`CTRL_D_SETTLE`] has passed by `now` both since the last
+    /// Ctrl+D press and since `watching_since`, when the controller began to
+    /// see the keys.
+    fn settled(self, watching_since: Instant, now: Instant) -> bool {
+        now.saturating_duration_since(self.since.max(watching_since)) >= CTRL_D_SETTLE
     }
 }
 
-/// Whether a session that just ended gets the keyboard, so a Ctrl+D held down
-/// may be repeating into it and the guard must be held again: its tab (or the
-/// split tab showing it) is selected, or, with no tab (a detached window), its
-/// display widget has the focus. `page_selected` is `None` without a tab.
-pub(super) fn ends_under_the_keys(
-    page_selected: Option<bool>,
-    display_focused: impl FnOnce() -> bool,
-) -> bool {
-    page_selected.unwrap_or_else(display_focused)
+/// The last D key event a Ctrl+D controller saw, with or without Ctrl.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum DKey {
+    /// None since the controller began to see the keys: the release of a D
+    /// pressed before may have gone to another widget.
+    Unknown,
+    /// Pressed and not released since: a Ctrl+D now is the key repeating.
+    Down,
+    /// Released: the next Ctrl+D is a fresh press.
+    Up,
+}
+
+/// What one Ctrl+D controller knows about D.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct DWatch {
+    last: DKey,
+    /// When the controller began to see the keys: it was installed, or the
+    /// focus came in.
+    since: Instant,
+}
+
+impl DWatch {
+    /// A controller that begins to see the keys at `now`.
+    const fn new(now: Instant) -> Self {
+        Self {
+            last: DKey::Unknown,
+            since: now,
+        }
+    }
+}
+
+/// An event a Ctrl+D controller follows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Seen {
+    /// D pressed (or repeating). `ctrl_d`: with Ctrl as its only modifier;
+    /// `closable`: on a tab that closes on Ctrl+D ([`closes_on_ctrl_d`]).
+    DPress { ctrl_d: bool, closable: bool },
+    /// D released.
+    DRelease,
+    /// The focus came into the widget, or the window got it back.
+    FocusEnter,
+    /// The focus left the widget, or the window lost it.
+    FocusLeave,
+}
+
+/// One step of a Ctrl+D controller at `now`: what it knows after `seen`, the
+/// notebook's guard after it, and, for a Ctrl+D press, what the press does.
+///
+/// Every D press is recorded, whatever the modifiers, so a `d` typed into the
+/// shell and let go makes the next Ctrl+D a fresh press. The focus coming or
+/// going forgets D, since its release may go elsewhere meanwhile.
+fn see(
+    watch: DWatch,
+    guard: CtrlDGuard,
+    seen: Seen,
+    now: Instant,
+) -> (DWatch, CtrlDGuard, Option<CtrlDOutcome>) {
+    match seen {
+        Seen::DPress { ctrl_d, closable } => {
+            let after = DWatch {
+                last: DKey::Down,
+                ..watch
+            };
+            if !ctrl_d {
+                return (after, guard, None);
+            }
+            let (outcome, guard) = ctrl_d_press(closable, watch, guard, now);
+            (after, guard, Some(outcome))
+        }
+        Seen::DRelease => (
+            DWatch {
+                last: DKey::Up,
+                ..watch
+            },
+            guard,
+            None,
+        ),
+        Seen::FocusEnter => (DWatch::new(now), guard, None),
+        Seen::FocusLeave => (
+            DWatch {
+                last: DKey::Unknown,
+                ..watch
+            },
+            guard,
+            None,
+        ),
+    }
 }
 
 /// What a tab shows, as far as Ctrl+D is concerned.
@@ -113,12 +189,23 @@ enum CtrlDOutcome {
 }
 
 /// Decides a Ctrl+D press at `now` on a tab that is `closable` (see
-/// [`closes_on_ctrl_d`]), and returns the guard after it. Every press, passed
-/// on or not, holds the guard again: its key repeat must not close a tab.
-fn ctrl_d_press(closable: bool, guard: CtrlDGuard, now: Instant) -> (CtrlDOutcome, CtrlDGuard) {
+/// [`closes_on_ctrl_d`]), given what the controller knew before it, and
+/// returns the guard after it. Every press, passed on or not, holds the guard
+/// again: its key repeat must not close the next tab either.
+fn ctrl_d_press(
+    closable: bool,
+    before: DWatch,
+    guard: CtrlDGuard,
+    now: Instant,
+) -> (CtrlDOutcome, CtrlDGuard) {
+    let fresh = match before.last {
+        DKey::Up => true,
+        DKey::Down => false,
+        DKey::Unknown => guard.settled(before.since, now),
+    };
     let outcome = if !closable {
         CtrlDOutcome::Pass
-    } else if guard.is_armed(now) {
+    } else if fresh {
         CtrlDOutcome::Close
     } else {
         CtrlDOutcome::Hold
@@ -206,7 +293,8 @@ pub(super) fn close_where_shown(
 /// of the press, unless it already has it.
 ///
 /// Capture phase, so the key is taken before VTE, a remote desktop or a web
-/// view sees it; it is stopped only when it closes the tab or is held.
+/// view sees it; it is stopped only when it closes the tab or is held. Every
+/// D press and release is followed, live session or not ([`see`]).
 fn install_ctrl_d_close(
     widget: &Widget,
     context: CtrlDContext,
@@ -228,17 +316,31 @@ fn install_ctrl_d_close(
     controller.set_name(Some(CTRL_D_CLOSE));
     controller.set_propagation_phase(gtk4::PropagationPhase::Capture);
 
+    let watch = Rc::new(Cell::new(DWatch::new(Instant::now())));
     let pressed = context.clone();
     let target = widget.downgrade();
+    let pressed_watch = Rc::clone(&watch);
     controller.connect_key_pressed(move |_, keyval, keycode, modifiers| {
-        if !is_ctrl_d(crate::utils::latin_keyval(keyval, keycode), modifiers) {
+        let keyval = crate::utils::latin_keyval(keyval, keycode);
+        if keyval.to_lower() != gtk4::gdk::Key::d {
             return glib::Propagation::Proceed;
         }
-        let shown = resolve();
+        let ctrl_d = is_ctrl_d(keyval, modifiers);
+        let shown = if ctrl_d { resolve() } else { None };
         let closable = shown.is_some_and(|shown| pressed.closes(shown));
-        let (outcome, guard) = ctrl_d_press(closable, pressed.guard.get(), Instant::now());
+        let before = pressed_watch.get();
+        let (after, guard, outcome) = see(
+            before,
+            pressed.guard.get(),
+            Seen::DPress { ctrl_d, closable },
+            Instant::now(),
+        );
+        pressed_watch.set(after);
         pressed.guard.set(guard);
-        tracing::debug!(?shown, ?outcome, "Ctrl+D on a tab");
+        let Some(outcome) = outcome else {
+            return glib::Propagation::Proceed;
+        };
+        tracing::debug!(?shown, before = ?before.last, ?outcome, "Ctrl+D on a tab");
         match outcome {
             CtrlDOutcome::Pass => glib::Propagation::Proceed,
             CtrlDOutcome::Hold => glib::Propagation::Stop,
@@ -268,13 +370,28 @@ fn install_ctrl_d_close(
         }
     });
 
-    let guard = Rc::clone(&context.guard);
+    let released = Rc::clone(&context.guard);
+    let released_watch = Rc::clone(&watch);
     controller.connect_key_released(move |_, keyval, keycode, _| {
         if crate::utils::latin_keyval(keyval, keycode).to_lower() == gtk4::gdk::Key::d {
-            guard.set(guard.get().d_released());
+            step(&released_watch, &released, Seen::DRelease);
         }
     });
     widget.add_controller(controller);
+    // Leaving covers the window losing the focus too (GTK sends it as a focus
+    // crossing), so a D let go in another application is not taken as held.
+    let focus = gtk4::EventControllerFocus::new();
+    let entered = (Rc::clone(&watch), Rc::clone(&context.guard));
+    focus.connect_enter(move |_| step(&entered.0, &entered.1, Seen::FocusEnter));
+    let left = Rc::clone(&context.guard);
+    focus.connect_leave(move |_| step(&watch, &left, Seen::FocusLeave));
+    widget.add_controller(focus);
+}
+
+/// Applies an event that decides nothing to a controller's state.
+fn step(watch: &Cell<DWatch>, guard: &Cell<CtrlDGuard>, seen: Seen) {
+    let (after, _, _) = see(watch.get(), guard.get(), seen, Instant::now());
+    watch.set(after);
 }
 
 impl TerminalNotebook {
@@ -341,8 +458,8 @@ mod tests {
     use gtk4::gdk;
 
     use super::{
-        CTRL_D_SETTLE, CtrlDGuard, CtrlDOutcome as Outcome, CtrlDTab, closes_on_ctrl_d,
-        ctrl_d_press, ends_under_the_keys, is_ctrl_d,
+        CTRL_D_SETTLE, CtrlDGuard, CtrlDOutcome as Outcome, CtrlDTab, DKey, DWatch, Seen,
+        closes_on_ctrl_d, ctrl_d_press, is_ctrl_d, see,
     };
 
     fn ms(millis: u64) -> Duration {
@@ -377,91 +494,177 @@ mod tests {
         assert!(closes_on_ctrl_d(CtrlDTab::FailureTab));
     }
 
-    // A running tab gets the key whatever the guard says.
+    // A press of Ctrl+D on a closable (or not) tab, as the controller sees it.
+    fn ctrl_d(closable: bool) -> Seen {
+        Seen::DPress {
+            ctrl_d: true,
+            closable,
+        }
+    }
+
+    // Feeds `events` (each at its offset from `t0`) to a controller installed
+    // at `t0` and returns the outcome of every Ctrl+D press among them.
+    fn run(t0: Instant, guard: CtrlDGuard, events: &[(u64, Seen)]) -> Vec<Outcome> {
+        let mut watch = DWatch::new(t0);
+        let mut guard = guard;
+        let mut outcomes = Vec::new();
+        for &(at, seen) in events {
+            let (after, next, outcome) = see(watch, guard, seen, t0 + ms(at));
+            watch = after;
+            guard = next;
+            outcomes.extend(outcome);
+        }
+        outcomes
+    }
+
+    // A running tab gets the key whatever was seen before.
     #[test]
     fn a_running_tab_always_gets_the_key() {
         let t0 = Instant::now();
-        for guard in [CtrlDGuard::Armed, CtrlDGuard::held(t0)] {
-            let (outcome, _) = ctrl_d_press(false, guard, t0 + ms(5_000));
+        for last in [DKey::Unknown, DKey::Down, DKey::Up] {
+            let watch = DWatch { last, since: t0 };
+            let (outcome, _) = ctrl_d_press(false, watch, CtrlDGuard::held(t0), t0 + ms(10));
             assert_eq!(outcome, Outcome::Pass);
         }
     }
 
-    // Releasing D arms the guard: the next press closes at once.
+    // The maintainer's log: Ctrl+D ends the shell, D is let go, and a second
+    // tap 340 ms after the banner appeared closes the tab at once, though the
+    // fallback would still hold.
     #[test]
-    fn a_release_arms() {
+    fn a_fresh_tap_shortly_after_the_banner_closes() {
         let t0 = Instant::now();
-        let guard = CtrlDGuard::held(t0).d_released();
-        assert_eq!(guard, CtrlDGuard::Armed);
-        let (outcome, _) = ctrl_d_press(true, guard, t0 + ms(10));
-        assert_eq!(outcome, Outcome::Close);
+        let outcomes = run(
+            t0,
+            CtrlDGuard::held(t0),
+            &[
+                (5_000, ctrl_d(false)),
+                (5_090, Seen::DRelease),
+                (5_340, ctrl_d(true)),
+            ],
+        );
+        assert_eq!(outcomes, [Outcome::Pass, Outcome::Close]);
     }
 
-    // With Ctrl kept down and no release seen, a tap 700 ms or more after the
-    // session ended still closes on the first press.
+    // `exit` and Enter, with no D in them: a quick Ctrl+D after the shell
+    // ended closes the tab, since the controller has watched the keys far
+    // longer than a held D takes to repeat.
     #[test]
-    fn settling_arms() {
+    fn a_quick_ctrl_d_after_exit_closes() {
         let t0 = Instant::now();
-        let held = CtrlDGuard::held(t0);
-        assert_eq!(CTRL_D_SETTLE, ms(700));
-        let (outcome, _) = ctrl_d_press(true, held, t0 + ms(699));
-        assert_eq!(outcome, Outcome::Hold);
-        let (outcome, _) = ctrl_d_press(true, held, t0 + CTRL_D_SETTLE);
-        assert_eq!(outcome, Outcome::Close);
-        let (outcome, _) = ctrl_d_press(true, held, t0 + ms(1_500));
-        assert_eq!(outcome, Outcome::Close);
+        let outcomes = run(t0, CtrlDGuard::held(t0), &[(5_300, ctrl_d(true))]);
+        assert_eq!(outcomes, [Outcome::Close]);
+    }
+
+    // A plain `d` typed into the shell counts: pressed and not let go, the
+    // Ctrl+D that follows is that key repeating; let go, it is fresh.
+    #[test]
+    fn every_d_press_and_release_is_followed() {
+        let t0 = Instant::now();
+        let plain_d = Seen::DPress {
+            ctrl_d: false,
+            closable: true,
+        };
+        let outcomes = run(
+            t0,
+            CtrlDGuard::held(t0),
+            &[(2_000, plain_d), (2_400, ctrl_d(true))],
+        );
+        assert_eq!(outcomes, [Outcome::Hold]);
+        let outcomes = run(
+            t0,
+            CtrlDGuard::held(t0),
+            &[
+                (100, plain_d),
+                (2_000, Seen::DRelease),
+                (2_010, ctrl_d(true)),
+            ],
+        );
+        assert_eq!(outcomes, [Outcome::Close]);
     }
 
     // A Ctrl+D held through the shell's exit repeats (500 ms delay, then about
-    // every 33 ms): every repeat stays held, however long it goes on, and
-    // only a press after the release closes.
+    // every 33 ms) with no release in between: every repeat stays held, however
+    // long it goes on, and only a press after the release closes.
     #[test]
-    fn a_repeating_ctrl_d_stays_held() {
+    fn a_repeat_without_release_stays_held() {
         let t0 = Instant::now();
-        let mut guard = CtrlDGuard::held(t0);
-        let mut at = t0 + ms(500);
-        while at < t0 + ms(5_000) {
-            let (outcome, next) = ctrl_d_press(true, guard, at);
-            assert_eq!(outcome, Outcome::Hold);
-            guard = next;
-            at += ms(33);
+        let mut events = vec![(1_000, ctrl_d(false))];
+        let mut at = 1_500;
+        while at < 6_000 {
+            events.push((at, ctrl_d(true)));
+            at += 33;
         }
-        guard = guard.d_released();
-        let (outcome, _) = ctrl_d_press(true, guard, at);
-        assert_eq!(outcome, Outcome::Close);
+        let repeats = events.len() - 1;
+        events.push((at, Seen::DRelease));
+        events.push((at + 200, ctrl_d(true)));
+        let outcomes = run(t0, CtrlDGuard::held(t0), &events);
+        assert_eq!(outcomes[0], Outcome::Pass);
+        assert!(outcomes[1..=repeats].iter().all(|o| *o == Outcome::Hold));
+        assert_eq!(outcomes.last(), Some(&Outcome::Close));
     }
 
-    // The press that closed one tab holds the guard: its repeat does not close
-    // the next ended tab, which is selected right after.
+    // The focus leaving forgets D; coming back, with no D event known, the
+    // first Ctrl+D closes only 700 ms after the focus came in.
     #[test]
-    fn closing_holds_the_guard_for_the_next_tab() {
+    fn the_fallback_settles_700_ms_after_the_focus_came_in() {
         let t0 = Instant::now();
-        let (outcome, guard) = ctrl_d_press(true, CtrlDGuard::Armed, t0);
-        assert_eq!(outcome, Outcome::Close);
-        let (outcome, _) = ctrl_d_press(true, guard, t0 + ms(500));
-        assert_eq!(outcome, Outcome::Hold);
-    }
-
-    // A session ending in a tab nobody looks at leaves the guard alone, so a
-    // Connect All burst of failures does not swallow a tap on another ended
-    // tab; one ending where the keys go holds it again.
-    #[test]
-    fn only_an_end_under_the_keys_holds_the_guard() {
-        assert!(ends_under_the_keys(Some(true), || false));
-        assert!(!ends_under_the_keys(Some(false), || true));
-        // A detached window: its display widget's focus decides.
-        assert!(ends_under_the_keys(None, || true));
-        assert!(!ends_under_the_keys(None, || false));
-        // An armed guard stays armed when a background tab fails.
-        let t0 = Instant::now();
-        let armed = CtrlDGuard::held(t0).d_released();
-        let guard = if ends_under_the_keys(Some(false), || false) {
-            CtrlDGuard::held(t0 + ms(100))
-        } else {
-            armed
+        let guard = CtrlDGuard::held(t0);
+        assert_eq!(CTRL_D_SETTLE, ms(700));
+        let away = |back_at: u64, press_at: u64| {
+            run(
+                t0,
+                guard,
+                &[
+                    (1_000, ctrl_d(false)),
+                    (1_100, Seen::FocusLeave),
+                    (back_at, Seen::FocusEnter),
+                    (press_at, ctrl_d(true)),
+                ],
+            )
         };
-        let (outcome, _) = ctrl_d_press(true, guard, t0 + ms(200));
+        assert_eq!(away(3_000, 3_699), [Outcome::Pass, Outcome::Hold]);
+        assert_eq!(away(3_000, 3_700), [Outcome::Pass, Outcome::Close]);
+        // Leaving alone forgets the press: no release seen, but no repeat
+        // either since the focus came back long ago.
+        assert_eq!(away(1_200, 5_000), [Outcome::Pass, Outcome::Close]);
+    }
+
+    // The last Ctrl+D press counts for the fallback too.
+    #[test]
+    fn the_fallback_settles_700_ms_after_the_last_ctrl_d() {
+        let t0 = Instant::now();
+        let guard = CtrlDGuard::held(t0 + ms(5_000));
+        assert_eq!(run(t0, guard, &[(5_699, ctrl_d(true))]), [Outcome::Hold]);
+        assert_eq!(run(t0, guard, &[(5_700, ctrl_d(true))]), [Outcome::Close]);
+    }
+
+    // A Ctrl+D held down after it closed tab A repeats into tab B, whose
+    // controller just got the focus: held, and B then knows D is down.
+    #[test]
+    fn closing_holds_the_next_tab_against_the_repeat() {
+        let t0 = Instant::now();
+        let (outcome, guard) = ctrl_d_press(
+            true,
+            DWatch {
+                last: DKey::Up,
+                since: t0,
+            },
+            CtrlDGuard::held(t0),
+            t0 + ms(800),
+        );
         assert_eq!(outcome, Outcome::Close);
+        let outcomes = run(
+            t0,
+            guard,
+            &[
+                (810, Seen::FocusEnter),
+                (1_300, ctrl_d(true)),
+                (1_333, ctrl_d(true)),
+                (2_500, ctrl_d(true)),
+            ],
+        );
+        assert_eq!(outcomes, [Outcome::Hold, Outcome::Hold, Outcome::Hold]);
     }
 
     // Only D with Ctrl alone, upper or lower case, Caps Lock ignored.

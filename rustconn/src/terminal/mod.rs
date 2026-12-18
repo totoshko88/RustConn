@@ -399,8 +399,8 @@ pub struct TerminalNotebook {
     /// must consult; it is broader than `reconnect_shown`, which only tracks
     /// tabs that actually got a banner.
     disconnected_sessions: Rc<RefCell<HashSet<Uuid>>>,
-    /// Whether a Ctrl+D press may close a tab yet, for every tab of this
-    /// notebook (see [`ctrl_d_close`]). Held again by each session's end.
+    /// When Ctrl+D was last pressed in any tab of this notebook, for the
+    /// Ctrl+D close's fallback (see [`ctrl_d_close`]).
     ctrl_d_guard: Rc<std::cell::Cell<ctrl_d_close::CtrlDGuard>>,
     /// Sessions that have really connected, as opposed to ones whose attempt is
     /// still running. Closing an established tab ends a session, so it is the
