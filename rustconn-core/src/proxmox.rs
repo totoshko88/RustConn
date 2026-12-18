@@ -508,7 +508,11 @@ fn is_valid_node_name(name: &str) -> bool {
 /// A guest on another node is reached through that node: cluster nodes trust
 /// each other's root key, so the hop needs no password. Like Proxmox itself,
 /// it goes to the node's address in the cluster, with the node's name as the
-/// host key alias, since the name need not resolve on the host. The command is
+/// host key alias, since the name need not resolve on the host, and checks
+/// the node's key against the cluster's own list,
+/// `/etc/pve/nodes/<node>/ssh_known_hosts`, when the host has it. That list
+/// is only read: a key missing from it fails the hop instead of being added
+/// to the cluster's files. The command is
 /// `exec`ed so that leaving the console ends the session instead of leaving
 /// the user on the host's shell.
 #[must_use]
@@ -521,10 +525,13 @@ pub fn console_command(guest: &ProxmoxGuest, discovery: &Discovery) -> String {
         return format!("exec {console}");
     }
     match discovery.node_addresses.get(&guest.node) {
-        Some(address) => format!(
-            "exec ssh -t -o HostKeyAlias={} {address} {console}",
-            guest.node
-        ),
+        Some(address) => {
+            let node = &guest.node;
+            let hop = format!("ssh -t -o HostKeyAlias={node}");
+            format!(
+                "k=/etc/pve/nodes/{node}/ssh_known_hosts; [ -r $k ] && exec {hop} -o UserKnownHostsFile=$k -o GlobalKnownHostsFile=none -o StrictHostKeyChecking=yes {address} {console}; exec {hop} {address} {console}"
+            )
+        }
         None => format!("exec ssh -t {} {console}", guest.node),
     }
 }
@@ -1108,7 +1115,9 @@ mod tests {
         let mon = d.guests.iter().find(|g| g.vmid == 110).unwrap();
         assert_eq!(
             console_command(mon, &d),
-            "exec ssh -t -o HostKeyAlias=pve2 198.51.100.2 pct enter 110"
+            "k=/etc/pve/nodes/pve2/ssh_known_hosts; [ -r $k ] && exec ssh -t -o HostKeyAlias=pve2 \
+             -o UserKnownHostsFile=$k -o GlobalKnownHostsFile=none -o StrictHostKeyChecking=yes \
+             198.51.100.2 pct enter 110; exec ssh -t -o HostKeyAlias=pve2 198.51.100.2 pct enter 110"
         );
     }
 
