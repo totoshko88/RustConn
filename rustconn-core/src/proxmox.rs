@@ -16,7 +16,8 @@
 //!   its serial console on the host, which logs in by itself; one with no
 //!   serial port either gets a connection that says why it cannot be opened;
 //! - the host itself is a connection too: a shell on the node, and the jump
-//!   host of the virtual machines.
+//!   host of the virtual machines. So is every other node of the cluster,
+//!   through the host, at the address in `/etc/pve/.members`.
 //!
 //! # Why SSH and not the Proxmox HTTP API
 //!
@@ -32,7 +33,7 @@
 //! of its output ([`parse_discovery_output`]) and the building of the entries
 //! ([`discovery_to_entries`]) run no process and are tested on their own.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::net::IpAddr;
 use std::time::{Duration, Instant};
 
@@ -88,6 +89,7 @@ pub const DISCOVERY_COMMAND: &str = concat!(
     "for f in \"$d\"/*.serial; do [ -s \"$f\" ] || continue; i=${f##*/}; i=${i%.serial};",
     " printf '@@serial %s %s\\n' \"$i\" \"$(cat \"$f\")\"; done\n",
     "rm -rf \"$d\"\n",
+    "perl -MJSON::PP -0777 -ne '$m = decode_json($_)->{nodelist} || {}; print \"\\@\\@node $_ $m->{$_}{ip}\\n\" for sort keys %$m' /etc/pve/.members 2>/dev/null\n",
 );
 
 /// Starts a line with one VM's guest agent answer in the discovery output.
@@ -98,6 +100,10 @@ const SSH_MARKER: &str = "@@ssh ";
 
 /// Starts a line saying whether a VM has a serial port (`yes` or `no`).
 const SERIAL_MARKER: &str = "@@serial ";
+
+/// Starts a line with a cluster node's name and address, from
+/// `/etc/pve/.members`.
+const NODE_MARKER: &str = "@@node ";
 
 /// Errors from reading the discovery output.
 #[derive(Debug, Error, PartialEq, Eq)]
@@ -167,6 +173,10 @@ pub struct Discovery {
     /// Which ways into a virtual machine the folder allows; see
     /// [`apply_routes`].
     pub routes: Routes,
+    /// The address of each cluster node, by name, as the cluster knows it.
+    /// A node's name need not resolve on another node, so the hop from the
+    /// host to a guest on another node goes to this address.
+    pub node_addresses: BTreeMap<String, IpAddr>,
 }
 
 /// Which ways into a virtual machine a folder allows, from its
@@ -306,6 +316,7 @@ pub fn parse_discovery_output(output: &str) -> Result<Discovery, ProxmoxError> {
         guests,
         warnings,
         routes: Routes::default(),
+        node_addresses: agents.nodes,
     })
 }
 
@@ -319,6 +330,8 @@ struct AgentSections {
     unreached: HashMap<u32, Vec<IpAddr>>,
     /// Whether the VM has a serial port.
     serial: HashMap<u32, bool>,
+    /// The cluster's nodes and their addresses.
+    nodes: BTreeMap<String, IpAddr>,
 }
 
 /// Splits the text after the node name into the resource list and what the
@@ -337,6 +350,7 @@ fn split_agent_sections(text: &str) -> (&str, AgentSections) {
     let mut reported: HashMap<u32, Vec<IpAddr>> = HashMap::new();
     let mut reachable: HashMap<u32, Vec<IpAddr>> = HashMap::new();
     let mut serial = HashMap::new();
+    let mut nodes = BTreeMap::new();
     let mut lines = text[start..].lines().peekable();
     while let Some(line) = lines.next() {
         if let Some(vmid) = line.strip_prefix(AGENT_MARKER) {
@@ -360,6 +374,14 @@ fn split_agent_sections(text: &str) -> (&str, AgentSections) {
                     fields.filter_map(|a| a.parse::<IpAddr>().ok()).collect(),
                 );
             }
+        } else if let Some(rest) = line.strip_prefix(NODE_MARKER) {
+            let mut fields = rest.split_whitespace();
+            if let (Some(name), Some(Ok(address))) =
+                (fields.next(), fields.next().map(str::parse::<IpAddr>))
+                && is_valid_node_name(name)
+            {
+                nodes.insert(name.to_string(), address);
+            }
         } else if let Some(rest) = line.strip_prefix(SERIAL_MARKER) {
             let mut fields = rest.split_whitespace();
             if let (Some(Ok(vmid)), Some(answer)) =
@@ -379,6 +401,7 @@ fn split_agent_sections(text: &str) -> (&str, AgentSections) {
     }
     let mut sections = AgentSections {
         serial,
+        nodes,
         ..AgentSections::default()
     };
     for (vmid, candidates) in reported {
@@ -483,19 +506,26 @@ fn is_valid_node_name(name: &str) -> bool {
 /// The shell command that opens the guest's console on the Proxmox host.
 ///
 /// A guest on another node is reached through that node: cluster nodes trust
-/// each other's root key, so `ssh -t <node>` needs no password. The command is
+/// each other's root key, so the hop needs no password. Like Proxmox itself,
+/// it goes to the node's address in the cluster, with the node's name as the
+/// host key alias, since the name need not resolve on the host. The command is
 /// `exec`ed so that leaving the console ends the session instead of leaving
 /// the user on the host's shell.
 #[must_use]
-pub fn console_command(guest: &ProxmoxGuest, local_node: &str) -> String {
+pub fn console_command(guest: &ProxmoxGuest, discovery: &Discovery) -> String {
     let console = match guest.kind {
         GuestKind::Container => format!("pct enter {}", guest.vmid),
         GuestKind::Vm => format!("qm terminal {}", guest.vmid),
     };
-    if guest.node == local_node {
-        format!("exec {console}")
-    } else {
-        format!("exec ssh -t {} {console}", guest.node)
+    if guest.node == discovery.local_node {
+        return format!("exec {console}");
+    }
+    match discovery.node_addresses.get(&guest.node) {
+        Some(address) => format!(
+            "exec ssh -t -o HostKeyAlias={} {address} {console}",
+            guest.node
+        ),
+        None => format!("exec ssh -t {} {console}", guest.node),
     }
 }
 
@@ -639,7 +669,7 @@ fn route_vm(
     // the VM's, typed at the console's prompt.
     entry.protocol_config = Some(ProtocolConfig::Ssh(SshConfig {
         key_source: SshKeySource::Inherit,
-        startup_command: Some(console_command(guest, local_node)),
+        startup_command: Some(console_command(guest, discovery)),
         ..SshConfig::default()
     }));
     entry.automation = Some(serial_login_automation());
@@ -648,10 +678,46 @@ fn route_vm(
     )
 }
 
+/// The SSH connection of a cluster node, with the folder's credentials, in
+/// the node's sub-folder when the cluster has more than one node.
+fn node_entry(
+    name: &str,
+    host: String,
+    port: u16,
+    username: Option<&str>,
+    multi_node: bool,
+    jump_host: Option<String>,
+    description: String,
+) -> DynamicConnectionEntry {
+    DynamicConnectionEntry {
+        name: name.to_string(),
+        host,
+        port: Some(port),
+        protocol: "ssh".to_string(),
+        username: username.map(str::to_string),
+        group: multi_node.then(|| name.to_string()),
+        tags: vec!["proxmox".to_string(), "node".to_string()],
+        description: Some(description),
+        protocol_config: Some(ProtocolConfig::Ssh(SshConfig {
+            key_source: SshKeySource::Inherit,
+            ..SshConfig::default()
+        })),
+        inherit_credentials: true,
+        icon: Some(NODE_ICON.to_string()),
+        group_icon: multi_node.then(|| NODE_ICON.to_string()),
+        offer_as_jump_host: None,
+        stable_id: Some(format!("proxmox-node:{name}")),
+        jump_host,
+        automation: None,
+    }
+}
+
 /// Turns a discovery into dynamic-folder entries.
 ///
 /// - The host itself: an SSH connection with the folder's credentials, a shell
 ///   on the node and the jump host of the virtual machines below.
+/// - Every other node in [`Discovery::node_addresses`]: the same, at that
+///   address, with the host as jump host.
 /// - A container: an SSH connection to the host, with the folder's
 ///   credentials, whose startup command is `pct enter`.
 /// - A virtual machine the host reaches over SSH ([`ProxmoxGuest::address`]):
@@ -681,34 +747,24 @@ pub fn discovery_to_entries(
     let multi_node = discovery
         .guests
         .iter()
-        .any(|g| g.node != discovery.local_node);
+        .map(|g| &g.node)
+        .chain(discovery.node_addresses.keys())
+        .any(|n| *n != discovery.local_node);
     let node_group = |node: &str| multi_node.then(|| node.to_string());
     let node_icon = multi_node.then(|| NODE_ICON.to_string());
 
-    let node = DynamicConnectionEntry {
-        name: discovery.local_node.clone(),
-        host: host.to_string(),
-        port: Some(port),
-        protocol: "ssh".to_string(),
-        username: username.map(str::to_string),
-        group: node_group(&discovery.local_node),
-        tags: vec!["proxmox".to_string(), "node".to_string()],
-        description: Some(format!(
+    let node = node_entry(
+        &discovery.local_node,
+        host.to_string(),
+        port,
+        username,
+        multi_node,
+        None,
+        format!(
             "Proxmox VE node {}: the jump host of the virtual machines",
             discovery.local_node
-        )),
-        protocol_config: Some(ProtocolConfig::Ssh(SshConfig {
-            key_source: SshKeySource::Inherit,
-            ..SshConfig::default()
-        })),
-        inherit_credentials: true,
-        icon: Some(NODE_ICON.to_string()),
-        group_icon: node_icon.clone(),
-        offer_as_jump_host: None,
-        stable_id: Some(format!("proxmox-node:{}", discovery.local_node)),
-        jump_host: None,
-        automation: None,
-    };
+        ),
+    );
 
     let guests = discovery.guests.iter().map(|guest| {
         let mut description = match guest.kind {
@@ -740,7 +796,7 @@ pub fn discovery_to_entries(
         let console = |key_source| {
             Some(ProtocolConfig::Ssh(SshConfig {
                 key_source,
-                startup_command: Some(console_command(guest, &discovery.local_node)),
+                startup_command: Some(console_command(guest, discovery)),
                 ..SshConfig::default()
             }))
         };
@@ -758,7 +814,26 @@ pub fn discovery_to_entries(
         entry
     });
 
-    std::iter::once(node).chain(guests).collect()
+    // The other nodes of the cluster, each in its own sub-folder next to its
+    // guests, reached through the host at their cluster address.
+    let peers = discovery
+        .node_addresses
+        .iter()
+        .filter(|(name, _)| **name != discovery.local_node)
+        .map(|(name, address)| {
+            node_entry(
+                name,
+                address.to_string(),
+                port,
+                username,
+                multi_node,
+                Some(discovery.local_node.clone()),
+                format!("Proxmox VE node {name}, through {}", discovery.local_node),
+            )
+        })
+        .collect::<Vec<_>>();
+
+    std::iter::once(node).chain(peers).chain(guests).collect()
 }
 
 /// The credentials a discovery logs in with, resolved from the folder.
@@ -999,12 +1074,68 @@ mod tests {
         let d = parse_discovery_output(SAMPLE).unwrap();
         let vm_remote = &d.guests[0];
         let ct_local = &d.guests[1];
-        assert_eq!(console_command(ct_local, "pve1"), "exec pct enter 101");
+        assert_eq!(console_command(ct_local, &d), "exec pct enter 101");
         assert_eq!(
-            console_command(vm_remote, "pve1"),
-            "exec ssh -t pve2 qm terminal 100"
+            console_command(vm_remote, &d),
+            "exec ssh -t pve2 qm terminal 100",
+            "no cluster address known"
         );
-        assert_eq!(console_command(vm_remote, "pve2"), "exec qm terminal 100");
+        let on_pve2 = Discovery {
+            local_node: "pve2".into(),
+            ..d.clone()
+        };
+        assert_eq!(console_command(vm_remote, &on_pve2), "exec qm terminal 100");
+    }
+
+    const CLUSTER: &str = r#"pve1
+[{"type":"lxc","vmid":101,"name":"web","node":"pve1","status":"running"},
+ {"type":"lxc","vmid":110,"name":"mon","node":"pve2","status":"running"}]
+@@node pve1 198.51.100.1
+@@node pve2 198.51.100.2
+@@node pve3 198.51.100.3
+@@node bad;name 198.51.100.9
+@@node pve4 not-an-address
+"#;
+
+    #[test]
+    fn a_guest_on_another_node_is_reached_at_its_cluster_address() {
+        let d = parse_discovery_output(CLUSTER).unwrap();
+        assert_eq!(
+            d.node_addresses.keys().collect::<Vec<_>>(),
+            ["pve1", "pve2", "pve3"],
+            "an invalid name or address is left out"
+        );
+        let mon = d.guests.iter().find(|g| g.vmid == 110).unwrap();
+        assert_eq!(
+            console_command(mon, &d),
+            "exec ssh -t -o HostKeyAlias=pve2 198.51.100.2 pct enter 110"
+        );
+    }
+
+    #[test]
+    fn every_cluster_node_gets_a_connection_through_the_host() {
+        let d = parse_discovery_output(CLUSTER).unwrap();
+        let entries = discovery_to_entries(&d, "pve.example", 22, Some("root"));
+        let nodes: Vec<_> = entries
+            .iter()
+            .filter(|e| e.tags.contains(&"node".to_string()))
+            .map(|e| {
+                (
+                    e.name.as_str(),
+                    e.host.as_str(),
+                    e.group.as_deref(),
+                    e.jump_host.as_deref(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            nodes,
+            [
+                ("pve1", "pve.example", Some("pve1"), None),
+                ("pve2", "198.51.100.2", Some("pve2"), Some("pve1")),
+                ("pve3", "198.51.100.3", Some("pve3"), Some("pve1")),
+            ]
+        );
     }
 
     #[test]
