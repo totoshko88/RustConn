@@ -196,6 +196,7 @@ mod tests {
             "[sudo] enter the API key:",
             "[sudo: authenticate] enter the API key:",
             "[sudo:] Password:",
+            "[sudo: x1] Password:",
             "user@host's password:",
         ] {
             assert!(

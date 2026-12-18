@@ -981,7 +981,7 @@ impl ElevatedCredentials {
     /// tag: `[sudo: authenticate] Password: `. That form is accepted too, with
     /// the same word required after the tag.
     pub(crate) fn sudo_prompt_pattern() -> String {
-        format!(r"^\[sudo(?:: [^\]]+)?\] (?i:{PASSWORD_WORDS})\b[^:]*:\s*$")
+        format!(r"^\[sudo(?:: [A-Za-z ]+)?\] (?i:{PASSWORD_WORDS})\b[^:]*:\s*$")
     }
     /// Returns the default privilege-escalation prompt patterns.
     ///
