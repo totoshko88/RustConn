@@ -63,6 +63,17 @@ impl CtrlDGuard {
     }
 }
 
+/// Whether a session that just ended gets the keyboard, so a Ctrl+D held down
+/// may be repeating into it and the guard must be held again: its tab (or the
+/// split tab showing it) is selected, or, with no tab (a detached window), its
+/// display widget has the focus. `page_selected` is `None` without a tab.
+pub(super) fn ends_under_the_keys(
+    page_selected: Option<bool>,
+    display_focused: impl FnOnce() -> bool,
+) -> bool {
+    page_selected.unwrap_or_else(display_focused)
+}
+
 /// What a tab shows, as far as Ctrl+D is concerned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum CtrlDTab {
@@ -331,7 +342,7 @@ mod tests {
 
     use super::{
         CTRL_D_SETTLE, CtrlDGuard, CtrlDOutcome as Outcome, CtrlDTab, closes_on_ctrl_d,
-        ctrl_d_press, is_ctrl_d,
+        ctrl_d_press, ends_under_the_keys, is_ctrl_d,
     };
 
     fn ms(millis: u64) -> Duration {
@@ -429,6 +440,28 @@ mod tests {
         assert_eq!(outcome, Outcome::Close);
         let (outcome, _) = ctrl_d_press(true, guard, t0 + ms(500));
         assert_eq!(outcome, Outcome::Hold);
+    }
+
+    // A session ending in a tab nobody looks at leaves the guard alone, so a
+    // Connect All burst of failures does not swallow a tap on another ended
+    // tab; one ending where the keys go holds it again.
+    #[test]
+    fn only_an_end_under_the_keys_holds_the_guard() {
+        assert!(ends_under_the_keys(Some(true), || false));
+        assert!(!ends_under_the_keys(Some(false), || true));
+        // A detached window: its display widget's focus decides.
+        assert!(ends_under_the_keys(None, || true));
+        assert!(!ends_under_the_keys(None, || false));
+        // An armed guard stays armed when a background tab fails.
+        let t0 = Instant::now();
+        let armed = CtrlDGuard::held(t0).d_released();
+        let guard = if ends_under_the_keys(Some(false), || false) {
+            CtrlDGuard::held(t0 + ms(100))
+        } else {
+            armed
+        };
+        let (outcome, _) = ctrl_d_press(true, guard, t0 + ms(200));
+        assert_eq!(outcome, Outcome::Close);
     }
 
     // Only D with Ctrl alone, upper or lower case, Caps Lock ignored.

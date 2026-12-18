@@ -627,15 +627,26 @@ impl TerminalNotebook {
     /// asks for a look.
     pub fn mark_tab_disconnected(&self, session_id: Uuid) {
         self.disconnected_sessions.borrow_mut().insert(session_id);
-        // The Ctrl+D that ended the session may still be held down.
-        self.ctrl_d_guard
-            .set(super::ctrl_d_close::CtrlDGuard::held(Instant::now()));
+        let page = self.page_showing(session_id);
+        // The Ctrl+D that ended the session may still be held down, but only
+        // where the keys go: a session ending in a tab nobody looks at (a
+        // Connect All burst) must not swallow a tap on another ended tab.
+        let display_focused = || {
+            self.get_session_display_widget(session_id)
+                .is_some_and(|widget| widget.has_focus())
+        };
+        if super::ctrl_d_close::ends_under_the_keys(
+            page.as_ref().map(adw::TabPage::is_selected),
+            display_focused,
+        ) {
+            self.ctrl_d_guard
+                .set(super::ctrl_d_close::CtrlDGuard::held(Instant::now()));
+        }
         // `needs-attention` shows a line under the tab, a highlighted tab-bar
         // edge while the tab is scrolled out of view and a dot in Tab
         // Overview. Selecting the tab clears it (`acknowledge_tab`), a
-        // reconnect does not. A split guest or a detached session has no
-        // page here and shows its own indicator.
-        let page = self.sessions.borrow().get(&session_id).cloned();
+        // reconnect does not. A detached session has no page here and shows
+        // its own indicator.
         if let Some(page) = page
             && !page.is_selected()
         {
@@ -662,6 +673,21 @@ impl TerminalNotebook {
             terminal.reset(true, false);
             terminal.feed(LEAVE_ALTERNATE_SCREEN);
         }
+    }
+
+    /// The tab a session is seen in: the tab of the split that shows it, else
+    /// its own tab. `None` for a session with neither (a detached window).
+    fn page_showing(&self, session_id: Uuid) -> Option<adw::TabPage> {
+        // ponytail: one members lookup per tab on each session end, fine for
+        // hundreds of tabs; keep a guest → owner map if that ever shows up.
+        let sessions = self.sessions.borrow();
+        sessions
+            .iter()
+            .find(|(owner, _)| {
+                **owner != session_id && self.split_members(**owner).contains(&session_id)
+            })
+            .or_else(|| sessions.get_key_value(&session_id))
+            .map(|(_, page)| page.clone())
     }
 
     /// Marks a tab as connected (clears the disconnected indicator).
