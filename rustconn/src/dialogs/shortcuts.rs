@@ -695,7 +695,7 @@ mod tests {
         "<Control><Shift>c",
         "<Control><Alt>c",
         "<Control><Shift>v",
-        "<Control><Alt>e",
+        "<Control><Shift>z",
         "<Control><Shift>f",
         "<Control>w|<Control><Shift>w",
         "<Control>Tab|<Control>Page_Down",

@@ -309,7 +309,7 @@ pub fn default_keybindings() -> Vec<KeybindingDef> {
         // terminal's right-click menu offers (issue #537).
         KeybindingDef::new(
             "win.execute-snippet",
-            "<Control><Alt>e",
+            "<Control><Shift>z",
             "Execute Snippet",
             Terminal,
         ),
@@ -806,6 +806,43 @@ mod tests {
                     "'{}' conflicts with win.toggle-detach",
                     other.action
                 );
+            }
+        }
+    }
+
+    #[test]
+    fn execute_snippet_default_is_ctrl_shift_z() {
+        let defs = default_keybindings();
+        let def = defs
+            .iter()
+            .find(|d| d.action == "win.execute-snippet")
+            .expect("win.execute-snippet must be registered");
+        assert_eq!(def.default_accels, "<Control><Shift>z");
+        // A binding saved before 0.28.2 stays as the user set it.
+        let mut settings = KeybindingSettings::default();
+        assert_eq!(settings.get_accel(def), "<Control><Shift>z");
+        settings
+            .overrides
+            .insert("win.execute-snippet".into(), "<Control><Alt>e".into());
+        assert_eq!(settings.get_accel(def), "<Control><Alt>e");
+    }
+
+    #[test]
+    fn no_two_actions_share_a_default_accelerator() {
+        let defs = default_keybindings();
+        let mut seen: Vec<(&str, &str)> = Vec::new();
+        for def in &defs {
+            for accel in def.default_accel_list() {
+                if let Some((action, _)) = seen
+                    .iter()
+                    .find(|(_, other)| accelerators_equivalent(other, accel))
+                {
+                    panic!(
+                        "'{accel}' is the default of both {action} and {}",
+                        def.action
+                    );
+                }
+                seen.push((def.action.as_str(), accel));
             }
         }
     }
