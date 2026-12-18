@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **The password is injected at sudo-rs prompts** - sudo-rs, the default `sudo` from Ubuntu 25.10, asks `[sudo: authenticate] Password: `, and **Inject Password at Escalation Prompts** only knew the `[sudo] password for user:` form, so the prompt was left to the user. The sudo pattern now also takes a context inside the tag; the word for "password" is still required after it, so `[sudo: …] Token:` is not answered.
+
 ## [0.28.0] - 2026-12-17
 
 ### Added

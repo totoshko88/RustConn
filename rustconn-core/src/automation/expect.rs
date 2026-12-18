@@ -1160,6 +1160,7 @@ mod tests {
                 // must not receive the password.
                 "[sudo] enter the API key:",
                 "[sudo] Token: ",
+                "[sudo: authenticate] Token: ",
             ] {
                 assert!(
                     engine.match_line(line).is_none(),
@@ -1182,6 +1183,8 @@ mod tests {
                 "[sudo] Mot de passe de rustconn\u{a0}: ",
                 "[sudo] Mot de passe de rustconn\u{a0}:",
                 "[sudo] Passwort für roms: ",
+                // sudo-rs (Ubuntu 25.10 and later), captured from 0.2.13.
+                "[sudo: authenticate] Password: ",
                 "Mot de passe : ",
                 "Mot de passe :",
                 "Passwort:",

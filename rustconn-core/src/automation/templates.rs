@@ -185,13 +185,19 @@ mod tests {
             "[sudo] Mot de passe de roms : ",
             "[sudo] Passwort für roms:",
             "[sudo] пароль для roms:",
+            "[sudo: authenticate] Password: ",
         ] {
             assert!(
                 rules.iter().any(|re| re.is_match(line)),
                 "sudo template should answer {line:?}"
             );
         }
-        for line in ["[sudo] enter the API key:", "user@host's password:"] {
+        for line in [
+            "[sudo] enter the API key:",
+            "[sudo: authenticate] enter the API key:",
+            "[sudo:] Password:",
+            "user@host's password:",
+        ] {
             assert!(
                 !rules.iter().any(|re| re.is_match(line)),
                 "sudo template must not answer {line:?}"
