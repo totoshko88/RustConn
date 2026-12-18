@@ -1307,3 +1307,10 @@ window tabbar .box {
 .sidebar-resize-handle:hover {
     background-color: alpha(@borders, 0.8);
 }
+
+/* New Connection: the FlowBox only lays the protocol groups out, so its
+   children get no hover or pressed background (protocol_page.rs). */
+flowbox.protocol-groups > flowboxchild:hover,
+flowbox.protocol-groups > flowboxchild:active {
+    background: none;
+}

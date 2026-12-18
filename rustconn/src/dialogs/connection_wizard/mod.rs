@@ -524,6 +524,25 @@ impl ConnectionWizard {
         dialog.set_child(Some(&nav_view));
 
         let protocol_page = ProtocolPage::new();
+        // Four groups per line, never three and one left alone: the FlowBox
+        // would flow by natural width, and a larger font (macOS) tipped it to
+        // three. Below 520sp the groups go two per line, a 2x2 grid.
+        let breakpoint = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
+            adw::BreakpointConditionLengthType::MaxWidth,
+            520.0,
+            adw::LengthUnit::Sp,
+        ));
+        breakpoint.add_setter(
+            &protocol_page.groups,
+            "min-children-per-line",
+            Some(&1u32.to_value()),
+        );
+        breakpoint.add_setter(
+            &protocol_page.groups,
+            "max-children-per-line",
+            Some(&2u32.to_value()),
+        );
+        dialog.add_breakpoint(breakpoint);
         let connection_page = ConnectionPage::new(state.clone());
         let auth_page = AuthPage::new();
 
