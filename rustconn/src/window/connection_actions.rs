@@ -634,6 +634,32 @@ impl MainWindow {
                                     &folder_result.entries,
                                     &old_dynamic,
                                 );
+                                // A node of a Proxmox cluster is an ordinary
+                                // connection: made once, then left as the user
+                                // edits it, and removed when the node is gone.
+                                let previous_standalone = state_mut
+                                    .get_group(group_id)
+                                    .and_then(|g| g.dynamic_folder.as_ref())
+                                    .map(|df| df.standalone_connections.clone())
+                                    .unwrap_or_default();
+                                let standalone = rustconn_core::dynamic_folder::settle_standalone(
+                                    &mut plan,
+                                    &previous_standalone,
+                                    &state_mut.connection_manager().list_connections_owned(),
+                                    &subtree,
+                                    folder_result.keep_unlisted_standalone,
+                                );
+                                for conn_id in &standalone.delete {
+                                    if let Err(e) =
+                                        state_mut.connection_manager().delete_connection(*conn_id)
+                                    {
+                                        tracing::warn!(
+                                            connection = %conn_id,
+                                            error = %e,
+                                            "failed to remove a connection whose entry is gone"
+                                        );
+                                    }
+                                }
                                 let existing_group_ids: std::collections::HashSet<uuid::Uuid> =
                                     state_mut.list_groups().iter().map(|g| g.id).collect();
                                 for subgroup in plan.subgroups {
@@ -701,6 +727,7 @@ impl MainWindow {
                                 {
                                     df.last_refreshed_at = Some(chrono::Utc::now());
                                     df.last_error = None;
+                                    df.standalone_connections = standalone.ids;
                                     if let Err(e) =
                                         state_mut.connection_manager().update_group(group_id, group)
                                     {
