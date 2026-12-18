@@ -113,6 +113,40 @@ const NODE_MARKER: &str = "@@node ";
 /// node connection.
 const NODES_OK_MARKER: &str = "@@nodes ok";
 
+/// Starts the line, before the node name, that says the discovery ran through
+/// `sudo`: `@@sudo nopasswd` or `@@sudo password`.
+const SUDO_MARKER: &str = "@@sudo ";
+
+/// The command a refresh runs on the host: [`DISCOVERY_COMMAND`], as root.
+///
+/// `pvesh`, `pct` and `qm` work for root only. A login as root runs the
+/// discovery as it is. Any other user runs it through `sudo`, first without a
+/// password (`sudo -n`) and otherwise with the folder's password, which the
+/// refresh writes to the command's standard input for `sudo -S` (never on the
+/// command line). Either way a line before the node name says so, and the
+/// guests' consoles go through `sudo` in the same way.
+#[must_use]
+pub fn discovery_command() -> String {
+    let script = shell_words::quote(DISCOVERY_COMMAND);
+    format!(
+        "s={script}\n\
+         if [ \"$(id -u)\" -eq 0 ]; then exec bash -c \"$s\"; fi\n\
+         if sudo -n true 2>/dev/null; then echo '{SUDO_MARKER}nopasswd'; exec sudo -n bash -c \"$s\"; fi\n\
+         echo '{SUDO_MARKER}password'; exec sudo -S -p '' bash -c \"$s\"\n"
+    )
+}
+
+/// How a non-root login reached root for the discovery, and so how the
+/// guests' consoles will.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Sudo {
+    /// `sudo` asks for no password.
+    NoPassword,
+    /// `sudo` asks for the user's password: the consoles answer its prompt
+    /// once with the folder's password.
+    Password,
+}
+
 /// Errors from reading the discovery output.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ProxmoxError {
@@ -189,6 +223,8 @@ pub struct Discovery {
     /// (the output ended with `@@nodes ok`). When it is not, the refresh keeps
     /// the node connections it cannot account for.
     pub nodes_listed: bool,
+    /// Whether the login is not root and reaches root through `sudo`.
+    pub sudo: Option<Sudo>,
 }
 
 /// Which ways into a virtual machine a folder allows, from its
@@ -265,7 +301,16 @@ pub fn parse_discovery_output(output: &str) -> Result<Discovery, ProxmoxError> {
     if output.is_empty() {
         return Err(ProxmoxError::EmptyOutput);
     }
-    let (first_line, rest) = output.split_once('\n').unwrap_or((output, ""));
+    let (mut first_line, mut rest) = output.split_once('\n').unwrap_or((output, ""));
+    let mut sudo = None;
+    if let Some(mode) = first_line.trim().strip_prefix(SUDO_MARKER.trim_end()) {
+        sudo = Some(if mode.trim() == "nopasswd" {
+            Sudo::NoPassword
+        } else {
+            Sudo::Password
+        });
+        (first_line, rest) = rest.split_once('\n').unwrap_or((rest, ""));
+    }
     let local_node = first_line.trim();
     if !is_valid_node_name(local_node) {
         return Err(ProxmoxError::InvalidNodeName(local_node.to_string()));
@@ -330,6 +375,7 @@ pub fn parse_discovery_output(output: &str) -> Result<Discovery, ProxmoxError> {
         routes: Routes::default(),
         node_addresses: agents.nodes,
         nodes_listed: agents.nodes_listed,
+        sudo,
     })
 }
 
@@ -533,9 +579,22 @@ fn is_valid_node_name(name: &str) -> bool {
 /// is only read: a key missing from it fails the hop instead of being added
 /// to the cluster's files. The command is
 /// `exec`ed so that leaving the console ends the session instead of leaving
-/// the user on the host's shell.
+/// the user on the host's shell. A login that is not root (see
+/// [`Discovery::sudo`]) runs it all through `sudo`.
 #[must_use]
 pub fn console_command(guest: &ProxmoxGuest, discovery: &Discovery) -> String {
+    let command = root_console_command(guest, discovery);
+    if discovery.sudo.is_some() {
+        // The whole command runs as root, so the hop to another node uses
+        // root's cluster key as it does for a root login.
+        format!("exec sudo sh -c {}", shell_words::quote(&command))
+    } else {
+        command
+    }
+}
+
+/// [`console_command`] for a login that is root already.
+fn root_console_command(guest: &ProxmoxGuest, discovery: &Discovery) -> String {
     let console = match guest.kind {
         GuestKind::Container => format!("pct enter {}", guest.vmid),
         GuestKind::Vm => format!("qm terminal {}", guest.vmid),
@@ -593,16 +652,53 @@ pub const VM_USER_VARIABLE: &str = "vm_user";
 /// leaves that prompt to the user.
 #[must_use]
 pub fn serial_login_automation() -> AutomationConfig {
+    serial_login_rules(true)
+}
+
+/// The serial console rules, with the password rule or without it. Through
+/// a `sudo` that asks for a password the connection's password is the folder
+/// user's, for `sudo`, so the VM's own password is left to the user.
+fn serial_login_rules(answer_password: bool) -> AutomationConfig {
     let mut wake = ExpectRule::new(r"press Ctrl\+O to exit", "\\n");
     wake.priority = 30;
     let mut user = ExpectRule::new(r"(?i)login: *$", format!("${{{VM_USER_VARIABLE}}}\\n"));
     user.priority = 20;
     let mut password = ExpectRule::new(r"(?i)password: *$", ELEVATED_RESPONSE_TEMPLATE);
     password.priority = 10;
+    let mut expect_rules = vec![wake, user];
+    if answer_password {
+        expect_rules.push(password);
+    }
     AutomationConfig {
-        expect_rules: vec![wake, user, password],
+        expect_rules,
         ..AutomationConfig::default()
     }
+}
+
+/// How long the rule that answers the host's `sudo` stays armed: long enough
+/// for a slow login, short enough that it is gone before the guest's own
+/// prompts appear.
+const SUDO_RULE_TIMEOUT_MS: u32 = 20_000;
+
+/// The rule that answers the host's `sudo` prompt with the folder's password,
+/// for a console that goes through a `sudo` asking for one.
+///
+/// A one-shot rule rather than Inject Password at Escalation Prompts: that
+/// would keep answering for the whole session, so a `sudo` or a `Password:`
+/// prompt inside the guest would get the host user's password. This rule
+/// answers `sudo`'s prompt once and is dropped after
+/// [`SUDO_RULE_TIMEOUT_MS`] if it never fires.
+fn sudo_password_rule(discovery: &Discovery) -> Option<ExpectRule> {
+    (discovery.sudo == Some(Sudo::Password)).then(|| {
+        let mut rule = ExpectRule::new(
+            crate::models::ElevatedCredentials::sudo_prompt_pattern(),
+            ELEVATED_RESPONSE_TEMPLATE,
+        )
+        .with_timeout(SUDO_RULE_TIMEOUT_MS);
+        rule.priority = 40;
+        rule.delay_ms = Some(100);
+        rule
+    })
 }
 
 /// Why a virtual machine cannot be opened, and what would fix it: no address
@@ -691,14 +787,30 @@ fn route_vm(
         return format!("{description}. {message}");
     }
     entry.tags.extend(["vm".to_string(), "serial".to_string()]);
+    let sudo_password = discovery.sudo == Some(Sudo::Password);
     // The folder's key logs in to the host; the connection's own password is
-    // the VM's, typed at the console's prompt.
+    // the VM's, typed at the console's prompt. Through a `sudo` that asks for
+    // a password the connection takes the folder's password for it instead
+    // (one rule answers the host's prompt once), and the VM's password is
+    // typed by the user.
     entry.protocol_config = Some(ProtocolConfig::Ssh(SshConfig {
         key_source: SshKeySource::Inherit,
         startup_command: Some(console_command(guest, discovery)),
         ..SshConfig::default()
     }));
-    entry.automation = Some(serial_login_automation());
+    entry.inherit_credentials = sudo_password;
+    let mut automation = serial_login_rules(!sudo_password);
+    automation
+        .expect_rules
+        .extend(sudo_password_rule(discovery));
+    entry.automation = Some(automation);
+    let login_hint = if sudo_password {
+        format!(
+            "set the VM's user in the {VM_USER_VARIABLE} variable and type its password at the console (the folder's password answers sudo)"
+        )
+    } else {
+        login_hint
+    };
     format!(
         "{description}. Serial console (the VM needs a serial port; Ctrl+O leaves it): {login_hint}"
     )
@@ -833,6 +945,10 @@ pub fn discovery_to_entries(
                 entry.tags.push("container".to_string());
                 entry.protocol_config = console(SshKeySource::Inherit);
                 entry.inherit_credentials = true;
+                entry.automation = sudo_password_rule(discovery).map(|rule| AutomationConfig {
+                    expect_rules: vec![rule],
+                    ..AutomationConfig::default()
+                });
             }
             GuestKind::Vm => {
                 description = route_vm(&mut entry, guest, discovery, &description);
@@ -962,8 +1078,10 @@ pub async fn discover(
     let output = crate::monitoring::ssh_exec_once(
         &target,
         login.password.as_ref(),
-        DISCOVERY_COMMAND,
+        &discovery_command(),
         timeout,
+        // For `sudo -S`, when the login is not root and sudo asks for one.
+        login.password.as_ref(),
     )
     .await
     .map_err(|e| DynamicFolderError::Proxmox(explain_ssh_failure(&source.host, &e)))?;
@@ -1020,6 +1138,11 @@ pub async fn discover(
 /// The raw message is kept at the end, so nothing ssh said is lost.
 #[must_use]
 pub fn explain_ssh_failure(host: &str, error: &str) -> String {
+    // The line the discovery prints before sudo runs is for the parser, not
+    // for the user; a failed command's output carries it along.
+    let error = &error
+        .replace(&format!("{SUDO_MARKER}nopasswd"), "")
+        .replace(&format!("{SUDO_MARKER}password"), "");
     let hint = if error.contains("Host key verification failed") {
         format!(
             "The host key of {host} is not known yet. Connect to {host} once over SSH and accept its key, then refresh"
@@ -1028,7 +1151,28 @@ pub fn explain_ssh_failure(host: &str, error: &str) -> String {
         format!("The host key of {host} has changed. Check the host, then update known_hosts")
     } else if error.contains("Permission denied") {
         format!(
-            "{host} refused the login. Set a key or a stored password on this folder, and use an account that may run pct and qm (usually root)"
+            "{host} refused the login. Set a key or a stored password on this folder, and log in as root or as a user that may use sudo"
+        )
+    } else if error.contains("incorrect password attempt")
+        || error.contains("incorrect authentication attempt")
+        || error.contains("Sorry, try again")
+    {
+        // Before the missing-password check: sudo -S asks again after a wrong
+        // password, finds no more input and says that too.
+        format!(
+            "sudo on {host} refused the folder's password. Check the password stored on this folder"
+        )
+    } else if error.contains("a password is required") || error.contains("no password was provided")
+    {
+        format!(
+            "sudo on {host} asks for a password and this folder has none. Store the user's password on this folder, allow the user to run sudo without one, or log in as root"
+        )
+    } else if error.contains("is not in the sudoers file")
+        || error.contains("is not allowed to run sudo")
+        || error.contains("may not run sudo")
+    {
+        format!(
+            "The user may not use sudo on {host}, and pct and qm need root. Log in as root or as a user that may use sudo"
         )
     } else if error.contains("pvesh: command not found") || error.contains("pvesh: not found") {
         format!("{host} has no pvesh command: it does not look like a Proxmox VE node")
@@ -1551,6 +1695,130 @@ mod tests {
     }
 
     #[test]
+    fn a_discovery_through_sudo_is_recognised() {
+        for (line, sudo) in [
+            ("@@sudo nopasswd", Sudo::NoPassword),
+            ("@@sudo password", Sudo::Password),
+        ] {
+            let d = parse_discovery_output(&format!("{line}\n{WITH_AGENTS}")).unwrap();
+            assert_eq!(d.sudo, Some(sudo));
+            assert_eq!(d.local_node, "pve1");
+            assert_eq!(
+                d.guests,
+                parse_discovery_output(WITH_AGENTS).unwrap().guests
+            );
+        }
+        assert_eq!(parse_discovery_output(WITH_AGENTS).unwrap().sudo, None);
+    }
+
+    #[test]
+    fn the_discovery_command_runs_the_script_intact_as_root() {
+        // `id` says root, so the wrapper runs the script with no sudo: the
+        // node name it prints first shows the quoting kept the script whole.
+        let wrapped = format!("id() {{ echo 0; }}; export -f id\n{}", discovery_command());
+        let out = std::process::Command::new("bash")
+            .arg("-c")
+            .arg(&wrapped)
+            .env("PATH", std::env::var("PATH").unwrap_or_default())
+            .output()
+            .unwrap();
+        let first = String::from_utf8_lossy(&out.stdout);
+        let host = std::process::Command::new("hostname")
+            .arg("-s")
+            .output()
+            .unwrap();
+        assert_eq!(
+            first.lines().next().unwrap_or_default(),
+            String::from_utf8_lossy(&host.stdout).trim()
+        );
+        assert!(!first.contains("@@sudo"));
+    }
+
+    #[test]
+    fn consoles_go_through_sudo_when_the_login_is_not_root() {
+        let mut d = parse_discovery_output(CLUSTER).unwrap();
+        d.sudo = Some(Sudo::Password);
+        let local = d.guests.iter().find(|g| g.node == d.local_node).unwrap();
+        let other = d.guests.iter().find(|g| g.node != d.local_node).unwrap();
+        let cmd = console_command(local, &d);
+        assert!(cmd.starts_with("exec sudo sh -c "), "{cmd}");
+        assert_eq!(
+            shell_words::split(&cmd).unwrap().last().unwrap(),
+            &root_console_command(local, &d)
+        );
+        let hop = console_command(other, &d);
+        assert!(hop.starts_with("exec sudo sh -c "), "{hop}");
+        assert!(hop.contains("HostKeyAlias"), "{hop}");
+    }
+
+    #[test]
+    fn a_sudo_that_asks_for_a_password_is_answered_with_the_folders() {
+        let mut d = parse_discovery_output(WITH_AGENTS).unwrap();
+        d.sudo = Some(Sudo::Password);
+        let entries = discovery_to_entries(&d, "pve", 22, Some("admin"));
+        let ssh = |e: &DynamicConnectionEntry| match &e.protocol_config {
+            Some(ProtocolConfig::Ssh(ssh)) => ssh.clone(),
+            _ => panic!("expected SSH"),
+        };
+        let tagged = |entries: &[DynamicConnectionEntry], tag: &str| {
+            entries
+                .iter()
+                .find(|e| e.tags.iter().any(|t| t == tag))
+                .unwrap()
+                .clone()
+        };
+        let sudo_rule = |e: &DynamicConnectionEntry| {
+            e.automation
+                .as_ref()
+                .and_then(|a| a.expect_rules.iter().find(|r| r.priority == 40).cloned())
+        };
+
+        let ct = tagged(&entries, "container");
+        // Answered once, and only at sudo's prompt: never for the session.
+        assert!(ssh(&ct).elevated.is_none());
+        let rule = sudo_rule(&ct).expect("the container answers sudo");
+        assert!(rule.one_shot);
+        assert_eq!(rule.timeout_ms, Some(SUDO_RULE_TIMEOUT_MS));
+        assert_eq!(rule.response, ELEVATED_RESPONSE_TEMPLATE);
+        let prompt = regex::Regex::new(&rule.pattern).unwrap();
+        assert!(prompt.is_match("[sudo] password for admin: "));
+        assert!(
+            !prompt.is_match("Password: "),
+            "a guest's login is not sudo"
+        );
+        assert!(ct.inherit_credentials);
+
+        let serial = tagged(&entries, "serial");
+        assert!(ssh(&serial).elevated.is_none());
+        assert!(sudo_rule(&serial).is_some());
+        assert!(
+            serial.inherit_credentials,
+            "the folder's password answers sudo"
+        );
+        let rules = &serial.automation.as_ref().unwrap().expect_rules;
+        assert!(
+            !rules
+                .iter()
+                .any(|r| r.response == ELEVATED_RESPONSE_TEMPLATE && r.priority != 40),
+            "the VM's password is left to the user"
+        );
+
+        d.sudo = Some(Sudo::NoPassword);
+        let entries = discovery_to_entries(&d, "pve", 22, Some("admin"));
+        let serial = tagged(&entries, "serial");
+        assert!(sudo_rule(&serial).is_none());
+        assert!(!serial.inherit_credentials);
+        assert_eq!(serial.automation.as_ref().unwrap().expect_rules.len(), 3);
+        assert!(tagged(&entries, "container").automation.is_none());
+        assert!(
+            ssh(&serial)
+                .startup_command
+                .unwrap()
+                .starts_with("exec sudo sh -c ")
+        );
+    }
+
+    #[test]
     fn ssh_failures_get_a_hint() {
         let cases = [
             ("Host key verification failed.", "not known yet"),
@@ -1567,8 +1835,23 @@ mod tests {
                 "ssh: connect to host pve port 22: Connection refused",
                 "cannot be reached",
             ),
+            (
+                "sudo: a password is required",
+                "asks for a password and this folder has none",
+            ),
+            (
+                "Sorry, try again.\nsudo: no password was provided\nsudo: 1 incorrect password attempt",
+                "refused the folder's password",
+            ),
+            ("admin is not in the sudoers file.", "may not use sudo"),
             ("something else", "Listing the guests of pve failed"),
         ];
+        let msg = explain_ssh_failure(
+            "pve",
+            "SSH command failed (exit 1): sudo: a password is required @@sudo password",
+        );
+        assert!(!msg.contains("@@sudo"), "{msg}");
+        assert!(msg.contains("sudo: a password is required"), "{msg}");
         for (error, hint) in cases {
             let msg = explain_ssh_failure("pve", error);
             assert!(msg.contains(hint), "{msg}");

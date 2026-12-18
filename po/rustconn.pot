@@ -16477,13 +16477,6 @@ msgstr ""
 msgid "Enter the Proxmox host"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:54
-msgid ""
-"A folder lists the virtual machines and containers of the cluster. "
-"Containers open with pct enter; virtual machines over SSH through the host, "
-"or on their serial console. Log in as root: pct and qm need it."
-msgstr ""
-
 #: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:282
 msgid "The host must not start with “-”"
 msgstr ""
@@ -16498,10 +16491,6 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:288
 msgid "The SSH user must not contain spaces or control characters"
-msgstr ""
-
-#: rustconn/src/window/edit_group.rs:1205
-msgid "Log in as root: pct and qm need it"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/dialog/construction.rs:268
@@ -16524,4 +16513,15 @@ msgstr ""
 
 #: rustconn/src/window/edit_group.rs:1179
 msgid "Open a VM with no SSH route on its serial console"
+msgstr ""
+
+#: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:54
+msgid ""
+"A folder lists the virtual machines and containers of the cluster. "
+"Containers open with pct enter; virtual machines over SSH through the host, "
+"or on their serial console. Log in as root, or as a user that may use sudo."
+msgstr ""
+
+#: rustconn/src/window/edit_group.rs:1225
+msgid "Log in as root, or as a user that may use sudo"
 msgstr ""

@@ -2577,7 +2577,7 @@ pub enum DynamicFolderCommands {
         #[arg(long, default_value = "22", requires = "proxmox_host")]
         proxmox_port: u16,
 
-        /// SSH user on the Proxmox host (pct and qm need root)
+        /// SSH user on the Proxmox host: root, or a user that may use sudo
         #[arg(long, default_value = "root", requires = "proxmox_host")]
         proxmox_user: String,
 
