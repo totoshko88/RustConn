@@ -743,6 +743,12 @@ fn start_embedded_rdp_session(
     let sidebar_for_error = sidebar.clone();
     let was_connected_for_error = was_ever_connected.clone();
     embedded_widget.connect_error(move |error_msg| {
+        // A session that had connected is over. The Error state handler does
+        // not mark it, and FreeRDP's thread reports an error through this
+        // callback alone, so every route of IronRDP and FreeRDP is marked here.
+        if was_connected_for_error.get() {
+            notebook_for_error.mark_tab_disconnected(session_id);
+        }
         // The server requires NLA and this attempt had no password (password
         // source "None" tries without one first): ask for it rather than fail.
         // Deferred to idle so the dialog is not opened from inside the
