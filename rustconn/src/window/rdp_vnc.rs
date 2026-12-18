@@ -1628,14 +1628,15 @@ fn start_vnc_session_internal(
 
             drop(state_ref);
 
-            // Raised off the GTK thread (see `raise_checked_tunnel_async`); the
-            // session starts from the callback.
+            // Raised off the GTK thread, with no connection through it before
+            // the viewer's (see `raise_vnc_tunnel_async`); the session starts
+            // from the callback.
             let state = state.clone();
             let notebook = notebook.clone();
             let split_view = split_view.clone();
             let sidebar = sidebar.clone();
             let password = zeroize::Zeroizing::new(password.to_string());
-            super::protocols::raise_checked_tunnel_async(params, move |result| match result {
+            super::protocols::raise_vnc_tunnel_async(params, move |result| match result {
                 Ok(tunnel) => {
                     let local_port = tunnel.local_port();
                     tracing::info!(

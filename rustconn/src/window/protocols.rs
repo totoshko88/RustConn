@@ -1474,6 +1474,38 @@ pub(super) fn raise_checked_tunnel_async<F>(
     );
 }
 
+/// [`raise_checked_tunnel_async`] for VNC: raises the tunnel off the GTK
+/// thread, but opens no connection through it before the viewer does.
+///
+/// Every connection through the tunnel reaches the VNC server, and TigerVNC
+/// counts one that closes before authenticating toward its blacklist
+/// (`BlacklistThreshold`, 5 by default). The readiness connect and the remote
+/// probe cost two such marks per launch, so a few reconnects locked 127.0.0.1
+/// out with "Too many security failures". The tunnel is checked without a
+/// connection (`ssh` alive, local port listened on); an unreachable server is
+/// reported by the viewer's own connect.
+pub(super) fn raise_vnc_tunnel_async<F>(
+    params: rustconn_core::ssh_tunnel::SshTunnelParams,
+    on_done: F,
+) where
+    F: FnOnce(
+            Result<rustconn_core::ssh_tunnel::SshTunnel, rustconn_core::ssh_tunnel::SshTunnelError>,
+        ) + 'static,
+{
+    spawn_blocking_with_callback(
+        move || {
+            let mut tunnel = rustconn_core::ssh_tunnel::create_tunnel(&params)?;
+            rustconn_core::ssh_tunnel::wait_for_tunnel_listening(
+                &mut tunnel,
+                40,
+                std::time::Duration::from_millis(250),
+            )?;
+            Ok(tunnel)
+        },
+        on_done,
+    );
+}
+
 /// Resolves the recursive jump host chain for a given connection and returns
 /// extra SSH args (`-J` or `-o ProxyCommand`) needed to reach it.
 ///
@@ -1759,62 +1791,47 @@ fn start_vnc_connection_internal(
     let notebook = notebook.clone();
     let sidebar = sidebar.clone();
     let conn = conn.clone();
-    spawn_blocking_with_callback(
-        move || {
-            let mut tunnel = rustconn_core::ssh_tunnel::create_tunnel(&params)?;
-            rustconn_core::ssh_tunnel::wait_for_tunnel_ready(
-                &mut tunnel,
-                40,
-                std::time::Duration::from_millis(250),
-            )?;
-            rustconn_core::ssh_tunnel::probe_tunnel_remote(
-                &mut tunnel,
-                std::time::Duration::from_secs(5),
-            )?;
-            Ok::<_, rustconn_core::ssh_tunnel::SshTunnelError>(tunnel)
-        },
-        move |result| match result {
-            Ok(tunnel) => {
-                let local_port = tunnel.local_port();
-                tracing::info!(
-                    %connection_id,
-                    local_port,
-                    "SSH tunnel established for VNC connection"
-                );
-                launch_vnc_connection(
-                    &state,
-                    &notebook,
-                    &sidebar,
-                    connection_id,
+    raise_vnc_tunnel_async(params, move |result| match result {
+        Ok(tunnel) => {
+            let local_port = tunnel.local_port();
+            tracing::info!(
+                %connection_id,
+                local_port,
+                "SSH tunnel established for VNC connection"
+            );
+            launch_vnc_connection(
+                &state,
+                &notebook,
+                &sidebar,
+                connection_id,
+                &conn,
+                observer,
+                "127.0.0.1",
+                local_port,
+                Some(tunnel),
+            );
+        }
+        Err(error) => {
+            tracing::error!(%error, "SSH tunnel for VNC failed");
+            sidebar.update_connection_status(&connection_id.to_string(), "failed");
+            if let Ok(mut state_mut) = state.try_borrow_mut() {
+                state_mut.record_connection_attempt_failed(
                     &conn,
-                    observer,
-                    "127.0.0.1",
-                    local_port,
-                    Some(tunnel),
+                    conn.username.as_deref(),
+                    &error.to_string(),
                 );
             }
-            Err(error) => {
-                tracing::error!(%error, "SSH tunnel for VNC failed");
-                sidebar.update_connection_status(&connection_id.to_string(), "failed");
-                if let Ok(mut state_mut) = state.try_borrow_mut() {
-                    state_mut.record_connection_attempt_failed(
-                        &conn,
-                        conn.username.as_deref(),
-                        &error.to_string(),
-                    );
-                }
-                super::session_start::report_connection_failure(
-                    &state,
-                    &notebook,
-                    connection_id,
-                    Some(&i18n_f(
-                        "Could not open the SSH tunnel: {}",
-                        &[&error.to_string()],
-                    )),
-                );
-            }
-        },
-    );
+            super::session_start::report_connection_failure(
+                &state,
+                &notebook,
+                connection_id,
+                Some(&i18n_f(
+                    "Could not open the SSH tunnel: {}",
+                    &[&error.to_string()],
+                )),
+            );
+        }
+    });
     None
 }
 

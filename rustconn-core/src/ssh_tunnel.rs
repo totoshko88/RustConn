@@ -963,8 +963,56 @@ pub fn wait_for_tunnel_ready(
     max_attempts: u32,
     interval: std::time::Duration,
 ) -> SshTunnelResult<()> {
-    use std::net::TcpStream;
+    poll_tunnel(tunnel, max_attempts, interval, |local_port| {
+        std::net::TcpStream::connect_timeout(
+            &std::net::SocketAddr::from(([127, 0, 0, 1], local_port)),
+            std::time::Duration::from_secs(1),
+        )
+        .is_ok()
+    })
+}
 
+/// Waits until the tunnel's `ssh` listens on its local port, **without
+/// connecting to it**.
+///
+/// [`wait_for_tunnel_ready`] connects to the port, and `ssh -L` forwards every
+/// connection it accepts, so the remote service sees a client that leaves
+/// before it says anything. TigerVNC counts each such connection toward its
+/// brute-force blacklist (`BlacklistThreshold`, 5 by default) and then refuses
+/// the address with "Too many security failures". This check tries to bind
+/// the port instead, which fails with `AddrInUse` once `ssh` listens on it.
+/// The `ssh` process is checked between attempts, as in
+/// [`wait_for_tunnel_ready`].
+///
+/// # Errors
+///
+/// Returns `SshTunnelError::SpawnFailed` if the port is not listened on
+/// after `max_attempts` or the SSH process exits prematurely.
+pub fn wait_for_tunnel_listening(
+    tunnel: &mut SshTunnel,
+    max_attempts: u32,
+    interval: std::time::Duration,
+) -> SshTunnelResult<()> {
+    poll_tunnel(tunnel, max_attempts, interval, |local_port| {
+        // ponytail: the bind holds the port for microseconds; an `ssh` binding
+        // in that instant exits (`ExitOnForwardFailure`) and the attempt fails
+        // with its stderr. Reading the OS listener table has no such window but
+        // is per-platform (`/proc/net/tcp`, `lsof`); switch if it is ever seen.
+        matches!(
+            TcpListener::bind(("127.0.0.1", local_port)),
+            Err(error) if error.kind() == std::io::ErrorKind::AddrInUse
+        )
+    })
+}
+
+/// Polls `listening(local_port)` up to `max_attempts` times, `interval` apart,
+/// failing early once the tunnel's `ssh` has exited.
+fn poll_tunnel(
+    tunnel: &mut SshTunnel,
+    max_attempts: u32,
+    interval: std::time::Duration,
+    listening: impl Fn(u16) -> bool,
+) -> SshTunnelResult<()> {
     let local_port = tunnel.local_port;
 
     for attempt in 1..=max_attempts {
@@ -982,19 +1030,12 @@ pub fn wait_for_tunnel_ready(
             )));
         }
 
-        match TcpStream::connect_timeout(
-            &std::net::SocketAddr::from(([127, 0, 0, 1], local_port)),
-            std::time::Duration::from_secs(1),
-        ) {
-            Ok(_) => {
-                tracing::debug!(local_port, attempt, "SSH tunnel is ready");
-                return Ok(());
-            }
-            Err(_) => {
-                if attempt < max_attempts {
-                    std::thread::sleep(interval);
-                }
-            }
+        if listening(local_port) {
+            tracing::debug!(local_port, attempt, "SSH tunnel is ready");
+            return Ok(());
+        }
+        if attempt < max_attempts {
+            std::thread::sleep(interval);
         }
     }
 
@@ -1899,6 +1940,46 @@ mod tests {
             }
             Err(e) => panic!("binding 127.0.0.1:{port} failed for an unexpected reason: {e}"),
         }
+    }
+
+    /// A tunnel on `local_port` whose `ssh` is a `sleep` that outlives the test.
+    fn stand_in_tunnel(local_port: u16) -> SshTunnel {
+        SshTunnel {
+            child: Command::new("sleep")
+                .arg("30")
+                .spawn()
+                .expect("spawn sleep"),
+            local_port,
+            stderr_output: Arc::new(Mutex::new(String::new())),
+            askpass_script: None,
+            secret_file: None,
+        }
+    }
+
+    // The VNC check sees the port listened on without connecting to it, so a
+    // TigerVNC behind the tunnel gets no connection to count as a failure.
+    #[test]
+    fn listening_check_does_not_connect() {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+        let port = listener.local_addr().expect("addr").port();
+        let mut tunnel = stand_in_tunnel(port);
+        wait_for_tunnel_listening(&mut tunnel, 3, std::time::Duration::from_millis(10))
+            .expect("the port is listened on");
+        listener.set_nonblocking(true).expect("nonblocking");
+        let accepted = listener.accept();
+        assert!(
+            matches!(&accepted, Err(e) if e.kind() == std::io::ErrorKind::WouldBlock),
+            "the check connected: {accepted:?}"
+        );
+    }
+
+    #[test]
+    fn listening_check_fails_on_a_port_nobody_listens_on() {
+        let port = find_free_port().expect("free port");
+        let mut tunnel = stand_in_tunnel(port);
+        let result =
+            wait_for_tunnel_listening(&mut tunnel, 3, std::time::Duration::from_millis(10));
+        assert!(result.is_err());
     }
 
     #[test]
