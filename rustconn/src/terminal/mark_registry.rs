@@ -1,8 +1,8 @@
 //! Tracks where shell prompts are in a session's scrollback.
 //!
 //! The remote shell, when it sends VTE's shell-integration termprops (`vte.sh`,
-//! or the lines in `monitor_mode::SHELL_SETUP`), marks each prompt and the end of each command it runs. VTE ≥ 0.78
-//! surfaces the command-end exit code as the `vte.shell.postexec` termprop (see
+//! or the lines in `monitor_mode::SHELL_SETUP`), marks each prompt and the end of each
+//! command it runs. VTE ≥ 0.78 surfaces the command-end exit code as the `vte.shell.postexec` termprop (see
 //! [`super::termprops`]); the prompt's screen position is captured by the GTK
 //! wiring at the moment the boundary fires and recorded here.
 //!

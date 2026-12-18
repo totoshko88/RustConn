@@ -8,6 +8,11 @@ use rustconn_core::activity_monitor::MonitorMode;
 
 use super::*;
 
+thread_local! {
+    /// Whether the "Command finished needs a few lines" toast was shown in this app session.
+    static COMMAND_HINT_SHOWN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 /// The facts about the right-clicked tab that the context menu adapts to.
 ///
 /// Bundled rather than passed as a row of booleans so the call site names every
@@ -1036,8 +1041,9 @@ impl TerminalNotebook {
             };
             coordinator.set_mode(session_id, mode);
             action.set_state(&index.to_variant());
-            if mode == MonitorMode::Command {
-                // The mode stays quiet until the server's shell reports finished
+            if mode == MonitorMode::Command && !COMMAND_HINT_SHOWN.replace(true) {
+                // Once per app session, so choosing the mode again does not
+                // repeat it. The mode stays quiet until the server's shell reports finished
                 // commands, which takes lines in its startup file; say so where
                 // the mode was picked.
                 crate::toast::show_info_toast_with_button_on_active_window(

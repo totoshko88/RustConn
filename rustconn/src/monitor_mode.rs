@@ -101,6 +101,12 @@ pub fn shell_setup_row(combo: &libadwaita::ComboRow) -> libadwaita::ActionRow {
     button.connect_clicked(|button| {
         copy_shell_setup(button);
         button.set_label(&i18n("Copied"));
+        // Back to **Copy** after a moment, so the button can be used again
+        // with its label telling the truth.
+        let button = button.clone();
+        gtk4::glib::timeout_add_local_once(std::time::Duration::from_secs(2), move || {
+            button.set_label(&i18n("Copy"));
+        });
     });
     row.add_suffix(&button);
     row.set_activatable_widget(Some(&button));
