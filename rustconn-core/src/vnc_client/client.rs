@@ -235,11 +235,13 @@ async fn run_vnc_client(
     mut command_rx: mpsc::Receiver<VncClientCommand>,
 ) -> Result<(), VncClientError> {
     // Connect to the server with timeout
-    tracing::warn!(
-        host = %config.host,
-        port = %config.port,
-        "VNC connection is unencrypted. Consider using SSH tunnel for security."
-    );
+    if config.is_sent_in_the_clear() {
+        tracing::warn!(
+            host = %config.host,
+            port = %config.port,
+            "VNC connection is unencrypted. Consider using SSH tunnel for security."
+        );
+    }
     let connect_timeout = std::time::Duration::from_secs(config.timeout_secs);
     let dial = crate::connection::connect_tcp(&config.host, config.port, config.mptcp);
     let tcp = tokio::time::timeout(connect_timeout, dial)

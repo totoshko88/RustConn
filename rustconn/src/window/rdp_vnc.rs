@@ -1878,6 +1878,11 @@ fn finish_vnc_session(
     }
 
     // Store SSH tunnel so it stays alive for the duration of the session
+    let transport = if ssh_tunnel.is_some() {
+        rustconn_core::vnc_client::VncTransport::SshTunnel
+    } else {
+        rustconn_core::vnc_client::VncTransport::Direct
+    };
     if let Some(tunnel) = ssh_tunnel {
         notebook.store_ssh_tunnel(session_id, tunnel);
     }
@@ -1907,6 +1912,7 @@ fn finish_vnc_session(
             effective_port,
             Some(password),
             &vnc_config,
+            transport,
         ) {
             tracing::error!(%e, connection = %conn_name, "Failed to connect VNC session");
             sidebar.update_connection_status(&connection_id.to_string(), "failed");

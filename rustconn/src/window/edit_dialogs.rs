@@ -809,6 +809,7 @@ fn start_quick_vnc(
             params.port,
             pw_exposed.as_ref().map(|z| z.as_str()),
             &vnc_config,
+            rustconn_core::vnc_client::VncTransport::Direct,
         ) {
             tracing::error!("Failed to connect VNC session '{}': {}", params.host, e);
             // The tab stays: mark it failed, as every ended session is.
