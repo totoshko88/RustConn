@@ -1162,6 +1162,24 @@ pub fn show_edit_group_dialog(
         .build();
     dynamic_expander.add_row(&proxmox_user_row);
 
+    // How a virtual machine is opened when the host or this computer reaches
+    // it over SSH, and when neither does.
+    let proxmox_jump_row = adw::SwitchRow::builder()
+        .title(i18n("SSH Through the Host"))
+        .subtitle(i18n(
+            "Open a VM the host reaches over SSH with the host as jump host",
+        ))
+        .active(existing_proxmox.as_ref().is_none_or(|p| p.ssh_through_host))
+        .build();
+    dynamic_expander.add_row(&proxmox_jump_row);
+
+    let proxmox_serial_row = adw::SwitchRow::builder()
+        .title(i18n("Serial Console Fallback"))
+        .subtitle(i18n("Open a VM with no SSH route on its serial console"))
+        .active(existing_proxmox.as_ref().is_none_or(|p| p.serial_fallback))
+        .build();
+    dynamic_expander.add_row(&proxmox_serial_row);
+
     let dynamic_script_row = adw::EntryRow::builder()
         .title(i18n("Script"))
         .text(
@@ -1192,6 +1210,8 @@ pub fn show_edit_group_dialog(
             proxmox_host_row.clone().upcast::<gtk4::Widget>(),
             proxmox_port_row.clone().upcast(),
             proxmox_user_row.clone().upcast(),
+            proxmox_jump_row.clone().upcast(),
+            proxmox_serial_row.clone().upcast(),
         ];
         let rows_script = [
             dynamic_script_row.clone().upcast::<gtk4::Widget>(),
@@ -1795,6 +1815,8 @@ pub fn show_edit_group_dialog(
     let proxmox_host_row_clone = proxmox_host_row;
     let proxmox_port_row_clone = proxmox_port_row;
     let proxmox_user_row_clone = proxmox_user_row;
+    let proxmox_jump_row_clone = proxmox_jump_row;
+    let proxmox_serial_row_clone = proxmox_serial_row;
     let dynamic_script_row_clone = dynamic_script_row;
     let dynamic_workdir_row_clone = dynamic_workdir_row;
     let dynamic_timeout_row_clone = dynamic_timeout_row;
@@ -2013,9 +2035,13 @@ pub fn show_edit_group_dialog(
                     let proxmox = (dynamic_source_row_clone.selected() == 1).then(|| {
                         let user = proxmox_user_row_clone.text().trim().to_string();
                         rustconn_core::models::ProxmoxSource {
-                            host: proxmox_host_row_clone.text().trim().to_string(),
-                            port: proxmox_port_row_clone.value() as u16,
-                            username: (!user.is_empty()).then_some(user),
+                            ssh_through_host: proxmox_jump_row_clone.is_active(),
+                            serial_fallback: proxmox_serial_row_clone.is_active(),
+                            ..rustconn_core::models::ProxmoxSource::new(
+                                proxmox_host_row_clone.text().trim(),
+                                proxmox_port_row_clone.value() as u16,
+                                (!user.is_empty()).then_some(user),
+                            )
                         }
                     });
                     if let Some(Err(e)) = proxmox.as_ref().map(|p| p.validate()) {

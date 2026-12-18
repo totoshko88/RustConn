@@ -186,11 +186,11 @@ impl ProxmoxPage {
     /// The host and user as typed, without the credentials.
     fn source(&self) -> ProxmoxSource {
         let user = self.user_row.text().trim().to_string();
-        ProxmoxSource {
-            host: self.host_row.text().trim().to_string(),
-            port: self.port_row.value() as u16,
-            username: (!user.is_empty()).then_some(user),
-        }
+        ProxmoxSource::new(
+            self.host_row.text().trim(),
+            self.port_row.value() as u16,
+            (!user.is_empty()).then_some(user),
+        )
     }
 
     /// Turns Create on only for a name and a usable host and user, and says

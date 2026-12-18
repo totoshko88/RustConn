@@ -2581,6 +2581,16 @@ pub enum DynamicFolderCommands {
         #[arg(long, default_value = "root", requires = "proxmox_host")]
         proxmox_user: String,
 
+        /// Do not open VMs over SSH through the Proxmox host; try them only
+        /// directly from this computer
+        #[arg(long, requires = "proxmox_host")]
+        proxmox_no_jump: bool,
+
+        /// Do not fall back to a VM's serial console (qm terminal) when it
+        /// has no SSH route
+        #[arg(long, requires = "proxmox_host")]
+        proxmox_no_serial: bool,
+
         /// Working directory for the script
         #[arg(short, long)]
         workdir: Option<String>,
