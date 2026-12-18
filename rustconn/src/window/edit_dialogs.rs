@@ -699,6 +699,13 @@ fn start_quick_rdp(
     let sidebar_for_state = sidebar.clone();
     let connection_id = Uuid::nil();
     embedded_widget.connect_state_changed(move |rdp_state| match rdp_state {
+        // The quit ended the session: leave the tab and the sidebar row alone.
+        crate::embedded_rdp::RdpConnectionState::Disconnected
+        | crate::embedded_rdp::RdpConnectionState::Error
+            if crate::shutdown::ignores_session_ends() =>
+        {
+            notebook_for_state.stop_recording(session_id);
+        }
         crate::embedded_rdp::RdpConnectionState::Disconnected => {
             notebook_for_state.stop_recording(session_id);
             notebook_for_state.mark_tab_disconnected(session_id);
@@ -774,7 +781,14 @@ fn start_quick_vnc(
         let sidebar_for_state = sidebar.clone();
         let connection_id = Uuid::nil();
         vnc_widget.connect_state_changed(move |vnc_state| {
-            if vnc_state == crate::session::SessionState::Disconnected {
+            // The quit ended the session: leave the tab and the sidebar row alone.
+            if matches!(
+                vnc_state,
+                crate::session::SessionState::Disconnected | crate::session::SessionState::Error(_)
+            ) && crate::shutdown::ignores_session_ends()
+            {
+                notebook_for_state.stop_recording(session_id);
+            } else if vnc_state == crate::session::SessionState::Disconnected {
                 notebook_for_state.stop_recording(session_id);
                 notebook_for_state.mark_tab_disconnected(session_id);
                 sidebar_for_state.decrement_session_count(

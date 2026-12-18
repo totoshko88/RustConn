@@ -2780,18 +2780,32 @@ Open Settings → Connection → Media Codecs to re-download it.",
     /// server ends never gets here: that arrives as a plain `Disconnected`.
     #[cfg(feature = "rdp-embedded")]
     fn handle_connection_lost(msg: &str, ctx: &RdpConnectionContext) {
-        tracing::warn!(
-            protocol = "rdp",
-            error = %msg,
-            "[IronRDP] Connection to the server lost"
-        );
+        use crate::shutdown::SessionEnd;
         remove_clipboard_monitor(&ctx.clipboard_monitor, Some(ctx.generation));
         let enabled = ctx
             .fallback_config
             .borrow()
             .as_ref()
             .is_some_and(|config| config.auto_reconnect);
-        if enabled && Self::schedule_auto_reconnect(ctx) {
+        let end = SessionEnd::now(enabled);
+        if end == SessionEnd::Ignore {
+            // The shutdown ended the tunnel under the session. The window still
+            // hears `Disconnected`, which while quitting only closes the
+            // session's history entry.
+            tracing::debug!(
+                protocol = "rdp",
+                error = %msg,
+                "[IronRDP] Connection lost while quitting: not reconnecting"
+            );
+            Self::notify_ironrdp_state(ctx, RdpConnectionState::Disconnected);
+            return;
+        }
+        tracing::warn!(
+            protocol = "rdp",
+            error = %msg,
+            "[IronRDP] Connection to the server lost"
+        );
+        if end == SessionEnd::Reconnect && Self::schedule_auto_reconnect(ctx) {
             return;
         }
         Self::handle_ironrdp_error(msg, ctx);
@@ -2873,6 +2887,20 @@ Open Settings → Connection → Media Codecs to re-download it.",
     /// Handles IronRDP protocol errors with auto-fallback to FreeRDP
     #[cfg(feature = "rdp-embedded")]
     fn handle_ironrdp_error(msg: &str, ctx: &RdpConnectionContext) {
+        // While quitting, neither a retry of an automatic reconnection nor a
+        // fallback to FreeRDP: the shutdown caused the failure. The window still
+        // hears `Disconnected`, which while quitting only closes the session's
+        // history entry.
+        if crate::shutdown::ignores_session_ends() {
+            remove_clipboard_monitor(&ctx.clipboard_monitor, Some(ctx.generation));
+            tracing::debug!(
+                protocol = "rdp",
+                error = %msg,
+                "[IronRDP] Session failed while quitting: not handled"
+            );
+            Self::notify_ironrdp_state(ctx, RdpConnectionState::Disconnected);
+            return;
+        }
         tracing::error!(
             protocol = "rdp",
             error = %msg,
