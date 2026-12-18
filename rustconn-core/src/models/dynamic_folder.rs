@@ -63,6 +63,31 @@ pub struct ProxmoxSource {
     /// SSH user; `pct` and `qm` need `root`
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub username: Option<String>,
+
+    /// Whether a VM the host reaches over SSH is opened through the host as
+    /// jump host. When off, such a VM is only tried directly from this
+    /// computer.
+    #[serde(default = "default_true", skip_serializing_if = "is_true")]
+    pub ssh_through_host: bool,
+
+    /// Whether a VM with no SSH route falls back to its serial console
+    /// (`qm terminal`). When off, its connection only says how to reach it.
+    #[serde(default = "default_true", skip_serializing_if = "is_true")]
+    pub serial_fallback: bool,
+}
+
+/// Helper for serde defaults.
+const fn default_true() -> bool {
+    true
+}
+
+/// `skip_serializing_if` helper: leaves the default (`true`) out of the file.
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "signature fixed by serde's skip_serializing_if"
+)]
+const fn is_true(value: &bool) -> bool {
+    *value
 }
 
 /// Why a Proxmox VE host or user cannot be used.
@@ -110,6 +135,18 @@ impl ProxmoxSource {
             check_login_field("user", user)?;
         }
         Ok(())
+    }
+
+    /// A source for `host` with the default port and routes.
+    #[must_use]
+    pub fn new(host: impl Into<String>, port: u16, username: Option<String>) -> Self {
+        Self {
+            host: host.into(),
+            port,
+            username,
+            ssh_through_host: true,
+            serial_fallback: true,
+        }
     }
 
     /// The SSH port used when none is set.
@@ -279,11 +316,8 @@ mod tests {
 
     #[test]
     fn a_proxmox_host_or_user_cannot_pass_for_an_ssh_option() {
-        let source = |host: &str, user: Option<&str>| ProxmoxSource {
-            host: host.to_string(),
-            port: 22,
-            username: user.map(str::to_string),
-        };
+        let source =
+            |host: &str, user: Option<&str>| ProxmoxSource::new(host, 22, user.map(str::to_string));
         assert_eq!(source("pve.lan", Some("root")).validate(), Ok(()));
         assert_eq!(source("192.0.2.10", None).validate(), Ok(()));
         assert_eq!(

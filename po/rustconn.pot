@@ -16561,3 +16561,19 @@ msgid ""
 "Created by a dynamic folder. A refresh keeps the credentials set here and "
 "replaces other changes."
 msgstr ""
+
+#: rustconn/src/window/edit_group.rs:1169
+msgid "SSH Through the Host"
+msgstr ""
+
+#: rustconn/src/window/edit_group.rs:1171
+msgid "Open a VM the host reaches over SSH with the host as jump host"
+msgstr ""
+
+#: rustconn/src/window/edit_group.rs:1178
+msgid "Serial Console Fallback"
+msgstr ""
+
+#: rustconn/src/window/edit_group.rs:1179
+msgid "Open a VM with no SSH route on its serial console"
+msgstr ""

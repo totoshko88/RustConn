@@ -164,6 +164,53 @@ pub struct Discovery {
     pub guests: Vec<ProxmoxGuest>,
     /// Resources that were skipped, one line each, for the user to read.
     pub warnings: Vec<String>,
+    /// Which ways into a virtual machine the folder allows; see
+    /// [`apply_routes`].
+    pub routes: Routes,
+}
+
+/// Which ways into a virtual machine a folder allows, from its
+/// [`ProxmoxSource`]. Both are on by default.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Routes {
+    /// SSH through the host as jump host, for a VM the host reaches.
+    pub through_host: bool,
+    /// The serial console, for a VM with no SSH route.
+    pub serial_fallback: bool,
+}
+
+impl Default for Routes {
+    fn default() -> Self {
+        Self {
+            through_host: true,
+            serial_fallback: true,
+        }
+    }
+}
+
+impl From<&ProxmoxSource> for Routes {
+    fn from(source: &ProxmoxSource) -> Self {
+        Self {
+            through_host: source.ssh_through_host,
+            serial_fallback: source.serial_fallback,
+        }
+    }
+}
+
+/// Applies a folder's [`Routes`] to a discovery, before [`reach_directly`].
+///
+/// With SSH through the host off, the address the host reached becomes one to
+/// try from this computer, so such a VM is opened directly when it can be.
+pub fn apply_routes(discovery: &mut Discovery, routes: Routes) {
+    discovery.routes = routes;
+    if routes.through_host {
+        return;
+    }
+    for guest in &mut discovery.guests {
+        if let Some(address) = guest.address.take() {
+            guest.unreached_addresses.insert(0, address);
+        }
+    }
 }
 
 /// One object of the `pvesh get /cluster/resources` array.
@@ -258,6 +305,7 @@ pub fn parse_discovery_output(output: &str) -> Result<Discovery, ProxmoxError> {
         local_node: local_node.to_string(),
         guests,
         warnings,
+        routes: Routes::default(),
     })
 }
 
@@ -501,11 +549,11 @@ pub fn serial_login_automation() -> AutomationConfig {
     }
 }
 
-/// Why a virtual machine cannot be opened, and what would fix it: it has no
-/// serial port, and neither the host nor this computer reached an address of
-/// it over SSH. Made of the VM id and addresses only, so it is safe inside
-/// single quotes in a shell command.
-fn no_way_in(guest: &ProxmoxGuest) -> String {
+/// Why a virtual machine cannot be opened, and what would fix it: no address
+/// of it was reached over SSH, and it has no serial port or the folder does
+/// not fall back to it. Made of the VM id and addresses only, with no single
+/// quote, so it is safe inside single quotes in a shell command.
+fn no_way_in(guest: &ProxmoxGuest, routes: Routes) -> String {
     let vmid = guest.vmid;
     let reason = if guest.unreached_addresses.is_empty() {
         "its QEMU guest agent reports no address".to_string()
@@ -515,13 +563,33 @@ fn no_way_in(guest: &ProxmoxGuest) -> String {
             .iter()
             .map(ToString::to_string)
             .collect();
-        format!(
-            "neither the Proxmox host nor this computer can open port 22 on {}",
-            addresses.join(", ")
+        let who = if routes.through_host {
+            "neither the Proxmox host nor this computer can"
+        } else {
+            "this computer cannot"
+        };
+        format!("{who} open port 22 on {}", addresses.join(", "))
+    };
+    let from = if routes.through_host {
+        "from the host or from this computer"
+    } else {
+        "from this computer"
+    };
+    let (no_console, console_fix) = if routes.serial_fallback {
+        (
+            "it has no serial port",
+            format!(
+                "or add a serial port with qm set {vmid} --serial0 socket and stop and start the VM"
+            ),
+        )
+    } else {
+        (
+            "the serial console fallback is off for this folder",
+            "or turn on Serial Console Fallback in the folder settings".to_string(),
         )
     };
     format!(
-        "VM {vmid} cannot be opened: {reason}, and it has no serial port. Make its SSH port reachable from the host or from this computer (with the QEMU guest agent running), or add a serial port with qm set {vmid} --serial0 socket and stop and start the VM; then refresh the folder."
+        "VM {vmid} cannot be opened: {reason}, and {no_console}. Make its SSH port reachable {from} (with the QEMU guest agent running), {console_fix}; then refresh the folder."
     )
 }
 
@@ -530,9 +598,10 @@ fn no_way_in(guest: &ProxmoxGuest) -> String {
 fn route_vm(
     entry: &mut DynamicConnectionEntry,
     guest: &ProxmoxGuest,
-    local_node: &str,
+    discovery: &Discovery,
     description: &str,
 ) -> String {
+    let local_node = discovery.local_node.as_str();
     let ssh_to = |entry: &mut DynamicConnectionEntry, address: IpAddr| {
         entry.tags.extend(["vm".to_string(), "ssh".to_string()]);
         entry.host = address.to_string();
@@ -553,11 +622,11 @@ fn route_vm(
             "{description}. SSH to {address} directly ({local_node} cannot reach it); {login_hint}"
         );
     }
-    if guest.has_serial == Some(false) {
+    if guest.has_serial == Some(false) || !discovery.routes.serial_fallback {
         entry
             .tags
             .extend(["vm".to_string(), "unreachable".to_string()]);
-        let message = no_way_in(guest);
+        let message = no_way_in(guest, discovery.routes);
         entry.protocol_config = Some(ProtocolConfig::Ssh(SshConfig {
             key_source: SshKeySource::Inherit,
             startup_command: Some(format!("printf '%s\\n' '{message}'")),
@@ -591,7 +660,8 @@ fn route_vm(
 /// - A virtual machine this computer reaches but the host does not
 ///   ([`ProxmoxGuest::direct_address`]): the same, without the jump host.
 /// - A virtual machine with neither and no serial port
-///   ([`ProxmoxGuest::has_serial`] is `Some(false)`): a connection to the host
+///   ([`ProxmoxGuest::has_serial`] is `Some(false)`), or with neither when the
+///   folder's [`Routes::serial_fallback`] is off: a connection to the host
 ///   that only prints why the VM cannot be opened and what would fix it.
 /// - Any other virtual machine: an SSH connection to the host, with the
 ///   folder's key, whose startup command is `qm terminal`, logged in at the
@@ -681,7 +751,7 @@ pub fn discovery_to_entries(
                 entry.inherit_credentials = true;
             }
             GuestKind::Vm => {
-                description = route_vm(&mut entry, guest, &discovery.local_node, &description);
+                description = route_vm(&mut entry, guest, discovery, &description);
             }
         }
         entry.description = Some(description);
@@ -797,6 +867,7 @@ pub async fn discover(
 
     let mut discovery =
         parse_discovery_output(&output).map_err(|e| DynamicFolderError::Proxmox(e.to_string()))?;
+    apply_routes(&mut discovery, Routes::from(source));
     // A VM the host could not reach may still be reachable from here; the
     // probes block, so they run off the async runtime.
     if discovery
@@ -978,6 +1049,97 @@ mod tests {
         assert_eq!(address(102), None, "reported but not reached");
         assert_eq!(address(103), None, "no agent answer");
         assert_eq!(address(101), None, "a container has none");
+    }
+
+    #[test]
+    fn without_the_host_route_a_reached_vm_is_tried_from_this_computer() {
+        let mut d = parse_discovery_output(WITH_AGENTS).unwrap();
+        apply_routes(
+            &mut d,
+            Routes {
+                through_host: false,
+                serial_fallback: true,
+            },
+        );
+        let db = d.guests.iter().find(|g| g.vmid == 100).unwrap();
+        assert_eq!(db.address, None);
+        assert_eq!(
+            db.unreached_addresses[0],
+            "10.0.0.5".parse::<IpAddr>().unwrap()
+        );
+
+        reach_directly(&mut d, |address| address.to_string() == "10.0.0.5");
+        let entries = discovery_to_entries(&d, "pve", 22, Some("root"));
+        let db = entries.iter().find(|e| e.name == "db (100)").unwrap();
+        assert_eq!(db.host, "10.0.0.5");
+        assert_eq!(db.jump_host, None, "never through the host");
+
+        let lab = entries.iter().find(|e| e.name == "lab (102)").unwrap();
+        assert!(
+            lab.tags.contains(&"serial".to_string()),
+            "still falls back to the console"
+        );
+    }
+
+    #[test]
+    fn without_the_serial_fallback_a_vm_with_no_ssh_route_says_so() {
+        let mut d = parse_discovery_output(SPLIT_NETWORK).unwrap();
+        apply_routes(
+            &mut d,
+            Routes {
+                through_host: false,
+                serial_fallback: false,
+            },
+        );
+        reach_directly(&mut d, |_| false);
+        let entries = discovery_to_entries(&d, "pve", 22, Some("root"));
+        let lab = entries.iter().find(|e| e.name == "lab (102)").unwrap();
+        assert!(
+            lab.tags.contains(&"unreachable".to_string()),
+            "has a serial port, unused"
+        );
+        assert!(lab.automation.is_none());
+        let Some(ProtocolConfig::Ssh(ssh)) = &lab.protocol_config else {
+            panic!("expected an SSH config");
+        };
+        let command = ssh.startup_command.as_deref().unwrap();
+        assert!(
+            command.contains("this computer cannot open port 22 on 192.0.2.7"),
+            "{command}"
+        );
+        assert!(!command.contains("Proxmox host"), "{command}");
+        assert!(
+            command.contains("serial console fallback is off"),
+            "{command}"
+        );
+        assert!(command.contains("Serial Console Fallback"), "{command}");
+        assert_eq!(
+            command.matches('\'').count(),
+            4,
+            "no quote in the message: {command}"
+        );
+    }
+
+    #[test]
+    fn routes_are_on_unless_the_folder_turns_them_off() {
+        let source: ProxmoxSource = serde_json::from_str(r#"{"host":"pve"}"#).unwrap();
+        assert_eq!(Routes::from(&source), Routes::default());
+        assert_eq!(
+            serde_json::to_string(&source).unwrap(),
+            r#"{"host":"pve","port":22}"#,
+            "defaults stay out of the file"
+        );
+        let off: ProxmoxSource = serde_json::from_str(
+            r#"{"host":"pve","ssh_through_host":false,"serial_fallback":false}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            Routes::from(&off),
+            Routes {
+                through_host: false,
+                serial_fallback: false
+            }
+        );
     }
 
     /// A cluster on a split network: the host reaches no VM over SSH. VM 102
@@ -1219,11 +1381,7 @@ mod tests {
         let mut bastion = crate::models::Connection::new_ssh("b".into(), "bastion".into(), 2200);
         bastion.username = Some("ops".into());
         folder.ssh_jump_host_id = Some(bastion.id);
-        let source = ProxmoxSource {
-            host: "pve.lan".into(),
-            port: 22,
-            username: Some("root".into()),
-        };
+        let source = ProxmoxSource::new("pve.lan", 22, Some("root".into()));
         let probe = folder_probe(&source, folder.id);
         assert_eq!(
             probe.password_source,
