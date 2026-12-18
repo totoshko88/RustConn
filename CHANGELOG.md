@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **A connection's own variables in the SSH host and username** - the **Data** tab says its **Local Variables** can be used with `${name}` in connection fields, but an SSH session resolved the host and username from global variables only, so a username such as `${vm_user}` reached `ssh` empty. The connection's local variables are now applied over the globals, and an `@ask:` variable still asks at connect. A username that resolves to nothing, such as a variable that is not set, is left out, so `ssh` uses its default user instead of failing on `@host`. The check that asks `ssh -G` whether OpenSSH's own configuration routes the host through a proxy now uses the resolved host and username too: unresolved, OpenSSH rejected the `${...}` login name, the check failed, and the saved password was not sent. (`rustconn/src/window/protocols.rs`, `rustconn/src/window/protocols_ssh.rs`)
+
 ## [0.28.0] - 2026-12-17
 
 ### Added
