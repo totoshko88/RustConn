@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - **Execute Snippet defaults to Ctrl+Shift+Z (was Ctrl+Alt+E)** - Ctrl+Alt+E is a key of Emacs and other terminal programs, and the window took it from them. Ctrl+Shift+Z is not used by another action. The Keyboard Shortcuts window, the user guide and the shortcut list show the new key. A key you changed in Settings, Interface, Keyboard Shortcuts is kept as you set it, because only changed keys are saved; one you never changed follows the new default, and **Reset** brings it back. (`rustconn-core/src/config/keybindings.rs`, `rustconn/src/dialogs/shortcuts.rs`, `docs/USER_GUIDE.md`)
 
+### Improved
+- **A VNC tab that is not visible wakes up less often** - the embedded VNC viewer polled its connection every 16 ms in every tab, shown or not. A tab that is not mapped now looks every 16th tick (about a quarter of a second), as the embedded RDP viewer does. Disconnects and errors are still handled, and the picture is brought up to date at the first tick after the tab is shown again. (`rustconn/src/embedded_vnc/mod.rs`)
+
 ## [0.28.1] - 2026-12-18
 
 ### Added
