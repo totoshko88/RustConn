@@ -295,6 +295,23 @@ fn cmd_dynamic_folder_refresh(config_path: Option<&Path>, name: &str) -> Result<
     // with the credentials the user set on the ones they replace.
     let mut plan = dynamic_folder::plan_dynamic_refresh(group_id, &result.entries);
     dynamic_folder::keep_user_credentials(&mut plan, &result.entries, &old_dynamic);
+    // A node of a Proxmox cluster is an ordinary connection: made once, then
+    // left as the user edits it, and removed when the node is gone.
+    let previous_standalone = conn_manager
+        .get_group(group_id)
+        .and_then(|g| g.dynamic_folder.as_ref())
+        .map(|df| df.standalone_connections.clone())
+        .unwrap_or_default();
+    let standalone = dynamic_folder::settle_standalone(
+        &mut plan,
+        &previous_standalone,
+        &conn_manager.list_connections_owned(),
+        &subtree,
+        result.keep_unlisted_standalone,
+    );
+    for conn_id in &standalone.delete {
+        let _ = conn_manager.delete_connection(*conn_id);
+    }
     let existing_group_ids: std::collections::HashSet<uuid::Uuid> =
         conn_manager.list_groups().iter().map(|g| g.id).collect();
     for subgroup in plan.subgroups {
@@ -329,6 +346,7 @@ fn cmd_dynamic_folder_refresh(config_path: Option<&Path>, name: &str) -> Result<
         if let Some(ref mut df) = group.dynamic_folder {
             df.last_refreshed_at = Some(chrono::Utc::now());
             df.last_error = None;
+            df.standalone_connections = standalone.ids;
         }
         let _ = conn_manager.update_group(group_id, group);
     }

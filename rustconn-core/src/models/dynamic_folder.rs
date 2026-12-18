@@ -45,6 +45,13 @@ pub struct DynamicFolderConfig {
     /// folder's credentials and `script` is not used.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub proxmox: Option<ProxmoxSource>,
+
+    /// The ordinary connections a refresh made from `standalone` entries.
+    ///
+    /// A later refresh removes those whose entry is gone; the others are left
+    /// as the user edited them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub standalone_connections: Vec<uuid::Uuid>,
 }
 
 /// The Proxmox VE host a dynamic folder lists the guests of.
@@ -168,6 +175,7 @@ impl DynamicFolderConfig {
             last_refreshed_at: None,
             last_error: None,
             proxmox: None,
+            standalone_connections: Vec::new(),
         }
     }
 
@@ -289,6 +297,15 @@ pub struct DynamicConnectionEntry {
     /// [`AutomationConfig`](super::AutomationConfig) shape.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub automation: Option<super::AutomationConfig>,
+
+    /// Make an ordinary connection instead of a generated one.
+    ///
+    /// The first refresh that lists the entry creates the connection; later
+    /// ones leave it as the user edits it (startup command, credentials,
+    /// automation and the rest) and remove it once the entry is no longer
+    /// listed.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub standalone: bool,
 }
 
 impl DynamicConnectionEntry {
@@ -308,6 +325,12 @@ pub struct DynamicFolderResult {
 
     /// Execution duration
     pub duration: Duration,
+
+    /// Whether the source could not say which standalone entries are gone
+    /// (a Proxmox host whose node list could not be read): the refresh then
+    /// keeps the standalone connections it made before instead of deleting
+    /// the ones missing from `entries`.
+    pub keep_unlisted_standalone: bool,
 }
 
 #[cfg(test)]

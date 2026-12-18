@@ -89,7 +89,10 @@ pub const DISCOVERY_COMMAND: &str = concat!(
     "for f in \"$d\"/*.serial; do [ -s \"$f\" ] || continue; i=${f##*/}; i=${i%.serial};",
     " printf '@@serial %s %s\\n' \"$i\" \"$(cat \"$f\")\"; done\n",
     "rm -rf \"$d\"\n",
-    "perl -MJSON::PP -0777 -ne '$m = decode_json($_)->{nodelist} || {}; print \"\\@\\@node $_ $m->{$_}{ip}\\n\" for sort keys %$m' /etc/pve/.members 2>/dev/null\n",
+    "[ -r /etc/pve/.members ] && perl -MJSON::PP -0777 -ne '$m = decode_json($_)->{nodelist} || {}; print \"\\@\\@node $_ $m->{$_}{ip}\\n\" for sort keys %$m' /etc/pve/.members 2>/dev/null && echo '@@nodes ok'\n",
+    // The guests are already printed: a node list that cannot be read only
+    // leaves the marker out, it does not fail the refresh.
+    "exit 0\n",
 );
 
 /// Starts a line with one VM's guest agent answer in the discovery output.
@@ -104,6 +107,11 @@ const SERIAL_MARKER: &str = "@@serial ";
 /// Starts a line with a cluster node's name and address, from
 /// `/etc/pve/.members`.
 const NODE_MARKER: &str = "@@node ";
+
+/// The line after the `@@node` lines when the node list was read in full.
+/// Without it a refresh does not know which nodes are gone, so it deletes no
+/// node connection.
+const NODES_OK_MARKER: &str = "@@nodes ok";
 
 /// Errors from reading the discovery output.
 #[derive(Debug, Error, PartialEq, Eq)]
@@ -177,6 +185,10 @@ pub struct Discovery {
     /// A node's name need not resolve on another node, so the hop from the
     /// host to a guest on another node goes to this address.
     pub node_addresses: BTreeMap<String, IpAddr>,
+    /// Whether [`Self::node_addresses`] is the cluster's whole node list
+    /// (the output ended with `@@nodes ok`). When it is not, the refresh keeps
+    /// the node connections it cannot account for.
+    pub nodes_listed: bool,
 }
 
 /// Which ways into a virtual machine a folder allows, from its
@@ -317,6 +329,7 @@ pub fn parse_discovery_output(output: &str) -> Result<Discovery, ProxmoxError> {
         warnings,
         routes: Routes::default(),
         node_addresses: agents.nodes,
+        nodes_listed: agents.nodes_listed,
     })
 }
 
@@ -332,6 +345,8 @@ struct AgentSections {
     serial: HashMap<u32, bool>,
     /// The cluster's nodes and their addresses.
     nodes: BTreeMap<String, IpAddr>,
+    /// Whether the node list was read in full.
+    nodes_listed: bool,
 }
 
 /// Splits the text after the node name into the resource list and what the
@@ -351,6 +366,7 @@ fn split_agent_sections(text: &str) -> (&str, AgentSections) {
     let mut reachable: HashMap<u32, Vec<IpAddr>> = HashMap::new();
     let mut serial = HashMap::new();
     let mut nodes = BTreeMap::new();
+    let mut nodes_listed = false;
     let mut lines = text[start..].lines().peekable();
     while let Some(line) = lines.next() {
         if let Some(vmid) = line.strip_prefix(AGENT_MARKER) {
@@ -374,6 +390,8 @@ fn split_agent_sections(text: &str) -> (&str, AgentSections) {
                     fields.filter_map(|a| a.parse::<IpAddr>().ok()).collect(),
                 );
             }
+        } else if line.trim_end() == NODES_OK_MARKER {
+            nodes_listed = true;
         } else if let Some(rest) = line.strip_prefix(NODE_MARKER) {
             let mut fields = rest.split_whitespace();
             if let (Some(name), Some(Ok(address))) =
@@ -402,6 +420,7 @@ fn split_agent_sections(text: &str) -> (&str, AgentSections) {
     let mut sections = AgentSections {
         serial,
         nodes,
+        nodes_listed,
         ..AgentSections::default()
     };
     for (vmid, candidates) in reported {
@@ -716,6 +735,7 @@ fn node_entry(
         stable_id: Some(format!("proxmox-node:{name}")),
         jump_host,
         automation: None,
+        standalone: true,
     }
 }
 
@@ -797,6 +817,7 @@ pub fn discovery_to_entries(
             // A guest is no gateway to anything else.
             offer_as_jump_host: Some(false),
             stable_id: Some(format!("proxmox:{}", guest.vmid)),
+            standalone: false,
             jump_host: None,
             automation: None,
         };
@@ -979,10 +1000,18 @@ pub async fn discover(
         source.port,
         source.username.as_deref(),
     );
+    let mut warnings = discovery.warnings;
+    if !discovery.nodes_listed {
+        warnings.push(
+            "The cluster's node list could not be read, so no node connection was removed"
+                .to_string(),
+        );
+    }
     Ok(DynamicFolderResult {
         entries,
-        warnings: discovery.warnings,
+        warnings,
         duration: start.elapsed(),
+        keep_unlisted_standalone: !discovery.nodes_listed,
     })
 }
 
@@ -1103,6 +1132,36 @@ mod tests {
 @@node bad;name 198.51.100.9
 @@node pve4 not-an-address
 "#;
+
+    #[test]
+    fn only_a_node_list_that_ends_with_its_marker_is_complete() {
+        assert!(
+            !parse_discovery_output(CLUSTER).unwrap().nodes_listed,
+            "no marker: the list may be cut short"
+        );
+        let full = format!("{CLUSTER}{NODES_OK_MARKER}\n");
+        let d = parse_discovery_output(&full).unwrap();
+        assert!(d.nodes_listed);
+        assert_eq!(d.node_addresses.len(), 3);
+
+        // A host whose list names no other node: complete, and empty of peers.
+        let alone = format!("pve1\n[]\n{NODES_OK_MARKER}\n");
+        let d = parse_discovery_output(&alone).unwrap();
+        assert!(d.nodes_listed);
+        assert!(d.node_addresses.is_empty());
+        let entries = discovery_to_entries(&d, "pve", 22, Some("root"));
+        assert_eq!(entries.len(), 1, "the host only");
+        assert!(entries[0].standalone);
+    }
+
+    #[test]
+    fn the_discovery_marks_the_end_of_the_node_list() {
+        assert!(DISCOVERY_COMMAND.contains("/etc/pve/.members 2>/dev/null && echo '@@nodes ok'"));
+        assert!(
+            DISCOVERY_COMMAND.ends_with("\nexit 0\n"),
+            "an unreadable node list must not fail the refresh"
+        );
+    }
 
     #[test]
     fn a_guest_on_another_node_is_reached_at_its_cluster_address() {
@@ -1473,8 +1532,12 @@ mod tests {
             3,
             "the serial console logs in by itself"
         );
+        assert!(
+            !plan.connections[0].is_dynamic,
+            "a node is an ordinary connection the user can edit"
+        );
         for conn in &plan.connections {
-            assert!(conn.is_dynamic);
+            assert_eq!(conn.is_dynamic, !conn.tags.iter().any(|t| t == "node"));
             assert_eq!(
                 conn.protocol_config.protocol_type(),
                 crate::models::ProtocolType::Ssh
