@@ -51,7 +51,7 @@ impl ProxmoxPage {
         let host_group = adw::PreferencesGroup::builder()
             .title(i18n("Proxmox VE Host"))
             .description(i18n(
-                "A folder lists the virtual machines and containers of the cluster. Containers open with pct enter; virtual machines over SSH through the host, or on their serial console. Log in as root: pct and qm need it.",
+                "A folder lists the virtual machines and containers of the cluster. Containers open with pct enter; virtual machines over SSH through the host, or on their serial console. Log in as root, or as a user that may use sudo.",
             ))
             .build();
         let name_row = adw::EntryRow::builder()

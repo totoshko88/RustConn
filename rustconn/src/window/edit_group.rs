@@ -1222,7 +1222,7 @@ pub fn show_edit_group_dialog(
             // The login hint shows on the Source row, where it can be read
             // without a pointer.
             source_row.set_subtitle(&if proxmox {
-                i18n("Log in as root: pct and qm need it")
+                i18n("Log in as root, or as a user that may use sudo")
             } else {
                 String::new()
             });
