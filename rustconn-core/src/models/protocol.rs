@@ -976,8 +976,12 @@ impl ElevatedCredentials {
     /// The `[sudo]` tag is never translated; the words after it are
     /// (`[sudo] Mot de passe de user :`, `[sudo] Passwort für user:`). It must start
     /// with the word for "password", and may carry a space before the colon.
+    ///
+    /// sudo-rs, the default `sudo` from Ubuntu 25.10, writes a context in the
+    /// tag: `[sudo: authenticate] Password: `. That form is accepted too, with
+    /// the same word required after the tag.
     pub(crate) fn sudo_prompt_pattern() -> String {
-        format!(r"^\[sudo\] (?i:{PASSWORD_WORDS})\b[^:]*:\s*$")
+        format!(r"^\[sudo(?:: [^\]]+)?\] (?i:{PASSWORD_WORDS})\b[^:]*:\s*$")
     }
     /// Returns the default privilege-escalation prompt patterns.
     ///
