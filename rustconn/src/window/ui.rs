@@ -267,6 +267,10 @@ pub fn create_app_menu() -> gio::Menu {
         Some(&i18n("New Connection (Advanced)…")),
         Some("win.new-connection-advanced"),
     );
+    conn_section.append(
+        Some(&i18n("New Connection from Vault Entry…")),
+        Some("win.new-connection-from-vault"),
+    );
     conn_section.append(Some(&i18n("New Group")), Some("win.new-group"));
     // "Select Connections" (multi-select mode) acts on the connection list, so
     // it lives in the sidebar's secondary menu, not here.

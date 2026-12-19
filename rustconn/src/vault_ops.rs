@@ -394,7 +394,7 @@ const fn vault_op_timeout(
         | SecretBackendType::OnePassword
         | SecretBackendType::Passbolt
         | SecretBackendType::Pass
-        | SecretBackendType::ProtonPass => std::time::Duration::from_secs(45),
+        | SecretBackendType::ProtonPass => rustconn_core::secret::CLI_VAULT_OP_TIMEOUT,
         // Answers from this machine.
         SecretBackendType::LibSecret
         | SecretBackendType::MacOsKeychain
@@ -519,6 +519,165 @@ fn store_in_encrypted_file_blocking(
     .map(|_| ())
 }
 
+/// `settings` narrowed to one backend profile: `.secrets` becomes the
+/// profile's own settings. The default backend (`None`), or a profile not
+/// configured on this computer, borrows `settings` as it is.
+///
+/// Every function here that reads or writes one connection's or group's
+/// credential starts with this, so the rest of its body — which reads the
+/// backend and its options from `settings.secrets` — goes to the right
+/// backend unchanged. Calling it on already narrowed settings is a no-op: a
+/// profile's settings list no profiles of their own.
+#[must_use]
+pub fn settings_for_profile(
+    settings: &rustconn_core::config::AppSettings,
+    profile: Option<uuid::Uuid>,
+) -> std::borrow::Cow<'_, rustconn_core::config::AppSettings> {
+    let Some(found) = profile.and_then(|id| {
+        settings
+            .secrets
+            .backend_profiles
+            .iter()
+            .find(|p| p.id == id)
+    }) else {
+        if let Some(id) = profile {
+            // A profile removed, or chosen on another computer. Reading from
+            // the default backend cannot put a password where it does not
+            // belong; writing can, see `settings_for_profile_write`.
+            tracing::warn!(profile = %id, "Backend profile not configured here; reading from the default backend");
+        }
+        return std::borrow::Cow::Borrowed(settings);
+    };
+    let mut narrowed = settings.clone();
+    narrowed.secrets = found.settings.clone();
+    std::borrow::Cow::Owned(narrowed)
+}
+
+/// [`settings_for_profile`] for a write: a `profile` that is not configured
+/// on this computer is refused instead of falling back to the default
+/// backend, which would put, say, a work password in a personal vault.
+///
+/// # Errors
+/// Returns the translated message [`missing_profile_message`] gives.
+pub fn settings_for_profile_write(
+    settings: &rustconn_core::config::AppSettings,
+    profile: Option<uuid::Uuid>,
+) -> Result<std::borrow::Cow<'_, rustconn_core::config::AppSettings>, String> {
+    if settings.secrets.has_profile(profile) {
+        Ok(settings_for_profile(settings, profile))
+    } else {
+        Err(missing_profile_message())
+    }
+}
+
+/// Why a password was not written: its backend profile is not configured here.
+#[must_use]
+pub fn missing_profile_message() -> String {
+    crate::i18n::i18n(
+        "The password backend chosen for this connection is not set up on this computer, so no vault was changed. Choose another backend in the connection's or its group's settings.",
+    )
+}
+
+/// Tells the user that a password was not saved because its backend profile
+/// is not configured on this computer.
+fn show_missing_profile_dialog() {
+    use gtk4::prelude::*;
+    gtk4::glib::idle_add_local_once(|| {
+        let Some(window) = gtk4::gio::Application::default()
+            .and_then(|app| app.downcast_ref::<gtk4::Application>().cloned())
+            .and_then(|app| app.active_window())
+        else {
+            tracing::warn!("Could not show the missing backend dialog: no active window");
+            return;
+        };
+        crate::alert::show_error(
+            &window,
+            &crate::i18n::i18n("Password Not Saved"),
+            &missing_profile_message(),
+        );
+    });
+}
+
+/// Copies a connection's credential from one backend profile to another, and
+/// with `remove_source` deletes the original once the copy is stored.
+///
+/// For an edit or a paste that changes which profile the connection's
+/// password lives in. The source is read under `old_conn`'s key in its
+/// backend and written under `new_conn`'s key in the destination's, so a
+/// KeePass profile on either side works. Nothing in the source holds a
+/// credential: nothing to do.
+///
+/// # Errors
+/// Returns why a side could not be opened, or why the read or the write
+/// failed. On failure the source is left as it was.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "both sides of the move: two hierarchies, two connections, two profiles"
+)]
+fn transfer_between_profiles(
+    settings: &rustconn_core::config::AppSettings,
+    old_groups: &[rustconn_core::models::ConnectionGroup],
+    new_groups: &[rustconn_core::models::ConnectionGroup],
+    old_conn: &rustconn_core::models::Connection,
+    new_conn: &rustconn_core::models::Connection,
+    old_profile: Option<uuid::Uuid>,
+    new_profile: Option<uuid::Uuid>,
+    remove_source: bool,
+) -> Result<(), String> {
+    let source_settings = settings_for_profile(settings, old_profile);
+    let destination_settings = settings_for_profile_write(settings, new_profile)?;
+    let source = select_backend_for_load(&source_settings.secrets);
+    let destination = select_backend_for_load(&destination_settings.secrets);
+    let protocol = |c: &rustconn_core::models::Connection| {
+        c.protocol_config.protocol_type().as_str().to_lowercase()
+    };
+    let item = CredentialTransferItem {
+        label: new_conn.name.clone(),
+        source_keys: transfer_keys_for_connection(
+            old_groups,
+            old_conn,
+            &protocol(old_conn),
+            source,
+        ),
+        destination_key: transfer_keys_for_connection(
+            new_groups,
+            new_conn,
+            &protocol(new_conn),
+            destination,
+        )
+        .into_iter()
+        .next()
+        .unwrap_or_default(),
+        username: new_conn.username.clone(),
+    };
+    tracing::info!(
+        ?old_profile,
+        ?new_profile,
+        ?source,
+        ?destination,
+        "Moving a connection's credential to another backend profile"
+    );
+    let copied = crate::async_utils::with_runtime(|rt| {
+        let from = TransferPort::open(&source_settings, source, rt)
+            .map_err(|e| format!("cannot read from the old backend: {e}"))?;
+        let to = TransferPort::open(&destination_settings, destination, rt)
+            .map_err(|e| format!("cannot write to the new backend: {e}"))?;
+        match from.retrieve(&item, rt)? {
+            Some(creds) => to.store(&item, &creds, rt).map(|_| true),
+            None => Ok(false),
+        }
+    })
+    .and_then(|r| r)?;
+    crate::vault_miss_cache::forget(new_conn.id);
+    if copied && remove_source {
+        // Resolves `old_conn`'s profile itself, so it deletes from the old side.
+        if let Err(e) = delete_vault_credential(settings, old_groups, old_conn) {
+            tracing::warn!(error = %e, "Credential copied to the new backend profile; the old copy could not be removed");
+        }
+    }
+    Ok(())
+}
+
 /// The `.kdbx` file a connection's Vault entry lives in (issue #411): the
 /// connection's own override, else the nearest group's, else the global
 /// database from Settings → Secrets.
@@ -531,8 +690,13 @@ pub fn kdbx_path_for_connection(
     conn: &rustconn_core::models::Connection,
     groups: &[rustconn_core::models::ConnectionGroup],
 ) -> Option<std::path::PathBuf> {
-    rustconn_core::secret::resolve_kdbx_path_override(conn, groups)
-        .or_else(|| settings.secrets.kdbx_path.clone())
+    rustconn_core::secret::resolve_kdbx_path_override(conn, groups).or_else(|| {
+        settings
+            .secrets
+            .for_profile(rustconn_core::secret::resolve_secret_backend(conn, groups))
+            .kdbx_path
+            .clone()
+    })
 }
 
 /// The `.kdbx` file a group's own Vault credential lives in (issue #411): the
@@ -543,8 +707,16 @@ pub fn kdbx_path_for_group(
     group_id: uuid::Uuid,
     groups: &[rustconn_core::models::ConnectionGroup],
 ) -> Option<std::path::PathBuf> {
-    rustconn_core::secret::resolve_group_kdbx_path_override(Some(group_id), groups)
-        .or_else(|| settings.secrets.kdbx_path.clone())
+    rustconn_core::secret::resolve_group_kdbx_path_override(Some(group_id), groups).or_else(|| {
+        settings
+            .secrets
+            .for_profile(rustconn_core::secret::resolve_group_secret_backend(
+                Some(group_id),
+                groups,
+            ))
+            .kdbx_path
+            .clone()
+    })
 }
 
 /// Saves a connection password to the configured vault backend.
@@ -569,6 +741,21 @@ pub fn save_password_to_vault(
     conn_id: uuid::Uuid,
 ) {
     use secrecy::ExposeSecret;
+    // A connection reading an entry the user chose never writes: that entry is
+    // the user's, and RustConn's own would never be read.
+    if conn.is_some_and(|c| c.chosen_vault_entry().is_some()) {
+        tracing::debug!("Not saving: the connection reads a vault entry the user chose");
+        return;
+    }
+    let Ok(settings) = settings_for_profile_write(
+        settings,
+        conn.and_then(|c| rustconn_core::secret::resolve_secret_backend(c, groups)),
+    ) else {
+        tracing::warn!(%conn_id, "Password not saved: its backend profile is not configured here");
+        show_missing_profile_dialog();
+        return;
+    };
+    let settings = &*settings;
     let protocol_str = protocol.as_str().to_lowercase();
 
     // A password is about to exist where the connect path may have recorded that
@@ -787,6 +974,15 @@ pub fn save_group_password_to_vault(
     password: &secrecy::SecretString,
 ) {
     use secrecy::ExposeSecret;
+    let Ok(settings) = settings_for_profile_write(
+        settings,
+        rustconn_core::secret::resolve_group_secret_backend(Some(group_id), groups),
+    ) else {
+        tracing::warn!(%group_id, "Group password not saved: its backend profile is not configured here");
+        show_missing_profile_dialog();
+        return;
+    };
+    let settings = &*settings;
 
     if settings.secrets.kdbx_enabled
         && matches!(
@@ -934,6 +1130,10 @@ pub fn rename_vault_credential(
     old_name: &str,
     _protocol_str: &str,
 ) -> Result<(), String> {
+    let settings = &*settings_for_profile_write(
+        settings,
+        rustconn_core::secret::resolve_secret_backend(updated_conn, groups),
+    )?;
     let mut old_conn = updated_conn.clone();
     old_conn.name = old_name.to_string();
     migrate_vault_credential_for_edit(settings, groups, groups, &old_conn, updated_conn)
@@ -941,8 +1141,41 @@ pub fn rename_vault_credential(
 
 pub use rustconn_core::secret::{
     CredentialTransferItem, import_store_key, plan_credential_transfer, plan_vault_key_migration,
-    select_backend_for_load, vault_key_changed_by_edit,
+    select_backend_for_load, transfer_key_for_group, transfer_keys_for_connection,
 };
+
+/// Whether an edit changes where a connection's credential lives: its key, or
+/// the backend profile it resolves to.
+#[must_use]
+pub fn vault_key_changed_by_edit(
+    settings: &rustconn_core::config::AppSettings,
+    old_groups: &[rustconn_core::models::ConnectionGroup],
+    new_groups: &[rustconn_core::models::ConnectionGroup],
+    old_conn: &rustconn_core::models::Connection,
+    new_conn: &rustconn_core::models::Connection,
+) -> bool {
+    let old_profile = rustconn_core::secret::resolve_secret_backend(old_conn, old_groups);
+    if old_profile != rustconn_core::secret::resolve_secret_backend(new_conn, new_groups) {
+        return true;
+    }
+    let settings = &*settings_for_profile(settings, old_profile);
+    rustconn_core::secret::vault_key_changed_by_edit(
+        settings, old_groups, new_groups, old_conn, new_conn,
+    )
+}
+
+/// Whether an edit from `old_conn` to `new_conn` can move a password RustConn
+/// keeps for the connection.
+///
+/// Not when the connection reads an existing vault entry, before or after the
+/// edit: that entry is the user's and stays where it is, and there is no
+/// password of RustConn's own to follow the connection.
+fn edit_moves_own_password(
+    old_conn: &rustconn_core::models::Connection,
+    new_conn: &rustconn_core::models::Connection,
+) -> bool {
+    old_conn.chosen_vault_entry().is_none() && new_conn.chosen_vault_entry().is_none()
+}
 
 /// Migrates a connection's vault credential after an edit that changed its
 /// lookup key.
@@ -972,6 +1205,26 @@ pub fn migrate_vault_credential_for_edit(
     old_conn: &rustconn_core::models::Connection,
     new_conn: &rustconn_core::models::Connection,
 ) -> Result<(), String> {
+    if !edit_moves_own_password(old_conn, new_conn) {
+        return Ok(());
+    }
+    let old_profile = rustconn_core::secret::resolve_secret_backend(old_conn, old_groups);
+    let new_profile = rustconn_core::secret::resolve_secret_backend(new_conn, new_groups);
+    if old_profile != new_profile {
+        // The edit (or the move) changed which backend profile holds the
+        // password: copy it across, then remove the old copy.
+        return transfer_between_profiles(
+            settings,
+            old_groups,
+            new_groups,
+            old_conn,
+            new_conn,
+            old_profile,
+            new_profile,
+            true,
+        );
+    }
+    let settings = &*settings_for_profile_write(settings, old_profile)?;
     let Some(plan) = plan_vault_key_migration(settings, old_groups, new_groups, old_conn, new_conn)
     else {
         return Ok(());
@@ -1073,6 +1326,28 @@ pub fn rename_vault_credential_for_move(
     migrate_vault_credential_for_edit(settings, groups, groups, old_conn, new_conn)
 }
 
+/// Tells the user which passwords stayed in their old backend after a group
+/// changed backend: a failed move leaves the source untouched, so they are
+/// not lost, but those connections will not find them until moved by hand.
+pub fn report_unmoved_passwords(names: &[String]) {
+    use gtk4::prelude::*;
+    let Some(window) = gtk4::gio::Application::default()
+        .and_then(|app| app.downcast::<gtk4::Application>().ok())
+        .and_then(|app| app.active_window())
+    else {
+        tracing::warn!(?names, "No window to report passwords that were not moved");
+        return;
+    };
+    let count = u32::try_from(names.len()).unwrap_or(u32::MAX);
+    let body = crate::i18n::ni18n_f(
+        "The password of {} could not be moved to the group's new backend. It is still in the previous backend; save it again in the connection's dialog.",
+        "The passwords of {} could not be moved to the group's new backend. They are still in the previous backend; save them again in each connection's dialog.",
+        count,
+        &[&names.join(", ")],
+    );
+    crate::alert::show_error(&window, &crate::i18n::i18n("Passwords Not Moved"), &body);
+}
+
 /// Migrates all KeePass vault entries affected by a group rename or move.
 ///
 /// When a group is renamed or moved to a different parent, the hierarchical
@@ -1086,6 +1361,254 @@ pub fn rename_vault_credential_for_move(
 /// not change. Bitwarden, 1Password, Passbolt, pass and the encrypted file use
 /// flat `rustconn/{name}` keys and need no migration.
 pub fn migrate_vault_entries_on_group_change(
+    settings: &rustconn_core::config::AppSettings,
+    old_groups: &[rustconn_core::models::ConnectionGroup],
+    new_groups: &[rustconn_core::models::ConnectionGroup],
+    connections: &[rustconn_core::models::Connection],
+    changed_group_id: uuid::Uuid,
+) {
+    use rustconn_core::secret::resolve_secret_backend;
+
+    // A change of backend profile moves no password: that is an explicit
+    // action of its own (`move_group_passwords`). Each password stays in the
+    // backend it was in, and only its key there follows the rename or move.
+    // Within a backend, a rename or a move changes the key the password is
+    // under: migrate each backend's connections with its own settings.
+    let mut profiles: Vec<Option<uuid::Uuid>> = vec![None];
+    for conn in connections {
+        let profile = resolve_secret_backend(conn, old_groups);
+        if !profiles.contains(&profile) {
+            profiles.push(profile);
+        }
+    }
+    for profile in profiles {
+        let staying: Vec<rustconn_core::models::Connection> = connections
+            .iter()
+            .filter(|c| resolve_secret_backend(c, old_groups) == profile)
+            .cloned()
+            .collect();
+        migrate_group_change_in_backend(
+            &settings_for_profile(settings, profile),
+            old_groups,
+            new_groups,
+            &staying,
+            changed_group_id,
+        );
+    }
+}
+
+/// The saved passwords [`move_group_passwords`] would move into the backend
+/// group `group_id` uses now, out of the backend `from`.
+///
+/// They are the Vault passwords of the group itself and of the connections
+/// that follow its backend: not those that choose their own, or that sit in
+/// a subgroup choosing another. `from_groups` is `groups` as they were with
+/// `from` in use, which is where the old copies are found and removed.
+pub struct GroupPasswordMove {
+    pub connections: Vec<rustconn_core::models::Connection>,
+    pub group: Option<rustconn_core::models::ConnectionGroup>,
+    pub from: Option<uuid::Uuid>,
+    pub to: Option<uuid::Uuid>,
+    from_groups: Vec<rustconn_core::models::ConnectionGroup>,
+    groups: Vec<rustconn_core::models::ConnectionGroup>,
+}
+
+impl GroupPasswordMove {
+    /// How many passwords might move: those not found in `from` are skipped.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.connections.len() + usize::from(self.group.is_some())
+    }
+
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+}
+
+/// Works out a [`GroupPasswordMove`]. Empty when `from` is the backend the
+/// group already uses: a move onto itself would read, write and then delete
+/// the same entry.
+#[must_use]
+pub fn group_password_move(
+    groups: &[rustconn_core::models::ConnectionGroup],
+    connections: &[rustconn_core::models::Connection],
+    group_id: uuid::Uuid,
+    from: Option<uuid::Uuid>,
+) -> GroupPasswordMove {
+    use rustconn_core::models::PasswordSource;
+    use rustconn_core::secret::{resolve_group_secret_backend, resolve_secret_backend};
+
+    let to = resolve_group_secret_backend(Some(group_id), groups);
+    let from_groups = groups_with_backend(groups, group_id, from);
+    let mut plan = GroupPasswordMove {
+        connections: Vec::new(),
+        group: None,
+        from,
+        to,
+        from_groups,
+        groups: groups.to_vec(),
+    };
+    if from == to {
+        return plan;
+    }
+    let in_group = |c: &rustconn_core::models::Connection| {
+        let mut current = c.group_id;
+        let mut seen = std::collections::HashSet::new();
+        while let Some(id) = current {
+            if id == group_id {
+                return true;
+            }
+            if !seen.insert(id) {
+                return false;
+            }
+            current = groups.iter().find(|g| g.id == id).and_then(|g| g.parent_id);
+        }
+        false
+    };
+    plan.connections = connections
+        .iter()
+        .filter(|c| c.password_source == PasswordSource::Vault && in_group(c))
+        // A chosen vault entry is the user's own: there is nothing to move.
+        .filter(|c| c.chosen_vault_entry().is_none())
+        .filter(|c| {
+            resolve_secret_backend(c, groups) == to
+                && resolve_secret_backend(c, &plan.from_groups) == from
+        })
+        .cloned()
+        .collect();
+    plan.group = groups
+        .iter()
+        .find(|g| g.id == group_id && g.password_source == Some(PasswordSource::Vault))
+        .cloned();
+    plan
+}
+
+/// `groups` with group `group_id` resolving to `profile`: its own choice set
+/// to it, and for the default backend every choice up its chain cleared.
+/// Backend choices are no part of a password's key, so keys are unchanged.
+fn groups_with_backend(
+    groups: &[rustconn_core::models::ConnectionGroup],
+    group_id: uuid::Uuid,
+    profile: Option<uuid::Uuid>,
+) -> Vec<rustconn_core::models::ConnectionGroup> {
+    let mut out = groups.to_vec();
+    let mut current = Some(group_id);
+    let mut seen = std::collections::HashSet::new();
+    while let Some(id) = current {
+        if !seen.insert(id) {
+            break;
+        }
+        let Some(group) = out.iter_mut().find(|g| g.id == id) else {
+            break;
+        };
+        group.secret_backend = profile;
+        group.secret_backend_off = false;
+        if profile.is_some() {
+            break;
+        }
+        current = group.parent_id;
+    }
+    out
+}
+
+/// Moves the passwords of `plan` on a worker thread: each is copied into the
+/// group's backend, then removed from `from`. One not found in `from` is
+/// skipped; one that fails stays where it was. `done` gets the names of those
+/// that failed.
+pub fn move_group_passwords(
+    settings: &rustconn_core::config::AppSettings,
+    plan: GroupPasswordMove,
+    done: impl FnOnce(Vec<String>) + 'static,
+) {
+    if plan.from == plan.to {
+        done(Vec::new());
+        return;
+    }
+    let settings = settings.clone();
+    crate::utils::spawn_blocking_with_callback(
+        move || {
+            let mut failed: Vec<String> = Vec::new();
+            for conn in &plan.connections {
+                if let Err(e) = transfer_between_profiles(
+                    &settings,
+                    &plan.from_groups,
+                    &plan.groups,
+                    conn,
+                    conn,
+                    plan.from,
+                    plan.to,
+                    true,
+                ) {
+                    tracing::error!(connection = %conn.name, error = %e, "Could not move a password to the group's backend");
+                    failed.push(conn.name.clone());
+                }
+            }
+            if let Some(group) = &plan.group
+                && let Err(e) = transfer_group_between_profiles(
+                    &settings,
+                    &plan.from_groups,
+                    &plan.groups,
+                    group,
+                    group,
+                    plan.from,
+                    plan.to,
+                )
+            {
+                tracing::error!(group = %group.name, error = %e, "Could not move the group's password to its backend");
+                failed.push(group.name.clone());
+            }
+            failed
+        },
+        done,
+    );
+}
+
+/// Copies a group's own credential from one backend profile to another and
+/// removes the original once the copy is stored.
+fn transfer_group_between_profiles(
+    settings: &rustconn_core::config::AppSettings,
+    old_groups: &[rustconn_core::models::ConnectionGroup],
+    new_groups: &[rustconn_core::models::ConnectionGroup],
+    old_group: &rustconn_core::models::ConnectionGroup,
+    new_group: &rustconn_core::models::ConnectionGroup,
+    old_profile: Option<uuid::Uuid>,
+    new_profile: Option<uuid::Uuid>,
+) -> Result<(), String> {
+    let source_settings = settings_for_profile(settings, old_profile);
+    let destination_settings = settings_for_profile_write(settings, new_profile)?;
+    let source = select_backend_for_load(&source_settings.secrets);
+    let destination = select_backend_for_load(&destination_settings.secrets);
+    let item = CredentialTransferItem {
+        label: new_group.name.clone(),
+        source_keys: vec![transfer_key_for_group(old_groups, old_group, source)],
+        destination_key: transfer_key_for_group(new_groups, new_group, destination),
+        username: new_group.username.clone(),
+    };
+    let copied = crate::async_utils::with_runtime(|rt| {
+        let from = TransferPort::open(&source_settings, source, rt)
+            .map_err(|e| format!("cannot read from the old backend: {e}"))?;
+        let to = TransferPort::open(&destination_settings, destination, rt)
+            .map_err(|e| format!("cannot write to the new backend: {e}"))?;
+        match from.retrieve(&item, rt)? {
+            Some(creds) => to.store(&item, &creds, rt).map(|_| true),
+            None => Ok(false),
+        }
+    })
+    .and_then(|r| r)?;
+    if copied {
+        // The old copy is found through the old hierarchy, where the group
+        // still resolves to its old backend.
+        if let Err(e) = delete_group_vault_credential(settings, old_groups, old_group) {
+            tracing::warn!(error = %e, "Group credential copied to the new backend profile; the old copy could not be removed");
+        }
+    }
+    Ok(())
+}
+
+/// [`migrate_vault_entries_on_group_change`] within one backend: `settings`
+/// already narrowed to it, `connections` only those it holds.
+fn migrate_group_change_in_backend(
     settings: &rustconn_core::config::AppSettings,
     old_groups: &[rustconn_core::models::ConnectionGroup],
     new_groups: &[rustconn_core::models::ConnectionGroup],
@@ -2287,6 +2810,10 @@ pub fn delete_vault_credential(
     connection: &rustconn_core::models::Connection,
 ) -> Result<(), String> {
     use rustconn_core::config::SecretBackendType;
+    let settings = &*settings_for_profile_write(
+        settings,
+        rustconn_core::secret::resolve_secret_backend(connection, groups),
+    )?;
 
     let protocol_str = connection
         .protocol_config
@@ -2672,6 +3199,10 @@ pub fn delete_trashed_vault_credential(
     trashed: &rustconn_core::models::Connection,
     live: &[rustconn_core::models::Connection],
 ) -> Result<(), String> {
+    let settings = &*settings_for_profile_write(
+        settings,
+        rustconn_core::secret::resolve_secret_backend(trashed, groups),
+    )?;
     if let Some(twin) = live_connection_sharing_vault_key(settings, groups, trashed, live) {
         tracing::debug!(
             connection_id = %trashed.id,
@@ -2693,6 +3224,10 @@ pub fn delete_group_vault_credential(
     group: &rustconn_core::models::ConnectionGroup,
 ) -> Result<(), String> {
     use rustconn_core::config::SecretBackendType;
+    let settings = &*settings_for_profile_write(
+        settings,
+        rustconn_core::secret::resolve_group_secret_backend(Some(group.id), groups),
+    )?;
 
     let backend_type = select_backend_for_load(&settings.secrets);
 
@@ -2755,6 +3290,22 @@ pub fn copy_vault_credential(
     new_conn: &rustconn_core::models::Connection,
 ) -> Result<(), String> {
     use rustconn_core::config::SecretBackendType;
+    let old_profile = rustconn_core::secret::resolve_secret_backend(old_conn, groups);
+    let new_profile = rustconn_core::secret::resolve_secret_backend(new_conn, groups);
+    if old_profile != new_profile {
+        // Pasted into a group that keeps its passwords in another backend.
+        return transfer_between_profiles(
+            settings,
+            groups,
+            groups,
+            old_conn,
+            new_conn,
+            old_profile,
+            new_profile,
+            false,
+        );
+    }
+    let settings = &*settings_for_profile_write(settings, old_profile)?;
 
     let protocol_str = old_conn
         .protocol_config
@@ -2976,6 +3527,299 @@ pub fn dispatch_vault_op(
     )
 }
 
+/// Whether the connection dialog can offer entries of the vault that
+/// `secret_settings` describe (see `Connection::vault_entry`): the external
+/// vaults can; the stores `RustConn` keeps for itself hold nothing else.
+#[must_use]
+pub fn lists_vault_entries(secret_settings: &rustconn_core::config::SecretSettings) -> bool {
+    use rustconn_core::config::SecretBackendType;
+    match secret_settings.preferred_backend {
+        SecretBackendType::Bitwarden
+        | SecretBackendType::OnePassword
+        | SecretBackendType::Passbolt
+        | SecretBackendType::Pass
+        | SecretBackendType::ProtonPass => true,
+        SecretBackendType::KdbxFile | SecretBackendType::KeePassXc => {
+            secret_settings.kdbx_enabled && secret_settings.kdbx_path.is_some()
+        }
+        _ => false,
+    }
+}
+
+/// The backend whose entries [`lists_vault_entries`] offers, built from
+/// `secret_settings`. A `KeePass` database is opened as a file, through
+/// `keepassxc-cli`, whichever of the two `KeePass` types is chosen.
+fn entry_backend(
+    secret_settings: &rustconn_core::config::SecretSettings,
+    rt: &tokio::runtime::Runtime,
+) -> Result<std::sync::Arc<dyn rustconn_core::secret::SecretBackend>, String> {
+    use rustconn_core::config::SecretBackendType;
+    match secret_settings.preferred_backend {
+        SecretBackendType::KdbxFile | SecretBackendType::KeePassXc => {
+            let Some(path) = secret_settings.kdbx_path.clone() else {
+                return Err("no KeePass database is configured".to_owned());
+            };
+            let mut backend = rustconn_core::secret::KdbxBackend::new(path)
+                .with_read_only(true)
+                .with_root_search(secret_settings.kdbx_root_search);
+            if let Some(password) = secret_settings.kdbx_password.clone() {
+                backend = backend.with_db_password(password);
+            }
+            if secret_settings.kdbx_use_key_file
+                && let Some(key_file) = secret_settings.kdbx_key_file.clone()
+            {
+                backend = backend.with_key_file(key_file);
+            }
+            if let Some(slot) = secret_settings.kdbx_yubikey_slot.clone() {
+                backend = backend.with_yubikey_slot(slot);
+            }
+            Ok(std::sync::Arc::new(backend))
+        }
+        backend_type => build_single_backend(secret_settings, backend_type, rt),
+    }
+}
+
+/// Runs `op` against the vault `secret_settings` describe, on the calling
+/// (worker) thread, serialised with every other vault op. A Bitwarden vault is
+/// unlocked first and refreshed in the background after.
+fn with_entry_backend<T>(
+    secret_settings: &rustconn_core::config::SecretSettings,
+    op: impl AsyncFnOnce(
+        &dyn rustconn_core::secret::SecretBackend,
+    ) -> rustconn_core::error::SecretResult<T>,
+) -> Result<T, String> {
+    if !lists_vault_entries(secret_settings) {
+        return Err("this password store does not list its entries".to_owned());
+    }
+    let bitwarden =
+        secret_settings.preferred_backend == rustconn_core::config::SecretBackendType::Bitwarden;
+    let budget = vault_op_timeout(secret_settings.preferred_backend);
+    let _serial = VAULT_OP_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let account =
+        bitwarden.then(|| bitwarden_account_lock(secret_settings.bitwarden_data_dir.as_deref()));
+    let _account = account.as_ref().map(|account| {
+        account
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    });
+    crate::async_utils::with_runtime(|rt| {
+        let backend = entry_backend(secret_settings, rt)?;
+        rt.block_on(async {
+            let result = tokio::time::timeout(budget, op(backend.as_ref()))
+                .await
+                .map_err(|_| vault_op_timed_out("list", budget))?
+                .map_err(|e| format!("{e}"));
+            if bitwarden {
+                refresh_in_background(secret_settings);
+            }
+            result
+        })
+    })?
+}
+
+/// Runs `op` against the unlocked Bitwarden vault `secret_settings` describe,
+/// on the calling (worker) thread, serialised with every other vault op.
+fn with_bitwarden<T>(
+    secret_settings: &rustconn_core::config::SecretSettings,
+    op: impl AsyncFnOnce(
+        &rustconn_core::secret::BitwardenBackend,
+    ) -> rustconn_core::error::SecretResult<T>,
+) -> Result<T, String> {
+    if secret_settings.preferred_backend != rustconn_core::config::SecretBackendType::Bitwarden {
+        return Err("only a Bitwarden vault has organizations".to_owned());
+    }
+    let budget = vault_op_timeout(secret_settings.preferred_backend);
+    let _serial = VAULT_OP_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let account = bitwarden_account_lock(secret_settings.bitwarden_data_dir.as_deref());
+    let _account = account
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    crate::async_utils::with_runtime(|rt| {
+        rt.block_on(async {
+            let backend = tokio::time::timeout(
+                std::time::Duration::from_secs(30),
+                rustconn_core::secret::auto_unlock(secret_settings),
+            )
+            .await
+            .map_err(|_| "Bitwarden auto-unlock timed out after 30s".to_string())?
+            .map_err(|e| format!("{e}"))?;
+            let result = tokio::time::timeout(budget, op(&backend))
+                .await
+                .map_err(|_| vault_op_timed_out("list", budget))?
+                .map_err(|e| format!("{e}"));
+            refresh_in_background(secret_settings);
+            result
+        })
+    })?
+}
+
+type AccountKey = Option<std::path::PathBuf>;
+
+/// One lock per Bitwarden account (its `bw` data directory, `None` for `bw`'s
+/// own): every `bw` command of an account runs under it.
+///
+/// Vault ops take it after [`VAULT_OP_LOCK`]; a background `bw sync` takes it
+/// alone. So a sync never runs alongside another `bw` of its account, whose
+/// local copy it rewrites, and only that account's ops wait for it. (While
+/// one of them waits it holds the global lock, so the ops queued behind it
+/// wait too: the price of keeping one op at a time.)
+/// The order (global lock, then account lock; never the reverse) leaves no
+/// room for a deadlock.
+static BITWARDEN_ACCOUNTS: std::sync::LazyLock<
+    std::sync::Mutex<std::collections::HashMap<AccountKey, std::sync::Arc<std::sync::Mutex<()>>>>,
+> = std::sync::LazyLock::new(Default::default);
+
+/// The lock of the Bitwarden account in `dir` (see [`BITWARDEN_ACCOUNTS`]).
+fn bitwarden_account_lock(dir: Option<&std::path::Path>) -> std::sync::Arc<std::sync::Mutex<()>> {
+    BITWARDEN_ACCOUNTS
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .entry(dir.map(std::path::Path::to_path_buf))
+        .or_default()
+        .clone()
+}
+
+/// The accounts whose background `bw sync` is running, so reads in a row
+/// start one per account only.
+static REFRESHING: std::sync::LazyLock<std::sync::Mutex<std::collections::HashSet<AccountKey>>> =
+    std::sync::LazyLock::new(Default::default);
+
+/// Marks `dir`'s refresh as started; `false` when one already runs.
+fn start_refresh(dir: Option<&std::path::Path>) -> bool {
+    REFRESHING
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .insert(dir.map(std::path::Path::to_path_buf))
+}
+
+/// Marks `dir`'s refresh as over.
+fn end_refresh(dir: Option<&std::path::Path>) {
+    REFRESHING
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .remove(&dir.map(std::path::Path::to_path_buf));
+}
+
+/// Brings the Bitwarden account's local copy up to date after a read, when
+/// [`rustconn_core::secret::refresh_due_in`] says it is old, on a thread of its
+/// own: reads answer from the local copy and never wait for the download of
+/// the whole vault that `bw sync` is.
+///
+/// The thread holds the account's lock only ([`BITWARDEN_ACCOUNTS`]): a read
+/// of the same account waits for the sync, nothing else does.
+fn refresh_in_background(secret_settings: &rustconn_core::config::SecretSettings) {
+    let dir = secret_settings.bitwarden_data_dir.clone();
+    if !rustconn_core::secret::refresh_due_in(dir.as_deref()) || !start_refresh(dir.as_deref()) {
+        return;
+    }
+    let settings = secret_settings.clone();
+    let thread_dir = dir.clone();
+    let spawned = std::thread::Builder::new()
+        .name("bw-refresh".to_owned())
+        .spawn(move || {
+            let account = bitwarden_account_lock(thread_dir.as_deref());
+            let started = std::time::Instant::now();
+            let outcome = {
+                let _account = account
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                crate::async_utils::with_runtime(|rt| {
+                    rt.block_on(async {
+                        let backend = rustconn_core::secret::auto_unlock(&settings).await?;
+                        backend.sync_if_due().await
+                    })
+                })
+            };
+            let ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
+            match outcome {
+                Ok(Ok(())) => tracing::debug!(ms, "Bitwarden: background sync done"),
+                Ok(Err(e)) => tracing::debug!(error = %e, "Bitwarden: background sync failed"),
+                Err(e) => tracing::debug!(error = %e, "Bitwarden: no runtime for the sync"),
+            }
+            end_refresh(thread_dir.as_deref());
+        });
+    if spawned.is_err() {
+        end_refresh(dir.as_deref());
+    }
+}
+
+/// Every login entry of the vault `secret_settings` describe, for the
+/// connection dialog to choose from. Blocking: call from a worker thread.
+///
+/// # Errors
+/// A message for the user when the vault cannot be unlocked or read.
+pub fn list_vault_entries(
+    secret_settings: &rustconn_core::config::SecretSettings,
+) -> Result<Vec<rustconn_core::secret::VaultEntrySummary>, String> {
+    with_entry_backend(secret_settings, async |backend| {
+        backend.list_login_entries().await
+    })
+}
+
+/// Whether the Bitwarden account `secret_settings` describe belongs to an
+/// organization, for showing "Save In" only to those who can use it.
+/// Blocking: call from a worker thread.
+///
+/// `None` when that cannot be told without unlocking the vault: only a vault
+/// RustConn already holds a session for is asked, so opening Settings never
+/// unlocks one.
+#[must_use]
+pub fn bitwarden_has_organizations(
+    secret_settings: &rustconn_core::config::SecretSettings,
+) -> Option<bool> {
+    if !rustconn_core::secret::has_session_key_in(secret_settings.bitwarden_data_dir.as_deref()) {
+        return None;
+    }
+    with_bitwarden(secret_settings, async |backend| backend.has_organizations().await)
+        .inspect_err(|e| tracing::debug!(error = %e, "Could not tell whether the Bitwarden account has organizations"))
+        .ok()
+}
+
+/// The username and URL of `entry`, for filling a new connection in.
+/// Blocking: call from a worker thread.
+///
+/// # Errors
+/// A message for the user when the vault cannot be read.
+pub fn vault_entry_details(
+    secret_settings: &rustconn_core::config::SecretSettings,
+    entry: &rustconn_core::secret::VaultEntrySummary,
+) -> Result<rustconn_core::secret::EntryDetails, String> {
+    with_entry_backend(secret_settings, async |backend| {
+        backend.entry_details(entry).await
+    })
+}
+
+/// The organization collections the Bitwarden account `secret_settings`
+/// describe can save to. Blocking: call from a worker thread.
+///
+/// # Errors
+/// A message for the user when the vault cannot be unlocked or read.
+pub fn list_save_locations(
+    secret_settings: &rustconn_core::config::SecretSettings,
+) -> Result<Vec<rustconn_core::secret::SaveLocation>, String> {
+    with_bitwarden(secret_settings, async |backend| {
+        backend.list_save_locations().await
+    })
+}
+
+/// The credentials of the vault entry `id` the user chose for a connection;
+/// `None` when it no longer exists. Blocking: call from a worker thread.
+///
+/// # Errors
+/// A message for the user when the vault cannot be unlocked or read.
+pub fn retrieve_vault_entry(
+    secret_settings: &rustconn_core::config::SecretSettings,
+    id: &str,
+) -> Result<Option<rustconn_core::models::Credentials>, String> {
+    with_entry_backend(secret_settings, async |backend| {
+        backend.retrieve_entry(id).await
+    })
+}
+
 /// Constructs one backend of the named type from `secret_settings`.
 ///
 /// Split out of [`dispatch_vault_op_for`] so a caller that performs many
@@ -3137,6 +3981,13 @@ pub fn dispatch_vault_op_for(
     let _serial = VAULT_OP_LOCK
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
+    // A Bitwarden op also waits for a background `bw sync` of its account.
+    let account = (backend_type == rustconn_core::config::SecretBackendType::Bitwarden)
+        .then(|| bitwarden_account_lock(secret_settings.bitwarden_data_dir.as_deref()));
+    let _account = account.as_ref().map(|lock| {
+        lock.lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    });
 
     crate::async_utils::with_runtime(|rt| {
         let backend = build_single_backend(secret_settings, backend_type, rt)?;
@@ -3176,6 +4027,9 @@ pub fn dispatch_vault_op_for(
                     found = result.is_some(),
                     "dispatch_vault_op: retrieve completed"
                 );
+                if backend_type == rustconn_core::config::SecretBackendType::Bitwarden {
+                    refresh_in_background(secret_settings);
+                }
                 Ok(result)
             }
             VaultOp::Delete => {
@@ -3738,6 +4592,104 @@ mod tests {
     use rustconn_core::secret::generate_store_key_with_group;
 
     use super::*;
+
+    #[test]
+    fn a_group_move_takes_only_the_passwords_that_follow_the_group() {
+        use rustconn_core::models::PasswordSource;
+        let work = uuid::Uuid::new_v4();
+        let own = uuid::Uuid::new_v4();
+        let mut group = ConnectionGroup::new("Servers".into());
+        group.secret_backend = Some(work);
+        group.password_source = Some(PasswordSource::Vault);
+        let mut follows = Connection::new_ssh("a".into(), "a.example".into(), 22);
+        follows.group_id = Some(group.id);
+        follows.password_source = PasswordSource::Vault;
+        let mut chooses = follows.clone();
+        chooses.id = uuid::Uuid::new_v4();
+        chooses.secret_backend = Some(own);
+        let mut outside = follows.clone();
+        outside.id = uuid::Uuid::new_v4();
+        outside.group_id = None;
+        let groups = vec![group.clone()];
+        let connections = vec![follows.clone(), chooses, outside];
+
+        let plan = group_password_move(&groups, &connections, group.id, None);
+        assert_eq!(plan.to, Some(work));
+        assert_eq!(
+            plan.connections.iter().map(|c| c.id).collect::<Vec<_>>(),
+            vec![follows.id]
+        );
+        assert!(plan.group.is_some());
+        assert_eq!(
+            rustconn_core::secret::resolve_secret_backend(&follows, &plan.from_groups),
+            None
+        );
+
+        // Onto the backend it already uses: nothing, or the same entry would
+        // be written and then deleted.
+        assert!(group_password_move(&groups, &connections, group.id, Some(work)).is_empty());
+    }
+
+    #[test]
+    fn settings_for_profile_narrows_to_the_profile() {
+        let profile = rustconn_core::config::SecretBackendProfile::new(
+            "Work".into(),
+            SecretBackendType::Bitwarden,
+            std::path::Path::new("/data"),
+        );
+        let id = profile.id;
+        let mut settings = rustconn_core::config::AppSettings::default();
+        settings.secrets.preferred_backend = SecretBackendType::LibSecret;
+        settings.secrets.backend_profiles.push(profile);
+
+        let narrowed = settings_for_profile(&settings, Some(id));
+        assert_eq!(
+            narrowed.secrets.preferred_backend,
+            SecretBackendType::Bitwarden
+        );
+        assert!(matches!(narrowed, std::borrow::Cow::Owned(_)));
+        // Narrowing again changes nothing: a profile lists no profiles.
+        let twice = settings_for_profile(&narrowed, Some(id));
+        assert_eq!(
+            twice.secrets.preferred_backend,
+            SecretBackendType::Bitwarden
+        );
+
+        assert!(matches!(
+            settings_for_profile(&settings, None),
+            std::borrow::Cow::Borrowed(_)
+        ));
+        assert_eq!(
+            settings_for_profile(&settings, Some(uuid::Uuid::new_v4()))
+                .secrets
+                .preferred_backend,
+            SecretBackendType::LibSecret
+        );
+    }
+
+    #[test]
+    fn a_write_to_a_missing_profile_is_refused() {
+        let profile = rustconn_core::config::SecretBackendProfile::new(
+            "Work".into(),
+            SecretBackendType::Bitwarden,
+            std::path::Path::new("/data"),
+        );
+        let id = profile.id;
+        let mut settings = rustconn_core::config::AppSettings::default();
+        settings.secrets.preferred_backend = SecretBackendType::LibSecret;
+        settings.secrets.backend_profiles.push(profile);
+
+        assert_eq!(
+            settings_for_profile_write(&settings, Some(id))
+                .expect("configured")
+                .secrets
+                .preferred_backend,
+            SecretBackendType::Bitwarden
+        );
+        assert!(settings_for_profile_write(&settings, None).is_ok());
+        // Removed, or chosen on another computer: no fallback for a write.
+        assert!(settings_for_profile_write(&settings, Some(uuid::Uuid::new_v4())).is_err());
+    }
 
     fn default_secret_settings(backend: SecretBackendType) -> SecretSettings {
         SecretSettings {
@@ -4592,5 +5544,52 @@ mod tests {
     #[test]
     fn vault_key_planners_match_the_pinned_fixture() {
         assert_eq!(golden_lines(), PINNED);
+    }
+
+    /// A background sync is tracked per account: a second read of the same
+    /// account starts none, another account's read starts its own. Each
+    /// account has its own lock, so one's sync holds up no other.
+    #[test]
+    fn background_syncs_are_per_account() {
+        let home = std::path::Path::new("/nonexistent/rustconn-test/refresh-home");
+        let work = std::path::Path::new("/nonexistent/rustconn-test/refresh-work");
+        assert!(super::start_refresh(Some(home)));
+        assert!(!super::start_refresh(Some(home)), "one sync per account");
+        assert!(
+            super::start_refresh(Some(work)),
+            "another account starts its own"
+        );
+        super::end_refresh(Some(home));
+        assert!(
+            super::start_refresh(Some(home)),
+            "a finished sync can run again"
+        );
+        super::end_refresh(Some(home));
+        super::end_refresh(Some(work));
+
+        let home_lock = super::bitwarden_account_lock(Some(home));
+        let _held = home_lock.lock().expect("home lock");
+        assert!(
+            super::bitwarden_account_lock(Some(work)).try_lock().is_ok(),
+            "a held account lock leaves the other accounts free"
+        );
+        assert!(
+            std::sync::Arc::ptr_eq(&home_lock, &super::bitwarden_account_lock(Some(home))),
+            "an account always gets the same lock"
+        );
+    }
+
+    #[test]
+    fn an_edit_to_or_from_an_existing_entry_moves_no_password() {
+        let own = Connection::new_ssh("pve".to_string(), "10.0.0.2".to_string(), 22);
+        let mut entry = own.clone();
+        entry.vault_entry = Some(rustconn_core::models::VaultEntryRef {
+            id: "a34d".to_string(),
+            name: "Login".to_string(),
+        });
+        assert!(edit_moves_own_password(&own, &own));
+        assert!(!edit_moves_own_password(&own, &entry));
+        assert!(!edit_moves_own_password(&entry, &own));
+        assert!(!edit_moves_own_password(&entry, &entry));
     }
 }

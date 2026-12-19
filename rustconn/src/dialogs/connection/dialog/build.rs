@@ -68,6 +68,17 @@ impl ConnectionDialog {
         let domain_load_button = basic.domain_load_button.clone();
         let script_command_entry = basic.script_command_entry.clone();
         let kdbx_override_entry = basic.kdbx_override_entry.clone();
+        let secret_backend_picker = basic.secret_backend_picker.clone();
+        let vault_entry_row = basic.vault_entry_row.clone();
+        secret_backend_picker.fill(&state.borrow().settings().secrets);
+        secret_backend_picker.connect_new_backend(&state);
+        {
+            // Like the KeePass row: shown with the password row, which the
+            // Vault source shows.
+            let picker = secret_backend_picker.clone();
+            picker.set_shown(password_row.is_visible());
+            password_row.connect_visible_notify(move |row| picker.set_shown(row.is_visible()));
+        }
         let script_test_button = basic.script_test_button.clone();
         let script_row = basic.script_row.clone();
         // Wrap basic grid in ScrolledWindow for consistent styling
@@ -843,6 +854,8 @@ impl ConnectionDialog {
             &connections_data,
             &script_command_entry,
             &kdbx_override_entry,
+            &secret_backend_picker,
+            &vault_entry_row,
             &monitoring_combo,
             &recording_toggle,
             &highlight_rules,
@@ -889,6 +902,9 @@ impl ConnectionDialog {
             variable_row,
             script_command_entry,
             kdbx_override_entry,
+            secret_backend_picker,
+            vault_entry_row,
+            vault_import: Rc::default(),
             script_test_button,
             script_row,
             group_dropdown,
@@ -1204,9 +1220,16 @@ impl ConnectionDialog {
             let username_entry_clone = username_entry.clone();
             let domain_entry_clone = domain_entry.clone();
 
+            let backend_picker = result.secret_backend_picker.clone();
             group_dropdown.connect_selected_notify(move |dropdown| {
                 let idx = dropdown.selected();
                 update_buttons_clone(idx);
+                backend_picker.set_parent_group(
+                    groups_data_clone
+                        .borrow()
+                        .get(idx as usize)
+                        .and_then(|(id, _)| *id),
+                );
 
                 // Auto-populate if fields are empty
                 if idx > 0 {
