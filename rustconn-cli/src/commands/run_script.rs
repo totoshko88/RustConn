@@ -139,25 +139,76 @@ pub(super) fn cmd_run_script(
         }
     }
 
+    let started = start_run(
+        &runnable,
+        &connections,
+        &groups,
+        &settings,
+        script,
+        &RunLimits {
+            parallel: params.parallel,
+            timeout: Duration::from_secs(params.timeout_secs),
+            same_password: params.same_password,
+            host_keys: params.host_keys,
+        },
+    );
+    // A host left out did not succeed, so it counts in the total and the
+    // exit status.
+    let total = started.names.len() + left_out;
+    let names = started.names;
+    let receiver = started.receiver;
+    let worker = started.worker;
+
+    let succeeded = print_events(&receiver, &names, params.quiet);
+    let _ = worker.join();
+    run_result(succeeded, total, params.quiet)
+}
+
+/// How a run goes: hosts at once, the limit per host, and the password and
+/// host-key choices of `run-script`.
+pub(super) struct RunLimits {
+    pub parallel: usize,
+    pub timeout: Duration,
+    pub same_password: bool,
+    pub host_keys: HopHostKeys,
+}
+
+/// A run under way: the hosts' names in the order the events number them,
+/// the events, and the thread that runs them.
+pub(super) struct StartedRun {
+    pub names: Vec<String>,
+    pub receiver: Receiver<ScriptEvent>,
+    pub worker: std::thread::JoinHandle<()>,
+}
+
+/// Prepares every host of `runnable` (route, jump hosts, saved passwords,
+/// which only ever reach `ssh` through the askpass helper) and starts the
+/// script on them on a thread of its own. `run-script` prints the events; the
+/// MCP `run_command` tool collects them.
+pub(super) fn start_run(
+    runnable: &[Connection],
+    connections: &[Connection],
+    groups: &[ConnectionGroup],
+    settings: &AppSettings,
+    script: Vec<u8>,
+    limits: &RunLimits,
+) -> StartedRun {
     let timeout_secs = settings.connection.port_check_timeout_secs;
-    let mut passwords = Passwords::new(&settings, &groups, params.same_password);
+    let mut passwords = Passwords::new(settings, groups, limits.same_password);
     let hosts: Vec<RemoteHost> = runnable
         .iter()
         .filter_map(|c| {
             script_host(
                 c,
-                &connections,
-                &groups,
+                connections,
+                groups,
                 &settings.network,
                 timeout_secs,
                 &mut passwords,
-                params.host_keys,
+                limits.host_keys,
             )
         })
         .collect();
-    // A host left out did not succeed, so it counts in the total and the
-    // exit status.
-    let total = hosts.len() + left_out;
     let names: Vec<String> = hosts.iter().map(|h| h.name.clone()).collect();
 
     let (sender, receiver) = std::sync::mpsc::channel();
@@ -165,19 +216,20 @@ pub(super) fn cmd_run_script(
         let _ = sender.send(event);
     });
     let options = RunOptions {
-        parallel: params.parallel,
-        timeout: Duration::from_secs(params.timeout_secs),
-        accept_new_host_keys: params.host_keys == HopHostKeys::AcceptNew,
+        parallel: limits.parallel,
+        timeout: limits.timeout,
+        accept_new_host_keys: limits.host_keys == HopHostKeys::AcceptNew,
         ..RunOptions::default()
     };
     let script = Arc::new(script);
     let worker = std::thread::spawn(move || {
         remote_script::run_script(&script, &hosts, &options, &sink);
     });
-
-    let succeeded = print_events(&receiver, &names, params.quiet);
-    let _ = worker.join();
-    run_result(succeeded, total, params.quiet)
+    StartedRun {
+        names,
+        receiver,
+        worker,
+    }
 }
 
 /// Prints the closing count (not under `--quiet`) and turns it into the
@@ -254,7 +306,10 @@ fn resolve_or_leave_out(connection: &Connection, globals: &[Variable]) -> Option
 
 /// The hosts with global variables filled in, and how many were left out by
 /// [`resolve_or_leave_out`].
-fn leave_out_ask_hosts(hosts: &[&Connection], globals: &[Variable]) -> (Vec<Connection>, usize) {
+pub(super) fn leave_out_ask_hosts(
+    hosts: &[&Connection],
+    globals: &[Variable],
+) -> (Vec<Connection>, usize) {
     let runnable: Vec<Connection> = hosts
         .iter()
         .filter_map(|c| resolve_or_leave_out(c, globals))
@@ -342,7 +397,7 @@ fn announces_outcome(outcome: ScriptOutcome, quiet: bool) -> bool {
     !quiet || outcome != ScriptOutcome::Succeeded
 }
 
-fn outcome_text(outcome: ScriptOutcome) -> String {
+pub(super) fn outcome_text(outcome: ScriptOutcome) -> String {
     match outcome {
         ScriptOutcome::Succeeded => "succeeded".to_string(),
         ScriptOutcome::ScriptFailed { code: Some(code) } => format!("failed with exit code {code}"),
