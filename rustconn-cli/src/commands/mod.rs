@@ -807,12 +807,14 @@ pub fn dispatch(
         Commands::Mcp {
             allow_run,
             allow_open,
+            allow_terminals,
             no_confirm,
         } => mcp::cmd_mcp(
             config_path,
             mcp::McpOptions {
                 allow_run,
                 allow_open,
+                allow_terminals,
                 no_confirm,
             },
         ),

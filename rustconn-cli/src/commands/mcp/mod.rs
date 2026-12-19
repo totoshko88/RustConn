@@ -31,6 +31,7 @@ use rmcp::service::{RequestContext, RoleServer};
 use rmcp::{ErrorData, ServerHandler, ServiceExt, tool, tool_handler, tool_router};
 use rustconn_core::config::ConfigManager;
 use rustconn_core::models::{Connection, ConnectionGroup};
+use rustconn_core::terminal_share;
 use rustconn_core::testing::{ConnectionTester, TestContext};
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -70,6 +71,15 @@ struct ConnectionArg {
     name: String,
 }
 
+/// Arguments of `read_terminal`.
+#[derive(Debug, Deserialize, JsonSchema)]
+struct ReadTerminalArgs {
+    /// The shared terminal's id, or its tab name.
+    session: String,
+    /// How many of its last lines, 200 if left out, at most 5000.
+    lines: Option<u32>,
+}
+
 /// Arguments of `run_command`.
 #[derive(Debug, Deserialize, JsonSchema)]
 struct RunArgs {
@@ -92,6 +102,9 @@ pub(super) struct McpOptions {
     pub allow_run: Vec<String>,
     /// `--allow-open`: `open_connection` is offered.
     pub allow_open: bool,
+    /// `--allow-terminals`: `list_shared_terminals` and `read_terminal` are
+    /// offered. They see only the tabs the user shared in the window.
+    pub allow_terminals: bool,
     /// `--no-confirm`: act without asking; the client's own approval of each
     /// tool call is then the only check.
     pub no_confirm: bool,
@@ -140,6 +153,10 @@ impl RustConnMcp {
         }
         if !options.allow_open {
             tool_router.remove_route("open_connection");
+        }
+        if !options.allow_terminals {
+            tool_router.remove_route("list_shared_terminals");
+            tool_router.remove_route("read_terminal");
         }
         Self {
             config_path,
@@ -356,6 +373,31 @@ impl RustConnMcp {
         )
     }
 
+    /// Lists the terminal tabs the user shared.
+    #[tool(
+        description = "List the terminal tabs the user shared with AI assistants in the \
+                       RustConn window (tab menu \u{2192} Share with AI Assistant): id, \
+                       name and protocol. Other tabs are never visible.",
+        annotations(read_only_hint = true, open_world_hint = false)
+    )]
+    async fn list_shared_terminals(&self) -> ToolResult {
+        self.ask_window(terminal_share::Request::List).await
+    }
+
+    /// Reads the last lines of a shared terminal.
+    #[tool(
+        description = "Read the last lines (scrollback included) of a terminal tab the \
+                       user shared with AI assistants, by its id or tab name.",
+        annotations(read_only_hint = true, open_world_hint = false)
+    )]
+    async fn read_terminal(&self, Parameters(args): Parameters<ReadTerminalArgs>) -> ToolResult {
+        self.ask_window(terminal_share::Request::Read {
+            session: args.session,
+            lines: args.lines,
+        })
+        .await
+    }
+
     /// Shows a connection's monitoring settings.
     #[tool(
         description = "Show whether the remote-host monitoring bar is on for a connection, \
@@ -434,6 +476,28 @@ fn run_test(
 }
 
 impl RustConnMcp {
+    /// Sends `request` to the RustConn window of this configuration and
+    /// returns its answer as JSON, or its error.
+    async fn ask_window(&self, request: terminal_share::Request) -> ToolResult {
+        let config_dir = self
+            .config_path
+            .clone()
+            .or_else(rustconn_core::config::config_dir_override);
+        let answer = tokio::task::spawn_blocking(move || {
+            let path = terminal_share::socket_path(config_dir.as_deref())?;
+            terminal_share::request(&path, &request)
+        })
+        .await
+        .map_err(|e| format!("The request did not finish: {e}"))?
+        .map_err(|e| e.to_string())?;
+        match answer {
+            terminal_share::Response::Error { message } => Err(message),
+            other => {
+                serde_json::to_string(&other).map_err(|e| format!("JSON serialization failed: {e}"))
+            }
+        }
+    }
+
     /// The server's instructions, with the actions the user allowed.
     fn instructions(&self) -> String {
         let mut text = INSTRUCTIONS.to_string();
@@ -441,6 +505,11 @@ impl RustConnMcp {
             text.push_str(" run_command may run on: ");
             text.push_str(&self.options.allow_run.join(", "));
             text.push('.');
+        }
+        if self.options.allow_terminals {
+            text.push_str(
+                " read_terminal sees only the terminal tabs the user shared in the RustConn window.",
+            );
         }
         if !self.options.no_confirm
             && (self.options.allow_open || !self.options.allow_run.is_empty())

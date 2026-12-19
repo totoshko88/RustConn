@@ -1656,7 +1656,8 @@ pub enum Commands {
                       Two actions are off unless named here: running a command on SSH \
                       connections (--allow-run) and opening a connection in the RustConn \
                       window (--allow-open). The assistant's client asks the user to confirm \
-                      each one first."
+                      each one first. With --allow-terminals it may also read the terminal \
+                      tabs the user shares in the RustConn window, one by one."
     )]
     Mcp {
         /// Let run_command run on this connection, or on every SSH connection
@@ -1667,6 +1668,11 @@ pub enum Commands {
         /// Offer open_connection, which opens a connection in the RustConn window
         #[arg(long)]
         allow_open: bool,
+
+        /// Offer list_shared_terminals and read_terminal, which read the terminal
+        /// tabs shared in the RustConn window (tab menu → Share with AI Assistant)
+        #[arg(long)]
+        allow_terminals: bool,
 
         /// Act without asking the user: the client's own approval of each tool
         /// call is then the only check. For clients that cannot ask (no MCP
