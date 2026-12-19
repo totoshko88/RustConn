@@ -701,6 +701,13 @@ fn move_between_group_windows(
 fn wire_group_window(group: &Rc<SessionGroupWindow>, group_id: Uuid, handles: &DetachHandles) {
     // A tab may be released anywhere on this window to move into it.
     crate::terminal::accept_tab_drops(group.window(), group.tab_view());
+    // The mark of a tab shared with AI assistants follows the share.
+    let shared_group = Rc::downgrade(group);
+    crate::ai_share::subscribe(move |session_id| {
+        if let Some(group) = shared_group.upgrade() {
+            group.refresh_session_indicator(session_id);
+        }
+    });
     let handles_attach = handles.clone();
     group.set_on_attach(move |session_id| attach_session(&handles_attach, session_id));
 

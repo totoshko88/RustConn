@@ -61,6 +61,7 @@
 )]
 
 pub mod activity_coordinator;
+mod ai_share;
 pub mod alert;
 mod app;
 pub mod async_utils;

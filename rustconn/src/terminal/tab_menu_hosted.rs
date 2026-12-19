@@ -49,6 +49,8 @@ pub(super) struct HostedTabMenuState {
     pub is_script_recording: bool,
     /// The session is being shared right now; the menu offers Stop instead of Share.
     pub is_shared: bool,
+    /// The terminal is shared with AI assistants.
+    pub is_ai_shared: bool,
 }
 impl TerminalNotebook {
     /// Gives the tabs of a detached window the short tab menu.
@@ -136,6 +138,7 @@ impl TerminalNotebook {
                         Some(sid),
                     ),
                     is_shared: shared.borrow().contains(&sid),
+                    is_ai_shared: crate::ai_share::is_shared(sid),
                 }
             });
             menu.remove_all();
@@ -220,6 +223,7 @@ impl TerminalNotebook {
             );
             tools.append_item(&share);
         }
+        tools.append_item(&super::tab_menu::ai_share_item(session, state.is_ai_shared));
         menu.append_section(None, &tools);
     }
 }

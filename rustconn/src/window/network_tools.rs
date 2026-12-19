@@ -26,7 +26,7 @@ use self::remote_edit::{begin_remote_edit, begin_remote_edit_connection};
 use self::share::{join_shared_session, start_sharing, stop_all_sharing};
 use self::tftp::choose_tftp_directory;
 use super::types::SharedNotebook;
-use crate::i18n::i18n;
+use crate::i18n::{i18n, i18n_f};
 use crate::state::AppState;
 use crate::toast::{ToastType, show_toast_on_window};
 
@@ -52,6 +52,9 @@ pub(crate) fn setup_hosted_share_actions(
     notebook: std::rc::Weak<crate::terminal::TerminalNotebook>,
     hosts: impl Fn(Uuid) -> bool + 'static,
 ) {
+    let hosts: Rc<dyn Fn(Uuid) -> bool> = Rc::new(hosts);
+    let notebook_for_ai = notebook.clone();
+    let hosts_for_ai = hosts.clone();
     let share_for = gio::SimpleAction::new("share-session-for", Some(glib::VariantTy::STRING));
     let win = window.downgrade();
     share_for.connect_activate(move |_, target| {
@@ -71,7 +74,80 @@ pub(crate) fn setup_hosted_share_actions(
     });
     window.add_action(&share_for);
     window.add_action(&stop_sharing_action(window));
+    for action in ai_share_actions(window, notebook_for_ai, hosts_for_ai) {
+        window.add_action(&action);
+    }
 }
+
+/// The tab menu's **Share with AI Assistant** (`share-with-ai-for`) and **Stop
+/// Sharing with AI Assistant** (`stop-sharing-with-ai-for`) of a window.
+/// `hosts` says whether the window shows a session, as for read-only sharing.
+fn ai_share_actions(
+    window: &adw::ApplicationWindow,
+    notebook: std::rc::Weak<crate::terminal::TerminalNotebook>,
+    hosts: Rc<dyn Fn(Uuid) -> bool>,
+) -> [gio::SimpleAction; 2] {
+    let session_of = |target: Option<&glib::Variant>| {
+        target
+            .and_then(|v| v.get::<String>())
+            .and_then(|id| Uuid::parse_str(&id).ok())
+    };
+
+    let share = gio::SimpleAction::new("share-with-ai-for", Some(glib::VariantTy::STRING));
+    let win = window.downgrade();
+    let shows = hosts.clone();
+    let nb = notebook.clone();
+    share.connect_activate(move |_, target| {
+        let Some(id) = session_of(target).filter(|id| shows(*id)) else {
+            return;
+        };
+        let (Some(win), Some(nb)) = (win.upgrade(), nb.upgrade()) else {
+            return;
+        };
+        let Some(terminal) = nb.get_terminal(id) else {
+            show_toast_on_window(
+                &win,
+                &i18n("Only a terminal tab can be shared with an AI assistant"),
+                ToastType::Warning,
+            );
+            return;
+        };
+        let (name, protocol) = nb
+            .get_session_info(id)
+            .map(|info| (info.name, info.protocol))
+            .unwrap_or_default();
+        match crate::ai_share::share(id, &name, &protocol, &terminal) {
+            Ok(()) => show_toast_on_window(
+                &win,
+                &i18n("An AI assistant can now read this terminal"),
+                ToastType::Info,
+            ),
+            Err(e) => show_toast_on_window(
+                &win,
+                &i18n_f("Could not share with AI assistants: {}", &[&e]),
+                ToastType::Warning,
+            ),
+        }
+    });
+
+    let stop = gio::SimpleAction::new("stop-sharing-with-ai-for", Some(glib::VariantTy::STRING));
+    let win = window.downgrade();
+    stop.connect_activate(move |_, target| {
+        let Some(id) = session_of(target).filter(|id| hosts(*id)) else {
+            return;
+        };
+        crate::ai_share::unshare(id);
+        if let Some(win) = win.upgrade() {
+            show_toast_on_window(
+                &win,
+                &i18n("No longer shared with AI assistants"),
+                ToastType::Info,
+            );
+        }
+    });
+    [share, stop]
+}
+
 /// The `stop-sharing` action of a window.
 ///
 /// One definition for the main window and for a detached one, so both answer
@@ -128,6 +204,18 @@ pub(crate) fn setup_network_tools(
     window.add_action(&share_for);
 
     window.add_action(&stop_sharing_action(window));
+
+    for action in ai_share_actions(window, Rc::downgrade(notebook), Rc::new(|_| true)) {
+        window.add_action(&action);
+    }
+    // A share starts or ends from any window's menu; the main window's tabs
+    // refresh their indicator here, a detached window's in its own wiring.
+    let nb = Rc::downgrade(notebook);
+    crate::ai_share::subscribe(move |id| {
+        if let Some(nb) = nb.upgrade() {
+            nb.refresh_tab_indicator(id);
+        }
+    });
 
     let share_connection =
         gio::SimpleAction::new("share-connection-session", Some(glib::VariantTy::STRING));

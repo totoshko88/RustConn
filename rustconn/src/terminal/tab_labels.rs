@@ -231,6 +231,7 @@ impl TerminalNotebook {
             notification: notification
                 .as_ref()
                 .map(|(icon_name, tooltip)| (icon_name.as_str(), tooltip.as_str())),
+            ai_shared: crate::ai_share::is_shared(session_id),
             view_only: self.view_only_sessions.borrow().contains(&session_id),
         };
         apply_tab_indicator(&page, state);
@@ -593,6 +594,9 @@ pub(crate) struct TabIndicatorState<'a> {
     pub(crate) disconnected: bool,
     /// A transient command-result marker: icon name and tooltip.
     pub(crate) notification: Option<(&'a str, &'a str)>,
+    /// The session's terminal is shared with AI assistants
+    /// ([`crate::ai_share`]).
+    pub(crate) ai_shared: bool,
     /// The session is View Only.
     pub(crate) view_only: bool,
 }
@@ -606,6 +610,8 @@ pub(crate) enum TabIndicator<'a> {
     Disconnected,
     /// A command notification: icon name and tooltip.
     Notification(&'a str, &'a str),
+    /// The terminal is shared with AI assistants.
+    AiShared,
     /// The View Only eye.
     ViewOnly,
     /// Nothing.
@@ -614,7 +620,9 @@ pub(crate) enum TabIndicator<'a> {
 
 /// The single place that decides what a tab's indicator shows: the split
 /// colour first (it identifies the pane), then the offline mark, then a
-/// command notification, then the View Only eye.
+/// command notification, then the mark of a terminal shared with AI
+/// assistants (it says who can read the tab, so it outranks View Only), then
+/// the View Only eye.
 #[must_use]
 pub(crate) fn indicator_for(state: TabIndicatorState<'_>) -> TabIndicator<'_> {
     if let Some(color_index) = state.split_color {
@@ -623,6 +631,8 @@ pub(crate) fn indicator_for(state: TabIndicatorState<'_>) -> TabIndicator<'_> {
         TabIndicator::Disconnected
     } else if let Some((icon_name, tooltip)) = state.notification {
         TabIndicator::Notification(icon_name, tooltip)
+    } else if state.ai_shared {
+        TabIndicator::AiShared
     } else if state.view_only {
         TabIndicator::ViewOnly
     } else {
@@ -668,6 +678,11 @@ pub(crate) fn apply_tab_indicator(page: &adw::TabPage, state: TabIndicatorState<
             page.set_indicator_icon(Some(&gio::ThemedIcon::new(icon_name)));
             page.set_indicator_tooltip(tooltip);
         }
+        TabIndicator::AiShared => {
+            // GNOME's own "this screen is being shared" status icon.
+            page.set_indicator_icon(Some(&gio::ThemedIcon::new("screen-shared-symbolic")));
+            page.set_indicator_tooltip(&i18n("Shared with AI assistants"));
+        }
         TabIndicator::ViewOnly => {
             // Generated pixels rather than a theme icon: symbolic icons
             // recolour per tab state, and on the selected tab's lighter pill
@@ -696,6 +711,7 @@ mod indicator_priority_tests {
         split_color: Some(2),
         disconnected: true,
         notification: Some(("dialog-information-symbolic", "done")),
+        ai_shared: true,
         view_only: true,
     };
 
@@ -719,10 +735,15 @@ mod indicator_priority_tests {
             notification: None,
             ..online
         };
-        assert_eq!(indicator_for(quiet), TabIndicator::ViewOnly);
+        assert_eq!(indicator_for(quiet), TabIndicator::AiShared);
+        let private = TabIndicatorState {
+            ai_shared: false,
+            ..quiet
+        };
+        assert_eq!(indicator_for(private), TabIndicator::ViewOnly);
         let plain = TabIndicatorState {
             view_only: false,
-            ..quiet
+            ..private
         };
         assert_eq!(indicator_for(plain), TabIndicator::None);
     }

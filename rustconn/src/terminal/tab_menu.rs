@@ -28,6 +28,9 @@ pub struct TabMenuState {
     pub is_script_recording: bool,
     /// The session is being shared right now; the menu offers Stop instead of Share.
     pub is_shared: bool,
+    /// The terminal is shared with AI assistants ([`crate::ai_share`]); the
+    /// menu offers to stop that instead.
+    pub is_ai_shared: bool,
     /// The session is an SSH/SFTP terminal, so a remote file can be edited.
     pub can_edit_remote: bool,
     /// The tab hosts a session. The Welcome tab does not, and the group,
@@ -199,6 +202,23 @@ fn write_terminal_contents(terminal: &Terminal, path: &std::path::Path) -> Resul
     write_result.and(close_result)
 }
 
+/// **Share with AI Assistant**, or **Stop Sharing with AI Assistant** on a
+/// tab that is shared, for `session`. The main window's and a detached
+/// window's tab menus both use it.
+pub(super) fn ai_share_item(session: Uuid, shared: bool) -> gio::MenuItem {
+    let (label, action) = if shared {
+        (
+            i18n("Stop Sharing with AI Assistant"),
+            "win.stop-sharing-with-ai-for",
+        )
+    } else {
+        (i18n("Share with AI Assistant"), "win.share-with-ai-for")
+    };
+    let item = gio::MenuItem::new(Some(&label), None);
+    item.set_action_and_target_value(Some(action), Some(&session.to_string().to_variant()));
+    item
+}
+
 impl TerminalNotebook {
     /// Sets up the tab context menu with group management actions.
     ///
@@ -306,6 +326,7 @@ impl TerminalNotebook {
                         ),
                         is_shared: session_id
                             .is_some_and(|sid| shared_for_menu.borrow().contains(&sid)),
+                        is_ai_shared: session_id.is_some_and(crate::ai_share::is_shared),
                         can_edit_remote: session_id
                             .and_then(|sid| info_ref.get(&sid))
                             .is_some_and(|i| matches!(i.protocol.as_str(), "ssh" | "sftp")),
@@ -1618,6 +1639,7 @@ impl TerminalNotebook {
                 );
                 tools.append_item(&share);
             }
+            tools.append_item(&ai_share_item(session, state.is_ai_shared));
             if state.can_edit_remote {
                 let edit = gio::MenuItem::new(Some(&i18n("Edit Remote File…")), None);
                 edit.set_action_and_target_value(
