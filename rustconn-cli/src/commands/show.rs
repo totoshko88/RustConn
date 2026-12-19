@@ -32,7 +32,7 @@ pub(super) fn cmd_show(
 
     let connection = find_connection(&connections, name)?;
 
-    let backend = crate::util::backend_profile_label(&config_manager, connection.secret_backend);
+    let backend = crate::util::backend_profile_label(&config_manager, chosen_backend(connection));
     match format {
         OutputFormat::Json => print_json(connection, &connections, &groups, backend.as_deref()),
         OutputFormat::Csv => print_csv(connection),
@@ -155,7 +155,7 @@ fn print_json(
         "last_connected": connection.last_connected.map(|t| t.to_rfc3339()),
         "password_source": format!("{:?}", connection.password_source),
         "kdbx_path": connection.kdbx_path_override.as_ref().map(|p| p.display().to_string()),
-        "secret_backend": connection.secret_backend.map(|id| serde_json::json!({
+        "secret_backend": chosen_backend(connection).map(|id| serde_json::json!({
             "id": id.to_string(),
             "name": backend,
         })),
@@ -844,4 +844,12 @@ fn print_table(
     }
 
     Ok(())
+}
+
+/// The backend profile the connection chooses: none while its "Use a
+/// Different Backend" switch is off, when the choice is kept but not used.
+fn chosen_backend(connection: &rustconn_core::models::Connection) -> Option<uuid::Uuid> {
+    connection
+        .secret_backend
+        .filter(|_| !connection.secret_backend_off)
 }
