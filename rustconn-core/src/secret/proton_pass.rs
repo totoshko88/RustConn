@@ -666,9 +666,11 @@ impl SecretBackend for ProtonPassBackend {
         bounded(self.list_all_logins()).await
     }
     async fn entry_details(&self, entry: &VaultEntrySummary) -> SecretResult<EntryDetails> {
+        super::entries::check_entry_id(&entry.id)?;
         bounded(self.item_details(entry)).await
     }
     async fn retrieve_entry(&self, id: &str) -> SecretResult<Option<Credentials>> {
+        super::entries::check_entry_id(id)?;
         bounded(self.entry_credentials(id)).await
     }
     async fn is_available(&self) -> bool {

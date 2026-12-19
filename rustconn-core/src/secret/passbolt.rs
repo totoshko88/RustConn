@@ -569,6 +569,7 @@ impl SecretBackend for PassboltBackend {
     }
 
     async fn retrieve_entry(&self, id: &str) -> SecretResult<Option<Credentials>> {
+        super::entries::check_entry_id(id)?;
         self.resource_credentials(id).await
     }
 
