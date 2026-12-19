@@ -927,6 +927,8 @@ impl RdmImporter {
         let now = chrono::Utc::now();
 
         let connection = Connection {
+            vault_entry: None,
+            vault_entry_off: false,
             id: Uuid::new_v4(),
             name: conn.name.clone(),
             description: conn.description.clone(),
@@ -944,6 +946,8 @@ impl RdmImporter {
             last_connected: None,
             password_source,
             kdbx_path_override: None,
+            secret_backend: None,
+            secret_backend_off: false,
             network_mode: crate::models::NetworkMode::default(),
             fallback_jump_host_ids: Vec::new(),
             offer_as_jump_host: true,

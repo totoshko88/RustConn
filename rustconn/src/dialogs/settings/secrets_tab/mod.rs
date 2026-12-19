@@ -3,6 +3,7 @@
 pub(crate) mod detection;
 mod keyring;
 mod proton_login;
+pub mod save_in;
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -14,7 +15,7 @@ use gtk4::{
 };
 use libadwaita as adw;
 use rustconn_core::config::{SecretBackendType, SecretSettings};
-use rustconn_core::secret::{CredentialStorage, set_session_key};
+use rustconn_core::secret::CredentialStorage;
 use secrecy::SecretString;
 
 use self::detection::{
@@ -114,6 +115,91 @@ impl KeyringGaps {
     }
 }
 
+/// Where the page's keyring reads and writes, and its Bitwarden unlocks, go:
+/// the default backend's entries, or a backend profile's.
+#[derive(Debug, Default, Clone)]
+pub struct KeyringTarget {
+    /// `SecretSettings::keyring_scope`.
+    pub scope: Option<String>,
+    /// `SecretSettings::bitwarden_data_dir`.
+    pub bw_dir: Option<std::path::PathBuf>,
+    /// `SecretSettings::bitwarden_server_url`: where an API key sign-in from
+    /// the Unlock button points the account first.
+    pub bw_server: Option<String>,
+}
+
+impl KeyringTarget {
+    /// The target of the backend `settings` describe.
+    #[must_use]
+    pub fn of(settings: &SecretSettings) -> Self {
+        Self {
+            scope: settings.keyring_scope.clone(),
+            bw_dir: settings.bitwarden_data_dir.clone(),
+            bw_server: settings
+                .bitwarden_server_url
+                .clone()
+                .filter(|url| !url.trim().is_empty()),
+        }
+    }
+}
+
+/// What the Unlock button needs to sign an account in with its API key.
+struct ApiSignIn {
+    /// The server to point the account at first, if not bitwarden.com.
+    server: Option<String>,
+    /// The backend's keyring scope, where saved API credentials are read.
+    scope: Option<String>,
+    /// The client id and secret typed on the page; `None` reads the saved
+    /// ones from the keyring.
+    typed: Option<(SecretString, SecretString)>,
+}
+
+/// Marks an Unlock failure that happened while signing in with the API key.
+const API_SIGN_IN_FAILED: &str = "api-key-sign-in: ";
+
+/// `id` and `secret` as secrets, when both are filled in.
+fn non_empty_pair(id: &str, secret: &str) -> Option<(SecretString, SecretString)> {
+    let (id, secret) = (id.trim(), secret.trim());
+    (!id.is_empty() && !secret.is_empty()).then(|| {
+        (
+            SecretString::from(id.to_owned()),
+            SecretString::from(secret.to_owned()),
+        )
+    })
+}
+
+/// Signs the account in `dir` in with its API key, when it is not signed in.
+///
+/// Points it at `sign_in.server` first, so a Vaultwarden or EU account never
+/// reaches bitwarden.com. Blocking: runs on a worker thread.
+fn sign_in_with_api_key(dir: Option<&std::path::Path>, sign_in: ApiSignIn) -> Result<(), String> {
+    let bw_cmd = rustconn_core::secret::get_bw_cmd();
+    if check_bitwarden_status_sync(&bw_cmd, dir) != BwVaultStatus::Unauthenticated {
+        return Ok(());
+    }
+    crate::async_utils::with_runtime(|rt| {
+        rt.block_on(async {
+            let (id, secret) = match sign_in.typed {
+                Some(pair) => pair,
+                None => rustconn_core::secret::get_api_credentials_from_keyring_in(
+                    sign_in.scope.as_deref(),
+                )
+                .await
+                .map_err(|e| e.to_string())?
+                .ok_or_else(|| "no client id and secret".to_string())?,
+            };
+            if let Some(server) = sign_in.server.as_deref() {
+                rustconn_core::secret::configure_server_in(dir, server.trim())
+                    .await
+                    .map_err(|e| e.to_string())?;
+            }
+            rustconn_core::secret::login_with_api_key_in(dir, &id, &secret)
+                .await
+                .map_err(|e| e.to_string())
+        })
+    })?
+}
+
 /// Return type for secrets page - contains all widgets needed for dynamic visibility.
 ///
 /// **Note for `collect_secret_settings()`**: only the following fields are read during
@@ -132,6 +218,9 @@ impl KeyringGaps {
 /// `pass_store_dir_entry`.
 #[expect(dead_code, reason = "Fields kept for GTK widget lifecycle")]
 pub struct SecretsPageWidgets {
+    /// Set by [`load_secret_settings`]; read by the page's handlers when they
+    /// run, so one page can edit the default backend or a profile.
+    pub keyring_target: Rc<RefCell<KeyringTarget>>,
     pub page: adw::PreferencesPage,
     /// Backend selector. Its rows, order and index→backend mapping come from
     /// [`backend_choices`]; the row's subtitle tracks the current choice.
@@ -143,6 +232,20 @@ pub struct SecretsPageWidgets {
     /// connection and group lists, which this page never sees.
     /// `SettingsDialog::connect_credential_transfer` attaches the handler.
     pub transfer_button: Button,
+    /// "Save In": where this Bitwarden backend creates RustConn's entries.
+    pub save_in_row: adw::ActionRow,
+    /// The location picked with `save_in_row` since the page was loaded;
+    /// `None` keeps the saved one. Read by [`collect_secret_settings`].
+    pub save_in: Rc<RefCell<Option<save_in::SaveIn>>>,
+    /// The settings the page was loaded with, which the Save In list needs
+    /// to reach the account (its directory and saved secrets).
+    pub loaded_secrets: Rc<RefCell<SecretSettings>>,
+    /// The named backend profiles, after the default backend's options.
+    ///
+    /// Hidden and empty as built: the list needs the application state, so
+    /// `SettingsDialog::connect_backend_profiles` fills and shows it. The
+    /// profile editor, which reuses this page, leaves it hidden.
+    pub profiles_group: adw::PreferencesGroup,
     /// Opens the portable file's passphrase change dialog.
     ///
     /// Left unwired here for the same reason as `transfer_button`: a successful
@@ -957,6 +1060,7 @@ fn passphrase_weakness_message(strength: rustconn_core::secret::PassphraseStreng
 
 /// Creates the secrets settings page using AdwPreferencesPage
 pub fn create_secrets_page() -> SecretsPageWidgets {
+    let keyring_target = Rc::new(RefCell::new(KeyringTarget::default()));
     let page = adw::PreferencesPage::builder()
         .title(i18n("Secrets"))
         .icon_name("dialog-password-symbolic")
@@ -1219,7 +1323,22 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
         let storage_combo = bitwarden_storage_combo.clone();
         let availability_label_unlock = availability_label.clone();
         let detection_result_unlock = detection_result.clone();
+        let target = keyring_target.clone();
+        let use_api_key = bitwarden_use_api_key_check.clone();
+        let client_id_entry = bitwarden_client_id_entry.clone();
+        let client_secret_entry = bitwarden_client_secret_entry.clone();
         bitwarden_unlock_button.connect_clicked(move |button| {
+            let bw_dir = target.borrow().bw_dir.clone();
+            let bw_dir_worker = bw_dir.clone();
+            let bw_scope_worker = target.borrow().scope.clone();
+            // With the API key on, an account that is not signed in yet is
+            // signed in with it first: `bw unlock` alone needs a signed-in
+            // account, so Unlock could never work without a terminal.
+            let api_sign_in = use_api_key.is_active().then(|| ApiSignIn {
+                server: target.borrow().bw_server.clone(),
+                scope: target.borrow().scope.clone(),
+                typed: non_empty_pair(&client_id_entry.text(), &client_secret_entry.text()),
+            });
             let password_text = password_entry.text();
             let save_to_keyring =
                 storage_combo_value(&storage_combo) == CredentialStorage::SystemKeyring;
@@ -1262,7 +1381,7 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
                     gtk4::gio::spawn_blocking(move || {
                         let password_owned = if from_keyring {
                             use secrecy::ExposeSecret;
-                            match get_bw_password_from_keyring() {
+                            match get_bw_password_from_keyring(bw_scope_worker.as_deref()) {
                                 Some(val) => {
                                     zeroize::Zeroizing::new(val.expose_secret().to_string())
                                 }
@@ -1271,6 +1390,11 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
                         } else {
                             password_owned
                         };
+                        if let Some(sign_in) = api_sign_in
+                            && let Err(e) = sign_in_with_api_key(bw_dir_worker.as_deref(), sign_in)
+                        {
+                            return (None, format!("{API_SIGN_IN_FAILED}{e}"), false);
+                        }
                         // One call, not a hand-rolled --raw/verbose ladder. Core's
                         // `unlock_vault_blocking` runs the same two strategies plus a
                         // stdin fallback for older CLIs, and adds the three things this
@@ -1279,14 +1403,18 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
                         // `.as_str()`, not `&password_owned`: `SecretString::from` is
                         // generic, and deref coercion does not apply through a generic
                         // bound, so a `Zeroizing<String>` has to be unwrapped.
-                        match rustconn_core::secret::unlock_vault_blocking(&SecretString::from(
-                            password_owned.as_str(),
-                        )) {
+                        match rustconn_core::secret::unlock_vault_blocking_in(
+                            bw_dir_worker.as_deref(),
+                            &SecretString::from(password_owned.as_str()),
+                        ) {
                             Ok(session) => {
                                 // A freshly typed password is remembered; one that
                                 // came from the keyring is already there.
                                 if save_to_keyring && !from_keyring {
-                                    save_bw_password_to_keyring(&password_owned);
+                                    save_bw_password_to_keyring(
+                                        bw_scope_worker.as_deref(),
+                                        &password_owned,
+                                    );
                                 }
                                 (Some(session), String::new(), false)
                             }
@@ -1314,7 +1442,7 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
                     // Already a `SecretString` from core, so it is stored as it
                     // arrived. It used to come back as a bare `String` that this
                     // line re-wrapped, which left the key in freed heap.
-                    set_session_key(session_key);
+                    rustconn_core::secret::set_session_key_in(bw_dir.as_deref(), session_key);
                     update_status_label(&status_label_async, &i18n("Unlocked"), "success");
                     // The Status row at the top reads the detection snapshot, not
                     // the Vault Status label, so it kept saying "Locked". Update the
@@ -1344,7 +1472,9 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
                         raw_stderr = %raw_stderr,
                         "Bitwarden GUI: unlock failed"
                     );
-                    let msg = if raw_stderr.contains("Invalid master password") {
+                    let msg = if raw_stderr.starts_with(API_SIGN_IN_FAILED) {
+                        i18n("Sign-in with the API key failed")
+                    } else if raw_stderr.contains("Invalid master password") {
                         i18n("Invalid password")
                     } else if raw_stderr.contains("not logged in") {
                         i18n("Not logged in")
@@ -1383,6 +1513,75 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
         ))
         .build();
     bitwarden_group.add(&bitwarden_persistent_cli_row);
+
+    // Where RustConn creates its entries in this account: the personal
+    // vault, or an organization collection the team shares.
+    let save_in_state: Rc<RefCell<Option<save_in::SaveIn>>> = Rc::default();
+    let loaded_secrets: Rc<RefCell<SecretSettings>> = Rc::default();
+    // Shown only to an account in an organization: a personal account has
+    // nowhere else to save. Known once the vault is unlocked (see below), or
+    // at once when a collection is already chosen.
+    let save_in_row = adw::ActionRow::builder()
+        .title(i18n("Save In"))
+        .subtitle(i18n("Personal vault"))
+        .visible(false)
+        .build();
+    let save_in_choose = Button::builder()
+        .label(i18n("Choose…"))
+        .valign(gtk4::Align::Center)
+        .build();
+    save_in_row.add_suffix(&save_in_choose);
+    {
+        let save_in_state = save_in_state.clone();
+        let save_in_row = save_in_row.clone();
+        let loaded_secrets = loaded_secrets.clone();
+        let keyring_target = keyring_target.clone();
+        save_in_choose.connect_clicked(move |button| {
+            // The account as loaded, with this page's session: the listing
+            // needs it signed in and unlocked (the Unlock button above).
+            let mut secrets = loaded_secrets.borrow().clone();
+            let target = keyring_target.borrow();
+            secrets.preferred_backend = SecretBackendType::Bitwarden;
+            secrets.bitwarden_data_dir.clone_from(&target.bw_dir);
+            secrets.keyring_scope.clone_from(&target.scope);
+            drop(target);
+            let save_in_state = save_in_state.clone();
+            let save_in_row = save_in_row.clone();
+            save_in::present_save_in_chooser(button, secrets, move |chosen| {
+                save_in_row.set_subtitle(&gtk4::glib::markup_escape_text(&chosen.label()));
+                *save_in_state.borrow_mut() = Some(chosen);
+            });
+        });
+    }
+    bitwarden_group.add(&save_in_row);
+    {
+        // Each time the page reports the vault unlocked, ask whether the
+        // account belongs to an organization.
+        let save_in_row = save_in_row.clone();
+        let loaded_secrets = loaded_secrets.clone();
+        let keyring_target = keyring_target.clone();
+        let unlocked = detection::BwVaultStatus::Unlocked.to_status_pair().0;
+        bitwarden_status_label.connect_label_notify(move |label| {
+            if label.label() != unlocked {
+                return;
+            }
+            let mut secrets = loaded_secrets.borrow().clone();
+            let target = keyring_target.borrow();
+            secrets.preferred_backend = SecretBackendType::Bitwarden;
+            secrets.bitwarden_data_dir.clone_from(&target.bw_dir);
+            secrets.keyring_scope.clone_from(&target.scope);
+            drop(target);
+            let save_in_row = save_in_row.clone();
+            crate::utils::spawn_blocking_with_callback(
+                move || crate::vault_ops::bitwarden_has_organizations(&secrets),
+                move |has| {
+                    if let Some(has) = has {
+                        save_in_row.set_visible(has || save_in_row.is_visible());
+                    }
+                },
+            );
+        });
+    }
 
     page.add(&bitwarden_group);
 
@@ -2591,7 +2790,10 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
     let pb_passphrase_entry_switch = passbolt_passphrase_entry.clone();
     let kdbx_password_entry_switch = kdbx_password_entry.clone();
     let keyring_gaps_switch = keyring_gaps.clone();
+    let target_switch = keyring_target.clone();
     secret_backend_dropdown.connect_selected_notify(move |dropdown| {
+        let target_now = target_switch.borrow().clone();
+        let target_scope = target_now.scope.clone();
         let selected = dropdown.selected();
         // The two file backends are told apart only by this line once the popup
         // has closed.
@@ -2662,19 +2864,26 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
                 // Bitwarden selected — trigger auto-unlock from keyring
                 let status_label = bw_status_label_switch.clone();
                 let gaps = keyring_gaps_switch.clone();
+                let bw_dir = target_now.bw_dir.clone();
+                let bw_dir_worker = bw_dir.clone();
+                let bw_scope_worker = target_now.scope.clone();
                 glib::spawn_future_local(async move {
                     let result = gtk4::gio::spawn_blocking(move || {
                         // No `ExposeSecret` here: the master password goes to core
                         // as a `SecretString` and is never unwrapped in the GUI.
                         let bw_cmd = rustconn_core::secret::get_bw_cmd();
-                        let password = get_bw_password_from_keyring();
+                        let password = get_bw_password_from_keyring(bw_scope_worker.as_deref());
                         let password = password?;
-                        let bw_status = check_bitwarden_status_sync(&bw_cmd);
+                        let bw_status =
+                            check_bitwarden_status_sync(&bw_cmd, bw_dir_worker.as_deref());
                         if !bw_status.should_try_unlock() {
                             let (text, css) = bw_status.to_status_pair();
                             return Some((text, css, None));
                         }
-                        match rustconn_core::secret::unlock_vault_blocking(&password) {
+                        match rustconn_core::secret::unlock_vault_blocking_in(
+                            bw_dir_worker.as_deref(),
+                            &password,
+                        ) {
                             Ok(session_key) => {
                                 let (text, css) = BwVaultStatus::Unlocked.to_status_pair();
                                 Some((text, css, Some(session_key)))
@@ -2702,7 +2911,7 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
                             // Stored as it arrived. It used to travel back as a
                             // bare `String` that this line re-wrapped, leaving the
                             // key in freed heap.
-                            set_session_key(key);
+                            rustconn_core::secret::set_session_key_in(bw_dir.as_deref(), key);
                         }
                         update_status_label(&status_label, &text, css);
                     }
@@ -2714,10 +2923,13 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
                 let status_label = op_status_label_switch.clone();
                 let gaps = keyring_gaps_switch.clone();
                 glib::spawn_future_local(async move {
-                    let token = gtk4::gio::spawn_blocking(get_op_token_from_keyring)
-                        .await
-                        .ok()
-                        .flatten();
+                    let token = gtk4::gio::spawn_blocking({
+                        let scope = target_scope.clone();
+                        move || get_op_token_from_keyring(scope.as_deref())
+                    })
+                    .await
+                    .ok()
+                    .flatten();
                     if let Some(token) = token {
                         use secrecy::ExposeSecret;
                         KeyringGaps::resolve(&gaps, |g| g.onepassword = false);
@@ -2735,10 +2947,13 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
                 let passphrase_entry = pb_passphrase_entry_switch.clone();
                 let gaps = keyring_gaps_switch.clone();
                 glib::spawn_future_local(async move {
-                    let passphrase = gtk4::gio::spawn_blocking(get_pb_passphrase_from_keyring)
-                        .await
-                        .ok()
-                        .flatten();
+                    let passphrase = gtk4::gio::spawn_blocking({
+                        let scope = target_scope.clone();
+                        move || get_pb_passphrase_from_keyring(scope.as_deref())
+                    })
+                    .await
+                    .ok()
+                    .flatten();
                     if let Some(passphrase) = passphrase {
                         use secrecy::ExposeSecret;
                         KeyringGaps::resolve(&gaps, |g| g.passbolt = false);
@@ -2751,10 +2966,13 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
                 let password_entry = kdbx_password_entry_switch.clone();
                 let gaps = keyring_gaps_switch.clone();
                 glib::spawn_future_local(async move {
-                    let password = gtk4::gio::spawn_blocking(get_kdbx_password_from_keyring)
-                        .await
-                        .ok()
-                        .flatten();
+                    let password = gtk4::gio::spawn_blocking({
+                        let scope = target_scope.clone();
+                        move || get_kdbx_password_from_keyring(scope.as_deref())
+                    })
+                    .await
+                    .ok()
+                    .flatten();
                     if let Some(password) = password {
                         use secrecy::ExposeSecret;
                         KeyringGaps::resolve(&gaps, |g| g.kdbx = false);
@@ -2995,6 +3213,7 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
         let kdbx_enabled_row_det = kdbx_enabled_row.clone();
         let kdbx_path_entry_det = kdbx_path_entry.clone();
         let portable_passphrase_det = portable_passphrase_entry.clone();
+        let keyring_target_det = keyring_target.clone();
 
         // Run detection on a real OS thread so the GTK main loop stays idle
         // and can render frames while detection runs in the background.
@@ -3103,6 +3322,45 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
                     } else {
                         update_status_label(&bw_status_label, &i18n("Not installed"), "error");
                     }
+                    // The probe above asked `bw`'s own directory: the default
+                    // account. A Bitwarden profile's page is about its own
+                    // account, so ask again in that one's directory.
+                    let profile_dir = keyring_target_det.borrow().bw_dir.clone();
+                    if det.bitwarden_installed
+                        && let Some(dir) = profile_dir
+                    {
+                        let bw_cmd = det.bitwarden_cmd.clone();
+                        let label = bw_status_label.clone();
+                        let result = detection_result_det.clone();
+                        let availability = availability_label_det.clone();
+                        let dropdown = dropdown.clone();
+                        let kdbx_enabled = kdbx_enabled_row_det.clone();
+                        let kdbx_path = kdbx_path_entry_det.clone();
+                        let passphrase = portable_passphrase_det.clone();
+                        glib::spawn_future_local(async move {
+                            let probed = gtk4::gio::spawn_blocking(move || {
+                                check_bitwarden_status_sync(&bw_cmd, Some(&dir)).to_status_pair()
+                            })
+                            .await;
+                            if let Ok((text, css)) = probed {
+                                update_status_label(&label, &text, css);
+                                if let Some(det) = result.borrow_mut().as_mut() {
+                                    det.bitwarden_status = Some((text, css));
+                                }
+                                let local = LocalBackendState {
+                                    kdbx_enabled: kdbx_enabled.is_active(),
+                                    kdbx_path: expand_user_path(kdbx_path.text().as_str()),
+                                    portable_passphrase_entered: !passphrase.text().is_empty(),
+                                };
+                                render_backend_readiness(
+                                    &availability,
+                                    result.borrow().as_ref(),
+                                    index_to_backend(dropdown.selected()),
+                                    &local,
+                                );
+                            }
+                        });
+                    }
 
                     // Update 1Password status
                     op_signin_btn.set_sensitive(det.onepassword_installed);
@@ -3157,11 +3415,21 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
         });
     }
 
+    // === Other Backends Group ===
+    // Shown once a backend other than the default exists; one row opens them.
+    let profiles_group = adw::PreferencesGroup::builder().visible(false).build();
+    page.add(&profiles_group);
+
     SecretsPageWidgets {
+        keyring_target,
         page,
         secret_backend_dropdown,
         enable_fallback,
         transfer_button,
+        save_in_row,
+        save_in: save_in_state,
+        loaded_secrets,
+        profiles_group,
         portable_change_passphrase_button,
         kdbx_path_entry,
         kdbx_password_entry,
@@ -3276,6 +3544,22 @@ fn render_backend_readiness(
 }
 
 pub fn load_secret_settings(widgets: &SecretsPageWidgets, settings: &SecretSettings) {
+    *widgets.keyring_target.borrow_mut() = KeyringTarget::of(settings);
+    *widgets.loaded_secrets.borrow_mut() = settings.clone();
+    *widgets.save_in.borrow_mut() = None;
+    widgets
+        .save_in_row
+        .set_subtitle(&gtk4::glib::markup_escape_text(
+            &save_in::SaveIn::of(settings).label(),
+        ));
+    // A collection already chosen keeps its row; otherwise the row waits for
+    // the unlocked vault to say the account has an organization.
+    widgets
+        .save_in_row
+        .set_visible(settings.bitwarden_organization_id.is_some());
+    // A vault reported unlocked before these settings were loaded is asked
+    // again, now about this account.
+    widgets.bitwarden_status_label.notify("label");
     let backend_index = backend_to_index(settings.preferred_backend);
     // `set_selected` emits `selected-notify`, so the handler in
     // `create_secrets_page` puts the backend's explanation in the row's subtitle
@@ -3564,6 +3848,9 @@ fn load_bitwarden_credentials_from_keyring(
         return;
     }
     let status_label = widgets.bitwarden_status_label.clone();
+    let bw_dir = settings.bitwarden_data_dir.clone();
+    let bw_dir_worker = bw_dir.clone();
+    let bw_scope_worker = settings.keyring_scope.clone();
     let gaps = widgets.keyring_gaps.clone();
     tracing::debug!("Scheduling Bitwarden auto-unlock from keyring (async)");
     glib::spawn_future_local({
@@ -3574,7 +3861,7 @@ fn load_bitwarden_credentials_from_keyring(
                 // No `ExposeSecret` here: the master password goes to core as a
                 // `SecretString` and is never unwrapped in the GUI.
                 let bw_cmd = rustconn_core::secret::get_bw_cmd();
-                let password = get_bw_password_from_keyring();
+                let password = get_bw_password_from_keyring(bw_scope_worker.as_deref());
                 let password = if let Some(p) = password {
                     p
                 } else {
@@ -3585,7 +3872,7 @@ fn load_bitwarden_credentials_from_keyring(
                     bw_cmd = %bw_cmd,
                     "Got keyring password, checking vault status"
                 );
-                let bw_status = check_bitwarden_status_sync(&bw_cmd);
+                let bw_status = check_bitwarden_status_sync(&bw_cmd, bw_dir_worker.as_deref());
                 if !bw_status.should_try_unlock() {
                     tracing::debug!(
                         ?bw_status,
@@ -3598,7 +3885,10 @@ fn load_bitwarden_credentials_from_keyring(
                     ?bw_status,
                     "Bitwarden auto-unlock: attempting an unlock with the keyring password"
                 );
-                match rustconn_core::secret::unlock_vault_blocking(&password) {
+                match rustconn_core::secret::unlock_vault_blocking_in(
+                    bw_dir_worker.as_deref(),
+                    &password,
+                ) {
                     Ok(session_key) => {
                         let (text, css) = BwVaultStatus::Unlocked.to_status_pair();
                         Some((text, css, Some(session_key)))
@@ -3627,7 +3917,7 @@ fn load_bitwarden_credentials_from_keyring(
                 KeyringGaps::resolve(&gaps, |g| g.bitwarden = false);
                 if let Some(key) = session_key {
                     // Stored as it arrived; no bare `String` round trip.
-                    set_session_key(key);
+                    rustconn_core::secret::set_session_key_in(bw_dir.as_deref(), key);
                     tracing::info!("Bitwarden auto-unlocked from keyring");
                 }
                 update_status_label(&status_label, &text, css);
@@ -3641,6 +3931,7 @@ fn load_onepassword_credentials_from_keyring(
     widgets: &SecretsPageWidgets,
     settings: &SecretSettings,
 ) {
+    let target_scope = settings.keyring_scope.clone();
     if !settings.onepassword_save_to_keyring {
         return;
     }
@@ -3650,10 +3941,13 @@ fn load_onepassword_credentials_from_keyring(
     tracing::debug!("Scheduling 1Password token auto-load from keyring (async)");
     glib::spawn_future_local(async move {
         let t_op = std::time::Instant::now();
-        let token = gtk4::gio::spawn_blocking(get_op_token_from_keyring)
-            .await
-            .ok()
-            .flatten();
+        let token = gtk4::gio::spawn_blocking({
+            let scope = target_scope.clone();
+            move || get_op_token_from_keyring(scope.as_deref())
+        })
+        .await
+        .ok()
+        .flatten();
         tracing::debug!(
             elapsed_ms = t_op.elapsed().as_millis(),
             "load_secret_settings — 1Password keyring COMPLETED"
@@ -3674,6 +3968,7 @@ fn load_onepassword_credentials_from_keyring(
 
 /// Loads Passbolt passphrase from keyring.
 fn load_passbolt_credentials_from_keyring(widgets: &SecretsPageWidgets, settings: &SecretSettings) {
+    let target_scope = settings.keyring_scope.clone();
     if !settings.passbolt_save_to_keyring {
         return;
     }
@@ -3682,10 +3977,13 @@ fn load_passbolt_credentials_from_keyring(widgets: &SecretsPageWidgets, settings
     tracing::debug!("Scheduling Passbolt passphrase auto-load (async)");
     glib::spawn_future_local(async move {
         let t_pb = std::time::Instant::now();
-        let passphrase = gtk4::gio::spawn_blocking(get_pb_passphrase_from_keyring)
-            .await
-            .ok()
-            .flatten();
+        let passphrase = gtk4::gio::spawn_blocking({
+            let scope = target_scope.clone();
+            move || get_pb_passphrase_from_keyring(scope.as_deref())
+        })
+        .await
+        .ok()
+        .flatten();
         tracing::debug!(
             elapsed_ms = t_pb.elapsed().as_millis(),
             "load_secret_settings — Passbolt keyring COMPLETED"
@@ -3708,6 +4006,7 @@ fn load_passbolt_credentials_from_keyring(widgets: &SecretsPageWidgets, settings
 /// Fills the confirmation entry too, so a passphrase the user never retyped is
 /// not reported back to them as a mismatch.
 fn load_portable_credentials_from_keyring(widgets: &SecretsPageWidgets, settings: &SecretSettings) {
+    let target_scope = settings.keyring_scope.clone();
     if !settings.portable_save_to_keyring {
         return;
     }
@@ -3716,10 +4015,13 @@ fn load_portable_credentials_from_keyring(widgets: &SecretsPageWidgets, settings
     let gaps = widgets.keyring_gaps.clone();
     tracing::debug!("Scheduling portable passphrase auto-load (async)");
     glib::spawn_future_local(async move {
-        let passphrase = gtk4::gio::spawn_blocking(get_portable_passphrase_from_keyring)
-            .await
-            .ok()
-            .flatten();
+        let passphrase = gtk4::gio::spawn_blocking({
+            let scope = target_scope.clone();
+            move || get_portable_passphrase_from_keyring(scope.as_deref())
+        })
+        .await
+        .ok()
+        .flatten();
 
         if let Some(passphrase) = passphrase {
             use secrecy::ExposeSecret;
@@ -3735,6 +4037,7 @@ fn load_portable_credentials_from_keyring(widgets: &SecretsPageWidgets, settings
 
 /// Loads KeePassXC password from keyring.
 fn load_kdbx_credentials_from_keyring(widgets: &SecretsPageWidgets, settings: &SecretSettings) {
+    let target_scope = settings.keyring_scope.clone();
     if !settings.kdbx_save_to_keyring {
         return;
     }
@@ -3743,10 +4046,13 @@ fn load_kdbx_credentials_from_keyring(widgets: &SecretsPageWidgets, settings: &S
     tracing::debug!("Scheduling KDBX password auto-load (async)");
     glib::spawn_future_local(async move {
         let t_kdbx = std::time::Instant::now();
-        let password = gtk4::gio::spawn_blocking(get_kdbx_password_from_keyring)
-            .await
-            .ok()
-            .flatten();
+        let password = gtk4::gio::spawn_blocking({
+            let scope = target_scope.clone();
+            move || get_kdbx_password_from_keyring(scope.as_deref())
+        })
+        .await
+        .ok()
+        .flatten();
         tracing::debug!(
             elapsed_ms = t_kdbx.elapsed().as_millis(),
             "load_secret_settings — KDBX keyring COMPLETED"
@@ -4159,7 +4465,28 @@ pub fn collect_secret_settings(
     // collected settings.
     let kdbx_storage = storage_combo_value(&widgets.kdbx_storage_combo);
 
+    // Fields this page does not show: the backend profiles and the Bitwarden
+    // account fields. Carried over, so saving the page never drops them.
+    let (bitwarden_data_dir, bitwarden_server_url, default_profile_name, backend_profiles) = {
+        let base = &settings.borrow().secrets;
+        (
+            base.bitwarden_data_dir.clone(),
+            base.bitwarden_server_url.clone(),
+            base.default_profile_name.clone(),
+            base.backend_profiles.clone(),
+        )
+    };
+    let keyring_scope = settings.borrow().secrets.keyring_scope.clone();
     let mut collected = SecretSettings {
+        // Kept as saved unless "Save In" picked another location below.
+        bitwarden_collection_id: settings.borrow().secrets.bitwarden_collection_id.clone(),
+        bitwarden_organization_id: settings.borrow().secrets.bitwarden_organization_id.clone(),
+        bitwarden_save_location: settings.borrow().secrets.bitwarden_save_location.clone(),
+        keyring_scope,
+        bitwarden_data_dir,
+        bitwarden_server_url,
+        default_profile_name,
+        backend_profiles,
         preferred_backend,
         enable_fallback: widgets.enable_fallback.is_active(),
         kdbx_path,
@@ -4243,6 +4570,10 @@ pub fn collect_secret_settings(
         "collect_secret_settings: collected secret toggles"
     );
 
+    if let Some(chosen) = widgets.save_in.borrow().as_ref() {
+        chosen.apply(&mut collected);
+    }
+
     collected
 }
 
@@ -4269,19 +4600,62 @@ pub fn save_pending_keyring_credentials(
     previous: &SecretSettings,
     current: &SecretSettings,
 ) -> KeyringSaveOutcome {
+    let mut outcome = save_pending_for_backend(previous, current);
+    // Each backend profile the same way, against its own previous settings: a
+    // new profile has none, so whatever it keeps in the keyring is written.
+    for profile in &current.backend_profiles {
+        let before = previous
+            .backend_profiles
+            .iter()
+            .find(|p| p.id == profile.id)
+            .map_or_else(SecretSettings::default, |p| p.settings.clone());
+        let one = save_pending_for_backend(&before, &profile.settings);
+        outcome.write_failures += one.write_failures;
+        outcome.revoke_failures += one.revoke_failures;
+    }
+    // A removed profile leaves nothing behind in the keyring: compared with
+    // settings that keep nothing there, all its entries are revoked.
+    for gone in previous
+        .backend_profiles
+        .iter()
+        .filter(|p| !current.backend_profiles.iter().any(|c| c.id == p.id))
+    {
+        let nothing = SecretSettings {
+            keyring_scope: gone.settings.keyring_scope.clone(),
+            bitwarden_data_dir: gone.settings.bitwarden_data_dir.clone(),
+            kdbx_save_to_keyring: false,
+            bitwarden_save_to_keyring: false,
+            onepassword_save_to_keyring: false,
+            passbolt_save_to_keyring: false,
+            portable_save_to_keyring: false,
+            ..SecretSettings::default()
+        };
+        outcome.revoke_failures += revoke_stale_keyring_credentials(&gone.settings, &nothing);
+    }
+    outcome
+}
+
+/// [`save_pending_keyring_credentials`] for one backend: the default, or one
+/// profile, each under its own keyring scope.
+fn save_pending_for_backend(
+    previous: &SecretSettings,
+    current: &SecretSettings,
+) -> KeyringSaveOutcome {
     use secrecy::ExposeSecret;
     let mut outcome = KeyringSaveOutcome::default();
+    let scope = current.keyring_scope.as_deref();
+    let bw_scope = current.keyring_scope.as_deref();
 
     if current.kdbx_save_to_keyring
         && current.kdbx_use_password
         && let Some(ref pw) = current.kdbx_password
-        && !save_kdbx_password_to_keyring(pw.expose_secret())
+        && !save_kdbx_password_to_keyring(scope, pw.expose_secret())
     {
         outcome.write_failures += 1;
     }
     if current.bitwarden_save_to_keyring
         && let Some(ref pw) = current.bitwarden_password
-        && !save_bw_password_to_keyring(pw.expose_secret())
+        && !save_bw_password_to_keyring(bw_scope, pw.expose_secret())
     {
         outcome.write_failures += 1;
     }
@@ -4294,25 +4668,25 @@ pub fn save_pending_keyring_credentials(
             current.bitwarden_client_id.as_ref(),
             current.bitwarden_client_secret.as_ref(),
         )
-        && !save_bw_api_credentials_to_keyring(id, secret)
+        && !save_bw_api_credentials_to_keyring(bw_scope, id, secret)
     {
         outcome.write_failures += 1;
     }
     if current.onepassword_save_to_keyring
         && let Some(ref token) = current.onepassword_service_account_token
-        && !save_op_token_to_keyring(token.expose_secret())
+        && !save_op_token_to_keyring(scope, token.expose_secret())
     {
         outcome.write_failures += 1;
     }
     if current.passbolt_save_to_keyring
         && let Some(ref pp) = current.passbolt_passphrase
-        && !save_pb_passphrase_to_keyring(pp.expose_secret())
+        && !save_pb_passphrase_to_keyring(scope, pp.expose_secret())
     {
         outcome.write_failures += 1;
     }
     if current.portable_save_to_keyring
         && let Some(ref pp) = current.portable_passphrase
-        && !save_portable_passphrase_to_keyring(pp.expose_secret())
+        && !save_portable_passphrase_to_keyring(scope, pp.expose_secret())
     {
         outcome.write_failures += 1;
     }
@@ -4334,22 +4708,24 @@ fn revoke_stale_keyring_credentials(previous: &SecretSettings, current: &SecretS
     }
 
     let mut failures = 0u32;
-    if revocations.kdbx_password && !delete_kdbx_password_from_keyring() {
+    let scope = previous.keyring_scope.as_deref();
+    let bw_scope = previous.keyring_scope.as_deref();
+    if revocations.kdbx_password && !delete_kdbx_password_from_keyring(scope) {
         failures += 1;
     }
-    if revocations.bitwarden_password && !delete_bw_password_from_keyring() {
+    if revocations.bitwarden_password && !delete_bw_password_from_keyring(bw_scope) {
         failures += 1;
     }
-    if revocations.bitwarden_api_credentials && !delete_bw_api_credentials_from_keyring() {
+    if revocations.bitwarden_api_credentials && !delete_bw_api_credentials_from_keyring(bw_scope) {
         failures += 1;
     }
-    if revocations.onepassword_token && !delete_op_token_from_keyring() {
+    if revocations.onepassword_token && !delete_op_token_from_keyring(scope) {
         failures += 1;
     }
-    if revocations.passbolt_passphrase && !delete_pb_passphrase_from_keyring() {
+    if revocations.passbolt_passphrase && !delete_pb_passphrase_from_keyring(scope) {
         failures += 1;
     }
-    if revocations.portable_passphrase && !delete_portable_passphrase_from_keyring() {
+    if revocations.portable_passphrase && !delete_portable_passphrase_from_keyring(scope) {
         failures += 1;
     }
     failures
