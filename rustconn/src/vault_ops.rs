@@ -743,7 +743,7 @@ pub fn save_password_to_vault(
     use secrecy::ExposeSecret;
     // A connection reading an entry the user chose never writes: that entry is
     // the user's, and RustConn's own would never be read.
-    if conn.is_some_and(|c| c.vault_entry.is_some()) {
+    if conn.is_some_and(|c| c.chosen_vault_entry().is_some()) {
         tracing::debug!("Not saving: the connection reads a vault entry the user chose");
         return;
     }
@@ -1174,7 +1174,7 @@ fn edit_moves_own_password(
     old_conn: &rustconn_core::models::Connection,
     new_conn: &rustconn_core::models::Connection,
 ) -> bool {
-    old_conn.vault_entry.is_none() && new_conn.vault_entry.is_none()
+    old_conn.chosen_vault_entry().is_none() && new_conn.chosen_vault_entry().is_none()
 }
 
 /// Migrates a connection's vault credential after an edit that changed its
@@ -1470,7 +1470,7 @@ pub fn group_password_move(
         .iter()
         .filter(|c| c.password_source == PasswordSource::Vault && in_group(c))
         // A chosen vault entry is the user's own: there is nothing to move.
-        .filter(|c| c.vault_entry.is_none())
+        .filter(|c| c.chosen_vault_entry().is_none())
         .filter(|c| {
             resolve_secret_backend(c, groups) == to
                 && resolve_secret_backend(c, &plan.from_groups) == from

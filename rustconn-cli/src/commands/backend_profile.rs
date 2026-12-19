@@ -77,7 +77,7 @@ pub(crate) fn profile_secrets<'a>(
 pub(crate) fn refuse_vault_entry(
     connection: &rustconn_core::models::Connection,
 ) -> Result<(), CliError> {
-    match &connection.vault_entry {
+    match connection.chosen_vault_entry() {
         None => Ok(()),
         Some(entry) => Err(CliError::Secret(format!(
             "'{}' reads its password from the vault entry '{}' chosen in RustConn, \

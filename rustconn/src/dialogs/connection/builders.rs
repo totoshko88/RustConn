@@ -724,10 +724,11 @@ impl ConnectionDialogData<'_> {
             } else {
                 (None, false)
             };
-        conn.vault_entry = if self.password_source_dropdown.selected() == 1 {
-            self.vault_entry_row.get()
+        (conn.vault_entry, conn.vault_entry_off) = if self.password_source_dropdown.selected() == 1
+        {
+            self.vault_entry_row.choice()
         } else {
-            None
+            (None, false)
         };
 
         // Network mode — Inherit(0) / Direct(1). Set for every protocol, not

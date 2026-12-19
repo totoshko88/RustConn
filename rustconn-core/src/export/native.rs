@@ -87,6 +87,7 @@ fn device_local_cleared(mut connection: Connection) -> Connection {
     connection.secret_backend = None;
     connection.secret_backend_off = false;
     connection.vault_entry = None;
+    connection.vault_entry_off = false;
     connection
 }
 

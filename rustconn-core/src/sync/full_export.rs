@@ -206,6 +206,7 @@ fn strip_local_only_connection_fields(connections: Vec<Connection>) -> Vec<Conne
             c.secret_backend_off = false;
             // An entry of that profile's account, so it goes with it.
             c.vault_entry = None;
+            c.vault_entry_off = false;
             // Web: zoom level is device-local (a 13" laptop and a 32" monitor
             // need different zoom). Reset to default so per-device preferences
             // do not propagate between machines.

@@ -590,6 +590,12 @@ pub struct Connection {
     /// belongs to the user. Bitwarden only for now.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vault_entry: Option<VaultEntryRef>,
+    /// The "Use an Existing Vault Entry" switch is off: `vault_entry` is kept
+    /// for when it is turned on again, but the password is RustConn's own
+    /// entry, as if none were chosen. Read through
+    /// [`Connection::chosen_vault_entry`].
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub vault_entry_off: bool,
     /// Where this connection takes its bastion / proxy configuration from.
     ///
     /// `Inherit` (the default) walks the group chain and then the global
@@ -724,6 +730,13 @@ pub struct Connection {
 }
 
 impl Connection {
+    /// The vault entry the password is read from: `vault_entry`, unless its
+    /// switch is off, in which case the password is RustConn's own entry.
+    #[must_use]
+    pub fn chosen_vault_entry(&self) -> Option<&VaultEntryRef> {
+        self.vault_entry.as_ref().filter(|_| !self.vault_entry_off)
+    }
+
     /// Whether the user should be told that no stored password was found.
     ///
     /// Answers a presentation question, not an authentication one: nothing reads
@@ -812,6 +825,7 @@ impl Connection {
         let now = Utc::now();
         Self {
             vault_entry: None,
+            vault_entry_off: false,
             id: Uuid::new_v4(),
             name,
             description: None,

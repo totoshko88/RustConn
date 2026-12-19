@@ -1752,7 +1752,7 @@ impl AppState {
             // An entry the user chose in the vault is read directly, and only
             // it: the keys below are RustConn's own entry, which such a
             // connection does not use.
-            if let Some(entry) = connection.vault_entry.as_ref()
+            if let Some(entry) = connection.chosen_vault_entry()
                 && crate::vault_ops::lists_vault_entries(&secret_settings)
             {
                 return Ok(
