@@ -334,6 +334,10 @@ thread_local! {
 }
 
 /// MIME types of the "Copy as HTML" clipboard offer, richest first.
+/// The largest selection, in bytes of text, whose HTML is kept after VTE clears
+/// the selection. Bigger selections need the selection to still be live.
+const HTML_FALLBACK_MAX_BYTES: usize = 32 * 1024;
+
 const HTML_CLIPBOARD_MIME: &str = "text/html";
 const PLAIN_CLIPBOARD_MIME: &str = "text/plain;charset=utf-8";
 
@@ -416,11 +420,22 @@ pub(crate) fn setup_context_menu(
             *sel.borrow_mut() = term_sel
                 .text_selected(vte4::Format::Text)
                 .map(|s| s.to_string());
-            // shortcut: the HTML is rendered at every selection change, like
-            // the text; render it lazily if very large selections feel slow.
-            *sel_html.borrow_mut() = term_sel
-                .text_selected(vte4::Format::Html)
-                .map(|s| s.to_string());
+            // Copy as HTML renders the HTML itself while the selection is
+            // live. Only a small selection is also kept as HTML, for the case
+            // VTE clears it before the menu item is chosen; the HTML of a
+            // large one (ten times the text) is never rendered here, and a
+            // drag does not pay for it at every step.
+            let small = sel
+                .borrow()
+                .as_deref()
+                .is_some_and(|text| text.len() <= HTML_FALLBACK_MAX_BYTES);
+            *sel_html.borrow_mut() = if small {
+                term_sel
+                    .text_selected(vte4::Format::Html)
+                    .map(|s| s.to_string())
+            } else {
+                None
+            };
         }
         // When selection is cleared we intentionally keep the cached
         // value so the Copy action can still use it.
@@ -507,7 +522,7 @@ pub(crate) fn setup_context_menu(
         } else {
             None
         }
-        .or_else(|| last_html.borrow().clone());
+        .or_else(|| last_html.borrow_mut().take());
         let text = if live {
             term_html
                 .text_selected(vte4::Format::Text)
