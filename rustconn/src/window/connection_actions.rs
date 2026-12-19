@@ -42,6 +42,28 @@ impl MainWindow {
         });
         window.add_action(&new_conn_advanced_action);
 
+        // New connection from a vault entry: the full dialog, filled in from
+        // the entry the user picks (in the selected group, if one is).
+        let new_conn_vault_action = gio::SimpleAction::new("new-connection-from-vault", None);
+        let window_weak = window.downgrade();
+        let state_clone = state.clone();
+        let sidebar_clone = sidebar.clone();
+        new_conn_vault_action.connect_activate(move |_, _| {
+            if let Some(win) = window_weak.upgrade() {
+                let group_id = sidebar_clone
+                    .get_selected_item()
+                    .and_then(|item| uuid::Uuid::parse_str(&item.id()).ok())
+                    .filter(|id| state_clone.borrow().get_group(*id).is_some());
+                connection_dialogs::show_new_connection_from_vault_entry(
+                    win.upcast_ref(),
+                    state_clone.clone(),
+                    sidebar_clone.clone(),
+                    group_id,
+                );
+            }
+        });
+        window.add_action(&new_conn_vault_action);
+
         // New connection in group action (pre-selects the currently selected group)
         let new_conn_in_group_action = gio::SimpleAction::new("new-connection-in-group", None);
         let window_weak = window.downgrade();
@@ -642,6 +664,7 @@ impl MainWindow {
                                 None,
                                 None,
                                 Some(refresh),
+                                false,
                             );
                         }
                     });

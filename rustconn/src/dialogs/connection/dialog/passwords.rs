@@ -113,8 +113,8 @@ impl ConnectionDialog {
         })
     }
 
-    /// "Import from Vault…": the user picks an entry of the vault the
-    /// connection would read its password from, and the dialog takes its
+    /// "New Connection from Vault Entry…": the user picks an entry of the
+    /// vault the connection would read its password from, and the dialog takes its
     /// title, host, port, protocol and username, and links the password to
     /// the entry. Everything stays editable before the connection is saved.
     fn wire_vault_import(
@@ -123,31 +123,6 @@ impl ConnectionDialog {
         secret_settings: &rustconn_core::config::SecretSettings,
     ) {
         let effective = self.effective_secret_settings(groups, secret_settings);
-        let update: Rc<dyn Fn()> = {
-            let button = self.import_button.clone();
-            let editing_id = self.editing_id.clone();
-            let effective = effective.clone();
-            Rc::new(move || {
-                button.set_visible(
-                    editing_id.borrow().is_none()
-                        && crate::vault_ops::lists_vault_entries(&effective()),
-                );
-            })
-        };
-        update();
-        {
-            let update = update.clone();
-            self.group_dropdown
-                .connect_selected_notify(move |_| update());
-        }
-        {
-            let update = update.clone();
-            adw::prelude::ComboRowExt::connect_selected_notify(
-                &self.secret_backend_picker.row,
-                move |_| update(),
-            );
-        }
-
         let fields = ImportFields {
             name: self.name_entry.clone(),
             host: self.host_entry.clone(),
@@ -158,10 +133,19 @@ impl ConnectionDialog {
             entry_row: self.vault_entry_row.clone(),
         };
         let window = self.dialog.clone();
-        self.import_button.connect_clicked(move |button| {
+        let open: Rc<dyn Fn()> = Rc::new(move || {
             let fields = fields.clone();
             let settings = effective();
-            let button = button.clone();
+            if !crate::vault_ops::lists_vault_entries(&settings) {
+                crate::alert::show_alert(
+                    &window,
+                    &i18n("No Vault Entries to Choose From"),
+                    &i18n(
+                        "The password backend this connection would use does not list its entries. Choose a group or a backend that does (Bitwarden, 1Password, Passbolt, Proton Pass, pass or a KeePass database), then try again.",
+                    ),
+                );
+                return;
+            }
             crate::dialogs::vault_entry::present_chooser(
                 &window,
                 settings.clone(),
@@ -169,8 +153,6 @@ impl ConnectionDialog {
                     let fields = fields.clone();
                     let settings = settings.clone();
                     let picked = picked.clone();
-                    let button = button.clone();
-                    button.set_sensitive(false);
                     gtk4::glib::spawn_future_local(async move {
                         // The listing may leave the username and URL out (Proton
                         // Pass, `pass`, KeePass): read them for this one entry.
@@ -184,7 +166,6 @@ impl ConnectionDialog {
                             tracing::warn!(error = %e, "Could not read the vault entry's details");
                             picked.details()
                         });
-                        button.set_sensitive(true);
                         fields.apply(
                             &picked,
                             &rustconn_core::secret::ConnectionHint::new(&picked, &details),
@@ -194,6 +175,17 @@ impl ConnectionDialog {
                 },
             );
         });
+        *self.vault_import.borrow_mut() = Some(open);
+    }
+
+    /// Opens the vault entry chooser that fills this new connection in, for
+    /// "New Connection from Vault Entry…". Does nothing for a connection
+    /// being edited.
+    pub fn start_vault_import(&self) {
+        let open = self.vault_import.borrow().clone();
+        if let Some(open) = open {
+            open();
+        }
     }
 
     /// The "Use an Existing Vault Entry" switch: shown with the password row
@@ -1326,7 +1318,7 @@ mod load_cache_tests {
     }
 }
 
-/// The fields "Import from Vault…" fills in.
+/// The fields "New Connection from Vault Entry…" fills in.
 #[derive(Clone)]
 struct ImportFields {
     name: gtk4::Entry,

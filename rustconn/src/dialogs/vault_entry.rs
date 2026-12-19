@@ -454,6 +454,9 @@ pub fn present_chooser(
         .placeholder_text(i18n("Search by name, user or host"))
         .hexpand(true)
         .build();
+    search.update_property(&[gtk4::accessible::Property::Label(&i18n(
+        "Search by name, user or host",
+    ))]);
     header.set_title_widget(Some(&search));
 
     let list = gtk4::ListBox::builder()
