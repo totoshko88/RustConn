@@ -1,0 +1,17 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Translation Sync (same turn)",
+      "description": "Pilot (2026-12-19): the PostToolUse twin of translation-sync. After an agent write to a GUI source with i18n() calls, runs the same POTFILES.in and \\u{...} escape checks and returns a finding as hookSpecificOutput.additionalContext, which Kiro IDE 1.7.25+ delivers beside the tool result, so the agent fixes it in the same turn instead of one turn later through the session report. The PostFileSave hook stays for edits the user saves in the editor. Silent when clean; command-only, zero credits; fails open. Logic: bin/translation-sync.sh.",
+      "trigger": "PostToolUse",
+      "matcher": "^(fs_write|fs_append|str_replace|code|smart_relocate|semantic_rename|mcp_kirograph_kirograph_(str_replace|multi_str_replace|insert_at|ast_grep_rewrite)|@kirograph/kirograph_(str_replace|multi_str_replace|insert_at|ast_grep_rewrite))$",
+      "action": {
+        "type": "command",
+        "command": ".kiro/hooks/bin/translation-sync.sh"
+      },
+      "timeout": 30,
+      "enabled": true
+    }
+  ]
+}

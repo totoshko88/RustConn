@@ -3,11 +3,11 @@
   "hooks": [
     {
       "name": "Post-Task Diagnostics",
-      "description": "After a spec task completes, runs getDiagnostics on the .rs files the task changed. Terminal-free (no cargo), so it is safe under the shared bash session and cannot collide with a running build. Catches compile/type errors per task instead of waiting for the end-of-session agentStop check. Does NOT run fmt/clippy/tests — those stay gated to rust-quality-check.",
+      "description": "After a spec task completes, runs getDiagnostics on the .rs files this session wrote, read from the edit journal (target/.kiro-session-edits). Terminal-free (no cargo, no git diff), so it cannot collide with a running build and does not credit other sessions' edits to the task. Says nothing where getDiagnostics does not exist (CLI V3 also fires PostTaskExec, and editor diagnostics are IDE-only). Does NOT run fmt/clippy/tests — those stay gated to rust-quality-check.",
       "trigger": "PostTaskExec",
       "action": {
         "type": "agent",
-        "prompt": "A spec task just completed. Verify it left no compile errors, WITHOUT touching the terminal beyond a single git diff.\n\n1. Run `git diff --name-only HEAD -- '*.rs'` to list changed Rust files (ignore the spurious shared-terminal `Exit Code -1` artifact — read the listed paths).\n\n2. If no `.rs` files changed → say nothing, stop.\n\n3. Run `getDiagnostics` on the changed `.rs` files (max 10). Do NOT run `cargo build`, `cargo clippy`, or `cargo test` — getDiagnostics is sufficient and terminal-free.\n\n4. Report ONLY if errors are found (file + message). If all clean → say nothing.\n\nRationale: cargo runs are centralized through the rust-quality-check sub-agent to avoid shared-terminal collisions; this hook is the cheap per-task safety net."
+        "prompt": "A spec task just completed. Verify it left no compile errors, WITHOUT using the terminal.\n\n1. If the `getDiagnostics` tool is not available in this session, say nothing and stop.\n\n2. Read `target/.kiro-session-edits` (the edit journal: one repo-relative path per line, the files this session wrote) and keep the paths ending in `.rs`. Do NOT use `git diff` or `git status`: in a checkout shared with the IDE and other sessions they list files this task never touched.\n\n3. If the journal is missing, empty, or holds no `.rs` paths → say nothing, stop.\n\n4. Run `getDiagnostics` on those `.rs` files (max 10). Do NOT run `cargo build`, `cargo clippy`, or `cargo test`.\n\n5. Report ONLY if errors are found (file + message). If all clean → say nothing.\n\nRationale: cargo runs are centralized through the rust-quality-check sub-agent to avoid shared-terminal collisions; this hook is the cheap per-task safety net."
       },
       "enabled": true
     }

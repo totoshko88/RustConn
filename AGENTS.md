@@ -58,9 +58,9 @@ bash po/update-pot.sh                             # after adding i18n strings
 ```
 
 A repeat `cargo clippy` with nothing changed prints `Finished … in 0.2s` and
-checks nothing — force a real re-check before claiming a pass. Never pipe cargo
-output, never run two cargo at once, never wait with `sleep`. The toolchain is
-pinned in `rust-toolchain.toml`; MSRV is `rust-version` in `Cargo.toml`.
+checks nothing — force a real re-check before claiming a pass. How to run cargo
+and the shell (PATH prefix, logs, detached runs, one cargo at a time) is
+`.kiro/steering/shell-environment.md`. The toolchain is pinned in `rust-toolchain.toml`; MSRV is `rust-version` in `Cargo.toml`.
 
 ## Crate boundaries — the rule most often broken
 

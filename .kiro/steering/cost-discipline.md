@@ -18,8 +18,8 @@ and how many tokens the run has to chew. Everything below follows from that.
 
 **Cheap where a machine checks the answer. Expensive where nothing does.**
 
-Not "cheap where the task looks simple". `rust-quality-check` runs three fixed
-cargo commands and reports pass/fail — if it claims a pass it did not earn, the
+Not "cheap where the task looks simple". `rust-quality-check` runs
+`scripts/verify.sh` and reports pass/fail per gate — if it claims a pass it did not earn, the
 next clippy run contradicts it, so a wrong answer costs one re-run.
 `unsafe-reviewer` decides whether a `// SAFETY:` comment is verifiable or merely
 decorative; nobody repeats that judgement, so a wrong "✅" is undefined behaviour
@@ -228,7 +228,12 @@ actually the agent's.
 
 **Free delivery via the report channel.** A command hook's stdout is forwarded
 only on `SessionStart`, `UserPromptSubmit` and `PreToolUse` — on `Stop` and
-`PostFileSave` it is discarded. So a `Stop` or `PostFileSave` hook computes for
+`PostFileSave` it is discarded. `PostToolUse` is the exception since IDE 1.7.25:
+a JSON `{"decision":"block","reason":…}` or `hookSpecificOutput.additionalContext`
+reaches the agent beside the tool result, in the same turn
+([hook types](https://kiro.dev/docs/hooks/types/)). `translation-sync-post-tool`
+pilots that for agent writes (`hooks-map.md`); the rest of this paragraph is
+still how every other producer delivers. So a `Stop` or `PostFileSave` hook computes for
 free and appends a paragraph to `target/.kiro-session-report`; the
 `UserPromptSubmit` flush hook prints it on the next turn, which was going to
 happen anyway. One turn late, zero credits. Producers append, flush is the sole

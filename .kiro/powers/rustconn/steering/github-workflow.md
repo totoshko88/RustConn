@@ -1,17 +1,22 @@
 # GitHub Workflow — RustConn
 
-Working with GitHub via the MCP server.
+Working with GitHub through the `gh` CLI (installed and authenticated; see
+`.kiro/steering/shell-environment.md`). The power used to start the archived
+`@modelcontextprotocol/server-github`; it was removed on 2026-12-19 because it gets
+no security updates and held a `GITHUB_TOKEN`, while `gh` covers every call below.
+
+Multiline text never goes inline: write the body to a file under `target/`, pass
+`--body-file`, then delete the file.
 
 ## PR Workflow
 
 ### Creating a PR
 
-```
-Use GitHub MCP: create_pull_request
-- base: main
-- head: <current branch>
-- title: short description (up to 70 characters)
-- body: structured description (see template below)
+An agent never pushes (`AGENTS.md`), so a PR is opened only for a branch the
+maintainer has already pushed, and only when he asks:
+
+```bash
+gh pr create --base main --head <branch> --title "<up to 70 characters>" --body-file target/pr-body.md
 ```
 
 ### PR Template
@@ -48,45 +53,49 @@ Use GitHub MCP: create_pull_request
 
 ## Issue Workflow
 
+Creating an issue is visible to everyone; do it only when the maintainer asks.
+
 ### Creating a bug issue
 
+```bash
+gh issue create --title "[Component] Short description" --label bug --body-file target/issue-body.md
 ```
-Use GitHub MCP: create_issue
-- title: [Component] Short description
-- body: Steps to reproduce, expected vs actual, logs
-- labels: bug
-```
+
+The body holds steps to reproduce, expected vs actual, and logs.
 
 ### Creating a feature issue
 
+```bash
+gh issue create --title "[Component] Feature description" --label enhancement --body-file target/issue-body.md
 ```
-Use GitHub MCP: create_issue
-- title: [Component] Feature description
-- body: Use case, proposed solution, alternatives considered
-- labels: enhancement
-```
+
+The body holds the use case, the proposed solution and the alternatives considered.
 
 ## Release Workflow (with GitHub)
 
 1. Ensure all PRs are merged into main
 2. Complete the release checklist (see steering `release.md`)
-3. Run `./scripts/release.sh` — it validates branch/version/changelog/packaging, then
-   performs `merge → tag → push` atomically. Do NOT run `git tag`/`git push` manually.
+3. Run `./scripts/release.sh --dry-run` and report its gate list. The maintainer runs
+   it for real (`merge → tag → push`). An agent never runs it without `--dry-run`,
+   never passes `--yes`, and never runs `git tag`/`git push`.
 4. GitHub Actions creates the release automatically once the `v*` tag is pushed.
 
 ### Checking CI status
 
-```
-Use GitHub MCP: list_commits (to check recent commits)
-Or: get_pull_request (to check CI checks on a PR)
+```bash
+gh pr checks <number>
+gh run list --branch <branch> --limit 5
+gh run view <run-id> --log-failed
 ```
 
-## Useful GitHub MCP commands
+## Useful `gh` commands
 
-| Task | Tool |
-|------|------|
-| List open issues | `list_issues` with state=open |
-| Search code in repo | `search_code` |
-| Check PR status | `get_pull_request` |
-| List recent commits | `list_commits` |
-| Get file from repo | `get_file_contents` |
+| Task | Command |
+|------|---------|
+| List open issues | `gh issue list --state open` |
+| Read an issue | `gh issue view <number> --comments` |
+| List open PRs | `gh pr list` |
+| Check PR status | `gh pr view <number>` / `gh pr checks <number>` |
+| Search code in repo | `gh search code "<query>" --repo totoshko88/RustConn` |
+| List recent commits | `gh api repos/totoshko88/RustConn/commits --jq '.[].commit.message' \| head` |
+| Get file from repo | `gh api repos/totoshko88/RustConn/contents/<path> --jq .content \| base64 -d` |

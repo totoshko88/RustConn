@@ -16,16 +16,20 @@ author: "Anton Isaiev"
 > copy does not drift again.
 
 Linux connection manager for SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes, Zero Trust.
-GTK4/libadwaita GUI, Wayland-first. Rust 2024 edition, MSRV 1.95, three-crate Cargo workspace.
+GTK4/libadwaita GUI, Wayland-first. Rust 2024 edition, MSRV 1.95, eight-crate Cargo workspace
+(`rustconn-core`, `rustconn-cli`, `rustconn` and five `rustconn-*-sys` FFI crates; the table
+is in `.kiro/steering/core-rules.md`).
 
-## MCP Servers
+## GitHub access
 
-- **github** — GitHub API (issues, PRs, releases, code search). Requires `GITHUB_TOKEN` env variable.
+The power ships no MCP server. GitHub work goes through the `gh` CLI, which is installed and
+authenticated on the maintainer's machines. The archived `@modelcontextprotocol/server-github`
+this power used to start was removed on 2026-12-19.
 
 ## Available Steering Files
 
 - **release.md** — Full release process: version bumps, dependencies, CLI updates, changelog, packaging, checklist
-- **github-workflow.md** — PR creation, issue templates, release workflow, useful GitHub MCP commands
+- **github-workflow.md** — PR and issue templates, release workflow, useful `gh` commands
 
 ## Development Flow
 
@@ -35,8 +39,9 @@ GTK4/libadwaita GUI, Wayland-first. Rust 2024 edition, MSRV 1.95, three-crate Ca
 4. After each feature — automated checks via `rustconn-checks` hook (agentStop)
 5. Manual GUI testing
 6. Before merge — update dependencies and CLI versions (see steering `release.md`)
-7. Run `./scripts/release.sh` — it validates everything, then does `merge → tag → push`
-   atomically (pushing the `v*` tag triggers CI). Do NOT run `git tag`/`git push` by hand.
+7. Run `./scripts/release.sh --dry-run` and report its gate list. The maintainer runs it for
+   real (`merge → tag → push`; pushing the `v*` tag triggers CI). An agent never runs it
+   without `--dry-run`, never passes `--yes`, and never runs `git tag`/`git push`.
 
 ## Automated Checks
 

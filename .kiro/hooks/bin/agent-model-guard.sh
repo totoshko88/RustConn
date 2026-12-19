@@ -5,7 +5,7 @@
 # reports `"default_model":"auto"`, so a profile with no `model:` does not run on
 # "whatever is cheapest" — it runs on the router, at 1.0x, chosen per request.
 # That is the wrong default in both directions at once: `rust-quality-check`
-# executes three fixed cargo commands and has clippy as its arbiter, so it should
+# runs scripts/verify.sh and reports its gates, with clippy as its arbiter, so it should
 # be on the 0.05x tier; `unsafe-reviewer` decides whether a SAFETY comment is
 # verifiable and nothing re-checks it, so it should be on the 2.0x tier. Left
 # unset, both sit at 1.0x and the profile looks deliberate.

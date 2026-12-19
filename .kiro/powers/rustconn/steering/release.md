@@ -132,20 +132,13 @@ File: `snap/snapcraft.yaml`.
    cargo test --workspace        # ~120s
    cargo build --release         # Release build
    ```
-5. Run final checks:
+5. **Hand off to `scripts/release.sh`**. The agent runs only the dry run, which validates
+   branch ↔ version ↔ changelog ↔ packaging consistency, and reports its gate list:
    ```bash
-   cargo fmt --check
-   cargo clippy --all-targets    # 0 warnings
-   cargo test --workspace        # ~120s
-   cargo build --release         # Release build
+   ./scripts/release.sh --dry-run
    ```
-6. **Hand off to `scripts/release.sh`** — do NOT run `git merge`/`git tag`/`git push` by hand.
-   The script validates branch ↔ version ↔ changelog ↔ packaging consistency, then performs
-   `merge → tag → push` atomically:
-   ```bash
-   ./scripts/release.sh --dry-run   # validate first
-   ./scripts/release.sh             # merge main, tag vX.Y.Z, push (asks for confirmation)
-   ```
+   The maintainer runs it for real (`merge → tag → push`). An agent never runs it without
+   `--dry-run`, never passes `--yes`, and never runs `git merge`/`git tag`/`git push` by hand.
    Pushing the `v*` tag is what triggers the GitHub release + OBS/Flathub/Homebrew workflows.
 
 ## Files to update

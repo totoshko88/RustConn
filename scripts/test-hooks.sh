@@ -230,6 +230,12 @@ cb 2 'deny   vte4 through kirograph_multi_str_replace' mcp_kirograph_kirograph_m
     '{"file": "rustconn-core/src/lib.rs", "pairs": [{"old_str": "a", "new_str": "use vte4::TerminalExt;"}]}'
 cb 2 'deny   unsafe through kirograph_ast_grep_rewrite' mcp_kirograph_kirograph_ast_grep_rewrite \
     '{"file": "rustconn-core/src/lib.rs", "pattern": "$A", "rewrite": "unsafe { $A }"}'
+# smart_relocate carries no text; the guard reads the source file before the move.
+printf 'use gtk4::prelude::*;\n' >"$work/move-gui.rs"
+cb 2 'deny   smart_relocate of a gtk4 file into rustconn-core' smart_relocate \
+    "$(jq -cn --arg s "$work/move-gui.rs" '{sourcePath: $s, destinationPath: "rustconn-core/src/probe.rs"}')"
+cb 0 'allow  smart_relocate of a gtk4 file into rustconn' smart_relocate \
+    "$(jq -cn --arg s "$work/move-gui.rs" '{sourcePath: $s, destinationPath: "rustconn/src/probe.rs"}')"
 
 # ── edit-journal ─────────────────────────────────────────────────────────────
 g=edit-journal.sh
@@ -270,11 +276,54 @@ crg ask 'unsafe review for a -sys crate' rustconn-pty-sys/src/lib.rs 'git commit
 crg ask 'unsafe review for a fifth -sys crate' rustconn-foo-sys/src/lib.rs 'git commit -m x'
 crg ask 'security review for credential code' rustconn-core/src/secret/keyring.rs 'git commit -m x'
 crg ask 'translation review for po/uk.po' po/uk.po 'git commit -m x'
-crg pass 'no review for ordinary GUI code' rustconn/src/app.rs 'git commit -m x'
+trailer='Co-Authored-By: Kiro <noreply@kiro.dev>'
+crg pass 'no review for ordinary GUI code' rustconn/src/app.rs "git commit -m x -m '$trailer'"
 crg pass 'a dry-run commit records nothing' rustconn-pty-sys/src/lib.rs 'git commit --dry-run'
 crg pass 'a mention is not a commit' rustconn-pty-sys/src/lib.rs 'echo "git commit"'
-crg ask 'a commit after git add' rustconn-pty-sys/src/lib.rs 'git add a && git commit -m "x"'
+crg ask 'a commit after git add' rustconn-pty-sys/src/lib.rs "git add a && git commit -m x -m '$trailer'"
 crg ask 'an env-prefixed commit' rustconn-pty-sys/src/lib.rs 'GIT_EDITOR=true git commit'
+# The Co-Authored-By trailer (AGENTS.md, "Commits and releases").
+crg ask 'trailer: -m message without it' rustconn/src/app.rs 'git commit -m "fix: x"'
+crg ask 'trailer: -am message without it, empty journal' '' 'git commit -am "fix: x"'
+printf 'fix: x\n\nbody\n' >"$work/msg-plain"
+printf 'fix: x\n\n%s\n' "$trailer" >"$work/msg-trailer"
+crg ask 'trailer: -F file without it' rustconn/src/app.rs "git commit -F $work/msg-plain"
+crg pass 'trailer: -F file with it' rustconn/src/app.rs "git commit -F $work/msg-trailer"
+crg pass 'trailer: --file= file with it' rustconn/src/app.rs "git commit --file=$work/msg-trailer"
+crg pass 'trailer: an editor message cannot be read' rustconn/src/app.rs 'git commit'
+crg pass 'trailer: an unreadable -F file fails open' rustconn/src/app.rs "git commit -F $work/no-such-file"
+
+# ── translation-sync ─────────────────────────────────────────────────────────
+# Both callers, against a scratch repo. PostFileSave (`file_path`) appends to the
+# session report and prints nothing; PostToolUse (`tool_input`) prints the
+# finding as additionalContext and leaves the report alone.
+g=translation-sync.sh
+tsr="$work/ts-repo"
+mkdir -p "$tsr/rustconn/src" "$tsr/po"
+git -C "$tsr" init -q 2>/dev/null
+printf 'rustconn/src/listed.rs\n' >"$tsr/po/POTFILES.in"
+printf 'fn f() { i18n("Hi"); }\n' >"$tsr/rustconn/src/unlisted.rs"
+cp "$tsr/rustconn/src/unlisted.rs" "$tsr/rustconn/src/listed.rs"
+ts() { # ts <label> <payload> <want-stdout: ctx|none> <want-report: yes|no>
+    local got_out=none got_rep=no
+    rm -f "$work/report"
+    run_hook "$g" "$2"
+    printf '%s' "$out" | jq -e '.hookSpecificOutput.hookEventName == "PostToolUse"
+        and (.hookSpecificOutput.additionalContext | test("POTFILES"))' >/dev/null 2>&1 && got_out=ctx
+    grep -q 'POTFILES' "$work/report" 2>/dev/null && got_rep=yes
+    if [ "$got_out:$got_rep" = "$3:$4" ]; then
+        report ok "$g: $1"
+    else
+        report FAIL "$g: $1" "want stdout=$3 report=$4, got stdout=$got_out report=$got_rep"
+    fi
+}
+ts 'PostToolUse: unlisted file -> additionalContext, no report' \
+    "$(write_payload fs_write "$(jq -cn --arg p "$tsr/rustconn/src/unlisted.rs" '{path: $p, text: "x"}')")" ctx no
+ts 'PostToolUse: listed file -> silent' \
+    "$(write_payload str_replace "$(jq -cn --arg p "$tsr/rustconn/src/listed.rs" '{path: $p, oldStr: "a", newStr: "b"}')")" none no
+ts 'PostFileSave: unlisted file -> report, no stdout' \
+    "$(jq -cn --arg f "$tsr/rustconn/src/unlisted.rs" '{file_path: $f}')" none yes
+rm -f "$work/report"
 
 # ── changelog-entry-guard ────────────────────────────────────────────────────
 g=changelog-entry-guard.sh
@@ -402,8 +451,10 @@ expect_match doc-claims-scan yes foo.rs models/protocol.rs
 expect_match doc-claims-scan no foo.md foo.json foo.toml
 expect_match edit-journal yes fs_write fs_append str_replace delete_file smart_relocate semantic_rename "${kg_writes[@]}"
 expect_match edit-journal no read_code read_file execute_bash mcp_kirograph_kirograph_read
-expect_match crate-boundary-guard yes fs_write fs_append str_replace "${kg_writes[@]}"
-expect_match crate-boundary-guard no read_code execute_bash
+expect_match crate-boundary-guard yes fs_write fs_append str_replace smart_relocate "${kg_writes[@]}"
+expect_match crate-boundary-guard no read_code execute_bash semantic_rename
+expect_match translation-sync-post-tool yes fs_write fs_append str_replace smart_relocate "${kg_writes[@]}"
+expect_match translation-sync-post-tool no read_code read_file execute_bash delete_file
 
 # ── kirograph-sync detaches on a host without setsid ─────────────────────────
 # macOS has no `setsid`. The bare call died "command not found" under the script's

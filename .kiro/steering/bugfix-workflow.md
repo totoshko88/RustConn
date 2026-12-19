@@ -1,7 +1,7 @@
 ---
 inclusion: auto
 name: bugfix-workflow
-description: "Workflow for a bug fix: reproduce it, find the root cause via context-gatherer, pin the invariant behaviour with a test, fix the shared function rather than a single call site, and leave a test behind. Apply when the request is fixing a bug report, a regression, or a defect."
+description: "Workflow for a bug fix: reproduce it, find the root cause with kirograph_context and kirograph_callers (the kirograph agent for a wider search), pin the invariant behaviour with a test, fix the shared function rather than a single call site, and leave a test behind. Apply when the request is fixing a bug report, a regression, or a defect."
 ---
 
 # Bugfix Workflow
@@ -20,7 +20,9 @@ Use this workflow for fixing bugs.
 ## Steps
 
 1. **Reproduce** — understand exact conditions triggering the bug (reproduction steps)
-2. **Find root cause** — use `context-gatherer` sub-agent to locate relevant files
+2. **Find root cause** — `kirograph_context` / `kirograph_callers` first; the
+   `kirograph` agent for a wider search. Not `context-gatherer` for anything the
+   graph answers (`cost-discipline.md`, Delegation)
 3. **Name the unchanged behaviour** — before writing the fix, write down what must
    keep working, as `WHEN {condition} THEN the system SHALL CONTINUE TO {behaviour}`.
    Grep every caller of the function you are about to touch and list the siblings

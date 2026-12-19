@@ -1,12 +1,34 @@
 ---
 inclusion: manual
-description: "Full KiroGraph MCP tool reference — parameters, examples, and exploration workflows. Pull in when the short always-on table in kirograph.md is not enough."
+description: "Full KiroGraph MCP tool reference — question-to-tool table, parameters, examples, and exploration workflows. Pull in when the typical loop in the always-on kirograph.md is not enough."
 ---
 
 # KiroGraph — full tool reference
 
 Companion to the always-on `kirograph.md`. Only the tools that exist in this server
 version are listed; see the gotchas in `kirograph.md` for the ones that do not.
+
+## Which tool answers which question
+
+Moved here from `kirograph.md` on 2026-12-19, which keeps only the typical loop.
+`.kiro/agents/kirograph.md` carries its own copy as part of that agent's prompt.
+
+| Question | Tool |
+|----------|------|
+| Where do I start on this task? | `kirograph_context` |
+| Find a symbol by name | `kirograph_search` |
+| What is this symbol / show its code | `kirograph_node` (`detail: "full"`) |
+| Who calls X? / What does X call? | `kirograph_callers` / `kirograph_callees` |
+| What breaks if I rename or change X? | `kirograph_rename_preview` |
+| Which tests cover my changed files? | `kirograph_affected` |
+| How are X and Y connected? | `kirograph_path` |
+| What implements this trait? | `kirograph_type_hierarchy` |
+| What is the public API of this module? | `kirograph_module_api` |
+| Which code is never called? | `kirograph_dead_code` |
+| Import cycles? | `kirograph_circular_deps` |
+| Most critical symbols? | `kirograph_hotspots` |
+| Unexpected cross-crate coupling? | `kirograph_surprising` |
+| Packages, layers, coupling? | `kirograph_architecture`, `kirograph_coupling`, `kirograph_package` |
 
 ## Orientation
 

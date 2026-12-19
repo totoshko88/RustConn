@@ -33,8 +33,9 @@
 # scripts/change-inventory.sh (handoff for a fresh verification session).
 #
 # Reset at SessionStart by session-reset.sh. Append-only within a session,
-# deduplicated, order preserved. Silent always; PostToolUse stdout is not
-# forwarded to the agent anyway, and a journal is not news.
+# deduplicated, order preserved. Silent always: a journal is not news, and on
+# PostToolUse a JSON stdout would reach the agent (translation-sync-post-tool
+# uses that on purpose).
 #
 # Fails OPEN: a broken journal must never block or delay a write. Every failure
 # path just skips the record.

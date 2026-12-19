@@ -163,9 +163,10 @@ glued-together command lines, stale output, and `bash-5.2$` prompt artifacts.
 The terminal architecture cannot be fixed from rules — only the collisions can.
 Apply this discipline to avoid them:
 
-- **One terminal owner at a time.** While a sub-agent that may touch the terminal
-  is running (`rust-quality-check` and any cargo-running agent), the main agent
-  MUST NOT run any bash command — wait for the sub-agent's result.
+- **One cargo and one `verify.sh`/`release.sh` at a time.** While a sub-agent
+  that runs cargo is working (`rust-quality-check` and any cargo-running agent),
+  start no cargo or runner of your own; short commands are fine. The rule and
+  its evidence: `shell-environment.md`, `shell-environment-why.md`.
 - **Never delegate cargo runs to more than one sub-agent in parallel.** Centralize
   all `cargo build/clippy/test` through a single `rust-quality-check` invocation.
 - **No polling loops.** Never use `sleep N; tail …` to watch progress. Run the

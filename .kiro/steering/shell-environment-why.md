@@ -144,6 +144,30 @@ call to start and one to collect, so it is now the default for anything that
 does not reliably finish inside one call; blocking is kept for the short runs
 (`check`/`clippy -p`, `fmt`, `test-hooks.sh`, `verify.sh --quick`).
 
+## One cargo, not one terminal owner (2026-12-19)
+
+The rule used to be "one terminal owner: no bash while a sub-agent works". Since
+CLI 3.10.3 consecutive sub-agent calls run at the same time, and with workflows
+on the IDE launches custom-agent delegation as a background workflow run
+([subagents](https://kiro.dev/docs/custom-agents/subagents/), "Parallel
+execution"), so parallel work is the default. On 2026-12-19 the IDE log
+(`Kiro Logs.log`, `[Terminal] Executing command`) showed two parallel workflow
+steps of different workflows sending commands to the same `terminalId` 16, and
+one step's output carried the other's `nohup … cargo clippy` job-completion
+notice. Their short commands ran one after another without interleaving. What
+actually collides is a second cargo on the target-dir lock and a second
+`verify.sh`/`release.sh` on the shared logs, which `bash-serialization-guard` R3
+and R5 refuse; the rule now names exactly that.
+
+Inline `X=…;` and `for` headers: since IDE 1.7.2 and CLI 3.10.0 a statement that
+sets a variable counts as its own sub-command, no default rule allows it, and the
+approval dropdown offers only the exact command, never a pattern
+([permissions](https://kiro.dev/docs/permissions/), "Shell command parsing").
+A step nobody watches waits on that prompt forever. An allow rule for them is
+not the fix: the docs warn such a rule can change what later commands run. A
+`FOO=1 cmd` prefix stays part of its command, so the mandated `PATH=` prefix is
+unaffected (`.kiro/config-templates/permissions.workspace.yaml` allows it).
+
 ## Details trimmed from the always file
 
 - `typos` sits in the tool table because `AGENTS.md` lists the gate as a bare
