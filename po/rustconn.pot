@@ -16637,3 +16637,57 @@ msgstr ""
 #: rustconn/src/dialogs/backend_profiles.rs:969
 msgid "Using: {} ({})"
 msgstr ""
+
+#: rustconn/src/dialogs/vault_entry.rs:42
+msgid "Use an Existing Vault Entry"
+msgstr ""
+
+#: rustconn/src/dialogs/vault_entry.rs:44
+msgid "Read the password from an entry you keep in the vault"
+msgstr ""
+
+#: rustconn/src/dialogs/vault_entry.rs:49
+msgid "Entry"
+msgstr ""
+
+#: rustconn/src/dialogs/vault_entry.rs:53
+msgid "Choose…"
+msgstr ""
+
+#: rustconn/src/dialogs/vault_entry.rs:143
+msgid "None chosen yet"
+msgstr ""
+
+#: rustconn/src/dialogs/vault_entry.rs:197
+#: rustconn/src/dialogs/vault_entry.rs:364
+msgid "Reading the vault…"
+msgstr ""
+
+#: rustconn/src/dialogs/vault_entry.rs:210
+msgid "No Login Entries"
+msgstr ""
+
+#: rustconn/src/dialogs/vault_entry.rs:212
+msgid "This vault holds no login entries."
+msgstr ""
+
+#: rustconn/src/dialogs/vault_entry.rs:241
+msgid "The Vault Is Locked"
+msgstr ""
+
+#: rustconn/src/dialogs/vault_entry.rs:243
+msgid "Enter the master password to list its entries."
+msgstr ""
+
+#: rustconn/src/dialogs/vault_entry.rs:309
+msgid ""
+"This account is not signed in. Sign it in from Settings → Secrets first."
+msgstr ""
+
+#: rustconn/src/dialogs/vault_entry.rs:337
+msgid "Choose a Vault Entry"
+msgstr ""
+
+#: rustconn/src/dialogs/vault_entry.rs:343
+msgid "Search by name, user or host"
+msgstr ""
