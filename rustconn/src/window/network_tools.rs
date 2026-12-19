@@ -79,6 +79,11 @@ pub(crate) fn setup_hosted_share_actions(
     }
 }
 
+/// The tab menu's **Share with AI Assistant ▸ Read Only** action.
+const SHARE_WITH_AI_ACTION: &str = "share-with-ai-for";
+/// The tab menu's **Share with AI Assistant ▸ Read and Write** action.
+const SHARE_WITH_AI_RW_ACTION: &str = "share-with-ai-rw-for";
+
 /// The tab menu's **Share with AI Assistant ▸ Read Only**
 /// (`share-with-ai-for`), **Read and Write** (`share-with-ai-rw-for`) and
 /// **Stop Sharing** (`stop-sharing-with-ai-for`) of a window. On a shared tab
@@ -105,8 +110,8 @@ fn ai_share_actions(
         });
         action
     };
-    let read_only = share("share-with-ai-for", false);
-    let read_write = share("share-with-ai-rw-for", true);
+    let read_only = share(SHARE_WITH_AI_ACTION, false);
+    let read_write = share(SHARE_WITH_AI_RW_ACTION, true);
 
     let stop = gio::SimpleAction::new("stop-sharing-with-ai-for", Some(glib::VariantTy::STRING));
     let win = window.downgrade();
