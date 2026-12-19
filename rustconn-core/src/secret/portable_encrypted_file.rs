@@ -921,8 +921,20 @@ const KEY_PORTABLE_PASSPHRASE: &str = "portable-file-passphrase";
 /// # Errors
 /// Returns `SecretError` if the keyring write fails.
 pub async fn store_portable_passphrase_in_keyring(passphrase: &SecretString) -> SecretResult<()> {
+    store_portable_passphrase_in_keyring_scoped(None, passphrase).await
+}
+
+/// [`store_portable_passphrase_in_keyring`] for the backend whose keyring entries carry `scope`
+/// (a backend profile); `None` is the default backend.
+///
+/// # Errors
+/// As [`store_portable_passphrase_in_keyring`].
+pub async fn store_portable_passphrase_in_keyring_scoped(
+    scope: Option<&str>,
+    passphrase: &SecretString,
+) -> SecretResult<()> {
     super::keyring::store(
-        KEY_PORTABLE_PASSPHRASE,
+        &super::keyring::scoped_key(KEY_PORTABLE_PASSPHRASE, scope),
         passphrase.expose_secret(),
         "RustConn Portable Credential File Passphrase",
     )
@@ -934,7 +946,18 @@ pub async fn store_portable_passphrase_in_keyring(passphrase: &SecretString) -> 
 /// # Errors
 /// Returns `SecretError` if the keyring lookup fails.
 pub async fn get_portable_passphrase_from_keyring() -> SecretResult<Option<SecretString>> {
-    super::keyring::lookup(KEY_PORTABLE_PASSPHRASE)
+    get_portable_passphrase_from_keyring_scoped(None).await
+}
+
+/// [`get_portable_passphrase_from_keyring`] for the backend whose keyring entries carry `scope`
+/// (a backend profile); `None` is the default backend.
+///
+/// # Errors
+/// As [`get_portable_passphrase_from_keyring`].
+pub async fn get_portable_passphrase_from_keyring_scoped(
+    scope: Option<&str>,
+) -> SecretResult<Option<SecretString>> {
+    super::keyring::lookup(&super::keyring::scoped_key(KEY_PORTABLE_PASSPHRASE, scope))
         .await
         .map(|opt| opt.map(SecretString::from))
 }
@@ -944,7 +967,18 @@ pub async fn get_portable_passphrase_from_keyring() -> SecretResult<Option<Secre
 /// # Errors
 /// Returns `SecretError` if the keyring deletion fails.
 pub async fn delete_portable_passphrase_from_keyring() -> SecretResult<()> {
-    super::keyring::clear(KEY_PORTABLE_PASSPHRASE).await
+    delete_portable_passphrase_from_keyring_scoped(None).await
+}
+
+/// [`delete_portable_passphrase_from_keyring`] for the backend whose keyring entries carry `scope`
+/// (a backend profile); `None` is the default backend.
+///
+/// # Errors
+/// As [`delete_portable_passphrase_from_keyring`].
+pub async fn delete_portable_passphrase_from_keyring_scoped(
+    scope: Option<&str>,
+) -> SecretResult<()> {
+    super::keyring::clear(&super::keyring::scoped_key(KEY_PORTABLE_PASSPHRASE, scope)).await
 }
 
 // ──────────────────────────────────────────────────────────────────────────────

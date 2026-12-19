@@ -776,8 +776,20 @@ const KEY_PB_PASSPHRASE: &str = "passbolt-passphrase";
 /// # Errors
 /// Returns `SecretError` if storage fails
 pub async fn store_passphrase_in_keyring(passphrase: &SecretString) -> SecretResult<()> {
+    store_passphrase_in_keyring_scoped(None, passphrase).await
+}
+
+/// [`store_passphrase_in_keyring`] for the backend whose keyring entries carry `scope`
+/// (a backend profile); `None` is the default backend.
+///
+/// # Errors
+/// As [`store_passphrase_in_keyring`].
+pub async fn store_passphrase_in_keyring_scoped(
+    scope: Option<&str>,
+    passphrase: &SecretString,
+) -> SecretResult<()> {
     super::keyring::store(
-        KEY_PB_PASSPHRASE,
+        &super::keyring::scoped_key(KEY_PB_PASSPHRASE, scope),
         passphrase.expose_secret(),
         "Passbolt GPG Passphrase",
     )
@@ -789,7 +801,18 @@ pub async fn store_passphrase_in_keyring(passphrase: &SecretString) -> SecretRes
 /// # Errors
 /// Returns `SecretError` if retrieval fails
 pub async fn get_passphrase_from_keyring() -> SecretResult<Option<SecretString>> {
-    super::keyring::lookup(KEY_PB_PASSPHRASE)
+    get_passphrase_from_keyring_scoped(None).await
+}
+
+/// [`get_passphrase_from_keyring`] for the backend whose keyring entries carry `scope`
+/// (a backend profile); `None` is the default backend.
+///
+/// # Errors
+/// As [`get_passphrase_from_keyring`].
+pub async fn get_passphrase_from_keyring_scoped(
+    scope: Option<&str>,
+) -> SecretResult<Option<SecretString>> {
+    super::keyring::lookup(&super::keyring::scoped_key(KEY_PB_PASSPHRASE, scope))
         .await
         .map(|opt| opt.map(SecretString::from))
 }
@@ -799,7 +822,16 @@ pub async fn get_passphrase_from_keyring() -> SecretResult<Option<SecretString>>
 /// # Errors
 /// Returns `SecretError` if deletion fails
 pub async fn delete_passphrase_from_keyring() -> SecretResult<()> {
-    super::keyring::clear(KEY_PB_PASSPHRASE).await
+    delete_passphrase_from_keyring_scoped(None).await
+}
+
+/// [`delete_passphrase_from_keyring`] for the backend whose keyring entries carry `scope`
+/// (a backend profile); `None` is the default backend.
+///
+/// # Errors
+/// As [`delete_passphrase_from_keyring`].
+pub async fn delete_passphrase_from_keyring_scoped(scope: Option<&str>) -> SecretResult<()> {
+    super::keyring::clear(&super::keyring::scoped_key(KEY_PB_PASSPHRASE, scope)).await
 }
 
 impl std::fmt::Debug for PassboltBackend {
