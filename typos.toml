@@ -123,6 +123,11 @@ patronas = "patronas"
 atual = "atual"
 nowe = "nowe"
 
+# French "authentication": sudo-rs's French translation of the context in its
+# `[sudo: authenticate]` prompt tag, used as a test prompt for the sudo pattern
+# (`rustconn-core/src/automation/expect.rs`). It is server output, not English.
+authentification = "authentification"
+
 [default.extend-identifiers]
 # Field name in the vnc-rs crate's event struct. The source already flags it
 # (`bottons: buttons, // Note: typo in vnc-rs library`); it is upstream's

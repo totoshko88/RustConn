@@ -186,6 +186,15 @@ mod tests {
             "[sudo] Passwort für roms:",
             "[sudo] пароль для roms:",
             "[sudo: authenticate] Password: ",
+            // Captured from sudo-rs 0.2.14 on Ubuntu 26.10.
+            "[sudo: authentifizieren] Passwort: ",
+            "[sudo: authenticate] Mot de passe\u{a0}: ",
+            "[sudo: authenticate] Пароль: ",
+            "[sudo: 验证] 密码\u{ff1a} ",
+            // Context from sudo-rs's catalogues, word from Linux-PAM's.
+            "[sudo: authenticate] Parola: ",
+            "[sudo: удостоверяване] Парола: ",
+            "[sudo: ავთენტიკაცია] პაროლი: ",
         ] {
             assert!(
                 rules.iter().any(|re| re.is_match(line)),
@@ -197,6 +206,8 @@ mod tests {
             "[sudo: authenticate] enter the API key:",
             "[sudo:] Password:",
             "[sudo: x1] Password:",
+            "[sudo: 验证] 令牌\u{ff1a} ",
+            "[sudo: authenticate] Token: ",
             "user@host's password:",
         ] {
             assert!(

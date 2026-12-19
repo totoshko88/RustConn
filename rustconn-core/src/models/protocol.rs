@@ -970,6 +970,14 @@ impl Default for ElevatedCredentials {
 const PASSWORD_WORDS: &str =
     "password|mot de passe|passwort|contraseña|senha|wachtwoord|пароль|hasło|heslo";
 
+/// The word for "password" in PAM's `Password: ` prompt in further languages
+/// sudo-rs is translated into (ro, bg, ka, zh_CN), accepted after the `[sudo…]`
+/// tag only.
+// ponytail: kept out of the su pattern, whose words are the maintainer's open
+// decision together with sudo-rs's `[su: authenticate]` tag; merge into
+// PASSWORD_WORDS if su should answer them too.
+const SUDO_ONLY_PASSWORD_WORDS: &str = "parola|парола|პაროლი|密码";
+
 impl ElevatedCredentials {
     /// The pattern for a `sudo` password prompt in any of those languages.
     ///
@@ -978,10 +986,15 @@ impl ElevatedCredentials {
     /// with the word for "password", and may carry a space before the colon.
     ///
     /// sudo-rs, the default `sudo` from Ubuntu 25.10, writes a context in the
-    /// tag: `[sudo: authenticate] Password: `. That form is accepted too, with
-    /// the same word required after the tag.
+    /// tag: `[sudo: authenticate] Password: `. The context is translated
+    /// (`[sudo: authentifizieren]`, `[sudo: 验证]`), so it may be letters of any
+    /// script and spaces; the same word is required after the tag. Chinese PAM
+    /// ends the prompt with the full-width colon U+FF1A (`密码： `), which is
+    /// accepted in place of `:`.
     pub(crate) fn sudo_prompt_pattern() -> String {
-        format!(r"^\[sudo(?:: [A-Za-z ]+)?\] (?i:{PASSWORD_WORDS})\b[^:]*:\s*$")
+        format!(
+            r"^\[sudo(?:: [\p{{L}} ]+)?\] (?i:{PASSWORD_WORDS}|{SUDO_ONLY_PASSWORD_WORDS})\b[^:]*[:\x{{FF1A}}]\s*$"
+        )
     }
     /// Returns the default privilege-escalation prompt patterns.
     ///
