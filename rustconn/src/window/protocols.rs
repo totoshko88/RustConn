@@ -105,17 +105,13 @@ pub(super) fn resolve_globals_with_ask(
     let Ok(state_ref) = state.try_borrow() else {
         return Vec::new();
     };
-    let mut vars = match state_ref.get_connection(connection_id) {
-        Some(conn) => {
-            let mut vars = connection_globals(&state_ref, conn);
-            overlay_local_variables(&mut vars, conn);
-            vars
-        }
-        None => crate::state::resolve_global_variables_for(
-            state_ref.settings(),
-            &std::collections::BTreeSet::new(),
-        ),
-    };
+    if let Some(conn) = state_ref.get_connection(connection_id) {
+        return connection_variables(&state_ref, conn);
+    }
+    let mut vars = crate::state::resolve_global_variables_for(
+        state_ref.settings(),
+        &std::collections::BTreeSet::new(),
+    );
     vars.extend(state_ref.ask_answers(connection_id).iter().cloned());
     vars
 }
@@ -129,13 +125,15 @@ pub(super) fn resolve_globals_with_ask(
 /// Two kinds are left out: an `@ask:` directive, which its interactive answer
 /// supplies, and a secret with no value, whose real value lives in the vault
 /// and would otherwise shadow a global of the same name with an empty string.
+/// A secret local stays secret, so it can be the Web SOCKS proxy password and
+/// its copy is scrubbed when dropped.
 pub(super) fn overlay_local_variables(vars: &mut Vec<Variable>, conn: &rustconn_core::Connection) {
     vars.extend(
         conn.local_variables
             .values()
             .filter(|v| rustconn_core::AskSpec::parse(&v.value).is_none())
             .filter(|v| !(v.is_secret && v.value.is_empty()))
-            .map(|v| Variable::new(&v.name, &v.value)),
+            .cloned(),
     );
 }
 
@@ -247,6 +245,23 @@ pub(super) fn connection_globals(
 ) -> Vec<Variable> {
     let wanted = connection_wanted_names(state_ref, conn);
     crate::state::resolve_global_variables_for(state_ref.settings(), &wanted)
+}
+
+/// The variables one connect of `conn` resolves its fields against: the
+/// globals ([`connection_globals`]), then the connection's own variables
+/// ([`overlay_local_variables`]), then its `@ask:` answers, each shadowing a
+/// same-named entry before it.
+///
+/// For a caller that already holds the state borrow; others use
+/// [`resolve_globals_with_ask`].
+pub(super) fn connection_variables(
+    state_ref: &crate::state::AppState,
+    conn: &rustconn_core::Connection,
+) -> Vec<Variable> {
+    let mut vars = connection_globals(state_ref, conn);
+    overlay_local_variables(&mut vars, conn);
+    vars.extend(state_ref.ask_answers(conn.id).iter().cloned());
+    vars
 }
 
 /// The global variables as the `@ask:` scan needs them: no secret is read from
@@ -501,9 +516,11 @@ pub(super) fn automation_variables_base(
 ) -> Vec<Variable> {
     let mut vars = global_variables.to_vec();
 
-    for var in conn.local_variables.values() {
-        vars.push(var.clone());
-    }
+    // The same overlay the host and username get: an `@ask:` local is left
+    // to its answer (already in `global_variables`), which the raw `@ask:…`
+    // text pushed after it used to overwrite, and a secret local with no
+    // value does not blank a global of the same name.
+    overlay_local_variables(&mut vars, conn);
 
     if let Some(username) = conn.username.as_deref().filter(|u| !u.trim().is_empty()) {
         vars.push(Variable::new("username", username));
@@ -716,7 +733,13 @@ pub(super) fn connection_variable_manager(
     if !conn.name.is_empty() {
         manager.set_connection(conn_id, Variable::new("name", &conn.name));
     }
-    for var in conn.local_variables.values() {
+    // An `@ask:` local is left out: set here, its `@ask:…` text would win over
+    // its answer, which `global_variables` carries.
+    for var in conn
+        .local_variables
+        .values()
+        .filter(|v| rustconn_core::AskSpec::parse(&v.value).is_none())
+    {
         manager.set_connection(conn_id, Variable::new(&var.name, value_of(var)));
     }
 
@@ -3141,11 +3164,13 @@ fn start_telnet_connection_internal(
         .map(|s| s.settings().terminal.clone())
         .unwrap_or_default();
 
-    // Get global variables for substitution (secret values resolved from vault)
+    // Get global variables for substitution (secret values resolved from vault),
+    // with this connection's own variables and `@ask:` answers over them, as
+    // a reconnect resolves them.
     let global_variables = state
         .try_borrow()
         .ok()
-        .map(|s| connection_globals(&s, conn))
+        .map(|s| connection_variables(&s, conn))
         .unwrap_or_default();
 
     // `telnet` takes the host as an argument of its own; refused before a tab
@@ -4456,6 +4481,43 @@ mod tests {
             .expect("host is present");
         assert_eq!(last.value, "real.example");
     }
+
+    /// The value an Expect response sees for `name`: the last entry wins.
+    fn last_value<'a>(vars: &'a [Variable], name: &str) -> &'a str {
+        vars.iter()
+            .rev()
+            .find(|v| v.name == name)
+            .map(|v| v.value.as_str())
+            .expect("the variable is present")
+    }
+
+    /// An `@ask:` local is answered at connect; the answer, carried in the
+    /// globals, reaches the response, not the `@ask:…` text.
+    #[test]
+    fn an_ask_local_does_not_hide_its_answer_in_an_expect_response() {
+        let conn = connection_with_locals(&[Variable::new("u", "@ask:User")]);
+        let vars = automation_variables_base(&conn, &[Variable::new("u", "typed")]);
+        assert_eq!(last_value(&vars, "u"), "typed");
+    }
+
+    #[test]
+    fn an_empty_secret_local_does_not_blank_a_global_in_an_expect_response() {
+        let conn = connection_with_locals(&[Variable::new_secret("p", "")]);
+        let vars = automation_variables_base(&conn, &[Variable::new("p", "global")]);
+        assert_eq!(last_value(&vars, "p"), "global");
+    }
+
+    /// The same for a Custom Command: the `@ask:` local set in connection
+    /// scope would win over its answer in the global map.
+    #[test]
+    fn an_ask_local_resolves_to_its_answer_in_a_custom_command() {
+        let conn = connection_with_locals(&[Variable::new("u", "@ask:User")]);
+        let expanded =
+            connection_variable_manager(&conn, &[Variable::new("u", "typed")], false, false)
+                .substitute_defined_for_command("x ${u}", VariableScope::Connection(conn.id))
+                .expect("substitution succeeds");
+        assert_eq!(expanded, "x typed");
+    }
 }
 
 #[cfg(test)]
@@ -5077,5 +5139,33 @@ mod overlay_local_variables_tests {
             &connection_with(vec![Variable::new_secret("p", "")]),
         );
         assert_eq!(substitute_variables("${p}", &vars), "global");
+    }
+
+    /// A secret local keeps its flag, so the Web SOCKS proxy password lookup
+    /// (last match, secret only) takes it over a secret global.
+    #[test]
+    fn a_secret_local_stays_secret() {
+        let mut vars = vec![Variable::new_secret("p", "global")];
+        overlay_local_variables(
+            &mut vars,
+            &connection_with(vec![Variable::new_secret("p", "local")]),
+        );
+        let found = rustconn_core::protocol::socks_password_variable(&vars, "p")
+            .expect("a secret local is accepted");
+        assert!(found.is_secret);
+        assert_eq!(found.value, "local");
+    }
+
+    #[test]
+    fn a_host_or_user_name_that_reads_as_an_option_is_refused() {
+        use super::resolve_connection_target;
+
+        let vars = [Variable::new("h", "  -oProxyCommand=x")];
+        assert_eq!(resolve_connection_target("${h}", None, &vars), None);
+        assert_eq!(resolve_connection_target("h", Some("-l"), &vars), None);
+        assert_eq!(
+            resolve_connection_target("my-host", Some("a-b"), &vars),
+            Some(("my-host".to_string(), Some("a-b".to_string())))
+        );
     }
 }

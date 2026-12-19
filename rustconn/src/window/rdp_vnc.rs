@@ -87,7 +87,7 @@ pub fn start_rdp_with_password_dialog_observed(
     let (conn_name, username, domain) = {
         let state_ref = state.borrow();
         if let Some(conn) = state_ref.get_connection(connection_id) {
-            let global_variables = super::protocols::connection_globals(&state_ref, conn);
+            let global_variables = super::protocols::connection_variables(&state_ref, conn);
             let raw_username = conn.username.clone().unwrap_or_default();
             let raw_domain = conn.domain.clone().unwrap_or_default();
             (
@@ -238,8 +238,9 @@ fn start_rdp_session_internal(
     let port = conn.port;
     let window_mode = conn.window_mode;
 
-    // Get global variables for substitution (secret values resolved from vault)
-    let global_variables = super::protocols::connection_globals(&state_ref, conn);
+    // Variables for substitution: globals (secret values resolved from vault),
+    // then this connection's own variables, then its `@ask:` answers.
+    let global_variables = super::protocols::connection_variables(&state_ref, conn);
 
     // Helper function to substitute variables
     let substitute = |input: &str| -> String {
@@ -1559,8 +1560,9 @@ fn start_vnc_session_internal(
     let port = conn.port;
     let window_mode = conn.window_mode;
 
-    // Get global variables for substitution (secret values resolved from vault)
-    let global_variables = super::protocols::connection_globals(&state_ref, conn);
+    // Variables for substitution: globals (secret values resolved from vault),
+    // then this connection's own variables, then its `@ask:` answers.
+    let global_variables = super::protocols::connection_variables(&state_ref, conn);
 
     // Apply variable substitution to host. An external viewer takes it in a
     // `host:display` argument of its own, which TigerVNC reads as an option
