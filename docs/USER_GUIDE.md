@@ -3444,6 +3444,22 @@ Dynamic Folders generate connections automatically by executing a user-defined s
    - **Refresh Interval** — auto-refresh period (leave empty for manual only)
 5. Save
 
+**Proxmox VE folders:** instead of a script, a dynamic folder can list the virtual machines and containers of a Proxmox VE host. A refresh logs in to the host over SSH and runs `pvesh get /cluster/resources --type vm`, which lists the guests of every node of the cluster; each guest becomes a connection named after it, such as `web (101)`, and the host itself one named after the node. Templates are skipped, and on a cluster each node gets a sub-folder.
+
+- **Containers** open `pct enter <id>` on the host: a root shell, with no credentials of their own. A container on another node is reached through that node (`ssh -t <node> ...`), which cluster nodes allow as root.
+- **Virtual machines** log in with their own user and password: set the user in the connection's `vm_user` variable (**Edit → Data → Local Variables**) and the password on the connection (**Password Source**). How the VM is reached depends on what the host and this computer can see:
+  - **over SSH through the host**, when the VM runs the QEMU guest agent and the host can open port 22 on one of the addresses it reports: the connection goes to that address with the host as its jump host, so it also gets SFTP and monitoring. Enable **QEMU Guest Agent** in the VM's **Options**, install `qemu-guest-agent` in the guest, then stop and start the VM (a reboot from inside does not add the agent's channel); `qm agent <id> ping` on the host tells whether it answers;
+  - **over SSH directly**, when the host cannot open that port (the VM is on another VLAN, or a firewall is in between) but this computer can: the refresh tries the addresses from here, and the connection goes straight to the VM;
+  - **on its serial console** otherwise: `qm terminal <id>` on the host (through the VM's node on a cluster), and RustConn wakes the console and types the user and password at its prompts. The VM needs a serial port with a login on it (`qm set <id> --serial0 socket`, then stop and start the VM, and a console on `ttyS0` in the guest); without a login the console stays blank. Press **Ctrl+O** to leave it;
+  - a VM with none of these, no address to reach and no serial port, gets a connection that only says so and what to change; refresh the folder after changing it.
+- **Limits of the SSH route:**
+  - RustConn learns a VM's address only from its QEMU guest agent, and only IPv4 addresses. Without the agent, the VM gets its serial console.
+  - The route is chosen at refresh time, from the host and from the computer that refreshes. If the VM gets a new address, or the network changes, refresh the folder. The first connection after a route change asks you to confirm it.
+  - "Directly" means from this computer. Another computer that shares the folder keeps that route until it refreshes on its own.
+- **Credentials of the host** are set once on the folder: its SSH key (or agent), its stored password and its jump host reach the refresh, the node's connection and the containers, which inherit them; the serial consoles use the folder's key. `pct` and `qm` need `root`.
+- **Host key:** the refresh only trusts a host key already in `known_hosts`. Connect to the host once over SSH and accept its key first.
+- **Set it up** from the CLI: `rustconn-cli dynamic-folder set "<group>" --proxmox-host <host> [--proxmox-port 22] [--proxmox-user root]`, then `rustconn-cli dynamic-folder refresh "<group>"` or **Refresh** on the folder in the sidebar.
+
 **Script Output Format:**
 
 The script must output a JSON array to stdout:
@@ -3481,6 +3497,13 @@ The script must output a JSON array to stdout:
 | `tags` | `[]` | Tags for filtering |
 | `description` | None | Connection description |
 | `protocol_config` | None | Full protocol configuration in the native RustConn shape (0.24.8+, issue [#410](https://github.com/totoshko88/RustConn/issues/410)). When present it is the base the connection is built from, so a script can set anything the connection editor can — an SSH `startup_command`, an `auth_method`, RDP display options, and so on — not just host/port/username. Its `type` tag (`Ssh`, `Rdp`, `Vnc`, `Spice`, `Telnet`, `Mosh`) decides the protocol and the default port; the `protocol` string is then only used to warn on a mismatch |
+| `inherit_credentials` | `false` | When `true`, the connection takes its password from the dynamic folder (password source **Inherit**) and, for SSH, its key too when `protocol_config` does not set one, so credentials set once on the folder reach every generated connection |
+| `icon` | none | Icon of the generated connection, as in the editor's **Icon** field: an icon name (`computer-symbolic`) or an emoji |
+| `group_icon` | none | Icon of the sub-folder the entry lands in (the last segment of `group`). The first entry that names one sets it; a sub-folder that already has an icon keeps it |
+| `offer_as_jump_host` | `true` | When `false`, the connection is not listed in the **Jump Host** pickers, like turning off **Offer as Jump Host** in the editor |
+| `stable_id` | none | A stable identity such as a VM id. When set, the connection's id comes from it instead of from `name`, `host` and `protocol`, so a connection whose name, address or sub-folder changes is still the same connection |
+| `jump_host` | none | The `name` of another entry in the same output to use as this SSH connection's jump host |
+| `automation` | none | The connection's automation (expect rules and the rest of the **Automation** tab) in the native shape, e.g. `{"expect_rules": [{"pattern": "login: *$", "response": "admin\\n", ...}]}` |
 
 **Full `protocol_config` example** (0.24.8+) — an SSH connection that always drops into a tmux session and authenticates via the agent:
 

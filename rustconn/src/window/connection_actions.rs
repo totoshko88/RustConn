@@ -281,11 +281,13 @@ impl MainWindow {
             let toast_for_task = toast_clone.clone();
             let group_name = item.name();
 
-            // Run the script asynchronously
-            crate::utils::spawn_blocking_with_callback(
+            let proxmox_source = config.proxmox.clone();
+            // Run the script, or the Proxmox discovery, off the GTK thread
+            let start_refresh = move |login: rustconn_core::proxmox::SshLogin| {
+                        crate::utils::spawn_blocking_with_callback(
                 move || {
                     crate::async_utils::with_runtime(|rt| {
-                        rt.block_on(rustconn_core::dynamic_folder::execute_script(&config))
+                        rt.block_on(rustconn_core::dynamic_folder::execute(&config, &login))
                     })
                 },
                 move |result| {
@@ -351,14 +353,30 @@ impl MainWindow {
                                 let existing_group_ids: std::collections::HashSet<uuid::Uuid> =
                                     state_mut.list_groups().iter().map(|g| g.id).collect();
                                 for subgroup in plan.subgroups {
-                                    if !existing_group_ids.contains(&subgroup.id)
-                                        && let Err(e) = state_mut
+                                    if !existing_group_ids.contains(&subgroup.id) {
+                                        if let Err(e) = state_mut
                                             .connection_manager()
                                             .create_group_from(subgroup)
+                                        {
+                                            tracing::warn!(
+                                                error = %e,
+                                                "failed to create dynamic sub-group during refresh"
+                                            );
+                                        }
+                                    } else if let Some(updated) = state_mut
+                                        .get_group(subgroup.id)
+                                        .and_then(|existing| {
+                                            rustconn_core::dynamic_folder::subgroup_icon_update(
+                                                existing, &subgroup,
+                                            )
+                                        })
+                                        && let Err(e) = state_mut
+                                            .connection_manager()
+                                            .update_group(updated.id, updated)
                                     {
                                         tracing::warn!(
                                             error = %e,
-                                            "failed to create dynamic sub-group during refresh"
+                                            "failed to set a dynamic sub-group's icon during refresh"
                                         );
                                     }
                                 }
@@ -462,6 +480,33 @@ impl MainWindow {
                     }
                 },
             );
+            };
+
+            let Some(source) = proxmox_source else {
+                start_refresh(rustconn_core::proxmox::SshLogin::default());
+                return;
+            };
+            // A Proxmox folder logs in with the credentials its connections
+            // inherit: the key, agent and jump host from the group chain now,
+            // the folder's saved password from the secret backend.
+            let Ok(state_ref) = state_clone.try_borrow() else {
+                return;
+            };
+            let probe = rustconn_core::proxmox::folder_probe(&source, group_id);
+            let mut login = rustconn_core::proxmox::folder_login(
+                &probe,
+                &state_ref.list_groups_owned(),
+                &state_ref.list_connections_owned(),
+                &state_ref.settings().network,
+            );
+            state_ref.spawn_credential_resolution_for(probe, move |result| {
+                if let Ok(rustconn_core::sync::CredentialResolutionResult::Resolved(creds)) = result
+                {
+                    use secrecy::ExposeSecret;
+                    login.password = creds.password.filter(|p| !p.expose_secret().is_empty());
+                }
+                start_refresh(login);
+            });
         });
         window.add_action(&refresh_dynamic_action);
 

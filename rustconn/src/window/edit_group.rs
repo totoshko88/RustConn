@@ -1926,7 +1926,13 @@ pub fn show_edit_group_dialog(
                 // Update Dynamic Folder configuration
                 if dynamic_expander_clone.enables_expansion() {
                     let script = dynamic_script_row_clone.text().trim().to_string();
-                    if script.is_empty() {
+                    // A Proxmox folder lists its host's guests and has no
+                    // script; its source is kept as it is.
+                    let proxmox = existing
+                        .dynamic_folder
+                        .as_ref()
+                        .and_then(|df| df.proxmox.clone());
+                    if script.is_empty() && proxmox.is_none() {
                         alert::show_validation_error(
                             &window_clone,
                             &i18n("Dynamic Folder script cannot be empty"),
@@ -1938,6 +1944,7 @@ pub fn show_edit_group_dialog(
                     let refresh_secs = dynamic_refresh_row_clone.value() as u64;
 
                     let mut config = rustconn_core::DynamicFolderConfig::new(script);
+                    config.proxmox = proxmox;
                     if !workdir.is_empty() {
                         config.working_directory = Some(std::path::PathBuf::from(workdir));
                     }
