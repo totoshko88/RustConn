@@ -1154,6 +1154,13 @@ rustconn-cli secret verify-keepass --database ~/vault.kdbx --yubikey 2       # Y
 > it when the connection is opened there. A native export (`.rcn`) leaves the
 > choice out; importing a file that has one keeps it.
 
+> **A chosen vault entry is left to RustConn.** A connection set to read its
+> password from an existing vault entry (**Use an Existing Vault Entry** in its
+> dialog) is refused by `secret get` and `secret set` with an error naming the
+> entry, and `run-script` goes on without its password, since rustconn-cli does
+> not read those entries. `show` prints the entry, and `--format json` adds it
+> as `vault_entry`.
+
 > **`secret get` honours "Search from vault root".** When that option is on in
 > Settings → Secrets for the backend in use (KeePass, Bitwarden, 1Password,
 > Passbolt or pass) and RustConn's own entry is missing, the command widens to a

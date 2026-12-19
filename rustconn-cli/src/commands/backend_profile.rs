@@ -1,5 +1,6 @@
 //! Which secret backend profile a connection's password is read from or
-//! written to, for the commands that touch a password.
+//! written to, for the commands that touch a password, and the connections
+//! whose password rustconn-cli leaves to RustConn.
 
 use crate::error::CliError;
 
@@ -62,4 +63,46 @@ pub(crate) fn profile_secrets<'a>(
         )));
     }
     Ok(std::borrow::Cow::Owned(found.settings.clone()))
+}
+
+/// Refuses the password of a connection that reads it from a vault entry the
+/// user chose in RustConn (`Connection::vault_entry`).
+///
+/// rustconn-cli does not read those entries. Reading or writing RustConn's
+/// own entry instead would answer "not found", or an old password, for a
+/// connection that never uses it.
+///
+/// # Errors
+/// [`CliError::Secret`] naming the entry.
+pub(crate) fn refuse_vault_entry(
+    connection: &rustconn_core::models::Connection,
+) -> Result<(), CliError> {
+    match &connection.vault_entry {
+        None => Ok(()),
+        Some(entry) => Err(CliError::Secret(format!(
+            "'{}' reads its password from the vault entry '{}' chosen in RustConn, \
+             which rustconn-cli does not read; manage it in RustConn instead",
+            connection.name, entry.name
+        ))),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::refuse_vault_entry;
+
+    #[test]
+    fn a_connection_reading_a_chosen_vault_entry_is_refused() {
+        let mut connection =
+            rustconn_core::models::Connection::new_ssh("db".into(), "db.example".into(), 22);
+        assert!(refuse_vault_entry(&connection).is_ok());
+        connection.vault_entry = Some(rustconn_core::models::VaultEntryRef {
+            id: "4f1c2e0a".into(),
+            name: "Database".into(),
+        });
+        let error = refuse_vault_entry(&connection)
+            .expect_err("refused")
+            .to_string();
+        assert!(error.contains("'Database'"), "{error}");
+    }
 }

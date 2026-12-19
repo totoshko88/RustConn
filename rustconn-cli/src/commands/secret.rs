@@ -1009,6 +1009,7 @@ fn cmd_secret_get(
     let settings = config_manager
         .load_settings()
         .map_err(|e| CliError::Config(format!("Failed to load settings: {e}")))?;
+    super::backend_profile::refuse_vault_entry(connection)?;
     let settings = settings_for_connection(&settings, connection, &groups, false)?;
 
     let backend_type = backend
@@ -1719,6 +1720,7 @@ fn cmd_secret_set(
 
     let connection = find_connection(&connections, connection_name)?;
     let keepass = KeePassTarget::new(connection, &groups);
+    super::backend_profile::refuse_vault_entry(connection)?;
 
     let settings = config_manager
         .load_settings()
