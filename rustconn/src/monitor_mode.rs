@@ -61,16 +61,18 @@ pub fn from_index(index: u32) -> MonitorMode {
 /// and prints nothing. The hook hands the command's status on (`return $s`) to
 /// the prompt hooks after it, and stays quiet where `vte.sh` is active
 /// (`__vte_precmd` defined), which already reports, so nothing fires twice.
+/// Every expansion has a default (`${x:-}`), so the lines also work in a shell
+/// that runs with `set -u` (nounset).
 pub const SHELL_SETUP: &str = r#"# RustConn: report each finished command (Activity Monitor > Command finished)
 if [ -n "${ZSH_VERSION:-}" ]; then
   __rustconn_ran=
   __rustconn_preexec() { __rustconn_ran=1; }
-  __rustconn_precmd() { local s=$?; [ -n "$__rustconn_ran" ] && ! typeset -f __vte_precmd >/dev/null && printf '\033]666;vte.shell.postexec=%s\033\\' "$s"; __rustconn_ran=; return $s; }
+  __rustconn_precmd() { local s=$?; [ -n "${__rustconn_ran:-}" ] && ! typeset -f __vte_precmd >/dev/null && printf '\033]666;vte.shell.postexec=%s\033\\' "$s"; __rustconn_ran=; return $s; }
   preexec_functions+=(__rustconn_preexec)
-  precmd_functions=(__rustconn_precmd $precmd_functions)
+  precmd_functions=(__rustconn_precmd ${precmd_functions:-})
 elif [ -n "${BASH_VERSION:-}" ]; then
-  __rustconn_precmd() { local s=$?; [ -n "$__rustconn_ran" ] && ! typeset -f __vte_precmd >/dev/null && printf '\033]666;vte.shell.postexec=%s\033\\' "$s"; __rustconn_ran=; return $s; }
-  PS0='${__rustconn_a[__rustconn_ran=1]}'"${PS0:-}"
+  __rustconn_precmd() { local s=$?; [ -n "${__rustconn_ran:-}" ] && ! typeset -f __vte_precmd >/dev/null && printf '\033]666;vte.shell.postexec=%s\033\\' "$s"; __rustconn_ran=; return $s; }
+  PS0='${__rustconn_a[__rustconn_ran=1]:-}'"${PS0:-}"
   PROMPT_COMMAND="__rustconn_precmd${PROMPT_COMMAND:+;$PROMPT_COMMAND}"
 fi
 "#;
@@ -192,5 +194,77 @@ mod tests {
             "{}",
             String::from_utf8_lossy(&output.stderr)
         );
+    }
+
+    /// What the lines send for `true`, `false`, an empty Enter and `(exit 7)`.
+    const EXPECTED_REPORTS: &str = "\x1b]666;vte.shell.postexec=0\x1b\\\x1b]666;vte.shell.postexec=1\x1b\\\x1b]666;vte.shell.postexec=7\x1b\\";
+
+    /// Runs `script` with `shell` and `args`, or `None` where the shell is absent.
+    fn run_shell(shell: &str, args: &[&str], script: &str) -> Option<std::process::Output> {
+        std::process::Command::new(shell)
+            .args(args)
+            .arg(script)
+            .stdin(std::process::Stdio::null())
+            .output()
+            .ok()
+    }
+
+    #[test]
+    fn shell_setup_reports_under_nounset_in_bash() {
+        // A non-interactive bash cannot show a prompt, so the prompt cycle is
+        // played by hand: `${PS0@P}` expands PS0 as bash does before a command
+        // (its subscript marks that a command ran), then the prompt hook runs.
+        // PS0 and `@P` need bash 4.4; macOS's /bin/bash is 3.2.
+        let script = format!(
+            "set -u\n\
+             ((BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] >= 404)) || {{ echo skip; exit 0; }}\n\
+             {SHELL_SETUP}\n\
+             __rustconn_precmd\n\
+             p=${{PS0@P}}; true; __rustconn_precmd\n\
+             p=${{PS0@P}}; false; __rustconn_precmd\n\
+             __rustconn_precmd\n\
+             p=${{PS0@P}}; (exit 7); __rustconn_precmd\n\
+             exit 0\n"
+        );
+        let Some(output) = run_shell("bash", &["--noprofile", "--norc", "-c"], &script) else {
+            return;
+        };
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        if stdout == "skip\n" {
+            return;
+        }
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert_eq!(stdout, EXPECTED_REPORTS);
+        assert_eq!(String::from_utf8_lossy(&output.stderr), "");
+    }
+
+    #[test]
+    fn shell_setup_is_nounset_safe_in_zsh() {
+        // Skipped where zsh is not installed. `-f` skips the user's startup
+        // files, `-u` is nounset; the hook arrays start unset.
+        let script = format!(
+            "{SHELL_SETUP}\n\
+             __rustconn_precmd\n\
+             __rustconn_preexec; true; __rustconn_precmd\n\
+             __rustconn_preexec; false; __rustconn_precmd\n\
+             __rustconn_precmd\n\
+             __rustconn_preexec; (exit 7); __rustconn_precmd\n\
+             [[ ${{precmd_functions[1]}} == __rustconn_precmd ]] || exit 3\n\
+             exit 0\n"
+        );
+        let Some(output) = run_shell("zsh", &["-f", "-u", "-c"], &script) else {
+            return;
+        };
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert_eq!(String::from_utf8_lossy(&output.stdout), EXPECTED_REPORTS);
+        assert_eq!(String::from_utf8_lossy(&output.stderr), "");
     }
 }
