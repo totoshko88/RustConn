@@ -538,6 +538,17 @@ impl TerminalNotebook {
         self.shown_session_name(named)
     }
 
+    /// [`Self::session_tab_name`], but only when the session the tab is named
+    /// after is one of `renamed`, the sessions a connection rename relabelled
+    /// ([`Self::rename_connection_sessions`]). A window or group-window tab
+    /// whose session kept a custom label gets `None` and keeps its title, and
+    /// each one is named after its own session, host included.
+    #[must_use]
+    pub fn renamed_session_tab_name(&self, session_id: Uuid, renamed: &[Uuid]) -> Option<String> {
+        let named = split_title::named_session(&self.split_tab_titles, session_id);
+        renamed_title_session(named, renamed).and_then(|named| self.shown_session_name(named))
+    }
+
     /// Sets the provider of what the tab title format needs about a saved
     /// connection: the format, its folders and its host (issue #597).
     pub(crate) fn set_tab_title_context_provider<F>(&self, provider: F)
@@ -754,13 +765,20 @@ fn sessions_named_after(
         .collect()
 }
 
+/// The session whose name a window title takes after a connection rename:
+/// `named`, the session the window or tab is named after, when the rename
+/// relabelled it; otherwise `None`, and the title stays.
+fn renamed_title_session(named: Uuid, renamed: &[Uuid]) -> Option<Uuid> {
+    renamed.contains(&named).then_some(named)
+}
+
 #[cfg(test)]
 mod connection_rename_tests {
     use std::collections::HashMap;
 
     use uuid::Uuid;
 
-    use super::{TerminalSession, sessions_named_after};
+    use super::{TerminalSession, renamed_title_session, sessions_named_after};
 
     fn session(connection_id: Uuid, name: &str, custom_label: bool) -> TerminalSession {
         TerminalSession {
@@ -794,6 +812,25 @@ mod connection_rename_tests {
             .map(|s| (s.id, s.clone()))
             .collect();
         assert_eq!(sessions_named_after(&sessions, connection), vec![plain.id]);
+    }
+
+    /// The window retitle after a connection rename takes only the sessions
+    /// the rename relabelled: a detached window or group-window tab of a
+    /// custom-labelled session keeps its title, and one named after a
+    /// relabelled pane is retitled from that pane.
+    #[test]
+    fn a_connection_rename_retitles_only_relabelled_windows() {
+        let connection = Uuid::new_v4();
+        let plain = session(connection, "PVE", false);
+        let custom = session(connection, "my box", true);
+        let sessions: HashMap<Uuid, TerminalSession> = [&plain, &custom]
+            .into_iter()
+            .map(|s| (s.id, s.clone()))
+            .collect();
+        let renamed = sessions_named_after(&sessions, connection);
+        assert_eq!(renamed_title_session(plain.id, &renamed), Some(plain.id));
+        assert_eq!(renamed_title_session(custom.id, &renamed), None);
+        assert_eq!(renamed_title_session(Uuid::new_v4(), &renamed), None);
     }
 }
 

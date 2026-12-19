@@ -206,14 +206,11 @@ pub fn detached_host_window(session_id: Uuid) -> Option<adw::ApplicationWindow> 
 /// from the rename dialog once the new name is stored (issue #236).
 pub fn rename_open_sessions(notebook: &SharedNotebook, connection_id: Uuid, new_name: &str) {
     let renamed = notebook.rename_connection_sessions(connection_id, new_name);
-    // Every session of the connection now carries the new name, so the tab
-    // title format names them all alike (issue #597).
-    let shown = renamed
-        .first()
-        .and_then(|session| notebook.shown_session_name(*session))
-        .unwrap_or_else(|| new_name.to_owned());
+    // Only the relabelled sessions are retitled, each from its own metadata:
+    // a custom label stays, and the Host format names each session's own
+    // host (issue #597).
     let retitled = crate::window::detached_window_registry().map_or(0, |registry| {
-        registry.rename_connection(connection_id, &shown)
+        registry.retitle_sessions(&|session| notebook.renamed_session_tab_name(session, &renamed))
     });
     if !renamed.is_empty() || retitled > 0 {
         tracing::debug!(
@@ -514,7 +511,6 @@ fn move_session_to_group_window(
         .unwrap_or_else(|| info.name.clone());
     group.add_session(
         session_id,
-        info.connection_id,
         &title,
         &info.protocol,
         &targets.notebook.connection_icon_for(info.connection_id),
@@ -696,7 +692,6 @@ fn move_main_tab_to_group_window(
     group.stop_broadcast();
     group.add_session(
         session_id,
-        info.connection_id,
         &title,
         &info.protocol,
         &targets.notebook.connection_icon_for(info.connection_id),
@@ -752,7 +747,6 @@ fn move_between_group_windows(
     group.stop_broadcast();
     group.add_session(
         session_id,
-        info.connection_id,
         &title,
         &info.protocol,
         &targets.notebook.connection_icon_for(info.connection_id),
@@ -1788,7 +1782,6 @@ mod tests {
         let enter = |id: Uuid| {
             group.add_session(
                 id,
-                Uuid::from_u128(9),
                 "s",
                 "vnc",
                 "",
