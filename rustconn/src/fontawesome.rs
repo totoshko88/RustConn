@@ -167,11 +167,19 @@ mod tests {
                 gio::ResourceLookupFlags::NONE,
             )
             .expect("the icons are listed");
-        assert_eq!(listed.len(), icons().len());
+        // The resource also carries RustConn's own icons (build.rs); only the
+        // fa- ones are Font Awesome's.
+        let font_awesome = listed.iter().filter(|file| file.starts_with("fa-")).count();
+        assert_eq!(font_awesome, icons().len());
         assert!(
             listed
                 .iter()
                 .any(|file| file == "fa-brands-ubuntu-symbolic.svg")
+        );
+        assert!(
+            listed
+                .iter()
+                .any(|file| file == "rustconn-proxmox-symbolic.svg")
         );
     }
 }
