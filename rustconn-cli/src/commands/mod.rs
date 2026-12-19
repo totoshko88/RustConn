@@ -769,7 +769,7 @@ pub fn dispatch(
                 } else {
                     rustconn_core::ssh_tunnel::HopHostKeys::KnownOnly
                 },
-                output: run_script::run_output(format)?,
+                output: run_script::run_output(format, run_script::ScriptSource::File(&script))?,
             },
         ),
         Commands::RunCommand {
@@ -795,7 +795,7 @@ pub fn dispatch(
                 } else {
                     rustconn_core::ssh_tunnel::HopHostKeys::KnownOnly
                 },
-                output: run_script::run_output(format)?,
+                output: run_script::run_output(format, run_script::ScriptSource::Command(""))?,
             },
         ),
         Commands::Duplicate {

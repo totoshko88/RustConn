@@ -51,6 +51,22 @@ pub(super) enum ScriptSource<'a> {
 }
 
 impl ScriptSource<'_> {
+    /// What the run calls itself in messages: a script or a command.
+    const fn noun(self) -> &'static str {
+        match self {
+            Self::File(_) => "script",
+            Self::Command(_) => "command",
+        }
+    }
+
+    /// The command the user typed, for messages: `run-script` or `run-command`.
+    const fn name(self) -> &'static str {
+        match self {
+            Self::File(_) => "run-script",
+            Self::Command(_) => "run-command",
+        }
+    }
+
     /// The script's bytes and kind, and how to name it to the user.
     fn load(self) -> Result<(Vec<u8>, ScriptKind, String), CliError> {
         match self {
@@ -164,6 +180,10 @@ pub(super) fn cmd_run_script(
 
     // Resolved before the prompt, so it lists only the hosts that will run.
     let (runnable, left_out) = leave_out_ask_hosts(&targets.hosts, &settings.global_variables);
+    // A host or user name that reads as an ssh option is refused here, as
+    // `connect` and `sftp` refuse it, before anything starts.
+    let (runnable, refused) = leave_out_dash_hosts(runnable);
+    let left_out = left_out + refused;
 
     if !params.assume_yes && !runnable.is_empty() && !confirmed(&label, &runnable)? {
         return Ok(());
@@ -212,7 +232,45 @@ pub(super) fn cmd_run_script(
     if json {
         print_json_report(&RunReport::new(&names, results, left_out))?;
     }
-    run_result(succeeded, total, params.quiet, ran)
+    let outcome = RunTally {
+        succeeded,
+        total,
+        refused,
+        command_ran: ran,
+    };
+    run_result(&outcome, params.quiet, params.script.noun())
+}
+
+/// The hosts whose host or user name does not read as an ssh option, and how
+/// many were refused. Each refusal is said on stderr, `--quiet` or not.
+fn leave_out_dash_hosts(hosts: Vec<Connection>) -> (Vec<Connection>, usize) {
+    let total = hosts.len();
+    let kept: Vec<Connection> = hosts
+        .into_iter()
+        .filter(|c| {
+            crate::util::refuse_dash_target(c)
+                .map_err(|_| {
+                    eprintln!(
+                        "[{}] refused: the host or user name starts with a dash, so it was not used",
+                        c.name
+                    );
+                })
+                .is_ok()
+        })
+        .collect();
+    let refused = total - kept.len();
+    (kept, refused)
+}
+
+/// How a run ended, for [`run_result`].
+struct RunTally {
+    succeeded: usize,
+    /// Hosts asked for, the ones left out or refused included.
+    total: usize,
+    /// Hosts refused for a dash-leading host or user name.
+    refused: usize,
+    /// The script ran on every host that failed.
+    command_ran: bool,
 }
 
 /// Whether the script got to run on the host, whatever came of it.
@@ -344,43 +402,50 @@ fn outcome_key(outcome: ScriptOutcome) -> &'static str {
 /// # Errors
 ///
 /// Returns [`CliError::Config`] for `--format csv`.
-pub(super) fn run_output(format: Option<crate::cli::OutputFormat>) -> Result<RunOutput, CliError> {
+pub(super) fn run_output(
+    format: Option<crate::cli::OutputFormat>,
+    command: ScriptSource<'_>,
+) -> Result<RunOutput, CliError> {
     use crate::cli::OutputFormat;
     match format {
         None | Some(OutputFormat::Table) => Ok(RunOutput::Text),
         Some(OutputFormat::Json) => Ok(RunOutput::Json),
-        Some(OutputFormat::Csv) => Err(CliError::Config(
-            "run-script has no csv output; use --format json or leave --format out".to_string(),
-        )),
+        Some(OutputFormat::Csv) => Err(CliError::Config(format!(
+            "{} has no csv output; use --format json or leave --format out",
+            command.name()
+        ))),
     }
 }
 
 /// Prints the closing count (not under `--quiet`) and turns it into the
-/// command's result. `command_ran`: the script ran on every host that failed.
-fn run_result(
-    succeeded: usize,
-    total: usize,
-    quiet: bool,
-    command_ran: bool,
-) -> Result<(), CliError> {
+/// command's result. `what` is "script" or "command".
+fn run_result(tally: &RunTally, quiet: bool, what: &str) -> Result<(), CliError> {
+    let RunTally {
+        succeeded,
+        total,
+        refused,
+        command_ran,
+    } = *tally;
     if !quiet {
         eprintln!("Succeeded on {succeeded} of {total} host(s).");
     }
     if succeeded == total {
-        Ok(())
-    } else {
-        let message = format!(
-            "The script did not succeed on {} of {total} host(s)",
-            total - succeeded
-        );
-        // The same exit code as a connection failure, unless
-        // `--detailed-exit-codes` tells "the script ran and failed" apart.
-        Err(if command_ran {
-            CliError::CommandFailed(message)
-        } else {
-            CliError::Connection(message)
-        })
+        return Ok(());
     }
+    let message = format!(
+        "The {what} did not succeed on {} of {total} host(s)",
+        total - succeeded
+    );
+    // The same exit code as a connection failure, unless
+    // `--detailed-exit-codes` tells the cases apart: every failure a refusal
+    // (4), or the script ran on every failed host (5).
+    Err(if refused > 0 && total - succeeded == refused {
+        CliError::refused_connection(&message)
+    } else if command_ran {
+        CliError::CommandFailed(message)
+    } else {
+        CliError::Connection(message)
+    })
 }
 
 /// The connection with global variables substituted into its host and user
@@ -1161,10 +1226,30 @@ mod tests {
     #[test]
     fn a_failed_run_is_a_command_failure_only_when_the_script_ran() {
         use crate::error::CliError;
-        let ran = super::run_result(0, 1, true, true).expect_err("failed");
+        let ran = super::run_result(
+            &super::RunTally {
+                succeeded: 0,
+                total: 1,
+                refused: 0,
+                command_ran: true,
+            },
+            true,
+            "script",
+        )
+        .expect_err("failed");
         assert!(matches!(ran, CliError::CommandFailed(_)));
         assert_eq!((ran.exit_code(), ran.detailed_exit_code()), (2, 5));
-        let not_reached = super::run_result(0, 1, true, false).expect_err("failed");
+        let not_reached = super::run_result(
+            &super::RunTally {
+                succeeded: 0,
+                total: 1,
+                refused: 0,
+                command_ran: false,
+            },
+            true,
+            "script",
+        )
+        .expect_err("failed");
         assert_eq!(
             (not_reached.exit_code(), not_reached.detailed_exit_code()),
             (2, 2)
@@ -1210,16 +1295,21 @@ mod tests {
     fn only_an_explicit_json_format_changes_the_output() {
         use super::RunOutput;
         use crate::cli::OutputFormat;
-        assert_eq!(super::run_output(None).ok(), Some(RunOutput::Text));
         assert_eq!(
-            super::run_output(Some(OutputFormat::Table)).ok(),
+            super::run_output(None, super::ScriptSource::Command("x")).ok(),
             Some(RunOutput::Text)
         );
         assert_eq!(
-            super::run_output(Some(OutputFormat::Json)).ok(),
+            super::run_output(Some(OutputFormat::Table), super::ScriptSource::Command("x")).ok(),
+            Some(RunOutput::Text)
+        );
+        assert_eq!(
+            super::run_output(Some(OutputFormat::Json), super::ScriptSource::Command("x")).ok(),
             Some(RunOutput::Json)
         );
-        assert!(super::run_output(Some(OutputFormat::Csv)).is_err());
+        assert!(
+            super::run_output(Some(OutputFormat::Csv), super::ScriptSource::Command("x")).is_err()
+        );
     }
 
     use std::cell::Cell;
@@ -1468,7 +1558,19 @@ mod tests {
         );
         assert_eq!(left_out, 1);
         // The one host that ran succeeded; the run still fails.
-        assert!(super::run_result(runnable.len(), runnable.len() + left_out, true, false).is_err());
+        assert!(
+            super::run_result(
+                &super::RunTally {
+                    succeeded: runnable.len(),
+                    total: runnable.len() + left_out,
+                    refused: 0,
+                    command_ran: false
+                },
+                true,
+                "script"
+            )
+            .is_err()
+        );
     }
 
     fn runtime() -> tokio::runtime::Runtime {

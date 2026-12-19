@@ -3720,3 +3720,43 @@ fn run_command_refuses_without_yes_and_needs_a_command() {
     // The command is required (clap usage error).
     assert_eq!(code(&["run-command", "web1"]), Some(2));
 }
+
+#[test]
+fn a_dash_leading_host_is_refused_by_run_command_and_run_script() {
+    use rustconn_core::config::ConfigManager;
+    use rustconn_core::models::Connection;
+
+    let temp_dir = TempDir::new().expect("Failed to create temp dir");
+    let dir = temp_dir.path();
+    let bad_host = Connection::new_ssh("dashhost".to_string(), "-oProxyCommand=x".to_string(), 22);
+    let mut bad_user = Connection::new_ssh("dashuser".to_string(), "192.0.2.5".to_string(), 22);
+    bad_user.username = Some("-oProxyCommand=x".to_string());
+    ConfigManager::with_config_dir(dir.to_path_buf())
+        .save_connections(&[bad_host, bad_user])
+        .expect("save connections");
+    let script = dir.join("s.sh");
+    std::fs::write(&script, "true\n").expect("write script");
+    let script = script.to_string_lossy().to_string();
+    let code = |args: &[&str]| run_cli(args, Some(dir)).status.code();
+
+    for name in ["dashhost", "dashuser"] {
+        // 2 as before; 4 with the flag. Nothing is started either way.
+        let cmd = ["run-command", name, "--yes", "--", "uptime"];
+        assert_eq!(code(&cmd), Some(2), "{name}");
+        let mut detailed = vec!["--detailed-exit-codes"];
+        detailed.extend(cmd);
+        assert_eq!(code(&detailed), Some(4), "{name}");
+        let out = run_cli(&detailed, Some(dir));
+        assert!(
+            stderr_str(&out).contains("starts with a dash"),
+            "{}",
+            stderr_str(&out)
+        );
+
+        let run = ["run-script", script.as_str(), "--on", name, "--yes"];
+        assert_eq!(code(&run), Some(2), "{name}");
+        let mut detailed = vec!["--detailed-exit-codes"];
+        detailed.extend(run);
+        assert_eq!(code(&detailed), Some(4), "{name}");
+    }
+}
