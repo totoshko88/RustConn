@@ -120,7 +120,7 @@ fn protocol_setting_rows(settings: &serde_json::Value) -> Vec<(String, String)> 
 }
 
 /// A full JSON representation of a connection (without secrets), as `show
-/// --format json` prints it and the MCP `show_connection` tool returns it.
+/// --format json` prints.
 ///
 /// # Errors
 /// Returns [`CliError::Config`] if the protocol settings cannot be serialized.

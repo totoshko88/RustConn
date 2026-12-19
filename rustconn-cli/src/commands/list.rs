@@ -47,8 +47,7 @@ pub(super) fn cmd_list(
 
 /// The connections `list` shows: those of `protocol`, of the group named
 /// `group` (with `recursive` its sub-groups too) and carrying `tag`, each
-/// filter left out when it is `None`. The MCP `list_connections` tool selects
-/// the same way.
+/// filter left out when it is `None`.
 ///
 /// # Errors
 ///

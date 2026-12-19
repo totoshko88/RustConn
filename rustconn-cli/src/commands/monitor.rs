@@ -227,7 +227,7 @@ fn metrics_view(conn: &Connection, global: &MonitoringSettings) -> MetricsView {
 }
 
 /// One connection's monitoring configuration in the shape `monitor metrics
-/// --format json` prints, as the MCP `monitoring_settings` tool returns it.
+/// --format json` prints.
 pub(super) fn metrics_json(conn: &Connection, global: &MonitoringSettings) -> serde_json::Value {
     let view = metrics_view(conn, global);
     serde_json::json!({
