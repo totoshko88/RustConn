@@ -356,6 +356,11 @@ pub struct TerminalNotebook {
     /// falls back to when its entry is left empty on a connection tab. Wired by
     /// the window, which owns the connection data, like `tab_connection_menu`.
     tab_connection_name: Rc<RefCell<Option<tab_menu::TabConnectionNameProvider>>>,
+    /// Resolves what the tab title format needs about a connection — the
+    /// format, the connection's folders and its host (issue #597). Wired by the
+    /// window, which owns the connection data and the settings; `None` keeps
+    /// the session's own label.
+    tab_title_context: split_title::TabTitleContextProvider,
     /// Whether keyboard passthrough is on; mirrors `win.toggle-passthrough`.
     keyboard_passthrough: Rc<std::cell::Cell<bool>>,
     /// Whether to automatically capture system shortcuts (Alt+Tab, Super)
@@ -776,6 +781,7 @@ impl TerminalNotebook {
             tab_connection_menu: Rc::new(RefCell::new(None)),
             connection_icon: Rc::new(RefCell::new(None)),
             tab_connection_name: Rc::new(RefCell::new(None)),
+            tab_title_context: Rc::new(RefCell::new(None)),
             keyboard_passthrough: Rc::new(std::cell::Cell::new(false)),
             auto_capture_shortcuts: Rc::new(std::cell::Cell::new(true)),
             focused_viewer: Rc::new(RefCell::new(None)),

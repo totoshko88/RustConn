@@ -348,6 +348,31 @@ pub(super) fn substitute_variables(input: &str, global_variables: &[Variable]) -
         .unwrap_or_else(|_| input.to_string())
 }
 
+/// The host a connection's tab title shows under the Host format (issue #597):
+/// `conn.host` with its `${...}` references resolved against the globals, the
+/// connection's own variables and its `@ask:` answers, as a connect resolves
+/// it.
+///
+/// No vault is read and no secret value takes part — a title is on screen, in
+/// the taskbar and in screen shares — so a reference to a secret resolves to
+/// nothing here.
+pub(crate) fn tab_title_host(
+    state_ref: &crate::state::AppState,
+    conn: &rustconn_core::Connection,
+) -> String {
+    if !conn.host.contains("${") {
+        return conn.host.clone();
+    }
+    let mut vars = crate::state::resolve_global_variables_for(
+        state_ref.settings(),
+        &std::collections::BTreeSet::new(),
+    );
+    overlay_local_variables(&mut vars, conn);
+    vars.extend(state_ref.ask_answers(conn.id).iter().cloned());
+    vars.retain(|var| !var.is_secret);
+    substitute_variables(&conn.host, &vars)
+}
+
 /// Resolves the `${...}` references of a connection's host and username, for
 /// a program that takes either as an argument of its own.
 ///

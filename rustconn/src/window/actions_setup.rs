@@ -52,6 +52,9 @@ impl MainWindow {
         self.setup_history_actions(window, &state);
         self.setup_misc_actions(window, &state, &sidebar, &terminal_notebook);
         self.setup_detach_actions(window);
+        // Re-applies the tab title format on a setting change or a folder edit
+        // (issue #597).
+        detach_actions::setup_retitle_action(window, &terminal_notebook);
         Self::setup_smart_folder_actions(window, &state, &sidebar);
     }
 

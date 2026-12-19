@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 19:02+0200\n"
+"POT-Creation-Date: 2026-12-19 20:43+0200\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Belarusian\n"
@@ -294,8 +294,8 @@ msgstr "{} — RustConn"
 #: rustconn/src/embedded_rdp/polling_handlers.rs:85
 #: rustconn/src/embedded_vnc/ui.rs:86
 #: rustconn/src/terminal/session_lifecycle.rs:795
-#: rustconn/src/terminal/tab_labels.rs:665
-#: rustconn/src/terminal/tab_labels.rs:999
+#: rustconn/src/terminal/tab_labels.rs:720
+#: rustconn/src/terminal/tab_labels.rs:1076
 msgid "Session disconnected"
 msgstr "Сеанс адлучаны"
 
@@ -464,7 +464,7 @@ msgid "Select at least one connection or set an auto-membership pattern"
 msgstr "Абярыце хаця б адно злучэнне або задайце шаблон аўта-сяброўства"
 
 #: rustconn/src/dialogs/cluster.rs:298
-#: rustconn/src/dialogs/settings/ui_tab.rs:538
+#: rustconn/src/dialogs/settings/ui_tab.rs:559
 #: rustconn/src/dialogs/shortcuts.rs:181 rustconn/src/sidebar_ui.rs:1530
 msgid "Connections"
 msgstr "Злучэнні"
@@ -568,8 +568,8 @@ msgstr "Новая група"
 
 #: rustconn/src/dialogs/command_palette.rs:693
 #: rustconn/src/dialogs/settings/terminal_tab.rs:553
-#: rustconn/src/dialogs/settings/ui_tab.rs:643
-#: rustconn/src/dialogs/settings/ui_tab.rs:973
+#: rustconn/src/dialogs/settings/ui_tab.rs:664
+#: rustconn/src/dialogs/settings/ui_tab.rs:998
 #: rustconn/src/dialogs/shortcuts.rs:202
 #: rustconn/src/split_view/adapter.rs:2219
 #: rustconn/src/split_view/bridge.rs:2475 rustconn/src/tray.rs:312
@@ -628,7 +628,7 @@ msgstr "Падзяліць управа"
 #: rustconn/src/dialogs/shortcuts.rs:232 rustconn/src/sidebar_ui.rs:580
 #: rustconn/src/split_view/adapter.rs:216
 #: rustconn/src/terminal/split_close.rs:454
-#: rustconn/src/terminal/tab_menu.rs:1509
+#: rustconn/src/terminal/tab_menu.rs:1517
 msgid "Remove Split"
 msgstr "Выдаліць падзел"
 
@@ -642,8 +642,8 @@ msgid "Join Shared Session…"
 msgstr "Далучыцца да агульнага сеанса…"
 
 #: rustconn/src/dialogs/command_palette.rs:706
-#: rustconn/src/dialogs/shortcuts.rs:222 rustconn/src/terminal/mod.rs:723
-#: rustconn/src/terminal/mod.rs:729
+#: rustconn/src/dialogs/shortcuts.rs:222 rustconn/src/terminal/mod.rs:728
+#: rustconn/src/terminal/mod.rs:734
 msgid "Tab Overview"
 msgstr "Агляд укладак"
 
@@ -654,13 +654,13 @@ msgstr "Пераключыць укладку"
 
 #: rustconn/src/dialogs/command_palette.rs:708 rustconn/src/sidebar_ui.rs:632
 #: rustconn/src/terminal/script_recorder.rs:202
-#: rustconn/src/terminal/tab_menu.rs:1630
+#: rustconn/src/terminal/tab_menu.rs:1638
 #: rustconn/src/terminal/tab_menu_hosted.rs:216
 msgid "Share Session (read-only)"
 msgstr "Падзяліцца сеансам (толькі чытанне)"
 
 #: rustconn/src/dialogs/command_palette.rs:709
-#: rustconn/src/terminal/tab_menu.rs:1628
+#: rustconn/src/terminal/tab_menu.rs:1636
 #: rustconn/src/terminal/tab_menu_hosted.rs:214
 #: rustconn/src/window/network_tools/share.rs:258
 #: rustconn/src/window/network_tools/share.rs:621
@@ -669,14 +669,14 @@ msgstr "Спыніць абмен"
 
 #: rustconn/src/dialogs/command_palette.rs:710
 #: rustconn/src/terminal/script_recorder.rs:192
-#: rustconn/src/terminal/tab_menu.rs:1616
+#: rustconn/src/terminal/tab_menu.rs:1624
 #: rustconn/src/terminal/tab_menu_hosted.rs:202
 msgid "Stop Script Recording"
 msgstr "Спыніць запіс скрыпта"
 
 #: rustconn/src/dialogs/command_palette.rs:711
 #: rustconn/src/terminal/script_recorder.rs:206
-#: rustconn/src/terminal/tab_menu.rs:1645
+#: rustconn/src/terminal/tab_menu.rs:1653
 msgid "Start TFTP Server"
 msgstr "Запусціць сервер TFTP"
 
@@ -685,7 +685,7 @@ msgid "Edit Remote File"
 msgstr "Рэдагаваць аддалены файл"
 
 #: rustconn/src/dialogs/command_palette.rs:713
-#: rustconn/src/terminal/tab_menu.rs:1596
+#: rustconn/src/terminal/tab_menu.rs:1604
 #: rustconn/src/terminal/tab_menu_hosted.rs:192
 msgid "Terminal Theme…"
 msgstr "Тэма тэрмінала…"
@@ -701,7 +701,7 @@ msgid "Override terminal colors for this connection"
 msgstr "Перавызначыць колеры тэрмінала для гэтага злучэння"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:91
-#: rustconn/src/dialogs/settings/ui_tab.rs:586
+#: rustconn/src/dialogs/settings/ui_tab.rs:607
 msgid "Custom"
 msgstr "Уласны"
 
@@ -800,7 +800,7 @@ msgstr "Захаваць вывад тэрмінала ў файл"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:344
 #: rustconn/src/dialogs/settings/monitoring_tab.rs:172
-#: rustconn/src/terminal/tab_menu.rs:1493
+#: rustconn/src/terminal/tab_menu.rs:1501
 #: rustconn/src/terminal/tab_menu_hosted.rs:168
 msgid "Activity Monitor"
 msgstr "Манітор актыўнасці"
@@ -1048,7 +1048,7 @@ msgstr "Выкарыстоўваць глабальны параметр"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:830
 #: rustconn/src/dialogs/connection/dialog/rows.rs:450
-#: rustconn/src/dialogs/settings/ui_tab.rs:701
+#: rustconn/src/dialogs/settings/ui_tab.rs:722
 #: rustconn/src/window/edit_group.rs:2433
 msgid "Enabled"
 msgstr "Уключана"
@@ -2377,6 +2377,7 @@ msgid "Identity"
 msgstr "Ідэнтычнасць"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:102
+#: rustconn/src/dialogs/settings/ui_tab.rs:480
 msgid "Connection name"
 msgstr "Назва злучэння"
 
@@ -3276,8 +3277,8 @@ msgstr ""
 #: rustconn/src/embedded_session_toolbar.rs:794
 #: rustconn/src/split_view/adapter.rs:272
 #: rustconn/src/split_view/adapter.rs:1120
-#: rustconn/src/terminal/tab_labels.rs:682
-#: rustconn/src/terminal/tab_labels.rs:990
+#: rustconn/src/terminal/tab_labels.rs:737
+#: rustconn/src/terminal/tab_labels.rs:1067
 msgid "View Only"
 msgstr "Толькі прагляд"
 
@@ -4964,7 +4965,7 @@ msgid "Choose key file"
 msgstr "Абраць файл ключа"
 
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:135
-#: rustconn/src/dialogs/settings/ui_tab.rs:123
+#: rustconn/src/dialogs/settings/ui_tab.rs:127
 msgid "Appearance"
 msgstr "Знешні выгляд"
 
@@ -5171,7 +5172,7 @@ msgstr "Парольная фраза партатыўнага файла"
 #: rustconn/src/embedded_session_toolbar.rs:1276
 #: rustconn/src/monitor_mode.rs:99 rustconn/src/monitor_mode.rs:110
 #: rustconn/src/sidebar_ui.rs:306 rustconn/src/terminal/config.rs:417
-#: rustconn/src/terminal/tab_menu.rs:1582
+#: rustconn/src/terminal/tab_menu.rs:1590
 #: rustconn/src/terminal/tab_menu_hosted.rs:180
 #: rustconn/src/window/connection_details.rs:151
 msgid "Copy"
@@ -6484,7 +6485,7 @@ msgid "Run this command in a terminal:"
 msgstr "Выканайце гэтую каманду ў тэрмінале:"
 
 #: rustconn/src/dialogs/install_client.rs:119
-#: rustconn/src/window/protocols.rs:3130 rustconn/src/window/protocols.rs:3154
+#: rustconn/src/window/protocols.rs:3155 rustconn/src/window/protocols.rs:3179
 msgid "{} is required"
 msgstr "Патрабуецца {}"
 
@@ -8067,8 +8068,8 @@ msgstr "RustConn"
 #: rustconn/src/dialogs/settings/clients_tab.rs:694
 #: rustconn/src/dialogs/settings/terminal_tab.rs:285
 #: rustconn/src/dialogs/settings/terminal_tab.rs:322
-#: rustconn/src/dialogs/settings/ui_tab.rs:130
-#: rustconn/src/dialogs/settings/ui_tab.rs:171
+#: rustconn/src/dialogs/settings/ui_tab.rs:134
+#: rustconn/src/dialogs/settings/ui_tab.rs:175
 msgid "System"
 msgstr "Сістэмная"
 
@@ -9703,8 +9704,8 @@ msgid "Colors"
 msgstr "Колеры"
 
 #: rustconn/src/dialogs/settings/terminal_tab.rs:91
-#: rustconn/src/dialogs/settings/ui_tab.rs:154
-#: rustconn/src/dialogs/settings/ui_tab.rs:209
+#: rustconn/src/dialogs/settings/ui_tab.rs:158
+#: rustconn/src/dialogs/settings/ui_tab.rs:213
 msgid "Theme"
 msgstr "Тэма"
 
@@ -10041,55 +10042,55 @@ msgstr "Яркі белы"
 msgid "Terminal Font"
 msgstr "Шрыфт тэрмінала"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:117
+#: rustconn/src/dialogs/settings/ui_tab.rs:121
 msgid "Interface"
 msgstr "Інтэрфейс"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:131
-#: rustconn/src/dialogs/settings/ui_tab.rs:176
+#: rustconn/src/dialogs/settings/ui_tab.rs:135
+#: rustconn/src/dialogs/settings/ui_tab.rs:180
 msgid "Light"
 msgstr "Светлая"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:132
-#: rustconn/src/dialogs/settings/ui_tab.rs:181
+#: rustconn/src/dialogs/settings/ui_tab.rs:136
+#: rustconn/src/dialogs/settings/ui_tab.rs:185
 msgid "Dark"
 msgstr "Цёмная"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:221
+#: rustconn/src/dialogs/settings/ui_tab.rs:225
 msgid "Language"
 msgstr "Мова"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:222
-#: rustconn/src/dialogs/settings/ui_tab.rs:238
-#: rustconn/src/dialogs/settings/ui_tab.rs:671
+#: rustconn/src/dialogs/settings/ui_tab.rs:226
+#: rustconn/src/dialogs/settings/ui_tab.rs:242
+#: rustconn/src/dialogs/settings/ui_tab.rs:692
 msgid "Restart required to apply"
 msgstr "Патрабуецца перазапуск"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:237
+#: rustconn/src/dialogs/settings/ui_tab.rs:241
 msgid "Rendering"
 msgstr "Адлюстраванне"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:246
+#: rustconn/src/dialogs/settings/ui_tab.rs:250
 msgid "Sidebar width"
 msgstr "Шырыня бакавой панэлі"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:247
+#: rustconn/src/dialogs/settings/ui_tab.rs:251
 msgid "Width of the connection sidebar in pixels"
 msgstr "Шырыня бакавой панэлі злучэнняў у пікселях"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:263
+#: rustconn/src/dialogs/settings/ui_tab.rs:267
 msgid "Resize sidebar by dragging"
 msgstr "Змяняць шырыню бакавой панэлі перацягваннем"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:264
+#: rustconn/src/dialogs/settings/ui_tab.rs:268
 msgid "Drag the sidebar's edge to change the width above"
 msgstr "Перацягніце край бакавой панэлі, каб змяніць шырыню, зададзеную вышэй"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:272
+#: rustconn/src/dialogs/settings/ui_tab.rs:276
 msgid "Compact interface"
 msgstr "Кампактны інтэрфейс"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:274
+#: rustconn/src/dialogs/settings/ui_tab.rs:278
 msgid ""
 "Reduce header bar, tab bar, and toolbar height for a denser layout. Applied "
 "instantly"
@@ -10097,11 +10098,11 @@ msgstr ""
 "Паменшыць вышыню загалоўка, панэлі ўкладак і панэлі інструментаў для "
 "шчыльнейшага выгляду. Ужываецца імгненна"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:281
+#: rustconn/src/dialogs/settings/ui_tab.rs:285
 msgid "Compact automatically on small windows"
 msgstr "Ушчыльняць аўтаматычна на малых вокнах"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:283
+#: rustconn/src/dialogs/settings/ui_tab.rs:287
 msgid ""
 "Switch to compact chrome when the window becomes short or narrow, and back "
 "when it grows"
@@ -10109,11 +10110,11 @@ msgstr ""
 "Пераключацца на ўшчыльнены рэжым, калі акно становіцца малым або вузкім, і "
 "назад калі расце"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:294
+#: rustconn/src/dialogs/settings/ui_tab.rs:298
 msgid "Open session toolbar on hover"
 msgstr "Адкрываць панэль сеансу пры навядзенні"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:296
+#: rustconn/src/dialogs/settings/ui_tab.rs:300
 msgid ""
 "Reveal the floating viewer toolbar (RDP, VNC and the embedded browser) from "
 "its handle on the top edge of the pane when the pointer touches it. When "
@@ -10125,47 +10126,47 @@ msgstr ""
 "выключана, па ручцы трэба пстрыкнуць. Не ўплывае на сеансы тэрмінала, якія "
 "не маюць плаваючай панэлі інструментаў"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:305
+#: rustconn/src/dialogs/settings/ui_tab.rs:309
 msgid "Top centre"
 msgstr "Уверсе па цэнтры"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:306
+#: rustconn/src/dialogs/settings/ui_tab.rs:310
 msgid "Top left"
 msgstr "Уверсе злева"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:307
+#: rustconn/src/dialogs/settings/ui_tab.rs:311
 msgid "Top right"
 msgstr "Уверсе справа"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:308
+#: rustconn/src/dialogs/settings/ui_tab.rs:312
 msgid "Bottom centre"
 msgstr "Уніз па цэнтры"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:309
+#: rustconn/src/dialogs/settings/ui_tab.rs:313
 msgid "Bottom left"
 msgstr "Уніз злева"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:310
+#: rustconn/src/dialogs/settings/ui_tab.rs:314
 msgid "Bottom right"
 msgstr "Уніз справа"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:315
+#: rustconn/src/dialogs/settings/ui_tab.rs:319
 msgid "Session toolbar position"
 msgstr "Месца панэлі інструментаў сеанса"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:317
+#: rustconn/src/dialogs/settings/ui_tab.rs:321
 msgid "Handle position in RDP, VNC and browser sessions opened afterwards"
 msgstr "Месца маркера ў сеансах RDP, VNC і браўзера, адкрытых пасля змены"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:338
+#: rustconn/src/dialogs/settings/ui_tab.rs:342
 msgid "Always on while Compact interface is enabled above"
 msgstr "Заўсёды ўключана, пакуль уключаны кампактны інтэрфейс вышэй"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:364
+#: rustconn/src/dialogs/settings/ui_tab.rs:368
 msgid "Sidebar row spacing"
 msgstr "Інтэрвал радкоў бакавой панэлі"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:366
+#: rustconn/src/dialogs/settings/ui_tab.rs:370
 msgid ""
 "Vertical space above and below each connection row, in pixels. Lower values "
 "fit more hosts on screen. Applied instantly"
@@ -10173,19 +10174,19 @@ msgstr ""
 "Вертыкальны прамежак над і пад кожным радком злучэння, у пікселях. Меншыя "
 "значэнні паказваюць больш хастоў на экране. Прымяняецца адразу"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:381
+#: rustconn/src/dialogs/settings/ui_tab.rs:385
 msgid "Sidebar text size"
 msgstr "Памер тэксту бакавой панэлі"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:383
+#: rustconn/src/dialogs/settings/ui_tab.rs:387
 msgid "Font size of the connection names in the sidebar. Applied instantly"
 msgstr "Памер шрыфту назваў злучэнняў у бакавой панэлі. Прымяняецца адразу"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:428
+#: rustconn/src/dialogs/settings/ui_tab.rs:432
 msgid "Send terminal control shortcuts to the session"
 msgstr "Адпраўляць кіравальныя спалучэнні тэрмінала ў сеанс"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:430
+#: rustconn/src/dialogs/settings/ui_tab.rs:434
 msgid ""
 "While a terminal or remote viewer is focused, let Ctrl+F/P/N and similar "
 "chords reach the session instead of the app"
@@ -10193,20 +10194,20 @@ msgstr ""
 "Пакуль тэрмінал ці аддалены прагляд у фокусе, дазваляць Ctrl+F/P/N і "
 "падобным спалучэнням трапляць у сеанс, а не ў праграму"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:439
+#: rustconn/src/dialogs/settings/ui_tab.rs:443
 msgid "Remember keyboard passthrough"
 msgstr "Запомніць пракіданне клавіятуры"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:441
+#: rustconn/src/dialogs/settings/ui_tab.rs:445
 msgid "Restore the passthrough state (Ctrl+Shift+Backspace) on the next start"
 msgstr "Аднаўляць стан пракідання (Ctrl+Shift+Backspace) пры наступным запуску"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:447
+#: rustconn/src/dialogs/settings/ui_tab.rs:451
 msgid "Auto-capture shortcuts in remote desktop"
 msgstr ""
 "Аўтаматычна перахопліваць спалучэнні клавіш у аддаленым працоўным стале"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:449
+#: rustconn/src/dialogs/settings/ui_tab.rs:453
 msgid ""
 "Forward Alt+Tab, Super and other desktop shortcuts to Windows RDP and VNC "
 "sessions while focused"
@@ -10214,23 +10215,47 @@ msgstr ""
 "Перадаваць Alt+Tab, Super і іншыя спалучэнні клавіш працоўнага стала ў "
 "сеансы Windows RDP і VNC, калі яны ў фокусе"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:458
+#: rustconn/src/dialogs/settings/ui_tab.rs:462
 msgid "Window"
 msgstr "Акно"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:462
+#: rustconn/src/dialogs/settings/ui_tab.rs:466
 msgid "Remember size"
 msgstr "Запомніць памер"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:463
+#: rustconn/src/dialogs/settings/ui_tab.rs:467
 msgid "Restore window geometry on startup"
 msgstr "Аднаўляць геаметрыю акна пры запуску"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:471
+#: rustconn/src/dialogs/settings/ui_tab.rs:475
+msgid "Tab Title"
+msgstr "Загаловак укладкі"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:477
+msgid ""
+"How tabs name a connection. The window title follows the tab, and the tab "
+"tooltip always shows the full folder path"
+msgstr ""
+"Як укладкі называюць злучэнне. Загаловак акна ідзе за ўкладкай, а падказка "
+"ўкладкі заўсёды паказвае поўны шлях папак"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:481
+msgid "Parent folder / Connection name"
+msgstr "Бацькоўская папка / Назва злучэння"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:482
+msgid "Full folder path / Connection name"
+msgstr "Поўны шлях папак / Назва злучэння"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:483
+msgid "Connection name / Host name"
+msgstr "Назва злучэння / Імя госта"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:492
 msgid "Show connection in window title"
 msgstr "Паказваць злучэнне ў загалоўку акна"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:473
+#: rustconn/src/dialogs/settings/ui_tab.rs:494
 msgid ""
 "Append the active connection name to the window title, so time-tracking "
 "tools can identify it"
@@ -10238,21 +10263,21 @@ msgstr ""
 "Дадаваць назву актыўнага злучэння ў загаловак акна, каб інструменты ўліку "
 "часу маглі яго ідэнтыфікаваць"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:479
+#: rustconn/src/dialogs/settings/ui_tab.rs:500
 msgid "Show hierarchy path in header"
 msgstr "Паказваць шлях іерархіі ў загалоўку"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:481
+#: rustconn/src/dialogs/settings/ui_tab.rs:502
 msgid ""
 "Show the groups that contain the active connection below the window title"
 msgstr ""
 "Паказваць групы, якія ўтрымліваюць актыўнае злучэнне, пад загалоўкам акна"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:491
+#: rustconn/src/dialogs/settings/ui_tab.rs:512
 msgid "Show connection name in split panes"
 msgstr "Паказваць назву злучэння ў падзеленых панэлях"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:493
+#: rustconn/src/dialogs/settings/ui_tab.rs:514
 msgid ""
 "Display a compact header with the connection name at the top of each split-"
 "view pane"
@@ -10260,11 +10285,11 @@ msgstr ""
 "Паказваць кампактны загаловак з назвай злучэння ўверсе кожнай панэлі "
 "падзеленага выгляду"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:504
+#: rustconn/src/dialogs/settings/ui_tab.rs:525
 msgid "Hide hover controls in split panes"
 msgstr "Хаваць элементы кіравання пры навядзенні ў падзеленых панэлях"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:506
+#: rustconn/src/dialogs/settings/ui_tab.rs:527
 msgid ""
 "Hide the reveal arrow with the close/detach/reconnect buttons at the middle "
 "of the right edge of every split-view pane (all protocols). Close and detach "
@@ -10274,22 +10299,22 @@ msgstr ""
 "правага краю кожнай панэлі падзеленага выгляду (усе пратаколы). Закрыццё і "
 "адлучэнне застаюцца даступнымі з меню панэлі (Shift+F10) і бакавой панэлі"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:516
+#: rustconn/src/dialogs/settings/ui_tab.rs:537
 msgid "Show directional tab-close items"
 msgstr "Паказваць пункты закрыцця ўкладак па напрамку"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:518
+#: rustconn/src/dialogs/settings/ui_tab.rs:539
 msgid ""
 "Add \"Close to the Left\" and \"Close to the Right\" to the tab menu's close "
 "options"
 msgstr ""
 "Дадаць «Закрыць злева» і «Закрыць справа» да пунктаў закрыцця ў меню ўкладкі"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:527
+#: rustconn/src/dialogs/settings/ui_tab.rs:548
 msgid "Confirm before closing a connected tab"
 msgstr "Пацвярджаць закрыццё ўкладкі з актыўным злучэннем"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:529
+#: rustconn/src/dialogs/settings/ui_tab.rs:550
 msgid ""
 "Ask first when closing a tab with a live session. Connecting, disconnected "
 "and local shell tabs close without asking"
@@ -10297,15 +10322,15 @@ msgstr ""
 "Пытацца перад закрыццём укладкі з актыўным сеансам. Укладкі, якія яшчэ "
 "падключаюцца, адключаныя ўкладкі і лакальныя абалонкі закрываюцца без пытання"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:539
+#: rustconn/src/dialogs/settings/ui_tab.rs:560
 msgid "Behavior when opening a connection from the sidebar"
 msgstr "Паводзіны пры адкрыцці злучэння з бакавой панэлі"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:545
+#: rustconn/src/dialogs/settings/ui_tab.rs:566
 msgid "Open a new session on every double-click"
 msgstr "Адкрываць новы сеанс пры кожным двайным кліку"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:547
+#: rustconn/src/dialogs/settings/ui_tab.rs:568
 msgid ""
 "Double-clicking a connection always starts another session instead of "
 "focusing the one already open"
@@ -10313,11 +10338,11 @@ msgstr ""
 "Двайны клік па злучэнні заўсёды пачынае яшчэ адзін сеанс, а не пераходзіць "
 "да ўжо адкрытага"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:556
+#: rustconn/src/dialogs/settings/ui_tab.rs:577
 msgid "Auto-hide the sidebar on connect"
 msgstr "Аўтаматычна хаваць бакавую панэль пры злучэнні"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:558
+#: rustconn/src/dialogs/settings/ui_tab.rs:579
 msgid ""
 "Hide the connection list when a session opens, to free space. It returns "
 "when you show it again or when the last session closes"
@@ -10325,11 +10350,11 @@ msgstr ""
 "Хаваць спіс злучэнняў пры адкрыцці сеанса, каб вызваліць месца. Ён "
 "вяртаецца, калі вы паказваеце яго зноў ці калі закрываецца апошні сеанс"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:565
+#: rustconn/src/dialogs/settings/ui_tab.rs:586
 msgid "Open tunnelled browser in the embedded browser"
 msgstr "Адкрываць тунэльны браўзер убудаваным"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:567
+#: rustconn/src/dialogs/settings/ui_tab.rs:588
 msgid ""
 "‘Open Browser via Tunnel’ uses the in-app browser; turn off to launch an "
 "external Chromium browser in incognito mode instead"
@@ -10337,31 +10362,31 @@ msgstr ""
 "«Відкрыць браўзер праз тунель» выкарыстоўвае ўбудаваны браўзер; выключыце, "
 "каб запускаць знешні Chromium-браўзер у рэжыме інкогніта"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:576
+#: rustconn/src/dialogs/settings/ui_tab.rs:597
 msgid "Tunnelled browser start page"
 msgstr "Пачатковая старонка тунэльнага браўзера"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:583
+#: rustconn/src/dialogs/settings/ui_tab.rs:604
 msgid "Google"
 msgstr "Google"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:584
+#: rustconn/src/dialogs/settings/ui_tab.rs:605
 msgid "DuckDuckGo"
 msgstr "DuckDuckGo"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:585
+#: rustconn/src/dialogs/settings/ui_tab.rs:606
 msgid "ifconfig.me (show exit IP)"
 msgstr "ifconfig.me (паказаць выхадны IP)"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:593
+#: rustconn/src/dialogs/settings/ui_tab.rs:614
 msgid "Fill in a common start page, or Custom to type your own"
 msgstr "Падставіць тыповую пачатковую старонку або Custom, каб увесці сваю"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:614
+#: rustconn/src/dialogs/settings/ui_tab.rs:635
 msgid "External browser command (tunnelled)"
 msgstr "Знешні браўзер для тунэля (каманда)"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:618
+#: rustconn/src/dialogs/settings/ui_tab.rs:639
 msgid ""
 "Command or path to a Chromium-based browser for the external tunnelled "
 "browser (e.g. chromium, brave-browser). Leave empty to auto-detect."
@@ -10369,76 +10394,76 @@ msgstr ""
 "Каманда або шлях да браўзера на аснове Chromium для знешняга тунэльнага "
 "браўзера (напр. chromium, brave-browser). Пакіньце пустым для аўтавызначэння."
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:633
+#: rustconn/src/dialogs/settings/ui_tab.rs:654
 msgid "Startup"
 msgstr "Запуск"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:634
+#: rustconn/src/dialogs/settings/ui_tab.rs:655
 msgid "Action to perform when the application starts"
 msgstr "Дзеянне пры запуску праграмы"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:639
+#: rustconn/src/dialogs/settings/ui_tab.rs:660
 msgid "On startup"
 msgstr "Пры запуску"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:640
+#: rustconn/src/dialogs/settings/ui_tab.rs:661
 msgid "Open session automatically"
 msgstr "Адкрываць сеанс аўтаматычна"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:642
-#: rustconn/src/dialogs/settings/ui_tab.rs:973
+#: rustconn/src/dialogs/settings/ui_tab.rs:663
+#: rustconn/src/dialogs/settings/ui_tab.rs:998
 msgid "Do Nothing"
 msgstr "Нічога не рабіць"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:655
+#: rustconn/src/dialogs/settings/ui_tab.rs:676
 msgid "Show Welcome tab"
 msgstr "Паказваць укладку «Вітаем»"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:656
+#: rustconn/src/dialogs/settings/ui_tab.rs:677
 msgid "Display Welcome tab when no session opens at startup"
 msgstr "Паказваць укладку «Вітаем», калі пры запуску не адкрываецца сеанс"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:664
+#: rustconn/src/dialogs/settings/ui_tab.rs:685
 msgid "Requires desktop environment with tray support"
 msgstr "Патрабуецца асяроддзе працоўнага стала з падтрымкай лотка"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:670
+#: rustconn/src/dialogs/settings/ui_tab.rs:691
 msgid "System Tray"
 msgstr "Сістэмны лотак"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:677
+#: rustconn/src/dialogs/settings/ui_tab.rs:698
 msgid "Minimize to tray"
 msgstr "Згарнуць у лотак"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:678
+#: rustconn/src/dialogs/settings/ui_tab.rs:699
 msgid "Hide window instead of closing"
 msgstr "Хаваць акно замест закрыцця"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:695
+#: rustconn/src/dialogs/settings/ui_tab.rs:716
 msgid "Session Restore"
 msgstr "Аднаўленне сеансаў"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:696
+#: rustconn/src/dialogs/settings/ui_tab.rs:717
 msgid "Restore previous connections on startup"
 msgstr "Аднаўляць папярэднія злучэнні пры запуску"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:702
+#: rustconn/src/dialogs/settings/ui_tab.rs:723
 msgid "Reconnect to previous sessions on startup"
 msgstr "Аднаўляць папярэднія сеансы пры запуску"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:707
+#: rustconn/src/dialogs/settings/ui_tab.rs:728
 msgid "Ask first"
 msgstr "Спачатку спытаць"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:708
+#: rustconn/src/dialogs/settings/ui_tab.rs:729
 msgid "Prompt before restoring sessions"
 msgstr "Пытаць перад аднаўленнем сеансаў"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:713
+#: rustconn/src/dialogs/settings/ui_tab.rs:734
 msgid "Max age"
 msgstr "Макс. узрост"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:714
+#: rustconn/src/dialogs/settings/ui_tab.rs:735
 msgid "Hours before sessions expire"
 msgstr "Гадзіны да заканчэння сеансаў"
 
@@ -12522,7 +12547,7 @@ msgstr "CMD (Адмін)"
 #: rustconn/src/embedded_rdp/mod.rs:704 rustconn/src/embedded_vnc/ui.rs:89
 #: rustconn/src/split_view/adapter.rs:204 rustconn/src/terminal/config.rs:652
 #: rustconn/src/terminal/session_lifecycle.rs:833
-#: rustconn/src/terminal/spawn.rs:196 rustconn/src/terminal/tab_menu.rs:1422
+#: rustconn/src/terminal/spawn.rs:196 rustconn/src/terminal/tab_menu.rs:1430
 msgid "Reconnect"
 msgstr "Перазлучыцца"
 
@@ -13134,7 +13159,7 @@ msgstr "Не ўдалося запусціць скрыпт «{}»: {}"
 msgid "Auto-run script “{}” could not be loaded: {}"
 msgstr "Не ўдалося загрузіць скрыпт аўтазапуску «{}»: {}"
 
-#: rustconn/src/session/vnc.rs:586 rustconn/src/window/protocols.rs:1988
+#: rustconn/src/session/vnc.rs:586 rustconn/src/window/protocols.rs:2013
 #: rustconn/src/window/rdp_vnc.rs:1861
 msgid "No VNC viewer found. Install TigerVNC or Remmina."
 msgstr "VNC-праглядальнік не знойдзены. Усталюйце TigerVNC або Remmina."
@@ -13475,7 +13500,7 @@ msgstr "Дадаць у абранае"
 msgid "Duplicate as Range…"
 msgstr "Дубляваць як дыяпазон…"
 
-#: rustconn/src/sidebar_ui.rs:516 rustconn/src/terminal/tab_menu.rs:1556
+#: rustconn/src/sidebar_ui.rs:516 rustconn/src/terminal/tab_menu.rs:1564
 msgid "Duplicate via Wizard…"
 msgstr "Дубляваць праз майстар…"
 
@@ -13485,7 +13510,7 @@ msgstr "Адкрыць новы сеанс"
 
 #: rustconn/src/sidebar_ui.rs:586 rustconn/src/split_view/adapter.rs:213
 #: rustconn/src/split_view/adapter.rs:1510
-#: rustconn/src/terminal/tab_menu.rs:1517
+#: rustconn/src/terminal/tab_menu.rs:1525
 msgid "Move to New Window"
 msgstr "Перамясціць у новае акно"
 
@@ -13497,17 +13522,17 @@ msgstr "Выканаць фрагмент…"
 msgid "Session Log…"
 msgstr "Журнал сеанса…"
 
-#: rustconn/src/sidebar_ui.rs:620 rustconn/src/terminal/tab_menu.rs:1571
+#: rustconn/src/sidebar_ui.rs:620 rustconn/src/terminal/tab_menu.rs:1579
 msgid "Open SFTP"
 msgstr "Адкрыць SFTP"
 
 #: rustconn/src/sidebar_ui.rs:622 rustconn/src/terminal/script_recorder.rs:210
-#: rustconn/src/terminal/tab_menu.rs:1638
+#: rustconn/src/terminal/tab_menu.rs:1646
 msgid "Edit Remote File…"
 msgstr "Рэдагаваць аддалены файл…"
 
 #: rustconn/src/sidebar_ui.rs:637 rustconn/src/terminal/script_recorder.rs:197
-#: rustconn/src/terminal/tab_menu.rs:1620
+#: rustconn/src/terminal/tab_menu.rs:1628
 #: rustconn/src/terminal/tab_menu_hosted.rs:206
 msgid "Record Script…"
 msgstr "Запісаць скрыпт…"
@@ -13853,7 +13878,7 @@ msgstr ""
 msgid "Open link?"
 msgstr "Адкрыць спасылку?"
 
-#: rustconn/src/terminal/mod.rs:744 rustconn/src/terminal/tab_lifecycle.rs:35
+#: rustconn/src/terminal/mod.rs:749 rustconn/src/terminal/tab_lifecycle.rs:35
 msgid "Welcome"
 msgstr "Вітаем"
 
@@ -14029,7 +14054,7 @@ msgstr ""
 
 #. Translators: starts the tab tooltip line listing the sessions shown in a
 #. split view, e.g. "Panes: server_A, server_B". Keep it on one line.
-#: rustconn/src/terminal/split_title.rs:177
+#: rustconn/src/terminal/split_title.rs:256
 msgid "Panes:"
 msgstr "Панэлі:"
 
@@ -14070,7 +14095,7 @@ msgstr "Прымяніць"
 msgid "Close all tabs in group “{}”?"
 msgstr "Закрыць усе ўкладкі ў групе “{}”?"
 
-#: rustconn/src/terminal/tab_menu.rs:745 rustconn/src/terminal/tab_menu.rs:1457
+#: rustconn/src/terminal/tab_menu.rs:745 rustconn/src/terminal/tab_menu.rs:1465
 msgid "Close All in Group"
 msgstr "Закрыць усе ў групе"
 
@@ -14099,98 +14124,98 @@ msgstr ""
 msgid "Tab name"
 msgstr "Назва ўкладкі"
 
-#: rustconn/src/terminal/tab_menu.rs:1257
+#: rustconn/src/terminal/tab_menu.rs:1265
 msgid "Save Output"
 msgstr "Захаваць вывад"
 
-#: rustconn/src/terminal/tab_menu.rs:1263
+#: rustconn/src/terminal/tab_menu.rs:1271
 msgid "Text files"
 msgstr "Тэкставыя файлы"
 
-#: rustconn/src/terminal/tab_menu.rs:1289
+#: rustconn/src/terminal/tab_menu.rs:1297
 msgid "Output saved"
 msgstr "Вывад захаваны"
 
-#: rustconn/src/terminal/tab_menu.rs:1299
+#: rustconn/src/terminal/tab_menu.rs:1307
 msgid "Could not save output"
 msgstr "Не ўдалося захаваць вывад"
 
-#: rustconn/src/terminal/tab_menu.rs:1350
+#: rustconn/src/terminal/tab_menu.rs:1358
 msgid "Move to New Window on {}"
 msgstr "Перамясціць у новае акно на {}"
 
-#: rustconn/src/terminal/tab_menu.rs:1370
+#: rustconn/src/terminal/tab_menu.rs:1378
 msgid "Monitor {} ({})"
 msgstr "Манітор {} ({})"
 
-#: rustconn/src/terminal/tab_menu.rs:1371
+#: rustconn/src/terminal/tab_menu.rs:1379
 msgid "Monitor {}"
 msgstr "Манітор {}"
 
-#: rustconn/src/terminal/tab_menu.rs:1429
+#: rustconn/src/terminal/tab_menu.rs:1437
 msgid "Unpin Tab"
 msgstr "Адмацаваць укладку"
 
-#: rustconn/src/terminal/tab_menu.rs:1431
+#: rustconn/src/terminal/tab_menu.rs:1439
 msgid "Pin Tab"
 msgstr "Замацаваць укладку"
 
-#: rustconn/src/terminal/tab_menu.rs:1443
+#: rustconn/src/terminal/tab_menu.rs:1451
 #: rustconn/src/terminal/tab_menu_hosted.rs:162
 msgid "Rename Tab…"
 msgstr "Перайменаваць укладку…"
 
-#: rustconn/src/terminal/tab_menu.rs:1453
+#: rustconn/src/terminal/tab_menu.rs:1461
 msgid "Set Group…"
 msgstr "Усталяваць групу…"
 
-#: rustconn/src/terminal/tab_menu.rs:1455
+#: rustconn/src/terminal/tab_menu.rs:1463
 msgid "Remove from Group"
 msgstr "Выдаліць з групы"
 
-#: rustconn/src/terminal/tab_menu.rs:1467
+#: rustconn/src/terminal/tab_menu.rs:1475
 msgid "Remove from Tab Broadcast"
 msgstr "Выдаліць з трансляцыі"
 
-#: rustconn/src/terminal/tab_menu.rs:1469
+#: rustconn/src/terminal/tab_menu.rs:1477
 msgid "Add to Tab Broadcast"
 msgstr "Дадаць у трансляцыю"
 
-#: rustconn/src/terminal/tab_menu.rs:1504
+#: rustconn/src/terminal/tab_menu.rs:1512
 msgid "Split with Other Tabs…"
 msgstr "Падзяліць з іншымі ўкладкамі…"
 
-#: rustconn/src/terminal/tab_menu.rs:1548
+#: rustconn/src/terminal/tab_menu.rs:1556
 #: rustconn/src/terminal/tab_menu_hosted.rs:172
 msgid "Duplicate Tab"
 msgstr "Дубляваць укладку"
 
-#: rustconn/src/terminal/tab_menu.rs:1562
+#: rustconn/src/terminal/tab_menu.rs:1570
 msgid "Edit Connection…"
 msgstr "Рэдагаваць злучэнне…"
 
-#: rustconn/src/terminal/tab_menu.rs:1594
+#: rustconn/src/terminal/tab_menu.rs:1602
 #: rustconn/src/terminal/tab_menu_hosted.rs:191
 msgid "Save Output…"
 msgstr "Захаваць вывад…"
 
-#: rustconn/src/terminal/tab_menu.rs:1652
+#: rustconn/src/terminal/tab_menu.rs:1660
 msgid "Close Others"
 msgstr "Закрыць іншыя"
 
-#: rustconn/src/terminal/tab_menu.rs:1657
+#: rustconn/src/terminal/tab_menu.rs:1665
 msgid "Close to the Left"
 msgstr "Закрыць злева"
 
-#: rustconn/src/terminal/tab_menu.rs:1658
+#: rustconn/src/terminal/tab_menu.rs:1666
 msgid "Close to the Right"
 msgstr "Закрыць справа"
 
-#: rustconn/src/terminal/tab_menu.rs:1662
+#: rustconn/src/terminal/tab_menu.rs:1670
 msgid "Close All Ungrouped"
 msgstr "Закрыць усе без групы"
 
-#: rustconn/src/terminal/tab_menu.rs:1666
+#: rustconn/src/terminal/tab_menu.rs:1674
 msgid "Close All Tabs"
 msgstr "Закрыць усе ўкладкі"
 
@@ -14220,7 +14245,7 @@ msgid "Show Window"
 msgstr "Паказаць акно"
 
 #: rustconn/src/tray.rs:274 rustconn/src/tray.rs:647
-#: rustconn/src/window/sorting.rs:184
+#: rustconn/src/window/sorting.rs:188
 msgid "Favorites"
 msgstr "Абраныя"
 
@@ -14241,7 +14266,7 @@ msgstr "{} актыўных сеансаў"
 msgid "An internal error interrupted the operation"
 msgstr "Унутраная памылка перапыніла аперацыю"
 
-#: rustconn/src/vault_ops.rs:50 rustconn/src/window/settings_glue.rs:439
+#: rustconn/src/vault_ops.rs:50 rustconn/src/window/settings_glue.rs:444
 msgid "Passphrase Does Not Open the Portable File"
 msgstr "Парольная фраза не адкрывае партатыўны файл"
 
@@ -14793,25 +14818,25 @@ msgstr ""
 "Гэты сеанс паказаны ў падзеленым выглядзе. Спярша вярніце яго ва ўласную "
 "ўкладку."
 
-#: rustconn/src/window/detach_actions.rs:281
-#: rustconn/src/window/detach_actions.rs:292
-#: rustconn/src/window/detach_actions.rs:299
-#: rustconn/src/window/detach_actions.rs:623
+#: rustconn/src/window/detach_actions.rs:338
+#: rustconn/src/window/detach_actions.rs:349
+#: rustconn/src/window/detach_actions.rs:356
+#: rustconn/src/window/detach_actions.rs:690
 msgid "Could not move the session to its own window."
 msgstr "Не ўдалося перамясціць сеанс ва ўласнае акно."
 
-#: rustconn/src/window/detach_actions.rs:360
+#: rustconn/src/window/detach_actions.rs:422
 msgid "Could not move the session back to the main window."
 msgstr "Не ўдалося перамясціць сеанс назад у галоўнае акно."
 
-#: rustconn/src/window/detach_actions.rs:1056
-#: rustconn/src/window/detach_actions.rs:1080
+#: rustconn/src/window/detach_actions.rs:1126
+#: rustconn/src/window/detach_actions.rs:1150
 #: rustconn/src/window/group_broadcast.rs:464
 msgid "Tab Broadcast disabled — keystrokes go to the focused tab only"
 msgstr ""
 "Групавая трансляцыя выключана — націсканні ідуць толькі ў актыўную ўкладку"
 
-#: rustconn/src/window/detach_actions.rs:1105
+#: rustconn/src/window/detach_actions.rs:1175
 msgid "Tab Broadcast needs two or more terminal tabs"
 msgstr "Групавая трансляцыя патрабуе дзвюх або больш тэрмінальных укладак"
 
@@ -14952,8 +14977,8 @@ msgstr "Не ўдалося запусціць рэтранслятар SOCKS: {
 #: rustconn/src/window/edit_actions.rs:1742
 #: rustconn/src/window/edit_actions.rs:2010
 #: rustconn/src/window/edit_actions.rs:2141
-#: rustconn/src/window/protocols.rs:1870 rustconn/src/window/protocols.rs:1928
-#: rustconn/src/window/protocols.rs:2300 rustconn/src/window/protocols.rs:2980
+#: rustconn/src/window/protocols.rs:1895 rustconn/src/window/protocols.rs:1953
+#: rustconn/src/window/protocols.rs:2325 rustconn/src/window/protocols.rs:3005
 msgid "Could not open the SSH tunnel: {}"
 msgstr "Не атрымалася адкрыць SSH-тунель: {}"
 
@@ -15547,7 +15572,7 @@ msgstr ""
 msgid "Could not add the SSH key to the agent: {}"
 msgstr "Не ўдалося дадаць ключ SSH у агент: {}"
 
-#: rustconn/src/window/local_shell.rs:199 rustconn/src/window/protocols.rs:635
+#: rustconn/src/window/local_shell.rs:199 rustconn/src/window/protocols.rs:660
 msgid "The command contains a NUL character and cannot be run"
 msgstr "Каманда змяшчае сімвал NUL і не можа быць выкананая"
 
@@ -16422,32 +16447,32 @@ msgstr "Перамешчана {} элемент(аў)."
 msgid "Failed to move {} item(s):"
 msgstr "Не ўдалося перамясціць {} элемент(аў):"
 
-#: rustconn/src/window/protocols.rs:381
+#: rustconn/src/window/protocols.rs:406
 msgid "The host or user name starts with a dash, so it was not used"
 msgstr ""
 "Хост або імя карыстальніка пачынаецца са злучка, таму яго не выкарыстана"
 
-#: rustconn/src/window/protocols.rs:634
+#: rustconn/src/window/protocols.rs:659
 msgid "Invalid variable: {}"
 msgstr "Хібная зменная: {}"
 
-#: rustconn/src/window/protocols.rs:1064
+#: rustconn/src/window/protocols.rs:1089
 msgid "Could not launch external viewer ‘{}’: {}"
 msgstr "Не ўдалося запусціць вонкавы праглядальнік ‘{}’: {}"
 
-#: rustconn/src/window/protocols.rs:1716
+#: rustconn/src/window/protocols.rs:1741
 msgid "Jump host unreachable, connecting through ‘{}’"
 msgstr "Прамежкавы вузел недаступны, падключэнне праз «{}»"
 
-#: rustconn/src/window/protocols.rs:1723
+#: rustconn/src/window/protocols.rs:1748
 msgid "No jump host responded, trying ‘{}’"
 msgstr "Ніводзін прамежкавы вузел не адказаў, спроба праз «{}»"
 
-#: rustconn/src/window/protocols.rs:2375
+#: rustconn/src/window/protocols.rs:2400
 msgid "No SPICE viewer found. Install virt-viewer."
 msgstr "SPICE-праглядальнік не знойдзены. Усталюйце virt-viewer."
 
-#: rustconn/src/window/protocols.rs:2905
+#: rustconn/src/window/protocols.rs:2930
 msgid ""
 "evil-winrm was not found on this computer. Install it outside the Flatpak, "
 "from your distribution or with: gem install evil-winrm. It must be on the "
@@ -16459,7 +16484,7 @@ msgstr ""
 "PATH вашай абалонкі ўваходу па-за Flatpak (задайце гэта ў ~/.profile, а не "
 "толькі ў ~/.bashrc)."
 
-#: rustconn/src/window/protocols.rs:2908
+#: rustconn/src/window/protocols.rs:2933
 msgid ""
 "evil-winrm cannot run inside the Snap. Connect to Windows over SSH instead, "
 "or use the Flatpak or a distribution package of RustConn"
@@ -16467,7 +16492,7 @@ msgstr ""
 "evil-winrm не можа працаваць унутры Snap. Падключайцеся да Windows праз SSH "
 "або карыстайцеся Flatpak ці пакетам RustConn з дыстрыбутыва"
 
-#: rustconn/src/window/protocols.rs:2911
+#: rustconn/src/window/protocols.rs:2936
 msgid ""
 "evil-winrm is not installed. Install your distribution's package, if it has "
 "one, or run: gem install --user-install evil-winrm. Add the bin folder of "
@@ -16481,27 +16506,27 @@ msgstr ""
 "свайго login-шэла. У macOS выкарыстоўвай Ruby з Homebrew (brew install "
 "ruby), а не сістэмны."
 
-#: rustconn/src/window/protocols.rs:3389
+#: rustconn/src/window/protocols.rs:3414
 msgid "Invalid config: {}"
 msgstr "Няправільная канфігурацыя: {}"
 
-#: rustconn/src/window/protocols.rs:3412
+#: rustconn/src/window/protocols.rs:3437
 msgid "{} requires '{}' CLI tool"
 msgstr "{} патрабуе CLI-інструмент ‘{}’"
 
-#: rustconn/src/window/protocols.rs:3586
+#: rustconn/src/window/protocols.rs:3611
 msgid "Install picocom for Serial connections"
 msgstr "Усталюйце picocom для Serial-злучэнняў"
 
-#: rustconn/src/window/protocols.rs:3772
+#: rustconn/src/window/protocols.rs:3797
 msgid "Install kubectl for Kubernetes connections"
 msgstr "Усталюйце kubectl для Kubernetes-злучэнняў"
 
-#: rustconn/src/window/protocols.rs:3788
+#: rustconn/src/window/protocols.rs:3813
 msgid "Configure pod and container for Kubernetes"
 msgstr "Наладзьце pod і кантэйнер для Kubernetes"
 
-#: rustconn/src/window/protocols.rs:4023
+#: rustconn/src/window/protocols.rs:4048
 msgid "Install mosh for MOSH connections"
 msgstr "Усталюйце mosh для злучэнняў MOSH"
 
@@ -17059,7 +17084,7 @@ msgstr "Тэкст для адпраўкі…"
 msgid "Append newline (press Enter)"
 msgstr "Дадаць новы радок (націсніце Enter)"
 
-#: rustconn/src/window/settings_glue.rs:196
+#: rustconn/src/window/settings_glue.rs:201
 msgid ""
 "Settings were not saved. If you just restored a backup, restart RustConn and "
 "try again."
@@ -17067,15 +17092,15 @@ msgstr ""
 "Налады не захаваны. Калі вы толькі што аднавілі рэзервовую копію, "
 "перазапусціце RustConn і паспрабуйце яшчэ раз."
 
-#: rustconn/src/window/settings_glue.rs:223
+#: rustconn/src/window/settings_glue.rs:228
 msgid "Settings saved"
 msgstr "Налады захаваны"
 
-#: rustconn/src/window/settings_glue.rs:260
+#: rustconn/src/window/settings_glue.rs:265
 msgid "Passphrase Not Saved on This Computer"
 msgstr "Парольная фраза не захавана на гэтым камп'ютары"
 
-#: rustconn/src/window/settings_glue.rs:262
+#: rustconn/src/window/settings_glue.rs:267
 msgid ""
 "The passphrase could not be encrypted for local storage, so it is kept for "
 "this session only and you will be asked for it again after a restart. Choose "
@@ -17087,11 +17112,11 @@ msgstr ""
 "Выберыце замест гэтага «Сістэмны звязак ключоў» або праверце, чы можа "
 "RustConn пісаць у свой каталог даных."
 
-#: rustconn/src/window/settings_glue.rs:308
+#: rustconn/src/window/settings_glue.rs:313
 msgid "Credentials Not Saved to Keyring"
 msgstr "Уліковыя дадзеныя не захаваны ў сховішчы ключоў"
 
-#: rustconn/src/window/settings_glue.rs:310
+#: rustconn/src/window/settings_glue.rs:315
 msgid ""
 "The system keyring did not accept the credentials, so they are kept for this "
 "session only and will be gone after a restart. Check that your keyring "
@@ -17101,7 +17126,7 @@ msgstr ""
 "толькі на гэты сеанс і знікнуць пасля перазапуску. Праверце, што служба "
 "сховішча ключоў працуе і разблакаваная, потым захавайце налады зноў."
 
-#: rustconn/src/window/settings_glue.rs:441
+#: rustconn/src/window/settings_glue.rs:446
 msgid ""
 "The passphrase you saved does not decrypt the portable credential file, so "
 "none of the passwords in it can be read. Open Settings ▸ Secrets and enter "
@@ -17205,17 +17230,17 @@ msgstr "Спачатку адкрыйце тэрмінальны сеанс пе
 msgid "Enter Variable Values"
 msgstr "Увядзіце значэнні зменных"
 
-#: rustconn/src/window/sorting.rs:413
+#: rustconn/src/window/sorting.rs:417
 msgid "Moved into the collapsed group “{}”"
 msgstr "Перанесена ў згорнутую групу “{}”"
 
-#: rustconn/src/window/sorting.rs:501 rustconn/src/window/sorting.rs:522
+#: rustconn/src/window/sorting.rs:505 rustconn/src/window/sorting.rs:526
 msgid ""
 "Imported folders are managed by sync and their structure cannot be changed"
 msgstr ""
 "Імпартаваныя папкі кіруюцца сінхранізацыяй, іх структуру нельга змяніць"
 
-#: rustconn/src/window/sorting.rs:533
+#: rustconn/src/window/sorting.rs:537
 msgid "Cannot move a folder into one of its own subfolders"
 msgstr "Немагчыма перамясціць папку ў адну з яе ўкладзеных папак"
 

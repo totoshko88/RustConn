@@ -3582,6 +3582,27 @@ Font Awesome Free is by Fonticons, Inc.; its icons are licensed under [CC BY 4.0
 
 > **Note:** If the active icon theme does not carry the GTK icon name you entered, RustConn falls back to the default icon (folder or protocol) instead of drawing empty space. Under Flatpak this is the usual case for exotic names: the GNOME runtime ships only the Adwaita theme, so a name you found in a host icon browser may not exist inside the sandbox. See the [Adwaita named icons list](https://gnome.pages.gitlab.gnome.org/libadwaita/doc/main/named-icons.html) for names that always resolve.
 
+### Tab Title Format
+
+Connections with the same name in different folders, such as `PVE` under every customer, open tabs that look alike. **Settings → Interface → Window → Tab Title** chooses what a connection's tab shows ([#597](https://github.com/totoshko88/RustConn/issues/597)):
+
+| Option | Tab title |
+|--------|-----------|
+| **Connection name** (default) | `PVE` |
+| **Parent folder / Connection name** | `Linux / PVE` |
+| **Full folder path / Connection name** | `Customer1 / Linux / PVE` |
+| **Connection name / Host name** | `PVE / 10.0.0.5` |
+
+- The folders are the connection's place in the sidebar tree, outermost first. In a nested tree (`Customer1 / Linux / PVE`), **Parent folder** shows the innermost folder. Use **Full folder path** to see the customer.
+- The host is the one connected to, with its `${…}` variables resolved. A secret variable is never shown.
+- A connection in no folder, or one without a host (Serial, Kubernetes), shows its name only. A Local Shell and a Quick Connect tab are not affected.
+- The setting applies to every protocol and placement: a tab, the tab of a split view (named after the focused pane), a detached window and a cluster window's tabs.
+- A tab group's `[GroupName]` label and the title markers (⇄, ◉, ⏺, ●REC) stay in front: `[ci] Customer1 / Linux / PVE`.
+- A label typed in **Rename Tab…** is shown as typed.
+- The tab tooltip always starts with the full folder path, whichever option is chosen.
+- Changing the setting, or renaming or moving a folder, retitles the open tabs at once. The sidebar keeps the plain names, and credential lookups are not affected.
+- With **Show connection in window title** on, the window title follows the tab title, so it includes the folder or host as well.
+
 ### Tab Grouping
 
 Organize open tabs into named groups with a visible `[GroupName]` prefix in the tab title.
@@ -3620,7 +3641,7 @@ The label names the tab only — no connection is created, and nothing about the
 
 The label is remembered across restarts with [Restore sessions on startup](#session-restore) (Settings → Interface): the snapshot stores the title each tab had, and the Local Shell reopens under it. It travels with a saved [workspace](#workspace-profiles) as well, since a workspace records the same title. Without either of those, the tab is gone at the next start along with every other session, and there is nothing left to name.
 
-The item is offered on Local Shell tabs only. A tab with a saved connection is renamed by editing that connection, which keeps the sidebar, the history and every open tab in step.
+A tab with a saved connection can be relabelled the same way. The label names that tab only, and the [Tab Title](#tab-title-format) setting does not change it. Leaving the field empty gives the tab its connection's name back, in the chosen tab title format. To rename the connection itself, edit it, which keeps the sidebar, the history and every open tab in step.
 
 ---
 
@@ -4364,7 +4385,7 @@ set -g allow-passthrough on     # let wrapped sequences through untouched
 
 **Rendering** chooses which GTK renderer draws the interface. Leave it on **Automatic** unless the interface is sluggish: RustConn then uses the GPU renderer, except where it is known to behave worse than software rasterisation — X11 sessions whose compositor paints menus blank until you hover them, and macOS running inside a virtual machine, where the virtual GPU offers no accelerated OpenGL and the GPU path becomes both slow and CPU-hungry. **Software (Cairo)** forces software rasterisation everywhere; pick it if the interface lags, scrolls in steps, or responds late to typing in an environment the automatic choice does not recognise. **Hardware (GPU)** forces the GPU renderer, which is the setting for an X11 session with a driver that works fine. A `GSK_RENDERER` environment variable, if you set one, overrides all three. The choice applies on the next start, because GTK reads it while it opens the first window.
 
-**Window group:** Remember size (restore window geometry on startup), Show connection in window title (appends the active connection name so time-tracking tools can attribute usage; off by default for privacy), Show hierarchy path in header (shows the active connection's group path — e.g. `AWS Test Lab / Prod` — as a subtitle under the connection name in the content header, GNOME-breadcrumb style; off by default, updates when the active tab changes, and is blank for a connection that sits in the root with no parent group; independent of the window title, so time-tracking tools are unaffected), Show connection name in split panes (compact per-pane header; on by default for new installations, while an existing configuration keeps its stored value — also serves as the pane drag handle), Hide hover controls in split panes, Show directional tab-close items (close tabs to the left/right/others in the tab menu), Confirm before closing a connected tab (on by default; closing a tab with a live session asks first, tabs that are connecting, disconnected or local shells close at once; detached and group windows follow it too).
+**Window group:** Remember size (restore window geometry on startup), Tab Title (what a connection's tab shows: the connection name, the parent folder or the full folder path before it, or the host after it; see [Tab Title Format](#tab-title-format)), Show connection in window title (appends the active tab's title, `RustConn - <tab title>`, so time-tracking tools can attribute usage; it follows the Tab Title format; off by default for privacy), Show hierarchy path in header (shows the active connection's group path — e.g. `AWS Test Lab / Prod` — as a subtitle under the connection name in the content header, GNOME-breadcrumb style; off by default, updates when the active tab changes, and is blank for a connection that sits in the root with no parent group; independent of the window title, so time-tracking tools are unaffected), Show connection name in split panes (compact per-pane header; on by default for new installations, while an existing configuration keeps its stored value — also serves as the pane drag handle), Hide hover controls in split panes, Show directional tab-close items (close tabs to the left/right/others in the tab menu), Confirm before closing a connected tab (on by default; closing a tab with a live session asks first, tabs that are connecting, disconnected or local shells close at once; detached and group windows follow it too).
 
 **Connections group:** Open a new session on every double-click — off by default, so a double-click on a connection that is already running focuses that session instead of duplicating it (hold Shift or Ctrl, or use right-click → Open New Session, to force a second one). Turn it on if you routinely keep several concurrent sessions on the same host: every double-click then starts another session, and the modifier is no longer needed. On a running connection the first item of the sidebar context menu reads **Show Session** instead of **Connect**: it brings up the newest live session (or shows the "Already running in an external window" hint), whatever this setting says, and **Open New Session** in the same menu starts another one.
 

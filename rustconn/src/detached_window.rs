@@ -789,6 +789,38 @@ impl DetachedWindowRegistry {
         affected.len() + tabs
     }
 
+    /// Retitles every window and group-window tab with the name `title_of`
+    /// gives its session, after the tab title format or a folder changed
+    /// (issue #597). A session `title_of` does not know keeps its title.
+    /// Returns how many titles were written.
+    pub fn retitle_sessions(&self, title_of: &dyn Fn(Uuid) -> Option<String>) -> usize {
+        // Cloned out first, so no registry borrow is held while GTK runs.
+        let windows: Vec<(Uuid, TitleHandles)> = self
+            .windows
+            .borrow()
+            .iter()
+            .map(|(session, window)| (*session, window.title_handles()))
+            .collect();
+        let mut written = 0;
+        for (session, handles) in &windows {
+            if let Some(title) = title_of(*session) {
+                handles.apply(&title);
+                written += 1;
+            }
+        }
+        let groups: Vec<Rc<SessionGroupWindow>> = self.groups.borrow().values().cloned().collect();
+        for group in &groups {
+            for session in group.sessions() {
+                if let Some(title) = title_of(session)
+                    && group.set_session_title(session, &title)
+                {
+                    written += 1;
+                }
+            }
+        }
+        written
+    }
+
     /// Marks (or unmarks) a session's window as disconnected.
     ///
     /// Reports whether a window was found. The banner is cloned out before it is

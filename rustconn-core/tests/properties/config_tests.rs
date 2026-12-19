@@ -616,6 +616,7 @@ fn arb_full_settings() -> impl Strategy<Value = AppSettings> {
                         terminal_passthrough_ctrl: true,
                         window_title_shows_connection: false,
                         window_title_shows_path: false,
+                        tab_title_format: rustconn_core::config::TabTitleFormat::default(),
                         double_click_opens_new_session: false,
                         auto_hide_sidebar_on_connect: false,
                         open_tunnelled_browser_in_embedded: true,

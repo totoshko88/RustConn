@@ -1304,6 +1304,33 @@ impl MainWindow {
                         .get_connection(connection_id)
                         .map(|c| c.name.clone())
                 });
+
+            // The tab title format (issue #597): the setting, the folders the
+            // connection sits in and the host it connected to. Read on every
+            // retitle, so a changed setting or a renamed folder shows at the
+            // next one (`detach_actions::retitle_open_tabs`). A state held for
+            // writing answers `None`, and the tab keeps its label until then.
+            let state_weak = Rc::downgrade(&main_window.state);
+            main_window
+                .terminal_notebook
+                .set_tab_title_context_provider(move |connection_id| {
+                    let state = state_weak.upgrade()?;
+                    let Ok(state_ref) = state.try_borrow() else {
+                        tracing::debug!("tab title: state busy, label kept");
+                        return None;
+                    };
+                    let connection = state_ref.get_connection(connection_id)?;
+                    // ponytail: clones the group list per retitle, fine for a
+                    // few hundred folders; pass a borrowed slice if it grows.
+                    let groups = state_ref.list_groups_owned();
+                    let host = protocols::tab_title_host(&state_ref, connection);
+                    Some(rustconn_core::tab_title::TabTitleContext::for_connection(
+                        state_ref.settings().ui.tab_title_format,
+                        connection.group_id,
+                        &groups,
+                        Some(&host),
+                    ))
+                });
         }
 
         // Set up recording checker for sidebar context menu

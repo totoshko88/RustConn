@@ -206,8 +206,14 @@ pub fn detached_host_window(session_id: Uuid) -> Option<adw::ApplicationWindow> 
 /// from the rename dialog once the new name is stored (issue #236).
 pub fn rename_open_sessions(notebook: &SharedNotebook, connection_id: Uuid, new_name: &str) {
     let renamed = notebook.rename_connection_sessions(connection_id, new_name);
+    // Every session of the connection now carries the new name, so the tab
+    // title format names them all alike (issue #597).
+    let shown = renamed
+        .first()
+        .and_then(|session| notebook.shown_session_name(*session))
+        .unwrap_or_else(|| new_name.to_owned());
     let retitled = crate::window::detached_window_registry().map_or(0, |registry| {
-        registry.rename_connection(connection_id, new_name)
+        registry.rename_connection(connection_id, &shown)
     });
     if !renamed.is_empty() || retitled > 0 {
         tracing::debug!(
@@ -235,8 +241,59 @@ pub fn retitle_split_window(
         return;
     };
     let target = crate::terminal::title_session(source.owner, source.focused, &source.displayed);
-    if let Some(info) = notebook.get_session_info(target) {
-        group.set_session_title(source.owner, &info.name);
+    if let Some(name) = notebook.shown_session_name(target) {
+        group.set_session_title(source.owner, &name);
+    }
+}
+
+/// The action that re-applies the tab title format to every open session.
+const RETITLE_TABS_ACTION: &str = "retitle-tabs";
+
+/// Registers `win.retitle-tabs` on the main window (issue #597).
+///
+/// Every sidebar rebuild — a folder renamed or moved, a connection moved or
+/// edited, a sync — activates it ([`request_tab_retitle`]), and so does a
+/// Settings save. The work runs once on the next idle, after the caller has
+/// released the state it may hold for writing, and goes through
+/// [`retitle_open_tabs`].
+pub(super) fn setup_retitle_action(window: &adw::ApplicationWindow, notebook: &SharedNotebook) {
+    let action = gio::SimpleAction::new(RETITLE_TABS_ACTION, None);
+    let notebook = Rc::downgrade(notebook);
+    let pending = Rc::new(std::cell::Cell::new(false));
+    action.connect_activate(move |_, _| {
+        if pending.replace(true) {
+            return;
+        }
+        let notebook = notebook.clone();
+        let pending = Rc::clone(&pending);
+        glib::idle_add_local_once(move || {
+            pending.set(false);
+            if let Some(notebook) = notebook.upgrade() {
+                retitle_open_tabs(&notebook);
+            }
+        });
+    });
+    window.add_action(&action);
+}
+
+/// Asks the main window to retitle every open session on the next idle.
+/// A no-op for a widget outside the main window.
+pub(crate) fn request_tab_retitle(widget: &impl IsA<gtk4::Widget>) {
+    if let Err(e) = widget.activate_action(&format!("win.{RETITLE_TABS_ACTION}"), None) {
+        tracing::debug!(error = %e, "tab retitle not available here");
+    }
+}
+
+/// Re-applies the tab title format to every open session: the main window's
+/// tabs, the detached windows and the group windows' tabs (issue #597).
+///
+/// The one function a change of the setting and a renamed or moved folder go
+/// through, so every placement shows the same name. A group-window tab
+/// hosting a split names its focused pane, as in the main window.
+pub fn retitle_open_tabs(notebook: &SharedNotebook) {
+    notebook.retitle_all_sessions();
+    if let Some(registry) = crate::window::detached_window_registry() {
+        registry.retitle_sessions(&|session| notebook.session_tab_name(session));
     }
 }
 
@@ -300,10 +357,15 @@ fn detach_session(
         return false;
     };
 
+    // The window is named as the tab was, by the tab title format (issue #597).
+    let title = targets
+        .notebook
+        .shown_session_name(session_id)
+        .unwrap_or_else(|| info.name.clone());
     let params = DetachedWindowParams {
         session_id,
         connection_id: info.connection_id,
-        title: &info.name,
+        title: &title,
         protocol: &info.protocol.to_uppercase(),
     };
     let detached = DetachedSessionWindow::new(&app, &params, &content);
@@ -446,10 +508,14 @@ fn move_session_to_group_window(
         targets.registry.insert_group(group_id, Rc::clone(&group));
         group
     });
+    let title = targets
+        .notebook
+        .shown_session_name(session_id)
+        .unwrap_or_else(|| info.name.clone());
     group.add_session(
         session_id,
         info.connection_id,
-        &info.name,
+        &title,
         &info.protocol,
         &targets.notebook.connection_icon_for(info.connection_id),
         &content,
@@ -611,6 +677,7 @@ fn move_main_tab_to_group_window(
         .get(&session_id)
         .map(|page| page.title().to_string())
         .filter(|title| whole_split && !title.is_empty())
+        .or_else(|| targets.notebook.shown_session_name(session_id))
         .unwrap_or_else(|| info.name.clone());
     let content = if whole_split {
         targets.notebook.take_split_content(session_id)
@@ -670,9 +737,12 @@ fn move_between_group_windows(
     // A moved split keeps naming its focused pane, as it did in the source
     // window (`retitle_split_window`); the next focus change would be too late.
     let focused_name = super::theme_actions::focused_pane(&handles.bridges, session_id)
-        .and_then(|pane| targets.notebook.get_session_info(pane))
-        .map(|pane| pane.name);
-    let title = moved_tab_title(focused_name, &info.name);
+        .and_then(|pane| targets.notebook.shown_session_name(pane));
+    let own_name = targets
+        .notebook
+        .shown_session_name(session_id)
+        .unwrap_or_else(|| info.name.clone());
+    let title = moved_tab_title(focused_name, &own_name);
     // Drops the page only: the session is marked as leaving, so not ended. A
     // source window left empty closes itself, as after any last tab leaves.
     source.remove_session(session_id);

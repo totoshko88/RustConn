@@ -1382,6 +1382,7 @@ mod notebook_park_tests {
             id,
             connection_id: Uuid::from_u128(0x00C0_FFEE),
             name: "stub".to_owned(),
+            custom_label: false,
             protocol: "ssh".to_owned(),
             is_embedded: true,
             host: None,

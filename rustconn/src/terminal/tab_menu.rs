@@ -1159,6 +1159,10 @@ impl TerminalNotebook {
             // tab bar cannot show apart from a broken tab.
             let commit_entry = entry.clone();
             let commit: Rc<dyn Fn()> = Rc::new(move || {
+                // A typed label is the user's own and ignores the tab title
+                // format; the reset-to-default goes back to the format
+                // (issue #597).
+                let custom = !commit_entry.text().trim().is_empty();
                 let Some(label) = rename_tab_label(
                     commit_entry.text().as_str(),
                     is_local_shell,
@@ -1172,10 +1176,14 @@ impl TerminalNotebook {
                 ) else {
                     return;
                 };
-                Self::apply_session_label(&chrome_for_apply, session_id, &label);
+                Self::apply_session_label(&chrome_for_apply, session_id, &label, custom);
                 // A session shown in a detached window has its tab there, not in
-                // the notebook's own (parked) page.
-                retitle_for_apply(tab_session, &label);
+                // the notebook's own (parked) page. It shows the name the main
+                // window's tab would.
+                let shown = chrome_for_apply
+                    .session_titles(session_id)
+                    .map_or_else(|| label.clone(), |titles| titles.tab);
+                retitle_for_apply(tab_session, &shown);
                 tracing::debug!(session_id = %session_id, label, "Tab relabelled");
             });
 
