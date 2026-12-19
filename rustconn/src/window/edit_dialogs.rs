@@ -183,9 +183,10 @@ pub fn edit_connection_by_id(
             settings.secrets.kdbx_path.clone(),
             settings.secrets.kdbx_password.as_ref(),
             settings.secrets.kdbx_key_file.clone(),
-            groups,
+            groups.clone(),
             settings.secrets.clone(),
         );
+        dialog.check_saved_password(&settings.secrets, &groups);
     }
 
     let state_clone = state.clone();

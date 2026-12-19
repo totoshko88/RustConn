@@ -35,7 +35,120 @@ fn dialog_kdbx_path(
         .or_else(|| global.cloned())
 }
 
+/// The vault key suffix of the protocol at `index` in the editor's dropdown.
+const fn protocol_suffix(index: u32) -> &'static str {
+    match index {
+        1 => "rdp",
+        2 => "vnc",
+        3 => "spice",
+        4 => "zerotrust",
+        5 => "telnet",
+        6 => "serial",
+        7 => "sftp",
+        8 => "kubernetes",
+        9 => "mosh",
+        10 => "web",
+        11 => "winrm",
+        _ => "ssh",
+    }
+}
+
+/// The name of the backend a password is loaded from, as Settings shows it.
+fn load_backend_label(secret_settings: &rustconn_core::config::SecretSettings) -> String {
+    let backend = crate::state::select_backend_for_load(secret_settings);
+    // On macOS the Secret Service choice is served by the Keychain.
+    #[cfg(target_os = "macos")]
+    let backend = match backend {
+        rustconn_core::config::SecretBackendType::LibSecret => {
+            rustconn_core::config::SecretBackendType::MacOsKeychain
+        }
+        other => other,
+    };
+    crate::state::backend_display_name(backend)
+}
+
+/// Says under Password Source whether a password is saved: `Some(true)`
+/// "Saved in …", `Some(false)` "None saved in …", `None` nothing.
+fn show_saved_state(row: &adw::ActionRow, saved: Option<bool>, backend: &str) {
+    use libadwaita::prelude::ActionRowExt;
+    let text = match saved {
+        Some(true) => i18n_f("Saved in {}", &[backend]),
+        Some(false) => i18n_f("None saved in {}", &[backend]),
+        None => String::new(),
+    };
+    row.set_subtitle(&text);
+}
+
 impl ConnectionDialog {
+    /// Says under Password Source whether a password is saved for this
+    /// connection, when that can be found out without reading it.
+    ///
+    /// Only the system keyring can tell without unlocking anything (see
+    /// `vault_ops::saved_password_state`); with any other backend the row
+    /// stays as it is until Load or the credential test reads the vault. It
+    /// runs once, when an editor opens on a saved connection, off the GTK
+    /// thread.
+    pub fn check_saved_password(
+        &self,
+        secret_settings: &rustconn_core::config::SecretSettings,
+        groups: &[rustconn_core::models::ConnectionGroup],
+    ) {
+        if self.password_source_dropdown.selected() != 1 {
+            return;
+        }
+        let name = self.name_entry.text().to_string();
+        let host = self.host_entry.text().to_string();
+        if name.trim().is_empty() && host.trim().is_empty() {
+            return;
+        }
+        let suffix = protocol_suffix(self.protocol_dropdown.selected());
+        let backend_type = crate::state::select_backend_for_load(secret_settings);
+        let group_id = self
+            .groups_data
+            .borrow()
+            .get(self.group_dropdown.selected() as usize)
+            .and_then(|(id, _)| *id);
+        let current_key = crate::state::generate_store_key_for_connection(
+            &name,
+            &host,
+            suffix,
+            backend_type,
+            group_id,
+            groups,
+        );
+        let legacy_key = crate::state::generate_store_key(&name, &host, suffix, backend_type);
+        let label = load_backend_label(secret_settings);
+        let row = self.pw_source_row.clone();
+        let secret_settings = secret_settings.clone();
+        crate::utils::spawn_blocking_with_callback(
+            move || crate::state::saved_password_state(&secret_settings, &current_key, &legacy_key),
+            move |result: Result<Option<bool>, String>| match result {
+                Ok(saved) => show_saved_state(&row, saved, &label),
+                Err(e) => tracing::debug!("Could not tell whether a password is saved: {e}"),
+            },
+        );
+    }
+
+    /// Clears the "saved in" subtitle once the source, name, host, protocol or
+    /// group changes: the answer was for the key those made.
+    fn connect_saved_password_reset(&self) {
+        use libadwaita::prelude::ActionRowExt;
+        let clear = {
+            let row = self.pw_source_row.clone();
+            move || row.set_subtitle("")
+        };
+        let c = clear.clone();
+        self.password_source_dropdown
+            .connect_selected_notify(move |_| c());
+        let c = clear.clone();
+        self.protocol_dropdown.connect_selected_notify(move |_| c());
+        let c = clear.clone();
+        self.group_dropdown.connect_selected_notify(move |_| c());
+        let c = clear.clone();
+        self.name_entry.connect_changed(move |_| c());
+        self.host_entry.connect_changed(move |_| clear());
+    }
+
     /// Updates password row visibility based on password source
     /// Shows for: Vault(1)
     /// Hides for: Prompt(0), Variable(2), Inherit(3), None(4)
@@ -162,6 +275,8 @@ impl ConnectionDialog {
 
         // Clone groups for use in closure
         let groups = Rc::new(groups);
+        let pw_source_row = self.pw_source_row.clone();
+        let backend_label = load_backend_label(&secret_settings);
 
         self.password_load_button.connect_clicked(move |btn| {
             let selected = password_source_dropdown.selected();
@@ -343,6 +458,8 @@ impl ConnectionDialog {
                     let legacy_lookup_key = legacy_lookup_key.clone();
                     let conn_name = conn_name.clone();
                     let conn_host = conn_host.clone();
+                    let source_row = pw_source_row.clone();
+                    let label = backend_label.clone();
 
                     btn.set_sensitive(false);
                     btn.set_icon_name("content-loading-symbolic");
@@ -387,6 +504,7 @@ impl ConnectionDialog {
                                     match result {
                                         Ok(Some(password)) => {
                                             use secrecy::ExposeSecret;
+                                            show_saved_state(&source_row, Some(true), &label);
                                             password_entry.set_text(password.expose_secret());
                                             // A KeePass entry supplies the password
                                             // alone; a connect pairs it with the
@@ -408,6 +526,7 @@ impl ConnectionDialog {
                                             }
                                         }
                                         Ok(None) => {
+                                            show_saved_state(&source_row, Some(false), &label);
                                             alert::show_error(
                                                 &window,
                                                 &i18n("Password Not Found"),
@@ -465,6 +584,7 @@ impl ConnectionDialog {
                                 match result {
                                     Ok(Some(creds)) => {
                                         if let Some(password) = creds.expose_password() {
+                                            show_saved_state(&source_row, Some(true), &label);
                                             password_entry.set_text(password);
                                             // Same rule a connect applies: a
                                             // non-empty vault user name or
@@ -499,6 +619,7 @@ impl ConnectionDialog {
                                                 );
                                             }
                                         } else {
+                                            show_saved_state(&source_row, Some(false), &label);
                                             alert::show_error(
                                                 &window,
                                                 &i18n("Password Not Found"),
@@ -507,6 +628,7 @@ impl ConnectionDialog {
                                         }
                                     }
                                     Ok(None) => {
+                                        show_saved_state(&source_row, Some(false), &label);
                                         alert::show_error(
                                             &window,
                                             &i18n("Password Not Found"),
@@ -565,6 +687,10 @@ impl ConnectionDialog {
         let kdbx_password = kdbx_password.cloned();
         let kdbx_override_entry = self.kdbx_override_entry.clone();
         let groups = Rc::new(groups);
+        let pw_source_row = self.pw_source_row.clone();
+        let backend_label = load_backend_label(&secret_settings);
+        // Wired here, like the KeePass row above: every opener makes this call.
+        self.connect_saved_password_reset();
 
         self.vault_test_button.connect_clicked(move |btn| {
             let selected = password_source_dropdown.selected();
@@ -681,6 +807,8 @@ impl ConnectionDialog {
             let btn_clone = btn.clone();
             let window_clone = window.clone();
             let lookup_key_display = lookup_key.clone();
+            let source_row = pw_source_row.clone();
+            let label = backend_label.clone();
             let flat_key_display = flat_lookup_key.clone();
 
             if kdbx_enabled
@@ -729,6 +857,7 @@ impl ConnectionDialog {
 
                             match result {
                                 Ok(Some(_)) => {
+                                    show_saved_state(&source_row, Some(true), &label);
                                     alert::show_success(
                                         &window_clone,
                                         &i18n("Credential Test Passed"),
@@ -739,6 +868,7 @@ impl ConnectionDialog {
                                     );
                                 }
                                 Ok(None) => {
+                                    show_saved_state(&source_row, Some(false), &label);
                                     alert::show_error(
                                         &window_clone,
                                         &i18n("Credential Test Failed"),
@@ -794,6 +924,7 @@ impl ConnectionDialog {
                         match result {
                             Ok(Some(creds)) => {
                                 let has_pw = creds.expose_password().is_some();
+                                show_saved_state(&source_row, Some(has_pw), &label);
                                 if has_pw {
                                     alert::show_success(
                                         &window_clone,
@@ -815,6 +946,7 @@ impl ConnectionDialog {
                                 }
                             }
                             Ok(None) => {
+                                show_saved_state(&source_row, Some(false), &label);
                                 alert::show_error(
                                     &window_clone,
                                     &i18n("Credential Test Failed"),
