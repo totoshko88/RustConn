@@ -27,7 +27,8 @@ For Flatpak, create a shell alias to save typing (see [Flatpak Usage](#flatpak-u
 | Default (`keepass-verify`) | The headless commands above **plus** `secret verify-keepass` (including `--yubikey`), which only shells out to `keepassxc-cli` and needs no system keyring |
 | `client-launch` | Optional launch paths: `connect`, `report`, and the desktop file-manager mode of `sftp` |
 | `secret-management` | The keyring-backed `secret` commands (`get`/`set`/`delete`/`status`) and system keyring support (`oo7` / Keychain); implies `keepass-verify` |
-| `full` (same as `desktop-integration`) | `client-launch` + `secret-management`; what the packaged builds use |
+| `mcp` | The `mcp` command: an MCP server for AI assistants |
+| `full` (same as `desktop-integration`) | `client-launch` + `secret-management` + `mcp`; what the packaged builds use |
 
 ---
 
@@ -1472,6 +1473,35 @@ rustconn-cli monitor reset --all                     # Same, for every connectio
 rustconn-cli monitor metrics "Server"                # Show current config
 rustconn-cli monitor metrics "Server" --format json  # JSON output
 ```
+
+### mcp — Serve RustConn to AI assistants
+
+Available only when `rustconn-cli` is built with `--features mcp` or
+`--features full`.
+
+`rustconn-cli mcp [--allow-run CONNECTION_OR_GROUP]… [--allow-open] [--allow-terminals] [--no-confirm]`
+is a [Model Context Protocol](https://modelcontextprotocol.io) server over
+stdin and stdout, which an MCP client starts; it prints nothing else on stdout.
+With no option it offers only read-only tools (`list_connections`,
+`show_connection`, `list_groups`, `test_connection`, `monitoring_settings`), and
+no tool ever returns a password.
+
+| Option | Offers |
+|--------|--------|
+| `--allow-run <CONNECTION_OR_GROUP>` | `run_command` on these connections (exact name or UUID) or groups (their whole subtree); repeatable |
+| `--allow-open` | `open_connection`, which opens a connection in the RustConn window |
+| `--allow-terminals` | `list_shared_terminals` and `read_terminal`, for the terminal tabs shared with **Share with AI Assistant** in the window |
+| `--no-confirm` | Act without asking the user through the client first |
+
+`run_command` and `open_connection` ask the user to confirm each call through
+the client (MCP elicitation) unless `--no-confirm` is given; a client that
+cannot ask is refused. See [AI Assistants (MCP)](USER_GUIDE.md#ai-assistants-mcp).
+
+```bash
+claude mcp add rustconn -- rustconn-cli mcp --allow-run Lab --allow-terminals
+```
+
+---
 
 ### report — Collect a read-only device report over SSH
 

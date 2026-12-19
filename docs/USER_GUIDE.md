@@ -66,6 +66,7 @@ RustConn is a modern connection manager designed for Linux with Wayland-first ap
    - [Flatpak Components](#flatpak-components)
    - [Native Linux managed installs](#native-linux-managed-installs)
    - [SSH Tunnel Manager](#ssh-tunnel-manager)
+   - [AI Assistants (MCP)](#ai-assistants-mcp)
 8. [Settings](#settings)
    - [Custom Keybindings](#custom-keybindings)
    - [Adaptive UI](#adaptive-ui)
@@ -4301,6 +4302,85 @@ When editing an existing tunnel, the path diagram shows the current tunnel statu
 | Management | Configured per-connection | Centralized in Tunnel Manager |
 | Auto-start | No | Yes |
 | Auto-reconnect | No | Yes |
+
+---
+
+### AI Assistants (MCP)
+
+`rustconn-cli mcp` is a [Model Context Protocol](https://modelcontextprotocol.io)
+server: an AI assistant that speaks MCP (Claude Code, Claude Desktop and other
+clients) can start it and use your RustConn connections through it. It needs a
+`rustconn-cli` built with the `mcp` feature (`full` includes it).
+
+By default it only **reads**, and never a secret:
+
+| Tool | What it does |
+|------|--------------|
+| `list_connections` | Connections, filtered by protocol, group (with `recursive`) or tag |
+| `show_connection` | One connection's details, by name, UUID or name prefix |
+| `list_groups` | Groups, with their parent and how many connections each holds |
+| `test_connection` | Whether a connection, or every connection of a group, answers |
+| `monitoring_settings` | The global monitoring settings |
+
+Three options turn on more, each one for what you name:
+
+- `--allow-run <CONNECTION_OR_GROUP>` (repeatable) offers `run_command`, which
+  runs one shell command over SSH on the connections you allowed: a connection
+  by its exact name or UUID, or a group, which allows everything below it. A
+  call that names anything else is refused as a whole. Hosts whose key is not
+  yet in `known_hosts` are refused rather than trusted, output is capped at
+  32 KiB per stream, and a command stops after 60 s unless the call asks for up
+  to 600.
+- `--allow-open` offers `open_connection`, which opens a connection in the
+  RustConn window (it starts RustConn if it is not running).
+- `--allow-terminals` offers `list_shared_terminals` and `read_terminal`, which
+  read the terminal tabs **you share** in the RustConn window (below).
+
+Before `run_command` or `open_connection` acts, the server asks you through the
+client (MCP *elicitation*): a dialog shows the command and the hosts, and only
+**Yes, do it** lets it go on. A client that cannot ask is refused; with
+`--no-confirm` the server acts without asking, for clients that cannot show a
+dialog and for allow lists you trust as they are.
+
+**Sharing a terminal.** In a terminal tab's menu, **Share with AI Assistant**
+lets the server read that tab: its scrollback and screen, as text. The tab
+shows a sharing mark, and **Stop Sharing with AI Assistant** in the same menu
+ends it; closing the tab ends it too. Only tabs shared this way can be listed
+or read, nothing is ever typed into one, and nothing is shared when RustConn
+starts. The window serves the tabs on a socket in a folder only your user can
+open (`$XDG_RUNTIME_DIR/rustconn`, or `/tmp/rustconn-<uid>` on macOS) and only
+while a tab is shared. Whatever is on the screen goes to the assistant, so stop
+sharing before you type or show anything secret.
+
+**Setting it up.** Claude Code:
+
+```bash
+claude mcp add rustconn -- rustconn-cli mcp
+claude mcp add rustconn-ops -- rustconn-cli mcp --allow-run Lab --allow-terminals
+```
+
+Claude Desktop, in `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "rustconn": {
+      "command": "rustconn-cli",
+      "args": ["mcp", "--allow-open", "--allow-terminals"]
+    }
+  }
+}
+```
+
+In a Flatpak, the command is `flatpak run --command=rustconn-cli io.github.totoshko88.RustConn mcp`.
+`--config <DIR>` serves another configuration directory, and its window's shared
+tabs.
+
+**Limits.** `run_command` uses the connection's SSH settings, jump hosts and
+stored password the way `run-script` does; a connection that would ask for
+anything at run time is left out and named. RDP, VNC and other connections that
+are not SSH cannot run commands. `read_terminal` reads text only, of the tab's
+terminal (in a split tab, the first pane), and returns at most 5000 lines.
 
 ---
 
