@@ -3634,3 +3634,36 @@ fn asbru_passwords_without_a_secret_backend_fall_back_to_prompt() {
     let json: serde_json::Value = serde_json::from_str(&stdout_str(&shown)).expect("json");
     assert_eq!(json["password_source"], "Prompt", "{json}");
 }
+
+#[test]
+fn detailed_exit_codes_separate_not_found_and_refused_without_changing_the_defaults() {
+    let temp_dir = TempDir::new().expect("Failed to create temp dir");
+    let dir = temp_dir.path();
+    let added = run_cli(
+        &[
+            "add",
+            "--name",
+            "web1",
+            "--host",
+            "192.0.2.5",
+            "--protocol",
+            "ssh",
+        ],
+        Some(dir),
+    );
+    assert!(added.status.success(), "{}", stderr_str(&added));
+    let script = dir.join("s.sh");
+    std::fs::write(&script, "true\n").expect("write script");
+    let script = script.to_string_lossy().to_string();
+
+    // Not found: 2 as always, 3 with the flag.
+    let code = |args: &[&str]| run_cli(args, Some(dir)).status.code();
+    assert_eq!(code(&["show", "nope"]), Some(2));
+    assert_eq!(code(&["--detailed-exit-codes", "show", "nope"]), Some(3));
+    // Refused (no terminal, no --yes): 1 as always, 4 with the flag.
+    let run = ["run-script", script.as_str(), "--on", "web1"];
+    assert_eq!(code(&run), Some(1));
+    let mut detailed = vec!["--detailed-exit-codes"];
+    detailed.extend(run);
+    assert_eq!(code(&detailed), Some(4));
+}

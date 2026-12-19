@@ -33,6 +33,11 @@ pub struct Cli {
     #[arg(long, global = true)]
     pub no_color: bool,
 
+    /// Exit with 3 when a connection is not found, 4 when RustConn refuses to
+    /// start a command and 5 when a command ran and failed (default: 2, 1 and 2)
+    #[arg(long, global = true, env = "RUSTCONN_DETAILED_EXIT_CODES")]
+    pub detailed_exit_codes: bool,
+
     #[command(subcommand)]
     pub command: Commands,
 }

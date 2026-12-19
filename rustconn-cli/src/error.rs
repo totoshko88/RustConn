@@ -7,6 +7,15 @@ pub mod exit_codes {
     /// Connection failure - connection test failed or connection could not be
     /// established
     pub const CONNECTION_FAILURE: i32 = 2;
+    /// With `--detailed-exit-codes`: the connection or group asked for does not
+    /// exist
+    pub const NOT_FOUND: i32 = 3;
+    /// With `--detailed-exit-codes`: RustConn refused to start the command
+    /// (no `--yes`, a host name that reads as an option)
+    pub const REFUSED: i32 = 4;
+    /// With `--detailed-exit-codes`: the command ran and failed (non-zero
+    /// status, timeout), as opposed to not being reached
+    pub const COMMAND_FAILED: i32 = 5;
 }
 
 /// CLI error type
@@ -93,6 +102,22 @@ pub enum CliError {
     #[error("TFTP bind helper error: {0}")]
     TftpBind(String),
 
+    /// RustConn refused to start something. `legacy_code` is the exit code the
+    /// same refusal always had (1 or 2); it is kept unless
+    /// `--detailed-exit-codes` is given.
+    #[error("{message}")]
+    Refused {
+        /// What was refused, with the prefix the error always had
+        message: String,
+        /// The exit code without `--detailed-exit-codes`
+        legacy_code: i32,
+    },
+
+    /// A command ran on every host it reached and failed there (a non-zero
+    /// status, a timeout). Exit code 2 as before, 5 with `--detailed-exit-codes`.
+    #[error("Connection error: {0}")]
+    CommandFailed(String),
+
     /// IO error
     #[error("IO error: {0}")]
     Io(#[from] std::io::Error),
@@ -127,7 +152,9 @@ impl CliError {
             Self::TestFailed(_)
             | Self::ConnectionNotFound(_)
             | Self::NothingToTest(_)
-            | Self::Connection(_) => exit_codes::CONNECTION_FAILURE,
+            | Self::Connection(_)
+            | Self::CommandFailed(_) => exit_codes::CONNECTION_FAILURE,
+            Self::Refused { legacy_code, .. } => *legacy_code,
             // All other errors use exit code 1
             Self::Config(_)
             | Self::Export(_)
@@ -147,5 +174,73 @@ impl CliError {
             | Self::ZeroTrust(_)
             | Self::TftpBind(_) => exit_codes::GENERAL_ERROR,
         }
+    }
+
+    /// The exit code with `--detailed-exit-codes`: 3 for a connection that does
+    /// not exist, 4 for a refusal, 5 for a command that ran and failed, and
+    /// [`CliError::exit_code`] for everything else.
+    #[must_use]
+    pub(crate) const fn detailed_exit_code(&self) -> i32 {
+        match self {
+            Self::ConnectionNotFound(_) => exit_codes::NOT_FOUND,
+            Self::Refused { .. } => exit_codes::REFUSED,
+            Self::CommandFailed(_) => exit_codes::COMMAND_FAILED,
+            other => other.exit_code(),
+        }
+    }
+
+    /// A refusal that used to be a [`CliError::Config`] (exit code 1).
+    #[must_use]
+    pub(crate) fn refused_config(message: &str) -> Self {
+        Self::Refused {
+            message: format!("Configuration error: {message}"),
+            legacy_code: exit_codes::GENERAL_ERROR,
+        }
+    }
+
+    /// A refusal that used to be a [`CliError::Connection`] (exit code 2).
+    #[must_use]
+    pub(crate) fn refused_connection(message: &str) -> Self {
+        Self::Refused {
+            message: format!("Connection error: {message}"),
+            legacy_code: exit_codes::CONNECTION_FAILURE,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_default_exit_codes_are_the_ones_before_detailed_codes() {
+        assert_eq!(CliError::ConnectionNotFound("x".into()).exit_code(), 2);
+        assert_eq!(CliError::refused_config("x").exit_code(), 1);
+        assert_eq!(CliError::refused_connection("x").exit_code(), 2);
+        assert_eq!(CliError::CommandFailed("x".into()).exit_code(), 2);
+        assert_eq!(CliError::Config("x".into()).exit_code(), 1);
+    }
+
+    #[test]
+    fn detailed_exit_codes_tell_not_found_refused_and_failed_apart() {
+        assert_eq!(
+            CliError::ConnectionNotFound("x".into()).detailed_exit_code(),
+            3
+        );
+        assert_eq!(CliError::refused_config("x").detailed_exit_code(), 4);
+        assert_eq!(CliError::refused_connection("x").detailed_exit_code(), 4);
+        assert_eq!(CliError::CommandFailed("x".into()).detailed_exit_code(), 5);
+        // Everything else keeps its code.
+        assert_eq!(CliError::Config("x".into()).detailed_exit_code(), 1);
+        assert_eq!(CliError::Connection("x".into()).detailed_exit_code(), 2);
+        assert_eq!(CliError::TestFailed("x".into()).detailed_exit_code(), 2);
+    }
+
+    #[test]
+    fn a_refusal_reads_as_the_error_it_replaced() {
+        assert_eq!(
+            CliError::refused_config("Refusing; pass --yes").to_string(),
+            "Configuration error: Refusing; pass --yes"
+        );
     }
 }

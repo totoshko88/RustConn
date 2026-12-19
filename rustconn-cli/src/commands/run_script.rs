@@ -178,10 +178,22 @@ pub(super) fn cmd_run_script(
     let json = params.output == RunOutput::Json;
     let (succeeded, results) = print_events(&receiver, &names, params.quiet, json);
     let _ = worker.join();
+    let ran = left_out == 0 && results.iter().all(|r| r.outcome.is_some_and(command_ran));
     if json {
         print_json_report(&RunReport::new(&names, results, left_out))?;
     }
-    run_result(succeeded, total, params.quiet)
+    run_result(succeeded, total, params.quiet, ran)
+}
+
+/// Whether the script got to run on the host, whatever came of it.
+const fn command_ran(outcome: ScriptOutcome) -> bool {
+    matches!(
+        outcome,
+        ScriptOutcome::Succeeded
+            | ScriptOutcome::ScriptFailed { .. }
+            | ScriptOutcome::StepFailed
+            | ScriptOutcome::TimedOut
+    )
 }
 
 /// Asks on the terminal before running `what` on `runnable`; `Ok(false)` when
@@ -189,7 +201,8 @@ pub(super) fn cmd_run_script(
 ///
 /// # Errors
 ///
-/// Returns [`CliError::Config`] with no terminal to ask on: `--yes` is needed.
+/// Returns [`CliError::Refused`] (exit code 1) with no terminal to ask on:
+/// `--yes` is needed.
 fn confirmed(what: &str, runnable: &[Connection]) -> Result<bool, CliError> {
     let names: Vec<&str> = runnable.iter().map(|c| c.name.as_str()).collect();
     eprintln!("Hosts: {}", names.join(", "));
@@ -197,8 +210,8 @@ fn confirmed(what: &str, runnable: &[Connection]) -> Result<bool, CliError> {
     match confirm_on_terminal(&prompt) {
         Confirmation::Confirmed => Ok(true),
         Confirmation::Declined => Ok(false),
-        Confirmation::NotInteractive => Err(CliError::Config(
-            "Refusing to run without confirmation; pass --yes".to_string(),
+        Confirmation::NotInteractive => Err(CliError::refused_config(
+            "Refusing to run without confirmation; pass --yes",
         )),
     }
 }
@@ -313,18 +326,30 @@ pub(super) fn run_output(format: Option<crate::cli::OutputFormat>) -> Result<Run
 }
 
 /// Prints the closing count (not under `--quiet`) and turns it into the
-/// command's result.
-fn run_result(succeeded: usize, total: usize, quiet: bool) -> Result<(), CliError> {
+/// command's result. `command_ran`: the script ran on every host that failed.
+fn run_result(
+    succeeded: usize,
+    total: usize,
+    quiet: bool,
+    command_ran: bool,
+) -> Result<(), CliError> {
     if !quiet {
         eprintln!("Succeeded on {succeeded} of {total} host(s).");
     }
     if succeeded == total {
         Ok(())
     } else {
-        Err(CliError::Connection(format!(
+        let message = format!(
             "The script did not succeed on {} of {total} host(s)",
             total - succeeded
-        )))
+        );
+        // The same exit code as a connection failure, unless
+        // `--detailed-exit-codes` tells "the script ran and failed" apart.
+        Err(if command_ran {
+            CliError::CommandFailed(message)
+        } else {
+            CliError::Connection(message)
+        })
     }
 }
 
@@ -1093,6 +1118,19 @@ fn ssh_script_host(
 #[cfg(test)]
 mod tests {
     #[test]
+    fn a_failed_run_is_a_command_failure_only_when_the_script_ran() {
+        use crate::error::CliError;
+        let ran = super::run_result(0, 1, true, true).expect_err("failed");
+        assert!(matches!(ran, CliError::CommandFailed(_)));
+        assert_eq!((ran.exit_code(), ran.detailed_exit_code()), (2, 5));
+        let not_reached = super::run_result(0, 1, true, false).expect_err("failed");
+        assert_eq!(
+            (not_reached.exit_code(), not_reached.detailed_exit_code()),
+            (2, 2)
+        );
+    }
+
+    #[test]
     fn the_json_report_has_each_hosts_exit_code_output_and_timeout() {
         use rustconn_core::remote_script::ScriptOutcome;
         let names = vec!["web1".to_string(), "web2".to_string(), "web3".to_string()];
@@ -1389,7 +1427,7 @@ mod tests {
         );
         assert_eq!(left_out, 1);
         // The one host that ran succeeded; the run still fails.
-        assert!(super::run_result(runnable.len(), runnable.len() + left_out, true).is_err());
+        assert!(super::run_result(runnable.len(), runnable.len() + left_out, true, false).is_err());
     }
 
     fn runtime() -> tokio::runtime::Runtime {

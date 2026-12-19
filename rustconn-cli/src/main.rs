@@ -40,7 +40,11 @@ fn main() {
         if !cli.quiet {
             eprintln!("Error: {e}");
         }
-        std::process::exit(e.exit_code());
+        std::process::exit(if cli.detailed_exit_codes {
+            e.detailed_exit_code()
+        } else {
+            e.exit_code()
+        });
     }
 }
 

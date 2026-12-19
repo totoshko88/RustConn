@@ -141,6 +141,18 @@ The JSON of `list` and `show` is a stable interface for scripts and wrappers: a 
 | `1` | General error (configuration, validation, I/O, export, import) |
 | `2` | Connection failure (test failed, connection not found, connection error, nothing to test in `test --group`) |
 
+### Detailed exit codes
+
+By default nothing about the codes above changes. With the global flag `--detailed-exit-codes` (or the environment variable `RUSTCONN_DETAILED_EXIT_CODES=1`) three cases that share `1` or `2` get codes of their own, so a wrapper can tell them apart:
+
+| Code | With `--detailed-exit-codes` | Without it |
+|------|------------------------------|------------|
+| `3` | A connection asked for by name or ID does not exist | `2` |
+| `4` | RustConn refused to start the command: `run-script` (and `run-command`) without `--yes` and without a terminal to ask on, or a connection whose host or user name starts with a dash (`connect`, `sftp`, `run-command`) | `1` for the missing `--yes`, `2` for the dash |
+| `5` | The script or command ran and failed: a non-zero exit status, a failed script step or the time limit, on every host that failed. A failure to reach a host (connection failed, client not started, host left out) stays `2` | `2` |
+
+`0`, `1` and every other `2` are the same in both modes: a usage error, a configuration or I/O error, a failed `test`, an unreachable host. A group that does not exist is still `1`. `run-script` and `run-command` exit `5` only when no failed host was unreachable; with a mix of both it exits `2`.
+
 ---
 
 ## Commands Reference
