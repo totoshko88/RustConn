@@ -748,6 +748,8 @@ pub struct BackendPicker {
     shown: Rc<std::cell::Cell<bool>>,
     /// Opens the editor for a new backend; set by `connect_new_backend`.
     open_new: Rc<RefCell<Option<Rc<dyn Fn()>>>>,
+    /// Called whenever the backend in use may have changed.
+    on_change: Rc<RefCell<Vec<Rc<dyn Fn()>>>>,
 }
 
 impl BackendPicker {
@@ -772,6 +774,7 @@ impl BackendPicker {
             parent_group: Rc::default(),
             shown: Rc::new(std::cell::Cell::new(true)),
             open_new: Rc::default(),
+            on_change: Rc::default(),
         };
         {
             let picker = picker.clone();
@@ -923,6 +926,43 @@ impl BackendPicker {
             self.row.set_subtitle("");
         }
         self.switch_row.set_subtitle(&self.in_use_text());
+        let callbacks = self.on_change.borrow().clone();
+        for callback in callbacks {
+            callback();
+        }
+    }
+
+    /// Runs `f` whenever the backend in use may have changed: the switch,
+    /// the chosen backend or the group it would come from.
+    pub fn connect_changed(&self, f: impl Fn() + 'static) {
+        self.on_change.borrow_mut().push(Rc::new(f));
+    }
+
+    /// The backend in use, as the resolver will see it once saved: the
+    /// chosen one, else the first one set up the group chain, else `None`
+    /// for the default backend.
+    #[must_use]
+    pub fn in_use(&self) -> Option<Uuid> {
+        self.selected()
+            .or_else(|| self.inherited().map(|(profile, _)| profile))
+    }
+
+    /// The backend the group chain supplies, and the group it comes from.
+    fn inherited(&self) -> Option<(Uuid, String)> {
+        let groups = self.groups.borrow();
+        let mut current = self.parent_group.get();
+        let mut seen = std::collections::HashSet::new();
+        while let Some(id) = current {
+            if !seen.insert(id) {
+                break;
+            }
+            let group = groups.iter().find(|g| g.id == id)?;
+            if let Some(profile) = group.secret_backend.filter(|_| !group.secret_backend_off) {
+                return Some((profile, group.name.clone()));
+            }
+            current = group.parent_id;
+        }
+        None
     }
 
     /// "Using: …", naming the backend in use and, for an inherited one, the
@@ -942,28 +982,16 @@ impl BackendPicker {
                 |name| i18n_f("Using: {}", &[&name]),
             );
         }
-        let groups = self.groups.borrow();
-        let mut current = self.parent_group.get();
-        let mut seen = std::collections::HashSet::new();
-        while let Some(id) = current {
-            if !seen.insert(id) {
-                break;
-            }
-            let Some(group) = groups.iter().find(|g| g.id == id) else {
-                break;
-            };
-            if let Some(profile) = group.secret_backend.filter(|_| !group.secret_backend_off) {
-                return name_of(profile).map_or_else(
-                    || {
-                        i18n_f(
-                            "Using: a backend not set up on this computer, from group {}",
-                            &[&group.name],
-                        )
-                    },
-                    |name| i18n_f("Using: {}, from group {}", &[&name, &group.name]),
-                );
-            }
-            current = group.parent_id;
+        if let Some((profile, group)) = self.inherited() {
+            return name_of(profile).map_or_else(
+                || {
+                    i18n_f(
+                        "Using: a backend not set up on this computer, from group {}",
+                        &[&group],
+                    )
+                },
+                |name| i18n_f("Using: {}, from group {}", &[&name, &group]),
+            );
         }
         i18n_f(
             "Using: {} ({})",
