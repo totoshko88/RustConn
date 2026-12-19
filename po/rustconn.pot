@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.28.1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 22:52+0200\n"
+"POT-Creation-Date: 2026-12-19 17:32+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -86,7 +86,7 @@ msgstr ""
 #: rustconn/src/window/edit_group.rs:2102
 #: rustconn/src/window/edit_group.rs:2151
 #: rustconn/src/window/group_broadcast.rs:267
-#: rustconn/src/window/key_setup.rs:1029 rustconn/src/window/mc_launch.rs:625
+#: rustconn/src/window/key_setup.rs:1027 rustconn/src/window/mc_launch.rs:625
 #: rustconn/src/window/mod.rs:591
 #: rustconn/src/window/network_tools/remote_edit.rs:96
 #: rustconn/src/window/network_tools/remote_edit.rs:195
@@ -475,7 +475,7 @@ msgid ""
 msgstr ""
 
 #: rustconn/src/dialogs/cluster.rs:683
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:332
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:341
 msgid "{} connection"
 msgid_plural "{} connections"
 msgstr[0] ""
@@ -521,7 +521,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/command_palette.rs:691
 #: rustconn/src/dialogs/connection_wizard/mod.rs:512
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:269
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:274
 #: rustconn/src/dialogs/shortcuts.rs:196 rustconn/src/sidebar_ui.rs:678
 #: rustconn/src/sidebar_ui.rs:784 rustconn/src/sidebar_ui.rs:1562
 #: rustconn/src/split_view/bridge.rs:2330 rustconn/src/window/ui.rs:265
@@ -1886,7 +1886,7 @@ msgid ""
 msgstr ""
 
 #: rustconn/src/dialogs/connection/dialog/populate.rs:45
-#: rustconn/src/window/edit_group.rs:792 rustconn/src/window/key_setup.rs:389
+#: rustconn/src/window/edit_group.rs:792 rustconn/src/window/key_setup.rs:392
 msgid "Select SSH Key"
 msgstr ""
 
@@ -4777,7 +4777,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:165
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:424
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:241
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:246
 msgid "Advanced…"
 msgstr ""
 
@@ -4785,8 +4785,8 @@ msgstr ""
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:170
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:427
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:429
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:244
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:246
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:249
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:251
 msgid "Open full connection editor"
 msgstr ""
 
@@ -4965,7 +4965,7 @@ msgstr ""
 #: rustconn/src/embedded_session_toolbar.rs:1253
 #: rustconn/src/embedded_session_toolbar.rs:1266
 #: rustconn/src/embedded_session_toolbar.rs:1276
-#: rustconn/src/monitor_mode.rs:97 rustconn/src/monitor_mode.rs:108
+#: rustconn/src/monitor_mode.rs:99 rustconn/src/monitor_mode.rs:110
 #: rustconn/src/sidebar_ui.rs:306 rustconn/src/terminal/config.rs:417
 #: rustconn/src/terminal/tab_menu.rs:1582
 #: rustconn/src/terminal/tab_menu_hosted.rs:180
@@ -6211,7 +6211,7 @@ msgid "Run this command in a terminal:"
 msgstr ""
 
 #: rustconn/src/dialogs/install_client.rs:119
-#: rustconn/src/window/protocols.rs:3043 rustconn/src/window/protocols.rs:3067
+#: rustconn/src/window/protocols.rs:3130 rustconn/src/window/protocols.rs:3154
 msgid "{} is required"
 msgstr ""
 
@@ -6227,7 +6227,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/install_client.rs:289
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:228
-#: rustconn/src/monitor_mode.rs:103
+#: rustconn/src/monitor_mode.rs:105
 #: rustconn/src/window/copy_field_actions.rs:402
 msgid "Copied"
 msgstr ""
@@ -7278,7 +7278,7 @@ msgstr ""
 #: rustconn/src/sidebar/saved_searches.rs:265 rustconn/src/sidebar_ui.rs:700
 #: rustconn/src/smart_folder_ui.rs:416 rustconn/src/smart_folder_ui.rs:476
 #: rustconn/src/window/clusters.rs:640 rustconn/src/window/edit_actions.rs:614
-#: rustconn/src/window/key_setup.rs:1030 rustconn/src/window/operations.rs:174
+#: rustconn/src/window/key_setup.rs:1028 rustconn/src/window/operations.rs:174
 #: rustconn/src/window/smart_folders.rs:173 rustconn/src/window/snippets.rs:451
 #: rustconn/src/window/snippets.rs:513 rustconn/src/window/templates.rs:151
 msgid "Delete"
@@ -9102,7 +9102,7 @@ msgid "Not available"
 msgstr ""
 
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:269
-#: rustconn/src/dialogs/tunnel.rs:415 rustconn/src/window/remote_script.rs:1789
+#: rustconn/src/dialogs/tunnel.rs:415 rustconn/src/window/remote_script.rs:1790
 msgid "Running"
 msgstr ""
 
@@ -12395,20 +12395,20 @@ msgstr ""
 msgid "Command finished"
 msgstr ""
 
-#: rustconn/src/monitor_mode.rs:91
+#: rustconn/src/monitor_mode.rs:93
 msgid "Server Setup"
 msgstr ""
 
-#: rustconn/src/monitor_mode.rs:93
+#: rustconn/src/monitor_mode.rs:95
 msgid ""
 "Command finished needs these lines in ~/.bashrc or ~/.zshrc on each server"
 msgstr ""
 
-#: rustconn/src/monitor_mode.rs:99
+#: rustconn/src/monitor_mode.rs:101
 msgid "Copy the lines for ~/.bashrc or ~/.zshrc"
 msgstr ""
 
-#: rustconn/src/monitor_mode.rs:132
+#: rustconn/src/monitor_mode.rs:134
 msgid "Command finished needs shell integration on the remote host"
 msgstr ""
 
@@ -12462,8 +12462,8 @@ msgstr ""
 msgid "Auto-run script “{}” could not be loaded: {}"
 msgstr ""
 
-#: rustconn/src/session/vnc.rs:586 rustconn/src/window/protocols.rs:1912
-#: rustconn/src/window/rdp_vnc.rs:1856
+#: rustconn/src/session/vnc.rs:586 rustconn/src/window/protocols.rs:1988
+#: rustconn/src/window/rdp_vnc.rs:1861
 msgid "No VNC viewer found. Install TigerVNC or Remmina."
 msgstr ""
 
@@ -13506,7 +13506,7 @@ msgid "Info"
 msgstr ""
 
 #: rustconn/src/toast.rs:365 rustconn/src/toast.rs:385
-#: rustconn/src/window/batch_edit.rs:258 rustconn/src/window/key_setup.rs:887
+#: rustconn/src/window/batch_edit.rs:258 rustconn/src/window/key_setup.rs:885
 msgid "Undo"
 msgstr ""
 
@@ -13735,7 +13735,7 @@ msgstr ""
 msgid "Jump Host Unavailable"
 msgstr ""
 
-#: rustconn/src/window/clusters.rs:435 rustconn/src/window/rdp_vnc.rs:895
+#: rustconn/src/window/clusters.rs:435 rustconn/src/window/rdp_vnc.rs:896
 #: rustconn/src/window/session_start.rs:1264
 #: rustconn/src/window/session_start.rs:1330
 msgid "Connect Anyway"
@@ -14186,8 +14186,8 @@ msgstr ""
 #: rustconn/src/window/edit_actions.rs:1742
 #: rustconn/src/window/edit_actions.rs:2010
 #: rustconn/src/window/edit_actions.rs:2141
-#: rustconn/src/window/protocols.rs:1794 rustconn/src/window/protocols.rs:1852
-#: rustconn/src/window/protocols.rs:2224 rustconn/src/window/protocols.rs:2893
+#: rustconn/src/window/protocols.rs:1870 rustconn/src/window/protocols.rs:1928
+#: rustconn/src/window/protocols.rs:2300 rustconn/src/window/protocols.rs:2980
 msgid "Could not open the SSH tunnel: {}"
 msgstr ""
 
@@ -14666,57 +14666,51 @@ msgstr ""
 msgid "Failed to add the connection"
 msgstr ""
 
-#: rustconn/src/window/key_setup.rs:680
+#: rustconn/src/window/key_setup.rs:683
 msgid "The connection could not be read. Try again."
 msgstr ""
 
-#: rustconn/src/window/key_setup.rs:696
-#: rustconn/src/window/protocols_ssh.rs:1391
-#: rustconn/src/window/protocols_ssh.rs:1888
-msgid "The host or user name starts with a dash, so it was not used"
-msgstr ""
-
-#: rustconn/src/window/key_setup.rs:874
+#: rustconn/src/window/key_setup.rs:872
 msgid "The key works, but the connection could not be switched to it: {}"
 msgstr ""
 
-#: rustconn/src/window/key_setup.rs:886
+#: rustconn/src/window/key_setup.rs:884
 msgid "'{}' now signs in with a key"
 msgstr ""
 
-#: rustconn/src/window/key_setup.rs:914 rustconn/src/window/wizard.rs:42
+#: rustconn/src/window/key_setup.rs:912 rustconn/src/window/wizard.rs:42
 #: rustconn/src/window/wizard.rs:86 rustconn/src/window/wizard.rs:270
 #: rustconn/src/window/wizard.rs:314
 msgid "the application is busy"
 msgstr ""
 
-#: rustconn/src/window/key_setup.rs:918
+#: rustconn/src/window/key_setup.rs:916
 msgid "the connection no longer exists"
 msgstr ""
 
-#: rustconn/src/window/key_setup.rs:921
+#: rustconn/src/window/key_setup.rs:919
 msgid "the connection is not an SSH connection"
 msgstr ""
 
-#: rustconn/src/window/key_setup.rs:945
+#: rustconn/src/window/key_setup.rs:943
 msgid "Restored the previous sign-in settings for '{}'"
 msgstr ""
 
-#: rustconn/src/window/key_setup.rs:952
+#: rustconn/src/window/key_setup.rs:950
 msgid "The previous sign-in settings could not be restored."
 msgstr ""
 
-#: rustconn/src/window/key_setup.rs:996
+#: rustconn/src/window/key_setup.rs:994
 msgid ""
 "Once the session is open and the host key is recorded, choose Set Up Key "
 "Authentication again."
 msgstr ""
 
-#: rustconn/src/window/key_setup.rs:1024
+#: rustconn/src/window/key_setup.rs:1022
 msgid "Delete Generated Key?"
 msgstr ""
 
-#: rustconn/src/window/key_setup.rs:1026
+#: rustconn/src/window/key_setup.rs:1024
 msgid ""
 "The key files are removed from this computer. If the public key was already "
 "installed, it stays in the server's authorized_keys."
@@ -14734,7 +14728,7 @@ msgstr ""
 msgid "Could not add the SSH key to the agent: {}"
 msgstr ""
 
-#: rustconn/src/window/local_shell.rs:199 rustconn/src/window/protocols.rs:576
+#: rustconn/src/window/local_shell.rs:199 rustconn/src/window/protocols.rs:635
 msgid "The command contains a NUL character and cannot be run"
 msgstr ""
 
@@ -15524,27 +15518,31 @@ msgstr ""
 msgid "Failed to move {} item(s):"
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:575
+#: rustconn/src/window/protocols.rs:381
+msgid "The host or user name starts with a dash, so it was not used"
+msgstr ""
+
+#: rustconn/src/window/protocols.rs:634
 msgid "Invalid variable: {}"
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:999
+#: rustconn/src/window/protocols.rs:1064
 msgid "Could not launch external viewer ‘{}’: {}"
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:1651
+#: rustconn/src/window/protocols.rs:1716
 msgid "Jump host unreachable, connecting through ‘{}’"
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:1658
+#: rustconn/src/window/protocols.rs:1723
 msgid "No jump host responded, trying ‘{}’"
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:2299
+#: rustconn/src/window/protocols.rs:2375
 msgid "No SPICE viewer found. Install virt-viewer."
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:2818
+#: rustconn/src/window/protocols.rs:2905
 msgid ""
 "evil-winrm was not found on this computer. Install it outside the Flatpak, "
 "from your distribution or with: gem install evil-winrm. It must be on the "
@@ -15552,13 +15550,13 @@ msgid ""
 "~/.bashrc)."
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:2821
+#: rustconn/src/window/protocols.rs:2908
 msgid ""
 "evil-winrm cannot run inside the Snap. Connect to Windows over SSH instead, "
 "or use the Flatpak or a distribution package of RustConn"
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:2824
+#: rustconn/src/window/protocols.rs:2911
 msgid ""
 "evil-winrm is not installed. Install your distribution's package, if it has "
 "one, or run: gem install --user-install evil-winrm. Add the bin folder of "
@@ -15567,27 +15565,27 @@ msgid ""
 "system Ruby."
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:3289
+#: rustconn/src/window/protocols.rs:3389
 msgid "Invalid config: {}"
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:3312
+#: rustconn/src/window/protocols.rs:3412
 msgid "{} requires '{}' CLI tool"
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:3486
+#: rustconn/src/window/protocols.rs:3586
 msgid "Install picocom for Serial connections"
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:3672
+#: rustconn/src/window/protocols.rs:3772
 msgid "Install kubectl for Kubernetes connections"
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:3688
+#: rustconn/src/window/protocols.rs:3788
 msgid "Configure pod and container for Kubernetes"
 msgstr ""
 
-#: rustconn/src/window/protocols.rs:3923
+#: rustconn/src/window/protocols.rs:4023
 msgid "Install mosh for MOSH connections"
 msgstr ""
 
@@ -15595,25 +15593,25 @@ msgstr ""
 msgid "Warning: SSH agent socket {}: {}"
 msgstr ""
 
-#: rustconn/src/window/rdp_vnc.rs:393 rustconn/src/window/rdp_vnc.rs:1686
+#: rustconn/src/window/rdp_vnc.rs:394 rustconn/src/window/rdp_vnc.rs:1691
 msgid "SSH tunnel failed: {}"
 msgstr ""
 
-#: rustconn/src/window/rdp_vnc.rs:891
+#: rustconn/src/window/rdp_vnc.rs:892
 msgid "Use Legacy RDP Security?"
 msgstr ""
 
-#: rustconn/src/window/rdp_vnc.rs:893
+#: rustconn/src/window/rdp_vnc.rs:894
 msgid ""
 "This server only supports Standard RDP Security, which is weaker than TLS or "
 "Network Level Authentication. Continue with the external RDP client?"
 msgstr ""
 
-#: rustconn/src/window/rdp_vnc.rs:924 rustconn/src/window/rdp_vnc.rs:1241
+#: rustconn/src/window/rdp_vnc.rs:925 rustconn/src/window/rdp_vnc.rs:1242
 msgid "Certificate changed"
 msgstr ""
 
-#: rustconn/src/window/rdp_vnc.rs:926 rustconn/src/window/rdp_vnc.rs:1243
+#: rustconn/src/window/rdp_vnc.rs:927 rustconn/src/window/rdp_vnc.rs:1244
 msgid "Accept new certificate"
 msgstr ""
 
@@ -15752,7 +15750,7 @@ msgid "Timed out"
 msgstr ""
 
 #: rustconn/src/window/remote_script.rs:591
-#: rustconn/src/window/remote_script.rs:1534
+#: rustconn/src/window/remote_script.rs:1529
 msgid "Cancelled"
 msgstr ""
 
@@ -15842,49 +15840,49 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: rustconn/src/window/remote_script.rs:1760
+#: rustconn/src/window/remote_script.rs:1761
 msgid "Asked by {} — the answer is used for every host that asks it."
 msgstr ""
 
-#: rustconn/src/window/remote_script.rs:1765
+#: rustconn/src/window/remote_script.rs:1766
 msgid "Asked by {} — this answer is used for this host only."
 msgstr ""
 
-#: rustconn/src/window/remote_script.rs:1794
+#: rustconn/src/window/remote_script.rs:1795
 msgid "[further output dropped]"
 msgstr ""
 
-#: rustconn/src/window/remote_script.rs:1948
+#: rustconn/src/window/remote_script.rs:1949
 msgid "The output folder could not be created, so host output is not saved: {}"
 msgstr ""
 
-#: rustconn/src/window/remote_script.rs:1989
+#: rustconn/src/window/remote_script.rs:1990
 msgid "The output of {} could not be saved: {}"
 msgstr ""
 
-#: rustconn/src/window/remote_script.rs:2037
+#: rustconn/src/window/remote_script.rs:2038
 msgid "Succeeded: {}, not succeeded: {}"
 msgstr ""
 
-#: rustconn/src/window/remote_script.rs:2057
+#: rustconn/src/window/remote_script.rs:2058
 msgid "Stop the Script?"
 msgstr ""
 
-#: rustconn/src/window/remote_script.rs:2059
+#: rustconn/src/window/remote_script.rs:2060
 msgid ""
 "It is stopped on every host still running it, and the window closes. Changes "
 "it has already made stay in place."
 msgstr ""
 
-#: rustconn/src/window/remote_script.rs:2062
+#: rustconn/src/window/remote_script.rs:2063
 msgid "Keep Running"
 msgstr ""
 
-#: rustconn/src/window/remote_script.rs:2063
+#: rustconn/src/window/remote_script.rs:2064
 msgid "Stop and Close"
 msgstr ""
 
-#: rustconn/src/window/remote_script.rs:2104
+#: rustconn/src/window/remote_script.rs:2105
 msgid "Script finished. {}"
 msgstr ""
 
