@@ -67,6 +67,7 @@ rustconn/src/window/ui.rs
 rustconn/src/window/workspaces.rs
 rustconn/src/dialogs/mod.rs
 rustconn/src/dialogs/ask_prompt.rs
+rustconn/src/dialogs/backend_profiles.rs
 rustconn/src/dialogs/connection/advanced_tab.rs
 rustconn/src/dialogs/connection/automation_tab.rs
 rustconn/src/dialogs/connection/builders.rs
@@ -103,6 +104,7 @@ rustconn/src/dialogs/settings/clients_tab.rs
 rustconn/src/dialogs/settings/cloud_sync_tab.rs
 rustconn/src/dialogs/settings/secrets_tab/mod.rs
 rustconn/src/dialogs/settings/secrets_tab/proton_login.rs
+rustconn/src/dialogs/settings/secrets_tab/save_in.rs
 rustconn/src/dialogs/settings/secrets_tab/detection.rs
 rustconn/src/dialogs/settings/ssh_agent_tab.rs
 rustconn/src/dialogs/settings/logging_tab.rs
@@ -136,6 +138,7 @@ rustconn/src/dialogs/script.rs
 rustconn/src/dialogs/script_reference.rs
 rustconn/src/dialogs/variables.rs
 rustconn/src/dialogs/variable_setup.rs
+rustconn/src/dialogs/vault_entry.rs
 rustconn/src/dialogs/widgets.rs
 rustconn/src/dialogs/backend_missing.rs
 rustconn/src/dialogs/cluster.rs

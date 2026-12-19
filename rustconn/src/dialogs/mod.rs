@@ -55,6 +55,7 @@ pub(crate) fn rdp_keyboard_hook_label(
 
 mod ask_prompt;
 mod backend_missing;
+pub mod backend_profiles;
 mod cluster;
 mod command_palette;
 pub(crate) mod connection;
@@ -93,6 +94,7 @@ pub mod tunnel;
 pub mod tunnel_builder;
 mod variable_setup;
 mod variables;
+pub mod vault_entry;
 pub mod widgets;
 mod wol;
 mod workspace;
