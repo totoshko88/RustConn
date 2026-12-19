@@ -5067,19 +5067,18 @@ Instead of storing passwords directly per-connection, you can use **Global Varia
 
 ### Several Credential Backends
 
-You can use more than one password store at the same time — for example the system keyring for most connections and Bitwarden for a few, or two Bitwarden accounts (home and work) side by side.
+You can use more than one password store at the same time — for example the system keyring for most connections and Bitwarden for a few, or two Bitwarden accounts (home and work) side by side. With one store nothing changes: every connection uses the **default** backend set in **Settings → Secrets**.
 
-- **Settings → Secrets → Other Backends** lists the **profiles** you add, under the **default** backend the rest of the page sets up. Each one has a name you choose; **Name of the Default Backend** names the default.
-- **Add Backend** (+) creates a profile and opens its editor: the name at the top, then the same options as the Secrets page — backend type, account, storage of its master password or token. A profile is saved as soon as you press **Save** in its editor.
-- **For one connection:** with **Password Source** set to **Vault**, pick the profile under **Password Backend**. **Inherited** uses the group's choice, else the default.
-- **For a group:** **Edit Group → Identity → Password Backend** applies to every connection beneath it that does not choose its own, and to the group's own password.
+- **For one connection:** with **Password Source** set to **Vault**, turn on **Use a Different Backend** and pick one under **Backend**. **New Backend…**, the last entry, makes a new one: its name, its type and that type's settings. Off, the connection uses its group's backend, else the default; the switch's subtitle says which (for example *Using: Work vault, from group Servers*). Turning the switch off keeps the choice for when you turn it on again.
+- **For a group:** the same switch in **Edit Group → Identity** applies to every connection beneath it that does not choose its own, and to the group's own password.
+- **Managing them:** once a second backend exists, **Settings → Secrets → Backends…** lists them. There you can name the default and edit, add or remove the others. Removing one names the connections and groups that use it.
 
 Things to know:
-- **Bitwarden profiles** each keep their own `bw` data directory (readable only by you), session and sync, so two accounts stay signed in at once. Sign in to a profile once with the command its editor shows (`BITWARDENCLI_APPDATA_DIR="…" bw login`), or enable the API key in it and press **Unlock**. Set **Bitwarden Server** for a self-hosted or EU account. Profiles always run the `bw` command; the `bw serve` speed-up applies to the default backend only.
-- Secrets a profile keeps in the system keyring (master password, token, passphrase) are stored under their own entries. Removing the profile removes them, signs its Bitwarden account out on this computer and deletes its data directory. Passwords stored in the backend itself are never deleted.
-- Saving, loading, testing, renaming, moving and deleting a password follow the connection's profile. Changing a connection's or a group's profile moves its saved passwords to the new backend; a password that cannot be moved stays in the old one, and RustConn tells you which.
-- The choice of profile stays on this computer: it is not written to Cloud Sync files nor to native exports, and a connection that names a profile missing here (for example after a sync, or after removing the profile) uses the default backend.
-- The backend transfer in Settings → Secrets uses the default backend. `rustconn-cli` refuses to read, write or delete the password of a connection that uses a profile, so it never touches the wrong store; manage those in RustConn.
+- **Bitwarden backends** each keep their own `bw` data directory (readable only by you), session and sync, so two accounts stay signed in at once. Sign one in once with the command its dialog shows (`BITWARDENCLI_APPDATA_DIR="…" bw login`), or enable the API key in it and press **Unlock**. Set **Bitwarden Server** for a self-hosted or EU account. They always run the `bw` command; the `bw serve` speed-up applies to the default backend only.
+- Secrets a backend keeps in the system keyring (master password, token, passphrase) are stored under their own entries. Removing the backend removes them, signs its Bitwarden account out on this computer and deletes its data directory. Passwords stored in the backend itself are never deleted.
+- Saving, loading, testing, renaming and deleting a password follow the connection's backend. **Changing a group's backend moves no password.** To bring the saved passwords along, use **Move Saved Passwords…** in the group's dialog: pick the backend they are in, check the count and confirm. A password not found there is skipped, and one that cannot be moved stays where it was; RustConn tells you which.
+- Backends are kept in `secret_backends.toml` next to `config.toml`. The choice of backend stays on this computer: it is not written to Cloud Sync files nor to native exports, and a `.rcn` import keeps the choice the file has. A connection that names a backend missing here (for example after a sync, or after removing it) shows a warning in its editor, reads from the default backend and saves no password until you choose another.
+- The backend transfer in Settings → Secrets uses the default backend. `rustconn-cli` reads and writes a connection's password in its backend when it can open that type (KeePass, the system keyring, the encrypted file, `pass`), and refuses for the others rather than touch the default store.
 
 ### Choosing a Secret Backend
 
