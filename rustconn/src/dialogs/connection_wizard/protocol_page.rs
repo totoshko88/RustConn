@@ -215,6 +215,11 @@ impl ProtocolPage {
             // gets its capped natural width and "Remote Desktop" always wrapped.
             header.set_halign(gtk4::Align::Fill);
             header.set_wrap(true);
+            // Word wrapping alone keeps the longest word whole, and a long one
+            // ("Fjernskrivebord" at 1.5x text) made the groups wider than the
+            // dialog, which then clipped the right one. WordChar breaks inside
+            // a word only where it would not fit otherwise.
+            header.set_wrap_mode(gtk4::pango::WrapMode::WordChar);
             header.set_justify(gtk4::Justification::Center);
             header.set_max_width_chars(16);
             header.set_margin_bottom(6);
@@ -309,6 +314,7 @@ impl ProtocolPage {
 
         let label = Label::new(Some(proto_def.label));
         label.set_wrap(true);
+        label.set_wrap_mode(gtk4::pango::WrapMode::WordChar);
         label.set_justify(gtk4::Justification::Center);
         label.set_max_width_chars(12);
         label.add_css_class("caption-heading");
@@ -319,6 +325,9 @@ impl ProtocolPage {
         // wraps instead of widening the card: the widest card sets the width
         // of every group, and four groups have to fit side by side.
         subtitle.set_wrap(true);
+        // As the header: a word too long for the card breaks rather than
+        // widening every group past the dialog.
+        subtitle.set_wrap_mode(gtk4::pango::WrapMode::WordChar);
         subtitle.set_justify(gtk4::Justification::Center);
         subtitle.set_max_width_chars(12);
         subtitle.add_css_class("caption");
