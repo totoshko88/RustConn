@@ -5609,6 +5609,8 @@ On macOS ⌘ works in place of Ctrl for the zoom keys and Ctrl+Scroll: ⌘+, ⌘
 
 Ctrl+Insert and Shift+Insert belong to the terminal itself: they are not listed in Settings and cannot be rebound, and in an RDP, VNC or Web session they go to the remote side unchanged. Shift+Insert pastes the clipboard (what Ctrl+Insert and Ctrl+Shift+C copy) with the same multi-line confirmation as Ctrl+Shift+V; the primary selection is pasted with the middle mouse button.
 
+The terminal's right-click menu also has **Copy as HTML**: it copies the selection with its colours and styles (bold, foreground and background) so it keeps its look when pasted into a word processor, a mail or chat editor, or a web page, and offers the plain text too, so a paste into a plain-text editor gives the text as **Copy** does. It is not bound to a key.
+
 ### Terminal Keybinding Modes
 
 RustConn uses VTE, which passes all keystrokes to the shell. Configure vim/emacs mode in your shell:

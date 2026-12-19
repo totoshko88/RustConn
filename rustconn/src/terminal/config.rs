@@ -333,6 +333,19 @@ thread_local! {
         const { std::cell::Cell::new(false) };
 }
 
+/// MIME types of the "Copy as HTML" clipboard offer, richest first.
+const HTML_CLIPBOARD_MIME: &str = "text/html";
+const PLAIN_CLIPBOARD_MIME: &str = "text/plain;charset=utf-8";
+
+/// A clipboard offer of one selection in two forms: HTML for rich targets and
+/// plain text for the rest, so a paste into an editor still works.
+fn html_clipboard_content(html: &str, text: &str) -> gdk::ContentProvider {
+    gdk::ContentProvider::new_union(&[
+        gdk::ContentProvider::for_bytes(HTML_CLIPBOARD_MIME, &glib::Bytes::from(html.as_bytes())),
+        gdk::ContentProvider::for_bytes(PLAIN_CLIPBOARD_MIME, &glib::Bytes::from(text.as_bytes())),
+    ])
+}
+
 /// Sets up context menu using VTE's native `set_context_menu_model` API.
 ///
 /// VTE 0.76+ handles right-click internally: it preserves the text
@@ -395,11 +408,18 @@ pub(crate) fn setup_context_menu(
     // Snapshot selection whenever it changes (including when it appears
     // and when VTE clears it on right-click).
     let sel = last_selection.clone();
+    let last_html: Rc<RefCell<Option<String>>> = Rc::new(RefCell::new(None));
+    let sel_html = last_html.clone();
     let term_sel = terminal.clone();
     terminal.connect_selection_changed(move |_| {
         if term_sel.has_selection() {
             *sel.borrow_mut() = term_sel
                 .text_selected(vte4::Format::Text)
+                .map(|s| s.to_string());
+            // shortcut: the HTML is rendered at every selection change, like
+            // the text; render it lazily if very large selections feel slow.
+            *sel_html.borrow_mut() = term_sel
+                .text_selected(vte4::Format::Html)
                 .map(|s| s.to_string());
         }
         // When selection is cleared we intentionally keep the cached
@@ -426,6 +446,10 @@ pub(crate) fn setup_context_menu(
     clipboard_section.append(
         Some(&crate::i18n::i18n("Select All")),
         Some("terminal.select-all"),
+    );
+    clipboard_section.append(
+        Some(&crate::i18n::i18n("Copy as HTML")),
+        Some("terminal.copy-html"),
     );
     clipboard_section.append(
         Some(&crate::i18n::i18n("Save Selection as Snippet…")),
@@ -468,6 +492,40 @@ pub(crate) fn setup_context_menu(
         }
     });
     action_group.add_action(&action_copy);
+
+    // Copy as HTML (#598): the selection with its colours and styles for a
+    // document or a chat, plus the plain text for editors that take no HTML.
+    let term_html = terminal.clone();
+    let sel_plain = last_selection.clone();
+    let action_copy_html = gio::SimpleAction::new("copy-html", None);
+    action_copy_html.connect_activate(move |_, _| {
+        let live = term_html.has_selection();
+        let html = if live {
+            term_html
+                .text_selected(vte4::Format::Html)
+                .map(|s| s.to_string())
+        } else {
+            None
+        }
+        .or_else(|| last_html.borrow().clone());
+        let text = if live {
+            term_html
+                .text_selected(vte4::Format::Text)
+                .map(|s| s.to_string())
+        } else {
+            None
+        }
+        .or_else(|| sel_plain.borrow().clone());
+        if let (Some(html), Some(text)) = (html, text)
+            && let Err(e) = term_html
+                .display()
+                .clipboard()
+                .set_content(Some(&html_clipboard_content(&html, &text)))
+        {
+            tracing::warn!("Copy as HTML failed: {e}");
+        }
+    });
+    action_group.add_action(&action_copy_html);
 
     let term_paste = terminal.clone();
     let action_paste = gio::SimpleAction::new("paste", None);
@@ -1237,5 +1295,18 @@ mod zoom_shortcut_tests {
             zoom_shortcut("0", M::META_MASK),
             expected(ZoomShortcut::Reset)
         );
+    }
+}
+
+#[cfg(test)]
+mod html_copy_tests {
+    use super::*;
+
+    #[test]
+    fn copy_as_html_offers_html_and_plain_text() {
+        let provider = html_clipboard_content("<pre>x</pre>", "x");
+        let formats = provider.formats();
+        assert!(formats.contain_mime_type("text/html"));
+        assert!(formats.contain_mime_type("text/plain;charset=utf-8"));
     }
 }
