@@ -311,3 +311,61 @@ impl From<&Connection> for ConnectionOutput {
         }
     }
 }
+
+#[cfg(test)]
+mod schema_tests {
+    use rustconn_core::models::Connection;
+
+    use super::format_json;
+
+    /// The documented `list --format json` schema (docs/CLI_REFERENCE.md,
+    /// "JSON schema"): an array of objects with `id`, `name`, `host`, `port`
+    /// and `protocol` always, and the optional keys only when they have a value.
+    #[test]
+    fn list_json_has_the_documented_keys() {
+        let mut conn = Connection::new_ssh("web1".into(), "192.0.2.5".into(), 22);
+        let bare = format_json(&[&conn]).expect("json");
+        let bare: serde_json::Value = serde_json::from_str(&bare).expect("valid JSON");
+        let object = bare[0].as_object().expect("an object");
+        let mut keys: Vec<&str> = object.keys().map(String::as_str).collect();
+        keys.sort_unstable();
+        assert_eq!(
+            keys,
+            ["auth_method", "host", "id", "name", "port", "protocol"]
+        );
+        assert_eq!(object["port"], 22);
+        assert_eq!(object["protocol"], "ssh");
+
+        conn.username = Some("deploy".into());
+        conn.tags = vec!["a".into()];
+        conn.description = Some("d".into());
+        let full = format_json(&[&conn]).expect("json");
+        let full: serde_json::Value = serde_json::from_str(&full).expect("valid JSON");
+        let mut keys: Vec<&str> = full[0]
+            .as_object()
+            .expect("an object")
+            .keys()
+            .map(String::as_str)
+            .collect();
+        keys.sort_unstable();
+        assert_eq!(
+            keys,
+            [
+                "auth_method",
+                "description",
+                "host",
+                "id",
+                "name",
+                "port",
+                "protocol",
+                "tags",
+                "username"
+            ]
+        );
+    }
+
+    #[test]
+    fn an_empty_list_is_an_empty_array() {
+        assert_eq!(format_json(&[]).expect("json"), "[]");
+    }
+}

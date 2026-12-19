@@ -111,6 +111,26 @@ When stdout is not a terminal (piped or redirected) **and no `--format` was give
 
 Commands supporting `--format`: `list`, `show`, `test`, `report`, `stats`, `group list`, `group show`, `snippet list`, `template list`, `cluster list`, `var list`, `smart-folder list`, `dynamic-folder list`, `recording list`, `sync list`, `history list`, `tag list`, `monitor metrics`. (`export` and `import` take `--format` too, but there it names the file format.)
 
+### JSON schema of `list` and `show`
+
+The JSON of `list` and `show` is a stable interface for scripts and wrappers: a key is never renamed or given another type within a release series, and a new key can be added (ignore keys you do not know). Key order is not significant. A key's meaning is checked by tests in `rustconn-cli`.
+
+`list --format json` prints an array of objects, `[]` when nothing matches:
+
+| Key | Type | Present |
+|-----|------|---------|
+| `id` | string (UUID) | always |
+| `name`, `host`, `protocol` | string | always (`protocol` is lower case: `ssh`, `rdp`, `vnc`, `spice`, `telnet`, ...) |
+| `port` | number or `null` | always (`null` for a connection without a port of its own, such as Zero Trust) |
+| `username`, `description`, `group_id`, `icon`, `last_connected` (RFC 3339) | string | only when set |
+| `tags` | array of strings | only when not empty |
+| `auth_method` | string: `password`, `publickey`, `keyboard-interactive`, `agent`, `security-key` | SSH connections |
+| `device`, `baud_rate` | string | Serial connections |
+
+`show <name> --format json` prints one object. These keys are always present, with `null` for a value that is not set: `id`, `name`, `host`, `port`, `protocol`, `username`, `description`, `group_id`, `group_name`, `tags` (array), `icon`, `is_pinned`, `created_at`, `updated_at`, `last_connected`, `password_source` (the kind only, such as `Vault` or `Prompt`), `kdbx_path`, `domain`, `window_mode`, `skip_port_check`, `offer_as_jump_host`, `session_recording_enabled`, `is_dynamic`, `protocol_config`. Further keys depend on the protocol and appear only when they apply (for SSH `auth_method`, `key_path`, `proxy_jump`, `jump_host`, `ssh_agent_socket`, `port_forwards`, `mptcp`; `fallback_jump_hosts` for any protocol). The document never holds a password, a passphrase or a token.
+
+`test --format json` and `monitor metrics --format json` print their own documents; the `details` object of `test` is an unordered map of strings.
+
 ---
 
 ## Exit Codes

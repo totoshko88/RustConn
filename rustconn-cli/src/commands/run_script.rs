@@ -1129,8 +1129,8 @@ mod tests {
 
     #[test]
     fn only_an_explicit_json_format_changes_the_output() {
-        use crate::cli::OutputFormat;
         use super::RunOutput;
+        use crate::cli::OutputFormat;
         assert_eq!(super::run_output(None).ok(), Some(RunOutput::Text));
         assert_eq!(
             super::run_output(Some(OutputFormat::Table)).ok(),
