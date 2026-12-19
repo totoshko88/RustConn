@@ -495,12 +495,13 @@ fn store_entry_id(root: &std::path::Path, path: &std::path::Path) -> Option<Stri
     (is_entry_id(&id) && !id.starts_with("rustconn/")).then_some(id)
 }
 
-/// Whether `id` is safe to hand to `pass show`: relative, no `..`, no flag.
+/// Whether `id` is safe to hand to `pass show`: the check every backend
+/// makes ([`crate::models::VaultEntryRef::id_is_safe`]), then relative and
+/// without `..`, since it is a path in the store.
 fn is_entry_id(id: &str) -> bool {
-    !id.is_empty()
-        && !id.starts_with(['-', '/'])
+    crate::models::VaultEntryRef::id_is_safe(id)
+        && !id.starts_with('/')
         && !id.split('/').any(|part| part.is_empty() || part == "..")
-        && !id.contains(['\0', '\n', '\r'])
 }
 
 #[async_trait]

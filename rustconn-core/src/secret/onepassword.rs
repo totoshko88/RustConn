@@ -680,6 +680,7 @@ impl SecretBackend for OnePasswordBackend {
     }
 
     async fn retrieve_entry(&self, id: &str) -> SecretResult<Option<Credentials>> {
+        super::entries::check_entry_id(id)?;
         self.get_item_credentials(id).await
     }
 
