@@ -4338,11 +4338,13 @@ Three options turn on more, each one for what you name:
   (below): they read them, and type into the ones you share with
   **Read and Write**.
 
-Before `run_command` or `open_connection` acts, the server asks you through the
-client (MCP *elicitation*): a dialog shows the command and the hosts, and only
-**Yes, do it** lets it go on. A client that cannot ask is refused; with
-`--no-confirm` the server acts without asking, for clients that cannot show a
-dialog and for allow lists you trust as they are.
+Before `run_command` or `open_connection` acts, RustConn asks you in its own
+window: a dialog shows the command and the hosts, or the connection, and only
+**Run** or **Open** lets it go on. **Deny**, closing the dialog or leaving it
+unanswered for two minutes refuses. This works with any client. When no
+RustConn window runs, the server asks through the client instead (MCP
+*elicitation*), and a client that cannot ask is refused. With `--no-confirm`
+the server acts without asking, for allow lists you trust as they are.
 
 **Sharing a terminal.** In a terminal tab's menu, **Share with AI Assistant**
 has two choices:
@@ -4351,18 +4353,40 @@ has two choices:
   text. The tab shows the screen-sharing mark.
 - **Read and Write**: it can also type into the tab with `send_input`, as if
   you typed: a shell runs the command, an editor or a prompt takes the keys.
-  After typing it waits (1.5 s unless the call says otherwise) and returns the
-  tab's last 40 lines, so the assistant sees what happened. The tab shows a
-  keyboard mark.
+  The tab shows a keyboard mark.
+
+The connection's row in the sidebar shows the same mark as long as one of its
+tabs is shared.
+
+The first time the assistant types into a tab shared with **Read and Write**,
+RustConn shows what it wants to type and asks: **Allow Once**, **Allow Until
+Sharing Stops** (no more questions for that tab until you stop sharing it or
+change its permission) or **Deny**. Text that a page, a file or a command's
+output slipped into the assistant's instructions cannot reach your shell
+unseen the first time.
+
+After typing, `send_input` waits for the command and returns the tab's last 40
+lines with what it saw: `finished` when the shell prompt is back,
+`waiting_for_input` when a program asks something (a password, a yes/no), or
+`running`. It never waits longer than the call allows (10 s unless it asks for
+up to 60), and it returns after 2 s without any new output, so a command that
+never ends, or hangs waiting on something, does not hold the assistant up: it
+reads again later, or sends Ctrl+C.
+
+**What the assistant did.** Every share, every answer you gave and everything
+typed into a tab, with the time, is in **Menu → Sessions → AI Assistant
+Activity**, and in `ai-activity.log` in the configuration directory (readable
+only by you; past 1 MiB it moves to `ai-activity.log.1`).
 
 Once a tab is shared, the same submenu switches it to the other permission or
 **Stop Sharing**; closing the tab ends it too. Only tabs shared this way can be
 listed, read or typed into, and nothing is shared when RustConn starts. With
 **Read and Write** the assistant acts with whatever rights the tab's session
-has, a root shell included, and the client's own tool approval is the only
-question before it types: share that way only the tabs you are watching. The window serves the tabs on a socket in a folder only your user can
-open (`$XDG_RUNTIME_DIR/rustconn`, or `/tmp/rustconn-<uid>` on macOS) and only
-while a tab is shared. Whatever is on the screen goes to the assistant, so stop
+has, a root shell included: once you allow typing until sharing stops, nothing
+asks again, so share that way only the tabs you are watching. The window serves
+the socket while it runs, in a folder only your user can open
+(`$XDG_RUNTIME_DIR/rustconn`, or `/tmp/rustconn-<uid>` on macOS); it answers
+about shared tabs only. Whatever is on the screen goes to the assistant, so stop
 sharing before you type or show anything secret.
 
 **Setting it up.** Claude Code:

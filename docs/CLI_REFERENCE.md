@@ -1491,11 +1491,12 @@ no tool ever returns a password.
 | `--allow-run <CONNECTION_OR_GROUP>` | `run_command` on these connections (exact name or UUID) or groups (their whole subtree); repeatable |
 | `--allow-open` | `open_connection`, which opens a connection in the RustConn window |
 | `--allow-terminals` | `list_shared_terminals` and `read_terminal`, for the terminal tabs shared with **Share with AI Assistant** in the window, and `send_input`, which types into those shared with **Read and Write** |
-| `--no-confirm` | Act without asking the user through the client first |
+| `--no-confirm` | Run commands and open connections without asking the user first |
 
-`run_command` and `open_connection` ask the user to confirm each call through
-the client (MCP elicitation) unless `--no-confirm` is given; a client that
-cannot ask is refused. See [AI Assistants (MCP)](USER_GUIDE.md#ai-assistants-mcp).
+`run_command` and `open_connection` ask the user to confirm each call in the
+RustConn window, or through the client (MCP elicitation) when no window runs,
+unless `--no-confirm` is given; a client that cannot ask is then refused. The
+first `send_input` into a shared tab is always confirmed in the window. See [AI Assistants (MCP)](USER_GUIDE.md#ai-assistants-mcp).
 
 ```bash
 claude mcp add rustconn -- rustconn-cli mcp --allow-run Lab --allow-terminals
