@@ -128,6 +128,17 @@ fn rename_tab_label(
     (!label.is_empty()).then(|| label.to_owned())
 }
 
+/// Whether the label **Rename Tab…** applies for `typed` is the user's own,
+/// shown as typed instead of in the tab title format (issue #597).
+///
+/// An empty entry goes back to the format. The entry is prefilled with the
+/// session's name, so applying it unedited changes nothing: the name stays
+/// custom only if it already was, and a default name keeps following the
+/// format rather than freezing as a bare label.
+fn rename_is_custom_label(typed: &str, current: &str, current_is_custom: bool) -> bool {
+    let typed = typed.trim();
+    !typed.is_empty() && (current_is_custom || typed != current.trim())
+}
 /// Reports whether the detach section is offered for a verdict.
 ///
 /// Only an `Allowed` verdict shows "Move to New Window". Every blocking
@@ -1102,10 +1113,13 @@ impl TerminalNotebook {
                 return;
             };
 
-            let current = session_info
+            let (current, current_is_custom) = session_info
                 .borrow()
                 .get(&session_id)
-                .map_or_else(String::new, |info| info.name.clone());
+                .map_or_else(
+                    || (String::new(), false),
+                    |info| (info.name.clone(), info.custom_label),
+                );
             // The reset path reads the tab kind once, outside the commit closure:
             // a local shell goes back to its default name, a saved connection to
             // the connection's own name.
@@ -1160,9 +1174,13 @@ impl TerminalNotebook {
             let commit_entry = entry.clone();
             let commit: Rc<dyn Fn()> = Rc::new(move || {
                 // A typed label is the user's own and ignores the tab title
-                // format; the reset-to-default goes back to the format
-                // (issue #597).
-                let custom = !commit_entry.text().trim().is_empty();
+                // format; the reset-to-default and an unedited Apply go back
+                // to the format (issue #597).
+                let custom = rename_is_custom_label(
+                    commit_entry.text().as_str(),
+                    &current,
+                    current_is_custom,
+                );
                 let Some(label) = rename_tab_label(
                     commit_entry.text().as_str(),
                     is_local_shell,
@@ -1680,7 +1698,10 @@ impl TerminalNotebook {
 mod tests {
     use rustconn_core::DetachVerdict;
 
-    use super::{close_tab_label, offers_detach, rename_tab_label, session_output_filename};
+    use super::{
+        close_tab_label, offers_detach, rename_is_custom_label, rename_tab_label,
+        session_output_filename,
+    };
 
     /// A typed label is trimmed and used as is, and the saved name is not
     /// even asked for.
@@ -1721,6 +1742,19 @@ mod tests {
         );
     }
 
+    /// Applying the prefilled, unedited name keeps a default name in the tab
+    /// title format and a custom label custom; a changed name is custom; an
+    /// empty entry goes back to the format (issue #597).
+    #[test]
+    fn rename_tab_marks_only_a_changed_label_custom() {
+        assert!(!rename_is_custom_label("PVE", "PVE", false));
+        assert!(!rename_is_custom_label("  PVE ", "PVE", false));
+        assert!(rename_is_custom_label("PVE", "PVE", true));
+        assert!(rename_is_custom_label("PVE Kunde A", "PVE", false));
+        assert!(rename_is_custom_label("PVE Kunde A", "PVE", true));
+        assert!(!rename_is_custom_label("   ", "PVE", false));
+        assert!(!rename_is_custom_label("", "PVE", true));
+    }
     #[test]
     fn close_tab_label_has_ellipsis_only_for_split_host() {
         assert!(close_tab_label(true).ends_with('…'));
