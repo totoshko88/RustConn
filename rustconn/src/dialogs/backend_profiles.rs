@@ -65,12 +65,7 @@ pub fn fill_profiles_group(
     state: &SharedAppState,
     page_settings: &Rc<RefCell<AppSettings>>,
 ) {
-    let add_button = gtk4::Button::builder()
-        .icon_name("list-add-symbolic")
-        .tooltip_text(i18n("Add Backend"))
-        .valign(gtk4::Align::Center)
-        .css_classes(["flat"])
-        .build();
+    let add_button = icon_button("list-add-symbolic", &i18n("Add Backend"));
     group.set_header_suffix(Some(&add_button));
 
     let name_row = adw::EntryRow::builder()
@@ -155,6 +150,19 @@ pub fn fill_profiles_group(
     }
 }
 
+/// A flat icon-only button, with `label` as its tooltip and as the name a
+/// screen reader announces.
+fn icon_button(icon: &str, label: &str) -> gtk4::Button {
+    let button = gtk4::Button::builder()
+        .icon_name(icon)
+        .tooltip_text(label)
+        .valign(gtk4::Align::Center)
+        .css_classes(["flat"])
+        .build();
+    button.update_property(&[gtk4::accessible::Property::Label(label)]);
+    button
+}
+
 /// Markup-safe row text: `ActionRow` titles are Pango markup.
 fn glib_escape(text: &str) -> String {
     gtk4::glib::markup_escape_text(text).to_string()
@@ -166,12 +174,7 @@ fn edit_button(
     target: EditTarget,
     refresh: Option<Rc<dyn Fn()>>,
 ) -> gtk4::Button {
-    let button = gtk4::Button::builder()
-        .icon_name("document-edit-symbolic")
-        .tooltip_text(i18n("Edit Backend"))
-        .valign(gtk4::Align::Center)
-        .css_classes(["flat"])
-        .build();
+    let button = icon_button("document-edit-symbolic", &i18n("Edit Backend"));
     let parent = parent.clone();
     let state = state.clone();
     button.connect_clicked(move |_| {
@@ -186,45 +189,28 @@ fn remove_button(
     profile: &SecretBackendProfile,
     refresh: Option<Rc<dyn Fn()>>,
 ) -> gtk4::Button {
-    let button = gtk4::Button::builder()
-        .icon_name("user-trash-symbolic")
-        .tooltip_text(i18n("Remove Backend"))
-        .valign(gtk4::Align::Center)
-        .css_classes(["flat"])
-        .build();
+    let button = icon_button("user-trash-symbolic", &i18n("Remove Backend"));
     let parent = parent.clone();
     let state = state.clone();
     let id = profile.id;
     let name = profile.name.clone();
     // A Bitwarden profile's account: signed out and its directory (login and
     // encrypted vault copy) removed with the profile.
-    let bw_dir = (profile.settings.preferred_backend == SecretBackendType::Bitwarden)
-        .then(|| profile.settings.bitwarden_data_dir.clone())
-        .flatten();
+    let bitwarden = profile.settings.preferred_backend == SecretBackendType::Bitwarden;
     button.connect_clicked(move |_| {
-        let users = {
-            let s = state.borrow();
-            s.list_connections()
-                .iter()
-                .filter(|c| c.secret_backend == Some(id))
-                .count()
-                + s.list_groups()
-                    .iter()
-                    .filter(|g| g.secret_backend == Some(id))
-                    .count()
-        };
-        let mut body = if users == 0 {
+        let users = profile_users(&state, id);
+        let mut body = if users.is_empty() {
             i18n("Its settings and the passwords it keeps in the system keyring for RustConn are removed. Passwords stored in the backend itself are not touched.")
         } else {
-            let users = u32::try_from(users).unwrap_or(u32::MAX);
+            let count = u32::try_from(users.len()).unwrap_or(u32::MAX);
             ni18n_f(
-                "{} connection or group uses it and will use the default backend instead. Passwords stored in the backend itself are not touched.",
-                "{} connections or groups use it and will use the default backend instead. Passwords stored in the backend itself are not touched.",
-                users,
-                &[&users.to_string()],
+                "Used by {}. It will read its password from the default backend and save none until another backend is chosen for it. Passwords stored in the backend itself are not touched.",
+                "Used by {}. They will read their passwords from the default backend and save none until another backend is chosen for them. Passwords stored in the backend itself are not touched.",
+                count,
+                &[&name_list(&users)],
             )
         };
-        if bw_dir.is_some() {
+        if bitwarden {
             body.push_str("\n\n");
             body.push_str(&i18n(
                 "Its Bitwarden account is signed out on this computer and its local copy of the vault is deleted.",
@@ -233,7 +219,6 @@ fn remove_button(
         let state = state.clone();
         let refresh = refresh.clone();
         let parent_for_error = parent.clone();
-        let bw_dir = bw_dir.clone();
         crate::alert::show_confirm(
             &parent,
             &i18n_f("Remove “{}”?", &[&name]),
@@ -249,8 +234,8 @@ fn remove_button(
                 if !apply(&parent_for_error, &state, settings) {
                     return;
                 }
-                if let Some(dir) = bw_dir.clone() {
-                    forget_bitwarden_account(dir);
+                if bitwarden {
+                    forget_bitwarden_account(state.borrow().config_dir(), id);
                 }
                 if let Some(refresh) = &refresh {
                     refresh();
@@ -261,12 +246,54 @@ fn remove_button(
     button
 }
 
-/// Signs the Bitwarden account in `dir` out and deletes `dir`, on a worker
-/// thread. Only ever a profile's own directory under the configuration
-/// directory, never `bw`'s default one.
-fn forget_bitwarden_account(dir: std::path::PathBuf) {
+/// The names of the connections and groups that choose profile `id`, groups
+/// first, each in quotes.
+fn profile_users(state: &SharedAppState, id: Uuid) -> Vec<String> {
+    let s = state.borrow();
+    let mut groups: Vec<String> = s
+        .list_groups()
+        .iter()
+        .filter(|g| g.secret_backend == Some(id))
+        .map(|g| i18n_f("group “{}”", &[&g.name]))
+        .collect();
+    let mut connections: Vec<String> = s
+        .list_connections()
+        .iter()
+        .filter(|c| c.secret_backend == Some(id))
+        .map(|c| format!("“{}”", c.name))
+        .collect();
+    groups.sort();
+    connections.sort();
+    groups.extend(connections);
+    groups
+}
+
+/// `names` as one line: the first five, then how many more.
+fn name_list(names: &[String]) -> String {
+    const SHOWN: usize = 5;
+    if names.len() <= SHOWN {
+        return names.join(", ");
+    }
+    let more = u32::try_from(names.len() - SHOWN).unwrap_or(u32::MAX);
+    ni18n_f(
+        "{} and {} other",
+        "{} and {} others",
+        more,
+        &[&names[..SHOWN].join(", "), &more.to_string()],
+    )
+}
+
+/// Signs the Bitwarden account of profile `id` out and deletes its data
+/// directory, on a worker thread.
+///
+/// The directory is worked out from `data_root` and the id, not read from the
+/// settings, and `remove_profile_data_dir` checks it on disk before deleting:
+/// only ever `<data_root>/bitwarden/<id>`, never `bw`'s default one or any
+/// other directory a damaged config file might name.
+fn forget_bitwarden_account(data_root: std::path::PathBuf, id: Uuid) {
     gtk4::glib::spawn_future_local(async move {
         let result = gtk4::gio::spawn_blocking(move || {
+            let dir = SecretBackendProfile::data_dir(&data_root, id);
             crate::async_utils::with_runtime(|rt| {
                 rt.block_on(async {
                     if let Err(e) = rustconn_core::secret::logout_in(Some(&dir)).await {
@@ -275,11 +302,8 @@ fn forget_bitwarden_account(dir: std::path::PathBuf) {
                 });
             })?;
             rustconn_core::secret::clear_session_key_in(Some(&dir));
-            match std::fs::remove_dir_all(&dir) {
-                Ok(()) => Ok(()),
-                Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-                Err(e) => Err(format!("{}: {e}", dir.display())),
-            }
+            rustconn_core::config::remove_profile_data_dir(&data_root, id)
+                .map_err(|e| format!("{}: {e}", dir.display()))
         })
         .await;
         match result {
@@ -367,12 +391,7 @@ fn show_editor(
         .margin_start(12)
         .margin_end(12)
         .build();
-    let copy = gtk4::Button::builder()
-        .icon_name("edit-copy-symbolic")
-        .tooltip_text(i18n("Copy"))
-        .valign(gtk4::Align::Center)
-        .css_classes(["flat"])
-        .build();
+    let copy = icon_button("edit-copy-symbolic", &i18n("Copy"));
     login_row.add_suffix(&copy);
     let data_dir = secrets.bitwarden_data_dir.clone();
     let refresh_command = {
