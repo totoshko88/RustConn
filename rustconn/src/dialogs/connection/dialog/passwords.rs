@@ -120,9 +120,30 @@ impl ConnectionDialog {
         let label = load_backend_label(secret_settings);
         let row = self.pw_source_row.clone();
         let secret_settings = secret_settings.clone();
+        // The answer is for the key above; drop it if the form moved on to
+        // another key while the keyring was being asked.
+        let form = {
+            let (source, name, host) = (
+                self.password_source_dropdown.clone(),
+                self.name_entry.clone(),
+                self.host_entry.clone(),
+            );
+            let (protocol, group) = (self.protocol_dropdown.clone(), self.group_dropdown.clone());
+            move || {
+                (
+                    source.selected(),
+                    name.text().to_string(),
+                    host.text().to_string(),
+                    protocol.selected(),
+                    group.selected(),
+                )
+            }
+        };
+        let asked = form();
         crate::utils::spawn_blocking_with_callback(
             move || crate::state::saved_password_state(&secret_settings, &current_key, &legacy_key),
             move |result: Result<Option<bool>, String>| match result {
+                Ok(_) if form() != asked => {}
                 Ok(saved) => show_saved_state(&row, saved, &label),
                 Err(e) => tracing::debug!("Could not tell whether a password is saved: {e}"),
             },

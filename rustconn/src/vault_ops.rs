@@ -3786,6 +3786,23 @@ pub fn portable_backend_from_settings(
 
 #[cfg(test)]
 mod tests {
+    /// Only the system keyring can say without reading; every other backend
+    /// answers `None` before it touches a vault or the lock.
+    #[test]
+    fn saved_password_state_is_unknown_for_backends_that_must_read() {
+        for backend in [
+            SecretBackendType::Bitwarden,
+            SecretBackendType::OnePassword,
+            SecretBackendType::Passbolt,
+            SecretBackendType::Pass,
+            SecretBackendType::ProtonPass,
+            SecretBackendType::EncryptedFile,
+        ] {
+            let settings = default_secret_settings(backend);
+            assert_eq!(saved_password_state(&settings, "k", "k-old"), Ok(None));
+        }
+    }
+
     use rustconn_core::config::{SecretBackendType, SecretSettings};
     use rustconn_core::models::{Connection, ConnectionGroup};
     use rustconn_core::secret::generate_store_key_with_group;
