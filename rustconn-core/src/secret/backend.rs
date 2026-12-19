@@ -234,6 +234,54 @@ pub trait SecretBackend: Send + Sync {
     fn searches_from_root(&self) -> bool {
         false
     }
+
+    /// Whether this backend can list the login entries of its vault
+    /// ([`Self::list_login_entries`]): the external vaults can, the stores
+    /// `RustConn` keeps for itself cannot.
+    fn lists_entries(&self) -> bool {
+        false
+    }
+
+    /// The login entries of the vault, sorted by title, without passwords.
+    ///
+    /// # Errors
+    /// [`SecretError::BackendUnavailable`](crate::error::SecretError::BackendUnavailable) when the backend does not list
+    /// entries ([`Self::lists_entries`]); otherwise when the vault is locked or
+    /// cannot be read.
+    async fn list_login_entries(&self) -> SecretResult<Vec<super::VaultEntrySummary>> {
+        Err(crate::error::SecretError::BackendUnavailable(format!(
+            "{} does not list its entries",
+            self.display_name()
+        )))
+    }
+
+    /// The username and URL of `entry`, for filling a new connection in.
+    ///
+    /// The default returns what the listing carried; a backend whose listing
+    /// leaves them out reads them here. Never reads the password.
+    ///
+    /// # Errors
+    /// When the entry cannot be read.
+    async fn entry_details(
+        &self,
+        entry: &super::VaultEntrySummary,
+    ) -> SecretResult<super::EntryDetails> {
+        Ok(entry.details())
+    }
+
+    /// The credentials of the entry `id` (from [`Self::list_login_entries`]);
+    /// `None` when it no longer exists.
+    ///
+    /// # Errors
+    /// [`SecretError::BackendUnavailable`](crate::error::SecretError::BackendUnavailable) when the backend does not list
+    /// entries; otherwise when the vault is locked or cannot be read.
+    async fn retrieve_entry(&self, id: &str) -> SecretResult<Option<Credentials>> {
+        let _ = id;
+        Err(crate::error::SecretError::BackendUnavailable(format!(
+            "{} does not list its entries",
+            self.display_name()
+        )))
+    }
 }
 
 #[cfg(test)]

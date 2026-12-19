@@ -32,10 +32,11 @@ pub(super) fn cmd_show(
 
     let connection = find_connection(&connections, name)?;
 
+    let backend = crate::util::backend_profile_label(&config_manager, chosen_backend(connection));
     match format {
-        OutputFormat::Json => print_json(connection, &connections, &groups),
+        OutputFormat::Json => print_json(connection, &connections, &groups, backend.as_deref()),
         OutputFormat::Csv => print_csv(connection),
-        OutputFormat::Table => print_table(connection, &connections),
+        OutputFormat::Table => print_table(connection, &connections, backend.as_deref()),
     }
 }
 
@@ -123,6 +124,7 @@ fn print_json(
     connection: &Connection,
     connections: &[Connection],
     groups: &[rustconn_core::models::ConnectionGroup],
+    backend: Option<&str>,
 ) -> Result<(), CliError> {
     let group_name = connection
         .group_id
@@ -153,6 +155,14 @@ fn print_json(
         "last_connected": connection.last_connected.map(|t| t.to_rfc3339()),
         "password_source": format!("{:?}", connection.password_source),
         "kdbx_path": connection.kdbx_path_override.as_ref().map(|p| p.display().to_string()),
+        "secret_backend": chosen_backend(connection).map(|id| serde_json::json!({
+            "id": id.to_string(),
+            "name": backend,
+        })),
+        "vault_entry": connection.chosen_vault_entry().map(|entry| serde_json::json!({
+            "id": entry.id,
+            "name": entry.name,
+        })),
         "domain": connection.domain,
         "window_mode": format!("{:?}", connection.window_mode),
         "skip_port_check": connection.skip_port_check,
@@ -540,7 +550,11 @@ fn print_csv(connection: &Connection) -> Result<(), CliError> {
     reason = "table output enumerates every persisted Connection field with a label; \
               splitting per protocol only fragments the linear render"
 )]
-fn print_table(connection: &Connection, connections: &[Connection]) -> Result<(), CliError> {
+fn print_table(
+    connection: &Connection,
+    connections: &[Connection],
+    backend: Option<&str>,
+) -> Result<(), CliError> {
     let resolve_jump = |jump_id: uuid::Uuid| -> String {
         connections
             .iter()
@@ -570,6 +584,12 @@ fn print_table(connection: &Connection, connections: &[Connection]) -> Result<()
     }
     if let Some(ref kdbx) = connection.kdbx_path_override {
         println!("  KeePass:  {}", kdbx.display());
+    }
+    if let Some(backend) = backend {
+        println!("  Backend:  {backend}");
+    }
+    if let Some(entry) = connection.chosen_vault_entry() {
+        println!("  Vault entry: {} (read by RustConn only)", entry.name);
     }
 
     if !connection.tags.is_empty() {
@@ -831,4 +851,12 @@ fn print_table(connection: &Connection, connections: &[Connection]) -> Result<()
     }
 
     Ok(())
+}
+
+/// The backend profile the connection chooses: none while its "Use a
+/// Different Backend" switch is off, when the choice is kept but not used.
+fn chosen_backend(connection: &rustconn_core::models::Connection) -> Option<uuid::Uuid> {
+    connection
+        .secret_backend
+        .filter(|_| !connection.secret_backend_off)
 }

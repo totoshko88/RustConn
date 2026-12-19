@@ -32,6 +32,7 @@ use tokio::process::Command;
 use zeroize::Zeroizing;
 
 use super::backend::SecretBackend;
+use super::entries::{EntryDetails, VaultEntrySummary};
 use crate::error::{SecretError, SecretResult};
 use crate::models::Credentials;
 
@@ -149,6 +150,21 @@ struct ExtraField<'a> {
     kind: &'static str,
     title: &'static str,
     value: &'a str,
+}
+
+/// The first URL of a `urls` field: one per line, or a JSON list.
+fn first_url(value: &str) -> Option<String> {
+    let value = value.trim();
+    if value.starts_with('[') {
+        let urls: Vec<String> = serde_json::from_str(value).ok()?;
+        return urls.into_iter().find(|u| !u.trim().is_empty());
+    }
+    value
+        .lines()
+        .flat_map(|line| line.split(','))
+        .map(str::trim)
+        .find(|u| !u.is_empty())
+        .map(str::to_owned)
 }
 
 /// True for a value that is safe to pass as a positional `pass-cli` argument:
@@ -487,6 +503,67 @@ impl ProtonPassBackend {
         })
     }
 
+    /// Every login item in every vault, titles only: `pass-cli item list`
+    /// carries no username or URL, so [`Self::item_details`] reads those for
+    /// the one entry chosen. An entry id is `<share id>/<item id>`.
+    async fn list_all_logins(&self) -> SecretResult<Vec<VaultEntrySummary>> {
+        let mut entries = Vec::new();
+        for vault in self.list_vaults().await? {
+            for item in self.list_items(&vault.share_id).await? {
+                let mut entry =
+                    VaultEntrySummary::new(format!("{}/{}", item.share_id, item.id), item.title);
+                entry.organization = Some(vault.name.clone());
+                entries.push(entry);
+            }
+        }
+        super::entries::sort_entries(&mut entries);
+        Ok(entries)
+    }
+
+    /// The item an entry id (`<share id>/<item id>`) names; `None` for an id
+    /// this backend did not hand out.
+    fn item_of(id: &str) -> Option<ItemSummary> {
+        let (share_id, item_id) = id.split_once('/')?;
+        (is_plain_arg(share_id) && is_plain_arg(item_id)).then(|| ItemSummary {
+            id: item_id.to_owned(),
+            share_id: share_id.to_owned(),
+            title: String::new(),
+        })
+    }
+
+    /// Username (or e-mail) and first URL of one entry.
+    async fn item_details(&self, entry: &VaultEntrySummary) -> SecretResult<EntryDetails> {
+        let Some(item) = Self::item_of(&entry.id) else {
+            return Ok(entry.details());
+        };
+        let username = match self.read_field(&item, "username").await? {
+            Some(username) => Some(username),
+            None => self.read_field(&item, "email").await?,
+        };
+        let urls = self.read_field(&item, "urls").await?;
+        Ok(EntryDetails {
+            username: username.map(|u| u.as_str().to_owned()),
+            url: urls.and_then(|u| first_url(u.as_str())),
+        })
+    }
+
+    /// The credentials of an entry id; `None` when the item is gone or holds
+    /// nothing.
+    async fn entry_credentials(&self, id: &str) -> SecretResult<Option<Credentials>> {
+        let Some(item) = Self::item_of(id) else {
+            return Ok(None);
+        };
+        let creds = match self.read_credentials(&item).await {
+            Ok(creds) => creds,
+            Err(e) if e.to_string().to_lowercase().contains("not found") => return Ok(None),
+            Err(e) => return Err(e),
+        };
+        if creds.username.is_none() && creds.password.is_none() {
+            return Ok(None);
+        }
+        Ok(Some(creds))
+    }
+
     async fn retrieve_with_aliases(
         &self,
         key: &str,
@@ -581,6 +658,20 @@ impl SecretBackend for ProtonPassBackend {
     }
     async fn delete(&self, connection_id: &str) -> SecretResult<()> {
         bounded(self.delete_inner(connection_id)).await
+    }
+    fn lists_entries(&self) -> bool {
+        true
+    }
+    async fn list_login_entries(&self) -> SecretResult<Vec<VaultEntrySummary>> {
+        bounded(self.list_all_logins()).await
+    }
+    async fn entry_details(&self, entry: &VaultEntrySummary) -> SecretResult<EntryDetails> {
+        super::entries::check_entry_id(&entry.id)?;
+        bounded(self.item_details(entry)).await
+    }
+    async fn retrieve_entry(&self, id: &str) -> SecretResult<Option<Credentials>> {
+        super::entries::check_entry_id(id)?;
+        bounded(self.entry_credentials(id)).await
     }
     async fn is_available(&self) -> bool {
         // In-process PATH lookup: a session check would be an API round-trip
@@ -689,6 +780,28 @@ impl std::fmt::Debug for ProtonPassBackend {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn first_url_reads_lines_lists_and_json() {
+        assert_eq!(first_url("ssh://a\nhttps://b").as_deref(), Some("ssh://a"));
+        assert_eq!(
+            first_url("https://a, https://b").as_deref(),
+            Some("https://a")
+        );
+        assert_eq!(first_url(r#"["", "rdp://w"]"#).as_deref(), Some("rdp://w"));
+        assert_eq!(first_url("  "), None);
+    }
+
+    #[test]
+    fn entry_ids_name_share_and_item() {
+        let item = ProtonPassBackend::item_of("share1/item1").expect("item");
+        assert_eq!(
+            (item.share_id.as_str(), item.id.as_str()),
+            ("share1", "item1")
+        );
+        assert!(ProtonPassBackend::item_of("no-slash").is_none());
+        assert!(ProtonPassBackend::item_of("-x/item").is_none());
+    }
 
     fn item(id: &str, title: &str) -> ItemSummary {
         ItemSummary {
