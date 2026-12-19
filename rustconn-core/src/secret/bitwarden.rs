@@ -1580,7 +1580,11 @@ impl BitwardenBackend {
 
     /// Syncs the vault only if one is due, serialized process-wide.
     ///
-    /// Takes [`BW_SYNC`] and re-checks [`sync_due`] under it, so two callers that
+    /// Takes [`BW_UNLOCK`] first, so a sync never runs while an unlock does:
+    /// both rewrite the account's `bw` data, and the background refresh after
+    /// a read holds only its account's lock, not the one the Settings page's
+    /// Unlock takes. [`auto_unlock`] never calls this while it holds that
+    /// lock. Then it takes [`BW_SYNC`] and re-checks [`sync_due`] under it, so two callers that
     /// both saw a sync as due — a connect racing the startup background warm-up —
     /// run exactly one `bw sync` between them: the first syncs, the second waits
     /// on the lock and then finds nothing to do. A no-op when a sync ran within
@@ -1591,6 +1595,7 @@ impl BitwardenBackend {
     /// # Errors
     /// Returns `SecretError` if the sync command fails.
     pub async fn sync_if_due(&self) -> SecretResult<()> {
+        let _no_unlock = BW_UNLOCK.lock().await;
         let _one_at_a_time = BW_SYNC.lock().await;
         if !sync_due(self.dir()) {
             tracing::debug!("Bitwarden: skipping sync (another caller just synced)");
@@ -3778,6 +3783,47 @@ mod unlock_tests {
             .expect("the waiter must proceed once auto_unlock is done");
         holder.join().unwrap();
         waiter.join().unwrap();
+    }
+
+    /// A sync waits for an unlock that is running, here the Settings page's
+    /// blocking one, so the two never rewrite an account's data at once.
+    #[test]
+    fn a_sync_waits_for_an_unlock() {
+        use std::sync::mpsc;
+        use std::time::Duration;
+
+        let _globals = lock_globals();
+        // Not due: once in, `sync_if_due` returns without running `bw`.
+        mark_synced(None);
+        let (locked_tx, locked_rx) = mpsc::channel();
+        let (release_tx, release_rx) = mpsc::channel::<()>();
+        let holder = std::thread::spawn(move || {
+            with_unlock_lock_blocking(|| {
+                locked_tx.send(()).unwrap();
+                let _ = release_rx.recv();
+            });
+        });
+        locked_rx.recv().unwrap();
+
+        let (done_tx, done_rx) = mpsc::channel();
+        let syncer = std::thread::spawn(move || {
+            let runtime = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .unwrap();
+            let result = runtime.block_on(BitwardenBackend::new().sync_if_due());
+            done_tx.send(result.is_ok()).unwrap();
+        });
+        assert!(done_rx.recv_timeout(Duration::from_millis(200)).is_err());
+
+        release_tx.send(()).unwrap();
+        assert!(
+            done_rx
+                .recv_timeout(Duration::from_secs(10))
+                .expect("the sync must go on once the unlock is done")
+        );
+        holder.join().unwrap();
+        syncer.join().unwrap();
     }
 
     /// `store` hands the item — which holds the plaintext password — to `bw`
