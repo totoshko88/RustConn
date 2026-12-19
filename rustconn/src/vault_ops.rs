@@ -540,11 +540,62 @@ pub fn settings_for_profile(
             .iter()
             .find(|p| p.id == id)
     }) else {
+        if let Some(id) = profile {
+            // A profile removed, or chosen on another computer. Reading from
+            // the default backend cannot put a password where it does not
+            // belong; writing can, see `settings_for_profile_write`.
+            tracing::warn!(profile = %id, "Backend profile not configured here; reading from the default backend");
+        }
         return std::borrow::Cow::Borrowed(settings);
     };
     let mut narrowed = settings.clone();
     narrowed.secrets = found.settings.clone();
     std::borrow::Cow::Owned(narrowed)
+}
+
+/// [`settings_for_profile`] for a write: a `profile` that is not configured
+/// on this computer is refused instead of falling back to the default
+/// backend, which would put, say, a work password in a personal vault.
+///
+/// # Errors
+/// Returns the translated message [`missing_profile_message`] gives.
+pub fn settings_for_profile_write(
+    settings: &rustconn_core::config::AppSettings,
+    profile: Option<uuid::Uuid>,
+) -> Result<std::borrow::Cow<'_, rustconn_core::config::AppSettings>, String> {
+    if settings.secrets.has_profile(profile) {
+        Ok(settings_for_profile(settings, profile))
+    } else {
+        Err(missing_profile_message())
+    }
+}
+
+/// Why a password was not written: its backend profile is not configured here.
+#[must_use]
+pub fn missing_profile_message() -> String {
+    crate::i18n::i18n(
+        "The password backend chosen for this connection is not set up on this computer, so no vault was changed. Choose another backend in the connection's or its group's settings.",
+    )
+}
+
+/// Tells the user that a password was not saved because its backend profile
+/// is not configured on this computer.
+fn show_missing_profile_dialog() {
+    use gtk4::prelude::*;
+    gtk4::glib::idle_add_local_once(|| {
+        let Some(window) = gtk4::gio::Application::default()
+            .and_then(|app| app.downcast_ref::<gtk4::Application>().cloned())
+            .and_then(|app| app.active_window())
+        else {
+            tracing::warn!("Could not show the missing backend dialog: no active window");
+            return;
+        };
+        crate::alert::show_error(
+            &window,
+            &crate::i18n::i18n("Password Not Saved"),
+            &missing_profile_message(),
+        );
+    });
 }
 
 /// Copies a connection's credential from one backend profile to another, and
@@ -574,7 +625,7 @@ fn transfer_between_profiles(
     remove_source: bool,
 ) -> Result<(), String> {
     let source_settings = settings_for_profile(settings, old_profile);
-    let destination_settings = settings_for_profile(settings, new_profile);
+    let destination_settings = settings_for_profile_write(settings, new_profile)?;
     let source = select_backend_for_load(&source_settings.secrets);
     let destination = select_backend_for_load(&destination_settings.secrets);
     let protocol = |c: &rustconn_core::models::Connection| {
@@ -690,10 +741,15 @@ pub fn save_password_to_vault(
     conn_id: uuid::Uuid,
 ) {
     use secrecy::ExposeSecret;
-    let settings = &*settings_for_profile(
+    let Ok(settings) = settings_for_profile_write(
         settings,
         conn.and_then(|c| rustconn_core::secret::resolve_secret_backend(c, groups)),
-    );
+    ) else {
+        tracing::warn!(%conn_id, "Password not saved: its backend profile is not configured here");
+        show_missing_profile_dialog();
+        return;
+    };
+    let settings = &*settings;
     let protocol_str = protocol.as_str().to_lowercase();
 
     // A password is about to exist where the connect path may have recorded that
@@ -912,10 +968,15 @@ pub fn save_group_password_to_vault(
     password: &secrecy::SecretString,
 ) {
     use secrecy::ExposeSecret;
-    let settings = &*settings_for_profile(
+    let Ok(settings) = settings_for_profile_write(
         settings,
         rustconn_core::secret::resolve_group_secret_backend(Some(group_id), groups),
-    );
+    ) else {
+        tracing::warn!(%group_id, "Group password not saved: its backend profile is not configured here");
+        show_missing_profile_dialog();
+        return;
+    };
+    let settings = &*settings;
 
     if settings.secrets.kdbx_enabled
         && matches!(
@@ -1063,10 +1124,10 @@ pub fn rename_vault_credential(
     old_name: &str,
     _protocol_str: &str,
 ) -> Result<(), String> {
-    let settings = &*settings_for_profile(
+    let settings = &*settings_for_profile_write(
         settings,
         rustconn_core::secret::resolve_secret_backend(updated_conn, groups),
-    );
+    )?;
     let mut old_conn = updated_conn.clone();
     old_conn.name = old_name.to_string();
     migrate_vault_credential_for_edit(settings, groups, groups, &old_conn, updated_conn)
@@ -1141,7 +1202,7 @@ pub fn migrate_vault_credential_for_edit(
             true,
         );
     }
-    let settings = &*settings_for_profile(settings, old_profile);
+    let settings = &*settings_for_profile_write(settings, old_profile)?;
     let Some(plan) = plan_vault_key_migration(settings, old_groups, new_groups, old_conn, new_conn)
     else {
         return Ok(());
@@ -2457,10 +2518,10 @@ pub fn delete_vault_credential(
     connection: &rustconn_core::models::Connection,
 ) -> Result<(), String> {
     use rustconn_core::config::SecretBackendType;
-    let settings = &*settings_for_profile(
+    let settings = &*settings_for_profile_write(
         settings,
         rustconn_core::secret::resolve_secret_backend(connection, groups),
-    );
+    )?;
 
     let protocol_str = connection
         .protocol_config
@@ -2846,10 +2907,10 @@ pub fn delete_trashed_vault_credential(
     trashed: &rustconn_core::models::Connection,
     live: &[rustconn_core::models::Connection],
 ) -> Result<(), String> {
-    let settings = &*settings_for_profile(
+    let settings = &*settings_for_profile_write(
         settings,
         rustconn_core::secret::resolve_secret_backend(trashed, groups),
-    );
+    )?;
     if let Some(twin) = live_connection_sharing_vault_key(settings, groups, trashed, live) {
         tracing::debug!(
             connection_id = %trashed.id,
@@ -2871,10 +2932,10 @@ pub fn delete_group_vault_credential(
     group: &rustconn_core::models::ConnectionGroup,
 ) -> Result<(), String> {
     use rustconn_core::config::SecretBackendType;
-    let settings = &*settings_for_profile(
+    let settings = &*settings_for_profile_write(
         settings,
         rustconn_core::secret::resolve_group_secret_backend(Some(group.id), groups),
-    );
+    )?;
 
     let backend_type = select_backend_for_load(&settings.secrets);
 
@@ -2952,7 +3013,7 @@ pub fn copy_vault_credential(
             false,
         );
     }
-    let settings = &*settings_for_profile(settings, old_profile);
+    let settings = &*settings_for_profile_write(settings, old_profile)?;
 
     let protocol_str = old_conn
         .protocol_config
@@ -3972,6 +4033,30 @@ mod tests {
                 .preferred_backend,
             SecretBackendType::LibSecret
         );
+    }
+
+    #[test]
+    fn a_write_to_a_missing_profile_is_refused() {
+        let profile = rustconn_core::config::SecretBackendProfile::new(
+            "Work".into(),
+            SecretBackendType::Bitwarden,
+            std::path::Path::new("/data"),
+        );
+        let id = profile.id;
+        let mut settings = rustconn_core::config::AppSettings::default();
+        settings.secrets.preferred_backend = SecretBackendType::LibSecret;
+        settings.secrets.backend_profiles.push(profile);
+
+        assert_eq!(
+            settings_for_profile_write(&settings, Some(id))
+                .expect("configured")
+                .secrets
+                .preferred_backend,
+            SecretBackendType::Bitwarden
+        );
+        assert!(settings_for_profile_write(&settings, None).is_ok());
+        // Removed, or chosen on another computer: no fallback for a write.
+        assert!(settings_for_profile_write(&settings, Some(uuid::Uuid::new_v4())).is_err());
     }
 
     fn default_secret_settings(backend: SecretBackendType) -> SecretSettings {
