@@ -1139,7 +1139,7 @@ rustconn-cli secret verify-keepass --database ~/vault.kdbx --yubikey 2       # Y
 > ```
 
 > **A connection's backend profile is used.** When a connection, or a group
-> above it, picks a backend profile (Settings → Secrets, **Other Backends**),
+> above it, picks a backend profile (**Use a Different Backend** in its dialog),
 > `secret get/set/delete`, `add --password-stdin`, `run-script` and the clean-up
 > after `delete` use that profile, not the default backend. rustconn-cli opens
 > profiles of type KeePass, system keyring, encrypted file and `pass`; for a
