@@ -234,7 +234,7 @@ impl ConnectionDialog {
     pub(super) fn create_view_stack(
         dialog: &adw::Dialog,
         header: &adw::HeaderBar,
-    ) -> adw::ViewStack {
+    ) -> (adw::ViewStack, adw::Banner) {
         let view_stack = adw::ViewStack::new();
         // The dialog has a fixed content size and every page brings its own
         // ScrolledWindow, so nothing needs the stack to be as large as its
@@ -261,12 +261,19 @@ impl ConnectionDialog {
         main_box.set_width_request(360);
         main_box.set_height_request(400);
         main_box.append(header);
+        // Shown by `set_connection` for a connection a dynamic folder made: a
+        // refresh recreates those from the folder's output, keeping only the
+        // credentials (`dynamic_folder::keep_user_credentials`).
+        let dynamic_banner = crate::toast::plain_banner(&i18n(
+            "Created by a dynamic folder. A refresh keeps the credentials set here and replaces other changes.",
+        ));
+        main_box.append(&dynamic_banner);
         view_stack.set_vexpand(true);
         main_box.append(&view_stack);
         main_box.append(&view_switcher_bar);
         dialog.set_child(Some(&main_box));
 
-        view_stack
+        (view_stack, dynamic_banner)
     }
 
     /// Creates the protocol stack and adds it to the view stack

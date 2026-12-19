@@ -33,7 +33,7 @@ impl ConnectionDialog {
     )]
     pub fn new(parent: Option<&gtk4::Window>, state: crate::state::SharedAppState) -> Self {
         let (dialog, header, save_btn, test_btn) = Self::create_window_with_header(parent);
-        let view_stack = Self::create_view_stack(&dialog, &header);
+        let (view_stack, dynamic_banner) = Self::create_view_stack(&dialog, &header);
 
         // === Basic Tab ===
         let basic = crate::dialogs::connection::general_tab::create_basic_tab();
@@ -915,6 +915,7 @@ impl ConnectionDialog {
             network_mode_row,
             fallback_jump_hosts,
             offer_as_jump_host_row,
+            dynamic_banner,
             ssh_jump_host_dropdown,
             ssh_jump_host_row,
             ssh_proxy_entry,
