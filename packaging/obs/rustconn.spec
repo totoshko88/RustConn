@@ -6,7 +6,7 @@
 #
 
 Name:           rustconn
-Version:        0.28.2
+Version:        0.28.3
 Release:        0
 # rpmlint caps Summary at 79 characters (summary-too-long, badness 200); the
 # protocol list belongs in %%description, which has room for all of it. Kept in
@@ -400,6 +400,16 @@ done
 %{_datadir}/icons/hicolor/*/apps/io.github.totoshko88.RustConn.*
 
 %changelog
+* Sun Dec 20 2026 Anton Isaiev <totoshko88@gmail.com> - 0.28.3-0
+- Version bump to 0.28.3
+- Added: the terminal menu has Copy as HTML, which copies the selection with its colours and styles as HTML together with the plain text (issue #598, @yodatak)
+- Added: the connection editor says under Password Source whether a password is saved in the system keyring, without reading it (PR #596, @giuliolibrando)
+- Added: rustconn-cli run-script --format json prints each host's exit code, stdout, stderr and timed_out as one JSON document; the text output is unchanged
+- Added: rustconn-cli run-command runs one command on one SSH connection with run-script's host key, --yes and saved password rules
+- Added: rustconn-cli --detailed-exit-codes exits 3 for a connection not found, 4 for a refusal and 5 for a command that ran and failed; the default exit codes are unchanged
+- Fixed: a monitoring host or user name that starts with a dash is no longer read as an ssh option (PR #595, @giuliolibrando)
+- Changed: the monitoring SSH runner is shared (PR #595, @giuliolibrando); the JSON schema of rustconn-cli list and show is documented and tested; the JSON of list, show, test and monitor is built apart from printing it (from PR #599, @giuliolibrando)
+
 * Sun Dec 20 2026 Anton Isaiev <totoshko88@gmail.com> - 0.28.2-0
 - Version bump to 0.28.2
 - Added: Settings, Interface, Window, Tab Title shows the parent folder, the full folder path or the host name with the connection name in tab titles, for every protocol, split views, detached and cluster windows; a Rename Tab label is kept when the connection is renamed (issue #597, @mahescho)
