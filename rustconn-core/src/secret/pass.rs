@@ -323,7 +323,7 @@ impl PassBackend {
             return Ok(None);
         }
         let output = tokio::time::timeout(
-            std::time::Duration::from_secs(60),
+            super::CLI_VAULT_OP_TIMEOUT,
             self.setup_command().arg("show").arg(id).output(),
         )
         .await

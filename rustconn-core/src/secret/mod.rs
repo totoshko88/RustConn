@@ -49,6 +49,12 @@ mod transfer_plan;
 mod vault_identity;
 mod verification;
 
+/// The time limit of one operation of a vault reached through its command line tool.
+///
+/// That is Bitwarden, 1Password, Passbolt, `pass` and Proton Pass. The GUI bounds each vault operation with it, and a
+/// backend that bounds its own commands uses the same value.
+pub const CLI_VAULT_OP_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(45);
+
 pub use backend::{BackendAvailability, LookupIdentity, SecretBackend};
 pub use bitwarden::{
     BitwardenBackend, BitwardenVersion, SaveLocation, auto_unlock, clear_bitwarden_session_state,
