@@ -363,9 +363,10 @@ struct Passwords<'a> {
     /// Built on first use: making it reaches for the backends and warns about
     /// missing ones, which a run on keys alone has no reason to hear about.
     runtime: Option<tokio::runtime::Runtime>,
-    /// One resolver per KeePass database (issue #411): `None` is the global
-    /// one from Settings → Secrets, `Some` a connection's or group's own file.
-    resolvers: HashMap<Option<PathBuf>, CredentialResolver>,
+    /// One resolver per backend profile and KeePass database (issue #411):
+    /// `None` is the default backend, and the global database from Settings →
+    /// Secrets; `Some` a profile, or a connection's or group's own file.
+    resolvers: HashMap<(Option<Uuid>, Option<PathBuf>), CredentialResolver>,
     known: HashMap<Uuid, Option<SecretString>>,
     /// `--same-password`: the first answer is used for every host set to ask.
     same_password: bool,
@@ -461,25 +462,25 @@ impl<'a> Passwords<'a> {
     /// A password that cannot be read is reported and left out, so that host
     /// tries its keys and fails on its own instead of stopping the whole run.
     fn saved(&mut self, connection: &Connection) -> Option<SecretString> {
-        // A password in a backend profile is in an account this run has no
-        // session for; reading the default backend instead could send another
-        // account's password to this host.
-        if let Some(profile) =
-            rustconn_core::secret::resolve_secret_backend(connection, self.groups).and_then(|id| {
-                self.settings
-                    .secrets
-                    .backend_profiles
-                    .iter()
-                    .find(|p| p.id == id)
-            })
-        {
-            eprintln!(
-                "[{}] the saved password is in the credential backend '{}', which \
-                 rustconn-cli cannot use; continuing without it",
-                connection.name, profile.name
-            );
-            return None;
-        }
+        // The connection's backend profile, when it names one: a profile
+        // rustconn-cli cannot open is skipped rather than read from the
+        // default backend, which could send another account's password here.
+        let profile = rustconn_core::secret::resolve_secret_backend(connection, self.groups);
+        let secrets = match super::backend_profile::profile_secrets(
+            &self.settings.secrets,
+            profile,
+            &connection.name,
+            false,
+        ) {
+            Ok(secrets) => secrets.into_owned(),
+            Err(e) => {
+                eprintln!(
+                    "[{}] continuing without the saved password: {e}",
+                    connection.name
+                );
+                return None;
+            }
+        };
         if self.runtime.is_none() {
             let runtime = tokio::runtime::Builder::new_current_thread()
                 .enable_all()
@@ -489,12 +490,11 @@ impl<'a> Passwords<'a> {
             self.runtime = Some(runtime);
         }
         let database = database_override(connection, self.groups);
-        let settings = self.settings;
         let resolver = self
             .resolvers
-            .entry(database)
-            .or_insert_with_key(|database| {
-                let secrets = secrets_for_database(&settings.secrets, database.as_deref());
+            .entry((profile, database))
+            .or_insert_with_key(|(_, database)| {
+                let secrets = secrets_for_database(&secrets, database.as_deref());
                 let manager = Arc::new(SecretManager::build_from_settings(&secrets));
                 CredentialResolver::new(manager, secrets)
             });

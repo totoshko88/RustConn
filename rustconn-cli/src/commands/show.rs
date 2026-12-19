@@ -32,10 +32,11 @@ pub(super) fn cmd_show(
 
     let connection = find_connection(&connections, name)?;
 
+    let backend = crate::util::backend_profile_label(&config_manager, connection.secret_backend);
     match format {
-        OutputFormat::Json => print_json(connection, &connections, &groups),
+        OutputFormat::Json => print_json(connection, &connections, &groups, backend.as_deref()),
         OutputFormat::Csv => print_csv(connection),
-        OutputFormat::Table => print_table(connection, &connections),
+        OutputFormat::Table => print_table(connection, &connections, backend.as_deref()),
     }
 }
 
@@ -123,6 +124,7 @@ fn print_json(
     connection: &Connection,
     connections: &[Connection],
     groups: &[rustconn_core::models::ConnectionGroup],
+    backend: Option<&str>,
 ) -> Result<(), CliError> {
     let group_name = connection
         .group_id
@@ -153,6 +155,10 @@ fn print_json(
         "last_connected": connection.last_connected.map(|t| t.to_rfc3339()),
         "password_source": format!("{:?}", connection.password_source),
         "kdbx_path": connection.kdbx_path_override.as_ref().map(|p| p.display().to_string()),
+        "secret_backend": connection.secret_backend.map(|id| serde_json::json!({
+            "id": id.to_string(),
+            "name": backend,
+        })),
         "domain": connection.domain,
         "window_mode": format!("{:?}", connection.window_mode),
         "skip_port_check": connection.skip_port_check,
@@ -540,7 +546,11 @@ fn print_csv(connection: &Connection) -> Result<(), CliError> {
     reason = "table output enumerates every persisted Connection field with a label; \
               splitting per protocol only fragments the linear render"
 )]
-fn print_table(connection: &Connection, connections: &[Connection]) -> Result<(), CliError> {
+fn print_table(
+    connection: &Connection,
+    connections: &[Connection],
+    backend: Option<&str>,
+) -> Result<(), CliError> {
     let resolve_jump = |jump_id: uuid::Uuid| -> String {
         connections
             .iter()
@@ -570,6 +580,9 @@ fn print_table(connection: &Connection, connections: &[Connection]) -> Result<()
     }
     if let Some(ref kdbx) = connection.kdbx_path_override {
         println!("  KeePass:  {}", kdbx.display());
+    }
+    if let Some(backend) = backend {
+        println!("  Backend:  {backend}");
     }
 
     if !connection.tags.is_empty() {

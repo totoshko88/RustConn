@@ -1138,6 +1138,22 @@ rustconn-cli secret verify-keepass --database ~/vault.kdbx --yubikey 2       # Y
 > rustconn-cli group edit Production --kdbx-path ~/prod.kdbx     # inherited by the group's connections
 > ```
 
+> **A connection's backend profile is used.** When a connection, or a group
+> above it, picks a backend profile (Settings → Secrets, **Other Backends**),
+> `secret get/set/delete`, `add --password-stdin`, `run-script` and the clean-up
+> after `delete` use that profile, not the default backend. rustconn-cli opens
+> profiles of type KeePass, system keyring, encrypted file and `pass`; for a
+> Bitwarden, 1Password, Passbolt, Proton Pass or portable-file profile it stops
+> with an error naming the profile, since those need a session only RustConn
+> asks for. A profile that is not set up on this computer (removed, or chosen
+> on another one) is read from the default backend with a warning, and never
+> written to: `set` and `delete` refuse it. `show` and `group show` print the
+> profile a connection or group picks, and `--format json` adds it as
+> `secret_backend`. Renaming or moving a connection in the CLI leaves a
+> password kept in a profile under its old name, with a warning; RustConn moves
+> it when the connection is opened there. A native export (`.rcn`) leaves the
+> choice out; importing a file that has one keeps it.
+
 > **`secret get` honours "Search from vault root".** When that option is on in
 > Settings → Secrets for the backend in use (KeePass, Bitwarden, 1Password,
 > Passbolt or pass) and RustConn's own entry is missing, the command widens to a
