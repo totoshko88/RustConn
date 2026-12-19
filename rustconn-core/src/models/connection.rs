@@ -231,6 +231,17 @@ pub struct VaultEntryRef {
     pub name: String,
 }
 
+impl VaultEntryRef {
+    /// Whether `id` may be handed to a vault's command line tool as an entry
+    /// id: not empty, not starting with `-` (where a tool would read it as an
+    /// option) and without control characters. Every backend checks it before
+    /// an id read from the config file reaches its command.
+    #[must_use]
+    pub fn id_is_safe(id: &str) -> bool {
+        !id.is_empty() && !id.starts_with('-') && !id.chars().any(char::is_control)
+    }
+}
+
 /// Where a connection takes its bastion / proxy configuration from.
 ///
 /// The connection's own `proxy_jump` / `jump_host_id` always win when set; this
@@ -1305,6 +1316,19 @@ const fn is_true(value: &bool) -> bool {
 mod tests {
     use super::*;
     use crate::models::custom_property::PropertyType;
+
+    #[test]
+    fn a_vault_entry_id_that_could_be_an_option_is_refused() {
+        assert!(VaultEntryRef::id_is_safe(
+            "4f1c2e0a-0000-4000-8000-000000000000"
+        ));
+        assert!(VaultEntryRef::id_is_safe("Servers/db"));
+        assert!(!VaultEntryRef::id_is_safe(""));
+        assert!(!VaultEntryRef::id_is_safe("--session"));
+        assert!(!VaultEntryRef::id_is_safe("-x"));
+        assert!(!VaultEntryRef::id_is_safe("a\nb"));
+        assert!(!VaultEntryRef::id_is_safe("a\u{7f}"));
+    }
 
     fn create_test_connection() -> Connection {
         Connection::new_ssh("Test Server".to_string(), "example.com".to_string(), 22)

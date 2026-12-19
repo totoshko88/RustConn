@@ -1892,6 +1892,11 @@ impl BitwardenBackend {
     /// # Errors
     /// Returns `SecretError` if the vault is locked or the CLI fails.
     pub async fn retrieve_entry(&self, id: &str) -> SecretResult<Option<Credentials>> {
+        if !crate::models::VaultEntryRef::id_is_safe(id) {
+            return Err(SecretError::RetrieveFailed(
+                "the chosen vault entry has an invalid id; choose it again".into(),
+            ));
+        }
         let _ = self.sync_if_due().await;
         match self.run_command(&["get", "item", id]).await {
             Ok(output) => entry_credentials(&output),
