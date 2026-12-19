@@ -154,7 +154,7 @@ ironrdp-mstsgu = { version = "0.1", features = ["native-tls"], optional = true }
 # Pin native-tls to avoid Tlsv13 compile bug in 0.2.17
 native-tls = { workspace = true, optional = true }
 # `user` for `getuid`: the mc wrapper root must belong to this user (mc_ssh).
-nix = { workspace = true, features = ["fs", "net", "signal", "process", "user"] }
+nix = { workspace = true, features = ["fs", "net", "signal", "process", "user", "socket"] }
 # SCM_RIGHTS for the privileged bind helper: recvmsg hands back owned
 # descriptors, so the workspace's `unsafe_code = "deny"` holds. Already in the
 # tree through tempfile/xattr/zbus; only the `net` feature is new.
