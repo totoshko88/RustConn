@@ -1644,6 +1644,17 @@ pub enum Commands {
         #[arg(long)]
         addr: SocketAddr,
     },
+
+    /// Serve the connections to an AI assistant over MCP on stdin/stdout
+    #[cfg(feature = "mcp")]
+    #[command(
+        about = "Serve the connections to an AI assistant (Model Context Protocol, stdio)",
+        long_about = "Runs a Model Context Protocol server on stdin and stdout, for an AI \
+                      assistant to start as a local MCP server. Its tools only read: list \
+                      connections and groups, show a connection, test reachability and show \
+                      the monitoring settings. Nothing it returns carries a password."
+    )]
+    Mcp,
 }
 
 /// Codec management subcommands.

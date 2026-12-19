@@ -31,6 +31,11 @@ secrecy = { workspace = true }
 zeroize = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
+# `rustconn-cli mcp`: a Model Context Protocol server on stdio (feature `mcp`).
+# rmcp is the official Rust SDK; chrono is left out of its features because
+# nothing here passes timestamps through it.
+rmcp = { version = "3.16", default-features = false, features = ["server", "macros", "transport-io"], optional = true }
+schemars = { version = "1", optional = true }
 
 [features]
 default = ["keepass-verify"]
@@ -44,7 +49,10 @@ client-launch = []
 keepass-verify = []
 secret-management = ["keepass-verify", "rustconn-core/system-keyring"]
 desktop-integration = ["client-launch", "secret-management"]
-full = ["desktop-integration"]
+# `rustconn-cli mcp`: serves the connections to an AI assistant over the Model
+# Context Protocol. Read-only tools; nothing it returns carries a secret.
+mcp = ["dep:rmcp", "dep:schemars"]
+full = ["desktop-integration", "mcp"]
 
 [dev-dependencies]
 tempfile = "3.26"
