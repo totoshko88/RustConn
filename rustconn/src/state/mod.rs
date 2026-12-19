@@ -459,8 +459,10 @@ impl AppState {
                     tracing::info!("Passbolt passphrase restored from encrypted storage");
                 }
             }
-            #[allow(clippy::collapsible_match)]
-            // the decrypt has a side effect; keep it out of a guard
+            #[allow(
+                clippy::collapsible_match,
+                reason = "the decrypt has a side effect; keep it out of a guard"
+            )]
             rustconn_core::config::SecretBackendType::PortableEncryptedFile => {
                 // Restore the portable store passphrase so the first connection
                 // of the session does not have to prompt. Without this the

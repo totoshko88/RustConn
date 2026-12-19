@@ -48,8 +48,12 @@
 #                                       loudly rather than emitting a confusing
 #                                       edition/feature error mid-compile.
 #
-# When bumping: change `channel` only, then re-run clippy across the workspace.
-# Dependabot does not update this file.
+# When bumping: change `channel`, change RUST_TOOLCHAIN in
+# .github/workflows/ci.yml and .github/workflows/release.yml in the same PR (the
+# `hygiene` job fails while the three disagree), then re-run clippy across the
+# workspace. Dependabot opens the PR for `channel` (the `rust-toolchain` entry in
+# .github/dependabot.yml) and edits only this file; the two workflow values have
+# to be added to its PR by hand.
 
 [toolchain]
 channel = "1.99.0"

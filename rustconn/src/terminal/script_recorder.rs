@@ -28,7 +28,6 @@
 //! `wait`, which the user uncomments by hand.
 
 use std::cell::Cell;
-use std::path::PathBuf;
 
 use rustconn_core::automation::{StepRecorder, render_script};
 

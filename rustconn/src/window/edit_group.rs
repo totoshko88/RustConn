@@ -2646,8 +2646,6 @@ fn add_post_login_script_row(
     scripts: &Rc<RefCell<Vec<String>>>,
     script: Option<&str>,
 ) {
-    use crate::i18n::i18n;
-
     let row_box = gtk4::Box::new(Orientation::Horizontal, 8);
     row_box.set_margin_top(12);
     row_box.set_margin_bottom(12);
@@ -2722,8 +2720,6 @@ fn add_group_auto_script_row(
     scripts: &Rc<RefCell<Vec<String>>>,
     script: Option<&str>,
 ) {
-    use crate::i18n::i18n;
-
     let (ids, labels, selected) = crate::dialogs::script::auto_script_choices(script);
     let refs: Vec<&str> = labels.iter().map(String::as_str).collect();
     let model = gtk4::StringList::new(&refs);

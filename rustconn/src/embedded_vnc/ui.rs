@@ -399,7 +399,6 @@ impl EmbeddedVncWidget {
     #[cfg(feature = "vnc-embedded")]
     fn setup_input_handlers(&self) {
         use glib::translate::IntoGlib;
-        use rustconn_core::vnc_client::VncClientCommand;
 
         // Keyboard input handler
         let key_controller = EventControllerKey::new();
@@ -434,7 +433,6 @@ impl EmbeddedVncWidget {
         let command_sender = self.command_sender.clone();
 
         key_controller.connect_key_released(move |_controller, keyval, _keycode, _modifier| {
-            use glib::translate::IntoGlib;
             let current_state = *state.borrow();
             let embedded = *is_embedded.borrow();
             let view_only = config.borrow().as_ref().is_some_and(|c| c.view_only);
@@ -654,7 +652,6 @@ impl EmbeddedVncWidget {
         use rustconn_core::display_geometry::{
             RESIZE_HYSTERESIS_CSS_PX, resize_exceeds_hysteresis,
         };
-        use rustconn_core::vnc_client::VncClientCommand;
 
         let width = self.width.clone();
         let height = self.height.clone();
@@ -784,7 +781,6 @@ impl EmbeddedVncWidget {
             let command_sender = self.command_sender.clone();
             let last_requested = self.last_requested_size.clone();
             Rc::new(move || {
-                use rustconn_core::vnc_client::VncClientCommand;
                 if *state.borrow() != VncConnectionState::Connected {
                     return;
                 }
@@ -828,7 +824,6 @@ impl EmbeddedVncWidget {
         // A touch that did not pan at Actual Size is a tap: click where it landed.
         #[cfg(feature = "vnc-embedded")]
         {
-            use rustconn_core::vnc_client::VncClientCommand;
             let state = self.state.clone();
             let is_embedded = self.is_embedded.clone();
             let config = self.config.clone();

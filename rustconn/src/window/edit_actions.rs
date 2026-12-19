@@ -1853,8 +1853,6 @@ impl MainWindow {
         start_url: &str,
         tunnel: rustconn_core::ssh_tunnel::SshTunnel,
     ) {
-        use std::rc::Rc;
-
         use crate::embedded_web::EmbeddedWebWidget;
 
         let conn_name = state
@@ -1969,8 +1967,6 @@ impl MainWindow {
         // Embedded mode: create an in-tab WebKitGTK widget
         #[cfg(feature = "web-embedded")]
         if web_config.browser_mode == rustconn_core::models::WebBrowserMode::Embedded {
-            use std::rc::Rc;
-
             use crate::embedded_web::EmbeddedWebWidget;
 
             // Retrieve cached credentials for autofill (username + SecretString password)

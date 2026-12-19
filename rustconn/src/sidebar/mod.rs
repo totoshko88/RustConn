@@ -735,7 +735,6 @@ impl ConnectionSidebar {
                 let search_entry = search_entry.clone();
                 let empty_page = empty_page.clone();
                 move || {
-                    use gtk4::prelude::ListModelExt;
                     if tree_model.n_items() > 0 {
                         empty_page.set_visible(false);
                     } else if search_entry.text().is_empty() {

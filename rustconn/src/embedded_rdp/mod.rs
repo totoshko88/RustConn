@@ -202,8 +202,6 @@ fn rdp_scale_percent(effective_scale: f64) -> u32 {
 /// to detect fractional scaling and match device pixels for sharp rendering.
 #[cfg(feature = "rdp-embedded")]
 fn widget_fractional_scale(widget: &impl gtk4::prelude::WidgetExt) -> f64 {
-    use gtk4::prelude::NativeExt;
-
     // Try the GTK 4.12+ Surface::scale() for the real fractional value.
     if let Some(native) = widget.native()
         && let Some(surface) = native.surface()

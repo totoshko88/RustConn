@@ -33,7 +33,7 @@
 //! The persistent banner and the large-group confirmation live in the window
 //! layer, not here, but they exist because of this type.
 
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::collections::HashSet;
 
 use super::*;

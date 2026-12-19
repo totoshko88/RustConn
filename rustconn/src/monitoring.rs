@@ -7,7 +7,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use gtk4::prelude::*;
-use gtk4::{self, Align, Orientation};
+use gtk4::{Align, Orientation};
 use rustconn_core::monitoring::{MonitoringSettings, RemoteMetrics, SystemInfo};
 
 use crate::i18n::i18n;

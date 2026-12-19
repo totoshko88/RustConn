@@ -714,7 +714,6 @@ mod tests {
     /// the only write descriptor and has exited by the time this returns.
     fn executable_script(body: &str) -> (tempfile::TempDir, String) {
         use std::io::Write as _;
-        use std::process::{Command, Stdio};
 
         let dir = tempfile::tempdir().expect("create temporary directory");
         let path = dir.path().join("probe.sh");

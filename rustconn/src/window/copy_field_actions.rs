@@ -9,7 +9,6 @@ use rustconn_core::connection::{CopyField, copy_fields, copy_text, resolve_proxy
 use secrecy::ExposeSecret;
 use zeroize::Zeroizing;
 
-use std::cell::RefCell;
 use std::rc::Weak;
 
 use super::*;
