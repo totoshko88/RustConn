@@ -8987,6 +8987,28 @@ msgstr ""
 msgid "Sign-in with the API key failed"
 msgstr ""
 
+#: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1525
+#: rustconn/src/dialogs/settings/secrets_tab/save_in.rs:85
+msgid "Save In"
+msgstr ""
+
+#: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1526
+#: rustconn/src/dialogs/settings/secrets_tab/save_in.rs:63
+msgid "Personal vault"
+msgstr ""
+
+#: rustconn/src/dialogs/settings/secrets_tab/save_in.rs:39
+msgid "Organization collection"
+msgstr ""
+
+#: rustconn/src/dialogs/settings/secrets_tab/save_in.rs:181
+msgid "Only you see the entries"
+msgstr ""
+
+#: rustconn/src/dialogs/settings/secrets_tab/save_in.rs:194
+msgid "Enter the master password to list its collections."
+msgstr ""
+
 #: rustconn/src/dialogs/settings/secrets_tab/proton_login.rs:46
 msgid ""
 "Open the link below in your browser to finish signing in. This window closes "
@@ -16690,4 +16712,18 @@ msgstr ""
 
 #: rustconn/src/dialogs/vault_entry.rs:343
 msgid "Search by name, user or host"
+msgstr ""
+
+#: rustconn/src/dialogs/vault_entry.rs:178
+msgid "All Entries"
+msgstr ""
+
+#: rustconn/src/dialogs/vault_entry.rs:179
+#: rustconn/src/dialogs/vault_entry.rs:287
+msgid "Personal"
+msgstr ""
+
+#: rustconn/src/dialogs/vault_entry.rs:494
+#: rustconn/src/dialogs/vault_entry.rs:497
+msgid "Show entries of"
 msgstr ""
