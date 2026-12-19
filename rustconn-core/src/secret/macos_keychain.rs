@@ -165,6 +165,34 @@ mod inner {
             .map_err(|e| SecretError::LibSecret(format!("Keychain task panicked: {e}")))?
         }
 
+        /// Looks the password item up by its attributes only. Reading an
+        /// item's data is what can make the Keychain ask the user; asking for
+        /// attributes, with items that need authentication skipped, does not.
+        async fn has_password(&self, connection_id: &str) -> SecretResult<Option<bool>> {
+            use security_framework::item::{ItemClass, ItemSearchOptions, Limit};
+
+            let account = Self::account_name(connection_id, "password");
+            tokio::task::spawn_blocking(move || {
+                let found = ItemSearchOptions::new()
+                    .class(ItemClass::generic_password())
+                    .service(SERVICE_NAME)
+                    .account(&account)
+                    .load_attributes(true)
+                    .skip_authenticated_items(true)
+                    .limit(Limit::Max(1))
+                    .search();
+                match found {
+                    Ok(items) => Ok(Some(!items.is_empty())),
+                    Err(e) if super::is_item_not_found(e) => Ok(Some(false)),
+                    Err(e) => Err(SecretError::RetrieveFailed(format!(
+                        "Keychain search failed: {e}"
+                    ))),
+                }
+            })
+            .await
+            .map_err(|e| SecretError::LibSecret(format!("Keychain task panicked: {e}")))?
+        }
+
         async fn retrieve(&self, connection_id: &str) -> SecretResult<Option<Credentials>> {
             let conn_id = connection_id.to_string();
 

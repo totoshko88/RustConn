@@ -141,6 +141,21 @@ pub trait SecretBackend: Send + Sync {
         self.retrieve(identity.key).await
     }
 
+    /// Whether a password is saved under `connection_id`, found without
+    /// reading it.
+    ///
+    /// It is for showing whether a password is saved, so it must never unlock
+    /// anything or ask the user: a backend that can only tell by reading the
+    /// secret, or by unlocking a vault, answers `Ok(None)` ("cannot tell
+    /// without reading"), which is the default.
+    ///
+    /// # Errors
+    /// Returns `SecretError` if the backend could not be asked.
+    async fn has_password(&self, connection_id: &str) -> SecretResult<Option<bool>> {
+        let _ = connection_id;
+        Ok(None)
+    }
+
     /// Delete credentials for a connection
     ///
     /// # Arguments
@@ -317,6 +332,15 @@ mod capability_tests {
         assert!(!b.is_read_only());
         assert!(!b.searches_from_root());
         assert!(b.ensure_writable().is_ok());
+    }
+
+    #[tokio::test]
+    async fn a_backend_that_cannot_tell_without_reading_says_so() {
+        let backend = FakeBackend {
+            read_only: false,
+            root_search: false,
+        };
+        assert_eq!(backend.has_password("key").await.unwrap(), None);
     }
 
     #[tokio::test]

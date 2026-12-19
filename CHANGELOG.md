@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **The connection editor says whether a password is saved (PR #596, @giuliolibrando)** - with password source **Vault**, the **Password Source** row reads *Saved in …* or *None saved in …* with the backend's name. With the system keyring (Secret Service, macOS Keychain) it is known as soon as the editor opens on a saved connection: the keyring is searched without reading the password, so a locked keyring asks for nothing. With every other backend nothing is read when the editor opens; the row shows the answer once **Load** or **Test credential resolution** has read the vault. It clears when the name, host, protocol, group or source changes. The password row, **Load** and **Test credential resolution** are unchanged. (`rustconn/src/dialogs/connection/dialog/passwords.rs`, `rustconn/src/vault_ops.rs`, `rustconn-core/src/secret/backend.rs`, `rustconn-core/src/secret/libsecret.rs`, `rustconn-core/src/secret/macos_keychain.rs`)
+
 ### Fixed
 - **A monitoring host or user that starts with "-" is no longer read as an ssh option** - the monitoring SSH command now ends ssh's options with `--` before the destination, so a hand-edited or imported host such as `-oProxyCommand=...` can only be a host name. (`rustconn-core/src/monitoring/ssh_exec.rs`)
 
