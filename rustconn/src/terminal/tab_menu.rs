@@ -216,7 +216,15 @@ pub(super) fn ai_share_submenu(session: Uuid, access: Option<bool>) -> gio::Menu
     };
     let read_only = || entry(i18n("Read Only"), "win.share-with-ai-for");
     let read_write = || entry(i18n("Read and Write"), "win.share-with-ai-rw-for");
-    let submenu = gio::Menu::new();
+    // One submenu object, refilled for the right-clicked tab: a fresh one under
+    // the label of an earlier one keeps that one's popover page, and with it
+    // the earlier tab's target, so the choice went to the wrong tab (see
+    // `monitor_submenu`).
+    thread_local! {
+        static AI_SUBMENU: gio::Menu = gio::Menu::new();
+    }
+    let submenu = AI_SUBMENU.with(gio::Menu::clone);
+    submenu.remove_all();
     let label = match access {
         None => {
             submenu.append_item(&read_only());
