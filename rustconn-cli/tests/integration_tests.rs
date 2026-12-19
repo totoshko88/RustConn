@@ -3667,3 +3667,56 @@ fn detailed_exit_codes_separate_not_found_and_refused_without_changing_the_defau
     detailed.extend(run);
     assert_eq!(code(&detailed), Some(4));
 }
+
+#[test]
+fn run_command_refuses_without_yes_and_needs_a_command() {
+    let temp_dir = TempDir::new().expect("Failed to create temp dir");
+    let dir = temp_dir.path();
+    let added = run_cli(
+        &[
+            "add",
+            "--name",
+            "web1",
+            "--host",
+            "192.0.2.5",
+            "--protocol",
+            "ssh",
+        ],
+        Some(dir),
+    );
+    assert!(added.status.success(), "{}", stderr_str(&added));
+    let code = |args: &[&str]| run_cli(args, Some(dir)).status.code();
+
+    // No terminal and no --yes: refused before anything is contacted.
+    let refused = run_cli(&["run-command", "web1", "--", "uptime"], Some(dir));
+    assert_eq!(refused.status.code(), Some(1));
+    assert!(stderr_str(&refused).contains("pass --yes"));
+    assert_eq!(
+        code(&[
+            "--detailed-exit-codes",
+            "run-command",
+            "web1",
+            "--",
+            "uptime"
+        ]),
+        Some(4)
+    );
+    // An unknown connection is not found (2, or 3 with the flag).
+    assert_eq!(
+        code(&["run-command", "nope", "--yes", "--", "uptime"]),
+        Some(2)
+    );
+    assert_eq!(
+        code(&[
+            "--detailed-exit-codes",
+            "run-command",
+            "nope",
+            "--yes",
+            "--",
+            "uptime"
+        ]),
+        Some(3)
+    );
+    // The command is required (clap usage error).
+    assert_eq!(code(&["run-command", "web1"]), Some(2));
+}

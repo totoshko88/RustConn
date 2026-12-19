@@ -1513,6 +1513,44 @@ pub enum Commands {
         format: Option<OutputFormat>,
     },
 
+    /// Run one command on one SSH connection, without a script file. It is
+    /// `run-script` for a one-line script: the same host key rules, `--yes`
+    /// and saved-password handling.
+    #[command(about = "Run one command on one SSH connection (non-interactive)")]
+    RunCommand {
+        /// Connection name or UUID to run on
+        #[arg(value_name = "NAME|UUID")]
+        name: String,
+
+        /// The command, after `--`; the words are joined with spaces and run by
+        /// bash on the host, so quote what the host's shell must see as one word
+        #[arg(
+            last = true,
+            required = true,
+            value_name = "COMMAND",
+            allow_hyphen_values = true
+        )]
+        command: Vec<String>,
+
+        /// Time limit, in seconds
+        #[arg(long, default_value_t = rustconn_core::remote_script::DEFAULT_HOST_TIMEOUT.as_secs())]
+        timeout: u64,
+
+        /// Do not ask for confirmation
+        #[arg(short, long)]
+        yes: bool,
+
+        /// Record a host key seen for the first time, on the target and on every
+        /// jump host (StrictHostKeyChecking=accept-new); a changed key is still refused
+        #[arg(long)]
+        accept_new_host_keys: bool,
+
+        /// `json` prints one JSON document with the exit code, stdout, stderr and
+        /// timed_out instead of the output lines (the same document as run-script)
+        #[arg(short, long, value_enum)]
+        format: Option<OutputFormat>,
+    },
+
     /// Manage connection clusters
     #[command(subcommand, about = "Manage connection clusters")]
     Cluster(ClusterCommands),

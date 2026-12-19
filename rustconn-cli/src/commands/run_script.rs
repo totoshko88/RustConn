@@ -42,9 +42,44 @@ pub(super) enum RunOutput {
     Json,
 }
 
+/// What a run executes: a script file, or the one command `run-command` was
+/// given, which runs as a one-line bash script.
+#[derive(Debug, Clone, Copy)]
+pub(super) enum ScriptSource<'a> {
+    File(&'a Path),
+    Command(&'a str),
+}
+
+impl ScriptSource<'_> {
+    /// The script's bytes and kind, and how to name it to the user.
+    fn load(self) -> Result<(Vec<u8>, ScriptKind, String), CliError> {
+        match self {
+            Self::File(path) => {
+                let script = remote_script::load_script(path)
+                    .map_err(|e| CliError::Config(format!("{}: {e}", path.display())))?;
+                Ok((
+                    script,
+                    ScriptKind::of_path(path),
+                    path.display().to_string(),
+                ))
+            }
+            Self::Command(command) => {
+                if command.trim().is_empty() {
+                    return Err(CliError::Config("The command is empty".to_string()));
+                }
+                Ok((
+                    format!("{command}\n").into_bytes(),
+                    ScriptKind::Bash,
+                    command.to_string(),
+                ))
+            }
+        }
+    }
+}
+
 /// What to run and where.
 pub(super) struct RunScriptParams<'a> {
-    pub script: &'a Path,
+    pub script: ScriptSource<'a>,
     pub connections: &'a [String],
     pub groups: &'a [String],
     pub parallel: usize,
@@ -83,8 +118,7 @@ pub(super) fn cmd_run_script(
             "Name at least one target with --on or --group".to_string(),
         ));
     }
-    let script = remote_script::load_script(params.script)
-        .map_err(|e| CliError::Config(format!("{}: {e}", params.script.display())))?;
+    let (script, kind, label) = params.script.load()?;
 
     let config_manager = create_config_manager(config_path)?;
     let connections = config_manager
@@ -102,14 +136,13 @@ pub(super) fn cmd_run_script(
     for reference in params.groups {
         selected.push(find_group(&groups, reference)?.id);
     }
-    let kind = ScriptKind::of_path(params.script);
     if kind == ScriptKind::Rsc {
         // A session script waits for prompts and answers questions; that is a
         // GUI run, where each host gets an interactive shell and one dialog
         // answers a question for the whole fleet.
         return Err(CliError::Config(format!(
             "{}: run-script does not run .rsc session scripts; use Run Local Script in the GUI",
-            params.script.display()
+            label
         )));
     }
     let protocol = match kind {
@@ -132,10 +165,7 @@ pub(super) fn cmd_run_script(
     // Resolved before the prompt, so it lists only the hosts that will run.
     let (runnable, left_out) = leave_out_ask_hosts(&targets.hosts, &settings.global_variables);
 
-    if !params.assume_yes
-        && !runnable.is_empty()
-        && !confirmed(&params.script.display().to_string(), &runnable)?
-    {
+    if !params.assume_yes && !runnable.is_empty() && !confirmed(&label, &runnable)? {
         return Ok(());
     }
 
@@ -1117,6 +1147,17 @@ fn ssh_script_host(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_command_runs_as_a_one_line_bash_script() {
+        let (script, kind, label) = super::ScriptSource::Command("uptime -p")
+            .load()
+            .expect("a command loads");
+        assert_eq!(script, b"uptime -p\n");
+        assert_eq!(kind, rustconn_core::remote_script::ScriptKind::Bash);
+        assert_eq!(label, "uptime -p");
+        assert!(super::ScriptSource::Command("  ").load().is_err());
+    }
+
     #[test]
     fn a_failed_run_is_a_command_failure_only_when_the_script_ran() {
         use crate::error::CliError;

@@ -756,7 +756,7 @@ pub fn dispatch(
         } => run_script::cmd_run_script(
             config_path,
             &run_script::RunScriptParams {
-                script: &script,
+                script: run_script::ScriptSource::File(&script),
                 connections: &connections,
                 groups: &groups,
                 parallel,
@@ -764,6 +764,32 @@ pub fn dispatch(
                 assume_yes: yes,
                 quiet,
                 same_password,
+                host_keys: if accept_new_host_keys {
+                    rustconn_core::ssh_tunnel::HopHostKeys::AcceptNew
+                } else {
+                    rustconn_core::ssh_tunnel::HopHostKeys::KnownOnly
+                },
+                output: run_script::run_output(format)?,
+            },
+        ),
+        Commands::RunCommand {
+            name,
+            command,
+            timeout,
+            yes,
+            accept_new_host_keys,
+            format,
+        } => run_script::cmd_run_script(
+            config_path,
+            &run_script::RunScriptParams {
+                script: run_script::ScriptSource::Command(&command.join(" ")),
+                connections: std::slice::from_ref(&name),
+                groups: &[],
+                parallel: 1,
+                timeout_secs: timeout,
+                assume_yes: yes,
+                quiet,
+                same_password: false,
                 host_keys: if accept_new_host_keys {
                     rustconn_core::ssh_tunnel::HopHostKeys::AcceptNew
                 } else {

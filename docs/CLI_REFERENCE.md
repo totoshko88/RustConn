@@ -771,6 +771,28 @@ rustconn-cli run-script ./check.sh --on private-vm --yes --accept-new-host-keys 
 
 Output is prefixed with `[connection name]`. The exit status is non-zero unless the script succeeded on every host. A `.ps1` file runs in PowerShell on WinRM connections (needs the `pywinrm` Python library); any other file runs with bash on SSH connections. A `.rsc` session script is refused: it waits for prompts and asks questions, which needs the GUI's per-host sessions; run it from **Run Local Script** instead. Saved passwords are read from the configured secret backend (the system keyring needs a build with `secret-management`), for the hosts and their jump hosts. A host whose key is not in `known_hosts` is refused (`StrictHostKeyChecking=yes`) unless `--accept-new-host-keys` is given; the refusal prints a hint naming that option. So is every jump host of an SSH host: RustConn reaches it through its own `ProxyCommand`, which refuses an unknown key too. A WinRM host is reached through an `ssh -L` tunnel to its nearest jump host, which gets `StrictHostKeyChecking=yes` as well. The jump hosts past that one go through `-J` and follow your ssh configuration, unless the tunnel sends the nearest jump host's password: then they go through RustConn's own `ProxyCommand`, which keeps that password from them and refuses an unknown key. A jump host with no key of its own still offers `~/.ssh/id_*` and the agent's keys there, unless a password is sent along the route. In the CLI, three cases go through `-J` instead and follow your ssh configuration: a chain of several jump hosts whose first one has an SSH key of its own (set on it or its group) and that sends no password and uses no PKCS#11 provider, because `-J` is the only way to carry that key past the first jump host; a jump host address RustConn cannot pass to a shell safely, that is anything but letters, digits and `.-_:@[]`, such as a comma-separated chain in a ProxyJump or SSH Proxy Jump field (the CLI then sends no password along that route); and the jump hosts past the first of a WinRM tunnel that sends no password. The GUI can put such an address into a `ProxyCommand` of its own instead; [Run Local Script](USER_GUIDE.md#run-local-script) in the user guide says when. Connections set to ask at connect are each asked once, unless `--same-password` asks a single time for all of them; an empty answer sends no password, so that host uses its keys. With no terminal they use their keys. Global variables in a host or user name (`${name}`) are filled in; one set to ask at connect (`@ask:`) leaves that host out with a warning, since run-script cannot ask for it, and that host counts as not succeeded. A secret variable is not read from the secret backend, so one whose value is not in the configuration file counts as undefined. `--quiet` leaves out the progress lines (connections left out, hosts that succeeded, the closing count) and keeps the script's own output, hosts that did not succeed, warnings and prompts.
 
+
+### run-command — Run one command on one SSH connection
+
+```bash
+rustconn-cli run-command web1 --yes -- uptime -p
+rustconn-cli run-command web1 --yes --format json -- 'df -h /; free -m'
+rustconn-cli run-command router1 --yes --accept-new-host-keys -- hostname
+```
+
+A non-interactive way for a script or a wrapper to run one command on one host, without writing a script file. It is [`run-script`](#run-script--run-a-local-script-on-ssh-or-winrm-connections) for a one-line bash script, and it takes its rules from it, not around it: the host key must already be in `known_hosts` unless `--accept-new-host-keys` is given, the same ssh options and jump hosts apply, a saved password is read from the configured secret backend and handed to `ssh` through the askpass helper exactly as `run-script` does, and without a terminal `--yes` is required (otherwise the command is refused, exit `1`, or `4` with `--detailed-exit-codes`). Only SSH connections qualify; a name that is not an SSH connection gives an error.
+
+| Argument or option | Default | Description |
+|--------------------|---------|-------------|
+| `NAME\|UUID` | required | The connection |
+| `-- COMMAND...` | required | The command; the words are joined with spaces and run by bash on the host, as `ssh host command` does, so quote what the host's shell must see as one word |
+| `--timeout` | 600 | Time limit, in seconds |
+| `--yes`, `-y` | — | Skip the confirmation; required when stdin is not a terminal |
+| `--accept-new-host-keys` | — | As in `run-script` |
+| `--format`, `-f` | text | `json` prints the `run-script` JSON document (one entry in `hosts`) |
+
+Output and exit status are `run-script`'s: lines prefixed with `[connection name]`, exit `0` when the command exited with status 0 and `2` (`5` with `--detailed-exit-codes`) when it did not. The command's own exit status is `hosts[0].exit_code` in the JSON. The command is not stored anywhere by RustConn; it appears in the confirmation prompt and in the process list of the machine for the time `ssh` runs.
+
 ### test — Test connectivity
 
 ```bash
