@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **A monitoring host or user that starts with "-" is no longer read as an ssh option** - the monitoring SSH command now ends ssh's options with `--` before the destination, so a hand-edited or imported host such as `-oProxyCommand=...` can only be a host name. (`rustconn-core/src/monitoring/ssh_exec.rs`)
+
+### Changed
+- **The monitoring SSH runner is shared** - the command the collector runs over SSH is built in one place, `run_ssh_command`, which also backs a new `ssh_exec_once` for a single command that does not wait for a session's ControlMaster. Its target is a public `ExecTarget` (host, port, user, key, jump host, agent socket) and the password stays apart, handed over through the askpass file as before. Monitoring behaves as before. (`rustconn-core/src/monitoring/ssh_exec.rs`)
+
 ## [0.28.2] - 2026-12-20
 
 ### Added
