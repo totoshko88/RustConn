@@ -31,6 +31,6 @@ pub use settings::{
     effective_monitoring_interval,
 };
 pub use ssh_exec::{
-    close_all_control_sockets, close_control_socket, close_dead_control_sockets,
-    control_socket_present, ssh_control_path, ssh_exec_factory,
+    ExecTarget, close_all_control_sockets, close_control_socket, close_dead_control_sockets,
+    control_socket_present, ssh_control_path, ssh_exec_factory, ssh_exec_once,
 };
