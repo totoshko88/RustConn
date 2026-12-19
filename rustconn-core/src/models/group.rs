@@ -62,6 +62,10 @@ pub struct ConnectionGroup {
     /// parent, then to Settings → Secrets.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub secret_backend: Option<uuid::Uuid>,
+    /// The "Use a Different Backend" switch is off: `secret_backend` is kept
+    /// but not used, and the backend comes from the parent chain.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub secret_backend_off: bool,
     /// Optional description/notes for the group
     #[serde(skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
@@ -184,6 +188,7 @@ impl ConnectionGroup {
             password_source: None,
             kdbx_path_override: None,
             secret_backend: None,
+            secret_backend_off: false,
             description: None,
             icon: None,
             ssh_auth_method: None,
@@ -224,6 +229,7 @@ impl ConnectionGroup {
             password_source: None,
             kdbx_path_override: None,
             secret_backend: None,
+            secret_backend_off: false,
             description: None,
             icon: None,
             ssh_auth_method: None,

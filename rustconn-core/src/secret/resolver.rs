@@ -89,6 +89,7 @@ pub fn resolve_secret_backend(
 ) -> Option<uuid::Uuid> {
     connection
         .secret_backend
+        .filter(|_| !connection.secret_backend_off)
         .or_else(|| resolve_group_secret_backend(connection.group_id, groups))
 }
 
@@ -113,7 +114,7 @@ pub fn resolve_group_secret_backend(
             break;
         }
         let group = groups.iter().find(|g| g.id == group_id)?;
-        if group.secret_backend.is_some() {
+        if group.secret_backend.is_some() && !group.secret_backend_off {
             return group.secret_backend;
         }
         current_group_id = group.parent_id;
@@ -1105,6 +1106,7 @@ mod tests {
     fn create_test_connection(name: &str, host: &str) -> Connection {
         Connection {
             secret_backend: None,
+            secret_backend_off: false,
             id: Uuid::new_v4(),
             name: name.to_string(),
             description: None,
@@ -1537,6 +1539,24 @@ mod secret_backend_tests {
         conn.secret_backend = None;
         conn.group_id = None;
         assert_eq!(resolve_secret_backend(&conn, &groups), None);
+    }
+
+    #[test]
+    fn a_choice_switched_off_is_kept_but_not_used() {
+        let work = uuid::Uuid::new_v4();
+        let own = uuid::Uuid::new_v4();
+        let mut group = ConnectionGroup::new("Work".into());
+        group.secret_backend = Some(work);
+        let mut conn = Connection::new_ssh("db".into(), "db.example".into(), 22);
+        conn.group_id = Some(group.id);
+        conn.secret_backend = Some(own);
+        conn.secret_backend_off = true;
+        let mut groups = vec![group];
+
+        assert_eq!(resolve_secret_backend(&conn, &groups), Some(work));
+        groups[0].secret_backend_off = true;
+        assert_eq!(resolve_secret_backend(&conn, &groups), None);
+        assert_eq!(conn.secret_backend, Some(own));
     }
 
     #[test]

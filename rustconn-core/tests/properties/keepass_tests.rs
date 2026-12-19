@@ -363,6 +363,7 @@ proptest! {
 fn create_test_connection(name: &str, host: &str) -> Connection {
     Connection {
         secret_backend: None,
+        secret_backend_off: false,
         id: Uuid::new_v4(),
         name: name.to_string(),
         description: None,
@@ -762,6 +763,7 @@ mod hierarchy_tests {
     fn create_test_connection(name: &str, host: &str, group_id: Option<Uuid>) -> Connection {
         Connection {
             secret_backend: None,
+            secret_backend_off: false,
             id: Uuid::new_v4(),
             name: name.to_string(),
             description: None,

@@ -611,6 +611,7 @@ impl AppState {
                             merged.ssh_agent_socket = local.ssh_agent_socket.clone();
                             merged.kdbx_path_override = local.kdbx_path_override.clone();
                             merged.secret_backend = local.secret_backend;
+                            merged.secret_backend_off = local.secret_backend_off;
                             merged.sync_mode = local.sync_mode;
                             merged.sync_file = local.sync_file.clone();
                             merged.last_synced_at = local.last_synced_at;
@@ -670,6 +671,7 @@ impl AppState {
                             merged_conn.kdbx_path_override = local.kdbx_path_override.clone();
                             // Likewise the device-local backend profile.
                             merged_conn.secret_backend = local.secret_backend;
+                            merged_conn.secret_backend_off = local.secret_backend_off;
                         }
                         match self
                             .connection_manager
