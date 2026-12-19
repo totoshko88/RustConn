@@ -654,6 +654,27 @@ pub fn show_edit_group_dialog(
             show_move_passwords_dialog(&dialog, &state, group_id);
         });
     }
+    // The move goes into the backend the group uses as saved: while the
+    // dialog shows another one, saving comes first.
+    {
+        let saved = rustconn_core::secret::resolve_group_secret_backend(
+            Some(group_id),
+            &state.borrow().list_groups_owned(),
+        );
+        let picker = backend_picker.clone();
+        let move_row = move_row.clone();
+        let update = move || {
+            let unsaved = picker.in_use() != saved;
+            move_row.set_sensitive(!unsaved);
+            move_row.set_subtitle(&if unsaved {
+                i18n("Save the group first to move passwords into its new backend")
+            } else {
+                i18n("From another backend into the one this group uses")
+            });
+        };
+        update();
+        backend_picker.connect_changed(update);
+    }
     identity_content.append(&backend_group);
 
     // === SSH Settings Section (progressive disclosure per GNOME HIG) ===
