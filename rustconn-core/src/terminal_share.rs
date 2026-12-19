@@ -2,10 +2,11 @@
 //! MCP server (`rustconn-cli mcp --allow-terminals`) read the terminals the
 //! user shared with it, one tab at a time.
 //!
-//! The window serves the socket only while at least one tab is shared, and
-//! answers only about shared tabs: it lists them and returns the last lines of
-//! one, and types into one only if the user shared it with **Read and Write**.
-//! The socket lives in a directory
+//! The window serves the socket while it runs. It answers about shared tabs
+//! only: it lists them, returns the last lines of one, and types into one only
+//! if the user shared it with **Read and Write** (and allowed it when asked).
+//! It also asks the user, in the window, before the MCP server opens a
+//! connection or runs a command. The socket lives in a directory
 //! only this user can enter (`$XDG_RUNTIME_DIR`, or a `0700` directory of
 //! their own under `/tmp` on macOS), and the window also checks that whoever
 //! connects runs as the same user.
@@ -37,6 +38,9 @@ const MAX_REQUEST_BYTES: u64 = 6 * MAX_SEND_BYTES as u64 + 1024;
 const MAX_RESPONSE_BYTES: u64 = 8 * 1024 * 1024;
 /// How long either side waits for the other.
 const IO_TIMEOUT: Duration = Duration::from_secs(5);
+/// How long the window leaves a question to the user open before it answers
+/// no by itself.
+pub const USER_ANSWER_TIMEOUT: Duration = Duration::from_secs(120);
 /// How often the accept loop looks whether it should stop.
 const ACCEPT_POLL: Duration = Duration::from_millis(200);
 
@@ -54,12 +58,47 @@ pub enum Request {
         lines: Option<u32>,
     },
     /// Types `text` into a terminal shared with **Read and Write**, as if the
-    /// user typed it: `\r` is Enter, `\u{3}` is Ctrl+C.
+    /// user typed it: `\r` is Enter, `\u{3}` is Ctrl+C. The first time, the
+    /// window asks the user.
     Send {
         /// The session id, or the tab's name.
         session: String,
         /// What to type, at most [`MAX_SEND_BYTES`] bytes.
         text: String,
+    },
+    /// Asks the user, in the window, whether the MCP server may do `action`.
+    Confirm {
+        /// What the server is about to do.
+        action: ConfirmAction,
+    },
+}
+
+impl Request {
+    /// Whether the window may ask the user before answering, so the client
+    /// waits [`USER_ANSWER_TIMEOUT`] instead of a few seconds.
+    #[must_use]
+    pub const fn may_ask_user(&self) -> bool {
+        matches!(self, Self::Send { .. } | Self::Confirm { .. })
+    }
+}
+
+/// What the MCP server asks the user to allow.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum ConfirmAction {
+    /// Open a saved connection in the window.
+    Open {
+        /// The connection's name.
+        name: String,
+        /// Its protocol and host, as the user knows them.
+        detail: String,
+    },
+    /// Run a shell command over SSH on some hosts.
+    Run {
+        /// The command.
+        command: String,
+        /// The connections it runs on.
+        hosts: Vec<String>,
     },
 }
 
@@ -95,6 +134,11 @@ pub enum Response {
         /// How many lines `text` holds.
         lines: u32,
     },
+    /// The user's answer to a [`Request::Confirm`].
+    Answer {
+        /// The user allowed it.
+        allowed: bool,
+    },
     /// The text was typed into the terminal.
     Sent {
         /// The terminal.
@@ -110,10 +154,10 @@ pub enum Response {
 /// Why a client request failed.
 #[derive(Debug, thiserror::Error)]
 pub enum ShareError {
-    /// No socket: RustConn is not running, or shares no terminal.
+    /// No socket: RustConn is not running.
     #[error(
-        "RustConn shares no terminal: open RustConn and choose Share with AI Assistant \
-         in a terminal tab's menu"
+        "RustConn is not running: open it, then choose Share with AI Assistant in a \
+         terminal tab's menu"
     )]
     NotServing,
     /// The socket directory cannot be used safely.
@@ -220,7 +264,12 @@ pub fn request(path: &Path, request: &Request) -> Result<Response, ShareError> {
         }
         Err(e) => return Err(e.into()),
     };
-    stream.set_read_timeout(Some(IO_TIMEOUT))?;
+    let wait = if request.may_ask_user() {
+        USER_ANSWER_TIMEOUT + IO_TIMEOUT
+    } else {
+        IO_TIMEOUT
+    };
+    stream.set_read_timeout(Some(wait))?;
     stream.set_write_timeout(Some(IO_TIMEOUT))?;
     let mut line = serde_json::to_vec(request)?;
     line.push(b'\n');
@@ -243,7 +292,8 @@ pub struct Server {
 
 impl Server {
     /// Listens on `path` and answers each connection through `handler`, one
-    /// request per connection, from a thread of its own.
+    /// request per connection, each on a thread of its own, so a question
+    /// left open to the user holds up no other request.
     ///
     /// A stale socket file left by a window that crashed is replaced; one that
     /// another running window still serves is not.
@@ -299,8 +349,16 @@ fn accept_loop(listener: &UnixListener, stop: &AtomicBool, handler: &Handler) {
     while !stop.load(Ordering::Relaxed) {
         match listener.accept() {
             Ok((stream, _)) => {
-                if let Err(e) = serve_one(&stream, handler) {
-                    tracing::debug!(%e, "AI terminal share: a request failed");
+                let handler = Arc::clone(handler);
+                let spawned = std::thread::Builder::new()
+                    .name("ai-terminal-request".to_string())
+                    .spawn(move || {
+                        if let Err(e) = serve_one(&stream, &handler) {
+                            tracing::debug!(%e, "AI terminal share: a request failed");
+                        }
+                    });
+                if let Err(e) = spawned {
+                    tracing::warn!(%e, "AI terminal share: no thread for a request");
                 }
             }
             Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
@@ -386,6 +444,13 @@ mod tests {
             Request::Send { session, text } => Response::Error {
                 message: format!("{session} {}", text.len()),
             },
+            Request::Confirm { action } => {
+                // A question the user takes a while to answer.
+                std::thread::sleep(Duration::from_millis(400));
+                Response::Answer {
+                    allowed: matches!(action, ConfirmAction::Open { .. }),
+                }
+            }
         })
     }
 
@@ -422,6 +487,48 @@ mod tests {
             request(&path, &Request::List),
             Err(ShareError::NotServing)
         ));
+    }
+
+    #[test]
+    fn a_question_to_the_user_holds_up_no_other_request() {
+        let dir = tempfile::Builder::new()
+            .permissions(std::fs::Permissions::from_mode(0o700))
+            .tempdir_in("/tmp")
+            .expect("dir");
+        let path = dir.path().join("s.sock");
+        let _server = Server::start(path.clone(), handler()).expect("server");
+        let asking = {
+            let path = path.clone();
+            std::thread::spawn(move || {
+                request(
+                    &path,
+                    &Request::Confirm {
+                        action: ConfirmAction::Run {
+                            command: "uptime".to_string(),
+                            hosts: vec!["web".to_string()],
+                        },
+                    },
+                )
+            })
+        };
+        std::thread::sleep(Duration::from_millis(100));
+        let started = std::time::Instant::now();
+        assert!(request(&path, &Request::List).is_ok());
+        assert!(started.elapsed() < Duration::from_millis(300));
+        assert!(matches!(
+            asking.join().expect("join"),
+            Ok(Response::Answer { allowed: false })
+        ));
+        assert!(
+            Request::Confirm {
+                action: ConfirmAction::Open {
+                    name: "web".to_string(),
+                    detail: String::new()
+                }
+            }
+            .may_ask_user()
+        );
+        assert!(!Request::List.may_ask_user());
     }
 
     #[test]

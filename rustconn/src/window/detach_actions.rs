@@ -703,7 +703,7 @@ fn wire_group_window(group: &Rc<SessionGroupWindow>, group_id: Uuid, handles: &D
     crate::terminal::accept_tab_drops(group.window(), group.tab_view());
     // The mark of a tab shared with AI assistants follows the share.
     let shared_group = Rc::downgrade(group);
-    crate::ai_share::subscribe(move |session_id| {
+    crate::ai_share::subscribe(move |session_id, _| {
         if let Some(group) = shared_group.upgrade() {
             group.refresh_session_indicator(session_id);
         }

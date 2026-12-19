@@ -8,6 +8,7 @@ rustconn/assets/io.github.totoshko88.RustConn.metainfo.xml
 # GUI application source files
 rustconn/src/i18n.rs
 rustconn/src/i18n_markers.rs
+rustconn/src/ai_share.rs
 rustconn/src/app.rs
 rustconn/src/portal_check.rs
 rustconn/src/toast.rs

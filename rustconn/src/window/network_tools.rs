@@ -153,11 +153,11 @@ fn share_with_ai(
         );
         return;
     };
-    let (name, protocol) = nb
+    let (connection, name, protocol) = nb
         .get_session_info(id)
-        .map(|info| (info.name, info.protocol))
+        .map(|info| (Some(info.connection_id), info.name, info.protocol))
         .unwrap_or_default();
-    match crate::ai_share::share(id, &name, &protocol, &terminal, writable) {
+    match crate::ai_share::share(id, connection, &name, &protocol, &terminal, writable) {
         Ok(()) if writable => show_toast_on_window(
             win,
             &i18n("An AI assistant can now read and type in this terminal"),
@@ -236,10 +236,18 @@ pub(crate) fn setup_network_tools(
     for action in ai_share_actions(window, Rc::downgrade(notebook), Rc::new(|_| true)) {
         window.add_action(&action);
     }
+    let activity = gio::SimpleAction::new("show-ai-activity", None);
+    let win = window.downgrade();
+    activity.connect_activate(move |_, _| {
+        if let Some(win) = win.upgrade() {
+            crate::ai_share::show_activity(&win);
+        }
+    });
+    window.add_action(&activity);
     // A share starts or ends from any window's menu; the main window's tabs
     // refresh their indicator here, a detached window's in its own wiring.
     let nb = Rc::downgrade(notebook);
-    crate::ai_share::subscribe(move |id| {
+    crate::ai_share::subscribe(move |id, _| {
         if let Some(nb) = nb.upgrade() {
             nb.refresh_tab_indicator(id);
         }

@@ -1306,6 +1306,22 @@ impl MainWindow {
                 });
         }
 
+        // The AI mark on a connection's row follows its sessions' shares,
+        // and the socket through which the MCP server asks before it opens
+        // or runs anything starts with the window.
+        {
+            let sidebar = Rc::downgrade(&main_window.sidebar);
+            crate::ai_share::subscribe(move |_, connection| {
+                if let (Some(sidebar), Some(connection)) = (sidebar.upgrade(), connection) {
+                    sidebar.set_ai_shared(
+                        &connection.to_string(),
+                        crate::ai_share::connection_access(connection),
+                    );
+                }
+            });
+            crate::ai_share::start();
+        }
+
         // Set up recording checker for sidebar context menu
         {
             let notebook = main_window.terminal_notebook.clone();
