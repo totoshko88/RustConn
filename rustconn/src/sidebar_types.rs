@@ -66,6 +66,9 @@ pub struct RowIndicators {
     pub external_session: bool,
     /// Split palette index, or `-1` when the session is not in a split (R6.2).
     pub split_color: i32,
+    /// How a session of this connection is shared with AI assistants: `-1`
+    /// not at all, `0` read-only, `1` with Read and Write.
+    pub ai_shared: i32,
 }
 
 impl Default for RowIndicators {
@@ -76,6 +79,7 @@ impl Default for RowIndicators {
             // Matches the `split-color` property's "not in a split" value; a
             // derived `Default` would give 0, i.e. the first palette colour.
             split_color: -1,
+            ai_shared: -1,
         }
     }
 }

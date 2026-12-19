@@ -1540,6 +1540,21 @@ impl ConnectionSidebar {
         });
     }
 
+    /// Shows how a session of a connection is shared with AI assistants:
+    /// `Some(true)` with Read and Write, `Some(false)` read-only, `None` not
+    /// at all. The row shows the mark the shared tab shows.
+    pub fn set_ai_shared(&self, id: &str, access: Option<bool>) {
+        let value = access.map_or(-1, i32::from);
+        self.row_indicators
+            .borrow_mut()
+            .entry(id.to_string())
+            .or_default()
+            .ai_shared = value;
+        Self::update_items_with_id(self.store.upcast_ref::<gio::ListModel>(), id, &|item| {
+            item.set_ai_shared(value);
+        });
+    }
+
     /// Gets the status of a connection item
     pub fn get_connection_status(&self, id: &str) -> Option<String> {
         self.connection_statuses
@@ -2315,6 +2330,11 @@ mod imp {
         /// shape keeps it distinguishable in grayscale, never color alone.
         #[property(get, set, default = -1)]
         split_color: RefCell<i32>,
+        /// How a session of this connection is shared with AI assistants:
+        /// `-1` not at all, `0` read-only, `1` with Read and Write. Drives the
+        /// same mark the shared tab shows.
+        #[property(get, set, default = -1)]
+        ai_shared: RefCell<i32>,
         /// Connection description/notes (empty string = none); drives the
         /// notes badge in the sidebar row.
         #[property(get, set)]
@@ -2346,6 +2366,7 @@ mod imp {
                 // the `split_color` ParamSpec default so a fresh row never
                 // shows a (blue, index 0) split marker before joining a split.
                 split_color: RefCell::new(-1),
+                ai_shared: RefCell::new(-1),
                 description: RefCell::default(),
                 children: RefCell::default(),
             }

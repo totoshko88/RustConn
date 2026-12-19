@@ -58,6 +58,7 @@ pub(super) fn build_connection_item(
         item.set_is_recording(indicators.recording);
         item.set_external_session(indicators.external_session);
         item.set_split_color(indicators.split_color);
+        item.set_ai_shared(indicators.ai_shared);
     }
     item
 }

@@ -109,6 +109,7 @@ pub mod stale_secrets;
 pub mod startup_gate;
 pub mod sync;
 pub mod template;
+pub mod terminal_share;
 pub mod terminal_themes;
 pub mod testing;
 pub mod tmux_control;

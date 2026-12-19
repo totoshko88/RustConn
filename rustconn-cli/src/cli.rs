@@ -1644,6 +1644,44 @@ pub enum Commands {
         #[arg(long)]
         addr: SocketAddr,
     },
+
+    /// Serve the connections to an AI assistant over MCP on stdin/stdout
+    #[cfg(feature = "mcp")]
+    #[command(
+        about = "Serve the connections to an AI assistant (Model Context Protocol, stdio)",
+        long_about = "Runs a Model Context Protocol server on stdin and stdout, for an AI \
+                      assistant to start as a local MCP server. Its tools only read: list \
+                      connections and groups, show a connection, test reachability and show \
+                      the monitoring settings. Nothing it returns carries a password.\n\n\
+                      Two actions are off unless named here: running a command on SSH \
+                      connections (--allow-run) and opening a connection in the RustConn \
+                      window (--allow-open). The RustConn window asks the user to confirm \
+                      each one first, or the assistant's client when no window runs. With --allow-terminals it may also read the terminal \
+                      tabs the user shares in the RustConn window, one by one, and type into \
+                      those shared with Read and Write."
+    )]
+    Mcp {
+        /// Let run_command run on this connection, or on every SSH connection
+        /// of this group and its sub-groups. Repeat for more.
+        #[arg(long = "allow-run", value_name = "CONNECTION_OR_GROUP")]
+        allow_run: Vec<String>,
+
+        /// Offer open_connection, which opens a connection in the RustConn window
+        #[arg(long)]
+        allow_open: bool,
+
+        /// Offer list_shared_terminals, read_terminal and send_input, for the terminal
+        /// tabs shared in the RustConn window (tab menu → Share with AI Assistant);
+        /// send_input types only into a tab shared with Read and Write
+        #[arg(long)]
+        allow_terminals: bool,
+
+        /// Run commands and open connections without asking the user, in the
+        /// window or through the client: the client's own approval of each tool
+        /// call is then the only check. The window still asks before typing
+        #[arg(long)]
+        no_confirm: bool,
+    },
 }
 
 /// Codec management subcommands.

@@ -28,6 +28,10 @@ pub struct TabMenuState {
     pub is_script_recording: bool,
     /// The session is being shared right now; the menu offers Stop instead of Share.
     pub is_shared: bool,
+    /// How the terminal is shared with AI assistants
+    /// ([`crate::ai_share::access`]); the submenu offers the other permission
+    /// and Stop Sharing once it is.
+    pub ai_access: Option<bool>,
     /// The session is an SSH/SFTP terminal, so a remote file can be edited.
     pub can_edit_remote: bool,
     /// The tab hosts a session. The Welcome tab does not, and the group,
@@ -199,6 +203,51 @@ fn write_terminal_contents(terminal: &Terminal, path: &std::path::Path) -> Resul
     write_result.and(close_result)
 }
 
+/// The **Share with AI Assistant** submenu for `session`, given how it is
+/// shared now ([`crate::ai_share::access`]): **Read Only** and **Read and
+/// Write** while it is not shared; the other permission and **Stop Sharing**
+/// once it is. The main window's and a detached window's tab menus both use it.
+pub(super) fn ai_share_submenu(session: Uuid, access: Option<bool>) -> gio::MenuItem {
+    let target = session.to_string().to_variant();
+    let entry = |label: String, action: &str| {
+        let item = gio::MenuItem::new(Some(&label), None);
+        item.set_action_and_target_value(Some(action), Some(&target));
+        item
+    };
+    let read_only = || entry(i18n("Read Only"), "win.share-with-ai-for");
+    let read_write = || entry(i18n("Read and Write"), "win.share-with-ai-rw-for");
+    // One submenu object, refilled for the right-clicked tab: a fresh one under
+    // the label of an earlier one keeps that one's popover page, and with it
+    // the earlier tab's target, so the choice went to the wrong tab (see
+    // `monitor_submenu`).
+    thread_local! {
+        static AI_SUBMENU: gio::Menu = gio::Menu::new();
+    }
+    let submenu = AI_SUBMENU.with(gio::Menu::clone);
+    submenu.remove_all();
+    let label = match access {
+        None => {
+            submenu.append_item(&read_only());
+            submenu.append_item(&read_write());
+            i18n("Share with AI Assistant")
+        }
+        Some(writable) => {
+            let change = gio::Menu::new();
+            change.append_item(&if writable { read_only() } else { read_write() });
+            submenu.append_section(None, &change);
+            let stop = gio::Menu::new();
+            stop.append_item(&entry(i18n("Stop Sharing"), "win.stop-sharing-with-ai-for"));
+            submenu.append_section(None, &stop);
+            if writable {
+                i18n("Shared with AI Assistant (Read and Write)")
+            } else {
+                i18n("Shared with AI Assistant (Read Only)")
+            }
+        }
+    };
+    gio::MenuItem::new_submenu(Some(&label), &submenu)
+}
+
 impl TerminalNotebook {
     /// Sets up the tab context menu with group management actions.
     ///
@@ -306,6 +355,7 @@ impl TerminalNotebook {
                         ),
                         is_shared: session_id
                             .is_some_and(|sid| shared_for_menu.borrow().contains(&sid)),
+                        ai_access: session_id.and_then(crate::ai_share::access),
                         can_edit_remote: session_id
                             .and_then(|sid| info_ref.get(&sid))
                             .is_some_and(|i| matches!(i.protocol.as_str(), "ssh" | "sftp")),
@@ -1618,6 +1668,7 @@ impl TerminalNotebook {
                 );
                 tools.append_item(&share);
             }
+            tools.append_item(&ai_share_submenu(session, state.ai_access));
             if state.can_edit_remote {
                 let edit = gio::MenuItem::new(Some(&i18n("Edit Remote File…")), None);
                 edit.set_action_and_target_value(

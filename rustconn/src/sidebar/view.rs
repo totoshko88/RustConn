@@ -324,6 +324,15 @@ pub fn setup_list_item(
     ))]);
     content_box.append(&recording_icon);
 
+    // Shared with AI assistants: the mark the shared tab shows — a screen
+    // for read-only, a keyboard for Read and Write — so a connection an AI
+    // can read or type into is visible from the sidebar too.
+    let ai_icon = Image::from_icon_name("screen-shared-symbolic");
+    ai_icon.set_pixel_size(12);
+    ai_icon.set_visible(false);
+    ai_icon.add_css_class("ai-shared-icon");
+    content_box.append(&ai_icon);
+
     // External-viewer emblem (issue #209): shown alongside the green connected
     // status icon while the connection has an active external-viewer session
     // (VNC/RDP/SPICE delegated to a separate viewer process, no notebook tab).
@@ -686,6 +695,13 @@ pub fn bind_list_item(
         {
             recording_icon.set_visible(false);
         }
+        // Groups are never shared with AI assistants (hide a stale icon
+        // left over from a recycled connection row)
+        if let Some(ai_icon) =
+            find_child_by_css_class(&content_box, "ai-shared-icon").and_downcast::<Image>()
+        {
+            ai_icon.set_visible(false);
+        }
         // Groups don't show the external-viewer emblem (hide a stale icon
         // left over from a recycled connection row)
         if let Some(external_icon) =
@@ -991,6 +1007,24 @@ pub fn bind_list_item(
                 .push(handler_id);
         }
 
+        // Shared with AI assistants (driven by the ai-shared property, see
+        // ConnectionSidebar::set_ai_shared).
+        if let Some(ai_icon) =
+            find_child_by_css_class(&content_box, "ai-shared-icon").and_downcast::<Image>()
+        {
+            show_ai_shared(&ai_icon, item.ai_shared());
+            let ai_icon_clone = ai_icon.clone();
+            let handler_id =
+                item.connect_notify_local(Some("ai-shared"), move |item: &ConnectionItem, _| {
+                    show_ai_shared(&ai_icon_clone, item.ai_shared());
+                });
+            handlers
+                .borrow_mut()
+                .entry(list_item.clone())
+                .or_default()
+                .push(handler_id);
+        }
+
         // External-viewer emblem: window icon shown alongside the connected
         // status icon while the connection has an active external-viewer
         // session (driven by the external-session property, see
@@ -1059,6 +1093,29 @@ pub fn unbind_list_item(
             item.disconnect(handler_id);
         }
     }
+}
+
+/// Shows the AI sharing mark of a row: `-1` hidden, `0` read-only, `1` Read
+/// and Write, with the tab mark's icons and words.
+fn show_ai_shared(icon: &Image, shared: i32) {
+    let (name, text) = match shared {
+        0 => (
+            "screen-shared-symbolic",
+            i18n("Shared with AI assistants, read-only"),
+        ),
+        1 => (
+            "input-keyboard-symbolic",
+            i18n("Shared with AI assistants, who can type in it"),
+        ),
+        _ => {
+            icon.set_visible(false);
+            return;
+        }
+    };
+    icon.set_icon_name(Some(name));
+    icon.set_tooltip_text(Some(&text));
+    icon.update_property(&[gtk4::accessible::Property::Label(&text)]);
+    icon.set_visible(true);
 }
 
 #[cfg(test)]

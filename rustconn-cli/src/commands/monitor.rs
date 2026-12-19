@@ -226,6 +226,20 @@ fn metrics_view(conn: &Connection, global: &MonitoringSettings) -> MetricsView {
     }
 }
 
+/// One connection's monitoring configuration in the shape `monitor metrics
+/// --format json` prints, as the MCP `monitoring_settings` tool returns it.
+pub(super) fn metrics_json(conn: &Connection, global: &MonitoringSettings) -> serde_json::Value {
+    let view = metrics_view(conn, global);
+    serde_json::json!({
+        "connection": conn.name,
+        "monitoring_enabled": view.enabled,
+        "interval_secs": view.interval,
+        "config_source": view.config_source(),
+        "override": override_name(view.choice),
+        "effective_interval_secs": view.effective_interval,
+    })
+}
+
 /// Show the effective monitoring configuration for a connection (no live metrics)
 fn cmd_monitor_metrics(
     config_path: Option<&Path>,
@@ -254,14 +268,7 @@ fn cmd_monitor_metrics(
 
     match format {
         OutputFormat::Json => {
-            let output = serde_json::json!({
-                "connection": conn.name,
-                "monitoring_enabled": enabled,
-                "interval_secs": interval,
-                "config_source": config_source,
-                "override": override_name(choice),
-                "effective_interval_secs": effective_interval,
-            });
+            let output = metrics_json(conn, global);
             let json = serde_json::to_string_pretty(&output)
                 .map_err(|e| CliError::Config(format!("JSON serialization failed: {e}")))?;
             println!("{json}");

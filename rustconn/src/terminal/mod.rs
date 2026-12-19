@@ -1044,6 +1044,8 @@ impl TerminalNotebook {
                 // Clean up session data
                 sessions.borrow_mut().remove(&session_id);
                 terminals.borrow_mut().remove(&session_id);
+                // A closed terminal is no longer offered to AI assistants.
+                crate::ai_share::unshare(session_id);
                 // Dropping the automation session cancels its poll source and
                 // scrubs any resolved credential responses still in the engine.
                 automation_sessions_close.borrow_mut().remove(&session_id);
@@ -1274,6 +1276,8 @@ impl TerminalNotebook {
 impl TerminalNotebook {
     /// Closes a terminal tab by session ID
     pub fn close_tab(&self, session_id: Uuid) {
+        // A closed terminal is no longer offered to AI assistants.
+        crate::ai_share::unshare(session_id);
         self.reconnect_shown.borrow_mut().remove(&session_id);
         self.cloud_login_offers.borrow_mut().remove(&session_id);
         self.disconnected_sessions.borrow_mut().remove(&session_id);

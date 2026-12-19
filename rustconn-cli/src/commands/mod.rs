@@ -19,6 +19,8 @@ mod group;
 mod history;
 mod list;
 mod manpage;
+#[cfg(feature = "mcp")]
+mod mcp;
 mod monitor;
 mod move_cmd;
 mod pin;
@@ -801,5 +803,20 @@ pub fn dispatch(
         Commands::Monitor(subcmd) => monitor::cmd_monitor(config_path, subcmd),
         Commands::Codec(subcmd) => codec::cmd_codec(subcmd),
         Commands::TftpBind { socket, addr } => tftp_bind::cmd_tftp_bind(&socket, addr),
+        #[cfg(feature = "mcp")]
+        Commands::Mcp {
+            allow_run,
+            allow_open,
+            allow_terminals,
+            no_confirm,
+        } => mcp::cmd_mcp(
+            config_path,
+            mcp::McpOptions {
+                allow_run,
+                allow_open,
+                allow_terminals,
+                no_confirm,
+            },
+        ),
     }
 }

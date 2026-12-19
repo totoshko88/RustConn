@@ -34,11 +34,38 @@ pub(super) fn cmd_list(
         .load_groups()
         .map_err(|e| CliError::Config(format!("Failed to load groups: {e}")))?;
 
+    let filtered = filter_connections(&connections, &groups, protocol, group, recursive, tag)?;
+
+    match format {
+        OutputFormat::Table => print_table(&filtered),
+        OutputFormat::Json => print_json(&filtered)?,
+        OutputFormat::Csv => print_csv(&filtered),
+    }
+
+    Ok(())
+}
+
+/// The connections `list` shows: those of `protocol`, of the group named
+/// `group` (with `recursive` its sub-groups too) and carrying `tag`, each
+/// filter left out when it is `None`. The MCP `list_connections` tool selects
+/// the same way.
+///
+/// # Errors
+///
+/// Returns [`CliError::Group`] when no group is called `group`.
+pub(super) fn filter_connections<'a>(
+    connections: &'a [Connection],
+    groups: &[ConnectionGroup],
+    protocol: Option<&str>,
+    group: Option<&str>,
+    recursive: bool,
+    tag: Option<&str>,
+) -> Result<Vec<&'a Connection>, CliError> {
     // The groups the filter selects, if a group filter is specified
     let group_ids: Option<Vec<uuid::Uuid>> = group
         .map(|group_filter| {
-            find_group_id(&groups, group_filter)
-                .map(|id| selected_group_ids(id, &groups, recursive))
+            find_group_id(groups, group_filter)
+                .map(|id| selected_group_ids(id, groups, recursive))
                 .ok_or_else(|| CliError::Group(format!("Group not found: {group_filter}")))
         })
         .transpose()?;
@@ -72,14 +99,7 @@ pub(super) fn cmd_list(
             true
         })
         .collect();
-
-    match format {
-        OutputFormat::Table => print_table(&filtered),
-        OutputFormat::Json => print_json(&filtered)?,
-        OutputFormat::Csv => print_csv(&filtered),
-    }
-
-    Ok(())
+    Ok(filtered)
 }
 
 /// The group `--group NAME` selects: the first whose name matches
