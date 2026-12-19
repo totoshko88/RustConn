@@ -10,9 +10,11 @@ scripts/ponytail-ledger.sh
 ```
 
 The script does the collection: it finds every `// ponytail:` marker across the
-workspace crates, reassembles markers that wrap onto following comment lines,
-groups by crate, and flags the ones that appear to state a ceiling without an
-upgrade path. It never edits code.
+workspace crates and every `# ponytail:` in `scripts/*.sh`, reads upstream's
+`shortcut:` spelling as the same marker (new code writes `ponytail:`), ignores
+the word outside a comment, reassembles markers that wrap onto following
+comment lines, groups by crate, and flags the ones that appear to state a
+ceiling without an upgrade path. It never edits code.
 
 Your job is the part it cannot do:
 

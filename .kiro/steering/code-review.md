@@ -70,9 +70,12 @@ Classify each surviving item:
 - **non-blocking** — a concrete improvement that does not justify rejection
 - **question** — missing context, needs the developer
 
-A `// ponytail:` marker that names its ceiling is a decision, not a finding,
-unless the code now runs beyond that ceiling (e.g. a "fine for <20" scan that is
-now called per host in a loop).
+A `// ponytail:` (or upstream `// shortcut:`) marker that names its ceiling is a
+decision, not a finding, unless the code now runs beyond that ceiling (e.g. a
+"fine for <20" scan that is now called per host in a loop).
+
+At every limit the diff touches, try the values just below and just above it and
+check each result against the rule the code itself follows.
 
 ## 4. Report
 
