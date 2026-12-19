@@ -21,6 +21,7 @@ pub struct ProtocolPage {
     pub page: adw::NavigationPage,
     on_protocol_selected: Rc<RefCell<Option<Box<dyn Fn(ProtocolType, bool)>>>>,
     on_advanced: Rc<RefCell<Option<Box<dyn Fn()>>>>,
+    on_proxmox: Rc<RefCell<Option<Box<dyn Fn()>>>>,
 }
 
 /// Protocol button definition
@@ -32,6 +33,9 @@ struct ProtocolDef {
     /// `true` for the "Custom Command" card, which shares `ProtocolType::ZeroTrust`
     /// with the "Zero Trust" card but opens the wizard in custom-command mode.
     is_custom_command: bool,
+    /// `true` for the "Proxmox VE" card, which opens the Proxmox folder page
+    /// instead of a connection; its `protocol` is not used.
+    is_proxmox: bool,
 }
 
 impl ProtocolPage {
@@ -44,6 +48,7 @@ impl ProtocolPage {
         let on_protocol_selected: Rc<RefCell<Option<Box<dyn Fn(ProtocolType, bool)>>>> =
             Rc::new(RefCell::new(None));
         let on_advanced: Rc<RefCell<Option<Box<dyn Fn()>>>> = Rc::new(RefCell::new(None));
+        let on_proxmox: Rc<RefCell<Option<Box<dyn Fn()>>>> = Rc::new(RefCell::new(None));
 
         let content = GtkBox::new(Orientation::Vertical, 12);
         content.set_margin_top(12);
@@ -70,6 +75,7 @@ impl ProtocolPage {
                     subtitle: "Secure remote shell",
                     icon: "utilities-terminal-symbolic",
                     is_custom_command: false,
+                    is_proxmox: false,
                 },
                 ProtocolDef {
                     protocol: ProtocolType::Sftp,
@@ -77,6 +83,7 @@ impl ProtocolPage {
                     subtitle: "File transfer",
                     icon: "folder-remote-symbolic",
                     is_custom_command: false,
+                    is_proxmox: false,
                 },
                 ProtocolDef {
                     protocol: ProtocolType::Mosh,
@@ -84,6 +91,7 @@ impl ProtocolPage {
                     subtitle: "Mobile shell",
                     icon: "network-cellular-signal-excellent-symbolic",
                     is_custom_command: false,
+                    is_proxmox: false,
                 },
             ],
         );
@@ -97,6 +105,7 @@ impl ProtocolPage {
                     subtitle: "Windows desktop",
                     icon: "computer-symbolic",
                     is_custom_command: false,
+                    is_proxmox: false,
                 },
                 ProtocolDef {
                     protocol: ProtocolType::Vnc,
@@ -104,6 +113,7 @@ impl ProtocolPage {
                     subtitle: "Screen sharing",
                     icon: "preferences-desktop-remote-desktop-symbolic",
                     is_custom_command: false,
+                    is_proxmox: false,
                 },
                 ProtocolDef {
                     protocol: ProtocolType::Spice,
@@ -111,6 +121,7 @@ impl ProtocolPage {
                     subtitle: "VM display",
                     icon: "video-display-symbolic",
                     is_custom_command: false,
+                    is_proxmox: false,
                 },
             ],
         );
@@ -124,6 +135,7 @@ impl ProtocolPage {
                     subtitle: "Unencrypted",
                     icon: "network-wired-symbolic",
                     is_custom_command: false,
+                    is_proxmox: false,
                 },
                 ProtocolDef {
                     protocol: ProtocolType::WinRm,
@@ -131,6 +143,7 @@ impl ProtocolPage {
                     subtitle: "Windows PowerShell",
                     icon: "utilities-terminal-symbolic",
                     is_custom_command: false,
+                    is_proxmox: false,
                 },
                 ProtocolDef {
                     protocol: ProtocolType::Serial,
@@ -138,6 +151,7 @@ impl ProtocolPage {
                     subtitle: "Console port",
                     icon: "media-removable-symbolic",
                     is_custom_command: false,
+                    is_proxmox: false,
                 },
                 ProtocolDef {
                     protocol: ProtocolType::ZeroTrust,
@@ -145,6 +159,7 @@ impl ProtocolPage {
                     subtitle: "Run any CLI tool",
                     icon: "system-run-symbolic",
                     is_custom_command: true,
+                    is_proxmox: false,
                 },
             ],
         );
@@ -158,6 +173,7 @@ impl ProtocolPage {
                     subtitle: "Pod shell",
                     icon: "application-x-executable-symbolic",
                     is_custom_command: false,
+                    is_proxmox: false,
                 },
                 ProtocolDef {
                     protocol: ProtocolType::ZeroTrust,
@@ -165,6 +181,7 @@ impl ProtocolPage {
                     subtitle: "Cloud access",
                     icon: "channel-secure-symbolic",
                     is_custom_command: false,
+                    is_proxmox: false,
                 },
                 ProtocolDef {
                     protocol: ProtocolType::Web,
@@ -172,6 +189,15 @@ impl ProtocolPage {
                     subtitle: "Browser URL",
                     icon: "web-browser-symbolic",
                     is_custom_command: false,
+                    is_proxmox: false,
+                },
+                ProtocolDef {
+                    protocol: ProtocolType::Ssh,
+                    label: "Proxmox VE",
+                    subtitle: "VMs and containers",
+                    icon: "rustconn-proxmox-symbolic",
+                    is_custom_command: false,
+                    is_proxmox: true,
                 },
             ],
         );
@@ -207,7 +233,8 @@ impl ProtocolPage {
             column.append(&header);
 
             for proto_def in protocols {
-                let btn = Self::create_protocol_button(proto_def, &on_protocol_selected);
+                let btn =
+                    Self::create_protocol_button(proto_def, &on_protocol_selected, &on_proxmox);
                 column.append(&btn);
             }
 
@@ -260,6 +287,7 @@ impl ProtocolPage {
             page,
             on_protocol_selected,
             on_advanced,
+            on_proxmox,
         }
     }
 
@@ -267,6 +295,11 @@ impl ProtocolPage {
     /// The bool parameter indicates "custom command mode" (true for Custom Command shortcut)
     pub fn connect_protocol_selected<F: Fn(ProtocolType, bool) + 'static>(&self, f: F) {
         *self.on_protocol_selected.borrow_mut() = Some(Box::new(f));
+    }
+
+    /// Connect callback for the Proxmox VE card
+    pub fn connect_proxmox<F: Fn() + 'static>(&self, f: F) {
+        *self.on_proxmox.borrow_mut() = Some(Box::new(f));
     }
 
     /// Connect callback for Advanced button
@@ -278,6 +311,7 @@ impl ProtocolPage {
     fn create_protocol_button(
         proto_def: &ProtocolDef,
         on_selected: &Rc<RefCell<Option<Box<dyn Fn(ProtocolType, bool)>>>>,
+        on_proxmox: &Rc<RefCell<Option<Box<dyn Fn()>>>>,
     ) -> Button {
         let btn = Button::builder()
             .css_classes(["flat", "protocol-button"])
@@ -288,7 +322,17 @@ impl ProtocolPage {
         btn_content.set_valign(gtk4::Align::Start);
         btn_content.set_halign(gtk4::Align::Center);
 
-        let icon = Image::from_icon_name(proto_def.icon);
+        // RustConn's own icons (the Proxmox mark) come from a compiled
+        // resource; a build without it shows the generic computer instead.
+        // Not a fallback list: GTK searches every theme for every name before
+        // the app's resource, so the theme's computer icon would always win.
+        let has_icon = gtk4::gdk::Display::default()
+            .is_some_and(|display| gtk4::IconTheme::for_display(&display).has_icon(proto_def.icon));
+        let icon = Image::from_icon_name(if has_icon {
+            proto_def.icon
+        } else {
+            "computer-symbolic"
+        });
         icon.set_pixel_size(32);
         btn_content.append(&icon);
 
@@ -319,8 +363,14 @@ impl ProtocolPage {
         btn.update_property(&[gtk4::accessible::Property::Label(&tooltip)]);
 
         let on_selected_clone = on_selected.clone();
+        let on_proxmox_clone = on_proxmox.clone();
+        let is_proxmox = proto_def.is_proxmox;
         btn.connect_clicked(move |_| {
-            if let Some(ref cb) = *on_selected_clone.borrow() {
+            if is_proxmox {
+                if let Some(ref cb) = *on_proxmox_clone.borrow() {
+                    cb();
+                }
+            } else if let Some(ref cb) = *on_selected_clone.borrow() {
                 cb(protocol, is_custom_cmd);
             }
         });

@@ -513,7 +513,10 @@ const CREDENTIAL_LOOKUP_TIMEOUT: Duration = Duration::from_secs(30);
 /// group's, the order the GUI reads and saves in. An inherited password is the
 /// group's own credential, so it lives in the group's database even when the
 /// connection names a file of its own. `None` means the global database.
-fn database_override(connection: &Connection, groups: &[ConnectionGroup]) -> Option<PathBuf> {
+pub(crate) fn database_override(
+    connection: &Connection,
+    groups: &[ConnectionGroup],
+) -> Option<PathBuf> {
     match connection.password_source {
         PasswordSource::Inherit => {
             rustconn_core::secret::resolve_group_kdbx_path_override(connection.group_id, groups)
@@ -524,7 +527,10 @@ fn database_override(connection: &Connection, groups: &[ConnectionGroup]) -> Opt
 
 /// The secret settings with `database` as the KeePass file, as the GUI opens
 /// a per-connection database: same password, key file and backend, other file.
-fn secrets_for_database(secrets: &SecretSettings, database: Option<&Path>) -> SecretSettings {
+pub(crate) fn secrets_for_database(
+    secrets: &SecretSettings,
+    database: Option<&Path>,
+) -> SecretSettings {
     let mut secrets = secrets.clone();
     if let Some(database) = database {
         secrets.kdbx_path = Some(database.to_path_buf());

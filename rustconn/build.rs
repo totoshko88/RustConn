@@ -95,7 +95,9 @@ const FONTAWESOME_PREFIX: &str = "/io/github/totoshko88/RustConn/fontawesome";
 
 /// Compiles `assets/fontawesome/<style>/<name>.svg` into one GResource, each
 /// icon as `scalable/actions/fa-<style>-<name>-symbolic.svg`, and exports its
-/// path as `RUSTCONN_FONTAWESOME_GRESOURCE`.
+/// path as `RUSTCONN_FONTAWESOME_GRESOURCE`. RustConn's own symbolic icons,
+/// `assets/icons/symbolic/<name>-symbolic.svg`, go in the same resource as
+/// `scalable/actions/<name>-symbolic.svg`.
 ///
 /// Without `glib-compile-resources` (it ships with GLib's development files,
 /// which building GTK needs anyway) the file is left empty: the app then
@@ -106,8 +108,10 @@ const FONTAWESOME_PREFIX: &str = "/io/github/totoshko88/RustConn/fontawesome";
 )]
 fn compile_fontawesome(out_dir: &Path) {
     let source = Path::new("assets/fontawesome");
+    let own_icons = Path::new("assets/icons/symbolic");
     let target = out_dir.join("fontawesome.gresource");
     println!("cargo:rerun-if-changed=assets/fontawesome");
+    println!("cargo:rerun-if-changed=assets/icons/symbolic");
     println!("cargo:rerun-if-env-changed=RUSTCONN_REQUIRE_FONTAWESOME");
     println!(
         "cargo:rustc-env=RUSTCONN_FONTAWESOME_GRESOURCE={}",
@@ -134,6 +138,19 @@ fn compile_fontawesome(out_dir: &Path) {
             ));
         }
     }
+    if let Ok(entries) = std::fs::read_dir(own_icons) {
+        let mut names: Vec<String> = entries
+            .flatten()
+            .filter_map(|entry| entry.file_name().into_string().ok())
+            .filter(|file| file.ends_with("-symbolic.svg"))
+            .collect();
+        names.sort();
+        for name in names {
+            files.push(format!(
+                "    <file alias=\"scalable/actions/{name}\" compressed=\"true\">{name}</file>"
+            ));
+        }
+    }
     let xml = format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<gresources>\n  \
          <gresource prefix=\"{FONTAWESOME_PREFIX}\">\n{}\n  </gresource>\n</gresources>\n",
@@ -145,6 +162,7 @@ fn compile_fontawesome(out_dir: &Path) {
     let built = !files.is_empty()
         && Command::new("glib-compile-resources")
             .arg(format!("--sourcedir={}", source.display()))
+            .arg(format!("--sourcedir={}", own_icons.display()))
             .arg(format!("--target={}", target.display()))
             .arg(&xml_path)
             .status()
