@@ -31,43 +31,73 @@ unattended.
 | floor | `qwen3-coder-next` | 0.05x | fixed command sequences, machine-verified output |
 | | `minimax-m2.1` | 0.15x | |
 | | `deepseek-3.2` / `minimax-m2.5` | 0.25x | |
-| tool-driven | `claude-haiku-4.5` | 0.4x | MCP/graph navigation, deterministic backends |
+| tool-driven | `claude-haiku-5.5` | 0.06x up to 100K tokens, 0.3x above | MCP/graph navigation, deterministic backends, mechanical merges |
+| | `claude-haiku-4.5` | 0.4x | the previous Haiku; nothing pins it now |
 | | `glm-5` | 0.5x | |
 | default | `auto` | 1.0x | router; picks per request |
 | judgement | `claude-sonnet-5.5` | 1.3x | findings a human reads and acts on |
 | unattended judgement | `claude-opus-5.5` | 2.0x | a wrong "no issues" ships |
 
-Checked 2026-10-23 against the [Kiro models changelog](https://kiro.dev/changelog/models/).
+Checked 2026-12-19 against [kiro.dev/docs/models](https://kiro.dev/docs/models/) and
+`kiro-cli chat --list-models` (kiro-cli 3.12.1), which lists every ID in this table.
 Sonnet 5.5 and Sonnet 5 both cost 1.3x, as Sonnet 4.6 did, and 5.5 is the newer of the two.
 Opus 5.5 is 2.0x, *cheaper* than Opus 5 and Opus 4.5 (2.2x).
-Sonnet 4 reached end of life on 2026-10-14. Haiku 4.5 is still the latest Haiku.
+Haiku 5.5 has been generally available since 2026-11-04. It costs 0.06x for a request
+up to 100K tokens and 0.3x above that, so it is cheaper than Haiku 4.5 (0.4x) at any size.
+Sonnet 4 reached end of life on 2026-10-14.
 Moving to a newer Claude model at the same price, or cheaper, is free.
 Moving to a pricier one is a policy change for this table.
 
-Refresh the list — it changes, and it differs per client:
+Refresh the list — it changes, and it can differ per client and per account:
 
 ```bash
 kiro-cli chat --list-models --format json
 ```
 
-The IDE offers models the CLI does not, so prefer IDs present in both. `model` is
-a single string: a profile cannot list fallback models. The
-[configuration reference](https://kiro.dev/docs/custom-agents/configuration-reference/#model-field)
-(read 2026-10-23) says that if the pinned model is unavailable, the first prompt
+Prefer IDs that both the IDE and the CLI offer. `model` is a single string: a
+profile cannot list fallback models.
+
+### When a pinned model is unavailable
+
+The [configuration reference](https://kiro.dev/docs/custom-agents/configuration-reference/#model-field)
+(read 2026-12-19) says that if the pinned model is unavailable, the first prompt
 can fail rather than fall back. Kiro then restores the model that was active
 before the pin, and a retry runs on that one. An unavailable or misspelled ID
-therefore costs a failed first prompt and then a run on the wrong tier. The
-older behaviour, a silent fallback to `auto`, is not documented any more.
+therefore costs a failed first prompt and then a run on the wrong tier.
 
-On 2026-10-23 the installed `kiro-cli` still listed only the 4.x Claude IDs
-(`claude-sonnet-4.6`, `claude-opus-4.5`), while the IDE was already running
-`claude-opus-5.5`. Update and restart the CLI before relying on these profiles
-from a CLI session.
+[kiro.dev/docs/models](https://kiro.dev/docs/models/) (read 2026-12-19) adds an
+account-level **fallback model**. Some models carry a vendor-recommended fallback,
+which Kiro uses for refusals only. A fallback the user sets replaces it and also
+covers an unavailable model, for that one turn; the next turn goes back to the
+selected model. A model that is unavailable and has no fallback set ends the turn
+with an error. The setting is made once per account, at
+app.kiro.dev/settings/model or with `/model fallback` in kiro-cli, and applies in
+every client. API-key sessions cannot set one; on CLI V3 3.10.3 or later they use
+the fallbacks the key owner set.
+
+The 2026-10-28 outage took that error path: Sonnet 5.5 was unavailable, no
+fallback was set, `rust-implementer` and `config-mapping-reviewer` failed to
+start and took workflow steps down with them (commit `3775a1e0`), and the pins
+moved to Opus 5.5 at 2.0x until 2026-12-19. The fallback is the maintainer's
+setting, outside the repo. Pick one at the same tier or cheaper for each pinned
+model: `claude-sonnet-5` for `claude-sonnet-5.5` (1.3x), `claude-haiku-4.5` for
+`claude-haiku-5.5`, and `claude-haiku-5.5` for `qwen3-coder-next`. The exception
+is `claude-opus-5.5`: its fallback is `claude-opus-5` at 2.2x, because a cheaper
+model would put the unattended reviewers below their tier for that turn.
+**Unverified:** whether the account fallback applies to a profile's `model:` and
+to a workflow step's `modelId`, or only to the model picked in chat; the docs
+describe the chat case.
 
 ### Workflow steps do not read the profile's `model:`
 
-A workflow step runs on its own `modelId`. If the step does not set one, it inherits
-the session model. The profile's `model:` line is not consulted.
+A workflow step runs on its own `modelId`. If the step does not set one, it takes
+the workflow-level `modelId`, then the parent session's model
+([workflow authoring](https://kiro.dev/docs/workflows/authoring/), read 2026-12-19).
+The profile's `model:` line is not consulted, as far as the docs say. **Contradicted,
+not settled:** on 2026-10-28 a retired `model:` pin stopped `config-mapping-reviewer`
+and `rust-implementer` from starting *and took workflow steps down with them*
+(commit `3775a1e0`), so something in a step does read the profile. Treat the claim
+as open until the `usage_summary` credit probe below has been run once on a step.
 
 Observed 2026-10-23: the workflow-creator generated a run in which every step ran
 on `claude-opus-5.5` (2.0x). That included the `rust-quality-check` gate (pinned
@@ -75,32 +105,62 @@ to 0.05x here) and the reviewers pinned to 1.3x, which put the gate at 40x its t
 
 So, when briefing a workflow, either pin `modelId` per step to the tier in the
 table below, or say so in the `workflowPrompt`. `rustconn-review.workflow.json`
-already pins every step.
+pins every step since 2026-12-19; until then `review-lean` and `normalise` took
+the session model. Its steps follow the profiles' tiers: `review-security`,
+`review-uk`, `review-unsafe` and `skeptical` on `claude-opus-5.5`, `review-config`
+and `review-lean` on `claude-sonnet-5.5`, `setup` and `normalise` on
+`claude-haiku-5.5`.
+
+Workspace `PreToolUse` hooks do fire inside IDE workflow steps: in workflow
+`wf_c798f11b89092bd2` (IDE 1.7.54, 2026-12-19) `bash-serialization-guard` blocked a
+`sleep 5` in a step session, so the recipe's hook probe was removed.
 
 ### Current assignment
 
 | Agent | Model | Why this tier |
 |-------|-------|---------------|
 | `rust-quality-check` | `qwen3-coder-next` | clippy is the arbiter |
-| `kirograph` | `claude-haiku-4.5` | graph answers are deterministic, but tool selection must not be |
+| `kirograph` | `claude-haiku-5.5` | graph answers are deterministic, but tool selection must not be |
 | `rust-implementer` | `claude-sonnet-5.5` | clippy, tests, two write guards and the caller's diff read are the arbiters; not the floor, because i18n/`SecretString` slips are silent |
-| `security-reviewer` | `claude-sonnet-5.5` | six mechanical checks, zero arbiters — a missed `SecretString` ships |
-| `uk-translation-reviewer` | `claude-sonnet-5.5` | Ukrainian morphology; only a reader can catch a wrong genitive |
-| `config-mapping-reviewer` | `claude-sonnet-5.5` | a stored-but-unread field compiles and passes clippy; only a reader finds it |
+| `security-reviewer` | `claude-opus-5.5` | six mechanical checks, zero arbiters — a missed `SecretString` ships, and nothing re-checks a "no issues" |
+| `uk-translation-reviewer` | `claude-opus-5.5` | Ukrainian morphology; only a reader can catch a wrong genitive, and nothing re-checks the verdict |
+| `config-mapping-reviewer` | `claude-sonnet-5.5` | a stored-but-unread field compiles and passes clippy; only a reader finds it, but a miss ships as a visibly dead switch, not a silent leak |
 | `unsafe-reviewer` | `claude-opus-5.5` | UB is not a re-run; fires only when a `-sys` crate changes |
+
+`scripts/check-ai-docs.sh` fails when a profile's `model:` differs from this
+table, so keep one row per profile and the ID in backticks in the second column.
+
+History of this table, so the next change starts from the reasons. On 2026-10-28
+`rust-implementer`, `config-mapping-reviewer`, `uk-translation-reviewer` and three
+workflow steps moved from Sonnet 5.5 to Opus 5.5 because Sonnet 5.5 failed to
+start agents (commits `3775a1e0`, `78781235`, `3604bca4`); `security-reviewer`
+had been on Opus 5.5 since 2026-10-23 (`1a184082`). This table kept saying
+Sonnet 5.5 for all four. On 2026-12-19 Sonnet 5.5 was Active again and the
+maintainer split them: the two with arbiters or a visible failure went back to
+Sonnet 5.5; `security-reviewer` and `uk-translation-reviewer` stay on Opus 5.5
+by the rule at the top of this file, because nothing re-checks their output.
+`kirograph` moved from Haiku 4.5 to Haiku 5.5 the same day, after one probe: the
+`kirograph` agent ran the same `kirograph_context` + `kirograph_callers` task on
+`resolve_globals_with_ask` on both models. Both called the same three graph tools
+with valid arguments and no failed call, and both returned the same definition
+(`protocols.rs:101`) and the same 12 callers. Both left out the 11 local-variable
+rows the graph lists among the callers; Haiku 5.5 also said why. Credits for the
+turn: 0.067 on Haiku 5.5 against 0.201 on Haiku 4.5. One run per model is a small
+sample; if tool selection degrades, Haiku 4.5 is the way back.
 
 Built-in agents (`general-task-execution`, `context-gatherer`) have no profile
 file, so they cannot carry `model:` and `agent-model-guard` cannot see them —
 they run on the session model. That is why the table has local stand-ins.
 
-**Unverified at the time of writing (2026-10-05):** whether the IDE honours a
-profile's `model:` when a profile is invoked as a sub-agent. Session logs record
-no model for any `sub_agent_start`, and
-[kirodotdev/Kiro#6637](https://github.com/kirodotdev/Kiro/issues/6637) reports
-it does not. Probe: give `rust-quality-check` and `general-task-execution` the
-same trivial task and compare the turns' `usage_summary` credits. If the field is
-ignored, the profiles still pay off through their delegation rules below, not
-through their tier.
+**A sub-agent's `model:` is read.** Written 2026-10-05 as unverified (session logs
+record no model for any `sub_agent_start`, and
+[kirodotdev/Kiro#6637](https://github.com/kirodotdev/Kiro/issues/6637) reports the
+field is ignored). The 2026-10-28 outage settled the "is it read" half: a retired
+pin made `config-mapping-reviewer` and `rust-implementer` fail to start, which a
+pin nobody reads cannot do (commit `3775a1e0`). Whether the turn is then *billed*
+at the pinned tier is still unmeasured. Probe: give `rust-quality-check` and
+`general-task-execution` the same trivial task and compare the turns'
+`usage_summary` credits.
 
 ## Delegation
 

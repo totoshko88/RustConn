@@ -9,7 +9,9 @@ tools: ["read", "grep"]
 # Deliberately NOT a cheap tier, even though the six checks look mechanical.
 # Nothing re-checks this agent's "✅ No security issues found" — a missed
 # SecretString or a password in argv ships. The rule is that the tier follows
-# whether an arbiter exists, not whether the task looks simple.
+# whether an arbiter exists, not whether the task looks simple. So it stays on
+# Opus 5.5 (2.0x), the "unattended judgement" tier (maintainer decision,
+# 2026-12-19); Sonnet 5.5 would fit only if something re-checked a "no issues".
 model: claude-opus-5.5
 ---
 

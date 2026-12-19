@@ -441,6 +441,39 @@ else
         report FAIL "$g: no sync without setsid" "no 'done rc=0' line in $(cat "$repo/.kirograph/hook.log" 2>/dev/null || echo 'an absent log')"
     fi
 fi
+# ── check-ai-docs: model pins against the policy table ──────────────────────
+# Not a hook, but verify.sh runs this suite, and the table parser is the part of
+# check-ai-docs.sh most likely to break on a legitimate edit. Run a copy of the
+# script against a copy of the docs it reads, then break one pin and one table.
+aid="$work/ai-docs"
+mkdir -p "$aid/scripts" "$aid/docs" "$aid/.kiro/hooks"
+cp scripts/check-ai-docs.sh "$aid/scripts/"
+cp docs/AI_DEVELOPMENT.md "$aid/docs/"
+cp -R .kiro/steering .kiro/agents "$aid/.kiro/"
+cp .kiro/hooks/*.json "$aid/.kiro/hooks/"
+aid_run() { HOME="$work" "$aid/scripts/check-ai-docs.sh" >/dev/null 2>&1; }
+if aid_run; then
+    report ok 'check-ai-docs: passes on the real profiles and table'
+else
+    report FAIL 'check-ai-docs: fails on the real profiles and table' 'expected exit 0'
+fi
+aid_profile="$aid/.kiro/agents/rust-quality-check.md"
+cp "$aid_profile" "$work/aid-profile.bak"
+sed 's/^model: .*/model: claude-opus-5.5/' "$work/aid-profile.bak" >"$aid_profile"
+if aid_run; then
+    report FAIL 'check-ai-docs: accepts a pin that differs from the table' 'expected exit 1'
+else
+    report ok 'check-ai-docs: rejects a pin that differs from the table'
+fi
+cp "$work/aid-profile.bak" "$aid_profile"
+sed 's/^### Current assignment/### Current models/' .kiro/steering/cost-discipline.md \
+    >"$aid/.kiro/steering/cost-discipline.md"
+if aid_run; then
+    report FAIL 'check-ai-docs: accepts a missing assignment table' 'expected exit 1'
+else
+    report ok 'check-ai-docs: rejects a missing assignment table'
+fi
+
 # ── hook file shape ──────────────────────────────────────────────────────────
 # `timeout` belongs on the hook entry, beside `action` (kiro.dev/docs/hooks.md).
 # Inside `action` it is ignored and the 60 s default applies instead.

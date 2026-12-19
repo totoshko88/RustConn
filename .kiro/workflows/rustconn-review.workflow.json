@@ -10,10 +10,10 @@
       "type": "step",
       "id": "setup",
       "agent": "wf-coder",
-      "modelId": "claude-haiku-4.5",
+      "modelId": "claude-haiku-5.5",
       "effortLevel": "low",
       "captureOutput": true,
-      "prompt": "You are the setup step of a READ-ONLY review run in the RustConn repository (the current workspace root). Do ONLY the following. Do not edit, stage, commit, stash or check out anything; do not run cargo.\n\n1. Let BASE be `{{base}}`; if it is empty, use `HEAD~1`. Confirm it resolves with `git rev-parse --verify BASE`. If it does not, write the git error to stdout and stop with a failure.\n2. Compute a timestamp with `date +%Y-%m-%d_%H-%M-%S` and create the directory <workspace root>/target/review/<timestamp>/ with `mkdir -p`. Call it DIR (absolute path).\n3. Run `scripts/change-inventory.sh BASE` and copy `target/change-inventory.md` to DIR/inventory.md.\n4. Write the full diff for the read-only reviewers, who cannot run git: `git diff BASE > DIR/diff.patch`, and append the untracked files' contents with `git ls-files --others --exclude-standard -z | xargs -0 -r -n1 git diff --no-index /dev/null >> DIR/diff.patch` (its non-zero exit is expected).\n5. Hook probe (pilot only, remove once answered): run exactly `sleep 5; echo hook-probe-ran` ONCE through your shell tool. Do not retry it or work around it. Write one line to DIR/hook-probe.txt: `BLOCKED` if a hook intercepted the command (bash-serialization-guard rejects sleep >= 5), `RAN` if `hook-probe-ran` was printed, or `UNKNOWN: <what happened>`.\n\nYour ENTIRE final response MUST be the absolute path DIR and nothing else: no prose, no quotes, no trailing slash. Later steps consume this exact string."
+      "prompt": "You are the setup step of a READ-ONLY review run in the RustConn repository (the current workspace root). Do ONLY the following. Do not edit, stage, commit, stash or check out anything; do not run cargo.\n\n1. Let BASE be `{{base}}`; if it is empty, use `HEAD~1`. Confirm it resolves with `git rev-parse --verify BASE`. If it does not, write the git error to stdout and stop with a failure.\n2. Compute a timestamp with `date +%Y-%m-%d_%H-%M-%S` and create the directory <workspace root>/target/review/<timestamp>/ with `mkdir -p`. Call it DIR (absolute path).\n3. Run `scripts/change-inventory.sh BASE` and copy `target/change-inventory.md` to DIR/inventory.md.\n4. Write the full diff for the read-only reviewers, who cannot run git: `git diff BASE > DIR/diff.patch`, and append the untracked files' contents with `git ls-files --others --exclude-standard -z | xargs -0 -r -n1 git diff --no-index /dev/null >> DIR/diff.patch` (its non-zero exit is expected).\n\nYour ENTIRE final response MUST be the absolute path DIR and nothing else: no prose, no quotes, no trailing slash. Later steps consume this exact string."
     },
     {
       "type": "parallel",
@@ -48,7 +48,7 @@
           "type": "step",
           "id": "review-config",
           "agent": "config-mapping-reviewer",
-          "modelId": "claude-opus-5.5",
+          "modelId": "claude-sonnet-5.5",
           "captureOutput": true,
           "prompt": "Change goal: {{goal}}\n\nRead {{setup.output}}/inventory.md first. If its 'Review scope' section does not name `config-mapping-reviewer`, your entire reply is `SKIPPED: not in scope` and you read nothing else.\n\nOtherwise review the change in {{setup.output}}/diff.patch for stored-but-unread fields, dead UI handles and broken export/import round-trips, reading the mappers in full. Report in your usual format. Modify nothing."
         },
@@ -56,6 +56,7 @@
           "type": "step",
           "id": "review-lean",
           "agent": "semantic_reviewer",
+          "modelId": "claude-sonnet-5.5",
           "captureOutput": true,
           "prompt": "Change goal: {{goal}}\n\nYou are running ONLY the over-engineering pass, not a full semantic review. Read .kiro/steering/ponytail-audit.md and apply it in diff mode to {{setup.output}}/diff.patch (inventory: {{setup.output}}/inventory.md). Its scope boundary holds: correctness, security and performance are out of scope for this pass. Output exactly the format that file defines, one line per finding, ending with the `net:` line or `Lean already. Ship.` Write nothing to disk; reply with the findings."
         }
@@ -65,6 +66,7 @@
       "type": "step",
       "id": "normalise",
       "agent": "wf-review-aggregator",
+      "modelId": "claude-haiku-5.5",
       "artifacts": {
         "findings": "{{setup.output}}/findings.md"
       },

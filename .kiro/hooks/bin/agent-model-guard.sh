@@ -13,16 +13,20 @@
 # All five profiles were unset until 2026-09-06. The field is easy to forget
 # precisely because nothing goes wrong visibly when it is missing.
 #
-# What this does NOT do: validate the ID against the catalogue. An unrecognised
-# ID falls back to the default model with a warning, which is the same outcome as
-# omitting the field — not worth a fail-closed check that would block every new
-# model Kiro adds. Refresh the ID list with:
+# What this does NOT do: validate the ID against the catalogue, which would block
+# every new model Kiro adds. An unavailable or misspelled ID fails the agent's
+# first prompt; Kiro then restores the model that was active before the pin, so a
+# retry runs on the wrong tier (kiro.dev configuration reference, "model"). A
+# fallback model set on the account covers an unavailable model for one turn;
+# with none set the turn ends with an error, which is how agents failed to start
+# on 2026-10-28 (steering cost-discipline.md, "When a pinned model is
+# unavailable"). Refresh the ID list with:
 #
 #     kiro-cli chat --list-models --format json
 #
-# and note that the catalogue differs per client: the IDE offers models the CLI
-# does not, so a profile pinned to an IDE-only ID silently falls back in a CLI
-# session. Prefer IDs present in both.
+# kiro-cli 3.12.1 lists every ID this repo pins. The catalogue can still differ
+# per client and per account, so prefer IDs both the IDE and the CLI offer.
+# Whether each pin matches the policy table is scripts/check-ai-docs.sh's job.
 #
 # Fails OPEN on anything unexpected, like the other guards here: the cost of a
 # missed field is a 1.0x run, the cost of a stuck guard is a blocked session.
@@ -58,9 +62,11 @@ block() {
   per request), which is the wrong tier for both ends of the range:
 
     predictable work with a machine arbiter   qwen3-coder-next  0.05x
-    tool-driven navigation                    claude-haiku-4.5  0.4x
-    judgement a human reads                   claude-sonnet-5.5 1.3x
+    tool-driven navigation                    claude-haiku-5.5  0.06x (0.3x >100K tokens)
+    judgement a human reads, or an arbiter    claude-sonnet-5.5 1.3x
+      re-checks (rust-implementer, config-mapping-reviewer)
     judgement nothing re-checks               claude-opus-5.5   2.0x
+      (security-, uk-translation-, unsafe-reviewer)
 
   Pick by whether anything verifies the agent's answer, not by how simple the
   task looks. Rationale and the full table: steering cost-discipline.md.

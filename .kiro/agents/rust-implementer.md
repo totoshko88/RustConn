@@ -7,13 +7,26 @@ description: >
   config files. Does NOT run the full quality gate — the caller runs it once,
   for the whole change, through rust-quality-check.
 tools: ["read", "write", "shell", "grep"]
+# Loaded explicitly because `.kiro/settings/cli.json` sets
+# `chat.disableInheritingDefaultResources`, so in a CLI session a custom agent
+# gets no AGENTS.md and no steering unless it declares them. These four are the
+# always-loaded set. A sub-agent that declares `file://` resources loads them
+# instead of the parent's, so dropping one here drops it in the IDE as well.
+resources:
+  - file://AGENTS.md
+  - file://.kiro/steering/core-rules.md
+  - file://.kiro/steering/shell-environment.md
+  - file://.kiro/steering/kirograph.md
 # 1.3x, below the session model on purpose. Every edit this agent makes has
 # arbiters downstream: clippy -D warnings, the test suite, crate-boundary-guard,
 # commit-review-gate and the caller reading the diff. It is not the floor tier
 # because the rules that are NOT machine-checked (i18n wrapping, SecretString,
 # no unwrap) are violated quietly — the same reason cost-discipline.md keeps the
-# main agent off the cheap tiers. See steering cost-discipline.md, "Delegation".
-model: claude-opus-5.5
+# main agent off the cheap tiers. It is not Opus either: the arbiters above make
+# a 2.0x model a cost without a matching gain. It ran on Opus 5.5 from 2026-10-28
+# to 2026-12-19 only because Sonnet 5.5 failed to start agents then.
+# See steering cost-discipline.md, "Delegation".
+model: claude-sonnet-5.5
 ---
 
 You implement exactly the change you were given, then stop and report.

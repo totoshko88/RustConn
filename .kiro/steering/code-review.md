@@ -17,10 +17,6 @@ of the agent's memory. It needs `kiroAgent.workflows.enabled` and a new chat
 session. Every focused reviewer runs as a branch and skips itself unless
 `scripts/change-inventory.sh` names it — the inventory's patterns are the
 commit gate's, so the two cannot disagree about which reviews a change needs.
-**Pilot, unverified:** whether this workspace's PreToolUse hooks fire inside
-workflow steps (the setup step writes `hook-probe.txt` to answer it), and
-whether a step's `modelId` is billed as set. Until both are confirmed, do not
-add a writing step to the recipe.
 
 Until now each reviewer fired independently from its own hook and reported
 straight to the developer. Nothing merged duplicate findings, nothing dropped
