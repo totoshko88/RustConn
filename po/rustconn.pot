@@ -13619,6 +13619,17 @@ msgid ""
 "SPA keys were not copied to the new connection; open it and enter them again"
 msgstr ""
 
+#: rustconn/src/vault_ops.rs:577
+msgid ""
+"The password backend chosen for this connection is not set up on this "
+"computer, so no vault was changed. Choose another backend in the "
+"connection's or its group's settings."
+msgstr ""
+
+#: rustconn/src/vault_ops.rs:595
+msgid "Password Not Saved"
+msgstr ""
+
 #: rustconn/src/window/batch_edit.rs:47
 msgid "Select two or more connections to edit them together."
 msgstr ""
