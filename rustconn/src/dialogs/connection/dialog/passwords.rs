@@ -82,8 +82,9 @@ fn profile_view(
 }
 
 impl ConnectionDialog {
-    /// The "Vault Entry" row: shown with the password row when the backend
-    /// the connection resolves to lists its entries; "Choose…" opens them.
+    /// The "Use an Existing Vault Entry" switch: shown with the password row
+    /// when the backend the connection resolves to lists its entries; on, it
+    /// shows the Entry row, whose "Choose…" lists that backend's entries.
     fn wire_vault_entry_row(
         &self,
         groups: &Rc<Vec<rustconn_core::models::ConnectionGroup>>,
@@ -123,9 +124,10 @@ impl ConnectionDialog {
             Rc::new(move || {
                 let offered = crate::vault_ops::lists_vault_entries(&effective());
                 let shown = password_row.is_visible();
-                // A vault that does not list entries keeps the password itself.
+                // A vault that does not list entries keeps the password itself;
+                // the entry is kept, switched off.
                 if !offered && entry_row.is_existing() {
-                    entry_row.set(None);
+                    entry_row.mode.set_active(false);
                 }
                 let existing = offered && entry_row.is_existing();
                 entry_row.mode.set_visible(shown && offered);
@@ -155,6 +157,17 @@ impl ConnectionDialog {
                     update();
                 },
             );
+        }
+        {
+            // So is turning "Use a Different Backend" on or off.
+            let update = update.clone();
+            let entry_row = entry_row.clone();
+            self.secret_backend_picker
+                .switch_row
+                .connect_active_notify(move |_| {
+                    entry_row.forget_entry();
+                    update();
+                });
         }
         {
             // An existing entry replaces the value: drop what was typed, so

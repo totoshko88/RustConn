@@ -1,9 +1,11 @@
 //! Choosing an entry the user already keeps in the vault for a connection.
 //!
 //! By default a connection's Vault password lives in an entry RustConn writes
-//! itself. The "Vault Entry" row lets the user point the connection at any
-//! login entry of the vault instead — one they keep for that server anyway —
-//! which RustConn then only reads (see `Connection::vault_entry`).
+//! itself. The "Use an Existing Vault Entry" switch lets the user point the
+//! connection at any login entry of the vault instead — one they keep for
+//! that server anyway — which RustConn then only reads (see
+//! `Connection::vault_entry`). Off, as it is for everyone who never needs it,
+//! the editor looks as it always did.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -19,17 +21,13 @@ use crate::i18n::i18n;
 
 type ChangeHandler = Box<dyn Fn()>;
 
-/// "Password" choices: where the Vault password is kept.
-const KEPT_BY_RUSTCONN: u32 = 0;
-const EXISTING_ENTRY: u32 = 1;
-
 /// The rows of the connection dialog that say where a Vault password is
 /// kept: in an entry RustConn saves, or in one the user already has.
 #[derive(Clone)]
 pub struct VaultEntryRow {
-    /// "Password": saved by RustConn, or an existing vault entry.
-    pub mode: adw::ComboRow,
-    /// The existing entry chosen, with "Choose…"; shown in that mode only.
+    /// "Use an Existing Vault Entry"; shown for a vault that lists entries.
+    pub mode: adw::SwitchRow,
+    /// The existing entry chosen, with "Choose…"; shown while the switch is on.
     pub row: adw::ActionRow,
     /// "Choose…": the dialog wires it once it knows the backend.
     pub choose: gtk4::Button,
@@ -40,12 +38,11 @@ pub struct VaultEntryRow {
 impl VaultEntryRow {
     #[must_use]
     pub fn new() -> Self {
-        let mode = adw::ComboRow::builder()
-            .title(i18n("Password"))
-            .model(&gtk4::StringList::new(&[
-                &i18n("Saved by RustConn"),
-                &i18n("Existing vault entry"),
-            ]))
+        let mode = adw::SwitchRow::builder()
+            .title(i18n("Use an Existing Vault Entry"))
+            .subtitle(i18n(
+                "Read the password from an entry you keep in the vault",
+            ))
             .visible(false)
             .build();
         let row = adw::ActionRow::builder()
@@ -65,25 +62,24 @@ impl VaultEntryRow {
             handlers: Rc::default(),
         };
         {
+            // Off hides the entry and keeps it, for when the switch is turned
+            // on again.
             let this = this.clone();
-            this.mode.clone().connect_selected_notify(move |mode| {
-                if mode.selected() == KEPT_BY_RUSTCONN {
-                    this.chosen.borrow_mut().take();
-                }
-                this.changed();
-            });
+            this.mode
+                .clone()
+                .connect_active_notify(move |_| this.changed());
         }
         this.show();
         this
     }
 
-    /// Whether "Existing vault entry" is selected.
+    /// Whether the switch is on.
     #[must_use]
     pub fn is_existing(&self) -> bool {
-        self.mode.selected() == EXISTING_ENTRY
+        self.mode.is_active()
     }
 
-    /// The entry chosen, `None` when RustConn keeps the password.
+    /// The entry in use, `None` when RustConn keeps the password.
     #[must_use]
     pub fn get(&self) -> Option<VaultEntryRef> {
         if self.is_existing() {
@@ -93,20 +89,24 @@ impl VaultEntryRow {
         }
     }
 
-    /// Shows `entry` (`None`: kept by RustConn), as a dialog is populated.
-    pub fn set(&self, entry: Option<VaultEntryRef>) {
-        let existing = entry.is_some();
+    /// The choice to save: the entry, kept while the switch is off, and
+    /// whether it is off.
+    #[must_use]
+    pub fn choice(&self) -> (Option<VaultEntryRef>, bool) {
+        let entry = self.chosen.borrow().clone();
+        let off = entry.is_some() && !self.is_existing();
+        (entry, off)
+    }
+
+    /// Shows `entry` and its switch, as a dialog is populated.
+    pub fn set(&self, entry: Option<VaultEntryRef>, off: bool) {
+        let on = entry.is_some() && !off;
         *self.chosen.borrow_mut() = entry;
-        let wanted = if existing {
-            EXISTING_ENTRY
-        } else {
-            KEPT_BY_RUSTCONN
-        };
-        if self.mode.selected() == wanted {
+        if self.mode.is_active() == on {
             self.changed();
         } else {
             // Its notify handler calls `changed`.
-            self.mode.set_selected(wanted);
+            self.mode.set_active(on);
         }
     }
 
@@ -116,7 +116,7 @@ impl VaultEntryRow {
         self.changed();
     }
 
-    /// Forgets the entry but keeps the mode: after a change of backend the
+    /// Forgets the entry but keeps the switch: after a change of backend the
     /// entry belonged to another account, while the user's wish to use an
     /// existing one still holds.
     pub fn forget_entry(&self) {
@@ -125,7 +125,7 @@ impl VaultEntryRow {
         }
     }
 
-    /// Calls `handler` whenever the mode or the entry changes.
+    /// Calls `handler` whenever the switch or the entry changes.
     pub fn connect_changed(&self, handler: impl Fn() + 'static) {
         self.handlers.borrow_mut().push(Box::new(handler));
     }

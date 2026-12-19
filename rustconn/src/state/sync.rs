@@ -673,6 +673,7 @@ impl AppState {
                             merged_conn.secret_backend = local.secret_backend;
                             merged_conn.secret_backend_off = local.secret_backend_off;
                             merged_conn.vault_entry.clone_from(&local.vault_entry);
+                            merged_conn.vault_entry_off = local.vault_entry_off;
                         }
                         match self
                             .connection_manager

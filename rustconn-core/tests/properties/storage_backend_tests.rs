@@ -64,6 +64,7 @@ fn arb_secret_settings() -> impl Strategy<Value = SecretSettings> {
 fn create_test_connection(id: Uuid, name: &str, host: &str) -> Connection {
     Connection {
         vault_entry: None,
+        vault_entry_off: false,
         secret_backend: None,
         secret_backend_off: false,
         id,

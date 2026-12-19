@@ -928,6 +928,7 @@ impl RdmImporter {
 
         let connection = Connection {
             vault_entry: None,
+            vault_entry_off: false,
             id: Uuid::new_v4(),
             name: conn.name.clone(),
             description: conn.description.clone(),
