@@ -131,13 +131,30 @@ fn rename_tab_label(
 /// Whether the label **Rename Tab…** applies for `typed` is the user's own,
 /// shown as typed instead of in the tab title format (issue #597).
 ///
-/// An empty entry goes back to the format. The entry is prefilled with the
-/// session's name, so applying it unedited changes nothing: the name stays
+/// An empty entry goes back to the format, and so does the connection's saved
+/// name (`saved_name`) typed over a custom label. The entry is prefilled with
+/// the session's name, so applying it unedited changes nothing: the name stays
 /// custom only if it already was, and a default name keeps following the
 /// format rather than freezing as a bare label.
-fn rename_is_custom_label(typed: &str, current: &str, current_is_custom: bool) -> bool {
+fn rename_is_custom_label(
+    typed: &str,
+    current: &str,
+    current_is_custom: bool,
+    saved_name: Option<&str>,
+) -> bool {
     let typed = typed.trim();
-    !typed.is_empty() && (current_is_custom || typed != current.trim())
+    if typed.is_empty() || saved_name.is_some_and(|saved| typed == saved.trim()) {
+        return false;
+    }
+    current_is_custom || typed != current.trim()
+}
+
+/// The text **Rename Tab…** commits for what its entry holds: the session's
+/// whole name `current` while the entry still holds its `prefill`, which the
+/// entry's `max_length` cuts short for a longer name, so an unedited Apply
+/// neither pins nor shortens the name.
+fn unedited_rename_text<'a>(text: &'a str, prefill: &str, current: &'a str) -> &'a str {
+    if text == prefill { current } else { text }
 }
 /// Reports whether the detach section is offered for a verdict.
 ///
@@ -1172,26 +1189,32 @@ impl TerminalNotebook {
             // for a connection — rather than leaving the tab untitled, which the
             // tab bar cannot show apart from a broken tab.
             let commit_entry = entry.clone();
+            // What the entry holds before any edit: `max_length` cuts a longer
+            // name, so an unedited Apply is told by this, not by `current`.
+            let prefill = entry.text().to_string();
             let commit: Rc<dyn Fn()> = Rc::new(move || {
-                // A typed label is the user's own and ignores the tab title
-                // format; the reset-to-default and an unedited Apply go back
-                // to the format (issue #597).
-                let custom = rename_is_custom_label(
-                    commit_entry.text().as_str(),
-                    &current,
-                    current_is_custom,
-                );
-                let Some(label) = rename_tab_label(
-                    commit_entry.text().as_str(),
-                    is_local_shell,
-                    || {
+                let text = commit_entry.text();
+                let typed = unedited_rename_text(text.as_str(), &prefill, &current);
+                let saved_name = (!is_local_shell)
+                    .then(|| {
                         name_provider
                             .borrow()
                             .as_ref()
                             .and_then(|p| p(connection_id))
-                    },
+                    })
+                    .flatten();
+                // A typed label is the user's own and ignores the tab title
+                // format; the reset-to-default, the connection's own name and
+                // an unedited Apply go back to the format (issue #597).
+                let custom = rename_is_custom_label(
+                    typed,
                     &current,
-                ) else {
+                    current_is_custom,
+                    saved_name.as_deref(),
+                );
+                let Some(label) =
+                    rename_tab_label(typed, is_local_shell, || saved_name.clone(), &current)
+                else {
                     return;
                 };
                 Self::apply_session_label(&chrome_for_apply, session_id, &label, custom);
@@ -1700,7 +1723,7 @@ mod tests {
 
     use super::{
         close_tab_label, offers_detach, rename_is_custom_label, rename_tab_label,
-        session_output_filename,
+        session_output_filename, unedited_rename_text,
     };
 
     /// A typed label is trimmed and used as is, and the saved name is not
@@ -1747,13 +1770,54 @@ mod tests {
     /// empty entry goes back to the format (issue #597).
     #[test]
     fn rename_tab_marks_only_a_changed_label_custom() {
-        assert!(!rename_is_custom_label("PVE", "PVE", false));
-        assert!(!rename_is_custom_label("  PVE ", "PVE", false));
-        assert!(rename_is_custom_label("PVE", "PVE", true));
-        assert!(rename_is_custom_label("PVE Kunde A", "PVE", false));
-        assert!(rename_is_custom_label("PVE Kunde A", "PVE", true));
-        assert!(!rename_is_custom_label("   ", "PVE", false));
-        assert!(!rename_is_custom_label("", "PVE", true));
+        assert!(!rename_is_custom_label("PVE", "PVE", false, Some("PVE")));
+        assert!(!rename_is_custom_label("  PVE ", "PVE", false, Some("PVE")));
+        assert!(rename_is_custom_label(
+            "my box",
+            "my box",
+            true,
+            Some("PVE")
+        ));
+        assert!(rename_is_custom_label(
+            "PVE Kunde A",
+            "PVE",
+            false,
+            Some("PVE")
+        ));
+        assert!(rename_is_custom_label(
+            "PVE Kunde A",
+            "my box",
+            true,
+            Some("PVE")
+        ));
+        assert!(!rename_is_custom_label("   ", "PVE", false, Some("PVE")));
+        assert!(!rename_is_custom_label("", "my box", true, Some("PVE")));
+        // A local shell has no saved name: an unedited custom label stays.
+        assert!(rename_is_custom_label("build", "build", true, None));
+    }
+
+    /// The connection's own name typed over a custom label (a Rename Tab
+    /// label or a script caption) goes back to the format, like an empty entry.
+    #[test]
+    fn rename_tab_to_the_connection_name_goes_back_to_the_format() {
+        assert!(!rename_is_custom_label("PVE", "my box", true, Some("PVE")));
+        assert!(!rename_is_custom_label(" PVE ", "build", true, Some("PVE")));
+        // Only the exact saved name: a different one stays custom.
+        assert!(rename_is_custom_label("pve", "my box", true, Some("PVE")));
+    }
+
+    /// An unedited Apply commits the session's whole name, even when the
+    /// entry's 64-character limit cut the prefill short.
+    #[test]
+    fn an_unedited_rename_keeps_a_long_name_whole() {
+        let long = "a".repeat(80);
+        let prefill = "a".repeat(64);
+        let typed = unedited_rename_text(&prefill, &prefill, &long);
+        assert_eq!(typed, long);
+        assert!(!rename_is_custom_label(typed, &long, false, Some(&long)));
+        // An edit is committed as typed.
+        assert_eq!(unedited_rename_text("web", &prefill, &long), "web");
+        assert_eq!(unedited_rename_text("PVE", "PVE", "PVE"), "PVE");
     }
     #[test]
     fn close_tab_label_has_ellipsis_only_for_split_host() {

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.24.6\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 20:43+0200\n"
+"POT-Creation-Date: 2026-12-19 22:02+0200\n"
 "PO-Revision-Date: 2026-11-04 10:00+0700\n"
 "Last-Translator: dinhkarate <dinhkarat@gmail.com>\n"
 "Language-Team: Vietnamese\n"
@@ -31,8 +31,8 @@ msgstr ""
 #: rustconn/src/dialogs/terminal_search.rs:151
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:640
 #: rustconn/src/dialogs/widgets.rs:1159 rustconn/src/split_view/adapter.rs:1560
-#: rustconn/src/terminal/tab_menu.rs:749 rustconn/src/vault_ops.rs:65
-#: rustconn/src/window/mod.rs:592
+#: rustconn/src/terminal/tab_menu.rs:777 rustconn/src/vault_ops.rs:65
+#: rustconn/src/window/mod.rs:598
 #: rustconn/src/window/network_tools/share.rs:260
 #: rustconn/src/window/network_tools/share.rs:622
 #: rustconn/src/window/network_tools/tftp.rs:404
@@ -77,16 +77,16 @@ msgstr "Đóng"
 #: rustconn/src/terminal/split_close.rs:112
 #: rustconn/src/terminal/split_close.rs:405
 #: rustconn/src/terminal/split_close.rs:453
-#: rustconn/src/terminal/tab_menu.rs:457 rustconn/src/terminal/tab_menu.rs:748
-#: rustconn/src/terminal/tab_menu.rs:1142 rustconn/src/vault_ops.rs:315
+#: rustconn/src/terminal/tab_menu.rs:485 rustconn/src/terminal/tab_menu.rs:776
+#: rustconn/src/terminal/tab_menu.rs:1173 rustconn/src/vault_ops.rs:315
 #: rustconn/src/window/batch_edit.rs:61 rustconn/src/window/clusters.rs:379
 #: rustconn/src/window/clusters.rs:434
 #: rustconn/src/window/connection_dialogs.rs:994
 #: rustconn/src/window/edit_group.rs:2102
 #: rustconn/src/window/edit_group.rs:2151
 #: rustconn/src/window/group_broadcast.rs:267
-#: rustconn/src/window/key_setup.rs:1027 rustconn/src/window/mc_launch.rs:625
-#: rustconn/src/window/mod.rs:591
+#: rustconn/src/window/key_setup.rs:1027 rustconn/src/window/mc_launch.rs:635
+#: rustconn/src/window/mod.rs:597
 #: rustconn/src/window/network_tools/remote_edit.rs:96
 #: rustconn/src/window/network_tools/remote_edit.rs:195
 #: rustconn/src/window/network_tools/share.rs:98
@@ -290,9 +290,9 @@ msgstr "{} — RustConn"
 #: rustconn/src/embedded_rdp/mod.rs:701 rustconn/src/embedded_rdp/mod.rs:2231
 #: rustconn/src/embedded_rdp/polling_handlers.rs:85
 #: rustconn/src/embedded_vnc/ui.rs:86
-#: rustconn/src/terminal/session_lifecycle.rs:795
-#: rustconn/src/terminal/tab_labels.rs:720
-#: rustconn/src/terminal/tab_labels.rs:1076
+#: rustconn/src/terminal/session_lifecycle.rs:799
+#: rustconn/src/terminal/tab_labels.rs:718
+#: rustconn/src/terminal/tab_labels.rs:1128
 msgid "Session disconnected"
 msgstr "Phiên đã ngắt kết nối"
 
@@ -620,7 +620,7 @@ msgstr "Chia sang phải"
 #: rustconn/src/dialogs/shortcuts.rs:232 rustconn/src/sidebar_ui.rs:580
 #: rustconn/src/split_view/adapter.rs:216
 #: rustconn/src/terminal/split_close.rs:454
-#: rustconn/src/terminal/tab_menu.rs:1517
+#: rustconn/src/terminal/tab_menu.rs:1558
 msgid "Remove Split"
 msgstr "Bỏ chia"
 
@@ -646,13 +646,13 @@ msgstr "Chuyển thẻ"
 
 #: rustconn/src/dialogs/command_palette.rs:708 rustconn/src/sidebar_ui.rs:632
 #: rustconn/src/terminal/script_recorder.rs:202
-#: rustconn/src/terminal/tab_menu.rs:1638
+#: rustconn/src/terminal/tab_menu.rs:1679
 #: rustconn/src/terminal/tab_menu_hosted.rs:216
 msgid "Share Session (read-only)"
 msgstr "Chia sẻ phiên (chỉ xem)"
 
 #: rustconn/src/dialogs/command_palette.rs:709
-#: rustconn/src/terminal/tab_menu.rs:1636
+#: rustconn/src/terminal/tab_menu.rs:1677
 #: rustconn/src/terminal/tab_menu_hosted.rs:214
 #: rustconn/src/window/network_tools/share.rs:258
 #: rustconn/src/window/network_tools/share.rs:621
@@ -661,14 +661,14 @@ msgstr "Dừng chia sẻ"
 
 #: rustconn/src/dialogs/command_palette.rs:710
 #: rustconn/src/terminal/script_recorder.rs:192
-#: rustconn/src/terminal/tab_menu.rs:1624
+#: rustconn/src/terminal/tab_menu.rs:1665
 #: rustconn/src/terminal/tab_menu_hosted.rs:202
 msgid "Stop Script Recording"
 msgstr "Dừng ghi tập lệnh"
 
 #: rustconn/src/dialogs/command_palette.rs:711
 #: rustconn/src/terminal/script_recorder.rs:206
-#: rustconn/src/terminal/tab_menu.rs:1653
+#: rustconn/src/terminal/tab_menu.rs:1694
 msgid "Start TFTP Server"
 msgstr "Khởi động máy chủ TFTP"
 
@@ -677,7 +677,7 @@ msgid "Edit Remote File"
 msgstr "Sửa tệp từ xa"
 
 #: rustconn/src/dialogs/command_palette.rs:713
-#: rustconn/src/terminal/tab_menu.rs:1604
+#: rustconn/src/terminal/tab_menu.rs:1645
 #: rustconn/src/terminal/tab_menu_hosted.rs:192
 msgid "Terminal Theme…"
 msgstr "Chủ đề terminal…"
@@ -792,7 +792,7 @@ msgstr "Lưu đầu ra terminal vào tệp"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:344
 #: rustconn/src/dialogs/settings/monitoring_tab.rs:172
-#: rustconn/src/terminal/tab_menu.rs:1501
+#: rustconn/src/terminal/tab_menu.rs:1542
 #: rustconn/src/terminal/tab_menu_hosted.rs:168
 msgid "Activity Monitor"
 msgstr "Theo dõi hoạt động"
@@ -3268,8 +3268,8 @@ msgstr ""
 #: rustconn/src/embedded_session_toolbar.rs:794
 #: rustconn/src/split_view/adapter.rs:272
 #: rustconn/src/split_view/adapter.rs:1120
-#: rustconn/src/terminal/tab_labels.rs:737
-#: rustconn/src/terminal/tab_labels.rs:1067
+#: rustconn/src/terminal/tab_labels.rs:735
+#: rustconn/src/terminal/tab_labels.rs:1119
 msgid "View Only"
 msgstr "Chỉ xem"
 
@@ -3983,7 +3983,7 @@ msgstr "Mỗi dòng một regex; để trống nghĩa là dùng các mẫu dựn
 #: rustconn/src/window/copy_field_actions.rs:225
 #: rustconn/src/window/edit_dialogs.rs:956
 #: rustconn/src/window/edit_group.rs:279 rustconn/src/window/edit_group.rs:727
-#: rustconn/src/window/edit_group.rs:750 rustconn/src/window/mc_launch.rs:619
+#: rustconn/src/window/edit_group.rs:750 rustconn/src/window/mc_launch.rs:629
 msgid "Password"
 msgstr "Mật khẩu"
 
@@ -5158,7 +5158,7 @@ msgstr "Cụm mật khẩu của tệp di động"
 #: rustconn/src/embedded_session_toolbar.rs:1276
 #: rustconn/src/monitor_mode.rs:99 rustconn/src/monitor_mode.rs:110
 #: rustconn/src/sidebar_ui.rs:306 rustconn/src/terminal/config.rs:417
-#: rustconn/src/terminal/tab_menu.rs:1590
+#: rustconn/src/terminal/tab_menu.rs:1631
 #: rustconn/src/terminal/tab_menu_hosted.rs:180
 #: rustconn/src/window/connection_details.rs:151
 msgid "Copy"
@@ -6469,13 +6469,13 @@ msgid "Run this command in a terminal:"
 msgstr "Chạy lệnh này trong terminal:"
 
 #: rustconn/src/dialogs/install_client.rs:119
-#: rustconn/src/window/protocols.rs:3155 rustconn/src/window/protocols.rs:3179
+#: rustconn/src/window/protocols.rs:3176 rustconn/src/window/protocols.rs:3200
 msgid "{} is required"
 msgstr "Cần có {}"
 
 #: rustconn/src/dialogs/install_client.rs:234
 #: rustconn/src/dialogs/workspace.rs:134 rustconn/src/terminal/link_open.rs:342
-#: rustconn/src/window/mc_launch.rs:626
+#: rustconn/src/window/mc_launch.rs:636
 msgid "Open"
 msgstr "Mở"
 
@@ -10564,7 +10564,7 @@ msgstr "Tìm trong terminal"
 
 #: rustconn/src/dialogs/shortcuts.rs:219 rustconn/src/dialogs/shortcuts.rs:827
 #: rustconn/src/terminal/split_close.rs:113
-#: rustconn/src/terminal/tab_menu.rs:154
+#: rustconn/src/terminal/tab_menu.rs:182
 msgid "Close Tab"
 msgstr "Đóng thẻ"
 
@@ -12487,13 +12487,13 @@ msgstr "CMD (quản trị)"
 
 #: rustconn/src/embedded_rdp/mod.rs:704 rustconn/src/embedded_vnc/ui.rs:89
 #: rustconn/src/split_view/adapter.rs:204 rustconn/src/terminal/config.rs:652
-#: rustconn/src/terminal/session_lifecycle.rs:833
-#: rustconn/src/terminal/spawn.rs:196 rustconn/src/terminal/tab_menu.rs:1430
+#: rustconn/src/terminal/session_lifecycle.rs:837
+#: rustconn/src/terminal/spawn.rs:196 rustconn/src/terminal/tab_menu.rs:1471
 msgid "Reconnect"
 msgstr "Kết nối lại"
 
 #: rustconn/src/embedded_rdp/mod.rs:706 rustconn/src/embedded_vnc/ui.rs:91
-#: rustconn/src/terminal/session_lifecycle.rs:835
+#: rustconn/src/terminal/session_lifecycle.rs:839
 #: rustconn/src/terminal/spawn.rs:198
 msgid "Reconnect to this session"
 msgstr "Kết nối lại phiên này"
@@ -13096,7 +13096,7 @@ msgstr "Không thể khởi chạy tập lệnh “{}”: {}"
 msgid "Auto-run script “{}” could not be loaded: {}"
 msgstr "Không thể nạp tập lệnh tự chạy “{}”: {}"
 
-#: rustconn/src/session/vnc.rs:586 rustconn/src/window/protocols.rs:2013
+#: rustconn/src/session/vnc.rs:586 rustconn/src/window/protocols.rs:2029
 #: rustconn/src/window/rdp_vnc.rs:1861
 msgid "No VNC viewer found. Install TigerVNC or Remmina."
 msgstr "Không tìm thấy trình xem VNC. Hãy cài đặt TigerVNC hoặc Remmina."
@@ -13438,7 +13438,7 @@ msgstr "Thêm vào mục yêu thích"
 msgid "Duplicate as Range…"
 msgstr "Nhân bản theo dải…"
 
-#: rustconn/src/sidebar_ui.rs:516 rustconn/src/terminal/tab_menu.rs:1564
+#: rustconn/src/sidebar_ui.rs:516 rustconn/src/terminal/tab_menu.rs:1605
 msgid "Duplicate via Wizard…"
 msgstr "Nhân bản qua trình hướng dẫn…"
 
@@ -13448,7 +13448,7 @@ msgstr "Mở phiên mới"
 
 #: rustconn/src/sidebar_ui.rs:586 rustconn/src/split_view/adapter.rs:213
 #: rustconn/src/split_view/adapter.rs:1510
-#: rustconn/src/terminal/tab_menu.rs:1525
+#: rustconn/src/terminal/tab_menu.rs:1566
 msgid "Move to New Window"
 msgstr "Chuyển sang cửa sổ mới"
 
@@ -13460,17 +13460,17 @@ msgstr "Thực thi đoạn lệnh…"
 msgid "Session Log…"
 msgstr "Nhật ký phiên…"
 
-#: rustconn/src/sidebar_ui.rs:620 rustconn/src/terminal/tab_menu.rs:1579
+#: rustconn/src/sidebar_ui.rs:620 rustconn/src/terminal/tab_menu.rs:1620
 msgid "Open SFTP"
 msgstr "Mở SFTP"
 
 #: rustconn/src/sidebar_ui.rs:622 rustconn/src/terminal/script_recorder.rs:210
-#: rustconn/src/terminal/tab_menu.rs:1646
+#: rustconn/src/terminal/tab_menu.rs:1687
 msgid "Edit Remote File…"
 msgstr "Sửa tệp từ xa…"
 
 #: rustconn/src/sidebar_ui.rs:637 rustconn/src/terminal/script_recorder.rs:197
-#: rustconn/src/terminal/tab_menu.rs:1628
+#: rustconn/src/terminal/tab_menu.rs:1669
 #: rustconn/src/terminal/tab_menu_hosted.rs:206
 msgid "Record Script…"
 msgstr "Ghi tập lệnh…"
@@ -13888,15 +13888,15 @@ msgid "Press Enter again to reconnect"
 msgstr "Nhấn Enter lần nữa để kết nối lại"
 
 #: rustconn/src/terminal/session_lifecycle.rs:319
-#: rustconn/src/terminal/session_lifecycle.rs:821
+#: rustconn/src/terminal/session_lifecycle.rs:825
 msgid "Press R to reconnect, Q or Ctrl+D to close"
 msgstr "Nhấn R để kết nối lại, Q hoặc Ctrl+D để đóng"
 
-#: rustconn/src/terminal/session_lifecycle.rs:527
+#: rustconn/src/terminal/session_lifecycle.rs:531
 msgid "Reconnected at {}"
 msgstr "Đã kết nối lại lúc {}"
 
-#: rustconn/src/terminal/session_lifecycle.rs:805
+#: rustconn/src/terminal/session_lifecycle.rs:809
 msgid ""
 "Press R to reconnect, Q or Ctrl+D to close, or Enter twice for the suggested "
 "action"
@@ -13904,25 +13904,25 @@ msgstr ""
 "Nhấn R để kết nối lại, Q hoặc Ctrl+D để đóng, hoặc nhấn Enter hai lần để "
 "thực hiện thao tác được đề xuất"
 
-#: rustconn/src/terminal/session_lifecycle.rs:827
-#: rustconn/src/terminal/session_lifecycle.rs:984
+#: rustconn/src/terminal/session_lifecycle.rs:831
+#: rustconn/src/terminal/session_lifecycle.rs:988
 msgid "Auto-reconnecting…"
 msgstr "Đang tự động kết nối lại…"
 
-#: rustconn/src/terminal/session_lifecycle.rs:1024
-#: rustconn/src/terminal/session_lifecycle.rs:1034
+#: rustconn/src/terminal/session_lifecycle.rs:1028
+#: rustconn/src/terminal/session_lifecycle.rs:1038
 msgid "Auto-reconnecting (attempt {}/{})"
 msgstr "Đang tự động kết nối lại (lần thử {}/{})"
 
-#: rustconn/src/terminal/session_lifecycle.rs:1202
+#: rustconn/src/terminal/session_lifecycle.rs:1206
 msgid "Sign-in expired"
 msgstr "Phiên đăng nhập đã hết hạn"
 
-#: rustconn/src/terminal/session_lifecycle.rs:1211
+#: rustconn/src/terminal/session_lifecycle.rs:1215
 msgid "Log In to {}"
 msgstr "Đăng nhập vào {}"
 
-#: rustconn/src/terminal/session_lifecycle.rs:1215
+#: rustconn/src/terminal/session_lifecycle.rs:1219
 msgid "Run “{}” to sign in again in the browser"
 msgstr "Chạy “{}” để đăng nhập lại trong trình duyệt"
 
@@ -13990,7 +13990,7 @@ msgstr ""
 
 #. Translators: starts the tab tooltip line listing the sessions shown in a
 #. split view, e.g. "Panes: server_A, server_B". Keep it on one line.
-#: rustconn/src/terminal/split_title.rs:256
+#: rustconn/src/terminal/split_title.rs:272
 msgid "Panes:"
 msgstr "Các khung:"
 
@@ -13998,158 +13998,158 @@ msgstr "Các khung:"
 msgid "This session is shared read-only"
 msgstr "Phiên này được chia sẻ ở chế độ chỉ đọc"
 
-#: rustconn/src/terminal/tab_menu.rs:152
+#: rustconn/src/terminal/tab_menu.rs:180
 msgid "Close Tab…"
 msgstr "Đóng thẻ…"
 
-#: rustconn/src/terminal/tab_menu.rs:396
+#: rustconn/src/terminal/tab_menu.rs:424
 msgid "Set Tab Group"
 msgstr "Đặt nhóm thẻ"
 
-#: rustconn/src/terminal/tab_menu.rs:404
+#: rustconn/src/terminal/tab_menu.rs:432
 msgid "New group name…"
 msgstr "Tên nhóm mới…"
 
-#: rustconn/src/terminal/tab_menu.rs:409
+#: rustconn/src/terminal/tab_menu.rs:437
 msgid "Enter a group name for this tab"
 msgstr "Nhập tên nhóm cho thẻ này"
 
-#: rustconn/src/terminal/tab_menu.rs:414
+#: rustconn/src/terminal/tab_menu.rs:442
 msgid "Existing groups:"
 msgstr "Các nhóm hiện có:"
 
-#: rustconn/src/terminal/tab_menu.rs:442
+#: rustconn/src/terminal/tab_menu.rs:470
 msgid "or enter a new name:"
 msgstr "hoặc nhập tên mới:"
 
-#: rustconn/src/terminal/tab_menu.rs:458 rustconn/src/terminal/tab_menu.rs:1143
+#: rustconn/src/terminal/tab_menu.rs:486 rustconn/src/terminal/tab_menu.rs:1174
 #: rustconn/src/window/batch_edit.rs:63
 msgid "Apply"
 msgstr "Áp dụng"
 
-#: rustconn/src/terminal/tab_menu.rs:737
+#: rustconn/src/terminal/tab_menu.rs:765
 msgid "Close all tabs in group “{}”?"
 msgstr "Đóng tất cả thẻ trong nhóm “{}”?"
 
-#: rustconn/src/terminal/tab_menu.rs:745 rustconn/src/terminal/tab_menu.rs:1465
+#: rustconn/src/terminal/tab_menu.rs:773 rustconn/src/terminal/tab_menu.rs:1506
 msgid "Close All in Group"
 msgstr "Đóng tất cả trong nhóm"
 
-#: rustconn/src/terminal/tab_menu.rs:1050
+#: rustconn/src/terminal/tab_menu.rs:1078
 msgid "Command finished needs a few lines on the server"
 msgstr "Lệnh hoàn tất cần vài dòng trên máy chủ"
 
-#: rustconn/src/terminal/tab_menu.rs:1051
+#: rustconn/src/terminal/tab_menu.rs:1079
 msgid "Copy Lines"
 msgstr "Sao chép các dòng"
 
-#: rustconn/src/terminal/tab_menu.rs:1124
+#: rustconn/src/terminal/tab_menu.rs:1155
 msgid "Rename Tab"
 msgstr "Đổi tên thẻ"
 
-#: rustconn/src/terminal/tab_menu.rs:1126
+#: rustconn/src/terminal/tab_menu.rs:1157
 msgid ""
 "The label names this tab only. Leave it empty to go back to the tab's own "
 "name."
 msgstr "Nhãn chỉ đặt tên cho thẻ này. Để trống để quay lại tên gốc của thẻ."
 
-#: rustconn/src/terminal/tab_menu.rs:1132
-#: rustconn/src/terminal/tab_menu.rs:1139
+#: rustconn/src/terminal/tab_menu.rs:1163
+#: rustconn/src/terminal/tab_menu.rs:1170
 msgid "Tab name"
 msgstr "Tên thẻ"
 
-#: rustconn/src/terminal/tab_menu.rs:1265
+#: rustconn/src/terminal/tab_menu.rs:1306
 msgid "Save Output"
 msgstr "Lưu đầu ra"
 
-#: rustconn/src/terminal/tab_menu.rs:1271
+#: rustconn/src/terminal/tab_menu.rs:1312
 msgid "Text files"
 msgstr "Tệp văn bản"
 
-#: rustconn/src/terminal/tab_menu.rs:1297
+#: rustconn/src/terminal/tab_menu.rs:1338
 msgid "Output saved"
 msgstr "Đã lưu đầu ra"
 
-#: rustconn/src/terminal/tab_menu.rs:1307
+#: rustconn/src/terminal/tab_menu.rs:1348
 msgid "Could not save output"
 msgstr "Không thể lưu đầu ra"
 
-#: rustconn/src/terminal/tab_menu.rs:1358
+#: rustconn/src/terminal/tab_menu.rs:1399
 msgid "Move to New Window on {}"
 msgstr "Chuyển sang cửa sổ mới trên {}"
 
-#: rustconn/src/terminal/tab_menu.rs:1378
+#: rustconn/src/terminal/tab_menu.rs:1419
 msgid "Monitor {} ({})"
 msgstr "Màn hình {} ({})"
 
-#: rustconn/src/terminal/tab_menu.rs:1379
+#: rustconn/src/terminal/tab_menu.rs:1420
 msgid "Monitor {}"
 msgstr "Màn hình {}"
 
-#: rustconn/src/terminal/tab_menu.rs:1437
+#: rustconn/src/terminal/tab_menu.rs:1478
 msgid "Unpin Tab"
 msgstr "Bỏ ghim thẻ"
 
-#: rustconn/src/terminal/tab_menu.rs:1439
+#: rustconn/src/terminal/tab_menu.rs:1480
 msgid "Pin Tab"
 msgstr "Ghim thẻ"
 
-#: rustconn/src/terminal/tab_menu.rs:1451
+#: rustconn/src/terminal/tab_menu.rs:1492
 #: rustconn/src/terminal/tab_menu_hosted.rs:162
 msgid "Rename Tab…"
 msgstr "Đổi tên thẻ…"
 
-#: rustconn/src/terminal/tab_menu.rs:1461
+#: rustconn/src/terminal/tab_menu.rs:1502
 msgid "Set Group…"
 msgstr "Đặt nhóm…"
 
-#: rustconn/src/terminal/tab_menu.rs:1463
+#: rustconn/src/terminal/tab_menu.rs:1504
 msgid "Remove from Group"
 msgstr "Gỡ bỏ khỏi nhóm"
 
-#: rustconn/src/terminal/tab_menu.rs:1475
+#: rustconn/src/terminal/tab_menu.rs:1516
 msgid "Remove from Tab Broadcast"
 msgstr "Gỡ bỏ khỏi phát đồng loạt"
 
-#: rustconn/src/terminal/tab_menu.rs:1477
+#: rustconn/src/terminal/tab_menu.rs:1518
 msgid "Add to Tab Broadcast"
 msgstr "Thêm vào phát đồng loạt"
 
-#: rustconn/src/terminal/tab_menu.rs:1512
+#: rustconn/src/terminal/tab_menu.rs:1553
 msgid "Split with Other Tabs…"
 msgstr "Chia với các thẻ khác…"
 
-#: rustconn/src/terminal/tab_menu.rs:1556
+#: rustconn/src/terminal/tab_menu.rs:1597
 #: rustconn/src/terminal/tab_menu_hosted.rs:172
 msgid "Duplicate Tab"
 msgstr "Nhân bản thẻ"
 
-#: rustconn/src/terminal/tab_menu.rs:1570
+#: rustconn/src/terminal/tab_menu.rs:1611
 msgid "Edit Connection…"
 msgstr "Sửa kết nối…"
 
-#: rustconn/src/terminal/tab_menu.rs:1602
+#: rustconn/src/terminal/tab_menu.rs:1643
 #: rustconn/src/terminal/tab_menu_hosted.rs:191
 msgid "Save Output…"
 msgstr "Lưu đầu ra…"
 
-#: rustconn/src/terminal/tab_menu.rs:1660
+#: rustconn/src/terminal/tab_menu.rs:1701
 msgid "Close Others"
 msgstr "Đóng các thẻ khác"
 
-#: rustconn/src/terminal/tab_menu.rs:1665
+#: rustconn/src/terminal/tab_menu.rs:1706
 msgid "Close to the Left"
 msgstr "Đóng các thẻ bên trái"
 
-#: rustconn/src/terminal/tab_menu.rs:1666
+#: rustconn/src/terminal/tab_menu.rs:1707
 msgid "Close to the Right"
 msgstr "Đóng các thẻ bên phải"
 
-#: rustconn/src/terminal/tab_menu.rs:1670
+#: rustconn/src/terminal/tab_menu.rs:1711
 msgid "Close All Ungrouped"
 msgstr "Đóng tất cả thẻ chưa phân nhóm"
 
-#: rustconn/src/terminal/tab_menu.rs:1674
+#: rustconn/src/terminal/tab_menu.rs:1715
 msgid "Close All Tabs"
 msgstr "Đóng tất cả thẻ"
 
@@ -14886,10 +14886,9 @@ msgstr "kết nối SSH mà nó đi qua không còn nữa"
 #: rustconn/src/window/edit_actions.rs:1286
 msgid ""
 "The SOCKS proxy password variable ‘{}’ is not secret, so it was not used. "
-"Mark it as secret in Global Variables."
-msgstr ""
-"Biến mật khẩu proxy SOCKS ‘{}’ không phải là bí mật nên đã không được dùng. "
-"Hãy đánh dấu biến này là bí mật trong Biến toàn cục."
+"Mark it as secret where it is defined: in Global Variables or in the "
+"connection’s Local Variables."
+msgstr "Biến mật khẩu proxy SOCKS ‘{}’ không phải là bí mật nên đã không được dùng. Hãy đánh dấu biến này là bí mật tại nơi nó được định nghĩa: trong Biến toàn cục hoặc trong Biến cục bộ của kết nối."
 
 #: rustconn/src/window/edit_actions.rs:1292
 msgid "The SOCKS proxy password variable ‘{}’ has no value"
@@ -14903,8 +14902,8 @@ msgstr "Không thể khởi động bộ chuyển tiếp SOCKS: {}"
 #: rustconn/src/window/edit_actions.rs:1742
 #: rustconn/src/window/edit_actions.rs:2010
 #: rustconn/src/window/edit_actions.rs:2141
-#: rustconn/src/window/protocols.rs:1895 rustconn/src/window/protocols.rs:1953
-#: rustconn/src/window/protocols.rs:2325 rustconn/src/window/protocols.rs:3005
+#: rustconn/src/window/protocols.rs:1911 rustconn/src/window/protocols.rs:1969
+#: rustconn/src/window/protocols.rs:2341 rustconn/src/window/protocols.rs:3026
 msgid "Could not open the SSH tunnel: {}"
 msgstr "Không thể mở đường hầm SSH: {}"
 
@@ -15497,7 +15496,7 @@ msgstr ""
 msgid "Could not add the SSH key to the agent: {}"
 msgstr "Không thể thêm khóa SSH vào agent: {}"
 
-#: rustconn/src/window/local_shell.rs:199 rustconn/src/window/protocols.rs:660
+#: rustconn/src/window/local_shell.rs:199 rustconn/src/window/protocols.rs:676
 msgid "The command contains a NUL character and cannot be run"
 msgstr "Lệnh chứa ký tự NUL nên không thể chạy"
 
@@ -15530,11 +15529,11 @@ msgstr "Macro lệnh"
 msgid "“{}” was not sent. {}"
 msgstr "“{}” chưa được gửi. {}"
 
-#: rustconn/src/window/mc_launch.rs:73
+#: rustconn/src/window/mc_launch.rs:83
 msgid "Midnight Commander (mc) is not installed."
 msgstr "Midnight Commander (mc) chưa được cài đặt."
 
-#: rustconn/src/window/mc_launch.rs:125
+#: rustconn/src/window/mc_launch.rs:135
 msgid ""
 "The saved password for “{}” was refused. Type the password in the mc tab "
 "when mc waits for it."
@@ -15542,11 +15541,11 @@ msgstr ""
 "Mật khẩu đã lưu cho “{}” đã bị từ chối. Hãy nhập mật khẩu trong thẻ mc khi "
 "mc chờ."
 
-#: rustconn/src/window/mc_launch.rs:132
+#: rustconn/src/window/mc_launch.rs:142
 msgid "Opening mc SFTP…"
 msgstr "Đang mở SFTP bằng mc…"
 
-#: rustconn/src/window/mc_launch.rs:199
+#: rustconn/src/window/mc_launch.rs:209
 msgid ""
 "mc did not get a password from RustConn. Type it in the mc tab when mc waits "
 "for it."
@@ -15554,7 +15553,7 @@ msgstr ""
 "mc không nhận được mật khẩu từ RustConn. Hãy nhập mật khẩu trong thẻ mc khi "
 "mc chờ."
 
-#: rustconn/src/window/mc_launch.rs:473
+#: rustconn/src/window/mc_launch.rs:483
 msgid ""
 "RustConn could not hand the password to mc. Type it in the mc tab when mc "
 "waits for it."
@@ -15562,11 +15561,11 @@ msgstr ""
 "RustConn không thể chuyển mật khẩu cho mc. Hãy nhập mật khẩu trong thẻ mc "
 "khi mc chờ."
 
-#: rustconn/src/window/mc_launch.rs:612
+#: rustconn/src/window/mc_launch.rs:622
 msgid "Password for {}"
 msgstr "Mật khẩu cho {}"
 
-#: rustconn/src/window/mc_launch.rs:614
+#: rustconn/src/window/mc_launch.rs:624
 msgid ""
 "Midnight Commander signs in to this server with it. RustConn keeps it only "
 "while this mc tab is open."
@@ -15574,30 +15573,30 @@ msgstr ""
 "Midnight Commander dùng mật khẩu này để đăng nhập vào máy chủ. RustConn chỉ "
 "giữ nó khi thẻ mc này còn mở."
 
-#: rustconn/src/window/mod.rs:438
+#: rustconn/src/window/mod.rs:444
 msgid "The jump host set for “{}” no longer exists."
 msgstr "Máy chủ trung gian được đặt cho “{}” không còn tồn tại."
 
-#: rustconn/src/window/mod.rs:442
+#: rustconn/src/window/mod.rs:448
 msgid "“{}” is set to use itself as its jump host."
 msgstr "“{}” được đặt để dùng chính nó làm máy chủ trung gian."
 
-#: rustconn/src/window/mod.rs:454
+#: rustconn/src/window/mod.rs:460
 msgid "The setting is inherited from the group “{}”."
 msgstr "Cài đặt này được kế thừa từ nhóm “{}”."
 
-#: rustconn/src/window/mod.rs:459
+#: rustconn/src/window/mod.rs:465
 msgid "The setting is the Global Jump Host in Settings."
 msgstr "Cài đặt này là Máy chủ trung gian chung trong Cài đặt."
 
-#: rustconn/src/window/mod.rs:464
+#: rustconn/src/window/mod.rs:470
 msgid ""
 "Connecting to “{}” now reaches the server directly, without a jump host."
 msgstr ""
 "Kết nối tới “{}” giờ sẽ truy cập trực tiếp máy chủ, không qua máy chủ trung "
 "gian."
 
-#: rustconn/src/window/mod.rs:468
+#: rustconn/src/window/mod.rs:474
 msgid ""
 "Connecting to “{}” now skips that jump host and uses only the rest of its "
 "configured route."
@@ -15605,19 +15604,19 @@ msgstr ""
 "Kết nối tới “{}” giờ sẽ bỏ qua máy chủ trung gian đó và chỉ dùng phần còn "
 "lại của tuyến đã cấu hình."
 
-#: rustconn/src/window/mod.rs:526
+#: rustconn/src/window/mod.rs:532
 msgid "RustConn - {}"
 msgstr "RustConn - {}"
 
-#: rustconn/src/window/mod.rs:585
+#: rustconn/src/window/mod.rs:591
 msgid "Close RustConn?"
 msgstr "Đóng RustConn?"
 
-#: rustconn/src/window/mod.rs:587
+#: rustconn/src/window/mod.rs:593
 msgid "{} session tab(s) are open. Active connections will be disconnected."
 msgstr "Đang mở {} thẻ phiên. Các kết nối đang hoạt động sẽ bị ngắt."
 
-#: rustconn/src/window/mod.rs:624
+#: rustconn/src/window/mod.rs:630
 msgid ""
 "Settings could not be read, so defaults are in use. The unreadable file was "
 "kept as {}."
@@ -15625,7 +15624,7 @@ msgstr ""
 "Không thể đọc cài đặt, nên đang dùng giá trị mặc định. Tệp không đọc được đã "
 "được giữ lại dưới tên {}."
 
-#: rustconn/src/window/mod.rs:629
+#: rustconn/src/window/mod.rs:635
 msgid ""
 "These settings were saved by a newer RustConn ({}). A backup is kept before "
 "they are changed."
@@ -15633,7 +15632,7 @@ msgstr ""
 "Các cài đặt này được lưu bởi RustConn phiên bản mới hơn ({}). Một bản sao "
 "lưu sẽ được giữ lại trước khi chúng bị thay đổi."
 
-#: rustconn/src/window/mod.rs:654
+#: rustconn/src/window/mod.rs:660
 msgid "Cloud sync failed for '{}': {}"
 msgstr "Đồng bộ đám mây thất bại cho “{}”: {}"
 
@@ -16365,32 +16364,32 @@ msgstr "Đã di chuyển {} mục."
 msgid "Failed to move {} item(s):"
 msgstr "Không thể di chuyển {} mục:"
 
-#: rustconn/src/window/protocols.rs:406
+#: rustconn/src/window/protocols.rs:421
 msgid "The host or user name starts with a dash, so it was not used"
 msgstr ""
 "Máy chủ hoặc tên người dùng bắt đầu bằng dấu gạch ngang nên không được dùng"
 
-#: rustconn/src/window/protocols.rs:659
+#: rustconn/src/window/protocols.rs:675
 msgid "Invalid variable: {}"
 msgstr "Biến không hợp lệ: {}"
 
-#: rustconn/src/window/protocols.rs:1089
+#: rustconn/src/window/protocols.rs:1105
 msgid "Could not launch external viewer ‘{}’: {}"
 msgstr "Không thể khởi chạy trình xem bên ngoài ‘{}’: {}"
 
-#: rustconn/src/window/protocols.rs:1741
+#: rustconn/src/window/protocols.rs:1757
 msgid "Jump host unreachable, connecting through ‘{}’"
 msgstr "Không truy cập được máy chủ trung gian, đang kết nối qua ‘{}’"
 
-#: rustconn/src/window/protocols.rs:1748
+#: rustconn/src/window/protocols.rs:1764
 msgid "No jump host responded, trying ‘{}’"
 msgstr "Không có máy chủ trung gian nào phản hồi, đang thử ‘{}’"
 
-#: rustconn/src/window/protocols.rs:2400
+#: rustconn/src/window/protocols.rs:2416
 msgid "No SPICE viewer found. Install virt-viewer."
 msgstr "Không tìm thấy trình xem SPICE. Hãy cài đặt virt-viewer."
 
-#: rustconn/src/window/protocols.rs:2930
+#: rustconn/src/window/protocols.rs:2951
 msgid ""
 "evil-winrm was not found on this computer. Install it outside the Flatpak, "
 "from your distribution or with: gem install evil-winrm. It must be on the "
@@ -16402,7 +16401,7 @@ msgstr ""
 "của shell đăng nhập của bạn bên ngoài Flatpak (đặt trong ~/.profile, không "
 "chỉ trong ~/.bashrc)."
 
-#: rustconn/src/window/protocols.rs:2933
+#: rustconn/src/window/protocols.rs:2954
 msgid ""
 "evil-winrm cannot run inside the Snap. Connect to Windows over SSH instead, "
 "or use the Flatpak or a distribution package of RustConn"
@@ -16410,7 +16409,7 @@ msgstr ""
 "evil-winrm không thể chạy bên trong Snap. Hãy kết nối tới Windows qua SSH, "
 "hoặc dùng bản Flatpak hay gói RustConn của bản phân phối"
 
-#: rustconn/src/window/protocols.rs:2936
+#: rustconn/src/window/protocols.rs:2957
 msgid ""
 "evil-winrm is not installed. Install your distribution's package, if it has "
 "one, or run: gem install --user-install evil-winrm. Add the bin folder of "
@@ -16424,27 +16423,27 @@ msgstr ""
 "shell. Trên macOS, hãy dùng Ruby của Homebrew (brew install ruby), không "
 "dùng Ruby hệ thống."
 
-#: rustconn/src/window/protocols.rs:3414
+#: rustconn/src/window/protocols.rs:3435
 msgid "Invalid config: {}"
 msgstr "Cấu hình không hợp lệ: {}"
 
-#: rustconn/src/window/protocols.rs:3437
+#: rustconn/src/window/protocols.rs:3458
 msgid "{} requires '{}' CLI tool"
 msgstr "{} cần công cụ CLI ‘{}’"
 
-#: rustconn/src/window/protocols.rs:3611
+#: rustconn/src/window/protocols.rs:3632
 msgid "Install picocom for Serial connections"
 msgstr "Hãy cài đặt picocom cho kết nối Serial"
 
-#: rustconn/src/window/protocols.rs:3797
+#: rustconn/src/window/protocols.rs:3818
 msgid "Install kubectl for Kubernetes connections"
 msgstr "Hãy cài đặt kubectl cho kết nối Kubernetes"
 
-#: rustconn/src/window/protocols.rs:3813
+#: rustconn/src/window/protocols.rs:3834
 msgid "Configure pod and container for Kubernetes"
 msgstr "Hãy cấu hình pod và container cho Kubernetes"
 
-#: rustconn/src/window/protocols.rs:4048
+#: rustconn/src/window/protocols.rs:4069
 msgid "Install mosh for MOSH connections"
 msgstr "Hãy cài đặt mosh cho kết nối MOSH"
 

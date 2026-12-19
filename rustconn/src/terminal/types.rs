@@ -54,6 +54,14 @@ pub struct TerminalSession {
     /// Kept apart from `connected_at`, which the duration display and the
     /// rapid-crash check read as the tab's start.
     pub reconnected_at: Option<chrono::DateTime<chrono::Utc>>,
+    /// The host the **Connection name / Host name** tab title shows, resolved
+    /// when the session is first titled and again at an in-place reconnect
+    /// (issue #597).
+    ///
+    /// Kept so the title names the host the session connected to: re-resolved
+    /// at every retitle, an edited host or a later `@ask:` answer for another
+    /// session of the same connection retitled this one too.
+    pub title_host: Option<String>,
 }
 
 impl TerminalSession {

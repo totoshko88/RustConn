@@ -441,9 +441,13 @@ impl TerminalNotebook {
 
         // A new process starts in this session now; the expired-sign-in check
         // measures its age from here, not from when the tab was opened.
+        // The reconnect dials the connection as it is saved now, so the Host
+        // tab title format names that host from here on (issue #597).
         if let Some(info) = self.session_info.borrow_mut().get_mut(&session_id) {
             info.reconnected_at = Some(chrono::Utc::now());
+            info.title_host = None;
         }
+        Self::retitle_session(&self.tab_chrome(), session_id);
 
         // Remove stale automation session. The reconnect caller re-arms it with
         // `reattach_automation` right before the spawn, after any key unlock and

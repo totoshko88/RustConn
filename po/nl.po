@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 20:43+0200\n"
+"POT-Creation-Date: 2026-12-19 22:02+0200\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Dutch\n"
@@ -31,8 +31,8 @@ msgstr ""
 #: rustconn/src/dialogs/terminal_search.rs:151
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:640
 #: rustconn/src/dialogs/widgets.rs:1159 rustconn/src/split_view/adapter.rs:1560
-#: rustconn/src/terminal/tab_menu.rs:749 rustconn/src/vault_ops.rs:65
-#: rustconn/src/window/mod.rs:592
+#: rustconn/src/terminal/tab_menu.rs:777 rustconn/src/vault_ops.rs:65
+#: rustconn/src/window/mod.rs:598
 #: rustconn/src/window/network_tools/share.rs:260
 #: rustconn/src/window/network_tools/share.rs:622
 #: rustconn/src/window/network_tools/tftp.rs:404
@@ -77,16 +77,16 @@ msgstr "Sluiten"
 #: rustconn/src/terminal/split_close.rs:112
 #: rustconn/src/terminal/split_close.rs:405
 #: rustconn/src/terminal/split_close.rs:453
-#: rustconn/src/terminal/tab_menu.rs:457 rustconn/src/terminal/tab_menu.rs:748
-#: rustconn/src/terminal/tab_menu.rs:1142 rustconn/src/vault_ops.rs:315
+#: rustconn/src/terminal/tab_menu.rs:485 rustconn/src/terminal/tab_menu.rs:776
+#: rustconn/src/terminal/tab_menu.rs:1173 rustconn/src/vault_ops.rs:315
 #: rustconn/src/window/batch_edit.rs:61 rustconn/src/window/clusters.rs:379
 #: rustconn/src/window/clusters.rs:434
 #: rustconn/src/window/connection_dialogs.rs:994
 #: rustconn/src/window/edit_group.rs:2102
 #: rustconn/src/window/edit_group.rs:2151
 #: rustconn/src/window/group_broadcast.rs:267
-#: rustconn/src/window/key_setup.rs:1027 rustconn/src/window/mc_launch.rs:625
-#: rustconn/src/window/mod.rs:591
+#: rustconn/src/window/key_setup.rs:1027 rustconn/src/window/mc_launch.rs:635
+#: rustconn/src/window/mod.rs:597
 #: rustconn/src/window/network_tools/remote_edit.rs:96
 #: rustconn/src/window/network_tools/remote_edit.rs:195
 #: rustconn/src/window/network_tools/share.rs:98
@@ -293,9 +293,9 @@ msgstr "{} — RustConn"
 #: rustconn/src/embedded_rdp/mod.rs:701 rustconn/src/embedded_rdp/mod.rs:2231
 #: rustconn/src/embedded_rdp/polling_handlers.rs:85
 #: rustconn/src/embedded_vnc/ui.rs:86
-#: rustconn/src/terminal/session_lifecycle.rs:795
-#: rustconn/src/terminal/tab_labels.rs:720
-#: rustconn/src/terminal/tab_labels.rs:1076
+#: rustconn/src/terminal/session_lifecycle.rs:799
+#: rustconn/src/terminal/tab_labels.rs:718
+#: rustconn/src/terminal/tab_labels.rs:1128
 msgid "Session disconnected"
 msgstr "Sessie verbroken"
 
@@ -633,7 +633,7 @@ msgstr "Rechts splitsen"
 #: rustconn/src/dialogs/shortcuts.rs:232 rustconn/src/sidebar_ui.rs:580
 #: rustconn/src/split_view/adapter.rs:216
 #: rustconn/src/terminal/split_close.rs:454
-#: rustconn/src/terminal/tab_menu.rs:1517
+#: rustconn/src/terminal/tab_menu.rs:1558
 msgid "Remove Split"
 msgstr "Splitsing verwijderen"
 
@@ -659,13 +659,13 @@ msgstr "Tabblad wisselen"
 
 #: rustconn/src/dialogs/command_palette.rs:708 rustconn/src/sidebar_ui.rs:632
 #: rustconn/src/terminal/script_recorder.rs:202
-#: rustconn/src/terminal/tab_menu.rs:1638
+#: rustconn/src/terminal/tab_menu.rs:1679
 #: rustconn/src/terminal/tab_menu_hosted.rs:216
 msgid "Share Session (read-only)"
 msgstr "Sessie delen (alleen-lezen)"
 
 #: rustconn/src/dialogs/command_palette.rs:709
-#: rustconn/src/terminal/tab_menu.rs:1636
+#: rustconn/src/terminal/tab_menu.rs:1677
 #: rustconn/src/terminal/tab_menu_hosted.rs:214
 #: rustconn/src/window/network_tools/share.rs:258
 #: rustconn/src/window/network_tools/share.rs:621
@@ -674,14 +674,14 @@ msgstr "Delen stoppen"
 
 #: rustconn/src/dialogs/command_palette.rs:710
 #: rustconn/src/terminal/script_recorder.rs:192
-#: rustconn/src/terminal/tab_menu.rs:1624
+#: rustconn/src/terminal/tab_menu.rs:1665
 #: rustconn/src/terminal/tab_menu_hosted.rs:202
 msgid "Stop Script Recording"
 msgstr "Scriptopname stoppen"
 
 #: rustconn/src/dialogs/command_palette.rs:711
 #: rustconn/src/terminal/script_recorder.rs:206
-#: rustconn/src/terminal/tab_menu.rs:1653
+#: rustconn/src/terminal/tab_menu.rs:1694
 msgid "Start TFTP Server"
 msgstr "TFTP-server starten"
 
@@ -690,7 +690,7 @@ msgid "Edit Remote File"
 msgstr "Extern bestand bewerken"
 
 #: rustconn/src/dialogs/command_palette.rs:713
-#: rustconn/src/terminal/tab_menu.rs:1604
+#: rustconn/src/terminal/tab_menu.rs:1645
 #: rustconn/src/terminal/tab_menu_hosted.rs:192
 msgid "Terminal Theme…"
 msgstr "Terminalthema…"
@@ -805,7 +805,7 @@ msgstr "Terminaluitvoer opslaan in bestand"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:344
 #: rustconn/src/dialogs/settings/monitoring_tab.rs:172
-#: rustconn/src/terminal/tab_menu.rs:1501
+#: rustconn/src/terminal/tab_menu.rs:1542
 #: rustconn/src/terminal/tab_menu_hosted.rs:168
 msgid "Activity Monitor"
 msgstr "Activiteitsmonitor"
@@ -3295,8 +3295,8 @@ msgstr ""
 #: rustconn/src/embedded_session_toolbar.rs:794
 #: rustconn/src/split_view/adapter.rs:272
 #: rustconn/src/split_view/adapter.rs:1120
-#: rustconn/src/terminal/tab_labels.rs:737
-#: rustconn/src/terminal/tab_labels.rs:1067
+#: rustconn/src/terminal/tab_labels.rs:735
+#: rustconn/src/terminal/tab_labels.rs:1119
 msgid "View Only"
 msgstr "Alleen bekijken"
 
@@ -4023,7 +4023,7 @@ msgstr ""
 #: rustconn/src/window/copy_field_actions.rs:225
 #: rustconn/src/window/edit_dialogs.rs:956
 #: rustconn/src/window/edit_group.rs:279 rustconn/src/window/edit_group.rs:727
-#: rustconn/src/window/edit_group.rs:750 rustconn/src/window/mc_launch.rs:619
+#: rustconn/src/window/edit_group.rs:750 rustconn/src/window/mc_launch.rs:629
 msgid "Password"
 msgstr "Wachtwoord"
 
@@ -5203,7 +5203,7 @@ msgstr "Wachtwoordzin van het portable bestand"
 #: rustconn/src/embedded_session_toolbar.rs:1276
 #: rustconn/src/monitor_mode.rs:99 rustconn/src/monitor_mode.rs:110
 #: rustconn/src/sidebar_ui.rs:306 rustconn/src/terminal/config.rs:417
-#: rustconn/src/terminal/tab_menu.rs:1590
+#: rustconn/src/terminal/tab_menu.rs:1631
 #: rustconn/src/terminal/tab_menu_hosted.rs:180
 #: rustconn/src/window/connection_details.rs:151
 msgid "Copy"
@@ -6527,13 +6527,13 @@ msgid "Run this command in a terminal:"
 msgstr "Voer deze opdracht uit in een terminal:"
 
 #: rustconn/src/dialogs/install_client.rs:119
-#: rustconn/src/window/protocols.rs:3155 rustconn/src/window/protocols.rs:3179
+#: rustconn/src/window/protocols.rs:3176 rustconn/src/window/protocols.rs:3200
 msgid "{} is required"
 msgstr "{} is vereist"
 
 #: rustconn/src/dialogs/install_client.rs:234
 #: rustconn/src/dialogs/workspace.rs:134 rustconn/src/terminal/link_open.rs:342
-#: rustconn/src/window/mc_launch.rs:626
+#: rustconn/src/window/mc_launch.rs:636
 msgid "Open"
 msgstr "Openen"
 
@@ -10680,7 +10680,7 @@ msgstr "Zoeken in terminal"
 
 #: rustconn/src/dialogs/shortcuts.rs:219 rustconn/src/dialogs/shortcuts.rs:827
 #: rustconn/src/terminal/split_close.rs:113
-#: rustconn/src/terminal/tab_menu.rs:154
+#: rustconn/src/terminal/tab_menu.rs:182
 msgid "Close Tab"
 msgstr "Tabblad sluiten"
 
@@ -12636,13 +12636,13 @@ msgstr "CMD (Admin)"
 
 #: rustconn/src/embedded_rdp/mod.rs:704 rustconn/src/embedded_vnc/ui.rs:89
 #: rustconn/src/split_view/adapter.rs:204 rustconn/src/terminal/config.rs:652
-#: rustconn/src/terminal/session_lifecycle.rs:833
-#: rustconn/src/terminal/spawn.rs:196 rustconn/src/terminal/tab_menu.rs:1430
+#: rustconn/src/terminal/session_lifecycle.rs:837
+#: rustconn/src/terminal/spawn.rs:196 rustconn/src/terminal/tab_menu.rs:1471
 msgid "Reconnect"
 msgstr "Opnieuw verbinden"
 
 #: rustconn/src/embedded_rdp/mod.rs:706 rustconn/src/embedded_vnc/ui.rs:91
-#: rustconn/src/terminal/session_lifecycle.rs:835
+#: rustconn/src/terminal/session_lifecycle.rs:839
 #: rustconn/src/terminal/spawn.rs:198
 msgid "Reconnect to this session"
 msgstr "Opnieuw verbinden met deze sessie"
@@ -13251,7 +13251,7 @@ msgstr "Kan script ‘{}’ niet starten: {}"
 msgid "Auto-run script “{}” could not be loaded: {}"
 msgstr "Automatisch uitgevoerd script ‘{}’ kon niet worden geladen: {}"
 
-#: rustconn/src/session/vnc.rs:586 rustconn/src/window/protocols.rs:2013
+#: rustconn/src/session/vnc.rs:586 rustconn/src/window/protocols.rs:2029
 #: rustconn/src/window/rdp_vnc.rs:1861
 msgid "No VNC viewer found. Install TigerVNC or Remmina."
 msgstr "Geen VNC-viewer gevonden. Installeer TigerVNC of Remmina."
@@ -13593,7 +13593,7 @@ msgstr "Aan favorieten toevoegen"
 msgid "Duplicate as Range…"
 msgstr "Dupliceren als bereik…"
 
-#: rustconn/src/sidebar_ui.rs:516 rustconn/src/terminal/tab_menu.rs:1564
+#: rustconn/src/sidebar_ui.rs:516 rustconn/src/terminal/tab_menu.rs:1605
 msgid "Duplicate via Wizard…"
 msgstr "Dupliceren via wizard…"
 
@@ -13603,7 +13603,7 @@ msgstr "Nieuwe sessie openen"
 
 #: rustconn/src/sidebar_ui.rs:586 rustconn/src/split_view/adapter.rs:213
 #: rustconn/src/split_view/adapter.rs:1510
-#: rustconn/src/terminal/tab_menu.rs:1525
+#: rustconn/src/terminal/tab_menu.rs:1566
 msgid "Move to New Window"
 msgstr "Naar nieuw venster verplaatsen"
 
@@ -13615,17 +13615,17 @@ msgstr "Fragment uitvoeren…"
 msgid "Session Log…"
 msgstr "Sessielogboek…"
 
-#: rustconn/src/sidebar_ui.rs:620 rustconn/src/terminal/tab_menu.rs:1579
+#: rustconn/src/sidebar_ui.rs:620 rustconn/src/terminal/tab_menu.rs:1620
 msgid "Open SFTP"
 msgstr "SFTP openen"
 
 #: rustconn/src/sidebar_ui.rs:622 rustconn/src/terminal/script_recorder.rs:210
-#: rustconn/src/terminal/tab_menu.rs:1646
+#: rustconn/src/terminal/tab_menu.rs:1687
 msgid "Edit Remote File…"
 msgstr "Extern bestand bewerken…"
 
 #: rustconn/src/sidebar_ui.rs:637 rustconn/src/terminal/script_recorder.rs:197
-#: rustconn/src/terminal/tab_menu.rs:1628
+#: rustconn/src/terminal/tab_menu.rs:1669
 #: rustconn/src/terminal/tab_menu_hosted.rs:206
 msgid "Record Script…"
 msgstr "Script opnemen…"
@@ -14048,15 +14048,15 @@ msgid "Press Enter again to reconnect"
 msgstr "Druk nogmaals op Enter om opnieuw te verbinden"
 
 #: rustconn/src/terminal/session_lifecycle.rs:319
-#: rustconn/src/terminal/session_lifecycle.rs:821
+#: rustconn/src/terminal/session_lifecycle.rs:825
 msgid "Press R to reconnect, Q or Ctrl+D to close"
 msgstr "Druk op R om opnieuw te verbinden, Q of Ctrl+D om te sluiten"
 
-#: rustconn/src/terminal/session_lifecycle.rs:527
+#: rustconn/src/terminal/session_lifecycle.rs:531
 msgid "Reconnected at {}"
 msgstr "Opnieuw verbonden om {}"
 
-#: rustconn/src/terminal/session_lifecycle.rs:805
+#: rustconn/src/terminal/session_lifecycle.rs:809
 msgid ""
 "Press R to reconnect, Q or Ctrl+D to close, or Enter twice for the suggested "
 "action"
@@ -14064,25 +14064,25 @@ msgstr ""
 "Druk op R om opnieuw te verbinden, Q of Ctrl+D om te sluiten, of twee keer "
 "op Enter voor de voorgestelde actie"
 
-#: rustconn/src/terminal/session_lifecycle.rs:827
-#: rustconn/src/terminal/session_lifecycle.rs:984
+#: rustconn/src/terminal/session_lifecycle.rs:831
+#: rustconn/src/terminal/session_lifecycle.rs:988
 msgid "Auto-reconnecting…"
 msgstr "Automatisch opnieuw verbinden…"
 
-#: rustconn/src/terminal/session_lifecycle.rs:1024
-#: rustconn/src/terminal/session_lifecycle.rs:1034
+#: rustconn/src/terminal/session_lifecycle.rs:1028
+#: rustconn/src/terminal/session_lifecycle.rs:1038
 msgid "Auto-reconnecting (attempt {}/{})"
 msgstr "Automatisch opnieuw verbinden (poging {}/{})"
 
-#: rustconn/src/terminal/session_lifecycle.rs:1202
+#: rustconn/src/terminal/session_lifecycle.rs:1206
 msgid "Sign-in expired"
 msgstr "Aanmelding verlopen"
 
-#: rustconn/src/terminal/session_lifecycle.rs:1211
+#: rustconn/src/terminal/session_lifecycle.rs:1215
 msgid "Log In to {}"
 msgstr "Aanmelden bij {}"
 
-#: rustconn/src/terminal/session_lifecycle.rs:1215
+#: rustconn/src/terminal/session_lifecycle.rs:1219
 msgid "Run “{}” to sign in again in the browser"
 msgstr "“{}” uitvoeren om opnieuw aan te melden in de browser"
 
@@ -14151,7 +14151,7 @@ msgstr ""
 
 #. Translators: starts the tab tooltip line listing the sessions shown in a
 #. split view, e.g. "Panes: server_A, server_B". Keep it on one line.
-#: rustconn/src/terminal/split_title.rs:256
+#: rustconn/src/terminal/split_title.rs:272
 msgid "Panes:"
 msgstr "Deelvensters:"
 
@@ -14159,56 +14159,56 @@ msgstr "Deelvensters:"
 msgid "This session is shared read-only"
 msgstr "Deze sessie wordt alleen-lezen gedeeld"
 
-#: rustconn/src/terminal/tab_menu.rs:152
+#: rustconn/src/terminal/tab_menu.rs:180
 msgid "Close Tab…"
 msgstr "Tabblad sluiten…"
 
-#: rustconn/src/terminal/tab_menu.rs:396
+#: rustconn/src/terminal/tab_menu.rs:424
 msgid "Set Tab Group"
 msgstr "Tabgroep instellen"
 
-#: rustconn/src/terminal/tab_menu.rs:404
+#: rustconn/src/terminal/tab_menu.rs:432
 msgid "New group name…"
 msgstr "Nieuwe groepsnaam…"
 
-#: rustconn/src/terminal/tab_menu.rs:409
+#: rustconn/src/terminal/tab_menu.rs:437
 msgid "Enter a group name for this tab"
 msgstr "Voer een groepsnaam in voor dit tabblad"
 
-#: rustconn/src/terminal/tab_menu.rs:414
+#: rustconn/src/terminal/tab_menu.rs:442
 msgid "Existing groups:"
 msgstr "Bestaande groepen:"
 
-#: rustconn/src/terminal/tab_menu.rs:442
+#: rustconn/src/terminal/tab_menu.rs:470
 msgid "or enter a new name:"
 msgstr "of voer een nieuwe naam in:"
 
-#: rustconn/src/terminal/tab_menu.rs:458 rustconn/src/terminal/tab_menu.rs:1143
+#: rustconn/src/terminal/tab_menu.rs:486 rustconn/src/terminal/tab_menu.rs:1174
 #: rustconn/src/window/batch_edit.rs:63
 msgid "Apply"
 msgstr "Toepassen"
 
-#: rustconn/src/terminal/tab_menu.rs:737
+#: rustconn/src/terminal/tab_menu.rs:765
 msgid "Close all tabs in group “{}”?"
 msgstr "Alle tabbladen in groep “{}” sluiten?"
 
-#: rustconn/src/terminal/tab_menu.rs:745 rustconn/src/terminal/tab_menu.rs:1465
+#: rustconn/src/terminal/tab_menu.rs:773 rustconn/src/terminal/tab_menu.rs:1506
 msgid "Close All in Group"
 msgstr "Alles in groep sluiten"
 
-#: rustconn/src/terminal/tab_menu.rs:1050
+#: rustconn/src/terminal/tab_menu.rs:1078
 msgid "Command finished needs a few lines on the server"
 msgstr "'Opdracht voltooid' vereist een paar regels op de server"
 
-#: rustconn/src/terminal/tab_menu.rs:1051
+#: rustconn/src/terminal/tab_menu.rs:1079
 msgid "Copy Lines"
 msgstr "Regels kopiëren"
 
-#: rustconn/src/terminal/tab_menu.rs:1124
+#: rustconn/src/terminal/tab_menu.rs:1155
 msgid "Rename Tab"
 msgstr "Tabblad hernoemen"
 
-#: rustconn/src/terminal/tab_menu.rs:1126
+#: rustconn/src/terminal/tab_menu.rs:1157
 msgid ""
 "The label names this tab only. Leave it empty to go back to the tab's own "
 "name."
@@ -14216,103 +14216,103 @@ msgstr ""
 "Het label geeft alleen dit tabblad een naam. Laat het leeg om terug te gaan "
 "naar de eigen naam van het tabblad."
 
-#: rustconn/src/terminal/tab_menu.rs:1132
-#: rustconn/src/terminal/tab_menu.rs:1139
+#: rustconn/src/terminal/tab_menu.rs:1163
+#: rustconn/src/terminal/tab_menu.rs:1170
 msgid "Tab name"
 msgstr "Tabbladnaam"
 
-#: rustconn/src/terminal/tab_menu.rs:1265
+#: rustconn/src/terminal/tab_menu.rs:1306
 msgid "Save Output"
 msgstr "Uitvoer opslaan"
 
-#: rustconn/src/terminal/tab_menu.rs:1271
+#: rustconn/src/terminal/tab_menu.rs:1312
 msgid "Text files"
 msgstr "Tekstbestanden"
 
-#: rustconn/src/terminal/tab_menu.rs:1297
+#: rustconn/src/terminal/tab_menu.rs:1338
 msgid "Output saved"
 msgstr "Uitvoer opgeslagen"
 
-#: rustconn/src/terminal/tab_menu.rs:1307
+#: rustconn/src/terminal/tab_menu.rs:1348
 msgid "Could not save output"
 msgstr "Kon uitvoer niet opslaan"
 
-#: rustconn/src/terminal/tab_menu.rs:1358
+#: rustconn/src/terminal/tab_menu.rs:1399
 msgid "Move to New Window on {}"
 msgstr "Naar nieuw venster verplaatsen op {}"
 
-#: rustconn/src/terminal/tab_menu.rs:1378
+#: rustconn/src/terminal/tab_menu.rs:1419
 msgid "Monitor {} ({})"
 msgstr "Monitor {} ({})"
 
-#: rustconn/src/terminal/tab_menu.rs:1379
+#: rustconn/src/terminal/tab_menu.rs:1420
 msgid "Monitor {}"
 msgstr "Monitor {}"
 
-#: rustconn/src/terminal/tab_menu.rs:1437
+#: rustconn/src/terminal/tab_menu.rs:1478
 msgid "Unpin Tab"
 msgstr "Tabblad losmaken"
 
-#: rustconn/src/terminal/tab_menu.rs:1439
+#: rustconn/src/terminal/tab_menu.rs:1480
 msgid "Pin Tab"
 msgstr "Tabblad vastmaken"
 
-#: rustconn/src/terminal/tab_menu.rs:1451
+#: rustconn/src/terminal/tab_menu.rs:1492
 #: rustconn/src/terminal/tab_menu_hosted.rs:162
 msgid "Rename Tab…"
 msgstr "Tabblad hernoemen…"
 
-#: rustconn/src/terminal/tab_menu.rs:1461
+#: rustconn/src/terminal/tab_menu.rs:1502
 msgid "Set Group…"
 msgstr "Groep instellen…"
 
-#: rustconn/src/terminal/tab_menu.rs:1463
+#: rustconn/src/terminal/tab_menu.rs:1504
 msgid "Remove from Group"
 msgstr "Uit groep verwijderen"
 
-#: rustconn/src/terminal/tab_menu.rs:1475
+#: rustconn/src/terminal/tab_menu.rs:1516
 msgid "Remove from Tab Broadcast"
 msgstr "Verwijderen uit uitzending"
 
-#: rustconn/src/terminal/tab_menu.rs:1477
+#: rustconn/src/terminal/tab_menu.rs:1518
 msgid "Add to Tab Broadcast"
 msgstr "Toevoegen aan uitzending"
 
-#: rustconn/src/terminal/tab_menu.rs:1512
+#: rustconn/src/terminal/tab_menu.rs:1553
 msgid "Split with Other Tabs…"
 msgstr "Splitsen met andere tabbladen…"
 
-#: rustconn/src/terminal/tab_menu.rs:1556
+#: rustconn/src/terminal/tab_menu.rs:1597
 #: rustconn/src/terminal/tab_menu_hosted.rs:172
 msgid "Duplicate Tab"
 msgstr "Tabblad dupliceren"
 
-#: rustconn/src/terminal/tab_menu.rs:1570
+#: rustconn/src/terminal/tab_menu.rs:1611
 msgid "Edit Connection…"
 msgstr "Verbinding bewerken…"
 
-#: rustconn/src/terminal/tab_menu.rs:1602
+#: rustconn/src/terminal/tab_menu.rs:1643
 #: rustconn/src/terminal/tab_menu_hosted.rs:191
 msgid "Save Output…"
 msgstr "Uitvoer opslaan…"
 
-#: rustconn/src/terminal/tab_menu.rs:1660
+#: rustconn/src/terminal/tab_menu.rs:1701
 msgid "Close Others"
 msgstr "Overige sluiten"
 
-#: rustconn/src/terminal/tab_menu.rs:1665
+#: rustconn/src/terminal/tab_menu.rs:1706
 msgid "Close to the Left"
 msgstr "Links sluiten"
 
-#: rustconn/src/terminal/tab_menu.rs:1666
+#: rustconn/src/terminal/tab_menu.rs:1707
 msgid "Close to the Right"
 msgstr "Rechts sluiten"
 
-#: rustconn/src/terminal/tab_menu.rs:1670
+#: rustconn/src/terminal/tab_menu.rs:1711
 msgid "Close All Ungrouped"
 msgstr "Alle ongegroepeerde sluiten"
 
-#: rustconn/src/terminal/tab_menu.rs:1674
+#: rustconn/src/terminal/tab_menu.rs:1715
 msgid "Close All Tabs"
 msgstr "Alle tabbladen sluiten"
 
@@ -15068,10 +15068,9 @@ msgstr "de SSH-verbinding waardoor getunneld wordt, bestaat niet meer"
 #: rustconn/src/window/edit_actions.rs:1286
 msgid ""
 "The SOCKS proxy password variable ‘{}’ is not secret, so it was not used. "
-"Mark it as secret in Global Variables."
-msgstr ""
-"De wachtwoordvariabele ‘{}’ van de SOCKS-proxy is niet geheim en is daarom "
-"niet gebruikt. Markeer haar als geheim in Globale variabelen."
+"Mark it as secret where it is defined: in Global Variables or in the "
+"connection’s Local Variables."
+msgstr "De wachtwoordvariabele ‘{}’ van de SOCKS-proxy is niet geheim en is daarom niet gebruikt. Markeer haar als geheim waar ze is gedefinieerd: in Globale variabelen of in de Lokale variabelen van de verbinding."
 
 #: rustconn/src/window/edit_actions.rs:1292
 msgid "The SOCKS proxy password variable ‘{}’ has no value"
@@ -15085,8 +15084,8 @@ msgstr "Kan de SOCKS-relay niet starten: {}"
 #: rustconn/src/window/edit_actions.rs:1742
 #: rustconn/src/window/edit_actions.rs:2010
 #: rustconn/src/window/edit_actions.rs:2141
-#: rustconn/src/window/protocols.rs:1895 rustconn/src/window/protocols.rs:1953
-#: rustconn/src/window/protocols.rs:2325 rustconn/src/window/protocols.rs:3005
+#: rustconn/src/window/protocols.rs:1911 rustconn/src/window/protocols.rs:1969
+#: rustconn/src/window/protocols.rs:2341 rustconn/src/window/protocols.rs:3026
 msgid "Could not open the SSH tunnel: {}"
 msgstr "Kon de SSH-tunnel niet openen: {}"
 
@@ -15691,7 +15690,7 @@ msgstr ""
 msgid "Could not add the SSH key to the agent: {}"
 msgstr "Kan de SSH-sleutel niet aan de agent toevoegen: {}"
 
-#: rustconn/src/window/local_shell.rs:199 rustconn/src/window/protocols.rs:660
+#: rustconn/src/window/local_shell.rs:199 rustconn/src/window/protocols.rs:676
 msgid "The command contains a NUL character and cannot be run"
 msgstr "De opdracht bevat een NUL-teken en kan niet worden uitgevoerd"
 
@@ -15726,11 +15725,11 @@ msgstr "Opdrachtmacro"
 msgid "“{}” was not sent. {}"
 msgstr "‘{}’ is niet verzonden. {}"
 
-#: rustconn/src/window/mc_launch.rs:73
+#: rustconn/src/window/mc_launch.rs:83
 msgid "Midnight Commander (mc) is not installed."
 msgstr "Midnight Commander (mc) is niet geïnstalleerd."
 
-#: rustconn/src/window/mc_launch.rs:125
+#: rustconn/src/window/mc_launch.rs:135
 msgid ""
 "The saved password for “{}” was refused. Type the password in the mc tab "
 "when mc waits for it."
@@ -15738,11 +15737,11 @@ msgstr ""
 "Het opgeslagen wachtwoord voor ‘{}’ is geweigerd. Typ het wachtwoord in het "
 "mc-tabblad wanneer mc erop wacht."
 
-#: rustconn/src/window/mc_launch.rs:132
+#: rustconn/src/window/mc_launch.rs:142
 msgid "Opening mc SFTP…"
 msgstr "mc SFTP openen…"
 
-#: rustconn/src/window/mc_launch.rs:199
+#: rustconn/src/window/mc_launch.rs:209
 msgid ""
 "mc did not get a password from RustConn. Type it in the mc tab when mc waits "
 "for it."
@@ -15750,7 +15749,7 @@ msgstr ""
 "mc heeft geen wachtwoord van RustConn gekregen. Typ het in het mc-tabblad "
 "wanneer mc erop wacht."
 
-#: rustconn/src/window/mc_launch.rs:473
+#: rustconn/src/window/mc_launch.rs:483
 msgid ""
 "RustConn could not hand the password to mc. Type it in the mc tab when mc "
 "waits for it."
@@ -15758,11 +15757,11 @@ msgstr ""
 "RustConn kon het wachtwoord niet aan mc doorgeven. Typ het in het mc-tabblad "
 "wanneer mc erop wacht."
 
-#: rustconn/src/window/mc_launch.rs:612
+#: rustconn/src/window/mc_launch.rs:622
 msgid "Password for {}"
 msgstr "Wachtwoord voor {}"
 
-#: rustconn/src/window/mc_launch.rs:614
+#: rustconn/src/window/mc_launch.rs:624
 msgid ""
 "Midnight Commander signs in to this server with it. RustConn keeps it only "
 "while this mc tab is open."
@@ -15770,29 +15769,29 @@ msgstr ""
 "Midnight Commander meldt zich hiermee aan bij deze server. RustConn bewaart "
 "het alleen zolang dit mc-tabblad open is."
 
-#: rustconn/src/window/mod.rs:438
+#: rustconn/src/window/mod.rs:444
 msgid "The jump host set for “{}” no longer exists."
 msgstr "De voor ‘{}’ ingestelde jump-host bestaat niet meer."
 
-#: rustconn/src/window/mod.rs:442
+#: rustconn/src/window/mod.rs:448
 msgid "“{}” is set to use itself as its jump host."
 msgstr "‘{}’ is ingesteld om zichzelf als jump-host te gebruiken."
 
-#: rustconn/src/window/mod.rs:454
+#: rustconn/src/window/mod.rs:460
 msgid "The setting is inherited from the group “{}”."
 msgstr "De instelling wordt overgenomen van de groep ‘{}’."
 
-#: rustconn/src/window/mod.rs:459
+#: rustconn/src/window/mod.rs:465
 msgid "The setting is the Global Jump Host in Settings."
 msgstr "Dit is de globale jump-host in de instellingen."
 
-#: rustconn/src/window/mod.rs:464
+#: rustconn/src/window/mod.rs:470
 msgid ""
 "Connecting to “{}” now reaches the server directly, without a jump host."
 msgstr ""
 "Verbinden met ‘{}’ bereikt de server nu rechtstreeks, zonder jump-host."
 
-#: rustconn/src/window/mod.rs:468
+#: rustconn/src/window/mod.rs:474
 msgid ""
 "Connecting to “{}” now skips that jump host and uses only the rest of its "
 "configured route."
@@ -15800,20 +15799,20 @@ msgstr ""
 "Verbinden met ‘{}’ slaat die jump-host nu over en gebruikt alleen de rest "
 "van de geconfigureerde route."
 
-#: rustconn/src/window/mod.rs:526
+#: rustconn/src/window/mod.rs:532
 msgid "RustConn - {}"
 msgstr "RustConn — {}"
 
-#: rustconn/src/window/mod.rs:585
+#: rustconn/src/window/mod.rs:591
 msgid "Close RustConn?"
 msgstr "RustConn sluiten?"
 
-#: rustconn/src/window/mod.rs:587
+#: rustconn/src/window/mod.rs:593
 msgid "{} session tab(s) are open. Active connections will be disconnected."
 msgstr ""
 "{} sessietabblad(en) zijn geopend. Actieve verbindingen worden verbroken."
 
-#: rustconn/src/window/mod.rs:624
+#: rustconn/src/window/mod.rs:630
 msgid ""
 "Settings could not be read, so defaults are in use. The unreadable file was "
 "kept as {}."
@@ -15821,7 +15820,7 @@ msgstr ""
 "De instellingen konden niet worden gelezen, dus de standaardwaarden worden "
 "gebruikt. Het onleesbare bestand is bewaard als {}."
 
-#: rustconn/src/window/mod.rs:629
+#: rustconn/src/window/mod.rs:635
 msgid ""
 "These settings were saved by a newer RustConn ({}). A backup is kept before "
 "they are changed."
@@ -15829,7 +15828,7 @@ msgstr ""
 "Deze instellingen zijn opgeslagen door een nieuwere RustConn ({}). Er wordt "
 "een back-up bewaard voordat ze worden gewijzigd."
 
-#: rustconn/src/window/mod.rs:654
+#: rustconn/src/window/mod.rs:660
 msgid "Cloud sync failed for '{}': {}"
 msgstr "Cloudsynchronisatie mislukt voor ‘{}’: {}"
 
@@ -16574,32 +16573,32 @@ msgstr "{} item(s) verplaatst."
 msgid "Failed to move {} item(s):"
 msgstr "Kan {} item(s) niet verplaatsen:"
 
-#: rustconn/src/window/protocols.rs:406
+#: rustconn/src/window/protocols.rs:421
 msgid "The host or user name starts with a dash, so it was not used"
 msgstr ""
 "De host of gebruikersnaam begint met een streepje en is daarom niet gebruikt"
 
-#: rustconn/src/window/protocols.rs:659
+#: rustconn/src/window/protocols.rs:675
 msgid "Invalid variable: {}"
 msgstr "Ongeldige variabele: {}"
 
-#: rustconn/src/window/protocols.rs:1089
+#: rustconn/src/window/protocols.rs:1105
 msgid "Could not launch external viewer ‘{}’: {}"
 msgstr "Kan externe viewer ‘{}’ niet starten: {}"
 
-#: rustconn/src/window/protocols.rs:1741
+#: rustconn/src/window/protocols.rs:1757
 msgid "Jump host unreachable, connecting through ‘{}’"
 msgstr "Jumphost onbereikbaar, verbinden via ‘{}’"
 
-#: rustconn/src/window/protocols.rs:1748
+#: rustconn/src/window/protocols.rs:1764
 msgid "No jump host responded, trying ‘{}’"
 msgstr "Geen enkele jumphost reageerde, ‘{}’ wordt geprobeerd"
 
-#: rustconn/src/window/protocols.rs:2400
+#: rustconn/src/window/protocols.rs:2416
 msgid "No SPICE viewer found. Install virt-viewer."
 msgstr "Geen SPICE-viewer gevonden. Installeer virt-viewer."
 
-#: rustconn/src/window/protocols.rs:2930
+#: rustconn/src/window/protocols.rs:2951
 msgid ""
 "evil-winrm was not found on this computer. Install it outside the Flatpak, "
 "from your distribution or with: gem install evil-winrm. It must be on the "
@@ -16611,7 +16610,7 @@ msgstr ""
 "PATH van je login-shell buiten de Flatpak staan (stel dat in ~/.profile in, "
 "niet alleen in ~/.bashrc)."
 
-#: rustconn/src/window/protocols.rs:2933
+#: rustconn/src/window/protocols.rs:2954
 msgid ""
 "evil-winrm cannot run inside the Snap. Connect to Windows over SSH instead, "
 "or use the Flatpak or a distribution package of RustConn"
@@ -16620,7 +16619,7 @@ msgstr ""
 "verbinding met Windows, of gebruik de Flatpak of een distributiepakket van "
 "RustConn"
 
-#: rustconn/src/window/protocols.rs:2936
+#: rustconn/src/window/protocols.rs:2957
 msgid ""
 "evil-winrm is not installed. Install your distribution's package, if it has "
 "one, or run: gem install --user-install evil-winrm. Add the bin folder of "
@@ -16634,27 +16633,27 @@ msgstr ""
 "toe aan het PATH van je loginshell. Gebruik op macOS de Ruby van Homebrew "
 "(brew install ruby), niet de systeem-Ruby."
 
-#: rustconn/src/window/protocols.rs:3414
+#: rustconn/src/window/protocols.rs:3435
 msgid "Invalid config: {}"
 msgstr "Ongeldige configuratie: {}"
 
-#: rustconn/src/window/protocols.rs:3437
+#: rustconn/src/window/protocols.rs:3458
 msgid "{} requires '{}' CLI tool"
 msgstr "{} vereist de CLI-tool ‘{}’"
 
-#: rustconn/src/window/protocols.rs:3611
+#: rustconn/src/window/protocols.rs:3632
 msgid "Install picocom for Serial connections"
 msgstr "Installeer picocom voor seriële verbindingen"
 
-#: rustconn/src/window/protocols.rs:3797
+#: rustconn/src/window/protocols.rs:3818
 msgid "Install kubectl for Kubernetes connections"
 msgstr "Installeer kubectl voor Kubernetes-verbindingen"
 
-#: rustconn/src/window/protocols.rs:3813
+#: rustconn/src/window/protocols.rs:3834
 msgid "Configure pod and container for Kubernetes"
 msgstr "Configureer pod en container voor Kubernetes"
 
-#: rustconn/src/window/protocols.rs:4048
+#: rustconn/src/window/protocols.rs:4069
 msgid "Install mosh for MOSH connections"
 msgstr "Installeer mosh voor MOSH-verbindingen"
 

@@ -1189,6 +1189,16 @@ mod tests {
                 // The context is letters and spaces only.
                 "[sudo: x1] Password:",
                 "[sudo:] Password:",
+                // The same rules for sudo-rs's su, whose tag needs a context.
+                "[su:] Password:",
+                "[su: x1] Password:",
+                "[su: authenticate] Token:",
+                "[su: 验证] 令牌\u{ff1a} ",
+                "[su] Password: ",
+                // The words and the full-width colon of the tagged forms stay
+                // out of the bare form, which has no tag to say what is asking.
+                "密码\u{ff1a} ",
+                "Parola: ",
             ] {
                 assert!(
                     engine.match_line(line).is_none(),
@@ -1227,6 +1237,11 @@ mod tests {
                 "[sudo: authenticate] Parola: ",
                 "[sudo: удостоверяване] Парола: ",
                 "[sudo: ავთენტიკაცია] პაროლი: ",
+                // sudo-rs's su prompts as its sudo does (same converser).
+                "[su: authenticate] Password: ",
+                "[su: 验证] 密码\u{ff1a} ",
+                "[su: authentifizieren] Passwort: ",
+                "[su: authenticate] Mot de passe\u{a0}: ",
                 "Mot de passe : ",
                 "Mot de passe :",
                 "Passwort:",

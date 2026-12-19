@@ -5,7 +5,7 @@ use std::path::Path;
 use rustconn_core::models::ProtocolType;
 
 use crate::error::CliError;
-use crate::util::{create_config_manager, find_connection};
+use crate::util::{create_config_manager, find_connection, refuse_dash_target};
 
 /// Runs Midnight Commander against the connection's remote host.
 ///
@@ -135,8 +135,9 @@ fn open_in_file_manager(
 /// - [`CliError::Config`] when connections cannot be loaded
 /// - [`CliError::ConnectionNotFound`] when no connection matches `name`
 /// - [`CliError::Protocol`] when the connection is not an SSH connection
-/// - [`CliError::Connection`] when the SFTP client (sftp / Midnight Commander /
-///   GIO file manager) cannot be launched
+/// - [`CliError::Connection`] when the stored host or user name starts with a
+///   dash, or the SFTP client (sftp / Midnight Commander / GIO file manager)
+///   cannot be launched
 pub(super) fn cmd_sftp(
     config_path: Option<&Path>,
     name: &str,
@@ -172,6 +173,7 @@ pub(super) fn cmd_sftp(
             connection.protocol.as_str()
         )));
     }
+    refuse_dash_target(connection)?;
 
     if let Some(info) = rustconn_core::sftp::ensure_ssh_agent() {
         rustconn_core::sftp::set_agent_info(info);

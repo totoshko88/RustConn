@@ -1306,10 +1306,13 @@ impl MainWindow {
                 });
 
             // The tab title format (issue #597): the setting, the folders the
-            // connection sits in and the host it connected to. Read on every
-            // retitle, so a changed setting or a renamed folder shows at the
-            // next one (`detach_actions::retitle_open_tabs`). A state held for
-            // writing answers `None`, and the tab keeps its label until then.
+            // connection sits in and its resolved host. Read on every retitle,
+            // so a changed setting or a renamed folder shows at the next one
+            // (`detach_actions::retitle_open_tabs`); the host is only taken at
+            // a session's first title and after an in-place reconnect, which
+            // store it on the session (`TerminalSession::title_host`). A state
+            // held for writing answers `None`, and the tab keeps its label
+            // until then.
             let state_weak = Rc::downgrade(&main_window.state);
             main_window
                 .terminal_notebook

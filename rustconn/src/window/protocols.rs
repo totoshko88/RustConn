@@ -356,6 +356,11 @@ pub(super) fn substitute_variables(input: &str, global_variables: &[Variable]) -
 /// No vault is read and no secret value takes part — a title is on screen, in
 /// the taskbar and in screen shares — so a reference to a secret resolves to
 /// nothing here.
+///
+/// The notebook stores the result on the session the first time it titles it
+/// and again at an in-place reconnect, so the title keeps the host the session
+/// connected to after the connection is edited or the `@ask:` is answered
+/// again for another session.
 pub(crate) fn tab_title_host(
     state_ref: &crate::state::AppState,
     conn: &rustconn_core::Connection,
@@ -363,12 +368,22 @@ pub(crate) fn tab_title_host(
     if !conn.host.contains("${") {
         return conn.host.clone();
     }
-    let mut vars = crate::state::resolve_global_variables_for(
+    let globals = crate::state::resolve_global_variables_for(
         state_ref.settings(),
         &std::collections::BTreeSet::new(),
     );
+    title_host_from(conn, globals, state_ref.ask_answers(conn.id))
+}
+
+/// [`tab_title_host`] once the globals and the `@ask:` answers are read: the
+/// variables in connect order, with every secret one left out.
+fn title_host_from(
+    conn: &rustconn_core::Connection,
+    mut vars: Vec<Variable>,
+    ask_answers: &[Variable],
+) -> String {
     overlay_local_variables(&mut vars, conn);
-    vars.extend(state_ref.ask_answers(conn.id).iter().cloned());
+    vars.extend(ask_answers.iter().cloned());
     vars.retain(|var| !var.is_secret);
     substitute_variables(&conn.host, &vars)
 }
@@ -406,11 +421,12 @@ pub(super) fn dash_refusal_message() -> String {
     i18n("The host or user name starts with a dash, so it was not used")
 }
 
-/// Whether MOSH would pass a host or user name `mosh` reads as an option.
+/// Whether a connection's stored host or user name reads as an option.
 ///
-/// MOSH builds `[user@]host` from the stored fields with no `${...}`
-/// substitution, so the raw values are what reach the argv.
-fn mosh_target_reads_as_option(conn: &rustconn_core::Connection) -> bool {
+/// For the launches that use the stored fields with no `${...}` substitution,
+/// so the raw values are what reach the argv: MOSH builds `[user@]host`, and
+/// mc puts them in its `sh://` URI and then on the argv of the `ssh` it starts.
+pub(super) fn stored_target_reads_as_option(conn: &rustconn_core::Connection) -> bool {
     use rustconn_core::shell_escape::reads_as_option;
     reads_as_option(&conn.host) || conn.username.as_deref().is_some_and(reads_as_option)
 }
@@ -2685,6 +2701,11 @@ pub fn reconnect_generic_vte_in_place(
         }
         rustconn_core::ProtocolConfig::WinRm(_) => {
             let globals = resolve_globals_with_ask(state, connection_id);
+            // Refused as the first connect refuses it, which shares the Telnet check.
+            if resolve_connection_target(&conn.host, None, &globals).is_none() {
+                notebook.display_output(session_id, &format!("\r\n{}\r\n", dash_refusal_message()));
+                return false;
+            }
             // ponytail: armed before `launch_winrm` because its spawn may run after an
             // async jump-host tunnel; a missing client returns false and the fallback
             // closes the tab, which clears the session. Move the arm into
@@ -2750,7 +2771,7 @@ pub fn reconnect_generic_vte_in_place(
             notebook.spawn_command(session_id, &argv, None, None, None);
         }
         rustconn_core::ProtocolConfig::Mosh(_) => {
-            if mosh_target_reads_as_option(&conn) {
+            if stored_target_reads_as_option(&conn) {
                 notebook.display_output(session_id, &format!("\r\n{}\r\n", dash_refusal_message()));
                 return false;
             }
@@ -4050,7 +4071,7 @@ fn start_mosh_connection_internal(
         return None;
     }
 
-    if mosh_target_reads_as_option(conn) {
+    if stored_target_reads_as_option(conn) {
         sidebar.update_connection_status(&connection_id.to_string(), "failed");
         super::session_start::report_connection_failure(
             state,
@@ -5192,5 +5213,48 @@ mod overlay_local_variables_tests {
             resolve_connection_target("my-host", Some("a-b"), &vars),
             Some(("my-host".to_string(), Some("a-b".to_string())))
         );
+    }
+
+    /// A tab title is on screen and in screen shares: no secret global, secret
+    /// local or secret `@ask:` answer reaches it, while plain ones resolve.
+    #[test]
+    fn a_tab_title_host_never_shows_a_secret() {
+        let mut conn = connection_with(vec![
+            Variable::new("site", "lab"),
+            Variable::new_secret("local_secret", "LOCAL-SECRET"),
+        ]);
+        conn.host =
+            "${global_secret}${local_secret}${ask_secret}${ask_plain}.${site}.${zone}".to_string();
+        let globals = vec![
+            Variable::new("zone", "example"),
+            Variable::new_secret("global_secret", "GLOBAL-SECRET"),
+        ];
+        let answers = [
+            Variable::new_secret("ask_secret", "ASK-SECRET"),
+            Variable::new("ask_plain", "pve"),
+        ];
+        let host = super::title_host_from(&conn, globals, &answers);
+        assert_eq!(host, "pve.lab.example");
+        for secret in ["GLOBAL-SECRET", "LOCAL-SECRET", "ASK-SECRET"] {
+            assert!(!host.contains(secret), "{secret} reached the title");
+        }
+    }
+
+    /// MOSH and the mc launch read the stored fields as written.
+    #[test]
+    fn a_stored_host_or_user_name_that_reads_as_an_option_is_refused() {
+        use super::stored_target_reads_as_option;
+        let mut conn =
+            rustconn_core::Connection::new_ssh("pve".into(), "-oProxyCommand=x".into(), 22);
+        assert!(stored_target_reads_as_option(&conn));
+        conn.host = "my-host".into();
+        assert!(!stored_target_reads_as_option(&conn));
+        conn.username = Some(" -l".into());
+        assert!(stored_target_reads_as_option(&conn));
+        conn.username = Some("a-b".into());
+        assert!(!stored_target_reads_as_option(&conn));
+        // A `${...}` reference is not resolved here, so it is not refused.
+        conn.host = "${h}".into();
+        assert!(!stored_target_reads_as_option(&conn));
     }
 }

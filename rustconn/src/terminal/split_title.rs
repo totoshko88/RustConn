@@ -107,7 +107,7 @@ impl TabChrome {
     /// format: the one place a tab title and its tooltip header get them, so
     /// every tab, split tab and moved tab is named alike (issue #597).
     pub(super) fn session_titles(&self, session_id: Uuid) -> Option<SessionTitles> {
-        let (name, custom_label, connection_id, host, group) =
+        let (name, custom_label, connection_id, host, group, title_host) =
             self.session_info.borrow().get(&session_id).map(|info| {
                 (
                     info.name.clone(),
@@ -115,13 +115,29 @@ impl TabChrome {
                     info.connection_id,
                     info.host.clone(),
                     info.tab_group.clone(),
+                    info.title_host.clone(),
                 )
             })?;
         // A Local Shell has no saved connection, and keeps its label.
         let provider = (!connection_id.is_nil())
             .then(|| self.title_context.borrow().clone())
             .flatten();
-        let context = provider.and_then(|provider| provider(connection_id));
+        let mut context = provider.and_then(|provider| provider(connection_id));
+        // The host the session connected to: resolved at its first title (and
+        // again after an in-place reconnect clears it), then kept, so editing
+        // the connection does not retitle a session still on the old host.
+        if let Some(context) = context.as_mut() {
+            if title_host.is_some() {
+                context.host = title_host;
+            } else if let Some(resolved) = context.host.clone()
+                // `try_`: a caller may hold the map for reading; the host is
+                // then stored at the next retitle.
+                && let Ok(mut info_map) = self.session_info.try_borrow_mut()
+                && let Some(info) = info_map.get_mut(&session_id)
+            {
+                info.title_host = Some(resolved);
+            }
+        }
         Some(SessionTitles {
             tab: session_tab_name(&name, custom_label, context.as_ref()),
             header: tooltip_header(
@@ -979,5 +995,64 @@ mod tests {
         assert_eq!(without, "server_A\n[Prod]");
         assert_eq!(line.as_deref(), Some("\nPanes: server_A, server_B"));
         assert_eq!(split_panes_line("server_A\n[Prod]").1, None);
+    }
+
+    /// Under **Connection name / Host name** a tab names the host its session
+    /// connected to (issue #597): an edited host, or a later `@ask:` answer,
+    /// does not retitle it until an in-place reconnect dials the new one.
+    #[test]
+    fn the_host_title_keeps_the_host_the_session_connected_to() {
+        use rustconn_core::config::TabTitleFormat;
+        use rustconn_core::tab_title::TabTitleContext;
+
+        let session_id = Uuid::new_v4();
+        let info = crate::terminal::TerminalSession {
+            id: session_id,
+            connection_id: Uuid::new_v4(),
+            name: "PVE".to_owned(),
+            custom_label: false,
+            protocol: "ssh".to_owned(),
+            is_embedded: true,
+            host: None,
+            log_file: None,
+            history_entry_id: None,
+            tab_group: None,
+            tab_color_index: None,
+            connected_at: chrono::Utc::now(),
+            reconnected_at: None,
+            title_host: None,
+        };
+        let chrome = super::TabChrome {
+            sessions: Rc::default(),
+            session_info: Rc::new(RefCell::new(HashMap::from([(session_id, info)]))),
+            split_tab_titles: Rc::default(),
+            session_cwd: Rc::default(),
+            on_session_relabelled: Rc::default(),
+            terminals: Rc::default(),
+            session_widgets: Rc::default(),
+            view_only_sessions: Rc::default(),
+            on_split_view_only: Rc::default(),
+            title_context: Rc::default(),
+        };
+        // What the saved connection resolves to right now.
+        let saved_host = Rc::new(RefCell::new("10.0.0.5".to_owned()));
+        let provider_host = Rc::clone(&saved_host);
+        *chrome.title_context.borrow_mut() = Some(Rc::new(move |_| {
+            Some(TabTitleContext {
+                format: TabTitleFormat::Host,
+                folders: Vec::new(),
+                host: Some(provider_host.borrow().clone()),
+            })
+        }));
+        let tab = |chrome: &super::TabChrome| chrome.session_titles(session_id).map(|t| t.tab);
+
+        assert_eq!(tab(&chrome).as_deref(), Some("PVE / 10.0.0.5"));
+        *saved_host.borrow_mut() = "10.0.0.9".to_owned();
+        assert_eq!(tab(&chrome).as_deref(), Some("PVE / 10.0.0.5"));
+        // An in-place reconnect clears the stored host (`prepare_for_reconnect`).
+        if let Some(info) = chrome.session_info.borrow_mut().get_mut(&session_id) {
+            info.title_host = None;
+        }
+        assert_eq!(tab(&chrome).as_deref(), Some("PVE / 10.0.0.9"));
     }
 }

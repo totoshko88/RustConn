@@ -300,6 +300,32 @@ pub fn find_connection<'a>(
     }
 }
 
+/// Refuses a connection whose stored host or user name starts with `-`.
+///
+/// `connect` and `sftp` pass both as arguments of their own to `ssh`, `sftp`,
+/// `telnet`, a VNC viewer or mc, which would read such a value
+/// (`-oProxyCommand=...`) as an option; an imported or synced connection can
+/// carry one. The same check as the GUI's,
+/// [`rustconn_core::shell_escape::reads_as_option`].
+///
+/// # Errors
+///
+/// Returns [`CliError::Connection`] naming the connection when either value
+/// reads as an option.
+pub fn refuse_dash_target(connection: &Connection) -> Result<(), CliError> {
+    use rustconn_core::shell_escape::reads_as_option;
+
+    if reads_as_option(&connection.host)
+        || connection.username.as_deref().is_some_and(reads_as_option)
+    {
+        return Err(CliError::Connection(format!(
+            "The host or user name of '{}' starts with a dash, so it was not used",
+            connection.name
+        )));
+    }
+    Ok(())
+}
+
 /// Resolves a group name to its UUID, creating the group if it does not exist.
 ///
 /// Tries case-sensitive match, then case-insensitive. If no match is found,
@@ -739,5 +765,23 @@ mod protocol_parse_tests {
         );
         assert_eq!(super::effective_port(&web), Some(9090));
         assert_eq!(super::display_endpoint(&web), "https://203.0.113.10:9090");
+    }
+
+    /// `connect` and `sftp` pass the stored host and user name to argv, so a
+    /// dash-leading one is refused before anything starts.
+    #[test]
+    fn a_dash_leading_host_or_user_is_refused() {
+        use rustconn_core::models::Connection;
+
+        let mut conn = Connection::new_ssh("pve".into(), "-oProxyCommand=x".into(), 22);
+        assert!(super::refuse_dash_target(&conn).is_err());
+        conn.host = " -oProxyCommand=x".into();
+        assert!(super::refuse_dash_target(&conn).is_err());
+        conn.host = "my-host".into();
+        assert!(super::refuse_dash_target(&conn).is_ok());
+        conn.username = Some("-l".into());
+        assert!(super::refuse_dash_target(&conn).is_err());
+        conn.username = Some("a-b".into());
+        assert!(super::refuse_dash_target(&conn).is_ok());
     }
 }

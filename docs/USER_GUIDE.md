@@ -1157,13 +1157,14 @@ the prompt and types the credential for you.
 **Default prompt patterns:**
 
 ```
-^\[sudo\] (?i:password|mot de passe|passwort|contraseña|senha|wachtwoord|пароль|hasło|heslo)\b[^:]*:\s*$
+^\[sudo(?:: [\p{L} ]+)?\] (?i:password|mot de passe|passwort|contraseña|senha|wachtwoord|пароль|hasło|heslo|parola|парола|პაროლი|密码)\b[^:]*[:\x{FF1A}]\s*$
 ^(?i:password|mot de passe|passwort|contraseña|senha|wachtwoord|пароль|hasło|heslo)\s*:\s*$
+^\[su: [\p{L} ]+\] (?i:password|mot de passe|passwort|contraseña|senha|wachtwoord|пароль|hasło|heslo|parola|парола|პაროლი|密码)\b[^:]*[:\x{FF1A}]\s*$
 ^doas \([^)]+\) password:\s*$
 ^[Ee]nable [Pp]assword:\s*$
 ```
 
-These cover sudo, su, doas and Cisco-style enable prompts; the first two also match the word "password" in French, German, Spanish, Portuguese, Dutch, Ukrainian/Russian, Polish and Czech/Slovak. Add your own if the remote
+These cover sudo, su, doas and Cisco-style enable prompts, including sudo-rs's `[sudo: authenticate] Password: ` and its `su`'s `[su: authenticate] Password: `, whose context is translated (`[sudo: 验证] 密码： `). The sudo, su and sudo-rs patterns match the word "password" in French, German, Spanish, Portuguese, Dutch, Ukrainian/Russian, Polish and Czech/Slovak; after a `[sudo…]` or `[su: …]` tag also in Romanian, Bulgarian, Georgian and Chinese, with the Chinese full-width colon `：`. A bare prompt without a tag does not say which program asks, so it keeps the shorter list: for Chinese util-linux `su` (`密码： `) add a custom pattern. Add your own if the remote
 system uses a non-standard one, and **anchor it** — see the security note below.
 
 The patterns field is one regex per line rather than a comma-separated list because a
@@ -3594,11 +3595,11 @@ Connections with the same name in different folders, such as `PVE` under every c
 | **Connection name / Host name** | `PVE / 10.0.0.5` |
 
 - The folders are the connection's place in the sidebar tree, outermost first. In a nested tree (`Customer1 / Linux / PVE`), **Parent folder** shows the innermost folder. Use **Full folder path** to see the customer.
-- The host is the one connected to, with its `${…}` variables resolved. A secret variable is never shown.
+- The host is the one the session connected to, with its `${…}` variables resolved. It is taken when the tab opens and again when the session reconnects in the same tab, so editing the connection's host does not retitle a tab still connected to the old one. A secret variable is never shown.
 - A connection in no folder, or one without a host (Serial, Kubernetes), shows its name only. A Local Shell and a Quick Connect tab are not affected.
 - The setting applies to every protocol and placement: a tab, the tab of a split view (named after the focused pane), a detached window and a cluster window's tabs.
 - A tab group's `[GroupName]` label and the title markers (⇄, ◉, ⏺, ●REC) stay in front: `[ci] Customer1 / Linux / PVE`.
-- A label typed in **Rename Tab…** is shown as typed.
+- A label typed in **Rename Tab…** is shown as typed, and renaming the connection keeps it. An empty field, or the connection's own name, goes back to the chosen option.
 - The tab tooltip always starts with the full folder path, whichever option is chosen.
 - Changing the setting, or renaming or moving a folder, retitles the open tabs at once. The sidebar keeps the plain names, and credential lookups are not affected.
 - With **Show connection in window title** on, the window title follows the tab title, so it includes the folder or host as well.

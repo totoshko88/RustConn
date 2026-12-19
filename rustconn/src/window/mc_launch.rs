@@ -64,6 +64,16 @@ pub(super) fn open_mc_tab(
         );
         return;
     };
+    // mc puts the host and user of its `sh://` URI on the argv of the `ssh` it
+    // starts, as written: the stored values, no `${...}` substitution.
+    if super::protocols::stored_target_reads_as_option(&tab.conn) {
+        toast(
+            notebook,
+            &super::protocols::dash_refusal_message(),
+            ToastType::Error,
+        );
+        return;
+    }
     if !rustconn_core::which::is_available("mc") {
         // The prompt is the whole answer: nothing opens after it. Keep the
         // toast when no dialog can be shown (no window, unknown id).

@@ -1283,7 +1283,7 @@ impl MainWindow {
             }
             Err(rustconn_core::protocol::SocksPasswordVariableError::NotSecret(_)) => {
                 return Err(crate::i18n::i18n_f(
-                    "The SOCKS proxy password variable ‘{}’ is not secret, so it was not used. Mark it as secret in Global Variables.",
+                    "The SOCKS proxy password variable ‘{}’ is not secret, so it was not used. Mark it as secret where it is defined: in Global Variables or in the connection’s Local Variables.",
                     &[variable],
                 ));
             }

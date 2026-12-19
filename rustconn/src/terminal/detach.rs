@@ -1392,6 +1392,7 @@ mod notebook_park_tests {
             tab_color_index: None,
             connected_at: chrono::Utc::now(),
             reconnected_at: None,
+            title_host: None,
         }
     }
 

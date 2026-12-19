@@ -351,14 +351,12 @@ impl TerminalNotebook {
     /// Updates the session metadata and the tab chrome (title, tooltip, group
     /// prefix); the caller updates whatever else names the session — the title
     /// of a detached window, for one (issue #236).
+    ///
+    /// A session with a custom label (Rename Tab…, a script caption) keeps it:
+    /// the label is the user's, and clearing it in Rename Tab… goes back to
+    /// the new name.
     pub fn rename_connection_sessions(&self, connection_id: Uuid, new_name: &str) -> Vec<Uuid> {
-        let affected: Vec<Uuid> = self
-            .session_info
-            .borrow()
-            .iter()
-            .filter(|(_, info)| info.connection_id == connection_id)
-            .map(|(id, _)| *id)
-            .collect();
+        let affected = sessions_named_after(&self.session_info.borrow(), connection_id);
 
         let chrome = self.tab_chrome();
         for session_id in &affected {
@@ -740,6 +738,62 @@ pub(crate) fn apply_tab_indicator(page: &adw::TabPage, state: TabIndicatorState<
             page.set_indicator_icon(gio::Icon::NONE);
             page.set_indicator_tooltip("");
         }
+    }
+}
+
+/// The sessions of `connection_id` a connection rename relabels: every one
+/// still named after the connection, not those with a custom label.
+fn sessions_named_after(
+    sessions: &HashMap<Uuid, TerminalSession>,
+    connection_id: Uuid,
+) -> Vec<Uuid> {
+    sessions
+        .iter()
+        .filter(|(_, info)| info.connection_id == connection_id && !info.custom_label)
+        .map(|(id, _)| *id)
+        .collect()
+}
+
+#[cfg(test)]
+mod connection_rename_tests {
+    use std::collections::HashMap;
+
+    use uuid::Uuid;
+
+    use super::{TerminalSession, sessions_named_after};
+
+    fn session(connection_id: Uuid, name: &str, custom_label: bool) -> TerminalSession {
+        TerminalSession {
+            id: Uuid::new_v4(),
+            connection_id,
+            name: name.to_owned(),
+            custom_label,
+            protocol: "ssh".to_owned(),
+            is_embedded: true,
+            host: None,
+            log_file: None,
+            history_entry_id: None,
+            tab_group: None,
+            tab_color_index: None,
+            connected_at: chrono::Utc::now(),
+            reconnected_at: None,
+            title_host: None,
+        }
+    }
+
+    /// A Rename Tab label or a script caption survives a connection rename;
+    /// a tab named after the connection follows it.
+    #[test]
+    fn a_connection_rename_keeps_a_custom_label() {
+        let connection = Uuid::new_v4();
+        let plain = session(connection, "PVE", false);
+        let renamed = session(connection, "my box", true);
+        let other = session(Uuid::new_v4(), "DC01", false);
+        let sessions: HashMap<Uuid, TerminalSession> = [&plain, &renamed, &other]
+            .into_iter()
+            .map(|s| (s.id, s.clone()))
+            .collect();
+        assert_eq!(sessions_named_after(&sessions, connection), vec![plain.id]);
     }
 }
 
