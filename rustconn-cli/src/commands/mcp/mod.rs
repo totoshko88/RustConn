@@ -19,6 +19,7 @@ use std::time::Duration;
 
 mod actions;
 mod confirm;
+mod wait;
 
 use rmcp::handler::server::router::tool::ToolRouter;
 use rmcp::handler::server::tool::{InputResponses as Answers, RequestState};
@@ -90,15 +91,15 @@ struct SendInputArgs {
     text: String,
     /// Press Enter after the text; true if left out.
     enter: Option<bool>,
-    /// Milliseconds to wait before reading the terminal back, 1500 if left
-    /// out, at most 30000; 0 returns at once without reading.
+    /// The longest wait, in milliseconds, for the command to finish before
+    /// reading the terminal back: 10000 if left out, at most 60000. It returns
+    /// sooner when the prompt is back, when a program asks something, or after
+    /// 2 seconds without output. 0 returns at once without reading.
     wait_ms: Option<u32>,
 }
 
 /// Lines `send_input` reads back after typing.
 const SEND_READ_BACK_LINES: u32 = 40;
-/// The longest wait `send_input` takes before reading back.
-const MAX_SEND_WAIT_MS: u32 = 30_000;
 
 /// Arguments of `run_command`.
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -188,6 +189,10 @@ impl RustConnMcp {
     }
 
     /// Asks the user, unless `--no-confirm`; `None` means go ahead.
+    ///
+    /// The RustConn window asks first, in a dialog of its own, so it does not
+    /// depend on the MCP client showing a question. Only when no window runs
+    /// does the client ask, if it can.
     async fn confirm(
         &self,
         context: &RequestContext<RoleServer>,
@@ -195,9 +200,33 @@ impl RustConnMcp {
         answers: Option<&rmcp::model::InputResponses>,
         question: String,
         what: String,
+        action: terminal_share::ConfirmAction,
     ) -> Option<CallToolResponse> {
         if self.options.no_confirm {
             return None;
+        }
+        // A client already answering a question of its own goes on with it.
+        if answers.is_none() {
+            match self
+                .window_answer(terminal_share::Request::Confirm { action })
+                .await
+            {
+                Ok(terminal_share::Response::Answer { allowed: true }) => return None,
+                Ok(terminal_share::Response::Answer { allowed: false }) => {
+                    return Some(failure(
+                        "The user did not allow it in the RustConn window".to_string(),
+                    ));
+                }
+                Ok(other) => {
+                    return Some(failure(format!(
+                        "RustConn answered something unexpected: {other:?}"
+                    )));
+                }
+                Err(WindowError::NotRunning) => {}
+                Err(WindowError::Failed(e)) => {
+                    return Some(failure(format!("Could not ask the user in RustConn: {e}")));
+                }
+            }
         }
         match confirm::decide(&self.pending, context, state, answers, question, what).await {
             confirm::Decision::Go => None,
@@ -326,8 +355,12 @@ impl RustConnMcp {
             args.command
         );
         let what = plan.fingerprint(&args.command);
+        let action = terminal_share::ConfirmAction::Run {
+            command: args.command.clone(),
+            hosts: plan.host_names().into_iter().map(str::to_string).collect(),
+        };
         if let Some(stop) = self
-            .confirm(&context, state, answers.as_ref(), question, what)
+            .confirm(&context, state, answers.as_ref(), question, what, action)
             .await
         {
             return Ok(stop);
@@ -380,8 +413,12 @@ impl RustConnMcp {
             connection.host
         );
         let what = format!("open\u{0}{}", connection.id);
+        let action = terminal_share::ConfirmAction::Open {
+            name: connection.name.clone(),
+            detail: format!("{} {}", connection.protocol.as_str(), connection.host),
+        };
         if let Some(stop) = self
-            .confirm(&context, state, answers.as_ref(), question, what)
+            .confirm(&context, state, answers.as_ref(), question, what, action)
             .await
         {
             return Ok(stop);
@@ -422,12 +459,15 @@ impl RustConnMcp {
     /// Types into a terminal the user shared with Read and Write.
     #[tool(
         description = "Type text into a terminal tab the user shared with AI assistants \
-                       with Read and Write, as if the user typed it, then wait and return \
-                       the terminal's last lines. Enter is pressed after the text unless \
-                       enter is false. Whatever runs in the tab gets the keystrokes: a \
-                       shell runs the command, an editor or a prompt takes them as input. \
-                       Read the terminal first to see what is running. A tab shared \
-                       read-only refuses.",
+                       with Read and Write, as if the user typed it, then wait for the \
+                       command and return the terminal's last lines with state: finished \
+                       (the prompt is back), waiting_for_input (a program asks something) \
+                       or running (still going after wait_ms, or silent for 2 seconds; \
+                       it is never waited on longer). Enter is pressed after the text \
+                       unless enter is false. Whatever runs in the tab gets the \
+                       keystrokes: a shell runs the command, an editor or a prompt takes \
+                       them as input. Read the terminal first to see what is running. The \
+                       first time, RustConn asks the user. A tab shared read-only refuses.",
         annotations(
             read_only_hint = false,
             destructive_hint = true,
@@ -440,22 +480,75 @@ impl RustConnMcp {
         if args.enter.unwrap_or(true) {
             text.push('\r');
         }
+        let limit = args
+            .wait_ms
+            .map_or(wait::DEFAULT_WAIT, |ms| {
+                Duration::from_millis(u64::from(ms))
+            })
+            .min(wait::MAX_WAIT);
+        let read_back = || terminal_share::Request::Read {
+            session: args.session.clone(),
+            lines: Some(SEND_READ_BACK_LINES),
+        };
+        // What the screen showed before, to tell the command's output from it.
+        let before = match self.window_answer(read_back()).await {
+            Ok(terminal_share::Response::Text { text, .. }) => Some(text),
+            _ => None,
+        };
         let sent = self
             .ask_window(terminal_share::Request::Send {
                 session: args.session.clone(),
                 text,
             })
             .await?;
-        let wait = args.wait_ms.unwrap_or(1500).min(MAX_SEND_WAIT_MS);
-        if wait == 0 {
+        if limit.is_zero() {
             return Ok(sent);
         }
-        tokio::time::sleep(std::time::Duration::from_millis(u64::from(wait))).await;
-        self.ask_window(terminal_share::Request::Read {
-            session: args.session,
-            lines: Some(SEND_READ_BACK_LINES),
-        })
-        .await
+
+        // The user may take a while to allow typing; the wait starts now.
+        let started = tokio::time::Instant::now();
+        let mut last = before;
+        let mut changed = false;
+        let mut last_change = started;
+        loop {
+            tokio::time::sleep(wait::POLL).await;
+            let answer = self
+                .window_answer(read_back())
+                .await
+                .map_err(|e| e.to_string())?;
+            let terminal_share::Response::Text {
+                terminal,
+                text,
+                lines,
+            } = answer
+            else {
+                return Err(window_error(answer));
+            };
+            if last.as_deref() != Some(text.as_str()) {
+                changed = true;
+                last_change = tokio::time::Instant::now();
+                last = Some(text.clone());
+            }
+            if let Some(progress) = wait::verdict(
+                &text,
+                changed,
+                last_change.elapsed(),
+                started.elapsed(),
+                limit,
+            ) {
+                let mut answer = serde_json::json!({
+                    "terminal": terminal,
+                    "state": progress,
+                    "waited_ms": u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX),
+                    "lines": lines,
+                    "text": text,
+                });
+                if let Some(hint) = progress.hint() {
+                    answer["hint"] = serde_json::Value::from(hint);
+                }
+                return json_text(&answer);
+            }
+        }
     }
 
     /// Shows a connection's monitoring settings.
@@ -537,20 +630,35 @@ fn run_test(
 
 impl RustConnMcp {
     /// Sends `request` to the RustConn window of this configuration and
-    /// returns its answer as JSON, or its error.
-    async fn ask_window(&self, request: terminal_share::Request) -> ToolResult {
+    /// returns its answer.
+    async fn window_answer(
+        &self,
+        request: terminal_share::Request,
+    ) -> Result<terminal_share::Response, WindowError> {
         let config_dir = self
             .config_path
             .clone()
             .or_else(rustconn_core::config::config_dir_override);
-        let answer = tokio::task::spawn_blocking(move || {
+        tokio::task::spawn_blocking(move || {
             let path = terminal_share::socket_path(config_dir.as_deref())?;
             terminal_share::request(&path, &request)
         })
         .await
-        .map_err(|e| format!("The request did not finish: {e}"))?
-        .map_err(|e| e.to_string())?;
-        match answer {
+        .map_err(|e| WindowError::Failed(format!("The request did not finish: {e}")))?
+        .map_err(|e| match e {
+            terminal_share::ShareError::NotServing => WindowError::NotRunning,
+            other => WindowError::Failed(other.to_string()),
+        })
+    }
+
+    /// Sends `request` to the RustConn window of this configuration and
+    /// returns its answer as JSON, or its error.
+    async fn ask_window(&self, request: terminal_share::Request) -> ToolResult {
+        match self
+            .window_answer(request)
+            .await
+            .map_err(|e| e.to_string())?
+        {
             terminal_share::Response::Error { message } => Err(message),
             other => {
                 serde_json::to_string(&other).map_err(|e| format!("JSON serialization failed: {e}"))
@@ -570,16 +678,46 @@ impl RustConnMcp {
             text.push_str(
                 " read_terminal sees only the terminal tabs the user shared in the RustConn \
                  window; send_input types only into the ones shared with Read and Write \
-                 (writable in list_shared_terminals). The user sees what is typed, as it is \
-                 typed.",
+                 (writable in list_shared_terminals), and the first time RustConn asks the \
+                 user. The user sees what is typed, as it is typed, and RustConn keeps a \
+                 record of it.",
             );
         }
         if !self.options.no_confirm
             && (self.options.allow_open || !self.options.allow_run.is_empty())
         {
-            text.push_str(" Every action asks the user to confirm it first.");
+            text.push_str(
+                " Every action asks the user to confirm it first, in the RustConn window \
+                 when it runs.",
+            );
         }
         text
+    }
+}
+
+/// Why the RustConn window gave no answer.
+#[derive(Debug)]
+enum WindowError {
+    /// No RustConn window runs for this configuration.
+    NotRunning,
+    /// It runs, but the request failed.
+    Failed(String),
+}
+
+impl std::fmt::Display for WindowError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::NotRunning => f.write_str(&terminal_share::ShareError::NotServing.to_string()),
+            Self::Failed(message) => f.write_str(message),
+        }
+    }
+}
+
+/// The message of an answer that is not the one asked for.
+fn window_error(answer: terminal_share::Response) -> String {
+    match answer {
+        terminal_share::Response::Error { message } => message,
+        other => format!("RustConn answered something unexpected: {other:?}"),
     }
 }
 

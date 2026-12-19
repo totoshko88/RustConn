@@ -1655,8 +1655,8 @@ pub enum Commands {
                       the monitoring settings. Nothing it returns carries a password.\n\n\
                       Two actions are off unless named here: running a command on SSH \
                       connections (--allow-run) and opening a connection in the RustConn \
-                      window (--allow-open). The assistant's client asks the user to confirm \
-                      each one first. With --allow-terminals it may also read the terminal \
+                      window (--allow-open). The RustConn window asks the user to confirm \
+                      each one first, or the assistant's client when no window runs. With --allow-terminals it may also read the terminal \
                       tabs the user shares in the RustConn window, one by one, and type into \
                       those shared with Read and Write."
     )]
@@ -1676,9 +1676,9 @@ pub enum Commands {
         #[arg(long)]
         allow_terminals: bool,
 
-        /// Act without asking the user: the client's own approval of each tool
-        /// call is then the only check. For clients that cannot ask (no MCP
-        /// elicitation)
+        /// Run commands and open connections without asking the user, in the
+        /// window or through the client: the client's own approval of each tool
+        /// call is then the only check. The window still asks before typing
         #[arg(long)]
         no_confirm: bool,
     },

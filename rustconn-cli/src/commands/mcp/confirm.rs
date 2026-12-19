@@ -61,9 +61,10 @@ impl Pending {
 }
 
 /// Told to the assistant when its client cannot ask the user anything.
-const CANNOT_ASK: &str = "This MCP client cannot ask the user to confirm an action \
-    (it does not support elicitation). The user can start rustconn-cli mcp with \
-    --no-confirm to rely on the client's own approval of each tool call instead.";
+const CANNOT_ASK: &str = "RustConn is not running, so it cannot ask the user to \
+    confirm this, and this MCP client cannot ask either (it does not support \
+    elicitation). Ask the user to open RustConn, then try again: it will ask in its \
+    window.";
 
 /// Asks the user whether to do `what`, worded as `question`.
 ///
