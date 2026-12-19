@@ -921,6 +921,16 @@ impl SettingsDialog {
         }
     }
 
+    /// Fills and shows the Secrets page's list of other backends.
+    ///
+    /// Separate from `create_secrets_page` for the reason
+    /// [`Self::connect_credential_transfer`] is: the list is the application's
+    /// saved profiles, which the page never sees.
+    pub fn connect_backend_profiles(&self, state: &crate::state::SharedAppState) {
+        let group = &self.secrets_widgets.profiles_group;
+        crate::dialogs::backend_profiles::fill_profiles_group(group, state, &self.settings);
+    }
+
     /// Wires the Secrets page's credential transfer button.
     ///
     /// Separate from `create_secrets_page` for the same reason
@@ -1718,10 +1728,12 @@ impl SettingsDialog {
 
             // Collect secret settings - build temporary struct for collect function
             let secrets_widgets_for_collect = SecretsPageWidgets {
+                keyring_target: std::rc::Rc::default(), // dummy, not used in collect
                 page: adw::PreferencesPage::new(), // dummy, not used in collect
                 secret_backend_dropdown: secret_backend_dropdown_clone.clone(),
                 enable_fallback: enable_fallback_clone.clone(),
                 transfer_button: Button::new(), // dummy, not used in collect
+                profiles_group: adw::PreferencesGroup::new(), // dummy, not used in collect
                 portable_change_passphrase_button: Button::new(), // dummy, not used in collect
                 kdbx_path_entry: kdbx_path_entry_clone.clone(),
                 kdbx_password_entry: kdbx_password_entry_clone.clone(),

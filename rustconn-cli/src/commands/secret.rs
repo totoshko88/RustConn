@@ -562,8 +562,35 @@ fn try_migrate_credentials(
         .load_settings()
         .map_err(|e| CliError::Config(format!("Failed to load settings: {e}")))?;
     let backend_type = settings.secrets.preferred_backend;
-    let moves = key_moves(backend_type, old_conns, old_groups, new_conns, new_groups);
-    let group_moves = group_key_moves(backend_type, old_groups, new_groups);
+    let mut moves = key_moves(backend_type, old_conns, old_groups, new_conns, new_groups);
+    let mut group_moves = group_key_moves(backend_type, old_groups, new_groups);
+    // A credential in a backend profile is not the default backend's to move.
+    moves.retain(|m| {
+        let profile = profile_in_use(&settings, m.before, old_groups)
+            .or_else(|| profile_in_use(&settings, m.after, new_groups));
+        if let Some(profile) = &profile {
+            eprintln!(
+                "Warning: the password of '{}' is in the credential backend '{profile}'; \
+                 rustconn-cli does not move passwords in a backend profile, so it stays \
+                 under its old name. Open the connection in RustConn to move it.",
+                m.after.name
+            );
+        }
+        profile.is_none()
+    });
+    group_moves.retain(|m| {
+        let profile = group_profile_in_use(&settings, m.before, old_groups)
+            .or_else(|| group_profile_in_use(&settings, m.after, new_groups));
+        if let Some(profile) = &profile {
+            eprintln!(
+                "Warning: the password of group '{}' is in the credential backend \
+                 '{profile}'; rustconn-cli does not move passwords in a backend profile, so \
+                 it stays under its old name. Open the group in RustConn to move it.",
+                m.after.name
+            );
+        }
+        profile.is_none()
+    });
     if moves.is_empty() && group_moves.is_empty() {
         return Ok(());
     }
@@ -888,6 +915,68 @@ fn parse_backend(b: &str) -> Result<rustconn_core::config::SecretBackendType, Cl
     }
 }
 
+/// `settings` with `.secrets` narrowed to `connection`'s backend profile; see
+/// [`super::backend_profile::profile_secrets`].
+///
+/// # Errors
+/// As [`super::backend_profile::profile_secrets`].
+#[cfg(feature = "secret-management")]
+pub(crate) fn settings_for_connection<'a>(
+    settings: &'a rustconn_core::config::AppSettings,
+    connection: &rustconn_core::models::Connection,
+    groups: &[rustconn_core::models::ConnectionGroup],
+    write: bool,
+) -> Result<std::borrow::Cow<'a, rustconn_core::config::AppSettings>, CliError> {
+    let profile = rustconn_core::secret::resolve_secret_backend(connection, groups);
+    match super::backend_profile::profile_secrets(
+        &settings.secrets,
+        profile,
+        &connection.name,
+        write,
+    )? {
+        std::borrow::Cow::Borrowed(_) => Ok(std::borrow::Cow::Borrowed(settings)),
+        std::borrow::Cow::Owned(secrets) => {
+            let mut narrowed = settings.clone();
+            narrowed.secrets = secrets;
+            Ok(std::borrow::Cow::Owned(narrowed))
+        }
+    }
+}
+
+/// The name of the backend profile `connection`'s password lives in, when
+/// that is a profile configured here.
+#[cfg(feature = "secret-management")]
+pub(crate) fn profile_in_use(
+    settings: &rustconn_core::config::AppSettings,
+    connection: &rustconn_core::models::Connection,
+    groups: &[rustconn_core::models::ConnectionGroup],
+) -> Option<String> {
+    let id = rustconn_core::secret::resolve_secret_backend(connection, groups)?;
+    settings
+        .secrets
+        .backend_profiles
+        .iter()
+        .find(|p| p.id == id)
+        .map(|p| p.name.clone())
+}
+
+/// The name of the backend profile `group`'s own password lives in, if any;
+/// see [`profile_in_use`].
+#[cfg(feature = "secret-management")]
+pub(crate) fn group_profile_in_use(
+    settings: &rustconn_core::config::AppSettings,
+    group: &rustconn_core::models::ConnectionGroup,
+    groups: &[rustconn_core::models::ConnectionGroup],
+) -> Option<String> {
+    let id = rustconn_core::secret::resolve_group_secret_backend(Some(group.id), groups)?;
+    settings
+        .secrets
+        .backend_profiles
+        .iter()
+        .find(|p| p.id == id)
+        .map(|p| p.name.clone())
+}
+
 #[cfg(feature = "secret-management")]
 #[expect(
     clippy::too_many_lines,
@@ -920,6 +1009,8 @@ fn cmd_secret_get(
     let settings = config_manager
         .load_settings()
         .map_err(|e| CliError::Config(format!("Failed to load settings: {e}")))?;
+    super::backend_profile::refuse_vault_entry(connection)?;
+    let settings = settings_for_connection(&settings, connection, &groups, false)?;
 
     let backend_type = backend
         .map(parse_backend)
@@ -1629,10 +1720,12 @@ fn cmd_secret_set(
 
     let connection = find_connection(&connections, connection_name)?;
     let keepass = KeePassTarget::new(connection, &groups);
+    super::backend_profile::refuse_vault_entry(connection)?;
 
     let settings = config_manager
         .load_settings()
         .map_err(|e| CliError::Config(format!("Failed to load settings: {e}")))?;
+    let settings = settings_for_connection(&settings, connection, &groups, true)?;
 
     let backend_type = backend
         .map(parse_backend)
@@ -1733,6 +1826,13 @@ pub(super) fn remove_credentials_of_deleted(
     let settings = config_manager
         .load_settings()
         .map_err(|e| CliError::Config(format!("Failed to load settings: {e}")))?;
+    let settings = match settings_for_connection(&settings, connection, &groups, true) {
+        Ok(settings) => settings,
+        Err(e) => {
+            eprintln!("Note: the saved password was kept: {e}");
+            return Ok(());
+        }
+    };
     let backend_type = settings.secrets.preferred_backend;
     let keys = vault_keys(connection, &groups, backend_type);
     let sharing = connections_sharing_key(
@@ -1793,6 +1893,7 @@ fn cmd_secret_delete(
     let settings = config_manager
         .load_settings()
         .map_err(|e| CliError::Config(format!("Failed to load settings: {e}")))?;
+    let settings = settings_for_connection(&settings, connection, &groups, true)?;
 
     let backend_type = backend
         .map(parse_backend)
@@ -2750,5 +2851,84 @@ mod vault_key_golden_tests {
     #[test]
     fn vault_keys_match_the_pinned_fixture() {
         assert_eq!(lines(), PINNED);
+    }
+}
+
+#[cfg(all(test, feature = "secret-management"))]
+mod backend_profile_tests {
+    use rustconn_core::config::{AppSettings, SecretBackendProfile, SecretBackendType};
+    use rustconn_core::models::{Connection, ConnectionGroup};
+
+    use super::{group_profile_in_use, profile_in_use, settings_for_connection};
+
+    fn settings_with(backend: SecretBackendType) -> (AppSettings, uuid::Uuid) {
+        let mut settings = AppSettings::default();
+        settings.secrets.preferred_backend = SecretBackendType::LibSecret;
+        let profile =
+            SecretBackendProfile::new("Work".to_owned(), backend, std::path::Path::new("/data"));
+        let id = profile.id;
+        settings.secrets.backend_profiles.push(profile);
+        (settings, id)
+    }
+
+    fn under_group(profile: uuid::Uuid) -> (Connection, Vec<ConnectionGroup>) {
+        let mut group = ConnectionGroup::new("Work".to_owned());
+        group.secret_backend = Some(profile);
+        let mut connection = Connection::new_ssh("db".to_owned(), "10.0.0.5".to_owned(), 22);
+        connection.group_id = Some(group.id);
+        (connection, vec![group])
+    }
+
+    #[test]
+    fn a_keepass_profile_is_used() {
+        let (settings, work) = settings_with(SecretBackendType::KdbxFile);
+        let (connection, groups) = under_group(work);
+        assert_eq!(
+            profile_in_use(&settings, &connection, &groups).as_deref(),
+            Some("Work")
+        );
+        assert_eq!(
+            group_profile_in_use(&settings, &groups[0], &groups).as_deref(),
+            Some("Work")
+        );
+        for write in [false, true] {
+            let narrowed =
+                settings_for_connection(&settings, &connection, &groups, write).expect("opened");
+            assert_eq!(
+                narrowed.secrets.preferred_backend,
+                SecretBackendType::KdbxFile
+            );
+        }
+    }
+
+    #[test]
+    fn a_profile_the_cli_cannot_open_is_refused_by_name() {
+        let (settings, work) = settings_with(SecretBackendType::Bitwarden);
+        let (connection, groups) = under_group(work);
+        let error = settings_for_connection(&settings, &connection, &groups, false)
+            .expect_err("refused")
+            .to_string();
+        assert!(
+            error.contains("'db'") && error.contains("'Work'"),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn a_missing_profile_is_read_from_the_default_but_never_written() {
+        let (settings, _) = settings_with(SecretBackendType::KdbxFile);
+        let mut connection = Connection::new_ssh("db".to_owned(), "10.0.0.5".to_owned(), 22);
+        connection.secret_backend = Some(uuid::Uuid::new_v4());
+        let read = settings_for_connection(&settings, &connection, &[], false).expect("read");
+        assert_eq!(read.secrets.preferred_backend, SecretBackendType::LibSecret);
+        assert!(settings_for_connection(&settings, &connection, &[], true).is_err());
+    }
+
+    #[test]
+    fn the_default_backend_is_used_as_it_is() {
+        let (settings, _) = settings_with(SecretBackendType::Bitwarden);
+        let connection = Connection::new_ssh("db".to_owned(), "10.0.0.5".to_owned(), 22);
+        let used = settings_for_connection(&settings, &connection, &[], true).expect("default");
+        assert_eq!(used.secrets.preferred_backend, SecretBackendType::LibSecret);
     }
 }
