@@ -84,6 +84,7 @@ pub struct NativeExport {
 /// id, or none, instead of the user choosing.
 fn device_local_cleared(mut connection: Connection) -> Connection {
     connection.secret_backend = None;
+    connection.secret_backend_off = false;
     connection
 }
 
@@ -91,6 +92,7 @@ fn device_local_cleared(mut connection: Connection) -> Connection {
 /// [`device_local_cleared`].
 fn device_local_group_cleared(mut group: ConnectionGroup) -> ConnectionGroup {
     group.secret_backend = None;
+    group.secret_backend_off = false;
     group
 }
 
@@ -475,7 +477,10 @@ mod tests {
         written.groups[0].secret_backend = group.secret_backend;
         let json = written.to_json().expect("serialises");
         let read = NativeExport::from_json(&json).expect("parses");
-        assert_eq!(read.connections[0].secret_backend, connection.secret_backend);
+        assert_eq!(
+            read.connections[0].secret_backend,
+            connection.secret_backend
+        );
         assert_eq!(read.groups[0].secret_backend, group.secret_backend);
     }
 }
