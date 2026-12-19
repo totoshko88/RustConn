@@ -4333,8 +4333,10 @@ Three options turn on more, each one for what you name:
   to 600.
 - `--allow-open` offers `open_connection`, which opens a connection in the
   RustConn window (it starts RustConn if it is not running).
-- `--allow-terminals` offers `list_shared_terminals` and `read_terminal`, which
-  read the terminal tabs **you share** in the RustConn window (below).
+- `--allow-terminals` offers `list_shared_terminals`, `read_terminal` and
+  `send_input`, for the terminal tabs **you share** in the RustConn window
+  (below): they read them, and type into the ones you share with
+  **Read and Write**.
 
 Before `run_command` or `open_connection` acts, the server asks you through the
 client (MCP *elicitation*): a dialog shows the command and the hosts, and only
@@ -4343,11 +4345,22 @@ client (MCP *elicitation*): a dialog shows the command and the hosts, and only
 dialog and for allow lists you trust as they are.
 
 **Sharing a terminal.** In a terminal tab's menu, **Share with AI Assistant**
-lets the server read that tab: its scrollback and screen, as text. The tab
-shows a sharing mark, and **Stop Sharing with AI Assistant** in the same menu
-ends it; closing the tab ends it too. Only tabs shared this way can be listed
-or read, nothing is ever typed into one, and nothing is shared when RustConn
-starts. The window serves the tabs on a socket in a folder only your user can
+has two choices:
+
+- **Read Only**: the server can read the tab, its scrollback and screen, as
+  text. The tab shows the screen-sharing mark.
+- **Read and Write**: it can also type into the tab with `send_input`, as if
+  you typed: a shell runs the command, an editor or a prompt takes the keys.
+  After typing it waits (1.5 s unless the call says otherwise) and returns the
+  tab's last 40 lines, so the assistant sees what happened. The tab shows a
+  keyboard mark.
+
+Once a tab is shared, the same submenu switches it to the other permission or
+**Stop Sharing**; closing the tab ends it too. Only tabs shared this way can be
+listed, read or typed into, and nothing is shared when RustConn starts. With
+**Read and Write** the assistant acts with whatever rights the tab's session
+has, a root shell included, and the client's own tool approval is the only
+question before it types: share that way only the tabs you are watching. The window serves the tabs on a socket in a folder only your user can
 open (`$XDG_RUNTIME_DIR/rustconn`, or `/tmp/rustconn-<uid>` on macOS) and only
 while a tab is shared. Whatever is on the screen goes to the assistant, so stop
 sharing before you type or show anything secret.
@@ -4381,6 +4394,7 @@ stored password the way `run-script` does; a connection that would ask for
 anything at run time is left out and named. RDP, VNC and other connections that
 are not SSH cannot run commands. `read_terminal` reads text only, of the tab's
 terminal (in a split tab, the first pane), and returns at most 5000 lines.
+`send_input` types at most 16 KiB at a time.
 
 ---
 

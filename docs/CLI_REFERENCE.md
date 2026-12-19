@@ -1490,7 +1490,7 @@ no tool ever returns a password.
 |--------|--------|
 | `--allow-run <CONNECTION_OR_GROUP>` | `run_command` on these connections (exact name or UUID) or groups (their whole subtree); repeatable |
 | `--allow-open` | `open_connection`, which opens a connection in the RustConn window |
-| `--allow-terminals` | `list_shared_terminals` and `read_terminal`, for the terminal tabs shared with **Share with AI Assistant** in the window |
+| `--allow-terminals` | `list_shared_terminals` and `read_terminal`, for the terminal tabs shared with **Share with AI Assistant** in the window, and `send_input`, which types into those shared with **Read and Write** |
 | `--no-confirm` | Act without asking the user through the client first |
 
 `run_command` and `open_connection` ask the user to confirm each call through
