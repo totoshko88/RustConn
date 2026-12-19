@@ -34,8 +34,16 @@ pub struct Cli {
     pub no_color: bool,
 
     /// Exit with 3 when a connection is not found, 4 when RustConn refuses to
-    /// start a command and 5 when a command ran and failed (default: 2, 1 and 2)
-    #[arg(long, global = true, env = "RUSTCONN_DETAILED_EXIT_CODES")]
+    /// start a command and 5 when a command ran and failed (default: 2, 1 or 2
+    /// and 2). A group that is not found stays 1. Also set by
+    /// RUSTCONN_DETAILED_EXIT_CODES=1 (or true, yes, on)
+    #[arg(
+        long,
+        global = true,
+        env = "RUSTCONN_DETAILED_EXIT_CODES",
+        action = clap::ArgAction::SetTrue,
+        value_parser = clap::builder::BoolishValueParser::new()
+    )]
     pub detailed_exit_codes: bool,
 
     #[command(subcommand)]

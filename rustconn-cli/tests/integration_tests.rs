@@ -3722,6 +3722,39 @@ fn run_command_refuses_without_yes_and_needs_a_command() {
 }
 
 #[test]
+fn the_exit_code_variable_takes_the_usual_boolean_words() {
+    let temp_dir = TempDir::new().expect("Failed to create temp dir");
+    let dir = temp_dir.path();
+    let code_with = |value: Option<&str>, args: &[&str]| {
+        let mut cmd = cli_command(args, dir);
+        cmd.env_remove("RUSTCONN_DETAILED_EXIT_CODES");
+        if let Some(value) = value {
+            cmd.env("RUSTCONN_DETAILED_EXIT_CODES", value);
+        }
+        cmd.output().expect("run the CLI").status.code()
+    };
+    // Any command still works with the variable set, `list` included.
+    for value in ["1", "0", "true", "false", "yes", "no", "on", "off"] {
+        assert_eq!(code_with(Some(value), &["list"]), Some(0), "{value}");
+    }
+    for value in ["1", "true", "yes", "on"] {
+        assert_eq!(
+            code_with(Some(value), &["show", "nope"]),
+            Some(3),
+            "{value}"
+        );
+    }
+    for value in ["0", "false", "no", "off"] {
+        assert_eq!(
+            code_with(Some(value), &["show", "nope"]),
+            Some(2),
+            "{value}"
+        );
+    }
+    assert_eq!(code_with(None, &["show", "nope"]), Some(2));
+}
+
+#[test]
 fn a_dash_leading_host_is_refused_by_run_command_and_run_script() {
     use rustconn_core::config::ConfigManager;
     use rustconn_core::models::Connection;
