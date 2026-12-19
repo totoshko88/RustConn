@@ -8983,6 +8983,10 @@ msgstr ""
 msgid "Database path required"
 msgstr ""
 
+#: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1467
+msgid "Sign-in with the API key failed"
+msgstr ""
+
 #: rustconn/src/dialogs/settings/secrets_tab/proton_login.rs:46
 msgid ""
 "Open the link below in your browser to finish signing in. This window closes "
@@ -13630,6 +13634,20 @@ msgstr ""
 msgid "Password Not Saved"
 msgstr ""
 
+#: rustconn/src/vault_ops.rs:1321
+msgid ""
+"The password of {} could not be moved to the group's new backend. It is "
+"still in the previous backend; save it again in the connection's dialog."
+msgid_plural ""
+"The passwords of {} could not be moved to the group's new backend. They are "
+"still in the previous backend; save them again in each connection's dialog."
+msgstr[0] ""
+msgstr[1] ""
+
+#: rustconn/src/vault_ops.rs:1326
+msgid "Passwords Not Moved"
+msgstr ""
+
 #: rustconn/src/window/batch_edit.rs:47
 msgid "Select two or more connections to edit them together."
 msgstr ""
@@ -14562,6 +14580,50 @@ msgstr ""
 #: rustconn/src/window/edit_group.rs:2670
 #: rustconn/src/window/edit_group.rs:2673
 msgid "Delete script"
+msgstr ""
+
+#: rustconn/src/window/edit_group.rs:638
+msgid ""
+"Connections in this group that do not choose a backend use this one. Saved "
+"passwords stay where they are until moved."
+msgstr ""
+
+#: rustconn/src/window/edit_group.rs:644
+msgid "Move Saved Passwords…"
+msgstr ""
+
+#: rustconn/src/window/edit_group.rs:645
+msgid "From another backend into the one this group uses"
+msgstr ""
+
+#: rustconn/src/window/edit_group.rs:2934
+msgid "No Other Backend"
+msgstr ""
+
+#: rustconn/src/window/edit_group.rs:2935
+msgid "This group's passwords can only be in the backend it uses now."
+msgstr ""
+
+#: rustconn/src/window/edit_group.rs:2952
+msgid "Move Saved Passwords?"
+msgstr ""
+
+#: rustconn/src/window/edit_group.rs:2980
+msgid "No connection of this group keeps a password there."
+msgstr ""
+
+#: rustconn/src/window/edit_group.rs:2983
+msgid ""
+"Up to {} saved password is copied from {} to {} and then removed from {}. "
+"One not found there is skipped; one that cannot be moved stays where it is."
+msgid_plural ""
+"Up to {} saved passwords are copied from {} to {} and then removed from {}. "
+"One not found there is skipped; one that cannot be moved stays where it is."
+msgstr[0] ""
+msgstr[1] ""
+
+#: rustconn/src/window/edit_group.rs:670
+msgid "Save the group first to move passwords into its new backend"
 msgstr ""
 
 #: rustconn/src/window/entry_dialogs.rs:280
@@ -16429,4 +16491,149 @@ msgstr ""
 
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:11
 msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
+msgstr ""
+
+#: rustconn/src/dialogs/backend_profiles.rs:69
+msgid "Backends…"
+msgstr ""
+
+#: rustconn/src/dialogs/backend_profiles.rs:83
+msgid "The default backend, {}, and {} other"
+msgid_plural "The default backend, {}, and {} others"
+msgstr[0] ""
+msgstr[1] ""
+
+#: rustconn/src/dialogs/backend_profiles.rs:95
+msgid "Backends"
+msgstr ""
+
+#: rustconn/src/dialogs/backend_profiles.rs:101
+msgid ""
+"Each connection or group can take its passwords from one of these instead of "
+"the default backend."
+msgstr ""
+
+#: rustconn/src/dialogs/backend_profiles.rs:133
+msgid "Add Backend"
+msgstr ""
+
+#: rustconn/src/dialogs/backend_profiles.rs:137
+msgid "Name of the Default Backend"
+msgstr ""
+
+#: rustconn/src/dialogs/backend_profiles.rs:205
+#: rustconn/src/dialogs/backend_profiles.rs:421
+#: rustconn/src/dialogs/backend_profiles.rs:984
+msgid "New Backend"
+msgstr ""
+
+#: rustconn/src/dialogs/backend_profiles.rs:244
+#: rustconn/src/dialogs/backend_profiles.rs:423
+msgid "Edit Backend"
+msgstr ""
+
+#: rustconn/src/dialogs/backend_profiles.rs:259
+msgid "Remove Backend"
+msgstr ""
+
+#: rustconn/src/dialogs/backend_profiles.rs:270
+msgid ""
+"Its settings and the passwords it keeps in the system keyring for RustConn "
+"are removed. Passwords stored in the backend itself are not touched."
+msgstr ""
+
+#: rustconn/src/dialogs/backend_profiles.rs:274
+msgid ""
+"Used by {}. It will read its password from the default backend and save none "
+"until another backend is chosen for it. Passwords stored in the backend "
+"itself are not touched."
+msgid_plural ""
+"Used by {}. They will read their passwords from the default backend and save "
+"none until another backend is chosen for them. Passwords stored in the "
+"backend itself are not touched."
+msgstr[0] ""
+msgstr[1] ""
+
+#: rustconn/src/dialogs/backend_profiles.rs:283
+msgid ""
+"Its Bitwarden account is signed out on this computer and its local copy of "
+"the vault is deleted."
+msgstr ""
+
+#: rustconn/src/dialogs/backend_profiles.rs:291
+msgid "Remove “{}”?"
+msgstr ""
+
+#: rustconn/src/dialogs/backend_profiles.rs:324
+msgid "group “{}”"
+msgstr ""
+
+#: rustconn/src/dialogs/backend_profiles.rs:346
+msgid "{} and {} other"
+msgid_plural "{} and {} others"
+msgstr[0] ""
+msgstr[1] ""
+
+#: rustconn/src/dialogs/backend_profiles.rs:444
+msgid "Bitwarden Server (optional)"
+msgstr ""
+
+#: rustconn/src/dialogs/backend_profiles.rs:446
+msgid ""
+"Leave empty for bitwarden.com. For Vaultwarden, a self-hosted or an EU "
+"server enter its address, e.g. https://vault.bitwarden.eu."
+msgstr ""
+
+#: rustconn/src/dialogs/backend_profiles.rs:451
+msgid "Sign In Command"
+msgstr ""
+
+#: rustconn/src/dialogs/backend_profiles.rs:452
+msgid "Run once in a terminal to sign this account in"
+msgstr ""
+
+#: rustconn/src/dialogs/backend_profiles.rs:573
+msgid "Enter a name for the backend"
+msgstr ""
+
+#: rustconn/src/dialogs/backend_profiles.rs:690
+msgid "Could Not Save Settings"
+msgstr ""
+
+#: rustconn/src/dialogs/backend_profiles.rs:757
+msgid "Use a Different Backend"
+msgstr ""
+
+#: rustconn/src/dialogs/backend_profiles.rs:829
+msgid "Not Set Up on This Computer"
+msgstr ""
+
+#: rustconn/src/dialogs/backend_profiles.rs:840
+msgid "New Backend…"
+msgstr ""
+
+#: rustconn/src/dialogs/backend_profiles.rs:919
+msgid ""
+"This backend is not set up on this computer. The password is read from the "
+"default backend, and saving it is refused until another backend is chosen."
+msgstr ""
+
+#: rustconn/src/dialogs/backend_profiles.rs:941
+msgid "Using: a backend not set up on this computer"
+msgstr ""
+
+#: rustconn/src/dialogs/backend_profiles.rs:942
+msgid "Using: {}"
+msgstr ""
+
+#: rustconn/src/dialogs/backend_profiles.rs:959
+msgid "Using: a backend not set up on this computer, from group {}"
+msgstr ""
+
+#: rustconn/src/dialogs/backend_profiles.rs:963
+msgid "Using: {}, from group {}"
+msgstr ""
+
+#: rustconn/src/dialogs/backend_profiles.rs:969
+msgid "Using: {} ({})"
 msgstr ""
