@@ -804,6 +804,17 @@ pub fn dispatch(
         Commands::Codec(subcmd) => codec::cmd_codec(subcmd),
         Commands::TftpBind { socket, addr } => tftp_bind::cmd_tftp_bind(&socket, addr),
         #[cfg(feature = "mcp")]
-        Commands::Mcp => mcp::cmd_mcp(config_path),
+        Commands::Mcp {
+            allow_run,
+            allow_open,
+            no_confirm,
+        } => mcp::cmd_mcp(
+            config_path,
+            mcp::McpOptions {
+                allow_run,
+                allow_open,
+                no_confirm,
+            },
+        ),
     }
 }

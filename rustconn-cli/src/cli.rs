@@ -1652,9 +1652,28 @@ pub enum Commands {
         long_about = "Runs a Model Context Protocol server on stdin and stdout, for an AI \
                       assistant to start as a local MCP server. Its tools only read: list \
                       connections and groups, show a connection, test reachability and show \
-                      the monitoring settings. Nothing it returns carries a password."
+                      the monitoring settings. Nothing it returns carries a password.\n\n\
+                      Two actions are off unless named here: running a command on SSH \
+                      connections (--allow-run) and opening a connection in the RustConn \
+                      window (--allow-open). The assistant's client asks the user to confirm \
+                      each one first."
     )]
-    Mcp,
+    Mcp {
+        /// Let run_command run on this connection, or on every SSH connection
+        /// of this group and its sub-groups. Repeat for more.
+        #[arg(long = "allow-run", value_name = "CONNECTION_OR_GROUP")]
+        allow_run: Vec<String>,
+
+        /// Offer open_connection, which opens a connection in the RustConn window
+        #[arg(long)]
+        allow_open: bool,
+
+        /// Act without asking the user: the client's own approval of each tool
+        /// call is then the only check. For clients that cannot ask (no MCP
+        /// elicitation)
+        #[arg(long)]
+        no_confirm: bool,
+    },
 }
 
 /// Codec management subcommands.

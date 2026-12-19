@@ -1,10 +1,15 @@
 //! `rustconn-cli mcp`: a Model Context Protocol server on stdio.
 //!
 //! An AI assistant starts it as a local MCP server and calls its tools to read
-//! the connection list. Every tool only reads, and each returns the JSON the
-//! matching CLI command prints with `--format json`, so the two never drift
-//! apart. Nothing returned carries a secret: passwords live in the secret
-//! backends and a connection only names where its password comes from.
+//! the connection list. The read tools return the JSON the matching CLI
+//! command prints with `--format json`, so the two never drift apart. Nothing
+//! returned carries a secret: passwords live in the secret backends and a
+//! connection only names where its password comes from.
+//!
+//! Two actions exist only when the user starts the server with them:
+//! `run_command` with `--allow-run` (on the connections and groups named
+//! there) and `open_connection` with `--allow-open`. Each asks the user
+//! through the client first (see [`confirm`]) unless `--no-confirm` is given.
 //!
 //! stdout is the protocol channel. Nothing here may print to it; logging goes
 //! to stderr, as `main` sets it up.
@@ -12,10 +17,18 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+mod actions;
+mod confirm;
+
 use rmcp::handler::server::router::tool::ToolRouter;
+use rmcp::handler::server::tool::{InputResponses as Answers, RequestState};
 use rmcp::handler::server::wrapper::Parameters;
-use rmcp::model::{Implementation, ServerCapabilities, ServerConfig};
-use rmcp::{ServerHandler, ServiceExt, tool, tool_handler, tool_router};
+use rmcp::model::{
+    CallToolResponse, CallToolResult, ContentBlock, Implementation, ServerCapabilities,
+    ServerConfig,
+};
+use rmcp::service::{RequestContext, RoleServer};
+use rmcp::{ErrorData, ServerHandler, ServiceExt, tool, tool_handler, tool_router};
 use rustconn_core::config::ConfigManager;
 use rustconn_core::models::{Connection, ConnectionGroup};
 use rustconn_core::testing::{ConnectionTester, TestContext};
@@ -57,6 +70,33 @@ struct ConnectionArg {
     name: String,
 }
 
+/// Arguments of `run_command`.
+#[derive(Debug, Deserialize, JsonSchema)]
+struct RunArgs {
+    /// The shell command, run with bash on each host.
+    command: String,
+    /// Connections to run it on, by name or UUID.
+    #[serde(default)]
+    connections: Vec<String>,
+    /// Groups to run it on: every SSH connection in them and their sub-groups.
+    #[serde(default)]
+    groups: Vec<String>,
+    /// Seconds the command may run on each host, 60 if left out, at most 600.
+    timeout_secs: Option<u64>,
+}
+
+/// What the user allowed when starting the server.
+#[derive(Clone, Debug, Default)]
+pub(super) struct McpOptions {
+    /// `--allow-run`: connections and groups `run_command` may run on.
+    pub allow_run: Vec<String>,
+    /// `--allow-open`: `open_connection` is offered.
+    pub allow_open: bool,
+    /// `--no-confirm`: act without asking; the client's own approval of each
+    /// tool call is then the only check.
+    pub no_confirm: bool,
+}
+
 /// Arguments of `test_connection`.
 #[derive(Debug, Default, Deserialize, JsonSchema)]
 struct TestArgs {
@@ -77,6 +117,8 @@ struct TestArgs {
 #[derive(Clone)]
 pub struct RustConnMcp {
     config_path: Option<PathBuf>,
+    options: McpOptions,
+    pending: confirm::Pending,
     tool_router: ToolRouter<Self>,
 }
 
@@ -89,10 +131,40 @@ fn json_text(value: &serde_json::Value) -> ToolResult {
 
 #[tool_router]
 impl RustConnMcp {
-    fn new(config_path: Option<PathBuf>) -> Self {
+    fn new(config_path: Option<PathBuf>, options: McpOptions) -> Self {
+        let mut tool_router = Self::tool_router();
+        // An action the user did not allow is not offered at all, so it costs
+        // the assistant no context and cannot be called.
+        if options.allow_run.is_empty() {
+            tool_router.remove_route("run_command");
+        }
+        if !options.allow_open {
+            tool_router.remove_route("open_connection");
+        }
         Self {
             config_path,
-            tool_router: Self::tool_router(),
+            options,
+            pending: confirm::Pending::default(),
+            tool_router,
+        }
+    }
+
+    /// Asks the user, unless `--no-confirm`; `None` means go ahead.
+    async fn confirm(
+        &self,
+        context: &RequestContext<RoleServer>,
+        state: Option<String>,
+        answers: Option<&rmcp::model::InputResponses>,
+        question: String,
+        what: String,
+    ) -> Option<CallToolResponse> {
+        if self.options.no_confirm {
+            return None;
+        }
+        match confirm::decide(&self.pending, context, state, answers, question, what).await {
+            confirm::Decision::Go => None,
+            confirm::Decision::Ask(input) => Some(input.into()),
+            confirm::Decision::Refused(why) => Some(failure(why)),
         }
     }
 
@@ -177,6 +249,113 @@ impl RustConnMcp {
             .map_err(|e| format!("The test did not finish: {e}"))?
     }
 
+    /// Runs a command on SSH hosts the user allowed.
+    #[tool(
+        description = "Run a shell command (bash) on SSH connections or groups the user \
+                       allowed, after the user confirms. Returns each host's stdout, \
+                       stderr and outcome. Host keys must already be known.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = false,
+            open_world_hint = true
+        )
+    )]
+    async fn run_command(
+        &self,
+        Parameters(args): Parameters<RunArgs>,
+        RequestState(state): RequestState,
+        Answers(answers): Answers,
+        context: RequestContext<RoleServer>,
+    ) -> Result<CallToolResponse, ErrorData> {
+        let config = match self.config() {
+            Ok(config) => config,
+            Err(e) => return Ok(failure(e)),
+        };
+        let plan = match actions::plan_run(
+            &config,
+            &self.options.allow_run,
+            &args.command,
+            &args.connections,
+            &args.groups,
+        ) {
+            Ok(plan) => plan,
+            Err(e) => return Ok(failure(e)),
+        };
+        let question = format!(
+            "Run this command on {}?\n\n{}",
+            plan.host_names().join(", "),
+            args.command
+        );
+        let what = plan.fingerprint(&args.command);
+        if let Some(stop) = self
+            .confirm(&context, state, answers.as_ref(), question, what)
+            .await
+        {
+            return Ok(stop);
+        }
+        let timeout = Duration::from_secs(
+            args.timeout_secs
+                .unwrap_or(actions::DEFAULT_RUN_TIMEOUT_SECS)
+                .clamp(1, actions::MAX_RUN_TIMEOUT_SECS),
+        );
+        let command = args.command;
+        let result =
+            tokio::task::spawn_blocking(move || actions::execute(&plan, &command, timeout)).await;
+        Ok(match result {
+            Ok(json) => success(json.to_string()),
+            Err(e) => failure(format!("The run did not finish: {e}")),
+        })
+    }
+
+    /// Opens a connection in the RustConn window.
+    #[tool(
+        description = "Open a connection in the RustConn window, as double-clicking it \
+                       would, after the user confirms. RustConn fetches the credentials \
+                       itself; nothing about the session comes back.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = true
+        )
+    )]
+    async fn open_connection(
+        &self,
+        Parameters(args): Parameters<ConnectionArg>,
+        RequestState(state): RequestState,
+        Answers(answers): Answers,
+        context: RequestContext<RoleServer>,
+    ) -> Result<CallToolResponse, ErrorData> {
+        let connections = match self.config().and_then(|config| Self::load(&config)) {
+            Ok((connections, _)) => connections,
+            Err(e) => return Ok(failure(e)),
+        };
+        let connection = match find_connection(&connections, &args.name) {
+            Ok(connection) => connection,
+            Err(e) => return Ok(failure(e.to_string())),
+        };
+        let question = format!(
+            "Open \u{201c}{}\u{201d} ({} {}) in RustConn?",
+            connection.name,
+            connection.protocol.as_str(),
+            connection.host
+        );
+        let what = format!("open\u{0}{}", connection.id);
+        if let Some(stop) = self
+            .confirm(&context, state, answers.as_ref(), question, what)
+            .await
+        {
+            return Ok(stop);
+        }
+        Ok(
+            match actions::open_in_gui(connection, self.config_path.as_deref()) {
+                Ok(()) => success(format!("Asked RustConn to open {}", connection.name)),
+                Err(e) => failure(e),
+            },
+        )
+    }
+
     /// Shows a connection's monitoring settings.
     #[tool(
         description = "Show whether the remote-host monitoring bar is on for a connection, \
@@ -209,7 +388,7 @@ impl ServerHandler for RustConnMcp {
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new("rustconn", env!("CARGO_PKG_VERSION")))
-            .with_instructions(INSTRUCTIONS)
+            .with_instructions(self.instructions())
     }
 }
 
@@ -254,6 +433,32 @@ fn run_test(
     }
 }
 
+impl RustConnMcp {
+    /// The server's instructions, with the actions the user allowed.
+    fn instructions(&self) -> String {
+        let mut text = INSTRUCTIONS.to_string();
+        if !self.options.allow_run.is_empty() {
+            text.push_str(" run_command may run on: ");
+            text.push_str(&self.options.allow_run.join(", "));
+            text.push('.');
+        }
+        if !self.options.no_confirm
+            && (self.options.allow_open || !self.options.allow_run.is_empty())
+        {
+            text.push_str(" Every action asks the user to confirm it first.");
+        }
+        text
+    }
+}
+
+fn success(text: String) -> CallToolResponse {
+    CallToolResult::success(vec![ContentBlock::text(text)]).into()
+}
+
+fn failure(text: String) -> CallToolResponse {
+    CallToolResult::error(vec![ContentBlock::text(text)]).into()
+}
+
 /// The groups as `list_groups` returns them: a flat list whose `parent` names
 /// the parent group, with the number of connections directly in each.
 fn groups_json(groups: &[ConnectionGroup], connections: &[Connection]) -> serde_json::Value {
@@ -287,8 +492,8 @@ fn groups_json(groups: &[ConnectionGroup], connections: &[Connection]) -> serde_
 /// # Errors
 ///
 /// [`CliError::Io`] when the runtime cannot start or the transport fails.
-pub(super) fn cmd_mcp(config_path: Option<&Path>) -> Result<(), CliError> {
-    let server = RustConnMcp::new(config_path.map(Path::to_path_buf));
+pub(super) fn cmd_mcp(config_path: Option<&Path>, options: McpOptions) -> Result<(), CliError> {
+    let server = RustConnMcp::new(config_path.map(Path::to_path_buf), options);
     let runtime = tokio::runtime::Runtime::new()?;
     runtime.block_on(async move {
         server
@@ -314,7 +519,8 @@ mod tests {
 
     #[test]
     fn every_tool_only_reads() {
-        let tools = RustConnMcp::tool_router().list_all();
+        let server = RustConnMcp::new(None, McpOptions::default());
+        let tools = server.tool_router.list_all();
         let mut names: Vec<&str> = tools.iter().map(|t| t.name.as_ref()).collect();
         names.sort_unstable();
         assert_eq!(
