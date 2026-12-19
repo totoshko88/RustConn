@@ -588,48 +588,10 @@ async fn wait_for_control_socket(control_path: &str) -> bool {
     false
 }
 
-/// Builds an SSH exec closure for use with [`super::start_collector`].
-///
-/// The returned closure spawns `ssh` with the given host/port/user and
-/// executes the provided shell command, returning stdout as a `String`.
-///
-/// When a password is provided, the `SSH_ASKPASS` mechanism is used:
-/// a temporary script echoes the password from an environment variable,
-/// and `SSH_ASKPASS_REQUIRE=force` tells OpenSSH to invoke it. This
-/// replaces the previous `sshpass` dependency.
-///
-/// # Arguments
-/// * `host` - Remote hostname or IP
-/// * `port` - SSH port
-/// * `username` - Optional SSH username
-/// * `identity_file` - Optional path to SSH private key
-/// * `password` - Optional password (as `SecretString`) for SSH_ASKPASS auth
-/// * `jump_host` - Optional jump host chain for `-J` flag (e.g. `"user@bastion:22"`)
-/// * `agent_socket` - The connection's own ssh-agent socket, if any; the
-///   Settings socket and the rest follow [`crate::sftp::resolve_ssh_agent_socket`]
-#[expect(
-    clippy::too_many_lines,
-    reason = "factory sets up the file-based askpass helper once, then returns one closure that assembles the full ssh command; both halves read linearly and splitting them would hide the per-invocation command shape"
-)]
-pub fn ssh_exec_factory(
-    host: String,
-    port: u16,
-    username: Option<String>,
-    identity_file: Option<String>,
-    password: Option<SecretString>,
-    jump_host: Option<String>,
-    agent_socket: Option<String>,
-) -> impl Fn(
-    String,
-) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<String, String>> + Send>>
-+ Send
-+ 'static {
-    // Create the askpass script and the owner-only secret file once at factory
-    // creation time; both are reused for every monitoring command invocation
-    // and removed together when the factory (and its last Arc) is dropped. The
-    // password reaches OpenSSH through the file, never the environment. Shared
-    // with the embedded tunnel path in `ssh_tunnel`.
-    let askpass_script = match password.as_ref() {
+/// Creates the `SSH_ASKPASS` helper and the owner-only secret file for a
+/// password, or `None` without a password or when they cannot be created.
+fn make_askpass(password: Option<&SecretString>) -> Option<Arc<AskpassScript>> {
+    match password {
         Some(pw) => match (
             crate::ssh_tunnel::create_tunnel_askpass_script(),
             crate::ssh_tunnel::create_tunnel_secret_file(pw),
@@ -658,137 +620,284 @@ pub fn ssh_exec_factory(
             }
         },
         None => None,
+    }
+}
+
+/// Where and how to reach the host a command runs on.
+///
+/// Holds no secret: a password travels separately, through the askpass file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExecTarget {
+    /// Remote hostname or IP.
+    pub host: String,
+    /// SSH port.
+    pub port: u16,
+    /// SSH user; `None` leaves it to ssh's own configuration.
+    pub username: Option<String>,
+    /// Path to the private key, if any.
+    pub identity_file: Option<String>,
+    /// Jump host chain for `-J` (e.g. `"user@bastion:22"`).
+    pub jump_host: Option<String>,
+    /// The connection's own ssh-agent socket, if any; the Settings socket and
+    /// the rest follow [`crate::sftp::resolve_ssh_agent_socket`].
+    pub agent_socket: Option<String>,
+}
+
+/// How a command authenticates besides a key or the agent.
+#[derive(Clone, Copy)]
+struct Auth<'a> {
+    /// The askpass helper that hands ssh the password, when there is one.
+    askpass: Option<&'a AskpassScript>,
+    /// A password was given, even if its askpass helper could not be made:
+    /// then ssh must not run in batch mode, which would refuse to ask.
+    has_password: bool,
+}
+
+/// Ends ssh's options with `--`, then adds the destination and the command.
+///
+/// After `--` a host or user that starts with "-", from a hand-edited or
+/// imported config, can only be the destination, never an option.
+fn push_destination(cmd: &mut Command, target: &ExecTarget, command: &str) {
+    let destination = if let Some(ref user) = target.username {
+        format!("{user}@{}", target.host)
+    } else {
+        target.host.clone()
     };
+    cmd.arg("--");
+    cmd.arg(destination);
+    cmd.arg(command);
+}
+
+/// Runs one command on the target over `ssh` and returns its stdout.
+///
+/// With `wait_for_master` the command first waits up to five seconds for the
+/// interactive session's ControlMaster socket, as monitoring does; without it,
+/// an existing master is reused and otherwise the command authenticates on its
+/// own (`ControlMaster=auto`).
+async fn run_ssh_command(
+    target: &ExecTarget,
+    auth: Auth<'_>,
+    command: &str,
+    wait_for_master: bool,
+    timeout: Duration,
+    log_proxy: bool,
+) -> Result<String, String> {
+    let control_path = ssh_control_path(&target.host, target.port);
+    let mut cmd = Command::new("ssh");
+    // The fallback master authenticates, so it needs the session's agent.
+    crate::sftp::apply_agent_env_async(&mut cmd, target.agent_socket.as_deref());
+
+    // Wait for the main SSH session's ControlMaster socket to appear.
+    let socket_ready = wait_for_master && wait_for_control_socket(&control_path).await;
+
+    if socket_ready {
+        // Socket exists — connect as slave only (no new auth needed).
+        cmd.arg("-o").arg("ControlMaster=no");
+    } else if !wait_for_master {
+        // A one-shot command: reuse a master that is already up, or
+        // authenticate on its own and leave a short-lived master behind.
+        cmd.arg("-o").arg("ControlMaster=auto");
+        cmd.arg("-o").arg("ControlPersist=30");
+    } else {
+        // Socket not found after timeout — fall back to creating our own
+        // master. This handles edge cases where the main session doesn't
+        // use ControlMaster (e.g., user disabled it in extra_args).
+        tracing::debug!(
+            %control_path,
+            "Monitoring: ControlMaster socket not found, creating own master"
+        );
+        cmd.arg("-o").arg("ControlMaster=auto");
+        cmd.arg("-o").arg("ControlPersist=30");
+    }
+    cmd.arg("-o").arg(format!("ControlPath={control_path}"));
+
+    if let Some(script) = auth.askpass {
+        // SSH_ASKPASS mechanism: OpenSSH calls the script, which reads
+        // the password from the owner-only secret file. The env carries
+        // only that file's path, never the password. DISPLAY must be set
+        // (even empty) and SSH_ASKPASS_REQUIRE=force skips the TTY check.
+        cmd.env("SSH_ASKPASS", &script.script);
+        cmd.env("SSH_ASKPASS_REQUIRE", "force");
+        cmd.env(
+            crate::ssh_tunnel::TUNNEL_ASKPASS_ENV_VAR,
+            &script.secret_file,
+        );
+        // Ensure DISPLAY is set so SSH considers ASKPASS
+        if std::env::var("DISPLAY").is_err() {
+            cmd.env("DISPLAY", "");
+        }
+    } else if !auth.has_password {
+        // Batch mode only when NOT using password auth
+        cmd.arg("-o").arg("BatchMode=yes");
+    }
+
+    // Only a host key already in known_hosts: the probe runs in the
+    // background, so it must never accept a key the user has not
+    // accepted in the session's terminal, nor ask about one. A probe
+    // that meets an unknown key fails like any other probe (logged at
+    // debug by the collector).
+    cmd.arg("-o").arg("StrictHostKeyChecking=yes");
+
+    // In Flatpak, ~/.ssh is read-only — use writable known_hosts path
+    if let Some(kh_opt) = crate::flatpak::get_flatpak_known_hosts_path()
+        .and_then(|kh_path| crate::ssh_tunnel::user_known_hosts_option(&kh_path))
+    {
+        cmd.arg("-o").arg(kh_opt);
+    }
+
+    // Short connection timeout
+    cmd.arg("-o").arg("ConnectTimeout=5");
+
+    // Jump host chain for tunneled connections
+    if let Some(ref jh) = target.jump_host {
+        build_jump_host_args(&mut cmd, jh, target.identity_file.as_deref(), log_proxy);
+    }
+
+    if target.port != 22 {
+        cmd.arg("-p").arg(target.port.to_string());
+    }
+
+    if let Some(ref key) = target.identity_file {
+        cmd.arg("-i").arg(key);
+    }
+
+    push_destination(&mut cmd, target, command);
+
+    // Suppress stderr to avoid noise
+    cmd.stderr(std::process::Stdio::piped());
+    cmd.stdout(std::process::Stdio::piped());
+
+    match tokio::time::timeout(timeout, cmd.output()).await {
+        Ok(Ok(output)) => {
+            if output.status.success() {
+                String::from_utf8(output.stdout)
+                    .map_err(|e| format!("Invalid UTF-8 in SSH output: {e}"))
+            } else {
+                // A non-zero exit still carries diagnostic output, and for
+                // RouterOS the signal the collector keys on ("bad command
+                // name") is printed to STDOUT, not stderr — its console
+                // exits non-zero for every Linux command. Include both so
+                // the collector can detect RouterOS from the error, and a
+                // real Linux failure is easier to read. (See
+                // `looks_like_routeros` and the collector's OS detection.)
+                let stderr = String::from_utf8_lossy(&output.stderr);
+                let stdout = String::from_utf8_lossy(&output.stdout);
+                Err(format!(
+                    "SSH command failed (exit {}): {} {}",
+                    output.status,
+                    stderr.trim(),
+                    stdout.trim()
+                ))
+            }
+        }
+        Ok(Err(e)) => Err(format!("Failed to spawn SSH process: {e}")),
+        Err(_) => Err(format!(
+            "SSH command timed out after {}s",
+            timeout.as_secs()
+        )),
+    }
+}
+
+/// Runs a single command on a host over `ssh` and returns its stdout.
+///
+/// Authentication is the same as [`ssh_exec_factory`]'s: key, agent, or a
+/// password handed over through `SSH_ASKPASS` and an owner-only file, never
+/// the command line or the environment. Only a host key already in
+/// `known_hosts` is accepted. An interactive session's ControlMaster to the
+/// same host is reused when one is up; the command does not wait for one.
+///
+/// # Errors
+///
+/// Returns the exit status with ssh's stderr and stdout when the command
+/// fails, or a message when ssh cannot be started or `timeout` passes.
+pub async fn ssh_exec_once(
+    target: &ExecTarget,
+    password: Option<&SecretString>,
+    command: &str,
+    timeout: Duration,
+) -> Result<String, String> {
+    let askpass = make_askpass(password);
+    let auth = Auth {
+        askpass: askpass.as_deref(),
+        has_password: password.is_some(),
+    };
+    run_ssh_command(target, auth, command, false, timeout, true).await
+}
+
+/// Builds an SSH exec closure for use with [`super::start_collector`].
+///
+/// The returned closure spawns `ssh` with the given host/port/user and
+/// executes the provided shell command, returning stdout as a `String`.
+///
+/// When a password is provided, the `SSH_ASKPASS` mechanism is used:
+/// a temporary script echoes the password from an environment variable,
+/// and `SSH_ASKPASS_REQUIRE=force` tells OpenSSH to invoke it. This
+/// replaces the previous `sshpass` dependency.
+///
+/// # Arguments
+/// * `host` - Remote hostname or IP
+/// * `port` - SSH port
+/// * `username` - Optional SSH username
+/// * `identity_file` - Optional path to SSH private key
+/// * `password` - Optional password (as `SecretString`) for SSH_ASKPASS auth
+/// * `jump_host` - Optional jump host chain for `-J` flag (e.g. `"user@bastion:22"`)
+/// * `agent_socket` - The connection's own ssh-agent socket, if any; the
+///   Settings socket and the rest follow [`crate::sftp::resolve_ssh_agent_socket`]
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "the password is taken by value so callers hand it over; only the askpass file built from it outlives the call"
+)]
+pub fn ssh_exec_factory(
+    host: String,
+    port: u16,
+    username: Option<String>,
+    identity_file: Option<String>,
+    password: Option<SecretString>,
+    jump_host: Option<String>,
+    agent_socket: Option<String>,
+) -> impl Fn(
+    String,
+) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<String, String>> + Send>>
++ Send
++ 'static {
+    // Create the askpass script and the owner-only secret file once at factory
+    // creation time; both are reused for every monitoring command invocation
+    // and removed together when the factory (and its last Arc) is dropped. The
+    // password reaches OpenSSH through the file, never the environment. Shared
+    // with the embedded tunnel path in `ssh_tunnel`.
+    let askpass_script = make_askpass(password.as_ref());
     // One per factory, which is one per monitoring session.
     let proxy_logged = Arc::new(LogOnce::default());
 
+    let has_password = password.is_some();
+    let target = Arc::new(ExecTarget {
+        host,
+        port,
+        username,
+        identity_file,
+        jump_host,
+        agent_socket,
+    });
+
     move |command: String| {
-        let host = host.clone();
-        let username = username.clone();
-        let identity_file = identity_file.clone();
-        let password = password.clone();
-        let jump_host = jump_host.clone();
-        let agent_socket = agent_socket.clone();
+        let target = Arc::clone(&target);
         let askpass_script = askpass_script.clone();
         let proxy_logged = Arc::clone(&proxy_logged);
-        let control_path = ssh_control_path(&host, port);
 
         Box::pin(async move {
-            let mut cmd = Command::new("ssh");
-            // The fallback master authenticates, so it needs the session's agent.
-            crate::sftp::apply_agent_env_async(&mut cmd, agent_socket.as_deref());
-
-            // Wait for the main SSH session's ControlMaster socket to appear.
-            let socket_ready = wait_for_control_socket(&control_path).await;
-
-            if socket_ready {
-                // Socket exists — connect as slave only (no new auth needed).
-                cmd.arg("-o").arg("ControlMaster=no");
-            } else {
-                // Socket not found after timeout — fall back to creating our own
-                // master. This handles edge cases where the main session doesn't
-                // use ControlMaster (e.g., user disabled it in extra_args).
-                tracing::debug!(
-                    %control_path,
-                    "Monitoring: ControlMaster socket not found, creating own master"
-                );
-                cmd.arg("-o").arg("ControlMaster=auto");
-                cmd.arg("-o").arg("ControlPersist=30");
-            }
-            cmd.arg("-o").arg(format!("ControlPath={control_path}"));
-
-            if let Some(script) = &askpass_script {
-                // SSH_ASKPASS mechanism: OpenSSH calls the script, which reads
-                // the password from the owner-only secret file. The env carries
-                // only that file's path, never the password. DISPLAY must be set
-                // (even empty) and SSH_ASKPASS_REQUIRE=force skips the TTY check.
-                cmd.env("SSH_ASKPASS", &script.script);
-                cmd.env("SSH_ASKPASS_REQUIRE", "force");
-                cmd.env(
-                    crate::ssh_tunnel::TUNNEL_ASKPASS_ENV_VAR,
-                    &script.secret_file,
-                );
-                // Ensure DISPLAY is set so SSH considers ASKPASS
-                if std::env::var("DISPLAY").is_err() {
-                    cmd.env("DISPLAY", "");
-                }
-            } else if password.is_none() {
-                // Batch mode only when NOT using password auth
-                cmd.arg("-o").arg("BatchMode=yes");
-            }
-
-            // Only a host key already in known_hosts: the probe runs in the
-            // background, so it must never accept a key the user has not
-            // accepted in the session's terminal, nor ask about one. A probe
-            // that meets an unknown key fails like any other probe (logged at
-            // debug by the collector).
-            cmd.arg("-o").arg("StrictHostKeyChecking=yes");
-
-            // In Flatpak, ~/.ssh is read-only — use writable known_hosts path
-            if let Some(kh_opt) = crate::flatpak::get_flatpak_known_hosts_path()
-                .and_then(|kh_path| crate::ssh_tunnel::user_known_hosts_option(&kh_path))
-            {
-                cmd.arg("-o").arg(kh_opt);
-            }
-
-            // Short connection timeout
-            cmd.arg("-o").arg("ConnectTimeout=5");
-
-            // Jump host chain for tunneled connections
-            if let Some(ref jh) = jump_host {
-                build_jump_host_args(&mut cmd, jh, identity_file.as_deref(), proxy_logged.first());
-            }
-
-            if port != 22 {
-                cmd.arg("-p").arg(port.to_string());
-            }
-
-            if let Some(ref key) = identity_file {
-                cmd.arg("-i").arg(key);
-            }
-
-            let destination = if let Some(ref user) = username {
-                format!("{user}@{host}")
-            } else {
-                host.clone()
+            let auth = Auth {
+                askpass: askpass_script.as_deref(),
+                has_password,
             };
-            cmd.arg(&destination);
-            cmd.arg(&command);
-
-            // Suppress stderr to avoid noise
-            cmd.stderr(std::process::Stdio::piped());
-            cmd.stdout(std::process::Stdio::piped());
-
-            let timeout = Duration::from_secs(SSH_EXEC_TIMEOUT_SECS);
-
-            match tokio::time::timeout(timeout, cmd.output()).await {
-                Ok(Ok(output)) => {
-                    if output.status.success() {
-                        String::from_utf8(output.stdout)
-                            .map_err(|e| format!("Invalid UTF-8 in SSH output: {e}"))
-                    } else {
-                        // A non-zero exit still carries diagnostic output, and for
-                        // RouterOS the signal the collector keys on ("bad command
-                        // name") is printed to STDOUT, not stderr — its console
-                        // exits non-zero for every Linux command. Include both so
-                        // the collector can detect RouterOS from the error, and a
-                        // real Linux failure is easier to read. (See
-                        // `looks_like_routeros` and the collector's OS detection.)
-                        let stderr = String::from_utf8_lossy(&output.stderr);
-                        let stdout = String::from_utf8_lossy(&output.stdout);
-                        Err(format!(
-                            "SSH command failed (exit {}): {} {}",
-                            output.status,
-                            stderr.trim(),
-                            stdout.trim()
-                        ))
-                    }
-                }
-                Ok(Err(e)) => Err(format!("Failed to spawn SSH process: {e}")),
-                Err(_) => Err(format!(
-                    "SSH monitoring command timed out after {SSH_EXEC_TIMEOUT_SECS}s"
-                )),
-            }
+            run_ssh_command(
+                &target,
+                auth,
+                &command,
+                true,
+                Duration::from_secs(SSH_EXEC_TIMEOUT_SECS),
+                proxy_logged.first(),
+            )
+            .await
         })
     }
 }
@@ -796,9 +905,41 @@ pub fn ssh_exec_factory(
 #[cfg(test)]
 mod tests {
     use super::{
-        LogOnce, MUX_TEMP_SUFFIX_LEN, SOCKET_PATH_MAX, USERNAME_RESERVE, control_path_in,
-        socket_with_prefix_exists, ssh_control_path,
+        ExecTarget, LogOnce, MUX_TEMP_SUFFIX_LEN, SOCKET_PATH_MAX, USERNAME_RESERVE,
+        control_path_in, push_destination, socket_with_prefix_exists, ssh_control_path,
     };
+
+    /// A host or user that looks like an option still lands after `--`, where
+    /// ssh reads it only as the destination.
+    #[test]
+    fn the_destination_comes_after_the_end_of_options() {
+        let target = ExecTarget {
+            host: "-oProxyCommand=x".to_string(),
+            port: 22,
+            username: Some("-l".to_string()),
+            identity_file: None,
+            jump_host: None,
+            agent_socket: None,
+        };
+        let mut cmd = tokio::process::Command::new("ssh");
+        cmd.arg("-o").arg("ConnectTimeout=5");
+        push_destination(&mut cmd, &target, "uptime");
+        let args: Vec<_> = cmd
+            .as_std()
+            .get_args()
+            .map(|a| a.to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(
+            args,
+            [
+                "-o",
+                "ConnectTimeout=5",
+                "--",
+                "-l@-oProxyCommand=x",
+                "uptime"
+            ]
+        );
+    }
 
     /// The jump-host ProxyCommand is rebuilt on every poll; only the first
     /// poll of a session logs it, and a new session logs it again.

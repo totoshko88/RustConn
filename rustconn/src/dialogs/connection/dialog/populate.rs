@@ -90,6 +90,7 @@ impl ConnectionDialog {
         // Create becomes Save in edit mode
         self.save_button.set_label(&i18n("Save"));
         *self.editing_id.borrow_mut() = Some(conn.id);
+        self.dynamic_banner.set_revealed(conn.is_dynamic);
 
         // A gateway this connection already uses stays pickable even if it opted
         // out of the lists (issue #465); otherwise saving would store "(None)".
