@@ -715,12 +715,13 @@ impl ConnectionDialogData<'_> {
         };
 
         // Credential backend profile: like the database override, only for the
-        // Vault source, where the row is shown.
-        conn.secret_backend = if self.password_source_dropdown.selected() == 1 {
-            self.secret_backend_picker.selected()
-        } else {
-            None
-        };
+        // Vault source, where the rows are shown. A choice switched off is kept.
+        (conn.secret_backend, conn.secret_backend_off) =
+            if self.password_source_dropdown.selected() == 1 {
+                self.secret_backend_picker.choice()
+            } else {
+                (None, false)
+            };
 
         // Network mode — Inherit(0) / Direct(1). Set for every protocol, not
         // just SSH: RDP, VNC and SPICE also inherit a bastion (issue #301). The

@@ -3338,13 +3338,8 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
     }
 
     // === Other Backends Group ===
-    let profiles_group = adw::PreferencesGroup::builder()
-        .title(i18n("Other Backends"))
-        .description(i18n(
-            "Each connection or group can take its passwords from one of these instead of the default backend above.",
-        ))
-        .visible(false)
-        .build();
+    // Shown once a backend other than the default exists; one row opens them.
+    let profiles_group = adw::PreferencesGroup::builder().visible(false).build();
     page.add(&profiles_group);
 
     SecretsPageWidgets {

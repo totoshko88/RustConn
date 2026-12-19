@@ -422,6 +422,7 @@ pub(super) fn create_basic_tab() -> BasicTabWidgets {
     // Filled, and shown with the password row, once the dialog knows the
     // settings (`ConnectionDialog::new`).
     let secret_backend_picker = crate::dialogs::backend_profiles::BackendPicker::new();
+    auth_group.add(&secret_backend_picker.switch_row);
     auth_group.add(&secret_backend_picker.row);
 
     vbox.append(&auth_group);

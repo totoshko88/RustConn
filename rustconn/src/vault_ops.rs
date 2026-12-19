@@ -1307,7 +1307,7 @@ pub fn rename_vault_credential_for_move(
 /// Tells the user which passwords stayed in their old backend after a group
 /// changed backend: a failed move leaves the source untouched, so they are
 /// not lost, but those connections will not find them until moved by hand.
-fn report_unmoved_passwords(names: &[String]) {
+pub fn report_unmoved_passwords(names: &[String]) {
     use gtk4::prelude::*;
     let Some(window) = gtk4::gio::Application::default()
         .and_then(|app| app.downcast::<gtk4::Application>().ok())
@@ -1345,82 +1345,16 @@ pub fn migrate_vault_entries_on_group_change(
     connections: &[rustconn_core::models::Connection],
     changed_group_id: uuid::Uuid,
 ) {
-    use rustconn_core::secret::{resolve_group_secret_backend, resolve_secret_backend};
+    use rustconn_core::secret::resolve_secret_backend;
 
-    // A change of backend profile — the group's own, or one it now inherits
-    // from a new parent — moves the passwords of the connections that follow
-    // it, and the group's own, to the new backend.
-    let crossing: Vec<rustconn_core::models::Connection> = connections
-        .iter()
-        .filter(|c| c.password_source == rustconn_core::models::PasswordSource::Vault)
-        .filter(|c| resolve_secret_backend(c, old_groups) != resolve_secret_backend(c, new_groups))
-        .cloned()
-        .collect();
-    let group_old = resolve_group_secret_backend(Some(changed_group_id), old_groups);
-    let group_new = resolve_group_secret_backend(Some(changed_group_id), new_groups);
-    let group_crossing = (group_old != group_new)
-        .then(|| {
-            let old = old_groups.iter().find(|g| g.id == changed_group_id)?;
-            let new = new_groups.iter().find(|g| g.id == changed_group_id)?;
-            (new.password_source == Some(rustconn_core::models::PasswordSource::Vault))
-                .then(|| (old.clone(), new.clone()))
-        })
-        .flatten();
-    if !crossing.is_empty() || group_crossing.is_some() {
-        let settings = settings.clone();
-        let old_groups = old_groups.to_vec();
-        let new_groups = new_groups.to_vec();
-        crate::utils::spawn_blocking_with_callback(
-            move || {
-                let mut failed: Vec<String> = Vec::new();
-                for conn in &crossing {
-                    let from = resolve_secret_backend(conn, &old_groups);
-                    let to = resolve_secret_backend(conn, &new_groups);
-                    if let Err(e) = transfer_between_profiles(
-                        &settings,
-                        &old_groups,
-                        &new_groups,
-                        conn,
-                        conn,
-                        from,
-                        to,
-                        true,
-                    ) {
-                        tracing::error!(connection = %conn.name, error = %e, "Could not move a password to the group's new backend");
-                        failed.push(conn.name.clone());
-                    }
-                }
-                if let Some((old, new)) = &group_crossing
-                    && let Err(e) = transfer_group_between_profiles(
-                        &settings,
-                        &old_groups,
-                        &new_groups,
-                        old,
-                        new,
-                        group_old,
-                        group_new,
-                    )
-                {
-                    tracing::error!(group = %new.name, error = %e, "Could not move the group's password to its new backend");
-                    failed.push(new.name.clone());
-                }
-                Ok::<Vec<String>, String>(failed)
-            },
-            |result: Result<Vec<String>, String>| {
-                if let Ok(failed) = result
-                    && !failed.is_empty()
-                {
-                    report_unmoved_passwords(&failed);
-                }
-            },
-        );
-    }
-
+    // A change of backend profile moves no password: that is an explicit
+    // action of its own (`move_group_passwords`). Each password stays in the
+    // backend it was in, and only its key there follows the rename or move.
     // Within a backend, a rename or a move changes the key the password is
     // under: migrate each backend's connections with its own settings.
     let mut profiles: Vec<Option<uuid::Uuid>> = vec![None];
     for conn in connections {
-        let profile = resolve_secret_backend(conn, new_groups);
+        let profile = resolve_secret_backend(conn, old_groups);
         if !profiles.contains(&profile) {
             profiles.push(profile);
         }
@@ -1428,10 +1362,7 @@ pub fn migrate_vault_entries_on_group_change(
     for profile in profiles {
         let staying: Vec<rustconn_core::models::Connection> = connections
             .iter()
-            .filter(|c| {
-                resolve_secret_backend(c, new_groups) == profile
-                    && resolve_secret_backend(c, old_groups) == profile
-            })
+            .filter(|c| resolve_secret_backend(c, old_groups) == profile)
             .cloned()
             .collect();
         migrate_group_change_in_backend(
@@ -1442,6 +1373,171 @@ pub fn migrate_vault_entries_on_group_change(
             changed_group_id,
         );
     }
+}
+
+/// The saved passwords [`move_group_passwords`] would move into the backend
+/// group `group_id` uses now, out of the backend `from`.
+///
+/// They are the Vault passwords of the group itself and of the connections
+/// that follow its backend: not those that choose their own, or that sit in
+/// a subgroup choosing another. `from_groups` is `groups` as they were with
+/// `from` in use, which is where the old copies are found and removed.
+pub struct GroupPasswordMove {
+    pub connections: Vec<rustconn_core::models::Connection>,
+    pub group: Option<rustconn_core::models::ConnectionGroup>,
+    pub from: Option<uuid::Uuid>,
+    pub to: Option<uuid::Uuid>,
+    from_groups: Vec<rustconn_core::models::ConnectionGroup>,
+    groups: Vec<rustconn_core::models::ConnectionGroup>,
+}
+
+impl GroupPasswordMove {
+    /// How many passwords might move: those not found in `from` are skipped.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.connections.len() + usize::from(self.group.is_some())
+    }
+
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+}
+
+/// Works out a [`GroupPasswordMove`]. Empty when `from` is the backend the
+/// group already uses: a move onto itself would read, write and then delete
+/// the same entry.
+#[must_use]
+pub fn group_password_move(
+    groups: &[rustconn_core::models::ConnectionGroup],
+    connections: &[rustconn_core::models::Connection],
+    group_id: uuid::Uuid,
+    from: Option<uuid::Uuid>,
+) -> GroupPasswordMove {
+    use rustconn_core::models::PasswordSource;
+    use rustconn_core::secret::{resolve_group_secret_backend, resolve_secret_backend};
+
+    let to = resolve_group_secret_backend(Some(group_id), groups);
+    let from_groups = groups_with_backend(groups, group_id, from);
+    let mut plan = GroupPasswordMove {
+        connections: Vec::new(),
+        group: None,
+        from,
+        to,
+        from_groups,
+        groups: groups.to_vec(),
+    };
+    if from == to {
+        return plan;
+    }
+    let in_group = |c: &rustconn_core::models::Connection| {
+        let mut current = c.group_id;
+        let mut seen = std::collections::HashSet::new();
+        while let Some(id) = current {
+            if id == group_id {
+                return true;
+            }
+            if !seen.insert(id) {
+                return false;
+            }
+            current = groups.iter().find(|g| g.id == id).and_then(|g| g.parent_id);
+        }
+        false
+    };
+    plan.connections = connections
+        .iter()
+        .filter(|c| c.password_source == PasswordSource::Vault && in_group(c))
+        .filter(|c| {
+            resolve_secret_backend(c, groups) == to
+                && resolve_secret_backend(c, &plan.from_groups) == from
+        })
+        .cloned()
+        .collect();
+    plan.group = groups
+        .iter()
+        .find(|g| g.id == group_id && g.password_source == Some(PasswordSource::Vault))
+        .cloned();
+    plan
+}
+
+/// `groups` with group `group_id` resolving to `profile`: its own choice set
+/// to it, and for the default backend every choice up its chain cleared.
+/// Backend choices are no part of a password's key, so keys are unchanged.
+fn groups_with_backend(
+    groups: &[rustconn_core::models::ConnectionGroup],
+    group_id: uuid::Uuid,
+    profile: Option<uuid::Uuid>,
+) -> Vec<rustconn_core::models::ConnectionGroup> {
+    let mut out = groups.to_vec();
+    let mut current = Some(group_id);
+    let mut seen = std::collections::HashSet::new();
+    while let Some(id) = current {
+        if !seen.insert(id) {
+            break;
+        }
+        let Some(group) = out.iter_mut().find(|g| g.id == id) else {
+            break;
+        };
+        group.secret_backend = profile;
+        group.secret_backend_off = false;
+        if profile.is_some() {
+            break;
+        }
+        current = group.parent_id;
+    }
+    out
+}
+
+/// Moves the passwords of `plan` on a worker thread: each is copied into the
+/// group's backend, then removed from `from`. One not found in `from` is
+/// skipped; one that fails stays where it was. `done` gets the names of those
+/// that failed.
+pub fn move_group_passwords(
+    settings: &rustconn_core::config::AppSettings,
+    plan: GroupPasswordMove,
+    done: impl FnOnce(Vec<String>) + 'static,
+) {
+    if plan.from == plan.to {
+        done(Vec::new());
+        return;
+    }
+    let settings = settings.clone();
+    crate::utils::spawn_blocking_with_callback(
+        move || {
+            let mut failed: Vec<String> = Vec::new();
+            for conn in &plan.connections {
+                if let Err(e) = transfer_between_profiles(
+                    &settings,
+                    &plan.from_groups,
+                    &plan.groups,
+                    conn,
+                    conn,
+                    plan.from,
+                    plan.to,
+                    true,
+                ) {
+                    tracing::error!(connection = %conn.name, error = %e, "Could not move a password to the group's backend");
+                    failed.push(conn.name.clone());
+                }
+            }
+            if let Some(group) = &plan.group
+                && let Err(e) = transfer_group_between_profiles(
+                    &settings,
+                    &plan.from_groups,
+                    &plan.groups,
+                    group,
+                    group,
+                    plan.from,
+                    plan.to,
+                )
+            {
+                tracing::error!(group = %group.name, error = %e, "Could not move the group's password to its backend");
+                failed.push(group.name.clone());
+            }
+            failed
+        },
+        done,
+    );
 }
 
 /// Copies a group's own credential from one backend profile to another and
@@ -1456,7 +1552,7 @@ fn transfer_group_between_profiles(
     new_profile: Option<uuid::Uuid>,
 ) -> Result<(), String> {
     let source_settings = settings_for_profile(settings, old_profile);
-    let destination_settings = settings_for_profile(settings, new_profile);
+    let destination_settings = settings_for_profile_write(settings, new_profile)?;
     let source = select_backend_for_load(&source_settings.secrets);
     let destination = select_backend_for_load(&destination_settings.secrets);
     let item = CredentialTransferItem {
@@ -4169,6 +4265,43 @@ mod tests {
     use rustconn_core::secret::generate_store_key_with_group;
 
     use super::*;
+
+    #[test]
+    fn a_group_move_takes_only_the_passwords_that_follow_the_group() {
+        use rustconn_core::models::PasswordSource;
+        let work = uuid::Uuid::new_v4();
+        let own = uuid::Uuid::new_v4();
+        let mut group = ConnectionGroup::new("Servers".into());
+        group.secret_backend = Some(work);
+        group.password_source = Some(PasswordSource::Vault);
+        let mut follows = Connection::new_ssh("a".into(), "a.example".into(), 22);
+        follows.group_id = Some(group.id);
+        follows.password_source = PasswordSource::Vault;
+        let mut chooses = follows.clone();
+        chooses.id = uuid::Uuid::new_v4();
+        chooses.secret_backend = Some(own);
+        let mut outside = follows.clone();
+        outside.id = uuid::Uuid::new_v4();
+        outside.group_id = None;
+        let groups = vec![group.clone()];
+        let connections = vec![follows.clone(), chooses, outside];
+
+        let plan = group_password_move(&groups, &connections, group.id, None);
+        assert_eq!(plan.to, Some(work));
+        assert_eq!(
+            plan.connections.iter().map(|c| c.id).collect::<Vec<_>>(),
+            vec![follows.id]
+        );
+        assert!(plan.group.is_some());
+        assert_eq!(
+            rustconn_core::secret::resolve_secret_backend(&follows, &plan.from_groups),
+            None
+        );
+
+        // Onto the backend it already uses: nothing, or the same entry would
+        // be written and then deleted.
+        assert!(group_password_move(&groups, &connections, group.id, Some(work)).is_empty());
+    }
 
     #[test]
     fn settings_for_profile_narrows_to_the_profile() {
