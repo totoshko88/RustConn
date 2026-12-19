@@ -117,7 +117,7 @@
     <control>touch</control>
   </supports>
   <releases>
-    <release version="0.28.2" date="2026-12-19">
+    <release version="0.28.2" date="2026-12-20">
       <url>https://github.com/totoshko88/RustConn/releases/tag/v0.28.2</url>
       <description>
         <p>Version 0.28.2 - folder or host in tab titles, sudo-rs password prompts, connection variables in host and user fields, and SSH tunnel fixes:</p>

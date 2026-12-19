@@ -400,7 +400,7 @@ done
 %{_datadir}/icons/hicolor/*/apps/io.github.totoshko88.RustConn.*
 
 %changelog
-* Sat Dec 19 2026 Anton Isaiev <totoshko88@gmail.com> - 0.28.2-0
+* Sun Dec 20 2026 Anton Isaiev <totoshko88@gmail.com> - 0.28.2-0
 - Version bump to 0.28.2
 - Added: Settings, Interface, Window, Tab Title shows the parent folder, the full folder path or the host name with the connection name in tab titles, for every protocol, split views, detached and cluster windows; a Rename Tab label is kept when the connection is renamed (issue #597, @mahescho)
 - Fixed: Inject Password at Escalation Prompts answers sudo-rs, the default sudo from Ubuntu 25.10 ([sudo: authenticate] Password:), and the sudo-rs su ([su: authenticate] Password:), translated prompts and the full-width colon of Chinese included

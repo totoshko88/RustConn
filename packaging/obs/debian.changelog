@@ -39,7 +39,7 @@ rustconn (0.28.2-1) unstable; urgency=medium
     0.10.83, openssl-sys 0.9.118 → 0.9.119, smallvec 1.16.6 → 1.16.7;
     the Flatpak copy of cargo-sources.json is regenerated
 
- -- Anton Isaiev <totoshko88@gmail.com>  Sat, 19 Dec 2026 12:00:00 +0200
+ -- Anton Isaiev <totoshko88@gmail.com>  Sun, 20 Dec 2026 00:11:57 +0200
 
 rustconn (0.28.1-1) unstable; urgency=medium
   * Version bump to 0.28.1
