@@ -1518,9 +1518,13 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
     // vault, or an organization collection the team shares.
     let save_in_state: Rc<RefCell<Option<save_in::SaveIn>>> = Rc::default();
     let loaded_secrets: Rc<RefCell<SecretSettings>> = Rc::default();
+    // Shown only to an account in an organization: a personal account has
+    // nowhere else to save. Known once the vault is unlocked (see below), or
+    // at once when a collection is already chosen.
     let save_in_row = adw::ActionRow::builder()
         .title(i18n("Save In"))
         .subtitle(i18n("Personal vault"))
+        .visible(false)
         .build();
     let save_in_choose = Button::builder()
         .label(i18n("Choose…"))
@@ -1550,6 +1554,34 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
         });
     }
     bitwarden_group.add(&save_in_row);
+    {
+        // Each time the page reports the vault unlocked, ask whether the
+        // account belongs to an organization.
+        let save_in_row = save_in_row.clone();
+        let loaded_secrets = loaded_secrets.clone();
+        let keyring_target = keyring_target.clone();
+        let unlocked = detection::BwVaultStatus::Unlocked.to_status_pair().0;
+        bitwarden_status_label.connect_label_notify(move |label| {
+            if label.label() != unlocked {
+                return;
+            }
+            let mut secrets = loaded_secrets.borrow().clone();
+            let target = keyring_target.borrow();
+            secrets.preferred_backend = SecretBackendType::Bitwarden;
+            secrets.bitwarden_data_dir.clone_from(&target.bw_dir);
+            secrets.keyring_scope.clone_from(&target.scope);
+            drop(target);
+            let save_in_row = save_in_row.clone();
+            crate::utils::spawn_blocking_with_callback(
+                move || crate::vault_ops::bitwarden_has_organizations(&secrets),
+                move |has| {
+                    if let Some(has) = has {
+                        save_in_row.set_visible(has || save_in_row.is_visible());
+                    }
+                },
+            );
+        });
+    }
 
     page.add(&bitwarden_group);
 
@@ -3520,6 +3552,14 @@ pub fn load_secret_settings(widgets: &SecretsPageWidgets, settings: &SecretSetti
         .set_subtitle(&gtk4::glib::markup_escape_text(
             &save_in::SaveIn::of(settings).label(),
         ));
+    // A collection already chosen keeps its row; otherwise the row waits for
+    // the unlocked vault to say the account has an organization.
+    widgets
+        .save_in_row
+        .set_visible(settings.bitwarden_organization_id.is_some());
+    // A vault reported unlocked before these settings were loaded is asked
+    // again, now about this account.
+    widgets.bitwarden_status_label.notify("label");
     let backend_index = backend_to_index(settings.preferred_backend);
     // `set_selected` emits `selected-notify`, so the handler in
     // `create_secrets_page` puts the backend's explanation in the row's subtitle

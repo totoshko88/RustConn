@@ -2003,6 +2003,15 @@ impl BitwardenBackend {
         }
     }
 
+    /// Whether the account belongs to at least one organization.
+    ///
+    /// # Errors
+    /// Returns `SecretError` if the vault is locked or the CLI fails.
+    pub async fn has_organizations(&self) -> SecretResult<bool> {
+        let output = self.run_command(&["list", "organizations"]).await?;
+        Ok(!organization_names(&output).is_empty())
+    }
+
     /// Where RustConn can save its entries in this account: the organization
     /// collections it can reach (the personal vault is always possible and
     /// not listed).
