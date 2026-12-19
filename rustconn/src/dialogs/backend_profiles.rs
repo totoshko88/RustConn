@@ -52,18 +52,83 @@ enum EditTarget {
     New(Box<SecretBackendProfile>),
 }
 
-/// Fills `group`, on Settings → Secrets, with the named backend profiles:
-/// a row to name the default backend, then one row per profile to edit or
-/// remove it, and a button to add one.
+/// Fills `group`, on Settings → Secrets, with a "Backends…" row.
+///
+/// The row opens the list of backends. Settings looks as it always did until a backend
+/// other than the default exists (one is made from a connection's or a
+/// group's dialog): the group stays hidden until then.
+///
+/// `page_settings` is the Settings dialog's copy of the settings, which it
+/// saves when it closes; see [`fill_list_group`].
+pub fn fill_profiles_group(
+    group: &adw::PreferencesGroup,
+    state: &SharedAppState,
+    page_settings: &Rc<RefCell<AppSettings>>,
+) {
+    let row = adw::ActionRow::builder()
+        .title(i18n("Backends…"))
+        .activatable(true)
+        .build();
+    row.add_suffix(&gtk4::Image::from_icon_name("go-next-symbolic"));
+    group.add(&row);
+    let update: Rc<dyn Fn()> = {
+        let group = group.clone();
+        let row = row.clone();
+        let state = state.clone();
+        Rc::new(move || {
+            let secrets = state.borrow().settings().secrets.clone();
+            let count = u32::try_from(secrets.backend_profiles.len()).unwrap_or(u32::MAX);
+            group.set_visible(count > 0);
+            row.set_subtitle(&ni18n_f(
+                "The default backend, {}, and {} other",
+                "The default backend, {}, and {} others",
+                count,
+                &[&default_backend_label(&secrets), &count.to_string()],
+            ));
+        })
+    };
+    update();
+    let state = state.clone();
+    let page_settings = page_settings.clone();
+    row.connect_activated(move |row| {
+        let dialog = adw::Dialog::builder()
+            .title(i18n("Backends"))
+            .content_width(560)
+            .content_height(520)
+            .build();
+        let list = adw::PreferencesGroup::builder()
+            .description(i18n(
+                "Each connection or group can take its passwords from one of these instead of the default backend.",
+            ))
+            .build();
+        let page = adw::PreferencesPage::new();
+        page.add(&list);
+        let toolbar = adw::ToolbarView::new();
+        toolbar.add_top_bar(&adw::HeaderBar::new());
+        toolbar.set_content(Some(&page));
+        dialog.set_child(Some(&toolbar));
+        fill_list_group(&list, &state, &page_settings, update.clone());
+        {
+            let update = update.clone();
+            dialog.connect_closed(move |_| update());
+        }
+        dialog.present(Some(row));
+    });
+}
+
+/// Fills `group` with the backends: a row to name the default backend, then
+/// one row per profile to edit or remove it, and a button to add one.
+/// `changed` runs after each change.
 ///
 /// Profile changes are saved at once, like the Secrets page's own keyring
 /// writes. `page_settings` is the Settings dialog's copy of the settings,
 /// which it saves when it closes: it is kept in step here, so closing the
 /// dialog never brings back a removed profile or drops a new one.
-pub fn fill_profiles_group(
+fn fill_list_group(
     group: &adw::PreferencesGroup,
     state: &SharedAppState,
     page_settings: &Rc<RefCell<AppSettings>>,
+    changed: Rc<dyn Fn()>,
 ) {
     let add_button = icon_button("list-add-symbolic", &i18n("Add Backend"));
     group.set_header_suffix(Some(&add_button));
@@ -100,6 +165,7 @@ pub fn fill_profiles_group(
         let refresh = refresh.clone();
         let page_settings = page_settings.clone();
         Rc::new(move || {
+            changed();
             for row in rows.borrow_mut().drain(..) {
                 group.remove(&row);
             }
@@ -145,6 +211,7 @@ pub fn fill_profiles_group(
                 &state,
                 EditTarget::New(Box::new(profile)),
                 Some(refresh.clone()),
+                None,
             );
         });
     }
@@ -178,7 +245,7 @@ fn edit_button(
     let parent = parent.clone();
     let state = state.clone();
     button.connect_clicked(move |_| {
-        show_editor(&parent, &state, target.clone(), refresh.clone());
+        show_editor(&parent, &state, target.clone(), refresh.clone(), None);
     });
     button
 }
@@ -316,12 +383,15 @@ fn forget_bitwarden_account(data_root: std::path::PathBuf, id: Uuid) {
     });
 }
 
-/// Opens the editor for one backend: its name above the full Secrets page.
+/// Opens the editor for one backend: its name above the Secrets page's
+/// backend selector and the group of the chosen type, the same widgets and
+/// code as the default backend's.
 fn show_editor(
     parent: &gtk4::Widget,
     state: &SharedAppState,
     target: EditTarget,
     refresh: Option<Rc<dyn Fn()>>,
+    on_done: Option<Rc<dyn Fn(Option<Uuid>)>>,
 ) {
     let current = state.borrow().settings().clone();
     let (name, secrets) = match &target {
@@ -352,8 +422,8 @@ fn show_editor(
         } else {
             i18n("Edit Backend")
         })
-        .content_width(640)
-        .content_height(720)
+        .content_width(600)
+        .content_height(600)
         .build();
 
     let header = adw::HeaderBar::builder()
@@ -438,6 +508,9 @@ fn show_editor(
         row.set_visible(false);
     }
     widgets.profiles_group.set_visible(false);
+    // The encrypted-file fallback is the default backend's: a profile is one
+    // backend, so its dialog is its name, its type and that type's group.
+    widgets.enable_fallback.set_visible(false);
 
     // The Bitwarden rows only for a Bitwarden profile.
     let sync_bitwarden_rows = {
@@ -485,6 +558,12 @@ fn show_editor(
     }
 
     let widgets = Rc::new(widgets);
+    // The profile saved, for `on_done` when the dialog closes.
+    let saved: Rc<std::cell::Cell<Option<Uuid>>> = Rc::default();
+    if let Some(on_done) = on_done {
+        let saved = saved.clone();
+        dialog.connect_closed(move |_| on_done(saved.get()));
+    }
     {
         let dialog = dialog.clone();
         let state = state.clone();
@@ -499,6 +578,10 @@ fn show_editor(
             // A profile is one backend: it never holds profiles of its own.
             collected.backend_profiles.clear();
             collected.default_profile_name = None;
+            let saved_id = match &target {
+                EditTarget::Profile(id) => *id,
+                EditTarget::New(profile) => profile.id,
+            };
             match &target {
                 EditTarget::Profile(id) => {
                     collected.bitwarden_server_url = non_empty(&server_row.text());
@@ -529,6 +612,7 @@ fn show_editor(
             if !apply(&dialog, &state, settings) {
                 return;
             }
+            saved.set(Some(saved_id));
             if let (Some(server), Some(dir)) = (server, data_dir.clone()) {
                 point_account_at_server(dir, server);
             }
@@ -633,39 +717,118 @@ fn apply(parent: &impl IsA<gtk4::Widget>, state: &SharedAppState, settings: AppS
     true
 }
 
-/// The "Password Backend" row of the connection and group dialogs.
+/// The backend choice of the connection and group dialogs.
 ///
-/// Its first choice is "no choice": the enclosing group's backend, else the
-/// default. The others are the profiles. Hidden while there are none, since
-/// there is then nothing to choose.
+/// A switch, "Use a Different Backend": off, the connection (or group) takes
+/// the backend of its group chain, else the default one, which is what every
+/// connection does for someone with one backend. On, a "Backend" row lists
+/// the profiles and, last, "New Backend…", which creates one in place. The
+/// switch's subtitle says which backend is in use and where it comes from.
+/// Turning the switch off hides the choice but keeps it, so turning it on
+/// again brings it back; it is saved as `secret_backend_off`.
 #[derive(Clone)]
 pub struct BackendPicker {
+    pub switch_row: adw::SwitchRow,
     pub row: adw::ComboRow,
+    /// One entry per row of `row`: a profile id, or `None` for "New Backend…".
     ids: Rc<RefCell<Vec<Option<Uuid>>>>,
-    /// The choice to select once the row is filled, when a dialog is
-    /// populated first.
+    /// The stored choice, kept while the switch is off.
     wanted: Rc<std::cell::Cell<Option<Uuid>>>,
+    /// The row selected before "New Backend…", restored if the new one is
+    /// not saved.
+    previous: Rc<std::cell::Cell<u32>>,
+    /// Set while the model is being replaced, so the selection changes it
+    /// causes are not taken for the user's.
+    filling: Rc<std::cell::Cell<bool>>,
+    secrets: Rc<RefCell<SecretSettings>>,
+    groups: Rc<RefCell<Vec<rustconn_core::models::ConnectionGroup>>>,
+    /// The group the choice would otherwise come from.
+    parent_group: Rc<std::cell::Cell<Option<Uuid>>>,
+    /// Whether the dialog shows the choice at all (the Vault source).
+    shown: Rc<std::cell::Cell<bool>>,
+    /// Opens the editor for a new backend; set by `connect_new_backend`.
+    open_new: Rc<RefCell<Option<Rc<dyn Fn()>>>>,
 }
 
 impl BackendPicker {
     #[must_use]
     pub fn new() -> Self {
+        let switch_row = adw::SwitchRow::builder()
+            .title(i18n("Use a Different Backend"))
+            .build();
         let row = adw::ComboRow::builder()
-            .title(i18n("Password Backend"))
-            .subtitle(i18n("Where the password is read from and saved to"))
+            .title(i18n("Backend"))
             .visible(false)
             .build();
-        Self {
+        let picker = Self {
+            switch_row,
             row,
             ids: Rc::default(),
             wanted: Rc::default(),
+            previous: Rc::default(),
+            filling: Rc::default(),
+            secrets: Rc::default(),
+            groups: Rc::default(),
+            parent_group: Rc::default(),
+            shown: Rc::new(std::cell::Cell::new(true)),
+            open_new: Rc::default(),
+        };
+        {
+            let picker = picker.clone();
+            picker.switch_row.clone().connect_active_notify(move |row| {
+                // With no backend to choose yet, turning the switch on
+                // makes one.
+                let none_yet = picker.secrets.borrow().backend_profiles.is_empty();
+                if row.is_active() && none_yet && picker.wanted.get().is_none() {
+                    let open = picker.open_new.borrow().clone();
+                    if let Some(open) = open {
+                        open();
+                    }
+                }
+                picker.sync();
+            });
         }
+        {
+            let picker = picker.clone();
+            picker.row.clone().connect_selected_notify(move |row| {
+                if picker.filling.get() {
+                    return;
+                }
+                let index = row.selected();
+                let id = picker.ids.borrow().get(index as usize).copied();
+                // "New Backend…" (`None`) is handled by `connect_new_backend`.
+                if let Some(Some(id)) = id {
+                    picker.wanted.set(Some(id));
+                    picker.previous.set(index);
+                }
+                picker.sync();
+            });
+        }
+        picker
     }
 
-    /// Lists the default backend and the profiles of `secrets`.
+    /// Lists the profiles of `secrets`, then "New Backend…".
     pub fn fill(&self, secrets: &SecretSettings) {
-        let mut labels = vec![i18n_f("Inherited ({})", &[&default_backend_label(secrets)])];
-        let mut ids = vec![None];
+        *self.secrets.borrow_mut() = secrets.clone();
+        self.refill();
+    }
+
+    /// The groups, for the subtitle that names the group a backend is
+    /// inherited from.
+    pub fn set_groups(&self, groups: &[rustconn_core::models::ConnectionGroup]) {
+        *self.groups.borrow_mut() = groups.to_vec();
+        self.sync();
+    }
+
+    fn refill(&self) {
+        let secrets = self.secrets.borrow().clone();
+        let mut labels = Vec::new();
+        let mut ids = Vec::new();
+        let wanted = self.wanted.get();
+        if let Some(id) = wanted.filter(|id| !secrets.has_profile(Some(*id))) {
+            labels.push(i18n("Not Set Up on This Computer"));
+            ids.push(Some(id));
+        }
         for profile in &secrets.backend_profiles {
             labels.push(format!(
                 "{} — {}",
@@ -674,36 +837,193 @@ impl BackendPicker {
             ));
             ids.push(Some(profile.id));
         }
+        labels.push(i18n("New Backend…"));
+        ids.push(None);
         let refs: Vec<&str> = labels.iter().map(String::as_str).collect();
+        self.filling.set(true);
         self.row.set_model(Some(&gtk4::StringList::new(&refs)));
         *self.ids.borrow_mut() = ids;
-        self.select(self.wanted.get());
-    }
-
-    /// Whether there is anything to choose.
-    #[must_use]
-    pub fn has_profiles(&self) -> bool {
-        self.ids.borrow().len() > 1
-    }
-
-    /// Selects the profile `id` (`None`: inherited). A profile that no longer
-    /// exists selects "inherited", which is what the resolver falls back to.
-    pub fn select(&self, id: Option<Uuid>) {
-        self.wanted.set(id);
-        let index = self
-            .ids
-            .borrow()
-            .iter()
-            .position(|candidate| *candidate == id)
+        let index = wanted
+            .and_then(|id| self.ids.borrow().iter().position(|c| *c == Some(id)))
             .unwrap_or(0);
-        self.row.set_selected(u32::try_from(index).unwrap_or(0));
+        let index = u32::try_from(index).unwrap_or(0);
+        self.row.set_selected(index);
+        self.previous.set(index);
+        self.filling.set(false);
+        self.sync();
     }
 
-    /// The chosen profile; `None` when inherited.
+    /// Puts the stored choice in the dialog: the profile `id`, and whether
+    /// the switch is `off` with the choice kept.
+    pub fn set(&self, id: Option<Uuid>, off: bool) {
+        self.wanted.set(id);
+        self.refill();
+        self.switch_row.set_active(id.is_some() && !off);
+        self.sync();
+    }
+
+    /// The group the backend is inherited from when the switch is off: the
+    /// connection's group, or a group's parent.
+    pub fn set_parent_group(&self, group: Option<Uuid>) {
+        self.parent_group.set(group);
+        self.sync();
+    }
+
+    /// Shows or hides the rows with the source that uses them.
+    pub fn set_shown(&self, shown: bool) {
+        self.shown.set(shown);
+        self.sync();
+    }
+
+    /// The choice to save: the profile, and whether the switch is off. With
+    /// the switch off a choice made before is kept, switched off; with none
+    /// there is nothing to keep.
+    #[must_use]
+    pub fn choice(&self) -> (Option<Uuid>, bool) {
+        let id = self.wanted.get();
+        (id, id.is_some() && !self.switch_row.is_active())
+    }
+
+    /// The profile in use, as the resolver will see it once saved: `None`
+    /// while the switch is off, the backend then coming from the group.
     #[must_use]
     pub fn selected(&self) -> Option<Uuid> {
-        let index = self.row.selected() as usize;
-        self.ids.borrow().get(index).copied().flatten()
+        let (id, off) = self.choice();
+        id.filter(|_| !off)
+    }
+
+    /// Whether the chosen profile is one this computer does not have.
+    #[must_use]
+    pub fn chose_missing_profile(&self) -> bool {
+        self.selected()
+            .is_some_and(|id| !self.secrets.borrow().has_profile(Some(id)))
+    }
+
+    /// Shows the rows and the subtitle as the switch and the choice are now.
+    fn sync(&self) {
+        let shown = self.shown.get();
+        let on = self.switch_row.is_active();
+        self.switch_row.set_visible(shown);
+        self.row.set_visible(shown && on);
+        // A switch turned on with nothing chosen picks the first profile.
+        if on && self.wanted.get().is_none() {
+            let first = self.ids.borrow().first().copied().flatten();
+            if let Some(id) = first {
+                self.wanted.set(Some(id));
+            }
+        }
+        let missing = self.chose_missing_profile();
+        if missing {
+            self.row.add_css_class("error");
+            self.row.set_subtitle(&i18n(
+                "This backend is not set up on this computer. The password is read from the default backend, and saving it is refused until another backend is chosen.",
+            ));
+        } else {
+            self.row.remove_css_class("error");
+            self.row.set_subtitle("");
+        }
+        self.switch_row.set_subtitle(&self.in_use_text());
+    }
+
+    /// "Using: …", naming the backend in use and, for an inherited one, the
+    /// group it comes from.
+    fn in_use_text(&self) -> String {
+        let secrets = self.secrets.borrow();
+        let name_of = |id: Uuid| {
+            secrets
+                .backend_profiles
+                .iter()
+                .find(|p| p.id == id)
+                .map(|p| p.name.clone())
+        };
+        if let Some(id) = self.selected() {
+            return name_of(id).map_or_else(
+                || i18n("Using: a backend not set up on this computer"),
+                |name| i18n_f("Using: {}", &[&name]),
+            );
+        }
+        let groups = self.groups.borrow();
+        let mut current = self.parent_group.get();
+        let mut seen = std::collections::HashSet::new();
+        while let Some(id) = current {
+            if !seen.insert(id) {
+                break;
+            }
+            let Some(group) = groups.iter().find(|g| g.id == id) else {
+                break;
+            };
+            if let Some(profile) = group.secret_backend.filter(|_| !group.secret_backend_off) {
+                return name_of(profile).map_or_else(
+                    || {
+                        i18n_f(
+                            "Using: a backend not set up on this computer, from group {}",
+                            &[&group.name],
+                        )
+                    },
+                    |name| i18n_f("Using: {}, from group {}", &[&name, &group.name]),
+                );
+            }
+            current = group.parent_id;
+        }
+        i18n_f(
+            "Using: {} ({})",
+            &[&default_backend_label(&secrets), &type_label(&secrets)],
+        )
+    }
+
+    /// Makes "New Backend…" open the backend editor; a backend saved there is
+    /// selected, and closing the editor without saving goes back to the row
+    /// that was selected before.
+    pub fn connect_new_backend(&self, state: &SharedAppState) {
+        let open: Rc<dyn Fn()> = {
+            let picker = self.clone();
+            let state = state.clone();
+            Rc::new(move || {
+                let data_root = state.borrow().config_dir();
+                let profile = SecretBackendProfile::new(
+                    i18n("New Backend"),
+                    SecretBackendType::Bitwarden,
+                    &data_root,
+                );
+                let done = {
+                    let picker = picker.clone();
+                    let state = state.clone();
+                    Rc::new(move |saved: Option<Uuid>| {
+                        if let Some(id) = saved {
+                            picker.wanted.set(Some(id));
+                            let secrets = state.borrow().settings().secrets.clone();
+                            *picker.secrets.borrow_mut() = secrets;
+                            picker.refill();
+                        } else if picker.wanted.get().is_none() {
+                            // Nothing to choose: the switch goes back off.
+                            picker.switch_row.set_active(false);
+                        } else {
+                            picker.filling.set(true);
+                            picker.row.set_selected(picker.previous.get());
+                            picker.filling.set(false);
+                            picker.sync();
+                        }
+                    }) as Rc<dyn Fn(Option<Uuid>)>
+                };
+                show_editor(
+                    picker.switch_row.upcast_ref::<gtk4::Widget>(),
+                    &state,
+                    EditTarget::New(Box::new(profile)),
+                    None,
+                    Some(done),
+                );
+            })
+        };
+        *self.open_new.borrow_mut() = Some(open.clone());
+        let picker = self.clone();
+        self.row.connect_selected_notify(move |row| {
+            if picker.filling.get() {
+                return;
+            }
+            if matches!(picker.ids.borrow().get(row.selected() as usize), Some(None)) {
+                open();
+            }
+        });
     }
 }
 

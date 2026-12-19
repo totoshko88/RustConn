@@ -929,7 +929,6 @@ impl SettingsDialog {
     pub fn connect_backend_profiles(&self, state: &crate::state::SharedAppState) {
         let group = &self.secrets_widgets.profiles_group;
         crate::dialogs::backend_profiles::fill_profiles_group(group, state, &self.settings);
-        group.set_visible(true);
     }
 
     /// Wires the Secrets page's credential transfer button.

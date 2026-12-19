@@ -70,13 +70,13 @@ impl ConnectionDialog {
         let kdbx_override_entry = basic.kdbx_override_entry.clone();
         let secret_backend_picker = basic.secret_backend_picker.clone();
         secret_backend_picker.fill(&state.borrow().settings().secrets);
-        if secret_backend_picker.has_profiles() {
+        secret_backend_picker.connect_new_backend(&state);
+        {
             // Like the KeePass row: shown with the password row, which the
             // Vault source shows.
-            password_row
-                .bind_property("visible", &secret_backend_picker.row, "visible")
-                .sync_create()
-                .build();
+            let picker = secret_backend_picker.clone();
+            picker.set_shown(password_row.is_visible());
+            password_row.connect_visible_notify(move |row| picker.set_shown(row.is_visible()));
         }
         let script_test_button = basic.script_test_button.clone();
         let script_row = basic.script_row.clone();
@@ -1216,9 +1216,16 @@ impl ConnectionDialog {
             let username_entry_clone = username_entry.clone();
             let domain_entry_clone = domain_entry.clone();
 
+            let backend_picker = result.secret_backend_picker.clone();
             group_dropdown.connect_selected_notify(move |dropdown| {
                 let idx = dropdown.selected();
                 update_buttons_clone(idx);
+                backend_picker.set_parent_group(
+                    groups_data_clone
+                        .borrow()
+                        .get(idx as usize)
+                        .and_then(|(id, _)| *id),
+                );
 
                 // Auto-populate if fields are empty
                 if idx > 0 {
