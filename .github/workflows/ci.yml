@@ -1078,27 +1078,43 @@ jobs:
       - packaging-metadata
       - nix
     steps:
+      # A macOS job that GitHub never gave a runner (no macOS arm64 capacity:
+      # "The job was not acquired by Runner of type hosted even after multiple
+      # attempts") ends cancelled, and reaches this gate as cancelled or
+      # abandoned. That is GitHub's capacity, not this code, so for the two
+      # macOS jobs it is a warning; a macOS failure still fails the gate.
       - name: Verify no upstream job failed
         shell: bash
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          NEEDS: ${{ toJSON(needs) }}
         run: |
           set -euo pipefail
-          echo "Upstream job results: ${RESULTS}"
           failed=0
-          for r in ${RESULTS}; do
+          while read -r job r; do
+            echo "${job}: ${r}"
             case "$r" in
               success|skipped) ;;
-              failure|cancelled)
-                echo "::error::an upstream job reported '${r}'"
+              cancelled|abandoned)
+                case "$job" in
+                  macos-sys|macos-formula)
+                    echo "::warning::${job} reported '${r}' (no macOS runner was available); not counted as a failure"
+                    ;;
+                  *)
+                    echo "::error::${job} reported '${r}'"
+                    failed=1
+                    ;;
+                esac
+                ;;
+              failure)
+                echo "::error::${job} reported '${r}'"
                 failed=1
                 ;;
               *)
-                echo "::error::an upstream job reported unexpected result '${r}'"
+                echo "::error::${job} reported unexpected result '${r}'"
                 failed=1
                 ;;
             esac
-          done
+          done < <(jq -r 'to_entries[] | "\(.key) \(.value.result)"' <<< "${NEEDS}")
           if [ "$failed" -ne 0 ]; then
             echo "CI gate: FAIL"
             exit 1
