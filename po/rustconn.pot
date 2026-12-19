@@ -1885,6 +1885,14 @@ msgid ""
 "Lookup key: {}"
 msgstr ""
 
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:75
+msgid "Saved in {}"
+msgstr ""
+
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:76
+msgid "None saved in {}"
+msgstr ""
+
 #: rustconn/src/dialogs/connection/dialog/populate.rs:45
 #: rustconn/src/window/edit_group.rs:792 rustconn/src/window/key_setup.rs:389
 msgid "Select SSH Key"
