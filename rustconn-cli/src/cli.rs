@@ -1657,7 +1657,8 @@ pub enum Commands {
                       connections (--allow-run) and opening a connection in the RustConn \
                       window (--allow-open). The assistant's client asks the user to confirm \
                       each one first. With --allow-terminals it may also read the terminal \
-                      tabs the user shares in the RustConn window, one by one."
+                      tabs the user shares in the RustConn window, one by one, and type into \
+                      those shared with Read and Write."
     )]
     Mcp {
         /// Let run_command run on this connection, or on every SSH connection
@@ -1669,8 +1670,9 @@ pub enum Commands {
         #[arg(long)]
         allow_open: bool,
 
-        /// Offer list_shared_terminals and read_terminal, which read the terminal
-        /// tabs shared in the RustConn window (tab menu → Share with AI Assistant)
+        /// Offer list_shared_terminals, read_terminal and send_input, for the terminal
+        /// tabs shared in the RustConn window (tab menu → Share with AI Assistant);
+        /// send_input types only into a tab shared with Read and Write
         #[arg(long)]
         allow_terminals: bool,
 

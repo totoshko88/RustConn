@@ -79,56 +79,34 @@ pub(crate) fn setup_hosted_share_actions(
     }
 }
 
-/// The tab menu's **Share with AI Assistant** (`share-with-ai-for`) and **Stop
-/// Sharing with AI Assistant** (`stop-sharing-with-ai-for`) of a window.
-/// `hosts` says whether the window shows a session, as for read-only sharing.
+/// The tab menu's **Share with AI Assistant ▸ Read Only**
+/// (`share-with-ai-for`), **Read and Write** (`share-with-ai-rw-for`) and
+/// **Stop Sharing** (`stop-sharing-with-ai-for`) of a window. On a shared tab
+/// the first two change its permission. `hosts` says whether the window shows
+/// a session, as for read-only sharing.
 fn ai_share_actions(
     window: &adw::ApplicationWindow,
     notebook: std::rc::Weak<crate::terminal::TerminalNotebook>,
     hosts: Rc<dyn Fn(Uuid) -> bool>,
-) -> [gio::SimpleAction; 2] {
-    let session_of = |target: Option<&glib::Variant>| {
-        target
-            .and_then(|v| v.get::<String>())
-            .and_then(|id| Uuid::parse_str(&id).ok())
+) -> [gio::SimpleAction; 3] {
+    let share = |name: &str, writable: bool| {
+        let action = gio::SimpleAction::new(name, Some(glib::VariantTy::STRING));
+        let win = window.downgrade();
+        let shows = hosts.clone();
+        let nb = notebook.clone();
+        action.connect_activate(move |_, target| {
+            let Some(id) = session_of(target).filter(|id| shows(*id)) else {
+                return;
+            };
+            let (Some(win), Some(nb)) = (win.upgrade(), nb.upgrade()) else {
+                return;
+            };
+            share_with_ai(&win, &nb, id, writable);
+        });
+        action
     };
-
-    let share = gio::SimpleAction::new("share-with-ai-for", Some(glib::VariantTy::STRING));
-    let win = window.downgrade();
-    let shows = hosts.clone();
-    let nb = notebook.clone();
-    share.connect_activate(move |_, target| {
-        let Some(id) = session_of(target).filter(|id| shows(*id)) else {
-            return;
-        };
-        let (Some(win), Some(nb)) = (win.upgrade(), nb.upgrade()) else {
-            return;
-        };
-        let Some(terminal) = nb.get_terminal(id) else {
-            show_toast_on_window(
-                &win,
-                &i18n("Only a terminal tab can be shared with an AI assistant"),
-                ToastType::Warning,
-            );
-            return;
-        };
-        let (name, protocol) = nb
-            .get_session_info(id)
-            .map(|info| (info.name, info.protocol))
-            .unwrap_or_default();
-        match crate::ai_share::share(id, &name, &protocol, &terminal) {
-            Ok(()) => show_toast_on_window(
-                &win,
-                &i18n("An AI assistant can now read this terminal"),
-                ToastType::Info,
-            ),
-            Err(e) => show_toast_on_window(
-                &win,
-                &i18n_f("Could not share with AI assistants: {}", &[&e]),
-                ToastType::Warning,
-            ),
-        }
-    });
+    let read_only = share("share-with-ai-for", false);
+    let read_write = share("share-with-ai-rw-for", true);
 
     let stop = gio::SimpleAction::new("stop-sharing-with-ai-for", Some(glib::VariantTy::STRING));
     let win = window.downgrade();
@@ -145,7 +123,52 @@ fn ai_share_actions(
             );
         }
     });
-    [share, stop]
+    [read_only, read_write, stop]
+}
+
+/// The session id an action's string target names.
+fn session_of(target: Option<&glib::Variant>) -> Option<Uuid> {
+    target
+        .and_then(|v| v.get::<String>())
+        .and_then(|id| Uuid::parse_str(&id).ok())
+}
+
+/// Shares a session's terminal with AI assistants, or changes how, and says so.
+fn share_with_ai(
+    win: &adw::ApplicationWindow,
+    nb: &crate::terminal::TerminalNotebook,
+    id: Uuid,
+    writable: bool,
+) {
+    let Some(terminal) = nb.get_terminal(id) else {
+        show_toast_on_window(
+            win,
+            &i18n("Only a terminal tab can be shared with an AI assistant"),
+            ToastType::Warning,
+        );
+        return;
+    };
+    let (name, protocol) = nb
+        .get_session_info(id)
+        .map(|info| (info.name, info.protocol))
+        .unwrap_or_default();
+    match crate::ai_share::share(id, &name, &protocol, &terminal, writable) {
+        Ok(()) if writable => show_toast_on_window(
+            win,
+            &i18n("An AI assistant can now read and type in this terminal"),
+            ToastType::Warning,
+        ),
+        Ok(()) => show_toast_on_window(
+            win,
+            &i18n("An AI assistant can now read this terminal"),
+            ToastType::Info,
+        ),
+        Err(e) => show_toast_on_window(
+            win,
+            &i18n_f("Could not share with AI assistants: {}", &[&e]),
+            ToastType::Warning,
+        ),
+    }
 }
 
 /// The `stop-sharing` action of a window.

@@ -80,6 +80,26 @@ struct ReadTerminalArgs {
     lines: Option<u32>,
 }
 
+/// Arguments of `send_input`.
+#[derive(Debug, Deserialize, JsonSchema)]
+struct SendInputArgs {
+    /// The shared terminal's id, or its tab name.
+    session: String,
+    /// What to type. Control characters are typed as they are: "\u0003" is
+    /// Ctrl+C, "\u0004" Ctrl+D, "\u001b" Escape.
+    text: String,
+    /// Press Enter after the text; true if left out.
+    enter: Option<bool>,
+    /// Milliseconds to wait before reading the terminal back, 1500 if left
+    /// out, at most 30000; 0 returns at once without reading.
+    wait_ms: Option<u32>,
+}
+
+/// Lines `send_input` reads back after typing.
+const SEND_READ_BACK_LINES: u32 = 40;
+/// The longest wait `send_input` takes before reading back.
+const MAX_SEND_WAIT_MS: u32 = 30_000;
+
 /// Arguments of `run_command`.
 #[derive(Debug, Deserialize, JsonSchema)]
 struct RunArgs {
@@ -157,6 +177,7 @@ impl RustConnMcp {
         if !options.allow_terminals {
             tool_router.remove_route("list_shared_terminals");
             tool_router.remove_route("read_terminal");
+            tool_router.remove_route("send_input");
         }
         Self {
             config_path,
@@ -398,6 +419,45 @@ impl RustConnMcp {
         .await
     }
 
+    /// Types into a terminal the user shared with Read and Write.
+    #[tool(
+        description = "Type text into a terminal tab the user shared with AI assistants \
+                       with Read and Write, as if the user typed it, then wait and return \
+                       the terminal's last lines. Enter is pressed after the text unless \
+                       enter is false. Whatever runs in the tab gets the keystrokes: a \
+                       shell runs the command, an editor or a prompt takes them as input. \
+                       Read the terminal first to see what is running. A tab shared \
+                       read-only refuses.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = false,
+            open_world_hint = true
+        )
+    )]
+    async fn send_input(&self, Parameters(args): Parameters<SendInputArgs>) -> ToolResult {
+        let mut text = args.text;
+        if args.enter.unwrap_or(true) {
+            text.push('\r');
+        }
+        let sent = self
+            .ask_window(terminal_share::Request::Send {
+                session: args.session.clone(),
+                text,
+            })
+            .await?;
+        let wait = args.wait_ms.unwrap_or(1500).min(MAX_SEND_WAIT_MS);
+        if wait == 0 {
+            return Ok(sent);
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(u64::from(wait))).await;
+        self.ask_window(terminal_share::Request::Read {
+            session: args.session,
+            lines: Some(SEND_READ_BACK_LINES),
+        })
+        .await
+    }
+
     /// Shows a connection's monitoring settings.
     #[tool(
         description = "Show whether the remote-host monitoring bar is on for a connection, \
@@ -508,7 +568,10 @@ impl RustConnMcp {
         }
         if self.options.allow_terminals {
             text.push_str(
-                " read_terminal sees only the terminal tabs the user shared in the RustConn window.",
+                " read_terminal sees only the terminal tabs the user shared in the RustConn \
+                 window; send_input types only into the ones shared with Read and Write \
+                 (writable in list_shared_terminals). The user sees what is typed, as it is \
+                 typed.",
             );
         }
         if !self.options.no_confirm
@@ -606,6 +669,33 @@ mod tests {
             let read_only = tool.annotations.as_ref().and_then(|a| a.read_only_hint);
             assert_eq!(read_only, Some(true), "{} must be read-only", tool.name);
         }
+    }
+
+    #[test]
+    fn allow_terminals_offers_reading_and_typing() {
+        let options = McpOptions {
+            allow_terminals: true,
+            ..McpOptions::default()
+        };
+        let server = RustConnMcp::new(None, options);
+        let names: Vec<String> = server
+            .tool_router
+            .list_all()
+            .iter()
+            .map(|t| t.name.to_string())
+            .collect();
+        for tool in ["list_shared_terminals", "read_terminal", "send_input"] {
+            assert!(names.iter().any(|n| n == tool), "{tool} missing");
+        }
+        let send = server
+            .tool_router
+            .list_all()
+            .into_iter()
+            .find(|t| t.name == "send_input")
+            .expect("send_input");
+        let hints = send.annotations.expect("annotations");
+        assert_eq!(hints.read_only_hint, Some(false));
+        assert_eq!(hints.destructive_hint, Some(true));
     }
 
     #[test]

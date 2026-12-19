@@ -4,7 +4,8 @@
 //!
 //! The window serves the socket only while at least one tab is shared, and
 //! answers only about shared tabs: it lists them and returns the last lines of
-//! one. It never accepts input for a session. The socket lives in a directory
+//! one, and types into one only if the user shared it with **Read and Write**.
+//! The socket lives in a directory
 //! only this user can enter (`$XDG_RUNTIME_DIR`, or a `0700` directory of
 //! their own under `/tmp` on macOS), and the window also checks that whoever
 //! connects runs as the same user.
@@ -27,8 +28,11 @@ use serde::{Deserialize, Serialize};
 pub const DEFAULT_LINES: u32 = 200;
 /// The most lines one `read` returns.
 pub const MAX_LINES: u32 = 5000;
-/// The longest request line accepted.
-const MAX_REQUEST_BYTES: u64 = 4096;
+/// The most bytes one `send` types.
+pub const MAX_SEND_BYTES: usize = 16 * 1024;
+/// The longest request line accepted: a `send` of [`MAX_SEND_BYTES`], every
+/// byte escaped, and its envelope.
+const MAX_REQUEST_BYTES: u64 = 6 * MAX_SEND_BYTES as u64 + 1024;
 /// The longest response a client reads.
 const MAX_RESPONSE_BYTES: u64 = 8 * 1024 * 1024;
 /// How long either side waits for the other.
@@ -49,6 +53,14 @@ pub enum Request {
         /// How many lines, [`DEFAULT_LINES`] when `None`, at most [`MAX_LINES`].
         lines: Option<u32>,
     },
+    /// Types `text` into a terminal shared with **Read and Write**, as if the
+    /// user typed it: `\r` is Enter, `\u{3}` is Ctrl+C.
+    Send {
+        /// The session id, or the tab's name.
+        session: String,
+        /// What to type, at most [`MAX_SEND_BYTES`] bytes.
+        text: String,
+    },
 }
 
 /// One terminal the user shared.
@@ -60,6 +72,9 @@ pub struct SharedTerminal {
     pub name: String,
     /// The session's protocol (`ssh`, `local`, `telnet`, …).
     pub protocol: String,
+    /// The user shared it with **Read and Write**, so `send` may type in it.
+    #[serde(default)]
+    pub writable: bool,
 }
 
 /// The window's answer.
@@ -79,6 +94,11 @@ pub enum Response {
         text: String,
         /// How many lines `text` holds.
         lines: u32,
+    },
+    /// The text was typed into the terminal.
+    Sent {
+        /// The terminal.
+        terminal: SharedTerminal,
     },
     /// The request could not be answered.
     Error {
@@ -357,10 +377,14 @@ mod tests {
                     id: "1".to_string(),
                     name: "web".to_string(),
                     protocol: "ssh".to_string(),
+                    writable: false,
                 }],
             },
             Request::Read { session, lines } => Response::Error {
                 message: format!("{session} {lines:?}"),
+            },
+            Request::Send { session, text } => Response::Error {
+                message: format!("{session} {}", text.len()),
             },
         })
     }
@@ -464,5 +488,29 @@ mod tests {
         );
         let list = serde_json::to_string(&Request::List).expect("list");
         assert_eq!(list, r#"{"op":"list"}"#);
+        // A window from before writing existed answers without `writable`.
+        let old: SharedTerminal =
+            serde_json::from_str(r#"{"id":"1","name":"web","protocol":"ssh"}"#).expect("old");
+        assert!(!old.writable);
+    }
+
+    #[test]
+    fn the_longest_send_fits_in_a_request() {
+        let dir = tempfile::Builder::new()
+            .permissions(std::fs::Permissions::from_mode(0o700))
+            .tempdir_in("/tmp")
+            .expect("dir");
+        let path = dir.path().join("s.sock");
+        let _server = Server::start(path.clone(), handler()).expect("server");
+        // Control characters are escaped six bytes each on the wire.
+        let send = Request::Send {
+            session: "web".to_string(),
+            text: "\u{3}".repeat(MAX_SEND_BYTES),
+        };
+        let expected = format!("web {MAX_SEND_BYTES}");
+        assert!(matches!(
+            request(&path, &send),
+            Ok(Response::Error { message }) if message == expected
+        ));
     }
 }

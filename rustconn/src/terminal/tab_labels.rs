@@ -231,7 +231,7 @@ impl TerminalNotebook {
             notification: notification
                 .as_ref()
                 .map(|(icon_name, tooltip)| (icon_name.as_str(), tooltip.as_str())),
-            ai_shared: crate::ai_share::is_shared(session_id),
+            ai_shared: crate::ai_share::access(session_id),
             view_only: self.view_only_sessions.borrow().contains(&session_id),
         };
         apply_tab_indicator(&page, state);
@@ -595,8 +595,8 @@ pub(crate) struct TabIndicatorState<'a> {
     /// A transient command-result marker: icon name and tooltip.
     pub(crate) notification: Option<(&'a str, &'a str)>,
     /// The session's terminal is shared with AI assistants
-    /// ([`crate::ai_share`]).
-    pub(crate) ai_shared: bool,
+    /// ([`crate::ai_share`]): `Some(true)` with typing allowed.
+    pub(crate) ai_shared: Option<bool>,
     /// The session is View Only.
     pub(crate) view_only: bool,
 }
@@ -610,8 +610,8 @@ pub(crate) enum TabIndicator<'a> {
     Disconnected,
     /// A command notification: icon name and tooltip.
     Notification(&'a str, &'a str),
-    /// The terminal is shared with AI assistants.
-    AiShared,
+    /// The terminal is shared with AI assistants; `true` when they may type.
+    AiShared(bool),
     /// The View Only eye.
     ViewOnly,
     /// Nothing.
@@ -631,8 +631,8 @@ pub(crate) fn indicator_for(state: TabIndicatorState<'_>) -> TabIndicator<'_> {
         TabIndicator::Disconnected
     } else if let Some((icon_name, tooltip)) = state.notification {
         TabIndicator::Notification(icon_name, tooltip)
-    } else if state.ai_shared {
-        TabIndicator::AiShared
+    } else if let Some(writable) = state.ai_shared {
+        TabIndicator::AiShared(writable)
     } else if state.view_only {
         TabIndicator::ViewOnly
     } else {
@@ -678,10 +678,15 @@ pub(crate) fn apply_tab_indicator(page: &adw::TabPage, state: TabIndicatorState<
             page.set_indicator_icon(Some(&gio::ThemedIcon::new(icon_name)));
             page.set_indicator_tooltip(tooltip);
         }
-        TabIndicator::AiShared => {
+        TabIndicator::AiShared(false) => {
             // GNOME's own "this screen is being shared" status icon.
             page.set_indicator_icon(Some(&gio::ThemedIcon::new("screen-shared-symbolic")));
-            page.set_indicator_tooltip(&i18n("Shared with AI assistants"));
+            page.set_indicator_tooltip(&i18n("Shared with AI assistants, read-only"));
+        }
+        TabIndicator::AiShared(true) => {
+            // A keyboard: someone else may type here.
+            page.set_indicator_icon(Some(&gio::ThemedIcon::new("input-keyboard-symbolic")));
+            page.set_indicator_tooltip(&i18n("Shared with AI assistants, who can type in it"));
         }
         TabIndicator::ViewOnly => {
             // Generated pixels rather than a theme icon: symbolic icons
@@ -711,7 +716,7 @@ mod indicator_priority_tests {
         split_color: Some(2),
         disconnected: true,
         notification: Some(("dialog-information-symbolic", "done")),
-        ai_shared: true,
+        ai_shared: Some(true),
         view_only: true,
     };
 
@@ -735,9 +740,14 @@ mod indicator_priority_tests {
             notification: None,
             ..online
         };
-        assert_eq!(indicator_for(quiet), TabIndicator::AiShared);
+        assert_eq!(indicator_for(quiet), TabIndicator::AiShared(true));
+        let reading = TabIndicatorState {
+            ai_shared: Some(false),
+            ..quiet
+        };
+        assert_eq!(indicator_for(reading), TabIndicator::AiShared(false));
         let private = TabIndicatorState {
-            ai_shared: false,
+            ai_shared: None,
             ..quiet
         };
         assert_eq!(indicator_for(private), TabIndicator::ViewOnly);

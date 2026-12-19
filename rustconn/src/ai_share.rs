@@ -1,11 +1,12 @@
 //! Sharing terminal tabs with an AI assistant.
 //!
-//! **Share with AI Assistant** in a terminal tab's menu adds the tab here. While
-//! at least one tab is shared, the window serves the local socket of
-//! [`rustconn_core::terminal_share`], through which `rustconn-cli mcp
-//! --allow-terminals` lists the shared tabs and reads their last lines. A tab
-//! that is not shared is never listed or read, nothing is ever typed into one,
-//! and the socket closes when the last share ends.
+//! **Share with AI Assistant ▸ Read Only** or **Read and Write** in a terminal
+//! tab's menu adds the tab here. While at least one tab is shared, the window
+//! serves the local socket of [`rustconn_core::terminal_share`], through which
+//! `rustconn-cli mcp --allow-terminals` lists the shared tabs, reads their last
+//! lines and, in a tab shared with **Read and Write** only, types into it. A tab
+//! that is not shared is never listed, read or typed into, and the socket
+//! closes when the last share ends.
 //!
 //! The shares belong to the application, not to one window, so a tab keeps its
 //! share when it moves to a window of its own; every window that shows shared
@@ -31,6 +32,7 @@ struct Entry {
     id: Uuid,
     name: String,
     protocol: String,
+    writable: bool,
     terminal: glib::WeakRef<Terminal>,
 }
 
@@ -42,10 +44,16 @@ thread_local! {
     static LISTENERS: RefCell<Vec<Listener>> = const { RefCell::new(Vec::new()) };
 }
 
-/// Whether the session's terminal is shared with AI assistants.
+/// How the session's terminal is shared: `Some(true)` with **Read and
+/// Write**, `Some(false)` read-only, `None` not at all.
 #[must_use]
-pub fn is_shared(session: Uuid) -> bool {
-    SHARED.with_borrow(|shared| shared.iter().any(|entry| entry.id == session))
+pub fn access(session: Uuid) -> Option<bool> {
+    SHARED.with_borrow(|shared| {
+        shared
+            .iter()
+            .find(|entry| entry.id == session)
+            .map(|entry| entry.writable)
+    })
 }
 
 /// Calls `on_change` with a session's id whenever it is shared or stops being
@@ -62,24 +70,39 @@ fn changed(session: Uuid) {
     });
 }
 
-/// Shares a terminal, and starts serving the socket if it is the first.
+/// Shares a terminal, read-only or with `writable` typing too, and starts
+/// serving the socket if it is the first. Sharing a shared terminal again
+/// changes its permission.
 ///
 /// # Errors
 ///
 /// A message for the user when the socket cannot be served.
-pub fn share(session: Uuid, name: &str, protocol: &str, terminal: &Terminal) -> Result<(), String> {
-    if is_shared(session) {
-        return Ok(());
-    }
-    ensure_server()?;
-    SHARED.with_borrow_mut(|shared| {
-        shared.push(Entry {
-            id: session,
-            name: name.to_string(),
-            protocol: protocol.to_string(),
-            terminal: terminal.downgrade(),
-        });
+pub fn share(
+    session: Uuid,
+    name: &str,
+    protocol: &str,
+    terminal: &Terminal,
+    writable: bool,
+) -> Result<(), String> {
+    let updated = SHARED.with_borrow_mut(|shared| {
+        shared
+            .iter_mut()
+            .find(|entry| entry.id == session)
+            .map(|entry| entry.writable = writable)
+            .is_some()
     });
+    if !updated {
+        ensure_server()?;
+        SHARED.with_borrow_mut(|shared| {
+            shared.push(Entry {
+                id: session,
+                name: name.to_string(),
+                protocol: protocol.to_string(),
+                writable,
+                terminal: terminal.downgrade(),
+            });
+        });
+    }
     changed(session);
     Ok(())
 }
@@ -153,6 +176,7 @@ fn answer(request: Request) -> Response {
             terminals: SHARED.with_borrow(|shared| shared.iter().map(Entry::describe).collect()),
         },
         Request::Read { session, lines } => read(&session, lines.unwrap_or(DEFAULT_LINES)),
+        Request::Send { session, text } => send(&session, &text),
     }
 }
 
@@ -162,13 +186,14 @@ impl Entry {
             id: self.id.to_string(),
             name: self.name.clone(),
             protocol: self.protocol.clone(),
+            writable: self.writable,
         }
     }
 }
 
-/// The last `lines` lines of the shared terminal named `session` (its id, or
-/// its tab name when only one shared tab has it).
-fn read(session: &str, lines: u32) -> Response {
+/// The shared terminal named `session` (its id, or its tab name when only one
+/// shared tab has it), described and alive, or a message for the assistant.
+fn find(session: &str) -> Result<(SharedTerminal, Terminal), String> {
     let found = SHARED.with_borrow(|shared| {
         let by_id: Vec<&Entry> = shared
             .iter()
@@ -190,13 +215,17 @@ fn read(session: &str, lines: u32) -> Response {
             )),
         }
     });
-    let (terminal_info, terminal) = match found {
-        Ok((info, Some(terminal))) => (info, terminal),
-        Ok((_, None)) => {
-            return Response::Error {
-                message: format!("The terminal {session} has closed"),
-            };
-        }
+    match found {
+        Ok((info, Some(terminal))) => Ok((info, terminal)),
+        Ok((_, None)) => Err(format!("The terminal {session} has closed")),
+        Err(message) => Err(message),
+    }
+}
+
+/// The last `lines` lines of the shared terminal named `session`.
+fn read(session: &str, lines: u32) -> Response {
+    let (terminal_info, terminal) = match find(session) {
+        Ok(found) => found,
         Err(message) => return Response::Error { message },
     };
     match buffer_text(&terminal) {
@@ -211,6 +240,37 @@ fn read(session: &str, lines: u32) -> Response {
         Err(e) => Response::Error {
             message: format!("Could not read the terminal: {e}"),
         },
+    }
+}
+
+/// Types `text` into the shared terminal named `session`, which the user
+/// shared with **Read and Write**, as keystrokes go: to the program running in
+/// it, not to the screen.
+fn send(session: &str, text: &str) -> Response {
+    let (terminal_info, terminal) = match find(session) {
+        Ok(found) => found,
+        Err(message) => return Response::Error { message },
+    };
+    if !terminal_info.writable {
+        return Response::Error {
+            message: format!(
+                "The user shared {} read-only. Ask them to choose Share with AI Assistant \
+                 \u{25b8} Read and Write in the tab's menu",
+                terminal_info.name
+            ),
+        };
+    }
+    if text.len() > terminal_share::MAX_SEND_BYTES {
+        return Response::Error {
+            message: format!(
+                "At most {} bytes can be typed at once",
+                terminal_share::MAX_SEND_BYTES
+            ),
+        };
+    }
+    terminal.feed_child(text.as_bytes());
+    Response::Sent {
+        terminal: terminal_info,
     }
 }
 

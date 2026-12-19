@@ -1301,7 +1301,7 @@ impl SessionGroupWindow {
                 split_color: None,
                 disconnected: self.disconnected_members.borrow().contains(&session_id),
                 notification: None,
-                ai_shared: crate::ai_share::is_shared(session_id),
+                ai_shared: crate::ai_share::access(session_id),
                 view_only: self.view_only_members.borrow().contains(&session_id),
             },
         );
