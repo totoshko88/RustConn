@@ -1885,6 +1885,17 @@ msgid ""
 "Lookup key: {}"
 msgstr ""
 
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:142
+msgid "No Vault Entries to Choose From"
+msgstr ""
+
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:144
+msgid ""
+"The password backend this connection would use does not list its entries. "
+"Choose a group or a backend that does (Bitwarden, 1Password, Passbolt, "
+"Proton Pass, pass or a KeePass database), then try again."
+msgstr ""
+
 #: rustconn/src/dialogs/connection/dialog/populate.rs:45
 #: rustconn/src/window/edit_group.rs:792 rustconn/src/window/key_setup.rs:389
 msgid "Select SSH Key"
@@ -16479,6 +16490,10 @@ msgstr ""
 msgid "Keyboard Passthrough"
 msgstr ""
 
+#: rustconn/src/sidebar_ui.rs:1568 rustconn/src/window/ui.rs:271
+msgid "New Connection from Vault Entry…"
+msgstr ""
+
 #: rustconn/src/window/wizard.rs:52 rustconn/src/window/wizard.rs:279
 msgid "Connection “{}” created"
 msgstr ""
@@ -16726,4 +16741,8 @@ msgstr ""
 #: rustconn/src/dialogs/vault_entry.rs:494
 #: rustconn/src/dialogs/vault_entry.rs:497
 msgid "Show entries of"
+msgstr ""
+
+#: rustconn/src/dialogs/vault_entry.rs:323
+msgid "Cannot Read the Vault"
 msgstr ""
