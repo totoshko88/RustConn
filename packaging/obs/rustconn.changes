@@ -1,4 +1,46 @@
 -------------------------------------------------------------------
+Sun Dec 20 2026 Anton Isaiev <totoshko88@gmail.com> - 0.28.2
+
+- Version bump to 0.28.2
+- Added: Settings, Interface, Window, Tab Title shows the parent folder,
+  the full folder path or the host name with the connection name in tab
+  titles, for every protocol, split views, detached and cluster windows;
+  a Rename Tab label is kept when the connection is renamed (issue #597,
+  @mahescho)
+- Fixed: Inject Password at Escalation Prompts answers sudo-rs, the
+  default sudo from Ubuntu 25.10 ([sudo: authenticate] Password:), and
+  the sudo-rs su ([su: authenticate] Password:), translated prompts and
+  the full-width colon of Chinese included
+- Fixed: New Connection keeps its protocol groups in a 4x1 or 2x2 grid,
+  and a long word in a group no longer cuts off the right-hand group (PR
+  #580, @giuliolibrando)
+- Fixed: a connection's own Local Variables apply in its host, username
+  and other fields for SSH, Telnet, WinRM, RDP, VNC, SPICE and the Web
+  SOCKS proxy, and @ask: answers reach those fields, Expect responses
+  and a Custom Command (PR #585, @giuliolibrando)
+- Fixed: a host or user name that starts with a dash is refused before
+  ssh, Telnet, WinRM, MOSH, a VNC viewer, mc, rustconn-cli connect or
+  rustconn-cli sftp starts, so it cannot be read as an option; ssh -G
+  gets the host after --
+- Fixed: Command finished in the Activity Monitor can be set up: a
+  Server Setup row and a toast offer lines for ~/.bashrc or ~/.zshrc on
+  the server that send VTE's OSC 666 sequence, which the documentation
+  now names instead of OSC 133
+- Fixed: SSH tunnels through a slow jump host no longer fail after 10
+  seconds with not ready after 40 attempts; a tunnel whose ssh is still
+  running is waited for up to 30 seconds, and a dead jump host is still
+  reported after about 8 seconds
+- Changed: Execute Snippet defaults to Ctrl+Shift+Z (was Ctrl+Alt+E, a
+  key of Emacs and other terminal programs); a key changed in Settings
+  is kept
+- Improved: a VNC tab that is not visible checks its connection about
+  every quarter second instead of every 16 ms
+- Dependencies: patch updates: ironrdp-mstsgu 0.1.1 → 0.1.2, ironrdp-tls
+  0.3.1 → 0.3.2, notify 9.0.0 → 9.0.1, openssl 0.10.82 → 0.10.83,
+  openssl-sys 0.9.118 → 0.9.119, smallvec 1.16.6 → 1.16.7; the Flatpak
+  copy of cargo-sources.json is regenerated
+
+-------------------------------------------------------------------
 Fri Dec 18 2026 Anton Isaiev <totoshko88@gmail.com> - 0.28.1
 - Version bump to 0.28.1
 - Added: Ásbrú-CM import brings the saved passwords along, decrypted,

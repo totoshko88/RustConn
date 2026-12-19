@@ -1226,8 +1226,8 @@ impl MainWindow {
             rustconn_core::ssh_tunnel::create_socks_tunnel(params).map_err(|e| e.to_string())?;
         rustconn_core::ssh_tunnel::wait_for_tunnel_ready(
             &mut tunnel,
-            40,
-            std::time::Duration::from_millis(250),
+            rustconn_core::ssh_tunnel::TUNNEL_READY_ATTEMPTS,
+            rustconn_core::ssh_tunnel::TUNNEL_READY_INTERVAL,
         )
         .map_err(|e| e.to_string())?;
         tracing::info!(socks_port = tunnel.local_port(), "SOCKS tunnel ready");
@@ -1283,7 +1283,7 @@ impl MainWindow {
             }
             Err(rustconn_core::protocol::SocksPasswordVariableError::NotSecret(_)) => {
                 return Err(crate::i18n::i18n_f(
-                    "The SOCKS proxy password variable ‘{}’ is not secret, so it was not used. Mark it as secret in Global Variables.",
+                    "The SOCKS proxy password variable ‘{}’ is not secret, so it was not used. Mark it as secret where it is defined: in Global Variables or in the connection’s Local Variables.",
                     &[variable],
                 ));
             }

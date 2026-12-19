@@ -427,7 +427,7 @@ impl DetachedSessionWindow {
 
     /// Clones out everything needed to retitle this window.
     ///
-    /// Lets [`DetachedWindowRegistry::rename_connection`] drop its map borrow
+    /// Lets [`DetachedWindowRegistry::retitle_sessions`] drop its map borrow
     /// before it touches GTK: `set_session_title` needs the window value, and
     /// reaching it through the registry would hold the borrow across two setters.
     #[must_use]
@@ -765,28 +765,36 @@ impl DetachedWindowRegistry {
             .map(DetachedSessionWindow::presentation)
     }
 
-    /// Retitles every window of a connection after it was renamed.
-    ///
-    /// Returns how many windows were retitled. The title widgets are cloned out
-    /// first and the map borrow released, so no borrow is held while GTK updates
-    /// a window title — the same shape [`Self::present`] uses.
-    pub fn rename_connection(&self, connection_id: Uuid, new_name: &str) -> usize {
-        let affected: Vec<TitleHandles> = self
+    /// Retitles every window and group-window tab with the name `title_of`
+    /// gives its session, after the tab title format or a folder changed, or
+    /// a connection was renamed (issue #597). A session `title_of` does not
+    /// know keeps its title. Returns how many titles were written.
+    pub fn retitle_sessions(&self, title_of: &dyn Fn(Uuid) -> Option<String>) -> usize {
+        // Cloned out first, so no registry borrow is held while GTK runs.
+        let windows: Vec<(Uuid, TitleHandles)> = self
             .windows
             .borrow()
-            .values()
-            .filter(|window| window.connection_id() == connection_id)
-            .map(DetachedSessionWindow::title_handles)
+            .iter()
+            .map(|(session, window)| (*session, window.title_handles()))
             .collect();
-        for handles in &affected {
-            handles.apply(new_name);
+        let mut written = 0;
+        for (session, handles) in &windows {
+            if let Some(title) = title_of(*session) {
+                handles.apply(&title);
+                written += 1;
+            }
         }
         let groups: Vec<Rc<SessionGroupWindow>> = self.groups.borrow().values().cloned().collect();
-        let tabs: usize = groups
-            .iter()
-            .map(|group| group.rename_connection(connection_id, new_name))
-            .sum();
-        affected.len() + tabs
+        for group in &groups {
+            for session in group.sessions() {
+                if let Some(title) = title_of(session)
+                    && group.set_session_title(session, &title)
+                {
+                    written += 1;
+                }
+            }
+        }
+        written
     }
 
     /// Marks (or unmarks) a session's window as disconnected.

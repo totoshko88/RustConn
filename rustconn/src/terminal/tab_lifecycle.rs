@@ -482,7 +482,7 @@ impl TerminalNotebook {
         }
         let terminal_for_focus = terminal.clone();
 
-        // OSC 133 shell integration: give the session a mark registry and feed it
+        // Shell integration: give the session a mark registry and feed it
         // from the remote shell's command-end events. A no-op on a build below the
         // `vte-0-78` feature, and dormant on a host without `vte.sh` sourced.
         // (shell-integration-osc133 spec, task 5.)
@@ -542,6 +542,7 @@ impl TerminalNotebook {
                 id: session_id,
                 connection_id,
                 name: title.to_string(),
+                custom_label: false,
                 protocol: protocol.to_string(),
                 is_embedded: true,
                 host: None,
@@ -551,6 +552,7 @@ impl TerminalNotebook {
                 tab_color_index: None,
                 connected_at: chrono::Utc::now(),
                 reconnected_at: None,
+                title_host: None,
             },
         );
 
@@ -662,6 +664,7 @@ impl TerminalNotebook {
                 id: session_id,
                 connection_id,
                 name: title.to_string(),
+                custom_label: false,
                 protocol: "vnc".to_string(),
                 is_embedded: true,
                 host: session_host,
@@ -671,6 +674,7 @@ impl TerminalNotebook {
                 tab_color_index: None,
                 connected_at: chrono::Utc::now(),
                 reconnected_at: None,
+                title_host: None,
             },
         );
 
@@ -752,6 +756,7 @@ impl TerminalNotebook {
                 id: session_id,
                 connection_id,
                 name: title.to_string(),
+                custom_label: false,
                 protocol: "rdp".to_string(),
                 is_embedded: true,
                 host: None,
@@ -761,6 +766,7 @@ impl TerminalNotebook {
                 tab_color_index: None,
                 connected_at: chrono::Utc::now(),
                 reconnected_at: None,
+                title_host: None,
             },
         );
 
@@ -817,6 +823,7 @@ impl TerminalNotebook {
                 id: session_id,
                 connection_id,
                 name: title.to_string(),
+                custom_label: false,
                 protocol: "web".to_string(),
                 is_embedded: true,
                 host: None,
@@ -826,6 +833,7 @@ impl TerminalNotebook {
                 tab_color_index: None,
                 connected_at: chrono::Utc::now(),
                 reconnected_at: None,
+                title_host: None,
             },
         );
 
@@ -870,6 +878,7 @@ impl TerminalNotebook {
                 id: session_id,
                 connection_id,
                 name: title.to_string(),
+                custom_label: false,
                 protocol: protocol.to_string(),
                 is_embedded: false,
                 host: None,
@@ -879,6 +888,7 @@ impl TerminalNotebook {
                 tab_color_index: None,
                 connected_at: chrono::Utc::now(),
                 reconnected_at: None,
+                title_host: None,
             },
         );
 
@@ -1031,6 +1041,9 @@ impl TerminalNotebook {
         self.tab_containers
             .borrow_mut()
             .insert(session_id, tab_container);
+        // Named by the tab title format like the tab it replaces (issue #597),
+        // with the folder path in the tooltip.
+        Self::retitle_session(&self.tab_chrome(), session_id);
         // The session has a home again, so the park mark may go.
         self.clear_park_marks(session_id);
         // A fresh page has an empty indicator: put back what the session's

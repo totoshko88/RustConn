@@ -165,6 +165,12 @@ pub fn detached_window_registry() -> Option<Rc<crate::detached_window::DetachedW
     DETACHED_WINDOWS.with(|cell| cell.borrow().as_ref().map(Rc::clone))
 }
 
+/// Queues a retitle of every open session by the tab title format
+/// (issue #597); see `detach_actions::retitle_open_tabs`.
+pub(crate) fn request_tab_retitle(widget: &impl IsA<gtk4::Widget>) {
+    detach_actions::request_tab_retitle(widget);
+}
+
 /// Returns how many sessions a shutdown would end (pure).
 ///
 /// `TerminalNotebook::session_count` only counts sessions that have a tab, so

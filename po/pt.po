@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 00:10+0200\n"
+"POT-Creation-Date: 2026-12-19 22:02+0200\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Portuguese\n"
@@ -30,9 +30,9 @@ msgstr ""
 #: rustconn/src/dialogs/terminal_search.rs:149
 #: rustconn/src/dialogs/terminal_search.rs:151
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:640
-#: rustconn/src/dialogs/widgets.rs:1140 rustconn/src/split_view/adapter.rs:1560
-#: rustconn/src/terminal/tab_menu.rs:744 rustconn/src/vault_ops.rs:65
-#: rustconn/src/window/mod.rs:592
+#: rustconn/src/dialogs/widgets.rs:1159 rustconn/src/split_view/adapter.rs:1560
+#: rustconn/src/terminal/tab_menu.rs:777 rustconn/src/vault_ops.rs:65
+#: rustconn/src/window/mod.rs:598
 #: rustconn/src/window/network_tools/share.rs:260
 #: rustconn/src/window/network_tools/share.rs:622
 #: rustconn/src/window/network_tools/tftp.rs:404
@@ -77,16 +77,16 @@ msgstr "Fechar"
 #: rustconn/src/terminal/split_close.rs:112
 #: rustconn/src/terminal/split_close.rs:405
 #: rustconn/src/terminal/split_close.rs:453
-#: rustconn/src/terminal/tab_menu.rs:452 rustconn/src/terminal/tab_menu.rs:743
-#: rustconn/src/terminal/tab_menu.rs:1126 rustconn/src/vault_ops.rs:315
+#: rustconn/src/terminal/tab_menu.rs:485 rustconn/src/terminal/tab_menu.rs:776
+#: rustconn/src/terminal/tab_menu.rs:1173 rustconn/src/vault_ops.rs:315
 #: rustconn/src/window/batch_edit.rs:61 rustconn/src/window/clusters.rs:379
 #: rustconn/src/window/clusters.rs:434
 #: rustconn/src/window/connection_dialogs.rs:994
 #: rustconn/src/window/edit_group.rs:2102
 #: rustconn/src/window/edit_group.rs:2151
 #: rustconn/src/window/group_broadcast.rs:267
-#: rustconn/src/window/key_setup.rs:1022 rustconn/src/window/mc_launch.rs:625
-#: rustconn/src/window/mod.rs:591
+#: rustconn/src/window/key_setup.rs:1027 rustconn/src/window/mc_launch.rs:635
+#: rustconn/src/window/mod.rs:597
 #: rustconn/src/window/network_tools/remote_edit.rs:96
 #: rustconn/src/window/network_tools/remote_edit.rs:195
 #: rustconn/src/window/network_tools/share.rs:98
@@ -129,7 +129,7 @@ msgstr "Não guardar"
 #: rustconn/src/dialogs/smart_folder.rs:82 rustconn/src/dialogs/snippet.rs:420
 #: rustconn/src/dialogs/template.rs:2931
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:194
-#: rustconn/src/dialogs/variables.rs:132 rustconn/src/dialogs/widgets.rs:1141
+#: rustconn/src/dialogs/variables.rs:132 rustconn/src/dialogs/widgets.rs:1160
 #: rustconn/src/sidebar/saved_searches.rs:221
 #: rustconn/src/window/edit_group.rs:50 rustconn/src/window/edit_group.rs:51
 #: rustconn/src/window/workspaces.rs:561
@@ -150,7 +150,7 @@ msgstr ""
 #: rustconn/src/dialogs/command_palette.rs:697
 #: rustconn/src/dialogs/settings/mod.rs:254
 #: rustconn/src/dialogs/shortcuts.rs:212 rustconn/src/embedded_rdp/mod.rs:470
-#: rustconn/src/split_view/bridge.rs:2496 rustconn/src/window/ui.rs:97
+#: rustconn/src/split_view/bridge.rs:2481 rustconn/src/window/ui.rs:97
 #: rustconn/src/window/ui.rs:99 rustconn/src/window/ui.rs:339
 msgid "Settings"
 msgstr "Configurações"
@@ -173,9 +173,9 @@ msgstr ""
 "{} está selecionado, mas ainda não pode armazenar palavras-passe: {}. Abra "
 "as Definições e depois Segredos."
 
-#: rustconn/src/app.rs:2424 rustconn/src/window/edit_actions.rs:1997
-#: rustconn/src/window/edit_actions.rs:2146
-#: rustconn/src/window/edit_actions.rs:2185
+#: rustconn/src/app.rs:2424 rustconn/src/window/edit_actions.rs:2092
+#: rustconn/src/window/edit_actions.rs:2241
+#: rustconn/src/window/edit_actions.rs:2280
 msgid "Failed to open URL: {}"
 msgstr "Falha ao abrir URL: {}"
 
@@ -288,13 +288,13 @@ msgstr "{} — RustConn"
 
 #: rustconn/src/detached_window.rs:183
 #: rustconn/src/embedded_rdp/connection.rs:1898
-#: rustconn/src/embedded_rdp/connection.rs:2920
+#: rustconn/src/embedded_rdp/connection.rs:2948
 #: rustconn/src/embedded_rdp/mod.rs:701 rustconn/src/embedded_rdp/mod.rs:2231
 #: rustconn/src/embedded_rdp/polling_handlers.rs:85
 #: rustconn/src/embedded_vnc/ui.rs:86
-#: rustconn/src/terminal/session_lifecycle.rs:837
-#: rustconn/src/terminal/tab_labels.rs:665
-#: rustconn/src/terminal/tab_labels.rs:999
+#: rustconn/src/terminal/session_lifecycle.rs:799
+#: rustconn/src/terminal/tab_labels.rs:718
+#: rustconn/src/terminal/tab_labels.rs:1128
 msgid "Session disconnected"
 msgstr "Sessão desligada"
 
@@ -310,7 +310,7 @@ msgstr "Mover para a janela principal"
 #: rustconn/src/dialogs/command_palette.rs:705
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:58
 #: rustconn/src/dialogs/shortcuts.rs:188 rustconn/src/dialogs/shortcuts.rs:346
-#: rustconn/src/split_view/bridge.rs:2478 rustconn/src/window/ui.rs:356
+#: rustconn/src/split_view/bridge.rs:2463 rustconn/src/window/ui.rs:356
 msgid "Keyboard Shortcuts"
 msgstr "Atalhos de teclado"
 
@@ -341,10 +341,10 @@ msgid "‘{}’ needs the following before it can connect."
 msgstr "«{}» precisa do seguinte antes de poder ligar."
 
 #: rustconn/src/dialogs/ask_prompt.rs:73 rustconn/src/dialogs/history.rs:105
-#: rustconn/src/dialogs/key_setup.rs:592 rustconn/src/dialogs/widgets.rs:1146
+#: rustconn/src/dialogs/key_setup.rs:592 rustconn/src/dialogs/widgets.rs:1165
 #: rustconn/src/sidebar_ui.rs:493 rustconn/src/smart_folder_ui.rs:448
-#: rustconn/src/window/edit_dialogs.rs:841
-#: rustconn/src/window/edit_dialogs.rs:842
+#: rustconn/src/window/edit_dialogs.rs:872
+#: rustconn/src/window/edit_dialogs.rs:873
 #: rustconn/src/window/network_tools/share.rs:650
 #: rustconn/src/window/startup.rs:688
 msgid "Connect"
@@ -359,7 +359,7 @@ msgid "The command macro ‘{}’ needs the following before it can be sent."
 msgstr ""
 "A macro de comando «{}» precisa do seguinte antes de poder ser enviada."
 
-#: rustconn/src/dialogs/ask_prompt.rs:95 rustconn/src/dialogs/widgets.rs:1147
+#: rustconn/src/dialogs/ask_prompt.rs:95 rustconn/src/dialogs/widgets.rs:1166
 #: rustconn/src/dialogs/wol.rs:45 rustconn/src/dialogs/wol.rs:46
 #: rustconn/src/window/sessions.rs:337
 msgid "Send"
@@ -401,7 +401,7 @@ msgstr "Novo Cluster"
 #: rustconn/src/dialogs/snippet.rs:88 rustconn/src/dialogs/template.rs:184
 #: rustconn/src/dialogs/template.rs:185
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:191
-#: rustconn/src/dialogs/widgets.rs:1142
+#: rustconn/src/dialogs/widgets.rs:1161
 #: rustconn/src/window/connection_dialogs.rs:388
 #: rustconn/src/window/connection_dialogs.rs:389
 #: rustconn/src/window/operations.rs:605
@@ -413,7 +413,7 @@ msgid "Cluster Details"
 msgstr "Detalhes do Cluster"
 
 #: rustconn/src/dialogs/cluster.rs:107
-#: rustconn/src/dialogs/connection/advanced_tab.rs:918
+#: rustconn/src/dialogs/connection/advanced_tab.rs:919
 #: rustconn/src/dialogs/connection/general_tab.rs:108
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:107
 #: rustconn/src/dialogs/export.rs:383 rustconn/src/dialogs/settings/mod.rs:2120
@@ -464,7 +464,7 @@ msgstr ""
 "Selecione pelo menos uma ligação ou defina um padrão de pertença automática"
 
 #: rustconn/src/dialogs/cluster.rs:298
-#: rustconn/src/dialogs/settings/ui_tab.rs:538
+#: rustconn/src/dialogs/settings/ui_tab.rs:559
 #: rustconn/src/dialogs/shortcuts.rs:181 rustconn/src/sidebar_ui.rs:1530
 msgid "Connections"
 msgstr "Ligações"
@@ -504,7 +504,7 @@ msgstr ""
 "entre eles, divida os separadores e use o botão Difusão na barra de título."
 
 #: rustconn/src/dialogs/cluster.rs:683
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:324
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:341
 msgid "{} connection"
 msgid_plural "{} connections"
 msgstr[0] "{} ligação"
@@ -532,7 +532,7 @@ msgstr "Nenhum cluster definido. Clique em 'Novo Cluster' para criar um."
 
 #: rustconn/src/dialogs/command_palette.rs:82
 #: rustconn/src/dialogs/command_palette.rs:101
-#: rustconn/src/dialogs/shortcuts.rs:210 rustconn/src/split_view/bridge.rs:2489
+#: rustconn/src/dialogs/shortcuts.rs:210 rustconn/src/split_view/bridge.rs:2474
 msgid "Command Palette"
 msgstr "Paleta de comandos"
 
@@ -552,7 +552,7 @@ msgstr "Sem resultados"
 
 #: rustconn/src/dialogs/command_palette.rs:691
 #: rustconn/src/dialogs/connection_wizard/mod.rs:512
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:262
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:274
 #: rustconn/src/dialogs/shortcuts.rs:196 rustconn/src/sidebar_ui.rs:678
 #: rustconn/src/sidebar_ui.rs:784 rustconn/src/sidebar_ui.rs:1562
 #: rustconn/src/split_view/bridge.rs:2330 rustconn/src/window/ui.rs:265
@@ -568,11 +568,11 @@ msgstr "Novo Grupo"
 
 #: rustconn/src/dialogs/command_palette.rs:693
 #: rustconn/src/dialogs/settings/terminal_tab.rs:553
-#: rustconn/src/dialogs/settings/ui_tab.rs:643
-#: rustconn/src/dialogs/settings/ui_tab.rs:973
+#: rustconn/src/dialogs/settings/ui_tab.rs:664
+#: rustconn/src/dialogs/settings/ui_tab.rs:998
 #: rustconn/src/dialogs/shortcuts.rs:202
 #: rustconn/src/split_view/adapter.rs:2219
-#: rustconn/src/split_view/bridge.rs:2490 rustconn/src/tray.rs:312
+#: rustconn/src/split_view/bridge.rs:2475 rustconn/src/tray.rs:312
 #: rustconn/src/tray.rs:707 rustconn/src/window/ui.rs:139
 #: rustconn/src/window/ui.rs:274
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:18
@@ -582,15 +582,15 @@ msgstr "Shell local"
 #: rustconn/src/dialogs/command_palette.rs:694
 #: rustconn/src/dialogs/shortcuts.rs:201 rustconn/src/sidebar_ui.rs:783
 #: rustconn/src/sidebar_ui.rs:1585 rustconn/src/split_view/bridge.rs:2337
-#: rustconn/src/split_view/bridge.rs:2488
-#: rustconn/src/window/edit_dialogs.rs:834
+#: rustconn/src/split_view/bridge.rs:2473
+#: rustconn/src/window/edit_dialogs.rs:865
 msgid "Quick Connect"
 msgstr "Ligação Rápida"
 
 #: rustconn/src/dialogs/command_palette.rs:695
 #: rustconn/src/dialogs/import/mod.rs:62 rustconn/src/dialogs/import/mod.rs:63
 #: rustconn/src/dialogs/settings/cloud_sync_tab.rs:184
-#: rustconn/src/dialogs/shortcuts.rs:199 rustconn/src/dialogs/widgets.rs:1144
+#: rustconn/src/dialogs/shortcuts.rs:199 rustconn/src/dialogs/widgets.rs:1163
 #: rustconn/src/split_view/bridge.rs:2344
 #: rustconn/src/window/edit_group.rs:1012
 msgid "Import"
@@ -598,7 +598,7 @@ msgstr "Importar"
 
 #: rustconn/src/dialogs/command_palette.rs:696
 #: rustconn/src/dialogs/export.rs:101 rustconn/src/dialogs/export.rs:102
-#: rustconn/src/dialogs/shortcuts.rs:200 rustconn/src/dialogs/widgets.rs:1143
+#: rustconn/src/dialogs/shortcuts.rs:200 rustconn/src/dialogs/widgets.rs:1162
 msgid "Export"
 msgstr "Exportar"
 
@@ -613,13 +613,13 @@ msgid "Toggle Keyboard Passthrough"
 msgstr "Alternar a passagem direta do teclado"
 
 #: rustconn/src/dialogs/command_palette.rs:700
-#: rustconn/src/dialogs/shortcuts.rs:228 rustconn/src/split_view/bridge.rs:2492
+#: rustconn/src/dialogs/shortcuts.rs:228 rustconn/src/split_view/bridge.rs:2477
 #: rustconn/src/window/ui.rs:107 rustconn/src/window/ui.rs:112
 msgid "Split Down"
 msgstr "Dividir para baixo"
 
 #: rustconn/src/dialogs/command_palette.rs:701
-#: rustconn/src/dialogs/shortcuts.rs:229 rustconn/src/split_view/bridge.rs:2493
+#: rustconn/src/dialogs/shortcuts.rs:229 rustconn/src/split_view/bridge.rs:2478
 #: rustconn/src/window/ui.rs:117 rustconn/src/window/ui.rs:122
 msgid "Split Right"
 msgstr "Dividir para a direita"
@@ -628,7 +628,7 @@ msgstr "Dividir para a direita"
 #: rustconn/src/dialogs/shortcuts.rs:232 rustconn/src/sidebar_ui.rs:580
 #: rustconn/src/split_view/adapter.rs:216
 #: rustconn/src/terminal/split_close.rs:454
-#: rustconn/src/terminal/tab_menu.rs:1493
+#: rustconn/src/terminal/tab_menu.rs:1558
 msgid "Remove Split"
 msgstr "Remover a divisão"
 
@@ -642,8 +642,8 @@ msgid "Join Shared Session…"
 msgstr "Juntar-se a uma sessão partilhada…"
 
 #: rustconn/src/dialogs/command_palette.rs:706
-#: rustconn/src/dialogs/shortcuts.rs:222 rustconn/src/terminal/mod.rs:719
-#: rustconn/src/terminal/mod.rs:725
+#: rustconn/src/dialogs/shortcuts.rs:222 rustconn/src/terminal/mod.rs:728
+#: rustconn/src/terminal/mod.rs:734
 msgid "Tab Overview"
 msgstr "Vista geral dos separadores"
 
@@ -654,13 +654,13 @@ msgstr "Mudar de separador"
 
 #: rustconn/src/dialogs/command_palette.rs:708 rustconn/src/sidebar_ui.rs:632
 #: rustconn/src/terminal/script_recorder.rs:202
-#: rustconn/src/terminal/tab_menu.rs:1614
+#: rustconn/src/terminal/tab_menu.rs:1679
 #: rustconn/src/terminal/tab_menu_hosted.rs:216
 msgid "Share Session (read-only)"
 msgstr "Partilhar sessão (só de leitura)"
 
 #: rustconn/src/dialogs/command_palette.rs:709
-#: rustconn/src/terminal/tab_menu.rs:1612
+#: rustconn/src/terminal/tab_menu.rs:1677
 #: rustconn/src/terminal/tab_menu_hosted.rs:214
 #: rustconn/src/window/network_tools/share.rs:258
 #: rustconn/src/window/network_tools/share.rs:621
@@ -669,14 +669,14 @@ msgstr "Parar partilha"
 
 #: rustconn/src/dialogs/command_palette.rs:710
 #: rustconn/src/terminal/script_recorder.rs:192
-#: rustconn/src/terminal/tab_menu.rs:1600
+#: rustconn/src/terminal/tab_menu.rs:1665
 #: rustconn/src/terminal/tab_menu_hosted.rs:202
 msgid "Stop Script Recording"
 msgstr "Parar gravação do script"
 
 #: rustconn/src/dialogs/command_palette.rs:711
 #: rustconn/src/terminal/script_recorder.rs:206
-#: rustconn/src/terminal/tab_menu.rs:1629
+#: rustconn/src/terminal/tab_menu.rs:1694
 msgid "Start TFTP Server"
 msgstr "Iniciar servidor TFTP"
 
@@ -685,7 +685,7 @@ msgid "Edit Remote File"
 msgstr "Editar ficheiro remoto"
 
 #: rustconn/src/dialogs/command_palette.rs:713
-#: rustconn/src/terminal/tab_menu.rs:1580
+#: rustconn/src/terminal/tab_menu.rs:1645
 #: rustconn/src/terminal/tab_menu_hosted.rs:192
 msgid "Terminal Theme…"
 msgstr "Tema do terminal…"
@@ -701,7 +701,7 @@ msgid "Override terminal colors for this connection"
 msgstr "Substituir cores do terminal para esta conexão"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:91
-#: rustconn/src/dialogs/settings/ui_tab.rs:586
+#: rustconn/src/dialogs/settings/ui_tab.rs:607
 msgid "Custom"
 msgstr "Personalizado"
 
@@ -734,7 +734,7 @@ msgid "Quick color presets for environment identification"
 msgstr "Predefinições de cores rápidas para identificação de ambiente"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:121
-#: rustconn/src/dialogs/connection/advanced_tab.rs:964
+#: rustconn/src/dialogs/connection/advanced_tab.rs:965
 #: rustconn/src/dialogs/settings/terminal_tab.rs:992
 msgid "Background"
 msgstr "Fundo"
@@ -801,7 +801,7 @@ msgstr "Salvar saída do terminal em arquivo"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:344
 #: rustconn/src/dialogs/settings/monitoring_tab.rs:172
-#: rustconn/src/terminal/tab_menu.rs:1477
+#: rustconn/src/terminal/tab_menu.rs:1542
 #: rustconn/src/terminal/tab_menu_hosted.rs:168
 msgid "Activity Monitor"
 msgstr "Monitor de atividade"
@@ -815,73 +815,73 @@ msgstr "Detetar atividade ou silêncio na saída do terminal"
 msgid "Mode"
 msgstr "Modo"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:361
+#: rustconn/src/dialogs/connection/advanced_tab.rs:362
 msgid "Quiet Period"
 msgstr "Período de silêncio"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:362
-#: rustconn/src/dialogs/settings/monitoring_tab.rs:192
+#: rustconn/src/dialogs/connection/advanced_tab.rs:363
+#: rustconn/src/dialogs/settings/monitoring_tab.rs:193
 msgid "Seconds of silence before activity notification"
 msgstr "Segundos de silêncio antes da notificação de atividade"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:370
+#: rustconn/src/dialogs/connection/advanced_tab.rs:371
 msgid "Silence Timeout"
 msgstr "Tempo limite de silêncio"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:371
-#: rustconn/src/dialogs/settings/monitoring_tab.rs:200
+#: rustconn/src/dialogs/connection/advanced_tab.rs:372
+#: rustconn/src/dialogs/settings/monitoring_tab.rs:201
 msgid "Seconds of no output before silence notification"
 msgstr "Segundos sem saída antes da notificação de silêncio"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:410
+#: rustconn/src/dialogs/connection/advanced_tab.rs:411
 msgid "Automatic Reconnection"
 msgstr "Reconexão automática"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:411
+#: rustconn/src/dialogs/connection/advanced_tab.rs:412
 msgid "Retry connection with exponential backoff on failure"
 msgstr "Tentar novamente a conexão com recuo exponencial em caso de falha"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:416
+#: rustconn/src/dialogs/connection/advanced_tab.rs:417
 msgid "Enable auto-reconnect"
 msgstr "Ativar reconexão automática"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:417
+#: rustconn/src/dialogs/connection/advanced_tab.rs:418
 msgid "Automatically retry when connection drops"
 msgstr "Tentar novamente automaticamente quando a conexão cair"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:424
+#: rustconn/src/dialogs/connection/advanced_tab.rs:425
 msgid "Maximum attempts"
 msgstr "Tentativas máximas"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:425
+#: rustconn/src/dialogs/connection/advanced_tab.rs:426
 msgid "Number of reconnection attempts before giving up"
 msgstr "Número de tentativas de reconexão antes de desistir"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:432
+#: rustconn/src/dialogs/connection/advanced_tab.rs:433
 msgid "Initial delay (ms)"
 msgstr "Atraso inicial (ms)"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:433
+#: rustconn/src/dialogs/connection/advanced_tab.rs:434
 msgid "Delay before first reconnection attempt"
 msgstr "Atraso antes da primeira tentativa de reconexão"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:441
+#: rustconn/src/dialogs/connection/advanced_tab.rs:442
 msgid "Maximum delay (ms)"
 msgstr "Atraso máximo (ms)"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:442
+#: rustconn/src/dialogs/connection/advanced_tab.rs:443
 msgid "Upper limit for backoff delay between attempts"
 msgstr "Limite superior para o atraso de recuo entre tentativas"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:477
+#: rustconn/src/dialogs/connection/advanced_tab.rs:478
 msgid "Connection Behavior"
 msgstr "Comportamento da ligação"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:481
+#: rustconn/src/dialogs/connection/advanced_tab.rs:482
 msgid "Skip port check before connecting"
 msgstr "Ignorar verificação de porta antes de ligar"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:483
+#: rustconn/src/dialogs/connection/advanced_tab.rs:484
 msgid ""
 "Bypass TCP probe of the host. Useful for low-bandwidth links or hosts only "
 "reachable via a gateway."
@@ -889,183 +889,183 @@ msgstr ""
 "Ignorar sonda TCP do anfitrião. Útil para ligações de baixa largura de banda "
 "ou anfitriões acessíveis apenas através de um gateway."
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:493
+#: rustconn/src/dialogs/connection/advanced_tab.rs:494
 msgid "e.g., 7000 8000/tcp 9000/udp"
 msgstr "ex.: 7000 8000/tcp 9000/udp"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:496
+#: rustconn/src/dialogs/connection/advanced_tab.rs:497
 msgid "Port Knock Sequence"
 msgstr "Sequência de port knock"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:498
+#: rustconn/src/dialogs/connection/advanced_tab.rs:499
 msgid "Send TCP/UDP packets to open firewall before connecting"
 msgstr "Enviar pacotes TCP/UDP para abrir o firewall antes de conectar"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:521
+#: rustconn/src/dialogs/connection/advanced_tab.rs:522
 #: rustconn/src/dialogs/connection/builders.rs:497
 msgid "Invalid format. Use: 7000 8000/tcp 9000/udp"
 msgstr "Formato inválido. Use: 7000 8000/tcp 9000/udp"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:531
+#: rustconn/src/dialogs/connection/advanced_tab.rs:532
 msgid "Single Packet Authorization (fwknop)"
 msgstr "Autorização por pacote único (fwknop)"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:533
+#: rustconn/src/dialogs/connection/advanced_tab.rs:534
 msgid "Send encrypted UDP packet to open firewall before connecting"
 msgstr ""
 "Enviar pacote UDP criptografado para abrir o firewall antes de conectar"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:539
+#: rustconn/src/dialogs/connection/advanced_tab.rs:540
 msgid "Enable SPA"
 msgstr "Ativar SPA"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:540
+#: rustconn/src/dialogs/connection/advanced_tab.rs:541
 msgid "Send fwknop packet before connecting"
 msgstr "Enviar pacote fwknop antes de conectar"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:546
+#: rustconn/src/dialogs/connection/advanced_tab.rs:547
 msgid "Rijndael Key"
 msgstr "Chave Rijndael"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:551
+#: rustconn/src/dialogs/connection/advanced_tab.rs:552
 msgid "HMAC Key"
 msgstr "Chave HMAC"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:556
+#: rustconn/src/dialogs/connection/advanced_tab.rs:557
 #: rustconn/src/window/network_tools.rs:263
 #: rustconn/src/window/network_tools.rs:267
 msgid "Access"
 msgstr "Acesso"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:563
+#: rustconn/src/dialogs/connection/advanced_tab.rs:564
 msgid "Destination Port"
 msgstr "Porta de destino"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:564
+#: rustconn/src/dialogs/connection/advanced_tab.rs:565
 msgid "UDP port for the SPA packet (default: 62201)"
 msgstr "Porta UDP para o pacote SPA (padrão: 62201)"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:570
+#: rustconn/src/dialogs/connection/advanced_tab.rs:571
 msgid "Source IP"
 msgstr "IP de origem"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:571
+#: rustconn/src/dialogs/connection/advanced_tab.rs:572
 msgid "Resolve Public"
 msgstr "Resolver IP público"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:572
+#: rustconn/src/dialogs/connection/advanced_tab.rs:573
 msgid "Explicit"
 msgstr "Explícito"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:575
+#: rustconn/src/dialogs/connection/advanced_tab.rs:576
 msgid "Allow IP"
 msgstr "Permitir IP"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:576
+#: rustconn/src/dialogs/connection/advanced_tab.rs:577
 msgid "IP address to authorize in the SPA packet"
 msgstr "Endereço IP a autorizar no pacote SPA"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:611
+#: rustconn/src/dialogs/connection/advanced_tab.rs:612
 #: rustconn/src/dialogs/settings/mod.rs:430
 msgid "Highlight Rules"
 msgstr "Regras de destaque"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:612
+#: rustconn/src/dialogs/connection/advanced_tab.rs:613
 msgid "Regex-based text highlighting for this connection"
 msgstr "Destaque de texto baseado em regex para esta conexão"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:627
+#: rustconn/src/dialogs/connection/advanced_tab.rs:628
 #: rustconn/src/dialogs/settings/mod.rs:462
 msgid "No highlight rules"
 msgstr "Sem regras de destaque"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:640
+#: rustconn/src/dialogs/connection/advanced_tab.rs:641
 #: rustconn/src/dialogs/connection/automation_tab.rs:176
 #: rustconn/src/dialogs/settings/mod.rs:435
 #: rustconn/src/window/edit_group.rs:1375
 msgid "Add Rule"
 msgstr "Adicionar regra"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:655
+#: rustconn/src/dialogs/connection/advanced_tab.rs:656
 #: rustconn/src/dialogs/shortcuts.rs:193 rustconn/src/dialogs/wol.rs:38
 #: rustconn/src/sidebar_ui.rs:655 rustconn/src/smart_folder_ui.rs:464
 msgid "Wake-on-LAN"
 msgstr "Wake-on-LAN"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:656
-#: rustconn/src/dialogs/connection/advanced_tab.rs:664
+#: rustconn/src/dialogs/connection/advanced_tab.rs:657
+#: rustconn/src/dialogs/connection/advanced_tab.rs:665
 msgid "Send magic packet before connecting"
 msgstr "Enviar pacote mágico antes de ligar"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:663
+#: rustconn/src/dialogs/connection/advanced_tab.rs:664
 msgid "Enable WOL"
 msgstr "Ativar WOL"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:673
+#: rustconn/src/dialogs/connection/advanced_tab.rs:674
 msgid "AA:BB:CC:DD:EE:FF"
 msgstr "AA:BB:CC:DD:EE:FF"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:683
+#: rustconn/src/dialogs/connection/advanced_tab.rs:684
 msgid "Detect the MAC address from this network"
 msgstr "Detetar o endereço MAC a partir desta rede"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:687
+#: rustconn/src/dialogs/connection/advanced_tab.rs:688
 msgid "Detect MAC address"
 msgstr "Detetar endereço MAC"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:690
+#: rustconn/src/dialogs/connection/advanced_tab.rs:691
 #: rustconn/src/dialogs/wol.rs:83
 msgid "MAC Address"
 msgstr "Endereço MAC"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:716
+#: rustconn/src/dialogs/connection/advanced_tab.rs:717
 msgid "Format: AA:BB:CC:DD:EE:FF"
 msgstr "Formato: AA:BB:CC:DD:EE:FF"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:728
+#: rustconn/src/dialogs/connection/advanced_tab.rs:729
 #: rustconn/src/dialogs/wol.rs:88
 msgid "Broadcast Address"
 msgstr "Endereço de difusão"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:742
+#: rustconn/src/dialogs/connection/advanced_tab.rs:743
 msgid "UDP Port"
 msgstr "Porta UDP"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:743
+#: rustconn/src/dialogs/connection/advanced_tab.rs:744
 msgid "Default: 9"
 msgstr "Predefinição: 9"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:763
+#: rustconn/src/dialogs/connection/advanced_tab.rs:764
 msgid "Wait Time (sec)"
 msgstr "Tempo de espera (seg)"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:764
+#: rustconn/src/dialogs/connection/advanced_tab.rs:765
 msgid "Time to wait for boot"
 msgstr "Tempo de espera para arranque"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:828
+#: rustconn/src/dialogs/connection/advanced_tab.rs:829
 msgid "Use global setting"
 msgstr "Usar configuração global"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:829
+#: rustconn/src/dialogs/connection/advanced_tab.rs:830
 #: rustconn/src/dialogs/connection/dialog/rows.rs:450
-#: rustconn/src/dialogs/settings/ui_tab.rs:701
+#: rustconn/src/dialogs/settings/ui_tab.rs:722
 #: rustconn/src/window/edit_group.rs:2433
 msgid "Enabled"
 msgstr "Ativado"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:830
+#: rustconn/src/dialogs/connection/advanced_tab.rs:831
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:463
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3504
 msgid "Disabled"
 msgstr "Desativado"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:920
-#: rustconn/src/dialogs/connection/advanced_tab.rs:922
+#: rustconn/src/dialogs/connection/advanced_tab.rs:921
+#: rustconn/src/dialogs/connection/advanced_tab.rs:923
 msgid "Rule name"
 msgstr "Nome da regra"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:928
+#: rustconn/src/dialogs/connection/advanced_tab.rs:929
 msgid ""
 "Regular expression, for example (?i)\\bINFO\\b. Set the colour in the fields "
 "to the right."
@@ -1073,26 +1073,26 @@ msgstr ""
 "Expressão regular, por exemplo (?i)\\bINFO\\b. Defina a cor nos campos à "
 "direita."
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:931
-#: rustconn/src/dialogs/connection/advanced_tab.rs:935
+#: rustconn/src/dialogs/connection/advanced_tab.rs:932
+#: rustconn/src/dialogs/connection/advanced_tab.rs:936
 #: rustconn/src/dialogs/settings/mod.rs:2140
 msgid "Pattern (regex)"
 msgstr "Padrão (regex)"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:950
+#: rustconn/src/dialogs/connection/advanced_tab.rs:951
 #: rustconn/src/dialogs/settings/terminal_tab.rs:226
 #: rustconn/src/dialogs/settings/terminal_tab.rs:263
 msgid "Underline"
 msgstr "Sublinhado"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:979
-#: rustconn/src/dialogs/connection/advanced_tab.rs:982
+#: rustconn/src/dialogs/connection/advanced_tab.rs:980
+#: rustconn/src/dialogs/connection/advanced_tab.rs:983
 #: rustconn/src/dialogs/settings/mod.rs:2084
 #: rustconn/src/dialogs/settings/mod.rs:2086
 msgid "Enable rule"
 msgstr "Ativar regra"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:987
+#: rustconn/src/dialogs/connection/advanced_tab.rs:988
 #: rustconn/src/dialogs/connection/dialog/rows.rs:288
 #: rustconn/src/dialogs/connection/dialog/rows.rs:290
 #: rustconn/src/dialogs/settings/mod.rs:2101
@@ -1101,7 +1101,7 @@ msgstr "Ativar regra"
 msgid "Delete rule"
 msgstr "Eliminar regra"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:991
+#: rustconn/src/dialogs/connection/advanced_tab.rs:992
 #: rustconn/src/dialogs/settings/mod.rs:2105
 msgid "Delete highlight rule"
 msgstr "Eliminar regra de destaque"
@@ -1653,7 +1653,7 @@ msgstr "(Raiz)"
 #: rustconn/src/dialogs/settings/network_tab.rs:63
 #: rustconn/src/dialogs/tunnel_builder/step_connection.rs:111
 #: rustconn/src/dialogs/widgets.rs:103 rustconn/src/dialogs/widgets.rs:496
-#: rustconn/src/window/edit_dialogs.rs:865
+#: rustconn/src/window/edit_dialogs.rs:896
 msgid "(None)"
 msgstr "(Nenhum)"
 
@@ -1822,7 +1822,7 @@ msgstr "Testar conexão"
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:72
 #: rustconn/src/dialogs/export.rs:401 rustconn/src/dialogs/template.rs:234
 #: rustconn/src/dialogs/template.rs:592 rustconn/src/split_view/bridge.rs:2070
-#: rustconn/src/window/edit_dialogs.rs:890
+#: rustconn/src/window/edit_dialogs.rs:921
 msgid "Protocol"
 msgstr "Protocolo"
 
@@ -1846,7 +1846,7 @@ msgstr "https://example.com"
 #: rustconn/src/dialogs/export.rs:389 rustconn/src/dialogs/template.rs:609
 #: rustconn/src/dialogs/template.rs:1898 rustconn/src/split_view/bridge.rs:2077
 #: rustconn/src/window/copy_field_actions.rs:221
-#: rustconn/src/window/edit_dialogs.rs:898
+#: rustconn/src/window/edit_dialogs.rs:929
 msgid "Host"
 msgstr "Anfitrião"
 
@@ -1980,7 +1980,7 @@ msgstr ""
 "Chave de pesquisa: {}"
 
 #: rustconn/src/dialogs/connection/dialog/populate.rs:45
-#: rustconn/src/window/edit_group.rs:792 rustconn/src/window/key_setup.rs:389
+#: rustconn/src/window/edit_group.rs:792 rustconn/src/window/key_setup.rs:392
 msgid "Select SSH Key"
 msgstr "Selecionar chave SSH"
 
@@ -2388,6 +2388,7 @@ msgid "Identity"
 msgstr "Identidade"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:102
+#: rustconn/src/dialogs/settings/ui_tab.rs:480
 msgid "Connection name"
 msgstr "Nome da ligação"
 
@@ -2444,7 +2445,7 @@ msgstr "SSH, portas conhecidas"
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:116
 #: rustconn/src/dialogs/export.rs:395 rustconn/src/dialogs/template.rs:618
 #: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/copy_field_actions.rs:187
-#: rustconn/src/window/edit_dialogs.rs:909
+#: rustconn/src/window/edit_dialogs.rs:940
 #: rustconn/src/window/network_tools/tftp.rs:124
 #: rustconn/src/window/network_tools/tftp.rs:127
 msgid "Port"
@@ -2497,7 +2498,7 @@ msgstr "Autenticação"
 #: rustconn/src/split_view/bridge.rs:2085
 #: rustconn/src/window/connection_dialogs.rs:501
 #: rustconn/src/window/copy_field_actions.rs:224
-#: rustconn/src/window/edit_dialogs.rs:918
+#: rustconn/src/window/edit_dialogs.rs:949
 #: rustconn/src/window/edit_group.rs:251
 msgid "Username"
 msgstr "Nome de utilizador"
@@ -3031,7 +3032,7 @@ msgstr "O modo integrado ajusta-se automaticamente ao tamanho da janela"
 #: rustconn/src/dialogs/connection/spice.rs:157
 #: rustconn/src/dialogs/connection/vnc.rs:308
 #: rustconn/src/dialogs/template.rs:979 rustconn/src/dialogs/template.rs:1210
-#: rustconn/src/dialogs/template.rs:1347 rustconn/src/split_view/bridge.rs:2433
+#: rustconn/src/dialogs/template.rs:1347 rustconn/src/split_view/bridge.rs:2418
 msgid "Features"
 msgstr "Funcionalidades"
 
@@ -3292,8 +3293,8 @@ msgstr ""
 #: rustconn/src/embedded_session_toolbar.rs:794
 #: rustconn/src/split_view/adapter.rs:272
 #: rustconn/src/split_view/adapter.rs:1120
-#: rustconn/src/terminal/tab_labels.rs:682
-#: rustconn/src/terminal/tab_labels.rs:990
+#: rustconn/src/terminal/tab_labels.rs:735
+#: rustconn/src/terminal/tab_labels.rs:1119
 msgid "View Only"
 msgstr "Apenas visualização"
 
@@ -4012,9 +4013,9 @@ msgstr "Uma expressão regular por linha; vazio significa os padrões integrados
 #: rustconn/src/dialogs/template.rs:691
 #: rustconn/src/window/connection_dialogs.rs:520
 #: rustconn/src/window/copy_field_actions.rs:225
-#: rustconn/src/window/edit_dialogs.rs:925
+#: rustconn/src/window/edit_dialogs.rs:956
 #: rustconn/src/window/edit_group.rs:279 rustconn/src/window/edit_group.rs:727
-#: rustconn/src/window/edit_group.rs:750 rustconn/src/window/mc_launch.rs:619
+#: rustconn/src/window/edit_group.rs:750 rustconn/src/window/mc_launch.rs:629
 msgid "Password"
 msgstr "Palavra-passe"
 
@@ -4985,7 +4986,7 @@ msgid "Choose key file"
 msgstr "Escolher ficheiro de chave"
 
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:135
-#: rustconn/src/dialogs/settings/ui_tab.rs:123
+#: rustconn/src/dialogs/settings/ui_tab.rs:127
 msgid "Appearance"
 msgstr "Aparência"
 
@@ -5000,7 +5001,7 @@ msgstr "Emoji ou nome de ícone (opcional)"
 
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:165
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:424
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:234
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:246
 msgid "Advanced…"
 msgstr "Avançado…"
 
@@ -5008,8 +5009,8 @@ msgstr "Avançado…"
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:170
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:427
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:429
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:237
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:239
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:249
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:251
 msgid "Open full connection editor"
 msgstr "Abrir editor de ligação completo"
 
@@ -5132,14 +5133,14 @@ msgstr "Explorar todos os modelos predefinidos"
 msgid "Your Templates"
 msgstr "Os seus modelos"
 
-#: rustconn/src/dialogs/connection_wizard/mod.rs:622
+#: rustconn/src/dialogs/connection_wizard/mod.rs:641
 #: rustconn/src/window/connection_dialogs.rs:205
 #: rustconn/src/window/connection_dialogs.rs:351
 #: rustconn/src/window/templates.rs:484
 msgid "Error Creating Connection"
 msgstr "Erro ao criar ligação"
 
-#: rustconn/src/dialogs/connection_wizard/mod.rs:919
+#: rustconn/src/dialogs/connection_wizard/mod.rs:938
 msgid "Duplicate Connection"
 msgstr "Duplicar ligação"
 
@@ -5184,13 +5185,15 @@ msgstr "Frase-passe do ficheiro portátil"
 #: rustconn/src/dialogs/install_client.rs:283
 #: rustconn/src/dialogs/install_client.rs:293
 #: rustconn/src/dialogs/shortcuts.rs:102 rustconn/src/dialogs/shortcuts.rs:214
-#: rustconn/src/dialogs/widgets.rs:1145
+#: rustconn/src/dialogs/widgets.rs:1164
 #: rustconn/src/embedded_session_toolbar.rs:309
 #: rustconn/src/embedded_session_toolbar.rs:785
 #: rustconn/src/embedded_session_toolbar.rs:1253
 #: rustconn/src/embedded_session_toolbar.rs:1266
-#: rustconn/src/embedded_session_toolbar.rs:1276 rustconn/src/sidebar_ui.rs:306
-#: rustconn/src/terminal/config.rs:417 rustconn/src/terminal/tab_menu.rs:1566
+#: rustconn/src/embedded_session_toolbar.rs:1276
+#: rustconn/src/monitor_mode.rs:99 rustconn/src/monitor_mode.rs:110
+#: rustconn/src/sidebar_ui.rs:306 rustconn/src/terminal/config.rs:417
+#: rustconn/src/terminal/tab_menu.rs:1631
 #: rustconn/src/terminal/tab_menu_hosted.rs:180
 #: rustconn/src/window/connection_details.rs:151
 msgid "Copy"
@@ -5622,7 +5625,7 @@ msgstr "Exportação concluída"
 #: rustconn/src/dialogs/import/sources.rs:1429
 #: rustconn/src/dialogs/import/sources.rs:1545
 #: rustconn/src/dialogs/import/sources.rs:1700
-#: rustconn/src/dialogs/widgets.rs:1149
+#: rustconn/src/dialogs/widgets.rs:1168
 msgid "Done"
 msgstr "Concluído"
 
@@ -5752,7 +5755,7 @@ msgstr "Atualizar componente"
 #: rustconn/src/dialogs/flatpak_components.rs:444
 #: rustconn/src/dialogs/flatpak_components.rs:602
 #: rustconn/src/dialogs/install_client.rs:166
-#: rustconn/src/dialogs/settings/clients_tab.rs:712 rustconn/src/toast.rs:379
+#: rustconn/src/dialogs/settings/clients_tab.rs:712 rustconn/src/toast.rs:408
 msgid "Install"
 msgstr "Instalar"
 
@@ -5873,7 +5876,7 @@ msgstr "Escolher ícone"
 
 #: rustconn/src/dialogs/icon_picker.rs:258 rustconn/src/dialogs/script.rs:195
 #: rustconn/src/dialogs/script.rs:196 rustconn/src/dialogs/shortcuts.rs:207
-#: rustconn/src/sidebar_ui.rs:1540 rustconn/src/split_view/bridge.rs:2491
+#: rustconn/src/sidebar_ui.rs:1540 rustconn/src/split_view/bridge.rs:2476
 #: rustconn/src/window/remote_script.rs:486
 #: rustconn/src/window/remote_script.rs:487
 #: rustconn/src/window/remote_script.rs:702
@@ -6505,13 +6508,13 @@ msgid "Run this command in a terminal:"
 msgstr "Execute este comando num terminal:"
 
 #: rustconn/src/dialogs/install_client.rs:119
-#: rustconn/src/window/protocols.rs:2995 rustconn/src/window/protocols.rs:3019
+#: rustconn/src/window/protocols.rs:3176 rustconn/src/window/protocols.rs:3200
 msgid "{} is required"
 msgstr "{} é necessário"
 
 #: rustconn/src/dialogs/install_client.rs:234
 #: rustconn/src/dialogs/workspace.rs:134 rustconn/src/terminal/link_open.rs:342
-#: rustconn/src/window/mc_launch.rs:626
+#: rustconn/src/window/mc_launch.rs:636
 msgid "Open"
 msgstr "Abrir"
 
@@ -6521,6 +6524,7 @@ msgstr "Instalar no RustConn"
 
 #: rustconn/src/dialogs/install_client.rs:289
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:228
+#: rustconn/src/monitor_mode.rs:105
 #: rustconn/src/window/copy_field_actions.rs:402
 msgid "Copied"
 msgstr "Copiado"
@@ -7674,8 +7678,8 @@ msgstr "Isto removerá permanentemente os ficheiros de gravação do disco."
 #: rustconn/src/dialogs/workspace.rs:304
 #: rustconn/src/sidebar/saved_searches.rs:265 rustconn/src/sidebar_ui.rs:700
 #: rustconn/src/smart_folder_ui.rs:416 rustconn/src/smart_folder_ui.rs:476
-#: rustconn/src/window/clusters.rs:640 rustconn/src/window/edit_actions.rs:591
-#: rustconn/src/window/key_setup.rs:1023 rustconn/src/window/operations.rs:174
+#: rustconn/src/window/clusters.rs:640 rustconn/src/window/edit_actions.rs:614
+#: rustconn/src/window/key_setup.rs:1028 rustconn/src/window/operations.rs:174
 #: rustconn/src/window/smart_folders.rs:173 rustconn/src/window/snippets.rs:451
 #: rustconn/src/window/snippets.rs:513 rustconn/src/window/templates.rs:151
 msgid "Delete"
@@ -7723,7 +7727,7 @@ msgstr "Falha na importação"
 
 #: rustconn/src/dialogs/recording.rs:828 rustconn/src/dialogs/recording.rs:840
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:307 rustconn/src/toast.rs:132
-#: rustconn/src/toast.rs:373 rustconn/src/window/clusters.rs:605
+#: rustconn/src/toast.rs:402 rustconn/src/window/clusters.rs:605
 #: rustconn/src/window/connection_dialogs.rs:940
 #: rustconn/src/window/edit_dialogs.rs:434
 #: rustconn/src/window/edit_dialogs.rs:538
@@ -8101,8 +8105,8 @@ msgstr "RustConn"
 #: rustconn/src/dialogs/settings/clients_tab.rs:694
 #: rustconn/src/dialogs/settings/terminal_tab.rs:285
 #: rustconn/src/dialogs/settings/terminal_tab.rs:322
-#: rustconn/src/dialogs/settings/ui_tab.rs:130
-#: rustconn/src/dialogs/settings/ui_tab.rs:171
+#: rustconn/src/dialogs/settings/ui_tab.rs:134
+#: rustconn/src/dialogs/settings/ui_tab.rs:175
 msgid "System"
 msgstr "Sistema"
 
@@ -8610,11 +8614,11 @@ msgstr "Modo predefinido"
 msgid "Monitoring mode applied to new connections"
 msgstr "Modo de monitorização aplicado a novas ligações"
 
-#: rustconn/src/dialogs/settings/monitoring_tab.rs:191
+#: rustconn/src/dialogs/settings/monitoring_tab.rs:192
 msgid "Default Quiet Period"
 msgstr "Período de silêncio predefinido"
 
-#: rustconn/src/dialogs/settings/monitoring_tab.rs:199
+#: rustconn/src/dialogs/settings/monitoring_tab.rs:200
 msgid "Default Silence Timeout"
 msgstr "Tempo limite de silêncio predefinido"
 
@@ -9453,13 +9457,13 @@ msgid "Token loaded from keyring"
 msgstr "Token carregado do chaveiro"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:2790
-#: rustconn/src/dialogs/widgets.rs:1086 rustconn/src/dialogs/widgets.rs:1091
-#: rustconn/src/dialogs/widgets.rs:1103
+#: rustconn/src/dialogs/widgets.rs:1105 rustconn/src/dialogs/widgets.rs:1110
+#: rustconn/src/dialogs/widgets.rs:1122
 msgid "Select KeePass Database"
 msgstr "Selecionar base de dados KeePass"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:2796
-#: rustconn/src/dialogs/widgets.rs:1099
+#: rustconn/src/dialogs/widgets.rs:1118
 msgid "KeePass Database (*.kdbx)"
 msgstr "Base de dados KeePass (*.kdbx)"
 
@@ -9620,7 +9624,7 @@ msgid "Not available"
 msgstr "Não disponível"
 
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:269
-#: rustconn/src/dialogs/tunnel.rs:415 rustconn/src/window/remote_script.rs:1787
+#: rustconn/src/dialogs/tunnel.rs:415 rustconn/src/window/remote_script.rs:1790
 msgid "Running"
 msgstr "Em execução"
 
@@ -9744,8 +9748,8 @@ msgid "Colors"
 msgstr "Cores"
 
 #: rustconn/src/dialogs/settings/terminal_tab.rs:91
-#: rustconn/src/dialogs/settings/ui_tab.rs:154
-#: rustconn/src/dialogs/settings/ui_tab.rs:209
+#: rustconn/src/dialogs/settings/ui_tab.rs:158
+#: rustconn/src/dialogs/settings/ui_tab.rs:213
 msgid "Theme"
 msgstr "Tema"
 
@@ -10087,55 +10091,55 @@ msgstr "Branco brilhante"
 msgid "Terminal Font"
 msgstr "Tipo de letra do terminal"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:117
+#: rustconn/src/dialogs/settings/ui_tab.rs:121
 msgid "Interface"
 msgstr "Interface"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:131
-#: rustconn/src/dialogs/settings/ui_tab.rs:176
+#: rustconn/src/dialogs/settings/ui_tab.rs:135
+#: rustconn/src/dialogs/settings/ui_tab.rs:180
 msgid "Light"
 msgstr "Claro"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:132
-#: rustconn/src/dialogs/settings/ui_tab.rs:181
+#: rustconn/src/dialogs/settings/ui_tab.rs:136
+#: rustconn/src/dialogs/settings/ui_tab.rs:185
 msgid "Dark"
 msgstr "Escuro"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:221
+#: rustconn/src/dialogs/settings/ui_tab.rs:225
 msgid "Language"
 msgstr "Idioma"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:222
-#: rustconn/src/dialogs/settings/ui_tab.rs:238
-#: rustconn/src/dialogs/settings/ui_tab.rs:671
+#: rustconn/src/dialogs/settings/ui_tab.rs:226
+#: rustconn/src/dialogs/settings/ui_tab.rs:242
+#: rustconn/src/dialogs/settings/ui_tab.rs:692
 msgid "Restart required to apply"
 msgstr "Reinício necessário para aplicar"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:237
+#: rustconn/src/dialogs/settings/ui_tab.rs:241
 msgid "Rendering"
 msgstr "Renderização"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:246
+#: rustconn/src/dialogs/settings/ui_tab.rs:250
 msgid "Sidebar width"
 msgstr "Largura da barra lateral"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:247
+#: rustconn/src/dialogs/settings/ui_tab.rs:251
 msgid "Width of the connection sidebar in pixels"
 msgstr "Largura da barra lateral de conexões em pixels"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:263
+#: rustconn/src/dialogs/settings/ui_tab.rs:267
 msgid "Resize sidebar by dragging"
 msgstr "Redimensionar a barra lateral arrastando"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:264
+#: rustconn/src/dialogs/settings/ui_tab.rs:268
 msgid "Drag the sidebar's edge to change the width above"
 msgstr "Arraste o limite da barra lateral para alterar a largura acima"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:272
+#: rustconn/src/dialogs/settings/ui_tab.rs:276
 msgid "Compact interface"
 msgstr "Interface compacta"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:274
+#: rustconn/src/dialogs/settings/ui_tab.rs:278
 msgid ""
 "Reduce header bar, tab bar, and toolbar height for a denser layout. Applied "
 "instantly"
@@ -10143,11 +10147,11 @@ msgstr ""
 "Reduz a altura da barra de cabeçalho, da barra de separadores e da barra de "
 "ferramentas para um esquema mais compacto. Aplicado de imediato"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:281
+#: rustconn/src/dialogs/settings/ui_tab.rs:285
 msgid "Compact automatically on small windows"
 msgstr "Compactar automaticamente em janelas pequenas"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:283
+#: rustconn/src/dialogs/settings/ui_tab.rs:287
 msgid ""
 "Switch to compact chrome when the window becomes short or narrow, and back "
 "when it grows"
@@ -10155,11 +10159,11 @@ msgstr ""
 "Mudar para visualização compacta quando a janela fica pequena ou estreita, e "
 "voltar quando cresce"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:294
+#: rustconn/src/dialogs/settings/ui_tab.rs:298
 msgid "Open session toolbar on hover"
 msgstr "Abrir a barra de sessão ao passar o cursor"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:296
+#: rustconn/src/dialogs/settings/ui_tab.rs:300
 msgid ""
 "Reveal the floating viewer toolbar (RDP, VNC and the embedded browser) from "
 "its handle on the top edge of the pane when the pointer touches it. When "
@@ -10171,47 +10175,47 @@ msgstr ""
 "o ponteiro lhe toca. Quando desativado, é necessário clicar na pega. Não "
 "afeta as sessões de terminal, que não têm barra de ferramentas flutuante"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:305
+#: rustconn/src/dialogs/settings/ui_tab.rs:309
 msgid "Top centre"
 msgstr "Em cima ao centro"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:306
+#: rustconn/src/dialogs/settings/ui_tab.rs:310
 msgid "Top left"
 msgstr "Em cima à esquerda"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:307
+#: rustconn/src/dialogs/settings/ui_tab.rs:311
 msgid "Top right"
 msgstr "Em cima à direita"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:308
+#: rustconn/src/dialogs/settings/ui_tab.rs:312
 msgid "Bottom centre"
 msgstr "Em baixo ao centro"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:309
+#: rustconn/src/dialogs/settings/ui_tab.rs:313
 msgid "Bottom left"
 msgstr "Em baixo à esquerda"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:310
+#: rustconn/src/dialogs/settings/ui_tab.rs:314
 msgid "Bottom right"
 msgstr "Em baixo à direita"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:315
+#: rustconn/src/dialogs/settings/ui_tab.rs:319
 msgid "Session toolbar position"
 msgstr "Posição da barra de ferramentas da sessão"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:317
+#: rustconn/src/dialogs/settings/ui_tab.rs:321
 msgid "Handle position in RDP, VNC and browser sessions opened afterwards"
 msgstr "Posição da pega nas sessões RDP, VNC e de navegador abertas depois"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:338
+#: rustconn/src/dialogs/settings/ui_tab.rs:342
 msgid "Always on while Compact interface is enabled above"
 msgstr "Sempre ativo enquanto a interface compacta estiver ativada acima"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:364
+#: rustconn/src/dialogs/settings/ui_tab.rs:368
 msgid "Sidebar row spacing"
 msgstr "Espaçamento das linhas da barra lateral"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:366
+#: rustconn/src/dialogs/settings/ui_tab.rs:370
 msgid ""
 "Vertical space above and below each connection row, in pixels. Lower values "
 "fit more hosts on screen. Applied instantly"
@@ -10219,20 +10223,20 @@ msgstr ""
 "Espaço vertical acima e abaixo de cada linha de ligação, em pixels. Valores "
 "mais baixos mostram mais anfitriões no ecrã. Aplicado de imediato"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:381
+#: rustconn/src/dialogs/settings/ui_tab.rs:385
 msgid "Sidebar text size"
 msgstr "Tamanho do texto da barra lateral"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:383
+#: rustconn/src/dialogs/settings/ui_tab.rs:387
 msgid "Font size of the connection names in the sidebar. Applied instantly"
 msgstr ""
 "Tamanho da letra dos nomes de ligação na barra lateral. Aplicado de imediato"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:428
+#: rustconn/src/dialogs/settings/ui_tab.rs:432
 msgid "Send terminal control shortcuts to the session"
 msgstr "Enviar os atalhos de controlo do terminal para a sessão"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:430
+#: rustconn/src/dialogs/settings/ui_tab.rs:434
 msgid ""
 "While a terminal or remote viewer is focused, let Ctrl+F/P/N and similar "
 "chords reach the session instead of the app"
@@ -10240,20 +10244,20 @@ msgstr ""
 "Enquanto um terminal ou visualizador remoto estiver em foco, permitir que "
 "Ctrl+F/P/N e combinações semelhantes cheguem à sessão em vez da aplicação"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:439
+#: rustconn/src/dialogs/settings/ui_tab.rs:443
 msgid "Remember keyboard passthrough"
 msgstr "Lembrar passthrough do teclado"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:441
+#: rustconn/src/dialogs/settings/ui_tab.rs:445
 msgid "Restore the passthrough state (Ctrl+Shift+Backspace) on the next start"
 msgstr ""
 "Restaurar o estado do passthrough (Ctrl+Shift+Backspace) no próximo início"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:447
+#: rustconn/src/dialogs/settings/ui_tab.rs:451
 msgid "Auto-capture shortcuts in remote desktop"
 msgstr "Capturar automaticamente os atalhos no ambiente de trabalho remoto"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:449
+#: rustconn/src/dialogs/settings/ui_tab.rs:453
 msgid ""
 "Forward Alt+Tab, Super and other desktop shortcuts to Windows RDP and VNC "
 "sessions while focused"
@@ -10261,23 +10265,47 @@ msgstr ""
 "Encaminhar Alt+Tab, Super e outros atalhos do ambiente de trabalho para "
 "sessões RDP do Windows e VNC enquanto estiverem em foco"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:458
+#: rustconn/src/dialogs/settings/ui_tab.rs:462
 msgid "Window"
 msgstr "Janela"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:462
+#: rustconn/src/dialogs/settings/ui_tab.rs:466
 msgid "Remember size"
 msgstr "Memorizar tamanho"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:463
+#: rustconn/src/dialogs/settings/ui_tab.rs:467
 msgid "Restore window geometry on startup"
 msgstr "Restaurar geometria da janela ao iniciar"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:471
+#: rustconn/src/dialogs/settings/ui_tab.rs:475
+msgid "Tab Title"
+msgstr "Título da aba"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:477
+msgid ""
+"How tabs name a connection. The window title follows the tab, and the tab "
+"tooltip always shows the full folder path"
+msgstr ""
+"Como as abas nomeiam uma ligação. O título da janela segue a aba, e a dica "
+"da aba mostra sempre o caminho completo das pastas"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:481
+msgid "Parent folder / Connection name"
+msgstr "Pasta superior / Nome da ligação"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:482
+msgid "Full folder path / Connection name"
+msgstr "Caminho completo das pastas / Nome da ligação"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:483
+msgid "Connection name / Host name"
+msgstr "Nome da ligação / Nome do anfitrião"
+
+#: rustconn/src/dialogs/settings/ui_tab.rs:492
 msgid "Show connection in window title"
 msgstr "Mostrar conexão no título da janela"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:473
+#: rustconn/src/dialogs/settings/ui_tab.rs:494
 msgid ""
 "Append the active connection name to the window title, so time-tracking "
 "tools can identify it"
@@ -10285,21 +10313,21 @@ msgstr ""
 "Adicionar o nome da conexão ativa ao título da janela para que ferramentas "
 "de rastreamento de tempo possam identificá-lo"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:479
+#: rustconn/src/dialogs/settings/ui_tab.rs:500
 msgid "Show hierarchy path in header"
 msgstr "Mostrar o caminho da hierarquia no cabeçalho"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:481
+#: rustconn/src/dialogs/settings/ui_tab.rs:502
 msgid ""
 "Show the groups that contain the active connection below the window title"
 msgstr ""
 "Mostrar os grupos que contêm a ligação ativa abaixo do título da janela"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:491
+#: rustconn/src/dialogs/settings/ui_tab.rs:512
 msgid "Show connection name in split panes"
 msgstr "Mostrar o nome da ligação nos painéis divididos"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:493
+#: rustconn/src/dialogs/settings/ui_tab.rs:514
 msgid ""
 "Display a compact header with the connection name at the top of each split-"
 "view pane"
@@ -10307,11 +10335,11 @@ msgstr ""
 "Mostra um cabeçalho compacto com o nome da ligação no topo de cada painel da "
 "vista dividida"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:504
+#: rustconn/src/dialogs/settings/ui_tab.rs:525
 msgid "Hide hover controls in split panes"
 msgstr "Ocultar controlos ao passar o rato em painéis divididos"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:506
+#: rustconn/src/dialogs/settings/ui_tab.rs:527
 msgid ""
 "Hide the reveal arrow with the close/detach/reconnect buttons at the middle "
 "of the right edge of every split-view pane (all protocols). Close and detach "
@@ -10322,11 +10350,11 @@ msgstr ""
 "protocolos). Fechar e destacar continuam acessíveis a partir do menu do "
 "painel (Shift+F10) e da barra lateral"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:516
+#: rustconn/src/dialogs/settings/ui_tab.rs:537
 msgid "Show directional tab-close items"
 msgstr "Mostrar itens de fecho direcional de separadores"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:518
+#: rustconn/src/dialogs/settings/ui_tab.rs:539
 msgid ""
 "Add \"Close to the Left\" and \"Close to the Right\" to the tab menu's close "
 "options"
@@ -10334,11 +10362,11 @@ msgstr ""
 "Adicionar «Fechar à esquerda» e «Fechar à direita» às opções de fecho do "
 "menu do separador"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:527
+#: rustconn/src/dialogs/settings/ui_tab.rs:548
 msgid "Confirm before closing a connected tab"
 msgstr "Confirmar antes de fechar um separador ligado"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:529
+#: rustconn/src/dialogs/settings/ui_tab.rs:550
 msgid ""
 "Ask first when closing a tab with a live session. Connecting, disconnected "
 "and local shell tabs close without asking"
@@ -10346,15 +10374,15 @@ msgstr ""
 "Perguntar antes de fechar um separador com uma sessão ativa. Os separadores "
 "ainda a ligar, desligados e as shells locais fecham sem perguntar"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:539
+#: rustconn/src/dialogs/settings/ui_tab.rs:560
 msgid "Behavior when opening a connection from the sidebar"
 msgstr "Comportamento ao abrir uma ligação a partir da barra lateral"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:545
+#: rustconn/src/dialogs/settings/ui_tab.rs:566
 msgid "Open a new session on every double-click"
 msgstr "Abrir uma nova sessão em cada duplo clique"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:547
+#: rustconn/src/dialogs/settings/ui_tab.rs:568
 msgid ""
 "Double-clicking a connection always starts another session instead of "
 "focusing the one already open"
@@ -10362,11 +10390,11 @@ msgstr ""
 "O duplo clique numa ligação inicia sempre outra sessão em vez de mudar para "
 "a que já está aberta"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:556
+#: rustconn/src/dialogs/settings/ui_tab.rs:577
 msgid "Auto-hide the sidebar on connect"
 msgstr "Ocultar automaticamente a barra lateral ao conectar"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:558
+#: rustconn/src/dialogs/settings/ui_tab.rs:579
 msgid ""
 "Hide the connection list when a session opens, to free space. It returns "
 "when you show it again or when the last session closes"
@@ -10374,11 +10402,11 @@ msgstr ""
 "Oculta a lista de conexões ao abrir uma sessão para liberar espaço. Ela "
 "volta quando você a mostra novamente ou quando a última sessão é fechada"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:565
+#: rustconn/src/dialogs/settings/ui_tab.rs:586
 msgid "Open tunnelled browser in the embedded browser"
 msgstr "Abrir o navegador em túnel no navegador integrado"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:567
+#: rustconn/src/dialogs/settings/ui_tab.rs:588
 msgid ""
 "‘Open Browser via Tunnel’ uses the in-app browser; turn off to launch an "
 "external Chromium browser in incognito mode instead"
@@ -10386,31 +10414,31 @@ msgstr ""
 "«Abrir navegador por túnel» usa o navegador integrado; desative para abrir "
 "um navegador Chromium externo em modo anónimo"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:576
+#: rustconn/src/dialogs/settings/ui_tab.rs:597
 msgid "Tunnelled browser start page"
 msgstr "Página inicial do navegador por túnel"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:583
+#: rustconn/src/dialogs/settings/ui_tab.rs:604
 msgid "Google"
 msgstr "Google"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:584
+#: rustconn/src/dialogs/settings/ui_tab.rs:605
 msgid "DuckDuckGo"
 msgstr "DuckDuckGo"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:585
+#: rustconn/src/dialogs/settings/ui_tab.rs:606
 msgid "ifconfig.me (show exit IP)"
 msgstr "ifconfig.me (mostrar IP de saída)"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:593
+#: rustconn/src/dialogs/settings/ui_tab.rs:614
 msgid "Fill in a common start page, or Custom to type your own"
 msgstr "Preencher uma página inicial comum, ou Custom para a sua"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:614
+#: rustconn/src/dialogs/settings/ui_tab.rs:635
 msgid "External browser command (tunnelled)"
 msgstr "Navegador externo por túnel (comando)"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:618
+#: rustconn/src/dialogs/settings/ui_tab.rs:639
 msgid ""
 "Command or path to a Chromium-based browser for the external tunnelled "
 "browser (e.g. chromium, brave-browser). Leave empty to auto-detect."
@@ -10419,76 +10447,76 @@ msgstr ""
 "externo por túnel (ex.: chromium, brave-browser). Deixe vazio para detecção "
 "automática."
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:633
+#: rustconn/src/dialogs/settings/ui_tab.rs:654
 msgid "Startup"
 msgstr "Arranque"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:634
+#: rustconn/src/dialogs/settings/ui_tab.rs:655
 msgid "Action to perform when the application starts"
 msgstr "Ação a executar ao iniciar a aplicação"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:639
+#: rustconn/src/dialogs/settings/ui_tab.rs:660
 msgid "On startup"
 msgstr "Ao arrancar"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:640
+#: rustconn/src/dialogs/settings/ui_tab.rs:661
 msgid "Open session automatically"
 msgstr "Abrir sessão automaticamente"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:642
-#: rustconn/src/dialogs/settings/ui_tab.rs:973
+#: rustconn/src/dialogs/settings/ui_tab.rs:663
+#: rustconn/src/dialogs/settings/ui_tab.rs:998
 msgid "Do Nothing"
 msgstr "Não fazer nada"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:655
+#: rustconn/src/dialogs/settings/ui_tab.rs:676
 msgid "Show Welcome tab"
 msgstr "Mostrar a aba Bem-vindo"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:656
+#: rustconn/src/dialogs/settings/ui_tab.rs:677
 msgid "Display Welcome tab when no session opens at startup"
 msgstr "Mostrar a aba Bem-vindo quando nenhuma sessão abre ao arrancar"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:664
+#: rustconn/src/dialogs/settings/ui_tab.rs:685
 msgid "Requires desktop environment with tray support"
 msgstr "Requer ambiente de trabalho com suporte para área de notificação"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:670
+#: rustconn/src/dialogs/settings/ui_tab.rs:691
 msgid "System Tray"
 msgstr "Área de Notificação"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:677
+#: rustconn/src/dialogs/settings/ui_tab.rs:698
 msgid "Minimize to tray"
 msgstr "Minimizar para a área de notificação"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:678
+#: rustconn/src/dialogs/settings/ui_tab.rs:699
 msgid "Hide window instead of closing"
 msgstr "Ocultar janela em vez de fechar"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:695
+#: rustconn/src/dialogs/settings/ui_tab.rs:716
 msgid "Session Restore"
 msgstr "Restauro de Sessões"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:696
+#: rustconn/src/dialogs/settings/ui_tab.rs:717
 msgid "Restore previous connections on startup"
 msgstr "Restaurar ligações anteriores ao iniciar"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:702
+#: rustconn/src/dialogs/settings/ui_tab.rs:723
 msgid "Reconnect to previous sessions on startup"
 msgstr "Reconectar às sessões anteriores ao iniciar"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:707
+#: rustconn/src/dialogs/settings/ui_tab.rs:728
 msgid "Ask first"
 msgstr "Perguntar primeiro"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:708
+#: rustconn/src/dialogs/settings/ui_tab.rs:729
 msgid "Prompt before restoring sessions"
 msgstr "Perguntar antes de restaurar sessões"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:713
+#: rustconn/src/dialogs/settings/ui_tab.rs:734
 msgid "Max age"
 msgstr "Idade máx."
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:714
+#: rustconn/src/dialogs/settings/ui_tab.rs:735
 msgid "Hours before sessions expire"
 msgstr "Horas até as sessões expirarem"
 
@@ -10630,7 +10658,7 @@ msgstr "Localizar no terminal"
 
 #: rustconn/src/dialogs/shortcuts.rs:219 rustconn/src/dialogs/shortcuts.rs:827
 #: rustconn/src/terminal/split_close.rs:113
-#: rustconn/src/terminal/tab_menu.rs:149
+#: rustconn/src/terminal/tab_menu.rs:182
 msgid "Close Tab"
 msgstr "Fechar aba"
 
@@ -11244,7 +11272,7 @@ msgid "Edit"
 msgstr "Editar"
 
 #: rustconn/src/dialogs/template_manager.rs:118
-#: rustconn/src/dialogs/widgets.rs:1148
+#: rustconn/src/dialogs/widgets.rs:1167
 msgid "Use Template"
 msgstr "Usar modelo"
 
@@ -11838,15 +11866,15 @@ msgstr "Mover {} para baixo"
 msgid "Remove {}"
 msgstr "Remover {}"
 
-#: rustconn/src/dialogs/widgets.rs:1007
+#: rustconn/src/dialogs/widgets.rs:1026
 msgid "Underline colour (#RRGGBB)"
 msgstr "Cor do sublinhado (#RRGGBB)"
 
-#: rustconn/src/dialogs/widgets.rs:1013
+#: rustconn/src/dialogs/widgets.rs:1032
 msgid "Background colour (#RRGGBB)"
 msgstr "Cor de fundo (#RRGGBB)"
 
-#: rustconn/src/dialogs/widgets.rs:1020
+#: rustconn/src/dialogs/widgets.rs:1039
 msgid ""
 "Hexadecimal colour such as #00AAFF, drawn as an underline under the match. "
 "Leave empty for none. To recolour the text itself, give the connection an "
@@ -11856,7 +11884,7 @@ msgstr ""
 "sublinhada. Deixe vazio para nenhum sublinhado. Para recolorir o próprio "
 "texto, atribua à ligação um filtro de saída como o ChromaTerm."
 
-#: rustconn/src/dialogs/widgets.rs:1027
+#: rustconn/src/dialogs/widgets.rs:1046
 msgid "Hexadecimal colour such as #402020. Leave empty for no background."
 msgstr "Cor hexadecimal, por exemplo #402020. Deixe vazio para nenhum fundo."
 
@@ -11955,7 +11983,7 @@ msgid "{} connections"
 msgstr "{} conexões"
 
 #: rustconn/src/embedded.rs:66 rustconn/src/embedded_vnc/ui.rs:361
-#: rustconn/src/session/vnc.rs:234
+#: rustconn/src/session/vnc.rs:238
 msgid "Connecting…"
 msgstr "A ligar…"
 
@@ -12260,7 +12288,7 @@ msgstr ""
 "utilizar o FreeRDP em alternativa."
 
 #: rustconn/src/embedded_rdp/connection.rs:918
-#: rustconn/src/embedded_rdp/connection.rs:3208
+#: rustconn/src/embedded_rdp/connection.rs:3236
 msgid "Connection cancelled because the server requires legacy RDP security."
 msgstr "A ligação foi cancelada porque o servidor requer segurança RDP legada."
 
@@ -12301,15 +12329,15 @@ msgstr ""
 "O H.264 está desligado — não foi possível carregar o codec OpenH264. Abra "
 "Definições → Ligação → Codecs multimédia para o transferir novamente."
 
-#: rustconn/src/embedded_rdp/connection.rs:2837
+#: rustconn/src/embedded_rdp/connection.rs:2851
 msgid "Connection lost. Reconnecting (attempt {} of {})…"
 msgstr "Ligação perdida. A reconectar (tentativa {} de {})…"
 
-#: rustconn/src/embedded_rdp/connection.rs:3245
+#: rustconn/src/embedded_rdp/connection.rs:3273
 msgid "Could not prepare the external RDP compatibility client."
 msgstr "Não foi possível preparar o cliente RDP externo de compatibilidade."
 
-#: rustconn/src/embedded_rdp/connection.rs:3259
+#: rustconn/src/embedded_rdp/connection.rs:3287
 msgid ""
 "The server offers only legacy RDP security, so the session opened in the "
 "external RDP client. To open it here, turn on TLS on the server, for example "
@@ -12319,41 +12347,41 @@ msgstr ""
 "aberta no cliente RDP externo. Para a abrir aqui, ative o TLS no servidor, "
 "por exemplo security_layer=tls em xrdp.ini."
 
-#: rustconn/src/embedded_rdp/connection.rs:3262
+#: rustconn/src/embedded_rdp/connection.rs:3290
 msgid "Using external RDP client (server requires RDS licensing)"
 msgstr "Usando cliente RDP externo (o servidor requer licenciamento RDS)"
 
-#: rustconn/src/embedded_rdp/connection.rs:3264
+#: rustconn/src/embedded_rdp/connection.rs:3292
 msgid "Using external RDP client (server incompatible)"
 msgstr "Usando cliente RDP externo (servidor incompatível)"
 
-#: rustconn/src/embedded_rdp/connection.rs:3282
-#: rustconn/src/embedded_rdp/connection.rs:3897
+#: rustconn/src/embedded_rdp/connection.rs:3310
+#: rustconn/src/embedded_rdp/connection.rs:3925
 msgid "The external RDP client could not be started."
 msgstr "Não foi possível iniciar o cliente RDP externo."
 
-#: rustconn/src/embedded_rdp/connection.rs:3320
+#: rustconn/src/embedded_rdp/connection.rs:3348
 msgid ""
 "Could not start the external RDP client. Install FreeRDP 3 and try again."
 msgstr ""
 "Não foi possível iniciar o cliente RDP externo. Instale o FreeRDP 3 e tente "
 "novamente."
 
-#: rustconn/src/embedded_rdp/connection.rs:3407
+#: rustconn/src/embedded_rdp/connection.rs:3435
 msgid "TLS connection failed. The server may not support this security level."
 msgstr ""
 "Conexão TLS falhou. O servidor pode não suportar este nível de segurança."
 
-#: rustconn/src/embedded_rdp/connection.rs:3411
+#: rustconn/src/embedded_rdp/connection.rs:3439
 msgid "Connection refused. Check host and port."
 msgstr "Conexão recusada. Verifique o anfitrião e a porta."
 
-#: rustconn/src/embedded_rdp/connection.rs:3414
+#: rustconn/src/embedded_rdp/connection.rs:3442
 #: rustconn/src/embedded_web/mod.rs:330
 msgid "Connection timed out. Check that the host is reachable."
 msgstr "Conexão expirou. Verifique se o anfitrião está acessível."
 
-#: rustconn/src/embedded_rdp/connection.rs:3441
+#: rustconn/src/embedded_rdp/connection.rs:3469
 msgid ""
 "Account restrictions refused this sign-in. Protected Users members cannot "
 "use NTLM: turn on Kerberos Authentication in the connection's RDP settings."
@@ -12362,11 +12390,11 @@ msgstr ""
 "Protected Users não podem utilizar NTLM: ative a Autenticação Kerberos nas "
 "definições de RDP da ligação."
 
-#: rustconn/src/embedded_rdp/connection.rs:3444
+#: rustconn/src/embedded_rdp/connection.rs:3472
 msgid "Authentication failed: account restrictions prevent this login."
 msgstr "Autenticação falhou: restrições da conta impedem este login."
 
-#: rustconn/src/embedded_rdp/connection.rs:3447
+#: rustconn/src/embedded_rdp/connection.rs:3475
 msgid ""
 "The password must be changed before the first sign-in. Change it or ask the "
 "server administrator to reset it, then connect again."
@@ -12375,12 +12403,12 @@ msgstr ""
 "Altere-a ou peça ao administrador do servidor para a repor e, depois, ligue-"
 "se novamente."
 
-#: rustconn/src/embedded_rdp/connection.rs:3450
+#: rustconn/src/embedded_rdp/connection.rs:3478
 msgid "The account is disabled. Ask the server administrator to enable it."
 msgstr ""
 "A conta está desativada. Peça ao administrador do servidor para a ativar."
 
-#: rustconn/src/embedded_rdp/connection.rs:3453
+#: rustconn/src/embedded_rdp/connection.rs:3481
 msgid ""
 "The account is locked out after too many failed sign-ins. Wait for the "
 "lockout to end or ask the server administrator to unlock it."
@@ -12389,7 +12417,7 @@ msgstr ""
 "falhadas. Aguarde pelo fim do bloqueio ou peça ao administrador do servidor "
 "para a desbloquear."
 
-#: rustconn/src/embedded_rdp/connection.rs:3456
+#: rustconn/src/embedded_rdp/connection.rs:3484
 msgid ""
 "The password has expired. Change it or ask the server administrator to reset "
 "it, then connect again."
@@ -12397,21 +12425,21 @@ msgstr ""
 "A palavra-passe expirou. Altere-a ou peça ao administrador do servidor para "
 "a repor e, depois, ligue-se novamente."
 
-#: rustconn/src/embedded_rdp/connection.rs:3458
+#: rustconn/src/embedded_rdp/connection.rs:3486
 msgid "Authentication failed: account has expired."
 msgstr "Autenticação falhou: a conta expirou."
 
-#: rustconn/src/embedded_rdp/connection.rs:3460
+#: rustconn/src/embedded_rdp/connection.rs:3488
 msgid "Authentication failed: account is disabled, locked out or expired."
 msgstr "Falha na autenticação: a conta está desativada, bloqueada ou expirada."
 
-#: rustconn/src/embedded_rdp/connection.rs:3463
+#: rustconn/src/embedded_rdp/connection.rs:3491
 msgid "Authentication failed: user is not allowed to log on to this computer."
 msgstr ""
 "Autenticação falhou: o utilizador não tem permissão para iniciar sessão "
 "neste computador."
 
-#: rustconn/src/embedded_rdp/connection.rs:3467
+#: rustconn/src/embedded_rdp/connection.rs:3495
 msgid ""
 "No Kerberos KDC was found for the {} realm. Enter a KDC Address in the "
 "connection's RDP settings or add the realm to /etc/krb5.conf."
@@ -12420,8 +12448,8 @@ msgstr ""
 "Endereço do KDC nas definições de RDP da ligação ou adicione o realm a /etc/"
 "krb5.conf."
 
-#: rustconn/src/embedded_rdp/connection.rs:3471
-#: rustconn/src/embedded_rdp/connection.rs:3511
+#: rustconn/src/embedded_rdp/connection.rs:3499
+#: rustconn/src/embedded_rdp/connection.rs:3539
 msgid ""
 "Kerberos needs the DNS domain. Enter it in the Domain field, for example "
 "EXAMPLE.COM."
@@ -12429,7 +12457,7 @@ msgstr ""
 "O Kerberos precisa do domínio DNS. Introduza-o no campo Domínio, por "
 "exemplo, EXAMPLE.COM."
 
-#: rustconn/src/embedded_rdp/connection.rs:3475
+#: rustconn/src/embedded_rdp/connection.rs:3503
 msgid ""
 "Could not reach the Kerberos KDC. Enter a domain controller's name or IP "
 "address as the KDC Address in the connection's RDP settings."
@@ -12438,7 +12466,7 @@ msgstr ""
 "de um controlador de domínio como Endereço do KDC nas definições de RDP da "
 "ligação."
 
-#: rustconn/src/embedded_rdp/connection.rs:3478
+#: rustconn/src/embedded_rdp/connection.rs:3506
 msgid ""
 "Kerberos sign-in failed: this computer's clock differs from the domain's by "
 "more than five minutes. Synchronize the clock and try again."
@@ -12446,7 +12474,7 @@ msgstr ""
 "Falha no início de sessão Kerberos: o relógio deste computador difere do do "
 "domínio em mais de cinco minutos. Sincronize o relógio e tente novamente."
 
-#: rustconn/src/embedded_rdp/connection.rs:3481
+#: rustconn/src/embedded_rdp/connection.rs:3509
 msgid ""
 "The domain does not know this server by the name in Host. Connect by the "
 "server's DNS name, as registered in the domain."
@@ -12454,12 +12482,12 @@ msgstr ""
 "O domínio não reconhece este servidor pelo nome indicado em Host. Ligue-se "
 "através do nome DNS do servidor, tal como registado no domínio."
 
-#: rustconn/src/embedded_rdp/connection.rs:3483
+#: rustconn/src/embedded_rdp/connection.rs:3511
 msgid "NLA authentication failed. Check username and password."
 msgstr ""
 "Autenticação NLA falhou. Verifique o nome de utilizador e a palavra-passe."
 
-#: rustconn/src/embedded_rdp/connection.rs:3505
+#: rustconn/src/embedded_rdp/connection.rs:3533
 msgid ""
 "Kerberos needs the server's DNS name. Connecting by IP address or through an "
 "SSH tunnel fails."
@@ -12467,7 +12495,7 @@ msgstr ""
 "O Kerberos precisa do nome DNS do servidor. A ligação por endereço IP ou "
 "através de um túnel SSH falha."
 
-#: rustconn/src/embedded_rdp/connection.rs:3508
+#: rustconn/src/embedded_rdp/connection.rs:3536
 msgid ""
 "Kerberos needs the DNS domain, for example EXAMPLE.COM, not the short domain "
 "name."
@@ -12475,11 +12503,11 @@ msgstr ""
 "O Kerberos precisa do domínio DNS, por exemplo EXAMPLE.COM, e não do nome "
 "abreviado do domínio."
 
-#: rustconn/src/embedded_rdp/connection.rs:3929
+#: rustconn/src/embedded_rdp/connection.rs:3957
 msgid "RDP session will open in an external window"
 msgstr "A sessão RDP será aberta numa janela externa"
 
-#: rustconn/src/embedded_rdp/connection.rs:3958
+#: rustconn/src/embedded_rdp/connection.rs:3986
 msgid "Failed to start FreeRDP: {}"
 msgstr "Não foi possível iniciar o FreeRDP: {}"
 
@@ -12579,13 +12607,13 @@ msgstr "CMD (Admin)"
 
 #: rustconn/src/embedded_rdp/mod.rs:704 rustconn/src/embedded_vnc/ui.rs:89
 #: rustconn/src/split_view/adapter.rs:204 rustconn/src/terminal/config.rs:652
-#: rustconn/src/terminal/session_lifecycle.rs:875
-#: rustconn/src/terminal/spawn.rs:196 rustconn/src/terminal/tab_menu.rs:1406
+#: rustconn/src/terminal/session_lifecycle.rs:837
+#: rustconn/src/terminal/spawn.rs:196 rustconn/src/terminal/tab_menu.rs:1471
 msgid "Reconnect"
 msgstr "Reconectar"
 
 #: rustconn/src/embedded_rdp/mod.rs:706 rustconn/src/embedded_vnc/ui.rs:91
-#: rustconn/src/terminal/session_lifecycle.rs:877
+#: rustconn/src/terminal/session_lifecycle.rs:839
 #: rustconn/src/terminal/spawn.rs:198
 msgid "Reconnect to this session"
 msgstr "Reconectar a esta sessão"
@@ -12648,7 +12676,7 @@ msgid "Connection may have been lost while the computer slept"
 msgstr "A ligação pode ter sido perdida enquanto o computador estava suspenso"
 
 #: rustconn/src/embedded_rdp/polling_handlers.rs:182
-#: rustconn/src/embedded_vnc/mod.rs:811
+#: rustconn/src/embedded_vnc/mod.rs:828
 msgid "Copy remote clipboard to local"
 msgstr "Copiar área de transferência remota para local"
 
@@ -12707,7 +12735,7 @@ msgstr "A iniciar RDP…"
 msgid "RDP session running in external window"
 msgstr "Sessão RDP a correr em janela externa"
 
-#: rustconn/src/embedded_rdp/ui.rs:178 rustconn/src/session/vnc.rs:354
+#: rustconn/src/embedded_rdp/ui.rs:178 rustconn/src/session/vnc.rs:359
 #: rustconn/src/sidebar/view.rs:903 rustconn/src/window/remote_script.rs:589
 #: rustconn/src/window/session_start.rs:32
 msgid "Connection failed"
@@ -12807,7 +12835,7 @@ msgstr "Mostrar no tamanho real e rolar em vez de dimensionar"
 msgid "Show session toolbar"
 msgstr "Mostrar a barra de ferramentas da sessão"
 
-#: rustconn/src/embedded_vnc/mod.rs:684
+#: rustconn/src/embedded_vnc/mod.rs:701
 msgid ""
 "VNC encryption not supported. Install TigerVNC and enable 'Accept "
 "Certificate'."
@@ -12815,17 +12843,17 @@ msgstr ""
 "Criptografia VNC não suportada. Instale o TigerVNC e ative «Aceitar "
 "certificado»."
 
-#: rustconn/src/embedded_vnc/mod.rs:774
+#: rustconn/src/embedded_vnc/mod.rs:791
 msgid "Using external viewer (unsupported encryption)"
 msgstr "Usando visualizador externo (criptografia não suportada)"
 
 #: rustconn/src/embedded_vnc/ui.rs:360 rustconn/src/embedded_web/mod.rs:477
 #: rustconn/src/embedded_web/mod.rs:723 rustconn/src/session/vnc.rs:102
-#: rustconn/src/session/vnc.rs:450
+#: rustconn/src/session/vnc.rs:455
 msgid "Disconnected"
 msgstr "Desligado"
 
-#: rustconn/src/embedded_vnc/ui.rs:363 rustconn/src/session/vnc.rs:339
+#: rustconn/src/embedded_vnc/ui.rs:363 rustconn/src/session/vnc.rs:344
 msgid "Session running in external window"
 msgstr "Sessão a correr em janela externa"
 
@@ -13124,7 +13152,22 @@ msgstr "Silêncio"
 msgid "Command finished"
 msgstr "Comando concluído"
 
-#: rustconn/src/monitor_mode.rs:59
+#: rustconn/src/monitor_mode.rs:93
+msgid "Server Setup"
+msgstr "Configuração do servidor"
+
+#: rustconn/src/monitor_mode.rs:95
+msgid ""
+"Command finished needs these lines in ~/.bashrc or ~/.zshrc on each server"
+msgstr ""
+"«Comando concluído» necessita destas linhas em ~/.bashrc ou ~/.zshrc em cada "
+"servidor"
+
+#: rustconn/src/monitor_mode.rs:101
+msgid "Copy the lines for ~/.bashrc or ~/.zshrc"
+msgstr "Copiar as linhas para ~/.bashrc ou ~/.zshrc"
+
+#: rustconn/src/monitor_mode.rs:134
 msgid "Command finished needs shell integration on the remote host"
 msgstr ""
 "«Comando concluído» necessita de integração da shell no anfitrião remoto"
@@ -13181,20 +13224,20 @@ msgstr "Não foi possível iniciar o script «{}»: {}"
 msgid "Auto-run script “{}” could not be loaded: {}"
 msgstr "Não foi possível carregar o script de execução automática «{}»: {}"
 
-#: rustconn/src/session/vnc.rs:581 rustconn/src/window/protocols.rs:1872
-#: rustconn/src/window/rdp_vnc.rs:1813
+#: rustconn/src/session/vnc.rs:586 rustconn/src/window/protocols.rs:2029
+#: rustconn/src/window/rdp_vnc.rs:1861
 msgid "No VNC viewer found. Install TigerVNC or Remmina."
 msgstr "Nenhum visualizador VNC encontrado. Instale o TigerVNC ou o Remmina."
 
-#: rustconn/src/session/vnc.rs:590
+#: rustconn/src/session/vnc.rs:595
 msgid "No VNC viewer found. {}"
 msgstr "Nenhum visualizador VNC encontrado. {}"
 
-#: rustconn/src/session/vnc.rs:593
+#: rustconn/src/session/vnc.rs:598
 msgid "No VNC viewer found. Install one with: {}"
 msgstr "Nenhum visualizador VNC encontrado. Instale um com: {}"
 
-#: rustconn/src/session/vnc.rs:604
+#: rustconn/src/session/vnc.rs:609
 msgid ""
 "Install tigervnc-viewer (tigervnc) package. Alternatives: gvncviewer, "
 "remmina, krdc"
@@ -13202,7 +13245,7 @@ msgstr ""
 "Instale o pacote tigervnc-viewer (tigervnc). Alternativas: gvncviewer, "
 "remmina, krdc"
 
-#: rustconn/src/session/vnc.rs:605
+#: rustconn/src/session/vnc.rs:610
 msgid "Install a VNC viewer (RealVNC or TigerVNC), or use macOS Screen Sharing"
 msgstr ""
 "Instale um visualizador VNC (RealVNC ou TigerVNC) ou use a Partilha de ecrã "
@@ -13521,7 +13564,7 @@ msgstr "Adicionar aos favoritos"
 msgid "Duplicate as Range…"
 msgstr "Duplicar como intervalo…"
 
-#: rustconn/src/sidebar_ui.rs:516 rustconn/src/terminal/tab_menu.rs:1540
+#: rustconn/src/sidebar_ui.rs:516 rustconn/src/terminal/tab_menu.rs:1605
 msgid "Duplicate via Wizard…"
 msgstr "Duplicar via Assistente…"
 
@@ -13531,7 +13574,7 @@ msgstr "Abrir nova sessão"
 
 #: rustconn/src/sidebar_ui.rs:586 rustconn/src/split_view/adapter.rs:213
 #: rustconn/src/split_view/adapter.rs:1510
-#: rustconn/src/terminal/tab_menu.rs:1501
+#: rustconn/src/terminal/tab_menu.rs:1566
 msgid "Move to New Window"
 msgstr "Mover para nova janela"
 
@@ -13543,17 +13586,17 @@ msgstr "Executar fragmento…"
 msgid "Session Log…"
 msgstr "Registo da sessão…"
 
-#: rustconn/src/sidebar_ui.rs:620 rustconn/src/terminal/tab_menu.rs:1555
+#: rustconn/src/sidebar_ui.rs:620 rustconn/src/terminal/tab_menu.rs:1620
 msgid "Open SFTP"
 msgstr "Abrir SFTP"
 
 #: rustconn/src/sidebar_ui.rs:622 rustconn/src/terminal/script_recorder.rs:210
-#: rustconn/src/terminal/tab_menu.rs:1622
+#: rustconn/src/terminal/tab_menu.rs:1687
 msgid "Edit Remote File…"
 msgstr "Editar ficheiro remoto…"
 
 #: rustconn/src/sidebar_ui.rs:637 rustconn/src/terminal/script_recorder.rs:197
-#: rustconn/src/terminal/tab_menu.rs:1604
+#: rustconn/src/terminal/tab_menu.rs:1669
 #: rustconn/src/terminal/tab_menu_hosted.rs:206
 msgid "Record Script…"
 msgstr "Gravar script…"
@@ -13582,7 +13625,7 @@ msgstr "Parar de acompanhar"
 msgid "Delete Permanently…"
 msgstr "Eliminar permanentemente…"
 
-#: rustconn/src/sidebar_ui.rs:743 rustconn/src/window/edit_actions.rs:503
+#: rustconn/src/sidebar_ui.rs:743 rustconn/src/window/edit_actions.rs:526
 msgid "Empty Trash"
 msgstr "Esvaziar reciclagem"
 
@@ -13788,92 +13831,92 @@ msgstr "Faça duplo clique numa ligação na barra lateral para começar"
 msgid "Don't show this page at startup"
 msgstr "Não mostrar esta página ao arrancar"
 
-#: rustconn/src/split_view/bridge.rs:2439
+#: rustconn/src/split_view/bridge.rs:2424
 msgid "Embedded SSH, RDP, VNC, SPICE"
 msgstr "SSH, RDP, VNC, SPICE integrados"
 
-#: rustconn/src/split_view/bridge.rs:2441
+#: rustconn/src/split_view/bridge.rs:2426
 msgid "Secure credential storage"
 msgstr "Armazenamento seguro de credenciais"
 
-#: rustconn/src/split_view/bridge.rs:2444
+#: rustconn/src/split_view/bridge.rs:2429
 msgid "Remote host monitoring"
 msgstr "Monitorização de hosts remotos"
 
-#: rustconn/src/split_view/bridge.rs:2446
+#: rustconn/src/split_view/bridge.rs:2431
 msgid "Cloud Sync across devices"
 msgstr "Sincronização na nuvem entre dispositivos"
 
-#: rustconn/src/split_view/bridge.rs:2447
+#: rustconn/src/split_view/bridge.rs:2432
 msgid "Expect automation & tasks"
 msgstr "Automatização Expect e tarefas"
 
-#: rustconn/src/split_view/bridge.rs:2448
+#: rustconn/src/split_view/bridge.rs:2433
 msgid "Groups, tags, and templates"
 msgstr "Grupos, etiquetas e modelos"
 
-#: rustconn/src/split_view/bridge.rs:2449
+#: rustconn/src/split_view/bridge.rs:2434
 msgid "Zero Trust tunnels"
 msgstr "Túneis Zero Trust"
 
-#: rustconn/src/split_view/bridge.rs:2450
+#: rustconn/src/split_view/bridge.rs:2435
 msgid "Command snippets & clusters"
 msgstr "Fragmentos de comandos e clusters"
 
-#: rustconn/src/split_view/bridge.rs:2453
+#: rustconn/src/split_view/bridge.rs:2438
 msgid "Drag & drop files to sessions"
 msgstr "Arrastar e largar ficheiros para sessões"
 
-#: rustconn/src/split_view/bridge.rs:2487
+#: rustconn/src/split_view/bridge.rs:2472
 msgid "New connection"
 msgstr "Nova conexão"
 
-#: rustconn/src/split_view/bridge.rs:2494
+#: rustconn/src/split_view/bridge.rs:2479
 msgid "Disable shortcuts"
 msgstr "Desativar atalhos"
 
-#: rustconn/src/split_view/bridge.rs:2495
+#: rustconn/src/split_view/bridge.rs:2480
 msgid "Import connections"
 msgstr "Importar ligações"
 
-#: rustconn/src/split_view/bridge.rs:2541
+#: rustconn/src/split_view/bridge.rs:2526
 msgid "Quick Access"
 msgstr "Acesso rápido"
 
-#: rustconn/src/split_view/bridge.rs:2545
+#: rustconn/src/split_view/bridge.rs:2530
 msgid "Fuzzy search & command palette"
 msgstr "Pesquisa difusa e paleta de comandos"
 
-#: rustconn/src/split_view/bridge.rs:2546
+#: rustconn/src/split_view/bridge.rs:2531
 msgid "Pin favorites to sidebar"
 msgstr "Fixar favoritos na barra lateral"
 
-#: rustconn/src/split_view/bridge.rs:2547
+#: rustconn/src/split_view/bridge.rs:2532
 msgid "Split view for terminals"
 msgstr "Vista dividida para terminais"
 
-#: rustconn/src/split_view/bridge.rs:2550
+#: rustconn/src/split_view/bridge.rs:2535
 msgid "Tab Overview grid"
 msgstr "Grelha de visão geral dos separadores"
 
-#: rustconn/src/split_view/bridge.rs:2570
+#: rustconn/src/split_view/bridge.rs:2555
 msgid "Import Formats"
 msgstr "Formatos de importação"
 
-#: rustconn/src/split_view/bridge.rs:2810
+#: rustconn/src/split_view/bridge.rs:2795
 msgid "All tabs are already displayed in this split view"
 msgstr "Todos os separadores já estão apresentados nesta vista dividida"
 
-#: rustconn/src/split_view/bridge.rs:2857
+#: rustconn/src/split_view/bridge.rs:2842
 msgid "Select a tab to display"
 msgstr "Selecione um separador para apresentar"
 
-#: rustconn/src/split_view/bridge.rs:2866
-#: rustconn/src/split_view/bridge.rs:2869
+#: rustconn/src/split_view/bridge.rs:2851
+#: rustconn/src/split_view/bridge.rs:2854
 msgid "Search tabs"
 msgstr "Pesquisar separadores"
 
-#: rustconn/src/split_view/bridge.rs:2878
+#: rustconn/src/split_view/bridge.rs:2863
 msgid "No matching tabs"
 msgstr "Nenhum separador correspondente"
 
@@ -13881,12 +13924,12 @@ msgstr "Nenhum separador correspondente"
 msgid "Save Selection as Snippet…"
 msgstr "Guardar seleção como fragmento…"
 
-#: rustconn/src/terminal/failure_tab.rs:96
-#: rustconn/src/terminal/failure_tab.rs:142
+#: rustconn/src/terminal/failure_tab.rs:99
+#: rustconn/src/terminal/failure_tab.rs:145
 msgid "Connection to ‘{}’ failed"
 msgstr "Conexão com ‘{}’ falhou"
 
-#: rustconn/src/terminal/failure_tab.rs:165
+#: rustconn/src/terminal/failure_tab.rs:168
 #: rustconn/src/window/network_tools/remote_edit.rs:253
 msgid "Retry"
 msgstr "Tentar novamente"
@@ -13900,7 +13943,7 @@ msgstr ""
 msgid "Open link?"
 msgstr "Abrir ligação?"
 
-#: rustconn/src/terminal/mod.rs:740 rustconn/src/terminal/tab_lifecycle.rs:35
+#: rustconn/src/terminal/mod.rs:749 rustconn/src/terminal/tab_lifecycle.rs:35
 msgid "Welcome"
 msgstr "Bem-vindo"
 
@@ -13965,24 +14008,24 @@ msgstr ""
 "A área de transferência contém mais de uma linha. Cada linha é executada "
 "assim que é colada — verifique antes de continuar."
 
-#: rustconn/src/terminal/session_lifecycle.rs:378
+#: rustconn/src/terminal/session_lifecycle.rs:305
 msgid "Press Enter again to log in"
 msgstr "Prima Enter novamente para iniciar sessão"
 
-#: rustconn/src/terminal/session_lifecycle.rs:380
+#: rustconn/src/terminal/session_lifecycle.rs:307
 msgid "Press Enter again to reconnect"
 msgstr "Prima Enter novamente para voltar a ligar"
 
-#: rustconn/src/terminal/session_lifecycle.rs:392
-#: rustconn/src/terminal/session_lifecycle.rs:863
+#: rustconn/src/terminal/session_lifecycle.rs:319
+#: rustconn/src/terminal/session_lifecycle.rs:825
 msgid "Press R to reconnect, Q or Ctrl+D to close"
 msgstr "Prima R para voltar a ligar, Q ou Ctrl+D para fechar"
 
-#: rustconn/src/terminal/session_lifecycle.rs:600
+#: rustconn/src/terminal/session_lifecycle.rs:531
 msgid "Reconnected at {}"
 msgstr "Reconectado às {}"
 
-#: rustconn/src/terminal/session_lifecycle.rs:847
+#: rustconn/src/terminal/session_lifecycle.rs:809
 msgid ""
 "Press R to reconnect, Q or Ctrl+D to close, or Enter twice for the suggested "
 "action"
@@ -13990,25 +14033,25 @@ msgstr ""
 "Prima R para voltar a ligar, Q ou Ctrl+D para fechar, ou Enter duas vezes "
 "para a ação sugerida"
 
-#: rustconn/src/terminal/session_lifecycle.rs:869
-#: rustconn/src/terminal/session_lifecycle.rs:1036
+#: rustconn/src/terminal/session_lifecycle.rs:831
+#: rustconn/src/terminal/session_lifecycle.rs:988
 msgid "Auto-reconnecting…"
 msgstr "Reconectando automaticamente…"
 
-#: rustconn/src/terminal/session_lifecycle.rs:1076
-#: rustconn/src/terminal/session_lifecycle.rs:1086
+#: rustconn/src/terminal/session_lifecycle.rs:1028
+#: rustconn/src/terminal/session_lifecycle.rs:1038
 msgid "Auto-reconnecting (attempt {}/{})"
 msgstr "A reconectar automaticamente (tentativa {}/{})"
 
-#: rustconn/src/terminal/session_lifecycle.rs:1254
+#: rustconn/src/terminal/session_lifecycle.rs:1206
 msgid "Sign-in expired"
 msgstr "O login expirou"
 
-#: rustconn/src/terminal/session_lifecycle.rs:1263
+#: rustconn/src/terminal/session_lifecycle.rs:1215
 msgid "Log In to {}"
 msgstr "Entrar em {}"
 
-#: rustconn/src/terminal/session_lifecycle.rs:1267
+#: rustconn/src/terminal/session_lifecycle.rs:1219
 msgid "Run “{}” to sign in again in the browser"
 msgstr "Executar “{}” para entrar novamente no navegador"
 
@@ -14077,7 +14120,7 @@ msgstr ""
 
 #. Translators: starts the tab tooltip line listing the sessions shown in a
 #. split view, e.g. "Panes: server_A, server_B". Keep it on one line.
-#: rustconn/src/terminal/split_title.rs:177
+#: rustconn/src/terminal/split_title.rs:272
 msgid "Panes:"
 msgstr "Painéis:"
 
@@ -14085,48 +14128,56 @@ msgstr "Painéis:"
 msgid "This session is shared read-only"
 msgstr "Esta sessão está partilhada só para leitura"
 
-#: rustconn/src/terminal/tab_menu.rs:147
+#: rustconn/src/terminal/tab_menu.rs:180
 msgid "Close Tab…"
 msgstr "Fechar aba…"
 
-#: rustconn/src/terminal/tab_menu.rs:391
+#: rustconn/src/terminal/tab_menu.rs:424
 msgid "Set Tab Group"
 msgstr "Definir grupo da aba"
 
-#: rustconn/src/terminal/tab_menu.rs:399
+#: rustconn/src/terminal/tab_menu.rs:432
 msgid "New group name…"
 msgstr "Nome do novo grupo…"
 
-#: rustconn/src/terminal/tab_menu.rs:404
+#: rustconn/src/terminal/tab_menu.rs:437
 msgid "Enter a group name for this tab"
 msgstr "Insira um nome de grupo para esta aba"
 
-#: rustconn/src/terminal/tab_menu.rs:409
+#: rustconn/src/terminal/tab_menu.rs:442
 msgid "Existing groups:"
 msgstr "Grupos existentes:"
 
-#: rustconn/src/terminal/tab_menu.rs:437
+#: rustconn/src/terminal/tab_menu.rs:470
 msgid "or enter a new name:"
 msgstr "ou introduza um novo nome:"
 
-#: rustconn/src/terminal/tab_menu.rs:453 rustconn/src/terminal/tab_menu.rs:1127
+#: rustconn/src/terminal/tab_menu.rs:486 rustconn/src/terminal/tab_menu.rs:1174
 #: rustconn/src/window/batch_edit.rs:63
 msgid "Apply"
 msgstr "Aplicar"
 
-#: rustconn/src/terminal/tab_menu.rs:732
+#: rustconn/src/terminal/tab_menu.rs:765
 msgid "Close all tabs in group “{}”?"
 msgstr "Fechar todos os separadores do grupo “{}”?"
 
-#: rustconn/src/terminal/tab_menu.rs:740 rustconn/src/terminal/tab_menu.rs:1441
+#: rustconn/src/terminal/tab_menu.rs:773 rustconn/src/terminal/tab_menu.rs:1506
 msgid "Close All in Group"
 msgstr "Fechar tudo no grupo"
 
-#: rustconn/src/terminal/tab_menu.rs:1108
+#: rustconn/src/terminal/tab_menu.rs:1078
+msgid "Command finished needs a few lines on the server"
+msgstr "«Comando concluído» necessita de algumas linhas no servidor"
+
+#: rustconn/src/terminal/tab_menu.rs:1079
+msgid "Copy Lines"
+msgstr "Copiar linhas"
+
+#: rustconn/src/terminal/tab_menu.rs:1155
 msgid "Rename Tab"
 msgstr "Renomear aba"
 
-#: rustconn/src/terminal/tab_menu.rs:1110
+#: rustconn/src/terminal/tab_menu.rs:1157
 msgid ""
 "The label names this tab only. Leave it empty to go back to the tab's own "
 "name."
@@ -14134,103 +14185,103 @@ msgstr ""
 "O rótulo nomeia apenas esta aba. Deixe-o vazio para voltar ao nome próprio "
 "da aba."
 
-#: rustconn/src/terminal/tab_menu.rs:1116
-#: rustconn/src/terminal/tab_menu.rs:1123
+#: rustconn/src/terminal/tab_menu.rs:1163
+#: rustconn/src/terminal/tab_menu.rs:1170
 msgid "Tab name"
 msgstr "Nome da aba"
 
-#: rustconn/src/terminal/tab_menu.rs:1241
+#: rustconn/src/terminal/tab_menu.rs:1306
 msgid "Save Output"
 msgstr "Guardar saída"
 
-#: rustconn/src/terminal/tab_menu.rs:1247
+#: rustconn/src/terminal/tab_menu.rs:1312
 msgid "Text files"
 msgstr "Ficheiros de texto"
 
-#: rustconn/src/terminal/tab_menu.rs:1273
+#: rustconn/src/terminal/tab_menu.rs:1338
 msgid "Output saved"
 msgstr "Saída guardada"
 
-#: rustconn/src/terminal/tab_menu.rs:1283
+#: rustconn/src/terminal/tab_menu.rs:1348
 msgid "Could not save output"
 msgstr "Não foi possível guardar a saída"
 
-#: rustconn/src/terminal/tab_menu.rs:1334
+#: rustconn/src/terminal/tab_menu.rs:1399
 msgid "Move to New Window on {}"
 msgstr "Mover para nova janela em {}"
 
-#: rustconn/src/terminal/tab_menu.rs:1354
+#: rustconn/src/terminal/tab_menu.rs:1419
 msgid "Monitor {} ({})"
 msgstr "Monitor {} ({})"
 
-#: rustconn/src/terminal/tab_menu.rs:1355
+#: rustconn/src/terminal/tab_menu.rs:1420
 msgid "Monitor {}"
 msgstr "Monitor {}"
 
-#: rustconn/src/terminal/tab_menu.rs:1413
+#: rustconn/src/terminal/tab_menu.rs:1478
 msgid "Unpin Tab"
 msgstr "Soltar separador"
 
-#: rustconn/src/terminal/tab_menu.rs:1415
+#: rustconn/src/terminal/tab_menu.rs:1480
 msgid "Pin Tab"
 msgstr "Fixar separador"
 
-#: rustconn/src/terminal/tab_menu.rs:1427
+#: rustconn/src/terminal/tab_menu.rs:1492
 #: rustconn/src/terminal/tab_menu_hosted.rs:162
 msgid "Rename Tab…"
 msgstr "Renomear aba…"
 
-#: rustconn/src/terminal/tab_menu.rs:1437
+#: rustconn/src/terminal/tab_menu.rs:1502
 msgid "Set Group…"
 msgstr "Definir grupo…"
 
-#: rustconn/src/terminal/tab_menu.rs:1439
+#: rustconn/src/terminal/tab_menu.rs:1504
 msgid "Remove from Group"
 msgstr "Remover do grupo"
 
-#: rustconn/src/terminal/tab_menu.rs:1451
+#: rustconn/src/terminal/tab_menu.rs:1516
 msgid "Remove from Tab Broadcast"
 msgstr "Remover da difusão"
 
-#: rustconn/src/terminal/tab_menu.rs:1453
+#: rustconn/src/terminal/tab_menu.rs:1518
 msgid "Add to Tab Broadcast"
 msgstr "Adicionar à difusão"
 
-#: rustconn/src/terminal/tab_menu.rs:1488
+#: rustconn/src/terminal/tab_menu.rs:1553
 msgid "Split with Other Tabs…"
 msgstr "Dividir com outros separadores…"
 
-#: rustconn/src/terminal/tab_menu.rs:1532
+#: rustconn/src/terminal/tab_menu.rs:1597
 #: rustconn/src/terminal/tab_menu_hosted.rs:172
 msgid "Duplicate Tab"
 msgstr "Duplicar separador"
 
-#: rustconn/src/terminal/tab_menu.rs:1546
+#: rustconn/src/terminal/tab_menu.rs:1611
 msgid "Edit Connection…"
 msgstr "Editar ligação…"
 
-#: rustconn/src/terminal/tab_menu.rs:1578
+#: rustconn/src/terminal/tab_menu.rs:1643
 #: rustconn/src/terminal/tab_menu_hosted.rs:191
 msgid "Save Output…"
 msgstr "Guardar saída…"
 
-#: rustconn/src/terminal/tab_menu.rs:1636
+#: rustconn/src/terminal/tab_menu.rs:1701
 msgid "Close Others"
 msgstr "Fechar outros"
 
-#: rustconn/src/terminal/tab_menu.rs:1641
+#: rustconn/src/terminal/tab_menu.rs:1706
 msgid "Close to the Left"
 msgstr "Fechar à esquerda"
 
-#: rustconn/src/terminal/tab_menu.rs:1642
+#: rustconn/src/terminal/tab_menu.rs:1707
 msgid "Close to the Right"
 msgstr "Fechar à direita"
 
-#: rustconn/src/terminal/tab_menu.rs:1646
+#: rustconn/src/terminal/tab_menu.rs:1711
 msgid "Close All Ungrouped"
 msgstr "Fechar todos sem grupo"
 
-#: rustconn/src/terminal/tab_menu.rs:1650
+#: rustconn/src/terminal/tab_menu.rs:1715
 msgid "Close All Tabs"
 msgstr "Fechar todos os separadores"
 
@@ -14238,8 +14289,8 @@ msgstr "Fechar todos os separadores"
 msgid "Info"
 msgstr "Informação"
 
-#: rustconn/src/toast.rs:336 rustconn/src/toast.rs:356
-#: rustconn/src/window/batch_edit.rs:258 rustconn/src/window/key_setup.rs:880
+#: rustconn/src/toast.rs:365 rustconn/src/toast.rs:385
+#: rustconn/src/window/batch_edit.rs:258 rustconn/src/window/key_setup.rs:885
 msgid "Undo"
 msgstr "Desfazer"
 
@@ -14260,7 +14311,7 @@ msgid "Show Window"
 msgstr "Mostrar janela"
 
 #: rustconn/src/tray.rs:274 rustconn/src/tray.rs:647
-#: rustconn/src/window/sorting.rs:184
+#: rustconn/src/window/sorting.rs:188
 msgid "Favorites"
 msgstr "Favoritos"
 
@@ -14281,7 +14332,7 @@ msgstr "{} sessão(ões) ativa(s)"
 msgid "An internal error interrupted the operation"
 msgstr "Um erro interno interrompeu a operação"
 
-#: rustconn/src/vault_ops.rs:50 rustconn/src/window/settings_glue.rs:439
+#: rustconn/src/vault_ops.rs:50 rustconn/src/window/settings_glue.rs:444
 msgid "Passphrase Does Not Open the Portable File"
 msgstr "A frase-passe não abre o ficheiro portátil"
 
@@ -14507,7 +14558,7 @@ msgstr ""
 msgid "Jump Host Unavailable"
 msgstr "Anfitrião de salto indisponível"
 
-#: rustconn/src/window/clusters.rs:435 rustconn/src/window/rdp_vnc.rs:876
+#: rustconn/src/window/clusters.rs:435 rustconn/src/window/rdp_vnc.rs:896
 #: rustconn/src/window/session_start.rs:1264
 #: rustconn/src/window/session_start.rs:1330
 msgid "Connect Anyway"
@@ -14839,32 +14890,32 @@ msgstr ""
 "Esta sessão é mostrada numa vista dividida. Volte a colocá-la no seu próprio "
 "separador primeiro."
 
-#: rustconn/src/window/detach_actions.rs:281
-#: rustconn/src/window/detach_actions.rs:292
-#: rustconn/src/window/detach_actions.rs:299
-#: rustconn/src/window/detach_actions.rs:623
+#: rustconn/src/window/detach_actions.rs:338
+#: rustconn/src/window/detach_actions.rs:349
+#: rustconn/src/window/detach_actions.rs:356
+#: rustconn/src/window/detach_actions.rs:690
 msgid "Could not move the session to its own window."
 msgstr "Não foi possível mover a sessão para a sua própria janela."
 
-#: rustconn/src/window/detach_actions.rs:360
+#: rustconn/src/window/detach_actions.rs:422
 msgid "Could not move the session back to the main window."
 msgstr "Não foi possível mover a sessão de volta para a janela principal."
 
-#: rustconn/src/window/detach_actions.rs:1056
-#: rustconn/src/window/detach_actions.rs:1080
+#: rustconn/src/window/detach_actions.rs:1126
+#: rustconn/src/window/detach_actions.rs:1150
 #: rustconn/src/window/group_broadcast.rs:464
 msgid "Tab Broadcast disabled — keystrokes go to the focused tab only"
 msgstr "Difusão em grupo desativada — as teclas vão apenas para a aba em foco"
 
-#: rustconn/src/window/detach_actions.rs:1105
+#: rustconn/src/window/detach_actions.rs:1175
 msgid "Tab Broadcast needs two or more terminal tabs"
 msgstr "A difusão em grupo requer dois ou mais separadores de terminal"
 
-#: rustconn/src/window/edit_actions.rs:396
+#: rustconn/src/window/edit_actions.rs:419
 msgid "Item Not Restored"
 msgstr "Item não restaurado"
 
-#: rustconn/src/window/edit_actions.rs:398
+#: rustconn/src/window/edit_actions.rs:421
 msgid ""
 "The item could not be restored: {}. It may have been restored already, or "
 "removed when the Trash was emptied."
@@ -14872,37 +14923,37 @@ msgstr ""
 "Não foi possível restaurar o item: {}. Pode já ter sido restaurado, ou "
 "removido quando a reciclagem foi esvaziada."
 
-#: rustconn/src/window/edit_actions.rs:417
+#: rustconn/src/window/edit_actions.rs:440
 msgid "Item restored"
 msgstr "Item restaurado"
 
-#: rustconn/src/window/edit_actions.rs:465
+#: rustconn/src/window/edit_actions.rs:488
 msgid "Restored {} item(s)"
 msgstr "{} item(ns) restaurado(s)"
 
-#: rustconn/src/window/edit_actions.rs:471
+#: rustconn/src/window/edit_actions.rs:494
 msgid "Restored {} of {} item(s)"
 msgstr "{} de {} item(ns) restaurado(s)"
 
-#: rustconn/src/window/edit_actions.rs:499
+#: rustconn/src/window/edit_actions.rs:522
 msgid "Empty trash?"
 msgstr "Esvaziar a reciclagem?"
 
-#: rustconn/src/window/edit_actions.rs:501
+#: rustconn/src/window/edit_actions.rs:524
 msgid "Deleted items will be removed permanently. This cannot be undone."
 msgstr ""
 "Os itens eliminados serão removidos permanentemente. Esta ação não pode ser "
 "anulada."
 
-#: rustconn/src/window/edit_actions.rs:525
+#: rustconn/src/window/edit_actions.rs:548
 msgid "Trash emptied"
 msgstr "Reciclagem esvaziada"
 
-#: rustconn/src/window/edit_actions.rs:533
+#: rustconn/src/window/edit_actions.rs:556
 msgid "Failed to empty trash: {}"
 msgstr "Não foi possível esvaziar a reciclagem: {}"
 
-#: rustconn/src/window/edit_actions.rs:576
+#: rustconn/src/window/edit_actions.rs:599
 msgid ""
 "“{}” will be removed together with its saved password, if any. This cannot "
 "be undone."
@@ -14910,7 +14961,7 @@ msgstr ""
 "«{}» será removido juntamente com a palavra-passe guardada, se existir. Esta "
 "ação não pode ser anulada."
 
-#: rustconn/src/window/edit_actions.rs:580
+#: rustconn/src/window/edit_actions.rs:603
 msgid ""
 "The group “{}” will be removed together with its saved password, if any. Its "
 "connections stay in the trash. This cannot be undone."
@@ -14919,98 +14970,97 @@ msgstr ""
 "existir. As suas ligações ficam na reciclagem. Esta ação não pode ser "
 "anulada."
 
-#: rustconn/src/window/edit_actions.rs:589
+#: rustconn/src/window/edit_actions.rs:612
 msgid "Delete permanently?"
 msgstr "Eliminar permanentemente?"
 
-#: rustconn/src/window/edit_actions.rs:611
+#: rustconn/src/window/edit_actions.rs:634
 msgid "Deleted permanently"
 msgstr "Eliminado permanentemente"
 
-#: rustconn/src/window/edit_actions.rs:621
+#: rustconn/src/window/edit_actions.rs:644
 msgid "Failed to delete permanently: {}"
 msgstr "Não foi possível eliminar permanentemente: {}"
 
-#: rustconn/src/window/edit_actions.rs:720
+#: rustconn/src/window/edit_actions.rs:743
 msgid "No Wake-on-LAN configured. Edit the connection to set a MAC address."
 msgstr ""
 "Wake-on-LAN não configurado. Edite a ligação para definir um endereço MAC."
 
-#: rustconn/src/window/edit_actions.rs:748
+#: rustconn/src/window/edit_actions.rs:771
 msgid "Wake-on-LAN sent to {} — waiting for host to come online…"
 msgstr "Wake-on-LAN enviado para {} — a aguardar que o host fique online…"
 
-#: rustconn/src/window/edit_actions.rs:789
+#: rustconn/src/window/edit_actions.rs:812
 msgid "{} is online — connecting…"
 msgstr "{} está online — a ligar…"
 
-#: rustconn/src/window/edit_actions.rs:804
+#: rustconn/src/window/edit_actions.rs:827
 msgid "{} did not come online after WoL"
 msgstr "{} não ficou online após WoL"
 
-#: rustconn/src/window/edit_actions.rs:816
+#: rustconn/src/window/edit_actions.rs:839
 msgid "Failed to send Wake-on-LAN packet. Check network permissions."
 msgstr "Impossível enviar pacote Wake-on-LAN. Verifique as permissões de rede."
 
-#: rustconn/src/window/edit_actions.rs:851
+#: rustconn/src/window/edit_actions.rs:874
 msgid "Checking if {} is online…"
 msgstr "A verificar se {} está online…"
 
-#: rustconn/src/window/edit_actions.rs:882
+#: rustconn/src/window/edit_actions.rs:905
 msgid "{} is online"
 msgstr "{} está online"
 
-#: rustconn/src/window/edit_actions.rs:897
+#: rustconn/src/window/edit_actions.rs:920
 msgid "{} did not come online within timeout"
 msgstr "{} não ficou online dentro do tempo limite"
 
-#: rustconn/src/window/edit_actions.rs:904
+#: rustconn/src/window/edit_actions.rs:927
 msgid "Host check failed: {}"
 msgstr "Verificação do host falhou: {}"
 
-#: rustconn/src/window/edit_actions.rs:1036
+#: rustconn/src/window/edit_actions.rs:1125
 msgid "This connection type cannot host a SOCKS tunnel"
 msgstr "Este tipo de ligação não suporta um túnel SOCKS"
 
-#: rustconn/src/window/edit_actions.rs:1057
+#: rustconn/src/window/edit_actions.rs:1150
 msgid "application is busy"
 msgstr "a aplicação está ocupada"
 
-#: rustconn/src/window/edit_actions.rs:1060
+#: rustconn/src/window/edit_actions.rs:1153
 msgid "the SSH connection it tunnels through is gone"
 msgstr "a ligação SSH através da qual faz o túnel deixou de existir"
 
-#: rustconn/src/window/edit_actions.rs:1191
+#: rustconn/src/window/edit_actions.rs:1286
 msgid ""
 "The SOCKS proxy password variable ‘{}’ is not secret, so it was not used. "
-"Mark it as secret in Global Variables."
-msgstr ""
-"A variável de palavra-passe do proxy SOCKS ‘{}’ não é secreta, por isso não "
-"foi usada. Marque-a como secreta em Variáveis globais."
+"Mark it as secret where it is defined: in Global Variables or in the "
+"connection’s Local Variables."
+msgstr "A variável de palavra-passe do proxy SOCKS ‘{}’ não é secreta, por isso não foi usada. Marque-a como secreta onde está definida: em Variáveis globais ou nas Variáveis locais da ligação."
 
-#: rustconn/src/window/edit_actions.rs:1197
+#: rustconn/src/window/edit_actions.rs:1292
 msgid "The SOCKS proxy password variable ‘{}’ has no value"
 msgstr "A variável de palavra-passe do proxy SOCKS ‘{}’ não tem valor"
 
-#: rustconn/src/window/edit_actions.rs:1204
+#: rustconn/src/window/edit_actions.rs:1299
 msgid "Could not start the SOCKS relay: {}"
 msgstr "Não foi possível iniciar o retransmissor SOCKS: {}"
 
-#: rustconn/src/window/edit_actions.rs:1473
-#: rustconn/src/window/edit_actions.rs:1647
-#: rustconn/src/window/edit_actions.rs:1915
-#: rustconn/src/window/edit_actions.rs:2046
-#: rustconn/src/window/protocols.rs:1739 rustconn/src/window/protocols.rs:1811
-#: rustconn/src/window/protocols.rs:2176 rustconn/src/window/protocols.rs:2845
+#: rustconn/src/window/edit_actions.rs:1568
+#: rustconn/src/window/edit_actions.rs:1742
+#: rustconn/src/window/edit_actions.rs:2010
+#: rustconn/src/window/edit_actions.rs:2141
+#: rustconn/src/window/protocols.rs:1911 rustconn/src/window/protocols.rs:1969
+#: rustconn/src/window/protocols.rs:2341 rustconn/src/window/protocols.rs:3026
 msgid "Could not open the SSH tunnel: {}"
 msgstr "Não foi possível abrir o túnel SSH: {}"
 
-#: rustconn/src/window/edit_actions.rs:1486
-#: rustconn/src/window/edit_actions.rs:1626
+#: rustconn/src/window/edit_actions.rs:1581
+#: rustconn/src/window/edit_actions.rs:1721
 msgid "Starting the tunnel…"
 msgstr "A iniciar o túnel…"
 
-#: rustconn/src/window/edit_actions.rs:1574
+#: rustconn/src/window/edit_actions.rs:1669
 msgid ""
 "The tunnelled browser command ‘{}’ can't use a proxy; opening the embedded "
 "browser instead. Set a Chromium-based browser or Firefox in Settings to use "
@@ -15020,7 +15070,7 @@ msgstr ""
 "navegador integrado em alternativa. Defina nas Definições um navegador "
 "baseado em Chromium ou o Firefox para usar um navegador externo."
 
-#: rustconn/src/window/edit_actions.rs:1578
+#: rustconn/src/window/edit_actions.rs:1673
 msgid ""
 "The tunnelled browser command ‘{}’ is not a Chromium-based browser. Only "
 "Chromium-family browsers can be proxied through the tunnel; set a chromium/"
@@ -15030,7 +15080,7 @@ msgstr ""
 "Chromium. Só navegadores da família Chromium podem passar pelo túnel; defina "
 "um comando chromium/chrome/brave/vivaldi/edge nas Definições."
 
-#: rustconn/src/window/edit_actions.rs:1584
+#: rustconn/src/window/edit_actions.rs:1679
 msgid ""
 "The tunnelled browser command ‘{}’ was not found on PATH; opening the "
 "embedded browser instead. Check the command in Settings, or clear it to auto-"
@@ -15040,7 +15090,7 @@ msgstr ""
 "navegador incorporado. Verifique o comando nas Definições ou limpe-o para "
 "detetar um navegador automaticamente."
 
-#: rustconn/src/window/edit_actions.rs:1588
+#: rustconn/src/window/edit_actions.rs:1683
 msgid ""
 "The tunnelled browser command ‘{}’ was not found on PATH. Check the command "
 "in Settings, or clear it to auto-detect a browser."
@@ -15049,7 +15099,7 @@ msgstr ""
 "o comando nas Definições ou limpe-o para detetar um navegador "
 "automaticamente."
 
-#: rustconn/src/window/edit_actions.rs:1594
+#: rustconn/src/window/edit_actions.rs:1689
 msgid ""
 "No Chromium-based browser found; opening the embedded browser instead. "
 "Install a Chromium-based browser to tunnel an external one."
@@ -15058,7 +15108,7 @@ msgstr ""
 "incorporado. Instale um navegador baseado em Chromium para encaminhar um "
 "externo pelo túnel."
 
-#: rustconn/src/window/edit_actions.rs:1597
+#: rustconn/src/window/edit_actions.rs:1692
 msgid ""
 "No Chromium-based browser found. Install a Chromium-based browser, or use a "
 "build with the embedded browser, to open a tunnelled browser."
@@ -15067,26 +15117,26 @@ msgstr ""
 "baseado em Chromium, ou use uma compilação com o navegador incorporado, para "
 "abrir um navegador por túnel."
 
-#: rustconn/src/window/edit_actions.rs:1717
-#: rustconn/src/window/edit_actions.rs:1740
-#: rustconn/src/window/edit_actions.rs:1793
+#: rustconn/src/window/edit_actions.rs:1812
+#: rustconn/src/window/edit_actions.rs:1835
+#: rustconn/src/window/edit_actions.rs:1888
 msgid "Failed to open browser: {}"
 msgstr "Não foi possível abrir o navegador: {}"
 
-#: rustconn/src/window/edit_actions.rs:1735
+#: rustconn/src/window/edit_actions.rs:1830
 msgid "Opened a tunnelled browser"
 msgstr "Navegador em túnel aberto"
 
-#: rustconn/src/window/edit_actions.rs:1770
+#: rustconn/src/window/edit_actions.rs:1865
 msgid "{} (tunnel)"
 msgstr "{} (túnel)"
 
-#: rustconn/src/window/edit_actions.rs:1784
-#: rustconn/src/window/edit_actions.rs:1961
+#: rustconn/src/window/edit_actions.rs:1879
+#: rustconn/src/window/edit_actions.rs:2056
 msgid "Could not open the page: {}"
 msgstr "Não foi possível abrir a página: {}"
 
-#: rustconn/src/window/edit_actions.rs:2070
+#: rustconn/src/window/edit_actions.rs:2165
 msgid ""
 "This browser can't use a proxy, so the page was not opened. Use a Chromium-"
 "based browser, Firefox or the embedded browser."
@@ -15094,12 +15144,12 @@ msgstr ""
 "Este navegador não pode usar um proxy, por isso a página não foi aberta. Use "
 "um navegador baseado em Chromium, o Firefox ou o navegador integrado."
 
-#: rustconn/src/window/edit_actions.rs:2136
-#: rustconn/src/window/edit_actions.rs:2200
+#: rustconn/src/window/edit_actions.rs:2231
+#: rustconn/src/window/edit_actions.rs:2295
 msgid "Opened in browser"
 msgstr "Aberto no navegador"
 
-#: rustconn/src/window/edit_actions.rs:2164
+#: rustconn/src/window/edit_actions.rs:2259
 msgid ""
 "No browser that can use a proxy was found, so the page was not opened. "
 "Install Chromium or Firefox, or use the embedded browser."
@@ -15108,7 +15158,7 @@ msgstr ""
 "página não foi aberta. Instale o Chromium ou o Firefox, ou use o navegador "
 "integrado."
 
-#: rustconn/src/window/edit_actions.rs:2283
+#: rustconn/src/window/edit_actions.rs:2378
 msgid ""
 "No app is available to open SFTP. Install FileZilla or Cyberduck, or turn on "
 "\"SFTP via mc\" in Settings."
@@ -15116,29 +15166,29 @@ msgstr ""
 "Nenhuma aplicação disponível para abrir SFTP. Instale o FileZilla ou o "
 "Cyberduck, ou ative \"SFTP via mc\" nas Configurações."
 
-#: rustconn/src/window/edit_actions.rs:2371
+#: rustconn/src/window/edit_actions.rs:2466
 msgid "SSH agent not running. Run 'eval $(ssh-agent)' and retry."
 msgstr ""
 "O agente SSH não está em execução. Execute «eval $(ssh-agent)» e tente "
 "novamente."
 
-#: rustconn/src/window/edit_actions.rs:2382
-#: rustconn/src/window/edit_actions.rs:2706
+#: rustconn/src/window/edit_actions.rs:2477
+#: rustconn/src/window/edit_actions.rs:2801
 msgid "Could not check whether the SSH agent holds the key. Opening mc anyway."
 msgstr ""
 "Não foi possível verificar se o agente SSH tem a chave. O mc será aberto "
 "mesmo assim."
 
-#: rustconn/src/window/edit_actions.rs:2388
+#: rustconn/src/window/edit_actions.rs:2483
 msgid "SSH key not available"
 msgstr "Chave SSH não disponível"
 
-#: rustconn/src/window/edit_actions.rs:2409 rustconn/src/window/mc_launch.rs:62
+#: rustconn/src/window/edit_actions.rs:2504 rustconn/src/window/mc_launch.rs:62
 msgid "SFTP is only available for SSH connections."
 msgstr "SFTP está disponível apenas para ligações SSH."
 
-#: rustconn/src/window/edit_actions.rs:2438
-#: rustconn/src/window/edit_actions.rs:2751
+#: rustconn/src/window/edit_actions.rs:2533
+#: rustconn/src/window/edit_actions.rs:2846
 msgid ""
 "External file managers cannot access SSH agent in "
 "Flatpak.                          Enable \"SFTP via mc\" in Settings for "
@@ -15148,18 +15198,18 @@ msgstr ""
 "Flatpak.                          Ative \"SFTP via mc\" nas Definições para "
 "um acesso fiável."
 
-#: rustconn/src/window/edit_actions.rs:2454
-#: rustconn/src/window/edit_actions.rs:2769
+#: rustconn/src/window/edit_actions.rs:2549
+#: rustconn/src/window/edit_actions.rs:2864
 msgid "Jump host detected. Opening SFTP via mc instead of the file manager."
 msgstr ""
 "Anfitrião de salto detetado. O SFTP é aberto através do mc em vez do gestor "
 "de ficheiros."
 
-#: rustconn/src/window/edit_actions.rs:2481
+#: rustconn/src/window/edit_actions.rs:2576
 msgid "Opening SFTP…"
 msgstr "A abrir SFTP…"
 
-#: rustconn/src/window/edit_actions.rs:2535
+#: rustconn/src/window/edit_actions.rs:2630
 msgid "SSH agent not running — file manager may not authenticate."
 msgstr ""
 "O agente SSH não está em execução — o gestor de ficheiros pode não se "
@@ -15194,15 +15244,15 @@ msgstr "Já existe um grupo com o nome '{}'"
 msgid "Failed to rename vault entry: {}"
 msgstr "Falha ao renomear a entrada do cofre: {}"
 
-#: rustconn/src/window/edit_dialogs.rs:854
+#: rustconn/src/window/edit_dialogs.rs:885
 msgid "⚠ This connection will not be saved"
 msgstr "⚠ Esta ligação não será guardada"
 
-#: rustconn/src/window/edit_dialogs.rs:876
+#: rustconn/src/window/edit_dialogs.rs:907
 msgid "Template"
 msgstr "Modelo"
 
-#: rustconn/src/window/edit_dialogs.rs:934
+#: rustconn/src/window/edit_dialogs.rs:965
 msgid "Recent"
 msgstr "Recentes"
 
@@ -15536,41 +15586,41 @@ msgstr "Ligação «{}» adicionada"
 msgid "Failed to add the connection"
 msgstr "Falha ao adicionar a ligação"
 
-#: rustconn/src/window/key_setup.rs:680
+#: rustconn/src/window/key_setup.rs:683
 msgid "The connection could not be read. Try again."
 msgstr "Não foi possível ler a ligação. Tente novamente."
 
-#: rustconn/src/window/key_setup.rs:867
+#: rustconn/src/window/key_setup.rs:872
 msgid "The key works, but the connection could not be switched to it: {}"
 msgstr "A chave funciona, mas não foi possível mudar a ligação para ela: {}"
 
-#: rustconn/src/window/key_setup.rs:879
+#: rustconn/src/window/key_setup.rs:884
 msgid "'{}' now signs in with a key"
 msgstr "«{}» inicia agora sessão com uma chave"
 
-#: rustconn/src/window/key_setup.rs:907 rustconn/src/window/wizard.rs:42
+#: rustconn/src/window/key_setup.rs:912 rustconn/src/window/wizard.rs:42
 #: rustconn/src/window/wizard.rs:86 rustconn/src/window/wizard.rs:270
 #: rustconn/src/window/wizard.rs:314
 msgid "the application is busy"
 msgstr "a aplicação está ocupada"
 
-#: rustconn/src/window/key_setup.rs:911
+#: rustconn/src/window/key_setup.rs:916
 msgid "the connection no longer exists"
 msgstr "a ligação já não existe"
 
-#: rustconn/src/window/key_setup.rs:914
+#: rustconn/src/window/key_setup.rs:919
 msgid "the connection is not an SSH connection"
 msgstr "a ligação não é uma ligação SSH"
 
-#: rustconn/src/window/key_setup.rs:938
+#: rustconn/src/window/key_setup.rs:943
 msgid "Restored the previous sign-in settings for '{}'"
 msgstr "Foram repostas as definições de início de sessão anteriores de «{}»"
 
-#: rustconn/src/window/key_setup.rs:945
+#: rustconn/src/window/key_setup.rs:950
 msgid "The previous sign-in settings could not be restored."
 msgstr "Não foi possível repor as definições de início de sessão anteriores."
 
-#: rustconn/src/window/key_setup.rs:989
+#: rustconn/src/window/key_setup.rs:994
 msgid ""
 "Once the session is open and the host key is recorded, choose Set Up Key "
 "Authentication again."
@@ -15578,11 +15628,11 @@ msgstr ""
 "Quando a sessão estiver aberta e a chave do anfitrião registada, escolha "
 "novamente Configurar autenticação por chave."
 
-#: rustconn/src/window/key_setup.rs:1017
+#: rustconn/src/window/key_setup.rs:1022
 msgid "Delete Generated Key?"
 msgstr "Eliminar a chave gerada?"
 
-#: rustconn/src/window/key_setup.rs:1019
+#: rustconn/src/window/key_setup.rs:1024
 msgid ""
 "The key files are removed from this computer. If the public key was already "
 "installed, it stays in the server's authorized_keys."
@@ -15603,7 +15653,7 @@ msgstr ""
 msgid "Could not add the SSH key to the agent: {}"
 msgstr "Não foi possível adicionar a chave SSH ao agente: {}"
 
-#: rustconn/src/window/local_shell.rs:199 rustconn/src/window/protocols.rs:553
+#: rustconn/src/window/local_shell.rs:199 rustconn/src/window/protocols.rs:676
 msgid "The command contains a NUL character and cannot be run"
 msgstr "O comando contém um caractere NUL e não pode ser executado"
 
@@ -15638,11 +15688,11 @@ msgstr "Macro de comando"
 msgid "“{}” was not sent. {}"
 msgstr "«{}» não foi enviado. {}"
 
-#: rustconn/src/window/mc_launch.rs:73
+#: rustconn/src/window/mc_launch.rs:83
 msgid "Midnight Commander (mc) is not installed."
 msgstr "Midnight Commander (mc) não está instalado."
 
-#: rustconn/src/window/mc_launch.rs:125
+#: rustconn/src/window/mc_launch.rs:135
 msgid ""
 "The saved password for “{}” was refused. Type the password in the mc tab "
 "when mc waits for it."
@@ -15650,11 +15700,11 @@ msgstr ""
 "A palavra-passe guardada de «{}» foi recusada. Escreva a palavra-passe na "
 "aba do mc quando o mc estiver à espera dela."
 
-#: rustconn/src/window/mc_launch.rs:132
+#: rustconn/src/window/mc_launch.rs:142
 msgid "Opening mc SFTP…"
 msgstr "A abrir mc SFTP…"
 
-#: rustconn/src/window/mc_launch.rs:199
+#: rustconn/src/window/mc_launch.rs:209
 msgid ""
 "mc did not get a password from RustConn. Type it in the mc tab when mc waits "
 "for it."
@@ -15662,7 +15712,7 @@ msgstr ""
 "O mc não recebeu uma palavra-passe do RustConn. Escreva-a na aba do mc "
 "quando o mc estiver à espera dela."
 
-#: rustconn/src/window/mc_launch.rs:473
+#: rustconn/src/window/mc_launch.rs:483
 msgid ""
 "RustConn could not hand the password to mc. Type it in the mc tab when mc "
 "waits for it."
@@ -15670,11 +15720,11 @@ msgstr ""
 "O RustConn não conseguiu passar a palavra-passe ao mc. Escreva-a na aba do "
 "mc quando o mc estiver à espera dela."
 
-#: rustconn/src/window/mc_launch.rs:612
+#: rustconn/src/window/mc_launch.rs:622
 msgid "Password for {}"
 msgstr "Palavra-passe para {}"
 
-#: rustconn/src/window/mc_launch.rs:614
+#: rustconn/src/window/mc_launch.rs:624
 msgid ""
 "Midnight Commander signs in to this server with it. RustConn keeps it only "
 "while this mc tab is open."
@@ -15682,30 +15732,30 @@ msgstr ""
 "O Midnight Commander inicia sessão neste servidor com ela. O RustConn guarda-"
 "a apenas enquanto esta aba do mc estiver aberta."
 
-#: rustconn/src/window/mod.rs:438
+#: rustconn/src/window/mod.rs:444
 msgid "The jump host set for “{}” no longer exists."
 msgstr "O anfitrião de salto definido para «{}» já não existe."
 
-#: rustconn/src/window/mod.rs:442
+#: rustconn/src/window/mod.rs:448
 msgid "“{}” is set to use itself as its jump host."
 msgstr ""
 "«{}» está configurado para se usar a si próprio como anfitrião de salto."
 
-#: rustconn/src/window/mod.rs:454
+#: rustconn/src/window/mod.rs:460
 msgid "The setting is inherited from the group “{}”."
 msgstr "A definição é herdada do grupo «{}»."
 
-#: rustconn/src/window/mod.rs:459
+#: rustconn/src/window/mod.rs:465
 msgid "The setting is the Global Jump Host in Settings."
 msgstr "É o anfitrião de salto global nas definições."
 
-#: rustconn/src/window/mod.rs:464
+#: rustconn/src/window/mod.rs:470
 msgid ""
 "Connecting to “{}” now reaches the server directly, without a jump host."
 msgstr ""
 "Ligar a «{}» chega agora ao servidor diretamente, sem anfitrião de salto."
 
-#: rustconn/src/window/mod.rs:468
+#: rustconn/src/window/mod.rs:474
 msgid ""
 "Connecting to “{}” now skips that jump host and uses only the rest of its "
 "configured route."
@@ -15713,21 +15763,21 @@ msgstr ""
 "Ligar a «{}» ignora agora esse anfitrião de salto e usa apenas o resto da "
 "rota configurada."
 
-#: rustconn/src/window/mod.rs:526
+#: rustconn/src/window/mod.rs:532
 msgid "RustConn - {}"
 msgstr "RustConn — {}"
 
-#: rustconn/src/window/mod.rs:585
+#: rustconn/src/window/mod.rs:591
 msgid "Close RustConn?"
 msgstr "Fechar o RustConn?"
 
-#: rustconn/src/window/mod.rs:587
+#: rustconn/src/window/mod.rs:593
 msgid "{} session tab(s) are open. Active connections will be disconnected."
 msgstr ""
 "{} separador(es) de sessão estão abertos. As ligações ativas serão "
 "desligadas."
 
-#: rustconn/src/window/mod.rs:624
+#: rustconn/src/window/mod.rs:630
 msgid ""
 "Settings could not be read, so defaults are in use. The unreadable file was "
 "kept as {}."
@@ -15735,7 +15785,7 @@ msgstr ""
 "Não foi possível ler as definições, pelo que estão a ser utilizados os "
 "valores predefinidos. O ficheiro ilegível foi guardado como {}."
 
-#: rustconn/src/window/mod.rs:629
+#: rustconn/src/window/mod.rs:635
 msgid ""
 "These settings were saved by a newer RustConn ({}). A backup is kept before "
 "they are changed."
@@ -15743,7 +15793,7 @@ msgstr ""
 "Estas definições foram guardadas por uma versão mais recente do RustConn "
 "({}). É mantida uma cópia de segurança antes de serem alteradas."
 
-#: rustconn/src/window/mod.rs:654
+#: rustconn/src/window/mod.rs:660
 msgid "Cloud sync failed for '{}': {}"
 msgstr "A sincronização na nuvem falhou para '{}': {}"
 
@@ -16484,27 +16534,33 @@ msgstr "Movidos {} item(ns)."
 msgid "Failed to move {} item(s):"
 msgstr "Falha ao mover {} item(ns):"
 
-#: rustconn/src/window/protocols.rs:552
+#: rustconn/src/window/protocols.rs:421
+msgid "The host or user name starts with a dash, so it was not used"
+msgstr ""
+"O anfitrião ou o nome de utilizador começa por um hífen, por isso não foi "
+"usado"
+
+#: rustconn/src/window/protocols.rs:675
 msgid "Invalid variable: {}"
 msgstr "Variável inválida: {}"
 
-#: rustconn/src/window/protocols.rs:976
+#: rustconn/src/window/protocols.rs:1105
 msgid "Could not launch external viewer ‘{}’: {}"
 msgstr "Não foi possível iniciar o visualizador externo ‘{}’: {}"
 
-#: rustconn/src/window/protocols.rs:1596
+#: rustconn/src/window/protocols.rs:1757
 msgid "Jump host unreachable, connecting through ‘{}’"
 msgstr "Host de salto inacessível, a ligar através de «{}»"
 
-#: rustconn/src/window/protocols.rs:1603
+#: rustconn/src/window/protocols.rs:1764
 msgid "No jump host responded, trying ‘{}’"
 msgstr "Nenhum host de salto respondeu, a tentar «{}»"
 
-#: rustconn/src/window/protocols.rs:2251
+#: rustconn/src/window/protocols.rs:2416
 msgid "No SPICE viewer found. Install virt-viewer."
 msgstr "Nenhum visualizador SPICE encontrado. Instale o virt-viewer."
 
-#: rustconn/src/window/protocols.rs:2770
+#: rustconn/src/window/protocols.rs:2951
 msgid ""
 "evil-winrm was not found on this computer. Install it outside the Flatpak, "
 "from your distribution or with: gem install evil-winrm. It must be on the "
@@ -16516,7 +16572,7 @@ msgstr ""
 "PATH da sua shell de início de sessão fora do Flatpak (defina-o em "
 "~/.profile, não apenas em ~/.bashrc)."
 
-#: rustconn/src/window/protocols.rs:2773
+#: rustconn/src/window/protocols.rs:2954
 msgid ""
 "evil-winrm cannot run inside the Snap. Connect to Windows over SSH instead, "
 "or use the Flatpak or a distribution package of RustConn"
@@ -16524,7 +16580,7 @@ msgstr ""
 "O evil-winrm não pode ser executado dentro do Snap. Ligue-se ao Windows por "
 "SSH, ou use o Flatpak ou um pacote do RustConn da distribuição"
 
-#: rustconn/src/window/protocols.rs:2776
+#: rustconn/src/window/protocols.rs:2957
 msgid ""
 "evil-winrm is not installed. Install your distribution's package, if it has "
 "one, or run: gem install --user-install evil-winrm. Add the bin folder of "
@@ -16538,27 +16594,27 @@ msgstr ""
 "ao PATH do seu shell de login. No macOS, use o Ruby do Homebrew (brew "
 "install ruby), não o do sistema."
 
-#: rustconn/src/window/protocols.rs:3241
+#: rustconn/src/window/protocols.rs:3435
 msgid "Invalid config: {}"
 msgstr "Configuração inválida: {}"
 
-#: rustconn/src/window/protocols.rs:3264
+#: rustconn/src/window/protocols.rs:3458
 msgid "{} requires '{}' CLI tool"
 msgstr "{} requer a ferramenta CLI ‘{}’"
 
-#: rustconn/src/window/protocols.rs:3438
+#: rustconn/src/window/protocols.rs:3632
 msgid "Install picocom for Serial connections"
 msgstr "Instale o picocom para conexões série"
 
-#: rustconn/src/window/protocols.rs:3624
+#: rustconn/src/window/protocols.rs:3818
 msgid "Install kubectl for Kubernetes connections"
 msgstr "Instale kubectl para conexões Kubernetes"
 
-#: rustconn/src/window/protocols.rs:3640
+#: rustconn/src/window/protocols.rs:3834
 msgid "Configure pod and container for Kubernetes"
 msgstr "Configure pod e contêiner para Kubernetes"
 
-#: rustconn/src/window/protocols.rs:3875
+#: rustconn/src/window/protocols.rs:4069
 msgid "Install mosh for MOSH connections"
 msgstr "Instale o mosh para ligações MOSH"
 
@@ -16566,15 +16622,15 @@ msgstr "Instale o mosh para ligações MOSH"
 msgid "Warning: SSH agent socket {}: {}"
 msgstr "Aviso: socket do agente SSH {}: {}"
 
-#: rustconn/src/window/rdp_vnc.rs:393 rustconn/src/window/rdp_vnc.rs:1663
+#: rustconn/src/window/rdp_vnc.rs:394 rustconn/src/window/rdp_vnc.rs:1691
 msgid "SSH tunnel failed: {}"
 msgstr "Túnel SSH falhou: {}"
 
-#: rustconn/src/window/rdp_vnc.rs:872
+#: rustconn/src/window/rdp_vnc.rs:892
 msgid "Use Legacy RDP Security?"
 msgstr "Utilizar segurança RDP legada?"
 
-#: rustconn/src/window/rdp_vnc.rs:874
+#: rustconn/src/window/rdp_vnc.rs:894
 msgid ""
 "This server only supports Standard RDP Security, which is weaker than TLS or "
 "Network Level Authentication. Continue with the external RDP client?"
@@ -16582,11 +16638,11 @@ msgstr ""
 "Este servidor suporta apenas a segurança RDP padrão, que é mais fraca do que "
 "TLS ou a autenticação ao nível da rede. Continuar com o cliente RDP externo?"
 
-#: rustconn/src/window/rdp_vnc.rs:905 rustconn/src/window/rdp_vnc.rs:1219
+#: rustconn/src/window/rdp_vnc.rs:925 rustconn/src/window/rdp_vnc.rs:1242
 msgid "Certificate changed"
 msgstr "Certificado alterado"
 
-#: rustconn/src/window/rdp_vnc.rs:907 rustconn/src/window/rdp_vnc.rs:1221
+#: rustconn/src/window/rdp_vnc.rs:927 rustconn/src/window/rdp_vnc.rs:1244
 msgid "Accept new certificate"
 msgstr "Aceitar o novo certificado"
 
@@ -16737,7 +16793,7 @@ msgid "Timed out"
 msgstr "Tempo esgotado"
 
 #: rustconn/src/window/remote_script.rs:591
-#: rustconn/src/window/remote_script.rs:1534
+#: rustconn/src/window/remote_script.rs:1529
 msgid "Cancelled"
 msgstr "Cancelado"
 
@@ -16840,37 +16896,37 @@ msgstr[1] ""
 "Será executado em {} hosts com os respetivos utilizadores de sessão e as "
 "alterações não podem ser anuladas."
 
-#: rustconn/src/window/remote_script.rs:1758
+#: rustconn/src/window/remote_script.rs:1761
 msgid "Asked by {} — the answer is used for every host that asks it."
 msgstr "Perguntado por {} — a resposta é usada para cada host que a faz."
 
-#: rustconn/src/window/remote_script.rs:1763
+#: rustconn/src/window/remote_script.rs:1766
 msgid "Asked by {} — this answer is used for this host only."
 msgstr "Perguntado por {} — esta resposta é usada apenas para este host."
 
-#: rustconn/src/window/remote_script.rs:1792
+#: rustconn/src/window/remote_script.rs:1795
 msgid "[further output dropped]"
 msgstr "[restante saída descartada]"
 
-#: rustconn/src/window/remote_script.rs:1946
+#: rustconn/src/window/remote_script.rs:1949
 msgid "The output folder could not be created, so host output is not saved: {}"
 msgstr ""
 "Não foi possível criar a pasta de saída, por isso a saída dos hosts não é "
 "guardada: {}"
 
-#: rustconn/src/window/remote_script.rs:1987
+#: rustconn/src/window/remote_script.rs:1990
 msgid "The output of {} could not be saved: {}"
 msgstr "Não foi possível guardar a saída de {}: {}"
 
-#: rustconn/src/window/remote_script.rs:2035
+#: rustconn/src/window/remote_script.rs:2038
 msgid "Succeeded: {}, not succeeded: {}"
 msgstr "Concluídos: {}, não concluídos: {}"
 
-#: rustconn/src/window/remote_script.rs:2055
+#: rustconn/src/window/remote_script.rs:2058
 msgid "Stop the Script?"
 msgstr "Parar o script?"
 
-#: rustconn/src/window/remote_script.rs:2057
+#: rustconn/src/window/remote_script.rs:2060
 msgid ""
 "It is stopped on every host still running it, and the window closes. Changes "
 "it has already made stay in place."
@@ -16878,15 +16934,15 @@ msgstr ""
 "O script é parado em todos os hosts onde ainda está em execução e a janela "
 "fecha-se. As alterações que já fez mantêm-se."
 
-#: rustconn/src/window/remote_script.rs:2060
+#: rustconn/src/window/remote_script.rs:2063
 msgid "Keep Running"
 msgstr "Continuar a executar"
 
-#: rustconn/src/window/remote_script.rs:2061
+#: rustconn/src/window/remote_script.rs:2064
 msgid "Stop and Close"
 msgstr "Parar e fechar"
 
-#: rustconn/src/window/remote_script.rs:2102
+#: rustconn/src/window/remote_script.rs:2105
 msgid "Script finished. {}"
 msgstr "Script concluído. {}"
 
@@ -17113,7 +17169,7 @@ msgstr "Texto para enviar…"
 msgid "Append newline (press Enter)"
 msgstr "Adicionar nova linha (prima Enter)"
 
-#: rustconn/src/window/settings_glue.rs:196
+#: rustconn/src/window/settings_glue.rs:201
 msgid ""
 "Settings were not saved. If you just restored a backup, restart RustConn and "
 "try again."
@@ -17121,15 +17177,15 @@ msgstr ""
 "As configurações não foram guardadas. Se acabou de restaurar uma cópia de "
 "segurança, reinicie o RustConn e tente novamente."
 
-#: rustconn/src/window/settings_glue.rs:223
+#: rustconn/src/window/settings_glue.rs:228
 msgid "Settings saved"
 msgstr "Configurações guardadas"
 
-#: rustconn/src/window/settings_glue.rs:260
+#: rustconn/src/window/settings_glue.rs:265
 msgid "Passphrase Not Saved on This Computer"
 msgstr "A frase-passe não foi guardada neste computador"
 
-#: rustconn/src/window/settings_glue.rs:262
+#: rustconn/src/window/settings_glue.rs:267
 msgid ""
 "The passphrase could not be encrypted for local storage, so it is kept for "
 "this session only and you will be asked for it again after a restart. Choose "
@@ -17141,11 +17197,11 @@ msgstr ""
 "«Chaveiro do sistema» ou verifique se o RustConn consegue escrever no seu "
 "diretório de dados."
 
-#: rustconn/src/window/settings_glue.rs:308
+#: rustconn/src/window/settings_glue.rs:313
 msgid "Credentials Not Saved to Keyring"
 msgstr "Credenciais não guardadas no chaveiro"
 
-#: rustconn/src/window/settings_glue.rs:310
+#: rustconn/src/window/settings_glue.rs:315
 msgid ""
 "The system keyring did not accept the credentials, so they are kept for this "
 "session only and will be gone after a restart. Check that your keyring "
@@ -17155,7 +17211,7 @@ msgstr ""
 "apenas para esta sessão e desaparecem após reiniciar. Verifique se o serviço "
 "de chaveiro está a correr e desbloqueado e volte a guardar as definições."
 
-#: rustconn/src/window/settings_glue.rs:441
+#: rustconn/src/window/settings_glue.rs:446
 msgid ""
 "The passphrase you saved does not decrypt the portable credential file, so "
 "none of the passwords in it can be read. Open Settings ▸ Secrets and enter "
@@ -17260,18 +17316,18 @@ msgstr "Abra primeiro uma sessão de terminal antes de executar um fragmento."
 msgid "Enter Variable Values"
 msgstr "Introduzir valores das variáveis"
 
-#: rustconn/src/window/sorting.rs:413
+#: rustconn/src/window/sorting.rs:417
 msgid "Moved into the collapsed group “{}”"
 msgstr "Movido para o grupo recolhido “{}”"
 
-#: rustconn/src/window/sorting.rs:501 rustconn/src/window/sorting.rs:522
+#: rustconn/src/window/sorting.rs:505 rustconn/src/window/sorting.rs:526
 msgid ""
 "Imported folders are managed by sync and their structure cannot be changed"
 msgstr ""
 "As pastas importadas são geridas pela sincronização e a sua estrutura não "
 "pode ser alterada"
 
-#: rustconn/src/window/sorting.rs:533
+#: rustconn/src/window/sorting.rs:537
 msgid "Cannot move a folder into one of its own subfolders"
 msgstr "Não é possível mover uma pasta para uma das suas próprias subpastas"
 

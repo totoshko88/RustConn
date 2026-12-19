@@ -12,8 +12,8 @@ use uuid::Uuid;
 
 use super::MainWindow;
 use super::protocols::{
-    SharedNotebook, SharedSidebar, StatusClient, resolve_automation_for_connection,
-    substitute_variables, when_established,
+    SharedNotebook, SharedSidebar, StatusClient, dash_refusal_message,
+    resolve_automation_for_connection, resolve_connection_target, when_established,
 };
 use crate::state::SharedAppState;
 use crate::utils::spawn_blocking_with_callback;
@@ -250,6 +250,22 @@ pub(super) fn tunnel_identity_file(
     })
 }
 
+/// The host and user `ssh -G` is asked about: the connection's, with its
+/// `${...}` references resolved like the launch resolves them. Raw, a
+/// `${var}` user is not a valid login name, `ssh -G` fails, and a failed check
+/// turns automatic password delivery off.
+///
+/// `None` when the launch would refuse the target too
+/// ([`resolve_connection_target`]): no `ssh -G` runs for it, and the caller
+/// assumes a proxy, which keeps automatic password delivery off.
+fn proxy_check_target(
+    state: &SharedAppState,
+    conn: &rustconn_core::Connection,
+) -> Option<(String, Option<String>)> {
+    let variables = super::protocols::resolve_globals_with_ask(state, conn.id);
+    resolve_connection_target(&conn.host, conn.username.as_deref(), &variables)
+}
+
 /// Builds the SSH command pieces shared by initial connect and in-place
 /// reconnect: the resolved identity file, the extra CLI args (including the
 /// jump-host `ProxyCommand`/`-J` wiring and Flatpak known_hosts), whether
@@ -371,11 +387,14 @@ fn build_ssh_command_args(
     // hold, so a `None` fallback spawn still runs only when it mattered before.
     let declares_proxy = || -> bool {
         precomputed_declares_proxy.unwrap_or_else(|| {
-            rustconn_core::ssh_tunnel::ssh_config_declares_proxy(
-                &conn.host,
-                conn.port,
-                conn.username.as_deref(),
-            )
+            // A refused target spawns no `ssh -G` and is read as a proxy.
+            proxy_check_target(state, conn).is_none_or(|(host, user)| {
+                rustconn_core::ssh_tunnel::ssh_config_declares_proxy(
+                    &host,
+                    conn.port,
+                    user.as_deref(),
+                )
+            })
         })
     };
     let target_askpass_allowed = has_cached_target_password
@@ -907,13 +926,10 @@ pub(super) fn build_key_setup_launch(
     password: Option<SecretString>,
     declares_proxy: Option<bool>,
     hop_host_keys: rustconn_core::ssh_tunnel::HopHostKeys,
-) -> KeySetupLaunch {
+) -> Option<KeySetupLaunch> {
     let global_variables = super::protocols::resolve_globals_with_ask(state, conn.id);
-    let host = substitute_variables(&conn.host, &global_variables);
-    let username = conn
-        .username
-        .as_ref()
-        .map(|u| substitute_variables(u, &global_variables));
+    let (host, username) =
+        resolve_connection_target(&conn.host, conn.username.as_deref(), &global_variables)?;
 
     let (identity, extra_args, _use_waypipe, _jump_host_chain, jump_host_passwords, allowed) =
         build_ssh_command_args(
@@ -926,7 +942,7 @@ pub(super) fn build_key_setup_launch(
             hop_host_keys,
         );
 
-    assemble_key_setup_launch(
+    Some(assemble_key_setup_launch(
         KeySetupParts {
             host,
             port: conn.port,
@@ -937,7 +953,7 @@ pub(super) fn build_key_setup_launch(
         },
         password,
         allowed,
-    )
+    ))
 }
 
 /// What [`build_ssh_command_args`] and the variable substitution produced.
@@ -1231,19 +1247,22 @@ fn start_ssh_connection_unlocked(
         // `build_ssh_command_args`. Here it runs in the same background phase as
         // the port check, so neither blocks the UI, and the answer is handed to
         // the internal start below (P3). It lives only for this connect cycle.
-        let gss_host = conn.host.clone();
+        // `None` for a host or user name that starts with a dash: no `ssh -G`
+        // runs for it, and `start_ssh_connection_internal` refuses it.
+        let gss_target = proxy_check_target(state, conn);
         let gss_port = conn.port;
-        let gss_user = conn.username.clone();
 
         // Run port check and `ssh -G` in the background thread, together.
         spawn_blocking_with_callback(
             move || {
                 let port_ok = check_port(&host, port, timeout);
-                let declares_proxy = rustconn_core::ssh_tunnel::ssh_config_declares_proxy(
-                    &gss_host,
-                    gss_port,
-                    gss_user.as_deref(),
-                );
+                let declares_proxy = gss_target.as_ref().is_none_or(|(gss_host, gss_user)| {
+                    rustconn_core::ssh_tunnel::ssh_config_declares_proxy(
+                        gss_host,
+                        gss_port,
+                        gss_user.as_deref(),
+                    )
+                });
                 (port_ok, declares_proxy)
             },
             move |(result, declares_proxy)| {
@@ -1348,6 +1367,14 @@ fn start_ssh_connection_internal(
     // overlaid with this connection's interactive `@ask:` answers.
     let global_variables = super::protocols::resolve_globals_with_ask(state, connection_id);
 
+    // Apply variable substitution to host and username (e.g., ${VAR_NAME} -> actual value)
+    let Some((host, username)) =
+        resolve_connection_target(&conn.host, conn.username.as_deref(), &global_variables)
+    else {
+        crate::toast::show_error_toast_on_active_window(&dash_refusal_message());
+        return None;
+    };
+
     // Resolve automation config with group inheritance
     let resolved_automation = resolve_automation_for_connection(state, conn);
 
@@ -1423,13 +1450,6 @@ fn start_ssh_connection_internal(
         .and_then(|s| super::protocols::resolve_first_hop_id(&s, conn))
         .is_some()
         || ssh_inheritance::resolve_ssh_proxy_jump(conn, &groups, &network).is_some();
-
-    // Apply variable substitution to host and username (e.g., ${VAR_NAME} -> actual value)
-    let host = substitute_variables(&conn.host, &global_variables);
-    let username = conn
-        .username
-        .as_ref()
-        .map(|u| substitute_variables(u, &global_variables));
 
     // Retrieve the target credential resolved from the vault earlier. The
     // initial connect caches it just before this, so this is a cache hit; the
@@ -1843,11 +1863,12 @@ fn reconnect_ssh_after_unlock(
     // does not re-prompt).
     let global_variables = super::protocols::resolve_globals_with_ask(state, connection_id);
 
-    let host = substitute_variables(&conn.host, &global_variables);
-    let username = conn
-        .username
-        .as_ref()
-        .map(|u| substitute_variables(u, &global_variables));
+    let Some((host, username)) =
+        resolve_connection_target(&conn.host, conn.username.as_deref(), &global_variables)
+    else {
+        crate::toast::show_error_toast_on_active_window(&dash_refusal_message());
+        return;
+    };
 
     // Collect groups for SSH inheritance resolution
     let groups: Vec<rustconn_core::ConnectionGroup> = state
@@ -2343,5 +2364,48 @@ mod tests {
         assert_eq!(tunnel_identity_file(&missing, &[]), None);
         let rdp = rustconn_core::Connection::new_rdp("rdp".into(), "win".into(), 3389);
         assert_eq!(tunnel_identity_file(&rdp, &[]), None);
+    }
+
+    fn vars() -> Vec<rustconn_core::variables::Variable> {
+        use rustconn_core::variables::Variable;
+        vec![
+            Variable::new("u", "alice"),
+            Variable::new("h", "example.org"),
+            Variable::new("empty", ""),
+            Variable::new("opt", "-oProxyCommand=x"),
+        ]
+    }
+
+    #[test]
+    fn ssh_target_resolves_host_and_username() {
+        assert_eq!(
+            resolve_connection_target("${h}", Some("${u}"), &vars()),
+            Some(("example.org".to_string(), Some("alice".to_string())))
+        );
+    }
+
+    #[test]
+    fn ssh_target_empty_username_becomes_none() {
+        assert_eq!(
+            resolve_connection_target("h", Some("${empty}"), &vars()),
+            Some(("h".to_string(), None))
+        );
+        assert_eq!(
+            resolve_connection_target("h", Some("  "), &vars()),
+            Some(("h".to_string(), None))
+        );
+    }
+
+    #[test]
+    fn ssh_target_starting_with_a_dash_is_refused() {
+        assert_eq!(resolve_connection_target("${opt}", None, &vars()), None);
+        assert_eq!(
+            resolve_connection_target("h", Some("${opt}"), &vars()),
+            None
+        );
+        assert_eq!(
+            resolve_connection_target("-oProxyCommand=x", None, &[]),
+            None
+        );
     }
 }

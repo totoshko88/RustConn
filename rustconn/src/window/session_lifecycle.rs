@@ -538,7 +538,7 @@ impl MainWindow {
         });
 
         // Shell integration: the remote shell tells us a command returned, and with
-        // what status, via VTE's `vte.shell.postexec` termprop (OSC 133). Wired
+        // what status, via VTE's `vte.shell.postexec` termprop (OSC 666). Wired
         // unconditionally like `contents_changed` above so the per-tab Monitor menu
         // can cycle into Command mode on a live session without reconnecting (the
         // same reason `activity.start` runs even for Off — issue #180); the mode

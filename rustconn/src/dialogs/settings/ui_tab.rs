@@ -7,7 +7,8 @@ use libadwaita as adw;
 use rustconn_core::config::{
     ColorScheme, RendererPreference, SIDEBAR_ROW_MARGIN_MAX, SIDEBAR_ROW_MARGIN_MIN,
     SIDEBAR_WIDTH_DEFAULT, SIDEBAR_WIDTH_MAX, SIDEBAR_WIDTH_MIN, SessionRestoreSettings,
-    SessionToolbarHandlePosition, SidebarFontSize, StartupAction, UiSettings, clamp_sidebar_width,
+    SessionToolbarHandlePosition, SidebarFontSize, StartupAction, TabTitleFormat, UiSettings,
+    clamp_sidebar_width,
 };
 use rustconn_core::models::Connection;
 
@@ -47,17 +48,20 @@ fn tunnel_preset_index_for(url: &str) -> u32 {
         .map_or(custom_index, |i| i as u32)
 }
 
-/// The two "what the window header shows" switches, kept together by name.
+/// The "what the window header and the tabs show" rows, kept together by name.
 ///
-/// They used to travel as two adjacent `&adw::SwitchRow` positional arguments
-/// of the same type, and one call site passed them in the wrong order — the
-/// compiler cannot catch that, a named field can.
+/// The switches used to travel as two adjacent `&adw::SwitchRow` positional
+/// arguments of the same type, and one call site passed them in the wrong
+/// order — the compiler cannot catch that, a named field can.
 #[derive(Clone)]
 pub struct WindowTitleRows {
     /// `ui.window_title_shows_connection` — connection name in the WM title.
     pub shows_connection: adw::SwitchRow,
     /// `ui.window_title_shows_path` — group path as the header subtitle.
     pub shows_path: adw::SwitchRow,
+    /// `ui.tab_title_format` — what a tab title shows (issue #597); the WM
+    /// title follows the tab title.
+    pub tab_title_format: adw::ComboRow,
 }
 
 /// Creates the UI settings page using AdwPreferencesPage
@@ -464,6 +468,23 @@ pub fn create_ui_page() -> (
         .build();
     window_group.add(&remember_geometry);
 
+    // What a connection's tab title shows next to its name (issue #597), so
+    // same-named connections in different folders can be told apart. Global
+    // only; the sidebar is unchanged. Rows follow `TabTitleFormat::ALL`.
+    let tab_title_format = adw::ComboRow::builder()
+        .title(i18n("Tab Title"))
+        .subtitle(i18n(
+            "How tabs name a connection. The window title follows the tab, and the tab tooltip always shows the full folder path",
+        ))
+        .model(&StringList::new(&[
+            &i18n("Connection name"),
+            &i18n("Parent folder / Connection name"),
+            &i18n("Full folder path / Connection name"),
+            &i18n("Connection name / Host name"),
+        ]))
+        .build();
+    window_group.add(&tab_title_format);
+
     // Show the active connection name in the window title (issue #211).
     // Off by default for privacy — the name is otherwise exposed in the taskbar,
     // window list, and screen shares. Helps time-tracking tools identify work.
@@ -749,6 +770,7 @@ pub fn create_ui_page() -> (
         WindowTitleRows {
             shows_connection: window_title_shows_connection,
             shows_path: window_title_shows_path,
+            tab_title_format,
         },
         show_welcome_switch,
         double_click_opens_new_session,
@@ -920,6 +942,9 @@ pub fn load_ui_settings(
     window_title
         .shows_path
         .set_active(settings.window_title_shows_path);
+    window_title
+        .tab_title_format
+        .set_selected(settings.tab_title_format.to_index());
 
     show_welcome_switch.set_active(settings.show_welcome_on_startup);
 
@@ -1110,6 +1135,7 @@ pub fn collect_ui_settings(
         terminal_passthrough_ctrl: terminal_passthrough_ctrl.is_active(),
         window_title_shows_connection: window_title.shows_connection.is_active(),
         window_title_shows_path: window_title.shows_path.is_active(),
+        tab_title_format: TabTitleFormat::from_index(window_title.tab_title_format.selected()),
         show_welcome_on_startup: show_welcome_switch.is_active(),
         double_click_opens_new_session: double_click_opens_new_session.is_active(),
         auto_hide_sidebar_on_connect: auto_hide_sidebar_on_connect.is_active(),

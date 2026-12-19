@@ -801,8 +801,12 @@ fn winrm_launch(
                 params
             };
             let mut tunnel = ssh_tunnel::create_tunnel(params).map_err(tunnel_failed)?;
-            ssh_tunnel::wait_for_tunnel_ready(&mut tunnel, 50, Duration::from_millis(200))
-                .map_err(tunnel_failed)?;
+            ssh_tunnel::wait_for_tunnel_ready(
+                &mut tunnel,
+                ssh_tunnel::TUNNEL_READY_ATTEMPTS,
+                ssh_tunnel::TUNNEL_READY_INTERVAL,
+            )
+            .map_err(tunnel_failed)?;
             Ok::<_, LaunchError>(tunnel)
         })
         .transpose()?;

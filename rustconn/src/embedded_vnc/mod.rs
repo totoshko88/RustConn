@@ -515,6 +515,9 @@ impl EmbeddedVncWidget {
         let fallback_process = self.process.clone();
         let fallback_password_file = self.password_file.clone();
 
+        // Counts ticks while the widget is not mapped (tab not visible).
+        let background_tick = std::cell::Cell::new(0u32);
+
         // Set up a GLib timeout to poll for VNC events (~60 FPS)
         glib::timeout_add_local(std::time::Duration::from_millis(16), move || {
             use rustconn_core::vnc_client::VncClientCommand;
@@ -522,6 +525,19 @@ impl EmbeddedVncWidget {
             // Check if we're still in embedded mode
             if !*is_embedded.borrow() {
                 return glib::ControlFlow::Break;
+            }
+
+            // Background-tab optimization, as in the embedded RDP loop: while the
+            // drawing area is not mapped, work only every 16th tick (~256 ms).
+            // Events are not dropped, they wait in the client's channel, so
+            // disconnects and errors are still handled and the first tick after
+            // the tab shows again drains the backlog and queues the redraw.
+            if !drawing_area.is_mapped() {
+                let tick = background_tick.get().wrapping_add(1);
+                background_tick.set(tick);
+                if !tick.is_multiple_of(16) {
+                    return glib::ControlFlow::Continue;
+                }
             }
 
             // Try to get events from the VNC client

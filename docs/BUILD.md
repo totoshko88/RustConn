@@ -127,7 +127,7 @@ cargo build --release      # release, all crates
 | `adw-1-8` | — | libadwaita 1.8+ (AdwShortcutsDialog); enables `adw-1-7` |
 | `adw-1-10` | — | libadwaita 1.10+ bindings (no 1.10 API used yet); enables `adw-1-8` |
 | `gtk-4-18`, `gtk-4-20`, `gtk-4-22`, `gtk-4-24` | — | GTK 4.18+ … 4.24+ bindings: newer API and its deprecation warnings; each enables the one below it. A newer GTK's runtime behaviour comes with the linked library and needs no flag |
-| `vte-0-78` | — | VTE 0.78+ termprops: shell integration (OSC 133) for the Command finished monitor mode and prompt navigation |
+| `vte-0-78` | — | VTE 0.78+ termprops: shell integration (the `vte.shell.postexec` termprop) for the Command finished monitor mode and prompt navigation |
 | `vte-0-80`, `vte-0-82`, `vte-0-84` | — | Later VTE bindings; each enables the one below it. Nothing uses their extra API yet |
 
 The default build targets **libadwaita 1.5** (the workspace floor, e.g.

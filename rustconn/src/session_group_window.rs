@@ -49,7 +49,6 @@ struct Member {
     /// The session's content box. It sits in the page's slot box, or in a tile
     /// while the window is tiled.
     content: gtk4::Box,
-    connection_id: Uuid,
 }
 
 /// Where each tile of the grid goes: the tree the balanced split plan makes.
@@ -1049,7 +1048,6 @@ impl SessionGroupWindow {
     pub fn add_session(
         &self,
         session_id: Uuid,
-        connection_id: Uuid,
         title: &str,
         protocol: &str,
         icon: &str,
@@ -1068,7 +1066,6 @@ impl SessionGroupWindow {
             Member {
                 page,
                 content: content.clone(),
-                connection_id,
             },
         );
         tracing::info!(session = %session_id, "session added to group window");
@@ -1251,21 +1248,6 @@ impl SessionGroupWindow {
         self.tab_view.set_selected_page(&page);
         self.window.present();
         true
-    }
-
-    /// Retitles the tabs of a renamed connection; returns how many changed.
-    pub fn rename_connection(&self, connection_id: Uuid, new_name: &str) -> usize {
-        let pages: Vec<adw::TabPage> = self
-            .members
-            .borrow()
-            .values()
-            .filter(|member| member.connection_id == connection_id)
-            .map(|member| member.page.clone())
-            .collect();
-        for page in &pages {
-            page.set_title(new_name);
-        }
-        pages.len()
     }
 
     /// Marks a session's tab as disconnected, or clears the mark.
@@ -1615,7 +1597,6 @@ mod tests {
                 Member {
                     page,
                     content: content.clone(),
-                    connection_id: Uuid::new_v4(),
                 },
             );
             (id, content, slot)
@@ -1676,7 +1657,6 @@ mod tests {
         let group = SessionGroupWindow::new(&app, "");
         group.add_session(
             session,
-            Uuid::from_u128(9),
             "Eye Test VNC",
             "vnc",
             "",
@@ -1725,7 +1705,6 @@ mod tests {
         let add = |session: Uuid| {
             group.add_session(
                 session,
-                Uuid::from_u128(9),
                 "t",
                 "vnc",
                 "",
@@ -1794,7 +1773,6 @@ mod tests {
         let id = Uuid::from_u128(n);
         group.add_session(
             id,
-            Uuid::from_u128(9),
             "host",
             "ssh",
             "",

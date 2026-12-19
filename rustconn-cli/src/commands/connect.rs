@@ -8,7 +8,7 @@ use rustconn_core::protocol::{
 };
 
 use crate::error::CliError;
-use crate::util::{create_config_manager, find_connection};
+use crate::util::{create_config_manager, find_connection, refuse_dash_target};
 
 /// Connect command handler
 ///
@@ -17,8 +17,9 @@ use crate::util::{create_config_manager, find_connection};
 /// Returns:
 /// - [`CliError::Config`] when the configuration cannot be read or no connections are configured
 /// - [`CliError::ConnectionNotFound`] when no connection matches `name`
-/// - [`CliError::Connection`] when the protocol-specific client (ssh, xfreerdp,
-///   vncviewer, …) cannot be launched or exits with a non-zero status
+/// - [`CliError::Connection`] when the stored host or user name starts with a
+///   dash, or the protocol-specific client (ssh, xfreerdp, vncviewer, …) cannot
+///   be launched or exits with a non-zero status
 pub fn cmd_connect(config_path: Option<&Path>, name: &str, dry_run: bool) -> Result<(), CliError> {
     let config_manager = create_config_manager(config_path)?;
 
@@ -33,6 +34,7 @@ pub fn cmd_connect(config_path: Option<&Path>, name: &str, dry_run: bool) -> Res
     }
 
     let connection = find_connection(&connections, name)?;
+    refuse_dash_target(connection)?;
 
     // Dangling-bastion warning (#345): a `jump_host_id` — the connection's own,
     // or one inherited from a group or the global network settings — can point

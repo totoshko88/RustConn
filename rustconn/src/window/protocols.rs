@@ -88,8 +88,8 @@ fn append_elevated_rules(conn: &rustconn_core::Connection, automation: &mut Auto
     automation.expect_rules.extend(rules);
 }
 
-/// Resolves global variables and overlays this connection's interactive
-/// `@ask:` answers on top.
+/// Resolves global variables and overlays this connection's own variables and
+/// its interactive `@ask:` answers on top.
 ///
 /// The answers were gathered by the ASK prompt at connect time and stored in
 /// [`crate::state::AppState`]. Appending them after the globals makes them
@@ -105,15 +105,36 @@ pub(super) fn resolve_globals_with_ask(
     let Ok(state_ref) = state.try_borrow() else {
         return Vec::new();
     };
-    let mut vars = match state_ref.get_connection(connection_id) {
-        Some(conn) => connection_globals(&state_ref, conn),
-        None => crate::state::resolve_global_variables_for(
-            state_ref.settings(),
-            &std::collections::BTreeSet::new(),
-        ),
-    };
+    if let Some(conn) = state_ref.get_connection(connection_id) {
+        return connection_variables(&state_ref, conn);
+    }
+    let mut vars = crate::state::resolve_global_variables_for(
+        state_ref.settings(),
+        &std::collections::BTreeSet::new(),
+    );
     vars.extend(state_ref.ask_answers(connection_id).iter().cloned());
     vars
+}
+
+/// Adds the connection's own variables (its **Data** tab) to `vars`, after the
+/// globals, so a local shadows a same-named global as the tab promises for
+/// every connection field. Before, only Expect responses and the startup
+/// command saw them, and a `${var}` in the host or username resolved to
+/// nothing.
+///
+/// Two kinds are left out: an `@ask:` directive, which its interactive answer
+/// supplies, and a secret with no value, whose real value lives in the vault
+/// and would otherwise shadow a global of the same name with an empty string.
+/// A secret local stays secret, so it can be the Web SOCKS proxy password and
+/// its copy is scrubbed when dropped.
+pub(super) fn overlay_local_variables(vars: &mut Vec<Variable>, conn: &rustconn_core::Connection) {
+    vars.extend(
+        conn.local_variables
+            .values()
+            .filter(|v| rustconn_core::AskSpec::parse(&v.value).is_none())
+            .filter(|v| !(v.is_secret && v.value.is_empty()))
+            .cloned(),
+    );
 }
 
 /// The strings a connection substitutes at connect time that
@@ -226,6 +247,23 @@ pub(super) fn connection_globals(
     crate::state::resolve_global_variables_for(state_ref.settings(), &wanted)
 }
 
+/// The variables one connect of `conn` resolves its fields against: the
+/// globals ([`connection_globals`]), then the connection's own variables
+/// ([`overlay_local_variables`]), then its `@ask:` answers, each shadowing a
+/// same-named entry before it.
+///
+/// For a caller that already holds the state borrow; others use
+/// [`resolve_globals_with_ask`].
+pub(super) fn connection_variables(
+    state_ref: &crate::state::AppState,
+    conn: &rustconn_core::Connection,
+) -> Vec<Variable> {
+    let mut vars = connection_globals(state_ref, conn);
+    overlay_local_variables(&mut vars, conn);
+    vars.extend(state_ref.ask_answers(conn.id).iter().cloned());
+    vars
+}
+
 /// The global variables as the `@ask:` scan needs them: no secret is read from
 /// the vault, because the scan looks for prompts and a secret's value is never
 /// one. A secret keeps its empty value, so a `${SECRET}` still counts as defined.
@@ -308,6 +346,89 @@ pub(super) fn substitute_variables(input: &str, global_variables: &[Variable]) -
     manager
         .substitute_for_command(input, VariableScope::Global)
         .unwrap_or_else(|_| input.to_string())
+}
+
+/// The host a connection's tab title shows under the Host format (issue #597):
+/// `conn.host` with its `${...}` references resolved against the globals, the
+/// connection's own variables and its `@ask:` answers, as a connect resolves
+/// it.
+///
+/// No vault is read and no secret value takes part — a title is on screen, in
+/// the taskbar and in screen shares — so a reference to a secret resolves to
+/// nothing here.
+///
+/// The notebook stores the result on the session the first time it titles it
+/// and again at an in-place reconnect, so the title keeps the host the session
+/// connected to after the connection is edited or the `@ask:` is answered
+/// again for another session.
+pub(crate) fn tab_title_host(
+    state_ref: &crate::state::AppState,
+    conn: &rustconn_core::Connection,
+) -> String {
+    if !conn.host.contains("${") {
+        return conn.host.clone();
+    }
+    let globals = crate::state::resolve_global_variables_for(
+        state_ref.settings(),
+        &std::collections::BTreeSet::new(),
+    );
+    title_host_from(conn, globals, state_ref.ask_answers(conn.id))
+}
+
+/// [`tab_title_host`] once the globals and the `@ask:` answers are read: the
+/// variables in connect order, with every secret one left out.
+fn title_host_from(
+    conn: &rustconn_core::Connection,
+    mut vars: Vec<Variable>,
+    ask_answers: &[Variable],
+) -> String {
+    overlay_local_variables(&mut vars, conn);
+    vars.extend(ask_answers.iter().cloned());
+    vars.retain(|var| !var.is_secret);
+    substitute_variables(&conn.host, &vars)
+}
+
+/// Resolves the `${...}` references of a connection's host and username, for
+/// a program that takes either as an argument of its own.
+///
+/// A username that resolves to nothing, such as a variable that is not set,
+/// becomes `None`: `@host` is not a destination ssh accepts, so ssh's own
+/// default user applies instead. Returns `None` when the resolved host or
+/// username starts with `-` ([`rustconn_core::shell_escape::reads_as_option`]):
+/// passed on its own, `ssh`, `telnet` or a VNC viewer would read it as an
+/// option (`-oProxyCommand=...`), and a variable can carry such a value from
+/// an imported connection. Callers that refuse say so with
+/// [`dash_refusal_message`].
+pub(super) fn resolve_connection_target(
+    host: &str,
+    username: Option<&str>,
+    variables: &[Variable],
+) -> Option<(String, Option<String>)> {
+    use rustconn_core::shell_escape::reads_as_option;
+
+    let host = substitute_variables(host, variables);
+    let username = username
+        .map(|u| substitute_variables(u, variables))
+        .filter(|u| !u.trim().is_empty());
+    if reads_as_option(&host) || username.as_deref().is_some_and(reads_as_option) {
+        return None;
+    }
+    Some((host, username))
+}
+
+/// What the user is told when [`resolve_connection_target`] refuses a target.
+pub(super) fn dash_refusal_message() -> String {
+    i18n("The host or user name starts with a dash, so it was not used")
+}
+
+/// Whether a connection's stored host or user name reads as an option.
+///
+/// For the launches that use the stored fields with no `${...}` substitution,
+/// so the raw values are what reach the argv: MOSH builds `[user@]host`, and
+/// mc puts them in its `sh://` URI and then on the argv of the `ssh` it starts.
+pub(super) fn stored_target_reads_as_option(conn: &rustconn_core::Connection) -> bool {
+    use rustconn_core::shell_escape::reads_as_option;
+    reads_as_option(&conn.host) || conn.username.as_deref().is_some_and(reads_as_option)
 }
 
 /// Returns the connection's resolved password, if credential resolution cached one.
@@ -436,9 +557,11 @@ pub(super) fn automation_variables_base(
 ) -> Vec<Variable> {
     let mut vars = global_variables.to_vec();
 
-    for var in conn.local_variables.values() {
-        vars.push(var.clone());
-    }
+    // The same overlay the host and username get: an `@ask:` local is left
+    // to its answer (already in `global_variables`), which the raw `@ask:…`
+    // text pushed after it used to overwrite, and a secret local with no
+    // value does not blank a global of the same name.
+    overlay_local_variables(&mut vars, conn);
 
     if let Some(username) = conn.username.as_deref().filter(|u| !u.trim().is_empty()) {
         vars.push(Variable::new("username", username));
@@ -651,7 +774,13 @@ pub(super) fn connection_variable_manager(
     if !conn.name.is_empty() {
         manager.set_connection(conn_id, Variable::new("name", &conn.name));
     }
-    for var in conn.local_variables.values() {
+    // An `@ask:` local is left out: set here, its `@ask:…` text would win over
+    // its answer, which `global_variables` carries.
+    for var in conn
+        .local_variables
+        .values()
+        .filter(|v| rustconn_core::AskSpec::parse(&v.value).is_none())
+    {
         manager.set_connection(conn_id, Variable::new(&var.name, value_of(var)));
     }
 
@@ -1461,8 +1590,8 @@ pub(super) fn raise_checked_tunnel_async<F>(
             let mut tunnel = rustconn_core::ssh_tunnel::create_tunnel(&params)?;
             rustconn_core::ssh_tunnel::wait_for_tunnel_ready(
                 &mut tunnel,
-                40,
-                std::time::Duration::from_millis(250),
+                rustconn_core::ssh_tunnel::TUNNEL_READY_ATTEMPTS,
+                rustconn_core::ssh_tunnel::TUNNEL_READY_INTERVAL,
             )?;
             rustconn_core::ssh_tunnel::probe_tunnel_remote(
                 &mut tunnel,
@@ -1497,8 +1626,8 @@ pub(super) fn raise_vnc_tunnel_async<F>(
             let mut tunnel = rustconn_core::ssh_tunnel::create_tunnel(&params)?;
             rustconn_core::ssh_tunnel::wait_for_tunnel_listening(
                 &mut tunnel,
-                40,
-                std::time::Duration::from_millis(250),
+                rustconn_core::ssh_tunnel::TUNNEL_READY_ATTEMPTS,
+                rustconn_core::ssh_tunnel::TUNNEL_READY_INTERVAL,
             )?;
             Ok(tunnel)
         },
@@ -1745,8 +1874,19 @@ fn start_vnc_connection_internal(
     // overlaid with this connection's interactive `@ask:` answers.
     let global_variables = resolve_globals_with_ask(state, connection_id);
 
-    // Apply variable substitution to host
-    let host = substitute_variables(&conn.host, &global_variables);
+    // Apply variable substitution to host. An external viewer takes it in a
+    // `host:display` argument of its own, which TigerVNC reads as an option
+    // (`-via=…`) when it starts with a dash, so such a host is refused.
+    let Some((host, _)) = resolve_connection_target(&conn.host, None, &global_variables) else {
+        sidebar.update_connection_status(&connection_id.to_string(), "failed");
+        super::session_start::report_connection_failure(
+            state,
+            notebook,
+            connection_id,
+            Some(&dash_refusal_message()),
+        );
+        return None;
+    };
 
     // The jump host (own, group-inherited, failover) is honoured for the
     // embedded and the external viewer alike (#450). The tunnel is raised off
@@ -2537,15 +2677,22 @@ pub fn reconnect_generic_vte_in_place(
             notebook.spawn_command(session_id, &argv, envv, None, None);
         }
         rustconn_core::ProtocolConfig::Telnet(telnet_config) => {
-            let conn_msg = format_connection_message("Telnet", &conn.host);
-            let cmd_msg = format_command_message(&format!("telnet {} {}", conn.host, conn.port));
+            // Resolved as the first connect resolves it; the host as written
+            // left a `${...}` host unresolved and a dashed one unchecked.
+            let globals = resolve_globals_with_ask(state, connection_id);
+            let Some((host, _)) = resolve_connection_target(&conn.host, None, &globals) else {
+                notebook.display_output(session_id, &format!("\r\n{}\r\n", dash_refusal_message()));
+                return false;
+            };
+            let conn_msg = format_connection_message("Telnet", &host);
+            let cmd_msg = format_command_message(&format!("telnet {} {}", host, conn.port));
             notebook
                 .display_connect_banner(session_id, &format!("{conn_msg}\r\n{cmd_msg}\r\n\r\n"));
 
             rearm_automation(state, notebook, session_id, connection_id, &conn);
             notebook.spawn_telnet(
                 session_id,
-                &conn.host,
+                &host,
                 conn.port,
                 &[],
                 telnet_config.backspace_sends,
@@ -2554,6 +2701,11 @@ pub fn reconnect_generic_vte_in_place(
         }
         rustconn_core::ProtocolConfig::WinRm(_) => {
             let globals = resolve_globals_with_ask(state, connection_id);
+            // Refused as the first connect refuses it, which shares the Telnet check.
+            if resolve_connection_target(&conn.host, None, &globals).is_none() {
+                notebook.display_output(session_id, &format!("\r\n{}\r\n", dash_refusal_message()));
+                return false;
+            }
             // ponytail: armed before `launch_winrm` because its spawn may run after an
             // async jump-host tunnel; a missing client returns false and the fallback
             // closes the tab, which clears the session. Move the arm into
@@ -2619,6 +2771,10 @@ pub fn reconnect_generic_vte_in_place(
             notebook.spawn_command(session_id, &argv, None, None, None);
         }
         rustconn_core::ProtocolConfig::Mosh(_) => {
+            if stored_target_reads_as_option(&conn) {
+                notebook.display_output(session_id, &format!("\r\n{}\r\n", dash_refusal_message()));
+                return false;
+            }
             let mosh = MoshProtocol::new();
             let Some(command) = mosh.build_command(&conn) else {
                 tracing::warn!(%session_id, "Failed to build MOSH command for reconnect");
@@ -2839,8 +2995,8 @@ fn launch_winrm(
             let mut tunnel = rustconn_core::ssh_tunnel::create_tunnel(&params)?;
             rustconn_core::ssh_tunnel::wait_for_tunnel_ready(
                 &mut tunnel,
-                50,
-                std::time::Duration::from_millis(200),
+                rustconn_core::ssh_tunnel::TUNNEL_READY_ATTEMPTS,
+                rustconn_core::ssh_tunnel::TUNNEL_READY_INTERVAL,
             )?;
             Ok::<_, rustconn_core::ssh_tunnel::SshTunnelError>(tunnel)
         },
@@ -3054,12 +3210,27 @@ fn start_telnet_connection_internal(
         .map(|s| s.settings().terminal.clone())
         .unwrap_or_default();
 
-    // Get global variables for substitution (secret values resolved from vault)
+    // Get global variables for substitution (secret values resolved from vault),
+    // with this connection's own variables and `@ask:` answers over them, as
+    // a reconnect resolves them.
     let global_variables = state
         .try_borrow()
         .ok()
-        .map(|s| connection_globals(&s, conn))
+        .map(|s| connection_variables(&s, conn))
         .unwrap_or_default();
+
+    // `telnet` takes the host as an argument of its own; refused before a tab
+    // is made. The login name is typed at a prompt, not passed on the argv.
+    let Some((host, _)) = resolve_connection_target(&conn.host, None, &global_variables) else {
+        sidebar.update_connection_status(&connection_id.to_string(), "failed");
+        super::session_start::report_connection_failure(
+            state,
+            notebook,
+            connection_id,
+            Some(&dash_refusal_message()),
+        );
+        return None;
+    };
 
     // Resolve automation config with group inheritance
     let resolved_automation = resolve_automation_for_connection(state, conn);
@@ -3102,8 +3273,6 @@ fn start_telnet_connection_internal(
     if let Some(entry_id) = history_entry_id {
         notebook.set_history_entry_id(session_id, entry_id);
     }
-
-    let host = substitute_variables(&conn.host, &global_variables);
 
     // Update last_connected timestamp
     if let Ok(mut state_mut) = state.try_borrow_mut()
@@ -3902,6 +4071,17 @@ fn start_mosh_connection_internal(
         return None;
     }
 
+    if stored_target_reads_as_option(conn) {
+        sidebar.update_connection_status(&connection_id.to_string(), "failed");
+        super::session_start::report_connection_failure(
+            state,
+            notebook,
+            connection_id,
+            Some(&dash_refusal_message()),
+        );
+        return None;
+    }
+
     // Build mosh command via MoshProtocol
     let mosh = MoshProtocol::new();
     let Some(command) = mosh.build_command(conn) else {
@@ -4346,6 +4526,43 @@ mod tests {
             .find(|v| v.name == "host")
             .expect("host is present");
         assert_eq!(last.value, "real.example");
+    }
+
+    /// The value an Expect response sees for `name`: the last entry wins.
+    fn last_value<'a>(vars: &'a [Variable], name: &str) -> &'a str {
+        vars.iter()
+            .rev()
+            .find(|v| v.name == name)
+            .map(|v| v.value.as_str())
+            .expect("the variable is present")
+    }
+
+    /// An `@ask:` local is answered at connect; the answer, carried in the
+    /// globals, reaches the response, not the `@ask:…` text.
+    #[test]
+    fn an_ask_local_does_not_hide_its_answer_in_an_expect_response() {
+        let conn = connection_with_locals(&[Variable::new("u", "@ask:User")]);
+        let vars = automation_variables_base(&conn, &[Variable::new("u", "typed")]);
+        assert_eq!(last_value(&vars, "u"), "typed");
+    }
+
+    #[test]
+    fn an_empty_secret_local_does_not_blank_a_global_in_an_expect_response() {
+        let conn = connection_with_locals(&[Variable::new_secret("p", "")]);
+        let vars = automation_variables_base(&conn, &[Variable::new("p", "global")]);
+        assert_eq!(last_value(&vars, "p"), "global");
+    }
+
+    /// The same for a Custom Command: the `@ask:` local set in connection
+    /// scope would win over its answer in the global map.
+    #[test]
+    fn an_ask_local_resolves_to_its_answer_in_a_custom_command() {
+        let conn = connection_with_locals(&[Variable::new("u", "@ask:User")]);
+        let expanded =
+            connection_variable_manager(&conn, &[Variable::new("u", "typed")], false, false)
+                .substitute_defined_for_command("x ${u}", VariableScope::Connection(conn.id))
+                .expect("substitution succeeds");
+        assert_eq!(expanded, "x typed");
     }
 }
 
@@ -4923,5 +5140,121 @@ mod flatpak_spawn_tests {
     fn nul_error_has_its_own_user_message() {
         let message = ZeroTrustLaunchError::from(ShellQuoteError::Nul).user_message();
         assert!(message.contains("NUL"), "{message}");
+    }
+}
+
+#[cfg(test)]
+mod overlay_local_variables_tests {
+    use rustconn_core::variables::Variable;
+
+    use super::{overlay_local_variables, substitute_variables};
+
+    fn connection_with(locals: Vec<Variable>) -> rustconn_core::Connection {
+        let mut conn = rustconn_core::Connection::new_ssh("c".into(), "h".into(), 22);
+        for v in locals {
+            conn.local_variables.insert(v.name.clone(), v);
+        }
+        conn
+    }
+
+    #[test]
+    fn a_local_variable_shadows_a_global_of_the_same_name() {
+        let mut vars = vec![Variable::new("u", "global"), Variable::new("g", "only")];
+        overlay_local_variables(
+            &mut vars,
+            &connection_with(vec![Variable::new("u", "local")]),
+        );
+        assert_eq!(substitute_variables("${u}-${g}", &vars), "local-only");
+    }
+
+    #[test]
+    fn an_ask_directive_is_left_to_its_answer() {
+        let mut vars = vec![Variable::new("u", "global")];
+        overlay_local_variables(
+            &mut vars,
+            &connection_with(vec![Variable::new("u", "@ask:User")]),
+        );
+        assert_eq!(substitute_variables("${u}", &vars), "global");
+    }
+
+    #[test]
+    fn a_secret_without_a_value_does_not_shadow_the_global() {
+        let mut vars = vec![Variable::new("p", "global")];
+        overlay_local_variables(
+            &mut vars,
+            &connection_with(vec![Variable::new_secret("p", "")]),
+        );
+        assert_eq!(substitute_variables("${p}", &vars), "global");
+    }
+
+    /// A secret local keeps its flag, so the Web SOCKS proxy password lookup
+    /// (last match, secret only) takes it over a secret global.
+    #[test]
+    fn a_secret_local_stays_secret() {
+        let mut vars = vec![Variable::new_secret("p", "global")];
+        overlay_local_variables(
+            &mut vars,
+            &connection_with(vec![Variable::new_secret("p", "local")]),
+        );
+        let found = rustconn_core::protocol::socks_password_variable(&vars, "p")
+            .expect("a secret local is accepted");
+        assert!(found.is_secret);
+        assert_eq!(found.value, "local");
+    }
+
+    #[test]
+    fn a_host_or_user_name_that_reads_as_an_option_is_refused() {
+        use super::resolve_connection_target;
+
+        let vars = [Variable::new("h", "  -oProxyCommand=x")];
+        assert_eq!(resolve_connection_target("${h}", None, &vars), None);
+        assert_eq!(resolve_connection_target("h", Some("-l"), &vars), None);
+        assert_eq!(
+            resolve_connection_target("my-host", Some("a-b"), &vars),
+            Some(("my-host".to_string(), Some("a-b".to_string())))
+        );
+    }
+
+    /// A tab title is on screen and in screen shares: no secret global, secret
+    /// local or secret `@ask:` answer reaches it, while plain ones resolve.
+    #[test]
+    fn a_tab_title_host_never_shows_a_secret() {
+        let mut conn = connection_with(vec![
+            Variable::new("site", "lab"),
+            Variable::new_secret("local_secret", "LOCAL-SECRET"),
+        ]);
+        conn.host =
+            "${global_secret}${local_secret}${ask_secret}${ask_plain}.${site}.${zone}".to_string();
+        let globals = vec![
+            Variable::new("zone", "example"),
+            Variable::new_secret("global_secret", "GLOBAL-SECRET"),
+        ];
+        let answers = [
+            Variable::new_secret("ask_secret", "ASK-SECRET"),
+            Variable::new("ask_plain", "pve"),
+        ];
+        let host = super::title_host_from(&conn, globals, &answers);
+        assert_eq!(host, "pve.lab.example");
+        for secret in ["GLOBAL-SECRET", "LOCAL-SECRET", "ASK-SECRET"] {
+            assert!(!host.contains(secret), "{secret} reached the title");
+        }
+    }
+
+    /// MOSH and the mc launch read the stored fields as written.
+    #[test]
+    fn a_stored_host_or_user_name_that_reads_as_an_option_is_refused() {
+        use super::stored_target_reads_as_option;
+        let mut conn =
+            rustconn_core::Connection::new_ssh("pve".into(), "-oProxyCommand=x".into(), 22);
+        assert!(stored_target_reads_as_option(&conn));
+        conn.host = "my-host".into();
+        assert!(!stored_target_reads_as_option(&conn));
+        conn.username = Some(" -l".into());
+        assert!(stored_target_reads_as_option(&conn));
+        conn.username = Some("a-b".into());
+        assert!(!stored_target_reads_as_option(&conn));
+        // A `${...}` reference is not resolved here, so it is not refused.
+        conn.host = "${h}".into();
+        assert!(!stored_target_reads_as_option(&conn));
     }
 }

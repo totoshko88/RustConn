@@ -168,6 +168,11 @@ impl MainWindow {
                     });
                 }
 
+                // A changed tab title format reaches the open tabs, and the
+                // window title that follows them, at once (issue #597). Queued
+                // to idle like the subtitle, for the same reason.
+                super::detach_actions::request_tab_retitle(&window_clone);
+
                 if let Ok(mut state_mut) = state.try_borrow_mut() {
                     let simple_sync_was = state_mut.simple_sync_enabled();
                     let simple_sync_now = settings.sync.simple_sync_enabled;

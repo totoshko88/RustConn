@@ -39,11 +39,34 @@ pub enum SshTunnelError {
 /// Result type for SSH tunnel operations.
 pub type SshTunnelResult<T> = Result<T, SshTunnelError>;
 
+/// `ConnectTimeout` given to every tunnel's `ssh` unless the caller set one.
+///
+/// OpenSSH applies it to the TCP connect, the protocol handshake and the key
+/// exchange, so a dead or unreachable jump host makes `ssh` exit after this
+/// many seconds. It does not cover authentication or setting up the forward.
+pub const TUNNEL_CONNECT_TIMEOUT_SECS: u64 = 8;
+
+/// Time between two readiness checks of a tunnel's local port.
+pub const TUNNEL_READY_INTERVAL: std::time::Duration = std::time::Duration::from_millis(250);
+
+/// Readiness checks before a tunnel whose `ssh` is still running is given up:
+/// 120 × [`TUNNEL_READY_INTERVAL`] = 30 s. Every tunnel caller passes this to
+/// [`wait_for_tunnel_ready`] or [`wait_for_tunnel_listening`].
+///
+/// The budget only matters for a live `ssh`: one that exits (dead bastion after
+/// [`TUNNEL_CONNECT_TIMEOUT_SECS`], refused key, forward failure) is reported at
+/// the next check. It was 40 checks (10 s), and "Connect All" on a group with
+/// five tunnels through two live bastions failed all five: authentication and
+/// the forward took longer than that while the machine was starting a dozen
+/// other sessions, and the same tunnels came up in 2.5–6 s once retried.
+/// It must stay above [`TUNNEL_CONNECT_TIMEOUT_SECS`]; see `tunnel_command_line`.
+pub const TUNNEL_READY_ATTEMPTS: u32 = 120;
+
 /// Tunnel processes alive right now, by pid, with the temporary files each one
 /// owns (askpass script, secret file).
 ///
-/// A tunnel is raised on a worker thread that then waits up to ten seconds for
-/// its port, and nothing else knows the process until that wait ends. Quitting
+/// A tunnel is raised on a worker thread that then waits up to
+/// [`TUNNEL_READY_ATTEMPTS`] × [`TUNNEL_READY_INTERVAL`] for its port, and nothing else knows the process until that wait ends. Quitting
 /// in that window used to leave an `ssh -N` running and its secret file on
 /// disk. [`stop_all_tunnels`] reaches both from the exit path.
 static LIVE_TUNNELS: Mutex<Vec<(u32, Vec<std::path::PathBuf>)>> = Mutex::new(Vec::new());
@@ -597,24 +620,28 @@ fn tunnel_command_line(
     // RDP/VNC/SPICE `-L` tunnel) to an unreachable bastion left `ssh` blocked
     // for minutes.
     //
-    // The value MUST stay below the readiness poll's own budget, or it never
-    // helps: the Web/SOCKS callers poll `wait_for_tunnel_ready` 40 × 250 ms =
-    // 10 s and then fail with "not ready after 40 attempts". If `ssh` only gives
-    // up *after* that — which a 15 s ConnectTimeout did — the poll returns its
-    // generic timeout while the process is still alive, so the liveness check
-    // never fires and the real reason (the bastion is down) is lost. Eight
-    // seconds is the value the SFTP
-    // reachability probe already uses for the same reason: `ssh` dies at ~8 s,
-    // the next poll attempt sees `is_alive() == false`, and the failure is
-    // reported at once carrying the bastion's own stderr. Skipped if the caller
-    // already supplied a ConnectTimeout via `extra_args`.
+    // The value MUST stay below the readiness poll's own budget
+    // (`TUNNEL_READY_ATTEMPTS` × `TUNNEL_READY_INTERVAL`, 30 s), or it never
+    // helps. If `ssh` only gives up *after* the poll does, the poll returns its
+    // generic "not ready after N attempts" while the process is still alive,
+    // so the liveness check never fires and the real reason (the bastion is
+    // down) is lost. With the bound below the budget, `ssh` dies at ~8 s, the
+    // next poll attempt sees `is_alive() == false`, and the failure is reported
+    // at once carrying the bastion's own stderr. Eight seconds is also what the
+    // SFTP reachability probe uses.
+    //
+    // ConnectTimeout bounds the TCP connect, handshake and key exchange, not
+    // authentication or the forward's setup. Those are what the rest of the
+    // budget is for: a live bastion under load (several tunnels at once from
+    // "Connect All") needed more than the old 10 s budget for them. Skipped if
+    // the caller already supplied a ConnectTimeout via `extra_args`.
     let has_connect_timeout = params
         .extra_args
         .iter()
         .any(|a| a.eq_ignore_ascii_case("ConnectTimeout") || a.starts_with("ConnectTimeout="));
     if !has_connect_timeout {
         args.push("-o".to_string());
-        args.push("ConnectTimeout=8".to_string());
+        args.push(format!("ConnectTimeout={TUNNEL_CONNECT_TIMEOUT_SECS}"));
     }
 
     // Flatpak writable known_hosts. Not for Tailscale: it sets its own
@@ -639,6 +666,12 @@ fn tunnel_command_line(
 
     // The jump host destination goes last for OpenSSH (first for tailscale, above)
     if !tailscale {
+        // A jump host that starts with a dash would be read as an option
+        // (`-oProxyCommand=…`); after `--` it is a destination that does not
+        // resolve. Only then, so the usual command line stays as it was.
+        if crate::shell_escape::reads_as_option(&params.jump_host) {
+            args.push("--".to_string());
+        }
         args.push(params.jump_host.clone());
     }
 
@@ -1458,7 +1491,9 @@ pub fn ssh_config_declares_proxy_with(
     if let Some(user) = username.map(str::trim).filter(|user| !user.is_empty()) {
         command.arg("-l").arg(user);
     }
-    command.arg(host);
+    // After `--`, a host such as `-oProxyCommand=…` (an imported connection,
+    // a variable) is a destination, not an option that runs a command.
+    command.arg("--").arg(host);
     declares_proxy_within(command, SSH_G_TIMEOUT, host)
 }
 
@@ -1980,6 +2015,59 @@ mod tests {
         let result =
             wait_for_tunnel_listening(&mut tunnel, 3, std::time::Duration::from_millis(10));
         assert!(result.is_err());
+    }
+
+    // A dead bastion is reported by `ssh` exiting at ConnectTimeout, which the
+    // poll sees only while it is still polling. A budget at or below it turns
+    // that into a bare "not ready" with the bastion's stderr lost.
+    #[test]
+    fn ready_budget_outlasts_connect_timeout() {
+        let budget = TUNNEL_READY_INTERVAL * TUNNEL_READY_ATTEMPTS;
+        assert!(
+            budget > std::time::Duration::from_secs(TUNNEL_CONNECT_TIMEOUT_SECS),
+            "budget {budget:?} must exceed ConnectTimeout={TUNNEL_CONNECT_TIMEOUT_SECS}"
+        );
+        // The 10 s budget failed live tunnels under "Connect All".
+        assert!(budget >= std::time::Duration::from_secs(30), "{budget:?}");
+    }
+
+    // A tunnel whose `ssh` is alive but slow (authentication under load) is
+    // waited for past the old 10 s budget.
+    #[test]
+    fn ready_wait_outlasts_a_slow_live_tunnel() {
+        let port = find_free_port().expect("free port");
+        let opener = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(10_500));
+            TcpListener::bind(("127.0.0.1", port)).expect("bind the late listener")
+        });
+        let mut tunnel = stand_in_tunnel(port);
+        let started = std::time::Instant::now();
+        let result =
+            wait_for_tunnel_ready(&mut tunnel, TUNNEL_READY_ATTEMPTS, TUNNEL_READY_INTERVAL);
+        let _listener = opener.join().expect("listener thread");
+        result.expect("a live tunnel is waited for");
+        assert!(started.elapsed() > std::time::Duration::from_secs(10));
+    }
+
+    // A tunnel whose `ssh` has exited fails at the next check, not at the end
+    // of the budget.
+    #[test]
+    fn ready_wait_fails_at_once_when_ssh_exited() {
+        let mut tunnel = SshTunnel {
+            child: Command::new("true").spawn().expect("spawn true"),
+            local_port: find_free_port().expect("free port"),
+            stderr_output: Arc::new(Mutex::new(String::new())),
+            askpass_script: None,
+            secret_file: None,
+        };
+        let started = std::time::Instant::now();
+        let result =
+            wait_for_tunnel_ready(&mut tunnel, TUNNEL_READY_ATTEMPTS, TUNNEL_READY_INTERVAL);
+        assert!(
+            matches!(&result, Err(SshTunnelError::SpawnFailed(e)) if e.kind() == std::io::ErrorKind::BrokenPipe),
+            "{result:?}"
+        );
+        assert!(started.elapsed() < std::time::Duration::from_secs(3));
     }
 
     #[test]
@@ -2818,6 +2906,45 @@ mod proxy_detection_tests {
         ));
     }
 
+    /// The host reaches `ssh -G` after `--`, so a host such as
+    /// `-oProxyCommand=…` is never read as an option. The stub answers "no
+    /// proxy" only when the argument before the last is `--`; anything else
+    /// fails, which the check reads as "assume a proxy".
+    #[cfg(unix)]
+    #[test]
+    fn the_proxy_check_passes_the_host_after_a_double_dash() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempfile::tempdir().unwrap();
+        let stub = dir.path().join("ssh");
+        std::fs::write(
+            &stub,
+            "#!/bin/sh\nfor a; do prev=$last; last=$a; done\n[ \"$prev\" = \"--\" ] && printf 'proxyjump none\\nproxycommand none\\n' || exit 1\n",
+        )
+        .unwrap();
+        std::fs::set_permissions(&stub, std::fs::Permissions::from_mode(0o700)).unwrap();
+        // A test on another thread forking while the stub was open for writing
+        // keeps it open until that child execs, and exec fails with ETXTBSY
+        // until then (read as "assume a proxy"). Wait it out here, as
+        // `ssh_key_setup`'s stubs do.
+        for _ in 0..500 {
+            let started = std::process::Command::new(&stub)
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .status();
+            if !matches!(&started, Err(e) if e.kind() == std::io::ErrorKind::ExecutableFileBusy) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        for host in ["target.example.com", "-oProxyCommand=x"] {
+            assert!(
+                !super::ssh_config_declares_proxy_with(&stub, host, 22, Some("me")),
+                "{host:?} must be the argument after `--`"
+            );
+        }
+    }
+
     #[test]
     fn a_finished_proxy_check_is_parsed() {
         let mut command = std::process::Command::new("sh");
@@ -3050,6 +3177,30 @@ mod tailscale_tunnel_tests {
                 "admin@bastion.example.com",
             ])
         );
+    }
+
+    /// A jump host that starts with a dash goes after `--`, for the SOCKS
+    /// proxy and the local forward alike; an ordinary one gets no `--`.
+    #[test]
+    fn openssh_tunnel_puts_a_dashed_jump_host_after_a_double_dash() {
+        for (jump_host, dashed) in [
+            ("-oProxyCommand=x", true),
+            ("admin@bastion.example.com", false),
+        ] {
+            let mut p = params(TunnelLauncher::OpenSsh, jump_host);
+            p.remote_host = "10.0.0.5".to_string();
+            p.remote_port = 5900;
+            for (_, args) in [
+                socks_command_line(&p, 1080, false),
+                local_forward_command_line(&p, 40002, false),
+            ] {
+                assert_eq!(args.last().map(String::as_str), Some(jump_host), "{args:?}");
+                assert_eq!(args.contains(&"--".to_string()), dashed, "{args:?}");
+                if dashed {
+                    assert_eq!(args[args.len() - 2], "--", "{args:?}");
+                }
+            }
+        }
     }
 
     #[test]

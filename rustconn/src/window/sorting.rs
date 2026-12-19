@@ -147,6 +147,10 @@ pub fn rebuild_sidebar_sorted(state: &SharedAppState, sidebar: &SharedSidebar) {
     // this choke point; otherwise direct callers (`sort_connections`,
     // `sort_recent`, `handle_drag_drop`) would leave a stale filter result.
     sidebar.invalidate_search_cache();
+    // The same choke point carries a folder renamed or moved, and a connection
+    // moved or edited, to the open tabs' titles (issue #597). Only queued here:
+    // the retitle runs on the next idle, once the caller's borrows are gone.
+    super::detach_actions::request_tab_retitle(sidebar.widget());
 
     let store = sidebar.store();
 

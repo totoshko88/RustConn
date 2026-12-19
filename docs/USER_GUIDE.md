@@ -1,6 +1,6 @@
 # RustConn User Guide
 
-**Version 0.28.1** | GTK4/libadwaita Connection Manager for Linux and macOS
+**Version 0.28.2** | GTK4/libadwaita Connection Manager for Linux and macOS
 
 RustConn is a modern connection manager designed for Linux with Wayland-first approach, and it also runs on macOS. It supports SSH, RDP, VNC, SPICE, MOSH, SFTP, Telnet, WinRM, Serial, Kubernetes, Web protocols and Zero Trust integrations through a native GTK4/libadwaita interface.
 
@@ -1157,13 +1157,14 @@ the prompt and types the credential for you.
 **Default prompt patterns:**
 
 ```
-^\[sudo\] (?i:password|mot de passe|passwort|contraseña|senha|wachtwoord|пароль|hasło|heslo)\b[^:]*:\s*$
+^\[sudo(?:: [\p{L} ]+)?\] (?i:password|mot de passe|passwort|contraseña|senha|wachtwoord|пароль|hasło|heslo|parola|парола|პაროლი|密码)\b[^:]*[:\x{FF1A}]\s*$
 ^(?i:password|mot de passe|passwort|contraseña|senha|wachtwoord|пароль|hasło|heslo)\s*:\s*$
+^\[su: [\p{L} ]+\] (?i:password|mot de passe|passwort|contraseña|senha|wachtwoord|пароль|hasło|heslo|parola|парола|პაროლი|密码)\b[^:]*[:\x{FF1A}]\s*$
 ^doas \([^)]+\) password:\s*$
 ^[Ee]nable [Pp]assword:\s*$
 ```
 
-These cover sudo, su, doas and Cisco-style enable prompts; the first two also match the word "password" in French, German, Spanish, Portuguese, Dutch, Ukrainian/Russian, Polish and Czech/Slovak. Add your own if the remote
+These cover sudo, su, doas and Cisco-style enable prompts, including sudo-rs's `[sudo: authenticate] Password: ` and its `su`'s `[su: authenticate] Password: `, whose context is translated (`[sudo: 验证] 密码： `). The sudo, su and sudo-rs patterns match the word "password" in French, German, Spanish, Portuguese, Dutch, Ukrainian/Russian, Polish and Czech/Slovak; after a `[sudo…]` or `[su: …]` tag also in Romanian, Bulgarian, Georgian and Chinese, with the Chinese full-width colon `：`. A bare prompt without a tag does not say which program asks, so it keeps the shorter list: for Chinese util-linux `su` (`密码： `) add a custom pattern. Add your own if the remote
 system uses a non-standard one, and **anchor it** — see the security note below.
 
 The patterns field is one regex per line rather than a comma-separated list because a
@@ -2731,7 +2732,7 @@ Per-session activity and silence detection for terminal tabs, inspired by KDE Ko
 
 **Silence mode** is useful when you're watching a stream of output (logs, compilation) and want to know when it stops — indicating the process has finished or stalled.
 
-**Command finished mode** is the only event-driven mode: instead of guessing from output timing, it reacts to the shell announcing that a command ended (via the OSC 133 shell-integration sequence), so the notification carries the exit code. It needs two things the timing modes do not — RustConn built with VTE 0.78 or newer, and shell integration sourced on the *remote* side (most modern distributions ship it for bash/zsh/fish). Where either is missing the mode simply never fires. The per-tab quick toggle cycles Off → Activity → Silence → Command finished → Off. The same OSC 133 signal also drives prompt navigation and the failed-command marker — see [Shell Integration (Prompt Navigation)](#shell-integration-prompt-navigation).
+**Command finished mode** is the only event-driven mode: instead of guessing from output timing, it reacts to the shell announcing that a command ended, so the notification carries the exit code. It needs two things the timing modes do not: RustConn built with VTE 0.78 or newer, and a shell on the *server* that reports each finished command. That report is VTE's own `vte.shell.postexec` sequence, not the OSC 133 marks other terminals use. VTE's `vte.sh` sends it, but only when `VTE_VERSION` is set, which SSH does not pass on, so on an SSH server it does not run by itself. To set a server up, choose **Command finished** in the connection editor or in Preferences ▸ Monitoring and press **Copy** on the **Server Setup** row (choosing it from a tab's menu offers **Copy Lines** in a toast), then paste the lines at the end of `~/.bashrc` (bash) or `~/.zshrc` (zsh) on the server and open a new session. They report a command only after one has run, so an empty Enter is silent. Where either requirement is missing the mode simply never fires. The per-tab quick toggle cycles Off → Activity → Silence → Command finished → Off. The same report also drives prompt navigation and the failed-command marker — see [Shell Integration (Prompt Navigation)](#shell-integration-prompt-navigation).
 
 **Notification Channels:**
 1. **Tab indicator icon** — an icon appears on the tab (ℹ for activity, ⚠ for silence)
@@ -3582,6 +3583,27 @@ Font Awesome Free is by Fonticons, Inc.; its icons are licensed under [CC BY 4.0
 
 > **Note:** If the active icon theme does not carry the GTK icon name you entered, RustConn falls back to the default icon (folder or protocol) instead of drawing empty space. Under Flatpak this is the usual case for exotic names: the GNOME runtime ships only the Adwaita theme, so a name you found in a host icon browser may not exist inside the sandbox. See the [Adwaita named icons list](https://gnome.pages.gitlab.gnome.org/libadwaita/doc/main/named-icons.html) for names that always resolve.
 
+### Tab Title Format
+
+Connections with the same name in different folders, such as `PVE` under every customer, open tabs that look alike. **Settings → Interface → Window → Tab Title** chooses what a connection's tab shows ([#597](https://github.com/totoshko88/RustConn/issues/597)):
+
+| Option | Tab title |
+|--------|-----------|
+| **Connection name** (default) | `PVE` |
+| **Parent folder / Connection name** | `Linux / PVE` |
+| **Full folder path / Connection name** | `Customer1 / Linux / PVE` |
+| **Connection name / Host name** | `PVE / 10.0.0.5` |
+
+- The folders are the connection's place in the sidebar tree, outermost first. In a nested tree (`Customer1 / Linux / PVE`), **Parent folder** shows the innermost folder. Use **Full folder path** to see the customer.
+- The host is the one the session connected to, with its `${…}` variables resolved. It is taken when the tab opens and again when the session reconnects in the same tab, so editing the connection's host does not retitle a tab still connected to the old one. A secret variable is never shown.
+- A connection in no folder, or one without a host (Serial, Kubernetes), shows its name only. A Local Shell and a Quick Connect tab are not affected.
+- The setting applies to every protocol and placement: a tab, the tab of a split view (named after the focused pane), a detached window and a cluster window's tabs.
+- A tab group's `[GroupName]` label and the title markers (⇄, ◉, ⏺, ●REC) stay in front: `[ci] Customer1 / Linux / PVE`.
+- A label typed in **Rename Tab…** is shown as typed, and renaming the connection keeps it. An empty field, or the connection's own name, goes back to the chosen option.
+- The tab tooltip always starts with the full folder path, whichever option is chosen.
+- Changing the setting, or renaming or moving a folder, retitles the open tabs at once. The sidebar keeps the plain names, and credential lookups are not affected.
+- With **Show connection in window title** on, the window title follows the tab title, so it includes the folder or host as well.
+
 ### Tab Grouping
 
 Organize open tabs into named groups with a visible `[GroupName]` prefix in the tab title.
@@ -3620,7 +3642,7 @@ The label names the tab only — no connection is created, and nothing about the
 
 The label is remembered across restarts with [Restore sessions on startup](#session-restore) (Settings → Interface): the snapshot stores the title each tab had, and the Local Shell reopens under it. It travels with a saved [workspace](#workspace-profiles) as well, since a workspace records the same title. Without either of those, the tab is gone at the next start along with every other session, and there is nothing left to name.
 
-The item is offered on Local Shell tabs only. A tab with a saved connection is renamed by editing that connection, which keeps the sidebar, the history and every open tab in step.
+A tab with a saved connection can be relabelled the same way. The label names that tab only, and the [Tab Title](#tab-title-format) setting does not change it. Leaving the field empty gives the tab its connection's name back, in the chosen tab title format. To rename the connection itself, edit it, which keeps the sidebar, the history and every open tab in step.
 
 ---
 
@@ -3676,7 +3698,7 @@ pg_dump -h ${host} -U ${user} -d ${database} > /tmp/${database}_backup.sql
 **Manage Snippets:** Menu → Tools → **Snippets** (or `rustconn-cli snippet list`). The list is ordered by name, A to Z, ignoring case. The drop-down next to the search field changes the order to **Date created** or **Date modified**, newest first; snippets with the same date fall back to name order. The search text and the chosen order are kept when you add, edit or delete a snippet. The choice lasts while the window is open and starts on **Name** next time. The terminal's right-click menu, the picker and `rustconn-cli snippet list` use the name order.
 **Execute Snippet:** running a snippet is always started from the thing you want it to run *on*, never from the app menu. The menu belongs to the main window, so an entry there would fire against whatever session happened to be current — not necessarily the one you are looking at, and not a detached session window at all. Pick whichever of these matches what you have in front of you:
 
-1. **Right-click inside the terminal** — up to five snippets appear inline for one-click use, and **Execute Snippet…** (with its key, **Ctrl+Alt+E** by default) always follows them and opens the picker; with more than five snippets only **Execute Snippet…** is listed. **Ctrl+Alt+E** works from the keyboard too and sends to the terminal that has focus
+1. **Right-click inside the terminal** — up to five snippets appear inline for one-click use, and **Execute Snippet…** (with its key, **Ctrl+Shift+Z** by default) always follows them and opens the picker; with more than five snippets only **Execute Snippet…** is listed. **Ctrl+Shift+Z** works from the keyboard too and sends to the terminal that has focus Before 0.28.2 the default was Ctrl+Alt+E, which Emacs and other terminal programs use. A key you changed in Settings is kept as you set it, and one you never changed follows the new default; **Reset** in Settings, Interface, Keyboard Shortcuts brings back the default.
 2. **Right-click a connection in the sidebar** → **Execute Snippet...** — connects first if needed, then opens the picker
 3. **Menu → Tools → Snippets** → the ▶ button on a snippet's row
 4. **Command Palette** (**Ctrl+P**) with the `!` prefix — type `!` to list snippets and run the one you pick. Because the palette belongs to the main window, it cannot be sure which terminal has your focus (a detached window or a split pane may), so a palette-launched snippet **always asks for confirmation first**, naming the snippet and that it goes to the focused terminal.
@@ -4364,7 +4386,7 @@ set -g allow-passthrough on     # let wrapped sequences through untouched
 
 **Rendering** chooses which GTK renderer draws the interface. Leave it on **Automatic** unless the interface is sluggish: RustConn then uses the GPU renderer, except where it is known to behave worse than software rasterisation — X11 sessions whose compositor paints menus blank until you hover them, and macOS running inside a virtual machine, where the virtual GPU offers no accelerated OpenGL and the GPU path becomes both slow and CPU-hungry. **Software (Cairo)** forces software rasterisation everywhere; pick it if the interface lags, scrolls in steps, or responds late to typing in an environment the automatic choice does not recognise. **Hardware (GPU)** forces the GPU renderer, which is the setting for an X11 session with a driver that works fine. A `GSK_RENDERER` environment variable, if you set one, overrides all three. The choice applies on the next start, because GTK reads it while it opens the first window.
 
-**Window group:** Remember size (restore window geometry on startup), Show connection in window title (appends the active connection name so time-tracking tools can attribute usage; off by default for privacy), Show hierarchy path in header (shows the active connection's group path — e.g. `AWS Test Lab / Prod` — as a subtitle under the connection name in the content header, GNOME-breadcrumb style; off by default, updates when the active tab changes, and is blank for a connection that sits in the root with no parent group; independent of the window title, so time-tracking tools are unaffected), Show connection name in split panes (compact per-pane header; on by default for new installations, while an existing configuration keeps its stored value — also serves as the pane drag handle), Hide hover controls in split panes, Show directional tab-close items (close tabs to the left/right/others in the tab menu), Confirm before closing a connected tab (on by default; closing a tab with a live session asks first, tabs that are connecting, disconnected or local shells close at once; detached and group windows follow it too).
+**Window group:** Remember size (restore window geometry on startup), Tab Title (what a connection's tab shows: the connection name, the parent folder or the full folder path before it, or the host after it; see [Tab Title Format](#tab-title-format)), Show connection in window title (appends the active tab's title, `RustConn - <tab title>`, so time-tracking tools can attribute usage; it follows the Tab Title format; off by default for privacy), Show hierarchy path in header (shows the active connection's group path — e.g. `AWS Test Lab / Prod` — as a subtitle under the connection name in the content header, GNOME-breadcrumb style; off by default, updates when the active tab changes, and is blank for a connection that sits in the root with no parent group; independent of the window title, so time-tracking tools are unaffected), Show connection name in split panes (compact per-pane header; on by default for new installations, while an existing configuration keeps its stored value — also serves as the pane drag handle), Hide hover controls in split panes, Show directional tab-close items (close tabs to the left/right/others in the tab menu), Confirm before closing a connected tab (on by default; closing a tab with a live session asks first, tabs that are connecting, disconnected or local shells close at once; detached and group windows follow it too).
 
 **Connections group:** Open a new session on every double-click — off by default, so a double-click on a connection that is already running focuses that session instead of duplicating it (hold Shift or Ctrl, or use right-click → Open New Session, to force a second one). Turn it on if you routinely keep several concurrent sessions on the same host: every double-click then starts another session, and the modifier is no longer needed. On a running connection the first item of the sidebar context menu reads **Show Session** instead of **Connect**: it brings up the newest live session (or shows the "Already running in an external window" hint), whatever this setting says, and **Open New Session** in the same menu starts another one.
 
@@ -5568,7 +5590,7 @@ Note: Sidebar-scoped shortcuts (F2, Delete, Ctrl+E, Ctrl+D, Ctrl+C, Ctrl+V, Left
 | Ctrl+Shift+C / Ctrl+Insert | Copy |
 | Ctrl+Alt+C | Copy Address (the active tab's connection) |
 | Ctrl+Shift+V / Shift+Insert | Paste |
-| Ctrl+Alt+E | Execute Snippet (opens the snippet picker for the focused terminal) |
+| Ctrl+Shift+Z | Execute Snippet (opens the snippet picker for the focused terminal) |
 | Ctrl+Shift+F | Terminal Search |
 | Ctrl+W / Ctrl+Shift+W | Close Tab. While a terminal has focus, Ctrl+W goes to the shell and only Ctrl+Shift+W closes the tab. With no tab open, Ctrl+W closes the window; with a dialog open, it closes the dialog |
 | Ctrl+Tab / Ctrl+PageDown | Next Tab |
@@ -5599,7 +5621,7 @@ RustConn uses VTE, which passes all keystrokes to the shell. Configure vim/emacs
 
 ### Shell Integration (Prompt Navigation)
 
-When the remote shell emits the OSC 133 semantic-prompt sequences, RustConn tracks
+When the remote shell reports each finished command, RustConn tracks
 where each prompt is and lets you move between them:
 
 - **Previous / Next Prompt** (Ctrl+Shift+[ and Ctrl+Shift+]) scroll the terminal to
@@ -5610,9 +5632,9 @@ where each prompt is and lets you move between them:
 
 Like the Command-finished monitoring mode (see
 [Terminal Activity Monitor](#terminal-activity-monitor)), this needs two
-things: RustConn built with VTE 0.78 or newer, and shell integration sourced on
-the *remote* side (most modern distributions ship it for bash/zsh/fish — e.g.
-`vte.sh`). Where either is missing the navigation keys are simply no-ops and no
+things: RustConn built with VTE 0.78 or newer, and a shell on the *server* that
+reports each finished command — `vte.sh`, which does not run over SSH, or the
+lines that **Copy** on the **Server Setup** row puts on the clipboard. Where either is missing the navigation keys are simply no-ops and no
 markers appear; nothing else changes.
 
 ### Split View

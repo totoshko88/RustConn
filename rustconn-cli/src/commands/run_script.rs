@@ -695,8 +695,12 @@ pub(super) fn connect_winrm_through_tunnel(
     };
     let tunnel_error = |e: ssh_tunnel::SshTunnelError| CliError::Connection(e.to_string());
     let mut tunnel = ssh_tunnel::create_tunnel(&params).map_err(tunnel_error)?;
-    ssh_tunnel::wait_for_tunnel_ready(&mut tunnel, 50, Duration::from_millis(200))
-        .map_err(tunnel_error)?;
+    ssh_tunnel::wait_for_tunnel_ready(
+        &mut tunnel,
+        ssh_tunnel::TUNNEL_READY_ATTEMPTS,
+        ssh_tunnel::TUNNEL_READY_INTERVAL,
+    )
+    .map_err(tunnel_error)?;
 
     let mut local = routed;
     local.host = "127.0.0.1".to_string();

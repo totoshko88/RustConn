@@ -1111,6 +1111,54 @@ impl SidebarFontSize {
     }
 }
 
+/// What a connection's tab title shows besides the connection name (issue #597).
+///
+/// Lets tabs of identically named connections in different folders (`PVE` under
+/// two customers) be told apart. The sidebar is not affected. The composition
+/// itself is [`crate::tab_title::session_tab_name`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TabTitleFormat {
+    /// The connection name alone, the behaviour before the setting existed.
+    #[default]
+    ConnectionName,
+    /// `Parent folder / Connection name`: the folder the connection sits in.
+    ParentFolder,
+    /// `Folder / Subfolder / Connection name`: every folder from the top.
+    FolderPath,
+    /// `Connection name / Host`: the host that was connected to.
+    Host,
+}
+
+impl TabTitleFormat {
+    /// Every format, in the order the Settings combo lists them.
+    pub const ALL: [Self; 4] = [
+        Self::ConnectionName,
+        Self::ParentFolder,
+        Self::FolderPath,
+        Self::Host,
+    ];
+
+    /// Maps a combo position back to the format; an unknown index is the default.
+    #[must_use]
+    pub fn from_index(index: u32) -> Self {
+        usize::try_from(index)
+            .ok()
+            .and_then(|i| Self::ALL.get(i).copied())
+            .unwrap_or_default()
+    }
+
+    /// Combo position of this format, the inverse of [`Self::from_index`].
+    #[must_use]
+    pub fn to_index(self) -> u32 {
+        Self::ALL
+            .iter()
+            .position(|format| *format == self)
+            .and_then(|i| u32::try_from(i).ok())
+            .unwrap_or(0)
+    }
+}
+
 /// Action to perform when the application starts
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -1325,6 +1373,12 @@ pub struct UiSettings {
     /// Independent of the WM window title (issue #211 is unaffected).
     #[serde(default)]
     pub window_title_shows_path: bool,
+    /// What a connection's tab title shows next to the connection name
+    /// (issue #597). The window title follows the tab title. A config written
+    /// before the key existed loads as [`TabTitleFormat::ConnectionName`], the
+    /// earlier behaviour.
+    #[serde(default)]
+    pub tab_title_format: TabTitleFormat,
     /// Make a double-click in the sidebar always start another session.
     ///
     /// Default `false`: a double-click focuses the connection's already-open
@@ -1540,6 +1594,7 @@ impl Default for UiSettings {
             terminal_passthrough_ctrl: true,
             window_title_shows_connection: false,
             window_title_shows_path: false,
+            tab_title_format: TabTitleFormat::default(),
             double_click_opens_new_session: false,
             auto_hide_sidebar_on_connect: false,
             open_tunnelled_browser_in_embedded: default_true(),

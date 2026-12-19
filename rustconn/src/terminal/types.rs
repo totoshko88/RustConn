@@ -23,6 +23,12 @@ pub struct TerminalSession {
     pub connection_id: Uuid,
     /// Connection name for display
     pub name: String,
+    /// Whether `name` is a label the user gave the tab (Rename Tab…, a script
+    /// caption) rather than the name the session was opened as.
+    ///
+    /// A custom label is shown as typed; any other name is qualified by the
+    /// configured tab title format (issue #597).
+    pub custom_label: bool,
     /// Protocol type (ssh, rdp, vnc, spice)
     pub protocol: String,
     /// Whether this is an embedded terminal or external window
@@ -48,6 +54,14 @@ pub struct TerminalSession {
     /// Kept apart from `connected_at`, which the duration display and the
     /// rapid-crash check read as the tab's start.
     pub reconnected_at: Option<chrono::DateTime<chrono::Utc>>,
+    /// The host the **Connection name / Host name** tab title shows, resolved
+    /// when the session is first titled and again at an in-place reconnect
+    /// (issue #597).
+    ///
+    /// Kept so the title names the host the session connected to: re-resolved
+    /// at every retitle, an edited host or a later `@ask:` answer for another
+    /// session of the same connection retitled this one too.
+    pub title_host: Option<String>,
 }
 
 impl TerminalSession {
@@ -445,6 +459,52 @@ mod tests {
             "\u{1F441}\u{FE0F} web"
         );
     }
+    /// The tab title format composes behind the `[group] ` prefix and the
+    /// markers, the way `retitle_session` assembles a title (issue #597), and
+    /// a Rename Tab label is shown as typed under every format.
+    #[test]
+    fn the_tab_title_format_sits_behind_the_group_and_the_markers() {
+        use rustconn_core::config::TabTitleFormat;
+        use rustconn_core::tab_title::{TabTitleContext, session_tab_name};
+
+        let context = TabTitleContext {
+            format: TabTitleFormat::FolderPath,
+            folders: vec!["Customer1".to_owned(), "Linux".to_owned()],
+            host: Some("10.0.0.5".to_owned()),
+        };
+        let shown = session_tab_name("PVE", false, Some(&context));
+        assert_eq!(
+            tab_title(&shown, Some("ci")),
+            "[ci] Customer1 / Linux / PVE"
+        );
+
+        // A retitle keeps the marker run and swaps only what follows it.
+        let markers = all_title_markers();
+        let current = format!("{BROADCAST_TITLE_MARKER}[ci] PVE");
+        let (_, run) = leading_marker_run(&current, &markers);
+        assert_eq!(
+            format!("{run}{}", tab_title(&shown, Some("ci"))),
+            "⇄ [ci] Customer1 / Linux / PVE"
+        );
+        // Regrouping the formatted title keeps the format and the markers.
+        let regrouped = regroup_title(
+            &format!("{run}{}", tab_title(&shown, Some("ci"))),
+            Some("ci"),
+            Some("prod"),
+            &markers,
+        );
+        assert_eq!(regrouped, "⇄ [prod] Customer1 / Linux / PVE");
+
+        // A custom label wins over the format, behind the group as before.
+        let label = session_tab_name("my box", true, Some(&context));
+        assert_eq!(tab_title(&label, Some("ci")), "[ci] my box");
+        // A Local Shell has no connection context and keeps its label.
+        assert_eq!(
+            tab_title(&session_tab_name("Local Shell", false, None), None),
+            "Local Shell"
+        );
+    }
+
     /// The shape the creation paths produce.
     #[test]
     fn a_grouped_tab_is_titled_with_its_group() {

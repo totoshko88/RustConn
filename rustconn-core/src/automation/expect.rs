@@ -99,17 +99,22 @@ const fn default_one_shot() -> bool {
 /// English prompt only.
 const LEGACY_SUDO_TEMPLATE_PATTERN: &str = r"\[sudo\] password for \w+:";
 
+/// The "Sudo Password" template's pattern from 0.26.6 to 0.28.1, which knew
+/// the `[sudo]` tag only and so answered no sudo-rs prompt.
+const SUDO_TEMPLATE_PATTERN_0_26_6: &str = r"^\[sudo\] (?i:password|mot de passe|passwort|contraseña|senha|wachtwoord|пароль|hasło|heslo)\b[^:]*:\s*$";
+
 /// Replaces a pattern an earlier built-in template wrote with the template's
 /// current one.
 ///
 /// Applying a template copies its pattern into the connection, so a fix to the
 /// template never reached the rules made from it: a "Sudo Password" rule
-/// created before 0.26.6 kept answering English prompts only. A stored pattern
+/// created before 0.26.6 kept answering English prompts only, and one created
+/// from 0.26.6 to 0.28.1 no sudo-rs prompt. A stored pattern
 /// that is exactly an old template pattern was not typed by the user, so it is
 /// read as the current one, and the next save writes that. Any other pattern,
 /// an edited copy included, is the user's and stays as it is.
 fn upgrade_template_pattern(pattern: String) -> String {
-    if pattern == LEGACY_SUDO_TEMPLATE_PATTERN {
+    if pattern == LEGACY_SUDO_TEMPLATE_PATTERN || pattern == SUDO_TEMPLATE_PATTERN_0_26_6 {
         crate::models::ElevatedCredentials::sudo_prompt_pattern()
     } else {
         pattern
@@ -692,6 +697,24 @@ mod tests {
         let re = Regex::new(&restored.pattern).expect("current pattern compiles");
         assert!(re.is_match("[sudo] Mot de passe de roms : "));
         assert!(re.is_match("[sudo] password for alice: "));
+        assert!(re.is_match("[sudo: 验证] 密码\u{ff1a} "));
+    }
+
+    /// A "Sudo Password" rule saved by 0.26.6 to 0.28.1 knew the `[sudo]` tag
+    /// only; read back, it answers sudo-rs's `[sudo: …]` prompts too.
+    #[test]
+    fn a_stored_0_26_6_sudo_template_rule_reads_as_the_current_pattern() {
+        let stored = ExpectRule::new(SUDO_TEMPLATE_PATTERN_0_26_6, "${password}\n");
+        let json = serde_json::to_string(&stored).expect("serialise");
+        let restored: ExpectRule = serde_json::from_str(&json).expect("deserialise");
+        assert_eq!(
+            restored.pattern,
+            crate::models::ElevatedCredentials::sudo_prompt_pattern()
+        );
+        let re = Regex::new(&restored.pattern).expect("current pattern compiles");
+        assert!(re.is_match("[sudo: authenticate] Password: "));
+        assert!(re.is_match("[sudo: authentifizieren] Passwort: "));
+        assert!(re.is_match("[sudo] password for alice: "));
     }
 
     /// Only the exact template text is upgraded: a pattern the user wrote or
@@ -1160,6 +1183,22 @@ mod tests {
                 // must not receive the password.
                 "[sudo] enter the API key:",
                 "[sudo] Token: ",
+                "[sudo: authenticate] Token: ",
+                // A token, not a password, in Chinese.
+                "[sudo: 验证] 令牌\u{ff1a} ",
+                // The context is letters and spaces only.
+                "[sudo: x1] Password:",
+                "[sudo:] Password:",
+                // The same rules for sudo-rs's su, whose tag needs a context.
+                "[su:] Password:",
+                "[su: x1] Password:",
+                "[su: authenticate] Token:",
+                "[su: 验证] 令牌\u{ff1a} ",
+                "[su] Password: ",
+                // The words and the full-width colon of the tagged forms stay
+                // out of the bare form, which has no tag to say what is asking.
+                "密码\u{ff1a} ",
+                "Parola: ",
             ] {
                 assert!(
                     engine.match_line(line).is_none(),
@@ -1182,6 +1221,27 @@ mod tests {
                 "[sudo] Mot de passe de rustconn\u{a0}: ",
                 "[sudo] Mot de passe de rustconn\u{a0}:",
                 "[sudo] Passwort für roms: ",
+                // sudo-rs (Ubuntu 25.10 and later), captured from 0.2.13.
+                "[sudo: authenticate] Password: ",
+                // Captured from sudo-rs 0.2.14 on Ubuntu 26.10 (de, fr, uk,
+                // zh_CN); zh_CN ends with the full-width colon U+FF1A.
+                "[sudo: authentifizieren] Passwort: ",
+                "[sudo: authenticate] Mot de passe\u{a0}: ",
+                "[sudo: authenticate] Пароль: ",
+                "[sudo: 验证] 密码\u{ff1a} ",
+                // Context from sudo-rs's catalogues, word from Linux-PAM's.
+                "[sudo: autentificar] Contraseña: ",
+                "[sudo: authenticatie] Wachtwoord: ",
+                "[sudo: uwierzytelnij] Hasło: ",
+                "[sudo: authentification] Mot de passe\u{a0}: ",
+                "[sudo: authenticate] Parola: ",
+                "[sudo: удостоверяване] Парола: ",
+                "[sudo: ავთენტიკაცია] პაროლი: ",
+                // sudo-rs's su prompts as its sudo does (same converser).
+                "[su: authenticate] Password: ",
+                "[su: 验证] 密码\u{ff1a} ",
+                "[su: authentifizieren] Passwort: ",
+                "[su: authenticate] Mot de passe\u{a0}: ",
                 "Mot de passe : ",
                 "Mot de passe :",
                 "Passwort:",
