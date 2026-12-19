@@ -1590,8 +1590,8 @@ pub(super) fn raise_checked_tunnel_async<F>(
             let mut tunnel = rustconn_core::ssh_tunnel::create_tunnel(&params)?;
             rustconn_core::ssh_tunnel::wait_for_tunnel_ready(
                 &mut tunnel,
-                40,
-                std::time::Duration::from_millis(250),
+                rustconn_core::ssh_tunnel::TUNNEL_READY_ATTEMPTS,
+                rustconn_core::ssh_tunnel::TUNNEL_READY_INTERVAL,
             )?;
             rustconn_core::ssh_tunnel::probe_tunnel_remote(
                 &mut tunnel,
@@ -1626,8 +1626,8 @@ pub(super) fn raise_vnc_tunnel_async<F>(
             let mut tunnel = rustconn_core::ssh_tunnel::create_tunnel(&params)?;
             rustconn_core::ssh_tunnel::wait_for_tunnel_listening(
                 &mut tunnel,
-                40,
-                std::time::Duration::from_millis(250),
+                rustconn_core::ssh_tunnel::TUNNEL_READY_ATTEMPTS,
+                rustconn_core::ssh_tunnel::TUNNEL_READY_INTERVAL,
             )?;
             Ok(tunnel)
         },
@@ -2995,8 +2995,8 @@ fn launch_winrm(
             let mut tunnel = rustconn_core::ssh_tunnel::create_tunnel(&params)?;
             rustconn_core::ssh_tunnel::wait_for_tunnel_ready(
                 &mut tunnel,
-                50,
-                std::time::Duration::from_millis(200),
+                rustconn_core::ssh_tunnel::TUNNEL_READY_ATTEMPTS,
+                rustconn_core::ssh_tunnel::TUNNEL_READY_INTERVAL,
             )?;
             Ok::<_, rustconn_core::ssh_tunnel::SshTunnelError>(tunnel)
         },

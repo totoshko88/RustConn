@@ -1226,8 +1226,8 @@ impl MainWindow {
             rustconn_core::ssh_tunnel::create_socks_tunnel(params).map_err(|e| e.to_string())?;
         rustconn_core::ssh_tunnel::wait_for_tunnel_ready(
             &mut tunnel,
-            40,
-            std::time::Duration::from_millis(250),
+            rustconn_core::ssh_tunnel::TUNNEL_READY_ATTEMPTS,
+            rustconn_core::ssh_tunnel::TUNNEL_READY_INTERVAL,
         )
         .map_err(|e| e.to_string())?;
         tracing::info!(socks_port = tunnel.local_port(), "SOCKS tunnel ready");
