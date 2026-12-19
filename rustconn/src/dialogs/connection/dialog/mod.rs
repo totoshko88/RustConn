@@ -130,7 +130,7 @@ pub struct ConnectionDialog {
     secret_backend_picker: crate::dialogs::backend_profiles::BackendPicker,
     vault_entry_row: crate::dialogs::vault_entry::VaultEntryRow,
     /// Fills a new connection in from a vault entry (see `wire_vault_import`).
-    import_button: gtk4::Button,
+    vault_import: Rc<RefCell<Option<Rc<dyn Fn()>>>>,
     script_test_button: Button,
     script_row: GtkBox,
     // Group selection

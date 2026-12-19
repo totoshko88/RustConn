@@ -83,10 +83,6 @@ pub(super) struct BasicTabWidgets {
     /// An entry of the vault to read the password from instead of
     /// RustConn's own.
     pub vault_entry_row: crate::dialogs::vault_entry::VaultEntryRow,
-    /// "Import from Vault…" in the Identity header: fills a new connection in
-    /// from an entry of the external vault. Shown by the dialog only when the
-    /// connection's password store lists entries and the connection is new.
-    pub import_button: gtk4::Button,
 }
 
 /// Creates the basic/general tab with all core connection fields.
@@ -106,16 +102,6 @@ pub(super) fn create_basic_tab() -> BasicTabWidgets {
     let identity_group = adw::PreferencesGroup::builder()
         .title(i18n("Identity"))
         .build();
-    let import_button = gtk4::Button::builder()
-        .label(i18n("Import from Vault…"))
-        .tooltip_text(i18n(
-            "Fill in the name, host, port, protocol and username from an entry of the password vault",
-        ))
-        .valign(gtk4::Align::Center)
-        .visible(false)
-        .build();
-    import_button.add_css_class("flat");
-    identity_group.set_header_suffix(Some(&import_button));
 
     let name_entry = Entry::builder()
         .placeholder_text(i18n("Connection name"))
@@ -571,7 +557,6 @@ pub(super) fn create_basic_tab() -> BasicTabWidgets {
         kdbx_override_entry,
         secret_backend_picker,
         vault_entry_row,
-        import_button,
     }
 }
 
