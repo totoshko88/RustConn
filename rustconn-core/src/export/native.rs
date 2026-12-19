@@ -209,7 +209,7 @@ impl NativeExport {
             serde_json::from_str(json).map_err(|e| NativeImportError::Parse(e.to_string()))?;
 
         // Apply migrations if needed
-        Ok(Self::migrate(export).device_local_cleared())
+        Ok(Self::migrate(export))
     }
 
     /// Import from a file using buffered I/O
@@ -231,26 +231,7 @@ impl NativeExport {
             return Err(NativeImportError::UnsupportedVersion(export.version));
         }
 
-        Ok(Self::migrate(export).device_local_cleared())
-    }
-
-    /// Clears what only means something on the computer that wrote the file.
-    ///
-    /// Applied on import as well as export, so a file written by a release
-    /// that kept these fields, or edited by hand, cannot point a connection
-    /// at this computer's secret backends.
-    fn device_local_cleared(mut self) -> Self {
-        self.connections = self
-            .connections
-            .into_iter()
-            .map(device_local_cleared)
-            .collect();
-        self.groups = self
-            .groups
-            .into_iter()
-            .map(device_local_group_cleared)
-            .collect();
-        self
+        Ok(Self::migrate(export))
     }
 
     /// Migrate export data from older versions to current version
@@ -469,7 +450,7 @@ mod tests {
     }
 
     #[test]
-    fn a_secret_backend_choice_neither_leaves_nor_enters_by_file() {
+    fn a_secret_backend_choice_is_left_out_of_an_export_and_kept_on_import() {
         let mut connection = Connection::new_ssh("srv".to_owned(), "10.0.0.1".to_owned(), 22);
         connection.secret_backend = Some(uuid::Uuid::new_v4());
         let mut group = ConnectionGroup::new("Work".to_owned());
@@ -486,13 +467,15 @@ mod tests {
         assert!(export.connections[0].secret_backend.is_none());
         assert!(export.groups[0].secret_backend.is_none());
 
-        // A file that still carries one, from an older release or by hand.
+        // A file that carries one, such as the user's own backup, keeps it:
+        // a profile this computer does not have is read from the default
+        // backend and never written to.
         let mut written = export;
         written.connections[0].secret_backend = connection.secret_backend;
         written.groups[0].secret_backend = group.secret_backend;
         let json = written.to_json().expect("serialises");
         let read = NativeExport::from_json(&json).expect("parses");
-        assert!(read.connections[0].secret_backend.is_none());
-        assert!(read.groups[0].secret_backend.is_none());
+        assert_eq!(read.connections[0].secret_backend, connection.secret_backend);
+        assert_eq!(read.groups[0].secret_backend, group.secret_backend);
     }
 }
