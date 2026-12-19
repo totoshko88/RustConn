@@ -48,6 +48,8 @@ fn make_connection(
 ) -> Connection {
     let now = Utc::now();
     Connection {
+        secret_backend: None,
+        secret_backend_off: false,
         id: Uuid::new_v4(),
         name: "test-conn".to_string(),
         description: None,

@@ -547,6 +547,20 @@ pub struct Connection {
     /// global database.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kdbx_path_override: Option<std::path::PathBuf>,
+    /// Secret backend profile this connection's Vault credential lives in
+    /// (an id from `SecretSettings::backend_profiles`).
+    ///
+    /// `None` (the default, and every connection written before this field
+    /// existed) takes the backend from the group chain, then the default one
+    /// in Settings → Secrets. An id with no profile on this computer falls
+    /// back to the default (see `SecretSettings::for_profile`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub secret_backend: Option<uuid::Uuid>,
+    /// The "Use a Different Backend" switch is off: `secret_backend` is kept
+    /// for when it is turned on again, but not used, so the backend comes
+    /// from the group chain as if none were chosen.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub secret_backend_off: bool,
     /// Where this connection takes its bastion / proxy configuration from.
     ///
     /// `Inherit` (the default) walks the group chain and then the global
@@ -784,6 +798,8 @@ impl Connection {
             last_connected: None,
             password_source: PasswordSource::None,
             kdbx_path_override: None,
+            secret_backend: None,
+            secret_backend_off: false,
             network_mode: NetworkMode::default(),
             fallback_jump_host_ids: Vec::new(),
             offer_as_jump_host: true,

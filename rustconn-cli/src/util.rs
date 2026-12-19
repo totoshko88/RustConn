@@ -741,3 +741,22 @@ mod protocol_parse_tests {
         assert_eq!(super::display_endpoint(&web), "https://203.0.113.10:9090");
     }
 }
+
+/// How `show` and `group show` name the backend profile `id`: the profile's
+/// name, or a note that this computer does not have it. `None` when nothing
+/// is chosen (the backend comes from the group, then the default one).
+pub fn backend_profile_label(
+    config_manager: &ConfigManager,
+    id: Option<uuid::Uuid>,
+) -> Option<String> {
+    let id = id?;
+    let name = config_manager.load_settings().ok().and_then(|settings| {
+        settings
+            .secrets
+            .backend_profiles
+            .into_iter()
+            .find(|p| p.id == id)
+            .map(|p| p.name)
+    });
+    Some(name.unwrap_or_else(|| format!("{id} (not set up on this computer)")))
+}

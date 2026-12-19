@@ -487,3 +487,31 @@ pub async fn clear(key: &str) -> SecretResult<()> {
     })
     .await
 }
+
+/// The keyring key for `base` in `scope`.
+///
+/// `base` itself for the default backend, so what earlier releases stored is
+/// still found, and `base:<scope>` for a backend profile, so two profiles of
+/// one type keep separate entries.
+#[must_use]
+pub fn scoped_key(base: &str, scope: Option<&str>) -> String {
+    match scope {
+        Some(scope) => format!("{base}:{scope}"),
+        None => base.to_owned(),
+    }
+}
+
+#[cfg(test)]
+mod scoped_key_tests {
+    #[test]
+    fn default_scope_keeps_the_old_key() {
+        assert_eq!(
+            super::scoped_key("onepassword-token", None),
+            "onepassword-token"
+        );
+        assert_eq!(
+            super::scoped_key("onepassword-token", Some("42")),
+            "onepassword-token:42"
+        );
+    }
+}
