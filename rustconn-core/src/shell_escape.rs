@@ -125,6 +125,27 @@ pub fn pipe_argv_through(argv: &[&str], filter: &[&str]) -> String {
     format!("{} | {}", escape_paths(argv), escape_paths(filter))
 }
 
+/// Whether `value`, passed as an argument of its own, would be read as an
+/// option: it starts with `-`, after any leading whitespace.
+///
+/// A host name never does (RFC 1123 labels cannot start with a hyphen), so
+/// refusing one costs a real connection nothing, while a host or user name
+/// such as `-oProxyCommand=…` from an imported connection or a variable would
+/// make `ssh` run a local command.
+///
+/// # Examples
+///
+/// ```
+/// use rustconn_core::shell_escape::reads_as_option;
+///
+/// assert!(reads_as_option("-oProxyCommand=x"));
+/// assert!(!reads_as_option("my-host.example.com"));
+/// ```
+#[must_use]
+pub fn reads_as_option(value: &str) -> bool {
+    value.trim_start().starts_with('-')
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -246,5 +267,15 @@ mod tests {
             pipe_argv_through(&["ssh", "host"], &["awk", "{print $0'x'}"]),
             "'ssh' 'host' | 'awk' '{print $0'\\''x'\\''}'"
         );
+    }
+
+    #[test]
+    fn a_leading_dash_reads_as_an_option() {
+        for value in ["-x", "  -oProxyCommand=x", "-", "\t-l"] {
+            assert!(reads_as_option(value), "{value:?}");
+        }
+        for value in ["host", "a-b", "alice@-x", "", "   ", "10.0.0.5"] {
+            assert!(!reads_as_option(value), "{value:?}");
+        }
     }
 }

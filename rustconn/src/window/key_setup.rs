@@ -26,7 +26,7 @@ use rustconn_core::ssh_key_setup::{
 };
 use secrecy::{ExposeSecret, SecretString};
 
-use super::protocols::{resolve_globals_with_ask, substitute_variables};
+use super::protocols::{dash_refusal_message, resolve_connection_target, resolve_globals_with_ask};
 use super::protocols_ssh::build_key_setup_launch;
 use super::*;
 use crate::dialogs::key_setup::{
@@ -227,11 +227,14 @@ fn open(ctx: Rc<KeySetupContext>, connection_id: Uuid, apply_to_editor: Option<R
     }
 
     let globals = resolve_globals_with_ask(&ctx.state, connection_id);
-    let host = substitute_variables(&connection.host, &globals);
-    let username = connection
-        .username
-        .as_ref()
-        .map(|u| substitute_variables(u, &globals));
+    // Refused before the dialog opens, so no `ssh -G` runs for a host or user
+    // name ssh would read as an option; the launch refuses it again.
+    let Some((host, username)) =
+        resolve_connection_target(&connection.host, connection.username.as_deref(), &globals)
+    else {
+        crate::toast::show_error_toast_on_active_window(&dash_refusal_message());
+        return;
+    };
     let target_label = display_target(username.as_deref(), &host);
 
     let dialog = KeySetupDialog::new(&target_label);
@@ -690,12 +693,7 @@ fn on_prepared(
         prepared.declares_proxy,
         rustconn_core::ssh_tunnel::HopHostKeys::UserConfig,
     ) else {
-        return fail_with(
-            c,
-            &FailureView::message(i18n(
-                "The host or user name starts with a dash, so it was not used",
-            )),
-        );
+        return fail_with(c, &FailureView::message(dash_refusal_message()));
     };
     c.failure_context.set(FailureContext {
         password_sent: launch.password_sent,

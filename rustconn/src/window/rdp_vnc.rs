@@ -1548,7 +1548,6 @@ fn start_vnc_session_internal(
     observer: Option<super::types::SessionStartObserver>,
 ) {
     use rustconn_core::models::{VncClientMode, WindowMode};
-    use rustconn_core::variables::{VariableManager, VariableScope};
 
     let state_ref = state.borrow();
 
@@ -1563,17 +1562,21 @@ fn start_vnc_session_internal(
     // Get global variables for substitution (secret values resolved from vault)
     let global_variables = super::protocols::connection_globals(&state_ref, conn);
 
-    // Apply variable substitution to host
-    let host = if conn.host.contains("${") {
-        let mut manager = VariableManager::new();
-        for var in &global_variables {
-            manager.set_global(var.clone());
-        }
-        manager
-            .substitute_for_command(&conn.host, VariableScope::Global)
-            .unwrap_or_else(|_| conn.host.clone())
-    } else {
-        conn.host.clone()
+    // Apply variable substitution to host. An external viewer takes it in a
+    // `host:display` argument of its own, which TigerVNC reads as an option
+    // (`-via=…`) when it starts with a dash, so such a host is refused.
+    let Some((host, _)) =
+        super::protocols::resolve_connection_target(&conn.host, None, &global_variables)
+    else {
+        drop(state_ref);
+        sidebar.update_connection_status(&connection_id.to_string(), "failed");
+        super::session_start::report_connection_failure(
+            state,
+            notebook,
+            connection_id,
+            Some(&super::protocols::dash_refusal_message()),
+        );
+        return;
     };
     // Issue #241: an mDNS `.local` name the sandbox cannot resolve is replaced by
     // the address the Flatpak host resolves it to. No-op outside Flatpak.

@@ -333,6 +333,48 @@ pub(super) fn substitute_variables(input: &str, global_variables: &[Variable]) -
         .unwrap_or_else(|_| input.to_string())
 }
 
+/// Resolves the `${...}` references of a connection's host and username, for
+/// a program that takes either as an argument of its own.
+///
+/// A username that resolves to nothing, such as a variable that is not set,
+/// becomes `None`: `@host` is not a destination ssh accepts, so ssh's own
+/// default user applies instead. Returns `None` when the resolved host or
+/// username starts with `-` ([`rustconn_core::shell_escape::reads_as_option`]):
+/// passed on its own, `ssh`, `telnet` or a VNC viewer would read it as an
+/// option (`-oProxyCommand=...`), and a variable can carry such a value from
+/// an imported connection. Callers that refuse say so with
+/// [`dash_refusal_message`].
+pub(super) fn resolve_connection_target(
+    host: &str,
+    username: Option<&str>,
+    variables: &[Variable],
+) -> Option<(String, Option<String>)> {
+    use rustconn_core::shell_escape::reads_as_option;
+
+    let host = substitute_variables(host, variables);
+    let username = username
+        .map(|u| substitute_variables(u, variables))
+        .filter(|u| !u.trim().is_empty());
+    if reads_as_option(&host) || username.as_deref().is_some_and(reads_as_option) {
+        return None;
+    }
+    Some((host, username))
+}
+
+/// What the user is told when [`resolve_connection_target`] refuses a target.
+pub(super) fn dash_refusal_message() -> String {
+    i18n("The host or user name starts with a dash, so it was not used")
+}
+
+/// Whether MOSH would pass a host or user name `mosh` reads as an option.
+///
+/// MOSH builds `[user@]host` from the stored fields with no `${...}`
+/// substitution, so the raw values are what reach the argv.
+fn mosh_target_reads_as_option(conn: &rustconn_core::Connection) -> bool {
+    use rustconn_core::shell_escape::reads_as_option;
+    reads_as_option(&conn.host) || conn.username.as_deref().is_some_and(reads_as_option)
+}
+
 /// Returns the connection's resolved password, if credential resolution cached one.
 ///
 /// Feeds `${password}` in a Custom Command template (issue #151), an Expect
@@ -1768,8 +1810,19 @@ fn start_vnc_connection_internal(
     // overlaid with this connection's interactive `@ask:` answers.
     let global_variables = resolve_globals_with_ask(state, connection_id);
 
-    // Apply variable substitution to host
-    let host = substitute_variables(&conn.host, &global_variables);
+    // Apply variable substitution to host. An external viewer takes it in a
+    // `host:display` argument of its own, which TigerVNC reads as an option
+    // (`-via=…`) when it starts with a dash, so such a host is refused.
+    let Some((host, _)) = resolve_connection_target(&conn.host, None, &global_variables) else {
+        sidebar.update_connection_status(&connection_id.to_string(), "failed");
+        super::session_start::report_connection_failure(
+            state,
+            notebook,
+            connection_id,
+            Some(&dash_refusal_message()),
+        );
+        return None;
+    };
 
     // The jump host (own, group-inherited, failover) is honoured for the
     // embedded and the external viewer alike (#450). The tunnel is raised off
@@ -2560,15 +2613,22 @@ pub fn reconnect_generic_vte_in_place(
             notebook.spawn_command(session_id, &argv, envv, None, None);
         }
         rustconn_core::ProtocolConfig::Telnet(telnet_config) => {
-            let conn_msg = format_connection_message("Telnet", &conn.host);
-            let cmd_msg = format_command_message(&format!("telnet {} {}", conn.host, conn.port));
+            // Resolved as the first connect resolves it; the host as written
+            // left a `${...}` host unresolved and a dashed one unchecked.
+            let globals = resolve_globals_with_ask(state, connection_id);
+            let Some((host, _)) = resolve_connection_target(&conn.host, None, &globals) else {
+                notebook.display_output(session_id, &format!("\r\n{}\r\n", dash_refusal_message()));
+                return false;
+            };
+            let conn_msg = format_connection_message("Telnet", &host);
+            let cmd_msg = format_command_message(&format!("telnet {} {}", host, conn.port));
             notebook
                 .display_connect_banner(session_id, &format!("{conn_msg}\r\n{cmd_msg}\r\n\r\n"));
 
             rearm_automation(state, notebook, session_id, connection_id, &conn);
             notebook.spawn_telnet(
                 session_id,
-                &conn.host,
+                &host,
                 conn.port,
                 &[],
                 telnet_config.backspace_sends,
@@ -2642,6 +2702,10 @@ pub fn reconnect_generic_vte_in_place(
             notebook.spawn_command(session_id, &argv, None, None, None);
         }
         rustconn_core::ProtocolConfig::Mosh(_) => {
+            if mosh_target_reads_as_option(&conn) {
+                notebook.display_output(session_id, &format!("\r\n{}\r\n", dash_refusal_message()));
+                return false;
+            }
             let mosh = MoshProtocol::new();
             let Some(command) = mosh.build_command(&conn) else {
                 tracing::warn!(%session_id, "Failed to build MOSH command for reconnect");
@@ -3084,6 +3148,19 @@ fn start_telnet_connection_internal(
         .map(|s| connection_globals(&s, conn))
         .unwrap_or_default();
 
+    // `telnet` takes the host as an argument of its own; refused before a tab
+    // is made. The login name is typed at a prompt, not passed on the argv.
+    let Some((host, _)) = resolve_connection_target(&conn.host, None, &global_variables) else {
+        sidebar.update_connection_status(&connection_id.to_string(), "failed");
+        super::session_start::report_connection_failure(
+            state,
+            notebook,
+            connection_id,
+            Some(&dash_refusal_message()),
+        );
+        return None;
+    };
+
     // Resolve automation config with group inheritance
     let resolved_automation = resolve_automation_for_connection(state, conn);
 
@@ -3125,8 +3202,6 @@ fn start_telnet_connection_internal(
     if let Some(entry_id) = history_entry_id {
         notebook.set_history_entry_id(session_id, entry_id);
     }
-
-    let host = substitute_variables(&conn.host, &global_variables);
 
     // Update last_connected timestamp
     if let Ok(mut state_mut) = state.try_borrow_mut()
@@ -3921,6 +3996,17 @@ fn start_mosh_connection_internal(
             connection_id,
             "mosh",
             &i18n("Install mosh for MOSH connections"),
+        );
+        return None;
+    }
+
+    if mosh_target_reads_as_option(conn) {
+        sidebar.update_connection_status(&connection_id.to_string(), "failed");
+        super::session_start::report_connection_failure(
+            state,
+            notebook,
+            connection_id,
+            Some(&dash_refusal_message()),
         );
         return None;
     }

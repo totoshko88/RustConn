@@ -639,6 +639,12 @@ fn tunnel_command_line(
 
     // The jump host destination goes last for OpenSSH (first for tailscale, above)
     if !tailscale {
+        // A jump host that starts with a dash would be read as an option
+        // (`-oProxyCommand=…`); after `--` it is a destination that does not
+        // resolve. Only then, so the usual command line stays as it was.
+        if crate::shell_escape::reads_as_option(&params.jump_host) {
+            args.push("--".to_string());
+        }
         args.push(params.jump_host.clone());
     }
 
@@ -1458,7 +1464,9 @@ pub fn ssh_config_declares_proxy_with(
     if let Some(user) = username.map(str::trim).filter(|user| !user.is_empty()) {
         command.arg("-l").arg(user);
     }
-    command.arg(host);
+    // After `--`, a host such as `-oProxyCommand=…` (an imported connection,
+    // a variable) is a destination, not an option that runs a command.
+    command.arg("--").arg(host);
     declares_proxy_within(command, SSH_G_TIMEOUT, host)
 }
 
@@ -2818,6 +2826,45 @@ mod proxy_detection_tests {
         ));
     }
 
+    /// The host reaches `ssh -G` after `--`, so a host such as
+    /// `-oProxyCommand=…` is never read as an option. The stub answers "no
+    /// proxy" only when the argument before the last is `--`; anything else
+    /// fails, which the check reads as "assume a proxy".
+    #[cfg(unix)]
+    #[test]
+    fn the_proxy_check_passes_the_host_after_a_double_dash() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempfile::tempdir().unwrap();
+        let stub = dir.path().join("ssh");
+        std::fs::write(
+            &stub,
+            "#!/bin/sh\nfor a; do prev=$last; last=$a; done\n[ \"$prev\" = \"--\" ] && printf 'proxyjump none\\nproxycommand none\\n' || exit 1\n",
+        )
+        .unwrap();
+        std::fs::set_permissions(&stub, std::fs::Permissions::from_mode(0o700)).unwrap();
+        // A test on another thread forking while the stub was open for writing
+        // keeps it open until that child execs, and exec fails with ETXTBSY
+        // until then (read as "assume a proxy"). Wait it out here, as
+        // `ssh_key_setup`'s stubs do.
+        for _ in 0..500 {
+            let started = std::process::Command::new(&stub)
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .status();
+            if !matches!(&started, Err(e) if e.kind() == std::io::ErrorKind::ExecutableFileBusy) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        for host in ["target.example.com", "-oProxyCommand=x"] {
+            assert!(
+                !super::ssh_config_declares_proxy_with(&stub, host, 22, Some("me")),
+                "{host:?} must be the argument after `--`"
+            );
+        }
+    }
+
     #[test]
     fn a_finished_proxy_check_is_parsed() {
         let mut command = std::process::Command::new("sh");
@@ -3050,6 +3097,30 @@ mod tailscale_tunnel_tests {
                 "admin@bastion.example.com",
             ])
         );
+    }
+
+    /// A jump host that starts with a dash goes after `--`, for the SOCKS
+    /// proxy and the local forward alike; an ordinary one gets no `--`.
+    #[test]
+    fn openssh_tunnel_puts_a_dashed_jump_host_after_a_double_dash() {
+        for (jump_host, dashed) in [
+            ("-oProxyCommand=x", true),
+            ("admin@bastion.example.com", false),
+        ] {
+            let mut p = params(TunnelLauncher::OpenSsh, jump_host);
+            p.remote_host = "10.0.0.5".to_string();
+            p.remote_port = 5900;
+            for (_, args) in [
+                socks_command_line(&p, 1080, false),
+                local_forward_command_line(&p, 40002, false),
+            ] {
+                assert_eq!(args.last().map(String::as_str), Some(jump_host), "{args:?}");
+                assert_eq!(args.contains(&"--".to_string()), dashed, "{args:?}");
+                if dashed {
+                    assert_eq!(args[args.len() - 2], "--", "{args:?}");
+                }
+            }
+        }
     }
 
     #[test]

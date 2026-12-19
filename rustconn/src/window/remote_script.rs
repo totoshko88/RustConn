@@ -29,8 +29,8 @@ use secrecy::{ExposeSecret, SecretString};
 use uuid::Uuid;
 
 use super::protocols::{
-    resolve_globals_with_ask, ssh_tunnel_params_via_jump, start_gateway_probe_quiet,
-    substitute_variables,
+    resolve_connection_target, resolve_globals_with_ask, ssh_tunnel_params_via_jump,
+    start_gateway_probe_quiet, substitute_variables,
 };
 use super::protocols_ssh::build_key_setup_launch;
 use super::types::SharedSidebar;
@@ -1468,23 +1468,16 @@ fn prepare_hosts(
     options: RunOptions,
     kind: ScriptKind,
 ) {
-    let lookups: Vec<(String, u16, Option<String>)> = {
+    // `None` for a missing connection and for a host or user name that starts
+    // with a dash: no `ssh -G` runs for it, and `build_hosts` does not start it.
+    let lookups: Vec<Option<(String, u16, Option<String>)>> = {
         let state_ref = state.borrow();
         ids.iter()
             .map(|id| {
                 let globals = resolve_globals_with_ask(state, *id);
-                state_ref.get_connection(*id).map_or_else(
-                    || (String::new(), 22, None),
-                    |conn| {
-                        (
-                            substitute_variables(&conn.host, &globals),
-                            conn.port,
-                            conn.username
-                                .as_ref()
-                                .map(|u| substitute_variables(u, &globals)),
-                        )
-                    },
-                )
+                let conn = state_ref.get_connection(*id)?;
+                resolve_connection_target(&conn.host, conn.username.as_deref(), &globals)
+                    .map(|(host, user)| (host, conn.port, user))
             })
             .collect()
     };
@@ -1495,12 +1488,14 @@ fn prepare_hosts(
         move || {
             lookups
                 .into_iter()
-                .map(|(host, port, user)| {
-                    rustconn_core::ssh_tunnel::ssh_config_declares_proxy(
-                        &host,
-                        port,
-                        user.as_deref(),
-                    )
+                .map(|lookup| {
+                    lookup.is_none_or(|(host, port, user)| {
+                        rustconn_core::ssh_tunnel::ssh_config_declares_proxy(
+                            &host,
+                            port,
+                            user.as_deref(),
+                        )
+                    })
                 })
                 .collect::<Vec<bool>>()
         },
