@@ -974,6 +974,17 @@ pub struct SecretBackendProfile {
 }
 
 impl SecretBackendProfile {
+    /// The `bw` data directory of the profile `id`: `<data_root>/bitwarden/<id>`.
+    ///
+    /// The only directory a profile ever uses, and the only one removing the
+    /// profile deletes (see [`remove_profile_data_dir`]). The value stored
+    /// in the file is not trusted: [`SecretSettings::normalize_profiles`]
+    /// puts this one back on load.
+    #[must_use]
+    pub fn data_dir(data_root: &std::path::Path, id: Uuid) -> std::path::PathBuf {
+        data_root.join("bitwarden").join(id.to_string())
+    }
+
     /// A new profile of type `backend`, named `name`.
     ///
     /// Copies nothing from the default backend's configuration: a profile is
@@ -985,7 +996,7 @@ impl SecretBackendProfile {
         let id = Uuid::new_v4();
         let settings = SecretSettings {
             preferred_backend: backend,
-            bitwarden_data_dir: Some(data_root.join("bitwarden").join(id.to_string())),
+            bitwarden_data_dir: Some(Self::data_dir(data_root, id)),
             keyring_scope: Some(id.to_string()),
             ..SecretSettings::default()
         };
@@ -993,7 +1004,78 @@ impl SecretBackendProfile {
     }
 }
 
+/// Deletes the `bw` data directory of the profile `id`, after making sure it
+/// is that profile's own directory under `data_root`.
+///
+/// The directory is resolved on disk and must be exactly
+/// `<data_root>/bitwarden/<id>`, a real directory and not a link to one;
+/// anything else is refused and left alone, since the deletion cannot be
+/// undone. A directory that does not exist is nothing to delete.
+///
+/// # Errors
+/// Returns why the directory was refused or could not be deleted.
+pub fn remove_profile_data_dir(data_root: &std::path::Path, id: Uuid) -> std::io::Result<()> {
+    use std::io::{Error, ErrorKind};
+    let dir = SecretBackendProfile::data_dir(data_root, id);
+    let meta = match std::fs::symlink_metadata(&dir) {
+        Ok(meta) => meta,
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(e),
+    };
+    if !meta.is_dir() {
+        return Err(Error::new(
+            ErrorKind::InvalidInput,
+            format!("{} is not a directory", dir.display()),
+        ));
+    }
+    let parent = std::fs::canonicalize(data_root.join("bitwarden"))?;
+    let real = std::fs::canonicalize(&dir)?;
+    let name_matches = real
+        .file_name()
+        .is_some_and(|name| name == std::ffi::OsStr::new(&id.to_string()));
+    if !name_matches || real.parent() != Some(parent.as_path()) {
+        return Err(Error::new(
+            ErrorKind::InvalidInput,
+            format!("{} is not the profile's own directory", real.display()),
+        ));
+    }
+    std::fs::remove_dir_all(real)
+}
+
+/// What `secret_backends.toml` holds: the backend profiles and the name of
+/// the default backend, kept apart from `config.toml`.
+///
+/// An older `RustConn` that saves `config.toml` writes back only the fields
+/// it knows, so profiles kept there would be dropped without a word. In a
+/// file of their own they survive a run of an older version.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackendProfilesFile {
+    /// [`SecretSettings::default_profile_name`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_profile_name: Option<String>,
+    /// [`SecretSettings::backend_profiles`].
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub backend_profiles: Vec<SecretBackendProfile>,
+}
+
+impl BackendProfilesFile {
+    /// True when there is nothing to keep.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.default_profile_name.is_none() && self.backend_profiles.is_empty()
+    }
+}
+
 impl SecretSettings {
+    /// Takes the profiles and the default backend's name out of these
+    /// settings, leaving them as an older `RustConn` would write them.
+    pub fn take_profiles(&mut self) -> BackendProfilesFile {
+        BackendProfilesFile {
+            default_profile_name: self.default_profile_name.take(),
+            backend_profiles: std::mem::take(&mut self.backend_profiles),
+        }
+    }
+
     /// Restores every profile's runtime secrets from their encrypted copies.
     ///
     /// The default backend's are restored lazily, for its type only; a
@@ -1083,9 +1165,21 @@ impl SecretSettings {
     /// set that way by [`SecretBackendProfile::new`], so a hand-edited or
     /// damaged config file is corrected here when it is loaded, rather than
     /// trusted.
-    pub fn normalize_profiles(&mut self) {
+    ///
+    /// A profile's `bw` data directory is put back to
+    /// [`SecretBackendProfile::data_dir`] under `data_root` as well, since
+    /// removing the profile deletes that directory.
+    pub fn normalize_profiles(&mut self, data_root: &std::path::Path) {
         for profile in &mut self.backend_profiles {
             let s = &mut profile.settings;
+            let dir = Some(SecretBackendProfile::data_dir(data_root, profile.id));
+            if s.bitwarden_data_dir != dir {
+                tracing::warn!(
+                    profile = %profile.id,
+                    "Secret backend profile named another bw data directory; reset to its own"
+                );
+                s.bitwarden_data_dir = dir;
+            }
             if !s.backend_profiles.is_empty() || s.default_profile_name.is_some() {
                 tracing::warn!(
                     profile = %profile.id,
@@ -1103,6 +1197,13 @@ impl SecretSettings {
                 s.keyring_scope = scope;
             }
         }
+    }
+
+    /// Whether `profile` names a backend that can be used here: `None` (the
+    /// default backend), or the id of a profile configured on this computer.
+    #[must_use]
+    pub fn has_profile(&self, profile: Option<Uuid>) -> bool {
+        profile.is_none_or(|id| self.backend_profiles.iter().any(|p| p.id == id))
     }
 
     /// The settings vault operations use for the backend `profile` names.
@@ -3265,7 +3366,7 @@ mod backend_profile_tests {
         let id = profile.id;
         settings.backend_profiles.push(profile);
 
-        settings.normalize_profiles();
+        settings.normalize_profiles(std::path::Path::new("/data"));
 
         let loaded = &settings.backend_profiles[0].settings;
         assert!(loaded.backend_profiles.is_empty());
