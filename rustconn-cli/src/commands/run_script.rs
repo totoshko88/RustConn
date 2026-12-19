@@ -33,6 +33,15 @@ use super::group::find_group;
 use crate::error::CliError;
 use crate::util::{Confirmation, confirm_on_terminal, create_config_manager, find_connection};
 
+/// How a run reports.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum RunOutput {
+    /// Each host's output lines, prefixed with its name.
+    Text,
+    /// One JSON document at the end.
+    Json,
+}
+
 /// What to run and where.
 pub(super) struct RunScriptParams<'a> {
     pub script: &'a Path,
@@ -52,6 +61,9 @@ pub(super) struct RunScriptParams<'a> {
     /// ([`HopHostKeys::AcceptNew`], `--accept-new-host-keys`), which the
     /// target then does too.
     pub host_keys: HopHostKeys,
+    /// The hosts' output lines, or with `--format json` one JSON document on
+    /// stdout instead (see [`RunReport`]).
+    pub output: RunOutput,
 }
 
 /// Runs a local script on the named connections and groups.
@@ -120,23 +132,11 @@ pub(super) fn cmd_run_script(
     // Resolved before the prompt, so it lists only the hosts that will run.
     let (runnable, left_out) = leave_out_ask_hosts(&targets.hosts, &settings.global_variables);
 
-    if !params.assume_yes && !runnable.is_empty() {
-        let names: Vec<&str> = runnable.iter().map(|c| c.name.as_str()).collect();
-        eprintln!("Hosts: {}", names.join(", "));
-        let prompt = format!(
-            "Run '{}' on {} host(s)?",
-            params.script.display(),
-            names.len()
-        );
-        match confirm_on_terminal(&prompt) {
-            Confirmation::Confirmed => {}
-            Confirmation::Declined => return Ok(()),
-            Confirmation::NotInteractive => {
-                return Err(CliError::Config(
-                    "Refusing to run without confirmation; pass --yes".to_string(),
-                ));
-            }
-        }
+    if !params.assume_yes
+        && !runnable.is_empty()
+        && !confirmed(&params.script.display().to_string(), &runnable)?
+    {
+        return Ok(());
     }
 
     let timeout_secs = settings.connection.port_check_timeout_secs;
@@ -175,9 +175,141 @@ pub(super) fn cmd_run_script(
         remote_script::run_script(&script, &hosts, &options, &sink);
     });
 
-    let succeeded = print_events(&receiver, &names, params.quiet);
+    let json = params.output == RunOutput::Json;
+    let (succeeded, results) = print_events(&receiver, &names, params.quiet, json);
     let _ = worker.join();
+    if json {
+        print_json_report(&RunReport::new(&names, results, left_out))?;
+    }
     run_result(succeeded, total, params.quiet)
+}
+
+/// Asks on the terminal before running `what` on `runnable`; `Ok(false)` when
+/// the answer is no.
+///
+/// # Errors
+///
+/// Returns [`CliError::Config`] with no terminal to ask on: `--yes` is needed.
+fn confirmed(what: &str, runnable: &[Connection]) -> Result<bool, CliError> {
+    let names: Vec<&str> = runnable.iter().map(|c| c.name.as_str()).collect();
+    eprintln!("Hosts: {}", names.join(", "));
+    let prompt = format!("Run '{what}' on {} host(s)?", names.len());
+    match confirm_on_terminal(&prompt) {
+        Confirmation::Confirmed => Ok(true),
+        Confirmation::Declined => Ok(false),
+        Confirmation::NotInteractive => Err(CliError::Config(
+            "Refusing to run without confirmation; pass --yes".to_string(),
+        )),
+    }
+}
+
+fn print_json_report(report: &RunReport<'_>) -> Result<(), CliError> {
+    let text = serde_json::to_string_pretty(&report.to_json())
+        .map_err(|e| CliError::Config(format!("Failed to serialize JSON: {e}")))?;
+    println!("{text}");
+    Ok(())
+}
+
+/// What one host did, for `--format json`.
+#[derive(Debug, Default, Clone)]
+struct HostResult {
+    outcome: Option<ScriptOutcome>,
+    stdout: Vec<String>,
+    stderr: Vec<String>,
+    truncated: bool,
+    /// Why the host's client could not start, when it did not.
+    error: Option<String>,
+}
+
+/// The result of a `run-script --format json` run.
+struct RunReport<'a> {
+    names: &'a [String],
+    results: Vec<HostResult>,
+    left_out: usize,
+}
+
+impl<'a> RunReport<'a> {
+    fn new(names: &'a [String], results: Vec<HostResult>, left_out: usize) -> Self {
+        Self {
+            names,
+            results,
+            left_out,
+        }
+    }
+
+    /// `{"hosts": [{name, outcome, exit_code, timed_out, stdout, stderr,
+    /// output_truncated, error}], "succeeded", "total", "left_out"}`.
+    ///
+    /// `exit_code` is the script's own status: 0 on success, `null` when the
+    /// script never ran to an exit (connection failed, timed out, cancelled,
+    /// not started, killed by a signal). `stdout` and `stderr` hold the lines
+    /// as RustConn read them (control characters removed); `stderr` also holds
+    /// the messages of `ssh` itself.
+    fn to_json(&self) -> serde_json::Value {
+        let hosts: Vec<serde_json::Value> = self
+            .names
+            .iter()
+            .zip(&self.results)
+            .map(|(name, r)| {
+                let exit_code = match r.outcome {
+                    Some(ScriptOutcome::Succeeded) => Some(0),
+                    Some(ScriptOutcome::ScriptFailed { code }) => code,
+                    _ => None,
+                };
+                serde_json::json!({
+                    "name": name,
+                    "outcome": r.outcome.map_or("unknown", outcome_key),
+                    "exit_code": exit_code,
+                    "timed_out": r.outcome == Some(ScriptOutcome::TimedOut),
+                    "stdout": r.stdout.join("\n"),
+                    "stderr": r.stderr.join("\n"),
+                    "output_truncated": r.truncated,
+                    "error": r.error,
+                })
+            })
+            .collect();
+        let succeeded = self
+            .results
+            .iter()
+            .filter(|r| r.outcome == Some(ScriptOutcome::Succeeded))
+            .count();
+        serde_json::json!({
+            "hosts": hosts,
+            "succeeded": succeeded,
+            "total": self.names.len() + self.left_out,
+            "left_out": self.left_out,
+        })
+    }
+}
+
+/// The stable word for an outcome in the JSON report.
+fn outcome_key(outcome: ScriptOutcome) -> &'static str {
+    match outcome {
+        ScriptOutcome::Succeeded => "succeeded",
+        ScriptOutcome::ScriptFailed { .. } => "script_failed",
+        ScriptOutcome::StepFailed => "step_failed",
+        ScriptOutcome::ConnectionFailed => "connection_failed",
+        ScriptOutcome::TimedOut => "timed_out",
+        ScriptOutcome::Cancelled => "cancelled",
+        ScriptOutcome::NotStarted => "not_started",
+    }
+}
+
+/// What `--format` asks for. The text output is the default
+/// and `table` names it; `csv` has no meaning here.
+///
+/// # Errors
+///
+/// Returns [`CliError::Config`] for `--format csv`.
+pub(super) fn run_output(format: Option<crate::cli::OutputFormat>) -> Result<RunOutput, CliError> {
+    use crate::cli::OutputFormat;
+    match format {
+        None | Some(OutputFormat::Table) => Ok(RunOutput::Text),
+        Some(OutputFormat::Json) => Ok(RunOutput::Json),
+        Some(OutputFormat::Csv) => Err(CliError::Config(
+            "run-script has no csv output; use --format json or leave --format out".to_string(),
+        )),
+    }
 }
 
 /// Prints the closing count (not under `--quiet`) and turns it into the
@@ -269,10 +401,18 @@ fn substitute_global(manager: &VariableManager, text: &str) -> String {
         .unwrap_or_else(|_| text.to_string())
 }
 
-/// Prints progress until every host has finished; returns how many succeeded.
-/// With `quiet` a host that succeeded is not announced.
-fn print_events(receiver: &Receiver<ScriptEvent>, names: &[String], quiet: bool) -> usize {
+/// Prints progress until every host has finished; returns how many succeeded
+/// and, with `json`, what each host printed and how it ended (the hosts' output
+/// lines are then not printed). With `quiet` a host that succeeded is not
+/// announced.
+fn print_events(
+    receiver: &Receiver<ScriptEvent>,
+    names: &[String],
+    quiet: bool,
+    json: bool,
+) -> (usize, Vec<HostResult>) {
     let total = names.len();
+    let mut results = vec![HostResult::default(); total];
     let mut succeeded = 0;
     let mut finished = 0;
     let mut hinted = false;
@@ -283,9 +423,14 @@ fn print_events(receiver: &Receiver<ScriptEvent>, names: &[String], quiet: bool)
         match event {
             ScriptEvent::Started { .. } => {}
             ScriptEvent::Output { host, stream, line } => match stream {
+                OutputStream::Stdout if json => results[host].stdout.push(line),
                 OutputStream::Stdout => println!("[{}] {line}", names[host]),
                 OutputStream::Stderr => {
-                    eprintln!("[{}] {line}", names[host]);
+                    if json {
+                        results[host].stderr.push(line.clone());
+                    } else {
+                        eprintln!("[{}] {line}", names[host]);
+                    }
                     if !hinted && is_unknown_host_key(&line) {
                         hinted = true;
                         eprintln!("[{}] {UNKNOWN_HOST_KEY_HINT}", names[host]);
@@ -293,9 +438,11 @@ fn print_events(receiver: &Receiver<ScriptEvent>, names: &[String], quiet: bool)
                 }
             },
             ScriptEvent::OutputTruncated { host } => {
+                results[host].truncated = true;
                 eprintln!("[{}] further output dropped", names[host]);
             }
             ScriptEvent::NotStarted { host, reason } => {
+                results[host].error = Some(reason.to_string());
                 eprintln!("[{}] {reason}", names[host]);
                 if reason == LaunchError::PyWinRmNotInstalled {
                     eprintln!("[{}] {}", names[host], pywinrm_hint());
@@ -303,6 +450,7 @@ fn print_events(receiver: &Receiver<ScriptEvent>, names: &[String], quiet: bool)
             }
             ScriptEvent::Finished { host, outcome } => {
                 finished += 1;
+                results[host].outcome = Some(outcome);
                 if outcome == ScriptOutcome::Succeeded {
                     succeeded += 1;
                 }
@@ -312,7 +460,7 @@ fn print_events(receiver: &Receiver<ScriptEvent>, names: &[String], quiet: bool)
             }
         }
     }
-    succeeded
+    (succeeded, results)
 }
 
 /// Printed once per run after OpenSSH refuses a host key it has never seen.
@@ -944,6 +1092,57 @@ fn ssh_script_host(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_json_report_has_each_hosts_exit_code_output_and_timeout() {
+        use rustconn_core::remote_script::ScriptOutcome;
+        let names = vec!["web1".to_string(), "web2".to_string(), "web3".to_string()];
+        let results = vec![
+            super::HostResult {
+                outcome: Some(ScriptOutcome::Succeeded),
+                stdout: vec!["a".into(), "b".into()],
+                ..Default::default()
+            },
+            super::HostResult {
+                outcome: Some(ScriptOutcome::ScriptFailed { code: Some(3) }),
+                stderr: vec!["boom".into()],
+                ..Default::default()
+            },
+            super::HostResult {
+                outcome: Some(ScriptOutcome::TimedOut),
+                ..Default::default()
+            },
+        ];
+        let json = super::RunReport::new(&names, results, 1).to_json();
+        assert_eq!(json["succeeded"], 1);
+        assert_eq!(json["total"], 4);
+        assert_eq!(json["left_out"], 1);
+        let hosts = json["hosts"].as_array().expect("hosts");
+        assert_eq!(hosts[0]["exit_code"], 0);
+        assert_eq!(hosts[0]["stdout"], "a\nb");
+        assert_eq!(hosts[0]["timed_out"], false);
+        assert_eq!(hosts[1]["exit_code"], 3);
+        assert_eq!(hosts[1]["stderr"], "boom");
+        assert_eq!(hosts[1]["outcome"], "script_failed");
+        assert!(hosts[2]["exit_code"].is_null());
+        assert_eq!(hosts[2]["timed_out"], true);
+    }
+
+    #[test]
+    fn only_an_explicit_json_format_changes_the_output() {
+        use crate::cli::OutputFormat;
+        use super::RunOutput;
+        assert_eq!(super::run_output(None).ok(), Some(RunOutput::Text));
+        assert_eq!(
+            super::run_output(Some(OutputFormat::Table)).ok(),
+            Some(RunOutput::Text)
+        );
+        assert_eq!(
+            super::run_output(Some(OutputFormat::Json)).ok(),
+            Some(RunOutput::Json)
+        );
+        assert!(super::run_output(Some(OutputFormat::Csv)).is_err());
+    }
+
     use std::cell::Cell;
 
     use rustconn_core::connection::jump_chain::JumpChain;

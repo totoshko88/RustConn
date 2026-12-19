@@ -1500,6 +1500,12 @@ pub enum Commands {
         /// jump host (StrictHostKeyChecking=accept-new); a changed key is still refused
         #[arg(long)]
         accept_new_host_keys: bool,
+
+        /// `json` prints one JSON document with each host's exit code, stdout,
+        /// stderr and timed_out instead of the output lines; the default prints
+        /// the lines (`table` is the same)
+        #[arg(short, long, value_enum)]
+        format: Option<OutputFormat>,
     },
 
     /// Manage connection clusters

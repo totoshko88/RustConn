@@ -752,6 +752,7 @@ pub fn dispatch(
             yes,
             same_password,
             accept_new_host_keys,
+            format,
         } => run_script::cmd_run_script(
             config_path,
             &run_script::RunScriptParams {
@@ -768,6 +769,7 @@ pub fn dispatch(
                 } else {
                     rustconn_core::ssh_tunnel::HopHostKeys::KnownOnly
                 },
+                output: run_script::run_output(format)?,
             },
         ),
         Commands::Duplicate {
