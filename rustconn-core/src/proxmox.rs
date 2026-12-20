@@ -127,6 +127,18 @@ const SUDO_MARKER: &str = "@@sudo ";
 /// guests' consoles go through `sudo` in the same way.
 #[must_use]
 pub fn discovery_command() -> String {
+    // sshd hands the command to the login's own shell, which may not be POSIX
+    // (fish and csh read `s=...` and `$(...)` as errors, and fish reads
+    // backslashes inside single quotes). So the script travels as base64,
+    // which has no character any shell treats specially, and runs in `sh`.
+    // Standard input stays the ssh channel, which `sudo -S` reads.
+    let encoded = data_encoding::BASE64.encode(discovery_script().as_bytes());
+    format!("exec sh -c 'eval \"$(printf %s {encoded} | base64 -d)\"'")
+}
+
+/// The POSIX shell script behind [`discovery_command`]: the wrapper that
+/// picks root, `sudo -n` or `sudo -S`, around [`DISCOVERY_COMMAND`].
+fn discovery_script() -> String {
     let script = shell_words::quote(DISCOVERY_COMMAND);
     format!(
         "s={script}\n\
@@ -1715,7 +1727,7 @@ mod tests {
     fn the_discovery_command_runs_the_script_intact_as_root() {
         // `id` says root, so the wrapper runs the script with no sudo: the
         // node name it prints first shows the quoting kept the script whole.
-        let wrapped = format!("id() {{ echo 0; }}; export -f id\n{}", discovery_command());
+        let wrapped = format!("id() {{ echo 0; }}; export -f id\n{}", discovery_script());
         let out = std::process::Command::new("bash")
             .arg("-c")
             .arg(&wrapped)
@@ -1732,6 +1744,22 @@ mod tests {
             String::from_utf8_lossy(&host.stdout).trim()
         );
         assert!(!first.contains("@@sudo"));
+    }
+
+    #[test]
+    fn the_discovery_command_survives_any_login_shell() {
+        let cmd = discovery_command();
+        // Only characters fish, csh and POSIX shells all read the same way.
+        let outer = cmd.replace(
+            &data_encoding::BASE64.encode(discovery_script().as_bytes()),
+            "B",
+        );
+        assert_eq!(outer, "exec sh -c 'eval \"$(printf %s B | base64 -d)\"'");
+        assert!(!outer.contains('\\'));
+        // And it decodes to the script the root test above runs.
+        let b64 = cmd.split_whitespace().nth(6).unwrap();
+        let script = data_encoding::BASE64.decode(b64.as_bytes()).unwrap();
+        assert_eq!(script, discovery_script().into_bytes());
     }
 
     #[test]
