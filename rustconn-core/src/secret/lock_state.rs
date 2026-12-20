@@ -146,12 +146,24 @@ pub fn lock_state(settings: &SecretSettings, inputs: &LockInputs) -> BackendLock
             } else if inputs.probe == ProbeVerdict::Missing {
                 S::Unavailable
             } else {
-                // The same condition that makes a connection ask for the
-                // password (`KdbxLocked`): a password is needed and not held.
-                locked_or_unlocking(settings.kdbx_use_password && settings.kdbx_password.is_none())
+                // The condition that makes a connection ask for the password
+                // (`KdbxLocked`): a password is needed and not held. A stored
+                // password is read after startup, so until it arrives the
+                // database is not reported as locked: nothing is asked of the
+                // user, and a stored password that cannot be read still ends in
+                // the unlock dialog when a connection needs it.
+                locked_or_unlocking(
+                    settings.kdbx_use_password
+                        && settings.kdbx_password.is_none()
+                        && settings.kdbx_storage() == CredentialStorage::None,
+                )
             }
         }
-        SecretBackendType::PortableEncryptedFile => locked_or_unlocking(!inputs.portable_unlocked),
+        // Same reasoning as the KeePass database: a stored passphrase is read
+        // after startup and is not a lock the user has to open.
+        SecretBackendType::PortableEncryptedFile => locked_or_unlocking(
+            !inputs.portable_unlocked && settings.portable_storage() == CredentialStorage::None,
+        ),
         SecretBackendType::EncryptedFile => S::Ready,
         SecretBackendType::LibSecret
         | SecretBackendType::MacOsKeychain
@@ -282,6 +294,23 @@ mod tests {
             ..inputs()
         };
         assert_eq!(lock_state(&s, &i), S::Unlocked);
+    }
+
+    #[test]
+    fn a_stored_password_is_not_a_lock_to_open() {
+        let mut s = settings(SecretBackendType::KdbxFile);
+        s.kdbx_enabled = true;
+        s.kdbx_path = Some("/x.kdbx".into());
+        s.set_kdbx_storage(CredentialStorage::SystemKeyring);
+        let i = LockInputs {
+            kdbx_file_exists: true,
+            ..inputs()
+        };
+        assert_eq!(lock_state(&s, &i), S::Unlocked);
+
+        let mut p = settings(SecretBackendType::PortableEncryptedFile);
+        p.set_portable_storage(CredentialStorage::SystemKeyring);
+        assert_eq!(lock_state(&p, &inputs()), S::Unlocked);
     }
 
     #[test]

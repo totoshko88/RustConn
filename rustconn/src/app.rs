@@ -609,6 +609,17 @@ fn build_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
     // `i18n::apply_language_from_config()` both run in `main()` before any
     // thread exists and already cover every case this call used to.
 
+    // A Bitwarden vault whose master password is stored is unlocked a moment
+    // after the window is up. Say so from the first frame, so the indicator does
+    // not flash "locked" at someone who is never asked anything. The flag is
+    // cleared when that unlock finishes.
+    if with_state(&state, |s| {
+        let secrets = &s.settings().secrets;
+        secrets.preferred_backend == rustconn_core::config::SecretBackendType::Bitwarden
+            && !rustconn_core::secret::lock_state::can_unlock_here(secrets)
+    }) {
+        crate::secret_lock::set_unlocking(true);
+    }
     // Create main window with state
     let window = Rc::new(MainWindow::new(app, state.clone()));
     rustconn_core::tracing::perf::startup_phase("window-built");
