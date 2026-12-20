@@ -334,8 +334,9 @@ pub use sync::{
     load_inventory, parse_inventory_json, parse_inventory_yaml, sync_inventory, sync_tag,
 };
 pub use template::{
-    PREDEFINED_TEMPLATES, PredefinedTemplate, TemplateCategory, TemplateManager,
-    all_predefined_templates, find_predefined_template, templates_by_category,
+    GENERIC_TEMPLATE_ICON, PREDEFINED_TEMPLATES, PredefinedTemplate, TemplateCategory,
+    TemplateManager, all_predefined_templates, find_predefined_template, symbolic_icon_for_glyph,
+    templates_by_category,
 };
 pub use testing::{
     ConnectionTester, DEFAULT_CONCURRENCY, DEFAULT_TEST_TIMEOUT_SECS, TestError, TestResult,

@@ -356,7 +356,7 @@ impl ConnectionPage {
                 let zt_cmd_clone = zt_cmd_for_flow.clone();
                 let name_row_clone = name_row_for_flow.clone();
                 let next_btn_clone = next_btn_for_flow.clone();
-                let icon_for_cb = icon_str.clone();
+                let icon_for_cb = Self::stored_user_icon(&icon_str);
                 let name_for_cb = tpl_name.clone();
                 btn.connect_clicked(move |_| {
                     zt_cmd_clone.set_text(&cmd_str);
@@ -364,7 +364,7 @@ impl ConnectionPage {
                         name_row_clone.set_text(&name_for_cb);
                     }
                     if !icon_for_cb.is_empty() {
-                        name_row_clone.set_widget_name(&format!("tpl-icon:{}", icon_for_cb));
+                        name_row_clone.set_widget_name(&format!("tpl-icon:{icon_for_cb}"));
                     }
                     next_btn_clone.set_sensitive(true);
                 });
@@ -379,7 +379,7 @@ impl ConnectionPage {
             let btn = Self::create_template_button(predefined);
             let cmd = predefined.command;
             let tpl_name = predefined.name;
-            let tpl_icon = predefined.icon;
+            let tpl_icon = Self::stored_icon(predefined.icon_name(), predefined.icon);
             let zt_cmd_clone = zt_cmd_for_flow.clone();
             let name_row_clone = name_row_for_flow.clone();
             let next_btn_clone = next_btn_for_flow.clone();
@@ -997,8 +997,12 @@ impl ConnectionPage {
         vbox.set_margin_top(12);
         vbox.set_margin_bottom(12);
 
+        // A built-in template's emoji, saved with a user template, is drawn as
+        // its symbolic icon so the grid stays monochrome.
+        let mapped = rustconn_core::symbolic_icon_for_glyph(icon);
+        let icon = mapped.unwrap_or(icon);
         if rustconn_core::dialog_utils::is_glyph_icon(icon) {
-            // Emoji icon
+            // Emoji icon of the user's own choice
             let emoji_label = gtk4::Label::builder()
                 .label(icon)
                 .css_classes(["title-2"])
@@ -1044,11 +1048,12 @@ impl ConnectionPage {
         vbox.set_margin_top(12);
         vbox.set_margin_bottom(12);
 
-        let emoji_label = gtk4::Label::builder()
-            .label(predefined.icon)
-            .css_classes(["title-2"])
-            .build();
-        vbox.append(&emoji_label);
+        let img = gtk4::Image::from_icon_name(crate::icon_render::theme_icon_or(
+            predefined.icon_name(),
+            rustconn_core::GENERIC_TEMPLATE_ICON,
+        ));
+        img.set_pixel_size(24);
+        vbox.append(&img);
 
         let name_label = gtk4::Label::builder()
             .label(predefined.name)
@@ -1101,8 +1106,25 @@ impl ConnectionPage {
         btn
     }
 
+    /// The icon a connection gets from a built-in template: the symbolic name
+    /// when the theme draws it, the emoji otherwise.
+    fn stored_icon(name: &str, emoji: &str) -> String {
+        if crate::icon_render::theme_has_icon(name) {
+            name.to_string()
+        } else {
+            emoji.to_string()
+        }
+    }
+
+    /// The same for a user template: a built-in's emoji becomes its symbolic
+    /// icon, anything else is kept as the user stored it.
+    fn stored_user_icon(icon: &str) -> String {
+        rustconn_core::symbolic_icon_for_glyph(icon)
+            .map_or_else(|| icon.to_string(), |name| Self::stored_icon(name, icon))
+    }
+
     /// Returns the template icon stored by a template button click, if any.
-    /// Format: "tpl-icon:🐳" stored in name_row widget_name.
+    /// Format: "tpl-icon:fa-brands-docker-symbolic" stored in name_row widget_name.
     #[must_use]
     pub fn selected_template_icon(&self) -> Option<String> {
         let wname = self.name_row.widget_name();
@@ -1190,7 +1212,7 @@ impl ConnectionPage {
                 let name_clone = name_row.clone();
                 let next_clone = next_btn.clone();
                 let popover_clone = popover.clone();
-                let icon_for_cb = icon_str.clone();
+                let icon_for_cb = Self::stored_user_icon(&icon_str);
                 let name_for_cb = tpl_name.clone();
                 btn.connect_clicked(move |_| {
                     zt_clone.set_text(&cmd_str);
@@ -1198,7 +1220,7 @@ impl ConnectionPage {
                         name_clone.set_text(&name_for_cb);
                     }
                     if !icon_for_cb.is_empty() {
-                        name_clone.set_widget_name(&format!("tpl-icon:{}", icon_for_cb));
+                        name_clone.set_widget_name(&format!("tpl-icon:{icon_for_cb}"));
                     }
                     next_clone.set_sensitive(true);
                     popover_clone.popdown();
@@ -1240,7 +1262,7 @@ impl ConnectionPage {
                 let btn = Self::create_template_button(tpl);
                 let cmd = tpl.command;
                 let tpl_name = tpl.name;
-                let tpl_icon = tpl.icon;
+                let tpl_icon = Self::stored_icon(tpl.icon_name(), tpl.icon);
                 let zt_clone = zt_cmd_row.clone();
                 let name_clone = name_row.clone();
                 let next_clone = next_btn.clone();
@@ -1263,5 +1285,30 @@ impl ConnectionPage {
         scrolled.set_child(Some(&content));
         popover.set_child(Some(&scrolled));
         popover.popup();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn every_template_icon_resolves_to_a_bundled_or_theme_name() {
+        let own = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/icons/symbolic");
+        for t in rustconn_core::PREDEFINED_TEMPLATES {
+            let name = t.icon_name();
+            if name.starts_with("fa-brands-") {
+                assert!(
+                    crate::fontawesome::icons()
+                        .iter()
+                        .any(|i| i.icon_name() == name),
+                    "{}: {name} is not bundled",
+                    t.id
+                );
+            } else if name.starts_with("rustconn-") {
+                assert!(own.join(format!("{name}.svg")).is_file(), "{name}");
+            } else {
+                // A theme name; `theme_icon_or` falls back when a theme lacks it.
+                assert!(name.ends_with("-symbolic"), "{}: {name}", t.id);
+            }
+        }
     }
 }

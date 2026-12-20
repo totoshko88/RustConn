@@ -27,10 +27,11 @@ fn _never_called() {
 
     // === Template category display names ===
     crate::i18n::i18n("Remote Desktop");
-    crate::i18n::i18n("Containers");
-    crate::i18n::i18n("Virtualization");
-    crate::i18n::i18n("Hardware");
-    crate::i18n::i18n("Cloud Access");
+    crate::i18n::i18n("Cloud CLI");
+    crate::i18n::i18n("Containers & VMs");
+    crate::i18n::i18n("Remote Access");
+    crate::i18n::i18n("Serial & Utilities");
+    crate::i18n::i18n("Databases");
     crate::i18n::i18n("Automation");
 
     // === Predefined template descriptions ===
@@ -54,6 +55,24 @@ fn _never_called() {
     crate::i18n::i18n("Ad-hoc command on remote host");
     crate::i18n::i18n("Wake server then connect");
     crate::i18n::i18n("Remote Nix build via SSH");
+    crate::i18n::i18n("Sign in to AWS with an SSO profile");
+    crate::i18n::i18n("List S3 buckets with an AWS profile");
+    crate::i18n::i18n("Sign in to Google Cloud");
+    crate::i18n::i18n("Sign in to Azure");
+    crate::i18n::i18n("Shell into a Compose service");
+    crate::i18n::i18n("Enter a Toolbx container");
+    crate::i18n::i18n("Shell into a Multipass VM");
+    crate::i18n::i18n("SSH into a Vagrant machine");
+    crate::i18n::i18n("Roaming shell over Mosh");
+    crate::i18n::i18n("Serial console with Minicom");
+    crate::i18n::i18n("Attach to a tmux session");
+    crate::i18n::i18n("Reattach a Screen session");
+    crate::i18n::i18n("Process viewer");
+    crate::i18n::i18n("Resource monitor");
+    crate::i18n::i18n("Open psql on a database");
+    crate::i18n::i18n("Open the mysql client on a database");
+    crate::i18n::i18n("Open redis-cli on a server");
+    crate::i18n::i18n("Open mongosh on a database");
 
     // === RDP/VNC dropdown labels from `display_name()` ===
     // The call sites already wrap these in `i18n()`, but the literals live in
