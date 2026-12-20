@@ -4609,6 +4609,8 @@ pub fn collect_secret_settings(
         portable_passphrase,
         portable_passphrase_encrypted,
         portable_save_to_keyring: portable_storage == CredentialStorage::SystemKeyring,
+        // Kept as saved; the Secrets page offers no control for it yet.
+        unlock_mode: settings.borrow().secrets.unlock_mode,
     };
 
     // A password entry the keyring could not pre-fill stays blank, so switching

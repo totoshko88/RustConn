@@ -643,6 +643,35 @@ pub struct SecretSettings {
     /// Whether to save the portable passphrase to the system keyring.
     #[serde(default)]
     pub portable_save_to_keyring: bool,
+    /// When RustConn asks to unlock this backend if no password is stored for
+    /// it. Not written while it is the default, so a file saved by this version
+    /// is the same as before for anyone who never touched it.
+    #[serde(default, skip_serializing_if = "UnlockMode::is_default")]
+    pub unlock_mode: UnlockMode,
+}
+
+/// When RustConn asks the user to unlock a backend whose password it does not
+/// store (Bitwarden, KeePass database, portable file).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UnlockMode {
+    /// At the first connection that needs the backend, in the context of that
+    /// connection.
+    #[default]
+    OnDemand,
+    /// Once, right after the window is shown. Ignored for backend profiles.
+    AtStartup,
+    /// Never on its own: the user unlocks from Settings or the lock indicator,
+    /// and the startup banner stays up while the backend is locked.
+    Manual,
+}
+
+impl UnlockMode {
+    /// Whether this is the default, for `skip_serializing_if`.
+    #[must_use]
+    pub const fn is_default(&self) -> bool {
+        matches!(self, Self::OnDemand)
+    }
 }
 
 const fn default_true() -> bool {
@@ -779,6 +808,7 @@ impl std::fmt::Debug for SecretSettings {
                 &redacted(self.portable_passphrase_encrypted.as_ref()),
             )
             .field("portable_save_to_keyring", &self.portable_save_to_keyring)
+            .field("unlock_mode", &self.unlock_mode)
             .finish()
     }
 }
@@ -838,6 +868,7 @@ impl Default for SecretSettings {
             portable_passphrase: None,
             portable_passphrase_encrypted: None,
             portable_save_to_keyring: false,
+            unlock_mode: UnlockMode::OnDemand,
         }
     }
 }
@@ -890,6 +921,7 @@ impl PartialEq for SecretSettings {
             && self.portable_file_path == other.portable_file_path
             && self.portable_passphrase_encrypted == other.portable_passphrase_encrypted
             && self.portable_save_to_keyring == other.portable_save_to_keyring
+            && self.unlock_mode == other.unlock_mode
         // Note: runtime-only SecretString fields (kdbx_password, bitwarden_password,
         // bitwarden_client_id, bitwarden_client_secret, onepassword_service_account_token,
         // passbolt_passphrase, portable_passphrase) are intentionally excluded — they are
@@ -3447,6 +3479,24 @@ mod backend_profile_tests {
         assert!(loaded.backend_profiles.is_empty());
         assert!(loaded.default_profile_name.is_none());
         assert_eq!(loaded.keyring_scope, Some(id.to_string()));
+    }
+
+    #[test]
+    fn unlock_mode_is_not_written_while_default_and_old_files_read_as_default() {
+        let default_text = toml::to_string(&SecretSettings::default()).unwrap();
+        assert!(!default_text.contains("unlock_mode"));
+        let old: SecretSettings = toml::from_str("preferred_backend = \"bitwarden\"").unwrap();
+        assert_eq!(old.unlock_mode, crate::config::UnlockMode::OnDemand);
+
+        let manual = SecretSettings {
+            unlock_mode: crate::config::UnlockMode::Manual,
+            ..SecretSettings::default()
+        };
+        let text = toml::to_string(&manual).unwrap();
+        assert!(text.contains("unlock_mode = \"manual\""));
+        let back: SecretSettings = toml::from_str(&text).unwrap();
+        assert_eq!(back.unlock_mode, crate::config::UnlockMode::Manual);
+        assert_ne!(back, SecretSettings::default());
     }
 
     #[test]
