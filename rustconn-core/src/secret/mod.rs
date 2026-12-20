@@ -50,7 +50,7 @@ mod verification;
 
 pub use backend::{BackendAvailability, LookupIdentity, SecretBackend};
 pub use bitwarden::{
-    BitwardenBackend, BitwardenVersion, VaultEntrySummary, auto_unlock,
+    BitwardenBackend, BitwardenVersion, SaveLocation, VaultEntrySummary, auto_unlock,
     clear_bitwarden_session_state, clear_session_key, configure_server,
     delete_api_credentials_from_keyring, delete_master_password_from_keyring,
     get_api_credentials_from_keyring, get_bitwarden_version, get_bw_cmd,

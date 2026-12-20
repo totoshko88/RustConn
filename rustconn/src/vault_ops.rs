@@ -3632,6 +3632,38 @@ pub fn list_vault_entries(
     })
 }
 
+/// Whether the Bitwarden account `secret_settings` describe belongs to an
+/// organization, for showing "Save In" only to those who can use it.
+/// Blocking: call from a worker thread.
+///
+/// `None` when that cannot be told without unlocking the vault: only a vault
+/// RustConn already holds a session for is asked, so opening Settings never
+/// unlocks one.
+#[must_use]
+pub fn bitwarden_has_organizations(
+    secret_settings: &rustconn_core::config::SecretSettings,
+) -> Option<bool> {
+    if !rustconn_core::secret::has_session_key_in(secret_settings.bitwarden_data_dir.as_deref()) {
+        return None;
+    }
+    with_bitwarden(secret_settings, async |backend| backend.has_organizations().await)
+        .inspect_err(|e| tracing::debug!(error = %e, "Could not tell whether the Bitwarden account has organizations"))
+        .ok()
+}
+
+/// The organization collections the Bitwarden account `secret_settings`
+/// describe can save to. Blocking: call from a worker thread.
+///
+/// # Errors
+/// A message for the user when the vault cannot be unlocked or read.
+pub fn list_save_locations(
+    secret_settings: &rustconn_core::config::SecretSettings,
+) -> Result<Vec<rustconn_core::secret::SaveLocation>, String> {
+    with_bitwarden(secret_settings, async |backend| {
+        backend.list_save_locations().await
+    })
+}
+
 /// The credentials of the vault entry `id` the user chose for a connection;
 /// `None` when it no longer exists. Blocking: call from a worker thread.
 ///
