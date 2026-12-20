@@ -614,24 +614,21 @@ fn root_console_command(guest: &ProxmoxGuest, discovery: &Discovery) -> String {
     if guest.node == discovery.local_node {
         return format!("exec {console}");
     }
-    match discovery.node_addresses.get(&guest.node) {
-        Some(address) => {
-            let node = &guest.node;
-            let hop = format!("ssh -t -o HostKeyAlias={node}");
-            format!(
-                "k=/etc/pve/nodes/{node}/ssh_known_hosts; [ -r $k ] && exec {hop} -o UserKnownHostsFile=$k -o GlobalKnownHostsFile=none -o StrictHostKeyChecking=yes {address} {console}; exec {hop} {address} {console}"
-            )
-        }
+    let node = &guest.node;
+    let hop = format!("ssh -t -o HostKeyAlias={node}");
+    let pinned = format!(
+        "k=/etc/pve/nodes/{node}/ssh_known_hosts; [ -r $k ] && exec {hop} -o UserKnownHostsFile=$k -o GlobalKnownHostsFile=none -o StrictHostKeyChecking=yes"
+    );
+    if let Some(address) = discovery.node_addresses.get(node) {
+        format!("{pinned} {address} {console}; exec {hop} {address} {console}")
+    } else {
         // The node's address is not known, so its name has to resolve on the
         // host (the cluster needs that as well). The key is still checked
         // against the cluster's list, and a key it lacks fails the hop with
         // ssh's own message instead of asking "yes/no" in the console.
-        None => {
-            let node = &guest.node;
-            format!(
-                "k=/etc/pve/nodes/{node}/ssh_known_hosts; [ -r $k ] && exec ssh -t -o HostKeyAlias={node} -o UserKnownHostsFile=$k -o GlobalKnownHostsFile=none -o StrictHostKeyChecking=yes {node} {console}; exec ssh -t -o HostKeyAlias={node} -o StrictHostKeyChecking=yes {node} {console}"
-            )
-        }
+        format!(
+            "{pinned} {node} {console}; exec {hop} -o StrictHostKeyChecking=yes {node} {console}"
+        )
     }
 }
 
