@@ -78,6 +78,10 @@ impl BackendLockState {
 
 /// Runtime facts [`lock_state`] needs besides the saved settings.
 #[derive(Debug, Clone, Copy, Default)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent facts read from different places, not a state machine"
+)]
 pub struct LockInputs {
     /// The portable store's passphrase is held in memory.
     pub portable_unlocked: bool,

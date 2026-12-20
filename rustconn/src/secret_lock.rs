@@ -206,17 +206,20 @@ mod tests {
 
     #[test]
     fn dismissal_is_per_account_and_resettable() {
-        let work = std::path::Path::new("/tmp/bw-work");
-        assert!(!is_dismissed(None));
-        remember_dismissal(None);
-        remember_dismissal(None);
-        assert!(is_dismissed(None));
+        // Other tests use the global set, so only this test's own accounts are
+        // looked at here.
+        let home = std::path::Path::new("/tmp/bw-test-home");
+        let work = std::path::Path::new("/tmp/bw-test-work");
+        assert!(!is_dismissed(Some(home)));
+        remember_dismissal(Some(home));
+        remember_dismissal(Some(home));
+        assert!(is_dismissed(Some(home)));
         assert!(!is_dismissed(Some(work)));
         remember_dismissal(Some(work));
-        forget_dismissal(None);
-        assert!(!is_dismissed(None));
+        forget_dismissal(Some(home));
+        assert!(!is_dismissed(Some(home)));
         assert!(is_dismissed(Some(work)));
-        reset_dismissals();
+        forget_dismissal(Some(work));
         assert!(!is_dismissed(Some(work)));
     }
 }

@@ -502,6 +502,8 @@ impl MainWindow {
             let Some(win) = window_weak.upgrade() else {
                 return;
             };
+            // A click is the user asking again: forget "do not ask" answers.
+            crate::secret_lock::reset_dismissals();
             let (lock, backend, passbolt_url) = {
                 let Ok(state_ref) = state_clone.try_borrow() else {
                     return;

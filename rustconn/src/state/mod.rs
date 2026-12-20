@@ -1266,6 +1266,38 @@ impl AppState {
         )
     }
 
+    /// Reports that a Bitwarden vault whose master password is not stored must
+    /// be unlocked before resolving.
+    ///
+    /// `None` when the backend is not Bitwarden, a password is stored (the
+    /// resolution unlocks by itself), a session is already held, or `BW_SESSION`
+    /// supplies one. When the user already declined to unlock this account in
+    /// this session the answer is [`CredentialResolutionResult::NotNeeded`], so
+    /// the connection goes straight to asking for its own password instead of
+    /// asking for the vault again and again.
+    fn bitwarden_unlock_request(
+        secret_settings: &rustconn_core::config::SecretSettings,
+        connection_id: uuid::Uuid,
+    ) -> Option<rustconn_core::sync::CredentialResolutionResult> {
+        use rustconn_core::sync::CredentialResolutionResult;
+
+        let dir = secret_settings.bitwarden_data_dir.as_deref();
+        if secret_settings.preferred_backend != rustconn_core::config::SecretBackendType::Bitwarden
+            || secret_settings.bitwarden_storage() != rustconn_core::secret::CredentialStorage::None
+            || rustconn_core::secret::has_session_key_in(dir)
+            || std::env::var_os("BW_SESSION").is_some_and(|v| !v.is_empty())
+        {
+            return None;
+        }
+        if crate::secret_lock::is_dismissed(dir) {
+            return Some(CredentialResolutionResult::NotNeeded);
+        }
+        Some(CredentialResolutionResult::BitwardenLocked {
+            data_dir: secret_settings.bitwarden_data_dir.clone(),
+            connection_id,
+        })
+    }
+
     /// Internal blocking credential resolution (runs in background thread)
     ///
     /// This is extracted from `resolve_credentials` to be callable from a background
@@ -1488,6 +1520,16 @@ impl AppState {
                 tracing::debug!(
                     var_name,
                     "[resolve_credentials_blocking] Portable passphrase unavailable, requesting unlock"
+                );
+                return Ok(locked);
+            }
+
+            // A Bitwarden vault that is locked and not stored has to be opened
+            // before a secret variable can be read from it.
+            if let Some(locked) = Self::bitwarden_unlock_request(&secret_settings, connection.id) {
+                tracing::debug!(
+                    var_name,
+                    "[resolve_credentials_blocking] Bitwarden locked, requesting unlock"
                 );
                 return Ok(locked);
             }
@@ -1756,6 +1798,15 @@ impl AppState {
             if let Some(locked) = Self::portable_unlock_request(&secret_settings, connection.id) {
                 tracing::debug!(
                     "[resolve_credentials_blocking] Portable passphrase unavailable for Vault source, requesting unlock"
+                );
+                return Ok(locked);
+            }
+
+            // A locked Bitwarden vault with no stored master password is
+            // unlocked in context, not reported as an unconfigured backend.
+            if let Some(locked) = Self::bitwarden_unlock_request(&secret_settings, connection.id) {
+                tracing::debug!(
+                    "[resolve_credentials_blocking] Bitwarden locked for Vault source, requesting unlock"
                 );
                 return Ok(locked);
             }
@@ -2129,6 +2180,12 @@ impl AppState {
 
                 if group.password_source == Some(PasswordSource::Vault) {
                     let group_key = group.id.to_string();
+
+                    if let Some(locked) =
+                        Self::bitwarden_unlock_request(&secret_settings, connection.id)
+                    {
+                        return Ok(locked);
+                    }
 
                     tracing::debug!(
                         "[resolve_credentials_blocking] Inherit (non-KeePass): checking group '{}' with key '{}'",
@@ -3313,5 +3370,64 @@ mod tests {
         ));
         let telnet = rustconn_core::models::Connection::new_telnet("t".into(), "h".into(), 23);
         assert!(!super::needs_startup_keyring_wait(true, &telnet, &[], &net));
+    }
+}
+
+#[cfg(test)]
+mod bitwarden_unlock_request_tests {
+    use super::AppState;
+    use rustconn_core::config::{SecretBackendType, SecretSettings};
+    use rustconn_core::secret::CredentialStorage;
+    use rustconn_core::sync::CredentialResolutionResult as R;
+
+    /// A Bitwarden account no other test touches, so the process-global session
+    /// and dismissal marks are this test's own.
+    fn settings(dir: &str) -> SecretSettings {
+        SecretSettings {
+            preferred_backend: SecretBackendType::Bitwarden,
+            bitwarden_data_dir: Some(std::path::PathBuf::from(dir)),
+            ..SecretSettings::default()
+        }
+    }
+
+    fn request(s: &SecretSettings) -> Option<R> {
+        AppState::bitwarden_unlock_request(s, uuid::Uuid::new_v4())
+    }
+
+    #[test]
+    fn locked_vault_without_stored_password_asks_once_then_steps_aside() {
+        if std::env::var_os("BW_SESSION").is_some() {
+            return; // the environment supplies a session; nothing to ask
+        }
+        let s = settings("/tmp/rustconn-test-bw-ask");
+        assert!(matches!(request(&s), Some(R::BitwardenLocked { .. })));
+
+        crate::secret_lock::remember_dismissal(s.bitwarden_data_dir.as_deref());
+        assert!(matches!(request(&s), Some(R::NotNeeded)));
+        crate::secret_lock::forget_dismissal(s.bitwarden_data_dir.as_deref());
+    }
+
+    #[test]
+    fn a_stored_password_or_another_backend_never_asks() {
+        let mut s = settings("/tmp/rustconn-test-bw-stored");
+        s.set_bitwarden_storage(CredentialStorage::SystemKeyring);
+        assert!(request(&s).is_none());
+
+        let other = SecretSettings {
+            preferred_backend: SecretBackendType::OnePassword,
+            ..SecretSettings::default()
+        };
+        assert!(request(&other).is_none());
+    }
+
+    #[test]
+    fn an_unlocked_account_never_asks() {
+        let s = settings("/tmp/rustconn-test-bw-open");
+        rustconn_core::secret::set_session_key_in(
+            s.bitwarden_data_dir.as_deref(),
+            secrecy::SecretString::from("k".to_string()),
+        );
+        assert!(request(&s).is_none());
+        rustconn_core::secret::clear_session_key_in(s.bitwarden_data_dir.as_deref());
     }
 }

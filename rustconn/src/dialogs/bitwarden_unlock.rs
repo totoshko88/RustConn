@@ -42,6 +42,29 @@ pub enum BitwardenUnlockResponse {
     Unlocked,
 }
 
+type Waiter = Box<dyn Fn(BitwardenUnlockResponse)>;
+
+thread_local! {
+    /// Accounts with a dialog on screen, and the connections that asked for the
+    /// same account meanwhile. Two connections started together share one
+    /// dialog and get its answer, instead of stacking two prompts.
+    static OPEN: RefCell<Vec<(Option<PathBuf>, Vec<Waiter>)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Hands the answer to every connection that queued behind the dialog.
+fn finish(dir: Option<&std::path::Path>, response: BitwardenUnlockResponse) {
+    let waiters = OPEN.with(|open| {
+        let mut open = open.borrow_mut();
+        open.iter()
+            .position(|(d, _)| d.as_deref() == dir)
+            .map(|i| open.remove(i).1)
+            .unwrap_or_default()
+    });
+    for waiter in waiters {
+        waiter(response);
+    }
+}
+
 /// Maps the text of an unlock failure to what the user is told.
 ///
 /// The master password never appears in `reason`; `bw` reports the failure
@@ -70,6 +93,22 @@ pub fn show_bitwarden_unlock_dialog<F>(
 ) where
     F: Fn(BitwardenUnlockResponse) + 'static,
 {
+    // A dialog for this account is already up: wait for its answer.
+    let mut callback = Some(callback);
+    OPEN.with(|open| {
+        let mut open = open.borrow_mut();
+        if let Some((_, waiters)) = open.iter_mut().find(|(d, _)| *d == dir) {
+            if let Some(cb) = callback.take() {
+                waiters.push(Box::new(cb));
+            }
+        } else {
+            open.push((dir.clone(), Vec::new()));
+        }
+    });
+    let Some(callback) = callback else {
+        return;
+    };
+
     let heading = i18n_f("Unlock {}", &[label]);
     let body = match context {
         BitwardenUnlockContext::Connection(name) => i18n_f(
@@ -84,21 +123,21 @@ pub fn show_bitwarden_unlock_dialog<F>(
 
     let dialog = adw::AlertDialog::new(Some(&heading), Some(&body));
 
-    let content = gtk4::Box::new(gtk4::Orientation::Vertical, 6);
+    let extra = gtk4::Box::new(gtk4::Orientation::Vertical, 6);
     let group = adw::PreferencesGroup::new();
     let password_row = adw::PasswordEntryRow::new();
     password_row.set_title(&i18n("Master password"));
     password_row.set_activates_default(true);
     group.add(&password_row);
-    content.append(&group);
+    extra.append(&group);
 
     let status = gtk4::Label::builder()
         .wrap(true)
         .xalign(0.0)
         .visible(false)
         .build();
-    content.append(&status);
-    dialog.set_extra_child(Some(&content));
+    extra.append(&status);
+    dialog.set_extra_child(Some(&extra));
 
     dialog.add_response("cancel", &i18n("Cancel"));
     if for_connection {
@@ -127,6 +166,7 @@ pub fn show_bitwarden_unlock_dialog<F>(
     // click on "Unlock" as a way out (see the portable unlock dialog).
     let busy = Rc::new(Cell::new(false));
     let busy_close = busy.clone();
+    let dir_close = dir.clone();
 
     dialog.connect_response(None, move |dialog, response| {
         match response {
@@ -185,6 +225,7 @@ pub fn show_bitwarden_unlock_dialog<F>(
                             if let Some(cb) = cb {
                                 cb(BitwardenUnlockResponse::Unlocked);
                             }
+                            finish(dir.as_deref(), BitwardenUnlockResponse::Unlocked);
                         }
                         Err(reason) => {
                             // The reason is `bw`'s failure class, never the
@@ -206,13 +247,15 @@ pub fn show_bitwarden_unlock_dialog<F>(
             other => {
                 // `can-close` is off, so closing is ours to do.
                 dialog.force_close();
+                let answer = if other == "manual" {
+                    BitwardenUnlockResponse::EnterPasswordInstead
+                } else {
+                    BitwardenUnlockResponse::Cancel
+                };
                 if let Some(cb) = callback.borrow_mut().take() {
-                    cb(if other == "manual" {
-                        BitwardenUnlockResponse::EnterPasswordInstead
-                    } else {
-                        BitwardenUnlockResponse::Cancel
-                    });
+                    cb(answer);
                 }
+                finish(dir.as_deref(), answer);
             }
         }
     });
@@ -223,6 +266,7 @@ pub fn show_bitwarden_unlock_dialog<F>(
         let dialog = dialog.clone();
         let close_callback = close_callback.clone();
         let busy = busy_close.clone();
+        let dir = dir_close.clone();
         gtk4::glib::idle_add_local_once(move || {
             if busy.get() {
                 return;
@@ -232,6 +276,7 @@ pub fn show_bitwarden_unlock_dialog<F>(
             };
             dialog.force_close();
             cb(BitwardenUnlockResponse::Cancel);
+            finish(dir.as_deref(), BitwardenUnlockResponse::Cancel);
         });
     });
 

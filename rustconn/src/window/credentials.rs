@@ -706,6 +706,110 @@ impl MainWindow {
                             );
                         }
                     }
+                    CredentialResolutionResult::BitwardenLocked {
+                        data_dir,
+                        connection_id: conn_id,
+                    } => {
+                        // The vault is locked and its master password is not
+                        // stored: ask for it here, in the context of this
+                        // connection. Cancel and "Enter Password Instead" are
+                        // remembered for the session, so the next connection to
+                        // this account asks for its own password at once.
+                        let (label, connection_name) = state_clone
+                            .try_borrow()
+                            .ok()
+                            .map(|s| {
+                                let secrets = &s.settings().secrets;
+                                let profile = s.get_connection(conn_id).and_then(|c| {
+                                    rustconn_core::secret::resolve_secret_backend(
+                                        c,
+                                        &s.list_groups_owned(),
+                                    )
+                                });
+                                let label = profile
+                                    .and_then(|id| {
+                                        secrets.backend_profiles.iter().find(|p| p.id == id)
+                                    })
+                                    .map_or_else(
+                                        || {
+                                            crate::vault_ops::backend_display_name(
+                                                rustconn_core::config::SecretBackendType::Bitwarden,
+                                            )
+                                        },
+                                        |p| p.name.clone(),
+                                    );
+                                let name = s
+                                    .get_connection(conn_id)
+                                    .map(|c| c.name.clone())
+                                    .unwrap_or_default();
+                                (label, name)
+                            })
+                            .unwrap_or_default();
+
+                        let state_unlock = state_clone.clone();
+                        let notebook_unlock = notebook_clone.clone();
+                        let split_unlock = split_view_clone.clone();
+                        let sidebar_unlock = sidebar_clone.clone();
+                        let monitoring_unlock = monitoring_clone.clone();
+                        let activity_unlock = activity_clone.clone();
+                        let observer_unlock = observer_clone.clone();
+                        let dir_answer = data_dir.clone();
+
+                        crate::dialogs::show_bitwarden_unlock_dialog(
+                            notebook_clone.widget(),
+                            &label,
+                            data_dir,
+                            &crate::dialogs::BitwardenUnlockContext::Connection(connection_name),
+                            move |response| {
+                                use crate::dialogs::BitwardenUnlockResponse as R;
+                                match response {
+                                    R::Unlocked => {
+                                        // Retry: the session is held now, so the
+                                        // lookup goes through.
+                                        Self::start_connection_with_credential_resolution_observed(
+                                            state_unlock.clone(),
+                                            notebook_unlock.clone(),
+                                            split_unlock.clone(),
+                                            sidebar_unlock.clone(),
+                                            monitoring_unlock.clone(),
+                                            conn_id,
+                                            activity_unlock.clone(),
+                                            observer_unlock.clone(),
+                                        );
+                                    }
+                                    R::EnterPasswordInstead => {
+                                        crate::secret_lock::remember_dismissal(
+                                            dir_answer.as_deref(),
+                                        );
+                                        // No credentials: the protocol handler
+                                        // asks for the password itself.
+                                        Self::handle_resolved_credentials(
+                                            state_unlock.clone(),
+                                            notebook_unlock.clone(),
+                                            split_unlock.clone(),
+                                            sidebar_unlock.clone(),
+                                            monitoring_unlock.clone(),
+                                            conn_id,
+                                            protocol_type,
+                                            None,
+                                            None,
+                                            activity_unlock.clone(),
+                                            observer_unlock.clone(),
+                                        );
+                                    }
+                                    R::Cancel => {
+                                        crate::secret_lock::remember_dismissal(
+                                            dir_answer.as_deref(),
+                                        );
+                                        // The connection is not started; clear the
+                                        // row's "connecting" icon.
+                                        sidebar_unlock
+                                            .update_connection_status(&conn_id.to_string(), "");
+                                    }
+                                }
+                            },
+                        );
+                    }
                     CredentialResolutionResult::PortableFileLocked {
                         file_path,
                         connection_id: conn_id,
