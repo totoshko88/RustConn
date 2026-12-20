@@ -1063,6 +1063,22 @@ pub fn folder_login(
 /// computer, as the host does for its own probes.
 const DIRECT_PROBE_TIMEOUT_SECS: u32 = 2;
 
+/// What `discover` writes to the command's standard input: the folder's
+/// password for `sudo -S`, except for a login that is `root`, which never
+/// meets `sudo`.
+///
+/// ponytail: the client cannot know whether `sudo` will ask. A login that is
+/// not named `root` but is root, or whose `sudo -n` passes, still sends the
+/// password into the encrypted channel, where nothing reads it. Two ssh calls
+/// (probe `sudo -n`, then retry) would close that; not worth a second login.
+fn sudo_input<'a>(source: &ProxmoxSource, login: &'a SshLogin) -> Option<&'a SecretString> {
+    if source.username.as_deref() == Some("root") {
+        None
+    } else {
+        login.password.as_ref()
+    }
+}
+
 /// Lists the guests of `source` over SSH and turns them into entries.
 ///
 /// # Errors
@@ -1092,8 +1108,7 @@ pub async fn discover(
         login.password.as_ref(),
         &discovery_command(),
         timeout,
-        // For `sudo -S`, when the login is not root and sudo asks for one.
-        login.password.as_ref(),
+        sudo_input(source, login),
     )
     .await
     .map_err(|e| DynamicFolderError::Proxmox(explain_ssh_failure(&source.host, &e)))?;
@@ -1760,6 +1775,22 @@ mod tests {
         let b64 = cmd.split_whitespace().nth(6).unwrap();
         let script = data_encoding::BASE64.decode(b64.as_bytes()).unwrap();
         assert_eq!(script, discovery_script().into_bytes());
+    }
+
+    #[test]
+    fn the_password_is_not_sent_for_sudo_to_a_root_login() {
+        let login = SshLogin {
+            identity_file: None,
+            password: Some(SecretString::from("pw".to_string())),
+            jump_host: None,
+            agent_socket: None,
+        };
+        let root = ProxmoxSource::new("pve", 22, Some("root".to_string()));
+        let admin = ProxmoxSource::new("pve", 22, Some("admin".to_string()));
+        let unnamed = ProxmoxSource::new("pve", 22, None);
+        assert!(sudo_input(&root, &login).is_none());
+        assert!(sudo_input(&admin, &login).is_some());
+        assert!(sudo_input(&unnamed, &login).is_some());
     }
 
     #[test]
