@@ -200,10 +200,11 @@ pub fn button(field: &impl IsA<gtk4::Editable>) -> MenuButton {
     button_with_placeholder(field, PLACEHOLDER).0
 }
 
-/// Like [`button`], with `placeholder` (a theme icon name, for example the
-/// icon of the connection type) shown muted while the field is empty. The
-/// returned setter changes it later; a name the theme lacks falls back to the
-/// generic placeholder.
+/// Like [`button`], with a chosen placeholder icon.
+///
+/// `placeholder` (a theme icon name, for example the icon of the connection
+/// type) is shown muted while the field is empty. The returned setter changes
+/// it later; a name the theme lacks falls back to the generic placeholder.
 #[must_use]
 pub fn button_with_placeholder(
     field: &impl IsA<gtk4::Editable>,
