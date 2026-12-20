@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.28.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 17:49+0200\n"
+"POT-Creation-Date: 2026-12-20 18:46+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -803,7 +803,7 @@ msgid ""
 msgstr ""
 
 #: rustconn/src/dialogs/cluster.rs:683
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:572
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:638
 msgid "{} connection"
 msgid_plural "{} connections"
 msgstr[0] ""
@@ -848,8 +848,8 @@ msgid "No results"
 msgstr ""
 
 #: rustconn/src/dialogs/command_palette.rs:691
-#: rustconn/src/dialogs/connection_wizard/mod.rs:520
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:465
+#: rustconn/src/dialogs/connection_wizard/mod.rs:529
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:522
 #: rustconn/src/dialogs/shortcuts.rs:196 rustconn/src/sidebar_ui.rs:678
 #: rustconn/src/sidebar_ui.rs:784 rustconn/src/sidebar_ui.rs:1562
 #: rustconn/src/split_view/bridge.rs:2330 rustconn/src/window/ui.rs:265
@@ -2096,8 +2096,8 @@ msgstr ""
 #: rustconn/src/dialogs/connection/general_tab.rs:173
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:75
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:111
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:785
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:791
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:794
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:800
 #: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:61
 #: rustconn/src/dialogs/export.rs:389 rustconn/src/dialogs/template.rs:609
 #: rustconn/src/dialogs/template.rs:1898 rustconn/src/split_view/bridge.rs:2077
@@ -4744,7 +4744,7 @@ msgid "Browse via a SOCKS proxy over the chosen SSH connection"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/web.rs:148
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:797
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:806
 #: rustconn/src/window/copy_field_actions.rs:223
 msgid "Address"
 msgstr ""
@@ -4897,7 +4897,7 @@ msgid "AWS Profile"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/zerotrust.rs:264
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:753
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:762
 #: rustconn/src/dialogs/template.rs:1666
 msgid "Region"
 msgstr ""
@@ -4911,13 +4911,13 @@ msgid "Instance Name"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/zerotrust.rs:285
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:761
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:770
 #: rustconn/src/dialogs/template.rs:1702
 msgid "Zone"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/zerotrust.rs:288
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:763
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:772
 #: rustconn/src/dialogs/template.rs:1714
 msgid "Project"
 msgstr ""
@@ -4933,14 +4933,14 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection/zerotrust.rs:310
 #: rustconn/src/dialogs/connection/zerotrust.rs:334
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:769
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:777
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:778
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:786
 #: rustconn/src/dialogs/template.rs:1750 rustconn/src/dialogs/template.rs:1798
 msgid "Resource Group"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/zerotrust.rs:314
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:771
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:780
 #: rustconn/src/dialogs/template.rs:1762
 msgid "Bastion Name"
 msgstr ""
@@ -4950,7 +4950,7 @@ msgid "Connect via Azure AD authentication"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/zerotrust.rs:330
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:775
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:784
 #: rustconn/src/dialogs/template.rs:1786
 msgid "VM Name"
 msgstr ""
@@ -4991,7 +4991,7 @@ msgid "Connect via Cloudflare Zero Trust"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/zerotrust.rs:403
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:781
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:790
 #: rustconn/src/dialogs/template.rs:1874 rustconn/src/monitoring.rs:415
 msgid "Hostname"
 msgstr ""
@@ -5005,7 +5005,7 @@ msgid "Node Name"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/zerotrust.rs:422
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:787
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:796
 #: rustconn/src/dialogs/template.rs:1910
 msgid "Cluster"
 msgstr ""
@@ -5024,8 +5024,8 @@ msgid "Connect via Boundary proxy"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/zerotrust.rs:456
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:751
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:795
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:760
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:804
 #: rustconn/src/dialogs/template.rs:1958
 msgid "Target ID"
 msgstr ""
@@ -5039,13 +5039,13 @@ msgid "Connect via Hoop.dev zero-trust gateway"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/zerotrust.rs:478
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:801
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:810
 #: rustconn/src/dialogs/template.rs:1994
 msgid "Connection Name"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/zerotrust.rs:482
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:803
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:812
 #: rustconn/src/dialogs/template.rs:2006
 msgid "Gateway URL"
 msgstr ""
@@ -5103,7 +5103,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:165
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:424
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:397
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:454
 msgid "Advanced…"
 msgstr ""
 
@@ -5111,8 +5111,8 @@ msgstr ""
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:170
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:427
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:429
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:399
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:401
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:456
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:458
 msgid "Open full connection editor"
 msgstr ""
 
@@ -5167,8 +5167,8 @@ msgid "Leave empty for first container"
 msgstr ""
 
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:227
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:701
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:715
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:710
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:724
 msgid "Custom Command"
 msgstr ""
 
@@ -5202,149 +5202,173 @@ msgstr ""
 msgid "{} Connection"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:755
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:764
 msgid "Profile"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:759
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:768
 #: rustconn/src/dialogs/template.rs:1690
 msgid "Instance"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:767
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:776
 msgid "Resource ID"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1077
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1086
 #: rustconn/src/dialogs/icon_picker.rs:325
 msgid "More…"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1085
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1090
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1094
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1099
 msgid "Browse all predefined templates"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1141
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1150
 msgid "Your Templates"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/mod.rs:666
+#: rustconn/src/dialogs/connection_wizard/mod.rs:678
 #: rustconn/src/window/connection_dialogs.rs:219
 #: rustconn/src/window/connection_dialogs.rs:368
 #: rustconn/src/window/templates.rs:484
 msgid "Error Creating Connection"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/mod.rs:963
+#: rustconn/src/dialogs/connection_wizard/mod.rs:975
 msgid "Duplicate Connection"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:59
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:70
 msgid "Secure Shell"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:60
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:71
 #: rustconn/src/i18n_markers.rs:29
 msgid "Remote Desktop"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:61
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:72
 #: rustconn/src/dialogs/settings/terminal_tab.rs:46
 #: rustconn/src/dialogs/shortcuts.rs:183
 msgid "Terminal"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:62
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:73
 msgid "Cloud & Infrastructure"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:81
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:109
 msgid "Run any CLI tool"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:89
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:117
 msgid "VMs and containers"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:98
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:126
 msgid "Secure remote shell"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:105
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:133
 msgid "File transfer"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:112
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:140
 msgid "Mobile shell"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:119
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:147
 msgid "Windows desktop"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:126
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:154
 msgid "Screen sharing"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:133
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:161
 msgid "VM display"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:140
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:168
 msgid "Windows PowerShell"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:147
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:175
 msgid "Unencrypted"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:154
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:182
 msgid "Console port"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:162
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:190
 msgid "Pod shell"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:169
-msgid "Cloud access"
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:197
+msgid "Session Manager"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:177
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:199
+msgid "AWS Systems Manager Session Manager"
+msgstr ""
+
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:204
+msgid "IAP tunnel"
+msgstr ""
+
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:206
+msgid "Google Cloud Identity-Aware Proxy tunnel"
+msgstr ""
+
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:213
+msgid "Bastion or SSH"
+msgstr ""
+
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:215
+msgid "Azure Bastion or Azure SSH"
+msgstr ""
+
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:221
+msgid "Other providers"
+msgstr ""
+
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:235
 msgid "Browser URL"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:309
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:366
 msgid "No Results"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:310
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:367
 msgid "No connection type matches your search."
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:318
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:375
 msgid "Search connection types…"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:322
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:379
 msgid "Search connection types"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:403
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:460
 #: rustconn/src/dialogs/import/mod.rs:54
 msgid "Import Connections"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:406
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:463
 msgid "Import connections from a file or another tool"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:408
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:465
 msgid "New Dynamic Folder"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:411
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:468
 msgid "Create a folder that fills itself from a Proxmox VE host"
 msgstr ""
 
