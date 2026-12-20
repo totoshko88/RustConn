@@ -33,7 +33,13 @@ pub(super) fn cmd_show(
     let connection = find_connection(&connections, name)?;
 
     match format {
-        OutputFormat::Json => print_json(connection, &connections, &groups),
+        OutputFormat::Json => {
+            let json = connection_json(connection, &connections, &groups)?;
+            let text = serde_json::to_string_pretty(&json)
+                .map_err(|e| CliError::Config(format!("JSON serialization failed: {e}")))?;
+            println!("{text}");
+            Ok(())
+        }
         OutputFormat::Csv => print_csv(connection),
         OutputFormat::Table => print_table(connection, &connections),
     }
@@ -113,17 +119,21 @@ fn protocol_setting_rows(settings: &serde_json::Value) -> Vec<(String, String)> 
     rows
 }
 
-/// Build a full JSON representation of a connection (without secrets).
+/// A full JSON representation of a connection (without secrets), as `show
+/// --format json` prints.
+///
+/// # Errors
+/// Returns [`CliError::Config`] if the protocol settings cannot be serialized.
 #[expect(
     clippy::too_many_lines,
     reason = "JSON output documents every persisted Connection field; \
               splitting wouldn't reduce surface area"
 )]
-fn print_json(
+pub(super) fn connection_json(
     connection: &Connection,
     connections: &[Connection],
     groups: &[rustconn_core::models::ConnectionGroup],
-) -> Result<(), CliError> {
+) -> Result<serde_json::Value, CliError> {
     let group_name = connection
         .group_id
         .and_then(|gid| groups.iter().find(|g| g.id == gid).map(|g| g.name.clone()));
@@ -488,10 +498,7 @@ fn print_json(
         }
     }
 
-    let json = serde_json::to_string_pretty(&obj)
-        .map_err(|e| CliError::Config(format!("JSON serialization failed: {e}")))?;
-    println!("{json}");
-    Ok(())
+    Ok(obj)
 }
 
 /// Print connection details as CSV (key,value pairs).
@@ -831,4 +838,81 @@ fn print_table(connection: &Connection, connections: &[Connection]) -> Result<()
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod schema_tests {
+    use rustconn_core::models::Connection;
+
+    use super::connection_json;
+
+    fn keys(value: &serde_json::Value) -> Vec<&str> {
+        let mut keys: Vec<&str> = value
+            .as_object()
+            .expect("an object")
+            .keys()
+            .map(String::as_str)
+            .collect();
+        keys.sort_unstable();
+        keys
+    }
+
+    /// The documented `show --format json` schema (docs/CLI_REFERENCE.md,
+    /// "JSON schema"): these keys are always present, and unset values are
+    /// `null`. A change here is a change to what wrappers rely on.
+    #[test]
+    fn show_json_always_has_the_documented_base_keys() {
+        let conn = Connection::new_ssh("web1".into(), "192.0.2.5".into(), 22);
+        let json = connection_json(&conn, std::slice::from_ref(&conn), &[]).expect("json");
+        let expected = [
+            "created_at",
+            "description",
+            "domain",
+            "group_id",
+            "group_name",
+            "host",
+            "icon",
+            "id",
+            "is_dynamic",
+            "is_pinned",
+            "kdbx_path",
+            "last_connected",
+            "name",
+            "offer_as_jump_host",
+            "password_source",
+            "port",
+            "protocol",
+            "protocol_config",
+            "session_recording_enabled",
+            "skip_port_check",
+            "tags",
+            "updated_at",
+            "username",
+            "window_mode",
+        ];
+        let got = keys(&json);
+        // SSH adds `auth_method` (and, when set, key_path, proxy_jump, ...).
+        for key in expected {
+            assert!(got.contains(&key), "missing {key}: {got:?}");
+        }
+        assert_eq!(got.len(), expected.len() + 1, "{got:?}");
+        assert!(got.contains(&"auth_method"));
+        assert_eq!(json["protocol"], "ssh");
+        assert_eq!(json["port"], 22);
+        assert!(json["username"].is_null());
+        assert!(json["tags"].is_array());
+        assert!(json["is_pinned"].is_boolean());
+    }
+
+    /// No secret ever appears in the `show` document.
+    #[test]
+    fn show_json_has_no_password_field() {
+        let conn = Connection::new_ssh("web1".into(), "192.0.2.5".into(), 22);
+        let json = connection_json(&conn, std::slice::from_ref(&conn), &[]).expect("json");
+        assert!(
+            keys(&json)
+                .iter()
+                .all(|k| !k.contains("password") || *k == "password_source")
+        );
+    }
 }

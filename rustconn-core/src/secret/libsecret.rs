@@ -324,6 +324,23 @@ impl SecretBackend for LibSecretBackend {
         Ok(())
     }
 
+    /// Searches for the password item without reading its secret. A search
+    /// lists the items of a locked collection too, and only reading a secret
+    /// makes the Secret Service ask for the keyring password, so this never
+    /// prompts.
+    async fn has_password(&self, connection_id: &str) -> SecretResult<Option<bool>> {
+        let service = Self::connect().await?;
+        let collection = Self::open_collection(&service).await?;
+        let attrs = self.build_attributes(connection_id, "password");
+        let items = super::keyring::with_dbus_timeout(
+            "search for a credential field",
+            collection.search_items(&attrs),
+        )
+        .await?
+        .map_err(super::keyring::map_oo7_retrieve_error)?;
+        Ok(Some(!items.is_empty()))
+    }
+
     async fn retrieve(&self, connection_id: &str) -> SecretResult<Option<Credentials>> {
         // One session for all three fields — see `open_collection`.
         let service = Self::connect().await?;

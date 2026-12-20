@@ -114,6 +114,9 @@ pub struct ConnectionDialog {
     view_stack: adw::ViewStack,
     // Password source selection
     password_source_dropdown: DropDown,
+    /// The Password Source row, whose subtitle says whether a password is
+    /// saved (see `check_saved_password`)
+    pw_source_row: adw::ActionRow,
     // Password entry and visibility toggle
     password_entry: adw::PasswordEntryRow,
     password_load_button: Button,

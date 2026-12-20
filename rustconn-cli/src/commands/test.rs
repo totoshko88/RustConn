@@ -85,27 +85,7 @@ pub(super) fn cmd_test(
             run_batch(&runtime, &tester, &connections, &ctx, format)?;
         }
         Target::Group { group, recursive } => {
-            let group_id = super::list::find_group_id(&groups, group)
-                .ok_or_else(|| CliError::NothingToTest(format!("Group not found: {group}")))?;
-            let selected = super::list::selected_group_ids(group_id, &groups, recursive);
-            let members: Vec<Connection> = connections
-                .iter()
-                .filter(|c| c.group_id.is_some_and(|gid| selected.contains(&gid)))
-                .cloned()
-                .collect();
-            if members.is_empty() {
-                let has_subgroups = groups.iter().any(|g| g.parent_id == Some(group_id));
-                return Err(CliError::NothingToTest(if recursive {
-                    format!("Group '{group}' and its sub-groups have no connections")
-                } else if has_subgroups {
-                    format!(
-                        "Group '{group}' has no connections of its own; \
-                         add --recursive to test its sub-groups"
-                    )
-                } else {
-                    format!("Group '{group}' has no connections of its own")
-                }));
-            }
+            let members = group_members(&connections, &groups, group, recursive)?;
             run_batch(&runtime, &tester, &members, &ctx, format)?;
         }
         Target::Name(name) => {
@@ -131,6 +111,43 @@ pub(super) fn cmd_test(
     }
 
     Ok(())
+}
+
+/// The connections `test --group` probes: those of the group named `group`,
+/// with `recursive` those of its sub-groups too.
+///
+/// # Errors
+///
+/// [`CliError::NothingToTest`] when the group does not exist or selects no
+/// connection; the message says whether `--recursive` would find some.
+pub(super) fn group_members(
+    connections: &[Connection],
+    groups: &[rustconn_core::models::ConnectionGroup],
+    group: &str,
+    recursive: bool,
+) -> Result<Vec<Connection>, CliError> {
+    let group_id = super::list::find_group_id(groups, group)
+        .ok_or_else(|| CliError::NothingToTest(format!("Group not found: {group}")))?;
+    let selected = super::list::selected_group_ids(group_id, groups, recursive);
+    let members: Vec<Connection> = connections
+        .iter()
+        .filter(|c| c.group_id.is_some_and(|gid| selected.contains(&gid)))
+        .cloned()
+        .collect();
+    if members.is_empty() {
+        let has_subgroups = groups.iter().any(|g| g.parent_id == Some(group_id));
+        return Err(CliError::NothingToTest(if recursive {
+            format!("Group '{group}' and its sub-groups have no connections")
+        } else if has_subgroups {
+            format!(
+                "Group '{group}' has no connections of its own; \
+                 add --recursive to test its sub-groups"
+            )
+        } else {
+            format!("Group '{group}' has no connections of its own")
+        }));
+    }
+    Ok(members)
 }
 
 /// Tests `targets` together and prints the batch output of `test all`.
@@ -174,18 +191,23 @@ fn run_batch(
 
 /// Print batch test results as JSON.
 fn print_batch_json(summary: &rustconn_core::testing::TestSummary) -> Result<(), CliError> {
-    let output = serde_json::json!({
+    let output = batch_json(summary);
+    let json = serde_json::to_string_pretty(&output)
+        .map_err(|e| CliError::TestFailed(format!("JSON serialization failed: {e}")))?;
+    println!("{json}");
+    Ok(())
+}
+
+/// A batch of test results in the shape `test all --format json` prints.
+pub(super) fn batch_json(summary: &rustconn_core::testing::TestSummary) -> serde_json::Value {
+    serde_json::json!({
         "total": summary.total,
         "passed": summary.passed,
         "failed": summary.failed,
         "skipped": summary.skipped,
         "pass_rate": summary.pass_rate(),
         "results": summary.results,
-    });
-    let json = serde_json::to_string_pretty(&output)
-        .map_err(|e| CliError::TestFailed(format!("JSON serialization failed: {e}")))?;
-    println!("{json}");
-    Ok(())
+    })
 }
 
 /// Print a single test result as JSON.

@@ -1,6 +1,6 @@
 # RustConn CLI Reference
 
-**Version 0.28.2** | Command-line interface for RustConn connection management
+**Version 0.28.3** | Command-line interface for RustConn connection management
 
 The `rustconn-cli` binary provides headless connection management from the terminal. It shares the same configuration files as the GUI (`~/.config/rustconn/`), so changes made in either tool are immediately visible to the other. The default build is the minimal headless path; desktop/client-launch and secret-management commands are enabled with optional features.
 
@@ -111,6 +111,26 @@ When stdout is not a terminal (piped or redirected) **and no `--format` was give
 
 Commands supporting `--format`: `list`, `show`, `test`, `report`, `stats`, `group list`, `group show`, `snippet list`, `template list`, `cluster list`, `var list`, `smart-folder list`, `dynamic-folder list`, `recording list`, `sync list`, `history list`, `tag list`, `monitor metrics`. (`export` and `import` take `--format` too, but there it names the file format.)
 
+### JSON schema of `list` and `show`
+
+The JSON of `list` and `show` is a stable interface for scripts and wrappers: a key is never renamed or given another type within a release series, and a new key can be added (ignore keys you do not know). Key order is not significant. A key's meaning is checked by tests in `rustconn-cli`.
+
+`list --format json` prints an array of objects, `[]` when nothing matches:
+
+| Key | Type | Present |
+|-----|------|---------|
+| `id` | string (UUID) | always |
+| `name`, `host`, `protocol` | string | always (`protocol` is lower case: `ssh`, `rdp`, `vnc`, `spice`, `telnet`, ...) |
+| `port` | number or `null` | always (`null` for a connection without a port of its own, such as Zero Trust) |
+| `username`, `description`, `group_id`, `icon`, `last_connected` (RFC 3339) | string | only when set |
+| `tags` | array of strings | only when not empty |
+| `auth_method` | string: `password`, `publickey`, `keyboard-interactive`, `agent`, `security-key` | SSH connections |
+| `device`, `baud_rate` | string | Serial connections |
+
+`show <name> --format json` prints one object. These keys are always present, with `null` for a value that is not set: `id`, `name`, `host`, `port`, `protocol`, `username`, `description`, `group_id`, `group_name`, `tags` (array), `icon`, `is_pinned`, `created_at`, `updated_at`, `last_connected`, `password_source` (the kind only, such as `Vault` or `Prompt`), `kdbx_path`, `domain`, `window_mode`, `skip_port_check`, `offer_as_jump_host`, `session_recording_enabled`, `is_dynamic`, `protocol_config`. Further keys depend on the protocol and appear only when they apply (for SSH `auth_method`, `key_path`, `proxy_jump`, `jump_host`, `ssh_agent_socket`, `port_forwards`, `mptcp`; `fallback_jump_hosts` for any protocol). The document never holds a password, a passphrase or a token.
+
+`test --format json` and `monitor metrics --format json` print their own documents; the `details` object of `test` is an unordered map of strings.
+
 ---
 
 ## Exit Codes
@@ -120,6 +140,18 @@ Commands supporting `--format`: `list`, `show`, `test`, `report`, `stats`, `grou
 | `0` | Success |
 | `1` | General error (configuration, validation, I/O, export, import) |
 | `2` | Connection failure (test failed, connection not found, connection error, nothing to test in `test --group`) |
+
+### Detailed exit codes
+
+By default nothing about the codes above changes. With the global flag `--detailed-exit-codes` (or the environment variable `RUSTCONN_DETAILED_EXIT_CODES` set to `1`, `true`, `yes` or `on`; `0`, `false`, `no` and `off` leave it off) three cases that share `1` or `2` get codes of their own, so a wrapper can tell them apart:
+
+| Code | With `--detailed-exit-codes` | Without it |
+|------|------------------------------|------------|
+| `3` | A connection asked for by name or ID does not exist | `2` |
+| `4` | RustConn refused to start the command: `run-script` (and `run-command`) without `--yes` and without a terminal to ask on, or a connection whose host or user name starts with a dash (`connect`, `sftp`, `run-script`, `run-command`) | `1` for the missing `--yes`, `2` for the dash |
+| `5` | The script or command ran and failed: a non-zero exit status, a failed script step or the time limit, on every host that failed. A failure to reach a host (connection failed, client not started, host left out) stays `2` | `2` |
+
+`0`, `1` and every other `2` are the same in both modes: a usage error, a configuration or I/O error, a failed `test`, an unreachable host. A group that does not exist is still `1`, not `3`. `run-script` and `run-command` exit `5` only when no failed host was unreachable; with a mix of both it exits `2`.
 
 ---
 
@@ -711,8 +743,55 @@ rustconn-cli run-script ./check.sh --on private-vm --yes --accept-new-host-keys 
 | `--yes`, `-y` | — | Skip the confirmation; required when stdin is not a terminal |
 | `--same-password` | — | Ask once and use that password for every connection set to ask at connect. An answer belongs to the connection, so a host that is also another host's jump host uses it there too; a jump host that is not itself a target is asked on its own |
 | `--accept-new-host-keys` | — | Record a host key seen for the first time instead of refusing it (`StrictHostKeyChecking=accept-new`), on the target and on every jump host RustConn routes through its own `ProxyCommand` or WinRM tunnel. A changed key is still refused. Off by default |
+| `--format`, `-f` | text | `json` prints one JSON document at the end, in place of the hosts' output lines (below). `table` is the default text output; `csv` is refused |
+
+**`--format json`.** The hosts' output lines are not printed; one document goes to stdout when every host has finished (progress, warnings and the closing count still go to stderr, and `--quiet` still silences them). The text output and the exit status are the same as without `--format`. Shape:
+
+```json
+{
+  "hosts": [
+    {
+      "name": "web1",
+      "outcome": "script_failed",
+      "exit_code": 3,
+      "timed_out": false,
+      "stdout": "line 1\nline 2",
+      "stderr": "boom",
+      "output_truncated": false,
+      "error": null
+    }
+  ],
+  "succeeded": 0,
+  "total": 1,
+  "left_out": 0
+}
+```
+
+`exit_code` is the script's own exit status: `0` on success, `null` when it never ran to an exit (connection failed, timed out, cancelled, not started, or killed by a signal). `outcome` is one of `succeeded`, `script_failed`, `step_failed`, `connection_failed`, `timed_out`, `cancelled`, `not_started`. `timed_out` is `true` when the host exceeded `--timeout`. `stdout` and `stderr` are the lines RustConn read joined with `\n`, control characters removed; `stderr` also holds `ssh`'s own messages, such as a refused host key. `output_truncated` is `true` when the host passed 4 MiB of output and the rest was dropped. `error` says why a host's client could not start (`null` otherwise). `total` counts the hosts left out too (`left_out`, hosts that ask for a variable at connect); they are not in `hosts`.
 
 Output is prefixed with `[connection name]`. The exit status is non-zero unless the script succeeded on every host. A `.ps1` file runs in PowerShell on WinRM connections (needs the `pywinrm` Python library); any other file runs with bash on SSH connections. A `.rsc` session script is refused: it waits for prompts and asks questions, which needs the GUI's per-host sessions; run it from **Run Local Script** instead. Saved passwords are read from the configured secret backend (the system keyring needs a build with `secret-management`), for the hosts and their jump hosts. A host whose key is not in `known_hosts` is refused (`StrictHostKeyChecking=yes`) unless `--accept-new-host-keys` is given; the refusal prints a hint naming that option. So is every jump host of an SSH host: RustConn reaches it through its own `ProxyCommand`, which refuses an unknown key too. A WinRM host is reached through an `ssh -L` tunnel to its nearest jump host, which gets `StrictHostKeyChecking=yes` as well. The jump hosts past that one go through `-J` and follow your ssh configuration, unless the tunnel sends the nearest jump host's password: then they go through RustConn's own `ProxyCommand`, which keeps that password from them and refuses an unknown key. A jump host with no key of its own still offers `~/.ssh/id_*` and the agent's keys there, unless a password is sent along the route. In the CLI, three cases go through `-J` instead and follow your ssh configuration: a chain of several jump hosts whose first one has an SSH key of its own (set on it or its group) and that sends no password and uses no PKCS#11 provider, because `-J` is the only way to carry that key past the first jump host; a jump host address RustConn cannot pass to a shell safely, that is anything but letters, digits and `.-_:@[]`, such as a comma-separated chain in a ProxyJump or SSH Proxy Jump field (the CLI then sends no password along that route); and the jump hosts past the first of a WinRM tunnel that sends no password. The GUI can put such an address into a `ProxyCommand` of its own instead; [Run Local Script](USER_GUIDE.md#run-local-script) in the user guide says when. Connections set to ask at connect are each asked once, unless `--same-password` asks a single time for all of them; an empty answer sends no password, so that host uses its keys. With no terminal they use their keys. Global variables in a host or user name (`${name}`) are filled in; one set to ask at connect (`@ask:`) leaves that host out with a warning, since run-script cannot ask for it, and that host counts as not succeeded. A secret variable is not read from the secret backend, so one whose value is not in the configuration file counts as undefined. `--quiet` leaves out the progress lines (connections left out, hosts that succeeded, the closing count) and keeps the script's own output, hosts that did not succeed, warnings and prompts.
+
+
+### run-command — Run one command on one SSH connection
+
+```bash
+rustconn-cli run-command web1 --yes -- uptime -p
+rustconn-cli run-command web1 --yes --format json -- 'df -h /; free -m'
+rustconn-cli run-command router1 --yes --accept-new-host-keys -- hostname
+```
+
+A non-interactive way for a script or a wrapper to run one command on one host, without writing a script file. It is [`run-script`](#run-script--run-a-local-script-on-ssh-or-winrm-connections) for a one-line bash script, and it takes its rules from it, not around it: the host key must already be in `known_hosts` unless `--accept-new-host-keys` is given, the same ssh options and jump hosts apply, a saved password is read from the configured secret backend and handed to `ssh` through the askpass helper exactly as `run-script` does, and without a terminal `--yes` is required (otherwise the command is refused, exit `1`, or `4` with `--detailed-exit-codes`). Only SSH connections qualify; a name that is not an SSH connection gives an error.
+
+| Argument or option | Default | Description |
+|--------------------|---------|-------------|
+| `NAME\|UUID` | required | The connection |
+| `-- COMMAND...` | required | The command; the words are joined with spaces and run by bash on the host, as `ssh host command` does, so quote what the host's shell must see as one word |
+| `--timeout` | 600 | Time limit, in seconds |
+| `--yes`, `-y` | — | Skip the confirmation; required when stdin is not a terminal |
+| `--accept-new-host-keys` | — | As in `run-script` |
+| `--format`, `-f` | text | `json` prints the `run-script` JSON document (one entry in `hosts`) |
+
+Output and exit status are `run-script`'s: lines prefixed with `[connection name]`, exit `0` when the command exited with status 0 and `2` (`5` with `--detailed-exit-codes`) when it did not. The command's own exit status is `hosts[0].exit_code` in the JSON. The command is not stored anywhere by RustConn; it appears in the confirmation prompt and in the process list of the machine for the time `ssh` runs.
 
 ### test — Test connectivity
 

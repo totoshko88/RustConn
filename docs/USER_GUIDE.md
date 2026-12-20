@@ -1,6 +1,6 @@
 # RustConn User Guide
 
-**Version 0.28.2** | GTK4/libadwaita Connection Manager for Linux and macOS
+**Version 0.28.3** | GTK4/libadwaita Connection Manager for Linux and macOS
 
 RustConn is a modern connection manager designed for Linux with Wayland-first approach, and it also runs on macOS. It supports SSH, RDP, VNC, SPICE, MOSH, SFTP, Telnet, WinRM, Serial, Kubernetes, Web protocols and Zero Trust integrations through a native GTK4/libadwaita interface.
 
@@ -287,7 +287,7 @@ The full editor provides access to all connection options. **Cancel** closes it,
 - Username
 - Password source selection:
   - **Prompt** — Ask for password on each connection
-  - **Vault** — Store/retrieve from the configured secret backend (see [Choosing a Secret Backend](#choosing-a-secret-backend)). See *User name and domain from the vault* below.
+  - **Vault** — Store/retrieve from the configured secret backend (see [Choosing a Secret Backend](#choosing-a-secret-backend)). See *User name and domain from the vault* below. The **Password Source** row says *Saved in …* or *None saved in …* with the backend's name. With the system keyring (Secret Service, macOS Keychain) it is known as soon as the editor opens on a saved connection, without reading the password, so a locked keyring asks for nothing. With any other backend the row shows the answer after **Load** or **Test credential resolution** has read the vault, and it clears when the name, host, protocol, group or source changes.
   - **Variable** — Read credentials from a named secret global variable
   - **Inherit** — Use credentials from parent group
   - **Script** — Resolve password from an external command (see [Script Credentials](#script-credentials))
@@ -5608,6 +5608,8 @@ Note: Sidebar-scoped shortcuts (F2, Delete, Ctrl+E, Ctrl+D, Ctrl+C, Ctrl+V, Left
 On macOS ⌘ works in place of Ctrl for the zoom keys and Ctrl+Scroll: ⌘+, ⌘−, ⌘0 and ⌘*.
 
 Ctrl+Insert and Shift+Insert belong to the terminal itself: they are not listed in Settings and cannot be rebound, and in an RDP, VNC or Web session they go to the remote side unchanged. Shift+Insert pastes the clipboard (what Ctrl+Insert and Ctrl+Shift+C copy) with the same multi-line confirmation as Ctrl+Shift+V; the primary selection is pasted with the middle mouse button.
+
+The terminal's right-click menu also has **Copy as HTML**: it copies the selection with its colours and styles (bold, foreground and background) so it keeps its look when pasted into a word processor, a mail or chat editor, or a web page, and offers the plain text too, so a paste into a plain-text editor gives the text as **Copy** does. It is not bound to a key.
 
 ### Terminal Keybinding Modes
 

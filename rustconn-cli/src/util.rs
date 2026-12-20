@@ -310,7 +310,7 @@ pub fn find_connection<'a>(
 ///
 /// # Errors
 ///
-/// Returns [`CliError::Connection`] naming the connection when either value
+/// Returns [`CliError::Refused`] (exit code 2) naming the connection when either value
 /// reads as an option.
 pub fn refuse_dash_target(connection: &Connection) -> Result<(), CliError> {
     use rustconn_core::shell_escape::reads_as_option;
@@ -318,7 +318,7 @@ pub fn refuse_dash_target(connection: &Connection) -> Result<(), CliError> {
     if reads_as_option(&connection.host)
         || connection.username.as_deref().is_some_and(reads_as_option)
     {
-        return Err(CliError::Connection(format!(
+        return Err(CliError::refused_connection(&format!(
             "The host or user name of '{}' starts with a dash, so it was not used",
             connection.name
         )));

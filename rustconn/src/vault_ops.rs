@@ -2944,6 +2944,59 @@ pub fn retrieve_with_legacy_key(
     last
 }
 
+/// Whether a password is saved for a connection, found without reading it,
+/// under `current_key` and then `legacy_key` as a connect looks.
+///
+/// Only the system keyring (libsecret, the macOS Keychain) can say so without
+/// unlocking anything; for every other backend, and for a KeePass database,
+/// this returns `Ok(None)` and nothing is opened. The connection editor uses
+/// it when it opens, so it must never ask the user for anything.
+///
+/// # Errors
+/// Returns the backend's error as a string.
+pub fn saved_password_state(
+    secret_settings: &rustconn_core::config::SecretSettings,
+    current_key: &str,
+    legacy_key: &str,
+) -> Result<Option<bool>, String> {
+    use rustconn_core::config::SecretBackendType;
+
+    let backend_type = select_backend_for_load(secret_settings);
+    if !matches!(
+        backend_type,
+        SecretBackendType::LibSecret | SecretBackendType::MacOsKeychain
+    ) {
+        return Ok(None);
+    }
+    let budget = vault_op_timeout(backend_type);
+    let _serial = VAULT_OP_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    crate::async_utils::with_runtime(|rt| {
+        let backend = build_single_backend(secret_settings, backend_type, rt)?;
+        let mut keys = vec![current_key];
+        if legacy_key != current_key {
+            keys.push(legacy_key);
+        }
+        let mut answer = None;
+        for key in keys {
+            let found = rt.block_on(async {
+                tokio::time::timeout(budget, backend.has_password(key))
+                    .await
+                    .map_err(|_| vault_op_timed_out("look up", budget))?
+                    .map_err(|e| format!("{e}"))
+            })?;
+            match found {
+                Some(true) => return Ok(Some(true)),
+                Some(false) => answer = Some(false),
+                None => return Ok(None),
+            }
+        }
+        Ok(answer)
+    })
+    .and_then(|r| r)
+}
+
 /// Dispatches a single vault operation to the configured non-KeePass backend.
 ///
 /// This helper eliminates the repeated `match backend_type` blocks that were
@@ -3733,6 +3786,23 @@ pub fn portable_backend_from_settings(
 
 #[cfg(test)]
 mod tests {
+    /// Only the system keyring can say without reading; every other backend
+    /// answers `None` before it touches a vault or the lock.
+    #[test]
+    fn saved_password_state_is_unknown_for_backends_that_must_read() {
+        for backend in [
+            SecretBackendType::Bitwarden,
+            SecretBackendType::OnePassword,
+            SecretBackendType::Passbolt,
+            SecretBackendType::Pass,
+            SecretBackendType::ProtonPass,
+            SecretBackendType::EncryptedFile,
+        ] {
+            let settings = default_secret_settings(backend);
+            assert_eq!(saved_password_state(&settings, "k", "k-old"), Ok(None));
+        }
+    }
+
     use rustconn_core::config::{SecretBackendType, SecretSettings};
     use rustconn_core::models::{Connection, ConnectionGroup};
     use rustconn_core::secret::generate_store_key_with_group;

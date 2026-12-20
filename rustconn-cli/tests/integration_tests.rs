@@ -3634,3 +3634,162 @@ fn asbru_passwords_without_a_secret_backend_fall_back_to_prompt() {
     let json: serde_json::Value = serde_json::from_str(&stdout_str(&shown)).expect("json");
     assert_eq!(json["password_source"], "Prompt", "{json}");
 }
+
+#[test]
+fn detailed_exit_codes_separate_not_found_and_refused_without_changing_the_defaults() {
+    let temp_dir = TempDir::new().expect("Failed to create temp dir");
+    let dir = temp_dir.path();
+    let added = run_cli(
+        &[
+            "add",
+            "--name",
+            "web1",
+            "--host",
+            "192.0.2.5",
+            "--protocol",
+            "ssh",
+        ],
+        Some(dir),
+    );
+    assert!(added.status.success(), "{}", stderr_str(&added));
+    let script = dir.join("s.sh");
+    std::fs::write(&script, "true\n").expect("write script");
+    let script = script.to_string_lossy().to_string();
+
+    // Not found: 2 as always, 3 with the flag.
+    let code = |args: &[&str]| run_cli(args, Some(dir)).status.code();
+    assert_eq!(code(&["show", "nope"]), Some(2));
+    assert_eq!(code(&["--detailed-exit-codes", "show", "nope"]), Some(3));
+    // Refused (no terminal, no --yes): 1 as always, 4 with the flag.
+    let run = ["run-script", script.as_str(), "--on", "web1"];
+    assert_eq!(code(&run), Some(1));
+    let mut detailed = vec!["--detailed-exit-codes"];
+    detailed.extend(run);
+    assert_eq!(code(&detailed), Some(4));
+}
+
+#[test]
+fn run_command_refuses_without_yes_and_needs_a_command() {
+    let temp_dir = TempDir::new().expect("Failed to create temp dir");
+    let dir = temp_dir.path();
+    let added = run_cli(
+        &[
+            "add",
+            "--name",
+            "web1",
+            "--host",
+            "192.0.2.5",
+            "--protocol",
+            "ssh",
+        ],
+        Some(dir),
+    );
+    assert!(added.status.success(), "{}", stderr_str(&added));
+    let code = |args: &[&str]| run_cli(args, Some(dir)).status.code();
+
+    // No terminal and no --yes: refused before anything is contacted.
+    let refused = run_cli(&["run-command", "web1", "--", "uptime"], Some(dir));
+    assert_eq!(refused.status.code(), Some(1));
+    assert!(stderr_str(&refused).contains("pass --yes"));
+    assert_eq!(
+        code(&[
+            "--detailed-exit-codes",
+            "run-command",
+            "web1",
+            "--",
+            "uptime"
+        ]),
+        Some(4)
+    );
+    // An unknown connection is not found (2, or 3 with the flag).
+    assert_eq!(
+        code(&["run-command", "nope", "--yes", "--", "uptime"]),
+        Some(2)
+    );
+    assert_eq!(
+        code(&[
+            "--detailed-exit-codes",
+            "run-command",
+            "nope",
+            "--yes",
+            "--",
+            "uptime"
+        ]),
+        Some(3)
+    );
+    // The command is required (clap usage error).
+    assert_eq!(code(&["run-command", "web1"]), Some(2));
+}
+
+#[test]
+fn the_exit_code_variable_takes_the_usual_boolean_words() {
+    let temp_dir = TempDir::new().expect("Failed to create temp dir");
+    let dir = temp_dir.path();
+    let code_with = |value: Option<&str>, args: &[&str]| {
+        let mut cmd = cli_command(args, dir);
+        cmd.env_remove("RUSTCONN_DETAILED_EXIT_CODES");
+        if let Some(value) = value {
+            cmd.env("RUSTCONN_DETAILED_EXIT_CODES", value);
+        }
+        cmd.output().expect("run the CLI").status.code()
+    };
+    // Any command still works with the variable set, `list` included.
+    for value in ["1", "0", "true", "false", "yes", "no", "on", "off"] {
+        assert_eq!(code_with(Some(value), &["list"]), Some(0), "{value}");
+    }
+    for value in ["1", "true", "yes", "on"] {
+        assert_eq!(
+            code_with(Some(value), &["show", "nope"]),
+            Some(3),
+            "{value}"
+        );
+    }
+    for value in ["0", "false", "no", "off"] {
+        assert_eq!(
+            code_with(Some(value), &["show", "nope"]),
+            Some(2),
+            "{value}"
+        );
+    }
+    assert_eq!(code_with(None, &["show", "nope"]), Some(2));
+}
+
+#[test]
+fn a_dash_leading_host_is_refused_by_run_command_and_run_script() {
+    use rustconn_core::config::ConfigManager;
+    use rustconn_core::models::Connection;
+
+    let temp_dir = TempDir::new().expect("Failed to create temp dir");
+    let dir = temp_dir.path();
+    let bad_host = Connection::new_ssh("dashhost".to_string(), "-oProxyCommand=x".to_string(), 22);
+    let mut bad_user = Connection::new_ssh("dashuser".to_string(), "192.0.2.5".to_string(), 22);
+    bad_user.username = Some("-oProxyCommand=x".to_string());
+    ConfigManager::with_config_dir(dir.to_path_buf())
+        .save_connections(&[bad_host, bad_user])
+        .expect("save connections");
+    let script = dir.join("s.sh");
+    std::fs::write(&script, "true\n").expect("write script");
+    let script = script.to_string_lossy().to_string();
+    let code = |args: &[&str]| run_cli(args, Some(dir)).status.code();
+
+    for name in ["dashhost", "dashuser"] {
+        // 2 as before; 4 with the flag. Nothing is started either way.
+        let cmd = ["run-command", name, "--yes", "--", "uptime"];
+        assert_eq!(code(&cmd), Some(2), "{name}");
+        let mut detailed = vec!["--detailed-exit-codes"];
+        detailed.extend(cmd);
+        assert_eq!(code(&detailed), Some(4), "{name}");
+        let out = run_cli(&detailed, Some(dir));
+        assert!(
+            stderr_str(&out).contains("starts with a dash"),
+            "{}",
+            stderr_str(&out)
+        );
+
+        let run = ["run-script", script.as_str(), "--on", name, "--yes"];
+        assert_eq!(code(&run), Some(2), "{name}");
+        let mut detailed = vec!["--detailed-exit-codes"];
+        detailed.extend(run);
+        assert_eq!(code(&detailed), Some(4), "{name}");
+    }
+}
