@@ -1253,7 +1253,8 @@ impl ConnectionPage {
             .filter(|s| !s.is_empty())
     }
 
-    /// Shows a popover with all predefined templates grouped by category
+    /// Opens the popover with every template, filtered by the search entry
+    /// above the list. Built on click, never while the wizard is constructed.
     fn show_all_templates_popover(
         parent_btn: &Button,
         zt_cmd_row: &adw::EntryRow,
@@ -1272,10 +1273,25 @@ impl ConnectionPage {
             .build();
 
         let content = GtkBox::new(Orientation::Vertical, 8);
-        content.set_margin_top(12);
+        content.set_margin_top(6);
         content.set_margin_bottom(12);
         content.set_margin_start(12);
         content.set_margin_end(12);
+
+        let new_flow = || {
+            gtk4::FlowBox::builder()
+                .homogeneous(true)
+                .min_children_per_line(3)
+                .max_children_per_line(5)
+                .selection_mode(gtk4::SelectionMode::None)
+                .activate_on_single_click(false)
+                .row_spacing(4)
+                .column_spacing(4)
+                .build()
+        };
+        // One entry per heading: its flow of buttons and, per button, the text
+        // the search looks in (name, category, description).
+        let mut sections: Vec<TemplateSection> = Vec::new();
 
         // === User templates section ===
         let state_ref = state.borrow();
@@ -1294,16 +1310,8 @@ impl ConnectionPage {
                 .margin_top(4)
                 .build();
             content.append(&user_header);
-
-            let user_flow = gtk4::FlowBox::builder()
-                .homogeneous(true)
-                .min_children_per_line(3)
-                .max_children_per_line(5)
-                .selection_mode(gtk4::SelectionMode::None)
-                .activate_on_single_click(false)
-                .row_spacing(4)
-                .column_spacing(4)
-                .build();
+            let user_flow = new_flow();
+            let mut haystacks = Vec::new();
 
             for user_tpl in &user_zt_templates {
                 let icon_str = user_tpl.icon.clone().unwrap_or_default();
@@ -1344,10 +1352,12 @@ impl ConnectionPage {
                     revalidate_clone();
                     popover_clone.popdown();
                 });
+                haystacks.push(format!("{} {}", tpl_name, i18n("Your Templates")));
                 user_flow.append(&btn);
             }
 
             content.append(&user_flow);
+            sections.push(TemplateSection::new(user_header, user_flow, haystacks));
         }
 
         // === Predefined templates by category ===
@@ -1358,8 +1368,9 @@ impl ConnectionPage {
             }
 
             // Category header
+            let category_name = i18n(category.display_name());
             let header = gtk4::Label::builder()
-                .label(i18n(category.display_name()))
+                .label(&category_name)
                 .halign(gtk4::Align::Start)
                 .css_classes(["heading"])
                 .margin_top(4)
@@ -1367,15 +1378,8 @@ impl ConnectionPage {
             content.append(&header);
 
             // Template buttons in a flow
-            let flow = gtk4::FlowBox::builder()
-                .homogeneous(true)
-                .min_children_per_line(3)
-                .max_children_per_line(5)
-                .selection_mode(gtk4::SelectionMode::None)
-                .activate_on_single_click(false)
-                .row_spacing(4)
-                .column_spacing(4)
-                .build();
+            let flow = new_flow();
+            let mut haystacks = Vec::new();
 
             for tpl in &templates {
                 let btn = Self::create_template_button(tpl);
@@ -1395,20 +1399,177 @@ impl ConnectionPage {
                     revalidate_clone();
                     popover_clone.popdown();
                 });
+                haystacks.push(format!(
+                    "{} {} {}",
+                    tpl.name,
+                    category_name,
+                    i18n(tpl.description)
+                ));
                 flow.append(&btn);
             }
 
             content.append(&flow);
+            sections.push(TemplateSection::new(header, flow, haystacks));
         }
 
+        // Shown instead of the sections when the search matches nothing.
+        let no_results = adw::StatusPage::builder()
+            .icon_name("edit-find-symbolic")
+            .title(i18n("No Results"))
+            .description(i18n("No template matches your search."))
+            .css_classes(["compact"])
+            .visible(false)
+            .build();
+        content.append(&no_results);
+
+        let search = gtk4::SearchEntry::builder()
+            .placeholder_text(i18n("Search templates…"))
+            .build();
+        search.update_property(&[gtk4::accessible::Property::Label(&i18n("Search templates"))]);
+        search.set_margin_top(12);
+        search.set_margin_start(12);
+        search.set_margin_end(12);
+
+        let sections = Rc::new(sections);
+        // Applies the query and returns the button of the first match.
+        let filter: Rc<dyn Fn() -> Option<Button>> = {
+            let search = search.clone();
+            let sections = sections.clone();
+            let no_results = no_results.clone();
+            Rc::new(move || {
+                let query = search.text();
+                let mut first = None;
+                for section in sections.iter() {
+                    let found = section.apply(&query);
+                    if first.is_none() {
+                        first = found;
+                    }
+                }
+                no_results.set_visible(first.is_none());
+                first
+            })
+        };
+        let filter_changed = filter.clone();
+        search.connect_search_changed(move |_| {
+            filter_changed();
+        });
+        // Enter takes the first match; the filter runs again first because
+        // search-changed is delayed.
+        let filter_activate = filter.clone();
+        search.connect_activate(move |_| {
+            if let Some(button) = filter_activate() {
+                button.emit_clicked();
+            }
+        });
+        // Escape clears the text first and only then closes the popover; Down
+        // moves to the first match (Tab does too).
+        let keys = gtk4::EventControllerKey::new();
+        keys.set_propagation_phase(gtk4::PropagationPhase::Capture);
+        let search_keys = search.clone();
+        let filter_keys = filter.clone();
+        keys.connect_key_pressed(move |_, key, _, _| match key {
+            gtk4::gdk::Key::Escape if !search_keys.text().is_empty() => {
+                search_keys.set_text("");
+                gtk4::glib::Propagation::Stop
+            }
+            gtk4::gdk::Key::Down => {
+                if let Some(button) = filter_keys() {
+                    button.grab_focus();
+                }
+                gtk4::glib::Propagation::Stop
+            }
+            _ => gtk4::glib::Propagation::Proceed,
+        });
+        search.add_controller(keys);
+
         scrolled.set_child(Some(&content));
-        popover.set_child(Some(&scrolled));
+        let outer = GtkBox::new(Orientation::Vertical, 6);
+        outer.append(&search);
+        outer.append(&scrolled);
+        popover.set_child(Some(&outer));
         popover.popup();
+        search.grab_focus();
     }
+}
+
+/// One heading of the "More…" popover with its buttons.
+struct TemplateSection {
+    header: gtk4::Label,
+    flow: gtk4::FlowBox,
+    /// Lower-case text each button is searched in, in button order.
+    haystacks: Vec<String>,
+    /// Which buttons the current query shows; read by the flow's filter.
+    shown: Rc<RefCell<Vec<bool>>>,
+}
+
+impl TemplateSection {
+    fn new(header: gtk4::Label, flow: gtk4::FlowBox, haystacks: Vec<String>) -> Self {
+        let haystacks: Vec<String> = haystacks.iter().map(|h| h.to_lowercase()).collect();
+        let shown = Rc::new(RefCell::new(vec![true; haystacks.len()]));
+        let shown_for_filter = shown.clone();
+        flow.set_filter_func(move |child| {
+            let index = usize::try_from(child.index()).unwrap_or(usize::MAX);
+            shown_for_filter
+                .borrow()
+                .get(index)
+                .copied()
+                .unwrap_or(true)
+        });
+        Self {
+            header,
+            flow,
+            haystacks,
+            shown,
+        }
+    }
+
+    /// Shows the buttons `query` matches, hides the heading when none do, and
+    /// returns the first matching button.
+    fn apply(&self, query: &str) -> Option<Button> {
+        let shown: Vec<bool> = self
+            .haystacks
+            .iter()
+            .map(|h| template_matches(query, h))
+            .collect();
+        let any = shown.iter().any(|v| *v);
+        let first = shown
+            .iter()
+            .position(|v| *v)
+            .and_then(|i| self.flow.child_at_index(i32::try_from(i).ok()?))
+            .and_then(|child| child.child())
+            .and_downcast::<Button>();
+        *self.shown.borrow_mut() = shown;
+        self.flow.invalidate_filter();
+        self.header.set_visible(any);
+        self.flow.set_visible(any);
+        first
+    }
+}
+
+/// `true` when every word of `query` occurs in `haystack` (already lower
+/// case). An empty query matches everything.
+fn template_matches(query: &str, haystack: &str) -> bool {
+    query
+        .to_lowercase()
+        .split_whitespace()
+        .all(|word| haystack.contains(word))
 }
 
 #[cfg(test)]
 mod tests {
+    use super::template_matches;
+
+    #[test]
+    fn template_search_matches_every_word_in_any_order() {
+        let hay = "postgresql databases psql client";
+        assert!(template_matches("", hay));
+        assert!(template_matches("  ", hay));
+        assert!(template_matches("POSTGRES", hay));
+        assert!(template_matches("databases psql", hay));
+        assert!(template_matches("psql databases", hay));
+        assert!(!template_matches("redis", hay));
+        assert!(!template_matches("postgres redis", hay));
+    }
     #[test]
     fn every_template_icon_resolves_to_a_bundled_or_theme_name() {
         let own = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/icons/symbolic");
