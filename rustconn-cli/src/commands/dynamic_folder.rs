@@ -124,17 +124,7 @@ fn cmd_dynamic_folder_list(
                         .dynamic_folder
                         .as_ref()
                         .unwrap_or_else(|| unreachable!("groups pre-filtered to dynamic folders"));
-                    serde_json::json!({
-                        "id": g.id.to_string(),
-                        "name": g.name,
-                        "script": df.script,
-                        "proxmox": df.proxmox,
-                        "working_directory": df.working_directory,
-                        "timeout_secs": df.timeout_secs,
-                        "refresh_interval_secs": df.refresh_interval_secs,
-                        "last_refreshed_at": df.last_refreshed_at,
-                        "last_error": df.last_error,
-                    })
+                    dynamic_folder_json(g, df)
                 })
                 .collect();
             println!(
@@ -170,6 +160,37 @@ fn cmd_dynamic_folder_list(
     }
 
     Ok(())
+}
+
+/// One entry of `dynamic-folder list --format json`.
+///
+/// `proxmox` carries `host`, `port`, `ssh_through_host` and `serial_fallback`
+/// and is `null` for a script folder. The login name is left out, as in
+/// `show`: this output may end up in logs, and the folder's Dynamic tab
+/// shows it.
+fn dynamic_folder_json(
+    group: &rustconn_core::models::ConnectionGroup,
+    df: &rustconn_core::models::DynamicFolderConfig,
+) -> serde_json::Value {
+    let proxmox = df.proxmox.as_ref().map(|pve| {
+        serde_json::json!({
+            "host": pve.host,
+            "port": pve.port,
+            "ssh_through_host": pve.ssh_through_host,
+            "serial_fallback": pve.serial_fallback,
+        })
+    });
+    serde_json::json!({
+        "id": group.id.to_string(),
+        "name": group.name,
+        "script": df.script,
+        "proxmox": proxmox,
+        "working_directory": df.working_directory,
+        "timeout_secs": df.timeout_secs,
+        "refresh_interval_secs": df.refresh_interval_secs,
+        "last_refreshed_at": df.last_refreshed_at,
+        "last_error": df.last_error,
+    })
 }
 
 fn cmd_dynamic_folder_show(config_path: Option<&Path>, name: &str) -> Result<(), CliError> {
@@ -599,4 +620,35 @@ fn proxmox_login(
         Err(_) => eprintln!("  Warning: could not read the folder's password: timed out"),
     }
     login
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rustconn_core::models::{ConnectionGroup, DynamicFolderConfig, ProxmoxSource};
+
+    fn proxmox_folder() -> (ConnectionGroup, DynamicFolderConfig) {
+        let mut df = DynamicFolderConfig::new(String::new());
+        df.proxmox = Some(ProxmoxSource {
+            host: "pve.lan".to_string(),
+            port: 2222,
+            username: Some("admin".to_string()),
+            ssh_through_host: true,
+            serial_fallback: false,
+        });
+        (ConnectionGroup::new("PVE".to_string()), df)
+    }
+
+    #[test]
+    fn list_json_leaves_the_proxmox_login_out() {
+        let (g, df) = proxmox_folder();
+        let v = dynamic_folder_json(&g, &df);
+        assert!(!v.to_string().contains("admin"));
+        let pve = &v["proxmox"];
+        assert_eq!(pve["host"], "pve.lan");
+        assert_eq!(pve["port"], 2222);
+        assert_eq!(pve["ssh_through_host"], true);
+        assert_eq!(pve["serial_fallback"], false);
+        assert!(pve.get("username").is_none());
+    }
 }

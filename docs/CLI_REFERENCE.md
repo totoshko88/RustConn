@@ -1337,6 +1337,8 @@ rustconn-cli dynamic-folder refresh "AWS Servers"
 rustconn-cli dynamic-folder remove "AWS Servers"
 ```
 
+`dynamic-folder list --format json` prints an array with one object per dynamic folder. The keys `id`, `name`, `script`, `proxmox`, `working_directory`, `timeout_secs`, `refresh_interval_secs`, `last_refreshed_at` and `last_error` are always present; the last four may be `null`. For a Proxmox VE folder `script` is empty and `proxmox` is an object with `host`, `port`, `ssh_through_host` and `serial_fallback`; for a script folder `proxmox` is `null`. The login name of a Proxmox VE folder is left out of this output and of `show`, because the output may end up in logs.
+
 ### recording — Manage session recordings
 
 | Subcommand | Description |
