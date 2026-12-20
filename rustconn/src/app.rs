@@ -1889,8 +1889,25 @@ pub(crate) fn refresh_sidebar_secret_status(
         return;
     };
     let settings = &state_ref.settings().secrets;
-    let lock = crate::secret_lock::state_of(settings, state_ref.portable_store_unlocked(), true);
-    let name = crate::vault_ops::backend_display_name(settings.preferred_backend);
+    let (lock, name) = if crate::secret_popover::has_profiles(settings) {
+        // With profiles, the button shows the most urgent of the backends in
+        // use, named, so a locked work vault is not hidden by an open home one.
+        let rows = crate::secret_popover::rows_in_use(&state_ref);
+        crate::secret_popover::worst(&rows).map_or_else(
+            || {
+                (
+                    rustconn_core::secret::lock_state::BackendLockState::Ready,
+                    String::new(),
+                )
+            },
+            |(lock, name)| (lock, name.to_string()),
+        )
+    } else {
+        (
+            crate::secret_lock::state_of(settings, state_ref.portable_store_unlocked(), true),
+            crate::vault_ops::backend_display_name(settings.preferred_backend),
+        )
+    };
     drop(state_ref);
     sidebar.update_secret_state(lock, &name);
 }

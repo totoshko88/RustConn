@@ -210,5 +210,6 @@ rustconn/src/embedded_trait.rs
 rustconn/src/embedded_vnc/mod.rs
 rustconn/src/embedded_vnc/ui.rs
 rustconn/src/script_runner.rs
+rustconn/src/secret_popover.rs
 rustconn/src/session/vnc.rs
 rustconn/src/window/batch_edit.rs

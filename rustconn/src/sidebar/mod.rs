@@ -2172,6 +2172,11 @@ impl ConnectionSidebar {
         });
     }
 
+    /// The key button, for the popover that lists backend profiles.
+    pub fn secret_button(&self) -> &Button {
+        &self.keepass_button
+    }
+
     /// Shows the lock state of the selected secret backend on the key button.
     ///
     /// The state is carried by the icon shape, the tooltip and the accessible
@@ -2180,51 +2185,20 @@ impl ConnectionSidebar {
     pub fn update_secret_state(&self, state: BackendLockState, backend: &str) {
         use BackendLockState as S;
 
-        let (icon, class, text) = match state {
-            S::Unlocked => (
-                "dialog-password-symbolic",
-                Some("success"),
-                i18n_f(
-                    "{}: unlocked. Click to open the password manager",
-                    &[backend],
-                ),
+        let text = match state {
+            S::Unlocked => i18n_f(
+                "{}: unlocked. Click to open the password manager",
+                &[backend],
             ),
-            S::Ready => (
-                "dialog-password-symbolic",
-                None,
-                i18n_f("{}: ready. Click to open the password manager", &[backend]),
-            ),
-            S::Locked => (
-                "changes-prevent-symbolic",
-                Some("warning"),
-                i18n_f("{} is locked. Click to unlock", &[backend]),
-            ),
-            S::Unlocking => (
-                "content-loading-symbolic",
-                Some("dim-label"),
-                i18n_f("Unlocking {}…", &[backend]),
-            ),
-            S::NeedsSetup => (
-                "dialog-warning-symbolic",
-                Some("warning"),
-                i18n_f("{} needs setup. Click to open Settings", &[backend]),
-            ),
-            S::Unavailable => (
-                "dialog-error-symbolic",
-                Some("error"),
-                i18n_f("{} is unavailable. Click to open Settings", &[backend]),
-            ),
-            S::Checking => (
-                "dialog-password-symbolic",
-                Some("dim-label"),
-                i18n_f("Checking {}…", &[backend]),
-            ),
-            S::Disabled => (
-                "dialog-password-symbolic",
-                Some("dim-label"),
-                i18n("Password vault is turned off. Click to open Settings"),
-            ),
+            S::Ready => i18n_f("{}: ready. Click to open the password manager", &[backend]),
+            S::Locked => i18n_f("{} is locked. Click to unlock", &[backend]),
+            S::Unlocking => i18n_f("Unlocking {}…", &[backend]),
+            S::NeedsSetup => i18n_f("{} needs setup. Click to open Settings", &[backend]),
+            S::Unavailable => i18n_f("{} is unavailable. Click to open Settings", &[backend]),
+            S::Checking => i18n_f("Checking {}…", &[backend]),
+            S::Disabled => i18n("Password vault is turned off. Click to open Settings"),
         };
+        let (icon, class) = crate::secret_lock::presentation(state);
 
         for old in ["success", "warning", "error", "dim-label"] {
             self.keepass_button.remove_css_class(old);

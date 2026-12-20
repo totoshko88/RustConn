@@ -79,6 +79,22 @@ pub(crate) fn state_of(
     lock_state(settings, &inputs)
 }
 
+/// The icon and the libadwaita style class a state is drawn with.
+///
+/// Shape and class together: the class is never the only carrier of the state.
+pub(crate) const fn presentation(state: BackendLockState) -> (&'static str, Option<&'static str>) {
+    use BackendLockState as S;
+    match state {
+        S::Unlocked => ("dialog-password-symbolic", Some("success")),
+        S::Ready => ("dialog-password-symbolic", None),
+        S::Locked => ("changes-prevent-symbolic", Some("warning")),
+        S::Unlocking => ("content-loading-symbolic", Some("dim-label")),
+        S::NeedsSetup => ("dialog-warning-symbolic", Some("warning")),
+        S::Unavailable => ("dialog-error-symbolic", Some("error")),
+        S::Checking | S::Disabled => ("dialog-password-symbolic", Some("dim-label")),
+    }
+}
+
 /// Opens the unlock dialog for the backend of `profile` (`None` is the default
 /// backend) on behalf of the lock indicator, and refreshes the indicator after.
 ///

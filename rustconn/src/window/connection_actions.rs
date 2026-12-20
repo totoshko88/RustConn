@@ -496,6 +496,7 @@ impl MainWindow {
         let open_keepass_action = gio::SimpleAction::new("open-keepass", None);
         let state_clone = state.clone();
         let window_weak = window.downgrade();
+        let sidebar_for_popover = sidebar.clone();
         open_keepass_action.connect_activate(move |_, _| {
             use rustconn_core::secret::lock_state::BackendLockState as S;
 
@@ -504,6 +505,19 @@ impl MainWindow {
             };
             // A click is the user asking again: forget "do not ask" answers.
             crate::secret_lock::reset_dismissals();
+            // With backend profiles configured the click lists them; a single
+            // backend keeps the direct behaviour below.
+            let with_profiles = state_clone
+                .try_borrow()
+                .is_ok_and(|s| crate::secret_popover::has_profiles(&s.settings().secrets));
+            if with_profiles {
+                crate::secret_popover::show(
+                    sidebar_for_popover.secret_button(),
+                    win.upcast_ref(),
+                    &state_clone,
+                );
+                return;
+            }
             let (lock, backend, passbolt_url) = {
                 let Ok(state_ref) = state_clone.try_borrow() else {
                     return;
