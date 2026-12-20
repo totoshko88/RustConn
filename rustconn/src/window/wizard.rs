@@ -3,6 +3,17 @@
 use super::*;
 
 impl MainWindow {
+    /// Runs the window's `import` action once the wizard has closed, so the
+    /// Import dialog is not opened under a dialog that is closing.
+    fn open_import_after_wizard(window: &glib::WeakRef<adw::ApplicationWindow>) {
+        let window = window.clone();
+        glib::idle_add_local_once(move || {
+            if let Some(win) = window.upgrade() {
+                gio::prelude::ActionGroupExt::activate_action(&win, "import", None);
+            }
+        });
+    }
+
     /// Shows the Connection Wizard (simplified step-by-step flow)
     pub(super) fn show_connection_wizard(
         window: &adw::ApplicationWindow,
@@ -109,6 +120,10 @@ impl MainWindow {
                     &toast_for_cb,
                     request,
                 ),
+                WizardResult::Import => {
+                    Self::open_import_after_wizard(&window_weak);
+                    Ok(())
+                }
                 WizardResult::OpenAdvanced(partial) => {
                     // Open full dialog pre-filled with wizard data
                     if let Some(win) = window_weak.upgrade() {
@@ -338,6 +353,10 @@ impl MainWindow {
             }
             WizardResult::ProxmoxFolder(request) => {
                 Self::create_proxmox_folder(&state_for_cb, &sidebar_for_cb, &toast_for_cb, request)
+            }
+            WizardResult::Import => {
+                Self::open_import_after_wizard(&window_weak);
+                Ok(())
             }
             WizardResult::OpenAdvanced(new_partial) => {
                 if let Some(win) = window_weak.upgrade() {

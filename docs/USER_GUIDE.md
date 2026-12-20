@@ -249,10 +249,14 @@ The Connection Wizard provides a streamlined 3-step flow for creating connection
 
 **Step 1 — Protocol Selection:**
 Protocols are displayed in a grouped FlowBox layout that wraps adaptively on narrow windows:
-- **Secure Shell:** SSH, MOSH, SFTP
-- **Remote Desktop:** RDP, VNC, SPICE
-- **Terminal:** Telnet, WinRM, Serial, Custom Command
-- **Other:** Kubernetes, Zero Trust, Web
+- **Secure Shell:** SSH, SFTP, MOSH
+- **Remote Desktop:** RDP, VNC, SPICE, WinRM
+- **Terminal:** Telnet, Serial, Custom Command
+- **Cloud & Infrastructure:** Kubernetes, Zero Trust, Proxmox VE, Web
+
+The search field at the top has the focus when the dialog opens. Type to filter the cards by name or description (`shell`, `powershell`, `file`); every word you type must match, and a group with no match disappears. **Enter** opens the first card left in reading order, **Down** or **Tab** moves to the cards, **Escape** clears the search and a second **Escape** closes the dialog. When nothing matches, the dialog says **No Results**.
+
+The footer has **Advanced…** (the full connection editor), **Import Connections** (the same dialog as **Import…** in the main menu, Ctrl+I) and **New Dynamic Folder** (the Proxmox VE page, the same as the **Proxmox VE** card).
 
 **Step 2 — Connection Details:**
 Adaptive form based on the selected protocol:
