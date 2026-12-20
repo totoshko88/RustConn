@@ -622,7 +622,16 @@ fn root_console_command(guest: &ProxmoxGuest, discovery: &Discovery) -> String {
                 "k=/etc/pve/nodes/{node}/ssh_known_hosts; [ -r $k ] && exec {hop} -o UserKnownHostsFile=$k -o GlobalKnownHostsFile=none -o StrictHostKeyChecking=yes {address} {console}; exec {hop} {address} {console}"
             )
         }
-        None => format!("exec ssh -t {} {console}", guest.node),
+        // The node's address is not known, so its name has to resolve on the
+        // host (the cluster needs that as well). The key is still checked
+        // against the cluster's list, and a key it lacks fails the hop with
+        // ssh's own message instead of asking "yes/no" in the console.
+        None => {
+            let node = &guest.node;
+            format!(
+                "k=/etc/pve/nodes/{node}/ssh_known_hosts; [ -r $k ] && exec ssh -t -o HostKeyAlias={node} -o UserKnownHostsFile=$k -o GlobalKnownHostsFile=none -o StrictHostKeyChecking=yes {node} {console}; exec ssh -t -o HostKeyAlias={node} -o StrictHostKeyChecking=yes {node} {console}"
+            )
+        }
     }
 }
 
@@ -1284,7 +1293,7 @@ mod tests {
         assert_eq!(console_command(ct_local, &d), "exec pct enter 101");
         assert_eq!(
             console_command(vm_remote, &d),
-            "exec ssh -t pve2 qm terminal 100",
+            "k=/etc/pve/nodes/pve2/ssh_known_hosts; [ -r $k ] && exec ssh -t -o HostKeyAlias=pve2 -o UserKnownHostsFile=$k -o GlobalKnownHostsFile=none -o StrictHostKeyChecking=yes pve2 qm terminal 100; exec ssh -t -o HostKeyAlias=pve2 -o StrictHostKeyChecking=yes pve2 qm terminal 100",
             "no cluster address known"
         );
         let on_pve2 = Discovery {
