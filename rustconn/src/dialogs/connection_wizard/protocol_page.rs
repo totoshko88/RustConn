@@ -2,9 +2,11 @@
 //!
 //! Displays protocols in four groups with headers, side by side when there is
 //! room and wrapping on narrow windows: Secure Shell | Remote Desktop |
-//! Terminal | Other
+//! Terminal | Cloud & Infrastructure
 //! Each button shows icon + label + subtitle for discoverability.
-//! Clicking a protocol advances to Step 2.
+//! A search entry on top filters the cards by name and description.
+//! Clicking a protocol advances to Step 2; the footer also offers Advanced,
+//! Import Connections and New Dynamic Folder.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -12,6 +14,7 @@ use std::rc::Rc;
 use gtk4::prelude::*;
 use gtk4::{Box as GtkBox, Button, Image, Label, Orientation};
 use libadwaita as adw;
+use libadwaita::prelude::NavigationPageExt;
 use rustconn_core::models::ProtocolType;
 
 use crate::i18n::{i18n, i18n_f};
@@ -25,20 +28,189 @@ pub struct ProtocolPage {
     on_protocol_selected: Rc<RefCell<Option<Box<dyn Fn(ProtocolType, bool)>>>>,
     on_advanced: Rc<RefCell<Option<Box<dyn Fn()>>>>,
     on_proxmox: Rc<RefCell<Option<Box<dyn Fn()>>>>,
+    on_import: Rc<RefCell<Option<Box<dyn Fn()>>>>,
 }
 
 /// Protocol button definition
 struct ProtocolDef {
     protocol: ProtocolType,
     label: &'static str,
-    subtitle: &'static str,
+    subtitle: String,
     icon: &'static str,
+    /// Index into [`group_titles`]
+    group: usize,
     /// `true` for the "Custom Command" card, which shares `ProtocolType::ZeroTrust`
     /// with the "Zero Trust" card but opens the wizard in custom-command mode.
     is_custom_command: bool,
     /// `true` for the "Proxmox VE" card, which opens the Proxmox folder page
     /// instead of a connection; its `protocol` is not used.
     is_proxmox: bool,
+}
+
+/// A card on the page: its definition's index and its button.
+struct Card {
+    index: usize,
+    button: Button,
+}
+
+/// The four group titles, left to right.
+fn group_titles() -> [String; 4] {
+    [
+        i18n("Secure Shell"),
+        i18n("Remote Desktop"),
+        i18n("Terminal"),
+        i18n("Cloud & Infrastructure"),
+    ]
+}
+
+/// Every card, in reading order: group by group, top to bottom. Search and
+/// Enter use this order, so the first match is the first card on screen.
+fn card_defs() -> Vec<ProtocolDef> {
+    let def = |protocol, label, subtitle: String, icon, group| ProtocolDef {
+        protocol,
+        label,
+        subtitle,
+        icon,
+        group,
+        is_custom_command: false,
+        is_proxmox: false,
+    };
+    let mut custom = def(
+        ProtocolType::ZeroTrust,
+        "Custom Command",
+        i18n("Run any CLI tool"),
+        "system-run-symbolic",
+        2,
+    );
+    custom.is_custom_command = true;
+    let mut proxmox = def(
+        ProtocolType::Ssh,
+        "Proxmox VE",
+        i18n("VMs and containers"),
+        "rustconn-proxmox-symbolic",
+        3,
+    );
+    proxmox.is_proxmox = true;
+    vec![
+        def(
+            ProtocolType::Ssh,
+            "SSH",
+            i18n("Secure remote shell"),
+            "utilities-terminal-symbolic",
+            0,
+        ),
+        def(
+            ProtocolType::Sftp,
+            "SFTP",
+            i18n("File transfer"),
+            "folder-remote-symbolic",
+            0,
+        ),
+        def(
+            ProtocolType::Mosh,
+            "MOSH",
+            i18n("Mobile shell"),
+            "network-cellular-signal-excellent-symbolic",
+            0,
+        ),
+        def(
+            ProtocolType::Rdp,
+            "RDP",
+            i18n("Windows desktop"),
+            "computer-symbolic",
+            1,
+        ),
+        def(
+            ProtocolType::Vnc,
+            "VNC",
+            i18n("Screen sharing"),
+            "preferences-desktop-remote-desktop-symbolic",
+            1,
+        ),
+        def(
+            ProtocolType::Spice,
+            "SPICE",
+            i18n("VM display"),
+            "video-display-symbolic",
+            1,
+        ),
+        def(
+            ProtocolType::WinRm,
+            "WinRM",
+            i18n("Windows PowerShell"),
+            "utilities-terminal-symbolic",
+            1,
+        ),
+        def(
+            ProtocolType::Telnet,
+            "Telnet",
+            i18n("Unencrypted"),
+            "network-wired-symbolic",
+            2,
+        ),
+        def(
+            ProtocolType::Serial,
+            "Serial",
+            i18n("Console port"),
+            "media-removable-symbolic",
+            2,
+        ),
+        custom,
+        def(
+            ProtocolType::Kubernetes,
+            "Kubernetes",
+            i18n("Pod shell"),
+            "application-x-executable-symbolic",
+            3,
+        ),
+        def(
+            ProtocolType::ZeroTrust,
+            "Zero Trust",
+            i18n("Cloud access"),
+            "channel-secure-symbolic",
+            3,
+        ),
+        proxmox,
+        def(
+            ProtocolType::Web,
+            "Web",
+            i18n("Browser URL"),
+            "web-browser-symbolic",
+            3,
+        ),
+    ]
+}
+
+/// `true` when every word of `query` occurs in the card's name or description,
+/// ignoring case. An empty query matches everything.
+fn card_matches(query: &str, label: &str, subtitle: &str) -> bool {
+    let text = format!("{label} {subtitle}").to_lowercase();
+    query
+        .to_lowercase()
+        .split_whitespace()
+        .all(|word| text.contains(word))
+}
+
+/// Which of `defs` the query leaves visible, in the same order.
+fn visible_cards(query: &str, defs: &[ProtocolDef]) -> Vec<bool> {
+    defs.iter()
+        .map(|d| card_matches(query, d.label, &d.subtitle))
+        .collect()
+}
+
+/// The button of the first visible card, in reading order.
+fn first_visible(cards: &[(usize, Button)], visible: &[bool]) -> Option<Button> {
+    cards
+        .iter()
+        .find(|(index, _)| visible[*index])
+        .map(|(_, button)| button.clone())
+}
+
+/// `true` when at least one card of `group` is visible.
+fn group_has_match(group: usize, defs: &[ProtocolDef], visible: &[bool]) -> bool {
+    defs.iter()
+        .zip(visible)
+        .any(|(d, shown)| *shown && d.group == group)
 }
 
 impl ProtocolPage {
@@ -52,6 +224,7 @@ impl ProtocolPage {
             Rc::new(RefCell::new(None));
         let on_advanced: Rc<RefCell<Option<Box<dyn Fn()>>>> = Rc::new(RefCell::new(None));
         let on_proxmox: Rc<RefCell<Option<Box<dyn Fn()>>>> = Rc::new(RefCell::new(None));
+        let on_import: Rc<RefCell<Option<Box<dyn Fn()>>>> = Rc::new(RefCell::new(None));
 
         let content = GtkBox::new(Orientation::Vertical, 12);
         content.set_margin_top(12);
@@ -67,143 +240,8 @@ impl ProtocolPage {
             .child(&content)
             .build();
 
-        // === Column definitions ===
-        // Four groups; Terminal has one card more than the others.
-        let col_ssh = (
-            "Secure Shell",
-            vec![
-                ProtocolDef {
-                    protocol: ProtocolType::Ssh,
-                    label: "SSH",
-                    subtitle: "Secure remote shell",
-                    icon: "utilities-terminal-symbolic",
-                    is_custom_command: false,
-                    is_proxmox: false,
-                },
-                ProtocolDef {
-                    protocol: ProtocolType::Sftp,
-                    label: "SFTP",
-                    subtitle: "File transfer",
-                    icon: "folder-remote-symbolic",
-                    is_custom_command: false,
-                    is_proxmox: false,
-                },
-                ProtocolDef {
-                    protocol: ProtocolType::Mosh,
-                    label: "MOSH",
-                    subtitle: "Mobile shell",
-                    icon: "network-cellular-signal-excellent-symbolic",
-                    is_custom_command: false,
-                    is_proxmox: false,
-                },
-            ],
-        );
-
-        let col_desktop = (
-            "Remote Desktop",
-            vec![
-                ProtocolDef {
-                    protocol: ProtocolType::Rdp,
-                    label: "RDP",
-                    subtitle: "Windows desktop",
-                    icon: "computer-symbolic",
-                    is_custom_command: false,
-                    is_proxmox: false,
-                },
-                ProtocolDef {
-                    protocol: ProtocolType::Vnc,
-                    label: "VNC",
-                    subtitle: "Screen sharing",
-                    icon: "preferences-desktop-remote-desktop-symbolic",
-                    is_custom_command: false,
-                    is_proxmox: false,
-                },
-                ProtocolDef {
-                    protocol: ProtocolType::Spice,
-                    label: "SPICE",
-                    subtitle: "VM display",
-                    icon: "video-display-symbolic",
-                    is_custom_command: false,
-                    is_proxmox: false,
-                },
-            ],
-        );
-
-        let col_terminal = (
-            "Terminal",
-            vec![
-                ProtocolDef {
-                    protocol: ProtocolType::Telnet,
-                    label: "Telnet",
-                    subtitle: "Unencrypted",
-                    icon: "network-wired-symbolic",
-                    is_custom_command: false,
-                    is_proxmox: false,
-                },
-                ProtocolDef {
-                    protocol: ProtocolType::WinRm,
-                    label: "WinRM",
-                    subtitle: "Windows PowerShell",
-                    icon: "utilities-terminal-symbolic",
-                    is_custom_command: false,
-                    is_proxmox: false,
-                },
-                ProtocolDef {
-                    protocol: ProtocolType::Serial,
-                    label: "Serial",
-                    subtitle: "Console port",
-                    icon: "media-removable-symbolic",
-                    is_custom_command: false,
-                    is_proxmox: false,
-                },
-                ProtocolDef {
-                    protocol: ProtocolType::ZeroTrust,
-                    label: "Custom Command",
-                    subtitle: "Run any CLI tool",
-                    icon: "system-run-symbolic",
-                    is_custom_command: true,
-                    is_proxmox: false,
-                },
-            ],
-        );
-
-        let col_other = (
-            "Other",
-            vec![
-                ProtocolDef {
-                    protocol: ProtocolType::Kubernetes,
-                    label: "Kubernetes",
-                    subtitle: "Pod shell",
-                    icon: "application-x-executable-symbolic",
-                    is_custom_command: false,
-                    is_proxmox: false,
-                },
-                ProtocolDef {
-                    protocol: ProtocolType::ZeroTrust,
-                    label: "Zero Trust",
-                    subtitle: "Cloud access",
-                    icon: "channel-secure-symbolic",
-                    is_custom_command: false,
-                    is_proxmox: false,
-                },
-                ProtocolDef {
-                    protocol: ProtocolType::Web,
-                    label: "Web",
-                    subtitle: "Browser URL",
-                    icon: "web-browser-symbolic",
-                    is_custom_command: false,
-                    is_proxmox: false,
-                },
-                ProtocolDef {
-                    protocol: ProtocolType::Ssh,
-                    label: "Proxmox VE",
-                    subtitle: "VMs and containers",
-                    icon: "rustconn-proxmox-symbolic",
-                    is_custom_command: false,
-                    is_proxmox: true,
-                },
-            ],
-        );
+        let defs = card_defs();
+        let group_titles = group_titles();
 
         // The four groups go in a FlowBox: always four side by side in the
         // normal dialog, two per line below the wizard's 520sp breakpoint (the
@@ -223,8 +261,9 @@ impl ProtocolPage {
             .valign(gtk4::Align::Start)
             .build();
 
-        let columns = [&col_ssh, &col_desktop, &col_terminal, &col_other];
-        for (title, protocols) in columns {
+        let mut cards: Vec<Card> = Vec::with_capacity(defs.len());
+        let mut group_children: Vec<gtk4::Widget> = Vec::with_capacity(group_titles.len());
+        for (group, title) in group_titles.iter().enumerate() {
             let column = GtkBox::new(Orientation::Vertical, 12);
             column.set_valign(gtk4::Align::Start);
             // The groups share the line's width; at their natural width they
@@ -232,52 +271,162 @@ impl ProtocolPage {
             column.set_hexpand(true);
 
             // Column header (centered)
-            let header = Label::new(Some(&i18n(title)));
+            let header = Label::new(Some(title));
             header.add_css_class("heading");
             // Capped (a little wider than the cards: "Remote Desktop" fits on
-            // one line) so a long translation does not widen the
-            // group, and filling the group's width (centred text) so it wraps
-            // only when the group is really that narrow: centred, a label only
-            // gets its capped natural width and "Remote Desktop" always wrapped.
+            // one line) so a long translation does not widen the group, and
+            // filling the group's width (centred text) so it wraps only when
+            // the group is really that narrow.
             header.set_halign(gtk4::Align::Fill);
             header.set_wrap(true);
-            // Word wrapping alone keeps the longest word whole, and a long one
-            // ("Fjernskrivebord" at 1.5x text) made the groups wider than the
-            // dialog, which then clipped the right one. WordChar breaks inside
-            // a word only where it would not fit otherwise.
+            // WordChar breaks inside a word only where it would not fit
+            // otherwise ("Fjernskrivebord" at 1.5x text widened the groups).
             header.set_wrap_mode(gtk4::pango::WrapMode::WordChar);
             header.set_justify(gtk4::Justification::Center);
             header.set_max_width_chars(16);
             header.set_margin_bottom(6);
             column.append(&header);
 
-            for proto_def in protocols {
-                let btn =
-                    Self::create_protocol_button(proto_def, &on_protocol_selected, &on_proxmox);
+            for (index, def) in defs.iter().enumerate().filter(|(_, d)| d.group == group) {
+                let btn = Self::create_protocol_button(def, &on_protocol_selected, &on_proxmox);
                 column.append(&btn);
+                cards.push(Card { index, button: btn });
             }
 
             columns_box.insert(&column, -1);
+            if let Some(child) = column.parent() {
+                group_children.push(child);
+            }
         }
         // The FlowBox only lays the groups out; the cards inside take focus.
         crate::dialogs::widgets::make_flow_box_layout_only(&columns_box);
 
         content.append(&columns_box);
 
-        // Advanced button (sticky bottom bar)
-        let footer = GtkBox::new(Orientation::Horizontal, 0);
-        footer.set_margin_top(6);
-        footer.set_margin_bottom(6);
-        footer.set_margin_start(12);
-        footer.set_margin_end(12);
+        // Shown instead of the groups when the search matches nothing.
+        let no_results = adw::StatusPage::builder()
+            .icon_name("edit-find-symbolic")
+            .title(i18n("No Results"))
+            .description(i18n("No connection type matches your search."))
+            .visible(false)
+            .build();
+        content.append(&no_results);
+
+        // Search entry, pinned under the header bar so it stays in view while
+        // the groups scroll.
+        let search = gtk4::SearchEntry::builder()
+            .placeholder_text(i18n("Search connection types…"))
+            .hexpand(true)
+            .build();
+        search.update_property(&[gtk4::accessible::Property::Label(&i18n(
+            "Search connection types",
+        ))]);
+        let search_clamp = adw::Clamp::builder()
+            .maximum_size(580)
+            .tightening_threshold(580)
+            .child(&search)
+            .margin_top(6)
+            .margin_start(12)
+            .margin_end(12)
+            .build();
+
+        let filter = Rc::new({
+            let search = search.clone();
+            let columns_box = columns_box.clone();
+            let no_results = no_results.clone();
+            let cards: Vec<(usize, Button)> =
+                cards.iter().map(|c| (c.index, c.button.clone())).collect();
+            move || {
+                let visible = visible_cards(&search.text(), &defs);
+                for (index, button) in &cards {
+                    button.set_visible(visible[*index]);
+                }
+                for (group, child) in group_children.iter().enumerate() {
+                    child.set_visible(group_has_match(group, &defs, &visible));
+                }
+                let any = visible.iter().any(|v| *v);
+                columns_box.set_visible(any);
+                no_results.set_visible(!any);
+                first_visible(&cards, &visible)
+            }
+        });
+
+        let filter_changed = filter.clone();
+        search.connect_search_changed(move |_| {
+            filter_changed();
+        });
+        // Enter takes the first match in reading order. The filter runs again
+        // first: search-changed is delayed, so a fast Enter would see the
+        // previous result.
+        let filter_activate = filter.clone();
+        search.connect_activate(move |_| {
+            if let Some(button) = filter_activate() {
+                button.emit_clicked();
+            }
+        });
+        // Escape clears the text first and only then closes the dialog; Down
+        // moves to the first visible card (Tab does too).
+        let keys = gtk4::EventControllerKey::new();
+        keys.set_propagation_phase(gtk4::PropagationPhase::Capture);
+        let search_keys = search.clone();
+        let filter_keys = filter.clone();
+        keys.connect_key_pressed(move |_, key, _, _| match key {
+            gtk4::gdk::Key::Escape => {
+                if search_keys.text().is_empty() {
+                    // The entry would swallow the key; close the dialog itself.
+                    let _ = search_keys.activate_action("window.close", None);
+                } else {
+                    search_keys.set_text("");
+                }
+                gtk4::glib::Propagation::Stop
+            }
+            gtk4::gdk::Key::Down => {
+                if let Some(button) = filter_keys() {
+                    button.grab_focus();
+                }
+                gtk4::glib::Propagation::Stop
+            }
+            _ => gtk4::glib::Propagation::Proceed,
+        });
+        search.add_controller(keys);
+
+        // Footer: Advanced on the left, the two other ways to add things on
+        // the right. A homogeneous FlowBox so the three buttons share a line
+        // when there is room and stack below that (the dialog is 360 px wide
+        // at its narrowest).
         let advanced_btn = Button::with_label(&i18n("Advanced…"));
         advanced_btn.add_css_class("flat");
-        advanced_btn.add_css_class("dim-label");
         advanced_btn.set_tooltip_text(Some(&i18n("Open full connection editor")));
         advanced_btn.update_property(&[gtk4::accessible::Property::Label(&i18n(
             "Open full connection editor",
         ))]);
-        footer.append(&advanced_btn);
+        let import_btn = Button::with_label(&i18n("Import Connections"));
+        import_btn.add_css_class("flat");
+        import_btn.set_tooltip_text(Some(&i18n(
+            "Import connections from a file or another tool",
+        )));
+        let folder_btn = Button::with_label(&i18n("New Dynamic Folder"));
+        folder_btn.add_css_class("flat");
+        folder_btn.set_tooltip_text(Some(&i18n(
+            "Create a folder that fills itself from a Proxmox VE host",
+        )));
+
+        let footer = gtk4::FlowBox::builder()
+            .homogeneous(true)
+            .min_children_per_line(1)
+            .max_children_per_line(3)
+            .selection_mode(gtk4::SelectionMode::None)
+            .column_spacing(6)
+            .row_spacing(0)
+            .margin_top(6)
+            .margin_bottom(6)
+            .margin_start(12)
+            .margin_end(12)
+            .build();
+        footer.insert(&advanced_btn, -1);
+        footer.insert(&import_btn, -1);
+        footer.insert(&folder_btn, -1);
+        crate::dialogs::widgets::make_flow_box_layout_only(&footer);
 
         let on_advanced_clone = on_advanced.clone();
         advanced_btn.connect_clicked(move |_| {
@@ -285,9 +434,24 @@ impl ProtocolPage {
                 cb();
             }
         });
+        let on_import_clone = on_import.clone();
+        import_btn.connect_clicked(move |_| {
+            if let Some(ref cb) = *on_import_clone.borrow() {
+                cb();
+            }
+        });
+        // The same page as the Proxmox VE card: the only dynamic folder the
+        // wizard creates.
+        let on_proxmox_clone = on_proxmox.clone();
+        folder_btn.connect_clicked(move |_| {
+            if let Some(ref cb) = *on_proxmox_clone.borrow() {
+                cb();
+            }
+        });
 
         let toolbar_view = adw::ToolbarView::new();
         toolbar_view.add_top_bar(&adw::HeaderBar::new());
+        toolbar_view.add_top_bar(&search_clamp);
         // Scrolls when the groups wrap to more lines than the dialog is tall.
         let scrolled = gtk4::ScrolledWindow::builder()
             .hscrollbar_policy(gtk4::PolicyType::Never)
@@ -302,13 +466,36 @@ impl ProtocolPage {
             .child(&toolbar_view)
             .build();
 
+        // The search entry has focus when the page opens, and again when the
+        // user comes back to it.
+        let focus_search = search.clone();
+        page.connect_showing(move |_| {
+            let search = focus_search.clone();
+            gtk4::glib::idle_add_local_once(move || {
+                search.grab_focus();
+            });
+        });
+        let focus_search = search.clone();
+        page.connect_map(move |_| {
+            let search = focus_search.clone();
+            gtk4::glib::idle_add_local_once(move || {
+                search.grab_focus();
+            });
+        });
+
         Self {
             page,
             groups: columns_box,
             on_protocol_selected,
             on_advanced,
             on_proxmox,
+            on_import,
         }
+    }
+
+    /// Connect callback for the Import Connections button
+    pub fn connect_import<F: Fn() + 'static>(&self, f: F) {
+        *self.on_import.borrow_mut() = Some(Box::new(f));
     }
 
     /// Connect callback for protocol selection
@@ -364,7 +551,7 @@ impl ProtocolPage {
         label.add_css_class("caption-heading");
         btn_content.append(&label);
 
-        let subtitle = Label::new(Some(&i18n(proto_def.subtitle)));
+        let subtitle = Label::new(Some(&proto_def.subtitle));
         // A long subtitle ("Windows PowerShell", or longer once translated)
         // wraps instead of widening the card: the widest card sets the width
         // of every group, and four groups have to fit side by side.
@@ -400,5 +587,86 @@ impl ProtocolPage {
         });
 
         btn
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn labels_in(group: usize) -> Vec<&'static str> {
+        card_defs()
+            .iter()
+            .filter(|d| d.group == group)
+            .map(|d| d.label)
+            .collect()
+    }
+
+    fn shown(query: &str) -> Vec<&'static str> {
+        let defs = card_defs();
+        let visible = visible_cards(query, &defs);
+        defs.iter()
+            .zip(visible)
+            .filter(|(_, v)| *v)
+            .map(|(d, _)| d.label)
+            .collect()
+    }
+
+    #[test]
+    fn groups_are_balanced_and_complete() {
+        assert_eq!(labels_in(0), ["SSH", "SFTP", "MOSH"]);
+        assert_eq!(labels_in(1), ["RDP", "VNC", "SPICE", "WinRM"]);
+        assert_eq!(labels_in(2), ["Telnet", "Serial", "Custom Command"]);
+        assert_eq!(
+            labels_in(3),
+            ["Kubernetes", "Zero Trust", "Proxmox VE", "Web"]
+        );
+        assert_eq!(card_defs().len(), 14);
+    }
+
+    #[test]
+    fn cards_are_listed_group_by_group() {
+        let groups: Vec<usize> = card_defs().iter().map(|d| d.group).collect();
+        assert!(groups.windows(2).all(|w| w[0] <= w[1]));
+    }
+
+    #[test]
+    fn empty_query_shows_everything() {
+        assert_eq!(shown("").len(), 14);
+        assert_eq!(shown("   ").len(), 14);
+    }
+
+    #[test]
+    fn query_matches_name_and_description_ignoring_case() {
+        assert_eq!(shown("spice"), ["SPICE"]);
+        assert_eq!(shown("POWERSHELL"), ["WinRM"]);
+        assert_eq!(shown("browser"), ["Web"]);
+    }
+
+    #[test]
+    fn every_word_must_match_and_order_is_reading_order() {
+        assert_eq!(shown("shell"), ["SSH", "MOSH", "WinRM", "Kubernetes"]);
+        assert_eq!(shown("secure shell"), ["SSH"]);
+        assert!(shown("shell zzz").is_empty());
+    }
+
+    #[test]
+    fn empty_groups_are_hidden() {
+        let defs = card_defs();
+        let visible = visible_cards("vnc", &defs);
+        let groups: Vec<bool> = (0..4)
+            .map(|g| group_has_match(g, &defs, &visible))
+            .collect();
+        assert_eq!(groups, [false, true, false, false]);
+        let none = visible_cards("zzz", &defs);
+        assert!((0..4).all(|g| !group_has_match(g, &defs, &none)));
+    }
+
+    #[test]
+    fn proxmox_card_stays_and_opens_the_folder_page() {
+        let defs = card_defs();
+        let proxmox: Vec<_> = defs.iter().filter(|d| d.is_proxmox).collect();
+        assert_eq!(proxmox.len(), 1);
+        assert_eq!(proxmox[0].label, "Proxmox VE");
     }
 }

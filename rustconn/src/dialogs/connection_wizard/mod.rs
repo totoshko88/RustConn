@@ -48,6 +48,8 @@ pub enum WizardResult {
     OpenAdvanced(PartialConnection),
     /// Create a dynamic folder that lists the guests of a Proxmox VE host
     ProxmoxFolder(ProxmoxFolderRequest),
+    /// Open the application's Import Connections dialog (`win.import`)
+    Import,
 }
 
 /// Callback type for wizard completion.
@@ -617,6 +619,11 @@ impl ConnectionWizard {
         let w = wizard.clone();
         wizard.protocol_page.connect_proxmox(move || {
             w.nav_view.push(&w.proxmox_page.page);
+        });
+
+        let w = wizard.clone();
+        wizard.protocol_page.connect_import(move || {
+            w.finish(WizardResult::Import);
         });
 
         let w = wizard.clone();
