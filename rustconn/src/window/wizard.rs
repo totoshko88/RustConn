@@ -377,6 +377,7 @@ impl MainWindow {
         };
         let group_id = state_mut.create_group(request.name.clone())?;
         let Some(mut group) = state_mut.get_group(group_id).cloned() else {
+            discard_empty_group(&mut state_mut, group_id);
             return Err(crate::i18n::i18n("the application is busy"));
         };
         let username = request.source.username.clone().unwrap_or_default();
@@ -404,7 +405,10 @@ impl MainWindow {
         let mut config = rustconn_core::DynamicFolderConfig::new(String::new());
         config.proxmox = Some(request.source);
         group.dynamic_folder = Some(config);
-        state_mut.update_group(group_id, group)?;
+        if let Err(e) = state_mut.update_group(group_id, group) {
+            discard_empty_group(&mut state_mut, group_id);
+            return Err(e);
+        }
 
         if let Some(ref password) = request.password {
             let groups = state_mut.list_groups_owned();
@@ -433,5 +437,13 @@ impl MainWindow {
             Self::refresh_dynamic_folder(&state, &sidebar, &toast, group_id, password);
         });
         Ok(())
+    }
+}
+
+/// Removes the folder `create_proxmox_folder` made when a later step failed,
+/// so a failed wizard does not leave an empty, ordinary folder in the tree.
+fn discard_empty_group(state: &mut crate::state::AppState, group_id: uuid::Uuid) {
+    if let Err(e) = state.delete_group(group_id) {
+        tracing::warn!(%e, "Could not remove the folder a failed Proxmox VE wizard created");
     }
 }
