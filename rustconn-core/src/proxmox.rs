@@ -1947,4 +1947,23 @@ mod tests {
         assert_eq!(login.identity_file.as_deref(), key.path().to_str());
         assert_eq!(login.jump_host.as_deref(), Some("ops@bastion:2200"));
     }
+
+    #[test]
+    fn the_probe_reads_the_password_from_the_folders_backend_profile() {
+        let mut parent = crate::models::ConnectionGroup::new("work".into());
+        let profile = uuid::Uuid::new_v4();
+        parent.secret_backend = Some(profile);
+        let mut folder = crate::models::ConnectionGroup::new("pve".into());
+        folder.parent_id = Some(parent.id);
+        let source = ProxmoxSource::new("pve.lan", 22, Some("root".into()));
+        let probe = folder_probe(&source, folder.id);
+        let groups = [parent, folder.clone()];
+        assert_eq!(
+            crate::secret::resolve_secret_backend(&probe, &groups),
+            Some(profile)
+        );
+        // No profile on the chain: the default backend.
+        let groups = [crate::models::ConnectionGroup::new("x".into()), folder];
+        assert_eq!(crate::secret::resolve_secret_backend(&probe, &groups), None);
+    }
 }
