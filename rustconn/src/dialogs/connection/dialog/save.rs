@@ -199,6 +199,7 @@ impl ConnectionDialog {
         zt_hoop_gateway_url_entry: &adw::EntryRow,
         zt_hoop_grpc_url_entry: &adw::EntryRow,
         zt_generic_command_entry: &adw::EntryRow,
+        zt_generic_keep_shell_row: &adw::SwitchRow,
         zt_custom_args_entry: &Entry,
         telnet_custom_args_entry: &Entry,
         telnet_backspace_dropdown: &DropDown,
@@ -452,6 +453,7 @@ impl ConnectionDialog {
         let zt_hoop_gateway_url_entry = zt_hoop_gateway_url_entry.clone();
         let zt_hoop_grpc_url_entry = zt_hoop_grpc_url_entry.clone();
         let zt_generic_command_entry = zt_generic_command_entry.clone();
+        let zt_generic_keep_shell_row = zt_generic_keep_shell_row.clone();
         let zt_custom_args_entry = zt_custom_args_entry.clone();
         let telnet_custom_args_entry = telnet_custom_args_entry.clone();
         let telnet_backspace_dropdown = telnet_backspace_dropdown.clone();
@@ -723,6 +725,7 @@ impl ConnectionDialog {
                 zt_hoop_gateway_url_entry: &zt_hoop_gateway_url_entry,
                 zt_hoop_grpc_url_entry: &zt_hoop_grpc_url_entry,
                 zt_generic_command_entry: &zt_generic_command_entry,
+                zt_generic_keep_shell_row: &zt_generic_keep_shell_row,
                 zt_custom_args_entry: &zt_custom_args_entry,
                 telnet_custom_args_entry: &telnet_custom_args_entry,
                 telnet_backspace_dropdown: &telnet_backspace_dropdown,

@@ -1772,6 +1772,8 @@ impl ConnectionDialog {
             ZeroTrustProviderConfig::Generic(cfg) => {
                 self.zt_generic_command_entry
                     .set_text(&cfg.command_template);
+                self.zt_generic_keep_shell_row
+                    .set_active(cfg.keep_shell_open);
             }
         }
 

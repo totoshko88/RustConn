@@ -254,6 +254,11 @@ pub enum Commands {
         #[arg(long, value_name = "COMMAND")]
         custom_command: Option<String>,
 
+        /// Keep a local shell open after the generic command finishes
+        /// (for --provider generic; one-shot commands such as `aws sso login`)
+        #[arg(long, value_name = "BOOL")]
+        keep_shell: Option<bool>,
+
         /// Existing SSH connection name or UUID to use as a jump host
         /// (sets jump_host_id for SSH/RDP/VNC/SPICE/SFTP connections)
         #[arg(long, value_name = "NAME|UUID")]
@@ -926,6 +931,11 @@ pub enum Commands {
         /// Generic command template (for --provider generic)
         #[arg(long, value_name = "COMMAND")]
         custom_command: Option<String>,
+
+        /// Keep a local shell open after the generic command finishes
+        /// (for --provider generic; one-shot commands such as `aws sso login`)
+        #[arg(long, value_name = "BOOL")]
+        keep_shell: Option<bool>,
 
         /// Existing SSH connection name or UUID to use as a jump host
         /// (sets jump_host_id for SSH/RDP/VNC/SPICE/SFTP connections)

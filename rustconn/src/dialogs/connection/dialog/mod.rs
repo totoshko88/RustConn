@@ -334,6 +334,7 @@ pub struct ConnectionDialog {
     zt_hoop_grpc_url_entry: adw::EntryRow,
     // Generic fields
     zt_generic_command_entry: adw::EntryRow,
+    zt_generic_keep_shell_row: adw::SwitchRow,
     // Custom args for all providers
     zt_custom_args_entry: Entry,
     // Telnet fields

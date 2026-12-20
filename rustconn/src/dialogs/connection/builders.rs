@@ -225,6 +225,7 @@ pub(super) struct ConnectionDialogData<'a> {
     pub zt_hoop_gateway_url_entry: &'a adw::EntryRow,
     pub zt_hoop_grpc_url_entry: &'a adw::EntryRow,
     pub zt_generic_command_entry: &'a adw::EntryRow,
+    pub zt_generic_keep_shell_row: &'a adw::SwitchRow,
     pub zt_custom_args_entry: &'a Entry,
     // Telnet fields
     pub telnet_custom_args_entry: &'a Entry,
@@ -1302,6 +1303,7 @@ impl ConnectionDialogData<'_> {
             ZeroTrustProvider::Generic => {
                 ZeroTrustProviderConfig::Generic(GenericZeroTrustConfig {
                     command_template: self.zt_generic_command_entry.text().trim().to_string(),
+                    keep_shell_open: self.zt_generic_keep_shell_row.is_active(),
                 })
             }
         };

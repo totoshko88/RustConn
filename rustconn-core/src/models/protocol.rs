@@ -4060,6 +4060,7 @@ impl ZeroTrustProviderConfig {
         match provider {
             ZeroTrustProvider::Generic => Self::Generic(GenericZeroTrustConfig {
                 command_template: command.unwrap_or_default().to_string(),
+                keep_shell_open: false,
             }),
             ZeroTrustProvider::AwsSsm => Self::AwsSsm(AwsSsmConfig {
                 target: field1.unwrap_or_default().to_string(),
@@ -4106,6 +4107,7 @@ impl ZeroTrustProviderConfig {
                 // OCI Bastion not in wizard (too many fields) — use Generic fallback
                 Self::Generic(GenericZeroTrustConfig {
                     command_template: command.unwrap_or_default().to_string(),
+                    keep_shell_open: false,
                 })
             }
         }
@@ -4260,6 +4262,12 @@ pub struct GenericZeroTrustConfig {
     /// Not processed for RustConn placeholders (`{host}`, `{user}`, `{port}`);
     /// shell syntax (variables, pipes, quoting) applies as-is.
     pub command_template: String,
+    /// Run the command in a local shell that stays open once the command has
+    /// finished, so the user can keep working in the tab (one-shot commands
+    /// such as `aws sso login`). Off by default, which ends the tab with the
+    /// command; older configurations without the field read as off.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub keep_shell_open: bool,
 }
 
 /// Default shell for Kubernetes connections
@@ -4487,12 +4495,32 @@ mod zerotrust_tests {
     }
 
     #[test]
+    fn generic_keep_shell_open_is_backward_compatible() {
+        let old: GenericZeroTrustConfig =
+            serde_json::from_str(r#"{"command_template":"az login"}"#).expect("old config");
+        assert!(!old.keep_shell_open);
+        assert!(
+            !serde_json::to_string(&old)
+                .expect("ser")
+                .contains("keep_shell")
+        );
+        let on = GenericZeroTrustConfig {
+            command_template: "az login".into(),
+            keep_shell_open: true,
+        };
+        let back: GenericZeroTrustConfig =
+            serde_json::from_str(&serde_json::to_string(&on).expect("ser")).expect("de");
+        assert_eq!(back, on);
+    }
+
+    #[test]
     fn test_generic_build_command() {
         let config = ZeroTrustConfig {
             provider: ZeroTrustProvider::Generic,
             provider_config: ZeroTrustProviderConfig::Generic(GenericZeroTrustConfig {
                 command_template: "ssh -o ProxyCommand='nc -x proxy:1080 %h %p' user@host"
                     .to_string(),
+                keep_shell_open: false,
             }),
             custom_args: vec![],
         };

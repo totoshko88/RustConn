@@ -228,6 +228,8 @@ For providers not listed above. Enter a custom command template that RustConn wi
 | Field | Description | Example |
 |-------|-------------|---------|
 | Command Template | Full command to execute | `my-proxy connect my-host` |
+| Keep Shell Open | Keep a local shell open after the command ends (off by default) | `aws sso login --profile dev` |
+| Keep Shell Open | Keep a local shell open after the command ends (off by default) | `aws sso login --profile dev` |
 
 The command template is run through a shell (`sh -c`), so standard shell syntax works (pipes, environment variables, quoting). Anything in **Custom Arguments** (the **Advanced** group) is appended to the template before execution.
 

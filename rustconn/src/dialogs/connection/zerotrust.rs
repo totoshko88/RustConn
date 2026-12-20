@@ -54,6 +54,7 @@ pub(super) fn create_zerotrust_options() -> (
     adw::EntryRow, // hoop_gateway_url
     adw::EntryRow, // hoop_grpc_url
     adw::EntryRow,
+    adw::SwitchRow, // generic keep shell open
     Entry,
 ) {
     let scrolled = ScrolledWindow::builder()
@@ -157,7 +158,7 @@ pub(super) fn create_zerotrust_options() -> (
     provider_stack.add_named(&hoop_box, Some("hoop_dev"));
 
     // Generic command options
-    let (generic_box, generic_command) = create_generic_zt_fields_adw();
+    let (generic_box, generic_command, generic_keep_shell) = create_generic_zt_fields_adw();
     provider_stack.add_named(&generic_box, Some("generic"));
 
     // Set initial view
@@ -243,6 +244,7 @@ pub(super) fn create_zerotrust_options() -> (
         hoop_gateway_url,
         hoop_grpc_url,
         generic_command,
+        generic_keep_shell,
         custom_args_entry,
     )
 }
@@ -492,7 +494,7 @@ fn create_hoop_dev_fields_adw() -> (GtkBox, adw::EntryRow, adw::EntryRow, adw::E
 }
 
 /// Creates Generic Zero Trust provider fields using libadwaita
-fn create_generic_zt_fields_adw() -> (GtkBox, adw::EntryRow) {
+fn create_generic_zt_fields_adw() -> (GtkBox, adw::EntryRow, adw::SwitchRow) {
     let group = adw::PreferencesGroup::builder()
         .title(i18n("Generic Command"))
         .description(i18n("Custom command for unsupported providers"))
@@ -506,8 +508,16 @@ fn create_generic_zt_fields_adw() -> (GtkBox, adw::EntryRow) {
     )));
     group.add(&command_row);
 
+    let keep_shell_row = adw::SwitchRow::builder()
+        .title(i18n("Keep Shell Open"))
+        .subtitle(i18n(
+            "Run the command in a local shell that stays open afterwards",
+        ))
+        .build();
+    group.add(&keep_shell_row);
+
     let vbox = GtkBox::new(Orientation::Vertical, 0);
     vbox.append(&group);
 
-    (vbox, command_row)
+    (vbox, command_row, keep_shell_row)
 }

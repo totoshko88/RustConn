@@ -442,6 +442,8 @@ Zero Trust provider flags:
 | `--hoop-gateway-url` | `hoop_dev` | Hoop.dev gateway URL |
 | `--hoop-grpc-url` | `hoop_dev` | Hoop.dev gRPC URL |
 | `--custom-command` | `generic` | Command template with `{host}`, `{user}`, `{port}` placeholders |
+| `--keep-shell` | `generic` | `true` keeps a local shell open after the command ends; `false` (default) closes the tab with it |
+| `--keep-shell` | `generic` | `true` keeps a local shell open after the command ends; `false` (default) closes the tab with it |
 
 #### Setting a password without an interactive prompt
 

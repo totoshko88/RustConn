@@ -54,6 +54,8 @@ pub struct ConnectionPage {
     // Zero Trust-specific
     zt_provider_row: adw::ComboRow,
     zt_command_row: adw::EntryRow,
+    /// Custom Command: keep a local shell open once the command has finished.
+    zt_keep_shell_row: adw::SwitchRow,
     zt_field1_row: adw::EntryRow,
     zt_field2_row: adw::EntryRow,
     zt_field3_row: adw::EntryRow,
@@ -272,6 +274,19 @@ impl ConnectionPage {
         )));
         zt_group.add(&zt_command_row);
 
+        let zt_keep_shell_row = adw::SwitchRow::builder()
+            .title(i18n("Keep Shell Open"))
+            .subtitle(i18n(
+                "Run the command in a local shell that stays open afterwards",
+            ))
+            .build();
+        zt_group.add(&zt_keep_shell_row);
+        // The switch belongs to the command, so it shows and hides with it.
+        zt_command_row
+            .bind_property("visible", &zt_keep_shell_row, "visible")
+            .sync_create()
+            .build();
+
         let zt_field1_row = adw::EntryRow::builder().visible(false).build();
         zt_group.add(&zt_field1_row);
         let zt_field2_row = adw::EntryRow::builder().visible(false).build();
@@ -435,6 +450,7 @@ impl ConnectionPage {
 
         // Populate: user ZeroTrust templates first, then predefined to fill 7 slots
         let zt_cmd_for_flow = zt_command_row.clone();
+        let zt_keep_for_flow = zt_keep_shell_row.clone();
         let name_row_for_flow = name_row.clone();
         let revalidate_for_flow = revalidate.clone();
 
@@ -453,19 +469,7 @@ impl ConnectionPage {
                 let icon_str = user_tpl.icon.clone().unwrap_or_default();
                 let tpl_name = user_tpl.name.clone();
                 // Extract command from ZeroTrust config
-                let cmd_str = if let rustconn_core::models::ProtocolConfig::ZeroTrust(ref zt) =
-                    user_tpl.protocol_config
-                {
-                    if let rustconn_core::models::ZeroTrustProviderConfig::Generic(ref g) =
-                        zt.provider_config
-                    {
-                        g.command_template.clone()
-                    } else {
-                        String::new()
-                    }
-                } else {
-                    String::new()
-                };
+                let (cmd_str, keep_shell) = Self::template_command(user_tpl);
 
                 if cmd_str.is_empty() {
                     continue;
@@ -473,12 +477,14 @@ impl ConnectionPage {
 
                 let btn = Self::create_user_template_button(&icon_str, &tpl_name);
                 let zt_cmd_clone = zt_cmd_for_flow.clone();
+                let zt_keep_clone = zt_keep_for_flow.clone();
                 let name_row_clone = name_row_for_flow.clone();
                 let revalidate_clone = revalidate_for_flow.clone();
                 let icon_for_cb = Self::stored_user_icon(&icon_str);
                 let name_for_cb = tpl_name.clone();
                 btn.connect_clicked(move |_| {
                     zt_cmd_clone.set_text(&cmd_str);
+                    zt_keep_clone.set_active(keep_shell);
                     if name_row_clone.text().is_empty() {
                         name_row_clone.set_text(&name_for_cb);
                     }
@@ -500,10 +506,13 @@ impl ConnectionPage {
             let tpl_name = predefined.name;
             let tpl_icon = Self::stored_icon(predefined.icon_name(), predefined.icon);
             let zt_cmd_clone = zt_cmd_for_flow.clone();
+            let zt_keep_clone = zt_keep_for_flow.clone();
+            let keep_shell = predefined.keep_shell;
             let name_row_clone = name_row_for_flow.clone();
             let revalidate_clone = revalidate_for_flow.clone();
             btn.connect_clicked(move |_| {
                 zt_cmd_clone.set_text(cmd);
+                zt_keep_clone.set_active(keep_shell);
                 if name_row_clone.text().is_empty() {
                     name_row_clone.set_text(tpl_name);
                 }
@@ -516,6 +525,7 @@ impl ConnectionPage {
         // 3) "More…" button — shows popover with all templates
         let more_btn = Self::create_more_templates_button();
         let zt_cmd_for_more = zt_command_row.clone();
+        let zt_keep_for_more = zt_keep_shell_row.clone();
         let name_row_for_more = name_row.clone();
         let revalidate_for_more = revalidate.clone();
         let state_for_more = state.clone();
@@ -523,6 +533,7 @@ impl ConnectionPage {
             Self::show_all_templates_popover(
                 btn,
                 &zt_cmd_for_more,
+                &zt_keep_for_more,
                 &name_row_for_more,
                 &revalidate_for_more,
                 &state_for_more,
@@ -649,6 +660,7 @@ impl ConnectionPage {
             k8s_container_row,
             zt_provider_row,
             zt_command_row,
+            zt_keep_shell_row,
             zt_field1_row,
             zt_field2_row,
             zt_field3_row,
@@ -681,6 +693,8 @@ impl ConnectionPage {
         self.port_row.set_visible(true);
         mark_invalid(&self.host_row, false);
         mark_invalid(&self.username_row, false);
+
+        self.zt_keep_shell_row.set_active(false);
 
         // Hide all groups
         self.connection_group.set_visible(false);
@@ -970,6 +984,7 @@ impl ConnectionPage {
                 .set_selected(u32::try_from(index).unwrap_or(0));
         }
         set(&self.zt_command_row, &partial.zt_command);
+        self.zt_keep_shell_row.set_active(partial.zt_keep_shell);
         set(&self.zt_field1_row, &partial.zt_field1);
         set(&self.zt_field2_row, &partial.zt_field2);
         set(&self.zt_field3_row, &partial.zt_field3);
@@ -1081,6 +1096,11 @@ impl ConnectionPage {
     pub fn zt_command(&self) -> Option<String> {
         let t = self.zt_command_row.text().trim().to_string();
         if t.is_empty() { None } else { Some(t) }
+    }
+
+    #[must_use]
+    pub fn zt_keep_shell(&self) -> bool {
+        self.zt_keep_shell_row.is_active()
     }
 
     #[must_use]
@@ -1255,9 +1275,23 @@ impl ConnectionPage {
 
     /// Opens the popover with every template, filtered by the search entry
     /// above the list. Built on click, never while the wizard is constructed.
+    /// The command and the keep-shell choice a user's Custom Command template
+    /// carries; empty when it is not a Custom Command.
+    fn template_command(tpl: &rustconn_core::models::ConnectionTemplate) -> (String, bool) {
+        if let rustconn_core::models::ProtocolConfig::ZeroTrust(ref zt) = tpl.protocol_config
+            && let rustconn_core::models::ZeroTrustProviderConfig::Generic(ref g) =
+                zt.provider_config
+        {
+            (g.command_template.clone(), g.keep_shell_open)
+        } else {
+            (String::new(), false)
+        }
+    }
+
     fn show_all_templates_popover(
         parent_btn: &Button,
         zt_cmd_row: &adw::EntryRow,
+        zt_keep_row: &adw::SwitchRow,
         name_row: &adw::EntryRow,
         revalidate: &Rc<dyn Fn()>,
         state: &SharedAppState,
@@ -1316,19 +1350,7 @@ impl ConnectionPage {
             for user_tpl in &user_zt_templates {
                 let icon_str = user_tpl.icon.clone().unwrap_or_default();
                 let tpl_name = user_tpl.name.clone();
-                let cmd_str = if let rustconn_core::models::ProtocolConfig::ZeroTrust(ref zt) =
-                    user_tpl.protocol_config
-                {
-                    if let rustconn_core::models::ZeroTrustProviderConfig::Generic(ref g) =
-                        zt.provider_config
-                    {
-                        g.command_template.clone()
-                    } else {
-                        String::new()
-                    }
-                } else {
-                    String::new()
-                };
+                let (cmd_str, keep_shell) = Self::template_command(user_tpl);
 
                 if cmd_str.is_empty() {
                     continue;
@@ -1336,6 +1358,7 @@ impl ConnectionPage {
 
                 let btn = Self::create_user_template_button(&icon_str, &tpl_name);
                 let zt_clone = zt_cmd_row.clone();
+                let keep_clone = zt_keep_row.clone();
                 let name_clone = name_row.clone();
                 let revalidate_clone = revalidate.clone();
                 let popover_clone = popover.clone();
@@ -1343,6 +1366,7 @@ impl ConnectionPage {
                 let name_for_cb = tpl_name.clone();
                 btn.connect_clicked(move |_| {
                     zt_clone.set_text(&cmd_str);
+                    keep_clone.set_active(keep_shell);
                     if name_clone.text().is_empty() {
                         name_clone.set_text(&name_for_cb);
                     }
@@ -1387,11 +1411,14 @@ impl ConnectionPage {
                 let tpl_name = tpl.name;
                 let tpl_icon = Self::stored_icon(tpl.icon_name(), tpl.icon);
                 let zt_clone = zt_cmd_row.clone();
+                let keep_clone = zt_keep_row.clone();
+                let keep_shell = tpl.keep_shell;
                 let name_clone = name_row.clone();
                 let revalidate_clone = revalidate.clone();
                 let popover_clone = popover.clone();
                 btn.connect_clicked(move |_| {
                     zt_clone.set_text(cmd);
+                    keep_clone.set_active(keep_shell);
                     if name_clone.text().is_empty() {
                         name_clone.set_text(tpl_name);
                     }

@@ -303,6 +303,7 @@ impl ConnectionDialog {
             zt_hoop_gateway_url_entry,
             zt_hoop_grpc_url_entry,
             zt_generic_command_entry,
+            zt_generic_keep_shell_row,
             zt_custom_args_entry,
         ) = crate::dialogs::connection::zerotrust::create_zerotrust_options();
         protocol_stack.add_named(&zt_box, Some("zerotrust"));
@@ -781,6 +782,7 @@ impl ConnectionDialog {
             &zt_hoop_gateway_url_entry,
             &zt_hoop_grpc_url_entry,
             &zt_generic_command_entry,
+            &zt_generic_keep_shell_row,
             &zt_custom_args_entry,
             &telnet_custom_args_entry,
             &telnet_backspace_dropdown,
@@ -1077,6 +1079,7 @@ impl ConnectionDialog {
             zt_hoop_gateway_url_entry,
             zt_hoop_grpc_url_entry,
             zt_generic_command_entry,
+            zt_generic_keep_shell_row,
             zt_custom_args_entry,
             telnet_custom_args_entry,
             telnet_backspace_dropdown,

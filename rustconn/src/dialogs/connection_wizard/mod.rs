@@ -135,6 +135,8 @@ pub struct PartialConnection {
     // Zero Trust
     pub zt_provider: Option<ZeroTrustProvider>,
     pub zt_command: Option<String>,
+    /// Custom Command: keep a local shell open after the command ends.
+    pub zt_keep_shell: bool,
     pub zt_field1: Option<String>,
     pub zt_field2: Option<String>,
     pub zt_field3: Option<String>,
@@ -237,6 +239,7 @@ impl PartialConnection {
                 match &cfg.provider_config {
                     rustconn_core::models::ZeroTrustProviderConfig::Generic(g) => {
                         partial.zt_command = Some(g.command_template.clone());
+                        partial.zt_keep_shell = g.keep_shell_open;
                     }
                     rustconn_core::models::ZeroTrustProviderConfig::AwsSsm(c) => {
                         partial.zt_field1 = Some(c.target.clone());
@@ -447,6 +450,7 @@ impl PartialConnection {
                     self.zt_field1.as_deref(),
                     self.zt_field2.as_deref(),
                     self.zt_field3.as_deref(),
+                    self.zt_keep_shell,
                 );
                 let cfg = rustconn_core::models::ZeroTrustConfig {
                     provider,
@@ -515,10 +519,15 @@ impl PartialConnection {
         field1: Option<&str>,
         field2: Option<&str>,
         field3: Option<&str>,
+        keep_shell: bool,
     ) -> rustconn_core::models::ZeroTrustProviderConfig {
-        rustconn_core::models::ZeroTrustProviderConfig::from_wizard_fields(
+        let mut config = rustconn_core::models::ZeroTrustProviderConfig::from_wizard_fields(
             provider, command, field1, field2, field3,
-        )
+        );
+        if let rustconn_core::models::ZeroTrustProviderConfig::Generic(ref mut generic) = config {
+            generic.keep_shell_open = keep_shell;
+        }
+        config
     }
 }
 
@@ -769,6 +778,7 @@ impl ConnectionWizard {
             } else {
                 None
             },
+            zt_keep_shell: is_zt && self.connection_page.zt_keep_shell(),
             zt_field1: zt_fields.0,
             zt_field2: zt_fields.1,
             zt_field3: zt_fields.2,
@@ -937,6 +947,7 @@ impl ConnectionWizard {
                     partial.zt_field1.as_deref(),
                     partial.zt_field2.as_deref(),
                     partial.zt_field3.as_deref(),
+                    partial.zt_keep_shell,
                 );
                 let zt_cfg = rustconn_core::models::ZeroTrustConfig {
                     provider,

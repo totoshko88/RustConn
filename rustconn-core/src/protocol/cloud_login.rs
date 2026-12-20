@@ -412,6 +412,7 @@ mod tests {
             ZeroTrustProvider::Generic,
             ZeroTrustProviderConfig::Generic(GenericZeroTrustConfig {
                 command_template: "aws ssm start-session --target i-1".into(),
+                keep_shell_open: false,
             }),
         );
         assert_eq!(

@@ -35,6 +35,10 @@ pub struct PredefinedTemplate {
     pub command: &'static str,
     /// Category for grouping in the UI
     pub category: TemplateCategory,
+    /// Keep a local shell open after the command ends. True for one-shot
+    /// commands (logins, listings); false for tools that run until the user
+    /// quits them (psql, htop, tmux, ...).
+    pub keep_shell: bool,
 }
 
 /// Categories for predefined templates
@@ -100,6 +104,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Remote desktop via RustDesk",
         icon: "🖥️",
         command: "rustdesk --connect ${id}",
+        keep_shell: false,
         category: TemplateCategory::RemoteDesktop,
     },
     PredefinedTemplate {
@@ -108,6 +113,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Remote desktop via AnyDesk",
         icon: "🔴",
         command: "anydesk ${address}",
+        keep_shell: false,
         category: TemplateCategory::RemoteDesktop,
     },
     PredefinedTemplate {
@@ -116,6 +122,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Open Remmina connection file",
         icon: "🌐",
         command: "remmina -c ${file}",
+        keep_shell: false,
         category: TemplateCategory::RemoteDesktop,
     },
     PredefinedTemplate {
@@ -124,6 +131,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "MikroTik RouterOS management GUI",
         icon: "📡",
         command: "WinBox ${host} ${user} ${password}",
+        keep_shell: false,
         category: TemplateCategory::RemoteDesktop,
     },
     // === Containers ===
@@ -133,6 +141,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Shell into Docker container",
         icon: "🐳",
         command: "docker exec -it ${container} /bin/bash",
+        keep_shell: false,
         category: TemplateCategory::ContainersVms,
     },
     PredefinedTemplate {
@@ -141,6 +150,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Shell into Podman container",
         icon: "🦭",
         command: "podman exec -it ${container} /bin/sh",
+        keep_shell: false,
         category: TemplateCategory::ContainersVms,
     },
     PredefinedTemplate {
@@ -149,6 +159,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Shell into LXC instance",
         icon: "📦",
         command: "lxc exec ${instance} -- /bin/bash",
+        keep_shell: false,
         category: TemplateCategory::ContainersVms,
     },
     PredefinedTemplate {
@@ -157,6 +168,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Shell into Incus instance",
         icon: "🧊",
         command: "incus exec ${instance} -- /bin/bash",
+        keep_shell: false,
         category: TemplateCategory::ContainersVms,
     },
     PredefinedTemplate {
@@ -165,6 +177,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Enter Distrobox container",
         icon: "🗃️",
         command: "distrobox enter ${name}",
+        keep_shell: false,
         category: TemplateCategory::ContainersVms,
     },
     // === Virtualization ===
@@ -174,6 +187,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Serial console to libvirt VM",
         icon: "🖧",
         command: "virsh console ${domain}",
+        keep_shell: false,
         category: TemplateCategory::ContainersVms,
     },
     PredefinedTemplate {
@@ -182,6 +196,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Terminal to Proxmox QEMU VM",
         icon: "🟠",
         command: "ssh ${node} -- qm terminal ${vmid}",
+        keep_shell: false,
         category: TemplateCategory::ContainersVms,
     },
     PredefinedTemplate {
@@ -190,6 +205,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Enter Proxmox LXC container",
         icon: "🟡",
         command: "ssh ${node} -- pct enter ${ctid}",
+        keep_shell: false,
         category: TemplateCategory::ContainersVms,
     },
     // === Hardware ===
@@ -199,6 +215,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Serial-over-LAN via IPMI",
         icon: "🔌",
         command: "ipmitool -I lanplus -H ${bmc_ip} -U ${user} sol activate",
+        keep_shell: false,
         category: TemplateCategory::SerialUtilities,
     },
     PredefinedTemplate {
@@ -207,6 +224,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Serial port (ESP32, Arduino, etc.)",
         icon: "🔧",
         command: "picocom -b ${baud} /dev/ttyUSB${n}",
+        keep_shell: false,
         category: TemplateCategory::SerialUtilities,
     },
     PredefinedTemplate {
@@ -215,6 +233,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "BMC management via Redfish",
         icon: "🐟",
         command: "curl -sk -u ${user}:${pass} https://${bmc_ip}/redfish/v1/Systems/1",
+        keep_shell: false,
         category: TemplateCategory::SerialUtilities,
     },
     // === Cloud Access ===
@@ -224,6 +243,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Bring up VPN then SSH",
         icon: "🛡️",
         command: "wg-quick up ${interface} && ssh ${user}@${host}",
+        keep_shell: false,
         category: TemplateCategory::RemoteAccess,
     },
     PredefinedTemplate {
@@ -232,6 +252,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Access internal app via Teleport",
         icon: "🚀",
         command: "tsh app login ${app} && tsh proxy app ${app}",
+        keep_shell: false,
         category: TemplateCategory::RemoteAccess,
     },
     PredefinedTemplate {
@@ -240,6 +261,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Web console for Linux servers",
         icon: "🎛️",
         command: COCKPIT_COMMAND,
+        keep_shell: false,
         category: TemplateCategory::RemoteAccess,
     },
     // === Automation ===
@@ -249,6 +271,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Ad-hoc command on remote host",
         icon: "⚙️",
         command: "ansible ${host} -m shell -a '${command}'",
+        keep_shell: false,
         category: TemplateCategory::Automation,
     },
     PredefinedTemplate {
@@ -257,6 +280,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Wake server then connect",
         icon: "⏰",
         command: "wakeonlan ${mac} && sleep ${delay} && ssh ${user}@${host}",
+        keep_shell: false,
         category: TemplateCategory::Automation,
     },
     PredefinedTemplate {
@@ -265,6 +289,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Remote Nix build via SSH",
         icon: "❄️",
         command: "ssh ${builder} -- nix-store --serve",
+        keep_shell: false,
         category: TemplateCategory::Automation,
     },
     // === Added with the categories ===
@@ -274,6 +299,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Sign in to AWS with an SSO profile",
         icon: "☁️",
         command: "aws sso login --profile ${profile}",
+        keep_shell: true,
         category: TemplateCategory::CloudCli,
     },
     PredefinedTemplate {
@@ -282,6 +308,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "List S3 buckets with an AWS profile",
         icon: "🪣",
         command: "aws s3 ls --profile ${profile}",
+        keep_shell: true,
         category: TemplateCategory::CloudCli,
     },
     PredefinedTemplate {
@@ -290,6 +317,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Sign in to Google Cloud",
         icon: "🔑",
         command: "gcloud auth login",
+        keep_shell: true,
         category: TemplateCategory::CloudCli,
     },
     PredefinedTemplate {
@@ -298,6 +326,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Sign in to Azure",
         icon: "🔐",
         command: "az login",
+        keep_shell: true,
         category: TemplateCategory::CloudCli,
     },
     PredefinedTemplate {
@@ -306,6 +335,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Shell into a Compose service",
         icon: "🐋",
         command: "docker compose exec ${service} /bin/sh",
+        keep_shell: false,
         category: TemplateCategory::ContainersVms,
     },
     PredefinedTemplate {
@@ -314,6 +344,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Enter a Toolbx container",
         icon: "🧰",
         command: "toolbox enter ${name}",
+        keep_shell: false,
         category: TemplateCategory::ContainersVms,
     },
     PredefinedTemplate {
@@ -322,6 +353,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Shell into a Multipass VM",
         icon: "🛸",
         command: "multipass shell ${instance}",
+        keep_shell: false,
         category: TemplateCategory::ContainersVms,
     },
     PredefinedTemplate {
@@ -330,6 +362,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "SSH into a Vagrant machine",
         icon: "💻",
         command: "cd ${project_dir} && vagrant ssh ${machine}",
+        keep_shell: false,
         category: TemplateCategory::ContainersVms,
     },
     PredefinedTemplate {
@@ -338,6 +371,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Roaming shell over Mosh",
         icon: "📶",
         command: "mosh ${username}@${host}",
+        keep_shell: false,
         category: TemplateCategory::RemoteAccess,
     },
     PredefinedTemplate {
@@ -346,6 +380,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Serial console with Minicom",
         icon: "⌨️",
         command: "minicom -D ${device}",
+        keep_shell: false,
         category: TemplateCategory::SerialUtilities,
     },
     PredefinedTemplate {
@@ -354,6 +389,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Attach to a tmux session",
         icon: "🪟",
         command: "tmux attach -t ${session}",
+        keep_shell: false,
         category: TemplateCategory::SerialUtilities,
     },
     PredefinedTemplate {
@@ -362,6 +398,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Reattach a Screen session",
         icon: "📺",
         command: "screen -r ${session}",
+        keep_shell: false,
         category: TemplateCategory::SerialUtilities,
     },
     PredefinedTemplate {
@@ -370,6 +407,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Process viewer",
         icon: "📊",
         command: "htop",
+        keep_shell: false,
         category: TemplateCategory::SerialUtilities,
     },
     PredefinedTemplate {
@@ -378,6 +416,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Resource monitor",
         icon: "📈",
         command: "btop",
+        keep_shell: false,
         category: TemplateCategory::SerialUtilities,
     },
     PredefinedTemplate {
@@ -386,6 +425,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Open psql on a database",
         icon: "🐘",
         command: "psql -h ${host} -p ${port} -U ${username} ${database}",
+        keep_shell: false,
         category: TemplateCategory::Databases,
     },
     PredefinedTemplate {
@@ -394,6 +434,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Open the mysql client on a database",
         icon: "🐬",
         command: "mysql -h ${host} -P ${port} -u ${username} -p ${database}",
+        keep_shell: false,
         category: TemplateCategory::Databases,
     },
     PredefinedTemplate {
@@ -402,6 +443,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Open redis-cli on a server",
         icon: "🧮",
         command: "redis-cli -h ${host} -p ${port}",
+        keep_shell: false,
         category: TemplateCategory::Databases,
     },
     PredefinedTemplate {
@@ -410,6 +452,7 @@ pub const PREDEFINED_TEMPLATES: &[PredefinedTemplate] = &[
         description: "Open mongosh on a database",
         icon: "🍃",
         command: "mongosh --host ${host} --port ${port} ${database}",
+        keep_shell: false,
         category: TemplateCategory::Databases,
     },
 ];
@@ -514,6 +557,7 @@ impl PredefinedTemplate {
     pub fn to_connection_template(&self) -> ConnectionTemplate {
         let generic_config = GenericZeroTrustConfig {
             command_template: self.command.to_string(),
+            keep_shell_open: self.keep_shell,
         };
         let zt_config = ZeroTrustConfig {
             provider: ZeroTrustProvider::Generic,
@@ -531,6 +575,31 @@ impl PredefinedTemplate {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_one_shot_cloud_commands_keep_the_shell_open() {
+        let keeping: Vec<&str> = PREDEFINED_TEMPLATES
+            .iter()
+            .filter(|t| t.keep_shell)
+            .map(|t| t.id)
+            .collect();
+        assert_eq!(
+            keeping,
+            ["aws-sso-login", "aws-s3-ls", "gcloud-login", "az-login"]
+        );
+        let tpl = find_predefined_template("az-login")
+            .expect("az-login")
+            .to_connection_template();
+        let ProtocolConfig::ZeroTrust(zt) = tpl.protocol_config else {
+            panic!("not a Custom Command");
+        };
+        let ZeroTrustProviderConfig::Generic(cfg) = zt.provider_config else {
+            panic!("not generic");
+        };
+        assert!(cfg.keep_shell_open);
+        let htop = find_predefined_template("htop").expect("htop");
+        assert!(!htop.keep_shell);
+    }
 
     #[test]
     fn every_template_maps_to_a_symbolic_icon_name() {
