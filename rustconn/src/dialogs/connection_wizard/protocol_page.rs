@@ -47,12 +47,14 @@ struct ProtocolDef {
     /// `true` for the "Proxmox VE" card, which opens the Proxmox folder page
     /// instead of a connection; its `protocol` is not used.
     is_proxmox: bool,
-    /// The Zero Trust provider the form opens on; `None` for every other card.
+    /// The Zero Trust provider the form opens on; `None` for the cards of other types and Custom Command.
     zt_provider: Option<ZeroTrustProvider>,
     /// Extra search words that are not translated (provider names and
     /// abbreviations people type), matched like the label.
     keywords: &'static str,
-    /// Tooltip and accessible name; `None` gives "{label} connection".
+    /// Longer tooltip and accessible description; `None` gives the tooltip
+    /// "{label} connection". The accessible name is always "{label} connection",
+    /// so it contains the text on the card (voice control says what it reads).
     tooltip: Option<String>,
 }
 
@@ -220,6 +222,9 @@ fn card_defs() -> Vec<ProtocolDef> {
                 "channel-secure-symbolic",
                 3,
             );
+            // AWS, Google Cloud and Azure have their own cards, so this one
+            // opens on the first of the others.
+            zero_trust.zt_provider = Some(ZeroTrustProvider::CloudflareAccess);
             zero_trust.keywords = "cloudflare teleport tailscale boundary hoop";
             zero_trust
         },
@@ -630,12 +635,13 @@ impl ProtocolPage {
         let protocol = proto_def.protocol;
         let is_custom_cmd = proto_def.is_custom_command;
         let zt_provider = proto_def.zt_provider;
-        let tooltip = proto_def
-            .tooltip
-            .clone()
-            .unwrap_or_else(|| i18n_f("{} connection", &[proto_def.label]));
+        let name = i18n_f("{} connection", &[proto_def.label]);
+        let tooltip = proto_def.tooltip.clone().unwrap_or_else(|| name.clone());
         btn.set_tooltip_text(Some(&tooltip));
-        btn.update_property(&[gtk4::accessible::Property::Label(&tooltip)]);
+        btn.update_property(&[gtk4::accessible::Property::Label(&name)]);
+        if proto_def.tooltip.is_some() {
+            btn.update_property(&[gtk4::accessible::Property::Description(&tooltip)]);
+        }
 
         let on_selected_clone = on_selected.clone();
         let on_proxmox_clone = on_proxmox.clone();
