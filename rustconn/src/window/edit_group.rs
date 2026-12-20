@@ -633,11 +633,9 @@ pub fn show_edit_group_dialog(
     // Which backend the passwords of this group, and of the connections that
     // follow it, live in. Changing it moves no password: "Move Saved
     // Passwords" does that, on its own and after a confirmation.
-    let backend_group = adw::PreferencesGroup::builder()
-        .description(i18n(
-            "Connections in this group that do not choose a backend use this one. Saved passwords stay where they are until moved.",
-        ))
-        .build();
+    // Opt-in: with no backend chosen, the group shows its switch and nothing
+    // else; the rest appears once the switch is on (or a choice is kept).
+    let backend_group = adw::PreferencesGroup::new();
     backend_group.add(&backend_picker.switch_row);
     backend_group.add(&backend_picker.row);
     let move_row = adw::ActionRow::builder()
@@ -663,7 +661,19 @@ pub fn show_edit_group_dialog(
         );
         let picker = backend_picker.clone();
         let move_row = move_row.clone();
+        let backend_group = backend_group.clone();
         let update = move || {
+            let chosen = picker.choice().0.is_some();
+            move_row.set_visible(chosen);
+            backend_group.set_description(
+                chosen
+                    .then(|| {
+                        i18n(
+                            "Connections in this group that do not choose a backend use this one. Saved passwords stay where they are until moved.",
+                        )
+                    })
+                    .as_deref(),
+            );
             let unsaved = picker.in_use() != saved;
             move_row.set_sensitive(!unsaved);
             move_row.set_subtitle(&if unsaved {

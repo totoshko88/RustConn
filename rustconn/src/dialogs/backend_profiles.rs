@@ -45,6 +45,25 @@ fn type_label(settings: &SecretSettings) -> String {
         .map_or_else(String::new, |choice| choice.label.clone())
 }
 
+/// Where a backend keeps its passwords, when its settings name a place a
+/// user can tell apart: a KeePass database file, a Bitwarden server.
+fn storage_detail(settings: &SecretSettings) -> Option<String> {
+    match settings.preferred_backend {
+        SecretBackendType::KeePassXc | SecretBackendType::KdbxFile => settings
+            .kdbx_path
+            .as_ref()
+            .and_then(|path| path.file_name())
+            .map(|name| name.to_string_lossy().into_owned()),
+        SecretBackendType::Bitwarden => settings
+            .bitwarden_server_url
+            .as_deref()
+            .map(str::trim)
+            .filter(|url| !url.is_empty())
+            .map(|url| i18n_f("Server: {}", &[url])),
+        _ => None,
+    }
+}
+
 /// Which backend an editor changes.
 #[derive(Clone)]
 enum EditTarget {
@@ -923,7 +942,20 @@ impl BackendPicker {
             ));
         } else {
             self.row.remove_css_class("warning");
-            self.row.set_subtitle("");
+            // Which vault the chosen backend uses, so the choice is readable
+            // without opening Settings.
+            let detail = self
+                .selected()
+                .and_then(|id| {
+                    let secrets = self.secrets.borrow();
+                    secrets
+                        .backend_profiles
+                        .iter()
+                        .find(|p| p.id == id)
+                        .and_then(|p| storage_detail(&p.settings))
+                })
+                .unwrap_or_default();
+            self.row.set_subtitle(&detail);
         }
         self.switch_row.set_subtitle(&self.in_use_text());
         let callbacks = self.on_change.borrow().clone();
@@ -1063,7 +1095,8 @@ impl Default for BackendPicker {
 
 #[cfg(test)]
 mod tests {
-    use super::sign_in_command;
+    use super::{sign_in_command, storage_detail};
+    use rustconn_core::config::{SecretBackendType, SecretSettings};
     use std::path::Path;
 
     #[test]
@@ -1087,5 +1120,18 @@ mod tests {
             sign_in_command(Path::new("/it's"), ""),
             r"BITWARDENCLI_APPDATA_DIR='/it'\''s' bw login"
         );
+    }
+
+    #[test]
+    fn a_keepass_backend_shows_its_database_file() {
+        let mut settings = SecretSettings {
+            preferred_backend: SecretBackendType::KdbxFile,
+            ..Default::default()
+        };
+        assert_eq!(storage_detail(&settings), None);
+        settings.kdbx_path = Some("/home/me/Work.kdbx".into());
+        assert_eq!(storage_detail(&settings).as_deref(), Some("Work.kdbx"));
+        settings.preferred_backend = SecretBackendType::LibSecret;
+        assert_eq!(storage_detail(&settings), None);
     }
 }

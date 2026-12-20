@@ -551,10 +551,19 @@ impl ConnectionDialog {
                     | rustconn_core::config::SecretBackendType::KdbxFile
             );
         if keepass_active {
-            self.password_row
-                .bind_property("visible", &self.kdbx_override_entry, "visible")
-                .sync_create()
-                .build();
+            // A backend profile has its own database (or none): the row, which
+            // names a database of the global KeePass backend, is shown only
+            // while the connection uses the global backend.
+            let update = {
+                let row = self.kdbx_override_entry.clone();
+                let password_row = self.password_row.clone();
+                let picker = self.secret_backend_picker.clone();
+                move || row.set_visible(password_row.is_visible() && picker.in_use().is_none())
+            };
+            update();
+            let u = update.clone();
+            self.password_row.connect_visible_notify(move |_| u());
+            self.secret_backend_picker.connect_changed(update);
         } else {
             self.kdbx_override_entry.set_visible(false);
         }
