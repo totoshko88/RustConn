@@ -1106,11 +1106,76 @@ pub fn show_edit_group_dialog(
     let dynamic_content = make_page_content();
     let dynamic_expander = adw::ExpanderRow::builder()
         .title(i18n("Dynamic Folder"))
-        .subtitle(i18n("Generate connections from a script"))
+        .subtitle(i18n(
+            "Generate connections from a script or a Proxmox VE host",
+        ))
         .show_enable_switch(true)
         .expanded(group.dynamic_folder.is_some())
         .enable_expansion(group.dynamic_folder.is_some())
         .build();
+
+    // Where the folder's connections come from: a script, or the guests of a
+    // Proxmox VE host listed over SSH with the folder's credentials.
+    let existing_proxmox = group
+        .dynamic_folder
+        .as_ref()
+        .and_then(|df| df.proxmox.clone());
+    let dynamic_source_row = adw::ComboRow::builder()
+        .title(i18n("Source"))
+        .model(&gtk4::StringList::new(&[
+            &i18n("Script"),
+            &i18n("Proxmox VE"),
+        ]))
+        .selected(u32::from(existing_proxmox.is_some()))
+        .build();
+    dynamic_expander.add_row(&dynamic_source_row);
+
+    let proxmox_host_row = adw::EntryRow::builder()
+        .title(i18n("Proxmox Host"))
+        .text(existing_proxmox.as_ref().map_or("", |p| p.host.as_str()))
+        .build();
+    dynamic_expander.add_row(&proxmox_host_row);
+
+    let proxmox_port_row = adw::SpinRow::builder()
+        .title(i18n("SSH Port"))
+        .adjustment(&gtk4::Adjustment::new(
+            f64::from(existing_proxmox.as_ref().map_or(22, |p| p.port)),
+            1.0,
+            65535.0,
+            1.0,
+            10.0,
+            0.0,
+        ))
+        .build();
+    dynamic_expander.add_row(&proxmox_port_row);
+
+    let proxmox_user_row = adw::EntryRow::builder()
+        .title(i18n("SSH User"))
+        .text(
+            existing_proxmox
+                .as_ref()
+                .map_or("root", |p| p.username.as_deref().unwrap_or("")),
+        )
+        .build();
+    dynamic_expander.add_row(&proxmox_user_row);
+
+    // How a virtual machine is opened when the host or this computer reaches
+    // it over SSH, and when neither does.
+    let proxmox_jump_row = adw::SwitchRow::builder()
+        .title(i18n("SSH Through the Host"))
+        .subtitle(i18n(
+            "Open a VM the host reaches over SSH with the host as jump host",
+        ))
+        .active(existing_proxmox.as_ref().is_none_or(|p| p.ssh_through_host))
+        .build();
+    dynamic_expander.add_row(&proxmox_jump_row);
+
+    let proxmox_serial_row = adw::SwitchRow::builder()
+        .title(i18n("Serial Console Fallback"))
+        .subtitle(i18n("Open a VM with no SSH route on its serial console"))
+        .active(existing_proxmox.as_ref().is_none_or(|p| p.serial_fallback))
+        .build();
+    dynamic_expander.add_row(&proxmox_serial_row);
 
     let dynamic_script_row = adw::EntryRow::builder()
         .title(i18n("Script"))
@@ -1135,6 +1200,41 @@ pub fn show_edit_group_dialog(
         )
         .build();
     dynamic_expander.add_row(&dynamic_workdir_row);
+
+    // Show the rows of the chosen source only.
+    let show_source_rows = {
+        let rows_proxmox = [
+            proxmox_host_row.clone().upcast::<gtk4::Widget>(),
+            proxmox_port_row.clone().upcast(),
+            proxmox_user_row.clone().upcast(),
+            proxmox_jump_row.clone().upcast(),
+            proxmox_serial_row.clone().upcast(),
+        ];
+        let rows_script = [
+            dynamic_script_row.clone().upcast::<gtk4::Widget>(),
+            dynamic_workdir_row.clone().upcast(),
+        ];
+        let source_row = dynamic_source_row.clone();
+        move |proxmox: bool| {
+            // The login hint shows on the Source row, where it can be read
+            // without a pointer.
+            source_row.set_subtitle(&if proxmox {
+                i18n(
+                    "Lists the guests of a cluster node over SSH, with the folder's key or password. Log in as root, or as a user that may use sudo",
+                )
+            } else {
+                String::new()
+            });
+            for row in &rows_proxmox {
+                row.set_visible(proxmox);
+            }
+            for row in &rows_script {
+                row.set_visible(!proxmox);
+            }
+        }
+    };
+    show_source_rows(existing_proxmox.is_some());
+    dynamic_source_row.connect_selected_notify(move |row| show_source_rows(row.selected() == 1));
 
     let dynamic_timeout_row = adw::SpinRow::builder()
         .title(i18n("Timeout (seconds)"))
@@ -1710,6 +1810,12 @@ pub fn show_edit_group_dialog(
     let jump_offer_row_clone = jump_offer_row;
     let variable_dropdown_clone = variable_dropdown;
     let dynamic_expander_clone = dynamic_expander;
+    let dynamic_source_row_clone = dynamic_source_row;
+    let proxmox_host_row_clone = proxmox_host_row;
+    let proxmox_port_row_clone = proxmox_port_row;
+    let proxmox_user_row_clone = proxmox_user_row;
+    let proxmox_jump_row_clone = proxmox_jump_row;
+    let proxmox_serial_row_clone = proxmox_serial_row;
     let dynamic_script_row_clone = dynamic_script_row;
     let dynamic_workdir_row_clone = dynamic_workdir_row;
     let dynamic_timeout_row_clone = dynamic_timeout_row;
@@ -1925,19 +2031,47 @@ pub fn show_edit_group_dialog(
 
                 // Update Dynamic Folder configuration
                 if dynamic_expander_clone.enables_expansion() {
-                    let script = dynamic_script_row_clone.text().trim().to_string();
-                    if script.is_empty() {
+                    let proxmox = (dynamic_source_row_clone.selected() == 1).then(|| {
+                        let user = proxmox_user_row_clone.text().trim().to_string();
+                        rustconn_core::models::ProxmoxSource {
+                            ssh_through_host: proxmox_jump_row_clone.is_active(),
+                            serial_fallback: proxmox_serial_row_clone.is_active(),
+                            ..rustconn_core::models::ProxmoxSource::new(
+                                proxmox_host_row_clone.text().trim(),
+                                proxmox_port_row_clone.value() as u16,
+                                (!user.is_empty()).then_some(user),
+                            )
+                        }
+                    });
+                    if let Some(Err(e)) = proxmox.as_ref().map(|p| p.validate()) {
+                        alert::show_validation_error(
+                            &window_clone,
+                            &crate::dialogs::connection_wizard::proxmox_source_error_text(&e),
+                        );
+                        return;
+                    }
+                    let script = if proxmox.is_some() {
+                        String::new()
+                    } else {
+                        dynamic_script_row_clone.text().trim().to_string()
+                    };
+                    if script.is_empty() && proxmox.is_none() {
                         alert::show_validation_error(
                             &window_clone,
                             &i18n("Dynamic Folder script cannot be empty"),
                         );
                         return;
                     }
-                    let workdir = dynamic_workdir_row_clone.text().trim().to_string();
+                    let workdir = if proxmox.is_some() {
+                        String::new()
+                    } else {
+                        dynamic_workdir_row_clone.text().trim().to_string()
+                    };
                     let timeout_secs = dynamic_timeout_row_clone.value() as u64;
                     let refresh_secs = dynamic_refresh_row_clone.value() as u64;
 
                     let mut config = rustconn_core::DynamicFolderConfig::new(script);
+                    config.proxmox = proxmox;
                     if !workdir.is_empty() {
                         config.working_directory = Some(std::path::PathBuf::from(workdir));
                     }

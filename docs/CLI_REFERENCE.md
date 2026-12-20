@@ -1322,8 +1322,8 @@ Dynamic folders generate connections by executing a user-defined script.
 |------------|-------------|
 | `dynamic-folder list` | List groups with dynamic folder configuration (`--format`) |
 | `dynamic-folder show <name>` | Show configuration and generated connections |
-| `dynamic-folder refresh <name>` | Execute the script and update connections |
-| `dynamic-folder set <name>` | Create or update dynamic folder (`--script`, `--workdir`, `--timeout`, `--refresh-interval`) |
+| `dynamic-folder refresh <name>` | Execute the script (or list the Proxmox guests) and update connections |
+| `dynamic-folder set <name>` | Create or update dynamic folder (`--script`, `--workdir`, `--timeout`, `--refresh-interval`), or make it list the VMs and containers of a Proxmox VE host (`--proxmox-host`, `--proxmox-port`, `--proxmox-user`; the folder's key or password logs in) |
 | `dynamic-folder remove <name>` | Remove dynamic folder and its generated connections |
 
 ```bash
@@ -1332,9 +1332,12 @@ rustconn-cli dynamic-folder list --format json
 rustconn-cli dynamic-folder show "AWS Servers"
 rustconn-cli dynamic-folder set "AWS Servers" --script 'aws ec2 describe-instances ...' --timeout 60
 rustconn-cli dynamic-folder set "K8s Nodes" --script 'kubectl get nodes -o json | jq ...' --refresh-interval 300
+rustconn-cli dynamic-folder set "Proxmox" --proxmox-host pve.example.lan
 rustconn-cli dynamic-folder refresh "AWS Servers"
 rustconn-cli dynamic-folder remove "AWS Servers"
 ```
+
+`dynamic-folder list --format json` prints an array with one object per dynamic folder. The keys `id`, `name`, `script`, `proxmox`, `working_directory`, `timeout_secs`, `refresh_interval_secs`, `last_refreshed_at` and `last_error` are always present; the last four may be `null`. For a Proxmox VE folder `script` is empty and `proxmox` is an object with `host`, `port`, `ssh_through_host` and `serial_fallback`; for a script folder `proxmox` is `null`. The login name of a Proxmox VE folder is left out of this output and of `show`, because the output may end up in logs. `--format csv` has the columns `group,script,timeout_secs,refresh_interval_secs,last_refreshed_at`; for a Proxmox VE folder the `script` column reads `proxmox:<host>:<port>`.
 
 ### recording — Manage session recordings
 

@@ -159,6 +159,8 @@ pub struct ConnectionDialog {
     fallback_jump_hosts: crate::dialogs::widgets::FallbackJumpHostsEditor,
     /// Whether the connection is listed in the Jump Host pickers (issue #465).
     offer_as_jump_host_row: adw::SwitchRow,
+    /// Says a dynamic folder made the connection, so a refresh replaces edits.
+    dynamic_banner: adw::Banner,
     ssh_jump_host_dropdown: DropDown,
     /// Row around `ssh_jump_host_dropdown`, so its subtitle can warn when the
     /// stored `jump_host_id` points at a deleted connection (issue #345).
