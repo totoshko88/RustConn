@@ -339,6 +339,9 @@ pub struct SecretsPageWidgets {
     /// keyring loaders. Read by the dialog's dirty check so a retyped secret can
     /// retry a keyring write that silently failed.
     pub keyring_gaps: Rc<Cell<KeyringGaps>>,
+    /// Set by the New Backend wizard, whose status page words its hints for a
+    /// dialog without the Settings switches (see [`LocalBackendState::in_wizard`]).
+    pub in_wizard: Rc<Cell<bool>>,
     /// Detected 1Password CLI command path (updated async)
     pub onepassword_cmd: Rc<RefCell<String>>,
     // Pass widgets
@@ -1208,6 +1211,7 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
     // lookup actually returns a value, so the dialog's dirty check can tell
     // "the keyring already holds this" from "the keyring never got it".
     let keyring_gaps: Rc<Cell<KeyringGaps>> = Rc::new(Cell::new(KeyringGaps::default()));
+    let in_wizard: Rc<Cell<bool>> = Rc::default();
 
     // Track whether async detection has completed
     let detection_complete: Rc<RefCell<bool>> = Rc::new(RefCell::new(false));
@@ -1476,6 +1480,7 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
                             kdbx_enabled: false,
                             kdbx_path: None,
                             portable_passphrase_entered: false,
+                            in_wizard: false,
                         },
                     );
                     // The "vault is locked" banner in the main window.
@@ -2762,8 +2767,11 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
     // Setup visibility for KeePass sections when integration is enabled/disabled
     let auth_group_clone = auth_group.clone();
     let status_group_clone = status_group.clone();
+    let kdbx_dropdown = secret_backend_dropdown.clone();
     kdbx_enabled_row.connect_active_notify(move |row| {
-        let state = row.is_active();
+        // Only while KeePass is the selected backend: the wizard turns the
+        // switch on for every type.
+        let state = row.is_active() && kdbx_dropdown.selected() == BACKEND_KEEPASSXC_INDEX;
         auth_group_clone.set_visible(state);
         status_group_clone.set_visible(state);
     });
@@ -2796,6 +2804,36 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
     // follows what is in the fields rather than what was last saved.
     let kdbx_path_entry_status = kdbx_path_entry.clone();
     let portable_passphrase_status = portable_passphrase_entry.clone();
+    let in_wizard_status = in_wizard.clone();
+    // The wizard's status page is not on screen while the file is chosen, but a
+    // verdict computed at that time is shown the moment it is opened.
+    {
+        let dropdown = secret_backend_dropdown.clone();
+        let label = availability_label.clone();
+        let detection = detection_result.clone();
+        let enabled = kdbx_enabled_row.clone();
+        let path_entry = kdbx_path_entry.clone();
+        let passphrase = portable_passphrase_entry.clone();
+        let in_wizard = in_wizard.clone();
+        let refresh = move || {
+            if in_wizard.get() {
+                render_backend_readiness(
+                    &label,
+                    detection.borrow().as_ref(),
+                    index_to_backend(dropdown.selected()),
+                    &LocalBackendState {
+                        kdbx_enabled: enabled.is_active(),
+                        kdbx_path: expand_user_path(path_entry.text().as_str()),
+                        portable_passphrase_entered: !passphrase.text().is_empty(),
+                        in_wizard: true,
+                    },
+                );
+            }
+        };
+        let on_path = refresh.clone();
+        kdbx_path_entry.connect_changed(move |_| on_path());
+        portable_passphrase_entry.connect_changed(move |_| refresh());
+    }
     // Clones for on-demand keyring loading when user switches backend
     let bw_status_label_switch = bitwarden_status_label.clone();
     let op_token_entry_switch = onepassword_token_entry.clone();
@@ -2837,6 +2875,7 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
                 kdbx_enabled,
                 kdbx_path: expand_user_path(kdbx_path_entry_status.text().as_str()),
                 portable_passphrase_entered: !portable_passphrase_status.text().is_empty(),
+                in_wizard: in_wizard_status.get(),
             },
         );
 
@@ -3224,6 +3263,7 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
         let availability_label_det = availability_label.clone();
         let detection_result_det = detection_result.clone();
         let kdbx_enabled_row_det = kdbx_enabled_row.clone();
+        let in_wizard_det = in_wizard.clone();
         let kdbx_path_entry_det = kdbx_path_entry.clone();
         let portable_passphrase_det = portable_passphrase_entry.clone();
         let keyring_target_det = keyring_target.clone();
@@ -3297,6 +3337,7 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
                         kdbx_enabled: kdbx_enabled_row_det.is_active(),
                         kdbx_path: expand_user_path(kdbx_path_entry_det.text().as_str()),
                         portable_passphrase_entered: !portable_passphrase_det.text().is_empty(),
+                        in_wizard: in_wizard_det.get(),
                     };
                     render_backend_readiness(
                         &availability_label_det,
@@ -3350,6 +3391,7 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
                         let kdbx_enabled = kdbx_enabled_row_det.clone();
                         let kdbx_path = kdbx_path_entry_det.clone();
                         let passphrase = portable_passphrase_det.clone();
+                        let in_wizard = in_wizard_det.clone();
                         glib::spawn_future_local(async move {
                             let probed = gtk4::gio::spawn_blocking(move || {
                                 check_bitwarden_status_sync(&bw_cmd, Some(&dir)).to_status_pair()
@@ -3364,6 +3406,7 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
                                     kdbx_enabled: kdbx_enabled.is_active(),
                                     kdbx_path: expand_user_path(kdbx_path.text().as_str()),
                                     portable_passphrase_entered: !passphrase.text().is_empty(),
+                                    in_wizard: in_wizard.get(),
                                 };
                                 render_backend_readiness(
                                     &availability,
@@ -3497,6 +3540,7 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
         onepassword_storage_combo,
         keyring_available,
         keyring_gaps,
+        in_wizard,
         onepassword_cmd,
         pass_group,
         pass_store_dir_entry,

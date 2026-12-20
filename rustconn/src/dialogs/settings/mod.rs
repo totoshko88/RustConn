@@ -1793,6 +1793,7 @@ impl SettingsDialog {
                 onepassword_storage_combo: onepassword_storage_combo_clone.clone(),
                 keyring_available: Rc::new(RefCell::new(None)), // dummy, не використовується при збиранні
                 keyring_gaps: keyring_gaps_clone.clone(), // not read by collect; kept truthful
+                in_wizard: Rc::default(),
                 pass_group: adw::PreferencesGroup::new(), // dummy, не використовується при збиранні
                 pass_store_dir_entry: pass_store_dir_entry_clone.clone(),
                 pass_store_dir_browse_button: Button::new(), // dummy, не використовується при збиранні

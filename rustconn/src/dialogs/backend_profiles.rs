@@ -522,6 +522,14 @@ fn show_editor(
 
     let widgets = create_secrets_page();
     load_secret_settings(&widgets, &secrets);
+    if wizard {
+        // A backend made here is the chosen type, so there is nothing to turn
+        // on: the Settings switch is hidden and the status page words its hints
+        // for a dialog without it.
+        widgets.in_wizard.set(true);
+        widgets.kdbx_enabled_row.set_visible(false);
+        widgets.kdbx_enabled_row.set_active(true);
+    }
     let keyring_target = widgets.keyring_target.clone();
     server_row.connect_changed(move |row| {
         refresh_command(&row.text());
@@ -765,6 +773,22 @@ fn show_editor(
                 return;
             }
             let mut collected = collect_secret_settings(&widgets, &base);
+            let keepass = matches!(
+                collected.preferred_backend,
+                SecretBackendType::KeePassXc | SecretBackendType::KdbxFile
+            );
+            if wizard {
+                // Without a file the profile could not read or write anything
+                // and every lookup would fall back to the global settings.
+                if keepass && collected.kdbx_path.is_none() {
+                    crate::alert::show_validation_error(
+                        &dialog,
+                        &i18n("Choose a KeePass database file in the previous step"),
+                    );
+                    return;
+                }
+                collected.kdbx_enabled = keepass;
+            }
             let mut settings = state.borrow().settings().clone();
             // A profile is one backend: it never holds profiles of its own.
             collected.backend_profiles.clear();

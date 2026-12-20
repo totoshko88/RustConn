@@ -135,6 +135,10 @@ pub(crate) struct LocalBackendState {
     pub kdbx_path: Option<std::path::PathBuf>,
     /// Whether the portable file's passphrase field has anything in it.
     pub portable_passphrase_entered: bool,
+    /// Whether the verdict is shown in the New Backend wizard, whose status page
+    /// has no switches or fields of its own. Hints then point to "the previous
+    /// step" and never to a control that exists only on the Settings page.
+    pub in_wizard: bool,
 }
 
 impl LocalBackendState {
@@ -148,6 +152,7 @@ impl LocalBackendState {
             kdbx_enabled: secrets.kdbx_enabled,
             kdbx_path: secrets.kdbx_path.clone(),
             portable_passphrase_entered: secrets.portable_passphrase.is_some(),
+            in_wizard: false,
         }
     }
 }
@@ -222,6 +227,22 @@ pub(crate) fn backend_readiness(
             if det.keepassxc_version.is_none() {
                 return BackendReadiness::NotInstalled;
             }
+            if local.in_wizard {
+                // A backend made here is a KeePass database by definition, so
+                // the wizard has no enable switch and only the file matters.
+                // Key file and password are asked when the database is opened,
+                // not when the profile is created.
+                return match local.kdbx_path.as_ref() {
+                    None => BackendReadiness::NeedsAction(i18n(
+                        "Choose a database file in the previous step",
+                    )),
+                    Some(path) if !path.exists() => BackendReadiness::NeedsAction(i18n_f(
+                        "Database file not found: {}",
+                        &[&path.display().to_string()],
+                    )),
+                    Some(_) => BackendReadiness::Ready(i18n("Database found")),
+                };
+            }
             if !local.kdbx_enabled {
                 return BackendReadiness::NeedsAction(i18n("Turn on KeePass integration below"));
             }
@@ -245,7 +266,12 @@ pub(crate) fn backend_readiness(
             if local.portable_passphrase_entered {
                 BackendReadiness::Ready(String::new())
             } else {
-                BackendReadiness::NeedsAction(i18n("Enter the file's passphrase below"))
+                let hint = if local.in_wizard {
+                    i18n("Enter the file's passphrase in the previous step")
+                } else {
+                    i18n("Enter the file's passphrase below")
+                };
+                BackendReadiness::NeedsAction(hint)
             }
         }
     }
@@ -1003,7 +1029,10 @@ pub(super) fn read_passbolt_server_url_sync() -> Option<String> {
 mod readiness_tests {
     use rustconn_core::config::SecretBackendType;
 
-    use super::{BackendReadiness, LocalBackendState, backend_needs_probe, backend_readiness};
+    use super::{
+        BackendReadiness, LocalBackendState, SecretCliDetection, backend_needs_probe,
+        backend_readiness,
+    };
 
     /// Written out rather than derived, because `SecretBackendType` has no
     /// iterator and the point of these two tests is to notice a variant that was
@@ -1027,6 +1056,78 @@ mod readiness_tests {
             kdbx_enabled: false,
             kdbx_path: None,
             portable_passphrase_entered: false,
+            in_wizard: false,
+        }
+    }
+
+    fn keepass_detection() -> SecretCliDetection {
+        SecretCliDetection {
+            keepassxc_version: Some("2.8.0".into()),
+            bitwarden_installed: false,
+            bitwarden_cmd: String::new(),
+            bitwarden_version: None,
+            bitwarden_status: None,
+            onepassword_installed: false,
+            onepassword_cmd: String::new(),
+            onepassword_version: None,
+            onepassword_status: None,
+            passbolt_installed: false,
+            passbolt_version: None,
+            passbolt_status: None,
+            passbolt_server_url: None,
+            pass_version: None,
+            pass_status: None,
+            proton_pass_version: None,
+            proton_pass_status: None,
+            system_keyring_availability: rustconn_core::secret::BackendAvailability::Available,
+        }
+    }
+
+    /// In the wizard the KeePass verdict follows the chosen file only: it never
+    /// mentions the Settings switch, and a missing file is reported by name.
+    #[test]
+    fn the_wizard_reports_the_keepass_file_not_a_switch() {
+        let det = keepass_detection();
+        let mut local = LocalBackendState {
+            in_wizard: true,
+            ..nothing_configured()
+        };
+        let verdict = |local: &LocalBackendState| {
+            backend_readiness(Some(&det), SecretBackendType::KeePassXc, local)
+        };
+        assert!(
+            matches!(verdict(&local), BackendReadiness::NeedsAction(t) if t.contains("previous step"))
+        );
+        local.kdbx_path = Some("/nonexistent/none.kdbx".into());
+        assert!(
+            matches!(verdict(&local), BackendReadiness::NeedsAction(t) if t.contains("not found"))
+        );
+        let file = std::env::temp_dir().join(format!("rc-wizard-{}.kdbx", std::process::id()));
+        std::fs::write(&file, b"x").expect("temp file");
+        local.kdbx_path = Some(file.clone());
+        assert!(matches!(verdict(&local), BackendReadiness::Ready(t) if t == "Database found"));
+        std::fs::remove_file(&file).ok();
+        // Settings page keeps its own wording.
+        let settings = nothing_configured();
+        assert!(
+            matches!(verdict(&settings), BackendReadiness::NeedsAction(t) if t.contains("Turn on"))
+        );
+    }
+
+    /// No wizard verdict points at a control "below" or "above" it.
+    #[test]
+    fn no_wizard_status_points_at_a_settings_control() {
+        let det = keepass_detection();
+        let local = LocalBackendState {
+            in_wizard: true,
+            ..nothing_configured()
+        };
+        for backend in ALL_BACKENDS {
+            let text = backend_readiness(Some(&det), backend, &local).label();
+            assert!(
+                !text.contains("below") && !text.contains("above"),
+                "{backend:?}: {text}"
+            );
         }
     }
 
@@ -1115,6 +1216,7 @@ mod keyring_choice_tests {
             kdbx_enabled: false,
             kdbx_path: None,
             portable_passphrase_entered: false,
+            in_wizard: false,
         };
         let mut detection = keyring_probe(BackendAvailability::Available);
         detection.bitwarden_installed = true;
