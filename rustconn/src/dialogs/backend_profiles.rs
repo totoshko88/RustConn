@@ -461,9 +461,6 @@ fn show_editor(
     name_row.set_text(&name);
     let server_row = adw::EntryRow::builder()
         .title(i18n("Bitwarden Server (optional)"))
-        .tooltip_text(i18n(
-            "Leave empty for bitwarden.com. For Vaultwarden, a self-hosted or an EU server enter its address, e.g. https://vault.bitwarden.eu.",
-        ))
         .build();
     server_row.set_text(secrets.bitwarden_server_url.as_deref().unwrap_or_default());
     let login_row = adw::ActionRow::builder()
@@ -536,8 +533,14 @@ fn show_editor(
         let server_row = server_row.clone();
         let login_row = login_row.clone();
         let command_row = command_row.clone();
+        let profile_group = profile_group.clone();
         move |dropdown: &adw::ComboRow| {
             let bitwarden = dropdown.selected() == backend_to_index(SecretBackendType::Bitwarden);
+            // Help sits in the group, not in a tooltip: a tooltip is not
+            // reachable by keyboard or touch.
+            profile_group.set_description(bitwarden.then(|| {
+                i18n("Leave the server empty for bitwarden.com. For Vaultwarden, a self-hosted or an EU server enter its address, e.g. https://vault.bitwarden.eu.")
+            }).as_deref());
             server_row.set_visible(bitwarden);
             login_row.set_visible(bitwarden);
             command_row.set_visible(bitwarden);
