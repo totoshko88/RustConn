@@ -188,10 +188,6 @@ pub fn show_bitwarden_unlock_dialog<F>(
                 dialog.set_response_enabled("cancel", false);
                 dialog.set_response_enabled("manual", false);
                 password_row.set_sensitive(false);
-                if dir.is_none() {
-                    crate::secret_lock::set_unlocking(true);
-                    crate::app::recheck_secret_backend_on_active_window();
-                }
 
                 let worker_dir = dir.clone();
                 let dir = dir.clone();
@@ -210,9 +206,6 @@ pub fn show_bitwarden_unlock_dialog<F>(
                     })
                     .await
                     .unwrap_or_else(|_| Err(String::new()));
-                    if dir.is_none() {
-                        crate::secret_lock::set_unlocking(false);
-                    }
                     match result {
                         Ok(session) => {
                             rustconn_core::secret::set_session_key_in(dir.as_deref(), session);
@@ -231,7 +224,6 @@ pub fn show_bitwarden_unlock_dialog<F>(
                             // The reason is `bw`'s failure class, never the
                             // password.
                             tracing::warn!(error = %reason, "Bitwarden unlock from the dialog failed");
-                            crate::app::recheck_secret_backend_on_active_window();
                             status.set_text(&failure_text(&reason));
                             status.remove_css_class("dim-label");
                             status.add_css_class("error");
