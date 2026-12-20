@@ -394,7 +394,7 @@ const fn vault_op_timeout(
         | SecretBackendType::OnePassword
         | SecretBackendType::Passbolt
         | SecretBackendType::Pass
-        | SecretBackendType::ProtonPass => std::time::Duration::from_secs(45),
+        | SecretBackendType::ProtonPass => rustconn_core::secret::CLI_VAULT_OP_TIMEOUT,
         // Answers from this machine.
         SecretBackendType::LibSecret
         | SecretBackendType::MacOsKeychain

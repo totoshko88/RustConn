@@ -19,6 +19,22 @@
 
 use crate::models::ProtocolType;
 
+/// Refuses an entry id that is not safe to hand to a vault's command line
+/// tool ([`crate::models::VaultEntryRef::id_is_safe`]): every backend that
+/// runs one checks the id this way before it reaches the command.
+///
+/// # Errors
+/// [`crate::error::SecretError::RetrieveFailed`] for such an id.
+pub(crate) fn check_entry_id(id: &str) -> crate::error::SecretResult<()> {
+    if crate::models::VaultEntryRef::id_is_safe(id) {
+        Ok(())
+    } else {
+        Err(crate::error::SecretError::RetrieveFailed(
+            "the chosen vault entry has an invalid id; choose it again".into(),
+        ))
+    }
+}
+
 /// A login entry of the vault, as the connection dialog lists it to choose
 /// from. No password: listing never needs one.
 #[derive(Debug, Clone, PartialEq, Eq)]
