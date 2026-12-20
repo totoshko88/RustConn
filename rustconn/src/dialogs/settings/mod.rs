@@ -1731,6 +1731,10 @@ impl SettingsDialog {
             let secrets_widgets_for_collect = SecretsPageWidgets {
                 keyring_target: std::rc::Rc::default(), // dummy, not used in collect
                 page: adw::PreferencesPage::new(), // dummy, not used in collect
+                backend_group: adw::PreferencesGroup::new(), // dummy
+                version_row: adw::ActionRow::new(),          // dummy
+                availability_row: adw::ActionRow::new(),     // dummy
+                bitwarden_status_row: adw::ActionRow::new(), // dummy
                 secret_backend_dropdown: secret_backend_dropdown_clone.clone(),
                 enable_fallback: enable_fallback_clone.clone(),
                 transfer_button: Button::new(), // dummy, not used in collect

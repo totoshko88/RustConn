@@ -399,9 +399,44 @@ fn forget_bitwarden_account(data_root: std::path::PathBuf, id: Uuid) {
     });
 }
 
-/// Opens the editor for one backend: its name above the Secrets page's
+/// Puts `group` first on `page`, where libadwaita can; older releases append
+/// it.
+fn put_first(page: &adw::PreferencesPage, group: &adw::PreferencesGroup) {
+    #[cfg(feature = "adw-1-8")]
+    page.insert(group, 0);
+    #[cfg(not(feature = "adw-1-8"))]
+    page.add(group);
+}
+
+/// A navigation page with a header bar and `content`.
+fn wizard_page(
+    title: &str,
+    header: &adw::HeaderBar,
+    content: &impl IsA<gtk4::Widget>,
+) -> adw::NavigationPage {
+    let toolbar = adw::ToolbarView::new();
+    toolbar.add_top_bar(header);
+    toolbar.set_content(Some(content));
+    adw::NavigationPage::builder()
+        .title(title)
+        .child(&toolbar)
+        .build()
+}
+
+/// The name a new backend of `choice` starts with.
+fn suggested_name(choice: u32) -> String {
+    backend_choices()
+        .get(choice as usize)
+        .map_or_else(|| i18n("New Backend"), |c| c.label.clone())
+}
+
+/// Opens the editor for one backend.
+///
+/// An existing backend opens as one page: its name above the Secrets page's
 /// backend selector and the group of the chosen type, the same widgets and
-/// code as the default backend's.
+/// code as the default backend's. A new backend is made step by step, in the
+/// order the questions come up: its type and name, that type's settings, then
+/// the sign-in command and the status check, with "Create" on the last page.
 fn show_editor(
     parent: &gtk4::Widget,
     state: &SharedAppState,
@@ -410,6 +445,7 @@ fn show_editor(
     on_done: Option<Rc<dyn Fn(Option<Uuid>)>>,
 ) {
     let current = state.borrow().settings().clone();
+    let wizard = matches!(target, EditTarget::New(_));
     let (name, secrets) = match &target {
         EditTarget::Profile(id) => {
             let Some(profile) = current
@@ -433,26 +469,20 @@ fn show_editor(
     }));
 
     let dialog = adw::Dialog::builder()
-        .title(if matches!(target, EditTarget::New(_)) {
+        .title(if wizard {
             i18n("New Backend")
         } else {
             i18n("Edit Backend")
         })
-        .content_width(600)
-        .content_height(600)
+        .content_width(if wizard { 520 } else { 600 })
+        .content_height(if wizard { 560 } else { 600 })
         .build();
 
-    let header = adw::HeaderBar::builder()
-        .show_start_title_buttons(false)
-        .show_end_title_buttons(false)
-        .build();
     let cancel = gtk4::Button::with_label(&i18n("Cancel"));
     let save = gtk4::Button::builder()
-        .label(i18n("Save"))
+        .label(if wizard { i18n("Create") } else { i18n("Save") })
         .css_classes(["suggested-action"])
         .build();
-    header.pack_start(&cancel);
-    header.pack_end(&save);
 
     let name_row = adw::EntryRow::builder().title(i18n("Name")).build();
     name_row.set_text(&name);
@@ -460,49 +490,35 @@ fn show_editor(
         .title(i18n("Bitwarden Server (optional)"))
         .build();
     server_row.set_text(secrets.bitwarden_server_url.as_deref().unwrap_or_default());
+    // The command is the row's subtitle: it wraps at the dialog's width and
+    // can be selected, and a long path is never cut off. Not markup, since the
+    // command holds `&`.
     let login_row = adw::ActionRow::builder()
         .title(i18n("Sign In Command"))
-        .subtitle(i18n("Run once in a terminal to sign this account in"))
-        .build();
-    let command_label = gtk4::Label::builder()
-        .xalign(0.0)
-        .wrap(true)
-        .wrap_mode(gtk4::pango::WrapMode::WordChar)
-        .selectable(true)
-        .css_classes(["monospace", "dim-label", "caption"])
-        .margin_bottom(10)
-        .margin_start(12)
-        .margin_end(12)
+        .use_markup(false)
+        .subtitle_selectable(true)
         .build();
     let copy = icon_button("edit-copy-symbolic", &i18n("Copy"));
     login_row.add_suffix(&copy);
     let data_dir = secrets.bitwarden_data_dir.clone();
     let refresh_command = {
-        let command_label = command_label.clone();
+        let login_row = login_row.clone();
         let data_dir = data_dir.clone();
         move |server: &str| {
             if let Some(dir) = data_dir.as_ref() {
-                command_label.set_text(&sign_in_command(dir, server));
+                login_row.set_subtitle(&sign_in_command(dir, server));
             }
         }
     };
     refresh_command(&server_row.text());
     {
-        let command_label = command_label.clone();
+        let login_row = login_row.clone();
         copy.connect_clicked(move |button| {
-            button.clipboard().set_text(&command_label.text());
+            button
+                .clipboard()
+                .set_text(&login_row.subtitle().unwrap_or_default());
         });
     }
-    let command_row = gtk4::ListBoxRow::builder()
-        .activatable(false)
-        .child(&command_label)
-        .build();
-
-    let profile_group = adw::PreferencesGroup::new();
-    profile_group.add(&name_row);
-    profile_group.add(&server_row);
-    profile_group.add(&login_row);
-    profile_group.add(&command_row);
 
     let widgets = create_secrets_page();
     load_secret_settings(&widgets, &secrets);
@@ -525,49 +541,193 @@ fn show_editor(
     // backend, so its dialog is its name, its type and that type's group.
     widgets.enable_fallback.set_visible(false);
 
+    // The group that holds the server row: with the name when editing, on its
+    // own page when creating.
+    let profile_group = adw::PreferencesGroup::new();
+    let server_group = if wizard {
+        adw::PreferencesGroup::new()
+    } else {
+        profile_group.clone()
+    };
+
     // The Bitwarden rows only for a Bitwarden profile.
     let sync_bitwarden_rows = {
         let server_row = server_row.clone();
         let login_row = login_row.clone();
-        let command_row = command_row.clone();
-        let profile_group = profile_group.clone();
+        let server_group = server_group.clone();
+        let status_row = widgets.bitwarden_status_row.clone();
         move |dropdown: &adw::ComboRow| {
             let bitwarden = dropdown.selected() == backend_to_index(SecretBackendType::Bitwarden);
             // Help sits in the group, not in a tooltip: a tooltip is not
             // reachable by keyboard or touch.
-            profile_group.set_description(bitwarden.then(|| {
+            server_group.set_description(bitwarden.then(|| {
                 i18n("Leave the server empty for bitwarden.com. For Vaultwarden, a self-hosted or an EU server enter its address, e.g. https://vault.bitwarden.eu.")
             }).as_deref());
             server_row.set_visible(bitwarden);
             login_row.set_visible(bitwarden);
-            command_row.set_visible(bitwarden);
+            status_row.set_visible(bitwarden);
         }
     };
+
+    let toolbar = adw::ToolbarView::new();
+    if wizard {
+        // Page 1: type and name.
+        let backends = backend_choices();
+        let labels: Vec<&str> = backends.iter().map(|c| c.label.as_str()).collect();
+        let type_row = adw::ComboRow::builder()
+            .title(i18n("Backend"))
+            .model(&gtk4::StringList::new(&labels))
+            .build();
+        let describe = {
+            let descriptions: Vec<String> =
+                backends.iter().map(|c| c.description.clone()).collect();
+            move |row: &adw::ComboRow| {
+                row.set_subtitle(
+                    descriptions
+                        .get(row.selected() as usize)
+                        .map_or("", String::as_str),
+                );
+            }
+        };
+        let name_group = adw::PreferencesGroup::builder()
+            .description(i18n(
+                "Choose where this backend keeps passwords. The next steps ask for its settings.",
+            ))
+            .build();
+        name_group.add(&type_row);
+        name_group.add(&name_row);
+        let first_choice = widgets.secret_backend_dropdown.selected();
+        type_row.set_selected(first_choice);
+        describe(&type_row);
+        name_row.set_text(&suggested_name(first_choice));
+        // The name follows the type until the user writes their own.
+        let auto_name = Rc::new(RefCell::new(suggested_name(first_choice)));
+        {
+            let dropdown = widgets.secret_backend_dropdown.clone();
+            let name_row = name_row.clone();
+            type_row.connect_selected_notify(move |row| {
+                describe(row);
+                dropdown.set_selected(row.selected());
+                let mut auto = auto_name.borrow_mut();
+                if name_row.text().trim().is_empty() || name_row.text() == *auto {
+                    *auto = suggested_name(row.selected());
+                    name_row.set_text(&auto);
+                }
+            });
+        }
+        let page1_content = adw::PreferencesPage::new();
+        page1_content.add(&name_group);
+
+        let next1 = gtk4::Button::builder()
+            .label(i18n("Next"))
+            .css_classes(["suggested-action"])
+            .build();
+        {
+            let next1 = next1.clone();
+            name_row.connect_changed(move |row| next1.set_sensitive(!row.text().trim().is_empty()));
+        }
+        let header1 = adw::HeaderBar::builder()
+            .show_start_title_buttons(false)
+            .show_end_title_buttons(false)
+            .build();
+        header1.pack_start(&cancel);
+        header1.pack_end(&next1);
+        let page1 = wizard_page(&i18n("New Backend"), &header1, &page1_content);
+
+        // Page 2: the settings of the chosen type. The selector moved to
+        // page 1, and the status rows go to page 3.
+        let server_page_group = server_group.clone();
+        server_page_group.add(&server_row);
+        put_first(&widgets.page, &server_page_group);
+        widgets.backend_group.remove(&widgets.version_row);
+        widgets.backend_group.remove(&widgets.availability_row);
+        let bitwarden_group = widgets.bitwarden_group.clone();
+        bitwarden_group.remove(&widgets.bitwarden_status_row);
+        widgets.backend_group.set_visible(false);
+        let next2 = gtk4::Button::builder()
+            .label(i18n("Next"))
+            .css_classes(["suggested-action"])
+            .build();
+        let header2 = adw::HeaderBar::builder()
+            .show_end_title_buttons(false)
+            .build();
+        header2.pack_end(&next2);
+        let page2 = wizard_page(&i18n("Settings"), &header2, &widgets.page);
+
+        // Page 3: sign in, check, create.
+        let check_group = adw::PreferencesGroup::builder()
+            .title(i18n("Status"))
+            .description(i18n("Check that the backend is ready, then create it."))
+            .build();
+        check_group.add(&widgets.version_row);
+        check_group.add(&widgets.availability_row);
+        check_group.add(&widgets.bitwarden_status_row);
+        let sign_in_group = adw::PreferencesGroup::builder()
+            .description(i18n("Run once in a terminal to sign this account in"))
+            .build();
+        sign_in_group.add(&login_row);
+        let page3_content = adw::PreferencesPage::new();
+        page3_content.add(&sign_in_group);
+        page3_content.add(&check_group);
+        {
+            let sign_in_group = sign_in_group.clone();
+            let login_row = login_row.clone();
+            login_row
+                .connect_visible_notify(move |row| sign_in_group.set_visible(row.is_visible()));
+        }
+        let header3 = adw::HeaderBar::builder()
+            .show_end_title_buttons(false)
+            .build();
+        header3.pack_end(&save);
+        let page3 = wizard_page(&i18n("Sign In and Check"), &header3, &page3_content);
+
+        let nav = adw::NavigationView::new();
+        nav.add(&page1);
+        {
+            let nav = nav.clone();
+            let page2 = page2.clone();
+            next1.connect_clicked(move |_| nav.push(&page2));
+        }
+        {
+            let nav = nav.clone();
+            let page3 = page3.clone();
+            next2.connect_clicked(move |_| nav.push(&page3));
+        }
+        dialog.set_child(Some(&nav));
+    } else {
+        let header = adw::HeaderBar::builder()
+            .show_start_title_buttons(false)
+            .show_end_title_buttons(false)
+            .build();
+        header.pack_start(&cancel);
+        header.pack_end(&save);
+        profile_group.add(&name_row);
+        profile_group.add(&server_row);
+        profile_group.add(&login_row);
+        toolbar.add_top_bar(&header);
+        // The name scrolls with the rest of the page where libadwaita can put a
+        // group first; older releases keep it pinned above the page.
+        #[cfg(feature = "adw-1-8")]
+        widgets.page.insert(&profile_group, 0);
+        #[cfg(not(feature = "adw-1-8"))]
+        {
+            let clamp = adw::Clamp::builder()
+                .maximum_size(600)
+                .margin_top(12)
+                .margin_bottom(6)
+                .margin_start(12)
+                .margin_end(12)
+                .child(&profile_group)
+                .build();
+            toolbar.add_top_bar(&clamp);
+        }
+        toolbar.set_content(Some(&widgets.page));
+        dialog.set_child(Some(&toolbar));
+    }
     sync_bitwarden_rows(&widgets.secret_backend_dropdown);
     widgets
         .secret_backend_dropdown
         .connect_selected_notify(sync_bitwarden_rows);
-
-    let toolbar = adw::ToolbarView::new();
-    toolbar.add_top_bar(&header);
-    // The name scrolls with the rest of the page where libadwaita can put a
-    // group first; older releases keep it pinned above the page.
-    #[cfg(feature = "adw-1-8")]
-    widgets.page.insert(&profile_group, 0);
-    #[cfg(not(feature = "adw-1-8"))]
-    {
-        let clamp = adw::Clamp::builder()
-            .maximum_size(600)
-            .margin_top(12)
-            .margin_bottom(6)
-            .margin_start(12)
-            .margin_end(12)
-            .child(&profile_group)
-            .build();
-        toolbar.add_top_bar(&clamp);
-    }
-    toolbar.set_content(Some(&widgets.page));
-    dialog.set_child(Some(&toolbar));
 
     {
         let dialog = dialog.clone();
@@ -1252,7 +1412,9 @@ impl Default for BackendPicker {
 
 #[cfg(test)]
 mod tests {
-    use super::{ellipsize_middle, in_use_database, sign_in_command, storage_detail};
+    use super::{
+        ellipsize_middle, in_use_database, sign_in_command, storage_detail, suggested_name,
+    };
     use rustconn_core::config::{SecretBackendProfile, SecretBackendType, SecretSettings};
     use rustconn_core::models::ConnectionGroup;
     use std::path::{Path, PathBuf};
@@ -1263,6 +1425,14 @@ mod tests {
             kdbx_path: Some(path.into()),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn a_new_backend_is_named_after_its_type() {
+        let bitwarden =
+            crate::dialogs::settings::secrets_tab::backend_to_index(SecretBackendType::Bitwarden);
+        assert_eq!(suggested_name(bitwarden), "Bitwarden");
+        assert!(!suggested_name(999).is_empty());
     }
 
     #[test]

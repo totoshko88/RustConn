@@ -222,6 +222,15 @@ pub struct SecretsPageWidgets {
     /// run, so one page can edit the default backend or a profile.
     pub keyring_target: Rc<RefCell<KeyringTarget>>,
     pub page: adw::PreferencesPage,
+    /// The "Secret Backend" group: the selector, then the version and status
+    /// rows. The backend wizard moves the last two to its last step.
+    pub backend_group: adw::PreferencesGroup,
+    /// The selected backend's version.
+    pub version_row: adw::ActionRow,
+    /// Whether the selected backend is ready to store passwords.
+    pub availability_row: adw::ActionRow,
+    /// The Bitwarden vault's status, with the Unlock button.
+    pub bitwarden_status_row: adw::ActionRow,
     /// Backend selector. Its rows, order and index→backend mapping come from
     /// [`backend_choices`]; the row's subtitle tracks the current choice.
     pub secret_backend_dropdown: adw::ComboRow,
@@ -546,7 +555,7 @@ pub struct BackendChoice {
     /// nothing in "Encrypted file" next to "Portable encrypted file" says that
     /// the difference is where the encryption key comes from, which is the only
     /// thing that matters when picking between them.
-    description: String,
+    pub description: String,
     /// Configuration value this row selects.
     pub backend: SecretBackendType,
 }
@@ -3427,6 +3436,10 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
     SecretsPageWidgets {
         keyring_target,
         page,
+        backend_group,
+        version_row,
+        availability_row,
+        bitwarden_status_row: bw_status_row,
         secret_backend_dropdown,
         enable_fallback,
         transfer_button,
