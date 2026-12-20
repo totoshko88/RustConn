@@ -92,6 +92,24 @@ fn zt_wizard_index(provider: rustconn_core::models::ZeroTrustProvider) -> Option
         .and_then(|index| u32::try_from(index).ok())
 }
 
+/// The Font Awesome brands icon of a Zero Trust provider, for the Icon row of
+/// the Finish step. `None` for a provider Font Awesome has no mark for (and for
+/// the generic Custom Command), which leaves the row as it is.
+fn zt_provider_icon(provider: rustconn_core::models::ZeroTrustProvider) -> Option<&'static str> {
+    use rustconn_core::models::ZeroTrustProvider::{
+        AwsSsm, AzureBastion, AzureSsh, CloudflareAccess, GcpIap,
+    };
+    match provider {
+        AwsSsm => Some("fa-brands-aws-symbolic"),
+        GcpIap => Some("fa-brands-google-symbolic"),
+        // Font Awesome has no Azure mark; the Microsoft one stands for it, as
+        // on the New Connection card.
+        AzureBastion | AzureSsh => Some("fa-brands-microsoft-symbolic"),
+        CloudflareAccess => Some("fa-brands-cloudflare-symbolic"),
+        _ => None,
+    }
+}
+
 /// Partial connection data collected across wizard steps.
 /// Used to transfer state between pages and to the full dialog.
 #[derive(Debug, Clone, Default)]
@@ -612,6 +630,17 @@ impl ConnectionWizard {
                 let host = w.connection_page.host();
                 let port = w.connection_page.port();
                 w.auth_page.configure_for_protocol(protocol, &host, port);
+                // The provider is read here, not when a card is picked: the
+                // form lets the user change it afterwards.
+                let provider_icon = (protocol == ProtocolType::ZeroTrust)
+                    .then(|| {
+                        ZT_WIZARD_PROVIDERS
+                            .get(w.connection_page.zt_provider_index() as usize)
+                            .copied()
+                            .and_then(zt_provider_icon)
+                    })
+                    .flatten();
+                w.auth_page.suggest_icon(provider_icon);
                 if let Some(ref partial) = *w.duplicate_of.borrow() {
                     w.auth_page.restore_partial(partial);
                 }
@@ -1004,6 +1033,29 @@ mod tests {
         assert_eq!(zt_wizard_index(P::AzureSsh), Some(4));
         // OCI Bastion is not in the wizard's list.
         assert_eq!(zt_wizard_index(P::OciBastion), None);
+    }
+
+    #[test]
+    fn provider_icons_are_bundled_brands_and_only_for_providers_with_a_mark() {
+        use rustconn_core::models::ZeroTrustProvider as P;
+        for p in ZT_WIZARD_PROVIDERS {
+            let Some(icon) = zt_provider_icon(p) else {
+                continue;
+            };
+            assert!(
+                crate::fontawesome::icons()
+                    .iter()
+                    .any(|i| i.icon_name() == icon),
+                "{icon} is not bundled"
+            );
+        }
+        assert_eq!(zt_provider_icon(P::AwsSsm), Some("fa-brands-aws-symbolic"));
+        assert_eq!(
+            zt_provider_icon(P::AzureSsh),
+            zt_provider_icon(P::AzureBastion)
+        );
+        assert_eq!(zt_provider_icon(P::Generic), None);
+        assert_eq!(zt_provider_icon(P::Teleport), None);
     }
 
     #[test]

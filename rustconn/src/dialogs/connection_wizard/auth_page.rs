@@ -31,6 +31,9 @@ pub struct AuthPage {
     appearance_group: adw::PreferencesGroup,
     theme_row: adw::ComboRow,
     icon_row: adw::EntryRow,
+    /// The icon this page filled in itself (see [`Self::suggest_icon`]), so a
+    /// later suggestion replaces it but never an icon the user typed or picked.
+    suggested_icon: RefCell<Option<String>>,
     // Summary (for no-auth protocols)
     summary_group: adw::PreferencesGroup,
     summary_protocol_row: adw::ActionRow,
@@ -278,6 +281,7 @@ impl AuthPage {
             appearance_group,
             theme_row,
             icon_row,
+            suggested_icon: RefCell::new(None),
             summary_group,
             summary_protocol_row,
             summary_host_row,
@@ -484,6 +488,23 @@ impl AuthPage {
     /// "Duplicate via Wizard…" shows the icon it is about to carry over.
     pub fn set_icon(&self, icon: Option<&str>) {
         self.icon_row.set_text(icon.unwrap_or_default());
+    }
+
+    /// Fills the Icon row with `icon` (the provider's mark for a Zero Trust
+    /// connection) while the row is empty or still holds the previous
+    /// suggestion. `None` withdraws the previous suggestion and leaves
+    /// anything else alone, so an icon the user typed or picked is never
+    /// overwritten.
+    pub fn suggest_icon(&self, icon: Option<&str>) {
+        let current = self.icon_row.text().to_string();
+        let mut suggested = self.suggested_icon.borrow_mut();
+        let ours = current.trim().is_empty() || suggested.as_deref() == Some(current.trim());
+        if !ours {
+            *suggested = None;
+            return;
+        }
+        self.icon_row.set_text(icon.unwrap_or_default());
+        *suggested = icon.map(str::to_string);
     }
 
     /// Get custom icon (emoji or icon name) if entered
