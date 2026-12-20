@@ -67,7 +67,6 @@ impl ConnectionDialog {
         let username_load_button = basic.username_load_button.clone();
         let domain_load_button = basic.domain_load_button.clone();
         let script_command_entry = basic.script_command_entry.clone();
-        let kdbx_override_entry = basic.kdbx_override_entry.clone();
         let secret_backend_picker = basic.secret_backend_picker.clone();
         let vault_entry_row = basic.vault_entry_row.clone();
         secret_backend_picker.fill(&state.borrow().settings().secrets);
@@ -853,7 +852,6 @@ impl ConnectionDialog {
             &theme_cursor_button,
             &connections_data,
             &script_command_entry,
-            &kdbx_override_entry,
             &secret_backend_picker,
             &vault_entry_row,
             &monitoring_combo,
@@ -902,7 +900,6 @@ impl ConnectionDialog {
             variable_dropdown,
             variable_row,
             script_command_entry,
-            kdbx_override_entry,
             secret_backend_picker,
             vault_entry_row,
             vault_import: Rc::default(),

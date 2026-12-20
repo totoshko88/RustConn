@@ -321,8 +321,6 @@ pub(super) struct ConnectionDialogData<'a> {
     pub connections_data: &'a Rc<RefCell<Vec<(Option<Uuid>, String)>>>,
     // Script credential fields
     pub script_command_entry: &'a Entry,
-    // Per-connection KeePass database override (issue #411)
-    pub kdbx_override_entry: &'a adw::EntryRow,
     // Credential backend profile for the Vault password
     pub secret_backend_picker: &'a crate::dialogs::backend_profiles::BackendPicker,
     // A vault entry chosen instead of RustConn's own
@@ -704,14 +702,13 @@ impl ConnectionDialogData<'_> {
             _ => PasswordSource::Prompt, // 0 and any other value default to Prompt
         };
 
-        // Per-connection KeePass database override (issue #411). Only kept for
-        // the Vault source, where the row is visible: a stale path left in the
-        // hidden entry after switching to Prompt/Variable must not be saved.
-        // Empty means inherit from the group chain, then the global database.
+        // Per-connection KeePass database override (issue #411), chosen with
+        // the backend choice. Only kept for the Vault source, where the choice
+        // is shown: a path left over after switching to Prompt/Variable must
+        // not be saved. None means inherit from the group chain, then the
+        // global database.
         conn.kdbx_path_override = if self.password_source_dropdown.selected() == 1 {
-            let text = self.kdbx_override_entry.text();
-            let trimmed = text.trim();
-            (!trimmed.is_empty()).then(|| std::path::PathBuf::from(trimmed))
+            self.secret_backend_picker.database()
         } else {
             None
         };

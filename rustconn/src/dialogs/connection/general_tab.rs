@@ -77,7 +77,6 @@ pub(super) struct BasicTabWidgets {
     pub script_row: GtkBox,
     /// Per-connection KeePass database override (issue #411). Empty means
     /// "inherit from the group chain, then the global database".
-    pub kdbx_override_entry: adw::EntryRow,
     /// Which credential backend the Vault password lives in.
     pub secret_backend_picker: crate::dialogs::backend_profiles::BackendPicker,
     /// An entry of the vault to read the password from instead of
@@ -333,7 +332,7 @@ pub(super) fn create_basic_tab() -> BasicTabWidgets {
 
     // Password value row (visible for Vault source)
     let password_value_row = adw::PasswordEntryRow::builder()
-        .title(i18n("Value"))
+        .title(i18n("Password"))
         .build();
     // adw::PasswordEntryRow masks its text and provides its own built-in
     // show/hide (reveal) button, so no separate visibility toggle is needed.
@@ -426,20 +425,6 @@ pub(super) fn create_basic_tab() -> BasicTabWidgets {
         .bind_property("visible", &script_action_row, "visible")
         .sync_create()
         .build();
-
-    // KeePass database override row (issue #411). Hidden until
-    // `connect_password_load_button_with_groups` knows the backend: with
-    // KeePass it follows the password row (Vault source only), with any other
-    // backend it stays hidden.
-    let kdbx_override_entry = adw::EntryRow::builder()
-        .title(i18n("KeePass Database"))
-        .tooltip_text(i18n(
-            "Leave empty to use the database of the enclosing group, or the global one.",
-        ))
-        .visible(false)
-        .build();
-    crate::dialogs::widgets::add_kdbx_browse_suffix(&kdbx_override_entry);
-    auth_group.add(&kdbx_override_entry);
 
     vbox.append(&auth_group);
 
@@ -554,7 +539,6 @@ pub(super) fn create_basic_tab() -> BasicTabWidgets {
         script_command_entry,
         script_test_button,
         script_row,
-        kdbx_override_entry,
         secret_backend_picker,
         vault_entry_row,
     }

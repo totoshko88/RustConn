@@ -1156,10 +1156,7 @@ mod bw_vault_status_tests {
             BwVaultStatus::ProbeFailed
         );
         std::fs::remove_dir_all(&dir).unwrap();
-        assert_eq!(
-            BwVaultStatus::Unauthenticated.to_status_pair().1,
-            "warning"
-        );
+        assert_eq!(BwVaultStatus::Unauthenticated.to_status_pair().1, "warning");
     }
 
     /// A held session answers `Unlocked` without running `bw`: the command path

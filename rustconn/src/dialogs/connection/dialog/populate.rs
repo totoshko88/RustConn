@@ -180,17 +180,13 @@ impl ConnectionDialog {
             self.script_command_entry.set_text(cmd);
         }
 
-        // Per-connection KeePass database override (issue #411)
-        self.kdbx_override_entry.set_text(
-            &conn
-                .kdbx_path_override
-                .as_ref()
-                .map_or_else(String::new, |p| p.to_string_lossy().into_owned()),
+        // Credential backend profile, and the KeePass database override
+        // (issue #411) that is chosen with it
+        self.secret_backend_picker.set(
+            conn.secret_backend,
+            conn.secret_backend_off,
+            conn.kdbx_path_override.clone(),
         );
-
-        // Credential backend profile
-        self.secret_backend_picker
-            .set(conn.secret_backend, conn.secret_backend_off);
         // After the profile: choosing one clears the entry, which belongs to
         // the account the profile was before.
         self.vault_entry_row

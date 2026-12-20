@@ -220,11 +220,8 @@ fn fill_list_group(
         let refresh = refresh_fn;
         add_button.connect_clicked(move |_| {
             let data_root = state.borrow().config_dir();
-            let profile = SecretBackendProfile::new(
-                i18n("New Backend"),
-                SecretBackendType::Bitwarden,
-                &data_root,
-            );
+            let default_type = state.borrow().settings().secrets.preferred_backend;
+            let profile = SecretBackendProfile::new(i18n("New Backend"), default_type, &data_root);
             show_editor(
                 &parent,
                 &state,
@@ -739,23 +736,100 @@ fn apply(parent: &impl IsA<gtk4::Widget>, state: &SharedAppState, settings: AppS
     true
 }
 
+/// One row of the backend choice.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Choice {
+    /// No backend of its own: what the group chain or Settings gives.
+    Default,
+    /// A backend profile.
+    Profile(Uuid),
+    /// A profile the connection names that this computer does not have.
+    Missing(Uuid),
+    /// "New Backend…".
+    New,
+}
+
+/// The longest database path the subtitle shows before it is shortened in
+/// the middle.
+const PATH_SHOWN: usize = 44;
+
+/// `text` cut to at most `max` characters with an ellipsis in the middle,
+/// keeping more of the end: the file name is what tells databases apart.
+fn ellipsize_middle(text: &str, max: usize) -> String {
+    let count = text.chars().count();
+    if count <= max || max < 3 {
+        return text.to_string();
+    }
+    let keep = max - 1;
+    let head = keep / 3;
+    let tail = keep - head;
+    let start: String = text.chars().take(head).collect();
+    let end: String = text.chars().skip(count - tail).collect();
+    format!("{start}…{end}")
+}
+
+/// Whether the settings keep their passwords in a KeePass database.
+fn is_keepass(settings: &SecretSettings) -> bool {
+    matches!(
+        settings.preferred_backend,
+        SecretBackendType::KeePassXc | SecretBackendType::KdbxFile
+    )
+}
+
+/// The KeePass database the backend in use reads, when it is a KeePass one.
+///
+/// `selected` is the profile in use (from the choice or from a group), `None`
+/// for the default backend. A profile has its own database. The default
+/// backend reads the connection's own choice, else the nearest group's, else
+/// the one in Settings.
+fn in_use_database(
+    secrets: &SecretSettings,
+    groups: &[rustconn_core::models::ConnectionGroup],
+    parent_group: Option<Uuid>,
+    profile: Option<Uuid>,
+    own: Option<&std::path::Path>,
+) -> Option<std::path::PathBuf> {
+    if let Some(profile) =
+        profile.and_then(|id| secrets.backend_profiles.iter().find(|p| p.id == id))
+    {
+        return is_keepass(&profile.settings)
+            .then(|| profile.settings.kdbx_path.clone())
+            .flatten();
+    }
+    if !is_keepass(secrets) {
+        return None;
+    }
+    own.map(std::path::Path::to_path_buf)
+        .or_else(|| rustconn_core::secret::resolve_group_kdbx_path_override(parent_group, groups))
+        .or_else(|| secrets.kdbx_path.clone())
+}
+
 /// The backend choice of the connection and group dialogs.
 ///
 /// A switch, "Use a Different Backend": off, the connection (or group) takes
 /// the backend of its group chain, else the default one, which is what every
 /// connection does for someone with one backend. On, a "Backend" row lists
-/// the profiles and, last, "New Backend…", which creates one in place. The
-/// switch's subtitle says which backend is in use and where it comes from.
-/// Turning the switch off hides the choice but keeps it, so turning it on
-/// again brings it back; it is saved as `secret_backend_off`.
+/// the default backend (preselected), the profiles and, last, "New
+/// Backend…", which creates one in place. With the default KeePass backend
+/// chosen the row also offers another database file for this connection or
+/// group. The switch's subtitle says which backend is in use, where it comes
+/// from and, for KeePass, the database. Turning the switch off hides the
+/// choice but keeps it, so turning it on again brings it back; it is saved as
+/// `secret_backend_off`.
 #[derive(Clone)]
 pub struct BackendPicker {
     pub switch_row: adw::SwitchRow,
     pub row: adw::ComboRow,
-    /// One entry per row of `row`: a profile id, or `None` for "New Backend…".
-    ids: Rc<RefCell<Vec<Option<Uuid>>>>,
+    /// Picks another KeePass database for the default backend.
+    change_database: gtk4::Button,
+    /// Goes back to the database the group or Settings names.
+    reset_database: gtk4::Button,
+    /// One entry per row of `row`.
+    ids: Rc<RefCell<Vec<Choice>>>,
     /// The stored choice, kept while the switch is off.
     wanted: Rc<std::cell::Cell<Option<Uuid>>>,
+    /// The KeePass database chosen for this connection or group.
+    database: Rc<RefCell<Option<std::path::PathBuf>>>,
     /// The row selected before "New Backend…", restored if the new one is
     /// not saved.
     previous: Rc<std::cell::Cell<u32>>,
@@ -768,8 +842,6 @@ pub struct BackendPicker {
     parent_group: Rc<std::cell::Cell<Option<Uuid>>>,
     /// Whether the dialog shows the choice at all (the Vault source).
     shown: Rc<std::cell::Cell<bool>>,
-    /// Opens the editor for a new backend; set by `connect_new_backend`.
-    open_new: Rc<RefCell<Option<Rc<dyn Fn()>>>>,
     /// Called whenever the backend in use may have changed.
     on_change: Rc<RefCell<Vec<Rc<dyn Fn()>>>>,
 }
@@ -784,32 +856,30 @@ impl BackendPicker {
             .title(i18n("Backend"))
             .visible(false)
             .build();
+        let change_database =
+            icon_button("document-open-symbolic", &i18n("Choose Another Database…"));
+        let reset_database = icon_button("edit-clear-symbolic", &i18n("Use the Default Database"));
+        row.add_suffix(&change_database);
+        row.add_suffix(&reset_database);
         let picker = Self {
             switch_row,
             row,
+            change_database,
+            reset_database,
             ids: Rc::default(),
             wanted: Rc::default(),
+            database: Rc::default(),
             previous: Rc::default(),
             filling: Rc::default(),
             secrets: Rc::default(),
             groups: Rc::default(),
             parent_group: Rc::default(),
             shown: Rc::new(std::cell::Cell::new(true)),
-            open_new: Rc::default(),
             on_change: Rc::default(),
         };
         {
             let picker = picker.clone();
-            picker.switch_row.clone().connect_active_notify(move |row| {
-                // With no backend to choose yet, turning the switch on
-                // makes one.
-                let none_yet = picker.secrets.borrow().backend_profiles.is_empty();
-                if row.is_active() && none_yet && picker.wanted.get().is_none() {
-                    let open = picker.open_new.borrow().clone();
-                    if let Some(open) = open {
-                        open();
-                    }
-                }
+            picker.switch_row.clone().connect_active_notify(move |_| {
                 picker.sync();
             });
         }
@@ -820,19 +890,49 @@ impl BackendPicker {
                     return;
                 }
                 let index = row.selected();
-                let id = picker.ids.borrow().get(index as usize).copied();
-                // "New Backend…" (`None`) is handled by `connect_new_backend`.
-                if let Some(Some(id)) = id {
-                    picker.wanted.set(Some(id));
-                    picker.previous.set(index);
+                let choice = picker.ids.borrow().get(index as usize).copied();
+                match choice {
+                    Some(Choice::Default) => {
+                        picker.wanted.set(None);
+                        picker.previous.set(index);
+                    }
+                    Some(Choice::Profile(id) | Choice::Missing(id)) => {
+                        picker.wanted.set(Some(id));
+                        picker.previous.set(index);
+                        // Another backend has a database of its own.
+                        *picker.database.borrow_mut() = None;
+                    }
+                    // "New Backend…" is handled by `connect_new_backend`.
+                    Some(Choice::New) | None => {}
                 }
+                picker.sync();
+            });
+        }
+        {
+            let picker = picker.clone();
+            picker
+                .change_database
+                .clone()
+                .connect_clicked(move |button| {
+                    let picker = picker.clone();
+                    crate::dialogs::widgets::choose_kdbx_file(button, move |path| {
+                        *picker.database.borrow_mut() = Some(path);
+                        picker.sync();
+                    });
+                });
+        }
+        {
+            let picker = picker.clone();
+            picker.reset_database.clone().connect_clicked(move |_| {
+                *picker.database.borrow_mut() = None;
                 picker.sync();
             });
         }
         picker
     }
 
-    /// Lists the profiles of `secrets`, then "New Backend…".
+    /// Lists the default backend, the profiles of `secrets`, then "New
+    /// Backend…".
     pub fn fill(&self, secrets: &SecretSettings) {
         *self.secrets.borrow_mut() = secrets.clone();
         self.refill();
@@ -847,30 +947,37 @@ impl BackendPicker {
 
     fn refill(&self) {
         let secrets = self.secrets.borrow().clone();
-        let mut labels = Vec::new();
-        let mut ids = Vec::new();
+        let mut labels = vec![format!(
+            "{} ({})",
+            default_backend_label(&secrets),
+            type_label(&secrets)
+        )];
+        let mut ids = vec![Choice::Default];
         let wanted = self.wanted.get();
         if let Some(id) = wanted.filter(|id| !secrets.has_profile(Some(*id))) {
             labels.push(i18n("Not Set Up on This Computer"));
-            ids.push(Some(id));
+            ids.push(Choice::Missing(id));
         }
         for profile in &secrets.backend_profiles {
             labels.push(format!(
-                "{} — {}",
+                "{}: {}",
                 profile.name,
                 type_label(&profile.settings)
             ));
-            ids.push(Some(profile.id));
+            ids.push(Choice::Profile(profile.id));
         }
         labels.push(i18n("New Backend…"));
-        ids.push(None);
+        ids.push(Choice::New);
         let refs: Vec<&str> = labels.iter().map(String::as_str).collect();
         self.filling.set(true);
         self.row.set_model(Some(&gtk4::StringList::new(&refs)));
-        *self.ids.borrow_mut() = ids;
         let index = wanted
-            .and_then(|id| self.ids.borrow().iter().position(|c| *c == Some(id)))
+            .and_then(|id| {
+                ids.iter()
+                    .position(|c| matches!(c, Choice::Profile(p) | Choice::Missing(p) if *p == id))
+            })
             .unwrap_or(0);
+        *self.ids.borrow_mut() = ids;
         let index = u32::try_from(index).unwrap_or(0);
         self.row.set_selected(index);
         self.previous.set(index);
@@ -878,12 +985,16 @@ impl BackendPicker {
         self.sync();
     }
 
-    /// Puts the stored choice in the dialog: the profile `id`, and whether
-    /// the switch is `off` with the choice kept.
-    pub fn set(&self, id: Option<Uuid>, off: bool) {
+    /// Puts the stored choice in the dialog: the profile `id`, whether the
+    /// switch is `off` with the choice kept, and the KeePass database chosen
+    /// for the default backend. A database chosen before the choice moved
+    /// here switches the choice on.
+    pub fn set(&self, id: Option<Uuid>, off: bool, database: Option<std::path::PathBuf>) {
         self.wanted.set(id);
+        let on = (id.is_some() && !off) || database.is_some();
+        *self.database.borrow_mut() = database;
         self.refill();
-        self.switch_row.set_active(id.is_some() && !off);
+        self.switch_row.set_active(on);
         self.sync();
     }
 
@@ -909,6 +1020,17 @@ impl BackendPicker {
         (id, id.is_some() && !self.switch_row.is_active())
     }
 
+    /// The KeePass database chosen for the default backend, to save. It
+    /// counts only while the switch is on and the default backend is the one
+    /// in use.
+    #[must_use]
+    pub fn database(&self) -> Option<std::path::PathBuf> {
+        self.database
+            .borrow()
+            .clone()
+            .filter(|_| self.switch_row.is_active() && self.in_use().is_none())
+    }
+
     /// The profile in use, as the resolver will see it once saved: `None`
     /// while the switch is off, the backend then coming from the group.
     #[must_use]
@@ -924,19 +1046,33 @@ impl BackendPicker {
             .is_some_and(|id| !self.secrets.borrow().has_profile(Some(id)))
     }
 
+    /// The KeePass database the connection or group would read, as the
+    /// dialog now stands; `None` for any other backend.
+    #[must_use]
+    pub fn database_in_use(&self) -> Option<std::path::PathBuf> {
+        in_use_database(
+            &self.secrets.borrow(),
+            &self.groups.borrow(),
+            self.parent_group.get(),
+            self.in_use(),
+            self.database().as_deref(),
+        )
+    }
+
     /// Shows the rows and the subtitle as the switch and the choice are now.
     fn sync(&self) {
         let shown = self.shown.get();
         let on = self.switch_row.is_active();
         self.switch_row.set_visible(shown);
         self.row.set_visible(shown && on);
-        // A switch turned on with nothing chosen picks the first profile.
-        if on && self.wanted.get().is_none() {
-            let first = self.ids.borrow().first().copied().flatten();
-            if let Some(id) = first {
-                self.wanted.set(Some(id));
-            }
-        }
+        let default_keepass = {
+            let secrets = self.secrets.borrow();
+            secrets.kdbx_enabled && is_keepass(&secrets)
+        };
+        let own_default = self.in_use().is_none() && default_keepass;
+        self.change_database.set_visible(own_default);
+        self.reset_database
+            .set_visible(own_default && self.database.borrow().is_some());
         let missing = self.chose_missing_profile();
         if missing {
             self.row.add_css_class("warning");
@@ -960,7 +1096,12 @@ impl BackendPicker {
                 .unwrap_or_default();
             self.row.set_subtitle(&detail);
         }
-        self.switch_row.set_subtitle(&self.in_use_text());
+        let full = self.in_use_text(true);
+        self.switch_row.set_subtitle(&self.in_use_text(false));
+        // The subtitle shortens a long path; a screen reader gets all of it.
+        self.switch_row
+            .upcast_ref::<gtk4::Widget>()
+            .update_property(&[gtk4::accessible::Property::Description(&full)]);
         let callbacks = self.on_change.borrow().clone();
         for callback in callbacks {
             callback();
@@ -1001,65 +1142,76 @@ impl BackendPicker {
     }
 
     /// "Using: …", naming the backend in use and, for an inherited one, the
-    /// group it comes from.
-    fn in_use_text(&self) -> String {
-        let secrets = self.secrets.borrow();
-        let name_of = |id: Uuid| {
-            secrets
-                .backend_profiles
-                .iter()
-                .find(|p| p.id == id)
-                .map(|p| p.name.clone())
+    /// group it comes from, then the KeePass database when there is one.
+    /// `whole` keeps a long path whole; the subtitle shortens it in the middle.
+    fn in_use_text(&self, whole: bool) -> String {
+        let text = {
+            let secrets = self.secrets.borrow();
+            let name_of = |id: Uuid| {
+                secrets
+                    .backend_profiles
+                    .iter()
+                    .find(|p| p.id == id)
+                    .map(|p| p.name.clone())
+            };
+            if let Some(id) = self.selected() {
+                name_of(id).map_or_else(
+                    || i18n("Using: a backend not set up on this computer"),
+                    |name| i18n_f("Using: {}", &[&name]),
+                )
+            } else if let Some((profile, group)) = self.inherited() {
+                name_of(profile).map_or_else(
+                    || {
+                        i18n_f(
+                            "Using: a backend not set up on this computer, from group {}",
+                            &[&group],
+                        )
+                    },
+                    |name| i18n_f("Using: {}, from group {}", &[&name, &group]),
+                )
+            } else {
+                i18n_f(
+                    "Using: {} ({})",
+                    &[&default_backend_label(&secrets), &type_label(&secrets)],
+                )
+            }
         };
-        if let Some(id) = self.selected() {
-            return name_of(id).map_or_else(
-                || i18n("Using: a backend not set up on this computer"),
-                |name| i18n_f("Using: {}", &[&name]),
-            );
+        match self.database_in_use() {
+            Some(path) => {
+                let path = path.display().to_string();
+                let path = if whole {
+                    path
+                } else {
+                    ellipsize_middle(&path, PATH_SHOWN)
+                };
+                format!("{text} · {path}")
+            }
+            None => text,
         }
-        if let Some((profile, group)) = self.inherited() {
-            return name_of(profile).map_or_else(
-                || {
-                    i18n_f(
-                        "Using: a backend not set up on this computer, from group {}",
-                        &[&group],
-                    )
-                },
-                |name| i18n_f("Using: {}, from group {}", &[&name, &group]),
-            );
-        }
-        i18n_f(
-            "Using: {} ({})",
-            &[&default_backend_label(&secrets), &type_label(&secrets)],
-        )
     }
 
-    /// Makes "New Backend…" open the backend editor; a backend saved there is
-    /// selected, and closing the editor without saving goes back to the row
-    /// that was selected before.
+    /// Makes "New Backend…" open the backend wizard; a backend created there
+    /// is selected, and closing the wizard without creating one goes back to
+    /// the row that was selected before.
     pub fn connect_new_backend(&self, state: &SharedAppState) {
         let open: Rc<dyn Fn()> = {
             let picker = self.clone();
             let state = state.clone();
             Rc::new(move || {
                 let data_root = state.borrow().config_dir();
-                let profile = SecretBackendProfile::new(
-                    i18n("New Backend"),
-                    SecretBackendType::Bitwarden,
-                    &data_root,
-                );
+                let default_type = state.borrow().settings().secrets.preferred_backend;
+                let profile =
+                    SecretBackendProfile::new(i18n("New Backend"), default_type, &data_root);
                 let done = {
                     let picker = picker.clone();
                     let state = state.clone();
                     Rc::new(move |saved: Option<Uuid>| {
                         if let Some(id) = saved {
                             picker.wanted.set(Some(id));
+                            *picker.database.borrow_mut() = None;
                             let secrets = state.borrow().settings().secrets.clone();
                             *picker.secrets.borrow_mut() = secrets;
                             picker.refill();
-                        } else if picker.wanted.get().is_none() {
-                            // Nothing to choose: the switch goes back off.
-                            picker.switch_row.set_active(false);
                         } else {
                             picker.filling.set(true);
                             picker.row.set_selected(picker.previous.get());
@@ -1077,13 +1229,15 @@ impl BackendPicker {
                 );
             })
         };
-        *self.open_new.borrow_mut() = Some(open.clone());
         let picker = self.clone();
         self.row.connect_selected_notify(move |row| {
             if picker.filling.get() {
                 return;
             }
-            if matches!(picker.ids.borrow().get(row.selected() as usize), Some(None)) {
+            if matches!(
+                picker.ids.borrow().get(row.selected() as usize),
+                Some(Choice::New)
+            ) {
                 open();
             }
         });
@@ -1098,9 +1252,89 @@ impl Default for BackendPicker {
 
 #[cfg(test)]
 mod tests {
-    use super::{sign_in_command, storage_detail};
-    use rustconn_core::config::{SecretBackendType, SecretSettings};
-    use std::path::Path;
+    use super::{ellipsize_middle, in_use_database, sign_in_command, storage_detail};
+    use rustconn_core::config::{SecretBackendProfile, SecretBackendType, SecretSettings};
+    use rustconn_core::models::ConnectionGroup;
+    use std::path::{Path, PathBuf};
+
+    fn keepass(path: &str) -> SecretSettings {
+        SecretSettings {
+            preferred_backend: SecretBackendType::KeePassXc,
+            kdbx_path: Some(path.into()),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn a_long_path_is_shortened_in_the_middle_and_keeps_the_file_name() {
+        let path = "/home/someone/Documents/Passwords/Work/team-vault.kdbx";
+        let short = ellipsize_middle(path, 30);
+        assert_eq!(short.chars().count(), 30);
+        assert!(short.starts_with("/home/"));
+        assert!(short.ends_with("team-vault.kdbx"));
+        assert!(short.contains('…'));
+        assert_eq!(ellipsize_middle("/a/b.kdbx", 30), "/a/b.kdbx");
+        // Never splits a multi-byte character.
+        assert_eq!(
+            ellipsize_middle("Паролі/Робота/сховище.kdbx", 12)
+                .chars()
+                .count(),
+            12
+        );
+    }
+
+    #[test]
+    fn the_default_keepass_backend_reads_its_own_group_or_global_database() {
+        let secrets = keepass("/global.kdbx");
+        let mut parent = ConnectionGroup::new("Corporate".into());
+        assert_eq!(
+            in_use_database(&secrets, &[], None, None, None),
+            Some(PathBuf::from("/global.kdbx"))
+        );
+        parent.kdbx_path_override = Some("/corp.kdbx".into());
+        let groups = [parent.clone()];
+        assert_eq!(
+            in_use_database(&secrets, &groups, Some(parent.id), None, None),
+            Some(PathBuf::from("/corp.kdbx"))
+        );
+        assert_eq!(
+            in_use_database(
+                &secrets,
+                &groups,
+                Some(parent.id),
+                None,
+                Some(Path::new("/own.kdbx"))
+            ),
+            Some(PathBuf::from("/own.kdbx"))
+        );
+    }
+
+    #[test]
+    fn a_profile_has_its_own_database_and_other_backends_have_none() {
+        let mut secrets = keepass("/global.kdbx");
+        let mut profile =
+            SecretBackendProfile::new("Work".into(), SecretBackendType::KdbxFile, Path::new("/d"));
+        profile.settings.kdbx_path = Some("/work.kdbx".into());
+        let bitwarden =
+            SecretBackendProfile::new("Bw".into(), SecretBackendType::Bitwarden, Path::new("/d"));
+        secrets.backend_profiles = vec![profile.clone(), bitwarden.clone()];
+        assert_eq!(
+            in_use_database(
+                &secrets,
+                &[],
+                None,
+                Some(profile.id),
+                Some(Path::new("/own.kdbx"))
+            ),
+            Some(PathBuf::from("/work.kdbx"))
+        );
+        assert_eq!(
+            in_use_database(&secrets, &[], None, Some(bitwarden.id), None),
+            None
+        );
+        secrets.preferred_backend = SecretBackendType::LibSecret;
+        assert_eq!(in_use_database(&secrets, &[], None, None, None), None);
+    }
 
     #[test]
     fn the_sign_in_command_names_the_account_directory() {

@@ -128,7 +128,6 @@ pub struct ConnectionDialog {
     // Script command entry (for Script password source)
     script_command_entry: Entry,
     // Per-connection KeePass database override (issue #411)
-    kdbx_override_entry: adw::EntryRow,
     // Credential backend profile for the Vault password
     secret_backend_picker: crate::dialogs::backend_profiles::BackendPicker,
     vault_entry_row: crate::dialogs::vault_entry::VaultEntryRow,
