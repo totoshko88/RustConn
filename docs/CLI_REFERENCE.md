@@ -1227,8 +1227,8 @@ rustconn-cli secret verify-keepass --database ~/vault.kdbx --yubikey 2       # Y
 > Bitwarden, 1Password, Passbolt, Proton Pass or portable-file profile it stops
 > with an error naming the profile, since those need a session only RustConn
 > asks for. A profile that is not set up on this computer (removed, or chosen
-> on another one) is read from the default backend with a warning, and never
-> written to: `set` and `delete` refuse it. `show` and `group show` print the
+> on another one) is replaced by the default backend, with a warning, for a
+> read, a write and a delete alike, as in RustConn. `show` and `group show` print the
 > profile a connection or group picks, and `--format json` adds it as
 > `secret_backend`. Renaming or moving a connection in the CLI leaves a
 > password kept in a profile under its old name, with a warning; RustConn moves

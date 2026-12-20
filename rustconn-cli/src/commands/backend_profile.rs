@@ -25,32 +25,24 @@ pub(crate) const fn cli_opens_profile(backend: rustconn_core::config::SecretBack
 /// password of `label` (a connection or group name).
 ///
 /// `None` is the default backend. A profile this computer does not have
-/// falls back to the default for a read, with a warning, and is refused for
-/// a write: writing it to the default backend could put a work password in
-/// a personal vault. A profile whose type rustconn-cli cannot open (see
-/// [`cli_opens_profile`]) is refused.
+/// falls back to the default backend, with a warning, for a read and a write
+/// alike: the same backend the GUI uses for it. A profile whose type
+/// rustconn-cli cannot open (see [`cli_opens_profile`]) is refused.
 ///
 /// # Errors
-/// [`CliError::Secret`] naming the profile, or saying it is missing.
+/// [`CliError::Secret`] naming the profile.
 pub(crate) fn profile_secrets<'a>(
     secrets: &'a rustconn_core::config::SecretSettings,
     profile: Option<uuid::Uuid>,
     label: &str,
-    write: bool,
 ) -> Result<std::borrow::Cow<'a, rustconn_core::config::SecretSettings>, CliError> {
     let Some(id) = profile else {
         return Ok(std::borrow::Cow::Borrowed(secrets));
     };
     let Some(found) = secrets.backend_profiles.iter().find(|p| p.id == id) else {
-        if write {
-            return Err(CliError::Secret(format!(
-                "'{label}' uses a credential backend that is not set up on this computer, \
-                 so nothing was changed; choose another backend for it in RustConn"
-            )));
-        }
         eprintln!(
             "Warning: '{label}' uses a credential backend that is not set up on this \
-             computer; reading from the default backend"
+             computer; using the default backend"
         );
         return Ok(std::borrow::Cow::Borrowed(secrets));
     };

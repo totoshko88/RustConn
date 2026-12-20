@@ -947,8 +947,8 @@ mod schema_tests {
             id: "4f1c2e0a".into(),
             name: "Database".into(),
         });
-        let json = connection_json(&conn, std::slice::from_ref(&conn), &[], Some("Work"))
-            .expect("json");
+        let json =
+            connection_json(&conn, std::slice::from_ref(&conn), &[], Some("Work")).expect("json");
         assert_eq!(json["secret_backend"]["id"], profile.to_string());
         assert_eq!(json["secret_backend"]["name"], "Work");
         assert_eq!(json["vault_entry"]["id"], "4f1c2e0a");

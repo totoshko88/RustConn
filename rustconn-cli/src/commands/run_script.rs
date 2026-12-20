@@ -748,7 +748,6 @@ impl<'a> Passwords<'a> {
             &self.settings.secrets,
             profile,
             &connection.name,
-            false,
         ) {
             Ok(secrets) => secrets.into_owned(),
             Err(e) => {

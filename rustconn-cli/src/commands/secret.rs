@@ -925,15 +925,9 @@ pub(crate) fn settings_for_connection<'a>(
     settings: &'a rustconn_core::config::AppSettings,
     connection: &rustconn_core::models::Connection,
     groups: &[rustconn_core::models::ConnectionGroup],
-    write: bool,
 ) -> Result<std::borrow::Cow<'a, rustconn_core::config::AppSettings>, CliError> {
     let profile = rustconn_core::secret::resolve_secret_backend(connection, groups);
-    match super::backend_profile::profile_secrets(
-        &settings.secrets,
-        profile,
-        &connection.name,
-        write,
-    )? {
+    match super::backend_profile::profile_secrets(&settings.secrets, profile, &connection.name)? {
         std::borrow::Cow::Borrowed(_) => Ok(std::borrow::Cow::Borrowed(settings)),
         std::borrow::Cow::Owned(secrets) => {
             let mut narrowed = settings.clone();
@@ -1010,7 +1004,7 @@ fn cmd_secret_get(
         .load_settings()
         .map_err(|e| CliError::Config(format!("Failed to load settings: {e}")))?;
     super::backend_profile::refuse_vault_entry(connection)?;
-    let settings = settings_for_connection(&settings, connection, &groups, false)?;
+    let settings = settings_for_connection(&settings, connection, &groups)?;
 
     let backend_type = backend
         .map(parse_backend)
@@ -1725,7 +1719,7 @@ fn cmd_secret_set(
     let settings = config_manager
         .load_settings()
         .map_err(|e| CliError::Config(format!("Failed to load settings: {e}")))?;
-    let settings = settings_for_connection(&settings, connection, &groups, true)?;
+    let settings = settings_for_connection(&settings, connection, &groups)?;
 
     let backend_type = backend
         .map(parse_backend)
@@ -1826,7 +1820,7 @@ pub(super) fn remove_credentials_of_deleted(
     let settings = config_manager
         .load_settings()
         .map_err(|e| CliError::Config(format!("Failed to load settings: {e}")))?;
-    let settings = match settings_for_connection(&settings, connection, &groups, true) {
+    let settings = match settings_for_connection(&settings, connection, &groups) {
         Ok(settings) => settings,
         Err(e) => {
             eprintln!("Note: the saved password was kept: {e}");
@@ -1893,7 +1887,7 @@ fn cmd_secret_delete(
     let settings = config_manager
         .load_settings()
         .map_err(|e| CliError::Config(format!("Failed to load settings: {e}")))?;
-    let settings = settings_for_connection(&settings, connection, &groups, true)?;
+    let settings = settings_for_connection(&settings, connection, &groups)?;
 
     let backend_type = backend
         .map(parse_backend)
@@ -2891,21 +2885,18 @@ mod backend_profile_tests {
             group_profile_in_use(&settings, &groups[0], &groups).as_deref(),
             Some("Work")
         );
-        for write in [false, true] {
-            let narrowed =
-                settings_for_connection(&settings, &connection, &groups, write).expect("opened");
-            assert_eq!(
-                narrowed.secrets.preferred_backend,
-                SecretBackendType::KdbxFile
-            );
-        }
+        let narrowed = settings_for_connection(&settings, &connection, &groups).expect("opened");
+        assert_eq!(
+            narrowed.secrets.preferred_backend,
+            SecretBackendType::KdbxFile
+        );
     }
 
     #[test]
     fn a_profile_the_cli_cannot_open_is_refused_by_name() {
         let (settings, work) = settings_with(SecretBackendType::Bitwarden);
         let (connection, groups) = under_group(work);
-        let error = settings_for_connection(&settings, &connection, &groups, false)
+        let error = settings_for_connection(&settings, &connection, &groups)
             .expect_err("refused")
             .to_string();
         assert!(
@@ -2915,20 +2906,19 @@ mod backend_profile_tests {
     }
 
     #[test]
-    fn a_missing_profile_is_read_from_the_default_but_never_written() {
+    fn a_missing_profile_uses_the_default_backend_for_reading_and_writing() {
         let (settings, _) = settings_with(SecretBackendType::KdbxFile);
         let mut connection = Connection::new_ssh("db".to_owned(), "10.0.0.5".to_owned(), 22);
         connection.secret_backend = Some(uuid::Uuid::new_v4());
-        let read = settings_for_connection(&settings, &connection, &[], false).expect("read");
-        assert_eq!(read.secrets.preferred_backend, SecretBackendType::LibSecret);
-        assert!(settings_for_connection(&settings, &connection, &[], true).is_err());
+        let used = settings_for_connection(&settings, &connection, &[]).expect("default");
+        assert_eq!(used.secrets.preferred_backend, SecretBackendType::LibSecret);
     }
 
     #[test]
     fn the_default_backend_is_used_as_it_is() {
         let (settings, _) = settings_with(SecretBackendType::Bitwarden);
         let connection = Connection::new_ssh("db".to_owned(), "10.0.0.5".to_owned(), 22);
-        let used = settings_for_connection(&settings, &connection, &[], true).expect("default");
+        let used = settings_for_connection(&settings, &connection, &[]).expect("default");
         assert_eq!(used.secrets.preferred_backend, SecretBackendType::LibSecret);
     }
 }

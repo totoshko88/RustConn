@@ -917,12 +917,12 @@ impl BackendPicker {
         }
         let missing = self.chose_missing_profile();
         if missing {
-            self.row.add_css_class("error");
+            self.row.add_css_class("warning");
             self.row.set_subtitle(&i18n(
-                "This backend is not set up on this computer. The password is read from the default backend, and saving it is refused until another backend is chosen.",
+                "This backend is not set up on this computer. The default backend is used instead.",
             ));
         } else {
-            self.row.remove_css_class("error");
+            self.row.remove_css_class("warning");
             self.row.set_subtitle("");
         }
         self.switch_row.set_subtitle(&self.in_use_text());
