@@ -987,7 +987,7 @@ pub enum SecretBackendType {
 pub struct SecretBackendProfile {
     /// What connections and groups refer to it by.
     pub id: Uuid,
-    /// Name the user gave it ("Bitwarden – Work").
+    /// Name the user gave it ("Bitwarden - Work").
     pub name: String,
     /// The backend and its configuration. `preferred_backend` is the type.
     pub settings: SecretSettings,

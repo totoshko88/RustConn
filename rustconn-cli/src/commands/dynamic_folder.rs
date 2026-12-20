@@ -321,7 +321,7 @@ fn cmd_dynamic_folder_refresh(config_path: Option<&Path>, name: &str) -> Result<
     }
 
     // Materialise the refresh: create any sub-groups the entries' `group` paths
-    // ask for (idempotent — stable ids, skip existing), then the connections,
+    // ask for (idempotent, stable ids, skip existing), then the connections,
     // with the credentials the user set on the ones they replace.
     let mut plan = dynamic_folder::plan_dynamic_refresh(group_id, &result.entries);
     dynamic_folder::keep_user_credentials(&mut plan, &result.entries, &old_dynamic);

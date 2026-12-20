@@ -357,8 +357,8 @@ impl CredentialResolutionContext {
     /// credential lives in (its own, else its group chain's).
     ///
     /// The resolver below reads the store to query and every backend option
-    /// from `secret_settings`, so handing it the profile's settings — and a
-    /// manager and KeePass fields built from them — is all a profile needs. A
+    /// from `secret_settings`, so handing it the profile's settings, and a
+    /// manager and KeePass fields built from them, is all a profile needs. A
     /// connection on the default backend, or naming a profile that does not
     /// exist here, keeps the context as it is.
     fn for_connection_profile(mut self) -> Self {

@@ -2,8 +2,8 @@
 //!
 //! By default a connection's Vault password lives in an entry RustConn writes
 //! itself. The "Use an Existing Vault Entry" switch lets the user point the
-//! connection at any login entry of the vault instead — one they keep for
-//! that server anyway — which RustConn then only reads (see
+//! connection at any login entry of the vault instead, one they keep for
+//! that server anyway, which RustConn then only reads (see
 //! `Connection::vault_entry`). Off, as it is for everyone who never needs it,
 //! the editor looks as it always did.
 

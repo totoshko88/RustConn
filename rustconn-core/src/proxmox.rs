@@ -350,7 +350,7 @@ pub fn parse_discovery_output(output: &str) -> Result<Discovery, ProxmoxError> {
         let node = resource.node.unwrap_or_default();
         if !is_valid_node_name(&node) {
             warnings.push(format!(
-                "Guest {vmid}: skipped — invalid node name '{node}'"
+                "Guest {vmid}: skipped: invalid node name '{node}'"
             ));
             continue;
         }

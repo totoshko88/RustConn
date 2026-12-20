@@ -75,8 +75,8 @@ fn show_saved_state(row: &adw::ActionRow, saved: Option<bool>, backend: &str) {
 }
 
 /// What the Load and Test buttons read with: the settings of the backend
-/// profile the connection will use — the dialog's choice, else the selected
-/// group's — or, with no profile, the values the dialog was set up with.
+/// profile the connection will use, the dialog's choice, else the selected
+/// group's, or, with no profile, the values the dialog was set up with.
 struct ProfileView {
     secret_settings: rustconn_core::config::SecretSettings,
     kdbx_enabled: bool,

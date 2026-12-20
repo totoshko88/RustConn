@@ -526,8 +526,8 @@ fn store_in_encrypted_file_blocking(
 /// write and a delete alike, so what it saved is what it loads.
 ///
 /// Every function here that reads or writes one connection's or group's
-/// credential starts with this, so the rest of its body — which reads the
-/// backend and its options from `settings.secrets` — goes to the right
+/// credential starts with this, so the rest of its body, which reads the
+/// backend and its options from `settings.secrets`, goes to the right
 /// backend unchanged. Calling it on already narrowed settings is a no-op: a
 /// profile's settings list no profiles of their own.
 #[must_use]

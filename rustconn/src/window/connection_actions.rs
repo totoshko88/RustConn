@@ -614,7 +614,7 @@ impl MainWindow {
                             // Convert entries to connections and update state
                             if let Ok(mut state_mut) = state_for_task.try_borrow_mut() {
                                 // Remove old dynamic connections across the
-                                // folder's whole subtree — a previous refresh may
+                                // folder's whole subtree, a previous refresh may
                                 // have placed entries in sub-groups (via their
                                 // `group` path), not only directly under the base.
                                 let subtree = rustconn_core::dynamic_folder::descendant_group_ids(
@@ -647,7 +647,7 @@ impl MainWindow {
                                 }
 
                                 // Materialise the refresh: create any sub-groups
-                                // the entries' `group` paths ask for (idempotent —
+                                // the entries' `group` paths ask for (idempotent,
                                 // stable ids, skip existing), then the connections,
                                 // with the credentials the user set on the ones
                                 // they replace.
@@ -727,7 +727,7 @@ impl MainWindow {
                                 // Sweep sub-groups a previous refresh created that
                                 // no entry lands in any more, so an upstream
                                 // reorganisation does not leave dead folders in the
-                                // sidebar. Only refresh-created folders qualify — a
+                                // sidebar. Only refresh-created folders qualify, a
                                 // folder the user made by hand is left alone.
                                 let stale_subgroups =
                                     rustconn_core::dynamic_folder::empty_dynamic_subgroup_ids(
