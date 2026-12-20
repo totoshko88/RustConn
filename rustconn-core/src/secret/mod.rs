@@ -28,6 +28,7 @@ pub mod keyring;
 #[cfg(all(feature = "system-keyring", not(target_os = "macos")))]
 mod libsecret;
 pub(crate) mod local_crypto;
+pub mod lock_state;
 #[cfg(all(feature = "system-keyring", target_os = "macos"))]
 pub mod macos_keychain;
 mod manager;
