@@ -3,7 +3,7 @@
 //! Adaptive form that changes fields based on the selected protocol.
 //! Includes Jump Host dropdown for protocols that support SSH tunneling.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
 
@@ -16,6 +16,15 @@ use uuid::Uuid;
 
 use crate::i18n::{i18n, i18n_f};
 use crate::state::SharedAppState;
+
+/// Marks `row` with the libadwaita error style while its value is not usable.
+fn mark_invalid(row: &adw::EntryRow, invalid: bool) {
+    if invalid {
+        row.add_css_class("error");
+    } else {
+        row.remove_css_class("error");
+    }
+}
 
 /// Connection details page — Step 2 of the wizard
 #[expect(dead_code, reason = "Fields kept for GTK widget lifecycle")]
@@ -69,6 +78,12 @@ pub struct ConnectionPage {
     jump_host_ids: Rc<RefCell<Vec<Option<Uuid>>>>,
     // Current protocol
     current_protocol: Rc<RefCell<Option<ProtocolType>>>,
+    /// Whether the page is in Custom Command mode (see
+    /// [`Self::set_custom_command_mode`]).
+    custom_command: Rc<Cell<bool>>,
+    /// Shows the Host, Port and Username rows the command needs and
+    /// revalidates the page.
+    sync_command_rows: Rc<dyn Fn()>,
 }
 
 impl ConnectionPage {
@@ -285,6 +300,110 @@ impl ConnectionPage {
         next_button.add_css_class("suggested-action");
         next_button.set_sensitive(false);
 
+        // Custom Command mode: the command decides which of Host, Port and
+        // Username the user is asked for, and what must be valid to go on.
+        let custom_command = Rc::new(Cell::new(false));
+        let revalidate: Rc<dyn Fn()> = {
+            let next_btn_v = next_button.clone();
+            let host_row_v = host_row.clone();
+            let username_row_v = username_row.clone();
+            let command_row_v = zt_command_row.clone();
+            let socket_row_v = spice_socket_row.clone();
+            let current_protocol_v = current_protocol.clone();
+            let custom_v = custom_command.clone();
+            Rc::new(move || {
+                let proto = *current_protocol_v.borrow();
+                if custom_v.get() && proto == Some(ProtocolType::ZeroTrust) {
+                    let command = command_row_v.text();
+                    let mut valid = true;
+                    if rustconn_core::dialog_utils::command_uses_placeholder(&command, "host") {
+                        let ok =
+                            rustconn_core::dialog_utils::validate_command_host(&host_row_v.text())
+                                .is_ok();
+                        mark_invalid(&host_row_v, !ok && !host_row_v.text().trim().is_empty());
+                        valid &= ok;
+                    }
+                    if rustconn_core::dialog_utils::command_uses_placeholder(&command, "username") {
+                        let ok = rustconn_core::dialog_utils::validate_command_username(
+                            &username_row_v.text(),
+                        )
+                        .is_ok();
+                        mark_invalid(
+                            &username_row_v,
+                            !ok && !username_row_v.text().trim().is_empty(),
+                        );
+                        valid &= ok;
+                    }
+                    next_btn_v.set_sensitive(valid);
+                } else {
+                    next_btn_v.set_sensitive(super::details_valid(
+                        proto,
+                        &host_row_v.text(),
+                        &socket_row_v.text(),
+                    ));
+                }
+            })
+        };
+        let sync_command_rows: Rc<dyn Fn()> = {
+            let command_row_v = zt_command_row.clone();
+            let host_row_v = host_row.clone();
+            let port_row_v = port_row.clone();
+            let username_row_v = username_row.clone();
+            let custom_v = custom_command.clone();
+            let revalidate_v = revalidate.clone();
+            let current_user = current_user.clone();
+            let auto_port = Cell::new(0.0_f64);
+            Rc::new(move || {
+                if custom_v.get() {
+                    let command = command_row_v.text();
+                    let uses = |name| {
+                        rustconn_core::dialog_utils::command_uses_placeholder(&command, name)
+                    };
+                    let (uses_host, uses_port, uses_user) =
+                        (uses("host"), uses("port"), uses("username"));
+                    // A default port follows the template until the user edits it.
+                    let default_port =
+                        rustconn_core::dialog_utils::default_port_for_command(&command);
+                    if uses_port {
+                        if let Some(port) = default_port
+                            && (!port_row_v.is_visible()
+                                || (port_row_v.value() - auto_port.get()).abs() < f64::EPSILON)
+                        {
+                            port_row_v.set_value(f64::from(port));
+                            auto_port.set(f64::from(port));
+                        }
+                    } else if port_row_v.is_visible() {
+                        port_row_v.set_value(22.0);
+                    }
+                    if uses_user && !username_row_v.is_visible() && username_row_v.text().is_empty()
+                    {
+                        username_row_v.set_text(&current_user);
+                    }
+                    // A row that is not needed any more must not leave its
+                    // value in the saved connection.
+                    if !uses_host {
+                        host_row_v.set_text("");
+                    }
+                    if !uses_user {
+                        username_row_v.set_text("");
+                    }
+                    host_row_v.set_tooltip_text(Some(&i18n(
+                        "A plain host name or IP address: letters, digits, dots, hyphens and colons",
+                    )));
+                    host_row_v.set_visible(uses_host);
+                    port_row_v.set_visible(uses_port);
+                    username_row_v.set_visible(uses_user);
+                    if !uses_host {
+                        mark_invalid(&host_row_v, false);
+                    }
+                    if !uses_user {
+                        mark_invalid(&username_row_v, false);
+                    }
+                }
+                revalidate_v();
+            })
+        };
+
         // === Templates grid (for Custom Command mode) ===
         #[expect(
             clippy::items_after_statements,
@@ -317,7 +436,7 @@ impl ConnectionPage {
         // Populate: user ZeroTrust templates first, then predefined to fill 7 slots
         let zt_cmd_for_flow = zt_command_row.clone();
         let name_row_for_flow = name_row.clone();
-        let next_btn_for_flow = next_button.clone();
+        let revalidate_for_flow = revalidate.clone();
 
         let mut slots_used = 0usize;
 
@@ -355,7 +474,7 @@ impl ConnectionPage {
                 let btn = Self::create_user_template_button(&icon_str, &tpl_name);
                 let zt_cmd_clone = zt_cmd_for_flow.clone();
                 let name_row_clone = name_row_for_flow.clone();
-                let next_btn_clone = next_btn_for_flow.clone();
+                let revalidate_clone = revalidate_for_flow.clone();
                 let icon_for_cb = Self::stored_user_icon(&icon_str);
                 let name_for_cb = tpl_name.clone();
                 btn.connect_clicked(move |_| {
@@ -366,7 +485,7 @@ impl ConnectionPage {
                     if !icon_for_cb.is_empty() {
                         name_row_clone.set_widget_name(&format!("tpl-icon:{icon_for_cb}"));
                     }
-                    next_btn_clone.set_sensitive(true);
+                    revalidate_clone();
                 });
                 templates_flow.append(&btn);
                 slots_used += 1;
@@ -382,14 +501,14 @@ impl ConnectionPage {
             let tpl_icon = Self::stored_icon(predefined.icon_name(), predefined.icon);
             let zt_cmd_clone = zt_cmd_for_flow.clone();
             let name_row_clone = name_row_for_flow.clone();
-            let next_btn_clone = next_btn_for_flow.clone();
+            let revalidate_clone = revalidate_for_flow.clone();
             btn.connect_clicked(move |_| {
                 zt_cmd_clone.set_text(cmd);
                 if name_row_clone.text().is_empty() {
                     name_row_clone.set_text(tpl_name);
                 }
                 name_row_clone.set_widget_name(&format!("tpl-icon:{tpl_icon}"));
-                next_btn_clone.set_sensitive(true);
+                revalidate_clone();
             });
             templates_flow.append(&btn);
         }
@@ -398,14 +517,14 @@ impl ConnectionPage {
         let more_btn = Self::create_more_templates_button();
         let zt_cmd_for_more = zt_command_row.clone();
         let name_row_for_more = name_row.clone();
-        let next_btn_for_more = next_button.clone();
+        let revalidate_for_more = revalidate.clone();
         let state_for_more = state.clone();
         more_btn.connect_clicked(move |btn| {
             Self::show_all_templates_popover(
                 btn,
                 &zt_cmd_for_more,
                 &name_row_for_more,
-                &next_btn_for_more,
+                &revalidate_for_more,
                 &state_for_more,
             );
         });
@@ -470,23 +589,14 @@ impl ConnectionPage {
         });
 
         // Validation
-        let revalidate = {
-            let next_btn_v = next_button.clone();
-            let host_row_v = host_row.clone();
-            let socket_row_v = spice_socket_row.clone();
-            let current_protocol_v = current_protocol.clone();
-            Rc::new(move || {
-                let proto = *current_protocol_v.borrow();
-                next_btn_v.set_sensitive(super::details_valid(
-                    proto,
-                    &host_row_v.text(),
-                    &socket_row_v.text(),
-                ));
-            })
-        };
         let revalidate_host = revalidate.clone();
         host_row.connect_changed(move |_| revalidate_host());
-        spice_socket_row.connect_changed(move |_| revalidate());
+        let revalidate_user = revalidate.clone();
+        username_row.connect_changed(move |_| revalidate_user());
+        let revalidate_socket = revalidate.clone();
+        spice_socket_row.connect_changed(move |_| revalidate_socket());
+        let sync_for_command = sync_command_rows.clone();
+        zt_command_row.connect_changed(move |_| sync_for_command());
 
         // URL validation for Web protocol
         let next_btn_url = next_button.clone();
@@ -556,12 +666,21 @@ impl ConnectionPage {
             on_advanced,
             jump_host_ids,
             current_protocol,
+            custom_command,
+            sync_command_rows,
         }
     }
 
     /// Configure the page for a specific protocol
     pub fn configure_for_protocol(&self, protocol: ProtocolType) {
         *self.current_protocol.borrow_mut() = Some(protocol);
+        self.custom_command.set(false);
+        // A previous Custom Command may have hidden or marked these rows.
+        self.host_row.set_visible(true);
+        self.host_row.set_tooltip_text(None);
+        self.port_row.set_visible(true);
+        mark_invalid(&self.host_row, false);
+        mark_invalid(&self.username_row, false);
 
         // Hide all groups
         self.connection_group.set_visible(false);
@@ -701,11 +820,11 @@ impl ConnectionPage {
     pub fn set_custom_command_mode(&self) {
         // Show Name field from connection group
         self.connection_group.set_visible(true);
-        self.host_row.set_visible(false);
-        self.port_row.set_visible(false);
-        self.username_row.set_visible(false);
         self.domain_row.set_visible(false);
         self.jump_host_row.set_visible(false);
+        // Host, Port and Username appear only when the command uses them.
+        self.custom_command.set(true);
+        (self.sync_command_rows)();
         // ZT group: only command row, rename to "Custom Command"
         self.zt_group.set_title(&i18n("Custom Command"));
         self.zt_group.set_description(None);
@@ -1139,7 +1258,7 @@ impl ConnectionPage {
         parent_btn: &Button,
         zt_cmd_row: &adw::EntryRow,
         name_row: &adw::EntryRow,
-        next_btn: &Button,
+        revalidate: &Rc<dyn Fn()>,
         state: &SharedAppState,
     ) {
         let popover = gtk4::Popover::new();
@@ -1210,7 +1329,7 @@ impl ConnectionPage {
                 let btn = Self::create_user_template_button(&icon_str, &tpl_name);
                 let zt_clone = zt_cmd_row.clone();
                 let name_clone = name_row.clone();
-                let next_clone = next_btn.clone();
+                let revalidate_clone = revalidate.clone();
                 let popover_clone = popover.clone();
                 let icon_for_cb = Self::stored_user_icon(&icon_str);
                 let name_for_cb = tpl_name.clone();
@@ -1222,7 +1341,7 @@ impl ConnectionPage {
                     if !icon_for_cb.is_empty() {
                         name_clone.set_widget_name(&format!("tpl-icon:{icon_for_cb}"));
                     }
-                    next_clone.set_sensitive(true);
+                    revalidate_clone();
                     popover_clone.popdown();
                 });
                 user_flow.append(&btn);
@@ -1265,7 +1384,7 @@ impl ConnectionPage {
                 let tpl_icon = Self::stored_icon(tpl.icon_name(), tpl.icon);
                 let zt_clone = zt_cmd_row.clone();
                 let name_clone = name_row.clone();
-                let next_clone = next_btn.clone();
+                let revalidate_clone = revalidate.clone();
                 let popover_clone = popover.clone();
                 btn.connect_clicked(move |_| {
                     zt_clone.set_text(cmd);
@@ -1273,7 +1392,7 @@ impl ConnectionPage {
                         name_clone.set_text(tpl_name);
                     }
                     name_clone.set_widget_name(&format!("tpl-icon:{tpl_icon}"));
-                    next_clone.set_sensitive(true);
+                    revalidate_clone();
                     popover_clone.popdown();
                 });
                 flow.append(&btn);

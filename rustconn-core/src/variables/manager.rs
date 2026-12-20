@@ -997,6 +997,33 @@ mod tests {
     }
 
     #[test]
+    fn host_values_for_a_command_are_rejected_or_pass_validate_command_host() {
+        // The expansion rejects metacharacters and line breaks, but pastes an
+        // option or a value with spaces verbatim, so the wizard must also run
+        // `validate_command_host` on what the user types.
+        for hostile in ["; id", "$(id)", "`id`", "a|b", "host\nid"] {
+            let mut manager = VariableManager::new();
+            manager.set_global(Variable::new("host", hostile));
+            let result =
+                manager.substitute_defined_for_command("psql -h ${host}", VariableScope::Global);
+            assert!(
+                matches!(result, Err(VariableError::UnsafeValue { .. })),
+                "{hostile:?}"
+            );
+        }
+        for passes_expansion in ["-oProxyCommand=x", "a b"] {
+            let mut manager = VariableManager::new();
+            manager.set_global(Variable::new("host", passes_expansion));
+            assert!(
+                manager
+                    .substitute_defined_for_command("psql -h ${host}", VariableScope::Global)
+                    .is_ok()
+            );
+            assert!(crate::dialog_utils::validate_command_host(passes_expansion).is_err());
+        }
+    }
+
+    #[test]
     fn test_substitute_for_command_rejects_null_byte() {
         let mut manager = VariableManager::new();
         manager.set_global(Variable::new("evil", "value\0injected"));
