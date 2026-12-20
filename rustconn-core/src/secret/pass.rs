@@ -260,9 +260,6 @@ impl PassBackend {
         Ok(None)
     }
 
-    /// Runs `pass show <path>` and returns the first stored line, or `None` for
-    /// a genuine miss. Shared by the scoped lookup and the root-search fallback
-    /// so both treat a missing entry and a not-ready store identically.
     /// The password store's directory: the configured one, else
     /// `$PASSWORD_STORE_DIR`, else `~/.password-store`.
     fn store_root(&self) -> Option<std::path::PathBuf> {
@@ -345,6 +342,9 @@ impl PassBackend {
         )))
     }
 
+    /// Runs `pass show <path>` and returns the first stored line, or `None` for
+    /// a genuine miss. Shared by the scoped lookup and the root-search fallback
+    /// so both treat a missing entry and a not-ready store identically.
     async fn show_path(&self, path: &str) -> SecretResult<Option<String>> {
         let output = self
             .setup_command()
