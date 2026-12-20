@@ -287,7 +287,7 @@ The full editor provides access to all connection options. **Cancel** closes it,
 - Username
 - Password source selection:
   - **Prompt** — Ask for password on each connection
-  - **Vault** — Store/retrieve from the configured secret backend (see [Choosing a Secret Backend](#choosing-a-secret-backend)). See *User name and domain from the vault* below.
+  - **Vault** — Store/retrieve from the configured secret backend (see [Choosing a Secret Backend](#choosing-a-secret-backend)). See *User name and domain from the vault* below. The **Password Source** row says *Saved in …* or *None saved in …* with the backend's name. With the system keyring (Secret Service, macOS Keychain) it is known as soon as the editor opens on a saved connection, without reading the password, so a locked keyring asks for nothing. With any other backend the row shows the answer after **Load** or **Test credential resolution** has read the vault, and it clears when the name, host, protocol, group or source changes.
   - **Variable** — Read credentials from a named secret global variable
   - **Inherit** — Use credentials from parent group
   - **Script** — Resolve password from an external command (see [Script Credentials](#script-credentials))

@@ -409,6 +409,7 @@ done
 - Added: rustconn-cli --detailed-exit-codes exits 3 for a connection not found, 4 for a refusal and 5 for a command that ran and failed; the default exit codes are unchanged
 - Fixed: a monitoring host or user name that starts with a dash is no longer read as an ssh option (PR #595, @giuliolibrando)
 - Changed: the monitoring SSH runner is shared (PR #595, @giuliolibrando); the JSON schema of rustconn-cli list and show is documented and tested; the JSON of list, show, test and monitor is built apart from printing it (from PR #599, @giuliolibrando)
+- Dependencies: libc 0.2.191 -> 0.2.192, zbus and zbus_macros 6.7.0 -> 6.8.0; zoter 0.3.0 is new in the tree; no advisories reported by the audit
 
 * Sun Dec 20 2026 Anton Isaiev <totoshko88@gmail.com> - 0.28.2-0
 - Version bump to 0.28.2

@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 22:02+0200\n"
+"POT-Creation-Date: 2026-12-20 01:19+0200\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Swedish\n"
@@ -69,7 +69,7 @@ msgstr "Stäng"
 #: rustconn/src/dialogs/variable_setup.rs:85
 #: rustconn/src/dialogs/workspace.rs:237 rustconn/src/dialogs/workspace.rs:303
 #: rustconn/src/embedded_rdp/autotype.rs:177 rustconn/src/script_runner.rs:906
-#: rustconn/src/session_group_window.rs:502
+#: rustconn/src/session_group_window.rs:501
 #: rustconn/src/sidebar/saved_searches.rs:179
 #: rustconn/src/split_view/adapter.rs:1559
 #: rustconn/src/terminal/link_open.rs:341
@@ -283,7 +283,7 @@ msgstr "Kommandomakro ”{}”: {}"
 msgid "Connecting to {}…"
 msgstr "Ansluter till {}…"
 
-#: rustconn/src/detached_window.rs:65 rustconn/src/session_group_window.rs:574
+#: rustconn/src/detached_window.rs:65 rustconn/src/session_group_window.rs:573
 msgid "{} — RustConn"
 msgstr "{} — RustConn"
 
@@ -294,8 +294,8 @@ msgstr "{} — RustConn"
 #: rustconn/src/embedded_rdp/polling_handlers.rs:85
 #: rustconn/src/embedded_vnc/ui.rs:86
 #: rustconn/src/terminal/session_lifecycle.rs:799
-#: rustconn/src/terminal/tab_labels.rs:718
-#: rustconn/src/terminal/tab_labels.rs:1128
+#: rustconn/src/terminal/tab_labels.rs:729
+#: rustconn/src/terminal/tab_labels.rs:1165
 msgid "Session disconnected"
 msgstr "Session frånkopplad"
 
@@ -303,7 +303,7 @@ msgstr "Session frånkopplad"
 msgid "Press F11 to leave fullscreen"
 msgstr "Tryck på F11 för att lämna helskärm"
 
-#: rustconn/src/detached_window.rs:578 rustconn/src/session_group_window.rs:597
+#: rustconn/src/detached_window.rs:578 rustconn/src/session_group_window.rs:596
 msgid "Move to Main Window"
 msgstr "Flytta till huvudfönstret"
 
@@ -344,8 +344,8 @@ msgstr "”{}” behöver följande innan anslutning kan ske."
 #: rustconn/src/dialogs/ask_prompt.rs:73 rustconn/src/dialogs/history.rs:105
 #: rustconn/src/dialogs/key_setup.rs:592 rustconn/src/dialogs/widgets.rs:1165
 #: rustconn/src/sidebar_ui.rs:493 rustconn/src/smart_folder_ui.rs:448
-#: rustconn/src/window/edit_dialogs.rs:872
 #: rustconn/src/window/edit_dialogs.rs:873
+#: rustconn/src/window/edit_dialogs.rs:874
 #: rustconn/src/window/network_tools/share.rs:650
 #: rustconn/src/window/startup.rs:688
 msgid "Connect"
@@ -423,7 +423,7 @@ msgstr "Klusterdetaljer"
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:78
 #: rustconn/src/i18n_markers.rs:110
 #: rustconn/src/window/connection_dialogs.rs:422
-#: rustconn/src/window/edit_dialogs.rs:375
+#: rustconn/src/window/edit_dialogs.rs:376
 #: rustconn/src/window/edit_group.rs:112
 msgid "Name"
 msgstr "Namn"
@@ -479,7 +479,7 @@ msgid "Filter connections…"
 msgstr "Filtrera anslutningar…"
 
 #: rustconn/src/dialogs/cluster.rs:332 rustconn/src/sidebar_ui.rs:1392
-#: rustconn/src/terminal/config.rs:427 rustconn/src/window/remote_script.rs:505
+#: rustconn/src/terminal/config.rs:447 rustconn/src/window/remote_script.rs:505
 msgid "Select All"
 msgstr "Markera alla"
 
@@ -583,7 +583,7 @@ msgstr "Lokalt skal"
 #: rustconn/src/dialogs/shortcuts.rs:201 rustconn/src/sidebar_ui.rs:783
 #: rustconn/src/sidebar_ui.rs:1585 rustconn/src/split_view/bridge.rs:2337
 #: rustconn/src/split_view/bridge.rs:2473
-#: rustconn/src/window/edit_dialogs.rs:865
+#: rustconn/src/window/edit_dialogs.rs:866
 msgid "Quick Connect"
 msgstr "Snabbanslutning"
 
@@ -1648,54 +1648,54 @@ msgstr "(Rot)"
 #: rustconn/src/dialogs/settings/network_tab.rs:63
 #: rustconn/src/dialogs/tunnel_builder/step_connection.rs:111
 #: rustconn/src/dialogs/widgets.rs:103 rustconn/src/dialogs/widgets.rs:496
-#: rustconn/src/window/edit_dialogs.rs:896
+#: rustconn/src/window/edit_dialogs.rs:897
 msgid "(None)"
 msgstr "(Ingen)"
 
-#: rustconn/src/dialogs/connection/dialog/build.rs:904
+#: rustconn/src/dialogs/connection/dialog/build.rs:905
 #: rustconn/src/dialogs/connection/dialog/populate.rs:1231
 #: rustconn/src/dialogs/connection/ssh.rs:689
 #: rustconn/src/dialogs/template.rs:759
 msgid "Jump host for tunneling (-J)"
 msgstr "Hoppvärd för tunnling (-J)"
 
-#: rustconn/src/dialogs/connection/dialog/build.rs:1253
+#: rustconn/src/dialogs/connection/dialog/build.rs:1254
 msgid "Username Loaded"
 msgstr "Användarnamn laddat"
 
-#: rustconn/src/dialogs/connection/dialog/build.rs:1254
+#: rustconn/src/dialogs/connection/dialog/build.rs:1255
 msgid "Username loaded from group"
 msgstr "Användarnamn laddat från grupp"
 
-#: rustconn/src/dialogs/connection/dialog/build.rs:1260
+#: rustconn/src/dialogs/connection/dialog/build.rs:1261
 msgid "No Username"
 msgstr "Inget användarnamn"
 
-#: rustconn/src/dialogs/connection/dialog/build.rs:1261
+#: rustconn/src/dialogs/connection/dialog/build.rs:1262
 msgid "Group has no username defined"
 msgstr "Gruppen har inget användarnamn definierat"
 
-#: rustconn/src/dialogs/connection/dialog/build.rs:1287
+#: rustconn/src/dialogs/connection/dialog/build.rs:1288
 msgid "Domain Loaded"
 msgstr "Domän laddad"
 
-#: rustconn/src/dialogs/connection/dialog/build.rs:1288
+#: rustconn/src/dialogs/connection/dialog/build.rs:1289
 msgid "Domain loaded from group"
 msgstr "Domän laddad från grupp"
 
-#: rustconn/src/dialogs/connection/dialog/build.rs:1294
+#: rustconn/src/dialogs/connection/dialog/build.rs:1295
 msgid "No Domain"
 msgstr "Ingen domän"
 
-#: rustconn/src/dialogs/connection/dialog/build.rs:1295
+#: rustconn/src/dialogs/connection/dialog/build.rs:1296
 msgid "Group has no domain defined"
 msgstr "Gruppen har ingen domän definierad"
 
-#: rustconn/src/dialogs/connection/dialog/build.rs:1323
+#: rustconn/src/dialogs/connection/dialog/build.rs:1324
 msgid "Zero Trust Connection Test"
 msgstr "Zero Trust-anslutningstest"
 
-#: rustconn/src/dialogs/connection/dialog/build.rs:1324
+#: rustconn/src/dialogs/connection/dialog/build.rs:1325
 msgid ""
 "Zero Trust connections require provider-specific authentication.\n"
 "\n"
@@ -1711,40 +1711,40 @@ msgstr ""
 "2. Använd knappen Anslut\n"
 "3. Leverantörens CLI hanterar autentiseringen"
 
-#: rustconn/src/dialogs/connection/dialog/build.rs:1332
-#: rustconn/src/dialogs/connection/dialog/build.rs:1507
-#: rustconn/src/dialogs/connection/dialog/build.rs:1512
+#: rustconn/src/dialogs/connection/dialog/build.rs:1333
+#: rustconn/src/dialogs/connection/dialog/build.rs:1508
+#: rustconn/src/dialogs/connection/dialog/build.rs:1513
 msgid "Connection Test Failed"
 msgstr "Anslutningstest misslyckades"
 
-#: rustconn/src/dialogs/connection/dialog/build.rs:1333
+#: rustconn/src/dialogs/connection/dialog/build.rs:1334
 msgid "Fill in the required fields (name and host)"
 msgstr "Fyll i obligatoriska fält (namn och värd)"
 
-#: rustconn/src/dialogs/connection/dialog/build.rs:1375
-#: rustconn/src/dialogs/connection/dialog/build.rs:1558
+#: rustconn/src/dialogs/connection/dialog/build.rs:1376
+#: rustconn/src/dialogs/connection/dialog/build.rs:1559
 msgid "Testing…"
 msgstr "Testar…"
 
-#: rustconn/src/dialogs/connection/dialog/build.rs:1479
+#: rustconn/src/dialogs/connection/dialog/build.rs:1480
 #: rustconn/src/dialogs/connection/general_tab.rs:391
 msgid "Test"
 msgstr "Test"
 
-#: rustconn/src/dialogs/connection/dialog/build.rs:1486
+#: rustconn/src/dialogs/connection/dialog/build.rs:1487
 msgid "Connection Test Successful"
 msgstr "Anslutningstest lyckades"
 
-#: rustconn/src/dialogs/connection/dialog/build.rs:1488
+#: rustconn/src/dialogs/connection/dialog/build.rs:1489
 msgid "Connection successful. Latency: {} ms"
 msgstr "Anslutningen lyckades. Latens: {} ms"
 
-#: rustconn/src/dialogs/connection/dialog/build.rs:1497
+#: rustconn/src/dialogs/connection/dialog/build.rs:1498
 #: rustconn/src/dialogs/export.rs:770
 msgid "Skipped"
 msgstr "Överhoppad"
 
-#: rustconn/src/dialogs/connection/dialog/build.rs:1505
+#: rustconn/src/dialogs/connection/dialog/build.rs:1506
 msgid ""
 "The test failed without a specific error. Check the host address and port, "
 "then try again."
@@ -1752,52 +1752,52 @@ msgstr ""
 "Testet misslyckades utan något specifikt fel. Kontrollera värdadressen och "
 "porten och försök igen."
 
-#: rustconn/src/dialogs/connection/dialog/build.rs:1513
+#: rustconn/src/dialogs/connection/dialog/build.rs:1514
 msgid "Test timed out"
 msgstr "Test-timeout"
 
-#: rustconn/src/dialogs/connection/dialog/build.rs:1531
-#: rustconn/src/dialogs/connection/dialog/build.rs:1541
-#: rustconn/src/dialogs/connection/dialog/build.rs:1550
-#: rustconn/src/dialogs/connection/dialog/build.rs:1611
-#: rustconn/src/dialogs/connection/dialog/build.rs:1616
+#: rustconn/src/dialogs/connection/dialog/build.rs:1532
+#: rustconn/src/dialogs/connection/dialog/build.rs:1542
+#: rustconn/src/dialogs/connection/dialog/build.rs:1551
+#: rustconn/src/dialogs/connection/dialog/build.rs:1612
+#: rustconn/src/dialogs/connection/dialog/build.rs:1617
 msgid "Script Test Failed"
 msgstr "Skripttest misslyckades"
 
-#: rustconn/src/dialogs/connection/dialog/build.rs:1532
+#: rustconn/src/dialogs/connection/dialog/build.rs:1533
 msgid "Script command is empty"
 msgstr "Skriptkommandot är tomt"
 
-#: rustconn/src/dialogs/connection/dialog/build.rs:1542
+#: rustconn/src/dialogs/connection/dialog/build.rs:1543
 msgid "Script command is empty after parsing"
 msgstr "Skriptkommandot är tomt efter tolkning"
 
-#: rustconn/src/dialogs/connection/dialog/build.rs:1551
+#: rustconn/src/dialogs/connection/dialog/build.rs:1552
 msgid "Failed to parse command"
 msgstr "Kunde inte tolka kommandot"
 
-#: rustconn/src/dialogs/connection/dialog/build.rs:1581
+#: rustconn/src/dialogs/connection/dialog/build.rs:1582
 msgid "Test Script"
 msgstr "Testa skript"
 
-#: rustconn/src/dialogs/connection/dialog/build.rs:1588
+#: rustconn/src/dialogs/connection/dialog/build.rs:1589
 msgid "(empty output)"
 msgstr "(tom utdata)"
 
-#: rustconn/src/dialogs/connection/dialog/build.rs:1594
+#: rustconn/src/dialogs/connection/dialog/build.rs:1595
 msgid "Script Test Successful"
 msgstr "Skripttest lyckades"
 
-#: rustconn/src/dialogs/connection/dialog/build.rs:1595
+#: rustconn/src/dialogs/connection/dialog/build.rs:1596
 #: rustconn/src/dialogs/export.rs:322
 msgid "Output"
 msgstr "Utdata"
 
-#: rustconn/src/dialogs/connection/dialog/build.rs:1602
+#: rustconn/src/dialogs/connection/dialog/build.rs:1603
 msgid "Command failed"
 msgstr "Kommandot misslyckades"
 
-#: rustconn/src/dialogs/connection/dialog/build.rs:1617
+#: rustconn/src/dialogs/connection/dialog/build.rs:1618
 msgid "Script timed out after 30 seconds"
 msgstr "Skriptet överskred tidsgränsen på 30 sekunder"
 
@@ -1817,7 +1817,7 @@ msgstr "Testa anslutning"
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:72
 #: rustconn/src/dialogs/export.rs:401 rustconn/src/dialogs/template.rs:234
 #: rustconn/src/dialogs/template.rs:592 rustconn/src/split_view/bridge.rs:2070
-#: rustconn/src/window/edit_dialogs.rs:921
+#: rustconn/src/window/edit_dialogs.rs:922
 msgid "Protocol"
 msgstr "Protokoll"
 
@@ -1841,7 +1841,7 @@ msgstr "https://example.com"
 #: rustconn/src/dialogs/export.rs:389 rustconn/src/dialogs/template.rs:609
 #: rustconn/src/dialogs/template.rs:1898 rustconn/src/split_view/bridge.rs:2077
 #: rustconn/src/window/copy_field_actions.rs:221
-#: rustconn/src/window/edit_dialogs.rs:929
+#: rustconn/src/window/edit_dialogs.rs:930
 msgid "Host"
 msgstr "Värd"
 
@@ -1851,73 +1851,81 @@ msgstr "Värd"
 msgid "hostname or IP"
 msgstr "värdnamn eller IP"
 
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:184
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:533
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:75
+msgid "Saved in {}"
+msgstr "Sparat i {}"
+
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:76
+msgid "None saved in {}"
+msgstr "Inget sparat i {}"
+
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:320
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:676
 msgid "Cannot Load Password"
 msgstr "Kan inte ladda lösenord"
 
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:185
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:595
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:321
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:742
 msgid "Enter a connection name or host first."
 msgstr "Ange ett anslutningsnamn eller värd först."
 
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:413
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:504
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:512
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:553
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:646
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:655
 msgid "Password Not Found"
 msgstr "Lösenord hittades inte"
 
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:414
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:505
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:513
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:554
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:647
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:656
 msgid "No password found in vault for this connection."
 msgstr "Inget lösenord hittades i valvet för denna anslutning."
 
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:423
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:520
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:563
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:663
 msgid "Failed to Load Password"
 msgstr "Kunde inte ladda lösenord"
 
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:424
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:521
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:564
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:664
 msgid "Could not load password from vault."
 msgstr "Kunde inte ladda lösenord från valvet."
 
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:435
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:770
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:575
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:921
 msgid "Vault Not Configured"
 msgstr "Valv inte konfigurerat"
 
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:436
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:771
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:576
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:922
 msgid "Configure a secret backend in Settings → Secrets."
 msgstr "Konfigurera en hemlighets-backend i Inställningar → Hemligheter."
 
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:534
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:677
 msgid "Password loading is only available for Vault source."
 msgstr "Lösenordsladdning är bara tillgänglig för Valv-källa."
 
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:575
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:722
 msgid "Test Not Available"
 msgstr "Test ej tillgängligt"
 
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:576
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:723
 msgid "Credential test is only available when Password Source is set to Vault."
 msgstr ""
 "Autentiseringstest är bara tillgängligt när lösenordskällan är inställd på "
 "Vault."
 
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:594
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:741
 msgid "Cannot Test"
 msgstr "Kan inte testa"
 
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:734
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:800
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:884
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:952
 msgid "Credential Test Passed"
 msgstr "Autentiseringstest godkänt"
 
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:736
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:802
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:886
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:954
 msgid ""
 "Password found in vault.\n"
 "Lookup key: {}"
@@ -1925,15 +1933,15 @@ msgstr ""
 "Lösenord hittat i valvet.\n"
 "Söknyckel: {}"
 
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:744
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:755
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:809
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:820
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:831
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:895
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:906
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:961
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:973
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:984
 msgid "Credential Test Failed"
 msgstr "Autentiseringstest misslyckat"
 
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:746
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:897
 msgid ""
 "No password found in vault.\n"
 "Lookup key: {}"
@@ -1941,7 +1949,7 @@ msgstr ""
 "Inget lösenord hittat i valvet.\n"
 "Söknyckel: {}"
 
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:757
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:908
 msgid ""
 "Vault error. Check your KeePass configuration.\n"
 "Lookup key: {}"
@@ -1949,7 +1957,7 @@ msgstr ""
 "Valvfel. Kontrollera din KeePass-konfiguration.\n"
 "Söknyckel: {}"
 
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:811
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:963
 msgid ""
 "Entry found but contains no password.\n"
 "Lookup key: {}"
@@ -1957,7 +1965,7 @@ msgstr ""
 "Post hittad men innehåller inget lösenord.\n"
 "Söknyckel: {}"
 
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:822
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:975
 msgid ""
 "No entry found in vault.\n"
 "Lookup key: {}"
@@ -1965,7 +1973,7 @@ msgstr ""
 "Ingen post hittad i valvet.\n"
 "Söknyckel: {}"
 
-#: rustconn/src/dialogs/connection/dialog/passwords.rs:833
+#: rustconn/src/dialogs/connection/dialog/passwords.rs:986
 msgid ""
 "Backend error. Check your vault configuration.\n"
 "Lookup key: {}"
@@ -2437,7 +2445,7 @@ msgstr "SSH, kända portar"
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:116
 #: rustconn/src/dialogs/export.rs:395 rustconn/src/dialogs/template.rs:618
 #: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/copy_field_actions.rs:187
-#: rustconn/src/window/edit_dialogs.rs:940
+#: rustconn/src/window/edit_dialogs.rs:941
 #: rustconn/src/window/network_tools/tftp.rs:124
 #: rustconn/src/window/network_tools/tftp.rs:127
 msgid "Port"
@@ -2490,7 +2498,7 @@ msgstr "Autentisering"
 #: rustconn/src/split_view/bridge.rs:2085
 #: rustconn/src/window/connection_dialogs.rs:501
 #: rustconn/src/window/copy_field_actions.rs:224
-#: rustconn/src/window/edit_dialogs.rs:949
+#: rustconn/src/window/edit_dialogs.rs:950
 #: rustconn/src/window/edit_group.rs:251
 msgid "Username"
 msgstr "Användarnamn"
@@ -3279,8 +3287,8 @@ msgstr ""
 #: rustconn/src/embedded_session_toolbar.rs:794
 #: rustconn/src/split_view/adapter.rs:272
 #: rustconn/src/split_view/adapter.rs:1120
-#: rustconn/src/terminal/tab_labels.rs:735
-#: rustconn/src/terminal/tab_labels.rs:1119
+#: rustconn/src/terminal/tab_labels.rs:746
+#: rustconn/src/terminal/tab_labels.rs:1156
 msgid "View Only"
 msgstr "Endast visning"
 
@@ -3996,7 +4004,7 @@ msgstr "Ett reguljärt uttryck per rad; tomt betyder de inbyggda mönstren"
 #: rustconn/src/dialogs/template.rs:691
 #: rustconn/src/window/connection_dialogs.rs:520
 #: rustconn/src/window/copy_field_actions.rs:225
-#: rustconn/src/window/edit_dialogs.rs:956
+#: rustconn/src/window/edit_dialogs.rs:957
 #: rustconn/src/window/edit_group.rs:279 rustconn/src/window/edit_group.rs:727
 #: rustconn/src/window/edit_group.rs:750 rustconn/src/window/mc_launch.rs:629
 msgid "Password"
@@ -5174,7 +5182,7 @@ msgstr "Lösenfras för den portabla filen"
 #: rustconn/src/embedded_session_toolbar.rs:1266
 #: rustconn/src/embedded_session_toolbar.rs:1276
 #: rustconn/src/monitor_mode.rs:99 rustconn/src/monitor_mode.rs:110
-#: rustconn/src/sidebar_ui.rs:306 rustconn/src/terminal/config.rs:417
+#: rustconn/src/sidebar_ui.rs:306 rustconn/src/terminal/config.rs:437
 #: rustconn/src/terminal/tab_menu.rs:1631
 #: rustconn/src/terminal/tab_menu_hosted.rs:180
 #: rustconn/src/window/connection_details.rs:151
@@ -5184,7 +5192,7 @@ msgstr "Kopiera"
 #: rustconn/src/dialogs/credential_transfer.rs:152
 #: rustconn/src/dialogs/key_setup.rs:628
 #: rustconn/src/dialogs/network_scan.rs:268 rustconn/src/dialogs/script.rs:266
-#: rustconn/src/session_group_window.rs:603
+#: rustconn/src/session_group_window.rs:602
 #: rustconn/src/terminal/playback.rs:264 rustconn/src/window/construct.rs:934
 #: rustconn/src/window/remote_script.rs:974
 msgid "Stop"
@@ -7609,7 +7617,7 @@ msgstr "Ange ett nytt visningsnamn för denna inspelning."
 #: rustconn/src/dialogs/recording.rs:524 rustconn/src/dialogs/workspace.rs:127
 #: rustconn/src/dialogs/workspace.rs:238
 #: rustconn/src/sidebar/saved_searches.rs:238
-#: rustconn/src/window/edit_dialogs.rs:361
+#: rustconn/src/window/edit_dialogs.rs:362
 msgid "Rename"
 msgstr "Byt namn"
 
@@ -7688,8 +7696,8 @@ msgstr "Import misslyckades"
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:307 rustconn/src/toast.rs:132
 #: rustconn/src/toast.rs:402 rustconn/src/window/clusters.rs:605
 #: rustconn/src/window/connection_dialogs.rs:940
-#: rustconn/src/window/edit_dialogs.rs:434
-#: rustconn/src/window/edit_dialogs.rs:538
+#: rustconn/src/window/edit_dialogs.rs:435
+#: rustconn/src/window/edit_dialogs.rs:539
 #: rustconn/src/window/edit_group.rs:2026 rustconn/src/window/workspaces.rs:375
 #: rustconn/src/window/workspaces.rs:390
 msgid "Error"
@@ -10511,7 +10519,7 @@ msgstr "Fäll ihop grupp, eller gå till överordnad (sidofält)"
 #: rustconn/src/embedded_session_toolbar.rs:1253
 #: rustconn/src/embedded_session_toolbar.rs:1267
 #: rustconn/src/embedded_session_toolbar.rs:1277
-#: rustconn/src/terminal/config.rs:422 rustconn/src/terminal/safe_paste.rs:167
+#: rustconn/src/terminal/config.rs:442 rustconn/src/terminal/safe_paste.rs:167
 msgid "Paste"
 msgstr "Klistra in"
 
@@ -10662,7 +10670,7 @@ msgid "Toggle Split Broadcast"
 msgstr "Växla sändning i delad vy"
 
 #: rustconn/src/dialogs/shortcuts.rs:242
-#: rustconn/src/session_group_window.rs:743 rustconn/src/window/ui.rs:186
+#: rustconn/src/session_group_window.rs:742 rustconn/src/window/ui.rs:186
 msgid "Toggle Tab Broadcast"
 msgstr "Växla gruppsändning"
 
@@ -11930,7 +11938,8 @@ msgstr "Ansluter…"
 msgid "Disconnect"
 msgstr "Koppla från"
 
-#. Translators: screen-reader name of a remote desktop view; {} is the connection name.
+#. Translators: screen-reader name of a remote desktop view; {} is the
+#. connection name.
 #: rustconn/src/embedded.rs:145 rustconn/src/embedded.rs:231
 msgid "Remote desktop {}"
 msgstr "Fjärrskrivbord {}"
@@ -11958,12 +11967,14 @@ msgstr ""
 msgid "Right Ctrl releases the keyboard and mouse grab"
 msgstr "Höger Ctrl släpper tangentbords- och musfångsten"
 
-#. Translators: the first {} is the protocol (RDP, VNC), the second the connection name.
+#. Translators: the first {} is the protocol (RDP, VNC), the second the
+#. connection name.
 #: rustconn/src/embedded.rs:243
 msgid "{} session - {} (embedded)"
 msgstr "{}-session - {} (inbäddad)"
 
-#. Translators: the first {} is the protocol (RDP, VNC), the second the connection name.
+#. Translators: the first {} is the protocol (RDP, VNC), the second the
+#. connection name.
 #: rustconn/src/embedded.rs:249
 msgid "{} session - {} (external window)"
 msgstr "{}-session - {} (externt fönster)"
@@ -12539,7 +12550,7 @@ msgid "CMD (Admin)"
 msgstr "CMD (Admin)"
 
 #: rustconn/src/embedded_rdp/mod.rs:704 rustconn/src/embedded_vnc/ui.rs:89
-#: rustconn/src/split_view/adapter.rs:204 rustconn/src/terminal/config.rs:652
+#: rustconn/src/split_view/adapter.rs:204 rustconn/src/terminal/config.rs:710
 #: rustconn/src/terminal/session_lifecycle.rs:837
 #: rustconn/src/terminal/spawn.rs:196 rustconn/src/terminal/tab_menu.rs:1471
 msgid "Reconnect"
@@ -13179,70 +13190,70 @@ msgstr ""
 "Installera en VNC-visare (RealVNC eller TigerVNC), eller använd Skärmdelning "
 "i macOS"
 
-#: rustconn/src/session_group_window.rs:189
+#: rustconn/src/session_group_window.rs:188
 msgid "Show Tabs"
 msgstr "Visa flikar"
 
-#: rustconn/src/session_group_window.rs:189
+#: rustconn/src/session_group_window.rs:188
 msgid "Go back to one tab at a time"
 msgstr "Tillbaka till en flik i taget"
 
-#: rustconn/src/session_group_window.rs:192
-#: rustconn/src/session_group_window.rs:701
-#: rustconn/src/session_group_window.rs:707
+#: rustconn/src/session_group_window.rs:191
+#: rustconn/src/session_group_window.rs:700
+#: rustconn/src/session_group_window.rs:706
 msgid "Tile Tabs"
 msgstr "Dela upp flikar i rutnät"
 
-#: rustconn/src/session_group_window.rs:193
-#: rustconn/src/session_group_window.rs:706
+#: rustconn/src/session_group_window.rs:192
+#: rustconn/src/session_group_window.rs:705
 msgid "Show all tabs of this window side by side"
 msgstr "Visa alla flikar i det här fönstret bredvid varandra"
 
-#: rustconn/src/session_group_window.rs:313
+#: rustconn/src/session_group_window.rs:312
 #: rustconn/src/split_view/adapter.rs:207
 #: rustconn/src/split_view/adapter.rs:1130
 msgid "Broadcast"
 msgstr "Sändning"
 
-#: rustconn/src/session_group_window.rs:318
+#: rustconn/src/session_group_window.rs:317
 #: rustconn/src/split_view/adapter.rs:1139
 msgid "Untick to keep this pane out of the keystroke broadcast"
 msgstr "Avmarkera för att hålla den här rutan utanför tangentutsändningen"
 
-#: rustconn/src/session_group_window.rs:503
+#: rustconn/src/session_group_window.rs:502
 #: rustconn/src/terminal/split_close.rs:406
 #: rustconn/src/terminal/split_close.rs:455
 msgid "Close All Sessions"
 msgstr "Stäng alla sessioner"
 
-#: rustconn/src/session_group_window.rs:733 rustconn/src/window/ui.rs:176
+#: rustconn/src/session_group_window.rs:732 rustconn/src/window/ui.rs:176
 msgid "Tab Broadcast"
 msgstr "Gruppsändning"
 
-#: rustconn/src/session_group_window.rs:739
+#: rustconn/src/session_group_window.rs:738
 msgid "Mirror keystrokes to all tabs in this window"
 msgstr "Spegla tangenttryckningar till alla flikar i det här fönstret"
 
-#: rustconn/src/session_group_window.rs:819
-#: rustconn/src/session_group_window.rs:955
+#: rustconn/src/session_group_window.rs:818
+#: rustconn/src/session_group_window.rs:954
 msgid "Close this window?"
 msgstr "Stäng det här fönstret?"
 
-#: rustconn/src/session_group_window.rs:821
-#: rustconn/src/session_group_window.rs:957
+#: rustconn/src/session_group_window.rs:820
+#: rustconn/src/session_group_window.rs:956
 msgid "This ends all {} sessions in this window."
 msgstr "Detta avslutar alla {} sessioner i det här fönstret."
 
-#: rustconn/src/session_group_window.rs:827
+#: rustconn/src/session_group_window.rs:826
 #: rustconn/src/terminal/split_close.rs:447
 msgid "Close Split Tab?"
 msgstr "Stäng delad flik?"
 
-#: rustconn/src/session_group_window.rs:829
+#: rustconn/src/session_group_window.rs:828
 msgid "This ends all {} sessions in this split."
 msgstr "Detta avslutar alla {} sessioner i den här delade vyn."
 
-#: rustconn/src/session_group_window.rs:1152
+#: rustconn/src/session_group_window.rs:1149
 msgid "Tab Broadcast active — keystrokes mirrored to {} tabs in this window"
 msgstr ""
 "Sändning aktiv — tangenttryckningar speglas till {} flikar i det här fönstret"
@@ -13507,7 +13518,7 @@ msgstr "Öppna ny session"
 msgid "Move to New Window"
 msgstr "Flytta till nytt fönster"
 
-#: rustconn/src/sidebar_ui.rs:603 rustconn/src/terminal/config.rs:701
+#: rustconn/src/sidebar_ui.rs:603 rustconn/src/terminal/config.rs:759
 msgid "Execute Snippet…"
 msgstr "Kör kodsnutt…"
 
@@ -13848,7 +13859,11 @@ msgstr "Sök flikar"
 msgid "No matching tabs"
 msgstr "Inga matchande flikar"
 
-#: rustconn/src/terminal/config.rs:431
+#: rustconn/src/terminal/config.rs:451
+msgid "Copy as HTML"
+msgstr "Kopiera som HTML"
+
+#: rustconn/src/terminal/config.rs:455
 msgid "Save Selection as Snippet…"
 msgstr "Spara markering som kodsnutt…"
 
@@ -14812,26 +14827,26 @@ msgstr ""
 "Den här sessionen visas i en delad vy. Flytta den först tillbaka till sin "
 "egen flik."
 
-#: rustconn/src/window/detach_actions.rs:338
-#: rustconn/src/window/detach_actions.rs:349
-#: rustconn/src/window/detach_actions.rs:356
-#: rustconn/src/window/detach_actions.rs:690
+#: rustconn/src/window/detach_actions.rs:335
+#: rustconn/src/window/detach_actions.rs:346
+#: rustconn/src/window/detach_actions.rs:353
+#: rustconn/src/window/detach_actions.rs:686
 msgid "Could not move the session to its own window."
 msgstr "Kunde inte flytta sessionen till ett eget fönster."
 
-#: rustconn/src/window/detach_actions.rs:422
+#: rustconn/src/window/detach_actions.rs:419
 msgid "Could not move the session back to the main window."
 msgstr "Kunde inte flytta sessionen tillbaka till huvudfönstret."
 
-#: rustconn/src/window/detach_actions.rs:1126
-#: rustconn/src/window/detach_actions.rs:1150
+#: rustconn/src/window/detach_actions.rs:1120
+#: rustconn/src/window/detach_actions.rs:1144
 #: rustconn/src/window/group_broadcast.rs:464
 msgid "Tab Broadcast disabled — keystrokes go to the focused tab only"
 msgstr ""
 "Gruppsändning inaktiverad — tangenttryckningar går bara till den fokuserade "
 "fliken"
 
-#: rustconn/src/window/detach_actions.rs:1175
+#: rustconn/src/window/detach_actions.rs:1169
 msgid "Tab Broadcast needs two or more terminal tabs"
 msgstr "Gruppsändning kräver två eller fler terminalflikar"
 
@@ -14958,7 +14973,10 @@ msgid ""
 "The SOCKS proxy password variable ‘{}’ is not secret, so it was not used. "
 "Mark it as secret where it is defined: in Global Variables or in the "
 "connection’s Local Variables."
-msgstr "SOCKS-proxyns lösenordsvariabel ‘{}’ är inte hemlig, så den användes inte. Markera den som hemlig där den är definierad: i Globala variabler eller i anslutningens Lokala variabler."
+msgstr ""
+"SOCKS-proxyns lösenordsvariabel ‘{}’ är inte hemlig, så den användes inte. "
+"Markera den som hemlig där den är definierad: i Globala variabler eller i "
+"anslutningens Lokala variabler."
 
 #: rustconn/src/window/edit_actions.rs:1292
 msgid "The SOCKS proxy password variable ‘{}’ has no value"
@@ -15129,44 +15147,44 @@ msgstr "Öppnar SFTP…"
 msgid "SSH agent not running — file manager may not authenticate."
 msgstr "SSH-agenten körs inte — filhanteraren kanske inte kan autentisera."
 
-#: rustconn/src/window/edit_dialogs.rs:300
+#: rustconn/src/window/edit_dialogs.rs:301
 msgid "Failed to update vault entry: {}"
 msgstr "Kunde inte uppdatera valvposten: {}"
 
-#: rustconn/src/window/edit_dialogs.rs:321
+#: rustconn/src/window/edit_dialogs.rs:322
 msgid "Error Updating Connection"
 msgstr "Fel vid uppdatering av anslutning"
 
-#: rustconn/src/window/edit_dialogs.rs:352
+#: rustconn/src/window/edit_dialogs.rs:353
 msgid "Rename Group"
 msgstr "Byt namn på grupp"
 
-#: rustconn/src/window/edit_dialogs.rs:354
+#: rustconn/src/window/edit_dialogs.rs:355
 msgid "Rename Connection"
 msgstr "Byt namn på anslutning"
 
-#: rustconn/src/window/edit_dialogs.rs:396
+#: rustconn/src/window/edit_dialogs.rs:397
 msgid "Name cannot be empty"
 msgstr "Namn får inte vara tomt"
 
-#: rustconn/src/window/edit_dialogs.rs:413
+#: rustconn/src/window/edit_dialogs.rs:414
 #: rustconn/src/window/edit_group.rs:1788
 msgid "Group with name '{}' already exists"
 msgstr "Grupp med namnet '{}' finns redan"
 
-#: rustconn/src/window/edit_dialogs.rs:511
+#: rustconn/src/window/edit_dialogs.rs:512
 msgid "Failed to rename vault entry: {}"
 msgstr "Kunde inte byta namn på valvposten: {}"
 
-#: rustconn/src/window/edit_dialogs.rs:885
+#: rustconn/src/window/edit_dialogs.rs:886
 msgid "⚠ This connection will not be saved"
 msgstr "⚠ Denna anslutning kommer inte att sparas"
 
-#: rustconn/src/window/edit_dialogs.rs:907
+#: rustconn/src/window/edit_dialogs.rs:908
 msgid "Template"
 msgstr "Mall"
 
-#: rustconn/src/window/edit_dialogs.rs:965
+#: rustconn/src/window/edit_dialogs.rs:966
 msgid "Recent"
 msgstr "Senaste"
 

@@ -129,6 +129,7 @@
           <li>rustconn-cli run-command runs one command on one SSH connection.</li>
           <li>rustconn-cli --detailed-exit-codes tells not found, refused and failed apart.</li>
           <li>The JSON of rustconn-cli list and show is documented as a stable schema.</li>
+          <li>Dependencies: zbus 6.8.</li>
         </ul>
       </description>
     </release>
