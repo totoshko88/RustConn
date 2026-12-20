@@ -776,6 +776,9 @@ async fn run_ssh_command(
     } else {
         std::process::Stdio::null()
     });
+    // A timeout drops the future below; without this the `ssh` child, and
+    // whatever it runs on the far side, would outlive it.
+    cmd.kill_on_drop(true);
     let run = async {
         let mut child = cmd.spawn()?;
         if let (Some(secret), Some(mut stdin)) = (input, child.stdin.take()) {
