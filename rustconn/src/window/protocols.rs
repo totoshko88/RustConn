@@ -5235,8 +5235,8 @@ mod overlay_local_variables_tests {
         ];
         let host = super::title_host_from(&conn, globals, &answers);
         assert_eq!(host, "pve.lab.example");
-        for secret in ["GLOBAL-SECRET", "LOCAL-SECRET", "ASK-SECRET"] {
-            assert!(!host.contains(secret), "{secret} reached the title");
+        for needle in ["GLOBAL-SECRET", "LOCAL-SECRET", "ASK-SECRET"] {
+            assert!(!host.contains(needle), "{needle} reached the title");
         }
     }
 
