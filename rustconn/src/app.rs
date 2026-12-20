@@ -1939,7 +1939,13 @@ fn check_secret_backend_available(
         let readiness = backend_readiness(None, backend, &local);
         crate::secret_lock::record_probe(backend, &readiness, None);
         refresh_sidebar_secret_status(state, sidebar);
-        render_secret_backend_banner(backend, &readiness, secret_banner, window_weak);
+        render_secret_backend_banner(
+            backend,
+            &readiness,
+            locked_unlock_mode(state),
+            secret_banner,
+            window_weak,
+        );
         return;
     }
 
@@ -1972,8 +1978,27 @@ fn check_secret_backend_available(
         };
         crate::secret_lock::record_probe(backend, &readiness, bitwarden.as_ref());
         refresh_sidebar_secret_status(&state, &sidebar);
-        render_secret_backend_banner(backend, &readiness, &banner, &window_weak);
+        render_secret_backend_banner(
+            backend,
+            &readiness,
+            locked_unlock_mode(&state),
+            &banner,
+            &window_weak,
+        );
     });
+}
+
+/// The unlock mode of the default backend while it is locked, `None` otherwise.
+///
+/// A locked backend with no stored password is the normal state of a
+/// privacy-minded setup, not a fault, so the startup banner only speaks up about
+/// it when the user chose to unlock by hand.
+fn locked_unlock_mode(state: &SharedAppState) -> Option<rustconn_core::config::UnlockMode> {
+    let state_ref = state.try_borrow().ok()?;
+    let secrets = &state_ref.settings().secrets;
+    crate::secret_lock::state_of(secrets, state_ref.portable_store_unlocked(), true)
+        .is_locked()
+        .then_some(secrets.unlock_mode)
 }
 
 /// Reveals or clears the startup banner for a readiness verdict.
@@ -1984,9 +2009,37 @@ fn check_secret_backend_available(
 fn render_secret_backend_banner(
     backend: rustconn_core::config::SecretBackendType,
     readiness: &crate::dialogs::settings::secrets_tab::detection::BackendReadiness,
+    locked: Option<rustconn_core::config::UnlockMode>,
     banner: &adw::Banner,
     window_weak: &glib::WeakRef<adw::ApplicationWindow>,
 ) {
+    use rustconn_core::config::UnlockMode;
+
+    match locked {
+        // Asked for in context (or at startup): the lock indicator says it, and
+        // a banner would only repeat what the user chose.
+        Some(UnlockMode::OnDemand | UnlockMode::AtStartup) => {
+            banner.set_revealed(false);
+            return;
+        }
+        // The user unlocks by hand, so the banner is the reminder and its
+        // button does the unlocking.
+        Some(UnlockMode::Manual) => {
+            banner.set_title(&crate::i18n::i18n_f(
+                "{} is locked. Unlock it to use the saved passwords.",
+                &[&crate::vault_ops::backend_display_name(backend)],
+            ));
+            banner.set_button_label(Some(&crate::i18n::i18n("Unlock…")));
+            banner.set_action_name(Some("win.open-keepass"));
+            banner.set_revealed(true);
+            return;
+        }
+        None => {}
+    }
+    // Back to the button every other message has.
+    banner.set_button_label(Some(&crate::i18n::i18n("Open Settings")));
+    banner.set_action_name(Some("win.settings"));
+
     if readiness.is_usable() {
         // Works — clear any warning left from a previous configuration.
         banner.set_revealed(false);
