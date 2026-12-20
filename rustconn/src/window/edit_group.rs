@@ -1134,9 +1134,6 @@ pub fn show_edit_group_dialog(
         .title(i18n("Proxmox Host"))
         .text(existing_proxmox.as_ref().map_or("", |p| p.host.as_str()))
         .build();
-    proxmox_host_row.set_tooltip_text(Some(&i18n(
-        "A node of the cluster; the folder's key or password logs in over SSH",
-    )));
     dynamic_expander.add_row(&proxmox_host_row);
 
     let proxmox_port_row = adw::SpinRow::builder()
@@ -1222,7 +1219,9 @@ pub fn show_edit_group_dialog(
             // The login hint shows on the Source row, where it can be read
             // without a pointer.
             source_row.set_subtitle(&if proxmox {
-                i18n("Log in as root, or as a user that may use sudo")
+                i18n(
+                    "Lists the guests of a cluster node over SSH, with the folder's key or password. Log in as root, or as a user that may use sudo",
+                )
             } else {
                 String::new()
             });
