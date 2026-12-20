@@ -3642,7 +3642,7 @@ Multi-codepoint emoji work as well — ZWJ sequences (`👨‍💻`, `❤️‍�
 
 The picker has three pages. **Icons** lists icon names for servers, devices, networks, storage and security, showing only the ones the active theme can draw; **Emoji** lists emoji suited to labelling machines and groups, from operating-system mascots to coloured dots; **Font Awesome** lists the brands set of Font Awesome Free, the logos of operating systems, clouds and vendors (`ubuntu`, `debian`, `windows`, `aws`, `docker`) that no icon theme has. These icons ship inside RustConn, so they draw the same under any theme and in Flatpak; their names are `fa-brands-<name>-symbolic`, and like other symbolic icons they take the theme's text colour. Type in the search field to filter the visible page by name or keyword (`wifi`, `linux`, `database`), and press Enter to take the first match. **More…** opens GTK's full emoji chooser, and **Clear** empties the field. The same button sits beside the **Icon** field of templates, Smart Folders, the connection wizard and Batch Edit, and previews the current value.
 
-Leave the field empty to use the default icon (folder for groups, protocol-based for connections).
+Leave the field empty to use the default icon (folder for groups, protocol-based for connections). While the field is empty the button shows a muted placeholder, and on the Finish step of the connection wizard that placeholder is the icon of the connection type you are creating.
 
 Font Awesome Free is by Fonticons, Inc.; its icons are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (see `rustconn/assets/fontawesome/LICENSE.txt`).
 
@@ -3720,7 +3720,7 @@ Templates are connection presets that store protocol settings, authentication de
 **Manage Templates:** Menu → Tools → **Templates** (or `rustconn-cli template list`)
 
 **Create Template:**
-- **From scratch:** Open Manage Templates → click the **New Template** button (the plus in the header) → configure name, icon (emoji or GTK icon name), protocol, default settings
+- **From scratch:** Open Manage Templates → click the **New Template** button (the plus in the header) → configure name, icon (pick a monochrome icon with the button beside the field, or type an emoji or icon name; an emoji that is neither is refused when you save), protocol, default settings
 - **From existing connection:** not available in the GUI. Create the template from scratch, or use `rustconn-cli template`
 
 **Use Template:**
@@ -3743,7 +3743,9 @@ Templates are connection presets that store protocol settings, authentication de
 | Remote Desktop | RustDesk, AnyDesk, Remmina, WinBox |
 | Automation | Ansible, WoL+SSH, Nix Remote Build |
 
-Click "More…" in the wizard grid to browse all predefined templates grouped by category. Your own ZeroTrust templates (created via Manage Templates) appear first in the grid automatically.
+Click "More…" in the wizard grid to browse all predefined templates grouped by category. A search field at the top filters them by name, category and description, hides the categories with no match and shows **No Results** when nothing fits. Enter takes the first match, Down moves to it, and Escape clears the text before it closes the popover. Your own ZeroTrust templates (created via Manage Templates) appear first in the grid automatically. A template whose icon is a symbolic or Font Awesome name shows that icon in the grid, in the popover and in the Manage Templates list; templates saved with an emoji keep it, and nothing is converted when you open or save them.
+
+**Host, Port and Username for a template:** when the command of a Custom Command contains `${host}` (PostgreSQL, MySQL, Redis, MongoDB, WinBox, Cockpit and your own templates), the step shows a **Host** row and the value becomes the connection's host. `${port}` adds a **Port** row (the database templates open on their usual port) and `${username}` adds a **Username** row. The rows appear and disappear as the command changes. The values are pasted into the command as typed, so they must be plain: a host name or IP address of letters, digits, dots, hyphens, underscores and colons, and a user name of letters, digits, dots, hyphens and underscores, neither starting with a hyphen. Anything else, such as spaces, `;`, `$(...)` or `-o...`, is marked in red and **Next** stays off.
 
 ### Snippets
 
