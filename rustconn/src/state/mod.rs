@@ -1272,7 +1272,7 @@ impl AppState {
     /// `None` when the backend is not Bitwarden, a password is stored (the
     /// resolution unlocks by itself), a session is already held, or `BW_SESSION`
     /// supplies one. When the user already declined to unlock this account in
-    /// this session the answer is [`CredentialResolutionResult::NotNeeded`], so
+    /// this session the answer is `CredentialResolutionResult::NotNeeded`, so
     /// the connection goes straight to asking for its own password instead of
     /// asking for the vault again and again.
     fn bitwarden_unlock_request(
