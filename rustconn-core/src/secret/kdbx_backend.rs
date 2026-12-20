@@ -255,6 +255,7 @@ impl SecretBackend for KdbxBackend {
         &self,
         entry: &super::VaultEntrySummary,
     ) -> SecretResult<super::EntryDetails> {
+        super::entries::check_entry_id(&entry.id)?;
         let found = KeePassStatus::kdbx_entry_username_url(
             &self.kdbx_path,
             self.db_password(),
@@ -269,6 +270,7 @@ impl SecretBackend for KdbxBackend {
     }
 
     async fn retrieve_entry(&self, id: &str) -> SecretResult<Option<Credentials>> {
+        super::entries::check_entry_id(id)?;
         let Some((username, _)) = KeePassStatus::kdbx_entry_username_url(
             &self.kdbx_path,
             self.db_password(),
@@ -504,6 +506,19 @@ mod tests {
         assert!(rendered.contains("KdbxBackend"));
         assert!(rendered.contains("has_db_password: true"));
         assert!(!rendered.contains("hunter2"));
+    }
+
+    /// An entry id that keepassxc-cli would read as an option is refused
+    /// before the database is opened, as every other backend does.
+    #[tokio::test]
+    async fn entries_refuse_an_id_that_starts_with_a_dash() {
+        let backend = KdbxBackend::new("/nonexistent/vault.kdbx");
+        let id = "-oProxyCommand=x";
+        assert!(backend.retrieve_entry(id).await.is_err());
+        let entry = super::super::VaultEntrySummary::new(id, "x");
+        assert!(backend.entry_details(&entry).await.is_err());
+        // The same id passes the check, so the error above is the check's.
+        assert!(super::super::entries::check_entry_id("Group/Title").is_ok());
     }
 
     /// Delegation smoke test: against a path that is not a real kdbx file,
