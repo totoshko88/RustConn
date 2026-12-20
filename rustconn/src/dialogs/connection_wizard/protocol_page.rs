@@ -40,6 +40,8 @@ struct ProtocolDef {
     label: &'static str,
     subtitle: String,
     icon: &'static str,
+    /// Drawn when the icon theme and the app's resource lack `icon`.
+    fallback: &'static str,
     /// Index into [`group_titles`]
     group: usize,
     /// `true` for the "Custom Command" card, which shares `ProtocolType::ZeroTrust`
@@ -84,6 +86,7 @@ fn card_defs() -> Vec<ProtocolDef> {
         label,
         subtitle,
         icon,
+        fallback: "computer-symbolic",
         group,
         is_custom_command: false,
         is_proxmox: false,
@@ -92,14 +95,9 @@ fn card_defs() -> Vec<ProtocolDef> {
         tooltip: None,
     };
     // A Zero Trust card that opens the form on `provider`.
-    let provider_card = |provider, label, subtitle: String, keywords, tooltip: String| {
-        let mut card = def(
-            ProtocolType::ZeroTrust,
-            label,
-            subtitle,
-            "channel-secure-symbolic",
-            3,
-        );
+    let provider_card = |provider, label, subtitle: String, icon, keywords, tooltip: String| {
+        let mut card = def(ProtocolType::ZeroTrust, label, subtitle, icon, 3);
+        card.fallback = "channel-secure-symbolic";
         card.zt_provider = Some(provider);
         card.keywords = keywords;
         card.tooltip = Some(tooltip);
@@ -190,6 +188,7 @@ fn card_defs() -> Vec<ProtocolDef> {
             ZeroTrustProvider::AwsSsm,
             "AWS SSM",
             i18n("Session Manager"),
+            "fa-brands-aws-symbolic",
             "amazon aws ssm",
             i18n("AWS Systems Manager Session Manager"),
         ),
@@ -197,6 +196,7 @@ fn card_defs() -> Vec<ProtocolDef> {
             ZeroTrustProvider::GcpIap,
             "Google Cloud IAP",
             i18n("IAP tunnel"),
+            "fa-brands-google-symbolic",
             "gcp google cloud iap",
             i18n("Google Cloud Identity-Aware Proxy tunnel"),
         ),
@@ -206,6 +206,9 @@ fn card_defs() -> Vec<ProtocolDef> {
             ZeroTrustProvider::AzureBastion,
             "Azure",
             i18n("Bastion or SSH"),
+            // Font Awesome has no Azure mark; the Microsoft one is the
+            // vendor's own.
+            "fa-brands-microsoft-symbolic",
             "azure bastion ssh aad",
             i18n("Azure Bastion or Azure SSH"),
         ),
@@ -223,13 +226,17 @@ fn card_defs() -> Vec<ProtocolDef> {
             zero_trust.keywords = "cloudflare teleport tailscale boundary hoop";
             zero_trust
         },
-        def(
-            ProtocolType::Kubernetes,
-            "Kubernetes",
-            i18n("Pod shell"),
-            "application-x-executable-symbolic",
-            4,
-        ),
+        {
+            let mut k8s = def(
+                ProtocolType::Kubernetes,
+                "Kubernetes",
+                i18n("Pod shell"),
+                "fa-brands-kubernetes-symbolic",
+                4,
+            );
+            k8s.fallback = "application-x-executable-symbolic";
+            k8s
+        },
         proxmox,
         def(
             ProtocolType::Web,
@@ -596,16 +603,17 @@ impl ProtocolPage {
         btn_content.set_valign(gtk4::Align::Start);
         btn_content.set_halign(gtk4::Align::Center);
 
-        // RustConn's own icons (the Proxmox mark) come from a compiled
-        // resource; a build without it shows the generic computer instead.
-        // Not a fallback list: GTK searches every theme for every name before
+        // The brand marks (Font Awesome, the Proxmox mark) come from a
+        // compiled resource; a build without it shows the card's generic icon
+        // instead of a broken-image glyph. The icon is decoration: the label
+        // is the accessible name. Not a fallback list: GTK searches every theme for every name before
         // the app's resource, so the theme's computer icon would always win.
         let has_icon = gtk4::gdk::Display::default()
             .is_some_and(|display| gtk4::IconTheme::for_display(&display).has_icon(proto_def.icon));
         let icon = Image::from_icon_name(if has_icon {
             proto_def.icon
         } else {
-            "computer-symbolic"
+            proto_def.fallback
         });
         icon.set_pixel_size(32);
         btn_content.append(&icon);
@@ -792,5 +800,39 @@ mod tests {
             .filter(|d| d.zt_provider.is_some())
             .count();
         assert_eq!(named, 4);
+    }
+
+    #[test]
+    fn brand_icons_exist_in_the_bundled_sets() {
+        let own = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/icons/symbolic");
+        let mut brands = 0;
+        for d in card_defs() {
+            if let Some(name) = d
+                .icon
+                .strip_prefix("fa-brands-")
+                .and_then(|n| n.strip_suffix("-symbolic"))
+            {
+                brands += 1;
+                assert!(
+                    crate::fontawesome::icons()
+                        .iter()
+                        .any(|i| i.style == "brands" && i.name == name),
+                    "{} is not bundled",
+                    d.icon
+                );
+            } else if d.icon.starts_with("rustconn-") {
+                assert!(own.join(format!("{}.svg", d.icon)).is_file(), "{}", d.icon);
+            }
+        }
+        // AWS, Google, Azure (Microsoft) and Kubernetes.
+        assert_eq!(brands, 4);
+    }
+
+    #[test]
+    fn every_card_has_a_generic_fallback_icon() {
+        for d in card_defs() {
+            assert!(d.fallback.ends_with("-symbolic"), "{}", d.label);
+            assert!(!d.icon.is_empty(), "{}", d.label);
+        }
     }
 }
