@@ -13,6 +13,10 @@ pub(crate) struct SecretCliDetection {
     pub bitwarden_cmd: String,
     pub bitwarden_version: Option<String>,
     pub bitwarden_status: Option<(String, &'static str)>,
+    /// The typed verdict `bitwarden_status` was rendered from, for callers that
+    /// must decide on it (the lock indicator and the startup banner) and so
+    /// must not compare the translated label.
+    pub bitwarden_vault: Option<BwVaultStatus>,
     pub onepassword_installed: bool,
     pub onepassword_cmd: String,
     pub onepassword_version: Option<String>,
@@ -53,6 +57,7 @@ impl SecretCliDetection {
     /// came back after switching backends and returning.
     pub(super) fn mark_bitwarden_unlocked(&mut self) {
         self.bitwarden_status = Some(BwVaultStatus::Unlocked.to_status_pair());
+        self.bitwarden_vault = Some(BwVaultStatus::Unlocked);
     }
 }
 
@@ -366,7 +371,7 @@ fn run_detection(pass_store_dir: Option<&str>) -> SecretCliDetection {
         let keyring_avail = scope.spawn(detect_system_keyring_availability);
 
         let keepassxc_version = keepassxc.join().unwrap_or_default();
-        let (bitwarden_installed, bitwarden_cmd, bitwarden_version, bitwarden_status) =
+        let (bitwarden_installed, bitwarden_cmd, bitwarden_version, bitwarden_vault) =
             bitwarden.join().unwrap_or_else(|_| {
                 (
                     false,
@@ -397,7 +402,8 @@ fn run_detection(pass_store_dir: Option<&str>) -> SecretCliDetection {
             bitwarden_installed,
             bitwarden_cmd,
             bitwarden_version,
-            bitwarden_status,
+            bitwarden_status: bitwarden_vault.as_ref().map(BwVaultStatus::to_status_pair),
+            bitwarden_vault,
             onepassword_installed,
             onepassword_cmd,
             onepassword_version,
@@ -456,7 +462,7 @@ fn detect_keepassxc() -> Option<String> {
 }
 
 /// Detects the Bitwarden CLI: `(installed, cmd, version, status)`
-fn detect_bitwarden() -> (bool, String, Option<String>, Option<(String, &'static str)>) {
+fn detect_bitwarden() -> (bool, String, Option<String>, Option<BwVaultStatus>) {
     let bw = rustconn_core::protocol::BW_CLI;
     let name = bw.name;
     let mut bw_paths: Vec<String> = vec![name.to_string()];
@@ -496,7 +502,7 @@ fn detect_bitwarden() -> (bool, String, Option<String>, Option<(String, &'static
         None
     };
     let bitwarden_status = if bitwarden_installed {
-        Some(check_bitwarden_status_sync(&bitwarden_cmd, None).to_status_pair())
+        Some(check_bitwarden_status_sync(&bitwarden_cmd, None))
     } else {
         None
     };
@@ -807,7 +813,7 @@ fn parse_version(output: &str) -> Option<String> {
 /// and its presentation are now separate things: this enum decides, and
 /// [`Self::to_status_pair`] renders.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) enum BwVaultStatus {
+pub(crate) enum BwVaultStatus {
     /// Unlocked, and the CLI has the vault key it needs to answer lookups.
     Unlocked,
     /// Logged in, but locked. The one state an unlock attempt can change.
@@ -1067,6 +1073,7 @@ mod readiness_tests {
             bitwarden_cmd: String::new(),
             bitwarden_version: None,
             bitwarden_status: None,
+            bitwarden_vault: None,
             onepassword_installed: false,
             onepassword_cmd: String::new(),
             onepassword_version: None,
@@ -1180,6 +1187,7 @@ mod keyring_choice_tests {
             bitwarden_cmd: String::new(),
             bitwarden_version: None,
             bitwarden_status: None,
+            bitwarden_vault: None,
             onepassword_installed: false,
             onepassword_cmd: String::new(),
             onepassword_version: None,

@@ -668,6 +668,7 @@ impl MainWindow {
                                 &kdbx_path,
                                 key_file.as_deref(),
                                 yubikey_slot.as_deref(),
+                                true,
                                 move |response| {
                                     match response {
                                         crate::dialogs::KdbxUnlockResponse::Unlocked {
@@ -724,6 +725,7 @@ impl MainWindow {
                             crate::dialogs::show_portable_unlock_dialog(
                                 notebook_clone.widget(),
                                 &file_path,
+                                true,
                                 move |response| {
                                     match response {
                                         crate::dialogs::PortableUnlockResponse::Unlocked {

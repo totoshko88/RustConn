@@ -1460,6 +1460,7 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
                     // arrived. It used to come back as a bare `String` that this
                     // line re-wrapped, which left the key in freed heap.
                     rustconn_core::secret::set_session_key_in(bw_dir.as_deref(), session_key);
+                    crate::app::recheck_secret_backend_on_active_window();
                     update_status_label(&status_label_async, &i18n("Unlocked"), "success");
                     // The Status row at the top reads the detection snapshot, not
                     // the Vault Status label, so it kept saying "Locked". Update the
@@ -2964,6 +2965,7 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
                             // bare `String` that this line re-wrapped, leaving the
                             // key in freed heap.
                             rustconn_core::secret::set_session_key_in(bw_dir.as_deref(), key);
+                            crate::app::recheck_secret_backend_on_active_window();
                         }
                         update_status_label(&status_label, &text, css);
                     }
@@ -3979,6 +3981,7 @@ fn load_bitwarden_credentials_from_keyring(
                 if let Some(key) = session_key {
                     // Stored as it arrived; no bare `String` round trip.
                     rustconn_core::secret::set_session_key_in(bw_dir.as_deref(), key);
+                    crate::app::recheck_secret_backend_on_active_window();
                     tracing::info!("Bitwarden auto-unlocked from keyring");
                 }
                 update_status_label(&status_label, &text, css);

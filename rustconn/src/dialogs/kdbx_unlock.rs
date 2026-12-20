@@ -47,12 +47,14 @@ pub enum KdbxUnlockResponse {
 /// * `key_file` — optional key file path for composite authentication
 /// * `yubikey_slot` — optional `YubiKey` Challenge-Response slot (`slot[:serial]`)
 ///   for a hardware second factor; composes with the password and key file
+/// * `connecting` — a connection waits for the unlock; false when the user asked to unlock from the indicator
 /// * `callback` — called with the user's response after verification
 pub fn show_kdbx_unlock_dialog<F>(
     parent: &impl IsA<gtk4::Widget>,
     kdbx_path: &Path,
     key_file: Option<&Path>,
     yubikey_slot: Option<&str>,
+    connecting: bool,
     callback: F,
 ) where
     F: Fn(KdbxUnlockResponse) + 'static,
@@ -110,7 +112,14 @@ pub fn show_kdbx_unlock_dialog<F>(
 
     // Responses
     dialog.add_response("cancel", &i18n("Cancel"));
-    dialog.add_response("unlock", &i18n("Unlock & Connect"));
+    dialog.add_response(
+        "unlock",
+        &if connecting {
+            i18n("Unlock & Connect")
+        } else {
+            i18n("Unlock")
+        },
+    );
     dialog.set_default_response(Some("cancel"));
     dialog.set_close_response("cancel");
     dialog.set_response_appearance("unlock", adw::ResponseAppearance::Suggested);

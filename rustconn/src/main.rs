@@ -96,6 +96,7 @@ pub mod monitoring;
 mod portal_check;
 mod renderer;
 pub mod script_runner;
+mod secret_lock;
 pub mod session;
 pub mod session_group_window;
 #[cfg(not(target_os = "macos"))]

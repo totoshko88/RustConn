@@ -489,51 +489,56 @@ impl MainWindow {
         });
         window.add_action(&ssh_tunnels_action);
 
-        // Open password vault action - opens the configured password manager
+        // Click on the password vault button. What it does follows the lock
+        // state the button shows: a locked backend opens its unlock dialog, one
+        // that needs setup or is off opens Settings on the Secrets page, and
+        // every other state opens the backend's own password manager.
         let open_keepass_action = gio::SimpleAction::new("open-keepass", None);
         let state_clone = state.clone();
+        let window_weak = window.downgrade();
         open_keepass_action.connect_activate(move |_, _| {
-            let state_ref = state_clone.borrow();
-            let settings = state_ref.settings();
-            let backend = settings.secrets.preferred_backend;
-            let passbolt_url = settings.secrets.passbolt_server_url.clone();
-            drop(state_ref);
+            use rustconn_core::secret::lock_state::BackendLockState as S;
 
-            // Open the password manager for the configured backend
-            if let Err(e) =
-                rustconn_core::secret::open_password_manager(&backend, passbolt_url.as_deref())
-            {
-                tracing::error!(%e, "Failed to open password manager");
+            let Some(win) = window_weak.upgrade() else {
+                return;
+            };
+            let (lock, backend, passbolt_url) = {
+                let Ok(state_ref) = state_clone.try_borrow() else {
+                    return;
+                };
+                let secrets = &state_ref.settings().secrets;
+                (
+                    crate::secret_lock::state_of(
+                        secrets,
+                        state_ref.portable_store_unlocked(),
+                        true,
+                    ),
+                    secrets.preferred_backend,
+                    secrets.passbolt_server_url.clone(),
+                )
+            };
+            match lock {
+                S::Locked => {
+                    crate::secret_lock::present_unlock(&win, &state_clone, None);
+                }
+                S::NeedsSetup | S::Unavailable | S::Disabled => {
+                    let _ = gtk4::prelude::WidgetExt::activate_action(
+                        &win,
+                        "win.settings-secrets",
+                        None,
+                    );
+                }
+                S::Unlocking | S::Checking => {}
+                S::Unlocked | S::Ready => {
+                    if let Err(e) = rustconn_core::secret::open_password_manager(
+                        &backend,
+                        passbolt_url.as_deref(),
+                    ) {
+                        tracing::error!(%e, "Failed to open password manager");
+                    }
+                }
             }
         });
-        // Enable based on backend type - always enabled for libsecret/bitwarden/1password,
-        // for KeePassXC/KdbxFile requires kdbx_enabled and valid path
-        let settings = state.borrow().settings().clone();
-        let action_enabled = match settings.secrets.preferred_backend {
-            rustconn_core::config::SecretBackendType::LibSecret
-            | rustconn_core::config::SecretBackendType::MacOsKeychain
-            | rustconn_core::config::SecretBackendType::Bitwarden
-            | rustconn_core::config::SecretBackendType::OnePassword
-            | rustconn_core::config::SecretBackendType::Passbolt
-            | rustconn_core::config::SecretBackendType::Pass
-            | rustconn_core::config::SecretBackendType::ProtonPass
-            | rustconn_core::config::SecretBackendType::EncryptedFile
-            // Unconditional for the portable store on purpose, unlike the
-            // sidebar indicator: this action reveals the store's location and
-            // needs no passphrase, so a locked store is still something the user
-            // can go and look at.
-            | rustconn_core::config::SecretBackendType::PortableEncryptedFile => true,
-            rustconn_core::config::SecretBackendType::KeePassXc
-            | rustconn_core::config::SecretBackendType::KdbxFile => {
-                settings.secrets.kdbx_enabled
-                    && settings
-                        .secrets
-                        .kdbx_path
-                        .as_ref()
-                        .is_some_and(|p| p.exists())
-            }
-        };
-        open_keepass_action.set_enabled(action_enabled);
         window.add_action(&open_keepass_action);
 
         // Export action
