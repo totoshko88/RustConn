@@ -3599,6 +3599,48 @@ pub fn lists_vault_entries(secret_settings: &rustconn_core::config::SecretSettin
     }
 }
 
+/// Whether any backend this computer has, the default or a profile, can
+/// offer vault entries: the condition for "New Connection from Vault Entry…"
+/// to be in the menus. A user with only the system keyring never sees it.
+#[must_use]
+pub fn vault_entries_available(secret_settings: &rustconn_core::config::SecretSettings) -> bool {
+    lists_vault_entries(secret_settings)
+        || secret_settings
+            .backend_profiles
+            .iter()
+            .any(|profile| lists_vault_entries(&profile.settings))
+}
+
+/// "New Connection from Vault Entry…" for the app and sidebar menus. A menu
+/// drops the item while its action is disabled (`hidden-when`), so a user
+/// whose backends cannot list entries sees the menu as it was before.
+#[must_use]
+pub fn vault_entry_menu_item() -> gtk4::gio::MenuItem {
+    use gtk4::prelude::ToVariant;
+    let item = gtk4::gio::MenuItem::new(
+        Some(&crate::i18n::i18n("New Connection from Vault Entry…")),
+        Some("win.new-connection-from-vault"),
+    );
+    item.set_attribute_value("hidden-when", Some(&"action-disabled".to_variant()));
+    item
+}
+
+/// Enables `win.new-connection-from-vault` on `window` when
+/// [`vault_entries_available`] for `secret_settings`, and disables it, which
+/// hides the menu item, when not.
+pub fn refresh_vault_entry_action(
+    window: &impl gtk4::prelude::IsA<gtk4::gio::ActionMap>,
+    secret_settings: &rustconn_core::config::SecretSettings,
+) {
+    use gtk4::prelude::{ActionMapExt, Cast};
+    if let Some(action) = window
+        .lookup_action("new-connection-from-vault")
+        .and_then(|action| action.downcast::<gtk4::gio::SimpleAction>().ok())
+    {
+        action.set_enabled(vault_entries_available(secret_settings));
+    }
+}
+
 /// The backend whose entries [`lists_vault_entries`] offers, built from
 /// `secret_settings`. A `KeePass` database is opened as a file, through
 /// `keepassxc-cli`, whichever of the two `KeePass` types is chosen.
@@ -4735,6 +4777,26 @@ mod tests {
                 .preferred_backend,
             SecretBackendType::LibSecret
         );
+    }
+
+    #[test]
+    fn vault_entries_are_offered_when_the_default_or_a_profile_lists_them() {
+        let mut secrets = rustconn_core::config::SecretSettings {
+            preferred_backend: SecretBackendType::LibSecret,
+            ..Default::default()
+        };
+        // One backend, the keyring: nothing to choose from, no menu item.
+        assert!(!vault_entries_available(&secrets));
+        let profile = rustconn_core::config::SecretBackendProfile::new(
+            "Work".into(),
+            SecretBackendType::Bitwarden,
+            std::path::Path::new("/data"),
+        );
+        secrets.backend_profiles.push(profile);
+        assert!(vault_entries_available(&secrets));
+        secrets.preferred_backend = SecretBackendType::Pass;
+        secrets.backend_profiles.clear();
+        assert!(vault_entries_available(&secrets));
     }
 
     #[test]

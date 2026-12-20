@@ -63,6 +63,9 @@ impl MainWindow {
             }
         });
         window.add_action(&new_conn_vault_action);
+        // Hidden from the menus until a backend can list entries; kept up to
+        // date by `win.recheck-secret-backend` after a settings save.
+        crate::vault_ops::refresh_vault_entry_action(window, &state.borrow().settings().secrets);
 
         // New connection in group action (pre-selects the currently selected group)
         let new_conn_in_group_action = gio::SimpleAction::new("new-connection-in-group", None);
