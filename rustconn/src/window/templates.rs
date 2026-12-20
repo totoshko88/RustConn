@@ -264,31 +264,11 @@ pub fn refresh_templates_list(
             hbox.set_margin_start(12);
             hbox.set_margin_end(12);
 
-            // Use custom icon if set, otherwise protocol-based icon
-            if let Some(ref custom_icon) = template.icon {
-                if rustconn_core::dialog_utils::is_glyph_icon(custom_icon) {
-                    // Emoji icon
-                    let emoji_lbl = Label::builder()
-                        .label(custom_icon)
-                        .css_classes(["emoji-icon"])
-                        .width_chars(2)
-                        .build();
-                    hbox.append(&emoji_lbl);
-                } else {
-                    // GTK icon name, falling back to the protocol icon when the
-                    // active theme does not carry it.
-                    let icon = gtk4::Image::from_icon_name(crate::icon_render::theme_icon_or(
-                        custom_icon,
-                        rustconn_core::get_protocol_icon(template.protocol),
-                    ));
-                    hbox.append(&icon);
-                }
-            } else {
-                // Default protocol icon
-                let icon_name = rustconn_core::get_protocol_icon(template.protocol);
-                let icon = gtk4::Image::from_icon_name(icon_name);
-                hbox.append(&icon);
-            }
+            // Custom icon if set, otherwise the protocol's icon
+            hbox.append(&crate::icon_render::template_icon(
+                template.icon.as_deref(),
+                rustconn_core::get_protocol_icon(template.protocol),
+            ));
 
             // Template info
             let info_box = gtk4::Box::new(Orientation::Vertical, 2);

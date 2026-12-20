@@ -37,6 +37,30 @@ pub fn theme_icon_or<'a>(name: &'a str, fallback: &'a str) -> &'a str {
     }
 }
 
+/// Builds the mark a template list row shows for a template's icon.
+///
+/// A stored icon name is drawn as a symbolic image, and a built-in template's
+/// emoji as its symbolic equivalent, so the list stays monochrome. Any other
+/// emoji is drawn as the user saved it. An empty value, or a name the theme
+/// lacks, gives the protocol's icon.
+#[must_use]
+pub fn template_icon(icon: Option<&str>, protocol_icon: &str) -> gtk4::Widget {
+    use gtk4::prelude::*;
+
+    let icon = icon.map(str::trim).filter(|i| !i.is_empty());
+    let icon = icon.map(|i| rustconn_core::symbolic_icon_for_glyph(i).unwrap_or(i));
+    match icon {
+        Some(glyph) if rustconn_core::dialog_utils::is_glyph_icon(glyph) => gtk4::Label::builder()
+            .label(glyph)
+            .css_classes(["emoji-icon"])
+            .width_chars(2)
+            .build()
+            .upcast(),
+        Some(name) => gtk4::Image::from_icon_name(theme_icon_or(name, protocol_icon)).upcast(),
+        None => gtk4::Image::from_icon_name(protocol_icon).upcast(),
+    }
+}
+
 /// Returns the tab-bar icon for a connection's custom icon value.
 ///
 /// Renders the one string `Connection::icon` stores — an emoji/Unicode glyph or

@@ -577,8 +577,11 @@ impl TemplateDialog {
 
         // Icon - emoji or GTK icon name
         let icon_entry = adw::EntryRow::builder().title(i18n("Icon")).build();
-        icon_entry.set_tooltip_text(Some(&i18n("Emoji or icon name (optional)")));
+        icon_entry.set_tooltip_text(Some(&i18n(
+            "Pick a monochrome icon with the button, or type an emoji or icon name (optional)",
+        )));
         icon_entry.add_suffix(&super::icon_picker::button(&icon_entry));
+        icon_entry.connect_changed(|entry| entry.remove_css_class("error"));
         info_group.add(&icon_entry);
 
         // Protocol
@@ -2217,6 +2220,12 @@ impl TemplateDialog {
                 return;
             }
             name_entry.remove_css_class("error");
+
+            if rustconn_core::dialog_utils::validate_icon(icon_entry.text().trim()).is_err() {
+                icon_entry.add_css_class("error");
+                icon_entry.grab_focus();
+                return;
+            }
 
             let protocol_idx = protocol_dropdown.selected() as usize;
             let protocol_config = Self::build_protocol_config(

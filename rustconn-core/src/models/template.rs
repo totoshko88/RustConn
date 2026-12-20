@@ -446,6 +446,32 @@ mod tests {
     }
 
     #[test]
+    fn template_icon_round_trips_a_symbolic_name_and_still_reads_emoji() {
+        // A file saved before icons could be names: no icon, or an emoji.
+        let mut value =
+            serde_json::to_value(ConnectionTemplate::new_ssh("Old".to_string())).unwrap();
+        assert!(value.get("icon").is_none());
+        let none: ConnectionTemplate = serde_json::from_value(value.clone()).unwrap();
+        assert_eq!(none.icon, None);
+        value["icon"] = serde_json::json!("\u{1f433}");
+        let emoji: ConnectionTemplate = serde_json::from_value(value).unwrap();
+        assert_eq!(emoji.icon.as_deref(), Some("\u{1f433}"));
+        // The emoji is kept as saved; nothing rewrites it on load or save.
+        let json = serde_json::to_string(&emoji).unwrap();
+        assert!(json.contains("\u{1f433}"));
+
+        // A symbolic icon name from the picker survives a save and a load.
+        for name in ["fa-brands-aws-symbolic", "network-server-symbolic"] {
+            assert!(crate::dialog_utils::validate_icon(name).is_ok());
+            let template = ConnectionTemplate::new_ssh("New".to_string()).with_icon(name);
+            let json = serde_json::to_string(&template).unwrap();
+            let back: ConnectionTemplate = serde_json::from_str(&json).unwrap();
+            assert_eq!(back.icon.as_deref(), Some(name));
+            assert!(!crate::dialog_utils::is_glyph_icon(name));
+        }
+    }
+
+    #[test]
     fn test_template_touch() {
         let mut template = ConnectionTemplate::new_ssh("Test".to_string());
         let initial = template.updated_at;
