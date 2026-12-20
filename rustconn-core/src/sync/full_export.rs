@@ -203,6 +203,7 @@ fn strip_local_only_connection_fields(connections: Vec<Connection>) -> Vec<Conne
             // A backend profile is configured per device (its account, its
             // keyring entries), so the choice of one stays on this device too.
             c.secret_backend = None;
+            c.secret_backend_off = false;
             // Web: zoom level is device-local (a 13" laptop and a 32" monitor
             // need different zoom). Reset to default so per-device preferences
             // do not propagate between machines.
@@ -235,6 +236,7 @@ fn strip_local_only_group_fields(groups: Vec<ConnectionGroup>) -> Vec<Connection
             g.ssh_agent_socket = None;
             g.kdbx_path_override = None;
             g.secret_backend = None;
+            g.secret_backend_off = false;
             g.sync_mode = crate::sync::SyncMode::default();
             g.sync_file = None;
             g.last_synced_at = None;

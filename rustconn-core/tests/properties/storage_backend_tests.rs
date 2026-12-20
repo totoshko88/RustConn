@@ -64,6 +64,7 @@ fn arb_secret_settings() -> impl Strategy<Value = SecretSettings> {
 fn create_test_connection(id: Uuid, name: &str, host: &str) -> Connection {
     Connection {
         secret_backend: None,
+        secret_backend_off: false,
         id,
         name: name.to_string(),
         description: None,

@@ -16,7 +16,7 @@ use uuid::Uuid;
 use super::MainWindow;
 use crate::alert;
 use crate::dialogs::widgets::dialog_pack_action;
-use crate::i18n::{i18n, i18n_f};
+use crate::i18n::{i18n, i18n_f, ni18n_f};
 use crate::sidebar::ConnectionSidebar;
 use crate::state::SharedAppState;
 
@@ -414,6 +414,14 @@ pub fn show_edit_group_dialog(
     // Connect password load button - loads password from configured vault
     let password_entry_for_load = password_entry.clone();
     let password_source_for_load = password_source_dropdown.clone();
+    // The group's credential backend profile; its row is added further down.
+    let backend_picker = crate::dialogs::backend_profiles::BackendPicker::new();
+    backend_picker.fill(&state.borrow().settings().secrets);
+    backend_picker.set_groups(&state.borrow().list_groups_owned());
+    backend_picker.set_parent_group(group.parent_id);
+    backend_picker.set(group.secret_backend, group.secret_backend_off);
+    backend_picker.connect_new_backend(&state);
+    let backend_picker_for_load = backend_picker.clone();
     let state_for_load = state.clone();
     let window_for_load = group_dialog.clone();
     let group_name_for_load = group.name.clone();
@@ -423,9 +431,17 @@ pub fn show_edit_group_dialog(
 
         // Get settings and group path for vault access
         let state_ref = state_for_load.borrow();
-        let settings = state_ref.settings().clone();
         let groups: Vec<_> = state_ref.list_groups_owned();
         let grp = state_ref.get_group(group_id_for_load).cloned();
+        // The backend chosen in the dialog, else the parent chain's.
+        let profile = backend_picker_for_load.selected().or_else(|| {
+            rustconn_core::secret::resolve_group_secret_backend(
+                grp.as_ref().and_then(|g| g.parent_id),
+                &groups,
+            )
+        });
+        let settings =
+            crate::vault_ops::settings_for_profile(state_ref.settings(), profile).into_owned();
         drop(state_ref);
 
         let lookup_key = if let Some(ref g) = grp {
@@ -612,6 +628,54 @@ pub fn show_edit_group_dialog(
         );
     }
     identity_content.append(&kdbx_group);
+
+    // === Credential backend profile ===
+    // Which backend the passwords of this group, and of the connections that
+    // follow it, live in. Changing it moves no password: "Move Saved
+    // Passwords" does that, on its own and after a confirmation.
+    let backend_group = adw::PreferencesGroup::builder()
+        .description(i18n(
+            "Connections in this group that do not choose a backend use this one. Saved passwords stay where they are until moved.",
+        ))
+        .build();
+    backend_group.add(&backend_picker.switch_row);
+    backend_group.add(&backend_picker.row);
+    let move_row = adw::ActionRow::builder()
+        .title(i18n("Move Saved Passwords…"))
+        .subtitle(i18n("From another backend into the one this group uses"))
+        .activatable(true)
+        .build();
+    move_row.add_suffix(&gtk4::Image::from_icon_name("go-next-symbolic"));
+    backend_group.add(&move_row);
+    {
+        let state = state.clone();
+        let dialog = group_dialog.clone();
+        move_row.connect_activated(move |_| {
+            show_move_passwords_dialog(&dialog, &state, group_id);
+        });
+    }
+    // The move goes into the backend the group uses as saved: while the
+    // dialog shows another one, saving comes first.
+    {
+        let saved = rustconn_core::secret::resolve_group_secret_backend(
+            Some(group_id),
+            &state.borrow().list_groups_owned(),
+        );
+        let picker = backend_picker.clone();
+        let move_row = move_row.clone();
+        let update = move || {
+            let unsaved = picker.in_use() != saved;
+            move_row.set_sensitive(!unsaved);
+            move_row.set_subtitle(&if unsaved {
+                i18n("Save the group first to move passwords into its new backend")
+            } else {
+                i18n("From another backend into the one this group uses")
+            });
+        };
+        update();
+        backend_picker.connect_changed(update);
+    }
+    identity_content.append(&backend_group);
 
     // === SSH Settings Section (progressive disclosure per GNOME HIG) ===
     let ssh_settings_group = adw::PreferencesGroup::new();
@@ -1664,9 +1728,17 @@ pub fn show_edit_group_dialog(
 
     // Hide Cloud Sync page when parent changes to non-root
     let sync_page_for_parent = sync_page.clone();
+    let backend_picker_for_parent = backend_picker.clone();
+    let group_ids_for_parent = group_ids.clone();
     parent_row.connect_selected_notify(move |row| {
         // Index 0 = "(None - Root Level)" means this group becomes/stays root
         sync_page_for_parent.set_visible(row.selected() == 0);
+        backend_picker_for_parent.set_parent_group(
+            group_ids_for_parent
+                .get(row.selected() as usize)
+                .copied()
+                .flatten(),
+        );
     });
 
     // Register Dynamic Folder page in ViewStack
@@ -1696,6 +1768,7 @@ pub fn show_edit_group_dialog(
     let password_source_clone = password_source_dropdown.clone();
     let domain_row_clone = domain_row;
     let kdbx_row_clone = kdbx_row;
+    let backend_picker_clone = backend_picker;
     let icon_row_clone = icon_row;
     let parent_row_clone = parent_row;
     let description_buffer = description_view.buffer();
@@ -1833,6 +1906,10 @@ pub fn show_edit_group_dialog(
                 let kdbx_text = kdbx_text.trim();
                 updated.kdbx_path_override =
                     (!kdbx_text.is_empty()).then(|| std::path::PathBuf::from(kdbx_text));
+
+                // Credential backend profile; a choice switched off is kept.
+                (updated.secret_backend, updated.secret_backend_off) =
+                    backend_picker_clone.choice();
 
                 // Update icon
                 let icon_text = icon_row_clone.text().trim().to_string();
@@ -2010,8 +2087,9 @@ pub fn show_edit_group_dialog(
                 // Capture old groups snapshot before update for vault migration
                 let name_changed = existing.name != updated.name;
                 let parent_changed = existing.parent_id != updated.parent_id;
+                let backend_changed = existing.secret_backend != updated.secret_backend;
                 let old_groups_snapshot: Vec<rustconn_core::models::ConnectionGroup> =
-                    if name_changed || parent_changed {
+                    if name_changed || parent_changed || backend_changed {
                         state_mut.list_groups_owned()
                     } else {
                         Vec::new()
@@ -2028,8 +2106,9 @@ pub fn show_edit_group_dialog(
                 }
                 state_mut.absorb_local_route_change(&route_before);
 
-                // Migrate vault entries if group name or parent changed (KeePass paths affected)
-                if name_changed || parent_changed {
+                // Migrate vault entries if the group's name, parent or backend
+                // changed: the keys, or the backend, of its passwords moved.
+                if name_changed || parent_changed || backend_changed {
                     let new_groups: Vec<_> = state_mut.list_groups_owned();
                     let connections: Vec<_> = state_mut.list_connections_owned();
                     let settings = state_mut.settings().clone();
@@ -2840,4 +2919,112 @@ fn add_group_auto_script_row(
     });
 
     list.append(&row);
+}
+
+/// Asks which backend to move the saved passwords of group `group_id` out
+/// of, says how many there are, and moves them into the backend the group
+/// uses now, as saved. Nothing moves before the user confirms.
+fn show_move_passwords_dialog(
+    parent: &impl IsA<gtk4::Widget>,
+    state: &SharedAppState,
+    group_id: Uuid,
+) {
+    let (secrets, groups, connections) = {
+        let s = state.borrow();
+        (
+            s.settings().secrets.clone(),
+            s.list_groups_owned(),
+            s.list_connections_owned(),
+        )
+    };
+    let to = rustconn_core::secret::resolve_group_secret_backend(Some(group_id), &groups);
+    let mut sources: Vec<Option<Uuid>> = vec![None];
+    sources.extend(secrets.backend_profiles.iter().map(|p| Some(p.id)));
+    sources.retain(|id| *id != to);
+    let label = |id: Option<Uuid>| match id {
+        None => crate::dialogs::backend_profiles::default_backend_label(&secrets),
+        Some(id) => secrets
+            .backend_profiles
+            .iter()
+            .find(|p| p.id == id)
+            .map_or_else(String::new, |p| p.name.clone()),
+    };
+    if sources.is_empty() {
+        alert::show_alert(
+            parent,
+            &i18n("No Other Backend"),
+            &i18n("This group's passwords can only be in the backend it uses now."),
+        );
+        return;
+    }
+    let names: Vec<String> = sources.iter().map(|id| label(*id)).collect();
+    let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+    let from_row = adw::ComboRow::builder()
+        .title(i18n("From"))
+        .model(&gtk4::StringList::new(&refs))
+        .build();
+    let list = gtk4::ListBox::builder()
+        .selection_mode(gtk4::SelectionMode::None)
+        .css_classes(["boxed-list"])
+        .build();
+    list.append(&from_row);
+
+    let dialog = adw::AlertDialog::builder()
+        .heading(i18n("Move Saved Passwords?"))
+        .extra_child(&list)
+        .build();
+    dialog.add_response("cancel", &i18n("Cancel"));
+    dialog.add_response("move", &i18n("Move"));
+    dialog.set_response_appearance("move", adw::ResponseAppearance::Suggested);
+    dialog.set_default_response(Some("cancel"));
+    dialog.set_close_response("cancel");
+
+    let to_label = label(to);
+    let plan_for = {
+        let groups = groups.clone();
+        let connections = connections.clone();
+        let sources = sources.clone();
+        move |index: u32| {
+            let from = sources.get(index as usize).copied().flatten();
+            crate::state::group_password_move(&groups, &connections, group_id, from)
+        }
+    };
+    let describe = {
+        let dialog = dialog.clone();
+        let plan_for = plan_for.clone();
+        let names = names.clone();
+        move |index: u32| {
+            let plan = plan_for(index);
+            let from = names.get(index as usize).cloned().unwrap_or_default();
+            let count = u32::try_from(plan.len()).unwrap_or(u32::MAX);
+            dialog.set_body(&if plan.is_empty() {
+                i18n("No connection of this group keeps a password there.")
+            } else {
+                ni18n_f(
+                    "Up to {} saved password is copied from {} to {} and then removed from {}. One not found there is skipped; one that cannot be moved stays where it is.",
+                    "Up to {} saved passwords are copied from {} to {} and then removed from {}. One not found there is skipped; one that cannot be moved stays where it is.",
+                    count,
+                    &[&count.to_string(), &from, &to_label, &from],
+                )
+            });
+            dialog.set_response_enabled("move", !plan.is_empty());
+        }
+    };
+    describe(0);
+    from_row.connect_selected_notify(move |row| describe(row.selected()));
+
+    let state = state.clone();
+    dialog.connect_response(None, move |_, response| {
+        if response != "move" {
+            return;
+        }
+        let plan = plan_for(from_row.selected());
+        let settings = state.borrow().settings().clone();
+        crate::state::move_group_passwords(&settings, plan, |failed| {
+            if !failed.is_empty() {
+                crate::state::report_unmoved_passwords(&failed);
+            }
+        });
+    });
+    dialog.present(Some(parent));
 }

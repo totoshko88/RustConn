@@ -84,6 +84,7 @@ pub struct NativeExport {
 /// id, or none, instead of the user choosing.
 fn device_local_cleared(mut connection: Connection) -> Connection {
     connection.secret_backend = None;
+    connection.secret_backend_off = false;
     connection
 }
 
@@ -91,6 +92,7 @@ fn device_local_cleared(mut connection: Connection) -> Connection {
 /// [`device_local_cleared`].
 fn device_local_group_cleared(mut group: ConnectionGroup) -> ConnectionGroup {
     group.secret_backend = None;
+    group.secret_backend_off = false;
     group
 }
 

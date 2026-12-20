@@ -158,7 +158,7 @@ pub use store_key::{
 pub use touch::{TouchObserver, set_touch_observer};
 pub use transfer_plan::{
     CredentialTransferItem, CredentialTransferPlan, import_store_key, plan_credential_transfer,
-    transfer_keys_for_connection,
+    transfer_key_for_group, transfer_keys_for_connection,
 };
 pub use verification::{
     CredentialStatus, CredentialVerificationManager, DialogPreFillData, VerifiedCredentials,

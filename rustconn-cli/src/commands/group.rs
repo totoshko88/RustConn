@@ -188,7 +188,9 @@ fn cmd_group_show(
         .map_err(|e| CliError::Config(format!("Failed to load connections: {e}")))?;
 
     let group = find_group(&groups, name)?;
-    let backend = crate::util::backend_profile_label(&config_manager, group.secret_backend);
+    // A choice whose switch is off is kept but not used: not shown either.
+    let chosen = group.secret_backend.filter(|_| !group.secret_backend_off);
+    let backend = crate::util::backend_profile_label(&config_manager, chosen);
 
     let group_connections: Vec<_> = connections
         .iter()
@@ -244,7 +246,7 @@ fn cmd_group_show(
                 // null = inherit from the parent group.
                 "offer_as_jump_host": group.offer_as_jump_host,
                 "kdbx_path": group.kdbx_path_override.as_ref().map(|p| p.display().to_string()),
-                "secret_backend": group.secret_backend.map(|id| serde_json::json!({
+                "secret_backend": chosen.map(|id| serde_json::json!({
                     "id": id.to_string(),
                     "name": backend,
                 })),

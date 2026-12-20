@@ -323,6 +323,8 @@ pub(super) struct ConnectionDialogData<'a> {
     pub script_command_entry: &'a Entry,
     // Per-connection KeePass database override (issue #411)
     pub kdbx_override_entry: &'a adw::EntryRow,
+    // Credential backend profile for the Vault password
+    pub secret_backend_picker: &'a crate::dialogs::backend_profiles::BackendPicker,
     // Remote monitoring override field: Use global setting / Enabled / Disabled
     pub monitoring_combo: &'a adw::ComboRow,
     /// `MonitoringConfig` the dialog was populated from — carries the interval
@@ -711,6 +713,15 @@ impl ConnectionDialogData<'_> {
         } else {
             None
         };
+
+        // Credential backend profile: like the database override, only for the
+        // Vault source, where the rows are shown. A choice switched off is kept.
+        (conn.secret_backend, conn.secret_backend_off) =
+            if self.password_source_dropdown.selected() == 1 {
+                self.secret_backend_picker.choice()
+            } else {
+                (None, false)
+            };
 
         // Network mode — Inherit(0) / Direct(1). Set for every protocol, not
         // just SSH: RDP, VNC and SPICE also inherit a bastion (issue #301). The
