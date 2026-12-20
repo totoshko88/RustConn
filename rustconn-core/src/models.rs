@@ -19,7 +19,7 @@ mod workspace;
 
 pub use connection::{
     AutomationConfig, CommandMacro, CommandMacroError, Connection, ConnectionThemeOverride,
-    NetworkMode, PasswordSource, PostpendCommand, WindowGeometry, WindowMode,
+    NetworkMode, PasswordSource, PostpendCommand, VaultEntryRef, WindowGeometry, WindowMode,
 };
 pub use credentials::Credentials;
 pub use custom_property::{CustomProperty, PropertyType};

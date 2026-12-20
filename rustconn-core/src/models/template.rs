@@ -242,6 +242,8 @@ impl ConnectionTemplate {
         let connection_name = name.unwrap_or_else(|| self.name.clone());
 
         Connection {
+            vault_entry: None,
+            vault_entry_off: false,
             id: Uuid::new_v4(),
             name: connection_name,
             description: None,

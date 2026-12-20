@@ -741,6 +741,12 @@ pub fn save_password_to_vault(
     conn_id: uuid::Uuid,
 ) {
     use secrecy::ExposeSecret;
+    // A connection reading an entry the user chose never writes: that entry is
+    // the user's, and RustConn's own would never be read.
+    if conn.is_some_and(|c| c.chosen_vault_entry().is_some()) {
+        tracing::debug!("Not saving: the connection reads a vault entry the user chose");
+        return;
+    }
     let Ok(settings) = settings_for_profile_write(
         settings,
         conn.and_then(|c| rustconn_core::secret::resolve_secret_backend(c, groups)),
@@ -1158,6 +1164,19 @@ pub fn vault_key_changed_by_edit(
     )
 }
 
+/// Whether an edit from `old_conn` to `new_conn` can move a password RustConn
+/// keeps for the connection.
+///
+/// Not when the connection reads an existing vault entry, before or after the
+/// edit: that entry is the user's and stays where it is, and there is no
+/// password of RustConn's own to follow the connection.
+fn edit_moves_own_password(
+    old_conn: &rustconn_core::models::Connection,
+    new_conn: &rustconn_core::models::Connection,
+) -> bool {
+    old_conn.chosen_vault_entry().is_none() && new_conn.chosen_vault_entry().is_none()
+}
+
 /// Migrates a connection's vault credential after an edit that changed its
 /// lookup key.
 ///
@@ -1186,6 +1205,9 @@ pub fn migrate_vault_credential_for_edit(
     old_conn: &rustconn_core::models::Connection,
     new_conn: &rustconn_core::models::Connection,
 ) -> Result<(), String> {
+    if !edit_moves_own_password(old_conn, new_conn) {
+        return Ok(());
+    }
     let old_profile = rustconn_core::secret::resolve_secret_backend(old_conn, old_groups);
     let new_profile = rustconn_core::secret::resolve_secret_backend(new_conn, new_groups);
     if old_profile != new_profile {
@@ -1447,6 +1469,8 @@ pub fn group_password_move(
     plan.connections = connections
         .iter()
         .filter(|c| c.password_source == PasswordSource::Vault && in_group(c))
+        // A chosen vault entry is the user's own: there is nothing to move.
+        .filter(|c| c.chosen_vault_entry().is_none())
         .filter(|c| {
             resolve_secret_backend(c, groups) == to
                 && resolve_secret_backend(c, &plan.from_groups) == from
@@ -3556,6 +3580,72 @@ pub fn dispatch_vault_op(
     )
 }
 
+/// Whether the connection dialog can offer entries of the vault that
+/// `secret_settings` describe (see `Connection::vault_entry`).
+#[must_use]
+pub fn lists_vault_entries(secret_settings: &rustconn_core::config::SecretSettings) -> bool {
+    secret_settings.preferred_backend == rustconn_core::config::SecretBackendType::Bitwarden
+}
+
+/// Runs `op` against the unlocked Bitwarden vault `secret_settings` describe,
+/// on the calling (worker) thread, serialised with every other vault op.
+fn with_bitwarden<T>(
+    secret_settings: &rustconn_core::config::SecretSettings,
+    op: impl AsyncFnOnce(
+        &rustconn_core::secret::BitwardenBackend,
+    ) -> rustconn_core::error::SecretResult<T>,
+) -> Result<T, String> {
+    if !lists_vault_entries(secret_settings) {
+        return Err("only a Bitwarden vault lists its entries".to_owned());
+    }
+    let budget = vault_op_timeout(secret_settings.preferred_backend);
+    let _serial = VAULT_OP_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    crate::async_utils::with_runtime(|rt| {
+        rt.block_on(async {
+            let backend = tokio::time::timeout(
+                std::time::Duration::from_secs(30),
+                rustconn_core::secret::auto_unlock(secret_settings),
+            )
+            .await
+            .map_err(|_| "Bitwarden auto-unlock timed out after 30s".to_string())?
+            .map_err(|e| format!("{e}"))?;
+            tokio::time::timeout(budget, op(&backend))
+                .await
+                .map_err(|_| vault_op_timed_out("list", budget))?
+                .map_err(|e| format!("{e}"))
+        })
+    })?
+}
+
+/// Every login entry of the vault `secret_settings` describe, for the
+/// connection dialog to choose from. Blocking: call from a worker thread.
+///
+/// # Errors
+/// A message for the user when the vault cannot be unlocked or read.
+pub fn list_vault_entries(
+    secret_settings: &rustconn_core::config::SecretSettings,
+) -> Result<Vec<rustconn_core::secret::VaultEntrySummary>, String> {
+    with_bitwarden(secret_settings, async |backend| {
+        backend.list_login_entries().await
+    })
+}
+
+/// The credentials of the vault entry `id` the user chose for a connection;
+/// `None` when it no longer exists. Blocking: call from a worker thread.
+///
+/// # Errors
+/// A message for the user when the vault cannot be unlocked or read.
+pub fn retrieve_vault_entry(
+    secret_settings: &rustconn_core::config::SecretSettings,
+    id: &str,
+) -> Result<Option<rustconn_core::models::Credentials>, String> {
+    with_bitwarden(secret_settings, async |backend| {
+        backend.retrieve_entry(id).await
+    })
+}
+
 /// Constructs one backend of the named type from `secret_settings`.
 ///
 /// Split out of [`dispatch_vault_op_for`] so a caller that performs many
@@ -5287,5 +5377,19 @@ mod tests {
     #[test]
     fn vault_key_planners_match_the_pinned_fixture() {
         assert_eq!(golden_lines(), PINNED);
+    }
+
+    #[test]
+    fn an_edit_to_or_from_an_existing_entry_moves_no_password() {
+        let own = Connection::new_ssh("pve".to_string(), "10.0.0.2".to_string(), 22);
+        let mut entry = own.clone();
+        entry.vault_entry = Some(rustconn_core::models::VaultEntryRef {
+            id: "a34d".to_string(),
+            name: "Login".to_string(),
+        });
+        assert!(edit_moves_own_password(&own, &own));
+        assert!(!edit_moves_own_password(&own, &entry));
+        assert!(!edit_moves_own_password(&entry, &own));
+        assert!(!edit_moves_own_password(&entry, &entry));
     }
 }

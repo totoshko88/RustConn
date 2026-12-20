@@ -221,6 +221,27 @@ pub enum PasswordSource {
     Script(String),
 }
 
+/// A vault entry a connection reads its password from (see
+/// [`Connection::vault_entry`]).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VaultEntryRef {
+    /// The backend's own id for the entry, which survives a rename.
+    pub id: String,
+    /// Its title when it was chosen, shown in the dialog.
+    pub name: String,
+}
+
+impl VaultEntryRef {
+    /// Whether `id` may be handed to a vault's command line tool as an entry
+    /// id: not empty, not starting with `-` (where a tool would read it as an
+    /// option) and without control characters. Every backend checks it before
+    /// an id read from the config file reaches its command.
+    #[must_use]
+    pub fn id_is_safe(id: &str) -> bool {
+        !id.is_empty() && !id.starts_with('-') && !id.chars().any(char::is_control)
+    }
+}
+
 /// Where a connection takes its bastion / proxy configuration from.
 ///
 /// The connection's own `proxy_jump` / `jump_host_id` always win when set; this
@@ -561,6 +582,20 @@ pub struct Connection {
     /// from the group chain as if none were chosen.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub secret_backend_off: bool,
+    /// An entry the user keeps in the vault, chosen in the connection dialog,
+    /// that the Vault password is read from instead of RustConn's own entry.
+    ///
+    /// `None` (the default) is RustConn's own entry, which it writes, renames
+    /// and deletes with the connection. A chosen entry is only ever read: it
+    /// belongs to the user. Bitwarden only for now.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vault_entry: Option<VaultEntryRef>,
+    /// The "Use an Existing Vault Entry" switch is off: `vault_entry` is kept
+    /// for when it is turned on again, but the password is RustConn's own
+    /// entry, as if none were chosen. Read through
+    /// [`Connection::chosen_vault_entry`].
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub vault_entry_off: bool,
     /// Where this connection takes its bastion / proxy configuration from.
     ///
     /// `Inherit` (the default) walks the group chain and then the global
@@ -695,6 +730,13 @@ pub struct Connection {
 }
 
 impl Connection {
+    /// The vault entry the password is read from: `vault_entry`, unless its
+    /// switch is off, in which case the password is RustConn's own entry.
+    #[must_use]
+    pub fn chosen_vault_entry(&self) -> Option<&VaultEntryRef> {
+        self.vault_entry.as_ref().filter(|_| !self.vault_entry_off)
+    }
+
     /// Whether the user should be told that no stored password was found.
     ///
     /// Answers a presentation question, not an authentication one: nothing reads
@@ -782,6 +824,8 @@ impl Connection {
     pub fn new(name: String, host: String, port: u16, protocol_config: ProtocolConfig) -> Self {
         let now = Utc::now();
         Self {
+            vault_entry: None,
+            vault_entry_off: false,
             id: Uuid::new_v4(),
             name,
             description: None,
@@ -1286,6 +1330,19 @@ const fn is_true(value: &bool) -> bool {
 mod tests {
     use super::*;
     use crate::models::custom_property::PropertyType;
+
+    #[test]
+    fn a_vault_entry_id_that_could_be_an_option_is_refused() {
+        assert!(VaultEntryRef::id_is_safe(
+            "4f1c2e0a-0000-4000-8000-000000000000"
+        ));
+        assert!(VaultEntryRef::id_is_safe("Servers/db"));
+        assert!(!VaultEntryRef::id_is_safe(""));
+        assert!(!VaultEntryRef::id_is_safe("--session"));
+        assert!(!VaultEntryRef::id_is_safe("-x"));
+        assert!(!VaultEntryRef::id_is_safe("a\nb"));
+        assert!(!VaultEntryRef::id_is_safe("a\u{7f}"));
+    }
 
     fn create_test_connection() -> Connection {
         Connection::new_ssh("Test Server".to_string(), "example.com".to_string(), 22)

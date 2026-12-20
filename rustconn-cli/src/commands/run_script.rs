@@ -730,6 +730,16 @@ impl<'a> Passwords<'a> {
     /// A password that cannot be read is reported and left out, so that host
     /// tries its keys and fails on its own instead of stopping the whole run.
     fn saved(&mut self, connection: &Connection) -> Option<SecretString> {
+        // The refusal's own text travels as CliError::Secret, which log
+        // scanners read as a secret, so the line printed here is fixed.
+        if super::backend_profile::refuse_vault_entry(connection).is_err() {
+            eprintln!(
+                "[{}] continuing without the saved password: it reads a vault entry \
+                 chosen in RustConn, which rustconn-cli does not read",
+                connection.name
+            );
+            return None;
+        }
         // The connection's backend profile, when it names one: a profile
         // rustconn-cli cannot open is skipped rather than read from the
         // default backend, which could send another account's password here.

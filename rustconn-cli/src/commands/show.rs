@@ -169,6 +169,10 @@ pub(super) fn connection_json(
             "id": id.to_string(),
             "name": backend,
         })),
+        "vault_entry": connection.chosen_vault_entry().map(|entry| serde_json::json!({
+            "id": entry.id,
+            "name": entry.name,
+        })),
         "domain": connection.domain,
         "window_mode": format!("{:?}", connection.window_mode),
         "skip_port_check": connection.skip_port_check,
@@ -590,6 +594,9 @@ fn print_table(
     }
     if let Some(backend) = backend {
         println!("  Backend:  {backend}");
+    }
+    if let Some(entry) = connection.chosen_vault_entry() {
+        println!("  Vault entry: {} (read by RustConn only)", entry.name);
     }
 
     if !connection.tags.is_empty() {
