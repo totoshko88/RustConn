@@ -150,7 +150,7 @@ fn cmd_dynamic_folder_list(
                 println!(
                     "{},{},{},{},{}",
                     crate::format::escape_csv_field(&group.name),
-                    crate::format::escape_csv_field(&df.script),
+                    crate::format::escape_csv_field(&script_column(df)),
                     df.timeout_secs,
                     refresh,
                     last
@@ -160,6 +160,15 @@ fn cmd_dynamic_folder_list(
     }
 
     Ok(())
+}
+
+/// The `script` column of `dynamic-folder list --format csv`: the script, or
+/// `proxmox:<host>:<port>` for a Proxmox VE folder, whose script is empty.
+fn script_column(df: &rustconn_core::models::DynamicFolderConfig) -> String {
+    df.proxmox.as_ref().map_or_else(
+        || df.script.clone(),
+        |pve| format!("proxmox:{}:{}", pve.host, pve.port),
+    )
 }
 
 /// One entry of `dynamic-folder list --format json`.
@@ -637,6 +646,15 @@ mod tests {
             serial_fallback: false,
         });
         (ConnectionGroup::new("PVE".to_string()), df)
+    }
+
+    #[test]
+    fn csv_script_column_names_the_proxmox_host() {
+        let (_, mut df) = proxmox_folder();
+        assert_eq!(script_column(&df), "proxmox:pve.lan:2222");
+        df.proxmox = None;
+        df.script = "echo hi".to_string();
+        assert_eq!(script_column(&df), "echo hi");
     }
 
     #[test]
