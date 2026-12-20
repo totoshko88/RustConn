@@ -527,7 +527,7 @@ impl ConnectionWizard {
     pub fn new(state: SharedAppState) -> Rc<Self> {
         let dialog = adw::Dialog::builder()
             .title(i18n("New Connection"))
-            .content_width(600)
+            .content_width(720)
             .content_height(580)
             .build();
 
@@ -541,25 +541,28 @@ impl ConnectionWizard {
         dialog.set_child(Some(&nav_view));
 
         let protocol_page = ProtocolPage::new();
-        // Four groups per line, never three and one left alone: the FlowBox
+        // Five groups per line, never four and one left alone: the FlowBox
         // would flow by natural width, and a larger font (macOS) tipped it to
-        // three. Below 520sp the groups go two per line, a 2x2 grid.
-        let breakpoint = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
-            adw::BreakpointConditionLengthType::MaxWidth,
-            520.0,
-            adw::LengthUnit::Sp,
-        ));
-        breakpoint.add_setter(
-            &protocol_page.groups,
-            "min-children-per-line",
-            Some(&1u32.to_value()),
-        );
-        breakpoint.add_setter(
-            &protocol_page.groups,
-            "max-children-per-line",
-            Some(&2u32.to_value()),
-        );
-        dialog.add_breakpoint(breakpoint);
+        // four. Below 640sp the groups go three per line (3 + 2), below 480sp
+        // two per line; a later breakpoint wins where both match.
+        for (width, per_line) in [(640.0, 3u32), (480.0, 2u32)] {
+            let breakpoint = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
+                adw::BreakpointConditionLengthType::MaxWidth,
+                width,
+                adw::LengthUnit::Sp,
+            ));
+            breakpoint.add_setter(
+                &protocol_page.groups,
+                "min-children-per-line",
+                Some(&1u32.to_value()),
+            );
+            breakpoint.add_setter(
+                &protocol_page.groups,
+                "max-children-per-line",
+                Some(&per_line.to_value()),
+            );
+            dialog.add_breakpoint(breakpoint);
+        }
         let connection_page = ConnectionPage::new(state.clone());
         let auth_page = AuthPage::new();
         let proxmox_page = ProxmoxPage::new();

@@ -1,9 +1,10 @@
 //! Step 1: Protocol selection page
 //!
-//! Displays protocols in four groups with headers, side by side when there is
+//! Displays protocols in five groups with headers, side by side when there is
 //! room and wrapping on narrow windows: Secure Shell | Remote Desktop |
-//! Terminal | Cloud & Infrastructure
-//! (Kubernetes, AWS SSM, Google Cloud IAP, Azure, Zero Trust, Proxmox VE, Web).
+//! Terminal | Cloud (AWS SSM, Google Cloud IAP, Azure, Zero Trust) |
+//! Infrastructure (Kubernetes, Proxmox VE, Web). No group has more than four
+//! cards, so none scrolls at the dialog's default size.
 //! Each button shows icon + label + subtitle for discoverability.
 //! A search entry on top filters the cards by name and description.
 //! Clicking a protocol advances to Step 2; the footer also offers Advanced,
@@ -23,8 +24,8 @@ use crate::i18n::{i18n, i18n_f};
 /// Protocol page — Step 1 of the wizard
 pub struct ProtocolPage {
     pub page: adw::NavigationPage,
-    /// The FlowBox holding the four groups; the wizard's breakpoint folds it
-    /// to two groups per line in a narrow dialog.
+    /// The FlowBox holding the five groups; the wizard's breakpoints fold it
+    /// to three, then two groups per line in a narrow dialog.
     pub groups: gtk4::FlowBox,
     on_protocol_selected:
         Rc<RefCell<Option<Box<dyn Fn(ProtocolType, bool, Option<ZeroTrustProvider>)>>>>,
@@ -64,13 +65,14 @@ struct Card {
     button: Button,
 }
 
-/// The four group titles, left to right.
-fn group_titles() -> [String; 4] {
+/// The five group titles, left to right.
+fn group_titles() -> [String; 5] {
     [
         i18n("Secure Shell"),
         i18n("Remote Desktop"),
         i18n("Terminal"),
-        i18n("Cloud & Infrastructure"),
+        i18n("Cloud"),
+        i18n("Infrastructure"),
     ]
 }
 
@@ -116,7 +118,7 @@ fn card_defs() -> Vec<ProtocolDef> {
         "Proxmox VE",
         i18n("VMs and containers"),
         "rustconn-proxmox-symbolic",
-        3,
+        4,
     );
     proxmox.is_proxmox = true;
     vec![
@@ -184,13 +186,6 @@ fn card_defs() -> Vec<ProtocolDef> {
             2,
         ),
         custom,
-        def(
-            ProtocolType::Kubernetes,
-            "Kubernetes",
-            i18n("Pod shell"),
-            "application-x-executable-symbolic",
-            3,
-        ),
         provider_card(
             ZeroTrustProvider::AwsSsm,
             "AWS SSM",
@@ -228,13 +223,20 @@ fn card_defs() -> Vec<ProtocolDef> {
             zero_trust.keywords = "cloudflare teleport tailscale boundary hoop";
             zero_trust
         },
+        def(
+            ProtocolType::Kubernetes,
+            "Kubernetes",
+            i18n("Pod shell"),
+            "application-x-executable-symbolic",
+            4,
+        ),
         proxmox,
         def(
             ProtocolType::Web,
             "Web",
             i18n("Browser URL"),
             "web-browser-symbolic",
-            3,
+            4,
         ),
     ]
 }
@@ -272,8 +274,8 @@ fn group_has_match(group: usize, defs: &[ProtocolDef], visible: &[bool]) -> bool
 impl ProtocolPage {
     /// Creates the protocol selection page.
     ///
-    /// Layout: four groups, each a header label with its protocol buttons
-    /// stacked beneath it; up to four groups per line.
+    /// Layout: five groups, each a header label with its protocol buttons
+    /// stacked beneath it; up to five groups per line.
     #[must_use]
     pub fn new() -> Self {
         let on_protocol_selected: Rc<
@@ -290,28 +292,28 @@ impl ProtocolPage {
         content.set_margin_end(12);
 
         let clamp = adw::Clamp::builder()
-            .maximum_size(580)
-            // No tightening margin: the four groups need the full width to
+            .maximum_size(720)
+            // No tightening margin: the five groups need the full width to
             // sit side by side in the normal-sized dialog.
-            .tightening_threshold(580)
+            .tightening_threshold(720)
             .child(&content)
             .build();
 
         let defs = card_defs();
         let group_titles = group_titles();
 
-        // The four groups go in a FlowBox: always four side by side in the
-        // normal dialog, two per line below the wizard's 520sp breakpoint (the
-        // adaptive minimum is 360 px wide). Each group starts at the top and its
+        // The five groups go in a FlowBox: always five side by side in the
+        // normal dialog, three per line below the wizard's 640sp breakpoint and
+        // two below 480sp (the adaptive minimum is 360 px wide). Each group starts at the top and its
         // buttons keep their own height, so the cards line up in rows across the
-        // groups even though Terminal has one card more than the others; they
+        // groups even though the groups have three or four cards; they
         // used to stretch to fill the column, which put every column's cards at
         // different heights. Homogeneous children: GTK 4.14 mis-measures a
         // non-homogeneous FlowBox.
         let columns_box = gtk4::FlowBox::builder()
             .homogeneous(true)
-            .min_children_per_line(4)
-            .max_children_per_line(4)
+            .min_children_per_line(5)
+            .max_children_per_line(5)
             .selection_mode(gtk4::SelectionMode::None)
             .column_spacing(6)
             .row_spacing(18)
@@ -379,8 +381,8 @@ impl ProtocolPage {
             "Search connection types",
         ))]);
         let search_clamp = adw::Clamp::builder()
-            .maximum_size(580)
-            .tightening_threshold(580)
+            .maximum_size(720)
+            .tightening_threshold(720)
             .child(&search)
             .margin_top(6)
             .margin_start(12)
@@ -619,7 +621,7 @@ impl ProtocolPage {
         let subtitle = Label::new(Some(&proto_def.subtitle));
         // A long subtitle ("Windows PowerShell", or longer once translated)
         // wraps instead of widening the card: the widest card sets the width
-        // of every group, and four groups have to fit side by side.
+        // of every group, and five groups have to fit side by side.
         subtitle.set_wrap(true);
         // As the header: a word too long for the card breaks rather than
         // widening every group past the dialog.
@@ -689,16 +691,11 @@ mod tests {
         assert_eq!(labels_in(2), ["Telnet", "Serial", "Custom Command"]);
         assert_eq!(
             labels_in(3),
-            [
-                "Kubernetes",
-                "AWS SSM",
-                "Google Cloud IAP",
-                "Azure",
-                "Zero Trust",
-                "Proxmox VE",
-                "Web"
-            ]
+            ["AWS SSM", "Google Cloud IAP", "Azure", "Zero Trust"]
         );
+        assert_eq!(labels_in(4), ["Kubernetes", "Proxmox VE", "Web"]);
+        // No column is taller than four cards, so none scrolls.
+        assert!((0..5).all(|g| labels_in(g).len() <= 4));
         assert_eq!(card_defs().len(), 17);
     }
 
@@ -732,12 +729,12 @@ mod tests {
     fn empty_groups_are_hidden() {
         let defs = card_defs();
         let visible = visible_cards("vnc", &defs);
-        let groups: Vec<bool> = (0..4)
+        let groups: Vec<bool> = (0..5)
             .map(|g| group_has_match(g, &defs, &visible))
             .collect();
-        assert_eq!(groups, [false, true, false, false]);
+        assert_eq!(groups, [false, true, false, false, false]);
         let none = visible_cards("zzz", &defs);
-        assert!((0..4).all(|g| !group_has_match(g, &defs, &none)));
+        assert!((0..5).all(|g| !group_has_match(g, &defs, &none)));
     }
 
     #[test]

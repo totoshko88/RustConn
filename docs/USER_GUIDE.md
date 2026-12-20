@@ -274,9 +274,10 @@ Protocols are displayed in a grouped FlowBox layout that wraps adaptively on nar
 - **Secure Shell:** SSH, SFTP, MOSH
 - **Remote Desktop:** RDP, VNC, SPICE, WinRM
 - **Terminal:** Telnet, Serial, Custom Command
-- **Cloud & Infrastructure:** Kubernetes, AWS SSM, Google Cloud IAP, Azure, Zero Trust, Proxmox VE, Web
+- **Cloud:** AWS SSM, Google Cloud IAP, Azure, Zero Trust
+- **Infrastructure:** Kubernetes, Proxmox VE, Web
 
-The **AWS SSM**, **Google Cloud IAP** and **Azure** cards open the Zero Trust form with that provider already chosen (**Azure** opens on Azure Bastion; the **Provider** row also offers Azure SSH). The **Zero Trust** card, subtitled **Other providers**, opens on Cloudflare Access and lists the rest (Teleport, Tailscale SSH, Boundary, Hoop.dev). The connection is the same Zero Trust connection as before, whichever card you use. Because the column has seven cards, it scrolls in a small dialog.
+The **AWS SSM**, **Google Cloud IAP** and **Azure** cards open the Zero Trust form with that provider already chosen (**Azure** opens on Azure Bastion; the **Provider** row also offers Azure SSH). The **Zero Trust** card, subtitled **Other providers**, opens on Cloudflare Access and lists the rest (Teleport, Tailscale SSH, Boundary, Hoop.dev). The connection is the same Zero Trust connection as before, whichever card you use. The five groups sit side by side in the normal dialog, three per line below 640sp and two per line in the narrowest window; no group has more than four cards.
 
 The search field at the top has the focus when the dialog opens. Type to filter the cards by name or description (`shell`, `powershell`, `file`); provider names work too (`aws`, `ssm`, `gcp`, `google`, `iap`, `azure`, `bastion`, `tailscale`), in every interface language; every word you type must match, and a group with no match disappears. **Enter** opens the first card left in reading order, **Down** or **Tab** moves to the cards, **Escape** clears the search and a second **Escape** closes the dialog. When nothing matches, the dialog says **No Results**.
 
