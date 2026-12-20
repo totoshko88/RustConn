@@ -148,12 +148,25 @@ impl ConnectionDialog {
             return;
         }
         let suffix = protocol_suffix(self.protocol_dropdown.selected());
-        let backend_type = crate::state::select_backend_for_load(secret_settings);
         let group_id = self
             .groups_data
             .borrow()
             .get(self.group_dropdown.selected() as usize)
             .and_then(|(id, _)| *id);
+        // The backend the connection reads from: its own profile, else its
+        // group's, else the default (also for a profile missing here).
+        let secret_settings = profile_view(
+            &self.secret_backend_picker,
+            group_id,
+            groups,
+            secret_settings,
+            false,
+            None,
+            None,
+            None,
+        )
+        .secret_settings;
+        let backend_type = crate::state::select_backend_for_load(&secret_settings);
         let current_key = crate::state::generate_store_key_for_connection(
             &name,
             &host,
@@ -163,12 +176,12 @@ impl ConnectionDialog {
             groups,
         );
         let legacy_key = crate::state::generate_store_key(&name, &host, suffix, backend_type);
-        let label = load_backend_label(secret_settings);
+        let label = load_backend_label(&secret_settings);
         let row = self.pw_source_row.clone();
-        let secret_settings = secret_settings.clone();
         // The answer is for the key above; drop it if the form moved on to
         // another key while the keyring was being asked.
         let form = {
+            let picker = self.secret_backend_picker.clone();
             let (source, name, host) = (
                 self.password_source_dropdown.clone(),
                 self.name_entry.clone(),
@@ -182,6 +195,7 @@ impl ConnectionDialog {
                     host.text().to_string(),
                     protocol.selected(),
                     group.selected(),
+                    picker.selected(),
                 )
             }
         };
@@ -213,6 +227,9 @@ impl ConnectionDialog {
         self.group_dropdown.connect_selected_notify(move |_| c());
         let c = clear.clone();
         self.name_entry.connect_changed(move |_| c());
+        // Another backend is another vault: the answer no longer applies.
+        let c = clear.clone();
+        self.secret_backend_picker.connect_changed(move || c());
         self.host_entry.connect_changed(move |_| clear());
     }
 
@@ -545,7 +562,6 @@ impl ConnectionDialog {
         // Clone groups for use in closure
         let groups = Rc::new(groups);
         let pw_source_row = self.pw_source_row.clone();
-        let backend_label = load_backend_label(&secret_settings);
 
         self.wire_vault_entry_row(&groups, &secret_settings);
         self.wire_vault_import(&groups, &secret_settings);
@@ -755,7 +771,7 @@ impl ConnectionDialog {
                     let conn_name = conn_name.clone();
                     let conn_host = conn_host.clone();
                     let source_row = pw_source_row.clone();
-                    let label = backend_label.clone();
+                    let label = load_backend_label(&secret_settings);
 
                     btn.set_sensitive(false);
                     btn.set_icon_name("content-loading-symbolic");
@@ -984,7 +1000,6 @@ impl ConnectionDialog {
         let kdbx_override_entry = self.kdbx_override_entry.clone();
         let groups = Rc::new(groups);
         let pw_source_row = self.pw_source_row.clone();
-        let backend_label = load_backend_label(&secret_settings);
         // Wired here, like the KeePass row above: every opener makes this call.
         self.connect_saved_password_reset();
 
@@ -1129,7 +1144,7 @@ impl ConnectionDialog {
             let window_clone = window.clone();
             let lookup_key_display = lookup_key.clone();
             let source_row = pw_source_row.clone();
-            let label = backend_label.clone();
+            let label = load_backend_label(&secret_settings);
             let flat_key_display = flat_lookup_key.clone();
 
             if kdbx_enabled
