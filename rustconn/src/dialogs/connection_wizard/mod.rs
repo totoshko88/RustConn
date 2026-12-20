@@ -11,6 +11,7 @@
 mod auth_page;
 mod connection_page;
 mod protocol_page;
+mod proxmox_page;
 
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -22,6 +23,8 @@ use connection_page::ConnectionPage;
 use gtk4::prelude::*;
 use libadwaita as adw;
 use protocol_page::ProtocolPage;
+use proxmox_page::ProxmoxPage;
+pub use proxmox_page::{ProxmoxFolderRequest, source_error_text as proxmox_source_error_text};
 use rustconn_core::models::{
     Connection, ConnectionThemeOverride, ProtocolType, SshAuthMethod, ZeroTrustProvider,
 };
@@ -43,6 +46,8 @@ pub enum WizardResult {
     SaveAndConnect(Connection, Option<SecretString>),
     /// Open the full ConnectionDialog with pre-filled data
     OpenAdvanced(PartialConnection),
+    /// Create a dynamic folder that lists the guests of a Proxmox VE host
+    ProxmoxFolder(ProxmoxFolderRequest),
 }
 
 /// Callback type for wizard completion.
@@ -496,6 +501,7 @@ pub struct ConnectionWizard {
     protocol_page: ProtocolPage,
     connection_page: ConnectionPage,
     auth_page: AuthPage,
+    proxmox_page: Rc<ProxmoxPage>,
     selected_protocol: Rc<RefCell<Option<ProtocolType>>>,
     /// The connection a duplicate starts from; its values are put back into the
     /// pages each time a page is configured (configuring resets them).
@@ -545,6 +551,7 @@ impl ConnectionWizard {
         dialog.add_breakpoint(breakpoint);
         let connection_page = ConnectionPage::new(state.clone());
         let auth_page = AuthPage::new();
+        let proxmox_page = ProxmoxPage::new();
 
         nav_view.push(&protocol_page.page);
 
@@ -557,6 +564,7 @@ impl ConnectionWizard {
             protocol_page,
             connection_page,
             auth_page,
+            proxmox_page,
             selected_protocol,
             duplicate_of: RefCell::new(None),
             state,
@@ -604,6 +612,16 @@ impl ConnectionWizard {
         wizard.auth_page.connect_save_and_connect(move || {
             let (conn, password) = w.build_connection();
             w.finish(WizardResult::SaveAndConnect(conn, password));
+        });
+
+        let w = wizard.clone();
+        wizard.protocol_page.connect_proxmox(move || {
+            w.nav_view.push(&w.proxmox_page.page);
+        });
+
+        let w = wizard.clone();
+        wizard.proxmox_page.connect_create(move || {
+            w.finish(WizardResult::ProxmoxFolder(w.proxmox_page.request()));
         });
 
         let w = wizard.clone();

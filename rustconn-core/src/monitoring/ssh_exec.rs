@@ -681,6 +681,7 @@ async fn run_ssh_command(
     wait_for_master: bool,
     timeout: Duration,
     log_proxy: bool,
+    input: Option<&SecretString>,
 ) -> Result<String, String> {
     let control_path = ssh_control_path(&target.host, target.port);
     let mut cmd = Command::new("ssh");
@@ -767,7 +768,28 @@ async fn run_ssh_command(
     cmd.stderr(std::process::Stdio::piped());
     cmd.stdout(std::process::Stdio::piped());
 
-    match tokio::time::timeout(timeout, cmd.output()).await {
+    // The command's standard input: nothing, as `output()` gives, or one
+    // secret line for a remote program that reads it (`sudo -S`). The secret
+    // goes through the encrypted channel only, never the command line.
+    cmd.stdin(if input.is_some() {
+        std::process::Stdio::piped()
+    } else {
+        std::process::Stdio::null()
+    });
+    let run = async {
+        let mut child = cmd.spawn()?;
+        if let (Some(secret), Some(mut stdin)) = (input, child.stdin.take()) {
+            use secrecy::ExposeSecret;
+            use tokio::io::AsyncWriteExt;
+            // A remote side that does not read it may close early; the
+            // command's own result says what happened then.
+            let _ = stdin.write_all(secret.expose_secret().as_bytes()).await;
+            let _ = stdin.write_all(b"\n").await;
+        }
+        child.wait_with_output().await
+    };
+
+    match tokio::time::timeout(timeout, run).await {
         Ok(Ok(output)) => {
             if output.status.success() {
                 String::from_utf8(output.stdout)
@@ -805,6 +827,8 @@ async fn run_ssh_command(
 /// the command line or the environment. Only a host key already in
 /// `known_hosts` is accepted. An interactive session's ControlMaster to the
 /// same host is reused when one is up; the command does not wait for one.
+/// `input`, when given, is written to the command's standard input as one
+/// line, for a program that reads a secret there (`sudo -S`).
 ///
 /// # Errors
 ///
@@ -815,13 +839,14 @@ pub async fn ssh_exec_once(
     password: Option<&SecretString>,
     command: &str,
     timeout: Duration,
+    input: Option<&SecretString>,
 ) -> Result<String, String> {
     let askpass = make_askpass(password);
     let auth = Auth {
         askpass: askpass.as_deref(),
         has_password: password.is_some(),
     };
-    run_ssh_command(target, auth, command, false, timeout, true).await
+    run_ssh_command(target, auth, command, false, timeout, true, input).await
 }
 
 /// Builds an SSH exec closure for use with [`super::start_collector`].
@@ -896,6 +921,7 @@ pub fn ssh_exec_factory(
                 true,
                 Duration::from_secs(SSH_EXEC_TIMEOUT_SECS),
                 proxy_logged.first(),
+                None,
             )
             .await
         })
