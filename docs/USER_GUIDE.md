@@ -217,15 +217,37 @@ the exact text of the search field, so it includes the protocols you ticked, any
 
 ### Password Vault Button
 
-The Password Vault button lives in the sidebar's bottom toolbar and shows
-integration status:
-- **Highlighted** — Password manager enabled and configured
-- **Dimmed** — Disabled or not configured
-- Click to open appropriate password manager:
-  - KeePassXC/GNOME Secrets for KeePassXC backend (in Flatpak, launches KeePassXC on the host via `flatpak-spawn`)
-  - Seahorse/GNOME Settings for libsecret backend
-  - Bitwarden web vault for Bitwarden backend
-  - 1Password app for 1Password backend
+The key button in the sidebar's bottom toolbar shows the state of the secret backend you selected. The state is carried by the icon, the tooltip and the accessible label as well as by the colour, so it reads the same with a screen reader or without colour vision.
+
+| State | Icon | Colour | Click |
+|---|---|---|---|
+| Unlocked | key | green | opens the backend's password manager |
+| Ready (a backend with no lock, such as the system keyring) | key | none | opens the backend's password manager |
+| Locked | closed padlock | orange | opens the unlock dialog |
+| Needs setup (not signed in, no database file) | warning triangle | orange | opens Settings, Secrets |
+| Unavailable (not installed, not answering) | error | red | opens Settings, Secrets |
+| Unlocking or checking | key or loading | dimmed | nothing |
+| Turned off | key | dimmed | opens Settings, Secrets |
+
+The password manager that opens is KeePassXC or GNOME Secrets for the KeePass backend (in Flatpak, KeePassXC on the host through `flatpak-spawn`), Seahorse or GNOME Settings for the system keyring, the Bitwarden web vault for Bitwarden, and the 1Password app for 1Password.
+
+A backend that is locked because you chose not to store its password (Bitwarden, a KeePass database, the portable file) is a normal state, not a fault, so RustConn does not show a banner for it. The password is asked for when a connection needs it, or when you click the button. A password you stored in the system keyring or the encrypted file is used without asking, and the button then shows the backend as unlocked.
+
+When you have more than one backend (see Several credential backends), the button shows the most urgent state among the default backend and the backends your connections and groups use, and names that backend in its tooltip. Clicking it opens a list of those backends with their state, an **Unlock** button on each locked one, **Open password manager** and **Backend settings…**. With one backend there is no list.
+
+#### Unlocking in context
+
+When you connect to a host whose password is in a locked Bitwarden vault and the master password is not stored, RustConn asks for it in a dialog with three answers: **Cancel** (the connection is not started), **Enter Password Instead** (RustConn asks for this connection's own password, and does not ask for the vault again this session) and **Unlock & Connect**. A wrong master password shows an error and keeps the dialog open. The master password is passed to the Bitwarden CLI and never stored. What stays is the session key, in memory, until you close RustConn; there is no idle timeout and locking the screen does not lock the vault. Clicking the button asks again after you declined.
+
+Two connections started together share one dialog.
+
+#### Unlock the vault (setting)
+
+In Settings, Secrets, a row **Unlock the vault** appears for Bitwarden, a KeePass database and the portable file when their password is set to **Don't save**:
+
+- **When RustConn needs it** (default): the dialog above, at the first connection that needs the vault.
+- **At startup**: once, after the main window is shown. It never delays the window. A backend profile has no such entry.
+- **Only manually**: RustConn never asks on its own. The startup banner stays while the backend is locked, with an **Unlock…** button, and you can use the key button or Settings.
 
 ### Auto-hide the Sidebar on Connect
 
@@ -4449,7 +4471,7 @@ Also in this group: **Auto-hide the sidebar on connect**, and **Open tunnelled b
 - **Search from vault root** — when a password is not found at RustConn's own scoped path, look through the whole vault before giving up. Reading only: saving always writes back to RustConn's scoped path, so entries you create stay organised and this cannot overwrite another tool's data. Use it to reach credentials another tool stored outside RustConn's area. Available per backend (Bitwarden, 1Password, Passbolt, Pass, KeePassXC); on Proton Pass it is called **Search all vaults** and looks through every vault the account can see.
 - **Copy Passwords…** — move passwords you already have from one store into another. This is the supported way to migrate after changing backend.
 - **Credential Encryption** — Backend master passwords encrypted with AES-256-GCM + Argon2id (machine-specific key)
-- **Bitwarden Settings:** Vault status, unlock button, master password persistence, save to system keyring, auto-unlock, API key authentication for 2FA
+- **Bitwarden Settings:** Vault status, unlock button, master password persistence, save to system keyring, auto-unlock, API key authentication for 2FA, and **Unlock the vault** (see [Password Vault Button](#password-vault-button)) while the master password is not stored
 - **1Password Settings:** Account status, sign-in button, biometric auth support, service account token
 - **Passbolt Settings:** CLI detection, server URL, GPG passphrase, server configuration status
 - **Proton Pass Settings:** account status and a sign-in button that runs `pass-cli login` in a terminal. Items live in a vault named **RustConn**, created on the first save. In the Flatpak and the Snap the button opens a terminal inside RustConn instead, see [Proton Pass Not Working](#proton-pass-not-working)
