@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.28.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 16:15+0200\n"
+"POT-Creation-Date: 2026-12-20 16:17+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -149,7 +149,7 @@ msgid "KeePass password not loaded from keyring — re-enter it in Settings"
 msgstr ""
 
 #: rustconn/src/app.rs:1157 rustconn/src/detached_window.rs:593
-#: rustconn/src/dialogs/backend_profiles.rs:655
+#: rustconn/src/dialogs/backend_profiles.rs:667
 #: rustconn/src/dialogs/command_palette.rs:697
 #: rustconn/src/dialogs/settings/mod.rs:254
 #: rustconn/src/dialogs/shortcuts.rs:212 rustconn/src/embedded_rdp/mod.rs:470
@@ -411,8 +411,8 @@ msgstr ""
 #: rustconn/src/dialogs/backend_profiles.rs:224
 #: rustconn/src/dialogs/backend_profiles.rs:430
 #: rustconn/src/dialogs/backend_profiles.rs:473
-#: rustconn/src/dialogs/backend_profiles.rs:635
-#: rustconn/src/dialogs/backend_profiles.rs:1364
+#: rustconn/src/dialogs/backend_profiles.rs:646
+#: rustconn/src/dialogs/backend_profiles.rs:1376
 msgid "New Backend"
 msgstr ""
 
@@ -534,65 +534,69 @@ msgstr ""
 msgid "Copy"
 msgstr ""
 
-#: rustconn/src/dialogs/backend_profiles.rs:564
+#: rustconn/src/dialogs/backend_profiles.rs:555
+msgid "This backend has no settings. Continue to check that it is ready."
+msgstr ""
+
+#: rustconn/src/dialogs/backend_profiles.rs:575
 msgid ""
 "Leave the server empty for bitwarden.com. For Vaultwarden, a self-hosted or "
 "an EU server enter its address, e.g. https://vault.bitwarden.eu."
 msgstr ""
 
-#: rustconn/src/dialogs/backend_profiles.rs:578
-#: rustconn/src/dialogs/backend_profiles.rs:1016
+#: rustconn/src/dialogs/backend_profiles.rs:589
+#: rustconn/src/dialogs/backend_profiles.rs:1028
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1095
 msgid "Backend"
 msgstr ""
 
-#: rustconn/src/dialogs/backend_profiles.rs:594
+#: rustconn/src/dialogs/backend_profiles.rs:605
 msgid ""
 "Choose where this backend keeps passwords. The next steps ask for its "
 "settings."
 msgstr ""
 
-#: rustconn/src/dialogs/backend_profiles.rs:622
-#: rustconn/src/dialogs/backend_profiles.rs:648
+#: rustconn/src/dialogs/backend_profiles.rs:633
+#: rustconn/src/dialogs/backend_profiles.rs:660
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:284
 #: rustconn/src/dialogs/tunnel_builder/step_connection.rs:193
 #: rustconn/src/dialogs/tunnel_builder/step_forwards.rs:219
 msgid "Next"
 msgstr ""
 
-#: rustconn/src/dialogs/backend_profiles.rs:659
+#: rustconn/src/dialogs/backend_profiles.rs:671
 #: rustconn/src/dialogs/key_setup.rs:609
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1140
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:72
 msgid "Status"
 msgstr ""
 
-#: rustconn/src/dialogs/backend_profiles.rs:660
+#: rustconn/src/dialogs/backend_profiles.rs:672
 msgid "Check that the backend is ready, then create it."
 msgstr ""
 
-#: rustconn/src/dialogs/backend_profiles.rs:666
+#: rustconn/src/dialogs/backend_profiles.rs:678
 msgid "Run once in a terminal to sign this account in"
 msgstr ""
 
-#: rustconn/src/dialogs/backend_profiles.rs:682
+#: rustconn/src/dialogs/backend_profiles.rs:694
 msgid "Sign In and Check"
 msgstr ""
 
-#: rustconn/src/dialogs/backend_profiles.rs:752
+#: rustconn/src/dialogs/backend_profiles.rs:764
 msgid "Enter a name for the backend"
 msgstr ""
 
-#: rustconn/src/dialogs/backend_profiles.rs:869
+#: rustconn/src/dialogs/backend_profiles.rs:881
 msgid "Could Not Save Settings"
 msgstr ""
 
-#: rustconn/src/dialogs/backend_profiles.rs:886
+#: rustconn/src/dialogs/backend_profiles.rs:898
 #: rustconn/src/window/settings_glue.rs:314
 msgid "Credentials Not Saved to Keyring"
 msgstr ""
 
-#: rustconn/src/dialogs/backend_profiles.rs:888
+#: rustconn/src/dialogs/backend_profiles.rs:900
 #: rustconn/src/window/settings_glue.rs:316
 msgid ""
 "The system keyring did not accept the credentials, so they are kept for this "
@@ -600,49 +604,49 @@ msgid ""
 "service is running and unlocked, then save the settings again."
 msgstr ""
 
-#: rustconn/src/dialogs/backend_profiles.rs:1013
+#: rustconn/src/dialogs/backend_profiles.rs:1025
 msgid "Use a Different Backend"
 msgstr ""
 
-#: rustconn/src/dialogs/backend_profiles.rs:1020
+#: rustconn/src/dialogs/backend_profiles.rs:1032
 msgid "Choose Another Database…"
 msgstr ""
 
-#: rustconn/src/dialogs/backend_profiles.rs:1021
+#: rustconn/src/dialogs/backend_profiles.rs:1033
 msgid "Use the Default Database"
 msgstr ""
 
-#: rustconn/src/dialogs/backend_profiles.rs:1118
+#: rustconn/src/dialogs/backend_profiles.rs:1130
 msgid "Not Set Up on This Computer"
 msgstr ""
 
-#: rustconn/src/dialogs/backend_profiles.rs:1129
+#: rustconn/src/dialogs/backend_profiles.rs:1141
 msgid "New Backend…"
 msgstr ""
 
-#: rustconn/src/dialogs/backend_profiles.rs:1240
+#: rustconn/src/dialogs/backend_profiles.rs:1252
 msgid ""
 "This backend is not set up on this computer. The default backend is used "
 "instead."
 msgstr ""
 
-#: rustconn/src/dialogs/backend_profiles.rs:1319
+#: rustconn/src/dialogs/backend_profiles.rs:1331
 msgid "Using: a backend not set up on this computer"
 msgstr ""
 
-#: rustconn/src/dialogs/backend_profiles.rs:1320
+#: rustconn/src/dialogs/backend_profiles.rs:1332
 msgid "Using: {}"
 msgstr ""
 
-#: rustconn/src/dialogs/backend_profiles.rs:1326
+#: rustconn/src/dialogs/backend_profiles.rs:1338
 msgid "Using: a backend not set up on this computer, from group {}"
 msgstr ""
 
-#: rustconn/src/dialogs/backend_profiles.rs:1330
+#: rustconn/src/dialogs/backend_profiles.rs:1342
 msgid "Using: {}, from group {}"
 msgstr ""
 
-#: rustconn/src/dialogs/backend_profiles.rs:1334
+#: rustconn/src/dialogs/backend_profiles.rs:1346
 msgid "Using: {} ({})"
 msgstr ""
 

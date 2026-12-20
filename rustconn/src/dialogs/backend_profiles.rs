@@ -1,7 +1,7 @@
 //! Credential backends: the default backend plus any number of named profiles.
 //!
-//! A profile is a complete second configuration of the Secrets page — its own
-//! backend type, account, options and stored secrets — so a user can keep, say,
+//! A profile is a complete second configuration of the Secrets page, its own
+//! backend type, account, options and stored secrets, so a user can keep, say,
 //! a home and a work Bitwarden account side by side, or a KeePass database next
 //! to the system keyring. A connection or group picks one in its dialog; without
 //! a choice it uses the default backend.
@@ -550,14 +550,25 @@ fn show_editor(
         profile_group.clone()
     };
 
+    let no_settings_group = adw::PreferencesGroup::builder()
+        .description(i18n(
+            "This backend has no settings. Continue to check that it is ready.",
+        ))
+        .visible(false)
+        .build();
     // The Bitwarden rows only for a Bitwarden profile.
     let sync_bitwarden_rows = {
         let server_row = server_row.clone();
         let login_row = login_row.clone();
         let server_group = server_group.clone();
         let status_row = widgets.bitwarden_status_row.clone();
+        let no_settings_group = no_settings_group.clone();
         move |dropdown: &adw::ComboRow| {
             let bitwarden = dropdown.selected() == backend_to_index(SecretBackendType::Bitwarden);
+            // The system keyring has nothing to set up: say so, instead of
+            // leaving the page empty.
+            no_settings_group
+                .set_visible(dropdown.selected() == backend_to_index(SecretBackendType::LibSecret));
             // Help sits in the group, not in a tooltip: a tooltip is not
             // reachable by keyboard or touch.
             server_group.set_description(bitwarden.then(|| {
@@ -639,6 +650,7 @@ fn show_editor(
         let server_page_group = server_group.clone();
         server_page_group.add(&server_row);
         put_first(&widgets.page, &server_page_group);
+        widgets.page.add(&no_settings_group);
         widgets.backend_group.remove(&widgets.version_row);
         widgets.backend_group.remove(&widgets.availability_row);
         let bitwarden_group = widgets.bitwarden_group.clone();
