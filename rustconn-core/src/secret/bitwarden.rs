@@ -1637,7 +1637,14 @@ impl BitwardenBackend {
 
         // A search decrypts every item of the vault; the id it found last
         // time is one `bw get item`, which decrypts that item only.
-        if let Some(id) = read_marks(dir, |m| m.item_ids.get(&search_term).cloned()) {
+        // The marks file is read back as text: an id that is not safe on a
+        // command line is not tried, the search below finds the item again.
+        if let Some(id) = read_marks(dir, |m| {
+            m.item_ids
+                .get(&search_term)
+                .filter(|id| crate::models::VaultEntryRef::id_is_safe(id))
+                .cloned()
+        }) {
             match self.run_command(&["get", "item", &id]).await {
                 Ok(output) => {
                     // No parse error is logged: it could quote the password.
