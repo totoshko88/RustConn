@@ -587,6 +587,7 @@ mod tests {
             name: name.to_owned(),
             username: user.map(str::to_owned),
             host: host.map(str::to_owned),
+            url: None,
         }
     }
 

@@ -19,6 +19,7 @@ mod cancellation;
 mod detection;
 mod edit_plan;
 mod encrypted_file;
+pub mod entries;
 pub mod hierarchy;
 mod kdbx_backend;
 mod kdbx_keyring;
@@ -50,15 +51,14 @@ mod verification;
 
 pub use backend::{BackendAvailability, LookupIdentity, SecretBackend};
 pub use bitwarden::{
-    BitwardenBackend, BitwardenVersion, SaveLocation, VaultEntrySummary, auto_unlock,
-    clear_bitwarden_session_state, clear_session_key, configure_server,
-    delete_api_credentials_from_keyring, delete_master_password_from_keyring,
-    get_api_credentials_from_keyring, get_bitwarden_version, get_bw_cmd,
-    get_master_password_from_keyring, get_session_key, has_session_key, is_serve_preferred,
-    keeps_bitwarden_cli_running, lock_vault, login_with_api_key, logout, resolve_bw_cmd,
-    set_bw_cmd, set_serve_preferred, set_session_key, shutdown_serve, stop_serve_on_lock,
-    store_api_credentials_in_keyring, store_master_password_in_keyring, sync_on_next_unlock,
-    unlock_vault, unlock_vault_blocking,
+    BitwardenBackend, BitwardenVersion, SaveLocation, auto_unlock, clear_bitwarden_session_state,
+    clear_session_key, configure_server, delete_api_credentials_from_keyring,
+    delete_master_password_from_keyring, get_api_credentials_from_keyring, get_bitwarden_version,
+    get_bw_cmd, get_master_password_from_keyring, get_session_key, has_session_key,
+    is_serve_preferred, keeps_bitwarden_cli_running, lock_vault, login_with_api_key, logout,
+    resolve_bw_cmd, set_bw_cmd, set_serve_preferred, set_session_key, shutdown_serve,
+    stop_serve_on_lock, store_api_credentials_in_keyring, store_master_password_in_keyring,
+    sync_on_next_unlock, unlock_vault, unlock_vault_blocking,
 };
 /// Per-account forms of the Bitwarden functions above, for a backend profile
 /// with its own `bw` data directory (`None` is the default account).
@@ -79,6 +79,7 @@ pub use detection::{
     url_open_command,
 };
 pub use encrypted_file::{EncryptedFileBackend, default_encrypted_store_path};
+pub use entries::{ConnectionHint, EntryDetails, VaultEntrySummary};
 pub use hierarchy::{
     GROUPS_SUBFOLDER, GroupCreationResult, KEEPASS_ROOT_GROUP, KeePassHierarchy, PATH_SEPARATOR,
 };
