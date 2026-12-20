@@ -2732,15 +2732,14 @@ const KEY_BW_MASTER: &str = "bitwarden-master";
 const KEY_BW_CLIENT_ID: &str = "bitwarden-client-id";
 const KEY_BW_CLIENT_SECRET: &str = "bitwarden-client-secret";
 
-/// The keyring key for `base` for the account in `dir`: `base` itself for the
-/// default account, so what earlier releases stored is still found, and
-/// `base:<directory name>` (the profile id) for any other.
+/// The keyring key for `base` in keyring `scope`.
+///
+/// `base` itself for the default backend, so what earlier releases stored is
+/// still found, and `base:<scope>` for a backend profile. `scope` is the
+/// backend's `SecretSettings::keyring_scope`, as for every other backend.
 #[must_use]
-pub fn instance_keyring_key(base: &str, dir: Option<&std::path::Path>) -> String {
-    match dir.and_then(std::path::Path::file_name) {
-        Some(name) => format!("{base}:{}", name.to_string_lossy()),
-        None => base.to_owned(),
-    }
+pub fn instance_keyring_key(base: &str, scope: Option<&str>) -> String {
+    super::keyring::scoped_key(base, scope)
 }
 
 /// Stores Bitwarden master password in system keyring (libsecret)
@@ -2751,16 +2750,16 @@ pub async fn store_master_password_in_keyring(password: &SecretString) -> Secret
     store_master_password_in_keyring_in(None, password).await
 }
 
-/// [`store_master_password_in_keyring`] for the account in `dir`.
+/// [`store_master_password_in_keyring`] for the backend whose keyring scope is `scope`.
 ///
 /// # Errors
 /// As [`store_master_password_in_keyring`].
 pub async fn store_master_password_in_keyring_in(
-    dir: Option<&std::path::Path>,
+    scope: Option<&str>,
     password: &SecretString,
 ) -> SecretResult<()> {
     super::keyring::store(
-        &instance_keyring_key(KEY_BW_MASTER, dir),
+        &instance_keyring_key(KEY_BW_MASTER, scope),
         password.expose_secret(),
         "Bitwarden Master Password",
     )
@@ -2775,14 +2774,14 @@ pub async fn get_master_password_from_keyring() -> SecretResult<Option<SecretStr
     get_master_password_from_keyring_in(None).await
 }
 
-/// [`get_master_password_from_keyring`] for the account in `dir`.
+/// [`get_master_password_from_keyring`] for the backend whose keyring scope is `scope`.
 ///
 /// # Errors
 /// As [`get_master_password_from_keyring`].
 pub async fn get_master_password_from_keyring_in(
-    dir: Option<&std::path::Path>,
+    scope: Option<&str>,
 ) -> SecretResult<Option<SecretString>> {
-    super::keyring::lookup(&instance_keyring_key(KEY_BW_MASTER, dir))
+    super::keyring::lookup(&instance_keyring_key(KEY_BW_MASTER, scope))
         .await
         .map(|opt| opt.map(SecretString::from))
 }
@@ -2795,14 +2794,12 @@ pub async fn delete_master_password_from_keyring() -> SecretResult<()> {
     delete_master_password_from_keyring_in(None).await
 }
 
-/// [`delete_master_password_from_keyring`] for the account in `dir`.
+/// [`delete_master_password_from_keyring`] for the backend whose keyring scope is `scope`.
 ///
 /// # Errors
 /// As [`delete_master_password_from_keyring`].
-pub async fn delete_master_password_from_keyring_in(
-    dir: Option<&std::path::Path>,
-) -> SecretResult<()> {
-    super::keyring::clear(&instance_keyring_key(KEY_BW_MASTER, dir)).await
+pub async fn delete_master_password_from_keyring_in(scope: Option<&str>) -> SecretResult<()> {
+    super::keyring::clear(&instance_keyring_key(KEY_BW_MASTER, scope)).await
 }
 
 /// Stores Bitwarden API credentials in system keyring
@@ -2813,14 +2810,27 @@ pub async fn store_api_credentials_in_keyring(
     client_id: &SecretString,
     client_secret: &SecretString,
 ) -> SecretResult<()> {
+    store_api_credentials_in_keyring_in(None, client_id, client_secret).await
+}
+
+/// [`store_api_credentials_in_keyring`] for the backend whose keyring scope is `scope`
+/// (a backend profile); `None` is the default backend.
+///
+/// # Errors
+/// As [`store_api_credentials_in_keyring`].
+pub async fn store_api_credentials_in_keyring_in(
+    scope: Option<&str>,
+    client_id: &SecretString,
+    client_secret: &SecretString,
+) -> SecretResult<()> {
     super::keyring::store(
-        KEY_BW_CLIENT_ID,
+        &instance_keyring_key(KEY_BW_CLIENT_ID, scope),
         client_id.expose_secret(),
         "Bitwarden API Client ID",
     )
     .await?;
     super::keyring::store(
-        KEY_BW_CLIENT_SECRET,
+        &instance_keyring_key(KEY_BW_CLIENT_SECRET, scope),
         client_secret.expose_secret(),
         "Bitwarden API Client Secret",
     )
@@ -2837,12 +2847,23 @@ pub async fn store_api_credentials_in_keyring(
 /// Returns `SecretError` if retrieval fails
 pub async fn get_api_credentials_from_keyring() -> SecretResult<Option<(SecretString, SecretString)>>
 {
+    get_api_credentials_from_keyring_in(None).await
+}
+
+/// [`get_api_credentials_from_keyring`] for the backend whose keyring scope is `scope`
+/// (a backend profile); `None` is the default backend.
+///
+/// # Errors
+/// As [`get_api_credentials_from_keyring`].
+pub async fn get_api_credentials_from_keyring_in(
+    scope: Option<&str>,
+) -> SecretResult<Option<(SecretString, SecretString)>> {
     // Wrapped on the line it is read, so the plain `String` does not stay alive
     // across the second fallible lookup — where a failure would drop it un-wiped.
-    let client_id = super::keyring::lookup(KEY_BW_CLIENT_ID)
+    let client_id = super::keyring::lookup(&instance_keyring_key(KEY_BW_CLIENT_ID, scope))
         .await?
         .map(SecretString::from);
-    let client_secret = super::keyring::lookup(KEY_BW_CLIENT_SECRET)
+    let client_secret = super::keyring::lookup(&instance_keyring_key(KEY_BW_CLIENT_SECRET, scope))
         .await?
         .map(SecretString::from);
 
@@ -2857,8 +2878,17 @@ pub async fn get_api_credentials_from_keyring() -> SecretResult<Option<(SecretSt
 /// # Errors
 /// Returns `SecretError` if deletion fails
 pub async fn delete_api_credentials_from_keyring() -> SecretResult<()> {
-    let _ = super::keyring::clear(KEY_BW_CLIENT_ID).await;
-    let _ = super::keyring::clear(KEY_BW_CLIENT_SECRET).await;
+    delete_api_credentials_from_keyring_in(None).await
+}
+
+/// [`delete_api_credentials_from_keyring`] for the backend whose keyring scope is `scope`
+/// (a backend profile); `None` is the default backend.
+///
+/// # Errors
+/// As [`delete_api_credentials_from_keyring`].
+pub async fn delete_api_credentials_from_keyring_in(scope: Option<&str>) -> SecretResult<()> {
+    let _ = super::keyring::clear(&instance_keyring_key(KEY_BW_CLIENT_ID, scope)).await;
+    let _ = super::keyring::clear(&instance_keyring_key(KEY_BW_CLIENT_SECRET, scope)).await;
     Ok(())
 }
 
@@ -3120,7 +3150,8 @@ async fn unlock_with_saved_credentials(
 
     // 3. Try master password from system keyring
     if settings.bitwarden_save_to_keyring
-        && let Ok(Some(password)) = get_master_password_from_keyring_in(dir).await
+        && let Ok(Some(password)) =
+            get_master_password_from_keyring_in(settings.keyring_scope.as_deref()).await
     {
         tracing::debug!("Bitwarden: attempting unlock with keyring password");
         match unlock_vault_in(dir, &password).await {
@@ -3705,13 +3736,12 @@ Invalid master password.";
 
     #[test]
     fn keyring_keys_are_per_account() {
-        let work = std::path::Path::new("/data/bitwarden/0b7c");
         assert_eq!(
             super::instance_keyring_key("bitwarden-master", None),
             "bitwarden-master"
         );
         assert_eq!(
-            super::instance_keyring_key("bitwarden-master", Some(work)),
+            super::instance_keyring_key("bitwarden-master", Some("0b7c")),
             "bitwarden-master:0b7c"
         );
     }

@@ -32,16 +32,17 @@ pub(super) fn cmd_show(
 
     let connection = find_connection(&connections, name)?;
 
+    let backend = crate::util::backend_profile_label(&config_manager, connection.secret_backend);
     match format {
         OutputFormat::Json => {
-            let json = connection_json(connection, &connections, &groups)?;
+            let json = connection_json(connection, &connections, &groups, backend.as_deref())?;
             let text = serde_json::to_string_pretty(&json)
                 .map_err(|e| CliError::Config(format!("JSON serialization failed: {e}")))?;
             println!("{text}");
             Ok(())
         }
         OutputFormat::Csv => print_csv(connection),
-        OutputFormat::Table => print_table(connection, &connections),
+        OutputFormat::Table => print_table(connection, &connections, backend.as_deref()),
     }
 }
 
@@ -133,6 +134,7 @@ pub(super) fn connection_json(
     connection: &Connection,
     connections: &[Connection],
     groups: &[rustconn_core::models::ConnectionGroup],
+    backend: Option<&str>,
 ) -> Result<serde_json::Value, CliError> {
     let group_name = connection
         .group_id
@@ -163,6 +165,10 @@ pub(super) fn connection_json(
         "last_connected": connection.last_connected.map(|t| t.to_rfc3339()),
         "password_source": format!("{:?}", connection.password_source),
         "kdbx_path": connection.kdbx_path_override.as_ref().map(|p| p.display().to_string()),
+        "secret_backend": connection.secret_backend.map(|id| serde_json::json!({
+            "id": id.to_string(),
+            "name": backend,
+        })),
         "domain": connection.domain,
         "window_mode": format!("{:?}", connection.window_mode),
         "skip_port_check": connection.skip_port_check,
@@ -547,7 +553,11 @@ fn print_csv(connection: &Connection) -> Result<(), CliError> {
     reason = "table output enumerates every persisted Connection field with a label; \
               splitting per protocol only fragments the linear render"
 )]
-fn print_table(connection: &Connection, connections: &[Connection]) -> Result<(), CliError> {
+fn print_table(
+    connection: &Connection,
+    connections: &[Connection],
+    backend: Option<&str>,
+) -> Result<(), CliError> {
     let resolve_jump = |jump_id: uuid::Uuid| -> String {
         connections
             .iter()
@@ -577,6 +587,9 @@ fn print_table(connection: &Connection, connections: &[Connection]) -> Result<()
     }
     if let Some(ref kdbx) = connection.kdbx_path_override {
         println!("  KeePass:  {}", kdbx.display());
+    }
+    if let Some(backend) = backend {
+        println!("  Backend:  {backend}");
     }
 
     if !connection.tags.is_empty() {
@@ -863,7 +876,7 @@ mod schema_tests {
     #[test]
     fn show_json_always_has_the_documented_base_keys() {
         let conn = Connection::new_ssh("web1".into(), "192.0.2.5".into(), 22);
-        let json = connection_json(&conn, std::slice::from_ref(&conn), &[]).expect("json");
+        let json = connection_json(&conn, std::slice::from_ref(&conn), &[], None).expect("json");
         let expected = [
             "created_at",
             "description",
@@ -908,7 +921,7 @@ mod schema_tests {
     #[test]
     fn show_json_has_no_password_field() {
         let conn = Connection::new_ssh("web1".into(), "192.0.2.5".into(), 22);
-        let json = connection_json(&conn, std::slice::from_ref(&conn), &[]).expect("json");
+        let json = connection_json(&conn, std::slice::from_ref(&conn), &[], None).expect("json");
         assert!(
             keys(&json)
                 .iter()

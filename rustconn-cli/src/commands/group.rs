@@ -188,6 +188,7 @@ fn cmd_group_show(
         .map_err(|e| CliError::Config(format!("Failed to load connections: {e}")))?;
 
     let group = find_group(&groups, name)?;
+    let backend = crate::util::backend_profile_label(&config_manager, group.secret_backend);
 
     let group_connections: Vec<_> = connections
         .iter()
@@ -243,6 +244,10 @@ fn cmd_group_show(
                 // null = inherit from the parent group.
                 "offer_as_jump_host": group.offer_as_jump_host,
                 "kdbx_path": group.kdbx_path_override.as_ref().map(|p| p.display().to_string()),
+                "secret_backend": group.secret_backend.map(|id| serde_json::json!({
+                    "id": id.to_string(),
+                    "name": backend,
+                })),
                 "expect_rules_count": group.expect_rules.len(),
                 "post_login_scripts_count": group.post_login_scripts.len(),
                 "username_prompt": group.username_prompt,
@@ -318,6 +323,9 @@ fn cmd_group_show(
             }
             if let Some(ref kdbx) = group.kdbx_path_override {
                 println!("  KeePass Database: {}", kdbx.display());
+            }
+            if let Some(ref backend) = backend {
+                println!("  Backend: {backend}");
             }
 
             // Automation fields

@@ -1,6 +1,7 @@
 //! Command handler modules for the CLI.
 
 mod add;
+mod backend_profile;
 mod bulk_add;
 mod cloud_sync;
 mod cluster;
