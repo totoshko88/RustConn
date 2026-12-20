@@ -1280,6 +1280,7 @@ fn build_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
                     &secret_banner_for_poll,
                     &sidebar_for_poll,
                 );
+                prompt_unlock_at_startup(&state_for_poll, &window_for_poll);
                 if unlocked.is_ok() {
                     tracing::info!("Secret backends initialized after window presentation");
                 } else {
@@ -1295,6 +1296,7 @@ fn build_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
                 &secret_banner_for_secrets,
                 &sidebar_for_secrets,
             );
+            prompt_unlock_at_startup(&state_for_secrets, &window_for_secrets);
             tracing::info!("Secret backends initialized after window presentation");
         }
     });
@@ -1986,6 +1988,33 @@ fn check_secret_backend_available(
             &window_weak,
         );
     });
+}
+
+/// Asks to unlock the default backend once, when the user chose "At startup".
+///
+/// Runs after the window is on screen, never before: the dialog is modal but the
+/// window it sits on is already up, so a slow `bw` cannot hold the launch back.
+/// Only a backend RustConn unlocks itself with no stored password is asked about,
+/// and a backend profile never is.
+fn prompt_unlock_at_startup(
+    state: &SharedAppState,
+    window_weak: &glib::WeakRef<adw::ApplicationWindow>,
+) {
+    let Some(window) = window_weak.upgrade() else {
+        return;
+    };
+    let Ok(state_ref) = state.try_borrow() else {
+        return;
+    };
+    let secrets = &state_ref.settings().secrets;
+    let wanted = secrets.unlock_mode == rustconn_core::config::UnlockMode::AtStartup
+        && rustconn_core::secret::lock_state::can_unlock_here(secrets)
+        && crate::secret_lock::state_of(secrets, state_ref.portable_store_unlocked(), true)
+            .is_locked();
+    drop(state_ref);
+    if wanted {
+        crate::secret_lock::present_unlock(&window, state, None);
+    }
 }
 
 /// The unlock mode of the default backend while it is locked, `None` otherwise.

@@ -14,7 +14,7 @@ use gtk4::{
     Box as GtkBox, Button, Entry, FileDialog, FileFilter, Label, Orientation, StringList, glib,
 };
 use libadwaita as adw;
-use rustconn_core::config::{SecretBackendType, SecretSettings};
+use rustconn_core::config::{SecretBackendType, SecretSettings, UnlockMode};
 use rustconn_core::secret::CredentialStorage;
 use secrecy::SecretString;
 
@@ -374,6 +374,15 @@ pub struct SecretsPageWidgets {
     pub portable_confirm_entry: adw::PasswordEntryRow,
     /// 3-state credential storage selector for portable file passphrase.
     pub portable_storage_combo: adw::ComboRow,
+    /// The group holding [`Self::unlock_combo`]; shown only for a backend
+    /// RustConn unlocks itself whose password is not stored.
+    pub unlock_group: adw::PreferencesGroup,
+    /// "Unlock the vault": when RustConn asks for the password of a backend it
+    /// does not store the password of. See [`UnlockMode`].
+    pub unlock_combo: adw::ComboRow,
+    /// Re-evaluates whether [`Self::unlock_group`] is shown. Run after loading
+    /// settings, because a value equal to the default emits no change signal.
+    pub sync_unlock: Rc<dyn Fn()>,
     /// The portable group's shared outcome row.
     ///
     /// Exposed so `SettingsDialog::connect_portable_passphrase_change` can report
@@ -423,6 +432,42 @@ const fn index_to_storage(idx: u32) -> CredentialStorage {
         STORAGE_ENCRYPTED_INDEX => CredentialStorage::EncryptedFile,
         STORAGE_KEYRING_INDEX => CredentialStorage::SystemKeyring,
         _ => CredentialStorage::None,
+    }
+}
+
+/// Index of "At startup" in the unlock combo. A backend profile never offers it
+/// (only the default backend is unlocked at startup) and so has two entries.
+const UNLOCK_AT_STARTUP_INDEX: u32 = 1;
+
+/// Position of `mode` in the unlock combo, which has no "At startup" entry
+/// when `without_startup` is set (a backend profile).
+fn unlock_mode_to_index(mode: UnlockMode, without_startup: bool) -> u32 {
+    match (mode, without_startup) {
+        (UnlockMode::OnDemand, _) => 0,
+        (UnlockMode::AtStartup, false) => UNLOCK_AT_STARTUP_INDEX,
+        // A profile that somehow carries it asks on demand instead.
+        (UnlockMode::AtStartup, true) => 0,
+        (UnlockMode::Manual, false) => 2,
+        (UnlockMode::Manual, true) => 1,
+    }
+}
+
+/// The mode the unlock combo shows.
+fn unlock_combo_value(combo: &adw::ComboRow) -> UnlockMode {
+    let without_startup = combo.model().is_some_and(|m| m.n_items() == 2);
+    match (combo.selected(), without_startup) {
+        (0, _) => UnlockMode::OnDemand,
+        (1, false) => UnlockMode::AtStartup,
+        _ => UnlockMode::Manual,
+    }
+}
+
+/// Takes "At startup" out of the unlock combo, for a backend profile.
+pub fn remove_unlock_at_startup(combo: &adw::ComboRow) {
+    if let Some(list) = combo.model().and_downcast::<StringList>()
+        && list.n_items() == 3
+    {
+        list.remove(UNLOCK_AT_STARTUP_INDEX);
     }
 }
 
@@ -2749,6 +2794,64 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
 
     page.add(&status_group);
 
+    // "Unlock the vault": only for a backend RustConn unlocks itself, and only
+    // while its password is not stored (a stored one unlocks without asking).
+    // Hidden otherwise, so nobody with a stored password or another backend sees
+    // a control that would do nothing.
+    let unlock_combo = adw::ComboRow::builder()
+        .title(i18n("Unlock the vault"))
+        .subtitle(i18n(
+            "When RustConn asks for the password it does not store",
+        ))
+        .model(&StringList::new(&[
+            i18n("When RustConn needs it").as_str(),
+            i18n("At startup").as_str(),
+            i18n("Only manually").as_str(),
+        ]))
+        .build();
+    let unlock_group = adw::PreferencesGroup::new();
+    unlock_group.add(&unlock_combo);
+    unlock_group.set_visible(false);
+    page.add(&unlock_group);
+    let sync_unlock_row = {
+        let group = unlock_group.clone();
+        let dropdown = secret_backend_dropdown.clone();
+        let bitwarden = bitwarden_storage_combo.clone();
+        let kdbx = kdbx_storage_combo.clone();
+        let kdbx_enabled = kdbx_enabled_row.clone();
+        let kdbx_password = kdbx_use_password_check.clone();
+        let portable = portable_storage_combo.clone();
+        Rc::new(move || {
+            let none =
+                |combo: &adw::ComboRow| storage_combo_value(combo) == CredentialStorage::None;
+            let offered = match dropdown.selected() {
+                BACKEND_BITWARDEN_INDEX => none(&bitwarden),
+                BACKEND_KEEPASSXC_INDEX => {
+                    kdbx_enabled.is_active() && kdbx_password.is_active() && none(&kdbx)
+                }
+                BACKEND_PORTABLE_INDEX => none(&portable),
+                _ => false,
+            };
+            group.set_visible(offered);
+        })
+    };
+    {
+        let sync = sync_unlock_row.clone();
+        secret_backend_dropdown.connect_selected_notify(move |_| sync());
+        for combo in [
+            &bitwarden_storage_combo,
+            &kdbx_storage_combo,
+            &portable_storage_combo,
+        ] {
+            let sync = sync_unlock_row.clone();
+            combo.connect_selected_notify(move |_| sync());
+        }
+        let sync = sync_unlock_row.clone();
+        kdbx_enabled_row.connect_active_notify(move |_| sync());
+        let sync = sync_unlock_row.clone();
+        kdbx_use_password_check.connect_active_notify(move |_| sync());
+    }
+
     // Setup visibility connections for password fields. The storage combo
     // tracks the password row, hidden when password auth is disabled.
     let password_row_clone = password_row.clone();
@@ -3561,6 +3664,9 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
         portable_passphrase_entry,
         portable_confirm_entry,
         portable_storage_combo,
+        unlock_group,
+        unlock_combo,
+        sync_unlock: sync_unlock_row,
         portable_status_label,
     }
 }
@@ -3631,6 +3737,13 @@ pub fn load_secret_settings(widgets: &SecretsPageWidgets, settings: &SecretSetti
     // notify fires.
     widgets.secret_backend_dropdown.set_selected(backend_index);
     sync_backend_subtitle(&widgets.secret_backend_dropdown);
+    let without_startup = widgets
+        .unlock_combo
+        .model()
+        .is_some_and(|m| m.n_items() == 2);
+    widgets
+        .unlock_combo
+        .set_selected(unlock_mode_to_index(settings.unlock_mode, without_startup));
     widgets.enable_fallback.set_active(settings.enable_fallback);
     widgets.kdbx_enabled_row.set_active(settings.kdbx_enabled);
 
@@ -3900,6 +4013,10 @@ pub fn load_secret_settings(widgets: &SecretsPageWidgets, settings: &SecretSetti
             // credential fields to populate.)
         }
     }
+
+    // Every control above is set now; a value equal to its default emitted no
+    // change, so the unlock row's visibility is worked out once here.
+    (widgets.sync_unlock)();
 }
 
 /// Loads Bitwarden credentials from keyring and performs auto-unlock.
@@ -4609,8 +4726,7 @@ pub fn collect_secret_settings(
         portable_passphrase,
         portable_passphrase_encrypted,
         portable_save_to_keyring: portable_storage == CredentialStorage::SystemKeyring,
-        // Kept as saved; the Secrets page offers no control for it yet.
-        unlock_mode: settings.borrow().secrets.unlock_mode,
+        unlock_mode: unlock_combo_value(&widgets.unlock_combo),
     };
 
     // A password entry the keyring could not pre-fill stays blank, so switching

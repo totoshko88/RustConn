@@ -545,6 +545,8 @@ fn show_editor(
         row.set_visible(false);
     }
     widgets.profiles_group.set_visible(false);
+    // Only the default backend is unlocked at startup.
+    crate::dialogs::settings::secrets_tab::remove_unlock_at_startup(&widgets.unlock_combo);
     // The encrypted-file fallback is the default backend's: a profile is one
     // backend, so its dialog is its name, its type and that type's group.
     widgets.enable_fallback.set_visible(false);
