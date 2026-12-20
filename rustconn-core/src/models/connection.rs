@@ -587,7 +587,8 @@ pub struct Connection {
     ///
     /// `None` (the default) is RustConn's own entry, which it writes, renames
     /// and deletes with the connection. A chosen entry is only ever read: it
-    /// belongs to the user. Bitwarden only for now.
+    /// belongs to the user. Any backend that lists its entries can hold one
+    /// (Bitwarden, 1Password, Passbolt, Proton Pass, `pass`, a `KeePass` file).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vault_entry: Option<VaultEntryRef>,
     /// The "Use an Existing Vault Entry" switch is off: `vault_entry` is kept

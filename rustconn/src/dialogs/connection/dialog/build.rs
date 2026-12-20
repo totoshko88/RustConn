@@ -905,6 +905,7 @@ impl ConnectionDialog {
             kdbx_override_entry,
             secret_backend_picker,
             vault_entry_row,
+            vault_import: Rc::default(),
             script_test_button,
             script_row,
             group_dropdown,
