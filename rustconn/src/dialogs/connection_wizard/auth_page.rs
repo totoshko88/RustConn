@@ -31,6 +31,8 @@ pub struct AuthPage {
     appearance_group: adw::PreferencesGroup,
     theme_row: adw::ComboRow,
     icon_row: adw::EntryRow,
+    /// Sets the muted icon the picker button shows while the row is empty.
+    set_icon_placeholder: crate::dialogs::icon_picker::SetPlaceholder,
     /// The icon this page filled in itself (see [`Self::suggest_icon`]), so a
     /// later suggestion replaces it but never an icon the user typed or picked.
     suggested_icon: RefCell<Option<String>>,
@@ -153,7 +155,12 @@ impl AuthPage {
 
         let icon_row = adw::EntryRow::builder().title(i18n("Icon")).build();
         icon_row.set_tooltip_text(Some(&i18n("Emoji or icon name (optional)")));
-        icon_row.add_suffix(&crate::dialogs::icon_picker::button(&icon_row));
+        let (icon_button, set_icon_placeholder) =
+            crate::dialogs::icon_picker::button_with_placeholder(
+                &icon_row,
+                "image-x-generic-symbolic",
+            );
+        icon_row.add_suffix(&icon_button);
         appearance_group.add(&icon_row);
 
         content_box.append(&appearance_group);
@@ -281,6 +288,7 @@ impl AuthPage {
             appearance_group,
             theme_row,
             icon_row,
+            set_icon_placeholder,
             suggested_icon: RefCell::new(None),
             summary_group,
             summary_protocol_row,
@@ -295,6 +303,7 @@ impl AuthPage {
 
     /// Configure for a specific protocol
     pub fn configure_for_protocol(&self, protocol: ProtocolType, host: &str, port: u16) {
+        (self.set_icon_placeholder)(rustconn_core::protocol::icons::get_protocol_icon(protocol));
         self.auth_group.set_visible(false);
         self.appearance_group.set_visible(false);
         self.summary_group.set_visible(false);
