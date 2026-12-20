@@ -911,11 +911,13 @@ mod schema_tests {
             "port",
             "protocol",
             "protocol_config",
+            "secret_backend",
             "session_recording_enabled",
             "skip_port_check",
             "tags",
             "updated_at",
             "username",
+            "vault_entry",
             "window_mode",
         ];
         let got = keys(&json);
@@ -930,6 +932,31 @@ mod schema_tests {
         assert!(json["username"].is_null());
         assert!(json["tags"].is_array());
         assert!(json["is_pinned"].is_boolean());
+        assert!(json["secret_backend"].is_null());
+        assert!(json["vault_entry"].is_null());
+    }
+
+    /// `secret_backend` and `vault_entry` are `{"id", "name"}` objects when set;
+    /// a backend whose switch is off is not reported.
+    #[test]
+    fn show_json_reports_the_backend_and_the_vault_entry() {
+        let mut conn = Connection::new_ssh("web1".into(), "192.0.2.5".into(), 22);
+        let profile = uuid::Uuid::new_v4();
+        conn.secret_backend = Some(profile);
+        conn.vault_entry = Some(rustconn_core::models::VaultEntryRef {
+            id: "4f1c2e0a".into(),
+            name: "Database".into(),
+        });
+        let json = connection_json(&conn, std::slice::from_ref(&conn), &[], Some("Work"))
+            .expect("json");
+        assert_eq!(json["secret_backend"]["id"], profile.to_string());
+        assert_eq!(json["secret_backend"]["name"], "Work");
+        assert_eq!(json["vault_entry"]["id"], "4f1c2e0a");
+        assert_eq!(json["vault_entry"]["name"], "Database");
+
+        conn.secret_backend_off = true;
+        let json = connection_json(&conn, std::slice::from_ref(&conn), &[], None).expect("json");
+        assert!(json["secret_backend"].is_null());
     }
 
     /// No secret ever appears in the `show` document.
