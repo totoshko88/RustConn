@@ -1821,6 +1821,14 @@ fn register_secret_backend_recheck(
         }
         refresh_sidebar_secret_status(&state, &sidebar);
         check_secret_backend_available(&state, &window_weak, &banner);
+        // A save in Settings or in Backends may have added or removed the
+        // backend that lists vault entries.
+        if let Some(window) = window_weak.upgrade() {
+            crate::vault_ops::refresh_vault_entry_action(
+                &window,
+                &state.borrow().settings().secrets,
+            );
+        }
     });
     window.add_action(&action);
 }

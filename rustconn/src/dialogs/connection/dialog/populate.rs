@@ -91,6 +91,8 @@ impl ConnectionDialog {
         self.save_button.set_label(&i18n("Save"));
         *self.editing_id.borrow_mut() = Some(conn.id);
         self.dynamic_banner.set_revealed(conn.is_dynamic);
+        // Filling in from a vault entry is for a new connection only.
+        self.vault_import.borrow_mut().take();
 
         // A gateway this connection already uses stays pickable even if it opted
         // out of the lists (issue #465); otherwise saving would store "(None)".
@@ -185,6 +187,14 @@ impl ConnectionDialog {
                 .as_ref()
                 .map_or_else(String::new, |p| p.to_string_lossy().into_owned()),
         );
+
+        // Credential backend profile
+        self.secret_backend_picker
+            .set(conn.secret_backend, conn.secret_backend_off);
+        // After the profile: choosing one clears the entry, which belongs to
+        // the account the profile was before.
+        self.vault_entry_row
+            .set(conn.vault_entry.clone(), conn.vault_entry_off);
 
         // Network mode — connection-level, so it is set for every protocol
         // rather than inside the SSH branch below (issue #301).
@@ -486,6 +496,7 @@ impl ConnectionDialog {
                 full_map.insert(group.id, group.clone());
             }
         }
+        self.secret_backend_picker.set_groups(groups);
 
         // Build hierarchical group list
         let mut groups_data: Vec<(Option<Uuid>, String)> = vec![(None, i18n("(Root)"))];
