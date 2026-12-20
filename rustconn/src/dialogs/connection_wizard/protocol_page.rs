@@ -783,12 +783,17 @@ mod tests {
             provider("Azure"),
             (zt, Some(ZeroTrustProvider::AzureBastion), false)
         );
-        assert_eq!(provider("Zero Trust"), (zt, None, false));
-        // No other card names a provider.
+        // The generic card must not repeat a provider that has its own card.
+        assert_eq!(
+            provider("Zero Trust"),
+            (zt, Some(ZeroTrustProvider::CloudflareAccess), false)
+        );
+        // Custom Command opens the form in its own mode, with no provider.
+        assert_eq!(provider("Custom Command"), (zt, None, true));
         let named = card_defs()
             .iter()
             .filter(|d| d.zt_provider.is_some())
             .count();
-        assert_eq!(named, 3);
+        assert_eq!(named, 4);
     }
 }
