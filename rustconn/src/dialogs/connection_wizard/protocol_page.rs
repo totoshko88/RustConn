@@ -371,8 +371,13 @@ impl ProtocolPage {
         let search_keys = search.clone();
         let filter_keys = filter.clone();
         keys.connect_key_pressed(move |_, key, _, _| match key {
-            gtk4::gdk::Key::Escape if !search_keys.text().is_empty() => {
-                search_keys.set_text("");
+            gtk4::gdk::Key::Escape => {
+                if search_keys.text().is_empty() {
+                    // The entry would swallow the key; close the dialog itself.
+                    let _ = search_keys.activate_action("window.close", None);
+                } else {
+                    search_keys.set_text("");
+                }
                 gtk4::glib::Propagation::Stop
             }
             gtk4::gdk::Key::Down => {
