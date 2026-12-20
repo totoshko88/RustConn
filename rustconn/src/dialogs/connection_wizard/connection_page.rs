@@ -687,6 +687,15 @@ impl ConnectionPage {
         self.page.set_title(&title);
     }
 
+    /// Opens the Zero Trust form on `provider` (a provider card of the first
+    /// page). Call after `configure_for_protocol(ZeroTrust)`; the row's change
+    /// handler shows that provider's fields.
+    pub fn select_zt_provider(&self, provider: rustconn_core::models::ZeroTrustProvider) {
+        if let Some(index) = super::zt_wizard_index(provider) {
+            self.zt_provider_row.set_selected(index);
+        }
+    }
+
     /// Configure for "Custom Command" shortcut — shows Name + Command fields
     /// without the provider dropdown. Called after `configure_for_protocol(ZeroTrust)`.
     pub fn set_custom_command_mode(&self) {

@@ -83,6 +83,15 @@ const ZT_WIZARD_PROVIDERS: [rustconn_core::models::ZeroTrustProvider; 10] = {
     ]
 };
 
+/// Position of `provider` in the wizard's provider list, `None` when the
+/// wizard does not offer it (OCI Bastion).
+fn zt_wizard_index(provider: rustconn_core::models::ZeroTrustProvider) -> Option<u32> {
+    ZT_WIZARD_PROVIDERS
+        .iter()
+        .position(|p| *p == provider)
+        .and_then(|index| u32::try_from(index).ok())
+}
+
 /// Partial connection data collected across wizard steps.
 /// Used to transfer state between pages and to the full dialog.
 #[derive(Debug, Clone, Default)]
@@ -582,9 +591,12 @@ impl ConnectionWizard {
         let w = wizard.clone();
         wizard
             .protocol_page
-            .connect_protocol_selected(move |protocol, is_custom_cmd| {
+            .connect_protocol_selected(move |protocol, is_custom_cmd, provider| {
                 *w.selected_protocol.borrow_mut() = Some(protocol);
                 w.connection_page.configure_for_protocol(protocol);
+                if let Some(provider) = provider {
+                    w.connection_page.select_zt_provider(provider);
+                }
                 if is_custom_cmd {
                     w.connection_page.set_custom_command_mode();
                 }
@@ -978,6 +990,18 @@ impl ConnectionWizard {
 mod tests {
     use super::*;
     use rustconn_core::models::ProtocolConfig;
+
+    #[test]
+    fn provider_cards_map_to_their_rows_in_the_provider_list() {
+        use rustconn_core::models::ZeroTrustProvider as P;
+        assert_eq!(zt_wizard_index(P::Generic), Some(0));
+        assert_eq!(zt_wizard_index(P::AwsSsm), Some(1));
+        assert_eq!(zt_wizard_index(P::GcpIap), Some(2));
+        assert_eq!(zt_wizard_index(P::AzureBastion), Some(3));
+        assert_eq!(zt_wizard_index(P::AzureSsh), Some(4));
+        // OCI Bastion is not in the wizard's list.
+        assert_eq!(zt_wizard_index(P::OciBastion), None);
+    }
 
     #[test]
     fn spice_socket_replaces_host_requirement() {

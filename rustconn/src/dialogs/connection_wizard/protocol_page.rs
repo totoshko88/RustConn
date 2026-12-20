@@ -3,6 +3,7 @@
 //! Displays protocols in four groups with headers, side by side when there is
 //! room and wrapping on narrow windows: Secure Shell | Remote Desktop |
 //! Terminal | Cloud & Infrastructure
+//! (Kubernetes, AWS SSM, Google Cloud IAP, Azure, Zero Trust, Proxmox VE, Web).
 //! Each button shows icon + label + subtitle for discoverability.
 //! A search entry on top filters the cards by name and description.
 //! Clicking a protocol advances to Step 2; the footer also offers Advanced,
@@ -15,7 +16,7 @@ use gtk4::prelude::*;
 use gtk4::{Box as GtkBox, Button, Image, Label, Orientation};
 use libadwaita as adw;
 use libadwaita::prelude::NavigationPageExt;
-use rustconn_core::models::ProtocolType;
+use rustconn_core::models::{ProtocolType, ZeroTrustProvider};
 
 use crate::i18n::{i18n, i18n_f};
 
@@ -25,7 +26,8 @@ pub struct ProtocolPage {
     /// The FlowBox holding the four groups; the wizard's breakpoint folds it
     /// to two groups per line in a narrow dialog.
     pub groups: gtk4::FlowBox,
-    on_protocol_selected: Rc<RefCell<Option<Box<dyn Fn(ProtocolType, bool)>>>>,
+    on_protocol_selected:
+        Rc<RefCell<Option<Box<dyn Fn(ProtocolType, bool, Option<ZeroTrustProvider>)>>>>,
     on_advanced: Rc<RefCell<Option<Box<dyn Fn()>>>>,
     on_proxmox: Rc<RefCell<Option<Box<dyn Fn()>>>>,
     on_import: Rc<RefCell<Option<Box<dyn Fn()>>>>,
@@ -45,6 +47,13 @@ struct ProtocolDef {
     /// `true` for the "Proxmox VE" card, which opens the Proxmox folder page
     /// instead of a connection; its `protocol` is not used.
     is_proxmox: bool,
+    /// The Zero Trust provider the form opens on; `None` for every other card.
+    zt_provider: Option<ZeroTrustProvider>,
+    /// Extra search words that are not translated (provider names and
+    /// abbreviations people type), matched like the label.
+    keywords: &'static str,
+    /// Tooltip and accessible name; `None` gives "{label} connection".
+    tooltip: Option<String>,
 }
 
 /// A card on the page: its definition's index and its button.
@@ -74,6 +83,23 @@ fn card_defs() -> Vec<ProtocolDef> {
         group,
         is_custom_command: false,
         is_proxmox: false,
+        zt_provider: None,
+        keywords: "",
+        tooltip: None,
+    };
+    // A Zero Trust card that opens the form on `provider`.
+    let provider_card = |provider, label, subtitle: String, keywords, tooltip: String| {
+        let mut card = def(
+            ProtocolType::ZeroTrust,
+            label,
+            subtitle,
+            "channel-secure-symbolic",
+            3,
+        );
+        card.zt_provider = Some(provider);
+        card.keywords = keywords;
+        card.tooltip = Some(tooltip);
+        card
     };
     let mut custom = def(
         ProtocolType::ZeroTrust,
@@ -163,13 +189,40 @@ fn card_defs() -> Vec<ProtocolDef> {
             "application-x-executable-symbolic",
             3,
         ),
-        def(
-            ProtocolType::ZeroTrust,
-            "Zero Trust",
-            i18n("Cloud access"),
-            "channel-secure-symbolic",
-            3,
+        provider_card(
+            ZeroTrustProvider::AwsSsm,
+            "AWS SSM",
+            i18n("Session Manager"),
+            "amazon aws ssm",
+            i18n("AWS Systems Manager Session Manager"),
         ),
+        provider_card(
+            ZeroTrustProvider::GcpIap,
+            "Google Cloud IAP",
+            i18n("IAP tunnel"),
+            "gcp google cloud iap",
+            i18n("Google Cloud Identity-Aware Proxy tunnel"),
+        ),
+        // One card for both Azure providers; the form opens on Bastion and
+        // its Provider row offers Azure SSH.
+        provider_card(
+            ZeroTrustProvider::AzureBastion,
+            "Azure",
+            i18n("Bastion or SSH"),
+            "azure bastion ssh aad",
+            i18n("Azure Bastion or Azure SSH"),
+        ),
+        {
+            let mut zero_trust = def(
+                ProtocolType::ZeroTrust,
+                "Zero Trust",
+                i18n("Other providers"),
+                "channel-secure-symbolic",
+                3,
+            );
+            zero_trust.keywords = "cloudflare teleport tailscale boundary hoop";
+            zero_trust
+        },
         proxmox,
         def(
             ProtocolType::Web,
@@ -181,10 +234,10 @@ fn card_defs() -> Vec<ProtocolDef> {
     ]
 }
 
-/// `true` when every word of `query` occurs in the card's name or description,
-/// ignoring case. An empty query matches everything.
-fn card_matches(query: &str, label: &str, subtitle: &str) -> bool {
-    let text = format!("{label} {subtitle}").to_lowercase();
+/// `true` when every word of `query` occurs in the card's name, description or
+/// keywords, ignoring case. An empty query matches everything.
+fn card_matches(query: &str, def: &ProtocolDef) -> bool {
+    let text = format!("{} {} {}", def.label, def.subtitle, def.keywords).to_lowercase();
     query
         .to_lowercase()
         .split_whitespace()
@@ -193,9 +246,7 @@ fn card_matches(query: &str, label: &str, subtitle: &str) -> bool {
 
 /// Which of `defs` the query leaves visible, in the same order.
 fn visible_cards(query: &str, defs: &[ProtocolDef]) -> Vec<bool> {
-    defs.iter()
-        .map(|d| card_matches(query, d.label, &d.subtitle))
-        .collect()
+    defs.iter().map(|d| card_matches(query, d)).collect()
 }
 
 /// The button of the first visible card, in reading order.
@@ -220,8 +271,9 @@ impl ProtocolPage {
     /// stacked beneath it; up to four groups per line.
     #[must_use]
     pub fn new() -> Self {
-        let on_protocol_selected: Rc<RefCell<Option<Box<dyn Fn(ProtocolType, bool)>>>> =
-            Rc::new(RefCell::new(None));
+        let on_protocol_selected: Rc<
+            RefCell<Option<Box<dyn Fn(ProtocolType, bool, Option<ZeroTrustProvider>)>>>,
+        > = Rc::new(RefCell::new(None));
         let on_advanced: Rc<RefCell<Option<Box<dyn Fn()>>>> = Rc::new(RefCell::new(None));
         let on_proxmox: Rc<RefCell<Option<Box<dyn Fn()>>>> = Rc::new(RefCell::new(None));
         let on_import: Rc<RefCell<Option<Box<dyn Fn()>>>> = Rc::new(RefCell::new(None));
@@ -499,8 +551,14 @@ impl ProtocolPage {
     }
 
     /// Connect callback for protocol selection
-    /// The bool parameter indicates "custom command mode" (true for Custom Command shortcut)
-    pub fn connect_protocol_selected<F: Fn(ProtocolType, bool) + 'static>(&self, f: F) {
+    /// The bool parameter indicates "custom command mode" (true for Custom Command shortcut);
+    /// the provider is the one a Zero Trust card opens the form on.
+    pub fn connect_protocol_selected<
+        F: Fn(ProtocolType, bool, Option<ZeroTrustProvider>) + 'static,
+    >(
+        &self,
+        f: F,
+    ) {
         *self.on_protocol_selected.borrow_mut() = Some(Box::new(f));
     }
 
@@ -517,7 +575,9 @@ impl ProtocolPage {
     /// Creates a single protocol button (icon + label + subtitle, vertically stacked)
     fn create_protocol_button(
         proto_def: &ProtocolDef,
-        on_selected: &Rc<RefCell<Option<Box<dyn Fn(ProtocolType, bool)>>>>,
+        on_selected: &Rc<
+            RefCell<Option<Box<dyn Fn(ProtocolType, bool, Option<ZeroTrustProvider>)>>>,
+        >,
         on_proxmox: &Rc<RefCell<Option<Box<dyn Fn()>>>>,
     ) -> Button {
         let btn = Button::builder()
@@ -569,7 +629,11 @@ impl ProtocolPage {
 
         let protocol = proto_def.protocol;
         let is_custom_cmd = proto_def.is_custom_command;
-        let tooltip = i18n_f("{} connection", &[proto_def.label]);
+        let zt_provider = proto_def.zt_provider;
+        let tooltip = proto_def
+            .tooltip
+            .clone()
+            .unwrap_or_else(|| i18n_f("{} connection", &[proto_def.label]));
         btn.set_tooltip_text(Some(&tooltip));
         btn.update_property(&[gtk4::accessible::Property::Label(&tooltip)]);
 
@@ -582,7 +646,7 @@ impl ProtocolPage {
                     cb();
                 }
             } else if let Some(ref cb) = *on_selected_clone.borrow() {
-                cb(protocol, is_custom_cmd);
+                cb(protocol, is_custom_cmd, zt_provider);
             }
         });
 
@@ -619,9 +683,17 @@ mod tests {
         assert_eq!(labels_in(2), ["Telnet", "Serial", "Custom Command"]);
         assert_eq!(
             labels_in(3),
-            ["Kubernetes", "Zero Trust", "Proxmox VE", "Web"]
+            [
+                "Kubernetes",
+                "AWS SSM",
+                "Google Cloud IAP",
+                "Azure",
+                "Zero Trust",
+                "Proxmox VE",
+                "Web"
+            ]
         );
-        assert_eq!(card_defs().len(), 14);
+        assert_eq!(card_defs().len(), 17);
     }
 
     #[test]
@@ -632,8 +704,8 @@ mod tests {
 
     #[test]
     fn empty_query_shows_everything() {
-        assert_eq!(shown("").len(), 14);
-        assert_eq!(shown("   ").len(), 14);
+        assert_eq!(shown("").len(), 17);
+        assert_eq!(shown("   ").len(), 17);
     }
 
     #[test]
@@ -668,5 +740,49 @@ mod tests {
         let proxmox: Vec<_> = defs.iter().filter(|d| d.is_proxmox).collect();
         assert_eq!(proxmox.len(), 1);
         assert_eq!(proxmox[0].label, "Proxmox VE");
+    }
+
+    #[test]
+    fn cloud_cards_are_found_by_provider_names() {
+        for query in ["aws", "ssm", "amazon"] {
+            assert_eq!(shown(query), ["AWS SSM"], "{query}");
+        }
+        for query in ["gcp", "google", "iap"] {
+            assert_eq!(shown(query), ["Google Cloud IAP"], "{query}");
+        }
+        for query in ["azure", "bastion", "AAD"] {
+            assert_eq!(shown(query), ["Azure"], "{query}");
+        }
+        assert_eq!(shown("tailscale"), ["Zero Trust"]);
+        assert_eq!(shown("zero trust"), ["Zero Trust"]);
+    }
+
+    #[test]
+    fn provider_cards_open_the_zero_trust_form_on_their_provider() {
+        let provider = |label: &str| {
+            let defs = card_defs();
+            let card = defs.iter().find(|d| d.label == label).unwrap();
+            (card.protocol, card.zt_provider, card.is_custom_command)
+        };
+        let zt = ProtocolType::ZeroTrust;
+        assert_eq!(
+            provider("AWS SSM"),
+            (zt, Some(ZeroTrustProvider::AwsSsm), false)
+        );
+        assert_eq!(
+            provider("Google Cloud IAP"),
+            (zt, Some(ZeroTrustProvider::GcpIap), false)
+        );
+        assert_eq!(
+            provider("Azure"),
+            (zt, Some(ZeroTrustProvider::AzureBastion), false)
+        );
+        assert_eq!(provider("Zero Trust"), (zt, None, false));
+        // No other card names a provider.
+        let named = card_defs()
+            .iter()
+            .filter(|d| d.zt_provider.is_some())
+            .count();
+        assert_eq!(named, 3);
     }
 }
