@@ -804,7 +804,8 @@ impl BwVaultStatus {
         match self {
             Self::Unlocked => (i18n("Unlocked"), "success"),
             Self::Locked => (i18n("Locked"), "warning"),
-            Self::Unauthenticated => (i18n("Not logged in"), "error"),
+            // Not an error: an account that has not signed in yet.
+            Self::Unauthenticated => (i18n("Not signed in"), "warning"),
             Self::Other(raw) => (i18n_f("Status: {}", &[raw.as_str()]), "dim-label"),
             Self::Unparseable => (i18n("Unknown"), "dim-label"),
             Self::ProbeFailed => (i18n("Error checking status"), "error"),
@@ -880,6 +881,14 @@ pub(super) fn check_bitwarden_status_sync(
     // session when a data command reports a locked vault is the upgrade (0.24).
     if rustconn_core::secret::has_session_key_in(dir) {
         return BwVaultStatus::Unlocked;
+    }
+
+    // A backend profile's account has a data directory of its own, which `bw`
+    // creates at the first sign-in. Until `data.json` is there nobody has
+    // signed in, and `bw status` can fail on the missing directory: that is
+    // "not signed in", not a failed check.
+    if dir.is_some_and(|dir| !dir.join("data.json").is_file()) {
+        return BwVaultStatus::Unauthenticated;
     }
 
     let mut cmd = std::process::Command::new(bw_cmd);
@@ -1125,6 +1134,33 @@ mod keyring_choice_tests {
 #[cfg(test)]
 mod bw_vault_status_tests {
     use super::{BwVaultStatus, check_bitwarden_status_sync};
+
+    /// A profile whose data directory is missing or has no `data.json` has no
+    /// account yet: `Unauthenticated`, without running `bw`.
+    #[test]
+    fn a_profile_without_an_account_is_not_signed_in() {
+        let missing_bw = "/nonexistent/rustconn-test/bw";
+        let dir = std::env::temp_dir().join(format!("rustconn-bw-{}", std::process::id()));
+        assert_eq!(
+            check_bitwarden_status_sync(missing_bw, Some(&dir)),
+            BwVaultStatus::Unauthenticated
+        );
+        std::fs::create_dir_all(&dir).unwrap();
+        assert_eq!(
+            check_bitwarden_status_sync(missing_bw, Some(&dir)),
+            BwVaultStatus::Unauthenticated
+        );
+        std::fs::write(dir.join("data.json"), "{}").unwrap();
+        assert_eq!(
+            check_bitwarden_status_sync(missing_bw, Some(&dir)),
+            BwVaultStatus::ProbeFailed
+        );
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(
+            BwVaultStatus::Unauthenticated.to_status_pair().1,
+            "warning"
+        );
+    }
 
     /// A held session answers `Unlocked` without running `bw`: the command path
     /// does not exist, so any spawn would come back as `ProbeFailed`. Without

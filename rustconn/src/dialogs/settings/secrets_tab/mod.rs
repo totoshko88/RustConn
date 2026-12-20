@@ -1121,6 +1121,10 @@ pub fn create_secrets_page() -> SecretsPageWidgets {
         .label(i18n("Checking…"))
         .css_classes(["dim-label"])
         .wrap(true)
+        .wrap_mode(gtk4::pango::WrapMode::WordChar)
+        // Takes the width the title leaves, so a long message wraps in words
+        // instead of a three-line column.
+        .hexpand(true)
         .max_width_chars(36)
         .xalign(1.0)
         .build();
