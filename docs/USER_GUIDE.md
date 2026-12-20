@@ -3731,16 +3731,17 @@ Templates are connection presets that store protocol settings, authentication de
 
 **Template Fields:** Protocol, Host/Port, Username/Domain, Password Source, Tags, Icon, Protocol Config, Custom Properties, Pre/Post Tasks, WoL Config.
 
-**Predefined Templates:** RustConn ships with 21 built-in templates for common CLI tools that don't have dedicated protocol support:
+**Predefined Templates:** RustConn ships with 39 built-in templates for common CLI tools that don't have dedicated protocol support. Kubernetes and Zero Trust (AWS SSM, Google Cloud IAP, Azure, Tailscale, Cloudflare Access, Teleport, Boundary, Hoop) are connection types of their own, so there is no template that reaches a host with `kubectl`, `aws ssm start-session`, `gcloud compute ssh`, `az ssh` or `tsh ssh`. Each template has a monochrome icon that follows the theme colour (a Font Awesome brand mark where Font Awesome has one, a symbolic theme icon otherwise), and a connection made from it keeps that icon. Placeholders such as `${container}` are filled from your variables when you connect, as in any Custom Command.
 
 | Category | Templates |
 |----------|-----------|
-| Remote Desktop | 🖥️ RustDesk, 🔴 AnyDesk, 🌐 Remmina, 📡 WinBox |
-| Containers | 🐳 Docker, 🦭 Podman, 📦 LXC/LXD, 🧊 Incus, 🗃️ Distrobox |
-| Virtualization | 🖧 Virsh Console, 🟠 Proxmox VM, 🟡 Proxmox CT |
-| Hardware | 🔌 IPMI SOL, 🔧 Picocom, 🐟 Redfish BMC |
-| Cloud Access | 🛡️ WireGuard+SSH, 🚀 Teleport App, 🎛️ Cockpit |
-| Automation | ⚙️ Ansible, ⏰ WoL+SSH, ❄️ Nix Remote Build |
+| Cloud CLI | AWS SSO Login, AWS S3, gcloud Login, Azure Login |
+| Containers & VMs | Docker, Docker Compose, Podman, LXC/LXD, Incus, Distrobox, Toolbox, Multipass, Vagrant, Virsh Console, Proxmox VM, Proxmox CT |
+| Remote Access | WireGuard+SSH, Teleport App, Cockpit, Mosh |
+| Serial & Utilities | IPMI SOL, Picocom, Minicom, Redfish BMC, tmux, GNU Screen, htop, btop |
+| Databases | PostgreSQL, MySQL, Redis, MongoDB |
+| Remote Desktop | RustDesk, AnyDesk, Remmina, WinBox |
+| Automation | Ansible, WoL+SSH, Nix Remote Build |
 
 Click "More…" in the wizard grid to browse all predefined templates grouped by category. Your own ZeroTrust templates (created via Manage Templates) appear first in the grid automatically.
 

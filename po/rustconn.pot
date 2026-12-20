@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.28.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 19:03+0200\n"
+"POT-Creation-Date: 2026-12-20 20:17+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -128,7 +128,7 @@ msgstr ""
 #: rustconn/src/alert.rs:97 rustconn/src/dialogs/backend_profiles.rs:483
 #: rustconn/src/dialogs/cluster.rs:467
 #: rustconn/src/dialogs/connection/dialog/populate.rs:91
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:178
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:181
 #: rustconn/src/dialogs/script.rs:262
 #: rustconn/src/dialogs/settings/terminal_tab.rs:969
 #: rustconn/src/dialogs/smart_folder.rs:82 rustconn/src/dialogs/snippet.rs:420
@@ -380,7 +380,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/backend_profiles.rs:36
 #: rustconn/src/dialogs/connection/ssh.rs:405
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:139
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:142
 #: rustconn/src/dialogs/template.rs:713
 msgid "Default"
 msgstr ""
@@ -508,7 +508,7 @@ msgstr ""
 #: rustconn/src/dialogs/smart_folder.rs:118 rustconn/src/dialogs/snippet.rs:193
 #: rustconn/src/dialogs/template.rs:571
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:78
-#: rustconn/src/i18n_markers.rs:110
+#: rustconn/src/i18n_markers.rs:129
 #: rustconn/src/window/connection_dialogs.rs:439
 #: rustconn/src/window/edit_dialogs.rs:376
 #: rustconn/src/window/edit_group.rs:112
@@ -803,7 +803,7 @@ msgid ""
 msgstr ""
 
 #: rustconn/src/dialogs/cluster.rs:683
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:640
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:648
 msgid "{} connection"
 msgid_plural "{} connections"
 msgstr[0] ""
@@ -848,8 +848,8 @@ msgid "No results"
 msgstr ""
 
 #: rustconn/src/dialogs/command_palette.rs:691
-#: rustconn/src/dialogs/connection_wizard/mod.rs:529
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:524
+#: rustconn/src/dialogs/connection_wizard/mod.rs:547
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:531
 #: rustconn/src/dialogs/shortcuts.rs:196 rustconn/src/sidebar_ui.rs:678
 #: rustconn/src/sidebar_ui.rs:784 rustconn/src/sidebar_ui.rs:1562
 #: rustconn/src/split_view/bridge.rs:2330 rustconn/src/window/ui.rs:265
@@ -988,7 +988,7 @@ msgid "Terminal Theme…"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:84
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:144
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:147
 #: rustconn/src/window/theme_actions.rs:196
 msgid "Terminal Theme"
 msgstr ""
@@ -1843,7 +1843,7 @@ msgid "Logging"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/dialog/build.rs:444
-#: rustconn/src/i18n_markers.rs:34 rustconn/src/window/edit_group.rs:1331
+#: rustconn/src/i18n_markers.rs:35 rustconn/src/window/edit_group.rs:1331
 #: rustconn/src/window/edit_group.rs:1836
 msgid "Automation"
 msgstr ""
@@ -2074,7 +2074,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection/dialog/construction.rs:293
 #: rustconn/src/dialogs/connection/general_tab.rs:154
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:72
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:75
 #: rustconn/src/dialogs/export.rs:401 rustconn/src/dialogs/template.rs:234
 #: rustconn/src/dialogs/template.rs:592 rustconn/src/split_view/bridge.rs:2070
 #: rustconn/src/window/edit_dialogs.rs:922
@@ -2094,7 +2094,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection/dialog/construction.rs:469
 #: rustconn/src/dialogs/connection/general_tab.rs:173
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:75
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:78
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:111
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:794
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:800
@@ -2644,7 +2644,7 @@ msgid "Enter an emoji (e.g. 🇺🇦) or GTK icon name (e.g. starred-symbolic)"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/general_tab.rs:127
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:151
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:154
 #: rustconn/src/dialogs/smart_folder.rs:124
 #: rustconn/src/dialogs/template.rs:579
 #: rustconn/src/window/connection_dialogs.rs:444
@@ -2682,7 +2682,7 @@ msgid "SSH, Well-Known"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/general_tab.rs:192
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:78
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:81
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:116
 #: rustconn/src/dialogs/export.rs:395 rustconn/src/dialogs/template.rs:618
 #: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/copy_field_actions.rs:187
@@ -2723,8 +2723,8 @@ msgstr ""
 #: rustconn/src/dialogs/connection/general_tab.rs:240
 #: rustconn/src/dialogs/connection/ssh.rs:380
 #: rustconn/src/dialogs/connection/vnc.rs:379
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:85
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:391
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:88
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:395
 #: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:84
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:2680
 #: rustconn/src/dialogs/template.rs:686
@@ -2817,8 +2817,8 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection/general_tab.rs:335
 #: rustconn/src/dialogs/connection/ssh.rs:385
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:107
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:338
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:110
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:342
 #: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:97
 #: rustconn/src/dialogs/template.rs:691
 #: rustconn/src/window/connection_dialogs.rs:537
@@ -3147,7 +3147,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection/rdp.rs:159
 #: rustconn/src/dialogs/connection/rdp.rs:722
-#: rustconn/src/dialogs/connection/vnc.rs:92 rustconn/src/i18n_markers.rs:119
+#: rustconn/src/dialogs/connection/vnc.rs:92 rustconn/src/i18n_markers.rs:138
 msgid "Automatic"
 msgstr ""
 
@@ -4033,7 +4033,7 @@ msgstr ""
 #: rustconn/src/dialogs/connection/spice.rs:184 rustconn/src/dialogs/mod.rs:31
 #: rustconn/src/dialogs/settings/terminal_tab.rs:284
 #: rustconn/src/dialogs/settings/terminal_tab.rs:317
-#: rustconn/src/dialogs/template.rs:1375 rustconn/src/i18n_markers.rs:135
+#: rustconn/src/dialogs/template.rs:1375 rustconn/src/i18n_markers.rs:154
 msgid "Off"
 msgstr ""
 
@@ -4179,20 +4179,20 @@ msgid "Keyboard Interactive"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/ssh.rs:388
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:340
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:344
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:58
 #: rustconn/src/dialogs/template.rs:694
 msgid "SSH Agent"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/ssh.rs:389
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:341
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:345
 #: rustconn/src/dialogs/template.rs:695 rustconn/src/window/startup.rs:663
 msgid "Security Key (FIDO2)"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/ssh.rs:397
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:96
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:99
 #: rustconn/src/dialogs/template.rs:706
 msgid "Method"
 msgstr ""
@@ -4239,8 +4239,8 @@ msgid "Browse for SSH key file"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/ssh.rs:440
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:124
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:339
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:127
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:343
 #: rustconn/src/dialogs/key_setup.rs:515 rustconn/src/dialogs/key_setup.rs:539
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:2751
 #: rustconn/src/dialogs/template.rs:737
@@ -5071,72 +5071,72 @@ msgid ""
 "itself"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:68
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:71
 #: rustconn/src/dialogs/export.rs:763
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:74
 msgid "Summary"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:113
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:359
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:116
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:363
 msgid "No file selected"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:120
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:122
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:123
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:125
 msgid "Choose key file"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:135
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:138
 #: rustconn/src/dialogs/settings/ui_tab.rs:127
 msgid "Appearance"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:145
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:148
 msgid "Visual color scheme for this connection"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:152
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:155
 #: rustconn/src/dialogs/template.rs:580
 msgid "Emoji or icon name (optional)"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:165
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:168
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:424
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:456
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:463
 msgid "Advanced…"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:168
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:170
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:171
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:173
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:427
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:429
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:458
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:460
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:465
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:467
 msgid "Open full connection editor"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:179
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:181
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:182
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:184
 msgid "Save without connecting"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:185
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:188
 #: rustconn/src/dialogs/variable_setup.rs:86
 msgid "Save & Connect"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:187
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:189
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:190
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:192
 msgid "Save and connect immediately"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:206
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:393
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:209
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:397
 msgid "Finish"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:248
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:251
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:625
 msgid "Select SSH Key File"
 msgstr ""
@@ -5215,107 +5215,107 @@ msgstr ""
 msgid "Resource ID"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1086
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1091
 #: rustconn/src/dialogs/icon_picker.rs:325
 msgid "More…"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1094
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:1099
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1104
 msgid "Browse all predefined templates"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1150
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1172
 msgid "Your Templates"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/mod.rs:681
+#: rustconn/src/dialogs/connection_wizard/mod.rs:710
 #: rustconn/src/window/connection_dialogs.rs:219
 #: rustconn/src/window/connection_dialogs.rs:368
 #: rustconn/src/window/templates.rs:484
 msgid "Error Creating Connection"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/mod.rs:978
+#: rustconn/src/dialogs/connection_wizard/mod.rs:1007
 msgid "Duplicate Connection"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:71
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:73
 msgid "Secure Shell"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:72
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:74
 #: rustconn/src/i18n_markers.rs:29
 msgid "Remote Desktop"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:73
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:75
 #: rustconn/src/dialogs/settings/terminal_tab.rs:46
 #: rustconn/src/dialogs/shortcuts.rs:183
 msgid "Terminal"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:74
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:76
 msgid "Cloud"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:75
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:77
 msgid "Infrastructure"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:111
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:109
 msgid "Run any CLI tool"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:119
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:117
 msgid "VMs and containers"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:128
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:126
 msgid "Secure remote shell"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:135
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:133
 msgid "File transfer"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:142
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:140
 msgid "Mobile shell"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:149
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:147
 msgid "Windows desktop"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:156
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:154
 msgid "Screen sharing"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:163
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:161
 msgid "VM display"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:170
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:168
 msgid "Windows PowerShell"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:177
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:175
 msgid "Unencrypted"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:184
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:182
 msgid "Console port"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:192
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:190
 msgid "Session Manager"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:194
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:193
 msgid "AWS Systems Manager Session Manager"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:199
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:198
 msgid "IAP tunnel"
 msgstr ""
 
@@ -5327,52 +5327,52 @@ msgstr ""
 msgid "Bastion or SSH"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:210
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:213
 msgid "Azure Bastion or Azure SSH"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:216
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:219
 msgid "Other providers"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:229
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:233
 msgid "Pod shell"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:237
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:244
 msgid "Browser URL"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:368
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:375
 msgid "No Results"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:369
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:376
 msgid "No connection type matches your search."
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:377
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:384
 msgid "Search connection types…"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:381
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:388
 msgid "Search connection types"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:462
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:469
 #: rustconn/src/dialogs/import/mod.rs:54
 msgid "Import Connections"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:465
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:472
 msgid "Import connections from a file or another tool"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:467
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:474
 msgid "New Dynamic Folder"
 msgstr ""
 
-#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:470
+#: rustconn/src/dialogs/connection_wizard/protocol_page.rs:477
 msgid "Create a folder that fills itself from a Proxmox VE host"
 msgstr ""
 
@@ -8315,7 +8315,7 @@ msgid "Relative to config dir or absolute path"
 msgstr ""
 
 #: rustconn/src/dialogs/settings/logging_tab.rs:58
-#: rustconn/src/i18n_markers.rs:136
+#: rustconn/src/i18n_markers.rs:155
 msgid "Activity"
 msgstr ""
 
@@ -12846,194 +12846,270 @@ msgid "Session data cleared"
 msgstr ""
 
 #: rustconn/src/i18n_markers.rs:30
-msgid "Containers"
+msgid "Cloud CLI"
 msgstr ""
 
 #: rustconn/src/i18n_markers.rs:31
-msgid "Virtualization"
+msgid "Containers & VMs"
 msgstr ""
 
 #: rustconn/src/i18n_markers.rs:32
-msgid "Hardware"
+msgid "Remote Access"
 msgstr ""
 
 #: rustconn/src/i18n_markers.rs:33
-msgid "Cloud Access"
+msgid "Serial & Utilities"
 msgstr ""
 
-#: rustconn/src/i18n_markers.rs:37
-msgid "Remote desktop via RustDesk"
+#: rustconn/src/i18n_markers.rs:34
+msgid "Databases"
 msgstr ""
 
 #: rustconn/src/i18n_markers.rs:38
-msgid "Remote desktop via AnyDesk"
+msgid "Remote desktop via RustDesk"
 msgstr ""
 
 #: rustconn/src/i18n_markers.rs:39
-msgid "Open Remmina connection file"
+msgid "Remote desktop via AnyDesk"
 msgstr ""
 
 #: rustconn/src/i18n_markers.rs:40
-msgid "Shell into Docker container"
+msgid "Open Remmina connection file"
 msgstr ""
 
 #: rustconn/src/i18n_markers.rs:41
-msgid "Shell into Podman container"
+msgid "Shell into Docker container"
 msgstr ""
 
 #: rustconn/src/i18n_markers.rs:42
-msgid "Shell into LXC instance"
+msgid "Shell into Podman container"
 msgstr ""
 
 #: rustconn/src/i18n_markers.rs:43
-msgid "Shell into Incus instance"
+msgid "Shell into LXC instance"
 msgstr ""
 
 #: rustconn/src/i18n_markers.rs:44
-msgid "Enter Distrobox container"
+msgid "Shell into Incus instance"
 msgstr ""
 
 #: rustconn/src/i18n_markers.rs:45
-msgid "Serial console to libvirt VM"
+msgid "Enter Distrobox container"
 msgstr ""
 
 #: rustconn/src/i18n_markers.rs:46
-msgid "Terminal to Proxmox QEMU VM"
+msgid "Serial console to libvirt VM"
 msgstr ""
 
 #: rustconn/src/i18n_markers.rs:47
-msgid "Enter Proxmox LXC container"
+msgid "Terminal to Proxmox QEMU VM"
 msgstr ""
 
 #: rustconn/src/i18n_markers.rs:48
-msgid "Serial-over-LAN via IPMI"
+msgid "Enter Proxmox LXC container"
 msgstr ""
 
 #: rustconn/src/i18n_markers.rs:49
-msgid "Serial port (ESP32, Arduino, etc.)"
+msgid "Serial-over-LAN via IPMI"
 msgstr ""
 
 #: rustconn/src/i18n_markers.rs:50
-msgid "BMC management via Redfish"
+msgid "Serial port (ESP32, Arduino, etc.)"
 msgstr ""
 
 #: rustconn/src/i18n_markers.rs:51
-msgid "Bring up VPN then SSH"
+msgid "BMC management via Redfish"
 msgstr ""
 
 #: rustconn/src/i18n_markers.rs:52
-msgid "Access internal app via Teleport"
+msgid "Bring up VPN then SSH"
 msgstr ""
 
 #: rustconn/src/i18n_markers.rs:53
-msgid "Web console for Linux servers"
+msgid "Access internal app via Teleport"
 msgstr ""
 
 #: rustconn/src/i18n_markers.rs:54
-msgid "Ad-hoc command on remote host"
+msgid "Web console for Linux servers"
 msgstr ""
 
 #: rustconn/src/i18n_markers.rs:55
-msgid "Wake server then connect"
+msgid "Ad-hoc command on remote host"
 msgstr ""
 
 #: rustconn/src/i18n_markers.rs:56
+msgid "Wake server then connect"
+msgstr ""
+
+#: rustconn/src/i18n_markers.rs:57
 msgid "Remote Nix build via SSH"
 msgstr ""
 
+#: rustconn/src/i18n_markers.rs:58
+msgid "Sign in to AWS with an SSO profile"
+msgstr ""
+
+#: rustconn/src/i18n_markers.rs:59
+msgid "List S3 buckets with an AWS profile"
+msgstr ""
+
+#: rustconn/src/i18n_markers.rs:60
+msgid "Sign in to Google Cloud"
+msgstr ""
+
+#: rustconn/src/i18n_markers.rs:61
+msgid "Sign in to Azure"
+msgstr ""
+
 #: rustconn/src/i18n_markers.rs:62
-msgid "External RDP client"
+msgid "Shell into a Compose service"
 msgstr ""
 
 #: rustconn/src/i18n_markers.rs:63
-msgid "External VNC client"
+msgid "Enter a Toolbx container"
 msgstr ""
 
 #: rustconn/src/i18n_markers.rs:64
-msgid "Quality (RemoteFX)"
+msgid "Shell into a Multipass VM"
 msgstr ""
 
 #: rustconn/src/i18n_markers.rs:65
-msgid "Balanced (Adaptive)"
+msgid "SSH into a Vagrant machine"
 msgstr ""
 
 #: rustconn/src/i18n_markers.rs:66
-msgid "Speed (Legacy)"
+msgid "Roaming shell over Mosh"
 msgstr ""
 
 #: rustconn/src/i18n_markers.rs:67
-msgid "Balanced"
+msgid "Serial console with Minicom"
 msgstr ""
 
 #: rustconn/src/i18n_markers.rs:68
-msgid "Speed"
+msgid "Attach to a tmux session"
 msgstr ""
 
-#: rustconn/src/i18n_markers.rs:76
-msgid "Fit to screen"
+#: rustconn/src/i18n_markers.rs:69
+msgid "Reattach a Screen session"
 msgstr ""
 
-#: rustconn/src/i18n_markers.rs:77 rustconn/src/window/ui.rs:351
-msgid "Fullscreen"
+#: rustconn/src/i18n_markers.rs:70
+msgid "Process viewer"
 msgstr ""
 
-#: rustconn/src/i18n_markers.rs:78
-msgid "Custom resolution"
+#: rustconn/src/i18n_markers.rs:71
+msgid "Resource monitor"
 msgstr ""
 
-#: rustconn/src/i18n_markers.rs:79
-msgid "All monitors"
+#: rustconn/src/i18n_markers.rs:72
+msgid "Open psql on a database"
+msgstr ""
+
+#: rustconn/src/i18n_markers.rs:73
+msgid "Open the mysql client on a database"
+msgstr ""
+
+#: rustconn/src/i18n_markers.rs:74
+msgid "Open redis-cli on a server"
+msgstr ""
+
+#: rustconn/src/i18n_markers.rs:75
+msgid "Open mongosh on a database"
+msgstr ""
+
+#: rustconn/src/i18n_markers.rs:81
+msgid "External RDP client"
+msgstr ""
+
+#: rustconn/src/i18n_markers.rs:82
+msgid "External VNC client"
+msgstr ""
+
+#: rustconn/src/i18n_markers.rs:83
+msgid "Quality (RemoteFX)"
+msgstr ""
+
+#: rustconn/src/i18n_markers.rs:84
+msgid "Balanced (Adaptive)"
+msgstr ""
+
+#: rustconn/src/i18n_markers.rs:85
+msgid "Speed (Legacy)"
+msgstr ""
+
+#: rustconn/src/i18n_markers.rs:86
+msgid "Balanced"
 msgstr ""
 
 #: rustconn/src/i18n_markers.rs:87
+msgid "Speed"
+msgstr ""
+
+#: rustconn/src/i18n_markers.rs:95
+msgid "Fit to screen"
+msgstr ""
+
+#: rustconn/src/i18n_markers.rs:96 rustconn/src/window/ui.rs:351
+msgid "Fullscreen"
+msgstr ""
+
+#: rustconn/src/i18n_markers.rs:97
+msgid "Custom resolution"
+msgstr ""
+
+#: rustconn/src/i18n_markers.rs:98
+msgid "All monitors"
+msgstr ""
+
+#: rustconn/src/i18n_markers.rs:106
 msgid "Fit to window"
 msgstr ""
 
-#: rustconn/src/i18n_markers.rs:88
+#: rustconn/src/i18n_markers.rs:107
 msgid "Fixed size"
 msgstr ""
 
-#: rustconn/src/i18n_markers.rs:89
+#: rustconn/src/i18n_markers.rs:108
 msgid "Server size"
 msgstr ""
 
-#: rustconn/src/i18n_markers.rs:99
+#: rustconn/src/i18n_markers.rs:118
 msgid "Automatic (^?)"
 msgstr ""
 
-#: rustconn/src/i18n_markers.rs:100
+#: rustconn/src/i18n_markers.rs:119
 msgid "Automatic (\\e[3~)"
 msgstr ""
 
-#: rustconn/src/i18n_markers.rs:101
+#: rustconn/src/i18n_markers.rs:120
 msgid "Backspace (^H)"
 msgstr ""
 
-#: rustconn/src/i18n_markers.rs:102
+#: rustconn/src/i18n_markers.rs:121
 msgid "Delete (^?)"
 msgstr ""
 
-#: rustconn/src/i18n_markers.rs:111
+#: rustconn/src/i18n_markers.rs:130
 msgid "Date created"
 msgstr ""
 
-#: rustconn/src/i18n_markers.rs:112
+#: rustconn/src/i18n_markers.rs:131
 msgid "Date modified"
 msgstr ""
 
-#: rustconn/src/i18n_markers.rs:120
+#: rustconn/src/i18n_markers.rs:139
 msgid "Hardware (GPU)"
 msgstr ""
 
-#: rustconn/src/i18n_markers.rs:121
+#: rustconn/src/i18n_markers.rs:140
 msgid "Software (Cairo)"
 msgstr ""
 
-#: rustconn/src/i18n_markers.rs:137
+#: rustconn/src/i18n_markers.rs:156
 msgid "Silence"
 msgstr ""
 
-#: rustconn/src/i18n_markers.rs:138
+#: rustconn/src/i18n_markers.rs:157
 msgid "Command finished"
 msgstr ""
 
