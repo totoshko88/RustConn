@@ -4159,7 +4159,18 @@ pub fn collect_secret_settings(
     // collected settings.
     let kdbx_storage = storage_combo_value(&widgets.kdbx_storage_combo);
 
+    // The Bitwarden account fields are not shown on this page: carried over,
+    // so saving the page never drops them.
+    let (bitwarden_data_dir, bitwarden_server_url) = {
+        let base = &settings.borrow().secrets;
+        (
+            base.bitwarden_data_dir.clone(),
+            base.bitwarden_server_url.clone(),
+        )
+    };
     let mut collected = SecretSettings {
+        bitwarden_data_dir,
+        bitwarden_server_url,
         preferred_backend,
         enable_fallback: widgets.enable_fallback.is_active(),
         kdbx_path,

@@ -59,6 +59,15 @@ pub use bitwarden::{
     stop_serve_on_lock, store_api_credentials_in_keyring, store_master_password_in_keyring,
     sync_on_next_unlock, unlock_vault, unlock_vault_blocking,
 };
+/// Per-account forms of the Bitwarden functions above, for a backend profile
+/// with its own `bw` data directory (`None` is the default account).
+pub use bitwarden::{
+    ServerUrlError, check_server_url, clear_session_key_in, configure_server_in,
+    delete_master_password_from_keyring_in, get_master_password_from_keyring_in,
+    get_session_key_in, has_session_key_in, instance_keyring_key, lock_vault_in,
+    login_with_api_key_in, logout_in, set_session_key_in, store_master_password_in_keyring_in,
+    sync_on_next_unlock_in, unlock_vault_blocking_in, unlock_vault_in,
+};
 pub use cancellation::CancellationToken;
 pub use detection::{
     PasswordManagerInfo, VERSION_REGEX, detect_bitwarden, detect_gnome_secrets, detect_keepass,
