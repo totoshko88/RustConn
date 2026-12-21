@@ -15434,9 +15434,8 @@ msgid "Refreshed '{}': {} connections generated"
 msgstr "'{}' opdateret: {} forbindelser genereret"
 
 #: rustconn/src/window/connection_actions.rs:943
-#, fuzzy
 msgid "Host Key Not Changed"
-msgstr "Værtsnøglen er ændret"
+msgstr "Værtsnøglen er ikke ændret"
 
 #: rustconn/src/window/connection_actions.rs:945
 msgid ""
@@ -15444,9 +15443,11 @@ msgid ""
 "key did not change and nothing was removed. ssh may reach the host another "
 "way, for example through a jump host in your ssh configuration."
 msgstr ""
+"Nøglen, som {} sender til denne computer ({} {}), er den, der allerede står "
+"i {}, så nøglen er ikke ændret, og intet er fjernet. ssh når måske værten ad "
+"en anden vej, for eksempel via en springvært i din ssh-konfiguration."
 
 #: rustconn/src/window/connection_actions.rs:983
-#, fuzzy
 msgid ""
 "The host key of {} differs from the one on record. Someone may be "
 "intercepting the connection, or the server was reinstalled. Check the new "
@@ -15463,26 +15464,23 @@ msgstr ""
 "forbindelsen, eller serveren er blevet geninstalleret. Kontrollér det nye "
 "fingeraftryk med serverens administrator, før du fortsætter.\n"
 "\n"
-"Nyt fingeraftryk: {}\n"
+"Ny nøgle: {} {}\n"
 "Tidligere betroet: {}\n"
 "Fil med kendte værter: {}\n"
 "\n"
-"At fjerne den gamle nøgle betyder ikke, at den nye er betroet: opret "
-"forbindelse til {} én gang via SSH, acceptér den nye nøgle, og opdatér "
-"derefter igen."
+"Udskiftning fjerner den gamle post for {} fra denne fil og tilføjer kun den "
+"nøgle, der vises her. Opdateringen køres derefter igen og accepterer ingen "
+"anden nøgle."
 
 #: rustconn/src/window/connection_actions.rs:1000
-#, fuzzy
 msgid "Replace Key and Retry"
-msgstr "Fjern gammel nøgle og prøv igen"
+msgstr "Udskift nøgle og prøv igen"
 
 #: rustconn/src/window/connection_actions.rs:1018
-#, fuzzy
 msgid "Could not replace the host key: {}"
-msgstr "Kunne ikke fjerne den gamle værtsnøgle: {}"
+msgstr "Kunne ikke udskifte værtsnøglen: {}"
 
 #: rustconn/src/window/connection_actions.rs:1045
-#, fuzzy
 msgid ""
 "The host key of {} differs from the one on record. Someone may be "
 "intercepting the connection, or the server was reinstalled. Check the new "
@@ -15500,13 +15498,13 @@ msgstr ""
 "forbindelsen, eller serveren er blevet geninstalleret. Kontrollér det nye "
 "fingeraftryk med serverens administrator, før du fortsætter.\n"
 "\n"
-"Nyt fingeraftryk: {}\n"
+"Fingeraftryk rapporteret af ssh: {}\n"
 "Tidligere betroet: {}\n"
 "Fil med kendte værter: {}\n"
 "\n"
-"At fjerne den gamle nøgle betyder ikke, at den nye er betroet: opret "
-"forbindelse til {} én gang via SSH, acceptér den nye nøgle, og opdatér "
-"derefter igen."
+"Den nye nøgle kunne ikke hentes for at blive vist her: {}. At fjerne den "
+"gamle nøgle betyder ikke, at den nye er betroet: opret forbindelse til {} én "
+"gang via SSH, acceptér den nye nøgle, og opdatér derefter igen."
 
 #: rustconn/src/window/connection_actions.rs:1060
 msgid "Remove Old Key and Retry"
@@ -15517,38 +15515,32 @@ msgid "Could not remove the old host key: {}"
 msgstr "Kunne ikke fjerne den gamle værtsnøgle: {}"
 
 #: rustconn/src/window/connection_actions.rs:1094
-#, fuzzy
 msgid "the host is reached through a jump host"
-msgstr ""
-"Åbn en virtuel maskine, som værten kan nå via SSH, med værten som springvært"
+msgstr "værten nås via en springvært"
 
 #: rustconn/src/window/connection_actions.rs:1095
-#, fuzzy
 msgid "the host name cannot be scanned"
-msgstr "Gruppenavn må ikke være tomt"
+msgstr "værtsnavnet kan ikke scannes"
 
 #: rustconn/src/window/connection_actions.rs:1096
-#, fuzzy
 msgid "ssh-keyscan is not installed"
-msgstr "„{}” er ikke installeret"
+msgstr "ssh-keyscan er ikke installeret"
 
 #: rustconn/src/window/connection_actions.rs:1097
-#, fuzzy
 msgid "ssh-keyscan could not be started"
-msgstr "Scanningen kunne ikke startes."
+msgstr "ssh-keyscan kunne ikke startes"
 
 #: rustconn/src/window/connection_actions.rs:1098
-#, fuzzy
 msgid "the host did not answer in time"
-msgstr "Serveren svarede ikke i tide."
+msgstr "værten svarede ikke i tide"
 
 #: rustconn/src/window/connection_actions.rs:1099
 msgid "the host sent no host key"
-msgstr ""
+msgstr "værten sendte ingen værtsnøgle"
 
 #: rustconn/src/window/connection_actions.rs:1101
 msgid "the key this computer received differs from the one ssh received"
-msgstr ""
+msgstr "nøglen, denne computer modtog, er forskellig fra den, ssh modtog"
 
 #: rustconn/src/window/connection_details.rs:75
 msgid "This session has no saved connection"

@@ -15454,9 +15454,8 @@ msgid "Refreshed '{}': {} connections generated"
 msgstr "Абноўлена '{}': {} злучэнняў згенеравана"
 
 #: rustconn/src/window/connection_actions.rs:943
-#, fuzzy
 msgid "Host Key Not Changed"
-msgstr "Ключ хоста змяніўся"
+msgstr "Ключ хоста не змяніўся"
 
 #: rustconn/src/window/connection_actions.rs:945
 msgid ""
@@ -15464,9 +15463,11 @@ msgid ""
 "key did not change and nothing was removed. ssh may reach the host another "
 "way, for example through a jump host in your ssh configuration."
 msgstr ""
+"Ключ, які {} адпраўляе гэтаму камп'ютару ({} {}), — той самы, што ўжо ёсць у "
+"{}, таму ключ не змяніўся і нічога не выдалена. Магчыма, ssh дасягае хоста "
+"іншым шляхам, напрыклад праз прамежкавы гост у вашай канфігурацыі ssh."
 
 #: rustconn/src/window/connection_actions.rs:983
-#, fuzzy
 msgid ""
 "The host key of {} differs from the one on record. Someone may be "
 "intercepting the connection, or the server was reinstalled. Check the new "
@@ -15483,25 +15484,22 @@ msgstr ""
 "злучэнне, або сервер быў пераўсталяваны. Перш чым працягнуць, праверце новы "
 "адбітак у адміністратара сервера.\n"
 "\n"
-"Новы адбітак: {}\n"
+"Новы ключ: {} {}\n"
 "Раней давераны: {}\n"
 "Файл вядомых хостаў: {}\n"
 "\n"
-"Выдаленне старога ключа не робіць новы давераным: адзін раз падключыцеся да "
-"{} праз SSH і прыміце новы ключ, а потым абнавіце зноў."
+"Замена выдаляе з гэтага файла стары запіс для {} і дадае толькі паказаны тут "
+"ключ. Затым абнаўленне запускаецца зноў і не прымае ніякага іншага ключа."
 
 #: rustconn/src/window/connection_actions.rs:1000
-#, fuzzy
 msgid "Replace Key and Retry"
-msgstr "Выдаліць стары ключ і паўтарыць"
+msgstr "Замяніць ключ і паўтарыць"
 
 #: rustconn/src/window/connection_actions.rs:1018
-#, fuzzy
 msgid "Could not replace the host key: {}"
-msgstr "Не ўдалося выдаліць стары ключ хоста: {}"
+msgstr "Не ўдалося замяніць ключ хоста: {}"
 
 #: rustconn/src/window/connection_actions.rs:1045
-#, fuzzy
 msgid ""
 "The host key of {} differs from the one on record. Someone may be "
 "intercepting the connection, or the server was reinstalled. Check the new "
@@ -15519,12 +15517,13 @@ msgstr ""
 "злучэнне, або сервер быў пераўсталяваны. Перш чым працягнуць, праверце новы "
 "адбітак у адміністратара сервера.\n"
 "\n"
-"Новы адбітак: {}\n"
+"Адбітак, які паведаміў ssh: {}\n"
 "Раней давераны: {}\n"
 "Файл вядомых хостаў: {}\n"
 "\n"
-"Выдаленне старога ключа не робіць новы давераным: адзін раз падключыцеся да "
-"{} праз SSH і прыміце новы ключ, а потым абнавіце зноў."
+"Не ўдалося атрымаць новы ключ, каб паказаць яго тут: {}. Выдаленне старога "
+"ключа не робіць новы давераным: адзін раз падключыцеся да {} праз SSH і "
+"прыміце новы ключ, а потым абнавіце зноў."
 
 #: rustconn/src/window/connection_actions.rs:1060
 msgid "Remove Old Key and Retry"
@@ -15535,39 +15534,33 @@ msgid "Could not remove the old host key: {}"
 msgstr "Не ўдалося выдаліць стары ключ хоста: {}"
 
 #: rustconn/src/window/connection_actions.rs:1094
-#, fuzzy
 msgid "the host is reached through a jump host"
-msgstr ""
-"Падлучыцца да даступнай з хоста віртуальнай машыны праз SSH, выкарыстоўваючы "
-"хост як прамежкавы вузел"
+msgstr "да хоста падключаюцца праз прамежкавы гост"
 
 #: rustconn/src/window/connection_actions.rs:1095
-#, fuzzy
 msgid "the host name cannot be scanned"
-msgstr "Назва групы не можа быць пустой"
+msgstr "імя хоста немагчыма сканаваць"
 
 #: rustconn/src/window/connection_actions.rs:1096
-#, fuzzy
 msgid "ssh-keyscan is not installed"
-msgstr "«{}» не ўсталявана"
+msgstr "ssh-keyscan не ўсталяваны"
 
 #: rustconn/src/window/connection_actions.rs:1097
-#, fuzzy
 msgid "ssh-keyscan could not be started"
-msgstr "Не ўдалося пачаць сканаванне."
+msgstr "не ўдалося запусціць ssh-keyscan"
 
 #: rustconn/src/window/connection_actions.rs:1098
-#, fuzzy
 msgid "the host did not answer in time"
-msgstr "Сервер не адказаў своечасова."
+msgstr "хост не адказаў своечасова"
 
 #: rustconn/src/window/connection_actions.rs:1099
 msgid "the host sent no host key"
-msgstr ""
+msgstr "хост не адправіў ключа хоста"
 
 #: rustconn/src/window/connection_actions.rs:1101
 msgid "the key this computer received differs from the one ssh received"
 msgstr ""
+"ключ, які атрымаў гэты камп'ютар, адрозніваецца ад ключа, які атрымаў ssh"
 
 #: rustconn/src/window/connection_details.rs:75
 msgid "This session has no saved connection"

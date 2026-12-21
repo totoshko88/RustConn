@@ -14981,9 +14981,8 @@ msgid "Refreshed '{}': {} connections generated"
 msgstr "'{}' 已刷新：已生成 {} 个连接"
 
 #: rustconn/src/window/connection_actions.rs:943
-#, fuzzy
 msgid "Host Key Not Changed"
-msgstr "主机密钥已更改"
+msgstr "主机密钥未更改"
 
 #: rustconn/src/window/connection_actions.rs:945
 msgid ""
@@ -14991,9 +14990,10 @@ msgid ""
 "key did not change and nothing was removed. ssh may reach the host another "
 "way, for example through a jump host in your ssh configuration."
 msgstr ""
+"{} 发送给本机的密钥（{} {}）就是 {} 中已有的密钥，因此密钥未更改，也未删除任"
+"何内容。ssh 可能通过其他途径访问该主机，例如通过 ssh 配置中的跳转主机。"
 
 #: rustconn/src/window/connection_actions.rs:983
-#, fuzzy
 msgid ""
 "The host key of {} differs from the one on record. Someone may be "
 "intercepting the connection, or the server was reinstalled. Check the new "
@@ -15009,25 +15009,22 @@ msgstr ""
 "{} 的主机密钥与记录中的不同。可能有人正在拦截连接，或者服务器已重新安装。继续"
 "之前，请与服务器管理员核对新的指纹。\n"
 "\n"
-"新指纹：{}\n"
+"新密钥：{} {}\n"
 "之前信任的：{}\n"
 "已知主机文件：{}\n"
 "\n"
-"删除旧密钥并不会信任新密钥：请通过 SSH 连接一次 {} 并接受新密钥，然后再次刷"
-"新。"
+"替换会从此文件中删除 {} 的旧条目，并只添加此处显示的密钥。随后刷新会再次运"
+"行，且不接受其他任何密钥。"
 
 #: rustconn/src/window/connection_actions.rs:1000
-#, fuzzy
 msgid "Replace Key and Retry"
-msgstr "删除旧密钥并重试"
+msgstr "替换密钥并重试"
 
 #: rustconn/src/window/connection_actions.rs:1018
-#, fuzzy
 msgid "Could not replace the host key: {}"
-msgstr "无法删除旧的主机密钥：{}"
+msgstr "无法替换主机密钥：{}"
 
 #: rustconn/src/window/connection_actions.rs:1045
-#, fuzzy
 msgid ""
 "The host key of {} differs from the one on record. Someone may be "
 "intercepting the connection, or the server was reinstalled. Check the new "
@@ -15044,12 +15041,12 @@ msgstr ""
 "{} 的主机密钥与记录中的不同。可能有人正在拦截连接，或者服务器已重新安装。继续"
 "之前，请与服务器管理员核对新的指纹。\n"
 "\n"
-"新指纹：{}\n"
+"ssh 报告的指纹：{}\n"
 "之前信任的：{}\n"
 "已知主机文件：{}\n"
 "\n"
-"删除旧密钥并不会信任新密钥：请通过 SSH 连接一次 {} 并接受新密钥，然后再次刷"
-"新。"
+"无法获取新密钥以在此显示：{}。删除旧密钥并不会信任新密钥：请通过 SSH 连接一"
+"次 {} 并接受新密钥，然后再次刷新。"
 
 #: rustconn/src/window/connection_actions.rs:1060
 msgid "Remove Old Key and Retry"
@@ -15060,37 +15057,32 @@ msgid "Could not remove the old host key: {}"
 msgstr "无法删除旧的主机密钥：{}"
 
 #: rustconn/src/window/connection_actions.rs:1094
-#, fuzzy
 msgid "the host is reached through a jump host"
-msgstr "以宿主机为跳板，打开宿主机可通过 SSH 访问的虚拟机"
+msgstr "该主机通过跳转主机访问"
 
 #: rustconn/src/window/connection_actions.rs:1095
-#, fuzzy
 msgid "the host name cannot be scanned"
-msgstr "组名称不能为空"
+msgstr "无法扫描该主机名"
 
 #: rustconn/src/window/connection_actions.rs:1096
-#, fuzzy
 msgid "ssh-keyscan is not installed"
-msgstr "'{}' 未安装"
+msgstr "未安装 ssh-keyscan"
 
 #: rustconn/src/window/connection_actions.rs:1097
-#, fuzzy
 msgid "ssh-keyscan could not be started"
-msgstr "无法开始扫描。"
+msgstr "无法启动 ssh-keyscan"
 
 #: rustconn/src/window/connection_actions.rs:1098
-#, fuzzy
 msgid "the host did not answer in time"
-msgstr "服务器未能及时响应。"
+msgstr "主机未及时响应"
 
 #: rustconn/src/window/connection_actions.rs:1099
 msgid "the host sent no host key"
-msgstr ""
+msgstr "主机未发送任何主机密钥"
 
 #: rustconn/src/window/connection_actions.rs:1101
 msgid "the key this computer received differs from the one ssh received"
-msgstr ""
+msgstr "本机收到的密钥与 ssh 收到的不同"
 
 #: rustconn/src/window/connection_details.rs:75
 msgid "This session has no saved connection"

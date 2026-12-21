@@ -15432,9 +15432,8 @@ msgid "Refreshed '{}': {} connections generated"
 msgstr "'{}' жаңартылды: {} қосылым жасалды"
 
 #: rustconn/src/window/connection_actions.rs:943
-#, fuzzy
 msgid "Host Key Not Changed"
-msgstr "Хост кілті өзгерді"
+msgstr "Хост кілті өзгермеген"
 
 #: rustconn/src/window/connection_actions.rs:945
 msgid ""
@@ -15442,9 +15441,11 @@ msgid ""
 "key did not change and nothing was removed. ssh may reach the host another "
 "way, for example through a jump host in your ssh configuration."
 msgstr ""
+"{} осы компьютерге жіберетін кілт ({} {}) {} ішінде бұрыннан бар кілт, "
+"сондықтан кілт өзгермеген және ештеңе жойылмады. ssh хостқа басқа жолмен, "
+"мысалы ssh конфигурацияңыздағы аралық хост арқылы жетуі мүмкін."
 
 #: rustconn/src/window/connection_actions.rs:983
-#, fuzzy
 msgid ""
 "The host key of {} differs from the one on record. Someone may be "
 "intercepting the connection, or the server was reinstalled. Check the new "
@@ -15461,25 +15462,23 @@ msgstr ""
 "сервер қайта орнатылған. Жалғастырмас бұрын жаңа саусақ ізін сервер "
 "әкімшісімен тексеріңіз.\n"
 "\n"
-"Жаңа саусақ ізі: {}\n"
+"Жаңа кілт: {} {}\n"
 "Бұрын сенімді болған: {}\n"
 "Белгілі хосттар файлы: {}\n"
 "\n"
-"Ескі кілтті жою жаңасына сенім білдірмейді: {} хостына SSH арқылы бір рет "
-"қосылып, жаңа кілтті қабылдаңыз, содан кейін қайта жаңартыңыз."
+"Ауыстыру бұл файлдан {} үшін ескі жазбаны жояды және тек осында көрсетілген "
+"кілтті қосады. Содан кейін жаңарту қайта іске қосылады және басқа кілтті "
+"қабылдамайды."
 
 #: rustconn/src/window/connection_actions.rs:1000
-#, fuzzy
 msgid "Replace Key and Retry"
-msgstr "Ескі кілтті жойып, қайталау"
+msgstr "Кілтті ауыстырып, қайталау"
 
 #: rustconn/src/window/connection_actions.rs:1018
-#, fuzzy
 msgid "Could not replace the host key: {}"
-msgstr "Ескі хост кілтін жою мүмкін болмады: {}"
+msgstr "Хост кілтін ауыстыру мүмкін болмады: {}"
 
 #: rustconn/src/window/connection_actions.rs:1045
-#, fuzzy
 msgid ""
 "The host key of {} differs from the one on record. Someone may be "
 "intercepting the connection, or the server was reinstalled. Check the new "
@@ -15497,12 +15496,13 @@ msgstr ""
 "сервер қайта орнатылған. Жалғастырмас бұрын жаңа саусақ ізін сервер "
 "әкімшісімен тексеріңіз.\n"
 "\n"
-"Жаңа саусақ ізі: {}\n"
+"ssh хабарлаған саусақ ізі: {}\n"
 "Бұрын сенімді болған: {}\n"
 "Белгілі хосттар файлы: {}\n"
 "\n"
-"Ескі кілтті жою жаңасына сенім білдірмейді: {} хостына SSH арқылы бір рет "
-"қосылып, жаңа кілтті қабылдаңыз, содан кейін қайта жаңартыңыз."
+"Жаңа кілтті осында көрсету үшін алу мүмкін болмады: {}. Ескі кілтті жою "
+"жаңасына сенім білдірмейді: {} хостына SSH арқылы бір рет қосылып, жаңа "
+"кілтті қабылдаңыз, содан кейін қайта жаңартыңыз."
 
 #: rustconn/src/window/connection_actions.rs:1060
 msgid "Remove Old Key and Retry"
@@ -15513,37 +15513,32 @@ msgid "Could not remove the old host key: {}"
 msgstr "Ескі хост кілтін жою мүмкін болмады: {}"
 
 #: rustconn/src/window/connection_actions.rs:1094
-#, fuzzy
 msgid "the host is reached through a jump host"
-msgstr "Хосттан SSH арқылы қолжетімді виртуалды машинаны сол хост арқылы ашу"
+msgstr "хостқа аралық хост арқылы қосылады"
 
 #: rustconn/src/window/connection_actions.rs:1095
-#, fuzzy
 msgid "the host name cannot be scanned"
-msgstr "Топ атауы бос болмауы керек"
+msgstr "хост атын сканерлеу мүмкін емес"
 
 #: rustconn/src/window/connection_actions.rs:1096
-#, fuzzy
 msgid "ssh-keyscan is not installed"
-msgstr "«{}» орнатылмаған"
+msgstr "ssh-keyscan орнатылмаған"
 
 #: rustconn/src/window/connection_actions.rs:1097
-#, fuzzy
 msgid "ssh-keyscan could not be started"
-msgstr "Сканерлеуді бастау мүмкін болмады."
+msgstr "ssh-keyscan іске қосылмады"
 
 #: rustconn/src/window/connection_actions.rs:1098
-#, fuzzy
 msgid "the host did not answer in time"
-msgstr "Сервер уақытында жауап бермеді."
+msgstr "хост уақытында жауап бермеді"
 
 #: rustconn/src/window/connection_actions.rs:1099
 msgid "the host sent no host key"
-msgstr ""
+msgstr "хост ешқандай хост кілтін жібермеді"
 
 #: rustconn/src/window/connection_actions.rs:1101
 msgid "the key this computer received differs from the one ssh received"
-msgstr ""
+msgstr "осы компьютер алған кілт ssh алған кілттен өзгеше"
 
 #: rustconn/src/window/connection_details.rs:75
 msgid "This session has no saved connection"

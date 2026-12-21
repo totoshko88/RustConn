@@ -15624,9 +15624,8 @@ msgid "Refreshed '{}': {} connections generated"
 msgstr "'{}' actualisé : {} connexions générées"
 
 #: rustconn/src/window/connection_actions.rs:943
-#, fuzzy
 msgid "Host Key Not Changed"
-msgstr "Clé d'hôte modifiée"
+msgstr "Clé d'hôte inchangée"
 
 #: rustconn/src/window/connection_actions.rs:945
 msgid ""
@@ -15634,9 +15633,12 @@ msgid ""
 "key did not change and nothing was removed. ssh may reach the host another "
 "way, for example through a jump host in your ssh configuration."
 msgstr ""
+"La clé que {} envoie à cet ordinateur ({} {}) est celle déjà présente dans "
+"{} : la clé n'a donc pas changé et rien n'a été supprimé. ssh atteint peut-"
+"être l'hôte par un autre chemin, par exemple via un hôte de rebond de votre "
+"configuration ssh."
 
 #: rustconn/src/window/connection_actions.rs:983
-#, fuzzy
 msgid ""
 "The host key of {} differs from the one on record. Someone may be "
 "intercepting the connection, or the server was reinstalled. Check the new "
@@ -15653,25 +15655,23 @@ msgstr ""
 "être la connexion, ou le serveur a été réinstallé. Vérifiez la nouvelle "
 "empreinte auprès de l'administrateur du serveur avant de continuer.\n"
 "\n"
-"Nouvelle empreinte : {}\n"
+"Nouvelle clé : {} {}\n"
 "Précédemment approuvée : {}\n"
 "Fichier known_hosts : {}\n"
 "\n"
-"Supprimer l'ancienne clé n'approuve pas la nouvelle : connectez-vous une "
-"fois à {} via SSH et acceptez la nouvelle clé, puis actualisez à nouveau."
+"Le remplacement supprime de ce fichier l'ancienne entrée de {} et n'ajoute "
+"que la clé affichée ici. L'actualisation est ensuite relancée et n'accepte "
+"aucune autre clé."
 
 #: rustconn/src/window/connection_actions.rs:1000
-#, fuzzy
 msgid "Replace Key and Retry"
-msgstr "Supprimer l'ancienne clé et réessayer"
+msgstr "Remplacer la clé et réessayer"
 
 #: rustconn/src/window/connection_actions.rs:1018
-#, fuzzy
 msgid "Could not replace the host key: {}"
-msgstr "Impossible de supprimer l'ancienne clé d'hôte : {}"
+msgstr "Impossible de remplacer la clé d'hôte : {}"
 
 #: rustconn/src/window/connection_actions.rs:1045
-#, fuzzy
 msgid ""
 "The host key of {} differs from the one on record. Someone may be "
 "intercepting the connection, or the server was reinstalled. Check the new "
@@ -15689,10 +15689,11 @@ msgstr ""
 "être la connexion, ou le serveur a été réinstallé. Vérifiez la nouvelle "
 "empreinte auprès de l'administrateur du serveur avant de continuer.\n"
 "\n"
-"Nouvelle empreinte : {}\n"
+"Empreinte signalée par ssh : {}\n"
 "Précédemment approuvée : {}\n"
 "Fichier known_hosts : {}\n"
 "\n"
+"La nouvelle clé n'a pas pu être récupérée pour être affichée ici : {}. "
 "Supprimer l'ancienne clé n'approuve pas la nouvelle : connectez-vous une "
 "fois à {} via SSH et acceptez la nouvelle clé, puis actualisez à nouveau."
 
@@ -15705,39 +15706,32 @@ msgid "Could not remove the old host key: {}"
 msgstr "Impossible de supprimer l'ancienne clé d'hôte : {}"
 
 #: rustconn/src/window/connection_actions.rs:1094
-#, fuzzy
 msgid "the host is reached through a jump host"
-msgstr ""
-"Ouvrir une machine virtuelle joignable en SSH depuis l’hôte en utilisant "
-"celui-ci comme relais"
+msgstr "l'hôte est joint via un hôte de rebond"
 
 #: rustconn/src/window/connection_actions.rs:1095
-#, fuzzy
 msgid "the host name cannot be scanned"
-msgstr "Le nom du groupe ne peut pas être vide"
+msgstr "le nom d'hôte ne peut pas être analysé"
 
 #: rustconn/src/window/connection_actions.rs:1096
-#, fuzzy
 msgid "ssh-keyscan is not installed"
-msgstr "« {} » n’est pas installé"
+msgstr "ssh-keyscan n'est pas installé"
 
 #: rustconn/src/window/connection_actions.rs:1097
-#, fuzzy
 msgid "ssh-keyscan could not be started"
-msgstr "L’analyse n’a pas pu démarrer."
+msgstr "ssh-keyscan n'a pas pu être lancé"
 
 #: rustconn/src/window/connection_actions.rs:1098
-#, fuzzy
 msgid "the host did not answer in time"
-msgstr "Le serveur n'a pas répondu à temps."
+msgstr "l'hôte n'a pas répondu à temps"
 
 #: rustconn/src/window/connection_actions.rs:1099
 msgid "the host sent no host key"
-msgstr ""
+msgstr "l'hôte n'a envoyé aucune clé d'hôte"
 
 #: rustconn/src/window/connection_actions.rs:1101
 msgid "the key this computer received differs from the one ssh received"
-msgstr ""
+msgstr "la clé reçue par cet ordinateur diffère de celle reçue par ssh"
 
 #: rustconn/src/window/connection_details.rs:75
 msgid "This session has no saved connection"

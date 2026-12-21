@@ -15457,9 +15457,8 @@ msgid "Refreshed '{}': {} connections generated"
 msgstr "'{}' obnovené: {} pripojení vygenerovaných"
 
 #: rustconn/src/window/connection_actions.rs:943
-#, fuzzy
 msgid "Host Key Not Changed"
-msgstr "Kľúč hostiteľa sa zmenil"
+msgstr "Kľúč hostiteľa sa nezmenil"
 
 #: rustconn/src/window/connection_actions.rs:945
 msgid ""
@@ -15467,9 +15466,12 @@ msgid ""
 "key did not change and nothing was removed. ssh may reach the host another "
 "way, for example through a jump host in your ssh configuration."
 msgstr ""
+"Kľúč, ktorý {} posiela tomuto počítaču ({} {}), je ten, ktorý už je v {}, "
+"takže sa kľúč nezmenil a nič sa neodstránilo. ssh sa môže k hostiteľovi "
+"dostať inou cestou, napríklad cez prestupného hostiteľa vo vašej "
+"konfigurácii ssh."
 
 #: rustconn/src/window/connection_actions.rs:983
-#, fuzzy
 msgid ""
 "The host key of {} differs from the one on record. Someone may be "
 "intercepting the connection, or the server was reinstalled. Check the new "
@@ -15486,25 +15488,22 @@ msgstr ""
 "alebo bol server preinštalovaný. Pred pokračovaním overte nový odtlačok u "
 "správcu servera.\n"
 "\n"
-"Nový odtlačok: {}\n"
+"Nový kľúč: {} {}\n"
 "Predtým dôveryhodný: {}\n"
 "Súbor známych hostiteľov: {}\n"
 "\n"
-"Odstránenie starého kľúča neznamená dôveru v nový: raz sa k {} pripojte cez "
-"SSH a prijmite nový kľúč, potom znova obnovte."
+"Nahradenie odstráni z tohto súboru starý záznam pre {} a pridá iba tu "
+"zobrazený kľúč. Obnovenie sa potom spustí znova a neprijme žiadny iný kľúč."
 
 #: rustconn/src/window/connection_actions.rs:1000
-#, fuzzy
 msgid "Replace Key and Retry"
-msgstr "Odstrániť starý kľúč a skúsiť znova"
+msgstr "Nahradiť kľúč a skúsiť znova"
 
 #: rustconn/src/window/connection_actions.rs:1018
-#, fuzzy
 msgid "Could not replace the host key: {}"
-msgstr "Starý kľúč hostiteľa sa nepodarilo odstrániť: {}"
+msgstr "Kľúč hostiteľa sa nepodarilo nahradiť: {}"
 
 #: rustconn/src/window/connection_actions.rs:1045
-#, fuzzy
 msgid ""
 "The host key of {} differs from the one on record. Someone may be "
 "intercepting the connection, or the server was reinstalled. Check the new "
@@ -15522,12 +15521,13 @@ msgstr ""
 "alebo bol server preinštalovaný. Pred pokračovaním overte nový odtlačok u "
 "správcu servera.\n"
 "\n"
-"Nový odtlačok: {}\n"
+"Odtlačok nahlásený ssh: {}\n"
 "Predtým dôveryhodný: {}\n"
 "Súbor známych hostiteľov: {}\n"
 "\n"
-"Odstránenie starého kľúča neznamená dôveru v nový: raz sa k {} pripojte cez "
-"SSH a prijmite nový kľúč, potom znova obnovte."
+"Nový kľúč sa nepodarilo získať, aby sa tu zobrazil: {}. Odstránenie starého "
+"kľúča neznamená dôveru v nový: raz sa k {} pripojte cez SSH a prijmite nový "
+"kľúč, potom znova obnovte."
 
 #: rustconn/src/window/connection_actions.rs:1060
 msgid "Remove Old Key and Retry"
@@ -15538,39 +15538,32 @@ msgid "Could not remove the old host key: {}"
 msgstr "Starý kľúč hostiteľa sa nepodarilo odstrániť: {}"
 
 #: rustconn/src/window/connection_actions.rs:1094
-#, fuzzy
 msgid "the host is reached through a jump host"
-msgstr ""
-"Otvoriť virtuálny stroj dostupný z hostiteľa cez SSH s využitím hostiteľa "
-"ako sprostredkujúceho servera"
+msgstr "k hostiteľovi sa pristupuje cez prestupného hostiteľa"
 
 #: rustconn/src/window/connection_actions.rs:1095
-#, fuzzy
 msgid "the host name cannot be scanned"
-msgstr "Názov skupiny nemôže byť prázdny"
+msgstr "názov hostiteľa nemožno prehľadať"
 
 #: rustconn/src/window/connection_actions.rs:1096
-#, fuzzy
 msgid "ssh-keyscan is not installed"
-msgstr "„{}“ nie je nainštalované"
+msgstr "ssh-keyscan nie je nainštalovaný"
 
 #: rustconn/src/window/connection_actions.rs:1097
-#, fuzzy
 msgid "ssh-keyscan could not be started"
-msgstr "Prehľadávanie sa nepodarilo spustiť."
+msgstr "ssh-keyscan sa nepodarilo spustiť"
 
 #: rustconn/src/window/connection_actions.rs:1098
-#, fuzzy
 msgid "the host did not answer in time"
-msgstr "Server neodpovedal včas."
+msgstr "hostiteľ neodpovedal včas"
 
 #: rustconn/src/window/connection_actions.rs:1099
 msgid "the host sent no host key"
-msgstr ""
+msgstr "hostiteľ neposlal žiadny kľúč hostiteľa"
 
 #: rustconn/src/window/connection_actions.rs:1101
 msgid "the key this computer received differs from the one ssh received"
-msgstr ""
+msgstr "kľúč, ktorý prijal tento počítač, sa líši od kľúča, ktorý prijalo ssh"
 
 #: rustconn/src/window/connection_details.rs:75
 msgid "This session has no saved connection"

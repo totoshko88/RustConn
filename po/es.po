@@ -15555,9 +15555,8 @@ msgid "Refreshed '{}': {} connections generated"
 msgstr "'{}' actualizado: {} conexiones generadas"
 
 #: rustconn/src/window/connection_actions.rs:943
-#, fuzzy
 msgid "Host Key Not Changed"
-msgstr "La clave del host ha cambiado"
+msgstr "La clave del host no ha cambiado"
 
 #: rustconn/src/window/connection_actions.rs:945
 msgid ""
@@ -15565,9 +15564,12 @@ msgid ""
 "key did not change and nothing was removed. ssh may reach the host another "
 "way, for example through a jump host in your ssh configuration."
 msgstr ""
+"La clave que {} envía a este equipo ({} {}) es la que ya está en {}, así que "
+"la clave no ha cambiado y no se ha eliminado nada. Es posible que ssh llegue "
+"al host por otra vía, por ejemplo a través de un host de salto de su "
+"configuración de ssh."
 
 #: rustconn/src/window/connection_actions.rs:983
-#, fuzzy
 msgid ""
 "The host key of {} differs from the one on record. Someone may be "
 "intercepting the connection, or the server was reinstalled. Check the new "
@@ -15585,25 +15587,23 @@ msgstr ""
 "Compruebe la nueva huella con el administrador del servidor antes de "
 "continuar.\n"
 "\n"
-"Nueva huella: {}\n"
+"Nueva clave: {} {}\n"
 "De confianza anteriormente: {}\n"
 "Archivo de hosts conocidos: {}\n"
 "\n"
-"Eliminar la clave antigua no confía en la nueva: conéctese una vez a {} por "
-"SSH y acepte la nueva clave; después, actualice de nuevo."
+"Al reemplazarla se elimina de este archivo la entrada antigua de {} y se "
+"añade solo la clave mostrada aquí. Después la actualización se ejecuta de "
+"nuevo y no acepta ninguna otra clave."
 
 #: rustconn/src/window/connection_actions.rs:1000
-#, fuzzy
 msgid "Replace Key and Retry"
-msgstr "Eliminar la clave antigua y reintentar"
+msgstr "Reemplazar la clave y reintentar"
 
 #: rustconn/src/window/connection_actions.rs:1018
-#, fuzzy
 msgid "Could not replace the host key: {}"
-msgstr "No se pudo eliminar la clave antigua del host: {}"
+msgstr "No se pudo reemplazar la clave del host: {}"
 
 #: rustconn/src/window/connection_actions.rs:1045
-#, fuzzy
 msgid ""
 "The host key of {} differs from the one on record. Someone may be "
 "intercepting the connection, or the server was reinstalled. Check the new "
@@ -15622,12 +15622,13 @@ msgstr ""
 "Compruebe la nueva huella con el administrador del servidor antes de "
 "continuar.\n"
 "\n"
-"Nueva huella: {}\n"
+"Huella notificada por ssh: {}\n"
 "De confianza anteriormente: {}\n"
 "Archivo de hosts conocidos: {}\n"
 "\n"
-"Eliminar la clave antigua no confía en la nueva: conéctese una vez a {} por "
-"SSH y acepte la nueva clave; después, actualice de nuevo."
+"No se pudo obtener la nueva clave para mostrarla aquí: {}. Eliminar la clave "
+"antigua no confía en la nueva: conéctese una vez a {} por SSH y acepte la "
+"nueva clave; después, actualice de nuevo."
 
 #: rustconn/src/window/connection_actions.rs:1060
 msgid "Remove Old Key and Retry"
@@ -15638,39 +15639,32 @@ msgid "Could not remove the old host key: {}"
 msgstr "No se pudo eliminar la clave antigua del host: {}"
 
 #: rustconn/src/window/connection_actions.rs:1094
-#, fuzzy
 msgid "the host is reached through a jump host"
-msgstr ""
-"Abrir una máquina virtual accesible por SSH desde el host, usándolo como "
-"servidor de salto"
+msgstr "se accede al host a través de un host de salto"
 
 #: rustconn/src/window/connection_actions.rs:1095
-#, fuzzy
 msgid "the host name cannot be scanned"
-msgstr "El nombre del grupo no puede estar vacío"
+msgstr "el nombre del host no se puede explorar"
 
 #: rustconn/src/window/connection_actions.rs:1096
-#, fuzzy
 msgid "ssh-keyscan is not installed"
-msgstr "«{}» no está instalado"
+msgstr "ssh-keyscan no está instalado"
 
 #: rustconn/src/window/connection_actions.rs:1097
-#, fuzzy
 msgid "ssh-keyscan could not be started"
-msgstr "No se pudo iniciar la exploración."
+msgstr "no se pudo iniciar ssh-keyscan"
 
 #: rustconn/src/window/connection_actions.rs:1098
-#, fuzzy
 msgid "the host did not answer in time"
-msgstr "El servidor no respondió a tiempo."
+msgstr "el host no respondió a tiempo"
 
 #: rustconn/src/window/connection_actions.rs:1099
 msgid "the host sent no host key"
-msgstr ""
+msgstr "el host no envió ninguna clave de host"
 
 #: rustconn/src/window/connection_actions.rs:1101
 msgid "the key this computer received differs from the one ssh received"
-msgstr ""
+msgstr "la clave que recibió este equipo difiere de la que recibió ssh"
 
 #: rustconn/src/window/connection_details.rs:75
 msgid "This session has no saved connection"

@@ -15425,9 +15425,8 @@ msgid "Refreshed '{}': {} connections generated"
 msgstr "'{}' yeniləndi: {} bağlantı yaradıldı"
 
 #: rustconn/src/window/connection_actions.rs:943
-#, fuzzy
 msgid "Host Key Not Changed"
-msgstr "Host açarı dəyişdi"
+msgstr "Host açarı dəyişməyib"
 
 #: rustconn/src/window/connection_actions.rs:945
 msgid ""
@@ -15435,9 +15434,11 @@ msgid ""
 "key did not change and nothing was removed. ssh may reach the host another "
 "way, for example through a jump host in your ssh configuration."
 msgstr ""
+"{} hostunun bu kompüterə göndərdiyi açar ({} {}) artıq {} faylında olan "
+"açardır, buna görə açar dəyişməyib və heç nə silinməyib. ssh hosta başqa "
+"yolla, məsələn, ssh konfiqurasiyanızdakı keçid hostu vasitəsilə çata bilər."
 
 #: rustconn/src/window/connection_actions.rs:983
-#, fuzzy
 msgid ""
 "The host key of {} differs from the one on record. Someone may be "
 "intercepting the connection, or the server was reinstalled. Check the new "
@@ -15454,26 +15455,23 @@ msgstr ""
 "bilər və ya server yenidən quraşdırılıb. Davam etməzdən əvvəl yeni barmaq "
 "izini serverin administratoru ilə yoxlayın.\n"
 "\n"
-"Yeni barmaq izi: {}\n"
+"Yeni açar: {} {}\n"
 "Əvvəllər etibar edilən: {}\n"
 "Məlum hostlar faylı: {}\n"
 "\n"
-"Köhnə açarın silinməsi yenisinə etibar etmək demək deyil: {} ilə SSH "
-"vasitəsilə bir dəfə qoşulun və yeni açarı qəbul edin, sonra yenidən "
-"yeniləyin."
+"Əvəzetmə {} üçün köhnə qeydi bu fayldan silir və yalnız burada göstərilən "
+"açarı əlavə edir. Sonra yeniləmə yenidən işə düşür və başqa heç bir açarı "
+"qəbul etmir."
 
 #: rustconn/src/window/connection_actions.rs:1000
-#, fuzzy
 msgid "Replace Key and Retry"
-msgstr "Köhnə açarı sil və yenidən cəhd et"
+msgstr "Açarı əvəz et və yenidən cəhd et"
 
 #: rustconn/src/window/connection_actions.rs:1018
-#, fuzzy
 msgid "Could not replace the host key: {}"
-msgstr "Köhnə host açarı silinə bilmədi: {}"
+msgstr "Host açarı əvəz edilə bilmədi: {}"
 
 #: rustconn/src/window/connection_actions.rs:1045
-#, fuzzy
 msgid ""
 "The host key of {} differs from the one on record. Someone may be "
 "intercepting the connection, or the server was reinstalled. Check the new "
@@ -15491,13 +15489,13 @@ msgstr ""
 "bilər və ya server yenidən quraşdırılıb. Davam etməzdən əvvəl yeni barmaq "
 "izini serverin administratoru ilə yoxlayın.\n"
 "\n"
-"Yeni barmaq izi: {}\n"
+"ssh-in bildirdiyi barmaq izi: {}\n"
 "Əvvəllər etibar edilən: {}\n"
 "Məlum hostlar faylı: {}\n"
 "\n"
-"Köhnə açarın silinməsi yenisinə etibar etmək demək deyil: {} ilə SSH "
-"vasitəsilə bir dəfə qoşulun və yeni açarı qəbul edin, sonra yenidən "
-"yeniləyin."
+"Yeni açarı burada göstərmək üçün almaq mümkün olmadı: {}. Köhnə açarın "
+"silinməsi yenisinə etibar etmək demək deyil: {} ilə SSH vasitəsilə bir dəfə "
+"qoşulun və yeni açarı qəbul edin, sonra yenidən yeniləyin."
 
 #: rustconn/src/window/connection_actions.rs:1060
 msgid "Remove Old Key and Retry"
@@ -15508,37 +15506,32 @@ msgid "Could not remove the old host key: {}"
 msgstr "Köhnə host açarı silinə bilmədi: {}"
 
 #: rustconn/src/window/connection_actions.rs:1094
-#, fuzzy
 msgid "the host is reached through a jump host"
-msgstr "Hostdan SSH ilə əlçatan olan virtual maşını həmin host vasitəsilə aç"
+msgstr "hosta keçid hostu vasitəsilə qoşulur"
 
 #: rustconn/src/window/connection_actions.rs:1095
-#, fuzzy
 msgid "the host name cannot be scanned"
-msgstr "Qrup adı boş ola bilməz"
+msgstr "host adı skan edilə bilmir"
 
 #: rustconn/src/window/connection_actions.rs:1096
-#, fuzzy
 msgid "ssh-keyscan is not installed"
-msgstr "'{}' quraşdırılmayıb"
+msgstr "ssh-keyscan quraşdırılmayıb"
 
 #: rustconn/src/window/connection_actions.rs:1097
-#, fuzzy
 msgid "ssh-keyscan could not be started"
-msgstr "Skanı başlatmaq mümkün olmadı."
+msgstr "ssh-keyscan işə salına bilmədi"
 
 #: rustconn/src/window/connection_actions.rs:1098
-#, fuzzy
 msgid "the host did not answer in time"
-msgstr "Server vaxtında cavab vermədi."
+msgstr "host vaxtında cavab vermədi"
 
 #: rustconn/src/window/connection_actions.rs:1099
 msgid "the host sent no host key"
-msgstr ""
+msgstr "host heç bir host açarı göndərmədi"
 
 #: rustconn/src/window/connection_actions.rs:1101
 msgid "the key this computer received differs from the one ssh received"
-msgstr ""
+msgstr "bu kompüterin aldığı açar ssh-in aldığı açardan fərqlənir"
 
 #: rustconn/src/window/connection_details.rs:75
 msgid "This session has no saved connection"

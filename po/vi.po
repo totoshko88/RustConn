@@ -15371,9 +15371,8 @@ msgid "Refreshed '{}': {} connections generated"
 msgstr "Đã làm mới “{}”: đã tạo {} kết nối"
 
 #: rustconn/src/window/connection_actions.rs:943
-#, fuzzy
 msgid "Host Key Not Changed"
-msgstr "Khóa máy chủ đã thay đổi"
+msgstr "Khóa máy chủ không thay đổi"
 
 #: rustconn/src/window/connection_actions.rs:945
 msgid ""
@@ -15381,9 +15380,11 @@ msgid ""
 "key did not change and nothing was removed. ssh may reach the host another "
 "way, for example through a jump host in your ssh configuration."
 msgstr ""
+"Khóa mà {} gửi tới máy tính này ({} {}) chính là khóa đã có trong {}, nên "
+"khóa không thay đổi và không có gì bị xóa. ssh có thể đến máy chủ theo đường "
+"khác, ví dụ qua một máy chủ trung gian trong cấu hình ssh của bạn."
 
 #: rustconn/src/window/connection_actions.rs:983
-#, fuzzy
 msgid ""
 "The host key of {} differs from the one on record. Someone may be "
 "intercepting the connection, or the server was reinstalled. Check the new "
@@ -15400,25 +15401,22 @@ msgstr ""
 "hoặc máy chủ đã được cài đặt lại. Hãy kiểm tra dấu vân tay mới với quản trị "
 "viên máy chủ trước khi tiếp tục.\n"
 "\n"
-"Dấu vân tay mới: {}\n"
+"Khóa mới: {} {}\n"
 "Đã tin cậy trước đây: {}\n"
 "Tệp máy chủ đã biết: {}\n"
 "\n"
-"Xóa khóa cũ không có nghĩa là tin cậy khóa mới: hãy kết nối tới {} một lần "
-"qua SSH và chấp nhận khóa mới, sau đó làm mới lại."
+"Thay thế sẽ xóa mục cũ của {} khỏi tệp này và chỉ thêm khóa hiển thị ở đây. "
+"Sau đó việc làm mới chạy lại và không chấp nhận khóa nào khác."
 
 #: rustconn/src/window/connection_actions.rs:1000
-#, fuzzy
 msgid "Replace Key and Retry"
-msgstr "Xóa khóa cũ và thử lại"
+msgstr "Thay khóa và thử lại"
 
 #: rustconn/src/window/connection_actions.rs:1018
-#, fuzzy
 msgid "Could not replace the host key: {}"
-msgstr "Không thể xóa khóa máy chủ cũ: {}"
+msgstr "Không thể thay khóa máy chủ: {}"
 
 #: rustconn/src/window/connection_actions.rs:1045
-#, fuzzy
 msgid ""
 "The host key of {} differs from the one on record. Someone may be "
 "intercepting the connection, or the server was reinstalled. Check the new "
@@ -15436,12 +15434,13 @@ msgstr ""
 "hoặc máy chủ đã được cài đặt lại. Hãy kiểm tra dấu vân tay mới với quản trị "
 "viên máy chủ trước khi tiếp tục.\n"
 "\n"
-"Dấu vân tay mới: {}\n"
+"Dấu vân tay ssh báo cáo: {}\n"
 "Đã tin cậy trước đây: {}\n"
 "Tệp máy chủ đã biết: {}\n"
 "\n"
-"Xóa khóa cũ không có nghĩa là tin cậy khóa mới: hãy kết nối tới {} một lần "
-"qua SSH và chấp nhận khóa mới, sau đó làm mới lại."
+"Không thể lấy khóa mới để hiển thị ở đây: {}. Xóa khóa cũ không có nghĩa là "
+"tin cậy khóa mới: hãy kết nối tới {} một lần qua SSH và chấp nhận khóa mới, "
+"sau đó làm mới lại."
 
 #: rustconn/src/window/connection_actions.rs:1060
 msgid "Remove Old Key and Retry"
@@ -15452,39 +15451,32 @@ msgid "Could not remove the old host key: {}"
 msgstr "Không thể xóa khóa máy chủ cũ: {}"
 
 #: rustconn/src/window/connection_actions.rs:1094
-#, fuzzy
 msgid "the host is reached through a jump host"
-msgstr ""
-"Mở máy ảo mà máy chủ truy cập được qua SSH, dùng máy chủ làm trạm trung "
-"chuyển"
+msgstr "máy chủ được kết nối qua máy chủ trung gian"
 
 #: rustconn/src/window/connection_actions.rs:1095
-#, fuzzy
 msgid "the host name cannot be scanned"
-msgstr "Tên nhóm không được để trống"
+msgstr "không thể quét tên máy chủ"
 
 #: rustconn/src/window/connection_actions.rs:1096
-#, fuzzy
 msgid "ssh-keyscan is not installed"
-msgstr "“{}” chưa được cài đặt"
+msgstr "ssh-keyscan chưa được cài đặt"
 
 #: rustconn/src/window/connection_actions.rs:1097
-#, fuzzy
 msgid "ssh-keyscan could not be started"
-msgstr "Không thể bắt đầu quét."
+msgstr "không thể khởi động ssh-keyscan"
 
 #: rustconn/src/window/connection_actions.rs:1098
-#, fuzzy
 msgid "the host did not answer in time"
-msgstr "Máy chủ không phản hồi kịp thời."
+msgstr "máy chủ không trả lời kịp thời"
 
 #: rustconn/src/window/connection_actions.rs:1099
 msgid "the host sent no host key"
-msgstr ""
+msgstr "máy chủ không gửi khóa máy chủ nào"
 
 #: rustconn/src/window/connection_actions.rs:1101
 msgid "the key this computer received differs from the one ssh received"
-msgstr ""
+msgstr "khóa máy tính này nhận được khác với khóa ssh nhận được"
 
 #: rustconn/src/window/connection_details.rs:75
 msgid "This session has no saved connection"
