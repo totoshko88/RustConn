@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 17:05+0100\n"
+"POT-Creation-Date: 2026-12-21 19:16+0100\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Dutch\n"
@@ -4068,7 +4068,8 @@ msgstr ""
 "huidige beeldscherm"
 
 #: rustconn/src/dialogs/connection/rdp.rs:1170
-#: rustconn/src/window/connection_actions.rs:922
+#: rustconn/src/window/connection_actions.rs:981
+#: rustconn/src/window/connection_actions.rs:1038
 msgid "unknown"
 msgstr "onbekend"
 
@@ -7219,7 +7220,8 @@ msgstr ""
 "sleutel bij de beheerder van de server voordat je verbindt."
 
 #: rustconn/src/dialogs/key_setup.rs:251
-#: rustconn/src/window/connection_actions.rs:941
+#: rustconn/src/window/connection_actions.rs:998
+#: rustconn/src/window/connection_actions.rs:1058
 msgid "Host Key Changed"
 msgstr "Hostsleutel gewijzigd"
 
@@ -15552,27 +15554,125 @@ msgstr "Dynamische map '{}' mislukt: {}"
 msgid "Refreshed '{}': {} connections generated"
 msgstr "'{}' vernieuwd: {} verbindingen gegenereerd"
 
-#: rustconn/src/window/connection_actions.rs:929
+#: rustconn/src/window/connection_actions.rs:943
+#, fuzzy
+msgid "Host Key Not Changed"
+msgstr "Hostsleutel gewijzigd"
+
+#: rustconn/src/window/connection_actions.rs:945
+msgid ""
+"The key {} sends to this computer ({} {}) is the one already in {}, so the "
+"key did not change and nothing was removed. ssh may reach the host another "
+"way, for example through a jump host in your ssh configuration."
+msgstr ""
+
+#: rustconn/src/window/connection_actions.rs:983
+#, fuzzy
 msgid ""
 "The host key of {} differs from the one on record. Someone may be "
 "intercepting the connection, or the server was reinstalled. Check the new "
 "fingerprint with the server's administrator before you continue.\n"
 "\n"
-"New fingerprint: {}\n"
+"New key: {} {}\n"
 "Previously trusted: {}\n"
 "Known hosts file: {}\n"
 "\n"
-"Removing the old key does not trust the new one: connect to {} once over SSH "
-"and accept the new key, then refresh again."
-msgstr "De hostsleutel van {} verschilt van de opgeslagen sleutel. Mogelijk onderschept iemand de verbinding, of de server is opnieuw geïnstalleerd. Controleer de nieuwe vingerafdruk bij de beheerder van de server voordat u doorgaat.\n\nNieuwe vingerafdruk: {}\nEerder vertrouwd: {}\nKnown-hostsbestand: {}\n\nHet verwijderen van de oude sleutel vertrouwt de nieuwe niet: maak één keer via SSH verbinding met {}, accepteer de nieuwe sleutel en vernieuw daarna opnieuw."
+"Replacing removes the old entry for {} from this file and adds only the key "
+"shown here. The refresh then runs again and accepts no other key."
+msgstr ""
+"De hostsleutel van {} verschilt van de opgeslagen sleutel. Mogelijk "
+"onderschept iemand de verbinding, of de server is opnieuw geïnstalleerd. "
+"Controleer de nieuwe vingerafdruk bij de beheerder van de server voordat u "
+"doorgaat.\n"
+"\n"
+"Nieuwe vingerafdruk: {}\n"
+"Eerder vertrouwd: {}\n"
+"Known-hostsbestand: {}\n"
+"\n"
+"Het verwijderen van de oude sleutel vertrouwt de nieuwe niet: maak één keer "
+"via SSH verbinding met {}, accepteer de nieuwe sleutel en vernieuw daarna "
+"opnieuw."
 
-#: rustconn/src/window/connection_actions.rs:943
+#: rustconn/src/window/connection_actions.rs:1000
+#, fuzzy
+msgid "Replace Key and Retry"
+msgstr "Oude sleutel verwijderen en opnieuw proberen"
+
+#: rustconn/src/window/connection_actions.rs:1018
+#, fuzzy
+msgid "Could not replace the host key: {}"
+msgstr "Kan de oude hostsleutel niet verwijderen: {}"
+
+#: rustconn/src/window/connection_actions.rs:1045
+#, fuzzy
+msgid ""
+"The host key of {} differs from the one on record. Someone may be "
+"intercepting the connection, or the server was reinstalled. Check the new "
+"fingerprint with the server's administrator before you continue.\n"
+"\n"
+"Fingerprint ssh reported: {}\n"
+"Previously trusted: {}\n"
+"Known hosts file: {}\n"
+"\n"
+"The new key could not be fetched to show it here: {}. Removing the old key "
+"does not trust the new one: connect to {} once over SSH and accept the new "
+"key, then refresh again."
+msgstr ""
+"De hostsleutel van {} verschilt van de opgeslagen sleutel. Mogelijk "
+"onderschept iemand de verbinding, of de server is opnieuw geïnstalleerd. "
+"Controleer de nieuwe vingerafdruk bij de beheerder van de server voordat u "
+"doorgaat.\n"
+"\n"
+"Nieuwe vingerafdruk: {}\n"
+"Eerder vertrouwd: {}\n"
+"Known-hostsbestand: {}\n"
+"\n"
+"Het verwijderen van de oude sleutel vertrouwt de nieuwe niet: maak één keer "
+"via SSH verbinding met {}, accepteer de nieuwe sleutel en vernieuw daarna "
+"opnieuw."
+
+#: rustconn/src/window/connection_actions.rs:1060
 msgid "Remove Old Key and Retry"
 msgstr "Oude sleutel verwijderen en opnieuw proberen"
 
-#: rustconn/src/window/connection_actions.rs:967
+#: rustconn/src/window/connection_actions.rs:1078
 msgid "Could not remove the old host key: {}"
 msgstr "Kan de oude hostsleutel niet verwijderen: {}"
+
+#: rustconn/src/window/connection_actions.rs:1094
+#, fuzzy
+msgid "the host is reached through a jump host"
+msgstr ""
+"Een virtuele machine openen die via SSH bereikbaar is vanaf de host, met de "
+"host als tussenstation"
+
+#: rustconn/src/window/connection_actions.rs:1095
+#, fuzzy
+msgid "the host name cannot be scanned"
+msgstr "Groepsnaam mag niet leeg zijn"
+
+#: rustconn/src/window/connection_actions.rs:1096
+#, fuzzy
+msgid "ssh-keyscan is not installed"
+msgstr "“{}” is niet geïnstalleerd"
+
+#: rustconn/src/window/connection_actions.rs:1097
+#, fuzzy
+msgid "ssh-keyscan could not be started"
+msgstr "De scan kon niet worden gestart."
+
+#: rustconn/src/window/connection_actions.rs:1098
+#, fuzzy
+msgid "the host did not answer in time"
+msgstr "De server reageerde niet op tijd."
+
+#: rustconn/src/window/connection_actions.rs:1099
+msgid "the host sent no host key"
+msgstr ""
+
+#: rustconn/src/window/connection_actions.rs:1101
+msgid "the key this computer received differs from the one ssh received"
+msgstr ""
 
 #: rustconn/src/window/connection_details.rs:75
 msgid "This session has no saved connection"

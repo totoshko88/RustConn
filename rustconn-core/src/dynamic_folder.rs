@@ -57,7 +57,7 @@ pub enum DynamicFolderError {
     #[error("{message}")]
     ProxmoxHostKeyChanged {
         /// The host and `known_hosts` file `ssh` reported.
-        change: crate::ssh_host_key::ChangedHostKey,
+        change: Box<crate::ssh_host_key::ChangedHostKey>,
         /// The same text [`DynamicFolderError::Proxmox`] would carry.
         message: String,
     },

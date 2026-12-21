@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 17:05+0100\n"
+"POT-Creation-Date: 2026-12-21 19:16+0100\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Slovak\n"
@@ -4047,7 +4047,8 @@ msgstr ""
 "Čísla pre externý klient oddelené čiarkou; prázdne použije aktuálny monitor"
 
 #: rustconn/src/dialogs/connection/rdp.rs:1170
-#: rustconn/src/window/connection_actions.rs:922
+#: rustconn/src/window/connection_actions.rs:981
+#: rustconn/src/window/connection_actions.rs:1038
 msgid "unknown"
 msgstr "neznámy"
 
@@ -7173,7 +7174,8 @@ msgstr ""
 "pripojenie. Nič sa neodoslalo. Pred pripojením kľúč overte u správcu servera."
 
 #: rustconn/src/dialogs/key_setup.rs:251
-#: rustconn/src/window/connection_actions.rs:941
+#: rustconn/src/window/connection_actions.rs:998
+#: rustconn/src/window/connection_actions.rs:1058
 msgid "Host Key Changed"
 msgstr "Kľúč hostiteľa sa zmenil"
 
@@ -15454,27 +15456,121 @@ msgstr "Dynamický priečinok '{}' zlyhal: {}"
 msgid "Refreshed '{}': {} connections generated"
 msgstr "'{}' obnovené: {} pripojení vygenerovaných"
 
-#: rustconn/src/window/connection_actions.rs:929
+#: rustconn/src/window/connection_actions.rs:943
+#, fuzzy
+msgid "Host Key Not Changed"
+msgstr "Kľúč hostiteľa sa zmenil"
+
+#: rustconn/src/window/connection_actions.rs:945
+msgid ""
+"The key {} sends to this computer ({} {}) is the one already in {}, so the "
+"key did not change and nothing was removed. ssh may reach the host another "
+"way, for example through a jump host in your ssh configuration."
+msgstr ""
+
+#: rustconn/src/window/connection_actions.rs:983
+#, fuzzy
 msgid ""
 "The host key of {} differs from the one on record. Someone may be "
 "intercepting the connection, or the server was reinstalled. Check the new "
 "fingerprint with the server's administrator before you continue.\n"
 "\n"
-"New fingerprint: {}\n"
+"New key: {} {}\n"
 "Previously trusted: {}\n"
 "Known hosts file: {}\n"
 "\n"
-"Removing the old key does not trust the new one: connect to {} once over SSH "
-"and accept the new key, then refresh again."
-msgstr "Kľúč hostiteľa {} sa líši od uloženého. Niekto môže zachytávať spojenie alebo bol server preinštalovaný. Pred pokračovaním overte nový odtlačok u správcu servera.\n\nNový odtlačok: {}\nPredtým dôveryhodný: {}\nSúbor známych hostiteľov: {}\n\nOdstránenie starého kľúča neznamená dôveru v nový: raz sa k {} pripojte cez SSH a prijmite nový kľúč, potom znova obnovte."
+"Replacing removes the old entry for {} from this file and adds only the key "
+"shown here. The refresh then runs again and accepts no other key."
+msgstr ""
+"Kľúč hostiteľa {} sa líši od uloženého. Niekto môže zachytávať spojenie "
+"alebo bol server preinštalovaný. Pred pokračovaním overte nový odtlačok u "
+"správcu servera.\n"
+"\n"
+"Nový odtlačok: {}\n"
+"Predtým dôveryhodný: {}\n"
+"Súbor známych hostiteľov: {}\n"
+"\n"
+"Odstránenie starého kľúča neznamená dôveru v nový: raz sa k {} pripojte cez "
+"SSH a prijmite nový kľúč, potom znova obnovte."
 
-#: rustconn/src/window/connection_actions.rs:943
+#: rustconn/src/window/connection_actions.rs:1000
+#, fuzzy
+msgid "Replace Key and Retry"
+msgstr "Odstrániť starý kľúč a skúsiť znova"
+
+#: rustconn/src/window/connection_actions.rs:1018
+#, fuzzy
+msgid "Could not replace the host key: {}"
+msgstr "Starý kľúč hostiteľa sa nepodarilo odstrániť: {}"
+
+#: rustconn/src/window/connection_actions.rs:1045
+#, fuzzy
+msgid ""
+"The host key of {} differs from the one on record. Someone may be "
+"intercepting the connection, or the server was reinstalled. Check the new "
+"fingerprint with the server's administrator before you continue.\n"
+"\n"
+"Fingerprint ssh reported: {}\n"
+"Previously trusted: {}\n"
+"Known hosts file: {}\n"
+"\n"
+"The new key could not be fetched to show it here: {}. Removing the old key "
+"does not trust the new one: connect to {} once over SSH and accept the new "
+"key, then refresh again."
+msgstr ""
+"Kľúč hostiteľa {} sa líši od uloženého. Niekto môže zachytávať spojenie "
+"alebo bol server preinštalovaný. Pred pokračovaním overte nový odtlačok u "
+"správcu servera.\n"
+"\n"
+"Nový odtlačok: {}\n"
+"Predtým dôveryhodný: {}\n"
+"Súbor známych hostiteľov: {}\n"
+"\n"
+"Odstránenie starého kľúča neznamená dôveru v nový: raz sa k {} pripojte cez "
+"SSH a prijmite nový kľúč, potom znova obnovte."
+
+#: rustconn/src/window/connection_actions.rs:1060
 msgid "Remove Old Key and Retry"
 msgstr "Odstrániť starý kľúč a skúsiť znova"
 
-#: rustconn/src/window/connection_actions.rs:967
+#: rustconn/src/window/connection_actions.rs:1078
 msgid "Could not remove the old host key: {}"
 msgstr "Starý kľúč hostiteľa sa nepodarilo odstrániť: {}"
+
+#: rustconn/src/window/connection_actions.rs:1094
+#, fuzzy
+msgid "the host is reached through a jump host"
+msgstr ""
+"Otvoriť virtuálny stroj dostupný z hostiteľa cez SSH s využitím hostiteľa "
+"ako sprostredkujúceho servera"
+
+#: rustconn/src/window/connection_actions.rs:1095
+#, fuzzy
+msgid "the host name cannot be scanned"
+msgstr "Názov skupiny nemôže byť prázdny"
+
+#: rustconn/src/window/connection_actions.rs:1096
+#, fuzzy
+msgid "ssh-keyscan is not installed"
+msgstr "„{}“ nie je nainštalované"
+
+#: rustconn/src/window/connection_actions.rs:1097
+#, fuzzy
+msgid "ssh-keyscan could not be started"
+msgstr "Prehľadávanie sa nepodarilo spustiť."
+
+#: rustconn/src/window/connection_actions.rs:1098
+#, fuzzy
+msgid "the host did not answer in time"
+msgstr "Server neodpovedal včas."
+
+#: rustconn/src/window/connection_actions.rs:1099
+msgid "the host sent no host key"
+msgstr ""
+
+#: rustconn/src/window/connection_actions.rs:1101
+msgid "the key this computer received differs from the one ssh received"
+msgstr ""
 
 #: rustconn/src/window/connection_details.rs:75
 msgid "This session has no saved connection"

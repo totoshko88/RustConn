@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 17:05+0100\n"
+"POT-Creation-Date: 2026-12-21 19:16+0100\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Polish\n"
@@ -4046,7 +4046,8 @@ msgstr ""
 "bieżącego monitora"
 
 #: rustconn/src/dialogs/connection/rdp.rs:1170
-#: rustconn/src/window/connection_actions.rs:922
+#: rustconn/src/window/connection_actions.rs:981
+#: rustconn/src/window/connection_actions.rs:1038
 msgid "unknown"
 msgstr "nieznany"
 
@@ -7177,7 +7178,8 @@ msgstr ""
 "administratora serwera."
 
 #: rustconn/src/dialogs/key_setup.rs:251
-#: rustconn/src/window/connection_actions.rs:941
+#: rustconn/src/window/connection_actions.rs:998
+#: rustconn/src/window/connection_actions.rs:1058
 msgid "Host Key Changed"
 msgstr "Klucz hosta został zmieniony"
 
@@ -15475,27 +15477,121 @@ msgstr "Folder dynamiczny '{}' nie powiódł się: {}"
 msgid "Refreshed '{}': {} connections generated"
 msgstr "'{}' odświeżono: {} połączeń wygenerowano"
 
-#: rustconn/src/window/connection_actions.rs:929
+#: rustconn/src/window/connection_actions.rs:943
+#, fuzzy
+msgid "Host Key Not Changed"
+msgstr "Klucz hosta został zmieniony"
+
+#: rustconn/src/window/connection_actions.rs:945
+msgid ""
+"The key {} sends to this computer ({} {}) is the one already in {}, so the "
+"key did not change and nothing was removed. ssh may reach the host another "
+"way, for example through a jump host in your ssh configuration."
+msgstr ""
+
+#: rustconn/src/window/connection_actions.rs:983
+#, fuzzy
 msgid ""
 "The host key of {} differs from the one on record. Someone may be "
 "intercepting the connection, or the server was reinstalled. Check the new "
 "fingerprint with the server's administrator before you continue.\n"
 "\n"
-"New fingerprint: {}\n"
+"New key: {} {}\n"
 "Previously trusted: {}\n"
 "Known hosts file: {}\n"
 "\n"
-"Removing the old key does not trust the new one: connect to {} once over SSH "
-"and accept the new key, then refresh again."
-msgstr "Klucz hosta {} różni się od zapisanego. Ktoś może przechwytywać połączenie lub serwer został ponownie zainstalowany. Przed kontynuowaniem sprawdź nowy odcisk palca z administratorem serwera.\n\nNowy odcisk palca: {}\nPoprzednio zaufany: {}\nPlik znanych hostów: {}\n\nUsunięcie starego klucza nie oznacza zaufania nowemu: połącz się raz z {} przez SSH i zaakceptuj nowy klucz, a następnie odśwież ponownie."
+"Replacing removes the old entry for {} from this file and adds only the key "
+"shown here. The refresh then runs again and accepts no other key."
+msgstr ""
+"Klucz hosta {} różni się od zapisanego. Ktoś może przechwytywać połączenie "
+"lub serwer został ponownie zainstalowany. Przed kontynuowaniem sprawdź nowy "
+"odcisk palca z administratorem serwera.\n"
+"\n"
+"Nowy odcisk palca: {}\n"
+"Poprzednio zaufany: {}\n"
+"Plik znanych hostów: {}\n"
+"\n"
+"Usunięcie starego klucza nie oznacza zaufania nowemu: połącz się raz z {} "
+"przez SSH i zaakceptuj nowy klucz, a następnie odśwież ponownie."
 
-#: rustconn/src/window/connection_actions.rs:943
+#: rustconn/src/window/connection_actions.rs:1000
+#, fuzzy
+msgid "Replace Key and Retry"
+msgstr "Usuń stary klucz i ponów"
+
+#: rustconn/src/window/connection_actions.rs:1018
+#, fuzzy
+msgid "Could not replace the host key: {}"
+msgstr "Nie można usunąć starego klucza hosta: {}"
+
+#: rustconn/src/window/connection_actions.rs:1045
+#, fuzzy
+msgid ""
+"The host key of {} differs from the one on record. Someone may be "
+"intercepting the connection, or the server was reinstalled. Check the new "
+"fingerprint with the server's administrator before you continue.\n"
+"\n"
+"Fingerprint ssh reported: {}\n"
+"Previously trusted: {}\n"
+"Known hosts file: {}\n"
+"\n"
+"The new key could not be fetched to show it here: {}. Removing the old key "
+"does not trust the new one: connect to {} once over SSH and accept the new "
+"key, then refresh again."
+msgstr ""
+"Klucz hosta {} różni się od zapisanego. Ktoś może przechwytywać połączenie "
+"lub serwer został ponownie zainstalowany. Przed kontynuowaniem sprawdź nowy "
+"odcisk palca z administratorem serwera.\n"
+"\n"
+"Nowy odcisk palca: {}\n"
+"Poprzednio zaufany: {}\n"
+"Plik znanych hostów: {}\n"
+"\n"
+"Usunięcie starego klucza nie oznacza zaufania nowemu: połącz się raz z {} "
+"przez SSH i zaakceptuj nowy klucz, a następnie odśwież ponownie."
+
+#: rustconn/src/window/connection_actions.rs:1060
 msgid "Remove Old Key and Retry"
 msgstr "Usuń stary klucz i ponów"
 
-#: rustconn/src/window/connection_actions.rs:967
+#: rustconn/src/window/connection_actions.rs:1078
 msgid "Could not remove the old host key: {}"
 msgstr "Nie można usunąć starego klucza hosta: {}"
+
+#: rustconn/src/window/connection_actions.rs:1094
+#, fuzzy
+msgid "the host is reached through a jump host"
+msgstr ""
+"Połącz się z maszyną wirtualną dostępną z hosta przez SSH, używając go jako "
+"hosta pośredniczącego"
+
+#: rustconn/src/window/connection_actions.rs:1095
+#, fuzzy
+msgid "the host name cannot be scanned"
+msgstr "Nazwa grupy nie może być pusta"
+
+#: rustconn/src/window/connection_actions.rs:1096
+#, fuzzy
+msgid "ssh-keyscan is not installed"
+msgstr "„{}” nie jest zainstalowane"
+
+#: rustconn/src/window/connection_actions.rs:1097
+#, fuzzy
+msgid "ssh-keyscan could not be started"
+msgstr "Nie udało się rozpocząć skanowania."
+
+#: rustconn/src/window/connection_actions.rs:1098
+#, fuzzy
+msgid "the host did not answer in time"
+msgstr "Serwer nie odpowiedział na czas."
+
+#: rustconn/src/window/connection_actions.rs:1099
+msgid "the host sent no host key"
+msgstr ""
+
+#: rustconn/src/window/connection_actions.rs:1101
+msgid "the key this computer received differs from the one ssh received"
+msgstr ""
 
 #: rustconn/src/window/connection_details.rs:75
 msgid "This session has no saved connection"

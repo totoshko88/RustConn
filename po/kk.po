@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 17:05+0100\n"
+"POT-Creation-Date: 2026-12-21 19:16+0100\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Kazakh\n"
@@ -4043,7 +4043,8 @@ msgstr ""
 "монитор қолданылады"
 
 #: rustconn/src/dialogs/connection/rdp.rs:1170
-#: rustconn/src/window/connection_actions.rs:922
+#: rustconn/src/window/connection_actions.rs:981
+#: rustconn/src/window/connection_actions.rs:1038
 msgid "unknown"
 msgstr "белгісіз"
 
@@ -7170,7 +7171,8 @@ msgstr ""
 "әкімшісімен тексеріңіз."
 
 #: rustconn/src/dialogs/key_setup.rs:251
-#: rustconn/src/window/connection_actions.rs:941
+#: rustconn/src/window/connection_actions.rs:998
+#: rustconn/src/window/connection_actions.rs:1058
 msgid "Host Key Changed"
 msgstr "Хост кілті өзгерді"
 
@@ -15429,27 +15431,119 @@ msgstr "Динамикалық бума '{}' сәтсіз: {}"
 msgid "Refreshed '{}': {} connections generated"
 msgstr "'{}' жаңартылды: {} қосылым жасалды"
 
-#: rustconn/src/window/connection_actions.rs:929
+#: rustconn/src/window/connection_actions.rs:943
+#, fuzzy
+msgid "Host Key Not Changed"
+msgstr "Хост кілті өзгерді"
+
+#: rustconn/src/window/connection_actions.rs:945
+msgid ""
+"The key {} sends to this computer ({} {}) is the one already in {}, so the "
+"key did not change and nothing was removed. ssh may reach the host another "
+"way, for example through a jump host in your ssh configuration."
+msgstr ""
+
+#: rustconn/src/window/connection_actions.rs:983
+#, fuzzy
 msgid ""
 "The host key of {} differs from the one on record. Someone may be "
 "intercepting the connection, or the server was reinstalled. Check the new "
 "fingerprint with the server's administrator before you continue.\n"
 "\n"
-"New fingerprint: {}\n"
+"New key: {} {}\n"
 "Previously trusted: {}\n"
 "Known hosts file: {}\n"
 "\n"
-"Removing the old key does not trust the new one: connect to {} once over SSH "
-"and accept the new key, then refresh again."
-msgstr "{} хост кілті сақталғанынан өзгеше. Біреу қосылымды ұстап алуы мүмкін немесе сервер қайта орнатылған. Жалғастырмас бұрын жаңа саусақ ізін сервер әкімшісімен тексеріңіз.\n\nЖаңа саусақ ізі: {}\nБұрын сенімді болған: {}\nБелгілі хосттар файлы: {}\n\nЕскі кілтті жою жаңасына сенім білдірмейді: {} хостына SSH арқылы бір рет қосылып, жаңа кілтті қабылдаңыз, содан кейін қайта жаңартыңыз."
+"Replacing removes the old entry for {} from this file and adds only the key "
+"shown here. The refresh then runs again and accepts no other key."
+msgstr ""
+"{} хост кілті сақталғанынан өзгеше. Біреу қосылымды ұстап алуы мүмкін немесе "
+"сервер қайта орнатылған. Жалғастырмас бұрын жаңа саусақ ізін сервер "
+"әкімшісімен тексеріңіз.\n"
+"\n"
+"Жаңа саусақ ізі: {}\n"
+"Бұрын сенімді болған: {}\n"
+"Белгілі хосттар файлы: {}\n"
+"\n"
+"Ескі кілтті жою жаңасына сенім білдірмейді: {} хостына SSH арқылы бір рет "
+"қосылып, жаңа кілтті қабылдаңыз, содан кейін қайта жаңартыңыз."
 
-#: rustconn/src/window/connection_actions.rs:943
+#: rustconn/src/window/connection_actions.rs:1000
+#, fuzzy
+msgid "Replace Key and Retry"
+msgstr "Ескі кілтті жойып, қайталау"
+
+#: rustconn/src/window/connection_actions.rs:1018
+#, fuzzy
+msgid "Could not replace the host key: {}"
+msgstr "Ескі хост кілтін жою мүмкін болмады: {}"
+
+#: rustconn/src/window/connection_actions.rs:1045
+#, fuzzy
+msgid ""
+"The host key of {} differs from the one on record. Someone may be "
+"intercepting the connection, or the server was reinstalled. Check the new "
+"fingerprint with the server's administrator before you continue.\n"
+"\n"
+"Fingerprint ssh reported: {}\n"
+"Previously trusted: {}\n"
+"Known hosts file: {}\n"
+"\n"
+"The new key could not be fetched to show it here: {}. Removing the old key "
+"does not trust the new one: connect to {} once over SSH and accept the new "
+"key, then refresh again."
+msgstr ""
+"{} хост кілті сақталғанынан өзгеше. Біреу қосылымды ұстап алуы мүмкін немесе "
+"сервер қайта орнатылған. Жалғастырмас бұрын жаңа саусақ ізін сервер "
+"әкімшісімен тексеріңіз.\n"
+"\n"
+"Жаңа саусақ ізі: {}\n"
+"Бұрын сенімді болған: {}\n"
+"Белгілі хосттар файлы: {}\n"
+"\n"
+"Ескі кілтті жою жаңасына сенім білдірмейді: {} хостына SSH арқылы бір рет "
+"қосылып, жаңа кілтті қабылдаңыз, содан кейін қайта жаңартыңыз."
+
+#: rustconn/src/window/connection_actions.rs:1060
 msgid "Remove Old Key and Retry"
 msgstr "Ескі кілтті жойып, қайталау"
 
-#: rustconn/src/window/connection_actions.rs:967
+#: rustconn/src/window/connection_actions.rs:1078
 msgid "Could not remove the old host key: {}"
 msgstr "Ескі хост кілтін жою мүмкін болмады: {}"
+
+#: rustconn/src/window/connection_actions.rs:1094
+#, fuzzy
+msgid "the host is reached through a jump host"
+msgstr "Хосттан SSH арқылы қолжетімді виртуалды машинаны сол хост арқылы ашу"
+
+#: rustconn/src/window/connection_actions.rs:1095
+#, fuzzy
+msgid "the host name cannot be scanned"
+msgstr "Топ атауы бос болмауы керек"
+
+#: rustconn/src/window/connection_actions.rs:1096
+#, fuzzy
+msgid "ssh-keyscan is not installed"
+msgstr "«{}» орнатылмаған"
+
+#: rustconn/src/window/connection_actions.rs:1097
+#, fuzzy
+msgid "ssh-keyscan could not be started"
+msgstr "Сканерлеуді бастау мүмкін болмады."
+
+#: rustconn/src/window/connection_actions.rs:1098
+#, fuzzy
+msgid "the host did not answer in time"
+msgstr "Сервер уақытында жауап бермеді."
+
+#: rustconn/src/window/connection_actions.rs:1099
+msgid "the host sent no host key"
+msgstr ""
+
+#: rustconn/src/window/connection_actions.rs:1101
+msgid "the key this computer received differs from the one ssh received"
+msgstr ""
 
 #: rustconn/src/window/connection_details.rs:75
 msgid "This session has no saved connection"

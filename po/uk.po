@@ -11,7 +11,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 17:05+0100\n"
+"POT-Creation-Date: 2026-12-21 19:16+0100\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: Mykola Zubkov <zubkov139@ukr.net>\n"
 "Language-Team: Ukrainian\n"
@@ -4047,7 +4047,8 @@ msgid ""
 msgstr "Номери для зовнішнього клієнта через кому; порожньо — поточний монітор"
 
 #: rustconn/src/dialogs/connection/rdp.rs:1170
-#: rustconn/src/window/connection_actions.rs:922
+#: rustconn/src/window/connection_actions.rs:981
+#: rustconn/src/window/connection_actions.rs:1038
 msgid "unknown"
 msgstr "невідомо"
 
@@ -7172,7 +7173,8 @@ msgstr ""
 "адміністратора сервера."
 
 #: rustconn/src/dialogs/key_setup.rs:251
-#: rustconn/src/window/connection_actions.rs:941
+#: rustconn/src/window/connection_actions.rs:998
+#: rustconn/src/window/connection_actions.rs:1058
 msgid "Host Key Changed"
 msgstr "Ключ госта змінився"
 
@@ -15437,18 +15439,31 @@ msgstr "Динамічна тека '{}' не вдалася: {}"
 msgid "Refreshed '{}': {} connections generated"
 msgstr "Оновлено '{}': {} з'єднків згенеровано"
 
-#: rustconn/src/window/connection_actions.rs:929
+#: rustconn/src/window/connection_actions.rs:943
+#, fuzzy
+msgid "Host Key Not Changed"
+msgstr "Ключ госта змінився"
+
+#: rustconn/src/window/connection_actions.rs:945
+msgid ""
+"The key {} sends to this computer ({} {}) is the one already in {}, so the "
+"key did not change and nothing was removed. ssh may reach the host another "
+"way, for example through a jump host in your ssh configuration."
+msgstr ""
+
+#: rustconn/src/window/connection_actions.rs:983
+#, fuzzy
 msgid ""
 "The host key of {} differs from the one on record. Someone may be "
 "intercepting the connection, or the server was reinstalled. Check the new "
 "fingerprint with the server's administrator before you continue.\n"
 "\n"
-"New fingerprint: {}\n"
+"New key: {} {}\n"
 "Previously trusted: {}\n"
 "Known hosts file: {}\n"
 "\n"
-"Removing the old key does not trust the new one: connect to {} once over SSH "
-"and accept the new key, then refresh again."
+"Replacing removes the old entry for {} from this file and adds only the key "
+"shown here. The refresh then runs again and accepts no other key."
 msgstr ""
 "Ключ госта {} відрізняється від збереженого. Можливо, хтось перехоплює "
 "з'єднування, або сервер перевстановили. Перш ніж продовжити, звір новий "
@@ -15461,13 +15476,84 @@ msgstr ""
 "Вилучення старого ключа не робить новий довіреним: з'єднайся з {} один раз "
 "через SSH і прийми новий ключ, потім онови знову."
 
-#: rustconn/src/window/connection_actions.rs:943
+#: rustconn/src/window/connection_actions.rs:1000
+#, fuzzy
+msgid "Replace Key and Retry"
+msgstr "Вилучи старий ключ і повтори"
+
+#: rustconn/src/window/connection_actions.rs:1018
+#, fuzzy
+msgid "Could not replace the host key: {}"
+msgstr "Не вдалося вилучити старий ключ госта: {}"
+
+#: rustconn/src/window/connection_actions.rs:1045
+#, fuzzy
+msgid ""
+"The host key of {} differs from the one on record. Someone may be "
+"intercepting the connection, or the server was reinstalled. Check the new "
+"fingerprint with the server's administrator before you continue.\n"
+"\n"
+"Fingerprint ssh reported: {}\n"
+"Previously trusted: {}\n"
+"Known hosts file: {}\n"
+"\n"
+"The new key could not be fetched to show it here: {}. Removing the old key "
+"does not trust the new one: connect to {} once over SSH and accept the new "
+"key, then refresh again."
+msgstr ""
+"Ключ госта {} відрізняється від збереженого. Можливо, хтось перехоплює "
+"з'єднування, або сервер перевстановили. Перш ніж продовжити, звір новий "
+"відбиток з адміністратором сервера.\n"
+"\n"
+"Новий відбиток: {}\n"
+"Раніше довірений: {}\n"
+"Файл відомих гостів: {}\n"
+"\n"
+"Вилучення старого ключа не робить новий довіреним: з'єднайся з {} один раз "
+"через SSH і прийми новий ключ, потім онови знову."
+
+#: rustconn/src/window/connection_actions.rs:1060
 msgid "Remove Old Key and Retry"
 msgstr "Вилучи старий ключ і повтори"
 
-#: rustconn/src/window/connection_actions.rs:967
+#: rustconn/src/window/connection_actions.rs:1078
 msgid "Could not remove the old host key: {}"
 msgstr "Не вдалося вилучити старий ключ госта: {}"
+
+#: rustconn/src/window/connection_actions.rs:1094
+#, fuzzy
+msgid "the host is reached through a jump host"
+msgstr ""
+"Відкрий віртуальну машину, до якої гост має доступ через SSH. Використай цей "
+"гост як проміжний."
+
+#: rustconn/src/window/connection_actions.rs:1095
+#, fuzzy
+msgid "the host name cannot be scanned"
+msgstr "Назва групи не може бути порожня"
+
+#: rustconn/src/window/connection_actions.rs:1096
+#, fuzzy
+msgid "ssh-keyscan is not installed"
+msgstr "«{}» не встановлено"
+
+#: rustconn/src/window/connection_actions.rs:1097
+#, fuzzy
+msgid "ssh-keyscan could not be started"
+msgstr "Не вдалося розпочати сканування."
+
+#: rustconn/src/window/connection_actions.rs:1098
+#, fuzzy
+msgid "the host did not answer in time"
+msgstr "Сервер не відповів вчасно."
+
+#: rustconn/src/window/connection_actions.rs:1099
+msgid "the host sent no host key"
+msgstr ""
+
+#: rustconn/src/window/connection_actions.rs:1101
+msgid "the key this computer received differs from the one ssh received"
+msgstr ""
 
 #: rustconn/src/window/connection_details.rs:75
 msgid "This session has no saved connection"

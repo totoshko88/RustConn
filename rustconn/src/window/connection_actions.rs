@@ -855,7 +855,7 @@ impl MainWindow {
                                         group_id,
                                         password: retry_password,
                                     },
-                                    change,
+                                    *change,
                                     msg,
                                 );
                             } else {
@@ -899,17 +899,24 @@ impl MainWindow {
         });
     }
 
-    /// Asks whether to remove the changed host key `change` reported for a
-    /// Proxmox VE folder refresh, as the RDP "Certificate changed" dialog
-    /// does for a certificate. On confirm the old entry is removed from the
-    /// `known_hosts` file ssh read and the refresh runs again; the new key is
-    /// not trusted by that, so the retry asks the user to connect once over
-    /// SSH and accept it. Cancel shows `failure` as the refresh would have.
+    /// Shows the "Host Key Changed" dialog for the changed host key `change`
+    /// reported for a Proxmox VE folder refresh, as the RDP "Certificate
+    /// changed" dialog does for a certificate.
+    ///
+    /// The new key is first fetched with `ssh-keyscan`, which trusts nothing.
+    /// When that works the dialog shows its algorithm and fingerprint, and on
+    /// confirm exactly that key replaces the old entry in the `known_hosts`
+    /// file ssh read. When it cannot be fetched (a host behind a jump host, no
+    /// `ssh-keyscan`, no answer) the dialog says why and offers only the
+    /// removal of the old entry. Either way the refresh then runs again with
+    /// the same strict host key checking. Cancel shows `failure` as the
+    /// refresh would have and changes nothing.
     fn confirm_changed_host_key(
         retry: HostKeyRetry,
         change: rustconn_core::ssh_host_key::ChangedHostKey,
         failure: String,
     ) {
+        use rustconn_core::ssh_host_key::HostKeyReview;
         let Some(window) = retry.toast.widget().root().and_downcast::<gtk4::Window>() else {
             tracing::warn!(host = %change.host(), "No window to host the host key dialog");
             retry.toast.show_error(&failure);
@@ -917,59 +924,161 @@ impl MainWindow {
         };
         let lookup = change.clone();
         crate::utils::spawn_blocking_with_callback(
-            move || rustconn_core::ssh_host_key::stored_fingerprint(&lookup),
-            move |old_fingerprint| {
-                let unknown = crate::i18n::i18n("unknown");
-                let new_fingerprint = match (change.new_fingerprint(), change.key_type()) {
-                    (Some(fp), Some(kind)) => format!("{fp} ({kind})"),
-                    (Some(fp), None) => fp.to_owned(),
-                    (None, _) => unknown.clone(),
-                };
-                let body = crate::i18n::i18n_f(
-                    "The host key of {} differs from the one on record. Someone may be intercepting the connection, or the server was reinstalled. Check the new fingerprint with the server's administrator before you continue.\n\nNew fingerprint: {}\nPreviously trusted: {}\nKnown hosts file: {}\n\nRemoving the old key does not trust the new one: connect to {} once over SSH and accept the new key, then refresh again.",
-                    &[
-                        change.host(),
-                        &new_fingerprint,
-                        old_fingerprint.as_deref().unwrap_or(&unknown),
-                        &change.known_hosts().display().to_string(),
-                        change.host(),
-                    ],
-                );
-                let retry = std::rc::Rc::new(std::cell::RefCell::new(Some(retry)));
-                crate::alert::show_confirm(
+            move || rustconn_core::ssh_host_key::review_change(&lookup),
+            move |review| match review {
+                HostKeyReview::Replace {
+                    key,
+                    old_fingerprint,
+                } => Self::offer_host_key_replace(
                     &window,
-                    &crate::i18n::i18n("Host Key Changed"),
-                    &body,
-                    &crate::i18n::i18n("Remove Old Key and Retry"),
-                    true,
-                    move |accepted| {
-                        let Some(retry) = retry.borrow_mut().take() else {
-                            return;
-                        };
-                        if !accepted {
-                            retry.toast.show_error(&failure);
-                            return;
+                    retry,
+                    change,
+                    key,
+                    old_fingerprint,
+                    failure,
+                ),
+                HostKeyReview::Unchanged { key } => {
+                    crate::alert::show_alert(
+                        &window,
+                        &crate::i18n::i18n("Host Key Not Changed"),
+                        &crate::i18n::i18n_f(
+                            "The key {} sends to this computer ({} {}) is the one already in {}, so the key did not change and nothing was removed. ssh may reach the host another way, for example through a jump host in your ssh configuration.",
+                            &[
+                                change.host(),
+                                key.algorithm(),
+                                key.fingerprint(),
+                                &change.known_hosts().display().to_string(),
+                            ],
+                        ),
+                    );
+                    retry.toast.show_error(&failure);
+                }
+                HostKeyReview::RemoveOnly {
+                    reason,
+                    old_fingerprint,
+                } => Self::offer_host_key_removal(
+                    &window,
+                    retry,
+                    change,
+                    &reason,
+                    old_fingerprint,
+                    failure,
+                ),
+            },
+        );
+    }
+
+    /// The dialog for a changed key whose new key was scanned: shows it and,
+    /// on confirm, writes exactly that key in place of the old one.
+    fn offer_host_key_replace(
+        window: &gtk4::Window,
+        retry: HostKeyRetry,
+        change: rustconn_core::ssh_host_key::ChangedHostKey,
+        key: rustconn_core::ssh_host_key::ScannedKey,
+        old_fingerprint: Option<String>,
+        failure: String,
+    ) {
+        let unknown = crate::i18n::i18n("unknown");
+        let body = crate::i18n::i18n_f(
+            "The host key of {} differs from the one on record. Someone may be intercepting the connection, or the server was reinstalled. Check the new fingerprint with the server's administrator before you continue.\n\nNew key: {} {}\nPreviously trusted: {}\nKnown hosts file: {}\n\nReplacing removes the old entry for {} from this file and adds only the key shown here. The refresh then runs again and accepts no other key.",
+            &[
+                change.host(),
+                key.algorithm(),
+                key.fingerprint(),
+                old_fingerprint.as_deref().unwrap_or(&unknown),
+                &change.known_hosts().display().to_string(),
+                change.host(),
+            ],
+        );
+        // The fingerprint the user is shown is the one the replace must match.
+        let shown = key.fingerprint().to_owned();
+        let retry = std::rc::Rc::new(std::cell::RefCell::new(Some(retry)));
+        crate::alert::show_confirm(
+            window,
+            &crate::i18n::i18n("Host Key Changed"),
+            &body,
+            &crate::i18n::i18n("Replace Key and Retry"),
+            true,
+            move |accepted| {
+                let Some(retry) = retry.borrow_mut().take() else {
+                    return;
+                };
+                if !accepted {
+                    retry.toast.show_error(&failure);
+                    return;
+                }
+                let (target, key, shown) = (change.clone(), key.clone(), shown.clone());
+                crate::utils::spawn_blocking_with_callback(
+                    move || rustconn_core::ssh_host_key::replace_host_key(&target, &key, &shown),
+                    move |replaced| match replaced {
+                        Ok(_) => retry.run(),
+                        Err(e) => {
+                            tracing::error!(%e, "Could not replace the changed host key");
+                            retry.toast.show_error(&crate::i18n::i18n_f(
+                                "Could not replace the host key: {}",
+                                &[&e.to_string()],
+                            ));
                         }
-                        let target = change.clone();
-                        crate::utils::spawn_blocking_with_callback(
-                            move || rustconn_core::ssh_host_key::remove_host_key(&target),
-                            move |removed| match removed {
-                                Ok(()) => Self::refresh_dynamic_folder(
-                                    &retry.state,
-                                    &retry.sidebar,
-                                    &retry.toast,
-                                    retry.group_id,
-                                    retry.password,
-                                ),
-                                Err(e) => {
-                                    tracing::error!(%e, "Could not remove the changed host key");
-                                    retry.toast.show_error(&crate::i18n::i18n_f(
-                                        "Could not remove the old host key: {}",
-                                        &[&e.to_string()],
-                                    ));
-                                }
-                            },
-                        );
+                    },
+                );
+            },
+        );
+    }
+
+    /// The dialog for a changed key whose new key could not be scanned:
+    /// says why, and on confirm only removes the old entry.
+    fn offer_host_key_removal(
+        window: &gtk4::Window,
+        retry: HostKeyRetry,
+        change: rustconn_core::ssh_host_key::ChangedHostKey,
+        reason: &rustconn_core::ssh_host_key::HostKeyScanError,
+        old_fingerprint: Option<String>,
+        failure: String,
+    ) {
+        let unknown = crate::i18n::i18n("unknown");
+        let reported = match (change.new_fingerprint(), change.key_type()) {
+            (Some(fp), Some(kind)) => format!("{fp} ({kind})"),
+            (Some(fp), None) => fp.to_owned(),
+            (None, _) => unknown.clone(),
+        };
+        let body = crate::i18n::i18n_f(
+            "The host key of {} differs from the one on record. Someone may be intercepting the connection, or the server was reinstalled. Check the new fingerprint with the server's administrator before you continue.\n\nFingerprint ssh reported: {}\nPreviously trusted: {}\nKnown hosts file: {}\n\nThe new key could not be fetched to show it here: {}. Removing the old key does not trust the new one: connect to {} once over SSH and accept the new key, then refresh again.",
+            &[
+                change.host(),
+                &reported,
+                old_fingerprint.as_deref().unwrap_or(&unknown),
+                &change.known_hosts().display().to_string(),
+                &scan_failure_text(reason),
+                change.host(),
+            ],
+        );
+        let retry = std::rc::Rc::new(std::cell::RefCell::new(Some(retry)));
+        crate::alert::show_confirm(
+            window,
+            &crate::i18n::i18n("Host Key Changed"),
+            &body,
+            &crate::i18n::i18n("Remove Old Key and Retry"),
+            true,
+            move |accepted| {
+                let Some(retry) = retry.borrow_mut().take() else {
+                    return;
+                };
+                if !accepted {
+                    retry.toast.show_error(&failure);
+                    return;
+                }
+                let target = change.clone();
+                crate::utils::spawn_blocking_with_callback(
+                    move || rustconn_core::ssh_host_key::remove_host_key(&target),
+                    move |removed| match removed {
+                        Ok(()) => retry.run(),
+                        Err(e) => {
+                            tracing::error!(%e, "Could not remove the changed host key");
+                            retry.toast.show_error(&crate::i18n::i18n_f(
+                                "Could not remove the old host key: {}",
+                                &[&e.to_string()],
+                            ));
+                        }
                     },
                 );
             },
@@ -977,12 +1086,42 @@ impl MainWindow {
     }
 }
 
-/// What a dynamic folder refresh needs to run again after the user removed a
-/// changed host key.
+/// Why the new host key could not be shown, for the dialog.
+fn scan_failure_text(reason: &rustconn_core::ssh_host_key::HostKeyScanError) -> String {
+    use crate::i18n::i18n;
+    use rustconn_core::ssh_host_key::HostKeyScanError;
+    match reason {
+        HostKeyScanError::NotDirect => i18n("the host is reached through a jump host"),
+        HostKeyScanError::Unscannable => i18n("the host name cannot be scanned"),
+        HostKeyScanError::KeyscanMissing => i18n("ssh-keyscan is not installed"),
+        HostKeyScanError::Spawn(_) => i18n("ssh-keyscan could not be started"),
+        HostKeyScanError::TimedOut => i18n("the host did not answer in time"),
+        HostKeyScanError::NoKey => i18n("the host sent no host key"),
+        HostKeyScanError::Mismatch => {
+            i18n("the key this computer received differs from the one ssh received")
+        }
+    }
+}
+
+/// What a dynamic folder refresh needs to run again after the user replaced
+/// or removed a changed host key.
 struct HostKeyRetry {
     state: SharedAppState,
     sidebar: SharedSidebar,
     toast: SharedToastOverlay,
     group_id: uuid::Uuid,
     password: Option<secrecy::SecretString>,
+}
+
+impl HostKeyRetry {
+    /// Runs the refresh again, as strict about host keys as the first run.
+    fn run(self) {
+        MainWindow::refresh_dynamic_folder(
+            &self.state,
+            &self.sidebar,
+            &self.toast,
+            self.group_id,
+            self.password,
+        );
+    }
 }

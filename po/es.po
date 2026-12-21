@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 17:05+0100\n"
+"POT-Creation-Date: 2026-12-21 19:16+0100\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Spanish\n"
@@ -4068,7 +4068,8 @@ msgstr ""
 "actual"
 
 #: rustconn/src/dialogs/connection/rdp.rs:1170
-#: rustconn/src/window/connection_actions.rs:922
+#: rustconn/src/window/connection_actions.rs:981
+#: rustconn/src/window/connection_actions.rs:1038
 msgid "unknown"
 msgstr "desconocido"
 
@@ -7209,7 +7210,8 @@ msgstr ""
 "con el administrador del servidor antes de conectarse."
 
 #: rustconn/src/dialogs/key_setup.rs:251
-#: rustconn/src/window/connection_actions.rs:941
+#: rustconn/src/window/connection_actions.rs:998
+#: rustconn/src/window/connection_actions.rs:1058
 msgid "Host Key Changed"
 msgstr "La clave del host ha cambiado"
 
@@ -15552,27 +15554,123 @@ msgstr "Carpeta dinámica '{}' falló: {}"
 msgid "Refreshed '{}': {} connections generated"
 msgstr "'{}' actualizado: {} conexiones generadas"
 
-#: rustconn/src/window/connection_actions.rs:929
+#: rustconn/src/window/connection_actions.rs:943
+#, fuzzy
+msgid "Host Key Not Changed"
+msgstr "La clave del host ha cambiado"
+
+#: rustconn/src/window/connection_actions.rs:945
+msgid ""
+"The key {} sends to this computer ({} {}) is the one already in {}, so the "
+"key did not change and nothing was removed. ssh may reach the host another "
+"way, for example through a jump host in your ssh configuration."
+msgstr ""
+
+#: rustconn/src/window/connection_actions.rs:983
+#, fuzzy
 msgid ""
 "The host key of {} differs from the one on record. Someone may be "
 "intercepting the connection, or the server was reinstalled. Check the new "
 "fingerprint with the server's administrator before you continue.\n"
 "\n"
-"New fingerprint: {}\n"
+"New key: {} {}\n"
 "Previously trusted: {}\n"
 "Known hosts file: {}\n"
 "\n"
-"Removing the old key does not trust the new one: connect to {} once over SSH "
-"and accept the new key, then refresh again."
-msgstr "La clave del host de {} difiere de la registrada. Es posible que alguien esté interceptando la conexión o que el servidor se haya reinstalado. Compruebe la nueva huella con el administrador del servidor antes de continuar.\n\nNueva huella: {}\nDe confianza anteriormente: {}\nArchivo de hosts conocidos: {}\n\nEliminar la clave antigua no confía en la nueva: conéctese una vez a {} por SSH y acepte la nueva clave; después, actualice de nuevo."
+"Replacing removes the old entry for {} from this file and adds only the key "
+"shown here. The refresh then runs again and accepts no other key."
+msgstr ""
+"La clave del host de {} difiere de la registrada. Es posible que alguien "
+"esté interceptando la conexión o que el servidor se haya reinstalado. "
+"Compruebe la nueva huella con el administrador del servidor antes de "
+"continuar.\n"
+"\n"
+"Nueva huella: {}\n"
+"De confianza anteriormente: {}\n"
+"Archivo de hosts conocidos: {}\n"
+"\n"
+"Eliminar la clave antigua no confía en la nueva: conéctese una vez a {} por "
+"SSH y acepte la nueva clave; después, actualice de nuevo."
 
-#: rustconn/src/window/connection_actions.rs:943
+#: rustconn/src/window/connection_actions.rs:1000
+#, fuzzy
+msgid "Replace Key and Retry"
+msgstr "Eliminar la clave antigua y reintentar"
+
+#: rustconn/src/window/connection_actions.rs:1018
+#, fuzzy
+msgid "Could not replace the host key: {}"
+msgstr "No se pudo eliminar la clave antigua del host: {}"
+
+#: rustconn/src/window/connection_actions.rs:1045
+#, fuzzy
+msgid ""
+"The host key of {} differs from the one on record. Someone may be "
+"intercepting the connection, or the server was reinstalled. Check the new "
+"fingerprint with the server's administrator before you continue.\n"
+"\n"
+"Fingerprint ssh reported: {}\n"
+"Previously trusted: {}\n"
+"Known hosts file: {}\n"
+"\n"
+"The new key could not be fetched to show it here: {}. Removing the old key "
+"does not trust the new one: connect to {} once over SSH and accept the new "
+"key, then refresh again."
+msgstr ""
+"La clave del host de {} difiere de la registrada. Es posible que alguien "
+"esté interceptando la conexión o que el servidor se haya reinstalado. "
+"Compruebe la nueva huella con el administrador del servidor antes de "
+"continuar.\n"
+"\n"
+"Nueva huella: {}\n"
+"De confianza anteriormente: {}\n"
+"Archivo de hosts conocidos: {}\n"
+"\n"
+"Eliminar la clave antigua no confía en la nueva: conéctese una vez a {} por "
+"SSH y acepte la nueva clave; después, actualice de nuevo."
+
+#: rustconn/src/window/connection_actions.rs:1060
 msgid "Remove Old Key and Retry"
 msgstr "Eliminar la clave antigua y reintentar"
 
-#: rustconn/src/window/connection_actions.rs:967
+#: rustconn/src/window/connection_actions.rs:1078
 msgid "Could not remove the old host key: {}"
 msgstr "No se pudo eliminar la clave antigua del host: {}"
+
+#: rustconn/src/window/connection_actions.rs:1094
+#, fuzzy
+msgid "the host is reached through a jump host"
+msgstr ""
+"Abrir una máquina virtual accesible por SSH desde el host, usándolo como "
+"servidor de salto"
+
+#: rustconn/src/window/connection_actions.rs:1095
+#, fuzzy
+msgid "the host name cannot be scanned"
+msgstr "El nombre del grupo no puede estar vacío"
+
+#: rustconn/src/window/connection_actions.rs:1096
+#, fuzzy
+msgid "ssh-keyscan is not installed"
+msgstr "«{}» no está instalado"
+
+#: rustconn/src/window/connection_actions.rs:1097
+#, fuzzy
+msgid "ssh-keyscan could not be started"
+msgstr "No se pudo iniciar la exploración."
+
+#: rustconn/src/window/connection_actions.rs:1098
+#, fuzzy
+msgid "the host did not answer in time"
+msgstr "El servidor no respondió a tiempo."
+
+#: rustconn/src/window/connection_actions.rs:1099
+msgid "the host sent no host key"
+msgstr ""
+
+#: rustconn/src/window/connection_actions.rs:1101
+msgid "the key this computer received differs from the one ssh received"
+msgstr ""
 
 #: rustconn/src/window/connection_details.rs:75
 msgid "This session has no saved connection"

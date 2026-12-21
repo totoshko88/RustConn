@@ -634,7 +634,7 @@ pub enum SshExecError {
     #[error("{output}")]
     HostKeyChanged {
         /// The host and file `ssh` reported.
-        change: crate::ssh_host_key::ChangedHostKey,
+        change: Box<crate::ssh_host_key::ChangedHostKey>,
         /// The failure text, as [`SshExecError::Failed`] would carry it.
         output: String,
     },
@@ -697,7 +697,7 @@ fn failure_error(target: &ExecTarget, stderr: &str, failure: String) -> SshExecE
     match crate::ssh_host_key::classify(stderr, &route) {
         crate::ssh_host_key::HostKeyFailure::Changed(Some(change)) => {
             SshExecError::HostKeyChanged {
-                change,
+                change: Box::new(change),
                 output: failure,
             }
         }
@@ -994,7 +994,7 @@ mod tests {
             panic!("a changed key");
         };
         let changed = SshExecError::HostKeyChanged {
-            change,
+            change: Box::new(change),
             output: text.to_owned(),
         };
         assert_eq!(changed.to_string(), text);

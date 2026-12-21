@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.20.2\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 17:05+0100\n"
+"POT-Creation-Date: 2026-12-21 19:16+0100\n"
 "PO-Revision-Date: 2026-08-19 09:53+0200\n"
 "Last-Translator: Ekaterine Papava <papava.e@gtu.ge>\n"
 "Language-Team: Georgian <(nothing)>\n"
@@ -4067,7 +4067,8 @@ msgstr ""
 "მონიტორს"
 
 #: rustconn/src/dialogs/connection/rdp.rs:1170
-#: rustconn/src/window/connection_actions.rs:922
+#: rustconn/src/window/connection_actions.rs:981
+#: rustconn/src/window/connection_actions.rs:1038
 msgid "unknown"
 msgstr "უცნობი"
 
@@ -7205,7 +7206,8 @@ msgstr ""
 "სერვერის ადმინისტრატორთან."
 
 #: rustconn/src/dialogs/key_setup.rs:251
-#: rustconn/src/window/connection_actions.rs:941
+#: rustconn/src/window/connection_actions.rs:998
+#: rustconn/src/window/connection_actions.rs:1058
 msgid "Host Key Changed"
 msgstr "ჰოსტის გასაღები შეიცვალა"
 
@@ -15479,27 +15481,121 @@ msgstr "დინამიკური საქაღალდე '{}' ჩა�
 msgid "Refreshed '{}': {} connections generated"
 msgstr "'{}' განახლდა: გენერირებულია {} კავშირი"
 
-#: rustconn/src/window/connection_actions.rs:929
+#: rustconn/src/window/connection_actions.rs:943
+#, fuzzy
+msgid "Host Key Not Changed"
+msgstr "ჰოსტის გასაღები შეიცვალა"
+
+#: rustconn/src/window/connection_actions.rs:945
+msgid ""
+"The key {} sends to this computer ({} {}) is the one already in {}, so the "
+"key did not change and nothing was removed. ssh may reach the host another "
+"way, for example through a jump host in your ssh configuration."
+msgstr ""
+
+#: rustconn/src/window/connection_actions.rs:983
+#, fuzzy
 msgid ""
 "The host key of {} differs from the one on record. Someone may be "
 "intercepting the connection, or the server was reinstalled. Check the new "
 "fingerprint with the server's administrator before you continue.\n"
 "\n"
-"New fingerprint: {}\n"
+"New key: {} {}\n"
 "Previously trusted: {}\n"
 "Known hosts file: {}\n"
 "\n"
-"Removing the old key does not trust the new one: connect to {} once over SSH "
-"and accept the new key, then refresh again."
-msgstr "{}-ის ჰოსტის გასაღები განსხვავდება შენახულისგან. შესაძლოა ვინმე კავშირს იჭერს, ან სერვერი ხელახლა დაყენდა. გაგრძელებამდე ახალი ანაბეჭდი სერვერის ადმინისტრატორთან გადაამოწმეთ.\n\nახალი ანაბეჭდი: {}\nადრე სანდო: {}\nცნობილი ჰოსტების ფაილი: {}\n\nძველი გასაღების წაშლა ახალს სანდოდ არ აქცევს: ერთხელ დაუკავშირდით {}-ს SSH-ით და მიიღეთ ახალი გასაღები, შემდეგ კვლავ განაახლეთ."
+"Replacing removes the old entry for {} from this file and adds only the key "
+"shown here. The refresh then runs again and accepts no other key."
+msgstr ""
+"{}-ის ჰოსტის გასაღები განსხვავდება შენახულისგან. შესაძლოა ვინმე კავშირს "
+"იჭერს, ან სერვერი ხელახლა დაყენდა. გაგრძელებამდე ახალი ანაბეჭდი სერვერის "
+"ადმინისტრატორთან გადაამოწმეთ.\n"
+"\n"
+"ახალი ანაბეჭდი: {}\n"
+"ადრე სანდო: {}\n"
+"ცნობილი ჰოსტების ფაილი: {}\n"
+"\n"
+"ძველი გასაღების წაშლა ახალს სანდოდ არ აქცევს: ერთხელ დაუკავშირდით {}-ს SSH-"
+"ით და მიიღეთ ახალი გასაღები, შემდეგ კვლავ განაახლეთ."
 
-#: rustconn/src/window/connection_actions.rs:943
+#: rustconn/src/window/connection_actions.rs:1000
+#, fuzzy
+msgid "Replace Key and Retry"
+msgstr "ძველი გასაღების წაშლა და ხელახლა ცდა"
+
+#: rustconn/src/window/connection_actions.rs:1018
+#, fuzzy
+msgid "Could not replace the host key: {}"
+msgstr "ძველი ჰოსტის გასაღების წაშლა ვერ მოხერხდა: {}"
+
+#: rustconn/src/window/connection_actions.rs:1045
+#, fuzzy
+msgid ""
+"The host key of {} differs from the one on record. Someone may be "
+"intercepting the connection, or the server was reinstalled. Check the new "
+"fingerprint with the server's administrator before you continue.\n"
+"\n"
+"Fingerprint ssh reported: {}\n"
+"Previously trusted: {}\n"
+"Known hosts file: {}\n"
+"\n"
+"The new key could not be fetched to show it here: {}. Removing the old key "
+"does not trust the new one: connect to {} once over SSH and accept the new "
+"key, then refresh again."
+msgstr ""
+"{}-ის ჰოსტის გასაღები განსხვავდება შენახულისგან. შესაძლოა ვინმე კავშირს "
+"იჭერს, ან სერვერი ხელახლა დაყენდა. გაგრძელებამდე ახალი ანაბეჭდი სერვერის "
+"ადმინისტრატორთან გადაამოწმეთ.\n"
+"\n"
+"ახალი ანაბეჭდი: {}\n"
+"ადრე სანდო: {}\n"
+"ცნობილი ჰოსტების ფაილი: {}\n"
+"\n"
+"ძველი გასაღების წაშლა ახალს სანდოდ არ აქცევს: ერთხელ დაუკავშირდით {}-ს SSH-"
+"ით და მიიღეთ ახალი გასაღები, შემდეგ კვლავ განაახლეთ."
+
+#: rustconn/src/window/connection_actions.rs:1060
 msgid "Remove Old Key and Retry"
 msgstr "ძველი გასაღების წაშლა და ხელახლა ცდა"
 
-#: rustconn/src/window/connection_actions.rs:967
+#: rustconn/src/window/connection_actions.rs:1078
 msgid "Could not remove the old host key: {}"
 msgstr "ძველი ჰოსტის გასაღების წაშლა ვერ მოხერხდა: {}"
+
+#: rustconn/src/window/connection_actions.rs:1094
+#, fuzzy
+msgid "the host is reached through a jump host"
+msgstr ""
+"ჰოსტიდან SSH-ით ხელმისაწვდომ ვირტუალურ მანქანასთან დაკავშირება ამ ჰოსტის "
+"შუამავლად გამოყენებით"
+
+#: rustconn/src/window/connection_actions.rs:1095
+#, fuzzy
+msgid "the host name cannot be scanned"
+msgstr "ჯგუფის სახელი არ შეიძლება, ცარიელი იყოს"
+
+#: rustconn/src/window/connection_actions.rs:1096
+#, fuzzy
+msgid "ssh-keyscan is not installed"
+msgstr "'{}' დაყენებული არაა"
+
+#: rustconn/src/window/connection_actions.rs:1097
+#, fuzzy
+msgid "ssh-keyscan could not be started"
+msgstr "სკანირების დაწყება ვერ მოხერხდა."
+
+#: rustconn/src/window/connection_actions.rs:1098
+#, fuzzy
+msgid "the host did not answer in time"
+msgstr "სერვერმა დროულად არ უპასუხა."
+
+#: rustconn/src/window/connection_actions.rs:1099
+msgid "the host sent no host key"
+msgstr ""
+
+#: rustconn/src/window/connection_actions.rs:1101
+msgid "the key this computer received differs from the one ssh received"
+msgstr ""
 
 #: rustconn/src/window/connection_details.rs:75
 msgid "This session has no saved connection"
