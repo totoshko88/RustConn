@@ -15450,15 +15450,24 @@ msgid ""
 "Removing the old key does not trust the new one: connect to {} once over SSH "
 "and accept the new key, then refresh again."
 msgstr ""
+"Ключ госта {} відрізняється від збереженого. Можливо, хтось перехоплює "
+"з'єднування, або сервер перевстановили. Перш ніж продовжити, звір новий "
+"відбиток з адміністратором сервера.\n"
+"\n"
+"Новий відбиток: {}\n"
+"Раніше довірений: {}\n"
+"Файл відомих гостів: {}\n"
+"\n"
+"Вилучення старого ключа не робить новий довіреним: з'єднайся з {} один раз "
+"через SSH і прийми новий ключ, потім онови знову."
 
 #: rustconn/src/window/connection_actions.rs:943
 msgid "Remove Old Key and Retry"
-msgstr ""
+msgstr "Вилучи старий ключ і повтори"
 
 #: rustconn/src/window/connection_actions.rs:967
-#, fuzzy
 msgid "Could not remove the old host key: {}"
-msgstr "Не вдалося відкрити сторінку: {}"
+msgstr "Не вдалося вилучити старий ключ госта: {}"
 
 #: rustconn/src/window/connection_details.rs:75
 msgid "This session has no saved connection"
