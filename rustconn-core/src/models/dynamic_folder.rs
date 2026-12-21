@@ -179,6 +179,17 @@ impl DynamicFolderConfig {
         }
     }
 
+    /// Takes from `existing` the state its refreshes keep, which no editor
+    /// shows: the last run, its error and the standalone connections it
+    /// tracks. A folder saved from the editor without the last one never
+    /// removes a standalone connection whose entry has gone.
+    pub fn keep_refresh_state(&mut self, existing: &Self) {
+        self.last_refreshed_at = existing.last_refreshed_at;
+        self.last_error.clone_from(&existing.last_error);
+        self.standalone_connections
+            .clone_from(&existing.standalone_connections);
+    }
+
     /// Default script timeout: 30 seconds
     #[must_use]
     pub const fn default_timeout_secs() -> u64 {
@@ -335,7 +346,26 @@ pub struct DynamicFolderResult {
 
 #[cfg(test)]
 mod tests {
-    use super::{ProxmoxSource, ProxmoxSourceError};
+    use super::{DynamicFolderConfig, ProxmoxSource, ProxmoxSourceError};
+
+    /// Edit Group builds a fresh config on Save; the standalone connections a
+    /// refresh tracks must survive it, or the folder forgets to remove them.
+    #[test]
+    fn a_saved_folder_keeps_its_refresh_state() {
+        let mut existing = DynamicFolderConfig::new("old".into());
+        existing.last_refreshed_at = Some(chrono::Utc::now());
+        existing.last_error = Some("failed".into());
+        existing.standalone_connections = vec![uuid::Uuid::new_v4()];
+        let mut edited = DynamicFolderConfig::new("new".into());
+        edited.keep_refresh_state(&existing);
+        assert_eq!(edited.last_refreshed_at, existing.last_refreshed_at);
+        assert_eq!(edited.last_error, existing.last_error);
+        assert_eq!(
+            edited.standalone_connections,
+            existing.standalone_connections
+        );
+        assert_eq!(edited.script, "new");
+    }
 
     #[test]
     fn a_proxmox_host_or_user_cannot_pass_for_an_ssh_option() {

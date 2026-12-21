@@ -2133,10 +2133,8 @@ pub fn show_edit_group_dialog(
                     } else {
                         None
                     };
-                    // Preserve last_refreshed_at and last_error from existing config
                     if let Some(ref existing) = existing.dynamic_folder {
-                        config.last_refreshed_at = existing.last_refreshed_at;
-                        config.last_error = existing.last_error.clone();
+                        config.keep_refresh_state(existing);
                     }
                     updated.dynamic_folder = Some(config);
                 } else {
