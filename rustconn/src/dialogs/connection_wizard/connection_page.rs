@@ -85,6 +85,9 @@ pub struct ConnectionPage {
     on_advanced: Rc<RefCell<Option<Box<dyn Fn()>>>>,
     // Jump host data
     jump_host_ids: Rc<RefCell<Vec<Option<Uuid>>>>,
+    /// Destination group; position indexes [`Self::group_ids`], `None` is root.
+    group_dropdown: DropDown,
+    group_ids: Rc<Vec<Option<Uuid>>>,
     // Current protocol
     current_protocol: Rc<RefCell<Option<ProtocolType>>>,
     /// Whether the page is in Custom Command mode (see
@@ -189,6 +192,28 @@ impl ConnectionPage {
             .visible(false)
             .build();
         connection_group.add(&spice_socket_row);
+
+        // Group: the same list and widget as the connection editor's Group
+        // row, so a DropDown with type-to-search. Shown for every protocol;
+        // `connection_group` is visible on each branch of this page.
+        let group_choices = {
+            let state_ref = state.borrow();
+            crate::dialogs::widgets::group_choices(&state_ref.list_groups_owned())
+        };
+        let (group_ids, group_names): (Vec<Option<Uuid>>, Vec<String>) =
+            group_choices.into_iter().unzip();
+        let group_strs: Vec<&str> = group_names.iter().map(String::as_str).collect();
+        let group_dropdown =
+            DropDown::new(Some(StringList::new(&group_strs)), gtk4::Expression::NONE);
+        group_dropdown.set_selected(0);
+        group_dropdown.set_valign(gtk4::Align::Center);
+        crate::dialogs::widgets::enable_string_search(&group_dropdown);
+        let group_row = adw::ActionRow::builder().title(i18n("Group")).build();
+        group_row.add_suffix(&group_dropdown);
+        // A row suffix is not labelled by the row title, so name it for Orca.
+        crate::utils::set_labelled_by(&group_dropdown, &group_row);
+        connection_group.add(&group_row);
+        let group_ids = Rc::new(group_ids);
 
         content_box.append(&connection_group);
         // Why a Custom Command value is refused: the red row alone does not
@@ -707,6 +732,8 @@ impl ConnectionPage {
             on_next,
             on_advanced,
             jump_host_ids,
+            group_dropdown,
+            group_ids,
             current_protocol,
             custom_command,
             sync_command_rows,
@@ -1029,6 +1056,24 @@ impl ConnectionPage {
             self.jump_host_dropdown
                 .set_selected(u32::try_from(index).unwrap_or(0));
         }
+    }
+
+    /// Selects `group` in the Group row; root when it is `None` or not listed.
+    pub fn select_group(&self, group: Option<Uuid>) {
+        let index = self
+            .group_ids
+            .iter()
+            .position(|id| *id == group)
+            .unwrap_or(0);
+        self.group_dropdown
+            .set_selected(u32::try_from(index).unwrap_or(0));
+    }
+
+    /// The group the connection goes into; `None` is the root.
+    #[must_use]
+    pub fn selected_group(&self) -> Option<Uuid> {
+        let idx = self.group_dropdown.selected() as usize;
+        self.group_ids.get(idx).copied().flatten()
     }
 
     #[must_use]

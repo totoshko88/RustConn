@@ -110,6 +110,28 @@ fn zt_provider_icon(provider: rustconn_core::models::ZeroTrustProvider) -> Optio
     }
 }
 
+/// The group a new connection goes into by default, from the sidebar selection.
+///
+/// `selected` is the id of the selected sidebar item. A selected group gives
+/// that group; a selected connection gives its group if that group still
+/// exists; anything else, including no selection, gives the root (`None`).
+#[must_use]
+pub(crate) fn default_group(
+    selected: Option<Uuid>,
+    groups: &[rustconn_core::models::ConnectionGroup],
+    connections: &[Connection],
+) -> Option<Uuid> {
+    let selected = selected?;
+    if groups.iter().any(|g| g.id == selected) {
+        return Some(selected);
+    }
+    connections
+        .iter()
+        .find(|c| c.id == selected)
+        .and_then(|c| c.group_id)
+        .filter(|group| groups.iter().any(|g| g.id == *group))
+}
+
 /// Partial connection data collected across wizard steps.
 /// Used to transfer state between pages and to the full dialog.
 #[derive(Debug, Clone, Default)]
@@ -124,6 +146,8 @@ pub struct PartialConnection {
     pub auth_method: Option<SshAuthMethod>,
     pub key_path: Option<PathBuf>,
     pub jump_host_id: Option<Uuid>,
+    /// Destination group from the Group row; `None` is the root.
+    pub group_id: Option<Uuid>,
     pub theme_override: Option<ConnectionThemeOverride>,
     /// Emoji or icon name entered on the wizard's Authentication page, or
     /// inherited from the selected template.
@@ -200,6 +224,7 @@ impl PartialConnection {
             port,
             username,
             domain,
+            group_id: conn.group_id,
             theme_override,
             icon,
             ..Default::default()
@@ -464,6 +489,7 @@ impl PartialConnection {
         let mut conn = Connection::new(name, host, port, protocol_config);
         conn.username = self.username.clone();
         conn.domain = self.domain.clone();
+        conn.group_id = self.group_id;
         if let Some(ref theme) = self.theme_override {
             conn.theme_override = Some(theme.clone());
         }
@@ -755,6 +781,7 @@ impl ConnectionWizard {
             }),
             key_path: self.auth_page.key_path(),
             jump_host_id: self.connection_page.selected_jump_host(),
+            group_id: self.connection_page.selected_group(),
             theme_override: self.auth_page.theme_override(),
             // What the user typed wins; otherwise inherit the selected
             // template's icon. This is the only place the fallback is decided,
@@ -965,6 +992,7 @@ impl ConnectionWizard {
         let mut conn = Connection::new(name, host, port, protocol_config);
         conn.username = partial.username;
         conn.domain = partial.domain;
+        conn.group_id = partial.group_id;
         conn.theme_override = partial.theme_override;
         // A typed password is persisted to the configured vault by the caller.
         if stored_password.is_some() {
@@ -1008,6 +1036,7 @@ impl ConnectionWizard {
             self.connection_page.domain_row.set_text(domain);
         }
         self.connection_page.restore_partial(partial);
+        self.connection_page.select_group(partial.group_id);
         self.auth_page.set_icon(partial.icon.as_deref());
         *self.duplicate_of.borrow_mut() = Some(partial.clone());
 
@@ -1016,6 +1045,11 @@ impl ConnectionWizard {
 
         // Update dialog title to indicate duplication
         self.dialog.set_title(&i18n("Duplicate Connection"));
+    }
+
+    /// Pre-selects the Group row; the user can still change it.
+    pub fn set_group(&self, group: Option<Uuid>) {
+        self.connection_page.select_group(group);
     }
 
     /// Present the wizard dialog
@@ -1122,5 +1156,64 @@ mod tests {
             panic!("expected a SPICE config");
         };
         assert_eq!(cfg.unix_socket_path, None);
+    }
+
+    fn group_and_member() -> (rustconn_core::models::ConnectionGroup, Connection) {
+        let group = rustconn_core::models::ConnectionGroup::new("Prod".into());
+        let mut conn = Connection::new_ssh("web".into(), "web.example".into(), 22);
+        conn.group_id = Some(group.id);
+        (group, conn)
+    }
+
+    #[test]
+    fn default_group_is_root_without_a_selection() {
+        let (group, conn) = group_and_member();
+        assert_eq!(default_group(None, &[group], &[conn]), None);
+    }
+
+    #[test]
+    fn default_group_is_the_selected_group() {
+        let (group, conn) = group_and_member();
+        let id = group.id;
+        assert_eq!(default_group(Some(id), &[group], &[conn]), Some(id));
+    }
+
+    #[test]
+    fn default_group_is_the_selected_connections_group() {
+        let (group, conn) = group_and_member();
+        let (group_id, conn_id) = (group.id, conn.id);
+        assert_eq!(
+            default_group(Some(conn_id), &[group], &[conn]),
+            Some(group_id)
+        );
+    }
+
+    #[test]
+    fn default_group_is_root_for_a_root_connection() {
+        let (group, mut conn) = group_and_member();
+        conn.group_id = None;
+        let conn_id = conn.id;
+        assert_eq!(default_group(Some(conn_id), &[group], &[conn]), None);
+    }
+
+    #[test]
+    fn default_group_is_root_when_the_connections_group_is_gone() {
+        let (_, conn) = group_and_member();
+        let conn_id = conn.id;
+        assert_eq!(default_group(Some(conn_id), &[], &[conn]), None);
+    }
+
+    #[test]
+    fn default_group_is_root_for_an_unknown_selection() {
+        let (group, conn) = group_and_member();
+        assert_eq!(default_group(Some(Uuid::new_v4()), &[group], &[conn]), None);
+    }
+
+    #[test]
+    fn group_survives_the_advanced_hand_off_and_duplicate() {
+        let (group, conn) = group_and_member();
+        let partial = PartialConnection::from_connection(&conn);
+        assert_eq!(partial.group_id, Some(group.id));
+        assert_eq!(partial.to_connection().group_id, Some(group.id));
     }
 }
