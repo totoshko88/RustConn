@@ -134,7 +134,7 @@ fn bare_host(address: &str) -> &str {
     }
 }
 
-/// The host token of a "… host key for <host> has changed …" line.
+/// The host token of a `… host key for <host> has changed …` line.
 fn changed_host_token(line: &str) -> Option<&str> {
     let lower = line.to_ascii_lowercase();
     let start = lower.find("host key for ")? + "host key for ".len();
@@ -143,7 +143,7 @@ fn changed_host_token(line: &str) -> Option<&str> {
     (!token.is_empty() && !token.contains(char::is_whitespace)).then_some(token)
 }
 
-/// The type and file of the "Offending <TYPE> key in <file>:<line>" line.
+/// The type and file of the `Offending <TYPE> key in <file>:<line>` line.
 fn offending_entry(line: &str) -> Option<(&str, PathBuf)> {
     let rest = line.trim().strip_prefix("Offending ")?;
     let (key_type, location) = rest.split_once(" key in ")?;
