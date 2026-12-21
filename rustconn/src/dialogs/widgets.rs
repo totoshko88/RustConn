@@ -108,6 +108,24 @@ pub fn jump_host_choices(
     );
     choices
 }
+/// The rows of a Group dropdown: "(Root)" first, then every group in sidebar
+/// order, its depth shown by indentation.
+///
+/// Shared by the connection editor and the New Connection wizard, so both
+/// offer the same destinations. Groups are placed as in the sidebar, so a group
+/// whose parent is gone, or that is in a cycle of parents, has an entry too.
+#[must_use]
+pub fn group_choices(
+    groups: &[rustconn_core::models::ConnectionGroup],
+) -> Vec<(Option<uuid::Uuid>, String)> {
+    let mut choices = vec![(None, i18n("(Root)"))];
+    let groups: Vec<&rustconn_core::models::ConnectionGroup> = groups.iter().collect();
+    for (group, depth) in crate::window::tree_order::groups_by_depth(&groups) {
+        let indent = "  ".repeat(depth);
+        choices.push((Some(group.id), format!("{}{}", indent, group.name)));
+    }
+    choices
+}
 /// Whether a Jump Host dropdown position names a saved connection rather than
 /// "(None)" (index 0 of every Jump Host dropdown) or no selection.
 #[must_use]

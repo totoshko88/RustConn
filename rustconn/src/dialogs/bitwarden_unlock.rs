@@ -69,7 +69,7 @@ fn finish(dir: Option<&std::path::Path>, response: BitwardenUnlockResponse) {
 ///
 /// The master password never appears in `reason`; `bw` reports the failure
 /// class only.
-fn failure_text(reason: &str) -> String {
+pub(crate) fn failure_text(reason: &str) -> String {
     if reason.contains("Invalid master password") {
         i18n("Invalid master password")
     } else if reason.contains("not logged in") {
@@ -77,6 +77,17 @@ fn failure_text(reason: &str) -> String {
     } else {
         i18n("Could not unlock the vault. Check your connection and try again.")
     }
+}
+
+/// Stores `session` for the Bitwarden account in `dir` and refreshes what
+/// waits on an unlock: the lock indicator, the banner and the cached misses
+/// of secret global variables. Every place that unlocks the account calls it.
+pub(crate) fn store_unlocked_session(dir: Option<&std::path::Path>, session: SecretString) {
+    rustconn_core::secret::set_session_key_in(dir, session);
+    crate::dialogs::settings::secrets_tab::detection::note_bitwarden_unlocked();
+    crate::secret_lock::forget_dismissal(dir);
+    crate::vault_ops::forget_global_secret_misses();
+    crate::app::recheck_secret_backend_on_active_window();
 }
 
 /// Shows the dialog for the Bitwarden account whose `bw` data directory is
@@ -210,11 +221,7 @@ pub fn show_bitwarden_unlock_dialog<F>(
                     .unwrap_or_else(|_| Err(String::new()));
                     match result {
                         Ok(session) => {
-                            rustconn_core::secret::set_session_key_in(dir.as_deref(), session);
-                            crate::dialogs::settings::secrets_tab::detection::note_bitwarden_unlocked();
-                            crate::secret_lock::forget_dismissal(dir.as_deref());
-                            crate::vault_ops::forget_global_secret_misses();
-                            crate::app::recheck_secret_backend_on_active_window();
+                            store_unlocked_session(dir.as_deref(), session);
                             let cb = callback.borrow_mut().take();
                             dialog.force_close();
                             if let Some(cb) = cb {

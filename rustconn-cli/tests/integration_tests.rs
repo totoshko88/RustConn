@@ -3641,6 +3641,150 @@ fn asbru_passwords_without_a_secret_backend_fall_back_to_prompt() {
     assert_eq!(json["password_source"], "Prompt", "{json}");
 }
 
+/// An Ásbrú-CM connection carrying a saved password, `name` at `ip`, in the
+/// group `Prod` when `in_prod`.
+#[cfg(feature = "secret-management")]
+fn asbru_with_password(name: &str, ip: &str, in_prod: bool) -> String {
+    let group = if in_prod {
+        "aaaaaaaa-0000-0000-0000-000000000001:\n  _is_group: 1\n  name: \"Prod\"\n  \
+         children: {}\n"
+    } else {
+        ""
+    };
+    let parent = if in_prod {
+        "  parent: \"aaaaaaaa-0000-0000-0000-000000000001\"\n"
+    } else {
+        ""
+    };
+    format!(
+        "{group}0f1d2c3b-aaaa-bbbb-cccc-000000000001:\n  _is_group: 0\n  name: \"{name}\"\n  \
+         ip: \"{ip}\"\n  user: \"root\"\n  \
+         pass: \"53616c7465645f5f4e61bc00000000003a94b6ce27c57a2a\"\n  method: \"SSH\"\n{parent}"
+    )
+}
+
+/// The saved connections of `config_dir`, read directly.
+#[cfg(feature = "secret-management")]
+fn saved_connections(config_dir: &std::path::Path) -> Vec<rustconn_core::models::Connection> {
+    rustconn_core::config::ConfigManager::with_config_dir(config_dir.to_path_buf())
+        .load_connections()
+        .expect("load connections")
+}
+
+/// A re-imported `db` whose host changed is a new connection, but on a flat
+/// backend (the encrypted file here; the keyring when the group matches) it
+/// keys like the saved `db`. Its password must not replace the saved one: it
+/// asks instead, and the warning names both.
+#[cfg(feature = "secret-management")]
+#[test]
+fn import_keeps_the_saved_password_of_a_connection_with_the_same_vault_key() {
+    let temp = TempDir::new().expect("temp dir");
+    let dir = temp.path();
+    let added = run_cli_with_stdin(
+        &[
+            "add",
+            "--name",
+            "db",
+            "--host",
+            "10.0.0.1",
+            "--user",
+            "alice",
+            "--password-stdin",
+        ],
+        dir,
+        "old-secret\n",
+    );
+    assert!(added.status.success(), "{}", stderr_str(&added));
+    let file = dir.join("asbru.yml");
+    std::fs::write(&file, asbru_with_password("db", "10.0.0.2", false)).expect("write asbru");
+    let path = file.to_string_lossy().into_owned();
+    let imported = run_cli(&["import", "--format", "asbru", &path], Some(dir));
+    assert!(imported.status.success(), "{}", stderr_str(&imported));
+    let stderr = stderr_str(&imported);
+    assert!(
+        stderr.contains("'db' (10.0.0.2) was not stored") && stderr.contains("'db' (10.0.0.1)"),
+        "{stderr}"
+    );
+    let connections = saved_connections(dir);
+    let new = connections
+        .iter()
+        .find(|c| c.host == "10.0.0.2")
+        .expect("the imported connection is added");
+    assert_eq!(
+        new.password_source,
+        rustconn_core::models::PasswordSource::Prompt
+    );
+    // The saved credential is still alice's, not the imported root's.
+    let get = run_cli(&["secret", "get", "db"], Some(dir));
+    assert!(get.status.success(), "{}", stderr_str(&get));
+    assert!(
+        stdout_str(&get).contains("Username:   alice"),
+        "{}",
+        stdout_str(&get)
+    );
+}
+
+/// An imported connection goes into a saved group whose passwords live in a
+/// backend profile. Its password goes there or nowhere: this profile is one
+/// rustconn-cli cannot open, so the connection asks, rather than having its
+/// password stored in the default backend, where a connect never looks.
+#[cfg(feature = "secret-management")]
+#[test]
+fn import_stores_a_password_in_the_groups_backend_profile_or_not_at_all() {
+    use rustconn_core::config::{ConfigManager, SecretBackendProfile, SecretBackendType};
+    use rustconn_core::models::{ConnectionGroup, PasswordSource};
+
+    let temp = TempDir::new().expect("temp dir");
+    let dir = temp.path();
+    let manager = ConfigManager::with_config_dir(dir.to_path_buf());
+    let mut settings = manager.load_settings().expect("load settings");
+    settings.secrets.preferred_backend = SecretBackendType::EncryptedFile;
+    let profile = SecretBackendProfile::new(
+        "Work".to_string(),
+        SecretBackendType::Bitwarden,
+        &isolated_data_dir(dir),
+    );
+    let profile_id = profile.id;
+    settings.secrets.backend_profiles.push(profile);
+    manager.save_settings(&settings).expect("save settings");
+    let mut prod = ConnectionGroup::new("Prod".to_string());
+    prod.secret_backend = Some(profile_id);
+    manager.save_groups(&[prod.clone()]).expect("save groups");
+
+    let file = dir.join("asbru.yml");
+    std::fs::write(&file, asbru_with_password("db", "10.0.0.2", true)).expect("write asbru");
+    let path = file.to_string_lossy().into_owned();
+    let imported = run_cli(&["import", "--format", "asbru", &path], Some(dir));
+    assert!(imported.status.success(), "{}", stderr_str(&imported));
+    assert!(
+        stderr_str(&imported).contains("rustconn-cli cannot open"),
+        "{}",
+        stderr_str(&imported)
+    );
+    let connections = saved_connections(dir);
+    let new = connections.iter().find(|c| c.name == "db").expect("added");
+    assert_eq!(new.group_id, Some(prod.id), "joins the saved group");
+    assert_eq!(new.password_source, PasswordSource::Prompt);
+}
+
+/// On macOS `secret status` reports the system Keychain as the keyring and
+/// calls it available. The probe opens no Keychain item, so this is safe
+/// without the login Keychain; the configured backend is still switched to
+/// the encrypted file by `cli_command`.
+#[cfg(all(feature = "secret-management", target_os = "macos"))]
+#[test]
+fn secret_status_reports_the_keychain_on_macos() {
+    let temp = TempDir::new().expect("temp dir");
+    let output = run_cli(&["secret", "status"], Some(temp.path()));
+    assert!(output.status.success(), "{}", stderr_str(&output));
+    let stdout = stdout_str(&output);
+    assert!(
+        stdout.contains("Keyring (Keychain):   Available ✓"),
+        "{stdout}"
+    );
+    assert!(!stdout.contains("libsecret"), "{stdout}");
+}
+
 #[test]
 fn detailed_exit_codes_separate_not_found_and_refused_without_changing_the_defaults() {
     let temp_dir = TempDir::new().expect("Failed to create temp dir");

@@ -98,12 +98,12 @@ pub fn fill_profiles_group(
             let secrets = state.borrow().settings().secrets.clone();
             let count = u32::try_from(secrets.backend_profiles.len()).unwrap_or(u32::MAX);
             group.set_visible(count > 0);
-            row.set_subtitle(&ni18n_f(
+            row.set_subtitle(&glib_escape(&ni18n_f(
                 "The default backend, {}, and {} other",
                 "The default backend, {}, and {} others",
                 count,
                 &[&default_backend_label(&secrets), &count.to_string()],
-            ));
+            )));
         })
     };
     update();
@@ -246,7 +246,7 @@ fn icon_button(icon: &str, label: &str) -> gtk4::Button {
     button
 }
 
-/// Markup-safe row text: `ActionRow` titles are Pango markup.
+/// Markup-safe row text: `ActionRow` titles and subtitles are Pango markup.
 fn glib_escape(text: &str) -> String {
     gtk4::glib::markup_escape_text(text).to_string()
 }
@@ -995,7 +995,7 @@ fn in_use_database(
 
 /// The backend choice of the connection and group dialogs.
 ///
-/// A switch, "Use a Different Backend": off, the connection (or group) takes
+/// A switch, "Use a different backend": off, the connection (or group) takes
 /// the backend of its group chain, else the default one, which is what every
 /// connection does for someone with one backend. On, a "Backend" row lists
 /// the default backend (preselected), the profiles and, last, "New
@@ -1039,7 +1039,7 @@ impl BackendPicker {
     #[must_use]
     pub fn new() -> Self {
         let switch_row = adw::SwitchRow::builder()
-            .title(i18n("Use a Different Backend"))
+            .title(i18n("Use a different backend"))
             .build();
         let row = adw::ComboRow::builder()
             .title(i18n("Backend"))
@@ -1283,10 +1283,12 @@ impl BackendPicker {
                         .and_then(|p| storage_detail(&p.settings))
                 })
                 .unwrap_or_default();
-            self.row.set_subtitle(&detail);
+            self.row.set_subtitle(&glib_escape(&detail));
         }
         let full = self.in_use_text(true);
-        self.switch_row.set_subtitle(&self.in_use_text(false));
+        // Escaped after shortening, so the ellipsis never splits an entity.
+        self.switch_row
+            .set_subtitle(&glib_escape(&self.in_use_text(false)));
         // The subtitle shortens a long path; a screen reader gets all of it.
         self.switch_row
             .upcast_ref::<gtk4::Widget>()
@@ -1442,7 +1444,8 @@ impl Default for BackendPicker {
 #[cfg(test)]
 mod tests {
     use super::{
-        ellipsize_middle, in_use_database, sign_in_command, storage_detail, suggested_name,
+        ellipsize_middle, glib_escape, in_use_database, sign_in_command, storage_detail,
+        suggested_name,
     };
     use rustconn_core::config::{SecretBackendProfile, SecretBackendType, SecretSettings};
     use rustconn_core::models::ConnectionGroup;
@@ -1456,6 +1459,15 @@ mod tests {
         }
     }
 
+    #[test]
+    fn a_database_path_with_markup_characters_survives_as_a_subtitle() {
+        let detail = storage_detail(&keepass("/home/x/a&b <team>.kdbx")).unwrap_or_default();
+        // Raw, the text is not valid Pango markup: the row would show nothing.
+        assert!(gtk4::pango::parse_markup(&detail, '\0').is_err());
+        let escaped = glib_escape(&detail);
+        let (_, shown, _) = gtk4::pango::parse_markup(&escaped, '\0').unwrap();
+        assert_eq!(shown, detail);
+    }
     #[test]
     fn a_new_backend_is_named_after_its_type() {
         let bitwarden =

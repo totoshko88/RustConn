@@ -72,7 +72,10 @@ struct ProfileView {
     kdbx_key_file: Option<std::path::PathBuf>,
 }
 
-#[allow(clippy::too_many_arguments)] // the dialog's setup values, one each
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the dialog's setup values, one each"
+)]
 fn profile_view(
     picker: &crate::dialogs::backend_profiles::BackendPicker,
     group_id: Option<uuid::Uuid>,
@@ -324,7 +327,7 @@ impl ConnectionDialog {
         }
     }
 
-    /// The "Use an Existing Vault Entry" switch: shown with the password row
+    /// The "Use an existing vault entry" switch: shown with the password row
     /// when the backend the connection resolves to lists its entries; on, it
     /// shows the Entry row, whose "Choose…" lists that backend's entries.
     fn wire_vault_entry_row(
@@ -377,7 +380,7 @@ impl ConnectionDialog {
             );
         }
         {
-            // So is turning "Use a Different Backend" on or off.
+            // So is turning "Use a different backend" on or off.
             let update = update.clone();
             let entry_row = entry_row.clone();
             self.secret_backend_picker
@@ -1521,4 +1524,27 @@ const fn protocol_index(protocol: rustconn_core::models::ProtocolType) -> Option
         ProtocolType::Web => 10,
         ProtocolType::WinRm => 11,
     })
+}
+
+/// The backend the editor names under Password Source on macOS.
+#[cfg(all(test, target_os = "macos"))]
+mod macos_label_tests {
+    use rustconn_core::config::{SecretBackendType, SecretSettings};
+
+    use super::load_backend_label;
+
+    /// The Secret Service choice is served by the Keychain there, so the row
+    /// says "macOS Keychain" for it, as for the Keychain itself.
+    #[test]
+    fn libsecret_is_labelled_as_the_keychain() {
+        let label = |backend| {
+            load_backend_label(&SecretSettings {
+                preferred_backend: backend,
+                ..SecretSettings::default()
+            })
+        };
+        assert_eq!(label(SecretBackendType::LibSecret), "macOS Keychain");
+        assert_eq!(label(SecretBackendType::MacOsKeychain), "macOS Keychain");
+        assert_eq!(label(SecretBackendType::Bitwarden), "Bitwarden");
+    }
 }

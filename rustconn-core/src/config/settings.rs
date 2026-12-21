@@ -3462,6 +3462,94 @@ mod tests {
     }
 }
 
+/// The platform default backend, and where a backend profile falls back to,
+/// asserted per platform: the system Keychain on macOS, libsecret elsewhere.
+#[cfg(test)]
+mod platform_default_backend_tests {
+    use super::{AppSettings, SecretBackendProfile, SecretBackendType, SecretSettings};
+    use crate::secret::plan::select_backend_for_load;
+    use std::path::Path;
+
+    const PLATFORM_DEFAULT: SecretBackendType = if cfg!(target_os = "macos") {
+        SecretBackendType::MacOsKeychain
+    } else {
+        SecretBackendType::LibSecret
+    };
+
+    /// A fresh install, a settings file without `[secrets]`, and a
+    /// `[secrets]` table without `preferred_backend` all get the platform's
+    /// keyring.
+    #[test]
+    fn a_missing_backend_is_the_platform_keyring() {
+        assert_eq!(
+            SecretSettings::default().preferred_backend,
+            PLATFORM_DEFAULT
+        );
+        let no_table: AppSettings = toml::from_str("").expect("an empty settings file");
+        assert_eq!(no_table.secrets.preferred_backend, PLATFORM_DEFAULT);
+        let no_field: AppSettings = toml::from_str("[secrets]\nkdbx_enabled = false\n")
+            .expect("a [secrets] table without preferred_backend");
+        assert_eq!(no_field.secrets.preferred_backend, PLATFORM_DEFAULT);
+    }
+
+    /// A stored choice is kept on every platform: a configuration copied
+    /// from Linux still says libsecret on macOS (the Keychain serves it),
+    /// and is not rewritten on load.
+    #[test]
+    fn a_stored_backend_is_kept() {
+        for (stored, expected) in [
+            ("lib_secret", SecretBackendType::LibSecret),
+            ("mac_os_keychain", SecretBackendType::MacOsKeychain),
+        ] {
+            let parsed: AppSettings =
+                toml::from_str(&format!("[secrets]\npreferred_backend = \"{stored}\"\n"))
+                    .expect("a stored backend");
+            assert_eq!(parsed.secrets.preferred_backend, expected, "{stored}");
+        }
+        let rendered = toml::to_string(&SecretSettings {
+            preferred_backend: SecretBackendType::MacOsKeychain,
+            ..SecretSettings::default()
+        })
+        .expect("serialize");
+        assert!(
+            rendered.contains("preferred_backend = \"mac_os_keychain\""),
+            "{rendered}"
+        );
+    }
+
+    /// A profile that names no usable profile (removed, or made on another
+    /// computer) reads with the default backend, which is the Keychain on a
+    /// fresh macOS install; a KeePass profile with no database falls back
+    /// to the keyring too.
+    #[test]
+    fn profiles_fall_back_to_the_platform_keyring() {
+        let mut secrets = SecretSettings::default();
+        let keepass = SecretBackendProfile::new(
+            "KeePass".into(),
+            SecretBackendType::KeePassXc,
+            Path::new("/data"),
+        );
+        let keepass_id = keepass.id;
+        secrets.backend_profiles.push(keepass);
+        let unknown = Some(uuid::Uuid::new_v4());
+        assert_eq!(
+            select_backend_for_load(secrets.for_profile(unknown)),
+            PLATFORM_DEFAULT
+        );
+        assert_eq!(
+            select_backend_for_load(secrets.for_profile(None)),
+            PLATFORM_DEFAULT
+        );
+        let profile = secrets.for_profile(Some(keepass_id));
+        assert_eq!(profile.preferred_backend, SecretBackendType::KeePassXc);
+        assert!(profile.kdbx_path.is_none() && profile.enable_fallback);
+        assert_eq!(
+            select_backend_for_load(profile),
+            SecretBackendType::LibSecret
+        );
+    }
+}
+
 #[cfg(test)]
 mod backend_profile_tests {
     use super::{AppSettings, SecretBackendProfile, SecretBackendType, SecretSettings};

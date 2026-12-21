@@ -642,6 +642,9 @@ jobs:
   macos-sys:
     name: macOS (-sys crates)
     runs-on: macos-latest
+    # A hung job would otherwise run to GitHub's 360-minute default while the
+    # gate below goes green with a warning. A warm run takes about a minute.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
 
@@ -705,6 +708,8 @@ jobs:
   macos-formula:
     name: macOS Homebrew formula
     runs-on: macos-latest
+    # Same reason as macos-sys; a full formula build takes about 15 minutes.
+    timeout-minutes: 45
     # Why this job exists.
     #
     # The Homebrew formula (packaging/macos/rustconn.rb) is the primary macOS

@@ -482,8 +482,6 @@ impl ConnectionDialog {
     /// that is in a cycle of parents, has an entry too: without one, Save would
     /// move a connection in that group to "(Root)".
     pub fn set_groups(&self, groups: &[rustconn_core::models::ConnectionGroup]) {
-        use rustconn_core::models::ConnectionGroup;
-
         // Populate full_groups_data
         {
             let mut full_map = self.full_groups_data.borrow_mut();
@@ -494,15 +492,7 @@ impl ConnectionDialog {
         }
         self.secret_backend_picker.set_groups(groups);
 
-        // Build hierarchical group list
-        let mut groups_data: Vec<(Option<Uuid>, String)> = vec![(None, i18n("(Root)"))];
-        let groups: Vec<&ConnectionGroup> = groups.iter().collect();
-        for (group, depth) in crate::window::tree_order::groups_by_depth(&groups) {
-            let indent = "  ".repeat(depth);
-            groups_data.push((Some(group.id), format!("{}{}", indent, group.name)));
-        }
-
-        self.set_groups_list(&groups_data);
+        self.set_groups_list(&crate::dialogs::widgets::group_choices(groups));
     }
 
     /// Sets the application-wide bastion tier, the outermost one a connection

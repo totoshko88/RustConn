@@ -88,6 +88,42 @@ pub fn keepass_entry_path(connection: &Connection, groups: &[ConnectionGroup]) -
     )
 }
 
+/// The first of `owners` whose credential lives where `connection`'s would be
+/// stored on `backend`, so that storing `connection`'s would replace it.
+///
+/// The key compared is the one a store writes: the KeePass entry path on
+/// KeePass, [`vault_keys`]'s `primary` everywhere else. A connection is not its
+/// own owner. An import uses this before it stores a saved password: a
+/// re-imported `Prod/db` whose host changed is added as a new connection, but
+/// it keys like the saved `Prod/db` on the keyring and the Keychain, and on a
+/// flat backend (`rustconn/{name}`) any same-named connection does.
+// ponytail: compares keys on the one `backend` and ignores the KeePass database
+// and the owners' own backend profiles, so it can report an owner whose
+// credential sits elsewhere; that only costs a password prompt, never a
+// password. Compare per resolved backend if that ever annoys.
+#[must_use]
+pub fn vault_key_owner<'a>(
+    connection: &Connection,
+    owners: &'a [Connection],
+    groups: &[ConnectionGroup],
+    backend: SecretBackendType,
+) -> Option<&'a Connection> {
+    let key = |c: &Connection| {
+        if matches!(
+            backend,
+            SecretBackendType::KdbxFile | SecretBackendType::KeePassXc
+        ) {
+            keepass_entry_path(c, groups)
+        } else {
+            vault_keys(c, groups, backend).primary
+        }
+    };
+    let wanted = key(connection);
+    owners
+        .iter()
+        .find(|c| c.id != connection.id && key(c) == wanted)
+}
+
 /// One connection whose vault key an edit changed.
 pub struct KeyMove<'a> {
     /// The connection as it was.
@@ -426,5 +462,147 @@ mod group_key_move_tests {
         fresh.password_source = Some(PasswordSource::Vault);
         new.push(fresh);
         assert!(names(SecretBackendType::KeePassXc, &old, &new).is_empty());
+    }
+}
+
+#[cfg(test)]
+mod vault_key_owner_tests {
+    use crate::config::SecretBackendType;
+    use crate::models::{Connection, ConnectionGroup};
+
+    use super::vault_key_owner;
+
+    fn db(host: &str, group: &ConnectionGroup) -> Connection {
+        let mut conn = Connection::new_ssh("db".to_string(), host.to_string(), 22);
+        conn.group_id = Some(group.id);
+        conn
+    }
+
+    /// `Prod/db` re-imported with another host keys like the saved one on the
+    /// keyring and KeePass, whose keys carry the group and the protocol.
+    #[test]
+    fn a_same_named_connection_in_the_same_group_owns_the_key() {
+        let prod = ConnectionGroup::new("Prod".to_string());
+        let groups = [prod.clone()];
+        let saved = [db("10.0.0.1", &prod)];
+        let imported = db("10.0.0.2", &prod);
+        for backend in [
+            SecretBackendType::LibSecret,
+            SecretBackendType::KdbxFile,
+            SecretBackendType::Bitwarden,
+            SecretBackendType::EncryptedFile,
+        ] {
+            let owner = vault_key_owner(&imported, &saved, &groups, backend);
+            assert_eq!(owner.map(|c| c.id), Some(saved[0].id), "{backend:?}");
+        }
+    }
+
+    /// Another group keeps the keyring and KeePass apart; a flat
+    /// `rustconn/{name}` backend shares the key all the same.
+    #[test]
+    fn another_group_owns_the_key_only_on_a_flat_backend() {
+        let prod = ConnectionGroup::new("Prod".to_string());
+        let dev = ConnectionGroup::new("Dev".to_string());
+        let groups = [prod.clone(), dev.clone()];
+        let saved = [db("10.0.0.1", &prod)];
+        let imported = db("10.0.0.2", &dev);
+        for backend in [SecretBackendType::LibSecret, SecretBackendType::KeePassXc] {
+            assert!(
+                vault_key_owner(&imported, &saved, &groups, backend).is_none(),
+                "{backend:?}"
+            );
+        }
+        for backend in [SecretBackendType::Bitwarden, SecretBackendType::Pass] {
+            assert!(
+                vault_key_owner(&imported, &saved, &groups, backend).is_some(),
+                "{backend:?}"
+            );
+        }
+    }
+
+    /// A connection is not its own owner, and another name owns nothing.
+    #[test]
+    fn itself_and_other_names_own_nothing() {
+        let prod = ConnectionGroup::new("Prod".to_string());
+        let groups = [prod.clone()];
+        let imported = db("10.0.0.2", &prod);
+        let mut other = db("10.0.0.3", &prod);
+        other.name = "web".to_string();
+        let owners = [imported.clone(), other];
+        assert!(
+            vault_key_owner(&imported, &owners, &groups, SecretBackendType::Bitwarden).is_none()
+        );
+    }
+
+    /// The Keychain is keyed like libsecret (`RustConn/{group}/{name}
+    /// ({protocol})`), so the rule answers the same for both, case by case:
+    /// on macOS a configuration that names libsecret writes to the Keychain
+    /// under that key.
+    #[test]
+    fn the_keychain_answers_like_libsecret() {
+        let prod = ConnectionGroup::new("Prod".to_string());
+        let dev = ConnectionGroup::new("Dev".to_string());
+        let groups = [prod.clone(), dev.clone()];
+        let saved = [db("10.0.0.1", &prod)];
+        let mut ungrouped = db("10.0.0.2", &prod);
+        ungrouped.group_id = None;
+        let mut rdp = Connection::new_rdp("db".to_string(), "10.0.0.2".to_string(), 3389);
+        rdp.group_id = Some(prod.id);
+        let cases = [
+            ("same group", db("10.0.0.2", &prod), true),
+            ("other group", db("10.0.0.2", &dev), false),
+            ("ungrouped", ungrouped, false),
+            ("other protocol", rdp, false),
+        ];
+        for (case, imported, collides) in cases {
+            for backend in [
+                SecretBackendType::MacOsKeychain,
+                SecretBackendType::LibSecret,
+            ] {
+                assert_eq!(
+                    vault_key_owner(&imported, &saved, &groups, backend).is_some(),
+                    collides,
+                    "{case}, {backend:?}"
+                );
+            }
+        }
+    }
+
+    /// The Keychain key turns `/` in a name into `-` and trims it, so `a/b`
+    /// and `a-b`, or `db ` and `db`, in one group are one Keychain item and
+    /// collide there, while the flat `rustconn/{name}` key keeps them apart.
+    #[test]
+    fn names_the_keychain_key_folds_together_collide_there_only() {
+        let prod = ConnectionGroup::new("Prod".to_string());
+        let groups = [prod.clone()];
+        for (saved_name, imported_name) in [("a/b", "a-b"), ("db ", "db")] {
+            let mut saved = db("10.0.0.1", &prod);
+            saved.name = saved_name.to_string();
+            let mut imported = db("10.0.0.2", &prod);
+            imported.name = imported_name.to_string();
+            let saved = [saved];
+            let owner =
+                vault_key_owner(&imported, &saved, &groups, SecretBackendType::MacOsKeychain);
+            assert_eq!(owner.map(|c| c.id), Some(saved[0].id), "{saved_name:?}");
+            assert!(
+                vault_key_owner(&imported, &saved, &groups, SecretBackendType::Bitwarden).is_none(),
+                "{saved_name:?}"
+            );
+        }
+    }
+
+    /// Names that differ in case are different keys. That holds on the
+    /// Keychain only because its account match is case-sensitive, which
+    /// `macos_keychain::login_keychain_tests` checks against a real Keychain.
+    #[test]
+    fn a_name_in_another_case_owns_nothing_on_the_keychain() {
+        let prod = ConnectionGroup::new("Prod".to_string());
+        let groups = [prod.clone()];
+        let saved = [db("10.0.0.1", &prod)];
+        let mut imported = db("10.0.0.2", &prod);
+        imported.name = "DB".to_string();
+        assert!(
+            vault_key_owner(&imported, &saved, &groups, SecretBackendType::MacOsKeychain).is_none()
+        );
     }
 }

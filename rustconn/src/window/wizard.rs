@@ -24,6 +24,18 @@ impl MainWindow {
         use crate::dialogs::connection_wizard::{ConnectionWizard, WizardResult};
 
         let wizard = ConnectionWizard::new(state.clone());
+        // The Group row starts on the sidebar's selection: a group, the
+        // group of a connection, or the root.
+        if let Ok(state_ref) = state.try_borrow() {
+            let selected = sidebar
+                .get_selected_item()
+                .and_then(|item| uuid::Uuid::parse_str(&item.id()).ok());
+            wizard.set_group(crate::dialogs::connection_wizard::default_group(
+                selected,
+                &state_ref.list_groups_owned(),
+                &state_ref.list_connections_owned(),
+            ));
+        }
 
         let state_for_cb = state.clone();
         let sidebar_for_cb = sidebar.clone();
@@ -258,8 +270,8 @@ impl MainWindow {
                     conn.protocol,
                 ));
         }
-        // The wizard has no group page: the copy stays beside its source.
-        let source_group = conn.group_id;
+        // The copy starts beside its source (`from_connection` carries the
+        // group); the wizard's Group row can move it.
         let wizard = ConnectionWizard::new(state.clone());
         wizard.set_partial(&partial);
 
@@ -268,8 +280,7 @@ impl MainWindow {
         let window_weak = window.downgrade();
         let toast_for_cb = toast_overlay.clone();
         wizard.connect_complete(move |result| match result {
-            WizardResult::Save(mut new_conn, password) => {
-                new_conn.group_id = source_group;
+            WizardResult::Save(new_conn, password) => {
                 let conn_name = new_conn.name.clone();
                 let conn_host = new_conn.host.clone();
                 let conn_username = new_conn.username.clone();
@@ -303,8 +314,7 @@ impl MainWindow {
                 });
                 Ok(())
             }
-            WizardResult::SaveAndConnect(mut new_conn, password) => {
-                new_conn.group_id = source_group;
+            WizardResult::SaveAndConnect(new_conn, password) => {
                 let conn_id_outer = new_conn.id;
                 let conn_name = new_conn.name.clone();
                 let conn_host = new_conn.host.clone();

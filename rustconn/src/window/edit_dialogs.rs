@@ -245,7 +245,19 @@ pub fn edit_connection_by_id(
                     report_retained(&i18n("Error Updating Connection"), receipt.as_ref());
                     return;
                 };
-                if cross_profile && state_mut.get_connection(id) != Some(&old_conn) {
+                // Only a change to where the password lives voids the copy:
+                // a connect stamping `last_connected` meanwhile does not.
+                let groups_now = state_mut.list_groups_owned();
+                if cross_profile
+                    && !state_mut.get_connection(id).is_some_and(|current| {
+                        crate::vault_ops::same_password_address(
+                            state_mut.settings(),
+                            &groups_now,
+                            current,
+                            &old_conn,
+                        )
+                    })
+                {
                     drop(state_mut);
                     report_retained(&i18n("Passwords Not Moved"), receipt.as_ref());
                     return;
@@ -289,6 +301,7 @@ pub fn edit_connection_by_id(
                                 &old_conn,
                                 &new_conn,
                                 &pwd,
+                                &state_mut.list_connections_owned(),
                             );
                         } else if !cross_profile && password_source == PasswordSource::Vault {
                             // No new password typed, so the existing entry has
@@ -300,12 +313,13 @@ pub fn edit_connection_by_id(
                             // so migrating on top of that would be redundant.
                             let settings = state_mut.settings().clone();
                             let groups: Vec<_> = state_mut.list_groups_owned();
+                            let live = state_mut.list_connections_owned();
                             let old_conn = old_conn.clone();
 
                             crate::utils::spawn_blocking_with_callback(
                                 move || {
                                     crate::state::migrate_vault_credential_for_edit(
-                                        &settings, &groups, &groups, &old_conn, &new_conn,
+                                        &settings, &groups, &groups, &old_conn, &new_conn, &live,
                                     )
                                 },
                                 |result: Result<(), String>| {
@@ -513,6 +527,7 @@ pub fn rename_selected_item(
 
                 match state_mut.update_connection(id, updated.clone()) {
                     Ok(()) => {
+                        let live = state_mut.list_connections_owned();
                         drop(state_mut);
 
                         // Open sessions of this connection keep their own copy of
@@ -537,6 +552,7 @@ pub fn rename_selected_item(
                                             &updated_conn,
                                             &old_name,
                                             &protocol_str,
+                                            &live,
                                         )
                                     },
                                     |result: Result<(), String>| {

@@ -1,7 +1,7 @@
 //! Choosing an entry the user already keeps in the vault for a connection.
 //!
 //! By default a connection's Vault password lives in an entry RustConn writes
-//! itself. The "Use an Existing Vault Entry" switch lets the user point the
+//! itself. The "Use an existing vault entry" switch lets the user point the
 //! connection at any login entry of the vault instead, one they keep for
 //! that server anyway, which RustConn then only reads (see
 //! `Connection::vault_entry`). Off, as it is for everyone who never needs it,
@@ -25,7 +25,7 @@ type ChangeHandler = Box<dyn Fn()>;
 /// kept: in an entry RustConn saves, or in one the user already has.
 #[derive(Clone)]
 pub struct VaultEntryRow {
-    /// "Use an Existing Vault Entry"; shown for a vault that lists entries.
+    /// "Use an existing vault entry"; shown for a vault that lists entries.
     pub mode: adw::SwitchRow,
     /// The existing entry chosen, with "Choose…"; shown while the switch is on.
     pub row: adw::ActionRow,
@@ -39,7 +39,7 @@ impl VaultEntryRow {
     #[must_use]
     pub fn new() -> Self {
         let mode = adw::SwitchRow::builder()
-            .title(i18n("Use an Existing Vault Entry"))
+            .title(i18n("Use an existing vault entry"))
             .subtitle(i18n(
                 "Read the password from an entry you keep in the vault",
             ))
@@ -255,7 +255,7 @@ fn load_entries(ui: ChooserUi) {
         let result =
             gtk4::gio::spawn_blocking(move || crate::vault_ops::list_vault_entries(&settings))
                 .await
-                .unwrap_or_else(|_| Err("the vault reader stopped unexpectedly".to_owned()));
+                .unwrap_or_else(|_| Err(i18n("The vault reader stopped unexpectedly.")));
         match result {
             Ok(found) if found.is_empty() => {
                 ui.status.set_child(None::<&gtk4::Widget>);
@@ -310,9 +310,10 @@ fn load_entries(ui: ChooserUi) {
             }
             Err(e) => {
                 tracing::warn!(error = %e, "Could not list the vault's entries");
-                if ui.secret_settings.preferred_backend
-                    == rustconn_core::config::SecretBackendType::Bitwarden
-                {
+                let has_session = rustconn_core::secret::has_session_key_in(
+                    ui.secret_settings.bitwarden_data_dir.as_deref(),
+                );
+                if offers_unlock(ui.secret_settings.preferred_backend, has_session, &e) {
                     offer_unlock(&ui);
                 } else {
                     // Other stores unlock outside RustConn (`op signin`, the
@@ -326,6 +327,18 @@ fn load_entries(ui: ChooserUi) {
             }
         }
     });
+}
+
+/// Whether a failed read of the vault asks for the master password: only a
+/// Bitwarden account RustConn holds no session for, or one whose session `bw`
+/// has since locked. Any other failure is shown as it is.
+fn offers_unlock(
+    backend: rustconn_core::config::SecretBackendType,
+    has_session: bool,
+    error: &str,
+) -> bool {
+    backend == rustconn_core::config::SecretBackendType::Bitwarden
+        && (!has_session || error.contains("is locked"))
 }
 
 /// Shows the master password field in the chooser; unlocking loads the list.
@@ -393,6 +406,9 @@ pub fn offer_unlock_in(
             if secrecy::ExposeSecret::expose_secret(&typed).is_empty() {
                 return;
             }
+            // The widget would otherwise keep the master password after the
+            // attempt, as the Bitwarden unlock dialog does not.
+            password.set_text("");
             unlock.set_sensitive(false);
             error.set_visible(false);
             let dir = dir.clone();
@@ -409,18 +425,15 @@ pub fn offer_unlock_in(
                 .unwrap_or_else(|_| Err(String::new()));
                 match result {
                     Ok(session) => {
-                        rustconn_core::secret::set_session_key_in(dir.as_deref(), session);
+                        crate::dialogs::bitwarden_unlock::store_unlocked_session(
+                            dir.as_deref(),
+                            session,
+                        );
                         on_unlocked();
                     }
                     Err(reason) => {
                         tracing::warn!(error = %reason, "Could not unlock the vault from a chooser");
-                        error.set_text(&if reason.contains("Invalid master password") {
-                            i18n("Invalid password")
-                        } else if reason.contains("not logged in") {
-                            i18n("This account is not signed in. Sign it in from Settings → Secrets first.")
-                        } else {
-                            i18n("Unlock failed")
-                        });
+                        error.set_text(&crate::dialogs::bitwarden_unlock::failure_text(&reason));
                         error.set_visible(true);
                         unlock.set_sensitive(true);
                     }
@@ -592,8 +605,27 @@ pub fn present_chooser(
 
 #[cfg(test)]
 mod tests {
-    use super::{Origin, entry_subtitle, matches, origins};
+    use super::{Origin, entry_subtitle, matches, offers_unlock, origins};
+    use rustconn_core::config::SecretBackendType;
     use rustconn_core::secret::VaultEntrySummary;
+
+    #[test]
+    fn only_a_locked_bitwarden_vault_asks_for_the_master_password() {
+        let bw = SecretBackendType::Bitwarden;
+        assert!(offers_unlock(bw, false, "anything"));
+        assert!(offers_unlock(
+            bw,
+            true,
+            "Bitwarden vault is locked. Please unlock with 'bw unlock'"
+        ));
+        // Unlocked, but the read failed for another reason: say so.
+        assert!(!offers_unlock(bw, true, "network unreachable"));
+        assert!(!offers_unlock(
+            SecretBackendType::OnePassword,
+            false,
+            "anything"
+        ));
+    }
 
     fn entry(name: &str, user: Option<&str>, host: Option<&str>) -> VaultEntrySummary {
         VaultEntrySummary {

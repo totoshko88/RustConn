@@ -106,8 +106,9 @@ pub fn create_template_manager(
 /// removed stays that way, and so does what this command did.
 ///
 /// Only [`connections_to_edit`] and [`groups_to_edit`] make one, so the base is
-/// always the list the command read. A base that lacked an entry would make a
-/// deletion here look like an entry another process added, and keep it.
+/// always the list the command read, or, from [`Loaded::save_and_keep`], the
+/// list it last saved. A base that lacked an entry would make a deletion here
+/// look like an entry another process added, and keep it.
 pub struct Loaded<T>(Vec<T>);
 
 /// Loads the connections for a command that changes them, with the
@@ -155,6 +156,22 @@ impl Loaded<Connection> {
         config
             .save_connections_merged(&shared_base(self.0), || Some(connections.to_vec()))
             .map_err(|e| CliError::Config(format!("Failed to save connections: {e}")))
+    }
+
+    /// [`Self::save`], returning `connections` as the base of a second save
+    /// by the same command: what it changes next is merged against what it
+    /// saved, not against what it first read.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::save`].
+    pub fn save_and_keep(
+        self,
+        config: &ConfigManager,
+        connections: &[Connection],
+    ) -> Result<Self, CliError> {
+        self.save(config, connections)?;
+        Ok(Self(connections.to_vec()))
     }
 }
 
@@ -232,28 +249,69 @@ pub fn parse_key_val(s: &str) -> Result<(String, String), String> {
     Ok((s[..pos].to_string(), s[pos + 1..].to_string()))
 }
 
+/// The connection named `name_or_id` exactly, with that UUID, or named so
+/// apart from ASCII case, in that order.
+fn exact_connection<'a>(connections: &'a [Connection], name_or_id: &str) -> Option<&'a Connection> {
+    if let Some(conn) = connections.iter().find(|c| c.name == name_or_id) {
+        return Some(conn);
+    }
+
+    if let Ok(uuid) = uuid::Uuid::parse_str(name_or_id)
+        && let Some(conn) = connections.iter().find(|c| c.id == uuid)
+    {
+        return Some(conn);
+    }
+
+    connections
+        .iter()
+        .find(|c| c.name.eq_ignore_ascii_case(name_or_id))
+}
+
+/// "Not found" for `name_or_id`, with up to five names that contain it.
+fn connection_not_found(connections: &[Connection], name_or_id: &str) -> CliError {
+    // Fuzzy substring suggestions (CLI-08)
+    let needle = name_or_id.to_lowercase();
+    let suggestions: Vec<&str> = connections
+        .iter()
+        .filter(|c| c.name.to_lowercase().contains(&needle))
+        .take(5)
+        .map(|c| c.name.as_str())
+        .collect();
+
+    if suggestions.is_empty() {
+        CliError::ConnectionNotFound(name_or_id.to_string())
+    } else {
+        CliError::ConnectionNotFound(format!(
+            "'{}'. Did you mean: {}?",
+            name_or_id,
+            suggestions.join(", ")
+        ))
+    }
+}
+
+/// Find a connection by exact name, UUID or name apart from case only, for a
+/// command that runs something on it (`run-command`, `run-script`): there a
+/// unique prefix is no answer. `web` must not run on `web-prod` because no
+/// `web` exists.
+///
+/// # Errors
+///
+/// Returns [`CliError::ConnectionNotFound`], with names that contain
+/// `name_or_id` as suggestions.
+pub fn find_connection_exact<'a>(
+    connections: &'a [Connection],
+    name_or_id: &str,
+) -> Result<&'a Connection, CliError> {
+    exact_connection(connections, name_or_id)
+        .ok_or_else(|| connection_not_found(connections, name_or_id))
+}
+
 /// Find a connection by name or UUID
 pub fn find_connection<'a>(
     connections: &'a [Connection],
     name_or_id: &str,
 ) -> Result<&'a Connection, CliError> {
-    // First try to find by exact name match
-    if let Some(conn) = connections.iter().find(|c| c.name == name_or_id) {
-        return Ok(conn);
-    }
-
-    // Try to find by UUID
-    if let Ok(uuid) = uuid::Uuid::parse_str(name_or_id)
-        && let Some(conn) = connections.iter().find(|c| c.id == uuid)
-    {
-        return Ok(conn);
-    }
-
-    // Try case-insensitive name match
-    if let Some(conn) = connections
-        .iter()
-        .find(|c| c.name.eq_ignore_ascii_case(name_or_id))
-    {
+    if let Some(conn) = exact_connection(connections, name_or_id) {
         return Ok(conn);
     }
 
@@ -268,26 +326,7 @@ pub fn find_connection<'a>(
         .collect();
 
     match matches.len() {
-        0 => {
-            // Fuzzy substring suggestions (CLI-08)
-            let needle = name_or_id.to_lowercase();
-            let suggestions: Vec<&str> = connections
-                .iter()
-                .filter(|c| c.name.to_lowercase().contains(&needle))
-                .take(5)
-                .map(|c| c.name.as_str())
-                .collect();
-
-            if suggestions.is_empty() {
-                Err(CliError::ConnectionNotFound(name_or_id.to_string()))
-            } else {
-                Err(CliError::ConnectionNotFound(format!(
-                    "'{}'. Did you mean: {}?",
-                    name_or_id,
-                    suggestions.join(", ")
-                )))
-            }
-        }
+        0 => Err(connection_not_found(connections, name_or_id)),
         1 => Ok(matches[0]),
         _ => {
             let names: Vec<_> = matches.iter().map(|c| c.name.as_str()).collect();
@@ -803,4 +842,37 @@ pub fn backend_profile_label(
             .map(|p| p.name)
     });
     Some(name.unwrap_or_else(|| format!("{id} (not set up on this computer)")))
+}
+
+#[cfg(test)]
+mod find_connection_exact_tests {
+    use rustconn_core::models::Connection;
+
+    use super::{find_connection, find_connection_exact};
+
+    /// `run-command web --yes` with no `web` must not run on `web-prod`, the
+    /// one name that starts with it.
+    #[test]
+    fn a_unique_prefix_is_not_a_target() {
+        let connections = [Connection::new_ssh(
+            "web-prod".into(),
+            "10.0.0.9".into(),
+            22,
+        )];
+        assert!(find_connection(&connections, "web").is_ok());
+        let err = find_connection_exact(&connections, "web").expect_err("no exact match");
+        assert!(err.to_string().contains("web-prod"), "{err}");
+    }
+
+    #[test]
+    fn exact_name_id_and_case_still_match() {
+        let connections = [Connection::new_ssh("Web".into(), "10.0.0.9".into(), 22)];
+        let id = connections[0].id.to_string();
+        for reference in ["Web", "web", id.as_str()] {
+            assert!(
+                find_connection_exact(&connections, reference).is_ok(),
+                "{reference}"
+            );
+        }
+    }
 }

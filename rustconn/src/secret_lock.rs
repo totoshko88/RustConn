@@ -81,17 +81,19 @@ pub(crate) fn state_of(
 
 /// The icon and the libadwaita style class a state is drawn with.
 ///
-/// Shape and class together: the class is never the only carrier of the state.
+/// Each state has an icon of its own, so the state reads without colour
+/// (HIG: not by colour alone); the class only reinforces the shape.
 pub(crate) const fn presentation(state: BackendLockState) -> (&'static str, Option<&'static str>) {
     use BackendLockState as S;
     match state {
-        S::Unlocked => ("dialog-password-symbolic", Some("success")),
+        S::Unlocked => ("changes-allow-symbolic", Some("success")),
         S::Ready => ("dialog-password-symbolic", None),
         S::Locked => ("changes-prevent-symbolic", Some("warning")),
         S::Unlocking => ("content-loading-symbolic", Some("dim-label")),
         S::NeedsSetup => ("dialog-warning-symbolic", Some("warning")),
         S::Unavailable => ("dialog-error-symbolic", Some("error")),
-        S::Checking | S::Disabled => ("dialog-password-symbolic", Some("dim-label")),
+        S::Checking => ("view-refresh-symbolic", Some("dim-label")),
+        S::Disabled => ("action-unavailable-symbolic", Some("dim-label")),
     }
 }
 
@@ -213,6 +215,23 @@ pub(crate) fn forget_dismissal(dir: Option<&std::path::Path>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_lock_state_has_an_icon_of_its_own() {
+        use BackendLockState as S;
+        let all = [
+            S::Unlocked,
+            S::Ready,
+            S::Locked,
+            S::Unlocking,
+            S::NeedsSetup,
+            S::Unavailable,
+            S::Checking,
+            S::Disabled,
+        ];
+        let icons: std::collections::HashSet<_> = all.iter().map(|s| presentation(*s).0).collect();
+        assert_eq!(icons.len(), all.len());
+    }
 
     #[test]
     fn dismissal_is_per_account_and_resettable() {

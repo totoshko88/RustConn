@@ -312,6 +312,9 @@ pub fn duplicate_selected_connection(
                                     error = %e,
                                     "Failed to copy vault credential on duplicate"
                                 );
+                                crate::toast::show_warning_toast_on_active_window(&i18n(
+                                    "The saved password was not copied to the duplicate",
+                                ));
                             }
                         },
                     );
@@ -466,8 +469,14 @@ pub fn duplicate_selected_group(
                     .collect::<Vec<_>>()
             },
             |errors| {
-                for error in errors {
+                for error in &errors {
                     tracing::warn!(%error, "Failed to copy vault credential on group duplicate");
+                }
+                if !errors.is_empty() {
+                    crate::toast::show_warning_toast_on_active_window(&i18n_f(
+                        "The saved password was not copied to {} of the new connections",
+                        &[&errors.len().to_string()],
+                    ));
                 }
             },
         );

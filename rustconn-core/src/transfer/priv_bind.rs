@@ -675,7 +675,6 @@ mod unix {
         }
 
         /// Runs `script` as a helper that has already exited, as `after_exit` sees it.
-        #[cfg(target_os = "linux")]
         fn failure_of(script: &str) -> PrivBindError {
             let mut child = Command::new("sh")
                 .args(["-c", script])
@@ -686,7 +685,6 @@ mod unix {
             helper_failure(&mut child, status)
         }
 
-        #[cfg(target_os = "linux")]
         #[test]
         fn helper_stderr_maps_to_a_failure_or_a_bare_exit() {
             // (script, expected first line; None = nothing usable on stderr)
@@ -708,7 +706,6 @@ mod unix {
             }
         }
 
-        #[cfg(target_os = "linux")]
         #[test]
         fn helper_stderr_is_read_up_to_4096_bytes() {
             // One 5000-byte line: only the first 4096 bytes are read.
@@ -739,6 +736,46 @@ mod unix {
                 error,
                 PrivBindError::HelperFailed(ref line) if line == "Address already in use"
             ));
+        }
+
+        /// What macOS reports today: osascript exits 1 both for "User
+        /// canceled." (-128) and for a helper that ran and failed, and every
+        /// non-zero exit, a signal included, reads as rights not granted. So a
+        /// helper error such as "Address already in use" never reaches
+        /// `helper_failure` there (listed for the maintainer, not changed).
+        #[cfg(target_os = "macos")]
+        #[test]
+        fn every_failed_osascript_exit_reads_as_denied() {
+            use std::os::unix::process::ExitStatusExt;
+            for raw in [1 << 8, 2 << 8, 126 << 8, 127 << 8, 9] {
+                assert!(
+                    matches!(
+                        classify_exit(ExitStatus::from_raw(raw)),
+                        PrivBindError::Denied
+                    ),
+                    "raw status {raw}"
+                );
+            }
+            assert!(matches!(
+                classify_exit(ExitStatus::from_raw(0)),
+                PrivBindError::HelperExited(_)
+            ));
+        }
+
+        /// The shell command goes inside an AppleScript string literal:
+        /// backslashes first, then double quotes, so an escaped quote is not
+        /// escaped twice.
+        #[cfg(target_os = "macos")]
+        #[test]
+        fn the_helper_command_is_escaped_for_applescript() {
+            assert_eq!(applescript_string("plain"), "plain");
+            assert_eq!(applescript_string(r#"a"b"#), r#"a\"b"#);
+            assert_eq!(applescript_string(r"a\b"), r"a\\b");
+            assert_eq!(applescript_string(r#"\""#), r#"\\\""#);
+            assert_eq!(
+                applescript_string("'/Applications/Rust Conn.app/x' tftp-bind"),
+                "'/Applications/Rust Conn.app/x' tftp-bind"
+            );
         }
 
         #[test]

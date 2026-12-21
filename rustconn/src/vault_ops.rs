@@ -623,10 +623,7 @@ impl PasswordCopy {
         settings: &rustconn_core::config::AppSettings,
         live: &[GroupMoveAddress],
     ) -> bool {
-        !live.iter().any(|addr| {
-            (addr.keys.is_empty() || addr.keys.contains(&self.key))
-                && same_profile_store(&self.source, &addr.settings(settings).secrets) != Some(false)
-        })
+        key_is_exclusive(settings, &self.source, &self.key, live)
     }
     pub fn exclusive_after_edit(&self, state: &crate::state::AppState) -> bool {
         let groups = state.list_groups_owned();
@@ -653,6 +650,29 @@ impl PasswordCopy {
             self.warning,
         )
     }
+}
+/// Whether no address in `live` can hold `key` in the store `source`, so
+/// removing it there takes no other owner's password.
+fn key_is_exclusive(
+    settings: &rustconn_core::config::AppSettings,
+    source: &rustconn_core::config::SecretSettings,
+    key: &str,
+    live: &[GroupMoveAddress],
+) -> bool {
+    !live.iter().any(|addr| {
+        (addr.keys.is_empty() || addr.keys.iter().any(|k| k == key))
+            && same_profile_store(source, &addr.settings(settings).secrets) != Some(false)
+    })
+}
+/// The password addresses of the connections in `live` other than `own`, and
+/// of every group, for [`key_is_exclusive`].
+fn other_password_addresses(
+    settings: &rustconn_core::config::AppSettings,
+    groups: &[rustconn_core::ConnectionGroup],
+    live: &[rustconn_core::Connection],
+    own: uuid::Uuid,
+) -> Vec<GroupMoveAddress> {
+    password_addresses(settings, groups, live.iter().filter(|c| c.id != own))
 }
 fn password_addresses<'a>(
     settings: &rustconn_core::config::AppSettings,
@@ -1213,6 +1233,9 @@ pub fn save_group_password_to_vault(
 /// Thin wrapper over [`migrate_vault_credential_for_edit`]; `protocol_str` is
 /// accepted for call-site compatibility but the protocol is derived from
 /// `updated_conn` so that a caller cannot pass one that disagrees with it.
+/// `settings` are the application's, not narrowed to a profile: the
+/// migration narrows them itself, and a second narrowing finds no profile in
+/// the first one's result.
 ///
 /// # Errors
 ///
@@ -1223,14 +1246,11 @@ pub fn rename_vault_credential(
     updated_conn: &rustconn_core::models::Connection,
     old_name: &str,
     _protocol_str: &str,
+    live: &[rustconn_core::models::Connection],
 ) -> Result<(), String> {
-    let settings = &*settings_for_profile(
-        settings,
-        rustconn_core::secret::resolve_secret_backend(updated_conn, groups),
-    );
     let mut old_conn = updated_conn.clone();
     old_conn.name = old_name.to_string();
-    migrate_vault_credential_for_edit(settings, groups, groups, &old_conn, updated_conn)
+    migrate_vault_credential_for_edit(settings, groups, groups, &old_conn, updated_conn, live)
 }
 
 pub use rustconn_core::secret::{
@@ -1256,14 +1276,18 @@ fn connection_store<'a>(
 }
 
 /// Save the typed password first. A failed write (including fallback) leaves the old key alone.
+///
+/// `live` is every connection after the edit; an old key another of them
+/// still resolves to is left in place.
 pub fn save_edited_password(
     settings: &rustconn_core::config::AppSettings,
     groups: &[rustconn_core::models::ConnectionGroup],
     old: &rustconn_core::models::Connection,
     new: &rustconn_core::models::Connection,
     password: &secrecy::SecretString,
+    live: &[rustconn_core::models::Connection],
 ) {
-    let cleanup = previous_password(settings, groups, old, new);
+    let cleanup = previous_password(settings, groups, old, new, live);
     save_password_then(
         settings,
         groups,
@@ -1291,6 +1315,7 @@ fn previous_password(
     groups: &[rustconn_core::models::ConnectionGroup],
     old: &rustconn_core::models::Connection,
     new: &rustconn_core::models::Connection,
+    live: &[rustconn_core::models::Connection],
 ) -> Option<(
     rustconn_core::config::AppSettings,
     rustconn_core::config::SecretBackendType,
@@ -1301,12 +1326,14 @@ fn previous_password(
     let source_backend = select_backend_for_load(&source.secrets);
     let old_key = import_store_key(groups, old, source_backend);
     let new_key = import_store_key(groups, new, select_backend_for_load(&dest.secrets));
+    let others = other_password_addresses(settings, groups, live, new.id);
     let cleanup = old_key.filter(|key| {
         old.password_source == rustconn_core::models::PasswordSource::Vault
             && edit_moves_own_password(old, new)
             && new_key.as_ref().is_some_and(|new_key| {
                 new_key != key || same_profile_store(&source.secrets, &dest.secrets) == Some(false)
             })
+            && key_is_exclusive(settings, &source.secrets, key, &others)
     });
     cleanup.map(|key| (source.into_owned(), source_backend, key))
 }
@@ -1321,6 +1348,28 @@ fn edit_moves_own_password(
     new_conn: &rustconn_core::models::Connection,
 ) -> bool {
     old_conn.chosen_vault_entry().is_none() && new_conn.chosen_vault_entry().is_none()
+}
+
+/// Whether `a` and `b` keep their password in the same place: the same
+/// password source and chosen vault entry, and the same backend profile,
+/// database and vault keys. A change anywhere else, such as a connect
+/// stamping `last_connected`, does not move a password.
+#[must_use]
+pub fn same_password_address(
+    settings: &rustconn_core::config::AppSettings,
+    groups: &[rustconn_core::models::ConnectionGroup],
+    a: &rustconn_core::models::Connection,
+    b: &rustconn_core::models::Connection,
+) -> bool {
+    let (x, y) = (
+        PasswordOwner::Connection(a).address(settings, groups),
+        PasswordOwner::Connection(b).address(settings, groups),
+    );
+    a.password_source == b.password_source
+        && a.chosen_vault_entry() == b.chosen_vault_entry()
+        && x.profile == y.profile
+        && x.database == y.database
+        && x.keys == y.keys
 }
 
 /// Migrates a connection's vault credential after an edit that changed its
@@ -1339,7 +1388,11 @@ fn edit_moves_own_password(
 /// The `SecretBackend` trait has no rename operation, so for every backend
 /// except KeePass the move is retrieve → store under the new key → delete the
 /// old. The delete only runs once the store has succeeded, so a failure leaves
-/// the credential readable under the old key rather than losing it.
+/// the credential readable under the old key rather than losing it. It does
+/// not run while another connection in `live` (every connection after the
+/// edit; `new_conn` itself is skipped) or a group still resolves to the old
+/// key: two same-named connections in different groups share one key on the
+/// flat backends, and renaming one must not take the other's password.
 ///
 /// # Errors
 ///
@@ -1350,6 +1403,7 @@ pub fn migrate_vault_credential_for_edit(
     new_groups: &[rustconn_core::models::ConnectionGroup],
     old_conn: &rustconn_core::models::Connection,
     new_conn: &rustconn_core::models::Connection,
+    live: &[rustconn_core::models::Connection],
 ) -> Result<(), String> {
     if !edit_moves_own_password(old_conn, new_conn) {
         return Ok(());
@@ -1365,6 +1419,7 @@ pub fn migrate_vault_credential_for_edit(
         .and_then(|copy| copy.finish(false))
         .map_or(Ok(()), Err);
     }
+    let app = settings;
     let settings = &*settings_for_profile(settings, old_profile);
     let Some(plan) = plan_vault_key_migration(settings, old_groups, new_groups, old_conn, new_conn)
     else {
@@ -1412,6 +1467,14 @@ pub fn migrate_vault_credential_for_edit(
 
     tracing::info!(new_key = %plan.new_key, "Migrating vault entry after edit");
     let secret_settings = settings.secrets.clone();
+    let others = other_password_addresses(app, new_groups, live, new_conn.id);
+    let remove_old = |old_key: &str| {
+        if key_is_exclusive(app, &secret_settings, old_key, &others) {
+            let _ = dispatch_vault_op(&secret_settings, old_key, VaultOp::Delete);
+        } else {
+            tracing::info!(%old_key, "Old vault key is still used by another connection; keeping it");
+        }
+    };
     for old_key in &plan.old_keys {
         if *old_key == plan.new_key {
             continue;
@@ -1427,11 +1490,11 @@ pub fn migrate_vault_credential_for_edit(
                 Ok(Some(_))
             ) {
                 tracing::info!(%old_key, new_key = %plan.new_key, "New vault key already holds a credential; keeping it");
-                let _ = dispatch_vault_op(&secret_settings, old_key, VaultOp::Delete);
+                remove_old(old_key);
                 return Ok(());
             }
             dispatch_vault_op(&secret_settings, &plan.new_key, VaultOp::Store(&creds))?;
-            let _ = dispatch_vault_op(&secret_settings, old_key, VaultOp::Delete);
+            remove_old(old_key);
             return Ok(());
         }
     }
@@ -1463,8 +1526,9 @@ pub fn rename_vault_credential_for_move(
     old_conn: &rustconn_core::models::Connection,
     new_conn: &rustconn_core::models::Connection,
     _protocol_str: &str,
+    live: &[rustconn_core::models::Connection],
 ) -> Result<(), String> {
-    migrate_vault_credential_for_edit(settings, groups, groups, old_conn, new_conn)
+    migrate_vault_credential_for_edit(settings, groups, groups, old_conn, new_conn, live)
 }
 
 /// Tells the user which passwords stayed in their old backend after a group
@@ -2094,7 +2158,9 @@ fn sync_moves_password(
 /// One thread rather than one per entry: the KDBX writers rewrite the whole
 /// database, and two running at once would lose one of the renames. A failed
 /// migration — a read-only database included — is logged; it never undoes the
-/// sync, and the credential stays readable under its old key.
+/// sync, and the credential stays readable under its old key. `live` is every
+/// connection after the sync; an old key another of them still resolves to
+/// is kept.
 pub fn migrate_vault_entries_after_group_sync(
     settings: &rustconn_core::config::AppSettings,
     old_groups: Vec<rustconn_core::models::ConnectionGroup>,
@@ -2103,6 +2169,7 @@ pub fn migrate_vault_entries_after_group_sync(
         rustconn_core::models::Connection,
         rustconn_core::models::Connection,
     )>,
+    live: Vec<rustconn_core::models::Connection>,
     changed_group_ids: &[uuid::Uuid],
 ) {
     let connections: Vec<_> = connections
@@ -2145,6 +2212,7 @@ pub fn migrate_vault_entries_after_group_sync(
                     &new_groups,
                     old_conn,
                     new_conn,
+                    &live,
                 ) {
                     errors.push(format!("{}: {e}", new_conn.name));
                 }
@@ -3541,6 +3609,12 @@ fn current_vault_key(
 /// `groups` must be the hierarchy that delete is called with. Any live
 /// connection counts, whatever its password source: keeping a shared entry
 /// costs an orphan at worst, deleting it costs a password.
+///
+/// A live vault connection that reads an entry chosen in the vault counts as
+/// well when that entry may be in the trashed one's store: the entry is
+/// named by an opaque backend id, which may be RustConn's own entry for
+/// `trashed`, and names cannot disprove it (the rule `password_addresses`
+/// applies to an edit).
 #[must_use]
 pub fn live_connection_sharing_vault_key<'a>(
     settings: &rustconn_core::config::AppSettings,
@@ -3559,9 +3633,17 @@ pub fn live_connection_sharing_vault_key<'a>(
         .filter(|candidate| candidate.id != trashed.id)
         .find(|candidate| {
             let store = connection_store(settings, groups, candidate);
+            let reads_chosen_entry = candidate.password_source
+                == rustconn_core::models::PasswordSource::Vault
+                && candidate.chosen_vault_entry().is_some();
             same_profile_store(&removed.secrets, &store.secrets) != Some(false)
-                && current_vault_key(groups, candidate, select_backend_for_load(&store.secrets))
-                    .is_some_and(|key| doomed.contains(&key))
+                && (reads_chosen_entry
+                    || current_vault_key(
+                        groups,
+                        candidate,
+                        select_backend_for_load(&store.secrets),
+                    )
+                    .is_some_and(|key| doomed.contains(&key)))
         })
 }
 
@@ -5325,7 +5407,7 @@ mod tests {
         p.settings.kdbx_path = Some(other);
         new.secret_backend = Some(p.id);
         settings.secrets.backend_profiles.push(p);
-        assert!(previous_password(&settings, &[], &old, &new).is_some());
+        assert!(previous_password(&settings, &[], &old, &new, &[]).is_some());
         assert!(
             live_connection_sharing_vault_key(&settings, &[], &old, std::slice::from_ref(&new))
                 .is_none()
@@ -5333,7 +5415,7 @@ mod tests {
         let alias = dir.path().join("alias.kdbx");
         std::fs::hard_link(old_file, &alias).unwrap();
         settings.secrets.backend_profiles[0].settings.kdbx_path = Some(alias);
-        assert!(previous_password(&settings, &[], &old, &new).is_none());
+        assert!(previous_password(&settings, &[], &old, &new, &[]).is_none());
         assert!(
             live_connection_sharing_vault_key(&settings, &[], &old, std::slice::from_ref(&new))
                 .is_some()
@@ -6046,6 +6128,26 @@ mod tests {
         assert_eq!(key, "admin (ssh)");
     }
 
+    /// On macOS the libsecret choice, a KeePass setting the vault falls back
+    /// from and the Keychain itself all resolve to the Keychain backend.
+    /// Building it opens no Keychain item.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn keyring_shaped_backends_are_the_keychain_on_macos() {
+        let rt = tokio::runtime::Runtime::new().expect("runtime");
+        for backend in [
+            SecretBackendType::MacOsKeychain,
+            SecretBackendType::LibSecret,
+            SecretBackendType::KeePassXc,
+            SecretBackendType::KdbxFile,
+        ] {
+            let settings = default_secret_settings(backend);
+            let built = build_single_backend(&settings, backend, &rt)
+                .expect("the Keychain backend needs no unlock to build");
+            assert_eq!(built.backend_id(), "macos_keychain", "{backend:?}");
+        }
+    }
+
     #[test]
     fn store_key_macos_keychain_is_hierarchical_like_libsecret() {
         // The resolver reads the Keychain through the hierarchical keyring path,
@@ -6274,6 +6376,141 @@ mod tests {
 
         let twin = live_connection_sharing_vault_key(&settings, &groups, &trashed, &live);
         assert!(twin.is_some());
+    }
+
+    /// A live connection reading an entry chosen in the vault may be reading
+    /// the trashed one's own entry (its id is opaque), so the Trash keeps it,
+    /// unless the chosen entry is provably in another store.
+    #[test]
+    fn a_chosen_entry_in_the_same_store_keeps_the_trashed_entry() {
+        use rustconn_core::config::SecretBackendProfile;
+        let mut settings = app_settings(SecretBackendType::Bitwarden);
+        let trashed = vault_connection("web", None);
+        let mut chooser = vault_connection("db", None);
+        chooser.vault_entry = Some(rustconn_core::models::VaultEntryRef {
+            id: "0f1e2d3c".into(),
+            name: "RustConn: rustconn/web".into(),
+        });
+        let live = std::slice::from_ref(&chooser);
+        let twin = live_connection_sharing_vault_key(&settings, &[], &trashed, live);
+        assert_eq!(twin.map(|c| c.id), Some(chooser.id));
+
+        // The switch off: the connection reads RustConn's own entry again.
+        let mut own = chooser.clone();
+        own.vault_entry_off = true;
+        let live = std::slice::from_ref(&own);
+        assert!(live_connection_sharing_vault_key(&settings, &[], &trashed, live).is_none());
+
+        // A chosen entry in a backend of another type is another store.
+        let profile = SecretBackendProfile::new(
+            "keyring".into(),
+            SecretBackendType::LibSecret,
+            std::path::Path::new("/unused"),
+        );
+        chooser.secret_backend = Some(profile.id);
+        settings.secrets.backend_profiles.push(profile);
+        let live = std::slice::from_ref(&chooser);
+        assert!(live_connection_sharing_vault_key(&settings, &[], &trashed, live).is_none());
+    }
+
+    /// Two `web` connections in different groups share `rustconn/web` on a
+    /// flat backend. Renaming one copies the password to its new key and
+    /// leaves the shared key to the other; with no other owner it moves.
+    #[test]
+    fn a_rename_keeps_a_flat_key_another_connection_uses() {
+        use rustconn_core::models::Credentials;
+        let dir = tempfile::tempdir().unwrap();
+        let kind = SecretBackendType::PortableEncryptedFile;
+        let mut settings = app_settings(kind);
+        settings.secrets.portable_file_path = Some(dir.path().join("store"));
+        settings.secrets.portable_passphrase = Some("synthetic".into());
+        let groups = [
+            ConnectionGroup::new("Prod".into()),
+            ConnectionGroup::new("Test".into()),
+        ];
+        let prod = vault_connection("web", Some(groups[0].id));
+        let test = vault_connection("web", Some(groups[1].id));
+        let shared = import_store_key(&groups, &prod, kind).unwrap();
+        assert_eq!(import_store_key(&groups, &test, kind), Some(shared.clone()));
+        let creds = Credentials::with_password("test", "shared");
+        dispatch_vault_op(&settings.secrets, &shared, VaultOp::Store(&creds)).unwrap();
+        let mut renamed = prod.clone();
+        renamed.name = "web2".into();
+        let new_key = import_store_key(&groups, &renamed, kind).unwrap();
+        let read =
+            |key: &str| dispatch_vault_op(&settings.secrets, key, VaultOp::Retrieve).unwrap();
+
+        // The editor's cleanup after a typed password checks the same thing.
+        let live = [renamed.clone(), test.clone()];
+        assert!(previous_password(&settings, &groups, &prod, &renamed, &live).is_none());
+        assert!(previous_password(&settings, &groups, &prod, &renamed, &live[..1]).is_some());
+
+        rename_vault_credential(&settings, &groups, &renamed, "web", "ssh", &live).unwrap();
+        assert_eq!(read(&new_key), Some(creds.clone()));
+        assert_eq!(read(&shared), Some(creds.clone()), "the other web keeps it");
+
+        dispatch_vault_op(&settings.secrets, &new_key, VaultOp::Delete).unwrap();
+        rename_vault_credential(&settings, &groups, &renamed, "web", "ssh", &live[..1]).unwrap();
+        assert_eq!(read(&new_key), Some(creds));
+        assert_eq!(read(&shared), None, "no other owner: the password moved");
+    }
+
+    /// A rename of a connection with a backend profile of its own migrates
+    /// inside that profile (Simple Sync passes the merged copy, A1-F1), from
+    /// the application's settings as they are (not narrowed twice).
+    #[test]
+    fn a_rename_moves_the_password_inside_the_connections_profile() {
+        use rustconn_core::config::SecretBackendProfile;
+        use rustconn_core::models::Credentials;
+        let dir = tempfile::tempdir().unwrap();
+        let kind = SecretBackendType::PortableEncryptedFile;
+        let mut settings = app_settings(kind);
+        settings.secrets.portable_file_path = Some(dir.path().join("default"));
+        settings.secrets.portable_passphrase = Some("synthetic".into());
+        let mut profile = SecretBackendProfile::new("work".into(), kind, dir.path());
+        profile.settings.portable_file_path = Some(dir.path().join("work"));
+        profile.settings.portable_passphrase = Some("synthetic".into());
+        let mut conn = vault_connection("web", None);
+        conn.secret_backend = Some(profile.id);
+        let store = profile.settings.clone();
+        settings.secrets.backend_profiles.push(profile);
+        let old_key = import_store_key(&[], &conn, kind).unwrap();
+        let creds = Credentials::with_password("test", "work");
+        dispatch_vault_op(&store, &old_key, VaultOp::Store(&creds)).unwrap();
+        let mut renamed = conn.clone();
+        renamed.name = "web2".into();
+        let new_key = import_store_key(&[], &renamed, kind).unwrap();
+
+        let live = std::slice::from_ref(&renamed);
+        rename_vault_credential(&settings, &[], &renamed, "web", "ssh", live).unwrap();
+        let read = |key: &str| dispatch_vault_op(&store, key, VaultOp::Retrieve).unwrap();
+        assert_eq!(read(&new_key), Some(creds));
+        assert_eq!(read(&old_key), None);
+        assert_eq!(
+            dispatch_vault_op(&settings.secrets, &new_key, VaultOp::Retrieve).unwrap(),
+            None,
+            "nothing lands in the default backend"
+        );
+    }
+
+    /// The editor drops a cross-profile copy only when the connection's
+    /// password moved meanwhile, not for any change to it.
+    #[test]
+    fn only_a_moved_password_changes_the_password_address() {
+        let settings = app_settings(SecretBackendType::Bitwarden);
+        let old = vault_connection("web", None);
+        let mut connected = old.clone();
+        connected.last_connected = Some(chrono::Utc::now());
+        assert!(same_password_address(&settings, &[], &connected, &old));
+        let mut renamed = old.clone();
+        renamed.name = "web2".into();
+        assert!(!same_password_address(&settings, &[], &renamed, &old));
+        let mut prompted = old.clone();
+        prompted.password_source = rustconn_core::models::PasswordSource::Prompt;
+        assert!(!same_password_address(&settings, &[], &prompted, &old));
+        let mut other_profile = old.clone();
+        other_profile.secret_backend = Some(uuid::Uuid::new_v4());
+        assert!(!same_password_address(&settings, &[], &other_profile, &old));
     }
 
     /// A connection never protects itself: a caller that passes every

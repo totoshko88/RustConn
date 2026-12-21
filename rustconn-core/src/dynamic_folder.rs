@@ -50,6 +50,17 @@ pub enum DynamicFolderError {
     /// and what to do
     #[error("{0}")]
     Proxmox(String),
+
+    /// The key of the Proxmox VE host, or of a jump host on the way to it,
+    /// differs from the one in `known_hosts`. `change` names the entry, so
+    /// the GUI can offer to remove it once the user confirms.
+    #[error("{message}")]
+    ProxmoxHostKeyChanged {
+        /// The host and `known_hosts` file `ssh` reported.
+        change: Box<crate::ssh_host_key::ChangedHostKey>,
+        /// The same text [`DynamicFolderError::Proxmox`] would carry.
+        message: String,
+    },
 }
 
 /// Result type for dynamic folder operations
@@ -263,10 +274,11 @@ fn is_variable_reference(value: &str) -> bool {
 /// entry leaves the key source at its default) and the connection's own
 /// variables (those the entry does not set). What the entry sets still wins.
 ///
-/// Nothing is carried over when the planned connection no longer points where
-/// the old one did (another host, port or protocol): a script, or a host that
-/// answers for the folder, could otherwise send the saved credentials to a
-/// machine they were not set for by returning a known id with a new host.
+/// No credential is carried over when the planned connection no longer points
+/// where the old one did (another host, port or protocol): a script, or a host
+/// that answers for the folder, could otherwise send the saved credentials to a
+/// machine they were not set for by returning a known id with a new host. Only
+/// the connection's variables that are not secret still follow it there.
 ///
 /// The password itself is in the vault under a key made from the folder path,
 /// the name and the protocol, so it stays found as long as those do.
@@ -284,6 +296,16 @@ pub fn keep_user_credentials(
         };
         if old.host != planned.host || old.port != planned.port || old.protocol != planned.protocol
         {
+            // A Proxmox VM moves between SSH to its own address and the serial
+            // console on its node with every stop and start; its user lives in
+            // a plain variable on both routes (`vm_user`). Plain variables are
+            // not credentials, so they follow the connection; secret ones stay.
+            for (name, variable) in old.local_variables.iter().filter(|(_, v)| !v.is_secret) {
+                planned
+                    .local_variables
+                    .entry(name.clone())
+                    .or_insert_with(|| variable.clone());
+            }
             continue;
         }
         let entry_user = entry.username.as_deref();
@@ -1394,6 +1416,40 @@ mod tests {
                 && c.chosen_vault_entry()
                     .is_some_and(|entry| entry.id == "saved")
         }));
+    }
+
+    /// A Proxmox VM alternates between SSH to its address and the serial
+    /// console on its node. Its user (`vm_user`) must survive the round trip;
+    /// a secret variable must not follow it to the other host.
+    #[test]
+    fn plain_variables_follow_a_vm_between_ssh_and_serial() {
+        use crate::variables::Variable;
+
+        let base = Uuid::new_v4();
+        let ssh = r#"[{"name":"vm","host":"10.0.0.5","stable_id":"vm-1"}]"#;
+        let serial = r#"[{"name":"vm","host":"pve1","stable_id":"vm-1"}]"#;
+        let plan = |json: &str, existing: &[Connection]| {
+            let (entries, _) = parse_entries(json).unwrap();
+            let mut plan = plan_dynamic_refresh(base, &entries);
+            keep_user_credentials(&mut plan, &entries, existing);
+            plan.connections
+        };
+
+        let mut first = plan(ssh, &[]);
+        first[0]
+            .local_variables
+            .insert("vm_user".into(), Variable::new("vm_user", "admin"));
+        first[0]
+            .local_variables
+            .insert("token".into(), Variable::new_secret("token", "synthetic"));
+
+        let second = plan(serial, &first);
+        assert_eq!(second[0].id, first[0].id);
+        assert_eq!(second[0].local_variables["vm_user"].value, "admin");
+        assert!(!second[0].local_variables.contains_key("token"));
+
+        let third = plan(ssh, &second);
+        assert_eq!(third[0].local_variables["vm_user"].value, "admin");
     }
 
     #[test]

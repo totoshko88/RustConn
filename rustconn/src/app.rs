@@ -2087,7 +2087,7 @@ fn render_secret_backend_banner(
                 &[&crate::vault_ops::backend_display_name(backend)],
             ));
             banner.set_button_label(Some(&crate::i18n::i18n("Unlock…")));
-            banner.set_action_name(Some("win.open-keepass"));
+            banner.set_action_name(Some("win.unlock-default-backend"));
             banner.set_revealed(true);
             return;
         }

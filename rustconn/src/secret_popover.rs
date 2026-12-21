@@ -108,6 +108,23 @@ fn state_text(state: BackendLockState) -> String {
     }
 }
 
+/// Opens the backend's own password manager application, and says so on
+/// `window` when there is none to open or it does not start.
+pub(crate) fn open_password_manager(
+    window: &gtk4::Window,
+    backend: SecretBackendType,
+    passbolt_url: Option<&str>,
+) {
+    if let Err(e) = rustconn_core::secret::open_password_manager(&backend, passbolt_url) {
+        tracing::error!(%e, "Failed to open password manager");
+        crate::toast::show_toast_on_window(
+            window,
+            &i18n("Could not open the password manager. Check that its application is installed."),
+            crate::toast::ToastType::Warning,
+        );
+    }
+}
+
 /// Opens the list under `button`.
 ///
 /// Must run from the button's own click, which is what guarantees the button is
@@ -133,7 +150,7 @@ pub(crate) fn show(button: &gtk4::Button, window: &gtk4::Window, state: &SharedA
     content.set_margin_end(12);
 
     let title = gtk4::Label::builder()
-        .label(i18n("Credential backends"))
+        .label(i18n("Credential Backends"))
         .xalign(0.0)
         .css_classes(["heading"])
         .build();
@@ -191,7 +208,7 @@ pub(crate) fn show(button: &gtk4::Button, window: &gtk4::Window, state: &SharedA
     content.append(&gtk4::Separator::new(gtk4::Orientation::Horizontal));
 
     let manager = gtk4::Button::builder()
-        .label(i18n("Open password manager"))
+        .label(i18n("Open Password Manager"))
         .css_classes(["flat"])
         .build();
     if let Some(label) = manager.child().and_downcast::<gtk4::Label>() {
@@ -199,19 +216,16 @@ pub(crate) fn show(button: &gtk4::Button, window: &gtk4::Window, state: &SharedA
     }
     {
         let popover_ref = popover.clone();
+        let window = window.clone();
         manager.connect_clicked(move |_| {
             popover_ref.popdown();
-            if let Err(e) =
-                rustconn_core::secret::open_password_manager(&backend, passbolt_url.as_deref())
-            {
-                tracing::error!(%e, "Failed to open password manager");
-            }
+            open_password_manager(&window, backend, passbolt_url.as_deref());
         });
     }
     content.append(&manager);
 
     let settings = gtk4::Button::builder()
-        .label(i18n("Backend settings…"))
+        .label(i18n("Backend Settings…"))
         .css_classes(["flat"])
         .build();
     if let Some(label) = settings.child().and_downcast::<gtk4::Label>() {
