@@ -623,6 +623,27 @@ fn make_askpass(password: Option<&SecretString>) -> Option<Arc<AskpassScript>> {
     }
 }
 
+/// Why a command run over `ssh` failed.
+///
+/// The text is the same for both variants, so a caller that only shows or
+/// logs it needs no match.
+#[derive(Debug, thiserror::Error)]
+pub enum SshExecError {
+    /// `ssh` refused the target or a jump host because its key differs from
+    /// the one in `known_hosts`; `change` says which entry, in which file.
+    #[error("{output}")]
+    HostKeyChanged {
+        /// The host and file `ssh` reported.
+        change: crate::ssh_host_key::ChangedHostKey,
+        /// The failure text, as [`SshExecError::Failed`] would carry it.
+        output: String,
+    },
+    /// Any other failure: the exit status with `ssh`'s output, a spawn
+    /// error or a timeout.
+    #[error("{0}")]
+    Failed(String),
+}
+
 /// Where and how to reach the host a command runs on.
 ///
 /// Holds no secret: a password travels separately, through the askpass file.
@@ -668,6 +689,22 @@ fn push_destination(cmd: &mut Command, target: &ExecTarget, command: &str) {
     cmd.arg(command);
 }
 
+/// The error for a run that exited non-zero: [`SshExecError::HostKeyChanged`]
+/// when ssh's own `stderr` reports a changed key for a host of this route,
+/// [`SshExecError::Failed`] with `failure` otherwise.
+fn failure_error(target: &ExecTarget, stderr: &str, failure: String) -> SshExecError {
+    let route = crate::ssh_host_key::route_hosts(&target.host, target.jump_host.as_deref());
+    match crate::ssh_host_key::classify(stderr, &route) {
+        crate::ssh_host_key::HostKeyFailure::Changed(Some(change)) => {
+            SshExecError::HostKeyChanged {
+                change,
+                output: failure,
+            }
+        }
+        _ => SshExecError::Failed(failure),
+    }
+}
+
 /// Runs one command on the target over `ssh` and returns its stdout.
 ///
 /// With `wait_for_master` the command first waits up to five seconds for the
@@ -682,7 +719,7 @@ async fn run_ssh_command(
     timeout: Duration,
     log_proxy: bool,
     input: Option<&SecretString>,
-) -> Result<String, String> {
+) -> Result<String, SshExecError> {
     let control_path = ssh_control_path(&target.host, target.port);
     let mut cmd = Command::new("ssh");
     // The fallback master authenticates, so it needs the session's agent.
@@ -796,7 +833,7 @@ async fn run_ssh_command(
         Ok(Ok(output)) => {
             if output.status.success() {
                 String::from_utf8(output.stdout)
-                    .map_err(|e| format!("Invalid UTF-8 in SSH output: {e}"))
+                    .map_err(|e| SshExecError::Failed(format!("Invalid UTF-8 in SSH output: {e}")))
             } else {
                 // A non-zero exit still carries diagnostic output, and for
                 // RouterOS the signal the collector keys on ("bad command
@@ -807,19 +844,22 @@ async fn run_ssh_command(
                 // `looks_like_routeros` and the collector's OS detection.)
                 let stderr = String::from_utf8_lossy(&output.stderr);
                 let stdout = String::from_utf8_lossy(&output.stdout);
-                Err(format!(
+                let failure = format!(
                     "SSH command failed (exit {}): {} {}",
                     output.status,
                     stderr.trim(),
                     stdout.trim()
-                ))
+                );
+                Err(failure_error(target, &stderr, failure))
             }
         }
-        Ok(Err(e)) => Err(format!("Failed to spawn SSH process: {e}")),
-        Err(_) => Err(format!(
+        Ok(Err(e)) => Err(SshExecError::Failed(format!(
+            "Failed to spawn SSH process: {e}"
+        ))),
+        Err(_) => Err(SshExecError::Failed(format!(
             "SSH command timed out after {}s",
             timeout.as_secs()
-        )),
+        ))),
     }
 }
 
@@ -835,15 +875,17 @@ async fn run_ssh_command(
 ///
 /// # Errors
 ///
-/// Returns the exit status with ssh's stderr and stdout when the command
-/// fails, or a message when ssh cannot be started or `timeout` passes.
+/// Returns [`SshExecError::HostKeyChanged`] when the key of the target or a
+/// jump host changed, otherwise [`SshExecError::Failed`] with the exit status
+/// and ssh's stderr and stdout, or a message when ssh cannot be started or
+/// `timeout` passes.
 pub async fn ssh_exec_once(
     target: &ExecTarget,
     password: Option<&SecretString>,
     command: &str,
     timeout: Duration,
     input: Option<&SecretString>,
-) -> Result<String, String> {
+) -> Result<String, SshExecError> {
     let askpass = make_askpass(password);
     let auth = Auth {
         askpass: askpass.as_deref(),
@@ -927,6 +969,7 @@ pub fn ssh_exec_factory(
                 None,
             )
             .await
+            .map_err(|e| e.to_string())
         })
     }
 }
@@ -934,9 +977,28 @@ pub fn ssh_exec_factory(
 #[cfg(test)]
 mod tests {
     use super::{
-        ExecTarget, LogOnce, MUX_TEMP_SUFFIX_LEN, SOCKET_PATH_MAX, USERNAME_RESERVE,
+        ExecTarget, LogOnce, MUX_TEMP_SUFFIX_LEN, SOCKET_PATH_MAX, SshExecError, USERNAME_RESERVE,
         control_path_in, push_destination, socket_with_prefix_exists, ssh_control_path,
     };
+
+    /// Monitoring and the CLI only show the text, which stays what it was.
+    #[test]
+    fn the_error_text_is_the_failure_text() {
+        let text = "SSH command failed (exit 255): Host key verification failed.";
+        assert_eq!(SshExecError::Failed(text.to_owned()).to_string(), text);
+        let stderr = "Host key for pve has changed and you have requested strict checking.\nOffending ED25519 key in /k:1\n";
+        let route = crate::ssh_host_key::route_hosts("pve", None);
+        let crate::ssh_host_key::HostKeyFailure::Changed(Some(change)) =
+            crate::ssh_host_key::classify(stderr, &route)
+        else {
+            panic!("a changed key");
+        };
+        let changed = SshExecError::HostKeyChanged {
+            change,
+            output: text.to_owned(),
+        };
+        assert_eq!(changed.to_string(), text);
+    }
 
     /// A host or user that looks like an option still lands after `--`, where
     /// ssh reads it only as the destination.

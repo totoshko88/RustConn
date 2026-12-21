@@ -1087,8 +1087,9 @@ fn sudo_input<'a>(source: &ProxmoxSource, login: &'a SshLogin) -> Option<&'a Sec
 ///
 /// # Errors
 ///
-/// Returns [`DynamicFolderError::Proxmox`] with a message saying what
-/// to do when the host cannot be reached, refuses the login, does not know
+/// Returns [`DynamicFolderError::ProxmoxHostKeyChanged`] when the key of the
+/// host or a jump host changed, and [`DynamicFolderError::Proxmox`] with a
+/// message saying what to do when the host cannot be reached, refuses the login, does not know
 /// `pvesh` or returns something else than its guest list.
 pub async fn discover(
     source: &ProxmoxSource,
@@ -1115,7 +1116,17 @@ pub async fn discover(
         sudo_input(source, login),
     )
     .await
-    .map_err(|e| DynamicFolderError::Proxmox(explain_ssh_failure(&source.host, &e)))?;
+    .map_err(|e| match e {
+        crate::monitoring::SshExecError::HostKeyChanged { change, output } => {
+            DynamicFolderError::ProxmoxHostKeyChanged {
+                change,
+                message: explain_ssh_failure(&source.host, &output),
+            }
+        }
+        crate::monitoring::SshExecError::Failed(output) => {
+            DynamicFolderError::Proxmox(explain_ssh_failure(&source.host, &output))
+        }
+    })?;
 
     let mut discovery =
         parse_discovery_output(&output).map_err(|e| DynamicFolderError::Proxmox(e.to_string()))?;
@@ -1174,12 +1185,14 @@ pub fn explain_ssh_failure(host: &str, error: &str) -> String {
     let error = &error
         .replace(&format!("{SUDO_MARKER}nopasswd"), "")
         .replace(&format!("{SUDO_MARKER}password"), "");
-    let hint = if error.contains("Host key verification failed") {
+    // A changed key also prints "Host key verification failed", so it is
+    // tested first.
+    let hint = if crate::ssh_host_key::is_changed_host_key(error) {
+        format!("The host key of {host} has changed. Check the host, then update known_hosts")
+    } else if error.contains("Host key verification failed") {
         format!(
             "The host key of {host} is not known yet. Connect to {host} once over SSH and accept its key, then refresh"
         )
-    } else if error.contains("REMOTE HOST IDENTIFICATION HAS CHANGED") {
-        format!("The host key of {host} has changed. Check the host, then update known_hosts")
     } else if error.contains("Permission denied") {
         format!(
             "{host} refused the login. Set a key or a stored password on this folder, and log in as root or as a user that may use sudo"
@@ -1890,6 +1903,10 @@ mod tests {
     fn ssh_failures_get_a_hint() {
         let cases = [
             ("Host key verification failed.", "not known yet"),
+            (
+                "@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @\nHost key for pve has changed and you have requested strict checking.\nHost key verification failed.",
+                "has changed",
+            ),
             (
                 "root@pve: Permission denied (publickey,password).",
                 "refused the login",

@@ -616,6 +616,8 @@ impl MainWindow {
         let state_for_task = state.clone();
         let sidebar_for_task = sidebar.clone();
         let toast_for_task = toast.clone();
+        // A retry after a changed host key was removed uses the same password.
+        let retry_password = password.clone();
 
         let proxmox_source = config.proxmox.clone();
         // Run the script, or the Proxmox discovery, off the GTK thread
@@ -840,7 +842,25 @@ impl MainWindow {
                                 "Dynamic folder '{}' failed: {}",
                                 &[&group_name, &error_msg],
                             );
-                            toast_for_task.show_error(&msg);
+                            if let rustconn_core::dynamic_folder::DynamicFolderError::ProxmoxHostKeyChanged {
+                                change,
+                                ..
+                            } = e
+                            {
+                                Self::confirm_changed_host_key(
+                                    HostKeyRetry {
+                                        state: state_for_task,
+                                        sidebar: sidebar_for_task,
+                                        toast: toast_for_task,
+                                        group_id,
+                                        password: retry_password,
+                                    },
+                                    change,
+                                    msg,
+                                );
+                            } else {
+                                toast_for_task.show_error(&msg);
+                            }
                         }
                     }
                 },
@@ -878,4 +898,91 @@ impl MainWindow {
             start_refresh(login);
         });
     }
+
+    /// Asks whether to remove the changed host key `change` reported for a
+    /// Proxmox VE folder refresh, as the RDP "Certificate changed" dialog
+    /// does for a certificate. On confirm the old entry is removed from the
+    /// `known_hosts` file ssh read and the refresh runs again; the new key is
+    /// not trusted by that, so the retry asks the user to connect once over
+    /// SSH and accept it. Cancel shows `failure` as the refresh would have.
+    fn confirm_changed_host_key(
+        retry: HostKeyRetry,
+        change: rustconn_core::ssh_host_key::ChangedHostKey,
+        failure: String,
+    ) {
+        let Some(window) = retry.toast.widget().root().and_downcast::<gtk4::Window>() else {
+            tracing::warn!(host = %change.host(), "No window to host the host key dialog");
+            retry.toast.show_error(&failure);
+            return;
+        };
+        let lookup = change.clone();
+        crate::utils::spawn_blocking_with_callback(
+            move || rustconn_core::ssh_host_key::stored_fingerprint(&lookup),
+            move |old_fingerprint| {
+                let unknown = crate::i18n::i18n("unknown");
+                let new_fingerprint = match (change.new_fingerprint(), change.key_type()) {
+                    (Some(fp), Some(kind)) => format!("{fp} ({kind})"),
+                    (Some(fp), None) => fp.to_owned(),
+                    (None, _) => unknown.clone(),
+                };
+                let body = crate::i18n::i18n_f(
+                    "The host key of {} differs from the one on record. Someone may be intercepting the connection, or the server was reinstalled. Check the new fingerprint with the server's administrator before you continue.\n\nNew fingerprint: {}\nPreviously trusted: {}\nKnown hosts file: {}\n\nRemoving the old key does not trust the new one: connect to {} once over SSH and accept the new key, then refresh again.",
+                    &[
+                        change.host(),
+                        &new_fingerprint,
+                        old_fingerprint.as_deref().unwrap_or(&unknown),
+                        &change.known_hosts().display().to_string(),
+                        change.host(),
+                    ],
+                );
+                let retry = std::rc::Rc::new(std::cell::RefCell::new(Some(retry)));
+                crate::alert::show_confirm(
+                    &window,
+                    &crate::i18n::i18n("Host Key Changed"),
+                    &body,
+                    &crate::i18n::i18n("Remove Old Key and Retry"),
+                    true,
+                    move |accepted| {
+                        let Some(retry) = retry.borrow_mut().take() else {
+                            return;
+                        };
+                        if !accepted {
+                            retry.toast.show_error(&failure);
+                            return;
+                        }
+                        let target = change.clone();
+                        crate::utils::spawn_blocking_with_callback(
+                            move || rustconn_core::ssh_host_key::remove_host_key(&target),
+                            move |removed| match removed {
+                                Ok(()) => Self::refresh_dynamic_folder(
+                                    &retry.state,
+                                    &retry.sidebar,
+                                    &retry.toast,
+                                    retry.group_id,
+                                    retry.password,
+                                ),
+                                Err(e) => {
+                                    tracing::error!(%e, "Could not remove the changed host key");
+                                    retry.toast.show_error(&crate::i18n::i18n_f(
+                                        "Could not remove the old host key: {}",
+                                        &[&e.to_string()],
+                                    ));
+                                }
+                            },
+                        );
+                    },
+                );
+            },
+        );
+    }
+}
+
+/// What a dynamic folder refresh needs to run again after the user removed a
+/// changed host key.
+struct HostKeyRetry {
+    state: SharedAppState,
+    sidebar: SharedSidebar,
+    toast: SharedToastOverlay,
+    group_id: uuid::Uuid,
+    password: Option<secrecy::SecretString>,
 }

@@ -1665,9 +1665,7 @@ fn without_debug(stderr: &str) -> String {
 /// passphrase, and last a plain "Permission denied".
 fn classify_ssh_failure(stderr: &str) -> Option<KeySetupError> {
     let any_line = |test: &dyn Fn(&str) -> bool| stderr.lines().any(test);
-    if stderr.contains("REMOTE HOST IDENTIFICATION HAS CHANGED")
-        || any_line(&|l| l.contains("Host key for ") && l.contains(" has changed"))
-    {
+    if crate::ssh_host_key::is_changed_host_key(stderr) {
         return Some(KeySetupError::HostKeyChanged);
     }
     if stderr.contains("Host key verification failed")

@@ -50,6 +50,17 @@ pub enum DynamicFolderError {
     /// and what to do
     #[error("{0}")]
     Proxmox(String),
+
+    /// The key of the Proxmox VE host, or of a jump host on the way to it,
+    /// differs from the one in `known_hosts`. `change` names the entry, so
+    /// the GUI can offer to remove it once the user confirms.
+    #[error("{message}")]
+    ProxmoxHostKeyChanged {
+        /// The host and `known_hosts` file `ssh` reported.
+        change: crate::ssh_host_key::ChangedHostKey,
+        /// The same text [`DynamicFolderError::Proxmox`] would carry.
+        message: String,
+    },
 }
 
 /// Result type for dynamic folder operations

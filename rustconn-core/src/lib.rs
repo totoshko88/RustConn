@@ -104,6 +104,7 @@ pub mod socks_relay;
 pub mod split;
 pub mod ssh_agent;
 pub mod ssh_askpass;
+pub mod ssh_host_key;
 pub mod ssh_key_setup;
 pub mod ssh_tunnel;
 pub mod stale_secrets;
