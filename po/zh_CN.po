@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 15:06+0100\n"
+"POT-Creation-Date: 2026-12-21 17:05+0100\n"
 "PO-Revision-Date: 2026-04-30 14:42+0800\n"
 "Last-Translator: GaaChun <zeonsinsang@163.com>\n"
 "Language-Team: Chinese(Simplified)\n"
@@ -31,7 +31,7 @@ msgstr ""
 #: rustconn/src/dialogs/terminal_search.rs:149
 #: rustconn/src/dialogs/terminal_search.rs:151
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:640
-#: rustconn/src/dialogs/widgets.rs:1147 rustconn/src/split_view/adapter.rs:1560
+#: rustconn/src/dialogs/widgets.rs:1165 rustconn/src/split_view/adapter.rs:1560
 #: rustconn/src/terminal/tab_menu.rs:777 rustconn/src/vault_ops.rs:65
 #: rustconn/src/window/mod.rs:598
 #: rustconn/src/window/network_tools/share.rs:260
@@ -135,7 +135,7 @@ msgstr "不保存"
 #: rustconn/src/dialogs/smart_folder.rs:82 rustconn/src/dialogs/snippet.rs:420
 #: rustconn/src/dialogs/template.rs:2961
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:194
-#: rustconn/src/dialogs/variables.rs:132 rustconn/src/dialogs/widgets.rs:1148
+#: rustconn/src/dialogs/variables.rs:132 rustconn/src/dialogs/widgets.rs:1166
 #: rustconn/src/sidebar/saved_searches.rs:221
 #: rustconn/src/window/edit_group.rs:50 rustconn/src/window/edit_group.rs:51
 #: rustconn/src/window/workspaces.rs:561
@@ -351,7 +351,7 @@ msgid "‘{}’ needs the following before it can connect."
 msgstr "“{}” 连接前需要以下信息。"
 
 #: rustconn/src/dialogs/ask_prompt.rs:73 rustconn/src/dialogs/history.rs:105
-#: rustconn/src/dialogs/key_setup.rs:592 rustconn/src/dialogs/widgets.rs:1153
+#: rustconn/src/dialogs/key_setup.rs:592 rustconn/src/dialogs/widgets.rs:1171
 #: rustconn/src/sidebar_ui.rs:493 rustconn/src/smart_folder_ui.rs:448
 #: rustconn/src/window/edit_dialogs.rs:924
 #: rustconn/src/window/edit_dialogs.rs:925
@@ -368,7 +368,7 @@ msgstr "输入宏详细信息"
 msgid "The command macro ‘{}’ needs the following before it can be sent."
 msgstr "命令宏“{}”在发送前需要以下内容。"
 
-#: rustconn/src/dialogs/ask_prompt.rs:95 rustconn/src/dialogs/widgets.rs:1154
+#: rustconn/src/dialogs/ask_prompt.rs:95 rustconn/src/dialogs/widgets.rs:1172
 #: rustconn/src/dialogs/wol.rs:45 rustconn/src/dialogs/wol.rs:46
 #: rustconn/src/window/sessions.rs:337
 msgid "Send"
@@ -480,7 +480,7 @@ msgstr "移除“{}”？"
 #: rustconn/src/dialogs/flatpak_components.rs:402
 #: rustconn/src/dialogs/flatpak_components.rs:594
 #: rustconn/src/dialogs/settings/clients_tab.rs:435
-#: rustconn/src/dialogs/widgets.rs:411
+#: rustconn/src/dialogs/widgets.rs:429
 msgid "Remove"
 msgstr "移除"
 
@@ -501,7 +501,7 @@ msgstr[0] "{} 和另外 {} 项"
 #: rustconn/src/dialogs/snippet.rs:88 rustconn/src/dialogs/template.rs:185
 #: rustconn/src/dialogs/template.rs:186
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:191
-#: rustconn/src/dialogs/widgets.rs:1149
+#: rustconn/src/dialogs/widgets.rs:1167
 #: rustconn/src/window/connection_dialogs.rs:405
 #: rustconn/src/window/connection_dialogs.rs:406
 #: rustconn/src/window/operations.rs:614
@@ -512,7 +512,7 @@ msgstr "创建"
 #: rustconn/src/dialogs/cluster.rs:107
 #: rustconn/src/dialogs/connection/advanced_tab.rs:919
 #: rustconn/src/dialogs/connection/general_tab.rs:112
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:131
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:134
 #: rustconn/src/dialogs/export.rs:383 rustconn/src/dialogs/settings/mod.rs:2145
 #: rustconn/src/dialogs/smart_folder.rs:118 rustconn/src/dialogs/snippet.rs:193
 #: rustconn/src/dialogs/template.rs:575
@@ -538,7 +538,7 @@ msgstr "登录命令"
 #: rustconn/src/dialogs/install_client.rs:283
 #: rustconn/src/dialogs/install_client.rs:293
 #: rustconn/src/dialogs/shortcuts.rs:102 rustconn/src/dialogs/shortcuts.rs:214
-#: rustconn/src/dialogs/widgets.rs:1152
+#: rustconn/src/dialogs/widgets.rs:1170
 #: rustconn/src/embedded_session_toolbar.rs:309
 #: rustconn/src/embedded_session_toolbar.rs:785
 #: rustconn/src/embedded_session_toolbar.rs:1253
@@ -578,7 +578,7 @@ msgstr "选择此后端保存密码的位置。接下来的步骤将提示您填
 
 #: rustconn/src/dialogs/backend_profiles.rs:640
 #: rustconn/src/dialogs/backend_profiles.rs:667
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:330
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:355
 #: rustconn/src/dialogs/tunnel_builder/step_connection.rs:193
 #: rustconn/src/dialogs/tunnel_builder/step_forwards.rs:219
 msgid "Next"
@@ -867,7 +867,7 @@ msgid "No results"
 msgstr "无结果"
 
 #: rustconn/src/dialogs/command_palette.rs:691
-#: rustconn/src/dialogs/connection_wizard/mod.rs:556
+#: rustconn/src/dialogs/connection_wizard/mod.rs:582
 #: rustconn/src/dialogs/connection_wizard/protocol_page.rs:537
 #: rustconn/src/dialogs/shortcuts.rs:196 rustconn/src/sidebar_ui.rs:678
 #: rustconn/src/sidebar_ui.rs:784 rustconn/src/sidebar_ui.rs:1562
@@ -906,7 +906,7 @@ msgstr "快速连接"
 #: rustconn/src/dialogs/command_palette.rs:695
 #: rustconn/src/dialogs/import/mod.rs:62 rustconn/src/dialogs/import/mod.rs:63
 #: rustconn/src/dialogs/settings/cloud_sync_tab.rs:184
-#: rustconn/src/dialogs/shortcuts.rs:199 rustconn/src/dialogs/widgets.rs:1151
+#: rustconn/src/dialogs/shortcuts.rs:199 rustconn/src/dialogs/widgets.rs:1169
 #: rustconn/src/split_view/bridge.rs:2344
 #: rustconn/src/window/edit_group.rs:1055
 msgid "Import"
@@ -914,7 +914,7 @@ msgstr "导入"
 
 #: rustconn/src/dialogs/command_palette.rs:696
 #: rustconn/src/dialogs/export.rs:101 rustconn/src/dialogs/export.rs:102
-#: rustconn/src/dialogs/shortcuts.rs:200 rustconn/src/dialogs/widgets.rs:1150
+#: rustconn/src/dialogs/shortcuts.rs:200 rustconn/src/dialogs/widgets.rs:1168
 msgid "Export"
 msgstr "导出"
 
@@ -1577,7 +1577,7 @@ msgstr "例如：/path/to/script.sh 或 vpn-connect ${host}"
 #: rustconn/src/dialogs/connection/automation_tab.rs:446
 #: rustconn/src/dialogs/connection/automation_tab.rs:566
 #: rustconn/src/dialogs/connection/general_tab.rs:417
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:281
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:306
 #: rustconn/src/dialogs/settings/terminal_tab.rs:563
 #: rustconn/src/dialogs/snippet.rs:273 rustconn/src/dialogs/template.rs:2056
 msgid "Command"
@@ -1916,9 +1916,8 @@ msgstr ""
 "主机，请改为通过 SSH 会话读取其 MAC。"
 
 #: rustconn/src/dialogs/connection/dialog/build.rs:601
-#: rustconn/src/dialogs/connection/dialog/populate.rs:498
 #: rustconn/src/dialogs/connection/general_tab.rs:448
-#: rustconn/src/dialogs/widgets.rs:491
+#: rustconn/src/dialogs/widgets.rs:121 rustconn/src/dialogs/widgets.rs:509
 msgid "(Root)"
 msgstr "（根）"
 
@@ -1932,17 +1931,17 @@ msgstr "（根）"
 #: rustconn/src/dialogs/connection/ssh.rs:668
 #: rustconn/src/dialogs/connection/vnc.rs:413
 #: rustconn/src/dialogs/connection/winrm.rs:45
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:164
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:167
 #: rustconn/src/dialogs/settings/network_tab.rs:55
 #: rustconn/src/dialogs/settings/network_tab.rs:63
 #: rustconn/src/dialogs/tunnel_builder/step_connection.rs:111
-#: rustconn/src/dialogs/widgets.rs:103 rustconn/src/dialogs/widgets.rs:496
+#: rustconn/src/dialogs/widgets.rs:103 rustconn/src/dialogs/widgets.rs:514
 #: rustconn/src/window/edit_dialogs.rs:948
 msgid "(None)"
 msgstr "（无）"
 
 #: rustconn/src/dialogs/connection/dialog/build.rs:920
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1239
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1229
 #: rustconn/src/dialogs/connection/ssh.rs:689
 #: rustconn/src/dialogs/template.rs:766
 msgid "Jump host for tunneling (-J)"
@@ -2115,7 +2114,7 @@ msgstr "协议"
 
 #: rustconn/src/dialogs/connection/dialog/construction.rs:464
 #: rustconn/src/dialogs/connection/dialog/rows.rs:74
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:322
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:347
 #: rustconn/src/dialogs/flatpak_components.rs:453
 msgid "URL"
 msgstr "URL"
@@ -2127,9 +2126,9 @@ msgstr "https://example.com"
 #: rustconn/src/dialogs/connection/dialog/construction.rs:469
 #: rustconn/src/dialogs/connection/general_tab.rs:173
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:80
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:135
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:957
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:963
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:138
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:984
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:990
 #: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:61
 #: rustconn/src/dialogs/export.rs:389 rustconn/src/dialogs/template.rs:616
 #: rustconn/src/dialogs/template.rs:1907 rustconn/src/split_view/bridge.rs:2077
@@ -2311,53 +2310,53 @@ msgstr "Rijndael 密钥（在密钥库中）"
 msgid "HMAC Key (in vault)"
 msgstr "HMAC 密钥（在密钥库中）"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1088
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1078
 #: rustconn/src/dialogs/connection/ssh.rs:682
 #: rustconn/src/window/edit_group.rs:917
 msgid "Connect via another SSH connection"
 msgstr "通过另一个 SSH 连接连接"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1200
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1271
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1190
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1261
 msgid "Inherited: {}"
 msgstr "已继承：{}"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1204
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1208
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1194
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1198
 msgid "Inherited from parent group"
 msgstr "从父组继承"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1213
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1203
 #: rustconn/src/dialogs/connection/ssh.rs:418
 msgid "Default tries ~/.ssh/id_rsa, id_ed25519, id_ecdsa automatically"
 msgstr "默认自动尝试 ~/.ssh/id_rsa、id_ed25519、id_ecdsa"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1279
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1296
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1269
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1286
 msgid "Direct — an inherited jump host is ignored"
 msgstr "直连 — 忽略继承的跳转主机"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1525
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1515
 #: rustconn/src/dialogs/connection/rdp.rs:848
 msgid "Tunnel RDP through an SSH connection"
 msgstr "通过 SSH 连接隧道传输 RDP"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1595
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1585
 #: rustconn/src/dialogs/connection/vnc.rs:427
 msgid "Tunnel VNC through an SSH connection"
 msgstr "通过 SSH 连接隧道传输 VNC"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1661
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1651
 #: rustconn/src/dialogs/connection/spice.rs:359
 msgid "Tunnel SPICE through an SSH connection"
 msgstr "通过 SSH 连接隧道传输 SPICE"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1921
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1911
 msgid ""
 "Set to this connection itself, which is ignored — pick another jump host"
 msgstr "设置为该连接本身，将被忽略——请选择其他跳板主机"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1924
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1914
 msgid ""
 "Saved jump host no longer exists and is skipped when connecting — pick "
 "another"
@@ -2716,8 +2715,8 @@ msgid "Optional"
 msgstr "可选"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:140
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:255
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:813
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:280
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:840
 msgid "Zero Trust"
 msgstr "零信任"
 
@@ -2728,7 +2727,7 @@ msgstr "零信任"
 #: rustconn/src/dialogs/connection/telnet.rs:36
 #: rustconn/src/dialogs/connection/vnc.rs:410
 #: rustconn/src/dialogs/connection/winrm.rs:23
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:128
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:131
 #: rustconn/src/dialogs/settings/mod.rs:493
 #: rustconn/src/dialogs/template.rs:754
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:84
@@ -2742,7 +2741,7 @@ msgstr "SSH，知名端口"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:192
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:83
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:140
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:143
 #: rustconn/src/dialogs/export.rs:395 rustconn/src/dialogs/template.rs:625
 #: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/copy_field_actions.rs:187
 #: rustconn/src/window/edit_dialogs.rs:992
@@ -2793,7 +2792,7 @@ msgstr "身份验证"
 #: rustconn/src/dialogs/connection/general_tab.rs:247
 #: rustconn/src/dialogs/connection/general_tab.rs:268
 #: rustconn/src/dialogs/connection/web.rs:148
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:148
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:151
 #: rustconn/src/dialogs/export.rs:407 rustconn/src/dialogs/template.rs:632
 #: rustconn/src/split_view/bridge.rs:2085
 #: rustconn/src/window/connection_dialogs.rs:518
@@ -2825,7 +2824,7 @@ msgid "Load domain from selected group"
 msgstr "从选定组加载域"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:292
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:156
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:159
 #: rustconn/src/dialogs/template.rs:636
 #: rustconn/src/window/connection_dialogs.rs:750
 #: rustconn/src/window/edit_group.rs:594
@@ -2933,6 +2932,7 @@ msgid "Tags"
 msgstr "标签"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:456
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:211
 #: rustconn/src/dialogs/export.rs:288 rustconn/src/dialogs/export.rs:413
 #: rustconn/src/window/batch_edit.rs:110
 msgid "Group"
@@ -2960,7 +2960,7 @@ msgid "Dynamic"
 msgstr "动态"
 
 #: rustconn/src/dialogs/connection/kubernetes.rs:50
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:230
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:255
 #: rustconn/src/sidebar/mod.rs:1050
 msgid "Kubernetes"
 msgstr "Kubernetes"
@@ -2978,7 +2978,7 @@ msgid "Path to kubeconfig file (default if empty)"
 msgstr "kubeconfig 文件路径（留空使用默认）"
 
 #: rustconn/src/dialogs/connection/kubernetes.rs:60
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:234
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:259
 msgid "Context"
 msgstr "上下文"
 
@@ -2987,7 +2987,7 @@ msgid "Kubernetes context (current-context if empty)"
 msgstr "Kubernetes 上下文（留空使用 current-context）"
 
 #: rustconn/src/dialogs/connection/kubernetes.rs:72
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:239
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:264
 msgid "Namespace"
 msgstr "命名空间"
 
@@ -2996,7 +2996,7 @@ msgid "Target namespace (default if empty)"
 msgstr "目标命名空间（留空使用默认）"
 
 #: rustconn/src/dialogs/connection/kubernetes.rs:78
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:244
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:269
 msgid "Pod"
 msgstr "Pod"
 
@@ -3005,7 +3005,7 @@ msgid "Pod name to exec into"
 msgstr "要 exec 进入的 Pod 名称"
 
 #: rustconn/src/dialogs/connection/kubernetes.rs:84
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:247
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:272
 msgid "Container"
 msgstr "容器"
 
@@ -3682,8 +3682,8 @@ msgstr "如果与连接用户名不同"
 #: rustconn/src/dialogs/connection/vnc.rs:426
 #: rustconn/src/dialogs/connection/winrm.rs:55
 #: rustconn/src/dialogs/connection/winrm.rs:57
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:174
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:177
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:180
 #: rustconn/src/dialogs/tunnel_builder/step_connection.rs:102
 #: rustconn/src/dialogs/tunnel_builder/step_connection.rs:119
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:90
@@ -3929,11 +3929,12 @@ msgid ""
 msgstr "外部客户端使用的编号，以逗号分隔；留空则使用当前显示器"
 
 #: rustconn/src/dialogs/connection/rdp.rs:1170
+#: rustconn/src/window/connection_actions.rs:922
 msgid "unknown"
 msgstr "未知"
 
 #: rustconn/src/dialogs/connection/serial.rs:55
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:211
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:236
 msgid "Device"
 msgstr "设备"
 
@@ -3990,7 +3991,7 @@ msgid "Standard serial line configuration (default: 115200 8N1)"
 msgstr "标准串口线路配置（默认：115200 8N1）"
 
 #: rustconn/src/dialogs/connection/serial.rs:132
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:220
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:245
 msgid "Baud Rate"
 msgstr "波特率"
 
@@ -4143,12 +4144,12 @@ msgid "Browse for unix socket file"
 msgstr "浏览 Unix 套接字文件"
 
 #: rustconn/src/dialogs/connection/spice.rs:337
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:187
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:190
 msgid "Socket Path"
 msgstr "套接字路径"
 
 #: rustconn/src/dialogs/connection/spice.rs:338
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:188
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:191
 msgid "Path to SPICE unix socket file"
 msgstr "SPICE Unix 套接字文件路径"
 
@@ -4330,7 +4331,7 @@ msgid "Path to private key file"
 msgstr "私钥文件路径"
 
 #: rustconn/src/dialogs/connection/ssh.rs:448
-#: rustconn/src/dialogs/widgets.rs:501
+#: rustconn/src/dialogs/widgets.rs:519
 msgid "(No keys loaded)"
 msgstr "（未加载密钥）"
 
@@ -4830,7 +4831,7 @@ msgid "Browse via a SOCKS proxy over the chosen SSH connection"
 msgstr "通过所选 SSH 连接的 SOCKS 代理浏览"
 
 #: rustconn/src/dialogs/connection/web.rs:146
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:969
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:996
 #: rustconn/src/window/copy_field_actions.rs:223
 msgid "Address"
 msgstr "地址"
@@ -4885,7 +4886,7 @@ msgid ""
 msgstr "运行脚本时，自签名证书或跳板机需要此选项。终端会话从不验证证书"
 
 #: rustconn/src/dialogs/connection/zerotrust.rs:79
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:274
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:299
 #: rustconn/src/dialogs/template.rs:1475
 msgid "Provider"
 msgstr "提供商"
@@ -4985,7 +4986,7 @@ msgid "AWS Profile"
 msgstr "AWS 配置"
 
 #: rustconn/src/dialogs/connection/zerotrust.rs:266
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:925
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:952
 #: rustconn/src/dialogs/template.rs:1675
 msgid "Region"
 msgstr "区域"
@@ -4999,13 +5000,13 @@ msgid "Instance Name"
 msgstr "实例名称"
 
 #: rustconn/src/dialogs/connection/zerotrust.rs:287
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:933
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:960
 #: rustconn/src/dialogs/template.rs:1711
 msgid "Zone"
 msgstr "区域"
 
 #: rustconn/src/dialogs/connection/zerotrust.rs:290
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:935
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:962
 #: rustconn/src/dialogs/template.rs:1723
 msgid "Project"
 msgstr "项目"
@@ -5021,14 +5022,14 @@ msgstr "目标资源 ID"
 
 #: rustconn/src/dialogs/connection/zerotrust.rs:312
 #: rustconn/src/dialogs/connection/zerotrust.rs:336
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:941
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:949
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:968
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:976
 #: rustconn/src/dialogs/template.rs:1759 rustconn/src/dialogs/template.rs:1807
 msgid "Resource Group"
 msgstr "资源组"
 
 #: rustconn/src/dialogs/connection/zerotrust.rs:316
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:943
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:970
 #: rustconn/src/dialogs/template.rs:1771
 msgid "Bastion Name"
 msgstr "Bastion 名称"
@@ -5038,7 +5039,7 @@ msgid "Connect via Azure AD authentication"
 msgstr "通过 Azure AD 身份验证连接"
 
 #: rustconn/src/dialogs/connection/zerotrust.rs:332
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:947
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:974
 #: rustconn/src/dialogs/template.rs:1795
 msgid "VM Name"
 msgstr "VM 名称"
@@ -5079,7 +5080,7 @@ msgid "Connect via Cloudflare Zero Trust"
 msgstr "通过 Cloudflare Zero Trust 连接"
 
 #: rustconn/src/dialogs/connection/zerotrust.rs:405
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:953
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:980
 #: rustconn/src/dialogs/template.rs:1883 rustconn/src/monitoring.rs:415
 msgid "Hostname"
 msgstr "主机名"
@@ -5093,7 +5094,7 @@ msgid "Node Name"
 msgstr "节点名称"
 
 #: rustconn/src/dialogs/connection/zerotrust.rs:424
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:959
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:986
 #: rustconn/src/dialogs/template.rs:1919
 msgid "Cluster"
 msgstr "集群"
@@ -5112,8 +5113,8 @@ msgid "Connect via Boundary proxy"
 msgstr "通过 Boundary 代理连接"
 
 #: rustconn/src/dialogs/connection/zerotrust.rs:458
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:923
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:967
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:950
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:994
 #: rustconn/src/dialogs/template.rs:1967
 msgid "Target ID"
 msgstr "目标 ID"
@@ -5127,13 +5128,13 @@ msgid "Connect via Hoop.dev zero-trust gateway"
 msgstr "通过 Hoop.dev 零信任网关连接"
 
 #: rustconn/src/dialogs/connection/zerotrust.rs:480
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:973
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1000
 #: rustconn/src/dialogs/template.rs:2003
 msgid "Connection Name"
 msgstr "连接名称"
 
 #: rustconn/src/dialogs/connection/zerotrust.rs:484
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:975
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1002
 #: rustconn/src/dialogs/template.rs:2015
 msgid "Gateway URL"
 msgstr "网关 URL"
@@ -5152,7 +5153,7 @@ msgid "Command Template"
 msgstr "命令模板"
 
 #: rustconn/src/dialogs/connection/zerotrust.rs:507
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:288
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:313
 msgid ""
 "Placeholders such as ${id} are taken from the local variables on the Data "
 "tab; ${host}, ${port}, ${username} and ${name} come from the connection "
@@ -5162,13 +5163,13 @@ msgstr ""
 "{username} 和 ${name} 来自连接本身"
 
 #: rustconn/src/dialogs/connection/zerotrust.rs:512
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:294
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:319
 #: rustconn/src/dialogs/template.rs:2063
 msgid "Keep Shell Open"
 msgstr "保持 Shell 打开"
 
 #: rustconn/src/dialogs/connection/zerotrust.rs:514
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:296
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:321
 #: rustconn/src/dialogs/template.rs:2065
 msgid "Run the command in a local shell that stays open afterwards"
 msgstr "命令结束后保持本地 Shell 打开"
@@ -5203,15 +5204,15 @@ msgid "Emoji or icon name (optional)"
 msgstr "表情符号或图标名称（可选）"
 
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:175
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:584
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:609
 #: rustconn/src/dialogs/connection_wizard/protocol_page.rs:469
 msgid "Advanced…"
 msgstr "高级…"
 
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:178
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:180
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:587
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:589
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:612
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:614
 #: rustconn/src/dialogs/connection_wizard/protocol_page.rs:471
 #: rustconn/src/dialogs/connection_wizard/protocol_page.rs:473
 msgid "Open full connection editor"
@@ -5242,46 +5243,46 @@ msgstr "完成"
 msgid "Select SSH Key File"
 msgstr "选择 SSH 密钥文件"
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:132
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:135
 msgid "Optional — auto-generated if empty"
 msgstr "可选 — 为空时自动生成"
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:150
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:153
 #: rustconn/src/dialogs/settings/clients_tab.rs:979
 msgid "Default: {}"
 msgstr "默认：{}"
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:178
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:181
 msgid "Connect via SSH tunnel"
 msgstr "通过 SSH 隧道连接"
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:206
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:231
 msgid "Serial Connection"
 msgstr "串行连接"
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:235
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:260
 msgid "Leave empty for current context"
 msgstr "留空以使用当前上下文"
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:248
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:273
 msgid "Leave empty for first container"
 msgstr "留空以使用第一个容器"
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:260
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:873
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:887
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:285
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:900
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:914
 msgid "Custom Command"
 msgstr "自定义命令"
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:275
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:300
 msgid "Run any command for connection"
 msgstr "运行任意命令进行连接"
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:317
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:342
 msgid "Web Bookmark"
 msgstr "网页书签"
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:360
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:385
 msgid ""
 "The host must be a plain host name or IP address: letters, digits, dots, "
 "hyphens and colons, not starting with a hyphen."
@@ -5289,7 +5290,7 @@ msgstr ""
 "主机必须是简单的主机名或 IP 地址：字母、数字、点、连字符和冒号，且不能以连字"
 "符开头。"
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:374
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:399
 msgid ""
 "The username may only contain letters, digits, dots, hyphens and "
 "underscores, up to 64 characters, not starting with a hyphen."
@@ -5297,86 +5298,86 @@ msgstr ""
 "用户名只能包含字母、数字、点、连字符和下划线，最多 64 个字符，且不能以连字符"
 "开头。"
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:436
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:461
 msgid ""
 "A plain host name or IP address: letters, digits, dots, hyphens and colons"
 msgstr "仅输入主机名或 IP 地址，可使用字母、数字、点、连字符和冒号"
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:465
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:490
 #: rustconn/src/window/ui.rs:293
 msgid "Templates"
 msgstr "模板"
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:612
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:637
 #: rustconn/src/window/connection_details.rs:47
 msgid "Connection Details"
 msgstr "连接详情"
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:751
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:778
 msgid "Uses SSH for handshake, then switches to UDP"
 msgstr "使用 SSH 进行握手，然后切换到 UDP"
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:755
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:782
 msgid "File browser over SSH connection"
 msgstr "通过 SSH 连接浏览文件"
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:849
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:876
 msgid "{} Connection"
 msgstr "{} 连接"
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:927
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:954
 msgid "Profile"
 msgstr "配置文件"
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:931
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:958
 #: rustconn/src/dialogs/template.rs:1699
 msgid "Instance"
 msgstr "实例"
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:939
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:966
 msgid "Resource ID"
 msgstr "资源 ID"
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1260
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1305
 #: rustconn/src/dialogs/icon_picker.rs:360
 msgid "More…"
 msgstr "更多…"
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1268
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1273
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1313
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1318
 msgid "Browse all predefined templates"
 msgstr "浏览所有预定义模板"
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1371
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1409
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1416
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1454
 msgid "Your Templates"
 msgstr "您的模板"
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1475
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1520
 #: rustconn/src/dialogs/connection_wizard/protocol_page.rs:376
 msgid "No Results"
 msgstr "无结果"
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1476
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1521
 msgid "No template matches your search."
 msgstr "没有与搜索内容匹配的模板。"
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1483
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1528
 msgid "Search templates…"
 msgstr "搜索模板…"
 
-#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1485
+#: rustconn/src/dialogs/connection_wizard/connection_page.rs:1530
 msgid "Search templates"
 msgstr "搜索模板"
 
-#: rustconn/src/dialogs/connection_wizard/mod.rs:719
+#: rustconn/src/dialogs/connection_wizard/mod.rs:745
 #: rustconn/src/window/connection_dialogs.rs:219
 #: rustconn/src/window/connection_dialogs.rs:368
 #: rustconn/src/window/templates.rs:464
 msgid "Error Creating Connection"
 msgstr "创建连接错误"
 
-#: rustconn/src/dialogs/connection_wizard/mod.rs:1018
+#: rustconn/src/dialogs/connection_wizard/mod.rs:1047
 msgid "Duplicate Connection"
 msgstr "复制连接"
 
@@ -6034,7 +6035,7 @@ msgstr "导出完成"
 #: rustconn/src/dialogs/import/sources.rs:1429
 #: rustconn/src/dialogs/import/sources.rs:1545
 #: rustconn/src/dialogs/import/sources.rs:1700
-#: rustconn/src/dialogs/widgets.rs:1156
+#: rustconn/src/dialogs/widgets.rs:1174
 msgid "Done"
 msgstr "完成"
 
@@ -6980,6 +6981,7 @@ msgstr ""
 "请向服务器管理员核实该密钥。"
 
 #: rustconn/src/dialogs/key_setup.rs:251
+#: rustconn/src/window/connection_actions.rs:941
 msgid "Host Key Changed"
 msgstr "主机密钥已更改"
 
@@ -9734,12 +9736,12 @@ msgid "Token loaded from keyring"
 msgstr "令牌已从密钥环加载"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3165
-#: rustconn/src/dialogs/widgets.rs:1112
+#: rustconn/src/dialogs/widgets.rs:1130
 msgid "Select KeePass Database"
 msgstr "选择 KeePass 数据库"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3171
-#: rustconn/src/dialogs/widgets.rs:1108
+#: rustconn/src/dialogs/widgets.rs:1126
 msgid "KeePass Database (*.kdbx)"
 msgstr "KeePass 数据库 (*.kdbx)"
 
@@ -11518,7 +11520,7 @@ msgid "Edit"
 msgstr "编辑"
 
 #: rustconn/src/dialogs/template_manager.rs:118
-#: rustconn/src/dialogs/widgets.rs:1155
+#: rustconn/src/dialogs/widgets.rs:1173
 msgid "Use Template"
 msgstr "使用模板"
 
@@ -12126,55 +12128,55 @@ msgstr "按名称、用户或主机搜索"
 msgid "Show entries of"
 msgstr "显示以下来源的条目"
 
-#: rustconn/src/dialogs/widgets.rs:278
+#: rustconn/src/dialogs/widgets.rs:296
 msgid "Fallback Jump Hosts"
 msgstr "备用跳板机"
 
-#: rustconn/src/dialogs/widgets.rs:279
+#: rustconn/src/dialogs/widgets.rs:297
 msgid "Tried in order when the Jump Host is unreachable"
 msgstr "跳板机不可达时按顺序尝试"
 
-#: rustconn/src/dialogs/widgets.rs:286
+#: rustconn/src/dialogs/widgets.rs:304
 msgid "Fallback Jump Host to Add"
 msgstr "要添加的备用跳板机"
 
-#: rustconn/src/dialogs/widgets.rs:288
+#: rustconn/src/dialogs/widgets.rs:306
 msgid "Add Fallback Jump Host"
 msgstr "添加备用跳板机"
 
-#: rustconn/src/dialogs/widgets.rs:365 rustconn/src/window/edit_group.rs:922
+#: rustconn/src/dialogs/widgets.rs:383 rustconn/src/window/edit_group.rs:922
 msgid "(unknown connection)"
 msgstr "（未知连接）"
 
-#: rustconn/src/dialogs/widgets.rs:393
+#: rustconn/src/dialogs/widgets.rs:411
 msgid "Move Up"
 msgstr "上移"
 
-#: rustconn/src/dialogs/widgets.rs:394
+#: rustconn/src/dialogs/widgets.rs:412
 msgid "Move {} up"
 msgstr "上移 {}"
 
-#: rustconn/src/dialogs/widgets.rs:402
+#: rustconn/src/dialogs/widgets.rs:420
 msgid "Move Down"
 msgstr "下移"
 
-#: rustconn/src/dialogs/widgets.rs:403
+#: rustconn/src/dialogs/widgets.rs:421
 msgid "Move {} down"
 msgstr "下移 {}"
 
-#: rustconn/src/dialogs/widgets.rs:412
+#: rustconn/src/dialogs/widgets.rs:430
 msgid "Remove {}"
 msgstr "移除 {}"
 
-#: rustconn/src/dialogs/widgets.rs:1026
+#: rustconn/src/dialogs/widgets.rs:1044
 msgid "Underline colour (#RRGGBB)"
 msgstr "下划线颜色 (#RRGGBB)"
 
-#: rustconn/src/dialogs/widgets.rs:1032
+#: rustconn/src/dialogs/widgets.rs:1050
 msgid "Background colour (#RRGGBB)"
 msgstr "背景颜色 (#RRGGBB)"
 
-#: rustconn/src/dialogs/widgets.rs:1039
+#: rustconn/src/dialogs/widgets.rs:1057
 msgid ""
 "Hexadecimal colour such as #00AAFF, drawn as an underline under the match. "
 "Leave empty for none. To recolour the text itself, give the connection an "
@@ -12183,7 +12185,7 @@ msgstr ""
 "十六进制颜色，例如 #00AAFF，用于在匹配项下方绘制下划线。留空则不显示下划线。"
 "若要更改文字本身的颜色，请为连接设置输出过滤器，例如 ChromaTerm。"
 
-#: rustconn/src/dialogs/widgets.rs:1046
+#: rustconn/src/dialogs/widgets.rs:1064
 msgid "Hexadecimal colour such as #402020. Leave empty for no background."
 msgstr "十六进制颜色，例如 #402020。留空则不设置背景。"
 
@@ -14967,14 +14969,36 @@ msgstr "同步失败：{}"
 msgid "Sync failed: state is busy"
 msgstr "同步失败：状态繁忙"
 
-#: rustconn/src/window/connection_actions.rs:634
-#: rustconn/src/window/connection_actions.rs:840
+#: rustconn/src/window/connection_actions.rs:636
+#: rustconn/src/window/connection_actions.rs:842
 msgid "Dynamic folder '{}' failed: {}"
 msgstr "动态文件夹 '{}' 失败：{}"
 
-#: rustconn/src/window/connection_actions.rs:813
+#: rustconn/src/window/connection_actions.rs:815
 msgid "Refreshed '{}': {} connections generated"
 msgstr "'{}' 已刷新：已生成 {} 个连接"
+
+#: rustconn/src/window/connection_actions.rs:929
+msgid ""
+"The host key of {} differs from the one on record. Someone may be "
+"intercepting the connection, or the server was reinstalled. Check the new "
+"fingerprint with the server's administrator before you continue.\n"
+"\n"
+"New fingerprint: {}\n"
+"Previously trusted: {}\n"
+"Known hosts file: {}\n"
+"\n"
+"Removing the old key does not trust the new one: connect to {} once over SSH "
+"and accept the new key, then refresh again."
+msgstr "{} 的主机密钥与记录中的不同。可能有人正在拦截连接，或者服务器已重新安装。继续之前，请与服务器管理员核对新的指纹。\n\n新指纹：{}\n之前信任的：{}\n已知主机文件：{}\n\n删除旧密钥并不会信任新密钥：请通过 SSH 连接一次 {} 并接受新密钥，然后再次刷新。"
+
+#: rustconn/src/window/connection_actions.rs:943
+msgid "Remove Old Key and Retry"
+msgstr "删除旧密钥并重试"
+
+#: rustconn/src/window/connection_actions.rs:967
+msgid "Could not remove the old host key: {}"
+msgstr "无法删除旧的主机密钥：{}"
 
 #: rustconn/src/window/connection_details.rs:75
 msgid "This session has no saved connection"
@@ -15963,10 +15987,10 @@ msgstr "密钥可用，但无法将连接切换到该密钥：{}"
 msgid "'{}' now signs in with a key"
 msgstr "“{}”现在使用密钥登录"
 
-#: rustconn/src/window/key_setup.rs:912 rustconn/src/window/wizard.rs:53
-#: rustconn/src/window/wizard.rs:97 rustconn/src/window/wizard.rs:291
-#: rustconn/src/window/wizard.rs:335 rustconn/src/window/wizard.rs:395
-#: rustconn/src/window/wizard.rs:400
+#: rustconn/src/window/key_setup.rs:912 rustconn/src/window/wizard.rs:65
+#: rustconn/src/window/wizard.rs:109 rustconn/src/window/wizard.rs:302
+#: rustconn/src/window/wizard.rs:345 rustconn/src/window/wizard.rs:405
+#: rustconn/src/window/wizard.rs:410
 msgid "the application is busy"
 msgstr "应用正忙"
 
@@ -17771,7 +17795,7 @@ msgstr "紧凑界面"
 msgid "Keyboard Passthrough"
 msgstr "键盘穿透"
 
-#: rustconn/src/window/wizard.rs:63 rustconn/src/window/wizard.rs:300
+#: rustconn/src/window/wizard.rs:75 rustconn/src/window/wizard.rs:311
 msgid "Connection “{}” created"
 msgstr "连接“{}”已创建"
 
