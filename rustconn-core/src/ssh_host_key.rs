@@ -592,6 +592,25 @@ fn choose_scanned(
         .ok_or(HostKeyScanError::NoKey)
 }
 
+/// Every key `change`'s host presents now, fetched with `ssh-keyscan`.
+///
+/// Asks for the type `ssh` reported, then for every type if the host sent
+/// none of it. The keys are not trusted or written by this.
+///
+/// Blocking: one or two `ssh-keyscan` runs of up to [`KEYSCAN_TIMEOUT`].
+fn scan_keys(change: &ChangedHostKey) -> Result<Vec<ScannedKey>, HostKeyScanError> {
+    if !change.direct {
+        return Err(HostKeyScanError::NotDirect);
+    }
+    let (name, port) = scan_address(&change.host).ok_or(HostKeyScanError::Unscannable)?;
+    let kind = change.scan_type().and_then(keyscan_type);
+    let mut keys = run_keyscan(&keyscan_args(name, port, kind))?;
+    if keys.is_empty() && kind.is_some() {
+        keys = run_keyscan(&keyscan_args(name, port, None))?;
+    }
+    Ok(keys)
+}
+
 /// Fetches the key `change`'s host presents now, with `ssh-keyscan`.
 ///
 /// Asks for the type `ssh` reported, then for every type if the host sent
@@ -605,16 +624,7 @@ fn choose_scanned(
 /// scan cannot run or times out, the host sends no key, or the key differs
 /// from the one `ssh` reported.
 pub fn scan_host_key(change: &ChangedHostKey) -> Result<ScannedKey, HostKeyScanError> {
-    if !change.direct {
-        return Err(HostKeyScanError::NotDirect);
-    }
-    let (name, port) = scan_address(&change.host).ok_or(HostKeyScanError::Unscannable)?;
-    let kind = change.scan_type().and_then(keyscan_type);
-    let mut keys = run_keyscan(&keyscan_args(name, port, kind))?;
-    if keys.is_empty() && kind.is_some() {
-        keys = run_keyscan(&keyscan_args(name, port, None))?;
-    }
-    let key = choose_scanned(keys, change)?;
+    let key = choose_scanned(scan_keys(change)?, change)?;
     tracing::debug!(
         host = %change.host,
         algorithm = %key.algorithm,
@@ -656,23 +666,65 @@ pub enum HostKeyReview {
 /// Blocking. Reads the file and the network only; writes nothing.
 #[must_use]
 pub fn review_change(change: &ChangedHostKey) -> HostKeyReview {
-    let stored = stored_fingerprints(change);
-    let old_fingerprint = pick_stored(&stored, change.key_type());
-    match scan_host_key(change) {
-        Ok(key) if stored.iter().any(|(_, fp)| *fp == key.fingerprint) => {
-            HostKeyReview::Unchanged { key }
-        }
-        Ok(key) => HostKeyReview::Replace {
-            key,
-            old_fingerprint,
-        },
-        Err(reason) => {
-            tracing::info!(host = %change.host, %reason, "Could not scan the changed SSH host key");
-            HostKeyReview::RemoveOnly {
-                reason,
+    review_scan(change, &stored_fingerprints(change), scan_keys(change))
+}
+
+/// What the dialog can offer, given the stored `(type, fingerprint)` pairs
+/// and the scan's result.
+///
+/// A scanned key already on record wins over everything else: the host
+/// still presents the recorded key to this computer, so nothing is to be
+/// removed, even when `ssh` reported another key (it then reached the host
+/// another way than `ssh-keyscan` did). Only after that must the scan hold
+/// the key `ssh` received.
+fn review_scan(
+    change: &ChangedHostKey,
+    stored: &[(String, String)],
+    scan: Result<Vec<ScannedKey>, HostKeyScanError>,
+) -> HostKeyReview {
+    let old_fingerprint = pick_stored(stored, change.key_type());
+    let keys = match scan {
+        Ok(keys) => keys,
+        Err(reason) => return remove_only(change, reason, old_fingerprint),
+    };
+    if let Some(key) = keys
+        .iter()
+        .find(|k| stored.iter().any(|(_, fp)| *fp == k.fingerprint))
+    {
+        tracing::info!(
+            host = %change.host,
+            fingerprint = %key.fingerprint,
+            "The scanned SSH host key is already on record"
+        );
+        return HostKeyReview::Unchanged { key: key.clone() };
+    }
+    match choose_scanned(keys, change) {
+        Ok(key) => {
+            tracing::debug!(
+                host = %change.host,
+                algorithm = %key.algorithm,
+                fingerprint = %key.fingerprint,
+                "Scanned the changed SSH host key"
+            );
+            HostKeyReview::Replace {
+                key,
                 old_fingerprint,
             }
         }
+        Err(reason) => remove_only(change, reason, old_fingerprint),
+    }
+}
+
+/// The removal-only offer, with the reason the new key cannot be shown.
+fn remove_only(
+    change: &ChangedHostKey,
+    reason: HostKeyScanError,
+    old_fingerprint: Option<String>,
+) -> HostKeyReview {
+    tracing::info!(host = %change.host, %reason, "Could not scan the changed SSH host key");
+    HostKeyReview::RemoveOnly {
+        reason,
+        old_fingerprint,
     }
 }
 
@@ -1372,6 +1424,54 @@ mod tests {
             Err(HostKeyReplaceError::Unchanged)
         ));
         assert_eq!(case.contents(), case.before, "nothing removed");
+    }
+
+    /// ssh reported key B (its SHA-256 fingerprint), but the scan returns
+    /// the stored key A: the key did not change for this computer, so the
+    /// review offers no removal, even though B is not among the scanned keys.
+    #[test]
+    fn a_scan_of_the_stored_key_is_unchanged_even_when_ssh_reported_another() {
+        if !have_keygen() {
+            return;
+        }
+        let case = replace_case(false);
+        let stored_key = parse_key_line(&case.old_line).expect("old key");
+        let change = case.change(case.new_key.fingerprint());
+        let stored = stored_fingerprints(&change);
+        assert_eq!(stored.len(), 1);
+
+        let review = review_scan(&change, &stored, Ok(vec![stored_key.clone()]));
+        let HostKeyReview::Unchanged { key } = review else {
+            panic!("expected Unchanged, got {review:?}");
+        };
+        assert_eq!(key, stored_key);
+
+        // The stored key among others still decides, before ssh's report.
+        let review = review_scan(&change, &stored, Ok(vec![case.new_key.clone(), stored_key]));
+        assert!(
+            matches!(review, HostKeyReview::Unchanged { .. }),
+            "{review:?}"
+        );
+
+        // Without the stored key, the reported key is offered, else nothing.
+        let review = review_scan(&change, &stored, Ok(vec![case.new_key.clone()]));
+        assert!(
+            matches!(review, HostKeyReview::Replace { .. }),
+            "{review:?}"
+        );
+        let other = parse_key_line(&format!("pve ssh-rsa {}", blob("ssh-rsa", 9))).expect("rsa");
+        let review = review_scan(&change, &stored, Ok(vec![other]));
+        assert!(
+            matches!(
+                review,
+                HostKeyReview::RemoveOnly {
+                    reason: HostKeyScanError::Mismatch,
+                    ..
+                }
+            ),
+            "{review:?}"
+        );
+        assert_eq!(case.contents(), case.before, "the review writes nothing");
     }
 
     /// Outside the tests, the only write to a `known_hosts` file is
