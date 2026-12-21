@@ -639,20 +639,26 @@ impl MainWindow {
                         );
                     }
                     CredentialResolutionResult::KdbxLocked {
+                        profile,
                         kdbx_path,
                         connection_id: conn_id,
                     } => {
                         // KDBX database needs unlocking — show on-demand unlock
                         // dialog (#273). On success, store the password in memory
                         // and retry credential resolution for the connection.
-                        let key_file = state_clone
-                            .try_borrow()
-                            .ok()
-                            .and_then(|s| s.settings().secrets.kdbx_key_file.clone());
-                        let yubikey_slot = state_clone
-                            .try_borrow()
-                            .ok()
-                            .and_then(|s| s.settings().secrets.kdbx_yubikey_slot.clone());
+                        let Some((key_file, yubikey_slot)) =
+                            state_clone.try_borrow().ok().and_then(|s| {
+                                let all = &s.settings().secrets;
+                                let secrets =
+                                    all.has_profile(profile).then(|| all.for_profile(profile))?;
+                                Some((
+                                    secrets.kdbx_key_file.clone(),
+                                    secrets.kdbx_yubikey_slot.clone(),
+                                ))
+                            })
+                        else {
+                            return;
+                        };
 
                         {
                             let state_unlock = state_clone.clone();
@@ -676,14 +682,13 @@ impl MainWindow {
                                         } => {
                                             // Store the verified password in AppState for
                                             // the remainder of the session (never persisted).
-                                            if let Ok(mut state_ref) = state_unlock.try_borrow_mut()
-                                            {
-                                                state_ref.settings_mut().secrets.kdbx_password =
-                                                    Some(password);
+                                            if !state_unlock.try_borrow_mut().is_ok_and(|mut s| {
+                                                s.unlock_kdbx_profile(profile, password)
+                                            }) {
+                                                return;
                                             }
                                             // Secret global variables the locked
                                             // database could not answer are asked again.
-                                            crate::vault_ops::forget_global_secret_misses();
 
                                             // Retry credential resolution — now kdbx_password
                                             // is available and the lookup will succeed.
@@ -721,10 +726,8 @@ impl MainWindow {
                             .map(|s| {
                                 let secrets = &s.settings().secrets;
                                 let profile = s.get_connection(conn_id).and_then(|c| {
-                                    rustconn_core::secret::resolve_secret_backend(
-                                        c,
-                                        &s.list_groups_owned(),
-                                    )
+                                    rustconn_core::secret::password_route(c, &s.list_groups_owned())
+                                        .0
                                 });
                                 let label = profile
                                     .and_then(|id| {
@@ -811,6 +814,7 @@ impl MainWindow {
                         );
                     }
                     CredentialResolutionResult::PortableFileLocked {
+                        profile,
                         file_path,
                         connection_id: conn_id,
                     } => {
@@ -841,9 +845,10 @@ impl MainWindow {
                                             // manager's backend, which no settings change
                                             // will rebuild (the runtime passphrase is
                                             // excluded from SecretSettings equality).
-                                            if let Ok(mut state_ref) = state_unlock.try_borrow_mut()
-                                            {
-                                                state_ref.unlock_portable_store(passphrase);
+                                            if !state_unlock.try_borrow_mut().is_ok_and(|mut s| {
+                                                s.unlock_portable_profile(profile, passphrase)
+                                            }) {
+                                                return;
                                             }
 
                                             // Retry credential resolution — now portable_passphrase

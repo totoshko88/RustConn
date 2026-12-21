@@ -79,12 +79,6 @@ impl ConnectionClipboard {
             .map(|conn| conn.duplicate_as(format!("{} (Copy)", conn.name)))
     }
 
-    /// Checks if the clipboard has content
-    #[must_use]
-    pub const fn has_content(&self) -> bool {
-        self.connection.is_some()
-    }
-
     /// Gets the source group ID where the connection was copied from
     #[must_use]
     pub const fn source_group(&self) -> Option<Uuid> {
@@ -323,7 +317,6 @@ struct CredentialResolutionContext {
     connection: Connection,
     groups: Vec<ConnectionGroup>,
     kdbx_enabled: bool,
-    kdbx_path: Option<std::path::PathBuf>,
     kdbx_password: Option<SecretString>,
     kdbx_key_file: Option<std::path::PathBuf>,
     secret_settings: rustconn_core::config::SecretSettings,
@@ -361,10 +354,8 @@ impl CredentialResolutionContext {
     /// manager and KeePass fields built from them, is all a profile needs. A
     /// connection on the default backend, or naming a profile that does not
     /// exist here, keeps the context as it is.
-    fn for_connection_profile(mut self) -> Self {
-        let Some(profile) =
-            rustconn_core::secret::resolve_secret_backend(&self.connection, &self.groups)
-        else {
+    fn for_connection_profile(mut self, profile: Option<uuid::Uuid>) -> Self {
+        let Some(profile) = profile else {
             return self;
         };
         if !self
@@ -382,7 +373,6 @@ impl CredentialResolutionContext {
         }
         let settings = self.secret_settings.for_profile(Some(profile)).clone();
         self.kdbx_enabled = settings.kdbx_enabled;
-        self.kdbx_path.clone_from(&settings.kdbx_path);
         self.kdbx_password.clone_from(&settings.kdbx_password);
         self.kdbx_key_file.clone_from(&settings.kdbx_key_file);
         self.secret_manager = SecretManager::build_from_settings(&settings);
@@ -414,17 +404,7 @@ impl AppState {
 
         // Files that do not parse are copied aside before the fallbacks below
         // let a routine save replace them; the window reports the first one.
-        let mut kept_unreadable: Vec<std::path::PathBuf> = Vec::new();
-
-        // Load settings
-        let mut settings = config_manager.load_settings().unwrap_or_else(|e| {
-            kept_unreadable.extend(keep_unreadable_file(
-                &config_manager,
-                ConfigManager::SETTINGS_FILE_NAME,
-                &e,
-            ));
-            AppSettings::default()
-        });
+        let (mut settings, mut kept_unreadable) = config_manager.load_startup_settings();
         // The marker as loaded. A save stamps only the copy it writes, so this
         // still names the newer version after the KDBX check below has saved.
         let mut newer_version = settings
@@ -1072,7 +1052,6 @@ impl AppState {
     {
         // Capture settings needed for KeePass resolution
         let kdbx_enabled = self.settings.secrets.kdbx_enabled;
-        let kdbx_path = self.settings.secrets.kdbx_path.clone();
         let kdbx_password = self.settings.secrets.kdbx_password.clone();
         let kdbx_key_file = self.settings.secrets.kdbx_key_file.clone();
         let secret_settings = self.settings.secrets.clone();
@@ -1112,7 +1091,6 @@ impl AppState {
                     connection,
                     groups,
                     kdbx_enabled,
-                    kdbx_path,
                     kdbx_password,
                     kdbx_key_file,
                     secret_settings,
@@ -1156,7 +1134,6 @@ impl AppState {
             connection: connection.clone(),
             groups,
             kdbx_enabled: self.settings.secrets.kdbx_enabled,
-            kdbx_path: self.settings.secrets.kdbx_path.clone(),
             kdbx_password: self.settings.secrets.kdbx_password.clone(),
             kdbx_key_file: self.settings.secrets.kdbx_key_file.clone(),
             secret_settings: self.settings.secrets.clone(),
@@ -1247,6 +1224,7 @@ impl AppState {
     /// surface as a bare failure rather than a prompt.
     fn portable_unlock_request(
         secret_settings: &rustconn_core::config::SecretSettings,
+        profile: Option<uuid::Uuid>,
         connection_id: uuid::Uuid,
     ) -> Option<rustconn_core::sync::CredentialResolutionResult> {
         if !matches!(
@@ -1256,8 +1234,12 @@ impl AppState {
         {
             return None;
         }
+        if secret_settings.unlock_mode == rustconn_core::config::UnlockMode::Manual {
+            return Some(rustconn_core::sync::CredentialResolutionResult::NotNeeded);
+        }
         Some(
             rustconn_core::sync::CredentialResolutionResult::PortableFileLocked {
+                profile,
                 file_path: rustconn_core::secret::resolve_portable_store_path(
                     secret_settings.portable_file_path.as_deref(),
                 ),
@@ -1285,11 +1267,13 @@ impl AppState {
         if secret_settings.preferred_backend != rustconn_core::config::SecretBackendType::Bitwarden
             || secret_settings.bitwarden_storage() != rustconn_core::secret::CredentialStorage::None
             || rustconn_core::secret::has_session_key_in(dir)
-            || std::env::var_os("BW_SESSION").is_some_and(|v| !v.is_empty())
+            || (dir.is_none() && std::env::var_os("BW_SESSION").is_some_and(|v| !v.is_empty()))
         {
             return None;
         }
-        if crate::secret_lock::is_dismissed(dir) {
+        if secret_settings.unlock_mode == rustconn_core::config::UnlockMode::Manual
+            || crate::secret_lock::is_dismissed(dir)
+        {
             return Some(CredentialResolutionResult::NotNeeded);
         }
         Some(CredentialResolutionResult::BitwardenLocked {
@@ -1298,6 +1282,22 @@ impl AppState {
         })
     }
 
+    fn locked_database_request(
+        settings: &rustconn_core::config::SecretSettings,
+        profile: Option<uuid::Uuid>,
+        path: &std::path::Path,
+        connection_id: uuid::Uuid,
+    ) -> rustconn_core::sync::CredentialResolutionResult {
+        use rustconn_core::sync::CredentialResolutionResult;
+        if settings.unlock_mode == rustconn_core::config::UnlockMode::Manual {
+            return CredentialResolutionResult::NotNeeded;
+        }
+        CredentialResolutionResult::KdbxLocked {
+            profile,
+            kdbx_path: path.to_owned(),
+            connection_id,
+        }
+    }
     /// Internal blocking credential resolution (runs in background thread)
     ///
     /// This is extracted from `resolve_credentials` to be callable from a background
@@ -1458,17 +1458,22 @@ impl AppState {
         use rustconn_core::sync::CredentialResolutionResult;
         use secrecy::ExposeSecret;
 
-        let ctx = ctx.for_connection_profile();
+        let boundary = rustconn_core::secret::inheritance_boundary(
+            &ctx.connection,
+            &ctx.groups,
+            &ctx.secret_settings,
+        );
+        let (requested, local) =
+            rustconn_core::secret::password_route(&ctx.connection, &ctx.groups);
+        let profile = requested.filter(|id| ctx.secret_settings.has_profile(Some(*id)));
+        let kdbx_path = ctx
+            .secret_settings
+            .database_for(profile, local.as_deref())
+            .map(std::path::Path::to_owned);
+        let ctx = ctx.for_connection_profile(requested);
         let connection = &ctx.connection;
         let groups = &ctx.groups;
         let kdbx_enabled = ctx.kdbx_enabled;
-        // Per-connection / per-group KDBX override (issue #411): when the
-        // connection or an ancestor group names its own .kdbx file, read this
-        // connection's Vault credentials from that database instead of the
-        // global one. The password / key file / YubiKey slot still come from the
-        // global KeePass settings. `None` falls back to the global database.
-        let kdbx_path =
-            rustconn_core::secret::resolve_kdbx_path_override(connection, groups).or(ctx.kdbx_path);
         let kdbx_password = ctx.kdbx_password;
         let kdbx_key_file = ctx.kdbx_key_file;
         let secret_settings = ctx.secret_settings;
@@ -1509,14 +1514,18 @@ impl AppState {
                     var_name,
                     "[resolve_credentials_blocking] KDBX password unavailable, requesting unlock"
                 );
-                return Ok(CredentialResolutionResult::KdbxLocked {
-                    kdbx_path: kdbx_path.clone(),
-                    connection_id: connection.id,
-                });
+                return Ok(Self::locked_database_request(
+                    &secret_settings,
+                    profile,
+                    kdbx_path,
+                    connection.id,
+                ));
             }
 
             // Check if the portable encrypted file needs to be unlocked.
-            if let Some(locked) = Self::portable_unlock_request(&secret_settings, connection.id) {
+            if let Some(locked) =
+                Self::portable_unlock_request(&secret_settings, profile, connection.id)
+            {
                 tracing::debug!(
                     var_name,
                     "[resolve_credentials_blocking] Portable passphrase unavailable, requesting unlock"
@@ -1611,10 +1620,12 @@ impl AppState {
                 tracing::debug!(
                     "[resolve_credentials_blocking] KDBX password unavailable for Vault source, requesting unlock"
                 );
-                return Ok(CredentialResolutionResult::KdbxLocked {
-                    kdbx_path: kdbx_path.clone(),
-                    connection_id: connection.id,
-                });
+                return Ok(Self::locked_database_request(
+                    &secret_settings,
+                    profile,
+                    kdbx_path,
+                    connection.id,
+                ));
             }
 
             // `{group path}/{name} ({protocol})` without `RustConn/`, which
@@ -1795,7 +1806,9 @@ impl AppState {
             )
         {
             // Check if the portable encrypted file needs to be unlocked first.
-            if let Some(locked) = Self::portable_unlock_request(&secret_settings, connection.id) {
+            if let Some(locked) =
+                Self::portable_unlock_request(&secret_settings, profile, connection.id)
+            {
                 tracing::debug!(
                     "[resolve_credentials_blocking] Portable passphrase unavailable for Vault source, requesting unlock"
                 );
@@ -1998,10 +2011,12 @@ impl AppState {
                 tracing::debug!(
                     "[resolve_credentials_blocking] KDBX password unavailable for Inherit source, requesting unlock"
                 );
-                return Ok(CredentialResolutionResult::KdbxLocked {
-                    kdbx_path: kdbx_path.clone(),
-                    connection_id: connection.id,
-                });
+                return Ok(Self::locked_database_request(
+                    &secret_settings,
+                    profile,
+                    kdbx_path,
+                    connection.id,
+                ));
             }
 
             let db_password = kdbx_password.as_ref();
@@ -2011,6 +2026,9 @@ impl AppState {
             let mut current_group_id = connection.group_id;
             let mut visited = std::collections::HashSet::new();
             while let Some(group_id) = current_group_id {
+                if Some(group_id) == boundary {
+                    return Ok(CredentialResolutionResult::NotNeeded);
+                }
                 // Cycle detection
                 if !visited.insert(group_id) {
                     tracing::warn!(
@@ -2166,6 +2184,9 @@ impl AppState {
             let mut visited = std::collections::HashSet::new();
 
             while let Some(group_id) = current_group_id {
+                if Some(group_id) == boundary {
+                    return Ok(CredentialResolutionResult::NotNeeded);
+                }
                 if !visited.insert(group_id) {
                     tracing::warn!(
                         %group_id,
@@ -2258,7 +2279,7 @@ impl AppState {
             rt.block_on(async {
                 match tokio::time::timeout(
                     std::time::Duration::from_secs(30),
-                    resolver.resolve_with_hierarchy(&connection, &groups),
+                    resolver.resolve_in_store(&connection, &groups, boundary),
                 )
                 .await
                 {
@@ -2347,6 +2368,36 @@ impl AppState {
     /// Note: After modifying, call `save_settings()` to persist changes.
     pub fn settings_mut(&mut self) -> &mut AppSettings {
         &mut self.settings
+    }
+
+    /// Stores the verified password only in the backend that requested it.
+    pub fn unlock_kdbx_profile(
+        &mut self,
+        profile: Option<uuid::Uuid>,
+        password: SecretString,
+    ) -> bool {
+        let Some(secrets) = self.settings.secrets.exact_profile_mut(profile) else {
+            return false;
+        };
+        secrets.kdbx_password = Some(password);
+        crate::vault_ops::forget_global_secret_misses();
+        true
+    }
+
+    /// Unlocks the exact portable profile, including its live default backend when applicable.
+    pub fn unlock_portable_profile(
+        &mut self,
+        profile: Option<uuid::Uuid>,
+        passphrase: SecretString,
+    ) -> bool {
+        if profile.is_none() {
+            self.unlock_portable_store(passphrase);
+        } else if let Some(secrets) = self.settings.secrets.exact_profile_mut(profile) {
+            secrets.portable_passphrase = Some(passphrase);
+        } else {
+            return false;
+        }
+        true
     }
 
     /// Records a verified portable-store passphrase for the rest of the session.
@@ -3304,7 +3355,6 @@ mod tests {
             connection: rustconn_core::models::Connection::new_ssh("c".into(), "h".into(), 22),
             groups: Vec::new(),
             kdbx_enabled: true,
-            kdbx_path: None,
             kdbx_password: None,
             kdbx_key_file: None,
             secret_manager: rustconn_core::secret::SecretManager::build_from_settings(&secrets),
@@ -3312,6 +3362,48 @@ mod tests {
             global_variables: Vec::new(),
             keyring_gate: Some(gate),
         }
+    }
+
+    #[test]
+    fn profile_retry_reads_its_own_unlock_material() {
+        use rustconn_core::config::{SecretBackendProfile, SecretBackendType};
+        let mut ctx = early_context(Arc::new(super::KeyringGate::ready(None)));
+        let mut profile = SecretBackendProfile::new(
+            "Work".into(),
+            SecretBackendType::KdbxFile,
+            std::path::Path::new("/data"),
+        );
+        let id = Some(profile.id);
+        profile.settings.kdbx_key_file = Some("work.keyx".into());
+        profile.settings.kdbx_yubikey_slot = Some("2".into());
+        ctx.secret_settings.kdbx_password = Some(secrecy::SecretString::from("default-marker"));
+        ctx.secret_settings.backend_profiles.push(profile);
+        let before = ctx.clone().for_connection_profile(id);
+        assert!(before.kdbx_password.is_none());
+        assert_eq!(
+            before.kdbx_key_file.as_deref(),
+            Some(std::path::Path::new("work.keyx"))
+        );
+        assert_eq!(
+            before.secret_settings.kdbx_yubikey_slot.as_deref(),
+            Some("2")
+        );
+        let owner = ctx.secret_settings.exact_profile_mut(id).unwrap();
+        owner.kdbx_password = Some(secrecy::SecretString::from("work-marker"));
+        let retry = ctx.clone().for_connection_profile(id);
+        assert_eq!(
+            secrecy::ExposeSecret::expose_secret(retry.kdbx_password.as_ref().unwrap()),
+            "work-marker"
+        );
+        let owner = ctx.secret_settings.exact_profile_mut(id).unwrap();
+        owner.preferred_backend = SecretBackendType::PortableEncryptedFile;
+        let locked = super::AppState::portable_unlock_request(owner, id, ctx.connection.id);
+        assert!(
+            matches!(locked, Some(rustconn_core::sync::CredentialResolutionResult::PortableFileLocked {profile, ..}) if profile == id)
+        );
+        owner.portable_passphrase = Some(secrecy::SecretString::from("portable-marker"));
+        assert!(super::AppState::portable_unlock_request(owner, id, ctx.connection.id).is_none());
+        assert!(ctx.secret_settings.portable_passphrase.is_none());
     }
 
     // A lookup that starts before the keyring reads finish waits for them and
@@ -3396,9 +3488,6 @@ mod bitwarden_unlock_request_tests {
 
     #[test]
     fn locked_vault_without_stored_password_asks_once_then_steps_aside() {
-        if std::env::var_os("BW_SESSION").is_some() {
-            return; // the environment supplies a session; nothing to ask
-        }
         let s = settings("/tmp/rustconn-test-bw-ask");
         assert!(matches!(request(&s), Some(R::BitwardenLocked { .. })));
 
@@ -3420,6 +3509,23 @@ mod bitwarden_unlock_request_tests {
         assert!(request(&other).is_none());
     }
 
+    #[test]
+    fn manual_unlock_does_not_prompt_during_a_connection() {
+        let mut s = settings("/tmp/rustconn-test-bw-manual");
+        s.unlock_mode = rustconn_core::config::UnlockMode::Manual;
+        let id = uuid::Uuid::new_v4();
+        assert!(matches!(request(&s), Some(R::NotNeeded)));
+        s.preferred_backend = SecretBackendType::PortableEncryptedFile;
+        assert!(matches!(
+            AppState::portable_unlock_request(&s, None, id),
+            Some(R::NotNeeded)
+        ));
+        s.preferred_backend = SecretBackendType::KdbxFile;
+        assert!(matches!(
+            AppState::locked_database_request(&s, None, std::path::Path::new("db.kdbx"), id),
+            R::NotNeeded
+        ));
+    }
     #[test]
     fn an_unlocked_account_never_asks() {
         let s = settings("/tmp/rustconn-test-bw-open");

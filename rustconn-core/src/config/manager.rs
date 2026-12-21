@@ -245,6 +245,8 @@ pub struct ConfigManager {
     config_dir: PathBuf,
     /// Whether `ensure_config_dir()` has already succeeded (avoids repeated syscalls)
     dir_ensured: std::sync::Arc<AtomicBool>,
+    /// Do not overwrite either settings file if startup could not preserve it.
+    settings_write_blocked: std::sync::Arc<AtomicBool>,
     /// Marked files this process loaded that a newer `RustConn` wrote and that
     /// have not been backed up yet.
     ///
@@ -321,6 +323,7 @@ impl ConfigManager {
         Ok(Self {
             config_dir,
             dir_ensured: std::sync::Arc::new(AtomicBool::new(false)),
+            settings_write_blocked: std::sync::Arc::default(),
             newer_files: std::sync::Arc::default(),
             marker_seen: std::sync::Arc::default(),
         })
@@ -334,6 +337,7 @@ impl ConfigManager {
         Self {
             config_dir,
             dir_ensured: std::sync::Arc::new(AtomicBool::new(false)),
+            settings_write_blocked: std::sync::Arc::default(),
             newer_files: std::sync::Arc::default(),
             marker_seen: std::sync::Arc::default(),
         }
@@ -1390,17 +1394,44 @@ impl ConfigManager {
     ///
     /// Returns an error if the file exists but cannot be parsed.
     pub fn load_settings(&self) -> ConfigResult<AppSettings> {
-        let path = self.config_dir.join(CONFIG_FILE);
-        let mut settings = if path.exists() {
-            let settings: AppSettings = Self::load_toml_file(&path)?;
-            self.note_written_by(&path, settings.written_by.as_deref());
-            settings
-        } else {
-            AppSettings::default()
-        };
+        let mut settings = self.load_main_settings()?;
         self.load_profiles_into(&mut settings.secrets)?;
         settings.secrets.normalize_profiles(&self.config_dir);
         Ok(settings)
+    }
+
+    fn load_main_settings(&self) -> ConfigResult<AppSettings> {
+        let path = self.config_dir.join(CONFIG_FILE);
+        let settings: AppSettings = Self::load_toml_file(&path)?;
+        self.note_written_by(&path, settings.written_by.as_deref());
+        Ok(settings)
+    }
+
+    /// Loads both settings files independently, preserving unreadable files before falling back.
+    ///
+    /// The returned paths identify the exact copies startup can show the user.
+    #[must_use]
+    pub fn load_startup_settings(&self) -> (AppSettings, Vec<PathBuf>) {
+        let mut kept = Vec::new();
+        let mut recover = |name| match self.quarantine_unreadable(name) {
+            Ok(copy) => {
+                tracing::warn!(file = name, kept_as = %copy.display(), "Preserved unreadable settings file");
+                kept.push(copy);
+            }
+            Err(error) => {
+                self.settings_write_blocked.store(true, Ordering::Release);
+                tracing::warn!(file = name, %error, "Cannot preserve settings; refusing subsequent saves");
+            }
+        };
+        let mut settings = self.load_main_settings().unwrap_or_else(|_| {
+            recover(CONFIG_FILE);
+            AppSettings::default()
+        });
+        if self.load_profiles_into(&mut settings.secrets).is_err() {
+            recover(PROFILES_FILE);
+        }
+        settings.secrets.normalize_profiles(&self.config_dir);
+        (settings, kept)
     }
 
     /// Reads the backend profiles from [`PROFILES_FILE`] into `secrets`.
@@ -1413,7 +1444,10 @@ impl ConfigManager {
         secrets: &mut super::settings::SecretSettings,
     ) -> ConfigResult<()> {
         let path = self.config_dir.join(PROFILES_FILE);
-        if !path.exists() {
+        if !path
+            .try_exists()
+            .map_err(|e| ConfigError::Parse(format!("Failed to inspect {}: {e}", path.display())))?
+        {
             return Ok(());
         }
         let file: super::settings::BackendProfilesFile = Self::load_toml_file(&path)?;
@@ -1439,6 +1473,11 @@ impl ConfigManager {
     /// [`ConfigError::RestoredPendingRestart`] (nothing is written) when a backup
     /// was restored in this process and the application has not restarted.
     pub fn save_settings(&self, settings: &AppSettings) -> ConfigResult<()> {
+        if self.settings_write_blocked.load(Ordering::Acquire) {
+            return Err(ConfigError::Write(
+                "An unreadable settings file could not be backed up".into(),
+            ));
+        }
         if self.settings_frozen_by_restore() {
             tracing::warn!(
                 dir = %self.config_dir.display(),
@@ -1509,13 +1548,16 @@ impl ConfigManager {
     where
         T: serde::de::DeserializeOwned + Default,
     {
-        if !path.exists() {
-            return Ok(T::default());
-        }
-
-        let content = fs::read_to_string(path)
-            .map_err(|e| ConfigError::Parse(format!("Failed to read {}: {}", path.display(), e)))?;
-
+        let content = match fs::read_to_string(path) {
+            Ok(content) => content,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(T::default()),
+            Err(e) => {
+                return Err(ConfigError::Parse(format!(
+                    "Failed to read {}: {e}",
+                    path.display()
+                )));
+            }
+        };
         Self::parse_toml(&content, path)
     }
 
@@ -2857,6 +2899,50 @@ mod tests {
             settings.secrets.backend_profiles
         );
         assert_eq!(loaded.secrets.default_profile_name.as_deref(), Some("Home"));
+    }
+
+    #[test]
+    fn startup_preserves_the_unreadable_file_and_loads_the_other() {
+        for damaged in [CONFIG_FILE, PROFILES_FILE] {
+            let (manager, _temp) = create_test_manager();
+            let mut settings = AppSettings::default();
+            settings.terminal.font_size = 23;
+            settings
+                .secrets
+                .backend_profiles
+                .push(work_profile(&manager));
+            manager.save_settings(&settings).unwrap();
+            fs::write(manager.config_dir().join(damaged), b"[broken").unwrap();
+            assert!(manager.load_settings().is_err());
+            let (loaded, copies) = manager.load_startup_settings();
+            assert_eq!(copies.len(), 1);
+            manager.save_settings(&loaded).unwrap();
+            assert_eq!(fs::read(&copies[0]).unwrap(), b"[broken");
+            let reloaded = manager.load_settings().unwrap();
+            if damaged == CONFIG_FILE {
+                assert_eq!(
+                    reloaded.secrets.backend_profiles,
+                    settings.secrets.backend_profiles
+                );
+            } else {
+                assert_eq!(reloaded.terminal.font_size, 23);
+            }
+        }
+    }
+    #[test]
+    fn failed_startup_backup_blocks_later_settings_writes() {
+        let (manager, _temp) = create_test_manager();
+        manager.save_settings(&AppSettings::default()).unwrap();
+        fs::create_dir(manager.config_dir().join(PROFILES_FILE)).unwrap();
+        let path = manager.config_dir().join(CONFIG_FILE);
+        let before = fs::read(&path).unwrap();
+        let other = manager.clone();
+        let (mut fallback, copies) = manager.load_startup_settings();
+        assert!(copies.is_empty());
+        fallback.terminal.font_size = 23;
+        assert!(manager.save_settings(&fallback).is_err());
+        assert!(other.save_settings(&fallback).is_err());
+        assert_eq!(fs::read(path).unwrap(), before);
     }
 
     /// What an older version does to `config.toml` cannot touch the profiles.

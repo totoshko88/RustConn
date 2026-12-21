@@ -375,7 +375,7 @@ pub struct ConnectionDialog {
     web_browser_mode_combo: adw::ComboRow,
     web_javascript_switch: adw::SwitchRow,
     web_user_agent_row: adw::EntryRow,
-    web_tunnel_dropdown: DropDown,
+    web_tunnel_dropdown: adw::ComboRow,
     web_socks_proxy_row: adw::EntryRow,
     web_socks_user_row: adw::EntryRow,
     web_socks_password_var_row: adw::EntryRow,

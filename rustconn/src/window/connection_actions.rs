@@ -503,8 +503,6 @@ impl MainWindow {
             let Some(win) = window_weak.upgrade() else {
                 return;
             };
-            // A click is the user asking again: forget "do not ask" answers.
-            crate::secret_lock::reset_dismissals();
             // With backend profiles configured the click lists them; a single
             // backend keeps the direct behaviour below.
             let with_profiles = state_clone

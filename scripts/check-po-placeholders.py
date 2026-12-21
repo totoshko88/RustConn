@@ -104,10 +104,21 @@ def glued(text: str) -> bool:
     return False
 
 
-def problems(po: Path):
+def entry_key(fields):
+    return fields.get("msgctxt"), fields["msgid"], fields.get("msgid_plural")
+
+
+def problems(po: Path, expected):
+    seen = set()
     for line, fuzzy, fields in entries(po.read_text(encoding="utf-8")):
         msgid = fields.get("msgid", "")
-        if not msgid or fuzzy:
+        if not msgid:
+            continue
+        identity = entry_key(fields)
+        seen.add(identity)
+        if identity not in expected:
+            yield line, "unexpected POT key", repr(identity)
+        if fuzzy:
             continue
         source = fields.get("msgid_plural", msgid)
         for key, msgstr in fields.items():
@@ -120,8 +131,14 @@ def problems(po: Path):
                 yield line, f"{key} holds the translation more than once", msgid
 
 
+    for missing in expected - seen:
+        yield 0, "missing POT key", repr(missing)
+
+
 def main(argv: list) -> int:
     paths = [Path(a) for a in argv] or sorted((ROOT / "po").glob("*.po"))
+    pot = (ROOT / "po/rustconn.pot").read_text(encoding="utf-8")
+    expected = {entry_key(f) for _, _, f in entries(pot) if f.get("msgid")}
     failures = 0
     for po in paths:
         if not po.is_file():
@@ -129,7 +146,7 @@ def main(argv: list) -> int:
             failures += 1
             continue
         shown = po.relative_to(ROOT) if po.is_relative_to(ROOT) else po
-        for line, what, msgid in problems(po):
+        for line, what, msgid in problems(po, expected):
             print(f"FAIL: {shown}:{line}: {what}: {msgid[:70]!r}", file=sys.stderr)
             failures += 1
     if failures:

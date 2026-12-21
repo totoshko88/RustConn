@@ -909,53 +909,60 @@ pub fn copy_selected_connection(
 
 /// Pastes a connection from the internal clipboard
 pub fn paste_connection(window: &gtk4::Window, state: &SharedAppState, sidebar: &SharedSidebar) {
-    // Check if clipboard has content
-    let has_content = state
-        .try_borrow()
-        .map(|s| s.has_clipboard_content())
-        .unwrap_or(false);
-
-    if !has_content {
+    let snapshot = state.borrow();
+    let Some((original, pasted)) = snapshot
+        .clipboard_original_connection()
+        .zip(snapshot.planned_paste())
+    else {
         crate::toast::show_toast_on_window(
             window,
             &i18n("Nothing to paste - copy a connection first"),
             crate::toast::ToastType::Warning,
         );
         return;
-    }
-
-    if let Ok(mut state_mut) = state.try_borrow_mut() {
-        let original = state_mut.clipboard_original_connection();
-        match state_mut.paste_connection() {
-            Ok(new_id) => {
-                let pasted = state_mut.get_connection(new_id).cloned();
-                drop(state_mut);
-                if let Some((from, to)) = original.zip(pasted) {
-                    crate::vault_ops::schedule_spa_key_copy(state, vec![(from, to)]);
+    };
+    let settings = snapshot.settings().clone();
+    let groups = snapshot.list_groups_owned();
+    drop(snapshot);
+    let state = state.clone();
+    let sidebar = sidebar.clone();
+    let window = window.clone();
+    crate::utils::spawn_blocking_with_callback(
+        move || {
+            if original.password_source == rustconn_core::models::PasswordSource::Vault {
+                crate::vault_ops::copy_vault_credential(&settings, &groups, &original, &pasted)?;
+            }
+            Ok((original, pasted))
+        },
+        move |result: Result<_, String>| {
+            let (from, to) = match result {
+                Ok(pair) => pair,
+                Err(message) => {
+                    alert::show_error(&window, &i18n("Failed to paste connection"), &message);
+                    return;
                 }
-                // Defer sidebar reload to prevent UI freeze
-                let state = state.clone();
-                let sidebar = sidebar.clone();
-                let window = window.clone();
-                glib::idle_add_local_once(move || {
-                    MainWindow::reload_sidebar_preserving_state(&state, &sidebar);
-                    crate::toast::show_toast_on_window(
-                        &window,
-                        &i18n("Connection pasted"),
-                        crate::toast::ToastType::Success,
-                    );
-                });
-            }
-            Err(e) => {
-                tracing::error!("Failed to paste connection: {e}");
-                crate::toast::show_toast_on_window(
-                    window,
+            };
+            if let Err(error) = state
+                .borrow_mut()
+                .connection_manager()
+                .create_connection_from(to.clone())
+            {
+                alert::show_error(
+                    &window,
                     &i18n("Failed to paste connection"),
-                    crate::toast::ToastType::Error,
+                    &error.to_string(),
                 );
+                return;
             }
-        }
-    }
+            crate::vault_ops::schedule_spa_key_copy(&state, vec![(from, to)]);
+            MainWindow::reload_sidebar_preserving_state(&state, &sidebar);
+            crate::toast::show_toast_on_window(
+                &window,
+                &i18n("Connection pasted"),
+                crate::toast::ToastType::Success,
+            );
+        },
+    );
 }
 
 /// Builds a list of items to delete with their display names

@@ -297,6 +297,13 @@ pub fn keep_user_credentials(
         }
         if !entry.inherit_credentials {
             planned.password_source = old.password_source.clone();
+            planned.secret_backend = old.secret_backend;
+            planned.secret_backend_off = old.secret_backend_off;
+            planned.vault_entry.clone_from(&old.vault_entry);
+            planned.vault_entry_off = old.vault_entry_off;
+            planned
+                .kdbx_path_override
+                .clone_from(&old.kdbx_path_override);
         }
         if planned.domain.is_none() {
             planned.domain.clone_from(&old.domain);
@@ -1355,6 +1362,11 @@ mod tests {
         let mut first = plan_dynamic_refresh(base, &entries);
         for c in &mut first.connections {
             c.password_source = PasswordSource::Vault;
+            c.secret_backend = Some(base);
+            c.vault_entry = Some(crate::models::VaultEntryRef {
+                id: "saved".into(),
+                name: "Login".into(),
+            });
             c.username = Some("admin".into());
         }
 
@@ -1369,18 +1381,19 @@ mod tests {
         for c in &second.connections {
             assert_eq!(c.password_source, PasswordSource::default(), "{}", c.name);
             assert_eq!(c.username, None, "{}", c.name);
+            assert!(c.secret_backend.is_none() && c.vault_entry.is_none());
         }
 
         // Back at the old host, they are kept again.
         let (entries, _) = parse_entries(before).unwrap();
         let mut third = plan_dynamic_refresh(base, &entries);
         keep_user_credentials(&mut third, &entries, &first.connections);
-        assert!(
-            third
-                .connections
-                .iter()
-                .all(|c| c.password_source == PasswordSource::Vault)
-        );
+        assert!(third.connections.iter().all(|c| {
+            c.password_source == PasswordSource::Vault
+                && c.secret_backend == Some(base)
+                && c.chosen_vault_entry()
+                    .is_some_and(|entry| entry.id == "saved")
+        }));
     }
 
     #[test]

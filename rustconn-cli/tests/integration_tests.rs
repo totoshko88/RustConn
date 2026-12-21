@@ -3342,14 +3342,20 @@ fn dynamic_folder_set_and_remove_persist_and_recording_lists() {
         stdout_str(&out)
     };
 
-    assert!(ok(&["dynamic-folder", "list"]).contains("No dynamic folders"));
+    assert!(ok(&["dynamic-folder", "list", "--format", "table"]).contains("No dynamic folders"));
+    assert_eq!(ok(&["dynamic-folder", "list"]).trim(), "[]");
+    let json = ok(&["dynamic-folder", "list", "--format", "json"]);
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&json).unwrap(),
+        serde_json::json!([])
+    );
     ok(&["group", "create", "--name", "inventory"]);
     ok(&["dynamic-folder", "set", "inventory", "--script", "true"]);
     // A second process sees the saved configuration.
     assert!(ok(&["dynamic-folder", "list"]).contains("inventory"));
     assert!(ok(&["dynamic-folder", "show", "inventory"]).contains("true"));
     ok(&["dynamic-folder", "remove", "inventory"]);
-    assert!(ok(&["dynamic-folder", "list"]).contains("No dynamic folders"));
+    assert!(ok(&["dynamic-folder", "list", "--format", "table"]).contains("No dynamic folders"));
     ok(&["recording", "list"]);
 }
 

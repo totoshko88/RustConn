@@ -478,8 +478,8 @@ mod tests {
         assert!(export.groups[0].secret_backend.is_none());
 
         // A file that carries one, such as the user's own backup, keeps it:
-        // a profile this computer does not have is read from the default
-        // backend and never written to.
+        // when the profile is missing, credential operations use the default
+        // backend.
         let mut written = export;
         written.connections[0].secret_backend = connection.secret_backend;
         written.connections[0]

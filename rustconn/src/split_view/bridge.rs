@@ -2468,14 +2468,13 @@ impl SplitViewBridge {
         // built before the application registers its accelerators, so reading
         // them here showed no keys at all. Reading on map also picks up a
         // rebinding made in Settings. An action without a key shows no label.
-        let shortcuts: [(&str, String); 10] = [
+        let shortcuts: [(&str, String); 9] = [
             ("win.new-connection", i18n("New connection")),
             ("win.quick-connect", i18n("Quick Connect")),
             ("win.command-palette", i18n("Command Palette")),
             ("win.local-shell", i18n("Local Shell")),
             ("win.search", i18n("Search")),
-            ("win.split-horizontal", i18n("Split Down")),
-            ("win.split-vertical", i18n("Split Right")),
+            ("win.split-vertical", i18n("Split vertical / horizontal")),
             ("win.toggle-passthrough", i18n("Disable shortcuts")),
             ("win.import", i18n("Import connections")),
             ("win.settings", i18n("Settings")),
@@ -2493,6 +2492,11 @@ impl SplitViewBridge {
                 let action = *action;
                 move |label: &gtk4::Label| {
                     let combo = crate::i18n::accel_label(action);
+                    let combo = if action == "win.split-vertical" {
+                        split_shortcuts(combo, crate::i18n::accel_label("win.split-horizontal"))
+                    } else {
+                        combo
+                    };
                     label.set_label(combo.as_deref().unwrap_or_default());
                     label.set_visible(combo.is_some());
                 }
@@ -3324,6 +3328,44 @@ fn broadcast_targets(source: Uuid, displayed: &[Uuid], excluded: &HashSet<Uuid>)
         .collect()
 }
 
+fn split_shortcuts(vertical: Option<String>, horizontal: Option<String>) -> Option<String> {
+    match (vertical, horizontal) {
+        (Some(a), Some(b)) => {
+            if let (Some((prefix, _)), Some((other, key))) =
+                (a.rsplit_once('+'), b.rsplit_once('+'))
+                && prefix == other
+                && !key.is_empty()
+            {
+                return Some(format!("{a}/{key}"));
+            }
+            Some(format!("{a} / {b}"))
+        }
+        (a, b) => a.or(b),
+    }
+}
+#[cfg(test)]
+mod welcome_tests {
+    use super::split_shortcuts;
+    #[test]
+    fn split_keys_follow_both_bindings() {
+        for (a, b, expected) in [
+            (
+                Some("Ctrl+Shift+S"),
+                Some("Ctrl+Shift+H"),
+                Some("Ctrl+Shift+S/H"),
+            ),
+            (Some("Alt+S"), Some("Ctrl+H"), Some("Alt+S / Ctrl+H")),
+            (Some("F4"), None, Some("F4")),
+            (None, Some("F5"), Some("F5")),
+            (None, None, None),
+        ] {
+            assert_eq!(
+                split_shortcuts(a.map(str::to_owned), b.map(str::to_owned)).as_deref(),
+                expected
+            );
+        }
+    }
+}
 #[cfg(test)]
 mod broadcast_target_tests {
     use std::collections::HashSet;

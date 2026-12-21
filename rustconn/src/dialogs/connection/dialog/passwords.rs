@@ -17,19 +17,6 @@ use super::ConnectionDialog;
 use crate::alert;
 use crate::i18n::{i18n, i18n_f};
 
-/// The `.kdbx` file the Load and Test buttons read (issue #411): what a connect
-/// will read once the dialog is saved: the database chosen in the dialog
-/// (`own`), else the selected group's override chain, else the global database.
-fn dialog_kdbx_path(
-    own: Option<std::path::PathBuf>,
-    group_id: Option<uuid::Uuid>,
-    groups: &[rustconn_core::models::ConnectionGroup],
-    global: Option<&std::path::PathBuf>,
-) -> Option<std::path::PathBuf> {
-    own.or_else(|| rustconn_core::secret::resolve_group_kdbx_path_override(group_id, groups))
-        .or_else(|| global.cloned())
-}
-
 /// The vault key suffix of the protocol at `index` in the editor's dropdown.
 const fn protocol_suffix(index: u32) -> &'static str {
     match index {
@@ -114,7 +101,10 @@ fn profile_view(
     ProfileView {
         secret_settings: secret_settings.clone(),
         kdbx_enabled,
-        kdbx_path: kdbx_path.cloned(),
+        kdbx_path: picker
+            .database()
+            .or_else(|| rustconn_core::secret::resolve_group_kdbx_path_override(group_id, groups))
+            .or_else(|| kdbx_path.cloned()),
         kdbx_password: kdbx_password.cloned(),
         kdbx_key_file: kdbx_key_file.cloned(),
     }
@@ -542,6 +532,7 @@ impl ConnectionDialog {
         self.wire_vault_import(&groups, &secret_settings);
 
         let secret_backend_picker = self.secret_backend_picker.clone();
+        let entry_row = self.vault_entry_row.clone();
         self.password_load_button.connect_clicked(move |btn| {
             // The backend profile the connection will use, read now: the
             // choice and the group may have changed since the dialog opened.
@@ -697,6 +688,9 @@ impl ConnectionDialog {
                             group_id,
                             username: username.as_str(),
                             domain: domain.as_str(),
+                            profile: secret_backend_picker.selected(),
+                            database: secret_backend_picker.database(),
+                            existing_entry: entry_row.is_existing(),
                         };
                         (*editing_id.borrow()).and_then(|id| {
                             let state_ref = state.try_borrow().ok()?;
@@ -726,16 +720,6 @@ impl ConnectionDialog {
                     let window = window.clone();
                     let btn = btn.clone();
                     let state = state.clone();
-                    let selected_group_id = groups_data
-                        .borrow()
-                        .get(group_dropdown.selected() as usize)
-                        .and_then(|(id, _)| *id);
-                    let kdbx_path = dialog_kdbx_path(
-                        secret_backend_picker.database(),
-                        selected_group_id,
-                        groups.as_slice(),
-                        kdbx_path.as_ref(),
-                    );
                     let kdbx_password = kdbx_password.clone();
                     let kdbx_key_file = kdbx_key_file.clone();
                     let kdbx_yubikey_slot = secret_settings.kdbx_yubikey_slot.clone();
@@ -1128,17 +1112,7 @@ impl ConnectionDialog {
                         | rustconn_core::config::SecretBackendType::KdbxFile
                 )
             {
-                let selected_group_id = groups_data
-                    .borrow()
-                    .get(group_dropdown.selected() as usize)
-                    .and_then(|(id, _)| *id);
-                let effective_kdbx_path = dialog_kdbx_path(
-                    secret_backend_picker.database(),
-                    selected_group_id,
-                    groups.as_slice(),
-                    kdbx_path.as_ref(),
-                );
-                if let Some(kdbx_path) = effective_kdbx_path {
+                if let Some(kdbx_path) = kdbx_path {
                     let db_password = kdbx_password.clone();
                     let key_file = kdbx_key_file.clone();
                     let yubikey_slot = secret_settings.kdbx_yubikey_slot.clone();
@@ -1306,6 +1280,9 @@ struct LoadLookup<'a> {
     group_id: Option<uuid::Uuid>,
     username: &'a str,
     domain: &'a str,
+    profile: Option<uuid::Uuid>,
+    database: Option<std::path::PathBuf>,
+    existing_entry: bool,
 }
 
 /// The saved connection whose session-cache entry a Load may read and write.
@@ -1328,6 +1305,10 @@ struct CacheTarget {
 /// source's secret, not the vault's.
 fn load_matches_saved(saved: &rustconn_core::models::Connection, fields: &LoadLookup<'_>) -> bool {
     saved.password_source == rustconn_core::models::PasswordSource::Vault
+        && !fields.existing_entry
+        && saved.chosen_vault_entry().is_none()
+        && saved.secret_backend.filter(|_| !saved.secret_backend_off) == fields.profile
+        && saved.kdbx_path_override == fields.database
         && saved.name == fields.name
         && saved.host == fields.host
         && saved.protocol_config.protocol_type().as_str() == fields.protocol
@@ -1410,6 +1391,9 @@ mod load_cache_tests {
             name: &conn.name,
             host: &conn.host,
             protocol: "rdp",
+            profile: conn.secret_backend.filter(|_| !conn.secret_backend_off),
+            existing_entry: false,
+            database: conn.kdbx_path_override.clone(),
             group_id: conn.group_id,
             username: conn.username.as_deref().unwrap_or_default(),
             domain: conn.domain.as_deref().unwrap_or_default(),
@@ -1427,13 +1411,16 @@ mod load_cache_tests {
     fn any_edited_lookup_field_goes_to_the_vault() {
         let conn = saved();
         let group = Some(uuid::Uuid::new_v4());
-        let edits: [&dyn Fn(&mut LoadLookup<'_>); 6] = [
+        let edits: [&dyn Fn(&mut LoadLookup<'_>); 9] = [
             &|f| f.name = "other",
             &|f| f.host = "10.0.0.1",
             &|f| f.protocol = "ssh",
             &|f| f.group_id = group,
             &|f| f.username = "root",
             &|f| f.domain = "CORP",
+            &|f| f.profile = group,
+            &|f| f.database = Some("another.kdbx".into()),
+            &|f| f.existing_entry = true,
         ];
         for (i, edit) in edits.iter().enumerate() {
             let mut fields = unedited(&conn);

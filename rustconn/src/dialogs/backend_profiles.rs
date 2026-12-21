@@ -285,11 +285,8 @@ fn remove_button(
         let mut body = if users.is_empty() {
             i18n("Its settings and the passwords it keeps in the system keyring for RustConn are removed. Passwords stored in the backend itself are not touched.")
         } else {
-            let count = u32::try_from(users.len()).unwrap_or(u32::MAX);
-            ni18n_f(
-                "Used by {}. It will read its password from the default backend and save none until another backend is chosen for it. Passwords stored in the backend itself are not touched.",
-                "Used by {}. They will read their passwords from the default backend and save none until another backend is chosen for them. Passwords stored in the backend itself are not touched.",
-                count,
+            i18n_f(
+                "Used by {}. Saved passwords stay in this backend. Future password operations will use the default backend until you choose another one.",
                 &[&name_list(&users)],
             )
         };
@@ -336,13 +333,13 @@ fn profile_users(state: &SharedAppState, id: Uuid) -> Vec<String> {
     let mut groups: Vec<String> = s
         .list_groups()
         .iter()
-        .filter(|g| g.secret_backend == Some(id))
+        .filter(|g| !g.secret_backend_off && g.secret_backend == Some(id))
         .map(|g| i18n_f("group “{}”", &[&g.name]))
         .collect();
     let mut connections: Vec<String> = s
         .list_connections()
         .iter()
-        .filter(|c| c.secret_backend == Some(id))
+        .filter(|c| !c.secret_backend_off && c.secret_backend == Some(id))
         .map(|c| format!("“{}”", c.name))
         .collect();
     groups.sort();
@@ -987,19 +984,13 @@ fn in_use_database(
     profile: Option<Uuid>,
     own: Option<&std::path::Path>,
 ) -> Option<std::path::PathBuf> {
-    if let Some(profile) =
-        profile.and_then(|id| secrets.backend_profiles.iter().find(|p| p.id == id))
-    {
-        return is_keepass(&profile.settings)
-            .then(|| profile.settings.kdbx_path.clone())
-            .flatten();
-    }
-    if !is_keepass(secrets) {
+    if !is_keepass(secrets.for_profile(profile)) {
         return None;
     }
-    own.map(std::path::Path::to_path_buf)
-        .or_else(|| rustconn_core::secret::resolve_group_kdbx_path_override(parent_group, groups))
-        .or_else(|| secrets.kdbx_path.clone())
+    let group = rustconn_core::secret::resolve_group_kdbx_path_override(parent_group, groups);
+    secrets
+        .database_for(profile, own.or(group.as_deref()))
+        .map(std::path::Path::to_owned)
 }
 
 /// The backend choice of the connection and group dialogs.

@@ -35,7 +35,7 @@ pub struct WebOptionsWidgets {
     /// SSH connection to browse through as a SOCKS tunnel ("(None)" = direct).
     /// Populated with SSH connections after construction, like the jump-host
     /// dropdowns; only meaningful in the embedded browser.
-    pub tunnel_dropdown: gtk4::DropDown,
+    pub tunnel_dropdown: adw::ComboRow,
     /// Address of an existing SOCKS5 proxy to browse through (empty = none).
     pub socks_proxy_row: adw::EntryRow,
     /// Username for a proxy that requires a login (empty = none).
@@ -128,21 +128,19 @@ pub fn create_web_options() -> WebOptionsWidgets {
     // Browse through an SSH host (dynamic SOCKS tunnel). Model is filled with
     // SSH connections after construction (see populate.rs); "(None)" is a direct
     // connection. Wrapped in an ActionRow so it reads like the other rows.
-    let tunnel_dropdown = gtk4::DropDown::builder().build();
-    tunnel_dropdown.set_valign(gtk4::Align::Center);
-    tunnel_dropdown.set_size_request(200, -1);
-    tunnel_dropdown.set_hexpand(false);
+    // Browse through an SSH host (dynamic SOCKS tunnel). Model is filled with
+    // SSH connections after construction (see populate.rs); "(None)" is a direct
+    // connection. ComboRow is the native HIG widget for this: the selected item
+    // text never wraps in a narrow row, unlike DropDown used as an ActionRow suffix.
     // Type-to-search: a long connection list is impractical to scroll (user feedback).
-    crate::dialogs::widgets::enable_string_search(&tunnel_dropdown);
-    // The tunnel works in the embedded browser, Chromium and Firefox alike.
-    let tunnel_row = adw::ActionRow::builder()
+    let tunnel_row = adw::ComboRow::builder()
         .title(i18n("Tunnel Through SSH"))
         .subtitle(i18n(
             "Browse via a SOCKS proxy over the chosen SSH connection",
         ))
         .build();
-    tunnel_row.add_suffix(&tunnel_dropdown);
-    tunnel_row.set_activatable_widget(Some(&tunnel_dropdown));
+    crate::dialogs::widgets::enable_combo_row_search(&tunnel_row);
+    // The tunnel works in the embedded browser, Chromium and Firefox alike.
     socks_group.add(&tunnel_row);
 
     let socks_proxy_row = adw::EntryRow::builder().title(i18n("Address")).build();
@@ -198,7 +196,7 @@ pub fn create_web_options() -> WebOptionsWidgets {
         javascript_switch,
         user_agent_row,
         floating_toolbar_switch,
-        tunnel_dropdown,
+        tunnel_dropdown: tunnel_row,
         socks_proxy_row,
         socks_user_row,
         socks_password_var_row,

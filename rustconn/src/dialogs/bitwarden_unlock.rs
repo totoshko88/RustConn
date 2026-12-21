@@ -186,7 +186,9 @@ pub fn show_bitwarden_unlock_dialog<F>(
                 status.set_visible(true);
                 dialog.set_response_enabled("unlock", false);
                 dialog.set_response_enabled("cancel", false);
-                dialog.set_response_enabled("manual", false);
+                if dialog.has_response("manual") {
+                    dialog.set_response_enabled("manual", false);
+                }
                 password_row.set_sensitive(false);
 
                 let worker_dir = dir.clone();
@@ -228,7 +230,9 @@ pub fn show_bitwarden_unlock_dialog<F>(
                             status.remove_css_class("dim-label");
                             status.add_css_class("error");
                             dialog.set_response_enabled("cancel", true);
-                            dialog.set_response_enabled("manual", true);
+                            if dialog.has_response("manual") {
+                                dialog.set_response_enabled("manual", true);
+                            }
                             password_row.set_sensitive(true);
                             password_row.grab_focus();
                             busy.set(false);

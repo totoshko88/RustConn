@@ -266,7 +266,7 @@ pub(super) struct ConnectionDialogData<'a> {
     pub web_javascript_switch: &'a adw::SwitchRow,
     pub web_user_agent_row: &'a adw::EntryRow,
     pub web_floating_toolbar_switch: &'a adw::SwitchRow,
-    pub web_tunnel_dropdown: &'a gtk4::DropDown,
+    pub web_tunnel_dropdown: &'a adw::ComboRow,
     pub web_socks_proxy_row: &'a adw::EntryRow,
     pub web_socks_user_row: &'a adw::EntryRow,
     pub web_socks_password_var_row: &'a adw::EntryRow,

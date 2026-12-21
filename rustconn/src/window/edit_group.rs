@@ -3123,13 +3123,25 @@ fn show_move_passwords_dialog(
     from_row.connect_selected_notify(move |row| describe(row.selected()));
 
     let state = state.clone();
+    let alert_parent: gtk4::Widget = parent.as_ref().clone();
     dialog.connect_response(None, move |_, response| {
         if response != "move" {
             return;
         }
         let plan = plan_for(from_row.selected());
         let settings = state.borrow().settings().clone();
-        crate::state::move_group_passwords(&settings, plan, |failed| {
+        let parent = alert_parent.clone();
+        crate::state::move_group_passwords(&settings, plan, move |result| {
+            let (failed, partial) = match result {
+                Ok(outcome) => outcome,
+                Err(labels) => {
+                    crate::alert::show_error(&parent, &i18n("Passwords Not Moved"), &format!("{}\n\n{}", i18n("These entries would end up in the same place in the destination, so one would overwrite the other. Rename one of them, or choose a destination that keeps groups apart."), labels.join("\n")));
+                    return;
+                }
+            };
+            if !partial.is_empty() {
+                crate::toast::show_warning_toast_on_active_window(&partial.join("\n"));
+            }
             if !failed.is_empty() {
                 crate::state::report_unmoved_passwords(&failed);
             }

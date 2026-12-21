@@ -77,7 +77,7 @@ fn cmd_dynamic_folder_list(
         .filter(|g| g.dynamic_folder.is_some())
         .collect();
 
-    if groups.is_empty() {
+    if groups.is_empty() && !matches!(format, OutputFormat::Json) {
         println!("No dynamic folders configured.");
         return Ok(());
     }
@@ -589,6 +589,20 @@ fn find_group_by_name(
     }
 }
 
+fn folder_password_settings(
+    all: &rustconn_core::config::SecretSettings,
+    probe: &rustconn_core::models::Connection,
+    groups: &[rustconn_core::models::ConnectionGroup],
+) -> Result<rustconn_core::config::SecretSettings, CliError> {
+    let (profile, local) = rustconn_core::secret::password_route(probe, groups);
+    let mut selected =
+        super::backend_profile::profile_secrets(all, profile, &probe.name)?.into_owned();
+    selected.kdbx_path = all
+        .database_for(profile, local.as_deref())
+        .map(Path::to_owned);
+    Ok(selected)
+}
+
 /// The credentials a Proxmox folder's refresh logs in with: the key, agent and
 /// jump host the folder's connections inherit, and the folder's saved password.
 fn proxmox_login(
@@ -599,23 +613,37 @@ fn proxmox_login(
 ) -> rustconn_core::proxmox::SshLogin {
     use secrecy::ExposeSecret;
 
-    let settings = config_manager.load_settings().unwrap_or_default();
+    let settings = config_manager.load_settings();
     let groups = conn_manager.list_groups_owned();
     let connections = conn_manager.list_connections_owned();
     let probe = rustconn_core::proxmox::folder_probe(source, group_id);
+    let Ok(settings) = settings else {
+        eprintln!("  Warning: could not read settings; continuing without the saved password");
+        return rustconn_core::proxmox::folder_login(
+            &probe,
+            &groups,
+            &connections,
+            &rustconn_core::config::NetworkSettings::default(),
+        );
+    };
     let mut login =
         rustconn_core::proxmox::folder_login(&probe, &groups, &connections, &settings.network);
-
-    let database = super::run_script::database_override(&probe, &groups);
-    let secrets = super::run_script::secrets_for_database(&settings.secrets, database.as_deref());
+    let secrets = match folder_password_settings(&settings.secrets, &probe, &groups) {
+        Ok(secrets) => secrets,
+        Err(error) => {
+            eprintln!("  Warning: continuing without the saved password: {error}");
+            return login;
+        }
+    };
     let manager = std::sync::Arc::new(rustconn_core::secret::SecretManager::build_from_settings(
         &secrets,
     ));
     let resolver = rustconn_core::secret::CredentialResolver::new(manager, secrets);
+    let boundary = rustconn_core::secret::inheritance_boundary(&probe, &groups, &settings.secrets);
     let lookup = async {
         tokio::time::timeout(
             std::time::Duration::from_secs(30),
-            resolver.resolve_with_hierarchy(&probe, &groups),
+            resolver.resolve_in_store(&probe, &groups, boundary),
         )
         .await
     };
@@ -646,6 +674,29 @@ mod tests {
             serial_fallback: false,
         });
         (ConnectionGroup::new("PVE".to_string()), df)
+    }
+
+    #[test]
+    fn folder_password_uses_its_profile_or_skips_an_unsupported_vault() {
+        use rustconn_core::config::{SecretBackendProfile, SecretBackendType, SecretSettings};
+        let (mut group, folder) = proxmox_folder();
+        let mut settings = SecretSettings::default();
+        let mut profile = SecretBackendProfile::new(
+            "Work".into(),
+            SecretBackendType::KdbxFile,
+            Path::new("/data"),
+        );
+        profile.settings.kdbx_path = Some("work.kdbx".into());
+        group.secret_backend = Some(profile.id);
+        group.kdbx_path_override = Some("other.kdbx".into());
+        settings.backend_profiles.push(profile);
+        let probe =
+            rustconn_core::proxmox::folder_probe(folder.proxmox.as_ref().unwrap(), group.id);
+        let groups = [group];
+        let used = folder_password_settings(&settings, &probe, &groups).unwrap();
+        assert_eq!(used.kdbx_path.as_deref(), Some(Path::new("work.kdbx")));
+        settings.backend_profiles[0].settings.preferred_backend = SecretBackendType::Bitwarden;
+        assert!(folder_password_settings(&settings, &probe, &groups).is_err());
     }
 
     #[test]

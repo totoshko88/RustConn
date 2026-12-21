@@ -629,12 +629,7 @@ fn bw_command(bw_cmd: &str, dir: Option<&std::path::Path>) -> Command {
 /// vault cache in `BITWARDENCLI_APPDATA_DIR`, so one directory per account is
 /// what lets two accounts be signed in at once. `None` leaves `bw`'s default.
 fn set_data_dir(cmd: &mut Command, dir: Option<&std::path::Path>) {
-    if let Some(dir) = dir {
-        if let Err(e) = create_private_dir(dir) {
-            tracing::warn!(dir = %dir.display(), error = %e, "Bitwarden: cannot create the account's data directory");
-        }
-        cmd.env("BITWARDENCLI_APPDATA_DIR", dir);
-    }
+    set_data_dir_std(cmd.as_std_mut(), dir);
 }
 
 /// How long [`resolve_bw_cmd`] waits for one candidate's `bw --version`.
@@ -2633,6 +2628,7 @@ fn set_data_dir_std(cmd: &mut std::process::Command, dir: Option<&std::path::Pat
         if let Err(e) = create_private_dir(dir) {
             tracing::warn!(dir = %dir.display(), error = %e, "Bitwarden: cannot create the account's data directory");
         }
+        cmd.env_remove("BW_SESSION");
         cmd.env("BITWARDENCLI_APPDATA_DIR", dir);
     }
 }
@@ -3672,6 +3668,22 @@ mod unlock_tests {
     };
     use std::sync::{Mutex, MutexGuard, PoisonError};
 
+    #[test]
+    fn only_the_default_bw_command_inherits_an_external_session() {
+        let dir = tempfile::tempdir().unwrap();
+        for account in [None, Some(dir.path())] {
+            let cmd = super::bw_command("bw", account);
+            let inherited = cmd.as_std().get_envs().all(|(key, _)| key != "BW_SESSION");
+            assert_eq!(inherited, account.is_none());
+            if account.is_some() {
+                assert!(
+                    cmd.as_std()
+                        .get_envs()
+                        .any(|(key, value)| key == "BW_SESSION" && value.is_none())
+                );
+            }
+        }
+    }
     /// The session store and the verify/sync marks are process-wide, and the
     /// test harness runs tests in parallel; every test here that touches them
     /// holds this.

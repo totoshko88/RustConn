@@ -1258,6 +1258,44 @@ impl SecretSettings {
         profile.is_none_or(|id| self.backend_profiles.iter().any(|p| p.id == id))
     }
 
+    /// The database of a selected profile, or the effective default database.
+    ///
+    /// A narrowed profile retains its UUID as its keyring scope. Its database
+    /// remains authoritative even when no file is configured for that profile.
+    #[must_use]
+    pub fn database_for<'a>(
+        &'a self,
+        profile: Option<Uuid>,
+        local: Option<&'a std::path::Path>,
+    ) -> Option<&'a std::path::Path> {
+        if let Some(id) = profile {
+            if let Some(found) = self.backend_profiles.iter().find(|p| p.id == id) {
+                return found.settings.kdbx_path.as_deref();
+            }
+            if self
+                .keyring_scope
+                .as_deref()
+                .and_then(|s| Uuid::parse_str(s).ok())
+                == Some(id)
+            {
+                return self.kdbx_path.as_deref();
+            }
+        }
+        local.or(self.kdbx_path.as_deref())
+    }
+
+    /// Mutable runtime settings for this exact profile; never substitutes the default.
+    pub fn exact_profile_mut(&mut self, profile: Option<Uuid>) -> Option<&mut Self> {
+        match profile {
+            None => Some(self),
+            Some(id) => self
+                .backend_profiles
+                .iter_mut()
+                .find(|p| p.id == id)
+                .map(|p| &mut p.settings),
+        }
+    }
+
     /// The settings vault operations use for the backend `profile` names.
     ///
     /// `None`, and an id with no profile (a choice made on another computer,
@@ -3436,6 +3474,31 @@ mod backend_profile_tests {
             SecretBackendType::Bitwarden,
             Path::new("/data"),
         )
+    }
+
+    #[test]
+    fn session_unlock_does_not_fall_back_or_modify_another_profile() {
+        let mut settings = SecretSettings::default();
+        for name in ["Work", "Home"] {
+            settings.backend_profiles.push(SecretBackendProfile::new(
+                name.into(),
+                SecretBackendType::KdbxFile,
+                std::path::Path::new("/data"),
+            ));
+        }
+        let id = settings.backend_profiles[0].id;
+        settings.exact_profile_mut(Some(id)).unwrap().kdbx_password =
+            Some(secrecy::SecretString::from("synthetic"));
+        assert!(settings.for_profile(Some(id)).kdbx_password.is_some());
+        assert!(settings.kdbx_password.is_none());
+        assert!(
+            settings.backend_profiles[1]
+                .settings
+                .kdbx_password
+                .is_none()
+        );
+        settings.backend_profiles.remove(0);
+        assert!(settings.exact_profile_mut(Some(id)).is_none());
     }
 
     #[test]

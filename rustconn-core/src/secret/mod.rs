@@ -157,8 +157,8 @@ pub use portable_encrypted_file::{
 };
 pub use proton_pass::{ProtonPassBackend, pass_cli_sandbox_env};
 pub use resolver::{
-    CredentialResolver, resolve_group_kdbx_path_override, resolve_group_secret_backend,
-    resolve_kdbx_path_override, resolve_secret_backend,
+    CredentialResolver, inheritance_boundary, password_route, resolve_group_kdbx_path_override,
+    resolve_group_secret_backend, resolve_kdbx_path_override, resolve_secret_backend,
 };
 pub use status::{KeePassStatus, parse_keepassxc_version};
 pub use store_key::{

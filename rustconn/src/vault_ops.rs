@@ -554,86 +554,202 @@ pub fn settings_for_profile(
     std::borrow::Cow::Owned(narrowed)
 }
 
-/// Copies a connection's credential from one backend profile to another, and
-/// with `remove_source` deletes the original once the copy is stored.
-///
-/// For an edit or a paste that changes which profile the connection's
-/// password lives in. The source is read under `old_conn`'s key in its
-/// backend and written under `new_conn`'s key in the destination's, so a
-/// KeePass profile on either side works. Nothing in the source holds a
-/// credential: nothing to do.
-///
-/// # Errors
-/// Returns why a side could not be opened, or why the read or the write
-/// failed. On failure the source is left as it was.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "both sides of the move: two hierarchies, two connections, two profiles"
-)]
-fn transfer_between_profiles(
-    settings: &rustconn_core::config::AppSettings,
-    old_groups: &[rustconn_core::models::ConnectionGroup],
-    new_groups: &[rustconn_core::models::ConnectionGroup],
-    old_conn: &rustconn_core::models::Connection,
-    new_conn: &rustconn_core::models::Connection,
-    old_profile: Option<uuid::Uuid>,
-    new_profile: Option<uuid::Uuid>,
-    remove_source: bool,
-) -> Result<(), String> {
-    let source_settings = settings_for_profile(settings, old_profile);
-    let destination_settings = settings_for_profile(settings, new_profile);
-    let source = select_backend_for_load(&source_settings.secrets);
-    let destination = select_backend_for_load(&destination_settings.secrets);
-    let protocol = |c: &rustconn_core::models::Connection| {
-        c.protocol_config.protocol_type().as_str().to_lowercase()
-    };
-    let item = CredentialTransferItem {
-        label: new_conn.name.clone(),
-        source_keys: transfer_keys_for_connection(
-            old_groups,
-            old_conn,
-            &protocol(old_conn),
-            source,
-        ),
-        destination_key: transfer_keys_for_connection(
-            new_groups,
-            new_conn,
-            &protocol(new_conn),
-            destination,
-        )
-        .into_iter()
-        .next()
-        .unwrap_or_default(),
-        username: new_conn.username.clone(),
-    };
-    tracing::info!(
-        ?old_profile,
-        ?new_profile,
-        ?source,
-        ?destination,
-        "Moving a connection's credential to another backend profile"
-    );
-    let copied = crate::async_utils::with_runtime(|rt| {
-        let from = TransferPort::open(&source_settings, source, rt)
-            .map_err(|e| format!("cannot read from the old backend: {e}"))?;
-        let to = TransferPort::open(&destination_settings, destination, rt)
-            .map_err(|e| format!("cannot write to the new backend: {e}"))?;
-        match from.retrieve(&item, rt)? {
-            Some(creds) => to.store(&item, &creds, rt).map(|_| true),
-            None => Ok(false),
-        }
-    })
-    .and_then(|r| r)?;
-    crate::vault_miss_cache::forget(new_conn.id);
-    if copied && remove_source {
-        // Resolves `old_conn`'s profile itself, so it deletes from the old side.
-        if let Err(e) = delete_vault_credential(settings, old_groups, old_conn) {
-            tracing::warn!(error = %e, "Credential copied to the new backend profile; the old copy could not be removed");
-        }
+fn same_file(a: &std::path::Path, b: &std::path::Path) -> Option<bool> {
+    use std::os::unix::fs::MetadataExt;
+    if a == b {
+        return Some(true);
     }
-    Ok(())
+    let (a, b) = (a.metadata().ok()?, b.metadata().ok()?);
+    Some(a.dev() == b.dev() && a.ino() == b.ino())
+}
+/// Whether two store addresses with the same lookup key identify one record.
+/// `None` means the backend does not expose enough identity to decide safely.
+fn same_profile_store(
+    from: &rustconn_core::config::SecretSettings,
+    to: &rustconn_core::config::SecretSettings,
+) -> Option<bool> {
+    use rustconn_core::config::SecretBackendType as B;
+    match (select_backend_for_load(from), select_backend_for_load(to)) {
+        (B::KdbxFile | B::KeePassXc, B::KdbxFile | B::KeePassXc) => {
+            same_file(from.kdbx_path.as_deref()?, to.kdbx_path.as_deref()?)
+        }
+        (B::PortableEncryptedFile, B::PortableEncryptedFile) => same_file(
+            &rustconn_core::secret::resolve_portable_store_path(from.portable_file_path.as_deref()),
+            &rustconn_core::secret::resolve_portable_store_path(to.portable_file_path.as_deref()),
+        ),
+        (B::LibSecret | B::MacOsKeychain, B::LibSecret | B::MacOsKeychain)
+        | (B::EncryptedFile, B::EncryptedFile) => Some(true),
+        (a, b) if a != b => Some(false),
+        _ if from.keyring_scope == to.keyring_scope => Some(true),
+        _ => None,
+    }
 }
 
+/// Never remove an unconfirmed or shared source, even after a successful write.
+fn finish_profile_copy(
+    complete: bool,
+    exclusive: bool,
+    remove: impl FnOnce() -> Result<(), String>,
+    warning: String,
+) -> Option<String> {
+    (!(complete && exclusive && remove().is_ok())).then_some(warning)
+}
+fn profile_label(
+    settings: &rustconn_core::config::SecretSettings,
+    id: Option<uuid::Uuid>,
+) -> String {
+    settings
+        .backend_profiles
+        .iter()
+        .find(|p| Some(p.id) == id)
+        .map_or_else(
+            || crate::dialogs::backend_profiles::default_backend_label(settings),
+            |p| p.name.clone(),
+        )
+}
+
+/// A successful write whose old key still exists. Cleanup runs only after the
+/// new binding is committed, against the then-current owners.
+pub struct PasswordCopy {
+    from: TransferPort,
+    key: String,
+    source: rustconn_core::config::SecretSettings,
+    complete: bool,
+    warning: String,
+}
+impl PasswordCopy {
+    fn is_exclusive(
+        &self,
+        settings: &rustconn_core::config::AppSettings,
+        live: &[GroupMoveAddress],
+    ) -> bool {
+        !live.iter().any(|addr| {
+            (addr.keys.is_empty() || addr.keys.contains(&self.key))
+                && same_profile_store(&self.source, &addr.settings(settings).secrets) != Some(false)
+        })
+    }
+    pub fn exclusive_after_edit(&self, state: &crate::state::AppState) -> bool {
+        let groups = state.list_groups_owned();
+        let live = password_addresses(
+            state.settings(),
+            &groups,
+            state.list_connections().into_iter(),
+        );
+        self.is_exclusive(state.settings(), &live)
+    }
+    pub fn retained_message(&self) -> &str {
+        &self.warning
+    }
+    pub fn finish(self, exclusive: bool) -> Option<String> {
+        let warning = self.warning.clone();
+        crate::async_utils::with_runtime(|rt| self.finish_with_runtime(exclusive, rt))
+            .unwrap_or(Some(warning))
+    }
+    fn finish_with_runtime(self, exclusive: bool, rt: &tokio::runtime::Runtime) -> Option<String> {
+        finish_profile_copy(
+            self.complete,
+            exclusive,
+            || self.from.remove(&self.key, rt),
+            self.warning,
+        )
+    }
+}
+fn password_addresses<'a>(
+    settings: &rustconn_core::config::AppSettings,
+    groups: &'a [rustconn_core::ConnectionGroup],
+    connections: impl Iterator<Item = &'a rustconn_core::Connection>,
+) -> Vec<GroupMoveAddress> {
+    use rustconn_core::models::PasswordSource;
+    connections
+        .filter(|c| c.password_source == PasswordSource::Vault)
+        .map(PasswordOwner::Connection)
+        .chain(
+            groups
+                .iter()
+                .filter(|g| g.password_source == Some(PasswordSource::Vault))
+                .map(PasswordOwner::Group),
+        )
+        .map(|owner| {
+            let mut addr = owner.address(settings, groups);
+            // A chosen entry can name the old key by an opaque backend ID.
+            // In that store we cannot disprove ownership by comparing names.
+            if matches!(owner, PasswordOwner::Connection(c) if c.chosen_vault_entry().is_some()) {
+                addr.keys.clear();
+            }
+            addr
+        })
+        .collect()
+}
+// A backend has no conditional insert. Serialize our own preflights and writes
+// so two concurrent pastes cannot both observe an empty destination.
+static COPY_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// Copy before publishing an edited or pasted connection. An occupied
+/// destination is an error even when the old key has no saved password.
+pub fn copy_connection_password(
+    settings: &rustconn_core::config::AppSettings,
+    old_groups: &[rustconn_core::ConnectionGroup],
+    new_groups: &[rustconn_core::ConnectionGroup],
+    old: &rustconn_core::Connection,
+    new: &rustconn_core::Connection,
+    password: Option<&secrecy::SecretString>,
+) -> Result<Option<PasswordCopy>, String> {
+    let _guard = COPY_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let source = PasswordOwner::Connection(old).address(settings, old_groups);
+    let dest = PasswordOwner::Connection(new).address(settings, new_groups);
+    let copy = GroupCopy {
+        item: CredentialTransferItem {
+            label: PasswordOwner::Connection(new).label(new_groups),
+            source_keys: source.keys.clone(),
+            destination_key: dest.keys[0].clone(),
+            username: new.username.clone(),
+        },
+        source,
+        dest,
+    };
+    crate::async_utils::with_runtime(|rt| {
+        let failure = |_| {
+            crate::i18n::i18n("Failed to save secret to vault. Check secret backend in Settings.")
+        };
+        match copy
+            .prepare(
+                settings,
+                password,
+                old.password_source == rustconn_core::models::PasswordSource::Vault,
+                rt,
+            )
+            .map_err(failure)?
+        {
+            CopyCheck::Skip => Ok(None),
+            CopyCheck::Occupied => Err(crate::i18n::i18n(
+                "These entries would end up in the same place in the destination, so one would overwrite the other. Rename one of them, or choose a destination that keeps groups apart.",
+            )),
+            CopyCheck::Ready(ready) => {
+                let ReadyCopy { source, to, creds } = *ready;
+                let url = format!(
+                    "{}://{}",
+                    new.protocol_config.protocol_type().as_str().to_lowercase(),
+                    new.host
+                );
+                let dropped = to
+                    .store_with_url(&copy.item, &creds, Some(url), rt)
+                    .map_err(failure)?;
+                crate::vault_miss_cache::forget(new.id);
+                Ok(source.map(|(from, key)| PasswordCopy {
+                    from,
+                    complete: dropped.is_empty()
+                        && (key != copy.item.destination_key
+                            || copy.source.same_store(&copy.dest, settings) == Some(false)),
+                    key: key.to_owned(),
+                    source: copy.source.settings(settings).secrets.clone(),
+                    warning: copy.warning(settings),
+                }))
+            }
+        }
+    })?
+}
 /// The `.kdbx` file a connection's Vault entry lives in (issue #411): the
 /// connection's own override, else the nearest group's, else the global
 /// database from Settings → Secrets.
@@ -646,13 +762,14 @@ pub fn kdbx_path_for_connection(
     conn: &rustconn_core::models::Connection,
     groups: &[rustconn_core::models::ConnectionGroup],
 ) -> Option<std::path::PathBuf> {
-    rustconn_core::secret::resolve_kdbx_path_override(conn, groups).or_else(|| {
-        settings
-            .secrets
-            .for_profile(rustconn_core::secret::resolve_secret_backend(conn, groups))
-            .kdbx_path
-            .clone()
-    })
+    let local = rustconn_core::secret::resolve_kdbx_path_override(conn, groups);
+    settings
+        .secrets
+        .database_for(
+            rustconn_core::secret::resolve_secret_backend(conn, groups),
+            local.as_deref(),
+        )
+        .map(std::path::Path::to_owned)
 }
 
 /// The `.kdbx` file a group's own Vault credential lives in (issue #411): the
@@ -663,16 +780,14 @@ pub fn kdbx_path_for_group(
     group_id: uuid::Uuid,
     groups: &[rustconn_core::models::ConnectionGroup],
 ) -> Option<std::path::PathBuf> {
-    rustconn_core::secret::resolve_group_kdbx_path_override(Some(group_id), groups).or_else(|| {
-        settings
-            .secrets
-            .for_profile(rustconn_core::secret::resolve_group_secret_backend(
-                Some(group_id),
-                groups,
-            ))
-            .kdbx_path
-            .clone()
-    })
+    let local = rustconn_core::secret::resolve_group_kdbx_path_override(Some(group_id), groups);
+    settings
+        .secrets
+        .database_for(
+            rustconn_core::secret::resolve_group_secret_backend(Some(group_id), groups),
+            local.as_deref(),
+        )
+        .map(std::path::Path::to_owned)
 }
 
 /// Saves a connection password to the configured vault backend.
@@ -695,6 +810,35 @@ pub fn save_password_to_vault(
     username: &str,
     password: &secrecy::SecretString,
     conn_id: uuid::Uuid,
+) {
+    save_password_then(
+        settings,
+        groups,
+        conn,
+        conn_name,
+        conn_host,
+        protocol,
+        username,
+        password,
+        conn_id,
+        || {},
+    );
+}
+#[expect(
+    clippy::too_many_arguments,
+    reason = "shared password save path plus success-only cleanup"
+)]
+fn save_password_then(
+    settings: &rustconn_core::config::AppSettings,
+    groups: &[rustconn_core::models::ConnectionGroup],
+    conn: Option<&rustconn_core::models::Connection>,
+    conn_name: &str,
+    conn_host: &str,
+    protocol: rustconn_core::models::ProtocolType,
+    username: &str,
+    password: &secrecy::SecretString,
+    conn_id: uuid::Uuid,
+    after_primary_write: impl FnOnce() + Send + 'static,
 ) {
     use secrecy::ExposeSecret;
     // A connection reading an entry the user chose never writes: that entry is
@@ -785,6 +929,7 @@ pub fn save_password_to_vault(
                         yubikey_slot.as_deref(),
                         read_only,
                     )
+                    .inspect(|()| after_primary_write())
                 },
                 move |result| {
                     if let Err(e) = result {
@@ -846,7 +991,10 @@ pub fn save_password_to_vault(
         let key_worker = lookup_key.clone();
 
         crate::utils::spawn_blocking_with_callback(
-            move || store_primary_blocking(&settings_worker, &key_worker, &creds_worker),
+            move || {
+                store_primary_blocking(&settings_worker, &key_worker, &creds_worker)
+                    .inspect(|()| after_primary_write())
+            },
             move |result: Result<(), rustconn_core::error::SecretError>| match result {
                 Ok(()) => {
                     tracing::info!(
@@ -1090,26 +1238,78 @@ pub use rustconn_core::secret::{
     select_backend_for_load, transfer_key_for_group, transfer_keys_for_connection,
 };
 
-/// Whether an edit changes where a connection's credential lives: its key, or
-/// the backend profile it resolves to.
-#[must_use]
-pub fn vault_key_changed_by_edit(
-    settings: &rustconn_core::config::AppSettings,
-    old_groups: &[rustconn_core::models::ConnectionGroup],
-    new_groups: &[rustconn_core::models::ConnectionGroup],
-    old_conn: &rustconn_core::models::Connection,
-    new_conn: &rustconn_core::models::Connection,
-) -> bool {
-    let old_profile = rustconn_core::secret::resolve_secret_backend(old_conn, old_groups);
-    if old_profile != rustconn_core::secret::resolve_secret_backend(new_conn, new_groups) {
-        return true;
+/// A connection's backend and its physical database, resolved before narrowing.
+fn connection_store<'a>(
+    settings: &'a rustconn_core::config::AppSettings,
+    groups: &[rustconn_core::models::ConnectionGroup],
+    conn: &rustconn_core::models::Connection,
+) -> std::borrow::Cow<'a, rustconn_core::config::AppSettings> {
+    let mut store = settings_for_profile(
+        settings,
+        rustconn_core::secret::resolve_secret_backend(conn, groups),
+    );
+    let db = kdbx_path_for_connection(settings, conn, groups);
+    if store.secrets.kdbx_path != db {
+        store.to_mut().secrets.kdbx_path = db;
     }
-    let settings = &*settings_for_profile(settings, old_profile);
-    rustconn_core::secret::vault_key_changed_by_edit(
-        settings, old_groups, new_groups, old_conn, new_conn,
-    )
+    store
 }
 
+/// Save the typed password first. A failed write (including fallback) leaves the old key alone.
+pub fn save_edited_password(
+    settings: &rustconn_core::config::AppSettings,
+    groups: &[rustconn_core::models::ConnectionGroup],
+    old: &rustconn_core::models::Connection,
+    new: &rustconn_core::models::Connection,
+    password: &secrecy::SecretString,
+) {
+    let cleanup = previous_password(settings, groups, old, new);
+    save_password_then(
+        settings,
+        groups,
+        Some(new),
+        &new.name,
+        &new.host,
+        new.protocol,
+        new.username.as_deref().unwrap_or_default(),
+        password,
+        new.id,
+        move || {
+            if let Some((source, backend, key)) = cleanup {
+                let result = crate::async_utils::with_runtime(|rt| {
+                    TransferPort::open(&source, backend, rt)?.remove(&key, rt)
+                });
+                if !matches!(result, Ok(Ok(()))) {
+                    tracing::warn!("Could not remove the previous password after an edit");
+                }
+            }
+        },
+    );
+}
+fn previous_password(
+    settings: &rustconn_core::config::AppSettings,
+    groups: &[rustconn_core::models::ConnectionGroup],
+    old: &rustconn_core::models::Connection,
+    new: &rustconn_core::models::Connection,
+) -> Option<(
+    rustconn_core::config::AppSettings,
+    rustconn_core::config::SecretBackendType,
+    String,
+)> {
+    let source = connection_store(settings, groups, old);
+    let dest = connection_store(settings, groups, new);
+    let source_backend = select_backend_for_load(&source.secrets);
+    let old_key = import_store_key(groups, old, source_backend);
+    let new_key = import_store_key(groups, new, select_backend_for_load(&dest.secrets));
+    let cleanup = old_key.filter(|key| {
+        old.password_source == rustconn_core::models::PasswordSource::Vault
+            && edit_moves_own_password(old, new)
+            && new_key.as_ref().is_some_and(|new_key| {
+                new_key != key || same_profile_store(&source.secrets, &dest.secrets) == Some(false)
+            })
+    });
+    cleanup.map(|key| (source.into_owned(), source_backend, key))
+}
 /// Whether an edit from `old_conn` to `new_conn` can move a password RustConn
 /// keeps for the connection.
 ///
@@ -1159,16 +1359,11 @@ pub fn migrate_vault_credential_for_edit(
     if old_profile != new_profile {
         // The edit (or the move) changed which backend profile holds the
         // password: copy it across, then remove the old copy.
-        return transfer_between_profiles(
-            settings,
-            old_groups,
-            new_groups,
-            old_conn,
-            new_conn,
-            old_profile,
-            new_profile,
-            true,
-        );
+        return copy_connection_password(
+            settings, old_groups, new_groups, old_conn, new_conn, None,
+        )?
+        .and_then(|copy| copy.finish(false))
+        .map_or(Ok(()), Err);
     }
     let settings = &*settings_for_profile(settings, old_profile);
     let Some(plan) = plan_vault_key_migration(settings, old_groups, new_groups, old_conn, new_conn)
@@ -1321,8 +1516,18 @@ pub fn migrate_vault_entries_on_group_change(
     // Within a backend, a rename or a move changes the key the password is
     // under: migrate each backend's connections with its own settings.
     let mut profiles: Vec<Option<uuid::Uuid>> = vec![None];
-    for conn in connections {
-        let profile = resolve_secret_backend(conn, old_groups);
+    for profile in connections
+        .iter()
+        .map(|c| resolve_secret_backend(c, old_groups))
+        .chain(
+            old_groups
+                .iter()
+                .filter(|g| g.password_source == Some(rustconn_core::models::PasswordSource::Vault))
+                .map(|g| {
+                    rustconn_core::secret::resolve_group_secret_backend(Some(g.id), old_groups)
+                }),
+        )
+    {
         if !profiles.contains(&profile) {
             profiles.push(profile);
         }
@@ -1334,11 +1539,12 @@ pub fn migrate_vault_entries_on_group_change(
             .cloned()
             .collect();
         migrate_group_change_in_backend(
-            &settings_for_profile(settings, profile),
+            settings,
             old_groups,
             new_groups,
             &staying,
             changed_group_id,
+            profile,
         );
     }
 }
@@ -1352,9 +1558,8 @@ pub fn migrate_vault_entries_on_group_change(
 /// `from` in use, which is where the old copies are found and removed.
 pub struct GroupPasswordMove {
     pub connections: Vec<rustconn_core::models::Connection>,
-    pub group: Option<rustconn_core::models::ConnectionGroup>,
-    pub from: Option<uuid::Uuid>,
-    pub to: Option<uuid::Uuid>,
+    password_groups: Vec<rustconn_core::models::ConnectionGroup>,
+    other_connections: Vec<rustconn_core::models::Connection>,
     from_groups: Vec<rustconn_core::models::ConnectionGroup>,
     groups: Vec<rustconn_core::models::ConnectionGroup>,
 }
@@ -1363,7 +1568,7 @@ impl GroupPasswordMove {
     /// How many passwords might move: those not found in `from` are skipped.
     #[must_use]
     pub fn len(&self) -> usize {
-        self.connections.len() + usize::from(self.group.is_some())
+        self.connections.len() + self.password_groups.len()
     }
 
     #[must_use]
@@ -1389,17 +1594,15 @@ pub fn group_password_move(
     let from_groups = groups_with_backend(groups, group_id, from);
     let mut plan = GroupPasswordMove {
         connections: Vec::new(),
-        group: None,
-        from,
-        to,
+        password_groups: Vec::new(),
+        other_connections: Vec::new(),
         from_groups,
         groups: groups.to_vec(),
     };
     if from == to {
         return plan;
     }
-    let in_group = |c: &rustconn_core::models::Connection| {
-        let mut current = c.group_id;
+    let in_group = |mut current: Option<uuid::Uuid>| {
         let mut seen = std::collections::HashSet::new();
         while let Some(id) = current {
             if id == group_id {
@@ -1414,7 +1617,7 @@ pub fn group_password_move(
     };
     plan.connections = connections
         .iter()
-        .filter(|c| c.password_source == PasswordSource::Vault && in_group(c))
+        .filter(|c| c.password_source == PasswordSource::Vault && in_group(c.group_id))
         // A chosen vault entry is the user's own: there is nothing to move.
         .filter(|c| c.chosen_vault_entry().is_none())
         .filter(|c| {
@@ -1423,10 +1626,22 @@ pub fn group_password_move(
         })
         .cloned()
         .collect();
-    plan.group = groups
+    plan.password_groups = groups
         .iter()
-        .find(|g| g.id == group_id && g.password_source == Some(PasswordSource::Vault))
-        .cloned();
+        .filter(|g| {
+            g.password_source == Some(PasswordSource::Vault)
+                && in_group(Some(g.id))
+                && resolve_group_secret_backend(Some(g.id), groups) == to
+                && resolve_group_secret_backend(Some(g.id), &plan.from_groups) == from
+        })
+        .cloned()
+        .collect();
+    let moving: std::collections::HashSet<_> = plan.connections.iter().map(|c| c.id).collect();
+    plan.other_connections = connections
+        .iter()
+        .filter(|c| c.password_source == PasswordSource::Vault && !moving.contains(&c.id))
+        .cloned()
+        .collect();
     plan
 }
 
@@ -1458,100 +1673,316 @@ fn groups_with_backend(
     out
 }
 
-/// Moves the passwords of `plan` on a worker thread: each is copied into the
-/// group's backend, then removed from `from`. One not found in `from` is
-/// skipped; one that fails stays where it was. `done` gets the names of those
-/// that failed.
+/// The source can have legacy lookup keys. The destination uses only the first key.
+struct GroupMoveAddress {
+    profile: Option<uuid::Uuid>,
+    database: Option<std::path::PathBuf>,
+    keys: Vec<String>,
+}
+impl GroupMoveAddress {
+    fn settings<'a>(
+        &self,
+        app: &'a rustconn_core::config::AppSettings,
+    ) -> std::borrow::Cow<'a, rustconn_core::config::AppSettings> {
+        let mut view = settings_for_profile(app, self.profile);
+        if view.secrets.kdbx_path != self.database {
+            view.to_mut().secrets.kdbx_path.clone_from(&self.database);
+        }
+        view
+    }
+    fn same_store(&self, other: &Self, app: &rustconn_core::config::AppSettings) -> Option<bool> {
+        same_profile_store(&self.settings(app).secrets, &other.settings(app).secrets)
+    }
+    fn open(
+        &self,
+        app: &rustconn_core::config::AppSettings,
+        rt: &tokio::runtime::Runtime,
+    ) -> Result<TransferPort, String> {
+        let view = self.settings(app);
+        TransferPort::open(&view, select_backend_for_load(&view.secrets), rt)
+    }
+}
+#[derive(Clone, Copy)]
+enum PasswordOwner<'a> {
+    Connection(&'a rustconn_core::models::Connection),
+    Group(&'a rustconn_core::models::ConnectionGroup),
+}
+impl PasswordOwner<'_> {
+    fn address(
+        self,
+        app: &rustconn_core::config::AppSettings,
+        groups: &[rustconn_core::models::ConnectionGroup],
+    ) -> GroupMoveAddress {
+        use rustconn_core::secret::{resolve_group_secret_backend, resolve_secret_backend};
+        let (profile, database) = match self {
+            Self::Connection(c) => (
+                resolve_secret_backend(c, groups),
+                kdbx_path_for_connection(app, c, groups),
+            ),
+            Self::Group(g) => (
+                resolve_group_secret_backend(Some(g.id), groups),
+                kdbx_path_for_group(app, g.id, groups),
+            ),
+        };
+        let mut address = GroupMoveAddress {
+            profile,
+            database,
+            keys: Vec::new(),
+        };
+        let kind = select_backend_for_load(&address.settings(app).secrets);
+        address.keys = match self {
+            Self::Connection(c) => transfer_keys_for_connection(
+                groups,
+                c,
+                &c.protocol_config.protocol_type().as_str().to_lowercase(),
+                kind,
+            ),
+            Self::Group(g) => vec![transfer_key_for_group(groups, g, kind)],
+        };
+        address
+    }
+    fn label(self, groups: &[rustconn_core::models::ConnectionGroup]) -> String {
+        use rustconn_core::secret::KeePassHierarchy;
+        match self {
+            Self::Connection(c) => KeePassHierarchy::build_entry_path(c, groups),
+            Self::Group(g) => KeePassHierarchy::build_group_entry_path(g, groups),
+        }
+    }
+}
+struct GroupCopy {
+    source: GroupMoveAddress,
+    dest: GroupMoveAddress,
+    item: CredentialTransferItem,
+}
+impl GroupCopy {
+    fn new(
+        owner: PasswordOwner<'_>,
+        settings: &rustconn_core::config::AppSettings,
+        plan: &GroupPasswordMove,
+    ) -> Self {
+        let source = owner.address(settings, &plan.from_groups);
+        let dest = owner.address(settings, &plan.groups);
+        let item = CredentialTransferItem {
+            label: owner.label(&plan.groups),
+            source_keys: source.keys.clone(),
+            destination_key: dest.keys[0].clone(),
+            username: match owner {
+                PasswordOwner::Connection(c) => c.username.clone(),
+                PasswordOwner::Group(g) => g.username.clone(),
+            },
+        };
+        Self { source, dest, item }
+    }
+}
+enum CopyCheck<'a> {
+    Skip,
+    Occupied,
+    Ready(Box<ReadyCopy<'a>>),
+}
+struct ReadyCopy<'a> {
+    source: Option<(TransferPort, &'a str)>,
+    to: TransferPort,
+    creds: rustconn_core::models::Credentials,
+}
+impl GroupCopy {
+    fn warning(&self, settings: &rustconn_core::config::AppSettings) -> String {
+        crate::i18n::i18n_f(
+            "Copied {} to {}. Removal from {} was not confirmed.",
+            &[
+                &self.item.label,
+                &profile_label(&settings.secrets, self.dest.profile),
+                &profile_label(&settings.secrets, self.source.profile),
+            ],
+        )
+    }
+    fn prepare<'a>(
+        &'a self,
+        settings: &rustconn_core::config::AppSettings,
+        password: Option<&secrecy::SecretString>,
+        read_source: bool,
+        rt: &tokio::runtime::Runtime,
+    ) -> Result<CopyCheck<'a>, String> {
+        let same = self.source.same_store(&self.dest, settings);
+        let same_key =
+            read_source && self.source.keys[0] == self.dest.keys[0] && same == Some(true);
+        if same_key && password.is_none() {
+            return Ok(CopyCheck::Skip);
+        }
+        let from = read_source
+            .then(|| self.source.open(settings, rt))
+            .transpose()?;
+        let found = match &from {
+            Some(port) => port.retrieve(&self.item, rt)?,
+            None => None,
+        };
+        let key = found.as_ref().map(|(k, _)| *k);
+        let same_record =
+            same_key || (same == Some(true) && key == Some(self.item.destination_key.as_str()));
+        if same_record && password.is_none() {
+            return Ok(CopyCheck::Skip);
+        }
+        let to = self.dest.open(settings, rt)?;
+        if !same_record && to.occupied(&self.item.destination_key, rt)? {
+            return Ok(CopyCheck::Occupied);
+        }
+        let mut creds = match found {
+            Some((_, creds)) => creds,
+            None if password.is_some() => rustconn_core::models::Credentials::default(),
+            None => return Ok(CopyCheck::Skip),
+        };
+        if let Some(pwd) = password {
+            creds.password = Some(pwd.clone());
+            creds.username.clone_from(&self.item.username);
+        }
+        Ok(CopyCheck::Ready(Box::new(ReadyCopy {
+            source: from.zip(key.filter(|_| !same_record)),
+            to,
+            creds,
+        })))
+    }
+}
+type GroupMoveResult = Result<(Vec<String>, Vec<String>), Vec<String>>;
+fn perform_group_move(
+    settings: &rustconn_core::config::AppSettings,
+    plan: &GroupPasswordMove,
+    rt: &tokio::runtime::Runtime,
+) -> GroupMoveResult {
+    let _guard = COPY_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let copies: Vec<_> = plan
+        .connections
+        .iter()
+        .map(PasswordOwner::Connection)
+        .chain(plan.password_groups.iter().map(PasswordOwner::Group))
+        .map(|owner| GroupCopy::new(owner, settings, plan))
+        .collect();
+    let mut conflicts = std::collections::BTreeSet::new();
+    for (i, a) in copies.iter().enumerate() {
+        for b in &copies[i + 1..] {
+            if a.dest.keys[0] == b.dest.keys[0]
+                && a.dest.same_store(&b.dest, settings) != Some(false)
+                && (a.source.keys[0] != b.source.keys[0]
+                    || a.source.same_store(&b.source, settings) != Some(true))
+            {
+                conflicts.extend([a.item.label.clone(), b.item.label.clone()]);
+            }
+        }
+    }
+    if !conflicts.is_empty() {
+        return Err(conflicts.into_iter().collect());
+    }
+    let mut ready = Vec::new();
+    let mut failed = Vec::new();
+    for copy in &copies {
+        match copy.prepare(settings, None, true, rt) {
+            Ok(CopyCheck::Occupied) => {
+                conflicts.insert(copy.item.label.clone());
+                for other in &plan.other_connections {
+                    let owner = PasswordOwner::Connection(other);
+                    let addr = owner.address(settings, &plan.groups);
+                    if addr.keys.contains(&copy.item.destination_key)
+                        && addr.same_store(&copy.dest, settings) != Some(false)
+                    {
+                        conflicts.insert(owner.label(&plan.groups));
+                    }
+                }
+            }
+            Ok(CopyCheck::Ready(row)) => {
+                if let Some((from, key)) = row.source {
+                    ready.push((copy, from, row.to, key, row.creds));
+                }
+            }
+            Ok(CopyCheck::Skip) => {}
+            Err(_) => failed.push(copy.item.label.clone()),
+        }
+    }
+    // Equal primary keys need not have held the values we found: distinct
+    // legacy UUID entries can feed one flat destination. Check the actual reads.
+    for (i, (a, _, _, _, first)) in ready.iter().enumerate() {
+        for (b, _, _, _, second) in &ready[i + 1..] {
+            if a.item.destination_key == b.item.destination_key
+                && first != second
+                && a.dest.same_store(&b.dest, settings) != Some(false)
+            {
+                conflicts.extend([a.item.label.clone(), b.item.label.clone()]);
+            }
+        }
+    }
+    if !conflicts.is_empty() {
+        return Err(conflicts.into_iter().collect());
+    }
+    if !failed.is_empty() {
+        return Ok((
+            copies.iter().map(|c| c.item.label.clone()).collect(),
+            Vec::new(),
+        ));
+    }
+    let mut written = Vec::new();
+    for (copy, from, to, key, creds) in ready {
+        match to.store(&copy.item, &creds, rt) {
+            Ok(dropped) => written.push((copy, from, key, dropped.is_empty())),
+            Err(_) => failed.push(copy.item.label.clone()),
+        }
+    }
+    let live = password_addresses(
+        settings,
+        &plan.groups,
+        plan.other_connections.iter().chain(&plan.connections),
+    );
+    let complete_batch = failed.is_empty() && written.iter().all(|(_, _, _, complete)| *complete);
+    let mut cleaned: Vec<(&GroupMoveAddress, &str)> = Vec::new();
+    let mut partial = Vec::new();
+    for (copy, from, key, _) in written {
+        if cleaned
+            .iter()
+            .any(|(addr, k)| *k == key && addr.same_store(&copy.source, settings) == Some(true))
+        {
+            continue;
+        }
+        let receipt = PasswordCopy {
+            from,
+            key: key.to_owned(),
+            source: copy.source.settings(settings).secrets.clone(),
+            complete: complete_batch,
+            warning: copy.warning(settings),
+        };
+        let exclusive = receipt.is_exclusive(settings, &live);
+        if let Some(warning) = receipt.finish_with_runtime(exclusive, rt) {
+            partial.push(warning);
+        } else {
+            cleaned.push((&copy.source, key));
+        }
+    }
+    Ok((failed, partial))
+}
+/// Check all destinations, copy all entries, then clean up unshared sources.
 pub fn move_group_passwords(
     settings: &rustconn_core::config::AppSettings,
     plan: GroupPasswordMove,
-    done: impl FnOnce(Vec<String>) + 'static,
+    done: impl FnOnce(GroupMoveResult) + 'static,
 ) {
-    if plan.from == plan.to {
-        done(Vec::new());
-        return;
+    for c in &plan.connections {
+        crate::vault_miss_cache::forget(c.id);
     }
     let settings = settings.clone();
     crate::utils::spawn_blocking_with_callback(
         move || {
-            let mut failed: Vec<String> = Vec::new();
-            for conn in &plan.connections {
-                if let Err(e) = transfer_between_profiles(
-                    &settings,
-                    &plan.from_groups,
-                    &plan.groups,
-                    conn,
-                    conn,
-                    plan.from,
-                    plan.to,
-                    true,
-                ) {
-                    tracing::error!(connection = %conn.name, error = %e, "Could not move a password to the group's backend");
-                    failed.push(conn.name.clone());
-                }
-            }
-            if let Some(group) = &plan.group
-                && let Err(e) = transfer_group_between_profiles(
-                    &settings,
-                    &plan.from_groups,
-                    &plan.groups,
-                    group,
-                    group,
-                    plan.from,
-                    plan.to,
-                )
-            {
-                tracing::error!(group = %group.name, error = %e, "Could not move the group's password to its backend");
-                failed.push(group.name.clone());
-            }
-            failed
+            crate::async_utils::with_runtime(|rt| perform_group_move(&settings, &plan, rt))
+                .unwrap_or_else(|_| {
+                    Ok((
+                        plan.connections
+                            .iter()
+                            .map(|c| c.name.clone())
+                            .chain(plan.password_groups.iter().map(|g| g.name.clone()))
+                            .collect(),
+                        Vec::new(),
+                    ))
+                })
         },
         done,
     );
 }
-
-/// Copies a group's own credential from one backend profile to another and
-/// removes the original once the copy is stored.
-fn transfer_group_between_profiles(
-    settings: &rustconn_core::config::AppSettings,
-    old_groups: &[rustconn_core::models::ConnectionGroup],
-    new_groups: &[rustconn_core::models::ConnectionGroup],
-    old_group: &rustconn_core::models::ConnectionGroup,
-    new_group: &rustconn_core::models::ConnectionGroup,
-    old_profile: Option<uuid::Uuid>,
-    new_profile: Option<uuid::Uuid>,
-) -> Result<(), String> {
-    let source_settings = settings_for_profile(settings, old_profile);
-    let destination_settings = settings_for_profile(settings, new_profile);
-    let source = select_backend_for_load(&source_settings.secrets);
-    let destination = select_backend_for_load(&destination_settings.secrets);
-    let item = CredentialTransferItem {
-        label: new_group.name.clone(),
-        source_keys: vec![transfer_key_for_group(old_groups, old_group, source)],
-        destination_key: transfer_key_for_group(new_groups, new_group, destination),
-        username: new_group.username.clone(),
-    };
-    let copied = crate::async_utils::with_runtime(|rt| {
-        let from = TransferPort::open(&source_settings, source, rt)
-            .map_err(|e| format!("cannot read from the old backend: {e}"))?;
-        let to = TransferPort::open(&destination_settings, destination, rt)
-            .map_err(|e| format!("cannot write to the new backend: {e}"))?;
-        match from.retrieve(&item, rt)? {
-            Some(creds) => to.store(&item, &creds, rt).map(|_| true),
-            None => Ok(false),
-        }
-    })
-    .and_then(|r| r)?;
-    if copied {
-        // The old copy is found through the old hierarchy, where the group
-        // still resolves to its old backend.
-        if let Err(e) = delete_group_vault_credential(settings, old_groups, old_group) {
-            tracing::warn!(error = %e, "Group credential copied to the new backend profile; the old copy could not be removed");
-        }
-    }
-    Ok(())
-}
-
 /// [`migrate_vault_entries_on_group_change`] within one backend: `settings`
 /// already narrowed to it, `connections` only those it holds.
 fn migrate_group_change_in_backend(
@@ -1560,12 +1991,14 @@ fn migrate_group_change_in_backend(
     new_groups: &[rustconn_core::models::ConnectionGroup],
     connections: &[rustconn_core::models::Connection],
     changed_group_id: uuid::Uuid,
+    profile: Option<uuid::Uuid>,
 ) {
     use rustconn_core::config::SecretBackendType;
 
-    let is_keepass = settings.secrets.kdbx_enabled
+    let store = settings_for_profile(settings, profile);
+    let is_keepass = store.secrets.kdbx_enabled
         && matches!(
-            settings.secrets.preferred_backend,
+            store.secrets.preferred_backend,
             SecretBackendType::KeePassXc | SecretBackendType::KdbxFile
         );
 
@@ -1576,17 +2009,18 @@ fn migrate_group_change_in_backend(
             new_groups,
             connections,
             changed_group_id,
+            profile,
         );
         return;
     }
 
-    let backend_type = select_backend_for_load(&settings.secrets);
+    let backend_type = select_backend_for_load(&store.secrets);
     if matches!(
         backend_type,
         SecretBackendType::LibSecret | SecretBackendType::MacOsKeychain
     ) {
         migrate_keyring_entries_on_group_change(
-            settings,
+            &store,
             old_groups,
             new_groups,
             connections,
@@ -1596,6 +2030,55 @@ fn migrate_group_change_in_backend(
     }
 }
 
+fn group_rename(
+    settings: &rustconn_core::config::AppSettings,
+    old_groups: &[rustconn_core::models::ConnectionGroup],
+    new_groups: &[rustconn_core::models::ConnectionGroup],
+    new: &rustconn_core::models::ConnectionGroup,
+) -> Option<(std::path::PathBuf, String, String)> {
+    use rustconn_core::config::SecretBackendType as B;
+    use rustconn_core::secret::KeePassHierarchy;
+    let old = old_groups.iter().find(|g| g.id == new.id)?;
+    let profile = rustconn_core::secret::resolve_group_secret_backend(Some(old.id), old_groups);
+    let store = settings_for_profile(settings, profile);
+    if new.password_source != Some(rustconn_core::models::PasswordSource::Vault)
+        || !store.secrets.kdbx_enabled
+        || !matches!(store.secrets.preferred_backend, B::KeePassXc | B::KdbxFile)
+    {
+        return None;
+    }
+    let old_key = KeePassHierarchy::build_group_entry_path(old, old_groups);
+    let new_key = KeePassHierarchy::build_group_entry_path(new, new_groups);
+    if old_key == new_key {
+        return None;
+    }
+    let db = kdbx_path_for_group(settings, old.id, old_groups)?;
+    if kdbx_path_for_group(settings, new.id, new_groups).as_ref() != Some(&db) {
+        tracing::warn!(old_db = %db.display(), "KeePass group entry left in its old database");
+        return None;
+    }
+    Some((db, old_key, new_key))
+}
+fn sync_moves_password(
+    settings: &rustconn_core::config::AppSettings,
+    old_groups: &[rustconn_core::models::ConnectionGroup],
+    new_groups: &[rustconn_core::models::ConnectionGroup],
+    old: &rustconn_core::models::Connection,
+    new: &rustconn_core::models::Connection,
+) -> bool {
+    use rustconn_core::secret::resolve_secret_backend;
+    new.password_source == rustconn_core::models::PasswordSource::Vault
+        && edit_moves_own_password(old, new)
+        && (resolve_secret_backend(old, old_groups) != resolve_secret_backend(new, new_groups)
+            || plan_vault_key_migration(
+                &connection_store(settings, old_groups, old),
+                old_groups,
+                new_groups,
+                old,
+                new,
+            )
+            .is_some())
+}
 /// Migrates every vault entry a Group Sync import moved, on one background
 /// thread, one entry after another.
 ///
@@ -1622,26 +2105,12 @@ pub fn migrate_vault_entries_after_group_sync(
     )>,
     changed_group_ids: &[uuid::Uuid],
 ) {
-    use rustconn_core::config::SecretBackendType;
-    use rustconn_core::secret::KeePassHierarchy;
-
     let connections: Vec<_> = connections
         .into_iter()
-        .filter(|(old, new)| {
-            new.password_source == rustconn_core::models::PasswordSource::Vault
-                && plan_vault_key_migration(settings, &old_groups, &new_groups, old, new).is_some()
-        })
+        .filter(|(old, new)| sync_moves_password(settings, &old_groups, &new_groups, old, new))
         .collect();
-
-    let is_keepass = settings.secrets.kdbx_enabled
-        && matches!(
-            settings.secrets.preferred_backend,
-            SecretBackendType::KeePassXc | SecretBackendType::KdbxFile
-        );
-    // (database, old_key, new_key): each group entry is renamed inside its own
-    // database (issue #411).
-    let mut group_renames: Vec<(std::path::PathBuf, String, String)> = Vec::new();
-    if is_keepass {
+    let mut group_renames = Vec::new();
+    {
         let mut affected: std::collections::HashSet<uuid::Uuid> = std::collections::HashSet::new();
         for gid in changed_group_ids {
             affected.extend(rustconn_core::models::collect_descendant_group_ids(
@@ -1650,34 +2119,17 @@ pub fn migrate_vault_entries_after_group_sync(
             ));
         }
         for new_group in new_groups.iter().filter(|g| affected.contains(&g.id)) {
-            if new_group.password_source != Some(rustconn_core::models::PasswordSource::Vault) {
-                continue;
-            }
-            let Some(old_group) = old_groups.iter().find(|g| g.id == new_group.id) else {
-                continue;
-            };
-            let old_path = KeePassHierarchy::build_group_entry_path(old_group, &old_groups);
-            let new_path = KeePassHierarchy::build_group_entry_path(new_group, &new_groups);
-            if old_path == new_path {
-                continue;
-            }
-            let old_db = kdbx_path_for_group(settings, new_group.id, &old_groups);
-            let new_db = kdbx_path_for_group(settings, new_group.id, &new_groups);
-            match old_db {
-                Some(db) if new_db.as_ref() == Some(&db) => {
-                    group_renames.push((db, old_path, new_path));
-                }
-                Some(db) => tracing::warn!(
-                    old_key = %old_path,
-                    new_key = %new_path,
-                    old_db = %db.display(),
-                    "Group Sync: KeePass group entry left in its old database"
-                ),
-                None => {}
+            let profile = rustconn_core::secret::resolve_group_secret_backend(
+                Some(new_group.id),
+                &old_groups,
+            );
+            if let Some((db, old, new)) =
+                group_rename(settings, &old_groups, &new_groups, new_group)
+            {
+                group_renames.push((profile, db, old, new));
             }
         }
     }
-
     if connections.is_empty() && group_renames.is_empty() {
         return;
     }
@@ -1697,10 +2149,11 @@ pub fn migrate_vault_entries_after_group_sync(
                     errors.push(format!("{}: {e}", new_conn.name));
                 }
             }
-            for (kdbx_path, old_key, new_key) in &group_renames {
+            for (profile, kdbx_path, old_key, new_key) in &group_renames {
+                let store = settings_for_profile(&settings, *profile);
                 tracing::info!(%old_key, %new_key, "Migrating KeePass group entry after Group Sync");
                 if let Err(e) =
-                    rename_kdbx_entry_if_present(&settings.secrets, kdbx_path, old_key, new_key)
+                    rename_kdbx_entry_if_present(&store.secrets, kdbx_path, old_key, new_key)
                 {
                     errors.push(format!("{old_key} → {new_key}: {e}"));
                 }
@@ -1928,6 +2381,7 @@ fn migrate_keepass_entries_on_group_change(
     new_groups: &[rustconn_core::models::ConnectionGroup],
     connections: &[rustconn_core::models::Connection],
     changed_group_id: uuid::Uuid,
+    profile: Option<uuid::Uuid>,
 ) {
     // Collect all group IDs in the subtree rooted at changed_group_id
     let affected_group_ids =
@@ -1937,6 +2391,16 @@ fn migrate_keepass_entries_on_group_change(
     // inside the database it lives in (issue #411); an entry whose database
     // the move changed is left where it is — see `push_rename`.
     let mut rename_pairs: Vec<(std::path::PathBuf, String, String)> = Vec::new();
+    // Each group owns its profile, even if no connection uses that profile.
+    for group in new_groups {
+        if affected_group_ids.contains(&group.id)
+            && rustconn_core::secret::resolve_group_secret_backend(Some(group.id), old_groups)
+                == profile
+            && let Some(job) = group_rename(settings, old_groups, new_groups, group)
+        {
+            rename_pairs.push(job);
+        }
+    }
     let mut push_rename = |old_db: Option<std::path::PathBuf>,
                            new_db: Option<std::path::PathBuf>,
                            old_key: String,
@@ -1957,28 +2421,6 @@ fn migrate_keepass_entries_on_group_change(
         }
         rename_pairs.push((db, old_key, new_key));
     };
-
-    // 1. Migrate group credentials
-    for &gid in &affected_group_ids {
-        let old_group = old_groups.iter().find(|g| g.id == gid);
-        let new_group = new_groups.iter().find(|g| g.id == gid);
-        if let (Some(og), Some(ng)) = (old_group, new_group)
-            && ng.password_source == Some(rustconn_core::models::PasswordSource::Vault)
-        {
-            let old_path =
-                rustconn_core::secret::KeePassHierarchy::build_group_entry_path(og, old_groups);
-            let new_path =
-                rustconn_core::secret::KeePassHierarchy::build_group_entry_path(ng, new_groups);
-            if old_path != new_path {
-                push_rename(
-                    kdbx_path_for_group(settings, gid, old_groups),
-                    kdbx_path_for_group(settings, gid, new_groups),
-                    old_path,
-                    new_path,
-                );
-            }
-        }
-    }
 
     // 2. Migrate connection credentials
     for conn in connections {
@@ -2012,7 +2454,7 @@ fn migrate_keepass_entries_on_group_change(
         return;
     }
 
-    let secrets = settings.secrets.clone();
+    let secrets = settings_for_profile(settings, profile).secrets.clone();
 
     crate::utils::spawn_blocking_with_callback(
         move || {
@@ -2750,17 +3192,13 @@ pub fn prefetch_global_secrets(job: GlobalSecretPrefetch) {
 /// This runs on permanent deletion — either when the undo window for a deleted
 /// connection closes, or when the trash is emptied — never on the soft-delete
 /// itself, so that Undo restores a connection with its password intact.
-pub fn delete_vault_credential(
+fn delete_vault_credential(
     settings: &rustconn_core::config::AppSettings,
     groups: &[rustconn_core::models::ConnectionGroup],
     connection: &rustconn_core::models::Connection,
 ) -> Result<(), String> {
     use rustconn_core::config::SecretBackendType;
-    let settings = &*settings_for_profile(
-        settings,
-        rustconn_core::secret::resolve_secret_backend(connection, groups),
-    );
-
+    let settings = connection_store(settings, groups, connection);
     let protocol_str = connection
         .protocol_config
         .protocol_type()
@@ -2775,14 +3213,9 @@ pub fn delete_vault_credential(
         "Deleting vault credential for connection"
     );
 
-    // The SPA keys (F-08) are separate vault entries keyed by the connection id.
-    // Best effort: a failure is logged and never hides the result below.
-    delete_spa_keys(settings, connection);
-
     match backend_type {
         SecretBackendType::KdbxFile | SecretBackendType::KeePassXc => {
-            if let Some(kdbx_path) = kdbx_path_for_connection(settings, connection, groups).as_ref()
-            {
+            if let Some(kdbx_path) = settings.secrets.kdbx_path.as_ref() {
                 // Built by the same helper the Trash guard compares with.
                 let full_entry_path = kdbx_connection_entry(groups, connection, &protocol_str);
                 let key_file = settings.secrets.kdbx_key_file.clone();
@@ -3045,7 +3478,7 @@ pub fn schedule_spa_key_copy(
     });
 }
 
-/// The KDBX entry [`delete_vault_credential`] removes for `connection`: the
+/// The KDBX entry `delete_vault_credential` removes for `connection`: the
 /// full hierarchical path, `RustConn/` prefix included, plus the protocol
 /// suffix — e.g. `"RustConn/Group/Name (rdp)"`, the format
 /// `delete_entry_from_kdbx` (and the CLI) expect.
@@ -3058,7 +3491,7 @@ fn kdbx_connection_entry(
     format!("{entry_path} ({protocol_str})")
 }
 
-/// Every key [`delete_vault_credential`] removes for `connection` on
+/// Every key `delete_vault_credential` removes for `connection` on
 /// `backend_type`, the key the credential is stored under today first.
 fn vault_keys_deleted_for(
     groups: &[rustconn_core::models::ConnectionGroup],
@@ -3082,7 +3515,7 @@ fn vault_keys_deleted_for(
 }
 
 /// The key `connection`'s credential is stored under today: the first of the
-/// keys [`delete_vault_credential`] would remove for it.
+/// keys `delete_vault_credential` would remove for it.
 fn current_vault_key(
     groups: &[rustconn_core::models::ConnectionGroup],
     connection: &rustconn_core::models::Connection,
@@ -3104,7 +3537,7 @@ fn current_vault_key(
 /// Trash then deleted the live copy's password together with the old one's.
 ///
 /// Each live connection's current key is compared with every key deleting
-/// `trashed` removes, using the builders [`delete_vault_credential`] uses, so
+/// `trashed` removes, using the builders `delete_vault_credential` uses, so
 /// `groups` must be the hierarchy that delete is called with. Any live
 /// connection counts, whatever its password source: keeping a shared entry
 /// costs an orphan at worst, deleting it costs a password.
@@ -3115,7 +3548,8 @@ pub fn live_connection_sharing_vault_key<'a>(
     trashed: &rustconn_core::models::Connection,
     live: &'a [rustconn_core::models::Connection],
 ) -> Option<&'a rustconn_core::models::Connection> {
-    let backend_type = select_backend_for_load(&settings.secrets);
+    let removed = connection_store(settings, groups, trashed);
+    let backend_type = select_backend_for_load(&removed.secrets);
     let doomed = vault_keys_deleted_for(groups, trashed, backend_type);
     // ponytail: rebuilds every live key for each trashed connection, so a purge
     // is O(trashed × live); fine for a Trash of dozens against hundreds of
@@ -3124,8 +3558,10 @@ pub fn live_connection_sharing_vault_key<'a>(
     live.iter()
         .filter(|candidate| candidate.id != trashed.id)
         .find(|candidate| {
-            current_vault_key(groups, candidate, backend_type)
-                .is_some_and(|key| doomed.contains(&key))
+            let store = connection_store(settings, groups, candidate);
+            same_profile_store(&removed.secrets, &store.secrets) != Some(false)
+                && current_vault_key(groups, candidate, select_backend_for_load(&store.secrets))
+                    .is_some_and(|key| doomed.contains(&key))
         })
 }
 
@@ -3133,11 +3569,11 @@ pub fn live_connection_sharing_vault_key<'a>(
 /// still resolves to the same entry (see [`live_connection_sharing_vault_key`]).
 ///
 /// Used by every permanent delete — the Undo window closing and emptying the
-/// Trash — in place of a bare [`delete_vault_credential`].
+/// Trash — in place of a bare `delete_vault_credential`.
 ///
 /// # Errors
 ///
-/// Returns the error of [`delete_vault_credential`]. Keeping a shared entry is
+/// Returns the error of `delete_vault_credential`. Keeping a shared entry is
 /// not an error.
 pub fn delete_trashed_vault_credential(
     settings: &rustconn_core::config::AppSettings,
@@ -3145,10 +3581,10 @@ pub fn delete_trashed_vault_credential(
     trashed: &rustconn_core::models::Connection,
     live: &[rustconn_core::models::Connection],
 ) -> Result<(), String> {
-    let settings = &*settings_for_profile(
-        settings,
-        rustconn_core::secret::resolve_secret_backend(trashed, groups),
-    );
+    delete_spa_keys(settings, trashed);
+    if trashed.password_source != rustconn_core::models::PasswordSource::Vault {
+        return Ok(());
+    }
     if let Some(twin) = live_connection_sharing_vault_key(settings, groups, trashed, live) {
         tracing::debug!(
             connection_id = %trashed.id,
@@ -3163,18 +3599,18 @@ pub fn delete_trashed_vault_credential(
 
 /// Deletes a group's vault credentials from the configured backend.
 ///
-/// Similar to [`delete_vault_credential`] but for group-level passwords.
+/// Similar to `delete_vault_credential` but for group-level passwords.
 pub fn delete_group_vault_credential(
     settings: &rustconn_core::config::AppSettings,
     groups: &[rustconn_core::models::ConnectionGroup],
     group: &rustconn_core::models::ConnectionGroup,
 ) -> Result<(), String> {
     use rustconn_core::config::SecretBackendType;
-    let settings = &*settings_for_profile(
-        settings,
-        rustconn_core::secret::resolve_group_secret_backend(Some(group.id), groups),
-    );
-
+    let profile = group
+        .secret_backend
+        .filter(|_| !group.secret_backend_off)
+        .or_else(|| rustconn_core::secret::resolve_group_secret_backend(group.parent_id, groups));
+    let settings = &*settings_for_profile(settings, profile);
     let backend_type = select_backend_for_load(&settings.secrets);
 
     tracing::debug!(
@@ -3187,14 +3623,10 @@ pub fn delete_group_vault_credential(
         SecretBackendType::KdbxFile | SecretBackendType::KeePassXc => {
             // From the group value itself, not only its id: the group may
             // already be gone from `groups` when its credential is purged.
-            let kdbx_path = group
-                .kdbx_path_override
-                .clone()
-                .or_else(|| {
-                    rustconn_core::secret::resolve_group_kdbx_path_override(group.parent_id, groups)
-                })
-                .or_else(|| settings.secrets.kdbx_path.clone());
-            if let Some(kdbx_path) = kdbx_path.as_ref() {
+            let local = group.kdbx_path_override.clone().or_else(|| {
+                rustconn_core::secret::resolve_group_kdbx_path_override(group.parent_id, groups)
+            });
+            if let Some(kdbx_path) = settings.secrets.database_for(profile, local.as_deref()) {
                 let group_path =
                     rustconn_core::secret::KeePassHierarchy::build_group_entry_path(group, groups);
                 let key_file = settings.secrets.kdbx_key_file.clone();
@@ -3235,117 +3667,10 @@ pub fn copy_vault_credential(
     old_conn: &rustconn_core::models::Connection,
     new_conn: &rustconn_core::models::Connection,
 ) -> Result<(), String> {
-    use rustconn_core::config::SecretBackendType;
-    let old_profile = rustconn_core::secret::resolve_secret_backend(old_conn, groups);
-    let new_profile = rustconn_core::secret::resolve_secret_backend(new_conn, groups);
-    if old_profile != new_profile {
-        // Pasted into a group that keeps its passwords in another backend.
-        return transfer_between_profiles(
-            settings,
-            groups,
-            groups,
-            old_conn,
-            new_conn,
-            old_profile,
-            new_profile,
-            false,
-        );
+    if !edit_moves_own_password(old_conn, new_conn) {
+        return Ok(());
     }
-    let settings = &*settings_for_profile(settings, old_profile);
-
-    let protocol_str = old_conn
-        .protocol_config
-        .protocol_type()
-        .as_str()
-        .to_lowercase();
-    let backend_type = select_backend_for_load(&settings.secrets);
-
-    tracing::debug!(
-        ?backend_type,
-        old_name = %old_conn.name,
-        new_name = %new_conn.name,
-        "Copying vault credential for pasted connection"
-    );
-
-    match backend_type {
-        SecretBackendType::KdbxFile | SecretBackendType::KeePassXc => {
-            // Read from the database the original resolves to and write to the
-            // one the copy resolves to — they differ when the paste lands in a
-            // group with another KeePass database (issue #411).
-            let old_db = kdbx_path_for_connection(settings, old_conn, groups);
-            let new_db = kdbx_path_for_connection(settings, new_conn, groups);
-            if let (Some(kdbx_path), Some(new_kdbx_path)) = (old_db.as_ref(), new_db.as_ref()) {
-                let key_file = settings.secrets.kdbx_key_file.clone();
-                let kdbx = std::path::Path::new(kdbx_path);
-                let new_kdbx = std::path::Path::new(new_kdbx_path);
-                let key = key_file.as_ref().map(std::path::Path::new);
-
-                // Read from old entry
-                let old_entry_path =
-                    rustconn_core::secret::KeePassHierarchy::build_entry_path(old_conn, groups);
-                let old_base = old_entry_path
-                    .strip_prefix("RustConn/")
-                    .unwrap_or(&old_entry_path);
-                let old_entry_name = format!("{old_base} ({protocol_str})");
-
-                let password_opt =
-                    rustconn_core::secret::KeePassStatus::get_password_from_kdbx_with_key(
-                        kdbx,
-                        settings.secrets.kdbx_password.as_ref(),
-                        key,
-                        &old_entry_name,
-                        None,
-                        settings.secrets.kdbx_yubikey_slot.as_deref(),
-                    )
-                    .map_err(|e| format!("{e}"))?;
-
-                if let Some(pwd) = password_opt {
-                    // Write to new entry
-                    let new_entry_path =
-                        rustconn_core::secret::KeePassHierarchy::build_entry_path(new_conn, groups);
-                    let new_base = new_entry_path
-                        .strip_prefix("RustConn/")
-                        .unwrap_or(&new_entry_path);
-                    let new_entry_name = format!("{new_base} ({protocol_str})");
-                    let username = new_conn.username.as_deref().unwrap_or("");
-                    let url = format!("{}://{}", protocol_str, new_conn.host);
-                    rustconn_core::secret::KeePassStatus::save_password_to_kdbx(
-                        new_kdbx,
-                        settings.secrets.kdbx_password.as_ref(),
-                        key,
-                        &new_entry_name,
-                        username,
-                        &pwd,
-                        Some(&url),
-                        settings.secrets.kdbx_yubikey_slot.as_deref(),
-                        settings.secrets.kdbx_read_only,
-                    )
-                    .map_err(|e| format!("{e}"))?;
-                }
-                Ok(())
-            } else {
-                Ok(())
-            }
-        }
-        _ => {
-            // Both keys must account for the group path on LibSecret/Keychain,
-            // otherwise a paste into another group reads nothing and writes the
-            // copy where the resolver will never look for it (issue #264).
-            let old_keys = vault_keys_for_connection(groups, old_conn, &protocol_str, backend_type);
-            let new_keys = vault_keys_for_connection(groups, new_conn, &protocol_str, backend_type);
-
-            for old_key in &old_keys {
-                if let Some(creds) =
-                    dispatch_vault_op(&settings.secrets, old_key, VaultOp::Retrieve)?
-                {
-                    let new_key = new_keys.first().map_or(old_key.as_str(), String::as_str);
-                    dispatch_vault_op(&settings.secrets, new_key, VaultOp::Store(&creds))?;
-                    break;
-                }
-            }
-            Ok(())
-        }
-    }
+    copy_connection_password(settings, groups, groups, old_conn, new_conn, None).map(|_| ())
 }
 
 // The vault-key functions live in core so the CLI builds the same keys as the
@@ -4237,11 +4562,11 @@ impl TransferPort {
     /// # Errors
     /// Returns the backend's failure. A key that simply holds nothing is
     /// `Ok(None)`, not an error.
-    fn retrieve(
+    fn retrieve<'a>(
         &self,
-        item: &CredentialTransferItem,
+        item: &'a CredentialTransferItem,
         rt: &tokio::runtime::Runtime,
-    ) -> Result<Option<rustconn_core::models::Credentials>, String> {
+    ) -> Result<Option<(&'a str, rustconn_core::models::Credentials)>, String> {
         let mut last_error = None;
         for key in &item.source_keys {
             let outcome = match self {
@@ -4295,7 +4620,7 @@ impl TransferPort {
                 }
             };
             match outcome {
-                Ok(Some(creds)) => return Ok(Some(creds)),
+                Ok(Some(creds)) => return Ok(Some((key, creds))),
                 Ok(None) => {}
                 Err(e) => last_error = Some(e),
             }
@@ -4307,6 +4632,59 @@ impl TransferPort {
         last_error.map_or(Ok(None), Err)
     }
 
+    /// Check the exact destination, including KeePass records with an empty password.
+    fn occupied(&self, key: &str, rt: &tokio::runtime::Runtime) -> Result<bool, String> {
+        match self {
+            Self::Backend(b) => rt.block_on(async {
+                tokio::time::timeout(TRANSFER_OP_TIMEOUT, b.retrieve(key))
+                    .await
+                    .map_err(|_| timed_out("read"))?
+                    .map(|v| v.is_some())
+                    .map_err(|e| e.to_string())
+            }),
+            Self::Kdbx {
+                path,
+                db_password,
+                key_file,
+                yubikey_slot,
+                ..
+            } => rustconn_core::secret::KeePassStatus::kdbx_entry_username_url(
+                path,
+                db_password.as_deref(),
+                key_file.as_deref(),
+                &format!("RustConn/{key}"),
+                yubikey_slot.as_deref(),
+            )
+            .map(|v| v.is_some())
+            .map_err(|e| e.to_string()),
+        }
+    }
+    /// Remove only the password that was copied, never a connection's SPA keys.
+    fn remove(&self, key: &str, rt: &tokio::runtime::Runtime) -> Result<(), String> {
+        match self {
+            Self::Backend(backend) => rt.block_on(async {
+                tokio::time::timeout(TRANSFER_OP_TIMEOUT, backend.delete(key))
+                    .await
+                    .map_err(|_| timed_out("delete"))?
+                    .map_err(|e| e.to_string())
+            }),
+            Self::Kdbx {
+                path,
+                db_password,
+                key_file,
+                yubikey_slot,
+                read_only,
+            } => rustconn_core::secret::KeePassStatus::delete_entry_from_kdbx(
+                path,
+                db_password.as_deref(),
+                key_file.as_deref(),
+                &format!("RustConn/{key}"),
+                yubikey_slot.as_deref(),
+                *read_only,
+            )
+            .map_err(|e| e.to_string()),
+        }
+    }
     /// Writes one credential under `item.destination_key`.
     ///
     /// Returns which credential fields this side could not hold, so a partial
@@ -4318,6 +4696,15 @@ impl TransferPort {
         &self,
         item: &CredentialTransferItem,
         creds: &rustconn_core::models::Credentials,
+        rt: &tokio::runtime::Runtime,
+    ) -> Result<Vec<&'static str>, String> {
+        self.store_with_url(item, creds, None, rt)
+    }
+    fn store_with_url(
+        &self,
+        item: &CredentialTransferItem,
+        creds: &rustconn_core::models::Credentials,
+        url: Option<String>,
         rt: &tokio::runtime::Runtime,
     ) -> Result<Vec<&'static str>, String> {
         use secrecy::ExposeSecret;
@@ -4367,7 +4754,7 @@ impl TransferPort {
                                 &entry,
                                 &username,
                                 &entry_password,
-                                None,
+                                url.as_deref(),
                                 yubikey_slot.as_deref(),
                                 read_only,
                             )
@@ -4489,7 +4876,7 @@ pub fn run_credential_transfer(
                 break;
             }
             match source_port.retrieve(item, rt) {
-                Ok(Some(creds)) => match destination_port.store(item, &creds, rt) {
+                Ok(Some((_, creds))) => match destination_port.store(item, &creds, rt) {
                     Ok(dropped) if dropped.is_empty() => report.transferred += 1,
                     Ok(dropped) => {
                         report.transferred += 1;
@@ -4672,12 +5059,15 @@ mod tests {
         let connections = vec![follows.clone(), chooses, outside];
 
         let plan = group_password_move(&groups, &connections, group.id, None);
-        assert_eq!(plan.to, Some(work));
+        assert_eq!(
+            rustconn_core::secret::resolve_group_secret_backend(Some(group.id), &plan.groups),
+            Some(work)
+        );
         assert_eq!(
             plan.connections.iter().map(|c| c.id).collect::<Vec<_>>(),
             vec![follows.id]
         );
-        assert!(plan.group.is_some());
+        assert_eq!(plan.password_groups.len(), 1);
         assert_eq!(
             rustconn_core::secret::resolve_secret_backend(&follows, &plan.from_groups),
             None
@@ -4688,6 +5078,436 @@ mod tests {
         assert!(group_password_move(&groups, &connections, group.id, Some(work)).is_empty());
     }
 
+    #[test]
+    fn a_group_collision_refuses_every_write_and_removal() {
+        use rustconn_core::config::SecretBackendProfile;
+        let mut settings = keepass_app_settings();
+        let destination = SecretBackendProfile::new(
+            "flat".into(),
+            SecretBackendType::EncryptedFile,
+            std::path::Path::new("/unused"),
+        );
+        let mut root = ConnectionGroup::new("Servers".into());
+        root.secret_backend = Some(destination.id);
+        settings.secrets.backend_profiles.push(destination);
+        let mut prod = ConnectionGroup::new("Prod".into());
+        prod.parent_id = Some(root.id);
+        let mut test = ConnectionGroup::new("Test".into());
+        test.parent_id = Some(root.id);
+        let connections = [
+            vault_connection("unrelated", Some(root.id)),
+            vault_connection("web", Some(prod.id)),
+            vault_connection("web", Some(test.id)),
+        ];
+        let id = root.id;
+        let plan = group_password_move(&[root, prod, test], &connections, id, None);
+        assert_eq!(plan.len(), 3);
+        let result =
+            crate::async_utils::with_runtime(|rt| perform_group_move(&settings, &plan, rt))
+                .unwrap();
+        assert_eq!(
+            result.unwrap_err(),
+            ["RustConn/Servers/Prod/web", "RustConn/Servers/Test/web"]
+        );
+    }
+
+    #[test]
+    fn occupied_destination_outside_the_group_prevents_every_write() {
+        use rustconn_core::config::SecretBackendProfile;
+        let dir = tempfile::tempdir().unwrap();
+        let kind = SecretBackendType::PortableEncryptedFile;
+        let mut settings = app_settings(kind);
+        settings.secrets.portable_file_path = Some(dir.path().join("source"));
+        settings.secrets.portable_passphrase = Some("synthetic".into());
+        let mut profile = SecretBackendProfile::new("target".into(), kind, dir.path());
+        profile.settings.portable_file_path = Some(dir.path().join("dest"));
+        profile.settings.portable_passphrase = Some("synthetic".into());
+        let mut group = ConnectionGroup::new("Prod".into());
+        group.secret_backend = Some(profile.id);
+        let mut nested = ConnectionGroup::new("DB".into());
+        nested.parent_id = Some(group.id);
+        nested.password_source = Some(rustconn_core::models::PasswordSource::Vault);
+        let nested_key = nested.id.to_string();
+        let mut outside = vault_connection("web", None);
+        outside.secret_backend = Some(profile.id);
+        let id = group.id;
+        settings.secrets.backend_profiles.push(profile);
+        let stores = [
+            &settings.secrets,
+            &settings.secrets.backend_profiles[0].settings,
+        ];
+        let plan = group_password_move(
+            &[group, nested],
+            &[vault_connection("web", Some(id)), outside],
+            id,
+            None,
+        );
+        assert_eq!(plan.len(), 2);
+        let write = |i: usize, key: &str, v: &'static str| {
+            let creds = rustconn_core::models::Credentials {
+                username: None,
+                domain: None,
+                password: Some(v.into()),
+            };
+            dispatch_vault_op(stores[i], key, VaultOp::Store(&creds)).unwrap();
+        };
+        let web = import_store_key(&plan.groups, &plan.connections[0], kind).unwrap();
+        write(0, &web, "source");
+        write(1, &web, "outside");
+        write(0, &nested_key, "nested");
+        let check = |i: usize, key: &str, value: Option<&str>| {
+            let got = dispatch_vault_op(stores[i], key, VaultOp::Retrieve).unwrap();
+            let matches = got
+                .as_ref()
+                .and_then(rustconn_core::models::Credentials::expose_password)
+                == value;
+            assert!(matches, "unexpected credential in the test store");
+        };
+        let result =
+            crate::async_utils::with_runtime(|rt| perform_group_move(&settings, &plan, rt))
+                .unwrap();
+        assert_eq!(result.unwrap_err(), ["RustConn/Prod/web", "RustConn/web"]);
+        check(0, &web, Some("source"));
+        check(1, &web, Some("outside"));
+        check(0, &nested_key, Some("nested"));
+        check(1, &nested_key, None);
+        // The outside connection now uses the source. Its copy must survive cleanup.
+        dispatch_vault_op(stores[1], &web, VaultOp::Delete).unwrap();
+        let mut plan = plan;
+        plan.other_connections[0].secret_backend = None;
+        let (failed, partial) =
+            crate::async_utils::with_runtime(|rt| perform_group_move(&settings, &plan, rt))
+                .unwrap()
+                .unwrap();
+        assert!(failed.is_empty());
+        assert_eq!(partial.len(), 1);
+        check(0, &web, Some("source"));
+        check(1, &web, Some("source"));
+        check(0, &nested_key, None);
+        check(1, &nested_key, Some("nested"));
+    }
+    #[test]
+    fn editor_and_paste_refuse_occupied_destination_before_publishing() {
+        use rustconn_core::config::SecretBackendProfile;
+        use rustconn_core::models::Credentials;
+        let dir = tempfile::tempdir().unwrap();
+        let kind = SecretBackendType::PortableEncryptedFile;
+        let mut settings = app_settings(kind);
+        settings.secrets.portable_file_path = Some(dir.path().join("source"));
+        settings.secrets.portable_passphrase = Some("synthetic".into());
+        let mut profile = SecretBackendProfile::new("new".into(), kind, dir.path());
+        profile.settings.portable_file_path = Some(dir.path().join("destination"));
+        profile.settings.portable_passphrase = Some("synthetic".into());
+        let old = vault_connection("web", None);
+        let mut new = old.clone();
+        new.secret_backend = Some(profile.id);
+        let key = import_store_key(&[], &old, kind).unwrap();
+        let source = Credentials::with_password("test", "source");
+        let destination = Credentials::with_password("test", "destination");
+        dispatch_vault_op(&settings.secrets, &key, VaultOp::Store(&source)).unwrap();
+        dispatch_vault_op(&profile.settings, &key, VaultOp::Store(&destination)).unwrap();
+        settings.secrets.backend_profiles.push(profile);
+        assert!(copy_connection_password(&settings, &[], &[], &old, &new, None).is_err());
+        assert!(copy_vault_credential(&settings, &[], &old, &new).is_err());
+        assert_eq!(
+            dispatch_vault_op(&settings.secrets, &key, VaultOp::Retrieve).unwrap(),
+            Some(source)
+        );
+        assert_eq!(
+            dispatch_vault_op(
+                &settings.secrets.backend_profiles[0].settings,
+                &key,
+                VaultOp::Retrieve
+            )
+            .unwrap(),
+            Some(destination)
+        );
+    }
+    #[test]
+    fn flat_source_stays_when_one_owner_moves_to_keepass() {
+        use rustconn_core::config::SecretBackendProfile;
+        use rustconn_core::models::Credentials;
+        let dir = tempfile::tempdir().unwrap();
+        let kind = SecretBackendType::PortableEncryptedFile;
+        let mut settings = app_settings(kind);
+        settings.secrets.portable_file_path = Some(dir.path().join("source"));
+        settings.secrets.portable_passphrase = Some("synthetic".into());
+        let groups = [
+            ConnectionGroup::new("Prod".into()),
+            ConnectionGroup::new("Test".into()),
+        ];
+        let old = vault_connection("web", Some(groups[0].id));
+        let other = vault_connection("web", Some(groups[1].id));
+        let key = import_store_key(&groups, &old, kind).unwrap();
+        let creds = Credentials::with_password("test", "shared");
+        dispatch_vault_op(&settings.secrets, &key, VaultOp::Store(&creds)).unwrap();
+        let mut new = old.clone();
+        let mut profile =
+            SecretBackendProfile::new("work".into(), SecretBackendType::KdbxFile, dir.path());
+        profile.settings.kdbx_enabled = true;
+        let db = dir.path().join("work.kdbx");
+        let key_file = dir.path().join("key");
+        profile.settings.kdbx_path = Some(db.clone());
+        profile.settings.kdbx_key_file = Some(key_file.clone());
+        profile.settings.kdbx_use_password = false;
+        new.secret_backend = Some(profile.id);
+        settings.secrets.backend_profiles.push(profile);
+        // Exercise the file format too when the optional viewer is installed.
+        // Without it, the ownership and real flat-file removal checks still run.
+        let copy = if let Some(cli) = rustconn_core::secret::KeePassStatus::detect().keepassxc_path
+        {
+            assert!(
+                std::process::Command::new(cli)
+                    .args(["db-create", "--set-key-file"])
+                    .arg(&key_file)
+                    .arg(&db)
+                    .output()
+                    .unwrap()
+                    .status
+                    .success()
+            );
+            let receipt = copy_connection_password(&settings, &groups, &groups, &old, &new, None)
+                .unwrap()
+                .unwrap();
+            let value = rustconn_core::secret::KeePassStatus::get_password_from_kdbx_with_key(
+                &db,
+                None,
+                Some(&key_file),
+                "Prod/web (ssh)",
+                None,
+                None,
+            )
+            .unwrap()
+            .unwrap();
+            let copied = secrecy::ExposeSecret::expose_secret(&value) == "shared";
+            assert!(copied, "unexpected password at destination");
+            receipt
+        } else {
+            let source =
+                crate::async_utils::with_runtime(|rt| TransferPort::open(&settings, kind, rt))
+                    .unwrap()
+                    .unwrap();
+            PasswordCopy {
+                from: source,
+                source: settings.secrets.clone(),
+                key: key.clone(),
+                complete: true,
+                warning: "partial copy".into(),
+            }
+        };
+        let live = password_addresses(&settings, &groups, [&new, &other].into_iter());
+        assert!(live[0].keys.iter().any(|k| k == "Prod/web (ssh)"));
+        assert!(copy.is_exclusive(&settings, &live[..1]));
+        let exclusive = copy.is_exclusive(&settings, &live);
+        assert!(!exclusive);
+        assert!(copy.finish(exclusive).is_some());
+        assert_eq!(
+            dispatch_vault_op(&settings.secrets, &key, VaultOp::Retrieve).unwrap(),
+            Some(creds)
+        );
+    }
+    #[test]
+    fn editor_and_trash_compare_both_database_files() {
+        use rustconn_core::config::SecretBackendProfile;
+        let dir = tempfile::tempdir().unwrap();
+        let mut settings = keepass_app_settings();
+        let old_file = dir.path().join("old.kdbx");
+        std::fs::write(&old_file, []).unwrap();
+        settings.secrets.kdbx_path = Some(old_file.clone());
+        let old = vault_connection("web", None);
+        let mut new = old.clone();
+        new.id = uuid::Uuid::new_v4();
+        let mut p =
+            SecretBackendProfile::new("work".into(), SecretBackendType::KdbxFile, dir.path());
+        let other = dir.path().join("other.kdbx");
+        std::fs::write(&other, []).unwrap();
+        p.settings.kdbx_enabled = true;
+        p.settings.kdbx_path = Some(other);
+        new.secret_backend = Some(p.id);
+        settings.secrets.backend_profiles.push(p);
+        assert!(previous_password(&settings, &[], &old, &new).is_some());
+        assert!(
+            live_connection_sharing_vault_key(&settings, &[], &old, std::slice::from_ref(&new))
+                .is_none()
+        );
+        let alias = dir.path().join("alias.kdbx");
+        std::fs::hard_link(old_file, &alias).unwrap();
+        settings.secrets.backend_profiles[0].settings.kdbx_path = Some(alias);
+        assert!(previous_password(&settings, &[], &old, &new).is_none());
+        assert!(
+            live_connection_sharing_vault_key(&settings, &[], &old, std::slice::from_ref(&new))
+                .is_some()
+        );
+    }
+
+    #[test]
+    fn group_password_and_sync_use_the_groups_own_keepass_profile() {
+        use rustconn_core::config::SecretBackendProfile;
+        let mut settings = app_settings(SecretBackendType::EncryptedFile);
+        let mut p = SecretBackendProfile::new(
+            "group".into(),
+            SecretBackendType::KdbxFile,
+            std::path::Path::new("/unused"),
+        );
+        let db = std::path::PathBuf::from("group.kdbx");
+        p.settings.kdbx_enabled = true;
+        p.settings.kdbx_path = Some(db.clone());
+        let mut old = ConnectionGroup::new("Before".into());
+        old.secret_backend = Some(p.id);
+        old.password_source = Some(rustconn_core::models::PasswordSource::Vault);
+        settings.secrets.backend_profiles.push(p);
+        let mut new = old.clone();
+        new.name = "After".into();
+        let before = std::slice::from_ref(&old);
+        let after = std::slice::from_ref(&new);
+        assert_eq!(
+            group_rename(&settings, before, after, &new),
+            Some((
+                db,
+                "RustConn/Groups/Before".into(),
+                "RustConn/Groups/After".into()
+            ))
+        );
+        let conn = vault_connection("web", Some(old.id));
+        assert!(sync_moves_password(&settings, before, after, &conn, &conn));
+        assert!(!sync_moves_password(
+            &settings, before, before, &conn, &conn
+        ));
+    }
+
+    #[test]
+    fn trash_removes_spa_from_default_and_password_from_profile() {
+        use rustconn_core::config::SecretBackendProfile;
+        use rustconn_core::connection::spa_vault::{SpaKeyKind, spa_secret_key};
+        let dir = tempfile::tempdir().unwrap();
+        let kind = SecretBackendType::PortableEncryptedFile;
+        let mut settings = app_settings(kind);
+        settings.secrets.portable_file_path = Some(dir.path().join("default"));
+        settings.secrets.portable_passphrase =
+            Some(secrecy::SecretString::from("synthetic default"));
+        let mut profile = SecretBackendProfile::new("separate".into(), kind, dir.path());
+        profile.settings.portable_file_path = Some(dir.path().join("profile"));
+        profile.settings.portable_passphrase =
+            Some(secrecy::SecretString::from("synthetic profile"));
+        let mut conn = vault_connection("web", None);
+        conn.secret_backend = Some(profile.id);
+        conn.spa_config = Some(rustconn_core::connection::SpaConfig {
+            hmac_key_in_vault: true,
+            ..Default::default()
+        });
+        settings.secrets.backend_profiles.push(profile);
+        let password = import_store_key(&[], &conn, kind).unwrap();
+        let spa = spa_secret_key(conn.id, SpaKeyKind::Hmac);
+        let stores = [
+            &settings.secrets,
+            &settings.secrets.backend_profiles[0].settings,
+        ];
+        let creds = rustconn_core::models::Credentials {
+            username: None,
+            password: Some(secrecy::SecretString::from("synthetic value")),
+            domain: None,
+        };
+        for store in stores {
+            for key in [&password, &spa] {
+                dispatch_vault_op(store, key, VaultOp::Store(&creds)).unwrap();
+            }
+        }
+        delete_trashed_vault_credential(&settings, &[], &conn, &[]).unwrap();
+        for (i, store) in stores.into_iter().enumerate() {
+            assert_eq!(
+                dispatch_vault_op(store, &spa, VaultOp::Retrieve)
+                    .unwrap()
+                    .is_some(),
+                i == 1
+            );
+            assert_eq!(
+                dispatch_vault_op(store, &password, VaultOp::Retrieve)
+                    .unwrap()
+                    .is_some(),
+                i == 0
+            );
+        }
+    }
+
+    #[test]
+    fn profile_move_skips_the_same_keepass_record_for_connections_and_groups() {
+        use rustconn_core::config::{AppSettings, SecretBackendProfile};
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("db.kdbx");
+        let alias = dir.path().join("alias.kdbx");
+        std::fs::write(&path, b"not a real database").unwrap();
+        std::fs::hard_link(&path, &alias).unwrap();
+        let mut settings = AppSettings::default();
+        let mut group = ConnectionGroup::new("group".into());
+        let conn = Connection::new_ssh("host".into(), "host.example".into(), 22);
+        let mut sides = Vec::new();
+        for db in [path, alias] {
+            let mut p =
+                SecretBackendProfile::new("vault".into(), SecretBackendType::KdbxFile, dir.path());
+            p.settings.kdbx_enabled = true;
+            p.settings.kdbx_path = Some(db);
+            group.secret_backend = Some(p.id);
+            sides.push(group.clone());
+            settings.secrets.backend_profiles.push(p);
+        }
+        let [old, new] = sides.as_slice() else {
+            unreachable!()
+        };
+        let mut conn = conn;
+        conn.password_source = rustconn_core::models::PasswordSource::Vault;
+        conn.group_id = Some(group.id);
+        let before = std::slice::from_ref(old);
+        let after = std::slice::from_ref(new);
+        assert_eq!(
+            crate::async_utils::with_runtime(|rt| {
+                let mut groups = after.to_vec();
+                groups[0].password_source = Some(rustconn_core::models::PasswordSource::Vault);
+                let plan = group_password_move(&groups, &[], group.id, old.secret_backend);
+                perform_group_move(&settings, &plan, rt)
+            })
+            .unwrap(),
+            Ok((Vec::new(), Vec::new()))
+        );
+        assert!(
+            copy_connection_password(&settings, before, after, &conn, &conn, None)
+                .unwrap()
+                .is_none()
+        );
+    }
+    #[test]
+    fn copy_survives_a_failed_source_removal() {
+        let warning = finish_profile_copy(
+            true,
+            true,
+            || Err("synthetic private detail".into()),
+            "partial copy".into(),
+        );
+        assert_eq!(warning.as_deref(), Some("partial copy"));
+    }
+    #[test]
+    fn ambiguous_remote_record_is_copied_without_calling_delete() {
+        use rustconn_core::config::SecretBackendProfile;
+        let profile = |name: &str| {
+            SecretBackendProfile::new(
+                name.into(),
+                SecretBackendType::Bitwarden,
+                std::path::Path::new("/data"),
+            )
+        };
+        let old = profile("one");
+        let new = profile("two");
+        let same = same_profile_store(&old.settings, &new.settings);
+        assert!(same.is_none());
+        assert!(
+            finish_profile_copy(
+                same == Some(false),
+                true,
+                || panic!("ambiguous source removed"),
+                "partial copy".into()
+            )
+            .is_some()
+        );
+    }
     #[test]
     fn settings_for_profile_narrows_to_the_profile() {
         let profile = rustconn_core::config::SecretBackendProfile::new(

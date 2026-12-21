@@ -771,6 +771,10 @@ impl MainWindow {
             // given. On a real close it is the synchronous half of the lock that
             // matters — see `AppState::lock_portable_store`.
             if let Ok(mut state_mut) = state_clone.try_borrow_mut() {
+                for profile in &mut state_mut.settings_mut().secrets.backend_profiles {
+                    profile.settings.portable_passphrase = None;
+                    profile.settings.kdbx_password = None;
+                }
                 state_mut.lock_portable_store();
             }
 

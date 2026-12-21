@@ -743,7 +743,12 @@ impl<'a> Passwords<'a> {
         // The connection's backend profile, when it names one: a profile
         // rustconn-cli cannot open is skipped rather than read from the
         // default backend, which could send another account's password here.
-        let profile = rustconn_core::secret::resolve_secret_backend(connection, self.groups);
+        let (profile, local) = rustconn_core::secret::password_route(connection, self.groups);
+        let database = self
+            .settings
+            .secrets
+            .database_for(profile, local.as_deref())
+            .map(Path::to_owned);
         let secrets = match super::backend_profile::profile_secrets(
             &self.settings.secrets,
             profile,
@@ -766,7 +771,6 @@ impl<'a> Passwords<'a> {
                 .ok()?;
             self.runtime = Some(runtime);
         }
-        let database = database_override(connection, self.groups);
         let resolver = self
             .resolvers
             .entry((profile, database))
@@ -776,7 +780,12 @@ impl<'a> Passwords<'a> {
                 CredentialResolver::new(manager, secrets)
             });
         let runtime = self.runtime.as_ref()?;
-        let lookup = resolver.resolve_with_hierarchy(connection, self.groups);
+        let boundary = rustconn_core::secret::inheritance_boundary(
+            connection,
+            self.groups,
+            &self.settings.secrets,
+        );
+        let lookup = resolver.resolve_in_store(connection, self.groups, boundary);
         match within(runtime, CREDENTIAL_LOOKUP_TIMEOUT, lookup) {
             Some(Ok(credentials)) => credentials
                 .and_then(|c| c.password)
@@ -809,16 +818,9 @@ const CREDENTIAL_LOOKUP_TIMEOUT: Duration = Duration::from_secs(30);
 /// group's, the order the GUI reads and saves in. An inherited password is the
 /// group's own credential, so it lives in the group's database even when the
 /// connection names a file of its own. `None` means the global database.
-pub(crate) fn database_override(
-    connection: &Connection,
-    groups: &[ConnectionGroup],
-) -> Option<PathBuf> {
-    match connection.password_source {
-        PasswordSource::Inherit => {
-            rustconn_core::secret::resolve_group_kdbx_path_override(connection.group_id, groups)
-        }
-        _ => rustconn_core::secret::resolve_kdbx_path_override(connection, groups),
-    }
+#[cfg(test)]
+fn database_override(connection: &Connection, groups: &[ConnectionGroup]) -> Option<PathBuf> {
+    rustconn_core::secret::password_route(connection, groups).1
 }
 
 /// The secret settings with `database` as the KeePass file, as the GUI opens

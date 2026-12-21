@@ -49,7 +49,6 @@ for po in "${catalogues[@]}"; do
         continue
     fi
     present+=("$po")
-
     # LC_ALL=C forces the summary into English so it can be parsed; msgfmt
     # otherwise translates it according to the ambient locale.
     #

@@ -974,7 +974,7 @@ pub(super) fn build_zerotrust_launch(
 /// The command never becomes part of this text. It is the next argument, so
 /// whatever it contains (already checked by the variable substitution) is data
 /// to `sh -c "$1"` exactly as it is without the option.
-const KEEP_SHELL_SCRIPT: &str = "sh -c \"$1\"; exec \"${SHELL:-/bin/sh}\"";
+const KEEP_SHELL_SCRIPT: &str = "sh -c \"$1\"; unset RUSTCONN_PASSWORD; exec \"${SHELL:-/bin/sh}\"";
 
 /// The spawn argv for a Generic command that keeps a local shell open.
 fn keep_shell_argv(command: &str) -> Vec<String> {
@@ -5338,6 +5338,7 @@ mod keep_shell_tests {
         let mut child = Command::new(program)
             .args(args)
             .env("SHELL", "/bin/sh")
+            .env(super::PASSWORD_ENV_VAR, "test-marker")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
@@ -5397,6 +5398,18 @@ mod keep_shell_tests {
         let argv = keep_shell_argv("echo one-shot");
         let (out, _) = run(&argv[0], &argv[1..], "echo after\n");
         assert_eq!(out, "one-shot\nafter\n");
+    }
+
+    #[test]
+    fn password_is_only_available_to_the_custom_command() {
+        let command = r#"test "$RUSTCONN_PASSWORD" = test-marker && echo received"#;
+        let native = keep_shell_argv(command);
+        let host = ["-c".to_string(), keep_shell_command(command).unwrap()];
+        for args in [&native[1..], &host[..]] {
+            let (out, code) = run("sh", args, "test -z \"${RUSTCONN_PASSWORD+x}\"\n");
+            assert_eq!(out, "received\n");
+            assert_eq!(code, Some(0));
+        }
     }
 
     #[test]

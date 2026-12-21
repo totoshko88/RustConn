@@ -68,6 +68,8 @@ pub enum CredentialResolutionResult {
     /// memory for the remainder of the session (never persisted) and the
     /// credential lookup is retried automatically.
     KdbxLocked {
+        /// Exact backend to unlock, or the default.
+        profile: Option<uuid::Uuid>,
         /// Path to the KDBX database file (displayed to the user for context).
         kdbx_path: std::path::PathBuf,
         /// The connection ID that triggered the unlock request, so the UI
@@ -85,6 +87,8 @@ pub enum CredentialResolutionResult {
     /// `SecretSettings.portable_passphrase` for the session, then the
     /// credential lookup is retried automatically.
     PortableFileLocked {
+        /// Exact backend to unlock, or the default.
+        profile: Option<uuid::Uuid>,
         /// Path to the portable credential file (displayed to the user).
         file_path: std::path::PathBuf,
         /// The connection ID that triggered the unlock request.

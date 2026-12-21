@@ -100,8 +100,7 @@ pub(crate) const fn presentation(state: BackendLockState) -> (&'static str, Opti
 ///
 /// The dialog differs by backend: Bitwarden asks for the master password, the
 /// KeePass database for its password, the portable file for its passphrase.
-/// Profiles other than the default one can only be Bitwarden here: the other two
-/// keep their session secret in the settings of the default backend.
+/// Session secrets belong only to the selected backend.
 pub(crate) fn present_unlock(
     parent: &impl gtk4::prelude::IsA<gtk4::Widget>,
     state: &crate::state::SharedAppState,
@@ -112,6 +111,9 @@ pub(crate) fn present_unlock(
             return;
         };
         let all = &state_ref.settings().secrets;
+        if !all.has_profile(profile) {
+            return;
+        }
         let secrets = all.for_profile(profile).clone();
         let name = if profile.is_some() {
             all.backend_profiles
@@ -129,7 +131,7 @@ pub(crate) fn present_unlock(
 
     match secrets.preferred_backend {
         SecretBackendType::Bitwarden => {
-            reset_dismissals();
+            forget_dismissal(secrets.bitwarden_data_dir.as_deref());
             crate::dialogs::show_bitwarden_unlock_dialog(
                 parent,
                 &name,
@@ -138,7 +140,7 @@ pub(crate) fn present_unlock(
                 |_| {},
             );
         }
-        SecretBackendType::KeePassXc | SecretBackendType::KdbxFile if profile.is_none() => {
+        SecretBackendType::KeePassXc | SecretBackendType::KdbxFile => {
             let Some(path) = secrets.kdbx_path.clone() else {
                 return;
             };
@@ -152,15 +154,14 @@ pub(crate) fn present_unlock(
                 move |response| {
                     if let crate::dialogs::KdbxUnlockResponse::Unlocked { password } = response {
                         if let Ok(mut state_ref) = state.try_borrow_mut() {
-                            state_ref.settings_mut().secrets.kdbx_password = Some(password);
+                            state_ref.unlock_kdbx_profile(profile, password);
                         }
-                        crate::vault_ops::forget_global_secret_misses();
                         crate::app::recheck_secret_backend_on_active_window();
                     }
                 },
             );
         }
-        SecretBackendType::PortableEncryptedFile if profile.is_none() => {
+        SecretBackendType::PortableEncryptedFile => {
             let path = rustconn_core::secret::resolve_portable_store_path(
                 secrets.portable_file_path.as_deref(),
             );
@@ -169,7 +170,7 @@ pub(crate) fn present_unlock(
                 if let crate::dialogs::PortableUnlockResponse::Unlocked { passphrase } = response
                     && let Ok(mut state_ref) = state.try_borrow_mut()
                 {
-                    state_ref.unlock_portable_store(passphrase);
+                    state_ref.unlock_portable_profile(profile, passphrase);
                     drop(state_ref);
                     crate::app::recheck_secret_backend_on_active_window();
                 }
@@ -206,13 +207,6 @@ pub(crate) fn is_dismissed(dir: Option<&std::path::Path>) -> bool {
 pub(crate) fn forget_dismissal(dir: Option<&std::path::Path>) {
     if let Ok(mut set) = DISMISSED.lock() {
         set.retain(|d| d.as_deref() != dir);
-    }
-}
-
-/// Forgets every dismissal (the user clicked the indicator).
-pub(crate) fn reset_dismissals() {
-    if let Ok(mut set) = DISMISSED.lock() {
-        set.clear();
     }
 }
 

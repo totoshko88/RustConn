@@ -1,6 +1,6 @@
 # RustConn CLI Reference
 
-**Version 0.28.3** | Command-line interface for RustConn connection management
+**Version 0.29.0** | Command-line interface for RustConn connection management
 
 The `rustconn-cli` binary provides headless connection management from the terminal. It shares the same configuration files as the GUI (`~/.config/rustconn/`), so changes made in either tool are immediately visible to the other. The default build is the minimal headless path; desktop/client-launch and secret-management commands are enabled with optional features.
 
@@ -442,7 +442,6 @@ Zero Trust provider flags:
 | `--hoop-gateway-url` | `hoop_dev` | Hoop.dev gateway URL |
 | `--hoop-grpc-url` | `hoop_dev` | Hoop.dev gRPC URL |
 | `--custom-command` | `generic` | Command template with `{host}`, `{user}`, `{port}` placeholders |
-| `--keep-shell` | `generic` | `true` keeps a local shell open after the command ends; `false` (default) closes the tab with it |
 | `--keep-shell` | `generic` | `true` keeps a local shell open after the command ends; `false` (default) closes the tab with it |
 
 #### Setting a password without an interactive prompt
@@ -1233,8 +1232,9 @@ rustconn-cli secret verify-keepass --database ~/vault.kdbx --yubikey 2       # Y
 > read, a write and a delete alike, as in RustConn. `show` and `group show` print the
 > profile a connection or group picks, and `--format json` adds it as
 > `secret_backend`. Renaming or moving a connection in the CLI leaves a
-> password kept in a profile under its old name, with a warning; RustConn moves
-> it when the connection is opened there. A native export (`.rcn`) leaves the
+> password kept in a profile at its old path if the address changes. The CLI warns for
+> affected connections and groups. Move the entry manually in the vault, or save the
+> password again under the new path. A native export (`.rcn`) leaves the
 > choice out; importing a file that has one keeps it.
 
 > **A chosen vault entry is left to RustConn.** A connection set to read its
@@ -1364,7 +1364,9 @@ rustconn-cli dynamic-folder refresh "AWS Servers"
 rustconn-cli dynamic-folder remove "AWS Servers"
 ```
 
-`dynamic-folder list --format json` prints an array with one object per dynamic folder. The keys `id`, `name`, `script`, `proxmox`, `working_directory`, `timeout_secs`, `refresh_interval_secs`, `last_refreshed_at` and `last_error` are always present; the last four may be `null`. For a Proxmox VE folder `script` is empty and `proxmox` is an object with `host`, `port`, `ssh_through_host` and `serial_fallback`; for a script folder `proxmox` is `null`. The login name of a Proxmox VE folder is left out of this output and of `show`, because the output may end up in logs. `--format csv` has the columns `group,script,timeout_secs,refresh_interval_secs,last_refreshed_at`; for a Proxmox VE folder the `script` column reads `proxmox:<host>:<port>`.
+A Proxmox refresh reads the folder's saved password from its backend profile. If the CLI cannot open that profile, it warns and continues with SSH key or agent authentication without reading a password from the default backend. A profile missing on this computer uses the default backend with a warning. After a miss, parent groups are searched only within the same backend profile and KeePass database.
+
+`dynamic-folder list --format json` prints an array with one object per dynamic folder. The keys `id`, `name`, `script`, `proxmox`, `working_directory`, `timeout_secs`, `refresh_interval_secs`, `last_refreshed_at` and `last_error` are always present; `working_directory`, `refresh_interval_secs`, `last_refreshed_at` and `last_error` may be `null`. For a Proxmox VE folder `script` is empty and `proxmox` is an object with `host`, `port`, `ssh_through_host` and `serial_fallback`; for a script folder `proxmox` is `null`. The login name of a Proxmox VE folder is left out of this output and of `show`, because the output may end up in logs. `--format csv` has the columns `group,script,timeout_secs,refresh_interval_secs,last_refreshed_at`; for a Proxmox VE folder the `script` column reads `proxmox:<host>:<port>`.
 
 ### recording — Manage session recordings
 
