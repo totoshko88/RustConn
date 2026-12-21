@@ -35,6 +35,12 @@ objc2-foundation = { version = "0.3", default-features = false, features = [
     "NSString",
 ] }
 
+# `observe` succeeds only on the process's main thread, which libtest never
+# runs a test on; this target's own `main` is that thread (see the file).
+[[test]]
+name = "main_thread"
+harness = false
+
 # A sanctioned location for `unsafe` (M-UNSAFE), opting into the workspace lint
 # set like every other crate; the one exemption it needs is re-opened in
 # src/lib.rs with a crate-level `#![cfg_attr(target_os = "macos", expect(unsafe_code, …))]`.

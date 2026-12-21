@@ -6128,6 +6128,26 @@ mod tests {
         assert_eq!(key, "admin (ssh)");
     }
 
+    /// On macOS the libsecret choice, a KeePass setting the vault falls back
+    /// from and the Keychain itself all resolve to the Keychain backend.
+    /// Building it opens no Keychain item.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn keyring_shaped_backends_are_the_keychain_on_macos() {
+        let rt = tokio::runtime::Runtime::new().expect("runtime");
+        for backend in [
+            SecretBackendType::MacOsKeychain,
+            SecretBackendType::LibSecret,
+            SecretBackendType::KeePassXc,
+            SecretBackendType::KdbxFile,
+        ] {
+            let settings = default_secret_settings(backend);
+            let built = build_single_backend(&settings, backend, &rt)
+                .expect("the Keychain backend needs no unlock to build");
+            assert_eq!(built.backend_id(), "macos_keychain", "{backend:?}");
+        }
+    }
+
     #[test]
     fn store_key_macos_keychain_is_hierarchical_like_libsecret() {
         // The resolver reads the Keychain through the hierarchical keyring path,

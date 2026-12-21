@@ -3767,6 +3767,24 @@ fn import_stores_a_password_in_the_groups_backend_profile_or_not_at_all() {
     assert_eq!(new.password_source, PasswordSource::Prompt);
 }
 
+/// On macOS `secret status` reports the system Keychain as the keyring and
+/// calls it available. The probe opens no Keychain item, so this is safe
+/// without the login Keychain; the configured backend is still switched to
+/// the encrypted file by `cli_command`.
+#[cfg(all(feature = "secret-management", target_os = "macos"))]
+#[test]
+fn secret_status_reports_the_keychain_on_macos() {
+    let temp = TempDir::new().expect("temp dir");
+    let output = run_cli(&["secret", "status"], Some(temp.path()));
+    assert!(output.status.success(), "{}", stderr_str(&output));
+    let stdout = stdout_str(&output);
+    assert!(
+        stdout.contains("Keyring (Keychain):   Available ✓"),
+        "{stdout}"
+    );
+    assert!(!stdout.contains("libsecret"), "{stdout}");
+}
+
 #[test]
 fn detailed_exit_codes_separate_not_found_and_refused_without_changing_the_defaults() {
     let temp_dir = TempDir::new().expect("Failed to create temp dir");

@@ -385,9 +385,24 @@ where
     T: Send + 'static,
     F: FnOnce() -> SecretResult<T> + Send + 'static,
 {
+    run_keychain_operation_within(KEYCHAIN_OPERATION_TIMEOUT, operation, task).await
+}
+
+/// [`run_keychain_operation`] with the wait bounded by `budget`, which the
+/// tests shorten.
+#[cfg(all(feature = "system-keyring", target_os = "macos"))]
+async fn run_keychain_operation_within<T, F>(
+    budget: std::time::Duration,
+    operation: &'static str,
+    task: F,
+) -> SecretResult<T>
+where
+    T: Send + 'static,
+    F: FnOnce() -> SecretResult<T> + Send + 'static,
+{
     let mut handle = tokio::task::spawn_blocking(task);
 
-    match tokio::time::timeout(KEYCHAIN_OPERATION_TIMEOUT, &mut handle).await {
+    match tokio::time::timeout(budget, &mut handle).await {
         Ok(Ok(result)) => result,
         Ok(Err(error)) => Err(SecretError::LibSecret(format!(
             "Keychain {operation} worker failed: {error}"
@@ -421,7 +436,7 @@ where
             Err(SecretError::BackendUnavailable(format!(
                 "Keychain {operation} did not finish within {}s; it may still \
                  complete in the background",
-                KEYCHAIN_OPERATION_TIMEOUT.as_secs()
+                budget.as_secs()
             )))
         }
     }
@@ -498,6 +513,63 @@ pub fn scoped_key(base: &str, scope: Option<&str>) -> String {
     match scope {
         Some(scope) => format!("{base}:{scope}"),
         None => base.to_owned(),
+    }
+}
+
+/// The bound around every Keychain call: a result passes through, a worker
+/// that panics and one that outlives the budget become errors that say so.
+/// No Keychain item is touched; the closures stand in for Security.framework.
+#[cfg(all(test, feature = "system-keyring", target_os = "macos"))]
+mod keychain_operation_tests {
+    use std::time::Duration;
+
+    use super::{SecretError, run_keychain_operation, run_keychain_operation_within};
+
+    #[tokio::test]
+    async fn a_result_passes_through() {
+        let value = run_keychain_operation("lookup", || Ok(Some("v".to_string()))).await;
+        assert_eq!(value.expect("ok"), Some("v".to_string()));
+        let error = run_keychain_operation::<(), _>("store", || {
+            Err(SecretError::StoreFailed(
+                "Keychain store failed: x".to_string(),
+            ))
+        })
+        .await
+        .expect_err("the operation's own error");
+        assert!(matches!(error, SecretError::StoreFailed(_)), "{error:?}");
+    }
+
+    #[tokio::test]
+    async fn a_panicking_worker_is_an_error_naming_the_operation() {
+        let error = run_keychain_operation::<(), _>("clear", || panic!("worker bug"))
+            .await
+            .expect_err("a panic is reported, not propagated");
+        let SecretError::LibSecret(text) = error else {
+            panic!("expected LibSecret, got {error:?}");
+        };
+        assert!(text.contains("Keychain clear worker failed"), "{text}");
+    }
+
+    /// The caller stops waiting at the budget; the worker cannot be cancelled,
+    /// so it is released afterwards and the runtime can shut down.
+    #[tokio::test]
+    async fn a_worker_past_its_budget_is_backend_unavailable() {
+        let (release, wait) = std::sync::mpsc::channel::<()>();
+        let error = run_keychain_operation_within::<(), _>(
+            Duration::from_millis(50),
+            "lookup",
+            move || {
+                let _ = wait.recv();
+                Ok(())
+            },
+        )
+        .await
+        .expect_err("a timeout is an error");
+        drop(release);
+        let SecretError::BackendUnavailable(text) = error else {
+            panic!("expected BackendUnavailable, got {error:?}");
+        };
+        assert!(text.contains("Keychain lookup did not finish"), "{text}");
     }
 }
 

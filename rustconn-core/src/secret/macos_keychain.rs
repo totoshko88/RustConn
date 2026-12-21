@@ -72,18 +72,30 @@ mod inner {
             format!("{connection_id}/{field}")
         }
 
-        /// Stores a single value in the Keychain
-        fn store_field(connection_id: &str, field: &str, value: &str) -> SecretResult<()> {
+        /// Stores a single value in the Keychain under `service`
+        ///
+        /// `service` is [`SERVICE_NAME`] everywhere but in the opt-in tests,
+        /// which use a throwaway one so they never touch a real item.
+        fn store_field(
+            service: &str,
+            connection_id: &str,
+            field: &str,
+            value: &str,
+        ) -> SecretResult<()> {
             let account = Self::account_name(connection_id, field);
-            set_generic_password(SERVICE_NAME, &account, value.as_bytes()).map_err(|e| {
+            set_generic_password(service, &account, value.as_bytes()).map_err(|e| {
                 SecretError::StoreFailed(format!("Keychain store failed for {field}: {e}"))
             })
         }
 
         /// Retrieves a single value from the Keychain
-        fn retrieve_field(connection_id: &str, field: &str) -> SecretResult<Option<String>> {
+        fn retrieve_field(
+            service: &str,
+            connection_id: &str,
+            field: &str,
+        ) -> SecretResult<Option<String>> {
             let account = Self::account_name(connection_id, field);
-            match get_generic_password(SERVICE_NAME, &account) {
+            match get_generic_password(service, &account) {
                 Ok(bytes) => {
                     // `from_utf8` reuses the buffer on success; on success the
                     // decoded value is moved by the caller into a `SecretString`
@@ -119,9 +131,9 @@ mod inner {
         }
 
         /// Deletes a single value from the Keychain
-        fn delete_field(connection_id: &str, field: &str) -> SecretResult<()> {
+        fn delete_field(service: &str, connection_id: &str, field: &str) -> SecretResult<()> {
             let account = Self::account_name(connection_id, field);
-            match delete_generic_password(SERVICE_NAME, &account) {
+            match delete_generic_password(service, &account) {
                 Ok(()) => Ok(()),
                 Err(e) => {
                     // Ignore "not found" errors during deletion
@@ -135,6 +147,85 @@ mod inner {
                 }
             }
         }
+
+        /// Stores the fields `credentials` carries under `connection_id`.
+        fn store_credentials(
+            service: &str,
+            connection_id: &str,
+            credentials: &Credentials,
+        ) -> SecretResult<()> {
+            if let Some(ref username) = credentials.username {
+                Self::store_field(service, connection_id, "username", username)?;
+            }
+            if let Some(password) = credentials.expose_password() {
+                Self::store_field(service, connection_id, "password", password)?;
+            }
+            if let Some(ref domain) = credentials.domain {
+                Self::store_field(service, connection_id, "domain", domain)?;
+            }
+            Ok(())
+        }
+
+        /// Whether a password item exists, found by its attributes only.
+        ///
+        /// Reading an item's data is what can make the Keychain ask the user;
+        /// asking for attributes, with items that need authentication
+        /// skipped, does not.
+        fn has_password_item(service: &str, connection_id: &str) -> SecretResult<Option<bool>> {
+            use security_framework::item::{ItemClass, ItemSearchOptions, Limit};
+
+            let account = Self::account_name(connection_id, "password");
+            let found = ItemSearchOptions::new()
+                .class(ItemClass::generic_password())
+                .service(service)
+                .account(&account)
+                .load_attributes(true)
+                .skip_authenticated_items(true)
+                .limit(Limit::Max(1))
+                .search();
+            match found {
+                Ok(items) => Ok(Some(!items.is_empty())),
+                Err(e) if super::is_item_not_found(e) => Ok(Some(false)),
+                Err(e) => Err(SecretError::RetrieveFailed(format!(
+                    "Keychain search failed: {e}"
+                ))),
+            }
+        }
+
+        /// Reads the username, password and domain of `connection_id`;
+        /// `None` when none of the three is stored.
+        fn read_credentials(
+            service: &str,
+            connection_id: &str,
+        ) -> SecretResult<Option<Credentials>> {
+            let username = Self::retrieve_field(service, connection_id, "username")?;
+            let password = Self::retrieve_field(service, connection_id, "password")?;
+            let domain = Self::retrieve_field(service, connection_id, "domain")?;
+            // A key passphrase an earlier release stored is not read: SSH
+            // login must not depend on the vault.
+
+            if username.is_none() && password.is_none() && domain.is_none() {
+                return Ok(None);
+            }
+
+            Ok(Some(Credentials {
+                username,
+                password: password.map(SecretString::from),
+                domain,
+            }))
+        }
+
+        /// Deletes the username, password and domain of `connection_id`.
+        ///
+        /// Individual errors are ignored (fields might not exist). A
+        /// `key_passphrase` item an earlier release stored is left alone: a
+        /// rename or move is retrieve + store + delete, so deleting it here
+        /// would destroy the only copy.
+        fn delete_credentials(service: &str, connection_id: &str) {
+            let _ = Self::delete_field(service, connection_id, "username");
+            let _ = Self::delete_field(service, connection_id, "password");
+            let _ = Self::delete_field(service, connection_id, "domain");
+        }
     }
 
     #[async_trait]
@@ -144,92 +235,34 @@ mod inner {
             let creds = credentials.clone();
 
             tokio::task::spawn_blocking(move || {
-                // Store username if present
-                if let Some(ref username) = creds.username {
-                    Self::store_field(&conn_id, "username", username)?;
-                }
-
-                // Store password if present (expose via secrecy)
-                if let Some(password) = creds.expose_password() {
-                    Self::store_field(&conn_id, "password", password)?;
-                }
-
-                // Store domain if present
-                if let Some(ref domain) = creds.domain {
-                    Self::store_field(&conn_id, "domain", domain)?;
-                }
-
-                Ok(())
+                Self::store_credentials(SERVICE_NAME, &conn_id, &creds)
             })
             .await
             .map_err(|e| SecretError::LibSecret(format!("Keychain task panicked: {e}")))?
         }
 
-        /// Looks the password item up by its attributes only. Reading an
-        /// item's data is what can make the Keychain ask the user; asking for
-        /// attributes, with items that need authentication skipped, does not.
+        /// Looks the password item up by its attributes only, so it never
+        /// asks the user for anything.
         async fn has_password(&self, connection_id: &str) -> SecretResult<Option<bool>> {
-            use security_framework::item::{ItemClass, ItemSearchOptions, Limit};
-
-            let account = Self::account_name(connection_id, "password");
-            tokio::task::spawn_blocking(move || {
-                let found = ItemSearchOptions::new()
-                    .class(ItemClass::generic_password())
-                    .service(SERVICE_NAME)
-                    .account(&account)
-                    .load_attributes(true)
-                    .skip_authenticated_items(true)
-                    .limit(Limit::Max(1))
-                    .search();
-                match found {
-                    Ok(items) => Ok(Some(!items.is_empty())),
-                    Err(e) if super::is_item_not_found(e) => Ok(Some(false)),
-                    Err(e) => Err(SecretError::RetrieveFailed(format!(
-                        "Keychain search failed: {e}"
-                    ))),
-                }
-            })
-            .await
-            .map_err(|e| SecretError::LibSecret(format!("Keychain task panicked: {e}")))?
+            let conn_id = connection_id.to_string();
+            tokio::task::spawn_blocking(move || Self::has_password_item(SERVICE_NAME, &conn_id))
+                .await
+                .map_err(|e| SecretError::LibSecret(format!("Keychain task panicked: {e}")))?
         }
 
         async fn retrieve(&self, connection_id: &str) -> SecretResult<Option<Credentials>> {
             let conn_id = connection_id.to_string();
 
-            tokio::task::spawn_blocking(move || {
-                let username = Self::retrieve_field(&conn_id, "username")?;
-                let password = Self::retrieve_field(&conn_id, "password")?;
-                let domain = Self::retrieve_field(&conn_id, "domain")?;
-                // A key passphrase an earlier release stored is not read: SSH
-                // login must not depend on the vault.
-
-                // If nothing was found, return None
-                if username.is_none() && password.is_none() && domain.is_none() {
-                    return Ok(None);
-                }
-
-                Ok(Some(Credentials {
-                    username,
-                    password: password.map(SecretString::from),
-                    domain,
-                }))
-            })
-            .await
-            .map_err(|e| SecretError::LibSecret(format!("Keychain task panicked: {e}")))?
+            tokio::task::spawn_blocking(move || Self::read_credentials(SERVICE_NAME, &conn_id))
+                .await
+                .map_err(|e| SecretError::LibSecret(format!("Keychain task panicked: {e}")))?
         }
 
         async fn delete(&self, connection_id: &str) -> SecretResult<()> {
             let conn_id = connection_id.to_string();
 
             tokio::task::spawn_blocking(move || {
-                // Delete all stored fields for this connection
-                // Ignore individual errors (fields might not exist)
-                let _ = Self::delete_field(&conn_id, "username");
-                let _ = Self::delete_field(&conn_id, "password");
-                // A `key_passphrase` item an earlier release stored is left
-                // alone: a rename or move is retrieve + store + delete, so
-                // deleting it here would destroy the only copy.
-                let _ = Self::delete_field(&conn_id, "domain");
+                Self::delete_credentials(SERVICE_NAME, &conn_id);
                 Ok(())
             })
             .await
@@ -261,6 +294,294 @@ mod inner {
             let backend = MacOsKeychainBackend::new();
             let rendered = format!("{backend:?}");
             assert_eq!(rendered, "MacOsKeychainBackend");
+        }
+    }
+
+    /// The Keychain item a connection's credential is written to, built from
+    /// the vault key without touching the Keychain.
+    #[cfg(test)]
+    mod key_shape_tests {
+        use super::*;
+        use crate::config::SecretBackendType;
+        use crate::models::{Connection, ConnectionGroup};
+        use crate::secret::BackendAvailability;
+        use crate::secret::vault_keys;
+
+        fn db_in(group: Option<&ConnectionGroup>, name: &str) -> Connection {
+            let mut conn = Connection::new_ssh(name.to_string(), "10.0.0.1".to_string(), 22);
+            conn.group_id = group.map(|g| g.id);
+            conn
+        }
+
+        /// One account per field, `{vault key}/{field}`, under service
+        /// `rustconn`; the vault key is the hierarchical keyring key, the
+        /// same one libsecret uses, so a configuration carried over from
+        /// Linux addresses the same items.
+        #[test]
+        fn a_grouped_connection_is_stored_under_its_hierarchical_key() {
+            let prod = ConnectionGroup::new("Prod".to_string());
+            let groups = [prod.clone()];
+            let conn = db_in(Some(&prod), "db");
+            let key = vault_keys(&conn, &groups, SecretBackendType::MacOsKeychain).primary;
+            assert_eq!(key, "RustConn/Prod/db (ssh)");
+            assert_eq!(
+                key,
+                vault_keys(&conn, &groups, SecretBackendType::LibSecret).primary
+            );
+            assert_eq!(
+                MacOsKeychainBackend::account_name(&key, "password"),
+                "RustConn/Prod/db (ssh)/password"
+            );
+            assert_eq!(SERVICE_NAME, "rustconn");
+        }
+
+        /// A nested group is a path, an ungrouped connection keeps the
+        /// `RustConn/` prefix (issue #316), and a `/` in the name becomes `-`
+        /// so it cannot pose as a group.
+        #[test]
+        fn nesting_no_group_and_a_slash_in_the_name() {
+            let prod = ConnectionGroup::new("Prod".to_string());
+            let mut web = ConnectionGroup::new("Web".to_string());
+            web.parent_id = Some(prod.id);
+            let groups = [prod, web.clone()];
+            let keychain = SecretBackendType::MacOsKeychain;
+            assert_eq!(
+                vault_keys(&db_in(Some(&web), "db"), &groups, keychain).primary,
+                "RustConn/Prod/Web/db (ssh)"
+            );
+            assert_eq!(
+                vault_keys(&db_in(None, "db"), &groups, keychain).primary,
+                "RustConn/db (ssh)"
+            );
+            assert_eq!(
+                vault_keys(&db_in(Some(&web), "a/b"), &groups, keychain).primary,
+                "RustConn/Prod/Web/a-b (ssh)"
+            );
+        }
+
+        /// Identity and availability need no Keychain access: availability is
+        /// what `secret status` and Settings ▸ Secrets show.
+        #[tokio::test]
+        async fn identity_and_availability_touch_no_item() {
+            let backend = MacOsKeychainBackend::new();
+            assert_eq!(backend.backend_id(), "macos_keychain");
+            assert_eq!(backend.display_name(), "macOS Keychain");
+            assert!(backend.is_available().await);
+            assert!(matches!(
+                backend.availability().await,
+                BackendAvailability::Available
+            ));
+        }
+    }
+
+    /// Round trips through the user's login Keychain.
+    ///
+    /// Ignored by default: they need an unlocked login Keychain in a logged-in
+    /// macOS session, and a locked one shows an unlock dialog that blocks the
+    /// test until someone answers. They never read or write a real RustConn
+    /// item: every test uses a service of its own,
+    /// `rustconn-test-<pid>-<nanos>-<test>`, and deletes what it wrote when it
+    /// ends, also on failure. Run them by hand, one at a time:
+    ///
+    /// ```text
+    /// PATH="$HOME/.cargo/bin:$PATH" cargo test -p rustconn-core \
+    ///     --features system-keyring --lib login_keychain_tests -- \
+    ///     --ignored --test-threads=1
+    /// ```
+    ///
+    /// Leftovers, if a run was killed: `security find-generic-password -s
+    /// <service>` lists them and `security delete-generic-password -s
+    /// <service> -a <account>` removes one.
+    #[cfg(test)]
+    mod login_keychain_tests {
+        use secrecy::ExposeSecret;
+
+        use super::*;
+
+        /// A service name no real item uses, and the accounts to delete from
+        /// it when the test ends.
+        struct ThrowawayService {
+            service: String,
+            ids: Vec<String>,
+        }
+
+        impl ThrowawayService {
+            fn new(test: &str) -> Self {
+                let nanos = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_or(0, |d| d.subsec_nanos());
+                Self {
+                    service: format!("rustconn-test-{}-{nanos}-{test}", std::process::id()),
+                    ids: Vec::new(),
+                }
+            }
+
+            /// Registers `id` for cleanup and returns it.
+            fn id(&mut self, id: &str) -> String {
+                self.ids.push(id.to_string());
+                id.to_string()
+            }
+        }
+
+        impl Drop for ThrowawayService {
+            fn drop(&mut self) {
+                for id in &self.ids {
+                    MacOsKeychainBackend::delete_credentials(&self.service, id);
+                    let _ = MacOsKeychainBackend::delete_field(&self.service, id, "key_passphrase");
+                }
+            }
+        }
+
+        fn password_only(password: &str) -> Credentials {
+            Credentials {
+                username: None,
+                password: Some(SecretString::from(password.to_string())),
+                domain: None,
+            }
+        }
+
+        fn read_password(service: &str, id: &str) -> Option<String> {
+            MacOsKeychainBackend::read_credentials(service, id)
+                .expect("read")
+                .and_then(|c| c.password.map(|p| p.expose_secret().to_string()))
+        }
+
+        /// Store, find without reading, read, delete, and find nothing.
+        #[test]
+        #[ignore = "writes a throwaway item to the login Keychain; needs an unlocked login Keychain"]
+        fn store_find_read_delete() {
+            let mut scratch = ThrowawayService::new("round-trip");
+            let id = scratch.id("RustConn/Prod/db (ssh)");
+            let service = scratch.service.clone();
+            let creds = Credentials {
+                username: Some("alice".to_string()),
+                password: Some(SecretString::from("not-a-real-password".to_string())),
+                domain: None,
+            };
+            MacOsKeychainBackend::store_credentials(&service, &id, &creds).expect("store");
+            assert_eq!(
+                MacOsKeychainBackend::has_password_item(&service, &id).expect("search"),
+                Some(true)
+            );
+            let read = MacOsKeychainBackend::read_credentials(&service, &id)
+                .expect("read")
+                .expect("stored credentials are found");
+            assert_eq!(read.username.as_deref(), Some("alice"));
+            assert_eq!(
+                read.password.as_ref().map(ExposeSecret::expose_secret),
+                Some("not-a-real-password")
+            );
+            assert_eq!(read.domain, None);
+
+            MacOsKeychainBackend::delete_credentials(&service, &id);
+            assert_eq!(
+                MacOsKeychainBackend::has_password_item(&service, &id).expect("search"),
+                Some(false)
+            );
+            assert!(
+                MacOsKeychainBackend::read_credentials(&service, &id)
+                    .expect("a missing item is not an error")
+                    .is_none()
+            );
+            // Deleting what is gone is not an error either.
+            MacOsKeychainBackend::delete_field(&service, &id, "password")
+                .expect("errSecItemNotFound on delete is ignored");
+        }
+
+        /// One field stored is enough to read credentials back; the missing
+        /// ones are `None`, not an error (the 0.28 text match failed here).
+        #[test]
+        #[ignore = "writes a throwaway item to the login Keychain; needs an unlocked login Keychain"]
+        fn a_single_stored_field_reads_back_with_the_rest_absent() {
+            let mut scratch = ThrowawayService::new("one-field");
+            let id = scratch.id("RustConn/win (rdp)");
+            let service = scratch.service.clone();
+            let creds = Credentials {
+                username: None,
+                password: None,
+                domain: Some("CORP".to_string()),
+            };
+            MacOsKeychainBackend::store_credentials(&service, &id, &creds).expect("store");
+            let read = MacOsKeychainBackend::read_credentials(&service, &id)
+                .expect("read")
+                .expect("a domain alone is credentials");
+            assert_eq!(read.domain.as_deref(), Some("CORP"));
+            assert!(read.username.is_none() && read.password.is_none());
+            assert_eq!(
+                MacOsKeychainBackend::has_password_item(&service, &id).expect("search"),
+                Some(false)
+            );
+        }
+
+        /// Delete leaves an earlier release's `key_passphrase` item: a rename
+        /// is retrieve + store + delete, and it holds the only copy.
+        #[test]
+        #[ignore = "writes a throwaway item to the login Keychain; needs an unlocked login Keychain"]
+        fn delete_keeps_an_old_key_passphrase_item() {
+            let mut scratch = ThrowawayService::new("passphrase");
+            let id = scratch.id("RustConn/db (ssh)");
+            let service = scratch.service.clone();
+            MacOsKeychainBackend::store_field(&service, &id, "key_passphrase", "old-passphrase")
+                .expect("store passphrase");
+            MacOsKeychainBackend::store_credentials(&service, &id, &password_only("pw"))
+                .expect("store");
+            MacOsKeychainBackend::delete_credentials(&service, &id);
+            assert!(read_password(&service, &id).is_none());
+            assert_eq!(
+                MacOsKeychainBackend::retrieve_field(&service, &id, "key_passphrase")
+                    .expect("read passphrase")
+                    .as_deref(),
+                Some("old-passphrase")
+            );
+        }
+
+        /// The import collision rule (`vault_key_owner`) compares vault keys
+        /// byte for byte, so `Prod/db` and `Prod/DB` do not collide there.
+        /// The Keychain must agree, or storing one would replace the other.
+        #[test]
+        #[ignore = "writes a throwaway item to the login Keychain; needs an unlocked login Keychain"]
+        fn accounts_that_differ_only_in_case_are_separate_items() {
+            let mut scratch = ThrowawayService::new("case");
+            let lower = scratch.id("RustConn/Prod/db (ssh)");
+            let upper = scratch.id("RustConn/Prod/DB (ssh)");
+            let service = scratch.service.clone();
+            MacOsKeychainBackend::store_credentials(&service, &lower, &password_only("lower"))
+                .expect("store lower");
+            MacOsKeychainBackend::store_credentials(&service, &upper, &password_only("upper"))
+                .expect("store upper");
+            assert_eq!(read_password(&service, &lower).as_deref(), Some("lower"));
+            assert_eq!(read_password(&service, &upper).as_deref(), Some("upper"));
+        }
+
+        /// The same for a name written precomposed (`café`, U+00E9) and
+        /// decomposed (`e` + U+0301), as two importers can produce it.
+        #[test]
+        #[ignore = "writes a throwaway item to the login Keychain; needs an unlocked login Keychain"]
+        fn accounts_that_differ_only_in_unicode_normalization_are_separate_items() {
+            let mut scratch = ThrowawayService::new("nfd");
+            let composed = scratch.id("RustConn/caf\u{e9} (ssh)");
+            let decomposed = scratch.id("RustConn/cafe\u{301} (ssh)");
+            let service = scratch.service.clone();
+            MacOsKeychainBackend::store_credentials(&service, &composed, &password_only("nfc"))
+                .expect("store composed");
+            MacOsKeychainBackend::store_credentials(&service, &decomposed, &password_only("nfd"))
+                .expect("store decomposed");
+            assert_eq!(read_password(&service, &composed).as_deref(), Some("nfc"));
+            assert_eq!(read_password(&service, &decomposed).as_deref(), Some("nfd"));
+        }
+    }
+}
+
+/// `errSecItemNotFound` is the only status read as "no such item".
+#[cfg(all(test, target_os = "macos"))]
+mod item_not_found_tests {
+    #[test]
+    fn only_err_sec_item_not_found_means_missing() {
+        use security_framework::base::Error;
+        assert!(super::is_item_not_found(Error::from_code(-25300)));
+        // errSecAuthFailed, errSecInteractionNotAllowed, errSecDuplicateItem.
+        for code in [-25293, -25308, -25299] {
+            assert!(!super::is_item_not_found(Error::from_code(code)), "{code}");
         }
     }
 }

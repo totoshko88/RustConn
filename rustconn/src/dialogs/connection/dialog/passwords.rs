@@ -1525,3 +1525,26 @@ const fn protocol_index(protocol: rustconn_core::models::ProtocolType) -> Option
         ProtocolType::WinRm => 11,
     })
 }
+
+/// The backend the editor names under Password Source on macOS.
+#[cfg(all(test, target_os = "macos"))]
+mod macos_label_tests {
+    use rustconn_core::config::{SecretBackendType, SecretSettings};
+
+    use super::load_backend_label;
+
+    /// The Secret Service choice is served by the Keychain there, so the row
+    /// says "macOS Keychain" for it, as for the Keychain itself.
+    #[test]
+    fn libsecret_is_labelled_as_the_keychain() {
+        let label = |backend| {
+            load_backend_label(&SecretSettings {
+                preferred_backend: backend,
+                ..SecretSettings::default()
+            })
+        };
+        assert_eq!(label(SecretBackendType::LibSecret), "macOS Keychain");
+        assert_eq!(label(SecretBackendType::MacOsKeychain), "macOS Keychain");
+        assert_eq!(label(SecretBackendType::Bitwarden), "Bitwarden");
+    }
+}

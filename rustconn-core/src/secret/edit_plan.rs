@@ -533,4 +533,76 @@ mod vault_key_owner_tests {
             vault_key_owner(&imported, &owners, &groups, SecretBackendType::Bitwarden).is_none()
         );
     }
+
+    /// The Keychain is keyed like libsecret (`RustConn/{group}/{name}
+    /// ({protocol})`), so the rule answers the same for both, case by case:
+    /// on macOS a configuration that names libsecret writes to the Keychain
+    /// under that key.
+    #[test]
+    fn the_keychain_answers_like_libsecret() {
+        let prod = ConnectionGroup::new("Prod".to_string());
+        let dev = ConnectionGroup::new("Dev".to_string());
+        let groups = [prod.clone(), dev.clone()];
+        let saved = [db("10.0.0.1", &prod)];
+        let mut ungrouped = db("10.0.0.2", &prod);
+        ungrouped.group_id = None;
+        let mut rdp = Connection::new_rdp("db".to_string(), "10.0.0.2".to_string(), 3389);
+        rdp.group_id = Some(prod.id);
+        let cases = [
+            ("same group", db("10.0.0.2", &prod), true),
+            ("other group", db("10.0.0.2", &dev), false),
+            ("ungrouped", ungrouped, false),
+            ("other protocol", rdp, false),
+        ];
+        for (case, imported, collides) in cases {
+            for backend in [
+                SecretBackendType::MacOsKeychain,
+                SecretBackendType::LibSecret,
+            ] {
+                assert_eq!(
+                    vault_key_owner(&imported, &saved, &groups, backend).is_some(),
+                    collides,
+                    "{case}, {backend:?}"
+                );
+            }
+        }
+    }
+
+    /// The Keychain key turns `/` in a name into `-` and trims it, so `a/b`
+    /// and `a-b`, or `db ` and `db`, in one group are one Keychain item and
+    /// collide there, while the flat `rustconn/{name}` key keeps them apart.
+    #[test]
+    fn names_the_keychain_key_folds_together_collide_there_only() {
+        let prod = ConnectionGroup::new("Prod".to_string());
+        let groups = [prod.clone()];
+        for (saved_name, imported_name) in [("a/b", "a-b"), ("db ", "db")] {
+            let mut saved = db("10.0.0.1", &prod);
+            saved.name = saved_name.to_string();
+            let mut imported = db("10.0.0.2", &prod);
+            imported.name = imported_name.to_string();
+            let saved = [saved];
+            let owner =
+                vault_key_owner(&imported, &saved, &groups, SecretBackendType::MacOsKeychain);
+            assert_eq!(owner.map(|c| c.id), Some(saved[0].id), "{saved_name:?}");
+            assert!(
+                vault_key_owner(&imported, &saved, &groups, SecretBackendType::Bitwarden).is_none(),
+                "{saved_name:?}"
+            );
+        }
+    }
+
+    /// Names that differ in case are different keys. That holds on the
+    /// Keychain only because its account match is case-sensitive, which
+    /// `macos_keychain::login_keychain_tests` checks against a real Keychain.
+    #[test]
+    fn a_name_in_another_case_owns_nothing_on_the_keychain() {
+        let prod = ConnectionGroup::new("Prod".to_string());
+        let groups = [prod.clone()];
+        let saved = [db("10.0.0.1", &prod)];
+        let mut imported = db("10.0.0.2", &prod);
+        imported.name = "DB".to_string();
+        assert!(
+            vault_key_owner(&imported, &saved, &groups, SecretBackendType::MacOsKeychain).is_none()
+        );
+    }
 }
