@@ -22,7 +22,7 @@ rustconn (0.29.0-1) unstable; urgency=medium
   * Changed: Tunnel Through SSH selector uses adw::ComboRow
   * Dependencies: tokio 1.55.0, ordered-stream 0.2.1
 
- -- Anton Isaiev <totoshko88@gmail.com>  Sun, 21 Dec 2026 00:00:00 +0200
+ -- Anton Isaiev <totoshko88@gmail.com>  Mon, 21 Dec 2026 00:00:00 +0200
 
 rustconn (0.28.3-1) unstable; urgency=medium
 

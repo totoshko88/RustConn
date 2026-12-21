@@ -400,7 +400,7 @@ done
 %{_datadir}/icons/hicolor/*/apps/io.github.totoshko88.RustConn.*
 
 %changelog
-* Sun Dec 21 2026 Anton Isaiev <totoshko88@gmail.com> - 0.29.0-0
+* Mon Dec 21 2026 Anton Isaiev <totoshko88@gmail.com> - 0.29.0-0
 - Version bump to 0.29.0
 - Added: Proxmox VE dynamic folders list cluster nodes, VMs and containers over SSH; a refresh keeps the connections current
 - Added: connections and groups can keep passwords in a second Bitwarden account, KeePass database or any other named backend
