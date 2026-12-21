@@ -609,6 +609,17 @@ fn build_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
     // `i18n::apply_language_from_config()` both run in `main()` before any
     // thread exists and already cover every case this call used to.
 
+    // A Bitwarden vault whose master password is stored is unlocked a moment
+    // after the window is up. Say so from the first frame, so the indicator does
+    // not flash "locked" at someone who is never asked anything. The flag is
+    // cleared when that unlock finishes.
+    if with_state(&state, |s| {
+        let secrets = &s.settings().secrets;
+        secrets.preferred_backend == rustconn_core::config::SecretBackendType::Bitwarden
+            && !rustconn_core::secret::lock_state::can_unlock_here(secrets)
+    }) {
+        crate::secret_lock::set_unlocking(true);
+    }
     // Create main window with state
     let window = Rc::new(MainWindow::new(app, state.clone()));
     rustconn_core::tracing::perf::startup_phase("window-built");
@@ -1184,6 +1195,9 @@ fn build_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
             // Channel to receive the result on the GTK main thread
             let (tx, rx) = tokio::sync::oneshot::channel::<bool>();
 
+            // The indicator reads "unlocking" while a stored password is tried.
+            crate::secret_lock::set_unlocking(true);
+
             // Run slow Bitwarden unlock in a background thread
             std::thread::spawn(move || {
                 // Resolve bw CLI path first (probes Flatpak dirs and PATH by
@@ -1264,6 +1278,7 @@ fn build_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
             let secret_banner_for_poll = secret_banner_for_secrets.clone();
             glib::spawn_future_local(async move {
                 let unlocked = rx.await;
+                crate::secret_lock::set_unlocking(false);
                 if matches!(unlocked, Ok(true)) {
                     // A connect made before the vault was open may have found a
                     // secret global variable unreadable; ask again.
@@ -1274,7 +1289,9 @@ fn build_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
                     &state_for_poll,
                     &window_for_poll,
                     &secret_banner_for_poll,
+                    &sidebar_for_poll,
                 );
+                prompt_unlock_at_startup(&state_for_poll, &window_for_poll);
                 if unlocked.is_ok() {
                     tracing::info!("Secret backends initialized after window presentation");
                 } else {
@@ -1288,7 +1305,9 @@ fn build_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
                 &state_for_secrets,
                 &window_for_secrets,
                 &secret_banner_for_secrets,
+                &sidebar_for_secrets,
             );
+            prompt_unlock_at_startup(&state_for_secrets, &window_for_secrets);
             tracing::info!("Secret backends initialized after window presentation");
         }
     });
@@ -1820,14 +1839,22 @@ fn register_secret_backend_recheck(
             return;
         }
         refresh_sidebar_secret_status(&state, &sidebar);
-        check_secret_backend_available(&state, &window_weak, &banner);
+        check_secret_backend_available(&state, &window_weak, &banner, &sidebar);
+        // A save in Settings or in Backends may have added or removed the
+        // backend that lists vault entries.
+        if let Some(window) = window_weak.upgrade() {
+            crate::vault_ops::refresh_vault_entry_action(
+                &window,
+                &state.borrow().settings().secrets,
+            );
+        }
     });
     window.add_action(&action);
 }
 
 /// Re-probes the selected secret backend and refreshes its banner, from anywhere
 /// without a window handle, by activating `win.recheck-secret-backend` on the
-/// active window.
+/// main window (the one that owns the action).
 ///
 /// The startup banner is only cleared by the launch probe and by a Settings
 /// save, so a vault unlocked through the *connect* flow (resolving a
@@ -1838,10 +1865,18 @@ fn register_secret_backend_recheck(
 pub fn recheck_secret_backend_on_active_window() {
     use gtk4::prelude::{Cast as _, GtkApplicationExt as _, WidgetExt as _};
 
-    let Some(window) = gtk4::gio::Application::default()
-        .and_then(|app| app.downcast::<gtk4::Application>().ok())
-        .and_then(|app| app.active_window())
+    let Some(app) =
+        gtk4::gio::Application::default().and_then(|app| app.downcast::<gtk4::Application>().ok())
     else {
+        return;
+    };
+    // The window that owns the action, not the active one: with Settings open
+    // as a window of its own, the active window is that dialog.
+    let Some(window) = app.windows().into_iter().find(|w| {
+        w.downcast_ref::<adw::ApplicationWindow>().is_some_and(|w| {
+            gtk4::gio::prelude::ActionMapExt::lookup_action(w, "recheck-secret-backend").is_some()
+        })
+    }) else {
         return;
     };
     // Deferred to idle: the caller runs inside a credential-resolution callback
@@ -1851,43 +1886,41 @@ pub fn recheck_secret_backend_on_active_window() {
     });
 }
 
-/// Refreshes the sidebar secret backend status indicator.
-fn refresh_sidebar_secret_status(
+/// Refreshes the lock indicator on the sidebar's key button.
+///
+/// The one place that derives the button's state, used by the startup
+/// sequence, the re-check action and the window construction.
+pub(crate) fn refresh_sidebar_secret_status(
     state: &SharedAppState,
     sidebar: &std::rc::Rc<crate::sidebar::ConnectionSidebar>,
 ) {
-    let state_ref = state.borrow();
-    let settings = state_ref.settings();
-    let backend = settings.secrets.preferred_backend;
-    let (enabled, database_exists) = match backend {
-        rustconn_core::config::SecretBackendType::LibSecret
-        | rustconn_core::config::SecretBackendType::MacOsKeychain
-        | rustconn_core::config::SecretBackendType::Bitwarden
-        | rustconn_core::config::SecretBackendType::OnePassword
-        | rustconn_core::config::SecretBackendType::Passbolt
-        | rustconn_core::config::SecretBackendType::Pass
-        | rustconn_core::config::SecretBackendType::ProtonPass
-        | rustconn_core::config::SecretBackendType::EncryptedFile => (true, true),
-        // The portable store is configured but unusable while locked, and a
-        // locked store is the normal state at startup when the passphrase is not
-        // remembered. Reporting it as ready would put a green indicator next to a
-        // backend that cannot answer a single lookup; the second flag is the
-        // "store is reachable" one, so the unlock state belongs there.
-        rustconn_core::config::SecretBackendType::PortableEncryptedFile => {
-            (true, state_ref.portable_store_unlocked())
-        }
-        rustconn_core::config::SecretBackendType::KeePassXc
-        | rustconn_core::config::SecretBackendType::KdbxFile => {
-            let kdbx_enabled = settings.secrets.kdbx_enabled;
-            let db_exists = settings
-                .secrets
-                .kdbx_path
-                .as_ref()
-                .is_some_and(|p| p.exists());
-            (kdbx_enabled, db_exists)
-        }
+    // Called from idle callbacks and a post-save action; a borrow held further up
+    // the stack costs one stale refresh, a panic would cost the session.
+    let Ok(state_ref) = state.try_borrow() else {
+        return;
     };
-    sidebar.update_keepass_status(enabled, database_exists);
+    let settings = &state_ref.settings().secrets;
+    let (lock, name) = if crate::secret_popover::has_profiles(settings) {
+        // With profiles, the button shows the most urgent of the backends in
+        // use, named, so a locked work vault is not hidden by an open home one.
+        let rows = crate::secret_popover::rows_in_use(&state_ref);
+        crate::secret_popover::worst(&rows).map_or_else(
+            || {
+                (
+                    rustconn_core::secret::lock_state::BackendLockState::Ready,
+                    String::new(),
+                )
+            },
+            |(lock, name)| (lock, name.to_string()),
+        )
+    } else {
+        (
+            crate::secret_lock::state_of(settings, state_ref.portable_store_unlocked(), true),
+            crate::vault_ops::backend_display_name(settings.preferred_backend),
+        )
+    };
+    drop(state_ref);
+    sidebar.update_secret_state(lock, &name);
 }
 
 /// Surfaces a startup warning when the preferred secret backend cannot store
@@ -1908,6 +1941,7 @@ fn check_secret_backend_available(
     state: &SharedAppState,
     window_weak: &glib::WeakRef<adw::ApplicationWindow>,
     secret_banner: &adw::Banner,
+    sidebar: &std::rc::Rc<crate::sidebar::ConnectionSidebar>,
 ) {
     use crate::dialogs::settings::secrets_tab::detection::{
         LocalBackendState, backend_needs_probe, backend_readiness, detect_secret_backends,
@@ -1932,9 +1966,13 @@ fn check_secret_backend_available(
     // something that is a constant.
     if !backend_needs_probe(backend) {
         let local = LocalBackendState::from_settings(&secrets);
+        let readiness = backend_readiness(None, backend, &local);
+        crate::secret_lock::record_probe(backend, &readiness, None);
+        refresh_sidebar_secret_status(state, sidebar);
         render_secret_backend_banner(
             backend,
-            &backend_readiness(None, backend, &local),
+            &readiness,
+            locked_unlock_mode(state),
             secret_banner,
             window_weak,
         );
@@ -1946,6 +1984,8 @@ fn check_secret_backend_available(
     // this is called on the GTK main thread both at startup and after a save.
     let banner = secret_banner.clone();
     let window_weak = window_weak.clone();
+    let state = state.clone();
+    let sidebar = sidebar.clone();
     let (tx, rx) = tokio::sync::oneshot::channel();
     std::thread::spawn(move || {
         let detection = detect_secret_backends(
@@ -1955,16 +1995,67 @@ fn check_secret_backend_available(
                 .map(|dir| dir.display().to_string()),
         );
         let local = LocalBackendState::from_settings(&secrets);
-        let _ = tx.send(backend_readiness(Some(&detection), backend, &local));
+        let _ = tx.send((
+            backend_readiness(Some(&detection), backend, &local),
+            detection.bitwarden_vault.clone(),
+        ));
     });
 
     glib::spawn_future_local(async move {
-        let Ok(readiness) = rx.await else {
+        let Ok((readiness, bitwarden)) = rx.await else {
             tracing::warn!("secret backend probe thread disconnected");
             return;
         };
-        render_secret_backend_banner(backend, &readiness, &banner, &window_weak);
+        crate::secret_lock::record_probe(backend, &readiness, bitwarden.as_ref());
+        refresh_sidebar_secret_status(&state, &sidebar);
+        render_secret_backend_banner(
+            backend,
+            &readiness,
+            locked_unlock_mode(&state),
+            &banner,
+            &window_weak,
+        );
     });
+}
+
+/// Asks to unlock the default backend once, when the user chose "At startup".
+///
+/// Runs after the window is on screen, never before: the dialog is modal but the
+/// window it sits on is already up, so a slow `bw` cannot hold the launch back.
+/// Only a backend RustConn unlocks itself with no stored password is asked about,
+/// and a backend profile never is.
+fn prompt_unlock_at_startup(
+    state: &SharedAppState,
+    window_weak: &glib::WeakRef<adw::ApplicationWindow>,
+) {
+    let Some(window) = window_weak.upgrade() else {
+        return;
+    };
+    let Ok(state_ref) = state.try_borrow() else {
+        return;
+    };
+    let secrets = &state_ref.settings().secrets;
+    let wanted = secrets.unlock_mode == rustconn_core::config::UnlockMode::AtStartup
+        && rustconn_core::secret::lock_state::can_unlock_here(secrets)
+        && crate::secret_lock::state_of(secrets, state_ref.portable_store_unlocked(), true)
+            .is_locked();
+    drop(state_ref);
+    if wanted {
+        crate::secret_lock::present_unlock(&window, state, None);
+    }
+}
+
+/// The unlock mode of the default backend while it is locked, `None` otherwise.
+///
+/// A locked backend with no stored password is the normal state of a
+/// privacy-minded setup, not a fault, so the startup banner only speaks up about
+/// it when the user chose to unlock by hand.
+fn locked_unlock_mode(state: &SharedAppState) -> Option<rustconn_core::config::UnlockMode> {
+    let state_ref = state.try_borrow().ok()?;
+    let secrets = &state_ref.settings().secrets;
+    crate::secret_lock::state_of(secrets, state_ref.portable_store_unlocked(), true)
+        .is_locked()
+        .then_some(secrets.unlock_mode)
 }
 
 /// Reveals or clears the startup banner for a readiness verdict.
@@ -1975,9 +2066,37 @@ fn check_secret_backend_available(
 fn render_secret_backend_banner(
     backend: rustconn_core::config::SecretBackendType,
     readiness: &crate::dialogs::settings::secrets_tab::detection::BackendReadiness,
+    locked: Option<rustconn_core::config::UnlockMode>,
     banner: &adw::Banner,
     window_weak: &glib::WeakRef<adw::ApplicationWindow>,
 ) {
+    use rustconn_core::config::UnlockMode;
+
+    match locked {
+        // Asked for in context (or at startup): the lock indicator says it, and
+        // a banner would only repeat what the user chose.
+        Some(UnlockMode::OnDemand | UnlockMode::AtStartup) => {
+            banner.set_revealed(false);
+            return;
+        }
+        // The user unlocks by hand, so the banner is the reminder and its
+        // button does the unlocking.
+        Some(UnlockMode::Manual) => {
+            banner.set_title(&crate::i18n::i18n_f(
+                "{} is locked. Unlock it to use the saved passwords.",
+                &[&crate::vault_ops::backend_display_name(backend)],
+            ));
+            banner.set_button_label(Some(&crate::i18n::i18n("Unlock…")));
+            banner.set_action_name(Some("win.open-keepass"));
+            banner.set_revealed(true);
+            return;
+        }
+        None => {}
+    }
+    // Back to the button every other message has.
+    banner.set_button_label(Some(&crate::i18n::i18n("Open Settings")));
+    banner.set_action_name(Some("win.settings"));
+
     if readiness.is_usable() {
         // Works — clear any warning left from a previous configuration.
         banner.set_revealed(false);

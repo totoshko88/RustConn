@@ -1564,6 +1564,7 @@ pub fn create_sidebar_header() -> (adw::HeaderBar, gtk4::ToggleButton) {
         Some(&i18n("New Connection (Advanced)…")),
         Some("win.new-connection-advanced"),
     );
+    create_section.append_item(&crate::vault_ops::vault_entry_menu_item());
     create_section.append(Some(&i18n("New Group")), Some("win.new-group"));
     menu.append_section(None, &create_section);
 

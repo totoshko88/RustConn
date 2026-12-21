@@ -225,6 +225,76 @@ impl KdbxBackend {
 
 #[async_trait]
 impl SecretBackend for KdbxBackend {
+    fn lists_entries(&self) -> bool {
+        true
+    }
+
+    async fn list_login_entries(&self) -> SecretResult<Vec<super::VaultEntrySummary>> {
+        let paths = KeePassStatus::list_kdbx_entry_paths(
+            &self.kdbx_path,
+            self.db_password(),
+            self.key_file(),
+            self.yubikey_slot(),
+        )?;
+        let mut entries: Vec<super::VaultEntrySummary> = paths
+            .into_iter()
+            .map(|path| {
+                let (group, title) = path
+                    .rsplit_once('/')
+                    .map_or((None, path.as_str()), |(g, t)| (Some(g.to_owned()), t));
+                let mut entry = super::VaultEntrySummary::new(path.clone(), title);
+                entry.organization = group;
+                entry
+            })
+            .collect();
+        super::entries::sort_entries(&mut entries);
+        Ok(entries)
+    }
+
+    async fn entry_details(
+        &self,
+        entry: &super::VaultEntrySummary,
+    ) -> SecretResult<super::EntryDetails> {
+        super::entries::check_entry_id(&entry.id)?;
+        let found = KeePassStatus::kdbx_entry_username_url(
+            &self.kdbx_path,
+            self.db_password(),
+            self.key_file(),
+            &entry.id,
+            self.yubikey_slot(),
+        )?;
+        Ok(found.map_or_else(
+            || entry.details(),
+            |(username, url)| super::EntryDetails { username, url },
+        ))
+    }
+
+    async fn retrieve_entry(&self, id: &str) -> SecretResult<Option<Credentials>> {
+        super::entries::check_entry_id(id)?;
+        let Some((username, _)) = KeePassStatus::kdbx_entry_username_url(
+            &self.kdbx_path,
+            self.db_password(),
+            self.key_file(),
+            id,
+            self.yubikey_slot(),
+        )?
+        else {
+            return Ok(None);
+        };
+        let password = KeePassStatus::get_password_from_kdbx_exact(
+            &self.kdbx_path,
+            self.db_password(),
+            self.key_file(),
+            id,
+            self.yubikey_slot(),
+        )?;
+        Ok(Some(Credentials {
+            username,
+            password,
+            domain: None,
+        }))
+    }
+
     /// Stores credentials by delegating to
     /// [`KeePassStatus::save_password_to_kdbx`].
     ///
@@ -436,6 +506,19 @@ mod tests {
         assert!(rendered.contains("KdbxBackend"));
         assert!(rendered.contains("has_db_password: true"));
         assert!(!rendered.contains("hunter2"));
+    }
+
+    /// An entry id that keepassxc-cli would read as an option is refused
+    /// before the database is opened, as every other backend does.
+    #[tokio::test]
+    async fn entries_refuse_an_id_that_starts_with_a_dash() {
+        let backend = KdbxBackend::new("/nonexistent/vault.kdbx");
+        let id = "-oProxyCommand=x";
+        assert!(backend.retrieve_entry(id).await.is_err());
+        let entry = super::super::VaultEntrySummary::new(id, "x");
+        assert!(backend.entry_details(&entry).await.is_err());
+        // The same id passes the check, so the error above is the check's.
+        assert!(super::super::entries::check_entry_id("Group/Title").is_ok());
     }
 
     /// Delegation smoke test: against a path that is not a real kdbx file,

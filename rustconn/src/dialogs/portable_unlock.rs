@@ -44,10 +44,12 @@ pub enum PortableUnlockResponse {
 /// # Arguments
 /// * `parent` — parent widget for the dialog
 /// * `file_path` — path to the portable credential file (displayed for context)
+/// * `connecting` — a connection waits for the unlock; false when the user asked to unlock from the indicator
 /// * `callback` — called with the user's response after verification
 pub fn show_portable_unlock_dialog<F>(
     parent: &impl IsA<gtk4::Widget>,
     file_path: &std::path::Path,
+    connecting: bool,
     callback: F,
 ) where
     F: Fn(PortableUnlockResponse) + 'static,
@@ -91,7 +93,14 @@ pub fn show_portable_unlock_dialog<F>(
 
     // Responses
     dialog.add_response("cancel", &i18n("Cancel"));
-    dialog.add_response("unlock", &i18n("Unlock & Connect"));
+    dialog.add_response(
+        "unlock",
+        &if connecting {
+            i18n("Unlock & Connect")
+        } else {
+            i18n("Unlock")
+        },
+    );
     dialog.set_default_response(Some("cancel"));
     dialog.set_close_response("cancel");
     dialog.set_response_appearance("unlock", adw::ResponseAppearance::Suggested);

@@ -45,6 +45,11 @@ pub enum DynamicFolderError {
     /// I/O error
     #[error("I/O error: {0}")]
     Io(String),
+
+    /// Listing the guests of a Proxmox VE host failed; the message says why
+    /// and what to do
+    #[error("{0}")]
+    Proxmox(String),
 }
 
 /// Result type for dynamic folder operations
@@ -101,7 +106,28 @@ pub async fn execute_script(config: &DynamicFolderConfig) -> DynamicFolderResult
         entries,
         warnings,
         duration,
+        keep_unlisted_standalone: false,
     })
+}
+
+/// Refreshes a dynamic folder from its source: the Proxmox host when one is
+/// set, the script otherwise.
+///
+/// `login` is only used for a Proxmox source; a script brings its own
+/// credentials.
+///
+/// # Errors
+///
+/// Returns an error if the script or the discovery fails, times out, or
+/// produces invalid output.
+pub async fn execute(
+    config: &DynamicFolderConfig,
+    login: &crate::proxmox::SshLogin,
+) -> DynamicFolderResult2 {
+    match config.proxmox {
+        Some(ref source) => crate::proxmox::discover(source, login, config.timeout()).await,
+        None => execute_script(config).await,
+    }
 }
 
 /// Parses JSON output into connection entries with validation warnings.
@@ -192,9 +218,143 @@ pub fn entry_to_connection(entry: &DynamicConnectionEntry, group_id: Uuid) -> Co
     conn.username = entry.username.clone();
     conn.tags = entry.tags.clone();
     conn.description = entry.description.clone();
-    conn.is_dynamic = true;
+    conn.icon = entry.icon.clone().filter(|icon| !icon.trim().is_empty());
+    conn.is_dynamic = !entry.standalone;
+    if let Some(offer) = entry.offer_as_jump_host {
+        conn.offer_as_jump_host = offer;
+    }
+    if let Some(ref automation) = entry.automation {
+        conn.automation = automation.clone();
+    }
+
+    if entry.inherit_credentials {
+        conn.password_source = crate::models::PasswordSource::Inherit;
+        if let crate::models::ProtocolConfig::Ssh(ref mut ssh) = conn.protocol_config
+            && ssh.key_source == crate::models::SshKeySource::Default
+        {
+            ssh.key_source = crate::models::SshKeySource::Inherit;
+        }
+    }
 
     conn
+}
+
+/// Whether `value` is nothing but one `${name}` variable reference: a default
+/// an entry offers, which the user may replace with a value of their own.
+fn is_variable_reference(value: &str) -> bool {
+    value
+        .trim()
+        .strip_prefix("${")
+        .and_then(|rest| rest.strip_suffix('}'))
+        .is_some_and(|name| {
+            !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+        })
+}
+
+/// Keeps the credentials the user set on the connections a refresh replaces.
+///
+/// A refresh deletes the folder's connections and creates them again from the
+/// entries, under the same ids (see [`stable_connection_id`]). For each
+/// planned connection whose id is among `existing`, every credential its entry
+/// leaves unset is taken from the existing connection: the username (when the
+/// entry names none, or only a variable such as `${vm_user}` that the user
+/// replaced with a name), the password source (unless the entry inherits the
+/// folder's credentials), the domain, the SSH key and authentication (when the
+/// entry leaves the key source at its default) and the connection's own
+/// variables (those the entry does not set). What the entry sets still wins.
+///
+/// Nothing is carried over when the planned connection no longer points where
+/// the old one did (another host, port or protocol): a script, or a host that
+/// answers for the folder, could otherwise send the saved credentials to a
+/// machine they were not set for by returning a known id with a new host.
+///
+/// The password itself is in the vault under a key made from the folder path,
+/// the name and the protocol, so it stays found as long as those do.
+pub fn keep_user_credentials(
+    plan: &mut DynamicRefreshPlan,
+    entries: &[DynamicConnectionEntry],
+    existing: &[Connection],
+) {
+    use crate::models::{ProtocolConfig, SshKeySource};
+
+    debug_assert_eq!(plan.connections.len(), entries.len());
+    for (planned, entry) in plan.connections.iter_mut().zip(entries) {
+        let Some(old) = existing.iter().find(|c| c.id == planned.id) else {
+            continue;
+        };
+        if old.host != planned.host || old.port != planned.port || old.protocol != planned.protocol
+        {
+            continue;
+        }
+        let entry_user = entry.username.as_deref();
+        if entry_user.is_none_or(is_variable_reference)
+            && old
+                .username
+                .as_deref()
+                .is_some_and(|user| !user.trim().is_empty())
+        {
+            planned.username.clone_from(&old.username);
+        }
+        if !entry.inherit_credentials {
+            planned.password_source = old.password_source.clone();
+            planned.secret_backend = old.secret_backend;
+            planned.secret_backend_off = old.secret_backend_off;
+            planned.vault_entry.clone_from(&old.vault_entry);
+            planned.vault_entry_off = old.vault_entry_off;
+            planned
+                .kdbx_path_override
+                .clone_from(&old.kdbx_path_override);
+        }
+        if planned.domain.is_none() {
+            planned.domain.clone_from(&old.domain);
+        }
+        if let (ProtocolConfig::Ssh(new), ProtocolConfig::Ssh(old_ssh)) =
+            (&mut planned.protocol_config, &old.protocol_config)
+            && new.key_source == SshKeySource::Default
+        {
+            new.auth_method = old_ssh.auth_method.clone();
+            new.key_source = old_ssh.key_source.clone();
+            new.key_path.clone_from(&old_ssh.key_path);
+            new.agent_key_fingerprint
+                .clone_from(&old_ssh.agent_key_fingerprint);
+            new.identities_only = old_ssh.identities_only;
+        }
+        for (name, variable) in &old.local_variables {
+            planned
+                .local_variables
+                .entry(name.clone())
+                .or_insert_with(|| variable.clone());
+        }
+    }
+}
+
+/// Points each SSH connection whose entry names a `jump_host` at the connection
+/// of the entry with that name. `connections` is parallel to `entries`.
+fn resolve_jump_hosts(entries: &[DynamicConnectionEntry], connections: &mut [Connection]) {
+    for index in 0..entries.len() {
+        let Some(wanted) = entries[index].jump_host.as_deref().map(str::trim) else {
+            continue;
+        };
+        if wanted.is_empty() {
+            continue;
+        }
+        let target = entries
+            .iter()
+            .position(|e| e.name == wanted)
+            .filter(|&target| target != index)
+            .map(|target| connections[target].id);
+        if let (Some(id), crate::models::ProtocolConfig::Ssh(ssh)) =
+            (target, &mut connections[index].protocol_config)
+        {
+            ssh.jump_host_id = Some(id);
+        } else {
+            tracing::warn!(
+                entry = %entries[index].name,
+                jump_host = %wanted,
+                "dynamic entry's jump_host names no other SSH entry; ignored"
+            );
+        }
+    }
 }
 
 /// Maps a protocol name string to a [`ProtocolType`], defaulting to SSH for an
@@ -228,6 +388,14 @@ const fn default_port_for(protocol_type: ProtocolType) -> u16 {
 /// so repeated refreshes produce stable IDs for the same entries.
 #[must_use]
 pub fn stable_connection_id(group_id: Uuid, entry: &DynamicConnectionEntry) -> Uuid {
+    if let Some(stable_id) = entry.stable_id.as_deref().map(str::trim)
+        && !stable_id.is_empty()
+    {
+        // The leading NUL keeps this key apart from every name/host/protocol
+        // key below, whose first field is the (never empty) name.
+        let key = format!("\u{0}stable\u{0}{stable_id}");
+        return Uuid::new_v5(&group_id, key.as_bytes());
+    }
     // UUID v5 (SHA-1, namespaced) is spec-defined and stable across Rust
     // versions and toolchains — unlike DefaultHasher, whose output may change
     // between releases. The group acts as the namespace; the entry's
@@ -287,28 +455,151 @@ pub fn plan_dynamic_refresh(
     let mut seen_subgroups: HashSet<Uuid> = HashSet::new();
     let mut connections = Vec::with_capacity(entries.len());
 
+    let group_icon = |entry: &DynamicConnectionEntry| {
+        entry
+            .group_icon
+            .clone()
+            .filter(|icon| !icon.trim().is_empty())
+    };
     for entry in entries {
         // Resolve the target group, creating each path segment's sub-group.
         let mut parent_id = base_group_id;
         if let Some(ref path) = entry.group {
-            for segment in path.split('/').map(str::trim).filter(|s| !s.is_empty()) {
+            let segments: Vec<&str> = path
+                .split('/')
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .collect();
+            for (index, segment) in segments.iter().enumerate() {
                 let sub_id = stable_subgroup_id(parent_id, segment);
+                let last = index + 1 == segments.len();
                 if seen_subgroups.insert(sub_id) {
-                    let mut group =
-                        crate::models::ConnectionGroup::with_parent(segment.to_string(), parent_id);
+                    let mut group = crate::models::ConnectionGroup::with_parent(
+                        (*segment).to_string(),
+                        parent_id,
+                    );
                     group.id = sub_id;
+                    if last {
+                        group.icon = group_icon(entry);
+                    }
                     subgroups.push(group);
+                } else if last
+                    && let Some(group) = subgroups.iter_mut().find(|g| g.id == sub_id)
+                    && group.icon.is_none()
+                {
+                    // The first entry to name an icon for this sub-folder sets it.
+                    group.icon = group_icon(entry);
                 }
                 parent_id = sub_id;
             }
         }
-        connections.push(entry_to_connection(entry, parent_id));
+        let mut conn = entry_to_connection(entry, parent_id);
+        if entry
+            .stable_id
+            .as_deref()
+            .is_some_and(|id| !id.trim().is_empty())
+        {
+            // Namespaced by the folder, not the sub-folder: an entry that moves
+            // to another sub-folder (a guest migrated to another node) keeps
+            // its id.
+            conn.id = stable_connection_id(base_group_id, entry);
+        }
+        connections.push(conn);
     }
+    resolve_jump_hosts(entries, &mut connections);
 
     DynamicRefreshPlan {
         subgroups,
         connections,
     }
+}
+
+/// What a refresh does with the ordinary connections of `standalone` entries.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct StandaloneChanges {
+    /// Connections made by an earlier refresh whose entry is gone, to delete.
+    pub delete: Vec<Uuid>,
+    /// Every connection the refresh now keeps for a `standalone` entry, to
+    /// store as [`DynamicFolderConfig::standalone_connections`].
+    ///
+    /// [`DynamicFolderConfig::standalone_connections`]: crate::models::DynamicFolderConfig::standalone_connections
+    pub ids: Vec<Uuid>,
+}
+
+/// Settles the ordinary connections of `standalone` entries.
+///
+/// Call it after [`keep_user_credentials`] and after the folder's generated
+/// connections are deleted. The plan keeps a `standalone` entry's connection
+/// only when no connection has its id yet, so one the user edited is never
+/// replaced. A connection an earlier refresh made (`previous`) whose entry is
+/// gone is returned for deletion, as long as it is still an ordinary
+/// connection inside the folder (`subtree`); one the user moved out is left.
+///
+/// With `keep_unlisted` (see
+/// [`DynamicFolderResult::keep_unlisted_standalone`]) the entries are not a
+/// full list: nothing is deleted, and those connections stay recorded so a
+/// later, complete refresh can still remove them.
+///
+/// [`DynamicFolderResult::keep_unlisted_standalone`]: crate::models::DynamicFolderResult::keep_unlisted_standalone
+pub fn settle_standalone(
+    plan: &mut DynamicRefreshPlan,
+    previous: &[Uuid],
+    existing: &[Connection],
+    subtree: &[Uuid],
+    keep_unlisted: bool,
+) -> StandaloneChanges {
+    let mut ids: Vec<Uuid> = plan
+        .connections
+        .iter()
+        .filter(|c| !c.is_dynamic)
+        .map(|c| c.id)
+        .collect();
+    plan.connections
+        .retain(|c| c.is_dynamic || !existing.iter().any(|e| e.id == c.id));
+    let unlisted: Vec<Uuid> = previous
+        .iter()
+        .filter(|id| !ids.contains(id))
+        .filter(|id| {
+            existing.iter().any(|c| {
+                c.id == **id && !c.is_dynamic && c.group_id.is_some_and(|g| subtree.contains(&g))
+            })
+        })
+        .copied()
+        .collect();
+    if keep_unlisted {
+        ids.extend(unlisted);
+        return StandaloneChanges {
+            delete: Vec::new(),
+            ids,
+        };
+    }
+    StandaloneChanges {
+        delete: unlisted,
+        ids,
+    }
+}
+
+/// The update a refresh makes to a sub-group that already exists: the planned
+/// icon, when the existing sub-group has none.
+///
+/// A refresh creates a sub-group only once (stable ids), so without this a
+/// folder made before its entries named a `group_icon` would never get one.
+/// An icon already set, by the user or a previous refresh, is left alone.
+#[must_use]
+pub fn subgroup_icon_update(
+    existing: &crate::models::ConnectionGroup,
+    planned: &crate::models::ConnectionGroup,
+) -> Option<crate::models::ConnectionGroup> {
+    let has_icon = existing
+        .icon
+        .as_deref()
+        .is_some_and(|icon| !icon.trim().is_empty());
+    if has_icon || planned.icon.is_none() {
+        return None;
+    }
+    let mut updated = existing.clone();
+    updated.icon.clone_from(&planned.icon);
+    Some(updated)
 }
 
 /// Returns the ids of refresh-created sub-groups under `base` that are now empty.
@@ -465,6 +756,14 @@ mod tests {
             tags: Vec::new(),
             description: None,
             protocol_config: None,
+            inherit_credentials: false,
+            standalone: false,
+            icon: None,
+            group_icon: None,
+            offer_as_jump_host: None,
+            stable_id: None,
+            jump_host: None,
+            automation: None,
         };
 
         let id1 = stable_connection_id(group_id, &entry);
@@ -485,6 +784,14 @@ mod tests {
             tags: Vec::new(),
             description: None,
             protocol_config: None,
+            inherit_credentials: false,
+            standalone: false,
+            icon: None,
+            group_icon: None,
+            offer_as_jump_host: None,
+            stable_id: None,
+            jump_host: None,
+            automation: None,
         };
         let entry2 = DynamicConnectionEntry {
             name: "web-02".to_string(),
@@ -496,6 +803,14 @@ mod tests {
             tags: Vec::new(),
             description: None,
             protocol_config: None,
+            inherit_credentials: false,
+            standalone: false,
+            icon: None,
+            group_icon: None,
+            offer_as_jump_host: None,
+            stable_id: None,
+            jump_host: None,
+            automation: None,
         };
 
         let id1 = stable_connection_id(group_id, &entry1);
@@ -514,7 +829,112 @@ mod tests {
             tags: Vec::new(),
             description: None,
             protocol_config: None,
+            inherit_credentials: false,
+            standalone: false,
+            icon: None,
+            group_icon: None,
+            offer_as_jump_host: None,
+            stable_id: None,
+            jump_host: None,
+            automation: None,
         }
+    }
+
+    fn standalone_entry(name: &str) -> DynamicConnectionEntry {
+        DynamicConnectionEntry {
+            standalone: true,
+            stable_id: Some(format!("node:{name}")),
+            ..entry_in(name, name, None)
+        }
+    }
+
+    #[test]
+    fn a_standalone_entry_is_made_once_then_left_as_edited() {
+        let base = Uuid::new_v4();
+        let entries = vec![standalone_entry("pve1"), entry_in("ct", "pve1", None)];
+
+        let mut first = plan_dynamic_refresh(base, &entries);
+        let changes = settle_standalone(&mut first, &[], &[], &[base], false);
+        assert_eq!(first.connections.len(), 2, "made on the first refresh");
+        assert!(!first.connections[0].is_dynamic);
+        assert!(first.connections[1].is_dynamic);
+        assert_eq!(changes.ids, vec![first.connections[0].id]);
+        assert!(changes.delete.is_empty());
+
+        // The user edits the node; the next refresh does not replace it.
+        let mut edited = first.connections[0].clone();
+        edited.username = Some("admin".to_string());
+        let mut second = plan_dynamic_refresh(base, &entries);
+        let again = settle_standalone(
+            &mut second,
+            &changes.ids,
+            std::slice::from_ref(&edited),
+            &[base],
+            false,
+        );
+        assert_eq!(second.connections.len(), 1, "only the generated one");
+        assert!(second.connections[0].is_dynamic);
+        assert_eq!(again.ids, changes.ids);
+        assert!(again.delete.is_empty());
+    }
+
+    #[test]
+    fn an_incomplete_list_removes_no_standalone_connection() {
+        let base = Uuid::new_v4();
+        let mut first = plan_dynamic_refresh(base, &[standalone_entry("pve2")]);
+        let made = settle_standalone(&mut first, &[], &[], &[base], false);
+        let mut node = first.connections[0].clone();
+        node.group_id = Some(base);
+
+        // The node list could not be read: no entry for pve2 this time.
+        let mut later = plan_dynamic_refresh(base, &[]);
+        let kept = settle_standalone(
+            &mut later,
+            &made.ids,
+            std::slice::from_ref(&node),
+            &[base],
+            true,
+        );
+        assert!(kept.delete.is_empty());
+        assert_eq!(kept.ids, made.ids, "still recorded for a later refresh");
+
+        // A full list without pve2 removes it.
+        let mut full = plan_dynamic_refresh(base, &[]);
+        let gone = settle_standalone(
+            &mut full,
+            &kept.ids,
+            std::slice::from_ref(&node),
+            &[base],
+            false,
+        );
+        assert_eq!(gone.delete, made.ids);
+        assert!(gone.ids.is_empty());
+    }
+
+    #[test]
+    fn a_standalone_connection_goes_when_its_entry_does() {
+        let base = Uuid::new_v4();
+        let mut first = plan_dynamic_refresh(base, &[standalone_entry("pve2")]);
+        let made = settle_standalone(&mut first, &[], &[], &[base], false);
+        let node = first.connections[0].clone();
+
+        let mut later = plan_dynamic_refresh(base, &[entry_in("ct", "pve1", None)]);
+        let changes = settle_standalone(
+            &mut later,
+            &made.ids,
+            std::slice::from_ref(&node),
+            &[base],
+            false,
+        );
+        assert_eq!(changes.delete, vec![node.id]);
+        assert!(changes.ids.is_empty());
+
+        // One the user moved out of the folder is left alone.
+        let mut moved = node;
+        moved.group_id = Some(Uuid::new_v4());
+        let mut later = plan_dynamic_refresh(base, &[]);
+        let changes = settle_standalone(&mut later, &made.ids, &[moved], &[base], false);
+        assert!(changes.delete.is_empty());
     }
 
     #[test]
@@ -811,5 +1231,262 @@ mod tests {
             crate::models::ProtocolType::Ssh
         );
         assert_eq!(conn.port, 22);
+    }
+
+    #[test]
+    fn an_entry_can_ask_to_inherit_the_folder_credentials() {
+        let json =
+            r#"[{"name":"a","host":"h","inherit_credentials":true},{"name":"b","host":"h"}]"#;
+        let (entries, _) = parse_entries(json).unwrap();
+        let group = Uuid::new_v4();
+        let a = entry_to_connection(&entries[0], group);
+        let b = entry_to_connection(&entries[1], group);
+        assert_eq!(a.password_source, crate::models::PasswordSource::Inherit);
+        let crate::models::ProtocolConfig::Ssh(ref ssh) = a.protocol_config else {
+            panic!("expected SSH");
+        };
+        assert_eq!(ssh.key_source, crate::models::SshKeySource::Inherit);
+        assert_eq!(b.password_source, crate::models::PasswordSource::None);
+    }
+
+    #[test]
+    fn entries_set_the_icons_of_their_connection_and_sub_folder() {
+        let json = r#"[
+            {"name":"a","host":"h","group":"site/rack","icon":"computer-symbolic","group_icon":"network-server-symbolic"},
+            {"name":"b","host":"h","group":"site/rack","group_icon":"other-symbolic"},
+            {"name":"c","host":"h","icon":"  "}
+        ]"#;
+        let (entries, _) = parse_entries(json).unwrap();
+        let base = Uuid::new_v4();
+        let plan = plan_dynamic_refresh(base, &entries);
+        let site = plan.subgroups.iter().find(|g| g.name == "site").unwrap();
+        let rack = plan.subgroups.iter().find(|g| g.name == "rack").unwrap();
+        assert_eq!(site.icon, None, "only the folder the entry lands in");
+        assert_eq!(
+            rack.icon.as_deref(),
+            Some("network-server-symbolic"),
+            "the first entry naming an icon wins"
+        );
+        let icons: Vec<Option<&str>> = plan.connections.iter().map(|c| c.icon.as_deref()).collect();
+        assert_eq!(
+            icons,
+            [Some("computer-symbolic"), None, None],
+            "a blank icon is none"
+        );
+    }
+
+    #[test]
+    fn a_stable_id_keeps_the_connection_id_when_host_name_or_sub_folder_change() {
+        let base = Uuid::new_v4();
+        let before =
+            r#"[{"name":"db (100)","host":"10.0.0.5","group":"pve1","stable_id":"vm-100"}]"#;
+        let after =
+            r#"[{"name":"database (100)","host":"10.0.0.9","group":"pve2","stable_id":"vm-100"}]"#;
+        let plain = r#"[{"name":"db (100)","host":"10.0.0.5","group":"pve1"}]"#;
+        let id = |json: &str| {
+            let (entries, _) = parse_entries(json).unwrap();
+            plan_dynamic_refresh(base, &entries).connections[0].id
+        };
+        assert_eq!(id(before), id(after));
+        assert_ne!(id(before), id(plain), "a stable id is its own key");
+    }
+
+    #[test]
+    fn a_refresh_keeps_the_credentials_the_entry_leaves_unset() {
+        use crate::models::{PasswordSource, ProtocolConfig, SshKeySource};
+        use crate::variables::Variable;
+
+        let base = Uuid::new_v4();
+        let json = r#"[
+            {"name":"vm","host":"10.0.0.5","stable_id":"vm-1","username":"${vm_user}"},
+            {"name":"ct","host":"pve","username":"root","inherit_credentials":true},
+            {"name":"new","host":"h"}
+        ]"#;
+        let (entries, _) = parse_entries(json).unwrap();
+        let mut first = plan_dynamic_refresh(base, &entries);
+
+        // What the user set in the editor after the first refresh.
+        let vm = &mut first.connections[0];
+        vm.password_source = PasswordSource::Vault;
+        vm.local_variables
+            .insert("vm_user".into(), Variable::new("vm_user", "admin"));
+        if let ProtocolConfig::Ssh(ssh) = &mut vm.protocol_config {
+            ssh.key_source = SshKeySource::File {
+                path: "/keys/vm".into(),
+            };
+        }
+        let ct = &mut first.connections[1];
+        ct.password_source = PasswordSource::Prompt;
+        ct.username = Some("admin".into());
+
+        let mut second = plan_dynamic_refresh(base, &entries);
+        keep_user_credentials(&mut second, &entries, &first.connections);
+
+        let vm = &second.connections[0];
+        assert_eq!(
+            vm.username.as_deref(),
+            Some("${vm_user}"),
+            "the entry's username wins"
+        );
+        assert_eq!(vm.password_source, PasswordSource::Vault);
+        assert_eq!(vm.local_variables["vm_user"].value, "admin");
+        let ProtocolConfig::Ssh(ssh) = &vm.protocol_config else {
+            panic!("expected SSH");
+        };
+        assert!(matches!(ssh.key_source, SshKeySource::File { .. }));
+
+        let ct = &second.connections[1];
+        assert_eq!(ct.username.as_deref(), Some("root"), "set by the entry");
+        assert_eq!(
+            ct.password_source,
+            PasswordSource::Inherit,
+            "the entry inherits the folder's credentials"
+        );
+
+        let new = &second.connections[2];
+        assert_eq!(
+            new.password_source,
+            PasswordSource::default(),
+            "nothing to keep"
+        );
+    }
+
+    #[test]
+    fn credentials_do_not_follow_an_entry_to_another_host() {
+        use crate::models::PasswordSource;
+
+        let base = Uuid::new_v4();
+        let before = r#"[{"name":"vm","host":"10.0.0.5","stable_id":"vm-1"},
+                          {"name":"web","host":"10.0.0.6","port":22}]"#;
+        let (entries, _) = parse_entries(before).unwrap();
+        let mut first = plan_dynamic_refresh(base, &entries);
+        for c in &mut first.connections {
+            c.password_source = PasswordSource::Vault;
+            c.secret_backend = Some(base);
+            c.vault_entry = Some(crate::models::VaultEntryRef {
+                id: "saved".into(),
+                name: "Login".into(),
+            });
+            c.username = Some("admin".into());
+        }
+
+        // The same stable id and the same name now point elsewhere.
+        let after = r#"[{"name":"vm","host":"203.0.113.9","stable_id":"vm-1"},
+                         {"name":"web","host":"10.0.0.6","port":2222}]"#;
+        let (entries, _) = parse_entries(after).unwrap();
+        let mut second = plan_dynamic_refresh(base, &entries);
+        assert_eq!(second.connections[0].id, first.connections[0].id);
+        assert_eq!(second.connections[1].id, first.connections[1].id);
+        keep_user_credentials(&mut second, &entries, &first.connections);
+        for c in &second.connections {
+            assert_eq!(c.password_source, PasswordSource::default(), "{}", c.name);
+            assert_eq!(c.username, None, "{}", c.name);
+            assert!(c.secret_backend.is_none() && c.vault_entry.is_none());
+        }
+
+        // Back at the old host, they are kept again.
+        let (entries, _) = parse_entries(before).unwrap();
+        let mut third = plan_dynamic_refresh(base, &entries);
+        keep_user_credentials(&mut third, &entries, &first.connections);
+        assert!(third.connections.iter().all(|c| {
+            c.password_source == PasswordSource::Vault
+                && c.secret_backend == Some(base)
+                && c.chosen_vault_entry()
+                    .is_some_and(|entry| entry.id == "saved")
+        }));
+    }
+
+    #[test]
+    fn a_name_typed_over_a_variable_username_survives_a_refresh() {
+        let base = Uuid::new_v4();
+        let json = r#"[
+            {"name":"vm","host":"10.0.0.5","stable_id":"vm-1","username":"${vm_user}"},
+            {"name":"other","host":"10.0.0.6","stable_id":"vm-2","username":"${vm_user}"}
+        ]"#;
+        let (entries, _) = parse_entries(json).unwrap();
+        let mut first = plan_dynamic_refresh(base, &entries);
+        first.connections[0].username = Some("root".into());
+        first.connections[1].username = Some("  ".into());
+
+        let mut second = plan_dynamic_refresh(base, &entries);
+        keep_user_credentials(&mut second, &entries, &first.connections);
+        assert_eq!(second.connections[0].username.as_deref(), Some("root"));
+        assert_eq!(
+            second.connections[1].username.as_deref(),
+            Some("${vm_user}"),
+            "a blank username is not a name"
+        );
+    }
+
+    #[test]
+    fn only_a_lone_variable_is_a_username_default() {
+        assert!(is_variable_reference("${vm_user}"));
+        assert!(is_variable_reference(" ${a1} "));
+        assert!(!is_variable_reference("root"));
+        assert!(!is_variable_reference("${a}-admin"));
+        assert!(!is_variable_reference("${}"));
+        assert!(!is_variable_reference("${a b}"));
+    }
+
+    #[test]
+    fn a_jump_host_names_another_entry_of_the_same_output() {
+        let json = r#"[
+            {"name":"vm","host":"10.0.0.5","jump_host":"node"},
+            {"name":"node","host":"pve1","group":"pve1"},
+            {"name":"lost","host":"h","jump_host":"nobody"},
+            {"name":"self","host":"h","jump_host":"self"}
+        ]"#;
+        let (entries, _) = parse_entries(json).unwrap();
+        let plan = plan_dynamic_refresh(Uuid::new_v4(), &entries);
+        let jump = |index: usize| match &plan.connections[index].protocol_config {
+            crate::models::ProtocolConfig::Ssh(ssh) => ssh.jump_host_id,
+            _ => panic!("expected SSH"),
+        };
+        assert_eq!(jump(0), Some(plan.connections[1].id));
+        assert_eq!(jump(2), None, "an unknown name is ignored");
+        assert_eq!(jump(3), None, "an entry is not its own jump host");
+    }
+
+    #[test]
+    fn an_entry_can_keep_its_connection_out_of_the_jump_host_pickers() {
+        let json = r#"[
+            {"name":"a","host":"h","offer_as_jump_host":false},
+            {"name":"b","host":"h"}
+        ]"#;
+        let (entries, _) = parse_entries(json).unwrap();
+        let plan = plan_dynamic_refresh(Uuid::new_v4(), &entries);
+        let offered: Vec<bool> = plan
+            .connections
+            .iter()
+            .map(|c| c.offer_as_jump_host)
+            .collect();
+        assert_eq!(offered, [false, true], "unset keeps the default");
+    }
+
+    #[test]
+    fn a_refresh_gives_an_existing_sub_folder_an_icon_but_never_replaces_one() {
+        let parent = Uuid::new_v4();
+        let mut planned = crate::models::ConnectionGroup::with_parent("node".to_string(), parent);
+        planned.icon = Some("network-server-symbolic".to_string());
+
+        let bare = crate::models::ConnectionGroup::with_parent("node".to_string(), parent);
+        let updated = subgroup_icon_update(&bare, &planned).expect("an icon to fill in");
+        assert_eq!(updated.id, bare.id);
+        assert_eq!(updated.icon.as_deref(), Some("network-server-symbolic"));
+
+        let mut chosen = bare.clone();
+        chosen.icon = Some("🖥".to_string());
+        assert_eq!(
+            subgroup_icon_update(&chosen, &planned),
+            None,
+            "the user's icon stays"
+        );
+
+        planned.icon = None;
+        assert_eq!(
+            subgroup_icon_update(&bare, &planned),
+            None,
+            "nothing to fill in"
+        );
     }
 }

@@ -2761,6 +2761,97 @@ impl KeePassStatus {
         Ok(None)
     }
 
+    /// Every entry of the database outside `RustConn`'s own group, as paths
+    /// (`Servers/db01`), from one `keepassxc-cli ls -R -f` run. Titles only:
+    /// nothing is decrypted beyond what opening the database takes.
+    ///
+    /// # Errors
+    /// When the database cannot be opened or read.
+    pub fn list_kdbx_entry_paths(
+        kdbx_path: &Path,
+        db_password: Option<&SecretString>,
+        key_file: Option<&Path>,
+        yubikey_slot: Option<&str>,
+    ) -> SecretResult<Vec<String>> {
+        Self::validate_kdbx_path(kdbx_path)?;
+        let cli_path = Self::find_keepassxc_cli().ok_or_else(|| {
+            SecretError::KeePassXC("keepassxc-cli not found. Please install KeePassXC.".to_string())
+        })?;
+        let cli = RealKeePassCli::new(&cli_path);
+        let mut args = vec![
+            "ls".to_string(),
+            "-q".to_string(),
+            "-R".to_string(),
+            "-f".to_string(),
+        ];
+        push_unlock_args(&mut args, db_password.is_some(), key_file, yubikey_slot);
+        args.push(kdbx_path.display().to_string());
+        let invocation = Invocation::new(
+            "ls -R (entry list)",
+            args,
+            InvocationKind::Read,
+            yubikey_slot.is_some(),
+        );
+        let output = cli.run(&invocation, db_password, None)?;
+        if !output.status.success() {
+            return Err(list_failure_error(&String::from_utf8_lossy(&output.stderr)));
+        }
+        Ok(kdbx_listing_entries(&String::from_utf8_lossy(
+            &output.stdout,
+        )))
+    }
+
+    /// The `UserName` and `URL` of the entry at `entry_path`, from one
+    /// `keepassxc-cli show` run that asks for those two attributes only.
+    /// `None` when there is no such entry.
+    ///
+    /// # Errors
+    /// When the database cannot be opened or read.
+    pub fn kdbx_entry_username_url(
+        kdbx_path: &Path,
+        db_password: Option<&SecretString>,
+        key_file: Option<&Path>,
+        entry_path: &str,
+        yubikey_slot: Option<&str>,
+    ) -> SecretResult<Option<(Option<String>, Option<String>)>> {
+        Self::validate_kdbx_path(kdbx_path)?;
+        let cli_path = Self::find_keepassxc_cli().ok_or_else(|| {
+            SecretError::KeePassXC("keepassxc-cli not found. Please install KeePassXC.".to_string())
+        })?;
+        let cli = RealKeePassCli::new(&cli_path);
+        let mut args = vec![
+            "show".to_string(),
+            "-q".to_string(),
+            "-a".to_string(),
+            "UserName".to_string(),
+            "-a".to_string(),
+            "URL".to_string(),
+        ];
+        push_unlock_args(&mut args, db_password.is_some(), key_file, yubikey_slot);
+        args.push(kdbx_path.display().to_string());
+        args.push(entry_path.to_string());
+        let invocation = Invocation::new(
+            "show (entry details)",
+            args,
+            InvocationKind::Read,
+            yubikey_slot.is_some(),
+        );
+        let output = cli.run(&invocation, db_password, None)?;
+        if !output.status.success() {
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            return match classify_show_failure(&stderr) {
+                ShowFailure::EntryMissing => Ok(None),
+                _ => Err(list_failure_error(&stderr)),
+            };
+        }
+        let text = String::from_utf8_lossy(&output.stdout);
+        let mut lines = text.lines().map(str::trim);
+        let field = |v: Option<&str>| v.filter(|v| !v.is_empty()).map(str::to_owned);
+        let username = field(lines.next());
+        let url = field(lines.next());
+        Ok(Some((username, url)))
+    }
+
     /// Retrieves a password from KDBX database at an exact path (no fallbacks).
     ///
     /// Unlike [`Self::get_password_from_kdbx_with_key`] which tries multiple path
@@ -3448,9 +3539,28 @@ pub fn parse_keepassxc_version(output: &str) -> Option<String> {
     None
 }
 
+/// The entry paths in `keepassxc-cli ls -R -f` output: group lines end in
+/// `/`, and `RustConn`'s own group and the recycle bin are left out.
+fn kdbx_listing_entries(listing: &str) -> Vec<String> {
+    let own = format!("{}/", super::hierarchy::KEEPASS_ROOT_GROUP);
+    listing
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && !line.ends_with('/'))
+        .filter(|line| !line.starts_with(&own) && !line.starts_with("Recycle Bin/"))
+        .map(str::to_owned)
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_listing_keeps_entries_outside_rustconn_and_the_bin() {
+        let listing = "Servers/\nServers/db01\nRustConn/\nRustConn/abc\nweb\nRecycle Bin/old\n\n";
+        assert_eq!(kdbx_listing_entries(listing), ["Servers/db01", "web"]);
+    }
 
     #[test]
     fn push_unlock_args_password_only_adds_nothing() {

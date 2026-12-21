@@ -58,6 +58,7 @@ pub(super) struct AddParams<'a> {
     pub boundary_target: Option<&'a str>,
     pub boundary_addr: Option<&'a str>,
     pub custom_command: Option<&'a str>,
+    pub keep_shell: Option<bool>,
     pub jump_host: Option<&'a str>,
     pub fallback_jump_hosts: &'a [String],
     pub keep_alive_interval: Option<u32>,
@@ -993,6 +994,8 @@ fn store_password_from_stdin(
         .load_settings()
         .map_err(|e| CliError::Config(format!("Failed to load settings: {e}")))?;
 
+    let settings =
+        crate::commands::secret::settings_for_connection(&settings, connection, &groups)?;
     let backend_type = crate::commands::secret::resolve_backend_type(None, &settings)?;
     let (keys, keepass) =
         crate::commands::secret::vault_keys_and_keepass_key(connection, &groups, backend_type);
@@ -1365,6 +1368,7 @@ fn create_zerotrust_connection(name: &str, params: &AddParams<'_>) -> Result<Con
                 ZeroTrustProvider::Generic,
                 ZeroTrustProviderConfig::Generic(GenericZeroTrustConfig {
                     command_template: cmd.to_string(),
+                    keep_shell_open: params.keep_shell.unwrap_or(false),
                 }),
             );
             Ok(zt_connection(name, params, cfg))

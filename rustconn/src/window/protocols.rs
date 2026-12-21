@@ -844,6 +844,10 @@ pub(super) fn build_zerotrust_launch(
         zt_config.provider,
         rustconn_core::models::ZeroTrustProvider::Generic
     );
+    let keep_shell = matches!(
+        &zt_config.provider_config,
+        rustconn_core::models::ZeroTrustProviderConfig::Generic(generic) if generic.keep_shell_open
+    );
     let password = effective_password(conn, password);
 
     // Generic yields ("sh", ["-c", <template>]) — expand the template only.
@@ -904,6 +908,13 @@ pub(super) fn build_zerotrust_launch(
         // ponytail: single login-shell probe per launch; fine for one-shot
         // command spawn (not in a hot path).
         let template = args.last().map_or("", String::as_str);
+        let wrapped;
+        let template = if keep_shell {
+            wrapped = keep_shell_command(template)?;
+            wrapped.as_str()
+        } else {
+            template
+        };
         // `flatpak-spawn` does not forward the sandbox environment to the host,
         // and its `--env=` option would put the password back into an argv. The
         // secret therefore travels through `--env-fd`: see
@@ -934,7 +945,11 @@ pub(super) fn build_zerotrust_launch(
         {
             env.push(entry);
         }
-        std::iter::once(program.clone()).chain(args).collect()
+        if keep_shell {
+            keep_shell_argv(args.last().map_or("", String::as_str))
+        } else {
+            std::iter::once(program.clone()).chain(args).collect()
+        }
     } else {
         // Non-Generic providers have no user template, so `${password}` cannot
         // appear and `full_command` never holds a secret.
@@ -950,6 +965,39 @@ pub(super) fn build_zerotrust_launch(
         env,
         _env_file: env_file,
     })
+}
+
+/// The script behind "Keep Shell Open": it runs the command (`$1`) in a child
+/// shell and then replaces itself with the user's shell, so the tab stays a
+/// working terminal after a one-shot command such as `aws sso login`.
+///
+/// The command never becomes part of this text. It is the next argument, so
+/// whatever it contains (already checked by the variable substitution) is data
+/// to `sh -c "$1"` exactly as it is without the option.
+const KEEP_SHELL_SCRIPT: &str = "sh -c \"$1\"; unset RUSTCONN_PASSWORD; exec \"${SHELL:-/bin/sh}\"";
+
+/// The spawn argv for a Generic command that keeps a local shell open.
+fn keep_shell_argv(command: &str) -> Vec<String> {
+    ["sh", "-c", KEEP_SHELL_SCRIPT, "rustconn", command]
+        .iter()
+        .map(|part| (*part).to_string())
+        .collect()
+}
+
+/// The same, as one command line for the Flatpak host runner, which takes the
+/// command as a single string.
+///
+/// # Errors
+///
+/// Returns `ShellQuoteError::Nul` when the command holds a NUL.
+fn keep_shell_command(
+    command: &str,
+) -> Result<String, rustconn_core::shell_escape::ShellQuoteError> {
+    Ok(format!(
+        "sh -c {} rustconn {}",
+        try_escape_path(KEEP_SHELL_SCRIPT)?,
+        try_escape_path(command)?
+    ))
 }
 
 /// Builds the `sh -c` script that runs a Generic command on the Flatpak host.
@@ -5256,5 +5304,170 @@ mod overlay_local_variables_tests {
         // A `${...}` reference is not resolved here, so it is not refused.
         conn.host = "${h}".into();
         assert!(!stored_target_reads_as_option(&conn));
+    }
+}
+
+#[cfg(test)]
+mod keep_shell_tests {
+    //! "Keep Shell Open" of a Custom Command: the command stays one argument to
+    //! `sh -c "$1"`, and the shell that follows really runs.
+
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+
+    use rustconn_core::models::{
+        GenericZeroTrustConfig, ProtocolConfig, ZeroTrustConfig, ZeroTrustProvider,
+        ZeroTrustProviderConfig,
+    };
+    use rustconn_core::variables::Variable;
+
+    use super::{
+        KEEP_SHELL_SCRIPT, ZeroTrustLaunchError, build_zerotrust_launch, keep_shell_argv,
+        keep_shell_command,
+    };
+
+    const HOSTILE: &[&str] = &[
+        "echo 'it'\\''s'; echo $(echo sub)",
+        "echo `echo tick`; echo \"dq\"",
+        "echo a\necho b",
+        "echo ';touch /tmp/rustconn-pwned #'",
+    ];
+
+    /// Runs `program args` with the given stdin and `$SHELL` set to `sh`.
+    fn run(program: &str, args: &[String], stdin: &str) -> (String, Option<i32>) {
+        let mut child = Command::new(program)
+            .args(args)
+            .env("SHELL", "/bin/sh")
+            .env(super::PASSWORD_ENV_VAR, "test-marker")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .expect("sh starts");
+        child
+            .stdin
+            .take()
+            .expect("stdin")
+            .write_all(stdin.as_bytes())
+            .expect("write");
+        let out = child.wait_with_output().expect("wait");
+        (
+            String::from_utf8_lossy(&out.stdout).into_owned(),
+            out.status.code(),
+        )
+    }
+
+    fn launch_config(command: &str, keep: bool) -> ZeroTrustConfig {
+        ZeroTrustConfig {
+            provider: ZeroTrustProvider::Generic,
+            provider_config: ZeroTrustProviderConfig::Generic(GenericZeroTrustConfig {
+                command_template: command.to_string(),
+                keep_shell_open: keep,
+            }),
+            custom_args: Vec::new(),
+        }
+    }
+
+    fn connection() -> rustconn_core::Connection {
+        rustconn_core::Connection::new(
+            "c".to_string(),
+            "h".to_string(),
+            0,
+            ProtocolConfig::ZeroTrust(launch_config("x", false)),
+        )
+    }
+
+    #[test]
+    fn the_command_is_a_separate_argument_never_part_of_the_script() {
+        for command in HOSTILE {
+            let argv = keep_shell_argv(command);
+            assert_eq!(argv[..4], ["sh", "-c", KEEP_SHELL_SCRIPT, "rustconn"]);
+            assert_eq!(argv[4], *command);
+            assert_eq!(argv.len(), 5);
+        }
+    }
+
+    #[test]
+    fn the_shell_runs_after_the_command_even_when_it_fails() {
+        for command in HOSTILE {
+            let argv = keep_shell_argv(&format!("{command}\nexit 7"));
+            let (out, code) = run(&argv[0], &argv[1..], "echo second\n");
+            assert!(out.contains("second"), "{command}: {out}");
+            assert_eq!(code, Some(0), "{command}");
+        }
+        let argv = keep_shell_argv("echo one-shot");
+        let (out, _) = run(&argv[0], &argv[1..], "echo after\n");
+        assert_eq!(out, "one-shot\nafter\n");
+    }
+
+    #[test]
+    fn password_is_only_available_to_the_custom_command() {
+        let command = r#"test "$RUSTCONN_PASSWORD" = test-marker && echo received"#;
+        let native = keep_shell_argv(command);
+        let host = ["-c".to_string(), keep_shell_command(command).unwrap()];
+        for args in [&native[1..], &host[..]] {
+            let (out, code) = run("sh", args, "test -z \"${RUSTCONN_PASSWORD+x}\"\n");
+            assert_eq!(out, "received\n");
+            assert_eq!(code, Some(0));
+        }
+    }
+
+    #[test]
+    fn nothing_the_command_holds_is_run_as_part_of_the_wrapper() {
+        // The touch inside the quotes must stay an argument to echo.
+        let argv = keep_shell_argv("echo ';touch /tmp/rustconn-pwned #'");
+        let (out, _) = run(&argv[0], &argv[1..], "");
+        assert_eq!(out, ";touch /tmp/rustconn-pwned #\n");
+        assert!(!std::path::Path::new("/tmp/rustconn-pwned").exists());
+    }
+
+    #[test]
+    fn the_flatpak_host_form_survives_the_runner_quoting() {
+        for command in HOSTILE {
+            let line = keep_shell_command(command).expect("no NUL");
+            let (out, _) = run("sh", &["-c".to_string(), line], "echo second\n");
+            assert!(out.contains("second"), "{command}: {out}");
+        }
+        assert!(keep_shell_command("a\0b").is_err());
+    }
+
+    #[test]
+    fn launch_wraps_only_when_the_option_is_on() {
+        let conn = connection();
+        let plain = build_zerotrust_launch(&conn, &launch_config("az login", false), &[], None)
+            .unwrap_or_else(|_| panic!("launch"));
+        assert_eq!(plain.argv, ["sh", "-c", "az login"]);
+        let kept = build_zerotrust_launch(&conn, &launch_config("az login", true), &[], None)
+            .unwrap_or_else(|_| panic!("launch"));
+        assert_eq!(kept.argv, keep_shell_argv("az login"));
+    }
+
+    #[test]
+    fn a_hostile_variable_is_still_refused_with_the_option_on() {
+        let mut conn = connection();
+        let bad = Variable::new("profile", "x; touch /tmp/rustconn-pwned");
+        conn.local_variables.insert("profile".to_string(), bad);
+        let result = build_zerotrust_launch(
+            &conn,
+            &launch_config("aws sso login --profile ${profile}", true),
+            &[],
+            None,
+        );
+        assert!(matches!(result, Err(ZeroTrustLaunchError::Variable(_))));
+    }
+
+    #[test]
+    fn a_safe_variable_is_substituted_into_the_command_argument() {
+        let mut conn = connection();
+        let ok = Variable::new("profile", "dev-account");
+        conn.local_variables.insert("profile".to_string(), ok);
+        let kept = build_zerotrust_launch(
+            &conn,
+            &launch_config("aws sso login --profile ${profile}", true),
+            &[],
+            None,
+        )
+        .unwrap_or_else(|_| panic!("launch"));
+        assert_eq!(kept.argv[4], "aws sso login --profile dev-account");
     }
 }

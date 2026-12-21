@@ -1,6 +1,6 @@
 # RustConn Zero Trust Providers
 
-**Version 0.28.3** | Identity-aware proxy integrations for RustConn
+**Version 0.29.0** | Identity-aware proxy integrations for RustConn
 
 RustConn supports connecting through identity-aware proxy services (Zero Trust). Instead of direct SSH/RDP to a host, the connection is tunneled through a provider's CLI tool that handles authentication and authorization.
 
@@ -228,6 +228,7 @@ For providers not listed above. Enter a custom command template that RustConn wi
 | Field | Description | Example |
 |-------|-------------|---------|
 | Command Template | Full command to execute | `my-proxy connect my-host` |
+| Keep Shell Open | Keep a local shell open after the command ends (off by default) | `aws sso login --profile dev` |
 
 The command template is run through a shell (`sh -c`), so standard shell syntax works (pipes, environment variables, quoting). Anything in **Custom Arguments** (the **Advanced** group) is appended to the template before execution.
 

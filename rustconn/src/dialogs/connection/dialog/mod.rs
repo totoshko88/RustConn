@@ -128,7 +128,11 @@ pub struct ConnectionDialog {
     // Script command entry (for Script password source)
     script_command_entry: Entry,
     // Per-connection KeePass database override (issue #411)
-    kdbx_override_entry: adw::EntryRow,
+    // Credential backend profile for the Vault password
+    secret_backend_picker: crate::dialogs::backend_profiles::BackendPicker,
+    vault_entry_row: crate::dialogs::vault_entry::VaultEntryRow,
+    /// Fills a new connection in from a vault entry (see `wire_vault_import`).
+    vault_import: Rc<RefCell<Option<Rc<dyn Fn()>>>>,
     script_test_button: Button,
     script_row: GtkBox,
     // Group selection
@@ -159,6 +163,8 @@ pub struct ConnectionDialog {
     fallback_jump_hosts: crate::dialogs::widgets::FallbackJumpHostsEditor,
     /// Whether the connection is listed in the Jump Host pickers (issue #465).
     offer_as_jump_host_row: adw::SwitchRow,
+    /// Says a dynamic folder made the connection, so a refresh replaces edits.
+    dynamic_banner: adw::Banner,
     ssh_jump_host_dropdown: DropDown,
     /// Row around `ssh_jump_host_dropdown`, so its subtitle can warn when the
     /// stored `jump_host_id` points at a deleted connection (issue #345).
@@ -328,6 +334,7 @@ pub struct ConnectionDialog {
     zt_hoop_grpc_url_entry: adw::EntryRow,
     // Generic fields
     zt_generic_command_entry: adw::EntryRow,
+    zt_generic_keep_shell_row: adw::SwitchRow,
     // Custom args for all providers
     zt_custom_args_entry: Entry,
     // Telnet fields
@@ -368,7 +375,7 @@ pub struct ConnectionDialog {
     web_browser_mode_combo: adw::ComboRow,
     web_javascript_switch: adw::SwitchRow,
     web_user_agent_row: adw::EntryRow,
-    web_tunnel_dropdown: DropDown,
+    web_tunnel_dropdown: adw::ComboRow,
     web_socks_proxy_row: adw::EntryRow,
     web_socks_user_row: adw::EntryRow,
     web_socks_password_var_row: adw::EntryRow,

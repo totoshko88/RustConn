@@ -182,8 +182,14 @@ const EMOJI: &[(&str, &str)] = &[
     ("🟪", "purple square"),
 ];
 
-/// The icon the button shows while the field is empty.
-const PLACEHOLDER: &str = "view-app-grid-symbolic";
+/// The icon the button shows while the field is empty, unless the caller picks
+/// one with [`button_with_placeholder`]. It is drawn muted, so an empty field
+/// reads as "no icon chosen" and not as a second menu button.
+const PLACEHOLDER: &str = "image-x-generic-symbolic";
+
+/// Changes the muted icon a [`button_with_placeholder`] button shows while its
+/// field is empty.
+pub type SetPlaceholder = std::rc::Rc<dyn Fn(&str)>;
 
 /// A menu button that edits `field` through the icon picker.
 ///
@@ -191,6 +197,20 @@ const PLACEHOLDER: &str = "view-app-grid-symbolic";
 /// value and follows it as the user types.
 #[must_use]
 pub fn button(field: &impl IsA<gtk4::Editable>) -> MenuButton {
+    button_with_placeholder(field, PLACEHOLDER).0
+}
+
+/// Like [`button`], with a chosen placeholder icon.
+///
+/// `placeholder` (a theme icon name, for example the icon of the connection
+/// type) is shown muted while the field is empty. The returned setter changes
+/// it later; a name the theme lacks falls back to the generic placeholder.
+#[must_use]
+pub fn button_with_placeholder(
+    field: &impl IsA<gtk4::Editable>,
+    placeholder: &str,
+) -> (MenuButton, SetPlaceholder) {
+    let placeholder = std::rc::Rc::new(std::cell::RefCell::new(placeholder.to_string()));
     let field: gtk4::Editable = field.clone().upcast();
     let menu_button = MenuButton::builder()
         .valign(Align::Center)
@@ -199,15 +219,26 @@ pub fn button(field: &impl IsA<gtk4::Editable>) -> MenuButton {
     menu_button.add_css_class("flat");
     menu_button.update_property(&[gtk4::accessible::Property::Label(&i18n("Choose Icon"))]);
 
-    show_preview(&menu_button, &field.text());
+    show_preview(&menu_button, &field.text(), &placeholder.borrow());
     {
         let menu_button = menu_button.downgrade();
+        let placeholder = placeholder.clone();
         field.connect_changed(move |field| {
             if let Some(menu_button) = menu_button.upgrade() {
-                show_preview(&menu_button, &field.text());
+                show_preview(&menu_button, &field.text(), &placeholder.borrow());
             }
         });
     }
+    let set_placeholder: SetPlaceholder = {
+        let menu_button = menu_button.downgrade();
+        let field = field.downgrade();
+        std::rc::Rc::new(move |icon: &str| {
+            *placeholder.borrow_mut() = icon.to_string();
+            if let (Some(menu_button), Some(field)) = (menu_button.upgrade(), field.upgrade()) {
+                show_preview(&menu_button, &field.text(), icon);
+            }
+        })
+    };
 
     // The popover is built on first open: most dialogs are closed again
     // without anyone touching the icon.
@@ -222,14 +253,18 @@ pub fn button(field: &impl IsA<gtk4::Editable>) -> MenuButton {
             }
         });
     }
-    menu_button
+    (menu_button, set_placeholder)
 }
 
-/// Shows `value` on the button: the emoji, the named icon, or the placeholder.
-fn show_preview(menu_button: &MenuButton, value: &str) {
+/// Shows `value` on the button: the emoji, the named icon, or the muted
+/// placeholder.
+fn show_preview(menu_button: &MenuButton, value: &str, placeholder: &str) {
     let value = value.trim();
     if value.is_empty() {
-        menu_button.set_child(Some(&Image::from_icon_name(PLACEHOLDER)));
+        let image =
+            Image::from_icon_name(crate::icon_render::theme_icon_or(placeholder, PLACEHOLDER));
+        image.add_css_class("dim-label");
+        menu_button.set_child(Some(&image));
     } else if rustconn_core::dialog_utils::is_glyph_icon(value) {
         menu_button.set_child(Some(&Label::new(Some(value))));
     } else {

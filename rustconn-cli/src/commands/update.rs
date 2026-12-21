@@ -159,6 +159,7 @@ pub(super) struct UpdateParams<'a> {
     pub boundary_target: Option<&'a str>,
     pub boundary_addr: Option<&'a str>,
     pub custom_command: Option<&'a str>,
+    pub keep_shell: Option<bool>,
     pub jump_host: Option<&'a str>,
     pub fallback_jump_hosts: &'a [String],
     pub clear_fallback_jump_hosts: bool,
@@ -541,6 +542,9 @@ pub(super) fn cmd_update(
             rustconn_core::models::ZeroTrustProviderConfig::Generic(ref mut cfg) => {
                 if let Some(cmd) = params.custom_command {
                     cfg.command_template = cmd.to_string();
+                }
+                if let Some(keep) = params.keep_shell {
+                    cfg.keep_shell_open = keep;
                 }
             }
         }

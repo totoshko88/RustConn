@@ -1,6 +1,7 @@
 //! Command handler modules for the CLI.
 
 mod add;
+mod backend_profile;
 mod bulk_add;
 mod cloud_sync;
 mod cluster;
@@ -109,6 +110,7 @@ pub fn dispatch(
             boundary_target,
             boundary_addr,
             custom_command,
+            keep_shell,
             jump_host,
             fallback_jump_host,
             keep_alive_interval,
@@ -259,6 +261,7 @@ pub fn dispatch(
                     boundary_target: boundary_target.as_deref(),
                     boundary_addr: boundary_addr.as_deref(),
                     custom_command: custom_command.as_deref(),
+                    keep_shell,
                     jump_host: jump_host.as_deref(),
                     fallback_jump_hosts: &fallback_jump_host,
                     keep_alive_interval,
@@ -469,6 +472,7 @@ pub fn dispatch(
             boundary_target,
             boundary_addr,
             custom_command,
+            keep_shell,
             jump_host,
             fallback_jump_host,
             clear_fallback_jump_hosts,
@@ -612,6 +616,7 @@ pub fn dispatch(
                 boundary_target: boundary_target.as_deref(),
                 boundary_addr: boundary_addr.as_deref(),
                 custom_command: custom_command.as_deref(),
+                keep_shell,
                 jump_host: jump_host.as_deref(),
                 fallback_jump_hosts: &fallback_jump_host,
                 clear_fallback_jump_hosts,

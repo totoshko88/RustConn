@@ -9,7 +9,6 @@ use rustconn_core::models::{Connection, ConnectionHistoryEntry, ConnectionStatis
 use uuid::Uuid;
 
 use super::AppState;
-use crate::vault_ops::copy_vault_credential;
 
 impl AppState {
     // ========== Snippet Operations ==========
@@ -395,24 +394,9 @@ impl AppState {
         self.clipboard.original_connection().cloned()
     }
 
-    /// Pastes a connection from the clipboard
-    ///
-    /// Creates a duplicate connection with a new ID and "(Copy)" suffix.
-    /// The connection is added to the same group as the original.
-    /// If the original had `PasswordSource::Vault`, credentials are copied
-    /// to the new connection's key in the background.
-    ///
-    /// # Returns
-    /// `Ok(Uuid)` with the new connection's ID, or `Err` if clipboard is empty
-    pub fn paste_connection(&mut self) -> Result<Uuid, String> {
-        let new_conn = self
-            .clipboard
-            .paste()
-            .ok_or_else(|| "Clipboard is empty".to_string())?;
-
-        // Capture original connection info for credential copy
-        let original_conn = self.clipboard.original_connection().cloned();
-
+    /// Build the clipboard copy without publishing its new vault binding.
+    pub fn planned_paste(&self) -> Option<Connection> {
+        let new_conn = self.clipboard.paste()?;
         // Get the source group from clipboard
         let target_group = self.clipboard.source_group();
 
@@ -426,37 +410,6 @@ impl AppState {
                 .generate_unique_connection_name(&conn_with_group.name, conn_with_group.protocol);
         }
 
-        // Copy vault credentials from original to new connection
-        if let Some(ref orig) = original_conn
-            && orig.password_source == rustconn_core::models::PasswordSource::Vault
-        {
-            let settings = self.settings.clone();
-            let groups: Vec<rustconn_core::models::ConnectionGroup> = self
-                .connection_manager
-                .list_groups()
-                .into_iter()
-                .cloned()
-                .collect();
-            let old_conn = orig.clone();
-            let new_conn_copy = conn_with_group.clone();
-            crate::utils::spawn_blocking_with_callback(
-                move || copy_vault_credential(&settings, &groups, &old_conn, &new_conn_copy),
-                |result| {
-                    if let Err(e) = result {
-                        tracing::warn!(error = %e, "Failed to copy vault credential on paste");
-                    }
-                },
-            );
-        }
-
-        self.connection_manager
-            .create_connection_from(conn_with_group)
-            .map_err(|e| format!("Failed to paste connection: {e}"))
-    }
-
-    /// Checks if the clipboard has content
-    #[must_use]
-    pub const fn has_clipboard_content(&self) -> bool {
-        self.clipboard.has_content()
+        Some(conn_with_group)
     }
 }

@@ -193,7 +193,9 @@ That is worth knowing about, not worth doing routinely. A terminal `bw unlock` i
 | **Not logged in** | No account in the state directory RustConn reads. Go back to [Step 2](#step-2-log-in-to-bitwarden); under Flatpak this is almost always the state-directory split. |
 | **Not installed** | No `bw` binary found. Install it as in [Step 1](#step-1-install-bitwarden-cli). |
 
-If you select Bitwarden while Status is anything but **Unlocked**, a banner appears under the header bar after you close Settings, naming the backend and what is missing — for example *Bitwarden is selected, but it cannot store passwords yet: Locked.* RustConn checks again at every start. It is not a refusal — you can configure ahead of a login — but the choice is no longer accepted in silence.
+If you select Bitwarden while Status is **Not logged in** or **Not installed**, a banner appears under the header bar after you close Settings, naming the backend and what is missing, for example *Bitwarden is selected, but it cannot store passwords yet: Not signed in.* RustConn checks again at every start. It is not a refusal, you can configure ahead of a login, but the choice is no longer accepted in silence.
+
+A vault that is only **Locked** gets no banner: with **Save master password** set to **Don't save** that is the normal state. The key button in the sidebar shows a closed padlock, and RustConn asks for the master password when a connection needs it (or when you click the button). Under **Unlock the vault** you can ask at startup instead, or keep the old banner with an **Unlock…** button by choosing **Only manually**. See [Password Vault Button](USER_GUIDE.md#password-vault-button).
 
 Unlocking happens here too — that is [Step 3](#step-3-unlock-the-vault). The status shown reflects the state directory RustConn itself uses, which under Flatpak is not the one a host terminal reports; if it says **Not logged in** after a login you believe succeeded, see [Unlock reports "Not logged in"](#unlock-reports-not-logged-in-but-bw-unlock-works-in-a-terminal-flatpak) in Troubleshooting.
 

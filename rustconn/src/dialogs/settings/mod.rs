@@ -921,6 +921,16 @@ impl SettingsDialog {
         }
     }
 
+    /// Fills and shows the Secrets page's list of other backends.
+    ///
+    /// Separate from `create_secrets_page` for the reason
+    /// [`Self::connect_credential_transfer`] is: the list is the application's
+    /// saved profiles, which the page never sees.
+    pub fn connect_backend_profiles(&self, state: &crate::state::SharedAppState) {
+        let group = &self.secrets_widgets.profiles_group;
+        crate::dialogs::backend_profiles::fill_profiles_group(group, state, &self.settings);
+    }
+
     /// Wires the Secrets page's credential transfer button.
     ///
     /// Separate from `create_secrets_page` for the same reason
@@ -1535,6 +1545,7 @@ impl SettingsDialog {
 
         // Secret controls - clone individual widgets from secrets_widgets
         let secret_backend_dropdown_clone = self.secrets_widgets.secret_backend_dropdown.clone();
+        let save_in_clone = self.secrets_widgets.save_in.clone();
         let enable_fallback_clone = self.secrets_widgets.enable_fallback.clone();
         let kdbx_path_entry_clone = self.secrets_widgets.kdbx_path_entry.clone();
         let kdbx_enabled_row_clone = self.secrets_widgets.kdbx_enabled_row.clone();
@@ -1588,6 +1599,7 @@ impl SettingsDialog {
             self.secrets_widgets.portable_passphrase_entry.clone();
         let portable_confirm_entry_clone = self.secrets_widgets.portable_confirm_entry.clone();
         let portable_storage_combo_clone = self.secrets_widgets.portable_storage_combo.clone();
+        let unlock_combo_clone = self.secrets_widgets.unlock_combo.clone();
         // Which backends the keyring could not supply a secret for when the
         // dialog opened — part of the dirty check below.
         let keyring_gaps_clone = self.secrets_widgets.keyring_gaps.clone();
@@ -1718,10 +1730,19 @@ impl SettingsDialog {
 
             // Collect secret settings - build temporary struct for collect function
             let secrets_widgets_for_collect = SecretsPageWidgets {
+                keyring_target: std::rc::Rc::default(), // dummy, not used in collect
                 page: adw::PreferencesPage::new(), // dummy, not used in collect
+                backend_group: adw::PreferencesGroup::new(), // dummy
+                version_row: adw::ActionRow::new(),          // dummy
+                availability_row: adw::ActionRow::new(),     // dummy
+                bitwarden_status_row: adw::ActionRow::new(), // dummy
                 secret_backend_dropdown: secret_backend_dropdown_clone.clone(),
                 enable_fallback: enable_fallback_clone.clone(),
                 transfer_button: Button::new(), // dummy, not used in collect
+                profiles_group: adw::PreferencesGroup::new(), // dummy, not used in collect
+                save_in_row: adw::ActionRow::new(), // dummy, not used in collect
+                save_in: save_in_clone.clone(),
+                loaded_secrets: std::rc::Rc::default(), // dummy, not used in collect
                 portable_change_passphrase_button: Button::new(), // dummy, not used in collect
                 kdbx_path_entry: kdbx_path_entry_clone.clone(),
                 kdbx_password_entry: kdbx_password_entry_clone.clone(),
@@ -1773,6 +1794,7 @@ impl SettingsDialog {
                 onepassword_storage_combo: onepassword_storage_combo_clone.clone(),
                 keyring_available: Rc::new(RefCell::new(None)), // dummy, не використовується при збиранні
                 keyring_gaps: keyring_gaps_clone.clone(), // not read by collect; kept truthful
+                in_wizard: Rc::default(),
                 pass_group: adw::PreferencesGroup::new(), // dummy, не використовується при збиранні
                 pass_store_dir_entry: pass_store_dir_entry_clone.clone(),
                 pass_store_dir_browse_button: Button::new(), // dummy, не використовується при збиранні
@@ -1790,6 +1812,9 @@ impl SettingsDialog {
                 portable_passphrase_entry: portable_passphrase_entry_clone.clone(),
                 portable_confirm_entry: portable_confirm_entry_clone.clone(),
                 portable_storage_combo: portable_storage_combo_clone.clone(),
+                unlock_group: adw::PreferencesGroup::new(), // dummy, not used in collect
+                unlock_combo: unlock_combo_clone.clone(),
+                sync_unlock: std::rc::Rc::new(|| {}),      // dummy, not used in collect
                 portable_status_label: Label::new(None), // dummy, not used in collect
             };
             let secrets = collect_secret_settings(&secrets_widgets_for_collect, &settings_clone);

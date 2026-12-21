@@ -40,6 +40,7 @@ use libadwaita as adw;
 use rustconn_core::Debouncer;
 use rustconn_core::models::{Connection, SmartFolder};
 use rustconn_core::search::DebouncedSearchEngine;
+use rustconn_core::secret::lock_state::BackendLockState;
 use uuid::Uuid;
 
 use crate::i18n::{i18n, i18n_f};
@@ -2171,27 +2172,44 @@ impl ConnectionSidebar {
         });
     }
 
-    /// Updates the KeePass button status based on integration state
-    ///
-    /// When KeePass integration is enabled and database exists, the button
-    /// appears active (suggested-action style). Otherwise it appears inactive (dim).
-    pub fn update_keepass_status(&self, enabled: bool, database_exists: bool) {
-        let is_active = enabled && database_exists;
+    /// The key button, for the popover that lists backend profiles.
+    pub fn secret_button(&self) -> &Button {
+        &self.keepass_button
+    }
 
-        if is_active {
-            self.keepass_button.remove_css_class("dim-label");
-            self.keepass_button
-                .set_tooltip_text(Some(&i18n("Open Password Vault (Active)")));
-        } else {
-            self.keepass_button.add_css_class("dim-label");
-            if enabled {
-                self.keepass_button
-                    .set_tooltip_text(Some(&i18n("Password Vault Not Found")));
-            } else {
-                self.keepass_button
-                    .set_tooltip_text(Some(&i18n("Password Vault Disabled")));
-            }
+    /// Shows the lock state of the selected secret backend on the key button.
+    ///
+    /// The state is carried by the icon shape, the tooltip and the accessible
+    /// label as well as by a standard libadwaita style class, so colour is never
+    /// the only signal. `backend` is the display name of the backend.
+    pub fn update_secret_state(&self, state: BackendLockState, backend: &str) {
+        use BackendLockState as S;
+
+        let text = match state {
+            S::Unlocked => i18n_f(
+                "{}: unlocked. Click to open the password manager",
+                &[backend],
+            ),
+            S::Ready => i18n_f("{}: ready. Click to open the password manager", &[backend]),
+            S::Locked => i18n_f("{} is locked. Click to unlock", &[backend]),
+            S::Unlocking => i18n_f("Unlocking {}…", &[backend]),
+            S::NeedsSetup => i18n_f("{} needs setup. Click to open Settings", &[backend]),
+            S::Unavailable => i18n_f("{} is unavailable. Click to open Settings", &[backend]),
+            S::Checking => i18n_f("Checking {}…", &[backend]),
+            S::Disabled => i18n("Password vault is turned off. Click to open Settings"),
+        };
+        let (icon, class) = crate::secret_lock::presentation(state);
+
+        for old in ["success", "warning", "error", "dim-label"] {
+            self.keepass_button.remove_css_class(old);
         }
+        if let Some(class) = class {
+            self.keepass_button.add_css_class(class);
+        }
+        self.keepass_button.set_icon_name(icon);
+        self.keepass_button.set_tooltip_text(Some(&text));
+        self.keepass_button
+            .update_property(&[gtk4::accessible::Property::Label(&text)]);
     }
 
     /// Refreshes the Smart Folders section with current data.

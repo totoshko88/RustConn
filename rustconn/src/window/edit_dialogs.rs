@@ -202,13 +202,55 @@ pub fn edit_connection_by_id(
             let updated_conn = dialog_result.connection;
             let password = dialog_result.password;
 
-            if let Ok(mut state_mut) = state_clone.try_borrow_mut() {
-                // Clone values needed for password saving
-                let conn_name = updated_conn.name.clone();
-                let conn_host = updated_conn.host.clone();
-                let conn_username = updated_conn.username.clone();
+            let groups = state_clone.borrow().list_groups_owned();
+            let cross_profile = updated_conn.password_source == PasswordSource::Vault
+                && old_conn.chosen_vault_entry().is_none()
+                && updated_conn.chosen_vault_entry().is_none()
+                && rustconn_core::secret::resolve_secret_backend(&old_conn, &groups)
+                    != rustconn_core::secret::resolve_secret_backend(&updated_conn, &groups);
+            let transfer = cross_profile.then(|| {
+                (
+                    state_clone.borrow().settings().clone(),
+                    old_conn.clone(),
+                    updated_conn.clone(),
+                    password.clone(),
+                )
+            });
+            let state_clone = state_clone.clone();
+            let old_conn = old_conn.clone();
+            let window_clone = window_clone.clone();
+            let sidebar_clone = sidebar_clone.clone();
+            let notebook = notebook.clone();
+            let commit = move |result: Result<Option<crate::vault_ops::PasswordCopy>, String>| {
+                let receipt = match result {
+                    Ok(receipt) => receipt,
+                    Err(message) => {
+                        alert::show_error(&window_clone, &i18n("Passwords Not Moved"), &message);
+                        return;
+                    }
+                };
+                let report_retained =
+                    |message: &str, copy: Option<&crate::vault_ops::PasswordCopy>| {
+                        let detail = copy.map_or_else(
+                            || message.to_owned(),
+                            |r| format!("{message}\n\n{}", r.retained_message()),
+                        );
+                        alert::show_error(
+                            &window_clone,
+                            &i18n("Error Updating Connection"),
+                            &detail,
+                        );
+                    };
+                let Ok(mut state_mut) = state_clone.try_borrow_mut() else {
+                    report_retained(&i18n("Error Updating Connection"), receipt.as_ref());
+                    return;
+                };
+                if cross_profile && state_mut.get_connection(id) != Some(&old_conn) {
+                    drop(state_mut);
+                    report_retained(&i18n("Passwords Not Moved"), receipt.as_ref());
+                    return;
+                }
                 let password_source = updated_conn.password_source.clone();
-                let protocol = updated_conn.protocol;
                 let new_conn = updated_conn.clone();
 
                 // A route change this edit causes (the connection's own host or
@@ -227,53 +269,28 @@ pub fn edit_connection_by_id(
                             &new_conn,
                         );
                         // Save password to vault if needed
-                        if password_source == PasswordSource::Vault
+                        if let Some(receipt) = receipt {
+                            let exclusive = receipt.exclusive_after_edit(&state_mut);
+                            crate::utils::spawn_blocking_with_callback(
+                                move || receipt.finish(exclusive),
+                                |warning| {
+                                    if let Some(message) = warning {
+                                        crate::toast::show_warning_toast_on_active_window(&message);
+                                    }
+                                },
+                            );
+                        } else if !cross_profile
+                            && password_source == PasswordSource::Vault
                             && let Some(pwd) = password
                         {
-                            let settings = state_mut.settings().clone();
-                            let groups: Vec<_> = state_mut.list_groups_owned();
-                            let conn_for_path = state_mut.get_connection(id).cloned();
-                            let username = conn_username.unwrap_or_default();
-
-                            crate::state::save_password_to_vault(
-                                &settings,
-                                &groups,
-                                conn_for_path.as_ref(),
-                                &conn_name,
-                                &conn_host,
-                                protocol,
-                                &username,
+                            crate::vault_ops::save_edited_password(
+                                state_mut.settings(),
+                                &state_mut.list_groups_owned(),
+                                &old_conn,
+                                &new_conn,
                                 &pwd,
-                                id,
                             );
-
-                            // The typed password went to the new key; if the
-                            // edit moved the key, the entry under the previous
-                            // one is now a stale orphan. Safe to run alongside
-                            // the save above precisely because the keys differ.
-                            if crate::state::vault_key_changed_by_edit(
-                                &settings, &groups, &groups, &old_conn, &new_conn,
-                            ) {
-                                let settings = settings.clone();
-                                let groups = groups.clone();
-                                let old_conn = old_conn.clone();
-                                crate::utils::spawn_blocking_with_callback(
-                                    move || {
-                                        crate::state::delete_vault_credential(
-                                            &settings, &groups, &old_conn,
-                                        )
-                                    },
-                                    |result: Result<(), String>| {
-                                        if let Err(e) = result {
-                                            tracing::warn!(
-                                                error = %e,
-                                                "Failed to remove stale vault entry after edit"
-                                            );
-                                        }
-                                    },
-                                );
-                            }
-                        } else if password_source == PasswordSource::Vault {
+                        } else if !cross_profile && password_source == PasswordSource::Vault {
                             // No new password typed, so the existing entry has
                             // to follow the connection. The dialog can change
                             // the name, the group and the protocol in one save,
@@ -319,9 +336,27 @@ pub fn edit_connection_by_id(
                         });
                     }
                     Err(e) => {
-                        alert::show_error(&window_clone, &i18n("Error Updating Connection"), &e);
+                        drop(state_mut);
+                        report_retained(&e, receipt.as_ref());
                     }
                 }
+            };
+            if let Some((settings, old, new, password)) = transfer {
+                crate::utils::spawn_blocking_with_callback(
+                    move || {
+                        crate::vault_ops::copy_connection_password(
+                            &settings,
+                            &groups,
+                            &groups,
+                            &old,
+                            &new,
+                            password.as_ref(),
+                        )
+                    },
+                    commit,
+                );
+            } else {
+                commit(Ok(None));
             }
         }
     });

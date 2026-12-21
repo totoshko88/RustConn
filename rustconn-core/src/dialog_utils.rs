@@ -23,6 +23,16 @@ pub enum ValidationError {
     /// Port is zero.
     #[error("Port must be greater than 0")]
     InvalidPort,
+    /// Host for a Custom Command is not a plain host name or address.
+    #[error(
+        "Use a plain host name or IP address (letters, digits, dots, hyphens, colons; not starting with a hyphen)"
+    )]
+    InvalidCommandHost,
+    /// User name for a Custom Command is not a plain account name.
+    #[error(
+        "Use a plain user name (letters, digits, dots, hyphens, underscores; not starting with a hyphen)"
+    )]
+    InvalidCommandUsername,
     /// Icon value exceeds the maximum length.
     #[error("Icon value is too long (max {max} characters)")]
     IconTooLong {
@@ -186,6 +196,83 @@ pub fn validate_host(host: &str) -> Result<(), ValidationError> {
     Ok(())
 }
 
+/// Returns `true` if `command` references the `${name}` placeholder.
+#[must_use]
+pub fn command_uses_placeholder(command: &str, name: &str) -> bool {
+    command.contains(&format!("${{{name}}}"))
+}
+
+/// Characters a host or user name typed for a Custom Command may contain.
+///
+/// The value is pasted unquoted into a `sh -c` command line, and the variable
+/// expansion only rejects shell metacharacters and control characters. It lets
+/// spaces and a leading hyphen through, which would turn the value into extra
+/// arguments or an option (`-oProxyCommand=...`). A short allow-list closes
+/// that for good.
+fn is_plain_command_char(c: char, extra: &[char]) -> bool {
+    c.is_ascii_alphanumeric() || extra.contains(&c)
+}
+
+/// Validates the host a user types for a Custom Command that uses `${host}`.
+///
+/// Accepts letters, digits, `.`, `-`, `_`, `:` (IPv6) and `%` (IPv6 zone),
+/// up to 253 characters, and refuses a leading hyphen.
+///
+/// # Errors
+///
+/// Returns [`ValidationError::EmptyHost`] for an empty value and
+/// [`ValidationError::InvalidCommandHost`] for anything else that is not plain.
+pub fn validate_command_host(host: &str) -> Result<(), ValidationError> {
+    let host = host.trim();
+    if host.is_empty() {
+        return Err(ValidationError::EmptyHost);
+    }
+    if host.len() > 253
+        || host.starts_with('-')
+        || !host
+            .chars()
+            .all(|c| is_plain_command_char(c, &['.', '-', '_', ':', '%']))
+    {
+        return Err(ValidationError::InvalidCommandHost);
+    }
+    Ok(())
+}
+
+/// Validates the user name a user types for a Custom Command that uses
+/// `${username}`: letters, digits, `.`, `-` and `_`, up to 64 characters, no
+/// leading hyphen.
+///
+/// # Errors
+///
+/// Returns [`ValidationError::InvalidCommandUsername`] for an empty or
+/// non-plain value.
+pub fn validate_command_username(username: &str) -> Result<(), ValidationError> {
+    let username = username.trim();
+    if username.is_empty()
+        || username.len() > 64
+        || username.starts_with('-')
+        || !username
+            .chars()
+            .all(|c| is_plain_command_char(c, &['.', '-', '_']))
+    {
+        return Err(ValidationError::InvalidCommandUsername);
+    }
+    Ok(())
+}
+
+/// The usual port of the database client a Custom Command starts, so a
+/// template that uses `${port}` opens on a sensible value and not on 22.
+#[must_use]
+pub fn default_port_for_command(command: &str) -> Option<u16> {
+    match command.split_whitespace().next()? {
+        "psql" => Some(5432),
+        "mysql" => Some(3306),
+        "redis-cli" => Some(6379),
+        "mongosh" => Some(27017),
+        _ => None,
+    }
+}
+
 /// Validates a port number.
 ///
 /// # Errors
@@ -346,6 +433,71 @@ pub fn is_glyph_icon(icon: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const HOSTILE: &[&str] = &[
+        "; id",
+        "$(id)",
+        "`id`",
+        "-oProxyCommand=x",
+        "-h",
+        "a b",
+        "host\nid",
+        "ho\rst",
+        "a|b",
+        "a&&b",
+        "a>b",
+        "a'b",
+        "a\"b",
+        "a\\b",
+        "a*",
+        "a\0b",
+        "",
+        "   ",
+    ];
+
+    #[test]
+    fn command_host_accepts_names_and_addresses() {
+        for ok in [
+            "db.example.com",
+            "db-1",
+            "localhost",
+            "10.0.0.5",
+            "::1",
+            "fe80::1%eth0",
+            " pg.internal ",
+        ] {
+            assert!(validate_command_host(ok).is_ok(), "{ok}");
+        }
+    }
+
+    #[test]
+    fn command_host_rejects_hostile_values() {
+        for bad in HOSTILE {
+            assert!(validate_command_host(bad).is_err(), "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn command_username_rejects_hostile_values() {
+        for ok in ["postgres", "app.user", "a_b-c"] {
+            assert!(validate_command_username(ok).is_ok(), "{ok}");
+        }
+        for bad in HOSTILE {
+            assert!(validate_command_username(bad).is_err(), "{bad:?}");
+        }
+        assert!(validate_command_username("a@b").is_err());
+    }
+
+    #[test]
+    fn placeholders_and_default_ports() {
+        assert!(command_uses_placeholder("psql -h ${host}", "host"));
+        assert!(!command_uses_placeholder("psql -h $host", "host"));
+        assert!(!command_uses_placeholder("ssh ${hostname}", "host"));
+        assert_eq!(default_port_for_command("psql -h ${host}"), Some(5432));
+        assert_eq!(default_port_for_command("redis-cli -h x"), Some(6379));
+        assert_eq!(default_port_for_command("ssh x"), None);
+        assert_eq!(default_port_for_command(""), None);
+    }
 
     #[test]
     fn test_parse_custom_options_empty() {

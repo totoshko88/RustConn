@@ -1,6 +1,6 @@
 # RustConn CLI Reference
 
-**Version 0.28.3** | Command-line interface for RustConn connection management
+**Version 0.29.0** | Command-line interface for RustConn connection management
 
 The `rustconn-cli` binary provides headless connection management from the terminal. It shares the same configuration files as the GUI (`~/.config/rustconn/`), so changes made in either tool are immediately visible to the other. The default build is the minimal headless path; desktop/client-launch and secret-management commands are enabled with optional features.
 
@@ -127,7 +127,9 @@ The JSON of `list` and `show` is a stable interface for scripts and wrappers: a 
 | `auth_method` | string: `password`, `publickey`, `keyboard-interactive`, `agent`, `security-key` | SSH connections |
 | `device`, `baud_rate` | string | Serial connections |
 
-`show <name> --format json` prints one object. These keys are always present, with `null` for a value that is not set: `id`, `name`, `host`, `port`, `protocol`, `username`, `description`, `group_id`, `group_name`, `tags` (array), `icon`, `is_pinned`, `created_at`, `updated_at`, `last_connected`, `password_source` (the kind only, such as `Vault` or `Prompt`), `kdbx_path`, `domain`, `window_mode`, `skip_port_check`, `offer_as_jump_host`, `session_recording_enabled`, `is_dynamic`, `protocol_config`. Further keys depend on the protocol and appear only when they apply (for SSH `auth_method`, `key_path`, `proxy_jump`, `jump_host`, `ssh_agent_socket`, `port_forwards`, `mptcp`; `fallback_jump_hosts` for any protocol). The document never holds a password, a passphrase or a token.
+`show <name> --format json` prints one object. These keys are always present, with `null` for a value that is not set: `id`, `name`, `host`, `port`, `protocol`, `username`, `description`, `group_id`, `group_name`, `tags` (array), `icon`, `is_pinned`, `created_at`, `updated_at`, `last_connected`, `password_source` (the kind only, such as `Vault` or `Prompt`), `kdbx_path`, `secret_backend` (`{"id", "name"}` of the credential backend the connection chose with **Use a Different Backend**, `null` for the default backend), `vault_entry` (`{"id", "name"}` of the vault entry it reads its password from, `null` when it keeps its own), `domain`, `window_mode`, `skip_port_check`, `offer_as_jump_host`, `session_recording_enabled`, `is_dynamic`, `protocol_config`. Further keys depend on the protocol and appear only when they apply (for SSH `auth_method`, `key_path`, `proxy_jump`, `jump_host`, `ssh_agent_socket`, `port_forwards`, `mptcp`; `fallback_jump_hosts` for any protocol). The document never holds a password, a passphrase or a token.
+
+`list --format json` does not carry `secret_backend` or `vault_entry`.
 
 `test --format json` and `monitor metrics --format json` print their own documents; the `details` object of `test` is an unordered map of strings.
 
@@ -440,6 +442,7 @@ Zero Trust provider flags:
 | `--hoop-gateway-url` | `hoop_dev` | Hoop.dev gateway URL |
 | `--hoop-grpc-url` | `hoop_dev` | Hoop.dev gRPC URL |
 | `--custom-command` | `generic` | Command template with `{host}`, `{user}`, `{port}` placeholders |
+| `--keep-shell` | `generic` | `true` keeps a local shell open after the command ends; `false` (default) closes the tab with it |
 
 #### Setting a password without an interactive prompt
 
@@ -1217,6 +1220,30 @@ rustconn-cli secret verify-keepass --database ~/vault.kdbx --yubikey 2       # Y
 > rustconn-cli group edit Production --kdbx-path ~/prod.kdbx     # inherited by the group's connections
 > ```
 
+> **A connection's backend profile is used.** When a connection, or a group
+> above it, picks a backend profile (**Use a Different Backend** in its dialog),
+> `secret get/set/delete`, `add --password-stdin`, `run-script` and the clean-up
+> after `delete` use that profile, not the default backend. rustconn-cli opens
+> profiles of type KeePass, system keyring, encrypted file and `pass`; for a
+> Bitwarden, 1Password, Passbolt, Proton Pass or portable-file profile it stops
+> with an error naming the profile, since those need a session only RustConn
+> asks for. A profile that is not set up on this computer (removed, or chosen
+> on another one) is replaced by the default backend, with a warning, for a
+> read, a write and a delete alike, as in RustConn. `show` and `group show` print the
+> profile a connection or group picks, and `--format json` adds it as
+> `secret_backend`. Renaming or moving a connection in the CLI leaves a
+> password kept in a profile at its old path if the address changes. The CLI warns for
+> affected connections and groups. Move the entry manually in the vault, or save the
+> password again under the new path. A native export (`.rcn`) leaves the
+> choice out; importing a file that has one keeps it.
+
+> **A chosen vault entry is left to RustConn.** A connection set to read its
+> password from an existing vault entry (**Use an Existing Vault Entry** in its
+> dialog) is refused by `secret get` and `secret set` with an error naming the
+> entry, and `run-script` goes on without its password, since rustconn-cli does
+> not read those entries. `show` prints the entry, and `--format json` adds it
+> as `vault_entry`.
+
 > **`secret get` honours "Search from vault root".** When that option is on in
 > Settings → Secrets for the backend in use (KeePass, Bitwarden, 1Password,
 > Passbolt or pass) and RustConn's own entry is missing, the command widens to a
@@ -1322,8 +1349,8 @@ Dynamic folders generate connections by executing a user-defined script.
 |------------|-------------|
 | `dynamic-folder list` | List groups with dynamic folder configuration (`--format`) |
 | `dynamic-folder show <name>` | Show configuration and generated connections |
-| `dynamic-folder refresh <name>` | Execute the script and update connections |
-| `dynamic-folder set <name>` | Create or update dynamic folder (`--script`, `--workdir`, `--timeout`, `--refresh-interval`) |
+| `dynamic-folder refresh <name>` | Execute the script (or list the Proxmox guests) and update connections |
+| `dynamic-folder set <name>` | Create or update dynamic folder (`--script`, `--workdir`, `--timeout`, `--refresh-interval`), or make it list the VMs and containers of a Proxmox VE host (`--proxmox-host`, `--proxmox-port`, `--proxmox-user`; the folder's key or password logs in) |
 | `dynamic-folder remove <name>` | Remove dynamic folder and its generated connections |
 
 ```bash
@@ -1332,9 +1359,14 @@ rustconn-cli dynamic-folder list --format json
 rustconn-cli dynamic-folder show "AWS Servers"
 rustconn-cli dynamic-folder set "AWS Servers" --script 'aws ec2 describe-instances ...' --timeout 60
 rustconn-cli dynamic-folder set "K8s Nodes" --script 'kubectl get nodes -o json | jq ...' --refresh-interval 300
+rustconn-cli dynamic-folder set "Proxmox" --proxmox-host pve.example.lan
 rustconn-cli dynamic-folder refresh "AWS Servers"
 rustconn-cli dynamic-folder remove "AWS Servers"
 ```
+
+A Proxmox refresh reads the folder's saved password from its backend profile. If the CLI cannot open that profile, it warns and continues with SSH key or agent authentication without reading a password from the default backend. A profile missing on this computer uses the default backend with a warning. After a miss, parent groups are searched only within the same backend profile and KeePass database.
+
+`dynamic-folder list --format json` prints an array with one object per dynamic folder. The keys `id`, `name`, `script`, `proxmox`, `working_directory`, `timeout_secs`, `refresh_interval_secs`, `last_refreshed_at` and `last_error` are always present; `working_directory`, `refresh_interval_secs`, `last_refreshed_at` and `last_error` may be `null`. For a Proxmox VE folder `script` is empty and `proxmox` is an object with `host`, `port`, `ssh_through_host` and `serial_fallback`; for a script folder `proxmox` is `null`. The login name of a Proxmox VE folder is left out of this output and of `show`, because the output may end up in logs. `--format csv` has the columns `group,script,timeout_secs,refresh_interval_secs,last_refreshed_at`; for a Proxmox VE folder the `script` column reads `proxmox:<host>:<port>`.
 
 ### recording — Manage session recordings
 

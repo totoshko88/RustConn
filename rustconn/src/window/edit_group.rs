@@ -16,7 +16,7 @@ use uuid::Uuid;
 use super::MainWindow;
 use crate::alert;
 use crate::dialogs::widgets::dialog_pack_action;
-use crate::i18n::{i18n, i18n_f};
+use crate::i18n::{i18n, i18n_f, ni18n_f};
 use crate::sidebar::ConnectionSidebar;
 use crate::state::SharedAppState;
 
@@ -414,6 +414,18 @@ pub fn show_edit_group_dialog(
     // Connect password load button - loads password from configured vault
     let password_entry_for_load = password_entry.clone();
     let password_source_for_load = password_source_dropdown.clone();
+    // The group's credential backend profile; its row is added further down.
+    let backend_picker = crate::dialogs::backend_profiles::BackendPicker::new();
+    backend_picker.fill(&state.borrow().settings().secrets);
+    backend_picker.set_groups(&state.borrow().list_groups_owned());
+    backend_picker.set_parent_group(group.parent_id);
+    backend_picker.set(
+        group.secret_backend,
+        group.secret_backend_off,
+        group.kdbx_path_override.clone(),
+    );
+    backend_picker.connect_new_backend(&state);
+    let backend_picker_for_load = backend_picker.clone();
     let state_for_load = state.clone();
     let window_for_load = group_dialog.clone();
     let group_name_for_load = group.name.clone();
@@ -423,9 +435,17 @@ pub fn show_edit_group_dialog(
 
         // Get settings and group path for vault access
         let state_ref = state_for_load.borrow();
-        let settings = state_ref.settings().clone();
         let groups: Vec<_> = state_ref.list_groups_owned();
         let grp = state_ref.get_group(group_id_for_load).cloned();
+        // The backend chosen in the dialog, else the parent chain's.
+        let profile = backend_picker_for_load.selected().or_else(|| {
+            rustconn_core::secret::resolve_group_secret_backend(
+                grp.as_ref().and_then(|g| g.parent_id),
+                &groups,
+            )
+        });
+        let settings =
+            crate::vault_ops::settings_for_profile(state_ref.settings(), profile).into_owned();
         drop(state_ref);
 
         let lookup_key = if let Some(ref g) = grp {
@@ -578,40 +598,63 @@ pub fn show_edit_group_dialog(
 
     identity_content.append(&credentials_group);
 
-    // === KeePass database override (issue #411) ===
-    // Deliberately outside the Default Credentials expander: a group can pick a
-    // database for its connections without also setting inherited credentials.
-    let kdbx_group = adw::PreferencesGroup::builder()
-        .description(i18n(
-            "Leave empty to use the database of the enclosing group, or the global one.",
-        ))
+    // === Credential backend profile ===
+    // Which backend the passwords of this group, and of the connections that
+    // follow it, live in. Changing it moves no password: "Move Saved
+    // Passwords" does that, on its own and after a confirmation.
+    // Opt-in: with no backend chosen, the group shows its switch and nothing
+    // else; the rest appears once the switch is on (or a choice is kept).
+    let backend_group = adw::PreferencesGroup::new();
+    backend_group.add(&backend_picker.switch_row);
+    backend_group.add(&backend_picker.row);
+    let move_row = adw::ActionRow::builder()
+        .title(i18n("Move Saved Passwords…"))
+        .subtitle(i18n("From another backend into the one this group uses"))
+        .activatable(true)
         .build();
-    let kdbx_row = adw::EntryRow::builder()
-        .title(i18n("KeePass Database"))
-        .text(
-            group
-                .kdbx_path_override
-                .as_ref()
-                .map_or_else(String::new, |p| p.to_string_lossy().into_owned()),
-        )
-        .build();
-    crate::dialogs::widgets::add_kdbx_browse_suffix(&kdbx_row);
-    kdbx_group.add(&kdbx_row);
-    // Only meaningful with the KeePass backend; hidden otherwise, like the
-    // connection editor's row. A hidden row keeps its saved value.
+    move_row.add_suffix(&gtk4::Image::from_icon_name("go-next-symbolic"));
+    backend_group.add(&move_row);
     {
-        let state_ref = state.borrow();
-        let secrets = &state_ref.settings().secrets;
-        kdbx_group.set_visible(
-            secrets.kdbx_enabled
-                && matches!(
-                    secrets.preferred_backend,
-                    rustconn_core::config::SecretBackendType::KeePassXc
-                        | rustconn_core::config::SecretBackendType::KdbxFile
-                ),
-        );
+        let state = state.clone();
+        let dialog = group_dialog.clone();
+        move_row.connect_activated(move |_| {
+            show_move_passwords_dialog(&dialog, &state, group_id);
+        });
     }
-    identity_content.append(&kdbx_group);
+    // The move goes into the backend the group uses as saved: while the
+    // dialog shows another one, saving comes first.
+    {
+        let saved = rustconn_core::secret::resolve_group_secret_backend(
+            Some(group_id),
+            &state.borrow().list_groups_owned(),
+        );
+        let picker = backend_picker.clone();
+        let move_row = move_row.clone();
+        let backend_group = backend_group.clone();
+        let update = move || {
+            let chosen = picker.choice().0.is_some();
+            move_row.set_visible(chosen);
+            backend_group.set_description(
+                chosen
+                    .then(|| {
+                        i18n(
+                            "Connections in this group that do not choose a backend use this one. Saved passwords stay where they are until moved.",
+                        )
+                    })
+                    .as_deref(),
+            );
+            let unsaved = picker.in_use() != saved;
+            move_row.set_sensitive(!unsaved);
+            move_row.set_subtitle(&if unsaved {
+                i18n("Save the group first to move passwords into its new backend")
+            } else {
+                i18n("From another backend into the one this group uses")
+            });
+        };
+        update();
+        backend_picker.connect_changed(update);
+    }
+    identity_content.append(&backend_group);
 
     // === SSH Settings Section (progressive disclosure per GNOME HIG) ===
     let ssh_settings_group = adw::PreferencesGroup::new();
@@ -1106,11 +1149,76 @@ pub fn show_edit_group_dialog(
     let dynamic_content = make_page_content();
     let dynamic_expander = adw::ExpanderRow::builder()
         .title(i18n("Dynamic Folder"))
-        .subtitle(i18n("Generate connections from a script"))
+        .subtitle(i18n(
+            "Generate connections from a script or a Proxmox VE host",
+        ))
         .show_enable_switch(true)
         .expanded(group.dynamic_folder.is_some())
         .enable_expansion(group.dynamic_folder.is_some())
         .build();
+
+    // Where the folder's connections come from: a script, or the guests of a
+    // Proxmox VE host listed over SSH with the folder's credentials.
+    let existing_proxmox = group
+        .dynamic_folder
+        .as_ref()
+        .and_then(|df| df.proxmox.clone());
+    let dynamic_source_row = adw::ComboRow::builder()
+        .title(i18n("Source"))
+        .model(&gtk4::StringList::new(&[
+            &i18n("Script"),
+            &i18n("Proxmox VE"),
+        ]))
+        .selected(u32::from(existing_proxmox.is_some()))
+        .build();
+    dynamic_expander.add_row(&dynamic_source_row);
+
+    let proxmox_host_row = adw::EntryRow::builder()
+        .title(i18n("Proxmox Host"))
+        .text(existing_proxmox.as_ref().map_or("", |p| p.host.as_str()))
+        .build();
+    dynamic_expander.add_row(&proxmox_host_row);
+
+    let proxmox_port_row = adw::SpinRow::builder()
+        .title(i18n("SSH Port"))
+        .adjustment(&gtk4::Adjustment::new(
+            f64::from(existing_proxmox.as_ref().map_or(22, |p| p.port)),
+            1.0,
+            65535.0,
+            1.0,
+            10.0,
+            0.0,
+        ))
+        .build();
+    dynamic_expander.add_row(&proxmox_port_row);
+
+    let proxmox_user_row = adw::EntryRow::builder()
+        .title(i18n("SSH User"))
+        .text(
+            existing_proxmox
+                .as_ref()
+                .map_or("root", |p| p.username.as_deref().unwrap_or("")),
+        )
+        .build();
+    dynamic_expander.add_row(&proxmox_user_row);
+
+    // How a virtual machine is opened when the host or this computer reaches
+    // it over SSH, and when neither does.
+    let proxmox_jump_row = adw::SwitchRow::builder()
+        .title(i18n("SSH Through the Host"))
+        .subtitle(i18n(
+            "Open a VM the host reaches over SSH with the host as jump host",
+        ))
+        .active(existing_proxmox.as_ref().is_none_or(|p| p.ssh_through_host))
+        .build();
+    dynamic_expander.add_row(&proxmox_jump_row);
+
+    let proxmox_serial_row = adw::SwitchRow::builder()
+        .title(i18n("Serial Console Fallback"))
+        .subtitle(i18n("Open a VM with no SSH route on its serial console"))
+        .active(existing_proxmox.as_ref().is_none_or(|p| p.serial_fallback))
+        .build();
+    dynamic_expander.add_row(&proxmox_serial_row);
 
     let dynamic_script_row = adw::EntryRow::builder()
         .title(i18n("Script"))
@@ -1135,6 +1243,41 @@ pub fn show_edit_group_dialog(
         )
         .build();
     dynamic_expander.add_row(&dynamic_workdir_row);
+
+    // Show the rows of the chosen source only.
+    let show_source_rows = {
+        let rows_proxmox = [
+            proxmox_host_row.clone().upcast::<gtk4::Widget>(),
+            proxmox_port_row.clone().upcast(),
+            proxmox_user_row.clone().upcast(),
+            proxmox_jump_row.clone().upcast(),
+            proxmox_serial_row.clone().upcast(),
+        ];
+        let rows_script = [
+            dynamic_script_row.clone().upcast::<gtk4::Widget>(),
+            dynamic_workdir_row.clone().upcast(),
+        ];
+        let source_row = dynamic_source_row.clone();
+        move |proxmox: bool| {
+            // The login hint shows on the Source row, where it can be read
+            // without a pointer.
+            source_row.set_subtitle(&if proxmox {
+                i18n(
+                    "Lists the guests of a cluster node over SSH, with the folder's key or password. Log in as root, or as a user that may use sudo",
+                )
+            } else {
+                String::new()
+            });
+            for row in &rows_proxmox {
+                row.set_visible(proxmox);
+            }
+            for row in &rows_script {
+                row.set_visible(!proxmox);
+            }
+        }
+    };
+    show_source_rows(existing_proxmox.is_some());
+    dynamic_source_row.connect_selected_notify(move |row| show_source_rows(row.selected() == 1));
 
     let dynamic_timeout_row = adw::SpinRow::builder()
         .title(i18n("Timeout (seconds)"))
@@ -1664,9 +1807,17 @@ pub fn show_edit_group_dialog(
 
     // Hide Cloud Sync page when parent changes to non-root
     let sync_page_for_parent = sync_page.clone();
+    let backend_picker_for_parent = backend_picker.clone();
+    let group_ids_for_parent = group_ids.clone();
     parent_row.connect_selected_notify(move |row| {
         // Index 0 = "(None - Root Level)" means this group becomes/stays root
         sync_page_for_parent.set_visible(row.selected() == 0);
+        backend_picker_for_parent.set_parent_group(
+            group_ids_for_parent
+                .get(row.selected() as usize)
+                .copied()
+                .flatten(),
+        );
     });
 
     // Register Dynamic Folder page in ViewStack
@@ -1695,7 +1846,7 @@ pub fn show_edit_group_dialog(
     let password_entry_clone = password_entry.clone();
     let password_source_clone = password_source_dropdown.clone();
     let domain_row_clone = domain_row;
-    let kdbx_row_clone = kdbx_row;
+    let backend_picker_clone = backend_picker;
     let icon_row_clone = icon_row;
     let parent_row_clone = parent_row;
     let description_buffer = description_view.buffer();
@@ -1710,6 +1861,12 @@ pub fn show_edit_group_dialog(
     let jump_offer_row_clone = jump_offer_row;
     let variable_dropdown_clone = variable_dropdown;
     let dynamic_expander_clone = dynamic_expander;
+    let dynamic_source_row_clone = dynamic_source_row;
+    let proxmox_host_row_clone = proxmox_host_row;
+    let proxmox_port_row_clone = proxmox_port_row;
+    let proxmox_user_row_clone = proxmox_user_row;
+    let proxmox_jump_row_clone = proxmox_jump_row;
+    let proxmox_serial_row_clone = proxmox_serial_row;
     let dynamic_script_row_clone = dynamic_script_row;
     let dynamic_workdir_row_clone = dynamic_workdir_row;
     let dynamic_timeout_row_clone = dynamic_timeout_row;
@@ -1827,12 +1984,13 @@ pub fn show_edit_group_dialog(
                     updated.password_source = None;
                 }
 
-                // KeePass database override (issue #411): independent of the
-                // credentials switch above. Empty clears it.
-                let kdbx_text = kdbx_row_clone.text();
-                let kdbx_text = kdbx_text.trim();
-                updated.kdbx_path_override =
-                    (!kdbx_text.is_empty()).then(|| std::path::PathBuf::from(kdbx_text));
+                // KeePass database override (issue #411), chosen with the
+                // backend; independent of the credentials switch above.
+                updated.kdbx_path_override = backend_picker_clone.database();
+
+                // Credential backend profile; a choice switched off is kept.
+                (updated.secret_backend, updated.secret_backend_off) =
+                    backend_picker_clone.choice();
 
                 // Update icon
                 let icon_text = icon_row_clone.text().trim().to_string();
@@ -1925,19 +2083,47 @@ pub fn show_edit_group_dialog(
 
                 // Update Dynamic Folder configuration
                 if dynamic_expander_clone.enables_expansion() {
-                    let script = dynamic_script_row_clone.text().trim().to_string();
-                    if script.is_empty() {
+                    let proxmox = (dynamic_source_row_clone.selected() == 1).then(|| {
+                        let user = proxmox_user_row_clone.text().trim().to_string();
+                        rustconn_core::models::ProxmoxSource {
+                            ssh_through_host: proxmox_jump_row_clone.is_active(),
+                            serial_fallback: proxmox_serial_row_clone.is_active(),
+                            ..rustconn_core::models::ProxmoxSource::new(
+                                proxmox_host_row_clone.text().trim(),
+                                proxmox_port_row_clone.value() as u16,
+                                (!user.is_empty()).then_some(user),
+                            )
+                        }
+                    });
+                    if let Some(Err(e)) = proxmox.as_ref().map(|p| p.validate()) {
+                        alert::show_validation_error(
+                            &window_clone,
+                            &crate::dialogs::connection_wizard::proxmox_source_error_text(&e),
+                        );
+                        return;
+                    }
+                    let script = if proxmox.is_some() {
+                        String::new()
+                    } else {
+                        dynamic_script_row_clone.text().trim().to_string()
+                    };
+                    if script.is_empty() && proxmox.is_none() {
                         alert::show_validation_error(
                             &window_clone,
                             &i18n("Dynamic Folder script cannot be empty"),
                         );
                         return;
                     }
-                    let workdir = dynamic_workdir_row_clone.text().trim().to_string();
+                    let workdir = if proxmox.is_some() {
+                        String::new()
+                    } else {
+                        dynamic_workdir_row_clone.text().trim().to_string()
+                    };
                     let timeout_secs = dynamic_timeout_row_clone.value() as u64;
                     let refresh_secs = dynamic_refresh_row_clone.value() as u64;
 
                     let mut config = rustconn_core::DynamicFolderConfig::new(script);
+                    config.proxmox = proxmox;
                     if !workdir.is_empty() {
                         config.working_directory = Some(std::path::PathBuf::from(workdir));
                     }
@@ -2010,8 +2196,9 @@ pub fn show_edit_group_dialog(
                 // Capture old groups snapshot before update for vault migration
                 let name_changed = existing.name != updated.name;
                 let parent_changed = existing.parent_id != updated.parent_id;
+                let backend_changed = existing.secret_backend != updated.secret_backend;
                 let old_groups_snapshot: Vec<rustconn_core::models::ConnectionGroup> =
-                    if name_changed || parent_changed {
+                    if name_changed || parent_changed || backend_changed {
                         state_mut.list_groups_owned()
                     } else {
                         Vec::new()
@@ -2028,8 +2215,9 @@ pub fn show_edit_group_dialog(
                 }
                 state_mut.absorb_local_route_change(&route_before);
 
-                // Migrate vault entries if group name or parent changed (KeePass paths affected)
-                if name_changed || parent_changed {
+                // Migrate vault entries if the group's name, parent or backend
+                // changed: the keys, or the backend, of its passwords moved.
+                if name_changed || parent_changed || backend_changed {
                     let new_groups: Vec<_> = state_mut.list_groups_owned();
                     let connections: Vec<_> = state_mut.list_connections_owned();
                     let settings = state_mut.settings().clone();
@@ -2840,4 +3028,124 @@ fn add_group_auto_script_row(
     });
 
     list.append(&row);
+}
+
+/// Asks which backend to move the saved passwords of group `group_id` out
+/// of, says how many there are, and moves them into the backend the group
+/// uses now, as saved. Nothing moves before the user confirms.
+fn show_move_passwords_dialog(
+    parent: &impl IsA<gtk4::Widget>,
+    state: &SharedAppState,
+    group_id: Uuid,
+) {
+    let (secrets, groups, connections) = {
+        let s = state.borrow();
+        (
+            s.settings().secrets.clone(),
+            s.list_groups_owned(),
+            s.list_connections_owned(),
+        )
+    };
+    let to = rustconn_core::secret::resolve_group_secret_backend(Some(group_id), &groups);
+    let mut sources: Vec<Option<Uuid>> = vec![None];
+    sources.extend(secrets.backend_profiles.iter().map(|p| Some(p.id)));
+    sources.retain(|id| *id != to);
+    let label = |id: Option<Uuid>| match id {
+        None => crate::dialogs::backend_profiles::default_backend_label(&secrets),
+        Some(id) => secrets
+            .backend_profiles
+            .iter()
+            .find(|p| p.id == id)
+            .map_or_else(String::new, |p| p.name.clone()),
+    };
+    if sources.is_empty() {
+        alert::show_alert(
+            parent,
+            &i18n("No Other Backend"),
+            &i18n("This group's passwords can only be in the backend it uses now."),
+        );
+        return;
+    }
+    let names: Vec<String> = sources.iter().map(|id| label(*id)).collect();
+    let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+    let from_row = adw::ComboRow::builder()
+        .title(i18n("From"))
+        .model(&gtk4::StringList::new(&refs))
+        .build();
+    let list = gtk4::ListBox::builder()
+        .selection_mode(gtk4::SelectionMode::None)
+        .css_classes(["boxed-list"])
+        .build();
+    list.append(&from_row);
+
+    let dialog = adw::AlertDialog::builder()
+        .heading(i18n("Move Saved Passwords?"))
+        .extra_child(&list)
+        .build();
+    dialog.add_response("cancel", &i18n("Cancel"));
+    dialog.add_response("move", &i18n("Move"));
+    dialog.set_response_appearance("move", adw::ResponseAppearance::Suggested);
+    dialog.set_default_response(Some("cancel"));
+    dialog.set_close_response("cancel");
+
+    let to_label = label(to);
+    let plan_for = {
+        let groups = groups.clone();
+        let connections = connections.clone();
+        let sources = sources.clone();
+        move |index: u32| {
+            let from = sources.get(index as usize).copied().flatten();
+            crate::state::group_password_move(&groups, &connections, group_id, from)
+        }
+    };
+    let describe = {
+        let dialog = dialog.clone();
+        let plan_for = plan_for.clone();
+        let names = names.clone();
+        move |index: u32| {
+            let plan = plan_for(index);
+            let from = names.get(index as usize).cloned().unwrap_or_default();
+            let count = u32::try_from(plan.len()).unwrap_or(u32::MAX);
+            dialog.set_body(&if plan.is_empty() {
+                i18n("No connection of this group keeps a password there.")
+            } else {
+                ni18n_f(
+                    "Up to {} saved password is copied from {} to {} and then removed from {}. One not found there is skipped; one that cannot be moved stays where it is.",
+                    "Up to {} saved passwords are copied from {} to {} and then removed from {}. One not found there is skipped; one that cannot be moved stays where it is.",
+                    count,
+                    &[&count.to_string(), &from, &to_label, &from],
+                )
+            });
+            dialog.set_response_enabled("move", !plan.is_empty());
+        }
+    };
+    describe(0);
+    from_row.connect_selected_notify(move |row| describe(row.selected()));
+
+    let state = state.clone();
+    let alert_parent: gtk4::Widget = parent.as_ref().clone();
+    dialog.connect_response(None, move |_, response| {
+        if response != "move" {
+            return;
+        }
+        let plan = plan_for(from_row.selected());
+        let settings = state.borrow().settings().clone();
+        let parent = alert_parent.clone();
+        crate::state::move_group_passwords(&settings, plan, move |result| {
+            let (failed, partial) = match result {
+                Ok(outcome) => outcome,
+                Err(labels) => {
+                    crate::alert::show_error(&parent, &i18n("Passwords Not Moved"), &format!("{}\n\n{}", i18n("These entries would end up in the same place in the destination, so one would overwrite the other. Rename one of them, or choose a destination that keeps groups apart."), labels.join("\n")));
+                    return;
+                }
+            };
+            if !partial.is_empty() {
+                crate::toast::show_warning_toast_on_active_window(&partial.join("\n"));
+            }
+            if !failed.is_empty() {
+                crate::state::report_unmoved_passwords(&failed);
+            }
+        });
+    });
+    dialog.present(Some(parent));
 }

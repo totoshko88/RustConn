@@ -821,12 +821,17 @@ impl MainWindow {
         // action button opens Settings, where the user picks a working backend
         // in the Secrets section (#201).
         let secret_banner = crate::toast::plain_banner("");
+        //
+        // The button activates the banner's own action, which the verdict sets:
+        // `win.settings` for a fault, `win.open-keepass` (the unlock dialog while
+        // the backend is locked) for the manual-unlock reminder. Only the first
+        // is dismissed on click; the second goes away when the unlock re-checks.
         secret_banner.set_button_label(Some(&crate::i18n::i18n("Open Settings")));
+        secret_banner.set_action_name(Some("win.settings"));
         secret_banner.connect_button_clicked(|banner| {
-            // The banner lives inside the window that owns the `win.settings`
-            // action; activating it from the banner opens Settings → Secrets.
-            let _ = gtk4::prelude::WidgetExt::activate_action(banner, "win.settings", None);
-            banner.set_revealed(false);
+            if banner.action_name().as_deref() == Some("win.settings") {
+                banner.set_revealed(false);
+            }
         });
         toolbar_view.add_top_bar(&secret_banner);
 

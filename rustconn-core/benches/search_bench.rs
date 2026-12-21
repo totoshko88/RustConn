@@ -61,6 +61,8 @@ fn create_test_groups(count: usize) -> Vec<ConnectionGroup> {
             domain: None,
             password_source: None,
             kdbx_path_override: None,
+            secret_backend: None,
+            secret_backend_off: false,
             description: None,
             icon: None,
             ssh_auth_method: None,

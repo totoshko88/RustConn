@@ -47,12 +47,14 @@ pub enum KdbxUnlockResponse {
 /// * `key_file` — optional key file path for composite authentication
 /// * `yubikey_slot` — optional `YubiKey` Challenge-Response slot (`slot[:serial]`)
 ///   for a hardware second factor; composes with the password and key file
+/// * `connecting` — a connection waits for the unlock; false when the user asked to unlock from the indicator
 /// * `callback` — called with the user's response after verification
 pub fn show_kdbx_unlock_dialog<F>(
     parent: &impl IsA<gtk4::Widget>,
     kdbx_path: &Path,
     key_file: Option<&Path>,
     yubikey_slot: Option<&str>,
+    connecting: bool,
     callback: F,
 ) where
     F: Fn(KdbxUnlockResponse) + 'static,
@@ -110,10 +112,23 @@ pub fn show_kdbx_unlock_dialog<F>(
 
     // Responses
     dialog.add_response("cancel", &i18n("Cancel"));
-    dialog.add_response("unlock", &i18n("Unlock & Connect"));
+    dialog.add_response(
+        "unlock",
+        &if connecting {
+            i18n("Unlock & Connect")
+        } else {
+            i18n("Unlock")
+        },
+    );
     dialog.set_default_response(Some("cancel"));
     dialog.set_close_response("cancel");
     dialog.set_response_appearance("unlock", adw::ResponseAppearance::Suggested);
+
+    // Keep the dialog up across a failed attempt. `AdwAlertDialog` closes itself
+    // when a response is activated, which took the retry away: the dialog
+    // vanished on a mistyped password and the connection quietly never started.
+    // With `can-close` off every exit below is an explicit `force_close`.
+    dialog.set_can_close(false);
 
     // Disable "Unlock" until the user types something
     dialog.set_response_enabled("unlock", false);
@@ -129,6 +144,11 @@ pub fn show_kdbx_unlock_dialog<F>(
     let password_row_ref = password_row.clone();
     let status_label_ref = status_label.clone();
     let callback = std::rc::Rc::new(std::cell::RefCell::new(Some(callback)));
+    let cancel_callback = callback.clone();
+    // Set while an unlock runs, so the close-attempt handler below does not read
+    // the click on "Unlock" as a way out (same pattern as the portable dialog).
+    let unlocking = std::rc::Rc::new(std::cell::Cell::new(false));
+    let unlocking_close = unlocking.clone();
 
     dialog.connect_response(None, move |dialog, response| {
         if response == "unlock" {
@@ -137,6 +157,7 @@ pub fn show_kdbx_unlock_dialog<F>(
                 return;
             }
 
+            unlocking.set(true);
             let password = secrecy::SecretString::from(password_text);
             let kdbx_path_verify = kdbx_path_owned.clone();
             let key_file_verify = key_file_owned.clone();
@@ -154,6 +175,7 @@ pub fn show_kdbx_unlock_dialog<F>(
             let status_async = status_label_ref.clone();
             let dialog_async = dialog.clone();
             let callback_clone = callback.clone();
+            let unlocking_async = unlocking.clone();
 
             // Run verification in background thread (argon2 key derivation is CPU-heavy)
             glib::spawn_future_local(async move {
@@ -188,6 +210,7 @@ pub fn show_kdbx_unlock_dialog<F>(
                         status_async.set_visible(true);
                         dialog_async.set_response_enabled("unlock", true);
                         dialog_async.set_response_enabled("cancel", true);
+                        unlocking_async.set(false);
                     }
                     Err(_join_err) => {
                         status_async.set_text(&i18n("Verification failed"));
@@ -196,15 +219,36 @@ pub fn show_kdbx_unlock_dialog<F>(
                         status_async.set_visible(true);
                         dialog_async.set_response_enabled("unlock", true);
                         dialog_async.set_response_enabled("cancel", true);
+                        unlocking_async.set(false);
                     }
                 }
             });
         } else {
-            // Cancel
+            // Cancel. `can-close` is off, so this has to close the dialog itself.
+            dialog.force_close();
             if let Some(cb) = callback.borrow_mut().take() {
                 cb(KdbxUnlockResponse::Cancel);
             }
         }
+    });
+
+    // Escape and the close button do not emit `response` while `can-close` is
+    // off; they arrive here and mean Cancel. Deferred to idle so a `response`
+    // emitted by the same click runs first.
+    dialog.connect_close_attempt(move |dialog| {
+        let dialog = dialog.clone();
+        let cancel_callback = cancel_callback.clone();
+        let unlocking = unlocking_close.clone();
+        glib::idle_add_local_once(move || {
+            if unlocking.get() {
+                return;
+            }
+            let Some(cb) = cancel_callback.borrow_mut().take() else {
+                return;
+            };
+            dialog.force_close();
+            cb(KdbxUnlockResponse::Cancel);
+        });
     });
 
     dialog.present(Some(parent));

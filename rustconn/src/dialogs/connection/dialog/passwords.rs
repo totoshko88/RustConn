@@ -17,24 +17,6 @@ use super::ConnectionDialog;
 use crate::alert;
 use crate::i18n::{i18n, i18n_f};
 
-/// The `.kdbx` file the Load and Test buttons read (issue #411): what a connect
-/// will read once the dialog is saved — the dialog's own KeePass Database
-/// field, else the selected group's override chain, else the global database.
-fn dialog_kdbx_path(
-    override_entry: &adw::EntryRow,
-    group_id: Option<uuid::Uuid>,
-    groups: &[rustconn_core::models::ConnectionGroup],
-    global: Option<&std::path::PathBuf>,
-) -> Option<std::path::PathBuf> {
-    let text = override_entry.text();
-    let own = text.trim();
-    if !own.is_empty() {
-        return Some(std::path::PathBuf::from(own));
-    }
-    rustconn_core::secret::resolve_group_kdbx_path_override(group_id, groups)
-        .or_else(|| global.cloned())
-}
-
 /// The vault key suffix of the protocol at `index` in the editor's dropdown.
 const fn protocol_suffix(index: u32) -> &'static str {
     match index {
@@ -79,6 +61,55 @@ fn show_saved_state(row: &adw::ActionRow, saved: Option<bool>, backend: &str) {
     row.set_subtitle(&text);
 }
 
+/// What the Load and Test buttons read with: the settings of the backend
+/// profile the connection will use, the dialog's choice, else the selected
+/// group's, or, with no profile, the values the dialog was set up with.
+struct ProfileView {
+    secret_settings: rustconn_core::config::SecretSettings,
+    kdbx_enabled: bool,
+    kdbx_path: Option<std::path::PathBuf>,
+    kdbx_password: Option<secrecy::SecretString>,
+    kdbx_key_file: Option<std::path::PathBuf>,
+}
+
+#[allow(clippy::too_many_arguments)] // the dialog's setup values, one each
+fn profile_view(
+    picker: &crate::dialogs::backend_profiles::BackendPicker,
+    group_id: Option<uuid::Uuid>,
+    groups: &[rustconn_core::models::ConnectionGroup],
+    secret_settings: &rustconn_core::config::SecretSettings,
+    kdbx_enabled: bool,
+    kdbx_path: Option<&std::path::PathBuf>,
+    kdbx_password: Option<&secrecy::SecretString>,
+    kdbx_key_file: Option<&std::path::PathBuf>,
+) -> ProfileView {
+    let profile = picker
+        .selected()
+        .or_else(|| rustconn_core::secret::resolve_group_secret_backend(group_id, groups));
+    if let Some(found) =
+        profile.and_then(|id| secret_settings.backend_profiles.iter().find(|p| p.id == id))
+    {
+        let s = found.settings.clone();
+        return ProfileView {
+            kdbx_enabled: s.kdbx_enabled,
+            kdbx_path: s.kdbx_path.clone(),
+            kdbx_password: s.kdbx_password.clone(),
+            kdbx_key_file: s.kdbx_key_file.clone(),
+            secret_settings: s,
+        };
+    }
+    ProfileView {
+        secret_settings: secret_settings.clone(),
+        kdbx_enabled,
+        kdbx_path: picker
+            .database()
+            .or_else(|| rustconn_core::secret::resolve_group_kdbx_path_override(group_id, groups))
+            .or_else(|| kdbx_path.cloned()),
+        kdbx_password: kdbx_password.cloned(),
+        kdbx_key_file: kdbx_key_file.cloned(),
+    }
+}
+
 impl ConnectionDialog {
     /// Says under Password Source whether a password is saved for this
     /// connection, when that can be found out without reading it.
@@ -102,12 +133,25 @@ impl ConnectionDialog {
             return;
         }
         let suffix = protocol_suffix(self.protocol_dropdown.selected());
-        let backend_type = crate::state::select_backend_for_load(secret_settings);
         let group_id = self
             .groups_data
             .borrow()
             .get(self.group_dropdown.selected() as usize)
             .and_then(|(id, _)| *id);
+        // The backend the connection reads from: its own profile, else its
+        // group's, else the default (also for a profile missing here).
+        let secret_settings = profile_view(
+            &self.secret_backend_picker,
+            group_id,
+            groups,
+            secret_settings,
+            false,
+            None,
+            None,
+            None,
+        )
+        .secret_settings;
+        let backend_type = crate::state::select_backend_for_load(&secret_settings);
         let current_key = crate::state::generate_store_key_for_connection(
             &name,
             &host,
@@ -117,12 +161,12 @@ impl ConnectionDialog {
             groups,
         );
         let legacy_key = crate::state::generate_store_key(&name, &host, suffix, backend_type);
-        let label = load_backend_label(secret_settings);
+        let label = load_backend_label(&secret_settings);
         let row = self.pw_source_row.clone();
-        let secret_settings = secret_settings.clone();
         // The answer is for the key above; drop it if the form moved on to
         // another key while the keyring was being asked.
         let form = {
+            let picker = self.secret_backend_picker.clone();
             let (source, name, host) = (
                 self.password_source_dropdown.clone(),
                 self.name_entry.clone(),
@@ -136,6 +180,7 @@ impl ConnectionDialog {
                     host.text().to_string(),
                     protocol.selected(),
                     group.selected(),
+                    picker.selected(),
                 )
             }
         };
@@ -167,7 +212,212 @@ impl ConnectionDialog {
         self.group_dropdown.connect_selected_notify(move |_| c());
         let c = clear.clone();
         self.name_entry.connect_changed(move |_| c());
+        // Another backend is another vault: the answer no longer applies.
+        let c = clear.clone();
+        self.secret_backend_picker.connect_changed(move || c());
         self.host_entry.connect_changed(move |_| clear());
+    }
+
+    /// The settings of the password store the connection would use now: its
+    /// own profile choice, else its group's, else the default backend.
+    fn effective_secret_settings(
+        &self,
+        groups: &Rc<Vec<rustconn_core::models::ConnectionGroup>>,
+        secret_settings: &rustconn_core::config::SecretSettings,
+    ) -> Rc<dyn Fn() -> rustconn_core::config::SecretSettings> {
+        let picker = self.secret_backend_picker.clone();
+        let group_dropdown = self.group_dropdown.clone();
+        let groups_data = self.groups_data.clone();
+        let groups = groups.clone();
+        let secret_settings = secret_settings.clone();
+        Rc::new(move || {
+            let group_id = groups_data
+                .borrow()
+                .get(group_dropdown.selected() as usize)
+                .and_then(|(id, _)| *id);
+            profile_view(
+                &picker,
+                group_id,
+                groups.as_slice(),
+                &secret_settings,
+                false,
+                None,
+                None,
+                None,
+            )
+            .secret_settings
+        })
+    }
+
+    /// "New Connection from Vault Entry…": the user picks an entry of the
+    /// vault the connection would read its password from, and the dialog takes its
+    /// title, host, port, protocol and username, and links the password to
+    /// the entry. Everything stays editable before the connection is saved.
+    fn wire_vault_import(
+        &self,
+        groups: &Rc<Vec<rustconn_core::models::ConnectionGroup>>,
+        secret_settings: &rustconn_core::config::SecretSettings,
+    ) {
+        let effective = self.effective_secret_settings(groups, secret_settings);
+        let fields = ImportFields {
+            name: self.name_entry.clone(),
+            host: self.host_entry.clone(),
+            port: self.port_spin.clone(),
+            protocol: self.protocol_dropdown.clone(),
+            username: self.username_entry.clone(),
+            password_source: self.password_source_dropdown.clone(),
+            entry_row: self.vault_entry_row.clone(),
+        };
+        let window = self.dialog.clone();
+        let open: Rc<dyn Fn()> = Rc::new(move || {
+            let fields = fields.clone();
+            let settings = effective();
+            if !crate::vault_ops::lists_vault_entries(&settings) {
+                crate::alert::show_alert(
+                    &window,
+                    &i18n("No Vault Entries to Choose From"),
+                    &i18n(
+                        "The password backend this connection would use does not list its entries. Choose a group or a backend that does (Bitwarden, 1Password, Passbolt, Proton Pass, pass or a KeePass database), then try again.",
+                    ),
+                );
+                return;
+            }
+            crate::dialogs::vault_entry::present_chooser(
+                &window,
+                settings.clone(),
+                move |picked| {
+                    let fields = fields.clone();
+                    let settings = settings.clone();
+                    let picked = picked.clone();
+                    gtk4::glib::spawn_future_local(async move {
+                        // The listing may leave the username and URL out (Proton
+                        // Pass, `pass`, KeePass): read them for this one entry.
+                        let lookup = picked.clone();
+                        let details = gtk4::gio::spawn_blocking(move || {
+                            crate::vault_ops::vault_entry_details(&settings, &lookup)
+                        })
+                        .await
+                        .unwrap_or_else(|_| Err("the vault reader stopped unexpectedly".to_owned()))
+                        .unwrap_or_else(|e| {
+                            tracing::warn!(error = %e, "Could not read the vault entry's details");
+                            picked.details()
+                        });
+                        fields.apply(
+                            &picked,
+                            &rustconn_core::secret::ConnectionHint::new(&picked, &details),
+                            details.url.as_deref(),
+                        );
+                    });
+                },
+            );
+        });
+        *self.vault_import.borrow_mut() = Some(open);
+    }
+
+    /// Opens the vault entry chooser that fills this new connection in, for
+    /// "New Connection from Vault Entry…". Does nothing for a connection
+    /// being edited.
+    pub fn start_vault_import(&self) {
+        let open = self.vault_import.borrow().clone();
+        if let Some(open) = open {
+            open();
+        }
+    }
+
+    /// The "Use an Existing Vault Entry" switch: shown with the password row
+    /// when the backend the connection resolves to lists its entries; on, it
+    /// shows the Entry row, whose "Choose…" lists that backend's entries.
+    fn wire_vault_entry_row(
+        &self,
+        groups: &Rc<Vec<rustconn_core::models::ConnectionGroup>>,
+        secret_settings: &rustconn_core::config::SecretSettings,
+    ) {
+        let entry_row = self.vault_entry_row.clone();
+        let effective = self.effective_secret_settings(groups, secret_settings);
+        let update: Rc<dyn Fn()> = {
+            let entry_row = entry_row.clone();
+            let password_row = self.password_row.clone();
+            let value_row = self.password_entry.clone();
+            let effective = effective.clone();
+            Rc::new(move || {
+                let offered = crate::vault_ops::lists_vault_entries(&effective());
+                let shown = password_row.is_visible();
+                // A vault that does not list entries keeps the password itself;
+                // the entry is kept, switched off.
+                if !offered && entry_row.is_existing() {
+                    entry_row.mode.set_active(false);
+                }
+                let existing = offered && entry_row.is_existing();
+                entry_row.mode.set_visible(shown && offered);
+                entry_row.row.set_visible(shown && existing);
+                // One or the other: the value RustConn saves, or the entry.
+                value_row.set_visible(shown && !existing);
+            })
+        };
+        update();
+        {
+            let update = update.clone();
+            self.password_row.connect_visible_notify(move |_| update());
+        }
+        {
+            let update = update.clone();
+            self.group_dropdown
+                .connect_selected_notify(move |_| update());
+        }
+        {
+            // Another profile is another account: its entries are others.
+            let update = update.clone();
+            let entry_row = entry_row.clone();
+            adw::prelude::ComboRowExt::connect_selected_notify(
+                &self.secret_backend_picker.row,
+                move |_| {
+                    entry_row.forget_entry();
+                    update();
+                },
+            );
+        }
+        {
+            // So is turning "Use a Different Backend" on or off.
+            let update = update.clone();
+            let entry_row = entry_row.clone();
+            self.secret_backend_picker
+                .switch_row
+                .connect_active_notify(move |_| {
+                    entry_row.forget_entry();
+                    update();
+                });
+        }
+        {
+            // An existing entry replaces the value: drop what was typed, so
+            // nothing is saved into RustConn's own entry on the way out.
+            let update = update.clone();
+            let entry_row_c = entry_row.clone();
+            let password_entry = self.password_entry.clone();
+            entry_row.connect_changed(move || {
+                if entry_row_c.is_existing() {
+                    password_entry.set_text("");
+                }
+                update();
+            });
+        }
+
+        let window = self.dialog.clone();
+        let username_entry = self.username_entry.clone();
+        entry_row.choose.clone().connect_clicked(move |_| {
+            let entry_row = entry_row.clone();
+            let username_entry = username_entry.clone();
+            crate::dialogs::vault_entry::present_chooser(&window, effective(), move |picked| {
+                entry_row.choose_entry(rustconn_core::models::VaultEntryRef {
+                    id: picked.id.clone(),
+                    name: picked.name.clone(),
+                });
+                if username_entry.text().trim().is_empty()
+                    && let Some(user) = picked.username.as_deref()
+                {
+                    username_entry.set_text(user);
+                }
+            });
+        });
     }
 
     /// Updates password row visibility based on password source
@@ -273,33 +523,41 @@ impl ConnectionDialog {
         let kdbx_password = kdbx_password.cloned();
         let state = self.state.clone();
         let editing_id = self.editing_id.clone();
-        let kdbx_override_entry = self.kdbx_override_entry.clone();
-
-        // The KeePass Database row (issue #411) means something only with the
-        // KeePass backend; with any other backend it stays hidden. Wired here
-        // because this is the one setup call every connection-dialog opener
-        // makes with the secret settings at hand.
-        let keepass_active = kdbx_enabled
-            && matches!(
-                secret_settings.preferred_backend,
-                rustconn_core::config::SecretBackendType::KeePassXc
-                    | rustconn_core::config::SecretBackendType::KdbxFile
-            );
-        if keepass_active {
-            self.password_row
-                .bind_property("visible", &self.kdbx_override_entry, "visible")
-                .sync_create()
-                .build();
-        } else {
-            self.kdbx_override_entry.set_visible(false);
-        }
 
         // Clone groups for use in closure
         let groups = Rc::new(groups);
         let pw_source_row = self.pw_source_row.clone();
-        let backend_label = load_backend_label(&secret_settings);
 
+        self.wire_vault_entry_row(&groups, &secret_settings);
+        self.wire_vault_import(&groups, &secret_settings);
+
+        let secret_backend_picker = self.secret_backend_picker.clone();
+        let entry_row = self.vault_entry_row.clone();
         self.password_load_button.connect_clicked(move |btn| {
+            // The backend profile the connection will use, read now: the
+            // choice and the group may have changed since the dialog opened.
+            let ProfileView {
+                secret_settings,
+                kdbx_enabled,
+                kdbx_path,
+                kdbx_password,
+                kdbx_key_file,
+            } = {
+                let group_id = groups_data
+                    .borrow()
+                    .get(group_dropdown.selected() as usize)
+                    .and_then(|(id, _)| *id);
+                profile_view(
+                    &secret_backend_picker,
+                    group_id,
+                    groups.as_slice(),
+                    &secret_settings,
+                    kdbx_enabled,
+                    kdbx_path.as_ref(),
+                    kdbx_password.as_ref(),
+                    kdbx_key_file.as_ref(),
+                )
+            };
             let selected = password_source_dropdown.selected();
 
             // Get connection name for lookup key
@@ -430,6 +688,9 @@ impl ConnectionDialog {
                             group_id,
                             username: username.as_str(),
                             domain: domain.as_str(),
+                            profile: secret_backend_picker.selected(),
+                            database: secret_backend_picker.database(),
+                            existing_entry: entry_row.is_existing(),
                         };
                         (*editing_id.borrow()).and_then(|id| {
                             let state_ref = state.try_borrow().ok()?;
@@ -459,17 +720,6 @@ impl ConnectionDialog {
                     let window = window.clone();
                     let btn = btn.clone();
                     let state = state.clone();
-                    let kdbx_enabled = kdbx_enabled;
-                    let selected_group_id = groups_data
-                        .borrow()
-                        .get(group_dropdown.selected() as usize)
-                        .and_then(|(id, _)| *id);
-                    let kdbx_path = dialog_kdbx_path(
-                        &kdbx_override_entry,
-                        selected_group_id,
-                        groups.as_slice(),
-                        kdbx_path.as_ref(),
-                    );
                     let kdbx_password = kdbx_password.clone();
                     let kdbx_key_file = kdbx_key_file.clone();
                     let kdbx_yubikey_slot = secret_settings.kdbx_yubikey_slot.clone();
@@ -480,7 +730,7 @@ impl ConnectionDialog {
                     let conn_name = conn_name.clone();
                     let conn_host = conn_host.clone();
                     let source_row = pw_source_row.clone();
-                    let label = backend_label.clone();
+                    let label = load_backend_label(&secret_settings);
 
                     btn.set_sensitive(false);
                     btn.set_icon_name("content-loading-symbolic");
@@ -706,14 +956,37 @@ impl ConnectionDialog {
         let groups_data = self.groups_data.clone();
         let window = self.dialog.clone();
         let kdbx_password = kdbx_password.cloned();
-        let kdbx_override_entry = self.kdbx_override_entry.clone();
         let groups = Rc::new(groups);
         let pw_source_row = self.pw_source_row.clone();
-        let backend_label = load_backend_label(&secret_settings);
         // Wired here, like the KeePass row above: every opener makes this call.
         self.connect_saved_password_reset();
 
+        let secret_backend_picker = self.secret_backend_picker.clone();
         self.vault_test_button.connect_clicked(move |btn| {
+            // The backend profile the connection will use, read now: the
+            // choice and the group may have changed since the dialog opened.
+            let ProfileView {
+                secret_settings,
+                kdbx_enabled,
+                kdbx_path,
+                kdbx_password,
+                kdbx_key_file,
+            } = {
+                let group_id = groups_data
+                    .borrow()
+                    .get(group_dropdown.selected() as usize)
+                    .and_then(|(id, _)| *id);
+                profile_view(
+                    &secret_backend_picker,
+                    group_id,
+                    groups.as_slice(),
+                    &secret_settings,
+                    kdbx_enabled,
+                    kdbx_path.as_ref(),
+                    kdbx_password.as_ref(),
+                    kdbx_key_file.as_ref(),
+                )
+            };
             let selected = password_source_dropdown.selected();
             if selected != 1 {
                 // Only test for Vault source
@@ -829,7 +1102,7 @@ impl ConnectionDialog {
             let window_clone = window.clone();
             let lookup_key_display = lookup_key.clone();
             let source_row = pw_source_row.clone();
-            let label = backend_label.clone();
+            let label = load_backend_label(&secret_settings);
             let flat_key_display = flat_lookup_key.clone();
 
             if kdbx_enabled
@@ -839,17 +1112,7 @@ impl ConnectionDialog {
                         | rustconn_core::config::SecretBackendType::KdbxFile
                 )
             {
-                let selected_group_id = groups_data
-                    .borrow()
-                    .get(group_dropdown.selected() as usize)
-                    .and_then(|(id, _)| *id);
-                let effective_kdbx_path = dialog_kdbx_path(
-                    &kdbx_override_entry,
-                    selected_group_id,
-                    groups.as_slice(),
-                    kdbx_path.as_ref(),
-                );
-                if let Some(kdbx_path) = effective_kdbx_path {
+                if let Some(kdbx_path) = kdbx_path {
                     let db_password = kdbx_password.clone();
                     let key_file = kdbx_key_file.clone();
                     let yubikey_slot = secret_settings.kdbx_yubikey_slot.clone();
@@ -1017,6 +1280,9 @@ struct LoadLookup<'a> {
     group_id: Option<uuid::Uuid>,
     username: &'a str,
     domain: &'a str,
+    profile: Option<uuid::Uuid>,
+    database: Option<std::path::PathBuf>,
+    existing_entry: bool,
 }
 
 /// The saved connection whose session-cache entry a Load may read and write.
@@ -1039,6 +1305,10 @@ struct CacheTarget {
 /// source's secret, not the vault's.
 fn load_matches_saved(saved: &rustconn_core::models::Connection, fields: &LoadLookup<'_>) -> bool {
     saved.password_source == rustconn_core::models::PasswordSource::Vault
+        && !fields.existing_entry
+        && saved.chosen_vault_entry().is_none()
+        && saved.secret_backend.filter(|_| !saved.secret_backend_off) == fields.profile
+        && saved.kdbx_path_override == fields.database
         && saved.name == fields.name
         && saved.host == fields.host
         && saved.protocol_config.protocol_type().as_str() == fields.protocol
@@ -1121,6 +1391,9 @@ mod load_cache_tests {
             name: &conn.name,
             host: &conn.host,
             protocol: "rdp",
+            profile: conn.secret_backend.filter(|_| !conn.secret_backend_off),
+            existing_entry: false,
+            database: conn.kdbx_path_override.clone(),
             group_id: conn.group_id,
             username: conn.username.as_deref().unwrap_or_default(),
             domain: conn.domain.as_deref().unwrap_or_default(),
@@ -1138,13 +1411,16 @@ mod load_cache_tests {
     fn any_edited_lookup_field_goes_to_the_vault() {
         let conn = saved();
         let group = Some(uuid::Uuid::new_v4());
-        let edits: [&dyn Fn(&mut LoadLookup<'_>); 6] = [
+        let edits: [&dyn Fn(&mut LoadLookup<'_>); 9] = [
             &|f| f.name = "other",
             &|f| f.host = "10.0.0.1",
             &|f| f.protocol = "ssh",
             &|f| f.group_id = group,
             &|f| f.username = "root",
             &|f| f.domain = "CORP",
+            &|f| f.profile = group,
+            &|f| f.database = Some("another.kdbx".into()),
+            &|f| f.existing_entry = true,
         ];
         for (i, edit) in edits.iter().enumerate() {
             let mut fields = unedited(&conn);
@@ -1169,4 +1445,80 @@ mod load_cache_tests {
             assert!(!load_matches_saved(&conn, &unedited(&conn)), "{source:?}");
         }
     }
+}
+
+/// The fields "New Connection from Vault Entry…" fills in.
+#[derive(Clone)]
+struct ImportFields {
+    name: gtk4::Entry,
+    host: gtk4::Entry,
+    port: gtk4::SpinButton,
+    protocol: gtk4::DropDown,
+    username: gtk4::Entry,
+    password_source: gtk4::DropDown,
+    entry_row: crate::dialogs::vault_entry::VaultEntryRow,
+}
+
+impl ImportFields {
+    /// Writes `hint` into the fields and links the password to `entry`. A
+    /// field the entry has nothing for keeps what the user typed.
+    fn apply(
+        &self,
+        entry: &rustconn_core::secret::VaultEntrySummary,
+        hint: &rustconn_core::secret::ConnectionHint,
+        url: Option<&str>,
+    ) {
+        use rustconn_core::models::ProtocolType;
+        if !hint.name.is_empty() {
+            self.name.set_text(&hint.name);
+        }
+        // The protocol first: switching it resets the port to its default.
+        if let Some(index) = hint.protocol.and_then(protocol_index) {
+            self.protocol.set_selected(index);
+        }
+        if hint.protocol == Some(ProtocolType::Web) {
+            // A Web connection's "host" is its URL.
+            if let Some(url) = url.filter(|u| !u.trim().is_empty()) {
+                self.host.set_text(url.trim());
+            }
+        } else if let Some(host) = hint.host.as_deref() {
+            self.host.set_text(host);
+            if let Some(port) = hint.port {
+                self.port.set_value(f64::from(port));
+            }
+        }
+        if let Some(username) = hint.username.as_deref() {
+            self.username.set_text(username);
+        }
+        // Vault, reading the password from this entry.
+        self.password_source.set_selected(1);
+        // `set`, not `choose_entry`: it also switches Password to
+        // "Existing vault entry", which a new connection does not show yet.
+        self.entry_row.set(
+            Some(rustconn_core::models::VaultEntryRef {
+                id: entry.id.clone(),
+                name: entry.name.clone(),
+            }),
+            false,
+        );
+    }
+}
+
+/// The position of `protocol` in the dialog's Protocol list.
+const fn protocol_index(protocol: rustconn_core::models::ProtocolType) -> Option<u32> {
+    use rustconn_core::models::ProtocolType;
+    Some(match protocol {
+        ProtocolType::Ssh => 0,
+        ProtocolType::Rdp => 1,
+        ProtocolType::Vnc => 2,
+        ProtocolType::Spice => 3,
+        ProtocolType::ZeroTrust => 4,
+        ProtocolType::Telnet => 5,
+        ProtocolType::Serial => 6,
+        ProtocolType::Sftp => 7,
+        ProtocolType::Kubernetes => 8,
+        ProtocolType::Mosh => 9,
+        ProtocolType::Web => 10,
+        ProtocolType::WinRm => 11,
+    })
 }

@@ -60,40 +60,40 @@
     <!-- Light style -->
     <screenshot type="default">
       <caption>RDP, WinRM and a local shell side by side in split view</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.3/rustconn/assets/screenshots/split_view_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.29.0/rustconn/assets/screenshots/split_view_light.png</image>
     </screenshot>
     <screenshot>
       <caption>Welcome page with features, shortcuts and import formats</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.3/rustconn/assets/screenshots/welcome_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.29.0/rustconn/assets/screenshots/welcome_light.png</image>
     </screenshot>
     <screenshot>
       <caption>Tab Overview of twenty open sessions</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.3/rustconn/assets/screenshots/tab_overview_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.29.0/rustconn/assets/screenshots/tab_overview_light.png</image>
     </screenshot>
     <screenshot>
       <caption>Connection Wizard listing every supported protocol</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.3/rustconn/assets/screenshots/connection_wizard_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.29.0/rustconn/assets/screenshots/connection_wizard_light.png</image>
     </screenshot>
     <screenshot>
       <caption>Connection editor with network mode and fallback jump hosts</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.3/rustconn/assets/screenshots/connection_editor_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.29.0/rustconn/assets/screenshots/connection_editor_light.png</image>
     </screenshot>
     <screenshot>
       <caption>Sidebar search filtered by protocol</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.3/rustconn/assets/screenshots/filters_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.29.0/rustconn/assets/screenshots/filters_light.png</image>
     </screenshot>
     <!-- Dark style -->
     <screenshot environment="gnome:dark">
       <caption>Split view in the dark style</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.3/rustconn/assets/screenshots/split_view_dark.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.29.0/rustconn/assets/screenshots/split_view_dark.png</image>
     </screenshot>
     <screenshot environment="gnome:dark">
       <caption>Tab Overview in the dark style</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.3/rustconn/assets/screenshots/tab_overview_dark.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.29.0/rustconn/assets/screenshots/tab_overview_dark.png</image>
     </screenshot>
     <screenshot environment="gnome:dark">
       <caption>Interface preferences in the dark style</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.28.3/rustconn/assets/screenshots/settings_dark.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.29.0/rustconn/assets/screenshots/settings_dark.png</image>
     </screenshot>
   </screenshots>
   <url type="homepage">https://github.com/totoshko88/RustConn</url>
@@ -117,6 +117,24 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.29.0" date="2026-12-21">
+      <url>https://github.com/totoshko88/RustConn/releases/tag/v0.29.0</url>
+      <description>
+        <p>Version 0.29.0 - Proxmox VE dynamic folders, multiple credential backends, vault entry linking, and vault state visibility:</p>
+        <ul>
+          <li>Dynamic folders can list a Proxmox VE cluster: nodes, VMs and containers appear as connections and stay up to date after a refresh.</li>
+          <li>A connection or group can keep its passwords in a second Bitwarden account, a KeePass database, or any other configured backend.</li>
+          <li>A connection can read its password from an existing entry in the vault instead of a RustConn-managed copy.</li>
+          <li>New Connection from Vault Entry opens the editor with the name, host and protocol filled from a chosen vault entry.</li>
+          <li>The sidebar key button shows the vault state with an icon and colour; a locked vault can be unlocked from a connection dialog.</li>
+          <li>Keep Shell Open runs a Custom Command in a local shell that stays open after the command finishes.</li>
+          <li>New Connection has a search field and an updated layout with Cloud and Infrastructure columns.</li>
+          <li>18 new built-in Custom Command templates: AWS SSO Login, gcloud Login, Azure Login, Docker Compose, PostgreSQL, MySQL, Redis, MongoDB, and more.</li>
+          <li>Password moves across backends refuse an occupied destination before writing and preserve a shared source.</li>
+          <li>Dependencies: tokio 1.55.0, ordered-stream 0.2.1.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.28.3" date="2026-12-20">
       <url>https://github.com/totoshko88/RustConn/releases/tag/v0.28.3</url>
       <description>

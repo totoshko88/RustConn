@@ -107,7 +107,11 @@ impl AppState {
 
         let vault_conns: Vec<Connection> = connections
             .iter()
-            .filter(|c| c.password_source == PasswordSource::Vault)
+            .filter(|c| {
+                c.password_source == PasswordSource::Vault
+                    || !rustconn_core::connection::spa_vault::VaultFlags::of(c.spa_config.as_ref())
+                        .is_empty()
+            })
             .cloned()
             .collect();
         let vault_groups: Vec<ConnectionGroup> = groups

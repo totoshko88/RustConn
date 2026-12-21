@@ -153,6 +153,7 @@ pub struct TemplateDialog {
     zt_hoop_gateway_url_entry: Entry,
     zt_hoop_grpc_url_entry: Entry,
     zt_generic_command_entry: Entry,
+    zt_generic_keep_shell_row: adw::SwitchRow,
     zt_custom_args_entry: Entry,
     // State
     editing_id: Rc<RefCell<Option<Uuid>>>,
@@ -328,6 +329,7 @@ impl TemplateDialog {
             zt_hoop_gateway_url_entry,
             zt_hoop_grpc_url_entry,
             zt_generic_command_entry,
+            zt_generic_keep_shell_row,
             zt_custom_args_entry,
         ) = Self::create_zerotrust_options();
         protocol_stack.add_named(&zt_box, Some("zerotrust"));
@@ -450,6 +452,7 @@ impl TemplateDialog {
             &zt_hoop_gateway_url_entry,
             &zt_hoop_grpc_url_entry,
             &zt_generic_command_entry,
+            &zt_generic_keep_shell_row,
             &zt_custom_args_entry,
         );
 
@@ -527,6 +530,7 @@ impl TemplateDialog {
             zt_hoop_gateway_url_entry,
             zt_hoop_grpc_url_entry,
             zt_generic_command_entry,
+            zt_generic_keep_shell_row,
             zt_custom_args_entry,
             editing_id,
             on_save,
@@ -577,8 +581,11 @@ impl TemplateDialog {
 
         // Icon - emoji or GTK icon name
         let icon_entry = adw::EntryRow::builder().title(i18n("Icon")).build();
-        icon_entry.set_tooltip_text(Some(&i18n("Emoji or icon name (optional)")));
+        icon_entry.set_tooltip_text(Some(&i18n(
+            "Pick a monochrome icon with the button, or type an emoji or icon name (optional)",
+        )));
         icon_entry.add_suffix(&super::icon_picker::button(&icon_entry));
+        icon_entry.connect_changed(|entry| entry.remove_css_class("error"));
         info_group.add(&icon_entry);
 
         // Protocol
@@ -1443,6 +1450,7 @@ impl TemplateDialog {
         Entry,
         Entry,
         Entry,
+        adw::SwitchRow,
         Entry,
     ) {
         let scrolled = ScrolledWindow::builder()
@@ -1540,7 +1548,7 @@ impl TemplateDialog {
         provider_stack.add_named(&hoop_box, Some("hoop_dev"));
 
         // Generic
-        let (generic_box, generic_command) = Self::create_generic_fields();
+        let (generic_box, generic_command, generic_keep_shell) = Self::create_generic_fields();
         provider_stack.add_named(&generic_box, Some("generic"));
 
         provider_stack.set_visible_child_name("aws_ssm");
@@ -1621,6 +1629,7 @@ impl TemplateDialog {
             hoop_gateway_url,
             hoop_grpc_url,
             generic_command,
+            generic_keep_shell,
             custom_args_entry,
         )
     }
@@ -2031,7 +2040,7 @@ impl TemplateDialog {
         )
     }
 
-    fn create_generic_fields() -> (GtkBox, Entry) {
+    fn create_generic_fields() -> (GtkBox, Entry, adw::SwitchRow) {
         let content = GtkBox::new(Orientation::Vertical, 12);
 
         let group = adw::PreferencesGroup::builder()
@@ -2050,9 +2059,17 @@ impl TemplateDialog {
         command_row.add_suffix(&command_entry);
         group.add(&command_row);
 
+        let keep_shell_row = adw::SwitchRow::builder()
+            .title(i18n("Keep Shell Open"))
+            .subtitle(i18n(
+                "Run the command in a local shell that stays open afterwards",
+            ))
+            .build();
+        group.add(&keep_shell_row);
+
         content.append(&group);
 
-        (content, command_entry)
+        (content, command_entry, keep_shell_row)
     }
 
     #[expect(
@@ -2134,6 +2151,7 @@ impl TemplateDialog {
         zt_hoop_gateway_url: &Entry,
         zt_hoop_grpc_url: &Entry,
         zt_generic_command: &Entry,
+        zt_generic_keep_shell: &adw::SwitchRow,
         zt_custom_args: &Entry,
     ) {
         let dialog = dialog.clone();
@@ -2207,6 +2225,7 @@ impl TemplateDialog {
         let zt_hoop_gateway_url = zt_hoop_gateway_url.clone();
         let zt_hoop_grpc_url = zt_hoop_grpc_url.clone();
         let zt_generic_command = zt_generic_command.clone();
+        let zt_generic_keep_shell = zt_generic_keep_shell.clone();
         let zt_custom_args = zt_custom_args.clone();
 
         save_btn.connect_clicked(move |_| {
@@ -2217,6 +2236,12 @@ impl TemplateDialog {
                 return;
             }
             name_entry.remove_css_class("error");
+
+            if rustconn_core::dialog_utils::validate_icon(icon_entry.text().trim()).is_err() {
+                icon_entry.add_css_class("error");
+                icon_entry.grab_focus();
+                return;
+            }
 
             let protocol_idx = protocol_dropdown.selected() as usize;
             let protocol_config = Self::build_protocol_config(
@@ -2280,6 +2305,7 @@ impl TemplateDialog {
                 &zt_hoop_gateway_url,
                 &zt_hoop_grpc_url,
                 &zt_generic_command,
+                &zt_generic_keep_shell,
                 &zt_custom_args,
             );
 
@@ -2403,6 +2429,7 @@ impl TemplateDialog {
         zt_hoop_gateway_url: &Entry,
         zt_hoop_grpc_url: &Entry,
         zt_generic_command: &Entry,
+        zt_generic_keep_shell: &adw::SwitchRow,
         zt_custom_args: &Entry,
     ) -> ProtocolConfig {
         match protocol_idx {
@@ -2463,6 +2490,7 @@ impl TemplateDialog {
                 zt_hoop_gateway_url,
                 zt_hoop_grpc_url,
                 zt_generic_command,
+                zt_generic_keep_shell,
                 zt_custom_args,
             ),
             5 => ProtocolConfig::Telnet(rustconn_core::models::TelnetConfig::default()),
@@ -2822,6 +2850,7 @@ impl TemplateDialog {
         hoop_gateway_url: &Entry,
         hoop_grpc_url: &Entry,
         generic_command: &Entry,
+        generic_keep_shell: &adw::SwitchRow,
         custom_args: &Entry,
     ) -> ProtocolConfig {
         let custom_args_vec = rustconn_core::dialog_utils::parse_args(&custom_args.text());
@@ -2901,6 +2930,7 @@ impl TemplateDialog {
             }),
             _ => ZeroTrustProviderConfig::Generic(GenericZeroTrustConfig {
                 command_template: generic_command.text().to_string(),
+                keep_shell_open: generic_keep_shell.is_active(),
             }),
         };
 
@@ -3219,6 +3249,7 @@ impl TemplateDialog {
             }
             ZeroTrustProviderConfig::Generic(c) => {
                 self.zt_generic_command_entry.set_text(&c.command_template);
+                self.zt_generic_keep_shell_row.set_active(c.keep_shell_open);
             }
         }
 

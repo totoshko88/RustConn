@@ -6,7 +6,7 @@
 #
 
 Name:           rustconn
-Version:        0.28.3
+Version:        0.29.0
 Release:        0
 # rpmlint caps Summary at 79 characters (summary-too-long, badness 200); the
 # protocol list belongs in %%description, which has room for all of it. Kept in
@@ -400,6 +400,19 @@ done
 %{_datadir}/icons/hicolor/*/apps/io.github.totoshko88.RustConn.*
 
 %changelog
+* Mon Dec 21 2026 Anton Isaiev <totoshko88@gmail.com> - 0.29.0-0
+- Version bump to 0.29.0
+- Added: Proxmox VE dynamic folders list cluster nodes, VMs and containers over SSH; a refresh keeps the connections current
+- Added: connections and groups can keep passwords in a second Bitwarden account, KeePass database or any other named backend
+- Added: a connection can read its password from an existing vault entry instead of a RustConn-managed copy; New Connection from Vault Entry fills name, host and protocol from the chosen entry
+- Added: the sidebar key button shows the vault state with an icon and colour; a locked vault can be unlocked from a connection dialog
+- Added: Keep Shell Open runs a Custom Command in a local shell that stays open after the command finishes
+- Added: New Connection has a search field, Cloud and Infrastructure columns, and 18 new built-in Custom Command templates
+- Fixed: password moves across backends refuse an occupied destination before writing and preserve a shared source; group renames and Trash use each entry's own store
+- Fixed: Custom Command with Keep Shell Open no longer passes RUSTCONN_PASSWORD to the interactive shell
+- Changed: Welcome shows one row for vertical and horizontal splits again
+- Changed: Tunnel Through SSH selector in the Web connection editor uses a native adw::ComboRow (no more character-by-character wrapping)
+- Dependencies: tokio 1.55.0, ordered-stream 0.2.1
 * Sun Dec 20 2026 Anton Isaiev <totoshko88@gmail.com> - 0.28.3-0
 - Version bump to 0.28.3
 - Added: the terminal menu has Copy as HTML, which copies the selection with its colours and styles as HTML together with the plain text (issue #598, @yodatak)

@@ -75,6 +75,140 @@ pub fn resolve_group_kdbx_path_override(
     None
 }
 
+/// The backend profile a connection's Vault credential lives in.
+///
+/// The connection's own `secret_backend`, else the nearest ancestor group's.
+/// `None` means the default from Settings → Secrets.
+///
+/// Pass the result to [`SecretSettings::for_profile`] to get the settings the
+/// vault code should use for this connection.
+#[must_use]
+pub fn resolve_secret_backend(
+    connection: &Connection,
+    groups: &[ConnectionGroup],
+) -> Option<uuid::Uuid> {
+    connection
+        .secret_backend
+        .filter(|_| !connection.secret_backend_off)
+        .or_else(|| resolve_group_secret_backend(connection.group_id, groups))
+}
+
+/// The backend profile of a group.
+///
+/// Its own `secret_backend`, else the nearest ancestor's, else `None` (the
+/// default). Where a group's own Vault credential lives, and what an
+/// `Inherit` connection under it reads from.
+#[must_use]
+pub fn resolve_group_secret_backend(
+    group_id: Option<uuid::Uuid>,
+    groups: &[ConnectionGroup],
+) -> Option<uuid::Uuid> {
+    let mut current_group_id = group_id;
+    let mut visited = std::collections::HashSet::new();
+    while let Some(group_id) = current_group_id {
+        if !visited.insert(group_id) {
+            warn!(
+                group_id = %group_id,
+                "cycle detected in group hierarchy while resolving secret_backend"
+            );
+            break;
+        }
+        let group = groups.iter().find(|g| g.id == group_id)?;
+        if group.secret_backend.is_some() && !group.secret_backend_off {
+            return group.secret_backend;
+        }
+        current_group_id = group.parent_id;
+    }
+    None
+}
+
+/// Resolves the profile and local database override of the password's owner.
+#[must_use]
+pub fn password_route(
+    connection: &Connection,
+    groups: &[ConnectionGroup],
+) -> (Option<uuid::Uuid>, Option<std::path::PathBuf>) {
+    if connection.password_source == PasswordSource::Inherit {
+        let mut owner = connection.group_id;
+        let mut current = connection.group_id;
+        let mut seen = std::collections::HashSet::new();
+        while let Some(id) = current {
+            if !seen.insert(id) {
+                break;
+            }
+            let Some(group) = groups.iter().find(|g| g.id == id) else {
+                break;
+            };
+            if matches!(
+                group.password_source,
+                Some(PasswordSource::Vault | PasswordSource::Variable(_))
+            ) {
+                owner = Some(id);
+                break;
+            }
+            current = group.parent_id;
+        }
+        return (
+            resolve_group_secret_backend(owner, groups),
+            resolve_group_kdbx_path_override(owner, groups),
+        );
+    }
+    (
+        resolve_secret_backend(connection, groups),
+        resolve_kdbx_path_override(connection, groups),
+    )
+}
+
+/// First ancestor outside the store used for an inherited password.
+///
+/// Compute before narrowing settings: missing profile IDs use the default store.
+#[must_use]
+pub fn inheritance_boundary(
+    connection: &Connection,
+    groups: &[ConnectionGroup],
+    all: &SecretSettings,
+) -> Option<uuid::Uuid> {
+    if connection.password_source != PasswordSource::Inherit {
+        return None;
+    }
+    let mut current = connection.group_id;
+    let mut first = None;
+    let mut seen = std::collections::HashSet::new();
+    while let Some(id) = current {
+        if !seen.insert(id) {
+            break;
+        }
+        let group = groups.iter().find(|g| g.id == id)?;
+        if first.is_some()
+            || matches!(
+                group.password_source,
+                Some(PasswordSource::Vault | PasswordSource::Variable(_))
+            )
+        {
+            let profile = resolve_group_secret_backend(Some(id), groups)
+                .filter(|id| all.has_profile(Some(*id)));
+            let backend = all.for_profile(profile).preferred_backend;
+            let database = if matches!(
+                backend,
+                SecretBackendType::KeePassXc | SecretBackendType::KdbxFile
+            ) {
+                let local = resolve_group_kdbx_path_override(Some(id), groups);
+                all.database_for(profile, local.as_deref())
+                    .map(std::path::Path::to_owned)
+            } else {
+                None
+            };
+            let store = (profile, database);
+            if first.as_ref().is_some_and(|owner| *owner != store) {
+                return Some(id);
+            }
+            first = Some(store);
+        }
+        current = group.parent_id;
+    }
+    None
+}
+
 /// Resolves credentials for a connection based on configuration
 ///
 /// The resolver implements a fallback chain that tries multiple credential
@@ -751,6 +885,23 @@ impl CredentialResolver {
         connection: &Connection,
         groups: &[ConnectionGroup],
     ) -> SecretResult<Option<Credentials>> {
+        let boundary = inheritance_boundary(connection, groups, &self.settings);
+        self.resolve_in_store(connection, groups, boundary).await
+    }
+
+    /// Resolves credentials without querying the first ancestor in another store.
+    ///
+    /// Callers using narrowed backend settings compute `boundary` with [`inheritance_boundary`]
+    /// on the original settings. The complete hierarchy remains available for building entry keys.
+    ///
+    /// # Errors
+    /// Returns a secret backend error when lookup fails.
+    pub async fn resolve_in_store(
+        &self,
+        connection: &Connection,
+        groups: &[ConnectionGroup],
+        boundary: Option<uuid::Uuid>,
+    ) -> SecretResult<Option<Credentials>> {
         match connection.password_source {
             PasswordSource::Vault => {
                 self.resolve_from_vault_hierarchical(connection, groups)
@@ -760,7 +911,10 @@ impl CredentialResolver {
             PasswordSource::Script(ref command) => {
                 super::script_resolver::resolve_script(command).await
             }
-            PasswordSource::Inherit => self.resolve_inherited_credentials(connection, groups).await,
+            PasswordSource::Inherit => {
+                self.resolve_inherited_credentials(connection, groups, boundary)
+                    .await
+            }
             PasswordSource::Prompt => {
                 // Caller handles these cases
                 Ok(None)
@@ -837,7 +991,8 @@ impl CredentialResolver {
 
         // The `.kdbx` file itself, under the entry `rustconn-cli add` and the
         // GUI write, read the way the GUI's connect reads it.
-        let database = resolve_kdbx_path_override(connection, groups);
+        let (profile, local) = password_route(connection, groups);
+        let database = self.settings.database_for(profile, local.as_deref());
         let entry_name = KeePassHierarchy::build_entry_name(connection, groups);
         let aliases = [connection.host.as_str(), connection.name.as_str()];
         if let Some(password) = self.read_kdbx(database, &entry_name, &aliases)? {
@@ -886,15 +1041,15 @@ impl CredentialResolver {
     /// `rustconn-cli add` had stored in KeePass.
     fn read_kdbx(
         &self,
-        database: Option<std::path::PathBuf>,
+        database: Option<&std::path::Path>,
         entry_name: &str,
         aliases: &[&str],
     ) -> SecretResult<Option<secrecy::SecretString>> {
-        let Some(database) = database.or_else(|| self.settings.kdbx_path.clone()) else {
+        let Some(database) = database else {
             return Ok(None);
         };
         super::KeePassStatus::get_password_from_kdbx_scoped_then_root(
-            &database,
+            database,
             self.settings.kdbx_password.as_ref(),
             self.settings.kdbx_key_file.as_deref(),
             entry_name,
@@ -937,12 +1092,16 @@ impl CredentialResolver {
         &self,
         connection: &Connection,
         groups: &[ConnectionGroup],
+        boundary: Option<uuid::Uuid>,
     ) -> SecretResult<Option<Credentials>> {
         let mut current_group_id = connection.group_id;
         let mut visited = std::collections::HashSet::new();
 
         // Traverse up the hierarchy
         while let Some(group_id) = current_group_id {
+            if Some(group_id) == boundary {
+                break;
+            }
             // Cycle detection
             if !visited.insert(group_id) {
                 warn!(
@@ -970,10 +1129,12 @@ impl CredentialResolver {
                                     // The group's own credential lives in the
                                     // group's database, under the name without
                                     // `RustConn/` (issue #327).
-                                    let database = resolve_group_kdbx_path_override(
-                                        connection.group_id,
-                                        groups,
-                                    );
+                                    let local =
+                                        resolve_group_kdbx_path_override(Some(group_id), groups);
+                                    let profile =
+                                        resolve_group_secret_backend(Some(group_id), groups);
+                                    let database =
+                                        self.settings.database_for(profile, local.as_deref());
                                     let entry_name =
                                         KeePassHierarchy::build_group_entry_name(group, groups);
                                     if let Some(password) =
@@ -1058,6 +1219,10 @@ mod tests {
 
     fn create_test_connection(name: &str, host: &str) -> Connection {
         Connection {
+            vault_entry: None,
+            vault_entry_off: false,
+            secret_backend: None,
+            secret_backend_off: false,
             id: Uuid::new_v4(),
             name: name.to_string(),
             description: None,
@@ -1387,7 +1552,8 @@ mod debug_tests {
     /// Stands in for the system keyring `build_from_settings` puts in the chain
     /// for KeePassXC: it answers every key, and records that it was asked.
     struct KeyringStandIn {
-        asked: std::sync::atomic::AtomicBool,
+        queries: std::sync::Mutex<Vec<String>>,
+        missing: Option<String>,
     }
 
     #[async_trait::async_trait]
@@ -1395,8 +1561,11 @@ mod debug_tests {
         async fn store(&self, _id: &str, _c: &Credentials) -> SecretResult<()> {
             Ok(())
         }
-        async fn retrieve(&self, _id: &str) -> SecretResult<Option<Credentials>> {
-            self.asked.store(true, std::sync::atomic::Ordering::SeqCst);
+        async fn retrieve(&self, id: &str) -> SecretResult<Option<Credentials>> {
+            self.queries.lock().unwrap().push(id.to_owned());
+            if self.missing.as_deref() == Some(id) {
+                return Ok(None);
+            }
             Ok(Some(Credentials::with_password("keyring", "from-keyring")))
         }
         async fn delete(&self, _id: &str) -> SecretResult<()> {
@@ -1411,6 +1580,63 @@ mod debug_tests {
         fn display_name(&self) -> &'static str {
             "Keyring stand-in"
         }
+    }
+
+    #[tokio::test]
+    async fn inherited_miss_only_queries_ancestors_in_the_same_store() {
+        let mut parent = ConnectionGroup::new("parent".into());
+        let mut child = ConnectionGroup::with_parent("child".into(), parent.id);
+        parent.password_source = Some(PasswordSource::Vault);
+        child.password_source = Some(PasswordSource::Vault);
+        let mut conn = Connection::new_ssh("c".into(), "host".into(), 22);
+        conn.group_id = Some(child.id);
+        conn.password_source = PasswordSource::Inherit;
+        let mut settings = SecretSettings {
+            preferred_backend: SecretBackendType::LibSecret,
+            ..Default::default()
+        };
+        let profile = crate::config::SecretBackendProfile::new(
+            "other".into(),
+            SecretBackendType::LibSecret,
+            std::path::Path::new("/data"),
+        );
+        let other = profile.id;
+        settings.backend_profiles.push(profile);
+        for cross_store in [false, true] {
+            child.secret_backend = cross_store.then_some(other);
+            let groups = [child.clone(), parent.clone()];
+            let backend = Arc::new(KeyringStandIn {
+                queries: std::sync::Mutex::default(),
+                missing: Some(child.id.to_string()),
+            });
+            let manager = Arc::new(SecretManager::new(vec![
+                Arc::clone(&backend) as Arc<dyn super::super::SecretBackend>
+            ]));
+            let resolver = CredentialResolver::new(
+                manager,
+                settings.for_profile(child.secret_backend).clone(),
+            );
+            let boundary = inheritance_boundary(&conn, &groups, &settings);
+            let found = resolver
+                .resolve_in_store(&conn, &groups, boundary)
+                .await
+                .unwrap();
+            assert_eq!(found.is_none(), cross_store);
+            let mut expected = vec![child.id.to_string()];
+            if !cross_store {
+                expected.push(parent.id.to_string());
+            }
+            assert_eq!(*backend.queries.lock().unwrap(), expected);
+        }
+        child.secret_backend = None;
+        child.kdbx_path_override = Some("child.kdbx".into());
+        settings.preferred_backend = SecretBackendType::KdbxFile;
+        settings.kdbx_path = Some("parent.kdbx".into());
+        let parent_id = parent.id;
+        assert_eq!(
+            inheritance_boundary(&conn, &[child, parent], &settings),
+            Some(parent_id)
+        );
     }
 
     /// `run-script` regression: with KeePassXC preferred, a Vault (and an
@@ -1429,7 +1655,8 @@ mod debug_tests {
             ..Default::default()
         };
         let keyring = Arc::new(KeyringStandIn {
-            asked: std::sync::atomic::AtomicBool::new(false),
+            queries: std::sync::Mutex::default(),
+            missing: None,
         });
         let manager = Arc::new(SecretManager::new(vec![
             Arc::clone(&keyring) as Arc<dyn super::super::SecretBackend>
@@ -1454,8 +1681,69 @@ mod debug_tests {
         );
 
         assert!(
-            !keyring.asked.load(std::sync::atomic::Ordering::SeqCst),
+            keyring.queries.lock().unwrap().is_empty(),
             "the system keyring must not answer for KeePass"
         );
+    }
+}
+
+#[cfg(test)]
+mod secret_backend_tests {
+    use super::{resolve_group_secret_backend, resolve_secret_backend};
+    use crate::models::{Connection, ConnectionGroup};
+
+    #[test]
+    fn a_connection_inherits_the_nearest_group_choice() {
+        let work = uuid::Uuid::new_v4();
+        let own = uuid::Uuid::new_v4();
+        let mut parent = ConnectionGroup::new("Work".into());
+        parent.secret_backend = Some(work);
+        let mut child = ConnectionGroup::new("Servers".into());
+        child.parent_id = Some(parent.id);
+        let child_id = child.id;
+        let groups = vec![parent, child];
+
+        let mut conn = Connection::new_ssh("db".into(), "db.example".into(), 22);
+        conn.group_id = Some(child_id);
+        assert_eq!(resolve_secret_backend(&conn, &groups), Some(work));
+        assert_eq!(
+            resolve_group_secret_backend(Some(child_id), &groups),
+            Some(work)
+        );
+
+        conn.secret_backend = Some(own);
+        assert_eq!(resolve_secret_backend(&conn, &groups), Some(own));
+
+        conn.secret_backend = None;
+        conn.group_id = None;
+        assert_eq!(resolve_secret_backend(&conn, &groups), None);
+    }
+
+    #[test]
+    fn a_choice_switched_off_is_kept_but_not_used() {
+        let work = uuid::Uuid::new_v4();
+        let own = uuid::Uuid::new_v4();
+        let mut group = ConnectionGroup::new("Work".into());
+        group.secret_backend = Some(work);
+        let mut conn = Connection::new_ssh("db".into(), "db.example".into(), 22);
+        conn.group_id = Some(group.id);
+        conn.secret_backend = Some(own);
+        conn.secret_backend_off = true;
+        let mut groups = vec![group];
+
+        assert_eq!(resolve_secret_backend(&conn, &groups), Some(work));
+        groups[0].secret_backend_off = true;
+        assert_eq!(resolve_secret_backend(&conn, &groups), None);
+        assert_eq!(conn.secret_backend, Some(own));
+    }
+
+    #[test]
+    fn a_group_cycle_ends_the_search() {
+        let mut a = ConnectionGroup::new("A".into());
+        let mut b = ConnectionGroup::new("B".into());
+        a.parent_id = Some(b.id);
+        b.parent_id = Some(a.id);
+        let groups = vec![a.clone(), b];
+        assert_eq!(resolve_group_secret_backend(Some(a.id), &groups), None);
     }
 }

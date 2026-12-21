@@ -199,6 +199,7 @@ impl ConnectionDialog {
         zt_hoop_gateway_url_entry: &adw::EntryRow,
         zt_hoop_grpc_url_entry: &adw::EntryRow,
         zt_generic_command_entry: &adw::EntryRow,
+        zt_generic_keep_shell_row: &adw::SwitchRow,
         zt_custom_args_entry: &Entry,
         telnet_custom_args_entry: &Entry,
         telnet_backspace_dropdown: &DropDown,
@@ -234,7 +235,7 @@ impl ConnectionDialog {
         web_javascript_switch: &adw::SwitchRow,
         web_user_agent_row: &adw::EntryRow,
         web_floating_toolbar_switch: &adw::SwitchRow,
-        web_tunnel_dropdown: &DropDown,
+        web_tunnel_dropdown: &adw::ComboRow,
         web_socks_proxy_row: &adw::EntryRow,
         web_socks_user_row: &adw::EntryRow,
         web_socks_password_var_row: &adw::EntryRow,
@@ -270,7 +271,8 @@ impl ConnectionDialog {
         theme_cursor_button: &ColorDialogButton,
         connections_data: &Rc<RefCell<Vec<(Option<Uuid>, String)>>>,
         script_command_entry: &Entry,
-        kdbx_override_entry: &adw::EntryRow,
+        secret_backend_picker: &crate::dialogs::backend_profiles::BackendPicker,
+        vault_entry_row: &crate::dialogs::vault_entry::VaultEntryRow,
         monitoring_combo: &adw::ComboRow,
         recording_toggle: &adw::SwitchRow,
         highlight_rules: &Rc<RefCell<Vec<HighlightRule>>>,
@@ -451,6 +453,7 @@ impl ConnectionDialog {
         let zt_hoop_gateway_url_entry = zt_hoop_gateway_url_entry.clone();
         let zt_hoop_grpc_url_entry = zt_hoop_grpc_url_entry.clone();
         let zt_generic_command_entry = zt_generic_command_entry.clone();
+        let zt_generic_keep_shell_row = zt_generic_keep_shell_row.clone();
         let zt_custom_args_entry = zt_custom_args_entry.clone();
         let telnet_custom_args_entry = telnet_custom_args_entry.clone();
         let telnet_backspace_dropdown = telnet_backspace_dropdown.clone();
@@ -534,7 +537,8 @@ impl ConnectionDialog {
         let monitoring_config_seed = monitoring_config_seed.clone();
         let connections_data = connections_data.clone();
         let script_command_entry = script_command_entry.clone();
-        let kdbx_override_entry = kdbx_override_entry.clone();
+        let secret_backend_picker = secret_backend_picker.clone();
+        let vault_entry_row = vault_entry_row.clone();
         let monitoring_combo = monitoring_combo.clone();
         let recording_toggle = recording_toggle.clone();
         let highlight_rules = highlight_rules.clone();
@@ -721,6 +725,7 @@ impl ConnectionDialog {
                 zt_hoop_gateway_url_entry: &zt_hoop_gateway_url_entry,
                 zt_hoop_grpc_url_entry: &zt_hoop_grpc_url_entry,
                 zt_generic_command_entry: &zt_generic_command_entry,
+                zt_generic_keep_shell_row: &zt_generic_keep_shell_row,
                 zt_custom_args_entry: &zt_custom_args_entry,
                 telnet_custom_args_entry: &telnet_custom_args_entry,
                 telnet_backspace_dropdown: &telnet_backspace_dropdown,
@@ -806,7 +811,8 @@ impl ConnectionDialog {
                 editing_id: &editing_id,
                 web_config_seed: &web_config_seed,
                 script_command_entry: &script_command_entry,
-                kdbx_override_entry: &kdbx_override_entry,
+                secret_backend_picker: &secret_backend_picker,
+                vault_entry_row: &vault_entry_row,
                 monitoring_combo: &monitoring_combo,
                 monitoring_config_seed: &monitoring_config_seed,
                 recording_toggle: &recording_toggle,

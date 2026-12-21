@@ -47,6 +47,7 @@ use serde::{Deserialize, Serialize};
 use tokio::process::Command;
 
 use super::backend::SecretBackend;
+use super::entries::{EntryDetails, VaultEntrySummary};
 use super::serde_helpers::serde_error_kind;
 use crate::error::{SecretError, SecretResult};
 use crate::models::Credentials;
@@ -58,7 +59,64 @@ use crate::models::Credentials;
 /// The session key is passed to `bw` commands via `--session` CLI arg
 /// in [`BitwardenBackend::build_command`], so child processes do not
 /// need the environment variable.
-static BW_SESSION_STORE: RwLock<Option<SecretString>> = RwLock::new(None);
+static BW_INSTANCES: RwLock<Vec<(Option<std::path::PathBuf>, InstanceMarks)>> =
+    RwLock::new(Vec::new());
+
+/// What this process knows about one Bitwarden account: its session key and
+/// when it was last verified and synced.
+///
+/// One per `bw` data directory (`None` is `bw`'s own default directory, the
+/// default backend's). A connection whose backend profile is a second
+/// Bitwarden account keeps its own session here, so the two never overwrite
+/// each other's.
+#[derive(Default)]
+struct InstanceMarks {
+    session: Option<SecretString>,
+    /// See [`UNLOCK_VERIFY_TTL_SECS`].
+    verified: Option<std::time::Instant>,
+    /// Wall-clock, not `Instant`: on Linux `Instant` stops while the machine
+    /// is suspended, so a sync taken before an overnight sleep would still look
+    /// recent. See [`SYNC_TTL_SECS`].
+    synced: Option<std::time::SystemTime>,
+    /// Set when credentials read from this account were refused: the next
+    /// read syncs first instead of answering from `bw`'s local copy.
+    sync_forced: bool,
+    /// The item id each `RustConn: …` title was last found under, so the next
+    /// read is a `bw get item <id>` (one item decrypted) instead of a
+    /// `bw list items --search` (the whole vault decrypted).
+    item_ids: std::collections::HashMap<String, String>,
+    /// Titles a search just found nothing for. Cleared by a sync, which is
+    /// when an item made in another client can appear.
+    missing: std::collections::HashSet<String>,
+}
+
+/// Reads `dir`'s marks.
+fn read_marks<R>(dir: Option<&std::path::Path>, f: impl FnOnce(&InstanceMarks) -> R) -> R {
+    let guard = BW_INSTANCES
+        .read()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    match guard.iter().find(|(d, _)| d.as_deref() == dir) {
+        Some((_, marks)) => f(marks),
+        None => f(&InstanceMarks::default()),
+    }
+}
+
+/// Changes `dir`'s marks.
+fn write_marks<R>(dir: Option<&std::path::Path>, f: impl FnOnce(&mut InstanceMarks) -> R) -> R {
+    let mut guard = BW_INSTANCES
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some(index) = guard.iter().position(|(d, _)| d.as_deref() == dir) {
+        f(&mut guard[index].1)
+    } else {
+        guard.push((
+            dir.map(std::path::Path::to_path_buf),
+            InstanceMarks::default(),
+        ));
+        let last = guard.len() - 1;
+        f(&mut guard[last].1)
+    }
+}
 
 /// Thread-safe in-process storage for the resolved `bw` CLI command path.
 ///
@@ -70,28 +128,10 @@ static BW_SESSION_STORE: RwLock<Option<SecretString>> = RwLock::new(None);
 /// Falls back to `"bw"` when no custom path has been stored.
 static BW_CMD_STORE: RwLock<Option<String>> = RwLock::new(None);
 
-/// Timestamp of the last successful vault unlock/status verification.
-///
-/// Used to skip redundant `bw status` calls when the session key is
-/// already present and was verified recently. The threshold is
-/// [`UNLOCK_VERIFY_TTL_SECS`].
-static BW_LAST_VERIFIED: RwLock<Option<std::time::Instant>> = RwLock::new(None);
-
 /// How long (in seconds) a successful `bw status` result is trusted
 /// before re-checking. Keeps reconnect fast while still detecting
 /// vault locks within a reasonable window.
 const UNLOCK_VERIFY_TTL_SECS: u64 = 120;
-
-/// Timestamp of the last successful `bw sync`.
-///
-/// Kept apart from [`BW_LAST_VERIFIED`] so that re-trusting a stored session
-/// after the short verify TTL does not cost a `bw sync` (seconds) every time;
-/// see [`SYNC_TTL_SECS`].
-///
-/// Wall-clock `SystemTime`, not `Instant`: on Linux `Instant` stops while the
-/// machine is suspended, so after an overnight sleep a sync taken just before
-/// it would still look recent and the first connects would skip `bw sync`.
-static BW_LAST_SYNCED: RwLock<Option<std::time::SystemTime>> = RwLock::new(None);
 
 /// How long (in seconds) after a successful `bw sync` an [`auto_unlock`] that
 /// re-trusts a stored session skips the next one.
@@ -375,20 +415,14 @@ pub async fn shutdown_serve() {}
 /// to bound a hang, not to race a slow vault server.
 pub(crate) const BW_INVOCATION_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 
-/// Records that the vault was just verified as unlocked.
-fn mark_verified() {
-    if let Ok(mut guard) = BW_LAST_VERIFIED.write() {
-        *guard = Some(std::time::Instant::now());
-    }
+/// Records that `dir`'s vault was just verified as unlocked.
+fn mark_verified(dir: Option<&std::path::Path>) {
+    write_marks(dir, |m| m.verified = Some(std::time::Instant::now()));
 }
 
-/// Returns `true` if the vault was verified as unlocked within the TTL.
-fn is_recently_verified() -> bool {
-    BW_LAST_VERIFIED
-        .read()
-        .ok()
-        .and_then(|guard| *guard)
-        .is_some_and(|t| t.elapsed().as_secs() < UNLOCK_VERIFY_TTL_SECS)
+/// Returns `true` if `dir`'s vault was verified as unlocked within the TTL.
+fn is_recently_verified(dir: Option<&std::path::Path>) -> bool {
+    read_marks(dir, |m| m.verified).is_some_and(|t| t.elapsed().as_secs() < UNLOCK_VERIFY_TTL_SECS)
 }
 
 /// Makes the next [`auto_unlock`] check the session again and run `bw sync`.
@@ -399,23 +433,57 @@ fn is_recently_verified() -> bool {
 /// Bitwarden client until the next sync. Call this when credentials read from
 /// the vault were just refused, so the retry reads the item fresh (issue #351).
 pub fn sync_on_next_unlock() {
-    clear_verified();
-    if let Ok(mut guard) = BW_LAST_SYNCED.write() {
-        *guard = None;
+    // A refusal does not say which account the password came from: every
+    // account this process has used rereads its vault.
+    let mut guard = BW_INSTANCES
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if !guard.iter().any(|(dir, _)| dir.is_none()) {
+        guard.push((None, InstanceMarks::default()));
+    }
+    for (_, marks) in guard.iter_mut() {
+        force_sync(marks);
     }
 }
 
-/// Records that `bw sync` just succeeded.
-fn mark_synced() {
-    if let Ok(mut guard) = BW_LAST_SYNCED.write() {
-        *guard = Some(std::time::SystemTime::now());
-    }
+/// What [`sync_on_next_unlock_in`] does to one account's marks.
+fn force_sync(marks: &mut InstanceMarks) {
+    marks.verified = None;
+    marks.synced = None;
+    marks.sync_forced = true;
 }
 
-/// Returns `true` if the vault should be synced: never synced in this process,
-/// or the last sync is older than [`SYNC_TTL_SECS`].
-fn sync_due() -> bool {
-    is_sync_due(BW_LAST_SYNCED.read().ok().and_then(|guard| *guard))
+/// [`sync_on_next_unlock`] for the account in `dir`.
+pub fn sync_on_next_unlock_in(dir: Option<&std::path::Path>) {
+    write_marks(dir, force_sync);
+}
+
+/// Records that `bw sync` just succeeded for `dir`.
+fn mark_synced(dir: Option<&std::path::Path>) {
+    write_marks(dir, |m| {
+        m.synced = Some(std::time::SystemTime::now());
+        m.sync_forced = false;
+        m.missing.clear();
+    });
+}
+
+/// Whether a refusal asked `dir`'s next read to sync first.
+fn sync_forced(dir: Option<&std::path::Path>) -> bool {
+    read_marks(dir, |m| m.sync_forced)
+}
+
+/// Whether the account in `dir` has not been synced for [`SYNC_TTL_SECS`]:
+/// reads do not wait for that sync, the caller runs it afterwards in the
+/// background ([`BitwardenBackend::sync_if_due`]).
+#[must_use]
+pub fn refresh_due_in(dir: Option<&std::path::Path>) -> bool {
+    sync_due(dir)
+}
+
+/// Returns `true` if `dir`'s vault should be synced: never synced in this
+/// process, or the last sync is older than [`SYNC_TTL_SECS`].
+fn sync_due(dir: Option<&std::path::Path>) -> bool {
+    is_sync_due(read_marks(dir, |m| m.synced))
 }
 
 /// [`sync_due`] for a given last-sync time, so the TTL is testable without
@@ -424,11 +492,9 @@ fn is_sync_due(last_synced: Option<std::time::SystemTime>) -> bool {
     last_synced.is_none_or(|t| !t.elapsed().is_ok_and(|age| age.as_secs() < SYNC_TTL_SECS))
 }
 
-/// Clears the verification timestamp (e.g. on lock/logout).
-fn clear_verified() {
-    if let Ok(mut guard) = BW_LAST_VERIFIED.write() {
-        *guard = None;
-    }
+/// Clears `dir`'s verification timestamp (e.g. on lock/logout).
+fn clear_verified(dir: Option<&std::path::Path>) {
+    write_marks(dir, |m| m.verified = None);
 }
 
 /// Stores the Bitwarden session key in thread-safe in-process storage.
@@ -437,12 +503,18 @@ fn clear_verified() {
 /// The key is used by [`get_session_key`] and passed to `bw` commands
 /// via `--session` argument.
 pub fn set_session_key(key: SecretString) {
-    if let Ok(mut guard) = BW_SESSION_STORE.write() {
-        *guard = Some(key);
-    }
+    set_session_key_in(None, key);
+}
+
+/// [`set_session_key`] for the account in `dir`.
+pub fn set_session_key_in(dir: Option<&std::path::Path>, key: SecretString) {
+    write_marks(dir, |m| m.session = Some(key));
     // A serve child started before this unlock is still locked (it does not see
     // a BW_SESSION that appears after it spawned); respawn it on the next op.
-    mark_serve_session_stale();
+    // Only the default account runs over serve.
+    if dir.is_none() {
+        mark_serve_session_stale();
+    }
 }
 
 /// Retrieves the Bitwarden session key from thread-safe in-process storage.
@@ -450,7 +522,13 @@ pub fn set_session_key(key: SecretString) {
 /// Returns `None` if no session key has been stored or if the lock is poisoned.
 #[must_use]
 pub fn get_session_key() -> Option<SecretString> {
-    BW_SESSION_STORE.read().ok().and_then(|guard| guard.clone())
+    get_session_key_in(None)
+}
+
+/// [`get_session_key`] for the account in `dir`.
+#[must_use]
+pub fn get_session_key_in(dir: Option<&std::path::Path>) -> Option<SecretString> {
+    read_marks(dir, |m| m.session.clone())
 }
 
 /// Returns `true` if a Bitwarden session key is stored in-process.
@@ -461,18 +539,31 @@ pub fn get_session_key() -> Option<SecretString> {
 /// `bw status` on CLI v2026.4+ reports `locked` even with a valid session.
 #[must_use]
 pub fn has_session_key() -> bool {
-    BW_SESSION_STORE.read().is_ok_and(|guard| guard.is_some())
+    has_session_key_in(None)
+}
+
+/// [`has_session_key`] for the account in `dir`.
+#[must_use]
+pub fn has_session_key_in(dir: Option<&std::path::Path>) -> bool {
+    read_marks(dir, |m| m.session.is_some())
 }
 
 /// Clears the stored Bitwarden session key.
 pub fn clear_session_key() {
-    if let Ok(mut guard) = BW_SESSION_STORE.write() {
-        *guard = None;
-    }
-    clear_verified();
+    clear_session_key_in(None);
+}
+
+/// [`clear_session_key`] for the account in `dir`.
+pub fn clear_session_key_in(dir: Option<&std::path::Path>) {
+    write_marks(dir, |m| {
+        m.session = None;
+        m.verified = None;
+    });
     // The serve child now holds a session we no longer trust; respawn it on the
     // next op (lock_vault/logout also shut it down outright).
-    mark_serve_session_stale();
+    if dir.is_none() {
+        mark_serve_session_stale();
+    }
 }
 
 /// Clears every process-global Bitwarden unlock mark: the session key, the
@@ -488,9 +579,7 @@ pub fn clear_session_key() {
 /// is no longer the preferred one.
 pub fn clear_bitwarden_session_state() {
     clear_session_key();
-    if let Ok(mut guard) = BW_LAST_SYNCED.write() {
-        *guard = None;
-    }
+    write_marks(None, |m| m.synced = None);
 }
 
 /// Stores the resolved `bw` CLI command path.
@@ -524,15 +613,23 @@ pub fn get_bw_cmd() -> String {
 ///
 /// On macOS, GUI apps launched via `.app` bundle have minimal PATH.
 /// This helper ensures `bw` (and any tools it invokes) are discoverable.
-fn bw_command(bw_cmd: &str) -> Command {
+fn bw_command(bw_cmd: &str, dir: Option<&std::path::Path>) -> Command {
     let mut cmd = Command::new(bw_cmd);
     cmd.env("PATH", crate::cli_download::get_extended_path());
+    set_data_dir(&mut cmd, dir);
     // Every call here is wrapped in a timeout, and a timeout drops the `output()`
     // future rather than signalling the child. `tokio::process` does not kill on
     // drop by default, so without this a `bw` that hung on an unreachable server
     // outlived the timeout as an orphan — still holding a vault session.
     cmd.kill_on_drop(true);
     cmd
+}
+
+/// Points `cmd` at the account in `dir`: `bw` keeps its server, login and
+/// vault cache in `BITWARDENCLI_APPDATA_DIR`, so one directory per account is
+/// what lets two accounts be signed in at once. `None` leaves `bw`'s default.
+fn set_data_dir(cmd: &mut Command, dir: Option<&std::path::Path>) {
+    set_data_dir_std(cmd.as_std_mut(), dir);
 }
 
 /// How long [`resolve_bw_cmd`] waits for one candidate's `bw --version`.
@@ -621,8 +718,10 @@ pub struct BitwardenBackend {
     session_key: Option<SecretString>,
     /// Custom server URL (for self-hosted instances)
     server_url: Option<String>,
-    /// Organization ID (optional, for org vaults)
+    /// Organization new entries are created in (`None`: the personal vault).
     organization_id: Option<String>,
+    /// The collection of `organization_id` new entries go to.
+    collection_id: Option<String>,
     /// Folder name for RustConn entries
     folder_name: String,
     /// When true, every mutating operation is refused with
@@ -634,6 +733,9 @@ pub struct BitwardenBackend {
     root_search: bool,
     /// Resolved path to the `bw` CLI binary
     bw_cmd: String,
+    /// The account's `bw` data directory (`SecretSettings::bitwarden_data_dir`);
+    /// `None` is `bw`'s default, the default backend's account.
+    data_dir: Option<std::path::PathBuf>,
 }
 
 /// Bitwarden item structure for JSON parsing
@@ -647,6 +749,87 @@ struct BitwardenItem {
     /// domain for an item the user keeps outside RustConn.
     #[serde(default)]
     fields: Option<Vec<BitwardenField>>,
+    /// The organization the item belongs to; `None` in the personal vault.
+    #[serde(rename = "organizationId", default)]
+    organization_id: Option<String>,
+    /// The organization collections it is in.
+    #[serde(rename = "collectionIds", default)]
+    collection_ids: Option<Vec<String>>,
+    /// When the item was moved to the trash; `None` while it is not there.
+    /// A search never returns a trashed item, a `bw get item <id>` may.
+    #[serde(rename = "deletedDate", default)]
+    deleted_date: Option<String>,
+}
+
+/// An organization or collection as `bw list` returns it.
+#[derive(Debug, Deserialize)]
+struct BitwardenNamed {
+    id: String,
+    name: String,
+    #[serde(rename = "organizationId", default)]
+    organization_id: Option<String>,
+}
+
+/// Where RustConn can save its own entries in an account: the personal
+/// vault, or one collection of an organization the account belongs to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SaveLocation {
+    /// `None` is the personal vault.
+    pub organization: Option<(String, String)>,
+    /// The collection, by id and name; set exactly when `organization` is.
+    pub collection: Option<(String, String)>,
+}
+
+impl SaveLocation {
+    /// How the location reads in a list: "Organization / Collection".
+    #[must_use]
+    pub fn label(&self) -> Option<String> {
+        match (&self.organization, &self.collection) {
+            (Some((_, org)), Some((_, collection))) => Some(format!("{org} / {collection}")),
+            _ => None,
+        }
+    }
+}
+
+/// Organization ids to names, from `bw list organizations` output.
+fn organization_names(json: &str) -> std::collections::HashMap<String, String> {
+    serde_json::from_str::<Vec<BitwardenNamed>>(json)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|org| (org.id, org.name))
+        .collect()
+}
+
+/// The collections RustConn may save to, from `bw list collections` output,
+/// grouped under their organization's name and sorted.
+fn save_locations(
+    collections_json: &str,
+    organizations: &std::collections::HashMap<String, String>,
+) -> SecretResult<Vec<SaveLocation>> {
+    let collections: Vec<BitwardenNamed> = serde_json::from_str(collections_json).map_err(|e| {
+        SecretError::RetrieveFailed(format!(
+            "Failed to parse collections: {} error at line {}, column {}",
+            serde_error_kind(&e),
+            e.line(),
+            e.column()
+        ))
+    })?;
+    let mut locations: Vec<SaveLocation> = collections
+        .into_iter()
+        .filter_map(|collection| {
+            let org_id = collection.organization_id?;
+            let org_name = organizations
+                .get(&org_id)
+                .cloned()
+                .unwrap_or_else(|| org_id.clone());
+            Some(SaveLocation {
+                organization: Some((org_id, org_name)),
+                collection: Some((collection.id, collection.name)),
+            })
+        })
+        .collect();
+    locations.sort_by_cached_key(SaveLocation::label);
+    Ok(locations)
 }
 
 /// `bw`'s output and exit status, without relying on `SIGCHLD`.
@@ -682,6 +865,64 @@ async fn collect_output(mut child: tokio::process::Child) -> std::io::Result<std
         stdout: stdout?,
         stderr: stderr?,
     })
+}
+
+/// The login entries in `bw list items` output, sorted by title.
+fn entry_summaries(
+    json: &str,
+    organizations: &std::collections::HashMap<String, String>,
+) -> SecretResult<Vec<VaultEntrySummary>> {
+    let items: Vec<BitwardenItem> = serde_json::from_str(json).map_err(|e| {
+        SecretError::RetrieveFailed(format!(
+            "Failed to parse items: {} error at line {}, column {}",
+            serde_error_kind(&e),
+            e.line(),
+            e.column()
+        ))
+    })?;
+    let mut entries: Vec<VaultEntrySummary> = items
+        .into_iter()
+        .filter_map(|item| {
+            let login = item.login?;
+            let url = login
+                .uris
+                .iter()
+                .flatten()
+                .filter_map(|u| u.uri.as_deref())
+                .find(|u| BitwardenBackend::uri_host(u).is_some())
+                .map(str::to_owned);
+            let organization = item
+                .organization_id
+                .map(|id| organizations.get(&id).cloned().unwrap_or(id));
+            let mut entry = VaultEntrySummary::new(item.id, item.name)
+                .with_username(login.username)
+                .with_url(url);
+            entry.organization = organization;
+            Some(entry)
+        })
+        .collect();
+    super::entries::sort_entries(&mut entries);
+    Ok(entries)
+}
+
+/// The credentials in one `bw get item` output.
+fn entry_credentials(json: &str) -> SecretResult<Option<Credentials>> {
+    let item: BitwardenItem = serde_json::from_str(json).map_err(|e| {
+        SecretError::RetrieveFailed(format!(
+            "Failed to parse item: {} error at line {}, column {}",
+            serde_error_kind(&e),
+            e.line(),
+            e.column()
+        ))
+    })?;
+    // No connection id: only a `domain` custom field counts, never the notes
+    // of an entry RustConn did not write.
+    let domain = BitwardenBackend::item_domain(&item, "");
+    Ok(item.login.map(|login| Credentials {
+        username: login.username.filter(|u| !u.trim().is_empty()),
+        password: login.password,
+        domain,
+    }))
 }
 
 /// One custom field as `bw` returns it (`{"name": …, "value": …, "type": …}`).
@@ -809,6 +1050,12 @@ struct BitwardenItemTemplate {
     login: BitwardenLoginTemplate,
     #[serde(rename = "folderId", skip_serializing_if = "Option::is_none")]
     folder_id: Option<String>,
+    /// Set to create the item in an organization (with `collection_ids`),
+    /// and kept on an edit so an organization item stays where it is.
+    #[serde(rename = "organizationId", skip_serializing_if = "Option::is_none")]
+    organization_id: Option<String>,
+    #[serde(rename = "collectionIds", skip_serializing_if = "Option::is_none")]
+    collection_ids: Option<Vec<String>>,
 }
 
 /// Bitwarden login template for creation
@@ -878,10 +1125,12 @@ impl BitwardenBackend {
             session_key: None,
             server_url: None,
             organization_id: None,
+            collection_id: None,
             folder_name: "RustConn".to_string(),
             read_only: false,
             root_search: false,
             bw_cmd: get_bw_cmd(),
+            data_dir: None,
         }
     }
 
@@ -892,11 +1141,21 @@ impl BitwardenBackend {
             session_key: Some(session_key),
             server_url: None,
             organization_id: None,
+            collection_id: None,
             folder_name: "RustConn".to_string(),
             read_only: false,
             root_search: false,
             bw_cmd: get_bw_cmd(),
+            data_dir: None,
         }
+    }
+
+    /// [`Self::with_session`] for the account in `dir`.
+    #[must_use]
+    fn with_session_in(dir: Option<&std::path::Path>, session_key: SecretString) -> Self {
+        let mut backend = Self::with_session(session_key);
+        backend.data_dir = dir.map(std::path::Path::to_path_buf);
+        backend
     }
 
     /// Sets the server URL for self-hosted instances
@@ -936,10 +1195,28 @@ impl BitwardenBackend {
     /// [`auto_unlock`] applies this to whatever backend it returns, so every
     /// unlocked backend honours the user's choice without each call site having
     /// to remember both builders.
+    ///
+    /// Also selects the account: the settings' `bitwarden_data_dir`.
     #[must_use]
-    pub const fn with_settings_toggles(self, settings: &crate::config::SecretSettings) -> Self {
-        self.with_read_only(settings.bitwarden_read_only)
-            .with_root_search(settings.bitwarden_root_search)
+    pub fn with_settings_toggles(self, settings: &crate::config::SecretSettings) -> Self {
+        let mut backend = self
+            .with_read_only(settings.bitwarden_read_only)
+            .with_root_search(settings.bitwarden_root_search);
+        backend.data_dir.clone_from(&settings.bitwarden_data_dir);
+        // Both or neither: an organization item needs a collection.
+        if let (Some(org), Some(collection)) = (
+            settings.bitwarden_organization_id.as_ref(),
+            settings.bitwarden_collection_id.as_ref(),
+        ) {
+            backend.organization_id = Some(org.clone());
+            backend.collection_id = Some(collection.clone());
+        }
+        backend
+    }
+
+    /// The account directory this backend talks to.
+    fn dir(&self) -> Option<&std::path::Path> {
+        self.data_dir.as_deref()
     }
 
     /// Sets the session key
@@ -971,10 +1248,11 @@ impl BitwardenBackend {
         // implicit network operations that can hang in sandboxed environments.
         cmd.arg("--nointeraction");
         cmd.args(args);
+        set_data_dir(&mut cmd, self.dir());
 
         if let Some(ref session) = self.session_key {
             cmd.env("BW_SESSION", session.expose_secret());
-        } else if let Some(ref global_session) = get_session_key() {
+        } else if let Some(ref global_session) = get_session_key_in(self.dir()) {
             cmd.env("BW_SESSION", global_session.expose_secret());
         }
 
@@ -1010,15 +1288,18 @@ impl BitwardenBackend {
         tracing::debug!(
             %verb,
             has_session = self.session_key.is_some(),
-            has_global_session = get_session_key().is_some(),
+            has_global_session = has_session_key_in(self.dir()),
             "Bitwarden run_command"
         );
 
         // Serve transport first, when preferred. On any serve-side failure the
         // call falls through to the one-shot spawn path below, so a wedged or
         // too-old CLI never blocks an operation — it only loses the speed-up.
+        // One serve child serves the default account only; another account's
+        // calls spawn `bw` with its own data directory.
         #[cfg(feature = "bitwarden-serve")]
         if is_serve_preferred()
+            && self.data_dir.is_none()
             && let Some(result) = self.try_serve(args, input, &verb).await
         {
             return result;
@@ -1227,7 +1508,7 @@ impl BitwardenBackend {
             .map(|s| s.status == "unlocked")
             .unwrap_or(false);
         if unlocked {
-            mark_verified();
+            mark_verified(self.dir());
         }
         unlocked
     }
@@ -1245,16 +1526,16 @@ impl BitwardenBackend {
     /// `bw status` check. If the session is actually expired, the next
     /// data command (`bw list items`) will fail and trigger a re-unlock.
     pub async fn is_unlocked_fast(&self) -> bool {
-        let has_session = self.session_key.is_some() || get_session_key().is_some();
+        let has_session = self.session_key.is_some() || has_session_key_in(self.dir());
         if has_session {
             // Trust the session key — bw status is unreliable with BW_SESSION
-            if is_recently_verified() {
+            if is_recently_verified(self.dir()) {
                 return true;
             }
             // Session key exists but not recently verified — re-mark and trust.
             // The alternative (calling bw status) always returns "locked" on
             // Bitwarden CLI v2026.4+ even with a valid session key.
-            mark_verified();
+            mark_verified(self.dir());
             return true;
         }
         self.is_unlocked().await
@@ -1269,13 +1550,17 @@ impl BitwardenBackend {
     /// Returns `SecretError` if the sync command fails
     pub async fn sync(&self) -> SecretResult<()> {
         self.run_command(&["sync"]).await?;
-        mark_synced();
+        mark_synced(self.dir());
         Ok(())
     }
 
     /// Syncs the vault only if one is due, serialized process-wide.
     ///
-    /// Takes [`BW_SYNC`] and re-checks [`sync_due`] under it, so two callers that
+    /// Takes [`BW_UNLOCK`] first, so a sync never runs while an unlock does:
+    /// both rewrite the account's `bw` data, and the background refresh after
+    /// a read holds only its account's lock, not the one the Settings page's
+    /// Unlock takes. [`auto_unlock`] never calls this while it holds that
+    /// lock. Then it takes [`BW_SYNC`] and re-checks [`sync_due`] under it, so two callers that
     /// both saw a sync as due — a connect racing the startup background warm-up —
     /// run exactly one `bw sync` between them: the first syncs, the second waits
     /// on the lock and then finds nothing to do. A no-op when a sync ran within
@@ -1286,13 +1571,14 @@ impl BitwardenBackend {
     /// # Errors
     /// Returns `SecretError` if the sync command fails.
     pub async fn sync_if_due(&self) -> SecretResult<()> {
+        let _no_unlock = BW_UNLOCK.lock().await;
         let _one_at_a_time = BW_SYNC.lock().await;
-        if !sync_due() {
+        if !sync_due(self.dir()) {
             tracing::debug!("Bitwarden: skipping sync (another caller just synced)");
             return Ok(());
         }
         self.run_command(&["sync"]).await?;
-        mark_synced();
+        mark_synced(self.dir());
         Ok(())
     }
 
@@ -1342,6 +1628,43 @@ impl BitwardenBackend {
     /// only.
     async fn find_item(&self, connection_id: &str) -> SecretResult<Option<BitwardenItem>> {
         let search_term = Self::entry_name(connection_id);
+        let dir = self.dir();
+
+        // A search decrypts every item of the vault; the id it found last
+        // time is one `bw get item`, which decrypts that item only.
+        // The marks file is read back as text: an id that is not safe on a
+        // command line is not tried, the search below finds the item again.
+        if let Some(id) = read_marks(dir, |m| {
+            m.item_ids
+                .get(&search_term)
+                .filter(|id| crate::models::VaultEntryRef::id_is_safe(id))
+                .cloned()
+        }) {
+            match self.run_command(&["get", "item", &id]).await {
+                Ok(output) => {
+                    // No parse error is logged: it could quote the password.
+                    if let Ok(item) = serde_json::from_str::<BitwardenItem>(&output)
+                        && item.name == search_term
+                        && item.deleted_date.is_none()
+                    {
+                        tracing::debug!(item_id = %id, "Bitwarden find_item: known id");
+                        return Ok(Some(item));
+                    }
+                }
+                Err(e) if !e.to_string().contains("Not found") => return Err(e),
+                Err(_) => {}
+            }
+            // Deleted, trashed or renamed since: search again.
+            write_marks(dir, |m| m.item_ids.remove(&search_term));
+        }
+        if read_marks(dir, |m| m.missing.contains(&search_term)) {
+            tracing::debug!(
+                search_term = %search_term,
+                "Bitwarden find_item: not in the vault at the last search"
+            );
+            return Ok(None);
+        }
+
         tracing::debug!(
             search_term = %search_term,
             connection_id = %connection_id,
@@ -1372,11 +1695,18 @@ impl BitwardenBackend {
         );
 
         let result = items.into_iter().find(|item| item.name == search_term);
-        if result.is_none() {
+        if let Some(item) = &result {
+            write_marks(dir, |m| {
+                m.item_ids.insert(search_term.clone(), item.id.clone());
+            });
+        } else {
             tracing::debug!(
                 search_term = %search_term,
                 "Bitwarden find_item: no exact match found"
             );
+            write_marks(dir, |m| {
+                m.missing.insert(search_term.clone());
+            });
         }
         Ok(result)
     }
@@ -1654,16 +1984,12 @@ impl BitwardenBackend {
             ));
         }
 
-        // `bw sync` runs here at most once per `SYNC_TTL_SECS`, gated by
-        // `sync_due()` — NOT on every lookup. `auto_unlock` no longer syncs on
-        // the unlock path (it cost ~6 s on the critical path to a ready vault,
-        // #353), so the freshness it used to guarantee is picked up here on the
-        // first retrieve after an unlock: `BW_LAST_SYNCED` is still unset/stale,
-        // so this one call syncs, `mark_synced()` restarts the window, and every
-        // reconnect and batch lookup within it skips the ~0.5-2 s round-trip.
-        // A refused sign-in (#351) clears the mark via `sync_on_next_unlock()`,
-        // so the retry still reads a fresh item.
-        let _ = self.sync_if_due().await;
+        // The read answers from `bw`'s local copy of the vault and does not
+        // wait for a `bw sync` (seconds on a large vault): the caller runs the
+        // age-based one afterwards, in the background (`refresh_due_in`). Only
+        // a refused sign-in (#351, `sync_on_next_unlock()`) syncs first, so
+        // the retry reads the item fresh.
+        self.sync_if_forced().await;
 
         let item = if let Some(item) = self.find_item_with_aliases(connection_id, aliases).await? {
             tracing::debug!(
@@ -1718,6 +2044,93 @@ impl BitwardenBackend {
                 .then(|| item.notes.clone())
                 .flatten()
         })
+    }
+
+    /// Every login entry in the vault, for the connection dialog to choose
+    /// from (see `Connection::vault_entry`).
+    ///
+    /// # Errors
+    /// Returns `SecretError` if the vault is locked or the CLI fails.
+    pub async fn list_login_entries(&self) -> SecretResult<Vec<VaultEntrySummary>> {
+        self.sync_if_forced().await;
+        // Two `bw` processes side by side: each pays its own start and vault
+        // load, so running them one after the other doubled the wait.
+        let (items, organizations) = tokio::join!(
+            self.run_command(&["list", "items"]),
+            self.organization_names()
+        );
+        entry_summaries(&items?, &organizations)
+    }
+
+    /// The account's organizations by id, for labelling entries. Empty when
+    /// `bw` cannot list them: the entries are still usable, only unlabelled.
+    async fn organization_names(&self) -> std::collections::HashMap<String, String> {
+        match self.run_command(&["list", "organizations"]).await {
+            Ok(output) => organization_names(&output),
+            Err(e) => {
+                tracing::debug!(error = %e, "Bitwarden: could not list organizations");
+                std::collections::HashMap::new()
+            }
+        }
+    }
+
+    /// Whether the account belongs to at least one organization.
+    ///
+    /// # Errors
+    /// Returns `SecretError` if the vault is locked or the CLI fails.
+    pub async fn has_organizations(&self) -> SecretResult<bool> {
+        let output = self.run_command(&["list", "organizations"]).await?;
+        Ok(!organization_names(&output).is_empty())
+    }
+
+    /// Where RustConn can save its entries in this account: the organization
+    /// collections it can reach (the personal vault is always possible and
+    /// not listed).
+    ///
+    /// # Errors
+    /// Returns `SecretError` if the vault is locked or the CLI fails.
+    pub async fn list_save_locations(&self) -> SecretResult<Vec<SaveLocation>> {
+        self.sync_if_forced().await;
+        let (collections, organizations) = tokio::join!(
+            self.run_command(&["list", "collections"]),
+            self.organization_names()
+        );
+        save_locations(&collections?, &organizations)
+    }
+
+    /// The credentials of the entry with Bitwarden id `id`, which the user
+    /// chose for a connection. `None` when it no longer exists.
+    ///
+    /// # Errors
+    /// Returns `SecretError` if the vault is locked or the CLI fails.
+    pub async fn retrieve_entry(&self, id: &str) -> SecretResult<Option<Credentials>> {
+        super::entries::check_entry_id(id)?;
+        self.sync_if_forced().await;
+        let found = self.get_entry(id).await?;
+        if found.is_some() || !sync_due(self.dir()) {
+            return Ok(found);
+        }
+        // The user chose this entry, so it exists somewhere: a local copy that
+        // has not seen it yet is synced once and asked again.
+        let _ = self.sync_if_due().await;
+        self.get_entry(id).await
+    }
+
+    /// One `bw get item <id>`: decrypts that item only.
+    async fn get_entry(&self, id: &str) -> SecretResult<Option<Credentials>> {
+        match self.run_command(&["get", "item", id]).await {
+            Ok(output) => entry_credentials(&output),
+            // `bw get item` answers an unknown id with "Not found."
+            Err(e) if e.to_string().contains("Not found") => Ok(None),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Runs the sync a refused sign-in asked for, if one did.
+    async fn sync_if_forced(&self) {
+        if sync_forced(self.dir()) {
+            let _ = self.sync_if_due().await;
+        }
     }
 
     /// Finds an item by exact vault entry name (without `RustConn:` prefix)
@@ -1787,6 +2200,23 @@ impl Default for BitwardenBackend {
 
 #[async_trait]
 impl SecretBackend for BitwardenBackend {
+    fn lists_entries(&self) -> bool {
+        true
+    }
+
+    async fn list_login_entries(&self) -> SecretResult<Vec<VaultEntrySummary>> {
+        Self::list_login_entries(self).await
+    }
+
+    async fn entry_details(&self, entry: &VaultEntrySummary) -> SecretResult<EntryDetails> {
+        super::entries::check_entry_id(&entry.id)?;
+        Ok(entry.details())
+    }
+
+    async fn retrieve_entry(&self, id: &str) -> SecretResult<Option<Credentials>> {
+        Self::retrieve_entry(self, id).await
+    }
+
     async fn store(&self, connection_id: &str, credentials: &Credentials) -> SecretResult<()> {
         self.ensure_writable()?;
         let entry_name = Self::entry_name(connection_id);
@@ -1794,7 +2224,7 @@ impl SecretBackend for BitwardenBackend {
             connection_id = %connection_id,
             entry_name = %entry_name,
             has_session = self.session_key.is_some(),
-            has_global_session = get_session_key().is_some(),
+            has_global_session = has_session_key_in(self.dir()),
             "Bitwarden store: starting"
         );
 
@@ -1830,6 +2260,10 @@ impl SecretBackend for BitwardenBackend {
                     }],
                 },
                 folder_id,
+                // An edit keeps the item where it is, even when the profile
+                // now saves elsewhere: moving it would change who sees it.
+                organization_id: existing.organization_id.clone(),
+                collection_ids: existing.collection_ids.clone(),
             };
 
             // Wrap the serialized item in Zeroizing: the JSON buffer holds the
@@ -1885,6 +2319,10 @@ impl SecretBackend for BitwardenBackend {
                     }],
                 },
                 folder_id,
+                // The profile's "Save In": an organization collection, or
+                // the personal vault.
+                organization_id: self.organization_id.clone(),
+                collection_ids: self.collection_id.clone().map(|id| vec![id]),
             };
 
             // Wrap the serialized item in Zeroizing: the JSON buffer holds the
@@ -1900,6 +2338,11 @@ impl SecretBackend for BitwardenBackend {
                 .await?;
         }
 
+        // The lookup above may have recorded the title as missing; it exists
+        // now, and the next read searches for its id.
+        write_marks(self.dir(), |m| {
+            m.missing.remove(&entry_name);
+        });
         Ok(())
     }
 
@@ -1939,12 +2382,12 @@ impl SecretBackend for BitwardenBackend {
         // probes below establish. Skipping them saves two `bw` spawns (seconds
         // each) on every `SecretManager` read, store and delete. An expired
         // session still surfaces, on the data command that follows.
-        if self.session_key.is_some() || has_session_key() {
+        if self.session_key.is_some() || has_session_key_in(self.dir()) {
             return true;
         }
 
         // Check if bw CLI is installed
-        let installed = bw_command(&self.bw_cmd)
+        let installed = bw_command(&self.bw_cmd, self.dir())
             .arg("--version")
             .output()
             .await
@@ -1991,7 +2434,11 @@ pub struct BitwardenVersion {
 /// Gets Bitwarden CLI version
 pub async fn get_bitwarden_version() -> Option<BitwardenVersion> {
     let bw_cmd = get_bw_cmd();
-    let output = bw_command(&bw_cmd).arg("--version").output().await.ok()?;
+    let output = bw_command(&bw_cmd, None)
+        .arg("--version")
+        .output()
+        .await
+        .ok()?;
 
     if output.status.success() {
         let version = String::from_utf8_lossy(&output.stdout).trim().to_string();
@@ -2018,9 +2465,21 @@ pub async fn get_bitwarden_version() -> Option<BitwardenVersion> {
 /// # Errors
 /// Returns `SecretError` if the unlock command fails or password is incorrect
 pub async fn unlock_vault(password: &SecretString) -> SecretResult<SecretString> {
-    let pw = zeroize::Zeroizing::new(password.expose_secret().to_string());
+    unlock_vault_in(None, password).await
+}
 
-    tokio::task::spawn_blocking(move || unlock_vault_sync(&pw))
+/// [`unlock_vault`] for the account in `dir`.
+///
+/// # Errors
+/// As [`unlock_vault`].
+pub async fn unlock_vault_in(
+    dir: Option<&std::path::Path>,
+    password: &SecretString,
+) -> SecretResult<SecretString> {
+    let pw = zeroize::Zeroizing::new(password.expose_secret().to_string());
+    let dir = dir.map(std::path::Path::to_path_buf);
+
+    tokio::task::spawn_blocking(move || unlock_vault_sync(&pw, dir.as_deref()))
         .await
         .map_err(|e| SecretError::ConnectionFailed(format!("Unlock task panicked: {e}")))?
 }
@@ -2060,12 +2519,118 @@ pub async fn unlock_vault(password: &SecretString) -> SecretResult<SecretString>
 /// `tokio::task::spawn_blocking`); async code uses [`unlock_vault`] or
 /// [`auto_unlock`].
 pub fn unlock_vault_blocking(password: &SecretString) -> SecretResult<SecretString> {
+    unlock_vault_blocking_in(None, password)
+}
+
+/// [`unlock_vault_blocking`] for the account in `dir`.
+///
+/// # Errors
+/// As [`unlock_vault_blocking`].
+///
+/// # Panics
+/// As [`unlock_vault_blocking`].
+pub fn unlock_vault_blocking_in(
+    dir: Option<&std::path::Path>,
+    password: &SecretString,
+) -> SecretResult<SecretString> {
     with_unlock_lock_blocking(|| {
         // Zeroizing, not a bare String: this is the master password in the clear
         // and it must not be left in freed heap when the call returns.
         let pw = zeroize::Zeroizing::new(password.expose_secret().to_string());
-        unlock_vault_sync(&pw)
+        unlock_vault_sync(&pw, dir)
     })
+}
+
+/// Creates `dir` and its parents when `dir` does not exist yet. On Unix a
+/// directory created here is `0700`: it holds the account's login and its
+/// encrypted vault copy, so no one else on the machine gets to list or read
+/// it.
+///
+/// A directory that already exists is left exactly as it is. The data
+/// directory is a setting and can name any directory, so its mode is changed
+/// only on one this code made itself.
+fn create_private_dir(dir: &std::path::Path) -> std::io::Result<()> {
+    if dir.is_dir() {
+        return Ok(());
+    }
+    let mut builder = std::fs::DirBuilder::new();
+    builder.recursive(true);
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+    builder.create(dir)?;
+    #[cfg(unix)]
+    {
+        // The builder's mode is reduced by the umask; set it exactly.
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))?;
+    }
+    Ok(())
+}
+
+/// Why a Bitwarden server URL was refused by [`check_server_url`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum ServerUrlError {
+    /// The URL is neither `https://` nor `http://` to this machine.
+    #[error("the server URL must start with https:// (http:// only for localhost)")]
+    NotHttps,
+    /// The URL starts with `-`, so `bw` would read it as an option.
+    #[error("the server URL must not start with \"-\"")]
+    LeadingDash,
+    /// The URL holds a space or a control character.
+    #[error("the server URL must not contain spaces or control characters")]
+    BadCharacter,
+}
+
+/// Checks a Bitwarden or Vaultwarden server URL for `bw config server`.
+///
+/// It must be `https://`, or `http://` to `localhost`, `127.0.0.1` or
+/// `[::1]` for testing, with no spaces, control characters or leading `-`.
+/// Surrounding whitespace is ignored, as the setting is trimmed when used.
+///
+/// # Errors
+/// Returns the [`ServerUrlError`] that says what is wrong.
+pub fn check_server_url(url: &str) -> Result<(), ServerUrlError> {
+    let url = url.trim();
+    if url.starts_with('-') {
+        return Err(ServerUrlError::LeadingDash);
+    }
+    if url.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return Err(ServerUrlError::BadCharacter);
+    }
+    let lower = url.to_ascii_lowercase();
+    if lower
+        .strip_prefix("https://")
+        .is_some_and(|rest| !rest.is_empty())
+    {
+        return Ok(());
+    }
+    let local = lower.strip_prefix("http://").is_some_and(|rest| {
+        let host = if rest.starts_with('[') {
+            rest.split_inclusive(']').next().unwrap_or(rest)
+        } else {
+            rest.split(['/', ':', '?', '#']).next().unwrap_or(rest)
+        };
+        matches!(host, "localhost" | "127.0.0.1" | "[::1]")
+            && rest[host.len()..]
+                .chars()
+                .next()
+                .is_none_or(|c| matches!(c, '/' | ':' | '?' | '#'))
+    });
+    if local {
+        Ok(())
+    } else {
+        Err(ServerUrlError::NotHttps)
+    }
+}
+
+fn set_data_dir_std(cmd: &mut std::process::Command, dir: Option<&std::path::Path>) {
+    if let Some(dir) = dir {
+        if let Err(e) = create_private_dir(dir) {
+            tracing::warn!(dir = %dir.display(), error = %e, "Bitwarden: cannot create the account's data directory");
+        }
+        cmd.env_remove("BW_SESSION");
+        cmd.env("BITWARDENCLI_APPDATA_DIR", dir);
+    }
 }
 
 /// Runs `f` while holding [`BW_UNLOCK`], taken by blocking the current thread.
@@ -2127,9 +2692,15 @@ fn redact_session_keys(stderr: &str) -> String {
 /// # Errors
 /// Returns `SecretError::ConnectionFailed` if the child cannot be spawned or
 /// waited on, or if it exceeded [`BW_INVOCATION_TIMEOUT`].
-fn unlock_attempt(bw_cmd: &str, password: &str, raw: bool) -> SecretResult<std::process::Output> {
+fn unlock_attempt(
+    bw_cmd: &str,
+    password: &str,
+    raw: bool,
+    dir: Option<&std::path::Path>,
+) -> SecretResult<std::process::Output> {
     let mut cmd = std::process::Command::new(bw_cmd);
     cmd.env("PATH", crate::cli_download::get_extended_path());
+    set_data_dir_std(&mut cmd, dir);
     cmd.arg("--nointeraction");
     cmd.args(["unlock", "--passwordenv", "BW_PASSWORD"]);
     if raw {
@@ -2167,7 +2738,7 @@ fn unlock_attempt(bw_cmd: &str, password: &str, raw: bool) -> SecretResult<std::
 /// unlock that stalled on a network sync blocked its caller forever, and both
 /// callers are worker threads with a status row waiting on them
 /// (issue [#312](https://github.com/totoshko88/RustConn/issues/312)).
-fn unlock_vault_sync(password: &str) -> SecretResult<SecretString> {
+fn unlock_vault_sync(password: &str, dir: Option<&std::path::Path>) -> SecretResult<SecretString> {
     // Presence, not length. A master password's length is bruteforce metadata,
     // and the GUI's unlock handler already declined to log it for that reason —
     // then sent all four of its call sites through here, where it was being
@@ -2180,7 +2751,7 @@ fn unlock_vault_sync(password: &str) -> SecretResult<SecretString> {
     let bw_cmd = get_bw_cmd();
 
     // Strategy 1: --passwordenv with --raw (returns session key directly)
-    let output = unlock_attempt(&bw_cmd, password, true)?;
+    let output = unlock_attempt(&bw_cmd, password, true, dir)?;
 
     let raw_succeeded = output.status.success();
     if raw_succeeded {
@@ -2208,7 +2779,7 @@ fn unlock_vault_sync(password: &str) -> SecretResult<SecretString> {
     }
 
     // Strategy 2: --passwordenv without --raw (parse session key from verbose output)
-    let output = unlock_attempt(&bw_cmd, password, false)?;
+    let output = unlock_attempt(&bw_cmd, password, false, dir)?;
 
     if output.status.success() {
         let stdout = String::from_utf8_lossy(&output.stdout);
@@ -2227,14 +2798,18 @@ fn unlock_vault_sync(password: &str) -> SecretResult<SecretString> {
     // No `--nointeraction` here, unlike the two attempts above: this strategy
     // exists for older CLI builds that have no `--passwordenv`, and it works by
     // answering the interactive prompt that `--nointeraction` suppresses.
-    let mut child = std::process::Command::new(&bw_cmd)
-        .env("PATH", crate::cli_download::get_extended_path())
-        .arg("unlock")
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped())
-        .spawn()
-        .map_err(|e| SecretError::ConnectionFailed(format!("Failed to run bw unlock: {e}")))?;
+    let mut child = {
+        let mut cmd = std::process::Command::new(&bw_cmd);
+        set_data_dir_std(&mut cmd, dir);
+        cmd
+    }
+    .env("PATH", crate::cli_download::get_extended_path())
+    .arg("unlock")
+    .stdin(std::process::Stdio::piped())
+    .stdout(std::process::Stdio::piped())
+    .stderr(std::process::Stdio::piped())
+    .spawn()
+    .map_err(|e| SecretError::ConnectionFailed(format!("Failed to run bw unlock: {e}")))?;
 
     if let Some(mut stdin) = child.stdin.take() {
         use std::io::Write;
@@ -2314,18 +2889,27 @@ fn extract_session_key(output: &str) -> Option<String> {
 /// # Errors
 /// Returns `SecretError` if the lock command fails
 pub async fn lock_vault() -> SecretResult<()> {
-    clear_verified();
-    clear_session_key();
+    lock_vault_in(None).await
+}
+
+/// [`lock_vault`] for the account in `dir`.
+///
+/// # Errors
+/// As [`lock_vault`].
+pub async fn lock_vault_in(dir: Option<&std::path::Path>) -> SecretResult<()> {
+    clear_session_key_in(dir);
     // Drop any persistent serve child: it holds the unlocked vault in its own
     // memory, so killing it is the lock for the serve transport. The external
     // `bw lock` below still runs for the CLI's own on-disk session state.
-    shutdown_serve().await;
+    if dir.is_none() {
+        shutdown_serve().await;
+    }
     let bw_cmd = get_bw_cmd();
     // Bounded like every other bw invocation: `lock` can trigger a network sync
     // that stalls, and this is awaited from the GUI's teardown path.
     let output = tokio::time::timeout(
         BW_INVOCATION_TIMEOUT,
-        bw_command(&bw_cmd).arg("lock").output(),
+        bw_command(&bw_cmd, dir).arg("lock").output(),
     )
     .await
     .map_err(|_| {
@@ -2368,12 +2952,24 @@ pub async fn login_with_api_key(
     client_id: &SecretString,
     client_secret: &SecretString,
 ) -> SecretResult<()> {
+    login_with_api_key_in(None, client_id, client_secret).await
+}
+
+/// [`login_with_api_key`] for the account in `dir`.
+///
+/// # Errors
+/// As [`login_with_api_key`].
+pub async fn login_with_api_key_in(
+    dir: Option<&std::path::Path>,
+    client_id: &SecretString,
+    client_secret: &SecretString,
+) -> SecretResult<()> {
     let bw_cmd = get_bw_cmd();
     // `login --apikey` reaches the Bitwarden server, so it is the most likely of
     // all bw invocations to hang on a slow or unreachable network. Bound it.
     let output = tokio::time::timeout(
         BW_INVOCATION_TIMEOUT,
-        bw_command(&bw_cmd)
+        bw_command(&bw_cmd, dir)
             .args(["login", "--apikey"])
             .env("BW_CLIENTID", client_id.expose_secret())
             .env("BW_CLIENTSECRET", client_secret.expose_secret())
@@ -2405,15 +3001,25 @@ pub async fn login_with_api_key(
 /// # Errors
 /// Returns `SecretError` if logout fails
 pub async fn logout() -> SecretResult<()> {
-    clear_verified();
+    logout_in(None).await
+}
+
+/// [`logout`] for the account in `dir`.
+///
+/// # Errors
+/// As [`logout`].
+pub async fn logout_in(dir: Option<&std::path::Path>) -> SecretResult<()> {
+    clear_verified(dir);
     // A persistent serve child outlives a logout otherwise, still holding the
     // vault; drop it first.
-    shutdown_serve().await;
+    if dir.is_none() {
+        shutdown_serve().await;
+    }
     let bw_cmd = get_bw_cmd();
     // Bounded like the others: `logout` can attempt a final server round-trip.
     let output = tokio::time::timeout(
         BW_INVOCATION_TIMEOUT,
-        bw_command(&bw_cmd).arg("logout").output(),
+        bw_command(&bw_cmd, dir).arg("logout").output(),
     )
     .await
     .map_err(|_| {
@@ -2445,8 +3051,21 @@ pub async fn logout() -> SecretResult<()> {
 /// # Errors
 /// Returns `SecretError` if configuration fails
 pub async fn configure_server(server_url: &str) -> SecretResult<()> {
+    configure_server_in(None, server_url).await
+}
+
+/// [`configure_server`] for the account in `dir`.
+///
+/// # Errors
+/// As [`configure_server`].
+pub async fn configure_server_in(
+    dir: Option<&std::path::Path>,
+    server_url: &str,
+) -> SecretResult<()> {
+    check_server_url(server_url).map_err(|e| SecretError::ConnectionFailed(e.to_string()))?;
+    let server_url = server_url.trim();
     let bw_cmd = get_bw_cmd();
-    let output = bw_command(&bw_cmd)
+    let output = bw_command(&bw_cmd, dir)
         .args(["config", "server", server_url])
         .output()
         .await
@@ -2470,13 +3089,34 @@ const KEY_BW_MASTER: &str = "bitwarden-master";
 const KEY_BW_CLIENT_ID: &str = "bitwarden-client-id";
 const KEY_BW_CLIENT_SECRET: &str = "bitwarden-client-secret";
 
+/// The keyring key for `base` in keyring `scope`.
+///
+/// `base` itself for the default backend, so what earlier releases stored is
+/// still found, and `base:<scope>` for a backend profile. `scope` is the
+/// backend's `SecretSettings::keyring_scope`, as for every other backend.
+#[must_use]
+pub fn instance_keyring_key(base: &str, scope: Option<&str>) -> String {
+    super::keyring::scoped_key(base, scope)
+}
+
 /// Stores Bitwarden master password in system keyring (libsecret)
 ///
 /// # Errors
 /// Returns `SecretError` if storage fails
 pub async fn store_master_password_in_keyring(password: &SecretString) -> SecretResult<()> {
+    store_master_password_in_keyring_in(None, password).await
+}
+
+/// [`store_master_password_in_keyring`] for the backend whose keyring scope is `scope`.
+///
+/// # Errors
+/// As [`store_master_password_in_keyring`].
+pub async fn store_master_password_in_keyring_in(
+    scope: Option<&str>,
+    password: &SecretString,
+) -> SecretResult<()> {
     super::keyring::store(
-        KEY_BW_MASTER,
+        &instance_keyring_key(KEY_BW_MASTER, scope),
         password.expose_secret(),
         "Bitwarden Master Password",
     )
@@ -2488,7 +3128,17 @@ pub async fn store_master_password_in_keyring(password: &SecretString) -> Secret
 /// # Errors
 /// Returns `SecretError` if retrieval fails
 pub async fn get_master_password_from_keyring() -> SecretResult<Option<SecretString>> {
-    super::keyring::lookup(KEY_BW_MASTER)
+    get_master_password_from_keyring_in(None).await
+}
+
+/// [`get_master_password_from_keyring`] for the backend whose keyring scope is `scope`.
+///
+/// # Errors
+/// As [`get_master_password_from_keyring`].
+pub async fn get_master_password_from_keyring_in(
+    scope: Option<&str>,
+) -> SecretResult<Option<SecretString>> {
+    super::keyring::lookup(&instance_keyring_key(KEY_BW_MASTER, scope))
         .await
         .map(|opt| opt.map(SecretString::from))
 }
@@ -2498,7 +3148,15 @@ pub async fn get_master_password_from_keyring() -> SecretResult<Option<SecretStr
 /// # Errors
 /// Returns `SecretError` if deletion fails
 pub async fn delete_master_password_from_keyring() -> SecretResult<()> {
-    super::keyring::clear(KEY_BW_MASTER).await
+    delete_master_password_from_keyring_in(None).await
+}
+
+/// [`delete_master_password_from_keyring`] for the backend whose keyring scope is `scope`.
+///
+/// # Errors
+/// As [`delete_master_password_from_keyring`].
+pub async fn delete_master_password_from_keyring_in(scope: Option<&str>) -> SecretResult<()> {
+    super::keyring::clear(&instance_keyring_key(KEY_BW_MASTER, scope)).await
 }
 
 /// Stores Bitwarden API credentials in system keyring
@@ -2509,14 +3167,27 @@ pub async fn store_api_credentials_in_keyring(
     client_id: &SecretString,
     client_secret: &SecretString,
 ) -> SecretResult<()> {
+    store_api_credentials_in_keyring_in(None, client_id, client_secret).await
+}
+
+/// [`store_api_credentials_in_keyring`] for the backend whose keyring scope is `scope`
+/// (a backend profile); `None` is the default backend.
+///
+/// # Errors
+/// As [`store_api_credentials_in_keyring`].
+pub async fn store_api_credentials_in_keyring_in(
+    scope: Option<&str>,
+    client_id: &SecretString,
+    client_secret: &SecretString,
+) -> SecretResult<()> {
     super::keyring::store(
-        KEY_BW_CLIENT_ID,
+        &instance_keyring_key(KEY_BW_CLIENT_ID, scope),
         client_id.expose_secret(),
         "Bitwarden API Client ID",
     )
     .await?;
     super::keyring::store(
-        KEY_BW_CLIENT_SECRET,
+        &instance_keyring_key(KEY_BW_CLIENT_SECRET, scope),
         client_secret.expose_secret(),
         "Bitwarden API Client Secret",
     )
@@ -2533,12 +3204,23 @@ pub async fn store_api_credentials_in_keyring(
 /// Returns `SecretError` if retrieval fails
 pub async fn get_api_credentials_from_keyring() -> SecretResult<Option<(SecretString, SecretString)>>
 {
+    get_api_credentials_from_keyring_in(None).await
+}
+
+/// [`get_api_credentials_from_keyring`] for the backend whose keyring scope is `scope`
+/// (a backend profile); `None` is the default backend.
+///
+/// # Errors
+/// As [`get_api_credentials_from_keyring`].
+pub async fn get_api_credentials_from_keyring_in(
+    scope: Option<&str>,
+) -> SecretResult<Option<(SecretString, SecretString)>> {
     // Wrapped on the line it is read, so the plain `String` does not stay alive
     // across the second fallible lookup — where a failure would drop it un-wiped.
-    let client_id = super::keyring::lookup(KEY_BW_CLIENT_ID)
+    let client_id = super::keyring::lookup(&instance_keyring_key(KEY_BW_CLIENT_ID, scope))
         .await?
         .map(SecretString::from);
-    let client_secret = super::keyring::lookup(KEY_BW_CLIENT_SECRET)
+    let client_secret = super::keyring::lookup(&instance_keyring_key(KEY_BW_CLIENT_SECRET, scope))
         .await?
         .map(SecretString::from);
 
@@ -2553,8 +3235,17 @@ pub async fn get_api_credentials_from_keyring() -> SecretResult<Option<(SecretSt
 /// # Errors
 /// Returns `SecretError` if deletion fails
 pub async fn delete_api_credentials_from_keyring() -> SecretResult<()> {
-    let _ = super::keyring::clear(KEY_BW_CLIENT_ID).await;
-    let _ = super::keyring::clear(KEY_BW_CLIENT_SECRET).await;
+    delete_api_credentials_from_keyring_in(None).await
+}
+
+/// [`delete_api_credentials_from_keyring`] for the backend whose keyring scope is `scope`
+/// (a backend profile); `None` is the default backend.
+///
+/// # Errors
+/// As [`delete_api_credentials_from_keyring`].
+pub async fn delete_api_credentials_from_keyring_in(scope: Option<&str>) -> SecretResult<()> {
+    let _ = super::keyring::clear(&instance_keyring_key(KEY_BW_CLIENT_ID, scope)).await;
+    let _ = super::keyring::clear(&instance_keyring_key(KEY_BW_CLIENT_SECRET, scope)).await;
     Ok(())
 }
 
@@ -2595,12 +3286,20 @@ async fn try_api_key_login(settings: &crate::config::SecretSettings) -> SecretRe
         settings_clone.decrypt_bitwarden_api_credentials();
     }
 
+    let dir = settings.bitwarden_data_dir.as_deref();
+    if let Some(url) = settings
+        .bitwarden_server_url
+        .as_deref()
+        .filter(|url| !url.trim().is_empty())
+    {
+        configure_server_in(dir, url.trim()).await?;
+    }
     if let (Some(ref client_id), Some(ref client_secret)) = (
         settings_clone.bitwarden_client_id,
         settings_clone.bitwarden_client_secret,
     ) {
         tracing::debug!("Bitwarden: attempting API key login");
-        login_with_api_key(client_id, client_secret)
+        login_with_api_key_in(dir, client_id, client_secret)
             .await
             .map_err(|e| {
                 tracing::warn!("Bitwarden: API key login failed: {e}");
@@ -2643,7 +3342,8 @@ async fn try_relogin_and_unlock(
     tracing::info!("Bitwarden: key type mismatch detected, attempting re-login");
 
     // Logout (ignore errors — might already be logged out)
-    let _ = logout().await;
+    let dir = settings.bitwarden_data_dir.as_deref();
+    let _ = logout_in(dir).await;
 
     // Re-login with API key
     try_api_key_login(settings).await.map_err(|e| {
@@ -2656,14 +3356,14 @@ async fn try_relogin_and_unlock(
     })?;
 
     // Retry unlock
-    let session_key = unlock_vault(password).await.map_err(|e| {
+    let session_key = unlock_vault_in(dir, password).await.map_err(|e| {
         tracing::warn!("Bitwarden: unlock after re-login failed: {e}");
         SecretError::BackendUnavailable(
             "Re-login succeeded but unlock still failed. Check master password.".to_string(),
         )
     })?;
 
-    set_session_key(session_key);
+    set_session_key_in(dir, session_key);
     tracing::info!("Bitwarden: re-login + unlock successful");
     Ok(())
 }
@@ -2727,21 +3427,25 @@ async fn unlock_with_saved_credentials(
 ) -> SecretResult<BitwardenBackend> {
     // 0. Fast path: if session key exists and was recently verified, skip
     //    all CLI calls entirely. This makes reconnect near-instant.
-    let stored_session = get_session_key().or_else(|| {
+    let dir = settings.bitwarden_data_dir.as_deref();
+    // `BW_SESSION` from the environment can only belong to `bw`'s default
+    // account, so another account never takes it.
+    let stored_session = get_session_key_in(dir).or_else(|| {
+        dir.is_none().then_some(())?;
         std::env::var("BW_SESSION")
             .ok()
             .filter(|s| !s.is_empty())
             .map(SecretString::from)
     });
     if let Some(ref session) = stored_session
-        && is_recently_verified()
+        && is_recently_verified(dir)
     {
         tracing::debug!("Bitwarden: using cached session key (recently verified)");
         // Third site of the same round trip as the two below: going through
         // `expose_secret().to_owned()` puts the key in a bare `String` that drops
         // unwiped. `clone` and not a move because `stored_session` is borrowed and
         // is read again further down.
-        return Ok(BitwardenBackend::with_session(session.clone()));
+        return Ok(BitwardenBackend::with_session_in(dir, session.clone()));
     }
 
     // 1. Check in-process session store, then fall back to BW_SESSION env var
@@ -2753,22 +3457,23 @@ async fn unlock_with_saved_credentials(
     // the caller can retry.
     if let Some(session) = stored_session {
         tracing::debug!("Bitwarden: using existing session key (trusting without status check)");
-        mark_verified();
-        let backend = BitwardenBackend::with_session(session);
-        // The verify TTL is short, and a sync costs seconds on every first
-        // vault operation after it; sync only once SYNC_TTL_SECS has passed.
-        // A refused sign-in clears the mark (`sync_on_next_unlock`), so the
-        // retry still reads a fresh item (issue #351).
-        if sync_due() {
+        mark_verified(dir);
+        let backend = BitwardenBackend::with_session_in(dir, session);
+        // A sync downloads and rewrites the whole vault: seconds on a large
+        // one, which a connect must not wait for. Only a refused sign-in
+        // (`sync_on_next_unlock`) makes it wait, so the retry reads a fresh
+        // item (issue #351); an age-based sync runs after the read, in the
+        // background (`refresh_due_in`).
+        if sync_forced(dir) {
             let _ = backend.sync().await;
         } else {
-            tracing::debug!("Bitwarden: skipping bw sync (synced recently)");
+            tracing::debug!("Bitwarden: not syncing before the read");
         }
         return Ok(backend);
     }
 
     // 2. Check if vault is already unlocked (no session needed)
-    let bare = BitwardenBackend::new();
+    let bare = BitwardenBackend::new().with_settings_toggles(settings);
     let status = bare.get_status().await;
     tracing::debug!(
         vault_status = ?status.as_ref().map(|s| &s.status),
@@ -2781,7 +3486,7 @@ async fn unlock_with_saved_credentials(
         .unwrap_or(false)
     {
         tracing::debug!("Bitwarden: vault already unlocked");
-        mark_verified();
+        mark_verified(dir);
         // No blocking `bw sync` on the unlock path: it cost ~6 s in the #353
         // startup trace and sat on the critical path to a ready vault. The
         // sync is deferred — `BW_LAST_SYNCED` is left as it is, so `sync_due()`
@@ -2803,17 +3508,18 @@ async fn unlock_with_saved_credentials(
 
     // 3. Try master password from system keyring
     if settings.bitwarden_save_to_keyring
-        && let Ok(Some(password)) = get_master_password_from_keyring().await
+        && let Ok(Some(password)) =
+            get_master_password_from_keyring_in(settings.keyring_scope.as_deref()).await
     {
         tracing::debug!("Bitwarden: attempting unlock with keyring password");
-        match unlock_vault(&password).await {
+        match unlock_vault_in(dir, &password).await {
             Ok(session_key) => {
                 // `clone`, not `SecretString::from(expose_secret().to_owned())`:
                 // the round trip put the key in a bare `String` that dropped
                 // unwiped. Same defect the Secrets page had at four call sites.
-                set_session_key(session_key.clone());
-                mark_verified();
-                let backend = BitwardenBackend::with_session(session_key);
+                set_session_key_in(dir, session_key.clone());
+                mark_verified(dir);
+                let backend = BitwardenBackend::with_session_in(dir, session_key);
                 // Deferred sync — see the "vault already unlocked" arm above.
                 return Ok(backend);
             }
@@ -2823,10 +3529,10 @@ async fn unlock_with_saved_credentials(
                 // If key type mismatch, try re-login before giving up
                 if is_key_type_error
                     && try_relogin_and_unlock(settings, &password).await.is_ok()
-                    && let Some(key) = get_session_key()
+                    && let Some(key) = get_session_key_in(dir)
                 {
-                    mark_verified();
-                    return Ok(BitwardenBackend::with_session(key));
+                    mark_verified(dir);
+                    return Ok(BitwardenBackend::with_session_in(dir, key));
                 }
             }
         }
@@ -2842,14 +3548,14 @@ async fn unlock_with_saved_credentials(
         }
         if let Some(ref password) = settings_clone.bitwarden_password {
             tracing::debug!("Bitwarden: attempting unlock with saved password");
-            match unlock_vault(password).await {
+            match unlock_vault_in(dir, password).await {
                 Ok(session_key) => {
                     // See the sibling arm above: `clone` keeps the key inside
                     // `SecretString` instead of round-tripping it through a bare
                     // `String` that drops unwiped.
-                    set_session_key(session_key.clone());
-                    mark_verified();
-                    let backend = BitwardenBackend::with_session(session_key);
+                    set_session_key_in(dir, session_key.clone());
+                    mark_verified(dir);
+                    let backend = BitwardenBackend::with_session_in(dir, session_key);
                     // Deferred sync — see the "vault already unlocked" arm above.
                     return Ok(backend);
                 }
@@ -2859,10 +3565,10 @@ async fn unlock_with_saved_credentials(
                     // If key type mismatch, try re-login before giving up
                     if is_key_type_error
                         && try_relogin_and_unlock(settings, password).await.is_ok()
-                        && let Some(key) = get_session_key()
+                        && let Some(key) = get_session_key_in(dir)
                     {
-                        mark_verified();
-                        return Ok(BitwardenBackend::with_session(key));
+                        mark_verified(dir);
+                        return Ok(BitwardenBackend::with_session_in(dir, key));
                     }
                 }
             }
@@ -2926,6 +3632,8 @@ mod debug_tests {
     #[test]
     fn item_template_debug_does_not_leak_password() {
         let template = BitwardenItemTemplate {
+            collection_ids: None,
+            organization_id: None,
             item_type: 1,
             name: "RustConn: web-01".to_string(),
             notes: None,
@@ -2953,13 +3661,29 @@ mod debug_tests {
 #[cfg(test)]
 mod unlock_tests {
     use super::{
-        BW_INVOCATION_TIMEOUT, BW_SESSION_STORE, BW_UNLOCK, BitwardenBackend, SYNC_TTL_SECS,
-        SecretBackend, SecretString, clear_bitwarden_session_state, has_session_key,
-        is_recently_verified, is_sync_due, mark_synced, mark_verified, redact_session_keys,
-        sync_due, sync_on_next_unlock, with_unlock_lock_blocking,
+        BW_INVOCATION_TIMEOUT, BW_UNLOCK, BitwardenBackend, SYNC_TTL_SECS, SecretBackend,
+        SecretString, clear_bitwarden_session_state, has_session_key, is_recently_verified,
+        is_sync_due, mark_synced, mark_verified, read_marks, redact_session_keys, refresh_due_in,
+        sync_due, sync_forced, sync_on_next_unlock, with_unlock_lock_blocking, write_marks,
     };
     use std::sync::{Mutex, MutexGuard, PoisonError};
 
+    #[test]
+    fn only_the_default_bw_command_inherits_an_external_session() {
+        let dir = tempfile::tempdir().unwrap();
+        for account in [None, Some(dir.path())] {
+            let cmd = super::bw_command("bw", account);
+            let inherited = cmd.as_std().get_envs().all(|(key, _)| key != "BW_SESSION");
+            assert_eq!(inherited, account.is_none());
+            if account.is_some() {
+                assert!(
+                    cmd.as_std()
+                        .get_envs()
+                        .any(|(key, value)| key == "BW_SESSION" && value.is_none())
+                );
+            }
+        }
+    }
     /// The session store and the verify/sync marks are process-wide, and the
     /// test harness runs tests in parallel; every test here that touches them
     /// holds this.
@@ -2972,7 +3696,7 @@ mod unlock_tests {
     /// Sets the global session store directly, so the verify mark is left
     /// alone (`clear_session_key` also clears it).
     fn set_global_session(key: Option<&str>) {
-        *BW_SESSION_STORE.write().unwrap() = key.map(SecretString::from);
+        super::write_marks(None, |m| m.session = key.map(SecretString::from));
     }
 
     /// A stored session proves an unlock succeeded, so `is_available` answers
@@ -3072,6 +3796,47 @@ mod unlock_tests {
             .expect("the waiter must proceed once auto_unlock is done");
         holder.join().unwrap();
         waiter.join().unwrap();
+    }
+
+    /// A sync waits for an unlock that is running, here the Settings page's
+    /// blocking one, so the two never rewrite an account's data at once.
+    #[test]
+    fn a_sync_waits_for_an_unlock() {
+        use std::sync::mpsc;
+        use std::time::Duration;
+
+        let _globals = lock_globals();
+        // Not due: once in, `sync_if_due` returns without running `bw`.
+        mark_synced(None);
+        let (locked_tx, locked_rx) = mpsc::channel();
+        let (release_tx, release_rx) = mpsc::channel::<()>();
+        let holder = std::thread::spawn(move || {
+            with_unlock_lock_blocking(|| {
+                locked_tx.send(()).unwrap();
+                let _ = release_rx.recv();
+            });
+        });
+        locked_rx.recv().unwrap();
+
+        let (done_tx, done_rx) = mpsc::channel();
+        let syncer = std::thread::spawn(move || {
+            let runtime = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .unwrap();
+            let result = runtime.block_on(BitwardenBackend::new().sync_if_due());
+            done_tx.send(result.is_ok()).unwrap();
+        });
+        assert!(done_rx.recv_timeout(Duration::from_millis(200)).is_err());
+
+        release_tx.send(()).unwrap();
+        assert!(
+            done_rx
+                .recv_timeout(Duration::from_secs(10))
+                .expect("the sync must go on once the unlock is done")
+        );
+        holder.join().unwrap();
+        syncer.join().unwrap();
     }
 
     /// `store` hands the item — which holds the plaintext password — to `bw`
@@ -3248,20 +4013,57 @@ mod unlock_tests {
         const { assert!(SYNC_TTL_SECS > super::UNLOCK_VERIFY_TTL_SECS) };
     }
 
+    /// A refusal cannot tell which account the password came from, so every
+    /// account rereads its vault, and only a sync clears that.
+    #[test]
+    fn a_refusal_forces_a_sync_of_every_account_until_one_runs() {
+        let _globals = lock_globals();
+        let work = std::path::Path::new("/nonexistent/rustconn-test/work");
+        mark_synced(None);
+        mark_synced(Some(work));
+        assert!(!sync_forced(None));
+        assert!(!sync_forced(Some(work)));
+
+        sync_on_next_unlock();
+
+        assert!(sync_forced(None));
+        assert!(sync_forced(Some(work)));
+        mark_synced(Some(work));
+        assert!(!sync_forced(Some(work)));
+        assert!(!refresh_due_in(Some(work)));
+        assert!(sync_forced(None), "the other account still syncs");
+        mark_synced(None);
+    }
+
+    /// A title a search did not find is not searched again until a sync.
+    #[test]
+    fn a_sync_forgets_the_titles_found_missing() {
+        let _globals = lock_globals();
+        let dir = std::path::Path::new("/nonexistent/rustconn-test/missing");
+        write_marks(Some(dir), |m| {
+            m.missing.insert("RustConn: x".to_owned());
+        });
+        assert!(read_marks(Some(dir), |m| m.missing.contains("RustConn: x")));
+        mark_synced(Some(dir));
+        assert!(!read_marks(Some(dir), |m| m
+            .missing
+            .contains("RustConn: x")));
+    }
+
     /// A refused sign-in must force the next unlock to sync even when the last
     /// sync is recent (issue #351): `sync_on_next_unlock` clears the sync mark
     /// along with the verify mark.
     #[test]
     fn sync_on_next_unlock_forgets_the_recent_sync() {
         let _globals = lock_globals();
-        mark_synced();
-        mark_verified();
-        assert!(!sync_due());
+        mark_synced(None);
+        mark_verified(None);
+        assert!(!sync_due(None));
 
         sync_on_next_unlock();
 
-        assert!(sync_due());
-        assert!(!is_recently_verified());
+        assert!(sync_due(None));
+        assert!(!is_recently_verified(None));
     }
 
     /// Unlock stderr reaches a debug log *and* the error string the Secrets page
@@ -3322,12 +4124,12 @@ Invalid master password.";
     #[test]
     fn sync_on_next_unlock_forgets_the_recent_check() {
         let _globals = lock_globals();
-        mark_verified();
-        assert!(is_recently_verified());
+        mark_verified(None);
+        assert!(is_recently_verified(None));
 
         sync_on_next_unlock();
 
-        assert!(!is_recently_verified());
+        assert!(!is_recently_verified(None));
     }
 
     /// Switching the preferred backend away from Bitwarden must drop every
@@ -3338,26 +4140,64 @@ Invalid master password.";
         let _globals = lock_globals();
 
         set_global_session(Some("stale-session-after-switch"));
-        mark_verified();
-        mark_synced();
+        mark_verified(None);
+        mark_synced(None);
         assert!(has_session_key(), "precondition: a session is stored");
-        assert!(is_recently_verified(), "precondition: verified mark set");
         assert!(
-            !sync_due(),
+            is_recently_verified(None),
+            "precondition: verified mark set"
+        );
+        assert!(
+            !sync_due(None),
             "precondition: a recent sync satisfies sync_due"
         );
 
         clear_bitwarden_session_state();
 
         assert!(!has_session_key(), "session key must be cleared");
-        assert!(!is_recently_verified(), "verify mark must be cleared");
+        assert!(!is_recently_verified(None), "verify mark must be cleared");
         assert!(
-            sync_due(),
+            sync_due(None),
             "sync mark must be cleared so the new backend syncs on first use"
         );
 
         // Leave the globals clean for sibling tests sharing the lock.
         set_global_session(None);
+    }
+
+    /// Two accounts keep separate sessions and marks: unlocking or clearing
+    /// one leaves the other as it was.
+    #[test]
+    fn accounts_keep_separate_sessions() {
+        let _globals = lock_globals();
+        let work = std::path::Path::new("/tmp/rustconn-test-bw/work");
+        clear_bitwarden_session_state();
+        super::clear_session_key_in(Some(work));
+
+        super::set_session_key_in(Some(work), SecretString::from("work-key"));
+        mark_verified(Some(work));
+        assert!(super::has_session_key_in(Some(work)));
+        assert!(!has_session_key(), "the default account is untouched");
+        assert!(is_recently_verified(Some(work)));
+        assert!(!is_recently_verified(None));
+
+        super::set_session_key_in(None, SecretString::from("home-key"));
+        super::clear_session_key_in(Some(work));
+        assert!(has_session_key(), "clearing work keeps home");
+        assert!(!super::has_session_key_in(Some(work)));
+        clear_bitwarden_session_state();
+    }
+
+    #[test]
+    fn keyring_keys_are_per_account() {
+        assert_eq!(
+            super::instance_keyring_key("bitwarden-master", None),
+            "bitwarden-master"
+        );
+        assert_eq!(
+            super::instance_keyring_key("bitwarden-master", Some("0b7c")),
+            "bitwarden-master:0b7c"
+        );
     }
 }
 
@@ -4075,6 +4915,67 @@ mod keeps_cli_running_tests {
             );
         }
     }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_account_directory_is_private() {
+        use std::os::unix::fs::PermissionsExt;
+        let root = tempfile::tempdir().expect("temp dir");
+        let dir = root.path().join("bitwarden").join("work");
+        super::create_private_dir(&dir).expect("created");
+        let mode = std::fs::metadata(&dir)
+            .expect("metadata")
+            .permissions()
+            .mode();
+        assert_eq!(mode & 0o777, 0o700);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_directory_that_already_exists_keeps_its_mode() {
+        use std::os::unix::fs::PermissionsExt;
+        let root = tempfile::tempdir().expect("temp dir");
+        let dir = root.path().join("shared");
+        std::fs::create_dir(&dir).expect("mkdir");
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).expect("chmod");
+        super::create_private_dir(&dir).expect("exists");
+        let mode = std::fs::metadata(&dir)
+            .expect("metadata")
+            .permissions()
+            .mode();
+        assert_eq!(mode & 0o777, 0o755);
+    }
+
+    #[test]
+    fn a_server_url_is_https_or_local_http() {
+        use super::{ServerUrlError, check_server_url};
+        for ok in [
+            "https://vault.example.com",
+            "  https://vault.example.com/  ",
+            "HTTPS://bitwarden.eu",
+            "http://localhost:8080",
+            "http://127.0.0.1",
+            "http://[::1]:8000/",
+        ] {
+            assert_eq!(check_server_url(ok), Ok(()), "{ok}");
+        }
+        for (bad, why) in [
+            ("http://vault.example.com", ServerUrlError::NotHttps),
+            ("http://localhost.example.com", ServerUrlError::NotHttps),
+            ("vault.example.com", ServerUrlError::NotHttps),
+            ("https://", ServerUrlError::NotHttps),
+            ("ftp://localhost", ServerUrlError::NotHttps),
+            ("--help", ServerUrlError::LeadingDash),
+            ("-https://x", ServerUrlError::LeadingDash),
+            ("https://vault example.com", ServerUrlError::BadCharacter),
+            (
+                "https://vault.example.com\n--raw",
+                ServerUrlError::BadCharacter,
+            ),
+        ] {
+            assert_eq!(check_server_url(bad), Err(why), "{bad:?}");
+        }
+    }
 }
 
 #[cfg(test)]
@@ -4114,5 +5015,165 @@ mod collect_output_tests {
             .expect("output");
         assert!(output.status.success());
         assert!(output.stdout.is_empty());
+    }
+}
+
+#[cfg(test)]
+mod vault_entry_tests {
+    use super::{entry_credentials, entry_summaries, organization_names, save_locations};
+    use secrecy::ExposeSecret;
+
+    #[test]
+    fn listing_keeps_logins_only_sorted_by_title_without_passwords() {
+        let json = serde_json::json!([
+            { "id": "2", "name": "web", "login": {
+                "username": "root", "password": "p2",
+                "uris": [{ "uri": "https://web.example.org:8443/x" }] } },
+            { "id": "1", "name": "Alpha", "login": { "username": "", "password": "p1" } },
+            { "id": "3", "name": "a note", "notes": "text", "login": null },
+        ])
+        .to_string();
+        let entries = entry_summaries(&json, &std::collections::HashMap::new()).expect("parsed");
+        let names: Vec<&str> = entries.iter().map(|e| e.name.as_str()).collect();
+        assert_eq!(names, ["Alpha", "web"]);
+        assert_eq!(
+            entries[0].username, None,
+            "an empty username is no username"
+        );
+        assert_eq!(entries[1].username.as_deref(), Some("root"));
+        assert_eq!(entries[1].host.as_deref(), Some("web.example.org"));
+    }
+
+    #[test]
+    fn entries_say_which_organization_they_belong_to() {
+        let orgs = organization_names(
+            &serde_json::json!([{ "id": "o1", "name": "Acme", "object": "organization" }])
+                .to_string(),
+        );
+        let json = serde_json::json!([
+            { "id": "1", "name": "mine", "organizationId": null, "login": { "username": "a" } },
+            { "id": "2", "name": "team", "organizationId": "o1", "login": { "username": "b" } },
+            { "id": "3", "name": "other", "organizationId": "o9", "login": { "username": "c" } },
+        ])
+        .to_string();
+        let entries = entry_summaries(&json, &orgs).expect("parsed");
+        let org = |name: &str| {
+            entries
+                .iter()
+                .find(|e| e.name == name)
+                .and_then(|e| e.organization.clone())
+        };
+        assert_eq!(org("mine"), None);
+        assert_eq!(org("team").as_deref(), Some("Acme"));
+        assert_eq!(
+            org("other").as_deref(),
+            Some("o9"),
+            "an unknown organization shows its id"
+        );
+    }
+
+    #[test]
+    fn a_new_entry_goes_to_the_chosen_collection_and_only_then() {
+        use super::{
+            BitwardenBackend, BitwardenItemTemplate, BitwardenLoginTemplate, BitwardenUri,
+        };
+        use crate::config::SecretSettings;
+
+        let template = |backend: &BitwardenBackend| BitwardenItemTemplate {
+            item_type: 1,
+            name: "RustConn: x".to_owned(),
+            notes: None,
+            login: BitwardenLoginTemplate {
+                username: None,
+                password: None,
+                uris: vec![BitwardenUri {
+                    uri: "rustconn://x".to_owned(),
+                    match_type: Some(3),
+                }],
+            },
+            folder_id: None,
+            organization_id: backend.organization_id.clone(),
+            collection_ids: backend.collection_id.clone().map(|id| vec![id]),
+        };
+
+        let personal = BitwardenBackend::new().with_settings_toggles(&SecretSettings::default());
+        let json = serde_json::to_value(template(&personal)).expect("serialized");
+        assert!(json.get("organizationId").is_none());
+        assert!(json.get("collectionIds").is_none());
+
+        let shared_settings = SecretSettings {
+            bitwarden_organization_id: Some("o1".to_owned()),
+            bitwarden_collection_id: Some("c1".to_owned()),
+            ..SecretSettings::default()
+        };
+        let shared = BitwardenBackend::new().with_settings_toggles(&shared_settings);
+        let json = serde_json::to_value(template(&shared)).expect("serialized");
+        assert_eq!(json["organizationId"], "o1");
+        assert_eq!(json["collectionIds"], serde_json::json!(["c1"]));
+
+        // An organization without a collection cannot be saved to: ignored.
+        let half = SecretSettings {
+            bitwarden_organization_id: Some("o1".to_owned()),
+            ..SecretSettings::default()
+        };
+        let backend = BitwardenBackend::new().with_settings_toggles(&half);
+        assert_eq!(backend.organization_id, None);
+    }
+
+    #[test]
+    fn save_locations_are_the_organization_collections_sorted() {
+        let orgs = organization_names(
+            &serde_json::json!([
+                { "id": "o1", "name": "Acme" },
+                { "id": "o2", "name": "Beta" },
+            ])
+            .to_string(),
+        );
+        let collections = serde_json::json!([
+            { "id": "c2", "organizationId": "o2", "name": "Ops" },
+            { "id": "c1", "organizationId": "o1", "name": "Servers" },
+            { "id": "c0", "name": "orphan" },
+        ])
+        .to_string();
+        let locations = save_locations(&collections, &orgs).expect("parsed");
+        let labels: Vec<String> = locations
+            .iter()
+            .filter_map(super::SaveLocation::label)
+            .collect();
+        assert_eq!(labels, ["Acme / Servers", "Beta / Ops"]);
+        assert_eq!(
+            locations[0].collection,
+            Some(("c1".to_owned(), "Servers".to_owned()))
+        );
+    }
+
+    #[test]
+    fn an_entry_gives_its_login_and_a_domain_field_but_not_its_notes() {
+        let json = serde_json::json!({
+            "id": "1", "name": "dc01", "notes": "do not use as domain",
+            "login": { "username": "admin", "password": "s3cret" },
+            "fields": [{ "name": "domain", "value": "CORP", "type": 0 }],
+        })
+        .to_string();
+        let creds = entry_credentials(&json).expect("parsed").expect("a login");
+        assert_eq!(creds.username.as_deref(), Some("admin"));
+        assert_eq!(
+            creds
+                .password
+                .as_ref()
+                .map(|p| p.expose_secret().to_owned()),
+            Some("s3cret".to_owned())
+        );
+        assert_eq!(creds.domain.as_deref(), Some("CORP"));
+
+        let notes_only = serde_json::json!({
+            "id": "1", "name": "dc01", "notes": "VPN first",
+            "login": { "username": "admin", "password": "x" },
+        })
+        .to_string();
+        let creds = entry_credentials(&notes_only)
+            .expect("parsed")
+            .expect("a login");
+        assert_eq!(creds.domain, None);
     }
 }

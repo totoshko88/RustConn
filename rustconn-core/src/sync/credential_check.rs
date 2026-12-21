@@ -17,6 +17,7 @@ use crate::models::Credentials;
 /// - `BackendNotConfigured` → show backend missing `AdwAlertDialog`
 /// - `VaultEntryMissing` → show vault entry save dialog
 /// - `KdbxLocked` → show on-demand KDBX unlock `AdwAlertDialog`
+/// - `BitwardenLocked` → show the Bitwarden unlock `AdwAlertDialog`
 #[derive(Debug)]
 pub enum CredentialResolutionResult {
     /// Credentials resolved successfully — proceed with connection.
@@ -67,6 +68,8 @@ pub enum CredentialResolutionResult {
     /// memory for the remainder of the session (never persisted) and the
     /// credential lookup is retried automatically.
     KdbxLocked {
+        /// Exact backend to unlock, or the default.
+        profile: Option<uuid::Uuid>,
         /// Path to the KDBX database file (displayed to the user for context).
         kdbx_path: std::path::PathBuf,
         /// The connection ID that triggered the unlock request, so the UI
@@ -84,8 +87,24 @@ pub enum CredentialResolutionResult {
     /// `SecretSettings.portable_passphrase` for the session, then the
     /// credential lookup is retried automatically.
     PortableFileLocked {
+        /// Exact backend to unlock, or the default.
+        profile: Option<uuid::Uuid>,
         /// Path to the portable credential file (displayed to the user).
         file_path: std::path::PathBuf,
+        /// The connection ID that triggered the unlock request.
+        connection_id: uuid::Uuid,
+    },
+
+    /// The Bitwarden vault is locked and its master password is not stored.
+    ///
+    /// The UI should show the Bitwarden unlock dialog. On success the session
+    /// key is held in memory and the credential lookup is retried. The dialog
+    /// also offers to type the connection's own password instead, and a
+    /// declined unlock is remembered for the session so the next connection to
+    /// the same account does not ask again.
+    BitwardenLocked {
+        /// The account's `bw` data directory; `None` is the default account.
+        data_dir: Option<std::path::PathBuf>,
         /// The connection ID that triggered the unlock request.
         connection_id: uuid::Uuid,
     },

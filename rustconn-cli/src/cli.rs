@@ -254,6 +254,11 @@ pub enum Commands {
         #[arg(long, value_name = "COMMAND")]
         custom_command: Option<String>,
 
+        /// Keep a local shell open after the generic command finishes
+        /// (for --provider generic; one-shot commands such as `aws sso login`)
+        #[arg(long, value_name = "BOOL")]
+        keep_shell: Option<bool>,
+
         /// Existing SSH connection name or UUID to use as a jump host
         /// (sets jump_host_id for SSH/RDP/VNC/SPICE/SFTP connections)
         #[arg(long, value_name = "NAME|UUID")]
@@ -926,6 +931,11 @@ pub enum Commands {
         /// Generic command template (for --provider generic)
         #[arg(long, value_name = "COMMAND")]
         custom_command: Option<String>,
+
+        /// Keep a local shell open after the generic command finishes
+        /// (for --provider generic; one-shot commands such as `aws sso login`)
+        #[arg(long, value_name = "BOOL")]
+        keep_shell: Option<bool>,
 
         /// Existing SSH connection name or UUID to use as a jump host
         /// (sets jump_host_id for SSH/RDP/VNC/SPICE/SFTP connections)
@@ -2616,14 +2626,37 @@ pub enum DynamicFolderCommands {
     },
 
     /// Set (create or update) a dynamic folder on a group
-    #[command(about = "Configure a dynamic folder script on a group")]
+    #[command(about = "Configure a dynamic folder script, or a Proxmox VE host, on a group")]
     Set {
         /// Group name or ID
         name: String,
 
         /// Shell script to execute (run via sh -c)
-        #[arg(short, long)]
-        script: String,
+        #[arg(short, long, required_unless_present = "proxmox_host")]
+        script: Option<String>,
+
+        /// List the VMs and containers of this Proxmox VE host instead of
+        /// running a script; the folder's key or password is used to log in
+        #[arg(long, conflicts_with_all = ["script", "workdir"])]
+        proxmox_host: Option<String>,
+
+        /// SSH port of the Proxmox host
+        #[arg(long, default_value = "22", requires = "proxmox_host")]
+        proxmox_port: u16,
+
+        /// SSH user on the Proxmox host: root, or a user that may use sudo
+        #[arg(long, default_value = "root", requires = "proxmox_host")]
+        proxmox_user: String,
+
+        /// Do not open VMs over SSH through the Proxmox host; try them only
+        /// directly from this computer
+        #[arg(long, requires = "proxmox_host")]
+        proxmox_no_jump: bool,
+
+        /// Do not fall back to a VM's serial console (qm terminal) when it
+        /// has no SSH route
+        #[arg(long, requires = "proxmox_host")]
+        proxmox_no_serial: bool,
 
         /// Working directory for the script
         #[arg(short, long)]

@@ -631,9 +631,10 @@ struct Passwords<'a> {
     /// Built on first use: making it reaches for the backends and warns about
     /// missing ones, which a run on keys alone has no reason to hear about.
     runtime: Option<tokio::runtime::Runtime>,
-    /// One resolver per KeePass database (issue #411): `None` is the global
-    /// one from Settings → Secrets, `Some` a connection's or group's own file.
-    resolvers: HashMap<Option<PathBuf>, CredentialResolver>,
+    /// One resolver per backend profile and KeePass database (issue #411):
+    /// `None` is the default backend, and the global database from Settings →
+    /// Secrets; `Some` a profile, or a connection's or group's own file.
+    resolvers: HashMap<(Option<Uuid>, Option<PathBuf>), CredentialResolver>,
     known: HashMap<Uuid, Option<SecretString>>,
     /// `--same-password`: the first answer is used for every host set to ask.
     same_password: bool,
@@ -729,6 +730,39 @@ impl<'a> Passwords<'a> {
     /// A password that cannot be read is reported and left out, so that host
     /// tries its keys and fails on its own instead of stopping the whole run.
     fn saved(&mut self, connection: &Connection) -> Option<SecretString> {
+        // The refusal's own text travels as CliError::Secret, which log
+        // scanners read as a secret, so the line printed here is fixed.
+        if super::backend_profile::refuse_vault_entry(connection).is_err() {
+            eprintln!(
+                "[{}] continuing without the saved password: it reads a vault entry \
+                 chosen in RustConn, which rustconn-cli does not read",
+                connection.name
+            );
+            return None;
+        }
+        // The connection's backend profile, when it names one: a profile
+        // rustconn-cli cannot open is skipped rather than read from the
+        // default backend, which could send another account's password here.
+        let (profile, local) = rustconn_core::secret::password_route(connection, self.groups);
+        let database = self
+            .settings
+            .secrets
+            .database_for(profile, local.as_deref())
+            .map(Path::to_owned);
+        let secrets = match super::backend_profile::profile_secrets(
+            &self.settings.secrets,
+            profile,
+            &connection.name,
+        ) {
+            Ok(secrets) => secrets.into_owned(),
+            Err(e) => {
+                eprintln!(
+                    "[{}] continuing without the saved password: {e}",
+                    connection.name
+                );
+                return None;
+            }
+        };
         if self.runtime.is_none() {
             let runtime = tokio::runtime::Builder::new_current_thread()
                 .enable_all()
@@ -737,18 +771,21 @@ impl<'a> Passwords<'a> {
                 .ok()?;
             self.runtime = Some(runtime);
         }
-        let database = database_override(connection, self.groups);
-        let settings = self.settings;
         let resolver = self
             .resolvers
-            .entry(database)
-            .or_insert_with_key(|database| {
-                let secrets = secrets_for_database(&settings.secrets, database.as_deref());
+            .entry((profile, database))
+            .or_insert_with_key(|(_, database)| {
+                let secrets = secrets_for_database(&secrets, database.as_deref());
                 let manager = Arc::new(SecretManager::build_from_settings(&secrets));
                 CredentialResolver::new(manager, secrets)
             });
         let runtime = self.runtime.as_ref()?;
-        let lookup = resolver.resolve_with_hierarchy(connection, self.groups);
+        let boundary = rustconn_core::secret::inheritance_boundary(
+            connection,
+            self.groups,
+            &self.settings.secrets,
+        );
+        let lookup = resolver.resolve_in_store(connection, self.groups, boundary);
         match within(runtime, CREDENTIAL_LOOKUP_TIMEOUT, lookup) {
             Some(Ok(credentials)) => credentials
                 .and_then(|c| c.password)
@@ -781,18 +818,17 @@ const CREDENTIAL_LOOKUP_TIMEOUT: Duration = Duration::from_secs(30);
 /// group's, the order the GUI reads and saves in. An inherited password is the
 /// group's own credential, so it lives in the group's database even when the
 /// connection names a file of its own. `None` means the global database.
+#[cfg(test)]
 fn database_override(connection: &Connection, groups: &[ConnectionGroup]) -> Option<PathBuf> {
-    match connection.password_source {
-        PasswordSource::Inherit => {
-            rustconn_core::secret::resolve_group_kdbx_path_override(connection.group_id, groups)
-        }
-        _ => rustconn_core::secret::resolve_kdbx_path_override(connection, groups),
-    }
+    rustconn_core::secret::password_route(connection, groups).1
 }
 
 /// The secret settings with `database` as the KeePass file, as the GUI opens
 /// a per-connection database: same password, key file and backend, other file.
-fn secrets_for_database(secrets: &SecretSettings, database: Option<&Path>) -> SecretSettings {
+pub(crate) fn secrets_for_database(
+    secrets: &SecretSettings,
+    database: Option<&Path>,
+) -> SecretSettings {
     let mut secrets = secrets.clone();
     if let Some(database) = database {
         secrets.kdbx_path = Some(database.to_path_buf());

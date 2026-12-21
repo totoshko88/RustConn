@@ -19,11 +19,14 @@ mod workspace;
 
 pub use connection::{
     AutomationConfig, CommandMacro, CommandMacroError, Connection, ConnectionThemeOverride,
-    NetworkMode, PasswordSource, PostpendCommand, WindowGeometry, WindowMode,
+    NetworkMode, PasswordSource, PostpendCommand, VaultEntryRef, WindowGeometry, WindowMode,
 };
 pub use credentials::Credentials;
 pub use custom_property::{CustomProperty, PropertyType};
-pub use dynamic_folder::{DynamicConnectionEntry, DynamicFolderConfig, DynamicFolderResult};
+pub use dynamic_folder::{
+    DynamicConnectionEntry, DynamicFolderConfig, DynamicFolderResult, ProxmoxSource,
+    ProxmoxSourceError,
+};
 pub use group::{ConnectionGroup, collect_descendant_group_ids};
 pub use highlight::HighlightRule;
 pub use history::{ConnectionHistoryEntry, ConnectionStatistics, HistorySettings};

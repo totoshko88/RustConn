@@ -9,6 +9,7 @@ pub mod predefined;
 
 pub use manager::TemplateManager;
 pub use predefined::{
-    PREDEFINED_TEMPLATES, PredefinedTemplate, TemplateCategory, all_predefined_templates,
-    find_predefined_template, templates_by_category,
+    GENERIC_TEMPLATE_ICON, PREDEFINED_TEMPLATES, PredefinedTemplate, TemplateCategory,
+    all_predefined_templates, find_predefined_template, symbolic_icon_for_glyph,
+    templates_by_category,
 };

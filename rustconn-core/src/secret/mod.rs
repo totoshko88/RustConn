@@ -19,6 +19,7 @@ mod cancellation;
 mod detection;
 mod edit_plan;
 mod encrypted_file;
+pub mod entries;
 pub mod hierarchy;
 mod kdbx_backend;
 mod kdbx_keyring;
@@ -27,6 +28,7 @@ pub mod keyring;
 #[cfg(all(feature = "system-keyring", not(target_os = "macos")))]
 mod libsecret;
 pub(crate) mod local_crypto;
+pub mod lock_state;
 #[cfg(all(feature = "system-keyring", target_os = "macos"))]
 pub mod macos_keychain;
 mod manager;
@@ -48,9 +50,15 @@ mod transfer_plan;
 mod vault_identity;
 mod verification;
 
+/// The time limit of one operation of a vault reached through its command line tool.
+///
+/// That is Bitwarden, 1Password, Passbolt, `pass` and Proton Pass. The GUI bounds each vault operation with it, and a
+/// backend that bounds its own commands uses the same value.
+pub const CLI_VAULT_OP_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(45);
+
 pub use backend::{BackendAvailability, LookupIdentity, SecretBackend};
 pub use bitwarden::{
-    BitwardenBackend, BitwardenVersion, auto_unlock, clear_bitwarden_session_state,
+    BitwardenBackend, BitwardenVersion, SaveLocation, auto_unlock, clear_bitwarden_session_state,
     clear_session_key, configure_server, delete_api_credentials_from_keyring,
     delete_master_password_from_keyring, get_api_credentials_from_keyring, get_bitwarden_version,
     get_bw_cmd, get_master_password_from_keyring, get_session_key, has_session_key,
@@ -58,6 +66,17 @@ pub use bitwarden::{
     resolve_bw_cmd, set_bw_cmd, set_serve_preferred, set_session_key, shutdown_serve,
     stop_serve_on_lock, store_api_credentials_in_keyring, store_master_password_in_keyring,
     sync_on_next_unlock, unlock_vault, unlock_vault_blocking,
+};
+/// Per-account forms of the Bitwarden functions above, for a backend profile
+/// with its own `bw` data directory (`None` is the default account).
+pub use bitwarden::{
+    ServerUrlError, check_server_url, clear_session_key_in, configure_server_in,
+    delete_api_credentials_from_keyring_in, delete_master_password_from_keyring_in,
+    get_api_credentials_from_keyring_in, get_master_password_from_keyring_in, get_session_key_in,
+    has_session_key_in, instance_keyring_key, lock_vault_in, login_with_api_key_in, logout_in,
+    refresh_due_in, set_session_key_in, store_api_credentials_in_keyring_in,
+    store_master_password_in_keyring_in, sync_on_next_unlock_in, unlock_vault_blocking_in,
+    unlock_vault_in,
 };
 pub use cancellation::CancellationToken;
 pub use detection::{
@@ -67,6 +86,7 @@ pub use detection::{
     url_open_command,
 };
 pub use encrypted_file::{EncryptedFileBackend, default_encrypted_store_path};
+pub use entries::{ConnectionHint, EntryDetails, VaultEntrySummary};
 pub use hierarchy::{
     GROUPS_SUBFOLDER, GroupCreationResult, KEEPASS_ROOT_GROUP, KeePassHierarchy, PATH_SEPARATOR,
 };
@@ -74,6 +94,13 @@ pub use kdbx_backend::KdbxBackend;
 pub use kdbx_keyring::{
     delete_kdbx_password_from_keyring, get_kdbx_password_from_keyring,
     store_kdbx_password_in_keyring,
+};
+/// Keyring entries of a backend profile: the same helpers with the profile's
+/// keyring scope (`SecretSettings::keyring_scope`; `None` is the default
+/// backend).
+pub use kdbx_keyring::{
+    delete_kdbx_password_from_keyring_scoped, get_kdbx_password_from_keyring_scoped,
+    store_kdbx_password_in_keyring_scoped,
 };
 #[cfg(all(feature = "system-keyring", not(target_os = "macos")))]
 pub use libsecret::LibSecretBackend;
@@ -87,11 +114,22 @@ pub use onepassword::{
     get_onepassword_status, get_onepassword_version, get_token_from_keyring,
     signout as onepassword_signout, store_token_in_keyring,
 };
+pub use onepassword::{
+    delete_token_from_keyring_scoped, get_token_from_keyring_scoped, store_token_in_keyring_scoped,
+};
 pub use pass::PassBackend;
 pub use passbolt::{
     PassboltBackend, PassboltStatus, PassboltVersion, delete_passphrase_from_keyring,
     get_passbolt_status, get_passbolt_version, get_passphrase_from_keyring,
     store_passphrase_in_keyring,
+};
+pub use passbolt::{
+    delete_passphrase_from_keyring_scoped, get_passphrase_from_keyring_scoped,
+    store_passphrase_in_keyring_scoped,
+};
+pub use portable_encrypted_file::{
+    delete_portable_passphrase_from_keyring_scoped, get_portable_passphrase_from_keyring_scoped,
+    store_portable_passphrase_in_keyring_scoped,
 };
 pub use vault_identity::{VaultIdentity, merge_vault_identity, sanitize_domain, split_down_level};
 // `MIN_REASONABLE_LENGTH` is deliberately *not* re-exported here. Flattened to
@@ -119,7 +157,8 @@ pub use portable_encrypted_file::{
 };
 pub use proton_pass::{ProtonPassBackend, pass_cli_sandbox_env};
 pub use resolver::{
-    CredentialResolver, resolve_group_kdbx_path_override, resolve_kdbx_path_override,
+    CredentialResolver, inheritance_boundary, password_route, resolve_group_kdbx_path_override,
+    resolve_group_secret_backend, resolve_kdbx_path_override, resolve_secret_backend,
 };
 pub use status::{KeePassStatus, parse_keepassxc_version};
 pub use store_key::{
@@ -129,6 +168,7 @@ pub use store_key::{
 pub use touch::{TouchObserver, set_touch_observer};
 pub use transfer_plan::{
     CredentialTransferItem, CredentialTransferPlan, import_store_key, plan_credential_transfer,
+    transfer_key_for_group, transfer_keys_for_connection,
 };
 pub use verification::{
     CredentialStatus, CredentialVerificationManager, DialogPreFillData, VerifiedCredentials,
