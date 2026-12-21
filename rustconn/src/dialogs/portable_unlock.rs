@@ -75,6 +75,8 @@ pub fn show_portable_unlock_dialog<F>(
 
     let passphrase_row = adw::PasswordEntryRow::new();
     passphrase_row.set_title(&i18n("Passphrase"));
+    // Enter unlocks, as in the Bitwarden dialog; a disabled Unlock ignores it.
+    passphrase_row.set_activates_default(true);
     prefs_group.add(&passphrase_row);
 
     content_box.append(&prefs_group);
@@ -101,7 +103,7 @@ pub fn show_portable_unlock_dialog<F>(
             i18n("Unlock")
         },
     );
-    dialog.set_default_response(Some("cancel"));
+    dialog.set_default_response(Some("unlock"));
     dialog.set_close_response("cancel");
     dialog.set_response_appearance("unlock", adw::ResponseAppearance::Suggested);
 

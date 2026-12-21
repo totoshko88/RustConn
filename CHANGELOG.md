@@ -23,6 +23,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A Proxmox VE folder that runs out of time says so** - a discovery that exceeded the folder's timeout was reported as "cannot be reached over SSH". It now names the folder's timeout and where to raise it.
 
 - **Escape in the New Connection search closes only the dialog** - with the search field empty, Escape asked for the `window.close` action, which the New Connection dialog does not have, so the request could reach the main window behind it. Escape now closes the dialog itself.
+- **The banner's Unlock… button unlocks the backend** - with backend profiles set up and the backend unlocked by hand, the button of the "is locked" banner tried to open the backend list under the sidebar's key button and did nothing while the sidebar was hidden. It now opens the unlock dialog of the default backend.
+- **Backend names, groups and database files with `&` or `<` show in their rows** - the **Backends…** row in Settings → Secrets, the **Backend** row and the "Using: …" subtitle of **Use a different backend** read these names as markup, and a name such as `R&D` left the subtitle empty or stale. They are now shown as typed.
+- **Enter unlocks in the KeePass and portable file unlock dialogs** - Enter in the password field did nothing and Cancel was the default response. Enter now unlocks, as it does in the Bitwarden dialog.
+- **Unlocking Bitwarden from the vault entry chooser updates the rest of the window** - after an unlock from **Choose…**, the key button still showed the vault as locked and secret global variables stayed empty for up to a minute. The chooser now does what the Bitwarden unlock dialog does, clears the master password field after each attempt, and says what to do when the unlock fails.
+- **The vault entry chooser asks for the master password only when the vault is locked** - any failure to list a Bitwarden vault, a network error included, was shown as a locked vault. With an open session the chooser now shows the error instead, and that error is translated.
+- **The key button shows a different icon for each state** - Unlocked, Ready, Checking and Turned off used the same key icon and differed only in colour. Unlocked now shows an open padlock, Checking circular arrows and Turned off a crossed-out circle.
+- **A Custom Command says why a Host or Username is refused** - a refused value only turned the row red and kept **Next** disabled, with the rule in a tooltip. A message under the rows now names the rule, and the row is reported as invalid to screen readers.
+- **Open Password Manager says when there is nothing to open** - with no password manager application for the backend, the button in the key button's list did nothing. A toast now says so.
+- **Labels follow the GNOME capitalization rules** - the key button's list uses header capitals for its title and buttons (**Credential Backends**, **Open Password Manager**, **Backend Settings…**), and the **Use a different backend** and **Use an existing vault entry** switches use sentence case.
 ## [0.29.0] - 2026-12-21
 
 ### Added

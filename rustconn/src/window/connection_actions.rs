@@ -544,16 +544,29 @@ impl MainWindow {
                 }
                 S::Unlocking | S::Checking => {}
                 S::Unlocked | S::Ready => {
-                    if let Err(e) = rustconn_core::secret::open_password_manager(
-                        &backend,
+                    crate::secret_popover::open_password_manager(
+                        win.upcast_ref(),
+                        backend,
                         passbolt_url.as_deref(),
-                    ) {
-                        tracing::error!(%e, "Failed to open password manager");
-                    }
+                    );
                 }
             }
         });
         window.add_action(&open_keepass_action);
+
+        // The locked-backend banner's button: it names the default backend, so
+        // it unlocks that one directly. `open-keepass` would open the profile
+        // list instead, which needs the sidebar button mapped and does nothing
+        // while the sidebar is hidden.
+        let unlock_backend_action = gio::SimpleAction::new("unlock-default-backend", None);
+        let state_clone = state.clone();
+        let window_weak = window.downgrade();
+        unlock_backend_action.connect_activate(move |_, _| {
+            if let Some(win) = window_weak.upgrade() {
+                crate::secret_lock::present_unlock(&win, &state_clone, None);
+            }
+        });
+        window.add_action(&unlock_backend_action);
 
         // Export action
         let export_action = gio::SimpleAction::new("export", None);

@@ -129,7 +129,7 @@ The JSON of `list` and `show` is a stable interface for scripts and wrappers: a 
 | `auth_method` | string: `password`, `publickey`, `keyboard-interactive`, `agent`, `security-key` | SSH connections |
 | `device`, `baud_rate` | string | Serial connections |
 
-`show <name> --format json` prints one object. These keys are always present, with `null` for a value that is not set: `id`, `name`, `host`, `port`, `protocol`, `username`, `description`, `group_id`, `group_name`, `tags` (array), `icon`, `is_pinned`, `created_at`, `updated_at`, `last_connected`, `password_source` (the kind only, such as `Vault` or `Prompt`), `kdbx_path`, `secret_backend` (`{"id", "name"}` of the credential backend the connection chose with **Use a Different Backend**, `null` for the default backend), `vault_entry` (`{"id", "name"}` of the vault entry it reads its password from, `null` when it keeps its own), `domain`, `window_mode`, `skip_port_check`, `offer_as_jump_host`, `session_recording_enabled`, `is_dynamic`, `protocol_config`. Further keys depend on the protocol and appear only when they apply (for SSH `auth_method`, `key_path`, `proxy_jump`, `jump_host`, `ssh_agent_socket`, `port_forwards`, `mptcp`; `fallback_jump_hosts` for any protocol). The document never holds a password, a passphrase or a token.
+`show <name> --format json` prints one object. These keys are always present, with `null` for a value that is not set: `id`, `name`, `host`, `port`, `protocol`, `username`, `description`, `group_id`, `group_name`, `tags` (array), `icon`, `is_pinned`, `created_at`, `updated_at`, `last_connected`, `password_source` (the kind only, such as `Vault` or `Prompt`), `kdbx_path`, `secret_backend` (`{"id", "name"}` of the credential backend the connection chose with **Use a different backend**, `null` for the default backend), `vault_entry` (`{"id", "name"}` of the vault entry it reads its password from, `null` when it keeps its own), `domain`, `window_mode`, `skip_port_check`, `offer_as_jump_host`, `session_recording_enabled`, `is_dynamic`, `protocol_config`. Further keys depend on the protocol and appear only when they apply (for SSH `auth_method`, `key_path`, `proxy_jump`, `jump_host`, `ssh_agent_socket`, `port_forwards`, `mptcp`; `fallback_jump_hosts` for any protocol). The document never holds a password, a passphrase or a token.
 
 `list --format json` does not carry `secret_backend` or `vault_entry`.
 
@@ -1223,7 +1223,7 @@ rustconn-cli secret verify-keepass --database ~/vault.kdbx --yubikey 2       # Y
 > ```
 
 > **A connection's backend profile is used.** When a connection, or a group
-> above it, picks a backend profile (**Use a Different Backend** in its dialog),
+> above it, picks a backend profile (**Use a different backend** in its dialog),
 > `secret get/set/delete`, `add --password-stdin`, `run-script` and the clean-up
 > after `delete` use that profile, not the default backend. rustconn-cli opens
 > profiles of type KeePass, system keyring, encrypted file and `pass`; for a
@@ -1240,7 +1240,7 @@ rustconn-cli secret verify-keepass --database ~/vault.kdbx --yubikey 2       # Y
 > choice out; importing a file that has one keeps it.
 
 > **A chosen vault entry is left to RustConn.** A connection set to read its
-> password from an existing vault entry (**Use an Existing Vault Entry** in its
+> password from an existing vault entry (**Use an existing vault entry** in its
 > dialog) is refused by `secret get` and `secret set` with an error naming the
 > entry, and `run-script` goes on without its password, since rustconn-cli does
 > not read those entries. `show` prints the entry, and `--format json` adds it

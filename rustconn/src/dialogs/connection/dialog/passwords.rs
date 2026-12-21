@@ -72,7 +72,10 @@ struct ProfileView {
     kdbx_key_file: Option<std::path::PathBuf>,
 }
 
-#[allow(clippy::too_many_arguments)] // the dialog's setup values, one each
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the dialog's setup values, one each"
+)]
 fn profile_view(
     picker: &crate::dialogs::backend_profiles::BackendPicker,
     group_id: Option<uuid::Uuid>,
@@ -324,7 +327,7 @@ impl ConnectionDialog {
         }
     }
 
-    /// The "Use an Existing Vault Entry" switch: shown with the password row
+    /// The "Use an existing vault entry" switch: shown with the password row
     /// when the backend the connection resolves to lists its entries; on, it
     /// shows the Entry row, whose "Choose…" lists that backend's entries.
     fn wire_vault_entry_row(
@@ -377,7 +380,7 @@ impl ConnectionDialog {
             );
         }
         {
-            // So is turning "Use a Different Backend" on or off.
+            // So is turning "Use a different backend" on or off.
             let update = update.clone();
             let entry_row = entry_row.clone();
             self.secret_backend_picker

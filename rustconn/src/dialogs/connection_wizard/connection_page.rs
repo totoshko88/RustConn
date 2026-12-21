@@ -17,12 +17,19 @@ use uuid::Uuid;
 use crate::i18n::{i18n, i18n_f};
 use crate::state::SharedAppState;
 
-/// Marks `row` with the libadwaita error style while its value is not usable.
+/// Marks `row` with the libadwaita error style while its value is not usable,
+/// and tells assistive technology the same through the Invalid state.
 fn mark_invalid(row: &adw::EntryRow, invalid: bool) {
     if invalid {
         row.add_css_class("error");
+        row.upcast_ref::<gtk4::Widget>()
+            .update_state(&[gtk4::accessible::State::Invalid(
+                gtk4::AccessibleInvalidState::True,
+            )]);
     } else {
         row.remove_css_class("error");
+        row.upcast_ref::<gtk4::Widget>()
+            .reset_state(gtk4::AccessibleState::Invalid);
     }
 }
 
@@ -184,6 +191,15 @@ impl ConnectionPage {
         connection_group.add(&spice_socket_row);
 
         content_box.append(&connection_group);
+        // Why a Custom Command value is refused: the red row alone does not
+        // say it, and the rule was only in a tooltip.
+        let command_error = gtk4::Label::builder()
+            .wrap(true)
+            .xalign(0.0)
+            .visible(false)
+            .css_classes(["error"])
+            .build();
+        content_box.append(&command_error);
 
         // === Serial group ===
         let serial_group = adw::PreferencesGroup::builder()
@@ -326,16 +342,24 @@ impl ConnectionPage {
             let socket_row_v = spice_socket_row.clone();
             let current_protocol_v = current_protocol.clone();
             let custom_v = custom_command.clone();
+            let command_error_v = command_error.clone();
             Rc::new(move || {
                 let proto = *current_protocol_v.borrow();
                 if custom_v.get() && proto == Some(ProtocolType::ZeroTrust) {
                     let command = command_row_v.text();
                     let mut valid = true;
+                    let mut reasons = Vec::new();
                     if rustconn_core::dialog_utils::command_uses_placeholder(&command, "host") {
                         let ok =
                             rustconn_core::dialog_utils::validate_command_host(&host_row_v.text())
                                 .is_ok();
-                        mark_invalid(&host_row_v, !ok && !host_row_v.text().trim().is_empty());
+                        let shown = !ok && !host_row_v.text().trim().is_empty();
+                        mark_invalid(&host_row_v, shown);
+                        if shown {
+                            reasons.push(i18n(
+                                "The host must be a plain host name or IP address: letters, digits, dots, hyphens and colons, not starting with a hyphen.",
+                            ));
+                        }
                         valid &= ok;
                     }
                     if rustconn_core::dialog_utils::command_uses_placeholder(&command, "username") {
@@ -343,14 +367,20 @@ impl ConnectionPage {
                             &username_row_v.text(),
                         )
                         .is_ok();
-                        mark_invalid(
-                            &username_row_v,
-                            !ok && !username_row_v.text().trim().is_empty(),
-                        );
+                        let shown = !ok && !username_row_v.text().trim().is_empty();
+                        mark_invalid(&username_row_v, shown);
+                        if shown {
+                            reasons.push(i18n(
+                                "The username may only contain letters, digits, dots, hyphens and underscores, up to 64 characters, not starting with a hyphen.",
+                            ));
+                        }
                         valid &= ok;
                     }
+                    command_error_v.set_text(&reasons.join("\n"));
+                    command_error_v.set_visible(!reasons.is_empty());
                     next_btn_v.set_sensitive(valid);
                 } else {
+                    command_error_v.set_visible(false);
                     next_btn_v.set_sensitive(super::details_valid(
                         proto,
                         &host_row_v.text(),
