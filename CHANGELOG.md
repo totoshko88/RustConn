@@ -44,6 +44,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **macOS test coverage and CI time limits (audit G6-1)** - the macOS Keychain backend gets tests for its key and account shape, its timeout and panic handling, the default-backend fallbacks and the `rustconn-cli secret status` report, with opt-in round trips against the login Keychain, and the screen-lock observer gets a main-thread test; `scripts/verify.sh` runs the Keychain tests on macOS. The two macOS CI jobs now stop after 20 and 45 minutes instead of the 360-minute default.
 ### Documentation
 - **CLI_REFERENCE and USER_GUIDE follow this release** - `docs/CLI_REFERENCE.md` describes the exact-match lookup of `run-command` and `run-script --on`, the password handling of `import` and the JSON report of `run-script`; `docs/USER_GUIDE.md` uses the new labels of the backend switches and describes the new key button icons, the wizard's **Group** row and the **Host Key Changed** dialog of a Proxmox VE folder refresh.
+
+### Dependencies
+- **Updated**: cipher 0.5.2→0.5.3, fearless_simd 1.3.0→1.4.0, quick-xml 0.42.0→0.43.0. quick-xml is the reader of the mRemoteNG, Royal TS and libvirt imports; 0.43 rejects the character references `&#xFFFE;` and `&#xFFFF;` and caps entity expansion in attribute values at 10 MB, and its other breaking changes are in the serde serializer and the writer, which RustConn does not use. `cargo deny check advisories` reports no new advisory.
+
 ## [0.29.0] - 2026-12-21
 
 ### Added

@@ -1016,14 +1016,14 @@
     {
         "type": "archive",
         "archive-type": "tar-gzip",
-        "url": "https://static.crates.io/crates/cipher/cipher-0.5.2.crate",
-        "sha256": "e8cf2a2c93cd704877c0858356ed03480ff301ee950b43f1cbe4573b088bfa6c",
-        "dest": "cargo/vendor/cipher-0.5.2"
+        "url": "https://static.crates.io/crates/cipher/cipher-0.5.3.crate",
+        "sha256": "45b4c992923b8e9b6bbf40cbc26a6e531c07c128d8baf2ec9ff67fddbfaf88b5",
+        "dest": "cargo/vendor/cipher-0.5.3"
     },
     {
         "type": "inline",
-        "contents": "{\"package\": \"e8cf2a2c93cd704877c0858356ed03480ff301ee950b43f1cbe4573b088bfa6c\", \"files\": {}}",
-        "dest": "cargo/vendor/cipher-0.5.2",
+        "contents": "{\"package\": \"45b4c992923b8e9b6bbf40cbc26a6e531c07c128d8baf2ec9ff67fddbfaf88b5\", \"files\": {}}",
+        "dest": "cargo/vendor/cipher-0.5.3",
         "dest-filename": ".cargo-checksum.json"
     },
     {
@@ -2069,14 +2069,14 @@
     {
         "type": "archive",
         "archive-type": "tar-gzip",
-        "url": "https://static.crates.io/crates/fearless_simd/fearless_simd-1.3.0.crate",
-        "sha256": "6a7107516a8be9a4ffe92495f3dbfe04348be0ad18f17c67a1d846511f99e599",
-        "dest": "cargo/vendor/fearless_simd-1.3.0"
+        "url": "https://static.crates.io/crates/fearless_simd/fearless_simd-1.4.0.crate",
+        "sha256": "f01f72121f35ff82c86494a151be666e9f76c6614e4b30a98db901247630d908",
+        "dest": "cargo/vendor/fearless_simd-1.4.0"
     },
     {
         "type": "inline",
-        "contents": "{\"package\": \"6a7107516a8be9a4ffe92495f3dbfe04348be0ad18f17c67a1d846511f99e599\", \"files\": {}}",
-        "dest": "cargo/vendor/fearless_simd-1.3.0",
+        "contents": "{\"package\": \"f01f72121f35ff82c86494a151be666e9f76c6614e4b30a98db901247630d908\", \"files\": {}}",
+        "dest": "cargo/vendor/fearless_simd-1.4.0",
         "dest-filename": ".cargo-checksum.json"
     },
     {
@@ -5605,14 +5605,14 @@
     {
         "type": "archive",
         "archive-type": "tar-gzip",
-        "url": "https://static.crates.io/crates/quick-xml/quick-xml-0.42.0.crate",
-        "sha256": "41b1177fdf999d2321d3fb46ff47159d9c1fb9ad66a4879f8c50a0b504615e9b",
-        "dest": "cargo/vendor/quick-xml-0.42.0"
+        "url": "https://static.crates.io/crates/quick-xml/quick-xml-0.43.0.crate",
+        "sha256": "d2163a4eb88ec81db00536d33b0a98bc395555c95c6df9da1e5e12b9733b40d7",
+        "dest": "cargo/vendor/quick-xml-0.43.0"
     },
     {
         "type": "inline",
-        "contents": "{\"package\": \"41b1177fdf999d2321d3fb46ff47159d9c1fb9ad66a4879f8c50a0b504615e9b\", \"files\": {}}",
-        "dest": "cargo/vendor/quick-xml-0.42.0",
+        "contents": "{\"package\": \"d2163a4eb88ec81db00536d33b0a98bc395555c95c6df9da1e5e12b9733b40d7\", \"files\": {}}",
+        "dest": "cargo/vendor/quick-xml-0.43.0",
         "dest-filename": ".cargo-checksum.json"
     },
     {

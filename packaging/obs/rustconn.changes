@@ -1,4 +1,29 @@
 -------------------------------------------------------------------
+Mon Dec 21 2026 Anton Isaiev <totoshko88@gmail.com> - 0.29.1
+- Version bump to 0.29.1
+- Added: the New Connection wizard has a Group row, starting on the group
+  selected in the sidebar (issue #603)
+- Added: a changed SSH host key on a Proxmox VE folder refresh shows a Host
+  Key Changed dialog with the new key's fingerprint; Replace Key and Retry
+  replaces the old known_hosts entry only after confirmation (issue #605)
+- Fixed: a Proxmox VE folder says when a host key changed instead of
+  reporting it as not known yet (issue #605)
+- Fixed: rustconn-cli import no longer replaces a stored password of a
+  same-named connection and stores passwords in the connection's backend
+  profile
+- Fixed: run-command and run-script --on accept only an exact connection;
+  run-script --format json lists the hosts it left out
+- Fixed: renames, moves, Simple Sync renames and emptying the Trash keep
+  passwords that another connection still uses
+- Fixed: a Proxmox VE VM keeps vm_user across a stop and start; saving a
+  dynamic folder keeps its standalone connections; a timeout names the
+  folder's limit
+- Fixed: KeePass on a macOS set to another language finds missing entries
+- Fixed: unlock dialogs, the vault entry chooser, the key button icons,
+  Custom Command validation and labels follow the GNOME HIG
+- Improved: macOS Keychain and screen-lock tests; macOS CI time limits
+- Dependencies: cipher 0.5.3, fearless_simd 1.4.0, quick-xml 0.43.0
+-------------------------------------------------------------------
 Mon Dec 21 2026 Anton Isaiev <totoshko88@gmail.com> - 0.29.0
 
 - Version bump to 0.29.0
