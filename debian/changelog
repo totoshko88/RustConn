@@ -23,7 +23,7 @@ rustconn (0.29.1-1) unstable; urgency=medium
     Custom Command validation and labels follow the GNOME HIG
   * Improved: macOS Keychain and screen-lock tests; macOS CI time limits
   * Dependencies: cipher 0.5.3, fearless_simd 1.4.0, quick-xml 0.43.0
- -- Anton Isaiev <totoshko88@gmail.com>  Mon, 21 Dec 2026 00:00:00 +0200
+ -- Anton Isaiev <totoshko88@gmail.com>  Tue, 22 Dec 2026 00:45:05 +0100
 rustconn (0.29.0-1) unstable; urgency=medium
 
   * Version bump to 0.29.0

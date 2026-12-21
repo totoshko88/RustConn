@@ -400,7 +400,7 @@ done
 %{_datadir}/icons/hicolor/*/apps/io.github.totoshko88.RustConn.*
 
 %changelog
-* Mon Dec 21 2026 Anton Isaiev <totoshko88@gmail.com> - 0.29.1-0
+* Tue Dec 22 2026 Anton Isaiev <totoshko88@gmail.com> - 0.29.1-0
 - Version bump to 0.29.1
 - Added: the New Connection wizard has a Group row, starting on the group selected in the sidebar (issue #603)
 - Added: a changed SSH host key on a Proxmox VE folder refresh shows a Host Key Changed dialog with the new key's fingerprint; Replace Key and Retry replaces the old known_hosts entry only after confirmation (issue #605)
