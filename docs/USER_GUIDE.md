@@ -290,6 +290,7 @@ The footer has **Advanced…** (the full connection editor), **Import Connection
 Adaptive form based on the selected protocol:
 - Host, Port, Username (for network protocols)
 - Jump Host dropdown for SSH tunneling (SSH, MOSH, SFTP, RDP, VNC, SPICE)
+- Group: the group the connection is saved in, **(Root)** for none. It starts on the group selected in the sidebar, or the group of the selected connection; type to search the list
 - Device and Baud Rate (Serial)
 - Context, Namespace, Pod, Container (Kubernetes)
 - Provider-specific fields (Zero Trust)
@@ -587,7 +588,8 @@ prompts emit without a leading "Press".
 > `REMOTE HOST IDENTIFICATION HAS CHANGED` warning. A changed key is exactly what a
 > man-in-the-middle attack looks like, so RustConn never auto-accepts it — resolve a
 > legitimate key rotation by hand (`ssh-keygen -R <host>`) so the decision stays
-> explicit.
+> explicit. A Proxmox VE folder refresh asks in a dialog whether to remove the old
+> key (see *Dynamic Folders*); it still never accepts the new one.
 
 **Variable Substitution in Responses:**
 
@@ -820,7 +822,7 @@ The right-click menu shows each item's shortcut at the right. The sidebar keys b
 | Edit | Ctrl+E or right-click → Edit |
 | Rename | F2 or right-click → Rename |
 | Duplicate | Ctrl+D or right-click → Duplicate |
-| Duplicate via Wizard | Right-click → Duplicate via Wizard… — opens the wizard filled in with the connection's name, host, port, user, domain, icon, jump host, SSH authentication method and key file, and the Serial, Kubernetes, Zero Trust and Web fields. Other settings (port forwards, automation, tags) are not copied: use **Duplicate** for a full copy |
+| Duplicate via Wizard | Right-click → Duplicate via Wizard… — opens the wizard filled in with the connection's name, group, host, port, user, domain, icon, jump host, SSH authentication method and key file, and the Serial, Kubernetes, Zero Trust and Web fields. Other settings (port forwards, automation, tags) are not copied: use **Duplicate** for a full copy |
 | Duplicate as a numbered range | Right-click → Duplicate as Range… — `host[02-10]` creates `host02` … `host10`, and `host[2-10]` creates `host2` … `host10`. *Host Pattern* fills in by itself when the host contains the connection's name; otherwise enter one such as `10.0.0.[2-10]`. Up to 256 at a time; names that already exist are skipped |
 | Copy/Paste | Ctrl+C / Ctrl+V (sidebar focus) or Menu → Copy/Paste Connection |
 | Delete | Delete key or right-click → Delete (moves to Trash) |
@@ -3498,6 +3500,7 @@ Dynamic Folders generate connections automatically by executing a user-defined s
   - **Edits to the guests are not kept:** the `sudo` start of a console and its prompt rule are made by each refresh. Changes to a generated guest's startup command or automation are replaced; only its credentials and key stay (see *Editing a generated connection* below).
 - **Login shell:** the refresh command is sent encoded and run with `sh`, so the login's own shell (bash, fish, csh) does not matter.
 - **Host key:** the refresh only trusts a host key already in `known_hosts`, so the first refresh fails until the key is there. Connect to the host once over SSH (from a terminal, or a plain SSH connection in RustConn) and accept its key, then refresh.
+  - **A changed key:** when the key of the host, or of a jump host on the way, differs from the one in `known_hosts`, the refresh shows **Host Key Changed** with the host, the new key's fingerprint as ssh reported it, the fingerprint on record and the `known_hosts` file. Someone may be intercepting the connection, or the server was reinstalled: check the new fingerprint with the server's administrator. **Remove Old Key and Retry** removes that host's entry from that file (`ssh-keygen -R`, which keeps the previous contents as `known_hosts.old`) and refreshes again; **Cancel** changes nothing. The new key is not trusted by the removal, so the retry reports the key as not known yet: connect to the host once over SSH, check the key it shows and accept it, then refresh. RustConn never accepts a changed key by itself. Other background SSH work (monitoring, tunnels through a jump host) still fails with ssh's message and needs `ssh-keygen -R <host>` by hand.
 - **Set it up** from **New Connection** (Ctrl+N): the **Proxmox VE** card asks for a folder name, the host, its SSH port and user, and an SSH key or a password (leave both empty for the SSH agent and your default keys). **Create Folder** creates the folder with those credentials and lists the guests at once. An existing group becomes a Proxmox folder on its **Dynamic** tab: switch on **Dynamic Folder**, set **Source** to **Proxmox VE** and fill in the host. From the CLI: `rustconn-cli dynamic-folder set "<group>" --proxmox-host <host> [--proxmox-port 22] [--proxmox-user root] [--proxmox-no-jump] [--proxmox-no-serial]`.
 - **Refresh** on the folder in the sidebar, or `rustconn-cli dynamic-folder refresh "<group>"`, lists the guests again.
 
