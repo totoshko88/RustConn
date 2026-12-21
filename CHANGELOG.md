@@ -5,6 +5,15 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **`rustconn-cli import` no longer replaces a stored password** - an import, `import --auto` included, adds a connection whose name or host differs from the saved ones, but a re-imported `Prod/db` whose host changed has the same vault key as the saved `Prod/db` on the system keyring and the macOS Keychain, and on every backend but the keyring and KeePass a same-named connection anywhere does. Its saved password was stored under that key and silently replaced the saved connection's (since 0.28.1). Such a connection now gets no password stored and asks for one on connect, and a warning names both connections; the same holds between two connections of one import. The connections are now saved before any password is stored, so a failed save leaves no password behind for a connection that does not exist.
+- **`rustconn-cli import` stores a password in the connection's backend profile** - it used the default backend even when the saved group the connection joined keeps its passwords in another profile, where a connect looks. A profile that rustconn-cli cannot open now leaves the connection asking for its password, with a warning.
+- **`run-command` and `run-script --on` accept only an exact connection** - they took a unique prefix as the other commands do, so `run-command web --yes` with no `web` ran on `web-prod`. They now accept an exact name, a UUID or a name that differs only in case, and suggest the names that contain the text.
+- **`run-script --format json` lists the hosts it left out** - a host that asks for a variable at connect or whose host or user name starts with a dash was counted in `left_out` but missing from `hosts`. It is now listed there with the outcome `left_out` or `refused`.
+
 ## [0.29.0] - 2026-12-21
 
 ### Added

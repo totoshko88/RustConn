@@ -31,7 +31,9 @@ use uuid::Uuid;
 
 use super::group::find_group;
 use crate::error::CliError;
-use crate::util::{Confirmation, confirm_on_terminal, create_config_manager, find_connection};
+use crate::util::{
+    Confirmation, confirm_on_terminal, create_config_manager, find_connection_exact,
+};
 
 /// How a run reports.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -147,7 +149,7 @@ pub(super) fn cmd_run_script(
 
     let mut selected = Vec::new();
     for reference in params.connections {
-        selected.push(find_connection(&connections, reference)?.id);
+        selected.push(find_connection_exact(&connections, reference)?.id);
     }
     for reference in params.groups {
         selected.push(find_group(&groups, reference)?.id);
@@ -179,11 +181,13 @@ pub(super) fn cmd_run_script(
     }
 
     // Resolved before the prompt, so it lists only the hosts that will run.
-    let (runnable, left_out) = leave_out_ask_hosts(&targets.hosts, &settings.global_variables);
+    let (runnable, mut skipped) = leave_out_ask_hosts(&targets.hosts, &settings.global_variables);
     // A host or user name that reads as an ssh option is refused here, as
     // `connect` and `sftp` refuse it, before anything starts.
     let (runnable, refused) = leave_out_dash_hosts(runnable);
-    let left_out = left_out + refused;
+    let refused_count = refused.len();
+    skipped.extend(refused);
+    let left_out = skipped.len();
 
     if !params.assume_yes && !runnable.is_empty() && !confirmed(&label, &runnable)? {
         return Ok(());
@@ -230,21 +234,24 @@ pub(super) fn cmd_run_script(
     let _ = worker.join();
     let ran = left_out == 0 && results.iter().all(|r| r.outcome.is_some_and(command_ran));
     if json {
-        print_json_report(&RunReport::new(&names, results, left_out))?;
+        print_json_report(&RunReport::new(&names, results, &skipped))?;
     }
     let outcome = RunTally {
         succeeded,
         total,
-        refused,
+        refused: refused_count,
         command_ran: ran,
     };
     run_result(&outcome, params.quiet, params.script.noun())
 }
 
-/// The hosts whose host or user name does not read as an ssh option, and how
-/// many were refused. Each refusal is said on stderr, `--quiet` or not.
-fn leave_out_dash_hosts(hosts: Vec<Connection>) -> (Vec<Connection>, usize) {
-    let total = hosts.len();
+/// A host that did not run, by name, with its outcome in the JSON report.
+type SkippedHost = (String, &'static str);
+
+/// The hosts whose host or user name does not read as an ssh option, and the
+/// ones refused. Each refusal is said on stderr, `--quiet` or not.
+fn leave_out_dash_hosts(hosts: Vec<Connection>) -> (Vec<Connection>, Vec<SkippedHost>) {
+    let mut refused = Vec::new();
     let kept: Vec<Connection> = hosts
         .into_iter()
         .filter(|c| {
@@ -254,11 +261,11 @@ fn leave_out_dash_hosts(hosts: Vec<Connection>) -> (Vec<Connection>, usize) {
                         "[{}] refused: the host or user name starts with a dash, so it was not used",
                         c.name
                     );
+                    refused.push((c.name.clone(), "refused"));
                 })
                 .is_ok()
         })
         .collect();
-    let refused = total - kept.len();
     (kept, refused)
 }
 
@@ -326,11 +333,11 @@ struct HostResult {
 struct RunReport<'a> {
     names: &'a [String],
     results: Vec<HostResult>,
-    left_out: usize,
+    left_out: &'a [SkippedHost],
 }
 
 impl<'a> RunReport<'a> {
-    fn new(names: &'a [String], results: Vec<HostResult>, left_out: usize) -> Self {
+    fn new(names: &'a [String], results: Vec<HostResult>, left_out: &'a [SkippedHost]) -> Self {
         Self {
             names,
             results,
@@ -340,6 +347,11 @@ impl<'a> RunReport<'a> {
 
     /// `{"hosts": [{name, outcome, exit_code, timed_out, stdout, stderr,
     /// output_truncated, error}], "succeeded", "total", "left_out"}`.
+    ///
+    /// A host left out before the run is in `hosts` too, after the ones that
+    /// ran, with the outcome `left_out` (a variable that asks for its value)
+    /// or `refused` (a host or user name starting with a dash) and no exit
+    /// code; `left_out` counts them.
     ///
     /// `exit_code` is the script's own status: 0 on success, `null` when the
     /// script never ran to an exit (connection failed, timed out, cancelled,
@@ -368,6 +380,18 @@ impl<'a> RunReport<'a> {
                     "error": r.error,
                 })
             })
+            .chain(self.left_out.iter().map(|(name, outcome)| {
+                serde_json::json!({
+                    "name": name,
+                    "outcome": outcome,
+                    "exit_code": null,
+                    "timed_out": false,
+                    "stdout": "",
+                    "stderr": "",
+                    "output_truncated": false,
+                    "error": null,
+                })
+            }))
             .collect();
         let succeeded = self
             .results
@@ -377,8 +401,8 @@ impl<'a> RunReport<'a> {
         serde_json::json!({
             "hosts": hosts,
             "succeeded": succeeded,
-            "total": self.names.len() + self.left_out,
-            "left_out": self.left_out,
+            "total": self.names.len() + self.left_out.len(),
+            "left_out": self.left_out.len(),
         })
     }
 }
@@ -504,14 +528,23 @@ fn resolve_or_leave_out(connection: &Connection, globals: &[Variable]) -> Option
         .ok()
 }
 
-/// The hosts with global variables filled in, and how many were left out by
+/// The hosts with global variables filled in, and the ones left out by
 /// [`resolve_or_leave_out`].
-fn leave_out_ask_hosts(hosts: &[&Connection], globals: &[Variable]) -> (Vec<Connection>, usize) {
+fn leave_out_ask_hosts(
+    hosts: &[&Connection],
+    globals: &[Variable],
+) -> (Vec<Connection>, Vec<SkippedHost>) {
+    let mut left_out = Vec::new();
     let runnable: Vec<Connection> = hosts
         .iter()
-        .filter_map(|c| resolve_or_leave_out(c, globals))
+        .filter_map(|c| {
+            let resolved = resolve_or_leave_out(c, globals);
+            if resolved.is_none() {
+                left_out.push((c.name.clone(), "left_out"));
+            }
+            resolved
+        })
         .collect();
-    let left_out = hosts.len() - runnable.len();
     (runnable, left_out)
 }
 
@@ -1312,11 +1345,16 @@ mod tests {
                 ..Default::default()
             },
         ];
-        let json = super::RunReport::new(&names, results, 1).to_json();
+        let skipped = [("web4".to_string(), "left_out")];
+        let json = super::RunReport::new(&names, results, &skipped).to_json();
         assert_eq!(json["succeeded"], 1);
         assert_eq!(json["total"], 4);
         assert_eq!(json["left_out"], 1);
         let hosts = json["hosts"].as_array().expect("hosts");
+        assert_eq!(hosts.len(), 4, "the host left out is listed too");
+        assert_eq!(hosts[3]["name"], "web4");
+        assert_eq!(hosts[3]["outcome"], "left_out");
+        assert!(hosts[3]["exit_code"].is_null());
         assert_eq!(hosts[0]["exit_code"], 0);
         assert_eq!(hosts[0]["stdout"], "a\nb");
         assert_eq!(hosts[0]["timed_out"], false);
@@ -1592,13 +1630,13 @@ mod tests {
             runnable.iter().map(|c| c.name.as_str()).collect::<Vec<_>>(),
             ["web"]
         );
-        assert_eq!(left_out, 1);
+        assert_eq!(left_out, [("asking".to_string(), "left_out")]);
         // The one host that ran succeeded; the run still fails.
         assert!(
             super::run_result(
                 &super::RunTally {
                     succeeded: runnable.len(),
-                    total: runnable.len() + left_out,
+                    total: runnable.len() + left_out.len(),
                     refused: 0,
                     command_ran: false
                 },
