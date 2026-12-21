@@ -662,6 +662,7 @@ impl AppState {
                     .cloned()
                     .collect();
                 let settings = self.settings.clone();
+                let live = self.connection_manager.list_connections_owned();
                 let protocol_str = old_conn
                     .protocol_config
                     .protocol_type()
@@ -677,6 +678,7 @@ impl AppState {
                             &old_conn,
                             &new_conn,
                             &protocol_str,
+                            &live,
                         )
                     },
                     |result| {

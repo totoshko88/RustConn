@@ -257,11 +257,13 @@ impl AppState {
                     .then(|| (old, new.clone()))
             })
             .collect();
+        let live = self.connection_manager.list_connections_owned();
         crate::vault_ops::migrate_vault_entries_after_group_sync(
             &self.settings,
             old_groups,
             new_groups,
             pairs,
+            live,
             &renamed_groups,
         );
     }
@@ -626,10 +628,15 @@ impl AppState {
                 }
                 SyncEntityType::Connection => {
                     if let Some(c) = remote.connections.iter().find(|c| c.id == action.id) {
+                        let local = self.connection_manager.get_connection(action.id);
+                        let merged_conn = merge_remote_connection(c, local);
                         // Detect name change and migrate credential entry in
                         // the secret backend so the password remains accessible
-                        // under the new name-based key (issue #263).
-                        if let Some(local) = self.connection_manager.get_connection(action.id)
+                        // under the new name-based key (issue #263). The
+                        // migration reads the merged copy: the remote one has
+                        // this device's backend fields stripped, and would
+                        // resolve to the wrong backend.
+                        if let Some(local) = local
                             && local.name != c.name
                             && local.password_source == rustconn_core::models::PasswordSource::Vault
                         {
@@ -641,7 +648,8 @@ impl AppState {
                                 .into_iter()
                                 .cloned()
                                 .collect();
-                            let updated_conn = c.clone();
+                            let live = self.connection_manager.list_connections_owned();
+                            let updated_conn = merged_conn.clone();
                             let protocol_str =
                                 c.protocol_config.protocol_type().as_str().to_lowercase();
                             crate::utils::spawn_blocking_with_callback(
@@ -652,6 +660,7 @@ impl AppState {
                                         &updated_conn,
                                         &old_name,
                                         &protocol_str,
+                                        &live,
                                     )
                                 },
                                 |result| {
@@ -663,17 +672,6 @@ impl AppState {
                                     }
                                 },
                             );
-                        }
-                        // The remote copy has the device-local KeePass database
-                        // path stripped (issue #411); keep this device's own.
-                        let mut merged_conn = c.clone();
-                        if let Some(local) = self.connection_manager.get_connection(action.id) {
-                            merged_conn.kdbx_path_override = local.kdbx_path_override.clone();
-                            // Likewise the device-local backend profile.
-                            merged_conn.secret_backend = local.secret_backend;
-                            merged_conn.secret_backend_off = local.secret_backend_off;
-                            merged_conn.vault_entry.clone_from(&local.vault_entry);
-                            merged_conn.vault_entry_off = local.vault_entry_off;
                         }
                         match self
                             .connection_manager
@@ -1038,5 +1036,64 @@ impl AppState {
             connections: imported,
             credential_entries,
         })
+    }
+}
+
+/// `remote` with this device's own copy of the fields a Simple Sync export
+/// strips (issue #411): the KeePass database path and the backend profile
+/// and vault entry choices. Without `local` the remote copy is used as is.
+fn merge_remote_connection(remote: &Connection, local: Option<&Connection>) -> Connection {
+    let mut merged = remote.clone();
+    if let Some(local) = local {
+        merged
+            .kdbx_path_override
+            .clone_from(&local.kdbx_path_override);
+        merged.secret_backend = local.secret_backend;
+        merged.secret_backend_off = local.secret_backend_off;
+        merged.vault_entry.clone_from(&local.vault_entry);
+        merged.vault_entry_off = local.vault_entry_off;
+    }
+    merged
+}
+
+#[cfg(test)]
+mod tests {
+    use super::merge_remote_connection;
+    use rustconn_core::models::Connection;
+
+    /// A rename arriving by Simple Sync migrates the password in the backend
+    /// the connection uses here. The export clears that choice, so the
+    /// migration must read the merged copy, which resolves to this device's
+    /// profile, and not the remote one, which resolves to the default.
+    #[test]
+    fn a_synced_rename_resolves_to_this_devices_backend() {
+        let profile = uuid::Uuid::new_v4();
+        let mut local = Connection::new_ssh("db".into(), "10.0.0.1".into(), 22);
+        local.secret_backend = Some(profile);
+        local.kdbx_path_override = Some("/home/u/work.kdbx".into());
+        local.vault_entry = Some(rustconn_core::models::VaultEntryRef {
+            id: "item".into(),
+            name: "Login".into(),
+        });
+        let mut remote = local.clone();
+        remote.name = "database".into();
+        remote.secret_backend = None;
+        remote.kdbx_path_override = None;
+        remote.vault_entry = None;
+
+        let merged = merge_remote_connection(&remote, Some(&local));
+        assert_eq!(merged.name, "database");
+        assert_eq!(
+            rustconn_core::secret::resolve_secret_backend(&merged, &[]),
+            Some(profile)
+        );
+        assert_eq!(merged.kdbx_path_override, local.kdbx_path_override);
+        assert_eq!(merged.vault_entry, local.vault_entry);
+        assert_eq!(
+            rustconn_core::secret::resolve_secret_backend(&remote, &[]),
+            None,
+            "the remote copy alone loses the profile"
+        );
+        assert_eq!(merge_remote_connection(&remote, None), remote);
     }
 }
