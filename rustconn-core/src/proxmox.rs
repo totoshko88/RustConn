@@ -1209,10 +1209,15 @@ pub fn explain_ssh_failure(host: &str, error: &str) -> String {
         format!("{host} has no pvesh command: it does not look like a Proxmox VE node")
     } else if error.contains("Could not resolve hostname") {
         format!("The host name {host} cannot be resolved")
+    } else if error.contains("timed out after") {
+        // The folder's own timeout, not the network's: the host may well be
+        // reachable and only slow to list its guests.
+        format!(
+            "Listing the guests of {host} took longer than this folder's timeout. Raise the timeout in the folder settings, or check that {host} answers over SSH"
+        )
     } else if error.contains("Connection refused")
         || error.contains("Connection timed out")
         || error.contains("No route to host")
-        || error.contains("timed out after")
     {
         format!("{host} cannot be reached over SSH")
     } else {
@@ -1897,6 +1902,10 @@ mod tests {
             (
                 "ssh: connect to host pve port 22: Connection refused",
                 "cannot be reached",
+            ),
+            (
+                "SSH command timed out after 30s",
+                "took longer than this folder's timeout",
             ),
             (
                 "sudo: a password is required",
