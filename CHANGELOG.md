@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Saving a dynamic folder in Edit Group keeps its standalone connections** - Save dropped the list of standalone connections the folder had created, so a Proxmox VE node that later left the cluster kept its connection for good. The list now survives the save, as the last refresh time and error already did.
 - **A Proxmox VE folder that runs out of time says so** - a discovery that exceeded the folder's timeout was reported as "cannot be reached over SSH". It now names the folder's timeout and where to raise it.
 
+- **Escape in the New Connection search closes only the dialog** - with the search field empty, Escape asked for the `window.close` action, which the New Connection dialog does not have, so the request could reach the main window behind it. Escape now closes the dialog itself.
 ## [0.29.0] - 2026-12-21
 
 ### Added

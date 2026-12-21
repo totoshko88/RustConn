@@ -567,7 +567,7 @@ impl ConnectionWizard {
         nav_view.set_height_request(400);
         dialog.set_child(Some(&nav_view));
 
-        let protocol_page = ProtocolPage::new();
+        let protocol_page = ProtocolPage::new(&dialog);
         // Five groups per line, never four and one left alone: the FlowBox
         // would flow by natural width, and a larger font (macOS) tipped it to
         // four. Below 640sp the groups go three per line (3 + 2), below 480sp

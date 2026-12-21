@@ -16,7 +16,7 @@ use std::rc::Rc;
 use gtk4::prelude::*;
 use gtk4::{Box as GtkBox, Button, Image, Label, Orientation};
 use libadwaita as adw;
-use libadwaita::prelude::NavigationPageExt;
+use libadwaita::prelude::{AdwDialogExt, NavigationPageExt};
 use rustconn_core::models::{ProtocolType, ZeroTrustProvider};
 
 use crate::i18n::{i18n, i18n_f};
@@ -282,9 +282,10 @@ impl ProtocolPage {
     /// Creates the protocol selection page.
     ///
     /// Layout: five groups, each a header label with its protocol buttons
-    /// stacked beneath it; up to five groups per line.
+    /// stacked beneath it; up to five groups per line. `dialog` is the wizard
+    /// that Escape in an empty search closes.
     #[must_use]
-    pub fn new() -> Self {
+    pub fn new(dialog: &adw::Dialog) -> Self {
         let on_protocol_selected: Rc<
             RefCell<Option<Box<dyn Fn(ProtocolType, bool, Option<ZeroTrustProvider>)>>>,
         > = Rc::new(RefCell::new(None));
@@ -436,11 +437,16 @@ impl ProtocolPage {
         keys.set_propagation_phase(gtk4::PropagationPhase::Capture);
         let search_keys = search.clone();
         let filter_keys = filter.clone();
+        let dialog_keys = dialog.downgrade();
         keys.connect_key_pressed(move |_, key, _, _| match key {
             gtk4::gdk::Key::Escape => {
                 if search_keys.text().is_empty() {
                     // The entry would swallow the key; close the dialog itself.
-                    let _ = search_keys.activate_action("window.close", None);
+                    // Not `window.close`: an AdwDialog is not a window, so that
+                    // action would resolve to the main window behind it.
+                    if let Some(dialog) = dialog_keys.upgrade() {
+                        dialog.close();
+                    }
                 } else {
                     search_keys.set_text("");
                 }
