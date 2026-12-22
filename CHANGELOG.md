@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The restore prompt no longer restores on Enter** - the **Restore previous session?** dialog had **Restore** as its default response, so a stray Enter at startup reopened every saved connection. The default is now **Not Now**; **Restore** is still the suggested button and one click away. (`rustconn/src/window/session_restore.rs`)
 ### Improved
 - **The RDP and VNC status screens follow High Contrast** - the cairo-drawn "connecting" and error screens followed light and dark only; with High Contrast on they now use pure black on white or white on black. (`rustconn/src/utils.rs`)
+### Changed
+- **Delete buttons on list rows are neutral** - the trash buttons on the rows of clusters, recordings, tunnels, variables, custom properties, SSH-agent keys and port-forward rules were drawn with the red destructive style, so a list of ten rows showed ten red icons. They are now plain flat icons; the red style stays on single destructive actions. Cluster, recording and tunnel deletion still ask for confirmation. (`rustconn/src/dialogs/`)
 
 ## [0.29.2] - 2026-12-23
 ### Added

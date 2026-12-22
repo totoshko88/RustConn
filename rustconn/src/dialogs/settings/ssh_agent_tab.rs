@@ -770,7 +770,7 @@ fn create_loaded_key_row(
         .icon_name("user-trash-symbolic")
         .valign(gtk4::Align::Center)
         .tooltip_text(i18n("Remove from agent"))
-        .css_classes(["destructive-action", "flat"])
+        .css_classes(["flat"])
         .build();
     remove_button.update_property(&[gtk4::accessible::Property::Label(&i18n(
         "Remove key from SSH agent",

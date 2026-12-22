@@ -396,7 +396,7 @@ impl RecordingsDialog {
         let delete_button = Button::builder()
             .icon_name("user-trash-symbolic")
             .tooltip_text(i18n("Delete recording"))
-            .css_classes(["flat", "destructive-action"])
+            .css_classes(["flat"])
             .valign(gtk4::Align::Center)
             .build();
         delete_button.update_property(&[gtk4::accessible::Property::Label(&delete_label)]);

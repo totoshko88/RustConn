@@ -209,7 +209,7 @@ impl VariablesDialog {
 
         let delete_button = Button::builder()
             .icon_name("user-trash-symbolic")
-            .css_classes(["destructive-action", "flat"])
+            .css_classes(["flat"])
             .tooltip_text(i18n("Delete variable"))
             .valign(gtk4::Align::Center)
             .build();
