@@ -5,7 +5,7 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.29.2] - 2026-12-23
 ### Added
 - **Compact mode puts the tabs in the header bar (issue #606)** - with **Compact Interface** turned on, or with automatic compact on a window no taller than 600 px, the header bar and the tab row become one row: the tabs fill the width between the window controls and sidebar button on one side and the session buttons on the other, and the empty part of the row still moves the window. The session gets the height the second row used. To leave the tabs the width, that row shows the Broadcast, Tab Broadcast, Passthrough and Shell buttons as icons only, leaves out the split buttons below 820 sp (a wider window keeps them), and leaves out the Connection Details button (the tab menu's **Copy** has the same fields). On macOS it shows the system's window buttons, as the header bar does. Fullscreen does the same for everyone, so its revealed chrome is one row instead of two. A narrow window (600 sp or less, a portrait or phone screen) keeps the tabs in their own full-width row, where they have room to be read and tapped. The regular layout is unchanged.
 - **A pin keeps the header and tabs shown in fullscreen** - the fullscreen header bar has a **Keep Header Bar Visible** toggle next to **Leave Fullscreen**. While it is on, the header and tabs stay up and the session starts below them instead of under them; turned off, they hide again once the pointer moves away. It is kept until RustConn quits.
@@ -22,6 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The New Connection dialog draws only when its layout changes** - the levelling of the group headers ran on every frame for as long as the dialog was open. It now runs when the grid is shown or the dialog crosses a breakpoint, and stops once the widths settle.
 - **Borders and hover tints use libadwaita's own colour** - the bulk-action hover, the shortcut keycaps, the empty split pane, the description field of the connection editor, the playback toolbar, the tunnel builder nodes and the sidebar resize handle used the GTK 3 names `@theme_fg_color` and `@borders`. They now use `currentColor` at libadwaita's border and hover strengths, which follows the theme in light and dark and in high contrast.
 - **Automatic compact keeps full-height tabs** - the slimmer 24 px tabs now come only with **Compact Interface** turned on by hand. Automatic compact engages on any small window, a touch screen among them, where a tab has to stay large enough to tap.
+### Dependencies
+- **Updated**: rtoolbox 0.0.6→0.0.7, rustix 1.1.6→1.1.7, zip 9.10.0→9.10.1, zstd 0.14.5→0.14.6, zstd-safe 8.4.0→8.5.0, zstd-sys 2.2.0→2.2.1 (zstd 1.6.0). `cargo deny check advisories` reports no advisories. The pinned CLI downloads (kubectl 1.38.0, Tailscale 1.106.6, Teleport 18.11.10, Boundary 0.21.3), the bundled FreeRDP 3.35.0 and cJSON 1.7.19, the GNOME 51 runtime and the core26 snap base are current.
+
 ## [0.29.1] - 2026-12-22
 
 ### Added

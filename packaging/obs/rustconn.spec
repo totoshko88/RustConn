@@ -6,7 +6,7 @@
 #
 
 Name:           rustconn
-Version:        0.29.1
+Version:        0.29.2
 Release:        0
 # rpmlint caps Summary at 79 characters (summary-too-long, badness 200); the
 # protocol list belongs in %%description, which has room for all of it. Kept in
@@ -400,6 +400,16 @@ done
 %{_datadir}/icons/hicolor/*/apps/io.github.totoshko88.RustConn.*
 
 %changelog
+* Wed Dec 23 2026 Anton Isaiev <totoshko88@gmail.com> - 0.29.2-0
+- Version bump to 0.29.2
+- Added: compact mode puts the tabs in the header bar, one row instead of two (issue #606)
+- Added: a Keep Header Bar Visible pin keeps the header and tabs shown in fullscreen
+- Fixed: embedded RDP mouse clicks no longer stop after the Back mouse button; buttons GTK cancels or releases unpaired are released on the server (issue #607)
+- Fixed: on macOS the New Connection dialog keeps its columns level, and the tabs stay visible under the menu bar in fullscreen
+- Fixed: no AdwDialog minimum size warnings; an empty split pane fits a small pane
+- Changed: a narrow window keeps Settings and the split buttons in the header bar (issue #606); the Shell button is flat
+- Improved: the New Connection dialog draws only when its layout changes; borders and hover tints follow the libadwaita colours; automatic compact keeps full-height tabs
+- Dependencies: rtoolbox 0.0.7, rustix 1.1.7, zip 9.10.1, zstd 0.14.6, zstd-safe 8.5.0, zstd-sys 2.2.1
 * Tue Dec 22 2026 Anton Isaiev <totoshko88@gmail.com> - 0.29.1-0
 - Version bump to 0.29.1
 - Added: the New Connection wizard has a Group row, starting on the group selected in the sidebar (issue #603)

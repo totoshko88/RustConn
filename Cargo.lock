@@ -4933,9 +4933,9 @@ dependencies = [
 
 [[package]]
 name = "rtoolbox"
-version = "0.0.6"
+version = "0.0.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9a1efe12a1469752d0e6ff5ebec0b6ef4924cc5c4c71046b0ec730040535819d"
+checksum = "7166875aabc88ac462caab8975ae8ff94c01b918f155865ff1f86a654333a7b3"
 dependencies = [
  "libc",
  "windows-sys 0.61.2",
@@ -4958,7 +4958,7 @@ dependencies = [
 
 [[package]]
 name = "rustconn"
-version = "0.29.1"
+version = "0.29.2"
 dependencies = [
  "async-channel",
  "chrono",
@@ -5000,7 +5000,7 @@ dependencies = [
 
 [[package]]
 name = "rustconn-cli"
-version = "0.29.1"
+version = "0.29.2"
 dependencies = [
  "chrono",
  "clap",
@@ -5023,7 +5023,7 @@ dependencies = [
 
 [[package]]
 name = "rustconn-core"
-version = "0.29.1"
+version = "0.29.2"
 dependencies = [
  "aes 0.9.4",
  "ar",
@@ -5107,7 +5107,7 @@ dependencies = [
 
 [[package]]
 name = "rustconn-dock-sys"
-version = "0.29.1"
+version = "0.29.2"
 dependencies = [
  "objc2",
  "objc2-app-kit",
@@ -5116,18 +5116,18 @@ dependencies = [
 
 [[package]]
 name = "rustconn-env-sys"
-version = "0.29.1"
+version = "0.29.2"
 
 [[package]]
 name = "rustconn-locale-sys"
-version = "0.29.1"
+version = "0.29.2"
 dependencies = [
  "gettext-rs",
 ]
 
 [[package]]
 name = "rustconn-lock-sys"
-version = "0.29.1"
+version = "0.29.2"
 dependencies = [
  "objc2",
  "objc2-app-kit",
@@ -5136,7 +5136,7 @@ dependencies = [
 
 [[package]]
 name = "rustconn-pty-sys"
-version = "0.29.1"
+version = "0.29.2"
 dependencies = [
  "libc",
  "nix",
@@ -5153,15 +5153,15 @@ dependencies = [
 
 [[package]]
 name = "rustix"
-version = "1.1.6"
+version = "1.1.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e5e76742e5294153d4dde1207dbec5bdd81eef6fabdc0d2118babadabfd858aa"
+checksum = "78fc28619c8989d5a51b5e9d2aa50debdfbb0ede0659b117f31a1bf800072f51"
 dependencies = [
  "bitflags 2.13.2",
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -5932,7 +5932,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.4",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",
@@ -7564,9 +7564,9 @@ dependencies = [
 
 [[package]]
 name = "zip"
-version = "9.10.0"
+version = "9.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9fffaf455379727f22cc7e9c3cbb53957829e61d7d92d8462d626e7f9114d304"
+checksum = "2818a6b0a5ec71ca380f55ac6af397b26bfdb8e3764115e2e628245e096a6611"
 dependencies = [
  "aes 0.9.4",
  "bzip2",
@@ -7650,27 +7650,27 @@ dependencies = [
 
 [[package]]
 name = "zstd"
-version = "0.14.5"
+version = "0.14.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "465cb081cac3a28a84ef547702dba1fe0f4a9f22e4e57a0b675ceee028c2af80"
+checksum = "d25f36787002b70aac879a442581115c6e081666bcb8c3ed9e84ce39d7808e7f"
 dependencies = [
  "zstd-safe",
 ]
 
 [[package]]
 name = "zstd-safe"
-version = "8.4.0"
+version = "8.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9b09bddd92c53b91833f4df03e0ea07e02d8367cfcd15a3b9acda94fc273f793"
+checksum = "0f95732a2aa71ff534f91aeeab9563307c63f6cf74e84c6dac899e6bcdec8fcc"
 dependencies = [
  "zstd-sys",
 ]
 
 [[package]]
 name = "zstd-sys"
-version = "2.2.0+zstd.1.6.0"
+version = "2.2.1+zstd.1.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c3f4089cda6dda4dc43c43dd9f8964140064fd2f752f3da46c3a483c3c175160"
+checksum = "f2942abde77c8e89708627091e1001f664c8f50e4979ca99d0d30a4ee5f40127"
 dependencies = [
  "cc",
  "pkg-config",
