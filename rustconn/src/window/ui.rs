@@ -51,12 +51,6 @@ pub fn create_header_bar() -> (
     let title = adw::WindowTitle::new("RustConn", "");
     title_box.append(&title);
 
-    let busy_spinner = crate::spinner::new();
-    busy_spinner.set_visible(false);
-    busy_spinner.set_tooltip_text(Some(&i18n("Operation in progress")));
-    crate::spinner::set_accessible_label(&busy_spinner, &i18n("Operation in progress"));
-    title_box.append(&busy_spinner);
-
     header_bar.set_title_widget(Some(&title_box));
     // The buttons sit in one box per side rather than being packed one by
     // one, so the main window's `TabDock` can move each side as a whole into
@@ -84,6 +78,16 @@ pub fn create_header_bar() -> (
     sidebar_toggle.set_action_name(Some("win.toggle-sidebar"));
     sidebar_toggle.update_property(&[gtk4::accessible::Property::Label(&i18n("Toggle Sidebar"))]);
     start_box.append(&sidebar_toggle);
+
+    // The busy spinner sits next to the sidebar toggle, not in the title: the
+    // title is hidden on `.narrow` and the whole header bar is hidden when
+    // `TabDock` merges it into the tab row, but `start_box` moves with the
+    // buttons and stays visible in both cases.
+    let busy_spinner = crate::spinner::new();
+    busy_spinner.set_visible(false);
+    busy_spinner.set_tooltip_text(Some(&i18n("Operation in progress")));
+    crate::spinner::set_accessible_label(&busy_spinner, &i18n("Operation in progress"));
+    start_box.append(&busy_spinner);
 
     // === Right side (pack_end) - Secondary actions ===
 
