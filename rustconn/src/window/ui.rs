@@ -94,9 +94,9 @@ pub fn create_header_bar() -> (
     // Add menu button (rightmost)
     let menu_button = MenuButton::builder()
         .icon_name("open-menu-symbolic")
-        .tooltip_text(i18n("Menu (F10)"))
+        .tooltip_text(i18n("Main Menu (F10)"))
         .build();
-    menu_button.update_property(&[gtk4::accessible::Property::Label(&i18n("Menu"))]);
+    menu_button.update_property(&[gtk4::accessible::Property::Label(&i18n("Main Menu"))]);
     // Mark as primary menu so GTK auto-binds F10 (GNOME HIG: every app has F10
     // for the primary menu).
     menu_button.set_primary(true);

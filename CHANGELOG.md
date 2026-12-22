@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - **Delete buttons on list rows are neutral** - the trash buttons on the rows of clusters, recordings, tunnels, variables, custom properties, SSH-agent keys and port-forward rules were drawn with the red destructive style, so a list of ten rows showed ten red icons. They are now plain flat icons; the red style stays on single destructive actions. Cluster, recording and tunnel deletion still ask for confirmation. (`rustconn/src/dialogs/`)
 - **Clearer wording in two places** - the log folder field says "Relative to the configuration folder, or an absolute path" instead of "config dir", and a failed **User Guide** launch says that the guide could not be opened, to check the default browser, and shows the error. (`rustconn/src/dialogs/settings/logging_tab.rs`, `rustconn/src/app.rs`)
+- **The header menu button is called Main Menu** - its tooltip and its accessible name were "Menu", which a screen reader could not tell from the sidebar menu. They now read "Main Menu (F10)" and "Main Menu", as the GNOME HIG asks, in the main window and in detached session windows. The button stays where it was. (`rustconn/src/window/ui.rs`, `rustconn/src/detached_window.rs`)
 
 ## [0.29.2] - 2026-12-23
 ### Added
