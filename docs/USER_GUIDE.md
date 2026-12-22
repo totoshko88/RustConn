@@ -4572,8 +4572,9 @@ Independently from manual passthrough mode, RustConn automatically suspends sing
 RustConn adapts to different window sizes using `adw::Breakpoint` and responsive dialog sizing.
 
 **Main window breakpoints:**
-- 820sp wide or narrower: the sidebar is hidden (F9 or the edge swipe brings it back as an overlay), the split view buttons leave the header bar (still accessible via keyboard shortcuts or menu), and the header's centre title (the active connection's name, and its group path when that is shown) is hidden too
-- 600sp or narrower: the Settings button leaves the header bar as well (Ctrl+, and the primary menu still open Settings), and the Local Shell button shrinks to its icon; the centre title stays hidden
+- 820sp wide or narrower: the sidebar is hidden (F9 or the edge swipe brings it back as an overlay) and the header's centre title (the active connection's name, and its group path when that is shown) is hidden too
+- 600sp wide or narrower: the window is marked narrow. The tabs keep their own full-width row, the Local Shell button shrinks to its icon, and the Broadcast, Tab Broadcast and Passthrough buttons show only their icons. The Settings button stays in the header bar at every width
+- 480sp wide or narrower: the two split view buttons leave the header bar as well (still accessible via keyboard shortcuts or menu)
 
 **Dialogs:** All dialogs have minimum size constraints and scroll their content. They can be resized down to ~350px width without clipping.
 
