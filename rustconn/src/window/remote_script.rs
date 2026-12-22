@@ -1006,6 +1006,10 @@ pub(super) fn open_dialog(
         .title(i18n("Run Local Script"))
         .content_width(820)
         .content_height(540)
+        // A dialog with a breakpoint needs its own minimum size (AdwDialog
+        // warns otherwise); a child's request does not count.
+        .width_request(360)
+        .height_request(294)
         .child(&toolbar)
         .build();
     // Below 500sp the host list folds behind the header toggle.

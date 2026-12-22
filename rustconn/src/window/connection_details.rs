@@ -31,6 +31,10 @@ const MAX_LIST_WIDTH: i32 = 420;
 /// would otherwise outgrow that.
 const MAX_LIST_HEIGHT: i32 = 360;
 
+/// Widget name of the Connection Details button; the merged compact header
+/// row (`TabDock`) hides it.
+pub(crate) const BUTTON_NAME: &str = "connection-details";
+
 /// Builds the Connection Details button.
 ///
 /// `active_connection` names the connection the popover describes each time
@@ -42,6 +46,7 @@ pub(crate) fn details_button(
     active_connection: Rc<dyn Fn() -> Option<Uuid>>,
 ) -> gtk4::MenuButton {
     let button = gtk4::MenuButton::new();
+    button.set_widget_name(BUTTON_NAME);
     button.set_icon_name("dialog-information-symbolic");
     button.add_css_class("flat");
     let label = i18n("Connection Details");

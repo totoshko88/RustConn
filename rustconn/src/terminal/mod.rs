@@ -1581,9 +1581,9 @@ impl TerminalNotebook {
 
     /// Returns the TabBar.
     ///
-    /// Outside fullscreen it is the first child of [`widget`](Self::widget);
-    /// the window's fullscreen chrome moves it under the header bar while the
-    /// window is fullscreen and back again afterwards (issue #354).
+    /// Normally the first child of [`widget`](Self::widget); the main
+    /// window's `TabDock` moves it into the header bar in compact mode and in
+    /// fullscreen, and back again afterwards (issues #354, #606).
     #[must_use]
     pub fn tab_bar(&self) -> &adw::TabBar {
         &self.tab_bar

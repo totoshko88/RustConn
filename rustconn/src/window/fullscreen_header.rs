@@ -1,14 +1,14 @@
 //! The main window's header bar and tab bar while the window is fullscreen
 //! (issue #354).
 //!
-//! Fullscreen hides the window's chrome — the header bar and, since the
-//! follow-up on the same issue, the tab bar under it — so an embedded RDP or VNC
-//! session is not cut by fixed strips of application controls. Both rows live
-//! in one [`gtk4::Revealer`], the first top bar of the main
-//! [`adw::ToolbarView`]; entering fullscreen moves the tab bar into that
-//! revealer under the header, and leaving it puts the tab bar back above the
-//! tab view. The two rows therefore always appear and disappear together, as
-//! one block, which is what GNOME Web does with its fullscreen tab bar.
+//! Fullscreen hides the window's chrome — the header bar and the tab bar — so
+//! an embedded RDP or VNC session is not cut by fixed strips of application
+//! controls. Both live in one [`gtk4::Revealer`], the first top bar of the main
+//! [`adw::ToolbarView`]: in fullscreen `TabDock` (`tab_dock.rs`) puts the tab
+//! bar in the header bar itself, or on a narrow window in a second row under
+//! it inside this revealer. Either way the tabs appear and disappear with the
+//! header, as one block, which is what GNOME Web does with its fullscreen tab
+//! bar.
 //!
 //! The banners stacked under the chrome in the same toolbar view stay where they
 //! are, because two of them must never be missed — the group broadcast banner
@@ -64,6 +64,9 @@ use crate::terminal::TerminalNotebook;
 /// would cover them with the chrome every time the user aimed there.
 const REVEAL_EDGE_PX: f64 = 2.0;
 
+/// A pointer that leaves the window no lower than this, in logical pixels,
+/// left through the top edge, and reveals the chrome as reaching the edge does.
+const LEAVE_TOP_PX: f64 = 24.0;
 /// How long the chrome waits, once the pointer has moved below it, before it
 /// slides away. With two rows it is easy to overshoot the bottom one by a few
 /// pixels on the way to a tab; this lets the pointer come back without the
@@ -84,7 +87,22 @@ pub(super) struct Chrome {
     revealer: gtk4::Revealer,
     rows: gtk4::Box,
     leave_button: gtk4::Button,
+    pin_button: gtk4::ToggleButton,
+    macos_spacer: gtk4::Box,
 }
+
+/// Height of the empty row above the chrome in fullscreen on macOS, in logical
+/// pixels: the title bar macOS slides down over a fullscreen window when the
+/// pointer reaches the top edge — the same moment the chrome reveals. The row
+/// sits under that title bar, so the tabs below it stay in view, and both go
+/// away together when the pointer leaves. The menu bar above the title bar
+/// needs no room here: macOS moves the window's content down by its height
+/// itself (measured on a notched MacBook, 0.29.2 testing).
+///
+/// ponytail: one height for every Mac, the title bar's. The exact value per
+/// screen would need AppKit through a `-sys` crate; add one if a band of
+/// header colour, or a covered tab, shows on other Macs.
+const MACOS_SYSTEM_STRIP_PX: i32 = 30;
 
 impl Chrome {
     /// Wraps `header_bar` in the revealer that is added to the toolbar view as
@@ -95,6 +113,11 @@ impl Chrome {
     /// direct child.
     pub(super) fn new(header_bar: &adw::HeaderBar) -> Self {
         let rows = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        // Shown only in fullscreen on macOS; see `MACOS_SYSTEM_STRIP_PX`.
+        let macos_spacer = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        macos_spacer.set_height_request(MACOS_SYSTEM_STRIP_PX);
+        macos_spacer.set_visible(false);
+        rows.append(&macos_spacer);
         rows.append(header_bar);
 
         // Shown only while fullscreen; the action is the one F11 runs.
@@ -104,7 +127,28 @@ impl Chrome {
         leave_button
             .update_property(&[gtk4::accessible::Property::Label(&i18n("Leave Fullscreen"))]);
         leave_button.set_visible(false);
-        header_bar.pack_end(&leave_button);
+        // Keeps the chrome up in fullscreen until toggled off, for when the
+        // top-edge reveal is in the way or does not fire — on macOS the system
+        // menu bar can take the pointer before it reaches the window's edge.
+        // Shown only while fullscreen.
+        let pin_button = gtk4::ToggleButton::new();
+        pin_button.set_icon_name("view-pin-symbolic");
+        pin_button.set_tooltip_text(Some(&i18n("Keep Header Bar Visible")));
+        pin_button.update_property(&[gtk4::accessible::Property::Label(&i18n(
+            "Keep Header Bar Visible",
+        ))]);
+        pin_button.set_visible(false);
+        // In the end-side box, so it moves with the other buttons when the
+        // tabs merge into one row with them (fullscreen does, issue #606).
+        if let Some(end_box) = super::find_named(header_bar.upcast_ref(), super::HEADER_END_BOX)
+            .and_then(|w| w.downcast::<gtk4::Box>().ok())
+        {
+            end_box.prepend(&leave_button);
+            end_box.prepend(&pin_button);
+        } else {
+            header_bar.pack_end(&leave_button);
+            header_bar.pack_end(&pin_button);
+        }
 
         // Slide rather than crossfade: a crossfading revealer keeps its full
         // height while hidden, which would leave an empty raised strip — and an
@@ -121,12 +165,19 @@ impl Chrome {
             revealer,
             rows,
             leave_button,
+            pin_button,
+            macos_spacer,
         }
     }
 
     /// The widget to add as the toolbar view's top bar.
     pub(super) fn widget(&self) -> &gtk4::Revealer {
         &self.revealer
+    }
+    /// The revealer's rows: the header bar, and the tab bar when `TabDock`
+    /// puts it under the header (fullscreen on a narrow window).
+    pub(super) fn rows(&self) -> &gtk4::Box {
+        &self.rows
     }
 }
 
@@ -157,8 +208,8 @@ pub(super) fn install(
         revealer: chrome.revealer,
         rows: chrome.rows,
         leave_button: chrome.leave_button,
-        tab_bar: notebook.tab_bar().clone(),
-        tab_bar_home: notebook.widget().clone(),
+        pin_button: chrome.pin_button.clone(),
+        macos_spacer: chrome.macos_spacer,
         drop_motion,
         // Starts "far below the top bars", so chrome opened with F10 before the
         // pointer has moved hides when its menu closes instead of staying up
@@ -169,6 +220,14 @@ pub(super) fn install(
     });
 
     state.apply_fullscreen(window.is_fullscreen());
+    {
+        let state = Rc::downgrade(&state);
+        chrome.pin_button.connect_toggled(move |_| {
+            if let Some(state) = state.upgrade() {
+                state.apply_pin();
+            }
+        });
+    }
     {
         let state = Rc::clone(&state);
         window.connect_fullscreened_notify(move |win| {
@@ -208,6 +267,16 @@ pub(super) fn install(
         // the real height when the pointer comes back.
         let state = Rc::clone(&state);
         motion.connect_leave(move |_| {
+            // Leaving through the top edge counts as reaching it: a quick
+            // flick can skip the last few pixels, and on macOS the menu bar
+            // macOS slides down takes the pointer there, so the motion handler
+            // never sees `REVEAL_EDGE_PX`. The chrome comes up and stays until
+            // the pointer is back and below it.
+            if state.is_fullscreen() && state.last_pointer_y.get() <= LEAVE_TOP_PX {
+                state.last_pointer_y.set(0.0);
+                state.show(true);
+                return;
+            }
             state.last_pointer_y.set(f64::INFINITY);
             if state.is_fullscreen() && state.revealer.reveals_child() {
                 state.schedule_hide_if_idle();
@@ -286,6 +355,10 @@ struct State {
     window: glib::WeakRef<adw::ApplicationWindow>,
     /// The header's Leave Fullscreen button, visible only while fullscreen.
     leave_button: gtk4::Button,
+    /// The empty row above the chrome, visible only in fullscreen on macOS.
+    macos_spacer: gtk4::Box,
+    /// Keeps the chrome shown while active; visible only while fullscreen.
+    pin_button: gtk4::ToggleButton,
     toolbar_view: adw::ToolbarView,
     /// The window's split view; weak, it is the window's own descendant.
     split_view: glib::WeakRef<adw::OverlaySplitView>,
@@ -295,10 +368,6 @@ struct State {
     revealer: gtk4::Revealer,
     /// The revealer's child: the header bar, and in fullscreen the tab bar.
     rows: gtk4::Box,
-    tab_bar: adw::TabBar,
-    /// Where the tab bar lives outside fullscreen — the notebook's container,
-    /// as its first child, above the tab view.
-    tab_bar_home: gtk4::Box,
     drop_motion: gtk4::DropControllerMotion,
     /// Last pointer height over the window.
     last_pointer_y: Cell<f64>,
@@ -328,12 +397,16 @@ impl State {
     fn apply_fullscreen(&self, fullscreen: bool) {
         self.cancel_hide();
         self.leave_button.set_visible(fullscreen);
+        self.pin_button.set_visible(fullscreen);
+        self.macos_spacer
+            .set_visible(fullscreen && cfg!(target_os = "macos"));
         if fullscreen {
             self.toolbar_view
                 .set_top_bar_style(adw::ToolbarStyle::Raised);
-            self.toolbar_view.set_extend_content_to_top_edge(true);
-            self.dock_tab_bar(true);
-            self.set_revealed(false, false);
+            // Pinned chrome takes its own room instead of covering the session.
+            let pinned = self.pinned();
+            self.toolbar_view.set_extend_content_to_top_edge(!pinned);
+            self.set_revealed(pinned, false);
             if let Some(split_view) = self.split_view.upgrade() {
                 self.sidebar_before_fullscreen
                     .set(Some(split_view.shows_sidebar()));
@@ -341,7 +414,6 @@ impl State {
             }
         } else {
             self.set_revealed(true, false);
-            self.dock_tab_bar(false);
             if self.sidebar_before_fullscreen.take() == Some(true)
                 && let Some(split_view) = self.split_view.upgrade()
             {
@@ -349,28 +421,6 @@ impl State {
             }
             self.toolbar_view.set_extend_content_to_top_edge(false);
             self.toolbar_view.set_top_bar_style(adw::ToolbarStyle::Flat);
-        }
-    }
-
-    /// Moves the tab bar under the header (`true`) or back above the tab view.
-    ///
-    /// The tab bar stays bound to its tab view through `AdwTabBar:view`, and the
-    /// `tab` action group the context menu uses is inserted on the tab bar
-    /// itself, so both travel with it.
-    fn dock_tab_bar(&self, in_chrome: bool) {
-        let (from, to) = if in_chrome {
-            (&self.tab_bar_home, &self.rows)
-        } else {
-            (&self.rows, &self.tab_bar_home)
-        };
-        if self.tab_bar.parent().as_ref() != Some(from.upcast_ref::<gtk4::Widget>()) {
-            return;
-        }
-        from.remove(&self.tab_bar);
-        if in_chrome {
-            to.append(&self.tab_bar);
-        } else {
-            to.prepend(&self.tab_bar);
         }
     }
 
@@ -411,11 +461,30 @@ impl State {
     /// menu button when its popover closes, so a focus rule would keep the
     /// chrome pinned after every menu use until the user clicked somewhere else.
     fn in_use(&self) -> bool {
-        self.tab_menu_open.get()
+        self.pinned()
+            || self.tab_menu_open.get()
             || self.drop_motion.contains_pointer()
             || contains_active_menu(self.rows.upcast_ref::<gtk4::Widget>())
     }
 
+    fn pinned(&self) -> bool {
+        self.pin_button.is_active()
+    }
+    /// Pins or releases the chrome. Pinned, it stays shown and the session
+    /// starts below it rather than under it — one resize of the session, which
+    /// pinning asks for. Released, it hides as usual once the pointer is below.
+    fn apply_pin(self: &Rc<Self>) {
+        if !self.is_fullscreen() {
+            return;
+        }
+        let pinned = self.pinned();
+        self.toolbar_view.set_extend_content_to_top_edge(!pinned);
+        if pinned {
+            self.show(false);
+        } else {
+            self.hide_soon_if_pointer_below();
+        }
+    }
     /// Hides the chrome after [`HIDE_DELAY`] when a menu has just closed and the
     /// pointer is not up in the top bars.
     fn hide_soon_if_pointer_below(self: &Rc<Self>) {

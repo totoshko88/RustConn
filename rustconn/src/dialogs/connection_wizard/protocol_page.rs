@@ -330,6 +330,12 @@ impl ProtocolPage {
 
         let mut cards: Vec<Card> = Vec::with_capacity(defs.len());
         let mut group_children: Vec<gtk4::Widget> = Vec::with_capacity(group_titles.len());
+        // A wrapped header (a wider font, as on macOS, turns "Remote Desktop"
+        // into two lines) must not push its column down: the headers share one
+        // height. Collected here, equalized once the widths are known. The cards
+        // are not levelled across the groups: that would give every row the
+        // height of its tallest card and grow the dialog past its height.
+        let mut headers: Vec<gtk4::Widget> = Vec::new();
         for (group, title) in group_titles.iter().enumerate() {
             let column = GtkBox::new(Orientation::Vertical, 12);
             column.set_valign(gtk4::Align::Start);
@@ -353,7 +359,7 @@ impl ProtocolPage {
             header.set_max_width_chars(16);
             header.set_margin_bottom(6);
             column.append(&header);
-
+            headers.push(header.clone().upcast());
             for (index, def) in defs.iter().enumerate().filter(|(_, d)| d.group == group) {
                 let btn = Self::create_protocol_button(def, &on_protocol_selected, &on_proxmox);
                 column.append(&btn);
@@ -528,6 +534,10 @@ impl ProtocolPage {
         let scrolled = gtk4::ScrolledWindow::builder()
             .hscrollbar_policy(gtk4::PolicyType::Never)
             .vexpand(true)
+            // Reports the grid's full height, so the wizard can grow to fit it
+            // (`ProtocolPage::fit_on_resize`); the dialog still scrolls
+            // when the window is too short for that.
+            .propagate_natural_height(true)
             .child(&clamp)
             .build();
         toolbar_view.set_content(Some(&scrolled));
@@ -537,6 +547,7 @@ impl ProtocolPage {
             .title(i18n("New Connection"))
             .child(&toolbar_view)
             .build();
+        Self::fit_on_resize(&columns_box, headers, &page, dialog);
 
         // The search entry has focus when the page opens, and again when the
         // user comes back to it.
@@ -587,6 +598,50 @@ impl ProtocolPage {
         *self.on_proxmox.borrow_mut() = Some(Box::new(f));
     }
 
+    /// Keeps the group headers one height at whatever width the groups
+    /// currently have, then grows `dialog` to the height `page` needs.
+    ///
+    /// Not a `gtk::SizeGroup`: it measures a label without a width limit, as one
+    /// line, so a header that wraps at its real width still comes out taller
+    /// than the others. This measures at the allocated width instead.
+    ///
+    /// The dialog's 580 px fit the grid at the GNOME font; a wider one (macOS)
+    /// wraps more labels and left the last row behind a scroll bar. The fit is
+    /// measured after the headers are levelled, because the levelling is what
+    /// makes the tallest group taller. It never shrinks the dialog, so the
+    /// later pages keep its height and it does not jump between steps;
+    /// libadwaita still caps the dialog at the window's height.
+    ///
+    /// The widths are known only after a layout, so the work runs from a tick
+    /// callback — but only while they settle: it is armed when the grid is
+    /// shown and when the dialog crosses a breakpoint (the two moments the
+    /// group width changes), and stops after two frames without a change. A
+    /// callback left running would make GTK draw a frame on every tick for as
+    /// long as the dialog is open.
+    fn fit_on_resize(
+        columns_box: &gtk4::FlowBox,
+        headers: Vec<gtk4::Widget>,
+        page: &adw::NavigationPage,
+        dialog: &adw::Dialog,
+    ) {
+        let fit = Rc::new(HeaderFit {
+            headers,
+            dialog: dialog.downgrade(),
+            page: page.downgrade(),
+            last: std::cell::Cell::new((0, 0)),
+            running: std::cell::Cell::new(false),
+        });
+        {
+            let fit = Rc::clone(&fit);
+            columns_box.connect_map(move |flow| HeaderFit::arm(&fit, flow));
+        }
+        let flow = columns_box.downgrade();
+        dialog.connect_current_breakpoint_notify(move |_| {
+            if let Some(flow) = flow.upgrade() {
+                HeaderFit::arm(&fit, &flow);
+            }
+        });
+    }
     /// Connect callback for Advanced button
     pub fn connect_advanced<F: Fn() + 'static>(&self, f: F) {
         *self.on_advanced.borrow_mut() = Some(Box::new(f));
@@ -673,6 +728,67 @@ impl ProtocolPage {
         });
 
         btn
+    }
+}
+
+/// State of [`ProtocolPage::fit_on_resize`]: the headers it levels and the
+/// dialog it grows.
+struct HeaderFit {
+    headers: Vec<gtk4::Widget>,
+    dialog: gtk4::glib::WeakRef<adw::Dialog>,
+    page: gtk4::glib::WeakRef<adw::NavigationPage>,
+    /// `(grid width, first header width)` at the last levelling.
+    last: std::cell::Cell<(i32, i32)>,
+    /// Whether a tick callback is already running.
+    running: std::cell::Cell<bool>,
+}
+
+impl HeaderFit {
+    /// Levels and fits on the coming frames until the widths stop changing.
+    fn arm(fit: &Rc<Self>, flow: &gtk4::FlowBox) {
+        if fit.running.replace(true) {
+            return;
+        }
+        let fit = Rc::clone(fit);
+        // `add_tick_callback` takes an `Fn`, so the count lives in a `Cell`.
+        let unchanged = std::cell::Cell::new(0_u8);
+        flow.add_tick_callback(move |flow, _| {
+            let key = (flow.width(), fit.headers.first().map_or(0, |h| h.width()));
+            if key.0 > 0 && key != fit.last.get() {
+                fit.last.set(key);
+                fit.level();
+                unchanged.set(0);
+            } else if key.0 > 0 {
+                unchanged.set(unchanged.get().saturating_add(1));
+            }
+            if unchanged.get() >= 2 {
+                fit.running.set(false);
+                gtk4::glib::ControlFlow::Break
+            } else {
+                gtk4::glib::ControlFlow::Continue
+            }
+        });
+    }
+
+    fn level(&self) {
+        for header in &self.headers {
+            header.set_height_request(-1);
+        }
+        let tallest = self
+            .headers
+            .iter()
+            .filter(|h| h.width() > 0)
+            .map(|h| h.measure(Orientation::Vertical, h.width()).0)
+            .fold(0, i32::max);
+        for header in &self.headers {
+            header.set_height_request(tallest);
+        }
+        if let (Some(dialog), Some(page)) = (self.dialog.upgrade(), self.page.upgrade()) {
+            let (_, natural, _, _) = page.measure(Orientation::Vertical, page.width());
+            if natural > dialog.content_height() {
+                dialog.set_content_height(natural);
+            }
+        }
     }
 }
 

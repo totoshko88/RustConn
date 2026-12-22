@@ -582,15 +582,17 @@ impl ConnectionWizard {
             .title(i18n("New Connection"))
             .content_width(720)
             .content_height(580)
+            // The breakpoints below make AdwDialog warn on every allocation
+            // unless the dialog itself has a minimum size; a request on the
+            // child does not count.
+            .width_request(360)
+            .height_request(400)
             .build();
 
         let nav_view = adw::NavigationView::new();
 
         // NavigationView as direct child — each NavigationPage gets its own
         // header bar with automatic back button (GNOME HIG)
-        // Set minimum size to avoid AdwDialog warnings
-        nav_view.set_width_request(360);
-        nav_view.set_height_request(400);
         dialog.set_child(Some(&nav_view));
 
         let protocol_page = ProtocolPage::new(&dialog);
@@ -641,7 +643,6 @@ impl ConnectionWizard {
         Self::wire_callbacks(&wizard);
         wizard
     }
-
     /// Wire up all inter-page callbacks
     fn wire_callbacks(wizard: &Rc<Self>) {
         let w = wizard.clone();

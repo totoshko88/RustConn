@@ -58,6 +58,17 @@ pub fn create_header_bar() -> (
     title_box.append(&busy_spinner);
 
     header_bar.set_title_widget(Some(&title_box));
+    // The buttons sit in one box per side rather than being packed one by
+    // one, so the main window's `TabDock` can move each side as a whole into
+    // the tab bar when compact mode merges the two rows (issue #606). Found by
+    // name (`HEADER_START_BOX` / `HEADER_END_BOX`); the breakpoints find the
+    // buttons by action name wherever they sit.
+    let start_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+    start_box.set_widget_name(super::HEADER_START_BOX);
+    header_bar.pack_start(&start_box);
+    let end_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+    end_box.set_widget_name(super::HEADER_END_BOX);
+    header_bar.pack_end(&end_box);
 
     // === Left side (pack_start) - Primary connection actions ===
     // Order: Sidebar Toggle only.
@@ -72,7 +83,7 @@ pub fn create_header_bar() -> (
     sidebar_toggle.set_tooltip_text(Some(&i18n("Toggle Sidebar (F9)")));
     sidebar_toggle.set_action_name(Some("win.toggle-sidebar"));
     sidebar_toggle.update_property(&[gtk4::accessible::Property::Label(&i18n("Toggle Sidebar"))]);
-    header_bar.pack_start(&sidebar_toggle);
+    start_box.append(&sidebar_toggle);
 
     // === Right side (pack_end) - Secondary actions ===
 
@@ -88,7 +99,7 @@ pub fn create_header_bar() -> (
 
     let menu = create_app_menu();
     menu_button.set_menu_model(Some(&menu));
-    header_bar.pack_end(&menu_button);
+    end_box.prepend(&menu_button);
 
     // Settings — standalone quick-access button (also in the primary menu).
     // The user relies on one-click Settings; a menu-only entry was a
@@ -97,7 +108,7 @@ pub fn create_header_bar() -> (
     settings_button.set_tooltip_text(Some(&with_accel(&i18n("Settings"), "win.settings")));
     settings_button.set_action_name(Some("win.settings"));
     settings_button.update_property(&[gtk4::accessible::Property::Label(&i18n("Settings"))]);
-    header_bar.pack_end(&settings_button);
+    end_box.prepend(&settings_button);
 
     // Split view — two standalone quick-access buttons instead of one grouped
     // popover. Splitting is a frequent action; a dropdown added a click, so the
@@ -110,7 +121,13 @@ pub fn create_header_bar() -> (
     split_horizontal_button.set_action_name(Some("win.split-horizontal"));
     split_horizontal_button
         .update_property(&[gtk4::accessible::Property::Label(&i18n("Split Down"))]);
-    header_bar.pack_end(&split_horizontal_button);
+    // The two split buttons share a box of their own: the adaptive breakpoints
+    // hide the buttons on a phone-width window, and `TabDock` hides this box
+    // when the tabs merge into the header row (issue #606). Two different
+    // widgets, so neither undoes the other.
+    let split_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+    split_box.set_widget_name(super::HEADER_SPLIT_BOX);
+    split_box.prepend(&split_horizontal_button);
 
     let split_vertical_button = Button::from_icon_name("object-flip-horizontal-symbolic");
     split_vertical_button.set_tooltip_text(Some(&with_accel(
@@ -120,9 +137,13 @@ pub fn create_header_bar() -> (
     split_vertical_button.set_action_name(Some("win.split-vertical"));
     split_vertical_button
         .update_property(&[gtk4::accessible::Property::Label(&i18n("Split Right"))]);
-    header_bar.pack_end(&split_vertical_button);
+    split_box.prepend(&split_vertical_button);
+    end_box.prepend(&split_box);
 
-    // Shell button — prominent, icon + label, accent color, leftmost in right group
+    // Shell button — icon + label in the accent colour, leftmost in the right
+    // group. The button is flat and libadwaita's `.accent` sits on its icon and
+    // label, which colours their text only: on the button itself it filled the
+    // background, which read as a toggle that is on (0.29.2 testing).
     let shell_button = Button::new();
     let shell_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 0);
     let shell_icon = gtk4::Image::from_icon_name("utilities-terminal-symbolic");
@@ -138,9 +159,11 @@ pub fn create_header_bar() -> (
     shell_button.set_child(Some(&shell_box));
     shell_button.set_tooltip_text(Some(&with_accel(&i18n("Local Shell"), "win.local-shell")));
     shell_button.set_action_name(Some("win.local-shell"));
-    shell_button.add_css_class("accent");
+    shell_button.add_css_class("flat");
+    shell_icon.add_css_class("accent");
+    shell_label.add_css_class("accent");
     shell_button.update_property(&[gtk4::accessible::Property::Label(&i18n("Open Local Shell"))]);
-    header_bar.pack_end(&shell_button);
+    end_box.prepend(&shell_button);
 
     // Broadcast toggle — visible only when the active tab has a split layout.
     // Mirrors keystrokes from the focused panel to all other panels in the split.
@@ -150,6 +173,8 @@ pub fn create_header_bar() -> (
     bc_icon.set_pixel_size(16);
     let bc_label = Label::new(Some(&i18n("Split Broadcast")));
     bc_label.add_css_class("caption");
+    // Collapsed to the icon in the merged header row (style.css).
+    bc_label.add_css_class("header-pill-label");
     bc_box.append(&bc_icon);
     bc_box.append(&bc_label);
     broadcast_toggle.set_child(Some(&bc_box));
@@ -163,7 +188,7 @@ pub fn create_header_bar() -> (
     broadcast_toggle.set_action_name(Some("win.toggle-broadcast"));
     broadcast_toggle.add_css_class("pill");
     broadcast_toggle.set_visible(false);
-    header_bar.pack_end(&broadcast_toggle);
+    end_box.prepend(&broadcast_toggle);
 
     // Group broadcast toggle (issue #329) — visible only when two or more tabs
     // have been added to the cross-tab broadcast set. Mirrors keystrokes from
@@ -175,6 +200,8 @@ pub fn create_header_bar() -> (
     gbc_icon.set_pixel_size(16);
     let gbc_label = Label::new(Some(&i18n("Tab Broadcast")));
     gbc_label.add_css_class("caption");
+    // Collapsed to the icon in the merged header row (style.css).
+    gbc_label.add_css_class("header-pill-label");
     gbc_box.append(&gbc_icon);
     gbc_box.append(&gbc_label);
     group_broadcast_toggle.set_child(Some(&gbc_box));
@@ -188,7 +215,7 @@ pub fn create_header_bar() -> (
     group_broadcast_toggle.set_action_name(Some("win.toggle-group-broadcast"));
     group_broadcast_toggle.add_css_class("pill");
     group_broadcast_toggle.set_visible(false);
-    header_bar.pack_end(&group_broadcast_toggle);
+    end_box.prepend(&group_broadcast_toggle);
 
     // Keyboard passthrough indicator — visible only when passthrough mode is active
     let passthrough_indicator = Button::new();
@@ -197,6 +224,8 @@ pub fn create_header_bar() -> (
     pt_icon.set_pixel_size(16);
     let pt_label = Label::new(Some(&i18n("Passthrough")));
     pt_label.add_css_class("caption");
+    // Collapsed to the icon in the merged header row (style.css).
+    pt_label.add_css_class("header-pill-label");
     pt_box.append(&pt_icon);
     pt_box.append(&pt_label);
     passthrough_indicator.set_child(Some(&pt_box));
@@ -210,7 +239,7 @@ pub fn create_header_bar() -> (
     passthrough_indicator.add_css_class("warning");
     passthrough_indicator.add_css_class("pill");
     passthrough_indicator.set_visible(false);
-    header_bar.pack_end(&passthrough_indicator);
+    end_box.prepend(&passthrough_indicator);
 
     // Icon-only header buttons carry `.header-icon-button`, which sizes them to
     // libadwaita's native 32px (28px on macOS, and 28px under deliberate

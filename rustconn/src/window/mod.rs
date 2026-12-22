@@ -47,6 +47,7 @@ mod sidebar_resize;
 mod sidebar_sync;
 mod smart_folders;
 mod snippet_actions;
+mod tab_dock;
 // `pub(crate)` for `truncate_command`, which the embedded RDP script gate needs:
 // its confirmation shows the same command text and has to cap it the same way.
 #[cfg(test)]
@@ -404,18 +405,37 @@ pub struct MainWindow {
 }
 
 /// Content-header buttons the medium (≤ 820sp) breakpoint hides, by action name.
-const MEDIUM_HIDDEN: [&str; 2] = ["win.split-vertical", "win.split-horizontal"];
+/// Widget name of the box holding the content header's start-side buttons.
+const HEADER_START_BOX: &str = "content-header-start";
+/// Widget name of the box holding the content header's end-side buttons.
+const HEADER_END_BOX: &str = "content-header-end";
 
-/// Content-header buttons the narrow (≤ 600sp) breakpoint hides, by action name.
-/// Repeats the medium tier: only one breakpoint applies at a time.
+/// Finds the descendant of `root` with the widget name `name`.
+fn find_named(root: &gtk4::Widget, name: &str) -> Option<gtk4::Widget> {
+    if root.widget_name() == name {
+        return Some(root.clone());
+    }
+    let mut child = root.first_child();
+    while let Some(widget) = child {
+        if let Some(found) = find_named(&widget, name) {
+            return Some(found);
+        }
+        child = widget.next_sibling();
+    }
+    None
+}
+
+/// Widget name of the box holding the two split buttons.
+const HEADER_SPLIT_BOX: &str = "content-header-split";
+
+/// Content-header buttons the phone-width (≤ 480sp) breakpoint hides, by
+/// action name. Two panes of a split are too narrow there to be of use.
 ///
-/// `win.local-shell` is deliberately NOT here: on a narrow window the Shell
-/// button stays, shrinking to icon-only (its "Shell" label is collapsed by the
-/// `.compact` CSS, see `.shell-button-label` in style.css). There is room for
-/// the icon even at the minimum width, and launching a local shell is a primary
-/// action that should not vanish just because the window is narrow (user
-/// request, 0.23.5 UI/UX audit).
-const NARROW_HIDDEN: [&str; 3] = ["win.split-vertical", "win.split-horizontal", "win.settings"];
+/// Settings and Shell stay at every width: with the tabs in a row of their
+/// own, the header has room for them even at the 360 px minimum, and both are
+/// primary actions (issue #606; Shell since the 0.23.5 UI/UX audit, its
+/// "Shell" text collapsing to the icon on a narrow window).
+const PHONE_HIDDEN: [&str; 2] = ["win.split-vertical", "win.split-horizontal"];
 
 /// Builds the body of the "jump host unavailable" question (issue #345).
 ///

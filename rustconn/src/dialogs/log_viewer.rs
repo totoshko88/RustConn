@@ -40,6 +40,10 @@ impl LogViewerDialog {
             .title(i18n("Session Logs"))
             .content_width(600)
             .content_height(500)
+            // AdwDialog warns on every allocation when it has a breakpoint and
+            // no minimum size of its own; a child's request does not count.
+            .width_request(360)
+            .height_request(294)
             .build();
 
         // Create UI components
