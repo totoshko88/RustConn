@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Embedded VNC mouse buttons are released when GTK cancels a press** - GTK can end a press with a cancelled gesture or an unpaired release instead of a normal release. RustConn had forwarded the press, so the server could keep the button down. It now sends a pointer event with the forwarded buttons cleared, at the last pointer position, when GTK cancels the gesture or reports the unpaired release. Buttons that were never forwarded send nothing. Normal press, release, drag and scroll are unchanged. Same safeguard as the RDP fix for issue #607. (`rustconn/src/embedded_vnc/ui.rs`)
 - **The Adaptive UI section of the User Guide matches 0.29.2** - it still said the split buttons leave the header bar at 820 sp and Settings at 600 sp. Settings now stays at every width and only the two split buttons go, at 480 sp or less; the 600 sp tier is described as the narrow layout. (`docs/USER_GUIDE.md`)
 - **The busy spinner is visible again in the merged tab row and in fullscreen** - the spinner sat in the header bar title, which is hidden when compact mode or fullscreen merges the header into the tab row, so imports and syncs showed no indicator there. It now sits next to the sidebar button and stays visible, also in a narrow window. (`rustconn/src/window/ui.rs`)
-
+- **Embedded RDP releases held buttons where the pointer is** - when GTK cancelled a drag or reported an unpaired release, the server received the button release at the position where the press began. The pointer position is now tracked on every move. (`rustconn/src/embedded_rdp/input.rs`)
 
 ## [0.29.2] - 2026-12-23
 ### Added
