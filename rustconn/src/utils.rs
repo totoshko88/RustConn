@@ -41,11 +41,18 @@ pub fn empty_list_placeholder(text: &str) -> gtk4::Label {
 /// `((bg_r, bg_g, bg_b), (fg_r, fg_g, fg_b))` in cairo's 0.0–1.0 range.
 #[must_use]
 pub fn placeholder_surface_colors() -> ((f64, f64, f64), (f64, f64, f64)) {
-    let dark = libadwaita::StyleManager::default().is_dark();
-    if dark {
-        ((0.12, 0.12, 0.14), (0.90, 0.90, 0.90))
-    } else {
-        ((0.95, 0.95, 0.96), (0.18, 0.18, 0.20))
+    let style = libadwaita::StyleManager::default();
+    placeholder_palette(style.is_dark(), style.is_high_contrast())
+}
+
+/// Pure palette behind [`placeholder_surface_colors`]: high contrast uses
+/// pure black or white so the text keeps the maximum contrast ratio.
+fn placeholder_palette(dark: bool, high_contrast: bool) -> ((f64, f64, f64), (f64, f64, f64)) {
+    match (dark, high_contrast) {
+        (true, true) => ((0.0, 0.0, 0.0), (1.0, 1.0, 1.0)),
+        (false, true) => ((1.0, 1.0, 1.0), (0.0, 0.0, 0.0)),
+        (true, false) => ((0.12, 0.12, 0.14), (0.90, 0.90, 0.90)),
+        (false, false) => ((0.95, 0.95, 0.96), (0.18, 0.18, 0.20)),
     }
 }
 
@@ -568,6 +575,25 @@ fn macos_keycode_to_latin(keycode: u32) -> Option<gdk::Key> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn placeholder_palette_high_contrast_is_black_and_white() {
+        assert_eq!(
+            super::placeholder_palette(true, true),
+            ((0.0, 0.0, 0.0), (1.0, 1.0, 1.0))
+        );
+        assert_eq!(
+            super::placeholder_palette(false, true),
+            ((1.0, 1.0, 1.0), (0.0, 0.0, 0.0))
+        );
+    }
+
+    #[test]
+    fn placeholder_palette_normal_keeps_light_dark_split() {
+        let (dark_bg, _) = super::placeholder_palette(true, false);
+        let (light_bg, _) = super::placeholder_palette(false, false);
+        assert!(dark_bg.0 < light_bg.0);
+    }
+
     use super::*;
 
     #[test]

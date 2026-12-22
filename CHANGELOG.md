@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The busy spinner is visible again in the merged tab row and in fullscreen** - the spinner sat in the header bar title, which is hidden when compact mode or fullscreen merges the header into the tab row, so imports and syncs showed no indicator there. It now sits next to the sidebar button and stays visible, also in a narrow window. (`rustconn/src/window/ui.rs`)
 - **Embedded RDP releases held buttons where the pointer is** - when GTK cancelled a drag or reported an unpaired release, the server received the button release at the position where the press began. The pointer position is now tracked on every move. (`rustconn/src/embedded_rdp/input.rs`)
 - **The restore prompt no longer restores on Enter** - the **Restore previous session?** dialog had **Restore** as its default response, so a stray Enter at startup reopened every saved connection. The default is now **Not Now**; **Restore** is still the suggested button and one click away. (`rustconn/src/window/session_restore.rs`)
+### Improved
+- **The RDP and VNC status screens follow High Contrast** - the cairo-drawn "connecting" and error screens followed light and dark only; with High Contrast on they now use pure black on white or white on black. (`rustconn/src/utils.rs`)
 
 ## [0.29.2] - 2026-12-23
 ### Added
