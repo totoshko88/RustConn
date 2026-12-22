@@ -973,6 +973,20 @@ impl MainWindow {
         // Fullscreen hides the header bar, the tab bar and the sidebar — the
         // banners stay — and brings the bars back on a top-edge hover, F10 or a tab
         // switch (issue #354).
+        // Placed before the fullscreen chrome takes `fullscreen_chrome`: the
+        // dock needs its rows (issue #606).
+        if let Some(dock) = tab_dock::TabDock::new(
+            &window,
+            &overlay_split_view,
+            terminal_notebook.tab_bar(),
+            terminal_notebook.widget(),
+            fullscreen_chrome.rows(),
+            &header_bar,
+        ) {
+            dock.install();
+        } else {
+            tracing::warn!("Header bar has no button boxes; tabs stay in their own row");
+        }
         fullscreen_header::install(
             &window,
             &toolbar_view,
@@ -1003,11 +1017,14 @@ impl MainWindow {
         // a second drag to continue (the reported jank). The content header
         // holds only session/window actions since 0.23 (the list actions moved
         // to the sidebar and the primary menu):
-        // - medium ≤ 820sp: collapse + hide the sidebar (F9-style) and hide the
-        //   two split buttons (`MEDIUM_HIDDEN`).
-        // - narrow ≤ 600sp: everything above, plus Settings and the Shell pill
-        //   (`NARROW_HIDDEN`), leaving the Sidebar toggle and the primary menu
-        //   beside the window controls. Both stay reachable from the menu.
+        // - medium ≤ 820sp: collapse + hide the sidebar (F9-style).
+        // - narrow ≤ 600sp: the same; the window is marked `.narrow`, which keeps
+        //   the tabs in their own row (`TabDock`) and the Shell button icon-only.
+        // - phone ≤ 480sp: the same, plus the two split buttons
+        //   (`PHONE_HIDDEN`); Settings and Shell stay (issue #606). The split
+        //   actions stay reachable from the tab menu.
+        // The merged compact row hides the split buttons itself (`TabDock`),
+        // through their box, so it does not fight these setters.
         // The sidebar is hidden (show-sidebar = false), not shown as an overlay,
         // when collapsed; F9 / the edge gesture still reveals it as an overlay.
         // Growing the window past a threshold restores the hidden setters.
@@ -1028,11 +1045,6 @@ impl MainWindow {
         if let Some(title) = title_widget.as_ref() {
             bp_medium.add_setter(title, "visible", Some(&hide_flag));
         }
-        for action in MEDIUM_HIDDEN {
-            if let Some(btn) = Self::header_button(&header_bar, action) {
-                bp_medium.add_setter(&btn, "visible", Some(&hide_flag));
-            }
-        }
         window.add_breakpoint(bp_medium);
 
         let bp_narrow = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
@@ -1046,32 +1058,57 @@ impl MainWindow {
         if let Some(title) = title_widget.as_ref() {
             bp_narrow.add_setter(title, "visible", Some(&hide_flag));
         }
-        for action in NARROW_HIDDEN {
+        window.add_breakpoint(bp_narrow.clone());
+        let bp_phone = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
+            adw::BreakpointConditionLengthType::MaxWidth,
+            480.0,
+            adw::LengthUnit::Sp,
+        ));
+        bp_phone.add_setter(&overlay_split_view, "collapsed", Some(&collapsed_val));
+        bp_phone.add_setter(&overlay_split_view, "pin-sidebar", Some(&hide_flag));
+        bp_phone.add_setter(&overlay_split_view, "show-sidebar", Some(&hide_flag));
+        if let Some(title) = title_widget.as_ref() {
+            bp_phone.add_setter(title, "visible", Some(&hide_flag));
+        }
+        for action in PHONE_HIDDEN {
             if let Some(btn) = Self::header_button(&header_bar, action) {
-                bp_narrow.add_setter(&btn, "visible", Some(&hide_flag));
+                bp_phone.add_setter(&btn, "visible", Some(&hide_flag));
             }
         }
-        // The Shell button stays at narrow width (removed from NARROW_HIDDEN),
-        // but its "Shell" text must give way to icon-only there. The label
-        // collapse lives in CSS keyed on `.compact`, which only engages when
-        // auto-compact is on — so mark the window `.narrow` on this breakpoint
-        // too, and CSS collapses `.shell-button-label` under either class. This
-        // is width-driven and independent of the compact preference (user
-        // request, 0.23.5 audit).
+        window.add_breakpoint(bp_phone.clone());
+        // `.narrow` marks both of the two narrowest tiers. Set from the current
+        // breakpoint rather than from each tier's apply/unapply: moving from
+        // one tier to the other would otherwise drop the class for a moment,
+        // and `TabDock` would merge the tabs into the header and split them
+        // again. The Shell button's "Shell" text collapses on `.narrow` (CSS)
+        // independently of the compact preference (user request, 0.23.5 audit).
         {
-            let win = window.clone();
-            bp_narrow.connect_apply(move |_| win.add_css_class("narrow"));
-            let win = window.clone();
-            bp_narrow.connect_unapply(move |_| win.remove_css_class("narrow"));
+            let narrow_tiers = [bp_narrow, bp_phone];
+            window.connect_current_breakpoint_notify(move |win| {
+                let narrow = win
+                    .current_breakpoint()
+                    .is_some_and(|bp| narrow_tiers.contains(&bp));
+                if narrow {
+                    win.add_css_class("narrow");
+                } else {
+                    win.remove_css_class("narrow");
+                }
+                // `.below-wide`: any tier applies (≤ 820sp). The merged compact
+                // row keeps the split buttons only above it (`TabDock`).
+                if win.current_breakpoint().is_some() {
+                    win.add_css_class("below-wide");
+                } else {
+                    win.remove_css_class("below-wide");
+                }
+            });
         }
-        window.add_breakpoint(bp_narrow);
 
-        // Pin the window's minimum width to the *measured* narrow-tier layout so
+        // Pin the window's minimum width to the *measured* phone-tier layout so
         // the window controls (min/max/close) are never clipped, regardless of
         // theme, font, locale or the compositor's decoration layout (#204).
         // Guessing this from button counts proved unreliable, so once the window
         // is mapped (and the window controls are realized) we temporarily hide
-        // exactly what the narrow tier hides, measure the real minimum width of
+        // exactly what the narrowest tier hides, measure the real minimum width of
         // the content, restore visibility, and set width-request to it. Runs
         // once. `AdwApplicationWindow` derives its minimum from width-request
         // when breakpoints are present, so this becomes the true floor.
@@ -1080,7 +1117,7 @@ impl MainWindow {
             if let Some(title) = header_bar.title_widget() {
                 widgets.push(title);
             }
-            for action in NARROW_HIDDEN {
+            for action in PHONE_HIDDEN {
                 if let Some(btn) = Self::header_button(&header_bar, action) {
                     widgets.push(btn.upcast());
                 }

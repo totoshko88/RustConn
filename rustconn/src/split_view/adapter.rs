@@ -23,6 +23,19 @@ use rustconn_core::split::{
 use super::types::{DropOutcome, DropSource, EvictionAction, SourceCleanup};
 use crate::i18n::{i18n, i18n_f};
 
+/// Below this pane height the empty pane's status page turns `.compact`: the
+/// full page (128 px icon, title, description, two pill buttons, margins) is
+/// about 480 px tall.
+const EMPTY_PANE_COMPACT_SP: f64 = 520.0;
+/// Below this pane height only the empty pane's two icon buttons remain: the
+/// compact page (title and two buttons, no icon) is about 200 px tall.
+const EMPTY_PANE_ICONS_SP: f64 = 300.0;
+/// Below this pane width only the empty pane's two icon buttons remain.
+const EMPTY_PANE_ICONS_WIDTH_SP: f64 = 260.0;
+/// The empty pane's own minimum size: the icon row and a little margin.
+const EMPTY_PANE_MIN_WIDTH: i32 = 100;
+const EMPTY_PANE_MIN_HEIGHT: i32 = 60;
+
 /// Callback type for "Select Tab" button clicks in empty panels.
 ///
 /// When the user clicks "Select Tab" in an empty panel, this callback is invoked
@@ -2170,6 +2183,14 @@ impl SplitViewAdapter {
     /// - A "Select Tab" button below the status page for choosing a session
     /// - A close button (X) in the top-right corner using `gtk4::Overlay`
     /// - The close button triggers panel removal when clicked
+    ///
+    /// The status page has a fixed size (a 128 px icon, a large title, two pill
+    /// buttons), which a small pane cuts off. An `adw::BreakpointBin` scales it
+    /// with the pane, by the pane's own size: below
+    /// [`EMPTY_PANE_COMPACT_SP`] the page is libadwaita's `.compact` one with no
+    /// icon and no description, and below [`EMPTY_PANE_ICONS_SP`] (or a pane narrower than
+    /// [`EMPTY_PANE_ICONS_WIDTH_SP`]) only the two actions remain, as icon
+    /// buttons with their tooltips and accessible names.
     fn create_empty_placeholder(&self, panel_id: PanelId) -> Overlay {
         // Create the status page with placeholder content
         // Use tab-symbolic icon to indicate this is for selecting tabs
@@ -2240,6 +2261,94 @@ impl SplitViewAdapter {
         buttons.append(&select_button);
         buttons.append(&shell_button);
         status_page.set_child(Some(&buttons));
+        // The same two actions as icon buttons, for a pane too small for the
+        // status page. Local Shell clicks the labelled button, so it has one
+        // handler. Select Tab calls the callback itself: the callback hangs its
+        // popover off the button it is given, and the labelled one is hidden
+        // when this row shows.
+        let select_icon = Button::builder()
+            .icon_name("tab-new-symbolic")
+            .tooltip_text(i18n("Choose an open tab to display in this pane"))
+            .valign(Align::Center)
+            .build();
+        select_icon.add_css_class("circular");
+        select_icon.add_css_class("suggested-action");
+        select_icon.update_property(&[gtk4::accessible::Property::Label(&i18n("Select Tab…"))]);
+        {
+            let callback_ref = Rc::clone(&self.select_tab_callback);
+            select_icon.connect_clicked(move |button| {
+                if let Some(ref callback) = *callback_ref.borrow() {
+                    callback(panel_id, button);
+                }
+            });
+        }
+        let shell_icon = Button::builder()
+            .icon_name("utilities-terminal-symbolic")
+            .tooltip_text(i18n("Open a new local shell in this pane"))
+            .valign(Align::Center)
+            .build();
+        shell_icon.add_css_class("circular");
+        shell_icon.update_property(&[gtk4::accessible::Property::Label(&i18n("Local Shell"))]);
+        {
+            let shell_button = shell_button.clone();
+            shell_icon.connect_clicked(move |_| shell_button.emit_clicked());
+        }
+        let icons = GtkBox::new(Orientation::Horizontal, 12);
+        icons.set_halign(Align::Center);
+        icons.set_valign(Align::Center);
+        icons.set_hexpand(true);
+        icons.set_vexpand(true);
+        icons.append(&select_icon);
+        icons.append(&shell_icon);
+        icons.set_visible(false);
+        let content = GtkBox::new(Orientation::Vertical, 0);
+        content.append(&status_page);
+        content.append(&icons);
+        let bin = adw::BreakpointBin::builder()
+            .child(&content)
+            // A breakpoint bin needs a minimum size of its own (libadwaita
+            // warns otherwise). Small, so it does not hold the split open:
+            // the icon row needs about this much.
+            .width_request(EMPTY_PANE_MIN_WIDTH)
+            .height_request(EMPTY_PANE_MIN_HEIGHT)
+            .hexpand(true)
+            .vexpand(true)
+            .build();
+        let max = |kind, sp| adw::BreakpointCondition::new_length(kind, sp, adw::LengthUnit::Sp);
+        let compact = adw::Breakpoint::new(max(
+            adw::BreakpointConditionLengthType::MaxHeight,
+            EMPTY_PANE_COMPACT_SP,
+        ));
+        compact.add_setter(
+            &status_page,
+            "css-classes",
+            Some(&vec!["empty-panel-placeholder".to_owned(), "compact".to_owned()].to_value()),
+        );
+        compact.add_setter(
+            &status_page,
+            "description",
+            Some(&None::<String>.to_value()),
+        );
+        // The 128 px icon alone is most of the page's height; `.compact` does
+        // not shrink it enough for a pane this short.
+        compact.add_setter(&status_page, "icon-name", Some(&None::<String>.to_value()));
+        compact.connect_apply(move |_| tracing::debug!(%panel_id, "empty pane: compact"));
+        bin.add_breakpoint(compact);
+        // Added last, so it wins where both match.
+        let icons_only = adw::Breakpoint::new(adw::BreakpointCondition::new_or(
+            max(
+                adw::BreakpointConditionLengthType::MaxHeight,
+                EMPTY_PANE_ICONS_SP,
+            ),
+            max(
+                adw::BreakpointConditionLengthType::MaxWidth,
+                EMPTY_PANE_ICONS_WIDTH_SP,
+            ),
+        ));
+        icons_only.add_setter(&status_page, "visible", Some(&false.to_value()));
+        icons_only.add_setter(&icons, "visible", Some(&true.to_value()));
+        icons_only.connect_apply(move |_| tracing::debug!(%panel_id, "empty pane: icons only"));
+        bin.add_breakpoint(icons_only);
 
         // Create the close button
         let close_button = Button::builder()
@@ -2258,7 +2367,7 @@ impl SplitViewAdapter {
 
         // Create overlay to position close button over status page
         let overlay = Overlay::new();
-        overlay.set_child(Some(&status_page));
+        overlay.set_child(Some(&bin));
         overlay.add_overlay(&close_button);
         overlay.set_hexpand(true);
         overlay.set_vexpand(true);

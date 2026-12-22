@@ -227,6 +227,16 @@ fn window_is_small(window: &gtk4::Window) -> bool {
     }
     (h > 0 && h <= COMPACT_AUTO_MAX_HEIGHT) || (w > 0 && w <= COMPACT_AUTO_MAX_WIDTH)
 }
+/// Returns `true` when `window` is short enough for auto-compact to merge the
+/// tab bar into the header bar: only height counts, since a merge saves height
+/// and costs width.
+fn window_is_short(window: &gtk4::Window) -> bool {
+    let mut h = window.height();
+    if h == 0 {
+        h = window.default_height();
+    }
+    h > 0 && h <= COMPACT_AUTO_MAX_HEIGHT
+}
 
 /// Adds or removes the `.compact` CSS class on `window` from the given inputs.
 ///
@@ -252,6 +262,15 @@ fn set_window_compact(window: &gtk4::Window, manual: bool, auto: bool) {
         window.add_css_class("compact-manual");
     } else {
         window.remove_css_class("compact-manual");
+    }
+    // `compact-merge` asks the main window's `TabDock` to put the tabs in the
+    // header bar (issue #606): compact by hand, or auto-compact on a window
+    // short on height. A window that is only narrow stays in two rows; the dock
+    // also keeps two rows on any `.narrow` window.
+    if manual || (auto && window_is_short(window)) {
+        window.add_css_class("compact-merge");
+    } else {
+        window.remove_css_class("compact-merge");
     }
 }
 
