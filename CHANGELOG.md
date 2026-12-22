@@ -5,6 +5,10 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.29.3] - Unreleased
+### Fixed
+- **Embedded VNC mouse buttons are released when GTK cancels a press** - GTK can end a press with a cancelled gesture or an unpaired release instead of a normal release. RustConn had forwarded the press, so the server could keep the button down. It now sends a pointer event with the forwarded buttons cleared, at the last pointer position, when GTK cancels the gesture or reports the unpaired release. Buttons that were never forwarded send nothing. Normal press, release, drag and scroll are unchanged. Same safeguard as the RDP fix for issue #607. (`rustconn/src/embedded_vnc/ui.rs`)
+
 ## [0.29.2] - 2026-12-23
 ### Added
 - **Compact mode puts the tabs in the header bar (issue #606)** - with **Compact Interface** turned on, or with automatic compact on a window no taller than 600 px, the header bar and the tab row become one row: the tabs fill the width between the window controls and sidebar button on one side and the session buttons on the other, and the empty part of the row still moves the window. The session gets the height the second row used. To leave the tabs the width, that row shows the Broadcast, Tab Broadcast, Passthrough and Shell buttons as icons only, leaves out the split buttons below 820 sp (a wider window keeps them), and leaves out the Connection Details button (the tab menu's **Copy** has the same fields). On macOS it shows the system's window buttons, as the header bar does. Fullscreen does the same for everyone, so its revealed chrome is one row instead of two. A narrow window (600 sp or less, a portrait or phone screen) keeps the tabs in their own full-width row, where they have room to be read and tapped. The regular layout is unchanged.
