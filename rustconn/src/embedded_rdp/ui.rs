@@ -53,6 +53,13 @@ pub const fn gtk_button_to_rdp_mask(gtk_button: u32) -> u8 {
     }
 }
 
+/// GTK buttons forwarded to the server: left, middle, right, back, forward.
+pub const FORWARDED_BUTTONS: [u32; 5] = [1, 2, 3, 8, 9];
+/// Whether a GTK button has an RDP counterpart; any other is not forwarded.
+#[must_use]
+pub const fn is_forwarded_button(gtk_button: u32) -> bool {
+    matches!(gtk_button, 1 | 2 | 3 | 8 | 9)
+}
 /// Converts GTK button number to RDP button number for IronRDP input
 ///
 /// GTK buttons: 1=left, 2=middle, 3=right, 8=back (X1), 9=forward (X2)
@@ -262,5 +269,15 @@ mod tests {
         assert_eq!(gtk_button_to_rdp_button(8), 4); // Back → X1
         assert_eq!(gtk_button_to_rdp_button(9), 5); // Forward → X2
         assert_eq!(gtk_button_to_rdp_button(99), 1); // Unknown → Left (fallback)
+    }
+    #[test]
+    fn forwarded_buttons_match_the_rdp_mapping() {
+        for button in FORWARDED_BUTTONS {
+            assert!(is_forwarded_button(button));
+        }
+        // Buttons 4-7 are scroll and tilt in X11 terms; 10+ are extra buttons.
+        for button in [0, 4, 5, 6, 7, 10, 99] {
+            assert!(!is_forwarded_button(button));
+        }
     }
 }
