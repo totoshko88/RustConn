@@ -2559,7 +2559,7 @@ fn open_user_guide(parent: Option<&gtk4::Window>) {
         }
         tracing::warn!(%error, url = USER_GUIDE_URL, "could not open the user guide");
         crate::toast::show_error_toast_on_active_window(&crate::i18n::i18n_f(
-            "Failed to open URL: {}",
+            "The user guide could not be opened. Check your default browser and try again. Details: {}",
             &[&error.to_string()],
         ));
     });
