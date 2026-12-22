@@ -288,7 +288,7 @@ pub fn create_header_bar() -> (
 ///    section with Password Generator, Wake On LAN, SSH Tunnels
 /// 3. Sessions (submenu): Active Sessions, History, Statistics, Recordings
 /// 4. File: Import, Export, Copy, Paste
-/// 5. App: Settings, Fullscreen, Passthrough, Keyboard Shortcuts, About, Quit
+/// 5. App: Settings, Fullscreen, Passthrough, Keyboard Shortcuts, Help, About (no Quit: HIG, see Ctrl+Q)
 #[must_use]
 pub fn create_app_menu() -> gio::Menu {
     let menu = gio::Menu::new();
@@ -379,7 +379,7 @@ pub fn create_app_menu() -> gio::Menu {
     }
     menu.append_section(None, &settings_section);
 
-    // App meta section (GNOME HIG: Fullscreen, Passthrough, Shortcuts, Help, About, Quit)
+    // App meta section (GNOME HIG: Fullscreen, Passthrough, Shortcuts, Help, About; no Quit)
     let app_section = gio::Menu::new();
     app_section.append(Some(&i18n("Fullscreen")), Some("win.toggle-fullscreen"));
     app_section.append(Some(&i18n("Compact Interface")), Some("win.toggle-compact"));
@@ -390,7 +390,6 @@ pub fn create_app_menu() -> gio::Menu {
     app_section.append(Some(&i18n("Keyboard Shortcuts")), Some("app.shortcuts"));
     app_section.append(Some(&i18n("Help")), Some("app.help"));
     app_section.append(Some(&i18n("About RustConn")), Some("app.about"));
-    app_section.append(Some(&i18n("Quit")), Some("app.quit"));
     menu.append_section(None, &app_section);
 
     menu
