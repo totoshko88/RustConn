@@ -667,6 +667,7 @@ impl ClusterListDialog {
         let name_label = Label::builder()
             .label(&cluster.name)
             .halign(gtk4::Align::Start)
+            .ellipsize(gtk4::pango::EllipsizeMode::End)
             .css_classes(["heading"])
             .build();
 
