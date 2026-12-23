@@ -467,6 +467,8 @@ impl StepForwardsPage {
             .label(i18n("Privileged port (requires elevated permissions)"))
             .css_classes(["caption", "warning"])
             .halign(gtk4::Align::Start)
+            .xalign(0.0)
+            .wrap(true)
             .margin_start(12)
             .visible(false)
             .build();
@@ -482,6 +484,8 @@ impl StepForwardsPage {
             .label(i18n("Remote host is required"))
             .css_classes(["caption", "error"])
             .halign(gtk4::Align::Start)
+            .xalign(0.0)
+            .wrap(true)
             .margin_start(12)
             .visible(false)
             .build();

@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The Wake on LAN status and the Authentication Required prompt wrap** - a long status or error line in Wake on LAN, and the line above the password fields (with a longer translation), could not wrap and so widened the dialog beyond a narrow window. (`rustconn/src/dialogs/wol.rs`, `rustconn/src/dialogs/password.rs`)
 - **The connection info page in an empty split pane fits a narrow window** - the page asked for 600 px inside a scroller that cannot scroll sideways, so it was clipped on the right in a narrow window. It now sits in a clamp of 600 px that shrinks with the window. (`rustconn/src/split_view/bridge.rs`)
 - **The Keyboard Shortcuts dialog (builds without the native libadwaita dialog) wraps long descriptions** - the description could not wrap next to the key caps, so a long one made the dialog wider than a narrow window. (`rustconn/src/dialogs/shortcuts.rs`)
+- **The tunnel wizard hints wrap** - the "Privileged port" warning and the "Remote host is required" error were single lines that could widen the wizard in a narrow window. (`rustconn/src/dialogs/tunnel_builder/step_forwards.rs`)
 ### Improved
 - **The RDP and VNC status screens follow High Contrast** - the cairo-drawn "connecting" and error screens followed light and dark only; with High Contrast on they now use pure black on white or white on black. (`rustconn/src/utils.rs`)
 ### Changed
