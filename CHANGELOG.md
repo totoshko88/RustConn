@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The Import dialog fits a 360 px window** - the source list rows kept the name and the description on one line, so a long description (for example the Remote Desktop Manager JSON export) made the dialog about 410 px wide and clipped it. The name and description now wrap, and so does the scanning status text. (`rustconn/src/dialogs/import/sources.rs`, `rustconn/src/dialogs/import/mod.rs`)
 - **The Clusters list fits a 360 px window** - a row held the cluster name, an icon and five buttons in one line, and the name could not shrink, so a name of more than about 12 characters made the dialog wider than a narrow window. The name now ends with an ellipsis. (`rustconn/src/dialogs/cluster.rs`)
 - **The Export progress page fits a 360 px window** - the progress bar asked for 300 px and the status line ("Exporting to ...") could not wrap. The bar now asks for 200 px and the text wraps. (`rustconn/src/dialogs/export.rs`)
+- **Long variable names no longer widen the Variables dialog** - the name in the heading of each variable row had no ellipsis, so a long name set the minimum width of the whole dialog. (`rustconn/src/dialogs/variables.rs`)
 ### Improved
 - **The RDP and VNC status screens follow High Contrast** - the cairo-drawn "connecting" and error screens followed light and dark only; with High Contrast on they now use pure black on white or white on black. (`rustconn/src/utils.rs`)
 ### Changed
