@@ -203,7 +203,7 @@ pub struct SettingsDialog {
     keybindings_accel_labels: keybindings_tab::AccelLabels,
     keybindings_page: adw::PreferencesPage,
     // Global highlight rules
-    highlight_rules_list: gtk4::ListBox,
+    highlight_rules_list: HighlightRulesList,
     highlight_rules: Rc<RefCell<Vec<rustconn_core::models::HighlightRule>>>,
     highlight_builtin_row: adw::SwitchRow,
     // Global network settings (outermost bastion tier)
@@ -450,19 +450,11 @@ impl SettingsDialog {
             .build();
         hl_group.add(&highlight_builtin_row);
 
-        // The group's own list holds the switch row above; this is a second
-        // boxed list, so it needs the gap libadwaita puts between groups or
-        // the two read as one list with a seam.
-        let highlight_rules_list = gtk4::ListBox::builder()
-            .selection_mode(gtk4::SelectionMode::None)
-            .css_classes(["boxed-list"])
-            .margin_top(12)
-            .build();
-        highlight_rules_list.set_placeholder(Some(&crate::utils::empty_list_placeholder(&i18n(
-            "No highlight rules",
-        ))));
-        hl_group.add(&highlight_rules_list);
+        // The rules live in their own group below, so libadwaita spaces the
+        // two boxed lists apart (no manual margin) and rows use group.add/remove.
         terminal_page.add(&hl_group);
+        let highlight_rules_list = HighlightRulesList::new();
+        terminal_page.add(highlight_rules_list.group());
 
         let highlight_rules: Rc<RefCell<Vec<rustconn_core::models::HighlightRule>>> =
             Rc::new(RefCell::new(Vec::new()));
@@ -477,7 +469,7 @@ impl SettingsDialog {
                 rules_clone.borrow_mut().push(new_rule.clone());
 
                 let row = build_highlight_rule_row(&new_rule, &list_clone, &rules_clone);
-                list_clone.append(&row);
+                list_clone.add(&row);
                 row.set_expanded(true);
             });
         }
@@ -2053,16 +2045,14 @@ impl SettingsDialog {
     /// Loads global highlight rules into the settings dialog
     fn load_highlight_rules(&self, rules: &[rustconn_core::models::HighlightRule]) {
         // Clear existing rows
-        while let Some(row) = self.highlight_rules_list.row_at_index(0) {
-            self.highlight_rules_list.remove(&row);
-        }
+        self.highlight_rules_list.clear();
         self.highlight_rules.borrow_mut().clear();
 
         for rule in rules {
             self.highlight_rules.borrow_mut().push(rule.clone());
             let row =
                 build_highlight_rule_row(rule, &self.highlight_rules_list, &self.highlight_rules);
-            self.highlight_rules_list.append(&row);
+            self.highlight_rules_list.add(&row);
         }
     }
 
@@ -2080,12 +2070,63 @@ impl SettingsDialog {
     }
 }
 
+/// The Highlight Rules list: its own `AdwPreferencesGroup` whose rows are
+/// added and removed with `group.add` / `group.remove`. The group offers no
+/// way to enumerate rows, so the rows are kept in a `Vec` for clearing, and a
+/// placeholder row shows the empty state.
+#[derive(Clone)]
+struct HighlightRulesList {
+    group: adw::PreferencesGroup,
+    rows: Rc<RefCell<Vec<adw::ExpanderRow>>>,
+    empty_row: adw::ActionRow,
+}
+
+impl HighlightRulesList {
+    fn new() -> Self {
+        let group = adw::PreferencesGroup::new();
+        let empty_row = adw::ActionRow::builder()
+            .title(i18n("No highlight rules"))
+            .css_classes(["dim-label"])
+            .build();
+        group.add(&empty_row);
+        Self {
+            group,
+            rows: Rc::new(RefCell::new(Vec::new())),
+            empty_row,
+        }
+    }
+
+    fn group(&self) -> &adw::PreferencesGroup {
+        &self.group
+    }
+
+    fn add(&self, row: &adw::ExpanderRow) {
+        self.group.add(row);
+        self.rows.borrow_mut().push(row.clone());
+        self.empty_row.set_visible(false);
+    }
+
+    fn remove(&self, row: &adw::ExpanderRow) {
+        self.group.remove(row);
+        let mut rows = self.rows.borrow_mut();
+        rows.retain(|r| r != row);
+        self.empty_row.set_visible(rows.is_empty());
+    }
+
+    fn clear(&self) {
+        for row in self.rows.borrow_mut().drain(..) {
+            self.group.remove(&row);
+        }
+        self.empty_row.set_visible(true);
+    }
+}
+
 /// Builds a fully wired highlight-rule row: an `ExpanderRow` titled by the
 /// rule name (pattern as subtitle), with an enable switch and delete button
 /// as suffixes and `EntryRow`s for name/pattern inside.
 fn build_highlight_rule_row(
     rule: &rustconn_core::models::HighlightRule,
-    list: &gtk4::ListBox,
+    list: &HighlightRulesList,
     rules: &Rc<RefCell<Vec<rustconn_core::models::HighlightRule>>>,
 ) -> adw::ExpanderRow {
     let rule_id = rule.id;
