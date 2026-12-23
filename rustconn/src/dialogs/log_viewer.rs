@@ -192,9 +192,15 @@ impl LogViewerDialog {
             .selection_mode(gtk4::SelectionMode::Single)
             .css_classes(["boxed-list"])
             .build();
-        log_list.set_placeholder(Some(&crate::utils::empty_list_placeholder(&i18n(
-            "No log files found",
-        ))));
+        // The log list is the dialog's primary list, so its empty state is a
+        // status page (GNOME HIG), not the one-line label of the small lists.
+        let empty_page = adw::StatusPage::builder()
+            .icon_name("text-x-generic-symbolic")
+            .title(i18n("No log files found"))
+            .vexpand(true)
+            .build();
+        empty_page.add_css_class("compact");
+        log_list.set_placeholder(Some(&empty_page));
         list_scrolled.set_child(Some(&log_list));
 
         (log_list, list_scrolled)
