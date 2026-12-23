@@ -2583,11 +2583,31 @@ fn debug_log_command(flatpak: bool) -> String {
 /// Explains how to collect a debug log and offers to copy the command.
 fn show_debug_log_dialog(parent: &gtk4::Window) {
     let command = debug_log_command(rustconn_core::flatpak::is_flatpak());
-    let body = crate::i18n::i18n_f(
-        "Quit RustConn, then run this in a terminal and reproduce the problem:\n\n{}\n\nThe log is written to rustconn.log in the current directory. Passwords are never logged, but the log contains host names, user names and file paths. Read it before you share it.",
-        &[&command],
+    let body = gettext(
+        "Quit RustConn, then run this command in a terminal and reproduce the problem. The log is written to rustconn.log in the current directory. Passwords are never logged, but the log contains host names, user names and file paths. Read it before you share it.",
     );
     let dialog = adw::AlertDialog::new(Some(&gettext("Debug Logging")), Some(&body));
+    // The command is a long unbroken line: show it in a scrollable monospace
+    // view instead of in the wrapped body text.
+    let text_view = gtk4::TextView::builder()
+        .buffer(&gtk4::TextBuffer::builder().text(&command).build())
+        .editable(false)
+        .monospace(true)
+        .wrap_mode(gtk4::WrapMode::Char)
+        .top_margin(8)
+        .bottom_margin(8)
+        .left_margin(8)
+        .right_margin(8)
+        .build();
+    text_view.set_accessible_role(gtk4::AccessibleRole::Label);
+    let scrolled = gtk4::ScrolledWindow::builder()
+        .max_content_width(560)
+        .max_content_height(160)
+        .propagate_natural_height(true)
+        .child(&text_view)
+        .build();
+    scrolled.add_css_class("card");
+    dialog.set_extra_child(Some(&scrolled));
     dialog.add_response("close", &gettext("Close"));
     dialog.add_response("copy", &gettext("Copy Command"));
     dialog.set_response_appearance("copy", adw::ResponseAppearance::Suggested);
