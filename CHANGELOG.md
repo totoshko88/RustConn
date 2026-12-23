@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The Clusters list fits a 360 px window** - a row held the cluster name, an icon and five buttons in one line, and the name could not shrink, so a name of more than about 12 characters made the dialog wider than a narrow window. The name now ends with an ellipsis. (`rustconn/src/dialogs/cluster.rs`)
 - **The Export progress page fits a 360 px window** - the progress bar asked for 300 px and the status line ("Exporting to ...") could not wrap. The bar now asks for 200 px and the text wraps. (`rustconn/src/dialogs/export.rs`)
 - **Long variable names no longer widen the Variables dialog** - the name in the heading of each variable row had no ellipsis, so a long name set the minimum width of the whole dialog. (`rustconn/src/dialogs/variables.rs`)
+- **The Template editor fits a 360 px window** - the Telnet note ("Telnet uses an external client...") was one unbroken line of about 380 px, and the Protocol pages share one width, so it widened the editor for every protocol. It now wraps. (`rustconn/src/dialogs/template.rs`)
 ### Improved
 - **The RDP and VNC status screens follow High Contrast** - the cairo-drawn "connecting" and error screens followed light and dark only; with High Contrast on they now use pure black on white or white on black. (`rustconn/src/utils.rs`)
 ### Changed
