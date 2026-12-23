@@ -846,21 +846,23 @@ pub fn show_popover(
     // The scrollbar is only asked for when the menu is taller than the cap: an
     // `Automatic` policy reserves the scrollbar's minimum height even when the
     // content fits, which left blank space under a one-item menu (Empty Trash).
+    // The height is measured once the menu sits inside the popover (below), not
+    // on the detached stack: a detached widget has no `.compact` ancestor, so its
+    // measurement used regular-density row heights and, cached, made the popover
+    // taller than its rows in compact mode, leaving blank space under the menu.
     let max_height = menu_max_height(window);
-    let scroll_policy = if stack.measure(Orientation::Vertical, -1).1 > max_height {
-        gtk4::PolicyType::Automatic
-    } else {
-        gtk4::PolicyType::External
-    };
     let scroller = gtk4::ScrolledWindow::builder()
         .hscrollbar_policy(gtk4::PolicyType::Never)
-        .vscrollbar_policy(scroll_policy)
+        .vscrollbar_policy(gtk4::PolicyType::External)
         .propagate_natural_height(true)
         .propagate_natural_width(true)
         .max_content_height(max_height)
         .child(&stack)
         .build();
     popover.set_child(Some(&scroller));
+    if stack.measure(Orientation::Vertical, -1).1 > max_height {
+        scroller.set_vscrollbar_policy(gtk4::PolicyType::Automatic);
+    }
 
     #[expect(
         clippy::cast_possible_truncation,
