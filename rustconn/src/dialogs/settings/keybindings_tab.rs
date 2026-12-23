@@ -85,6 +85,10 @@ pub fn create_keybindings_page() -> (
                 .label(display_accels(&def.default_accels))
                 .css_classes(["dim-label", "keybinding-accel"])
                 .valign(gtk4::Align::Center)
+                // Shrinks in a 360 px window instead of pushing the row (and
+                // the whole page) wider than the dialog.
+                .ellipsize(gtk4::pango::EllipsizeMode::End)
+                .max_width_chars(18)
                 .build();
 
             // Register the label for reparent-safe lookups.
