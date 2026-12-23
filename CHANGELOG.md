@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Long variable names no longer widen the Variables dialog** - the name in the heading of each variable row had no ellipsis, so a long name set the minimum width of the whole dialog. (`rustconn/src/dialogs/variables.rs`)
 - **The Template editor fits a 360 px window** - the Telnet note ("Telnet uses an external client...") was one unbroken line of about 380 px, and the Protocol pages share one width, so it widened the editor for every protocol. It now wraps. (`rustconn/src/dialogs/template.rs`)
 - **The Templates list fits a 360 px window** - the template name and the details line ("Host: ... | Port: ... | User: ..." or the description) had no ellipsis and set the minimum width of the dialog. Both now end with an ellipsis. (`rustconn/src/dialogs/template_manager.rs`)
+- **The Recordings list fits a 360 px window** - each row showed date, duration and size as three labels in one line next to four buttons, about 480 px in total. They are now one line of text that wraps. (`rustconn/src/dialogs/recording.rs`)
 ### Improved
 - **The RDP and VNC status screens follow High Contrast** - the cairo-drawn "connecting" and error screens followed light and dark only; with High Contrast on they now use pure black on white or white on black. (`rustconn/src/utils.rs`)
 ### Changed
