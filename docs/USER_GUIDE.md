@@ -87,6 +87,7 @@ RustConn is a modern connection manager designed for Linux with Wayland-first ap
     - [SSH Key Inheritance](#ssh-key-inheritance)
     - [Credential Resolution](#credential-resolution)
 11. [Security](#security)
+    - [App Lock](#app-lock)
     - [Secret Backends](#choosing-a-secret-backend)
     - [Credential Hygiene](#credential-hygiene)
     - [Network Security](#network-security)
@@ -4413,7 +4414,7 @@ The settings dialog uses `adw::PreferencesDialog` with built-in search. Settings
 |------|------|----------|
 | Terminal | `utilities-terminal-symbolic` | Terminal, Local Shell, Session Logging, Diagnostics, Highlight Rules |
 | Interface | `applications-graphics-symbolic` | Appearance, Window, Connections, Startup, System Tray, Session Restore, Keyboard Shortcuts + Backup & Restore |
-| Secrets | `channel-secure-symbolic` | Secret backends + SSH Agent |
+| Secrets | `channel-secure-symbolic` | Secret backends + App Lock + SSH Agent |
 | Connection | `network-server-symbolic` | Network (global jump host) + Clients |
 | Monitoring | `power-profile-performance-symbolic` | Remote host metrics (General + Visible Metrics) + Terminal Activity Monitor defaults |
 | Cloud Sync | `emblem-synchronizing-symbolic` | Sync directory, synced groups, simple sync |
@@ -4477,9 +4478,11 @@ Also in this group: **Auto-hide the sidebar on connect**, and **Open tunnelled b
 
 **Session Restore group:** Enabled, Ask first, Max age (1–168 hours).
 
-**Keyboard Shortcuts group:** Customizable keyboard shortcuts for 50 actions across 6 categories (Application, Connections, Navigation, Terminal, Split View, View). Record button to capture key combinations. Per-shortcut Reset and Reset All to Defaults.
+**Keyboard Shortcuts group:** Customizable keyboard shortcuts for 52 actions across 6 categories (Application, Connections, Navigation, Terminal, Split View, View). Record button to capture key combinations. Per-shortcut Reset and Reset All to Defaults.
 
 ### Secrets page
+
+**App Lock:** a password for the RustConn windows, see [App Lock](#app-lock).
 
 **Secret backend group:**
 - **Backend** — libsecret (or macOS Keychain), KeePassXC, Bitwarden, 1Password, Passbolt, Pass (passwordstore.org), Encrypted file, Portable encrypted file, Proton Pass
@@ -5166,6 +5169,27 @@ Instead of storing passwords directly per-connection, you can use **Global Varia
 ---
 
 ## Security
+
+### App Lock
+
+App Lock asks for a password before RustConn can be used. Turn it on in **Settings → Secrets → App Lock → Set Up…**. It is off by default, and the password needs at least 8 characters.
+
+**When it locks**
+- **At start:** the lock window is the only thing shown. No connection is loaded, and no startup action, tunnel or restored session runs, until the password is right.
+- **After inactivity:** set the minutes in the App Lock dialog; 0 (the default) never locks. Only input in RustConn's own windows counts, so typing in an external viewer does not keep it unlocked.
+- **With the screen:** when the screen locks or the computer suspends (on by default). The Flatpak notices neither without the override described in [INSTALL.md](INSTALL.md), and the Snap does not notice a suspend.
+- **By hand:** **Lock RustConn** in the main menu. It has no default shortcut; bind one in **Settings → Interface → Keyboard Shortcuts**.
+
+**While it is locked**, every RustConn window is hidden, detached and group windows included, and each comes back after the unlock. Sessions, tunnels and recordings keep running. The tray menu lists no connections and only opens the lock window, notifications that name a connection are not sent, and what a second launch asks for (`rustconn --connect …`, an opened file) waits for the unlock. RustConn can be quit without the password only while no session is open.
+
+**What it does not do.** App Lock covers the windows; it is not encryption:
+- `connections.toml` and the other files stay readable to anyone who can use your account, who can also remove the lock by deleting `app_lock.toml` next to `config.toml`.
+- `rustconn-cli` does not ask for the password.
+- External viewers (FreeRDP, TigerVNC and others) are windows of other programs and stay on screen.
+
+Lock your desktop session as well when you leave the computer.
+
+**A forgotten password cannot be recovered.** Quit RustConn, delete `app_lock.toml` from its configuration directory (`~/.config/rustconn`) and set App Lock up again; connections and saved passwords are not affected. The file holds an Argon2id hash, never the password, and is not part of a settings backup.
 
 ### Several Credential Backends
 

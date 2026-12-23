@@ -1,0 +1,346 @@
+//! Setting up, changing and turning off App Lock.
+//!
+//! One dialog holds every App Lock setting, because each of them can weaken the
+//! lock: once it is on, nothing here is saved without the current password.
+
+use std::rc::Rc;
+
+use adw::prelude::*;
+use gtk4::prelude::*;
+use gtk4::{gio, glib};
+use libadwaita as adw;
+use rustconn_core::config::{AppLock, ConfigManager};
+use secrecy::SecretString;
+
+use crate::i18n::{i18n, i18n_f};
+
+/// The App Lock group of the Settings dialog.
+pub fn settings_group() -> adw::PreferencesGroup {
+    let button = gtk4::Button::builder()
+        .valign(gtk4::Align::Center)
+        .css_classes(["flat"])
+        .build();
+    let row = adw::ActionRow::builder()
+        .title(i18n("App Lock"))
+        .activatable_widget(&button)
+        .build();
+    row.add_suffix(&button);
+    let group = adw::PreferencesGroup::new();
+    group.add(&row);
+
+    let refresh = {
+        let row = row.downgrade();
+        let button = button.downgrade();
+        move || {
+            let (Some(row), Some(button)) = (row.upgrade(), button.upgrade()) else {
+                return;
+            };
+            if crate::app_lock::config().is_some() {
+                row.set_subtitle(&i18n("On: RustConn asks for the password when it starts"));
+                button.set_label(&i18n("Change…"));
+            } else {
+                row.set_subtitle(&i18n("Ask for a password before RustConn can be used"));
+                button.set_label(&i18n("Set Up…"));
+            }
+        }
+    };
+    refresh();
+    let refresh: Rc<dyn Fn()> = Rc::new(refresh);
+    button.connect_clicked(move |button| show_dialog(button, Rc::clone(&refresh)));
+    group
+}
+
+/// What the dialog asks the worker to do.
+struct Change {
+    /// The lock in force and the password typed for it; `None` on first setup.
+    current: Option<(AppLock, SecretString)>,
+    action: Action,
+}
+
+enum Action {
+    TurnOff,
+    Save {
+        /// `None` keeps the current password.
+        password: Option<SecretString>,
+        idle_minutes: u32,
+        lock_with_screen: bool,
+    },
+}
+
+enum ChangeError {
+    WrongPassword,
+    Failed(String),
+}
+
+impl From<rustconn_core::error::ConfigError> for ChangeError {
+    fn from(e: rustconn_core::error::ConfigError) -> Self {
+        Self::Failed(e.to_string())
+    }
+}
+
+/// Checks the current password and writes the change. Runs Argon2id up to twice,
+/// so never on the GTK thread.
+fn apply(change: Change) -> Result<Option<AppLock>, ChangeError> {
+    if let Some((lock, typed)) = &change.current
+        && !lock.verify(typed)?
+    {
+        return Err(ChangeError::WrongPassword);
+    }
+    let manager = ConfigManager::new()?;
+    match change.action {
+        Action::TurnOff => {
+            manager.remove_app_lock()?;
+            Ok(None)
+        }
+        Action::Save {
+            password,
+            idle_minutes,
+            lock_with_screen,
+        } => {
+            let lock = match (password, change.current) {
+                (None, Some((mut current, _))) => {
+                    current.idle_minutes = idle_minutes;
+                    current.lock_with_screen = lock_with_screen;
+                    current
+                }
+                // Without a current lock an empty password is refused by `new`.
+                (password, _) => AppLock::new(
+                    &password.unwrap_or_default(),
+                    idle_minutes,
+                    lock_with_screen,
+                )?,
+            };
+            manager.save_app_lock(&lock)?;
+            Ok(Some(lock))
+        }
+    }
+}
+
+/// The dialog's rows, for the handlers that read them.
+#[derive(Clone)]
+struct Form {
+    dialog: adw::Dialog,
+    page: adw::PreferencesPage,
+    header: adw::HeaderBar,
+    current_row: adw::PasswordEntryRow,
+    new_row: adw::PasswordEntryRow,
+    confirm_row: adw::PasswordEntryRow,
+    idle_row: adw::SpinRow,
+    screen_row: adw::SwitchRow,
+    banner: adw::Banner,
+}
+
+impl Form {
+    fn fail(&self, text: &str, row: &adw::PasswordEntryRow) {
+        self.banner.set_title(text);
+        self.banner.set_revealed(true);
+        row.grab_focus();
+    }
+
+    /// Pairs the lock in force with the password typed for it; `None` on first
+    /// setup. `Err` when the password is missing, which the form then says.
+    fn current(&self, lock: Option<&AppLock>) -> Result<Option<(AppLock, SecretString)>, ()> {
+        let Some(lock) = lock else {
+            return Ok(None);
+        };
+        let typed = self.current_row.text();
+        if typed.is_empty() {
+            self.fail(&i18n("Enter the current password"), &self.current_row);
+            return Err(());
+        }
+        Ok(Some((lock.clone(), SecretString::from(typed.to_string()))))
+    }
+
+    fn save(&self, lock: Option<&AppLock>, on_changed: &Rc<dyn Fn()>) {
+        let Ok(current) = self.current(lock) else {
+            return;
+        };
+        let new = self.new_row.text();
+        if new.is_empty() && current.is_none() {
+            self.fail(&i18n("Enter a new password"), &self.new_row);
+            return;
+        }
+        if !new.is_empty() && new.chars().count() < AppLock::MIN_PASSWORD_CHARS {
+            self.fail(
+                &i18n_f(
+                    "Use at least {} characters",
+                    &[&AppLock::MIN_PASSWORD_CHARS.to_string()],
+                ),
+                &self.new_row,
+            );
+            return;
+        }
+        // Asked for twice because there is no way back in after a typo.
+        if new != self.confirm_row.text() {
+            self.fail(&i18n("The passwords do not match"), &self.confirm_row);
+            return;
+        }
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "the row's adjustment keeps the value between 0 and 1440"
+        )]
+        let idle_minutes = self.idle_row.value() as u32;
+        let action = Action::Save {
+            password: (!new.is_empty()).then(|| SecretString::from(new.to_string())),
+            idle_minutes,
+            lock_with_screen: self.screen_row.is_active(),
+        };
+        self.run(Change { current, action }, Rc::clone(on_changed));
+    }
+
+    fn turn_off(&self, lock: Option<&AppLock>, on_changed: &Rc<dyn Fn()>) {
+        if let Ok(current) = self.current(lock) {
+            let action = Action::TurnOff;
+            self.run(Change { current, action }, Rc::clone(on_changed));
+        }
+    }
+
+    fn set_busy(&self, busy: bool) {
+        self.page.set_sensitive(!busy);
+        self.header.set_sensitive(!busy);
+        // The write cannot be taken back once it runs, so the dialog stays to
+        // report it.
+        self.dialog.set_can_close(!busy);
+    }
+
+    fn run(&self, change: Change, on_changed: Rc<dyn Fn()>) {
+        self.banner.set_revealed(false);
+        self.set_busy(true);
+        let form = self.clone();
+        glib::spawn_future_local(async move {
+            let outcome = gio::spawn_blocking(move || apply(change)).await;
+            form.set_busy(false);
+            match outcome {
+                Ok(Ok(lock)) => {
+                    tracing::info!(on = lock.is_some(), "App Lock settings changed");
+                    crate::app_lock::set_config(lock);
+                    // GTK keeps an entry's text until the widget is gone.
+                    for row in [&form.current_row, &form.new_row, &form.confirm_row] {
+                        row.set_text("");
+                    }
+                    on_changed();
+                    form.dialog.close();
+                }
+                Ok(Err(ChangeError::WrongPassword)) => {
+                    form.fail(&i18n("Incorrect password"), &form.current_row);
+                }
+                Ok(Err(ChangeError::Failed(reason))) => {
+                    tracing::error!(%reason, "App Lock settings were not saved");
+                    form.fail(
+                        &i18n_f("Could not save the App Lock settings: {}", &[&reason]),
+                        &form.new_row,
+                    );
+                }
+                Err(_panic) => form.fail(&i18n("Verification failed"), &form.new_row),
+            }
+        });
+    }
+}
+
+fn show_dialog(parent: &impl IsA<gtk4::Widget>, on_changed: Rc<dyn Fn()>) {
+    let lock = crate::app_lock::config();
+    let is_on = lock.is_some();
+
+    let password_row = |title: String| adw::PasswordEntryRow::builder().title(title).build();
+    let current_row = password_row(i18n("Current password"));
+    let new_row = password_row(i18n("New password"));
+    let confirm_row = password_row(i18n("Confirm new password"));
+
+    let password_group = adw::PreferencesGroup::builder()
+        .description(i18n(
+            "A forgotten password cannot be recovered. App Lock protects the RustConn windows; it does not encrypt your files or lock rustconn-cli and external viewers.",
+        ))
+        .build();
+    if is_on {
+        password_group.add(&current_row);
+        new_row.set_title(&i18n("New password (empty keeps the current one)"));
+    }
+    password_group.add(&new_row);
+    password_group.add(&confirm_row);
+
+    let idle_row = adw::SpinRow::builder()
+        .title(i18n("Lock after inactivity"))
+        .subtitle(i18n("Minutes without input in RustConn; 0 never locks"))
+        .adjustment(&gtk4::Adjustment::new(
+            f64::from(lock.as_ref().map_or(0, |l| l.idle_minutes)),
+            0.0,
+            1440.0,
+            1.0,
+            10.0,
+            0.0,
+        ))
+        .build();
+    let screen_row = adw::SwitchRow::builder()
+        .title(i18n("Lock with the screen"))
+        .subtitle(i18n("Also when the computer suspends"))
+        .active(lock.as_ref().is_none_or(|l| l.lock_with_screen))
+        .build();
+    let auto_group = adw::PreferencesGroup::new();
+    auto_group.add(&idle_row);
+    auto_group.add(&screen_row);
+
+    let page = adw::PreferencesPage::new();
+    page.add(&password_group);
+    page.add(&auto_group);
+
+    let save_button = gtk4::Button::with_label(&i18n("Save"));
+    save_button.add_css_class("suggested-action");
+    let cancel_button = gtk4::Button::with_label(&i18n("Cancel"));
+    let header = adw::HeaderBar::builder()
+        .show_end_title_buttons(false)
+        .show_start_title_buttons(false)
+        .build();
+    header.pack_start(&cancel_button);
+    header.pack_end(&save_button);
+
+    let banner = crate::toast::plain_banner("");
+
+    let toolbar = adw::ToolbarView::new();
+    toolbar.add_top_bar(&header);
+    toolbar.add_top_bar(&banner);
+    toolbar.set_content(Some(&page));
+
+    let dialog = adw::Dialog::builder()
+        .title(i18n("App Lock"))
+        .content_width(480)
+        .child(&toolbar)
+        .build();
+
+    let form = Form {
+        dialog: dialog.clone(),
+        page: page.clone(),
+        header,
+        current_row,
+        new_row,
+        confirm_row,
+        idle_row,
+        screen_row,
+        banner,
+    };
+
+    if is_on {
+        let off_button = gtk4::Button::builder()
+            .label(i18n("Turn Off App Lock"))
+            .halign(gtk4::Align::Center)
+            .css_classes(["pill", "destructive-action"])
+            .build();
+        let off_group = adw::PreferencesGroup::new();
+        off_group.add(&off_button);
+        page.add(&off_group);
+        let form = form.clone();
+        let lock = lock.clone();
+        let on_changed = Rc::clone(&on_changed);
+        off_button.connect_clicked(move |_| form.turn_off(lock.as_ref(), &on_changed));
+    }
+
+    {
+        let dialog = dialog.clone();
+        cancel_button.connect_clicked(move |_| {
+            dialog.close();
+        });
+    }
+    save_button.connect_clicked(move |_| form.save(lock.as_ref(), &on_changed));
+
+    dialog.present(Some(parent));
+}

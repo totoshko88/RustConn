@@ -63,6 +63,7 @@
 pub mod activity_coordinator;
 pub mod alert;
 mod app;
+mod app_lock;
 pub mod async_utils;
 #[cfg(feature = "rdp-audio")]
 pub mod audio;

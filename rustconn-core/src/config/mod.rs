@@ -3,6 +3,7 @@
 //! This module provides the `ConfigManager` for loading and saving
 //! configuration files in TOML format.
 
+pub mod app_lock;
 pub mod keybindings;
 mod manager;
 pub mod merge;
@@ -10,6 +11,7 @@ pub mod settings;
 mod version_skew;
 pub mod watch;
 
+pub use app_lock::AppLock;
 pub use keybindings::{
     KeybindingCategory, KeybindingDef, KeybindingSettings, MacroKeybindError, default_keybindings,
     default_passthrough_exceptions, is_valid_accelerator, validate_macro_keybind,

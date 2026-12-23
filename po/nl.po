@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 01:03+0200\n"
+"POT-Creation-Date: 2026-12-24 16:43+0100\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Dutch\n"
@@ -17,7 +17,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Generated-By: Babel 2.10.3\n"
 
-#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2538
+#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2613
 #: rustconn/src/dialogs/credential_transfer.rs:643
 #: rustconn/src/dialogs/credential_transfer.rs:652
 #: rustconn/src/dialogs/credential_transfer.rs:719
@@ -42,7 +42,7 @@ msgid "Close"
 msgstr "Sluiten"
 
 #: rustconn/src/alert.rs:34 rustconn/src/alert.rs:96
-#: rustconn/src/dialogs/ask_prompt.rs:150
+#: rustconn/src/dialogs/app_lock.rs:289 rustconn/src/dialogs/ask_prompt.rs:150
 #: rustconn/src/dialogs/backend_profiles.rs:478
 #: rustconn/src/dialogs/bitwarden_unlock.rs:153
 #: rustconn/src/dialogs/connection/dialog/construction.rs:210
@@ -60,8 +60,8 @@ msgstr "Sluiten"
 #: rustconn/src/dialogs/script.rs:841
 #: rustconn/src/dialogs/settings/clients_tab.rs:514
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:175
-#: rustconn/src/dialogs/settings/mod.rs:639
-#: rustconn/src/dialogs/settings/mod.rs:1005
+#: rustconn/src/dialogs/settings/mod.rs:643
+#: rustconn/src/dialogs/settings/mod.rs:1009
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:494
 #: rustconn/src/dialogs/settings/terminal_tab.rs:909
 #: rustconn/src/dialogs/settings/terminal_tab.rs:968
@@ -112,7 +112,7 @@ msgstr "Sluiten"
 msgid "Cancel"
 msgstr "Annuleren"
 
-#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2731
+#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2806
 #: rustconn/src/script_runner.rs:961 rustconn/src/toast.rs:295
 msgid "OK"
 msgstr "OK"
@@ -126,7 +126,8 @@ msgstr "Validatiefout"
 msgid "Don't Save"
 msgstr "Niet opslaan"
 
-#: rustconn/src/alert.rs:97 rustconn/src/dialogs/backend_profiles.rs:480
+#: rustconn/src/alert.rs:97 rustconn/src/dialogs/app_lock.rs:287
+#: rustconn/src/dialogs/backend_profiles.rs:480
 #: rustconn/src/dialogs/cluster.rs:467
 #: rustconn/src/dialogs/connection/dialog/populate.rs:91
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:188
@@ -142,43 +143,43 @@ msgstr "Niet opslaan"
 msgid "Save"
 msgstr "Opslaan"
 
-#: rustconn/src/app.rs:517
+#: rustconn/src/app.rs:564
 msgid "Initialization Error"
 msgstr "Initialisatiefout"
 
-#: rustconn/src/app.rs:1109
+#: rustconn/src/app.rs:1156
 msgid "KeePass password not loaded from keyring — re-enter it in Settings"
 msgstr ""
 "KeePass-wachtwoord niet uit de sleutelbos geladen — voer het opnieuw in bij "
 "Instellingen"
 
-#: rustconn/src/app.rs:1114 rustconn/src/detached_window.rs:592
+#: rustconn/src/app.rs:1161 rustconn/src/detached_window.rs:592
 #: rustconn/src/dialogs/backend_profiles.rs:674
 #: rustconn/src/dialogs/command_palette.rs:697
 #: rustconn/src/dialogs/settings/mod.rs:252
-#: rustconn/src/dialogs/shortcuts.rs:212 rustconn/src/embedded_rdp/mod.rs:470
+#: rustconn/src/dialogs/shortcuts.rs:213 rustconn/src/embedded_rdp/mod.rs:470
 #: rustconn/src/split_view/bridge.rs:2485 rustconn/src/window/ui.rs:146
 #: rustconn/src/window/ui.rs:148 rustconn/src/window/ui.rs:407
 msgid "Settings"
 msgstr "Instellingen"
 
-#: rustconn/src/app.rs:2032
+#: rustconn/src/app.rs:2102
 msgid "{} is locked. Unlock it to use the saved passwords."
 msgstr ""
 "{} is vergrendeld. Ontgrendel de kluis om de opgeslagen wachtwoorden te "
 "gebruiken."
 
-#: rustconn/src/app.rs:2035
+#: rustconn/src/app.rs:2105
 msgid "Unlock…"
 msgstr "Ontgrendelen…"
 
-#: rustconn/src/app.rs:2043 rustconn/src/dialogs/backend_missing.rs:84
+#: rustconn/src/app.rs:2113 rustconn/src/dialogs/backend_missing.rs:84
 #: rustconn/src/embedded_rdp/connection.rs:2616 rustconn/src/vault_ops.rs:66
 #: rustconn/src/vault_ops.rs:316 rustconn/src/window/construct.rs:841
 msgid "Open Settings"
 msgstr "Instellingen openen"
 
-#: rustconn/src/app.rs:2064
+#: rustconn/src/app.rs:2134
 msgid ""
 "{} is selected, but the system keyring is not accessible. Run: sudo snap "
 "connect rustconn:password-manager-service — or open Settings, then Secrets, "
@@ -188,7 +189,7 @@ msgstr ""
 "sudo snap connect rustconn:password-manager-service — of open Instellingen "
 "en vervolgens Geheimen om een andere backend te kiezen."
 
-#: rustconn/src/app.rs:2069
+#: rustconn/src/app.rs:2139
 msgid ""
 "{} is selected, but it cannot store passwords yet: {}. Open Settings, then "
 "Secrets."
@@ -196,7 +197,7 @@ msgstr ""
 "{} is geselecteerd, maar kan nog geen wachtwoorden opslaan: {}. Open "
 "Instellingen en vervolgens Geheimen."
 
-#: rustconn/src/app.rs:2489
+#: rustconn/src/app.rs:2564
 msgid ""
 "The user guide could not be opened. Check your default browser and try "
 "again. Details: {}"
@@ -204,7 +205,7 @@ msgstr ""
 "De gebruikershandleiding kon niet worden geopend. Controleer je "
 "standaardbrowser en probeer het opnieuw. Details: {}"
 
-#: rustconn/src/app.rs:2514
+#: rustconn/src/app.rs:2589
 msgid ""
 "Quit RustConn, then run this command in a terminal and reproduce the "
 "problem. The log is written to rustconn.log in the current directory. "
@@ -216,15 +217,15 @@ msgstr ""
 "map. Wachtwoorden worden nooit gelogd, maar het logboek bevat hostnamen, "
 "gebruikersnamen en bestandspaden. Lees het door voordat je het deelt."
 
-#: rustconn/src/app.rs:2516 rustconn/src/dialogs/settings/mod.rs:411
+#: rustconn/src/app.rs:2591 rustconn/src/dialogs/settings/mod.rs:411
 msgid "Debug Logging"
 msgstr "Foutopsporingslog"
 
-#: rustconn/src/app.rs:2539 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
+#: rustconn/src/app.rs:2614 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
 msgid "Copy Command"
 msgstr "Opdracht kopiëren"
 
-#: rustconn/src/app.rs:2555
+#: rustconn/src/app.rs:2630
 msgid ""
 "Modern connection manager for Linux with a GTK4/Wayland-native interface. "
 "Manage SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes, and Zero Trust "
@@ -234,33 +235,80 @@ msgstr ""
 "Beheer SSH-, RDP-, VNC-, SPICE-, Telnet-, Seriële, Kubernetes- en Zero Trust-"
 "verbindingen vanuit één applicatie."
 
-#: rustconn/src/app.rs:2634
+#: rustconn/src/app.rs:2709
 msgid "User Guide"
 msgstr "Gebruikershandleiding"
 
-#: rustconn/src/app.rs:2636
+#: rustconn/src/app.rs:2711
 msgid "Installation"
 msgstr "Installatie"
 
-#: rustconn/src/app.rs:2640
+#: rustconn/src/app.rs:2715
 msgid "Releases"
 msgstr "Releases"
 
-#: rustconn/src/app.rs:2644
+#: rustconn/src/app.rs:2719
 msgid "Changelog"
 msgstr "Wijzigingslogboek"
 
-#: rustconn/src/app.rs:2654
+#: rustconn/src/app.rs:2729
 msgid "Special Thanks"
 msgstr "Speciale dank"
 
-#: rustconn/src/app.rs:2670
+#: rustconn/src/app.rs:2745
 msgid "Made in Ukraine"
 msgstr "Made in Ukraine"
 
-#: rustconn/src/app.rs:2671
+#: rustconn/src/app.rs:2746
 msgid "All contributors and supporters"
 msgstr "Alle bijdragers en ondersteuners"
+
+#: rustconn/src/app_lock.rs:180
+msgid "Sessions are open. Unlock RustConn to quit."
+msgstr "Er zijn sessies geopend. Ontgrendel RustConn om af te sluiten."
+
+#: rustconn/src/app_lock.rs:347
+msgid "RustConn Is Locked"
+msgstr "RustConn is vergrendeld"
+
+#: rustconn/src/app_lock.rs:357
+#: rustconn/src/dialogs/connection/general_tab.rs:335
+#: rustconn/src/dialogs/connection/ssh.rs:385
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:112
+#: rustconn/src/dialogs/connection_wizard/auth_page.rs:351
+#: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:97
+#: rustconn/src/dialogs/template.rs:700
+#: rustconn/src/window/connection_dialogs.rs:537
+#: rustconn/src/window/copy_field_actions.rs:225
+#: rustconn/src/window/edit_dialogs.rs:1008
+#: rustconn/src/window/edit_group.rs:279 rustconn/src/window/edit_group.rs:770
+#: rustconn/src/window/edit_group.rs:793 rustconn/src/window/mc_launch.rs:629
+msgid "Password"
+msgstr "Wachtwoord"
+
+#: rustconn/src/app_lock.rs:364 rustconn/src/dialogs/bitwarden_unlock.rs:158
+#: rustconn/src/dialogs/kdbx_unlock.rs:122
+#: rustconn/src/dialogs/key_unlock.rs:71
+#: rustconn/src/dialogs/portable_unlock.rs:103
+#: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1359
+#: rustconn/src/dialogs/vault_entry.rs:379 rustconn/src/secret_popover.rs:187
+msgid "Unlock"
+msgstr "Ontgrendelen"
+
+#: rustconn/src/app_lock.rs:386
+msgid "The App Lock settings cannot be read: {}"
+msgstr "De instellingen van de appvergrendeling kunnen niet worden gelezen: {}"
+
+#: rustconn/src/app_lock.rs:460 rustconn/src/dialogs/app_lock.rs:226
+msgid "Incorrect password"
+msgstr "Onjuist wachtwoord"
+
+#: rustconn/src/app_lock.rs:464 rustconn/src/app_lock.rs:466
+#: rustconn/src/dialogs/app_lock.rs:235 rustconn/src/dialogs/kdbx_unlock.rs:218
+#: rustconn/src/dialogs/portable_unlock.rs:191
+#: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3318
+msgid "Verification failed"
+msgstr "Verificatie mislukt"
 
 #: rustconn/src/command_macros.rs:86 rustconn/src/command_macros.rs:98
 msgid "This shortcut is already used by “{}”"
@@ -328,7 +376,7 @@ msgstr "Naar hoofdvenster verplaatsen"
 #: rustconn/src/detached_window.rs:594
 #: rustconn/src/dialogs/command_palette.rs:705
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:58
-#: rustconn/src/dialogs/shortcuts.rs:188 rustconn/src/dialogs/shortcuts.rs:346
+#: rustconn/src/dialogs/shortcuts.rs:188 rustconn/src/dialogs/shortcuts.rs:347
 #: rustconn/src/split_view/bridge.rs:2468 rustconn/src/window/ui.rs:424
 msgid "Keyboard Shortcuts"
 msgstr "Sneltoetsen"
@@ -350,6 +398,93 @@ msgstr "Hoofdmenu (F10)"
 #: rustconn/src/detached_window.rs:607 rustconn/src/window/ui.rs:133
 msgid "Main Menu"
 msgstr "Hoofdmenu"
+
+#: rustconn/src/dialogs/app_lock.rs:24 rustconn/src/dialogs/app_lock.rs:305
+msgid "App Lock"
+msgstr "Appvergrendeling"
+
+#: rustconn/src/dialogs/app_lock.rs:39
+msgid "On: RustConn asks for the password when it starts"
+msgstr "Aan: RustConn vraagt bij het starten om het wachtwoord"
+
+#: rustconn/src/dialogs/app_lock.rs:40
+msgid "Change…"
+msgstr "Wijzigen…"
+
+#: rustconn/src/dialogs/app_lock.rs:42
+msgid "Ask for a password before RustConn can be used"
+msgstr "Om een wachtwoord vragen voordat RustConn kan worden gebruikt"
+
+#: rustconn/src/dialogs/app_lock.rs:43
+msgid "Set Up…"
+msgstr "Instellen…"
+
+#: rustconn/src/dialogs/app_lock.rs:148
+msgid "Enter the current password"
+msgstr "Voer het huidige wachtwoord in"
+
+#: rustconn/src/dialogs/app_lock.rs:160
+msgid "Enter a new password"
+msgstr "Voer een nieuw wachtwoord in"
+
+#: rustconn/src/dialogs/app_lock.rs:166
+msgid "Use at least {} characters"
+msgstr "Gebruik minstens {} tekens"
+
+#: rustconn/src/dialogs/app_lock.rs:175
+msgid "The passwords do not match"
+msgstr "De wachtwoorden zijn niet gelijk"
+
+#: rustconn/src/dialogs/app_lock.rs:231
+msgid "Could not save the App Lock settings: {}"
+msgstr ""
+"De instellingen van de appvergrendeling konden niet worden opgeslagen: {}"
+
+#: rustconn/src/dialogs/app_lock.rs:246
+msgid "Current password"
+msgstr "Huidig wachtwoord"
+
+#: rustconn/src/dialogs/app_lock.rs:247
+msgid "New password"
+msgstr "Nieuw wachtwoord"
+
+#: rustconn/src/dialogs/app_lock.rs:248
+msgid "Confirm new password"
+msgstr "Nieuw wachtwoord bevestigen"
+
+#: rustconn/src/dialogs/app_lock.rs:252
+msgid ""
+"A forgotten password cannot be recovered. App Lock protects the RustConn "
+"windows; it does not encrypt your files or lock rustconn-cli and external "
+"viewers."
+msgstr ""
+"Een vergeten wachtwoord kan niet worden hersteld. De appvergrendeling "
+"beschermt de vensters van RustConn; ze versleutelt uw bestanden niet en "
+"vergrendelt rustconn-cli en externe viewers niet."
+
+#: rustconn/src/dialogs/app_lock.rs:257
+msgid "New password (empty keeps the current one)"
+msgstr "Nieuw wachtwoord (leeg behoudt het huidige)"
+
+#: rustconn/src/dialogs/app_lock.rs:263
+msgid "Lock after inactivity"
+msgstr "Vergrendelen na inactiviteit"
+
+#: rustconn/src/dialogs/app_lock.rs:264
+msgid "Minutes without input in RustConn; 0 never locks"
+msgstr "Minuten zonder invoer in RustConn; 0 vergrendelt nooit"
+
+#: rustconn/src/dialogs/app_lock.rs:275
+msgid "Lock with the screen"
+msgstr "Vergrendelen met het scherm"
+
+#: rustconn/src/dialogs/app_lock.rs:276
+msgid "Also when the computer suspends"
+msgstr "Ook wanneer de computer in slaapstand gaat"
+
+#: rustconn/src/dialogs/app_lock.rs:324
+msgid "Turn Off App Lock"
+msgstr "Appvergrendeling uitschakelen"
 
 #: rustconn/src/dialogs/ask_prompt.rs:64
 msgid "Enter Connection Details"
@@ -535,7 +670,7 @@ msgstr "Aanmaken"
 #: rustconn/src/dialogs/connection/advanced_tab.rs:919
 #: rustconn/src/dialogs/connection/general_tab.rs:112
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:134
-#: rustconn/src/dialogs/export.rs:383 rustconn/src/dialogs/settings/mod.rs:2199
+#: rustconn/src/dialogs/export.rs:383 rustconn/src/dialogs/settings/mod.rs:2201
 #: rustconn/src/dialogs/smart_folder.rs:118 rustconn/src/dialogs/snippet.rs:193
 #: rustconn/src/dialogs/template.rs:577
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:78
@@ -559,7 +694,7 @@ msgstr "Aanmeldopdracht"
 #: rustconn/src/dialogs/credential_transfer.rs:458
 #: rustconn/src/dialogs/install_client.rs:298
 #: rustconn/src/dialogs/install_client.rs:308
-#: rustconn/src/dialogs/shortcuts.rs:102 rustconn/src/dialogs/shortcuts.rs:214
+#: rustconn/src/dialogs/shortcuts.rs:102 rustconn/src/dialogs/shortcuts.rs:215
 #: rustconn/src/dialogs/widgets.rs:1170
 #: rustconn/src/embedded_session_toolbar.rs:309
 #: rustconn/src/embedded_session_toolbar.rs:785
@@ -760,15 +895,6 @@ msgstr "In plaats daarvan wachtwoord invoeren"
 msgid "Unlock & Connect"
 msgstr "Ontgrendelen en verbinden"
 
-#: rustconn/src/dialogs/bitwarden_unlock.rs:158
-#: rustconn/src/dialogs/kdbx_unlock.rs:122
-#: rustconn/src/dialogs/key_unlock.rs:71
-#: rustconn/src/dialogs/portable_unlock.rs:103
-#: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1359
-#: rustconn/src/dialogs/vault_entry.rs:379 rustconn/src/secret_popover.rs:187
-msgid "Unlock"
-msgstr "Ontgrendelen"
-
 #: rustconn/src/dialogs/bitwarden_unlock.rs:194
 #: rustconn/src/dialogs/key_unlock.rs:148
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1421
@@ -823,7 +949,7 @@ msgstr ""
 "lidmaatschap in"
 
 #: rustconn/src/dialogs/cluster.rs:298
-#: rustconn/src/dialogs/settings/ui_tab.rs:550
+#: rustconn/src/dialogs/settings/ui_tab.rs:548
 #: rustconn/src/dialogs/shortcuts.rs:181 rustconn/src/sidebar_ui.rs:1536
 msgid "Connections"
 msgstr "Verbindingen"
@@ -892,7 +1018,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/command_palette.rs:82
 #: rustconn/src/dialogs/command_palette.rs:101
-#: rustconn/src/dialogs/shortcuts.rs:210 rustconn/src/split_view/bridge.rs:2479
+#: rustconn/src/dialogs/shortcuts.rs:211 rustconn/src/split_view/bridge.rs:2479
 msgid "Command Palette"
 msgstr "Opdrachtenpalet"
 
@@ -912,14 +1038,14 @@ msgstr "Geen resultaten"
 #: rustconn/src/dialogs/command_palette.rs:691
 #: rustconn/src/dialogs/connection_wizard/mod.rs:582
 #: rustconn/src/dialogs/connection_wizard/protocol_page.rs:547
-#: rustconn/src/dialogs/shortcuts.rs:196 rustconn/src/sidebar_ui.rs:788
+#: rustconn/src/dialogs/shortcuts.rs:197 rustconn/src/sidebar_ui.rs:788
 #: rustconn/src/sidebar_ui.rs:1568 rustconn/src/split_view/bridge.rs:2335
 #: rustconn/src/window/ui.rs:332
 msgid "New Connection"
 msgstr "Nieuwe verbinding"
 
 #: rustconn/src/dialogs/command_palette.rs:692
-#: rustconn/src/dialogs/shortcuts.rs:198 rustconn/src/sidebar_ui.rs:789
+#: rustconn/src/dialogs/shortcuts.rs:199 rustconn/src/sidebar_ui.rs:789
 #: rustconn/src/sidebar_ui.rs:1369 rustconn/src/sidebar_ui.rs:1574
 #: rustconn/src/window/connection_dialogs.rs:397 rustconn/src/window/ui.rs:338
 msgid "New Group"
@@ -927,9 +1053,9 @@ msgstr "Nieuwe groep"
 
 #: rustconn/src/dialogs/command_palette.rs:693
 #: rustconn/src/dialogs/settings/terminal_tab.rs:553
-#: rustconn/src/dialogs/settings/ui_tab.rs:655
-#: rustconn/src/dialogs/settings/ui_tab.rs:992
-#: rustconn/src/dialogs/shortcuts.rs:202
+#: rustconn/src/dialogs/settings/ui_tab.rs:653
+#: rustconn/src/dialogs/settings/ui_tab.rs:990
+#: rustconn/src/dialogs/shortcuts.rs:203
 #: rustconn/src/split_view/adapter.rs:2240
 #: rustconn/src/split_view/adapter.rs:2291
 #: rustconn/src/split_view/bridge.rs:2480 rustconn/src/tray.rs:312
@@ -940,7 +1066,7 @@ msgid "Local Shell"
 msgstr "Lokale shell"
 
 #: rustconn/src/dialogs/command_palette.rs:694
-#: rustconn/src/dialogs/shortcuts.rs:201 rustconn/src/sidebar_ui.rs:787
+#: rustconn/src/dialogs/shortcuts.rs:202 rustconn/src/sidebar_ui.rs:787
 #: rustconn/src/sidebar_ui.rs:1592 rustconn/src/split_view/bridge.rs:2342
 #: rustconn/src/split_view/bridge.rs:2478
 #: rustconn/src/window/edit_dialogs.rs:917 rustconn/src/window/ui.rs:87
@@ -951,7 +1077,7 @@ msgstr "Snelverbinding"
 #: rustconn/src/dialogs/command_palette.rs:695
 #: rustconn/src/dialogs/import/mod.rs:62 rustconn/src/dialogs/import/mod.rs:63
 #: rustconn/src/dialogs/settings/cloud_sync_tab.rs:184
-#: rustconn/src/dialogs/shortcuts.rs:199 rustconn/src/dialogs/widgets.rs:1169
+#: rustconn/src/dialogs/shortcuts.rs:200 rustconn/src/dialogs/widgets.rs:1169
 #: rustconn/src/split_view/bridge.rs:2349
 #: rustconn/src/window/edit_group.rs:1055
 msgid "Import"
@@ -959,34 +1085,34 @@ msgstr "Importeren"
 
 #: rustconn/src/dialogs/command_palette.rs:696
 #: rustconn/src/dialogs/export.rs:101 rustconn/src/dialogs/export.rs:102
-#: rustconn/src/dialogs/shortcuts.rs:200 rustconn/src/dialogs/widgets.rs:1168
+#: rustconn/src/dialogs/shortcuts.rs:201 rustconn/src/dialogs/widgets.rs:1168
 msgid "Export"
 msgstr "Exporteren"
 
 #: rustconn/src/dialogs/command_palette.rs:698
-#: rustconn/src/dialogs/shortcuts.rs:237 rustconn/src/embedded.rs:258
+#: rustconn/src/dialogs/shortcuts.rs:238 rustconn/src/embedded.rs:258
 msgid "Toggle Fullscreen"
 msgstr "Volledig scherm in-/uitschakelen"
 
 #: rustconn/src/dialogs/command_palette.rs:699
-#: rustconn/src/dialogs/shortcuts.rs:240
+#: rustconn/src/dialogs/shortcuts.rs:241
 msgid "Toggle Keyboard Passthrough"
 msgstr "Toetsenborddoorgifte wisselen"
 
 #: rustconn/src/dialogs/command_palette.rs:700
-#: rustconn/src/dialogs/shortcuts.rs:228 rustconn/src/window/ui.rs:156
+#: rustconn/src/dialogs/shortcuts.rs:229 rustconn/src/window/ui.rs:156
 #: rustconn/src/window/ui.rs:161
 msgid "Split Down"
 msgstr "Omlaag splitsen"
 
 #: rustconn/src/dialogs/command_palette.rs:701
-#: rustconn/src/dialogs/shortcuts.rs:229 rustconn/src/window/ui.rs:172
+#: rustconn/src/dialogs/shortcuts.rs:230 rustconn/src/window/ui.rs:172
 #: rustconn/src/window/ui.rs:177
 msgid "Split Right"
 msgstr "Rechts splitsen"
 
 #: rustconn/src/dialogs/command_palette.rs:702
-#: rustconn/src/dialogs/shortcuts.rs:232 rustconn/src/sidebar_ui.rs:541
+#: rustconn/src/dialogs/shortcuts.rs:233 rustconn/src/sidebar_ui.rs:541
 #: rustconn/src/split_view/adapter.rs:229
 #: rustconn/src/terminal/split_close.rs:454
 #: rustconn/src/terminal/tab_menu.rs:1558
@@ -1003,13 +1129,13 @@ msgid "Join Shared Session…"
 msgstr "Deelnemen aan gedeelde sessie…"
 
 #: rustconn/src/dialogs/command_palette.rs:706
-#: rustconn/src/dialogs/shortcuts.rs:222 rustconn/src/terminal/mod.rs:728
+#: rustconn/src/dialogs/shortcuts.rs:223 rustconn/src/terminal/mod.rs:728
 #: rustconn/src/terminal/mod.rs:734
 msgid "Tab Overview"
 msgstr "Tabbladoverzicht"
 
 #: rustconn/src/dialogs/command_palette.rs:707
-#: rustconn/src/dialogs/shortcuts.rs:223
+#: rustconn/src/dialogs/shortcuts.rs:224
 msgid "Switch Tab"
 msgstr "Tabblad wisselen"
 
@@ -1062,7 +1188,7 @@ msgid "Override terminal colors for this connection"
 msgstr "Terminalkleuren voor deze verbinding overschrijven"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:91
-#: rustconn/src/dialogs/settings/ui_tab.rs:598
+#: rustconn/src/dialogs/settings/ui_tab.rs:596
 msgid "Custom"
 msgstr "Aangepast"
 
@@ -1118,7 +1244,7 @@ msgid "Reset Theme"
 msgstr "Thema herstellen"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:291
-#: rustconn/src/dialogs/settings/mod.rs:1006
+#: rustconn/src/dialogs/settings/mod.rs:1010
 #: rustconn/src/dialogs/statistics.rs:87
 msgid "Reset"
 msgstr "Herstellen"
@@ -1335,7 +1461,7 @@ msgid "Regex-based text highlighting for this connection"
 msgstr "Regex-gebaseerde tekstmarkering voor deze verbinding"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:628
-#: rustconn/src/dialogs/settings/mod.rs:2101
+#: rustconn/src/dialogs/settings/mod.rs:2103
 msgid "No highlight rules"
 msgstr "Geen markeringsregels"
 
@@ -1347,7 +1473,7 @@ msgid "Add Rule"
 msgstr "Regel toevoegen"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:656
-#: rustconn/src/dialogs/shortcuts.rs:193 rustconn/src/dialogs/wol.rs:38
+#: rustconn/src/dialogs/shortcuts.rs:194 rustconn/src/dialogs/wol.rs:38
 #: rustconn/src/sidebar_ui.rs:496 rustconn/src/smart_folder_ui.rs:464
 msgid "Wake-on-LAN"
 msgstr "Wake-on-LAN"
@@ -1409,7 +1535,7 @@ msgstr "Globale instelling gebruiken"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:830
 #: rustconn/src/dialogs/connection/dialog/rows.rs:450
-#: rustconn/src/dialogs/settings/ui_tab.rs:713
+#: rustconn/src/dialogs/settings/ui_tab.rs:711
 #: rustconn/src/window/edit_group.rs:2619
 msgid "Enabled"
 msgstr "Ingeschakeld"
@@ -1435,7 +1561,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:932
 #: rustconn/src/dialogs/connection/advanced_tab.rs:936
-#: rustconn/src/dialogs/settings/mod.rs:2219
+#: rustconn/src/dialogs/settings/mod.rs:2221
 msgid "Pattern (regex)"
 msgstr "Patroon (regex)"
 
@@ -1447,22 +1573,22 @@ msgstr "Onderstreping"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:980
 #: rustconn/src/dialogs/connection/advanced_tab.rs:983
-#: rustconn/src/dialogs/settings/mod.rs:2163
 #: rustconn/src/dialogs/settings/mod.rs:2165
+#: rustconn/src/dialogs/settings/mod.rs:2167
 msgid "Enable rule"
 msgstr "Regel inschakelen"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:988
 #: rustconn/src/dialogs/connection/dialog/rows.rs:288
 #: rustconn/src/dialogs/connection/dialog/rows.rs:290
-#: rustconn/src/dialogs/settings/mod.rs:2180
+#: rustconn/src/dialogs/settings/mod.rs:2182
 #: rustconn/src/window/edit_group.rs:2455
 #: rustconn/src/window/edit_group.rs:2457
 msgid "Delete rule"
 msgstr "Regel verwijderen"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:992
-#: rustconn/src/dialogs/settings/mod.rs:2184
+#: rustconn/src/dialogs/settings/mod.rs:2186
 msgid "Delete highlight rule"
 msgstr "Markeerregel verwijderen"
 
@@ -2163,7 +2289,7 @@ msgid "Script timed out after 30 seconds"
 msgstr "Script-timeout na 30 seconden"
 
 #: rustconn/src/dialogs/connection/dialog/construction.rs:193
-#: rustconn/src/dialogs/shortcuts.rs:197
+#: rustconn/src/dialogs/shortcuts.rs:198
 #: rustconn/src/window/connection_dialogs.rs:315
 msgid "New Connection (Advanced)"
 msgstr "Nieuwe verbinding (geavanceerd)"
@@ -2777,7 +2903,7 @@ msgid "Identity"
 msgstr "Identiteit"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:106
-#: rustconn/src/dialogs/settings/ui_tab.rs:459
+#: rustconn/src/dialogs/settings/ui_tab.rs:457
 msgid "Connection name"
 msgstr "Verbindingsnaam"
 
@@ -2819,7 +2945,7 @@ msgstr "Zero Trust"
 #: rustconn/src/dialogs/connection/vnc.rs:410
 #: rustconn/src/dialogs/connection/winrm.rs:23
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:131
-#: rustconn/src/dialogs/settings/mod.rs:482
+#: rustconn/src/dialogs/settings/mod.rs:486
 #: rustconn/src/dialogs/template.rs:756
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:84
 #: rustconn/src/dialogs/wol.rs:65 rustconn/src/dialogs/wol.rs:71
@@ -2966,20 +3092,6 @@ msgstr "Script"
 #: rustconn/src/dialogs/connection/general_tab.rs:316
 msgid "Password Source"
 msgstr "Wachtwoordbron"
-
-#: rustconn/src/dialogs/connection/general_tab.rs:335
-#: rustconn/src/dialogs/connection/ssh.rs:385
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:112
-#: rustconn/src/dialogs/connection_wizard/auth_page.rs:351
-#: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:97
-#: rustconn/src/dialogs/template.rs:700
-#: rustconn/src/window/connection_dialogs.rs:537
-#: rustconn/src/window/copy_field_actions.rs:225
-#: rustconn/src/window/edit_dialogs.rs:1008
-#: rustconn/src/window/edit_group.rs:279 rustconn/src/window/edit_group.rs:770
-#: rustconn/src/window/edit_group.rs:793 rustconn/src/window/mc_launch.rs:629
-msgid "Password"
-msgstr "Wachtwoord"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:342
 #: rustconn/src/dialogs/connection/general_tab.rs:346
@@ -6410,7 +6522,7 @@ msgstr ""
 "De controlesom wordt tijdens de installatie bij de leverancier opgehaald; "
 "dit detecteert beschadiging, geen gecompromitteerde leverancier."
 
-#: rustconn/src/dialogs/history.rs:33 rustconn/src/dialogs/shortcuts.rs:190
+#: rustconn/src/dialogs/history.rs:33 rustconn/src/dialogs/shortcuts.rs:191
 #: rustconn/src/sidebar_ui.rs:1451 rustconn/src/window/ui.rs:385
 msgid "Connection History"
 msgstr "Verbindingsgeschiedenis"
@@ -6480,7 +6592,7 @@ msgid "Choose Icon"
 msgstr "Pictogram kiezen"
 
 #: rustconn/src/dialogs/icon_picker.rs:293 rustconn/src/dialogs/script.rs:209
-#: rustconn/src/dialogs/script.rs:210 rustconn/src/dialogs/shortcuts.rs:207
+#: rustconn/src/dialogs/script.rs:210 rustconn/src/dialogs/shortcuts.rs:208
 #: rustconn/src/sidebar_ui.rs:1546 rustconn/src/split_view/bridge.rs:2481
 #: rustconn/src/window/remote_script.rs:486
 #: rustconn/src/window/remote_script.rs:487
@@ -7166,12 +7278,6 @@ msgstr ""
 msgid "Verifying…"
 msgstr "Controleren…"
 
-#: rustconn/src/dialogs/kdbx_unlock.rs:218
-#: rustconn/src/dialogs/portable_unlock.rs:191
-#: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3318
-msgid "Verification failed"
-msgstr "Verificatie mislukt"
-
 #: rustconn/src/dialogs/key_setup.rs:45
 msgid "Looking up the stored password…"
 msgstr "Opgeslagen wachtwoord opzoeken…"
@@ -7391,7 +7497,7 @@ msgid "The host name could not be resolved. Check the host name."
 msgstr "De hostnaam kon niet worden omgezet. Controleer de hostnaam."
 
 #: rustconn/src/dialogs/key_setup.rs:387
-#: rustconn/src/window/session_lifecycle.rs:1074
+#: rustconn/src/window/session_lifecycle.rs:1076
 msgid "The server closed the connection."
 msgstr "De server heeft de verbinding verbroken."
 
@@ -7858,7 +7964,7 @@ msgid "Connect to {}"
 msgstr "Verbinden met {}"
 
 #: rustconn/src/dialogs/password_generator.rs:25
-#: rustconn/src/dialogs/shortcuts.rs:192 rustconn/src/window/ui.rs:366
+#: rustconn/src/dialogs/shortcuts.rs:193 rustconn/src/window/ui.rs:366
 msgid "Password Generator"
 msgstr "Wachtwoordgenerator"
 
@@ -8331,7 +8437,7 @@ msgstr "Fout"
 
 #: rustconn/src/dialogs/script.rs:110 rustconn/src/dialogs/script.rs:144
 #: rustconn/src/dialogs/script.rs:147 rustconn/src/dialogs/script.rs:191
-#: rustconn/src/dialogs/shortcuts.rs:204 rustconn/src/embedded_rdp/mod.rs:489
+#: rustconn/src/dialogs/shortcuts.rs:205 rustconn/src/embedded_rdp/mod.rs:489
 #: rustconn/src/embedded_rdp/mod.rs:1075
 #: rustconn/src/embedded_session_toolbar.rs:641
 #: rustconn/src/embedded_session_toolbar.rs:1317 rustconn/src/window/ui.rs:362
@@ -8943,74 +9049,74 @@ msgstr ""
 "Ingebouwde regels die veelvoorkomende logniveaus kleuren. Schakel uit om "
 "alleen uw eigen regels te gebruiken."
 
-#: rustconn/src/dialogs/settings/mod.rs:512
+#: rustconn/src/dialogs/settings/mod.rs:516
 msgid "Backup & Restore"
 msgstr "Back-up en herstel"
 
-#: rustconn/src/dialogs/settings/mod.rs:513
+#: rustconn/src/dialogs/settings/mod.rs:517
 msgid "Export or import all settings as a ZIP archive"
 msgstr "Exporteer of importeer alle instellingen als ZIP-archief"
 
-#: rustconn/src/dialogs/settings/mod.rs:517
+#: rustconn/src/dialogs/settings/mod.rs:521
 msgid "Backup Settings…"
 msgstr "Instellingen back-uppen…"
 
-#: rustconn/src/dialogs/settings/mod.rs:518
+#: rustconn/src/dialogs/settings/mod.rs:522
 msgid "Save all configuration files to a ZIP archive"
 msgstr "Sla alle configuratiebestanden op in een ZIP-archief"
 
-#: rustconn/src/dialogs/settings/mod.rs:521
+#: rustconn/src/dialogs/settings/mod.rs:525
 msgid "Restore Settings…"
 msgstr "Instellingen herstellen…"
 
-#: rustconn/src/dialogs/settings/mod.rs:523
+#: rustconn/src/dialogs/settings/mod.rs:527
 msgid "Load configuration from a ZIP archive (restart required)"
 msgstr "Configuratie laden uit een ZIP-archief (herstart vereist)"
 
-#: rustconn/src/dialogs/settings/mod.rs:551
+#: rustconn/src/dialogs/settings/mod.rs:555
 msgid "Save Backup"
 msgstr "Back-up opslaan"
 
-#: rustconn/src/dialogs/settings/mod.rs:556
-#: rustconn/src/dialogs/settings/mod.rs:620
+#: rustconn/src/dialogs/settings/mod.rs:560
+#: rustconn/src/dialogs/settings/mod.rs:624
 msgid "ZIP archives"
 msgstr "ZIP-archieven"
 
-#: rustconn/src/dialogs/settings/mod.rs:569
+#: rustconn/src/dialogs/settings/mod.rs:573
 msgid "Backup saved ({} files)"
 msgstr "Back-up opgeslagen ({} bestanden)"
 
-#: rustconn/src/dialogs/settings/mod.rs:582
-#: rustconn/src/dialogs/settings/mod.rs:591
+#: rustconn/src/dialogs/settings/mod.rs:586
+#: rustconn/src/dialogs/settings/mod.rs:595
 msgid "Backup failed"
 msgstr "Back-up mislukt"
 
-#: rustconn/src/dialogs/settings/mod.rs:593
-#: rustconn/src/dialogs/settings/mod.rs:726
+#: rustconn/src/dialogs/settings/mod.rs:597
+#: rustconn/src/dialogs/settings/mod.rs:730
 msgid "Cannot access the configuration directory: {}"
 msgstr "Kan de configuratiemap niet openen: {}"
 
-#: rustconn/src/dialogs/settings/mod.rs:616
+#: rustconn/src/dialogs/settings/mod.rs:620
 msgid "Open Backup"
 msgstr "Back-up openen"
 
-#: rustconn/src/dialogs/settings/mod.rs:634
+#: rustconn/src/dialogs/settings/mod.rs:638
 msgid "Restore Settings?"
 msgstr "Instellingen herstellen?"
 
-#: rustconn/src/dialogs/settings/mod.rs:636
+#: rustconn/src/dialogs/settings/mod.rs:640
 msgid ""
 "This will overwrite current settings. A restart is required to apply changes."
 msgstr ""
 "Dit overschrijft de huidige instellingen. Een herstart is vereist om "
 "wijzigingen toe te passen."
 
-#: rustconn/src/dialogs/settings/mod.rs:640 rustconn/src/sidebar_ui.rs:731
+#: rustconn/src/dialogs/settings/mod.rs:644 rustconn/src/sidebar_ui.rs:731
 #: rustconn/src/window/session_restore.rs:216
 msgid "Restore"
 msgstr "Herstellen"
 
-#: rustconn/src/dialogs/settings/mod.rs:672
+#: rustconn/src/dialogs/settings/mod.rs:676
 msgid ""
 "The files were restored, but the settings could not be reloaded. Restart "
 "RustConn to apply them."
@@ -9018,42 +9124,42 @@ msgstr ""
 "De bestanden zijn hersteld, maar de instellingen konden niet opnieuw worden "
 "geladen. Herstart RustConn om ze toe te passen."
 
-#: rustconn/src/dialogs/settings/mod.rs:687
+#: rustconn/src/dialogs/settings/mod.rs:691
 msgid "Settings Restored"
 msgstr "Instellingen hersteld"
 
-#: rustconn/src/dialogs/settings/mod.rs:689
+#: rustconn/src/dialogs/settings/mod.rs:693
 msgid "Restored {} files. Restart RustConn to apply the restored settings."
 msgstr ""
 "{} bestanden hersteld. Herstart RustConn om de herstelde instellingen toe te "
 "passen."
 
-#: rustconn/src/dialogs/settings/mod.rs:693
+#: rustconn/src/dialogs/settings/mod.rs:697
 msgid "Restart Later"
 msgstr "Later herstarten"
 
-#: rustconn/src/dialogs/settings/mod.rs:694
+#: rustconn/src/dialogs/settings/mod.rs:698
 msgid "Quit Now"
 msgstr "Nu afsluiten"
 
-#: rustconn/src/dialogs/settings/mod.rs:715
-#: rustconn/src/dialogs/settings/mod.rs:724
+#: rustconn/src/dialogs/settings/mod.rs:719
+#: rustconn/src/dialogs/settings/mod.rs:728
 msgid "Restore failed"
 msgstr "Herstel mislukt"
 
-#: rustconn/src/dialogs/settings/mod.rs:991
+#: rustconn/src/dialogs/settings/mod.rs:995
 msgid "No Overrides to Reset"
 msgstr "Geen overschrijvingen om te herstellen"
 
-#: rustconn/src/dialogs/settings/mod.rs:992
+#: rustconn/src/dialogs/settings/mod.rs:996
 msgid "Every connection already follows the global monitoring switch."
 msgstr "Elke verbinding volgt al de globale monitoringschakelaar."
 
-#: rustconn/src/dialogs/settings/mod.rs:999
+#: rustconn/src/dialogs/settings/mod.rs:1003
 msgid "Reset Per-Connection Overrides?"
 msgstr "Overschrijvingen per verbinding herstellen?"
 
-#: rustconn/src/dialogs/settings/mod.rs:1001
+#: rustconn/src/dialogs/settings/mod.rs:1005
 msgid ""
 "Connections that switch monitoring on or off themselves: {}. After the reset "
 "they follow the global switch. Polling intervals set per connection are kept."
@@ -9062,15 +9168,15 @@ msgstr ""
 "volgen ze de globale schakelaar. Pollingintervallen die per verbinding zijn "
 "ingesteld, blijven behouden."
 
-#: rustconn/src/dialogs/settings/mod.rs:1024
+#: rustconn/src/dialogs/settings/mod.rs:1028
 msgid "Connections reset to the global monitoring setting: {}"
 msgstr "Verbindingen teruggezet naar de globale monitoringinstelling: {}"
 
-#: rustconn/src/dialogs/settings/mod.rs:1032
+#: rustconn/src/dialogs/settings/mod.rs:1036
 msgid "Could Not Reset Overrides"
 msgstr "Overschrijvingen konden niet worden hersteld"
 
-#: rustconn/src/dialogs/settings/mod.rs:1034
+#: rustconn/src/dialogs/settings/mod.rs:1038
 msgid ""
 "The connections could not be saved. Check that the configuration folder is "
 "writable."
@@ -9078,25 +9184,25 @@ msgstr ""
 "De verbindingen konden niet worden opgeslagen. Controleer of de "
 "configuratiemap schrijfbaar is."
 
-#: rustconn/src/dialogs/settings/mod.rs:1090
+#: rustconn/src/dialogs/settings/mod.rs:1092
 msgid "There is no portable file at {}. Create it first, or correct the path."
 msgstr ""
 "Er staat geen portable bestand op {}. Maak het eerst aan of corrigeer het "
 "pad."
 
-#: rustconn/src/dialogs/settings/mod.rs:1145
+#: rustconn/src/dialogs/settings/mod.rs:1147
 msgid "Passphrase changed. Passwords encrypted again: {}"
 msgstr "Wachtwoordzin gewijzigd. Wachtwoorden opnieuw versleuteld: {}"
 
-#: rustconn/src/dialogs/settings/mod.rs:1316
+#: rustconn/src/dialogs/settings/mod.rs:1318
 msgid "Failed to start"
 msgstr "Starten mislukt"
 
-#: rustconn/src/dialogs/settings/mod.rs:1861
+#: rustconn/src/dialogs/settings/mod.rs:1863
 msgid "Passphrase was not saved"
 msgstr "Wachtwoordzin is niet opgeslagen"
 
-#: rustconn/src/dialogs/settings/mod.rs:1863
+#: rustconn/src/dialogs/settings/mod.rs:1865
 msgid ""
 "The passphrase for the portable file was not confirmed, so it was not saved. "
 "Everything else you changed was. Open Secrets again and type the passphrase "
@@ -9106,11 +9212,11 @@ msgstr ""
 "niet opgeslagen. Al uw andere wijzigingen wel. Open Geheimen opnieuw en typ "
 "de wachtwoordzin in beide velden."
 
-#: rustconn/src/dialogs/settings/mod.rs:2146
+#: rustconn/src/dialogs/settings/mod.rs:2148
 msgid "Untitled rule"
 msgstr "Naamloze regel"
 
-#: rustconn/src/dialogs/settings/mod.rs:2226
+#: rustconn/src/dialogs/settings/mod.rs:2228
 msgid ""
 "Regular expression, for example (?i)\\bINFO\\b. Set the colour in the fields "
 "below."
@@ -10782,7 +10888,7 @@ msgstr "Taal"
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:235
 #: rustconn/src/dialogs/settings/ui_tab.rs:251
-#: rustconn/src/dialogs/settings/ui_tab.rs:683
+#: rustconn/src/dialogs/settings/ui_tab.rs:681
 msgid "Restart required to apply"
 msgstr "Herstart vereist om toe te passen"
 
@@ -10803,19 +10909,19 @@ msgstr "Breedte van de verbindingszijbalk in pixels"
 msgid "Fit to Content"
 msgstr "Aanpassen aan inhoud"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:289
+#: rustconn/src/dialogs/settings/ui_tab.rs:288
 msgid "Resize sidebar by dragging"
 msgstr "Zijbalkbreedte wijzigen door te slepen"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:290
+#: rustconn/src/dialogs/settings/ui_tab.rs:289
 msgid "Drag the sidebar's edge to change the width above"
 msgstr "Sleep de rand van de zijbalk om de breedte hierboven te wijzigen"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:298
+#: rustconn/src/dialogs/settings/ui_tab.rs:297
 msgid "Compact interface"
 msgstr "Compacte interface"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:300
+#: rustconn/src/dialogs/settings/ui_tab.rs:299
 msgid ""
 "Reduce header bar, tab bar, and toolbar height for a denser layout. Applied "
 "instantly"
@@ -10823,11 +10929,11 @@ msgstr ""
 "Verklein de hoogte van de kopbalk, tabbalk en werkbalk voor een compactere "
 "indeling. Wordt direct toegepast"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:312
+#: rustconn/src/dialogs/settings/ui_tab.rs:311
 msgid "Open session toolbar on hover"
 msgstr "Sessiebalk openen bij aanwijzen"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:314
+#: rustconn/src/dialogs/settings/ui_tab.rs:313
 msgid ""
 "Reveal the floating viewer toolbar (RDP, VNC and the embedded browser) from "
 "its handle on the top edge of the pane when the pointer touches it. When "
@@ -10839,43 +10945,43 @@ msgstr ""
 "aanwijzer die raakt. Als dit uit staat, moet op de greep worden geklikt. "
 "Heeft geen invloed op terminalsessies, die geen zwevende werkbalk hebben"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:323
+#: rustconn/src/dialogs/settings/ui_tab.rs:322
 msgid "Top centre"
 msgstr "Boven midden"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:324
+#: rustconn/src/dialogs/settings/ui_tab.rs:323
 msgid "Top left"
 msgstr "Boven links"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:325
+#: rustconn/src/dialogs/settings/ui_tab.rs:324
 msgid "Top right"
 msgstr "Boven rechts"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:326
+#: rustconn/src/dialogs/settings/ui_tab.rs:325
 msgid "Bottom centre"
 msgstr "Onder midden"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:327
+#: rustconn/src/dialogs/settings/ui_tab.rs:326
 msgid "Bottom left"
 msgstr "Onder links"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:328
+#: rustconn/src/dialogs/settings/ui_tab.rs:327
 msgid "Bottom right"
 msgstr "Onder rechts"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:333
+#: rustconn/src/dialogs/settings/ui_tab.rs:332
 msgid "Session toolbar position"
 msgstr "Positie van sessiewerkbalk"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:335
+#: rustconn/src/dialogs/settings/ui_tab.rs:334
 msgid "Handle position in RDP, VNC and browser sessions opened afterwards"
 msgstr "Positie van de greep in daarna geopende RDP-, VNC- en browsersessies"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:347
+#: rustconn/src/dialogs/settings/ui_tab.rs:345
 msgid "Sidebar row spacing"
 msgstr "Regelafstand van zijbalk"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:349
+#: rustconn/src/dialogs/settings/ui_tab.rs:347
 msgid ""
 "Vertical space above and below each connection row, in pixels. Lower values "
 "fit more hosts on screen. Applied instantly"
@@ -10883,20 +10989,20 @@ msgstr ""
 "Verticale ruimte boven en onder elke verbindingsregel, in pixels. Lagere "
 "waarden tonen meer hosts op het scherm. Wordt direct toegepast"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:364
+#: rustconn/src/dialogs/settings/ui_tab.rs:362
 msgid "Sidebar text size"
 msgstr "Tekstgrootte van zijbalk"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:366
+#: rustconn/src/dialogs/settings/ui_tab.rs:364
 msgid "Font size of the connection names in the sidebar. Applied instantly"
 msgstr ""
 "Lettergrootte van de verbindingsnamen in de zijbalk. Wordt direct toegepast"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:411
+#: rustconn/src/dialogs/settings/ui_tab.rs:409
 msgid "Send terminal control shortcuts to the session"
 msgstr "Terminalbesturingssneltoetsen naar de sessie sturen"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:413
+#: rustconn/src/dialogs/settings/ui_tab.rs:411
 msgid ""
 "While a terminal or remote viewer is focused, let Ctrl+F/P/N and similar "
 "chords reach the session instead of the app"
@@ -10904,20 +11010,20 @@ msgstr ""
 "Terwijl een terminal of externe viewer focus heeft, laat Ctrl+F/P/N en "
 "vergelijkbare toetscombinaties de sessie bereiken in plaats van de app"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:422
+#: rustconn/src/dialogs/settings/ui_tab.rs:420
 msgid "Remember keyboard passthrough"
 msgstr "Toetsenbord-passthrough onthouden"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:424
+#: rustconn/src/dialogs/settings/ui_tab.rs:422
 msgid "Restore the passthrough state (Ctrl+Shift+Backspace) on the next start"
 msgstr ""
 "Passthrough-status (Ctrl+Shift+Backspace) herstellen bij volgende start"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:430
+#: rustconn/src/dialogs/settings/ui_tab.rs:428
 msgid "Auto-capture shortcuts in remote desktop"
 msgstr "Sneltoetsen in extern bureaublad automatisch opvangen"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:432
+#: rustconn/src/dialogs/settings/ui_tab.rs:430
 msgid ""
 "Forward Alt+Tab, Super and other desktop shortcuts to Windows RDP and VNC "
 "sessions while focused"
@@ -10925,23 +11031,23 @@ msgstr ""
 "Alt+Tab, Super en andere bureaubladsneltoetsen doorsturen naar Windows RDP- "
 "en VNC-sessies wanneer die focus hebben"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:441
+#: rustconn/src/dialogs/settings/ui_tab.rs:439
 msgid "Window"
 msgstr "Venster"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:445
+#: rustconn/src/dialogs/settings/ui_tab.rs:443
 msgid "Remember size"
 msgstr "Grootte onthouden"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:446
+#: rustconn/src/dialogs/settings/ui_tab.rs:444
 msgid "Restore window geometry on startup"
 msgstr "Venstergeometrie herstellen bij het opstarten"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:454
+#: rustconn/src/dialogs/settings/ui_tab.rs:452
 msgid "Tab Title"
 msgstr "Tabbladtitel"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:456
+#: rustconn/src/dialogs/settings/ui_tab.rs:454
 msgid ""
 "How tabs name a connection. The window title follows the tab, and the tab "
 "tooltip always shows the full folder path"
@@ -10949,23 +11055,23 @@ msgstr ""
 "Hoe tabbladen een verbinding noemen. De venstertitel volgt het tabblad, en "
 "de tooltip van het tabblad toont altijd het volledige mappad"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:460
+#: rustconn/src/dialogs/settings/ui_tab.rs:458
 msgid "Parent folder / Connection name"
 msgstr "Bovenliggende map / Verbindingsnaam"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:461
+#: rustconn/src/dialogs/settings/ui_tab.rs:459
 msgid "Full folder path / Connection name"
 msgstr "Volledig mappad / Verbindingsnaam"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:462
+#: rustconn/src/dialogs/settings/ui_tab.rs:460
 msgid "Connection name / Host name"
 msgstr "Verbindingsnaam / Hostnaam"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:471
+#: rustconn/src/dialogs/settings/ui_tab.rs:469
 msgid "Show connection in window title"
 msgstr "Verbinding in venstertitel tonen"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:473
+#: rustconn/src/dialogs/settings/ui_tab.rs:471
 msgid ""
 "Append the active connection name to the window title, so time-tracking "
 "tools can identify it"
@@ -10973,37 +11079,37 @@ msgstr ""
 "De actieve verbindingsnaam toevoegen aan de venstertitel, zodat "
 "tijdregistratietools het kunnen identificeren"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:479
+#: rustconn/src/dialogs/settings/ui_tab.rs:477
 msgid "Show hierarchy path in header"
 msgstr "Hiërarchiepad in de koptekst tonen"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:481
+#: rustconn/src/dialogs/settings/ui_tab.rs:479
 msgid ""
 "Show the groups that contain the active connection below the window title"
 msgstr ""
 "Toon de groepen die de actieve verbinding bevatten onder de venstertitel"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:486
+#: rustconn/src/dialogs/settings/ui_tab.rs:484
 msgid "Show Quick Connect button in header"
 msgstr "Knop Snelverbinding tonen in de kopbalk"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:487
+#: rustconn/src/dialogs/settings/ui_tab.rs:485
 msgid "Add a Quick Connect button after the sidebar button"
 msgstr "Een knop Snelverbinding toevoegen na de zijbalkknop"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:491
+#: rustconn/src/dialogs/settings/ui_tab.rs:489
 msgid "Show Search Connections button in header"
 msgstr "Knop Verbindingen zoeken tonen in de kopbalk"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:493
+#: rustconn/src/dialogs/settings/ui_tab.rs:491
 msgid "Search saved and recent connections without showing the sidebar"
 msgstr "Opgeslagen en recente verbindingen zoeken zonder de zijbalk te tonen"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:503
+#: rustconn/src/dialogs/settings/ui_tab.rs:501
 msgid "Show connection name in split panes"
 msgstr "Verbindingsnaam in gesplitste panelen weergeven"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:505
+#: rustconn/src/dialogs/settings/ui_tab.rs:503
 msgid ""
 "Display a compact header with the connection name at the top of each split-"
 "view pane"
@@ -11011,11 +11117,11 @@ msgstr ""
 "Toont bovenaan elk paneel van de gesplitste weergave een compacte kop met de "
 "verbindingsnaam"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:516
+#: rustconn/src/dialogs/settings/ui_tab.rs:514
 msgid "Hide hover controls in split panes"
 msgstr "Zweefbediening in gesplitste panelen verbergen"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:518
+#: rustconn/src/dialogs/settings/ui_tab.rs:516
 msgid ""
 "Hide the reveal arrow with the close/detach/reconnect buttons at the middle "
 "of the right edge of every split-view pane (all protocols). Close and detach "
@@ -11026,11 +11132,11 @@ msgstr ""
 "protocollen) verbergen. Sluiten en loskoppelen blijven bereikbaar via het "
 "deelvenstermenu (Shift+F10) en de zijbalk"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:528
+#: rustconn/src/dialogs/settings/ui_tab.rs:526
 msgid "Show directional tab-close items"
 msgstr "Richtinggebonden tabblad-sluitopties tonen"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:530
+#: rustconn/src/dialogs/settings/ui_tab.rs:528
 msgid ""
 "Add \"Close to the Left\" and \"Close to the Right\" to the tab menu's close "
 "options"
@@ -11038,11 +11144,11 @@ msgstr ""
 "„Links sluiten” en „Rechts sluiten” toevoegen aan de sluitopties van het "
 "tabbladmenu"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:539
+#: rustconn/src/dialogs/settings/ui_tab.rs:537
 msgid "Confirm before closing a connected tab"
 msgstr "Bevestigen voor het sluiten van een verbonden tabblad"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:541
+#: rustconn/src/dialogs/settings/ui_tab.rs:539
 msgid ""
 "Ask first when closing a tab with a live session. Connecting, disconnected "
 "and local shell tabs close without asking"
@@ -11050,15 +11156,15 @@ msgstr ""
 "Vraag voordat een tabblad met een actieve sessie wordt gesloten. Tabbladen "
 "die nog verbinden, verbroken tabbladen en lokale shells sluiten zonder vraag"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:551
+#: rustconn/src/dialogs/settings/ui_tab.rs:549
 msgid "Behavior when opening a connection from the sidebar"
 msgstr "Gedrag bij het openen van een verbinding via de zijbalk"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:557
+#: rustconn/src/dialogs/settings/ui_tab.rs:555
 msgid "Open a new session on every double-click"
 msgstr "Bij elke dubbelklik een nieuwe sessie openen"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:559
+#: rustconn/src/dialogs/settings/ui_tab.rs:557
 msgid ""
 "Double-clicking a connection always starts another session instead of "
 "focusing the one already open"
@@ -11066,11 +11172,11 @@ msgstr ""
 "Dubbelklikken op een verbinding start altijd nog een sessie in plaats van "
 "over te schakelen naar de al geopende sessie"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:568
+#: rustconn/src/dialogs/settings/ui_tab.rs:566
 msgid "Auto-hide the sidebar on connect"
 msgstr "Zijbalk automatisch verbergen bij verbinden"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:570
+#: rustconn/src/dialogs/settings/ui_tab.rs:568
 msgid ""
 "Hide the connection list when a session opens, to free space. It returns "
 "when you show it again or when the last session closes"
@@ -11079,11 +11185,11 @@ msgstr ""
 "vrij te maken. Hij keert terug wanneer je hem opnieuw toont of wanneer de "
 "laatste sessie sluit"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:577
+#: rustconn/src/dialogs/settings/ui_tab.rs:575
 msgid "Open tunnelled browser in the embedded browser"
 msgstr "Getunnelde browser openen in de ingebouwde browser"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:579
+#: rustconn/src/dialogs/settings/ui_tab.rs:577
 msgid ""
 "‘Open Browser via Tunnel’ uses the in-app browser; turn off to launch an "
 "external Chromium browser in incognito mode instead"
@@ -11091,31 +11197,31 @@ msgstr ""
 "‘Browser openen via tunnel’ gebruikt de ingebouwde browser; schakel uit om "
 "een externe Chromium-browser in incognitomodus te starten"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:588
+#: rustconn/src/dialogs/settings/ui_tab.rs:586
 msgid "Tunnelled browser start page"
 msgstr "Startpagina van getunnelde browser"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:595
+#: rustconn/src/dialogs/settings/ui_tab.rs:593
 msgid "Google"
 msgstr "Google"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:596
+#: rustconn/src/dialogs/settings/ui_tab.rs:594
 msgid "DuckDuckGo"
 msgstr "DuckDuckGo"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:597
+#: rustconn/src/dialogs/settings/ui_tab.rs:595
 msgid "ifconfig.me (show exit IP)"
 msgstr "ifconfig.me (uitgaand IP tonen)"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:605
+#: rustconn/src/dialogs/settings/ui_tab.rs:603
 msgid "Fill in a common start page, or Custom to type your own"
 msgstr "Een gangbare startpagina invullen, of Custom voor je eigen"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:626
+#: rustconn/src/dialogs/settings/ui_tab.rs:624
 msgid "External browser command (tunnelled)"
 msgstr "Externe browser voor tunnel (opdracht)"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:630
+#: rustconn/src/dialogs/settings/ui_tab.rs:628
 msgid ""
 "Command or path to a Chromium-based browser for the external tunnelled "
 "browser (e.g. chromium, brave-browser). Leave empty to auto-detect."
@@ -11124,77 +11230,77 @@ msgstr ""
 "getunnelde browser (bijv. chromium, brave-browser). Laat leeg voor "
 "automatische detectie."
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:645
+#: rustconn/src/dialogs/settings/ui_tab.rs:643
 msgid "Startup"
 msgstr "Opstarten"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:646
+#: rustconn/src/dialogs/settings/ui_tab.rs:644
 msgid "Action to perform when the application starts"
 msgstr "Actie bij het starten van de applicatie"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:651
+#: rustconn/src/dialogs/settings/ui_tab.rs:649
 msgid "On startup"
 msgstr "Bij opstarten"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:652
+#: rustconn/src/dialogs/settings/ui_tab.rs:650
 msgid "Open session automatically"
 msgstr "Sessie automatisch openen"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:654
-#: rustconn/src/dialogs/settings/ui_tab.rs:992
+#: rustconn/src/dialogs/settings/ui_tab.rs:652
+#: rustconn/src/dialogs/settings/ui_tab.rs:990
 msgid "Do Nothing"
 msgstr "Niets doen"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:667
+#: rustconn/src/dialogs/settings/ui_tab.rs:665
 msgid "Show Welcome tab"
 msgstr "Tabblad Welkom weergeven"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:668
+#: rustconn/src/dialogs/settings/ui_tab.rs:666
 msgid "Display Welcome tab when no session opens at startup"
 msgstr ""
 "Tabblad Welkom weergeven wanneer bij het opstarten geen sessie wordt geopend"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:676
+#: rustconn/src/dialogs/settings/ui_tab.rs:674
 msgid "Requires desktop environment with tray support"
 msgstr "Vereist een desktopomgeving met systeemvakondersteuning"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:682
+#: rustconn/src/dialogs/settings/ui_tab.rs:680
 msgid "System Tray"
 msgstr "Systeemvak"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:689
+#: rustconn/src/dialogs/settings/ui_tab.rs:687
 msgid "Minimize to tray"
 msgstr "Minimaliseren naar systeemvak"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:690
+#: rustconn/src/dialogs/settings/ui_tab.rs:688
 msgid "Hide window instead of closing"
 msgstr "Venster verbergen in plaats van sluiten"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:707
+#: rustconn/src/dialogs/settings/ui_tab.rs:705
 msgid "Session Restore"
 msgstr "Sessieherstel"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:708
+#: rustconn/src/dialogs/settings/ui_tab.rs:706
 msgid "Restore previous connections on startup"
 msgstr "Vorige verbindingen herstellen bij het opstarten"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:714
+#: rustconn/src/dialogs/settings/ui_tab.rs:712
 msgid "Reconnect to previous sessions on startup"
 msgstr "Bij het opstarten opnieuw verbinden met vorige sessies"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:719
+#: rustconn/src/dialogs/settings/ui_tab.rs:717
 msgid "Ask first"
 msgstr "Eerst vragen"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:720
+#: rustconn/src/dialogs/settings/ui_tab.rs:718
 msgid "Prompt before restoring sessions"
 msgstr "Vragen voor het herstellen van sessies"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:725
+#: rustconn/src/dialogs/settings/ui_tab.rs:723
 msgid "Max age"
 msgstr "Max. leeftijd"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:726
+#: rustconn/src/dialogs/settings/ui_tab.rs:724
 msgid "Hours before sessions expire"
 msgstr "Uren voordat sessies verlopen"
 
@@ -11242,7 +11348,7 @@ msgstr "Geselecteerde groep uitklappen (zijbalk)"
 msgid "Collapse group, or go to parent (sidebar)"
 msgstr "Groep inklappen, of naar bovenliggende groep gaan (zijbalk)"
 
-#: rustconn/src/dialogs/shortcuts.rs:103 rustconn/src/dialogs/shortcuts.rs:216
+#: rustconn/src/dialogs/shortcuts.rs:103 rustconn/src/dialogs/shortcuts.rs:217
 #: rustconn/src/embedded_session_toolbar.rs:316
 #: rustconn/src/embedded_session_toolbar.rs:786
 #: rustconn/src/embedded_session_toolbar.rs:1253
@@ -11289,78 +11395,82 @@ msgstr "Weergave"
 msgid "Quit"
 msgstr "Afsluiten"
 
-#: rustconn/src/dialogs/shortcuts.rs:191 rustconn/src/window/ui.rs:386
+#: rustconn/src/dialogs/shortcuts.rs:190 rustconn/src/window/ui.rs:428
+msgid "Lock RustConn"
+msgstr "RustConn vergrendelen"
+
+#: rustconn/src/dialogs/shortcuts.rs:192 rustconn/src/window/ui.rs:386
 msgid "Statistics"
 msgstr "Statistieken"
 
-#: rustconn/src/dialogs/shortcuts.rs:194
+#: rustconn/src/dialogs/shortcuts.rs:195
 msgid "SSH Tunnel Manager"
 msgstr "SSH-tunnelbeheer"
 
-#: rustconn/src/dialogs/shortcuts.rs:203
+#: rustconn/src/dialogs/shortcuts.rs:204
 #: rustconn/src/window/remote_script.rs:968
 #: rustconn/src/window/remote_script.rs:1006
 msgid "Run Local Script"
 msgstr "Lokaal script uitvoeren"
 
-#: rustconn/src/dialogs/shortcuts.rs:205 rustconn/src/sidebar_ui.rs:770
+#: rustconn/src/dialogs/shortcuts.rs:206 rustconn/src/sidebar_ui.rs:770
 #: rustconn/src/sidebar_ui.rs:1378
 msgid "Move to Group"
 msgstr "Verplaatsen naar groep"
 
-#: rustconn/src/dialogs/shortcuts.rs:208
+#: rustconn/src/dialogs/shortcuts.rs:209
 msgid "Focus Sidebar"
 msgstr "Focus op zijbalk"
 
-#: rustconn/src/dialogs/shortcuts.rs:209
+#: rustconn/src/dialogs/shortcuts.rs:210
 msgid "Focus Terminal"
 msgstr "Focus op terminal"
 
-#: rustconn/src/dialogs/shortcuts.rs:211
+#: rustconn/src/dialogs/shortcuts.rs:212
 msgid "Command Palette (Commands)"
 msgstr "Opdrachtenpalet (opdrachten)"
 
-#: rustconn/src/dialogs/shortcuts.rs:215
+#: rustconn/src/dialogs/shortcuts.rs:216
 #: rustconn/src/window/network_tools/tftp.rs:402
 msgid "Copy Address"
 msgstr "Adres kopiëren"
 
-#: rustconn/src/dialogs/shortcuts.rs:217 rustconn/src/window/snippets.rs:440
+#: rustconn/src/dialogs/shortcuts.rs:218 rustconn/src/window/snippets.rs:440
 #: rustconn/src/window/snippets.rs:618
 msgid "Execute Snippet"
 msgstr "Fragment uitvoeren"
 
-#: rustconn/src/dialogs/shortcuts.rs:218
+#: rustconn/src/dialogs/shortcuts.rs:219
 msgid "Find in Terminal"
 msgstr "Zoeken in terminal"
 
-#: rustconn/src/dialogs/shortcuts.rs:219 rustconn/src/dialogs/shortcuts.rs:829
+#: rustconn/src/dialogs/shortcuts.rs:220 rustconn/src/dialogs/shortcuts.rs:830
 #: rustconn/src/terminal/split_close.rs:113
 #: rustconn/src/terminal/tab_menu.rs:182
 msgid "Close Tab"
 msgstr "Tabblad sluiten"
 
-#: rustconn/src/dialogs/shortcuts.rs:220
+#: rustconn/src/dialogs/shortcuts.rs:221
 msgid "Next Tab"
 msgstr "Volgend tabblad"
 
-#: rustconn/src/dialogs/shortcuts.rs:221
+#: rustconn/src/dialogs/shortcuts.rs:222
 msgid "Previous Tab"
 msgstr "Vorig tabblad"
 
-#: rustconn/src/dialogs/shortcuts.rs:224
+#: rustconn/src/dialogs/shortcuts.rs:225
 msgid "Move Session to New Window"
 msgstr "Sessie naar nieuw venster verplaatsen"
 
-#: rustconn/src/dialogs/shortcuts.rs:225
+#: rustconn/src/dialogs/shortcuts.rs:226
 msgid "Previous Prompt"
 msgstr "Vorige prompt"
 
-#: rustconn/src/dialogs/shortcuts.rs:226
+#: rustconn/src/dialogs/shortcuts.rs:227
 msgid "Next Prompt"
 msgstr "Volgende prompt"
 
-#: rustconn/src/dialogs/shortcuts.rs:230 rustconn/src/split_view/adapter.rs:230
+#: rustconn/src/dialogs/shortcuts.rs:231 rustconn/src/split_view/adapter.rs:230
 #: rustconn/src/split_view/adapter.rs:1535
 #: rustconn/src/split_view/adapter.rs:1540
 #: rustconn/src/split_view/adapter.rs:2356
@@ -11368,42 +11478,42 @@ msgstr "Volgende prompt"
 msgid "Close Pane"
 msgstr "Deelvenster sluiten"
 
-#: rustconn/src/dialogs/shortcuts.rs:231 rustconn/src/sidebar_ui.rs:537
+#: rustconn/src/dialogs/shortcuts.rs:232 rustconn/src/sidebar_ui.rs:537
 #: rustconn/src/split_view/adapter.rs:223
 #: rustconn/src/split_view/adapter.rs:1504
 msgid "Move to Own Tab"
 msgstr "Naar eigen tabblad verplaatsen"
 
-#: rustconn/src/dialogs/shortcuts.rs:233 rustconn/src/dialogs/split_tabs.rs:39
+#: rustconn/src/dialogs/shortcuts.rs:234 rustconn/src/dialogs/split_tabs.rs:39
 msgid "Split with Other Tabs"
 msgstr "Splitsen met andere tabbladen"
 
-#: rustconn/src/dialogs/shortcuts.rs:234
+#: rustconn/src/dialogs/shortcuts.rs:235
 msgid "Focus Next Pane"
 msgstr "Focus op volgend deelvenster"
 
-#: rustconn/src/dialogs/shortcuts.rs:235
+#: rustconn/src/dialogs/shortcuts.rs:236
 msgid "Reconnect Session"
 msgstr "Sessie opnieuw verbinden"
 
-#: rustconn/src/dialogs/shortcuts.rs:238 rustconn/src/window/ui.rs:79
+#: rustconn/src/dialogs/shortcuts.rs:239 rustconn/src/window/ui.rs:79
 msgid "Toggle Sidebar"
 msgstr "Zijbalk wisselen"
 
-#: rustconn/src/dialogs/shortcuts.rs:239
+#: rustconn/src/dialogs/shortcuts.rs:240
 msgid "Toggle Compact Interface"
 msgstr "Compacte interface wisselen"
 
-#: rustconn/src/dialogs/shortcuts.rs:241 rustconn/src/window/ui.rs:224
+#: rustconn/src/dialogs/shortcuts.rs:242 rustconn/src/window/ui.rs:224
 msgid "Toggle Split Broadcast"
 msgstr "Uitzending in gesplitste weergave wisselen"
 
-#: rustconn/src/dialogs/shortcuts.rs:242
+#: rustconn/src/dialogs/shortcuts.rs:243
 #: rustconn/src/session_group_window.rs:741 rustconn/src/window/ui.rs:251
 msgid "Toggle Tab Broadcast"
 msgstr "Groepsuitzending schakelen"
 
-#: rustconn/src/dialogs/shortcuts.rs:372
+#: rustconn/src/dialogs/shortcuts.rs:373
 msgid "Search shortcuts…"
 msgstr "Sneltoetsen zoeken…"
 
@@ -12752,8 +12862,7 @@ msgstr "Verbinden…"
 msgid "Disconnect"
 msgstr "Verbinding verbreken"
 
-#. Translators: screen-reader name of a remote desktop view; {} is the
-#. connection name.
+#. Translators: screen-reader name of a remote desktop view; {} is the connection name.
 #: rustconn/src/embedded.rs:145 rustconn/src/embedded.rs:231
 msgid "Remote desktop {}"
 msgstr "Extern bureaublad {}"
@@ -12781,14 +12890,12 @@ msgstr ""
 msgid "Right Ctrl releases the keyboard and mouse grab"
 msgstr "Rechter Ctrl laat de toetsenbord- en muisgreep los"
 
-#. Translators: the first {} is the protocol (RDP, VNC), the second the
-#. connection name.
+#. Translators: the first {} is the protocol (RDP, VNC), the second the connection name.
 #: rustconn/src/embedded.rs:243
 msgid "{} session - {} (embedded)"
 msgstr "{}-sessie - {} (ingesloten)"
 
-#. Translators: the first {} is the protocol (RDP, VNC), the second the
-#. connection name.
+#. Translators: the first {} is the protocol (RDP, VNC), the second the connection name.
 #: rustconn/src/embedded.rs:249
 msgid "{} session - {} (external window)"
 msgstr "{}-sessie - {} (extern venster)"
@@ -18194,7 +18301,7 @@ msgstr "Opdracht voltooid: {}"
 msgid "Command failed with status {}: {}"
 msgstr "Opdracht mislukt met status {}: {}"
 
-#: rustconn/src/window/session_lifecycle.rs:1429
+#: rustconn/src/window/session_lifecycle.rs:1431
 msgid ""
 "Sign in again in the browser. The session reconnects when the login finishes."
 msgstr ""

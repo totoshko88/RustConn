@@ -187,6 +187,7 @@ fn i18n_markers() -> Vec<String> {
         i18n("Quit"),
         i18n("Keyboard Shortcuts"),
         i18n("Help"),
+        i18n("Lock RustConn"),
         i18n("Connection History"),
         i18n("Statistics"),
         i18n("Password Generator"),

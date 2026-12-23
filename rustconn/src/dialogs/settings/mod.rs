@@ -474,7 +474,11 @@ impl SettingsDialog {
         // 2. UI page already has UI groups; add keybinding groups
         move_groups(&keybindings_page, &ui_page);
 
-        // 3. Secrets page already has secrets groups; add SSH agent groups
+        // 3. Secrets page already has secrets groups; add App Lock and SSH agent
+        // groups. App Lock saves itself, so it has no part in the save below.
+        secrets_widgets
+            .page
+            .add(&crate::dialogs::app_lock::settings_group());
         move_groups(&ssh_agent_page, &secrets_widgets.page);
 
         // 4. Connection page — network defaults, then clients

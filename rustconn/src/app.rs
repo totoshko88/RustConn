@@ -346,12 +346,32 @@ fn handle_command_line(
 /// Opens `requests` in the window, or keeps them for `build_ui` when it does
 /// not exist yet.
 fn open_requests(app: &adw::Application, requests: Vec<crate::launch::LaunchRequest>) {
-    if let Some(window) = launch_window() {
+    if crate::app_lock::is_locked() {
+        crate::launch::add_pending(requests);
+        crate::app_lock::present();
+    } else if let Some(window) = launch_window() {
         window.present();
         window.open_launch_requests(requests);
     } else {
-        crate::launch::set_pending(requests);
+        crate::launch::add_pending(requests);
         app.activate();
+    }
+}
+
+/// Opens what launches asked for while App Lock was engaged.
+pub fn open_pending_launches() {
+    let requests = crate::launch::take_pending();
+    if !requests.is_empty()
+        && let Some(window) = launch_window()
+    {
+        window.open_launch_requests(requests);
+    }
+}
+
+/// Shows the main window, for an unlock that found every window in the tray.
+pub fn present_main_window() {
+    if let Some(window) = main_window() {
+        window.present();
     }
 }
 
@@ -469,8 +489,13 @@ pub fn create_application() -> adw::Application {
     app
 }
 
-/// Builds the main UI when the application is activated
+/// Handles an activation: shows the application, past App Lock when it is on.
 fn build_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
+    if crate::app_lock::is_locked() {
+        crate::app_lock::present();
+        return;
+    }
+
     // Guard against repeated activation (e.g. second instance, D-Bus
     // activation). If the main window already exists just present it. Tracked
     // explicitly rather than via `app.active_window()`, so a focused detached
@@ -508,6 +533,28 @@ fn build_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
 
     // Load CSS styles for split view panes
     load_css_styles();
+
+    // The lock window comes before the settings are loaded, so read the one key it
+    // needs. `build_main_ui` applies the scheme again from the settings.
+    apply_color_scheme(
+        match crate::startup_config::read_ui_string("color_scheme").as_deref() {
+            Some("light") => ColorScheme::Light,
+            Some("dark") => ColorScheme::Dark,
+            _ => ColorScheme::System,
+        },
+    );
+
+    // Nothing of the user's is loaded before App Lock is open.
+    let app_after_unlock = app.clone();
+    crate::app_lock::guard_startup(app, move || {
+        build_main_ui(&app_after_unlock, tray_manager);
+    });
+}
+
+/// Loads the application state and builds the main window.
+fn build_main_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
+    // Before any window is built, so the lock sees every one of them.
+    crate::app_lock::install(app);
 
     // Create shared application state (fast — secret backends deferred)
     let state = match create_shared_state() {
@@ -1385,6 +1432,18 @@ fn update_tray_state(
         last_state.session_count = session_count_u32;
     }
 
+    // The menu shows connection names, so it lists none while locked. Zeroed
+    // hashes bring the lists back on the first sync after the unlock.
+    if crate::app_lock::is_locked() {
+        if last_state.connections_hash != 0 || last_state.favorites_hash != 0 {
+            tray.set_recent_connections(Vec::new());
+            tray.set_favorites(Vec::new());
+            last_state.connections_hash = 0;
+            last_state.favorites_hash = 0;
+        }
+        return;
+    }
+
     // Update recent connections only if connection list has changed
     // Use DefaultHasher for a proper dirty check instead of a simple sum
     let connections_hash = {
@@ -1560,6 +1619,17 @@ fn setup_tray_handling(
             // absence of output proved neither. One line here answers that,
             // because the message is logged before anything can silently fail.
             tracing::debug!(?msg, "handling tray message");
+
+            // Quit goes through its action, which knows about the lock. Anything
+            // else would show or start something.
+            if crate::app_lock::is_locked() {
+                if matches!(msg, TrayMessage::Quit) {
+                    gio::prelude::ActionGroupExt::activate_action(&app, "quit", None);
+                } else {
+                    crate::app_lock::present();
+                }
+                continue;
+            }
 
             match msg {
                 TrayMessage::ShowWindow => {
@@ -2199,6 +2269,11 @@ fn setup_app_actions(
             notebook_for_quit.detached_count(),
             external_open,
         );
+        if open_sessions > 0 && crate::app_lock::is_locked() {
+            tracing::debug!(open_sessions, "quit refused while locked");
+            crate::app_lock::refuse_quit();
+            return;
+        }
         if open_sessions > 0 {
             // Ctrl+Q can be pressed in a detached window, which is a real
             // application window: parent the dialog there so it is not raised

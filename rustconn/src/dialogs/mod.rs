@@ -53,6 +53,7 @@ pub(crate) fn rdp_keyboard_hook_label(
     }
 }
 
+pub mod app_lock;
 mod ask_prompt;
 mod backend_missing;
 pub mod backend_profiles;

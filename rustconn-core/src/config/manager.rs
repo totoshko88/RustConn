@@ -34,6 +34,9 @@ const CONFIG_FILE: &str = "config.toml";
 /// The secret backend profiles, apart from `config.toml`: see
 /// [`super::settings::BackendProfilesFile`].
 const PROFILES_FILE: &str = "secret_backends.toml";
+/// The App Lock, apart from `config.toml` and from backups: see
+/// [`crate::config::app_lock`].
+const APP_LOCK_FILE: &str = "app_lock.toml";
 
 /// How long a config write waits for the `.lock` another *process* holds.
 ///
@@ -1537,6 +1540,52 @@ impl ConfigManager {
         let mut settings = self.load_settings()?;
         settings.global_variables = variables.to_vec();
         self.save_settings(&settings)
+    }
+
+    // ========== App Lock ==========
+
+    /// Loads the App Lock, or `None` when none is set.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the file exists but cannot be read or parsed. The
+    /// caller must then stay locked: a damaged file is not an open one.
+    pub fn load_app_lock(&self) -> ConfigResult<Option<super::app_lock::AppLock>> {
+        let path = self.config_dir.join(APP_LOCK_FILE);
+        match fs::read_to_string(&path) {
+            Ok(content) => Self::parse_toml(&content, &path).map(Some),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(ConfigError::Parse(format!(
+                "Failed to read {}: {e}",
+                path.display()
+            ))),
+        }
+    }
+
+    /// Saves the App Lock.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the file cannot be written.
+    pub fn save_app_lock(&self, lock: &super::app_lock::AppLock) -> ConfigResult<()> {
+        self.ensure_config_dir()?;
+        self.save_toml_file(&self.config_dir.join(APP_LOCK_FILE), lock)
+    }
+
+    /// Turns the App Lock off by deleting its file; fine if there is none.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the file exists and cannot be deleted.
+    pub fn remove_app_lock(&self) -> ConfigResult<()> {
+        let path = self.config_dir.join(APP_LOCK_FILE);
+        match fs::remove_file(&path) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(ConfigError::Write(format!(
+                "Failed to delete {}: {e}",
+                path.display()
+            ))),
+            _ => Ok(()),
+        }
     }
 
     // ========== Generic TOML Operations ==========

@@ -9,6 +9,7 @@ rustconn/assets/io.github.totoshko88.RustConn.metainfo.xml
 rustconn/src/i18n.rs
 rustconn/src/i18n_markers.rs
 rustconn/src/app.rs
+rustconn/src/app_lock.rs
 rustconn/src/portal_check.rs
 rustconn/src/toast.rs
 rustconn/src/alert.rs
@@ -67,6 +68,7 @@ rustconn/src/window/split_view_actions.rs
 rustconn/src/window/ui.rs
 rustconn/src/window/workspaces.rs
 rustconn/src/dialogs/mod.rs
+rustconn/src/dialogs/app_lock.rs
 rustconn/src/dialogs/ask_prompt.rs
 rustconn/src/dialogs/backend_profiles.rs
 rustconn/src/dialogs/connection/advanced_tab.rs

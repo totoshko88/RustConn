@@ -424,6 +424,10 @@ pub fn create_app_menu() -> gio::Menu {
     app_section.append(Some(&i18n("Keyboard Shortcuts")), Some("app.shortcuts"));
     app_section.append(Some(&i18n("Help")), Some("app.help"));
     app_section.append(Some(&i18n("About RustConn")), Some("app.about"));
+    // Listed only while App Lock is set up, which is when the action is enabled.
+    let lock_item = gio::MenuItem::new(Some(&i18n("Lock RustConn")), Some("app.lock"));
+    lock_item.set_attribute_value("hidden-when", Some(&"action-disabled".to_variant()));
+    app_section.append_item(&lock_item);
     menu.append_section(None, &app_section);
 
     menu

@@ -216,6 +216,8 @@ pub fn default_keybindings() -> Vec<KeybindingDef> {
         ),
         // F1 is Help in the GNOME HIG; it used to open the shortcuts window.
         KeybindingDef::new("app.help", "F1", "Help", Application),
+        // Unbound: most desktops keep the usual lock chords for the screen.
+        KeybindingDef::new("app.lock", "", "Lock RustConn", Application),
         // Connections
         KeybindingDef::new(
             "win.new-connection",
