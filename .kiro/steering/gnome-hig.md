@@ -167,7 +167,7 @@ Shortcuts window → `gtk::ShortcutsWindow` from `.ui` file or `gtk::Builder`.
 
 ## Pointer & Touch
 
-- Minimum tap target: 44×44px (via `set_size_request` for icon-only buttons).
+- Minimum tap target: 44×44px for stand-alone touch buttons outside the header bar (via `set_size_request` for icon-only buttons). The header bar keeps 32px by decision (issue #369: 44px made it taller than every other GNOME app); the official HIG gives no pixel figure.
 - Long-press for context menu — add via `gtk::GestureLongPress` alongside right-click.
 - Hover state — decoration only; do not rely on hover for important functionality (touch screens have no hover).
 
