@@ -154,8 +154,11 @@ fn confirm_and_paste(terminal: &Terminal, text: &str) {
         .build();
     text_view.set_accessible_role(gtk4::AccessibleRole::Label);
     let scrolled = gtk4::ScrolledWindow::builder()
-        .min_content_width(520)
+        // Natural width up to 560 px, but no 520 px floor: the floor was wider
+        // than a 360 px window.
+        .min_content_width(280)
         .max_content_width(560)
+        .propagate_natural_width(true)
         .min_content_height(120)
         .max_content_height(280)
         .child(&text_view)
