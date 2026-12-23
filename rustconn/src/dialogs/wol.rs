@@ -99,6 +99,8 @@ impl WolDialog {
         // Status label
         let status_label = gtk4::Label::new(None);
         status_label.set_halign(gtk4::Align::Start);
+        status_label.set_xalign(0.0);
+        status_label.set_wrap(true);
         status_label.add_css_class("dim-label");
         content.append(&status_label);
 

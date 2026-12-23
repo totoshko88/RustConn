@@ -340,6 +340,7 @@ impl VariablesDialog {
             .label(Self::build_expander_name(variable))
             .css_classes(["heading"])
             .halign(gtk4::Align::Start)
+            .ellipsize(gtk4::pango::EllipsizeMode::End)
             .build();
 
         let value_preview_widget = Label::builder()

@@ -2048,9 +2048,7 @@ impl SplitViewBridge {
         content.set_margin_bottom(24);
         content.set_margin_start(24);
         content.set_margin_end(24);
-        content.set_halign(gtk4::Align::Center);
         content.set_valign(gtk4::Align::Start);
-        content.set_width_request(600);
 
         // Connection name header
         let name_label = gtk4::Label::builder()
@@ -2091,7 +2089,14 @@ impl SplitViewBridge {
         content.append(&basic_frame);
 
         // Wrap in scrolled window
-        scroll.set_child(Some(&content));
+        // A clamp, not a width request: a 600 px minimum inside a scroller
+        // that cannot scroll sideways was clipped in a narrow window.
+        let clamp = adw::Clamp::builder()
+            .maximum_size(600)
+            .tightening_threshold(400)
+            .child(&content)
+            .build();
+        scroll.set_child(Some(&clamp));
 
         let wrapper = GtkBox::new(Orientation::Vertical, 0);
         wrapper.set_hexpand(true);

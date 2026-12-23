@@ -110,6 +110,10 @@ impl ScriptDialog {
             .title(i18n("Scripts"))
             .content_width(900)
             .content_height(640)
+            // AdwDialog warns on every allocation when it has a breakpoint and
+            // no minimum size of its own; a child's request does not count.
+            .width_request(360)
+            .height_request(294)
             .build();
 
         // The dialog is clamped to its parent by libadwaita, so 900x640 never
@@ -156,6 +160,16 @@ impl ScriptDialog {
         toolbar.add_top_bar(&header);
         toolbar.set_content(Some(&split));
         dialog.set_child(Some(&toolbar));
+
+        // Below 560sp the list and the editor cannot both fit: the list becomes
+        // an overlay behind the header toggle (same as the Session Logs dialog).
+        let breakpoint = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
+            adw::BreakpointConditionLengthType::MaxWidth,
+            560.0,
+            adw::LengthUnit::Sp,
+        ));
+        breakpoint.add_setter(&split, "collapsed", Some(&true.to_value()));
+        dialog.add_breakpoint(breakpoint);
 
         // Sidebar: an explicit New Script button, the search field and the list.
         let new_btn = Button::builder()

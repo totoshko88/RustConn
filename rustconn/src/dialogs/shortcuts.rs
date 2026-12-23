@@ -459,6 +459,8 @@ mod legacy {
             let desc_label = Label::builder()
                 .label(description)
                 .halign(gtk4::Align::Start)
+                .xalign(0.0)
+                .wrap(true)
                 .build();
             text_box.append(&desc_label);
             if let Some(note) = note {
