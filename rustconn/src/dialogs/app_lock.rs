@@ -249,7 +249,7 @@ fn show_dialog(parent: &impl IsA<gtk4::Widget>, on_changed: Rc<dyn Fn()>) {
 
     let password_group = adw::PreferencesGroup::builder()
         .description(i18n(
-            "A forgotten password cannot be recovered. App Lock protects the RustConn windows; it does not encrypt your files or lock rustconn-cli and external viewers.",
+            "A forgotten password cannot be recovered. App Lock protects the RustConn windows and rustconn-cli; it does not encrypt your files or lock external viewers.",
         ))
         .build();
     if is_on {

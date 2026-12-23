@@ -80,6 +80,16 @@ Every `rustconn-cli` command accepts these flags:
 
 ---
 
+## App Lock
+
+When [App Lock](USER_GUIDE.md#app-lock) is on, every command asks for its password before it reads anything, up to three times. The question goes to the terminal rather than to stdin and stdout, so `--password-stdin` and redirected output are not affected. Nothing is remembered: the next command asks again.
+
+Without a terminal (cron, a systemd service, CI) the command fails with exit code `1` (`4` with `--detailed-exit-codes`), as it does for a wrong password or a damaged lock file. There is no option to pass the password: turn App Lock off for an account whose scripts run unattended.
+
+`completions`, `man-page`, `--help` and `--version` read none of your data and never ask. The lock belongs to a configuration directory, so `--config` with another directory follows that directory's lock.
+
+---
+
 ## Connection Lookup
 
 Most commands accept a connection by name or UUID. The lookup order is:
@@ -152,7 +162,7 @@ By default nothing about the codes above changes. With the global flag `--detail
 | Code | With `--detailed-exit-codes` | Without it |
 |------|------------------------------|------------|
 | `3` | A connection asked for by name or ID does not exist | `2` |
-| `4` | RustConn refused to start the command: `run-script` (and `run-command`) without `--yes` and without a terminal to ask on, or a connection whose host or user name starts with a dash (`connect`, `sftp`, `run-script`, `run-command`) | `1` for the missing `--yes`, `2` for the dash |
+| `4` | RustConn refused to start the command: App Lock was not opened, `run-script` (and `run-command`) without `--yes` and without a terminal to ask on, or a connection whose host or user name starts with a dash (`connect`, `sftp`, `run-script`, `run-command`) | `1` for App Lock and the missing `--yes`, `2` for the dash |
 | `5` | The script or command ran and failed: a non-zero exit status, a failed script step or the time limit, on every host that failed. A failure to reach a host (connection failed, client not started, host left out) stays `2` | `2` |
 
 `0`, `1` and every other `2` are the same in both modes: a usage error, a configuration or I/O error, a failed `test`, an unreachable host. A group that does not exist is still `1`, not `3`. `run-script` and `run-command` exit `5` only when no failed host was unreachable; with a mix of both it exits `2`.

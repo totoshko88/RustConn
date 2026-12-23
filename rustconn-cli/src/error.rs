@@ -102,6 +102,11 @@ pub enum CliError {
     #[error("TFTP bind helper error: {0}")]
     TftpBind(String),
 
+    /// App Lock is on and was not opened. Exit code 1, 4 with
+    /// `--detailed-exit-codes`.
+    #[error("RustConn is locked: {0}")]
+    Locked(String),
+
     /// RustConn refused to start something. `legacy_code` is the exit code the
     /// same refusal always had (1 or 2); it is kept unless
     /// `--detailed-exit-codes` is given.
@@ -172,7 +177,8 @@ impl CliError {
             | Self::Recording(_)
             | Self::Protocol(_)
             | Self::ZeroTrust(_)
-            | Self::TftpBind(_) => exit_codes::GENERAL_ERROR,
+            | Self::TftpBind(_)
+            | Self::Locked(_) => exit_codes::GENERAL_ERROR,
         }
     }
 
@@ -183,7 +189,7 @@ impl CliError {
     pub(crate) const fn detailed_exit_code(&self) -> i32 {
         match self {
             Self::ConnectionNotFound(_) => exit_codes::NOT_FOUND,
-            Self::Refused { .. } => exit_codes::REFUSED,
+            Self::Refused { .. } | Self::Locked(_) => exit_codes::REFUSED,
             Self::CommandFailed(_) => exit_codes::COMMAND_FAILED,
             other => other.exit_code(),
         }
@@ -229,6 +235,7 @@ mod tests {
         );
         assert_eq!(CliError::refused_config("x").detailed_exit_code(), 4);
         assert_eq!(CliError::refused_connection("x").detailed_exit_code(), 4);
+        assert_eq!(CliError::Locked("x".into()).detailed_exit_code(), 4);
         assert_eq!(CliError::CommandFailed("x".into()).detailed_exit_code(), 5);
         // Everything else keeps its code.
         assert_eq!(CliError::Config("x".into()).detailed_exit_code(), 1);

@@ -4482,7 +4482,7 @@ Also in this group: **Auto-hide the sidebar on connect**, and **Open tunnelled b
 
 ### Secrets page
 
-**App Lock:** a password for the RustConn windows, see [App Lock](#app-lock).
+**App Lock:** a password for the RustConn windows and `rustconn-cli`, see [App Lock](#app-lock).
 
 **Secret backend group:**
 - **Backend** — libsecret (or macOS Keychain), KeePassXC, Bitwarden, 1Password, Passbolt, Pass (passwordstore.org), Encrypted file, Portable encrypted file, Proton Pass
@@ -5182,9 +5182,10 @@ App Lock asks for a password before RustConn can be used. Turn it on in **Settin
 
 **While it is locked**, every RustConn window is hidden, detached and group windows included, and each comes back after the unlock. Sessions, tunnels and recordings keep running. The tray menu lists no connections and only opens the lock window, notifications that name a connection are not sent, and what a second launch asks for (`rustconn --connect …`, an opened file) waits for the unlock. RustConn can be quit without the password only while no session is open.
 
-**What it does not do.** App Lock covers the windows; it is not encryption:
+**On the command line**, `rustconn-cli` asks for the same password before every command, whether or not the window is unlocked, and remembers nothing between runs. The question goes to the terminal, so pipes and `--password-stdin` keep working. **A script, cron job or service with no terminal is refused while App Lock is on.** See the [CLI reference](CLI_REFERENCE.md#app-lock).
+
+**What it does not do.** App Lock covers RustConn and `rustconn-cli`; it is not encryption:
 - `connections.toml` and the other files stay readable to anyone who can use your account, who can also remove the lock by deleting `app_lock.toml` next to `config.toml`.
-- `rustconn-cli` does not ask for the password.
 - External viewers (FreeRDP, TigerVNC and others) are windows of other programs and stay on screen.
 
 Lock your desktop session as well when you leave the computer.

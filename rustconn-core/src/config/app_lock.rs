@@ -1,12 +1,12 @@
-//! App Lock: the password that guards the RustConn window.
+//! App Lock: the password that guards the RustConn windows and `rustconn-cli`.
 //!
 //! The settings live in `app_lock.toml`, apart from `config.toml`: the Settings
 //! dialog writes back a snapshot of `config.toml` when it closes, and a settings
 //! backup must not carry a lock to a computer whose user never set one.
 //!
 //! The file holds an Argon2id salt and a verifier, never the password. This is a
-//! lock on the window, not encryption: whoever can write the user's files can
-//! delete it, and `rustconn-cli` does not ask for it.
+//! lock on the two programs, not encryption: whoever can write the user's files
+//! can delete it.
 
 use data_encoding::BASE64;
 use secrecy::{ExposeSecret, SecretString};
