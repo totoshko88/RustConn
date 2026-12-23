@@ -807,6 +807,34 @@ window.compact headerbar .title {
     padding: 0;
 }
 
+/* Dialogs keep the standard header bar in compact. An AdwDialog is not a
+ * toplevel: it sits inside the application window (`dialog-host > dialog`), so
+ * it is a descendant of `window.compact` and the compact header rules above
+ * matched its header bar too, which made every dialog header visibly thinner
+ * than the same dialog in regular density. Compact trims the main window's
+ * chrome only, so restore here what a dialog header has outside compact: the
+ * `window headerbar` metrics set earlier in this file and libadwaita's own
+ * button metrics. The extra `dialog` node outranks both compact selectors. */
+window.compact dialog headerbar,
+window.compact-manual dialog headerbar {
+    min-height: 38px;
+    padding-top: 3px;
+    padding-bottom: 3px;
+}
+
+window.compact dialog headerbar button,
+window.compact-manual dialog headerbar button {
+    min-height: 24px;
+    min-width: 16px;
+    padding: 5px 10px;
+}
+
+window.compact dialog headerbar button.image-button,
+window.compact-manual dialog headerbar button.image-button {
+    min-width: 24px;
+    padding: 5px;
+}
+
 /* Shell header button in compact: hide the "Shell" TEXT, keep the terminal
  * icon (0.23.5 audit p.6 — the icon must stay reachable on a small window).
  * The icon↔label 6px gap lives in CSS (`.shell-button-label` margin-start),
