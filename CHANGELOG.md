@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The connection info page in an empty split pane fits a narrow window** - the page asked for 600 px inside a scroller that cannot scroll sideways, so it was clipped on the right in a narrow window. It now sits in a clamp of 600 px that shrinks with the window. (`rustconn/src/split_view/bridge.rs`)
 - **The Keyboard Shortcuts dialog (builds without the native libadwaita dialog) wraps long descriptions** - the description could not wrap next to the key caps, so a long one made the dialog wider than a narrow window. (`rustconn/src/dialogs/shortcuts.rs`)
 - **The tunnel wizard hints wrap** - the "Privileged port" warning and the "Remote host is required" error were single lines that could widen the wizard in a narrow window. (`rustconn/src/dialogs/tunnel_builder/step_forwards.rs`)
+- **The icon picker popover fits a 360 px window** - its list asked for at least 360 px plus the popover padding. The minimum is now 300 px; the icons reflow. (`rustconn/src/dialogs/icon_picker.rs`)
 ### Improved
 - **The RDP and VNC status screens follow High Contrast** - the cairo-drawn "connecting" and error screens followed light and dark only; with High Contrast on they now use pure black on white or white on black. (`rustconn/src/utils.rs`)
 ### Changed
