@@ -190,10 +190,10 @@ pub struct SettingsDialog {
     ssh_agent_status_label: Label,
     ssh_agent_socket_label: Label,
     ssh_agent_start_button: Button,
-    ssh_agent_keys_list: gtk4::ListBox,
+    ssh_agent_keys_list: KeyRowList,
     ssh_agent_add_key_button: Button,
     ssh_agent_refresh_button: Button,
-    ssh_agent_available_keys_list: gtk4::ListBox,
+    ssh_agent_available_keys_list: KeyRowList,
     ssh_agent_custom_socket_entry: adw::EntryRow,
     ssh_agent_manager: Rc<RefCell<SshAgentManager>>,
     // Monitoring settings
