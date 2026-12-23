@@ -388,7 +388,7 @@ pub fn offer_unlock_in(
     let form = gtk4::Box::builder()
         .orientation(gtk4::Orientation::Vertical)
         .spacing(12)
-        .width_request(320)
+        .width_request(280)
         .halign(gtk4::Align::Center)
         .build();
     form.append(&fields);

@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The tunnel wizard hints wrap** - the "Privileged port" warning and the "Remote host is required" error were single lines that could widen the wizard in a narrow window. (`rustconn/src/dialogs/tunnel_builder/step_forwards.rs`)
 - **The icon picker popover fits a 360 px window** - its list asked for at least 360 px plus the popover padding. The minimum is now 300 px; the icons reflow. (`rustconn/src/dialogs/icon_picker.rs`)
 - **The paste warning and the theme editor no longer ask for more than a narrow window has** - the text view of the multi-line paste warning had a 520 px minimum, and the terminal theme editor list had a 420 px minimum, so both were clipped in a 360 px window. They now keep their natural width (up to 560 and 480 px) with a 280 px minimum. (`rustconn/src/terminal/safe_paste.rs`, `rustconn/src/dialogs/settings/terminal_tab.rs`)
+- **The vault unlock form in the vault entry chooser fits a 360 px window** - the form asked for 320 px, which with the page margins was about 344 px. It now asks for 280 px. (`rustconn/src/dialogs/vault_entry.rs`)
 ### Improved
 - **The RDP and VNC status screens follow High Contrast** - the cairo-drawn "connecting" and error screens followed light and dark only; with High Contrast on they now use pure black on white or white on black. (`rustconn/src/utils.rs`)
 ### Changed
