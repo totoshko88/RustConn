@@ -32,6 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Every App Lock takes the SSH keys out of the agent (review S7)** - only a screen lock or a suspend did, so after a manual or idle lock RustConn still held keys it had added. All locks now do the same, and the guide says that an unlocked KeePass or Bitwarden vault is a separate lock that App Lock does not close.
 
+- **SECURITY.md says that GTK keeps a copy of the typed password (review S5)** - the entry's text is cleared after each use, but GTK's own copy is not zeroed.
+
 ### Changed
 
 - **The last route of each connection is stored in the configuration directory** - `connection-routes.json` holds host and user names, so it moved from `~/.local/share/rustconn` to `~/.config/rustconn`, where App Lock can encrypt it. The existing file is moved at the next start. (`rustconn-core/src/connection/routing_memory.rs`)
