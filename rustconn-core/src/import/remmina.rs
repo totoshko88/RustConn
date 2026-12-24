@@ -1,13 +1,16 @@
 //! Remmina configuration importer.
 //!
 //! Parses .remmina files from ~/.local/share/remmina/
-//! Supports importing passwords from GNOME Keyring via secret-tool.
+//! Supports importing passwords from the Secret Service (GNOME Keyring, KWallet,
+//! KeePassXC) through `oo7`, with `secret-tool` as a fallback when it is not
+//! reachable.
 //! Creates proper group hierarchy from Remmina's group field.
 
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use secrecy::SecretString;
 use uuid::Uuid;
@@ -21,14 +24,15 @@ use crate::models::{
     RdpConfig, RdpGateway, Resolution, SpiceConfig, SshAuthMethod, SshConfig, SshKeySource,
     TelnetConfig, VncConfig,
 };
+use crate::secret::remmina_keyring::{self, RemminaLookup};
 
-/// Ceiling on one `secret-tool lookup`.
+/// Ceiling on one keyring lookup, by `oo7` or by `secret-tool`.
 ///
 /// Generous on purpose: a locked keyring shows an unlock prompt the user has to
 /// answer, and the first lookup waits for it. The point is to bound a prompt
 /// left open or a hung keyring daemon, not to race the user; past it the
 /// connection is imported without its password.
-const SECRET_TOOL_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+const KEYRING_LOOKUP_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 
 /// Importer for Remmina connection files.
 ///
@@ -39,6 +43,9 @@ pub struct RemminaImporter {
     custom_paths: Vec<PathBuf>,
     /// Whether to import passwords from GNOME Keyring
     import_passwords: bool,
+    /// Set once no Secret Service and no `secret-tool` answered, so the rest of
+    /// the import skips the lookups and warns only once.
+    keyring_down: AtomicBool,
 }
 
 impl RemminaImporter {
@@ -52,6 +59,7 @@ impl RemminaImporter {
         Self {
             custom_paths: Vec::new(),
             import_passwords: true,
+            keyring_down: AtomicBool::new(false),
         }
     }
 
@@ -61,6 +69,7 @@ impl RemminaImporter {
         Self {
             custom_paths: paths,
             import_passwords: true,
+            keyring_down: AtomicBool::new(false),
         }
     }
 
@@ -71,36 +80,54 @@ impl RemminaImporter {
         self
     }
 
-    /// Retrieves a password from GNOME Keyring for a Remmina connection
+    /// Retrieves a password from the Secret Service for a Remmina connection
     ///
     /// Remmina stores passwords using the `org.remmina.Password` schema with
     /// attributes: `filename` (full path to .remmina file) and `key` (field name,
-    /// e.g. "password"). We try the full path first, then fall back to just the
-    /// filename for compatibility with older Remmina versions.
-    fn get_password_from_keyring(file_path: &str) -> Option<SecretString> {
-        // Primary lookup: full path + key="password" (matches Remmina's schema)
-        if let Some(stdout) = Self::secret_tool_lookup(file_path)
-            && let Some(password) = Self::password_from_lookup_output(stdout)
-        {
-            return Some(password);
+    /// e.g. "password"). The full path is tried first, then the bare filename for
+    /// compatibility with older Remmina versions.
+    ///
+    /// The lookup goes through `oo7`, which needs no extra binary and works in a
+    /// Flatpak or Snap sandbox that may reach the Secret Service. Only when no
+    /// Secret Service answers does it try `secret-tool`; if that yields nothing
+    /// either, a warning is added to `result` once and later lookups are skipped.
+    fn get_password_from_keyring(
+        &self,
+        file_path: &str,
+        result: &mut ImportResult,
+    ) -> Option<SecretString> {
+        if self.keyring_down.load(Ordering::Relaxed) {
+            return None;
+        }
+        match remmina_keyring::lookup(file_path, KEYRING_LOOKUP_TIMEOUT) {
+            RemminaLookup::Found(password) => return Some(password),
+            RemminaLookup::NotFound | RemminaLookup::Failed => return None,
+            RemminaLookup::Unavailable => {}
         }
 
-        // Fallback: try with just the basename (older Remmina versions)
-        let basename = Path::new(file_path)
-            .file_name()
-            .and_then(|f| f.to_str())
-            .unwrap_or(file_path);
-
-        if basename != file_path {
-            return Self::secret_tool_lookup(basename).and_then(Self::password_from_lookup_output);
+        for name in remmina_keyring::candidate_filenames(file_path) {
+            if let Some(password) =
+                Self::secret_tool_lookup(&name).and_then(Self::password_from_lookup_output)
+            {
+                return Some(password);
+            }
         }
 
+        if !self.keyring_down.swap(true, Ordering::Relaxed) {
+            tracing::warn!(
+                flatpak = crate::flatpak::is_flatpak(),
+                snap = crate::snap::is_snap(),
+                "Remmina passwords not imported: no Secret Service reachable and secret-tool found nothing \
+                 (in a sandbox the app needs access to org.freedesktop.secrets)"
+            );
+            result.add_warning(ImportWarning::RemminaKeyringUnavailable);
+        }
         None
     }
 
     /// stdout of a successful `secret-tool lookup filename <filename> key
     /// password`, or `None` if it failed, could not start, or ran past
-    /// [`SECRET_TOOL_TIMEOUT`].
+    /// [`KEYRING_LOOKUP_TIMEOUT`].
     ///
     /// The deadline exists because a locked keyring makes `secret-tool` wait on
     /// an unlock prompt, and without one the import waited with it for as long
@@ -113,7 +140,7 @@ impl RemminaImporter {
             .stderr(Stdio::null())
             .spawn()
             .ok()?;
-        let output = crate::proc::wait_bounded(child, SECRET_TOOL_TIMEOUT, "secret-tool lookup")
+        let output = crate::proc::wait_bounded(child, KEYRING_LOOKUP_TIMEOUT, "secret-tool lookup")
             .ok()?
             .output()?;
         if output.status.success() {
@@ -517,7 +544,7 @@ impl RemminaImporter {
 
         // Try to import password from GNOME Keyring if enabled
         if self.import_passwords
-            && let Some(password) = Self::get_password_from_keyring(source_path)
+            && let Some(password) = self.get_password_from_keyring(source_path, result)
         {
             // Store credentials in the result for later persistence
             let creds = Credentials {
