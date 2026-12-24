@@ -1157,6 +1157,55 @@ mod tests {
         assert_eq!(read(dir.path(), "connections.toml"), before);
     }
 
+    /// Saves on other threads while the encryption is turned on, off and on
+    /// again: each save lands on one side of a switch, so none fails, none is
+    /// lost, and none is left in plain text after the last one.
+    #[test]
+    fn saves_racing_a_switch_over_are_neither_lost_nor_left_plain() {
+        use crate::models::ConnectionGroup;
+        let (manager, dir) = plain();
+        let stop = AtomicBool::new(false);
+        let save = |writer: usize| {
+            let manager = ConfigManager::with_config_dir(dir.path().to_path_buf());
+            let mut saved = 0;
+            while saved == 0 || !stop.load(Ordering::Acquire) {
+                saved = saved % 5 + 1;
+                match writer {
+                    0 => manager
+                        .save_connections(&(0..saved).map(|_| connection("c")).collect::<Vec<_>>()),
+                    1 => manager.save_groups(
+                        &(0..saved)
+                            .map(|_| ConnectionGroup::new("g".into()))
+                            .collect::<Vec<_>>(),
+                    ),
+                    _ => manager.save_history(&[]),
+                }
+                .unwrap();
+            }
+            saved
+        };
+        let counts = std::thread::scope(|scope| {
+            let writers = [0, 1, 2].map(|writer| scope.spawn(move || save(writer)));
+            for encrypt in [true, false, true] {
+                manager
+                    .set_app_lock(&secret(ONE), 0, true, encrypt)
+                    .unwrap();
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+            stop.store(true, Ordering::Release);
+            writers.map(|writer| writer.join().unwrap())
+        });
+
+        for name in ["connections.toml", "groups.toml", "history.toml"] {
+            assert_encrypted(dir.path(), name);
+        }
+        let manager = restarted(dir.path());
+        assert!(unlock(&manager, ONE));
+        assert_eq!(manager.load_connections().unwrap().len(), counts[0]);
+        assert_eq!(manager.load_groups().unwrap().len(), counts[1]);
+        assert!(manager.load_history().unwrap().is_empty());
+    }
+
     fn backup_of(manager: &ConfigManager, dir: &Path) -> PathBuf {
         let archive = dir.join("backup.zip");
         manager.backup_to_archive(&archive).unwrap();
