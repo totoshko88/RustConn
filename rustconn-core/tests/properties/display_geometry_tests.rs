@@ -5,10 +5,11 @@
 //! The helper keys on the widget's *logical* size (`device ÷ base`):
 //! - comfortable window (logical ≥ minimum) → full device resolution at the
 //!   display DPI (HiDPI/retina), DPI capped at 300%;
-//! - small window (logical < minimum) → logical size × {2, 3} to reach the
-//!   minimum, at a fixed **100% DPI**, so the server renders a normal-sized
-//!   cursor/UI and the viewer downscales the larger frame into the window
-//!   (dense, small content, normal cursor, no reconnect).
+//! - small window (logical < minimum) → logical size × one real factor for
+//!   both axes, the smallest that reaches the minimum, at a fixed **100% DPI**,
+//!   so the server renders a normal-sized cursor/UI and the viewer downscales
+//!   the larger frame into the window without bars (dense, small content,
+//!   normal cursor, no reconnect).
 
 use proptest::prelude::*;
 use rustconn_core::display_geometry::{DesktopRequest, desktop_request_for_area};
@@ -72,44 +73,44 @@ fn comfortable_scale_is_capped_at_ceiling() {
 #[test]
 fn small_hidpi_window_requests_larger_desktop_at_100_dpi() {
     // Reported bug: a ~373x270 CSS window on a 2× display -> 746x540 device px.
-    // Logical 373x270 < 640x480 → small mode: request logical×2 (746x540, which
-    // reaches the minimum) at a fixed 100% DPI. The server then renders a
-    // normal-sized cursor/UI and the viewer downscales the frame into the small
+    // Logical 373x270 < 640x480 → small mode: scale both sides by 480/270 (the
+    // height needs more) to 664x480 at a fixed 100% DPI. The server then renders
+    // a normal-sized cursor/UI and the viewer downscales the frame into the small
     // window, so everything appears small — not a huge 200%-DPI cursor.
     let req = desktop_request_for_area(746, 540, MIN_W, MIN_H, 200);
     assert_eq!(
         req,
         DesktopRequest {
-            width: 746,
-            height: 540,
+            width: 664,
+            height: 480,
             scale_percent: 100,
         }
     );
 }
 
 #[test]
-fn small_window_scales_up_by_two_at_100_dpi() {
-    // 400x300 logical at 100% < 640x480; factor 2 lifts both → 800x600 @ 100%.
+fn small_window_scales_up_to_the_minimum_at_100_dpi() {
+    // 400x300 logical at 100% < 640x480; factor 1.6 lifts both → 640x480 @ 100%.
     let req = desktop_request_for_area(400, 300, MIN_W, MIN_H, 100);
     assert_eq!(
         req,
         DesktopRequest {
-            width: 800,
-            height: 600,
+            width: 640,
+            height: 480,
             scale_percent: 100,
         }
     );
 }
 
 #[test]
-fn tiny_window_is_clamped_to_minimum_at_100_dpi() {
-    // 1x1 cannot be lifted by any bounded factor → clamp to the minimum at 100%.
+fn tiny_window_keeps_its_square_shape_at_100_dpi() {
+    // 1x1 is square, so the width's 640× factor lifts both sides to 640.
     let req = desktop_request_for_area(1, 1, MIN_W, MIN_H, 100);
     assert_eq!(
         req,
         DesktopRequest {
             width: MIN_W,
-            height: MIN_H,
+            height: MIN_W,
             scale_percent: 100,
         }
     );
@@ -227,5 +228,20 @@ proptest! {
         let result_ratio = f64::from(req.width) / f64::from(req.height);
         let rel_error = (result_ratio - area_ratio).abs() / area_ratio;
         prop_assert!(rel_error <= 0.02, "aspect drift {rel_error:.4}");
+    }
+
+    /// Small windows keep the pane's aspect ratio too (one factor for both
+    /// axes), within even-rounding tolerance, so the frame fits without bars.
+    /// The range keeps the scaled long side under the 8192 ceiling.
+    #[test]
+    fn prop_small_aspect_preserved(
+        logical_w in 100u32..640,
+        logical_h in 100u32..=1200,
+    ) {
+        let req = desktop_request_for_area(logical_w, logical_h, MIN_W, MIN_H, 100);
+        let area_ratio = f64::from(logical_w) / f64::from(logical_h);
+        let result_ratio = f64::from(req.width) / f64::from(req.height);
+        let rel_error = (result_ratio - area_ratio).abs() / area_ratio;
+        prop_assert!(rel_error <= 0.01, "aspect drift {rel_error:.4}");
     }
 }

@@ -113,42 +113,42 @@ zune-jpeg = { version = "0.5.15", optional = true }
 # meta crate is still 0.17 and pins the July stack (connector 0.10, dvc 0.8),
 # which has no graphics-pipeline flag in the early capabilities, no AVC444 and
 # no audio input. Keep the whole set on one release train — every crate below
-# shares ironrdp-core 0.3 / ironrdp-pdu 0.11 / ironrdp-dvc 0.10.
+# shares ironrdp-core 0.3.1 / ironrdp-pdu 0.12 / ironrdp-dvc 0.11.
 #
 # ON UPGRADE — re-check whether these are now usable upstream:
 #   * RAIL / RemoteApp (MS-RDPERP): RemoteApp still forces the external
 #     xfreerdp3 fallback.
 #   * Drive change notifications: needs ClientDriveNotifyChangeDirectoryResponse
 #     in ironrdp-rdpdr; inotify detection works, the response cannot be sent.
-ironrdp-connector = { version = "0.13", optional = true }
-ironrdp-session = { version = "0.14", optional = true }
-ironrdp-graphics = { version = "0.11", optional = true }
-ironrdp-pdu = { version = "0.11", optional = true }
-ironrdp-core = { version = "0.3", optional = true }
-ironrdp-svc = { version = "0.10", optional = true }
+ironrdp-connector = { version = "0.14", optional = true }
+ironrdp-session = { version = "0.15", optional = true }
+ironrdp-graphics = { version = "0.12", optional = true }
+ironrdp-pdu = { version = "0.12", optional = true }
+ironrdp-core = { version = "0.3.1", optional = true }
+ironrdp-svc = { version = "0.11", optional = true }
 # clipboard redirection
-ironrdp-cliprdr = { version = "0.9", optional = true }
+ironrdp-cliprdr = { version = "0.10", optional = true }
 # device/drive redirection (shared folders, printers)
-ironrdp-rdpdr = { version = "0.9.1", optional = true }
+ironrdp-rdpdr = { version = "0.10", optional = true }
 # dynamic virtual channels
-ironrdp-dvc = { version = "0.10", optional = true }
+ironrdp-dvc = { version = "0.11", optional = true }
 # dynamic resolution changes (MS-RDPEDISP)
-ironrdp-displaycontrol = { version = "0.11", optional = true }
+ironrdp-displaycontrol = { version = "0.12", optional = true }
 # audio output (MS-RDPEA)
-ironrdp-rdpsnd = { version = "0.11", optional = true }
+ironrdp-rdpsnd = { version = "0.12", optional = true }
 # microphone (MS-RDPEAI, AUDIO_INPUT channel)
-ironrdp-rdpeai = { version = "0.3", optional = true }
+ironrdp-rdpeai = { version = "0.4", optional = true }
 # echo DVC for RTT measurement (MS-RDPEECO)
-ironrdp-echo = { version = "0.6", optional = true }
-ironrdp-input = { version = "0.9", optional = true }
-ironrdp-tokio = { version = "0.13", features = ["reqwest-native-tls"], optional = true }
+ironrdp-echo = { version = "0.7", optional = true }
+ironrdp-input = { version = "0.10", optional = true }
+ironrdp-tokio = { version = "0.14", features = ["reqwest-native-tls"], optional = true }
 ironrdp-tls = { version = "0.3", features = ["native-tls"], optional = true }
 # `ironrdp_tls::upgrade` returns the server certificate as an `x509_cert::Certificate`;
 # we re-encode it to DER to compute the TOFU fingerprint. Same version already in the
 # tree via ironrdp-tls, kept as a direct dep so the type is nameable here.
 x509-cert = { version = "0.3", optional = true }
 # GFX pipeline (MS-RDPEGFX) with H.264/AVC420 and AVC444 decoding via OpenH264 dlopen
-ironrdp-egfx = { version = "0.5", features = ["openh264-libloading"], optional = true }
+ironrdp-egfx = { version = "0.6", features = ["openh264-libloading"], optional = true }
 # RD Gateway (MS-TSGU) — HTTPS tunneling for RDP through corporate gateways
 ironrdp-mstsgu = { version = "0.1", features = ["native-tls"], optional = true }
 # Pin native-tls to avoid Tlsv13 compile bug in 0.2.17

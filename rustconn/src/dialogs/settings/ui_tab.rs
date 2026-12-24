@@ -59,6 +59,16 @@ pub struct WindowTitleRows {
     pub shows_connection: adw::SwitchRow,
     /// `ui.window_title_shows_path` — group path as the header subtitle.
     pub shows_path: adw::SwitchRow,
+    /// `ui.show_header_quick_connect` — Quick Connect button after the
+    /// sidebar toggle (issue #606).
+    pub quick_connect_button: adw::SwitchRow,
+    /// `ui.show_header_search` — Search Connections button (issue #606).
+    pub search_button: adw::SwitchRow,
+    /// The "Fit to Content" suffix button of the Sidebar width row. The dialog
+    /// wires it to the window's measurement (`connect_sidebar_fit`). Kept here
+    /// with the other window-chrome rows to avoid one more positional argument
+    /// through the dialog.
+    pub sidebar_fit_button: gtk4::Button,
     /// `ui.tab_title_format` — what a tab title shows (issue #597); the WM
     /// title follows the tab title.
     pub tab_title_format: adw::ComboRow,
@@ -82,8 +92,7 @@ pub fn create_ui_page() -> (
     adw::ComboRow,
     adw::SpinRow,
     adw::SwitchRow, // sidebar_drag_resize (#3)
-    adw::SwitchRow,
-    adw::SwitchRow,
+    adw::SwitchRow, // compact_ui
     adw::SwitchRow,
     adw::SwitchRow,
     adw::SwitchRow,
@@ -258,6 +267,18 @@ pub fn create_ui_page() -> (
             0.0,
         ))
         .build();
+    // One-shot: writes the width the visible names need into the row above,
+    // so the number on screen is always the width that gets saved. The
+    // measurement lives with the window (`SettingsDialog::connect_sidebar_fit`).
+    let sidebar_fit_button = gtk4::Button::builder()
+        .icon_name("zoom-fit-best-symbolic")
+        .tooltip_text(i18n("Fit to Content"))
+        .valign(gtk4::Align::Center)
+        .css_classes(["flat"])
+        .build();
+    sidebar_fit_button
+        .update_property(&[gtk4::accessible::Property::Label(&i18n("Fit to Content"))]);
+    sidebar_width_row.add_suffix(&sidebar_fit_button);
     appearance_group.add(&sidebar_width_row);
 
     // Opt-in: let the user resize the sidebar by dragging its inner edge.
@@ -279,15 +300,7 @@ pub fn create_ui_page() -> (
         ))
         .build();
     appearance_group.add(&compact_ui);
-
-    // Automatic compact — engage compact chrome only while the window is small.
-    let compact_auto = adw::SwitchRow::builder()
-        .title(i18n("Compact automatically on small windows"))
-        .subtitle(i18n(
-            "Switch to compact chrome when the window becomes short or narrow, and back when it grows",
-        ))
-        .build();
-    appearance_group.add(&compact_auto);
+    compact_ui.connect_active_notify(|row| crate::app::set_compact_pref(row.is_active()));
 
     // Reveal-on-hover for the floating session toolbar. The handle sits at the
     // top centre of an embedded RDP/VNC view, so aiming at the remote window's
@@ -323,42 +336,6 @@ pub fn create_ui_page() -> (
         .model(&StringList::new(&handle_position_label_refs))
         .build();
     appearance_group.add(&session_toolbar_handle_position);
-
-    // Live preview: both toggles feed the same recompute so the effect is
-    // visible before the dialog is saved.
-    //
-    // Dependency (GNOME HIG dependent-row pattern): when "Compact interface"
-    // (manual) is ON, effective compact is `manual || auto`, so `auto` can no
-    // longer change anything — manual already forces compact everywhere. Grey
-    // the auto row out and say why, instead of leaving two independent-looking
-    // switches where one silently overrides the other (0.23.5 UI/UX audit, p.3).
-    let sync_auto_sensitivity = {
-        let compact_auto = compact_auto.clone();
-        let auto_subtitle = compact_auto.subtitle();
-        move |manual_on: bool| {
-            compact_auto.set_sensitive(!manual_on);
-            if manual_on {
-                compact_auto
-                    .set_subtitle(&i18n("Always on while Compact interface is enabled above"));
-            } else if let Some(s) = auto_subtitle.as_ref() {
-                compact_auto.set_subtitle(s);
-            }
-        }
-    };
-    {
-        let auto = compact_auto.clone();
-        let sync = sync_auto_sensitivity.clone();
-        compact_ui.connect_active_notify(move |row| {
-            crate::app::set_compact_prefs(row.is_active(), auto.is_active());
-            sync(row.is_active());
-        });
-    }
-    {
-        let manual = compact_ui.clone();
-        compact_auto.connect_active_notify(move |row| {
-            crate::app::set_compact_prefs(manual.is_active(), row.is_active());
-        });
-    }
 
     // Sidebar row spacing (issue #379) — per-side vertical padding of each
     // connection row, 0–12px. Independent of Compact (which governs chrome):
@@ -503,6 +480,18 @@ pub fn create_ui_page() -> (
         ))
         .build();
     window_group.add(&window_title_shows_path);
+    let quick_connect_button = adw::SwitchRow::builder()
+        .title(i18n("Show Quick Connect button in header"))
+        .subtitle(i18n("Add a Quick Connect button after the sidebar button"))
+        .build();
+    window_group.add(&quick_connect_button);
+    let search_button = adw::SwitchRow::builder()
+        .title(i18n("Show Search Connections button in header"))
+        .subtitle(i18n(
+            "Search saved and recent connections without showing the sidebar",
+        ))
+        .build();
+    window_group.add(&search_button);
 
     // Show connection name as a compact header on each split-view pane (issue #277).
     // On by default (#355): the header also serves as the drag handle for moving a
@@ -763,13 +752,15 @@ pub fn create_ui_page() -> (
         sidebar_width_row,
         sidebar_drag_resize,
         compact_ui,
-        compact_auto,
         terminal_passthrough_ctrl,
         keyboard_passthrough,
         remote_desktop_auto_capture_shortcuts,
         WindowTitleRows {
             shows_connection: window_title_shows_connection,
             shows_path: window_title_shows_path,
+            quick_connect_button,
+            search_button,
+            sidebar_fit_button,
             tab_title_format,
         },
         show_welcome_switch,
@@ -839,7 +830,6 @@ pub fn load_ui_settings(
     sidebar_drag_resize: &adw::SwitchRow,
     sidebar_width_row: &adw::SpinRow,
     compact_ui: &adw::SwitchRow,
-    compact_auto: &adw::SwitchRow,
     terminal_passthrough_ctrl: &adw::SwitchRow,
     keyboard_passthrough: &adw::SwitchRow,
     remote_desktop_auto_capture_shortcuts: &adw::SwitchRow,
@@ -925,11 +915,7 @@ pub fn load_ui_settings(
 
     // Load compact interface — apply CSS immediately so it persists at startup.
     compact_ui.set_active(settings.compact_ui);
-    compact_auto.set_active(settings.compact_auto);
-    crate::app::set_compact_prefs(settings.compact_ui, settings.compact_auto);
-    // Reflect the manual→auto dependency for the loaded state (p.3 audit): auto
-    // can change nothing while manual compact is forced on, so grey it out.
-    compact_auto.set_sensitive(!settings.compact_ui);
+    crate::app::set_compact_pref(settings.compact_ui);
 
     terminal_passthrough_ctrl.set_active(settings.terminal_passthrough_ctrl);
     keyboard_passthrough.set_active(settings.keyboard_passthrough);
@@ -942,6 +928,12 @@ pub fn load_ui_settings(
     window_title
         .shows_path
         .set_active(settings.window_title_shows_path);
+    window_title
+        .quick_connect_button
+        .set_active(settings.show_header_quick_connect);
+    window_title
+        .search_button
+        .set_active(settings.show_header_search);
     window_title
         .tab_title_format
         .set_selected(settings.tab_title_format.to_index());
@@ -1036,7 +1028,6 @@ pub fn collect_ui_settings(
     sidebar_drag_resize: &adw::SwitchRow,
     sidebar_width_row: &adw::SpinRow,
     compact_ui: &adw::SwitchRow,
-    compact_auto: &adw::SwitchRow,
     terminal_passthrough_ctrl: &adw::SwitchRow,
     keyboard_passthrough: &adw::SwitchRow,
     remote_desktop_auto_capture_shortcuts: &adw::SwitchRow,
@@ -1121,9 +1112,9 @@ pub fn collect_ui_settings(
         // values back so a save never rewrites what an older build left.
         color_tabs_by_protocol: false,
         show_protocol_filters: false,
+        compact_auto: false,
         show_smart_folders: false, // Preserved via toggle button, not settings dialog
         compact_ui: compact_ui.is_active(),
-        compact_auto: compact_auto.is_active(),
         #[expect(
             clippy::cast_possible_truncation,
             clippy::cast_sign_loss,
@@ -1135,6 +1126,8 @@ pub fn collect_ui_settings(
         terminal_passthrough_ctrl: terminal_passthrough_ctrl.is_active(),
         window_title_shows_connection: window_title.shows_connection.is_active(),
         window_title_shows_path: window_title.shows_path.is_active(),
+        show_header_quick_connect: window_title.quick_connect_button.is_active(),
+        show_header_search: window_title.search_button.is_active(),
         tab_title_format: TabTitleFormat::from_index(window_title.tab_title_format.selected()),
         show_welcome_on_startup: show_welcome_switch.is_active(),
         double_click_opens_new_session: double_click_opens_new_session.is_active(),

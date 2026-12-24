@@ -60,40 +60,40 @@
     <!-- Light style -->
     <screenshot type="default">
       <caption>RDP, WinRM and a local shell side by side in split view</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.29.2/rustconn/assets/screenshots/split_view_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.29.3/rustconn/assets/screenshots/split_view_light.png</image>
     </screenshot>
     <screenshot>
       <caption>Welcome page with features, shortcuts and import formats</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.29.2/rustconn/assets/screenshots/welcome_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.29.3/rustconn/assets/screenshots/welcome_light.png</image>
     </screenshot>
     <screenshot>
       <caption>Tab Overview of twenty open sessions</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.29.2/rustconn/assets/screenshots/tab_overview_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.29.3/rustconn/assets/screenshots/tab_overview_light.png</image>
     </screenshot>
     <screenshot>
       <caption>Connection Wizard listing every supported protocol</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.29.2/rustconn/assets/screenshots/connection_wizard_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.29.3/rustconn/assets/screenshots/connection_wizard_light.png</image>
     </screenshot>
     <screenshot>
       <caption>Connection editor with network mode and fallback jump hosts</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.29.2/rustconn/assets/screenshots/connection_editor_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.29.3/rustconn/assets/screenshots/connection_editor_light.png</image>
     </screenshot>
     <screenshot>
       <caption>Sidebar search filtered by protocol</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.29.2/rustconn/assets/screenshots/filters_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.29.3/rustconn/assets/screenshots/filters_light.png</image>
     </screenshot>
     <!-- Dark style -->
     <screenshot environment="gnome:dark">
       <caption>Split view in the dark style</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.29.2/rustconn/assets/screenshots/split_view_dark.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.29.3/rustconn/assets/screenshots/split_view_dark.png</image>
     </screenshot>
     <screenshot environment="gnome:dark">
       <caption>Tab Overview in the dark style</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.29.2/rustconn/assets/screenshots/tab_overview_dark.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.29.3/rustconn/assets/screenshots/tab_overview_dark.png</image>
     </screenshot>
     <screenshot environment="gnome:dark">
       <caption>Interface preferences in the dark style</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.29.2/rustconn/assets/screenshots/settings_dark.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.29.3/rustconn/assets/screenshots/settings_dark.png</image>
     </screenshot>
   </screenshots>
   <url type="homepage">https://github.com/totoshko88/RustConn</url>
@@ -117,6 +117,26 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.29.3" date="2026-12-23">
+      <url>https://github.com/totoshko88/RustConn/releases/tag/v0.29.3</url>
+      <description>
+        <p>Version 0.29.3 - a Quick Connect header button, a sidebar that fits its names, and fixes for narrow windows:</p>
+        <ul>
+          <li>An optional Quick Connect button in the header bar.</li>
+          <li>An optional Search Connections button in the header bar finds saved and recent connections without showing the sidebar.</li>
+          <li>A Fit to Content button sets the sidebar width to the connection names; a double click on the sidebar edge does the same.</li>
+          <li>Disconnect is also in the Session page of the connection menu.</li>
+          <li>Embedded RDP fills a narrow split pane without black bars.</li>
+          <li>Embedded VNC and RDP no longer leave a mouse button held on the server.</li>
+          <li>A failed Settings save shows a dialog with Retry instead of a toast.</li>
+          <li>Settings and most dialogs fit a 360 px window.</li>
+          <li>The connection context menu is shorter, with Duplicate, Tools and Session pages.</li>
+          <li>Removed: Compact automatically on small windows; compact is the Compact interface setting only.</li>
+          <li>The RDP and VNC status screens follow High Contrast.</li>
+          <li>Dependencies: thiserror 2.0.24, uuid 1.30.0, zune-core 0.5.6, zune-jpeg 0.5.19, the IronRDP family (connector 0.14, session 0.15, rdpdr 0.10, egfx 0.6 and the rest) and tray-icon 0.29; lzma-rust2 stays at 0.26.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.29.2" date="2026-12-23">
       <url>https://github.com/totoshko88/RustConn/releases/tag/v0.29.2</url>
       <description>

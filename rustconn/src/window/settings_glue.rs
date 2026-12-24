@@ -43,6 +43,15 @@ impl MainWindow {
         dialog.connect_backend_profiles(&state);
         dialog.connect_portable_passphrase_change(&state);
         dialog.connect_monitoring_override_reset(&state);
+        {
+            // Weak: the dialog may outlive a closed main window.
+            let split_view = overlay_split_view.downgrade();
+            dialog.connect_sidebar_fit(move || {
+                split_view
+                    .upgrade()
+                    .and_then(|sv| sidebar_resize::fit_content_width(&sv))
+            });
+        }
         if open_secrets_page {
             dialog.show_secrets_page();
         }
@@ -121,6 +130,14 @@ impl MainWindow {
                     &overlay_split_view,
                     settings.ui.sidebar_drag_resize,
                 );
+                for (name, visible) in [
+                    (HEADER_QUICK_CONNECT, settings.ui.show_header_quick_connect),
+                    (HEADER_SEARCH, settings.ui.show_header_search),
+                ] {
+                    if let Some(button) = find_named(window_clone.upcast_ref(), name) {
+                        button.set_visible(visible);
+                    }
+                }
 
                 // Apply monitoring settings to active bars
                 monitoring.apply_settings_to_all(&settings.monitoring);

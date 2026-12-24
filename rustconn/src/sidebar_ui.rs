@@ -567,6 +567,18 @@ fn connection_menu_items(
             ContextMenuItem::action(&i18n("Start Recording"), "start-recording")
         });
     }
+    // End the session from the page that holds the rest of its actions. The
+    // same action as the top-level Disconnect: `close-tab-by-id` tears the
+    // session down, and a split pane or a split that is left empty goes with
+    // it. Not offered with several sessions (which one?) or for an external
+    // viewer, whose Disconnect is already the first item of the menu.
+    if is_connected && !has_multi_session && !has_external_session {
+        session.push(ContextMenuItem::Separator);
+        session.push(ContextMenuItem::action(
+            &i18n("Disconnect"),
+            "split-close-connection",
+        ));
+    }
     if !session.is_empty() {
         items.push(ContextMenuItem::Submenu {
             label: i18n("Session"),
@@ -1660,11 +1672,12 @@ mod tests {
             assert!(rows <= limit, "{name}: {rows} top-level rows");
             for item in &items {
                 if let ContextMenuItem::Submenu { label, items } = item {
-                    assert!(
-                        items.len() <= 7,
-                        "{name}: submenu {label} has {}",
-                        items.len()
-                    );
+                    // Rows, not separators: a separator is not an item to read.
+                    let rows = items
+                        .iter()
+                        .filter(|i| !matches!(i, ContextMenuItem::Separator))
+                        .count();
+                    assert!(rows <= 7, "{name}: submenu {label} has {rows}");
                 }
             }
         }

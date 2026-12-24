@@ -145,8 +145,6 @@ pub struct SettingsDialog {
     sidebar_drag_resize: adw::SwitchRow,
     // Compact interface toggle
     compact_ui: adw::SwitchRow,
-    // Automatic compact interface on small windows
-    compact_auto: adw::SwitchRow,
     reveal_toolbar_on_hover: adw::SwitchRow,
     session_toolbar_handle_position: adw::ComboRow,
     // Send terminal control shortcuts to the session toggle (focus-based suspend)
@@ -316,7 +314,6 @@ impl SettingsDialog {
             sidebar_width_row,
             sidebar_drag_resize,
             compact_ui,
-            compact_auto,
             terminal_passthrough_ctrl,
             keyboard_passthrough,
             remote_desktop_auto_capture_shortcuts,
@@ -791,7 +788,6 @@ impl SettingsDialog {
             sidebar_width_row,
             sidebar_drag_resize,
             compact_ui,
-            compact_auto,
             terminal_passthrough_ctrl,
             keyboard_passthrough,
             remote_desktop_auto_capture_shortcuts,
@@ -1042,6 +1038,23 @@ impl SettingsDialog {
                     }
                 });
                 dialog.present(Some(button));
+            });
+    }
+
+    /// Wires the Sidebar width row's "Fit to Content" button to `measure`,
+    /// which returns the width the visible names need (`None` when there is
+    /// nothing to measure). The result goes into the spin row only; it is saved
+    /// with the dialog like any width typed there.
+    pub fn connect_sidebar_fit(&self, measure: impl Fn() -> Option<i32> + 'static) {
+        let row = self.sidebar_width_row.clone();
+        self.window_title_rows
+            .sidebar_fit_button
+            .connect_clicked(move |_| {
+                if let Some(width) = measure() {
+                    row.set_value(f64::from(rustconn_core::config::clamp_sidebar_width(width)));
+                } else {
+                    tracing::debug!("sidebar fit: nothing to measure");
+                }
             });
     }
 
@@ -1397,7 +1410,6 @@ impl SettingsDialog {
             &self.sidebar_drag_resize,
             &self.sidebar_width_row,
             &self.compact_ui,
-            &self.compact_auto,
             &self.terminal_passthrough_ctrl,
             &self.keyboard_passthrough,
             &self.remote_desktop_auto_capture_shortcuts,
@@ -1609,7 +1621,6 @@ impl SettingsDialog {
         let sidebar_width_row_clone = self.sidebar_width_row.clone();
         let sidebar_drag_resize_clone = self.sidebar_drag_resize.clone();
         let compact_ui_clone = self.compact_ui.clone();
-        let compact_auto_clone = self.compact_auto.clone();
         let terminal_passthrough_ctrl_clone = self.terminal_passthrough_ctrl.clone();
         let keyboard_passthrough_clone = self.keyboard_passthrough.clone();
         let remote_desktop_auto_capture_shortcuts_clone =
@@ -1870,7 +1881,6 @@ impl SettingsDialog {
                 &sidebar_drag_resize_clone,
                 &sidebar_width_row_clone,
                 &compact_ui_clone,
-                &compact_auto_clone,
                 &terminal_passthrough_ctrl_clone,
                 &keyboard_passthrough_clone,
                 &remote_desktop_auto_capture_shortcuts_clone,
@@ -1909,6 +1919,7 @@ impl SettingsDialog {
                 // the file already holds rather than rewriting it.
                 ui.color_tabs_by_protocol = cur.ui.color_tabs_by_protocol;
                 ui.show_protocol_filters = cur.ui.show_protocol_filters;
+                ui.compact_auto = cur.ui.compact_auto;
                 // A file-based startup action (an RDP/.vv file passed on the CLI)
                 // has no dropdown slot — it shares index 0 with "Do nothing" — so
                 // a Settings round-trip would otherwise collapse it to None.

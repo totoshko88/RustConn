@@ -79,6 +79,40 @@ pub fn create_header_bar() -> (
     sidebar_toggle.update_property(&[gtk4::accessible::Property::Label(&i18n("Toggle Sidebar"))]);
     start_box.append(&sidebar_toggle);
 
+    // Quick Connect — optional (Settings > Interface), hidden until the setting
+    // is applied. A plain flat icon like its neighbours.
+    let quick_connect_button = Button::from_icon_name("go-next-symbolic");
+    quick_connect_button.set_widget_name(super::HEADER_QUICK_CONNECT);
+    quick_connect_button.set_tooltip_text(Some(&with_accel(
+        &i18n("Quick Connect"),
+        "win.quick-connect",
+    )));
+    quick_connect_button.set_action_name(Some("win.quick-connect"));
+    quick_connect_button
+        .update_property(&[gtk4::accessible::Property::Label(&i18n("Quick Connect"))]);
+    quick_connect_button.add_css_class("header-icon-button");
+    quick_connect_button.set_visible(false);
+    start_box.append(&quick_connect_button);
+
+    // Search Connections — optional too. Opens the command palette: recent
+    // connections on an empty query, fuzzy search as you type. A dialog over
+    // the content, so an embedded RDP session is not resized the way showing
+    // the sidebar resizes it (issue #606). A server, not a magnifier: the
+    // sidebar header next to it already has one, for the sidebar's own filter.
+    let search_button = Button::from_icon_name("network-server-symbolic");
+    search_button.set_widget_name(super::HEADER_SEARCH);
+    search_button.set_tooltip_text(Some(&with_accel(
+        &i18n("Search Connections"),
+        "win.command-palette",
+    )));
+    search_button.set_action_name(Some("win.command-palette"));
+    search_button.update_property(&[gtk4::accessible::Property::Label(&i18n(
+        "Search Connections",
+    ))]);
+    search_button.add_css_class("header-icon-button");
+    search_button.set_visible(false);
+    start_box.append(&search_button);
+
     // The busy spinner sits next to the sidebar toggle, not in the title: the
     // title is hidden on `.narrow` and the whole header bar is hidden when
     // `TabDock` merges it into the tab row, but `start_box` moves with the

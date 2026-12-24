@@ -234,11 +234,10 @@ impl DetachedSessionWindow {
         }
 
         // Per-window wiring the main window gets in `app.rs`: the non-Latin
-        // layout accelerator fallback plus the compact chrome. `set_compact_prefs`
+        // layout accelerator fallback plus the compact chrome. `set_compact_pref`
         // already iterates every application window, so later preference changes
         // reach this window without extra code.
         crate::app::install_layout_independent_accels(&window, app);
-        crate::app::watch_window_for_compact(window.upcast_ref());
         crate::app::recompute_window_compact(window.upcast_ref());
 
         let detached = Self {

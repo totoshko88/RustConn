@@ -62,6 +62,18 @@ impl MainWindow {
             menu_button,
             header_title,
         ) = ui::create_header_bar();
+        let (show_quick_connect, show_search) = with_state(&state, |s| {
+            let ui = &s.settings().ui;
+            (ui.show_header_quick_connect, ui.show_header_search)
+        });
+        for (name, visible) in [
+            (HEADER_QUICK_CONNECT, show_quick_connect),
+            (HEADER_SEARCH, show_search),
+        ] {
+            if let Some(button) = find_named(header_bar.upcast_ref(), name) {
+                button.set_visible(visible);
+            }
+        }
 
         // Mirror the window title into the header bar's centre label so the
         // active connection name (issue #211) is visible there too, not only in

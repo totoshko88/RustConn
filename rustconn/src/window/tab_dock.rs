@@ -8,10 +8,8 @@
 //! - [`Placement::Merged`]: one row instead of two. The header bar is hidden
 //!   and the tab bar takes its place, carrying the header's buttons in its own
 //!   start and end action slots, with the window controls at the edges — the
-//!   way a browser's tab strip does. For a window short on height: compact
-//!   turned on by hand, auto-compact on a window no taller than
-//!   `COMPACT_AUTO_MAX_HEIGHT` (the app adds `.compact-merge` for both), and
-//!   fullscreen.
+//!   way a browser's tab strip does. With Compact interface turned on (the app
+//!   adds `.compact-merge`), and in fullscreen.
 //! - [`Placement::Rows`]: under the header bar inside the fullscreen chrome, so
 //!   the tab bar slides in and out with it. Fullscreen on a narrow window only.
 //!

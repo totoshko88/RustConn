@@ -51,11 +51,24 @@
 //! sidebar sits on the right with the handle on its left edge, so the width is
 //! measured from the split view's right edge (`W − x`).
 //!
+//! ## Fit to content
+//!
+//! [`fit_content_width`] is the width the visible names need. It is computed
+//! from the sidebar's model, not from the rows on screen, so the scroll
+//! position does not change it. Two places use it, and both end in an ordinary
+//! `sidebar_width`, so there is no hidden "fitted" state: the Settings
+//! "Fit to Content" button writes it into the Sidebar width spin row, and a
+//! double click on the handle applies and persists it. A second double click
+//! restores the width set before the first one (remembered for this run).
+//!
 //! ## Accessibility
 //!
 //! The handle has the separator role and the accessible label "Resize
 //! sidebar". It is not focusable: the keyboard way to change the width is the
 //! Settings ▸ Interface "Sidebar width" spin row.
+
+use std::cell::Cell;
+use std::rc::Rc;
 
 use adw::prelude::*;
 use gtk4::Orientation;
@@ -76,6 +89,28 @@ const HANDLE_CSS_CLASS: &str = "sidebar-resize-handle";
 
 /// Cursor shown over the handle while it is active.
 const HANDLE_CURSOR: &str = "col-resize";
+
+/// What a sidebar row lays out around its name, in px, beside the indent.
+///
+/// `.navigation-sidebar > row` padding (2 × 8) and margin (2 × 6) from
+/// Adwaita, the content box margins (2 × 6, `sidebar/view.rs`), the 16px
+/// icon and the 10px status check, each followed by the box's 10px spacing.
+/// The status check is counted on every row so that connecting a session does
+/// not ellipsize its name.
+// ponytail: constants mirror Adwaita's row CSS and `setup_list_item`; a theme
+// with other row padding is off by that difference. Measure a realised row if
+// that ever matters.
+const ROW_CHROME_PX: i32 = 16 + 12 + 12 + 16 + 10 + 10 + 10;
+/// One tree level: `TreeExpander` indents a row by one expander (16px) per
+/// depth, plus one more for its own arrow or the space a leaf keeps for it.
+const INDENT_PX: i32 = 16;
+/// The pin star (12px after a 4px margin) and the notes badge (12px), each
+/// with the box's 10px spacing, when the row shows them.
+const PIN_PX: i32 = 4 + 12 + 10;
+/// See [`PIN_PX`].
+const NOTE_PX: i32 = 12 + 10;
+/// Rounding headroom so the widest name is not ellipsized by a pixel.
+const FIT_SLACK_PX: i32 = 4;
 
 /// Wraps the sidebar widget in a drag-handle container and wires the gesture.
 ///
@@ -130,15 +165,23 @@ pub fn wrap_with_handle(
     }
 
     let drag = gtk4::GestureDrag::new();
+    // Set by the first update of a drag, so a press without motion (the two
+    // presses of a double click) persists nothing.
+    let dragged = Rc::new(Cell::new(false));
+    // The width before the last double-click fit, for the next double click to
+    // restore. A drag in between forgets it: the drag set a new width.
+    let before_fit: Rc<Cell<Option<i32>>> = Rc::new(Cell::new(None));
 
     {
         let split_view = split_view.clone();
         let state = state.clone();
+        let dragged = Rc::clone(&dragged);
         drag.connect_drag_update(move |gesture, offset_x, offset_y| {
             // Inert unless opted in and shown wide.
             if !is_active(&split_view, &state) {
                 return;
             }
+            dragged.set(true);
             // The handle comes from the gesture rather than a capture, so no
             // new reference to it is held by its own controller.
             let Some(handle) = gesture.widget() else {
@@ -186,30 +229,139 @@ pub fn wrap_with_handle(
     {
         let split_view = split_view.clone();
         let state = state.clone();
+        let dragged = Rc::clone(&dragged);
+        let before_fit = Rc::clone(&before_fit);
         drag.connect_drag_end(move |_gesture, _offset_x, _offset_y| {
-            if !is_active(&split_view, &state) {
+            if !is_active(&split_view, &state) || !dragged.replace(false) {
                 return;
             }
+            before_fit.set(None);
             let final_width = clamp_sidebar_width(split_view.max_sidebar_width().round() as i32);
             set_width_if_changed(&split_view, final_width);
-
-            // Persist the one width value (issue #3) — only if it changed, so a
-            // click without motion does not rewrite the config.
-            with_state_mut(&state, |s| {
-                if s.settings().ui.effective_sidebar_width() == final_width {
-                    return;
-                }
-                let mut settings = s.settings().clone();
-                settings.ui.sidebar_width = Some(final_width);
-                if let Err(e) = s.update_settings(settings) {
-                    tracing::warn!(error = %e, "failed to persist sidebar width after drag");
-                }
-            });
+            persist_width(&state, final_width);
         });
     }
 
     handle.add_controller(drag);
+
+    // Double click on the edge: fit to content and keep it; a second one
+    // restores the width from before.
+    let double_click = gtk4::GestureClick::new();
+    double_click.set_button(gtk4::gdk::BUTTON_PRIMARY);
+    {
+        let split_view = split_view.clone();
+        let state = state.clone();
+        double_click.connect_pressed(move |_gesture, n_press, _x, _y| {
+            if n_press != 2 || !is_active(&split_view, &state) {
+                return;
+            }
+            let width = if let Some(previous) = before_fit.take() {
+                previous
+            } else {
+                let Some(fitted) = fit_content_width(&split_view) else {
+                    tracing::debug!("sidebar fit: nothing to measure");
+                    return;
+                };
+                // Within what libadwaita shows, so the stored width is the
+                // visible one (the same bounds a drag uses).
+                let (min_sp, max_sp) = visible_bounds(&split_view);
+                before_fit.set(Some(with_state(&state, |s| {
+                    s.settings().ui.effective_sidebar_width()
+                })));
+                fitted.clamp(min_sp, max_sp.max(min_sp))
+            };
+            set_width_if_changed(&split_view, width);
+            persist_width(&state, width);
+        });
+    }
+    handle.add_controller(double_click);
     container
+}
+
+/// Stores `width` as `ui.sidebar_width` (issue #3), only if it changed, so a
+/// click without motion does not rewrite the config.
+fn persist_width(state: &SharedAppState, width: i32) {
+    with_state_mut(state, |s| {
+        if s.settings().ui.effective_sidebar_width() == width {
+            return;
+        }
+        let mut settings = s.settings().clone();
+        settings.ui.sidebar_width = Some(width);
+        if let Err(e) = s.update_settings(settings) {
+            tracing::warn!(error = %e, "failed to persist sidebar width");
+        }
+    });
+}
+
+/// The sidebar width, in whole sp within
+/// [`SIDEBAR_WIDTH_MIN`]..=[`SIDEBAR_WIDTH_MAX`], that shows the longest
+/// visible name in full; `None` when the sidebar has no list or no rows.
+///
+/// "Visible" means every row of the tree that is not inside a collapsed group
+/// (search filters included), read from the list's model, so neither the
+/// scroll position nor which rows GTK has realised changes the answer. Each
+/// name is measured with Pango in the list's font, scaled for the sidebar
+/// text-size setting, plus its indent and the row's fixed parts
+/// ([`ROW_CHROME_PX`]); the sidebar's own chrome around the list (the drag
+/// handle, margins) is taken from the current allocation.
+pub fn fit_content_width(split_view: &adw::OverlaySplitView) -> Option<i32> {
+    let sidebar = split_view.sidebar()?;
+    let list_view = find_list_view(&sidebar)?;
+    let model = list_view.model()?;
+    // Mirrors `.sidebar-font-s/-l .sidebar-row-label` in style.css.
+    let font_scale = if list_view.has_css_class("sidebar-font-s") {
+        0.85
+    } else if list_view.has_css_class("sidebar-font-l") {
+        1.15
+    } else {
+        1.0
+    };
+    let layout = list_view.create_pango_layout(None);
+    let mut widest_px: Option<i32> = None;
+    for i in 0..model.n_items() {
+        let Some(row) = model.item(i).and_downcast::<gtk4::TreeListRow>() else {
+            continue;
+        };
+        let Some(item) = row.item().and_downcast::<crate::sidebar::ConnectionItem>() else {
+            continue;
+        };
+        layout.set_text(&item.name());
+        let text_px = (f64::from(layout.pixel_size().0) * font_scale).ceil() as i32;
+        let depth = i32::try_from(row.depth().min(64)).unwrap_or(0);
+        let mut row_px = text_px + (depth + 1) * INDENT_PX + ROW_CHROME_PX;
+        if !item.is_group() {
+            if item.is_pinned() {
+                row_px += PIN_PX;
+            }
+            if !item.description().is_empty() {
+                row_px += NOTE_PX;
+            }
+        }
+        widest_px = Some(widest_px.map_or(row_px, |w| w.max(row_px)));
+    }
+    let chrome_px = (sidebar.width() - list_view.width()).max(0);
+    let unit = split_view.sidebar_width_unit();
+    let gtk_settings = split_view.settings();
+    let sp = unit.from_px(
+        f64::from(widest_px? + chrome_px + FIT_SLACK_PX),
+        Some(&gtk_settings),
+    );
+    Some(clamp_sidebar_width(sp.ceil() as i32))
+}
+
+/// The first `GtkListView` below `widget`.
+fn find_list_view(widget: &gtk4::Widget) -> Option<gtk4::ListView> {
+    if let Some(list_view) = widget.downcast_ref::<gtk4::ListView>() {
+        return Some(list_view.clone());
+    }
+    let mut child = widget.first_child();
+    while let Some(c) = child {
+        if let Some(found) = find_list_view(&c) {
+            return Some(found);
+        }
+        child = c.next_sibling();
+    }
+    None
 }
 
 /// Sets `max-sidebar-width` only when `width` differs from the current value,

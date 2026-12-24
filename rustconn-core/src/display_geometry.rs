@@ -28,17 +28,12 @@ pub struct DesktopRequest {
 /// 300%; requesting more offers no legibility gain and risks server rejection.
 const SCALE_CEILING_PERCENT: u16 = 300;
 
-/// Best-effort upscale factor for a logical window so small that even the
-/// largest [`UPSCALE_FACTORS`] entry cannot lift it to the minimum resolution.
+/// Largest side a small-window request may have.
 ///
-/// The per-dimension `max` against the minimum still guarantees the minimum is
-/// honored; only the aspect ratio is sacrificed in this rare degenerate case.
-const MAX_UPSCALE_FACTOR: u32 = 3;
-
-/// Integer upscale factors tried (smallest first) when the logical window is
-/// below the minimum: `2` ("200%") for the common small case, `3` ("300%") for
-/// the very small case. A factor of `3` already reaches most real minimums.
-const UPSCALE_FACTORS: [u32; 2] = [2, MAX_UPSCALE_FACTOR];
+/// The RDP and VNC callers apply their own, lower limits afterwards; this one
+/// only keeps a degenerate pane (a few pixels by thousands) from asking for an
+/// absurd desktop.
+const MAX_REQUEST_SIDE: u32 = 8192;
 
 /// Computes the remote desktop resolution and DPI scale to request for an area.
 ///
@@ -58,11 +53,14 @@ const UPSCALE_FACTORS: [u32; 2] = [2, MAX_UPSCALE_FACTOR];
 ///   desktop (the "Native"/retina behaviour from #207). The DPI is capped at
 ///   [`SCALE_CEILING_PERCENT`].
 /// - **Small window** (logical < minimum): request the logical size scaled up by
-///   the smallest integer factor in `{2, 3}` that reaches the minimum (the
-///   "200% / 300%" request), at a **fixed 100% DPI**. The server then renders a
-///   normal-sized cursor and UI on a ≥-minimum desktop, and the viewer
-///   downscales that larger frame into the small window, so everything appears
-///   small (dense) with a normal cursor — and no reconnect is needed.
+///   one real-valued factor for both axes, the smallest that lifts each side to
+///   its minimum (`max(min_w / logical_w, min_h / logical_h)`), at a **fixed
+///   100% DPI**. The request keeps the pane's aspect ratio, so the viewer
+///   downscales it into the pane without black bars; the server renders a
+///   normal-sized cursor and UI, everything appears small (dense), and no
+///   reconnect is needed. A side that would pass 8192 pixels is capped there
+///   and the other side scaled with it, as far as its minimum allows; only
+///   such an extreme pane gets bars.
 ///
 /// The result is always at or above the minimum resolution.
 ///
@@ -95,18 +93,48 @@ pub fn desktop_request_for_area(
         };
     }
 
-    // Small window: request a >= minimum desktop at 100% DPI (normal cursor/UI),
-    // scaled up by the smallest factor in {2, 3} that reaches the minimum. The
-    // viewer downscales the larger frame into the window → dense, small content.
-    let factor = UPSCALE_FACTORS
-        .into_iter()
-        .find(|&k| logical_w.saturating_mul(k) >= min_w && logical_h.saturating_mul(k) >= min_h)
-        .unwrap_or(MAX_UPSCALE_FACTOR);
+    // Small window: request a >= minimum desktop at 100% DPI (normal cursor/UI).
+    // The viewer downscales the larger frame into the window → dense, small content.
+    let (width, height) = small_window_request(logical_w, logical_h, min_w, min_h);
     DesktopRequest {
-        width: round_up_to_even(logical_w.saturating_mul(factor).max(min_w)),
-        height: round_up_to_even(logical_h.saturating_mul(factor).max(min_h)),
+        width,
+        height,
         scale_percent: 100,
     }
+}
+
+/// The small-window request: `logical` scaled by one factor for both axes so
+/// that each side reaches its minimum, each side capped at
+/// [`MAX_REQUEST_SIDE`], rounded up to even.
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "both sides are clamped to [min, MAX_REQUEST_SIDE] before the cast"
+)]
+fn small_window_request(logical_w: u32, logical_h: u32, min_w: u32, min_h: u32) -> (u32, u32) {
+    // A zero side has no aspect to keep; the minimum is all there is.
+    if logical_w == 0 || logical_h == 0 {
+        return (round_up_to_even(min_w), round_up_to_even(min_h));
+    }
+    let (lw, lh) = (f64::from(logical_w), f64::from(logical_h));
+    let factor = (f64::from(min_w) / lw).max(f64::from(min_h) / lh).max(1.0);
+    let ceiling = f64::from(MAX_REQUEST_SIDE);
+    // Shrink the factor so the longer side stays under the ceiling; the shorter
+    // side may then fall under its minimum, which wins (bars are unavoidable).
+    let factor = factor.min(ceiling / lw.max(lh));
+    let side = |logical: f64, min: u32| {
+        let upper = ceiling.max(f64::from(min));
+        // The epsilon keeps float error (640 / 173 * 173 = 640.000…1) from
+        // pushing the minimum-defining side one pixel past its minimum.
+        (logical
+            .mul_add(factor, -1e-6)
+            .ceil()
+            .clamp(f64::from(min), upper)) as u32
+    };
+    (
+        round_up_to_even(side(lw, min_w)),
+        round_up_to_even(side(lh, min_h)),
+    )
 }
 
 /// Smallest desktop an embedded VNC viewer asks for.
@@ -276,6 +304,46 @@ fn round_up_to_even(value: u32) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn aspect(w: u32, h: u32) -> f64 {
+        f64::from(w) / f64::from(h)
+    }
+
+    #[test]
+    fn narrow_pane_keeps_its_aspect_ratio() {
+        // The maintainer's log: 173x920 used to become 640x2760 (aspect 0.232
+        // against the pane's 0.188), leaving ~174 px of black bars.
+        let req = desktop_request_for_area(173, 920, 640, 480, 100);
+        assert_eq!((req.width, req.height, req.scale_percent), (640, 3404, 100));
+        assert!((aspect(req.width, req.height) - aspect(173, 920)).abs() < 0.001);
+        let req = desktop_request_for_area(584, 942, 640, 480, 100);
+        assert_eq!((req.width, req.height), (640, 1034));
+    }
+
+    #[test]
+    fn short_wide_pane_keeps_its_aspect_ratio() {
+        let req = desktop_request_for_area(1200, 300, 640, 480, 100);
+        assert_eq!((req.width, req.height, req.scale_percent), (1920, 480, 100));
+    }
+
+    #[test]
+    fn pane_at_the_minimum_is_requested_unchanged() {
+        let req = desktop_request_for_area(640, 480, 640, 480, 100);
+        assert_eq!((req.width, req.height, req.scale_percent), (640, 480, 100));
+        // One side short: only as much scaling as that side needs.
+        let req = desktop_request_for_area(638, 2000, 640, 480, 100);
+        assert_eq!((req.width, req.height), (640, 2008));
+    }
+
+    #[test]
+    fn extreme_pane_stops_at_the_ceiling() {
+        // 640 / 20 = 32× would ask for 640x64000; the height stops at 8192 and
+        // the width cannot shrink below its minimum, so bars are unavoidable.
+        let req = desktop_request_for_area(20, 2000, 640, 480, 100);
+        assert_eq!((req.width, req.height, req.scale_percent), (640, 8192, 100));
+        let req = desktop_request_for_area(2000, 20, 640, 480, 100);
+        assert_eq!((req.width, req.height), (8192, 480));
+    }
 
     #[test]
     fn vnc_request_follows_the_window_exactly() {

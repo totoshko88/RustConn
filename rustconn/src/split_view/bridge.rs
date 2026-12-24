@@ -2867,14 +2867,19 @@ impl SplitViewBridge {
                     .selection_mode(gtk4::SelectionMode::None)
                     .css_classes(["boxed-list"])
                     .build();
-                list_box.set_placeholder(Some(
-                    &gtk4::Label::builder()
-                        .label(i18n("No matching tabs"))
-                        .css_classes(["dim-label"])
-                        .margin_top(12)
-                        .margin_bottom(12)
-                        .build(),
-                ));
+                // The placeholder only answers a search; without the search
+                // entry it can never show, and a short list must not carry its
+                // 24 px of margin as a blank strip under the last row.
+                if show_search {
+                    list_box.set_placeholder(Some(
+                        &gtk4::Label::builder()
+                            .label(i18n("No matching tabs"))
+                            .css_classes(["dim-label"])
+                            .margin_top(12)
+                            .margin_bottom(12)
+                            .build(),
+                    ));
+                }
                 let query = Rc::new(RefCell::new(String::new()));
                 {
                     let query = Rc::clone(&query);
