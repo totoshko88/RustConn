@@ -42,6 +42,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The lock window is titled "RustConn Is Locked" (review N1)** - screen readers and the overview read the window title, which was only "RustConn" because the header bar hides it.
 
+- **The lock window no longer turns the GTK Inspector off (review N3)** - the handler worked only while that window had the focus, while `GTK_DEBUG=interactive` for the whole process stays possible, so it gave a false sense of protection. SECURITY.md already lists same-user code as out of scope.
+
 ### Changed
 
 - **The last route of each connection is stored in the configuration directory** - `connection-routes.json` holds host and user names, so it moved from `~/.local/share/rustconn` to `~/.config/rustconn`, where App Lock can encrypt it. The existing file is moved at the next start. (`rustconn-core/src/connection/routing_memory.rs`)

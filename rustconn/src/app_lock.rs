@@ -694,9 +694,6 @@ fn build_screen(
         .build();
     gtk4::prelude::GtkWindowExt::set_focus(&window, Some(&entry));
 
-    // The GTK Inspector can show and drive every widget in the process.
-    window.connect_enable_debugging(|_, _| true);
-
     let starting = start.is_some();
     let app_weak = app.downgrade();
     window.connect_close_request(move |_| {
