@@ -807,38 +807,26 @@ fn create_loaded_key_row(
     let comment = key.comment.clone();
 
     remove_button.connect_clicked(move |button| {
-        // Try to find the key file path from comment (usually contains the path)
-        // If comment is empty or doesn't look like a path, we need to use fingerprint
+        // The comment is the key file path only when ssh-add recorded it so.
+        // Never guess a file: `ssh-add -d` on the wrong one removes another key.
         let key_path = if !comment.is_empty() && comment.contains('/') {
             std::path::PathBuf::from(&comment)
+        } else if let Some(key_file) = SshAgentManager::list_key_files()
+            .ok()
+            .and_then(|files| {
+                files
+                    .into_iter()
+                    .find(|f| !comment.is_empty() && f.to_string_lossy().contains(&comment))
+            })
+        {
+            key_file
         } else {
-            // Try common SSH key locations
-            if let Some(home) = dirs::home_dir() {
-                let ssh_dir = home.join(".ssh");
-                // Try to find key by fingerprint in available keys
-                if let Ok(key_files) = SshAgentManager::list_key_files() {
-                    // `ssh-add -d` needs a key file, not a fingerprint, so
-                    // find the key file that matches. Never remove all keys:
-                    // only this one was asked for.
-                    for key_file in key_files {
-                        // We can't easily match fingerprint to file without loading each key
-                        // So we'll try the comment as a hint
-                        if key_file.to_string_lossy().contains(&comment) {
-                            return remove_key_and_refresh(
-                                button,
-                                &key_file,
-                                &manager_clone,
-                                &keys_list_clone,
-                                &status_label_clone,
-                                &socket_label_clone,
-                            );
-                        }
-                    }
-                }
-                ssh_dir.join("id_rsa") // fallback
-            } else {
-                std::path::PathBuf::from(&comment)
-            }
+            crate::alert::show_error(
+                button,
+                &i18n("Could Not Remove the Key"),
+                &i18n("Could not find the key file for this entry, so it was not removed from the agent."),
+            );
+            return;
         };
 
         remove_key_and_refresh(
@@ -857,7 +845,7 @@ fn create_loaded_key_row(
 
 /// Helper function to remove a key and refresh the UI
 fn remove_key_and_refresh(
-    _button: &Button,
+    button: &Button,
     key_path: &std::path::Path,
     ssh_agent_manager: &Rc<RefCell<SshAgentManager>>,
     ssh_agent_keys_list: &KeyRowList,
@@ -879,9 +867,11 @@ fn remove_key_and_refresh(
         }
         Err(e) => {
             tracing::error!("Failed to remove key: {e}");
-            // Show error toast on parent dialog if available
-            // Note: PreferencesDialog doesn't inherit from Root, so we just log the error
-            tracing::error!("Failed to remove key: {e}");
+            crate::alert::show_error(
+                button,
+                &i18n("Could Not Remove the Key"),
+                &i18n_f("ssh-add could not remove the key: {}", &[&e.to_string()]),
+            );
         }
     }
 }
