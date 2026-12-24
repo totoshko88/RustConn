@@ -526,15 +526,20 @@ fn unlock() {
         return;
     };
     status.set_title(&i18n("Unlocking…"));
-    status.set_child(Some(&gtk4::Spinner::builder().spinning(true).width_request(32).height_request(32).build()));
+    status.set_child(Some(
+        &gtk4::Spinner::builder()
+            .spinning(true)
+            .width_request(32)
+            .height_request(32)
+            .build(),
+    ));
     after_next_frame(&window, finish_unlock);
 }
 
 /// Runs `then` from an idle callback once `window` has drawn a frame, or after
 /// a short time if none comes.
 fn after_next_frame(window: &adw::Window, then: impl FnOnce() + 'static) {
-    let then: Rc<Cell<Option<Box<dyn FnOnce()>>>> =
-        Rc::new(Cell::new(Some(Box::new(then))));
+    let then: Rc<Cell<Option<Box<dyn FnOnce()>>>> = Rc::new(Cell::new(Some(Box::new(then))));
     let run = move || {
         if let Some(then) = then.take() {
             glib::idle_add_local_once(then);
@@ -801,7 +806,10 @@ mod tests {
     #[test]
     fn wrong_passwords_wait_one_two_then_four_seconds() {
         let secs = |n| retry_delay(n).as_secs();
-        assert_eq!([secs(0), secs(1), secs(2), secs(3), secs(9)], [0, 1, 2, 4, 4]);
+        assert_eq!(
+            [secs(0), secs(1), secs(2), secs(3), secs(9)],
+            [0, 1, 2, 4, 4]
+        );
     }
 
     #[test]

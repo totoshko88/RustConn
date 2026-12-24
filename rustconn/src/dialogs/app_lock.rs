@@ -36,7 +36,9 @@ pub fn settings_group() -> adw::PreferencesGroup {
                 return;
             };
             if crate::app_lock::config().is_some() {
-                row.set_subtitle(&i18n("A password is needed to start and to unlock RustConn"));
+                row.set_subtitle(&i18n(
+                    "A password is needed to start and to unlock RustConn",
+                ));
                 button.set_label(&i18n("Change…"));
             } else {
                 row.set_subtitle(&i18n("Ask for a password before RustConn can be used"));
@@ -206,8 +208,11 @@ impl Form {
         // Argon2id and the rewrite of every file take a while; say so.
         self.spinner.set_visible(busy);
         self.spinner.set_spinning(busy);
-        self.save_button
-            .set_label(&if busy { i18n("Saving…") } else { i18n("Save") });
+        self.save_button.set_label(&if busy {
+            i18n("Saving…")
+        } else {
+            i18n("Save")
+        });
         // The write cannot be taken back once it runs, so the dialog stays to
         // report it.
         self.dialog.set_can_close(!busy);
@@ -232,8 +237,8 @@ impl Form {
                     }
                     on_changed();
                     let window = form.dialog.root();
-                    let newly_encrypted =
-                        !form.was_encrypted && crate::app_lock::config().is_some_and(|c| c.encrypts());
+                    let newly_encrypted = !form.was_encrypted
+                        && crate::app_lock::config().is_some_and(|c| c.encrypts());
                     form.dialog.close();
                     if let (true, None, Some(window)) = (newly_encrypted, &unfinished, &window) {
                         crate::alert::show_alert(
@@ -294,7 +299,9 @@ fn show_dialog(parent: &impl IsA<gtk4::Widget>, on_changed: Rc<dyn Fn()>) {
     );
     if is_on {
         description.push_str("\n\n");
-        description.push_str(&i18n("Leave the new password empty to keep the current one."));
+        description.push_str(&i18n(
+            "Leave the new password empty to keep the current one.",
+        ));
         if lock.as_ref().is_some_and(AppLock::encrypts) {
             // The data key survives a password change; see SECURITY.md.
             description.push('\n');
