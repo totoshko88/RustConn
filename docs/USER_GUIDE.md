@@ -5213,6 +5213,8 @@ App Lock asks for a password before RustConn can be used. Turn it on in **Settin
 
 **A forgotten password cannot be recovered.** With encryption off, quit RustConn, delete `app_lock.toml` from its configuration directory (`~/.config/rustconn`; `~/.var/app/io.github.totoshko88.RustConn/config/rustconn` in the Flatpak, `~/snap/rustconn/current/.config/rustconn` in the Snap) and set App Lock up again; connections and saved passwords are not affected. With encryption on, there is no way back in: move the configuration directory away and restore an unencrypted backup, if you have one. The lock file never holds the password.
 
+**A damaged `app_lock.toml`** keeps RustConn locked: the lock window and `rustconn-cli` name the file and accept no password. With encryption off, delete it as above. With encryption on, take `app_lock.toml` out of the latest settings backup made with encryption on and put it in its place; it opens with the password that was in force when that backup was made.
+
 ### Several Credential Backends
 
 You can use more than one password store at the same time, for example the system keyring for most connections and Bitwarden for a few, or two Bitwarden accounts (home and work) side by side. With one store nothing changes: every connection uses the **default** backend set in **Settings → Secrets**.
