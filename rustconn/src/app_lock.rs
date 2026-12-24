@@ -35,6 +35,7 @@ const LOCK_ACTION: &str = "lock";
 /// What the lock window needs to be shown again and to let go.
 struct Screen {
     window: adw::Window,
+    status: adw::StatusPage,
     message: gtk4::Label,
     /// Builds the application after the unlock at start; `None` while running.
     start: Option<Box<dyn FnOnce()>>,
@@ -443,7 +444,51 @@ fn restart_idle_timer() {
     })));
 }
 
+/// Releases the lock. At start the application is built first, which reads and
+/// decrypts every file on the GTK thread, so the lock window says "Unlocking…"
+/// and gets a frame on screen before that starts.
 fn unlock() {
+    let Some((window, status)) = SCREEN.with_borrow(|s| {
+        s.as_ref()
+            .filter(|s| s.start.is_some())
+            .map(|s| (s.window.clone(), s.status.clone()))
+    }) else {
+        finish_unlock();
+        return;
+    };
+    status.set_title(&i18n("Unlocking…"));
+    status.set_child(Some(&gtk4::Spinner::builder().spinning(true).width_request(32).height_request(32).build()));
+    after_next_frame(&window, finish_unlock);
+}
+
+/// Runs `then` from an idle callback once `window` has drawn a frame, or after
+/// a short time if none comes.
+fn after_next_frame(window: &adw::Window, then: impl FnOnce() + 'static) {
+    let then: std::rc::Rc<Cell<Option<Box<dyn FnOnce()>>>> =
+        std::rc::Rc::new(Cell::new(Some(Box::new(then))));
+    let run = move || {
+        if let Some(then) = then.take() {
+            glib::idle_add_local_once(then);
+        }
+    };
+    if let Some(clock) = gtk4::prelude::NativeExt::surface(window).map(|s| s.frame_clock()) {
+        let run = run.clone();
+        let handler = std::rc::Rc::new(Cell::new(None::<glib::SignalHandlerId>));
+        let id = clock.connect_after_paint({
+            let handler = handler.clone();
+            move |clock| {
+                if let Some(id) = handler.take() {
+                    clock.disconnect(id);
+                }
+                run();
+            }
+        });
+        handler.set(Some(id));
+    }
+    glib::timeout_add_local_once(Duration::from_millis(300), run);
+}
+
+fn finish_unlock() {
     let Some(screen) = SCREEN.take() else {
         return;
     };
@@ -590,6 +635,7 @@ fn build_screen(
 
     SCREEN.set(Some(Screen {
         window,
+        status,
         message,
         start,
         _hold: app.hold(),
