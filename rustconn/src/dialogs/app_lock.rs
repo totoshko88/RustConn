@@ -128,6 +128,8 @@ struct Form {
     screen_row: adw::SwitchRow,
     encrypt_row: adw::SwitchRow,
     banner: adw::Banner,
+    /// Whether the files were encrypted when the dialog opened.
+    was_encrypted: bool,
 }
 
 impl Form {
@@ -230,7 +232,18 @@ impl Form {
                     }
                     on_changed();
                     let window = form.dialog.root();
+                    let newly_encrypted =
+                        !form.was_encrypted && crate::app_lock::config().is_some_and(|c| c.encrypts());
                     form.dialog.close();
+                    if let (true, None, Some(window)) = (newly_encrypted, &unfinished, &window) {
+                        crate::alert::show_alert(
+                            window,
+                            &i18n("Make a Settings Backup Now"),
+                            &i18n(
+                                "The key to the encrypted files is in app_lock.toml, and a settings backup keeps a copy of it. Make one with Backup Settings in Settings > Interface, and keep it away from this computer.",
+                            ),
+                        );
+                    }
                     if let (Some(reason), Some(window)) = (unfinished, window) {
                         tracing::error!(%reason, "Some files are not encrypted yet");
                         crate::alert::show_error(
@@ -379,6 +392,7 @@ fn show_dialog(parent: &impl IsA<gtk4::Widget>, on_changed: Rc<dyn Fn()>) {
         screen_row,
         encrypt_row,
         banner,
+        was_encrypted: lock.as_ref().is_some_and(AppLock::encrypts),
     };
 
     if is_on {

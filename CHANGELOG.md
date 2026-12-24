@@ -50,6 +50,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The App Lock dialog says that a new password keeps the key of the files (review S-C of #610)** - with encryption on, the dialog tells that turning encryption off and on again is what makes a new key.
 
+- **Turning encryption on reminds you to make a settings backup (review N-A of #610)** - `app_lock.toml` is the only copy of the key, and a settings backup holds one.
+
 ### Changed
 
 - **The last route of each connection is stored in the configuration directory** - `connection-routes.json` holds host and user names, so it moved from `~/.local/share/rustconn` to `~/.config/rustconn`, where App Lock can encrypt it. The existing file is moved at the next start. (`rustconn-core/src/connection/routing_memory.rs`)
