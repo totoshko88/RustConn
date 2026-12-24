@@ -687,7 +687,7 @@ fn build_screen(
     // Not one of the application's windows on purpose: the application's
     // shortcuts work only in those.
     let window = adw::Window::builder()
-        .title("RustConn")
+        .title(i18n("RustConn Is Locked"))
         .default_width(460)
         .default_height(480)
         .content(&toolbar)
