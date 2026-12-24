@@ -5,6 +5,12 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.30.0] - Unreleased
+
+### Changed
+
+- **Remmina import reads passwords through the Secret Service directly** - the importer looks up the `org.remmina.Password` item (attributes `filename` and `key`) with the built-in `oo7` client instead of starting `secret-tool`, so it works in Flatpak and Snap, where `secret-tool` is not shipped. `secret-tool` is used only when no Secret Service answers. If neither works, the import shows one warning that Remmina passwords were not imported, instead of failing silently. The lookup runs on the import worker thread and keeps its 30 s limit. (`rustconn-core/src/import/remmina.rs`, `rustconn-core/src/secret/remmina_keyring.rs`)
+
 ## [0.29.3] - 2026-12-24
 
 ### Added
