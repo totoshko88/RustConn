@@ -4539,24 +4539,25 @@ When working in remote sessions with TUI applications (nvim, tmux, htop, mc), Ru
 - Or use the command palette: Ctrl+Shift+P → "Toggle Keyboard Passthrough"
 
 **When passthrough is active:**
-- All application shortcuts are disabled (Ctrl+N, Ctrl+F, Ctrl+P, etc. go to the terminal)
+- All application shortcuts are disabled (Ctrl+N, Ctrl+F, Ctrl+P, Ctrl+Q, F11, etc. go to the session)
 - The F10 primary-menu key is also suspended, so F10 reaches the remote session (e.g. Midnight Commander)
 - The tab bar's built-in shortcuts are suspended too (0.22.15+): Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+Page Up/Down, Ctrl+Home/End, Ctrl+Shift+Page Up/Down/Home/End, Alt+1…9 and Alt+0 reach the session instead of switching or moving tabs
-- Only three shortcuts remain active: the passthrough toggle itself (Ctrl+Shift+Backspace), Quit (Ctrl+Q), and Fullscreen (F11)
+- Only the passthrough toggle itself (Ctrl+Shift+Backspace) remains active. To leave fullscreen without turning passthrough off, move the pointer to the top edge and use the header's **Leave Fullscreen** button
+- In a terminal, Ctrl+Shift+C and Ctrl+Shift+V still copy and paste: a terminal cannot tell them from Ctrl+C and Ctrl+V, so passing them on would interrupt the running program
 - A toast notification confirms the mode change
 - The menu item shows a checkmark when active
 
-**Desktop shortcuts in an embedded RDP or VNC session (0.22.15+):** shortcuts owned by the desktop itself — Alt+Tab, the Super key, Super+number, workspace switching — are handled by the compositor (GNOME Shell, KWin) before any application sees the key. While passthrough is on and an embedded RDP or VNC session has keyboard focus, RustConn asks the desktop to hand these keys to the session, the same request an external FreeRDP window makes:
+**Desktop shortcuts (0.22.15+):** shortcuts owned by the desktop itself — Alt+Tab, the Super key, Super+number, workspace switching — are handled by the compositor (GNOME Shell, KWin) before any application sees the key. While passthrough is on and a session has keyboard focus, RustConn asks the desktop to hand these keys to the session, the same request an external FreeRDP window makes:
 - GNOME asks once whether to allow RustConn to inhibit shortcuts. If you deny it, the desktop keeps them.
 - **Super+Esc** always gives the shortcuts back to the desktop, in case you are stuck.
-- Clicking outside the session (sidebar, tab bar, another window) or turning passthrough off returns them too.
-- SSH and other terminal tabs are left alone on purpose, so Alt+Tab keeps switching windows there.
+- Turning passthrough off returns them too.
+- Terminal tabs (SSH and others) and embedded web pages ask for them only while passthrough is on, whatever the auto-capture setting for remote desktops says, so Alt+Tab otherwise keeps switching windows there.
 
 A session in an external viewer window is not affected by RustConn's passthrough at all; external FreeRDP clients ask the desktop for these keys on their own.
 
 **macOS keyboard in the embedded RDP client (0.24.8+):** the embedded (IronRDP) client translates macOS keys by their physical position (the Apple virtual keycode), so a non-US Mac layout such as German QWERTZ reaches the Windows host correctly. Earlier builds mis-mapped these keys on macOS (typing `qwertz` produced `345687`); if you hit that on an older build, switch the connection's **Display → Client mode** to the external client as a workaround, or update to 0.24.8 or later. Command maps to the Windows/Super key.
 
-**Customization:** The list of shortcuts that remain active in passthrough mode can be configured in `config.toml` under `[keybindings] passthrough_exceptions`.
+**Customization:** The list of shortcuts that remain active in passthrough mode can be configured in `config.toml` under `[keybindings] passthrough_exceptions`. The default is the toggle alone; to keep Quit and Fullscreen as before, set it to `["win.toggle-passthrough", "app.quit", "win.toggle-fullscreen"]`.
 
 **Persistence (0.20.3+):** The passthrough state is saved when the window closes and restored on the next start. If passthrough was active when you quit, it will be active again when you reopen RustConn — no need to toggle it every session. The setting is stored in `config.toml` under `[ui] keyboard_passthrough = true/false`.
 
@@ -4627,7 +4628,7 @@ Back up your entire RustConn configuration as a single ZIP archive.
 |------|--------|
 | **Ctrl+1** or **Alt+1** | Focus the sidebar (the connection list) |
 | **Ctrl+2** or **Alt+2** | Focus the active session again |
-| **Ctrl+Shift+Backspace** | Turn [keyboard passthrough](#keyboard-passthrough-mode) off first, if it is on: in passthrough only this key, **Ctrl+Q** and **F11** still work |
+| **Ctrl+Shift+Backspace** | Turn [keyboard passthrough](#keyboard-passthrough-mode) off first, if it is on: in passthrough only this key still works |
 | **Super+Esc** | Give desktop shortcuts (Alt+Tab, Super) back to the desktop after passthrough took them |
 
 **Reduced motion.** RustConn follows the desktop's animation switch (`gtk-enable-animations`). When it is off, the pulsing indicators (a starting SSH tunnel, an active broadcast toggle) stay still. Turn it off in GNOME with Settings → Accessibility → Seeing → Reduce Animation, or for any desktop by adding this to `~/.config/gtk-4.0/settings.ini`:

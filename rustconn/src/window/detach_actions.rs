@@ -908,6 +908,16 @@ fn wire_group_window(group: &Rc<SessionGroupWindow>, group_id: Uuid, handles: &D
             }
         }),
     );
+    install_passthrough_action(&window, handles);
+    // The tab view's own shortcuts (Ctrl+Tab, Alt+digit) are not accelerators.
+    let tab_view = group.tab_view().downgrade();
+    follow_passthrough(&window, handles, move |passthrough| {
+        if let Some(tab_view) = tab_view.upgrade() {
+            tab_view.set_shortcuts(crate::terminal::tab_view_shortcuts_for_passthrough(
+                passthrough,
+            ));
+        }
+    });
     // Settings are application-wide and their dialog lives on the main window.
     let main_window = handles.main_window.clone();
     add(
@@ -1441,17 +1451,7 @@ fn install_detached_window_actions(detached: &DetachedSessionWindow, handles: &D
     }
     window.add_action(&fullscreen_action);
 
-    // Passthrough is application-wide (it drops accelerators from the whole
-    // application), so this forwards to the main window's stateful action
-    // instead of keeping a second copy of the state and the indicator.
-    let passthrough_action = gio::SimpleAction::new("toggle-passthrough", None);
-    let main_window = handles.main_window.clone();
-    passthrough_action.connect_activate(move |_, _| {
-        if let Some(main_window) = main_window.upgrade() {
-            let _ = WidgetExt::activate_action(&main_window, "win.toggle-passthrough", None);
-        }
-    });
-    window.add_action(&passthrough_action);
+    install_passthrough_action(&window, handles);
 
     // Ctrl+, and the menu's Settings… open Settings, which are application-wide
     // and whose dialog lives on the main window: raise the main window (it may
@@ -1473,45 +1473,61 @@ fn install_detached_window_actions(detached: &DetachedSessionWindow, handles: &D
         move |session| session == session_id,
     );
 
-    follow_passthrough_for_primary_menu(detached, handles);
+    // F10 comes from the menu button's GTK-internal `primary` flag, not from the
+    // accelerator table, so `set_passthrough` cannot drop it.
+    let button = detached.menu_button().downgrade();
+    follow_passthrough(&window, handles, move |passthrough| {
+        if let Some(button) = button.upgrade() {
+            button.set_primary(!passthrough);
+        }
+    });
 }
 
-/// Keeps the detached window's F10 binding in step with keyboard passthrough.
+/// Lets a detached window turn keyboard passthrough on and off.
 ///
-/// F10 comes from the menu button's GTK-internal `primary` flag, not from the
-/// accelerator table, so `set_passthrough` cannot drop it. The main window
-/// clears its own button's flag in the `win.toggle-passthrough` handler; this
-/// window follows that action's state the same way, so F10 reaches the session
-/// (Midnight Commander, for one) while passthrough is on. The handler is
-/// removed when the window is destroyed.
-fn follow_passthrough_for_primary_menu(detached: &DetachedSessionWindow, handles: &DetachHandles) {
+/// Passthrough is application-wide (it drops accelerators from the whole
+/// application), so this forwards to the main window's stateful action instead
+/// of keeping a second copy of the state and the indicator.
+fn install_passthrough_action(window: &adw::ApplicationWindow, handles: &DetachHandles) {
+    let action = gio::SimpleAction::new("toggle-passthrough", None);
+    let main_window = handles.main_window.clone();
+    action.connect_activate(move |_, _| {
+        if let Some(main_window) = main_window.upgrade() {
+            let _ = WidgetExt::activate_action(&main_window, "win.toggle-passthrough", None);
+        }
+    });
+    window.add_action(&action);
+}
+
+/// Calls `apply` with the keyboard passthrough state, now and on every change.
+///
+/// For the bindings of a detached window that GTK or libadwaita keep outside the
+/// accelerator table, which the main window suspends for itself in the
+/// `win.toggle-passthrough` handler. The handler is removed when the window is
+/// destroyed.
+fn follow_passthrough(
+    window: &adw::ApplicationWindow,
+    handles: &DetachHandles,
+    apply: impl Fn(bool) + 'static,
+) {
     let Some(action) = handles
         .main_window
         .upgrade()
         .and_then(|main_window| main_window.lookup_action("toggle-passthrough"))
         .and_downcast::<gio::SimpleAction>()
     else {
-        tracing::warn!(
-            session = %detached.session_id(),
-            "detached window: no passthrough action to follow, F10 stays bound"
-        );
+        tracing::warn!("detached window: no passthrough action to follow");
         return;
     };
     let passthrough_on =
         |action: &gio::SimpleAction| action.state().and_then(|v| v.get::<bool>()) == Some(true);
 
-    let button = detached.menu_button();
-    button.set_primary(!passthrough_on(&action));
-    let button_weak = button.downgrade();
-    let state_watch = action.connect_state_notify(move |action| {
-        if let Some(button) = button_weak.upgrade() {
-            button.set_primary(!passthrough_on(action));
-        }
-    });
+    apply(passthrough_on(&action));
+    let state_watch = action.connect_state_notify(move |action| apply(passthrough_on(action)));
 
     let action_weak = action.downgrade();
     let state_watch = std::cell::RefCell::new(Some(state_watch));
-    detached.window().connect_destroy(move |_| {
+    window.connect_destroy(move |_| {
         if let Some(action) = action_weak.upgrade()
             && let Some(id) = state_watch.take()
         {

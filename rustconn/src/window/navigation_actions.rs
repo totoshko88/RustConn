@@ -186,8 +186,8 @@ impl MainWindow {
         window.add_action(&show_welcome_action);
 
         // Toggle keyboard passthrough mode (stateful)
-        // When enabled, all keybindings except quit/fullscreen/passthrough-toggle
-        // are disabled so keys pass through to VTE terminal or embedded viewer.
+        // When enabled, all keybindings except the toggle itself are disabled so
+        // keys pass through to VTE terminal or embedded viewer.
         let toggle_passthrough_action =
             gio::SimpleAction::new_stateful("toggle-passthrough", None, &false.to_variant());
         let window_weak = window.downgrade();
