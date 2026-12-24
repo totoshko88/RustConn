@@ -59,6 +59,8 @@ thread_local! {
     /// The handler on the list of windows, while windows are watched.
     static TOPLEVELS_HANDLER: RefCell<Option<glib::SignalHandlerId>> = const { RefCell::new(None) };
     static WATCHING_INPUT: Cell<bool> = const { Cell::new(false) };
+    /// Wrong passwords typed since the lock window came up.
+    static FAILURES: Cell<u32> = const { Cell::new(0) };
     /// Told when the windows were hidden or brought back.
     static ON_CHANGE: RefCell<Option<Rc<dyn Fn()>>> = const { RefCell::new(None) };
 }
@@ -73,6 +75,18 @@ struct Watched {
     window: glib::WeakRef<gtk4::Window>,
     visible_handler: glib::SignalHandlerId,
     input: Option<gtk4::EventControllerLegacy>,
+}
+
+/// How long the lock window stays shut after the `failures`-th wrong password in
+/// a row: 1, 2, then 4 seconds. Argon2id already takes about half a second per
+/// try; this only keeps the window from being hammered.
+fn retry_delay(failures: u32) -> Duration {
+    match failures {
+        0 => Duration::ZERO,
+        1 => Duration::from_secs(1),
+        2 => Duration::from_secs(2),
+        _ => Duration::from_secs(4),
+    }
 }
 
 /// What the lock has to observe while the application runs.
@@ -520,6 +534,7 @@ fn finish_unlock() {
         return;
     };
     LOCKED.set(false);
+    FAILURES.set(0);
     LAST_INPUT.set(Instant::now());
     tracing::info!("App Lock released");
 
@@ -709,6 +724,7 @@ fn check_password(
             }
             Ok(Ok(false)) => {
                 tracing::warn!("App Lock: incorrect password");
+                FAILURES.set(FAILURES.get().saturating_add(1));
                 i18n("Incorrect password")
             }
             Ok(Err(e)) => {
@@ -717,9 +733,12 @@ fn check_password(
             }
             Err(_panic) => i18n("Verification failed"),
         };
-        content.set_sensitive(true);
         show_message(&message, &text);
-        entry.grab_focus();
+        // The window stays shut for a moment after each wrong password.
+        glib::timeout_add_local_once(retry_delay(FAILURES.get()), move || {
+            content.set_sensitive(true);
+            entry.grab_focus();
+        });
     });
 }
 
@@ -738,6 +757,12 @@ mod tests {
         assert!(!Needs::of(Some((0, true))).input);
         assert!(Needs::of(Some((5, true))).input);
         assert!(Needs::of(Some((5, true))).windows);
+    }
+
+    #[test]
+    fn wrong_passwords_wait_one_two_then_four_seconds() {
+        let secs = |n| retry_delay(n).as_secs();
+        assert_eq!([secs(0), secs(1), secs(2), secs(3), secs(9)], [0, 1, 2, 4, 4]);
     }
 
     #[test]

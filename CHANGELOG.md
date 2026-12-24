@@ -28,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The tray menu follows a lock and an unlock at once (review S3)** - the "Show/Hide window" item was brought up to date by the 2 s sync only, so it could offer "Hide window" for a window the lock had just hidden.
 
+- **The lock window waits 1, 2, then 4 seconds after wrong passwords (review S4)** - Argon2id slows each try, but nothing stopped a stream of tries from the window. The wait is a pause of the form only; there is no counter that locks anything out.
+
 ### Changed
 
 - **The last route of each connection is stored in the configuration directory** - `connection-routes.json` holds host and user names, so it moved from `~/.local/share/rustconn` to `~/.config/rustconn`, where App Lock can encrypt it. The existing file is moved at the next start. (`rustconn-core/src/connection/routing_memory.rs`)
