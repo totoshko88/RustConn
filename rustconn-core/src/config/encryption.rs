@@ -872,6 +872,38 @@ mod tests {
         }
     }
 
+    /// `app_lock.toml` is read before the password is checked, so a hostile one
+    /// must cost nothing: no Argon2 with its values, no file touched.
+    #[test]
+    fn a_hostile_lock_file_is_refused_without_paying_its_cost() {
+        let (_, dir) = encrypted();
+        let lock_file = dir.path().join(APP_LOCK_FILE);
+        let good = read(dir.path(), APP_LOCK_FILE);
+        let before = read(dir.path(), "connections.toml");
+        let table = good.find("[kdf_params]").unwrap();
+        for costs in [
+            "m_cost = 4294967295\nt_cost = 1\np_cost = 1\n",
+            "m_cost = 64\nt_cost = 4294967295\np_cost = 1\n",
+            "m_cost = 64\nt_cost = 1\np_cost = 4294967295\n",
+        ] {
+            fs::write(
+                &lock_file,
+                format!("{}[kdf_params]\n{costs}", &good[..table]),
+            )
+            .unwrap();
+            let manager = restarted(dir.path());
+            let lock = manager.load_app_lock().unwrap().unwrap();
+            let started = std::time::Instant::now();
+            assert!(manager.unlock_app(&lock, &secret(ONE)).is_err(), "{costs}");
+            assert!(started.elapsed() < std::time::Duration::from_secs(1));
+            assert!(is_locked(&manager.load_connections()));
+            assert!(manager.save_connections(&[]).is_err());
+            assert_eq!(read(dir.path(), "connections.toml"), before);
+        }
+        fs::write(&lock_file, &good).unwrap();
+        assert!(unlock(&restarted(dir.path()), ONE));
+    }
+
     #[test]
     fn a_running_process_puts_a_lost_lock_file_back() {
         let (manager, dir) = encrypted();
