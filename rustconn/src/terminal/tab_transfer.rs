@@ -184,7 +184,7 @@ where
     }
     {
         let view = view.downgrade();
-        source.connect_prepare(move |_, _, _| {
+        source.connect_prepare(move |source, _, _| {
             let view = view.upgrade()?;
             if view.n_pages() != 1 {
                 return None;
@@ -193,6 +193,12 @@ where
             if !may_drag(&page) {
                 return None;
             }
+            // The tab bar's own reorder gesture follows this press too, and the
+            // drag swallows the release that would end it. Left open, it ends on
+            // a later pointer event, after the tab has gone to its new window,
+            // and libadwaita then reads the tab it no longer has: a crash.
+            // Claiming the press ends that gesture while the tab is still there.
+            source.set_state(gtk4::EventSequenceState::Claimed);
             SINGLE_TAB_PAGE.with(|slot| *slot.borrow_mut() = Some(page.downgrade()));
             Some(gtk4::gdk::ContentProvider::for_bytes(
                 SINGLE_TAB_MIME,

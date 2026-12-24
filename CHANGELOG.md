@@ -5,6 +5,12 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **RustConn no longer crashes after the only tab of a window is dragged out** - the tab bar's own gesture stayed open under the drag and ended on a later pointer move or click, on a tab that had already gone to its new window. (`rustconn/src/terminal/tab_transfer.rs`)
+
 ## [0.29.3] - 2026-12-24
 
 ### Added
