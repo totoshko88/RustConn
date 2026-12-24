@@ -118,7 +118,9 @@ fn apply(change: Change) -> Result<Option<SavedAppLock>, ChangeError> {
 struct Form {
     dialog: adw::Dialog,
     page: adw::PreferencesPage,
-    header: adw::HeaderBar,
+    cancel_button: gtk4::Button,
+    save_button: gtk4::Button,
+    spinner: gtk4::Spinner,
     current_row: adw::PasswordEntryRow,
     new_row: adw::PasswordEntryRow,
     confirm_row: adw::PasswordEntryRow,
@@ -197,7 +199,13 @@ impl Form {
 
     fn set_busy(&self, busy: bool) {
         self.page.set_sensitive(!busy);
-        self.header.set_sensitive(!busy);
+        self.cancel_button.set_sensitive(!busy);
+        self.save_button.set_sensitive(!busy);
+        // Argon2id and the rewrite of every file take a while; say so.
+        self.spinner.set_visible(busy);
+        self.spinner.set_spinning(busy);
+        self.save_button
+            .set_label(&if busy { i18n("Saving…") } else { i18n("Save") });
         // The write cannot be taken back once it runs, so the dialog stays to
         // report it.
         self.dialog.set_can_close(!busy);
@@ -255,7 +263,13 @@ fn show_dialog(parent: &impl IsA<gtk4::Widget>, on_changed: Rc<dyn Fn()>) {
     let lock = crate::app_lock::config();
     let is_on = lock.is_some();
 
-    let password_row = |title: String| adw::PasswordEntryRow::builder().title(title).build();
+    // Enter in a password row presses Save, the dialog's default widget.
+    let password_row = |title: String| {
+        adw::PasswordEntryRow::builder()
+            .title(title)
+            .activates_default(true)
+            .build()
+    };
     let current_row = password_row(i18n("Current password"));
     let new_row = password_row(i18n("New password"));
     let confirm_row = password_row(i18n("Confirm new password"));
@@ -316,6 +330,8 @@ fn show_dialog(parent: &impl IsA<gtk4::Widget>, on_changed: Rc<dyn Fn()>) {
         .build();
     header.pack_start(&cancel_button);
     header.pack_end(&save_button);
+    let spinner = gtk4::Spinner::builder().visible(false).build();
+    header.pack_end(&spinner);
 
     let banner = crate::toast::plain_banner("");
 
@@ -328,12 +344,15 @@ fn show_dialog(parent: &impl IsA<gtk4::Widget>, on_changed: Rc<dyn Fn()>) {
         .title(i18n("App Lock"))
         .content_width(480)
         .child(&toolbar)
+        .default_widget(&save_button)
         .build();
 
     let form = Form {
         dialog: dialog.clone(),
         page: page.clone(),
-        header,
+        cancel_button: cancel_button.clone(),
+        save_button: save_button.clone(),
+        spinner,
         current_row,
         new_row,
         confirm_row,
