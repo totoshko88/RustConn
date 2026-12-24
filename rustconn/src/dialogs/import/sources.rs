@@ -210,6 +210,8 @@ impl ImportDialog {
         let name_label = Label::builder()
             .label(name)
             .halign(gtk4::Align::Start)
+            .xalign(0.0)
+            .wrap(true)
             .css_classes(["heading"])
             .build();
         vbox.append(&name_label);
@@ -217,6 +219,8 @@ impl ImportDialog {
         let desc_label = Label::builder()
             .label(description)
             .halign(gtk4::Align::Start)
+            .xalign(0.0)
+            .wrap(true)
             .css_classes(["dim-label"])
             .build();
         vbox.append(&desc_label);

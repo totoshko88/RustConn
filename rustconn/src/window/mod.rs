@@ -409,6 +409,12 @@ pub struct MainWindow {
 const HEADER_START_BOX: &str = "content-header-start";
 /// Widget name of the box holding the content header's end-side buttons.
 const HEADER_END_BOX: &str = "content-header-end";
+/// Widget name of the optional Quick Connect button after the sidebar toggle
+/// (issue #606). Found by name so it is reachable after `TabDock` moves the
+/// box that holds it.
+const HEADER_QUICK_CONNECT: &str = "content-header-quick-connect";
+/// Widget name of the optional Search Connections button (issue #606).
+const HEADER_SEARCH: &str = "content-header-search";
 
 /// Finds the descendant of `root` with the widget name `name`.
 fn find_named(root: &gtk4::Widget, name: &str) -> Option<gtk4::Widget> {

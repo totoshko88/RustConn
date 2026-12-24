@@ -464,10 +464,15 @@ fn follow_redirection(
     config: &RdpClientConfig,
     mut pdu: ironrdp_pdu::rdp::server_redirection::ServerRedirectionPdu,
 ) -> (RdpClientConfig, Redirect) {
-    use ironrdp_pdu::rdp::server_redirection::ServerRedirectionFlags;
+    use ironrdp_pdu::rdp::server_redirection::{CbU32StringNullIncluded, ServerRedirectionFlags};
 
-    fn clean(value: Option<&String>) -> Option<String> {
+    // ironrdp-pdu 0.12 keeps these strings as the UTF-16 units on the wire.
+    // A value that is not valid UTF-16 (an unpaired surrogate) counts as
+    // absent, so the host or user name already configured stays, rather than
+    // a name with U+FFFD in it that no DNS, TLS or Kerberos lookup can match.
+    fn clean(value: Option<&CbU32StringNullIncluded>) -> Option<String> {
         value
+            .and_then(|value| value.to_native().ok())
             .map(|value| value.trim_end_matches('\0').trim().to_owned())
             .filter(|value| !value.is_empty())
     }
@@ -1359,6 +1364,12 @@ fn build_connector_config(config: &RdpClientConfig) -> Config {
         performance_flags,
         license_cache: None,
         timezone_info: get_timezone_info(),
+        // No Windows time zone key name: what ironrdp-connector 0.13 sent.
+        // `timezone_info` only carries the UTC bias, so there is no key to map.
+        dynamic_time_zone: None,
+        // RDPSND is the only audio channel registered; the MS-RDPEA endpoint
+        // channels this flag announces are not.
+        redirect_multiple_audio_devices: false,
         // Bulk compression (XCRUSH, RDP 6.1; the server may pick anything up
         // to it). It shrinks every PDU the server sends — the lossless
         // bitmaps of the Quality mode above all, which otherwise go out
@@ -1528,11 +1539,11 @@ mod tests {
 
         let pdu = ServerRedirectionPdu {
             session_id: 42,
-            target_fqdn: Some("host7.corp.example\0".to_string()),
-            target_net_address: Some("10.0.0.7".to_string()),
+            target_fqdn: Some("host7.corp.example\0".into()),
+            target_net_address: Some("10.0.0.7".into()),
             load_balance_info: Some(b"Cookie: msts=1.2.3\r\n".to_vec()),
             password: Some(vec![1, 2, 3]),
-            domain: Some("CORP".to_string()),
+            domain: Some("CORP".into()),
             ..ServerRedirectionPdu::default()
         };
         let (next, redirect) = follow_redirection(&broker, pdu);
@@ -1568,6 +1579,27 @@ mod tests {
         };
         let (same, _) = follow_redirection(&broker, token_only);
         assert_eq!(same.host, "broker.corp.example");
+    }
+
+    /// ironrdp-pdu 0.12 hands redirection strings over as raw UTF-16. A
+    /// target that is not valid UTF-16 must not become the host name; the
+    /// next candidate, here the address, is used instead.
+    #[test]
+    fn a_redirection_target_that_is_not_utf16_is_skipped() {
+        use ironrdp_pdu::rdp::server_redirection::{CbU32StringNullIncluded, ServerRedirectionPdu};
+
+        let broker = RdpClientConfig::new("broker.corp.example");
+        let unpaired_surrogate =
+            CbU32StringNullIncluded::from_wire_units(vec![u16::from(b'h'), 0xD800]);
+        let pdu = ServerRedirectionPdu {
+            target_fqdn: Some(unpaired_surrogate.clone()),
+            target_net_address: Some("10.0.0.7".into()),
+            username: Some(unpaired_surrogate),
+            ..ServerRedirectionPdu::default()
+        };
+        let (next, _) = follow_redirection(&broker, pdu);
+        assert_eq!(next.host, "10.0.0.7");
+        assert_eq!(next.username, broker.username, "the configured user stays");
     }
 
     /// The first connection must tell a broker it can be redirected, or the
@@ -1640,7 +1672,7 @@ mod tests {
                 | ServerRedirectionFlags::REDIRECTION_GUID
                 | ServerRedirectionFlags::TARGET_CERTIFICATE,
             load_balance_info: Some(b"Cookie: msts=1234567890\r\n".to_vec()),
-            username: Some("handover-user".to_string()),
+            username: Some("handover-user".into()),
             password: Some(vec![0xAA; 32]),
             redirection_guid: Some(vec![0x41, 0x00, 0x42, 0x00]),
             target_certificate: Some(TargetCertificateContainer::from_certificate_der(

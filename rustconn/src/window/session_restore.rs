@@ -215,7 +215,7 @@ pub fn restore_previous_sessions(ctx: RestoreContext, window: &gtk4::Window) {
     dialog.add_response("cancel", &i18n("Not Now"));
     dialog.add_response("restore", &i18n("Restore"));
     dialog.set_response_appearance("restore", adw::ResponseAppearance::Suggested);
-    dialog.set_default_response(Some("restore"));
+    dialog.set_default_response(Some("cancel"));
     dialog.set_close_response("cancel");
 
     dialog.connect_response(Some("restore"), move |_, _| {

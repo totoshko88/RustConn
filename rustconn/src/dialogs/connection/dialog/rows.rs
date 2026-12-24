@@ -56,7 +56,7 @@ impl ConnectionDialog {
 
         let delete_button = Button::builder()
             .icon_name("user-trash-symbolic")
-            .css_classes(["destructive-action", "flat"])
+            .css_classes(["flat"])
             .tooltip_text(i18n("Delete property"))
             .build();
         delete_button
@@ -1197,7 +1197,7 @@ impl ConnectionDialog {
 
         let delete_button = Button::builder()
             .icon_name("user-trash-symbolic")
-            .css_classes(["destructive-action", "flat"])
+            .css_classes(["flat"])
             .tooltip_text(if is_inherited {
                 i18n("Remove override")
             } else {

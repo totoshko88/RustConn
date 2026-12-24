@@ -84,11 +84,8 @@ pub fn system_is_dark() -> bool {
 }
 
 thread_local! {
-    /// Global compact preferences shared by all windows: `(manual, auto)`.
-    ///
-    /// `manual` forces the compact chrome on always; `auto` engages it only
-    /// while a window is small (see [`window_is_small`]).
-    static COMPACT_PREFS: Cell<(bool, bool)> = const { Cell::new((false, false)) };
+    /// Global compact preference shared by all windows (`ui.compact_ui`).
+    static COMPACT_PREF: Cell<bool> = const { Cell::new(false) };
 
     /// Whether the floating session toolbar opens on pointer hover.
     ///
@@ -202,93 +199,41 @@ fn find_navigation_sidebars(root: &gtk4::Widget) -> Vec<gtk4::Widget> {
     out
 }
 
-/// Auto-compact engages when the window is no taller than this (logical px).
-// GNOME HIG adapts primarily on WIDTH (narrow → folded), so width is the main
-// trigger below; the height floor is a safety net for genuinely short screens
-// (netbooks, vertically split tiles) only. It was 800px, which flipped a normal
-// 1080p laptop into compact as soon as the window was tiled to half-height —
-// surprising the user with no action on their part (#369 UI/UX audit). Lowered
-// to 600px so an ordinary tall window stays in regular density.
-const COMPACT_AUTO_MAX_HEIGHT: i32 = 600;
-/// ...or no wider than this (logical px). Either dimension being tight engages it.
-const COMPACT_AUTO_MAX_WIDTH: i32 = 900;
-
-/// Returns `true` when `window` is small enough for auto-compact to engage.
-fn window_is_small(window: &gtk4::Window) -> bool {
-    // Prefer the allocated size; before the first allocation fall back to the
-    // requested default size so startup already reflects the right density.
-    let mut w = window.width();
-    let mut h = window.height();
-    if w == 0 {
-        w = window.default_width();
-    }
-    if h == 0 {
-        h = window.default_height();
-    }
-    (h > 0 && h <= COMPACT_AUTO_MAX_HEIGHT) || (w > 0 && w <= COMPACT_AUTO_MAX_WIDTH)
-}
-/// Returns `true` when `window` is short enough for auto-compact to merge the
-/// tab bar into the header bar: only height counts, since a merge saves height
-/// and costs width.
-fn window_is_short(window: &gtk4::Window) -> bool {
-    let mut h = window.height();
-    if h == 0 {
-        h = window.default_height();
-    }
-    h > 0 && h <= COMPACT_AUTO_MAX_HEIGHT
-}
-
-/// Adds or removes the `.compact` CSS class on `window` from the given inputs.
+/// CSS classes the Compact interface setting puts on every window.
 ///
-/// Effective compact = `manual || (auto && window_is_small)`. The CSS rules in
-/// `assets/style.css` (`window.compact ...`) reduce header bar, tab bar,
-/// monitoring bar, split panel, playback toolbar, and button dimensions to give
-/// more vertical space to content. Idempotent (`add`/`remove_css_class` are).
-fn set_window_compact(window: &gtk4::Window, manual: bool, auto: bool) {
-    if manual || (auto && window_is_small(window)) {
-        window.add_css_class("compact");
-    } else {
-        window.remove_css_class("compact");
-    }
-    // `compact-manual` marks the case where the user DELIBERATELY turned compact
-    // on (the toggle / menu / shortcut), as opposed to auto-compact engaging
-    // because the window got small. Only the manual case trades the standard
-    // 32px icon-button size (ui.rs / sidebar_ui.rs, matching libadwaita's native
-    // header buttons) down to the denser 28px. Auto-compact leaves buttons at
-    // 32px. Driven in CSS by `window.compact-manual .header-icon-button`
-    // (assets/style.css). See issue #369 for why the old 44px HIG touch target
-    // was dropped on the desktop pointer case.
-    if manual {
-        window.add_css_class("compact-manual");
-    } else {
-        window.remove_css_class("compact-manual");
-    }
-    // `compact-merge` asks the main window's `TabDock` to put the tabs in the
-    // header bar (issue #606): compact by hand, or auto-compact on a window
-    // short on height. A window that is only narrow stays in two rows; the dock
-    // also keeps two rows on any `.narrow` window.
-    if manual || (auto && window_is_short(window)) {
-        window.add_css_class("compact-merge");
-    } else {
-        window.remove_css_class("compact-merge");
+/// `compact` reduces header bar, tab bar, monitoring bar, split panel,
+/// playback toolbar and button dimensions (`window.compact ...` in
+/// `assets/style.css`); `compact-manual` trades the 32px icon buttons down to
+/// 28px (issue #369); `compact-merge` asks the main window's `TabDock` to put
+/// the tabs in the header bar (issue #606), which the dock refuses on a
+/// `.narrow` window. Compact used to engage on its own on small windows too,
+/// which is why there are three classes; since 0.29.3 only the setting decides,
+/// so all three come and go together.
+const COMPACT_CLASSES: [&str; 3] = ["compact", "compact-manual", "compact-merge"];
+
+/// Adds or removes the compact CSS classes on `window`. Idempotent.
+fn set_window_compact(window: &gtk4::Window, compact: bool) {
+    for class in COMPACT_CLASSES {
+        if compact {
+            window.add_css_class(class);
+        } else {
+            window.remove_css_class(class);
+        }
     }
 }
 
-/// Recomputes the `.compact` class for one window from the stored preferences.
-///
-/// Used as the resize handler so auto-compact reacts live to window size, and
-/// once per window at creation to apply the current preferences immediately.
+/// Applies the stored compact preference to one window; called once per window
+/// at creation.
 pub fn recompute_window_compact(window: &gtk4::Window) {
-    let (manual, auto) = COMPACT_PREFS.with(Cell::get);
-    set_window_compact(window, manual, auto);
+    set_window_compact(window, COMPACT_PREF.with(Cell::get));
 }
 
-/// Stores the compact preferences and re-applies `.compact` to every window.
+/// Stores the compact preference and re-applies it to every window.
 ///
-/// Call after the manual or automatic toggle changes (settings dialog, menu,
-/// or keyboard shortcut). Runs live — no restart needed.
-pub fn set_compact_prefs(manual: bool, auto: bool) {
-    COMPACT_PREFS.with(|p| p.set((manual, auto)));
+/// Call after the toggle changes (settings dialog, menu, or keyboard
+/// shortcut). Runs live — no restart needed.
+pub fn set_compact_pref(compact: bool) {
+    COMPACT_PREF.with(|p| p.set(compact));
 
     let Some(app) = gtk4::gio::Application::default() else {
         return;
@@ -297,7 +242,7 @@ pub fn set_compact_prefs(manual: bool, auto: bool) {
         return;
     };
     for window in gtk_app.windows() {
-        set_window_compact(&window, manual, auto);
+        set_window_compact(&window, compact);
     }
 }
 
@@ -335,17 +280,6 @@ pub fn set_session_toolbar_handle_position(
 #[must_use]
 pub fn session_toolbar_handle_position() -> rustconn_core::config::SessionToolbarHandlePosition {
     SESSION_TOOLBAR_HANDLE_POSITION.with(Cell::get)
-}
-
-/// Attaches a size watcher so auto-compact reacts live to window resizing.
-///
-/// Call once per window at creation. GTK4 keeps `default-width`/`default-height`
-/// in sync with the current size and notifies on resize, which is independent of
-/// the adaptive `AdwBreakpoint`s (those drive property setters, not CSS classes),
-/// so the two never fight over the same state.
-pub fn watch_window_for_compact(window: &gtk4::Window) {
-    window.connect_default_width_notify(recompute_window_compact);
-    window.connect_default_height_notify(recompute_window_compact);
 }
 
 thread_local! {
@@ -654,16 +588,9 @@ fn build_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
     // (Ukrainian, Belarusian, Greek, …) where GTK's keyval-based matching fails.
     install_layout_independent_accels(window.gtk_window(), app);
 
-    // Apply saved compact-UI preferences now that the window exists. The size
-    // watcher lets auto-compact react to later resizing; set_compact_prefs adds
-    // the `.compact` class immediately for the current size and manual setting.
-    watch_window_for_compact(window.gtk_window().upcast_ref());
-    let (compact_manual, compact_auto) = {
-        let state_ref = state.borrow();
-        let ui = &state_ref.settings().ui;
-        (ui.compact_ui, ui.compact_auto)
-    };
-    set_compact_prefs(compact_manual, compact_auto);
+    // Apply the saved compact-UI preference now that the window exists.
+    let compact = state.borrow().settings().ui.compact_ui;
+    set_compact_pref(compact);
     set_reveal_toolbar_on_hover(state.borrow().settings().ui.reveal_session_toolbar_on_hover);
     set_session_toolbar_handle_position(
         state.borrow().settings().ui.session_toolbar_handle_position,
@@ -2559,7 +2486,7 @@ fn open_user_guide(parent: Option<&gtk4::Window>) {
         }
         tracing::warn!(%error, url = USER_GUIDE_URL, "could not open the user guide");
         crate::toast::show_error_toast_on_active_window(&crate::i18n::i18n_f(
-            "Failed to open URL: {}",
+            "The user guide could not be opened. Check your default browser and try again. Details: {}",
             &[&error.to_string()],
         ));
     });
@@ -2583,11 +2510,31 @@ fn debug_log_command(flatpak: bool) -> String {
 /// Explains how to collect a debug log and offers to copy the command.
 fn show_debug_log_dialog(parent: &gtk4::Window) {
     let command = debug_log_command(rustconn_core::flatpak::is_flatpak());
-    let body = crate::i18n::i18n_f(
-        "Quit RustConn, then run this in a terminal and reproduce the problem:\n\n{}\n\nThe log is written to rustconn.log in the current directory. Passwords are never logged, but the log contains host names, user names and file paths. Read it before you share it.",
-        &[&command],
+    let body = gettext(
+        "Quit RustConn, then run this command in a terminal and reproduce the problem. The log is written to rustconn.log in the current directory. Passwords are never logged, but the log contains host names, user names and file paths. Read it before you share it.",
     );
     let dialog = adw::AlertDialog::new(Some(&gettext("Debug Logging")), Some(&body));
+    // The command is a long unbroken line: show it in a scrollable monospace
+    // view instead of in the wrapped body text.
+    let text_view = gtk4::TextView::builder()
+        .buffer(&gtk4::TextBuffer::builder().text(&command).build())
+        .editable(false)
+        .monospace(true)
+        .wrap_mode(gtk4::WrapMode::Char)
+        .top_margin(8)
+        .bottom_margin(8)
+        .left_margin(8)
+        .right_margin(8)
+        .build();
+    text_view.set_accessible_role(gtk4::AccessibleRole::Label);
+    let scrolled = gtk4::ScrolledWindow::builder()
+        .max_content_width(560)
+        .max_content_height(160)
+        .propagate_natural_height(true)
+        .child(&text_view)
+        .build();
+    scrolled.add_css_class("card");
+    dialog.set_extra_child(Some(&scrolled));
     dialog.add_response("close", &gettext("Close"));
     dialog.add_response("copy", &gettext("Copy Command"));
     dialog.set_response_appearance("copy", adw::ResponseAppearance::Suggested);

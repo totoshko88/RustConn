@@ -652,7 +652,6 @@ impl SessionGroupWindow {
 
         // The same per-window wiring a detached session window gets.
         crate::app::install_layout_independent_accels(&window, app);
-        crate::app::watch_window_for_compact(window.upcast_ref());
         crate::app::recompute_window_compact(window.upcast_ref());
 
         let group = Rc::new(Self {

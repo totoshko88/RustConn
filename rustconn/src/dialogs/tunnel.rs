@@ -489,7 +489,6 @@ fn build_tunnel_row(
 
     let delete_btn = gtk4::Button::from_icon_name("user-trash-symbolic");
     delete_btn.add_css_class("flat");
-    delete_btn.add_css_class("destructive-action");
     delete_btn.set_valign(gtk4::Align::Center);
     delete_btn.set_tooltip_text(Some(&i18n("Delete Tunnel")));
     delete_btn.update_property(&[gtk4::accessible::Property::Label(&i18n(

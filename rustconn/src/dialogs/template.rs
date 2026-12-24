@@ -348,6 +348,8 @@ impl TemplateDialog {
             "Telnet uses an external client. No additional options.",
         )));
         telnet_label.add_css_class("dim-label");
+        telnet_label.set_wrap(true);
+        telnet_label.set_xalign(0.0);
         telnet_box.append(&telnet_label);
         protocol_stack.add_named(&telnet_box, Some("telnet"));
 

@@ -22,7 +22,7 @@ It brings SSH, RDP, VNC, SPICE, MOSH, Telnet, WinRM, Serial, Kubernetes, Zero Tr
 Runs on Linux (GTK4/libadwaita), macOS, FreeBSD, and Windows via WSLg.
 
 <p align="center">
-  <a href="https://youtu.be/mml9Pkntzoc"><img src="https://img.youtube.com/vi/mml9Pkntzoc/hqdefault.jpg" alt="RustConn demo video on YouTube (recorded with 0.25.0)" width="640"></a>
+  <a href="https://youtu.be/2Py0wdKPTrQ"><img src="https://img.youtube.com/vi/2Py0wdKPTrQ/hqdefault.jpg" alt="RustConn demo video on YouTube (recorded with 0.29)" width="640"></a>
 </p>
 
 ## Screenshots

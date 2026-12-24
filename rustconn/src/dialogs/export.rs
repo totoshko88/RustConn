@@ -468,12 +468,13 @@ impl ExportDialog {
             .show_text(true)
             .margin_top(12)
             .margin_bottom(12)
-            .width_request(300)
+            .width_request(200)
             .build();
         vbox.append(&progress_bar);
 
         let progress_label = Label::builder()
             .label(i18n("Preparing export…"))
+            .wrap(true)
             .css_classes(["dim-label"])
             .build();
         vbox.append(&progress_label);

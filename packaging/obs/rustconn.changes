@@ -1,4 +1,40 @@
 -------------------------------------------------------------------
+Thu Dec 24 2026 Anton Isaiev <totoshko88@gmail.com> - 0.29.3
+- Version bump to 0.29.3
+- Added: an optional Quick Connect button in the header bar, after the
+  sidebar button (issue #606)
+- Added: an optional Search Connections button in the header bar opens the
+  command palette with recent and saved connections (issue #606)
+- Added: a Fit to Content button on the Sidebar width row; with dragging
+  on, a double click on the sidebar edge fits and keeps the width, a second
+  one restores it
+- Added: Disconnect in the Session page of the connection menu
+- Fixed: embedded RDP keeps the shape of a narrow split pane, without black
+  bars
+- Fixed: embedded VNC and RDP release held mouse buttons when GTK cancels a
+  press, at the current pointer position
+- Fixed: a failed Settings save shows a dialog with Retry and Copy Details;
+  a failed Use OpenH264 save reverts the switch
+- Fixed: Settings, Import, Clusters, Templates, Recordings, Scripts and
+  other dialogs fit a 360 px window
+- Fixed: the busy spinner is visible in the merged tab row; dialogs keep a
+  normal header bar height in compact mode
+- Fixed: the restore prompt defaults to Not Now; the connection context menu
+  has no blank space in compact mode
+- Fixed: the Select Tab list of an empty split pane has no blank strip under
+  a single tab
+- Changed: the connection context menu is short, with Duplicate, Tools and
+  Session pages; the main menu has no Quit and is called Main Menu
+- Changed: delete buttons on list rows are neutral; Highlight Rules and the
+  SSH Agent key lists are settings groups
+- Removed: Compact automatically on small windows; compact is the Compact
+  interface setting only
+- Improved: the RDP and VNC status screens follow High Contrast
+- Dependencies: thiserror 2.0.24, uuid 1.30.0, zune-core 0.5.6, zune-jpeg
+  0.5.19, the IronRDP family (connector 0.14, session 0.15, rdpdr 0.10,
+  egfx 0.6 and the rest), tray-icon 0.29; lzma-rust2 stays at 0.26 because
+  zip needs it
+-------------------------------------------------------------------
 Wed Dec 23 2026 Anton Isaiev <totoshko88@gmail.com> - 0.29.2
 - Version bump to 0.29.2
 - Added: compact mode puts the tabs in the header bar, one row instead of

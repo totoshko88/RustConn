@@ -34,9 +34,6 @@ struct RecordingListRow {
     data_path: PathBuf,
     entry: RecordingEntry,
     name_label: Label,
-    date_label: Label,
-    duration_label: Label,
-    size_label: Label,
     play_button: Button,
     rename_button: Button,
     export_button: Button,
@@ -347,29 +344,21 @@ impl RecordingsDialog {
             .created_at
             .format("%Y-%m-%d %H:%M")
             .to_string();
-        let date_label = Label::builder()
-            .label(&date_str)
+        // One wrapping line: three separate labels in a horizontal box could
+        // not shrink, which made the row about 480 px wide.
+        let details_label = Label::builder()
+            .label(format!(
+                "{}   {}   {}",
+                date_str,
+                format_duration(entry.metadata.duration_secs),
+                format_size(entry.metadata.total_size_bytes)
+            ))
             .halign(gtk4::Align::Start)
+            .xalign(0.0)
+            .wrap(true)
             .css_classes(["dim-label", "caption"])
             .build();
-
-        let duration_label = Label::builder()
-            .label(format_duration(entry.metadata.duration_secs))
-            .halign(gtk4::Align::Start)
-            .css_classes(["dim-label", "caption"])
-            .build();
-
-        let size_label = Label::builder()
-            .label(format_size(entry.metadata.total_size_bytes))
-            .halign(gtk4::Align::Start)
-            .css_classes(["dim-label", "caption"])
-            .build();
-
-        let details_box = GtkBox::new(Orientation::Horizontal, 8);
-        details_box.append(&date_label);
-        details_box.append(&duration_label);
-        details_box.append(&size_label);
-        info_box.append(&details_box);
+        info_box.append(&details_label);
 
         hbox.append(&info_box);
 
@@ -396,7 +385,7 @@ impl RecordingsDialog {
         let delete_button = Button::builder()
             .icon_name("user-trash-symbolic")
             .tooltip_text(i18n("Delete recording"))
-            .css_classes(["flat", "destructive-action"])
+            .css_classes(["flat"])
             .valign(gtk4::Align::Center)
             .build();
         delete_button.update_property(&[gtk4::accessible::Property::Label(&delete_label)]);
@@ -493,9 +482,6 @@ impl RecordingsDialog {
             data_path: entry.data_path.clone(),
             entry: entry.clone(),
             name_label,
-            date_label,
-            duration_label,
-            size_label,
             play_button,
             rename_button,
             export_button,

@@ -209,7 +209,7 @@ impl VariablesDialog {
 
         let delete_button = Button::builder()
             .icon_name("user-trash-symbolic")
-            .css_classes(["destructive-action", "flat"])
+            .css_classes(["flat"])
             .tooltip_text(i18n("Delete variable"))
             .valign(gtk4::Align::Center)
             .build();
@@ -340,6 +340,7 @@ impl VariablesDialog {
             .label(Self::build_expander_name(variable))
             .css_classes(["heading"])
             .halign(gtk4::Align::Start)
+            .ellipsize(gtk4::pango::EllipsizeMode::End)
             .build();
 
         let value_preview_widget = Label::builder()

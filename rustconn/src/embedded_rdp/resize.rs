@@ -176,7 +176,7 @@ impl super::EmbeddedRdpWidget {
                         // request AND the resulting resolution really differs from
                         // the current one. Comparing the request (not the raw
                         // widget size) to the current resolution is essential:
-                        // a small window requests a 2×/3× desktop, so the old
+                        // a small window requests a scaled-up desktop, so the old
                         // "widget vs resolution" check was always above threshold
                         // and re-fired on every layout nudge — an endless loop.
                         let logical_moved = last_req.borrow().is_none_or(|(lw, lh)| {

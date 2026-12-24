@@ -274,6 +274,7 @@ impl super::EmbeddedRdpWidget {
         let viewport_motion = self.viewport.clone();
         let area_motion = self.drawing_area.clone();
         let config_motion = self.config.clone();
+        let last_pos_motion = last_pos.clone();
 
         let view_only = self.view_only.clone();
 
@@ -296,6 +297,13 @@ impl super::EmbeddedRdpWidget {
                     (widget_w, widget_h),
                     (rdp_w, rdp_h),
                 );
+                // Keep the pointer position current so a GTK cancel or an
+                // unpaired release frees held buttons where the pointer is, not
+                // where the press began.
+                last_pos_motion.set((
+                    crate::utils::coord_to_u16(rdp_x),
+                    crate::utils::coord_to_u16(rdp_y),
+                ));
                 let buttons = *button_state_motion.borrow();
 
                 if using_ironrdp {

@@ -37,7 +37,9 @@ pub fn create_logging_page() -> (
     // Log directory
     let log_dir_entry = Entry::builder()
         .text("logs")
-        .placeholder_text(i18n("Relative to config dir or absolute path"))
+        .placeholder_text(i18n(
+            "Relative to the configuration folder, or an absolute path",
+        ))
         .hexpand(true)
         .valign(gtk4::Align::Center)
         .sensitive(false)

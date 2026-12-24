@@ -175,6 +175,7 @@ impl ImportDialog {
 
         let progress_label = Label::builder()
             .label(i18n("Scanning for connections…"))
+            .wrap(true)
             .css_classes(["dim-label"])
             .build();
         vbox.append(&progress_label);

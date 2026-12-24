@@ -451,6 +451,7 @@ fn append_template_row(list: &ListBox, template: &ConnectionTemplate) {
     let name_label = Label::builder()
         .label(&template.name)
         .halign(gtk4::Align::Start)
+        .ellipsize(gtk4::pango::EllipsizeMode::End)
         .css_classes(["heading"])
         .build();
     info_box.append(&name_label);
@@ -472,6 +473,7 @@ fn append_template_row(list: &ListBox, template: &ConnectionTemplate) {
     let details_label = Label::builder()
         .label(&details)
         .halign(gtk4::Align::Start)
+        .ellipsize(gtk4::pango::EllipsizeMode::End)
         .css_classes(["dim-label"])
         .build();
     info_box.append(&details_label);

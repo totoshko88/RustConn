@@ -81,6 +81,8 @@ impl PasswordDialog {
         let info_label = Label::builder()
             .label(i18n("Enter credentials for this connection:"))
             .halign(gtk4::Align::Start)
+            .xalign(0.0)
+            .wrap(true)
             .css_classes(["dim-label"])
             .build();
         content.append(&info_label);

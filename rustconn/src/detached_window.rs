@@ -234,11 +234,10 @@ impl DetachedSessionWindow {
         }
 
         // Per-window wiring the main window gets in `app.rs`: the non-Latin
-        // layout accelerator fallback plus the compact chrome. `set_compact_prefs`
+        // layout accelerator fallback plus the compact chrome. `set_compact_pref`
         // already iterates every application window, so later preference changes
         // reach this window without extra code.
         crate::app::install_layout_independent_accels(&window, app);
-        crate::app::watch_window_for_compact(window.upcast_ref());
         crate::app::recompute_window_compact(window.upcast_ref());
 
         let detached = Self {
@@ -601,11 +600,11 @@ fn build_menu_button() -> MenuButton {
 
     let button = MenuButton::builder()
         .icon_name("open-menu-symbolic")
-        .tooltip_text(i18n("Menu (F10)"))
+        .tooltip_text(i18n("Main Menu (F10)"))
         .menu_model(&menu)
         .primary(true)
         .build();
-    button.update_property(&[gtk4::accessible::Property::Label(&i18n("Menu"))]);
+    button.update_property(&[gtk4::accessible::Property::Label(&i18n("Main Menu"))]);
     button
 }
 

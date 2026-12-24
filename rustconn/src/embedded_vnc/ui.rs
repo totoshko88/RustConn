@@ -455,6 +455,9 @@ impl EmbeddedVncWidget {
 
         // Track current button state for motion events
         let button_state = Rc::new(RefCell::new(0u8));
+        // Latest pointer position sent to the server, where a cancelled press
+        // is released.
+        let last_pos = Rc::new(std::cell::Cell::new((0u16, 0u16)));
 
         // Mouse motion handler
         let motion_controller = EventControllerMotion::new();
@@ -463,6 +466,7 @@ impl EmbeddedVncWidget {
         let config = self.config.clone();
         let command_sender = self.command_sender.clone();
         let button_state_motion = button_state.clone();
+        let last_pos_motion = last_pos.clone();
         let width_motion = self.width.clone();
         let height_motion = self.height.clone();
         let vnc_width_motion = self.vnc_width.clone();
@@ -495,6 +499,7 @@ impl EmbeddedVncWidget {
                 let vnc_x = crate::utils::coord_to_u16(vnc_x);
                 let vnc_y = crate::utils::coord_to_u16(vnc_y);
                 let buttons = *button_state_motion.borrow();
+                last_pos_motion.set((vnc_x, vnc_y));
 
                 if let Some(ref sender) = *command_sender.borrow() {
                     // Use try_send to avoid blocking GTK main thread
@@ -517,6 +522,7 @@ impl EmbeddedVncWidget {
         let config = self.config.clone();
         let command_sender = self.command_sender.clone();
         let button_state_press = button_state.clone();
+        let last_pos_press = last_pos.clone();
         let width_press = self.width.clone();
         let height_press = self.height.clone();
         let vnc_width_press = self.vnc_width.clone();
@@ -561,6 +567,7 @@ impl EmbeddedVncWidget {
                 let vnc_x = crate::utils::coord_to_u16(vnc_x);
                 let vnc_y = crate::utils::coord_to_u16(vnc_y);
 
+                last_pos_press.set((vnc_x, vnc_y));
                 // Convert GTK button to VNC button mask and update state
                 let button_bit = gtk_button_to_vnc_mask(button);
                 let buttons = *button_state_press.borrow() | button_bit;
@@ -581,7 +588,8 @@ impl EmbeddedVncWidget {
         let is_embedded = self.is_embedded.clone();
         let config = self.config.clone();
         let command_sender = self.command_sender.clone();
-        let button_state_release = button_state;
+        let button_state_release = button_state.clone();
+        let last_pos_release = last_pos.clone();
         let width_release = self.width.clone();
         let height_release = self.height.clone();
         let vnc_width_release = self.vnc_width.clone();
@@ -619,6 +627,7 @@ impl EmbeddedVncWidget {
                 let vnc_x = crate::utils::coord_to_u16(vnc_x);
                 let vnc_y = crate::utils::coord_to_u16(vnc_y);
 
+                last_pos_release.set((vnc_x, vnc_y));
                 // Clear the button bit from state
                 let button_bit = gtk_button_to_vnc_mask(button);
                 let buttons = *button_state_release.borrow() & !button_bit;
@@ -634,6 +643,33 @@ impl EmbeddedVncWidget {
                 }
             }
         });
+
+        // GTK ends a press with `cancel` or `unpaired-release` instead of
+        // `released` in some cases; a forwarded press with no release would leave
+        // the button down on the server (issue #607 for RDP). Release what was
+        // forwarded, even when View Only was turned on meanwhile.
+        {
+            let release = {
+                let command_sender = self.command_sender.clone();
+                let button_state = button_state.clone();
+                let last_pos = last_pos.clone();
+                move |only: Option<u32>| {
+                    let Some(buttons) = buttons_after_release(*button_state.borrow(), only) else {
+                        return;
+                    };
+                    *button_state.borrow_mut() = buttons;
+                    let (x, y) = last_pos.get();
+                    if let Some(ref sender) = *command_sender.borrow() {
+                        let _ = sender.try_send(VncClientCommand::PointerEvent { x, y, buttons });
+                    }
+                }
+            };
+            let on_cancel = release.clone();
+            click_controller.connect_cancel(move |_, _| on_cancel(None));
+            click_controller.connect_unpaired_release(move |_, _, _, button, _| {
+                release(Some(button));
+            });
+        }
 
         self.drawing_area.add_controller(click_controller);
     }
@@ -1142,9 +1178,38 @@ pub const fn gtk_button_to_vnc_mask(gtk_button: u32) -> u8 {
     }
 }
 
+/// Button mask to send when GTK cancels a press (`only` is `None`) or reports
+/// an unpaired release of `only`, given the mask of forwarded buttons still
+/// down. `None` means nothing was forwarded for it, so nothing is sent.
+#[must_use]
+pub const fn buttons_after_release(held: u8, only: Option<u32>) -> Option<u8> {
+    let released = match only {
+        Some(button) => gtk_button_to_vnc_mask(button),
+        None => held,
+    };
+    if held & released == 0 {
+        None
+    } else {
+        Some(held & !released)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cancel_releases_only_forwarded_buttons() {
+        assert_eq!(buttons_after_release(0, None), None);
+        assert_eq!(buttons_after_release(0x05, None), Some(0));
+        // Unpaired release of a button that was never forwarded sends nothing.
+        assert_eq!(buttons_after_release(0x01, Some(3)), None);
+        assert_eq!(buttons_after_release(0x01, Some(8)), None);
+        assert_eq!(buttons_after_release(0, Some(1)), None);
+        // Releasing one keeps the others held.
+        assert_eq!(buttons_after_release(0x05, Some(1)), Some(0x04));
+        assert_eq!(buttons_after_release(0x07, Some(2)), Some(0x05));
+    }
 
     /// The formula `transform_widget_to_vnc` used before Actual Size existed,
     /// kept as the reference the shared placement must keep matching in Fit.

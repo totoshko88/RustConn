@@ -996,7 +996,7 @@ impl RustConnRdpdrBackend {
                             | FileSystemAttributes::FILE_CASE_PRESERVED_NAMES
                             | FileSystemAttributes::FILE_UNICODE_ON_DISK,
                         max_component_name_len: 255,
-                        file_system_name: "RustConn".to_owned(),
+                        file_system_name: "RustConn".to_owned().into(),
                     },
                 ))
             }
@@ -1005,7 +1005,7 @@ impl RustConnRdpdrBackend {
                     volume_creation_time: unix_to_filetime(0),
                     volume_serial_number: 0x1234_5678,
                     supports_objects: Boolean::False,
-                    volume_label: "RustConn".to_owned(),
+                    volume_label: "RustConn".to_owned().into(),
                 }),
             ),
             FileSystemInformationClassLevel::FILE_FS_SIZE_INFORMATION => {

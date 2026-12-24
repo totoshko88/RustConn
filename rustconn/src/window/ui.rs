@@ -51,12 +51,6 @@ pub fn create_header_bar() -> (
     let title = adw::WindowTitle::new("RustConn", "");
     title_box.append(&title);
 
-    let busy_spinner = crate::spinner::new();
-    busy_spinner.set_visible(false);
-    busy_spinner.set_tooltip_text(Some(&i18n("Operation in progress")));
-    crate::spinner::set_accessible_label(&busy_spinner, &i18n("Operation in progress"));
-    title_box.append(&busy_spinner);
-
     header_bar.set_title_widget(Some(&title_box));
     // The buttons sit in one box per side rather than being packed one by
     // one, so the main window's `TabDock` can move each side as a whole into
@@ -85,14 +79,58 @@ pub fn create_header_bar() -> (
     sidebar_toggle.update_property(&[gtk4::accessible::Property::Label(&i18n("Toggle Sidebar"))]);
     start_box.append(&sidebar_toggle);
 
+    // Quick Connect — optional (Settings > Interface), hidden until the setting
+    // is applied. A plain flat icon like its neighbours.
+    let quick_connect_button = Button::from_icon_name("go-next-symbolic");
+    quick_connect_button.set_widget_name(super::HEADER_QUICK_CONNECT);
+    quick_connect_button.set_tooltip_text(Some(&with_accel(
+        &i18n("Quick Connect"),
+        "win.quick-connect",
+    )));
+    quick_connect_button.set_action_name(Some("win.quick-connect"));
+    quick_connect_button
+        .update_property(&[gtk4::accessible::Property::Label(&i18n("Quick Connect"))]);
+    quick_connect_button.add_css_class("header-icon-button");
+    quick_connect_button.set_visible(false);
+    start_box.append(&quick_connect_button);
+
+    // Search Connections — optional too. Opens the command palette: recent
+    // connections on an empty query, fuzzy search as you type. A dialog over
+    // the content, so an embedded RDP session is not resized the way showing
+    // the sidebar resizes it (issue #606). A server, not a magnifier: the
+    // sidebar header next to it already has one, for the sidebar's own filter.
+    let search_button = Button::from_icon_name("network-server-symbolic");
+    search_button.set_widget_name(super::HEADER_SEARCH);
+    search_button.set_tooltip_text(Some(&with_accel(
+        &i18n("Search Connections"),
+        "win.command-palette",
+    )));
+    search_button.set_action_name(Some("win.command-palette"));
+    search_button.update_property(&[gtk4::accessible::Property::Label(&i18n(
+        "Search Connections",
+    ))]);
+    search_button.add_css_class("header-icon-button");
+    search_button.set_visible(false);
+    start_box.append(&search_button);
+
+    // The busy spinner sits next to the sidebar toggle, not in the title: the
+    // title is hidden on `.narrow` and the whole header bar is hidden when
+    // `TabDock` merges it into the tab row, but `start_box` moves with the
+    // buttons and stays visible in both cases.
+    let busy_spinner = crate::spinner::new();
+    busy_spinner.set_visible(false);
+    busy_spinner.set_tooltip_text(Some(&i18n("Operation in progress")));
+    crate::spinner::set_accessible_label(&busy_spinner, &i18n("Operation in progress"));
+    start_box.append(&busy_spinner);
+
     // === Right side (pack_end) - Secondary actions ===
 
     // Add menu button (rightmost)
     let menu_button = MenuButton::builder()
         .icon_name("open-menu-symbolic")
-        .tooltip_text(i18n("Menu (F10)"))
+        .tooltip_text(i18n("Main Menu (F10)"))
         .build();
-    menu_button.update_property(&[gtk4::accessible::Property::Label(&i18n("Menu"))]);
+    menu_button.update_property(&[gtk4::accessible::Property::Label(&i18n("Main Menu"))]);
     // Mark as primary menu so GTK auto-binds F10 (GNOME HIG: every app has F10
     // for the primary menu).
     menu_button.set_primary(true);
@@ -284,7 +322,7 @@ pub fn create_header_bar() -> (
 ///    section with Password Generator, Wake On LAN, SSH Tunnels
 /// 3. Sessions (submenu): Active Sessions, History, Statistics, Recordings
 /// 4. File: Import, Export, Copy, Paste
-/// 5. App: Settings, Fullscreen, Passthrough, Keyboard Shortcuts, About, Quit
+/// 5. App: Settings, Fullscreen, Passthrough, Keyboard Shortcuts, Help, About (no Quit: HIG, see Ctrl+Q)
 #[must_use]
 pub fn create_app_menu() -> gio::Menu {
     let menu = gio::Menu::new();
@@ -375,7 +413,7 @@ pub fn create_app_menu() -> gio::Menu {
     }
     menu.append_section(None, &settings_section);
 
-    // App meta section (GNOME HIG: Fullscreen, Passthrough, Shortcuts, Help, About, Quit)
+    // App meta section (GNOME HIG: Fullscreen, Passthrough, Shortcuts, Help, About; no Quit)
     let app_section = gio::Menu::new();
     app_section.append(Some(&i18n("Fullscreen")), Some("win.toggle-fullscreen"));
     app_section.append(Some(&i18n("Compact Interface")), Some("win.toggle-compact"));
@@ -386,7 +424,6 @@ pub fn create_app_menu() -> gio::Menu {
     app_section.append(Some(&i18n("Keyboard Shortcuts")), Some("app.shortcuts"));
     app_section.append(Some(&i18n("Help")), Some("app.help"));
     app_section.append(Some(&i18n("About RustConn")), Some("app.about"));
-    app_section.append(Some(&i18n("Quit")), Some("app.quit"));
     menu.append_section(None, &app_section);
 
     menu

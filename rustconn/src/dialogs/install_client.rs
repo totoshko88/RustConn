@@ -205,6 +205,8 @@ pub(crate) fn present_missing_client_with_host(
             let command_label = Label::builder()
                 .label(*command)
                 .xalign(0.0)
+                .wrap(true)
+                .wrap_mode(gtk4::pango::WrapMode::Char)
                 .selectable(true)
                 .css_classes(["monospace"])
                 .margin_top(8)
@@ -217,6 +219,19 @@ pub(crate) fn present_missing_client_with_host(
         content.append(&commands_box);
     }
 
+    // Up to four buttons (Cancel, Open, Install/Components, Copy) are about
+    // 380 px in a row; a WrapBox moves the last ones to a second line in a
+    // narrow window. Without libadwaita 1.7 the row stays a plain box.
+    #[cfg(feature = "adw-1-7")]
+    let buttons = {
+        let wrap = adw::WrapBox::new();
+        wrap.set_child_spacing(8);
+        wrap.set_line_spacing(8);
+        wrap.set_natural_line_length(380);
+        wrap.set_align(1.0);
+        wrap
+    };
+    #[cfg(not(feature = "adw-1-7"))]
     let buttons = GtkBox::new(Orientation::Horizontal, 8);
     buttons.set_halign(Align::End);
     buttons.set_margin_top(6);

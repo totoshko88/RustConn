@@ -1638,6 +1638,17 @@ pub struct UiSettings {
     /// edge.
     #[serde(default)]
     pub sidebar_drag_resize: bool,
+    /// Show a Quick Connect button in the header bar, after the sidebar
+    /// toggle (issue #606). Off by default; the main menu and the sidebar keep
+    /// their own entries.
+    #[serde(default)]
+    pub show_header_quick_connect: bool,
+    /// Show a Search Connections button in the header bar, next to the
+    /// optional Quick Connect button (issue #606). It opens the command
+    /// palette, which searches saved connections without showing the sidebar.
+    /// Off by default.
+    #[serde(default)]
+    pub show_header_search: bool,
     /// Enable tray icon
     #[serde(default = "default_true")]
     pub enable_tray_icon: bool,
@@ -1715,13 +1726,13 @@ pub struct UiSettings {
     /// macOS default are fixed.
     #[serde(default)]
     pub compact_ui: bool,
-    /// Automatically enable compact interface when the window is small.
+    /// Retired in 0.29.3 and ignored: was "compact automatically on small
+    /// windows".
     ///
-    /// When `true`, the `.compact` chrome engages on its own once the window
-    /// drops below a size threshold (short and/or narrow), and relaxes again
-    /// when the window grows — independent of the manual [`Self::compact_ui`]
-    /// switch (which, when on, always forces compact). Off by default so
-    /// existing behavior is unchanged.
+    /// Compact is an explicit choice ([`Self::compact_ui`]), and a narrow
+    /// window already returns to the full layout, so the automatic switch was
+    /// redundant. Kept for the same load/downgrade reason as
+    /// `color_tabs_by_protocol`.
     #[serde(default)]
     pub compact_auto: bool,
     /// Vertical margin (px) above and below each sidebar connection row.
@@ -1966,6 +1977,8 @@ impl Default for UiSettings {
             window_maximized: false,
             sidebar_width: None,
             sidebar_drag_resize: false,
+            show_header_quick_connect: false,
+            show_header_search: false,
             enable_tray_icon: true,
             minimize_to_tray: false,
             expanded_groups: std::collections::HashSet::new(),
@@ -2949,6 +2962,18 @@ mod tests {
         let rendered = toml::to_string(&ui).expect("serialize");
         assert!(!rendered.contains("snap_embedded_browser_allowed"));
         assert!(!rendered.contains("snap_browser_notice_shown"));
+    }
+    /// A dev build of 0.29.3 wrote `sidebar_fit_content`; the key is gone and
+    /// is dropped on the next save. The retired `compact_auto` still loads and
+    /// round-trips, so a downgrade finds the value it wrote.
+    #[test]
+    fn retired_sidebar_fit_and_compact_auto_keys_load() {
+        let ui: UiSettings = toml::from_str("sidebar_fit_content = true\ncompact_auto = true\n")
+            .expect("a config with the retired keys must still parse");
+        assert!(ui.compact_auto);
+        let rendered = toml::to_string(&ui).expect("serialize");
+        assert!(!rendered.contains("sidebar_fit_content"));
+        assert!(rendered.contains("compact_auto = true"));
     }
 
     /// Right-click paste is opt-in: a fresh install must default to `false`, so

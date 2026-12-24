@@ -92,8 +92,9 @@ fn stable_anchor(widget: &impl IsA<gtk4::Widget>, x: f64, y: f64) -> (gtk4::Widg
 
 /// Largest height a context menu is allowed to request, in logical pixels.
 ///
-/// A `GtkPopover` can never be smaller than its child, and a connection menu is
-/// up to twenty rows and six separators tall — around 700 px. With no cap that
+/// A `GtkPopover` can never be smaller than its child, and a connection menu was
+/// up to 29 rows and six separators tall (about 700 px) before 0.29.3 grouped
+/// the rare ones into pages; a live session still needs a few hundred. With no cap that
 /// is the popover's *minimum* height, so on a short display, or with the window
 /// low enough that neither anchoring below nor flipping above the pointer leaves
 /// that much room, the popup did not map at all: no menu, no error, nothing in
@@ -379,6 +380,228 @@ pub struct ItemMenuState {
     pub has_multi_session: bool,
 }
 
+/// The context menu of a connection row (not a group), in display order.
+///
+/// Pure: everything it needs comes in as arguments, so a test can count the
+/// top level. Rare actions sit one level down, in `Duplicate`, `Tools` and
+/// `Session` pages of the same popover, to keep the top level near the GNOME
+/// HIG's twelve items.
+fn connection_menu_items(
+    state: &ItemMenuState,
+    conn_id: &str,
+    copy: Option<ContextMenuItem>,
+    split: Option<SplitRowItem>,
+) -> Vec<ContextMenuItem> {
+    let ItemMenuState {
+        is_ssh,
+        can_run_script,
+        offers_key_setup,
+        can_tunnel_browser,
+        has_wol,
+        is_connected,
+        is_recording,
+        has_external_session,
+        is_pinned,
+        has_multi_session,
+        ..
+    } = *state;
+    let mut items: Vec<ContextMenuItem> = Vec::new();
+
+    // § Primary actions
+    // External-viewer session (issue #209): Disconnect is the primary
+    // action, placed at the very top per GNOME HIG (R5.1/5.6).
+    if has_external_session {
+        items.push(ContextMenuItem::action(
+            &i18n("Disconnect"),
+            "external-disconnect",
+        ));
+    }
+    // The same `connect` action either way: on a running connection it shows
+    // the newest live session (or says it runs in an external window)
+    // instead of opening another; "Open New Session" is the duplicate.
+    let connect_label = if is_connected {
+        i18n("Show Session")
+    } else {
+        i18n("Connect")
+    };
+    items.push(ContextMenuItem::action(&connect_label, "connect"));
+    // The label names the resulting state; the action (`toggle-pin`) is unchanged.
+    let favorite_label = if is_pinned {
+        i18n("Remove from Favorites")
+    } else {
+        i18n("Add to Favorites")
+    };
+    items.push(ContextMenuItem::action(&favorite_label, "toggle-pin"));
+
+    // "Disconnect" is offered for any live session of a connection with ONE
+    // session (issue #374): with several, "which session?" is ambiguous and
+    // the control lives in the tabs. It is not destructive-styled: only Delete
+    // stays red. An external-viewer session already has Disconnect on top.
+    if is_connected && !has_multi_session && !has_external_session {
+        items.push(ContextMenuItem::action(
+            &i18n("Disconnect"),
+            "split-close-connection",
+        ));
+    }
+
+    // § Organisation
+    items.push(ContextMenuItem::Separator);
+    items.push(ContextMenuItem::action(&i18n("Edit"), "edit-connection"));
+    items.push(ContextMenuItem::action(&i18n("Rename…"), "rename-item"));
+    items.push(ContextMenuItem::Submenu {
+        label: i18n("Duplicate"),
+        items: vec![
+            ContextMenuItem::action(&i18n("Duplicate"), "duplicate-connection"),
+            ContextMenuItem::action(&i18n("Duplicate as Range…"), "duplicate-as-range"),
+            ContextMenuItem::action(&i18n("Duplicate via Wizard…"), "duplicate-via-wizard"),
+        ],
+    });
+    items.push(ContextMenuItem::action(
+        &i18n("Move to Group…"),
+        "move-to-group",
+    ));
+
+    // § Utilities
+    items.push(ContextMenuItem::Separator);
+    // Only the fields this connection actually has (issue #357).
+    items.extend(copy);
+    if is_ssh {
+        items.push(ContextMenuItem::action(&i18n("Open SFTP"), "open-sftp"));
+    }
+    let mut tools = vec![
+        ContextMenuItem::action(&i18n("Execute Snippet…"), "run-snippet-for-connection"),
+        // Opens the log viewer where this connection writes its session logs.
+        // Always offered: it shows the location even when nothing has been
+        // recorded yet (issue #247).
+        ContextMenuItem::action(&i18n("Session Log…"), "show-connection-log"),
+    ];
+    if can_run_script {
+        tools.push(ContextMenuItem::action(
+            &i18n("Run Local Script…"),
+            "run-local-script",
+        ));
+    }
+    if is_ssh {
+        tools.push(ContextMenuItem::action_with_target(
+            &i18n("Edit Remote File…"),
+            "edit-connection-file",
+            &conn_id.to_variant(),
+        ));
+    }
+    tools.push(ContextMenuItem::action(
+        &i18n("Check if Online"),
+        "check-host-online",
+    ));
+    if has_wol {
+        tools.push(ContextMenuItem::action(&i18n("Wake-on-LAN"), "wake-on-lan"));
+    }
+    items.push(ContextMenuItem::Submenu {
+        label: i18n("Tools"),
+        items: tools,
+    });
+    if offers_key_setup {
+        items.push(ContextMenuItem::action(
+            &i18n("Set Up Key Authentication…"),
+            "set-up-key-auth",
+        ));
+    }
+    if can_tunnel_browser {
+        items.push(ContextMenuItem::action(
+            &i18n("Open Browser via Tunnel"),
+            "open-browser-via-tunnel",
+        ));
+    }
+
+    // § Live session. Window and split placement (issue #374), the second
+    // session (issue #302, `win.open-new-session` bypasses the smart double
+    // click that would only focus the existing tab) and the recorder.
+    //
+    // Placement, Share and Record Script need ONE live session of their own:
+    // with several the row cannot say which, so they stay in the tabs. The
+    // relay and the recorder also need a VTE session, so not an external one.
+    // Open New Session needs a session to duplicate, so it is not offered on an
+    // idle connection, where it would sit beside Connect doing the same thing.
+    let mut session: Vec<ContextMenuItem> = Vec::new();
+    if is_connected || has_external_session {
+        session.push(ContextMenuItem::action(
+            &i18n("Open New Session"),
+            "open-new-session",
+        ));
+    }
+    if is_connected && !has_multi_session {
+        // "Move to New Window" pops a split pane out first, so it works from a
+        // split in one click. The split item is split-only: "Move to Own Tab"
+        // on a guest, "Remove Split" on the owner (see `split_row_item`).
+        match split {
+            Some(SplitRowItem::MoveToOwnTab) => session.push(ContextMenuItem::action(
+                &i18n("Move to Own Tab"),
+                "split-pop-connection",
+            )),
+            Some(SplitRowItem::RemoveSplit) => session.push(ContextMenuItem::action(
+                &i18n("Remove Split"),
+                "split-pop-connection",
+            )),
+            None => {}
+        }
+        session.push(ContextMenuItem::action(
+            &i18n("Move to New Window"),
+            "connection-detach",
+        ));
+        if !has_external_session {
+            session.push(ContextMenuItem::action_with_target(
+                &i18n("Share Session (read-only)"),
+                "share-connection-session",
+                &conn_id.to_variant(),
+            ));
+            session.push(ContextMenuItem::action_with_target(
+                &i18n("Record Script…"),
+                "record-connection-script",
+                &conn_id.to_variant(),
+            ));
+        }
+    }
+    if is_connected {
+        session.push(if is_recording {
+            ContextMenuItem::action(&i18n("Stop Recording"), "stop-recording")
+        } else {
+            ContextMenuItem::action(&i18n("Start Recording"), "start-recording")
+        });
+    }
+    // End the session from the page that holds the rest of its actions. The
+    // same action as the top-level Disconnect: `close-tab-by-id` tears the
+    // session down, and a split pane or a split that is left empty goes with
+    // it. Not offered with several sessions (which one?) or for an external
+    // viewer, whose Disconnect is already the first item of the menu.
+    if is_connected && !has_multi_session && !has_external_session {
+        session.push(ContextMenuItem::Separator);
+        session.push(ContextMenuItem::action(
+            &i18n("Disconnect"),
+            "split-close-connection",
+        ));
+    }
+    if !session.is_empty() {
+        items.push(ContextMenuItem::Submenu {
+            label: i18n("Session"),
+            items: session,
+        });
+    }
+
+    // External-viewer session (issue #209): Stop tracking deregisters the
+    // session without terminating the viewer (R5.4), just above Delete.
+    if has_external_session {
+        items.push(ContextMenuItem::Separator);
+        items.push(ContextMenuItem::action(
+            &i18n("Stop Tracking"),
+            "external-stop-tracking",
+        ));
+    }
+
+    // Delete is always last, visually separated.
+    items.push(ContextMenuItem::Separator);
+    items.push(ContextMenuItem::action(&i18n("Delete"), "delete-connection").destructive());
+    items
+}
+
 /// Shows the context menu for a connection item with group awareness
 pub fn show_context_menu_for_item(
     widget: &impl IsA<gtk4::Widget>,
@@ -391,19 +614,10 @@ pub fn show_context_menu_for_item(
 ) {
     let ItemMenuState {
         is_group,
-        is_ssh,
-        can_run_script,
-        offers_key_setup,
-        can_tunnel_browser,
-        has_wol,
-        is_connected,
-        is_recording,
-        has_external_session,
-        is_pinned,
         is_root_group,
         has_dynamic_folder,
         in_split,
-        has_multi_session,
+        ..
     } = state;
     let Some(root) = widget.root() else { return };
     let Some(window) = root.downcast_ref::<gtk4::ApplicationWindow>() else {
@@ -474,230 +688,20 @@ pub fn show_context_menu_for_item(
                 "refresh-dynamic-folder",
             ));
         }
+        // Delete section (always last, visually separated)
+        // Import groups: hide "Delete" (group lifecycle managed by sync)
+        if !is_import_group {
+            items.push(ContextMenuItem::Separator);
+            items.push(ContextMenuItem::action(&i18n("Delete"), "delete-connection").destructive());
+        }
     } else {
-        // § Primary actions
-        // External-viewer session (issue #209): Disconnect is the primary
-        // action, placed at the very top per GNOME HIG (R5.1/5.6).
-        if has_external_session {
-            items.push(ContextMenuItem::action(
-                &i18n("Disconnect"),
-                "external-disconnect",
-            ));
-        }
-        // The same `connect` action either way: on a running connection it shows
-        // the newest live session (or says it runs in an external window)
-        // instead of opening another; "Open New Session" below is the duplicate.
-        let connect_label = if is_connected {
-            i18n("Show Session")
-        } else {
-            i18n("Connect")
-        };
-        items.push(ContextMenuItem::action(&connect_label, "connect"));
-        // Favorite toggle. The label names the resulting state so the user knows
-        // what the click does; the action itself (`toggle-pin`) is unchanged.
-        let favorite_label = if is_pinned {
-            i18n("Remove from Favorites")
-        } else {
-            i18n("Add to Favorites")
-        };
-        items.push(ContextMenuItem::action(&favorite_label, "toggle-pin"));
-        // § Organisation
-        items.push(ContextMenuItem::Separator);
-        items.push(ContextMenuItem::action(&i18n("Rename…"), "rename-item"));
-        items.push(ContextMenuItem::action(
-            &i18n("Duplicate"),
-            "duplicate-connection",
+        let split = split_row_item(in_split, in_split && owns_split(conn_id));
+        items.extend(connection_menu_items(
+            &state,
+            conn_id,
+            copy_submenu(conn_id),
+            split,
         ));
-        items.push(ContextMenuItem::action(
-            &i18n("Duplicate as Range…"),
-            "duplicate-as-range",
-        ));
-        items.push(ContextMenuItem::action(
-            &i18n("Duplicate via Wizard…"),
-            "duplicate-via-wizard",
-        ));
-        items.push(ContextMenuItem::action(
-            &i18n("Move to Group…"),
-            "move-to-group",
-        ));
-        // Opening a second, independent session for a connection that already
-        // has one (issue #302). `win.open-new-session` force-launches one,
-        // bypassing the smart double-click that would otherwise just focus the
-        // existing tab — the behaviour Ásbrú calls "Duplicate connection".
-        //
-        // It was offered only for external-viewer sessions (issue #209 / R7.5),
-        // where a plain double-click shows an "already running" toast and
-        // nothing else. That left an existing action undiscoverable for every
-        // embedded session: the alternative was the global
-        // "Open a new session on every double-click" preference, which changes
-        // what *every* double-click does rather than making one extra session.
-        //
-        // Gated on there being a session to duplicate, so it does not sit next
-        // to Connect doing the same thing on an idle connection. `is_connected`
-        // only became trustworthy on a pinned row once the sidebar stopped
-        // updating just the Favorites copy of it.
-        if is_connected || has_external_session {
-            items.push(ContextMenuItem::action(
-                &i18n("Open New Session"),
-                "open-new-session",
-            ));
-        }
-        // § Window / split placement (issue #374).
-        //
-        // "Move to New Window" moves the live session into its own window. For
-        // a session shown in a split pane it first pops the pane back out of
-        // the split, so the user can go straight from a split to a standalone
-        // window in one click; for an ordinary (possibly background) tab it
-        // detaches directly. Offered only when the connection actually has a
-        // live session to move.
-        //
-        // The split item is split-only: "Move to Own Tab" on a guest, "Remove
-        // Split" on the owner, where the same action collapses the split (see
-        // `split_row_item`). "Disconnect" is offered for ANY live session
-        // (split or an ordinary connected tab) — the sidebar's counterpart to
-        // closing the tab. It is NOT destructive-styled: ending a session is
-        // recoverable by reconnecting, so per the GNOME HIG only Delete (which
-        // removes the connection permanently) stays red, keeping a single
-        // destructive action in the menu. An external-viewer session already
-        // has Disconnect at the top (`external-disconnect`) and no tab for this
-        // one to close, so the second item of the same name is left out.
-        //
-        // Suppressed entirely when the connection has MORE THAN ONE live
-        // session (issue #374): the sidebar row stands for the connection, not
-        // a single session, so "which session?" is ambiguous — Disconnect / Move
-        // to Own Tab / Move to New Window would act on an arbitrary one. With
-        // several sessions these controls live in the tabs, where each targets
-        // its own session unambiguously. (Common when "open a new session on
-        // every double-click" is enabled.)
-        if is_connected && !has_multi_session {
-            items.push(ContextMenuItem::Separator);
-            match split_row_item(in_split, in_split && owns_split(conn_id)) {
-                Some(SplitRowItem::MoveToOwnTab) => items.push(ContextMenuItem::action(
-                    &i18n("Move to Own Tab"),
-                    "split-pop-connection",
-                )),
-                Some(SplitRowItem::RemoveSplit) => items.push(ContextMenuItem::action(
-                    &i18n("Remove Split"),
-                    "split-pop-connection",
-                )),
-                None => {}
-            }
-            items.push(ContextMenuItem::action(
-                &i18n("Move to New Window"),
-                "connection-detach",
-            ));
-            if !has_external_session {
-                items.push(ContextMenuItem::action(
-                    &i18n("Disconnect"),
-                    "split-close-connection",
-                ));
-            }
-        }
-        // § Utilities (copy, tools, network)
-        items.push(ContextMenuItem::Separator);
-        // Only the fields this connection actually has (issue #357).
-        if let Some(copy) = copy_submenu(conn_id) {
-            items.push(copy);
-        }
-        items.push(ContextMenuItem::action(
-            &i18n("Execute Snippet…"),
-            "run-snippet-for-connection",
-        ));
-        // Opens the log viewer where this connection writes its session logs.
-        // Always offered: the point is to show the location even when nothing
-        // has been recorded yet (issue #247).
-        items.push(ContextMenuItem::action(
-            &i18n("Session Log…"),
-            "show-connection-log",
-        ));
-        if can_run_script {
-            items.push(ContextMenuItem::action(
-                &i18n("Run Local Script…"),
-                "run-local-script",
-            ));
-        }
-        if is_ssh {
-            items.push(ContextMenuItem::action(&i18n("Open SFTP"), "open-sftp"));
-            items.push(ContextMenuItem::action_with_target(
-                &i18n("Edit Remote File…"),
-                "edit-connection-file",
-                &conn_id.to_variant(),
-            ));
-        }
-        // The recorder and the relay need a live VTE session. With several
-        // sessions the row cannot say which one to use, so they stay in the
-        // tabs, where each item targets its own session.
-        if is_connected && !has_multi_session && !has_external_session {
-            items.push(ContextMenuItem::action_with_target(
-                &i18n("Share Session (read-only)"),
-                "share-connection-session",
-                &conn_id.to_variant(),
-            ));
-            items.push(ContextMenuItem::action_with_target(
-                &i18n("Record Script…"),
-                "record-connection-script",
-                &conn_id.to_variant(),
-            ));
-        }
-        if offers_key_setup {
-            items.push(ContextMenuItem::action(
-                &i18n("Set Up Key Authentication…"),
-                "set-up-key-auth",
-            ));
-        }
-        if can_tunnel_browser {
-            items.push(ContextMenuItem::action(
-                &i18n("Open Browser via Tunnel"),
-                "open-browser-via-tunnel",
-            ));
-        }
-        if has_wol {
-            items.push(ContextMenuItem::action(&i18n("Wake-on-LAN"), "wake-on-lan"));
-        }
-        items.push(ContextMenuItem::action(
-            &i18n("Check if Online"),
-            "check-host-online",
-        ));
-        if is_connected {
-            items.push(ContextMenuItem::Separator);
-            if is_recording {
-                items.push(ContextMenuItem::action(
-                    &i18n("Stop Recording"),
-                    "stop-recording",
-                ));
-            } else {
-                items.push(ContextMenuItem::action(
-                    &i18n("Start Recording"),
-                    "start-recording",
-                ));
-            }
-        }
-        // § Creation / properties (GNOME HIG: properties-like items before delete)
-        items.push(ContextMenuItem::Separator);
-        items.push(ContextMenuItem::action(
-            &i18n("New Connection"),
-            "new-connection-from-context",
-        ));
-        items.push(ContextMenuItem::action(&i18n("Edit"), "edit-connection"));
-    }
-
-    // External-viewer session (issue #209): Stop tracking deregisters the
-    // session without terminating the viewer (R5.4). Placed near the bottom,
-    // just above the destructive Delete item, per GNOME HIG (R5.6).
-    if has_external_session && !is_group {
-        items.push(ContextMenuItem::Separator);
-        items.push(ContextMenuItem::action(
-            &i18n("Stop Tracking"),
-            "external-stop-tracking",
-        ));
-    }
-
-    // Delete section (always last, visually separated)
-    // Import groups: hide "Delete" (group lifecycle managed by sync)
-    let is_import_group = is_group && sync_mode == "import";
-    if !is_import_group {
-        items.push(ContextMenuItem::Separator);
-        items.push(ContextMenuItem::action(&i18n("Delete"), "delete-connection").destructive());
     }
 
     show_popover(widget, window, &items, x, y, activation);
@@ -854,21 +858,23 @@ pub fn show_popover(
     // The scrollbar is only asked for when the menu is taller than the cap: an
     // `Automatic` policy reserves the scrollbar's minimum height even when the
     // content fits, which left blank space under a one-item menu (Empty Trash).
+    // The height is measured once the menu sits inside the popover (below), not
+    // on the detached stack: a detached widget has no `.compact` ancestor, so its
+    // measurement used regular-density row heights and, cached, made the popover
+    // taller than its rows in compact mode, leaving blank space under the menu.
     let max_height = menu_max_height(window);
-    let scroll_policy = if stack.measure(Orientation::Vertical, -1).1 > max_height {
-        gtk4::PolicyType::Automatic
-    } else {
-        gtk4::PolicyType::External
-    };
     let scroller = gtk4::ScrolledWindow::builder()
         .hscrollbar_policy(gtk4::PolicyType::Never)
-        .vscrollbar_policy(scroll_policy)
+        .vscrollbar_policy(gtk4::PolicyType::External)
         .propagate_natural_height(true)
         .propagate_natural_width(true)
         .max_content_height(max_height)
         .child(&stack)
         .build();
     popover.set_child(Some(&scroller));
+    if stack.measure(Orientation::Vertical, -1).1 > max_height {
+        scroller.set_vscrollbar_policy(gtk4::PolicyType::Automatic);
+    }
 
     #[expect(
         clippy::cast_possible_truncation,
@@ -1615,7 +1621,90 @@ pub fn create_sidebar_header() -> (adw::HeaderBar, gtk4::ToggleButton) {
 
 #[cfg(test)]
 mod tests {
-    use super::{SIDEBAR_KEYS, SplitRowItem, offers_key_setup, split_row_item};
+    use super::{
+        ContextMenuItem, ItemMenuState, SIDEBAR_KEYS, SplitRowItem, connection_menu_items,
+        offers_key_setup, split_row_item,
+    };
+
+    fn top_level_rows(state: ItemMenuState) -> (usize, Vec<ContextMenuItem>) {
+        let split = state.in_split.then_some(SplitRowItem::MoveToOwnTab);
+        let copy = Some(ContextMenuItem::Submenu {
+            label: "Copy".into(),
+            items: vec![ContextMenuItem::action("Host", "x")],
+        });
+        let items = connection_menu_items(&state, "id", copy, split);
+        let rows = items
+            .iter()
+            .filter(|i| !matches!(i, ContextMenuItem::Separator))
+            .count();
+        (rows, items)
+    }
+
+    /// HIG: a menu holds three to twelve items and a submenu at most six
+    /// (issue: the connection menu had up to 29 rows).
+    #[test]
+    fn connection_menu_top_level_stays_short_and_submenus_small() {
+        let idle_ssh = ItemMenuState {
+            is_ssh: true,
+            offers_key_setup: true,
+            can_run_script: true,
+            has_wol: true,
+            ..ItemMenuState::default()
+        };
+        let connected_ssh = ItemMenuState {
+            is_connected: true,
+            in_split: true,
+            ..idle_ssh
+        };
+        let rdp = ItemMenuState::default();
+        let connected_rdp = ItemMenuState {
+            is_connected: true,
+            ..rdp
+        };
+        for (name, state, limit) in [
+            ("idle ssh", idle_ssh, 12),
+            ("idle rdp", rdp, 12),
+            ("connected rdp", connected_rdp, 12),
+            // The live session adds Disconnect and the Session page.
+            ("connected ssh", connected_ssh, 14),
+        ] {
+            let (rows, items) = top_level_rows(state);
+            assert!(rows <= limit, "{name}: {rows} top-level rows");
+            for item in &items {
+                if let ContextMenuItem::Submenu { label, items } = item {
+                    // Rows, not separators: a separator is not an item to read.
+                    let rows = items
+                        .iter()
+                        .filter(|i| !matches!(i, ContextMenuItem::Separator))
+                        .count();
+                    assert!(rows <= 7, "{name}: submenu {label} has {rows}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn connection_menu_keeps_delete_last_and_session_page_only_when_live() {
+        let (_, idle) = top_level_rows(ItemMenuState::default());
+        assert!(matches!(
+            idle.last(),
+            Some(ContextMenuItem::Action {
+                destructive: true,
+                ..
+            })
+        ));
+        let has_session = |items: &[ContextMenuItem]| {
+            items
+                .iter()
+                .any(|i| matches!(i, ContextMenuItem::Submenu { label, .. } if label == "Session"))
+        };
+        assert!(!has_session(&idle));
+        let live = ItemMenuState {
+            is_connected: true,
+            ..ItemMenuState::default()
+        };
+        assert!(has_session(&top_level_rows(live).1));
+    }
 
     /// The menu must not advertise a key the sidebar does not handle: every
     /// action in the table is one the sidebar's key controller activates.

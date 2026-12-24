@@ -443,7 +443,7 @@ fn grid(
         .hscrollbar_policy(gtk4::PolicyType::Never)
         .min_content_height(240)
         .max_content_height(240)
-        .min_content_width(360)
+        .min_content_width(300)
         .child(&flow)
         .build();
     (scrolled, model)
@@ -546,7 +546,7 @@ fn fontawesome_grid(
         .hscrollbar_policy(gtk4::PolicyType::Never)
         .min_content_height(240)
         .max_content_height(240)
-        .min_content_width(360)
+        .min_content_width(300)
         .child(&view)
         .build();
     (scrolled, model)

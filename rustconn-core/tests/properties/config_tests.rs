@@ -613,6 +613,8 @@ fn arb_full_settings() -> impl Strategy<Value = AppSettings> {
                         window_maximized,
                         sidebar_width,
                         sidebar_drag_resize,
+                        show_header_quick_connect: false,
+                        show_header_search: false,
                         enable_tray_icon: true,
                         minimize_to_tray: false,
                         expanded_groups: std::collections::HashSet::new(),
