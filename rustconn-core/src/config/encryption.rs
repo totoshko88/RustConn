@@ -87,6 +87,10 @@ pub enum Notice {
     /// encrypted. An interrupted switch-over does that, and so does whoever
     /// replaced the file. The next save, or the next unlock, encrypts it.
     PlainFile(String),
+    /// A copy RustConn once put aside (by name: `.bak`, `.unreadable-…`) could not
+    /// be decrypted while the encryption was turned off, so it stays encrypted
+    /// with a key that is now gone, and will not open again.
+    CopyLeftEncrypted(String),
 }
 
 /// The notices of each configuration directory not taken yet.
@@ -573,6 +577,7 @@ impl ConfigManager {
     /// first one that matters.
     fn sweep(&self, key: Option<&DataKey>) -> ConfigResult<()> {
         let mut failure = None;
+        let mut left_encrypted = Vec::new();
         for (path, needed) in self.private_files() {
             if let Err(e) = self.convert(&path, key) {
                 tracing::warn!(file = %path.display(), error = %e, "Could not change a file's encryption");
@@ -580,6 +585,8 @@ impl ConfigManager {
                 // RustConn needs it.
                 if needed || key.is_some() {
                     failure.get_or_insert(e);
+                } else if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
+                    left_encrypted.push(Notice::CopyLeftEncrypted(name.to_string()));
                 }
             }
         }
@@ -589,7 +596,14 @@ impl ConfigManager {
         {
             tracing::warn!(error = %e, "The language and renderer are not known before the next unlock");
         }
-        failure.map_or(Ok(()), Err)
+        if let Some(e) = failure {
+            return Err(e);
+        }
+        // Only now is the key about to go; until then they still open.
+        for notice in left_encrypted {
+            self.note(notice);
+        }
+        Ok(())
     }
 
     fn convert(&self, path: &Path, key: Option<&DataKey>) -> ConfigResult<()> {
@@ -1027,10 +1041,17 @@ mod tests {
         assert!(manager.remove_app_lock().is_err());
         assert!(unlock(&restarted(dir.path()), ONE));
 
+        // The lock stays, and the copy still opens with it.
+        assert!(manager.take_notices().is_empty());
         fs::remove_file(dir.path().join("groups.toml")).unwrap();
         manager.remove_app_lock().unwrap();
         assert_eq!(names(&manager), ["a"]);
         assert_eq!(read(dir.path(), copy), damaged);
+        // Its key is gone with the lock, so the user hears that it stays shut.
+        assert_eq!(
+            manager.take_notices(),
+            [Notice::CopyLeftEncrypted(copy.to_string())]
+        );
         // The copy left behind does not look like a missing lock.
         assert!(manager.load_app_lock().unwrap().is_none());
         manager.save_connections(&[]).unwrap();
