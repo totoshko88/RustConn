@@ -16,6 +16,7 @@
 //! stays on screen.
 
 use std::cell::{Cell, RefCell};
+use std::rc::Rc;
 use std::sync::Once;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
@@ -58,6 +59,8 @@ thread_local! {
     /// The handler on the list of windows, while windows are watched.
     static TOPLEVELS_HANDLER: RefCell<Option<glib::SignalHandlerId>> = const { RefCell::new(None) };
     static WATCHING_INPUT: Cell<bool> = const { Cell::new(false) };
+    /// Told when the windows were hidden or brought back.
+    static ON_CHANGE: RefCell<Option<Rc<dyn Fn()>>> = const { RefCell::new(None) };
 }
 
 /// Whether a lock on screen lock and suspend is wanted. Read off the GTK thread.
@@ -101,6 +104,19 @@ impl Needs {
             input: idle_minutes > 0,
             screen: lock_with_screen,
         }
+    }
+}
+
+/// Registers what runs after a lock or an unlock has hidden or restored the
+/// windows, for the tray menu, which would otherwise offer "Hide window" for a
+/// hidden one until its next sync.
+pub fn on_change(callback: impl Fn() + 'static) {
+    ON_CHANGE.set(Some(Rc::new(callback)));
+}
+
+fn notify_change() {
+    if let Some(callback) = ON_CHANGE.with_borrow(Clone::clone) {
+        callback();
     }
 }
 
@@ -221,6 +237,7 @@ pub fn lock() {
     for window in visible {
         hide(&window);
     }
+    notify_change();
 }
 
 /// Brings the lock window to the front.
@@ -474,8 +491,8 @@ fn unlock() {
 /// Runs `then` from an idle callback once `window` has drawn a frame, or after
 /// a short time if none comes.
 fn after_next_frame(window: &adw::Window, then: impl FnOnce() + 'static) {
-    let then: std::rc::Rc<Cell<Option<Box<dyn FnOnce()>>>> =
-        std::rc::Rc::new(Cell::new(Some(Box::new(then))));
+    let then: Rc<Cell<Option<Box<dyn FnOnce()>>>> =
+        Rc::new(Cell::new(Some(Box::new(then))));
     let run = move || {
         if let Some(then) = then.take() {
             glib::idle_add_local_once(then);
@@ -483,7 +500,7 @@ fn after_next_frame(window: &adw::Window, then: impl FnOnce() + 'static) {
     };
     if let Some(clock) = gtk4::prelude::NativeExt::surface(window).map(|s| s.frame_clock()) {
         let run = run.clone();
-        let handler = std::rc::Rc::new(Cell::new(None::<glib::SignalHandlerId>));
+        let handler = Rc::new(Cell::new(None::<glib::SignalHandlerId>));
         let id = clock.connect_after_paint({
             let handler = handler.clone();
             move |clock| {
@@ -533,6 +550,7 @@ fn finish_unlock() {
                 None => crate::app::present_main_window(),
             }
             crate::app::open_pending_launches();
+            notify_change();
             // The lock window goes last, so the compositor always has a window
             // to hand the focus to, and the hold on the application stays until
             // then.

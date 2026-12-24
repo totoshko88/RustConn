@@ -1754,6 +1754,18 @@ fn setup_tray_handling(
     let window_for_state = window.gtk_window().downgrade();
     let notebook_for_state = window.notebook_rc();
 
+    // A lock hides the window and an unlock brings it back: the menu follows at
+    // once instead of at the next tick.
+    {
+        let tray = tray_for_state.clone();
+        let window = window_for_state.clone();
+        crate::app_lock::on_change(move || {
+            if let (Some(tray), Some(window)) = (tray.borrow().as_ref(), window.upgrade()) {
+                tray.set_window_visible(window.is_visible());
+            }
+        });
+    }
+
     glib::timeout_add_local(std::time::Duration::from_secs(2), move || {
         let tray_ref = tray_for_state.borrow();
         let Some(tray) = tray_ref.as_ref() else {

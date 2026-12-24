@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The App Lock dialog fits a 360 px window (review S2)** - "New password (empty keeps the current one)" was cut off with an ellipsis; the row is titled "New password" and the hint moved into the wrapping description of the group.
 
+- **The tray menu follows a lock and an unlock at once (review S3)** - the "Show/Hide window" item was brought up to date by the 2 s sync only, so it could offer "Hide window" for a window the lock had just hidden.
+
 ### Changed
 
 - **The last route of each connection is stored in the configuration directory** - `connection-routes.json` holds host and user names, so it moved from `~/.local/share/rustconn` to `~/.config/rustconn`, where App Lock can encrypt it. The existing file is moved at the next start. (`rustconn-core/src/connection/routing_memory.rs`)
