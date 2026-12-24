@@ -5,6 +5,12 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.30.0] - Unreleased
+
+### Added
+
+- **Connection diagnostics, headless core** - a new `rustconn-core::diagnostics` module checks a connection in five steps (Configuration, Required components, Credentials, Local checks, Route checks) and ends in a verdict with a recommended action. It does not stop at the first failure, never changes a connection, `known_hosts`, a vault or a setting, and never reads a password: the credential step asks whether an entry exists. Every wait on the system is raced against a cancel token and a run deadline. The route step builds on the connection test's probe plan, so jump hosts and failover gateways are resolved the same way. A report is built from typed fields, so it has no place for a secret, and by default (Safe) it names hosts as `target` and `jump-1` and carries no user name, path or identifier; a Detailed report adds host names and key file names, still no user name. The text is English so it can be pasted into an issue. (`rustconn-core/src/diagnostics/`)
+
 ## [0.29.3] - 2026-12-24
 
 ### Added
