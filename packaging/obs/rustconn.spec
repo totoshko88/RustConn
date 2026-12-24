@@ -400,7 +400,7 @@ done
 %{_datadir}/icons/hicolor/*/apps/io.github.totoshko88.RustConn.*
 
 %changelog
-* Wed Dec 23 2026 Anton Isaiev <totoshko88@gmail.com> - 0.29.3-0
+* Thu Dec 24 2026 Anton Isaiev <totoshko88@gmail.com> - 0.29.3-0
 - Version bump to 0.29.3
 - Added: an optional Quick Connect button in the header bar, after the sidebar button (issue #606)
 - Added: an optional Search Connections button in the header bar opens the command palette with recent and saved connections (issue #606)

@@ -117,7 +117,7 @@
     <control>touch</control>
   </supports>
   <releases>
-    <release version="0.29.3" date="2026-12-23">
+    <release version="0.29.3" date="2026-12-24">
       <url>https://github.com/totoshko88/RustConn/releases/tag/v0.29.3</url>
       <description>
         <p>Version 0.29.3 - a Quick Connect header button, a sidebar that fits its names, and fixes for narrow windows:</p>

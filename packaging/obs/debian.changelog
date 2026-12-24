@@ -33,7 +33,7 @@ rustconn (0.29.3-1) unstable; urgency=medium
     0.5.19, the IronRDP family (connector 0.14, session 0.15, rdpdr 0.10,
     egfx 0.6 and the rest), tray-icon 0.29; lzma-rust2 stays at 0.26
     because zip needs it
- -- Anton Isaiev <totoshko88@gmail.com>  Wed, 23 Dec 2026 22:00:00 +0100
+ -- Anton Isaiev <totoshko88@gmail.com>  Thu, 24 Dec 2026 13:16:37 +0200
 rustconn (0.29.2-1) unstable; urgency=medium
   * Version bump to 0.29.2
   * Added: compact mode puts the tabs in the header bar, one row instead of
