@@ -20,6 +20,10 @@ pub struct SimpleSyncReport {
     pub updated: usize,
     /// Entities deleted via remote tombstones.
     pub deleted: usize,
+    /// Remote changes that could not be applied locally (a create, update or
+    /// delete that errored). They stay out of the other counters and are
+    /// retried by the next sync.
+    pub failed: usize,
 }
 
 impl SimpleSyncReport {
@@ -27,6 +31,12 @@ impl SimpleSyncReport {
     #[must_use]
     pub const fn is_empty(&self) -> bool {
         self.created == 0 && self.updated == 0 && self.deleted == 0
+    }
+
+    /// Returns `true` if some remote change could not be applied locally.
+    #[must_use]
+    pub const fn has_failures(&self) -> bool {
+        self.failed > 0
     }
 }
 
@@ -503,7 +513,12 @@ impl AppState {
         // Re-export only when this import actually changed something locally —
         // otherwise two devices would ping-pong import↔export forever. Once the
         // data and tombstone sets converge, the import is a no-op and we stop.
+        //
+        // Not when a remote change failed to apply: the shared file would be
+        // overwritten with a state that lacks it, and the other devices would
+        // lose it for good. The next sync retries from the unchanged file.
         if (!report.is_empty() || tombstones_changed)
+            && !report.has_failures()
             && let Err(e) = self.simple_sync_export()
         {
             tracing::warn!(error = %e, "Simple Sync re-export after import failed");
@@ -554,6 +569,7 @@ impl AppState {
                         match self.connection_manager.create_group_from(g.clone()) {
                             Ok(_) => report.created += 1,
                             Err(e) => {
+                                report.failed += 1;
                                 tracing::warn!(id = %action.id, error = %e, "Simple Sync: create group failed");
                             }
                         }
@@ -564,6 +580,7 @@ impl AppState {
                         match self.connection_manager.create_connection_from(c.clone()) {
                             Ok(_) => report.created += 1,
                             Err(e) => {
+                                report.failed += 1;
                                 tracing::warn!(id = %action.id, error = %e, "Simple Sync: create connection failed");
                             }
                         }
@@ -574,6 +591,7 @@ impl AppState {
                         match self.template_manager.create_template(t.clone()) {
                             Ok(_) => report.created += 1,
                             Err(e) => {
+                                report.failed += 1;
                                 tracing::warn!(id = %action.id, error = %e, "Simple Sync: create template failed");
                             }
                         }
@@ -584,6 +602,7 @@ impl AppState {
                         match self.snippet_manager.create_snippet_from(s.clone()) {
                             Ok(_) => report.created += 1,
                             Err(e) => {
+                                report.failed += 1;
                                 tracing::warn!(id = %action.id, error = %e, "Simple Sync: create snippet failed");
                             }
                         }
@@ -621,6 +640,7 @@ impl AppState {
                         match self.connection_manager.update_group(action.id, merged) {
                             Ok(()) => report.updated += 1,
                             Err(e) => {
+                                report.failed += 1;
                                 tracing::warn!(id = %action.id, error = %e, "Simple Sync: update group failed");
                             }
                         }
@@ -679,6 +699,7 @@ impl AppState {
                         {
                             Ok(()) => report.updated += 1,
                             Err(e) => {
+                                report.failed += 1;
                                 tracing::warn!(id = %action.id, error = %e, "Simple Sync: update connection failed");
                             }
                         }
@@ -689,6 +710,7 @@ impl AppState {
                         match self.template_manager.update_template(action.id, t.clone()) {
                             Ok(()) => report.updated += 1,
                             Err(e) => {
+                                report.failed += 1;
                                 tracing::warn!(id = %action.id, error = %e, "Simple Sync: update template failed");
                             }
                         }
@@ -699,6 +721,7 @@ impl AppState {
                         match self.snippet_manager.update_snippet(action.id, s.clone()) {
                             Ok(()) => report.updated += 1,
                             Err(e) => {
+                                report.failed += 1;
                                 tracing::warn!(id = %action.id, error = %e, "Simple Sync: update snippet failed");
                             }
                         }
@@ -724,6 +747,12 @@ impl AppState {
             };
             if deleted {
                 report.deleted += 1;
+            } else if !matches!(
+                action.entity_type,
+                SyncEntityType::Cluster | SyncEntityType::Variable
+            ) {
+                tracing::warn!(id = %action.id, "Simple Sync: delete failed");
+                report.failed += 1;
             }
         }
 
@@ -1058,7 +1087,7 @@ fn merge_remote_connection(remote: &Connection, local: Option<&Connection>) -> C
 
 #[cfg(test)]
 mod tests {
-    use super::merge_remote_connection;
+    use super::{SimpleSyncReport, merge_remote_connection};
     use rustconn_core::models::Connection;
 
     /// A rename arriving by Simple Sync migrates the password in the backend
@@ -1095,5 +1124,18 @@ mod tests {
             "the remote copy alone loses the profile"
         );
         assert_eq!(merge_remote_connection(&remote, None), remote);
+    }
+
+    /// A change that could not be applied is counted on its own. It is not a
+    /// local change (nothing to re-export or reload for it) but it must show.
+    #[test]
+    fn a_failed_change_is_reported_and_is_not_a_local_change() {
+        let report = SimpleSyncReport {
+            failed: 2,
+            ..SimpleSyncReport::default()
+        };
+        assert!(report.is_empty());
+        assert!(report.has_failures());
+        assert!(!SimpleSyncReport::default().has_failures());
     }
 }
