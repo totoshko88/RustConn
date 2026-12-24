@@ -244,6 +244,7 @@ pub fn lock() {
     // waits for the tray click instead of popping up. The lock window comes up
     // before the others go, so the compositor hands the focus on to it.
     LOCKED.set(true);
+    release_secrets();
     build_screen(&app, Ok(config), None);
     if !visible.is_empty() {
         present();
@@ -252,6 +253,26 @@ pub fn lock() {
         hide(&window);
     }
     notify_change();
+}
+
+/// Does for every lock what a screen lock or a suspend already does: takes the SSH
+/// keys RustConn added out of the agent and stops the persistent Bitwarden CLI,
+/// so "Locked" also means that RustConn holds no key for a later session. Open
+/// sessions are not touched, and the next connection adds a key again.
+fn release_secrets() {
+    // The agent can hang, so not on the GTK thread.
+    let spawned = std::thread::Builder::new()
+        .name("app-lock-release".into())
+        .spawn(|| {
+            let removed = rustconn_core::ssh_agent::evict_own_keys();
+            tracing::info!(removed, "App Lock removed the SSH keys RustConn added");
+        });
+    if let Err(e) = spawned {
+        tracing::warn!(%e, "App Lock could not start the removal of the SSH keys");
+    }
+    if rustconn_core::secret::stop_serve_on_lock() {
+        tracing::info!("App Lock stopped the persistent Bitwarden CLI");
+    }
 }
 
 /// Brings the lock window to the front.
