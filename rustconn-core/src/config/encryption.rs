@@ -1130,6 +1130,33 @@ mod tests {
         assert!(names(&manager).is_empty());
     }
 
+    /// The merge reads what another writer saved, so it has to decrypt it; and a
+    /// process that cannot decrypt it must not fall back to its own copy.
+    #[test]
+    fn a_merged_save_keeps_the_other_writers_encrypted_change() {
+        let (manager, dir) = encrypted();
+        let base = crate::config::merge::shared_base(manager.load_connections().unwrap());
+        let mut theirs = manager.load_connections().unwrap();
+        theirs.push(connection("theirs"));
+        manager.save_connections(&theirs).unwrap();
+
+        let mut mine = base.lock().unwrap().clone();
+        mine.push(connection("mine"));
+        manager
+            .save_connections_merged(&base, || Some(mine.clone()))
+            .unwrap();
+        assert_encrypted(dir.path(), "connections.toml");
+        let mut merged = names(&manager);
+        merged.sort();
+        assert_eq!(merged, ["a", "mine", "theirs"]);
+
+        let before = read(dir.path(), "connections.toml");
+        let locked_out = restarted(dir.path());
+        let result = locked_out.save_connections_merged(&base, || Some(Vec::new()));
+        assert!(is_locked(&result));
+        assert_eq!(read(dir.path(), "connections.toml"), before);
+    }
+
     fn backup_of(manager: &ConfigManager, dir: &Path) -> PathBuf {
         let archive = dir.join("backup.zip");
         manager.backup_to_archive(&archive).unwrap();
