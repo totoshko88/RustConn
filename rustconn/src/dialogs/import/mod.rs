@@ -445,6 +445,9 @@ impl ImportDialog {
                 "Connection '{}' was an FTP session, imported as SFTP — RustConn has no FTP client. Check the port (SFTP uses 22), the credentials and whether the server speaks SFTP before connecting.",
                 &[connection_name],
             ),
+            ImportWarning::RemminaKeyringUnavailable => i18n(
+                "Remmina passwords were not imported: the Secret Service (GNOME Keyring, KWallet or KeePassXC) is not reachable from RustConn. Start or unlock it, or allow access to org.freedesktop.secrets in a sandbox, and import again. The connections ask for a password on connect.",
+            ),
             ImportWarning::ConnectionNameEmpty { position } => i18n_f(
                 "Connection {} has no name. It was imported as it is; give it a name.",
                 &[&position.to_string()],
@@ -1353,6 +1356,7 @@ mod tests {
                 port: 22,
             },
             ImportWarning::CloudSyncImportMode,
+            ImportWarning::RemminaKeyringUnavailable,
             ImportWarning::TemplatesNotImported { count: 1 },
             ImportWarning::ClustersNotImported { count: 2 },
             ImportWarning::VariablesNotImported { count: 3 },
