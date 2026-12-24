@@ -335,7 +335,17 @@ fn on_visible(window: &gtk4::Window) {
     attach_input(window);
     if is_locked() && !is_lock_window(window) {
         tracing::debug!("a window appeared while locked; hiding it");
-        hide(window);
+        // Not from inside the signal: the `present()` that is showing the window
+        // is still running, and taking the window away under it is the
+        // realize and focus re-entry that crashed GTK elsewhere. High priority
+        // keeps it ahead of the next frame, so nothing is drawn.
+        let window = window.clone();
+        glib::idle_add_local_full(glib::Priority::HIGH, move || {
+            if is_locked() && window.is_visible() {
+                hide(&window);
+            }
+            glib::ControlFlow::Break
+        });
     }
 }
 
@@ -489,21 +499,24 @@ fn after_next_frame(window: &adw::Window, then: impl FnOnce() + 'static) {
 }
 
 fn finish_unlock() {
-    let Some(screen) = SCREEN.take() else {
+    let Some(mut screen) = SCREEN.take() else {
         return;
     };
     LOCKED.set(false);
     LAST_INPUT.set(Instant::now());
     tracing::info!("App Lock released");
 
-    if let Some(start) = screen.start {
+    if let Some(start) = screen.start.take() {
         start();
+        screen.window.destroy();
         // After the application is built: its own handlers on screen lock come
         // first, and the main window is among those already listed.
         sync();
     } else {
         // A window destroyed meanwhile (its session ended) may still be
-        // referenced; only the ones GTK still lists come back.
+        // referenced; only the ones GTK still lists come back. They come back
+        // from an idle callback, never inside the signal that ended the lock,
+        // as every focus and present after a hide does.
         let alive: Vec<gtk4::Window> = windows().collect();
         let hidden: Vec<gtk4::Window> = HIDDEN
             .take()
@@ -511,16 +524,21 @@ fn finish_unlock() {
             .filter_map(glib::WeakRef::upgrade)
             .filter(|window| alive.contains(window))
             .collect();
-        for window in &hidden {
-            window.set_visible(true);
-        }
-        match hidden.last() {
-            Some(window) => window.present(),
-            None => crate::app::present_main_window(),
-        }
-        crate::app::open_pending_launches();
+        glib::idle_add_local_once(move || {
+            for window in &hidden {
+                window.set_visible(true);
+            }
+            match hidden.last() {
+                Some(window) => crate::tray::present_activated(window),
+                None => crate::app::present_main_window(),
+            }
+            crate::app::open_pending_launches();
+            // The lock window goes last, so the compositor always has a window
+            // to hand the focus to, and the hold on the application stays until
+            // then.
+            screen.window.destroy();
+        });
     }
-    screen.window.destroy();
     restart_idle_timer();
 }
 

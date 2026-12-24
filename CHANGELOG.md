@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The lock window says "Unlocking…" while RustConn loads (review M4)** - after the right password at start, the window stayed on screen and insensitive while every file was read and decrypted on the GTK thread, so it looked frozen. It now shows a spinner, and the application is built from an idle callback after a frame was drawn.
 
+- **Windows come back from an idle callback after the unlock, and a window that appears while locked is hidden outside its own signal (review M2)** - hiding and showing a window is the same as the hide to tray that RustConn already does with live RDP and VNC sessions (the window keeps its size and the session widget redraws when mapped), but the show and focus after the unlock and the hide inside `notify::visible` ran inside the signal that was still presenting the window. Both now run from an idle callback, and the lock window is destroyed after the others are back.
+
 ### Changed
 
 - **The last route of each connection is stored in the configuration directory** - `connection-routes.json` holds host and user names, so it moved from `~/.local/share/rustconn` to `~/.config/rustconn`, where App Lock can encrypt it. The existing file is moved at the next start. (`rustconn-core/src/connection/routing_memory.rs`)
