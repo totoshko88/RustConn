@@ -282,6 +282,13 @@ fn show_dialog(parent: &impl IsA<gtk4::Widget>, on_changed: Rc<dyn Fn()>) {
     if is_on {
         description.push_str("\n\n");
         description.push_str(&i18n("Leave the new password empty to keep the current one."));
+        if lock.as_ref().is_some_and(AppLock::encrypts) {
+            // The data key survives a password change; see SECURITY.md.
+            description.push('\n');
+            description.push_str(&i18n(
+                "A new password does not change the key of the files. If the old password has leaked, turn encryption off and on again.",
+            ));
+        }
     }
     let password_group = adw::PreferencesGroup::builder()
         .description(description)

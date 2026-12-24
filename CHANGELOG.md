@@ -48,6 +48,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **"Changes Are Not Being Saved" no longer depends on the file watcher (review S-A of #610)** - the check ran from the watcher's timer, so a failed watch also silenced it. It has its own 1 s timer now; it is still shown once per run.
 
+- **The App Lock dialog says that a new password keeps the key of the files (review S-C of #610)** - with encryption on, the dialog tells that turning encryption off and on again is what makes a new key.
+
 ### Changed
 
 - **The last route of each connection is stored in the configuration directory** - `connection-routes.json` holds host and user names, so it moved from `~/.local/share/rustconn` to `~/.config/rustconn`, where App Lock can encrypt it. The existing file is moved at the next start. (`rustconn-core/src/connection/routing_memory.rs`)
