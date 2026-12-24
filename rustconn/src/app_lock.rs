@@ -16,6 +16,8 @@
 //! stays on screen.
 
 use std::cell::{Cell, RefCell};
+use std::sync::Once;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use adw::prelude::*;
@@ -50,6 +52,55 @@ thread_local! {
     static HIDDEN: RefCell<Vec<glib::WeakRef<gtk4::Window>>> = const { RefCell::new(Vec::new()) };
     static LAST_INPUT: Cell<Instant> = Cell::new(Instant::now());
     static IDLE_TIMER: RefCell<Option<glib::SourceId>> = const { RefCell::new(None) };
+    /// The windows being watched, with what the watch put on each.
+    static WATCHED: RefCell<Vec<Watched>> = const { RefCell::new(Vec::new()) };
+    /// The handler on the list of windows, while windows are watched.
+    static TOPLEVELS_HANDLER: RefCell<Option<glib::SignalHandlerId>> = const { RefCell::new(None) };
+    static WATCHING_INPUT: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Whether a lock on screen lock and suspend is wanted. Read off the GTK thread.
+static LOCK_WITH_SCREEN: AtomicBool = AtomicBool::new(false);
+/// The subscription to screen lock and suspend is made once, when first wanted.
+static SUBSCRIBED: Once = Once::new();
+
+/// What a window carries for the lock.
+struct Watched {
+    window: glib::WeakRef<gtk4::Window>,
+    visible_handler: glib::SignalHandlerId,
+    input: Option<gtk4::EventControllerLegacy>,
+}
+
+/// What the lock has to observe while the application runs.
+///
+/// Whoever never turned App Lock on gets none of it: no handler on the windows,
+/// no controller seeing every event, no subscription.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Needs {
+    /// Hide a window that appears while locked.
+    windows: bool,
+    /// Count input as activity, for the idle timer.
+    input: bool,
+    /// Lock together with the screen and on suspend.
+    screen: bool,
+}
+
+impl Needs {
+    /// `lock` is `(idle_minutes, lock_with_screen)` of the configured lock.
+    fn of(lock: Option<(u32, bool)>) -> Self {
+        let Some((idle_minutes, lock_with_screen)) = lock else {
+            return Self {
+                windows: false,
+                input: false,
+                screen: false,
+            };
+        };
+        Self {
+            windows: true,
+            input: idle_minutes > 0,
+            screen: lock_with_screen,
+        }
+    }
 }
 
 /// Whether the application is locked right now.
@@ -85,43 +136,16 @@ pub fn guard_startup(app: &adw::Application, start: impl FnOnce() + 'static) {
     }
 }
 
-/// Sets up locking while the application runs: the action, the watch on windows
-/// and input, and the lock on screen lock and suspend.
+/// Registers the `lock` action, disabled until App Lock is on.
 ///
-/// Call it before the main window is built, so that window is watched too.
+/// Nothing else is set up here: the watch on windows and input, and the lock on
+/// screen lock and suspend, start in [`sync`] once a lock exists, so an
+/// application without App Lock runs none of it.
 pub fn install(app: &adw::Application) {
     let action = gio::SimpleAction::new(LOCK_ACTION, None);
     action.set_enabled(config().is_some());
     action.connect_activate(|_, _| lock());
     app.add_action(&action);
-
-    let toplevels = gtk4::Window::toplevels();
-    for window in windows() {
-        watch_window(&window);
-    }
-    toplevels.connect_items_changed(|list, position, _, added| {
-        for index in position..position + added {
-            if let Some(window) = list.item(index).and_downcast::<gtk4::Window>() {
-                watch_window(&window);
-            }
-        }
-    });
-
-    // The handler runs off the GTK thread. It waits for the lock, bounded, so
-    // that on suspend the windows are gone before the computer sleeps and do not
-    // flash up when it wakes.
-    rustconn_core::lock_events::subscribe(|_| {
-        let (done, locked) = std::sync::mpsc::channel();
-        glib::MainContext::default().invoke(move || {
-            if config().is_some_and(|c| c.lock_with_screen) {
-                lock();
-            }
-            let _ = done.send(());
-        });
-        let _ = locked.recv_timeout(Duration::from_secs(1));
-    });
-
-    restart_idle_timer();
 }
 
 /// Applies a lock that was just saved, changed or (`None`) turned off.
@@ -133,6 +157,38 @@ pub fn set_config(lock: Option<AppLock>) {
         action.set_enabled(lock.is_some());
     }
     CONFIG.set(lock);
+    sync();
+}
+
+/// Starts and stops what the configured lock observes; see [`Needs`].
+fn sync() {
+    let needs = Needs::of(config().map(|c| (c.idle_minutes, c.lock_with_screen)));
+    LOCK_WITH_SCREEN.store(needs.screen, Ordering::Relaxed);
+    if needs.screen {
+        // Subscribed after the handlers that take the SSH keys out of the agent
+        // (the application is built before the first call), which run first on
+        // the dispatch thread: this one waits for the GTK thread.
+        SUBSCRIBED.call_once(|| {
+            // The handler runs off the GTK thread. It waits for the lock,
+            // bounded, so that on suspend the windows are gone before the
+            // computer sleeps and do not flash up when it wakes.
+            rustconn_core::lock_events::subscribe(|_| {
+                if !LOCK_WITH_SCREEN.load(Ordering::Relaxed) {
+                    return;
+                }
+                let (done, locked) = std::sync::mpsc::channel();
+                glib::MainContext::default().invoke(move || {
+                    if config().is_some_and(|c| c.lock_with_screen) {
+                        lock();
+                    }
+                    let _ = done.send(());
+                });
+                let _ = locked.recv_timeout(Duration::from_secs(1));
+            });
+        });
+    }
+    watch_windows(needs.windows);
+    watch_input(needs.input);
     restart_idle_timer();
 }
 
@@ -223,29 +279,119 @@ fn hide(window: &gtk4::Window) {
     window.set_visible(false);
 }
 
+/// Starts or stops hiding the windows that appear while locked.
+fn watch_windows(on: bool) {
+    if on == TOPLEVELS_HANDLER.with_borrow(Option::is_some) {
+        return;
+    }
+    let toplevels = gtk4::Window::toplevels();
+    if on {
+        for window in windows() {
+            watch_window(&window);
+        }
+        let handler = toplevels.connect_items_changed(|list, position, _, added| {
+            for index in position..position + added {
+                if let Some(window) = list.item(index).and_downcast::<gtk4::Window>() {
+                    watch_window(&window);
+                }
+            }
+        });
+        TOPLEVELS_HANDLER.set(Some(handler));
+    } else {
+        if let Some(handler) = TOPLEVELS_HANDLER.take() {
+            toplevels.disconnect(handler);
+        }
+        for watched in WATCHED.take() {
+            if let Some(window) = watched.window.upgrade() {
+                window.disconnect(watched.visible_handler);
+                if let Some(controller) = watched.input {
+                    window.remove_controller(&controller);
+                }
+            }
+        }
+    }
+}
+
 /// Hides `window` whenever it appears while locked, and counts its input as
 /// activity.
 fn watch_window(window: &gtk4::Window) {
-    // Attached on first show, after the window's own controllers: GTK runs the
-    // newest controller first, so none of those can swallow an event before it.
-    let watching_input = Cell::new(false);
-    let on_visible = move |window: &gtk4::Window| {
-        if !window.is_visible() {
-            return;
-        }
-        if !watching_input.replace(true) {
-            watch_input(window);
-        }
-        if is_locked() && !is_lock_window(window) {
-            tracing::debug!("a window appeared while locked; hiding it");
-            hide(window);
-        }
-    };
+    let handler = window.connect_visible_notify(on_visible);
+    WATCHED.with_borrow_mut(|watched| {
+        watched.retain(|w| w.window.upgrade().is_some());
+        watched.push(Watched {
+            window: window.downgrade(),
+            visible_handler: handler,
+            input: None,
+        });
+    });
     on_visible(window);
-    window.connect_visible_notify(on_visible);
 }
 
-fn watch_input(window: &gtk4::Window) {
+fn on_visible(window: &gtk4::Window) {
+    if !window.is_visible() {
+        return;
+    }
+    attach_input(window);
+    if is_locked() && !is_lock_window(window) {
+        tracing::debug!("a window appeared while locked; hiding it");
+        hide(window);
+    }
+}
+
+/// Starts or stops counting input as activity.
+fn watch_input(on: bool) {
+    if WATCHING_INPUT.replace(on) == on {
+        return;
+    }
+    if on {
+        // Input before the idle timer was armed does not count.
+        LAST_INPUT.set(Instant::now());
+    }
+    for window in windows().filter(WidgetExt::is_visible) {
+        if on {
+            attach_input(&window);
+        } else {
+            detach_input(&window);
+        }
+    }
+}
+
+/// Puts the input controller on a visible window, once, when input is watched.
+///
+/// Attached on first show, after the window's own controllers: GTK runs the
+/// newest controller first, so none of those can swallow an event before it.
+fn attach_input(window: &gtk4::Window) {
+    if !WATCHING_INPUT.get() {
+        return;
+    }
+    WATCHED.with_borrow_mut(|watched| {
+        let Some(entry) = watched
+            .iter_mut()
+            .find(|w| w.window.upgrade().as_ref() == Some(window))
+        else {
+            return;
+        };
+        if entry.input.is_none() {
+            let controller = input_controller();
+            window.add_controller(controller.clone());
+            entry.input = Some(controller);
+        }
+    });
+}
+
+fn detach_input(window: &gtk4::Window) {
+    let controller = WATCHED.with_borrow_mut(|watched| {
+        watched
+            .iter_mut()
+            .find(|w| w.window.upgrade().as_ref() == Some(window))
+            .and_then(|entry| entry.input.take())
+    });
+    if let Some(controller) = controller {
+        window.remove_controller(&controller);
+    }
+}
+
+fn input_controller() -> gtk4::EventControllerLegacy {
     let controller = gtk4::EventControllerLegacy::new();
     controller.set_propagation_phase(gtk4::PropagationPhase::Capture);
     let last_position = Cell::new(None);
@@ -269,7 +415,7 @@ fn watch_input(window: &gtk4::Window) {
         }
         glib::Propagation::Proceed
     });
-    window.add_controller(controller);
+    controller
 }
 
 /// Arms the idle timer for the time left, or locks when there is none.
@@ -307,6 +453,9 @@ fn unlock() {
 
     if let Some(start) = screen.start {
         start();
+        // After the application is built: its own handlers on screen lock come
+        // first, and the main window is among those already listed.
+        sync();
     } else {
         // A window destroyed meanwhile (its session ended) may still be
         // referenced; only the ones GTK still lists come back.
@@ -490,4 +639,28 @@ fn check_password(
         show_message(&message, &text);
         entry.grab_focus();
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_application_without_app_lock_observes_nothing() {
+        let needs = Needs::of(None);
+        assert!(!needs.windows && !needs.input && !needs.screen);
+    }
+
+    #[test]
+    fn input_is_watched_only_for_the_idle_timer() {
+        assert!(!Needs::of(Some((0, true))).input);
+        assert!(Needs::of(Some((5, true))).input);
+        assert!(Needs::of(Some((5, true))).windows);
+    }
+
+    #[test]
+    fn the_screen_is_followed_only_when_asked() {
+        assert!(!Needs::of(Some((0, false))).screen);
+        assert!(Needs::of(Some((0, true))).screen);
+    }
 }
