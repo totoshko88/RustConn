@@ -3943,3 +3943,70 @@ fn a_dash_leading_host_is_refused_by_run_command_and_run_script() {
         assert_eq!(code(&detailed), Some(4), "{name}");
     }
 }
+
+// ============================================================================
+// App Lock
+// ============================================================================
+
+/// The CLI without a controlling terminal, as under cron or a service: the App
+/// Lock prompt then has nowhere to go. `setsid` gives it a session of its own,
+/// so the test cannot stop at a prompt in the developer's terminal.
+#[cfg(target_os = "linux")]
+fn run_cli_without_terminal(args: &[&str], config_dir: &std::path::Path) -> Output {
+    let cli = cli_command(args, config_dir);
+    let mut cmd = Command::new("setsid");
+    cmd.arg(cli.get_program()).args(cli.get_args());
+    for (key, value) in cli.get_envs() {
+        match value {
+            Some(value) => cmd.env(key, value),
+            None => cmd.env_remove(key),
+        };
+    }
+    cmd.stdin(std::process::Stdio::null())
+        .output()
+        .expect("run the CLI with setsid")
+}
+
+/// `main` runs a command only after the App Lock guard let it through: with no
+/// terminal to ask on, a command that reads data is refused and shows nothing,
+/// and what reads no data still runs.
+#[cfg(target_os = "linux")]
+#[test]
+fn app_lock_refuses_a_command_without_a_terminal_before_it_reads_anything() {
+    use rustconn_core::config::ConfigManager;
+    use rustconn_core::models::Connection;
+    use secrecy::SecretString;
+
+    let temp = TempDir::new().expect("temp dir");
+    let dir = temp.path();
+    let manager = ConfigManager::with_config_dir(dir.to_path_buf());
+    let hidden = Connection::new_ssh("hidden-conn".into(), "hidden.example.com".into(), 22);
+    manager.save_connections(&[hidden]).expect("save");
+    assert!(stdout_str(&run_cli(&["list"], Some(dir))).contains("hidden-conn"));
+
+    manager
+        .set_app_lock(&SecretString::from("rightpass".to_string()), 0, true, false)
+        .expect("set the lock");
+
+    let out = run_cli_without_terminal(&["list"], dir);
+    assert_eq!(out.status.code(), Some(1), "{}", stderr_str(&out));
+    assert!(!stdout_str(&out).contains("hidden-conn"));
+    assert!(
+        stderr_str(&out).contains("RustConn is locked"),
+        "{}",
+        stderr_str(&out)
+    );
+    let out = run_cli_without_terminal(&["--detailed-exit-codes", "show", "hidden-conn"], dir);
+    assert_eq!(out.status.code(), Some(4), "{}", stderr_str(&out));
+    assert!(!stdout_str(&out).contains("hidden.example.com"));
+
+    for free in [
+        &["--help"][..],
+        &["--version"],
+        &["completions", "bash"],
+        &["man-page"],
+    ] {
+        let out = run_cli_without_terminal(free, dir);
+        assert!(out.status.success(), "{free:?}: {}", stderr_str(&out));
+    }
+}
