@@ -93,7 +93,7 @@ pub const fn message(code: FindingCode) -> &'static str {
         C::ComponentMissing => "not installed",
         C::ComponentUnsupported => "installed, but not usable for this connection",
         C::CredentialsPrompt => "asked for when connecting",
-        C::CredentialsNone => "no credentials are stored for this protocol",
+        C::CredentialsNone => "no credentials are stored for this connection",
         C::VariableDefined => "the credential variable is defined",
         C::VariableMissing => "the credential variable is not defined",
         C::ScriptNotRun => "a credential script is set; diagnostics does not run it",
@@ -227,7 +227,8 @@ pub fn fields_text(fields: &[Field], detail: Detail, who: &Identity) -> String {
             Field::Millis(ms) => parts.push(format!("{ms} ms")),
             Field::Count(n) => parts.push(format!("{n}")),
             Field::Version(v) => parts.push(clean(v, 40)),
-            Field::Component(c) => parts.push(component_name(*c).to_string()),
+            // The check's own label already names the component.
+            Field::Component(_) => {}
             Field::AddressClass(c) => parts.push(class_word(*c).to_string()),
             Field::File(p) => parts.push(clean(&file_name(p), 80)),
             Field::Source(SettingSource::Connection) => parts.push("set on the connection".into()),

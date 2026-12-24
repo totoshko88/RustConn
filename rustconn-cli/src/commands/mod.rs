@@ -11,6 +11,7 @@ mod completions;
 mod connect;
 mod credential_move;
 mod delete;
+mod diagnose;
 mod duplicate;
 mod dynamic_folder;
 #[cfg(feature = "client-launch")]
@@ -435,6 +436,18 @@ pub fn dispatch(
                 crate::cli::OutputFormat::effective(format),
             )
         }
+        Commands::Diagnose {
+            name,
+            timeout,
+            detailed,
+            format,
+        } => diagnose::cmd_diagnose(
+            config_path,
+            &name,
+            timeout,
+            detailed,
+            crate::cli::OutputFormat::effective(format),
+        ),
         Commands::Delete { name, force } => delete::cmd_delete(config_path, &name, force),
         Commands::Show { name, format } => show::cmd_show(
             config_path,
