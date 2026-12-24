@@ -67,6 +67,7 @@ pub mod async_utils;
 #[cfg(feature = "rdp-audio")]
 pub mod audio;
 pub mod automation;
+mod banner_layout;
 pub mod cairo_buffer;
 mod cairo_css;
 pub mod command_macros;

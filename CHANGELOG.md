@@ -5,6 +5,12 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **A banner no longer covers the tab bar in a narrow window** - with libadwaita older than 1.7, a banner whose text wrapped or whose button moved below it got the height of one line and drew over what was under it. (`rustconn/src/banner_layout.rs`, `rustconn/src/toast.rs`)
+
 ## [0.29.3] - 2026-12-24
 
 ### Added
