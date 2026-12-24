@@ -1,7 +1,7 @@
 //! Keeping what must not be shared out of a report.
 //!
 //! Two layers. The first is structural: a report is built from typed
-//! [`Field`](super::model::Field)s, and [`Field::visible_in`](super::model::Field::visible_in) decides which a level may print, so a
+//! [`Field`]s, and [`Field::visible_in`] decides which a level may print, so a
 //! user name, an identifier or a secret has no way in. The second is this
 //! module's [`scrub`] and [`clean`], for the few free texts that do get in
 //! (a program's error line, a host name that a user typed): they are cut to one
@@ -11,6 +11,8 @@
 use std::sync::LazyLock;
 
 use regex::Regex;
+
+use super::model::{Detail, DiagnosticsReport, Field};
 
 /// Who is running, so their name and home directory can be removed from text.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -132,6 +134,53 @@ pub fn file_name(path: &std::path::Path) -> String {
     path.file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default()
+}
+
+/// A copy of `report` that holds only what `detail` allows, for JSON output.
+///
+/// The text report filters by field kind as it prints; this applies the same
+/// rule to the data itself, so `--format json` is as safe as Copy Report.
+#[must_use]
+pub fn redacted(report: &DiagnosticsReport, detail: Detail, who: &Identity) -> DiagnosticsReport {
+    let mut out = report.clone();
+    out.app_version = clean(&report.app_version, 30);
+    out.protocol = clean(&report.protocol, 20);
+    out.connection_name = if detail == Detail::Detailed {
+        clean(&scrub(&report.connection_name, who), 80)
+    } else {
+        String::new()
+    };
+    for step in &mut out.steps {
+        for check in &mut step.checks {
+            let fields = std::mem::take(&mut check.finding.fields);
+            check.finding.fields = fields
+                .into_iter()
+                .filter_map(|f| redact_field(f, detail, who))
+                .collect();
+        }
+    }
+    out
+}
+
+fn redact_field(field: Field, detail: Detail, who: &Identity) -> Option<Field> {
+    let detailed = detail == Detail::Detailed;
+    Some(match field {
+        // The alias stays, so a reader can tell which hop a check is about.
+        Field::Host(target, host) => Field::Host(
+            target,
+            if detailed {
+                clean(&scrub(&host, who), 253)
+            } else {
+                String::new()
+            },
+        ),
+        Field::File(path) if detailed => Field::File(file_name(&path).into()),
+        Field::Raw(text) if detailed => Field::Raw(clean(&scrub(&text, who), MAX_FREE_TEXT)),
+        Field::ConnectionName(_) | Field::File(_) | Field::Raw(_) => return None,
+        Field::Version(v) => Field::Version(clean(&v, 40)),
+        Field::CredentialKind(k) => Field::CredentialKind(clean(&k, 20)),
+        other => other,
+    })
 }
 
 #[cfg(test)]

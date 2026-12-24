@@ -901,3 +901,41 @@ async fn the_report_round_trips_through_json() {
     let back: super::DiagnosticsReport = serde_json::from_str(&json).unwrap();
     assert_eq!(back, report);
 }
+
+#[tokio::test]
+async fn redacted_json_carries_no_host_user_path_or_secret() {
+    let (c, groups) = canary_connection();
+    let mut env = Fake::healthy();
+    env.tcp = TcpOutcome::TimedOut;
+    let report = run_one(
+        &c,
+        &[],
+        &groups,
+        &env,
+        &DiagnosticsOptions::default(),
+        &CancellationToken::new(),
+    )
+    .await;
+    let who = Identity {
+        user: Some(Canaries::USER.into()),
+        home: Some(Canaries::HOME.into()),
+        host: None,
+    };
+    let safe =
+        serde_json::to_string(&super::sanitize::redacted(&report, Detail::Safe, &who)).unwrap();
+    for needle in Canaries::all()
+        .into_iter()
+        .chain([Canaries::HOST, "canary prod", "/.ssh/"])
+    {
+        assert!(!safe.contains(needle), "{needle:?} leaked into {safe}");
+    }
+    let detailed =
+        serde_json::to_string(&super::sanitize::redacted(&report, Detail::Detailed, &who)).unwrap();
+    assert!(detailed.contains(Canaries::HOST));
+    for needle in [Canaries::USER, Canaries::PASSWORD, Canaries::HOME, "/.ssh/"] {
+        assert!(
+            !detailed.contains(needle),
+            "{needle:?} leaked into {detailed}"
+        );
+    }
+}

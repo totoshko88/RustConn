@@ -13,6 +13,7 @@
 //! - [`classify`]: from what the system said to a status and a next step.
 //! - [`runner`]: the five steps, cancel and time limits.
 //! - [`sanitize`] and [`text`]: the report, safe to paste by default.
+//! - [`system`]: the real environment, reads only.
 //!
 //! The route step stands on [`crate::testing`]: [`crate::testing::plan_probe`]
 //! decides how the target is reached, and the `ssh -W` probe through jump hosts
@@ -23,6 +24,7 @@ pub mod env;
 pub mod model;
 pub mod runner;
 pub mod sanitize;
+pub mod system;
 pub mod text;
 
 pub use env::{DiagnosticsEnv, VaultState};
@@ -32,6 +34,7 @@ pub use model::{
 };
 pub use runner::{DiagnosticsOptions, DiagnosticsRequest, run};
 pub use sanitize::Identity;
+pub use system::SystemEnv;
 pub use text::render;
 
 #[cfg(test)]
