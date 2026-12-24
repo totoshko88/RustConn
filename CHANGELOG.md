@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Windows come back from an idle callback after the unlock, and a window that appears while locked is hidden outside its own signal (review M2)** - hiding and showing a window is the same as the hide to tray that RustConn already does with live RDP and VNC sessions (the window keeps its size and the session widget redraws when mapped), but the show and focus after the unlock and the hide inside `notify::visible` ran inside the signal that was still presenting the window. Both now run from an idle callback, and the lock window is destroyed after the others are back.
 
+- **The guide says what happens with a forgotten password while sessions are open (review M3)** - Quit and closing the lock window are refused with open sessions, so the way out is `kill` or a logout, which still end RustConn through the normal shutdown without the password. A damaged `app_lock.toml` is described too.
+
 ### Changed
 
 - **The last route of each connection is stored in the configuration directory** - `connection-routes.json` holds host and user names, so it moved from `~/.local/share/rustconn` to `~/.config/rustconn`, where App Lock can encrypt it. The existing file is moved at the next start. (`rustconn-core/src/connection/routing_memory.rs`)

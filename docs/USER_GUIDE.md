@@ -5182,7 +5182,7 @@ App Lock asks for a password before RustConn can be used. Turn it on in **Settin
 - **With the screen:** when the screen locks or the computer suspends (on by default). The Flatpak notices neither without the override described in [INSTALL.md](INSTALL.md), and the Snap does not notice a suspend.
 - **By hand:** **Lock RustConn** in the main menu. It has no default shortcut; bind one in **Settings → Interface → Keyboard Shortcuts**.
 
-**While it is locked**, every RustConn window is hidden, detached and group windows included, and each comes back after the unlock. Sessions, tunnels and recordings keep running. The tray menu lists no connections and only opens the lock window, notifications that name a connection are not sent, and what a second launch asks for (`rustconn --connect …`, an opened file) waits for the unlock. RustConn can be quit without the password only while no session is open.
+**While it is locked**, every RustConn window is hidden, detached and group windows included, and each comes back after the unlock. Sessions, tunnels and recordings keep running. The tray menu lists no connections and only opens the lock window, notifications that name a connection are not sent, and what a second launch asks for (`rustconn --connect …`, an opened file) waits for the unlock. RustConn can be quit without the password only while no session is open. Closing the lock window while sessions are open is refused the same way. A logout, a shutdown or a termination signal (`kill`) still ends RustConn: it closes the sessions and saves its state as Quit does, without asking for the password.
 
 **On the command line**, `rustconn-cli` asks for the same password before every command, whether or not the window is unlocked, and remembers nothing between runs. The question goes to the terminal, so pipes and `--password-stdin` keep working. **A script, cron job or service with no terminal is refused while App Lock is on.** See the [CLI reference](CLI_REFERENCE.md#app-lock).
 
@@ -5210,6 +5210,8 @@ App Lock asks for a password before RustConn can be used. Turn it on in **Settin
 **What it does not do.** External viewers (FreeRDP, TigerVNC and others) are windows of other programs and stay on screen. Lock your desktop session as well when you leave the computer.
 
 **A forgotten password cannot be recovered.** With encryption off, quit RustConn, delete `app_lock.toml` from its configuration directory (`~/.config/rustconn`) and set App Lock up again; connections and saved passwords are not affected. With encryption on, there is no way back in: move the configuration directory away and restore an unencrypted backup, if you have one. The lock file never holds the password.
+
+**A forgotten password with sessions open.** Quit and closing the lock window are refused while a session is open, so end RustConn from outside: `kill` its process (or log out). The open sessions end with it and are not restored unless you use Restore sessions on startup; then follow the steps above. If the lock window says that the App Lock settings cannot be read, `app_lock.toml` is damaged: with encryption off, delete it as above; with encryption on, restore it from a settings backup (the archive holds a copy).
 
 ### Several Credential Backends
 
