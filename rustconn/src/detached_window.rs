@@ -171,7 +171,7 @@ impl DetachedSessionWindow {
         let window_title =
             adw::WindowTitle::new(display_name(params.title, params.protocol), params.protocol);
         let attach_button = build_attach_button();
-        let menu_button = build_menu_button();
+        let menu_button = build_menu_button(params.session_id);
 
         let header = adw::HeaderBar::new();
         header.set_title_widget(Some(&window_title));
@@ -583,11 +583,19 @@ fn build_attach_button() -> Button {
 /// Builds the primary menu button, so F10 opens a menu here as it does in the
 /// main window.
 ///
-/// The menu holds the application-wide entries of the main menu: Settings
-/// (`win.settings`, which this window forwards to the main window), Keyboard
-/// Shortcuts, Help and About. Labels, tooltip and accessible name are the main
-/// menu's own strings.
-fn build_menu_button() -> MenuButton {
+/// The menu holds **Duplicate Tab** for the window's session, which has no tab
+/// here to right-click, and the application-wide entries of the main menu:
+/// Settings (`win.settings`, which this window forwards to the main window),
+/// Keyboard Shortcuts, Help and About. Labels, tooltip and accessible name are
+/// the main window's own strings.
+fn build_menu_button(session_id: Uuid) -> MenuButton {
+    let session_section = gio::Menu::new();
+    let duplicate = gio::MenuItem::new(Some(&i18n("Duplicate Tab")), None);
+    duplicate.set_action_and_target_value(
+        Some("win.duplicate-session"),
+        Some(&session_id.to_string().to_variant()),
+    );
+    session_section.append_item(&duplicate);
     let settings_section = gio::Menu::new();
     settings_section.append(Some(&i18n("Settings")), Some("win.settings"));
     let app_section = gio::Menu::new();
@@ -595,6 +603,7 @@ fn build_menu_button() -> MenuButton {
     app_section.append(Some(&i18n("Help")), Some("app.help"));
     app_section.append(Some(&i18n("About RustConn")), Some("app.about"));
     let menu = gio::Menu::new();
+    menu.append_section(None, &session_section);
     menu.append_section(None, &settings_section);
     menu.append_section(None, &app_section);
 

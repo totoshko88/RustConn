@@ -975,7 +975,7 @@ fn install_group_window_tab_menu(group: &Rc<SessionGroupWindow>, handles: &Detac
         let notebook_for_title = handles.notebook.clone();
         notebook.install_hosted_tab_menu(
             group.tab_view(),
-            group.tab_bar(),
+            group.window(),
             crate::terminal::HostedTabs {
                 session_of_page: Rc::new(move |page| for_page.upgrade()?.session_for_page(page)),
                 retitle: Rc::new(move |session, label| {
@@ -1015,24 +1015,76 @@ fn install_group_window_tab_menu(group: &Rc<SessionGroupWindow>, handles: &Detac
         handles.notebook.clone(),
         hosts,
     );
-    // **Duplicate Tab** opens another session of the tab's saved connection. The
-    // session start lives on the main window, so the request goes there, and
-    // that window is raised: the new tab appears in it, and it may be behind
-    // this one or hidden in the tray.
-    let duplicate = gio::SimpleAction::new("open-new-session-by-id", Some(glib::VariantTy::STRING));
+    let _ = forward_to_main_window(group.window(), handles, "duplicate-session");
+}
+
+/// Registers on a detached window an action that runs the main window's one of
+/// the same name, with the same target.
+///
+/// The main window is raised first: it may be behind this one or hidden in the
+/// tray, and it shows what the action asks.
+fn forward_to_main_window(
+    window: &adw::ApplicationWindow,
+    handles: &DetachHandles,
+    name: &str,
+) -> Option<gio::SimpleAction> {
+    let Some(action) = handles
+        .main_window
+        .upgrade()
+        .and_then(|main_window| main_window.lookup_action(name))
+    else {
+        tracing::error!(name, "main window has no such action to forward to");
+        return None;
+    };
+    let forward = gio::SimpleAction::new(name, action.parameter_type().as_deref());
     let main_window = handles.main_window.clone();
-    duplicate.connect_activate(move |_, target| {
+    forward.connect_activate(move |_, target| {
         if let Some(main_window) = main_window.upgrade() {
             main_window.present();
-            if let Err(error) =
-                WidgetExt::activate_action(&main_window, "win.open-new-session-by-id", target)
-            {
-                tracing::warn!(%error, "Duplicate Tab could not reach the main window");
-            }
+            action.activate(target);
         }
     });
-    group.window().add_action(&duplicate);
+    window.add_action(&forward);
+    Some(forward)
 }
+
+/// Puts a duplicated session where the one it was duplicated from is shown.
+///
+/// The session starts in the main window, as every session does, and moves once
+/// it exists: next to its source in a tabbed window, or into a window of its own
+/// when the source has one. A source in the main window needs nothing.
+fn duplicate_observer(
+    handles: &DetachHandles,
+    source: Uuid,
+) -> Option<super::types::SessionStartObserver> {
+    let registry = handles.registry.upgrade()?;
+    let group = registry.group_of(source).map(|group| Rc::downgrade(&group));
+    if group.is_none() && !registry.contains(source) {
+        return None;
+    }
+    let handles = handles.clone();
+    Some(super::types::SessionStartObserver::new(move |session_id| {
+        // On idle: the observer may run from inside the tab's own creation.
+        glib::idle_add_local_once(move || {
+            let Some(group) = group else {
+                let _ = detach_session(
+                    &handles,
+                    session_id,
+                    crate::terminal::DetachPresentation::default(),
+                );
+                return;
+            };
+            // The window may have been closed while the connection started.
+            if let Some(targets) = handles.upgrade()
+                && let Some(group) = group.upgrade().filter(|group| !group.is_closing())
+            {
+                let position = group.position_of(source).map_or(i32::MAX, |p| p + 1);
+                move_main_tab_to_group_window(&handles, &targets, session_id, &group, position);
+            }
+        });
+    }))
+}
+
 /// The theme picker's view of the notebook, the split layouts and the state.
 fn picker_source(handles: &DetachHandles) -> super::theme_actions::PickerSource {
     super::theme_actions::PickerSource {
@@ -1465,6 +1517,15 @@ fn install_detached_window_actions(detached: &DetachedSessionWindow, handles: &D
         }
     });
     window.add_action(&settings_action);
+    // Greyed out for a local shell, which has no saved connection to reopen.
+    if let Some(duplicate) = forward_to_main_window(&window, handles, "duplicate-session") {
+        duplicate.set_enabled(handles.state.upgrade().is_some_and(|state| {
+            state
+                .borrow()
+                .get_connection(detached.connection_id())
+                .is_some()
+        }));
+    }
     // The theme picker repaints this window's session and no other.
     super::theme_actions::install_picker_actions(
         &window,
@@ -1575,6 +1636,48 @@ impl MainWindow {
                 tracing::error!(%error, "could not register win.detach-session-to-monitor");
             }
         }
+
+        // **Duplicate Tab** of a detached window: another session of the same
+        // saved connection, shown in the window of the one it is taken from.
+        let duplicate_action =
+            gio::SimpleAction::new("duplicate-session", Some(glib::VariantTy::STRING));
+        let handles_duplicate = handles.clone();
+        let sidebar = self.sidebar.clone();
+        let split_view = self.split_view.clone();
+        let monitoring = self.monitoring.clone();
+        let activity = self.activity_coordinator.clone();
+        duplicate_action.connect_activate(move |_, param| {
+            let (Some(notebook), Some(state), Some(source)) = (
+                handles_duplicate.notebook.upgrade(),
+                handles_duplicate.state.upgrade(),
+                param
+                    .and_then(glib::Variant::get::<String>)
+                    .as_deref()
+                    .and_then(session_id_from),
+            ) else {
+                return;
+            };
+            let Some(connection_id) = notebook
+                .get_session_info(source)
+                .map(|info| info.connection_id)
+                .filter(|id| state.borrow().get_connection(*id).is_some())
+            else {
+                tracing::warn!(session = %source, "duplicate: no saved connection behind the session");
+                return;
+            };
+            sidebar.update_connection_status(&connection_id.to_string(), "connecting");
+            Self::start_connection_with_credential_resolution_observed(
+                state,
+                notebook,
+                split_view.clone(),
+                sidebar.clone(),
+                monitoring.clone(),
+                connection_id,
+                Some(activity.clone()),
+                duplicate_observer(&handles_duplicate, source),
+            );
+        });
+        window.add_action(&duplicate_action);
 
         // Tabs dragged between windows, or out of every window. A tab may be
         // released anywhere on the main window to come back to it.

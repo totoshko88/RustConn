@@ -1093,6 +1093,15 @@ impl SessionGroupWindow {
             .map(|member| member.content.clone())
     }
 
+    /// The place of a session's tab among this window's tabs.
+    #[must_use]
+    pub fn position_of(&self, session_id: Uuid) -> Option<i32> {
+        self.members
+            .borrow()
+            .get(&session_id)
+            .map(|member| self.tab_view.page_position(&member.page))
+    }
+
     /// Moves a session's tab to `position` (clamped to the view) and selects it.
     pub fn place_session(&self, session_id: Uuid, position: i32) {
         let page = self
@@ -1318,7 +1327,7 @@ impl SessionGroupWindow {
         &self.window
     }
 
-    /// The tab bar of the window, for the tab menu's action group.
+    /// The tab bar of the window.
     #[must_use]
     pub fn tab_bar(&self) -> &adw::TabBar {
         &self.tiling.tab_bar
