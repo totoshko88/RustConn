@@ -38,6 +38,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A window that appears again and again while locked is remembered once (review S8)** - the list of hidden windows grew by one entry per hide.
 
+- **The App Lock dialog warns in Flatpak and Snap that the screen lock may not be reported (review S10)** - "Lock with the screen" was on by default and silent about it.
+
 ### Changed
 
 - **The last route of each connection is stored in the configuration directory** - `connection-routes.json` holds host and user names, so it moved from `~/.local/share/rustconn` to `~/.config/rustconn`, where App Lock can encrypt it. The existing file is moved at the next start. (`rustconn-core/src/connection/routing_memory.rs`)

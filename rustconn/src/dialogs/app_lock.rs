@@ -306,7 +306,13 @@ fn show_dialog(parent: &impl IsA<gtk4::Widget>, on_changed: Rc<dyn Fn()>) {
         .build();
     let screen_row = adw::SwitchRow::builder()
         .title(i18n("Lock with the screen"))
-        .subtitle(i18n("Also when the computer suspends"))
+        .subtitle(if rustconn_core::is_sandboxed() {
+            // The sandbox may hide the screen lock and the suspend from RustConn;
+            // the row cannot tell whether an override was given.
+            i18n("Also when the computer suspends. This sandbox may not report either; see the User Guide")
+        } else {
+            i18n("Also when the computer suspends")
+        })
         .active(lock.as_ref().is_none_or(|l| l.lock_with_screen))
         .build();
     let auto_group = adw::PreferencesGroup::new();
