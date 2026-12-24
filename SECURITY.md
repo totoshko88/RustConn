@@ -85,6 +85,25 @@ machine-key encryption as **obfuscation at rest**, not as a security boundary.
 > If you store sensitive credentials, use a keyring or vault backend instead of
 > relying on machine-key encryption.
 
+## Configuration Files — App Lock Encryption
+
+By default the configuration files (host names, user names, settings) are plain
+text with mode `0600`. **App Lock** can encrypt them under a password; both are
+off by default. See [App Lock](docs/USER_GUIDE.md#app-lock) for the list of files.
+
+**What this protects against:** someone who reads the files without the
+password: a stolen disk, a backup, synced dotfiles, another session under the
+same account while RustConn is not running. It is as strong as the password; the
+Argon2id parameters are 64 MiB and 3 passes.
+
+**What this does NOT protect against:** an attacker who runs code as the **same
+user** while RustConn is running or being unlocked (the key is in its memory, and
+the password can be captured), or who replaces files: encryption keeps the
+content secret, it does not prove who wrote it. Changing the password does not change
+the data key, so an old copy of `app_lock.toml` with the old password still opens the
+files; turning encryption off and on again makes a new key. App Lock *without* encryption is a
+lock on the RustConn windows and `rustconn-cli` only.
+
 ## Known Issues
 
 ### Passbolt: resource password passed as a command-line argument

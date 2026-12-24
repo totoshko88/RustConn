@@ -56,7 +56,7 @@ pub use retry::{
     DEFAULT_BACKOFF_MULTIPLIER, ReconnectVerdict, RetryConfig, RetryState,
     SHORT_LIVED_RECONNECT_SECS, SessionEnd, next_short_lived_streak,
 };
-pub use routing_memory::{Route, RouteVerdict, RoutingMemory, routing_memory_path};
+pub use routing_memory::{Route, RouteVerdict, RoutingMemory};
 pub use spa::{SpaError, SpaResult, build_spa_packet, send_spa};
 pub(crate) use ssh_prompt::PASSWORD_CHANGE_FRAGMENTS;
 pub use ssh_prompt::looks_like_password_prompt;

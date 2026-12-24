@@ -21,10 +21,13 @@
 //! may skip the check there; that policy lives in the GUI, not here.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
+
+use crate::config::ConfigManager;
+use crate::error::{ConfigError, ConfigResult};
 
 /// The routing-relevant fields of a connection: where it goes and who it
 /// authenticates as, plus the bastion in front of it.
@@ -68,7 +71,7 @@ pub enum RouteVerdict {
 
 /// A local, per-connection record of last-known routes.
 ///
-/// Keyed by connection id. Persisted as JSON in the app data directory, never
+/// Keyed by connection id. Persisted as JSON in the configuration directory, never
 /// in the synced catalog.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct RoutingMemory {
@@ -76,66 +79,68 @@ pub struct RoutingMemory {
     routes: HashMap<Uuid, Route>,
 }
 
-/// The file name under the app data directory.
-const ROUTING_FILE: &str = "connection-routes.json";
-
-/// Returns the path to the routing-memory file, or `None` when no data
-/// directory can be determined.
-#[must_use]
-pub fn routing_memory_path() -> Option<PathBuf> {
-    dirs::data_dir().map(|d| d.join("rustconn").join(ROUTING_FILE))
+/// Where the file was before it moved to the configuration directory, where App Lock
+/// can encrypt it: `<data dir>/rustconn/connection-routes.json`. Belongs to the
+/// default configuration directory only.
+fn legacy_path(config: &ConfigManager) -> Option<PathBuf> {
+    let default_dir = dirs::config_dir()?.join("rustconn");
+    (config.config_dir() == default_dir)
+        .then(dirs::data_dir)
+        .flatten()
+        .map(|dir| dir.join("rustconn").join(ConfigManager::ROUTES_FILE_NAME))
 }
 
 impl RoutingMemory {
-    /// Loads the routing memory from `path`.
+    /// Loads the routing memory from the configuration directory.
     ///
     /// A missing file is not an error — it yields an empty memory, which is the
     /// correct state for a fresh install where every connection is first-seen.
     /// A corrupt file is treated the same way rather than failing a connection.
     #[must_use]
-    pub fn load(path: &std::path::Path) -> Self {
-        let Ok(contents) = std::fs::read_to_string(path) else {
+    pub fn load(config: &ConfigManager) -> Self {
+        Self::load_or_move(config, legacy_path(config).as_deref())
+    }
+
+    /// [`Self::load`], taking over the file at `legacy` if there is none yet.
+    fn load_or_move(config: &ConfigManager, legacy: Option<&Path>) -> Self {
+        let parse = |json: &str| serde_json::from_str(json).unwrap_or_default();
+        let path = config.config_dir().join(ConfigManager::ROUTES_FILE_NAME);
+        match config.read_private_file(&path) {
+            Ok(Some(json)) => return parse(&json),
+            Ok(None) => {}
+            Err(e) => {
+                tracing::warn!(error = %e, "Could not read the connection routing memory");
+                return Self::default();
+            }
+        }
+        let Some((legacy, json)) =
+            legacy.and_then(|old| Some((old, std::fs::read_to_string(old).ok()?)))
+        else {
             return Self::default();
         };
-        serde_json::from_str(&contents).unwrap_or_default()
-    }
-
-    /// Loads from the default [`routing_memory_path`], or an empty memory when
-    /// no data directory exists.
-    #[must_use]
-    pub fn load_default() -> Self {
-        routing_memory_path().map_or_else(Self::default, |p| Self::load(&p))
-    }
-
-    /// Writes the routing memory to `path`, creating the parent directory.
-    ///
-    /// # Errors
-    ///
-    /// Returns an [`std::io::Error`] if the directory cannot be created or the
-    /// file cannot be written.
-    pub fn save(&self, path: &std::path::Path) -> std::io::Result<()> {
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent)?;
+        // The old file goes only once the new one is written.
+        let moved = config
+            .write_private_file(&path, &json)
+            .map_err(std::io::Error::other)
+            .and_then(|()| std::fs::remove_file(legacy));
+        if let Err(e) = moved {
+            tracing::warn!(error = %e, "Could not move the connection routing memory");
         }
-        let json = serde_json::to_string_pretty(self)
-            .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
-        std::fs::write(path, json)
+        parse(&json)
     }
 
-    /// Saves to the default [`routing_memory_path`].
+    /// Writes the routing memory to the configuration directory.
     ///
     /// # Errors
     ///
-    /// Returns an [`std::io::Error`] on a write failure, or one of kind
-    /// [`std::io::ErrorKind::NotFound`] when no data directory is available.
-    pub fn save_default(&self) -> std::io::Result<()> {
-        let path = routing_memory_path().ok_or_else(|| {
-            std::io::Error::new(
-                std::io::ErrorKind::NotFound,
-                "no data directory for routing memory",
-            )
-        })?;
-        self.save(&path)
+    /// Returns an error if the file cannot be serialized or written.
+    pub fn save(&self, config: &ConfigManager) -> ConfigResult<()> {
+        let json = serde_json::to_string_pretty(self)
+            .map_err(|e| ConfigError::Serialize(e.to_string()))?;
+        config.write_private_file(
+            &config.config_dir().join(ConfigManager::ROUTES_FILE_NAME),
+            &json,
+        )
     }
 
     /// Compares `current` against the remembered route for `id`.
@@ -360,32 +365,65 @@ mod tests {
         );
     }
 
+    fn config() -> (ConfigManager, tempfile::TempDir) {
+        let dir = tempfile::TempDir::new().unwrap();
+        (
+            ConfigManager::with_config_dir(dir.path().join("config")),
+            dir,
+        )
+    }
+
     #[test]
     fn save_and_load_roundtrip() {
-        let dir = std::env::temp_dir().join(format!("rustconn-routing-test-{}", Uuid::new_v4()));
-        let path = dir.join("routes.json");
+        let (config, _dir) = config();
         let mut mem = RoutingMemory::default();
         let id = Uuid::new_v4();
         mem.remember(id, route("host.example.com", "bastion"));
-        mem.save(&path).expect("save");
+        mem.save(&config).unwrap();
 
-        let loaded = RoutingMemory::load(&path);
+        let loaded = RoutingMemory::load(&config);
         assert_eq!(
             loaded.check(id, &route("host.example.com", "bastion")),
             RouteVerdict::Unchanged
         );
-
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn a_missing_file_loads_empty() {
-        let path =
-            std::env::temp_dir().join(format!("rustconn-nonexistent-{}.json", Uuid::new_v4()));
-        let mem = RoutingMemory::load(&path);
+        let (config, _dir) = config();
+        let mem = RoutingMemory::load(&config);
         assert_eq!(
             mem.check(Uuid::nil(), &route("h", "")),
             RouteVerdict::FirstSeen
         );
+    }
+
+    /// Forgetting the routes in the move would drop a warning the user relies on.
+    #[test]
+    fn the_file_in_the_data_directory_is_moved_once() {
+        let (config, dir) = config();
+        let id = Uuid::new_v4();
+        let mut mem = RoutingMemory::default();
+        mem.remember(id, route("host.example.com", ""));
+        let legacy = dir.path().join("legacy.json");
+        std::fs::write(&legacy, serde_json::to_string(&mem).unwrap()).unwrap();
+
+        for _ in 0..2 {
+            let loaded = RoutingMemory::load_or_move(&config, Some(&legacy));
+            assert_eq!(
+                loaded.check(id, &route("host.example.com", "")),
+                RouteVerdict::Unchanged
+            );
+            assert!(!legacy.exists());
+        }
+
+        // A file that is already there wins over one an older version left later.
+        std::fs::write(&legacy, "{}").unwrap();
+        let loaded = RoutingMemory::load_or_move(&config, Some(&legacy));
+        assert_ne!(
+            loaded.check(id, &route("host.example.com", "")),
+            RouteVerdict::FirstSeen
+        );
+        assert!(legacy.exists());
     }
 }

@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use super::app_lock::AppLock;
 use super::merge::{Mergeable, SharedBase, merge_three_way};
 use super::settings::AppSettings;
 use super::version_skew::{self, Existing, RUNNING_VERSION, is_newer_than_running};
@@ -21,7 +22,7 @@ use crate::models::{
 use crate::sync::tombstone::Tombstone;
 
 /// File names for configuration files
-const CONNECTIONS_FILE: &str = "connections.toml";
+pub(super) const CONNECTIONS_FILE: &str = "connections.toml";
 const GROUPS_FILE: &str = "groups.toml";
 const SNIPPETS_FILE: &str = "snippets.toml";
 const CLUSTERS_FILE: &str = "clusters.toml";
@@ -30,13 +31,37 @@ const HISTORY_FILE: &str = "history.toml";
 const TRASH_FILE: &str = "trash.toml";
 const WORKSPACE_PROFILES_FILE: &str = "workspace_profiles.toml";
 const TOMBSTONES_FILE: &str = "tombstones.toml";
-const CONFIG_FILE: &str = "config.toml";
+pub(super) const CONFIG_FILE: &str = "config.toml";
 /// The secret backend profiles, apart from `config.toml`: see
 /// [`super::settings::BackendProfilesFile`].
 const PROFILES_FILE: &str = "secret_backends.toml";
-/// The App Lock, apart from `config.toml` and from backups: see
-/// [`crate::config::app_lock`].
-const APP_LOCK_FILE: &str = "app_lock.toml";
+/// The App Lock, apart from `config.toml`: see [`crate::config::app_lock`].
+pub(super) const APP_LOCK_FILE: &str = "app_lock.toml";
+/// The settings needed before the unlock, when `config.toml` is encrypted: see
+/// [`super::encryption::startup_ui_file`].
+pub(super) const EARLY_UI_FILE: &str = "early_ui.toml";
+
+/// The files in the configuration directory that say something about the user's
+/// connections: the ones the App Lock can encrypt (see [`super::encryption`]).
+pub(super) const DATA_FILES: &[&str] = &[
+    CONNECTIONS_FILE,
+    GROUPS_FILE,
+    SNIPPETS_FILE,
+    CLUSTERS_FILE,
+    TEMPLATES_FILE,
+    HISTORY_FILE,
+    TRASH_FILE,
+    WORKSPACE_PROFILES_FILE,
+    TOMBSTONES_FILE,
+    CONFIG_FILE,
+    PROFILES_FILE,
+    SESSION_RESTORE_FILE,
+    ROUTES_FILE,
+];
+/// The sessions to reopen at the next start, by connection name.
+const SESSION_RESTORE_FILE: &str = "session_restore.json";
+/// The last route of each connection: host, port and user name.
+const ROUTES_FILE: &str = "connection-routes.json";
 
 /// How long a config write waits for the `.lock` another *process* holds.
 ///
@@ -310,6 +335,10 @@ impl ConfigManager {
     pub const HISTORY_FILE_NAME: &str = HISTORY_FILE;
     /// File name of the Simple Sync tombstones, for [`Self::quarantine_unreadable`].
     pub const TOMBSTONES_FILE_NAME: &str = TOMBSTONES_FILE;
+    /// File name of the session snapshot, for [`Self::read_private_file`].
+    pub const SESSION_RESTORE_FILE_NAME: &str = SESSION_RESTORE_FILE;
+    /// File name of the routing memory, for [`Self::read_private_file`].
+    pub const ROUTES_FILE_NAME: &str = ROUTES_FILE;
 
     /// Creates a new `ConfigManager` with the default configuration directory
     ///
@@ -479,7 +508,10 @@ impl ConfigManager {
     /// For a read-merge-write, which must not let another writer in between its
     /// read and its write. `body` may call [`Self::write_unlocked`] but never
     /// [`Self::write_locked`] or anything else that takes the locks again.
-    fn with_write_lock<R>(&self, body: impl FnOnce(&Self) -> ConfigResult<R>) -> ConfigResult<R> {
+    pub(super) fn with_write_lock<R>(
+        &self,
+        body: impl FnOnce(&Self) -> ConfigResult<R>,
+    ) -> ConfigResult<R> {
         // In-process writers queue here; see CONFIG_WRITE_LOCK. The guard holds
         // `()`, so a poisoned mutex carries no invalid state and recovering is
         // strictly better than propagating a panic from an unrelated writer.
@@ -508,11 +540,11 @@ impl ConfigManager {
         // rename below replaces; a copy that fails fails this write.
         self.back_up_newer_file(path)?;
 
+        // Encrypted when the App Lock says so; refused when this process must not
+        // replace the file.
+        let content = self.protect(path, content)?;
         // Owner-only from creation, fsynced, temp removed on failure.
-        crate::fs_atomic::atomic_write(path, content.as_bytes(), crate::fs_atomic::MODE_PRIVATE)
-            .map_err(|e| {
-                ConfigError::Write(format!("Failed to write {}: {}", path.display(), e))
-            })?;
+        super::encryption::write(path, content.as_bytes())?;
         // Lets the config watcher tell this save from another process's write.
         if own {
             super::watch::record_own_write(path, content.as_bytes());
@@ -635,7 +667,9 @@ impl ConfigManager {
                 return;
             }
         };
-        if let Ok(written_by) = version_skew::probe_written_by(&bytes) {
+        if let Ok(plain) = self.decrypt(path, bytes)
+            && let Ok(written_by) = version_skew::probe_written_by(&plain)
+        {
             self.note_written_by(path, written_by.as_deref());
         }
     }
@@ -685,15 +719,20 @@ impl ConfigManager {
             }
         };
 
-        let version = match version_skew::probe_written_by(&bytes) {
-            Ok(Some(on_disk)) if is_newer_than_running(&on_disk) => on_disk,
+        // The copy keeps the file as it is on disk, encrypted if it was.
+        let on_disk = self
+            .decrypt(path, bytes.clone())
+            .ok()
+            .and_then(|plain| version_skew::probe_written_by(&plain).ok());
+        let version = match on_disk {
+            Some(Some(on_disk)) if is_newer_than_running(&on_disk) => on_disk,
             // Rewritten since by this version or an older one.
-            Ok(_) => {
+            Some(_) => {
                 self.lock_newer_files().remove(path);
                 return Ok(());
             }
             // No longer TOML at all: keep it anyway, under the version flagged.
-            Err(_) => flagged,
+            None => flagged,
         };
 
         let mut backup_name = path.file_name().unwrap_or_default().to_os_string();
@@ -979,7 +1018,7 @@ impl ConfigManager {
     }
 
     /// Serializes `file` as the pretty TOML every config file uses.
-    fn render_toml<T: serde::Serialize>(file: &T) -> ConfigResult<String> {
+    pub(super) fn render_toml<T: serde::Serialize>(file: &T) -> ConfigResult<String> {
         toml::to_string_pretty(file)
             .map_err(|e| ConfigError::Serialize(format!("Failed to serialize: {e}")))
     }
@@ -1403,9 +1442,9 @@ impl ConfigManager {
         Ok(settings)
     }
 
-    fn load_main_settings(&self) -> ConfigResult<AppSettings> {
+    pub(super) fn load_main_settings(&self) -> ConfigResult<AppSettings> {
         let path = self.config_dir.join(CONFIG_FILE);
-        let settings: AppSettings = Self::load_toml_file(&path)?;
+        let settings: AppSettings = self.load_toml_file(&path)?;
         self.note_written_by(&path, settings.written_by.as_deref());
         Ok(settings)
     }
@@ -1426,12 +1465,21 @@ impl ConfigManager {
                 tracing::warn!(file = name, %error, "Cannot preserve settings; refusing subsequent saves");
             }
         };
-        let mut settings = self.load_main_settings().unwrap_or_else(|_| {
-            recover(CONFIG_FILE);
+        // Encrypted under another password is not unreadable: nothing to put aside,
+        // and every save is refused anyway.
+        let mut recover = |name, error: &ConfigError| {
+            if matches!(error, ConfigError::Locked(_)) {
+                tracing::error!(file = name, %error, "Settings are locked; using defaults without saving them");
+            } else {
+                recover(name);
+            }
+        };
+        let mut settings = self.load_main_settings().unwrap_or_else(|e| {
+            recover(CONFIG_FILE, &e);
             AppSettings::default()
         });
-        if self.load_profiles_into(&mut settings.secrets).is_err() {
-            recover(PROFILES_FILE);
+        if let Err(e) = self.load_profiles_into(&mut settings.secrets) {
+            recover(PROFILES_FILE, &e);
         }
         settings.secrets.normalize_profiles(&self.config_dir);
         (settings, kept)
@@ -1453,7 +1501,7 @@ impl ConfigManager {
         {
             return Ok(());
         }
-        let file: super::settings::BackendProfilesFile = Self::load_toml_file(&path)?;
+        let file: super::settings::BackendProfilesFile = self.load_toml_file(&path)?;
         if !secrets.backend_profiles.is_empty() {
             tracing::warn!(
                 "config.toml also lists secret backend profiles; the ones in {PROFILES_FILE} are used"
@@ -1504,7 +1552,8 @@ impl ConfigManager {
         if !profiles.is_empty() || profiles_path.exists() {
             self.save_toml_file(&profiles_path, &profiles)?;
         }
-        self.save_toml_file(&path, &stamped)
+        self.save_toml_file(&path, &stamped)?;
+        self.sync_early_ui(&stamped)
     }
 
     /// True when [`Self::restore_from_archive`] wrote files into this directory
@@ -1546,11 +1595,24 @@ impl ConfigManager {
 
     /// Loads the App Lock, or `None` when none is set.
     ///
+    /// Looks at every data file, so it is for startup and unlock, not for each save.
+    ///
     /// # Errors
     ///
-    /// Returns an error if the file exists but cannot be read or parsed. The
-    /// caller must then stay locked: a damaged file is not an open one.
-    pub fn load_app_lock(&self) -> ConfigResult<Option<super::app_lock::AppLock>> {
+    /// Returns an error if the lock exists but cannot be read or parsed, or
+    /// [`ConfigError::Locked`] if files are encrypted and `app_lock.toml` has no key
+    /// for them. The caller must then stay locked: a missing or damaged file is not
+    /// an open one.
+    pub fn load_app_lock(&self) -> ConfigResult<Option<AppLock>> {
+        let stored = self.read_app_lock();
+        if !matches!(&stored, Ok(Some(lock)) if lock.encrypts()) {
+            self.check_no_lock_is_missing()?;
+        }
+        stored
+    }
+
+    /// Reads `app_lock.toml` alone.
+    pub(super) fn read_app_lock(&self) -> ConfigResult<Option<AppLock>> {
         let path = self.config_dir.join(APP_LOCK_FILE);
         match fs::read_to_string(&path) {
             Ok(content) => Self::parse_toml(&content, &path).map(Some),
@@ -1562,22 +1624,15 @@ impl ConfigManager {
         }
     }
 
-    /// Saves the App Lock.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if the file cannot be written.
-    pub fn save_app_lock(&self, lock: &super::app_lock::AppLock) -> ConfigResult<()> {
-        self.ensure_config_dir()?;
-        self.save_toml_file(&self.config_dir.join(APP_LOCK_FILE), lock)
+    /// Writes `app_lock.toml`, which is never encrypted itself. Call it holding
+    /// the write lock.
+    pub(super) fn write_app_lock(&self, lock: &AppLock) -> ConfigResult<()> {
+        let content = Self::render_toml(lock)?;
+        super::encryption::write(&self.config_dir.join(APP_LOCK_FILE), content.as_bytes())
     }
 
-    /// Turns the App Lock off by deleting its file; fine if there is none.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if the file exists and cannot be deleted.
-    pub fn remove_app_lock(&self) -> ConfigResult<()> {
+    /// Deletes `app_lock.toml`; fine if there is none.
+    pub(super) fn delete_app_lock(&self) -> ConfigResult<()> {
         let path = self.config_dir.join(APP_LOCK_FILE);
         match fs::remove_file(&path) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(ConfigError::Write(format!(
@@ -1593,21 +1648,14 @@ impl ConfigManager {
     /// Loads and parses a TOML file
     ///
     /// Returns the default value if the file doesn't exist.
-    fn load_toml_file<T>(path: &Path) -> ConfigResult<T>
+    fn load_toml_file<T>(&self, path: &Path) -> ConfigResult<T>
     where
         T: serde::de::DeserializeOwned + Default,
     {
-        let content = match fs::read_to_string(path) {
-            Ok(content) => content,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(T::default()),
-            Err(e) => {
-                return Err(ConfigError::Parse(format!(
-                    "Failed to read {}: {e}",
-                    path.display()
-                )));
-            }
-        };
-        Self::parse_toml(&content, path)
+        match self.read_private_file(path)? {
+            Some(content) => Self::parse_toml(&content, path),
+            None => Ok(T::default()),
+        }
     }
 
     /// Loads a TOML file that records which `RustConn` wrote it, flagging a newer one.
@@ -1621,12 +1669,9 @@ impl ConfigManager {
     where
         T: serde::de::DeserializeOwned + Default + Marked,
     {
-        if !path.exists() {
+        let Some(content) = self.read_private_file(path)? else {
             return Ok(T::default());
-        }
-
-        let content = fs::read_to_string(path)
-            .map_err(|e| ConfigError::Parse(format!("Failed to read {}: {}", path.display(), e)))?;
+        };
 
         match Self::parse_toml::<T>(&content, path) {
             Ok(file) => {
@@ -1875,10 +1920,16 @@ impl ConfigManager {
         PROFILES_FILE,
     ];
 
+    /// What an encrypted backup needs besides [`Self::BACKUP_FILES`]. Restored only
+    /// together with files they open, so a plain backup carries no lock to a computer
+    /// whose user never set one.
+    const BACKUP_LOCK_FILES: &[&str] = &[APP_LOCK_FILE, EARLY_UI_FILE];
+
     /// Creates a ZIP backup of all configuration files.
     ///
-    /// Only files that exist on disk are included. The archive can be
-    /// restored with [`Self::restore_from_archive`].
+    /// Only files that exist on disk are included, as they are: encrypted files
+    /// stay encrypted, and `app_lock.toml`, which opens them, goes with them. The
+    /// archive can be restored with [`Self::restore_from_archive`].
     ///
     /// # Errors
     ///
@@ -1894,8 +1945,12 @@ impl ConfigManager {
         let options = zip::write::SimpleFileOptions::default()
             .compression_method(zip::CompressionMethod::Deflated);
 
+        let mut names = Self::BACKUP_FILES.to_vec();
+        if self.read_app_lock()?.is_some_and(|lock| lock.encrypts()) {
+            names.extend(Self::BACKUP_LOCK_FILES);
+        }
         let mut count = 0u32;
-        for name in Self::BACKUP_FILES {
+        for name in &names {
             let path = self.config_dir.join(name);
             if path.exists() {
                 let content = fs::read(&path).map_err(|e| {
@@ -1923,9 +1978,16 @@ impl ConfigManager {
     /// Only known configuration file names are extracted; unknown entries
     /// are silently skipped. Existing files are overwritten.
     ///
+    /// An encrypted backup made under this directory's App Lock is restored like
+    /// any other. One made under another password is written as it is when no App
+    /// Lock is set here, and brings its lock with it: this process can then no
+    /// longer read or save the files, and the next start asks for that password.
+    ///
     /// # Errors
     ///
-    /// Returns an error if the archive cannot be read or files cannot be written.
+    /// Returns an error if the archive cannot be read or files cannot be written,
+    /// or [`ConfigError::Locked`] (nothing is written) for a backup under another
+    /// password while an App Lock is set here.
     pub fn restore_from_archive(&self, src: &Path) -> ConfigResult<u32> {
         self.ensure_config_dir()?;
 
@@ -1936,9 +1998,13 @@ impl ConfigManager {
             ConfigError::Deserialize(format!("Invalid backup archive {}: {e}", src.display()))
         })?;
 
-        let allowed: std::collections::HashSet<&str> = Self::BACKUP_FILES.iter().copied().collect();
+        let allowed: std::collections::HashSet<&str> = Self::BACKUP_FILES
+            .iter()
+            .chain(Self::BACKUP_LOCK_FILES)
+            .copied()
+            .collect();
 
-        let mut count = 0u32;
+        let mut entries = Vec::new();
         for i in 0..archive.len() {
             let mut entry = archive.by_index(i).map_err(|e| {
                 ConfigError::Parse(format!("Failed to read archive entry {i}: {e}"))
@@ -1950,30 +2016,59 @@ impl ConfigManager {
             if !allowed.contains(name_str.as_ref()) {
                 continue;
             }
-            let dest_path = self.config_dir.join(&*name_str);
             let mut content = Vec::new();
             std::io::Read::read_to_end(&mut entry, &mut content).map_err(|e| {
                 ConfigError::Parse(format!("Failed to read {name_str} from archive: {e}"))
             })?;
-            // The backup files are all RustConn's own TOML config files (text),
-            // so decode to UTF-8 and route through the atomic write path
-            // (temp file + owner-only perms + fsync + rename) instead of a bare
-            // fs::write. A raw write left a half-written config on disk if the
-            // process died mid-restore, and skipped the 0600 permissioning that
-            // every other config write gets.
-            let text = String::from_utf8(content).map_err(|e| {
-                ConfigError::Deserialize(format!("Backup entry {name_str} is not valid UTF-8: {e}"))
-            })?;
-            self.write_locked(&dest_path, &text)?;
+            entries.push((name_str.into_owned(), content));
+        }
+
+        // Decided for the whole archive before the first write.
+        let as_encrypted = self.restore_as_encrypted(&entries)?;
+        if as_encrypted {
+            // The lock first: stopping halfway must not leave files nothing opens.
+            entries.sort_by_key(|(name, _)| name != APP_LOCK_FILE);
+        } else {
+            entries.retain(|(name, _)| Self::BACKUP_FILES.contains(&name.as_str()));
+        }
+        let mut count = 0u32;
+        for (name, content) in entries {
+            let dest_path = self.config_dir.join(&name);
+            // The backup files are all RustConn's own config files (text), so
+            // decode to UTF-8 and route through the atomic write path (temp file +
+            // owner-only perms + fsync + rename) instead of a bare fs::write. A
+            // raw write left a half-written config on disk if the process died
+            // mid-restore, and skipped the 0600 permissioning that every other
+            // config write gets.
+            if as_encrypted {
+                self.with_write_lock(|manager| {
+                    manager.back_up_newer_file(&dest_path)?;
+                    super::encryption::write(&dest_path, &content)
+                })?;
+            } else {
+                let mut content = self.decrypt(&dest_path, content)?;
+                let text = String::from_utf8(std::mem::take(&mut *content)).map_err(|e| {
+                    ConfigError::Deserialize(format!("Backup entry {name} is not valid UTF-8: {e}"))
+                })?;
+                self.write_locked(&dest_path, &text)?;
+            }
             count += 1;
             // ponytail: frozen until restart, no live reload; see issue #470.
             // Only config.toml holds what the stale in-memory settings would
             // overwrite; the other files are merged on save.
-            if (name_str == CONFIG_FILE || name_str == PROFILES_FILE)
+            if (name == CONFIG_FILE || name == PROFILES_FILE)
                 && let Ok(mut dirs) = RESTORED_DIRS.lock()
             {
                 dirs.insert(self.config_dir.clone());
             }
+        }
+
+        if !as_encrypted
+            && let Err(e) = self
+                .load_main_settings()
+                .and_then(|settings| self.sync_early_ui(&settings))
+        {
+            tracing::warn!(error = %e, "The restored language and renderer apply one start later");
         }
 
         tracing::info!(path = %src.display(), files = count, "Settings restored from backup");

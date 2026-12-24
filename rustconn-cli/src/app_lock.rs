@@ -43,17 +43,16 @@ fn guard_with(
         return Ok(());
     }
     let locked = |e: rustconn_core::error::ConfigError| CliError::Locked(e.to_string());
-    let Some(lock) = create_config_manager(config_path)?
-        .load_app_lock()
-        .map_err(locked)?
-    else {
+    let config = create_config_manager(config_path)?;
+    let Some(lock) = config.load_app_lock().map_err(locked)? else {
         return Ok(());
     };
     for _ in 0..ATTEMPTS {
         let typed = ask().map(SecretString::from).map_err(|e| {
             CliError::Locked(format!("no terminal to ask for the password on: {e}"))
         })?;
-        if lock.verify(&typed).map_err(locked)? {
+        // Also opens encrypted files for the command that follows.
+        if config.unlock_app(&lock, &typed).map_err(locked)? {
             return Ok(());
         }
         eprintln!("Incorrect password");
@@ -63,7 +62,7 @@ fn guard_with(
 
 #[cfg(test)]
 mod tests {
-    use rustconn_core::config::{AppLock, ConfigManager};
+    use rustconn_core::config::ConfigManager;
 
     use super::*;
 
@@ -77,12 +76,16 @@ mod tests {
         tag: None,
     };
 
+    fn set_lock(dir: &tempfile::TempDir, encrypt: bool) {
+        let password = SecretString::from("rightpass".to_string());
+        ConfigManager::with_config_dir(dir.path().to_path_buf())
+            .set_app_lock(&password, 0, true, encrypt)
+            .unwrap();
+    }
+
     fn locked_dir() -> tempfile::TempDir {
         let dir = tempfile::TempDir::new().unwrap();
-        let lock = AppLock::new(&SecretString::from("rightpass".to_string()), 0, true).unwrap();
-        ConfigManager::with_config_dir(dir.path().to_path_buf())
-            .save_app_lock(&lock)
-            .unwrap();
+        set_lock(&dir, false);
         dir
     }
 
@@ -107,6 +110,28 @@ mod tests {
         assert_eq!(run(&dir, &LIST, &["a", "b", "c", "rightpass"]), (false, 3));
         // No terminal: refused, not let through.
         assert_eq!(run(&dir, &LIST, &[]), (false, 1));
+    }
+
+    #[test]
+    fn the_password_opens_encrypted_files_for_the_command() {
+        let source = tempfile::TempDir::new().unwrap();
+        set_lock(&source, true);
+        // Setting the lock unlocked its directory in this process; a copy of the
+        // files is what a new process finds.
+        let dir = tempfile::TempDir::new().unwrap();
+        for entry in std::fs::read_dir(source.path()).unwrap().flatten() {
+            std::fs::copy(entry.path(), dir.path().join(entry.file_name())).unwrap();
+        }
+        let load = || {
+            create_config_manager(Some(dir.path()))
+                .unwrap()
+                .load_connections()
+        };
+        assert!(load().is_err());
+        assert_eq!(run(&dir, &LIST, &["a", "b", "c"]), (false, 3));
+        assert!(load().is_err());
+        assert_eq!(run(&dir, &LIST, &["rightpass"]), (true, 1));
+        assert!(load().unwrap().is_empty());
     }
 
     #[test]

@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 16:46+0100\n"
+"POT-Creation-Date: 2026-12-24 16:58+0100\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Portuguese\n"
@@ -17,7 +17,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Generated-By: Babel 2.10.3\n"
 
-#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2613
+#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2617
 #: rustconn/src/dialogs/credential_transfer.rs:643
 #: rustconn/src/dialogs/credential_transfer.rs:652
 #: rustconn/src/dialogs/credential_transfer.rs:719
@@ -42,7 +42,7 @@ msgid "Close"
 msgstr "Fechar"
 
 #: rustconn/src/alert.rs:34 rustconn/src/alert.rs:96
-#: rustconn/src/dialogs/app_lock.rs:289 rustconn/src/dialogs/ask_prompt.rs:150
+#: rustconn/src/dialogs/app_lock.rs:312 rustconn/src/dialogs/ask_prompt.rs:150
 #: rustconn/src/dialogs/backend_profiles.rs:478
 #: rustconn/src/dialogs/bitwarden_unlock.rs:153
 #: rustconn/src/dialogs/connection/dialog/construction.rs:210
@@ -61,7 +61,7 @@ msgstr "Fechar"
 #: rustconn/src/dialogs/settings/clients_tab.rs:514
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:175
 #: rustconn/src/dialogs/settings/mod.rs:643
-#: rustconn/src/dialogs/settings/mod.rs:1009
+#: rustconn/src/dialogs/settings/mod.rs:1022
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:494
 #: rustconn/src/dialogs/settings/terminal_tab.rs:909
 #: rustconn/src/dialogs/settings/terminal_tab.rs:968
@@ -112,7 +112,7 @@ msgstr "Fechar"
 msgid "Cancel"
 msgstr "Cancelar"
 
-#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2806
+#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2810
 #: rustconn/src/script_runner.rs:961 rustconn/src/toast.rs:295
 msgid "OK"
 msgstr "OK"
@@ -126,7 +126,7 @@ msgstr "Erro de validação"
 msgid "Don't Save"
 msgstr "Não guardar"
 
-#: rustconn/src/alert.rs:97 rustconn/src/dialogs/app_lock.rs:287
+#: rustconn/src/alert.rs:97 rustconn/src/dialogs/app_lock.rs:310
 #: rustconn/src/dialogs/backend_profiles.rs:480
 #: rustconn/src/dialogs/cluster.rs:467
 #: rustconn/src/dialogs/connection/dialog/populate.rs:91
@@ -147,13 +147,13 @@ msgstr "Guardar"
 msgid "Initialization Error"
 msgstr "Erro de Inicialização"
 
-#: rustconn/src/app.rs:1156
+#: rustconn/src/app.rs:1160
 msgid "KeePass password not loaded from keyring — re-enter it in Settings"
 msgstr ""
 "Palavra-passe do KeePass não carregada do porta-chaves — reintroduza-a nas "
 "Definições"
 
-#: rustconn/src/app.rs:1161 rustconn/src/detached_window.rs:592
+#: rustconn/src/app.rs:1165 rustconn/src/detached_window.rs:592
 #: rustconn/src/dialogs/backend_profiles.rs:674
 #: rustconn/src/dialogs/command_palette.rs:697
 #: rustconn/src/dialogs/settings/mod.rs:252
@@ -163,22 +163,22 @@ msgstr ""
 msgid "Settings"
 msgstr "Configurações"
 
-#: rustconn/src/app.rs:2102
+#: rustconn/src/app.rs:2106
 msgid "{} is locked. Unlock it to use the saved passwords."
 msgstr ""
 "{} está bloqueado. Desbloqueie-o para utilizar as palavras-passe guardadas."
 
-#: rustconn/src/app.rs:2105
+#: rustconn/src/app.rs:2109
 msgid "Unlock…"
 msgstr "Desbloquear…"
 
-#: rustconn/src/app.rs:2113 rustconn/src/dialogs/backend_missing.rs:84
+#: rustconn/src/app.rs:2117 rustconn/src/dialogs/backend_missing.rs:84
 #: rustconn/src/embedded_rdp/connection.rs:2616 rustconn/src/vault_ops.rs:66
 #: rustconn/src/vault_ops.rs:316 rustconn/src/window/construct.rs:841
 msgid "Open Settings"
 msgstr "Abrir definições"
 
-#: rustconn/src/app.rs:2134
+#: rustconn/src/app.rs:2138
 msgid ""
 "{} is selected, but the system keyring is not accessible. Run: sudo snap "
 "connect rustconn:password-manager-service — or open Settings, then Secrets, "
@@ -188,7 +188,7 @@ msgstr ""
 "sudo snap connect rustconn:password-manager-service — ou abra Definições e "
 "depois Segredos para escolher outro backend."
 
-#: rustconn/src/app.rs:2139
+#: rustconn/src/app.rs:2143
 msgid ""
 "{} is selected, but it cannot store passwords yet: {}. Open Settings, then "
 "Secrets."
@@ -196,7 +196,7 @@ msgstr ""
 "{} está selecionado, mas ainda não pode armazenar palavras-passe: {}. Abra "
 "as Definições e depois Segredos."
 
-#: rustconn/src/app.rs:2564
+#: rustconn/src/app.rs:2568
 msgid ""
 "The user guide could not be opened. Check your default browser and try "
 "again. Details: {}"
@@ -204,7 +204,7 @@ msgstr ""
 "Não foi possível abrir o guia do utilizador. Verifique o navegador "
 "predefinido e tente novamente. Detalhes: {}"
 
-#: rustconn/src/app.rs:2589
+#: rustconn/src/app.rs:2593
 msgid ""
 "Quit RustConn, then run this command in a terminal and reproduce the "
 "problem. The log is written to rustconn.log in the current directory. "
@@ -216,15 +216,15 @@ msgstr ""
 "nunca são registadas, mas o registo contém nomes de anfitriões, nomes de "
 "utilizador e caminhos de ficheiros. Leia-o antes de o partilhar."
 
-#: rustconn/src/app.rs:2591 rustconn/src/dialogs/settings/mod.rs:411
+#: rustconn/src/app.rs:2595 rustconn/src/dialogs/settings/mod.rs:411
 msgid "Debug Logging"
 msgstr "Registo de depuração"
 
-#: rustconn/src/app.rs:2614 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
+#: rustconn/src/app.rs:2618 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
 msgid "Copy Command"
 msgstr "Copiar comando"
 
-#: rustconn/src/app.rs:2630
+#: rustconn/src/app.rs:2634
 msgid ""
 "Modern connection manager for Linux with a GTK4/Wayland-native interface. "
 "Manage SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes, and Zero Trust "
@@ -234,31 +234,31 @@ msgstr ""
 "Gerir ligações SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes e Zero Trust "
 "a partir de uma única aplicação."
 
-#: rustconn/src/app.rs:2709
+#: rustconn/src/app.rs:2713
 msgid "User Guide"
 msgstr "Guia do Utilizador"
 
-#: rustconn/src/app.rs:2711
+#: rustconn/src/app.rs:2715
 msgid "Installation"
 msgstr "Instalação"
 
-#: rustconn/src/app.rs:2715
+#: rustconn/src/app.rs:2719
 msgid "Releases"
 msgstr "Versões"
 
-#: rustconn/src/app.rs:2719
+#: rustconn/src/app.rs:2723
 msgid "Changelog"
 msgstr "Registo de Alterações"
 
-#: rustconn/src/app.rs:2729
+#: rustconn/src/app.rs:2733
 msgid "Special Thanks"
 msgstr "Agradecimentos Especiais"
 
-#: rustconn/src/app.rs:2745
+#: rustconn/src/app.rs:2749
 msgid "Made in Ukraine"
 msgstr "Feito na Ucrânia"
 
-#: rustconn/src/app.rs:2746
+#: rustconn/src/app.rs:2750
 msgid "All contributors and supporters"
 msgstr "Todos os contribuidores e apoiantes"
 
@@ -266,11 +266,24 @@ msgstr "Todos os contribuidores e apoiantes"
 msgid "Sessions are open. Unlock RustConn to quit."
 msgstr "Há sessões abertas. Desbloqueie o RustConn para sair."
 
-#: rustconn/src/app_lock.rs:347
+#: rustconn/src/app_lock.rs:197
+msgid "Changes Are Not Being Saved"
+msgstr "As alterações não estão a ser guardadas"
+
+#: rustconn/src/app_lock.rs:199
+msgid ""
+"The configuration files were encrypted after this RustConn started. Restart "
+"RustConn and enter the App Lock password. Changes made until then are lost."
+msgstr ""
+"Os ficheiros de configuração foram encriptados depois de este RustConn ter "
+"sido iniciado. Reinicie o RustConn e introduza a palavra-passe do bloqueio "
+"da aplicação. As alterações feitas até lá perdem-se."
+
+#: rustconn/src/app_lock.rs:366
 msgid "RustConn Is Locked"
 msgstr "O RustConn está bloqueado"
 
-#: rustconn/src/app_lock.rs:357
+#: rustconn/src/app_lock.rs:376
 #: rustconn/src/dialogs/connection/general_tab.rs:335
 #: rustconn/src/dialogs/connection/ssh.rs:385
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:112
@@ -285,7 +298,7 @@ msgstr "O RustConn está bloqueado"
 msgid "Password"
 msgstr "Palavra-passe"
 
-#: rustconn/src/app_lock.rs:364 rustconn/src/dialogs/bitwarden_unlock.rs:158
+#: rustconn/src/app_lock.rs:383 rustconn/src/dialogs/bitwarden_unlock.rs:158
 #: rustconn/src/dialogs/kdbx_unlock.rs:122
 #: rustconn/src/dialogs/key_unlock.rs:71
 #: rustconn/src/dialogs/portable_unlock.rs:103
@@ -294,16 +307,16 @@ msgstr "Palavra-passe"
 msgid "Unlock"
 msgstr "Desbloquear"
 
-#: rustconn/src/app_lock.rs:386
+#: rustconn/src/app_lock.rs:405
 msgid "The App Lock settings cannot be read: {}"
 msgstr "Não é possível ler as definições do bloqueio da aplicação: {}"
 
-#: rustconn/src/app_lock.rs:460 rustconn/src/dialogs/app_lock.rs:226
+#: rustconn/src/app_lock.rs:481 rustconn/src/dialogs/app_lock.rs:239
 msgid "Incorrect password"
 msgstr "Palavra-passe incorreta"
 
-#: rustconn/src/app_lock.rs:464 rustconn/src/app_lock.rs:466
-#: rustconn/src/dialogs/app_lock.rs:235 rustconn/src/dialogs/kdbx_unlock.rs:218
+#: rustconn/src/app_lock.rs:485 rustconn/src/app_lock.rs:487
+#: rustconn/src/dialogs/app_lock.rs:248 rustconn/src/dialogs/kdbx_unlock.rs:218
 #: rustconn/src/dialogs/portable_unlock.rs:191
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3318
 msgid "Verification failed"
@@ -398,7 +411,7 @@ msgstr "Menu principal (F10)"
 msgid "Main Menu"
 msgstr "Menu principal"
 
-#: rustconn/src/dialogs/app_lock.rs:24 rustconn/src/dialogs/app_lock.rs:305
+#: rustconn/src/dialogs/app_lock.rs:24 rustconn/src/dialogs/app_lock.rs:328
 msgid "App Lock"
 msgstr "Bloqueio da aplicação"
 
@@ -418,69 +431,92 @@ msgstr "Pedir uma palavra-passe antes de o RustConn poder ser usado"
 msgid "Set Up…"
 msgstr "Configurar…"
 
-#: rustconn/src/dialogs/app_lock.rs:148
+#: rustconn/src/dialogs/app_lock.rs:146
 msgid "Enter the current password"
 msgstr "Introduza a palavra-passe atual"
 
-#: rustconn/src/dialogs/app_lock.rs:160
+#: rustconn/src/dialogs/app_lock.rs:158
 msgid "Enter a new password"
 msgstr "Introduza uma nova palavra-passe"
 
-#: rustconn/src/dialogs/app_lock.rs:166
+#: rustconn/src/dialogs/app_lock.rs:164
 msgid "Use at least {} characters"
 msgstr "Use pelo menos {} caracteres"
 
-#: rustconn/src/dialogs/app_lock.rs:175
+#: rustconn/src/dialogs/app_lock.rs:173
 msgid "The passwords do not match"
 msgstr "As palavras-passe não coincidem"
 
-#: rustconn/src/dialogs/app_lock.rs:231
+#: rustconn/src/dialogs/app_lock.rs:230
+msgid "Some Files Are Not Encrypted Yet"
+msgstr "Alguns ficheiros ainda não estão encriptados"
+
+#: rustconn/src/dialogs/app_lock.rs:232
+msgid ""
+"App Lock is on. RustConn tries these files again the next time it is "
+"unlocked. The first problem was: {}"
+msgstr ""
+"O bloqueio da aplicação está ativado. O RustConn tenta novamente estes "
+"ficheiros no próximo desbloqueio. O primeiro problema foi: {}"
+
+#: rustconn/src/dialogs/app_lock.rs:244
 msgid "Could not save the App Lock settings: {}"
 msgstr "Não foi possível guardar as definições do bloqueio da aplicação: {}"
 
-#: rustconn/src/dialogs/app_lock.rs:246
+#: rustconn/src/dialogs/app_lock.rs:259
 msgid "Current password"
 msgstr "Palavra-passe atual"
 
-#: rustconn/src/dialogs/app_lock.rs:247
+#: rustconn/src/dialogs/app_lock.rs:260
 msgid "New password"
 msgstr "Nova palavra-passe"
 
-#: rustconn/src/dialogs/app_lock.rs:248
+#: rustconn/src/dialogs/app_lock.rs:261
 msgid "Confirm new password"
 msgstr "Confirmar a nova palavra-passe"
 
-#: rustconn/src/dialogs/app_lock.rs:252
+#: rustconn/src/dialogs/app_lock.rs:265
 msgid ""
 "A forgotten password cannot be recovered. App Lock protects the RustConn "
-"windows and rustconn-cli; it does not encrypt your files or lock external "
-"viewers."
+"windows and rustconn-cli, but not external viewers."
 msgstr ""
 "Não é possível recuperar uma palavra-passe esquecida. O bloqueio da "
-"aplicação protege as janelas do RustConn e o rustconn-cli; não encripta os "
-"seus ficheiros nem bloqueia os visualizadores externos."
+"aplicação protege as janelas do RustConn e o rustconn-cli, mas não os "
+"visualizadores externos."
 
-#: rustconn/src/dialogs/app_lock.rs:257
+#: rustconn/src/dialogs/app_lock.rs:270
 msgid "New password (empty keeps the current one)"
 msgstr "Nova palavra-passe (vazia mantém a atual)"
 
-#: rustconn/src/dialogs/app_lock.rs:263
+#: rustconn/src/dialogs/app_lock.rs:276
 msgid "Lock after inactivity"
 msgstr "Bloquear após inatividade"
 
-#: rustconn/src/dialogs/app_lock.rs:264
+#: rustconn/src/dialogs/app_lock.rs:277
 msgid "Minutes without input in RustConn; 0 never locks"
 msgstr "Minutos sem atividade no RustConn; 0 nunca bloqueia"
 
-#: rustconn/src/dialogs/app_lock.rs:275
+#: rustconn/src/dialogs/app_lock.rs:288
 msgid "Lock with the screen"
 msgstr "Bloquear com o ecrã"
 
-#: rustconn/src/dialogs/app_lock.rs:276
+#: rustconn/src/dialogs/app_lock.rs:289
 msgid "Also when the computer suspends"
 msgstr "Também quando o computador é suspenso"
 
-#: rustconn/src/dialogs/app_lock.rs:324
+#: rustconn/src/dialogs/app_lock.rs:296
+msgid "Encrypt connections and settings"
+msgstr "Encriptar ligações e definições"
+
+#: rustconn/src/dialogs/app_lock.rs:298
+msgid ""
+"The files on disk can only be read with the password. If you forget it, your "
+"connections are lost."
+msgstr ""
+"Os ficheiros no disco só podem ser lidos com a palavra-passe. Se a esquecer, "
+"perde as suas ligações."
+
+#: rustconn/src/dialogs/app_lock.rs:348
 msgid "Turn Off App Lock"
 msgstr "Desativar o bloqueio da aplicação"
 
@@ -665,7 +701,7 @@ msgstr "Criar"
 #: rustconn/src/dialogs/connection/advanced_tab.rs:919
 #: rustconn/src/dialogs/connection/general_tab.rs:112
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:134
-#: rustconn/src/dialogs/export.rs:383 rustconn/src/dialogs/settings/mod.rs:2201
+#: rustconn/src/dialogs/export.rs:383 rustconn/src/dialogs/settings/mod.rs:2214
 #: rustconn/src/dialogs/smart_folder.rs:118 rustconn/src/dialogs/snippet.rs:193
 #: rustconn/src/dialogs/template.rs:577
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:78
@@ -1237,7 +1273,7 @@ msgid "Reset Theme"
 msgstr "Redefinir tema"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:291
-#: rustconn/src/dialogs/settings/mod.rs:1010
+#: rustconn/src/dialogs/settings/mod.rs:1023
 #: rustconn/src/dialogs/statistics.rs:87
 msgid "Reset"
 msgstr "Repor"
@@ -1455,7 +1491,7 @@ msgid "Regex-based text highlighting for this connection"
 msgstr "Destaque de texto baseado em regex para esta conexão"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:628
-#: rustconn/src/dialogs/settings/mod.rs:2103
+#: rustconn/src/dialogs/settings/mod.rs:2116
 msgid "No highlight rules"
 msgstr "Sem regras de destaque"
 
@@ -1555,7 +1591,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:932
 #: rustconn/src/dialogs/connection/advanced_tab.rs:936
-#: rustconn/src/dialogs/settings/mod.rs:2221
+#: rustconn/src/dialogs/settings/mod.rs:2234
 msgid "Pattern (regex)"
 msgstr "Padrão (regex)"
 
@@ -1567,22 +1603,22 @@ msgstr "Sublinhado"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:980
 #: rustconn/src/dialogs/connection/advanced_tab.rs:983
-#: rustconn/src/dialogs/settings/mod.rs:2165
-#: rustconn/src/dialogs/settings/mod.rs:2167
+#: rustconn/src/dialogs/settings/mod.rs:2178
+#: rustconn/src/dialogs/settings/mod.rs:2180
 msgid "Enable rule"
 msgstr "Ativar regra"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:988
 #: rustconn/src/dialogs/connection/dialog/rows.rs:288
 #: rustconn/src/dialogs/connection/dialog/rows.rs:290
-#: rustconn/src/dialogs/settings/mod.rs:2182
+#: rustconn/src/dialogs/settings/mod.rs:2195
 #: rustconn/src/window/edit_group.rs:2455
 #: rustconn/src/window/edit_group.rs:2457
 msgid "Delete rule"
 msgstr "Eliminar regra"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:992
-#: rustconn/src/dialogs/settings/mod.rs:2186
+#: rustconn/src/dialogs/settings/mod.rs:2199
 msgid "Delete highlight rule"
 msgstr "Eliminar regra de destaque"
 
@@ -9075,7 +9111,7 @@ msgid "Backup failed"
 msgstr "Falha na cópia de segurança"
 
 #: rustconn/src/dialogs/settings/mod.rs:597
-#: rustconn/src/dialogs/settings/mod.rs:730
+#: rustconn/src/dialogs/settings/mod.rs:743
 msgid "Cannot access the configuration directory: {}"
 msgstr "Não é possível aceder ao diretório de configuração: {}"
 
@@ -9095,11 +9131,11 @@ msgstr ""
 "aplicar as alterações."
 
 #: rustconn/src/dialogs/settings/mod.rs:644 rustconn/src/sidebar_ui.rs:731
-#: rustconn/src/window/session_restore.rs:216
+#: rustconn/src/window/session_restore.rs:226
 msgid "Restore"
 msgstr "Restaurar"
 
-#: rustconn/src/dialogs/settings/mod.rs:676
+#: rustconn/src/dialogs/settings/mod.rs:680
 msgid ""
 "The files were restored, but the settings could not be reloaded. Restart "
 "RustConn to apply them."
@@ -9107,42 +9143,51 @@ msgstr ""
 "Os arquivos foram restaurados, mas não foi possível recarregar as "
 "configurações. Reinicie o RustConn para aplicá-las."
 
-#: rustconn/src/dialogs/settings/mod.rs:691
-msgid "Settings Restored"
-msgstr "Definições restauradas"
+#: rustconn/src/dialogs/settings/mod.rs:697
+msgid ""
+"Restored {} files. They are encrypted: restart RustConn and enter the App "
+"Lock password that was set when the backup was made."
+msgstr ""
+"{} ficheiros restaurados. Estão encriptados: reinicie o RustConn e introduza "
+"a palavra-passe do bloqueio da aplicação em vigor quando a cópia de "
+"segurança foi feita."
 
-#: rustconn/src/dialogs/settings/mod.rs:693
+#: rustconn/src/dialogs/settings/mod.rs:702
 msgid "Restored {} files. Restart RustConn to apply the restored settings."
 msgstr ""
 "{} ficheiros restaurados. Reinicie o RustConn para aplicar as definições "
 "restauradas."
 
-#: rustconn/src/dialogs/settings/mod.rs:697
+#: rustconn/src/dialogs/settings/mod.rs:707
+msgid "Settings Restored"
+msgstr "Definições restauradas"
+
+#: rustconn/src/dialogs/settings/mod.rs:710
 msgid "Restart Later"
 msgstr "Reiniciar depois"
 
-#: rustconn/src/dialogs/settings/mod.rs:698
+#: rustconn/src/dialogs/settings/mod.rs:711
 msgid "Quit Now"
 msgstr "Sair agora"
 
-#: rustconn/src/dialogs/settings/mod.rs:719
-#: rustconn/src/dialogs/settings/mod.rs:728
+#: rustconn/src/dialogs/settings/mod.rs:732
+#: rustconn/src/dialogs/settings/mod.rs:741
 msgid "Restore failed"
 msgstr "Falha na restauração"
 
-#: rustconn/src/dialogs/settings/mod.rs:995
+#: rustconn/src/dialogs/settings/mod.rs:1008
 msgid "No Overrides to Reset"
 msgstr "Nenhuma substituição para repor"
 
-#: rustconn/src/dialogs/settings/mod.rs:996
+#: rustconn/src/dialogs/settings/mod.rs:1009
 msgid "Every connection already follows the global monitoring switch."
 msgstr "Todas as ligações já seguem o interruptor global de monitorização."
 
-#: rustconn/src/dialogs/settings/mod.rs:1003
+#: rustconn/src/dialogs/settings/mod.rs:1016
 msgid "Reset Per-Connection Overrides?"
 msgstr "Repor as substituições por ligação?"
 
-#: rustconn/src/dialogs/settings/mod.rs:1005
+#: rustconn/src/dialogs/settings/mod.rs:1018
 msgid ""
 "Connections that switch monitoring on or off themselves: {}. After the reset "
 "they follow the global switch. Polling intervals set per connection are kept."
@@ -9151,15 +9196,15 @@ msgstr ""
 "reposição, passam a seguir o interruptor global. Os intervalos de sondagem "
 "definidos por ligação são mantidos."
 
-#: rustconn/src/dialogs/settings/mod.rs:1028
+#: rustconn/src/dialogs/settings/mod.rs:1041
 msgid "Connections reset to the global monitoring setting: {}"
 msgstr "Ligações repostas para a configuração global de monitorização: {}"
 
-#: rustconn/src/dialogs/settings/mod.rs:1036
+#: rustconn/src/dialogs/settings/mod.rs:1049
 msgid "Could Not Reset Overrides"
 msgstr "Não foi possível repor as substituições"
 
-#: rustconn/src/dialogs/settings/mod.rs:1038
+#: rustconn/src/dialogs/settings/mod.rs:1051
 msgid ""
 "The connections could not be saved. Check that the configuration folder is "
 "writable."
@@ -9167,25 +9212,25 @@ msgstr ""
 "Não foi possível guardar as ligações. Verifique se a pasta de configuração "
 "permite escrita."
 
-#: rustconn/src/dialogs/settings/mod.rs:1092
+#: rustconn/src/dialogs/settings/mod.rs:1105
 msgid "There is no portable file at {}. Create it first, or correct the path."
 msgstr ""
 "Não existe nenhum ficheiro portátil em {}. Crie-o primeiro ou corrija o "
 "caminho."
 
-#: rustconn/src/dialogs/settings/mod.rs:1147
+#: rustconn/src/dialogs/settings/mod.rs:1160
 msgid "Passphrase changed. Passwords encrypted again: {}"
 msgstr "Frase de acesso alterada. Palavras-passe cifradas novamente: {}"
 
-#: rustconn/src/dialogs/settings/mod.rs:1318
+#: rustconn/src/dialogs/settings/mod.rs:1331
 msgid "Failed to start"
 msgstr "Falha ao iniciar"
 
-#: rustconn/src/dialogs/settings/mod.rs:1863
+#: rustconn/src/dialogs/settings/mod.rs:1876
 msgid "Passphrase was not saved"
 msgstr "A frase-passe não foi guardada"
 
-#: rustconn/src/dialogs/settings/mod.rs:1865
+#: rustconn/src/dialogs/settings/mod.rs:1878
 msgid ""
 "The passphrase for the portable file was not confirmed, so it was not saved. "
 "Everything else you changed was. Open Secrets again and type the passphrase "
@@ -9195,11 +9240,11 @@ msgstr ""
 "guardada. Todas as outras alterações foram. Abra novamente Segredos e "
 "escreva a frase-passe em ambos os campos."
 
-#: rustconn/src/dialogs/settings/mod.rs:2148
+#: rustconn/src/dialogs/settings/mod.rs:2161
 msgid "Untitled rule"
 msgstr "Regra sem título"
 
-#: rustconn/src/dialogs/settings/mod.rs:2228
+#: rustconn/src/dialogs/settings/mod.rs:2241
 msgid ""
 "Regular expression, for example (?i)\\bINFO\\b. Set the colour in the fields "
 "below."
@@ -18264,11 +18309,11 @@ msgstr ""
 "Faça login novamente no navegador. A sessão será reconectada quando o login "
 "terminar."
 
-#: rustconn/src/window/session_restore.rs:207
+#: rustconn/src/window/session_restore.rs:217
 msgid "Restore previous session?"
 msgstr "Restaurar a sessão anterior?"
 
-#: rustconn/src/window/session_restore.rs:209
+#: rustconn/src/window/session_restore.rs:219
 msgid "Reopen the {} connection that was open when RustConn last closed."
 msgid_plural ""
 "Reopen the {} connections that were open when RustConn last closed."
@@ -18279,11 +18324,11 @@ msgstr[1] ""
 "Reabrir as {} ligações que estavam abertas quando o RustConn foi fechado "
 "pela última vez."
 
-#: rustconn/src/window/session_restore.rs:215
+#: rustconn/src/window/session_restore.rs:225
 msgid "Not Now"
 msgstr "Agora não"
 
-#: rustconn/src/window/session_restore.rs:290
+#: rustconn/src/window/session_restore.rs:300
 msgid "{} connection from the saved session no longer exists"
 msgid_plural "{} connections from the saved session no longer exist"
 msgstr[0] "{} ligação da sessão guardada já não existe"

@@ -1042,7 +1042,11 @@ fn build_main_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
                 // Set when a reload had to wait (a save was running, or the state
                 // was borrowed), so the next tick tries again without a new event.
                 let retry = std::cell::Cell::new(false);
+                let window_for_watch = window.gtk_window().downgrade();
                 glib::timeout_add_local(std::time::Duration::from_secs(1), move || {
+                    if let Some(window) = window_for_watch.upgrade() {
+                        crate::app_lock::report_refused_save(&window);
+                    }
                     let changed = watcher.take_changed(std::time::Duration::from_millis(700));
                     if !changed && !retry.get() {
                         return glib::ControlFlow::Continue;

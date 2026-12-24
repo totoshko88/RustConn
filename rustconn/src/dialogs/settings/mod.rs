@@ -661,9 +661,13 @@ impl SettingsDialog {
                                 // reflects the restored config.toml (including
                                 // global_variables). Without this, closing the dialog
                                 // would overwrite the restored file with stale data.
+                                let mut asks_for_password = false;
                                 match mgr.load_settings() {
                                     Ok(restored) => {
                                         *settings_for_restore_inner.borrow_mut() = restored;
+                                    }
+                                    Err(rustconn_core::error::ConfigError::Locked(_)) => {
+                                        asks_for_password = true;
                                     }
                                     Err(e) => {
                                         tracing::warn!(
@@ -687,12 +691,21 @@ impl SettingsDialog {
                                 // "Restart required" is persistent state, not a
                                 // transient result — a toast would vanish before
                                 // the user reads it (GNOME HIG: toast vs dialog).
+                                let count = count.to_string();
+                                let body = if asks_for_password {
+                                    crate::i18n::i18n_f(
+                                        "Restored {} files. They are encrypted: restart RustConn and enter the App Lock password that was set when the backup was made.",
+                                        &[&count],
+                                    )
+                                } else {
+                                    crate::i18n::i18n_f(
+                                        "Restored {} files. Restart RustConn to apply the restored settings.",
+                                        &[&count],
+                                    )
+                                };
                                 let done = adw::AlertDialog::new(
                                     Some(&crate::i18n::i18n("Settings Restored")),
-                                    Some(&crate::i18n::i18n_f(
-                                        "Restored {} files. Restart RustConn to apply the restored settings.",
-                                        &[&count.to_string()],
-                                    )),
+                                    Some(&body),
                                 );
                                 done.add_response("later", &crate::i18n::i18n("Restart Later"));
                                 done.add_response("quit", &crate::i18n::i18n("Quit Now"));

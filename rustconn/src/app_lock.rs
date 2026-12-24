@@ -182,6 +182,25 @@ pub fn refuse_quit() {
     present();
 }
 
+/// Tells the user, once, that saves are refused because the files on disk are
+/// encrypted with a key this process does not have.
+///
+/// Background workers save most changes and can only log that. Call it now and
+/// then; it waits while the application is locked.
+pub fn report_refused_save(parent: &impl IsA<gtk4::Widget>) {
+    thread_local!(static REPORTED: Cell<bool> = const { Cell::new(false) });
+    if is_locked() || !rustconn_core::config::take_refused_save() || REPORTED.replace(true) {
+        return;
+    }
+    crate::alert::show_error(
+        parent,
+        &i18n("Changes Are Not Being Saved"),
+        &i18n(
+            "The configuration files were encrypted after this RustConn started. Restart RustConn and enter the App Lock password. Changes made until then are lost.",
+        ),
+    );
+}
+
 fn windows() -> impl Iterator<Item = gtk4::Window> {
     gtk4::Window::toplevels()
         .iter::<glib::Object>()
@@ -449,7 +468,9 @@ fn check_password(
     let message = message.clone();
     let content = content.clone();
     glib::spawn_future_local(async move {
-        let outcome = gio::spawn_blocking(move || lock.verify(&password)).await;
+        // Also opens the encrypted files, which `start` is about to load.
+        let outcome =
+            gio::spawn_blocking(move || ConfigManager::new()?.unlock_app(&lock, &password)).await;
         let text = match outcome {
             Ok(Ok(true)) => {
                 unlock();

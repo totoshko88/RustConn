@@ -4604,6 +4604,8 @@ Back up your entire RustConn configuration as a single ZIP archive.
 
 > **Note:** After restoring, any changes made in the Settings dialog before closing it will be discarded. Close the dialog and restart RustConn to apply the restored configuration. Until you restart, RustConn does not save its settings (window state, expanded groups, history), so the restored file is not overwritten by the old in-memory values.
 
+With [App Lock encryption](#app-lock) on, the files in the archive are encrypted. Without it they are plain text, so keep the archive where you would keep the configuration itself.
+
 **What's Included:**
 
 | Included | Not Included |
@@ -5184,13 +5186,30 @@ App Lock asks for a password before RustConn can be used. Turn it on in **Settin
 
 **On the command line**, `rustconn-cli` asks for the same password before every command, whether or not the window is unlocked, and remembers nothing between runs. The question goes to the terminal, so pipes and `--password-stdin` keep working. **A script, cron job or service with no terminal is refused while App Lock is on.** See the [CLI reference](CLI_REFERENCE.md#app-lock).
 
-**What it does not do.** App Lock covers RustConn and `rustconn-cli`; it is not encryption:
-- `connections.toml` and the other files stay readable to anyone who can use your account, who can also remove the lock by deleting `app_lock.toml` next to `config.toml`.
-- External viewers (FreeRDP, TigerVNC and others) are windows of other programs and stay on screen.
+**Encrypting the files.** Without it, App Lock only guards the two programs: `connections.toml` and the other files stay readable to anyone who can use your account, who can also remove the lock by deleting `app_lock.toml` next to `config.toml`. Turn on **Encrypt connections and settings** in the App Lock dialog to encrypt them under the same password (AES-256-GCM, with the key protected by Argon2id). It is off by default.
 
-Lock your desktop session as well when you leave the computer.
+> **If you forget the password with encryption on, your connections and settings are lost.** Nobody can recover them. Keep the password in a password manager.
+>
+> **The same goes for `app_lock.toml`**, which holds the key to the files, itself encrypted under the password. Without that file RustConn stays locked, whatever you type. Every settings backup made with encryption on contains it, so make one after turning encryption on; to recover, take `app_lock.toml` out of that archive and put it next to `config.toml`.
 
-**A forgotten password cannot be recovered.** Quit RustConn, delete `app_lock.toml` from its configuration directory (`~/.config/rustconn`) and set App Lock up again; connections and saved passwords are not affected. The file holds an Argon2id hash, never the password, and is not part of a settings backup.
+| Encrypted | Not encrypted |
+|-----------|---------------|
+| Connections, groups, templates, snippets, clusters, workspaces | Session logs and recordings |
+| Settings, global variables, credential backend settings | Scripts, custom terminal themes, RDP known hosts |
+| History, trash, sync state, the sessions to restore, the last route of each connection | Cloud Sync files, `.rcn` files and other exports |
+| The copies RustConn puts aside (`.bak`, `.unreadable-…`) | `credentials.enc` and `credentials-portable.enc`, which have their own encryption |
+
+- Language, renderer and colour scheme are repeated in a readable `early_ui.toml`, because RustConn needs them before it can ask.
+- A settings backup made with encryption on is encrypted too, and opens with the password in force when it was made. To restore it on another computer, restore it there before setting up App Lock; RustConn asks for the backup's password at the next start. A backup made under the App Lock in use now restores as usual, also after a password change.
+- Changing the password does not change the key that encrypts the files. Someone who has an old backup and knows the old password can therefore still open them. If the old password has leaked, turn encryption off and on again, which makes a new key.
+- Turning the encryption or App Lock off writes plain files again. Do that before going back to a RustConn older than this feature. Such a version cannot read the encrypted files and stops at start with an error; it leaves them as they are, except that its `rustconn-cli history clear` replaces the encrypted history with an empty one.
+- If the files are encrypted while another RustConn window is already running, for example by restoring a backup, that window cannot save any more and says so. Restart it.
+- Files written before you turned encryption on may survive in disk snapshots, old backups and unused disk space. RustConn cannot erase those.
+- While RustConn runs, also while it is locked, the key is in its memory, because sessions and saves go on.
+
+**What it does not do.** External viewers (FreeRDP, TigerVNC and others) are windows of other programs and stay on screen. Lock your desktop session as well when you leave the computer.
+
+**A forgotten password cannot be recovered.** With encryption off, quit RustConn, delete `app_lock.toml` from its configuration directory (`~/.config/rustconn`) and set App Lock up again; connections and saved passwords are not affected. With encryption on, there is no way back in: move the configuration directory away and restore an unencrypted backup, if you have one. The lock file never holds the password.
 
 ### Several Credential Backends
 

@@ -764,6 +764,17 @@ if contains_sensitive_prompt(line) {
 
 Backend passwords stored in settings (KeePassXC, Bitwarden, 1Password, Passbolt master passwords) are encrypted with AES-256-GCM + Argon2id key derivation, tied to a machine-specific key. Values in the old XOR-obfuscated format are no longer read (`local_crypto.rs`); such a password has to be entered again.
 
+### Configuration File Encryption
+
+App Lock can encrypt the configuration files (`config/encryption.rs`, off by default). A random data key encrypts them with AES-256-GCM; the password, through Argon2id, encrypts only the data key. The sealed data key is stored once, in `app_lock.toml`; an encrypted file names the key it needs on its first line. Changing the password rewrites that one small file, and a save costs no Argon2. The price is that `app_lock.toml` is part of the data: it goes into every encrypted settings backup, a process that holds the key writes it again when it disappears, and without it RustConn stays locked.
+
+- **All access goes through `ConfigManager`.** It decrypts on read and encrypts in `write_unlocked_as`, the one place config bytes reach the disk. A new file that names connections is added to `DATA_FILES`; one that is not TOML uses `read_private_file` and `write_private_file`. Reading or writing such a file with `std::fs` bypasses the encryption.
+- **The disk decides on each write, not the process.** A process without the current key gets `ConfigError::Locked` instead of replacing a file it cannot read, so a GUI and a CLI started before a change cannot undo it. Background saves can only log that, so the GUI asks `take_refused_save` and tells the user. The check reads `app_lock.toml` and the first line of two files, a few microseconds per save.
+- **Every step of a switch-over leaves all files readable.** The lock is written before the first file is encrypted and removed after the last one is decrypted; each file is replaced atomically; plaintext and encrypted files may be mixed. The next unlock finishes what was interrupted.
+- **The first line is not TOML**, so a RustConn without this feature fails to parse `connections.toml` and stops, rather than taking it for an empty configuration. Turning encryption on therefore creates that file when there is none.
+- **Content is bound to its file name** (as AES-GCM associated data), so one encrypted file cannot be passed off as another.
+- **Settings needed before the unlock** (language, renderer, colour scheme) are repeated in plain text in `early_ui.toml`; read them through `startup_ui_file`.
+
 ### SecretString Usage
 
 All passwords and keys use `secrecy::SecretString`:
@@ -1545,7 +1556,7 @@ rustconn-core/src/
 ├── lib.rs                 # Public API re-exports
 ├── error.rs               # Error types
 ├── models/                # Data models (incl. smart_folder.rs, highlight.rs, dynamic_folder.rs)
-├── config/                # Settings persistence, keybindings
+├── config/                # Settings persistence, keybindings, App Lock and its file encryption
 ├── connection/            # Connection management
 │   ├── mod.rs             # Module exports
 │   ├── manager.rs         # ConnectionManager with debounced persistence

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.24.6\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 16:46+0100\n"
+"POT-Creation-Date: 2026-12-24 16:58+0100\n"
 "PO-Revision-Date: 2026-11-04 10:00+0700\n"
 "Last-Translator: dinhkarate <dinhkarat@gmail.com>\n"
 "Language-Team: Vietnamese\n"
@@ -17,7 +17,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2613
+#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2617
 #: rustconn/src/dialogs/credential_transfer.rs:643
 #: rustconn/src/dialogs/credential_transfer.rs:652
 #: rustconn/src/dialogs/credential_transfer.rs:719
@@ -42,7 +42,7 @@ msgid "Close"
 msgstr "Đóng"
 
 #: rustconn/src/alert.rs:34 rustconn/src/alert.rs:96
-#: rustconn/src/dialogs/app_lock.rs:289 rustconn/src/dialogs/ask_prompt.rs:150
+#: rustconn/src/dialogs/app_lock.rs:312 rustconn/src/dialogs/ask_prompt.rs:150
 #: rustconn/src/dialogs/backend_profiles.rs:478
 #: rustconn/src/dialogs/bitwarden_unlock.rs:153
 #: rustconn/src/dialogs/connection/dialog/construction.rs:210
@@ -61,7 +61,7 @@ msgstr "Đóng"
 #: rustconn/src/dialogs/settings/clients_tab.rs:514
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:175
 #: rustconn/src/dialogs/settings/mod.rs:643
-#: rustconn/src/dialogs/settings/mod.rs:1009
+#: rustconn/src/dialogs/settings/mod.rs:1022
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:494
 #: rustconn/src/dialogs/settings/terminal_tab.rs:909
 #: rustconn/src/dialogs/settings/terminal_tab.rs:968
@@ -112,7 +112,7 @@ msgstr "Đóng"
 msgid "Cancel"
 msgstr "Hủy"
 
-#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2806
+#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2810
 #: rustconn/src/script_runner.rs:961 rustconn/src/toast.rs:295
 msgid "OK"
 msgstr "OK"
@@ -126,7 +126,7 @@ msgstr "Dữ liệu không hợp lệ"
 msgid "Don't Save"
 msgstr "Không lưu"
 
-#: rustconn/src/alert.rs:97 rustconn/src/dialogs/app_lock.rs:287
+#: rustconn/src/alert.rs:97 rustconn/src/dialogs/app_lock.rs:310
 #: rustconn/src/dialogs/backend_profiles.rs:480
 #: rustconn/src/dialogs/cluster.rs:467
 #: rustconn/src/dialogs/connection/dialog/populate.rs:91
@@ -147,12 +147,12 @@ msgstr "Lưu"
 msgid "Initialization Error"
 msgstr "Lỗi khởi tạo"
 
-#: rustconn/src/app.rs:1156
+#: rustconn/src/app.rs:1160
 msgid "KeePass password not loaded from keyring — re-enter it in Settings"
 msgstr ""
 "Chưa tải được mật khẩu KeePass từ chùm khóa — hãy nhập lại trong Cài đặt"
 
-#: rustconn/src/app.rs:1161 rustconn/src/detached_window.rs:592
+#: rustconn/src/app.rs:1165 rustconn/src/detached_window.rs:592
 #: rustconn/src/dialogs/backend_profiles.rs:674
 #: rustconn/src/dialogs/command_palette.rs:697
 #: rustconn/src/dialogs/settings/mod.rs:252
@@ -162,21 +162,21 @@ msgstr ""
 msgid "Settings"
 msgstr "Cài đặt"
 
-#: rustconn/src/app.rs:2102
+#: rustconn/src/app.rs:2106
 msgid "{} is locked. Unlock it to use the saved passwords."
 msgstr "{} đang bị khóa. Hãy mở khóa để sử dụng các mật khẩu đã lưu."
 
-#: rustconn/src/app.rs:2105
+#: rustconn/src/app.rs:2109
 msgid "Unlock…"
 msgstr "Mở khóa…"
 
-#: rustconn/src/app.rs:2113 rustconn/src/dialogs/backend_missing.rs:84
+#: rustconn/src/app.rs:2117 rustconn/src/dialogs/backend_missing.rs:84
 #: rustconn/src/embedded_rdp/connection.rs:2616 rustconn/src/vault_ops.rs:66
 #: rustconn/src/vault_ops.rs:316 rustconn/src/window/construct.rs:841
 msgid "Open Settings"
 msgstr "Mở Cài đặt"
 
-#: rustconn/src/app.rs:2134
+#: rustconn/src/app.rs:2138
 msgid ""
 "{} is selected, but the system keyring is not accessible. Run: sudo snap "
 "connect rustconn:password-manager-service — or open Settings, then Secrets, "
@@ -186,14 +186,14 @@ msgstr ""
 "snap connect rustconn:password-manager-service — hoặc mở Cài đặt, rồi Bí "
 "mật, để chọn trình lưu trữ khác."
 
-#: rustconn/src/app.rs:2139
+#: rustconn/src/app.rs:2143
 msgid ""
 "{} is selected, but it cannot store passwords yet: {}. Open Settings, then "
 "Secrets."
 msgstr ""
 "Đã chọn {}, nhưng nó chưa thể lưu mật khẩu: {}. Hãy mở Cài đặt, rồi Bí mật."
 
-#: rustconn/src/app.rs:2564
+#: rustconn/src/app.rs:2568
 msgid ""
 "The user guide could not be opened. Check your default browser and try "
 "again. Details: {}"
@@ -201,7 +201,7 @@ msgstr ""
 "Không thể mở hướng dẫn sử dụng. Hãy kiểm tra trình duyệt mặc định và thử "
 "lại. Chi tiết: {}"
 
-#: rustconn/src/app.rs:2589
+#: rustconn/src/app.rs:2593
 msgid ""
 "Quit RustConn, then run this command in a terminal and reproduce the "
 "problem. The log is written to rustconn.log in the current directory. "
@@ -213,15 +213,15 @@ msgstr ""
 "giờ được ghi vào nhật ký, nhưng nhật ký chứa tên máy chủ, tên người dùng và "
 "đường dẫn tệp. Hãy đọc nó trước khi chia sẻ."
 
-#: rustconn/src/app.rs:2591 rustconn/src/dialogs/settings/mod.rs:411
+#: rustconn/src/app.rs:2595 rustconn/src/dialogs/settings/mod.rs:411
 msgid "Debug Logging"
 msgstr "Nhật ký gỡ lỗi"
 
-#: rustconn/src/app.rs:2614 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
+#: rustconn/src/app.rs:2618 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
 msgid "Copy Command"
 msgstr "Sao chép lệnh"
 
-#: rustconn/src/app.rs:2630
+#: rustconn/src/app.rs:2634
 msgid ""
 "Modern connection manager for Linux with a GTK4/Wayland-native interface. "
 "Manage SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes, and Zero Trust "
@@ -231,31 +231,31 @@ msgstr ""
 "Quản lý các kết nối SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes và Zero "
 "Trust từ một ứng dụng duy nhất."
 
-#: rustconn/src/app.rs:2709
+#: rustconn/src/app.rs:2713
 msgid "User Guide"
 msgstr "Hướng dẫn sử dụng"
 
-#: rustconn/src/app.rs:2711
+#: rustconn/src/app.rs:2715
 msgid "Installation"
 msgstr "Hướng dẫn cài đặt"
 
-#: rustconn/src/app.rs:2715
+#: rustconn/src/app.rs:2719
 msgid "Releases"
 msgstr "Các bản phát hành"
 
-#: rustconn/src/app.rs:2719
+#: rustconn/src/app.rs:2723
 msgid "Changelog"
 msgstr "Nhật ký thay đổi"
 
-#: rustconn/src/app.rs:2729
+#: rustconn/src/app.rs:2733
 msgid "Special Thanks"
 msgstr "Lời cảm ơn đặc biệt"
 
-#: rustconn/src/app.rs:2745
+#: rustconn/src/app.rs:2749
 msgid "Made in Ukraine"
 msgstr "Sản xuất tại Ukraina"
 
-#: rustconn/src/app.rs:2746
+#: rustconn/src/app.rs:2750
 msgid "All contributors and supporters"
 msgstr "Tất cả những người đóng góp và ủng hộ"
 
@@ -263,11 +263,24 @@ msgstr "Tất cả những người đóng góp và ủng hộ"
 msgid "Sessions are open. Unlock RustConn to quit."
 msgstr "Có phiên đang mở. Hãy mở khóa RustConn để thoát."
 
-#: rustconn/src/app_lock.rs:347
+#: rustconn/src/app_lock.rs:197
+msgid "Changes Are Not Being Saved"
+msgstr "Các thay đổi không được lưu"
+
+#: rustconn/src/app_lock.rs:199
+msgid ""
+"The configuration files were encrypted after this RustConn started. Restart "
+"RustConn and enter the App Lock password. Changes made until then are lost."
+msgstr ""
+"Các tệp cấu hình đã được mã hóa sau khi RustConn này khởi động. Hãy khởi "
+"động lại RustConn và nhập mật khẩu khóa ứng dụng. Các thay đổi thực hiện "
+"trước lúc đó sẽ bị mất."
+
+#: rustconn/src/app_lock.rs:366
 msgid "RustConn Is Locked"
 msgstr "RustConn đã bị khóa"
 
-#: rustconn/src/app_lock.rs:357
+#: rustconn/src/app_lock.rs:376
 #: rustconn/src/dialogs/connection/general_tab.rs:335
 #: rustconn/src/dialogs/connection/ssh.rs:385
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:112
@@ -282,7 +295,7 @@ msgstr "RustConn đã bị khóa"
 msgid "Password"
 msgstr "Mật khẩu"
 
-#: rustconn/src/app_lock.rs:364 rustconn/src/dialogs/bitwarden_unlock.rs:158
+#: rustconn/src/app_lock.rs:383 rustconn/src/dialogs/bitwarden_unlock.rs:158
 #: rustconn/src/dialogs/kdbx_unlock.rs:122
 #: rustconn/src/dialogs/key_unlock.rs:71
 #: rustconn/src/dialogs/portable_unlock.rs:103
@@ -291,16 +304,16 @@ msgstr "Mật khẩu"
 msgid "Unlock"
 msgstr "Mở khóa"
 
-#: rustconn/src/app_lock.rs:386
+#: rustconn/src/app_lock.rs:405
 msgid "The App Lock settings cannot be read: {}"
 msgstr "Không thể đọc cài đặt khóa ứng dụng: {}"
 
-#: rustconn/src/app_lock.rs:460 rustconn/src/dialogs/app_lock.rs:226
+#: rustconn/src/app_lock.rs:481 rustconn/src/dialogs/app_lock.rs:239
 msgid "Incorrect password"
 msgstr "Mật khẩu không đúng"
 
-#: rustconn/src/app_lock.rs:464 rustconn/src/app_lock.rs:466
-#: rustconn/src/dialogs/app_lock.rs:235 rustconn/src/dialogs/kdbx_unlock.rs:218
+#: rustconn/src/app_lock.rs:485 rustconn/src/app_lock.rs:487
+#: rustconn/src/dialogs/app_lock.rs:248 rustconn/src/dialogs/kdbx_unlock.rs:218
 #: rustconn/src/dialogs/portable_unlock.rs:191
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3318
 msgid "Verification failed"
@@ -395,7 +408,7 @@ msgstr "Menu chính (F10)"
 msgid "Main Menu"
 msgstr "Menu chính"
 
-#: rustconn/src/dialogs/app_lock.rs:24 rustconn/src/dialogs/app_lock.rs:305
+#: rustconn/src/dialogs/app_lock.rs:24 rustconn/src/dialogs/app_lock.rs:328
 msgid "App Lock"
 msgstr "Khóa ứng dụng"
 
@@ -415,69 +428,91 @@ msgstr "Hỏi mật khẩu trước khi có thể dùng RustConn"
 msgid "Set Up…"
 msgstr "Thiết lập…"
 
-#: rustconn/src/dialogs/app_lock.rs:148
+#: rustconn/src/dialogs/app_lock.rs:146
 msgid "Enter the current password"
 msgstr "Nhập mật khẩu hiện tại"
 
-#: rustconn/src/dialogs/app_lock.rs:160
+#: rustconn/src/dialogs/app_lock.rs:158
 msgid "Enter a new password"
 msgstr "Nhập mật khẩu mới"
 
-#: rustconn/src/dialogs/app_lock.rs:166
+#: rustconn/src/dialogs/app_lock.rs:164
 msgid "Use at least {} characters"
 msgstr "Dùng ít nhất {} ký tự"
 
-#: rustconn/src/dialogs/app_lock.rs:175
+#: rustconn/src/dialogs/app_lock.rs:173
 msgid "The passwords do not match"
 msgstr "Mật khẩu không khớp nhau"
 
-#: rustconn/src/dialogs/app_lock.rs:231
+#: rustconn/src/dialogs/app_lock.rs:230
+msgid "Some Files Are Not Encrypted Yet"
+msgstr "Một số tệp chưa được mã hóa"
+
+#: rustconn/src/dialogs/app_lock.rs:232
+msgid ""
+"App Lock is on. RustConn tries these files again the next time it is "
+"unlocked. The first problem was: {}"
+msgstr ""
+"Khóa ứng dụng đang bật. RustConn sẽ thử lại các tệp này vào lần mở khóa tiếp "
+"theo. Sự cố đầu tiên: {}"
+
+#: rustconn/src/dialogs/app_lock.rs:244
 msgid "Could not save the App Lock settings: {}"
 msgstr "Không thể lưu cài đặt khóa ứng dụng: {}"
 
-#: rustconn/src/dialogs/app_lock.rs:246
+#: rustconn/src/dialogs/app_lock.rs:259
 msgid "Current password"
 msgstr "Mật khẩu hiện tại"
 
-#: rustconn/src/dialogs/app_lock.rs:247
+#: rustconn/src/dialogs/app_lock.rs:260
 msgid "New password"
 msgstr "Mật khẩu mới"
 
-#: rustconn/src/dialogs/app_lock.rs:248
+#: rustconn/src/dialogs/app_lock.rs:261
 msgid "Confirm new password"
 msgstr "Xác nhận mật khẩu mới"
 
-#: rustconn/src/dialogs/app_lock.rs:252
+#: rustconn/src/dialogs/app_lock.rs:265
 msgid ""
 "A forgotten password cannot be recovered. App Lock protects the RustConn "
-"windows and rustconn-cli; it does not encrypt your files or lock external "
-"viewers."
+"windows and rustconn-cli, but not external viewers."
 msgstr ""
 "Không thể khôi phục mật khẩu đã quên. Khóa ứng dụng bảo vệ các cửa sổ "
-"RustConn và rustconn-cli; nó không mã hóa tệp của bạn và không khóa các "
-"trình xem bên ngoài."
+"RustConn và rustconn-cli, nhưng không bảo vệ các trình xem bên ngoài."
 
-#: rustconn/src/dialogs/app_lock.rs:257
+#: rustconn/src/dialogs/app_lock.rs:270
 msgid "New password (empty keeps the current one)"
 msgstr "Mật khẩu mới (để trống sẽ giữ mật khẩu hiện tại)"
 
-#: rustconn/src/dialogs/app_lock.rs:263
+#: rustconn/src/dialogs/app_lock.rs:276
 msgid "Lock after inactivity"
 msgstr "Khóa sau khi không hoạt động"
 
-#: rustconn/src/dialogs/app_lock.rs:264
+#: rustconn/src/dialogs/app_lock.rs:277
 msgid "Minutes without input in RustConn; 0 never locks"
 msgstr "Số phút không thao tác trong RustConn; 0 là không bao giờ khóa"
 
-#: rustconn/src/dialogs/app_lock.rs:275
+#: rustconn/src/dialogs/app_lock.rs:288
 msgid "Lock with the screen"
 msgstr "Khóa cùng màn hình"
 
-#: rustconn/src/dialogs/app_lock.rs:276
+#: rustconn/src/dialogs/app_lock.rs:289
 msgid "Also when the computer suspends"
 msgstr "Cả khi máy tính tạm ngưng"
 
-#: rustconn/src/dialogs/app_lock.rs:324
+#: rustconn/src/dialogs/app_lock.rs:296
+msgid "Encrypt connections and settings"
+msgstr "Mã hóa kết nối và cài đặt"
+
+#: rustconn/src/dialogs/app_lock.rs:298
+msgid ""
+"The files on disk can only be read with the password. If you forget it, your "
+"connections are lost."
+msgstr ""
+"Chỉ có thể đọc các tệp trên đĩa bằng mật khẩu. Nếu quên mật khẩu, bạn sẽ mất "
+"các kết nối."
+
+#: rustconn/src/dialogs/app_lock.rs:348
 msgid "Turn Off App Lock"
 msgstr "Tắt khóa ứng dụng"
 
@@ -658,7 +693,7 @@ msgstr "Tạo"
 #: rustconn/src/dialogs/connection/advanced_tab.rs:919
 #: rustconn/src/dialogs/connection/general_tab.rs:112
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:134
-#: rustconn/src/dialogs/export.rs:383 rustconn/src/dialogs/settings/mod.rs:2201
+#: rustconn/src/dialogs/export.rs:383 rustconn/src/dialogs/settings/mod.rs:2214
 #: rustconn/src/dialogs/smart_folder.rs:118 rustconn/src/dialogs/snippet.rs:193
 #: rustconn/src/dialogs/template.rs:577
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:78
@@ -1222,7 +1257,7 @@ msgid "Reset Theme"
 msgstr "Đặt lại chủ đề"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:291
-#: rustconn/src/dialogs/settings/mod.rs:1010
+#: rustconn/src/dialogs/settings/mod.rs:1023
 #: rustconn/src/dialogs/statistics.rs:87
 msgid "Reset"
 msgstr "Đặt lại"
@@ -1438,7 +1473,7 @@ msgid "Regex-based text highlighting for this connection"
 msgstr "Tô sáng văn bản dựa trên regex cho kết nối này"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:628
-#: rustconn/src/dialogs/settings/mod.rs:2103
+#: rustconn/src/dialogs/settings/mod.rs:2116
 msgid "No highlight rules"
 msgstr "Không có quy tắc tô sáng"
 
@@ -1537,7 +1572,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:932
 #: rustconn/src/dialogs/connection/advanced_tab.rs:936
-#: rustconn/src/dialogs/settings/mod.rs:2221
+#: rustconn/src/dialogs/settings/mod.rs:2234
 msgid "Pattern (regex)"
 msgstr "Mẫu (regex)"
 
@@ -1549,22 +1584,22 @@ msgstr "Gạch chân"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:980
 #: rustconn/src/dialogs/connection/advanced_tab.rs:983
-#: rustconn/src/dialogs/settings/mod.rs:2165
-#: rustconn/src/dialogs/settings/mod.rs:2167
+#: rustconn/src/dialogs/settings/mod.rs:2178
+#: rustconn/src/dialogs/settings/mod.rs:2180
 msgid "Enable rule"
 msgstr "Bật quy tắc"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:988
 #: rustconn/src/dialogs/connection/dialog/rows.rs:288
 #: rustconn/src/dialogs/connection/dialog/rows.rs:290
-#: rustconn/src/dialogs/settings/mod.rs:2182
+#: rustconn/src/dialogs/settings/mod.rs:2195
 #: rustconn/src/window/edit_group.rs:2455
 #: rustconn/src/window/edit_group.rs:2457
 msgid "Delete rule"
 msgstr "Xóa quy tắc"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:992
-#: rustconn/src/dialogs/settings/mod.rs:2186
+#: rustconn/src/dialogs/settings/mod.rs:2199
 msgid "Delete highlight rule"
 msgstr "Xóa quy tắc tô sáng"
 
@@ -8990,7 +9025,7 @@ msgid "Backup failed"
 msgstr "Sao lưu thất bại"
 
 #: rustconn/src/dialogs/settings/mod.rs:597
-#: rustconn/src/dialogs/settings/mod.rs:730
+#: rustconn/src/dialogs/settings/mod.rs:743
 msgid "Cannot access the configuration directory: {}"
 msgstr "Không thể truy cập thư mục cấu hình: {}"
 
@@ -9010,11 +9045,11 @@ msgstr ""
 "đổi."
 
 #: rustconn/src/dialogs/settings/mod.rs:644 rustconn/src/sidebar_ui.rs:731
-#: rustconn/src/window/session_restore.rs:216
+#: rustconn/src/window/session_restore.rs:226
 msgid "Restore"
 msgstr "Khôi phục"
 
-#: rustconn/src/dialogs/settings/mod.rs:676
+#: rustconn/src/dialogs/settings/mod.rs:680
 msgid ""
 "The files were restored, but the settings could not be reloaded. Restart "
 "RustConn to apply them."
@@ -9022,42 +9057,50 @@ msgstr ""
 "Đã khôi phục các tệp nhưng không thể tải lại cài đặt. Hãy khởi động lại "
 "RustConn để áp dụng."
 
-#: rustconn/src/dialogs/settings/mod.rs:691
-msgid "Settings Restored"
-msgstr "Đã khôi phục cài đặt"
+#: rustconn/src/dialogs/settings/mod.rs:697
+msgid ""
+"Restored {} files. They are encrypted: restart RustConn and enter the App "
+"Lock password that was set when the backup was made."
+msgstr ""
+"Đã khôi phục {} tệp. Các tệp này được mã hóa: hãy khởi động lại RustConn và "
+"nhập mật khẩu khóa ứng dụng được đặt khi tạo bản sao lưu."
 
-#: rustconn/src/dialogs/settings/mod.rs:693
+#: rustconn/src/dialogs/settings/mod.rs:702
 msgid "Restored {} files. Restart RustConn to apply the restored settings."
 msgstr ""
 "Đã khôi phục {} tệp. Hãy khởi động lại RustConn để áp dụng cài đặt đã khôi "
 "phục."
 
-#: rustconn/src/dialogs/settings/mod.rs:697
+#: rustconn/src/dialogs/settings/mod.rs:707
+msgid "Settings Restored"
+msgstr "Đã khôi phục cài đặt"
+
+#: rustconn/src/dialogs/settings/mod.rs:710
 msgid "Restart Later"
 msgstr "Khởi động lại sau"
 
-#: rustconn/src/dialogs/settings/mod.rs:698
+#: rustconn/src/dialogs/settings/mod.rs:711
 msgid "Quit Now"
 msgstr "Thoát ngay"
 
-#: rustconn/src/dialogs/settings/mod.rs:719
-#: rustconn/src/dialogs/settings/mod.rs:728
+#: rustconn/src/dialogs/settings/mod.rs:732
+#: rustconn/src/dialogs/settings/mod.rs:741
 msgid "Restore failed"
 msgstr "Khôi phục thất bại"
 
-#: rustconn/src/dialogs/settings/mod.rs:995
+#: rustconn/src/dialogs/settings/mod.rs:1008
 msgid "No Overrides to Reset"
 msgstr "Không có giá trị ghi đè nào để đặt lại"
 
-#: rustconn/src/dialogs/settings/mod.rs:996
+#: rustconn/src/dialogs/settings/mod.rs:1009
 msgid "Every connection already follows the global monitoring switch."
 msgstr "Mọi kết nối đều đã theo công tắc giám sát chung."
 
-#: rustconn/src/dialogs/settings/mod.rs:1003
+#: rustconn/src/dialogs/settings/mod.rs:1016
 msgid "Reset Per-Connection Overrides?"
 msgstr "Đặt lại giá trị ghi đè theo từng kết nối?"
 
-#: rustconn/src/dialogs/settings/mod.rs:1005
+#: rustconn/src/dialogs/settings/mod.rs:1018
 msgid ""
 "Connections that switch monitoring on or off themselves: {}. After the reset "
 "they follow the global switch. Polling intervals set per connection are kept."
@@ -9065,15 +9108,15 @@ msgstr ""
 "Các kết nối tự bật hoặc tắt giám sát: {}. Sau khi đặt lại, chúng sẽ theo "
 "công tắc chung. Chu kỳ thăm dò được đặt riêng cho từng kết nối vẫn được giữ."
 
-#: rustconn/src/dialogs/settings/mod.rs:1028
+#: rustconn/src/dialogs/settings/mod.rs:1041
 msgid "Connections reset to the global monitoring setting: {}"
 msgstr "Các kết nối đã được đặt lại theo cài đặt giám sát chung: {}"
 
-#: rustconn/src/dialogs/settings/mod.rs:1036
+#: rustconn/src/dialogs/settings/mod.rs:1049
 msgid "Could Not Reset Overrides"
 msgstr "Không thể đặt lại giá trị ghi đè"
 
-#: rustconn/src/dialogs/settings/mod.rs:1038
+#: rustconn/src/dialogs/settings/mod.rs:1051
 msgid ""
 "The connections could not be saved. Check that the configuration folder is "
 "writable."
@@ -9081,24 +9124,24 @@ msgstr ""
 "Không thể lưu các kết nối. Hãy kiểm tra xem thư mục cấu hình có ghi được "
 "không."
 
-#: rustconn/src/dialogs/settings/mod.rs:1092
+#: rustconn/src/dialogs/settings/mod.rs:1105
 msgid "There is no portable file at {}. Create it first, or correct the path."
 msgstr ""
 "Không có tệp di động nào tại {}. Hãy tạo tệp trước, hoặc sửa lại đường dẫn."
 
-#: rustconn/src/dialogs/settings/mod.rs:1147
+#: rustconn/src/dialogs/settings/mod.rs:1160
 msgid "Passphrase changed. Passwords encrypted again: {}"
 msgstr "Đã đổi cụm mật khẩu. Số mật khẩu được mã hóa lại: {}"
 
-#: rustconn/src/dialogs/settings/mod.rs:1318
+#: rustconn/src/dialogs/settings/mod.rs:1331
 msgid "Failed to start"
 msgstr "Khởi chạy thất bại"
 
-#: rustconn/src/dialogs/settings/mod.rs:1863
+#: rustconn/src/dialogs/settings/mod.rs:1876
 msgid "Passphrase was not saved"
 msgstr "Chưa lưu cụm mật khẩu"
 
-#: rustconn/src/dialogs/settings/mod.rs:1865
+#: rustconn/src/dialogs/settings/mod.rs:1878
 msgid ""
 "The passphrase for the portable file was not confirmed, so it was not saved. "
 "Everything else you changed was. Open Secrets again and type the passphrase "
@@ -9108,11 +9151,11 @@ msgstr ""
 "đổi khác của bạn đã được lưu. Hãy mở lại Bí mật và nhập cụm mật khẩu vào cả "
 "hai trường."
 
-#: rustconn/src/dialogs/settings/mod.rs:2148
+#: rustconn/src/dialogs/settings/mod.rs:2161
 msgid "Untitled rule"
 msgstr "Quy tắc chưa đặt tên"
 
-#: rustconn/src/dialogs/settings/mod.rs:2228
+#: rustconn/src/dialogs/settings/mod.rs:2241
 msgid ""
 "Regular expression, for example (?i)\\bINFO\\b. Set the colour in the fields "
 "below."
@@ -18061,21 +18104,21 @@ msgid ""
 msgstr ""
 "Hãy đăng nhập lại trong trình duyệt. Phiên sẽ kết nối lại khi đăng nhập xong."
 
-#: rustconn/src/window/session_restore.rs:207
+#: rustconn/src/window/session_restore.rs:217
 msgid "Restore previous session?"
 msgstr "Khôi phục phiên trước đó?"
 
-#: rustconn/src/window/session_restore.rs:209
+#: rustconn/src/window/session_restore.rs:219
 msgid "Reopen the {} connection that was open when RustConn last closed."
 msgid_plural ""
 "Reopen the {} connections that were open when RustConn last closed."
 msgstr[0] "Mở lại {} kết nối đang mở khi RustConn đóng lần trước."
 
-#: rustconn/src/window/session_restore.rs:215
+#: rustconn/src/window/session_restore.rs:225
 msgid "Not Now"
 msgstr "Để sau"
 
-#: rustconn/src/window/session_restore.rs:290
+#: rustconn/src/window/session_restore.rs:300
 msgid "{} connection from the saved session no longer exists"
 msgid_plural "{} connections from the saved session no longer exist"
 msgstr[0] "{} kết nối từ phiên đã lưu không còn tồn tại"

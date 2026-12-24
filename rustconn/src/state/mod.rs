@@ -605,6 +605,8 @@ impl AppState {
         // Every ssh-based launch reads the Settings agent socket from core.
         rustconn_core::sftp::set_global_agent_socket(settings.ssh_agent_socket.as_deref());
 
+        let routing_memory = rustconn_core::connection::RoutingMemory::load(&config_manager);
+
         Ok(Self {
             connection_manager,
             snippet_manager,
@@ -629,9 +631,7 @@ impl AppState {
             keyring_jobs,
             keyring_gate,
             config_file_notice,
-            routing_memory: std::cell::RefCell::new(
-                rustconn_core::connection::RoutingMemory::load_default(),
-            ),
+            routing_memory: std::cell::RefCell::new(routing_memory),
             confirmed_reroutes: std::cell::RefCell::new(std::collections::HashSet::new()),
             confirmed_bastion_skips: std::cell::RefCell::new(std::collections::HashSet::new()),
             gateway_choices: std::cell::RefCell::new(std::collections::HashMap::new()),
@@ -894,7 +894,7 @@ impl AppState {
             return;
         }
         tracing::info!(changed, "Recorded a local route change as the known route");
-        if let Err(e) = self.routing_memory.borrow().save_default() {
+        if let Err(e) = self.routing_memory.borrow().save(&self.config_manager) {
             tracing::warn!(error = %e, "Failed to persist connection routing memory");
         }
     }
@@ -1010,7 +1010,7 @@ impl AppState {
             let mut mem = self.routing_memory.borrow_mut();
             mem.remember(connection_id, route);
         }
-        if let Err(e) = self.routing_memory.borrow().save_default() {
+        if let Err(e) = self.routing_memory.borrow().save(&self.config_manager) {
             tracing::warn!(error = %e, "Failed to persist connection routing memory");
         }
     }

@@ -4,6 +4,7 @@
 //! configuration files in TOML format.
 
 pub mod app_lock;
+mod encryption;
 pub mod keybindings;
 mod manager;
 pub mod merge;
@@ -12,6 +13,7 @@ mod version_skew;
 pub mod watch;
 
 pub use app_lock::AppLock;
+pub use encryption::{SavedAppLock, startup_ui_file, take_refused_save};
 pub use keybindings::{
     KeybindingCategory, KeybindingDef, KeybindingSettings, MacroKeybindError, default_keybindings,
     default_passthrough_exceptions, is_valid_accelerator, validate_macro_keybind,
