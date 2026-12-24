@@ -274,14 +274,20 @@ fn show_dialog(parent: &impl IsA<gtk4::Widget>, on_changed: Rc<dyn Fn()>) {
     let new_row = password_row(i18n("New password"));
     let confirm_row = password_row(i18n("Confirm new password"));
 
+    // The hint sits in the description, which wraps: a row title is cut off
+    // with an ellipsis on a 360 px window.
+    let mut description = i18n(
+        "A forgotten password cannot be recovered. App Lock protects the RustConn windows and rustconn-cli, but not external viewers.",
+    );
+    if is_on {
+        description.push_str("\n\n");
+        description.push_str(&i18n("Leave the new password empty to keep the current one."));
+    }
     let password_group = adw::PreferencesGroup::builder()
-        .description(i18n(
-            "A forgotten password cannot be recovered. App Lock protects the RustConn windows and rustconn-cli, but not external viewers.",
-        ))
+        .description(description)
         .build();
     if is_on {
         password_group.add(&current_row);
-        new_row.set_title(&i18n("New password (empty keeps the current one)"));
     }
     password_group.add(&new_row);
     password_group.add(&confirm_row);
