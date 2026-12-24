@@ -36,6 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The App Lock row no longer says "On: RustConn asks for the password when it starts" (review S6)** - the lock also works after inactivity, with the screen and by hand, so the row says that a password is needed to start and to unlock.
 
+- **A window that appears again and again while locked is remembered once (review S8)** - the list of hidden windows grew by one entry per hide.
+
 ### Changed
 
 - **The last route of each connection is stored in the configuration directory** - `connection-routes.json` holds host and user names, so it moved from `~/.local/share/rustconn` to `~/.config/rustconn`, where App Lock can encrypt it. The existing file is moved at the next start. (`rustconn-core/src/connection/routing_memory.rs`)

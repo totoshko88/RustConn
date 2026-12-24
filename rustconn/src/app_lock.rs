@@ -328,7 +328,14 @@ fn is_lock_window(window: &gtk4::Window) -> bool {
 
 /// Hides `window` until the unlock.
 fn hide(window: &gtk4::Window) {
-    HIDDEN.with_borrow_mut(|hidden| hidden.push(window.downgrade()));
+    // A window that keeps coming back while locked is listed once, and the list
+    // drops the ones that are gone.
+    HIDDEN.with_borrow_mut(|hidden| {
+        hidden.retain(|w| w.upgrade().is_some());
+        if !hidden.iter().any(|w| w.upgrade().as_ref() == Some(window)) {
+            hidden.push(window.downgrade());
+        }
+    });
     window.set_visible(false);
 }
 
