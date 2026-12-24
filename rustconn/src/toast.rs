@@ -36,7 +36,8 @@ pub fn plain_toast(message: &str) -> adw::Toast {
 ///
 /// `adw::Banner` parses its title as Pango markup by default, the same trap as
 /// [`plain_toast`]: a database path, sync group or error text containing `&` or
-/// `<` would break the banner or render as markup. Every banner in this crate is
+/// `<` would break the banner or render as markup. It also gets the layout that
+/// keeps a wrapped banner off the content below it. Every banner in this crate is
 /// built here; set the text later with `set_title`, which keeps the flag.
 #[must_use]
 #[expect(
@@ -47,6 +48,7 @@ pub fn plain_banner(title: &str) -> adw::Banner {
     adw::Banner::builder()
         .title(title)
         .use_markup(false)
+        .layout_manager(&crate::banner_layout::BannerLayout::default())
         .build()
 }
 
