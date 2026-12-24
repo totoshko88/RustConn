@@ -79,6 +79,19 @@ fn unlocked() -> std::sync::MutexGuard<'static, BTreeMap<PathBuf, (DataKey, AppL
         .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
+/// Something the user should hear about that is no reason to stop; see
+/// [`ConfigManager::take_notices`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Notice {
+    /// A data file (by name) was read as plaintext although the others are
+    /// encrypted. An interrupted switch-over does that, and so does whoever
+    /// replaced the file. The next save, or the next unlock, encrypts it.
+    PlainFile(String),
+}
+
+/// The notices of each configuration directory not taken yet.
+static NOTICES: Mutex<BTreeMap<PathBuf, Vec<Notice>>> = Mutex::new(BTreeMap::new());
+
 /// Set when a save was refused; see [`take_refused_save`].
 static SAVE_REFUSED: AtomicBool = AtomicBool::new(false);
 
@@ -360,6 +373,32 @@ impl ConfigManager {
         unlocked().remove(self.config_dir());
     }
 
+    /// What happened since the last call that the user should be told, once. They
+    /// are kept until taken, and a repeat of one that is waiting is not added.
+    pub fn take_notices(&self) -> Vec<Notice> {
+        NOTICES
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .remove(self.config_dir())
+            .unwrap_or_default()
+    }
+
+    fn note(&self, notice: Notice) {
+        fn add(waiting: &mut Vec<Notice>, notice: Notice) {
+            if !waiting.contains(&notice) {
+                waiting.push(notice);
+            }
+        }
+        add(
+            NOTICES
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .entry(self.config_dir().to_path_buf())
+                .or_default(),
+            notice,
+        );
+    }
+
     // ========== Reading and writing files ==========
 
     /// Reads a file of the configuration directory that may be encrypted; `None`
@@ -378,10 +417,30 @@ impl ConfigManager {
             Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
             Err(e) => return Err(unreadable(path, &e)),
         };
+        if key_id(&bytes).is_none() {
+            self.note_if_plain_among_encrypted(path);
+        }
         let mut plain = self.decrypt(path, bytes)?;
         String::from_utf8(std::mem::take(&mut *plain))
             .map(|text| Some(Zeroizing::new(text)))
             .map_err(|e| unreadable(path, &e.utf8_error()))
+    }
+
+    /// Notes `path`, a data file just read as plaintext, when the lock on disk says
+    /// the files are encrypted and this process has their key.
+    fn note_if_plain_among_encrypted(&self, path: &Path) {
+        let name = path.file_name().and_then(|name| name.to_str());
+        let Some(file) = data_file(path).filter(|file| Some(*file) == name) else {
+            return;
+        };
+        if unlocked().contains_key(self.config_dir())
+            && self
+                .read_app_lock()
+                .is_ok_and(|lock| lock.is_some_and(|lock| lock.encrypts()))
+        {
+            tracing::warn!(file, "A file is not encrypted; the next save encrypts it");
+            self.note(Notice::PlainFile(file.to_string()));
+        }
     }
 
     /// Writes a file of the configuration directory, encrypted when the App Lock
@@ -927,6 +986,34 @@ mod tests {
         let copy = dir.path().join("history.toml.99.0.0.bak");
         assert_encrypted(dir.path(), "history.toml.99.0.0.bak");
         assert_eq!(*manager.read_private_file(&copy).unwrap().unwrap(), newer);
+    }
+
+    /// A plaintext file where the others are encrypted is accepted, so that an
+    /// interrupted switch-over stays readable. Whoever can write the directory could
+    /// also have put it there, so the user is told once per file.
+    #[test]
+    fn a_plain_file_among_encrypted_ones_is_noted() {
+        let (manager, dir) = encrypted();
+        assert!(manager.take_notices().is_empty());
+        fs::write(dir.path().join("connections.toml"), "connections = []\n").unwrap();
+        assert!(names(&manager).is_empty());
+        assert!(names(&manager).is_empty());
+        assert_eq!(
+            manager.take_notices(),
+            [Notice::PlainFile("connections.toml".to_string())]
+        );
+        assert!(manager.take_notices().is_empty());
+
+        // The next save puts it right, and nothing is noted for it again.
+        manager.save_connections(&[connection("b")]).unwrap();
+        assert_encrypted(dir.path(), "connections.toml");
+        assert_eq!(names(&manager), ["b"]);
+        assert!(manager.take_notices().is_empty());
+
+        // Without encryption, plaintext is what is expected.
+        manager.remove_app_lock().unwrap();
+        assert_eq!(names(&manager), ["b"]);
+        assert!(manager.take_notices().is_empty());
     }
 
     #[test]

@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **The last route of each connection is stored in the configuration directory** - `connection-routes.json` holds host and user names, so it moved from `~/.local/share/rustconn` to `~/.config/rustconn`, where App Lock can encrypt it. The existing file is moved at the next start. (`rustconn-core/src/connection/routing_memory.rs`)
+- **A plain file among encrypted ones is reported** - with App Lock encryption on, a data file that is read as plain text (left by an interrupted switch-over, written by an older RustConn, or put there by someone else) is still accepted, but RustConn now logs a warning and keeps a notice for the window to show, once per file; the next save encrypts it. (`rustconn-core/src/config/encryption.rs`)
 
 ## [0.29.3] - 2026-12-24
 
