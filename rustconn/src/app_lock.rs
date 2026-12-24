@@ -648,6 +648,7 @@ fn build_screen(
     let entry = adw::PasswordEntryRow::builder()
         .title(i18n("Password"))
         .build();
+    let mut unlock_button = None;
     match lock {
         Ok(lock) => {
             let group = adw::PreferencesGroup::new();
@@ -656,7 +657,18 @@ fn build_screen(
                 .label(i18n("Unlock"))
                 .halign(gtk4::Align::Center)
                 .css_classes(["pill", "suggested-action"])
+                .sensitive(false)
                 .build();
+            // Like the other unlock dialogs: nothing to press until a password
+            // is typed.
+            entry.connect_changed({
+                let button = button.downgrade();
+                move |entry| {
+                    if let Some(button) = button.upgrade() {
+                        button.set_sensitive(!entry.text().is_empty());
+                    }
+                }
+            });
             content.append(&group);
             content.append(&message);
             content.append(&button);
@@ -670,6 +682,7 @@ fn build_screen(
             let on_enter = submit.clone();
             entry.connect_entry_activated(move |_| on_enter());
             button.connect_clicked(move |_| submit());
+            unlock_button = Some(button);
         }
         Err(reason) => {
             content.append(&message);
@@ -693,6 +706,7 @@ fn build_screen(
         .content(&toolbar)
         .build();
     gtk4::prelude::GtkWindowExt::set_focus(&window, Some(&entry));
+    gtk4::prelude::GtkWindowExt::set_default_widget(&window, unlock_button.as_ref());
 
     let starting = start.is_some();
     let app_weak = app.downgrade();

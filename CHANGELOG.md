@@ -44,6 +44,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The lock window no longer turns the GTK Inspector off (review N3)** - the handler worked only while that window had the focus, while `GTK_DEBUG=interactive` for the whole process stays possible, so it gave a false sense of protection. SECURITY.md already lists same-user code as out of scope.
 
+- **The Unlock button is the default and waits for a password (review N2)** - like the Bitwarden and KeePass unlock dialogs.
+
 ### Changed
 
 - **The last route of each connection is stored in the configuration directory** - `connection-routes.json` holds host and user names, so it moved from `~/.local/share/rustconn` to `~/.config/rustconn`, where App Lock can encrypt it. The existing file is moved at the next start. (`rustconn-core/src/connection/routing_memory.rs`)
