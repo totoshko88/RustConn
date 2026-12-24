@@ -36,7 +36,7 @@ pub fn settings_group() -> adw::PreferencesGroup {
                 return;
             };
             if crate::app_lock::config().is_some() {
-                row.set_subtitle(&i18n("On: RustConn asks for the password when it starts"));
+                row.set_subtitle(&i18n("A password is needed to start and to unlock RustConn"));
                 button.set_label(&i18n("Change…"));
             } else {
                 row.set_subtitle(&i18n("Ask for a password before RustConn can be used"));
