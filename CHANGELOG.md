@@ -5,6 +5,13 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Scripts keep quoted `#` signs and empty arguments** - `print "Step # 1"` was cut at the `#` as if a comment started there, and an empty argument such as the one in `ask "Name" default "" name` disappeared, so the next word took its place. (`rustconn-core/src/automation/script.rs`)
+- **`expect` and `readline` read the session output as it is** - a non-ASCII character split between two reads became two replacement characters, so an `expect` with that character timed out now and then, and `readline` left the carriage return at the end of its variable, which made `if_goto` comparisons fail and `run` refuse the value as a control character. (`rustconn-core/src/automation/script.rs`)
+
 ## [0.29.3] - 2026-12-24
 
 ### Added
