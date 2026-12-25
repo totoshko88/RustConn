@@ -9,8 +9,10 @@ use secrecy::{ExposeSecret, SecretString};
 use zeroize::Zeroizing;
 
 use super::{Protocol, ProtocolResult};
+use crate::connection::format_address;
 use crate::error::ProtocolError;
 use crate::models::{Connection, ProtocolConfig, VncConfig};
+use crate::remote_editor::bracket_host;
 
 /// The fixed DES key VNC uses to obfuscate a stored password, in standard
 /// (most significant bit first) bit order.
@@ -162,6 +164,18 @@ impl std::fmt::Debug for VncPasswordFile {
 #[derive(Debug)]
 pub struct VncProtocol;
 
+/// The server address of a TigerVNC-family viewer: a display number (`host:1`) for
+/// the ports 5900 to 5999, the port itself (`host::port`) for any other. An IPv6
+/// address gets brackets.
+#[must_use]
+pub fn vnc_display_address(host: &str, port: u16) -> String {
+    let host = bracket_host(host);
+    match port {
+        5900..=5999 => format!("{host}:{}", port - 5900),
+        _ => format!("{host}::{port}"),
+    }
+}
+
 impl VncProtocol {
     /// Creates a new VNC protocol handler
     #[must_use]
@@ -269,21 +283,10 @@ impl VncProtocol {
     fn external_server_address(viewer: &str, host: &str, port: u16) -> String {
         match viewer {
             "vncviewer" | "tigervnc" | "xvnc4viewer" | "gvncviewer" => {
-                // These viewers use display-number format for standard ports.
-                if port == 5900 {
-                    format!("{host}:0")
-                } else if port > 5900 && port < 6000 {
-                    let display = port - 5900;
-                    format!("{host}:{display}")
-                } else {
-                    // Use :: for raw port numbers.
-                    format!("{host}::{port}")
-                }
+                vnc_display_address(host, port)
             }
-            _ => {
-                // Other viewers typically use host:port format.
-                format!("{host}:{port}")
-            }
+            // Other viewers typically use host:port format.
+            _ => format_address(host, port),
         }
     }
 
@@ -347,11 +350,11 @@ impl VncProtocol {
             "remmina" => {
                 // Remmina uses a different connection format.
                 args.push("-c".to_string());
-                args.push(format!("vnc://{host}:{port}"));
+                args.push(format!("vnc://{}", format_address(host, port)));
             }
             "vinagre" | "krdc" => {
                 // Vinagre / KDE Remote Desktop Client.
-                args.push(format!("vnc://{host}:{port}"));
+                args.push(format!("vnc://{}", format_address(host, port)));
             }
             _ => {
                 // Generic fallback.
@@ -598,6 +601,14 @@ mod tests {
             VncProtocol::external_server_address("xvnc4viewer", "host", 6100),
             "host::6100"
         );
+    }
+
+    #[test]
+    fn an_ipv6_server_address_is_bracketed() {
+        let address = |viewer, port| VncProtocol::external_server_address(viewer, "::1", port);
+        assert_eq!(address("vncviewer", 5901), "[::1]:1");
+        assert_eq!(address("vncviewer", 6100), "[::1]::6100");
+        assert_eq!(address("other", 5901), "[::1]:5901");
     }
 
     #[test]

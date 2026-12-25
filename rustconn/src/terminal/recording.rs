@@ -443,15 +443,20 @@ fn retrieve_remote_recording(remote: &RemoteRecordingInfo) -> bool {
     let mut ssh_args = vec!["-p".to_string(), params.port.to_string()];
     common_opts(&mut ssh_args);
 
-    let user_host = params.username.as_ref().map_or_else(
-        || params.host.clone(),
-        |user| format!("{user}@{}", params.host),
-    );
+    let with_user = |host: &str| {
+        params
+            .username
+            .as_ref()
+            .map_or_else(|| host.to_string(), |user| format!("{user}@{host}"))
+    };
+    let user_host = with_user(&params.host);
+    // scp ends the host at the first colon outside brackets.
+    let scp_host = with_user(&rustconn_core::remote_editor::bracket_host(&params.host));
 
     let fetch = |remote_path: &str, local_path: &std::path::Path| {
         let mut cmd = std::process::Command::new("scp");
         cmd.args(&scp_args)
-            .arg(format!("{user_host}:{remote_path}"))
+            .arg(format!("{scp_host}:{remote_path}"))
             .arg(local_path.as_os_str());
         rustconn_core::sftp::apply_agent_env_with_overrides(
             &mut cmd,

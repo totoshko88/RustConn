@@ -5,6 +5,12 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **External viewers and SFTP get a valid IPv6 address** - the address passed to FreeRDP, TigerVNC, the SPICE viewers, `sftp`, Midnight Commander, the file manager and the copy of a remote recording had no brackets, so `2001:db8::1` was read as a short host name with a wrong port or path and the connection failed. (`rustconn-core/src/sftp.rs`, `rustconn-core/src/protocol/freerdp.rs`, `rdp.rs`, `vnc.rs`, `rustconn-core/src/spice_client/mod.rs`)
+
 ## [0.29.3] - 2026-12-24
 
 ### Added

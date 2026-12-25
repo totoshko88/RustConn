@@ -21,6 +21,8 @@ mod error;
 
 use std::path::Path;
 
+use crate::connection::format_address;
+
 pub use config::{
     SpiceClientConfig, SpiceImageCompression as SpiceCompression, SpiceSecurityProtocol,
     SpiceSharedFolder,
@@ -45,10 +47,11 @@ pub fn build_spice_uri(
     host: &str,
     port: u16,
 ) -> String {
+    let address = format_address(host, port);
     match unix_socket_path {
         Some(path) => format!("spice+unix://{}", path.display()),
-        None if tls_enabled => format!("spice+tls://{host}:{port}"),
-        None => format!("spice://{host}:{port}"),
+        None if tls_enabled => format!("spice+tls://{address}"),
+        None => format!("spice://{address}"),
     }
 }
 
@@ -355,6 +358,14 @@ pub fn build_vv_connection_file(config: &SpiceClientConfig) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_ipv6_host_is_bracketed_in_the_uri() {
+        assert_eq!(
+            build_spice_uri(None, false, "::1", 5900),
+            "spice://[::1]:5900"
+        );
+    }
 
     #[test]
     fn test_build_spice_viewer_args_basic() {

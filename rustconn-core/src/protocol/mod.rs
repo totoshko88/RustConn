@@ -51,7 +51,7 @@ pub use exit_cause::{
 pub use freerdp::{
     FreeRdpConfig, FreeRdpSizing, build_freerdp_args, contains_freerdp_secret_field,
     extract_geometry_from_args, filter_extra_args, freerdp_kerberos_arg,
-    freerdp_secret_field_takes_following_value, has_decorations_flag,
+    freerdp_secret_field_takes_following_value, freerdp_server_arg, has_decorations_flag,
     is_freerdp_shell_or_proxy_arg,
 };
 pub use freerdp_version::{
@@ -79,7 +79,10 @@ pub use sftp::SftpProtocol;
 pub use spice::SpiceProtocol;
 pub use ssh::SshProtocol;
 pub use telnet::TelnetProtocol;
-pub use vnc::{VncPasswordFile, VncProtocol, encode_vnc_password_file, viewer_reads_password_file};
+pub use vnc::{
+    VncPasswordFile, VncProtocol, encode_vnc_password_file, viewer_reads_password_file,
+    vnc_display_address,
+};
 pub use web::{
     BrowserFamily, BrowserProfile, SocksPasswordVariableError, WebProtocol, browser_family,
     can_use_socks_proxy, chromium_proxy_browsers, first_installed_proxy_browser,

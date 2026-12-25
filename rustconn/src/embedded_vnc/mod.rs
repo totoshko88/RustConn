@@ -709,14 +709,9 @@ impl EmbeddedVncWidget {
                                     let viewer = rustconn_core::protocol::resolve_vnc_viewer(
                                         cfg.vnc_viewer_override.as_deref(),
                                     )?;
-                                    let server = if cfg.port == 5900 {
-                                        format!("{}:0", cfg.host)
-                                    } else if cfg.port > 5900 && cfg.port < 6000 {
-                                        let display = cfg.port - 5900;
-                                        format!("{}:{display}", cfg.host)
-                                    } else {
-                                        format!("{}::{}", cfg.host, cfg.port)
-                                    };
+                                    let server = rustconn_core::protocol::vnc_display_address(
+                                        &cfg.host, cfg.port,
+                                    );
                                     let password_file =
                                         rustconn_core::protocol::VncPasswordFile::for_viewer(
                                             &viewer,
@@ -914,15 +909,7 @@ impl EmbeddedVncWidget {
                     )
                 })?;
 
-        // Build server address based on port.
-        let server = if config.port == 5900 {
-            format!("{}:0", config.host)
-        } else if config.port > 5900 && config.port < 6000 {
-            let display = config.port - 5900;
-            format!("{}:{display}", config.host)
-        } else {
-            format!("{}::{}", config.host, config.port)
-        };
+        let server = rustconn_core::protocol::vnc_display_address(&config.host, config.port);
 
         // Assemble the argument vector first so it can be logged. This used to
         // push straight onto `cmd`, which left no `args` vector to record; a

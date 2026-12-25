@@ -463,7 +463,8 @@ fn validate_jump_spec(spec: &str) -> Result<(), RemoteEditorError> {
 }
 
 /// IPv6 literals need brackets in `user@[::1]` and `user@[::1]:path`.
-fn bracket_host(host: &str) -> String {
+#[must_use]
+pub fn bracket_host(host: &str) -> String {
     if host.contains(':') && !host.starts_with('[') {
         format!("[{host}]")
     } else {

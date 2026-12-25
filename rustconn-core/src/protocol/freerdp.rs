@@ -8,6 +8,7 @@ use std::path::PathBuf;
 
 use secrecy::SecretString;
 
+use crate::connection::format_address;
 use crate::models::{
     RdpAudioMode, RdpClipboardDirection, RdpDisplayMode, RdpGateway, RdpPerformanceMode,
     RdpSecurityLayer, Resolution, ScaleOverride, WindowGeometry, build_remote_app_freerdp_args,
@@ -512,6 +513,17 @@ fn is_dynamic_resolution_arg(arg: &str) -> bool {
     )
 }
 
+/// The `/v:` argument. An IPv6 address gets brackets, without which FreeRDP reads
+/// everything after its first colon as the port.
+#[must_use]
+pub fn freerdp_server_arg(host: &str, port: u16) -> String {
+    if port == 3389 && !host.contains(':') {
+        format!("/v:{host}")
+    } else {
+        format!("/v:{}", format_address(host, port))
+    }
+}
+
 /// Builds `FreeRDP` command-line arguments from configuration
 ///
 /// This function generates the command-line arguments for `FreeRDP` (xfreerdp/wlfreerdp)
@@ -608,11 +620,7 @@ pub fn build_freerdp_args(config: &FreeRdpConfig) -> Vec<String> {
     push_remote_app_args(&mut args, config);
 
     // Server address (must be last)
-    if config.port == 3389 {
-        args.push(format!("/v:{}", config.host));
-    } else {
-        args.push(format!("/v:{}:{}", config.host, config.port));
-    }
+    args.push(freerdp_server_arg(&config.host, config.port));
 
     args
 }
@@ -1426,6 +1434,16 @@ mod tests {
         let args_partial = vec!["/x:100".to_string(), "/v:host".to_string()];
         let geometry_partial = extract_geometry_from_args(&args_partial);
         assert_eq!(geometry_partial, None);
+    }
+
+    #[test]
+    fn an_ipv6_server_address_is_bracketed() {
+        assert_eq!(freerdp_server_arg("::1", 3389), "/v:[::1]:3389");
+        assert_eq!(
+            freerdp_server_arg("2001:db8::1", 3390),
+            "/v:[2001:db8::1]:3390"
+        );
+        assert_eq!(freerdp_server_arg("host", 3389), "/v:host");
     }
 
     #[test]
