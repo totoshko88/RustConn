@@ -152,7 +152,7 @@ msgstr "Lỗi khởi tạo"
 #: rustconn/src/app.rs:946
 msgid "{} synced change could not be applied"
 msgid_plural "{} synced changes could not be applied"
-msgstr[0] ""
+msgstr[0] "Không thể áp dụng {} thay đổi đã đồng bộ"
 
 #: rustconn/src/app.rs:1185
 msgid "KeePass password not loaded from keyring — re-enter it in Settings"
@@ -434,7 +434,7 @@ msgstr "Khóa ứng dụng"
 
 #: rustconn/src/dialogs/app_lock.rs:40
 msgid "A password is needed to start and to unlock RustConn"
-msgstr ""
+msgstr "Cần mật khẩu để khởi động và mở khóa RustConn"
 
 #: rustconn/src/dialogs/app_lock.rs:42
 msgid "Change…"
@@ -466,11 +466,11 @@ msgstr "Mật khẩu không khớp nhau"
 
 #: rustconn/src/dialogs/app_lock.rs:212
 msgid "Saving…"
-msgstr ""
+msgstr "Đang lưu…"
 
 #: rustconn/src/dialogs/app_lock.rs:246
 msgid "Make a Settings Backup Now"
-msgstr ""
+msgstr "Sao lưu cài đặt ngay bây giờ"
 
 #: rustconn/src/dialogs/app_lock.rs:248
 msgid ""
@@ -478,6 +478,9 @@ msgid ""
 "keeps a copy of it. Make one with Backup Settings in Settings > Interface, "
 "and keep it away from this computer."
 msgstr ""
+"Khóa của các tệp được mã hóa nằm trong app_lock.toml, và bản sao lưu cài đặt "
+"giữ một bản của nó. Hãy tạo bản sao lưu bằng Sao lưu cài đặt… trong Cài đặt "
+"> Giao diện, rồi cất xa máy tính này."
 
 #: rustconn/src/dialogs/app_lock.rs:256
 msgid "Some Files Are Not Encrypted Yet"
@@ -517,13 +520,15 @@ msgstr ""
 
 #: rustconn/src/dialogs/app_lock.rs:303
 msgid "Leave the new password empty to keep the current one."
-msgstr ""
+msgstr "Để trống mật khẩu mới để giữ mật khẩu hiện tại."
 
 #: rustconn/src/dialogs/app_lock.rs:309
 msgid ""
 "A new password does not change the key of the files. If the old password has "
 "leaked, turn encryption off and on again."
 msgstr ""
+"Mật khẩu mới không thay đổi khóa của các tệp. Nếu mật khẩu cũ đã bị lộ, hãy "
+"tắt rồi bật lại mã hóa."
 
 #: rustconn/src/dialogs/app_lock.rs:323
 msgid "Lock after inactivity"
@@ -542,6 +547,8 @@ msgid ""
 "Also when the computer suspends. This sandbox may not report either; see the "
 "User Guide"
 msgstr ""
+"Cũng khóa khi máy tính tạm ngưng. Hộp cát này có thể không báo cả hai; xem "
+"Hướng dẫn sử dụng"
 
 #: rustconn/src/dialogs/app_lock.rs:341
 msgid "Also when the computer suspends"
@@ -2970,27 +2977,27 @@ msgstr "Bỏ"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:45
 msgid "Search settings"
-msgstr ""
+msgstr "Tìm trong cài đặt"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:48
 msgid "Search the settings of this connection"
-msgstr ""
+msgstr "Tìm trong cài đặt của kết nối này"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:64
 msgid "Search Settings (Ctrl+F)"
-msgstr ""
+msgstr "Tìm trong cài đặt (Ctrl+F)"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:66
 msgid "Search Settings"
-msgstr ""
+msgstr "Tìm trong cài đặt"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:128
 msgid "{} found"
-msgstr ""
+msgstr "Tìm thấy {}"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:152
 msgid "{} of {}"
-msgstr ""
+msgstr "{} / {}"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:105
 #: rustconn/src/window/edit_group.rs:1794
@@ -3095,7 +3102,7 @@ msgstr "Hiện kết nối này khi chọn máy chủ trung gian cho các kết 
 
 #: rustconn/src/dialogs/connection/general_tab.rs:228
 msgid "Inherit takes the environment of the group"
-msgstr ""
+msgstr "Kế thừa sẽ lấy môi trường của nhóm"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:249
 #: rustconn/src/dialogs/connection/ssh.rs:380
@@ -6136,12 +6143,12 @@ msgstr "Một số mật khẩu chưa được sao chép"
 
 #: rustconn/src/dialogs/diagnostics.rs:117
 msgid "Diagnose Connection"
-msgstr ""
+msgstr "Chẩn đoán kết nối"
 
 #: rustconn/src/dialogs/diagnostics.rs:124
 #: rustconn/src/dialogs/diagnostics.rs:125
 msgid "Copy Report"
-msgstr ""
+msgstr "Sao chép báo cáo"
 
 #: rustconn/src/dialogs/diagnostics.rs:138
 #: rustconn/src/dialogs/diagnostics.rs:276
@@ -6158,29 +6165,31 @@ msgstr "Đang kiểm tra…"
 
 #: rustconn/src/dialogs/diagnostics.rs:162
 msgid "Include host names and details"
-msgstr ""
+msgstr "Bao gồm tên máy chủ và chi tiết"
 
 #: rustconn/src/dialogs/diagnostics.rs:164
 msgid ""
 "Adds host names and key file names to the copied report. Check it before you "
 "share it."
 msgstr ""
+"Thêm tên máy chủ và tên tệp khóa vào báo cáo được sao chép. Hãy kiểm tra "
+"trước khi chia sẻ."
 
 #: rustconn/src/dialogs/diagnostics.rs:168
 msgid "Report"
-msgstr ""
+msgstr "Báo cáo"
 
 #: rustconn/src/dialogs/diagnostics.rs:263
 msgid "Run Again"
-msgstr ""
+msgstr "Chạy lại"
 
 #: rustconn/src/dialogs/diagnostics.rs:329
 msgid "Checking: {}"
-msgstr ""
+msgstr "Đang kiểm tra: {}"
 
 #: rustconn/src/dialogs/diagnostics.rs:342
 msgid "The checks could not run."
-msgstr ""
+msgstr "Không thể chạy các kiểm tra."
 
 #: rustconn/src/dialogs/diagnostics.rs:357
 #: rustconn/src/dialogs/diagnostics_text.rs:43
@@ -6191,54 +6200,56 @@ msgstr "Đã hủy"
 
 #: rustconn/src/dialogs/diagnostics.rs:361
 msgid "No problems found"
-msgstr ""
+msgstr "Không tìm thấy vấn đề"
 
 #: rustconn/src/dialogs/diagnostics.rs:365
 msgid "The connection may have problems"
-msgstr ""
+msgstr "Kết nối có thể gặp vấn đề"
 
 #: rustconn/src/dialogs/diagnostics.rs:369
 msgid "The connection will probably fail"
-msgstr ""
+msgstr "Kết nối nhiều khả năng sẽ thất bại"
 
 #: rustconn/src/dialogs/diagnostics.rs:389
 msgid "What finished before you cancelled is listed below."
-msgstr ""
+msgstr "Những gì đã xong trước khi bạn hủy được liệt kê bên dưới."
 
 #: rustconn/src/dialogs/diagnostics.rs:391
 msgid ""
 "No problem was found in the checks that ran. That does not promise the "
 "connection will succeed."
 msgstr ""
+"Không có vấn đề nào trong các kiểm tra đã chạy. Điều đó không đảm bảo kết "
+"nối sẽ thành công."
 
 #: rustconn/src/dialogs/diagnostics.rs:426
 msgid "Report copied"
-msgstr ""
+msgstr "Đã sao chép báo cáo"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:18
 msgid "Configuration"
-msgstr ""
+msgstr "Cấu hình"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:19
 msgid "Required components"
-msgstr ""
+msgstr "Thành phần bắt buộc"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:20
 #: rustconn/src/window/connection_details.rs:177
 msgid "Credentials"
-msgstr ""
+msgstr "Thông tin xác thực"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:21
 msgid "Local checks"
-msgstr ""
+msgstr "Kiểm tra cục bộ"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:22
 msgid "Route checks"
-msgstr ""
+msgstr "Kiểm tra tuyến đường"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:29
 msgid "Passed"
-msgstr ""
+msgstr "Đạt"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:30
 #: rustconn/src/dialogs/key_setup.rs:529 rustconn/src/toast.rs:133
@@ -6254,417 +6265,426 @@ msgstr "Thất bại"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:39
 msgid "Not applicable"
-msgstr ""
+msgstr "Không áp dụng"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:40
 msgid "Not available for this route yet"
-msgstr ""
+msgstr "Chưa khả dụng cho tuyến đường này"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:41
 msgid "Blocked by an earlier failure"
-msgstr ""
+msgstr "Bị chặn bởi lỗi trước đó"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:42
 msgid "Needs an interactive login"
-msgstr ""
+msgstr "Cần đăng nhập tương tác"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:44
 msgid "Ran out of time"
-msgstr ""
+msgstr "Hết thời gian"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:50
 msgid "OpenSSH client"
-msgstr ""
+msgstr "Máy khách OpenSSH"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:51
 msgid "Embedded RDP client"
-msgstr ""
+msgstr "Máy khách RDP nhúng"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:52
 msgid "FreeRDP 3 client"
-msgstr ""
+msgstr "Máy khách FreeRDP 3"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:54
 msgid "Web browser"
-msgstr ""
+msgstr "Trình duyệt web"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:55
 msgid "Embedded web view"
-msgstr ""
+msgstr "Khung web nhúng"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:56
 msgid "kubectl"
-msgstr ""
+msgstr "kubectl"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:57
 msgid "AWS CLI"
-msgstr ""
+msgstr "AWS CLI"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:64
 msgid "Host and port"
-msgstr ""
+msgstr "Máy chủ và cổng"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:65
 msgid "Jump hosts"
-msgstr ""
+msgstr "Máy chủ trung gian"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:66
 msgid "Route settings"
-msgstr ""
+msgstr "Cài đặt tuyến đường"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:68
 msgid "Credential source"
-msgstr ""
+msgstr "Nguồn thông tin xác thực"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:69
 msgid "Secret backend"
-msgstr ""
+msgstr "Backend bí mật"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:70
 msgid "Key file"
-msgstr ""
+msgstr "Tệp khóa"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:71
 msgid "SSH agent"
-msgstr ""
+msgstr "SSH agent"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:72
 msgid "DNS, {}"
-msgstr ""
+msgstr "DNS, {}"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:74
 msgid "TCP, {}"
-msgstr ""
+msgstr "TCP, {}"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:75
 msgid "Banner, {}"
-msgstr ""
+msgstr "Banner, {}"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:76
 msgid "TLS handshake"
-msgstr ""
+msgstr "Bắt tay TLS"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:77
 msgid "Route to the target"
-msgstr ""
+msgstr "Tuyến đường đến đích"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:90
 msgid "host and port are set"
-msgstr ""
+msgstr "đã đặt máy chủ và cổng"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:91
 msgid "the host is empty or the port is not valid"
-msgstr ""
+msgstr "máy chủ trống hoặc cổng không hợp lệ"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:92
 msgid "the host uses a variable, which this check does not expand"
-msgstr ""
+msgstr "máy chủ dùng một biến mà kiểm tra này không mở rộng"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:93
 msgid "no jump host, direct connection"
-msgstr ""
+msgstr "không có máy chủ trung gian, kết nối trực tiếp"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:94
 msgid "connects through jump hosts"
-msgstr ""
+msgstr "kết nối qua các máy chủ trung gian"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:96
 msgid ""
 "the route is set by a ProxyCommand or ProxyJump option, which is not followed"
 msgstr ""
+"tuyến đường được đặt bằng tùy chọn ProxyCommand hoặc ProxyJump, không được "
+"theo dõi"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:99
 msgid ""
 "an RD Gateway, a SOCKS proxy or an SSH tunnel is on the route, which is not "
 "followed"
 msgstr ""
+"trên tuyến đường có RD Gateway, proxy SOCKS hoặc đường hầm SSH, không được "
+"theo dõi"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:101
 msgid "the jump host chain cannot be used"
-msgstr ""
+msgstr "không thể dùng chuỗi máy chủ trung gian"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:102
 msgid "certificate checking is turned off"
-msgstr ""
+msgstr "đã tắt kiểm tra chứng chỉ"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:103
 msgid "installed"
-msgstr ""
+msgstr "đã cài đặt"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:104
 msgid "not installed"
-msgstr ""
+msgstr "chưa cài đặt"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:105
 msgid "installed, but not usable for this connection"
-msgstr ""
+msgstr "đã cài đặt, nhưng không dùng được cho kết nối này"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:106
 msgid "asked for when connecting"
-msgstr ""
+msgstr "sẽ hỏi khi kết nối"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:107
 msgid "no credentials are stored for this connection"
-msgstr ""
+msgstr "không có thông tin xác thực nào được lưu cho kết nối này"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:108
 msgid "the credential variable is defined"
-msgstr ""
+msgstr "biến thông tin xác thực đã được định nghĩa"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:109
 msgid "the credential variable is not defined"
-msgstr ""
+msgstr "biến thông tin xác thực chưa được định nghĩa"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:110
 msgid "a credential script is set; diagnostics does not run it"
-msgstr ""
+msgstr "đã đặt tập lệnh thông tin xác thực; chẩn đoán không chạy nó"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:111
 msgid "the secret backend answers and has an entry"
-msgstr ""
+msgstr "backend bí mật phản hồi và có mục tương ứng"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:113
 msgid ""
 "the secret backend answers; whether it has an entry cannot be told without "
 "reading it"
 msgstr ""
+"backend bí mật phản hồi; không thể biết có mục hay không nếu không đọc nó"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:115
 msgid "the secret backend has no entry for this connection"
-msgstr ""
+msgstr "backend bí mật không có mục nào cho kết nối này"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:116
 msgid "the secret backend is locked"
-msgstr ""
+msgstr "backend bí mật đang bị khóa"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:117
 msgid "the secret backend client is not installed"
-msgstr ""
+msgstr "chưa cài đặt máy khách của backend bí mật"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:118
 msgid "the secret backend does not answer"
-msgstr ""
+msgstr "backend bí mật không phản hồi"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:119
 msgid "the state of the secret backend could not be checked here"
-msgstr ""
+msgstr "không thể kiểm tra trạng thái của backend bí mật ở đây"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:120
 msgid "the key file is there and its permissions are fine"
-msgstr ""
+msgstr "tệp khóa có mặt và quyền truy cập ổn"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:121
 msgid "the key file does not exist"
-msgstr ""
+msgstr "tệp khóa không tồn tại"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:122
 msgid "the key file cannot be read"
-msgstr ""
+msgstr "không đọc được tệp khóa"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:123
 msgid "other users can read the key file"
-msgstr ""
+msgstr "người dùng khác có thể đọc tệp khóa"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:124
 msgid "the SSH agent answers"
-msgstr ""
+msgstr "SSH agent phản hồi"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:125
 msgid "the SSH agent is not running or does not answer"
-msgstr ""
+msgstr "SSH agent không chạy hoặc không phản hồi"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:126
 msgid "the SSH agent has no keys loaded"
-msgstr ""
+msgstr "SSH agent chưa nạp khóa nào"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:127
 msgid "the name resolves"
-msgstr ""
+msgstr "tên phân giải được"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:128
 msgid "the name does not resolve"
-msgstr ""
+msgstr "tên không phân giải được"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:129
 msgid "name resolution timed out"
-msgstr ""
+msgstr "phân giải tên đã hết thời gian"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:130
 msgid "the host is an address, nothing to resolve"
-msgstr ""
+msgstr "máy chủ là một địa chỉ, không cần phân giải"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:131
 msgid "the jump host resolves this name"
-msgstr ""
+msgstr "máy chủ trung gian phân giải tên này"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:132
 msgid "the host is in known_hosts"
-msgstr ""
+msgstr "máy chủ có trong known_hosts"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:134
 msgid ""
 "the host is not in known_hosts; the first connection will ask to confirm its "
 "key"
 msgstr ""
+"máy chủ không có trong known_hosts; lần kết nối đầu tiên sẽ yêu cầu xác nhận "
+"khóa của nó"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:136
 msgid "known_hosts could not be read"
-msgstr ""
+msgstr "không đọc được known_hosts"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:137
 msgid "TCP connection works"
-msgstr ""
+msgstr "kết nối TCP hoạt động"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:138
 msgid "TCP connection works but is slow"
-msgstr ""
+msgstr "kết nối TCP hoạt động nhưng chậm"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:139
 msgid "connection refused, nothing listens on this port"
-msgstr ""
+msgstr "kết nối bị từ chối, không có gì lắng nghe trên cổng này"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:140
 msgid "no answer in time"
-msgstr ""
+msgstr "không phản hồi kịp thời"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:141
 msgid "no route to the host"
-msgstr ""
+msgstr "không có tuyến đường đến máy chủ"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:142
 msgid "the connection failed"
-msgstr ""
+msgstr "kết nối thất bại"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:143
 msgid "the server answered with the expected banner"
-msgstr ""
+msgstr "máy chủ đã phản hồi bằng banner mong đợi"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:144
 msgid "the server did not answer with the expected banner"
-msgstr ""
+msgstr "máy chủ không phản hồi bằng banner mong đợi"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:145
 msgid "the server sent no banner"
-msgstr ""
+msgstr "máy chủ không gửi banner"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:146
 msgid "TLS handshake works (the certificate is not checked here)"
-msgstr ""
+msgstr "bắt tay TLS hoạt động (chứng chỉ không được kiểm tra ở đây)"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:147
 msgid "TLS handshake failed"
-msgstr ""
+msgstr "bắt tay TLS thất bại"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:148
 msgid "the target answers"
-msgstr ""
+msgstr "đích có phản hồi"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:149
 msgid "the jump host does not answer"
-msgstr ""
+msgstr "máy chủ trung gian không phản hồi"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:150
 msgid "the jump host answers, but the target does not"
-msgstr ""
+msgstr "máy chủ trung gian phản hồi, nhưng đích thì không"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:151
 msgid "the jump host refused the login"
-msgstr ""
+msgstr "máy chủ trung gian từ chối đăng nhập"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:152
 msgid "the jump host key does not match known_hosts"
-msgstr ""
+msgstr "khóa của máy chủ trung gian không khớp với known_hosts"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:154
 msgid ""
 "the jump host needs a password, passphrase or confirmation, which a probe "
 "does not give"
 msgstr ""
+"máy chủ trung gian cần mật khẩu, cụm mật khẩu hoặc xác nhận, mà thăm dò "
+"không cung cấp được"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:156
 msgid "a program the probe needs is not installed"
-msgstr ""
+msgstr "chưa cài đặt chương trình mà thăm dò cần"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:157
 msgid "this route cannot be checked by diagnostics yet"
-msgstr ""
+msgstr "chẩn đoán chưa kiểm tra được tuyến đường này"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:158
 msgid "the connection settings cannot be probed"
-msgstr ""
+msgstr "không thể thăm dò cài đặt kết nối"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:159
 msgid "gateway answers"
-msgstr ""
+msgstr "gateway có phản hồi"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:160
 msgid "gateway does not answer"
-msgstr ""
+msgstr "gateway không phản hồi"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:161
 msgid "not run"
-msgstr ""
+msgstr "chưa chạy"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:168
 msgid "Unlock the secret backend."
-msgstr ""
+msgstr "Mở khóa backend bí mật."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:171
 msgid "in the Flatpak runtime or on the host"
-msgstr ""
+msgstr "trong runtime Flatpak hoặc trên máy chủ"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:172
 msgid "on the host (the snap needs it outside)"
-msgstr ""
+msgstr "trên máy chủ (snap cần nó ở bên ngoài)"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:173
 msgid "with your package manager"
-msgstr ""
+msgstr "bằng trình quản lý gói của bạn"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:175
 msgid "Install the {} {}."
-msgstr ""
+msgstr "Cài đặt {} {}."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:179
 msgid "host"
-msgstr ""
+msgstr "máy chủ"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:180
 msgid "port"
-msgstr ""
+msgstr "cổng"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:181
 msgid "key file"
-msgstr ""
+msgstr "tệp khóa"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:182
 msgid "jump host"
-msgstr ""
+msgstr "máy chủ trung gian"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:183
 msgid "credential source"
-msgstr ""
+msgstr "nguồn thông tin xác thực"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:185
 msgid "Check the {} of the connection."
-msgstr ""
+msgstr "Kiểm tra {} của kết nối."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:187
 msgid "Start the SSH agent and load the key."
-msgstr ""
+msgstr "Khởi động SSH agent và nạp khóa."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:188
 msgid "Review the changed host key."
-msgstr ""
+msgstr "Xem lại khóa máy chủ đã thay đổi."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:190
 msgid ""
 "Check the network, a firewall or a VPN between this computer and the host."
-msgstr ""
+msgstr "Kiểm tra mạng, tường lửa hoặc VPN giữa máy tính này và máy chủ."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:192
 msgid "Run the checks again."
-msgstr ""
+msgstr "Chạy lại các kiểm tra."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:201
 #: rustconn/src/terminal/tab_menu.rs:1648
@@ -7326,6 +7346,10 @@ msgid ""
 "allow access to org.freedesktop.secrets in a sandbox, and import again. The "
 "connections ask for a password on connect."
 msgstr ""
+"Chưa nhập mật khẩu Remmina: RustConn không truy cập được Secret Service "
+"(GNOME Keyring, KWallet hoặc KeePassXC). Hãy khởi động hoặc mở khóa nó, hoặc "
+"cho phép truy cập org.freedesktop.secrets trong hộp cát, rồi nhập lại. Các "
+"kết nối sẽ hỏi mật khẩu khi kết nối."
 
 #: rustconn/src/dialogs/import/mod.rs:491
 msgid "Connection {} has no name. It was imported as it is; give it a name."
@@ -7399,7 +7423,7 @@ msgstr "Không tìm thấy kết nối nào trong nguồn đã chọn."
 
 #: rustconn/src/dialogs/import/mod.rs:641
 msgid "Review Import"
-msgstr ""
+msgstr "Xem lại nội dung nhập"
 
 #: rustconn/src/dialogs/import/mod.rs:716
 #: rustconn/src/dialogs/import/mod.rs:885
@@ -7440,54 +7464,58 @@ msgstr "Đang truy vấn daemon libvirt…"
 
 #: rustconn/src/dialogs/import/preview.rs:50
 msgid "Add ({})"
-msgstr ""
+msgstr "Thêm ({})"
 
 #: rustconn/src/dialogs/import/preview.rs:51
 msgid "Potential duplicate ({})"
-msgstr ""
+msgstr "Có thể trùng lặp ({})"
 
 #: rustconn/src/dialogs/import/preview.rs:52
 msgid "Skip exact duplicate ({})"
-msgstr ""
+msgstr "Bỏ qua bản trùng khớp hoàn toàn ({})"
 
 #: rustconn/src/dialogs/import/preview.rs:58
 msgid "Nothing saved looks like these. They are ticked."
-msgstr ""
+msgstr "Không có gì đã lưu giống các mục này. Chúng được đánh dấu chọn."
 
 #: rustconn/src/dialogs/import/preview.rs:60
 msgid ""
 "A saved connection has the same name, or the same host and port. Tick an "
 "entry to add it as a separate connection."
 msgstr ""
+"Một kết nối đã lưu có cùng tên, hoặc cùng máy chủ và cổng. Đánh dấu một mục "
+"để thêm nó thành kết nối riêng."
 
 #: rustconn/src/dialogs/import/preview.rs:63
 msgid ""
 "Already saved with the same name, host, port, protocol and user. They are "
 "not ticked."
 msgstr ""
+"Đã lưu với cùng tên, máy chủ, cổng, giao thức và người dùng. Chúng không "
+"được đánh dấu chọn."
 
 #: rustconn/src/dialogs/import/preview.rs:111
 msgid ""
 "{} of {} connection(s) selected. They are added to the '{} Import' group."
-msgstr ""
+msgstr "Đã chọn {} trong {} kết nối. Chúng được thêm vào nhóm '{} Import'."
 
 #: rustconn/src/dialogs/import/preview.rs:165
 msgid "Select None"
-msgstr ""
+msgstr "Bỏ chọn tất cả"
 
 #: rustconn/src/dialogs/import/preview.rs:295
 msgid "Matches saved connection '{}'"
-msgstr ""
+msgstr "Trùng với kết nối đã lưu '{}'"
 
 #: rustconn/src/dialogs/import/preview.rs:334
 msgid "Not imported ({}):"
-msgstr ""
+msgstr "Không nhập ({}):"
 
 #: rustconn/src/dialogs/import/preview.rs:367
 msgid ""
 "Clusters, variables and templates are never part of an import and are "
 "skipped."
-msgstr ""
+msgstr "Cụm, biến và mẫu không bao giờ thuộc về phần nhập và sẽ bị bỏ qua."
 
 #: rustconn/src/dialogs/import/sources.rs:29
 msgid "Select Import Source"
@@ -8536,7 +8564,7 @@ msgstr "Thêm kết nối {} tới máy này"
 #: rustconn/src/dialogs/network_scan.rs:425
 #: rustconn/src/dialogs/network_scan.rs:428
 msgid "Add a connection to this host"
-msgstr ""
+msgstr "Thêm kết nối đến máy chủ này"
 
 #: rustconn/src/dialogs/password.rs:56
 msgid "Authentication Required"
@@ -8552,7 +8580,7 @@ msgstr "Đang lấy thông tin đăng nhập…"
 
 #: rustconn/src/dialogs/password.rs:155
 msgid "Domain (optional)"
-msgstr ""
+msgstr "Miền (tùy chọn)"
 
 #: rustconn/src/dialogs/password.rs:171
 msgid "Save Credentials"
@@ -9951,23 +9979,24 @@ msgstr ""
 #: rustconn/src/dialogs/settings/search_hints.rs:13
 msgid ""
 "Gateway, bastion or proxy host that every inheriting connection goes through"
-msgstr ""
+msgstr "Gateway, bastion hoặc proxy mà mọi kết nối kế thừa đều đi qua"
 
 #: rustconn/src/dialogs/settings/search_hints.rs:18
 msgid "Load a private key (and its certificate, if present) from a file"
-msgstr ""
+msgstr "Nạp khóa riêng (và chứng chỉ của nó, nếu có) từ một tệp"
 
 #: rustconn/src/dialogs/settings/search_hints.rs:23
 msgid "Full session transcript, a recording of the terminal"
-msgstr ""
+msgstr "Bản ghi đầy đủ của phiên, một bản ghi lại terminal"
 
 #: rustconn/src/dialogs/settings/search_hints.rs:28
 msgid "Light, dark or follow the system appearance"
-msgstr ""
+msgstr "Sáng, tối hoặc theo giao diện hệ thống"
 
 #: rustconn/src/dialogs/settings/search_hints.rs:33
 msgid "Show a preview and ask before pasting multiline text from the clipboard"
 msgstr ""
+"Hiện bản xem trước và hỏi trước khi dán văn bản nhiều dòng từ bộ nhớ tạm"
 
 #: rustconn/src/dialogs/settings/secrets_tab/detection.rs:99
 #: rustconn/src/secret_popover.rs:101
@@ -11108,17 +11137,17 @@ msgstr "Gỡ bỏ khóa khỏi SSH agent"
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:821
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:867
 msgid "Could Not Remove the Key"
-msgstr ""
+msgstr "Không thể gỡ khóa"
 
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:822
 msgid ""
 "Could not find the key file for this entry, so it was not removed from the "
 "agent."
-msgstr ""
+msgstr "Không tìm thấy tệp khóa của mục này, nên chưa gỡ khỏi agent."
 
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:868
 msgid "ssh-add could not remove the key: {}"
-msgstr ""
+msgstr "ssh-add không gỡ được khóa: {}"
 
 #: rustconn/src/dialogs/settings/terminal_tab.rs:51
 msgid "Font"
@@ -11748,6 +11777,9 @@ msgid ""
 "running a command. Connecting and disconnected tabs and idle local shells "
 "close without asking"
 msgstr ""
+"Hỏi trước khi đóng thẻ có phiên đang hoạt động, hoặc shell cục bộ đang chạy "
+"lệnh. Thẻ đang kết nối, đã ngắt kết nối và shell cục bộ đang rảnh sẽ đóng mà "
+"không hỏi"
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:555
 msgid "Behavior when opening a connection from the sidebar"
@@ -13145,11 +13177,11 @@ msgstr "Tải mật khẩu từ kho bí mật"
 
 #: rustconn/src/dialogs/variables.rs:256
 msgid "Description (optional)"
-msgstr ""
+msgstr "Mô tả (tùy chọn)"
 
 #: rustconn/src/dialogs/variables.rs:262
 msgid "KeePass entry"
-msgstr ""
+msgstr "Mục KeePass"
 
 #: rustconn/src/dialogs/variables.rs:264
 msgid ""
@@ -13162,7 +13194,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/variables.rs:273
 msgid "Vault entry"
-msgstr ""
+msgstr "Mục trong kho"
 
 #: rustconn/src/dialogs/variables.rs:275
 msgid ""
@@ -14362,32 +14394,32 @@ msgstr "Đã xóa dữ liệu phiên"
 
 #: rustconn/src/environment_ui.rs:30 rustconn/src/environment_ui.rs:81
 msgid "Production"
-msgstr ""
+msgstr "Production"
 
 #: rustconn/src/environment_ui.rs:31 rustconn/src/environment_ui.rs:82
 msgid "Staging"
-msgstr ""
+msgstr "Staging"
 
 #: rustconn/src/environment_ui.rs:32 rustconn/src/environment_ui.rs:83
 msgid "Development"
-msgstr ""
+msgstr "Development"
 
 #: rustconn/src/environment_ui.rs:58
 msgid "Environment: {}"
-msgstr ""
+msgstr "Môi trường: {}"
 
 #: rustconn/src/environment_ui.rs:84
 msgid "Other"
-msgstr ""
+msgstr "Khác"
 
 #: rustconn/src/environment_ui.rs:87
 #: rustconn/src/window/connection_details.rs:175
 msgid "Environment"
-msgstr ""
+msgstr "Môi trường"
 
 #: rustconn/src/environment_ui.rs:92
 msgid "Environment Label"
-msgstr ""
+msgstr "Nhãn môi trường"
 
 #: rustconn/src/i18n_markers.rs:30
 msgid "Cloud CLI"
@@ -15124,7 +15156,7 @@ msgstr "Công cụ"
 
 #: rustconn/src/sidebar_ui.rs:499 rustconn/src/terminal/tab_menu.rs:1654
 msgid "Diagnose Connection…"
-msgstr ""
+msgstr "Chẩn đoán kết nối…"
 
 #: rustconn/src/sidebar_ui.rs:503 rustconn/src/smart_folder_ui.rs:471
 msgid "Check if Online"
@@ -15132,11 +15164,11 @@ msgstr "Kiểm tra có trực tuyến không"
 
 #: rustconn/src/sidebar_ui.rs:511 rustconn/src/terminal/tab_menu.rs:1505
 msgid "Refresh Credentials and Reconnect"
-msgstr ""
+msgstr "Làm mới thông tin xác thực và kết nối lại"
 
 #: rustconn/src/sidebar_ui.rs:517
 msgid "Troubleshoot"
-msgstr ""
+msgstr "Khắc phục sự cố"
 
 #: rustconn/src/sidebar_ui.rs:528
 msgid "Open Browser via Tunnel"
@@ -15668,15 +15700,15 @@ msgstr "“{}” đang kết nối. Đóng tab này sẽ kết thúc phiên."
 #: rustconn/src/terminal/split_close.rs:130
 #: rustconn/src/terminal/split_close.rs:137
 msgid "Close Terminal With a Running Task?"
-msgstr ""
+msgstr "Đóng terminal đang chạy tác vụ?"
 
 #: rustconn/src/terminal/split_close.rs:132
 msgid "'{}' is still running '{}'. Closing this tab ends it."
-msgstr ""
+msgstr "'{}' vẫn đang chạy '{}'. Đóng thẻ này sẽ kết thúc nó."
 
 #: rustconn/src/terminal/split_close.rs:139
 msgid "'{}' is still running a task. Closing this tab ends it."
-msgstr ""
+msgstr "'{}' vẫn đang chạy một tác vụ. Đóng thẻ này sẽ kết thúc nó."
 
 #: rustconn/src/terminal/split_close.rs:405
 msgid ""
@@ -15687,6 +15719,7 @@ msgstr ""
 #: rustconn/src/terminal/split_close.rs:414
 msgid "These terminals are still running a task: {}. Closing them ends it."
 msgstr ""
+"Các terminal này vẫn đang chạy tác vụ: {}. Đóng chúng sẽ kết thúc tác vụ."
 
 #: rustconn/src/terminal/split_close.rs:427
 msgid ""
@@ -15698,7 +15731,7 @@ msgstr ""
 
 #: rustconn/src/terminal/split_close.rs:509
 msgid "Close Terminals With Running Tasks?"
-msgstr ""
+msgstr "Đóng các terminal đang chạy tác vụ?"
 
 #: rustconn/src/terminal/split_close.rs:511
 msgid "Close Connected Tabs?"
@@ -16363,15 +16396,15 @@ msgstr "Phiên này không có kết nối đã lưu"
 
 #: rustconn/src/window/connection_details.rs:179
 msgid "Route"
-msgstr ""
+msgstr "Tuyến đường"
 
 #: rustconn/src/window/connection_details.rs:206
 msgid "Diagnose…"
-msgstr ""
+msgstr "Chẩn đoán…"
 
 #: rustconn/src/window/connection_details.rs:212
 msgid "Edit…"
-msgstr ""
+msgstr "Sửa…"
 
 #: rustconn/src/window/connection_dialogs.rs:150
 #: rustconn/src/window/templates.rs:412
@@ -16532,31 +16565,31 @@ msgstr "Chạm vào khóa phần cứng để mở khóa cơ sở dữ liệu m�
 
 #: rustconn/src/window/copy_field_actions.rs:237
 msgid "No password stored"
-msgstr ""
+msgstr "Chưa lưu mật khẩu"
 
 #: rustconn/src/window/copy_field_actions.rs:238
 msgid "Secret vault"
-msgstr ""
+msgstr "Kho bí mật"
 
 #: rustconn/src/window/copy_field_actions.rs:239
 msgid "Asked on each connection"
-msgstr ""
+msgstr "Hỏi mỗi lần kết nối"
 
 #: rustconn/src/window/copy_field_actions.rs:240
 msgid "Inherited from a group"
-msgstr ""
+msgstr "Kế thừa từ nhóm"
 
 #: rustconn/src/window/copy_field_actions.rs:241
 msgid "Global variable"
-msgstr ""
+msgstr "Biến toàn cục"
 
 #: rustconn/src/window/copy_field_actions.rs:262
 msgid "{} (from group {})"
-msgstr ""
+msgstr "{} (từ nhóm {})"
 
 #: rustconn/src/window/copy_field_actions.rs:266
 msgid "Inherited from a group, none set"
-msgstr ""
+msgstr "Kế thừa từ nhóm, chưa đặt"
 
 #: rustconn/src/window/copy_field_actions.rs:330
 msgid "Port ({})"
@@ -16647,7 +16680,7 @@ msgstr "Không thể chuyển phiên về cửa sổ chính."
 
 #: rustconn/src/window/detach_actions.rs:1055
 msgid "This action is not available right now"
-msgstr ""
+msgstr "Thao tác này hiện không khả dụng"
 
 #: rustconn/src/window/detach_actions.rs:1206
 #: rustconn/src/window/detach_actions.rs:1230
@@ -17007,7 +17040,7 @@ msgstr "Sửa nhóm"
 
 #: rustconn/src/window/edit_group.rs:131
 msgid "Inherit takes the environment of the parent group"
-msgstr ""
+msgstr "Kế thừa sẽ lấy môi trường của nhóm cha"
 
 #: rustconn/src/window/edit_group.rs:231
 msgid "Moving a group moves all its content"
@@ -17351,7 +17384,7 @@ msgstr ""
 
 #: rustconn/src/window/group_broadcast.rs:296
 msgid "{} of them are production sessions."
-msgstr ""
+msgstr "{} trong số đó là phiên production."
 
 #: rustconn/src/window/group_broadcast.rs:300
 msgid "Broadcast to all these tabs?"
@@ -18533,6 +18566,7 @@ msgstr "Không thể khởi động {}: {}"
 #: rustconn/src/window/remote_script.rs:190
 msgid "This is a production host and the run was not confirmed for production"
 msgstr ""
+"Đây là máy chủ production và lần chạy chưa được xác nhận cho production"
 
 #: rustconn/src/window/remote_script.rs:192
 msgid "A session script needs an SSH connection, not WinRM"
@@ -18715,7 +18749,7 @@ msgstr[0] ""
 
 #: rustconn/src/window/remote_script.rs:1382
 msgid "Production hosts: {}"
-msgstr ""
+msgstr "Máy chủ production: {}"
 
 #: rustconn/src/window/remote_script.rs:1387
 msgid "Run ‘{}’?"
@@ -18723,7 +18757,7 @@ msgstr "Chạy ‘{}’?"
 
 #: rustconn/src/window/remote_script.rs:1389
 msgid "Run ‘{}’ on production?"
-msgstr ""
+msgstr "Chạy ‘{}’ trên production?"
 
 #: rustconn/src/window/remote_script.rs:1808
 msgid "Asked by {} — the answer is used for every host that asks it."

@@ -152,8 +152,8 @@ msgstr "Initialiseringsfejl"
 #: rustconn/src/app.rs:946
 msgid "{} synced change could not be applied"
 msgid_plural "{} synced changes could not be applied"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{} synkroniseret ændring kunne ikke anvendes"
+msgstr[1] "{} synkroniserede ændringer kunne ikke anvendes"
 
 #: rustconn/src/app.rs:1185
 msgid "KeePass password not loaded from keyring — re-enter it in Settings"
@@ -436,7 +436,7 @@ msgstr "Applås"
 
 #: rustconn/src/dialogs/app_lock.rs:40
 msgid "A password is needed to start and to unlock RustConn"
-msgstr ""
+msgstr "Der skal bruges en adgangskode for at starte og låse RustConn op"
 
 #: rustconn/src/dialogs/app_lock.rs:42
 msgid "Change…"
@@ -468,11 +468,11 @@ msgstr "Adgangskoderne er ikke ens"
 
 #: rustconn/src/dialogs/app_lock.rs:212
 msgid "Saving…"
-msgstr ""
+msgstr "Gemmer…"
 
 #: rustconn/src/dialogs/app_lock.rs:246
 msgid "Make a Settings Backup Now"
-msgstr ""
+msgstr "Tag en sikkerhedskopi af indstillingerne nu"
 
 #: rustconn/src/dialogs/app_lock.rs:248
 msgid ""
@@ -480,6 +480,10 @@ msgid ""
 "keeps a copy of it. Make one with Backup Settings in Settings > Interface, "
 "and keep it away from this computer."
 msgstr ""
+"Nøglen til de krypterede filer ligger i app_lock.toml, og en sikkerhedskopi "
+"af indstillingerne gemmer en kopi af den. Opret en med Sikkerhedskopiér "
+"indstillinger under Indstillinger > Grænseflade, og opbevar den væk fra "
+"denne computer."
 
 #: rustconn/src/dialogs/app_lock.rs:256
 msgid "Some Files Are Not Encrypted Yet"
@@ -519,13 +523,15 @@ msgstr ""
 
 #: rustconn/src/dialogs/app_lock.rs:303
 msgid "Leave the new password empty to keep the current one."
-msgstr ""
+msgstr "Lad den nye adgangskode stå tom for at beholde den nuværende."
 
 #: rustconn/src/dialogs/app_lock.rs:309
 msgid ""
 "A new password does not change the key of the files. If the old password has "
 "leaked, turn encryption off and on again."
 msgstr ""
+"En ny adgangskode ændrer ikke filernes nøgle. Hvis den gamle adgangskode er "
+"lækket, så slå kryptering fra og til igen."
 
 #: rustconn/src/dialogs/app_lock.rs:323
 msgid "Lock after inactivity"
@@ -544,6 +550,8 @@ msgid ""
 "Also when the computer suspends. This sandbox may not report either; see the "
 "User Guide"
 msgstr ""
+"Også når computeren går i dvale. Denne sandkasse rapporterer måske ingen af "
+"delene; se brugervejledningen"
 
 #: rustconn/src/dialogs/app_lock.rs:341
 msgid "Also when the computer suspends"
@@ -2979,27 +2987,27 @@ msgstr "Kassér"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:45
 msgid "Search settings"
-msgstr ""
+msgstr "Søg i indstillinger"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:48
 msgid "Search the settings of this connection"
-msgstr ""
+msgstr "Søg i indstillingerne for denne forbindelse"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:64
 msgid "Search Settings (Ctrl+F)"
-msgstr ""
+msgstr "Søg i indstillinger (Ctrl+F)"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:66
 msgid "Search Settings"
-msgstr ""
+msgstr "Søg i indstillinger"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:128
 msgid "{} found"
-msgstr ""
+msgstr "{} fundet"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:152
 msgid "{} of {}"
-msgstr ""
+msgstr "{} af {}"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:105
 #: rustconn/src/window/edit_group.rs:1794
@@ -3104,7 +3112,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection/general_tab.rs:228
 msgid "Inherit takes the environment of the group"
-msgstr ""
+msgstr "Arv bruger gruppens miljø"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:249
 #: rustconn/src/dialogs/connection/ssh.rs:380
@@ -6153,12 +6161,12 @@ msgstr "Nogle adgangskoder blev ikke kopieret"
 
 #: rustconn/src/dialogs/diagnostics.rs:117
 msgid "Diagnose Connection"
-msgstr ""
+msgstr "Diagnosticér forbindelse"
 
 #: rustconn/src/dialogs/diagnostics.rs:124
 #: rustconn/src/dialogs/diagnostics.rs:125
 msgid "Copy Report"
-msgstr ""
+msgstr "Kopiér rapport"
 
 #: rustconn/src/dialogs/diagnostics.rs:138
 #: rustconn/src/dialogs/diagnostics.rs:276
@@ -6175,29 +6183,31 @@ msgstr "Kontrollerer…"
 
 #: rustconn/src/dialogs/diagnostics.rs:162
 msgid "Include host names and details"
-msgstr ""
+msgstr "Medtag værtsnavne og detaljer"
 
 #: rustconn/src/dialogs/diagnostics.rs:164
 msgid ""
 "Adds host names and key file names to the copied report. Check it before you "
 "share it."
 msgstr ""
+"Føjer værtsnavne og nøglefilnavne til den kopierede rapport. Tjek den, før "
+"du deler den."
 
 #: rustconn/src/dialogs/diagnostics.rs:168
 msgid "Report"
-msgstr ""
+msgstr "Rapport"
 
 #: rustconn/src/dialogs/diagnostics.rs:263
 msgid "Run Again"
-msgstr ""
+msgstr "Kør igen"
 
 #: rustconn/src/dialogs/diagnostics.rs:329
 msgid "Checking: {}"
-msgstr ""
+msgstr "Tjekker: {}"
 
 #: rustconn/src/dialogs/diagnostics.rs:342
 msgid "The checks could not run."
-msgstr ""
+msgstr "Tjekkene kunne ikke køre."
 
 #: rustconn/src/dialogs/diagnostics.rs:357
 #: rustconn/src/dialogs/diagnostics_text.rs:43
@@ -6208,54 +6218,56 @@ msgstr "Annulleret"
 
 #: rustconn/src/dialogs/diagnostics.rs:361
 msgid "No problems found"
-msgstr ""
+msgstr "Ingen problemer fundet"
 
 #: rustconn/src/dialogs/diagnostics.rs:365
 msgid "The connection may have problems"
-msgstr ""
+msgstr "Forbindelsen kan have problemer"
 
 #: rustconn/src/dialogs/diagnostics.rs:369
 msgid "The connection will probably fail"
-msgstr ""
+msgstr "Forbindelsen vil sandsynligvis fejle"
 
 #: rustconn/src/dialogs/diagnostics.rs:389
 msgid "What finished before you cancelled is listed below."
-msgstr ""
+msgstr "Det, der blev færdigt, før du annullerede, er vist nedenfor."
 
 #: rustconn/src/dialogs/diagnostics.rs:391
 msgid ""
 "No problem was found in the checks that ran. That does not promise the "
 "connection will succeed."
 msgstr ""
+"Der blev ikke fundet noget problem i de tjek, der kørte. Det garanterer "
+"ikke, at forbindelsen lykkes."
 
 #: rustconn/src/dialogs/diagnostics.rs:426
 msgid "Report copied"
-msgstr ""
+msgstr "Rapport kopieret"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:18
 msgid "Configuration"
-msgstr ""
+msgstr "Konfiguration"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:19
 msgid "Required components"
-msgstr ""
+msgstr "Nødvendige komponenter"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:20
 #: rustconn/src/window/connection_details.rs:177
 msgid "Credentials"
-msgstr ""
+msgstr "Legitimationsoplysninger"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:21
 msgid "Local checks"
-msgstr ""
+msgstr "Lokale tjek"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:22
 msgid "Route checks"
-msgstr ""
+msgstr "Rutetjek"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:29
 msgid "Passed"
-msgstr ""
+msgstr "Bestået"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:30
 #: rustconn/src/dialogs/key_setup.rs:529 rustconn/src/toast.rs:133
@@ -6271,417 +6283,428 @@ msgstr "Mislykket"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:39
 msgid "Not applicable"
-msgstr ""
+msgstr "Ikke relevant"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:40
 msgid "Not available for this route yet"
-msgstr ""
+msgstr "Endnu ikke tilgængelig for denne rute"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:41
 msgid "Blocked by an earlier failure"
-msgstr ""
+msgstr "Blokeret af en tidligere fejl"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:42
 msgid "Needs an interactive login"
-msgstr ""
+msgstr "Kræver interaktiv login"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:44
 msgid "Ran out of time"
-msgstr ""
+msgstr "Tiden løb ud"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:50
 msgid "OpenSSH client"
-msgstr ""
+msgstr "OpenSSH-klient"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:51
 msgid "Embedded RDP client"
-msgstr ""
+msgstr "Indlejret RDP-klient"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:52
 msgid "FreeRDP 3 client"
-msgstr ""
+msgstr "FreeRDP 3-klient"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:54
 msgid "Web browser"
-msgstr ""
+msgstr "Webbrowser"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:55
 msgid "Embedded web view"
-msgstr ""
+msgstr "Indlejret webvisning"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:56
 msgid "kubectl"
-msgstr ""
+msgstr "kubectl"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:57
 msgid "AWS CLI"
-msgstr ""
+msgstr "AWS CLI"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:64
 msgid "Host and port"
-msgstr ""
+msgstr "Vært og port"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:65
 msgid "Jump hosts"
-msgstr ""
+msgstr "Springværter"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:66
 msgid "Route settings"
-msgstr ""
+msgstr "Rute-indstillinger"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:68
 msgid "Credential source"
-msgstr ""
+msgstr "Kilde til legitimationsoplysninger"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:69
 msgid "Secret backend"
-msgstr ""
+msgstr "Hemmelighedsbackend"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:70
 msgid "Key file"
-msgstr ""
+msgstr "Nøglefil"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:71
 msgid "SSH agent"
-msgstr ""
+msgstr "SSH-agent"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:72
 msgid "DNS, {}"
-msgstr ""
+msgstr "DNS, {}"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:74
 msgid "TCP, {}"
-msgstr ""
+msgstr "TCP, {}"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:75
 msgid "Banner, {}"
-msgstr ""
+msgstr "Banner, {}"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:76
 msgid "TLS handshake"
-msgstr ""
+msgstr "TLS-håndtryk"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:77
 msgid "Route to the target"
-msgstr ""
+msgstr "Rute til målet"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:90
 msgid "host and port are set"
-msgstr ""
+msgstr "vært og port er angivet"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:91
 msgid "the host is empty or the port is not valid"
-msgstr ""
+msgstr "værten er tom, eller porten er ugyldig"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:92
 msgid "the host uses a variable, which this check does not expand"
-msgstr ""
+msgstr "værten bruger en variabel, som dette tjek ikke udvider"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:93
 msgid "no jump host, direct connection"
-msgstr ""
+msgstr "ingen springvært, direkte forbindelse"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:94
 msgid "connects through jump hosts"
-msgstr ""
+msgstr "forbinder via springværter"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:96
 msgid ""
 "the route is set by a ProxyCommand or ProxyJump option, which is not followed"
 msgstr ""
+"ruten er angivet med en ProxyCommand- eller ProxyJump-indstilling, som ikke "
+"følges"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:99
 msgid ""
 "an RD Gateway, a SOCKS proxy or an SSH tunnel is on the route, which is not "
 "followed"
 msgstr ""
+"en RD Gateway, en SOCKS-proxy eller en SSH-tunnel ligger på ruten og følges "
+"ikke"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:101
 msgid "the jump host chain cannot be used"
-msgstr ""
+msgstr "kæden af springværter kan ikke bruges"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:102
 msgid "certificate checking is turned off"
-msgstr ""
+msgstr "certifikattjek er slået fra"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:103
 msgid "installed"
-msgstr ""
+msgstr "installeret"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:104
 msgid "not installed"
-msgstr ""
+msgstr "ikke installeret"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:105
 msgid "installed, but not usable for this connection"
-msgstr ""
+msgstr "installeret, men kan ikke bruges til denne forbindelse"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:106
 msgid "asked for when connecting"
-msgstr ""
+msgstr "bliver spurgt om ved forbindelse"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:107
 msgid "no credentials are stored for this connection"
-msgstr ""
+msgstr "der er ikke gemt legitimationsoplysninger til denne forbindelse"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:108
 msgid "the credential variable is defined"
-msgstr ""
+msgstr "legitimationsvariablen er defineret"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:109
 msgid "the credential variable is not defined"
-msgstr ""
+msgstr "legitimationsvariablen er ikke defineret"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:110
 msgid "a credential script is set; diagnostics does not run it"
-msgstr ""
+msgstr "et legitimationsscript er angivet; diagnosticering kører det ikke"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:111
 msgid "the secret backend answers and has an entry"
-msgstr ""
+msgstr "hemmelighedsbackenden svarer og har en post"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:113
 msgid ""
 "the secret backend answers; whether it has an entry cannot be told without "
 "reading it"
 msgstr ""
+"hemmelighedsbackenden svarer; om der er en post, kan ikke afgøres uden at "
+"læse den"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:115
 msgid "the secret backend has no entry for this connection"
-msgstr ""
+msgstr "hemmelighedsbackenden har ingen post til denne forbindelse"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:116
 msgid "the secret backend is locked"
-msgstr ""
+msgstr "hemmelighedsbackenden er låst"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:117
 msgid "the secret backend client is not installed"
-msgstr ""
+msgstr "klienten til hemmelighedsbackenden er ikke installeret"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:118
 msgid "the secret backend does not answer"
-msgstr ""
+msgstr "hemmelighedsbackenden svarer ikke"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:119
 msgid "the state of the secret backend could not be checked here"
-msgstr ""
+msgstr "hemmelighedsbackendens tilstand kunne ikke tjekkes her"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:120
 msgid "the key file is there and its permissions are fine"
-msgstr ""
+msgstr "nøglefilen findes, og dens rettigheder er i orden"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:121
 msgid "the key file does not exist"
-msgstr ""
+msgstr "nøglefilen findes ikke"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:122
 msgid "the key file cannot be read"
-msgstr ""
+msgstr "nøglefilen kan ikke læses"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:123
 msgid "other users can read the key file"
-msgstr ""
+msgstr "andre brugere kan læse nøglefilen"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:124
 msgid "the SSH agent answers"
-msgstr ""
+msgstr "SSH-agenten svarer"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:125
 msgid "the SSH agent is not running or does not answer"
-msgstr ""
+msgstr "SSH-agenten kører ikke eller svarer ikke"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:126
 msgid "the SSH agent has no keys loaded"
-msgstr ""
+msgstr "SSH-agenten har ingen nøgler indlæst"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:127
 msgid "the name resolves"
-msgstr ""
+msgstr "navnet kan slås op"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:128
 msgid "the name does not resolve"
-msgstr ""
+msgstr "navnet kan ikke slås op"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:129
 msgid "name resolution timed out"
-msgstr ""
+msgstr "navneopslag fik timeout"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:130
 msgid "the host is an address, nothing to resolve"
-msgstr ""
+msgstr "værten er en adresse, intet at slå op"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:131
 msgid "the jump host resolves this name"
-msgstr ""
+msgstr "springværten kan slå dette navn op"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:132
 msgid "the host is in known_hosts"
-msgstr ""
+msgstr "værten er i known_hosts"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:134
 msgid ""
 "the host is not in known_hosts; the first connection will ask to confirm its "
 "key"
 msgstr ""
+"værten er ikke i known_hosts; den første forbindelse beder om at bekræfte "
+"dens nøgle"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:136
 msgid "known_hosts could not be read"
-msgstr ""
+msgstr "known_hosts kunne ikke læses"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:137
 msgid "TCP connection works"
-msgstr ""
+msgstr "TCP-forbindelsen virker"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:138
 msgid "TCP connection works but is slow"
-msgstr ""
+msgstr "TCP-forbindelsen virker, men er langsom"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:139
 msgid "connection refused, nothing listens on this port"
-msgstr ""
+msgstr "forbindelsen blev afvist, intet lytter på denne port"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:140
 msgid "no answer in time"
-msgstr ""
+msgstr "intet svar i tide"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:141
 msgid "no route to the host"
-msgstr ""
+msgstr "ingen rute til værten"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:142
 msgid "the connection failed"
-msgstr ""
+msgstr "forbindelsen mislykkedes"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:143
 msgid "the server answered with the expected banner"
-msgstr ""
+msgstr "serveren svarede med det forventede banner"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:144
 msgid "the server did not answer with the expected banner"
-msgstr ""
+msgstr "serveren svarede ikke med det forventede banner"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:145
 msgid "the server sent no banner"
-msgstr ""
+msgstr "serveren sendte intet banner"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:146
 msgid "TLS handshake works (the certificate is not checked here)"
-msgstr ""
+msgstr "TLS-håndtrykket virker (certifikatet tjekkes ikke her)"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:147
 msgid "TLS handshake failed"
-msgstr ""
+msgstr "TLS-håndtrykket mislykkedes"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:148
 msgid "the target answers"
-msgstr ""
+msgstr "målet svarer"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:149
 msgid "the jump host does not answer"
-msgstr ""
+msgstr "springværten svarer ikke"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:150
 msgid "the jump host answers, but the target does not"
-msgstr ""
+msgstr "springværten svarer, men målet gør ikke"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:151
 msgid "the jump host refused the login"
-msgstr ""
+msgstr "springværten afviste login"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:152
 msgid "the jump host key does not match known_hosts"
-msgstr ""
+msgstr "springværtens nøgle stemmer ikke med known_hosts"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:154
 msgid ""
 "the jump host needs a password, passphrase or confirmation, which a probe "
 "does not give"
 msgstr ""
+"springværten kræver en adgangskode, adgangsfrase eller bekræftelse, hvilket "
+"en sonde ikke kan give"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:156
 msgid "a program the probe needs is not installed"
-msgstr ""
+msgstr "et program, som sonden skal bruge, er ikke installeret"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:157
 msgid "this route cannot be checked by diagnostics yet"
-msgstr ""
+msgstr "denne rute kan endnu ikke tjekkes af diagnosticering"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:158
 msgid "the connection settings cannot be probed"
-msgstr ""
+msgstr "forbindelsesindstillingerne kan ikke sonderes"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:159
 msgid "gateway answers"
-msgstr ""
+msgstr "gateway svarer"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:160
 msgid "gateway does not answer"
-msgstr ""
+msgstr "gateway svarer ikke"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:161
 msgid "not run"
-msgstr ""
+msgstr "ikke kørt"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:168
 msgid "Unlock the secret backend."
-msgstr ""
+msgstr "Lås hemmelighedsbackenden op."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:171
 msgid "in the Flatpak runtime or on the host"
-msgstr ""
+msgstr "i Flatpak-runtime eller på værten"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:172
 msgid "on the host (the snap needs it outside)"
-msgstr ""
+msgstr "på værten (snappen skal bruge den udenfor)"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:173
 msgid "with your package manager"
-msgstr ""
+msgstr "med din pakkehåndtering"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:175
 msgid "Install the {} {}."
-msgstr ""
+msgstr "Installer {} {}."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:179
 msgid "host"
-msgstr ""
+msgstr "vært"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:180
 msgid "port"
-msgstr ""
+msgstr "port"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:181
 msgid "key file"
-msgstr ""
+msgstr "nøglefil"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:182
 msgid "jump host"
-msgstr ""
+msgstr "springvært"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:183
 msgid "credential source"
-msgstr ""
+msgstr "kilde til legitimationsoplysninger"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:185
 msgid "Check the {} of the connection."
-msgstr ""
+msgstr "Tjek forbindelsens {}."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:187
 msgid "Start the SSH agent and load the key."
-msgstr ""
+msgstr "Start SSH-agenten, og indlæs nøglen."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:188
 msgid "Review the changed host key."
-msgstr ""
+msgstr "Gennemgå den ændrede værtsnøgle."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:190
 msgid ""
 "Check the network, a firewall or a VPN between this computer and the host."
 msgstr ""
+"Tjek netværket, en firewall eller et VPN mellem denne computer og værten."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:192
 msgid "Run the checks again."
-msgstr ""
+msgstr "Kør tjekkene igen."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:201
 #: rustconn/src/terminal/tab_menu.rs:1648
@@ -7349,6 +7372,10 @@ msgid ""
 "allow access to org.freedesktop.secrets in a sandbox, and import again. The "
 "connections ask for a password on connect."
 msgstr ""
+"Remmina-adgangskoder blev ikke importeret: Secret Service (GNOME Keyring, "
+"KWallet eller KeePassXC) kan ikke nås fra RustConn. Start eller lås den op, "
+"eller tillad adgang til org.freedesktop.secrets i en sandkasse, og importér "
+"igen. Forbindelserne beder om en adgangskode ved forbindelse."
 
 #: rustconn/src/dialogs/import/mod.rs:491
 msgid "Connection {} has no name. It was imported as it is; give it a name."
@@ -7421,7 +7448,7 @@ msgstr "Ingen forbindelser fundet i den valgte kilde."
 
 #: rustconn/src/dialogs/import/mod.rs:641
 msgid "Review Import"
-msgstr ""
+msgstr "Gennemgå import"
 
 #: rustconn/src/dialogs/import/mod.rs:716
 #: rustconn/src/dialogs/import/mod.rs:885
@@ -7462,54 +7489,60 @@ msgstr "Forespørger libvirt-dæmon…"
 
 #: rustconn/src/dialogs/import/preview.rs:50
 msgid "Add ({})"
-msgstr ""
+msgstr "Tilføj ({})"
 
 #: rustconn/src/dialogs/import/preview.rs:51
 msgid "Potential duplicate ({})"
-msgstr ""
+msgstr "Mulig dublet ({})"
 
 #: rustconn/src/dialogs/import/preview.rs:52
 msgid "Skip exact duplicate ({})"
-msgstr ""
+msgstr "Spring nøjagtig dublet over ({})"
 
 #: rustconn/src/dialogs/import/preview.rs:58
 msgid "Nothing saved looks like these. They are ticked."
-msgstr ""
+msgstr "Intet gemt ligner disse. De er markeret."
 
 #: rustconn/src/dialogs/import/preview.rs:60
 msgid ""
 "A saved connection has the same name, or the same host and port. Tick an "
 "entry to add it as a separate connection."
 msgstr ""
+"En gemt forbindelse har samme navn eller samme vært og port. Markér en post "
+"for at tilføje den som en separat forbindelse."
 
 #: rustconn/src/dialogs/import/preview.rs:63
 msgid ""
 "Already saved with the same name, host, port, protocol and user. They are "
 "not ticked."
 msgstr ""
+"Allerede gemt med samme navn, vært, port, protokol og bruger. De er ikke "
+"markeret."
 
 #: rustconn/src/dialogs/import/preview.rs:111
 msgid ""
 "{} of {} connection(s) selected. They are added to the '{} Import' group."
-msgstr ""
+msgstr "{} af {} forbindelse(r) valgt. De tilføjes til gruppen '{} Import'."
 
 #: rustconn/src/dialogs/import/preview.rs:165
 msgid "Select None"
-msgstr ""
+msgstr "Vælg ingen"
 
 #: rustconn/src/dialogs/import/preview.rs:295
 msgid "Matches saved connection '{}'"
-msgstr ""
+msgstr "Svarer til gemt forbindelse '{}'"
 
 #: rustconn/src/dialogs/import/preview.rs:334
 msgid "Not imported ({}):"
-msgstr ""
+msgstr "Ikke importeret ({}):"
 
 #: rustconn/src/dialogs/import/preview.rs:367
 msgid ""
 "Clusters, variables and templates are never part of an import and are "
 "skipped."
 msgstr ""
+"Klynger, variabler og skabeloner er aldrig en del af en import og springes "
+"over."
 
 #: rustconn/src/dialogs/import/sources.rs:29
 msgid "Select Import Source"
@@ -8568,7 +8601,7 @@ msgstr "Tilføj en {}-forbindelse til denne vært"
 #: rustconn/src/dialogs/network_scan.rs:425
 #: rustconn/src/dialogs/network_scan.rs:428
 msgid "Add a connection to this host"
-msgstr ""
+msgstr "Tilføj en forbindelse til denne vært"
 
 #: rustconn/src/dialogs/password.rs:56
 msgid "Authentication Required"
@@ -8584,7 +8617,7 @@ msgstr "Henter legitimationsoplysninger…"
 
 #: rustconn/src/dialogs/password.rs:155
 msgid "Domain (optional)"
-msgstr ""
+msgstr "Domæne (valgfrit)"
 
 #: rustconn/src/dialogs/password.rs:171
 msgid "Save Credentials"
@@ -9980,22 +10013,26 @@ msgstr ""
 msgid ""
 "Gateway, bastion or proxy host that every inheriting connection goes through"
 msgstr ""
+"Gateway-, bastion- eller proxyvært, som alle arvende forbindelser går igennem"
 
 #: rustconn/src/dialogs/settings/search_hints.rs:18
 msgid "Load a private key (and its certificate, if present) from a file"
 msgstr ""
+"Indlæs en privat nøgle (og dens certifikat, hvis det findes) fra en fil"
 
 #: rustconn/src/dialogs/settings/search_hints.rs:23
 msgid "Full session transcript, a recording of the terminal"
-msgstr ""
+msgstr "Fuld sessionstransskription, en optagelse af terminalen"
 
 #: rustconn/src/dialogs/settings/search_hints.rs:28
 msgid "Light, dark or follow the system appearance"
-msgstr ""
+msgstr "Lyst, mørkt eller følg systemets udseende"
 
 #: rustconn/src/dialogs/settings/search_hints.rs:33
 msgid "Show a preview and ask before pasting multiline text from the clipboard"
 msgstr ""
+"Vis en forhåndsvisning, og spørg, før flerlinjet tekst indsættes fra "
+"udklipsholderen"
 
 #: rustconn/src/dialogs/settings/secrets_tab/detection.rs:99
 #: rustconn/src/secret_popover.rs:101
@@ -11141,17 +11178,19 @@ msgstr "Fjern nøgle fra SSH-agent"
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:821
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:867
 msgid "Could Not Remove the Key"
-msgstr ""
+msgstr "Nøglen kunne ikke fjernes"
 
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:822
 msgid ""
 "Could not find the key file for this entry, so it was not removed from the "
 "agent."
 msgstr ""
+"Nøglefilen til denne post blev ikke fundet, så den blev ikke fjernet fra "
+"agenten."
 
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:868
 msgid "ssh-add could not remove the key: {}"
-msgstr ""
+msgstr "ssh-add kunne ikke fjerne nøglen: {}"
 
 #: rustconn/src/dialogs/settings/terminal_tab.rs:51
 msgid "Font"
@@ -11783,6 +11822,9 @@ msgid ""
 "running a command. Connecting and disconnected tabs and idle local shells "
 "close without asking"
 msgstr ""
+"Spørg først, når en fane med en levende session lukkes, eller en lokal "
+"shell, der kører en kommando. Faner, der forbinder eller er afbrudt, og "
+"inaktive lokale shells lukkes uden at spørge"
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:555
 msgid "Behavior when opening a connection from the sidebar"
@@ -13184,11 +13226,11 @@ msgstr "Indlæs adgangskode fra boks"
 
 #: rustconn/src/dialogs/variables.rs:256
 msgid "Description (optional)"
-msgstr ""
+msgstr "Beskrivelse (valgfri)"
 
 #: rustconn/src/dialogs/variables.rs:262
 msgid "KeePass entry"
-msgstr ""
+msgstr "KeePass-post"
 
 #: rustconn/src/dialogs/variables.rs:264
 msgid ""
@@ -13201,7 +13243,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/variables.rs:273
 msgid "Vault entry"
-msgstr ""
+msgstr "Boksspost"
 
 #: rustconn/src/dialogs/variables.rs:275
 msgid ""
@@ -14418,32 +14460,32 @@ msgstr "Sessionsdata ryddet"
 
 #: rustconn/src/environment_ui.rs:30 rustconn/src/environment_ui.rs:81
 msgid "Production"
-msgstr ""
+msgstr "Produktion"
 
 #: rustconn/src/environment_ui.rs:31 rustconn/src/environment_ui.rs:82
 msgid "Staging"
-msgstr ""
+msgstr "Staging"
 
 #: rustconn/src/environment_ui.rs:32 rustconn/src/environment_ui.rs:83
 msgid "Development"
-msgstr ""
+msgstr "Udvikling"
 
 #: rustconn/src/environment_ui.rs:58
 msgid "Environment: {}"
-msgstr ""
+msgstr "Miljø: {}"
 
 #: rustconn/src/environment_ui.rs:84
 msgid "Other"
-msgstr ""
+msgstr "Andet"
 
 #: rustconn/src/environment_ui.rs:87
 #: rustconn/src/window/connection_details.rs:175
 msgid "Environment"
-msgstr ""
+msgstr "Miljø"
 
 #: rustconn/src/environment_ui.rs:92
 msgid "Environment Label"
-msgstr ""
+msgstr "Miljøetiket"
 
 #: rustconn/src/i18n_markers.rs:30
 msgid "Cloud CLI"
@@ -15180,7 +15222,7 @@ msgstr "Værktøjer"
 
 #: rustconn/src/sidebar_ui.rs:499 rustconn/src/terminal/tab_menu.rs:1654
 msgid "Diagnose Connection…"
-msgstr ""
+msgstr "Diagnosticér forbindelse…"
 
 #: rustconn/src/sidebar_ui.rs:503 rustconn/src/smart_folder_ui.rs:471
 msgid "Check if Online"
@@ -15188,11 +15230,11 @@ msgstr "Tjek tilgængelighed"
 
 #: rustconn/src/sidebar_ui.rs:511 rustconn/src/terminal/tab_menu.rs:1505
 msgid "Refresh Credentials and Reconnect"
-msgstr ""
+msgstr "Opdatér legitimationsoplysninger og forbind igen"
 
 #: rustconn/src/sidebar_ui.rs:517
 msgid "Troubleshoot"
-msgstr ""
+msgstr "Fejlfinding"
 
 #: rustconn/src/sidebar_ui.rs:528
 msgid "Open Browser via Tunnel"
@@ -15724,15 +15766,15 @@ msgstr "“{}” er forbundet. Lukning af denne fane afslutter sessionen."
 #: rustconn/src/terminal/split_close.rs:130
 #: rustconn/src/terminal/split_close.rs:137
 msgid "Close Terminal With a Running Task?"
-msgstr ""
+msgstr "Luk terminal med en kørende opgave?"
 
 #: rustconn/src/terminal/split_close.rs:132
 msgid "'{}' is still running '{}'. Closing this tab ends it."
-msgstr ""
+msgstr "'{}' kører stadig '{}'. Hvis du lukker denne fane, afsluttes den."
 
 #: rustconn/src/terminal/split_close.rs:139
 msgid "'{}' is still running a task. Closing this tab ends it."
-msgstr ""
+msgstr "'{}' kører stadig en opgave. Hvis du lukker denne fane, afsluttes den."
 
 #: rustconn/src/terminal/split_close.rs:405
 msgid ""
@@ -15744,6 +15786,8 @@ msgstr ""
 #: rustconn/src/terminal/split_close.rs:414
 msgid "These terminals are still running a task: {}. Closing them ends it."
 msgstr ""
+"Disse terminaler kører stadig en opgave: {}. Hvis du lukker dem, afsluttes "
+"den."
 
 #: rustconn/src/terminal/split_close.rs:427
 msgid ""
@@ -15755,7 +15799,7 @@ msgstr ""
 
 #: rustconn/src/terminal/split_close.rs:509
 msgid "Close Terminals With Running Tasks?"
-msgstr ""
+msgstr "Luk terminaler med kørende opgaver?"
 
 #: rustconn/src/terminal/split_close.rs:511
 msgid "Close Connected Tabs?"
@@ -16428,15 +16472,15 @@ msgstr "Denne session har ingen gemt forbindelse"
 
 #: rustconn/src/window/connection_details.rs:179
 msgid "Route"
-msgstr ""
+msgstr "Rute"
 
 #: rustconn/src/window/connection_details.rs:206
 msgid "Diagnose…"
-msgstr ""
+msgstr "Diagnosticér…"
 
 #: rustconn/src/window/connection_details.rs:212
 msgid "Edit…"
-msgstr ""
+msgstr "Rediger…"
 
 #: rustconn/src/window/connection_dialogs.rs:150
 #: rustconn/src/window/templates.rs:412
@@ -16598,31 +16642,31 @@ msgstr "Berør din hardwarenøgle for at låse adgangskodedatabasen op"
 
 #: rustconn/src/window/copy_field_actions.rs:237
 msgid "No password stored"
-msgstr ""
+msgstr "Ingen adgangskode gemt"
 
 #: rustconn/src/window/copy_field_actions.rs:238
 msgid "Secret vault"
-msgstr ""
+msgstr "Hemmelighedsboks"
 
 #: rustconn/src/window/copy_field_actions.rs:239
 msgid "Asked on each connection"
-msgstr ""
+msgstr "Spørges ved hver forbindelse"
 
 #: rustconn/src/window/copy_field_actions.rs:240
 msgid "Inherited from a group"
-msgstr ""
+msgstr "Arvet fra en gruppe"
 
 #: rustconn/src/window/copy_field_actions.rs:241
 msgid "Global variable"
-msgstr ""
+msgstr "Global variabel"
 
 #: rustconn/src/window/copy_field_actions.rs:262
 msgid "{} (from group {})"
-msgstr ""
+msgstr "{} (fra gruppen {})"
 
 #: rustconn/src/window/copy_field_actions.rs:266
 msgid "Inherited from a group, none set"
-msgstr ""
+msgstr "Arvet fra en gruppe, ingen angivet"
 
 #: rustconn/src/window/copy_field_actions.rs:330
 msgid "Port ({})"
@@ -16714,7 +16758,7 @@ msgstr "Sessionen kunne ikke flyttes tilbage til hovedvinduet."
 
 #: rustconn/src/window/detach_actions.rs:1055
 msgid "This action is not available right now"
-msgstr ""
+msgstr "Denne handling er ikke tilgængelig lige nu"
 
 #: rustconn/src/window/detach_actions.rs:1206
 #: rustconn/src/window/detach_actions.rs:1230
@@ -17077,7 +17121,7 @@ msgstr "Redigér gruppe"
 
 #: rustconn/src/window/edit_group.rs:131
 msgid "Inherit takes the environment of the parent group"
-msgstr ""
+msgstr "Arv bruger den overordnede gruppes miljø"
 
 #: rustconn/src/window/edit_group.rs:231
 msgid "Moving a group moves all its content"
@@ -17423,7 +17467,7 @@ msgstr ""
 
 #: rustconn/src/window/group_broadcast.rs:296
 msgid "{} of them are production sessions."
-msgstr ""
+msgstr "{} af dem er produktionssessioner."
 
 #: rustconn/src/window/group_broadcast.rs:300
 msgid "Broadcast to all these tabs?"
@@ -18606,6 +18650,7 @@ msgstr "{} kunne ikke startes: {}"
 #: rustconn/src/window/remote_script.rs:190
 msgid "This is a production host and the run was not confirmed for production"
 msgstr ""
+"Dette er en produktionsvært, og kørslen blev ikke bekræftet for produktion"
 
 #: rustconn/src/window/remote_script.rs:192
 msgid "A session script needs an SSH connection, not WinRM"
@@ -18789,7 +18834,7 @@ msgstr[1] ""
 
 #: rustconn/src/window/remote_script.rs:1382
 msgid "Production hosts: {}"
-msgstr ""
+msgstr "Produktionsværter: {}"
 
 #: rustconn/src/window/remote_script.rs:1387
 msgid "Run ‘{}’?"
@@ -18797,7 +18842,7 @@ msgstr "Kør “{}”?"
 
 #: rustconn/src/window/remote_script.rs:1389
 msgid "Run ‘{}’ on production?"
-msgstr ""
+msgstr "Kør ‘{}’ i produktion?"
 
 #: rustconn/src/window/remote_script.rs:1808
 msgid "Asked by {} — the answer is used for every host that asks it."

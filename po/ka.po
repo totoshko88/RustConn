@@ -153,8 +153,8 @@ msgstr "ინიციალიზაციის შეცდომა"
 #: rustconn/src/app.rs:946
 msgid "{} synced change could not be applied"
 msgid_plural "{} synced changes could not be applied"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{} სინქრონიზებული ცვლილების გადატარება ვერ მოხერხდა"
+msgstr[1] "{} სინქრონიზებული ცვლილების გადატარება ვერ მოხერხდა"
 
 #: rustconn/src/app.rs:1185
 msgid "KeePass password not loaded from keyring — re-enter it in Settings"
@@ -439,7 +439,7 @@ msgstr "აპის ბლოკირება"
 
 #: rustconn/src/dialogs/app_lock.rs:40
 msgid "A password is needed to start and to unlock RustConn"
-msgstr ""
+msgstr "RustConn-ის გასაშვებად და განსაბლოკად პაროლია საჭირო"
 
 #: rustconn/src/dialogs/app_lock.rs:42
 msgid "Change…"
@@ -471,11 +471,11 @@ msgstr "პაროლები არ ემთხვევა"
 
 #: rustconn/src/dialogs/app_lock.rs:212
 msgid "Saving…"
-msgstr ""
+msgstr "ინახება…"
 
 #: rustconn/src/dialogs/app_lock.rs:246
 msgid "Make a Settings Backup Now"
-msgstr ""
+msgstr "პარამეტრების მარქაფის ახლავე შექმნა"
 
 #: rustconn/src/dialogs/app_lock.rs:248
 msgid ""
@@ -483,6 +483,9 @@ msgid ""
 "keeps a copy of it. Make one with Backup Settings in Settings > Interface, "
 "and keep it away from this computer."
 msgstr ""
+"დაშიფრული ფაილების გასაღები app_lock.toml-შია და პარამეტრების მარქაფი მის "
+"ასლს ინახავს. შექმენით ის პარამეტრები > ინტერფეისი-ში მარქაფის მორგებით და "
+"შეინახეთ ამ კომპიუტერისგან მოშორებით."
 
 #: rustconn/src/dialogs/app_lock.rs:256
 msgid "Some Files Are Not Encrypted Yet"
@@ -522,13 +525,15 @@ msgstr ""
 
 #: rustconn/src/dialogs/app_lock.rs:303
 msgid "Leave the new password empty to keep the current one."
-msgstr ""
+msgstr "მიმდინარე პაროლის შესანარჩუნებლად ახალი პაროლის ველი ცარიელი დატოვეთ."
 
 #: rustconn/src/dialogs/app_lock.rs:309
 msgid ""
 "A new password does not change the key of the files. If the old password has "
 "leaked, turn encryption off and on again."
 msgstr ""
+"ახალი პაროლი ფაილების გასაღებს არ ცვლის. თუ ძველი პაროლი გაჟონა, გამორთეთ და "
+"ისევ ჩართეთ დაშიფვრა."
 
 #: rustconn/src/dialogs/app_lock.rs:323
 msgid "Lock after inactivity"
@@ -547,6 +552,8 @@ msgid ""
 "Also when the computer suspends. This sandbox may not report either; see the "
 "User Guide"
 msgstr ""
+"აგრეთვე კომპიუტერის ძილის რეჟიმში გადასვლისას. ამ სენდბოქსმა შეიძლება ორივე "
+"ვერ აცნობოს; იხილეთ მომხმარებლის სახელმძღვანელო"
 
 #: rustconn/src/dialogs/app_lock.rs:341
 msgid "Also when the computer suspends"
@@ -2995,27 +3002,27 @@ msgstr "გაუქმება"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:45
 msgid "Search settings"
-msgstr ""
+msgstr "პარამეტრებში ძებნა"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:48
 msgid "Search the settings of this connection"
-msgstr ""
+msgstr "ამ კავშირის პარამეტრებში ძებნა"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:64
 msgid "Search Settings (Ctrl+F)"
-msgstr ""
+msgstr "პარამეტრებში ძებნა (Ctrl+F)"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:66
 msgid "Search Settings"
-msgstr ""
+msgstr "პარამეტრებში ძებნა"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:128
 msgid "{} found"
-msgstr ""
+msgstr "ნაპოვნია: {}"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:152
 msgid "{} of {}"
-msgstr ""
+msgstr "{} / {}"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:105
 #: rustconn/src/window/edit_group.rs:1794
@@ -3121,7 +3128,7 @@ msgstr "აჩვენე ეს კავშირი სხვა კავ�
 
 #: rustconn/src/dialogs/connection/general_tab.rs:228
 msgid "Inherit takes the environment of the group"
-msgstr ""
+msgstr "„მემკვიდრეობით“ ჯგუფის გარემოს იღებს"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:249
 #: rustconn/src/dialogs/connection/ssh.rs:380
@@ -6191,12 +6198,12 @@ msgstr "ზოგიერთი პაროლი არ იყო კოპ�
 
 #: rustconn/src/dialogs/diagnostics.rs:117
 msgid "Diagnose Connection"
-msgstr ""
+msgstr "კავშირის დიაგნოსტიკა"
 
 #: rustconn/src/dialogs/diagnostics.rs:124
 #: rustconn/src/dialogs/diagnostics.rs:125
 msgid "Copy Report"
-msgstr ""
+msgstr "ანგარიშის კოპირება"
 
 #: rustconn/src/dialogs/diagnostics.rs:138
 #: rustconn/src/dialogs/diagnostics.rs:276
@@ -6213,29 +6220,31 @@ msgstr "შემოწმება…"
 
 #: rustconn/src/dialogs/diagnostics.rs:162
 msgid "Include host names and details"
-msgstr ""
+msgstr "ჰოსტის სახელებისა და დეტალების ჩართვა"
 
 #: rustconn/src/dialogs/diagnostics.rs:164
 msgid ""
 "Adds host names and key file names to the copied report. Check it before you "
 "share it."
 msgstr ""
+"დააკოპირებულ ანგარიშს ჰოსტის სახელებსა და გასაღების ფაილების სახელებს "
+"ამატებს. გაზიარებამდე შეამოწმეთ."
 
 #: rustconn/src/dialogs/diagnostics.rs:168
 msgid "Report"
-msgstr ""
+msgstr "ანგარიში"
 
 #: rustconn/src/dialogs/diagnostics.rs:263
 msgid "Run Again"
-msgstr ""
+msgstr "ხელახლა გაშვება"
 
 #: rustconn/src/dialogs/diagnostics.rs:329
 msgid "Checking: {}"
-msgstr ""
+msgstr "მოწმდება: {}"
 
 #: rustconn/src/dialogs/diagnostics.rs:342
 msgid "The checks could not run."
-msgstr ""
+msgstr "შემოწმებების გაშვება ვერ მოხერხდა."
 
 #: rustconn/src/dialogs/diagnostics.rs:357
 #: rustconn/src/dialogs/diagnostics_text.rs:43
@@ -6246,54 +6255,56 @@ msgstr "გაუქმდა"
 
 #: rustconn/src/dialogs/diagnostics.rs:361
 msgid "No problems found"
-msgstr ""
+msgstr "პრობლემები ნაპოვნი არაა"
 
 #: rustconn/src/dialogs/diagnostics.rs:365
 msgid "The connection may have problems"
-msgstr ""
+msgstr "კავშირს შეიძლება პრობლემები ჰქონდეს"
 
 #: rustconn/src/dialogs/diagnostics.rs:369
 msgid "The connection will probably fail"
-msgstr ""
+msgstr "კავშირი სავარაუდოდ ჩავარდება"
 
 #: rustconn/src/dialogs/diagnostics.rs:389
 msgid "What finished before you cancelled is listed below."
-msgstr ""
+msgstr "ქვემოთ ჩამოთვლილია, რაც გაუქმებამდე დასრულდა."
 
 #: rustconn/src/dialogs/diagnostics.rs:391
 msgid ""
 "No problem was found in the checks that ran. That does not promise the "
 "connection will succeed."
 msgstr ""
+"გაშვებულ შემოწმებებში პრობლემა ნაპოვნი არაა. ეს არ ნიშნავს, რომ კავშირი "
+"წარმატებული იქნება."
 
 #: rustconn/src/dialogs/diagnostics.rs:426
 msgid "Report copied"
-msgstr ""
+msgstr "ანგარიში დაკოპირდა"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:18
 msgid "Configuration"
-msgstr ""
+msgstr "კონფიგურაცია"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:19
 msgid "Required components"
-msgstr ""
+msgstr "აუცილებელი კომპონენტები"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:20
 #: rustconn/src/window/connection_details.rs:177
 msgid "Credentials"
-msgstr ""
+msgstr "ავტორიზაციის მონაცემები"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:21
 msgid "Local checks"
-msgstr ""
+msgstr "ლოკალური შემოწმებები"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:22
 msgid "Route checks"
-msgstr ""
+msgstr "მარშრუტის შემოწმებები"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:29
 msgid "Passed"
-msgstr ""
+msgstr "გავიდა"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:30
 #: rustconn/src/dialogs/key_setup.rs:529 rustconn/src/toast.rs:133
@@ -6309,417 +6320,426 @@ msgstr "ჩავარდა"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:39
 msgid "Not applicable"
-msgstr ""
+msgstr "არ ვრცელდება"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:40
 msgid "Not available for this route yet"
-msgstr ""
+msgstr "ამ მარშრუტისთვის ჯერ მიუწვდომელია"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:41
 msgid "Blocked by an earlier failure"
-msgstr ""
+msgstr "დაბლოკილია წინა წარუმატებლობით"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:42
 msgid "Needs an interactive login"
-msgstr ""
+msgstr "საჭიროა ინტერაქტიული შესვლა"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:44
 msgid "Ran out of time"
-msgstr ""
+msgstr "დრო ამოიწურა"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:50
 msgid "OpenSSH client"
-msgstr ""
+msgstr "OpenSSH კლიენტი"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:51
 msgid "Embedded RDP client"
-msgstr ""
+msgstr "ჩაშენებული RDP კლიენტი"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:52
 msgid "FreeRDP 3 client"
-msgstr ""
+msgstr "FreeRDP 3 კლიენტი"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:54
 msgid "Web browser"
-msgstr ""
+msgstr "ბრაუზერი"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:55
 msgid "Embedded web view"
-msgstr ""
+msgstr "ჩაშენებული ვებ-ხედი"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:56
 msgid "kubectl"
-msgstr ""
+msgstr "kubectl"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:57
 msgid "AWS CLI"
-msgstr ""
+msgstr "AWS CLI"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:64
 msgid "Host and port"
-msgstr ""
+msgstr "ჰოსტი და პორტი"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:65
 msgid "Jump hosts"
-msgstr ""
+msgstr "შუალედური ჰოსტები"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:66
 msgid "Route settings"
-msgstr ""
+msgstr "მარშრუტის პარამეტრები"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:68
 msgid "Credential source"
-msgstr ""
+msgstr "ავტორიზაციის მონაცემების წყარო"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:69
 msgid "Secret backend"
-msgstr ""
+msgstr "საიდუმლოების ბექენდი"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:70
 msgid "Key file"
-msgstr ""
+msgstr "გასაღების ფაილი"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:71
 msgid "SSH agent"
-msgstr ""
+msgstr "SSH აგენტი"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:72
 msgid "DNS, {}"
-msgstr ""
+msgstr "DNS, {}"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:74
 msgid "TCP, {}"
-msgstr ""
+msgstr "TCP, {}"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:75
 msgid "Banner, {}"
-msgstr ""
+msgstr "ბანერი, {}"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:76
 msgid "TLS handshake"
-msgstr ""
+msgstr "TLS ხელბეჭდვა"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:77
 msgid "Route to the target"
-msgstr ""
+msgstr "მარშრუტი სამიზნემდე"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:90
 msgid "host and port are set"
-msgstr ""
+msgstr "ჰოსტი და პორტი მითითებულია"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:91
 msgid "the host is empty or the port is not valid"
-msgstr ""
+msgstr "ჰოსტი ცარიელია ან პორტი არასწორია"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:92
 msgid "the host uses a variable, which this check does not expand"
-msgstr ""
+msgstr "ჰოსტი ცვლადს იყენებს, რომელსაც ეს შემოწმება არ ხსნის"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:93
 msgid "no jump host, direct connection"
-msgstr ""
+msgstr "შუალედური ჰოსტის გარეშე, პირდაპირი კავშირი"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:94
 msgid "connects through jump hosts"
-msgstr ""
+msgstr "უკავშირდება შუალედური ჰოსტების გავლით"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:96
 msgid ""
 "the route is set by a ProxyCommand or ProxyJump option, which is not followed"
 msgstr ""
+"მარშრუტი ProxyCommand-ით ან ProxyJump-ით არის მითითებული, რომელსაც არ "
+"მივყვებით"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:99
 msgid ""
 "an RD Gateway, a SOCKS proxy or an SSH tunnel is on the route, which is not "
 "followed"
 msgstr ""
+"მარშრუტზეა RD Gateway, SOCKS პროქსი ან SSH გვირაბი, რომელსაც არ მივყვებით"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:101
 msgid "the jump host chain cannot be used"
-msgstr ""
+msgstr "შუალედური ჰოსტების ჯაჭვის გამოყენება შეუძლებელია"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:102
 msgid "certificate checking is turned off"
-msgstr ""
+msgstr "სერტიფიკატის შემოწმება გამორთულია"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:103
 msgid "installed"
-msgstr ""
+msgstr "დაყენებულია"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:104
 msgid "not installed"
-msgstr ""
+msgstr "დაყენებული არაა"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:105
 msgid "installed, but not usable for this connection"
-msgstr ""
+msgstr "დაყენებულია, მაგრამ ამ კავშირისთვის გამოსადეგი არაა"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:106
 msgid "asked for when connecting"
-msgstr ""
+msgstr "კითხულობს დაკავშირებისას"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:107
 msgid "no credentials are stored for this connection"
-msgstr ""
+msgstr "ამ კავშირისთვის ავტორიზაციის მონაცემები შენახული არაა"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:108
 msgid "the credential variable is defined"
-msgstr ""
+msgstr "ავტორიზაციის მონაცემების ცვლადი განსაზღვრულია"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:109
 msgid "the credential variable is not defined"
-msgstr ""
+msgstr "ავტორიზაციის მონაცემების ცვლადი განსაზღვრული არაა"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:110
 msgid "a credential script is set; diagnostics does not run it"
-msgstr ""
+msgstr "ავტორიზაციის სკრიპტი მითითებულია; დიაგნოსტიკა მას არ უშვებს"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:111
 msgid "the secret backend answers and has an entry"
-msgstr ""
+msgstr "საიდუმლოების ბექენდი პასუხობს და ჩანაწერი აქვს"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:113
 msgid ""
 "the secret backend answers; whether it has an entry cannot be told without "
 "reading it"
 msgstr ""
+"საიდუმლოების ბექენდი პასუხობს; ჩანაწერის არსებობა მისი წაკითხვის გარეშე "
+"უცნობია"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:115
 msgid "the secret backend has no entry for this connection"
-msgstr ""
+msgstr "საიდუმლოების ბექენდს ამ კავშირისთვის ჩანაწერი არ აქვს"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:116
 msgid "the secret backend is locked"
-msgstr ""
+msgstr "საიდუმლოების ბექენდი დაბლოკილია"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:117
 msgid "the secret backend client is not installed"
-msgstr ""
+msgstr "საიდუმლოების ბექენდის კლიენტი დაყენებული არაა"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:118
 msgid "the secret backend does not answer"
-msgstr ""
+msgstr "საიდუმლოების ბექენდი არ პასუხობს"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:119
 msgid "the state of the secret backend could not be checked here"
-msgstr ""
+msgstr "საიდუმლოების ბექენდის მდგომარეობის შემოწმება აქ ვერ მოხერხდა"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:120
 msgid "the key file is there and its permissions are fine"
-msgstr ""
+msgstr "გასაღების ფაილი არსებობს და მისი წვდომები რიგზეა"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:121
 msgid "the key file does not exist"
-msgstr ""
+msgstr "გასაღების ფაილი არ არსებობს"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:122
 msgid "the key file cannot be read"
-msgstr ""
+msgstr "გასაღების ფაილის წაკითხვა შეუძლებელია"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:123
 msgid "other users can read the key file"
-msgstr ""
+msgstr "გასაღების ფაილის წაკითხვა სხვა მომხმარებლებსაც შეუძლიათ"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:124
 msgid "the SSH agent answers"
-msgstr ""
+msgstr "SSH აგენტი პასუხობს"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:125
 msgid "the SSH agent is not running or does not answer"
-msgstr ""
+msgstr "SSH აგენტი გაშვებული არაა ან არ პასუხობს"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:126
 msgid "the SSH agent has no keys loaded"
-msgstr ""
+msgstr "SSH აგენტში გასაღებები ჩატვირთული არაა"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:127
 msgid "the name resolves"
-msgstr ""
+msgstr "სახელი წარმატებით გარდაიქმნა"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:128
 msgid "the name does not resolve"
-msgstr ""
+msgstr "სახელი ვერ გარდაიქმნა"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:129
 msgid "name resolution timed out"
-msgstr ""
+msgstr "სახელის გარდაქმნის დრო ამოიწურა"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:130
 msgid "the host is an address, nothing to resolve"
-msgstr ""
+msgstr "ჰოსტი მისამართია, გარდასაქმნელი არაფერია"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:131
 msgid "the jump host resolves this name"
-msgstr ""
+msgstr "შუალედური ჰოსტი ამ სახელს გარდაქმნის"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:132
 msgid "the host is in known_hosts"
-msgstr ""
+msgstr "ჰოსტი known_hosts-შია"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:134
 msgid ""
 "the host is not in known_hosts; the first connection will ask to confirm its "
 "key"
 msgstr ""
+"ჰოსტი known_hosts-ში არაა; პირველი დაკავშირებისას მისი გასაღების დადასტურება "
+"მოგეთხოვებათ"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:136
 msgid "known_hosts could not be read"
-msgstr ""
+msgstr "known_hosts-ის წაკითხვა ვერ მოხერხდა"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:137
 msgid "TCP connection works"
-msgstr ""
+msgstr "TCP კავშირი მუშაობს"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:138
 msgid "TCP connection works but is slow"
-msgstr ""
+msgstr "TCP კავშირი მუშაობს, მაგრამ ნელია"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:139
 msgid "connection refused, nothing listens on this port"
-msgstr ""
+msgstr "კავშირი უარყოფილია, ამ პორტზე არავინ უსმენს"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:140
 msgid "no answer in time"
-msgstr ""
+msgstr "დროულად პასუხი არ მოსულა"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:141
 msgid "no route to the host"
-msgstr ""
+msgstr "ჰოსტამდე მარშრუტი არ არსებობს"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:142
 msgid "the connection failed"
-msgstr ""
+msgstr "კავშირი ჩავარდა"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:143
 msgid "the server answered with the expected banner"
-msgstr ""
+msgstr "სერვერმა მოსალოდნელი ბანერით უპასუხა"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:144
 msgid "the server did not answer with the expected banner"
-msgstr ""
+msgstr "სერვერმა მოსალოდნელი ბანერით არ უპასუხა"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:145
 msgid "the server sent no banner"
-msgstr ""
+msgstr "სერვერს ბანერი არ გამოუგზავნია"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:146
 msgid "TLS handshake works (the certificate is not checked here)"
-msgstr ""
+msgstr "TLS ხელბეჭდვა მუშაობს (სერტიფიკატი აქ არ მოწმდება)"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:147
 msgid "TLS handshake failed"
-msgstr ""
+msgstr "TLS ხელბეჭდვა ჩავარდა"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:148
 msgid "the target answers"
-msgstr ""
+msgstr "სამიზნე პასუხობს"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:149
 msgid "the jump host does not answer"
-msgstr ""
+msgstr "შუალედური ჰოსტი არ პასუხობს"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:150
 msgid "the jump host answers, but the target does not"
-msgstr ""
+msgstr "შუალედური ჰოსტი პასუხობს, სამიზნე კი არა"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:151
 msgid "the jump host refused the login"
-msgstr ""
+msgstr "შუალედურმა ჰოსტმა შესვლაზე უარი თქვა"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:152
 msgid "the jump host key does not match known_hosts"
-msgstr ""
+msgstr "შუალედური ჰოსტის გასაღები known_hosts-ს არ ემთხვევა"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:154
 msgid ""
 "the jump host needs a password, passphrase or confirmation, which a probe "
 "does not give"
 msgstr ""
+"შუალედურ ჰოსტს პაროლი, საკვანძო ფრაზა ან დადასტურება სჭირდება, რასაც ზონდი "
+"ვერ აწვდის"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:156
 msgid "a program the probe needs is not installed"
-msgstr ""
+msgstr "ზონდისთვის საჭირო პროგრამა დაყენებული არაა"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:157
 msgid "this route cannot be checked by diagnostics yet"
-msgstr ""
+msgstr "ამ მარშრუტს დიაგნოსტიკა ჯერ ვერ ამოწმებს"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:158
 msgid "the connection settings cannot be probed"
-msgstr ""
+msgstr "კავშირის პარამეტრების შემოწმება შეუძლებელია"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:159
 msgid "gateway answers"
-msgstr ""
+msgstr "რაუტერი პასუხობს"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:160
 msgid "gateway does not answer"
-msgstr ""
+msgstr "რაუტერი არ პასუხობს"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:161
 msgid "not run"
-msgstr ""
+msgstr "არ გაშვებულა"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:168
 msgid "Unlock the secret backend."
-msgstr ""
+msgstr "განბლოკეთ საიდუმლოების ბექენდი."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:171
 msgid "in the Flatpak runtime or on the host"
-msgstr ""
+msgstr "Flatpak-ის გარემოში ან ჰოსტზე"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:172
 msgid "on the host (the snap needs it outside)"
-msgstr ""
+msgstr "ჰოსტზე (snap-ს ის გარედან სჭირდება)"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:173
 msgid "with your package manager"
-msgstr ""
+msgstr "თქვენი პაკეტების მმართველით"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:175
 msgid "Install the {} {}."
-msgstr ""
+msgstr "დააყენეთ {} {}."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:179
 msgid "host"
-msgstr ""
+msgstr "ჰოსტი"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:180
 msgid "port"
-msgstr ""
+msgstr "პორტი"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:181
 msgid "key file"
-msgstr ""
+msgstr "გასაღების ფაილი"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:182
 msgid "jump host"
-msgstr ""
+msgstr "შუალედური ჰოსტი"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:183
 msgid "credential source"
-msgstr ""
+msgstr "ავტორიზაციის მონაცემების წყარო"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:185
 msgid "Check the {} of the connection."
-msgstr ""
+msgstr "შეამოწმეთ კავშირის {}."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:187
 msgid "Start the SSH agent and load the key."
-msgstr ""
+msgstr "გაუშვით SSH აგენტი და ჩატვირთეთ გასაღები."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:188
 msgid "Review the changed host key."
-msgstr ""
+msgstr "გადახედეთ შეცვლილ ჰოსტის გასაღებს."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:190
 msgid ""
 "Check the network, a firewall or a VPN between this computer and the host."
-msgstr ""
+msgstr "შეამოწმეთ ქსელი, ბრანდმაუერი ან VPN ამ კომპიუტერსა და ჰოსტს შორის."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:192
 msgid "Run the checks again."
-msgstr ""
+msgstr "გაუშვით შემოწმებები ხელახლა."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:201
 #: rustconn/src/terminal/tab_menu.rs:1648
@@ -7387,6 +7407,10 @@ msgid ""
 "allow access to org.freedesktop.secrets in a sandbox, and import again. The "
 "connections ask for a password on connect."
 msgstr ""
+"Remmina-ს პაროლები შემოტანილი არაა: Secret Service (GNOME Keyring, KWallet "
+"ან KeePassXC) RustConn-ისთვის მიუწვდომელია. გაუშვით ან განბლოკეთ ის, ან "
+"სენდბოქსში org.freedesktop.secrets-ზე წვდომა დართეთ და ხელახლა შემოიტანეთ. "
+"კავშირები დაკავშირებისას პაროლს მოგთხოვენ."
 
 #: rustconn/src/dialogs/import/mod.rs:491
 msgid "Connection {} has no name. It was imported as it is; give it a name."
@@ -7454,7 +7478,7 @@ msgstr "მონიშნულ წყაროში კავშირებ�
 
 #: rustconn/src/dialogs/import/mod.rs:641
 msgid "Review Import"
-msgstr ""
+msgstr "შემოტანის გადახედვა"
 
 #: rustconn/src/dialogs/import/mod.rs:716
 #: rustconn/src/dialogs/import/mod.rs:885
@@ -7495,54 +7519,59 @@ msgstr "libvirt-ის დემონისთვის მოთხოვნ�
 
 #: rustconn/src/dialogs/import/preview.rs:50
 msgid "Add ({})"
-msgstr ""
+msgstr "დამატება ({})"
 
 #: rustconn/src/dialogs/import/preview.rs:51
 msgid "Potential duplicate ({})"
-msgstr ""
+msgstr "შესაძლო დუბლიკატი ({})"
 
 #: rustconn/src/dialogs/import/preview.rs:52
 msgid "Skip exact duplicate ({})"
-msgstr ""
+msgstr "ზუსტი დუბლიკატის გამოტოვება ({})"
 
 #: rustconn/src/dialogs/import/preview.rs:58
 msgid "Nothing saved looks like these. They are ticked."
-msgstr ""
+msgstr "შენახულებში ამათი მსგავსი არაფერია. ისინი მონიშნულია."
 
 #: rustconn/src/dialogs/import/preview.rs:60
 msgid ""
 "A saved connection has the same name, or the same host and port. Tick an "
 "entry to add it as a separate connection."
 msgstr ""
+"შენახულ კავშირს იგივე სახელი ან იგივე ჰოსტი და პორტი აქვს. მონიშნეთ "
+"ჩანაწერი, რომ ცალკე კავშირად დაემატოს."
 
 #: rustconn/src/dialogs/import/preview.rs:63
 msgid ""
 "Already saved with the same name, host, port, protocol and user. They are "
 "not ticked."
 msgstr ""
+"უკვე შენახულია იგივე სახელით, ჰოსტით, პორტით, პროტოკოლითა და მომხმარებლით. "
+"ისინი მონიშნული არაა."
 
 #: rustconn/src/dialogs/import/preview.rs:111
 msgid ""
 "{} of {} connection(s) selected. They are added to the '{} Import' group."
-msgstr ""
+msgstr "არჩეულია {} / {} კავშირი. ისინი დაემატება ჯგუფს „{} Import“."
 
 #: rustconn/src/dialogs/import/preview.rs:165
 msgid "Select None"
-msgstr ""
+msgstr "მონიშვნის მოხსნა"
 
 #: rustconn/src/dialogs/import/preview.rs:295
 msgid "Matches saved connection '{}'"
-msgstr ""
+msgstr "ემთხვევა შენახულ კავშირს „{}“"
 
 #: rustconn/src/dialogs/import/preview.rs:334
 msgid "Not imported ({}):"
-msgstr ""
+msgstr "არ შემოტანილა ({}):"
 
 #: rustconn/src/dialogs/import/preview.rs:367
 msgid ""
 "Clusters, variables and templates are never part of an import and are "
 "skipped."
 msgstr ""
+"კლასტერები, ცვლადები და შაბლონები შემოტანაში არ მონაწილეობს და გამოტოვებულია."
 
 #: rustconn/src/dialogs/import/sources.rs:29
 msgid "Select Import Source"
@@ -8602,7 +8631,7 @@ msgstr "ამ ჰოსტთან {} კავშირის დამატ
 #: rustconn/src/dialogs/network_scan.rs:425
 #: rustconn/src/dialogs/network_scan.rs:428
 msgid "Add a connection to this host"
-msgstr ""
+msgstr "ამ ჰოსტზე კავშირის დამატება"
 
 #: rustconn/src/dialogs/password.rs:56
 msgid "Authentication Required"
@@ -8618,7 +8647,7 @@ msgstr "ავტორიზაციის დეტალების ამ�
 
 #: rustconn/src/dialogs/password.rs:155
 msgid "Domain (optional)"
-msgstr ""
+msgstr "დომენი (არასავალდებულო)"
 
 #: rustconn/src/dialogs/password.rs:171
 msgid "Save Credentials"
@@ -10023,22 +10052,26 @@ msgstr ""
 msgid ""
 "Gateway, bastion or proxy host that every inheriting connection goes through"
 msgstr ""
+"რაუტერი, ბასტიონი ან პროქსი ჰოსტი, რომლის გავლითაც ყველა მემკვიდრე კავშირი "
+"მიდის"
 
 #: rustconn/src/dialogs/settings/search_hints.rs:18
 msgid "Load a private key (and its certificate, if present) from a file"
-msgstr ""
+msgstr "პირადი გასაღების (და სერტიფიკატის, თუ არსებობს) ფაილიდან ჩატვირთვა"
 
 #: rustconn/src/dialogs/settings/search_hints.rs:23
 msgid "Full session transcript, a recording of the terminal"
-msgstr ""
+msgstr "სესიის სრული ტრანსკრიპტი, ტერმინალის ჩანაწერი"
 
 #: rustconn/src/dialogs/settings/search_hints.rs:28
 msgid "Light, dark or follow the system appearance"
-msgstr ""
+msgstr "ღია, მუქი ან სისტემის გარეგნობის მიყოლა"
 
 #: rustconn/src/dialogs/settings/search_hints.rs:33
 msgid "Show a preview and ask before pasting multiline text from the clipboard"
 msgstr ""
+"მრავალსტრიქონიანი ტექსტის ბუფერიდან ჩასმამდე გადახედვის ჩვენება და "
+"დადასტურების მოთხოვნა"
 
 #: rustconn/src/dialogs/settings/secrets_tab/detection.rs:99
 #: rustconn/src/secret_popover.rs:101
@@ -11190,17 +11223,17 @@ msgstr "გასაღების წაშლა SSH აგენტიდა
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:821
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:867
 msgid "Could Not Remove the Key"
-msgstr ""
+msgstr "გასაღების წაშლა ვერ მოხერხდა"
 
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:822
 msgid ""
 "Could not find the key file for this entry, so it was not removed from the "
 "agent."
-msgstr ""
+msgstr "ამ ჩანაწერის გასაღების ფაილი ვერ ვიპოვე, ამიტომ აგენტიდან არ წაშლილა."
 
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:868
 msgid "ssh-add could not remove the key: {}"
-msgstr ""
+msgstr "ssh-add-მა გასაღები ვერ წაშალა: {}"
 
 #: rustconn/src/dialogs/settings/terminal_tab.rs:51
 msgid "Font"
@@ -11833,6 +11866,9 @@ msgid ""
 "running a command. Connecting and disconnected tabs and idle local shells "
 "close without asking"
 msgstr ""
+"ჩანართის დახურვამდე შეკითხვა, თუ მასში ცოცხალი სესიაა ან ლოკალური გარსი "
+"ბრძანებას ასრულებს. დაკავშირების პროცესში მყოფი და გათიშული ჩანართები და "
+"უქმი ლოკალური გარსები შეკითხვის გარეშე იხურება"
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:555
 msgid "Behavior when opening a connection from the sidebar"
@@ -13232,11 +13268,11 @@ msgstr "პაროლის ჩატვირთვა საცავიდ�
 
 #: rustconn/src/dialogs/variables.rs:256
 msgid "Description (optional)"
-msgstr ""
+msgstr "აღწერა (არასავალდებულო)"
 
 #: rustconn/src/dialogs/variables.rs:262
 msgid "KeePass entry"
-msgstr ""
+msgstr "KeePass-ის ჩანაწერი"
 
 #: rustconn/src/dialogs/variables.rs:264
 msgid ""
@@ -13249,7 +13285,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/variables.rs:273
 msgid "Vault entry"
-msgstr ""
+msgstr "საცავის ჩანაწერი"
 
 #: rustconn/src/dialogs/variables.rs:275
 msgid ""
@@ -14464,32 +14500,32 @@ msgstr "სესიის მონაცემები გასუფთა�
 
 #: rustconn/src/environment_ui.rs:30 rustconn/src/environment_ui.rs:81
 msgid "Production"
-msgstr ""
+msgstr "პროდაქშენი"
 
 #: rustconn/src/environment_ui.rs:31 rustconn/src/environment_ui.rs:82
 msgid "Staging"
-msgstr ""
+msgstr "სტეიჯინგი"
 
 #: rustconn/src/environment_ui.rs:32 rustconn/src/environment_ui.rs:83
 msgid "Development"
-msgstr ""
+msgstr "დეველოპმენტი"
 
 #: rustconn/src/environment_ui.rs:58
 msgid "Environment: {}"
-msgstr ""
+msgstr "გარემო: {}"
 
 #: rustconn/src/environment_ui.rs:84
 msgid "Other"
-msgstr ""
+msgstr "სხვა"
 
 #: rustconn/src/environment_ui.rs:87
 #: rustconn/src/window/connection_details.rs:175
 msgid "Environment"
-msgstr ""
+msgstr "გარემო"
 
 #: rustconn/src/environment_ui.rs:92
 msgid "Environment Label"
-msgstr ""
+msgstr "გარემოს ჭდე"
 
 #: rustconn/src/i18n_markers.rs:30
 msgid "Cloud CLI"
@@ -15225,7 +15261,7 @@ msgstr "ხელსაწყოები"
 
 #: rustconn/src/sidebar_ui.rs:499 rustconn/src/terminal/tab_menu.rs:1654
 msgid "Diagnose Connection…"
-msgstr ""
+msgstr "კავშირის დიაგნოსტიკა…"
 
 #: rustconn/src/sidebar_ui.rs:503 rustconn/src/smart_folder_ui.rs:471
 msgid "Check if Online"
@@ -15233,11 +15269,11 @@ msgstr "შემოწმება, ხაზზე თუა"
 
 #: rustconn/src/sidebar_ui.rs:511 rustconn/src/terminal/tab_menu.rs:1505
 msgid "Refresh Credentials and Reconnect"
-msgstr ""
+msgstr "ავტორიზაციის მონაცემების განახლება და თავიდან დაკავშირება"
 
 #: rustconn/src/sidebar_ui.rs:517
 msgid "Troubleshoot"
-msgstr ""
+msgstr "ხარვეზების მოგვარება"
 
 #: rustconn/src/sidebar_ui.rs:528
 msgid "Open Browser via Tunnel"
@@ -15771,15 +15807,15 @@ msgstr "„{}“ დაკავშირებულია. ამ ჩანა
 #: rustconn/src/terminal/split_close.rs:130
 #: rustconn/src/terminal/split_close.rs:137
 msgid "Close Terminal With a Running Task?"
-msgstr ""
+msgstr "დაიხუროს ტერმინალი გაშვებული ამოცანით?"
 
 #: rustconn/src/terminal/split_close.rs:132
 msgid "'{}' is still running '{}'. Closing this tab ends it."
-msgstr ""
+msgstr "„{}“ ჯერ კიდევ ასრულებს „{}“-ს. ამ ჩანართის დახურვა მას შეწყვეტს."
 
 #: rustconn/src/terminal/split_close.rs:139
 msgid "'{}' is still running a task. Closing this tab ends it."
-msgstr ""
+msgstr "„{}“ ჯერ კიდევ ასრულებს ამოცანას. ამ ჩანართის დახურვა მას შეწყვეტს."
 
 #: rustconn/src/terminal/split_close.rs:405
 msgid ""
@@ -15790,6 +15826,8 @@ msgstr ""
 #: rustconn/src/terminal/split_close.rs:414
 msgid "These terminals are still running a task: {}. Closing them ends it."
 msgstr ""
+"ამ ტერმინალებში ამოცანა ჯერ კიდევ სრულდება: {}. მათი დახურვა ამოცანას "
+"შეწყვეტს."
 
 #: rustconn/src/terminal/split_close.rs:427
 msgid ""
@@ -15801,7 +15839,7 @@ msgstr ""
 
 #: rustconn/src/terminal/split_close.rs:509
 msgid "Close Terminals With Running Tasks?"
-msgstr ""
+msgstr "დაიხუროს ტერმინალები გაშვებული ამოცანებით?"
 
 #: rustconn/src/terminal/split_close.rs:511
 msgid "Close Connected Tabs?"
@@ -16478,15 +16516,15 @@ msgstr "ამ სესიას შენახული კავშირი
 
 #: rustconn/src/window/connection_details.rs:179
 msgid "Route"
-msgstr ""
+msgstr "მარშრუტი"
 
 #: rustconn/src/window/connection_details.rs:206
 msgid "Diagnose…"
-msgstr ""
+msgstr "დიაგნოსტიკა…"
 
 #: rustconn/src/window/connection_details.rs:212
 msgid "Edit…"
-msgstr ""
+msgstr "ჩასწორება…"
 
 #: rustconn/src/window/connection_dialogs.rs:150
 #: rustconn/src/window/templates.rs:412
@@ -16650,31 +16688,31 @@ msgstr "შეეხეთ თქვენს აპარატურულ გ
 
 #: rustconn/src/window/copy_field_actions.rs:237
 msgid "No password stored"
-msgstr ""
+msgstr "პაროლი შენახული არაა"
 
 #: rustconn/src/window/copy_field_actions.rs:238
 msgid "Secret vault"
-msgstr ""
+msgstr "საიდუმლოების საცავი"
 
 #: rustconn/src/window/copy_field_actions.rs:239
 msgid "Asked on each connection"
-msgstr ""
+msgstr "გეკითხებათ ყოველი დაკავშირებისას"
 
 #: rustconn/src/window/copy_field_actions.rs:240
 msgid "Inherited from a group"
-msgstr ""
+msgstr "მემკვიდრეობით ჯგუფიდან"
 
 #: rustconn/src/window/copy_field_actions.rs:241
 msgid "Global variable"
-msgstr ""
+msgstr "გლობალური ცვლადი"
 
 #: rustconn/src/window/copy_field_actions.rs:262
 msgid "{} (from group {})"
-msgstr ""
+msgstr "{} (ჯგუფიდან {})"
 
 #: rustconn/src/window/copy_field_actions.rs:266
 msgid "Inherited from a group, none set"
-msgstr ""
+msgstr "მემკვიდრეობით ჯგუფიდან, მითითებული არაა"
 
 #: rustconn/src/window/copy_field_actions.rs:330
 msgid "Port ({})"
@@ -16764,7 +16802,7 @@ msgstr "სესიას მთავარ ფანჯარაში ვე
 
 #: rustconn/src/window/detach_actions.rs:1055
 msgid "This action is not available right now"
-msgstr ""
+msgstr "ეს ქმედება ახლა მიუწვდომელია"
 
 #: rustconn/src/window/detach_actions.rs:1206
 #: rustconn/src/window/detach_actions.rs:1230
@@ -17131,7 +17169,7 @@ msgstr "ჯგუფის ჩასწორება"
 
 #: rustconn/src/window/edit_group.rs:131
 msgid "Inherit takes the environment of the parent group"
-msgstr ""
+msgstr "„მემკვიდრეობით“ მშობელი ჯგუფის გარემოს იღებს"
 
 #: rustconn/src/window/edit_group.rs:231
 msgid "Moving a group moves all its content"
@@ -17486,7 +17524,7 @@ msgstr ""
 
 #: rustconn/src/window/group_broadcast.rs:296
 msgid "{} of them are production sessions."
-msgstr ""
+msgstr "მათგან {} პროდაქშენ-სესიაა."
 
 #: rustconn/src/window/group_broadcast.rs:300
 msgid "Broadcast to all these tabs?"
@@ -18675,7 +18713,7 @@ msgstr "{} ვერ გაეშვა: {}"
 
 #: rustconn/src/window/remote_script.rs:190
 msgid "This is a production host and the run was not confirmed for production"
-msgstr ""
+msgstr "ეს პროდაქშენ-ჰოსტია და გაშვება პროდაქშენისთვის დადასტურებული არაა"
 
 #: rustconn/src/window/remote_script.rs:192
 msgid "A session script needs an SSH connection, not WinRM"
@@ -18859,7 +18897,7 @@ msgstr[1] ""
 
 #: rustconn/src/window/remote_script.rs:1382
 msgid "Production hosts: {}"
-msgstr ""
+msgstr "პროდაქშენ-ჰოსტები: {}"
 
 #: rustconn/src/window/remote_script.rs:1387
 msgid "Run ‘{}’?"
@@ -18867,7 +18905,7 @@ msgstr "გაეშვას „{}“?"
 
 #: rustconn/src/window/remote_script.rs:1389
 msgid "Run ‘{}’ on production?"
-msgstr ""
+msgstr "გაეშვას ‘{}’ პროდაქშენზე?"
 
 #: rustconn/src/window/remote_script.rs:1808
 msgid "Asked by {} — the answer is used for every host that asks it."
