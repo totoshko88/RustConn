@@ -66,6 +66,8 @@ pub enum SearchFilter {
     Protocol(ProtocolType),
     /// Filter by tag (e.g., tag:production)
     Tag(String),
+    /// Filter by effective environment (e.g., env:prod), inherited from groups
+    Environment(String),
     /// Filter by group ID (e.g., group:uuid)
     Group(Uuid),
     /// Filter by group name (e.g., group:servers)
@@ -214,6 +216,7 @@ impl SearchEngine {
     /// - `protocol:ssh` - filter by protocol
     /// - `tag:production` - filter by tag
     /// - `group:servers` - filter by group name
+    /// - `env:prod` - filter by effective environment (own or inherited)
     ///
     /// # Errors
     ///
@@ -237,6 +240,17 @@ impl SearchEngine {
                             });
                         }
                         query.filters.push(SearchFilter::Tag(value.to_string()));
+                    }
+                    "env" | "environment" => {
+                        if value.is_empty() {
+                            return Err(SearchError::InvalidOperator {
+                                operator: operator.to_string(),
+                                reason: "environment value cannot be empty".to_string(),
+                            });
+                        }
+                        query
+                            .filters
+                            .push(SearchFilter::Environment(value.to_string()));
                     }
                     "group" => {
                         if value.is_empty() {
@@ -645,6 +659,16 @@ impl SearchEngine {
                         .iter()
                         .any(|t| t.to_lowercase() == tag_lower)
                     {
+                        return false;
+                    }
+                }
+                SearchFilter::Environment(term) => {
+                    let effective = crate::models::effective_environment_with(
+                        &connection.environment,
+                        connection.group_id,
+                        |id| groups.get(&id).copied(),
+                    );
+                    if !effective.matches_query(term) {
                         return false;
                     }
                 }
@@ -1096,6 +1120,25 @@ mod tests {
     fn test_parse_query_invalid_protocol() {
         let result = SearchEngine::parse_query("protocol:invalid");
         assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_env_filter_uses_inherited_environment() {
+        use crate::models::Environment;
+        let mut group = ConnectionGroup::new("Prod".to_string());
+        group.environment = Environment::Production;
+        let mut inherits = create_test_connection("a", "h1", ProtocolType::Ssh);
+        inherits.group_id = Some(group.id);
+        let mut own = create_test_connection("b", "h2", ProtocolType::Ssh);
+        own.group_id = Some(group.id);
+        own.environment = Environment::Development;
+        let loose = create_test_connection("c", "h3", ProtocolType::Ssh);
+        let query = SearchEngine::parse_query("env:prod").unwrap();
+        let conns = [&inherits, &own, &loose];
+        let found = SearchEngine::new().search(&query, &conns, &[group]);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].connection_id, inherits.id);
+        assert!(SearchEngine::parse_query("env:").is_err());
     }
 
     #[test]

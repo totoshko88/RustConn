@@ -76,6 +76,7 @@ fn create_test_connection(id: Uuid, name: &str, host: &str) -> Connection {
         username: None,
         group_id: None,
         tags: Vec::new(),
+        environment: rustconn_core::Environment::Inherit,
         created_at: chrono::Utc::now(),
         updated_at: chrono::Utc::now(),
         protocol_config: ProtocolConfig::Ssh(SshConfig::default()),

@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::custom_property::CustomProperty;
+use super::environment::Environment;
 use super::highlight::HighlightRule;
 use super::protocol::{
     ProtocolConfig, ProtocolType, RdpClientMode, SshAuthMethod, SshKeySource, VncClientMode,
@@ -533,6 +534,11 @@ pub struct Connection {
     /// Tags for organization and filtering
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tags: Vec<String>,
+    /// Environment label (Production, Staging, ...). `Inherit` (the default,
+    /// not written to the file) takes the value from the group chain; see
+    /// [`effective_environment`](super::effective_environment).
+    #[serde(default, skip_serializing_if = "Environment::is_inherit")]
+    pub environment: Environment,
     /// Timestamp when the connection was created
     pub created_at: DateTime<Utc>,
     /// Timestamp when the connection was last modified
@@ -836,6 +842,7 @@ impl Connection {
             username: None,
             group_id: None,
             tags: Vec::new(),
+            environment: Environment::Inherit,
             created_at: now,
             updated_at: now,
             protocol_config,

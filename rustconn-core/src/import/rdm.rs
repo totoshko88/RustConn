@@ -938,6 +938,7 @@ impl RdmImporter {
             username,
             group_id,
             tags: Vec::new(),
+            environment: crate::models::Environment::Inherit,
             created_at: now,
             updated_at: now,
             protocol_config,

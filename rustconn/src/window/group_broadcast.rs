@@ -248,22 +248,56 @@ pub fn wire_group_broadcast_for_session(
     });
 }
 
+/// How many of `sessions` are terminals of a production connection.
+#[must_use]
+pub fn production_session_count(notebook: &SharedNotebook, sessions: &[Uuid]) -> usize {
+    sessions
+        .iter()
+        .filter(|sid| {
+            notebook.get_terminal(**sid).is_some_and(|terminal| {
+                terminal.has_css_class(crate::environment_ui::PRODUCTION_CSS_CLASS)
+            })
+        })
+        .count()
+}
+
+/// Whether enabling a broadcast to `sessions` must ask first: more than
+/// [`GROUP_BROADCAST_CONFIRM_THRESHOLD`] of them, or two or more production
+/// ones. One check for every broadcast entry point.
+#[must_use]
+pub fn broadcast_needs_confirmation(notebook: &SharedNotebook, sessions: &[Uuid]) -> bool {
+    sessions.len() > GROUP_BROADCAST_CONFIRM_THRESHOLD
+        || rustconn_core::models::broadcast_needs_production_confirmation(production_session_count(
+            notebook, sessions,
+        ))
+}
+
 /// Asks before broadcasting to more than [`GROUP_BROADCAST_CONFIRM_THRESHOLD`]
-/// sessions; runs `on_accept` only when the user enables it.
+/// sessions or to two or more production ones; runs `on_accept` only when the
+/// user enables it.
 ///
 /// Shared by the main window's group broadcast and a cluster window's
 /// broadcast (issue #436), so both ask the same question the same way.
-pub fn confirm_large_group_broadcast<F>(window: &adw::ApplicationWindow, count: usize, on_accept: F)
-where
+pub fn confirm_large_group_broadcast<F>(
+    window: &adw::ApplicationWindow,
+    count: usize,
+    production: usize,
+    on_accept: F,
+) where
     F: Fn() + 'static,
 {
-    let dialog = adw::AlertDialog::new(
-        Some(&i18n("Broadcast to all these tabs?")),
-        Some(&i18n_f(
-            "Keystrokes will be sent to {} sessions at once, including tabs that are not visible. A mistyped command runs on all of them.",
-            &[&count.to_string()],
-        )),
+    let mut body = i18n_f(
+        "Keystrokes will be sent to {} sessions at once, including tabs that are not visible. A mistyped command runs on all of them.",
+        &[&count.to_string()],
     );
+    if production > 0 {
+        body.push_str("\n\n");
+        body.push_str(&i18n_f(
+            "{} of them are production sessions.",
+            &[&production.to_string()],
+        ));
+    }
+    let dialog = adw::AlertDialog::new(Some(&i18n("Broadcast to all these tabs?")), Some(&body));
     dialog.add_response("cancel", &i18n("Cancel"));
     dialog.add_response("enable", &i18n("Enable Broadcast"));
     dialog.set_response_appearance("enable", adw::ResponseAppearance::Destructive);
@@ -359,18 +393,23 @@ impl MainWindow {
         let window_weak = window.downgrade();
         action.connect_activate(move |action, _| {
             let turning_on = !group.is_active();
-            if turning_on && group.member_count() > GROUP_BROADCAST_CONFIRM_THRESHOLD {
+            if turning_on && broadcast_needs_confirmation(&notebook_for_action, &group.members()) {
                 if let Some(win) = window_weak.upgrade() {
                     let win_for_accept = win.downgrade();
-                    confirm_large_group_broadcast(&win, group.member_count(), move || {
-                        if let Some(win) = win_for_accept.upgrade() {
-                            gio::prelude::ActionGroupExt::activate_action(
-                                &win,
-                                "group-broadcast-confirmed",
-                                None,
-                            );
-                        }
-                    });
+                    confirm_large_group_broadcast(
+                        &win,
+                        group.member_count(),
+                        production_session_count(&notebook_for_action, &group.members()),
+                        move || {
+                            if let Some(win) = win_for_accept.upgrade() {
+                                gio::prelude::ActionGroupExt::activate_action(
+                                    &win,
+                                    "group-broadcast-confirmed",
+                                    None,
+                                );
+                            }
+                        },
+                    );
                 }
                 return;
             }

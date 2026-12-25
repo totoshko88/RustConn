@@ -321,6 +321,10 @@ pub struct RemoteHost {
     pub name: String,
     /// How to reach it.
     pub transport: ScriptTransport,
+    /// The host's effective environment is Production. The run starts on it
+    /// only when [`RunOptions::production_confirmed`] is set: the caller (the
+    /// GUI dialog, the CLI prompt or `--yes`) is the one that asked.
+    pub production: bool,
 }
 
 /// How a script reaches a host.
@@ -422,6 +426,11 @@ pub struct RunOptions {
     /// refused. The jump hosts of an SSH target are the caller's route; give
     /// them [`ssh_tunnel::HopHostKeys::AcceptNew`] to match.
     pub accept_new_host_keys: bool,
+    /// A person confirmed running on production hosts. Without it a host with
+    /// [`RemoteHost::production`] is not started and reports
+    /// [`LaunchError::ProductionNotConfirmed`], so no entry point can run a
+    /// script on production by leaving the question out.
+    pub production_confirmed: bool,
 }
 
 impl Default for RunOptions {
@@ -431,6 +440,7 @@ impl Default for RunOptions {
             timeout: DEFAULT_HOST_TIMEOUT,
             cancel: Arc::new(AtomicBool::new(false)),
             accept_new_host_keys: false,
+            production_confirmed: false,
         }
     }
 }
@@ -512,6 +522,9 @@ pub enum LaunchError {
         /// Why, untranslated.
         detail: String,
     },
+    /// The host is Production and the run was not confirmed for production.
+    #[error("the host is a production host and the run was not confirmed for production")]
+    ProductionNotConfirmed,
     /// A `.rsc` session script needs an interactive SSH shell, not WinRM.
     #[error("a session script needs an SSH connection")]
     SessionNeedsSsh,
@@ -667,6 +680,8 @@ fn run_script_with(
                     };
                     let outcome = if options.cancel.load(Ordering::Relaxed) {
                         ScriptOutcome::Cancelled
+                    } else if host.production && !options.production_confirmed {
+                        not_started(index, LaunchError::ProductionNotConfirmed, on_event)
                     } else {
                         on_event(ScriptEvent::Started { host: index });
                         run_host(programs, script, index, host, options, on_event)
@@ -1138,6 +1153,8 @@ fn run_session_script_with(
                     };
                     let outcome = if options.cancel.load(Ordering::Relaxed) {
                         ScriptOutcome::Cancelled
+                    } else if host.production && !options.production_confirmed {
+                        not_started(index, LaunchError::ProductionNotConfirmed, on_event)
                     } else {
                         on_event(ScriptEvent::Started { host: index });
                         run_session_host(ssh, &program, index, host, options, &cache, ask, on_event)
@@ -2136,6 +2153,7 @@ class Protocol:
     fn windows(password: &str) -> RemoteHost {
         RemoteHost {
             name: "win".to_string(),
+            production: false,
             transport: ScriptTransport::WinRm(WinRmTarget {
                 host: "win.lan".to_string(),
                 port: 5985,
@@ -2272,6 +2290,7 @@ class Protocol:
     fn host(dest: &str) -> RemoteHost {
         RemoteHost {
             name: dest.to_string(),
+            production: false,
             transport: ScriptTransport::Ssh {
                 target: SshTarget {
                     host: dest.to_string(),
@@ -2303,6 +2322,31 @@ class Protocol:
             &sink,
         );
         events.lock().unwrap().clone()
+    }
+
+    /// A production host does not start until the run is confirmed for
+    /// production, whatever entry point built the hosts.
+    #[test]
+    fn a_production_host_needs_the_confirmation() {
+        let mut prod = host("prod");
+        prod.production = true;
+        let events = run(&[prod], &RunOptions::default(), "x");
+        assert_eq!(outcome(&events, 0), ScriptOutcome::NotStarted);
+        assert!(events.iter().any(|e| matches!(
+            e,
+            ScriptEvent::NotStarted {
+                reason: LaunchError::ProductionNotConfirmed,
+                ..
+            }
+        )));
+        let mut prod = host("prod");
+        prod.production = true;
+        let confirmed = RunOptions {
+            production_confirmed: true,
+            ..RunOptions::default()
+        };
+        let events = run(&[prod], &confirmed, "x");
+        assert_ne!(outcome(&events, 0), ScriptOutcome::NotStarted);
     }
 
     fn outcome(events: &[ScriptEvent], host: usize) -> ScriptOutcome {

@@ -163,6 +163,8 @@ pub struct ConnectionDialog {
     fallback_jump_hosts: crate::dialogs::widgets::FallbackJumpHostsEditor,
     /// Whether the connection is listed in the Jump Host pickers (issue #465).
     offer_as_jump_host_row: adw::SwitchRow,
+    /// Environment label rows on the Basic tab.
+    environment_rows: crate::environment_ui::EnvironmentRows,
     /// Says a dynamic folder made the connection, so a refresh replaces edits.
     dynamic_banner: adw::Banner,
     ssh_jump_host_dropdown: DropDown,

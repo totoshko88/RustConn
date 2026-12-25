@@ -27,8 +27,8 @@ use gtk4::gdk;
 use rustconn_core::DetachVerdict;
 
 use super::group_broadcast::{
-    GROUP_BROADCAST_CONFIRM_THRESHOLD, GroupBroadcast, confirm_large_group_broadcast,
-    wire_group_broadcast_for_session,
+    GROUP_BROADCAST_CONFIRM_THRESHOLD, GroupBroadcast, broadcast_needs_confirmation,
+    confirm_large_group_broadcast, production_session_count, wire_group_broadcast_for_session,
 };
 use super::*;
 use crate::detached_window::{DetachedSessionWindow, DetachedWindowParams, DetachedWindowRegistry};
@@ -1148,16 +1148,24 @@ fn wire_group_window_broadcast(group: &Rc<SessionGroupWindow>, notebook: &Weak<T
     }
 
     let group_weak = Rc::downgrade(group);
+    let notebook_for_request = notebook.clone();
     let request = Rc::new(move |wanted: bool| {
         let Some(group) = group_weak.upgrade() else {
             return;
         };
         let count = broadcast.member_count();
-        if wanted && count > GROUP_BROADCAST_CONFIRM_THRESHOLD {
+        let members = broadcast.members();
+        let asks = notebook_for_request
+            .upgrade()
+            .is_some_and(|nb| broadcast_needs_confirmation(&nb, &members));
+        if wanted && (count > GROUP_BROADCAST_CONFIRM_THRESHOLD || asks) {
             // The toggle stays off until the user agrees.
             group.show_broadcast(true, false, count);
             let apply = Rc::clone(&apply);
-            confirm_large_group_broadcast(group.window(), count, move || apply(true));
+            let production = notebook_for_request
+                .upgrade()
+                .map_or(0, |nb| production_session_count(&nb, &members));
+            confirm_large_group_broadcast(group.window(), count, production, move || apply(true));
             return;
         }
         apply(wanted);

@@ -125,6 +125,16 @@ pub fn show_edit_group_dialog(
     icon_row.add_suffix(&crate::dialogs::icon_picker::button(&icon_row));
     details_group.add(&icon_row);
 
+    // Environment label: Production, Staging, Development or a custom one.
+    // Connections and subgroups that set none take it from here.
+    let environment_rows = crate::environment_ui::EnvironmentRows::new(&i18n(
+        "Inherit takes the environment of the parent group",
+    ));
+    environment_rows.set(&group.environment);
+    for row in environment_rows.widgets() {
+        details_group.add(row);
+    }
+
     // Parent group dropdown
     let state_ref = state.borrow();
 
@@ -1859,6 +1869,7 @@ pub fn show_edit_group_dialog(
     let ssh_expander_clone = ssh_expander;
     let ssh_jump_host_dropdown_clone = ssh_jump_host_dropdown;
     let jump_offer_row_clone = jump_offer_row;
+    let environment_rows_clone = environment_rows;
     let variable_dropdown_clone = variable_dropdown;
     let dynamic_expander_clone = dynamic_expander;
     let dynamic_source_row_clone = dynamic_source_row;
@@ -2059,6 +2070,8 @@ pub fn show_edit_group_dialog(
                     updated.ssh_fallback_jump_host_ids = Vec::new();
                     updated.ssh_agent_socket = None;
                 }
+
+                updated.environment = environment_rows_clone.get();
 
                 // Independent of the SSH expander, like the row itself.
                 updated.offer_as_jump_host = match jump_offer_row_clone.selected() {

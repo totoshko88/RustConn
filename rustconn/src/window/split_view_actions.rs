@@ -261,8 +261,21 @@ impl PanelPlacement {
         // The session is not in the bridge's internal `sessions` map (move does
         // not register it), so we resolve the name from the notebook.
         if let Some(info) = self.notebook.get_session_info(session_id) {
+            let name = self
+                .notebook
+                .session_environment_badge(session_id)
+                .map_or_else(
+                    || info.name.clone(),
+                    |badge| {
+                        format!(
+                            "{badge}{}{}",
+                            rustconn_core::tab_title::ENVIRONMENT_SEPARATOR,
+                            info.name
+                        )
+                    },
+                );
             self.bridge
-                .set_panel_label_by_uuid(panel_uuid, session_id, &info.name, &info.protocol);
+                .set_panel_label_by_uuid(panel_uuid, session_id, &name, &info.protocol);
         }
 
         // The layout now has one more occupied pane, so the broadcast toggle may

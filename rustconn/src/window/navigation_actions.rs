@@ -262,6 +262,8 @@ impl MainWindow {
         let bridges_for_action = session_split_bridges.clone();
         let toast_for_action = self.toast_overlay.clone();
         let broadcast_toggle_widget = self.broadcast_toggle.clone();
+        let window_for_action = window.downgrade();
+        let confirmed_for_production = Rc::new(std::cell::Cell::new(false));
         toggle_broadcast_action.connect_activate(move |action, _| {
             let Some(session_id) = notebook_for_action.get_active_session_id() else {
                 return;
@@ -270,6 +272,32 @@ impl MainWindow {
                 return;
             };
             let new_state = !bridge.broadcast_active.get();
+            // Two or more production panes: ask before the first keystroke
+            // can reach them, and enable through the same code on accept.
+            if new_state {
+                let sessions = bridge.active_sessions();
+                let production = super::group_broadcast::production_session_count(
+                    &notebook_for_action,
+                    &sessions,
+                );
+                if rustconn_core::models::broadcast_needs_production_confirmation(production)
+                    && !confirmed_for_production.replace(false)
+                    && let Some(win) = window_for_action.upgrade()
+                {
+                    let action = action.clone();
+                    let confirmed = Rc::clone(&confirmed_for_production);
+                    super::group_broadcast::confirm_large_group_broadcast(
+                        &win,
+                        sessions.len(),
+                        production,
+                        move || {
+                            confirmed.set(true);
+                            action.activate(None);
+                        },
+                    );
+                    return;
+                }
+            }
             bridge.broadcast_active.set(new_state);
             // Each terminal panel gets its Broadcast check box, or loses it.
             bridge.refresh_broadcast_controls();

@@ -92,6 +92,7 @@ impl GroupSyncPlan {
             group.ssh_auth_method.clone_from(&remote.ssh_auth_method);
             group.ssh_proxy_jump.clone_from(&remote.ssh_proxy_jump);
             group.offer_as_jump_host = remote.offer_as_jump_host;
+            group.environment.clone_from(&remote.environment);
             group.sync_origin_id = remote.id;
             group.sort_order = orders.next_group(parent_id);
             paths.insert(rel, group.id);
@@ -107,6 +108,7 @@ impl GroupSyncPlan {
             let parent_id = paths.resolve(parent_relative_path(rel, &remote.name));
             let mut group = (*existing).clone();
             group.name.clone_from(&remote.name);
+            group.environment.clone_from(&remote.environment);
             if group.parent_id != Some(parent_id) {
                 group.parent_id = Some(parent_id);
                 group.sort_order = orders.next_group(parent_id);

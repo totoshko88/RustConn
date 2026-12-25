@@ -28,6 +28,13 @@ pub struct TabTitleContext {
     /// The host connected to, with its `${…}` references resolved; `None` for
     /// a connection without one.
     pub host: Option<String>,
+    /// The short environment word to put in front of the title (`PROD`),
+    /// already translated; `None` when the connection has no environment. It
+    /// is text, so the tab says it without colour, to a screen reader too.
+    pub environment: Option<String>,
+    /// The connection's effective environment is Production. Terminals of such
+    /// a session always confirm a multi-line paste.
+    pub production: bool,
 }
 
 impl TabTitleContext {
@@ -47,7 +54,20 @@ impl TabTitleContext {
                 KeePassHierarchy::resolve_group_path(id, groups)
             }),
             host: host.map(str::to_owned),
+            environment: None,
+            production: false,
         }
+    }
+}
+
+/// Separates the environment word from the name in a title: `PROD · PVE`.
+pub const ENVIRONMENT_SEPARATOR: &str = " \u{b7} ";
+
+/// `title` behind the context's environment word, if it has one.
+fn with_environment(title: String, context: Option<&TabTitleContext>) -> String {
+    match context.and_then(|c| c.environment.as_deref()) {
+        Some(word) if !word.is_empty() => format!("{word}{ENVIRONMENT_SEPARATOR}{title}"),
+        _ => title,
     }
 }
 
@@ -67,9 +87,9 @@ pub fn session_tab_name(
     context: Option<&TabTitleContext>,
 ) -> String {
     let Some(context) = context.filter(|_| !custom_label) else {
-        return name.to_owned();
+        return with_environment(name.to_owned(), context);
     };
-    match context.format {
+    let title = match context.format {
         TabTitleFormat::ConnectionName => name.to_owned(),
         TabTitleFormat::ParentFolder => match context.folders.last() {
             Some(parent) => format!("{parent}{TITLE_SEPARATOR}{name}"),
@@ -80,7 +100,8 @@ pub fn session_tab_name(
             Some(host) if !host.is_empty() => format!("{name}{TITLE_SEPARATOR}{host}"),
             _ => name.to_owned(),
         },
-    }
+    };
+    with_environment(title, Some(context))
 }
 
 /// The name a session's tab tooltip shows: the label behind the connection's
@@ -88,9 +109,12 @@ pub fn session_tab_name(
 /// or the tab bar can always be read in full on hover.
 #[must_use]
 pub fn session_tooltip_name(name: &str, context: Option<&TabTitleContext>) -> String {
-    context.map_or_else(
-        || name.to_owned(),
-        |context| with_folders(name, &context.folders),
+    with_environment(
+        context.map_or_else(
+            || name.to_owned(),
+            |context| with_folders(name, &context.folders),
+        ),
+        context,
     )
 }
 
@@ -116,6 +140,8 @@ mod tests {
             format,
             folders: folders.iter().map(|f| (*f).to_owned()).collect(),
             host: host.map(str::to_owned),
+            environment: None,
+            production: false,
         }
     }
 
@@ -315,5 +341,26 @@ mod tests {
         let ui: crate::config::UiSettings =
             toml::from_str("tab_title_format = \"folder_path\"").unwrap();
         assert_eq!(ui.tab_title_format, TabTitleFormat::FolderPath);
+    }
+
+    /// The environment word leads every title, a Rename Tab label included,
+    /// and a session without a context has none.
+    #[test]
+    fn the_environment_word_leads_the_title() {
+        let mut ctx = context(TabTitleFormat::FolderPath, &["Customer1"], None);
+        ctx.environment = Some("PROD".to_owned());
+        assert_eq!(
+            session_tab_name("PVE", false, Some(&ctx)),
+            "PROD \u{b7} Customer1 / PVE"
+        );
+        assert_eq!(
+            session_tab_name("my box", true, Some(&ctx)),
+            "PROD \u{b7} my box"
+        );
+        assert_eq!(
+            session_tooltip_name("PVE", Some(&ctx)),
+            "PROD \u{b7} Customer1 / PVE"
+        );
+        assert_eq!(session_tab_name("Local Shell", false, None), "Local Shell");
     }
 }

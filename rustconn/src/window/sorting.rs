@@ -34,6 +34,7 @@ pub type SharedSidebar = Rc<ConnectionSidebar>;
 pub(super) fn build_connection_item(
     sidebar: &SharedSidebar,
     conn: &rustconn_core::models::Connection,
+    groups: &[&ConnectionGroup],
     in_favorites: bool,
 ) -> ConnectionItem {
     let id = conn.id.to_string();
@@ -51,6 +52,12 @@ pub(super) fn build_connection_item(
         conn.icon.as_deref().unwrap_or(""),
     );
     item.set_in_favorites(in_favorites);
+    item.set_environment(
+        rustconn_core::models::effective_environment_with(&conn.environment, conn.group_id, |id| {
+            groups.iter().copied().find(|g| g.id == id)
+        })
+        .as_stored(),
+    );
     item.set_description(conn.description.as_deref().unwrap_or(""));
     item.set_browser_tunnel(rustconn_core::ssh_tunnel::supports_browser_tunnel(conn));
     item.set_wol_configured(conn.has_wol_config());
@@ -187,7 +194,7 @@ pub fn rebuild_sidebar_sorted(state: &SharedAppState, sidebar: &SharedSidebar) {
         let favorites_item =
             ConnectionItem::new_group_with_icon(PINNED_GROUP_ID, &i18n("Favorites"), "⭐");
         for conn in &order.favorites {
-            favorites_item.add_child(&build_connection_item(sidebar, conn, true));
+            favorites_item.add_child(&build_connection_item(sidebar, conn, &groups, true));
         }
         store.append(&favorites_item);
     }
@@ -217,13 +224,21 @@ pub fn rebuild_sidebar_sorted(state: &SharedAppState, sidebar: &SharedSidebar) {
             true, // root groups
             group.dynamic_folder.is_some(),
         );
-        add_sorted_group_children(sidebar, &group_item, node);
+        group_item.set_environment(
+            rustconn_core::models::effective_environment_with(
+                &group.environment,
+                group.parent_id,
+                |id| groups.iter().copied().find(|g| g.id == id),
+            )
+            .as_stored(),
+        );
+        add_sorted_group_children(sidebar, &group_item, node, &groups);
         store.append(&group_item);
     }
 
     // Add sorted ungrouped connections
     for conn in &order.ungrouped {
-        store.append(&build_connection_item(sidebar, conn, false));
+        store.append(&build_connection_item(sidebar, conn, &groups, false));
     }
 
     // The virtual Trash row closes the tree, and only exists while the trash
@@ -249,6 +264,7 @@ fn add_sorted_group_children(
     sidebar: &SharedSidebar,
     parent_item: &ConnectionItem,
     node: &GroupNode<&ConnectionGroup, &Connection>,
+    groups: &[&ConnectionGroup],
 ) {
     for child in &node.groups {
         let child_group = &child.group;
@@ -262,12 +278,20 @@ fn add_sorted_group_children(
             false,
             child_group.dynamic_folder.is_some(),
         );
-        add_sorted_group_children(sidebar, &child_item, child);
+        child_item.set_environment(
+            rustconn_core::models::effective_environment_with(
+                &child_group.environment,
+                child_group.parent_id,
+                |id| groups.iter().copied().find(|g| g.id == id),
+            )
+            .as_stored(),
+        );
+        add_sorted_group_children(sidebar, &child_item, child, groups);
         parent_item.add_child(&child_item);
     }
 
     for conn in &node.conns {
-        parent_item.add_child(&build_connection_item(sidebar, conn, false));
+        parent_item.add_child(&build_connection_item(sidebar, conn, groups, false));
     }
 }
 

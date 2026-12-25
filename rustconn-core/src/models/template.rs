@@ -253,6 +253,7 @@ impl ConnectionTemplate {
             username: self.username.clone(),
             group_id: None,
             tags: self.tags.clone(),
+            environment: crate::models::Environment::Inherit,
             created_at: now,
             updated_at: now,
             protocol_config: self.protocol_config.clone(),

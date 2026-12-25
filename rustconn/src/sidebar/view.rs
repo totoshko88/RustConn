@@ -807,6 +807,8 @@ pub fn bind_list_item(
             existing.set_visible(false);
         }
 
+        append_environment_line(&expander, &item);
+
         // Add drop controller for dropping into groups
     } else {
         // Use custom icon if set, otherwise protocol-based icon
@@ -867,6 +869,7 @@ pub fn bind_list_item(
             (false, false) => format!("{path_prefix} › {name}\n{host}"),
         };
         expander.set_tooltip_text(Some(&tooltip));
+        append_environment_line(&expander, &item);
 
         // Show pin icon for pinned connections, except on the copy inside the
         // Favorites group, where every row is a favorite by definition.
@@ -1059,6 +1062,20 @@ pub fn unbind_list_item(
             item.disconnect(handler_id);
         }
     }
+}
+
+/// Adds the item's environment (own or inherited) as a text line to the row's
+/// tooltip and accessible description, so it never rests on colour alone.
+fn append_environment_line(widget: &gtk4::TreeExpander, item: &ConnectionItem) {
+    let environment = rustconn_core::models::Environment::from_label(&item.environment());
+    let Some(line) = crate::environment_ui::description_line(&environment) else {
+        return;
+    };
+    let tooltip = widget
+        .tooltip_text()
+        .map_or_else(|| line.clone(), |text| format!("{text}\n{line}"));
+    widget.set_tooltip_text(Some(&tooltip));
+    widget.update_property(&[gtk4::accessible::Property::Description(&line)]);
 }
 
 #[cfg(test)]

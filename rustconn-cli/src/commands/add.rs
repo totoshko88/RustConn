@@ -1961,6 +1961,8 @@ pub struct TerminalOptions<'a> {
     pub delete_sends: Option<&'a str>,
     /// `--offer-as-jump-host`
     pub offer_as_jump_host: Option<bool>,
+    /// `--environment`: a name or alias, `inherit` clears the label
+    pub environment: Option<&'a str>,
 }
 
 /// Applies [`TerminalOptions`] to `connection`.
@@ -1973,8 +1975,11 @@ pub(super) fn apply_terminal_options(
     connection: &mut rustconn_core::models::Connection,
     options: TerminalOptions<'_>,
 ) {
-    use rustconn_core::models::{BackspaceSends, DeleteSends};
+    use rustconn_core::models::{BackspaceSends, DeleteSends, Environment};
 
+    if let Some(text) = options.environment {
+        connection.environment = Environment::from_alias(text);
+    }
     if options.backspace_sends.is_some() || options.delete_sends.is_some() {
         let fields = match &mut connection.protocol_config {
             ProtocolConfig::Ssh(cfg) => Some((&mut cfg.backspace_sends, &mut cfg.delete_sends)),

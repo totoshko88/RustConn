@@ -55,7 +55,10 @@ const PREVIEW_LINES: usize = 12;
 /// Reading the clipboard is asynchronous, so this returns immediately and the
 /// paste (or the dialog) happens once the text has arrived.
 pub fn paste_into_terminal(terminal: &Terminal) {
-    if !CONFIRM_MULTILINE_PASTE.with(Cell::get) {
+    // A production terminal confirms whatever the setting says: the switch in
+    // Settings cannot turn this guard off.
+    let production = terminal.has_css_class(crate::environment_ui::PRODUCTION_CSS_CLASS);
+    if !production && !CONFIRM_MULTILINE_PASTE.with(Cell::get) {
         terminal.paste_clipboard();
         return;
     }

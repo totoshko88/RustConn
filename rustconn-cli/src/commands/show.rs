@@ -158,6 +158,7 @@ pub(super) fn connection_json(
         "group_id": connection.group_id.map(|id| id.to_string()),
         "group_name": group_name,
         "tags": connection.tags,
+        "environment": connection.environment.display(),
         "icon": connection.icon,
         "is_pinned": connection.is_pinned,
         "created_at": connection.created_at.to_rfc3339(),
@@ -522,6 +523,9 @@ fn print_csv(connection: &Connection) -> Result<(), CliError> {
     if let Some(ref user) = connection.username {
         println!("username,{}", crate::format::escape_csv_field(user));
     }
+    if let Some(env) = connection.environment.display() {
+        println!("environment,{}", crate::format::escape_csv_field(env));
+    }
     if !connection.tags.is_empty() {
         println!(
             "tags,{}",
@@ -599,6 +603,9 @@ fn print_table(
         println!("  Vault entry: {} (read by RustConn only)", entry.name);
     }
 
+    if let Some(env) = connection.environment.display() {
+        println!("  Environment: {env}");
+    }
     if !connection.tags.is_empty() {
         println!("  Tags:     {}", connection.tags.join(", "));
     }
@@ -896,6 +903,7 @@ mod schema_tests {
             "created_at",
             "description",
             "domain",
+            "environment",
             "group_id",
             "group_name",
             "host",

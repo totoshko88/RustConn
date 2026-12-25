@@ -6,7 +6,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use super::{PasswordSource, SshAuthMethod};
+use super::{Environment, PasswordSource, SshAuthMethod};
 use crate::sync::SyncMode;
 
 /// A hierarchical group for organizing connections
@@ -66,6 +66,11 @@ pub struct ConnectionGroup {
     /// but not used, and the backend comes from the parent chain.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub secret_backend_off: bool,
+    /// Environment label for this group and, by inheritance, for every
+    /// connection and subgroup beneath it that sets none. `Inherit` (the
+    /// default, not written to the file) continues to the parent group.
+    #[serde(default, skip_serializing_if = "Environment::is_inherit")]
+    pub environment: Environment,
     /// Optional description/notes for the group
     #[serde(skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
@@ -189,6 +194,7 @@ impl ConnectionGroup {
             kdbx_path_override: None,
             secret_backend: None,
             secret_backend_off: false,
+            environment: Environment::Inherit,
             description: None,
             icon: None,
             ssh_auth_method: None,
@@ -230,6 +236,7 @@ impl ConnectionGroup {
             kdbx_path_override: None,
             secret_backend: None,
             secret_backend_off: false,
+            environment: Environment::Inherit,
             description: None,
             icon: None,
             ssh_auth_method: None,
