@@ -169,7 +169,7 @@ impl ConnectionPage {
         );
         jump_host_dropdown.set_selected(0);
         jump_host_dropdown.set_valign(gtk4::Align::Center);
-        jump_host_dropdown.set_size_request(200, -1);
+        jump_host_dropdown.set_size_request(140, -1);
         jump_host_dropdown.set_hexpand(false);
         crate::dialogs::widgets::enable_string_search(&jump_host_dropdown);
         // A row suffix is not labelled by the row title, so name it for Orca.

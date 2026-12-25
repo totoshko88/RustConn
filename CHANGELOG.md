@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- New Connection wizard: the Jump Host picker is 140 px wide (was 200) and the last page footer wraps its Save buttons, so the wizard fits 360 px
 - Detached session window: the minimum width is 360 px (was 400), matching the main window
 - Components dialog: the Unverified badge, size and status are stacked in one column of the row, so a row fits a 360 px window
 - Terminal search bar: the Case sensitive, Regex and Highlight All toggles wrap onto a second line instead of forcing the bar wider than a 360 px window
