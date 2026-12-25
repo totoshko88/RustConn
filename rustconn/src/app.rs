@@ -1029,6 +1029,19 @@ fn build_main_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
         }
     }
 
+    // Saves that App Lock's encryption refuses are told to the user from here, not
+    // from the watcher's timer below: a failed watch must not hide it.
+    {
+        let window = window.gtk_window().downgrade();
+        glib::timeout_add_seconds_local(1, move || match window.upgrade() {
+            Some(window) => {
+                crate::app_lock::report_refused_save(&window);
+                glib::ControlFlow::Continue
+            }
+            None => glib::ControlFlow::Break,
+        });
+    }
+
     // Merge connection files another process rewrote while this window is open
     // (a `rustconn-cli add`, a second instance). Saves already merge with the
     // file, so nothing is lost either way; this makes the new entries appear
@@ -1042,11 +1055,7 @@ fn build_main_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
                 // Set when a reload had to wait (a save was running, or the state
                 // was borrowed), so the next tick tries again without a new event.
                 let retry = std::cell::Cell::new(false);
-                let window_for_watch = window.gtk_window().downgrade();
                 glib::timeout_add_local(std::time::Duration::from_secs(1), move || {
-                    if let Some(window) = window_for_watch.upgrade() {
-                        crate::app_lock::report_refused_save(&window);
-                    }
                     let changed = watcher.take_changed(std::time::Duration::from_millis(700));
                     if !changed && !retry.get() {
                         return glib::ControlFlow::Continue;
@@ -1753,6 +1762,18 @@ fn setup_tray_handling(
     let state_cache = std::rc::Rc::new(std::cell::RefCell::new(TrayStateCache::default()));
     let window_for_state = window.gtk_window().downgrade();
     let notebook_for_state = window.notebook_rc();
+
+    // A lock hides the window and an unlock brings it back: the menu follows at
+    // once instead of at the next tick.
+    {
+        let tray = tray_for_state.clone();
+        let window = window_for_state.clone();
+        crate::app_lock::on_change(move || {
+            if let (Some(tray), Some(window)) = (tray.borrow().as_ref(), window.upgrade()) {
+                tray.set_window_visible(window.is_visible());
+            }
+        });
+    }
 
     glib::timeout_add_local(std::time::Duration::from_secs(2), move || {
         let tray_ref = tray_for_state.borrow();

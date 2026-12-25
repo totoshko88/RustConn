@@ -12,6 +12,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **App Lock asks for a password before RustConn can be used** - off by default; set it up in **Settings → Secrets → App Lock**. At start, the lock window comes before anything is loaded. While RustConn runs, it locks from **Lock RustConn** in the main menu (a shortcut can be bound in Settings), after a set time without input, and together with the screen or on suspend. Every RustConn window, detached ones included, is hidden until the password is right, and sessions keep running. The tray menu, a second launch and Quit respect the lock. Changing or turning it off needs the current password, which is kept only as an Argon2id hash in `app_lock.toml`. `rustconn-cli` asks for the same password on the terminal before every command, and refuses to run where there is no terminal to ask on. External viewers are not locked. (`rustconn-core/src/config/app_lock.rs`, `rustconn-cli/src/app_lock.rs`, `rustconn/src/app_lock.rs`, `rustconn/src/dialogs/app_lock.rs`)
 - **App Lock can encrypt the connections and settings on disk** - off by default; turn on **Encrypt connections and settings** in the App Lock dialog. Connections, groups, settings, history and the other files that name them are then encrypted with AES-256-GCM under the App Lock password, in RustConn and `rustconn-cli` alike, and settings backups are encrypted with them. Deleting `app_lock.toml` does not get around the lock then. **A forgotten password, or a lost `app_lock.toml` without a backup, then means the connections are lost.** Logs, recordings, scripts, Cloud Sync files and exports are not encrypted, and an older RustConn cannot read the encrypted files, so turn encryption off before a downgrade. (`rustconn-core/src/config/encryption.rs`, `rustconn-core/src/config/manager.rs`)
 
+### Fixed
+
+- **RustConn watches nothing for App Lock until App Lock is on (review M1)** - the handler on every window, the controller that sees every event of every window (embedded RDP and VNC included) and the subscription to screen lock were set up for everyone. They now start when a lock exists, and App Lock turned off removes them again. The input controller is only there while the idle timer is on.
+
+- **The lock window says "Unlocking…" while RustConn loads (review M4)** - after the right password at start, the window stayed on screen and insensitive while every file was read and decrypted on the GTK thread, so it looked frozen. It now shows a spinner, and the application is built from an idle callback after a frame was drawn.
+
+- **Windows come back from an idle callback after the unlock, and a window that appears while locked is hidden outside its own signal (review M2)** - hiding and showing a window is the same as the hide to tray that RustConn already does with live RDP and VNC sessions (the window keeps its size and the session widget redraws when mapped), but the show and focus after the unlock and the hide inside `notify::visible` ran inside the signal that was still presenting the window. Both now run from an idle callback, and the lock window is destroyed after the others are back.
+
+- **The guide says what happens with a forgotten password while sessions are open (review M3)** - Quit and closing the lock window are refused with open sessions, so the way out is `kill` or a logout, which still end RustConn through the normal shutdown without the password. A damaged `app_lock.toml` is described too.
+
+- **Enter saves the App Lock dialog and a spinner shows the work (review S1)** - the password rows now activate the dialog's default Save button, and while Argon2id and the file rewrite run the buttons are dimmed, Save reads "Saving…" and a spinner turns in the header bar.
+
+- **The App Lock dialog fits a 360 px window (review S2)** - "New password (empty keeps the current one)" was cut off with an ellipsis; the row is titled "New password" and the hint moved into the wrapping description of the group.
+
+- **The tray menu follows a lock and an unlock at once (review S3)** - the "Show/Hide window" item was brought up to date by the 2 s sync only, so it could offer "Hide window" for a window the lock had just hidden.
+
+- **The lock window waits 1, 2, then 4 seconds after wrong passwords (review S4)** - Argon2id slows each try, but nothing stopped a stream of tries from the window. The wait is a pause of the form only; there is no counter that locks anything out.
+
+- **Every App Lock takes the SSH keys out of the agent (review S7)** - only a screen lock or a suspend did, so after a manual or idle lock RustConn still held keys it had added. All locks now do the same, and the guide says that an unlocked KeePass or Bitwarden vault is a separate lock that App Lock does not close.
+
+- **SECURITY.md says that GTK keeps a copy of the typed password (review S5)** - the entry's text is cleared after each use, but GTK's own copy is not zeroed.
+
+- **The App Lock row no longer says "On: RustConn asks for the password when it starts" (review S6)** - the lock also works after inactivity, with the screen and by hand, so the row says that a password is needed to start and to unlock.
+
+- **A window that appears again and again while locked is remembered once (review S8)** - the list of hidden windows grew by one entry per hide.
+
+- **The App Lock dialog warns in Flatpak and Snap that the screen lock may not be reported (review S10)** - "Lock with the screen" was on by default and silent about it.
+
+- **The lock window is titled "RustConn Is Locked" (review N1)** - screen readers and the overview read the window title, which was only "RustConn" because the header bar hides it.
+
+- **The lock window no longer turns the GTK Inspector off (review N3)** - the handler worked only while that window had the focus, while `GTK_DEBUG=interactive` for the whole process stays possible, so it gave a false sense of protection. SECURITY.md already lists same-user code as out of scope.
+
+- **The Unlock button is the default and waits for a password (review N2)** - like the Bitwarden and KeePass unlock dialogs.
+
+- **"Changes Are Not Being Saved" no longer depends on the file watcher (review S-A of #610)** - the check ran from the watcher's timer, so a failed watch also silenced it. It has its own 1 s timer now; it is still shown once per run.
+
+- **The App Lock dialog says that a new password keeps the key of the files (review S-C of #610)** - with encryption on, the dialog tells that turning encryption off and on again is what makes a new key.
+
+- **Turning encryption on reminds you to make a settings backup (review N-A of #610)** - `app_lock.toml` is the only copy of the key, and a settings backup holds one.
+
+- **"Lock RustConn" sits in a section of its own in the main menu (review S12)** - it was in the Help and About section.
+
+- **The guide states two limits of App Lock (reviews S9, S11)** - the idle minutes do not run during a suspend (the lock with the screen covers it), and notifications sent before the lock stay in the desktop shell.
+
 ### Changed
 
 - **The last route of each connection is stored in the configuration directory** - `connection-routes.json` holds host and user names, so it moved from `~/.local/share/rustconn` to `~/.config/rustconn`, where App Lock can encrypt it. The existing file is moved at the next start. (`rustconn-core/src/connection/routing_memory.rs`)

@@ -98,7 +98,8 @@ Argon2id parameters are 64 MiB and 3 passes.
 
 **What this does NOT protect against:** an attacker who runs code as the **same
 user** while RustConn is running or being unlocked (the key is in its memory, and
-the password can be captured), or who replaces files: encryption keeps the
+the password can be captured; GTK keeps a copy of the typed text that
+RustConn cannot wipe), or who replaces files: encryption keeps the
 content secret, it does not prove who wrote it. A plain file put in place of an
 encrypted one is still read (so that an interrupted switch-over stays readable),
 only with a warning. Changing the password does not change

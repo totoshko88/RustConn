@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.29.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 16:58+0100\n"
+"POT-Creation-Date: 2026-12-24 23:39+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,7 +18,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2617
+#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2638
 #: rustconn/src/dialogs/credential_transfer.rs:643
 #: rustconn/src/dialogs/credential_transfer.rs:652
 #: rustconn/src/dialogs/credential_transfer.rs:719
@@ -43,7 +43,7 @@ msgid "Close"
 msgstr ""
 
 #: rustconn/src/alert.rs:34 rustconn/src/alert.rs:96
-#: rustconn/src/dialogs/app_lock.rs:312 rustconn/src/dialogs/ask_prompt.rs:150
+#: rustconn/src/dialogs/app_lock.rs:358 rustconn/src/dialogs/ask_prompt.rs:150
 #: rustconn/src/dialogs/backend_profiles.rs:478
 #: rustconn/src/dialogs/bitwarden_unlock.rs:153
 #: rustconn/src/dialogs/connection/dialog/construction.rs:210
@@ -113,7 +113,7 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
-#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2810
+#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2831
 #: rustconn/src/script_runner.rs:961 rustconn/src/toast.rs:295
 msgid "OK"
 msgstr ""
@@ -127,7 +127,8 @@ msgstr ""
 msgid "Don't Save"
 msgstr ""
 
-#: rustconn/src/alert.rs:97 rustconn/src/dialogs/app_lock.rs:310
+#: rustconn/src/alert.rs:97 rustconn/src/dialogs/app_lock.rs:210
+#: rustconn/src/dialogs/app_lock.rs:356
 #: rustconn/src/dialogs/backend_profiles.rs:480
 #: rustconn/src/dialogs/cluster.rs:467
 #: rustconn/src/dialogs/connection/dialog/populate.rs:91
@@ -148,11 +149,11 @@ msgstr ""
 msgid "Initialization Error"
 msgstr ""
 
-#: rustconn/src/app.rs:1160
+#: rustconn/src/app.rs:1169
 msgid "KeePass password not loaded from keyring — re-enter it in Settings"
 msgstr ""
 
-#: rustconn/src/app.rs:1165 rustconn/src/detached_window.rs:592
+#: rustconn/src/app.rs:1174 rustconn/src/detached_window.rs:592
 #: rustconn/src/dialogs/backend_profiles.rs:674
 #: rustconn/src/dialogs/command_palette.rs:697
 #: rustconn/src/dialogs/settings/mod.rs:252
@@ -162,40 +163,40 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
-#: rustconn/src/app.rs:2106
+#: rustconn/src/app.rs:2127
 msgid "{} is locked. Unlock it to use the saved passwords."
 msgstr ""
 
-#: rustconn/src/app.rs:2109
+#: rustconn/src/app.rs:2130
 msgid "Unlock…"
 msgstr ""
 
-#: rustconn/src/app.rs:2117 rustconn/src/dialogs/backend_missing.rs:84
+#: rustconn/src/app.rs:2138 rustconn/src/dialogs/backend_missing.rs:84
 #: rustconn/src/embedded_rdp/connection.rs:2616 rustconn/src/vault_ops.rs:66
 #: rustconn/src/vault_ops.rs:316 rustconn/src/window/construct.rs:841
 msgid "Open Settings"
 msgstr ""
 
-#: rustconn/src/app.rs:2138
+#: rustconn/src/app.rs:2159
 msgid ""
 "{} is selected, but the system keyring is not accessible. Run: sudo snap "
 "connect rustconn:password-manager-service — or open Settings, then Secrets, "
 "to choose another backend."
 msgstr ""
 
-#: rustconn/src/app.rs:2143
+#: rustconn/src/app.rs:2164
 msgid ""
 "{} is selected, but it cannot store passwords yet: {}. Open Settings, then "
 "Secrets."
 msgstr ""
 
-#: rustconn/src/app.rs:2568
+#: rustconn/src/app.rs:2589
 msgid ""
 "The user guide could not be opened. Check your default browser and try "
 "again. Details: {}"
 msgstr ""
 
-#: rustconn/src/app.rs:2593
+#: rustconn/src/app.rs:2614
 msgid ""
 "Quit RustConn, then run this command in a terminal and reproduce the "
 "problem. The log is written to rustconn.log in the current directory. "
@@ -203,68 +204,75 @@ msgid ""
 "file paths. Read it before you share it."
 msgstr ""
 
-#: rustconn/src/app.rs:2595 rustconn/src/dialogs/settings/mod.rs:411
+#: rustconn/src/app.rs:2616 rustconn/src/dialogs/settings/mod.rs:411
 msgid "Debug Logging"
 msgstr ""
 
-#: rustconn/src/app.rs:2618 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
+#: rustconn/src/app.rs:2639 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
 msgid "Copy Command"
 msgstr ""
 
-#: rustconn/src/app.rs:2634
+#: rustconn/src/app.rs:2655
 msgid ""
 "Modern connection manager for Linux with a GTK4/Wayland-native interface. "
 "Manage SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes, and Zero Trust "
 "connections from a single application."
 msgstr ""
 
-#: rustconn/src/app.rs:2713
+#: rustconn/src/app.rs:2734
 msgid "User Guide"
 msgstr ""
 
-#: rustconn/src/app.rs:2715
+#: rustconn/src/app.rs:2736
 msgid "Installation"
 msgstr ""
 
-#: rustconn/src/app.rs:2719
+#: rustconn/src/app.rs:2740
 msgid "Releases"
 msgstr ""
 
-#: rustconn/src/app.rs:2723
+#: rustconn/src/app.rs:2744
 msgid "Changelog"
 msgstr ""
 
-#: rustconn/src/app.rs:2733
+#: rustconn/src/app.rs:2754
 msgid "Special Thanks"
 msgstr ""
 
-#: rustconn/src/app.rs:2749
+#: rustconn/src/app.rs:2770
 msgid "Made in Ukraine"
 msgstr ""
 
-#: rustconn/src/app.rs:2750
+#: rustconn/src/app.rs:2771
 msgid "All contributors and supporters"
 msgstr ""
 
-#: rustconn/src/app_lock.rs:180
+#: rustconn/src/app_lock.rs:289
 msgid "Sessions are open. Unlock RustConn to quit."
 msgstr ""
 
-#: rustconn/src/app_lock.rs:197
+#: rustconn/src/app_lock.rs:306
 msgid "Changes Are Not Being Saved"
 msgstr ""
 
-#: rustconn/src/app_lock.rs:199
+#: rustconn/src/app_lock.rs:308
 msgid ""
 "The configuration files were encrypted after this RustConn started. Restart "
 "RustConn and enter the App Lock password. Changes made until then are lost."
 msgstr ""
 
-#: rustconn/src/app_lock.rs:366
+#: rustconn/src/app_lock.rs:528 rustconn/src/dialogs/bitwarden_unlock.rs:194
+#: rustconn/src/dialogs/key_unlock.rs:148
+#: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1421
+#: rustconn/src/secret_popover.rs:103
+msgid "Unlocking…"
+msgstr ""
+
+#: rustconn/src/app_lock.rs:639 rustconn/src/app_lock.rs:703
 msgid "RustConn Is Locked"
 msgstr ""
 
-#: rustconn/src/app_lock.rs:376
+#: rustconn/src/app_lock.rs:649
 #: rustconn/src/dialogs/connection/general_tab.rs:335
 #: rustconn/src/dialogs/connection/ssh.rs:385
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:112
@@ -279,7 +287,7 @@ msgstr ""
 msgid "Password"
 msgstr ""
 
-#: rustconn/src/app_lock.rs:383 rustconn/src/dialogs/bitwarden_unlock.rs:158
+#: rustconn/src/app_lock.rs:657 rustconn/src/dialogs/bitwarden_unlock.rs:158
 #: rustconn/src/dialogs/kdbx_unlock.rs:122
 #: rustconn/src/dialogs/key_unlock.rs:71
 #: rustconn/src/dialogs/portable_unlock.rs:103
@@ -288,16 +296,16 @@ msgstr ""
 msgid "Unlock"
 msgstr ""
 
-#: rustconn/src/app_lock.rs:405
+#: rustconn/src/app_lock.rs:691
 msgid "The App Lock settings cannot be read: {}"
 msgstr ""
 
-#: rustconn/src/app_lock.rs:481 rustconn/src/dialogs/app_lock.rs:239
+#: rustconn/src/app_lock.rs:767 rustconn/src/dialogs/app_lock.rs:260
 msgid "Incorrect password"
 msgstr ""
 
-#: rustconn/src/app_lock.rs:485 rustconn/src/app_lock.rs:487
-#: rustconn/src/dialogs/app_lock.rs:248 rustconn/src/dialogs/kdbx_unlock.rs:218
+#: rustconn/src/app_lock.rs:771 rustconn/src/app_lock.rs:773
+#: rustconn/src/dialogs/app_lock.rs:269 rustconn/src/dialogs/kdbx_unlock.rs:218
 #: rustconn/src/dialogs/portable_unlock.rs:191
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3318
 msgid "Verification failed"
@@ -388,12 +396,12 @@ msgstr ""
 msgid "Main Menu"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:24 rustconn/src/dialogs/app_lock.rs:328
+#: rustconn/src/dialogs/app_lock.rs:24 rustconn/src/dialogs/app_lock.rs:376
 msgid "App Lock"
 msgstr ""
 
 #: rustconn/src/dialogs/app_lock.rs:39
-msgid "On: RustConn asks for the password when it starts"
+msgid "A password is needed to start and to unlock RustConn"
 msgstr ""
 
 #: rustconn/src/dialogs/app_lock.rs:40
@@ -408,85 +416,112 @@ msgstr ""
 msgid "Set Up…"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:146
+#: rustconn/src/dialogs/app_lock.rs:150
 msgid "Enter the current password"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:158
+#: rustconn/src/dialogs/app_lock.rs:162
 msgid "Enter a new password"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:164
+#: rustconn/src/dialogs/app_lock.rs:168
 msgid "Use at least {} characters"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:173
+#: rustconn/src/dialogs/app_lock.rs:177
 msgid "The passwords do not match"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:230
+#: rustconn/src/dialogs/app_lock.rs:210
+msgid "Saving…"
+msgstr ""
+
+#: rustconn/src/dialogs/app_lock.rs:241
+msgid "Make a Settings Backup Now"
+msgstr ""
+
+#: rustconn/src/dialogs/app_lock.rs:243
+msgid ""
+"The key to the encrypted files is in app_lock.toml, and a settings backup "
+"keeps a copy of it. Make one with Backup Settings in Settings > Interface, "
+"and keep it away from this computer."
+msgstr ""
+
+#: rustconn/src/dialogs/app_lock.rs:251
 msgid "Some Files Are Not Encrypted Yet"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:232
+#: rustconn/src/dialogs/app_lock.rs:253
 msgid ""
 "App Lock is on. RustConn tries these files again the next time it is "
 "unlocked. The first problem was: {}"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:244
+#: rustconn/src/dialogs/app_lock.rs:265
 msgid "Could not save the App Lock settings: {}"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:259
+#: rustconn/src/dialogs/app_lock.rs:286
 msgid "Current password"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:260
+#: rustconn/src/dialogs/app_lock.rs:287
 msgid "New password"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:261
+#: rustconn/src/dialogs/app_lock.rs:288
 msgid "Confirm new password"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:265
+#: rustconn/src/dialogs/app_lock.rs:293
 msgid ""
 "A forgotten password cannot be recovered. App Lock protects the RustConn "
 "windows and rustconn-cli, but not external viewers."
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:270
-msgid "New password (empty keeps the current one)"
+#: rustconn/src/dialogs/app_lock.rs:297
+msgid "Leave the new password empty to keep the current one."
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:276
+#: rustconn/src/dialogs/app_lock.rs:302
+msgid ""
+"A new password does not change the key of the files. If the old password has "
+"leaked, turn encryption off and on again."
+msgstr ""
+
+#: rustconn/src/dialogs/app_lock.rs:316
 msgid "Lock after inactivity"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:277
+#: rustconn/src/dialogs/app_lock.rs:317
 msgid "Minutes without input in RustConn; 0 never locks"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:288
+#: rustconn/src/dialogs/app_lock.rs:328
 msgid "Lock with the screen"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:289
+#: rustconn/src/dialogs/app_lock.rs:332
+msgid ""
+"Also when the computer suspends. This sandbox may not report either; see the "
+"User Guide"
+msgstr ""
+
+#: rustconn/src/dialogs/app_lock.rs:334
 msgid "Also when the computer suspends"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:296
+#: rustconn/src/dialogs/app_lock.rs:342
 msgid "Encrypt connections and settings"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:298
+#: rustconn/src/dialogs/app_lock.rs:344
 msgid ""
 "The files on disk can only be read with the password. If you forget it, your "
 "connections are lost."
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:348
+#: rustconn/src/dialogs/app_lock.rs:400
 msgid "Turn Off App Lock"
 msgstr ""
 
@@ -857,13 +892,6 @@ msgstr ""
 #: rustconn/src/dialogs/kdbx_unlock.rs:120
 #: rustconn/src/dialogs/portable_unlock.rs:101
 msgid "Unlock & Connect"
-msgstr ""
-
-#: rustconn/src/dialogs/bitwarden_unlock.rs:194
-#: rustconn/src/dialogs/key_unlock.rs:148
-#: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1421
-#: rustconn/src/secret_popover.rs:103
-msgid "Unlocking…"
 msgstr ""
 
 #: rustconn/src/dialogs/cluster.rs:63 rustconn/src/dialogs/cluster.rs:567
