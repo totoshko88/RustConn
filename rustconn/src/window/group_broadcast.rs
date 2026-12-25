@@ -235,6 +235,11 @@ pub fn wire_group_broadcast_for_session(
     let group_for_cb = group.clone();
     let notebook_for_cb = notebook.clone();
     notebook.connect_commit(sid, move |text| {
+        // Text RustConn sends itself (auto-login, expect answers, macros,
+        // snippets) is not what the user typed and must not reach the others.
+        if crate::terminal::script_recorder::in_automated_send() {
+            return;
+        }
         let targets =
             resolve_broadcast_targets(group_for_cb.is_active(), sid, &group_for_cb.members());
         if targets.is_empty() {

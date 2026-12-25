@@ -628,6 +628,11 @@ pub(super) fn wire_broadcast_for_session(
     let notebook_for_cb = notebook.clone();
 
     notebook.connect_commit(sid, move |text| {
+        // Text RustConn sends itself (auto-login, expect answers, macros,
+        // snippets) is not what the user typed and must not be mirrored.
+        if crate::terminal::script_recorder::in_automated_send() {
+            return;
+        }
         if !bridge_for_cb.broadcast_active.get() {
             return;
         }

@@ -65,6 +65,43 @@ fn commit_fires_without_a_pty() {
     );
 }
 
+/// `feed_child` emits `commit` synchronously, inside the caller's stack.
+///
+/// The automated-send depth counter is thread-local and only raised for the
+/// duration of the wrapped call, so recording and both Broadcast handlers can
+/// tell RustConn's own sends from typing only if `commit` fires before
+/// `feed_child` returns.
+#[test]
+#[ignore = "initialises GTK: needs a display and its own process"]
+fn commit_is_synchronous_inside_an_automated_send() {
+    if gtk4::init().is_err() {
+        return;
+    }
+    let terminal = super::Terminal::new();
+
+    let seen = std::rc::Rc::new(std::cell::RefCell::new(Vec::<bool>::new()));
+    let seen_in_handler = seen.clone();
+    terminal.connect_commit(move |_t, _text, _size| {
+        seen_in_handler
+            .borrow_mut()
+            .push(crate::terminal::script_recorder::in_automated_send());
+    });
+
+    crate::terminal::script_recorder::suppress_recording(|| terminal.feed_child(b"x"));
+    assert_eq!(
+        *seen.borrow(),
+        [true],
+        "commit must fire inside the wrapped call and see the automated flag ({OPT_IN})"
+    );
+
+    terminal.feed_child(b"y");
+    assert_eq!(
+        *seen.borrow(),
+        [true, false],
+        "typed input outside the wrapper must not look automated"
+    );
+}
+
 /// Neither erase binding may be left for VTE to resolve on its own.
 ///
 /// Owning the PTY means VTE has no termios to read `VERASE` from, and
