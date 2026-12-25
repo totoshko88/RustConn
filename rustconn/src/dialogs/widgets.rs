@@ -299,7 +299,7 @@ impl FallbackJumpHostsEditor {
 
         let add_dropdown = DropDown::builder().valign(gtk4::Align::Center).build();
         enable_string_search(&add_dropdown);
-        add_dropdown.set_size_request(200, -1);
+        add_dropdown.set_size_request(140, -1);
         add_dropdown.update_property(&[gtk4::accessible::Property::Label(&i18n(
             "Fallback Jump Host to Add",
         ))]);

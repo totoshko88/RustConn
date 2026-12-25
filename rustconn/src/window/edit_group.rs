@@ -894,7 +894,7 @@ pub fn show_edit_group_dialog(
     // installs the StringObject expression and turns search on (same fix as the
     // connection-editor jump-host pickers).
     crate::dialogs::widgets::enable_string_search(&ssh_jump_host_dropdown);
-    ssh_jump_host_dropdown.set_size_request(200, -1);
+    ssh_jump_host_dropdown.set_size_request(140, -1);
     ssh_jump_host_dropdown.set_hexpand(false);
     // A row suffix is not labelled by the row title, so name it for Orca.
     ssh_jump_host_dropdown

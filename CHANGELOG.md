@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Jump-host pickers in the connection editor and the group editor need less width (plan 1.4)** - the drop-down asked for 200 px and now asks for 140 px, so the rows fit a 360 px window.
+
 - **RustConn watches nothing for App Lock until App Lock is on (review M1)** - the handler on every window, the controller that sees every event of every window (embedded RDP and VNC included) and the subscription to screen lock were set up for everyone. They now start when a lock exists, and App Lock turned off removes them again. The input controller is only there while the idle timer is on.
 
 - **The lock window says "Unlocking…" while RustConn loads (review M4)** - after the right password at start, the window stayed on screen and insensitive while every file was read and decrypted on the GTK thread, so it looked frozen. It now shows a spinner, and the application is built from an idle callback after a frame was drawn.
