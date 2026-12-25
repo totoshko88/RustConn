@@ -8,6 +8,7 @@ use std::collections::HashMap;
 use uuid::Uuid;
 
 use crate::config::ConfigManager;
+use crate::config::merge::{SharedBase, shared_base};
 use crate::error::{ConfigError, ConfigResult};
 use crate::models::{ConnectionTemplate, ProtocolType};
 
@@ -21,6 +22,8 @@ pub struct TemplateManager {
     templates: HashMap<Uuid, ConnectionTemplate>,
     /// Configuration manager for persistence
     config_manager: ConfigManager,
+    /// What this manager last saw on disk, for the merge on save.
+    base: SharedBase<ConnectionTemplate>,
 }
 
 impl TemplateManager {
@@ -33,10 +36,12 @@ impl TemplateManager {
     /// Returns an error if loading from storage fails.
     pub fn new(config_manager: ConfigManager) -> ConfigResult<Self> {
         let templates_vec = config_manager.load_templates()?;
+        let base = shared_base(templates_vec.clone());
         let templates = templates_vec.into_iter().map(|t| (t.id, t)).collect();
         Ok(Self {
             templates,
             config_manager,
+            base,
         })
     }
 
@@ -47,6 +52,7 @@ impl TemplateManager {
         Self {
             templates: HashMap::new(),
             config_manager,
+            base: shared_base(Vec::new()),
         }
     }
 
@@ -244,9 +250,18 @@ impl TemplateManager {
     // ========== Persistence ==========
 
     /// Persists all templates to storage
-    fn persist_templates(&self) -> ConfigResult<()> {
-        let templates: Vec<ConnectionTemplate> = self.templates.values().cloned().collect();
-        self.config_manager.save_templates(&templates)
+    ///
+    /// Merged with the file (see [`ConfigManager::save_templates_merged`]), so a
+    /// template another process wrote since this one loaded is kept and taken in.
+    fn persist_templates(&mut self) -> ConfigResult<()> {
+        let mine: Vec<ConnectionTemplate> = self.templates.values().cloned().collect();
+        let merged = self
+            .config_manager
+            .save_templates_merged(&self.base, || Some(mine))?;
+        if let Some(merged) = merged {
+            self.templates = merged.into_iter().map(|t| (t.id, t)).collect();
+        }
+        Ok(())
     }
 
     /// Reloads templates from storage
@@ -256,6 +271,7 @@ impl TemplateManager {
     /// Returns an error if loading fails.
     pub fn reload(&mut self) -> ConfigResult<()> {
         let templates_vec = self.config_manager.load_templates()?;
+        self.base = shared_base(templates_vec.clone());
         self.templates = templates_vec.into_iter().map(|t| (t.id, t)).collect();
         Ok(())
     }
@@ -403,5 +419,162 @@ mod tests {
 
         let protocols = manager.get_all_protocols();
         assert_eq!(protocols.len(), 2);
+    }
+
+    // ---- Two writers on one directory (the GUI and `rustconn-cli`) ----
+
+    fn two_writers(dir: &TempDir) -> (TemplateManager, TemplateManager) {
+        let open = || {
+            TemplateManager::new(ConfigManager::with_config_dir(dir.path().to_path_buf())).unwrap()
+        };
+        (open(), open())
+    }
+
+    fn on_disk(dir: &TempDir) -> Vec<String> {
+        let mut names: Vec<String> = ConfigManager::with_config_dir(dir.path().to_path_buf())
+            .load_templates()
+            .unwrap()
+            .into_iter()
+            .map(|t| t.name)
+            .collect();
+        names.sort();
+        names
+    }
+
+    fn stale_save_keeps_both_additions(encrypt: bool) {
+        let dir = TempDir::new().unwrap();
+        if encrypt {
+            ConfigManager::with_config_dir(dir.path().to_path_buf())
+                .set_app_lock(
+                    &secrecy::SecretString::from("password one".to_string()),
+                    5,
+                    true,
+                    true,
+                )
+                .unwrap();
+        }
+        let (mut gui, mut cli) = two_writers(&dir);
+        cli.create_template(ConnectionTemplate::new_ssh("from-cli".into()))
+            .unwrap();
+        gui.create_template(ConnectionTemplate::new_ssh("from-gui".into()))
+            .unwrap();
+        assert_eq!(on_disk(&dir), ["from-cli", "from-gui"]);
+        assert_eq!(gui.template_count(), 2);
+        if encrypt {
+            let raw = std::fs::read_to_string(dir.path().join("templates.toml")).unwrap();
+            assert!(raw.starts_with("RUSTCONN-ENCRYPTED-"), "{raw}");
+        }
+    }
+
+    #[test]
+    fn add_and_add_from_two_writers_both_survive() {
+        stale_save_keeps_both_additions(false);
+    }
+
+    #[test]
+    fn add_and_add_from_two_writers_both_survive_encrypted() {
+        stale_save_keeps_both_additions(true);
+    }
+
+    #[test]
+    fn edit_and_edit_of_one_template_keeps_the_newer() {
+        let dir = TempDir::new().unwrap();
+        let (mut seed, _) = two_writers(&dir);
+        let id = seed
+            .create_template(ConnectionTemplate::new_ssh("t".into()))
+            .unwrap();
+        let (mut gui, mut cli) = two_writers(&dir);
+
+        let mut edit = cli.get_template(id).unwrap().clone();
+        edit.name = "t-cli".into();
+        cli.update_template(id, edit).unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        let mut edit = gui.get_template(id).unwrap().clone();
+        edit.name = "t-gui".into();
+        gui.update_template(id, edit).unwrap();
+
+        assert_eq!(on_disk(&dir), ["t-gui"]);
+    }
+
+    #[test]
+    fn an_edit_on_the_other_side_is_not_undone_by_a_stale_save() {
+        let dir = TempDir::new().unwrap();
+        let (mut seed, _) = two_writers(&dir);
+        let id = seed
+            .create_template(ConnectionTemplate::new_ssh("t".into()))
+            .unwrap();
+        let (mut gui, mut cli) = two_writers(&dir);
+
+        let mut edit = cli.get_template(id).unwrap().clone();
+        edit.name = "t-cli".into();
+        cli.update_template(id, edit).unwrap();
+        gui.create_template(ConnectionTemplate::new_ssh("other".into()))
+            .unwrap();
+
+        assert_eq!(gui.get_template(id).unwrap().name, "t-cli");
+        assert_eq!(on_disk(&dir), ["other", "t-cli"]);
+    }
+
+    #[test]
+    fn delete_here_beats_an_edit_there_and_edit_here_beats_a_delete_there() {
+        let dir = TempDir::new().unwrap();
+        let (mut seed, _) = two_writers(&dir);
+        let id = seed
+            .create_template(ConnectionTemplate::new_ssh("s".into()))
+            .unwrap();
+        let (mut gui, mut cli) = two_writers(&dir);
+        let mut edit = cli.get_template(id).unwrap().clone();
+        edit.name = "edited".into();
+        cli.update_template(id, edit).unwrap();
+        gui.delete_template(id).unwrap();
+        assert!(on_disk(&dir).is_empty());
+
+        let (mut seed, _) = two_writers(&dir);
+        let id = seed
+            .create_template(ConnectionTemplate::new_ssh("t".into()))
+            .unwrap();
+        let (mut gui, mut cli) = two_writers(&dir);
+        gui.delete_template(id).unwrap();
+        let mut edit = cli.get_template(id).unwrap().clone();
+        edit.name = "edited".into();
+        cli.update_template(id, edit).unwrap();
+        assert_eq!(on_disk(&dir), ["edited"]);
+    }
+
+    #[test]
+    fn a_template_adopted_from_the_other_side_can_be_deleted() {
+        let dir = TempDir::new().unwrap();
+        let (mut gui, mut cli) = two_writers(&dir);
+        let id = cli
+            .create_template(ConnectionTemplate::new_ssh("c".into()))
+            .unwrap();
+        gui.create_template(ConnectionTemplate::new_ssh("g".into()))
+            .unwrap();
+        gui.delete_template(id).unwrap();
+        assert_eq!(on_disk(&dir), ["g"]);
+    }
+
+    #[test]
+    fn concurrent_writers_lose_nothing() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().to_path_buf();
+        let handles: Vec<_> = (0..4)
+            .map(|writer| {
+                let path = path.clone();
+                std::thread::spawn(move || {
+                    let mut manager =
+                        TemplateManager::new(ConfigManager::with_config_dir(path)).unwrap();
+                    for n in 0..5 {
+                        manager
+                            .create_template(ConnectionTemplate::new_ssh(format!("w{writer}-{n}")))
+                            .unwrap();
+                    }
+                })
+            })
+            .collect();
+        for handle in handles {
+            handle.join().unwrap();
+        }
+        assert_eq!(on_disk(&dir).len(), 20);
     }
 }

@@ -1324,6 +1324,39 @@ impl ConfigManager {
         Ok(templates)
     }
 
+    /// Saves the templates after merging them with the file; see
+    /// [`Self::save_snippets_merged`].
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the file cannot be serialized, locked or written.
+    pub fn save_templates_merged(
+        &self,
+        base: &SharedBase<ConnectionTemplate>,
+        mine: impl FnOnce() -> Option<Vec<ConnectionTemplate>>,
+    ) -> ConfigResult<Option<Vec<ConnectionTemplate>>> {
+        self.ensure_config_dir()?;
+        let path = self.config_dir.join(TEMPLATES_FILE);
+        self.merge_save_list(
+            &path,
+            base,
+            mine,
+            |manager| {
+                Ok(manager
+                    .load_marked_toml_file::<TemplatesFile>(&path)?
+                    .templates
+                    .into_owned())
+            },
+            |merged| {
+                Self::render_toml(&TemplatesFile {
+                    written_by: Some(RUNNING_VERSION.to_owned()),
+                    templates: std::borrow::Cow::Borrowed(merged),
+                })
+            },
+            true,
+        )
+    }
+
     /// Saves templates to the configuration file
     ///
     /// Creates the configuration directory if it doesn't exist.
