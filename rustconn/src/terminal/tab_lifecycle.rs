@@ -347,6 +347,15 @@ impl TerminalNotebook {
         // suspend/restore (and the `terminal_passthrough_ctrl` setting) is
         // decided by the listener wired via `set_on_terminal_focus`.
         self.attach_focus_passthrough(&terminal);
+        // In passthrough the desktop shortcuts go to the terminal too. `Local`
+        // because nothing else may take them: without passthrough Alt+Tab is
+        // expected to switch windows, whatever the auto-capture setting says.
+        self.attach_shortcut_inhibit(
+            &terminal,
+            Some(Rc::new(std::cell::Cell::new(Some(
+                rustconn_core::models::RdpKeyboardHook::Local,
+            )))),
+        );
 
         // A new tab has no history above its first connection.
         self.arm_automation(session_id, &terminal, automation, global_variables, None);
@@ -793,6 +802,13 @@ impl TerminalNotebook {
         widget.connect_committed(self.established_marker(session_id));
         // #197: suspend single-Ctrl accelerators while the viewer has focus.
         self.attach_focus_passthrough(widget.widget());
+        // In passthrough, desktop shortcuts go to the page too.
+        self.attach_shortcut_inhibit(
+            widget.widget(),
+            Some(Rc::new(std::cell::Cell::new(Some(
+                rustconn_core::models::RdpKeyboardHook::Local,
+            )))),
+        );
 
         let container = GtkBox::new(Orientation::Vertical, 0);
         container.set_hexpand(true);

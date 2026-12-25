@@ -494,8 +494,9 @@ impl MainWindow {
         // Focus-based accelerator suspend (#197): when the VTE gains focus,
         // suspend the single-Ctrl accelerators that collide with readline
         // chords; restore them from settings when focus leaves. Honors the
-        // `terminal_passthrough_ctrl` setting live (off → leave accels as-is,
-        // composing with the global passthrough). A weak `app` ref avoids a
+        // `terminal_passthrough_ctrl` setting live (off → leave accels as-is).
+        // In global passthrough the accelerators are already gone, and both
+        // branches would register some of them again. A weak `app` ref avoids a
         // reference cycle (the application owns the window).
         {
             let state_for_focus = state.clone();
@@ -511,7 +512,7 @@ impl MainWindow {
                 let passthrough = with_state(&state_for_focus, |s| {
                     s.settings().ui.terminal_passthrough_ctrl
                 });
-                if !passthrough {
+                if !passthrough || crate::app::passthrough_active() {
                     return;
                 }
                 let Some(app) = app_weak.upgrade() else {
