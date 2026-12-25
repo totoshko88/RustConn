@@ -976,80 +976,9 @@ pub fn show_import_dialog(window: &gtk4::Window, state: SharedAppState, sidebar:
             return;
         };
 
-        // Detect duplicates by name before applying (same case-insensitive
-        // rule the importer uses for auto-renaming) and let the user decide
-        // instead of silently creating renamed copies.
-        let duplicate_names: std::collections::HashSet<String> = state
-            .try_borrow()
-            .map(|s| {
-                import_result
-                    .connections
-                    .iter()
-                    .filter(|c| s.connection_exists_by_name(&c.name))
-                    .map(|c| c.name.to_lowercase())
-                    .collect()
-            })
-            .unwrap_or_default();
-        let duplicate_count = import_result
-            .connections
-            .iter()
-            .filter(|c| duplicate_names.contains(&c.name.to_lowercase()))
-            .count();
-
-        if duplicate_count == 0 {
-            apply_import_result(&window_clone, &state, &sidebar, import_result, &source_name);
-            return;
-        }
-
-        let confirm = adw::AlertDialog::new(
-            Some(&i18n("Import Duplicates?")),
-            Some(&i18n_f(
-                "{} of {} connections have the same name as existing ones. Imported copies are kept alongside the existing connections under a numbered name.",
-                &[
-                    &duplicate_count.to_string(),
-                    &import_result.connections.len().to_string(),
-                ],
-            )),
-        );
-        confirm.add_response("cancel", &i18n("Cancel"));
-        confirm.add_response("skip", &i18n("Skip Duplicates"));
-        confirm.add_response("all", &i18n("Import All"));
-        confirm.set_response_appearance("all", adw::ResponseAppearance::Suggested);
-        confirm.set_default_response(Some("all"));
-        confirm.set_close_response("cancel");
-
-        // The result is consumed by exactly one response; Fn closures
-        // cannot move it out directly, hence the Cell.
-        let pending = std::rc::Rc::new(std::cell::RefCell::new(Some(import_result)));
-        let window2 = window_clone.clone();
-        let state2 = state.clone();
-        let sidebar2 = sidebar.clone();
-        let source2 = source_name.clone();
-        confirm.connect_response(None, move |_, response| {
-            let Some(mut import_result) = pending.borrow_mut().take() else {
-                return;
-            };
-            match response {
-                "skip" => {
-                    let existing: std::collections::HashMap<String, uuid::Uuid> = state2
-                        .try_borrow()
-                        .map(|s| {
-                            s.list_connections()
-                                .into_iter()
-                                .map(|c| (c.name.to_lowercase(), c.id))
-                                .collect()
-                        })
-                        .unwrap_or_default();
-                    import_result.skip_existing(&existing);
-                    apply_import_result(&window2, &state2, &sidebar2, import_result, &source2);
-                }
-                "all" => {
-                    apply_import_result(&window2, &state2, &sidebar2, import_result, &source2);
-                }
-                _ => {}
-            }
-        });
-        confirm.present(Some(&window_clone));
+        // The dialog's review step already let the user pick which entries
+        // to add, duplicates included, so the result is applied as it is.
+        apply_import_result(&window_clone, &state, &sidebar, import_result, &source_name);
     });
 }
 

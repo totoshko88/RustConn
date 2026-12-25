@@ -831,24 +831,16 @@ impl ImportDialog {
             }
         });
 
-        // Closing from the result page (Esc, ✕) applies the import exactly as
-        // "Done" does, so the "Successfully imported" summary stays true. Done
-        // takes the result first, which makes this a no-op after it.
-        {
+        // Closing the dialog (Cancel, Esc, ✕) never imports: only the Import
+        // button on the review page does. The pending result is dropped.
+        dialog.connect_closed({
             let result_cell = result_cell.clone();
-            let source_name_cell = source_name_cell.clone();
-            let on_complete_with_source = on_complete_with_source.clone();
             let review = review.clone();
-            dialog.connect_closed(move |_| {
-                let pending = Self::confirmed_result(&result_cell, &review);
-                if pending.is_some()
-                    && let Some(ref cb) = *on_complete_with_source.borrow()
-                {
-                    let source = source_name_cell.borrow().clone();
-                    cb(pending, source);
-                }
-            });
-        }
+            move |_| {
+                result_cell.borrow_mut().take();
+                review.cell.borrow_mut().take();
+            }
+        });
 
         // Wire import button click to do_import()
         import_button.connect_clicked(move |btn| {
@@ -858,7 +850,16 @@ impl ImportDialog {
                 // Import the ticked entries and close the dialog
                 if let Some(ref cb) = *on_complete_with_source.borrow() {
                     let source = source_name_cell.borrow().clone();
-                    cb(Self::confirmed_result(&result_cell, &review), source);
+                    // An import that found nothing only closes.
+                    let result = Self::confirmed_result(&result_cell, &review).filter(|r| {
+                        !(r.connections.is_empty()
+                            && r.groups.is_empty()
+                            && r.snippets.is_empty()
+                            && r.smart_folders.is_empty())
+                    });
+                    if result.is_some() {
+                        cb(result, source);
+                    }
                 }
                 dialog.close();
                 return;

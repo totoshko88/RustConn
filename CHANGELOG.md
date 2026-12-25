@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Closing the Import dialog no longer imports** - Esc, the close button and Cancel on the review page drop the result; before, closing applied it. The old name-only "Import Duplicates?" prompt is gone, because the review step lists duplicates and starts with them unticked, so importing the same file twice adds nothing unless you tick entries.
 - **RustConn watches nothing for App Lock until App Lock is on (review M1)** - the handler on every window, the controller that sees every event of every window (embedded RDP and VNC included) and the subscription to screen lock were set up for everyone. They now start when a lock exists, and App Lock turned off removes them again. The input controller is only there while the idle timer is on.
 
 - **The lock window says "Unlocking…" while RustConn loads (review M4)** - after the right password at start, the window stayed on screen and insensitive while every file was read and decrypted on the GTK thread, so it looked frozen. It now shows a spinner, and the application is built from an idle callback after a frame was drawn.
