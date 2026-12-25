@@ -115,6 +115,15 @@ fn apply(change: Change) -> Result<Option<SavedAppLock>, ChangeError> {
     }
 }
 
+/// The Save button's label while a change is written.
+fn busy_label(turning_off: bool) -> String {
+    if turning_off {
+        i18n("Turning Off…")
+    } else {
+        i18n("Saving…")
+    }
+}
+
 /// The dialog's rows, for the handlers that read them.
 #[derive(Clone)]
 struct Form {
@@ -201,7 +210,7 @@ impl Form {
         }
     }
 
-    fn set_busy(&self, busy: bool) {
+    fn set_busy(&self, busy: bool, turning_off: bool) {
         self.page.set_sensitive(!busy);
         self.cancel_button.set_sensitive(!busy);
         self.save_button.set_sensitive(!busy);
@@ -209,7 +218,7 @@ impl Form {
         self.spinner.set_visible(busy);
         self.spinner.set_spinning(busy);
         self.save_button.set_label(&if busy {
-            i18n("Saving…")
+            busy_label(turning_off)
         } else {
             i18n("Save")
         });
@@ -220,11 +229,12 @@ impl Form {
 
     fn run(&self, change: Change, on_changed: Rc<dyn Fn()>) {
         self.banner.set_revealed(false);
-        self.set_busy(true);
+        let turning_off = matches!(change.action, Action::TurnOff);
+        self.set_busy(true, turning_off);
         let form = self.clone();
         glib::spawn_future_local(async move {
             let outcome = gio::spawn_blocking(move || apply(change)).await;
-            form.set_busy(false);
+            form.set_busy(false, turning_off);
             match outcome {
                 Ok(Ok(saved)) => {
                     let (lock, unfinished) =
@@ -426,4 +436,15 @@ fn show_dialog(parent: &impl IsA<gtk4::Widget>, on_changed: Rc<dyn Fn()>) {
     save_button.connect_clicked(move |_| form.save(lock.as_ref(), &on_changed));
 
     dialog.present(Some(parent));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::busy_label;
+
+    #[test]
+    fn busy_label_names_the_running_change() {
+        assert_eq!(busy_label(false), "Saving…");
+        assert_eq!(busy_label(true), "Turning Off…");
+    }
 }
