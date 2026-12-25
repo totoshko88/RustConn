@@ -437,6 +437,17 @@ pub fn check_icon(icon: &str) -> Result<(), CliError> {
     Ok(())
 }
 
+/// Shortens `text` to at most `max` characters for a table column, `marker`
+/// included. Counts characters, not bytes: a byte index can fall inside a
+/// non-ASCII character, and slicing there panics.
+pub fn truncate(text: &str, max: usize, marker: &str) -> String {
+    if text.chars().count() <= max {
+        return text.to_string();
+    }
+    let kept = max.saturating_sub(marker.chars().count());
+    text.chars().take(kept).chain(marker.chars()).collect()
+}
+
 /// Outputs content through a pager (`less`) if stdout is a terminal and
 /// the content exceeds 40 lines. Falls back to direct printing otherwise.
 ///
@@ -874,5 +885,29 @@ mod find_connection_exact_tests {
                 "{reference}"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod truncate_tests {
+    use super::truncate;
+
+    #[test]
+    fn truncate_counts_characters_not_bytes() {
+        assert_eq!(truncate("Serveurs", 20, "..."), "Serveurs");
+        // 20 characters, 24 bytes: fits.
+        assert_eq!(
+            truncate("éééé0123456789abcdef", 20, "..."),
+            "éééé0123456789abcdef"
+        );
+        // Byte 17 is inside a character.
+        assert_eq!(
+            truncate("0123456789abcdefé-long", 20, "..."),
+            "0123456789abcdefé..."
+        );
+        assert_eq!(
+            truncate("Продакшн сервери Київ", 18, "…"),
+            "Продакшн сервери …"
+        );
     }
 }
