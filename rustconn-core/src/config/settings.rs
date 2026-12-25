@@ -1873,7 +1873,8 @@ pub struct UiSettings {
     /// the work in it, and the window's own quit already asks. A config written
     /// before the key existed therefore also gets the question; the setting is
     /// the way to turn it off. Applies to the main window's tab bar. A tab still
-    /// connecting, a disconnected one, a local shell and a close the application
+    /// connecting, a disconnected one, an idle local shell (one running a command
+    /// asks too, issue #616) and a close the application
     /// makes itself (Disconnect, a finished script) never ask.
     #[serde(default = "default_true")]
     pub confirm_close_connected_tab: bool,

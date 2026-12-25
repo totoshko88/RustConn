@@ -256,6 +256,24 @@ pub fn pty_echo_enabled(master_fd: impl AsFd) -> io::Result<bool> {
     Ok(attrs.local_flags.contains(LocalFlags::ECHO))
 }
 
+/// The process group id in the foreground of the terminal behind a PTY master.
+///
+/// While a shell sits at its prompt this is the shell's own group; once it runs
+/// a command in the foreground the shell hands the terminal to that command's
+/// group. Reads only (`tcgetpgrp`), so it needs no permission a sandboxed
+/// application lacks.
+///
+/// # Errors
+///
+/// Returns `io::Error` if `tcgetpgrp` fails, for instance after the child has
+/// gone and the slave side is closed.
+#[cfg(unix)]
+pub fn pty_foreground_pgrp(master_fd: impl AsFd) -> io::Result<i32> {
+    nix::unistd::tcgetpgrp(master_fd)
+        .map(nix::unistd::Pid::as_raw)
+        .map_err(|e| io::Error::from_raw_os_error(e as i32))
+}
+
 // ============================================================================
 // Window size (TIOCSWINSZ)
 // ============================================================================
@@ -475,6 +493,36 @@ mod tests {
         attrs.local_flags.remove(LocalFlags::ECHO);
         tcsetattr(&pair.slave, SetArg::TCSANOW, &attrs).expect("tcsetattr");
         assert!(!pty_echo_enabled(&pair.master).expect("tcgetattr"));
+    }
+
+    /// The foreground group is the shell's own while it waits, and another
+    /// group while the shell runs a command in the foreground.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn foreground_group_leaves_the_shell_while_a_command_runs() {
+        let pair = open_pty_pair().expect("openpty");
+        let slave = |fd: &OwnedFd| Stdio::from(dup_fd(fd).expect("dup slave"));
+        let mut cmd = Command::new("sh");
+        cmd.args(["-i", "-c", "sleep 5"])
+            .stdin(slave(&pair.slave))
+            .stdout(slave(&pair.slave))
+            .stderr(slave(&pair.slave));
+        set_controlling_terminal(&mut cmd);
+        let mut child = cmd.spawn().expect("spawn an interactive shell");
+        let shell = i32::try_from(child.id()).expect("pid fits");
+
+        let mut seen_other = false;
+        for _ in 0..50 {
+            let fg = pty_foreground_pgrp(&pair.master).expect("tcgetpgrp");
+            if fg != shell {
+                seen_other = true;
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+        let _ = child.kill();
+        let _ = child.wait();
+        assert!(seen_other, "the command never took the foreground");
     }
 
     /// An idle PTY reports "not readable" and returns after the timeout.

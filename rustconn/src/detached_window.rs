@@ -42,7 +42,7 @@ const MIN_HEIGHT: i32 = 300;
 type SessionCallback = Rc<RefCell<Option<Box<dyn Fn(Uuid)>>>>;
 
 /// Callback asking whether closing a session now needs the user's confirmation.
-type SessionQuery = Rc<RefCell<Option<Box<dyn Fn(Uuid) -> bool>>>>;
+type SessionQuery = Rc<RefCell<Option<Box<dyn Fn(Uuid) -> Option<crate::terminal::CloseAsk>>>>>;
 
 /// Identity and labelling of the session a detached window is built for.
 pub struct DetachedWindowParams<'a> {
@@ -308,14 +308,16 @@ impl DetachedSessionWindow {
                 return glib::Propagation::Proceed;
             }
             // The callback is read and released before anything else runs.
-            let session_asks = would_ask
+            let session_ask = would_ask
                 .try_borrow()
                 .ok()
-                .and_then(|query| query.as_ref().map(|ask| ask(session_id)))
-                .unwrap_or(false);
-            if close_needs_confirm(attaching.get(), confirmed.get(), session_asks) {
+                .and_then(|query| query.as_ref().and_then(|ask| ask(session_id)));
+            if close_needs_confirm(attaching.get(), confirmed.get(), session_ask.is_some()) {
                 if !asking.replace(true) {
-                    let dialog = crate::terminal::connected_close_dialog(&window_title.title());
+                    let dialog = crate::terminal::close_dialog(
+                        &session_ask.unwrap_or(crate::terminal::CloseAsk::Connected),
+                        &window_title.title(),
+                    );
                     let window_weak = window.downgrade();
                     let (confirmed, asking) = (Rc::clone(&confirmed), Rc::clone(&asking));
                     dialog.connect_response(None, move |_, response| {
@@ -516,15 +518,15 @@ impl DetachedSessionWindow {
         self.would_ask
             .try_borrow()
             .ok()
-            .and_then(|query| query.as_ref().map(|ask| ask(session_id)))
-            .unwrap_or(false)
+            .and_then(|query| query.as_ref().and_then(|ask| ask(session_id)))
+            .is_some()
             && close_needs_confirm(self.attaching.get(), self.confirmed.get(), true)
     }
 
     /// Sets how the window learns whether closing its session needs confirming.
     pub fn set_close_would_ask<F>(&self, query: F)
     where
-        F: Fn(Uuid) -> bool + 'static,
+        F: Fn(Uuid) -> Option<crate::terminal::CloseAsk> + 'static,
     {
         *self.would_ask.borrow_mut() = Some(Box::new(query));
     }
@@ -979,7 +981,9 @@ mod tests {
         let ended = Rc::new(Cell::new(0));
         let wire = |window: &DetachedSessionWindow| {
             let asks = Rc::clone(&asks);
-            window.set_close_would_ask(move |_| asks.get());
+            window.set_close_would_ask(move |_| {
+                asks.get().then_some(crate::terminal::CloseAsk::Connected)
+            });
             let ended = Rc::clone(&ended);
             window.set_on_close(move |_| ended.set(ended.get() + 1));
         };

@@ -542,7 +542,7 @@ pub fn create_ui_page() -> (
     let confirm_close_connected_tab = adw::SwitchRow::builder()
         .title(i18n("Confirm before closing a connected tab"))
         .subtitle(i18n(
-            "Ask first when closing a tab with a live session. Connecting, disconnected and local shell tabs close without asking",
+            "Ask first when closing a tab with a live session, or a local shell that is running a command. Connecting and disconnected tabs and idle local shells close without asking",
         ))
         .build();
     window_group.add(&confirm_close_connected_tab);

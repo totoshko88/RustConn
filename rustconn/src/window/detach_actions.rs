@@ -793,7 +793,7 @@ fn wire_group_window(group: &Rc<SessionGroupWindow>, group_id: Uuid, handles: &D
     group.set_close_would_ask(move |session_id| {
         notebook_asks
             .upgrade()
-            .is_some_and(|notebook| notebook.close_would_ask(session_id))
+            .and_then(|notebook| notebook.close_ask(session_id))
     });
 
     let notebook_weight = handles.notebook.clone();
@@ -1350,7 +1350,7 @@ fn wire_detached_window_callbacks(detached: &DetachedSessionWindow, handles: &De
     detached.set_close_would_ask(move |session_id| {
         notebook_asks
             .upgrade()
-            .is_some_and(|notebook| notebook.close_would_ask(session_id))
+            .and_then(|notebook| notebook.close_ask(session_id))
     });
 
     // The user closing the window ends the session, exactly as closing its tab
