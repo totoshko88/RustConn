@@ -60,6 +60,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Tab order skips layout-only wrappers** - the terminal search bar and the Connection Details action bar no longer add extra focus stops.
 - **Snippet variable descriptions are set as accessible descriptions** - the **Enter Variable Values** dialog sets the description on each variable row next to its tooltip.
 - **Buttons keep their width when tabs and header share a row** - in the compact interface, **Select Tab…** and **Local Shell** in an empty split pane, and **Retry** in the tab of a failed connection, were narrower than in the normal one. (`rustconn/assets/style.css`) Contributed by @roms2000 ([PR #633](https://github.com/totoshko88/RustConn/pull/633)).
+- **Turning keyboard passthrough on no longer moves the session down** - the **Passthrough**, **Split Broadcast** and **Tab Broadcast** buttons that appear in the header bar were taller than its other buttons, so the bar grew when one of them appeared and the session, a remote desktop included, was resized. They now have the same height. (`rustconn/assets/style.css`) Contributed by @roms2000 ([PR #632](https://github.com/totoshko88/RustConn/pull/632)).
 
 ### Changed
 
