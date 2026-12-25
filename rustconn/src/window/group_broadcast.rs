@@ -275,16 +275,20 @@ const fn counts_need_confirmation(sessions: usize, production: usize) -> bool {
         || rustconn_core::models::broadcast_needs_production_confirmation(production)
 }
 
-/// Whether adding a tab to the broadcast must ask first: only while the
-/// broadcast is already typing into the set, and only when the set after the
-/// addition would have needed the question to be enabled.
+/// Whether adding a tab to a broadcast that is already live must ask first.
+///
+/// Only when the addition changes the answer: the set had no Production tab
+/// and now has one, or it was within [`GROUP_BROADCAST_CONFIRM_THRESHOLD`] and
+/// now exceeds it. A set the user already confirmed does not ask again for
+/// every further tab.
 const fn adding_needs_confirmation(
-    broadcast_active: bool,
-    adding: bool,
-    sessions_after: usize,
+    sessions_before: usize,
+    production_before: usize,
     production_after: usize,
 ) -> bool {
-    broadcast_active && adding && counts_need_confirmation(sessions_after, production_after)
+    let sessions_after = sessions_before + 1;
+    counts_need_confirmation(sessions_after, production_after)
+        && !counts_need_confirmation(sessions_before, production_before)
 }
 
 /// Asks before broadcasting to more than [`GROUP_BROADCAST_CONFIRM_THRESHOLD`]
@@ -545,10 +549,12 @@ impl MainWindow {
             && !group.contains(session_id)
             && let Some(win) = window
         {
-            let mut after = group.members();
+            let before = group.members();
+            let production_before = production_session_count(notebook, &before);
+            let mut after = before.clone();
             after.push(session_id);
             let production = production_session_count(notebook, &after);
-            if adding_needs_confirmation(true, true, after.len(), production) {
+            if adding_needs_confirmation(before.len(), production_before, production) {
                 let group = group.clone();
                 let notebook = notebook.clone();
                 let toggle = toggle.clone();
@@ -645,19 +651,28 @@ mod tests {
         (0..n).map(|_| Uuid::new_v4()).collect()
     }
 
-    // Adding asks only while the broadcast is live and the result needs it.
+    // Adding asks only when it introduces Production or first crosses the
+    // size threshold; a set already confirmed does not ask again.
     #[test]
-    fn adding_to_active_broadcast_asks_for_production_or_size() {
-        assert!(adding_needs_confirmation(true, true, 3, 1));
+    fn adding_asks_only_when_the_answer_changes() {
+        // First Production tab joins an ordinary set.
+        assert!(adding_needs_confirmation(2, 0, 1));
+        // Production already in the set: ordinary or further tabs do not ask.
+        assert!(!adding_needs_confirmation(3, 1, 1));
+        assert!(!adding_needs_confirmation(3, 1, 2));
+        // Ordinary small set stays unasked.
+        assert!(!adding_needs_confirmation(2, 0, 0));
+        // First crossing of the size threshold asks, later ones do not.
         assert!(adding_needs_confirmation(
-            true,
-            true,
-            GROUP_BROADCAST_CONFIRM_THRESHOLD + 1,
+            GROUP_BROADCAST_CONFIRM_THRESHOLD,
+            0,
             0
         ));
-        assert!(!adding_needs_confirmation(true, true, 3, 0));
-        assert!(!adding_needs_confirmation(false, true, 3, 2));
-        assert!(!adding_needs_confirmation(true, false, 3, 2));
+        assert!(!adding_needs_confirmation(
+            GROUP_BROADCAST_CONFIRM_THRESHOLD + 1,
+            0,
+            0
+        ));
     }
 
     // A keystroke in a member tab reaches every other member, never the source.
