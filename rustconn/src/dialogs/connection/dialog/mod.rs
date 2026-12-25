@@ -679,3 +679,4 @@ mod passwords;
 mod populate;
 mod rows;
 mod save;
+mod search;

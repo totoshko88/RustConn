@@ -82,6 +82,7 @@ rustconn/src/dialogs/connection/dialog/passwords.rs
 rustconn/src/dialogs/connection/dialog/populate.rs
 rustconn/src/dialogs/connection/dialog/rows.rs
 rustconn/src/dialogs/connection/dialog/save.rs
+rustconn/src/dialogs/connection/dialog/search.rs
 rustconn/src/dialogs/connection/general_tab.rs
 rustconn/src/dialogs/connection/ssh.rs
 rustconn/src/dialogs/connection/rdp.rs

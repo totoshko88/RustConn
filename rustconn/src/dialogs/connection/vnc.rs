@@ -416,7 +416,7 @@ pub(super) fn create_vnc_options() -> (
     let vnc_jump_host_dropdown = DropDown::new(Some(vnc_jump_host_list), gtk4::Expression::NONE);
     vnc_jump_host_dropdown.set_selected(0);
     crate::dialogs::widgets::enable_string_search(&vnc_jump_host_dropdown);
-    vnc_jump_host_dropdown.set_size_request(200, -1);
+    vnc_jump_host_dropdown.set_size_request(140, -1);
     vnc_jump_host_dropdown.set_hexpand(false);
     // A row suffix is not labelled by the row title, so name it for Orca.
     vnc_jump_host_dropdown

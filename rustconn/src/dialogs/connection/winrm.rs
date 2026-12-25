@@ -49,7 +49,7 @@ pub fn create_winrm_options() -> WinRmOptionsWidgets {
     );
     jump_host_dropdown.set_selected(0);
     crate::dialogs::widgets::enable_string_search(&jump_host_dropdown);
-    jump_host_dropdown.set_size_request(200, -1);
+    jump_host_dropdown.set_size_request(140, -1);
     jump_host_dropdown.set_hexpand(false);
     jump_host_dropdown.set_valign(gtk4::Align::Center);
     jump_host_dropdown.update_property(&[gtk4::accessible::Property::Label(&i18n("Jump Host"))]);
