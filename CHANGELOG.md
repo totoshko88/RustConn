@@ -5,6 +5,12 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Ctrl+W no longer closes the tab after leaving keyboard passthrough** - turning passthrough off registered every shortcut again while the terminal kept the focus, so Ctrl+W, Ctrl+F, Ctrl+P, Ctrl+N, Ctrl+H, Ctrl+T and the like went to RustConn instead of the shell until the focus moved. With **Send terminal control shortcuts to the session** on, they are now suspended again at once. (`rustconn/src/app.rs`)
+
 ## [0.29.3] - 2026-12-24
 
 ### Added

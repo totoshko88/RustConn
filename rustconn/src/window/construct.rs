@@ -502,6 +502,7 @@ impl MainWindow {
             let app_weak = app.downgrade();
             let window_for_focus = window.downgrade();
             terminal_notebook.set_on_terminal_focus(move |focused| {
+                crate::app::set_terminal_focused(focused);
                 // Command-macro accels live only while a terminal has focus, and
                 // follow focus between split panes; the dispatcher re-reads the
                 // focused session on the next idle.

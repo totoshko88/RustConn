@@ -13,7 +13,7 @@ use gettextrs::gettext;
 use gtk4::prelude::*;
 use gtk4::{gio, glib};
 use libadwaita as adw;
-use rustconn_core::config::ColorScheme;
+use rustconn_core::config::{ColorScheme, KeybindingSettings};
 
 use crate::state::{
     SharedAppState, create_shared_state, try_with_state, with_state, with_state_mut,
@@ -280,6 +280,12 @@ pub fn set_session_toolbar_handle_position(
 #[must_use]
 pub fn session_toolbar_handle_position() -> rustconn_core::config::SessionToolbarHandlePosition {
     SESSION_TOOLBAR_HANDLE_POSITION.with(Cell::get)
+}
+
+thread_local! {
+    /// Whether a terminal or embedded viewer has the keyboard focus, as last
+    /// reported to [`set_terminal_focused`].
+    static TERMINAL_FOCUSED: Cell<bool> = const { Cell::new(false) };
 }
 
 thread_local! {
@@ -2332,6 +2338,10 @@ const TERMINAL_CONFLICTING_ACTIONS: &[&str] = &[
 /// See: <https://github.com/totoshko88/RustConn/issues/4>
 pub fn apply_keybindings(app: &adw::Application, state: &SharedAppState) {
     let keybinding_settings = with_state(state, |s| s.settings().keybindings.clone());
+    register_keybindings(app, &keybinding_settings);
+}
+
+fn register_keybindings(app: &adw::Application, keybinding_settings: &KeybindingSettings) {
     let defaults = rustconn_core::default_keybindings();
 
     for def in &defaults {
@@ -2347,7 +2357,9 @@ pub fn apply_keybindings(app: &adw::Application, state: &SharedAppState) {
 /// This allows all key combinations to reach the VTE terminal or embedded
 /// viewer without being intercepted by the application.
 ///
-/// When passthrough is disabled, all keybindings are restored from settings.
+/// When passthrough is disabled, all keybindings are restored from settings. The
+/// toggle is usually pressed in a session, which keeps the focus and so sends no
+/// focus event; the accelerators that collide with it are suspended again here.
 ///
 /// Per-connection command-macro accels are not in that table; the
 /// `win.toggle-passthrough` handler asks `window::macro_dispatch` to drop and
@@ -2378,8 +2390,30 @@ pub fn set_passthrough(app: &adw::Application, state: &SharedAppState, enable: b
             }
         }
     } else {
-        apply_keybindings(app, state);
+        let (keybindings, keeps_ctrl) = with_state(state, |s| {
+            let settings = s.settings();
+            (
+                settings.keybindings.clone(),
+                settings.ui.terminal_passthrough_ctrl,
+            )
+        });
+        leave_passthrough(app, &keybindings, keeps_ctrl && TERMINAL_FOCUSED.get());
     }
+}
+
+/// Registers every accelerator again, except the ones the focused session uses when
+/// `in_session` is set.
+fn leave_passthrough(app: &adw::Application, keybindings: &KeybindingSettings, in_session: bool) {
+    register_keybindings(app, keybindings);
+    if in_session {
+        suspend_accels(app, keybindings);
+    }
+}
+
+/// Records whether a terminal or embedded viewer has the keyboard focus, for
+/// [`set_passthrough`].
+pub fn set_terminal_focused(focused: bool) {
+    TERMINAL_FOCUSED.set(focused);
 }
 
 /// Suspends the single-`<Control>` accelerators that collide with the terminal.
@@ -2394,6 +2428,10 @@ pub fn set_passthrough(app: &adw::Application, state: &SharedAppState, enable: b
 /// [`restore_terminal_accels`] when focus leaves the terminal.
 pub fn suspend_terminal_accels(app: &adw::Application, state: &SharedAppState) {
     let keybinding_settings = with_state(state, |s| s.settings().keybindings.clone());
+    suspend_accels(app, &keybinding_settings);
+}
+
+fn suspend_accels(app: &adw::Application, keybinding_settings: &KeybindingSettings) {
     let defaults = rustconn_core::default_keybindings();
 
     for def in &defaults {
@@ -2924,8 +2962,12 @@ pub fn install_layout_independent_accels(window: &adw::ApplicationWindow, app: &
 #[cfg(test)]
 mod tests {
     use super::{
-        TRAY_CONNECT_ACTION, TRAY_LOCAL_SHELL_ACTION, TRAY_QUICK_CONNECT_ACTION, lock_event,
+        TRAY_CONNECT_ACTION, TRAY_LOCAL_SHELL_ACTION, TRAY_QUICK_CONNECT_ACTION, leave_passthrough,
+        lock_event,
     };
+    use adw::prelude::*;
+    use libadwaita as adw;
+    use rustconn_core::config::KeybindingSettings;
     use rustconn_core::lock_events::LockEvent;
     use rustconn_lock_sys::LockSignal;
 
@@ -2984,5 +3026,31 @@ mod tests {
             TRAY_CONNECT_ACTION, "connect",
             "`connect` acts on the sidebar selection and ignores the id"
         );
+    }
+
+    /// The passthrough toggle is pressed in a session, which keeps the focus: its
+    /// readline chords must not start closing tabs again.
+    #[test]
+    #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
+    fn leaving_passthrough_in_a_session_keeps_ctrl_chords_with_it() {
+        if adw::init().is_err() {
+            return;
+        }
+        let app = adw::Application::builder()
+            .application_id("io.github.totoshko88.RustConn.Test.LeavePassthrough")
+            .flags(gtk4::gio::ApplicationFlags::NON_UNIQUE)
+            .build();
+        let _ = app.register(None::<&gtk4::gio::Cancellable>);
+        let keybindings = KeybindingSettings::default();
+        let closes_tab = |app: &adw::Application| {
+            app.accels_for_action("win.close-tab")
+                .iter()
+                .any(|accel| accel == "<Control>w")
+        };
+
+        leave_passthrough(&app, &keybindings, true);
+        assert!(!closes_tab(&app), "Ctrl+W belongs to the focused session");
+        leave_passthrough(&app, &keybindings, false);
+        assert!(closes_tab(&app), "outside a session Ctrl+W closes the tab");
     }
 }
