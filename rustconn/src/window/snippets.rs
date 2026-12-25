@@ -833,7 +833,12 @@ pub fn show_variable_input_dialog(
             && let Some(ref desc) = var_def.description
         {
             entry.set_tooltip_text(Some(desc));
-            entry.update_property(&[gtk4::accessible::Property::Description(desc)]);
+            // adw::EntryRow implements gtk::Accessible only with libadwaita's
+            // gtk_v4_10 feature, which the v1_5 baseline does not enable; the
+            // Widget upcast reaches the same accessible object.
+            entry
+                .upcast_ref::<gtk4::Widget>()
+                .update_property(&[gtk4::accessible::Property::Description(desc)]);
         }
 
         grid.add(&entry);
