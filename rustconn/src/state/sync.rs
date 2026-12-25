@@ -7,6 +7,7 @@ use rustconn_core::models::{Connection, ConnectionGroup};
 use rustconn_core::sync::{
     FullMergeResult, FullSyncExport, LocalState, SyncEntityType, SyncManager, SyncReport, Tombstone,
 };
+use rustconn_core::variables::Variable;
 use uuid::Uuid;
 
 use super::AppState;
@@ -20,6 +21,10 @@ pub struct SimpleSyncReport {
     pub updated: usize,
     /// Entities deleted via remote tombstones.
     pub deleted: usize,
+    /// Remote changes that could not be applied locally (a create, update or
+    /// delete that errored). They stay out of the other counters and are
+    /// retried by the next sync.
+    pub failed: usize,
 }
 
 impl SimpleSyncReport {
@@ -27,6 +32,12 @@ impl SimpleSyncReport {
     #[must_use]
     pub const fn is_empty(&self) -> bool {
         self.created == 0 && self.updated == 0 && self.deleted == 0
+    }
+
+    /// Returns `true` if some remote change could not be applied locally.
+    #[must_use]
+    pub const fn has_failures(&self) -> bool {
+        self.failed > 0
     }
 }
 
@@ -503,7 +514,12 @@ impl AppState {
         // Re-export only when this import actually changed something locally —
         // otherwise two devices would ping-pong import↔export forever. Once the
         // data and tombstone sets converge, the import is a no-op and we stop.
+        //
+        // Not when a remote change failed to apply: the shared file would be
+        // overwritten with a state that lacks it, and the other devices would
+        // lose it for good. The next sync retries from the unchanged file.
         if (!report.is_empty() || tombstones_changed)
+            && !report.has_failures()
             && let Err(e) = self.simple_sync_export()
         {
             tracing::warn!(error = %e, "Simple Sync re-export after import failed");
@@ -554,6 +570,7 @@ impl AppState {
                         match self.connection_manager.create_group_from(g.clone()) {
                             Ok(_) => report.created += 1,
                             Err(e) => {
+                                report.failed += 1;
                                 tracing::warn!(id = %action.id, error = %e, "Simple Sync: create group failed");
                             }
                         }
@@ -564,6 +581,7 @@ impl AppState {
                         match self.connection_manager.create_connection_from(c.clone()) {
                             Ok(_) => report.created += 1,
                             Err(e) => {
+                                report.failed += 1;
                                 tracing::warn!(id = %action.id, error = %e, "Simple Sync: create connection failed");
                             }
                         }
@@ -574,6 +592,7 @@ impl AppState {
                         match self.template_manager.create_template(t.clone()) {
                             Ok(_) => report.created += 1,
                             Err(e) => {
+                                report.failed += 1;
                                 tracing::warn!(id = %action.id, error = %e, "Simple Sync: create template failed");
                             }
                         }
@@ -584,6 +603,7 @@ impl AppState {
                         match self.snippet_manager.create_snippet_from(s.clone()) {
                             Ok(_) => report.created += 1,
                             Err(e) => {
+                                report.failed += 1;
                                 tracing::warn!(id = %action.id, error = %e, "Simple Sync: create snippet failed");
                             }
                         }
@@ -621,6 +641,7 @@ impl AppState {
                         match self.connection_manager.update_group(action.id, merged) {
                             Ok(()) => report.updated += 1,
                             Err(e) => {
+                                report.failed += 1;
                                 tracing::warn!(id = %action.id, error = %e, "Simple Sync: update group failed");
                             }
                         }
@@ -679,6 +700,7 @@ impl AppState {
                         {
                             Ok(()) => report.updated += 1,
                             Err(e) => {
+                                report.failed += 1;
                                 tracing::warn!(id = %action.id, error = %e, "Simple Sync: update connection failed");
                             }
                         }
@@ -689,6 +711,7 @@ impl AppState {
                         match self.template_manager.update_template(action.id, t.clone()) {
                             Ok(()) => report.updated += 1,
                             Err(e) => {
+                                report.failed += 1;
                                 tracing::warn!(id = %action.id, error = %e, "Simple Sync: update template failed");
                             }
                         }
@@ -699,6 +722,7 @@ impl AppState {
                         match self.snippet_manager.update_snippet(action.id, s.clone()) {
                             Ok(()) => report.updated += 1,
                             Err(e) => {
+                                report.failed += 1;
                                 tracing::warn!(id = %action.id, error = %e, "Simple Sync: update snippet failed");
                             }
                         }
@@ -724,6 +748,12 @@ impl AppState {
             };
             if deleted {
                 report.deleted += 1;
+            } else if !matches!(
+                action.entity_type,
+                SyncEntityType::Cluster | SyncEntityType::Variable
+            ) {
+                tracing::warn!(id = %action.id, "Simple Sync: delete failed");
+                report.failed += 1;
             }
         }
 
@@ -731,7 +761,13 @@ impl AppState {
         // the UUID merge engine cannot resolve them; instead we additively adopt
         // any non-secret remote variable we do not already have by name. Edits
         // and deletions of variables do not propagate (no per-variable clock).
-        report.created += self.merge_remote_variables(remote);
+        match self.merge_remote_variables(remote) {
+            Ok(added) => report.created += added,
+            Err((not_applied, e)) => {
+                tracing::warn!(error = %e, not_applied, "Simple Sync: variables not saved, rolled back");
+                report.failed += not_applied;
+            }
+        }
 
         report
     }
@@ -739,32 +775,26 @@ impl AppState {
     /// Adds non-secret remote variables not already present locally (by name).
     ///
     /// Returns the number of variables added; persists settings when it changed.
-    /// Existing local variables — including a secret sharing a name — are never
+    /// Existing local variables, including a secret sharing a name, are never
     /// overwritten, as there is no per-variable timestamp to resolve conflicts.
-    fn merge_remote_variables(&mut self, remote: &FullSyncExport) -> usize {
-        let mut added = 0usize;
-        for rv in &remote.variables {
-            // Never adopt secret values from the shared file (defensive — the
-            // exporter already strips them).
-            if rv.is_secret {
-                continue;
-            }
-            let exists = self
-                .settings
-                .global_variables
-                .iter()
-                .any(|v| v.name == rv.name);
-            if !exists {
-                self.settings.global_variables.push(rv.clone());
-                added += 1;
-            }
-        }
-        if added > 0
-            && let Err(e) = self.save_settings()
-        {
-            tracing::warn!(error = %e, "Failed to persist variables after Simple Sync import");
-        }
-        added
+    ///
+    /// # Errors
+    ///
+    /// When the settings cannot be saved the added variables are taken back out
+    /// of memory, so memory and disk agree, and the error comes back with the
+    /// number of variables that could not be applied. The next sync retries.
+    fn merge_remote_variables(
+        &mut self,
+        remote: &FullSyncExport,
+    ) -> Result<usize, (usize, String)> {
+        let mut vars = std::mem::take(&mut self.settings.global_variables);
+        let result = adopt_remote_variables(&mut vars, &remote.variables, |merged| {
+            // `save_settings` reads `self.settings`, so show it the merged list.
+            self.settings.global_variables = merged.to_vec();
+            self.save_settings()
+        });
+        self.settings.global_variables = vars;
+        result
     }
 
     // ========== Import Operations ==========
@@ -1056,10 +1086,43 @@ fn merge_remote_connection(remote: &Connection, local: Option<&Connection>) -> C
     merged
 }
 
+/// Adds the non-secret `remote` variables whose name is not in `local` yet.
+///
+/// `persist` stores the merged list. If it fails, `local` is put back as it was
+/// and the number of variables that could not be applied comes back with the
+/// error. The rollback does not look at the error type, so any failure of the
+/// save (disk, a locked store) takes the same path.
+fn adopt_remote_variables<E>(
+    local: &mut Vec<Variable>,
+    remote: &[Variable],
+    persist: impl FnOnce(&[Variable]) -> Result<(), E>,
+) -> Result<usize, (usize, E)> {
+    let before = local.len();
+    for rv in remote {
+        // Never adopt secret values from the shared file (defensive: the
+        // exporter already strips them).
+        if !rv.is_secret && !local.iter().any(|v| v.name == rv.name) {
+            local.push(rv.clone());
+        }
+    }
+    let added = local.len() - before;
+    if added == 0 {
+        return Ok(0);
+    }
+    match persist(local) {
+        Ok(()) => Ok(added),
+        Err(e) => {
+            local.truncate(before);
+            Err((added, e))
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::merge_remote_connection;
+    use super::{SimpleSyncReport, adopt_remote_variables, merge_remote_connection};
     use rustconn_core::models::Connection;
+    use rustconn_core::variables::Variable;
 
     /// A rename arriving by Simple Sync migrates the password in the backend
     /// the connection uses here. The export clears that choice, so the
@@ -1095,5 +1158,73 @@ mod tests {
             "the remote copy alone loses the profile"
         );
         assert_eq!(merge_remote_connection(&remote, None), remote);
+    }
+
+    /// A change that could not be applied is counted on its own. It is not a
+    /// local change (nothing to re-export or reload for it) but it must show.
+    #[test]
+    fn a_failed_change_is_reported_and_is_not_a_local_change() {
+        let report = SimpleSyncReport {
+            failed: 2,
+            ..SimpleSyncReport::default()
+        };
+        assert!(report.is_empty());
+        assert!(report.has_failures());
+        assert!(!SimpleSyncReport::default().has_failures());
+    }
+
+    fn var(name: &str, secret: bool) -> Variable {
+        let mut v = Variable::new(name, "x");
+        v.is_secret = secret;
+        v
+    }
+
+    /// Two devices each added a variable: both end up with both, and a name
+    /// both have keeps its local value.
+    #[test]
+    fn add_and_add_keeps_both_and_never_overwrites() {
+        let mut mine = var("shared", false);
+        mine.value = "mine".into();
+        let mut local = vec![var("a", false), mine];
+        let mut theirs = var("shared", false);
+        theirs.value = "theirs".into();
+        let remote = vec![theirs, var("b", false), var("s", true)];
+        let added = adopt_remote_variables(&mut local, &remote, |_| Ok::<(), String>(())).unwrap();
+        assert_eq!(added, 1, "only b: shared exists, s is secret");
+        let names: Vec<_> = local.iter().map(|v| v.name.as_str()).collect();
+        assert_eq!(names, ["a", "shared", "b"]);
+        assert_eq!(local[1].value, "mine");
+    }
+
+    /// A failed save takes the added variables back out and reports how many
+    /// were lost, whatever the error type is.
+    #[test]
+    fn a_failed_save_rolls_the_variables_back() {
+        #[derive(Debug, PartialEq)]
+        struct Locked;
+        let mut local = vec![var("a", false)];
+        let remote = vec![var("b", false), var("c", false)];
+        let err = adopt_remote_variables(&mut local, &remote, |_| Err(Locked)).unwrap_err();
+        assert_eq!(err, (2, Locked));
+        assert_eq!(local, vec![var("a", false)]);
+    }
+
+    /// A sync that failed once succeeds on the retry, and a repeat sync is a
+    /// no-op that does not even save.
+    #[test]
+    fn a_repeat_sync_is_idempotent_by_name_and_a_retry_succeeds() {
+        let mut local = Vec::new();
+        let remote = vec![var("b", false)];
+        assert!(adopt_remote_variables(&mut local, &remote, |_| Err("disk")).is_err());
+        assert!(local.is_empty());
+        assert_eq!(
+            adopt_remote_variables(&mut local, &remote, |_| Ok::<(), &str>(())),
+            Ok(1)
+        );
+        let again = adopt_remote_variables(&mut local, &remote, |_| -> Result<(), &str> {
+            panic!("nothing changed, nothing to save")
+        });
+        assert_eq!(again, Ok(0));
+        assert_eq!(local.len(), 1);
     }
 }

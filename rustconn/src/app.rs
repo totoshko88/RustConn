@@ -885,6 +885,7 @@ fn build_main_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
     {
         let state_for_sync = state.clone();
         let sidebar_for_sync = window.sidebar_rc();
+        let window_for_sync = window.gtk_window().clone();
         glib::idle_add_local_once(move || {
             let reports = {
                 let Ok(mut state_mut) = state_for_sync.try_borrow_mut() else {
@@ -924,17 +925,32 @@ fn build_main_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
                     None
                 };
                 match outcome {
-                    Some(Ok(report)) if !report.is_empty() => {
+                    Some(Ok(report)) if !report.is_empty() || report.has_failures() => {
                         tracing::info!(
                             created = report.created,
                             updated = report.updated,
                             deleted = report.deleted,
+                            failed = report.failed,
                             "Simple Sync startup import applied"
                         );
-                        MainWindow::reload_sidebar_preserving_state(
-                            &state_for_sync,
-                            &sidebar_for_sync,
-                        );
+                        if !report.is_empty() {
+                            MainWindow::reload_sidebar_preserving_state(
+                                &state_for_sync,
+                                &sidebar_for_sync,
+                            );
+                        }
+                        if report.has_failures() {
+                            crate::toast::show_toast_on_window(
+                                &window_for_sync,
+                                &crate::i18n::ni18n_f(
+                                    "{} synced change could not be applied",
+                                    "{} synced changes could not be applied",
+                                    u32::try_from(report.failed).unwrap_or(u32::MAX),
+                                    &[&report.failed.to_string()],
+                                ),
+                                crate::toast::ToastType::Warning,
+                            );
+                        }
                     }
                     Some(Err(e)) => tracing::warn!(%e, "Simple Sync startup import failed"),
                     _ => {}
