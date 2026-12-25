@@ -1694,6 +1694,7 @@ impl MainWindow {
         let split_view = self.split_view.clone();
         let monitoring = self.monitoring.clone();
         let activity = self.activity_coordinator.clone();
+        let window_weak = window.downgrade();
         duplicate_action.connect_activate(move |_, param| {
             let (Some(notebook), Some(state), Some(source)) = (
                 handles_duplicate.notebook.upgrade(),
@@ -1711,6 +1712,14 @@ impl MainWindow {
                 .filter(|id| state.borrow().get_connection(*id).is_some())
             else {
                 tracing::warn!(session = %source, "duplicate: no saved connection behind the session");
+                // Not a silent no-op: the saved connection was deleted.
+                if let Some(window) = window_weak.upgrade() {
+                    crate::toast::show_toast_on_window(
+                        &window,
+                        &i18n("This action is not available right now"),
+                        ToastType::Warning,
+                    );
+                }
                 return;
             };
             sidebar.update_connection_status(&connection_id.to_string(), "connecting");

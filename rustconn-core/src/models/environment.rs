@@ -183,13 +183,12 @@ const fn is_format_char(c: char) -> bool {
 
 /// Whether enabling Tab Broadcast must ask first.
 ///
-/// True when two or more of the
-/// sessions it would type into are Production. One production tab among
-/// others is not asked about, because a keystroke there goes to one host the
-/// user is already looking at.
+/// True when any of the sessions it would type into is Production. A
+/// keystroke typed in one tab reaches the Production host even when that tab
+/// is not the one the user is looking at.
 #[must_use]
 pub const fn broadcast_needs_production_confirmation(production_sessions: usize) -> bool {
-    production_sessions >= 2
+    production_sessions >= 1
 }
 
 /// The environment in force for a connection.
@@ -375,9 +374,9 @@ mod tests {
     }
 
     #[test]
-    fn broadcast_asks_from_two_production_sessions() {
+    fn broadcast_asks_from_one_production_session() {
         assert!(!broadcast_needs_production_confirmation(0));
-        assert!(!broadcast_needs_production_confirmation(1));
+        assert!(broadcast_needs_production_confirmation(1));
         assert!(broadcast_needs_production_confirmation(2));
     }
 

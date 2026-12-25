@@ -262,18 +262,37 @@ pub fn production_session_count(notebook: &SharedNotebook, sessions: &[Uuid]) ->
 }
 
 /// Whether enabling a broadcast to `sessions` must ask first: more than
-/// [`GROUP_BROADCAST_CONFIRM_THRESHOLD`] of them, or two or more production
-/// ones. One check for every broadcast entry point.
+/// [`GROUP_BROADCAST_CONFIRM_THRESHOLD`] of them, or any production
+/// one. One check for every broadcast entry point.
 #[must_use]
 pub fn broadcast_needs_confirmation(notebook: &SharedNotebook, sessions: &[Uuid]) -> bool {
-    sessions.len() > GROUP_BROADCAST_CONFIRM_THRESHOLD
-        || rustconn_core::models::broadcast_needs_production_confirmation(production_session_count(
-            notebook, sessions,
-        ))
+    counts_need_confirmation(sessions.len(), production_session_count(notebook, sessions))
+}
+
+/// The decision behind [`broadcast_needs_confirmation`], on plain counts.
+const fn counts_need_confirmation(sessions: usize, production: usize) -> bool {
+    sessions > GROUP_BROADCAST_CONFIRM_THRESHOLD
+        || rustconn_core::models::broadcast_needs_production_confirmation(production)
+}
+
+/// Whether adding a tab to a broadcast that is already live must ask first.
+///
+/// Only when the addition changes the answer: the set had no Production tab
+/// and now has one, or it was within [`GROUP_BROADCAST_CONFIRM_THRESHOLD`] and
+/// now exceeds it. A set the user already confirmed does not ask again for
+/// every further tab.
+const fn adding_needs_confirmation(
+    sessions_before: usize,
+    production_before: usize,
+    production_after: usize,
+) -> bool {
+    let sessions_after = sessions_before + 1;
+    counts_need_confirmation(sessions_after, production_after)
+        && !counts_need_confirmation(sessions_before, production_before)
 }
 
 /// Asks before broadcasting to more than [`GROUP_BROADCAST_CONFIRM_THRESHOLD`]
-/// sessions or to two or more production ones; runs `on_accept` only when the
+/// sessions or to any production one; runs `on_accept` only when the
 /// user enables it.
 ///
 /// Shared by the main window's group broadcast and a cluster window's
@@ -524,6 +543,49 @@ impl MainWindow {
         window: Option<&adw::ApplicationWindow>,
         session_id: Uuid,
     ) {
+        // Adding to a broadcast that is already live skips the enable
+        // question, so ask here when the set after the addition would have.
+        if group.is_active()
+            && !group.contains(session_id)
+            && let Some(win) = window
+        {
+            let before = group.members();
+            let production_before = production_session_count(notebook, &before);
+            let mut after = before.clone();
+            after.push(session_id);
+            let production = production_session_count(notebook, &after);
+            if adding_needs_confirmation(before.len(), production_before, production) {
+                let group = group.clone();
+                let notebook = notebook.clone();
+                let toggle = toggle.clone();
+                let banner = banner.clone();
+                let win_weak = win.downgrade();
+                confirm_large_group_broadcast(win, after.len(), production, move || {
+                    let win = win_weak.upgrade();
+                    Self::apply_tab_broadcast_membership(
+                        &group,
+                        &notebook,
+                        &toggle,
+                        &banner,
+                        win.as_ref(),
+                        session_id,
+                    );
+                });
+                return;
+            }
+        }
+        Self::apply_tab_broadcast_membership(group, notebook, toggle, banner, window, session_id);
+    }
+
+    /// Flips the membership without asking; see [`Self::toggle_tab_broadcast_membership`].
+    fn apply_tab_broadcast_membership(
+        group: &GroupBroadcast,
+        notebook: &SharedNotebook,
+        toggle: &gtk4::ToggleButton,
+        banner: &adw::Banner,
+        window: Option<&adw::ApplicationWindow>,
+        session_id: Uuid,
+    ) {
         let now_member = group.toggle(session_id);
         if now_member {
             wire_group_broadcast_for_session(group, notebook, session_id);
@@ -587,6 +649,30 @@ mod tests {
 
     fn ids(n: usize) -> Vec<Uuid> {
         (0..n).map(|_| Uuid::new_v4()).collect()
+    }
+
+    // Adding asks only when it introduces Production or first crosses the
+    // size threshold; a set already confirmed does not ask again.
+    #[test]
+    fn adding_asks_only_when_the_answer_changes() {
+        // First Production tab joins an ordinary set.
+        assert!(adding_needs_confirmation(2, 0, 1));
+        // Production already in the set: ordinary or further tabs do not ask.
+        assert!(!adding_needs_confirmation(3, 1, 1));
+        assert!(!adding_needs_confirmation(3, 1, 2));
+        // Ordinary small set stays unasked.
+        assert!(!adding_needs_confirmation(2, 0, 0));
+        // First crossing of the size threshold asks, later ones do not.
+        assert!(adding_needs_confirmation(
+            GROUP_BROADCAST_CONFIRM_THRESHOLD,
+            0,
+            0
+        ));
+        assert!(!adding_needs_confirmation(
+            GROUP_BROADCAST_CONFIRM_THRESHOLD + 1,
+            0,
+            0
+        ));
     }
 
     // A keystroke in a member tab reaches every other member, never the source.

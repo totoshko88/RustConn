@@ -276,7 +276,7 @@ impl MainWindow {
                 return;
             };
             let new_state = !bridge.broadcast_active.get();
-            // Two or more production panes: ask before the first keystroke
+            // Any production pane: ask before the first keystroke
             // can reach them, and enable through the same code on accept.
             if new_state {
                 let sessions = bridge.active_sessions();
