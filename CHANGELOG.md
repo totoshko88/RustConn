@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Importing several files at once keeps their passwords, snippets, smart folders and warnings** - **Multiple Files (batch)** took only the connections and groups of each file. (`rustconn/src/dialogs/import/sources.rs`, `rustconn-core/src/import/traits.rs`)
 - **Importing a RustConn export no longer replaces saved connections** - an export keeps the ids of its connections, so **Import All** on the machine it was made on put the old copies in the place of the current connections, although the dialog says they are kept side by side; in `rustconn-cli import` a renamed connection was lost the same way. The copies now get ids of their own. (`rustconn-core/src/import/traits.rs`, `rustconn/src/state/sync.rs`, `rustconn-cli/src/commands/export_import.rs`)
 - **An import keeps every setting of a group** - the jump host, secret backend, login prompts and automatic scripts of an imported group were left out. (`rustconn/src/state/sync.rs`)
 - **`rustconn-cli import` keeps the jump host of a new connection** - when the bastion in the file was already saved and so skipped, the connection pointed at an entry that did not exist. It now uses the saved one. (`rustconn-cli/src/commands/export_import.rs`)

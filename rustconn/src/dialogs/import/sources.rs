@@ -1660,11 +1660,7 @@ impl ImportDialog {
                         ));
 
                         let file_result = Self::import_file_by_extension(path);
-                        // Merge into combined result
-                        combined.connections.extend(file_result.connections);
-                        combined.groups.extend(file_result.groups);
-                        combined.skipped.extend(file_result.skipped);
-                        combined.errors.extend(file_result.errors);
+                        combined.merge(file_result);
                     }
 
                     *source_name_cell_clone.borrow_mut() = i18n("Multiple Files");
