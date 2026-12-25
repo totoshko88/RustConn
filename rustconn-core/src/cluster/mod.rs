@@ -5,9 +5,14 @@
 
 use std::collections::HashMap;
 
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use uuid::Uuid;
+
+use crate::config::ConfigManager;
+use crate::config::merge::{SharedBase, shared_base};
+use crate::error::ConfigResult;
 
 /// Errors related to cluster operations
 #[derive(Debug, Error)]
@@ -73,7 +78,7 @@ impl AutoMembership {
 pub type ClusterResult<T> = std::result::Result<T, ClusterError>;
 
 /// A cluster of connections that can be managed together
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Cluster {
     /// Unique identifier for this cluster
     pub id: Uuid,
@@ -92,9 +97,22 @@ pub struct Cluster {
     /// mutates `connection_ids`. Matching semantics are [`AutoMembership`]'s.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub auto_membership: Option<String>,
+    /// When the cluster last changed; the newer edit wins when two processes
+    /// edit the same cluster (see [`crate::config::merge`]).
+    ///
+    /// A file written before this field existed has none: the time it is read
+    /// stands in, and the next save writes it. An older `RustConn` ignores the
+    /// field and drops it on its next save, which is harmless.
+    #[serde(default = "Utc::now")]
+    pub updated_at: DateTime<Utc>,
 }
 
 impl Cluster {
+    /// Marks the cluster as changed now.
+    pub fn touch(&mut self) {
+        self.updated_at = Utc::now();
+    }
+
     /// Creates a new cluster with the given name
     #[must_use]
     pub fn new(name: String) -> Self {
@@ -104,18 +122,20 @@ impl Cluster {
             connection_ids: Vec::new(),
             broadcast_enabled: false,
             auto_membership: None,
+            updated_at: Utc::now(),
         }
     }
 
     /// Creates a new cluster with specific ID (for deserialization)
     #[must_use]
-    pub const fn with_id(id: Uuid, name: String) -> Self {
+    pub fn with_id(id: Uuid, name: String) -> Self {
         Self {
             id,
             name,
             connection_ids: Vec::new(),
             broadcast_enabled: false,
             auto_membership: None,
+            updated_at: Utc::now(),
         }
     }
 
@@ -123,12 +143,17 @@ impl Cluster {
     pub fn add_connection(&mut self, connection_id: Uuid) {
         if !self.connection_ids.contains(&connection_id) {
             self.connection_ids.push(connection_id);
+            self.touch();
         }
     }
 
     /// Removes a connection from the cluster
     pub fn remove_connection(&mut self, connection_id: Uuid) {
+        let before = self.connection_ids.len();
         self.connection_ids.retain(|id| *id != connection_id);
+        if self.connection_ids.len() != before {
+            self.touch();
+        }
     }
 
     /// Returns true if the cluster contains the given connection
@@ -233,15 +258,15 @@ mod tests {
 pub struct ClusterManager {
     /// Stored cluster definitions
     clusters: HashMap<Uuid, Cluster>,
+    /// What this manager last saw on disk, for the merge in [`Self::save`].
+    base: SharedBase<Cluster>,
 }
 
 impl ClusterManager {
     /// Creates a new cluster manager
     #[must_use]
     pub fn new() -> Self {
-        Self {
-            clusters: HashMap::new(),
-        }
+        Self::default()
     }
 
     /// Adds a cluster definition
@@ -273,6 +298,8 @@ impl ClusterManager {
         if !self.clusters.contains_key(&cluster_id) {
             return Err(ClusterError::NotFound(cluster_id));
         }
+        let mut updated = updated;
+        updated.touch();
         self.clusters.insert(cluster_id, updated);
         Ok(())
     }
@@ -290,8 +317,26 @@ impl ClusterManager {
     }
 
     /// Loads clusters from a vector (for persistence)
+    ///
+    /// What is loaded is also what [`Self::save`] merges against.
     pub fn load_clusters(&mut self, clusters: Vec<Cluster>) {
+        self.base = shared_base(clusters.clone());
         self.clusters = clusters.into_iter().map(|c| (c.id, c)).collect();
+    }
+
+    /// Saves the clusters, merged with what another process wrote since they
+    /// were loaded (see [`ConfigManager::save_clusters_merged`]), and takes the
+    /// merged list in.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the file cannot be read, serialized, locked or written.
+    pub fn save(&mut self, config: &ConfigManager) -> ConfigResult<()> {
+        let mine = self.clusters_to_vec();
+        if let Some(merged) = config.save_clusters_merged(&self.base, || Some(mine))? {
+            self.clusters = merged.into_iter().map(|c| (c.id, c)).collect();
+        }
+        Ok(())
     }
 
     /// Returns all clusters as a vector (for persistence)
@@ -426,5 +471,203 @@ mod manager_tests {
         let json = r#"{"id":"00000000-0000-0000-0000-000000000000","name":"c","connection_ids":[],"broadcast_enabled":false}"#;
         let cluster: Cluster = serde_json::from_str(json).unwrap();
         assert!(cluster.auto_membership.is_none());
+    }
+
+    // ---- Two writers on one directory (the GUI and `rustconn-cli`) ----
+
+    use crate::config::ConfigManager;
+
+    /// A process's view: its config handle and the clusters it loaded.
+    fn open(dir: &tempfile::TempDir) -> (ConfigManager, ClusterManager) {
+        let config = ConfigManager::with_config_dir(dir.path().to_path_buf());
+        let mut manager = ClusterManager::new();
+        manager.load_clusters(config.load_clusters().unwrap());
+        (config, manager)
+    }
+
+    fn on_disk(dir: &tempfile::TempDir) -> Vec<String> {
+        let mut names: Vec<String> = ConfigManager::with_config_dir(dir.path().to_path_buf())
+            .load_clusters()
+            .unwrap()
+            .into_iter()
+            .map(|c| c.name)
+            .collect();
+        names.sort();
+        names
+    }
+
+    fn stale_save_keeps_both_additions(encrypt: bool) {
+        let dir = tempfile::TempDir::new().unwrap();
+        if encrypt {
+            ConfigManager::with_config_dir(dir.path().to_path_buf())
+                .set_app_lock(
+                    &secrecy::SecretString::from("password one".to_string()),
+                    5,
+                    true,
+                    true,
+                )
+                .unwrap();
+        }
+        let (gui_config, mut gui) = open(&dir);
+        let (cli_config, mut cli) = open(&dir);
+        cli.add_cluster(Cluster::new("from-cli".into()));
+        cli.save(&cli_config).unwrap();
+        gui.add_cluster(Cluster::new("from-gui".into()));
+        gui.save(&gui_config).unwrap();
+        assert_eq!(on_disk(&dir), ["from-cli", "from-gui"]);
+        assert_eq!(gui.cluster_count(), 2);
+        if encrypt {
+            let raw = std::fs::read_to_string(dir.path().join("clusters.toml")).unwrap();
+            assert!(raw.starts_with("RUSTCONN-ENCRYPTED-"), "{raw}");
+        }
+    }
+
+    #[test]
+    fn add_and_add_from_two_writers_both_survive() {
+        stale_save_keeps_both_additions(false);
+    }
+
+    #[test]
+    fn add_and_add_from_two_writers_both_survive_encrypted() {
+        stale_save_keeps_both_additions(true);
+    }
+
+    #[test]
+    fn edit_and_edit_of_one_cluster_keeps_the_newer() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let (config, mut seed) = open(&dir);
+        let cluster = Cluster::new("c".into());
+        let id = cluster.id;
+        seed.add_cluster(cluster);
+        seed.save(&config).unwrap();
+        let (gui_config, mut gui) = open(&dir);
+        let (cli_config, mut cli) = open(&dir);
+
+        let mut edit = cli.get_cluster(id).unwrap().clone();
+        edit.name = "c-cli".into();
+        cli.update_cluster(id, edit).unwrap();
+        cli.save(&cli_config).unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        let mut edit = gui.get_cluster(id).unwrap().clone();
+        edit.name = "c-gui".into();
+        gui.update_cluster(id, edit).unwrap();
+        gui.save(&gui_config).unwrap();
+
+        assert_eq!(on_disk(&dir), ["c-gui"]);
+    }
+
+    #[test]
+    fn an_edit_on_the_other_side_is_not_undone_by_a_stale_save() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let (config, mut seed) = open(&dir);
+        let cluster = Cluster::new("c".into());
+        let id = cluster.id;
+        seed.add_cluster(cluster);
+        seed.save(&config).unwrap();
+        let (gui_config, mut gui) = open(&dir);
+        let (cli_config, mut cli) = open(&dir);
+
+        let member = Uuid::new_v4();
+        let mut edit = cli.get_cluster(id).unwrap().clone();
+        edit.add_connection(member);
+        cli.update_cluster(id, edit).unwrap();
+        cli.save(&cli_config).unwrap();
+        gui.add_cluster(Cluster::new("other".into()));
+        gui.save(&gui_config).unwrap();
+
+        assert!(gui.get_cluster(id).unwrap().contains_connection(member));
+        assert_eq!(on_disk(&dir), ["c", "other"]);
+    }
+
+    #[test]
+    fn delete_here_beats_an_edit_there_and_edit_here_beats_a_delete_there() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let (config, mut seed) = open(&dir);
+        let first = Cluster::new("s".into());
+        let second = Cluster::new("t".into());
+        let (first_id, second_id) = (first.id, second.id);
+        seed.add_cluster(first);
+        seed.add_cluster(second);
+        seed.save(&config).unwrap();
+
+        let (gui_config, mut gui) = open(&dir);
+        let (cli_config, mut cli) = open(&dir);
+        // GUI deletes "s" after the CLI edited it: the delete stands.
+        let mut edit = cli.get_cluster(first_id).unwrap().clone();
+        edit.name = "s-edited".into();
+        cli.update_cluster(first_id, edit).unwrap();
+        cli.save(&cli_config).unwrap();
+        gui.remove_cluster(first_id);
+        gui.save(&gui_config).unwrap();
+        assert_eq!(on_disk(&dir), ["t"]);
+
+        // CLI edits "t" after the GUI deleted it: the edit is kept.
+        let (gui_config, mut gui) = open(&dir);
+        let (cli_config, mut cli) = open(&dir);
+        gui.remove_cluster(second_id);
+        gui.save(&gui_config).unwrap();
+        let mut edit = cli.get_cluster(second_id).unwrap().clone();
+        edit.name = "t-edited".into();
+        cli.update_cluster(second_id, edit).unwrap();
+        cli.save(&cli_config).unwrap();
+        assert_eq!(on_disk(&dir), ["t-edited"]);
+    }
+
+    #[test]
+    fn a_cluster_adopted_from_the_other_side_can_be_deleted() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let (gui_config, mut gui) = open(&dir);
+        let (cli_config, mut cli) = open(&dir);
+        let cluster = Cluster::new("c".into());
+        let id = cluster.id;
+        cli.add_cluster(cluster);
+        cli.save(&cli_config).unwrap();
+        gui.add_cluster(Cluster::new("g".into()));
+        gui.save(&gui_config).unwrap();
+        gui.remove_cluster(id);
+        gui.save(&gui_config).unwrap();
+        assert_eq!(on_disk(&dir), ["g"]);
+    }
+
+    #[test]
+    fn concurrent_writers_lose_nothing() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let path = dir.path().to_path_buf();
+        let handles: Vec<_> = (0..4)
+            .map(|writer| {
+                let path = path.clone();
+                std::thread::spawn(move || {
+                    let config = ConfigManager::with_config_dir(path);
+                    let mut manager = ClusterManager::new();
+                    manager.load_clusters(config.load_clusters().unwrap());
+                    for n in 0..5 {
+                        manager.add_cluster(Cluster::new(format!("w{writer}-{n}")));
+                        manager.save(&config).unwrap();
+                    }
+                })
+            })
+            .collect();
+        for handle in handles {
+            handle.join().unwrap();
+        }
+        assert_eq!(on_disk(&dir).len(), 20);
+    }
+
+    /// An old file has no `updated_at`; it loads, and the first save stamps it.
+    #[test]
+    fn an_old_file_without_updated_at_loads_and_is_stamped_on_save() {
+        let dir = tempfile::TempDir::new().unwrap();
+        std::fs::write(
+            dir.path().join("clusters.toml"),
+            "[[clusters]]\nid = \"6f1f0b3e-9d0a-4c52-8f43-0b7a6a3e2c11\"\nname = \"old\"\nconnection_ids = []\nbroadcast_enabled = false\n",
+        )
+        .unwrap();
+        let (config, mut manager) = open(&dir);
+        assert_eq!(manager.cluster_count(), 1);
+        manager.add_cluster(Cluster::new("new".into()));
+        manager.save(&config).unwrap();
+        let raw = std::fs::read_to_string(dir.path().join("clusters.toml")).unwrap();
+        assert_eq!(raw.matches("updated_at").count(), 2, "{raw}");
+        assert_eq!(on_disk(&dir), ["new", "old"]);
     }
 }

@@ -170,6 +170,7 @@ fn cmd_cluster_create(
     let mut clusters = config_manager
         .load_clusters()
         .map_err(|e| CliError::Cluster(format!("Failed to load clusters: {e}")))?;
+    let base = rustconn_core::config::merge::shared_base(clusters.clone());
 
     let all_connections = config_manager
         .load_connections()
@@ -196,7 +197,7 @@ fn cmd_cluster_create(
     clusters.push(cluster);
 
     config_manager
-        .save_clusters(&clusters)
+        .save_clusters_merged(&base, || Some(clusters))
         .map_err(|e| CliError::Cluster(format!("Failed to save clusters: {e}")))?;
 
     println!("Created cluster '{name}' with ID {id}");
@@ -215,6 +216,7 @@ fn cmd_cluster_edit(
     let mut clusters = config_manager
         .load_clusters()
         .map_err(|e| CliError::Cluster(format!("Failed to load clusters: {e}")))?;
+    let base = rustconn_core::config::merge::shared_base(clusters.clone());
 
     let cluster = clusters
         .iter_mut()
@@ -225,6 +227,7 @@ fn cmd_cluster_edit(
 
     if let Some(n) = new_name {
         cluster.name = n.to_string();
+        cluster.touch();
     }
     if broadcast.is_some() {
         eprintln!(
@@ -234,7 +237,7 @@ fn cmd_cluster_edit(
     }
 
     config_manager
-        .save_clusters(&clusters)
+        .save_clusters_merged(&base, || Some(clusters))
         .map_err(|e| CliError::Cluster(format!("Failed to save clusters: {e}")))?;
 
     println!("Updated cluster '{name}' (ID: {id})");
@@ -248,6 +251,7 @@ fn cmd_cluster_delete(config_path: Option<&Path>, name: &str) -> Result<(), CliE
     let mut clusters = config_manager
         .load_clusters()
         .map_err(|e| CliError::Cluster(format!("Failed to load clusters: {e}")))?;
+    let base = rustconn_core::config::merge::shared_base(clusters.clone());
 
     let cluster = find_cluster(&clusters, name)?;
     let id = cluster.id;
@@ -256,7 +260,7 @@ fn cmd_cluster_delete(config_path: Option<&Path>, name: &str) -> Result<(), CliE
     clusters.retain(|c| c.id != id);
 
     config_manager
-        .save_clusters(&clusters)
+        .save_clusters_merged(&base, || Some(clusters))
         .map_err(|e| CliError::Cluster(format!("Failed to save clusters: {e}")))?;
 
     println!("Deleted cluster '{cluster_name}' (ID: {id})");
@@ -274,6 +278,7 @@ fn cmd_cluster_add_connection(
     let mut clusters = config_manager
         .load_clusters()
         .map_err(|e| CliError::Cluster(format!("Failed to load clusters: {e}")))?;
+    let base = rustconn_core::config::merge::shared_base(clusters.clone());
 
     let connections = config_manager
         .load_connections()
@@ -299,7 +304,7 @@ fn cmd_cluster_add_connection(
     cluster.add_connection(conn_id);
 
     config_manager
-        .save_clusters(&clusters)
+        .save_clusters_merged(&base, || Some(clusters))
         .map_err(|e| CliError::Cluster(format!("Failed to save clusters: {e}")))?;
 
     println!("Added connection '{conn_name}' to cluster '{clust_name}'");
@@ -317,6 +322,7 @@ fn cmd_cluster_remove_connection(
     let mut clusters = config_manager
         .load_clusters()
         .map_err(|e| CliError::Cluster(format!("Failed to load clusters: {e}")))?;
+    let base = rustconn_core::config::merge::shared_base(clusters.clone());
 
     let connections = config_manager
         .load_connections()
@@ -342,7 +348,7 @@ fn cmd_cluster_remove_connection(
     cluster.remove_connection(conn_id);
 
     config_manager
-        .save_clusters(&clusters)
+        .save_clusters_merged(&base, || Some(clusters))
         .map_err(|e| CliError::Cluster(format!("Failed to save clusters: {e}")))?;
 
     println!(
