@@ -198,7 +198,7 @@ pub fn create_ssh_agent_page() -> (
         .build();
     let add_key_row = adw::ActionRow::builder()
         .title(i18n("Add SSH Key"))
-        .subtitle(i18n("Load a key from file"))
+        .subtitle(super::search_hints::add_key_subtitle())
         .activatable(true)
         .build();
     add_key_row.add_suffix(&ssh_agent_add_key_button);

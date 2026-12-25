@@ -11,6 +11,7 @@ mod keybindings_tab;
 mod logging_tab;
 mod monitoring_tab;
 mod network_tab;
+mod search_hints;
 pub mod secrets_tab;
 mod ssh_agent_tab;
 mod terminal_tab;

@@ -12,10 +12,7 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use gtk4::prelude::*;
-use gtk4::{
-    Box as GtkBox, Button, CheckButton, Entry, Grid, Label, ListBox, ListBoxRow, Orientation,
-    ScrolledWindow,
-};
+use gtk4::{Box as GtkBox, Button, Label, ListBox, ListBoxRow, Orientation, ScrolledWindow};
 use libadwaita as adw;
 use rustconn_core::config::AppSettings;
 use rustconn_core::variables::Variable;
@@ -44,20 +41,20 @@ struct VariableRow {
     row: ListBoxRow,
     /// The expander that collapses/expands the row content
     expander: gtk4::Expander,
-    /// Entry for variable name
-    name_entry: Entry,
-    /// Entry for variable value (regular, visible)
-    value_entry: Entry,
-    /// Entry for secret value (hidden text, with show/hide toggle)
-    secret_entry: gtk4::PasswordEntry,
-    /// Checkbox for secret flag
-    is_secret_check: CheckButton,
-    /// Entry for description
-    description_entry: Entry,
-    /// Entry for custom KeePass entry path
-    kdbx_path_entry: Entry,
-    /// Entry for custom vault entry name (Bitwarden, 1Password, etc.)
-    vault_name_entry: Entry,
+    /// Row for variable name
+    name_entry: adw::EntryRow,
+    /// Row for variable value (regular, visible)
+    value_entry: adw::EntryRow,
+    /// Row for secret value (hidden text, with a built-in reveal icon)
+    secret_entry: adw::PasswordEntryRow,
+    /// Switch for the secret flag
+    is_secret_check: adw::SwitchRow,
+    /// Row for description
+    description_entry: adw::EntryRow,
+    /// Row for custom KeePass entry path
+    kdbx_path_entry: adw::EntryRow,
+    /// Row for custom vault entry name (Bitwarden, 1Password, etc.)
+    vault_name_entry: adw::EntryRow,
     /// Delete button
     delete_button: Button,
 }
@@ -216,121 +213,72 @@ impl VariablesDialog {
         delete_button
             .update_property(&[gtk4::accessible::Property::Label(&i18n("Delete variable"))]);
 
-        // Content grid (shown when expanded)
-        let grid = Grid::builder()
-            .row_spacing(6)
-            .column_spacing(8)
-            .hexpand(true)
-            .build();
+        // Content rows (shown when expanded). A title-less group draws the
+        // same boxed list the rest of the dialogs use.
+        let grid = adw::PreferencesGroup::builder().hexpand(true).build();
 
-        // Row 0: Name
-        let name_label = Label::builder()
-            .label(i18n("Name:"))
-            .halign(gtk4::Align::End)
-            .build();
-        let name_entry = Entry::builder()
-            .hexpand(true)
-            .placeholder_text(i18n("variable_name"))
-            .build();
+        // Name
+        let name_entry = adw::EntryRow::builder().title(i18n("Name")).build();
+        grid.add(&name_entry);
 
-        grid.attach(&name_label, 0, 0, 1, 1);
-        grid.attach(&name_entry, 1, 0, 1, 1);
-
-        // Row 1: Value — single row, switches between plain and secret mode
-        let value_label = Label::builder()
-            .label(i18n("Value:"))
-            .halign(gtk4::Align::End)
+        // Value: one row at a time, switches between plain and secret mode
+        // Plain value row (visible when not secret)
+        let value_entry = adw::EntryRow::builder().title(i18n("Value")).build();
+        // Secret value row (visible when secret). adw::PasswordEntryRow masks
+        // its text and has a built-in peek (reveal) icon.
+        let secret_entry = adw::PasswordEntryRow::builder()
+            .title(i18n("Value"))
+            .visible(false)
             .build();
-        // Plain value entry (visible when not secret)
-        let value_entry = Entry::builder()
-            .hexpand(true)
-            .placeholder_text(i18n("Variable value"))
-            .build();
-        // Secret value entry (visible when secret). gtk4::PasswordEntry masks
-        // its text and shows a built-in peek (reveal) icon, so no separate
-        // show/hide button is needed.
-        let secret_entry = gtk4::PasswordEntry::builder()
-            .hexpand(true)
-            .placeholder_text(i18n("Password value"))
-            .show_peek_icon(true)
-            .build();
-        // Load from Vault button (secret mode only)
+        // Load from Vault button (secret mode only), at the end of the secret row
         let load_vault_btn = Button::builder()
             .icon_name("document-open-symbolic")
             .tooltip_text(i18n("Load password from vault"))
+            .valign(gtk4::Align::Center)
+            .css_classes(["flat"])
             .build();
         load_vault_btn.update_property(&[gtk4::accessible::Property::Label(&i18n(
             "Load password from vault",
         ))]);
-        // Secret row: entry + load button
-        let secret_buttons_box = GtkBox::new(Orientation::Horizontal, 4);
-        secret_buttons_box.append(&secret_entry);
-        secret_buttons_box.append(&load_vault_btn);
-        secret_buttons_box.set_hexpand(true);
-        secret_buttons_box.set_visible(false);
+        secret_entry.add_suffix(&load_vault_btn);
 
-        grid.attach(&value_label, 0, 1, 1, 1);
-        grid.attach(&value_entry, 1, 1, 1, 1);
-        grid.attach(&secret_buttons_box, 1, 1, 1, 1);
+        grid.add(&value_entry);
+        grid.add(&secret_entry);
 
-        // Row 2: Is Secret checkbox
-        let is_secret_check = CheckButton::builder()
-            .label(i18n("Secret (mask value)"))
+        // Is Secret switch
+        let is_secret_check = adw::SwitchRow::builder()
+            .title(i18n("Secret (mask value)"))
             .build();
+        grid.add(&is_secret_check);
 
-        grid.attach(&is_secret_check, 1, 2, 1, 1);
-
-        // Row 3: Description
-        let desc_label = Label::builder()
-            .label(i18n("Description:"))
-            .halign(gtk4::Align::End)
+        // Description
+        let description_entry = adw::EntryRow::builder()
+            .title(i18n("Description (optional)"))
             .build();
-        let description_entry = Entry::builder()
-            .hexpand(true)
-            .placeholder_text(i18n("Optional description"))
-            .build();
+        grid.add(&description_entry);
 
-        grid.attach(&desc_label, 0, 3, 1, 1);
-        grid.attach(&description_entry, 1, 3, 1, 1);
-
-        // Row 4: KeePass entry path (visible only for secret variables with KeePass backend)
-        let kdbx_path_label = Label::builder()
-            .label(i18n("KeePass entry:"))
-            .halign(gtk4::Align::End)
-            .build();
-        let kdbx_path_entry = Entry::builder()
-            .hexpand(true)
-            .placeholder_text(i18n("e.g. Internet/MyRouter (optional)"))
+        // KeePass entry path (visible only for secret variables with KeePass backend)
+        let kdbx_path_entry = adw::EntryRow::builder()
+            .title(i18n("KeePass entry"))
             .tooltip_text(i18n(
                 "Custom KeePass entry path. If set, the password is read from this \
                  existing entry instead of the default RustConn/rustconn/var/ path.",
             ))
+            .visible(false)
             .build();
-        kdbx_path_label.set_visible(false);
-        kdbx_path_entry.set_visible(false);
+        grid.add(&kdbx_path_entry);
 
-        grid.attach(&kdbx_path_label, 0, 4, 1, 1);
-        grid.attach(&kdbx_path_entry, 1, 4, 1, 1);
-
-        // Row 5: Vault entry name (visible for secret variables with non-KeePass backends)
-        let vault_name_label = Label::builder()
-            .label(i18n("Vault entry:"))
-            .halign(gtk4::Align::End)
-            .build();
-        let vault_name_entry = Entry::builder()
-            .hexpand(true)
-            .placeholder_text(i18n("e.g. AD Credentials (optional)"))
+        // Vault entry name (visible for secret variables with non-KeePass backends)
+        let vault_name_entry = adw::EntryRow::builder()
+            .title(i18n("Vault entry"))
             .tooltip_text(i18n(
                 "Existing vault entry name. If set, the password is fetched from this \
                  entry at connection time — no need to enter a password above. \
                  Nothing is written back to the vault.",
             ))
+            .visible(false)
             .build();
-        vault_name_label.set_visible(false);
-        vault_name_entry.set_visible(false);
-
-        grid.attach(&vault_name_label, 0, 5, 1, 1);
-        grid.attach(&vault_name_entry, 1, 5, 1, 1);
+        grid.add(&vault_name_entry);
 
         // Build expander with custom label widget showing name + value preview
         let label_box = GtkBox::new(Orientation::Horizontal, 8);
@@ -392,7 +340,7 @@ impl VariablesDialog {
         // Update value preview when secret checkbox toggles
         let value_preview_for_secret = value_preview_widget.clone();
         let value_entry_for_preview = value_entry.clone();
-        is_secret_check.connect_toggled(move |check| {
+        is_secret_check.connect_active_notify(move |check| {
             if check.is_active() {
                 value_preview_for_secret.set_label("= ••••••");
             } else {
@@ -523,16 +471,13 @@ impl VariablesDialog {
         // Connect is_secret checkbox to toggle value/secret visibility
         let value_entry_clone = value_entry.clone();
         let secret_entry_clone = secret_entry.clone();
-        let secret_buttons_clone = secret_buttons_box.clone();
-        let kdbx_path_label_clone = kdbx_path_label.clone();
         let kdbx_path_entry_clone = kdbx_path_entry.clone();
-        let vault_name_label_clone = vault_name_label.clone();
         let vault_name_entry_clone = vault_name_entry.clone();
         let settings_for_toggle = settings.clone();
-        is_secret_check.connect_toggled(move |check| {
+        is_secret_check.connect_active_notify(move |check| {
             let is_secret = check.is_active();
             value_entry_clone.set_visible(!is_secret);
-            secret_buttons_clone.set_visible(is_secret);
+            secret_entry_clone.set_visible(is_secret);
 
             // Show KeePass entry path field only when secret AND backend is KeePass
             let show_kdbx = is_secret
@@ -544,7 +489,6 @@ impl VariablesDialog {
                                 | rustconn_core::config::SecretBackendType::KdbxFile
                         )
                 });
-            kdbx_path_label_clone.set_visible(show_kdbx);
             kdbx_path_entry_clone.set_visible(show_kdbx);
 
             // Show vault entry name field when secret AND backend is NOT KeePass
@@ -559,7 +503,6 @@ impl VariablesDialog {
                             | rustconn_core::config::SecretBackendType::ProtonPass
                     )
                 });
-            vault_name_label_clone.set_visible(show_vault_name);
             vault_name_entry_clone.set_visible(show_vault_name);
 
             // Transfer value between entries when toggling
@@ -601,10 +544,9 @@ impl VariablesDialog {
         vault_name_entry.connect_changed(move |entry| {
             let text = entry.text();
             if text.trim().is_empty() {
-                secret_entry_for_hint.set_placeholder_text(Some(&i18n("Password value")));
+                secret_entry_for_hint.set_title(&i18n("Value"));
             } else {
-                secret_entry_for_hint
-                    .set_placeholder_text(Some(&i18n("Fetched from vault at connect time")));
+                secret_entry_for_hint.set_title(&i18n("Fetched from vault at connect time"));
             }
         });
 

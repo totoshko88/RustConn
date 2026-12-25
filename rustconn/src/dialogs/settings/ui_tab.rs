@@ -164,7 +164,10 @@ pub fn create_ui_page() -> (
         wrapper.set_widget_name("color-scheme-toggle-group");
         wrapper.append(&toggle_group);
 
-        let color_scheme_row = adw::ActionRow::builder().title(i18n("Theme")).build();
+        let color_scheme_row = adw::ActionRow::builder()
+            .title(i18n("Theme"))
+            .subtitle(super::search_hints::color_scheme_subtitle())
+            .build();
         color_scheme_row.add_suffix(&wrapper);
         appearance_group.add(&color_scheme_row);
 
@@ -219,7 +222,10 @@ pub fn create_ui_page() -> (
             }
         });
 
-        let color_scheme_row = adw::ActionRow::builder().title(i18n("Theme")).build();
+        let color_scheme_row = adw::ActionRow::builder()
+            .title(i18n("Theme"))
+            .subtitle(super::search_hints::color_scheme_subtitle())
+            .build();
         color_scheme_row.add_suffix(&buttons_box);
         appearance_group.add(&color_scheme_row);
 
