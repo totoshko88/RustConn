@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Connection Details shows the effective Environment** - the popover lists the connection's own environment or the nearest group's, next to Credentials; the Environment row of the editor is found by the editor search like any other row.
 - **Duplicate Tab in a detached window** - a session in its own window has **Duplicate Tab** in its menu, which opens another session of the same saved connection in a window of its own. (`rustconn/src/detached_window.rs`, `rustconn/src/window/detach_actions.rs`)
 - **Duplicate Tab says so when it cannot run** - if the main window has no action to forward to, the entry in a detached or tabbed window shows an error toast instead of doing nothing. (`rustconn/src/window/detach_actions.rs`)
+- **Closing a local shell with a running task asks first ([#616](https://github.com/totoshko88/RustConn/issues/616))** - a local shell tab, detached window or group-window tab with a command running in the foreground now shows **Close Terminal With a Running Task?** naming the program; an idle shell still closes silently. It follows **Confirm before closing a connected tab**, and bulk closes list such terminals in their one dialog. The check reads the terminal's foreground process group, so Flatpak and Snap need nothing new. (`rustconn-pty-sys/src/lib.rs`, `rustconn/src/terminal/{detach,split_close,pty_relay}.rs`)
 
 ### Fixed
 

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.29.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 14:55+0200\n"
+"POT-Creation-Date: 2026-12-25 15:11+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -76,14 +76,14 @@ msgstr ""
 #: rustconn/src/dialogs/variable_setup.rs:85
 #: rustconn/src/dialogs/workspace.rs:237 rustconn/src/dialogs/workspace.rs:303
 #: rustconn/src/embedded_rdp/autotype.rs:177 rustconn/src/script_runner.rs:906
-#: rustconn/src/session_group_window.rs:501
+#: rustconn/src/session_group_window.rs:503
 #: rustconn/src/sidebar/saved_searches.rs:179
 #: rustconn/src/split_view/adapter.rs:1572
 #: rustconn/src/terminal/link_open.rs:341
 #: rustconn/src/terminal/safe_paste.rs:172
-#: rustconn/src/terminal/split_close.rs:112
-#: rustconn/src/terminal/split_close.rs:405
-#: rustconn/src/terminal/split_close.rs:453
+#: rustconn/src/terminal/split_close.rs:148
+#: rustconn/src/terminal/split_close.rs:519
+#: rustconn/src/terminal/split_close.rs:567
 #: rustconn/src/terminal/tab_menu.rs:485 rustconn/src/terminal/tab_menu.rs:806
 #: rustconn/src/terminal/tab_menu.rs:1203 rustconn/src/vault_ops.rs:315
 #: rustconn/src/window/batch_edit.rs:61 rustconn/src/window/clusters.rs:379
@@ -160,7 +160,7 @@ msgstr[1] ""
 msgid "KeePass password not loaded from keyring — re-enter it in Settings"
 msgstr ""
 
-#: rustconn/src/app.rs:1190 rustconn/src/detached_window.rs:600
+#: rustconn/src/app.rs:1190 rustconn/src/detached_window.rs:602
 #: rustconn/src/dialogs/backend_profiles.rs:674
 #: rustconn/src/dialogs/command_palette.rs:697
 #: rustconn/src/dialogs/settings/mod.rs:253
@@ -354,7 +354,7 @@ msgstr ""
 msgid "Connecting to {}…"
 msgstr ""
 
-#: rustconn/src/detached_window.rs:65 rustconn/src/session_group_window.rs:573
+#: rustconn/src/detached_window.rs:65 rustconn/src/session_group_window.rs:575
 msgid "{} — RustConn"
 msgstr ""
 
@@ -374,16 +374,16 @@ msgstr ""
 msgid "Press F11 to leave fullscreen"
 msgstr ""
 
-#: rustconn/src/detached_window.rs:577 rustconn/src/session_group_window.rs:596
+#: rustconn/src/detached_window.rs:579 rustconn/src/session_group_window.rs:598
 msgid "Move to Main Window"
 msgstr ""
 
-#: rustconn/src/detached_window.rs:593 rustconn/src/terminal/tab_menu.rs:1634
+#: rustconn/src/detached_window.rs:595 rustconn/src/terminal/tab_menu.rs:1634
 #: rustconn/src/terminal/tab_menu_hosted.rs:175
 msgid "Duplicate Tab"
 msgstr ""
 
-#: rustconn/src/detached_window.rs:602
+#: rustconn/src/detached_window.rs:604
 #: rustconn/src/dialogs/command_palette.rs:705
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:58
 #: rustconn/src/dialogs/shortcuts.rs:188 rustconn/src/dialogs/shortcuts.rs:347
@@ -391,21 +391,21 @@ msgstr ""
 msgid "Keyboard Shortcuts"
 msgstr ""
 
-#: rustconn/src/detached_window.rs:603 rustconn/src/dialogs/shortcuts.rs:189
+#: rustconn/src/detached_window.rs:605 rustconn/src/dialogs/shortcuts.rs:189
 #: rustconn/src/window/ui.rs:425
 msgid "Help"
 msgstr ""
 
-#: rustconn/src/detached_window.rs:604 rustconn/src/tray.rs:334
+#: rustconn/src/detached_window.rs:606 rustconn/src/tray.rs:334
 #: rustconn/src/tray.rs:714 rustconn/src/window/ui.rs:426
 msgid "About RustConn"
 msgstr ""
 
-#: rustconn/src/detached_window.rs:612 rustconn/src/window/ui.rs:131
+#: rustconn/src/detached_window.rs:614 rustconn/src/window/ui.rs:131
 msgid "Main Menu (F10)"
 msgstr ""
 
-#: rustconn/src/detached_window.rs:616 rustconn/src/window/ui.rs:133
+#: rustconn/src/detached_window.rs:618 rustconn/src/window/ui.rs:133
 msgid "Main Menu"
 msgstr ""
 
@@ -1134,7 +1134,7 @@ msgstr ""
 #: rustconn/src/dialogs/command_palette.rs:702
 #: rustconn/src/dialogs/shortcuts.rs:233 rustconn/src/sidebar_ui.rs:559
 #: rustconn/src/split_view/adapter.rs:229
-#: rustconn/src/terminal/split_close.rs:454
+#: rustconn/src/terminal/split_close.rs:568
 #: rustconn/src/terminal/tab_menu.rs:1595
 msgid "Remove Split"
 msgstr ""
@@ -5760,7 +5760,7 @@ msgstr ""
 #: rustconn/src/dialogs/credential_transfer.rs:152
 #: rustconn/src/dialogs/key_setup.rs:628
 #: rustconn/src/dialogs/network_scan.rs:268 rustconn/src/dialogs/script.rs:280
-#: rustconn/src/session_group_window.rs:602
+#: rustconn/src/session_group_window.rs:604
 #: rustconn/src/terminal/playback.rs:264 rustconn/src/window/construct.rs:971
 #: rustconn/src/window/remote_script.rs:977
 msgid "Stop"
@@ -11217,8 +11217,9 @@ msgstr ""
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:545
 msgid ""
-"Ask first when closing a tab with a live session. Connecting, disconnected "
-"and local shell tabs close without asking"
+"Ask first when closing a tab with a live session, or a local shell that is "
+"running a command. Connecting and disconnected tabs and idle local shells "
+"close without asking"
 msgstr ""
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:555
@@ -11498,7 +11499,7 @@ msgid "Find in Terminal"
 msgstr ""
 
 #: rustconn/src/dialogs/shortcuts.rs:220 rustconn/src/dialogs/shortcuts.rs:830
-#: rustconn/src/terminal/split_close.rs:113
+#: rustconn/src/terminal/split_close.rs:149
 #: rustconn/src/terminal/tab_menu.rs:182
 msgid "Close Tab"
 msgstr ""
@@ -11562,7 +11563,7 @@ msgid "Toggle Split Broadcast"
 msgstr ""
 
 #: rustconn/src/dialogs/shortcuts.rs:243
-#: rustconn/src/session_group_window.rs:741 rustconn/src/window/ui.rs:251
+#: rustconn/src/session_group_window.rs:743 rustconn/src/window/ui.rs:251
 msgid "Toggle Tab Broadcast"
 msgstr ""
 
@@ -14125,13 +14126,13 @@ msgid "Go back to one tab at a time"
 msgstr ""
 
 #: rustconn/src/session_group_window.rs:191
-#: rustconn/src/session_group_window.rs:699
-#: rustconn/src/session_group_window.rs:705
+#: rustconn/src/session_group_window.rs:701
+#: rustconn/src/session_group_window.rs:707
 msgid "Tile Tabs"
 msgstr ""
 
 #: rustconn/src/session_group_window.rs:192
-#: rustconn/src/session_group_window.rs:704
+#: rustconn/src/session_group_window.rs:706
 msgid "Show all tabs of this window side by side"
 msgstr ""
 
@@ -14146,40 +14147,40 @@ msgstr ""
 msgid "Untick to keep this pane out of the keystroke broadcast"
 msgstr ""
 
-#: rustconn/src/session_group_window.rs:502
-#: rustconn/src/terminal/split_close.rs:406
-#: rustconn/src/terminal/split_close.rs:455
+#: rustconn/src/session_group_window.rs:504
+#: rustconn/src/terminal/split_close.rs:520
+#: rustconn/src/terminal/split_close.rs:569
 msgid "Close All Sessions"
 msgstr ""
 
-#: rustconn/src/session_group_window.rs:731 rustconn/src/window/ui.rs:239
+#: rustconn/src/session_group_window.rs:733 rustconn/src/window/ui.rs:239
 msgid "Tab Broadcast"
 msgstr ""
 
-#: rustconn/src/session_group_window.rs:737
+#: rustconn/src/session_group_window.rs:739
 msgid "Mirror keystrokes to all tabs in this window"
 msgstr ""
 
-#: rustconn/src/session_group_window.rs:817
-#: rustconn/src/session_group_window.rs:953
+#: rustconn/src/session_group_window.rs:819
+#: rustconn/src/session_group_window.rs:966
 msgid "Close this window?"
 msgstr ""
 
-#: rustconn/src/session_group_window.rs:819
-#: rustconn/src/session_group_window.rs:955
+#: rustconn/src/session_group_window.rs:821
+#: rustconn/src/session_group_window.rs:968
 msgid "This ends all {} sessions in this window."
 msgstr ""
 
-#: rustconn/src/session_group_window.rs:825
-#: rustconn/src/terminal/split_close.rs:447
+#: rustconn/src/session_group_window.rs:827
+#: rustconn/src/terminal/split_close.rs:561
 msgid "Close Split Tab?"
 msgstr ""
 
-#: rustconn/src/session_group_window.rs:827
+#: rustconn/src/session_group_window.rs:829
 msgid "This ends all {} sessions in this split."
 msgstr ""
 
-#: rustconn/src/session_group_window.rs:1157
+#: rustconn/src/session_group_window.rs:1170
 msgid "Tab Broadcast active — keystrokes mirrored to {} tabs in this window"
 msgstr ""
 
@@ -14981,34 +14982,55 @@ msgstr ""
 msgid "{} and {} more"
 msgstr ""
 
-#: rustconn/src/terminal/split_close.rs:106
+#: rustconn/src/terminal/split_close.rs:123
 msgid "Close Connected Tab?"
 msgstr ""
 
-#: rustconn/src/terminal/split_close.rs:108
+#: rustconn/src/terminal/split_close.rs:125
 msgid "'{}' is connected. Closing this tab ends the session."
 msgstr ""
 
-#: rustconn/src/terminal/split_close.rs:309
+#: rustconn/src/terminal/split_close.rs:130
+#: rustconn/src/terminal/split_close.rs:137
+msgid "Close Terminal With a Running Task?"
+msgstr ""
+
+#: rustconn/src/terminal/split_close.rs:132
+msgid "'{}' is still running '{}'. Closing this tab ends it."
+msgstr ""
+
+#: rustconn/src/terminal/split_close.rs:139
+msgid "'{}' is still running a task. Closing this tab ends it."
+msgstr ""
+
+#: rustconn/src/terminal/split_close.rs:405
 msgid ""
 "These tabs have a live connection: {}. Closing them ends their sessions."
 msgstr ""
 
-#: rustconn/src/terminal/split_close.rs:322
+#: rustconn/src/terminal/split_close.rs:414
+msgid "These terminals are still running a task: {}. Closing them ends it."
+msgstr ""
+
+#: rustconn/src/terminal/split_close.rs:427
 msgid ""
 "Some of these tabs hold a split view. Closing them also disconnects the "
 "other sessions shown there: {}."
 msgstr ""
 
-#: rustconn/src/terminal/split_close.rs:397
+#: rustconn/src/terminal/split_close.rs:509
+msgid "Close Terminals With Running Tasks?"
+msgstr ""
+
+#: rustconn/src/terminal/split_close.rs:511
 msgid "Close Connected Tabs?"
 msgstr ""
 
-#: rustconn/src/terminal/split_close.rs:399
+#: rustconn/src/terminal/split_close.rs:513
 msgid "Close Tabs With Split Views?"
 msgstr ""
 
-#: rustconn/src/terminal/split_close.rs:449
+#: rustconn/src/terminal/split_close.rs:563
 msgid ""
 "This tab belongs to '{}'. Its split view also shows {}.\n"
 "\n"
