@@ -52,6 +52,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Rename Tab and Save Output work in a tabbed window** - both were always greyed out in the right-click menu of its tabs, and choosing an Activity Monitor mode there had no effect. (`rustconn/src/terminal/tab_menu_hosted.rs`)
 - **Keyboard passthrough let application shortcuts back in** - each time a terminal or viewer gained or lost focus, some shortcuts (Ctrl+Shift+W among them) were registered again although passthrough was on. The zoom keys of a terminal and the zoom, reload and history keys of an embedded web page were never passed on, and in an embedded VNC session Tab and the arrow keys also moved focus in RustConn. (`rustconn/src/window/construct.rs`, `rustconn/src/terminal/config.rs`, `rustconn/src/embedded_web/navigation.rs`, `rustconn/src/embedded_vnc/ui.rs`) Contributed by @roms2000 ([PR #614](https://github.com/totoshko88/RustConn/pull/614), part A).
 - **Keyboard passthrough works from a tabbed window** - Ctrl+Shift+Backspace did nothing there, and Ctrl+Tab and Alt+digit kept switching its tabs. (`rustconn/src/window/detach_actions.rs`) Contributed by @roms2000 ([PR #614](https://github.com/totoshko88/RustConn/pull/614), part A).
+- **Broadcast no longer mirrors text that RustConn sends itself** - auto-login, expect rules, macros and snippets stay in the session they were sent to, in both the split Broadcast and Tab Broadcast; what you type is mirrored as before.
+- **A split with Broadcast on refuses to add its first Production session** - the split shows "Turn off Broadcast before adding a Production session to this split." and the tab stays where it was, instead of skipping the Production confirmation.
+- **Safe paste inserts the text shown in its dialog** - a multi-line paste (and a single-line one) now pastes the previewed text, not whatever the clipboard holds when you confirm.
+- **The Import button reads the same everywhere** - its label, tooltip and accessible label match on all 16 import paths, including **Close** after a Cloud Sync error.
+- **Sidebar rows no longer keep a stale accessible description** - a reused row without an Environment drops the description of its previous connection.
+- **Tab order skips layout-only wrappers** - the terminal search bar and the Connection Details action bar no longer add extra focus stops.
+- **Snippet variable descriptions are set as accessible descriptions** - the **Enter Variable Values** dialog sets the description on each variable row next to its tooltip.
 
 ### Changed
 
