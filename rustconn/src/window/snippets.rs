@@ -828,10 +828,12 @@ pub fn show_variable_input_dialog(
         }
 
         // The variable description (a placeholder before) is the row tooltip
+        // and the accessible description
         if let Some(var_def) = snippet.variables.iter().find(|v| &v.name == var_name)
             && let Some(ref desc) = var_def.description
         {
             entry.set_tooltip_text(Some(desc));
+            entry.update_property(&[gtk4::accessible::Property::Description(desc)]);
         }
 
         grid.add(&entry);
