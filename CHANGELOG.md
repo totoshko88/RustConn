@@ -5,6 +5,12 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Turning keyboard passthrough on no longer moves the session down** - the **Passthrough**, **Split Broadcast** and **Tab Broadcast** buttons that appear in the header bar were taller than its other buttons, so the bar grew by 10 px and the session, a remote desktop included, was resized. They now have the same height. (`rustconn/assets/style.css`)
+
 ## [0.29.3] - 2026-12-24
 
 ### Added

@@ -855,6 +855,16 @@ window.tabs-merged .header-pill-label {
     padding: 0;
 }
 
+/* The Broadcast and Passthrough pills appear while a session is open. The style
+ * is made for large standalone buttons: at its own 10px of padding they are
+ * taller than the header bar's other buttons, so the bar grew when one appeared
+ * and the session below it was resized. */
+headerbar button.pill,
+window.tabs-merged tabbar button.pill {
+    padding-top: 5px;
+    padding-bottom: 5px;
+}
+
 /* The merged compact row (tabs and header in one row, issue #606): the
  * Broadcast, Tab Broadcast and Passthrough pills keep their icon and colour
  * and lose their text (collapsed above), so a pill's own padding has to come
