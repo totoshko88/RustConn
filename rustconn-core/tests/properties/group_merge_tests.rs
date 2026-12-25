@@ -66,6 +66,7 @@ fn make_sync_conn(
         highlight_rules: Vec::new(),
         monitoring_config: None,
         offer_as_jump_host: true,
+        environment: rustconn_core::Environment::Inherit,
         updated_at,
     }
 }
@@ -83,6 +84,7 @@ fn make_sync_group(name: &str, path: &str) -> SyncGroup {
         ssh_auth_method: None,
         ssh_proxy_jump: None,
         offer_as_jump_host: None,
+        environment: rustconn_core::Environment::Inherit,
     }
 }
 

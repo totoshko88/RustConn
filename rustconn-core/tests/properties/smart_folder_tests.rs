@@ -72,6 +72,7 @@ fn make_connection(
         network_mode: rustconn_core::models::NetworkMode::default(),
         fallback_jump_host_ids: Vec::new(),
         offer_as_jump_host: true,
+        environment: rustconn_core::Environment::Inherit,
         domain: None,
         custom_properties: Vec::new(),
         pre_connect_task: None,

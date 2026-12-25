@@ -33,6 +33,7 @@ pub(super) fn cmd_group(config_path: Option<&Path>, subcmd: GroupCommands) -> Re
             description,
             icon,
             offer_as_jump_host,
+            environment,
         } => cmd_group_create(
             config_path,
             &name,
@@ -40,6 +41,7 @@ pub(super) fn cmd_group(config_path: Option<&Path>, subcmd: GroupCommands) -> Re
             description.as_deref(),
             icon.as_deref(),
             offer_as_jump_host.as_deref(),
+            environment.as_deref(),
         ),
         GroupCommands::Delete {
             name,
@@ -68,6 +70,7 @@ pub(super) fn cmd_group(config_path: Option<&Path>, subcmd: GroupCommands) -> Re
             ssh_proxy_jump,
             ssh_agent_socket,
             offer_as_jump_host,
+            environment,
             kdbx_path,
             add_expect_rule,
             clear_expect_rules,
@@ -88,6 +91,7 @@ pub(super) fn cmd_group(config_path: Option<&Path>, subcmd: GroupCommands) -> Re
                 ssh_proxy_jump: ssh_proxy_jump.as_deref(),
                 ssh_agent_socket: ssh_agent_socket.as_deref(),
                 offer_as_jump_host: offer_as_jump_host.as_deref(),
+                environment: environment.as_deref(),
                 kdbx_path: kdbx_path.as_deref(),
                 add_expect_rules: &add_expect_rule,
                 clear_expect_rules,
@@ -245,6 +249,7 @@ fn cmd_group_show(
                 "ssh_agent_socket": group.ssh_agent_socket,
                 // null = inherit from the parent group.
                 "offer_as_jump_host": group.offer_as_jump_host,
+                "environment": group.environment.display(),
                 "kdbx_path": group.kdbx_path_override.as_ref().map(|p| p.display().to_string()),
                 "secret_backend": chosen.map(|id| serde_json::json!({
                     "id": id.to_string(),
@@ -323,6 +328,9 @@ fn cmd_group_show(
             if let Some(offer) = group.offer_as_jump_host {
                 println!("  Offer as Jump Host: {offer}");
             }
+            if let Some(env) = group.environment.display() {
+                println!("  Environment: {env}");
+            }
             if let Some(ref kdbx) = group.kdbx_path_override {
                 println!("  KeePass Database: {}", kdbx.display());
             }
@@ -382,6 +390,7 @@ fn cmd_group_create(
     description: Option<&str>,
     icon: Option<&str>,
     offer_as_jump_host: Option<&str>,
+    environment: Option<&str>,
 ) -> Result<(), CliError> {
     let offer_as_jump_host = offer_as_jump_host
         .map(parse_jump_host_choice)
@@ -421,6 +430,9 @@ fn cmd_group_create(
         group.icon = Some(ic.to_string());
     }
     group.offer_as_jump_host = offer_as_jump_host;
+    if let Some(text) = environment {
+        group.environment = rustconn_core::models::Environment::from_alias(text);
+    }
 
     let id = group.id;
     groups.push(group);
@@ -668,6 +680,8 @@ struct GroupEditFields<'a> {
     ssh_agent_socket: Option<&'a str>,
     /// `true`, `false` or `inherit` (issue #465).
     offer_as_jump_host: Option<&'a str>,
+    /// Environment label; `inherit` clears it.
+    environment: Option<&'a str>,
     /// KeePass database override (issue #411); empty clears it.
     kdbx_path: Option<&'a str>,
     add_expect_rules: &'a [String],
@@ -692,6 +706,7 @@ impl GroupEditFields<'_> {
             && self.ssh_proxy_jump.is_none()
             && self.ssh_agent_socket.is_none()
             && self.offer_as_jump_host.is_none()
+            && self.environment.is_none()
             && self.kdbx_path.is_none()
             && self.add_expect_rules.is_empty()
             && !self.clear_expect_rules
@@ -716,7 +731,7 @@ fn cmd_group_edit(
         return Err(CliError::Group(
             "No fields to update. Use --new-name, --parent, --description, --icon, \
              --ssh-key-path, --ssh-auth-method, --ssh-proxy-jump, --ssh-agent-socket, \
-             --offer-as-jump-host, --kdbx-path, --add-expect-rule, --clear-expect-rules, --add-post-login-script, \
+             --offer-as-jump-host, --environment, --kdbx-path, --add-expect-rule, --clear-expect-rules, --add-post-login-script, \
              --clear-post-login-scripts, --username-prompt or --password-prompt"
                 .to_string(),
         ));
@@ -732,6 +747,7 @@ fn cmd_group_edit(
         ssh_proxy_jump,
         ssh_agent_socket,
         offer_as_jump_host,
+        environment,
         kdbx_path,
         add_expect_rules,
         clear_expect_rules,
@@ -817,6 +833,13 @@ fn cmd_group_edit(
             || "offer_as_jump_host = inherit".to_string(),
             |offer| format!("offer_as_jump_host = {offer}"),
         ));
+    }
+    if let Some(text) = environment {
+        group.environment = rustconn_core::models::Environment::from_alias(text);
+        updated.push(match group.environment.display() {
+            Some(env) => format!("environment = {env}"),
+            None => "environment = inherit".to_string(),
+        });
     }
     if let Some(value) = kdbx_path {
         group.kdbx_path_override = crate::util::kdbx_path_arg(value)?;

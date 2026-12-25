@@ -495,4 +495,27 @@ mod tests {
         assert_eq!(read.connections[0].vault_entry, connection.vault_entry);
         assert_eq!(read.groups[0].secret_backend, group.secret_backend);
     }
+
+    #[test]
+    fn the_environment_label_survives_a_native_round_trip() {
+        use crate::models::Environment;
+        let mut connection = Connection::new_ssh("srv".to_owned(), "10.0.0.1".to_owned(), 22);
+        connection.environment = Environment::Production;
+        let mut group = ConnectionGroup::new("Lab".to_owned());
+        group.environment = Environment::Other("Lab".to_owned());
+        let export = NativeExport::with_data(
+            vec![connection],
+            vec![group],
+            Vec::new(),
+            Vec::new(),
+            Vec::new(),
+            Vec::new(),
+        );
+        let read = NativeExport::from_json(&export.to_json().expect("serialises")).expect("parses");
+        assert_eq!(read.connections[0].environment, Environment::Production);
+        assert_eq!(
+            read.groups[0].environment,
+            Environment::Other("Lab".to_owned())
+        );
+    }
 }

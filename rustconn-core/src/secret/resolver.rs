@@ -1232,6 +1232,7 @@ mod tests {
             username: None,
             group_id: None,
             tags: Vec::new(),
+            environment: crate::models::Environment::Inherit,
             created_at: chrono::Utc::now(),
             updated_at: chrono::Utc::now(),
             protocol_config: ProtocolConfig::Ssh(SshConfig::default()),

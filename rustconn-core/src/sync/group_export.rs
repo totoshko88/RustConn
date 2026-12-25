@@ -19,8 +19,8 @@ use uuid::Uuid;
 use super::variable_template::VariableTemplate;
 use crate::automation::ConnectionTask;
 use crate::models::{
-    AutomationConfig, Connection, ConnectionGroup, CustomProperty, HighlightRule, PasswordSource,
-    ProtocolConfig, ProtocolType, SshAuthMethod,
+    AutomationConfig, Connection, ConnectionGroup, CustomProperty, Environment, HighlightRule,
+    PasswordSource, ProtocolConfig, ProtocolType, SshAuthMethod,
 };
 use crate::variables::Variable;
 use crate::wol::WolConfig;
@@ -187,6 +187,11 @@ pub struct SyncGroup {
     /// which load as `None`; those versions skip the key when reading.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub offer_as_jump_host: Option<bool>,
+
+    /// Environment label of the group (`Inherit` is not written; older files
+    /// load as `Inherit`, and older builds skip the key).
+    #[serde(default, skip_serializing_if = "Environment::is_inherit")]
+    pub environment: Environment,
 }
 
 /// A connection in the sync export.
@@ -290,6 +295,11 @@ pub struct SyncConnection {
     #[serde(default = "default_true", skip_serializing_if = "is_true")]
     pub offer_as_jump_host: bool,
 
+    /// Environment label (`Inherit` is not written; older files load as
+    /// `Inherit`, and older builds skip the key).
+    #[serde(default, skip_serializing_if = "Environment::is_inherit")]
+    pub environment: Environment,
+
     /// Last modification timestamp (used for conflict resolution).
     pub updated_at: DateTime<Utc>,
 }
@@ -326,6 +336,7 @@ impl SyncConnection {
             highlight_rules: conn.highlight_rules.clone(),
             monitoring_config: conn.monitoring_config.clone(),
             offer_as_jump_host: conn.offer_as_jump_host,
+            environment: conn.environment.clone(),
             updated_at: conn.updated_at,
         }
     }
@@ -367,6 +378,7 @@ impl SyncGroup {
             ssh_auth_method: group.ssh_auth_method.clone(),
             ssh_proxy_jump: group.ssh_proxy_jump.clone(),
             offer_as_jump_host: group.offer_as_jump_host,
+            environment: group.environment.clone(),
         }
     }
 }
@@ -743,6 +755,7 @@ pub fn sync_connection_to_connection(sync_conn: &SyncConnection, group_id: Uuid)
     conn.monitoring_config
         .clone_from(&sync_conn.monitoring_config);
     conn.offer_as_jump_host = sync_conn.offer_as_jump_host;
+    conn.environment.clone_from(&sync_conn.environment);
     conn.updated_at = sync_conn.updated_at;
     conn.group_id = Some(group_id);
     conn
@@ -776,6 +789,7 @@ pub fn apply_sync_connection_update(conn: &mut Connection, sync_conn: &SyncConne
     conn.monitoring_config
         .clone_from(&sync_conn.monitoring_config);
     conn.offer_as_jump_host = sync_conn.offer_as_jump_host;
+    conn.environment.clone_from(&sync_conn.environment);
     conn.updated_at = sync_conn.updated_at;
 }
 
@@ -796,6 +810,7 @@ mod tests {
             ssh_auth_method: Some(SshAuthMethod::PublicKey),
             ssh_proxy_jump: Some("bastion.example.com".to_owned()),
             offer_as_jump_host: None,
+            environment: crate::models::Environment::Inherit,
         }
     }
 
@@ -821,6 +836,7 @@ mod tests {
             highlight_rules: Vec::new(),
             monitoring_config: None,
             offer_as_jump_host: true,
+            environment: crate::models::Environment::Inherit,
             updated_at: Utc::now(),
         }
     }
@@ -842,6 +858,7 @@ mod tests {
                 ssh_auth_method: None,
                 ssh_proxy_jump: None,
                 offer_as_jump_host: None,
+                environment: crate::models::Environment::Inherit,
             }],
             vec![sample_connection()],
             vec![VariableTemplate {
@@ -971,6 +988,7 @@ mod tests {
             ssh_auth_method: None,
             ssh_proxy_jump: None,
             offer_as_jump_host: None,
+            environment: crate::models::Environment::Inherit,
         };
         let json = serde_json::to_string(&group).unwrap();
         assert!(!json.contains("description"));
@@ -1007,6 +1025,7 @@ mod tests {
             highlight_rules: Vec::new(),
             monitoring_config: None,
             offer_as_jump_host: true,
+            environment: crate::models::Environment::Inherit,
             updated_at: Utc::now(),
         };
         let json = serde_json::to_string(&conn).unwrap();

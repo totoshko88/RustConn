@@ -203,14 +203,15 @@ pub use mc_ssh::{McSshEnv, cleanup_mc_ssh_env, prepare_mc_ssh_env};
 pub use models::{
     BackspaceSends, Connection, ConnectionGroup, ConnectionHistoryEntry, ConnectionStatistics,
     ConnectionTemplate, Credentials, CustomProperty, DeleteSends, DynamicConnectionEntry,
-    DynamicFolderConfig, DynamicFolderResult, HighlightRule, HistorySettings, KubernetesConfig,
-    MoshConfig, MoshPredictMode, NetworkMode, PasswordSource, PortForward, PortForwardDirection,
-    PropertyType, ProtocolConfig, ProtocolType, RdpAudioMode, RdpConfig, RdpGateway, RdpServerOs,
-    Resolution, ScaleOverride, SerialBaudRate, SerialConfig, SerialDataBits, SerialFlowControl,
-    SerialParity, SerialStopBits, Snippet, SnippetSort, SnippetTarget, SnippetVariable,
-    SpiceConfig, SpiceImageCompression, SshAuthMethod, SshConfig, SshKeySource, StandaloneTunnel,
-    TelnetConfig, TemplateError, TunnelStatus, VncConfig, WinRmConfig, WindowGeometry, WindowMode,
-    WorkspaceEntry, WorkspaceProfile, WorkspaceSplitLayout, collect_descendant_group_ids,
+    DynamicFolderConfig, DynamicFolderResult, Environment, HighlightRule, HistorySettings,
+    KubernetesConfig, MoshConfig, MoshPredictMode, NetworkMode, PasswordSource, PortForward,
+    PortForwardDirection, PropertyType, ProtocolConfig, ProtocolType, RdpAudioMode, RdpConfig,
+    RdpGateway, RdpServerOs, Resolution, ScaleOverride, SerialBaudRate, SerialConfig,
+    SerialDataBits, SerialFlowControl, SerialParity, SerialStopBits, Snippet, SnippetSort,
+    SnippetTarget, SnippetVariable, SpiceConfig, SpiceImageCompression, SshAuthMethod, SshConfig,
+    SshKeySource, StandaloneTunnel, TelnetConfig, TemplateError, TunnelStatus, VncConfig,
+    WinRmConfig, WindowGeometry, WindowMode, WorkspaceEntry, WorkspaceProfile,
+    WorkspaceSplitLayout, collect_descendant_group_ids, effective_environment,
     group_templates_by_protocol,
 };
 pub use monitoring::{

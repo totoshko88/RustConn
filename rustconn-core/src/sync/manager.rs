@@ -1716,6 +1716,7 @@ mod tests {
             highlight_rules: Vec::new(),
             monitoring_config: None,
             offer_as_jump_host: true,
+            environment: crate::models::Environment::Inherit,
             updated_at: Utc::now(),
         };
 
@@ -1734,6 +1735,7 @@ mod tests {
                 ssh_auth_method: None,
                 ssh_proxy_jump: None,
                 offer_as_jump_host: None,
+                environment: crate::models::Environment::Inherit,
             }],
             groups_to_update: vec![(
                 Uuid::new_v4(),
@@ -1748,6 +1750,7 @@ mod tests {
                     ssh_auth_method: None,
                     ssh_proxy_jump: None,
                     offer_as_jump_host: None,
+                    environment: crate::models::Environment::Inherit,
                 },
             )],
             groups_to_delete: vec![],
@@ -1791,6 +1794,7 @@ mod tests {
                     ssh_auth_method: None,
                     ssh_proxy_jump: None,
                     offer_as_jump_host: None,
+                    environment: crate::models::Environment::Inherit,
                 },
             )],
             ..super::GroupMergeResult::default()
@@ -1858,6 +1862,7 @@ mod tests {
                 ssh_auth_method: None,
                 ssh_proxy_jump: None,
                 offer_as_jump_host: None,
+                environment: crate::models::Environment::Inherit,
             },
             vec![],
             vec![SyncConnection {
@@ -1881,6 +1886,7 @@ mod tests {
                 highlight_rules: Vec::new(),
                 monitoring_config: None,
                 offer_as_jump_host: true,
+                environment: crate::models::Environment::Inherit,
                 updated_at: Utc::now(),
             }],
             vec![],

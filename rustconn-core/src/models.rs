@@ -7,6 +7,7 @@ mod connection;
 mod credentials;
 mod custom_property;
 mod dynamic_folder;
+mod environment;
 mod group;
 mod highlight;
 mod history;
@@ -26,6 +27,10 @@ pub use custom_property::{CustomProperty, PropertyType};
 pub use dynamic_folder::{
     DynamicConnectionEntry, DynamicFolderConfig, DynamicFolderResult, ProxmoxSource,
     ProxmoxSourceError,
+};
+pub use environment::{
+    Environment, MAX_ENVIRONMENT_LABEL_CHARS, effective_environment, effective_environment_with,
+    effective_group_environment, sanitize_label as sanitize_environment_label,
 };
 pub use group::{ConnectionGroup, collect_descendant_group_ids};
 pub use highlight::HighlightRule;

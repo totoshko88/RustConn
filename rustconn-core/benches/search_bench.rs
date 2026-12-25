@@ -64,6 +64,7 @@ fn create_test_groups(count: usize) -> Vec<ConnectionGroup> {
             secret_backend: None,
             secret_backend_off: false,
             description: None,
+            environment: rustconn_core::Environment::Inherit,
             icon: None,
             ssh_auth_method: None,
             ssh_key_path: None,
