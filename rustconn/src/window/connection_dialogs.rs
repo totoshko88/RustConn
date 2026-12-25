@@ -1009,11 +1009,16 @@ fn apply_import_result(
     match state_mut.import_connections_with_source(&mut import_result, source_name) {
         Ok(outcome) => {
             let count = outcome.connections;
-            // Merge snippets if present (native format)
-            let snippet_count = import_result.snippets.len();
+            // Merge snippets if present (native format). One that is still
+            // saved under its id is not replaced by its old copy.
+            let mut snippet_count = 0_usize;
             for snippet in import_result.snippets {
-                if let Err(e) = state_mut.create_snippet(snippet) {
-                    tracing::warn!("Failed to import snippet: {e}");
+                if state_mut.get_snippet(snippet.id).is_some() {
+                    continue;
+                }
+                match state_mut.create_snippet(snippet) {
+                    Ok(_) => snippet_count += 1,
+                    Err(e) => tracing::warn!("Failed to import snippet: {e}"),
                 }
             }
             let settings = state_mut.settings().clone();
