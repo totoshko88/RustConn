@@ -2881,7 +2881,7 @@ Mark a connection or a group as **Production**, **Staging**, **Development** or 
 
 The label is always text, never colour alone: the sidebar tooltip and the screen reader description say `Environment: Production`, and the tab title and the split pane header start with a short word such as `PROD · name`. In the sidebar search, `env:prod` finds connections by their effective environment, inherited or own.
 
-Production adds guardrails: Tab Broadcast asks first when any of its sessions is production (or when more than five sessions would receive the input), and adding a tab to a broadcast that is already on asks again only if that tab brings the first production session or takes the set past five; running a script on hosts that include a production one asks first; and a multi-line paste into a production terminal always asks, whatever **Confirm multi-line paste** says in Settings. `rustconn-cli run-script` and `run-command` name the production hosts in their prompt, and `--yes` skips it as before. Nothing parses the commands you type. A Production row in the sidebar also shows a `PROD` pill after its name.
+Production adds guardrails: Tab Broadcast asks first when any of its sessions is production (or when more than five sessions would receive the input), and adding a tab to a broadcast that is already on asks again only if that tab brings the first production session or takes the set past five; running a script on hosts that include a production one asks first; and a multi-line paste into a production terminal always asks, whatever **Confirm multi-line paste** says in Settings. `rustconn-cli run-script` and `run-command` name the production hosts in their prompt, and `--yes` skips it as before. Nothing parses the commands you type. A Production row in the sidebar also shows a `PROD` pill after its name. In a split, Broadcast does not ask: while it is on, adding the first Production session to the split is refused with a toast, and you turn Broadcast off first (turning it on again asks as usual).
 
 The label is saved in the connections file only when it is set, and Group Sync and native exports carry it. A build older than 0.30.0 ignores the label and drops it the next time it saves.
 
@@ -4032,6 +4032,10 @@ The toggle only becomes available when the active tab's split holds at least two
 
 Opening a [cluster](#clusters) is the quick way to get the members on screen; from there, split them and toggle broadcast. `Cluster` still carries a `broadcast_enabled` flag on disk for CLI compatibility; it does not affect the GUI.
 
+**What is mirrored.** Only what you type or paste is sent to the other panels. Text that RustConn sends by itself (auto-login, expect rules, macros and snippets) goes to the one session it was meant for. The same holds for [Tab Broadcast](#tab-broadcast).
+
+**Production sessions.** While broadcast is on, adding the first Production session to the split is refused with the toast "Turn off Broadcast before adding a Production session to this split." Turn broadcast off, add the session, and turn it on again to get the confirmation.
+
 If the sessions live on separate tabs rather than in one split, use **Tab Broadcast** below instead.
 
 ### Tab Broadcast
@@ -4465,7 +4469,7 @@ OSC 8 hyperlinks (clickable text that a program prints with a separate target, s
 
 In a program that uses the mouse itself (mc, vim with `mouse=a`, tmux with `mouse on`, htop), a Ctrl+click on link text opens the link and is not passed to the program. Clicks anywhere else still reach the program, and Shift+drag still selects text as in any VTE terminal.
 
-**Confirm multi-line paste:** When enabled (the default), pasting clipboard text that spans more than one line first shows a preview and asks you to confirm before it reaches the shell — a guard against pastejacking, where a page or program sneaks a command onto your clipboard so the next paste runs it. Turn it off to paste multi-line text immediately without the prompt.
+**Confirm multi-line paste:** When enabled (the default), pasting clipboard text that spans more than one line first shows a preview and asks you to confirm before it reaches the shell — a guard against pastejacking, where a page or program sneaks a command onto your clipboard so the next paste runs it. Turn it off to paste multi-line text immediately without the prompt. The text that is pasted is the text shown in the preview, even if the clipboard changes while the dialog is open.
 
 **Close tab on clean exit:** When enabled, tabs are automatically closed when the remote session exits cleanly (exit code 0, e.g. user typed `exit` or `logout`) instead of showing the reconnect overlay. Disabled by default.
 
@@ -4659,7 +4663,7 @@ With [App Lock encryption](#app-lock) on, the files in the archive are encrypted
 
 **Keyboard only.** Every dialog and the main window can be driven without a mouse: Tab and the arrow keys move focus, **F10** opens the main menu, **Menu** or **Shift+F10** opens the context menu of the selected row, **Ctrl+P** opens the command palette. The full list is in [Keyboard Shortcuts](#keyboard-shortcuts); all of them can be changed in Settings → Interface → Keyboard Shortcuts.
 
-**Screen readers (Orca).** Icon-only buttons carry an accessible label as well as a tooltip, and toast messages are announced. Terminal tabs rely on VTE's own accessibility support. An embedded RDP or VNC session is a bitmap, so a screen reader only hears its label ("session view"), not the remote desktop; use the remote machine's own screen reader, or open the connection in an external viewer.
+**Screen readers (Orca).** Icon-only buttons carry an accessible label as well as a tooltip, and toast messages are announced. Terminal tabs rely on VTE's own accessibility support. An embedded RDP or VNC session is a bitmap, so a screen reader only hears its label ("session view"), not the remote desktop; use the remote machine's own screen reader, or open the connection in an external viewer. The **Import** button and its tooltip are always named like its visible label, and the description of a snippet variable in the **Enter Variable Values** dialog is set as the row's accessible description.
 
 **Leaving an embedded session with the keyboard.** While focus is inside a terminal or an embedded RDP/VNC session, the keys go to the remote side. To get out:
 
