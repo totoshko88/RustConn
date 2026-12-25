@@ -276,19 +276,38 @@ impl MainWindow {
                     }
 
                     // force_new, zero live sessions, or the R7.6 race: launch new.
-                    sidebar.update_connection_status(&conn_id.to_string(), "connecting");
-                    Self::start_connection_with_credential_resolution(
-                        state.clone(),
-                        notebook.clone(),
-                        split_view.clone(),
-                        sidebar.clone(),
-                        monitoring.clone(),
-                        conn_id,
-                        activity.cloned(),
+                    Self::launch_connection(
+                        state, sidebar, notebook, split_view, monitoring, conn_id, activity,
                     );
                 }
             }
         }
+    }
+
+    /// Starts a new session the way a sidebar activation does: marks the row
+    /// "connecting", then resolves credentials (vault, cache, password prompt)
+    /// before handing off to the protocol starter. `start_connection` skips
+    /// that resolution and cannot start RDP at all (#606), so every
+    /// user-initiated launch should come through here.
+    pub(super) fn launch_connection(
+        state: &SharedAppState,
+        sidebar: &SharedSidebar,
+        notebook: &SharedNotebook,
+        split_view: &SharedSplitView,
+        monitoring: &types::SharedMonitoring,
+        conn_id: Uuid,
+        activity: Option<&types::SharedActivityCoordinator>,
+    ) {
+        sidebar.update_connection_status(&conn_id.to_string(), "connecting");
+        Self::start_connection_with_credential_resolution(
+            state.clone(),
+            notebook.clone(),
+            split_view.clone(),
+            sidebar.clone(),
+            monitoring.clone(),
+            conn_id,
+            activity.cloned(),
+        );
     }
 
     /// Focuses an existing embedded session for the smart double-click.

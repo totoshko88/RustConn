@@ -22,13 +22,19 @@ impl MainWindow {
     }
 
     /// Shows the command palette dialog
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "Connect must start like the sidebar double-click, which needs the split view and activity coordinator on top of the window context"
+    )]
     pub(super) fn show_command_palette(
         window: &adw::ApplicationWindow,
         state: &SharedAppState,
         sidebar: &SharedSidebar,
         notebook: &SharedNotebook,
+        split_view: &SharedSplitView,
         monitoring: &types::SharedMonitoring,
         session_bridges: &SessionSplitBridges,
+        activity: &types::SharedActivityCoordinator,
         prefix: &str,
     ) {
         let gtk_window: &gtk4::Window = window.upcast_ref();
@@ -102,8 +108,10 @@ impl MainWindow {
         let state_clone = state.clone();
         let sidebar_clone = sidebar.clone();
         let notebook_clone = notebook.clone();
+        let split_view_clone = split_view.clone();
         let monitoring_clone = monitoring.clone();
         let session_bridges_clone = session_bridges.clone();
+        let activity_clone = activity.clone();
         let window_weak = window.downgrade();
         palette.connect_on_action(move |action| match action {
             rustconn_core::search::command_palette::CommandPaletteAction::Connect(uuid) => {
@@ -112,12 +120,17 @@ impl MainWindow {
                 if Self::show_running_session(&notebook_clone, &session_bridges_clone, uuid) {
                     return;
                 }
-                Self::start_connection(
+                // Same launch as the sidebar double-click: credentials are
+                // resolved first (vault, cache, password prompt) and RDP, which
+                // `start_connection` cannot start, opens too (#606).
+                Self::launch_connection(
                     &state_clone,
-                    &notebook_clone,
                     &sidebar_clone,
+                    &notebook_clone,
+                    &split_view_clone,
                     &monitoring_clone,
                     uuid,
+                    Some(&activity_clone),
                 );
             }
             rustconn_core::search::command_palette::CommandPaletteAction::SwitchTab(session_id) => {
