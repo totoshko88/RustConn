@@ -290,6 +290,13 @@ pub struct ConfigManager {
     /// path not in here reads the marker on disk first, once, so a file that was
     /// never loaded still gets its backup.
     marker_seen: std::sync::Arc<std::sync::Mutex<std::collections::BTreeSet<PathBuf>>>,
+    /// The global variables this handle last read from or wrote to `config.toml`,
+    /// or `None` before it has done either.
+    ///
+    /// The base of the by-name merge in [`Self::save_settings`]. Shared across
+    /// clones, like the fields above, because the handle that loads the settings
+    /// is rarely the one that saves them.
+    variables_base: std::sync::Arc<std::sync::Mutex<Option<Vec<crate::variables::Variable>>>>,
 }
 
 /// The configuration directory chosen for this process, if any.
@@ -358,6 +365,7 @@ impl ConfigManager {
             settings_write_blocked: std::sync::Arc::default(),
             newer_files: std::sync::Arc::default(),
             marker_seen: std::sync::Arc::default(),
+            variables_base: std::sync::Arc::default(),
         })
     }
 
@@ -372,6 +380,7 @@ impl ConfigManager {
             settings_write_blocked: std::sync::Arc::default(),
             newer_files: std::sync::Arc::default(),
             marker_seen: std::sync::Arc::default(),
+            variables_base: std::sync::Arc::default(),
         }
     }
 
@@ -1564,10 +1573,26 @@ impl ConfigManager {
     }
 
     pub(super) fn load_main_settings(&self) -> ConfigResult<AppSettings> {
+        let settings = self.read_main_settings()?;
+        *self.lock_variables_base() = Some(settings.global_variables.clone());
+        Ok(settings)
+    }
+
+    /// [`Self::load_main_settings`] without taking the variables as the base of
+    /// the next merged save.
+    fn read_main_settings(&self) -> ConfigResult<AppSettings> {
         let path = self.config_dir.join(CONFIG_FILE);
         let settings: AppSettings = self.load_toml_file(&path)?;
         self.note_written_by(&path, settings.written_by.as_deref());
         Ok(settings)
+    }
+
+    fn lock_variables_base(
+        &self,
+    ) -> std::sync::MutexGuard<'_, Option<Vec<crate::variables::Variable>>> {
+        self.variables_base
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     /// Loads both settings files independently, preserving unreadable files before falling back.
@@ -1670,11 +1695,46 @@ impl ConfigManager {
         // `config.toml` then fails, the profiles it no longer lists are kept.
         let profiles = stamped.secrets.take_profiles();
         let profiles_path = self.config_dir.join(PROFILES_FILE);
-        if !profiles.is_empty() || profiles_path.exists() {
-            self.save_toml_file(&profiles_path, &profiles)?;
-        }
-        self.save_toml_file(&path, &stamped)?;
+        // Under one lock, so the variables merged in are the ones the file holds
+        // when it is replaced.
+        self.with_write_lock(|manager| {
+            manager.merge_variables_from_disk(&mut stamped.global_variables);
+            if !profiles.is_empty() || profiles_path.exists() {
+                manager.write_unlocked(&profiles_path, &Self::render_toml(&profiles)?)?;
+            }
+            manager.write_unlocked(&path, &Self::render_toml(&stamped)?)
+        })?;
+        // What this process has now acted on; see `merge_variables_from_disk`.
+        *self.lock_variables_base() = Some(settings.global_variables.clone());
         self.sync_early_ui(&stamped)
+    }
+
+    /// Merges `variables` with the ones `config.toml` holds now, by name, against
+    /// what this handle last read or wrote (see [`super::merge::merge_three_way`]).
+    ///
+    /// A variable another process added or edited since then is kept, a delete
+    /// made here is honoured, and a delete made there applies when the variable
+    /// is unchanged here. There are no tombstones: the last-seen list is enough
+    /// within one process pair, and a delete does not travel further (Simple Sync
+    /// works the same way). A handle that never read the settings has no base,
+    /// and `variables` is saved as it is; so is a file that cannot be read.
+    ///
+    /// Called with the write locks held.
+    fn merge_variables_from_disk(&self, variables: &mut Vec<crate::variables::Variable>) {
+        let Some(base) = self.lock_variables_base().clone() else {
+            return;
+        };
+        let path = self.config_dir.join(CONFIG_FILE);
+        match self.load_toml_file::<AppSettings>(&path) {
+            Ok(theirs) => {
+                *variables = merge_three_way(&base, variables, &theirs.global_variables);
+            }
+            Err(e) => tracing::warn!(
+                file = %path.display(),
+                error = %e,
+                "Could not read the settings to merge variables with; saving this process's copy"
+            ),
+        }
     }
 
     /// True when [`Self::restore_from_archive`] wrote files into this directory
@@ -1707,7 +1767,11 @@ impl ConfigManager {
     ///
     /// Returns an error if the settings file cannot be written.
     pub fn save_variables(&self, variables: &[crate::variables::Variable]) -> ConfigResult<()> {
-        let mut settings = self.load_settings()?;
+        // Not `load_settings`: that would make what is on disk now the base of the
+        // merge, hiding whatever another process wrote since this handle loaded.
+        let mut settings = self.read_main_settings()?;
+        self.load_profiles_into(&mut settings.secrets)?;
+        settings.secrets.normalize_profiles(&self.config_dir);
         settings.global_variables = variables.to_vec();
         self.save_settings(&settings)
     }
@@ -3322,6 +3386,210 @@ mod tests {
                 .unwrap();
             assert!(remove_profile_data_dir(root, linked).is_err());
             assert!(elsewhere.is_dir());
+        }
+    }
+
+    // ---- Global variables: two writers (GUI and `rustconn-cli`), merged by name ----
+
+    mod variables_race {
+        use super::*;
+        use crate::variables::Variable;
+
+        fn dir_with(encrypt: bool) -> tempfile::TempDir {
+            let dir = tempfile::TempDir::new().unwrap();
+            if encrypt {
+                ConfigManager::with_config_dir(dir.path().to_path_buf())
+                    .set_app_lock(
+                        &secrecy::SecretString::from("password one".to_string()),
+                        5,
+                        true,
+                        true,
+                    )
+                    .unwrap();
+            }
+            dir
+        }
+
+        fn handle(dir: &tempfile::TempDir) -> ConfigManager {
+            ConfigManager::with_config_dir(dir.path().to_path_buf())
+        }
+
+        /// What `rustconn-cli variable set` does.
+        fn cli_set(config: &ConfigManager, name: &str, value: &str) {
+            let mut variables = config.load_variables().unwrap();
+            let var = Variable::new(name, value);
+            match variables.iter().position(|v| v.name == name) {
+                Some(at) => variables[at] = var,
+                None => variables.push(var),
+            }
+            config.save_variables(&variables).unwrap();
+        }
+
+        /// What `rustconn-cli variable delete` does.
+        fn cli_delete(config: &ConfigManager, name: &str) {
+            let mut variables = config.load_variables().unwrap();
+            variables.retain(|v| v.name != name);
+            config.save_variables(&variables).unwrap();
+        }
+
+        fn on_disk(dir: &tempfile::TempDir) -> Vec<(String, String)> {
+            let mut vars: Vec<_> = handle(dir)
+                .load_settings()
+                .unwrap()
+                .global_variables
+                .iter()
+                .map(|v| (v.name.clone(), v.value.clone()))
+                .collect();
+            vars.sort();
+            vars
+        }
+
+        fn pair(name: &str, value: &str) -> (String, String) {
+            (name.to_owned(), value.to_owned())
+        }
+
+        fn add_and_add(encrypt: bool) {
+            let dir = dir_with(encrypt);
+            let gui = handle(&dir);
+            let mut gui_settings = gui.load_settings().unwrap();
+            // The CLI adds a variable after the GUI loaded.
+            cli_set(&handle(&dir), "FROM_CLI", "1");
+            gui_settings
+                .global_variables
+                .push(Variable::new("FROM_GUI", "2"));
+            gui.save_settings(&gui_settings).unwrap();
+            assert_eq!(
+                on_disk(&dir),
+                [pair("FROM_CLI", "1"), pair("FROM_GUI", "2")]
+            );
+            if encrypt {
+                let raw = fs::read_to_string(dir.path().join("config.toml")).unwrap();
+                assert!(raw.starts_with("RUSTCONN-ENCRYPTED-"), "{raw}");
+            }
+        }
+
+        #[test]
+        fn add_and_add_from_gui_settings_and_cli_both_survive() {
+            add_and_add(false);
+        }
+
+        #[test]
+        fn add_and_add_from_gui_settings_and_cli_both_survive_encrypted() {
+            add_and_add(true);
+        }
+
+        #[test]
+        fn add_and_add_through_save_variables_both_survive() {
+            let dir = dir_with(false);
+            let gui = handle(&dir);
+            let gui_vars = gui.load_variables().unwrap();
+            cli_set(&handle(&dir), "FROM_CLI", "1");
+            let mut gui_vars = gui_vars;
+            gui_vars.push(Variable::new("FROM_GUI", "2"));
+            gui.save_variables(&gui_vars).unwrap();
+            assert_eq!(
+                on_disk(&dir),
+                [pair("FROM_CLI", "1"), pair("FROM_GUI", "2")]
+            );
+        }
+
+        #[test]
+        fn an_edit_there_is_not_undone_by_a_stale_save() {
+            let dir = dir_with(false);
+            cli_set(&handle(&dir), "X", "old");
+            let gui = handle(&dir);
+            let mut gui_settings = gui.load_settings().unwrap();
+            cli_set(&handle(&dir), "X", "edited-by-cli");
+            // The GUI saves something unrelated with its stale copy of X.
+            gui_settings.ui.language = "uk".to_owned();
+            gui.save_settings(&gui_settings).unwrap();
+            assert_eq!(on_disk(&dir), [pair("X", "edited-by-cli")]);
+        }
+
+        #[test]
+        fn edit_and_edit_of_one_variable_keeps_this_process() {
+            let dir = dir_with(false);
+            cli_set(&handle(&dir), "X", "old");
+            let gui = handle(&dir);
+            let mut gui_settings = gui.load_settings().unwrap();
+            cli_set(&handle(&dir), "X", "cli");
+            gui_settings.global_variables[0].value = "gui".to_owned();
+            gui.save_settings(&gui_settings).unwrap();
+            assert_eq!(on_disk(&dir), [pair("X", "gui")]);
+        }
+
+        #[test]
+        fn delete_here_is_honoured_and_an_edit_beats_a_delete_there() {
+            let dir = dir_with(false);
+            cli_set(&handle(&dir), "A", "1");
+            cli_set(&handle(&dir), "B", "1");
+            // GUI deletes A while the CLI edited it.
+            let gui = handle(&dir);
+            let mut vars = gui.load_variables().unwrap();
+            cli_set(&handle(&dir), "A", "edited");
+            vars.retain(|v| v.name != "A");
+            gui.save_variables(&vars).unwrap();
+            assert_eq!(on_disk(&dir), [pair("B", "1")]);
+
+            // CLI edits B after the GUI deleted it.
+            let cli = handle(&dir);
+            let mut vars = cli.load_variables().unwrap();
+            cli_delete(&handle(&dir), "B");
+            vars[0].value = "edited".to_owned();
+            cli.save_variables(&vars).unwrap();
+            assert_eq!(on_disk(&dir), [pair("B", "edited")]);
+        }
+
+        #[test]
+        fn a_delete_there_applies_when_unchanged_here_and_needs_no_tombstone() {
+            let dir = dir_with(false);
+            cli_set(&handle(&dir), "A", "1");
+            cli_set(&handle(&dir), "B", "1");
+            let gui = handle(&dir);
+            let mut settings = gui.load_settings().unwrap();
+            cli_delete(&handle(&dir), "A");
+            settings.ui.language = "uk".to_owned();
+            gui.save_settings(&settings).unwrap();
+            assert_eq!(on_disk(&dir), [pair("B", "1")]);
+            assert!(!dir.path().join("tombstones.toml").exists());
+        }
+
+        /// A handle that never loaded has no base: it replaces, as before.
+        #[test]
+        fn a_handle_that_never_loaded_replaces_the_variables() {
+            let dir = dir_with(false);
+            cli_set(&handle(&dir), "A", "1");
+            let fresh = handle(&dir);
+            let settings = AppSettings {
+                global_variables: vec![Variable::new("ONLY", "x")],
+                ..AppSettings::default()
+            };
+            fresh.save_settings(&settings).unwrap();
+            assert_eq!(on_disk(&dir), [pair("ONLY", "x")]);
+        }
+
+        #[test]
+        fn concurrent_writers_lose_nothing() {
+            let dir = dir_with(false);
+            let path = dir.path().to_path_buf();
+            let handles: Vec<_> = (0..4)
+                .map(|writer| {
+                    let path = path.clone();
+                    std::thread::spawn(move || {
+                        for n in 0..5 {
+                            cli_set(
+                                &ConfigManager::with_config_dir(path.clone()),
+                                &format!("w{writer}_{n}"),
+                                "x",
+                            );
+                        }
+                    })
+                })
+                .collect();
+            for handle in handles {
+                handle.join().unwrap();
+            }
+            assert_eq!(on_disk(&dir).len(), 20);
         }
     }
 }

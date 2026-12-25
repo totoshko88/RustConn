@@ -20,6 +20,7 @@ use uuid::Uuid;
 
 use crate::cluster::Cluster;
 use crate::models::{Connection, ConnectionGroup, ConnectionTemplate, Snippet};
+use crate::variables::Variable;
 
 /// The last on-disk state a process has seen, shared between its writer and
 /// the code that reloads from disk.
@@ -101,6 +102,18 @@ impl Mergeable for Cluster {
     }
     fn merge_stamp(&self) -> DateTime<Utc> {
         self.updated_at
+    }
+}
+
+/// A global variable is told apart by its name: a name-based id, so the model
+/// keeps no id of its own. It has no edit time either, so on a conflict that both
+/// sides changed, `mine` wins.
+impl Mergeable for Variable {
+    fn merge_id(&self) -> Uuid {
+        Uuid::new_v5(&Uuid::NAMESPACE_OID, self.name.as_bytes())
+    }
+    fn merge_stamp(&self) -> DateTime<Utc> {
+        DateTime::<Utc>::UNIX_EPOCH
     }
 }
 
