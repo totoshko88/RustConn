@@ -55,7 +55,10 @@ pub fn present_diagnostics(
     on_action: Option<ActionHandler>,
 ) {
     let snapshot = {
-        let mut state = state.borrow_mut();
+        // Another handler may hold the state; do not panic on a RefCell borrow.
+        let Ok(mut state) = state.try_borrow_mut() else {
+            return;
+        };
         let Some(connection) = state.get_connection(connection_id).cloned() else {
             return;
         };
@@ -229,6 +232,10 @@ impl View {
         self.run_button.connect_clicked(move |_| {
             if view.running.get() {
                 view.cancel.borrow().cancel();
+                // The worker may need a moment to stop; show that the click
+                // registered and stop further clicks.
+                view.run_button.set_label(&i18n("Cancelling…"));
+                view.run_button.set_sensitive(false);
             } else {
                 view.start();
             }
@@ -252,16 +259,17 @@ impl View {
 
     fn set_running(&self, running: bool) {
         self.running.set(running);
+        self.run_button.set_sensitive(true);
         self.spinner.set_visible(running);
         self.summary_icon.set_visible(!running);
         self.copy_button
             .set_sensitive(!running && self.report.borrow().is_some());
         if running {
             self.run_button.set_label(&i18n("Cancel"));
-            self.run_button.remove_css_class("suggested-action");
         } else {
+            // Not suggested: the Unlock / Edit button above is the one
+            // recommended next step, and a view carries one emphasized button.
             self.run_button.set_label(&i18n("Run Again"));
-            self.run_button.add_css_class("suggested-action");
         }
     }
 
@@ -372,6 +380,9 @@ impl View {
         };
         self.summary_icon.set_icon_name(Some(icon));
         self.summary_title.set_label(&title);
+        // The title is not a live region; tell a screen reader the run ended.
+        self.summary_title
+            .announce(&title, gtk4::AccessibleAnnouncementPriority::Medium);
         let detail = match report.primary_check() {
             Some(check) => {
                 let mut line = format!(

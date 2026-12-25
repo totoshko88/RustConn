@@ -991,6 +991,16 @@ fn apply_import_result(
     source_name: &str,
 ) {
     let Ok(mut state_mut) = state.try_borrow_mut() else {
+        // The user already confirmed the review; do not drop it silently.
+        // Reuses the existing "Import Failed" texts (no new msgid).
+        alert::show_error(
+            window,
+            &i18n("Import Failed"),
+            &i18n_f(
+                "Import failed with {} error(s). No connections were imported.",
+                &["1"],
+            ),
+        );
         return;
     };
     let connection_count = import_result.connections.len();

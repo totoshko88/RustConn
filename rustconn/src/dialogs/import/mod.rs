@@ -26,7 +26,6 @@ use rustconn_core::import::{
 use rustconn_core::models::Connection;
 use rustconn_core::progress::LocalProgressReporter;
 
-use crate::dialogs::widgets::dialog_pack_action;
 use crate::i18n::{i18n, i18n_f};
 
 /// Import dialog for importing connections from external sources
@@ -53,6 +52,47 @@ pub struct ImportDialog {
     parent: Option<gtk4::Window>,
 }
 
+/// What the result page says when the import found no connections.
+struct EmptyOutcome {
+    /// Page title.
+    title: String,
+    /// Summary line; never claims an import that has not happened.
+    summary: String,
+    /// Groups, snippets or smart folders wait for the user's confirmation, so
+    /// the page offers Import and Cancel instead of a lone Close.
+    importable: bool,
+}
+
+/// Title, summary and button mode for a result without connections.
+fn empty_outcome(result: &ImportResult) -> EmptyOutcome {
+    let groups = result.groups.len();
+    let snippets = result.snippets.len();
+    let folders = result.smart_folders.len();
+    if groups + snippets + folders > 0 {
+        return EmptyOutcome {
+            title: i18n("Review Import"),
+            summary: i18n_f(
+                "No connections were found. You can import {} group(s), {} snippet(s) and {} smart folder(s).",
+                &[
+                    &groups.to_string(),
+                    &snippets.to_string(),
+                    &folders.to_string(),
+                ],
+            ),
+            importable: true,
+        };
+    }
+    EmptyOutcome {
+        title: if result.errors.is_empty() {
+            i18n("Import Complete")
+        } else {
+            i18n("Import Failed")
+        },
+        summary: ImportDialog::format_summary(result, None),
+        importable: false,
+    }
+}
+
 impl ImportDialog {
     /// Creates a new import dialog
     #[must_use]
@@ -69,20 +109,14 @@ impl ImportDialog {
         import_button.set_tooltip_text(Some(&i18n("Import")));
         import_button.update_property(&[gtk4::accessible::Property::Label(&i18n("Import"))]);
         import_button.add_css_class("suggested-action");
-        dialog_pack_action(&header, &import_button);
-        // Cancel sits on the side opposite the primary action and only shows
-        // on the review page, where leaving must clearly change nothing.
+        // Cancel only shows on the review page, where leaving must clearly
+        // change nothing. Like the App Lock dialog it is packed first (start)
+        // and Import last (end), the GNOME HIG order, instead of using
+        // `dialog_pack_action`.
         let cancel_button = Button::with_label(&i18n("Cancel"));
         cancel_button.set_visible(false);
-        let close_on_start = gtk4::Settings::default()
-            .and_then(|s| s.gtk_decoration_layout())
-            .and_then(|l| crate::dialogs::widgets::close_button_on_start(&l))
-            == Some(true);
-        if cfg!(target_os = "macos") || close_on_start {
-            header.pack_start(&cancel_button);
-        } else {
-            header.pack_end(&cancel_button);
-        }
+        header.pack_start(&cancel_button);
+        header.pack_end(&import_button);
 
         // Create main layout with header at top using ToolbarView
         let toolbar_view = adw::ToolbarView::new();
@@ -617,17 +651,17 @@ impl ImportDialog {
         let guard = result_cell.borrow();
         let Some(result) = guard.as_ref() else { return };
         *review.cell.borrow_mut() = None;
-        let has_other = !result.groups.is_empty()
-            || !result.snippets.is_empty()
-            || !result.smart_folders.is_empty();
 
         if result.connections.is_empty() {
-            // Nothing to choose from: keep the importer's own outcome text.
-            header.set_text(&i18n("Import Complete"));
+            // Nothing to choose from. File importers always write a
+            // "Successfully imported" line, so replace it with a truthful one.
+            let outcome = empty_outcome(result);
+            header.set_text(&outcome.title);
+            summary.set_text(&outcome.summary);
             while let Some(child) = review.container.first_child() {
                 review.container.remove(&child);
             }
-            if has_other {
+            if outcome.importable {
                 import_button.set_label(&i18n("Import"));
                 cancel_button.set_visible(true);
             } else {
@@ -1344,14 +1378,82 @@ mod tests {
 
     use rustconn_core::error::ImportError;
     use rustconn_core::import::{ImportResult, ImportWarning, SkippedEntry};
-    use rustconn_core::models::{Connection, ProtocolConfig, SshConfig};
+    use rustconn_core::models::{Connection, ConnectionGroup, ProtocolConfig, Snippet, SshConfig};
 
-    use super::ImportDialog;
+    use super::{EmptyOutcome, ImportDialog, empty_outcome};
 
-    // `format_import_details` and `format_summary` are pure `&ImportResult ->
-    // String` functions, so none of these tests initialise GTK. `i18n()` with
-    // no bound text domain returns the msgid, which is what the assertions
-    // below compare against.
+    fn assert_truthful(o: &EmptyOutcome) {
+        assert!(
+            !o.summary.contains("Successfully"),
+            "an empty result must not claim success: {}",
+            o.summary
+        );
+    }
+
+    #[test]
+    fn nothing_found_is_complete_and_closes() {
+        let o = empty_outcome(&ImportResult::new());
+        assert_truthful(&o);
+        assert_eq!(o.title, "Import Complete");
+        assert!(!o.importable);
+    }
+
+    #[test]
+    fn errors_only_is_failed_and_closes() {
+        let mut r = ImportResult::new();
+        r.add_error(parse_error("bad file"));
+        let o = empty_outcome(&r);
+        assert_truthful(&o);
+        assert_eq!(o.title, "Import Failed");
+        assert!(!o.importable);
+    }
+
+    #[test]
+    fn groups_only_waits_for_confirmation() {
+        let mut r = ImportResult::new();
+        r.groups.push(ConnectionGroup::new("g".to_string()));
+        let o = empty_outcome(&r);
+        assert_truthful(&o);
+        assert_eq!(o.title, "Review Import");
+        assert!(o.importable);
+        assert!(
+            o.summary.contains("No connections were found"),
+            "{}",
+            o.summary
+        );
+    }
+
+    #[test]
+    fn other_content_only_waits_for_confirmation() {
+        let mut r = ImportResult::new();
+        r.snippets
+            .push(Snippet::new("s".to_string(), "ls".to_string()));
+        let o = empty_outcome(&r);
+        assert_truthful(&o);
+        assert!(o.importable);
+        assert!(!o.summary.contains("Nothing was imported"), "{}", o.summary);
+    }
+
+    #[test]
+    fn errors_with_groups_do_not_say_failed_beside_import() {
+        let mut r = ImportResult::new();
+        r.add_error(parse_error("bad entry"));
+        r.groups.push(ConnectionGroup::new("g".to_string()));
+        let o = empty_outcome(&r);
+        assert_truthful(&o);
+        assert_eq!(o.title, "Review Import");
+        assert!(o.importable);
+    }
+
+    #[test]
+    fn connections_keep_the_success_summary() {
+        let mut r = ImportResult::new();
+        r.add_connection(ssh_connection("a", "a.example.com", 22));
+        assert_eq!(
+            ImportDialog::format_summary(&r, None),
+            "Successfully imported 1 connection(s) and 0 group(s)."
+        );
+    }
 
     fn ssh_connection(name: &str, host: &str, port: u16) -> Connection {
         Connection::new(

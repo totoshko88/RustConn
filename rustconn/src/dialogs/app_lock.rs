@@ -115,6 +115,15 @@ fn apply(change: Change) -> Result<Option<SavedAppLock>, ChangeError> {
     }
 }
 
+/// The Save button's label while a change is written.
+fn busy_label(turning_off: bool) -> String {
+    if turning_off {
+        i18n("Turning Off…")
+    } else {
+        i18n("Saving…")
+    }
+}
+
 /// The dialog's rows, for the handlers that read them.
 #[derive(Clone)]
 struct Form {
@@ -138,6 +147,10 @@ impl Form {
     fn fail(&self, text: &str, row: &adw::PasswordEntryRow) {
         self.banner.set_title(text);
         self.banner.set_revealed(true);
+        // The banner is not a live region (libadwaita rows lack the Accessible binding), so
+        // the focused row announces the error.
+        row.upcast_ref::<gtk4::Widget>()
+            .announce(text, gtk4::AccessibleAnnouncementPriority::High);
         row.grab_focus();
     }
 
@@ -201,7 +214,7 @@ impl Form {
         }
     }
 
-    fn set_busy(&self, busy: bool) {
+    fn set_busy(&self, busy: bool, turning_off: bool) {
         self.page.set_sensitive(!busy);
         self.cancel_button.set_sensitive(!busy);
         self.save_button.set_sensitive(!busy);
@@ -209,7 +222,7 @@ impl Form {
         self.spinner.set_visible(busy);
         self.spinner.set_spinning(busy);
         self.save_button.set_label(&if busy {
-            i18n("Saving…")
+            busy_label(turning_off)
         } else {
             i18n("Save")
         });
@@ -220,11 +233,12 @@ impl Form {
 
     fn run(&self, change: Change, on_changed: Rc<dyn Fn()>) {
         self.banner.set_revealed(false);
-        self.set_busy(true);
+        let turning_off = matches!(change.action, Action::TurnOff);
+        self.set_busy(true, turning_off);
         let form = self.clone();
         glib::spawn_future_local(async move {
             let outcome = gio::spawn_blocking(move || apply(change)).await;
-            form.set_busy(false);
+            form.set_busy(false, turning_off);
             match outcome {
                 Ok(Ok(saved)) => {
                     let (lock, unfinished) =
@@ -386,6 +400,10 @@ fn show_dialog(parent: &impl IsA<gtk4::Widget>, on_changed: Rc<dyn Fn()>) {
         .default_widget(&save_button)
         .build();
 
+    // Without this the first Tab stop is Cancel; start in the field the user
+    // fills in first: the current password, or the new one on first setup.
+    dialog.set_focus(Some(if is_on { &current_row } else { &new_row }));
+
     let form = Form {
         dialog: dialog.clone(),
         page: page.clone(),
@@ -406,7 +424,7 @@ fn show_dialog(parent: &impl IsA<gtk4::Widget>, on_changed: Rc<dyn Fn()>) {
         let off_button = gtk4::Button::builder()
             .label(i18n("Turn Off App Lock"))
             .halign(gtk4::Align::Center)
-            .css_classes(["pill", "destructive-action"])
+            .css_classes(["pill"])
             .build();
         let off_group = adw::PreferencesGroup::new();
         off_group.add(&off_button);
@@ -426,4 +444,15 @@ fn show_dialog(parent: &impl IsA<gtk4::Widget>, on_changed: Rc<dyn Fn()>) {
     save_button.connect_clicked(move |_| form.save(lock.as_ref(), &on_changed));
 
     dialog.present(Some(parent));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::busy_label;
+
+    #[test]
+    fn busy_label_names_the_running_change() {
+        assert_eq!(busy_label(false), "Saving…");
+        assert_eq!(busy_label(true), "Turning Off…");
+    }
 }
