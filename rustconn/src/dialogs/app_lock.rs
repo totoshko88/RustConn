@@ -396,6 +396,10 @@ fn show_dialog(parent: &impl IsA<gtk4::Widget>, on_changed: Rc<dyn Fn()>) {
         .default_widget(&save_button)
         .build();
 
+    // Without this the first Tab stop is Cancel; start in the field the user
+    // fills in first: the current password, or the new one on first setup.
+    dialog.set_focus(Some(if is_on { &current_row } else { &new_row }));
+
     let form = Form {
         dialog: dialog.clone(),
         page: page.clone(),
