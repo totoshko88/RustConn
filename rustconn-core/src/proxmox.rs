@@ -1031,8 +1031,9 @@ pub fn folder_probe(source: &ProxmoxSource, group_id: uuid::Uuid) -> crate::mode
 /// discovery. The password is left out: it comes from the secret backend,
 /// which the caller reads with [`folder_probe`].
 ///
-/// A jump host chosen as a saved connection is reached as `user@host:port`;
-/// one that needs its own password is not supported here.
+/// The jump hosts are in the order the SSH monitoring command takes them, the one
+/// closest to the Proxmox host first. One that needs its own password is not
+/// supported here.
 #[must_use]
 pub fn folder_login(
     probe: &crate::models::Connection,
@@ -1045,16 +1046,8 @@ pub fn folder_login(
     let identity_file = inherit::resolve_ssh_key_path(probe, groups)
         .and_then(|p| crate::resolve_key_path(&p))
         .map(|p| p.to_string_lossy().into_owned());
-    let jump_host = inherit::resolve_ssh_proxy_jump(probe, groups, network).or_else(|| {
-        let id = inherit::resolve_ssh_jump_host_id(probe, groups, network)?;
-        let jump = connections.iter().find(|c| c.id == id)?;
-        let user = jump
-            .username
-            .as_deref()
-            .map(|u| format!("{u}@"))
-            .unwrap_or_default();
-        Some(format!("{user}{}:{}", jump.host, jump.port))
-    });
+    let chain = crate::connection::resolve_jump_chain(probe, connections, groups, network);
+    let jump_host = (!chain.is_empty()).then(|| chain.hops.join(","));
     SshLogin {
         identity_file,
         password: None,

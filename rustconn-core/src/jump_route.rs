@@ -18,6 +18,7 @@ use std::path::Path;
 use secrecy::SecretString;
 
 use crate::config::NetworkSettings;
+use crate::connection::jump_chain::{hop_spec, split_proxy_jump};
 use crate::models::{Connection, ConnectionGroup};
 use crate::ssh_askpass::{self, AskpassSlot};
 use crate::ssh_tunnel::{self, HopHostKeys};
@@ -261,7 +262,7 @@ pub fn tunnel_jump_args(
     if let Some(proxy) =
         crate::connection::ssh_inheritance::resolve_ssh_proxy_jump(jump_conn, groups, network)
     {
-        chain.push(proxy);
+        chain.extend(split_proxy_jump(&proxy));
     }
 
     // Then resolve reference-based jump hosts recursively
@@ -302,20 +303,13 @@ pub fn tunnel_jump_args(
                         is_first = false;
                     }
 
-                    // Format: [user@]host[:port] for -J
-                    let mut host_str = parent_conn.host.clone();
-                    if let Some(user) = &parent_conn.username {
-                        host_str = format!("{user}@{host_str}");
-                    }
-                    if parent_conn.port != 22 {
-                        host_str = format!("{host_str}:{}", parent_conn.port);
-                    }
-                    chain.push(host_str);
+                    chain.push(hop_spec(parent_conn));
 
                     // Continue up the chain
                     if let crate::ProtocolConfig::Ssh(parent_cfg) = &parent_conn.protocol_config {
                         if let Some(p) = &parent_cfg.proxy_jump {
-                            chain.insert(chain.len() - 1, p.clone());
+                            // Between this hop and the client, so further out.
+                            chain.extend(split_proxy_jump(p));
                         }
                         current_id = parent_cfg.jump_host_id;
                     } else {
@@ -377,7 +371,11 @@ fn tunnel_route(
         // Build ProxyCommand for the first hop in the chain. `-J` does not pass
         // -o/-i to the nested SSH, so Flatpak known_hosts and PKCS#11 tokens must
         // be injected explicitly here.
-        let mut proxy_parts = vec!["ssh".to_string(), "-W".to_string(), "%h:%p".to_string()];
+        let mut proxy_parts = vec![
+            "ssh".to_string(),
+            "-W".to_string(),
+            ssh_tunnel::PROXY_STDIO_FORWARD.to_string(),
+        ];
         if let Some(option) = flatpak_kh.as_deref().and_then(proxy_known_hosts_option) {
             proxy_parts.push("-o".to_string());
             proxy_parts.push(option);
@@ -424,10 +422,7 @@ fn tunnel_route(
                 ssh_tunnel::HopHostKeys::UserConfig,
             );
             proxy_parts.push("-o".to_string());
-            proxy_parts.push(format!(
-                "ProxyCommand={}",
-                ssh_tunnel::shell_single_quote(&inner)
-            ));
+            proxy_parts.push(ssh_tunnel::nested_proxy_command_option(&inner));
         }
 
         // Add the first hop destination with proper -p port parsing
@@ -547,7 +542,7 @@ fn proxy_command(
 
     proxy_parts.push("ssh".to_string());
     proxy_parts.push("-W".to_string());
-    proxy_parts.push("%h:%p".to_string());
+    proxy_parts.push(ssh_tunnel::PROXY_STDIO_FORWARD.to_string());
 
     // Bound the bastion connect the same way the target ssh is bounded
     // (see SshConfig::build_command_args). This ProxyCommand ssh dials the
@@ -616,10 +611,7 @@ fn proxy_command(
     if hop_count > 1 {
         let inner = nested_proxy_command(request, &mut passwords, offer_keys);
         proxy_parts.push("-o".to_string());
-        proxy_parts.push(format!(
-            "ProxyCommand={}",
-            ssh_tunnel::shell_single_quote(&inner)
-        ));
+        proxy_parts.push(ssh_tunnel::nested_proxy_command_option(&inner));
     }
 
     // Add the first hop destination (parse user@host:port into -p port user@host)
@@ -685,40 +677,13 @@ fn nested_proxy_command(
 }
 
 /// Parses a jump-host string (`[user@]host[:port]`) and returns `(host, port)`
-/// for `ssh_control_path()`. Handles IPv6 in brackets.
+/// for `ssh_control_path()`.
 fn parse_jump_host_for_control(jump_host: &str) -> (String, u16) {
-    // Strip user@ prefix
-    let host_port = if let Some(at_pos) = jump_host.rfind('@') {
-        &jump_host[at_pos + 1..]
-    } else {
-        jump_host
-    };
-
-    let (host, port_str) = if host_port.starts_with('[') {
-        // IPv6: [addr]:port
-        if let Some(bracket_end) = host_port.find(']') {
-            let after = &host_port[bracket_end + 1..];
-            if let Some(p) = after.strip_prefix(':') {
-                (&host_port[1..bracket_end], Some(p))
-            } else {
-                (&host_port[1..bracket_end], None)
-            }
-        } else {
-            (host_port, None)
-        }
-    } else if let Some(colon_pos) = host_port.rfind(':') {
-        let maybe_port = &host_port[colon_pos + 1..];
-        if !maybe_port.is_empty() && maybe_port.bytes().all(|b| b.is_ascii_digit()) {
-            (&host_port[..colon_pos], Some(maybe_port))
-        } else {
-            (host_port, None)
-        }
-    } else {
-        (host_port, None)
-    };
-
-    let port = port_str.and_then(|p| p.parse().ok()).unwrap_or(22);
-    (host.to_string(), port)
+    let (_, host, port) = ssh_tunnel::split_hop(jump_host);
+    (
+        host.to_string(),
+        port.and_then(|p| p.parse().ok()).unwrap_or(22),
+    )
 }
 
 /// The authentication/known-hosts shape of a jump-host chain, used to decide

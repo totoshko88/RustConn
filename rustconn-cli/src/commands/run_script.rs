@@ -22,7 +22,7 @@ use rustconn_core::remote_script::{
 use rustconn_core::secret::{CredentialResolver, SecretManager};
 use rustconn_core::ssh_key_setup::{DeployCredentials, SshTarget};
 use rustconn_core::ssh_tunnel::{
-    HopHostKeys, SshTunnelParams, proxy_jump_arg, ssh_config_declares_proxy,
+    HopHostKeys, SshTunnelParams, proxy_jump_arg, split_hop, ssh_config_declares_proxy,
     target_password_askpass_allowed,
 };
 use rustconn_core::variables::{Variable, VariableManager, VariableScope};
@@ -947,11 +947,14 @@ fn winrm_tunnel(
         .flatten()
         .and_then(|id| connections.iter().find(|c| c.id == id));
     let (jump_host, jump_port) = hop.map_or_else(
-        || match closest.rsplit_once(':') {
-            Some((host, port)) if port.parse::<u16>().is_ok() => {
-                (host.to_string(), port.parse().unwrap_or(22))
-            }
-            _ => (closest.clone(), 22),
+        || {
+            let (user, host, port) = split_hop(closest);
+            let destination =
+                user.map_or_else(|| host.to_string(), |user| format!("{user}@{host}"));
+            (
+                destination,
+                port.and_then(|port| port.parse().ok()).unwrap_or(22),
+            )
         },
         |hop| {
             let host = hop

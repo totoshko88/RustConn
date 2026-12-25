@@ -794,23 +794,19 @@ impl PortForward {
     /// `127.0.0.1`.
     #[must_use]
     pub fn to_ssh_arg(&self) -> Vec<String> {
+        // An IPv6 address needs brackets to be told from the ports around it.
+        let host = crate::remote_editor::bracket_host(&self.remote_host);
         match self.direction {
             PortForwardDirection::Local => {
                 vec![
                     "-L".to_string(),
-                    format!(
-                        "{}:{}:{}",
-                        self.local_port, self.remote_host, self.remote_port
-                    ),
+                    format!("{}:{}:{}", self.local_port, host, self.remote_port),
                 ]
             }
             PortForwardDirection::Remote => {
                 vec![
                     "-R".to_string(),
-                    format!(
-                        "{}:{}:{}",
-                        self.local_port, self.remote_host, self.remote_port
-                    ),
+                    format!("{}:{}:{}", self.local_port, host, self.remote_port),
                 ]
             }
             PortForwardDirection::Dynamic => {
@@ -5922,6 +5918,17 @@ mod port_forward_socks_tests {
             ..SshConfig::default()
         };
         assert_eq!(none.socks_proxy_port(), None);
+    }
+
+    #[test]
+    fn to_ssh_arg_brackets_an_ipv6_remote_host() {
+        let forward = PortForward {
+            direction: PortForwardDirection::Local,
+            local_port: 8080,
+            remote_host: "2001:db8::5".to_string(),
+            remote_port: 80,
+        };
+        assert_eq!(forward.to_ssh_arg(), ["-L", "8080:[2001:db8::5]:80"]);
     }
 
     #[test]
