@@ -42,6 +42,22 @@ pub fn dialog_header(end_label: &str) -> (adw::HeaderBar, Button) {
     (header, end_btn)
 }
 
+/// Lets Escape in `search` close the dialog it is in.
+///
+/// `GtkSearchEntry` binds Escape to `stop-search` and consumes the key before
+/// `adw::Dialog` sees it, so a dialog whose search has the focus stayed open
+/// (#537).
+pub fn close_dialog_on_escape(search: &gtk4::SearchEntry) {
+    search.connect_stop_search(|search| {
+        if let Some(dialog) = search
+            .ancestor(adw::Dialog::static_type())
+            .and_downcast::<adw::Dialog>()
+        {
+            dialog.close();
+        }
+    });
+}
+
 /// Which side of a header bar the close button sits on, from a
 /// `gtk-decoration-layout` string such as `appmenu:minimize,maximize,close`.
 ///
@@ -1177,6 +1193,37 @@ fn _i18n_markers() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
+    fn escape_in_the_search_closes_the_dialog() {
+        if adw::init().is_err() {
+            return;
+        }
+        let search = gtk4::SearchEntry::new();
+        close_dialog_on_escape(&search);
+        let dialog = adw::Dialog::builder().child(&search).build();
+        let closed = std::rc::Rc::new(std::cell::Cell::new(false));
+        let seen = std::rc::Rc::clone(&closed);
+        dialog.connect_closed(move |_| seen.set(true));
+        let window = adw::Window::new();
+        window.present();
+        dialog.present(Some(&window));
+
+        let wait_for = |done: &dyn Fn() -> bool| {
+            let start = std::time::Instant::now();
+            while !done() && start.elapsed() < std::time::Duration::from_secs(5) {
+                gtk4::glib::MainContext::default().iteration(false);
+            }
+        };
+        wait_for(&|| search.is_mapped());
+        assert!(search.is_mapped(), "the dialog never opened");
+
+        // What GtkSearchEntry emits for the Escape key.
+        search.emit_stop_search();
+        wait_for(&|| closed.get());
+        assert!(closed.get(), "the dialog stayed open");
+    }
 
     #[test]
     fn close_button_side_follows_layout() {

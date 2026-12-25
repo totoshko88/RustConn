@@ -483,6 +483,7 @@ fn open_picker(form: &Rc<TargetForm>, parent: &adw::Dialog) {
     };
 
     let search = gtk4::SearchEntry::new();
+    crate::dialogs::widgets::close_dialog_on_escape(&search);
     search.set_placeholder_text(Some(&i18n("Search")));
     search.update_property(&[gtk4::accessible::Property::Label(&i18n("Search"))]);
     {
@@ -699,6 +700,7 @@ fn open_script_picker(
     }
 
     let search = gtk4::SearchEntry::new();
+    crate::dialogs::widgets::close_dialog_on_escape(&search);
     search.set_placeholder_text(Some(&i18n("Search")));
     search.update_property(&[gtk4::accessible::Property::Label(&i18n("Search"))]);
     {

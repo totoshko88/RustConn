@@ -5,6 +5,12 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Escape closes a dialog while its search field has the focus** - in Connection History and Keyboard Shortcuts, which open with the cursor in that field, and in Recordings, Manage Snippets, the cluster, script and vault entry dialogs and the two pickers of **Run Local Script**, the field took the key and nothing happened. The same goes for the popover of the icon picker and for the **More…** template popover of the connection wizard, where Escape still clears the text first. (`rustconn/src/dialogs/widgets.rs`)
+
 ## [0.29.3] - 2026-12-24
 
 ### Added
