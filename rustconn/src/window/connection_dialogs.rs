@@ -973,44 +973,51 @@ pub fn show_import_dialog(window: &gtk4::Window, state: SharedAppState, sidebar:
             return;
         };
 
-        // Detect duplicates by name before applying (same case-insensitive
-        // rule the importer uses for auto-renaming) and let the user decide
-        // instead of silently creating renamed copies.
-        let duplicate_names: std::collections::HashSet<String> = state
-            .try_borrow()
-            .map(|s| {
-                import_result
-                    .connections
-                    .iter()
-                    .filter(|c| s.connection_exists_by_name(&c.name))
-                    .map(|c| c.name.to_lowercase())
-                    .collect()
-            })
-            .unwrap_or_default();
-        let duplicate_count = import_result
-            .connections
-            .iter()
-            .filter(|c| duplicate_names.contains(&c.name.to_lowercase()))
-            .count();
+        // Detect duplicates before applying, by name (same case-insensitive
+        // rule the importer uses for auto-renaming) or, in a RustConn export,
+        // by id, and let the user decide instead of silently creating renamed
+        // copies.
+        let duplicate_count = state.try_borrow().map_or(0, |s| {
+            import_result
+                .connections
+                .iter()
+                .filter(|c| {
+                    s.connection_exists_by_name(&c.name) || s.get_connection(c.id).is_some()
+                })
+                .count()
+        });
 
         if duplicate_count == 0 {
-            apply_import_result(&window_clone, &state, &sidebar, import_result, &source_name);
+            apply_import_result(
+                &window_clone,
+                &state,
+                &sidebar,
+                import_result,
+                &source_name,
+                ExistingItems::Keep,
+            );
             return;
         }
 
+        let copies = i18n_f(
+            "{} of {} connections have the same name as existing ones. Imported copies are kept alongside the existing connections under a numbered name.",
+            &[
+                &duplicate_count.to_string(),
+                &import_result.connections.len().to_string(),
+            ],
+        );
+        let update = i18n(
+            "Update Existing replaces the settings of the existing connections with those of the file. Their names, groups and passwords are kept. This cannot be undone.",
+        );
         let confirm = adw::AlertDialog::new(
             Some(&i18n("Import Duplicates?")),
-            Some(&i18n_f(
-                "{} of {} connections have the same name as existing ones. Imported copies are kept alongside the existing connections under a numbered name.",
-                &[
-                    &duplicate_count.to_string(),
-                    &import_result.connections.len().to_string(),
-                ],
-            )),
+            Some(&format!("{copies}\n\n{update}")),
         );
         confirm.add_response("cancel", &i18n("Cancel"));
         confirm.add_response("skip", &i18n("Skip Duplicates"));
+        confirm.add_response("update", &i18n("Update Existing"));
         confirm.add_response("all", &i18n("Import All"));
+        confirm.set_response_appearance("update", adw::ResponseAppearance::Destructive);
         confirm.set_response_appearance("all", adw::ResponseAppearance::Suggested);
         confirm.set_default_response(Some("all"));
         confirm.set_close_response("cancel");
@@ -1037,17 +1044,56 @@ pub fn show_import_dialog(window: &gtk4::Window, state: SharedAppState, sidebar:
                                 .collect()
                         })
                         .unwrap_or_default();
-                    import_result.skip_existing(&existing);
-                    apply_import_result(&window2, &state2, &sidebar2, import_result, &source2);
+                    let ids: std::collections::HashSet<uuid::Uuid> =
+                        existing.values().copied().collect();
+                    import_result.skip_saved(|c| {
+                        ids.get(&c.id)
+                            .or_else(|| existing.get(&c.name.to_lowercase()))
+                            .copied()
+                    });
+                    apply_import_result(
+                        &window2,
+                        &state2,
+                        &sidebar2,
+                        import_result,
+                        &source2,
+                        ExistingItems::Keep,
+                    );
+                }
+                "update" => {
+                    apply_import_result(
+                        &window2,
+                        &state2,
+                        &sidebar2,
+                        import_result,
+                        &source2,
+                        ExistingItems::Update,
+                    );
                 }
                 "all" => {
-                    apply_import_result(&window2, &state2, &sidebar2, import_result, &source2);
+                    apply_import_result(
+                        &window2,
+                        &state2,
+                        &sidebar2,
+                        import_result,
+                        &source2,
+                        ExistingItems::Keep,
+                    );
                 }
                 _ => {}
             }
         });
         confirm.present(Some(&window_clone));
     });
+}
+
+/// What an import does with the connections and snippets that are already saved.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ExistingItems {
+    /// Leaves them as they are.
+    Keep,
+    /// Updates them from the file.
+    Update,
 }
 
 /// Applies an import result to the app state and reports the outcome.
@@ -1057,30 +1103,38 @@ fn apply_import_result(
     sidebar: &SharedSidebar,
     mut import_result: rustconn_core::import::ImportResult,
     source_name: &str,
+    existing: ExistingItems,
 ) {
+    let update = existing == ExistingItems::Update;
     let Ok(mut state_mut) = state.try_borrow_mut() else {
         return;
     };
     let connection_count = import_result.connections.len();
     tracing::info!(count = connection_count, "Importing connections");
 
-    match state_mut.import_connections_with_source(&mut import_result, source_name) {
+    match state_mut.import_connections_with_source(&mut import_result, source_name, update) {
         Ok(outcome) => {
             let count = outcome.connections;
+            let updated = outcome.updated;
             // Merge snippets if present (native format). One that is still
-            // saved under its id is not replaced by its old copy.
+            // saved under its id is not replaced unless the user asked for it.
             let mut snippet_count = 0_usize;
             for snippet in import_result.snippets {
-                if state_mut.get_snippet(snippet.id).is_some() {
+                let result = if state_mut.get_snippet(snippet.id).is_none() {
+                    state_mut.create_snippet(snippet).map(|_| ())
+                } else if update {
+                    state_mut.update_snippet(snippet.id, snippet)
+                } else {
                     continue;
-                }
-                match state_mut.create_snippet(snippet) {
-                    Ok(_) => snippet_count += 1,
+                };
+                match result {
+                    Ok(()) => snippet_count += 1,
                     Err(e) => tracing::warn!("Failed to import snippet: {e}"),
                 }
             }
             let settings = state_mut.settings().clone();
             drop(state_mut);
+            crate::vault_ops::schedule_spa_key_move(state);
 
             // Store the imported credentials in the chosen secret backend off
             // the main thread. For a CLI-backed backend (Bitwarden) this is
@@ -1095,7 +1149,12 @@ fn apply_import_result(
             let source = source_name.to_string();
             glib::idle_add_local_once(move || {
                 MainWindow::reload_sidebar_preserving_state(&state_clone, &sidebar_clone);
-                let msg = if snippet_count > 0 {
+                let msg = if update {
+                    i18n_f(
+                        "Updated {} connections and added {} new ones",
+                        &[&updated.to_string(), &count.to_string()],
+                    )
+                } else if snippet_count > 0 {
                     i18n_f(
                         "Imported {} connections and {} snippets to '{}' group",
                         &[&count.to_string(), &snippet_count.to_string(), &source],

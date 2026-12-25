@@ -57,6 +57,7 @@ mod royalts;
 mod securecrt;
 mod ssh_config;
 mod traits;
+mod update;
 mod validation;
 mod vv;
 
@@ -87,4 +88,5 @@ pub use traits::{
     ImportResult, ImportSource, ImportStatistics, ImportWarning, SkippedEntry, SkippedField,
     SkippedFieldReason,
 };
+pub use update::ImportUpdate;
 pub use vv::VirtViewerImporter;

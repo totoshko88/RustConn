@@ -409,8 +409,9 @@ pub fn dispatch(
             format,
             file,
             auto,
+            update,
             dry_run,
-        } => export_import::cmd_import(config_path, format, file.as_deref(), auto, dry_run),
+        } => export_import::cmd_import(config_path, format, file.as_deref(), auto, update, dry_run),
         Commands::Test {
             name,
             group,

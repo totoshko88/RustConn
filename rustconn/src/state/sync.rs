@@ -40,6 +40,8 @@ impl SimpleSyncReport {
 pub struct ImportOutcome {
     /// Number of connections created.
     pub connections: usize,
+    /// Number of saved connections updated from the file.
+    pub updated: usize,
     /// Credentials to store, keyed in the `"{name} ({protocol})"` form the
     /// resolver retrieves by. Empty when the import carried no passwords.
     pub credential_entries: Vec<(String, rustconn_core::models::Credentials)>,
@@ -774,6 +776,11 @@ impl AppState {
     /// Creates a parent group for the import source (e.g., "Remmina Import", "SSH Config Import")
     /// and organizes connections into subgroups based on their original grouping.
     ///
+    /// With `update_existing`, a connection that is already saved is updated
+    /// where it is (see [`ImportResult::take_updates`]) instead of being added
+    /// again, a new one whose group is saved goes into that group, and groups
+    /// that would stay empty are not created.
+    ///
     /// Returns an [`ImportOutcome`]: the connection count and the credentials
     /// the caller must still store in the chosen backend (off the main thread).
     ///
@@ -783,7 +790,11 @@ impl AppState {
         &mut self,
         result: &mut ImportResult,
         source_name: &str,
+        update_existing: bool,
     ) -> Result<ImportOutcome, String> {
+        if update_existing {
+            result.take_updates(&self.connection_manager.list_connections());
+        }
         // A copy never replaces the connection it was exported from, live or in
         // the trash.
         result.renew_used_ids(|id| {
@@ -794,25 +805,51 @@ impl AppState {
         let mut credential_entries: Vec<(String, rustconn_core::models::Credentials)> =
             Vec::with_capacity(result.credentials.len());
 
-        // Create parent group for this import source
-        // Use generate_unique_group_name to handle duplicate names
-        let base_group_name = format!("{source_name} Import");
-        let parent_group_name = self.generate_unique_group_name(&base_group_name, None);
-        let parent_group_id = match self.connection_manager.create_group(parent_group_name) {
-            Ok(id) => Some(id),
-            Err(_) => {
-                // Group might already exist, try to find it
-                self.connection_manager
-                    .list_groups()
-                    .iter()
-                    .find(|g| g.name == base_group_name)
-                    .map(|g| g.id)
-            }
-        };
-
         // Create a map for subgroups - maps OLD group UUID to NEW group UUID
         let mut group_uuid_map: std::collections::HashMap<Uuid, Uuid> =
             std::collections::HashMap::new();
+        if update_existing {
+            result.drop_unused_groups();
+            result.groups.retain(|g| {
+                let saved = self.connection_manager.get_group(g.id).is_some();
+                if saved {
+                    group_uuid_map.insert(g.id, g.id);
+                }
+                !saved
+            });
+        }
+
+        // Nothing left to place: do not leave an empty import group behind.
+        let needs_import_group = !update_existing || {
+            let placed = |id: Option<Uuid>| {
+                id.is_some_and(|id| {
+                    group_uuid_map.contains_key(&id) || result.groups.iter().any(|g| g.id == id)
+                })
+            };
+            result.connections.iter().any(|c| !placed(c.group_id))
+                || result.groups.iter().any(|g| !placed(g.parent_id))
+        };
+
+        // Create parent group for this import source
+        // Use generate_unique_group_name to handle duplicate names
+        let base_group_name = format!("{source_name} Import");
+        let parent_group_id = if needs_import_group {
+            let parent_group_name = self.generate_unique_group_name(&base_group_name, None);
+            match self.connection_manager.create_group(parent_group_name) {
+                Ok(id) => Some(id),
+                Err(_) => {
+                    // Group might already exist, try to find it
+                    self.connection_manager
+                        .list_groups()
+                        .iter()
+                        .find(|g| g.name == base_group_name)
+                        .map(|g| g.id)
+                }
+            }
+        } else {
+            None
+        };
+
         // Also keep name-based map for Remmina groups
         let mut subgroup_map: std::collections::HashMap<String, Uuid> =
             std::collections::HashMap::new();
@@ -980,6 +1017,8 @@ impl AppState {
                 Err(e) => tracing::warn!(name = %conn.name, %e, "Failed to import connection"),
             }
         }
+        // After the new ones, which an updated connection can jump through.
+        let updated = self.apply_import_updates(&result.updates);
 
         // Collect imported credentials keyed the way the resolver retrieves
         // them, for the caller to store into the backend the user actually chose.
@@ -1033,8 +1072,37 @@ impl AppState {
 
         Ok(ImportOutcome {
             connections: imported,
+            updated,
             credential_entries,
         })
+    }
+
+    /// Writes the updates an import found to the saved connections and returns
+    /// how many were applied.
+    fn apply_import_updates(&mut self, updates: &[rustconn_core::import::ImportUpdate]) -> usize {
+        // The user asked for the routes of the file: they are the known ones
+        // from here on, as after an edit (issue #515).
+        let route_before = self.remembered_route_snapshot();
+        let mut applied = 0;
+        for update in updates {
+            let id = update.connection.id;
+            let Some(saved) = self.get_connection(id) else {
+                continue;
+            };
+            let name = saved.name.clone();
+            let result = update
+                .apply_to(saved)
+                .ok_or_else(|| "The settings could not be combined".to_owned())
+                .and_then(|updated| self.update_connection(id, updated));
+            match result {
+                Ok(()) => applied += 1,
+                Err(e) => tracing::warn!(%name, %e, "Failed to update connection from import"),
+            }
+        }
+        if applied > 0 {
+            self.absorb_local_route_change(&route_before);
+        }
+        applied
     }
 }
 

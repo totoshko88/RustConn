@@ -344,7 +344,7 @@ fn parse_protocol(s: &str) -> Option<ProtocolType> {
 }
 
 /// Creates a default `ProtocolConfig` for the given protocol type.
-fn default_protocol_config(pt: ProtocolType) -> ProtocolConfig {
+pub(super) fn default_protocol_config(pt: ProtocolType) -> ProtocolConfig {
     match pt {
         ProtocolType::Ssh => ProtocolConfig::Ssh(SshConfig::default()),
         ProtocolType::Rdp => ProtocolConfig::Rdp(RdpConfig::default()),

@@ -7,10 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **An import can update the connections you already have** - the **Import Duplicates?** dialog has a new choice, **Update Existing**, and `rustconn-cli import` a new `--update` option. A saved connection of the same protocol with the same name, or the same id in a RustConn export, is updated in place instead of being copied or skipped: a RustConn export restores all its settings, any other format replaces only the settings the file holds. The name, the group, the stored password and the SPA keys are kept. New connections are added as before. **API change:** `rustconn_core::import::ImportResult` gains the public field `updates`, so code that builds it with a struct literal must add the field. (`rustconn-core/src/import/update.rs`, `rustconn/src/window/connection_dialogs.rs`, `rustconn/src/state/sync.rs`, `rustconn-cli/src/commands/export_import.rs`)
+
 ### Fixed
 
 - **Importing several files at once keeps their passwords, snippets, smart folders and warnings** - **Multiple Files (batch)** took only the connections and groups of each file. (`rustconn/src/dialogs/import/sources.rs`, `rustconn-core/src/import/traits.rs`)
-- **Importing a RustConn export no longer puts back old snippets** - a saved snippet that was also in the file was replaced by its old copy, whatever was chosen in the dialog. (`rustconn/src/window/connection_dialogs.rs`)
+- **Importing a RustConn export no longer puts back old snippets** - a saved snippet that was also in the file was replaced by its old copy, whatever was chosen in the dialog. It is now replaced only by **Update Existing**. (`rustconn/src/window/connection_dialogs.rs`)
 - **Importing a RustConn export no longer replaces saved connections** - an export keeps the ids of its connections, so **Import All** on the machine it was made on put the old copies in the place of the current connections, although the dialog says they are kept side by side; in `rustconn-cli import` a renamed connection was lost the same way. The copies now get ids of their own. (`rustconn-core/src/import/traits.rs`, `rustconn/src/state/sync.rs`, `rustconn-cli/src/commands/export_import.rs`)
 - **An import keeps every setting of a group** - the jump host, secret backend, login prompts and automatic scripts of an imported group were left out. (`rustconn/src/state/sync.rs`)
 - **`rustconn-cli import` keeps the jump host of a new connection** - when the bastion in the file was already saved and so skipped, the connection pointed at an entry that did not exist. It now uses the saved one. (`rustconn-cli/src/commands/export_import.rs`)

@@ -3943,3 +3943,55 @@ fn a_dash_leading_host_is_refused_by_run_command_and_run_script() {
         assert_eq!(code(&detailed), Some(4), "{name}");
     }
 }
+
+/// `import --update` changes the saved connection in place, adds the new one
+/// next to it, and leaves what the file does
+/// not hold alone. Without the flag the same file changes nothing.
+#[test]
+fn import_update_changes_saved_connections_in_place() {
+    let temp_dir = TempDir::new().expect("Failed to create temp dir");
+    let config_dir = temp_dir.path().join("config");
+    std::fs::create_dir_all(&config_dir).expect("config dir");
+    let file = temp_dir.path().join("config-ssh");
+    let import = |flags: &[&str]| {
+        let path = file.to_str().expect("utf8");
+        let args = [&["import", "-f", "ssh-config", path][..], flags].concat();
+        let output = run_cli(&args, Some(config_dir.as_path()));
+        assert!(output.status.success(), "stderr: {}", stderr_str(&output));
+        stdout_str(&output)
+    };
+    let manager = rustconn_core::config::ConfigManager::with_config_dir(config_dir.clone());
+
+    std::fs::write(&file, "Host web\n  HostName 10.0.0.1\n  User root\n").expect("write");
+    import(&[]);
+    let mut saved = manager.load_connections().expect("load");
+    saved[0].description = Some("mine".into());
+    manager.save_connections(&saved).expect("save");
+
+    std::fs::write(
+        &file,
+        "Host web\n  HostName 10.0.0.2\n  Port 2222\n\nHost db\n  HostName 10.0.0.3\n  ProxyJump web\n",
+    )
+    .expect("write");
+    let dry = import(&["--update", "--dry-run"]);
+    assert!(dry.contains("web (ssh://10.0.0.2:2222) (update)"), "{dry}");
+    let unchanged = manager.load_connections().expect("load");
+    assert_eq!(unchanged.len(), 1);
+    assert_eq!(unchanged[0].host, "10.0.0.1");
+
+    let done = import(&["--update"]);
+    assert!(done.contains("New connections added: 1"), "{done}");
+    assert!(done.contains("Saved connections updated: 1"), "{done}");
+    let after = manager.load_connections().expect("load");
+    assert_eq!(after.len(), 2);
+    let web = after.iter().find(|c| c.name == "web").expect("web");
+    assert_eq!(web.id, saved[0].id);
+    assert_eq!((web.host.as_str(), web.port), ("10.0.0.2", 2222));
+    assert_eq!(web.username.as_deref(), Some("root"));
+    assert_eq!(web.description.as_deref(), Some("mine"));
+
+    let again = import(&["--update"]);
+    assert!(again.contains("New connections added: 0"), "{again}");
+    assert!(again.contains("Saved connections updated: 2"), "{again}");
+    assert_eq!(manager.load_connections().expect("load").len(), 2);
+}

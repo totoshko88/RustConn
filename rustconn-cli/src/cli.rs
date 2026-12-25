@@ -750,6 +750,11 @@ pub enum Commands {
         #[arg(long, conflicts_with = "file")]
         auto: bool,
 
+        /// Update the saved connections that the import also holds, instead
+        /// of skipping them (their names, groups and passwords are kept)
+        #[arg(long)]
+        update: bool,
+
         /// Show what would be imported without saving
         #[arg(long)]
         dry_run: bool,

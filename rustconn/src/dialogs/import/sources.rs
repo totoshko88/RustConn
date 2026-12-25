@@ -621,6 +621,7 @@ impl ImportDialog {
                                     snippets: native_export.snippets,
                                     smart_folders: native_export.smart_folders,
                                     warnings: Vec::new(),
+                                    ..Default::default()
                                 }
                                 .with_validation_warnings();
 
@@ -677,6 +678,7 @@ impl ImportDialog {
                                             snippets: Vec::new(),
                                             smart_folders: Vec::new(),
                                             warnings: vec![ImportWarning::CloudSyncImportMode],
+                                            ..Default::default()
                                         }
                                         .with_validation_warnings();
 
@@ -1763,6 +1765,7 @@ impl ImportDialog {
                             snippets: native_export.snippets,
                             smart_folders: native_export.smart_folders,
                             warnings,
+                            ..Default::default()
                         }
                         .with_validation_warnings()
                     }

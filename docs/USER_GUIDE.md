@@ -4669,7 +4669,15 @@ gtk-enable-animations=false
 
 Double-click source to start import immediately.
 
-**Duplicate Handling:** If imported connections have names that already exist, RustConn shows a dialog with the duplicate count and three choices — **Cancel**, **Skip Duplicates**, or **Import All** — instead of silently creating renamed copies.
+**Duplicate Handling:** If imported connections have names that already exist, RustConn shows a dialog with the duplicate count and four choices — **Cancel**, **Skip Duplicates**, **Update Existing**, or **Import All** — instead of silently creating renamed copies.
+
+**Update Existing** changes the saved connections in place and adds only the new ones. It cannot be undone, so export your connections first if you may want the old settings back.
+
+- A saved connection is updated when it has the same protocol and the same name as the imported one, or the same id in a RustConn Native file, even if you renamed it since. If several connections share that name, the one with the same host is updated; if none has it, the imported one is added as a copy.
+- A RustConn Native file with the same id restores every setting. Any other file replaces only the settings it holds: the host, the port, and each value that is not at its default. Its tags are added to the saved ones.
+- The name, the group, the stored password and where it is stored, the SPA keys, and the pin are never changed.
+- A new connection from a RustConn Native file goes to its own group if that group is still saved. The settings of saved groups are not changed.
+- Snippets of a RustConn Native file with the same id are updated too.
 
 **Applying the import:** the result page lists what was found. Nothing is added to your connection list until you click **Done**; closing the dialog from the result page (Esc or ✕) does the same as **Done**.
 
@@ -4818,7 +4826,7 @@ A browser may ask once before it hands a link to RustConn. On macOS the app bund
 #### From Remmina
 
 1. Menu → **Import Connections…** (Ctrl+I) → **Remmina**. The source reads every `.remmina` file in `~/.local/share/remmina/` and asks for no file: double-click it, or select it and press **Import** (the open-document button in the header)
-2. Check the result page → **Done** (if names already exist, choose **Skip Duplicates** or **Import All**)
+2. Check the result page → **Done** (if names already exist, choose **Skip Duplicates**, **Update Existing** or **Import All**)
 3. Check passwords and SSH key paths after import. A password Remmina keeps in the GNOME keyring is read with `secret-tool` and stored in your secret backend; any other password has to be entered again
 
 **SSH tunnel:** an RDP, VNC or SPICE profile with *Enable SSH tunnel* turned on is imported with a **Jump Host**. RustConn creates one SSH connection named `user@host (SSH tunnel)` from the tunnel server, user name and private key file (an empty tunnel server means the profile's own host, port 22) and links the profile to it. Profiles that use the same server, user and port share one SSH connection. The tunnel password is never imported: the SSH connection asks for it on connect. If a tunnel cannot be mapped, for example because the tunnel server has no valid port, the profile is imported without it and the import summary lists a warning.

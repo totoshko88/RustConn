@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 
 use uuid::Uuid;
 
+use super::update::ImportUpdate;
 use crate::error::ImportError;
 use crate::models::{Connection, ConnectionGroup, Credentials, SmartFolder, Snippet};
 use crate::progress::ProgressReporter;
@@ -337,6 +338,9 @@ pub struct ImportResult {
     pub smart_folders: Vec<SmartFolder>,
     /// Warnings generated during import (non-fatal informational messages)
     pub warnings: Vec<ImportWarning>,
+    /// Connections that update a saved one instead of being added; empty until
+    /// [`Self::take_updates`]
+    pub updates: Vec<ImportUpdate>,
 }
 
 impl ImportResult {
@@ -420,13 +424,14 @@ impl ImportResult {
     }
 
     /// Replaces the ids in every jump host reference by those `remap` gives.
-    fn remap_jump_hosts(&mut self, remap: &HashMap<Uuid, Uuid>) {
+    pub(super) fn remap_jump_hosts(&mut self, remap: &HashMap<Uuid, Uuid>) {
         let update = |id: &mut Uuid| {
             if let Some(new_id) = remap.get(id) {
                 *id = *new_id;
             }
         };
-        for conn in &mut self.connections {
+        let updated = self.updates.iter_mut().map(|u| &mut u.connection);
+        for conn in self.connections.iter_mut().chain(updated) {
             if let Some(mut id) = conn.jump_host_id() {
                 update(&mut id);
                 conn.set_jump_host_id(id);
@@ -503,6 +508,7 @@ impl ImportResult {
         self.snippets.extend(other.snippets);
         self.smart_folders.extend(other.smart_folders);
         self.warnings.extend(other.warnings);
+        self.updates.extend(other.updates);
     }
 }
 

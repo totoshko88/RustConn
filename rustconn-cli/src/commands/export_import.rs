@@ -321,10 +321,11 @@ pub(super) fn cmd_import(
     format: ImportFormatArg,
     file: Option<&Path>,
     auto: bool,
+    update: bool,
     dry_run: bool,
 ) -> Result<(), CliError> {
     if auto {
-        return cmd_import_auto(config_path, dry_run);
+        return cmd_import_auto(config_path, update, dry_run);
     }
 
     let file = file.ok_or_else(|| {
@@ -381,28 +382,15 @@ pub(super) fn cmd_import(
         }
     }
 
+    if update {
+        take_updates(&mut import_result, &existing_connections);
+    }
+
     if dry_run {
         println!("\n[dry-run] No changes saved.");
-        if !import_result.connections.is_empty() {
+        if !(import_result.connections.is_empty() && import_result.updates.is_empty()) {
             println!("\nConnections that would be imported:");
-            for conn in &import_result.connections {
-                let is_duplicate = existing_connections
-                    .iter()
-                    .any(|c| c.name == conn.name && c.host == conn.host);
-                let status = if is_duplicate {
-                    " (duplicate, skip)"
-                } else {
-                    ""
-                };
-                println!(
-                    "  - {} ({}://{}:{}){}",
-                    conn.name,
-                    conn.protocol.as_str(),
-                    conn.host,
-                    conn.port,
-                    status
-                );
-            }
+            print_would_import(&import_result, &existing_connections, "  ");
         }
     }
 
@@ -414,6 +402,7 @@ pub(super) fn cmd_import(
     let saved_groups: HashSet<Uuid> = existing_groups.iter().map(|g| g.id).collect();
 
     separate_from_saved(&mut import_result, &existing_connections);
+    let updated = apply_updates(&mut existing_connections, &import_result.updates);
     let mut connections = import_result.connections;
     let mut credentials = import_result.credentials;
     merge_imported_groups(&mut existing_groups, import_result.groups, &mut connections);
@@ -457,9 +446,18 @@ pub(super) fn cmd_import(
         let initial_snippet_count = existing_snippets.len();
 
         for snippet in import_result.snippets {
-            let is_duplicate = existing_snippets.iter().any(|s| s.name == snippet.name);
-            if !is_duplicate {
-                existing_snippets.push(snippet);
+            let saved = existing_snippets
+                .iter_mut()
+                .find(|s| s.name == snippet.name || (update && s.id == snippet.id));
+            match saved {
+                Some(saved) if update => {
+                    let id = saved.id;
+                    *saved = snippet;
+                    saved.id = id;
+                    saved.updated_at = chrono::Utc::now();
+                }
+                Some(_) => {}
+                None => existing_snippets.push(snippet),
             }
         }
 
@@ -485,6 +483,9 @@ pub(super) fn cmd_import(
 
     println!("\nMerge results:");
     println!("  New connections added: {new_connections}");
+    if update {
+        println!("  Saved connections updated: {updated}");
+    }
     println!("  New groups added: {new_groups}");
     println!("  New snippets added: {new_snippets}");
     println!("  Total connections: {}", existing_connections.len());
@@ -492,6 +493,60 @@ pub(super) fn cmd_import(
     print_saved_groups_receiving(&received, &existing_groups);
 
     Ok(())
+}
+
+/// Prints each connection of a dry run, and what the import would do with it.
+fn print_would_import(
+    result: &rustconn_core::import::ImportResult,
+    saved: &[Connection],
+    indent: &str,
+) {
+    let updates = result.updates.iter().map(|u| (&u.connection, " (update)"));
+    let others = result.connections.iter().map(|conn| {
+        let is_duplicate = saved
+            .iter()
+            .any(|c| c.name == conn.name && c.host == conn.host);
+        let status = if is_duplicate {
+            " (duplicate, skip)"
+        } else {
+            ""
+        };
+        (conn, status)
+    });
+    for (conn, status) in updates.chain(others) {
+        println!(
+            "{indent}- {} ({}://{}:{}){status}",
+            conn.name,
+            conn.protocol.as_str(),
+            conn.host,
+            conn.port,
+        );
+    }
+}
+
+/// Sets apart the imported connections that update one of `saved`.
+fn take_updates(result: &mut rustconn_core::import::ImportResult, saved: &[Connection]) {
+    result.take_updates(&saved.iter().collect::<Vec<_>>());
+}
+
+/// Writes the updates to the saved connections and returns how many there were.
+fn apply_updates(
+    saved: &mut [Connection],
+    updates: &[rustconn_core::import::ImportUpdate],
+) -> usize {
+    let mut applied = 0;
+    for update in updates {
+        let Some(conn) = saved.iter_mut().find(|c| c.id == update.connection.id) else {
+            continue;
+        };
+        if let Some(updated) = update.apply_to(conn) {
+            *conn = updated;
+            applied += 1;
+        } else {
+            eprintln!("Warning: '{}' could not be updated.", conn.name);
+        }
+    }
+    applied
 }
 
 /// Drops the imported connections that are already saved (same name and host),
@@ -835,6 +890,7 @@ fn import_connections(
                 snippets: native.snippets,
                 smart_folders: native.smart_folders,
                 warnings: Vec::new(),
+                ..Default::default()
             }
             .with_validation_warnings());
         }
@@ -866,7 +922,11 @@ fn import_connections(
     reason = "auto-import probes every source location and aggregates results inline; \
               extracting per-source probes would only relocate the boilerplate"
 )]
-fn cmd_import_auto(config_path: Option<&Path>, dry_run: bool) -> Result<(), CliError> {
+fn cmd_import_auto(
+    config_path: Option<&Path>,
+    update: bool,
+    dry_run: bool,
+) -> Result<(), CliError> {
     use rustconn_core::import::{AsbruImporter, ImportSource, RemminaImporter, SshConfigImporter};
 
     let sources: Vec<Box<dyn ImportSource>> = vec![
@@ -902,6 +962,7 @@ fn cmd_import_auto(config_path: Option<&Path>, dry_run: bool) -> Result<(), CliE
 
     let initial_count = existing_connections.len();
     let mut credentials = ImportedCredentials::new();
+    let mut updated = 0;
     let initial_group_count = existing_groups.len();
     let saved_groups: HashSet<Uuid> = existing_groups.iter().map(|g| g.id).collect();
 
@@ -921,31 +982,19 @@ fn cmd_import_auto(config_path: Option<&Path>, dry_run: bool) -> Result<(), CliE
                     println!("  Warning: {warning}");
                 }
 
+                if update {
+                    // Not one that an earlier source of this run added.
+                    take_updates(&mut result, &existing_connections[..initial_count]);
+                }
                 if dry_run {
-                    for conn in &result.connections {
-                        let is_duplicate = existing_connections
-                            .iter()
-                            .any(|c| c.name == conn.name && c.host == conn.host);
-                        let status = if is_duplicate {
-                            " (duplicate, skip)"
-                        } else {
-                            ""
-                        };
-                        println!(
-                            "    - {} ({}://{}:{}){}",
-                            conn.name,
-                            conn.protocol.as_str(),
-                            conn.host,
-                            conn.port,
-                            status
-                        );
-                    }
+                    print_would_import(&result, &existing_connections, "    ");
                 }
 
                 // A dry run merges too, into this command's copies (see
                 // `cmd_import`), so it marks a connection that an earlier
                 // source supplies as a duplicate, as the import skips it.
                 separate_from_saved(&mut result, &existing_connections);
+                updated += apply_updates(&mut existing_connections, &result.updates);
                 let mut connections = result.connections;
                 credentials.extend(result.credentials);
                 merge_imported_groups(&mut existing_groups, result.groups, &mut connections);
@@ -1006,6 +1055,9 @@ fn cmd_import_auto(config_path: Option<&Path>, dry_run: bool) -> Result<(), CliE
 
         println!("\nAuto-import results:");
         println!("  New connections added: {new_connections}");
+        if update {
+            println!("  Saved connections updated: {updated}");
+        }
         println!("  New groups added: {new_groups}");
         println!("  Total connections: {}", existing_connections.len());
         println!("  Total groups: {}", existing_groups.len());
