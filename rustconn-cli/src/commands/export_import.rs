@@ -454,6 +454,7 @@ pub(super) fn cmd_import(
             .load_snippets()
             .map_err(|e| CliError::Config(format!("Failed to load existing snippets: {e}")))?;
         let initial_snippet_count = existing_snippets.len();
+        let snippets_base = rustconn_core::config::merge::shared_base(existing_snippets.clone());
 
         for snippet in import_result.snippets {
             let is_duplicate = existing_snippets.iter().any(|s| s.name == snippet.name);
@@ -464,8 +465,9 @@ pub(super) fn cmd_import(
 
         new_snippets = existing_snippets.len() - initial_snippet_count;
         config_manager
-            .save_snippets(&existing_snippets)
-            .map_err(|e| CliError::Config(format!("Failed to save snippets: {e}")))?;
+            .save_snippets_merged(&snippets_base, || Some(existing_snippets))
+            .map_err(|e| CliError::Config(format!("Failed to save snippets: {e}")))
+            .map(|_| ())?;
     }
 
     let loaded_connections =

@@ -957,9 +957,15 @@ impl ConfigManager {
     ) -> ConfigResult<()> {
         self.ensure_config_dir()?;
         let path = self.config_dir.join(CONNECTIONS_FILE);
-        self.merge_save_list(&path, base, mine, Self::read_connections, |merged| {
-            Self::render_connections(merged)
-        })
+        self.merge_save_list(
+            &path,
+            base,
+            mine,
+            Self::read_connections,
+            Self::render_connections,
+            false,
+        )
+        .map(|_| ())
     }
 
     /// Like [`Self::save_connections_merged`], off the async runtime's threads.
@@ -992,12 +998,20 @@ impl ConfigManager {
     ) -> ConfigResult<()> {
         self.ensure_config_dir()?;
         let path = self.config_dir.join(GROUPS_FILE);
-        self.merge_save_list(&path, base, mine, Self::read_groups, |merged| {
-            Self::render_toml(&GroupsFile {
-                written_by: Some(RUNNING_VERSION.to_owned()),
-                groups: std::borrow::Cow::Borrowed(merged),
-            })
-        })
+        self.merge_save_list(
+            &path,
+            base,
+            mine,
+            Self::read_groups,
+            |merged| {
+                Self::render_toml(&GroupsFile {
+                    written_by: Some(RUNNING_VERSION.to_owned()),
+                    groups: std::borrow::Cow::Borrowed(merged),
+                })
+            },
+            false,
+        )
+        .map(|_| ())
     }
 
     /// Like [`Self::save_groups_merged`], off the async runtime's threads.
@@ -1063,15 +1077,16 @@ impl ConfigManager {
         mine: impl FnOnce() -> Option<Vec<T>>,
         read: impl FnOnce(&Self) -> ConfigResult<Vec<T>>,
         render: impl FnOnce(&[T]) -> ConfigResult<String>,
-    ) -> ConfigResult<()> {
+        adopt: bool,
+    ) -> ConfigResult<Option<Vec<T>>> {
         let mut base_guard = base
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let Some(mine) = mine() else {
-            return Ok(());
+            return Ok(None);
         };
 
-        self.with_write_lock(|manager| {
+        let merged = self.with_write_lock(|manager| {
             let theirs = match read(manager) {
                 Ok(theirs) => Some(theirs),
                 Err(e) => {
@@ -1090,15 +1105,18 @@ impl ConfigManager {
             // An unchanged file is left alone: a rewrite would wake every
             // watcher for nothing.
             if theirs.as_deref() == Some(merged.as_slice()) && path.exists() {
-                return Ok(());
+                return Ok(merged);
             }
             let content = render(&merged)?;
-            manager.write_unlocked_as(path, &content, merged == mine)
+            manager.write_unlocked_as(path, &content, merged == mine)?;
+            Ok(merged)
         })?;
 
-        *base_guard = mine;
+        // A caller that takes the merged list into memory has now seen all of
+        // it, so that is its base; one that does not has only acted on `mine`.
+        *base_guard = if adopt { merged.clone() } else { mine };
         drop(base_guard);
-        Ok(())
+        Ok(Some(merged))
     }
 
     /// Saves the trash after merging it with the file; see
@@ -1195,6 +1213,43 @@ impl ConfigManager {
             .into_owned();
         warn_invalid("snippet", &Self::validate_snippets(&snippets));
         Ok(snippets)
+    }
+
+    /// Saves the snippets after merging them with the file; see
+    /// [`Self::save_connections_merged`].
+    ///
+    /// Unlike the connection saves it returns the merged list, so the caller can
+    /// take in what another process added, and `base` becomes that list.
+    /// `None` is returned when `mine` had nothing to save.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the file cannot be serialized, locked or written.
+    pub fn save_snippets_merged(
+        &self,
+        base: &SharedBase<Snippet>,
+        mine: impl FnOnce() -> Option<Vec<Snippet>>,
+    ) -> ConfigResult<Option<Vec<Snippet>>> {
+        self.ensure_config_dir()?;
+        let path = self.config_dir.join(SNIPPETS_FILE);
+        self.merge_save_list(
+            &path,
+            base,
+            mine,
+            |manager| {
+                Ok(manager
+                    .load_marked_toml_file::<SnippetsFile>(&path)?
+                    .snippets
+                    .into_owned())
+            },
+            |merged| {
+                Self::render_toml(&SnippetsFile {
+                    written_by: Some(RUNNING_VERSION.to_owned()),
+                    snippets: std::borrow::Cow::Borrowed(merged),
+                })
+            },
+            true,
+        )
     }
 
     /// Saves snippets to the configuration file
