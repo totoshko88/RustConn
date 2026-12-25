@@ -234,7 +234,7 @@ impl ConnectionDialog {
     pub(super) fn create_view_stack(
         dialog: &adw::Dialog,
         header: &adw::HeaderBar,
-    ) -> (adw::ViewStack, adw::Banner) {
+    ) -> (adw::ViewStack, adw::Banner, super::search::SearchUi) {
         let view_stack = adw::ViewStack::new();
         // The dialog has a fixed content size and every page brings its own
         // ScrolledWindow, so nothing needs the stack to be as large as its
@@ -261,6 +261,11 @@ impl ConnectionDialog {
         main_box.set_width_request(360);
         main_box.set_height_request(400);
         main_box.append(header);
+        // Search over the rows; wired by `new` once every tab exists.
+        let search = super::search::SearchUi::new();
+        header.pack_start(&search.toggle);
+        search.add_shortcut(&main_box);
+        main_box.append(&search.bar);
         // Shown by `set_connection` for a connection a dynamic folder made: a
         // refresh recreates those from the folder's output, keeping only the
         // credentials (`dynamic_folder::keep_user_credentials`).
@@ -273,7 +278,7 @@ impl ConnectionDialog {
         main_box.append(&view_switcher_bar);
         dialog.set_child(Some(&main_box));
 
-        (view_stack, dynamic_banner)
+        (view_stack, dynamic_banner, search)
     }
 
     /// Creates the protocol stack and adds it to the view stack
