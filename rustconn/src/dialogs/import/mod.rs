@@ -6,6 +6,7 @@
 //!
 //! Updated for GTK 4.10+ compatibility using Window instead of Dialog.
 
+mod preview;
 mod sources;
 
 use std::cell::{Cell, RefCell};
@@ -22,6 +23,7 @@ use rustconn_core::import::{
     AnsibleInventoryImporter, AsbruImporter, ImportResult, ImportSource, ImportWarning,
     LibvirtDaemonImporter, LibvirtXmlImporter, RemminaImporter, SshConfigImporter,
 };
+use rustconn_core::models::Connection;
 use rustconn_core::progress::LocalProgressReporter;
 
 use crate::dialogs::widgets::dialog_pack_action;
@@ -34,8 +36,13 @@ pub struct ImportDialog {
     source_list: ListBox,
     progress_bar: ProgressBar,
     progress_label: Label,
+    result_header: Label,
     result_label: Label,
     result_details: Label,
+    review: preview::ReviewParts,
+    cancel_button: Button,
+    /// Saved connections the review compares the import against.
+    existing: Rc<RefCell<Vec<Connection>>>,
     import_button: Button,
     // Note: close_button is not stored as a field since its click handler
     // is connected inline in the constructor and it's not accessed elsewhere
@@ -63,6 +70,19 @@ impl ImportDialog {
         import_button.update_property(&[gtk4::accessible::Property::Label(&i18n("Import"))]);
         import_button.add_css_class("suggested-action");
         dialog_pack_action(&header, &import_button);
+        // Cancel sits on the side opposite the primary action and only shows
+        // on the review page, where leaving must clearly change nothing.
+        let cancel_button = Button::with_label(&i18n("Cancel"));
+        cancel_button.set_visible(false);
+        let close_on_start = gtk4::Settings::default()
+            .and_then(|s| s.gtk_decoration_layout())
+            .and_then(|l| crate::dialogs::widgets::close_button_on_start(&l))
+            == Some(true);
+        if cfg!(target_os = "macos") || close_on_start {
+            header.pack_start(&cancel_button);
+        } else {
+            header.pack_end(&cancel_button);
+        }
 
         // Create main layout with header at top using ToolbarView
         let toolbar_view = adw::ToolbarView::new();
@@ -98,7 +118,8 @@ impl ImportDialog {
         stack.add_named(&progress_page, Some("progress"));
 
         // === Result Page ===
-        let (result_page, result_label, result_details) = Self::create_result_page();
+        let (result_page, result_header, result_label, result_details, preview_box) =
+            Self::create_result_page();
         stack.add_named(&result_page, Some("result"));
 
         // Set initial page
@@ -108,14 +129,24 @@ impl ImportDialog {
         let on_complete_with_source: super::ImportWithSourceCallback = Rc::new(RefCell::new(None));
         let source_name: Rc<RefCell<String>> = Rc::new(RefCell::new(String::new()));
 
+        let result_label_for_review = result_label.clone();
         let dialog_inst = Self {
             dialog,
             stack,
             source_list: source_page.1,
             progress_bar,
             progress_label,
+            result_header,
             result_label,
             result_details,
+            review: preview::ReviewParts {
+                container: preview_box,
+                headline: result_label_for_review,
+                import_button: import_button.clone(),
+                cell: Rc::new(RefCell::new(None)),
+            },
+            cancel_button,
+            existing: Rc::new(RefCell::new(Vec::new())),
             import_button,
             result: Rc::new(RefCell::new(None)),
             source_name,
@@ -183,7 +214,7 @@ impl ImportDialog {
         (vbox, progress_bar, progress_label)
     }
 
-    fn create_result_page() -> (GtkBox, Label, Label) {
+    fn create_result_page() -> (GtkBox, Label, Label, Label, GtkBox) {
         let vbox = GtkBox::new(Orientation::Vertical, 12);
 
         let header = Label::builder()
@@ -196,10 +227,22 @@ impl ImportDialog {
         let result_label = Label::builder()
             .halign(gtk4::Align::Start)
             .wrap(true)
+            .xalign(0.0)
             .build();
         vbox.append(&result_label);
 
         vbox.append(&Separator::new(Orientation::Horizontal));
+
+        let scrolled = ScrolledWindow::builder()
+            .hscrollbar_policy(gtk4::PolicyType::Never)
+            .vscrollbar_policy(gtk4::PolicyType::Automatic)
+            .vexpand(true)
+            .build();
+        let inner = GtkBox::new(Orientation::Vertical, 6);
+
+        // Rows of the review step; empty when there is nothing to choose.
+        let preview_box = GtkBox::new(Orientation::Vertical, 6);
+        inner.append(&preview_box);
 
         let details_header = Label::builder()
             .label(i18n("Details"))
@@ -207,25 +250,21 @@ impl ImportDialog {
             .halign(gtk4::Align::Start)
             .margin_top(8)
             .build();
-        vbox.append(&details_header);
-
-        let scrolled = ScrolledWindow::builder()
-            .hscrollbar_policy(gtk4::PolicyType::Never)
-            .vscrollbar_policy(gtk4::PolicyType::Automatic)
-            .vexpand(true)
-            .build();
+        inner.append(&details_header);
 
         let result_details = Label::builder()
             .halign(gtk4::Align::Start)
             .valign(gtk4::Align::Start)
             .wrap(true)
+            .xalign(0.0)
             .selectable(true)
             .build();
-        scrolled.set_child(Some(&result_details));
+        inner.append(&result_details);
+        scrolled.set_child(Some(&inner));
 
         vbox.append(&scrolled);
 
-        (vbox, result_label, result_details)
+        (vbox, header, result_label, result_details, preview_box)
     }
 
     /// Gets the selected import source ID
@@ -540,6 +579,73 @@ impl ImportDialog {
         details
     }
 
+    /// Gives the dialog the saved connections the review compares against.
+    pub fn set_existing_connections(&self, connections: Vec<Connection>) {
+        *self.existing.borrow_mut() = connections;
+    }
+
+    /// Takes the pending result, keeping only what the review left ticked.
+    fn confirmed_result(
+        result_cell: &Rc<RefCell<Option<ImportResult>>>,
+        review: &preview::ReviewParts,
+    ) -> Option<ImportResult> {
+        let result = result_cell.borrow_mut().take()?;
+        let preview = review.cell.borrow_mut().take();
+        Some(match preview {
+            Some(p) => p.confirmed_result(result),
+            None => result,
+        })
+    }
+
+    /// Fills the result page: the review list when the import found
+    /// connections, otherwise the plain outcome with a Close button.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "mirrors the widgets of the result page 1:1"
+    )]
+    fn show_review(
+        review: &preview::ReviewParts,
+        result_cell: &Rc<RefCell<Option<ImportResult>>>,
+        existing: &[Connection],
+        source_name: &str,
+        header: &Label,
+        summary: &Label,
+        details: &Label,
+        import_button: &Button,
+        cancel_button: &Button,
+    ) {
+        let guard = result_cell.borrow();
+        let Some(result) = guard.as_ref() else { return };
+        *review.cell.borrow_mut() = None;
+        let has_other = !result.groups.is_empty()
+            || !result.snippets.is_empty()
+            || !result.smart_folders.is_empty();
+
+        if result.connections.is_empty() {
+            // Nothing to choose from: keep the importer's own outcome text.
+            header.set_text(&i18n("Import Complete"));
+            while let Some(child) = review.container.first_child() {
+                review.container.remove(&child);
+            }
+            if has_other {
+                import_button.set_label(&i18n("Import"));
+                cancel_button.set_visible(true);
+            } else {
+                import_button.set_label(&i18n("Close"));
+                cancel_button.set_visible(false);
+            }
+            import_button.set_sensitive(true);
+            return;
+        }
+
+        header.set_text(&i18n("Review Import"));
+        details.set_text(&preview::format_notes(result, Self::format_warning));
+        summary.set_text("");
+        import_button.set_label(&i18n("Import"));
+        cancel_button.set_visible(true);
+        preview::populate(review, result, existing, source_name);
+    }
+
     /// Runs the dialog and calls the callback with the result
     ///
     /// The import button is wired to:
@@ -634,7 +740,7 @@ impl ImportDialog {
 
                         *result_cell_c.borrow_mut() = Some(result);
                         stack_c.set_visible_child_name("result");
-                        btn_c.set_label(&i18n("Done"));
+                        btn_c.set_label(&i18n("Import"));
                         btn_c.set_sensitive(true);
                     },
                 );
@@ -671,6 +777,59 @@ impl ImportDialog {
         let source_name_cell = self.source_name.clone();
         let on_complete_with_source = self.on_complete_with_source.clone();
         let parent_window = self.parent.clone();
+        let review = self.review.clone();
+        let existing = self.existing.clone();
+        let result_header = self.result_header.clone();
+        let cancel_button = self.cancel_button.clone();
+
+        // Review step: whichever importer filled the result and switched to
+        // the result page, list what it found and let the user pick. Runs in
+        // an idle so the importer's own code has finished setting its texts.
+        {
+            let review = review.clone();
+            let existing = existing.clone();
+            let result_cell = result_cell.clone();
+            let source_name_cell = source_name_cell.clone();
+            let result_label = result_label.clone();
+            let result_details = result_details.clone();
+            let import_button = import_button.clone();
+            let cancel_button = cancel_button.clone();
+            let result_header = result_header.clone();
+            self.stack.connect_visible_child_name_notify(move |stack| {
+                if stack.visible_child_name().as_deref() != Some("result") {
+                    return;
+                }
+                let review = review.clone();
+                let existing = existing.clone();
+                let result_cell = result_cell.clone();
+                let source_name_cell = source_name_cell.clone();
+                let result_label = result_label.clone();
+                let result_details = result_details.clone();
+                let import_button = import_button.clone();
+                let cancel_button = cancel_button.clone();
+                let result_header = result_header.clone();
+                gtk4::glib::idle_add_local_once(move || {
+                    Self::show_review(
+                        &review,
+                        &result_cell,
+                        &existing.borrow(),
+                        &source_name_cell.borrow(),
+                        &result_header,
+                        &result_label,
+                        &result_details,
+                        &import_button,
+                        &cancel_button,
+                    );
+                });
+            });
+        }
+
+        cancel_button.connect_clicked({
+            let dialog = dialog.clone();
+            move |_| {
+                dialog.close();
+            }
+        });
 
         // Closing from the result page (Esc, ✕) applies the import exactly as
         // "Done" does, so the "Successfully imported" summary stays true. Done
@@ -679,8 +838,9 @@ impl ImportDialog {
             let result_cell = result_cell.clone();
             let source_name_cell = source_name_cell.clone();
             let on_complete_with_source = on_complete_with_source.clone();
+            let review = review.clone();
             dialog.connect_closed(move |_| {
-                let pending = result_cell.borrow_mut().take();
+                let pending = Self::confirmed_result(&result_cell, &review);
                 if pending.is_some()
                     && let Some(ref cb) = *on_complete_with_source.borrow()
                 {
@@ -695,10 +855,10 @@ impl ImportDialog {
             let current_page = stack.visible_child_name();
 
             if current_page.as_deref() == Some("result") {
-                // Done - close dialog
+                // Import the ticked entries and close the dialog
                 if let Some(ref cb) = *on_complete_with_source.borrow() {
                     let source = source_name_cell.borrow().clone();
-                    cb(result_cell.borrow_mut().take(), source);
+                    cb(Self::confirmed_result(&result_cell, &review), source);
                 }
                 dialog.close();
                 return;
@@ -965,7 +1125,7 @@ impl ImportDialog {
 
                         *result_cell_c.borrow_mut() = Some(result);
                         stack_c.set_visible_child_name("result");
-                        btn_c.set_label(&i18n("Done"));
+                        btn_c.set_label(&i18n("Import"));
                         btn_c.set_sensitive(true);
                     },
                 );

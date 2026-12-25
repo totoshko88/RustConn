@@ -966,6 +966,9 @@ pub fn show_new_group_dialog_with_parent(
 /// Shows the import dialog
 pub fn show_import_dialog(window: &gtk4::Window, state: SharedAppState, sidebar: SharedSidebar) {
     let dialog = ImportDialog::new(Some(&window.clone().upcast()));
+    if let Ok(s) = state.try_borrow() {
+        dialog.set_existing_connections(s.list_connections_owned());
+    }
 
     let window_clone = window.clone();
     dialog.run_with_source(move |result, source_name| {
