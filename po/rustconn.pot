@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.29.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 07:14+0200\n"
+"POT-Creation-Date: 2026-12-25 08:22+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,7 +18,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2654
+#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2658
 #: rustconn/src/dialogs/credential_transfer.rs:643
 #: rustconn/src/dialogs/credential_transfer.rs:652
 #: rustconn/src/dialogs/credential_transfer.rs:719
@@ -114,7 +114,7 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
-#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2847
+#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2851
 #: rustconn/src/script_runner.rs:961 rustconn/src/toast.rs:295
 msgid "OK"
 msgstr ""
@@ -170,40 +170,40 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
-#: rustconn/src/app.rs:2143
+#: rustconn/src/app.rs:2147
 msgid "{} is locked. Unlock it to use the saved passwords."
 msgstr ""
 
-#: rustconn/src/app.rs:2146
+#: rustconn/src/app.rs:2150
 msgid "Unlock…"
 msgstr ""
 
-#: rustconn/src/app.rs:2154 rustconn/src/dialogs/backend_missing.rs:84
+#: rustconn/src/app.rs:2158 rustconn/src/dialogs/backend_missing.rs:84
 #: rustconn/src/embedded_rdp/connection.rs:2616 rustconn/src/vault_ops.rs:66
 #: rustconn/src/vault_ops.rs:316 rustconn/src/window/construct.rs:860
 msgid "Open Settings"
 msgstr ""
 
-#: rustconn/src/app.rs:2175
+#: rustconn/src/app.rs:2179
 msgid ""
 "{} is selected, but the system keyring is not accessible. Run: sudo snap "
 "connect rustconn:password-manager-service — or open Settings, then Secrets, "
 "to choose another backend."
 msgstr ""
 
-#: rustconn/src/app.rs:2180
+#: rustconn/src/app.rs:2184
 msgid ""
 "{} is selected, but it cannot store passwords yet: {}. Open Settings, then "
 "Secrets."
 msgstr ""
 
-#: rustconn/src/app.rs:2605
+#: rustconn/src/app.rs:2609
 msgid ""
 "The user guide could not be opened. Check your default browser and try "
 "again. Details: {}"
 msgstr ""
 
-#: rustconn/src/app.rs:2630
+#: rustconn/src/app.rs:2634
 msgid ""
 "Quit RustConn, then run this command in a terminal and reproduce the "
 "problem. The log is written to rustconn.log in the current directory. "
@@ -211,75 +211,75 @@ msgid ""
 "file paths. Read it before you share it."
 msgstr ""
 
-#: rustconn/src/app.rs:2632 rustconn/src/dialogs/settings/mod.rs:412
+#: rustconn/src/app.rs:2636 rustconn/src/dialogs/settings/mod.rs:412
 msgid "Debug Logging"
 msgstr ""
 
-#: rustconn/src/app.rs:2655 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
+#: rustconn/src/app.rs:2659 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
 msgid "Copy Command"
 msgstr ""
 
-#: rustconn/src/app.rs:2671
+#: rustconn/src/app.rs:2675
 msgid ""
 "Modern connection manager for Linux with a GTK4/Wayland-native interface. "
 "Manage SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes, and Zero Trust "
 "connections from a single application."
 msgstr ""
 
-#: rustconn/src/app.rs:2750
+#: rustconn/src/app.rs:2754
 msgid "User Guide"
 msgstr ""
 
-#: rustconn/src/app.rs:2752
+#: rustconn/src/app.rs:2756
 msgid "Installation"
 msgstr ""
 
-#: rustconn/src/app.rs:2756
+#: rustconn/src/app.rs:2760
 msgid "Releases"
 msgstr ""
 
-#: rustconn/src/app.rs:2760
+#: rustconn/src/app.rs:2764
 msgid "Changelog"
 msgstr ""
 
-#: rustconn/src/app.rs:2770
+#: rustconn/src/app.rs:2774
 msgid "Special Thanks"
 msgstr ""
 
-#: rustconn/src/app.rs:2786
+#: rustconn/src/app.rs:2790
 msgid "Made in Ukraine"
 msgstr ""
 
-#: rustconn/src/app.rs:2787
+#: rustconn/src/app.rs:2791
 msgid "All contributors and supporters"
 msgstr ""
 
-#: rustconn/src/app_lock.rs:289
+#: rustconn/src/app_lock.rs:299
 msgid "Sessions are open. Unlock RustConn to quit."
 msgstr ""
 
-#: rustconn/src/app_lock.rs:306
+#: rustconn/src/app_lock.rs:316
 msgid "Changes Are Not Being Saved"
 msgstr ""
 
-#: rustconn/src/app_lock.rs:308
+#: rustconn/src/app_lock.rs:318
 msgid ""
 "The configuration files were encrypted after this RustConn started. Restart "
 "RustConn and enter the App Lock password. Changes made until then are lost."
 msgstr ""
 
-#: rustconn/src/app_lock.rs:528 rustconn/src/dialogs/bitwarden_unlock.rs:194
+#: rustconn/src/app_lock.rs:538 rustconn/src/dialogs/bitwarden_unlock.rs:194
 #: rustconn/src/dialogs/key_unlock.rs:148
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1421
 #: rustconn/src/secret_popover.rs:103
 msgid "Unlocking…"
 msgstr ""
 
-#: rustconn/src/app_lock.rs:644 rustconn/src/app_lock.rs:708
+#: rustconn/src/app_lock.rs:654 rustconn/src/app_lock.rs:718
 msgid "RustConn Is Locked"
 msgstr ""
 
-#: rustconn/src/app_lock.rs:654
+#: rustconn/src/app_lock.rs:664
 #: rustconn/src/dialogs/connection/general_tab.rs:344
 #: rustconn/src/dialogs/connection/ssh.rs:385
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:112
@@ -287,14 +287,14 @@ msgstr ""
 #: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:97
 #: rustconn/src/dialogs/password.rs:165 rustconn/src/dialogs/template.rs:700
 #: rustconn/src/window/connection_dialogs.rs:537
-#: rustconn/src/window/copy_field_actions.rs:331
+#: rustconn/src/window/copy_field_actions.rs:333
 #: rustconn/src/window/edit_dialogs.rs:1008
 #: rustconn/src/window/edit_group.rs:289 rustconn/src/window/edit_group.rs:780
 #: rustconn/src/window/edit_group.rs:803 rustconn/src/window/mc_launch.rs:629
 msgid "Password"
 msgstr ""
 
-#: rustconn/src/app_lock.rs:662 rustconn/src/dialogs/bitwarden_unlock.rs:158
+#: rustconn/src/app_lock.rs:672 rustconn/src/dialogs/bitwarden_unlock.rs:158
 #: rustconn/src/dialogs/diagnostics_text.rs:200
 #: rustconn/src/dialogs/kdbx_unlock.rs:122
 #: rustconn/src/dialogs/key_unlock.rs:71
@@ -304,15 +304,15 @@ msgstr ""
 msgid "Unlock"
 msgstr ""
 
-#: rustconn/src/app_lock.rs:696
+#: rustconn/src/app_lock.rs:706
 msgid "The App Lock settings cannot be read: {}"
 msgstr ""
 
-#: rustconn/src/app_lock.rs:772 rustconn/src/dialogs/app_lock.rs:265
+#: rustconn/src/app_lock.rs:782 rustconn/src/dialogs/app_lock.rs:265
 msgid "Incorrect password"
 msgstr ""
 
-#: rustconn/src/app_lock.rs:776 rustconn/src/app_lock.rs:778
+#: rustconn/src/app_lock.rs:786 rustconn/src/app_lock.rs:788
 #: rustconn/src/dialogs/app_lock.rs:274 rustconn/src/dialogs/kdbx_unlock.rs:218
 #: rustconn/src/dialogs/portable_unlock.rs:191
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3318
@@ -365,8 +365,8 @@ msgstr ""
 #: rustconn/src/embedded_rdp/polling_handlers.rs:85
 #: rustconn/src/embedded_vnc/ui.rs:86
 #: rustconn/src/terminal/session_lifecycle.rs:799
-#: rustconn/src/terminal/tab_labels.rs:749
-#: rustconn/src/terminal/tab_labels.rs:1185
+#: rustconn/src/terminal/tab_labels.rs:751
+#: rustconn/src/terminal/tab_labels.rs:1187
 msgid "Session disconnected"
 msgstr ""
 
@@ -2309,7 +2309,7 @@ msgstr ""
 #: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:61
 #: rustconn/src/dialogs/export.rs:389 rustconn/src/dialogs/template.rs:618
 #: rustconn/src/dialogs/template.rs:1909 rustconn/src/split_view/bridge.rs:2075
-#: rustconn/src/window/copy_field_actions.rs:327
+#: rustconn/src/window/copy_field_actions.rs:329
 #: rustconn/src/window/edit_dialogs.rs:981
 msgid "Host"
 msgstr ""
@@ -2913,7 +2913,7 @@ msgstr ""
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:83
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:143
 #: rustconn/src/dialogs/export.rs:395 rustconn/src/dialogs/template.rs:627
-#: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/copy_field_actions.rs:293
+#: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/copy_field_actions.rs:295
 #: rustconn/src/window/edit_dialogs.rs:992
 #: rustconn/src/window/network_tools/tftp.rs:124
 #: rustconn/src/window/network_tools/tftp.rs:127
@@ -2972,7 +2972,7 @@ msgstr ""
 #: rustconn/src/dialogs/export.rs:407 rustconn/src/dialogs/password.rs:160
 #: rustconn/src/dialogs/template.rs:634 rustconn/src/split_view/bridge.rs:2083
 #: rustconn/src/window/connection_dialogs.rs:518
-#: rustconn/src/window/copy_field_actions.rs:330
+#: rustconn/src/window/copy_field_actions.rs:332
 #: rustconn/src/window/edit_dialogs.rs:1001
 #: rustconn/src/window/edit_group.rs:261
 msgid "Username"
@@ -3040,7 +3040,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection/general_tab.rs:315
 #: rustconn/src/dialogs/script.rs:254
-#: rustconn/src/window/copy_field_actions.rs:240
+#: rustconn/src/window/copy_field_actions.rs:242
 #: rustconn/src/window/edit_group.rs:1179
 #: rustconn/src/window/edit_group.rs:1234
 #: rustconn/src/window/remote_script.rs:647
@@ -3716,8 +3716,8 @@ msgstr ""
 #: rustconn/src/embedded_session_toolbar.rs:794
 #: rustconn/src/split_view/adapter.rs:285
 #: rustconn/src/split_view/adapter.rs:1133
-#: rustconn/src/terminal/tab_labels.rs:766
-#: rustconn/src/terminal/tab_labels.rs:1176
+#: rustconn/src/terminal/tab_labels.rs:768
+#: rustconn/src/terminal/tab_labels.rs:1178
 msgid "View Only"
 msgstr ""
 
@@ -4976,7 +4976,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection/web.rs:146
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:996
-#: rustconn/src/window/copy_field_actions.rs:329
+#: rustconn/src/window/copy_field_actions.rs:331
 msgid "Address"
 msgstr ""
 
@@ -7584,7 +7584,7 @@ msgstr ""
 #: rustconn/src/dialogs/install_client.rs:304
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:228
 #: rustconn/src/monitor_mode.rs:105
-#: rustconn/src/window/copy_field_actions.rs:508
+#: rustconn/src/window/copy_field_actions.rs:510
 msgid "Copied"
 msgstr ""
 
@@ -8349,7 +8349,7 @@ msgid "{} bits"
 msgstr ""
 
 #: rustconn/src/dialogs/password_generator.rs:396
-#: rustconn/src/window/copy_field_actions.rs:584
+#: rustconn/src/window/copy_field_actions.rs:586
 msgid "Password copied (auto-clears in 30s)"
 msgstr ""
 
@@ -12511,7 +12511,7 @@ msgid "Auto-reconnect"
 msgstr ""
 
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:118
-#: rustconn/src/window/copy_field_actions.rs:332
+#: rustconn/src/window/copy_field_actions.rs:334
 msgid "SSH Command"
 msgstr ""
 
@@ -15013,7 +15013,7 @@ msgstr ""
 
 #. Translators: starts the tab tooltip line listing the sessions shown in a
 #. split view, e.g. "Panes: server_A, server_B". Keep it on one line.
-#: rustconn/src/terminal/split_title.rs:276
+#: rustconn/src/terminal/split_title.rs:279
 msgid "Panes:"
 msgstr ""
 
@@ -15751,64 +15751,64 @@ msgstr ""
 msgid "Touch your hardware key to unlock the password database"
 msgstr ""
 
-#: rustconn/src/window/copy_field_actions.rs:235
+#: rustconn/src/window/copy_field_actions.rs:237
 msgid "No password stored"
 msgstr ""
 
-#: rustconn/src/window/copy_field_actions.rs:236
+#: rustconn/src/window/copy_field_actions.rs:238
 msgid "Secret vault"
 msgstr ""
 
-#: rustconn/src/window/copy_field_actions.rs:237
+#: rustconn/src/window/copy_field_actions.rs:239
 msgid "Asked on each connection"
 msgstr ""
 
-#: rustconn/src/window/copy_field_actions.rs:238
+#: rustconn/src/window/copy_field_actions.rs:240
 msgid "Inherited from a group"
 msgstr ""
 
-#: rustconn/src/window/copy_field_actions.rs:239
+#: rustconn/src/window/copy_field_actions.rs:241
 msgid "Global variable"
 msgstr ""
 
-#: rustconn/src/window/copy_field_actions.rs:260
+#: rustconn/src/window/copy_field_actions.rs:262
 msgid "{} (from group {})"
 msgstr ""
 
-#: rustconn/src/window/copy_field_actions.rs:264
+#: rustconn/src/window/copy_field_actions.rs:266
 msgid "Inherited from a group, none set"
 msgstr ""
 
-#: rustconn/src/window/copy_field_actions.rs:328
+#: rustconn/src/window/copy_field_actions.rs:330
 msgid "Port ({})"
 msgstr ""
 
-#: rustconn/src/window/copy_field_actions.rs:500
+#: rustconn/src/window/copy_field_actions.rs:502
 msgid "Copied (auto-clears in {}s)"
 msgstr ""
 
-#: rustconn/src/window/copy_field_actions.rs:558
+#: rustconn/src/window/copy_field_actions.rs:560
 msgid "No username configured"
 msgstr ""
 
-#: rustconn/src/window/copy_field_actions.rs:572
+#: rustconn/src/window/copy_field_actions.rs:574
 msgid "Username copied"
 msgstr ""
 
-#: rustconn/src/window/copy_field_actions.rs:595
+#: rustconn/src/window/copy_field_actions.rs:597
 msgid "Cached password is empty"
 msgstr ""
 
-#: rustconn/src/window/copy_field_actions.rs:626
+#: rustconn/src/window/copy_field_actions.rs:628
 msgid "Password is empty"
 msgstr ""
 
-#: rustconn/src/window/copy_field_actions.rs:627
 #: rustconn/src/window/copy_field_actions.rs:629
+#: rustconn/src/window/copy_field_actions.rs:631
 msgid "No password configured for this connection"
 msgstr ""
 
-#: rustconn/src/window/copy_field_actions.rs:632
+#: rustconn/src/window/copy_field_actions.rs:634
 msgid "Could not retrieve password from secret backend"
 msgstr ""
 
