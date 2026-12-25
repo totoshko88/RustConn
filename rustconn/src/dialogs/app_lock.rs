@@ -406,7 +406,7 @@ fn show_dialog(parent: &impl IsA<gtk4::Widget>, on_changed: Rc<dyn Fn()>) {
         let off_button = gtk4::Button::builder()
             .label(i18n("Turn Off App Lock"))
             .halign(gtk4::Align::Center)
-            .css_classes(["pill", "destructive-action"])
+            .css_classes(["pill"])
             .build();
         let off_group = adw::PreferencesGroup::new();
         off_group.add(&off_button);
