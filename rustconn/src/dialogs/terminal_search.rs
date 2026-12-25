@@ -174,6 +174,7 @@ impl TerminalSearchBar {
         options_row.insert(&regex_toggle, -1);
         options_row.insert(&highlight_all, -1);
         options_row.insert(&match_label, -1);
+        crate::dialogs::widgets::make_flow_box_layout_only(&options_row);
 
         let bar = GtkBox::new(Orientation::Vertical, 6);
         bar.set_widget_name(BAR_NAME);

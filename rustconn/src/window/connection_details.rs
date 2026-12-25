@@ -239,6 +239,7 @@ fn action_bar(id: Uuid) -> gtk4::FlowBox {
         });
         bar.insert(&button, -1);
     }
+    crate::dialogs::widgets::make_flow_box_layout_only(&bar);
     bar
 }
 
