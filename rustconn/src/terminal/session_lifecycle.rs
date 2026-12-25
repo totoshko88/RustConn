@@ -1268,6 +1268,16 @@ impl TerminalNotebook {
         *self.on_reconnect.borrow_mut() = Some(Box::new(callback));
     }
 
+    /// Sets the callback invoked when "Refresh Credentials and Reconnect" is
+    /// chosen on a disconnected tab. The callback receives `(session_id,
+    /// connection_id)`.
+    pub fn set_on_refresh_reconnect<F>(&self, callback: F)
+    where
+        F: Fn(Uuid, Uuid) + 'static,
+    {
+        *self.on_refresh_reconnect.borrow_mut() = Some(Box::new(callback));
+    }
+
     /// Sets the callback invoked with the connection ID when a session's
     /// command could not be started, so the caller can mark it failed.
     pub fn set_on_spawn_failed<F>(&self, callback: F)
