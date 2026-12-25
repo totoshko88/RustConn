@@ -88,6 +88,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Remmina files carry the right SSH authentication method** - the numbers in `ssh_auth` were off by one from Remmina's, so a key file profile was imported with password authentication, and an exported one opened in Remmina with the SSH agent. X11 forwarding is now read from the key Remmina uses. A file an older RustConn exported with `ssh_auth=2` and a key file is still read as a key file. (`rustconn-core/src/import/remmina.rs`, `rustconn-core/src/export/remmina.rs`) Contributed by @roms2000 ([PR #621](https://github.com/totoshko88/RustConn/pull/621)).
 - **A SecureCRT export no longer overwrites sessions of the same name** - the second one replaced the first in the same folder; it now gets a suffix. (`rustconn-core/src/export/securecrt.rs`) Contributed by @roms2000 ([PR #621](https://github.com/totoshko88/RustConn/pull/621)).
 - **A libvirt description with an `&` is imported whole** - only the text after the last entity was kept. (`rustconn-core/src/import/libvirt.rs`) Contributed by @roms2000 ([PR #621](https://github.com/totoshko88/RustConn/pull/621)).
+- **The disconnect banner stays off a fullscreen session in its own window** - in fullscreen the content extends under the top bars, so the banner covered the first lines of the session. It now heads the content. (`rustconn/src/detached_window.rs`) Contributed by @roms2000 ([PR #615](https://github.com/totoshko88/RustConn/pull/615)).
 
 ### Changed
 
