@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Environment row in the connection editor and the group dialog, with a text badge** - the sidebar tooltip and screen reader description say `Environment: Production`, and the tab title and split pane header start with a short word such as `PROD · name`; the label never relies on colour alone. A multi-line paste into a production terminal always asks, whatever the Settings switch says.
 - **Guardrails for Production** - the script run dialog names the production hosts and the core refuses to start a production host unless the run was confirmed (`RemoteHost::production`, `RunOptions::production_confirmed`), so no entry point can skip the question; Tab Broadcast (main window, group window and split panes) asks when two or more of its sessions are production; `rustconn-cli run-script` and `run-command` name production hosts in the prompt, and `--yes` skips it. Commands you type are not parsed.
 - **Connection Details shows the effective Environment** - the popover lists the connection's own environment or the nearest group's, next to Credentials; the Environment row of the editor is found by the editor search like any other row.
+- **Duplicate Tab in a detached window** - a session in its own window has **Duplicate Tab** in its menu, which opens another session of the same saved connection in a window of its own. (`rustconn/src/detached_window.rs`, `rustconn/src/window/detach_actions.rs`)
 
 ### Fixed
 
@@ -54,6 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Variables from Simple Sync are rolled back when the settings cannot be saved** - the new variables stayed in memory while the settings file kept the old list, so they vanished at the next start. They are now taken back out when the save fails, which is reported as a change that could not be applied, and the next sync adds them again. Syncing twice never adds a variable twice (matched by name). (`rustconn/src/state/sync.rs`)
 - **RustConn no longer crashes after the only tab of a window is dragged out** - the tab bar's own gesture stayed open under the drag and ended on a later pointer move or click, on a tab that had already gone to its new window. (`rustconn/src/terminal/tab_transfer.rs`)
 - **A banner no longer covers the tab bar in a narrow window** - with libadwaita older than 1.7, a banner whose text wrapped or whose button moved below it got the height of one line and drew over what was under it. (`rustconn/src/banner_layout.rs`, `rustconn/src/toast.rs`)
+- **Rename Tab and Save Output work in a tabbed window** - both were always greyed out in the right-click menu of its tabs, and choosing an Activity Monitor mode there had no effect. (`rustconn/src/terminal/tab_menu_hosted.rs`)
 
 ### Changed
 
@@ -67,6 +69,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A plain file among encrypted ones is reported** - with App Lock encryption on, a data file that is read as plain text (left by an interrupted switch-over, written by an older RustConn, or put there by someone else) is still accepted, but RustConn now logs a warning and keeps a notice for the window to show, once per file; the next save encrypts it. (`rustconn-core/src/config/encryption.rs`)
 - **A damaged copy left encrypted is reported** - turning App Lock encryption off decrypts the copies RustConn once put aside (`.bak`, `.unreadable-…`) too. A damaged one does not keep the encryption on, but it then stays encrypted with a key that is gone; RustConn now keeps a notice naming it, not only a log line. (`rustconn-core/src/config/encryption.rs`)
 - **Remmina import reads passwords through the Secret Service directly** - the importer looks up the `org.remmina.Password` item (attributes `filename` and `key`) with the built-in `oo7` client instead of starting `secret-tool`, so it works in Flatpak and Snap, where `secret-tool` is not shipped. `secret-tool` is used only when no Secret Service answers. If neither works, the import shows one warning that Remmina passwords were not imported, instead of failing silently. The lookup runs on the import worker thread and keeps its 30 s limit. (`rustconn-core/src/import/remmina.rs`, `rustconn-core/src/secret/remmina_keyring.rs`)
+- **Duplicate Tab in a tabbed window opens the new tab in that window**, next to the one it was taken from, instead of in the main window. (`rustconn/src/window/detach_actions.rs`, `rustconn/src/terminal/tab_menu_hosted.rs`)
 
 ## [0.29.3] - 2026-12-24
 
