@@ -172,6 +172,42 @@ impl MainWindow {
         });
         window.add_action(&connect_all_action);
 
+        // Refresh Credentials and Reconnect: drop every cached copy of the
+        // connection's credentials, then connect through the normal credential
+        // resolution (vault unlock flow included). The saved connection is not
+        // changed. Target: the connection id as a string.
+        let refresh_action = gio::SimpleAction::new(
+            "refresh-credentials-reconnect",
+            Some(glib::VariantTy::STRING),
+        );
+        let state_clone = state.clone();
+        let notebook_clone = self.terminal_notebook.clone();
+        let split_view_clone = self.split_view.clone();
+        let sidebar_clone = sidebar.clone();
+        let monitoring_clone = self.monitoring.clone();
+        let activity_clone_refresh = self.activity_coordinator.clone();
+        refresh_action.connect_activate(move |_, param| {
+            if let Some(param) = param
+                && let Some(id_str) = param.get::<String>()
+                && let Ok(conn_id) = Uuid::parse_str(&id_str)
+            {
+                // Only the fact is logged: never a user name, secret or vault key.
+                tracing::info!(%conn_id, "Refreshing credentials and reconnecting");
+                crate::state::forget_cached_credentials(&state_clone, conn_id);
+                sidebar_clone.update_connection_status(&conn_id.to_string(), "connecting");
+                Self::start_connection_with_credential_resolution(
+                    state_clone.clone(),
+                    notebook_clone.clone(),
+                    split_view_clone.clone(),
+                    sidebar_clone.clone(),
+                    monitoring_clone.clone(),
+                    conn_id,
+                    Some(activity_clone_refresh.clone()),
+                );
+            }
+        });
+        window.add_action(&refresh_action);
+
         // Sync Now action — exports Master groups, imports Import groups
         let sync_now_action = gio::SimpleAction::new("sync-now", None);
         let state_clone = state.clone();

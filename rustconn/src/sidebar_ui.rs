@@ -495,6 +495,14 @@ fn connection_menu_items(
     if has_wol {
         tools.push(ContextMenuItem::action(&i18n("Wake-on-LAN"), "wake-on-lan"));
     }
+    // A live session would be duplicated, so only an idle connection offers it.
+    if !is_connected && !has_external_session {
+        tools.push(ContextMenuItem::action_with_target(
+            &i18n("Refresh Credentials and Reconnect"),
+            "refresh-credentials-reconnect",
+            &conn_id.to_variant(),
+        ));
+    }
     items.push(ContextMenuItem::Submenu {
         label: i18n("Tools"),
         items: tools,

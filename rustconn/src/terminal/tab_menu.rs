@@ -711,6 +711,36 @@ impl TerminalNotebook {
         });
         action_group.add_action(&reconnect_action);
 
+        // "Refresh Credentials and Reconnect": like Reconnect, but the window
+        // forgets the cached credentials first and resolves them again.
+        let refresh_action = gio::SimpleAction::new("refresh-reconnect", None);
+        let context_page_refresh = context_page.clone();
+        let sessions_for_refresh = self.sessions.clone();
+        let session_info_for_refresh = self.session_info.clone();
+        let on_refresh_for_menu = self.on_refresh_reconnect.clone();
+        refresh_action.connect_activate(move |_, _| {
+            let Some(target_page) = context_page_refresh.borrow().clone() else {
+                return;
+            };
+            let session_id = sessions_for_refresh
+                .borrow()
+                .iter()
+                .find(|(_, p)| *p == &target_page)
+                .map(|(id, _)| *id);
+            let connection_id = session_id.and_then(|sid| {
+                session_info_for_refresh
+                    .borrow()
+                    .get(&sid)
+                    .map(|i| i.connection_id)
+            });
+            if let (Some(session_id), Some(connection_id)) = (session_id, connection_id)
+                && let Some(ref cb) = *on_refresh_for_menu.borrow()
+            {
+                cb(session_id, connection_id);
+            }
+        });
+        action_group.add_action(&refresh_action);
+
         // "Close All in Group" action — closes all tabs belonging to the same group
         let close_all_group_action = gio::SimpleAction::new("close-all-in-group", None);
         let context_page_close_group = context_page.clone();
@@ -1469,6 +1499,13 @@ impl TerminalNotebook {
         if state.is_disconnected {
             let reconnect_section = gio::Menu::new();
             reconnect_section.append(Some(&i18n("Reconnect")), Some("tab.reconnect"));
+            // A saved connection only: a local shell has no credentials.
+            if state.connection.is_some() {
+                reconnect_section.append(
+                    Some(&i18n("Refresh Credentials and Reconnect")),
+                    Some("tab.refresh-reconnect"),
+                );
+            }
             menu.append_section(None, &reconnect_section);
         }
 

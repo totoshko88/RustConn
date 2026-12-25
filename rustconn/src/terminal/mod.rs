@@ -301,6 +301,9 @@ pub struct TerminalNotebook {
     tab_group_manager: Rc<RefCell<TabGroupManager>>,
     /// Callback for reconnect button clicks (session_id, connection_id)
     on_reconnect: Rc<RefCell<Option<Box<dyn Fn(Uuid, Uuid)>>>>,
+    /// Callback for "Refresh Credentials and Reconnect" in the tab menu
+    /// (session_id, connection_id)
+    on_refresh_reconnect: Rc<RefCell<Option<Box<dyn Fn(Uuid, Uuid)>>>>,
     /// Callback run with the connection ID when a session's command could not
     /// be started (missing client binary, PTY failure). Such a session has no
     /// process, so no `child-exited` ever follows to mark it failed.
@@ -771,6 +774,7 @@ impl TerminalNotebook {
             split_session_colors: Rc::new(RefCell::new(HashMap::new())),
             tab_group_manager: Rc::new(RefCell::new(TabGroupManager::new())),
             on_reconnect: Rc::new(RefCell::new(None)),
+            on_refresh_reconnect: Rc::new(RefCell::new(None)),
             on_spawn_failed: Rc::new(RefCell::new(None)),
             on_cloud_login: Rc::new(RefCell::new(None)),
             split_pane_box_provider: Rc::new(RefCell::new(None)),

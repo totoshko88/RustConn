@@ -906,6 +906,10 @@ When a connection fails before it has a session tab, RustConn opens a tab for th
 - An RDP server that refuses the password gets no failure tab: RustConn asks for the password again instead.
 - The sidebar still marks a failed connection, and History still records the attempt.
 
+### Refresh Credentials and Reconnect
+
+RustConn keeps the credentials it resolved for a connection for a few minutes, so a reconnect does not ask the vault again. When the password changed on the server and in your vault, choose **Refresh Credentials and Reconnect** to make the next attempt read the vault again: in the connection's context menu under **Tools** (for a connection with no live session), or in the right-click menu of a disconnected tab. RustConn drops its cached copy of that connection's credentials and connects through the normal credential resolution, so a locked vault asks to be unlocked as usual. Other connections keep their cache, apart from one extra vault lookup. The saved connection is not changed, and the log records only that a refresh happened, never a user name or a secret.
+
 ### Auto-reconnect on Session Failure
 
 When a terminal session such as SSH disconnects unexpectedly (server reboot, network failure), RustConn automatically probes the host with exponential backoff and reconnects when the server comes back online. The connection's **Automatic Reconnection** settings (Edit connection → **Advanced**) set the number of attempts and the first and largest delay; without them RustConn makes 3 attempts, waiting 1 s and doubling up to 30 s. The reconnect banner is still shown for manual reconnect if auto-reconnect gives up. When reconnecting would be wrong (a refused SSH login, a session that crashed right after starting, expired cloud credentials) it is skipped, see [Session Reconnect](#session-reconnect).
