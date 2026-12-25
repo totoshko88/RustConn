@@ -232,6 +232,10 @@ impl View {
         self.run_button.connect_clicked(move |_| {
             if view.running.get() {
                 view.cancel.borrow().cancel();
+                // The worker may need a moment to stop; show that the click
+                // registered and stop further clicks.
+                view.run_button.set_label(&i18n("Cancelling…"));
+                view.run_button.set_sensitive(false);
             } else {
                 view.start();
             }
@@ -255,6 +259,7 @@ impl View {
 
     fn set_running(&self, running: bool) {
         self.running.set(running);
+        self.run_button.set_sensitive(true);
         self.spinner.set_visible(running);
         self.summary_icon.set_visible(!running);
         self.copy_button
