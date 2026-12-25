@@ -810,6 +810,32 @@ A non-interactive way for a script or a wrapper to run one command on one host, 
 
 Output and exit status are `run-script`'s: lines prefixed with `[connection name]`, exit `0` when the command exited with status 0 and `2` (`5` with `--detailed-exit-codes`) when it did not. The command's own exit status is `hosts[0].exit_code` in the JSON. The command is not stored anywhere by RustConn; it appears in the confirmation prompt and in the process list of the machine for the time `ssh` runs.
 
+### diagnose — Find out why a connection does not work
+
+```bash
+rustconn-cli diagnose "Server" [--timeout 10] [--detailed] [-f table|json]
+```
+
+`test` is the quick probe: one line per connection, fit for a batch. `diagnose` takes one connection through five steps and says which one breaks and what to do about it:
+
+1. **Configuration**: host and port, whether the host uses a variable, the jump hosts and where they are set (the connection or inherited), and settings that put the route out of reach of a probe (ProxyCommand, RD Gateway, SOCKS).
+2. **Required components**: the client program the protocol needs (OpenSSH, FreeRDP 3 or the embedded RDP client, a VNC viewer, a browser, `kubectl`, the AWS CLI) and how to install it for the way RustConn was installed.
+3. **Credentials**: where the credentials come from, without reading them. A vault is asked whether it is reachable and has an entry; a credential script is never run. The command line cannot tell whether the application has unlocked a vault, so that case is reported as a warning.
+4. **Local checks**: DNS, `known_hosts`, and for SSH the key file (present, readable, not open to other users) and the agent.
+5. **Route checks**: a dial to the target and the first bytes it sends (the SSH banner, the VNC `RFB` banner, a TLS handshake for an HTTPS Web connection), or the first jump host and then the target through it with `ssh -W` in batch mode, which never sends a password. Failover gateways are dialled one by one.
+
+A failed check does not stop the run: the steps that do not depend on the network still report. A check that needs what a failed one did not give is skipped, and says so. Nothing is changed (no connection, `known_hosts`, vault or setting) and no password is read or sent. `Ctrl+C` cancels; what finished is still printed.
+
+```bash
+rustconn-cli diagnose "My Server"                  # Safe report
+rustconn-cli diagnose "My Server" --detailed       # Adds host names and key file names
+rustconn-cli diagnose "My Server" --format json    # The same data, structured
+```
+
+The default report is meant to be pasted into an issue: hosts appear as `target` and `jump-1`, and the report holds no user name, path or identifier. `--detailed` adds host names and key file names, still no user name, path or secret. The text is English whatever the locale.
+
+Exit code `0` when no check failed (warnings and skipped checks do not count), `2` when one failed or the run was cancelled, `1` when the configuration could not be loaded.
+
 ### test — Test connectivity
 
 ```bash

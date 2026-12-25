@@ -157,6 +157,8 @@ rustconn/src/dialogs/tunnel_builder/path_diagram.rs
 rustconn/src/dialogs/tunnel_builder/step_connection.rs
 rustconn/src/dialogs/tunnel_builder/step_forwards.rs
 rustconn/src/dialogs/tunnel_builder/step_review.rs
+rustconn/src/dialogs/diagnostics.rs
+rustconn/src/dialogs/diagnostics_text.rs
 rustconn/src/dialogs/wol.rs
 rustconn/src/dialogs/network_scan.rs
 rustconn/src/dialogs/workspace.rs

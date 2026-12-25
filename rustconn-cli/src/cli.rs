@@ -779,6 +779,26 @@ pub enum Commands {
         format: Option<OutputFormat>,
     },
 
+    /// Find out why a connection does not work
+    #[command(about = "Check a connection step by step and say what to fix")]
+    Diagnose {
+        /// Connection name or UUID
+        name: String,
+
+        /// Limit of one network check, in seconds
+        #[arg(short, long, default_value = "10")]
+        timeout: u64,
+
+        /// Include host names and key file names in the report (never user
+        /// names, paths or secrets)
+        #[arg(short, long)]
+        detailed: bool,
+
+        /// Output format (table, json)
+        #[arg(short, long, value_enum)]
+        format: Option<OutputFormat>,
+    },
+
     /// Delete a connection
     #[command(about = "Delete a connection")]
     Delete {
