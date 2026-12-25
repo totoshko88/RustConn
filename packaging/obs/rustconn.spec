@@ -6,7 +6,7 @@
 #
 
 Name:           rustconn
-Version:        0.29.3
+Version:        0.30.0
 Release:        0
 # rpmlint caps Summary at 79 characters (summary-too-long, badness 200); the
 # protocol list belongs in %%description, which has room for all of it. Kept in
@@ -400,6 +400,24 @@ done
 %{_datadir}/icons/hicolor/*/apps/io.github.totoshko88.RustConn.*
 
 %changelog
+* Fri Dec 25 2026 Anton Isaiev <totoshko88@gmail.com> - 0.30.0-0
+- Version bump to 0.30.0
+- Added: App Lock, an optional password for the RustConn windows and rustconn-cli, with an option to encrypt the connections and settings on disk (thanks to alsoGAMER)
+- Added: Diagnose Connection dialog and rustconn-cli diagnose check a connection in five steps and end in a verdict
+- Added: Environment labels (Production, Staging, Development or custom) for connections and groups, with a text badge and guardrails for Production hosts
+- Added: Import shows a review step: untick entries and see exact and potential duplicates before anything is saved
+- Added: Refresh Credentials and Reconnect in the Troubleshoot menu of a connection and in the menu of a disconnected tab
+- Added: Search in the connection editor; Settings search also finds rows by synonyms
+- Added: Connection Details shows the description, group path, tags, password source, jump hosts, environment and last connection time
+- Added: Duplicate Tab in a detached or tabbed window (thanks to roms2000); closing a local shell with a running command asks first (issue #616, requested by fp1us)
+- Fixed: Snippets, templates, clusters and global variables saved by the GUI and rustconn-cli at the same time are merged, not overwritten
+- Fixed: Remmina import reads passwords through the Secret Service, so it works in Flatpak and Snap
+- Fixed: Simple Sync reports changes it could not apply and rolls back variables when the settings cannot be saved
+- Fixed: Remove from agent no longer guesses a key file
+- Fixed: A crash after the only tab of a window is dragged out, and a banner covering the tab bar (thanks to roms2000)
+- Fixed: The command palette Connect resolves credentials and opens RDP (issue #606, reported by runguyenhuu)
+- Fixed: Keyboard passthrough lets no application shortcut back in (thanks to roms2000)
+- Fixed: The connection editor, the New Connection wizard, Network Scan, Components and the detached window fit a 360 px window
 * Thu Dec 24 2026 Anton Isaiev <totoshko88@gmail.com> - 0.29.3-0
 - Version bump to 0.29.3
 - Added: an optional Quick Connect button in the header bar, after the sidebar button (issue #606)
