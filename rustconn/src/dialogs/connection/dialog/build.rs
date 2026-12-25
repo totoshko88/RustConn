@@ -33,7 +33,8 @@ impl ConnectionDialog {
     )]
     pub fn new(parent: Option<&gtk4::Window>, state: crate::state::SharedAppState) -> Self {
         let (dialog, header, save_btn, test_btn) = Self::create_window_with_header(parent);
-        let (view_stack, dynamic_banner, search_ui) = Self::create_view_stack(&dialog, &header);
+        let (view_stack, dynamic_banner, search_ui, view_switcher) =
+            Self::create_view_stack(&dialog, &header);
 
         // === Basic Tab ===
         let basic = crate::dialogs::connection::general_tab::create_basic_tab();
@@ -877,6 +878,7 @@ impl ConnectionDialog {
         );
 
         search_ui.wire(&view_stack);
+        Self::name_switcher_buttons(&view_stack, &view_switcher);
 
         let result = Self {
             dialog,

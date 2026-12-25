@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The tab bar of the connection editor fits a 360 px window (plan 4.1, C7)** - the six tab names were cut off; below 560 px wide the bar shows icons only, with the tab name as a tooltip, and wider windows keep the text.
+
 - **Jump-host pickers in the connection editor and the group editor need less width (plan 1.4)** - the drop-down asked for 200 px and now asks for 140 px, so the rows fit a 360 px window.
 
 - **RustConn watches nothing for App Lock until App Lock is on (review M1)** - the handler on every window, the controller that sees every event of every window (embedded RDP and VNC included) and the subscription to screen lock were set up for everyone. They now start when a lock exists, and App Lock turned off removes them again. The input controller is only there while the idle timer is on.
