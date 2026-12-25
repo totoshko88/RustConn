@@ -1774,6 +1774,10 @@ fn setup_tray_handling(
     // Updates session count, recent connections, and window visibility
     // with dirty-flag tracking.
     let state_clone = state;
+    {
+        let state = state_clone.clone();
+        crate::app_lock::on_lock(move || crate::state::forget_all_cached_credentials(&state));
+    }
     let tray_for_state = tray_manager;
     let state_cache = std::rc::Rc::new(std::cell::RefCell::new(TrayStateCache::default()));
     let window_for_state = window.gtk_window().downgrade();

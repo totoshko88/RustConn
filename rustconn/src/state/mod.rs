@@ -169,6 +169,13 @@ impl CredentialCache {
     fn forget(&mut self, connection_id: Uuid) -> bool {
         self.0.remove(&connection_id).is_some()
     }
+
+    /// Drops every entry. Returns how many there were.
+    fn clear(&mut self) -> usize {
+        let count = self.0.len();
+        self.0.clear();
+        count
+    }
 }
 
 /// What startup found wrong with the config files, reported once by the main window.
@@ -683,6 +690,22 @@ impl AppState {
             ),
             None => cached,
         })
+    }
+
+    /// Drops every cached credential of every connection, for App Lock.
+    ///
+    /// Same three copies as [`Self::forget_cached_credentials`], but for all
+    /// connections. Open sessions are not touched; the next connect reads the
+    /// vault again.
+    pub fn forget_all_cached_credentials(&mut self) {
+        let removed = self.password_cache.clear();
+        crate::vault_miss_cache::forget_all();
+        rustconn_core::secret::sync_on_next_unlock();
+        let manager = self.secret_manager.clone();
+        gtk4::glib::spawn_future_local(async move {
+            manager.clear_cache().await;
+        });
+        tracing::info!(removed, "Cached credentials dropped");
     }
 
     /// Drops every cached copy of how to sign in to a connection (issue #351).
@@ -2739,6 +2762,23 @@ fn keep_unreadable_file(
 /// Shared application state type
 pub type SharedAppState = Rc<RefCell<AppState>>;
 
+/// Runs [`AppState::forget_all_cached_credentials`], waiting for the next idle
+/// when the state is borrowed. Called when App Lock engages.
+pub fn forget_all_cached_credentials(state: &SharedAppState) {
+    if let Ok(mut state_mut) = state.try_borrow_mut() {
+        state_mut.forget_all_cached_credentials();
+        return;
+    }
+    let state = state.clone();
+    gtk4::glib::idle_add_local_once(move || {
+        if let Ok(mut state_mut) = state.try_borrow_mut() {
+            state_mut.forget_all_cached_credentials();
+        } else {
+            tracing::warn!("Application state busy; cached credentials are kept until they expire");
+        }
+    });
+}
+
 /// Runs [`AppState::forget_cached_credentials`] from a session callback.
 ///
 /// A failure is reported from inside widget callbacks, which can run while
@@ -2985,6 +3025,19 @@ mod credential_cache_tests {
         assert!(cache.get(refused).is_none());
         let kept = cache.get(other).expect("an unrelated entry survives");
         assert_eq!(kept.password.expose_secret(), "right");
+    }
+
+    #[test]
+    fn clearing_the_cache_drops_every_entry() {
+        let mut cache = CredentialCache::default();
+        let (a, b) = (Uuid::new_v4(), Uuid::new_v4());
+        cache.insert(a, creds("one"));
+        cache.insert(b, creds("two"));
+
+        assert_eq!(cache.clear(), 2);
+
+        assert!(cache.get(a).is_none() && cache.get(b).is_none());
+        assert_eq!(cache.clear(), 0);
     }
 
     #[test]
