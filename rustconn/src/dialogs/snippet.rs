@@ -12,8 +12,7 @@ use std::rc::Rc;
 use adw::prelude::*;
 use gtk4::prelude::*;
 use gtk4::{
-    Box as GtkBox, Button, Entry, Grid, Label, ListBox, ListBoxRow, Orientation, ScrolledWindow,
-    TextView,
+    Box as GtkBox, Button, Entry, ListBox, ListBoxRow, Orientation, ScrolledWindow, TextView,
 };
 use libadwaita as adw;
 use rustconn_core::models::{Snippet, SnippetVariable};
@@ -63,12 +62,10 @@ struct VariableRow {
     name: String,
     /// The `ListBoxRow` widget containing this variable
     row: ListBoxRow,
-    /// Entry widget for the variable name (read-only display)
-    name_entry: Entry,
-    /// Entry widget for the variable description
-    desc_entry: Entry,
-    /// Entry widget for the default value
-    default_entry: Entry,
+    /// Row for the variable description
+    desc_entry: adw::EntryRow,
+    /// Row for the default value
+    default_entry: adw::EntryRow,
 }
 
 impl SnippetDialog {
@@ -350,54 +347,31 @@ impl SnippetDialog {
         hbox.set_margin_start(12);
         hbox.set_margin_end(12);
 
-        let grid = Grid::builder()
-            .row_spacing(4)
-            .column_spacing(8)
-            .hexpand(true)
-            .build();
+        let grid = adw::PreferencesGroup::builder().hexpand(true).build();
 
         // Variable name (read-only display)
-        let name_label = Label::builder()
-            .label(i18n("Name:"))
-            .halign(gtk4::Align::End)
+        let name_row = adw::ActionRow::builder()
+            .title(i18n("Name"))
+            .subtitle(name)
+            .use_markup(false)
+            .subtitle_selectable(true)
+            .css_classes(["property"])
             .build();
-        let name_entry = Entry::builder()
-            .text(name)
-            .editable(false)
-            .css_classes(["monospace"])
-            .build();
-        grid.attach(&name_label, 0, 0, 1, 1);
-        grid.attach(&name_entry, 1, 0, 1, 1);
+        grid.add(&name_row);
 
         // Description
-        let desc_label = Label::builder()
-            .label(i18n("Description:"))
-            .halign(gtk4::Align::End)
-            .build();
-        let desc_entry = Entry::builder()
-            .hexpand(true)
-            .placeholder_text(i18n("Variable description"))
-            .build();
+        let desc_entry = adw::EntryRow::builder().title(i18n("Description")).build();
         if let Some(d) = description {
             desc_entry.set_text(d);
         }
-        grid.attach(&desc_label, 0, 1, 1, 1);
-        grid.attach(&desc_entry, 1, 1, 1, 1);
+        grid.add(&desc_entry);
 
         // Default value
-        let default_label = Label::builder()
-            .label(i18n("Default:"))
-            .halign(gtk4::Align::End)
-            .build();
-        let default_entry = Entry::builder()
-            .hexpand(true)
-            .placeholder_text(i18n("Default value"))
-            .build();
+        let default_entry = adw::EntryRow::builder().title(i18n("Default")).build();
         if let Some(d) = default {
             default_entry.set_text(d);
         }
-        grid.attach(&default_label, 0, 2, 1, 1);
-        grid.attach(&default_entry, 1, 2, 1, 1);
+        grid.add(&default_entry);
 
         hbox.append(&grid);
 
@@ -406,7 +380,6 @@ impl SnippetDialog {
         VariableRow {
             name: name.to_string(),
             row,
-            name_entry,
             desc_entry,
             default_entry,
         }
@@ -646,7 +619,7 @@ impl SnippetFormWidgets {
                 let desc = v.desc_entry.text();
                 let default = v.default_entry.text();
                 SnippetVariable {
-                    name: v.name_entry.text().to_string(),
+                    name: v.name.clone(),
                     description: if desc.trim().is_empty() {
                         None
                     } else {
