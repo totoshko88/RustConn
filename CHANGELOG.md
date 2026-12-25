@@ -5,6 +5,12 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **A narrow window is no longer cut off while a session is monitored** - the monitoring bar asked for more than 500 px, so below that the right side of the window, with its close button, the menu and the end of each terminal line, was out of view. The bar now scrolls sideways when it does not fit. (`rustconn/src/monitoring.rs`)
+
 ## [0.29.3] - 2026-12-24
 
 ### Added

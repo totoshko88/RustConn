@@ -50,8 +50,9 @@ impl LiveTooltip {
 ///
 /// Layout: `[CPU: ██░░ 45%] [RAM: ██░░ 62%] [Disk: ██░░ 78%] [↓ 1.2 MB/s ↑ 0.3 MB/s]`
 pub struct MonitoringBar {
-    /// Root container
-    container: gtk4::Box,
+    /// Root widget. It scrolls sideways without a scrollbar, so the sections do
+    /// not add up to a minimum width for the window or the split pane.
+    root: gtk4::ScrolledWindow,
     /// CPU level bar
     cpu_bar: gtk4::LevelBar,
     /// CPU percentage label
@@ -190,8 +191,14 @@ impl MonitoringBar {
         container.append(&status_icon);
         container.append(&info_section);
 
-        // Initially hidden until first metrics arrive
-        container.set_visible(false);
+        let root = gtk4::ScrolledWindow::builder()
+            .hscrollbar_policy(gtk4::PolicyType::External)
+            .vscrollbar_policy(gtk4::PolicyType::Never)
+            .focusable(false)
+            .child(&container)
+            // Initially hidden until first metrics arrive
+            .visible(false)
+            .build();
 
         let mem_tooltip = LiveTooltip::attach(&mem_section);
         let disk_tooltip = LiveTooltip::attach(&disk_section);
@@ -199,7 +206,7 @@ impl MonitoringBar {
         let info_tooltip = LiveTooltip::attach(&info_section);
 
         Self {
-            container,
+            root,
             cpu_bar,
             cpu_label,
             mem_bar,
@@ -334,8 +341,8 @@ impl MonitoringBar {
         self.refresh_info_tooltip();
 
         // Show the bar once we have data
-        if !self.container.is_visible() {
-            self.container.set_visible(true);
+        if !self.root.is_visible() {
+            self.root.set_visible(true);
         }
     }
 
@@ -446,7 +453,7 @@ impl MonitoringBar {
     pub fn mark_stopped(&self) {
         self.collector_stopped.set(true);
         self.status_icon.set_visible(true);
-        self.container.add_css_class("monitoring-stale");
+        self.root.add_css_class("monitoring-stale");
         self.refresh_info_tooltip();
     }
 
@@ -476,24 +483,24 @@ impl MonitoringBar {
 
     /// Returns the root widget for embedding in a container
     #[must_use]
-    pub fn widget(&self) -> &gtk4::Box {
-        &self.container
+    pub fn widget(&self) -> &gtk4::ScrolledWindow {
+        &self.root
     }
 
     /// Shows the monitoring bar
     pub fn show(&self) {
-        self.container.set_visible(true);
+        self.root.set_visible(true);
     }
 
     /// Hides the monitoring bar
     pub fn hide(&self) {
-        self.container.set_visible(false);
+        self.root.set_visible(false);
     }
 
     /// Returns whether the bar is currently visible
     #[must_use]
     pub fn is_visible(&self) -> bool {
-        self.container.is_visible()
+        self.root.is_visible()
     }
 }
 
@@ -972,6 +979,22 @@ mod tests {
 
     use super::MonitoringCoordinator;
     use rustconn_core::monitoring::MonitoringSettings;
+
+    #[test]
+    #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
+    fn the_bar_fits_the_narrowest_window() {
+        use gtk4::prelude::*;
+
+        if gtk4::init().is_err() {
+            return;
+        }
+        let bar = super::MonitoringBar::new();
+        bar.show();
+        let (width, ..) = bar.widget().measure(gtk4::Orientation::Horizontal, -1);
+        assert!(width <= 360, "the bar needs {width} px");
+        let (height, ..) = bar.widget().measure(gtk4::Orientation::Vertical, -1);
+        assert!(height > 0, "the bar keeps the height of its sections");
+    }
 
     /// `detach_bar` removes the session from both `bars` and `handles`, and
     /// reports via its return value whether a bar actually existed —
