@@ -975,7 +975,7 @@ fn install_group_window_tab_menu(group: &Rc<SessionGroupWindow>, handles: &Detac
         let notebook_for_title = handles.notebook.clone();
         notebook.install_hosted_tab_menu(
             group.tab_view(),
-            group.tab_bar(),
+            group.window(),
             crate::terminal::HostedTabs {
                 session_of_page: Rc::new(move |page| for_page.upgrade()?.session_for_page(page)),
                 retitle: Rc::new(move |session, label| {

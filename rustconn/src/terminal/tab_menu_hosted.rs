@@ -56,12 +56,16 @@ impl TerminalNotebook {
     /// Mirrors [`Self::setup_tab_context_menu`]: one stable `gio::Menu` is set as
     /// the view's model and rebuilt in place before each show, because replacing
     /// the model object under a live popover crashed the main window's menu.
-    /// The `tab` action group goes on both the view and the bar, since the
-    /// popover is parented to the bar.
+    ///
+    /// The `tab` action group goes on `window`, not on the tab bar as in the main
+    /// window: the popover hangs off the bar's inner tab box, which has actions
+    /// of its own and so looked up the group's owner when it was put into the
+    /// window. A group added to the bar after that never reaches it, which left
+    /// Rename Tab and Save Output greyed out.
     pub(crate) fn install_hosted_tab_menu(
         &self,
         tab_view: &adw::TabView,
-        tab_bar: &adw::TabBar,
+        window: &adw::ApplicationWindow,
         hosted: HostedTabs,
     ) {
         let menu = gio::Menu::new();
@@ -145,8 +149,7 @@ impl TerminalNotebook {
             set_monitor.set_state(&i32::try_from(mode_index).unwrap_or(0).to_variant());
             Self::populate_hosted_tab_menu(&menu, &copy_submenu, &state);
         });
-        tab_view.insert_action_group("tab", Some(&action_group));
-        tab_bar.insert_action_group("tab", Some(&action_group));
+        window.insert_action_group("tab", Some(&action_group));
     }
     /// Fills the detached window's tab menu in place.
     ///
@@ -371,6 +374,50 @@ mod tests {
                 Some(session.as_str()),
                 "{action} must target the tab's session"
             );
+        }
+    }
+    /// The menu's popover hangs off the tab bar's inner tab box, so that is where
+    /// its actions must resolve, in a window that was put together before the
+    /// menu was installed.
+    #[test]
+    #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
+    fn the_tab_actions_reach_the_tab_box() {
+        fn descendant(widget: &gtk4::Widget, type_name: &str) -> Option<gtk4::Widget> {
+            if widget.type_().name() == type_name {
+                return Some(widget.clone());
+            }
+            let mut child = widget.first_child();
+            while let Some(current) = child {
+                if let Some(found) = descendant(&current, type_name) {
+                    return Some(found);
+                }
+                child = current.next_sibling();
+            }
+            None
+        }
+        if libadwaita::init().is_err() {
+            return;
+        }
+        let app = libadwaita::Application::builder()
+            .application_id("io.github.totoshko88.RustConn.Test.HostedTabMenu")
+            .flags(gio::ApplicationFlags::NON_UNIQUE)
+            .build();
+        let _ = app.register(None::<&gio::Cancellable>);
+        let group = crate::session_group_window::SessionGroupWindow::new(&app, "");
+        let notebook = TerminalNotebook::new(false);
+        notebook.install_hosted_tab_menu(
+            group.tab_view(),
+            group.window(),
+            super::HostedTabs {
+                session_of_page: std::rc::Rc::new(|_| None),
+                retitle: std::rc::Rc::new(|_, _| {}),
+            },
+        );
+        let tab_box = descendant(group.window().upcast_ref(), "AdwTabBox")
+            .expect("the tab bar has a tab box");
+        // No tab was right-clicked, so the actions are found but do nothing.
+        for action in ["tab.rename-tab-label", "tab.save-output"] {
+            assert!(tab_box.activate_action(action, None).is_ok(), "{action}");
         }
     }
     fn collect_targets(model: &gio::MenuModel) -> Vec<(String, String)> {

@@ -5,6 +5,12 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Rename Tab and Save Output work in a tabbed window** - both were always greyed out in the right-click menu of its tabs, and choosing an Activity Monitor mode there had no effect. (`rustconn/src/terminal/tab_menu_hosted.rs`)
+
 ## [0.29.3] - 2026-12-24
 
 ### Added

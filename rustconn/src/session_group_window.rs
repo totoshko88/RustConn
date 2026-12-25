@@ -1318,7 +1318,7 @@ impl SessionGroupWindow {
         &self.window
     }
 
-    /// The tab bar of the window, for the tab menu's action group.
+    /// The tab bar of the window.
     #[must_use]
     pub fn tab_bar(&self) -> &adw::TabBar {
         &self.tiling.tab_bar
