@@ -86,6 +86,10 @@ pub(super) fn cmd_diagnose(
         });
         run(request, &SystemEnv::new(), &cancel, &|_| {}).await
     });
+    // Dropping the runtime would wait for blocking work the run abandoned
+    // (a slow lookup, the agent probe), with Ctrl+C already consumed. The
+    // report is complete, so do not wait for it.
+    runtime.shutdown_background();
 
     let detail = if detailed {
         Detail::Detailed

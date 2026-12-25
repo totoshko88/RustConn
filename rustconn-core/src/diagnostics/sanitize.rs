@@ -197,7 +197,7 @@ fn redact_field(field: Field, detail: Detail, who: &Identity) -> Option<Field> {
         Field::File(path) if detailed => Field::File(file_name(&path).into()),
         Field::Raw(text) if detailed => Field::Raw(clean(&scrub(&text, who), MAX_FREE_TEXT)),
         Field::ConnectionName(_) | Field::File(_) | Field::Raw(_) => return None,
-        Field::Version(v) => Field::Version(clean(&v, 40)),
+        Field::Version(v) => Field::Version(clean(&scrub(&v, who), 40)),
         Field::CredentialKind(k) => Field::CredentialKind(clean(&k, 20)),
         other => other,
     })

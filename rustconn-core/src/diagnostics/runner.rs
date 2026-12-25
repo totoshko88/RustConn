@@ -399,9 +399,11 @@ impl<'a> Runner<'a> {
                 || path.clone(),
                 |p| shellexpand::tilde(p).into_owned().into(),
             );
-            let state = self.env.key_file(&expanded);
-            let verdict = classify::key_file(state, &path);
-            self.note(step, CheckId::KeyFile, verdict);
+            let env = self.env;
+            self.check(step, CheckId::KeyFile, async move {
+                classify::key_file(env.key_file(&expanded).await, &path)
+            })
+            .await;
         }
         let wants_agent = matches!(auth, SshAuthMethod::Agent)
             || matches!(key_source, SshKeySource::Agent { .. });
@@ -821,6 +823,11 @@ fn endpoint_of(c: &Connection) -> Endpoint {
         }
         _ => {}
     }
+    // Before `web_endpoint`, which cannot parse `https://x:${PORT}/` and would
+    // call a variable in the URL an invalid endpoint.
+    if c.host.contains("${") {
+        return Endpoint::Variable;
+    }
     let (host, port) = if c.protocol == ProtocolType::Web {
         match web_endpoint(&c.host, c.port) {
             Ok(ok) => ok,
@@ -831,9 +838,6 @@ fn endpoint_of(c: &Connection) -> Endpoint {
     };
     if host.is_empty() || port == 0 {
         return Endpoint::Invalid;
-    }
-    if host.contains("${") || c.host.contains("${") {
-        return Endpoint::Variable;
     }
     Endpoint::Ok(host, port)
 }

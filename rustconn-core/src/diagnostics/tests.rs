@@ -39,6 +39,8 @@ struct Fake {
     agent: AgentState,
     /// How long a dial takes, to test cancel and limits.
     tcp_delay: Duration,
+    /// How long a key-file look takes.
+    key_delay: Duration,
     asked: Mutex<Vec<String>>,
 }
 
@@ -56,6 +58,7 @@ impl Fake {
             key: KeyFileState::Readable { loose: false },
             agent: AgentState::Running(1),
             tcp_delay: Duration::ZERO,
+            key_delay: Duration::ZERO,
             asked: Mutex::new(Vec::new()),
         }
     }
@@ -104,7 +107,8 @@ impl DiagnosticsEnv for Fake {
     async fn known_host(&self, _: &str, _: u16, _: Duration) -> KnownHostState {
         self.known
     }
-    fn key_file(&self, _: &Path) -> KeyFileState {
+    async fn key_file(&self, _: &Path) -> KeyFileState {
+        tokio::time::sleep(self.key_delay).await;
         self.key
     }
     async fn agent_state(&self, _: Duration) -> AgentState {
@@ -731,6 +735,35 @@ async fn the_run_has_a_deadline() {
         .find(|c| c.id == CheckId::Tcp(Target::Target))
         .unwrap();
     assert_eq!(tcp.skip, Some(SkipReason::TimedOut));
+}
+
+#[tokio::test]
+async fn a_slow_key_file_cannot_hold_the_run_past_its_deadline() {
+    let mut env = Fake::healthy();
+    env.key_delay = Duration::from_secs(30);
+    let options = DiagnosticsOptions {
+        run_timeout: Duration::from_millis(200),
+        ..DiagnosticsOptions::default()
+    };
+    let mut c = ssh();
+    c.password_source = PasswordSource::None;
+    if let crate::models::ProtocolConfig::Ssh(s) = &mut c.protocol_config {
+        s.auth_method = crate::models::SshAuthMethod::PublicKey;
+        s.key_path = Some("/tmp/some-key".into());
+    }
+    let began = std::time::Instant::now();
+    let report = run_one(&c, &[], &[], &env, &options, &CancellationToken::new()).await;
+    assert!(began.elapsed() < Duration::from_secs(2));
+    let key = report.checks().find(|c| c.id == CheckId::KeyFile).unwrap();
+    assert_eq!(key.skip, Some(SkipReason::TimedOut));
+}
+
+#[tokio::test]
+async fn a_variable_in_a_web_url_is_a_warning_not_an_invalid_endpoint() {
+    let mut c = Connection::new_ssh("w".into(), "https://x:${PORT}/".into(), 443);
+    c.protocol = crate::models::ProtocolType::Web;
+    let report = simple(&c, &Fake::healthy()).await;
+    assert_eq!(status_of(&report, CheckId::Endpoint), CheckStatus::Warning);
 }
 
 // ------------------------------------------------------------ report ---
