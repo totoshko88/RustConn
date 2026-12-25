@@ -73,7 +73,7 @@ pub fn create_logging_page() -> (
     // Output logging
     let log_output_row = adw::SwitchRow::builder()
         .title(i18n("Terminal Output"))
-        .subtitle(i18n("Full session transcript"))
+        .subtitle(super::search_hints::log_output_subtitle())
         .sensitive(false)
         .build();
 
