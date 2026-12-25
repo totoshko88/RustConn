@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 18:27+0200\n"
+"POT-Creation-Date: 2026-12-25 20:29+0200\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Uzbek\n"
@@ -22,7 +22,7 @@ msgstr ""
 #: rustconn/src/dialogs/credential_transfer.rs:652
 #: rustconn/src/dialogs/credential_transfer.rs:719
 #: rustconn/src/dialogs/export.rs:1164 rustconn/src/dialogs/history.rs:340
-#: rustconn/src/dialogs/import/mod.rs:668
+#: rustconn/src/dialogs/import/mod.rs:676
 #: rustconn/src/dialogs/import/sources.rs:714
 #: rustconn/src/dialogs/key_setup.rs:1037
 #: rustconn/src/dialogs/portable_passphrase_change.rs:376
@@ -52,7 +52,7 @@ msgstr "Yopish"
 #: rustconn/src/dialogs/diagnostics.rs:175
 #: rustconn/src/dialogs/diagnostics.rs:268
 #: rustconn/src/dialogs/flatpak_components.rs:350
-#: rustconn/src/dialogs/history.rs:199 rustconn/src/dialogs/import/mod.rs:116
+#: rustconn/src/dialogs/history.rs:199 rustconn/src/dialogs/import/mod.rs:124
 #: rustconn/src/dialogs/install_client.rs:239
 #: rustconn/src/dialogs/kdbx_unlock.rs:116
 #: rustconn/src/dialogs/key_setup.rs:625 rustconn/src/dialogs/key_unlock.rs:70
@@ -79,7 +79,7 @@ msgstr "Yopish"
 #: rustconn/src/sidebar/saved_searches.rs:179
 #: rustconn/src/split_view/adapter.rs:1572
 #: rustconn/src/terminal/link_open.rs:341
-#: rustconn/src/terminal/safe_paste.rs:172
+#: rustconn/src/terminal/safe_paste.rs:173
 #: rustconn/src/terminal/split_close.rs:148
 #: rustconn/src/terminal/split_close.rs:519
 #: rustconn/src/terminal/split_close.rs:567
@@ -89,7 +89,7 @@ msgstr "Yopish"
 #: rustconn/src/window/clusters.rs:434 rustconn/src/window/edit_group.rs:2301
 #: rustconn/src/window/edit_group.rs:2350
 #: rustconn/src/window/edit_group.rs:3096
-#: rustconn/src/window/group_broadcast.rs:320
+#: rustconn/src/window/group_broadcast.rs:325
 #: rustconn/src/window/key_setup.rs:1027 rustconn/src/window/mc_launch.rs:635
 #: rustconn/src/window/mod.rs:623
 #: rustconn/src/window/network_tools/remote_edit.rs:96
@@ -790,7 +790,7 @@ msgstr "Kirish buyrug‘i"
 #: rustconn/src/sidebar_ui.rs:307 rustconn/src/terminal/config.rs:454
 #: rustconn/src/terminal/tab_menu.rs:1674
 #: rustconn/src/terminal/tab_menu_hosted.rs:183
-#: rustconn/src/window/connection_details.rs:259
+#: rustconn/src/window/connection_details.rs:260
 msgid "Copy"
 msgstr "Nusxalash"
 
@@ -1012,7 +1012,7 @@ msgid_plural "{} connections match this pattern"
 msgstr[0] "{} ulanish ushbu namunaga mos keladi"
 
 #: rustconn/src/dialogs/cluster.rs:185 rustconn/src/dialogs/cluster.rs:237
-#: rustconn/src/dialogs/terminal_search.rs:401
+#: rustconn/src/dialogs/terminal_search.rs:402
 msgid "Invalid regex pattern"
 msgstr "Noto'g'ri regex shabloni"
 
@@ -1150,12 +1150,12 @@ msgid "Quick Connect"
 msgstr "Tezkor ulanish"
 
 #: rustconn/src/dialogs/command_palette.rs:695
-#: rustconn/src/dialogs/import/mod.rs:109
-#: rustconn/src/dialogs/import/mod.rs:110
-#: rustconn/src/dialogs/import/mod.rs:665
-#: rustconn/src/dialogs/import/mod.rs:678
-#: rustconn/src/dialogs/import/mod.rs:777
-#: rustconn/src/dialogs/import/mod.rs:1163
+#: rustconn/src/dialogs/import/mod.rs:117
+#: rustconn/src/dialogs/import/mod.rs:118
+#: rustconn/src/dialogs/import/mod.rs:673
+#: rustconn/src/dialogs/import/mod.rs:686
+#: rustconn/src/dialogs/import/mod.rs:785
+#: rustconn/src/dialogs/import/mod.rs:1171
 #: rustconn/src/dialogs/import/sources.rs:357
 #: rustconn/src/dialogs/import/sources.rs:449
 #: rustconn/src/dialogs/import/sources.rs:545
@@ -1235,7 +1235,7 @@ msgid "Switch Tab"
 msgstr "Varaqni almashtirish"
 
 #: rustconn/src/dialogs/command_palette.rs:708 rustconn/src/sidebar_ui.rs:570
-#: rustconn/src/terminal/script_recorder.rs:202
+#: rustconn/src/terminal/script_recorder.rs:203
 #: rustconn/src/terminal/tab_menu.rs:1722
 #: rustconn/src/terminal/tab_menu_hosted.rs:219
 msgid "Share Session (read-only)"
@@ -1250,14 +1250,14 @@ msgid "Stop Sharing"
 msgstr "Ulashishni toʻxtatish"
 
 #: rustconn/src/dialogs/command_palette.rs:710
-#: rustconn/src/terminal/script_recorder.rs:192
+#: rustconn/src/terminal/script_recorder.rs:193
 #: rustconn/src/terminal/tab_menu.rs:1708
 #: rustconn/src/terminal/tab_menu_hosted.rs:205
 msgid "Stop Script Recording"
 msgstr "Skript yozib olishni toʻxtatish"
 
 #: rustconn/src/dialogs/command_palette.rs:711
-#: rustconn/src/terminal/script_recorder.rs:206
+#: rustconn/src/terminal/script_recorder.rs:207
 #: rustconn/src/terminal/tab_menu.rs:1737
 msgid "Start TFTP Server"
 msgstr "TFTP serverini ishga tushirish"
@@ -5925,7 +5925,7 @@ msgid "Search connection types"
 msgstr "Ulanish turlarini qidirish"
 
 #: rustconn/src/dialogs/connection_wizard/protocol_page.rs:481
-#: rustconn/src/dialogs/import/mod.rs:101
+#: rustconn/src/dialogs/import/mod.rs:109
 msgid "Import Connections"
 msgstr "Ulanishlarni import qilish"
 
@@ -6925,7 +6925,7 @@ msgstr "Eksport tayyorlanmoqda…"
 msgid "Export Complete"
 msgstr "Eksport tugallandi"
 
-#: rustconn/src/dialogs/export.rs:505 rustconn/src/dialogs/import/mod.rs:282
+#: rustconn/src/dialogs/export.rs:505 rustconn/src/dialogs/import/mod.rs:290
 msgid "Details"
 msgstr "Tafsilotlar"
 
@@ -6945,7 +6945,7 @@ msgstr "Chiqish fayllari:"
 msgid "Exported"
 msgstr "Eksport qilindi"
 
-#: rustconn/src/dialogs/export.rs:781 rustconn/src/dialogs/import/mod.rs:589
+#: rustconn/src/dialogs/export.rs:781 rustconn/src/dialogs/import/mod.rs:597
 #: rustconn/src/dialogs/import/preview.rs:358
 msgid "Warnings ({}):"
 msgstr "Ogohlantirishlar ({}):"
@@ -7283,11 +7283,11 @@ msgstr "Belgilar"
 msgid "Emoji"
 msgstr "Emoji"
 
-#: rustconn/src/dialogs/import/mod.rs:73 rustconn/src/dialogs/import/mod.rs:675
+#: rustconn/src/dialogs/import/mod.rs:81 rustconn/src/dialogs/import/mod.rs:683
 msgid "Review Import"
 msgstr "Importni ko'rib chiqish"
 
-#: rustconn/src/dialogs/import/mod.rs:75
+#: rustconn/src/dialogs/import/mod.rs:83
 msgid ""
 "No connections were found. You can import {} group(s), {} snippet(s) and {} "
 "smart folder(s)."
@@ -7295,45 +7295,45 @@ msgstr ""
 "Hech qanday ulanish topilmadi. {} ta guruh, {} ta snippet va {} ta aqlli "
 "jildni import qilishingiz mumkin."
 
-#: rustconn/src/dialogs/import/mod.rs:87 rustconn/src/dialogs/import/mod.rs:255
+#: rustconn/src/dialogs/import/mod.rs:95 rustconn/src/dialogs/import/mod.rs:263
 msgid "Import Complete"
 msgstr "Import tugallandi"
 
-#: rustconn/src/dialogs/import/mod.rs:89
+#: rustconn/src/dialogs/import/mod.rs:97
 #: rustconn/src/dialogs/import/sources.rs:710
 #: rustconn/src/window/connection_dialogs.rs:998
 #: rustconn/src/window/connection_dialogs.rs:1051
 msgid "Import Failed"
 msgstr "Import muvaffaqiyatsiz"
 
-#: rustconn/src/dialogs/import/mod.rs:229
+#: rustconn/src/dialogs/import/mod.rs:237
 msgid "Importing…"
 msgstr "Import qilinmoqda…"
 
-#: rustconn/src/dialogs/import/mod.rs:242
+#: rustconn/src/dialogs/import/mod.rs:250
 msgid "Scanning for connections…"
 msgstr "Ulanishlar qidirilmoqda…"
 
-#: rustconn/src/dialogs/import/mod.rs:414
+#: rustconn/src/dialogs/import/mod.rs:422
 #: rustconn/src/window/connection_dialogs.rs:1000
 msgid "Import failed with {} error(s). No connections were imported."
 msgstr ""
 "Import {} xato bilan muvaffaqiyatsiz tugadi. Hech qanday ulanish import "
 "qilinmadi."
 
-#: rustconn/src/dialogs/import/mod.rs:426
+#: rustconn/src/dialogs/import/mod.rs:434
 msgid "Nothing was imported. See the {} warning(s) below."
 msgstr "Hech narsa import qilinmadi. Quyidagi {} ogohlantirishni ko‘ring."
 
-#: rustconn/src/dialogs/import/mod.rs:436
+#: rustconn/src/dialogs/import/mod.rs:444
 msgid "Nothing was imported — no connections were found in the source."
 msgstr "Hech narsa import qilinmadi — manbada ulanishlar topilmadi."
 
-#: rustconn/src/dialogs/import/mod.rs:444
+#: rustconn/src/dialogs/import/mod.rs:452
 msgid "Successfully imported {} connection(s) and {} group(s)."
 msgstr "{} ta ulanish va {} ta guruh muvaffaqiyatli import qilindi."
 
-#: rustconn/src/dialogs/import/mod.rs:450
+#: rustconn/src/dialogs/import/mod.rs:458
 #: rustconn/src/dialogs/import/sources.rs:347
 #: rustconn/src/dialogs/import/sources.rs:439
 #: rustconn/src/dialogs/import/sources.rs:535
@@ -7354,7 +7354,7 @@ msgstr ""
 "{} ta ulanish va {} ta guruh muvaffaqiyatli import qilindi.\n"
 "Ulanishlar '{} Import' guruhiga qoʻshiladi."
 
-#: rustconn/src/dialogs/import/mod.rs:467
+#: rustconn/src/dialogs/import/mod.rs:475
 msgid ""
 "Passwords were not imported: {} keeps them encrypted inside the document. "
 "The affected connections ask for a password on connect."
@@ -7362,11 +7362,11 @@ msgstr ""
 "Parollar import qilinmadi: {} ularni hujjat ichida shifrlangan holda "
 "saqlaydi. Tegishli ulanishlar ulanish vaqtida parol so‘raydi."
 
-#: rustconn/src/dialogs/import/mod.rs:471
+#: rustconn/src/dialogs/import/mod.rs:479
 msgid "Inline CA certificate saved to {}"
 msgstr "Ichki CA sertifikati {} ga saqlandi"
 
-#: rustconn/src/dialogs/import/mod.rs:479
+#: rustconn/src/dialogs/import/mod.rs:487
 msgid ""
 "Connection '{}' has {} automation task(s) and {} expect rule(s) — review "
 "before running"
@@ -7374,34 +7374,34 @@ msgstr ""
 "«{}» ulanishida {} avtomatlashtirish vazifasi va {} expect qoidasi bor — "
 "ishga tushirishdan oldin tekshiring"
 
-#: rustconn/src/dialogs/import/mod.rs:491
+#: rustconn/src/dialogs/import/mod.rs:499
 msgid "Connection '{}': ignored unusable Port '{}', using port {}"
 msgstr ""
 "«{}» ulanishi: yaroqsiz Port «{}» e’tiborsiz qoldirildi, {} porti ishlatiladi"
 
-#: rustconn/src/dialogs/import/mod.rs:495
+#: rustconn/src/dialogs/import/mod.rs:503
 msgid ""
 "Imported as Cloud Sync group (Import mode). Use Sync Now to keep it updated."
 msgstr ""
 "Bulutli sinxronlash guruhi sifatida import qilingan (import rejimi). "
 "Yangilab turish uchun Hozir sinxronlash-dan foydalaning."
 
-#: rustconn/src/dialogs/import/mod.rs:498
+#: rustconn/src/dialogs/import/mod.rs:506
 msgid "{} template(s) skipped (not supported in batch import)"
 msgstr ""
 "{} shablon o‘tkazib yuborildi (to‘plamli importda qo‘llab-quvvatlanmaydi)"
 
-#: rustconn/src/dialogs/import/mod.rs:502
+#: rustconn/src/dialogs/import/mod.rs:510
 msgid "{} cluster(s) skipped (not supported in batch import)"
 msgstr ""
 "{} klaster o‘tkazib yuborildi (to‘plamli importda qo‘llab-quvvatlanmaydi)"
 
-#: rustconn/src/dialogs/import/mod.rs:506
+#: rustconn/src/dialogs/import/mod.rs:514
 msgid "{} variable(s) skipped (not supported in batch import)"
 msgstr ""
 "{} o‘zgaruvchi o‘tkazib yuborildi (to‘plamli importda qo‘llab-quvvatlanmaydi)"
 
-#: rustconn/src/dialogs/import/mod.rs:510
+#: rustconn/src/dialogs/import/mod.rs:518
 msgid ""
 "Connection '{}': its saved password could not be decrypted, so it was not "
 "imported. The connection asks for a password on connect."
@@ -7409,7 +7409,7 @@ msgstr ""
 "“{}” ulanishi: saqlangan parolni shifrdan chiqarib bo‘lmadi, shuning uchun u "
 "import qilinmadi. Ulanish ulanayotganda parol so‘raydi."
 
-#: rustconn/src/dialogs/import/mod.rs:514
+#: rustconn/src/dialogs/import/mod.rs:522
 msgid ""
 "Connection '{}': Ásbrú does not keep its password in its config file, so it "
 "was not imported. The connection asks for a password on connect."
@@ -7417,7 +7417,7 @@ msgstr ""
 "“{}” ulanishi: Ásbrú uning parolini o‘z konfiguratsiya faylida saqlamaydi, "
 "shuning uchun u import qilinmadi. Ulanish ulanayotganda parol so‘raydi."
 
-#: rustconn/src/dialogs/import/mod.rs:518
+#: rustconn/src/dialogs/import/mod.rs:526
 msgid ""
 "Connection '{}' was an FTP session, imported as SFTP — RustConn has no FTP "
 "client. Check the port (SFTP uses 22), the credentials and whether the "
@@ -7427,7 +7427,7 @@ msgstr ""
 "da FTP mijozi yo‘q. Ulanishdan oldin portni (SFTP 22 ni ishlatadi), hisob "
 "maʼlumotlarini va server SFTP ni qo‘llashini tekshiring."
 
-#: rustconn/src/dialogs/import/mod.rs:522
+#: rustconn/src/dialogs/import/mod.rs:530
 msgid ""
 "Remmina passwords were not imported: the Secret Service (GNOME Keyring, "
 "KWallet or KeePassXC) is not reachable from RustConn. Start or unlock it, or "
@@ -7439,11 +7439,11 @@ msgstr ""
 "oching yoxud sandbox'da org.freedesktop.secrets ga ruxsat bering va qayta "
 "import qiling. Ulanishlar ulanganda parol so'raydi."
 
-#: rustconn/src/dialogs/import/mod.rs:525
+#: rustconn/src/dialogs/import/mod.rs:533
 msgid "Connection {} has no name. It was imported as it is; give it a name."
 msgstr "{} ulanishida nom yoʻq. U shu holicha import qilindi; unga nom bering."
 
-#: rustconn/src/dialogs/import/mod.rs:529
+#: rustconn/src/dialogs/import/mod.rs:537
 msgid ""
 "Connection '{}' has no host. It was imported as it is; set a host before "
 "connecting."
@@ -7451,7 +7451,7 @@ msgstr ""
 "‘{}’ ulanishida host yoʻq. U shu holicha import qilindi; ulanishdan oldin "
 "hostni kiriting."
 
-#: rustconn/src/dialogs/import/mod.rs:533
+#: rustconn/src/dialogs/import/mod.rs:541
 msgid ""
 "Connection '{}' has port 0. It was imported as it is; set a port before "
 "connecting."
@@ -7459,7 +7459,7 @@ msgstr ""
 "‘{}’ ulanishida port 0. U shu holicha import qilindi; ulanishdan oldin "
 "portni kiriting."
 
-#: rustconn/src/dialogs/import/mod.rs:537
+#: rustconn/src/dialogs/import/mod.rs:545
 msgid ""
 "Connection '{}' uses a jump host that is not part of this import. It was "
 "imported as it is; check its jump host before connecting."
@@ -7467,7 +7467,7 @@ msgstr ""
 "‘{}’ ulanishi ushbu importga kirmagan oʻtish xostidan foydalanadi. U shu "
 "holicha import qilindi; ulanishdan oldin oʻtish xostini tekshiring."
 
-#: rustconn/src/dialogs/import/mod.rs:541
+#: rustconn/src/dialogs/import/mod.rs:549
 msgid ""
 "Connection '{}' uses an SSH tunnel that could not be imported as a jump "
 "host. It was imported without it; set a jump host before connecting."
@@ -7476,11 +7476,11 @@ msgstr ""
 "qilib bo'lmadi. U tunnelsiz import qilindi; ulanishdan oldin oraliq xostni "
 "belgilang."
 
-#: rustconn/src/dialogs/import/mod.rs:545
+#: rustconn/src/dialogs/import/mod.rs:553
 msgid "Group {} has no name. It was imported as it is; give it a name."
 msgstr "{} guruhida nom yoʻq. U shu holicha import qilindi; unga nom bering."
 
-#: rustconn/src/dialogs/import/mod.rs:549
+#: rustconn/src/dialogs/import/mod.rs:557
 msgid ""
 "Snippet {} has no name or no command. It was imported as it is; complete it "
 "before running."
@@ -7488,30 +7488,30 @@ msgstr ""
 "{} snippetida nom yoki buyruq yoʻq. U shu holicha import qilindi; ishga "
 "tushirishdan oldin uni toʻldiring."
 
-#: rustconn/src/dialogs/import/mod.rs:563
+#: rustconn/src/dialogs/import/mod.rs:571
 msgid "Imported connections:"
 msgstr "Import qilingan ulanishlar:"
 
-#: rustconn/src/dialogs/import/mod.rs:576
+#: rustconn/src/dialogs/import/mod.rs:584
 msgid "Skipped {} entries:"
 msgstr "{} ta yozuv oʻtkazib yuborildi:"
 
-#: rustconn/src/dialogs/import/mod.rs:602
+#: rustconn/src/dialogs/import/mod.rs:610
 #: rustconn/src/dialogs/import/preview.rs:369
 msgid "Errors ({}):"
 msgstr "Xatolar ({}):"
 
-#: rustconn/src/dialogs/import/mod.rs:610
+#: rustconn/src/dialogs/import/mod.rs:618
 msgid "No connections found in the selected source."
 msgstr "Tanlangan manbadan ulanishlar topilmadi."
 
-#: rustconn/src/dialogs/import/mod.rs:750
-#: rustconn/src/dialogs/import/mod.rs:919
-#: rustconn/src/dialogs/import/mod.rs:1276
-#: rustconn/src/dialogs/import/mod.rs:1294
-#: rustconn/src/dialogs/import/mod.rs:1312
-#: rustconn/src/dialogs/import/mod.rs:1330
-#: rustconn/src/dialogs/import/mod.rs:1348
+#: rustconn/src/dialogs/import/mod.rs:758
+#: rustconn/src/dialogs/import/mod.rs:927
+#: rustconn/src/dialogs/import/mod.rs:1284
+#: rustconn/src/dialogs/import/mod.rs:1302
+#: rustconn/src/dialogs/import/mod.rs:1320
+#: rustconn/src/dialogs/import/mod.rs:1338
+#: rustconn/src/dialogs/import/mod.rs:1356
 #: rustconn/src/dialogs/import/sources.rs:326
 #: rustconn/src/dialogs/import/sources.rs:419
 #: rustconn/src/dialogs/import/sources.rs:515
@@ -7528,17 +7528,17 @@ msgstr "Tanlangan manbadan ulanishlar topilmadi."
 msgid "Importing from {}…"
 msgstr "Import qilish: {}…"
 
-#: rustconn/src/dialogs/import/mod.rs:767
-#: rustconn/src/dialogs/import/mod.rs:1152
-#: rustconn/src/dialogs/import/mod.rs:1370
+#: rustconn/src/dialogs/import/mod.rs:775
+#: rustconn/src/dialogs/import/mod.rs:1160
+#: rustconn/src/dialogs/import/mod.rs:1378
 msgid "Import complete"
 msgstr "Import tugallandi"
 
-#: rustconn/src/dialogs/import/mod.rs:1264
+#: rustconn/src/dialogs/import/mod.rs:1272
 msgid "Starting import from {}…"
 msgstr "{} dan import boshlanmoqda…"
 
-#: rustconn/src/dialogs/import/mod.rs:1358
+#: rustconn/src/dialogs/import/mod.rs:1366
 msgid "Querying libvirt daemon…"
 msgstr "Libvirt demoniga soʻrov yuborilmoqda…"
 
@@ -12091,7 +12091,7 @@ msgstr "Guruhni yig'ish yoki yuqori guruhga o'tish (yon panel)"
 #: rustconn/src/embedded_session_toolbar.rs:1253
 #: rustconn/src/embedded_session_toolbar.rs:1267
 #: rustconn/src/embedded_session_toolbar.rs:1277
-#: rustconn/src/terminal/config.rs:459 rustconn/src/terminal/safe_paste.rs:173
+#: rustconn/src/terminal/config.rs:459 rustconn/src/terminal/safe_paste.rs:174
 msgid "Paste"
 msgstr "Joylash"
 
@@ -12878,20 +12878,20 @@ msgid "Next match"
 msgstr "Keyingi moslik"
 
 #: rustconn/src/dialogs/terminal_search.rs:153
-#: rustconn/src/dialogs/terminal_search.rs:343
+#: rustconn/src/dialogs/terminal_search.rs:344
 msgid "Enter text to search"
 msgstr "Qidirish uchun matn kiriting"
 
-#: rustconn/src/dialogs/terminal_search.rs:394
+#: rustconn/src/dialogs/terminal_search.rs:395
 msgid "Found matches"
 msgstr "Topilgan mosliklar"
 
-#: rustconn/src/dialogs/terminal_search.rs:396
+#: rustconn/src/dialogs/terminal_search.rs:397
 #: rustconn/src/dialogs/vault_entry.rs:488
 msgid "No matches found"
 msgstr "Moslik topilmadi"
 
-#: rustconn/src/dialogs/terminal_search.rs:403
+#: rustconn/src/dialogs/terminal_search.rs:404
 msgid "Search error"
 msgstr "Qidirish xatosi"
 
@@ -15302,7 +15302,7 @@ msgstr "Seans jurnali…"
 msgid "Run Local Script…"
 msgstr "Mahalliy skriptni ishga tushirish…"
 
-#: rustconn/src/sidebar_ui.rs:486 rustconn/src/terminal/script_recorder.rs:210
+#: rustconn/src/sidebar_ui.rs:486 rustconn/src/terminal/script_recorder.rs:211
 #: rustconn/src/terminal/tab_menu.rs:1730
 msgid "Edit Remote File…"
 msgstr "Masofaviy faylni tahrirlash…"
@@ -15341,7 +15341,7 @@ msgstr "Yangi seans ochish"
 msgid "Move to New Window"
 msgstr "Yangi oynaga koʻchirish"
 
-#: rustconn/src/sidebar_ui.rs:575 rustconn/src/terminal/script_recorder.rs:197
+#: rustconn/src/sidebar_ui.rs:575 rustconn/src/terminal/script_recorder.rs:198
 #: rustconn/src/terminal/tab_menu.rs:1712
 #: rustconn/src/terminal/tab_menu_hosted.rs:209
 msgid "Record Script…"
@@ -15763,15 +15763,15 @@ msgstr "Ijro tugallandi"
 msgid "●REC"
 msgstr "●YOZ"
 
-#: rustconn/src/terminal/safe_paste.rs:123
+#: rustconn/src/terminal/safe_paste.rs:124
 msgid "…and {} more lines"
 msgstr "…va yana {} qator"
 
-#: rustconn/src/terminal/safe_paste.rs:135
+#: rustconn/src/terminal/safe_paste.rs:136
 msgid "Paste multiple lines?"
 msgstr "Bir nechta qatorni qo‘yasizmi?"
 
-#: rustconn/src/terminal/safe_paste.rs:137
+#: rustconn/src/terminal/safe_paste.rs:138
 msgid ""
 "The clipboard holds more than one line. Each line runs as soon as it is "
 "pasted — check it before continuing."
@@ -16850,7 +16850,7 @@ msgstr "Bu amal hozir mavjud emas"
 
 #: rustconn/src/window/detach_actions.rs:1206
 #: rustconn/src/window/detach_actions.rs:1230
-#: rustconn/src/window/group_broadcast.rs:522
+#: rustconn/src/window/group_broadcast.rs:527
 msgid "Tab Broadcast disabled — keystrokes go to the focused tab only"
 msgstr ""
 "Guruh translatsiyasi oʻchirildi — tugma bosishlar faqat faol varaqqa boradi"
@@ -17552,7 +17552,7 @@ msgstr "Toʻliq ekrandan chiqish"
 msgid "Keep Header Bar Visible"
 msgstr "Sarlavha panelini koʻrinadigan qoldirish"
 
-#: rustconn/src/window/group_broadcast.rs:309
+#: rustconn/src/window/group_broadcast.rs:314
 msgid ""
 "Keystrokes will be sent to {} sessions at once, including tabs that are not "
 "visible. A mistyped command runs on all of them."
@@ -17560,23 +17560,23 @@ msgstr ""
 "Tugma bosishlar bir vaqtda {} seansga, jumladan koʻrinmaydigan varaqlarga "
 "yuboriladi. Xato terilgan buyruq barchasida ishga tushadi."
 
-#: rustconn/src/window/group_broadcast.rs:315
+#: rustconn/src/window/group_broadcast.rs:320
 msgid "{} of them are production sessions."
 msgstr "Ulardan {} tasi production seanslari."
 
-#: rustconn/src/window/group_broadcast.rs:319
+#: rustconn/src/window/group_broadcast.rs:324
 msgid "Broadcast to all these tabs?"
 msgstr "Barcha shu varaqlarga translatsiya qilinsinmi?"
 
-#: rustconn/src/window/group_broadcast.rs:321
+#: rustconn/src/window/group_broadcast.rs:326
 msgid "Enable Broadcast"
 msgstr "Translatsiyani yoqish"
 
-#: rustconn/src/window/group_broadcast.rs:396
+#: rustconn/src/window/group_broadcast.rs:401
 msgid "Add one more tab to start Tab Broadcast"
 msgstr "Guruh translatsiyasini boshlash uchun yana bitta yorliq qoʻshing"
 
-#: rustconn/src/window/group_broadcast.rs:507
+#: rustconn/src/window/group_broadcast.rs:512
 msgid "Tab Broadcast active — keystrokes mirrored to {} sessions"
 msgstr "Guruh translatsiyasi faol — tugma bosishlar {} seansga aks ettiriladi"
 
@@ -19393,7 +19393,7 @@ msgstr "Snippetlarni boshqarish dialogida snippetlar yarating"
 msgid "No Active Terminal"
 msgstr "Faol terminal yo'q"
 
-#: rustconn/src/window/snippets.rs:747 rustconn/src/window/snippets.rs:910
+#: rustconn/src/window/snippets.rs:747 rustconn/src/window/snippets.rs:912
 msgid "Open a terminal session first before executing a snippet."
 msgstr "Snippetni bajarishdan oldin terminal seansini oching."
 
@@ -19416,12 +19416,16 @@ msgstr ""
 msgid "Cannot move a folder into one of its own subfolders"
 msgstr "Papkani oʻzining ichki papkalaridan biriga koʻchirib boʻlmaydi"
 
-#: rustconn/src/window/split_view_actions.rs:160
-#: rustconn/src/window/split_view_actions.rs:1537
+#: rustconn/src/window/split_view_actions.rs:176
+#: rustconn/src/window/split_view_actions.rs:1570
 msgid "Some tabs could not be added to the split."
 msgstr "Ba’zi tablarni boʻlishga qoʻshib boʻlmadi."
 
-#: rustconn/src/window/split_view_actions.rs:632
+#: rustconn/src/window/split_view_actions.rs:256
+msgid "Turn off Broadcast before adding a Production session to this split."
+msgstr ""
+
+#: rustconn/src/window/split_view_actions.rs:665
 msgid ""
 "Tip: press Ctrl+Shift+B or use the Broadcast button to mirror keystrokes "
 "across split panes"
@@ -19429,9 +19433,9 @@ msgstr ""
 "Maslahat: tugma bosishlarini barcha bo‘lingan panellarga ko‘chirish uchun "
 "Ctrl+Shift+B bosing yoki «Translyatsiya» tugmasidan foydalaning"
 
-#: rustconn/src/window/split_view_actions.rs:674
-#: rustconn/src/window/split_view_actions.rs:896
-#: rustconn/src/window/split_view_actions.rs:1417
+#: rustconn/src/window/split_view_actions.rs:707
+#: rustconn/src/window/split_view_actions.rs:929
+#: rustconn/src/window/split_view_actions.rs:1450
 msgid ""
 "Split view is not available for external-viewer sessions. Switch this "
 "connection to embedded mode to use split."
@@ -19439,14 +19443,14 @@ msgstr ""
 "Boʻlingan koʻrinish tashqi koʻruvchili seanslar uchun mavjud emas. "
 "Boʻlishdan foydalanish uchun bu ulanishni ichki rejimga oʻtkazing."
 
-#: rustconn/src/window/split_view_actions.rs:1411
+#: rustconn/src/window/split_view_actions.rs:1444
 msgid ""
 "This tab already has a split. Remove it first, or use Select Tab in a pane."
 msgstr ""
 "Bu tab allaqachon boʻlingan. Avval boʻlishni olib tashlang yoki panelda "
 "“Tabni tanlash” dan foydalaning."
 
-#: rustconn/src/window/split_view_actions.rs:1438
+#: rustconn/src/window/split_view_actions.rs:1471
 msgid "There are no other tabs that can be shown in a split."
 msgstr "Boʻlingan koʻrinishda koʻrsatish mumkin boʻlgan boshqa tablar yoʻq."
 
