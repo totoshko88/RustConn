@@ -266,10 +266,25 @@ pub fn production_session_count(notebook: &SharedNotebook, sessions: &[Uuid]) ->
 /// one. One check for every broadcast entry point.
 #[must_use]
 pub fn broadcast_needs_confirmation(notebook: &SharedNotebook, sessions: &[Uuid]) -> bool {
-    sessions.len() > GROUP_BROADCAST_CONFIRM_THRESHOLD
-        || rustconn_core::models::broadcast_needs_production_confirmation(production_session_count(
-            notebook, sessions,
-        ))
+    counts_need_confirmation(sessions.len(), production_session_count(notebook, sessions))
+}
+
+/// The decision behind [`broadcast_needs_confirmation`], on plain counts.
+const fn counts_need_confirmation(sessions: usize, production: usize) -> bool {
+    sessions > GROUP_BROADCAST_CONFIRM_THRESHOLD
+        || rustconn_core::models::broadcast_needs_production_confirmation(production)
+}
+
+/// Whether adding a tab to the broadcast must ask first: only while the
+/// broadcast is already typing into the set, and only when the set after the
+/// addition would have needed the question to be enabled.
+const fn adding_needs_confirmation(
+    broadcast_active: bool,
+    adding: bool,
+    sessions_after: usize,
+    production_after: usize,
+) -> bool {
+    broadcast_active && adding && counts_need_confirmation(sessions_after, production_after)
 }
 
 /// Asks before broadcasting to more than [`GROUP_BROADCAST_CONFIRM_THRESHOLD`]
@@ -524,6 +539,47 @@ impl MainWindow {
         window: Option<&adw::ApplicationWindow>,
         session_id: Uuid,
     ) {
+        // Adding to a broadcast that is already live skips the enable
+        // question, so ask here when the set after the addition would have.
+        if group.is_active()
+            && !group.contains(session_id)
+            && let Some(win) = window
+        {
+            let mut after = group.members();
+            after.push(session_id);
+            let production = production_session_count(notebook, &after);
+            if adding_needs_confirmation(true, true, after.len(), production) {
+                let group = group.clone();
+                let notebook = notebook.clone();
+                let toggle = toggle.clone();
+                let banner = banner.clone();
+                let win_weak = win.downgrade();
+                confirm_large_group_broadcast(win, after.len(), production, move || {
+                    let win = win_weak.upgrade();
+                    Self::apply_tab_broadcast_membership(
+                        &group,
+                        &notebook,
+                        &toggle,
+                        &banner,
+                        win.as_ref(),
+                        session_id,
+                    );
+                });
+                return;
+            }
+        }
+        Self::apply_tab_broadcast_membership(group, notebook, toggle, banner, window, session_id);
+    }
+
+    /// Flips the membership without asking; see [`Self::toggle_tab_broadcast_membership`].
+    fn apply_tab_broadcast_membership(
+        group: &GroupBroadcast,
+        notebook: &SharedNotebook,
+        toggle: &gtk4::ToggleButton,
+        banner: &adw::Banner,
+        window: Option<&adw::ApplicationWindow>,
+        session_id: Uuid,
+    ) {
         let now_member = group.toggle(session_id);
         if now_member {
             wire_group_broadcast_for_session(group, notebook, session_id);
@@ -587,6 +643,21 @@ mod tests {
 
     fn ids(n: usize) -> Vec<Uuid> {
         (0..n).map(|_| Uuid::new_v4()).collect()
+    }
+
+    // Adding asks only while the broadcast is live and the result needs it.
+    #[test]
+    fn adding_to_active_broadcast_asks_for_production_or_size() {
+        assert!(adding_needs_confirmation(true, true, 3, 1));
+        assert!(adding_needs_confirmation(
+            true,
+            true,
+            GROUP_BROADCAST_CONFIRM_THRESHOLD + 1,
+            0
+        ));
+        assert!(!adding_needs_confirmation(true, true, 3, 0));
+        assert!(!adding_needs_confirmation(false, true, 3, 2));
+        assert!(!adding_needs_confirmation(true, false, 3, 2));
     }
 
     // A keystroke in a member tab reaches every other member, never the source.
