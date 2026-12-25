@@ -178,9 +178,14 @@ fn io_outcome(error: &std::io::Error) -> TcpOutcome {
     }
 }
 
-/// `text` limited to what a version token holds.
+/// The first word of `text`, limited to what a version token holds. Whatever
+/// follows the first space is the free-form comment of the banner (often a
+/// host name), which the Safe report must not carry.
 fn version_token(raw: &str) -> String {
-    raw.chars()
+    raw.split_whitespace()
+        .next()
+        .unwrap_or_default()
+        .chars()
         .take(40)
         .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
         .collect()
@@ -574,6 +579,15 @@ mod tests {
                 .await,
             BannerOutcome::Closed
         );
+    }
+
+    #[test]
+    fn the_banner_comment_is_not_part_of_the_version_token() {
+        assert_eq!(
+            version_token("2.0-OpenSSH_9.6 host.example"),
+            "2.0-OpenSSH_9.6"
+        );
+        assert_eq!(version_token(""), "");
     }
 
     #[tokio::test]
