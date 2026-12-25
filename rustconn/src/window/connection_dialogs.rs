@@ -1055,7 +1055,7 @@ fn apply_import_result(
     window: &gtk4::Window,
     state: &SharedAppState,
     sidebar: &SharedSidebar,
-    import_result: rustconn_core::import::ImportResult,
+    mut import_result: rustconn_core::import::ImportResult,
     source_name: &str,
 ) {
     let Ok(mut state_mut) = state.try_borrow_mut() else {
@@ -1064,7 +1064,7 @@ fn apply_import_result(
     let connection_count = import_result.connections.len();
     tracing::info!(count = connection_count, "Importing connections");
 
-    match state_mut.import_connections_with_source(&import_result, source_name) {
+    match state_mut.import_connections_with_source(&mut import_result, source_name) {
         Ok(outcome) => {
             let count = outcome.connections;
             // Merge snippets if present (native format)

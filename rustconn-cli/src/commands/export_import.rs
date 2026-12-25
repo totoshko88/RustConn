@@ -343,7 +343,7 @@ pub(super) fn cmd_import(
     let (mut existing_connections, loaded_connections) = connections_to_edit(&config_manager)?;
     let (mut existing_groups, loaded_groups) = groups_to_edit(&config_manager)?;
 
-    let import_result = import_connections(format, file)?;
+    let mut import_result = import_connections(format, file)?;
 
     println!("Import Summary:");
     println!(
@@ -413,6 +413,7 @@ pub(super) fn cmd_import(
     let initial_group_count = existing_groups.len();
     let saved_groups: HashSet<Uuid> = existing_groups.iter().map(|g| g.id).collect();
 
+    separate_from_saved(&mut import_result, &existing_connections);
     let mut connections = import_result.connections;
     let mut credentials = import_result.credentials;
     merge_imported_groups(&mut existing_groups, import_result.groups, &mut connections);
@@ -491,6 +492,20 @@ pub(super) fn cmd_import(
     print_saved_groups_receiving(&received, &existing_groups);
 
     Ok(())
+}
+
+/// Drops the imported connections that are already saved (same name and host),
+/// so that what jumped through one of them uses the saved one, and gives the rest
+/// ids of their own: a native export carries the ids of its originals, and two
+/// connections with one id end up as one.
+fn separate_from_saved(result: &mut rustconn_core::import::ImportResult, saved: &[Connection]) {
+    result.skip_saved(|conn| {
+        saved
+            .iter()
+            .find(|c| c.name == conn.name && c.host == conn.host)
+            .map(|c| c.id)
+    });
+    result.renew_used_ids(|id| saved.iter().any(|c| c.id == id));
 }
 
 /// The saved groups that imported connections went to, each with how many,
@@ -895,7 +910,7 @@ fn cmd_import_auto(config_path: Option<&Path>, dry_run: bool) -> Result<(), CliE
 
         match source.import() {
             Ok(result) => {
-                let result = result.with_validation_warnings();
+                let mut result = result.with_validation_warnings();
                 println!(
                     "  Found {} connections, {} groups",
                     result.connections.len(),
@@ -930,6 +945,7 @@ fn cmd_import_auto(config_path: Option<&Path>, dry_run: bool) -> Result<(), CliE
                 // A dry run merges too, into this command's copies (see
                 // `cmd_import`), so it marks a connection that an earlier
                 // source supplies as a duplicate, as the import skips it.
+                separate_from_saved(&mut result, &existing_connections);
                 let mut connections = result.connections;
                 credentials.extend(result.credentials);
                 merge_imported_groups(&mut existing_groups, result.groups, &mut connections);

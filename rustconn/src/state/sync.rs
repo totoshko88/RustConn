@@ -781,9 +781,15 @@ impl AppState {
     /// Returns the error text when the parent import group cannot be created.
     pub fn import_connections_with_source(
         &mut self,
-        result: &ImportResult,
+        result: &mut ImportResult,
         source_name: &str,
     ) -> Result<ImportOutcome, String> {
+        // A copy never replaces the connection it was exported from, live or in
+        // the trash.
+        result.renew_used_ids(|id| {
+            self.connection_manager.get_connection(id).is_some()
+                || self.connection_manager.get_trash_connection(id).is_some()
+        });
         let mut imported = 0;
         let mut credential_entries: Vec<(String, rustconn_core::models::Credentials)> =
             Vec::with_capacity(result.credentials.len());
@@ -894,21 +900,14 @@ impl AppState {
             if let Some(new_id) = new_group_id {
                 // Copy all fields from the imported group to the newly created one
                 if let Some(existing) = self.connection_manager.get_group(new_id) {
-                    let mut updated = existing.clone();
-                    updated.icon = group.icon.clone();
-                    updated.description = group.description.clone();
-                    updated.username = group.username.clone();
-                    updated.domain = group.domain.clone();
-                    updated.password_source = group.password_source.clone();
-                    updated.ssh_auth_method = group.ssh_auth_method.clone();
-                    updated.ssh_key_path = group.ssh_key_path.clone();
-                    updated.ssh_proxy_jump = group.ssh_proxy_jump.clone();
-                    updated.ssh_agent_socket = group.ssh_agent_socket.clone();
-                    updated.offer_as_jump_host = group.offer_as_jump_host;
-                    updated.sort_order = group.sort_order;
-                    updated.expect_rules = group.expect_rules.clone();
-                    updated.post_login_scripts = group.post_login_scripts.clone();
-                    updated.dynamic_folder = group.dynamic_folder.clone();
+                    let mut updated = (*group).clone();
+                    updated.parent_id = existing.parent_id;
+                    // A second group must not write to, or read from, the
+                    // cloud file of the one it was exported from.
+                    updated.sync_mode = existing.sync_mode;
+                    updated.sync_file = existing.sync_file.clone();
+                    updated.last_synced_at = existing.last_synced_at;
+                    updated.sync_origin_id = existing.sync_origin_id;
                     if let Err(e) = self.connection_manager.update_group(new_id, updated) {
                         tracing::warn!(group = %group.name, %e, "Failed to update imported group fields");
                     }
