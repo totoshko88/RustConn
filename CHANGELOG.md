@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **`rustconn-cli` tables no longer crash on accented or non-Latin names** - `group list`, `history`, `snippet list`, `template list` and `var list` cut a long value at a byte position, and the command panicked when that position was inside a character such as `é` or `ї`. They now count characters. (`rustconn-cli/src/util.rs`)
+- **Test Script never shows the password** - a script output longer than 40 bytes was shown in clear in the success dialog (a shorter one was masked), and a long non-ASCII output or error message crashed the application. The output is now always masked. (`rustconn/src/dialogs/connection/dialog/build.rs`)
 
 ## [0.29.3] - 2026-12-24
 
