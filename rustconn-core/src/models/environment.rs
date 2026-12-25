@@ -44,31 +44,28 @@ pub enum Environment {
 }
 
 impl Environment {
-    /// Builds a value from its stored text. Known names (any case) map to
-    /// their variant, an empty text or `inherit` to [`Environment::Inherit`],
+    /// Builds a value from its stored text. Known names and their aliases
+    /// (`prod`, `prd`, `live`, `stage`, `dev`; any case) map to their variant,
+    /// so the badge and the Production guardrail always agree. The match is
+    /// on the whole label only, an empty text or `inherit` to [`Environment::Inherit`],
     /// anything else becomes a sanitised [`Environment::Other`].
     #[must_use]
     pub fn from_label(text: &str) -> Self {
         let label = sanitize_label(text);
         match label.to_lowercase().as_str() {
             "" | "inherit" => Self::Inherit,
-            "production" => Self::Production,
-            "staging" => Self::Staging,
-            "development" => Self::Development,
+            "production" | "prod" | "prd" | "live" => Self::Production,
+            "staging" | "stage" => Self::Staging,
+            "development" | "dev" => Self::Development,
             _ => Self::Other(label),
         }
     }
 
-    /// Like [`Self::from_label`], and also accepts the short names `prod`,
-    /// `stage` and `dev` used on the command line and in `env:` searches.
+    /// Same as [`Self::from_label`]; kept for the command line and `env:`
+    /// searches.
     #[must_use]
     pub fn from_alias(text: &str) -> Self {
-        match text.trim().to_lowercase().as_str() {
-            "prod" => Self::Production,
-            "stage" => Self::Staging,
-            "dev" => Self::Development,
-            _ => Self::from_label(text),
-        }
+        Self::from_label(text)
     }
 
     /// The text written to the configuration. Empty for `Inherit`.
@@ -303,6 +300,27 @@ mod tests {
         assert_eq!(
             Environment::from_label("a\nb"),
             Environment::Other("ab".to_owned())
+        );
+    }
+
+    #[test]
+    fn aliases_reach_the_guardrail_from_label_and_serde() {
+        for text in ["prod", "PROD", " Prd ", "live", "Production"] {
+            assert_eq!(
+                Environment::from_label(text),
+                Environment::Production,
+                "{text}"
+            );
+            let json = serde_json::to_string(text).unwrap();
+            let env: Environment = serde_json::from_str(&json).unwrap();
+            assert!(env.is_production(), "{text}");
+        }
+        assert_eq!(Environment::from_label("stage"), Environment::Staging);
+        assert_eq!(Environment::from_label("DEV"), Environment::Development);
+        // Whole label only: a longer text stays a custom label.
+        assert_eq!(
+            Environment::from_label("prod-eu"),
+            Environment::Other("prod-eu".to_owned())
         );
     }
 
