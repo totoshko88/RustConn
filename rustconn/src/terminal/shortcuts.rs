@@ -9,7 +9,7 @@ use super::*;
 /// Passthrough disables every one of them so the chord reaches the session;
 /// leaving it restores the full default set, which is what the TabView is built
 /// with, so toggling twice is a no-op.
-const fn tab_view_shortcuts_for_passthrough(enabled: bool) -> adw::TabViewShortcuts {
+pub const fn tab_view_shortcuts_for_passthrough(enabled: bool) -> adw::TabViewShortcuts {
     if enabled {
         adw::TabViewShortcuts::NONE
     } else {

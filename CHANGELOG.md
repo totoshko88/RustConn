@@ -5,6 +5,13 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Keyboard passthrough let application shortcuts back in** - each time a terminal or viewer gained or lost focus, some shortcuts (Ctrl+Shift+W among them) were registered again although passthrough was on. The zoom keys of a terminal and the zoom, reload and history keys of an embedded web page were never passed on, and in an embedded VNC session Tab and the arrow keys also moved focus in RustConn. (`rustconn/src/window/construct.rs`, `rustconn/src/terminal/config.rs`, `rustconn/src/embedded_web/navigation.rs`, `rustconn/src/embedded_vnc/ui.rs`)
+- **Keyboard passthrough works from a tabbed window** - Ctrl+Shift+Backspace did nothing there, and Ctrl+Tab and Alt+digit kept switching its tabs. (`rustconn/src/window/detach_actions.rs`)
+
 ## [0.29.3] - 2026-12-24
 
 ### Added
