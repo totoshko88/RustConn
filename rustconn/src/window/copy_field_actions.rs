@@ -5,7 +5,10 @@
 //! (issue #357). Which fields a connection offers, and their text, is decided
 //! in `rustconn_core::connection::copy_field`.
 
-use rustconn_core::connection::{CopyField, copy_fields, copy_text, resolve_proxy_jump_value};
+use rustconn_core::connection::{
+    CopyField, copy_fields, copy_text, resolve_jump_chain, resolve_proxy_jump_value,
+};
+use rustconn_core::models::{Connection, ConnectionGroup, PasswordSource};
 use secrecy::ExposeSecret;
 use zeroize::Zeroizing;
 
@@ -119,6 +122,21 @@ pub(crate) struct ConnectionDetails {
     pub(crate) protocol: String,
     /// One row per field the Copy menu offers, in the same order.
     pub(crate) rows: Vec<DetailRow>,
+    /// The description, if the connection has one.
+    pub(crate) description: Option<String>,
+    /// The groups the connection sits in, `Parent/Child`, if it is in one.
+    pub(crate) group_path: Option<String>,
+    /// The connection's tags.
+    pub(crate) tags: Vec<String>,
+    /// Where the password comes from, in words. Never the secret itself.
+    pub(crate) credential_source: String,
+    /// The jump hosts the connection goes through, client first, or `None`
+    /// for a direct connection.
+    pub(crate) route: Option<String>,
+    /// When the connection was last opened, as a Unix timestamp.
+    pub(crate) last_connected: Option<i64>,
+    // The environment (plan 3.2) is added here by its own line, and shown
+    // beside the group path in `connection_details::summary_group`.
 }
 
 /// One row of the Connection Details popover.
@@ -174,13 +192,94 @@ pub(crate) fn connection_details(
             is_property: matches!(field, CopyField::Property(_)),
         })
         .collect();
+    let groups = state.list_groups_owned();
     Some(ConnectionDetails {
         id: connection.id,
+        description: connection
+            .description
+            .as_deref()
+            .map(str::trim)
+            .filter(|d| !d.is_empty())
+            .map(str::to_string),
+        group_path: connection
+            .group_id
+            .and_then(|group_id| state.get_group_path(group_id)),
+        tags: connection.tags.clone(),
+        credential_source: credential_source_text(connection, &groups),
+        route: route_text(
+            connection,
+            &state.list_connections_owned(),
+            &groups,
+            &state.settings().network,
+            super::protocols::resolve_first_hop_id(state, connection),
+        ),
+        last_connected: connection.last_connected.map(|t| t.timestamp()),
         name: connection.name.clone(),
         // The protocol names are translated where they are words ("Serial").
         protocol: i18n(&connection.protocol.to_string()),
         rows,
     })
+}
+
+/// Where the connection's password comes from, in words. A `Script` is named
+/// without its command and a variable without its name, so the text holds
+/// nothing a person would not want on a screenshot. A connection that inherits
+/// says which group supplies the source and what it is.
+fn credential_source_text(connection: &Connection, groups: &[ConnectionGroup]) -> String {
+    fn plain(source: &PasswordSource) -> String {
+        match source {
+            PasswordSource::None => i18n("No password stored"),
+            PasswordSource::Vault => i18n("Secret vault"),
+            PasswordSource::Prompt => i18n("Asked on each connection"),
+            PasswordSource::Inherit => i18n("Inherited from a group"),
+            PasswordSource::Variable(_) => i18n("Global variable"),
+            PasswordSource::Script(_) => i18n("Script"),
+        }
+    }
+    if connection.password_source != PasswordSource::Inherit {
+        return plain(&connection.password_source);
+    }
+    let mut seen = std::collections::HashSet::new();
+    let mut current = connection.group_id;
+    while let Some(id) = current {
+        if !seen.insert(id) {
+            break;
+        }
+        let Some(group) = groups.iter().find(|g| g.id == id) else {
+            break;
+        };
+        if let Some(source) = group
+            .password_source
+            .as_ref()
+            .filter(|s| **s != PasswordSource::Inherit)
+        {
+            return i18n_f("{} (from group {})", &[&plain(source), &group.name]);
+        }
+        current = group.parent_id;
+    }
+    i18n("Inherited from a group, none set")
+}
+
+/// The jump hosts of `connection`, client first, joined with an arrow, or
+/// `None` when the connection goes straight to its host. Follows the same
+/// resolution as a real connect (own field, group, global network settings).
+fn route_text(
+    connection: &Connection,
+    connections: &[Connection],
+    groups: &[ConnectionGroup],
+    network: &rustconn_core::NetworkSettings,
+    first_hop: Option<Uuid>,
+) -> Option<String> {
+    let chain = resolve_jump_chain(connection, connections, groups, network);
+    if let Some(value) = chain.proxy_jump_value() {
+        return Some(value.replace(',', " → "));
+    }
+    // RDP, VNC and SPICE keep a jump host reference of their own.
+    let id = first_hop?;
+    connections
+        .iter()
+        .find(|c| c.id == id)
+        .map(|c| c.name.clone())
 }
 
 /// The popover's name for `field`: the menu label, except that the port is
@@ -560,7 +659,7 @@ fn copy_secret(
 
 #[cfg(test)]
 mod tests {
-    use super::detail_value;
+    use super::{credential_source_text, detail_value};
     use rustconn_core::connection::CopyField;
     use rustconn_core::models::{Connection, CustomProperty, PasswordSource};
 
@@ -624,5 +723,24 @@ mod tests {
             detail_value(&conn, &CopyField::SshCommand, None, Some("jump.lan")).as_deref(),
             Some("ssh -p 2222 -J jump.lan admin@10.0.0.1")
         );
+    }
+
+    #[test]
+    fn credential_source_never_names_a_secret() {
+        use rustconn_core::models::ConnectionGroup;
+        let mut conn = router();
+        conn.password_source = PasswordSource::Script("pass show secret-thing".to_string());
+        assert!(!credential_source_text(&conn, &[]).contains("secret-thing"));
+        conn.password_source = PasswordSource::Variable("TOKEN_NAME".to_string());
+        assert!(!credential_source_text(&conn, &[]).contains("TOKEN_NAME"));
+
+        let mut parent = ConnectionGroup::new("Prod".to_string());
+        parent.password_source = Some(PasswordSource::Vault);
+        let mut child = ConnectionGroup::with_parent("Web".to_string(), parent.id);
+        child.password_source = Some(PasswordSource::Inherit);
+        conn.password_source = PasswordSource::Inherit;
+        conn.group_id = Some(child.id);
+        let text = credential_source_text(&conn, &[parent, child]);
+        assert!(text.contains("Prod"), "{text}");
     }
 }
