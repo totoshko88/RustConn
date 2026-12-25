@@ -135,8 +135,10 @@ pub(crate) struct ConnectionDetails {
     pub(crate) route: Option<String>,
     /// When the connection was last opened, as a Unix timestamp.
     pub(crate) last_connected: Option<i64>,
-    /// The environment in force (own value or the nearest group's), as the
-    /// `Environment: ...` words; `None` when nothing is set anywhere.
+    /// The environment in force (own value or the nearest group's) as its
+    /// display name ("Production" or the custom label), without the
+    /// "Environment" caption, which the Connection Details row supplies;
+    /// `None` when nothing is set anywhere.
     pub(crate) environment: Option<String>,
 }
 

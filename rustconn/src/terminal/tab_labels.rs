@@ -476,10 +476,12 @@ impl TerminalNotebook {
         // guard reads this class (`environment_ui::PRODUCTION_CSS_CLASS`).
         let terminal = chrome.terminals.borrow().get(&session_id).cloned();
         if let Some(terminal) = terminal {
-            if titles.production {
-                terminal.add_css_class(crate::environment_ui::PRODUCTION_CSS_CLASS);
-            } else {
-                terminal.remove_css_class(crate::environment_ui::PRODUCTION_CSS_CLASS);
+            match titles.production {
+                Some(true) => terminal.add_css_class(crate::environment_ui::PRODUCTION_CSS_CLASS),
+                Some(false) => {
+                    terminal.remove_css_class(crate::environment_ui::PRODUCTION_CSS_CLASS);
+                }
+                None => {}
             }
         }
         // Cloned out so no map borrow is held across the GTK setters, which

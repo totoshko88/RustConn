@@ -3944,6 +3944,46 @@ fn a_dash_leading_host_is_refused_by_run_command_and_run_script() {
     }
 }
 
+/// Production guardrail of `run-script`: without `--yes` and without a
+/// terminal the run is refused before anything starts, for a connection
+/// marked Production, for one whose group is, and for a custom label that is
+/// an alias of Production (`prod`).
+#[test]
+fn run_script_on_a_production_host_without_yes_or_terminal_is_refused() {
+    use rustconn_core::config::ConfigManager;
+    use rustconn_core::models::{Connection, ConnectionGroup, Environment};
+
+    let temp_dir = TempDir::new().expect("Failed to create temp dir");
+    let dir = temp_dir.path();
+    let mut own = Connection::new_ssh("own".to_string(), "192.0.2.5".to_string(), 22);
+    own.environment = Environment::Production;
+    let mut alias = Connection::new_ssh("alias".to_string(), "192.0.2.6".to_string(), 22);
+    alias.environment = Environment::from_label("prod");
+    let mut group = ConnectionGroup::new("prodgroup".to_string());
+    group.environment = Environment::Production;
+    let mut inherited = Connection::new_ssh("inherited".to_string(), "192.0.2.7".to_string(), 22);
+    inherited.group_id = Some(group.id);
+    let manager = ConfigManager::with_config_dir(dir.to_path_buf());
+    manager
+        .save_connections(&[own, alias, inherited])
+        .expect("save connections");
+    manager.save_groups(&[group]).expect("save groups");
+    let script = dir.join("s.sh");
+    std::fs::write(&script, "true\n").expect("write script");
+    let script = script.to_string_lossy().to_string();
+
+    for name in ["own", "alias", "inherited"] {
+        let out = run_cli(&["run-script", script.as_str(), "--on", name], Some(dir));
+        assert_eq!(out.status.code(), Some(1), "{name}: {}", stderr_str(&out));
+        let err = stderr_str(&out);
+        assert!(err.contains(&format!("PRODUCTION hosts: {name}")), "{err}");
+        assert!(
+            err.contains("Refusing to run without confirmation"),
+            "{err}"
+        );
+    }
+}
+
 // ============================================================================
 // App Lock
 // ============================================================================

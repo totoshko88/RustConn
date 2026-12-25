@@ -44,31 +44,28 @@ pub enum Environment {
 }
 
 impl Environment {
-    /// Builds a value from its stored text. Known names (any case) map to
-    /// their variant, an empty text or `inherit` to [`Environment::Inherit`],
+    /// Builds a value from its stored text. Known names and their aliases
+    /// (`prod`, `prd`, `live`, `stage`, `dev`; any case) map to their variant,
+    /// so the badge and the Production guardrail always agree. The match is
+    /// on the whole label only, an empty text or `inherit` to [`Environment::Inherit`],
     /// anything else becomes a sanitised [`Environment::Other`].
     #[must_use]
     pub fn from_label(text: &str) -> Self {
         let label = sanitize_label(text);
         match label.to_lowercase().as_str() {
             "" | "inherit" => Self::Inherit,
-            "production" => Self::Production,
-            "staging" => Self::Staging,
-            "development" => Self::Development,
+            "production" | "prod" | "prd" | "live" => Self::Production,
+            "staging" | "stage" => Self::Staging,
+            "development" | "dev" => Self::Development,
             _ => Self::Other(label),
         }
     }
 
-    /// Like [`Self::from_label`], and also accepts the short names `prod`,
-    /// `stage` and `dev` used on the command line and in `env:` searches.
+    /// Same as [`Self::from_label`]; kept for the command line and `env:`
+    /// searches.
     #[must_use]
     pub fn from_alias(text: &str) -> Self {
-        match text.trim().to_lowercase().as_str() {
-            "prod" => Self::Production,
-            "stage" => Self::Staging,
-            "dev" => Self::Development,
-            _ => Self::from_label(text),
-        }
+        Self::from_label(text)
     }
 
     /// The text written to the configuration. Empty for `Inherit`.
@@ -142,11 +139,12 @@ impl<'de> Deserialize<'de> for Environment {
     }
 }
 
-/// Trims, drops control characters and limits the length of a custom label.
+/// Trims, drops control and format characters (bidi overrides, zero-width
+/// marks: Unicode category Cf) and limits the length of a custom label.
 #[must_use]
 pub fn sanitize_label(text: &str) -> String {
     text.chars()
-        .filter(|c| !c.is_control())
+        .filter(|c| !c.is_control() && !is_format_char(*c))
         .collect::<String>()
         .trim()
         .chars()
@@ -154,6 +152,33 @@ pub fn sanitize_label(text: &str) -> String {
         .collect::<String>()
         .trim()
         .to_owned()
+}
+
+/// True for the Unicode format characters (category Cf) that can reorder or
+/// hide text in a label: bidi controls, zero-width marks, tag characters.
+// shortcut: a fixed list of the Cf ranges of Unicode 15, no new dependency;
+// extend it when a later Unicode version adds a Cf range.
+const fn is_format_char(c: char) -> bool {
+    matches!(
+        c as u32,
+        0x00AD
+            | 0x0600..=0x0605
+            | 0x061C
+            | 0x06DD
+            | 0x070F
+            | 0x08E2
+            | 0x180E
+            | 0x200B..=0x200F
+            | 0x202A..=0x202E
+            | 0x2060..=0x2064
+            | 0x2066..=0x206F
+            | 0xFEFF
+            | 0xFFF9..=0xFFFB
+            | 0x110BD
+            | 0x1D173..=0x1D17A
+            | 0xE0001
+            | 0xE0020..=0xE007F
+    )
 }
 
 /// Whether enabling Tab Broadcast must ask first.
@@ -303,6 +328,49 @@ mod tests {
         assert_eq!(
             Environment::from_label("a\nb"),
             Environment::Other("ab".to_owned())
+        );
+    }
+
+    #[test]
+    fn bidi_and_zero_width_characters_are_dropped_from_labels() {
+        assert_eq!(
+            Environment::from_label("La\u{202E}b\u{200B}"),
+            Environment::Other("Lab".to_owned())
+        );
+        // A hidden character cannot keep a Production alias from matching.
+        assert_eq!(
+            Environment::from_label("pr\u{200B}od"),
+            Environment::Production
+        );
+        assert_eq!(
+            Environment::from_label("\u{202E}\u{2066}"),
+            Environment::Inherit
+        );
+        // Ordinary non-ASCII text stays.
+        assert_eq!(
+            Environment::from_label("Тест"),
+            Environment::Other("Тест".to_owned())
+        );
+    }
+
+    #[test]
+    fn aliases_reach_the_guardrail_from_label_and_serde() {
+        for text in ["prod", "PROD", " Prd ", "live", "Production"] {
+            assert_eq!(
+                Environment::from_label(text),
+                Environment::Production,
+                "{text}"
+            );
+            let json = serde_json::to_string(text).unwrap();
+            let env: Environment = serde_json::from_str(&json).unwrap();
+            assert!(env.is_production(), "{text}");
+        }
+        assert_eq!(Environment::from_label("stage"), Environment::Staging);
+        assert_eq!(Environment::from_label("DEV"), Environment::Development);
+        // Whole label only: a longer text stays a custom label.
+        assert_eq!(
+            Environment::from_label("prod-eu"),
+            Environment::Other("prod-eu".to_owned())
         );
     }
 
