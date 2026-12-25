@@ -63,6 +63,14 @@ struct EmptyOutcome {
     importable: bool,
 }
 
+/// Sets the primary header button text, tooltip and accessible label together,
+/// so assistive technology never announces "Import" on a "Close" button.
+fn set_primary_action(button: &Button, text: &str) {
+    button.set_label(text);
+    button.set_tooltip_text(Some(text));
+    button.update_property(&[gtk4::accessible::Property::Label(text)]);
+}
+
 /// Title, summary and button mode for a result without connections.
 fn empty_outcome(result: &ImportResult) -> EmptyOutcome {
     let groups = result.groups.len();
@@ -662,10 +670,10 @@ impl ImportDialog {
                 review.container.remove(&child);
             }
             if outcome.importable {
-                import_button.set_label(&i18n("Import"));
+                set_primary_action(&import_button, &i18n("Import"));
                 cancel_button.set_visible(true);
             } else {
-                import_button.set_label(&i18n("Close"));
+                set_primary_action(&import_button, &i18n("Close"));
                 cancel_button.set_visible(false);
             }
             import_button.set_sensitive(true);
@@ -675,7 +683,7 @@ impl ImportDialog {
         header.set_text(&i18n("Review Import"));
         details.set_text(&preview::format_notes(result, Self::format_warning));
         summary.set_text("");
-        import_button.set_label(&i18n("Import"));
+        set_primary_action(&import_button, &i18n("Import"));
         cancel_button.set_visible(true);
         preview::populate(review, result, existing, source_name);
     }
@@ -774,7 +782,7 @@ impl ImportDialog {
 
                         *result_cell_c.borrow_mut() = Some(result);
                         stack_c.set_visible_child_name("result");
-                        btn_c.set_label(&i18n("Import"));
+                        set_primary_action(&btn_c, &i18n("Import"));
                         btn_c.set_sensitive(true);
                     },
                 );
@@ -1160,7 +1168,7 @@ impl ImportDialog {
 
                         *result_cell_c.borrow_mut() = Some(result);
                         stack_c.set_visible_child_name("result");
-                        btn_c.set_label(&i18n("Import"));
+                        set_primary_action(&btn_c, &i18n("Import"));
                         btn_c.set_sensitive(true);
                     },
                 );
