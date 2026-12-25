@@ -1614,12 +1614,12 @@ impl ConnectionDialog {
 
                         match result {
                             Some((true, stdout, _, _)) => {
-                                let preview = if stdout.len() > 40 {
-                                    format!("{}…", &stdout[..40])
-                                } else if stdout.is_empty() {
+                                // The output is the password, so it is never
+                                // shown, whatever its length.
+                                let preview = if stdout.is_empty() {
                                     i18n("(empty output)")
                                 } else {
-                                    "●".repeat(stdout.len())
+                                    "●".repeat(stdout.chars().count().min(40))
                                 };
                                 alert::show_success(
                                     &window_clone,
@@ -1633,10 +1633,9 @@ impl ConnectionDialog {
                                 let msg = if stderr.is_empty() {
                                     format!("{}{code_str}", i18n("Command failed"))
                                 } else {
-                                    let preview = if stderr.len() > 120 {
-                                        format!("{}…", &stderr[..120])
-                                    } else {
-                                        stderr
+                                    let preview = match stderr.char_indices().nth(120) {
+                                        Some((end, _)) => format!("{}…", &stderr[..end]),
+                                        None => stderr,
                                     };
                                     format!("{preview}{code_str}")
                                 };
