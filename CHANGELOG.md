@@ -65,6 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Global Variables dialog uses libadwaita rows** - each variable's fields are `AdwEntryRow`, `AdwPasswordEntryRow` and `AdwSwitchRow` rows instead of a label-and-entry grid; validation, the secret toggle and Load from vault are unchanged. (`rustconn/src/dialogs/variables.rs`)
 - **Settings search finds rows by their synonyms** - `AdwPreferencesDialog` matches only a row's title and subtitle, so the subtitles of Global Jump Host (gateway, bastion, proxy), Add SSH Key (private key, certificate), Terminal Output (recording), Theme (dark, light, appearance) and Confirm multi-line paste (multiline, clipboard) now name those words. (`rustconn/src/dialogs/settings/search_hints.rs`)
 - **The last route of each connection is stored in the configuration directory** - `connection-routes.json` holds host and user names, so it moved from `~/.local/share/rustconn` to `~/.config/rustconn`, where App Lock can encrypt it. The existing file is moved at the next start. (`rustconn-core/src/connection/routing_memory.rs`)
 - **A plain file among encrypted ones is reported** - with App Lock encryption on, a data file that is read as plain text (left by an interrupted switch-over, written by an older RustConn, or put there by someone else) is still accepted, but RustConn now logs a warning and keeps a notice for the window to show, once per file; the next save encrypts it. (`rustconn-core/src/config/encryption.rs`)
