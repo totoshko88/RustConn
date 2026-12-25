@@ -1,6 +1,7 @@
 //! RDP protocol handler
 
 use super::{Protocol, ProtocolResult};
+use crate::connection::format_address;
 use crate::error::ProtocolError;
 use crate::models::{Connection, ProtocolConfig, RdpConfig};
 
@@ -98,7 +99,10 @@ impl RdpProtocol {
     /// and prepend the detected binary themselves.
     #[must_use]
     pub fn build_args(connection: &Connection) -> Option<Vec<String>> {
-        let mut args = vec![format!("/v:{}:{}", connection.host, connection.port)];
+        let mut args = vec![format!(
+            "/v:{}",
+            format_address(&connection.host, connection.port)
+        )];
 
         if let Some(ref username) = connection.username {
             args.push(format!("/u:{username}"));
