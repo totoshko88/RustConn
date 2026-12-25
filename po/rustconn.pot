@@ -15625,6 +15625,10 @@ msgstr[1] ""
 msgid "Successfully exported {} connection(s). {} skipped."
 msgstr ""
 
+#: rustconn/src/window/fullscreen_header.rs
+msgid "Minimize"
+msgstr ""
+
 #: rustconn/src/window/fullscreen_header.rs:126
 #: rustconn/src/window/fullscreen_header.rs:128
 msgid "Leave Fullscreen"

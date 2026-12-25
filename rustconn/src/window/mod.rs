@@ -20,7 +20,7 @@ mod edit_group;
 mod entry_dialogs;
 #[cfg(all(test, unix))]
 mod flatpak_stub;
-mod fullscreen_header;
+pub(crate) mod fullscreen_header;
 mod group_broadcast;
 mod groups;
 mod history_actions;

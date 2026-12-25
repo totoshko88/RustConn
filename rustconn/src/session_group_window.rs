@@ -630,6 +630,7 @@ impl SessionGroupWindow {
         let header = adw::HeaderBar::new();
         header.set_title_widget(Some(&adw::WindowTitle::new(title, "")));
         header.pack_start(&attach_button);
+        crate::window::fullscreen_header::add_window_buttons(&header, &window);
         header.pack_end(&broadcast_toggle);
         header.pack_end(&tile_toggle);
 
