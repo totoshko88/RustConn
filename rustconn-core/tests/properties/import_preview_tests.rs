@@ -273,6 +273,8 @@ proptest! {
         dup_name in name_strategy(),
         dup_host in host_strategy(),
     ) {
+        // The "new" connection must not collide with the existing one by name and host.
+        prop_assume!(new_name != dup_name || new_host != dup_host);
         let mut result = ImportResult::new();
         result.add_connection(create_ssh_connection(new_name, new_host, 22));
         result.add_connection(create_ssh_connection(dup_name.clone(), dup_host.clone(), 3389));
