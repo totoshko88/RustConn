@@ -262,8 +262,8 @@ pub fn production_session_count(notebook: &SharedNotebook, sessions: &[Uuid]) ->
 }
 
 /// Whether enabling a broadcast to `sessions` must ask first: more than
-/// [`GROUP_BROADCAST_CONFIRM_THRESHOLD`] of them, or two or more production
-/// ones. One check for every broadcast entry point.
+/// [`GROUP_BROADCAST_CONFIRM_THRESHOLD`] of them, or any production
+/// one. One check for every broadcast entry point.
 #[must_use]
 pub fn broadcast_needs_confirmation(notebook: &SharedNotebook, sessions: &[Uuid]) -> bool {
     sessions.len() > GROUP_BROADCAST_CONFIRM_THRESHOLD
@@ -273,7 +273,7 @@ pub fn broadcast_needs_confirmation(notebook: &SharedNotebook, sessions: &[Uuid]
 }
 
 /// Asks before broadcasting to more than [`GROUP_BROADCAST_CONFIRM_THRESHOLD`]
-/// sessions or to two or more production ones; runs `on_accept` only when the
+/// sessions or to any production one; runs `on_accept` only when the
 /// user enables it.
 ///
 /// Shared by the main window's group broadcast and a cluster window's
