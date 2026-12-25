@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.29.3\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 23:39+0200\n"
+"POT-Creation-Date: 2026-12-25 02:49+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,7 +18,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2638
+#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2654
 #: rustconn/src/dialogs/credential_transfer.rs:643
 #: rustconn/src/dialogs/credential_transfer.rs:652
 #: rustconn/src/dialogs/credential_transfer.rs:719
@@ -43,12 +43,14 @@ msgid "Close"
 msgstr ""
 
 #: rustconn/src/alert.rs:34 rustconn/src/alert.rs:96
-#: rustconn/src/dialogs/app_lock.rs:358 rustconn/src/dialogs/ask_prompt.rs:150
+#: rustconn/src/dialogs/app_lock.rs:365 rustconn/src/dialogs/ask_prompt.rs:150
 #: rustconn/src/dialogs/backend_profiles.rs:478
 #: rustconn/src/dialogs/bitwarden_unlock.rs:153
 #: rustconn/src/dialogs/connection/dialog/construction.rs:210
 #: rustconn/src/dialogs/credential_transfer.rs:144
 #: rustconn/src/dialogs/credential_transfer.rs:457
+#: rustconn/src/dialogs/diagnostics.rs:172
+#: rustconn/src/dialogs/diagnostics.rs:260
 #: rustconn/src/dialogs/flatpak_components.rs:340
 #: rustconn/src/dialogs/history.rs:199
 #: rustconn/src/dialogs/install_client.rs:239
@@ -113,7 +115,7 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
-#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2831
+#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2847
 #: rustconn/src/script_runner.rs:961 rustconn/src/toast.rs:295
 msgid "OK"
 msgstr ""
@@ -127,8 +129,8 @@ msgstr ""
 msgid "Don't Save"
 msgstr ""
 
-#: rustconn/src/alert.rs:97 rustconn/src/dialogs/app_lock.rs:210
-#: rustconn/src/dialogs/app_lock.rs:356
+#: rustconn/src/alert.rs:97 rustconn/src/dialogs/app_lock.rs:214
+#: rustconn/src/dialogs/app_lock.rs:363
 #: rustconn/src/dialogs/backend_profiles.rs:480
 #: rustconn/src/dialogs/cluster.rs:467
 #: rustconn/src/dialogs/connection/dialog/populate.rs:91
@@ -149,11 +151,17 @@ msgstr ""
 msgid "Initialization Error"
 msgstr ""
 
-#: rustconn/src/app.rs:1169
+#: rustconn/src/app.rs:946
+msgid "{} synced change could not be applied"
+msgid_plural "{} synced changes could not be applied"
+msgstr[0] ""
+msgstr[1] ""
+
+#: rustconn/src/app.rs:1185
 msgid "KeePass password not loaded from keyring — re-enter it in Settings"
 msgstr ""
 
-#: rustconn/src/app.rs:1174 rustconn/src/detached_window.rs:592
+#: rustconn/src/app.rs:1190 rustconn/src/detached_window.rs:592
 #: rustconn/src/dialogs/backend_profiles.rs:674
 #: rustconn/src/dialogs/command_palette.rs:697
 #: rustconn/src/dialogs/settings/mod.rs:252
@@ -163,40 +171,40 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
-#: rustconn/src/app.rs:2127
+#: rustconn/src/app.rs:2143
 msgid "{} is locked. Unlock it to use the saved passwords."
 msgstr ""
 
-#: rustconn/src/app.rs:2130
+#: rustconn/src/app.rs:2146
 msgid "Unlock…"
 msgstr ""
 
-#: rustconn/src/app.rs:2138 rustconn/src/dialogs/backend_missing.rs:84
+#: rustconn/src/app.rs:2154 rustconn/src/dialogs/backend_missing.rs:84
 #: rustconn/src/embedded_rdp/connection.rs:2616 rustconn/src/vault_ops.rs:66
 #: rustconn/src/vault_ops.rs:316 rustconn/src/window/construct.rs:841
 msgid "Open Settings"
 msgstr ""
 
-#: rustconn/src/app.rs:2159
+#: rustconn/src/app.rs:2175
 msgid ""
 "{} is selected, but the system keyring is not accessible. Run: sudo snap "
 "connect rustconn:password-manager-service — or open Settings, then Secrets, "
 "to choose another backend."
 msgstr ""
 
-#: rustconn/src/app.rs:2164
+#: rustconn/src/app.rs:2180
 msgid ""
 "{} is selected, but it cannot store passwords yet: {}. Open Settings, then "
 "Secrets."
 msgstr ""
 
-#: rustconn/src/app.rs:2589
+#: rustconn/src/app.rs:2605
 msgid ""
 "The user guide could not be opened. Check your default browser and try "
 "again. Details: {}"
 msgstr ""
 
-#: rustconn/src/app.rs:2614
+#: rustconn/src/app.rs:2630
 msgid ""
 "Quit RustConn, then run this command in a terminal and reproduce the "
 "problem. The log is written to rustconn.log in the current directory. "
@@ -204,46 +212,46 @@ msgid ""
 "file paths. Read it before you share it."
 msgstr ""
 
-#: rustconn/src/app.rs:2616 rustconn/src/dialogs/settings/mod.rs:411
+#: rustconn/src/app.rs:2632 rustconn/src/dialogs/settings/mod.rs:411
 msgid "Debug Logging"
 msgstr ""
 
-#: rustconn/src/app.rs:2639 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
+#: rustconn/src/app.rs:2655 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
 msgid "Copy Command"
 msgstr ""
 
-#: rustconn/src/app.rs:2655
+#: rustconn/src/app.rs:2671
 msgid ""
 "Modern connection manager for Linux with a GTK4/Wayland-native interface. "
 "Manage SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes, and Zero Trust "
 "connections from a single application."
 msgstr ""
 
-#: rustconn/src/app.rs:2734
+#: rustconn/src/app.rs:2750
 msgid "User Guide"
 msgstr ""
 
-#: rustconn/src/app.rs:2736
+#: rustconn/src/app.rs:2752
 msgid "Installation"
 msgstr ""
 
-#: rustconn/src/app.rs:2740
+#: rustconn/src/app.rs:2756
 msgid "Releases"
 msgstr ""
 
-#: rustconn/src/app.rs:2744
+#: rustconn/src/app.rs:2760
 msgid "Changelog"
 msgstr ""
 
-#: rustconn/src/app.rs:2754
+#: rustconn/src/app.rs:2770
 msgid "Special Thanks"
 msgstr ""
 
-#: rustconn/src/app.rs:2770
+#: rustconn/src/app.rs:2786
 msgid "Made in Ukraine"
 msgstr ""
 
-#: rustconn/src/app.rs:2771
+#: rustconn/src/app.rs:2787
 msgid "All contributors and supporters"
 msgstr ""
 
@@ -268,11 +276,11 @@ msgstr ""
 msgid "Unlocking…"
 msgstr ""
 
-#: rustconn/src/app_lock.rs:639 rustconn/src/app_lock.rs:703
+#: rustconn/src/app_lock.rs:644 rustconn/src/app_lock.rs:708
 msgid "RustConn Is Locked"
 msgstr ""
 
-#: rustconn/src/app_lock.rs:649
+#: rustconn/src/app_lock.rs:654
 #: rustconn/src/dialogs/connection/general_tab.rs:335
 #: rustconn/src/dialogs/connection/ssh.rs:385
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:112
@@ -287,7 +295,8 @@ msgstr ""
 msgid "Password"
 msgstr ""
 
-#: rustconn/src/app_lock.rs:657 rustconn/src/dialogs/bitwarden_unlock.rs:158
+#: rustconn/src/app_lock.rs:662 rustconn/src/dialogs/bitwarden_unlock.rs:158
+#: rustconn/src/dialogs/diagnostics_text.rs:200
 #: rustconn/src/dialogs/kdbx_unlock.rs:122
 #: rustconn/src/dialogs/key_unlock.rs:71
 #: rustconn/src/dialogs/portable_unlock.rs:103
@@ -296,16 +305,16 @@ msgstr ""
 msgid "Unlock"
 msgstr ""
 
-#: rustconn/src/app_lock.rs:691
+#: rustconn/src/app_lock.rs:696
 msgid "The App Lock settings cannot be read: {}"
 msgstr ""
 
-#: rustconn/src/app_lock.rs:767 rustconn/src/dialogs/app_lock.rs:260
+#: rustconn/src/app_lock.rs:772 rustconn/src/dialogs/app_lock.rs:265
 msgid "Incorrect password"
 msgstr ""
 
-#: rustconn/src/app_lock.rs:771 rustconn/src/app_lock.rs:773
-#: rustconn/src/dialogs/app_lock.rs:269 rustconn/src/dialogs/kdbx_unlock.rs:218
+#: rustconn/src/app_lock.rs:776 rustconn/src/app_lock.rs:778
+#: rustconn/src/dialogs/app_lock.rs:274 rustconn/src/dialogs/kdbx_unlock.rs:218
 #: rustconn/src/dialogs/portable_unlock.rs:191
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3318
 msgid "Verification failed"
@@ -396,132 +405,132 @@ msgstr ""
 msgid "Main Menu"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:24 rustconn/src/dialogs/app_lock.rs:376
+#: rustconn/src/dialogs/app_lock.rs:24 rustconn/src/dialogs/app_lock.rs:383
 msgid "App Lock"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:39
+#: rustconn/src/dialogs/app_lock.rs:40
 msgid "A password is needed to start and to unlock RustConn"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:40
+#: rustconn/src/dialogs/app_lock.rs:42
 msgid "Change…"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:42
+#: rustconn/src/dialogs/app_lock.rs:44
 msgid "Ask for a password before RustConn can be used"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:43
+#: rustconn/src/dialogs/app_lock.rs:45
 msgid "Set Up…"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:150
+#: rustconn/src/dialogs/app_lock.rs:152
 msgid "Enter the current password"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:162
+#: rustconn/src/dialogs/app_lock.rs:164
 msgid "Enter a new password"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:168
+#: rustconn/src/dialogs/app_lock.rs:170
 msgid "Use at least {} characters"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:177
+#: rustconn/src/dialogs/app_lock.rs:179
 msgid "The passwords do not match"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:210
+#: rustconn/src/dialogs/app_lock.rs:212
 msgid "Saving…"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:241
+#: rustconn/src/dialogs/app_lock.rs:246
 msgid "Make a Settings Backup Now"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:243
+#: rustconn/src/dialogs/app_lock.rs:248
 msgid ""
 "The key to the encrypted files is in app_lock.toml, and a settings backup "
 "keeps a copy of it. Make one with Backup Settings in Settings > Interface, "
 "and keep it away from this computer."
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:251
+#: rustconn/src/dialogs/app_lock.rs:256
 msgid "Some Files Are Not Encrypted Yet"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:253
+#: rustconn/src/dialogs/app_lock.rs:258
 msgid ""
 "App Lock is on. RustConn tries these files again the next time it is "
 "unlocked. The first problem was: {}"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:265
+#: rustconn/src/dialogs/app_lock.rs:270
 msgid "Could not save the App Lock settings: {}"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:286
+#: rustconn/src/dialogs/app_lock.rs:291
 msgid "Current password"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:287
+#: rustconn/src/dialogs/app_lock.rs:292
 msgid "New password"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:288
+#: rustconn/src/dialogs/app_lock.rs:293
 msgid "Confirm new password"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:293
+#: rustconn/src/dialogs/app_lock.rs:298
 msgid ""
 "A forgotten password cannot be recovered. App Lock protects the RustConn "
 "windows and rustconn-cli, but not external viewers."
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:297
+#: rustconn/src/dialogs/app_lock.rs:303
 msgid "Leave the new password empty to keep the current one."
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:302
+#: rustconn/src/dialogs/app_lock.rs:309
 msgid ""
 "A new password does not change the key of the files. If the old password has "
 "leaked, turn encryption off and on again."
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:316
+#: rustconn/src/dialogs/app_lock.rs:323
 msgid "Lock after inactivity"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:317
+#: rustconn/src/dialogs/app_lock.rs:324
 msgid "Minutes without input in RustConn; 0 never locks"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:328
+#: rustconn/src/dialogs/app_lock.rs:335
 msgid "Lock with the screen"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:332
+#: rustconn/src/dialogs/app_lock.rs:339
 msgid ""
 "Also when the computer suspends. This sandbox may not report either; see the "
 "User Guide"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:334
+#: rustconn/src/dialogs/app_lock.rs:341
 msgid "Also when the computer suspends"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:342
+#: rustconn/src/dialogs/app_lock.rs:349
 msgid "Encrypt connections and settings"
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:344
+#: rustconn/src/dialogs/app_lock.rs:351
 msgid ""
 "The files on disk can only be read with the password. If you forget it, your "
 "connections are lost."
 msgstr ""
 
-#: rustconn/src/dialogs/app_lock.rs:400
+#: rustconn/src/dialogs/app_lock.rs:407
 msgid "Turn Off App Lock"
 msgstr ""
 
@@ -2169,6 +2178,7 @@ msgid "Connection successful. Latency: {} ms"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/dialog/build.rs:1522
+#: rustconn/src/dialogs/diagnostics_text.rs:32
 #: rustconn/src/dialogs/export.rs:771
 msgid "Skipped"
 msgstr ""
@@ -4739,6 +4749,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection/vnc.rs:101
 #: rustconn/src/dialogs/connection/vnc.rs:103
+#: rustconn/src/dialogs/diagnostics_text.rs:53
 msgid "VNC viewer"
 msgstr ""
 
@@ -5806,6 +5817,542 @@ msgstr ""
 msgid "Some Passwords Were Not Copied"
 msgstr ""
 
+#: rustconn/src/dialogs/diagnostics.rs:117
+msgid "Diagnose Connection"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics.rs:124
+#: rustconn/src/dialogs/diagnostics.rs:125
+msgid "Copy Report"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics.rs:138
+#: rustconn/src/dialogs/diagnostics.rs:276
+#: rustconn/src/dialogs/settings/clients_tab.rs:371
+#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:102
+#: rustconn/src/dialogs/settings/secrets_tab/mod.rs:933
+#: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1178
+#: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3291
+#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:109
+#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:241
+#: rustconn/src/secret_popover.rs:106
+msgid "Checking…"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics.rs:162
+msgid "Include host names and details"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics.rs:164
+msgid ""
+"Adds host names and key file names to the copied report. Check it before you "
+"share it."
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics.rs:168
+msgid "Report"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics.rs:263
+msgid "Run Again"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics.rs:329
+msgid "Checking: {}"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics.rs:342
+msgid "The checks could not run."
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics.rs:357
+#: rustconn/src/dialogs/diagnostics_text.rs:43
+#: rustconn/src/window/remote_script.rs:591
+#: rustconn/src/window/remote_script.rs:1533
+msgid "Cancelled"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics.rs:361
+msgid "No problems found"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics.rs:365
+msgid "The connection may have problems"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics.rs:369
+msgid "The connection will probably fail"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics.rs:389
+msgid "What finished before you cancelled is listed below."
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics.rs:391
+msgid ""
+"No problem was found in the checks that ran. That does not promise the "
+"connection will succeed."
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics.rs:426
+msgid "Report copied"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:18
+msgid "Configuration"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:19
+msgid "Required components"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:20
+msgid "Credentials"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:21
+msgid "Local checks"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:22
+msgid "Route checks"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:29
+msgid "Passed"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:30
+#: rustconn/src/dialogs/key_setup.rs:529 rustconn/src/toast.rs:131
+msgid "Warning"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:31
+#: rustconn/src/dialogs/flatpak_components.rs:615
+#: rustconn/src/dialogs/statistics.rs:170
+#: rustconn/src/dialogs/statistics.rs:270
+msgid "Failed"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:39
+msgid "Not applicable"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:40
+msgid "Not available for this route yet"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:41
+msgid "Blocked by an earlier failure"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:42
+msgid "Needs an interactive login"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:44
+msgid "Ran out of time"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:50
+msgid "OpenSSH client"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:51
+msgid "Embedded RDP client"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:52
+msgid "FreeRDP 3 client"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:54
+msgid "Web browser"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:55
+msgid "Embedded web view"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:56
+msgid "kubectl"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:57
+msgid "AWS CLI"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:64
+msgid "Host and port"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:65
+msgid "Jump hosts"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:66
+msgid "Route settings"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:68
+msgid "Credential source"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:69
+msgid "Secret backend"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:70
+msgid "Key file"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:71
+msgid "SSH agent"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:72
+msgid "DNS, {}"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:74
+msgid "TCP, {}"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:75
+msgid "Banner, {}"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:76
+msgid "TLS handshake"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:77
+msgid "Route to the target"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:90
+msgid "host and port are set"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:91
+msgid "the host is empty or the port is not valid"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:92
+msgid "the host uses a variable, which this check does not expand"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:93
+msgid "no jump host, direct connection"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:94
+msgid "connects through jump hosts"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:96
+msgid ""
+"the route is set by a ProxyCommand or ProxyJump option, which is not followed"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:99
+msgid ""
+"an RD Gateway, a SOCKS proxy or an SSH tunnel is on the route, which is not "
+"followed"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:101
+msgid "the jump host chain cannot be used"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:102
+msgid "certificate checking is turned off"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:103
+msgid "installed"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:104
+msgid "not installed"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:105
+msgid "installed, but not usable for this connection"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:106
+msgid "asked for when connecting"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:107
+msgid "no credentials are stored for this connection"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:108
+msgid "the credential variable is defined"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:109
+msgid "the credential variable is not defined"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:110
+msgid "a credential script is set; diagnostics does not run it"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:111
+msgid "the secret backend answers and has an entry"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:113
+msgid ""
+"the secret backend answers; whether it has an entry cannot be told without "
+"reading it"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:115
+msgid "the secret backend has no entry for this connection"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:116
+msgid "the secret backend is locked"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:117
+msgid "the secret backend client is not installed"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:118
+msgid "the secret backend does not answer"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:119
+msgid "the state of the secret backend could not be checked here"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:120
+msgid "the key file is there and its permissions are fine"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:121
+msgid "the key file does not exist"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:122
+msgid "the key file cannot be read"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:123
+msgid "other users can read the key file"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:124
+msgid "the SSH agent answers"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:125
+msgid "the SSH agent is not running or does not answer"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:126
+msgid "the SSH agent has no keys loaded"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:127
+msgid "the name resolves"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:128
+msgid "the name does not resolve"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:129
+msgid "name resolution timed out"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:130
+msgid "the host is an address, nothing to resolve"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:131
+msgid "the jump host resolves this name"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:132
+msgid "the host is in known_hosts"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:134
+msgid ""
+"the host is not in known_hosts; the first connection will ask to confirm its "
+"key"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:136
+msgid "known_hosts could not be read"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:137
+msgid "TCP connection works"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:138
+msgid "TCP connection works but is slow"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:139
+msgid "connection refused, nothing listens on this port"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:140
+msgid "no answer in time"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:141
+msgid "no route to the host"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:142
+msgid "the connection failed"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:143
+msgid "the server answered with the expected banner"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:144
+msgid "the server did not answer with the expected banner"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:145
+msgid "the server sent no banner"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:146
+msgid "TLS handshake works (the certificate is not checked here)"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:147
+msgid "TLS handshake failed"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:148
+msgid "the target answers"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:149
+msgid "the jump host does not answer"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:150
+msgid "the jump host answers, but the target does not"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:151
+msgid "the jump host refused the login"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:152
+msgid "the jump host key does not match known_hosts"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:154
+msgid ""
+"the jump host needs a password, passphrase or confirmation, which a probe "
+"does not give"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:156
+msgid "a program the probe needs is not installed"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:157
+msgid "this route cannot be checked by diagnostics yet"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:158
+msgid "the connection settings cannot be probed"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:159
+msgid "gateway answers"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:160
+msgid "gateway does not answer"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:161
+msgid "not run"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:168
+msgid "Unlock the secret backend."
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:171
+msgid "in the Flatpak runtime or on the host"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:172
+msgid "on the host (the snap needs it outside)"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:173
+msgid "with your package manager"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:175
+msgid "Install the {} {}."
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:179
+msgid "host"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:180
+msgid "port"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:181
+msgid "key file"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:182
+msgid "jump host"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:183
+msgid "credential source"
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:185
+msgid "Check the {} of the connection."
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:187
+msgid "Start the SSH agent and load the key."
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:188
+msgid "Review the changed host key."
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:190
+msgid ""
+"Check the network, a firewall or a VPN between this computer and the host."
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:192
+msgid "Run the checks again."
+msgstr ""
+
+#: rustconn/src/dialogs/diagnostics_text.rs:201
+#: rustconn/src/terminal/tab_menu.rs:1611
+msgid "Edit Connection…"
+msgstr ""
+
 #: rustconn/src/dialogs/export.rs:94
 msgid "Export Connections"
 msgstr ""
@@ -5997,7 +6544,7 @@ msgstr ""
 msgid "Exported"
 msgstr ""
 
-#: rustconn/src/dialogs/export.rs:781 rustconn/src/dialogs/import/mod.rs:513
+#: rustconn/src/dialogs/export.rs:781 rustconn/src/dialogs/import/mod.rs:516
 msgid "Warnings ({}):"
 msgstr ""
 
@@ -6072,8 +6619,8 @@ msgstr ""
 msgid "Export complete"
 msgstr ""
 
-#: rustconn/src/dialogs/export.rs:1151 rustconn/src/dialogs/import/mod.rs:634
-#: rustconn/src/dialogs/import/mod.rs:965
+#: rustconn/src/dialogs/export.rs:1151 rustconn/src/dialogs/import/mod.rs:637
+#: rustconn/src/dialogs/import/mod.rs:968
 #: rustconn/src/dialogs/import/sources.rs:357
 #: rustconn/src/dialogs/import/sources.rs:449
 #: rustconn/src/dialogs/import/sources.rs:545
@@ -6229,12 +6776,6 @@ msgstr ""
 #: rustconn/src/dialogs/flatpak_components.rs:457
 #: rustconn/src/dialogs/settings/terminal_tab.rs:72
 msgid "Size"
-msgstr ""
-
-#: rustconn/src/dialogs/flatpak_components.rs:615
-#: rustconn/src/dialogs/statistics.rs:170
-#: rustconn/src/dialogs/statistics.rs:270
-msgid "Failed"
 msgstr ""
 
 #: rustconn/src/dialogs/flatpak_components.rs:704
@@ -6444,66 +6985,74 @@ msgid ""
 msgstr ""
 
 #: rustconn/src/dialogs/import/mod.rs:449
+msgid ""
+"Remmina passwords were not imported: the Secret Service (GNOME Keyring, "
+"KWallet or KeePassXC) is not reachable from RustConn. Start or unlock it, or "
+"allow access to org.freedesktop.secrets in a sandbox, and import again. The "
+"connections ask for a password on connect."
+msgstr ""
+
+#: rustconn/src/dialogs/import/mod.rs:452
 msgid "Connection {} has no name. It was imported as it is; give it a name."
 msgstr ""
 
-#: rustconn/src/dialogs/import/mod.rs:453
+#: rustconn/src/dialogs/import/mod.rs:456
 msgid ""
 "Connection '{}' has no host. It was imported as it is; set a host before "
 "connecting."
 msgstr ""
 
-#: rustconn/src/dialogs/import/mod.rs:457
+#: rustconn/src/dialogs/import/mod.rs:460
 msgid ""
 "Connection '{}' has port 0. It was imported as it is; set a port before "
 "connecting."
 msgstr ""
 
-#: rustconn/src/dialogs/import/mod.rs:461
+#: rustconn/src/dialogs/import/mod.rs:464
 msgid ""
 "Connection '{}' uses a jump host that is not part of this import. It was "
 "imported as it is; check its jump host before connecting."
 msgstr ""
 
-#: rustconn/src/dialogs/import/mod.rs:465
+#: rustconn/src/dialogs/import/mod.rs:468
 msgid ""
 "Connection '{}' uses an SSH tunnel that could not be imported as a jump "
 "host. It was imported without it; set a jump host before connecting."
 msgstr ""
 
-#: rustconn/src/dialogs/import/mod.rs:469
+#: rustconn/src/dialogs/import/mod.rs:472
 msgid "Group {} has no name. It was imported as it is; give it a name."
 msgstr ""
 
-#: rustconn/src/dialogs/import/mod.rs:473
+#: rustconn/src/dialogs/import/mod.rs:476
 msgid ""
 "Snippet {} has no name or no command. It was imported as it is; complete it "
 "before running."
 msgstr ""
 
-#: rustconn/src/dialogs/import/mod.rs:487
+#: rustconn/src/dialogs/import/mod.rs:490
 msgid "Imported connections:"
 msgstr ""
 
-#: rustconn/src/dialogs/import/mod.rs:500
+#: rustconn/src/dialogs/import/mod.rs:503
 msgid "Skipped {} entries:"
 msgstr ""
 
-#: rustconn/src/dialogs/import/mod.rs:526
+#: rustconn/src/dialogs/import/mod.rs:529
 msgid "Errors ({}):"
 msgstr ""
 
-#: rustconn/src/dialogs/import/mod.rs:534
+#: rustconn/src/dialogs/import/mod.rs:537
 msgid "No connections found in the selected source."
 msgstr ""
 
-#: rustconn/src/dialogs/import/mod.rs:607
-#: rustconn/src/dialogs/import/mod.rs:721
-#: rustconn/src/dialogs/import/mod.rs:1078
-#: rustconn/src/dialogs/import/mod.rs:1096
-#: rustconn/src/dialogs/import/mod.rs:1114
-#: rustconn/src/dialogs/import/mod.rs:1132
-#: rustconn/src/dialogs/import/mod.rs:1150
+#: rustconn/src/dialogs/import/mod.rs:610
+#: rustconn/src/dialogs/import/mod.rs:724
+#: rustconn/src/dialogs/import/mod.rs:1081
+#: rustconn/src/dialogs/import/mod.rs:1099
+#: rustconn/src/dialogs/import/mod.rs:1117
+#: rustconn/src/dialogs/import/mod.rs:1135
+#: rustconn/src/dialogs/import/mod.rs:1153
 #: rustconn/src/dialogs/import/sources.rs:326
 #: rustconn/src/dialogs/import/sources.rs:419
 #: rustconn/src/dialogs/import/sources.rs:515
@@ -6520,17 +7069,17 @@ msgstr ""
 msgid "Importing from {}…"
 msgstr ""
 
-#: rustconn/src/dialogs/import/mod.rs:624
-#: rustconn/src/dialogs/import/mod.rs:954
-#: rustconn/src/dialogs/import/mod.rs:1172
+#: rustconn/src/dialogs/import/mod.rs:627
+#: rustconn/src/dialogs/import/mod.rs:957
+#: rustconn/src/dialogs/import/mod.rs:1175
 msgid "Import complete"
 msgstr ""
 
-#: rustconn/src/dialogs/import/mod.rs:1066
+#: rustconn/src/dialogs/import/mod.rs:1069
 msgid "Starting import from {}…"
 msgstr ""
 
-#: rustconn/src/dialogs/import/mod.rs:1160
+#: rustconn/src/dialogs/import/mod.rs:1163
 msgid "Querying libvirt daemon…"
 msgstr ""
 
@@ -7225,10 +7774,6 @@ msgid ""
 "In the snap, the key is kept in the snap's own folder and is deleted when "
 "the snap is removed. Without an SSH agent, a key passphrase is asked on "
 "every connect."
-msgstr ""
-
-#: rustconn/src/dialogs/key_setup.rs:529 rustconn/src/toast.rs:131
-msgid "Warning"
 msgstr ""
 
 #: rustconn/src/dialogs/key_setup.rs:540 rustconn/src/dialogs/key_setup.rs:821
@@ -8256,17 +8801,6 @@ msgstr ""
 
 #: rustconn/src/dialogs/settings/clients_tab.rs:260
 msgid "Refresh client detection"
-msgstr ""
-
-#: rustconn/src/dialogs/settings/clients_tab.rs:371
-#: rustconn/src/dialogs/settings/secrets_tab/detection.rs:102
-#: rustconn/src/dialogs/settings/secrets_tab/mod.rs:933
-#: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1178
-#: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3291
-#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:109
-#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:241
-#: rustconn/src/secret_popover.rs:106
-msgid "Checking…"
 msgstr ""
 
 #: rustconn/src/dialogs/settings/clients_tab.rs:401
@@ -9969,6 +10503,21 @@ msgstr ""
 
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:799
 msgid "Remove key from SSH agent"
+msgstr ""
+
+#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:821
+#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:867
+msgid "Could Not Remove the Key"
+msgstr ""
+
+#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:822
+msgid ""
+"Could not find the key file for this entry, so it was not removed from the "
+"agent."
+msgstr ""
+
+#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:868
+msgid "ssh-add could not remove the key: {}"
 msgstr ""
 
 #: rustconn/src/dialogs/settings/terminal_tab.rs:51
@@ -14485,10 +15034,6 @@ msgstr ""
 msgid "Duplicate Tab"
 msgstr ""
 
-#: rustconn/src/terminal/tab_menu.rs:1611
-msgid "Edit Connection…"
-msgstr ""
-
 #: rustconn/src/terminal/tab_menu.rs:1643
 #: rustconn/src/terminal/tab_menu_hosted.rs:191
 msgid "Save Output…"
@@ -16960,11 +17505,6 @@ msgstr ""
 
 #: rustconn/src/window/remote_script.rs:590
 msgid "Timed out"
-msgstr ""
-
-#: rustconn/src/window/remote_script.rs:591
-#: rustconn/src/window/remote_script.rs:1533
-msgid "Cancelled"
 msgstr ""
 
 #: rustconn/src/window/remote_script.rs:592
