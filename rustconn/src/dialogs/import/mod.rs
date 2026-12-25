@@ -26,7 +26,6 @@ use rustconn_core::import::{
 use rustconn_core::models::Connection;
 use rustconn_core::progress::LocalProgressReporter;
 
-use crate::dialogs::widgets::dialog_pack_action;
 use crate::i18n::{i18n, i18n_f};
 
 /// Import dialog for importing connections from external sources
@@ -75,20 +74,14 @@ impl ImportDialog {
         import_button.set_tooltip_text(Some(&i18n("Import")));
         import_button.update_property(&[gtk4::accessible::Property::Label(&i18n("Import"))]);
         import_button.add_css_class("suggested-action");
-        dialog_pack_action(&header, &import_button);
-        // Cancel sits on the side opposite the primary action and only shows
-        // on the review page, where leaving must clearly change nothing.
+        // Cancel only shows on the review page, where leaving must clearly
+        // change nothing. Like the App Lock dialog it is packed first (start)
+        // and Import last (end), the GNOME HIG order, instead of using
+        // `dialog_pack_action`.
         let cancel_button = Button::with_label(&i18n("Cancel"));
         cancel_button.set_visible(false);
-        let close_on_start = gtk4::Settings::default()
-            .and_then(|s| s.gtk_decoration_layout())
-            .and_then(|l| crate::dialogs::widgets::close_button_on_start(&l))
-            == Some(true);
-        if cfg!(target_os = "macos") || close_on_start {
-            header.pack_start(&cancel_button);
-        } else {
-            header.pack_end(&cancel_button);
-        }
+        header.pack_start(&cancel_button);
+        header.pack_end(&import_button);
 
         // Create main layout with header at top using ToolbarView
         let toolbar_view = adw::ToolbarView::new();
