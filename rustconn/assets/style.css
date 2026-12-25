@@ -1105,8 +1105,8 @@ window.compact .monitoring-bar {
 }
 
 /* NOTE: Do NOT set `min-height` on `banner`. The FIVE AdwBanners
- * (config, sync, secret, touch, group-broadcast — all added as content
- * top-bars in window/mod.rs) are always present but collapsed (revealed =
+ * (config, sync, secret, touch, group-broadcast — all at the head of the
+ * content panel in window/construct.rs) are always present but collapsed (revealed =
  * false) by default. A `min-height` on the banner node forces GTK to allocate
  * that height even while the banner is hidden, producing a phantom band
  * (5 banners × 28px) below the header — which looks like a multiplied header.
@@ -1358,4 +1358,17 @@ window tabbar .box {
 flowbox.layout-only > flowboxchild:hover,
 flowbox.layout-only > flowboxchild:active {
     background: none;
+}
+
+/* Folded fullscreen chrome (window/fullscreen_header.rs). libadwaita keeps 3px
+ * of padding on each side of the top bars, and the shadow of the raised style,
+ * even when nothing in them has a height: a strip over the first line of the
+ * session. */
+toolbarview.chrome-hidden > .top-bar {
+    box-shadow: none;
+}
+
+toolbarview.chrome-hidden > .top-bar .collapse-spacing {
+    padding-top: 0;
+    padding-bottom: 0;
 }

@@ -10,12 +10,12 @@
 //! header, as one block, which is what GNOME Web does with its fullscreen tab
 //! bar.
 //!
-//! The banners stacked under the chrome in the same toolbar view stay where they
-//! are, because two of them must never be missed — the group broadcast banner
-//! (#329: keystrokes are reaching tabs the user cannot see) and the hardware-key
-//! touch cue (#350: without it an unlock looks hung). That is why this hides its
-//! own revealer rather than calling `set_reveal_top_bars(false)`, which takes
-//! every top bar with it.
+//! The banners head the content instead of following the chrome as top bars.
+//! They stay in fullscreen, because two of them must never be missed — the group
+//! broadcast banner (#329: keystrokes are reaching tabs the user cannot see) and
+//! the hardware-key touch cue (#350: without it an unlock looks hung) — and the
+//! session starts below them. Revealed chrome covers them for as long as it is
+//! shown.
 //!
 //! The chrome comes back without leaving fullscreen in three ways:
 //!
@@ -63,6 +63,10 @@ use crate::terminal::TerminalNotebook;
 /// real targets (its own title bars, a browser's tab strip), and a wide hot zone
 /// would cover them with the chrome every time the user aimed there.
 const REVEAL_EDGE_PX: f64 = 2.0;
+
+/// Set on the toolbar view while the chrome is folded away. The style sheet then
+/// drops the padding and shadow libadwaita keeps around empty top bars.
+const CHROME_HIDDEN_CLASS: &str = "chrome-hidden";
 
 /// A pointer that leaves the window no lower than this, in logical pixels,
 /// left through the top edge, and reveals the chrome as reaching the edge does.
@@ -219,6 +223,7 @@ pub(super) fn install(
         hide_timer: RefCell::new(None),
     });
 
+    mark_hidden_chrome(toolbar_view, &state.revealer);
     state.apply_fullscreen(window.is_fullscreen());
     {
         let state = Rc::downgrade(&state);
@@ -350,6 +355,26 @@ pub(super) fn install(
     }
 }
 
+/// Keeps [`CHROME_HIDDEN_CLASS`] on `toolbar_view` while `revealer` is folded:
+/// from the end of the slide out to the start of the next slide in.
+fn mark_hidden_chrome(toolbar_view: &adw::ToolbarView, revealer: &gtk4::Revealer) {
+    let update = {
+        let toolbar_view = toolbar_view.downgrade();
+        move |revealer: &gtk4::Revealer| {
+            let Some(toolbar_view) = toolbar_view.upgrade() else {
+                return;
+            };
+            if revealer.reveals_child() || revealer.is_child_revealed() {
+                toolbar_view.remove_css_class(CHROME_HIDDEN_CLASS);
+            } else {
+                toolbar_view.add_css_class(CHROME_HIDDEN_CLASS);
+            }
+        }
+    };
+    revealer.connect_reveal_child_notify(update.clone());
+    revealer.connect_child_revealed_notify(update);
+}
+
 /// Everything the fullscreen chrome handlers share.
 struct State {
     window: glib::WeakRef<adw::ApplicationWindow>,
@@ -443,8 +468,7 @@ impl State {
         }
     }
 
-    /// Whether the last pointer position is below everything stacked at the top
-    /// of the window — the chrome while it is shown, plus any revealed banner.
+    /// Whether the last pointer position is below the chrome, if it is shown.
     fn pointer_below(&self) -> bool {
         self.last_pointer_y.get() > f64::from(self.toolbar_view.top_bar_height())
     }
@@ -525,5 +549,58 @@ impl State {
         if let Some(source) = self.hide_timer.borrow_mut().take() {
             source.remove();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
+    fn folded_chrome_leaves_nothing_over_the_session() {
+        if adw::init().is_err() {
+            return;
+        }
+        let provider = gtk4::CssProvider::new();
+        provider.load_from_string(include_str!("../../assets/style.css"));
+        if let Some(display) = gdk::Display::default() {
+            gtk4::style_context_add_provider_for_display(
+                &display,
+                &provider,
+                gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION,
+            );
+        }
+        let revealer = gtk4::Revealer::builder()
+            .transition_duration(0)
+            .reveal_child(true)
+            .child(&adw::HeaderBar::new())
+            .build();
+        let toolbar_view = adw::ToolbarView::new();
+        toolbar_view.add_top_bar(&revealer);
+        toolbar_view.set_content(Some(&gtk4::Label::new(Some("content"))));
+        toolbar_view.set_top_bar_style(adw::ToolbarStyle::Raised);
+        toolbar_view.set_extend_content_to_top_edge(true);
+        mark_hidden_chrome(&toolbar_view, &revealer);
+        let window = gtk4::Window::builder().child(&toolbar_view).build();
+        window.present();
+
+        let settle = |done: &dyn Fn() -> bool| {
+            let start = std::time::Instant::now();
+            while !done() && start.elapsed() < Duration::from_secs(2) {
+                glib::MainContext::default().iteration(false);
+            }
+        };
+        settle(&|| toolbar_view.top_bar_height() > 0);
+        let shown = toolbar_view.top_bar_height();
+        assert!(shown > 0);
+
+        revealer.set_reveal_child(false);
+        settle(&|| toolbar_view.top_bar_height() == 0);
+        assert_eq!(toolbar_view.top_bar_height(), 0);
+
+        revealer.set_reveal_child(true);
+        settle(&|| toolbar_view.top_bar_height() == shown);
+        assert_eq!(toolbar_view.top_bar_height(), shown);
     }
 }
