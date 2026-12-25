@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 15:11+0200\n"
+"POT-Creation-Date: 2026-12-25 18:27+0200\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: French\n"
@@ -22,7 +22,7 @@ msgstr ""
 #: rustconn/src/dialogs/credential_transfer.rs:652
 #: rustconn/src/dialogs/credential_transfer.rs:719
 #: rustconn/src/dialogs/export.rs:1164 rustconn/src/dialogs/history.rs:340
-#: rustconn/src/dialogs/import/mod.rs:634
+#: rustconn/src/dialogs/import/mod.rs:668
 #: rustconn/src/dialogs/import/sources.rs:714
 #: rustconn/src/dialogs/key_setup.rs:1037
 #: rustconn/src/dialogs/portable_passphrase_change.rs:376
@@ -43,16 +43,16 @@ msgid "Close"
 msgstr "Fermer"
 
 #: rustconn/src/alert.rs:34 rustconn/src/alert.rs:96
-#: rustconn/src/dialogs/app_lock.rs:365 rustconn/src/dialogs/ask_prompt.rs:150
+#: rustconn/src/dialogs/app_lock.rs:379 rustconn/src/dialogs/ask_prompt.rs:150
 #: rustconn/src/dialogs/backend_profiles.rs:478
 #: rustconn/src/dialogs/bitwarden_unlock.rs:153
 #: rustconn/src/dialogs/connection/dialog/construction.rs:210
 #: rustconn/src/dialogs/credential_transfer.rs:144
 #: rustconn/src/dialogs/credential_transfer.rs:457
-#: rustconn/src/dialogs/diagnostics.rs:172
-#: rustconn/src/dialogs/diagnostics.rs:260
+#: rustconn/src/dialogs/diagnostics.rs:175
+#: rustconn/src/dialogs/diagnostics.rs:268
 #: rustconn/src/dialogs/flatpak_components.rs:350
-#: rustconn/src/dialogs/history.rs:199 rustconn/src/dialogs/import/mod.rs:75
+#: rustconn/src/dialogs/history.rs:199 rustconn/src/dialogs/import/mod.rs:116
 #: rustconn/src/dialogs/install_client.rs:239
 #: rustconn/src/dialogs/kdbx_unlock.rs:116
 #: rustconn/src/dialogs/key_setup.rs:625 rustconn/src/dialogs/key_unlock.rs:70
@@ -89,7 +89,7 @@ msgstr "Fermer"
 #: rustconn/src/window/clusters.rs:434 rustconn/src/window/edit_group.rs:2301
 #: rustconn/src/window/edit_group.rs:2350
 #: rustconn/src/window/edit_group.rs:3096
-#: rustconn/src/window/group_broadcast.rs:301
+#: rustconn/src/window/group_broadcast.rs:320
 #: rustconn/src/window/key_setup.rs:1027 rustconn/src/window/mc_launch.rs:635
 #: rustconn/src/window/mod.rs:623
 #: rustconn/src/window/network_tools/remote_edit.rs:96
@@ -127,8 +127,8 @@ msgstr "Erreur de validation"
 msgid "Don't Save"
 msgstr "Ne pas enregistrer"
 
-#: rustconn/src/alert.rs:97 rustconn/src/dialogs/app_lock.rs:214
-#: rustconn/src/dialogs/app_lock.rs:363
+#: rustconn/src/alert.rs:97 rustconn/src/dialogs/app_lock.rs:227
+#: rustconn/src/dialogs/app_lock.rs:377
 #: rustconn/src/dialogs/backend_profiles.rs:480
 #: rustconn/src/dialogs/cluster.rs:467
 #: rustconn/src/dialogs/connection/dialog/populate.rs:91
@@ -330,12 +330,12 @@ msgid "The App Lock settings cannot be read: {}"
 msgstr ""
 "Impossible de lire les paramètres du verrouillage de l’application : {}"
 
-#: rustconn/src/app_lock.rs:782 rustconn/src/dialogs/app_lock.rs:265
+#: rustconn/src/app_lock.rs:782 rustconn/src/dialogs/app_lock.rs:279
 msgid "Incorrect password"
 msgstr "Mot de passe incorrect"
 
 #: rustconn/src/app_lock.rs:786 rustconn/src/app_lock.rs:788
-#: rustconn/src/dialogs/app_lock.rs:274 rustconn/src/dialogs/kdbx_unlock.rs:218
+#: rustconn/src/dialogs/app_lock.rs:288 rustconn/src/dialogs/kdbx_unlock.rs:218
 #: rustconn/src/dialogs/portable_unlock.rs:191
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3318
 msgid "Verification failed"
@@ -435,7 +435,7 @@ msgstr "Menu principal (F10)"
 msgid "Main Menu"
 msgstr "Menu principal"
 
-#: rustconn/src/dialogs/app_lock.rs:24 rustconn/src/dialogs/app_lock.rs:383
+#: rustconn/src/dialogs/app_lock.rs:24 rustconn/src/dialogs/app_lock.rs:397
 msgid "App Lock"
 msgstr "Verrouillage de l’application"
 
@@ -455,31 +455,35 @@ msgstr "Demander un mot de passe avant de pouvoir utiliser RustConn"
 msgid "Set Up…"
 msgstr "Configurer…"
 
-#: rustconn/src/dialogs/app_lock.rs:152
-msgid "Enter the current password"
-msgstr "Saisissez le mot de passe actuel"
+#: rustconn/src/dialogs/app_lock.rs:121
+msgid "Turning Off…"
+msgstr "Désactivation…"
 
-#: rustconn/src/dialogs/app_lock.rs:164
-msgid "Enter a new password"
-msgstr "Saisissez un nouveau mot de passe"
-
-#: rustconn/src/dialogs/app_lock.rs:170
-msgid "Use at least {} characters"
-msgstr "Utilisez au moins {} caractères"
-
-#: rustconn/src/dialogs/app_lock.rs:179
-msgid "The passwords do not match"
-msgstr "Les mots de passe ne correspondent pas"
-
-#: rustconn/src/dialogs/app_lock.rs:212
+#: rustconn/src/dialogs/app_lock.rs:123
 msgid "Saving…"
 msgstr "Enregistrement…"
 
-#: rustconn/src/dialogs/app_lock.rs:246
+#: rustconn/src/dialogs/app_lock.rs:165
+msgid "Enter the current password"
+msgstr "Saisissez le mot de passe actuel"
+
+#: rustconn/src/dialogs/app_lock.rs:177
+msgid "Enter a new password"
+msgstr "Saisissez un nouveau mot de passe"
+
+#: rustconn/src/dialogs/app_lock.rs:183
+msgid "Use at least {} characters"
+msgstr "Utilisez au moins {} caractères"
+
+#: rustconn/src/dialogs/app_lock.rs:192
+msgid "The passwords do not match"
+msgstr "Les mots de passe ne correspondent pas"
+
+#: rustconn/src/dialogs/app_lock.rs:260
 msgid "Make a Settings Backup Now"
 msgstr "Créer une sauvegarde des paramètres maintenant"
 
-#: rustconn/src/dialogs/app_lock.rs:248
+#: rustconn/src/dialogs/app_lock.rs:262
 msgid ""
 "The key to the encrypted files is in app_lock.toml, and a settings backup "
 "keeps a copy of it. Make one with Backup Settings in Settings > Interface, "
@@ -489,11 +493,11 @@ msgstr ""
 "des paramètres en conserve une copie. Créez-en une avec Sauvegarder les "
 "paramètres dans Paramètres > Interface, et gardez-la loin de cet ordinateur."
 
-#: rustconn/src/dialogs/app_lock.rs:256
+#: rustconn/src/dialogs/app_lock.rs:270
 msgid "Some Files Are Not Encrypted Yet"
 msgstr "Certains fichiers ne sont pas encore chiffrés"
 
-#: rustconn/src/dialogs/app_lock.rs:258
+#: rustconn/src/dialogs/app_lock.rs:272
 msgid ""
 "App Lock is on. RustConn tries these files again the next time it is "
 "unlocked. The first problem was: {}"
@@ -501,24 +505,24 @@ msgstr ""
 "Le verrouillage de l’application est activé. RustConn réessaiera avec ces "
 "fichiers au prochain déverrouillage. Le premier problème était : {}"
 
-#: rustconn/src/dialogs/app_lock.rs:270
+#: rustconn/src/dialogs/app_lock.rs:284
 msgid "Could not save the App Lock settings: {}"
 msgstr ""
 "Impossible d’enregistrer les paramètres du verrouillage de l’application : {}"
 
-#: rustconn/src/dialogs/app_lock.rs:291
+#: rustconn/src/dialogs/app_lock.rs:305
 msgid "Current password"
 msgstr "Mot de passe actuel"
 
-#: rustconn/src/dialogs/app_lock.rs:292
+#: rustconn/src/dialogs/app_lock.rs:306
 msgid "New password"
 msgstr "Nouveau mot de passe"
 
-#: rustconn/src/dialogs/app_lock.rs:293
+#: rustconn/src/dialogs/app_lock.rs:307
 msgid "Confirm new password"
 msgstr "Confirmer le nouveau mot de passe"
 
-#: rustconn/src/dialogs/app_lock.rs:298
+#: rustconn/src/dialogs/app_lock.rs:312
 msgid ""
 "A forgotten password cannot be recovered. App Lock protects the RustConn "
 "windows and rustconn-cli, but not external viewers."
@@ -526,11 +530,11 @@ msgstr ""
 "Un mot de passe oublié ne peut pas être récupéré. Le verrouillage protège "
 "les fenêtres de RustConn et rustconn-cli, mais pas les visionneuses externes."
 
-#: rustconn/src/dialogs/app_lock.rs:303
+#: rustconn/src/dialogs/app_lock.rs:317
 msgid "Leave the new password empty to keep the current one."
 msgstr "Laissez le nouveau mot de passe vide pour conserver l’actuel."
 
-#: rustconn/src/dialogs/app_lock.rs:309
+#: rustconn/src/dialogs/app_lock.rs:323
 msgid ""
 "A new password does not change the key of the files. If the old password has "
 "leaked, turn encryption off and on again."
@@ -538,19 +542,19 @@ msgstr ""
 "Un nouveau mot de passe ne change pas la clé des fichiers. Si l’ancien mot "
 "de passe a fuité, désactivez le chiffrement puis réactivez-le."
 
-#: rustconn/src/dialogs/app_lock.rs:323
+#: rustconn/src/dialogs/app_lock.rs:337
 msgid "Lock after inactivity"
 msgstr "Verrouiller après inactivité"
 
-#: rustconn/src/dialogs/app_lock.rs:324
+#: rustconn/src/dialogs/app_lock.rs:338
 msgid "Minutes without input in RustConn; 0 never locks"
 msgstr "Minutes sans saisie dans RustConn ; 0 ne verrouille jamais"
 
-#: rustconn/src/dialogs/app_lock.rs:335
+#: rustconn/src/dialogs/app_lock.rs:349
 msgid "Lock with the screen"
 msgstr "Verrouiller avec l’écran"
 
-#: rustconn/src/dialogs/app_lock.rs:339
+#: rustconn/src/dialogs/app_lock.rs:353
 msgid ""
 "Also when the computer suspends. This sandbox may not report either; see the "
 "User Guide"
@@ -558,15 +562,15 @@ msgstr ""
 "Aussi quand l’ordinateur se met en veille. Ce bac à sable peut ne signaler "
 "ni l’un ni l’autre ; voir le Guide de l’utilisateur"
 
-#: rustconn/src/dialogs/app_lock.rs:341
+#: rustconn/src/dialogs/app_lock.rs:355
 msgid "Also when the computer suspends"
 msgstr "Également lors de la mise en veille de l’ordinateur"
 
-#: rustconn/src/dialogs/app_lock.rs:349
+#: rustconn/src/dialogs/app_lock.rs:363
 msgid "Encrypt connections and settings"
 msgstr "Chiffrer les connexions et les paramètres"
 
-#: rustconn/src/dialogs/app_lock.rs:351
+#: rustconn/src/dialogs/app_lock.rs:365
 msgid ""
 "The files on disk can only be read with the password. If you forget it, your "
 "connections are lost."
@@ -574,7 +578,7 @@ msgstr ""
 "Les fichiers sur le disque ne peuvent être lus qu’avec le mot de passe. Si "
 "vous l’oubliez, vos connexions sont perdues."
 
-#: rustconn/src/dialogs/app_lock.rs:407
+#: rustconn/src/dialogs/app_lock.rs:425
 msgid "Turn Off App Lock"
 msgstr "Désactiver le verrouillage de l’application"
 
@@ -1046,7 +1050,7 @@ msgid "Filter connections…"
 msgstr "Filtrer les connexions…"
 
 #: rustconn/src/dialogs/cluster.rs:332
-#: rustconn/src/dialogs/import/preview.rs:164 rustconn/src/sidebar_ui.rs:1416
+#: rustconn/src/dialogs/import/preview.rs:174 rustconn/src/sidebar_ui.rs:1416
 #: rustconn/src/terminal/config.rs:464 rustconn/src/window/remote_script.rs:508
 msgid "Select All"
 msgstr "Tout sélectionner"
@@ -1163,11 +1167,12 @@ msgid "Quick Connect"
 msgstr "Connexion rapide"
 
 #: rustconn/src/dialogs/command_palette.rs:695
-#: rustconn/src/dialogs/import/mod.rs:69 rustconn/src/dialogs/import/mod.rs:70
-#: rustconn/src/dialogs/import/mod.rs:631
-#: rustconn/src/dialogs/import/mod.rs:644
-#: rustconn/src/dialogs/import/mod.rs:743
-#: rustconn/src/dialogs/import/mod.rs:1129
+#: rustconn/src/dialogs/import/mod.rs:109
+#: rustconn/src/dialogs/import/mod.rs:110
+#: rustconn/src/dialogs/import/mod.rs:665
+#: rustconn/src/dialogs/import/mod.rs:678
+#: rustconn/src/dialogs/import/mod.rs:777
+#: rustconn/src/dialogs/import/mod.rs:1163
 #: rustconn/src/dialogs/import/sources.rs:357
 #: rustconn/src/dialogs/import/sources.rs:449
 #: rustconn/src/dialogs/import/sources.rs:545
@@ -1314,7 +1319,7 @@ msgid "STAGE"
 msgstr "STAGE"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:95
-#: rustconn/src/environment_ui.rs:42
+#: rustconn/src/environment_ui.rs:42 rustconn/src/sidebar/view.rs:292
 msgid "PROD"
 msgstr "PROD"
 
@@ -3116,7 +3121,7 @@ msgstr "Port"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:207
 #: rustconn/src/dialogs/connection/general_tab.rs:313
-#: rustconn/src/environment_ui.rs:80
+#: rustconn/src/environment_ui.rs:113
 #: rustconn/src/window/connection_dialogs.rs:526
 #: rustconn/src/window/edit_group.rs:271 rustconn/src/window/edit_group.rs:1039
 msgid "Inherit"
@@ -5952,7 +5957,7 @@ msgid "Search connection types"
 msgstr "Rechercher des types de connexion"
 
 #: rustconn/src/dialogs/connection_wizard/protocol_page.rs:481
-#: rustconn/src/dialogs/import/mod.rs:61
+#: rustconn/src/dialogs/import/mod.rs:101
 msgid "Import Connections"
 msgstr "Importer des connexions"
 
@@ -6225,17 +6230,17 @@ msgstr ""
 msgid "Some Passwords Were Not Copied"
 msgstr "Certains mots de passe n'ont pas été copiés"
 
-#: rustconn/src/dialogs/diagnostics.rs:117
+#: rustconn/src/dialogs/diagnostics.rs:120
 msgid "Diagnose Connection"
 msgstr "Diagnostiquer la connexion"
 
-#: rustconn/src/dialogs/diagnostics.rs:124
-#: rustconn/src/dialogs/diagnostics.rs:125
+#: rustconn/src/dialogs/diagnostics.rs:127
+#: rustconn/src/dialogs/diagnostics.rs:128
 msgid "Copy Report"
 msgstr "Copier le rapport"
 
-#: rustconn/src/dialogs/diagnostics.rs:138
-#: rustconn/src/dialogs/diagnostics.rs:276
+#: rustconn/src/dialogs/diagnostics.rs:141
+#: rustconn/src/dialogs/diagnostics.rs:284
 #: rustconn/src/dialogs/settings/clients_tab.rs:371
 #: rustconn/src/dialogs/settings/secrets_tab/detection.rs:102
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:933
@@ -6247,11 +6252,11 @@ msgstr "Copier le rapport"
 msgid "Checking…"
 msgstr "Vérification…"
 
-#: rustconn/src/dialogs/diagnostics.rs:162
+#: rustconn/src/dialogs/diagnostics.rs:165
 msgid "Include host names and details"
 msgstr "Inclure les noms d’hôte et les détails"
 
-#: rustconn/src/dialogs/diagnostics.rs:164
+#: rustconn/src/dialogs/diagnostics.rs:167
 msgid ""
 "Adds host names and key file names to the copied report. Check it before you "
 "share it."
@@ -6259,46 +6264,50 @@ msgstr ""
 "Ajoute les noms d’hôte et les noms de fichiers de clé au rapport copié. "
 "Vérifiez-le avant de le partager."
 
-#: rustconn/src/dialogs/diagnostics.rs:168
+#: rustconn/src/dialogs/diagnostics.rs:171
 msgid "Report"
 msgstr "Rapport"
 
-#: rustconn/src/dialogs/diagnostics.rs:263
+#: rustconn/src/dialogs/diagnostics.rs:237
+msgid "Cancelling…"
+msgstr "Annulation…"
+
+#: rustconn/src/dialogs/diagnostics.rs:272
 msgid "Run Again"
 msgstr "Relancer"
 
-#: rustconn/src/dialogs/diagnostics.rs:329
+#: rustconn/src/dialogs/diagnostics.rs:337
 msgid "Checking: {}"
 msgstr "Vérification : {}"
 
-#: rustconn/src/dialogs/diagnostics.rs:342
+#: rustconn/src/dialogs/diagnostics.rs:350
 msgid "The checks could not run."
 msgstr "Les vérifications n’ont pas pu s’exécuter."
 
-#: rustconn/src/dialogs/diagnostics.rs:357
+#: rustconn/src/dialogs/diagnostics.rs:365
 #: rustconn/src/dialogs/diagnostics_text.rs:43
 #: rustconn/src/window/remote_script.rs:594
 #: rustconn/src/window/remote_script.rs:1574
 msgid "Cancelled"
 msgstr "Annulé"
 
-#: rustconn/src/dialogs/diagnostics.rs:361
+#: rustconn/src/dialogs/diagnostics.rs:369
 msgid "No problems found"
 msgstr "Aucun problème trouvé"
 
-#: rustconn/src/dialogs/diagnostics.rs:365
+#: rustconn/src/dialogs/diagnostics.rs:373
 msgid "The connection may have problems"
 msgstr "La connexion peut avoir des problèmes"
 
-#: rustconn/src/dialogs/diagnostics.rs:369
+#: rustconn/src/dialogs/diagnostics.rs:377
 msgid "The connection will probably fail"
 msgstr "La connexion va probablement échouer"
 
-#: rustconn/src/dialogs/diagnostics.rs:389
+#: rustconn/src/dialogs/diagnostics.rs:400
 msgid "What finished before you cancelled is listed below."
 msgstr "Ce qui s’est terminé avant l’annulation est listé ci-dessous."
 
-#: rustconn/src/dialogs/diagnostics.rs:391
+#: rustconn/src/dialogs/diagnostics.rs:402
 msgid ""
 "No problem was found in the checks that ran. That does not promise the "
 "connection will succeed."
@@ -6306,7 +6315,7 @@ msgstr ""
 "Aucun problème n’a été trouvé dans les vérifications exécutées. Cela ne "
 "garantit pas que la connexion réussira."
 
-#: rustconn/src/dialogs/diagnostics.rs:426
+#: rustconn/src/dialogs/diagnostics.rs:437
 msgid "Report copied"
 msgstr "Rapport copié"
 
@@ -6953,7 +6962,7 @@ msgstr "Préparation de l'export…"
 msgid "Export Complete"
 msgstr "Export terminé"
 
-#: rustconn/src/dialogs/export.rs:505 rustconn/src/dialogs/import/mod.rs:248
+#: rustconn/src/dialogs/export.rs:505 rustconn/src/dialogs/import/mod.rs:282
 msgid "Details"
 msgstr "Détails"
 
@@ -6973,8 +6982,8 @@ msgstr "Fichiers de sortie :"
 msgid "Exported"
 msgstr "Exporté"
 
-#: rustconn/src/dialogs/export.rs:781 rustconn/src/dialogs/import/mod.rs:555
-#: rustconn/src/dialogs/import/preview.rs:348
+#: rustconn/src/dialogs/export.rs:781 rustconn/src/dialogs/import/mod.rs:589
+#: rustconn/src/dialogs/import/preview.rs:358
 msgid "Warnings ({}):"
 msgstr "Avertissements ({}) :"
 
@@ -7312,38 +7321,57 @@ msgstr "Icônes"
 msgid "Emoji"
 msgstr "Émojis"
 
-#: rustconn/src/dialogs/import/mod.rs:195
-msgid "Importing…"
-msgstr "Import en cours…"
+#: rustconn/src/dialogs/import/mod.rs:73 rustconn/src/dialogs/import/mod.rs:675
+msgid "Review Import"
+msgstr "Vérifier l’import"
 
-#: rustconn/src/dialogs/import/mod.rs:208
-msgid "Scanning for connections…"
-msgstr "Recherche de connexions…"
+#: rustconn/src/dialogs/import/mod.rs:75
+msgid ""
+"No connections were found. You can import {} group(s), {} snippet(s) and {} "
+"smart folder(s)."
+msgstr ""
+"Aucune connexion n’a été trouvée. Vous pouvez importer {} groupe(s), {} "
+"snippet(s) et {} dossier(s) intelligent(s)."
 
-#: rustconn/src/dialogs/import/mod.rs:221
-#: rustconn/src/dialogs/import/mod.rs:626
+#: rustconn/src/dialogs/import/mod.rs:87 rustconn/src/dialogs/import/mod.rs:255
 msgid "Import Complete"
 msgstr "Import terminé"
 
-#: rustconn/src/dialogs/import/mod.rs:380
+#: rustconn/src/dialogs/import/mod.rs:89
+#: rustconn/src/dialogs/import/sources.rs:710
+#: rustconn/src/window/connection_dialogs.rs:998
+#: rustconn/src/window/connection_dialogs.rs:1051
+msgid "Import Failed"
+msgstr "Échec de l'importation"
+
+#: rustconn/src/dialogs/import/mod.rs:229
+msgid "Importing…"
+msgstr "Import en cours…"
+
+#: rustconn/src/dialogs/import/mod.rs:242
+msgid "Scanning for connections…"
+msgstr "Recherche de connexions…"
+
+#: rustconn/src/dialogs/import/mod.rs:414
+#: rustconn/src/window/connection_dialogs.rs:1000
 msgid "Import failed with {} error(s). No connections were imported."
 msgstr ""
 "L’importation a échoué avec {} erreur(s). Aucune connexion n’a été importée."
 
-#: rustconn/src/dialogs/import/mod.rs:392
+#: rustconn/src/dialogs/import/mod.rs:426
 msgid "Nothing was imported. See the {} warning(s) below."
 msgstr "Rien n’a été importé. Voir les {} avertissement(s) ci-dessous."
 
-#: rustconn/src/dialogs/import/mod.rs:402
+#: rustconn/src/dialogs/import/mod.rs:436
 msgid "Nothing was imported — no connections were found in the source."
 msgstr ""
 "Rien n’a été importé — aucune connexion n’a été trouvée dans la source."
 
-#: rustconn/src/dialogs/import/mod.rs:410
+#: rustconn/src/dialogs/import/mod.rs:444
 msgid "Successfully imported {} connection(s) and {} group(s)."
 msgstr "{} connexion(s) et {} groupe(s) importés avec succès."
 
-#: rustconn/src/dialogs/import/mod.rs:416
+#: rustconn/src/dialogs/import/mod.rs:450
 #: rustconn/src/dialogs/import/sources.rs:347
 #: rustconn/src/dialogs/import/sources.rs:439
 #: rustconn/src/dialogs/import/sources.rs:535
@@ -7364,7 +7392,7 @@ msgstr ""
 "{} connexion(s) et {} groupe(s) importés avec succès.\n"
 "Les connexions seront ajoutées au groupe '{} Import'."
 
-#: rustconn/src/dialogs/import/mod.rs:433
+#: rustconn/src/dialogs/import/mod.rs:467
 msgid ""
 "Passwords were not imported: {} keeps them encrypted inside the document. "
 "The affected connections ask for a password on connect."
@@ -7373,11 +7401,11 @@ msgstr ""
 "document. Les connexions concernées demandent un mot de passe lors de la "
 "connexion."
 
-#: rustconn/src/dialogs/import/mod.rs:437
+#: rustconn/src/dialogs/import/mod.rs:471
 msgid "Inline CA certificate saved to {}"
 msgstr "Certificat CA intégré enregistré dans {}"
 
-#: rustconn/src/dialogs/import/mod.rs:445
+#: rustconn/src/dialogs/import/mod.rs:479
 msgid ""
 "Connection '{}' has {} automation task(s) and {} expect rule(s) — review "
 "before running"
@@ -7385,31 +7413,31 @@ msgstr ""
 "La connexion « {} » comporte {} tâche(s) d’automatisation et {} règle(s) "
 "expect — à vérifier avant exécution"
 
-#: rustconn/src/dialogs/import/mod.rs:457
+#: rustconn/src/dialogs/import/mod.rs:491
 msgid "Connection '{}': ignored unusable Port '{}', using port {}"
 msgstr ""
 "Connexion « {} » : Port « {} » inutilisable ignoré, utilisation du port {}"
 
-#: rustconn/src/dialogs/import/mod.rs:461
+#: rustconn/src/dialogs/import/mod.rs:495
 msgid ""
 "Imported as Cloud Sync group (Import mode). Use Sync Now to keep it updated."
 msgstr ""
 "Importé en tant que groupe de synchronisation cloud (mode importation). "
 "Utilisez Synchroniser maintenant pour le maintenir à jour."
 
-#: rustconn/src/dialogs/import/mod.rs:464
+#: rustconn/src/dialogs/import/mod.rs:498
 msgid "{} template(s) skipped (not supported in batch import)"
 msgstr "{} modèle(s) ignoré(s) (non pris en charge dans l’import par lot)"
 
-#: rustconn/src/dialogs/import/mod.rs:468
+#: rustconn/src/dialogs/import/mod.rs:502
 msgid "{} cluster(s) skipped (not supported in batch import)"
 msgstr "{} cluster(s) ignoré(s) (non pris en charge dans l’import par lot)"
 
-#: rustconn/src/dialogs/import/mod.rs:472
+#: rustconn/src/dialogs/import/mod.rs:506
 msgid "{} variable(s) skipped (not supported in batch import)"
 msgstr "{} variable(s) ignorée(s) (non pris en charge dans l’import par lot)"
 
-#: rustconn/src/dialogs/import/mod.rs:476
+#: rustconn/src/dialogs/import/mod.rs:510
 msgid ""
 "Connection '{}': its saved password could not be decrypted, so it was not "
 "imported. The connection asks for a password on connect."
@@ -7418,7 +7446,7 @@ msgstr ""
 "n’a donc pas été importé. La connexion demandera un mot de passe au moment "
 "de se connecter."
 
-#: rustconn/src/dialogs/import/mod.rs:480
+#: rustconn/src/dialogs/import/mod.rs:514
 msgid ""
 "Connection '{}': Ásbrú does not keep its password in its config file, so it "
 "was not imported. The connection asks for a password on connect."
@@ -7427,7 +7455,7 @@ msgstr ""
 "de configuration, il n’a donc pas été importé. La connexion demandera un mot "
 "de passe au moment de se connecter."
 
-#: rustconn/src/dialogs/import/mod.rs:484
+#: rustconn/src/dialogs/import/mod.rs:518
 msgid ""
 "Connection '{}' was an FTP session, imported as SFTP — RustConn has no FTP "
 "client. Check the port (SFTP uses 22), the credentials and whether the "
@@ -7437,7 +7465,7 @@ msgstr ""
 "pas de client FTP. Vérifiez le port (SFTP utilise le 22), les identifiants "
 "et si le serveur parle SFTP avant de vous connecter."
 
-#: rustconn/src/dialogs/import/mod.rs:488
+#: rustconn/src/dialogs/import/mod.rs:522
 msgid ""
 "Remmina passwords were not imported: the Secret Service (GNOME Keyring, "
 "KWallet or KeePassXC) is not reachable from RustConn. Start or unlock it, or "
@@ -7450,13 +7478,13 @@ msgstr ""
 "un bac à sable, puis réimportez. Les connexions demanderont un mot de passe "
 "à la connexion."
 
-#: rustconn/src/dialogs/import/mod.rs:491
+#: rustconn/src/dialogs/import/mod.rs:525
 msgid "Connection {} has no name. It was imported as it is; give it a name."
 msgstr ""
 "La connexion {} n’a pas de nom. Elle a été importée telle quelle ; donnez-"
 "lui un nom."
 
-#: rustconn/src/dialogs/import/mod.rs:495
+#: rustconn/src/dialogs/import/mod.rs:529
 msgid ""
 "Connection '{}' has no host. It was imported as it is; set a host before "
 "connecting."
@@ -7464,7 +7492,7 @@ msgstr ""
 "La connexion « {} » n’a pas d’hôte. Elle a été importée telle quelle ; "
 "définissez un hôte avant de vous connecter."
 
-#: rustconn/src/dialogs/import/mod.rs:499
+#: rustconn/src/dialogs/import/mod.rs:533
 msgid ""
 "Connection '{}' has port 0. It was imported as it is; set a port before "
 "connecting."
@@ -7472,7 +7500,7 @@ msgstr ""
 "La connexion « {} » utilise le port 0. Elle a été importée telle quelle ; "
 "définissez un port avant de vous connecter."
 
-#: rustconn/src/dialogs/import/mod.rs:503
+#: rustconn/src/dialogs/import/mod.rs:537
 msgid ""
 "Connection '{}' uses a jump host that is not part of this import. It was "
 "imported as it is; check its jump host before connecting."
@@ -7481,7 +7509,7 @@ msgstr ""
 "été importée telle quelle ; vérifiez son hôte de rebond avant de vous "
 "connecter."
 
-#: rustconn/src/dialogs/import/mod.rs:507
+#: rustconn/src/dialogs/import/mod.rs:541
 msgid ""
 "Connection '{}' uses an SSH tunnel that could not be imported as a jump "
 "host. It was imported without it; set a jump host before connecting."
@@ -7490,12 +7518,12 @@ msgstr ""
 "hôte de rebond. Elle a été importée sans lui ; définissez un hôte de rebond "
 "avant de vous connecter."
 
-#: rustconn/src/dialogs/import/mod.rs:511
+#: rustconn/src/dialogs/import/mod.rs:545
 msgid "Group {} has no name. It was imported as it is; give it a name."
 msgstr ""
 "Le groupe {} n’a pas de nom. Il a été importé tel quel ; donnez-lui un nom."
 
-#: rustconn/src/dialogs/import/mod.rs:515
+#: rustconn/src/dialogs/import/mod.rs:549
 msgid ""
 "Snippet {} has no name or no command. It was imported as it is; complete it "
 "before running."
@@ -7503,34 +7531,30 @@ msgstr ""
 "Le snippet {} n’a pas de nom ou de commande. Il a été importé tel quel ; "
 "complétez-le avant de l’exécuter."
 
-#: rustconn/src/dialogs/import/mod.rs:529
+#: rustconn/src/dialogs/import/mod.rs:563
 msgid "Imported connections:"
 msgstr "Connexions importées :"
 
-#: rustconn/src/dialogs/import/mod.rs:542
+#: rustconn/src/dialogs/import/mod.rs:576
 msgid "Skipped {} entries:"
 msgstr "{} entrées ignorées :"
 
-#: rustconn/src/dialogs/import/mod.rs:568
-#: rustconn/src/dialogs/import/preview.rs:359
+#: rustconn/src/dialogs/import/mod.rs:602
+#: rustconn/src/dialogs/import/preview.rs:369
 msgid "Errors ({}):"
 msgstr "Erreurs ({}) :"
 
-#: rustconn/src/dialogs/import/mod.rs:576
+#: rustconn/src/dialogs/import/mod.rs:610
 msgid "No connections found in the selected source."
 msgstr "Aucune connexion trouvée dans la source sélectionnée."
 
-#: rustconn/src/dialogs/import/mod.rs:641
-msgid "Review Import"
-msgstr "Vérifier l’import"
-
-#: rustconn/src/dialogs/import/mod.rs:716
-#: rustconn/src/dialogs/import/mod.rs:885
-#: rustconn/src/dialogs/import/mod.rs:1242
-#: rustconn/src/dialogs/import/mod.rs:1260
-#: rustconn/src/dialogs/import/mod.rs:1278
-#: rustconn/src/dialogs/import/mod.rs:1296
-#: rustconn/src/dialogs/import/mod.rs:1314
+#: rustconn/src/dialogs/import/mod.rs:750
+#: rustconn/src/dialogs/import/mod.rs:919
+#: rustconn/src/dialogs/import/mod.rs:1276
+#: rustconn/src/dialogs/import/mod.rs:1294
+#: rustconn/src/dialogs/import/mod.rs:1312
+#: rustconn/src/dialogs/import/mod.rs:1330
+#: rustconn/src/dialogs/import/mod.rs:1348
 #: rustconn/src/dialogs/import/sources.rs:326
 #: rustconn/src/dialogs/import/sources.rs:419
 #: rustconn/src/dialogs/import/sources.rs:515
@@ -7547,17 +7571,17 @@ msgstr "Vérifier l’import"
 msgid "Importing from {}…"
 msgstr "Importation depuis {}…"
 
-#: rustconn/src/dialogs/import/mod.rs:733
-#: rustconn/src/dialogs/import/mod.rs:1118
-#: rustconn/src/dialogs/import/mod.rs:1336
+#: rustconn/src/dialogs/import/mod.rs:767
+#: rustconn/src/dialogs/import/mod.rs:1152
+#: rustconn/src/dialogs/import/mod.rs:1370
 msgid "Import complete"
 msgstr "Import terminé"
 
-#: rustconn/src/dialogs/import/mod.rs:1230
+#: rustconn/src/dialogs/import/mod.rs:1264
 msgid "Starting import from {}…"
 msgstr "Démarrage de l'import depuis {}…"
 
-#: rustconn/src/dialogs/import/mod.rs:1324
+#: rustconn/src/dialogs/import/mod.rs:1358
 msgid "Querying libvirt daemon…"
 msgstr "Interrogation du démon Libvirt…"
 
@@ -7593,26 +7617,26 @@ msgstr ""
 "Déjà enregistrées avec les mêmes nom, hôte, port, protocole et utilisateur. "
 "Elles ne sont pas cochées."
 
-#: rustconn/src/dialogs/import/preview.rs:111
+#: rustconn/src/dialogs/import/preview.rs:119
 msgid ""
 "{} of {} connection(s) selected. They are added to the '{} Import' group."
 msgstr ""
 "{} connexion(s) sélectionnée(s) sur {}. Elles sont ajoutées au groupe « {} "
 "Import »."
 
-#: rustconn/src/dialogs/import/preview.rs:165
+#: rustconn/src/dialogs/import/preview.rs:175
 msgid "Select None"
 msgstr "Ne rien sélectionner"
 
-#: rustconn/src/dialogs/import/preview.rs:295
+#: rustconn/src/dialogs/import/preview.rs:305
 msgid "Matches saved connection '{}'"
 msgstr "Correspond à la connexion enregistrée '{}'"
 
-#: rustconn/src/dialogs/import/preview.rs:334
+#: rustconn/src/dialogs/import/preview.rs:344
 msgid "Not imported ({}):"
 msgstr "Non importé ({}) :"
 
-#: rustconn/src/dialogs/import/preview.rs:367
+#: rustconn/src/dialogs/import/preview.rs:377
 msgid ""
 "Clusters, variables and templates are never part of an import and are "
 "skipped."
@@ -7891,11 +7915,6 @@ msgid ""
 msgstr ""
 "{} connexion(s) importée(s) depuis le fichier Cloud Sync '{}'\n"
 "Le groupe '{}' sera créé en mode Import."
-
-#: rustconn/src/dialogs/import/sources.rs:710
-#: rustconn/src/window/connection_dialogs.rs:1041
-msgid "Import Failed"
-msgstr "Échec de l'importation"
 
 #: rustconn/src/dialogs/import/sources.rs:711
 msgid "Error: {}"
@@ -11051,7 +11070,7 @@ msgstr "Vérification… touchez votre YubiKey quand elle clignote"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3312
 #: rustconn/src/embedded_rdp/ui.rs:176 rustconn/src/embedded_vnc/ui.rs:365
-#: rustconn/src/sidebar/view.rs:895
+#: rustconn/src/sidebar/view.rs:906
 msgid "Connected"
 msgstr "Connecté"
 
@@ -14421,7 +14440,7 @@ msgid "RDP session running in external window"
 msgstr "Session RDP dans une fenêtre externe"
 
 #: rustconn/src/embedded_rdp/ui.rs:185 rustconn/src/session/vnc.rs:359
-#: rustconn/src/sidebar/view.rs:906 rustconn/src/window/remote_script.rs:592
+#: rustconn/src/sidebar/view.rs:917 rustconn/src/window/remote_script.rs:592
 #: rustconn/src/window/session_start.rs:32
 msgid "Connection failed"
 msgstr "Connexion échouée"
@@ -14641,15 +14660,15 @@ msgstr ""
 msgid "Session data cleared"
 msgstr "Données de session effacées"
 
-#: rustconn/src/environment_ui.rs:30 rustconn/src/environment_ui.rs:81
+#: rustconn/src/environment_ui.rs:30 rustconn/src/environment_ui.rs:114
 msgid "Production"
 msgstr "Production"
 
-#: rustconn/src/environment_ui.rs:31 rustconn/src/environment_ui.rs:82
+#: rustconn/src/environment_ui.rs:31 rustconn/src/environment_ui.rs:115
 msgid "Staging"
 msgstr "Préproduction"
 
-#: rustconn/src/environment_ui.rs:32 rustconn/src/environment_ui.rs:83
+#: rustconn/src/environment_ui.rs:32 rustconn/src/environment_ui.rs:116
 msgid "Development"
 msgstr "Développement"
 
@@ -14657,18 +14676,22 @@ msgstr "Développement"
 msgid "Environment: {}"
 msgstr "Environnement : {}"
 
-#: rustconn/src/environment_ui.rs:84
+#: rustconn/src/environment_ui.rs:87
+msgid "Only Production turns the guardrails on"
+msgstr "Seul Production active les garde-fous"
+
+#: rustconn/src/environment_ui.rs:90 rustconn/src/environment_ui.rs:125
+msgid "Environment Label"
+msgstr "Étiquette d’environnement"
+
+#: rustconn/src/environment_ui.rs:117
 msgid "Other"
 msgstr "Autre"
 
-#: rustconn/src/environment_ui.rs:87
+#: rustconn/src/environment_ui.rs:120
 #: rustconn/src/window/connection_details.rs:175
 msgid "Environment"
 msgstr "Environnement"
-
-#: rustconn/src/environment_ui.rs:92
-msgid "Environment Label"
-msgstr "Étiquette d’environnement"
 
 #: rustconn/src/i18n_markers.rs:30
 msgid "Cloud CLI"
@@ -15302,47 +15325,47 @@ msgstr "protocol:{} : Filtrer par protocole"
 msgid "group:{}: Search in group"
 msgstr "group:{} : Rechercher dans le groupe"
 
-#: rustconn/src/sidebar/view.rs:297 rustconn/src/sidebar/view.rs:300
+#: rustconn/src/sidebar/view.rs:308 rustconn/src/sidebar/view.rs:311
 msgid "Favorite"
 msgstr "Favori"
 
-#: rustconn/src/sidebar/view.rs:312
+#: rustconn/src/sidebar/view.rs:323
 msgid "Has notes"
 msgstr "A des notes"
 
-#: rustconn/src/sidebar/view.rs:321 rustconn/src/sidebar/view.rs:323
+#: rustconn/src/sidebar/view.rs:332 rustconn/src/sidebar/view.rs:334
 msgid "Recording session"
 msgstr "Session en cours d'enregistrement"
 
-#: rustconn/src/sidebar/view.rs:338 rustconn/src/sidebar/view.rs:340
+#: rustconn/src/sidebar/view.rs:349 rustconn/src/sidebar/view.rs:351
 msgid "Running in external window"
 msgstr "En cours d'exécution dans une fenêtre externe"
 
-#: rustconn/src/sidebar/view.rs:357 rustconn/src/sidebar/view.rs:359
+#: rustconn/src/sidebar/view.rs:368 rustconn/src/sidebar/view.rs:370
 msgid "Part of a split view"
 msgstr "Fait partie d'une vue divisée"
 
-#: rustconn/src/sidebar/view.rs:580
+#: rustconn/src/sidebar/view.rs:591
 msgid "Trash, {} deleted items"
 msgstr "Corbeille, {} éléments supprimés"
 
-#: rustconn/src/sidebar/view.rs:585
+#: rustconn/src/sidebar/view.rs:596
 msgid "{}, deleted"
 msgstr "{}, supprimé"
 
-#: rustconn/src/sidebar/view.rs:762
+#: rustconn/src/sidebar/view.rs:773
 msgid "Master — synced to cloud"
 msgstr "Maître — synchronisé vers le cloud"
 
-#: rustconn/src/sidebar/view.rs:764
+#: rustconn/src/sidebar/view.rs:775
 msgid "Import — synced from cloud"
 msgstr "Import — synchronisé depuis le cloud"
 
-#: rustconn/src/sidebar/view.rs:788
+#: rustconn/src/sidebar/view.rs:799
 msgid "Sync error: {}"
 msgstr "Erreur de synchronisation : {}"
 
-#: rustconn/src/sidebar/view.rs:900
+#: rustconn/src/sidebar/view.rs:911
 msgid "Connecting"
 msgstr "Connexion en cours"
 
@@ -16776,32 +16799,32 @@ msgstr "Erreur lors de la mise à jour du groupe"
 msgid "Group ‘{}’ created"
 msgstr "Groupe ‘{}’ créé"
 
-#: rustconn/src/window/connection_dialogs.rs:1027
+#: rustconn/src/window/connection_dialogs.rs:1037
 msgid "Imported {} connections and {} snippets to '{}' group"
 msgstr "{} connexions et {} extraits importés dans le groupe '{}'"
 
-#: rustconn/src/window/connection_dialogs.rs:1032
+#: rustconn/src/window/connection_dialogs.rs:1042
 msgid "Imported {} connections to '{}' group"
 msgstr "{} connexions importées dans le groupe ‘{}’"
 
-#: rustconn/src/window/connection_dialogs.rs:1065
+#: rustconn/src/window/connection_dialogs.rs:1075
 msgid "Storing {} imported credentials…"
 msgstr "Enregistrement de {} identifiants importés…"
 
-#: rustconn/src/window/connection_dialogs.rs:1076
+#: rustconn/src/window/connection_dialogs.rs:1086
 msgid "Stored {} imported credentials"
 msgstr "{} identifiants importés enregistrés"
 
-#: rustconn/src/window/connection_dialogs.rs:1087
+#: rustconn/src/window/connection_dialogs.rs:1097
 msgid "Stored {} of {} imported credentials — check the secret backend"
 msgstr ""
 "{} identifiants importés sur {} enregistrés — vérifiez le backend de secrets"
 
-#: rustconn/src/window/connection_dialogs.rs:1100
+#: rustconn/src/window/connection_dialogs.rs:1110
 msgid "Passwords Not Saved"
 msgstr "Mots de passe non enregistrés"
 
-#: rustconn/src/window/connection_dialogs.rs:1102
+#: rustconn/src/window/connection_dialogs.rs:1112
 msgid ""
 "The connections were imported, but their passwords could not be stored in "
 "the secret backend: {}. Check the backend in Settings, then delete the "
@@ -16957,12 +16980,13 @@ msgid "Could not move the session back to the main window."
 msgstr "Impossible de ramener la session dans la fenêtre principale."
 
 #: rustconn/src/window/detach_actions.rs:1055
+#: rustconn/src/window/detach_actions.rs:1719
 msgid "This action is not available right now"
 msgstr "Cette action n’est pas disponible pour le moment"
 
 #: rustconn/src/window/detach_actions.rs:1206
 #: rustconn/src/window/detach_actions.rs:1230
-#: rustconn/src/window/group_broadcast.rs:503
+#: rustconn/src/window/group_broadcast.rs:522
 msgid "Tab Broadcast disabled — keystrokes go to the focused tab only"
 msgstr ""
 "Diffusion de groupe désactivée — les frappes vont uniquement à l’onglet actif"
@@ -17679,7 +17703,7 @@ msgstr "Quitter le plein écran"
 msgid "Keep Header Bar Visible"
 msgstr "Garder la barre d’en-tête visible"
 
-#: rustconn/src/window/group_broadcast.rs:290
+#: rustconn/src/window/group_broadcast.rs:309
 msgid ""
 "Keystrokes will be sent to {} sessions at once, including tabs that are not "
 "visible. A mistyped command runs on all of them."
@@ -17687,23 +17711,23 @@ msgstr ""
 "Les frappes seront envoyées à {} sessions à la fois, y compris des onglets "
 "non visibles. Une commande mal saisie s’exécute sur toutes."
 
-#: rustconn/src/window/group_broadcast.rs:296
+#: rustconn/src/window/group_broadcast.rs:315
 msgid "{} of them are production sessions."
 msgstr "{} d’entre elles sont des sessions de production."
 
-#: rustconn/src/window/group_broadcast.rs:300
+#: rustconn/src/window/group_broadcast.rs:319
 msgid "Broadcast to all these tabs?"
 msgstr "Diffuser vers tous ces onglets ?"
 
-#: rustconn/src/window/group_broadcast.rs:302
+#: rustconn/src/window/group_broadcast.rs:321
 msgid "Enable Broadcast"
 msgstr "Activer la diffusion"
 
-#: rustconn/src/window/group_broadcast.rs:377
+#: rustconn/src/window/group_broadcast.rs:396
 msgid "Add one more tab to start Tab Broadcast"
 msgstr "Ajoutez un onglet pour démarrer la diffusion de groupe"
 
-#: rustconn/src/window/group_broadcast.rs:488
+#: rustconn/src/window/group_broadcast.rs:507
 msgid "Tab Broadcast active — keystrokes mirrored to {} sessions"
 msgstr "Diffusion de groupe active — frappes répercutées sur {} sessions"
 
