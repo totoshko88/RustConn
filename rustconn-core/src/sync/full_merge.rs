@@ -227,6 +227,36 @@ impl FullMergeEngine {
     }
 }
 
+/// Whether `local` holds anything that `remote` lacks or has in an older version.
+///
+/// Every device writes the one shared file whole, so an export replaces what
+/// another device put there since. That device still has its changes, and must
+/// publish them again when it sees they are gone. Two devices that hold the same
+/// data see nothing to publish.
+#[must_use]
+pub fn has_unpublished_changes(local: &LocalState, remote: &FullSyncExport) -> bool {
+    fn missing<K: Eq + std::hash::Hash>(
+        local: &HashMap<K, DateTime<Utc>>,
+        remote: &HashMap<K, DateTime<Utc>>,
+    ) -> bool {
+        local
+            .iter()
+            .any(|(id, at)| remote.get(id).is_none_or(|remote_at| at > remote_at))
+    }
+    let connections = remote.connections.iter().map(|c| (c.id, c.updated_at));
+    let groups = remote.groups.iter().map(|g| (g.id, g.updated_at));
+    let templates = remote.templates.iter().map(|t| (t.id, t.updated_at));
+    let snippets = remote.snippets.iter().map(|s| (s.id, s.updated_at));
+    missing(&local.connections, &connections.collect())
+        || missing(&local.groups, &groups.collect())
+        || missing(&local.templates, &templates.collect())
+        || missing(&local.snippets, &snippets.collect())
+        || missing(
+            &build_tombstone_map(&local.tombstones),
+            &build_tombstone_map(&remote.tombstones),
+        )
+}
+
 /// Builds a lookup map from tombstones: `(entity_type, id) → deleted_at`.
 ///
 /// If multiple tombstones exist for the same entity, the latest `deleted_at` wins.
@@ -287,6 +317,31 @@ mod tests {
         assert!(result.to_update.is_empty());
         assert!(result.to_delete.is_empty());
         assert!(result.tombstones_to_remove.is_empty());
+    }
+
+    #[test]
+    fn changes_missing_from_the_shared_file_are_unpublished() {
+        let conn = crate::models::Connection::new_ssh("a".to_owned(), "h".to_owned(), 22);
+        let mut local = empty_local();
+        let mut remote = empty_remote(Uuid::new_v4());
+        assert!(!has_unpublished_changes(&local, &remote));
+
+        // Only here, then the same on both sides, then newer here, then deleted here.
+        local.connections.insert(conn.id, conn.updated_at);
+        assert!(has_unpublished_changes(&local, &remote));
+        remote.connections.push(conn.clone());
+        assert!(!has_unpublished_changes(&local, &remote));
+        local
+            .connections
+            .insert(conn.id, conn.updated_at + Duration::seconds(1));
+        assert!(has_unpublished_changes(&local, &remote));
+        local.connections.clear();
+        local
+            .tombstones
+            .push(Tombstone::new(SyncEntityType::Connection, conn.id));
+        assert!(has_unpublished_changes(&local, &remote));
+        remote.tombstones.clone_from(&local.tombstones);
+        assert!(!has_unpublished_changes(&local, &remote));
     }
 
     #[test]
