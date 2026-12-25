@@ -467,7 +467,7 @@ mod tests {
         }
         let yaml = AsbruExporter::export(std::slice::from_ref(&conn), &[]);
         let result = crate::import::AsbruImporter::new().parse_config(&yaml, "test");
-        assert!(result.errors.is_empty(), "{yaml}");
+        assert!(result.errors.is_empty(), "the exported file does not parse");
         let (ProtocolConfig::Ssh(before), ProtocolConfig::Ssh(after)) = (
             &conn.protocol_config,
             &result.connections[0].protocol_config,
