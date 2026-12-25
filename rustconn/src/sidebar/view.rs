@@ -630,8 +630,8 @@ pub fn bind_list_item(
         return;
     };
 
-    // Pin icon is after the label
-    let pin_icon = label.next_sibling().and_downcast::<Image>();
+    // By class, not `label.next_sibling()`: other widgets sit between them.
+    let pin_icon = find_child_by_css_class(&content_box, "pin-icon").and_downcast::<Image>();
 
     // Pre-compile highlight regex once per bind (not per label)
     let highlight_re = crate::sidebar::search::compile_highlight_regex(query);
