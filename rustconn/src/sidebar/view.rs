@@ -1086,6 +1086,8 @@ fn append_environment_line(widget: &gtk4::TreeExpander, item: &ConnectionItem) {
     {
         pill.set_visible(environment.is_production());
     }
+    // Same for the accessible description left over from a previous binding.
+    widget.reset_property(gtk4::AccessibleProperty::Description);
     let Some(line) = crate::environment_ui::description_line(&environment) else {
         return;
     };
