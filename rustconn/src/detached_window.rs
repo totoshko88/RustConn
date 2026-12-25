@@ -179,8 +179,13 @@ impl DetachedSessionWindow {
         let toolbar_view = adw::ToolbarView::new();
         let chrome = fullscreen_header::Chrome::new(&header, &window);
         toolbar_view.add_top_bar(chrome.widget());
-        toolbar_view.add_top_bar(&disconnect_banner);
-        toolbar_view.set_content(Some(content));
+        // At the head of the content, not a top bar: in fullscreen the content
+        // extends under the top bars, and the banner would cover its first lines.
+        let body = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        body.append(&disconnect_banner);
+        content.set_vexpand(true);
+        body.append(content);
+        toolbar_view.set_content(Some(&body));
         fullscreen_header::install_detached(&window, &toolbar_view, chrome, &menu_button);
 
         let toast_overlay = adw::ToastOverlay::new();
