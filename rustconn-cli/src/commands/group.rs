@@ -10,6 +10,7 @@ use crate::error::CliError;
 use crate::format::escape_csv_field;
 use crate::util::{
     Confirmation, confirm_on_terminal, connections_to_edit, create_config_manager, groups_to_edit,
+    truncate,
 };
 
 /// Group command handler
@@ -142,11 +143,7 @@ fn print_group_table(groups: &[ConnectionGroup]) {
                     .map_or_else(|| id.to_string(), |g| g.name.clone())
             },
         );
-        let parent_display = if parent.len() > 20 {
-            format!("{}...", &parent[..17])
-        } else {
-            parent
-        };
+        let parent_display = truncate(&parent, 20, "...");
         println!("{:<name_width$}  {parent_display}", group.name);
     }
 }

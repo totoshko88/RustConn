@@ -9,6 +9,7 @@ use crate::error::CliError;
 use crate::format::escape_csv_field;
 use crate::util::{
     connections_to_edit, create_config_manager, create_template_manager, parse_protocol_type,
+    truncate,
 };
 
 /// Template command handler
@@ -125,11 +126,7 @@ fn print_template_table(templates: &[&ConnectionTemplate]) {
         } else {
             &template.host
         };
-        let host_display = if host.len() > 20 {
-            format!("{}...", &host[..17])
-        } else {
-            host.to_string()
-        };
+        let host_display = truncate(host, 20, "...");
         println!(
             "{:<name_width$}  {:<8}  {:<5}  {host_display}",
             template.name, template.protocol, template.port

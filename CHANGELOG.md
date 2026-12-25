@@ -5,6 +5,12 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **`rustconn-cli` tables no longer crash on accented or non-Latin names** - `group list`, `history`, `snippet list`, `template list` and `var list` cut a long value at a byte position, and the command panicked when that position was inside a character such as `é` or `ї`. They now count characters. (`rustconn-cli/src/util.rs`)
+
 ## [0.29.3] - 2026-12-24
 
 ### Added
