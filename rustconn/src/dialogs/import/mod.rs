@@ -1390,6 +1390,24 @@ mod tests {
 
     use super::{EmptyOutcome, ImportDialog, empty_outcome};
 
+    /// The header button carries an explicit accessible Label, so a direct
+    /// `set_label` would leave tooltip and Label stale. Widgets cannot be
+    /// realized in unit tests, hence this source-level guard.
+    #[test]
+    fn primary_button_text_only_changes_through_set_primary_action() {
+        for (name, src) in [
+            ("mod.rs", include_str!("mod.rs")),
+            ("sources.rs", include_str!("sources.rs")),
+        ] {
+            for (i, line) in src.lines().enumerate() {
+                let direct = ["btn_clone", "btn_c", "import_button"]
+                    .iter()
+                    .any(|b| line.contains(&format!("{b}.set_label(")));
+                assert!(!direct, "{name}:{}: use set_primary_action", i + 1);
+            }
+        }
+    }
+
     fn assert_truthful(o: &EmptyOutcome) {
         assert!(
             !o.summary.contains("Successfully"),
