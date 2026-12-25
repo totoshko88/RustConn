@@ -21,6 +21,7 @@ use secrecy::{ExposeSecret, SecretString};
 use serde::Deserialize;
 use uuid::Uuid;
 
+use super::normalize::split_words;
 use super::traits::{ImportResult, ImportSource, ImportWarning, SkippedEntry, read_import_file};
 use crate::error::ImportError;
 use crate::models::{
@@ -472,27 +473,28 @@ impl AsbruImporter {
                 let mut custom_options = HashMap::new();
 
                 if let Some(opts) = &entry.options {
-                    let parts: Vec<&str> = opts.split_whitespace().collect();
+                    // An option value keeps its spaces: -o "ProxyCommand=ssh -W %h:%p gw"
+                    let parts = split_words(opts);
                     let mut i = 0;
                     while i < parts.len() {
-                        let part = parts[i];
+                        let part = parts[i].as_str();
                         match part {
-                            "-X" | "-x" => x11_forwarding = true,
+                            "-X" | "-Y" => x11_forwarding = true,
+                            // Ásbrú writes -x, which turns it off, when it is not set.
+                            "-x" => x11_forwarding = false,
                             "-C" => compression = true,
                             "-A" => agent_forwarding = true,
                             "-o"
                                 // Next part is the option value
                                 if i + 1 < parts.len() => {
                                     i += 1;
-                                    let opt = parts[i].trim_matches('"');
-                                    if let Some((k, v)) = opt.split_once('=') {
+                                    if let Some((k, v)) = parts[i].split_once('=') {
                                         custom_options.insert(k.to_string(), v.to_string());
                                     }
                                 }
                             _ if part.contains('=') => {
                                 // Standalone option like "Option=value"
-                                let clean = part.trim_matches('"');
-                                if let Some((k, v)) = clean.split_once('=') {
+                                if let Some((k, v)) = part.split_once('=') {
                                     custom_options.insert(k.to_string(), v.to_string());
                                 }
                             }
@@ -1483,6 +1485,7 @@ server-uuid:
         let conn = &result.connections[0];
         if let ProtocolConfig::Ssh(ssh) = &conn.protocol_config {
             assert!(ssh.custom_options.contains_key("PubkeyAuthentication"));
+            assert!(!ssh.x11_forwarding, "-x turns X11 forwarding off");
         }
     }
 

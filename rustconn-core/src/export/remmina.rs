@@ -9,6 +9,7 @@ use std::path::Path;
 use super::{
     ExportError, ExportFormat, ExportOperationResult, ExportOptions, ExportResult, ExportTarget,
 };
+use crate::connection::format_address;
 use crate::models::{Connection, ConnectionGroup, ProtocolConfig, ProtocolType, RdpAudioMode};
 
 /// Remmina connection file exporter.
@@ -54,7 +55,11 @@ impl RemminaExporter {
             ProtocolType::Telnet => {
                 // Remmina supports TELNET protocol natively
                 let _ = writeln!(output, "protocol=TELNET");
-                let _ = writeln!(output, "server={}:{}", connection.host, connection.port);
+                let _ = writeln!(
+                    output,
+                    "server={}",
+                    format_address(&connection.host, connection.port)
+                );
             }
             ProtocolType::ZeroTrust => {
                 return Err(ExportError::UnsupportedProtocol("ZeroTrust".to_string()));
@@ -91,7 +96,11 @@ impl RemminaExporter {
         if connection.port == 22 {
             let _ = writeln!(output, "server={}", connection.host);
         } else {
-            let _ = writeln!(output, "server={}:{}", connection.host, connection.port);
+            let _ = writeln!(
+                output,
+                "server={}",
+                format_address(&connection.host, connection.port)
+            );
         }
 
         // Username
@@ -106,13 +115,13 @@ impl RemminaExporter {
                 let _ = writeln!(output, "ssh_privatekey={}", key_path.display());
             }
 
-            // Auth method
+            // Auth method, numbered as `ssh_auth` in Remmina's remmina_ssh_plugin.c
             let auth_value = match ssh_config.auth_method {
                 crate::models::SshAuthMethod::Password => "0",
                 crate::models::SshAuthMethod::PublicKey
-                | crate::models::SshAuthMethod::SecurityKey => "2",
-                crate::models::SshAuthMethod::Agent => "3",
-                crate::models::SshAuthMethod::KeyboardInteractive => "4",
+                | crate::models::SshAuthMethod::SecurityKey => "1",
+                crate::models::SshAuthMethod::Agent => "2",
+                crate::models::SshAuthMethod::KeyboardInteractive => "5",
             };
             let _ = writeln!(output, "ssh_auth={auth_value}");
         }
@@ -126,7 +135,11 @@ impl RemminaExporter {
         if connection.port == 3389 {
             let _ = writeln!(output, "server={}", connection.host);
         } else {
-            let _ = writeln!(output, "server={}:{}", connection.host, connection.port);
+            let _ = writeln!(
+                output,
+                "server={}",
+                format_address(&connection.host, connection.port)
+            );
         }
 
         // Username
@@ -182,7 +195,11 @@ impl RemminaExporter {
         let _ = writeln!(output, "protocol=VNC");
 
         // Server always includes port for VNC
-        let _ = writeln!(output, "server={}:{}", connection.host, connection.port);
+        let _ = writeln!(
+            output,
+            "server={}",
+            format_address(&connection.host, connection.port)
+        );
 
         // Username (if set)
         if let Some(ref username) = connection.username {
@@ -395,7 +412,7 @@ mod tests {
         let content = RemminaExporter::export_connection(&conn).unwrap();
 
         assert!(content.contains("ssh_privatekey=/home/user/.ssh/id_rsa"));
-        assert!(content.contains("ssh_auth=2"));
+        assert!(content.contains("ssh_auth=1"));
     }
 
     #[test]

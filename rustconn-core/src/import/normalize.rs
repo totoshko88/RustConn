@@ -250,6 +250,36 @@ pub fn parse_host_port(server: &str) -> (String, Option<u16>) {
     (server.to_string(), None)
 }
 
+/// Splits a line into its words, as ssh and a shell do: quotes group a word and are
+/// removed, a backslash escapes a quote or a backslash, and a `#` at the start of a
+/// word begins a comment.
+pub(super) fn split_words(value: &str) -> Vec<String> {
+    let mut words = Vec::new();
+    let mut word: Option<String> = None;
+    let mut quote: Option<char> = None;
+    let mut chars = value.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '\\'
+            && let Some(escaped) = chars.next_if(|next| matches!(next, '"' | '\'' | '\\'))
+        {
+            word.get_or_insert_default().push(escaped);
+        } else if quote == Some(c) {
+            quote = None;
+        } else if quote.is_none() && matches!(c, '"' | '\'') {
+            quote = Some(c);
+            word.get_or_insert_default();
+        } else if quote.is_none() && c.is_whitespace() {
+            words.extend(word.take());
+        } else if quote.is_none() && c == '#' && word.is_none() {
+            break;
+        } else {
+            word.get_or_insert_default().push(c);
+        }
+    }
+    words.extend(word);
+    words
+}
+
 /// Strips trailing INI escape sequences and control characters from imported
 /// string values.
 ///

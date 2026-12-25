@@ -26,6 +26,7 @@ use super::{
     ExportError, ExportFormat, ExportOperationResult, ExportOptions, ExportResult, ExportTarget,
     write_export_file,
 };
+use crate::connection::format_address;
 use crate::models::{Connection, ConnectionGroup, ProtocolConfig, ProtocolType, RdpAudioMode};
 
 /// The `.rdp` performance keys, named so the polarity is visible at the call site.
@@ -87,9 +88,8 @@ impl RdpFileExporter {
         } else {
             let _ = writeln!(
                 output,
-                "full address:s:{}:{}",
-                rdp_value(&connection.host),
-                connection.port
+                "full address:s:{}",
+                format_address(&rdp_value(&connection.host), connection.port)
             );
         }
 
@@ -529,17 +529,7 @@ fn sanitize_filename(name: &str) -> String {
 /// export would report more files than it wrote. Collisions get a `-2`, `-3` …
 /// suffix.
 fn unique_filename(name: &str, used: &mut std::collections::HashSet<String>) -> String {
-    let base = sanitize_filename(name);
-    if used.insert(base.clone()) {
-        return base;
-    }
-    for suffix in 2..=u32::MAX {
-        let candidate = format!("{base}-{suffix}");
-        if used.insert(candidate.clone()) {
-            return candidate;
-        }
-    }
-    base
+    super::unique_name(sanitize_filename(name), used)
 }
 
 /// Exports a single RDP connection directly to a file.

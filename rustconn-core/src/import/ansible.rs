@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 use uuid::Uuid;
 
+use super::normalize::split_words;
 use super::traits::{ImportResult, ImportSource, SkippedEntry, read_import_file};
 use crate::error::ImportError;
 use crate::models::{Connection, ConnectionGroup, ProtocolConfig, SshConfig};
@@ -56,7 +57,7 @@ impl AnsibleInventoryImporter {
         // Group name to the groups that list it under `:children`.
         let mut parents: HashMap<String, Vec<String>> = HashMap::new();
         // Hosts, imported once the variables of every group are known.
-        let mut hosts: Vec<(usize, &str, Option<(String, Uuid)>)> = Vec::new();
+        let mut hosts: Vec<(usize, &str, Option<GroupRef>)> = Vec::new();
 
         for (line_num, line) in content.lines().enumerate() {
             let line = line.trim();
@@ -178,12 +179,12 @@ impl AnsibleInventoryImporter {
         source_path: &str,
         result: &mut ImportResult,
     ) -> Option<Connection> {
-        let parts: Vec<&str> = line.split_whitespace().collect();
+        let parts = split_words(line);
         if parts.is_empty() {
             return None;
         }
 
-        let host_pattern = parts[0];
+        let host_pattern = parts[0].as_str();
 
         // Skip patterns with ranges like web[1:10]
         if host_pattern.contains('[') && host_pattern.contains(':') {
@@ -404,10 +405,13 @@ impl AnsibleInventoryImporter {
 /// Variables of a host or a group, by name.
 type Vars = HashMap<String, String>;
 
+/// A group of the inventory: its name and the id of the group made for it.
+type GroupRef = (String, Uuid);
+
 /// The section of an INI inventory a line belongs to.
 enum Section {
     /// Hosts, in a group or before the first one.
-    Hosts(Option<(String, Uuid)>),
+    Hosts(Option<GroupRef>),
     /// `[group:vars]`
     Vars(String),
     /// `[group:children]`: names of groups, not hosts.

@@ -6,7 +6,7 @@
 //!
 //! Supports SSH, Telnet, RDP, and VNC connection types.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
 use std::path::Path;
 
@@ -38,6 +38,10 @@ impl SecureCrtExporter {
     /// Sanitizes a session name for use as a filename.
     /// SecureCRT doesn't allow certain characters in session names.
     fn sanitize_filename(name: &str) -> String {
+        // Not a name but the folder itself or the one above it.
+        if matches!(name, "." | "..") {
+            return "_".repeat(name.len());
+        }
         name.chars()
             .map(|c| match c {
                 '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|' => '_',
@@ -276,6 +280,9 @@ impl SecureCrtExporter {
             }
         }
 
+        // Two sessions of one name in one folder must not overwrite each other.
+        let mut used_names: HashMap<String, HashSet<String>> = HashMap::new();
+
         for conn in connections {
             let ini_content = match conn.protocol {
                 ProtocolType::Ssh => Self::export_ssh_ini(conn),
@@ -316,8 +323,11 @@ impl SecureCrtExporter {
             }
 
             // Write .ini file
-            let filename = format!("{}.ini", Self::sanitize_filename(&conn.name));
-            let file_path = session_dir.join(&filename);
+            let session = super::unique_name(
+                Self::sanitize_filename(&conn.name),
+                used_names.entry(relative_dir).or_default(),
+            );
+            let file_path = session_dir.join(format!("{session}.ini"));
 
             super::write_export_file(&file_path, &ini_content)?;
 
@@ -528,6 +538,32 @@ mod tests {
         // Check files exist
         assert!(output_path.join("Production").join("Server1.ini").exists());
         assert!(output_path.join("Router.ini").exists());
+    }
+
+    #[test]
+    fn sessions_of_one_name_do_not_overwrite_each_other() {
+        let dir = tempfile::tempdir().unwrap();
+        let out = dir.path().join("out");
+        let group = ConnectionGroup::new("..".to_string());
+        let connections: Vec<Connection> = ["10.0.0.1", "10.0.0.2"]
+            .iter()
+            .map(|host| {
+                let mut conn = Connection::new(
+                    "srv".to_string(),
+                    (*host).to_string(),
+                    22,
+                    ProtocolConfig::Ssh(crate::models::SshConfig::default()),
+                );
+                conn.group_id = Some(group.id);
+                conn
+            })
+            .collect();
+        let result = SecureCrtExporter::export_to_directory(&connections, &[group], &out).unwrap();
+        assert_eq!(result.exported_count, 2);
+        for (file, host) in [("__/srv.ini", "10.0.0.1"), ("__/srv-2.ini", "10.0.0.2")] {
+            let content = std::fs::read_to_string(out.join(file)).unwrap();
+            assert!(content.contains(host), "{file}: {content}");
+        }
     }
 
     #[test]

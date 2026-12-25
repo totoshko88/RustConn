@@ -191,9 +191,16 @@ impl AsbruExporter {
                     let opts: Vec<String> = ssh_config
                         .custom_options
                         .iter()
-                        .map(|(k, v)| format!("-o \"{k}={v}\""))
+                        .map(|(k, v)| {
+                            format!(
+                                "-o \"{k}={}\"",
+                                v.replace('\\', "\\\\").replace('"', "\\\"")
+                            )
+                        })
                         .collect();
-                    let opts_str = opts.join(" ");
+                    // Quotes inside a quoted YAML string: unescaped, they made the
+                    // whole file unreadable.
+                    let opts_str = escape_yaml_string(&opts.join(" "));
                     lines.push(format!("  options: \"{opts_str}\""));
                 }
             }
@@ -411,7 +418,7 @@ fn generate_asbru_uuid() -> String {
 }
 
 /// Escapes special characters in a YAML string value.
-fn escape_yaml_string(s: &str) -> String {
+pub(super) fn escape_yaml_string(s: &str) -> String {
     s.replace('\\', "\\\\")
         .replace('"', "\\\"")
         .replace('\n', "\\n")
@@ -435,6 +442,39 @@ mod tests {
 
     fn create_vnc_connection(name: &str, host: &str, port: u16) -> Connection {
         Connection::new_vnc(name.to_string(), host.to_string(), port)
+    }
+
+    /// One connection with a custom SSH option used to make the file invalid YAML,
+    /// so none of the exported connections could be read back.
+    #[test]
+    fn custom_ssh_options_survive_a_round_trip() {
+        let options = [
+            ("Compression", "yes"),
+            ("SetEnv", "A=\"b c\""),
+            ("IdentityAgent", "C:\\agent"),
+        ];
+        let mut conn = Connection::new(
+            "srv".to_string(),
+            "10.0.0.1".to_string(),
+            22,
+            ProtocolConfig::Ssh(crate::models::SshConfig::default()),
+        );
+        if let ProtocolConfig::Ssh(ref mut ssh) = conn.protocol_config {
+            ssh.custom_options = options
+                .iter()
+                .map(|(k, v)| ((*k).to_string(), (*v).to_string()))
+                .collect();
+        }
+        let yaml = AsbruExporter::export(std::slice::from_ref(&conn), &[]);
+        let result = crate::import::AsbruImporter::new().parse_config(&yaml, "test");
+        assert!(result.errors.is_empty(), "{yaml}");
+        let (ProtocolConfig::Ssh(before), ProtocolConfig::Ssh(after)) = (
+            &conn.protocol_config,
+            &result.connections[0].protocol_config,
+        ) else {
+            panic!("Expected SSH config");
+        };
+        assert_eq!(after.custom_options, before.custom_options);
     }
 
     #[test]
