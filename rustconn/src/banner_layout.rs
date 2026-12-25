@@ -9,8 +9,10 @@
 //! known only once the banner has been laid out, so a change of width that
 //! changes the height asks for one more layout pass.
 //!
-//! From libadwaita 1.7 on the width is always given and this passes it through;
-//! drop the module when that is the oldest version supported.
+//! From libadwaita 1.7 on the width is always given and this passes it through.
+
+// ponytail: works around `adw::ToolbarView` before libadwaita 1.7; delete this
+// module and its use in `toast::plain_banner` once 1.7 is the minimum version.
 
 use gtk4::glib;
 
