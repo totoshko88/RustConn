@@ -7,9 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Duplicate Tab in a detached window** - a session in its own window has **Duplicate Tab** in its menu, which opens another session of the same saved connection in a window of its own. (`rustconn/src/detached_window.rs`, `rustconn/src/window/detach_actions.rs`)
+
 ### Fixed
 
 - **Rename Tab and Save Output work in a tabbed window** - both were always greyed out in the right-click menu of its tabs, and choosing an Activity Monitor mode there had no effect. (`rustconn/src/terminal/tab_menu_hosted.rs`)
+
+### Changed
+
+- **Duplicate Tab in a tabbed window opens the new tab in that window**, next to the one it was taken from, instead of in the main window. (`rustconn/src/window/detach_actions.rs`, `rustconn/src/terminal/tab_menu_hosted.rs`)
 
 ## [0.29.3] - 2026-12-24
 
