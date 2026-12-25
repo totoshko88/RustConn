@@ -124,16 +124,23 @@ struct ReleaseCtx {
     freerdp_thread: Rc<RefCell<Option<super::FreeRdpThread>>>,
     ironrdp_tx: Rc<RefCell<Option<tokio::sync::mpsc::UnboundedSender<RdpClientCommand>>>>,
 }
+/// GTK buttons to release: those set in the `held` bit mask, narrowed to
+/// `only` when it is `Some`. Pure, so the selection can be unit tested.
+#[cfg(feature = "rdp-embedded")]
+fn buttons_to_release(held: u16, only: Option<u32>) -> Vec<u32> {
+    super::ui::FORWARDED_BUTTONS
+        .into_iter()
+        .filter(|&button| held & (1u16 << button) != 0 && only.is_none_or(|b| b == button))
+        .collect()
+}
+
 #[cfg(feature = "rdp-embedded")]
 impl ReleaseCtx {
     /// Releases the held button `only`, or every held button for `None`.
     fn release(&self, only: Option<u32>) {
         let (x, y) = self.last_pos.get();
-        for button in super::ui::FORWARDED_BUTTONS {
+        for button in buttons_to_release(self.held.get(), only) {
             let bit = 1u16 << button;
-            if self.held.get() & bit == 0 || only.is_some_and(|b| b != button) {
-                continue;
-            }
             self.held.set(self.held.get() & !bit);
             let mask = super::ui::gtk_button_to_rdp_mask(button);
             let buttons = *self.button_state.borrow() & !mask;
@@ -669,5 +676,39 @@ impl super::EmbeddedRdpWidget {
                 }
             }));
         }
+    }
+}
+
+#[cfg(all(test, feature = "rdp-embedded"))]
+mod tests {
+    use super::buttons_to_release;
+
+    #[test]
+    fn releases_only_the_requested_held_button() {
+        let held = (1u16 << 1) | (1 << 8);
+        assert_eq!(buttons_to_release(held, Some(8)), vec![8]);
+    }
+
+    #[test]
+    fn releases_every_held_button_for_none_in_forwarded_order() {
+        let held = (1u16 << 9) | (1 << 1) | (1 << 3);
+        assert_eq!(buttons_to_release(held, None), vec![1, 3, 9]);
+    }
+
+    #[test]
+    fn releases_nothing_when_nothing_is_held() {
+        assert!(buttons_to_release(0, None).is_empty());
+        assert!(buttons_to_release(0, Some(1)).is_empty());
+    }
+
+    #[test]
+    fn ignores_a_requested_button_that_is_not_held() {
+        let held = 1u16 << 1;
+        assert!(buttons_to_release(held, Some(8)).is_empty());
+    }
+
+    #[test]
+    fn ignores_held_bits_of_buttons_that_are_not_forwarded() {
+        assert!(buttons_to_release(1u16 << 4, None).is_empty());
     }
 }
