@@ -323,6 +323,12 @@ fn build_web_url(
         return raw_host.to_string();
     }
 
+    // A URL needs brackets around an IPv6 address.
+    let bracketed = raw_host
+        .parse::<std::net::Ipv6Addr>()
+        .map(|address| format!("[{address}]"));
+    let raw_host = bracketed.as_deref().unwrap_or(raw_host);
+
     let host_has_port = raw_host.rsplit_once(':').is_some_and(|(_, p)| {
         // Treat a trailing `:<digits>` as an explicit port already in the host.
         !p.is_empty() && p.chars().all(|c| c.is_ascii_digit())

@@ -216,6 +216,9 @@ fn expand_tilde(path: &Path) -> std::path::PathBuf {
 }
 
 /// Parses a host:port string, returning (host, `Option<port>`)
+///
+/// An IPv6 address without brackets has no port: `2001:db8::1` is a whole address,
+/// not host `2001:db8:` on port 1.
 #[must_use]
 pub fn parse_host_port(server: &str) -> (String, Option<u16>) {
     // Handle IPv6 addresses like [::1]:22
@@ -237,7 +240,9 @@ pub fn parse_host_port(server: &str) -> (String, Option<u16>) {
         let host = &server[..colon_pos];
         let port_str = &server[colon_pos + 1..];
         // Only treat as port if it's numeric
-        if let Ok(port) = port_str.parse::<u16>() {
+        if !host.contains(':')
+            && let Ok(port) = port_str.parse::<u16>()
+        {
             return (host.to_string(), Some(port));
         }
     }
@@ -346,6 +351,18 @@ mod tests {
         let (host, port) = parse_host_port("[::1]:22");
         assert_eq!(host, "::1");
         assert_eq!(port, Some(22));
+    }
+
+    #[test]
+    fn a_bare_ipv6_address_has_no_port() {
+        for address in [
+            "::1",
+            "2001:db8::1",
+            "fe80::1%eth0",
+            "2001:db8:1:2:3:4:5:22",
+        ] {
+            assert_eq!(parse_host_port(address), (address.to_string(), None));
+        }
     }
 
     #[test]

@@ -121,10 +121,13 @@ impl SshConfigImporter {
         visited: &mut HashSet<PathBuf>,
         result: &mut ImportResult,
     ) {
-        let mut current_host: Option<String> = None;
-        let mut current_options: HashMap<String, String> = HashMap::new();
-        // Global defaults from `Host *` entries
-        let mut global_defaults: HashMap<String, String> = HashMap::new();
+        // Host blocks, imported once the file is read: a `Host *` at its end, where
+        // ssh_config(5) says to put the defaults, applies to every host before it.
+        let mut hosts: Vec<(Vec<String>, HashMap<String, String>)> = Vec::new();
+        // Defaults for every host: `Host *`, `Match all` and what precedes the
+        // first block.
+        let mut defaults: HashMap<String, String> = HashMap::new();
+        let mut block = Block::Defaults;
 
         for (line_num, line) in content.lines().enumerate() {
             let line = line.trim();
@@ -156,43 +159,53 @@ impl SshConfigImporter {
                 continue;
             }
 
+            let words = split_words(value);
             if key_lower == "host" {
-                // Save previous host if any
-                if let Some(host_pattern) = current_host.take() {
-                    if host_pattern == "*" {
-                        // Collect global defaults (later Host * blocks merge in)
-                        for (k, v) in &current_options {
-                            if !global_defaults.contains_key(k) {
-                                global_defaults.insert(k.clone(), v.clone());
-                            }
-                        }
-                    } else {
-                        let merged = Self::merge_with_defaults(&current_options, &global_defaults);
-                        self.process_host_entry(&host_pattern, &merged, source_path, result);
-                    }
-                }
+                block = if words == ["*"] {
+                    Block::Defaults
+                } else {
+                    hosts.push((words, HashMap::new()));
+                    Block::Host
+                };
+                continue;
+            }
+            if key_lower == "match" {
+                block = if words.len() == 1 && words[0].eq_ignore_ascii_case("all") {
+                    Block::Defaults
+                } else {
+                    result.add_skipped(SkippedEntry::with_location(
+                        format!("Match {value}"),
+                        "Match blocks are not imported",
+                        source_path,
+                    ));
+                    Block::Skipped
+                };
+                continue;
+            }
 
-                // Start new host entry
-                current_host = Some(value.to_string());
-                current_options.clear();
-            } else if current_host.is_some() {
-                // Add option to current host
-                current_options.insert(key_lower, value.to_string());
+            let options = match block {
+                Block::Defaults => &mut defaults,
+                Block::Host => match hosts.last_mut() {
+                    Some((_, options)) => options,
+                    None => continue,
+                },
+                Block::Skipped => continue,
+            };
+            // ssh passes the rest of the line to the shell, quotes included.
+            let value = if key_lower == "proxycommand" {
+                value.to_string()
+            } else {
+                words.join(" ")
+            };
+            // The first value of an option is the one ssh uses.
+            if !value.is_empty() {
+                options.entry(key_lower).or_insert(value);
             }
         }
 
-        // Process last host entry
-        if let Some(host_pattern) = current_host {
-            if host_pattern == "*" {
-                for (k, v) in &current_options {
-                    if !global_defaults.contains_key(k) {
-                        global_defaults.insert(k.clone(), v.clone());
-                    }
-                }
-            } else {
-                let merged = Self::merge_with_defaults(&current_options, &global_defaults);
-                self.process_host_entry(&host_pattern, &merged, source_path, result);
-            }
+        for (patterns, options) in hosts {
+            let merged = Self::merge_with_defaults(&options, &defaults);
+            self.process_host_block(&patterns, &merged, source_path, result);
         }
     }
 
@@ -240,8 +253,8 @@ impl SshConfigImporter {
     /// globs) to a sorted list of existing files.
     fn expand_include(pattern: &str, base_dir: &Path) -> Vec<PathBuf> {
         let mut out = Vec::new();
-        for token in pattern.split_whitespace() {
-            let expanded = shellexpand::tilde(token).into_owned();
+        for token in split_words(pattern) {
+            let expanded = shellexpand::tilde(&token).into_owned();
             let full = if Path::new(&expanded).is_absolute() {
                 expanded
             } else {
@@ -272,28 +285,36 @@ impl SshConfigImporter {
         merged
     }
 
-    /// Parses a single line into key-value pair
+    /// Parses a single line into key-value pair.
+    ///
+    /// The keyword ends at the first space or `=`, as in `Port 22`, `Port=22` and
+    /// `Port = 22`; a later `=` belongs to the value.
     fn parse_line(line: &str) -> Option<(&str, &str)> {
-        // SSH config supports both "Key Value" and "Key=Value" formats
-        if let Some(eq_pos) = line.find('=') {
-            let key = line[..eq_pos].trim();
-            let value = line[eq_pos + 1..].trim();
-            if !key.is_empty() && !value.is_empty() {
-                return Some((key, value));
-            }
-        }
+        let (key, rest) = line.split_at(line.find(|c: char| c.is_whitespace() || c == '=')?);
+        let rest = rest.trim_start();
+        let value = rest.strip_prefix('=').unwrap_or(rest).trim();
+        (!key.is_empty() && !value.is_empty()).then_some((key, value))
+    }
 
-        // Space-separated format
-        let parts: Vec<&str> = line.splitn(2, char::is_whitespace).collect();
-        if parts.len() == 2 {
-            let key = parts[0].trim();
-            let value = parts[1].trim();
-            if !key.is_empty() && !value.is_empty() {
-                return Some((key, value));
+    /// Imports one `Host` block.
+    ///
+    /// Several aliases of one `HostName` are one connection. Without a `HostName`,
+    /// or with `%h` in it, each alias is a server of its own.
+    fn process_host_block(
+        &self,
+        patterns: &[String],
+        options: &HashMap<String, String>,
+        source_path: &str,
+        result: &mut ImportResult,
+    ) {
+        let hostname = options.get("hostname");
+        if patterns.len() > 1 && hostname.is_none_or(|name| name.contains("%h")) {
+            for pattern in patterns {
+                self.process_host_entry(pattern, options, source_path, result);
             }
+        } else {
+            self.process_host_entry(&patterns.join(" "), options, source_path, result);
         }
-
-        None
     }
 
     /// Processes a host entry and adds it to the result
@@ -315,7 +336,10 @@ impl SshConfigImporter {
         }
 
         // Get the actual hostname (HostName option or use the Host pattern)
-        let hostname = options.get("hostname").map_or(host_pattern, String::as_str);
+        let hostname = options.get("hostname").map_or_else(
+            || host_pattern.to_string(),
+            |name| name.replace("%h", host_pattern),
+        );
 
         // Skip if hostname is empty or a pattern
         if hostname.is_empty() || hostname.contains('*') {
@@ -401,7 +425,7 @@ impl SshConfigImporter {
         // Create connection
         let mut connection = Connection::new(
             host_pattern.to_string(),
-            hostname.to_string(),
+            hostname,
             port,
             ProtocolConfig::Ssh(ssh_config),
         );
@@ -482,6 +506,46 @@ impl SshConfigImporter {
         );
         Ok(())
     }
+}
+
+/// The block of the config file a line belongs to.
+enum Block {
+    /// Options for every host.
+    Defaults,
+    /// The last `Host` block read.
+    Host,
+    /// A `Match` block, whose conditions an import cannot check.
+    Skipped,
+}
+
+/// Splits an option value into its words, as ssh does: quotes group a word and are
+/// removed, a backslash escapes a quote or a backslash, and a `#` at the start of a
+/// word begins a comment.
+fn split_words(value: &str) -> Vec<String> {
+    let mut words = Vec::new();
+    let mut word: Option<String> = None;
+    let mut quote: Option<char> = None;
+    let mut chars = value.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '\\'
+            && let Some(escaped) = chars.next_if(|next| matches!(next, '"' | '\'' | '\\'))
+        {
+            word.get_or_insert_default().push(escaped);
+        } else if quote == Some(c) {
+            quote = None;
+        } else if quote.is_none() && matches!(c, '"' | '\'') {
+            quote = Some(c);
+            word.get_or_insert_default();
+        } else if quote.is_none() && c.is_whitespace() {
+            words.extend(word.take());
+        } else if quote.is_none() && c == '#' && word.is_none() {
+            break;
+        } else {
+            word.get_or_insert_default().push(c);
+        }
+    }
+    words.extend(word);
+    words
 }
 
 impl Default for SshConfigImporter {
@@ -642,6 +706,89 @@ Host secure-server
         } else {
             panic!("Expected SSH config");
         }
+    }
+
+    fn import(config: &str) -> ImportResult {
+        SshConfigImporter::new().parse_config(config, "test")
+    }
+
+    #[test]
+    fn an_equals_sign_in_a_value_stays_in_the_value() {
+        let result = import(
+            "Host a\n  HostName=10.0.0.1\n  User = root\n  ProxyCommand ssh -o X=y \"g w\" -W %h:%p\n",
+        );
+        let conn = &result.connections[0];
+        assert_eq!(conn.host, "10.0.0.1");
+        assert_eq!(conn.username.as_deref(), Some("root"));
+        assert_eq!(
+            ssh(conn).proxy_command.as_deref(),
+            Some("ssh -o X=y \"g w\" -W %h:%p")
+        );
+    }
+
+    #[test]
+    fn quotes_and_trailing_comments_are_not_part_of_a_value() {
+        let result = import(
+            "Host \"My Server\"\n  HostName 10.0.0.1 # office\n  IdentityFile \"/tmp/my key\"\n",
+        );
+        let conn = &result.connections[0];
+        assert_eq!(conn.name, "My Server");
+        assert_eq!(conn.host, "10.0.0.1");
+        assert_eq!(ssh(conn).key_path, Some(PathBuf::from("/tmp/my key")));
+    }
+
+    #[test]
+    fn defaults_apply_wherever_they_stand() {
+        let result = import(
+            "Port 2200\nHost a\n  HostName 10.0.0.1\nHost b\n  User ann\nHost *\n  User root\n",
+        );
+        let users: Vec<_> = result
+            .connections
+            .iter()
+            .map(|c| (c.username.as_deref(), c.port))
+            .collect();
+        assert_eq!(users, [(Some("root"), 2200), (Some("ann"), 2200)]);
+    }
+
+    #[test]
+    fn a_match_block_does_not_change_the_host_before_it() {
+        let result = import(
+            "Host a\n  HostName 10.0.0.1\nMatch user bob\n  HostName 10.9.9.9\n  Port 99\nMatch all\n  User root\n",
+        );
+        let conn = &result.connections[0];
+        assert_eq!((conn.host.as_str(), conn.port), ("10.0.0.1", 22));
+        assert_eq!(conn.username.as_deref(), Some("root"));
+        assert_eq!(result.skipped.len(), 1);
+    }
+
+    #[test]
+    fn the_first_value_of_an_option_wins() {
+        let result = import("Host a\n  Port 1022\n  Port 2022\n");
+        assert_eq!(result.connections[0].port, 1022);
+    }
+
+    #[test]
+    fn aliases_without_a_hostname_are_separate_servers() {
+        let hosts = |config: &str| -> Vec<(String, String)> {
+            import(config)
+                .connections
+                .into_iter()
+                .map(|c| (c.name, c.host))
+                .collect()
+        };
+        let pair = |name: &str, host: &str| (name.to_string(), host.to_string());
+        assert_eq!(
+            hosts("Host web db\n  User root\n"),
+            [pair("web", "web"), pair("db", "db")]
+        );
+        assert_eq!(
+            hosts("Host web db\n  HostName %h.lan\n"),
+            [pair("web", "web.lan"), pair("db", "db.lan")]
+        );
+        assert_eq!(
+            hosts("Host web www\n  HostName 10.0.0.1\n"),
+            [pair("web www", "10.0.0.1")]
+        );
     }
 
     #[test]

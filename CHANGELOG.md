@@ -5,6 +5,15 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Importing an IPv6 address keeps it whole** - `2001:db8::1` without brackets was read as host `2001:db8:` on port 1 by the Remmina, mRemoteNG, Remote Desktop Manager and `.rdp` importers, and an mRemoteNG web bookmark to such an address got a URL without brackets. (`rustconn-core/src/import/normalize.rs`, `rdp_file.rs`, `remmina.rs`, `mremoteng.rs`)
+- **The ssh_config importer reads the file as OpenSSH does** - a `ProxyCommand` with an `=` in it was lost, quotes and trailing comments ended up in the host name or the key path, options of a `Match` block overwrote the host before it, a `Host *` at the end of the file was ignored, the last value of a repeated option won instead of the first, and `Host web db` without a `HostName` became one connection to the host `web db`. (`rustconn-core/src/import/ssh_config.rs`)
+- **An exported `ProxyCommand` works again** - it was written between quotes, so ssh looked for a program named like the whole command and every connection through it failed. A line break in a value can no longer add a directive to the exported file. (`rustconn-core/src/export/ssh_config.rs`)
+- **Ansible group variables are imported** - `ansible_user`, `ansible_port` and the key file set in `[group:vars]`, `[all:vars]` or a YAML `vars:` were ignored, the group names under `[group:children]` were imported as hosts, and a port out of range became another port. (`rustconn-core/src/import/ansible.rs`)
+
 ## [0.29.3] - 2026-12-24
 
 ### Added
