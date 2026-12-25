@@ -186,6 +186,9 @@ pub enum ImportWarning {
         /// Name of the imported connection.
         connection_name: String,
     },
+    /// Remmina keeps its passwords in the Secret Service, which could not be
+    /// reached, so no password was imported.
+    RemminaKeyringUnavailable,
     /// An imported group has no name. It was kept as it is.
     GroupNameEmpty {
         /// 1-based position of the group in the import.
@@ -254,6 +257,9 @@ impl ImportWarning {
             Self::SshTunnelNotImported { .. } => {
                 "Connection '{}' uses an SSH tunnel that could not be imported as a jump host. It was imported without it; set a jump host before connecting."
             }
+            Self::RemminaKeyringUnavailable => {
+                "Remmina passwords were not imported: the Secret Service (GNOME Keyring, KWallet or KeePassXC) is not reachable from RustConn. Start or unlock it, or allow access to org.freedesktop.secrets in a sandbox, and import again. The connections ask for a password on connect."
+            }
             Self::GroupNameEmpty { .. } => {
                 "Group {} has no name. It was imported as it is; give it a name."
             }
@@ -287,7 +293,7 @@ impl ImportWarning {
                 rejected_port.clone(),
                 port.to_string(),
             ],
-            Self::CloudSyncImportMode => Vec::new(),
+            Self::CloudSyncImportMode | Self::RemminaKeyringUnavailable => Vec::new(),
             Self::TemplatesNotImported { count }
             | Self::ClustersNotImported { count }
             | Self::VariablesNotImported { count } => vec![count.to_string()],

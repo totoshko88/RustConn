@@ -40,6 +40,7 @@ pub mod passphrase_strength;
 pub mod plan;
 mod portable_encrypted_file;
 mod proton_pass;
+pub mod remmina_keyring;
 mod resolver;
 pub mod script_resolver;
 pub mod serde_helpers;
