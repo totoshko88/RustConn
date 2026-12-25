@@ -506,6 +506,7 @@ impl ImportResult {
         self.skipped.extend(other.skipped);
         self.errors.extend(other.errors);
         self.credentials.extend(other.credentials);
+        self.snippets.extend(other.snippets);
         self.smart_folders.extend(other.smart_folders);
         self.warnings.extend(other.warnings);
     }
