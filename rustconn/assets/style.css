@@ -860,7 +860,7 @@ window.tabs-merged .header-pill-label {
  * and lose their text (collapsed above), so a pill's own padding has to come
  * down to an icon button's, or each would still take a word's width. */
 window.narrow headerbar button.pill,
-window.tabs-merged button.pill {
+window.tabs-merged tabbar button.pill {
     padding-left: 8px;
     padding-right: 8px;
 }

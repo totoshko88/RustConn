@@ -59,6 +59,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Sidebar rows no longer keep a stale accessible description** - a reused row without an Environment drops the description of its previous connection.
 - **Tab order skips layout-only wrappers** - the terminal search bar and the Connection Details action bar no longer add extra focus stops.
 - **Snippet variable descriptions are set as accessible descriptions** - the **Enter Variable Values** dialog sets the description on each variable row next to its tooltip.
+- **Buttons keep their width when tabs and header share a row** - in the compact interface, **Select Tab…** and **Local Shell** in an empty split pane, and **Retry** in the tab of a failed connection, were narrower than in the normal one. (`rustconn/assets/style.css`) Contributed by @roms2000 ([PR #633](https://github.com/totoshko88/RustConn/pull/633)).
 
 ### Changed
 
