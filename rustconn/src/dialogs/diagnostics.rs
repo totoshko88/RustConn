@@ -261,10 +261,10 @@ impl View {
             .set_sensitive(!running && self.report.borrow().is_some());
         if running {
             self.run_button.set_label(&i18n("Cancel"));
-            self.run_button.remove_css_class("suggested-action");
         } else {
+            // Not suggested: the Unlock / Edit button above is the one
+            // recommended next step, and a view carries one emphasized button.
             self.run_button.set_label(&i18n("Run Again"));
-            self.run_button.add_css_class("suggested-action");
         }
     }
 
