@@ -16,7 +16,14 @@ impl MainWindow {
         // Focus sidebar action
         let focus_sidebar_action = gio::SimpleAction::new("focus-sidebar", None);
         let sidebar_clone = sidebar.clone();
+        let split_view_weak = self.overlay_split_view.downgrade();
         focus_sidebar_action.connect_activate(move |_, _| {
+            // As for Ctrl+F: a hidden sidebar cannot show where the focus went.
+            if let Some(split_view) = split_view_weak.upgrade()
+                && !split_view.shows_sidebar()
+            {
+                split_view.set_show_sidebar(true);
+            }
             sidebar_clone.list_view().grab_focus();
         });
         window.add_action(&focus_sidebar_action);
