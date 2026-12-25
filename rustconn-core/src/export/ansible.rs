@@ -2,11 +2,13 @@
 //!
 //! Exports `RustConn` connections to Ansible inventory format (INI and YAML).
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write;
 
 use uuid::Uuid;
 
+use super::asbru::escape_yaml_string;
+use super::ssh_config::escape_value;
 use super::{
     ExportError, ExportFormat, ExportOperationResult, ExportOptions, ExportResult, ExportTarget,
 };
@@ -40,43 +42,26 @@ impl AnsibleExporter {
         let mut output = String::new();
         output.push_str("# Ansible inventory exported from RustConn\n\n");
 
-        // Build group lookup map
-        let group_map: HashMap<Uuid, &ConnectionGroup> = groups.iter().map(|g| (g.id, g)).collect();
-
-        // Group connections by their group_id
-        let mut grouped: HashMap<Option<Uuid>, Vec<&Connection>> = HashMap::new();
-        for conn in connections {
-            if conn.protocol == ProtocolType::Ssh {
-                grouped.entry(conn.group_id).or_default().push(conn);
-            }
-        }
+        let (ungrouped, grouped) = Self::hosts_by_group(connections, groups);
 
         // Output ungrouped connections first (under [all] or no section)
-        if let Some(ungrouped) = grouped.remove(&None)
-            && !ungrouped.is_empty()
-        {
+        if !ungrouped.is_empty() {
             output.push_str("[ungrouped]\n");
-            for conn in ungrouped {
-                output.push_str(&Self::format_host_entry(conn));
+            for (name, conn) in ungrouped {
+                output.push_str(&Self::format_host(&name, conn));
                 output.push('\n');
             }
             output.push('\n');
         }
 
         // Output grouped connections
-        for (group_id, conns) in grouped {
-            if let Some(group_id) = group_id {
-                let group_name = group_map
-                    .get(&group_id)
-                    .map_or_else(|| "unknown".to_string(), |g| sanitize_group_name(&g.name));
-
-                let _ = writeln!(output, "[{group_name}]");
-                for conn in conns {
-                    output.push_str(&Self::format_host_entry(conn));
-                    output.push('\n');
-                }
+        for (group_name, hosts) in grouped {
+            let _ = writeln!(output, "[{group_name}]");
+            for (name, conn) in hosts {
+                output.push_str(&Self::format_host(&name, conn));
                 output.push('\n');
             }
+            output.push('\n');
         }
 
         output
@@ -98,49 +83,62 @@ impl AnsibleExporter {
         output.push_str("---\n# Ansible inventory exported from RustConn\n\n");
         output.push_str("all:\n");
 
-        // Build group lookup map
-        let group_map: HashMap<Uuid, &ConnectionGroup> = groups.iter().map(|g| (g.id, g)).collect();
-
-        // Group connections by their group_id
-        let mut grouped: HashMap<Option<Uuid>, Vec<&Connection>> = HashMap::new();
-        for conn in connections {
-            if conn.protocol == ProtocolType::Ssh {
-                grouped.entry(conn.group_id).or_default().push(conn);
-            }
-        }
-
-        // Check if we have any grouped connections
-        let has_groups = grouped.keys().any(Option::is_some);
+        let (ungrouped, grouped) = Self::hosts_by_group(connections, groups);
 
         // Output ungrouped hosts directly under 'all'
-        if let Some(ungrouped) = grouped.get(&None)
-            && !ungrouped.is_empty()
-        {
+        if !ungrouped.is_empty() {
             output.push_str("  hosts:\n");
-            for conn in ungrouped {
-                output.push_str(&Self::format_yaml_host(conn, 4));
+            for (name, conn) in ungrouped {
+                output.push_str(&Self::format_yaml_host(&name, conn, 4));
             }
         }
 
         // Output grouped connections under 'children'
-        if has_groups {
+        if !grouped.is_empty() {
             output.push_str("  children:\n");
-            for (group_id, conns) in &grouped {
-                if let Some(group_id) = group_id {
-                    let group_name = group_map
-                        .get(group_id)
-                        .map_or_else(|| "unknown".to_string(), |g| sanitize_group_name(&g.name));
-
-                    let _ = writeln!(output, "    {group_name}:");
-                    output.push_str("      hosts:\n");
-                    for conn in conns {
-                        output.push_str(&Self::format_yaml_host(conn, 8));
-                    }
+            for (group_name, hosts) in grouped {
+                let _ = writeln!(output, "    {group_name}:");
+                output.push_str("      hosts:\n");
+                for (name, conn) in hosts {
+                    output.push_str(&Self::format_yaml_host(&name, conn, 8));
                 }
             }
         }
 
         output
+    }
+
+    /// The SSH connections without a group, and the others by inventory group name.
+    ///
+    /// An inventory has one flat list of groups and one of hosts, so the hosts of two
+    /// groups of the same name (`Prod/Web` and `Lab/Web`) go into one group, and a
+    /// host name already taken gets a suffix. Written twice, a YAML key would drop
+    /// the first one.
+    fn hosts_by_group<'a>(
+        connections: &'a [Connection],
+        groups: &[ConnectionGroup],
+    ) -> (Vec<Host<'a>>, BTreeMap<String, Vec<Host<'a>>>) {
+        let names: HashMap<Uuid, String> = groups
+            .iter()
+            .map(|g| (g.id, sanitize_group_name(&g.name)))
+            .collect();
+        let mut used = HashSet::new();
+        let mut ungrouped = Vec::new();
+        let mut grouped: BTreeMap<String, Vec<Host<'a>>> = BTreeMap::new();
+        for conn in connections {
+            if conn.protocol != ProtocolType::Ssh {
+                continue;
+            }
+            let host = (
+                super::unique_name(sanitize_host_name(&conn.name), &mut used),
+                conn,
+            );
+            match conn.group_id.and_then(|id| names.get(&id)) {
+                Some(group) => grouped.entry(group.clone()).or_default().push(host),
+                None => ungrouped.push(host),
+            }
+        }
+        (ungrouped, grouped)
     }
 
     /// Formats a single host entry for INI format.
@@ -154,17 +152,21 @@ impl AnsibleExporter {
     /// A string containing the INI-formatted host entry.
     #[must_use]
     pub fn format_host_entry(connection: &Connection) -> String {
-        let mut entry = sanitize_host_name(&connection.name);
+        Self::format_host(&sanitize_host_name(&connection.name), connection)
+    }
+
+    fn format_host(name: &str, connection: &Connection) -> String {
+        let mut entry = name.to_string();
         let mut vars = Vec::new();
 
         // ansible_host (always include if different from name)
         if connection.host != connection.name {
-            vars.push(format!("ansible_host={}", connection.host));
+            vars.push(format!("ansible_host={}", escape_value(&connection.host)));
         }
 
         // ansible_user
         if let Some(ref user) = connection.username {
-            vars.push(format!("ansible_user={user}"));
+            vars.push(format!("ansible_user={}", escape_value(user)));
         }
 
         // ansible_port (only if not default)
@@ -178,7 +180,7 @@ impl AnsibleExporter {
         {
             vars.push(format!(
                 "ansible_ssh_private_key_file={}",
-                key_path.display()
+                escape_value(&key_path.display().to_string())
             ));
         }
 
@@ -191,23 +193,23 @@ impl AnsibleExporter {
     }
 
     /// Formats a single host entry for YAML format.
-    fn format_yaml_host(connection: &Connection, indent: usize) -> String {
+    fn format_yaml_host(name: &str, connection: &Connection, indent: usize) -> String {
         let indent_str = " ".repeat(indent);
         let mut output = String::new();
-        let _ = writeln!(
-            output,
-            "{indent_str}{}:",
-            sanitize_host_name(&connection.name)
-        );
+        let _ = writeln!(output, "{indent_str}{}:", yaml_scalar(name));
 
         // ansible_host (always include if different from name)
         if connection.host != connection.name {
-            let _ = writeln!(output, "{indent_str}  ansible_host: {}", connection.host);
+            let _ = writeln!(
+                output,
+                "{indent_str}  ansible_host: {}",
+                yaml_scalar(&connection.host)
+            );
         }
 
         // ansible_user
         if let Some(ref user) = connection.username {
-            let _ = writeln!(output, "{indent_str}  ansible_user: {user}");
+            let _ = writeln!(output, "{indent_str}  ansible_user: {}", yaml_scalar(user));
         }
 
         // ansible_port (only if not default)
@@ -222,7 +224,7 @@ impl AnsibleExporter {
             let _ = writeln!(
                 output,
                 "{indent_str}  ansible_ssh_private_key_file: {}",
-                key_path.display()
+                yaml_scalar(&key_path.display().to_string())
             );
         }
 
@@ -312,6 +314,18 @@ impl ExportTarget for AnsibleExporter {
 
     fn supports_protocol(&self, protocol: &ProtocolType) -> bool {
         *protocol == ProtocolType::Ssh
+    }
+}
+
+/// A host: its name in the inventory and its connection.
+type Host<'a> = (String, &'a Connection);
+
+/// `value` as a YAML string: as it is when YAML reads it back unchanged, quoted when
+/// it would read a number, a boolean, a comment or a mapping.
+fn yaml_scalar(value: &str) -> String {
+    match serde_yaml::from_str(value) {
+        Ok(serde_yaml::Value::String(read)) if read == value => value.to_string(),
+        _ => format!("\"{}\"", escape_yaml_string(value)),
     }
 }
 
@@ -447,6 +461,45 @@ mod tests {
         let output = AnsibleExporter::export_yaml(&connections, &[group]);
         assert!(output.contains("children:"));
         assert!(output.contains("webservers:"));
+    }
+
+    /// Two folders of one name, two servers of one name, and values a plain writer
+    /// breaks: everything must come back from both formats.
+    #[test]
+    fn every_host_survives_a_round_trip() {
+        let mut groups = Vec::new();
+        let mut connections = Vec::new();
+        for (parent, host) in [("Prod", "10.0.0.1"), ("Lab", "10.0.0.2")] {
+            let parent = ConnectionGroup::new(parent.to_string());
+            let web = ConnectionGroup::with_parent("Web".to_string(), parent.id);
+            let mut conn = create_ssh_connection("srv", host, 22);
+            conn.group_id = Some(web.id);
+            conn.username = Some("CORP\\ann: 1".to_string());
+            if let ProtocolConfig::Ssh(ref mut ssh) = conn.protocol_config {
+                ssh.key_path = Some("/keys/my key".into());
+            }
+            groups.extend([parent, web]);
+            connections.push(conn);
+        }
+
+        let importer = crate::import::AnsibleInventoryImporter::new();
+        let ini = AnsibleExporter::export_ini(&connections, &groups);
+        let yaml = AnsibleExporter::export_yaml(&connections, &groups);
+        for result in [
+            importer.parse_ini_inventory(&ini, "test"),
+            importer.parse_yaml_inventory(&yaml, "test"),
+        ] {
+            assert!(result.errors.is_empty(), "{yaml}");
+            let hosts: Vec<&str> = result.connections.iter().map(|c| c.host.as_str()).collect();
+            assert_eq!(hosts, ["10.0.0.1", "10.0.0.2"], "{ini}\n{yaml}");
+            for conn in &result.connections {
+                assert_eq!(conn.username.as_deref(), Some("CORP\\ann: 1"));
+                let ProtocolConfig::Ssh(ssh) = &conn.protocol_config else {
+                    panic!("Expected SSH config");
+                };
+                assert_eq!(ssh.key_path, Some("/keys/my key".into()));
+            }
+        }
     }
 
     #[test]

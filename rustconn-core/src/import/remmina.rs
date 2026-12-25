@@ -453,21 +453,28 @@ impl RemminaImporter {
         // Create protocol-specific config
         let (protocol_config, default_port) = match protocol.as_deref() {
             Some("SSH" | "SFTP") => {
-                let auth_method = match config.get("ssh_auth").map(std::string::String::as_str) {
-                    Some("2" | "publickey") => SshAuthMethod::PublicKey,
-                    Some("3" | "agent") => SshAuthMethod::Agent,
-                    _ => SshAuthMethod::Password,
-                };
-
                 let key_path = config
                     .get("ssh_privatekey")
                     .filter(|s| !s.is_empty())
                     .map(|p| PathBuf::from(shellexpand::tilde(p).into_owned()));
 
+                // The numbers are the ones of `ssh_auth` in Remmina's
+                // remmina_ssh_plugin.c. Earlier RustConn exports wrote 2 for a key
+                // file, so 2 is the agent only when no key file is named; ssh asks
+                // the agent with a key file too.
+                let auth_method = match config.get("ssh_auth").map(String::as_str) {
+                    Some("1" | "3" | "publickey") => SshAuthMethod::PublicKey,
+                    Some("2") if key_path.is_some() => SshAuthMethod::PublicKey,
+                    Some("2" | "agent") => SshAuthMethod::Agent,
+                    Some("5") => SshAuthMethod::KeyboardInteractive,
+                    _ => SshAuthMethod::Password,
+                };
+
                 // Check for SSH tunnel options
-                let x11_forwarding = config
-                    .get("ssh_tunnel_x11")
-                    .is_some_and(|v| v == "1" || v.to_lowercase() == "yes");
+                let x11_forwarding = ["ssh_forward_x11", "ssh_tunnel_x11"]
+                    .iter()
+                    .filter_map(|key| config.get(*key))
+                    .any(|v| v == "1" || v.to_lowercase() == "yes");
 
                 let compression = config
                     .get("ssh_compression")
@@ -859,6 +866,29 @@ mod tests {
 
     /// `secret-tool` may end its output with a newline; that one character is
     /// not part of the password, but spaces at either end are.
+    /// `ssh_auth` as numbered in Remmina's remmina_ssh_plugin.c, and the 2 with a
+    /// key file that earlier RustConn exports wrote.
+    #[test]
+    fn ssh_auth_numbers_are_the_ones_of_remmina() {
+        for (fields, expected) in [
+            ("ssh_auth=0", SshAuthMethod::Password),
+            ("ssh_auth=1\nssh_privatekey=/k", SshAuthMethod::PublicKey),
+            ("ssh_auth=2", SshAuthMethod::Agent),
+            ("ssh_auth=2\nssh_privatekey=/k", SshAuthMethod::PublicKey),
+            ("ssh_auth=3", SshAuthMethod::PublicKey),
+            ("ssh_auth=5", SshAuthMethod::KeyboardInteractive),
+        ] {
+            let content = format!("[remmina]\nprotocol=SSH\nserver=host\n{fields}\n");
+            let mut group_map = HashMap::new();
+            let result =
+                RemminaImporter::new().parse_remmina_file(&content, "test.remmina", &mut group_map);
+            let ProtocolConfig::Ssh(ssh) = &result.connections[0].protocol_config else {
+                panic!("Expected SSH config");
+            };
+            assert_eq!(ssh.auth_method, expected, "{fields}");
+        }
+    }
+
     #[test]
     fn lookup_output_keeps_edge_spaces_and_drops_only_the_newline() {
         let lookup = |out: &str| {

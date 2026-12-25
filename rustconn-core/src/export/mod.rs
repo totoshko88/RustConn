@@ -281,6 +281,18 @@ pub enum ExportError {
 /// Result type alias for export operations
 pub type ExportOperationResult<T> = std::result::Result<T, ExportError>;
 
+/// Returns `base`, or `base-2`, `base-3` … when an earlier entry of this export has
+/// that name. `used` holds the names given out so far.
+fn unique_name(base: String, used: &mut std::collections::HashSet<String>) -> String {
+    if used.insert(base.clone()) {
+        return base;
+    }
+    (2..=u32::MAX)
+        .map(|suffix| format!("{base}-{suffix}"))
+        .find(|candidate| used.insert(candidate.clone()))
+        .unwrap_or(base)
+}
+
 /// Writes export content to a file using buffered I/O.
 ///
 /// Centralizes the file-writing pattern used by all exporters, providing

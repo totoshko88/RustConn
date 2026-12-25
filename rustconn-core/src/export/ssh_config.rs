@@ -263,7 +263,7 @@ fn single_line(value: &str) -> String {
 ///
 /// Values containing spaces or special characters are quoted.
 /// Quotes within values are escaped.
-fn escape_value(value: &str) -> String {
+pub(super) fn escape_value(value: &str) -> String {
     let value = single_line(value);
     // Check if value needs quoting
     let needs_quoting = value
