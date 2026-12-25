@@ -2463,7 +2463,7 @@ pub fn apply_keybindings(app: &adw::Application, state: &SharedAppState) {
 /// Enables or disables keyboard passthrough mode.
 ///
 /// When passthrough is enabled, all keybindings are removed except those in
-/// `passthrough_exceptions` (only the toggle itself by default).
+/// `passthrough_exceptions` (toggle itself, quit, fullscreen by default).
 /// This allows all key combinations to reach the VTE terminal or embedded
 /// viewer without being intercepted by the application.
 ///
@@ -2478,8 +2478,7 @@ pub fn apply_keybindings(app: &adw::Application, state: &SharedAppState) {
 /// suspended separately — the header-bar menu button's `primary` property and
 /// `TerminalNotebook::set_keyboard_passthrough` (see the
 /// `win.toggle-passthrough` action handler). Compositor shortcuts (Alt+Tab,
-/// Super) never reach the application on their own; the focused session asks
-/// for them, see `TerminalNotebook::attach_shortcut_inhibit`.
+/// Super) never reach the application at all and are not affected.
 pub fn set_passthrough(app: &adw::Application, state: &SharedAppState, enable: bool) {
     if enable {
         let exceptions = with_state(state, |s| {

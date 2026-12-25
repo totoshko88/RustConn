@@ -23,7 +23,7 @@ pub struct KeybindingSettings {
     /// Actions that remain active even in passthrough mode.
     ///
     /// When passthrough is enabled, all keybindings are disabled except those
-    /// listed here. Defaults to the passthrough toggle alone.
+    /// listed here. Defaults to the passthrough toggle itself, quit, and fullscreen.
     #[serde(default = "default_passthrough_exceptions")]
     #[serde(skip_serializing_if = "is_default_passthrough_exceptions")]
     pub passthrough_exceptions: Vec<String>,
@@ -39,12 +39,13 @@ impl Default for KeybindingSettings {
 }
 
 /// Default actions that remain active in passthrough mode.
-///
-/// Only the toggle itself: Ctrl+Q and F11 belong to the session too, and
-/// both stay reachable from the window's own controls.
 #[must_use]
 pub fn default_passthrough_exceptions() -> Vec<String> {
-    vec!["win.toggle-passthrough".into()]
+    vec![
+        "win.toggle-passthrough".into(),
+        "app.quit".into(),
+        "win.toggle-fullscreen".into(),
+    ]
 }
 
 /// Returns `true` if the list matches the default passthrough exceptions (for serde skip).
@@ -652,12 +653,19 @@ pub fn is_valid_accelerator(accel: &str) -> bool {
 mod tests {
     use super::*;
 
-    /// Keyboard passthrough sends every shortcut to the session but its own
-    /// toggle, also for a settings file that never named the exceptions.
+    /// Keyboard passthrough keeps its toggle, quit and fullscreen active, also
+    /// for a settings file that never named the exceptions.
     #[test]
-    fn passthrough_keeps_only_its_toggle() {
+    fn passthrough_keeps_toggle_quit_and_fullscreen() {
         let settings: KeybindingSettings = toml::from_str("").unwrap();
-        assert_eq!(settings.passthrough_exceptions, ["win.toggle-passthrough"]);
+        assert_eq!(
+            settings.passthrough_exceptions,
+            [
+                "win.toggle-passthrough",
+                "app.quit",
+                "win.toggle-fullscreen"
+            ]
+        );
         assert!(
             default_keybindings()
                 .iter()
