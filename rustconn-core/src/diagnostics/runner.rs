@@ -91,7 +91,7 @@ pub async fn run(
     let started = Instant::now();
     let mut runner = Runner::new(request, env, cancel, events, started);
     runner.configuration();
-    runner.components();
+    runner.components().await;
     runner.credentials().await;
     runner.local_checks().await;
     runner.route_checks().await;
@@ -321,7 +321,7 @@ impl<'a> Runner<'a> {
 
     // ---------------------------------------------------------------- 2 ---
 
-    fn components(&mut self) {
+    async fn components(&mut self) {
         let step = StepId::Components;
         self.emit(DiagnosticsEvent::StepStarted(step));
         let mut wanted: Vec<ComponentId> = Vec::new();
@@ -354,8 +354,15 @@ impl<'a> Runner<'a> {
         let mut seen = HashSet::new();
         wanted.retain(|c| seen.insert(*c));
         let channel = self.env.package_channel();
+        let env = self.env;
         for id in wanted {
-            let state = self.env.component(id);
+            let state = match self.guarded(env.component(id)).await {
+                Ok(state) => state,
+                Err(reason) => {
+                    self.skip(step, CheckId::Component(id), reason);
+                    continue;
+                }
+            };
             let verdict = classify::component(id, &state, channel);
             self.note(step, CheckId::Component(id), verdict);
         }
