@@ -18,6 +18,7 @@ use std::sync::{Arc, Mutex, MutexGuard, TryLockError};
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
+use crate::cluster::Cluster;
 use crate::models::{Connection, ConnectionGroup, ConnectionTemplate, Snippet};
 
 /// The last on-disk state a process has seen, shared between its writer and
@@ -86,6 +87,15 @@ impl Mergeable for ConnectionGroup {
 }
 
 impl Mergeable for Snippet {
+    fn merge_id(&self) -> Uuid {
+        self.id
+    }
+    fn merge_stamp(&self) -> DateTime<Utc> {
+        self.updated_at
+    }
+}
+
+impl Mergeable for Cluster {
     fn merge_id(&self) -> Uuid {
         self.id
     }

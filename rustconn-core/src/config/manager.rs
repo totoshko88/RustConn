@@ -1288,6 +1288,39 @@ impl ConfigManager {
         Ok(clusters)
     }
 
+    /// Saves the clusters after merging them with the file; see
+    /// [`Self::save_snippets_merged`].
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the file cannot be serialized, locked or written.
+    pub fn save_clusters_merged(
+        &self,
+        base: &SharedBase<Cluster>,
+        mine: impl FnOnce() -> Option<Vec<Cluster>>,
+    ) -> ConfigResult<Option<Vec<Cluster>>> {
+        self.ensure_config_dir()?;
+        let path = self.config_dir.join(CLUSTERS_FILE);
+        self.merge_save_list(
+            &path,
+            base,
+            mine,
+            |manager| {
+                Ok(manager
+                    .load_marked_toml_file::<ClustersFile>(&path)?
+                    .clusters
+                    .into_owned())
+            },
+            |merged| {
+                Self::render_toml(&ClustersFile {
+                    written_by: Some(RUNNING_VERSION.to_owned()),
+                    clusters: std::borrow::Cow::Borrowed(merged),
+                })
+            },
+            true,
+        )
+    }
+
     /// Saves clusters to the configuration file
     ///
     /// Creates the configuration directory if it doesn't exist.
