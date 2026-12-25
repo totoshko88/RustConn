@@ -139,11 +139,12 @@ impl<'de> Deserialize<'de> for Environment {
     }
 }
 
-/// Trims, drops control characters and limits the length of a custom label.
+/// Trims, drops control and format characters (bidi overrides, zero-width
+/// marks: Unicode category Cf) and limits the length of a custom label.
 #[must_use]
 pub fn sanitize_label(text: &str) -> String {
     text.chars()
-        .filter(|c| !c.is_control())
+        .filter(|c| !c.is_control() && !is_format_char(*c))
         .collect::<String>()
         .trim()
         .chars()
@@ -151,6 +152,33 @@ pub fn sanitize_label(text: &str) -> String {
         .collect::<String>()
         .trim()
         .to_owned()
+}
+
+/// True for the Unicode format characters (category Cf) that can reorder or
+/// hide text in a label: bidi controls, zero-width marks, tag characters.
+// shortcut: a fixed list of the Cf ranges of Unicode 15, no new dependency;
+// extend it when a later Unicode version adds a Cf range.
+const fn is_format_char(c: char) -> bool {
+    matches!(
+        c as u32,
+        0x00AD
+            | 0x0600..=0x0605
+            | 0x061C
+            | 0x06DD
+            | 0x070F
+            | 0x08E2
+            | 0x180E
+            | 0x200B..=0x200F
+            | 0x202A..=0x202E
+            | 0x2060..=0x2064
+            | 0x2066..=0x206F
+            | 0xFEFF
+            | 0xFFF9..=0xFFFB
+            | 0x110BD
+            | 0x1D173..=0x1D17A
+            | 0xE0001
+            | 0xE0020..=0xE007F
+    )
 }
 
 /// Whether enabling Tab Broadcast must ask first.
@@ -300,6 +328,28 @@ mod tests {
         assert_eq!(
             Environment::from_label("a\nb"),
             Environment::Other("ab".to_owned())
+        );
+    }
+
+    #[test]
+    fn bidi_and_zero_width_characters_are_dropped_from_labels() {
+        assert_eq!(
+            Environment::from_label("La\u{202E}b\u{200B}"),
+            Environment::Other("Lab".to_owned())
+        );
+        // A hidden character cannot keep a Production alias from matching.
+        assert_eq!(
+            Environment::from_label("pr\u{200B}od"),
+            Environment::Production
+        );
+        assert_eq!(
+            Environment::from_label("\u{202E}\u{2066}"),
+            Environment::Inherit
+        );
+        // Ordinary non-ASCII text stays.
+        assert_eq!(
+            Environment::from_label("Тест"),
+            Environment::Other("Тест".to_owned())
         );
     }
 

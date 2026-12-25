@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A custom Environment label drops bidi and zero-width characters** - a right-to-left override in the label could reorder the tab title, and a hidden character could keep `prod` from being read as Production. (`rustconn-core/src/models/environment.rs`)
 - **A test pins the `run-script` Production refusal** - without `--yes` and without a terminal, a run on a Production host (own label, group's, or the `prod` alias) is refused with exit 1 before anything starts. (`rustconn-cli/tests/integration_tests.rs`)
 - **A busy application state no longer switches the Production paste guard off on an open terminal** - the tab retitle that follows a saved connection or group removed the Production class when the state could not be read at that moment; the class is now left as it is until the next retitle. (`rustconn/src/terminal/split_title.rs`)
 - **A custom Environment label such as `prod`, `PROD`, `prd` or `live` now counts as Production** - the badge showed PROD for it while the guardrails (script run, Tab Broadcast, multiline paste) ignored it. Labels and `env:` searches now share one alias list (`prod`, `prd`, `live`, `stage`, `dev`), whole label only. (`rustconn-core/src/models/environment.rs`)
