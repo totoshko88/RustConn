@@ -1034,6 +1034,20 @@ fn forward_to_main_window(
         .and_then(|main_window| main_window.lookup_action(name))
     else {
         tracing::error!(name, "main window has no such action to forward to");
+        // Not a silent entry: say so when it is used. The target type is the
+        // string of `duplicate-session`, the only action forwarded.
+        let unavailable = gio::SimpleAction::new(name, Some(glib::VariantTy::STRING));
+        let window_weak = window.downgrade();
+        unavailable.connect_activate(move |_, _| {
+            if let Some(window) = window_weak.upgrade() {
+                crate::toast::show_toast_on_window(
+                    &window,
+                    &i18n("This action is not available right now"),
+                    ToastType::Error,
+                );
+            }
+        });
+        window.add_action(&unavailable);
         return None;
     };
     let forward = gio::SimpleAction::new(name, action.parameter_type().as_deref());
@@ -1048,11 +1062,21 @@ fn forward_to_main_window(
     Some(forward)
 }
 
+/// Where a duplicate's tab goes in a tabbed window: right after its source, or
+/// at the end when the source is not found there (`place_session` clamps it).
+fn duplicate_position(source_position: Option<i32>) -> i32 {
+    source_position.map_or(i32::MAX, |position| position + 1)
+}
+
 /// Puts a duplicated session where the one it was duplicated from is shown.
 ///
 /// The session starts in the main window, as every session does, and moves once
 /// it exists: next to its source in a tabbed window, or into a window of its own
 /// when the source has one. A source in the main window needs nothing.
+///
+/// An SFTP connection never reaches the observer: its start opens the file
+/// manager directly (`handle_sftp_connect` takes no observer), so its duplicate
+/// stays in the main window, as the user guide says.
 fn duplicate_observer(
     handles: &DetachHandles,
     source: Uuid,
@@ -1078,7 +1102,7 @@ fn duplicate_observer(
             if let Some(targets) = handles.upgrade()
                 && let Some(group) = group.upgrade().filter(|group| !group.is_closing())
             {
-                let position = group.position_of(source).map_or(i32::MAX, |p| p + 1);
+                let position = duplicate_position(group.position_of(source));
                 move_main_tab_to_group_window(&handles, &targets, session_id, &group, position);
             }
         });
@@ -1817,11 +1841,18 @@ mod tests {
     use uuid::Uuid;
 
     use super::{
-        DETACH_TO_MONITOR_TYPE, moved_tab_title, rederive_group_eye, session_id_from,
-        verdict_explanation,
+        DETACH_TO_MONITOR_TYPE, duplicate_position, moved_tab_title, rederive_group_eye,
+        session_id_from, verdict_explanation,
     };
     use crate::session_group_window::SessionGroupWindow;
     use crate::terminal::TerminalNotebook;
+
+    #[test]
+    fn a_duplicate_goes_after_its_source_or_to_the_end() {
+        assert_eq!(duplicate_position(Some(0)), 1);
+        assert_eq!(duplicate_position(Some(4)), 5);
+        assert_eq!(duplicate_position(None), i32::MAX);
+    }
 
     #[test]
     fn a_moved_split_is_titled_after_its_focused_pane() {

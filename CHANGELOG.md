@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Guardrails for Production** - the script run dialog names the production hosts and the core refuses to start a production host unless the run was confirmed (`RemoteHost::production`, `RunOptions::production_confirmed`), so no entry point can skip the question; Tab Broadcast (main window, group window and split panes) asks when two or more of its sessions are production; `rustconn-cli run-script` and `run-command` name production hosts in the prompt, and `--yes` skips it. Commands you type are not parsed.
 - **Connection Details shows the effective Environment** - the popover lists the connection's own environment or the nearest group's, next to Credentials; the Environment row of the editor is found by the editor search like any other row.
 - **Duplicate Tab in a detached window** - a session in its own window has **Duplicate Tab** in its menu, which opens another session of the same saved connection in a window of its own. (`rustconn/src/detached_window.rs`, `rustconn/src/window/detach_actions.rs`)
+- **Duplicate Tab says so when it cannot run** - if the main window has no action to forward to, the entry in a detached or tabbed window shows an error toast instead of doing nothing. (`rustconn/src/window/detach_actions.rs`)
 
 ### Fixed
 
