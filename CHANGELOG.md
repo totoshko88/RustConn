@@ -34,6 +34,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Jump-host pickers in the connection editor and the group editor need less width (plan 1.4)** - the drop-down asked for 200 px and now asks for 140 px, so the rows fit a 360 px window.
 
 - **Closing the Import dialog no longer imports** - Esc, the close button and Cancel on the review page drop the result; before, closing applied it. The old name-only "Import Duplicates?" prompt is gone, because the review step lists duplicates and starts with them unticked, so importing the same file twice adds nothing unless you tick entries.
+- New Connection wizard: the Jump Host picker is 140 px wide (was 200) and the last page footer wraps its Save buttons, so the wizard fits 360 px
+- Detached session window: the minimum width is 360 px (was 400), matching the main window
+- Components dialog: the Unverified badge, size and status are stacked in one column of the row, so a row fits a 360 px window
+- Terminal search bar: the Case sensitive, Regex and Highlight All toggles wrap onto a second line instead of forcing the bar wider than a 360 px window
+- Network Scan: the "Add" actions of a found host are one menu button instead of up to four buttons, so the dialog fits a 360 px window
 - **RustConn watches nothing for App Lock until App Lock is on (review M1)** - the handler on every window, the controller that sees every event of every window (embedded RDP and VNC included) and the subscription to screen lock were set up for everyone. They now start when a lock exists, and App Lock turned off removes them again. The input controller is only there while the idle timer is on.
 
 - **The lock window says "Unlocking…" while RustConn loads (review M4)** - after the right password at start, the window stayed on screen and insensitive while every file was read and decrypted on the GTK thread, so it looked frozen. It now shows a spinner, and the application is built from an idle callback after a frame was drawn.

@@ -190,7 +190,22 @@ impl AuthPage {
         save_btn.update_property(&[gtk4::accessible::Property::Label(&i18n(
             "Save without connecting",
         ))]);
-        footer.append(&save_btn);
+        // Save and Save & Connect wrap onto two lines in a 360 px dialog; the
+        // footer was about 330 px wide in one row. Without libadwaita 1.7 the
+        // buttons stay in a plain box.
+        #[cfg(feature = "adw-1-7")]
+        let actions = {
+            let wrap = adw::WrapBox::new();
+            wrap.set_child_spacing(12);
+            wrap.set_line_spacing(6);
+            wrap.set_natural_line_length(200);
+            wrap.set_align(1.0);
+            wrap
+        };
+        #[cfg(not(feature = "adw-1-7"))]
+        let actions = GtkBox::new(Orientation::Horizontal, 12);
+        actions.set_halign(gtk4::Align::End);
+        actions.append(&save_btn);
 
         let connect_btn = Button::with_label(&i18n("Save & Connect"));
         connect_btn.add_css_class("suggested-action");
@@ -198,7 +213,8 @@ impl AuthPage {
         connect_btn.update_property(&[gtk4::accessible::Property::Label(&i18n(
             "Save and connect immediately",
         ))]);
-        footer.append(&connect_btn);
+        actions.append(&connect_btn);
+        footer.append(&actions);
 
         let scrolled = ScrolledWindow::builder()
             .hscrollbar_policy(gtk4::PolicyType::Never)

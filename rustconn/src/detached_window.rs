@@ -34,7 +34,7 @@ const DEFAULT_WIDTH: i32 = 900;
 const DEFAULT_HEIGHT: i32 = 650;
 /// Smallest width a detached window may be shrunk to before the session content
 /// stops being usable.
-const MIN_WIDTH: i32 = 400;
+const MIN_WIDTH: i32 = 360;
 /// Smallest usable height for a detached window.
 const MIN_HEIGHT: i32 = 300;
 
