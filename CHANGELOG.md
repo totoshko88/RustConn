@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Components dialog: the Unverified badge, size and status are stacked in one column of the row, so a row fits a 360 px window
 - Terminal search bar: the Case sensitive, Regex and Highlight All toggles wrap onto a second line instead of forcing the bar wider than a 360 px window
 - Network Scan: the "Add" actions of a found host are one menu button instead of up to four buttons, so the dialog fits a 360 px window
 - **RustConn watches nothing for App Lock until App Lock is on (review M1)** - the handler on every window, the controller that sees every event of every window (embedded RDP and VNC included) and the subscription to screen lock were set up for everyone. They now start when a lock exists, and App Lock turned off removes them again. The input controller is only there while the idle timer is on.
