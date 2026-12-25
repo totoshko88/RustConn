@@ -117,7 +117,16 @@ impl MainWindow {
             rustconn_core::search::command_palette::CommandPaletteAction::Connect(uuid) => {
                 // Same as the sidebar's Connect / Show Session: show a running
                 // session instead of opening a duplicate.
-                if Self::show_running_session(&notebook_clone, &session_bridges_clone, uuid) {
+                // The "every double-click opens a new session" preference
+                // applies here too (#242); the palette has no Shift/Ctrl.
+                let always_new = state_clone
+                    .borrow()
+                    .settings()
+                    .ui
+                    .double_click_opens_new_session;
+                if crate::window::session_start::shows_running_first(false, always_new)
+                    && Self::show_running_session(&notebook_clone, &session_bridges_clone, uuid)
+                {
                     return;
                 }
                 // Same launch as the sidebar double-click: credentials are

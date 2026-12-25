@@ -144,6 +144,14 @@ fn wait_for_secret_prefetch(
     );
 }
 
+/// Whether an activation shows a running session before launching a new one.
+///
+/// A Shift/Ctrl modifier (`force_new`) or the `double_click_opens_new_session`
+/// preference (`always_new`, issue #242) opts out.
+pub(super) fn shows_running_first(force_new: bool, always_new: bool) -> bool {
+    !force_new && !always_new
+}
+
 impl MainWindow {
     /// Opens the selected connection: the sidebar menu's Connect / Show Session.
     ///
@@ -268,8 +276,7 @@ impl MainWindow {
                     let always_new = state.borrow().settings().ui.double_click_opens_new_session;
 
                     // R7.1/7.4/R7 external-only: show what already runs.
-                    if !force_new
-                        && !always_new
+                    if shows_running_first(force_new, always_new)
                         && Self::show_running_session(notebook, session_split_bridges, conn_id)
                     {
                         return;
@@ -1584,5 +1591,18 @@ mod secret_prefetch_tests {
             plan_prefetch(&running, &names(&["a", "b"])),
             PrefetchPlan::Join(0)
         );
+    }
+}
+
+#[cfg(test)]
+mod open_policy_tests {
+    use super::shows_running_first;
+
+    #[test]
+    fn a_running_session_is_shown_unless_a_new_one_is_asked_for() {
+        assert!(shows_running_first(false, false));
+        assert!(!shows_running_first(true, false));
+        assert!(!shows_running_first(false, true));
+        assert!(!shows_running_first(true, true));
     }
 }
