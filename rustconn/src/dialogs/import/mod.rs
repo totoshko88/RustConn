@@ -53,6 +53,12 @@ pub struct ImportDialog {
     parent: Option<gtk4::Window>,
 }
 
+/// Whether a result without connections is a failure (parse errors) rather
+/// than a plain "nothing found" outcome. Groups or other items count as found.
+fn empty_result_failed(result: &ImportResult) -> bool {
+    result.connections.is_empty() && !result.errors.is_empty()
+}
+
 impl ImportDialog {
     /// Creates a new import dialog
     #[must_use]
@@ -622,8 +628,15 @@ impl ImportDialog {
             || !result.smart_folders.is_empty();
 
         if result.connections.is_empty() {
-            // Nothing to choose from: keep the importer's own outcome text.
-            header.set_text(&i18n("Import Complete"));
+            // Nothing to choose from. File importers always write a
+            // "Successfully imported" line, so replace it with the truthful
+            // summary and a title that matches.
+            header.set_text(&if empty_result_failed(result) {
+                i18n("Import Failed")
+            } else {
+                i18n("Import Complete")
+            });
+            summary.set_text(&Self::format_summary(result, None));
             while let Some(child) = review.container.first_child() {
                 review.container.remove(&child);
             }
@@ -1346,7 +1359,22 @@ mod tests {
     use rustconn_core::import::{ImportResult, ImportWarning, SkippedEntry};
     use rustconn_core::models::{Connection, ProtocolConfig, SshConfig};
 
-    use super::ImportDialog;
+    use super::{ImportDialog, empty_result_failed};
+
+    #[test]
+    fn empty_result_is_failed_only_with_errors() {
+        let mut result = ImportResult::new();
+        assert!(!empty_result_failed(&result));
+        assert!(
+            !ImportDialog::format_summary(&result, None).contains("Successfully"),
+            "an empty result must not claim success"
+        );
+        result.add_error(parse_error("bad file"));
+        assert!(empty_result_failed(&result));
+        assert!(!ImportDialog::format_summary(&result, Some("X")).contains("Successfully"),);
+        result.add_connection(ssh_connection("a", "a.example.com", 22));
+        assert!(!empty_result_failed(&result));
+    }
 
     // `format_import_details` and `format_summary` are pure `&ImportResult ->
     // String` functions, so none of these tests initialise GTK. `i18n()` with
