@@ -5,6 +5,12 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Focus Sidebar shows a hidden sidebar** - Ctrl+1 and Alt+1 moved the keyboard focus into a sidebar that was hidden with F9 or by a narrow window, so nothing on screen showed where it had gone. The sidebar now opens first, as it already did for Ctrl+F. (`rustconn/src/window/navigation_actions.rs`)
+
 ## [0.29.3] - 2026-12-24
 
 ### Added
