@@ -147,6 +147,10 @@ impl Form {
     fn fail(&self, text: &str, row: &adw::PasswordEntryRow) {
         self.banner.set_title(text);
         self.banner.set_revealed(true);
+        // The banner is not a live region (libadwaita rows lack the Accessible binding), so
+        // the focused row announces the error.
+        row.upcast_ref::<gtk4::Widget>()
+            .announce(text, gtk4::AccessibleAnnouncementPriority::High);
         row.grab_focus();
     }
 
