@@ -5,6 +5,14 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Cloud Sync no longer exports a Master group over and over** - after the first change, recording the time of the export counted as a change of the group, so its `.rcn` file was written again every few seconds until RustConn was closed, and every Import copy imported it again each time. (`rustconn-core/src/connection/manager.rs`, `rustconn/src/state/sync.rs`)
+- **Moving, deleting and restoring in a Master group is exported at once** - a connection or subgroup dragged into or out of the group, a deleted subgroup and one restored from the trash reached the other machines only with the next unrelated change. (`rustconn-core/src/connection/manager.rs`)
+- **An export that arrives late is imported at startup** - a file that the cloud client delivered after the last import, but that the Master had written before it, was taken as already imported. (`rustconn-core/src/sync/manager.rs`)
+
 ## [0.30.0] - 2026-12-26
 
 ### Added

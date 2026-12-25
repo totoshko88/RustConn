@@ -111,14 +111,13 @@ impl AppState {
                     .map_err(|e| format!("{e}"))?;
 
                 // Update group sync_file (if not set) and last_synced_at
-                let mut updated = group;
-                if updated.sync_file.is_none() {
-                    updated.sync_file = Some(
-                        rustconn_core::sync::group_export::group_name_to_filename(&updated.name),
-                    );
-                }
-                updated.last_synced_at = Some(chrono::Utc::now());
-                if let Err(e) = self.connection_manager.update_group(group_id, updated) {
+                let sync_file =
+                    rustconn_core::sync::group_export::group_name_to_filename(&group.name);
+                if let Err(e) = self.connection_manager.record_group_sync(
+                    group_id,
+                    chrono::Utc::now(),
+                    Some(sync_file),
+                ) {
                     tracing::warn!(?e, "Failed to update group after export");
                 }
 
@@ -153,16 +152,9 @@ impl AppState {
                 self.apply_group_merge_result(group_id, &merge_result);
 
                 // Update last_synced_at on the group
-                if let Some(group) = self
-                    .connection_manager
-                    .list_groups()
-                    .into_iter()
-                    .find(|g| g.id == group_id)
-                {
-                    let mut updated = group.clone();
-                    updated.last_synced_at = Some(chrono::Utc::now());
-                    let _ = self.connection_manager.update_group(group_id, updated);
-                }
+                let _ =
+                    self.connection_manager
+                        .record_group_sync(group_id, chrono::Utc::now(), None);
 
                 Ok(report)
             }
@@ -314,9 +306,9 @@ impl AppState {
                 self.apply_group_merge_result(group.id, merge_result);
 
                 // Update last_synced_at
-                let mut updated = group.clone();
-                updated.last_synced_at = Some(report.timestamp);
-                let _ = self.connection_manager.update_group(group.id, updated);
+                let _ = self
+                    .connection_manager
+                    .record_group_sync(group.id, report.timestamp, None);
             }
             reports.push(report.clone());
         }
