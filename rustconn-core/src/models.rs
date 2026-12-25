@@ -29,8 +29,9 @@ pub use dynamic_folder::{
     ProxmoxSourceError,
 };
 pub use environment::{
-    Environment, MAX_ENVIRONMENT_LABEL_CHARS, effective_environment, effective_environment_with,
-    effective_group_environment, sanitize_label as sanitize_environment_label,
+    Environment, MAX_ENVIRONMENT_LABEL_CHARS, broadcast_needs_production_confirmation,
+    effective_environment, effective_environment_with, effective_group_environment,
+    sanitize_label as sanitize_environment_label,
 };
 pub use group::{ConnectionGroup, collect_descendant_group_ids};
 pub use highlight::HighlightRule;

@@ -156,6 +156,17 @@ pub fn sanitize_label(text: &str) -> String {
         .to_owned()
 }
 
+/// Whether enabling Tab Broadcast must ask first.
+///
+/// True when two or more of the
+/// sessions it would type into are Production. One production tab among
+/// others is not asked about, because a keystroke there goes to one host the
+/// user is already looking at.
+#[must_use]
+pub const fn broadcast_needs_production_confirmation(production_sessions: usize) -> bool {
+    production_sessions >= 2
+}
+
 /// The environment in force for a connection.
 ///
 /// Its own value when set,
@@ -293,6 +304,13 @@ mod tests {
             Environment::from_label("a\nb"),
             Environment::Other("ab".to_owned())
         );
+    }
+
+    #[test]
+    fn broadcast_asks_from_two_production_sessions() {
+        assert!(!broadcast_needs_production_confirmation(0));
+        assert!(!broadcast_needs_production_confirmation(1));
+        assert!(broadcast_needs_production_confirmation(2));
     }
 
     #[test]

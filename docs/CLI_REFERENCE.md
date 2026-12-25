@@ -758,7 +758,7 @@ rustconn-cli run-script ./check.sh --on private-vm --yes --accept-new-host-keys 
 | `--group` | — | Group name or UUID, including subgroups (repeatable) |
 | `--parallel` | 8 | Hosts at once (1–64) |
 | `--timeout` | 600 | Time limit per host, in seconds |
-| `--yes`, `-y` | — | Skip the confirmation; required when stdin is not a terminal |
+| `--yes`, `-y` | — | Skip the confirmation; required when stdin is not a terminal. When some of the hosts are Production (by their own [environment label](USER_GUIDE.md#environment-labels) or their group's), the prompt names them; `--yes` is the explicit way past it |
 | `--same-password` | — | Ask once and use that password for every connection set to ask at connect. An answer belongs to the connection, so a host that is also another host's jump host uses it there too; a jump host that is not itself a target is asked on its own |
 | `--accept-new-host-keys` | — | Record a host key seen for the first time instead of refusing it (`StrictHostKeyChecking=accept-new`), on the target and on every jump host RustConn routes through its own `ProxyCommand` or WinRM tunnel. A changed key is still refused. Off by default |
 | `--format`, `-f` | text | `json` prints one JSON document at the end, in place of the hosts' output lines (below). `table` is the default text output; `csv` is refused |
