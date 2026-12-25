@@ -58,6 +58,39 @@ pub fn description_line(environment: &Environment) -> Option<String> {
     display_name(environment).map(|name| i18n_f("Environment: {}", &[&name]))
 }
 
+/// Whether a custom label reads like Production without being it, such as
+/// `prod-eu` or `Prod EU`: only the whole label turns the guardrails on.
+#[must_use]
+pub fn looks_like_production_label(label: &str) -> bool {
+    let label = label.trim();
+    label
+        .get(..4)
+        .is_some_and(|p| p.eq_ignore_ascii_case("prod"))
+        && !Environment::from_label(label).is_production()
+}
+
+/// Feedback on the custom-label row, never blocking Save: an empty label
+/// (which saves as Inherit) gets the error style, and a label that looks like
+/// Production gets a hint that it has no guardrails.
+fn refresh_label_feedback(combo: &adw::ComboRow, label: &adw::EntryRow) {
+    let other = combo.selected() == POS_OTHER;
+    let text = label.text();
+    let empty = other && text.trim().is_empty();
+    let prod_like = other && looks_like_production_label(&text);
+    if empty {
+        label.add_css_class("error");
+    } else {
+        label.remove_css_class("error");
+    }
+    if prod_like {
+        label.add_css_class("warning");
+        label.set_title(&i18n("Only Production turns the guardrails on"));
+    } else {
+        label.remove_css_class("warning");
+        label.set_title(&i18n("Environment Label"));
+    }
+}
+
 /// The two rows that edit an environment: a choice and, for **Other**, a
 /// label. Shared by the connection editor and the group dialog.
 #[derive(Clone)]
@@ -94,9 +127,15 @@ impl EnvironmentRows {
             .build();
         let rows = Self { combo, label };
         let label_row = rows.label.clone();
+        let combo_row = rows.combo.clone();
         rows.combo.connect_selected_notify(move |combo| {
             label_row.set_visible(combo.selected() == POS_OTHER);
+            refresh_label_feedback(&combo_row, &label_row);
         });
+        let label_row = rows.label.clone();
+        let combo_row = rows.combo.clone();
+        rows.label
+            .connect_changed(move |_| refresh_label_feedback(&combo_row, &label_row));
         rows
     }
 
@@ -130,5 +169,21 @@ impl EnvironmentRows {
             POS_OTHER => Environment::from_label(&self.label.text()),
             _ => Environment::Inherit,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::looks_like_production_label;
+
+    #[test]
+    fn prod_like_labels_are_flagged_but_exact_aliases_are_not() {
+        assert!(looks_like_production_label("prod-eu"));
+        assert!(looks_like_production_label("  Prod EU"));
+        assert!(!looks_like_production_label("prod"));
+        assert!(!looks_like_production_label("PRD"));
+        assert!(!looks_like_production_label("lab-1"));
+        assert!(!looks_like_production_label("pro"));
+        assert!(!looks_like_production_label("прод-1"));
     }
 }
